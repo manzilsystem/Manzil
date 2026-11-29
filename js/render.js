@@ -250,11 +250,13 @@ function renderArrearsReport() {
 function populateSelects() {
     const months = typeof getBuildingMonthOptions === 'function' ? getBuildingMonthOptions(12) : getActiveBuildingMonths();
     const current = getCurrentMonth();
+    const expenseMonths = typeof getExpenseMonthOptions === 'function' ? getExpenseMonthOptions(12) : months;
     ['incomeMonth','expenseMonth','cashboxSummaryMonth','reportMonthSelect','monthlyCloseMonthSelect'].forEach(id => {
         const el = /** @type {HTMLSelectElement} */ (document.getElementById(id)); if (!el) return;
+        const options = id === 'expenseMonth' ? expenseMonths : months;
         const v = el.value || current;
-        el.innerHTML = months.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
-        el.value = months.includes(v) ? v : current;
+        el.innerHTML = options.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+        el.value = options.includes(v) ? v : current;
     });
     const rs = /** @type {HTMLSelectElement} */ (document.getElementById('incomeResident'));
     if (rs) {

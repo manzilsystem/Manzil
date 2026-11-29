@@ -857,6 +857,17 @@ function getBuildingMonthOptions(count = 12) {
     return sortMonthLabels(getActiveBuildingMonths().concat(getRecentMonthLabels(count)));
 }
 
+// Expense month lists also offer the month after the current one, so an expense
+// dated to next month (e.g. a December expense logged in late November) can be
+// recorded before the calendar rolls over. Other month selects stay as-is.
+function getExpenseMonthOptions(count = 12) {
+    const cursor = new Date();
+    cursor.setDate(1);
+    cursor.setMonth(cursor.getMonth() + 1);
+    const nextMonth = `${monthsNames[cursor.getMonth()]} ${cursor.getFullYear()}`;
+    return sortMonthLabels(getBuildingMonthOptions(count).concat(nextMonth));
+}
+
 function getIncomeMonthLabels(resident, includeMonths = []) {
     const set = new Set(getActiveBuildingMonths());
     getRecentMonthLabels(12).forEach(month => set.add(month));
