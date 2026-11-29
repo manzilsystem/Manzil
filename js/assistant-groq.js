@@ -156,29 +156,11 @@ if (assistantGroqConfiguredEndpoint) {
             }
         };
 
-        // Groq returns raw WAV bytes; the browser never sees the key or the
-        // Groq origin. The voice module creates and revokes the blob URL.
-        globalThis.assistantGroqSpeak = async function assistantGroqSpeak(text) {
-            const speech = assistantGroqExpandAbbreviations(text).slice(0, 540);
-            if (!speech || !endpoint) return null;
-            try {
-                const headers = {
-                    ...await assistantGroqAuthHeaders(endpoint),
-                    'Content-Type': 'application/json',
-                    Accept: 'audio/wav'
-                };
-                const response = await fetch(endpoint.local ? '/api/groq/speak' : endpoint.url, {
-                    method: 'POST',
-                    headers,
-                    body: JSON.stringify({ action: 'speak', text: speech })
-                });
-                if (!response.ok) return null;
-                const blob = await response.blob();
-                return blob && blob.size > 0 ? blob : null;
-            } catch (error) {
-                return null;
-            }
-        };
+        // Voice replies are browser speechSynthesis only: Mohamed's standing
+        // decision is that nothing paid is ever used, so the client never
+        // requests Groq TTS (Orpheus). The speak action stays in the edge
+        // function and the key stays in place; assistant-voice.js simply finds
+        // no assistantGroqSpeak hook and falls back to the free browser voice.
     };
 
     if (endpoint.local) {

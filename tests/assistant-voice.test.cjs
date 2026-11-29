@@ -361,3 +361,23 @@ test('Groq audio is the primary reply voice and browser speech is fallback only'
     assert.equal(fallbackSpoken[0].lang, 'ar-SA', 'the male Arabic voice wins even when it is not Egyptian');
     assert.equal(fallbackSpoken[0].voice.name, 'Sultan Male', 'the fallback prefers a male Arabic voice');
 });
+
+test('without a Groq speak hook the browser voice answers directly', async () => {
+    const spoken = [];
+    const { api } = createHarness({
+        window: {
+            addEventListener() {},
+            speechSynthesis: {
+                getVoices: () => [{ lang: 'ar-EG', name: 'Kareem Male' }],
+                speak: utterance => { spoken.push(utterance); utterance.onend?.(); },
+                cancel() {}
+            }
+        }
+    });
+    let ended = false;
+    await api.assistantVoiceSpeakText('أ/سمير الشافعي: الخزنة 100 جنيه', () => { ended = true; });
+    assert.equal(spoken.length, 1, 'browser speechSynthesis is the only voice path when no Groq hook exists');
+    assert.equal(spoken[0].text, 'أستاذ سمير الشافعي: الخزنة 100 جنيه');
+    assert.equal(spoken[0].voice.name, 'Kareem Male');
+    assert.equal(ended, true, 'the end callback still fires');
+});
