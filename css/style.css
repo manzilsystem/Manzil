@@ -422,10 +422,13 @@ body {
 }
 button, input, select, textarea { font: inherit; }
 input, textarea { caret-color: var(--focus-ring); }
+/* Label captions are inline spans, where space-y margins collapse; make them blocks so the designed gap applies. */
+label.space-y-1 > span { display: block; }
 button { touch-action: manipulation; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
     outline: 3px solid var(--focus-ring);
-    outline-offset: 2px;
+    /* Inset so the ring hugs the element instead of bleeding over labels above fields. */
+    outline-offset: -3px;
 }
 .app-card {
     background-color: var(--bg-card);
