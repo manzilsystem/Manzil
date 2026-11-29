@@ -34,7 +34,7 @@
 
     const showUpdateCard = () => {
         if (updateCard || updateDeferred || !document.body) return;
-        // Part 69: the update toast paints a theme-invariant teal surface with inline
+        // the update toast paints a theme-invariant teal surface with inline
         // styles. Its colours now resolve from the canonical update-toast tokens declared
         // in :root, whose values match the literals they replaced, so no raw colour
         // literal survives here.

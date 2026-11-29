@@ -3768,7 +3768,7 @@ function printResidentStatement() {
     window.print();
 }
 
-// Part 66: every report PDF (statements, monthly close, summary) is written into a
+// every report PDF (statements, monthly close, summary) is written into a
 // detached element before html2pdf renders it, so it cannot inherit the app :root
 // tokens. This palette declares the shared print-document colours once and the
 // shell, table head, and cell helpers reference it; each value matches the literal
@@ -3836,7 +3836,7 @@ const REPORT_PDF_SECTION_TITLE_STYLE = 'font-size:14px;margin:0 0 8px';
 const REPORT_PDF_TABLE_STYLE = 'width:100%;border-collapse:collapse;font-size:10px';
 const REPORT_PDF_TABLE_HEAD_STYLE = 'background:' + REPORT_PDF_PALETTE.hairline;
 
-// Part 68: the hand-written report tables inline their cell borders, empty rows,
+// the hand-written report tables inline their cell borders, empty rows,
 // table-head fills and footnotes. These shared constants route those structural
 // literals to REPORT_PDF_PALETTE so no raw structural colour survives outside the
 // palette map. Content tone colours (emerald/rose/amber) stay as content and are
