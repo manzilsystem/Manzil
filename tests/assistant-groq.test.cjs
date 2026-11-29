@@ -51,10 +51,10 @@ test('the Groq bridge keeps the deterministic engine intact and hides the key', 
         'the browser never sees the Groq host or key');
     assert.match(clientSource, /assistantGroqIsLocalHost/);
     assert.match(clientSource, /\/api\/groq\/chat/, 'localhost uses a same-origin dev route');
-    assert.match(clientSource, /\/api\/groq\/speak/, 'localhost TTS uses the same-origin dev route');
+    assert.doesNotMatch(clientSource, /\/api\/groq\/speak/, 'the client never requests Groq TTS');
     assert.match(clientSource, /\/functions\/v1\/assistant-groq/, 'production uses the Supabase function');
     assert.match(clientSource, /assistantGroqTranscribe/);
-    assert.match(clientSource, /assistantGroqSpeak/, 'Groq audio is the primary reply voice');
+    assert.doesNotMatch(clientSource, /assistantGroqSpeak\s*=/, 'no Groq speak hook is installed; voice is browser speechSynthesis only');
     assert.ok(clientSource.includes(".replace(/أ\\s*\\/\\s*/g, 'أستاذ ')"),
         'the أ/ abbreviation is expanded in text and speech');
     assert.match(assistantSource, /assistantGlobalFunction\('assistantGroqAnswer'\)/,
@@ -109,9 +109,6 @@ test('the browser hook sends only approved facts through the same-origin proxy',
         if (url === '/api/groq/chat') {
             return { ok: true, json: async () => ({ content: 'الخزنة فيها 100 جنيه.\nراجع التقارير.' }) };
         }
-        if (url === '/api/groq/speak') {
-            return { ok: true, blob: async () => ({ size: 128 }) };
-        }
         throw new Error(`unexpected fetch: ${url}`);
     };
     const { sandbox } = bareModule(clientSource, {
@@ -140,14 +137,9 @@ test('the browser hook sends only approved facts through the same-origin proxy',
     assert.equal(sent.messages, undefined, 'the server owns the system prompt');
     assert.doesNotMatch(JSON.stringify(sent), /api\.groq\.com|gsk_/);
 
-    const audio = await sandbox.assistantGroqSpeak('أ/سمير الشافعي: الخزنة 100 جنيه');
-    assert.equal(audio.size, 128);
-    assert.equal(calls[2].url, '/api/groq/speak');
-    assert.equal(calls[2].options.headers.Accept, 'audio/wav');
-    const speech = JSON.parse(calls[2].options.body);
-    assert.equal(speech.action, 'speak');
-    assert.equal(speech.text, 'أستاذ سمير الشافعي: الخزنة 100 جنيه');
-    assert.doesNotMatch(JSON.stringify(speech), /api\.groq\.com|gsk_/);
+    assert.equal(sandbox.assistantGroqSpeak, undefined,
+        'no Groq TTS hook is installed; the voice module uses browser speechSynthesis');
+    assert.equal(calls.length, 2, 'only health and chat are requested');
 
     assert.equal(await sandbox.assistantGroqAnswer('سجل تحصيل', {
         id: 'operation-confirm-request', html: '<p>جارٍ الحفظ</p>'
@@ -229,11 +221,9 @@ test('production uses the authenticated Supabase function instead of a local pro
     assert.equal(calls[1].options.headers['Content-Type'], undefined, 'FormData sets its own boundary');
     assert.match(String(calls[1].options.body), /\[object FormData\]|formData|FormData/);
 
-    const audio = await sandbox.assistantGroqSpeak('أ/سمير الشافعي');
-    assert.equal(audio.size, 256);
-    assert.equal(calls[2].url, 'https://proj.supabase.co/functions/v1/assistant-groq');
-    assert.equal(calls[2].options.headers.Authorization, 'Bearer fake-jwt');
-    assert.equal(JSON.parse(calls[2].options.body).text, 'أستاذ سمير الشافعي');
+    assert.equal(sandbox.assistantGroqSpeak, undefined,
+        'production never requests Groq TTS either; voice is browser speechSynthesis only');
+    assert.equal(calls.length, 2, 'only chat and transcribe reach the function');
 });
 
 test('the dev proxy forwards the key server-side and never returns it', async () => {
