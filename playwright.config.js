@@ -29,6 +29,18 @@ module.exports = defineConfig({
         {
             name: 'mobile',
             use: { ...devices['Pixel 5'] }
+        },
+        // Mid-width layouts (small tablets, 13-inch laptops). They run only the
+        // viewport layout spec so the full suite does not triple.
+        {
+            name: 'viewport-1024',
+            testMatch: /viewport-layout\.spec\.js$/,
+            use: { ...devices['Desktop Chrome'], viewport: { width: 1024, height: 768 } }
+        },
+        {
+            name: 'viewport-1280',
+            testMatch: /viewport-layout\.spec\.js$/,
+            use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } }
         }
     ]
 });
