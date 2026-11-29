@@ -31,7 +31,6 @@ const APP_SHELL = [
     './js/assistant.js?v=17223e84f3',
     './js/assistant-voice.js?v=d90f7d15da',
     './js/assistant-groq.js?v=da9f2e4feb',
-    './js/assistant-avatar-3d.js?v=8b346cf60d',
     './manifest.json?v=3f552df72d',
     './icons/manzil-logo.png?v=94bfc1bbdb',
     './icons/manzil-full-1.png?v=be5105a674',

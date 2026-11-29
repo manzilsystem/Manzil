@@ -36,6 +36,15 @@ test('all runtime modules are pre-cached with the application shell', () => {
     }
 });
 
+test('every APP_SHELL asset exists on disk', () => {
+    const shell = sw.match(/const APP_SHELL = \[([\s\S]*?)\];/)[1];
+    const entries = [...shell.matchAll(/'\.\/([^'?]+)(?:\?[^']*)?'/g)].map(match => match[1]);
+    assert.ok(entries.length > 10, 'APP_SHELL should list the shell assets');
+    for (const entry of entries) {
+        assert.ok(fs.existsSync(path.join(root, entry)), entry + ' is pre-cached but missing from the repo');
+    }
+});
+
 test('shared-release shell entries carry the current release, never a stale stamp', () => {
     const cache = sw.match(/const CACHE_NAME = '(manzil-[0-9a-f]{10})'/);
     assert.ok(cache, 'CACHE_NAME must carry the derived release id');
