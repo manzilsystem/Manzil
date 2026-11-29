@@ -204,7 +204,7 @@ async function loadMonthlyCloseReport() {
     }
 }
 
-// Part 67: the monthly close PDF is written into a detached element before html2pdf
+// the monthly close PDF is written into a detached element before html2pdf
 // renders it, so it cannot inherit the app :root tokens. It reuses the shared report
 // shell palette (REPORT_PDF_PALETTE in js/reports.js) for rules, hairlines, muted ink
 // and surface, and declares here only the two reconciliation tone colours it owns once.
