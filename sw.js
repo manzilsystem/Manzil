@@ -1,4 +1,4 @@
-const CACHE_NAME = 'manzil-3bdfaae23b';
+const CACHE_NAME = 'manzil-a09a255e91';
 const APP_CACHE_PREFIX = 'manzil-';
 const APP_SHELL = [
     './',
@@ -9,11 +9,16 @@ const APP_SHELL = [
     './fonts/cairo-v600.woff2?v=5c3c5b28e1',
     './fonts/cairo-v700.woff2?v=d74379269b',
     './fonts/cairo-v900.woff2?v=bb8cb81865',
+    './fonts/fontawesome/all.min.css?v=5022cd8ccb',
+    './fonts/fontawesome/fa-brands-400.woff2?v=748332090c',
+    './fonts/fontawesome/fa-regular-400.woff2?v=8e7e5ea1b1',
+    './fonts/fontawesome/fa-solid-900.woff2?v=7152a6933e',
+    './fonts/fontawesome/fa-v4compatibility.woff2?v=694a17c3d9',
     './vendor/chart.umd.js?v=c6d8bdd707',
     './vendor/supabase.js?v=8816af04d9',
     './css/style.css?v=da9f71defd',
     './js/sw-register.js?v=27964153c8',
-    './js/telemetry.js?v=manzil-3bdfaae23b',
+    './js/telemetry.js?v=manzil-a09a255e91',
     './js/state.js?v=c087815f13',
     './js/access.js?v=4fe70302c5',
     './js/push.js?v=e3c2daf123',
@@ -24,7 +29,7 @@ const APP_SHELL = [
     './js/settings.js?v=ac29cc041a',
     './js/supabase.js?v=fefbbd9aed',
     './js/cashbox.js?v=18751f10eb',
-    './js/subscription-rates.js?v=manzil-3bdfaae23b',
+    './js/subscription-rates.js?v=manzil-a09a255e91',
     './js/app.js?v=f3865f81a8',
     './js/monthly-close.js?v=d7ca9836eb',
     './js/backup.js?v=65b179f1d7',
@@ -75,7 +80,7 @@ self.addEventListener('fetch', event => {
 
     // CRITICAL FIX: Pass through ALL cross-origin requests directly.
     // This prevents Service Worker from interfering with CDN font loads
-    // (e.g., cdnjs.cloudflare.com/ajax/libs/font-awesome/...).
+    // (for example the Supabase API and push endpoints).
     // Without this, the fetch handler would intercept and potentially fail
     // on cross-origin requests due to CORS issues.
     if (url.origin !== self.location.origin) {

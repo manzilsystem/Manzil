@@ -43,8 +43,8 @@ test('CSP allows only the CDNs and Supabase origins the app actually uses', () =
     // Tailwind is built locally via PostCSS and JS libraries are self-hosted.
     assert.ok(!tokens('script-src').includes('https://cdn.tailwindcss.com'));
     assert.ok(!tokens('script-src').includes('https://cdn.jsdelivr.net'));
-    assert.ok(tokens('style-src').includes('https://cdnjs.cloudflare.com'));
-    assert.ok(tokens('font-src').includes('https://cdnjs.cloudflare.com'));
+    assert.ok(!tokens('style-src').includes('https://cdnjs.cloudflare.com'), 'Font Awesome is self-hosted');
+    assert.ok(!tokens('font-src').includes('https://cdnjs.cloudflare.com'), 'Font Awesome is self-hosted');
     assert.ok(tokens('connect-src').includes('https://musvcrkljccubwbcrtjs.supabase.co'));
     assert.ok(tokens('connect-src').includes('wss://musvcrkljccubwbcrtjs.supabase.co'));
     assert.ok(!tokens('connect-src').includes('https://raw.githubusercontent.com'));
@@ -69,13 +69,13 @@ test('CSP never falls back to a wildcard for scripts, styles or connections', ()
     assert.deepEqual(wildcards, []);
 });
 
-test('every external stylesheet and script host is permitted by the CSP', () => {
+test('every external stylesheet and script host is permitted by the CSP (none today)', () => {
     const tags = [...html.matchAll(/<(?:link|script)\b[^>]*>/g)].map(match => match[0]);
     const hosts = tags
         .map(tag => tag.match(/(?:src|href)="(https:\/\/[^"]+)"/)?.[1])
         .filter(Boolean)
         .map(url => new URL(url).origin);
-    assert.ok(hosts.length >= 1);
+    assert.deepEqual(hosts, [], 'every stylesheet and script is self-hosted');
     for (const origin of hosts) {
         const allowed = [...tokens('style-src'), ...tokens('font-src'), ...tokens('script-src')];
         assert.ok(allowed.includes(origin), `${origin} must be allowlisted`);
