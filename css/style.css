@@ -1363,6 +1363,8 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 [data-theme="light"] .bg-emerald-600 { background-color:var(--state-success); color:#fff; }
 [data-theme="light"] .hover\:bg-emerald-500:hover { background-color:#065f46; }
 [data-theme="light"] #noticeModal .bg-slate-800 { background-color:var(--indigo-soft); color:var(--indigo-bright); border:1px solid var(--indigo-line); }
+/* Light theme: a disabled solid button reads as neutral, not as a faded brand color with unreadable white text. */
+[data-theme="light"] button[class*="disabled:opacity"]:disabled { background-color:#e2e8f0 !important; color:#475569 !important; opacity:var(--opacity-100) !important; border:1px solid #cbd5e1; }
 .settings-save-button { background:var(--accent-color); color:var(--accent-surface-ink); transition:filter var(--motion-180) var(--ease-standard); }
 .settings-save-button:hover { filter:brightness(1.08); }
 [data-theme="sand"] .settings-modal-header,[data-theme="sand"] .settings-save-button { color:var(--accent-surface-ink-sand); }
