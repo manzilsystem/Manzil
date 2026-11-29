@@ -187,8 +187,21 @@ jobs:
 
           while IFS= read -r tag; do
             [[ "$tag" =~ ^backup-[0-9]{8}T[0-9]{6}Z$ ]] || continue
-            response="$(gh api --include "repos/manzilsystem/manzil_backups/releases/tags/$tag" 2>&1 || true)"
-            http_status="$(sed -n '1s#^HTTP/[0-9.]* \([0-9][0-9][0-9]\).*#\1#p' <<< "$response")"
+            # gh may print its error line before the buffered response headers, so
+            # scan the whole response for the status line instead of only line 1.
+            # A burst of API calls can draw a transient 403/429 from GitHub, so
+            # retry with a growing pause before treating the release as unverifiable.
+            http_status=""
+            for attempt in 1 2 3 4; do
+              response="$(gh api --include "repos/manzilsystem/manzil_backups/releases/tags/$tag" 2>&1 || true)"
+              http_status="$(grep -m1 -oE '^HTTP/[0-9.]+ [0-9]{3}' <<< "$response" | grep -oE '[0-9]{3}$' || true)"
+              if [[ "$http_status" == "200" || "$http_status" == "404" ]]; then
+                break
+              fi
+              echo "Release status check for $tag returned an unexpected response (attempt $attempt); pausing before retry."
+              sleep $((attempt * 15))
+              http_status=""
+            done
 
             if [[ "$http_status" == "404" ]]; then
               echo "Removing stale catalog entry for confirmed missing release: $tag"
@@ -233,8 +246,21 @@ jobs:
             [ -n "$tag" ] || continue
             [[ "$tag" =~ ^backup-[0-9]{8}T[0-9]{6}Z$ ]]
 
-            response="$(gh api --include "repos/manzilsystem/manzil_backups/releases/tags/$tag" 2>&1 || true)"
-            http_status="$(sed -n '1s#^HTTP/[0-9.]* \\([0-9][0-9][0-9]\\).*#\\1#p' <<< "$response")"
+            # gh may print its error line before the buffered response headers, so
+            # scan the whole response for the status line instead of only line 1.
+            # A burst of API calls can draw a transient 403/429 from GitHub, so
+            # retry with a growing pause before treating the release as unverifiable.
+            http_status=""
+            for attempt in 1 2 3 4; do
+              response="$(gh api --include "repos/manzilsystem/manzil_backups/releases/tags/$tag" 2>&1 || true)"
+              http_status="$(grep -m1 -oE '^HTTP/[0-9.]+ [0-9]{3}' <<< "$response" | grep -oE '[0-9]{3}$' || true)"
+              if [[ "$http_status" == "200" || "$http_status" == "404" ]]; then
+                break
+              fi
+              echo "Release status check for $tag returned an unexpected response (attempt $attempt); pausing before retry."
+              sleep $((attempt * 15))
+              http_status=""
+            done
             if [[ "$http_status" == "200" ]]; then
               gh release delete "$tag" --repo manzilsystem/manzil_backups --yes --cleanup-tag
             elif [[ "$http_status" == "404" ]]; then
