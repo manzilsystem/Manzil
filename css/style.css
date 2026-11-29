@@ -1355,6 +1355,14 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 [data-theme="dark"] .settings-content,[data-theme="emerald"] .settings-content,[data-theme="ocean"] .settings-content,[data-theme="sand"] .settings-content { color:var(--text-main); }
 
 .settings-modal-header { background:var(--accent-color); color:var(--accent-surface-ink); }
+/* Dark-family accents are light tints; white header text needs a deepened surface. Sand keeps its dark ink on the bright accent. */
+[data-theme="dark"] .settings-modal-header,[data-theme="emerald"] .settings-modal-header,[data-theme="ocean"] .settings-modal-header { background:color-mix(in srgb, var(--accent-color) 52%, #0b1020); }
+/* Light theme: dark-theme utility shades must resolve to the light semantic tokens. */
+[data-theme="light"] .text-indigo-300,[data-theme="light"] .text-indigo-400 { color:var(--indigo-bright); }
+[data-theme="light"] .text-emerald-300,[data-theme="light"] .text-emerald-400 { color:var(--state-success); }
+[data-theme="light"] .bg-emerald-600 { background-color:var(--state-success); color:#fff; }
+[data-theme="light"] .hover\:bg-emerald-500:hover { background-color:#065f46; }
+[data-theme="light"] #noticeModal .bg-slate-800 { background-color:var(--indigo-soft); color:var(--indigo-bright); border:1px solid var(--indigo-line); }
 .settings-save-button { background:var(--accent-color); color:var(--accent-surface-ink); transition:filter var(--motion-180) var(--ease-standard); }
 .settings-save-button:hover { filter:brightness(1.08); }
 [data-theme="sand"] .settings-modal-header,[data-theme="sand"] .settings-save-button { color:var(--accent-surface-ink-sand); }
