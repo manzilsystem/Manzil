@@ -107,6 +107,27 @@ function receiptApartmentLabel(resident) {
 }
 
 function buildReceiptDocument(receipt, resident, source = 'owner') { return withRawDigits(() => buildReceiptDocumentBody(receipt, resident, source)); }
+/** Per month on a receipt: what was already paid for that month before this receipt, and what is left after it.
+    Months with a prior-balance settlement are left out: their due is not a plain subscription due. */
+function receiptMonthStatus(receipt, resident) {
+    if (typeof getMonthlyDueAmountForMonth !== 'function' || typeof isSubscriptionIncome !== 'function' || !resident) return [];
+    const inReceipt = new Set((receipt.payments || []).map(payment => payment.id));
+    const receiptTime = new Date(receipt.date || '').getTime();
+    const months = Array.from(new Set((receipt.payments || []).filter(isSubscriptionIncome).map(payment => String(payment.month || '').trim()).filter(Boolean)));
+    const cents = value => { const amount = Number(value); return Number.isFinite(amount) && amount > 0 ? Math.round(amount * 100) : 0; };
+    return months.flatMap(month => {
+        if (typeof getSettlementAdjustmentForMonth === 'function' && getSettlementAdjustmentForMonth(resident.id, month)) return [];
+        const thisCents = (receipt.payments || []).filter(payment => isSubscriptionIncome(payment) && payment.month === month).reduce((sum, payment) => sum + cents(payment.amount), 0);
+        const beforeCents = (Array.isArray(state.income) ? state.income : []).reduce((sum, payment) => {
+            if (inReceipt.has(payment.id) || payment.residentId !== resident.id || payment.month !== month || !isSubscriptionIncome(payment)) return sum;
+            const time = new Date(payment.date || '').getTime();
+            return !Number.isFinite(time) || !Number.isFinite(receiptTime) || time < receiptTime ? sum + cents(payment.amount) : sum;
+        }, 0);
+        const dueCents = Math.round((Number(getMonthlyDueAmountForMonth(resident, month)) || 0) * 100);
+        return [{ month, paidBefore: beforeCents / 100, remaining: Math.max(0, dueCents - beforeCents - thisCents) / 100 }];
+    });
+}
+
 function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
     const rows = receipt.payments.map(payment => `
         <tr>
@@ -115,6 +136,12 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
             <td>${esc(ownerPaymentCashLabel(payment) || '—')}</td>
             <td>${fmtNum(payment.amount)} ج.م</td>
         </tr>`).join('');
+    const monthStatus = receiptMonthStatus(receipt, resident);
+    const statusCells = (cls, first, second, third) => `<tr class="status ${cls}"><td colspan="4"><div class="srow"><span>${first}</span><span>${second}</span><span>${third}</span></div></td></tr>`;
+    const statusRows = monthStatus.length
+        ? statusCells('status-head', 'الشهر', 'مدفوع مسبقاً لهذا الشهر', 'المتبقي بعد الدفعة')
+            + monthStatus.map(row => statusCells('status-row', esc(displayMonth(row.month)), `${fmtNum(row.paidBefore)} ج.م`, `${fmtNum(row.remaining)} ج.م`)).join('')
+        : '';
     const notes = receiptNotesForPayments(receipt.payments);
     const notesHtml = notes.length
         ? `<section class="notes"><div class="label">ملاحظات الدفع</div>${notes.map(note => `<p>${esc(note)}</p>`).join('')}</section>`
@@ -167,6 +194,7 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
         .actions button { min-height:46px; padding:10px 22px; border:0; border-radius:10px; background:var(--receipt-doc-accent); color:var(--receipt-doc-accent-ink); font-size:14px; font-weight:700; cursor:pointer; }
         td:first-child, td:last-child { white-space:nowrap; }
         td.closing { padding:0; border:0; white-space:normal; text-align:inherit; }
+        tr.status td { padding:8px 10px; white-space:normal; } tr.status-head td { padding-top:22px; } tr.status-head { color:var(--receipt-doc-muted); background:var(--receipt-doc-head-surface); font-weight:700; } .srow { display:grid; grid-template-columns:1.1fr 1fr 1fr; gap:8px; font-size:12px; }
         @media(max-width:480px) { body { padding:10px; } .receipt { padding:16px; } h1 { font-size:18px; } .grid { gap:8px; } .field { padding:9px; } th,td { padding:10px 6px; } }
         @page { margin:10mm; }
         @media print {
@@ -194,7 +222,7 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
             <div class="field"><div class="label">الصندوق</div><div class="value">${esc(receipt.cashboxSummary || '—')}</div></div>
         </section>
         <h2 style="font-size:14px;margin:0">تفاصيل السداد</h2>
-        <table><thead><tr><th>الغرض</th><th>شهر / بند</th><th>الصندوق</th><th>المبلغ</th></tr></thead><tbody>${rows}<tr class="closing-row"><td colspan="4" class="closing">
+        <table><thead><tr><th>الغرض</th><th>شهر / بند</th><th>الصندوق</th><th>المبلغ</th></tr></thead><tbody>${rows}${statusRows}<tr class="closing-row"><td colspan="4" class="closing">
         ${notesHtml}
         <div class="total"><span>إجمالي المبلغ المستلم</span><span>${fmtNum(receipt.totalAmount)} ج.م</span></div>
         <footer>${esc(thankYou)}<br>${sourceText}</footer>
