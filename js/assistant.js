@@ -545,6 +545,16 @@ function assistantNumber(value) {
     return typeof fmtNum === 'function' ? fmtNum(safe) : String(safe);
 }
 
+/** Apartment counts in عم عبده's voice: شقة واحدة، شقتين، 3 شقق (حتى 10)، 11 شقة. Same grammar as arabicCount. */
+const ASSISTANT_APARTMENT_FORMS = { zero: 'صفر شقق', one: 'شقة واحدة', two: 'شقتين', few: 'شقق', many: 'شقة' };
+const ASSISTANT_OTHER_APARTMENT_FORMS = { zero: 'صفر شقق تانية', one: 'شقة تانية', two: 'شقتين تانيتين', few: 'شقق تانية', many: 'شقة تانية' };
+const ASSISTANT_OTHER_APARTMENT_FORMS_FORMAL = { zero: 'صفر شقق أخرى', one: 'شقة أخرى', two: 'شقتين أخريين', few: 'شقق أخرى', many: 'شقة أخرى' };
+function assistantApartmentCount(value, forms = ASSISTANT_APARTMENT_FORMS) {
+    const count = Math.max(0, Math.round(Number(value) || 0));
+    if (typeof arabicCount === 'function') return arabicCount(count, forms);
+    return count + ' ' + forms.many;
+}
+
 function getAssistantNowLabel(now = new Date()) {
     const names = getAssistantMonthNames();
     return `${names[now.getMonth()]} ${now.getFullYear()}`;
@@ -2497,10 +2507,10 @@ function buildAssistantMorningBriefAnswer(now = new Date()) {
     let html = `<p class="assistant-answer-subtitle">${assistantEscape(name ? 'صباح الخير ' + assistantGreetingNameRaw(name) : 'صباح الخير')} · ${assistantEscape(monthLabel)}</p>`;
     html += assistantRow('محصّل من المستحق هذا الشهر', `${assistantMoney(summary.paidDueTotal)} من ${assistantMoney(summary.dueTotal)}`, summary.unpaidUnits > 0 ? 'warn' : 'good');
     html += assistantRow('شقق لم تسدد هذا الشهر', assistantNumber(summary.unpaidUnits), summary.unpaidUnits > 0 ? 'warn' : 'good');
-    html += assistantRow('المتأخرات (بعد فترة السماح)', arrears.overdueResidents > 0 ? `${assistantMoney(arrears.totalDebt)} · ${assistantNumber(arrears.overdueResidents)} شقة` : 'لا يوجد', arrears.overdueResidents > 0 ? 'bad' : 'good');
+    html += assistantRow('المتأخرات (بعد فترة السماح)', arrears.overdueResidents > 0 ? `${assistantMoney(arrears.totalDebt)} · ${assistantApartmentCount(arrears.overdueResidents)}` : 'لا يوجد', arrears.overdueResidents > 0 ? 'bad' : 'good');
     html += assistantRow('إجمالي السيولة', assistantMoney(cash.total), cash.total >= 0 ? 'good' : 'bad');
     const upcoming = getAssistantUpcomingDuesSnapshot(now);
-    if (upcoming.items.length) html += assistantRow('هتستحق خلال ٧ أيام', `${assistantMoney(upcoming.total)} · ${assistantNumber(upcoming.items.length)} شقة`, 'warn');
+    if (upcoming.items.length) html += assistantRow('هتستحق خلال ٧ أيام', `${assistantMoney(upcoming.total)} · ${assistantApartmentCount(upcoming.items.length)}`, 'warn');
     if (arrears.overdueResidents > 0) {
         html += assistantNote(lateWithPhone > 0
             ? `${assistantNumber(lateWithPhone)} من المتأخرين عندهم رقم تليفون. اكتب «ذكّر المتأخرين» وأفتحلك قائمة التذكيرات.`
@@ -2573,7 +2583,7 @@ function buildAssistantArrearsWhatsAppText() {
     snapshot.residents.slice(0, 15).forEach(item => {
         lines.push(`• ${plain(assistantApartmentLabel(item.resident))} · ${plain(assistantResidentName(item.resident))}: ${plain(assistantMoney(item.totalDebt))}`);
     });
-    if (snapshot.residents.length > 15) lines.push(`… و${plain(assistantNumber(snapshot.residents.length - 15))} شقق تانية`);
+    if (snapshot.residents.length > 15) lines.push(`… و${plain(assistantApartmentCount(snapshot.residents.length - 15, ASSISTANT_OTHER_APARTMENT_FORMS))}`);
     return lines.join('\n');
 }
 
@@ -2633,7 +2643,7 @@ function buildAssistantUpcomingDuesAnswer(now = new Date()) {
     html += assistantRow('إجمالي المبالغ', assistantMoney(snapshot.total));
     html += assistantList(snapshot.items.slice(0, 6).map(item =>
         `${assistantEscape(assistantApartmentLabel(item.resident))} · ${assistantEscape(assistantResidentName(item.resident))} — <strong>${assistantEscape(assistantMoney(item.outstanding))}</strong> (${assistantEscape(item.month)} · ${assistantEscape(assistantDaysLeftLabel(item.daysLeft))})`));
-    if (snapshot.items.length > 6) html += assistantNote(`و${assistantNumber(snapshot.items.length - 6)} شقق أخرى.`);
+    if (snapshot.items.length > 6) html += assistantNote(`و${assistantApartmentCount(snapshot.items.length - 6, ASSISTANT_OTHER_APARTMENT_FORMS_FORMAL)}.`);
     html += assistantNote('دي شقق لسه ما تأخرتش بعد فترة السماح. التذكير المبكر بيقلل المتأخرات.');
     return { id: 'upcoming_dues', title: 'الاستحقاقات القادمة', html };
 }
@@ -2800,7 +2810,7 @@ function buildAssistantReminderFollowUpAnswer(now = new Date()) {
             id: 'reminder_followup',
             title,
             html: assistantNote(reminded
-                ? `مفيش حد محتاج متابعة دلوقتي. اتذكّر ${assistantNumber(reminded)} شقة ولسه الفترة قصيرة أو دفعوا جزء.`
+                ? `مفيش حد محتاج متابعة دلوقتي. اتذكّر ${assistantApartmentCount(reminded)} ولسه الفترة قصيرة أو دفعوا جزء.`
                 : 'لسه ما بعتّش تذكير لحد من المتأخرين، فمفيش متابعة.')
         };
     }
@@ -2835,7 +2845,7 @@ function buildAssistantAgedArrearsAnswer(minMonths) {
         .sort((a, b) => (b.count - a.count) || (b.totalDebt - a.totalDebt));
     if (!aged.length) {
         return { id: 'arrears_aged', title, html: assistantNote(snapshot.overdueResidents
-            ? `مفيش حد متأخر ${assistantNumber(minMonths)} شهور فأكتر يا باشا. المتأخرين دلوقتي ${assistantNumber(snapshot.overdueResidents)} شقة، بس أقل من كده.`
+            ? `مفيش حد متأخر ${assistantNumber(minMonths)} شهور فأكتر يا باشا. المتأخرين دلوقتي ${assistantApartmentCount(snapshot.overdueResidents)}، بس أقل من كده.`
             : 'مفيش أي متأخرات مسجلة دلوقتي يا باشا.') };
     }
     const total = aged.reduce((sum, item) => sum + Math.round((Number(item.totalDebt) || 0) * 100), 0) / 100;

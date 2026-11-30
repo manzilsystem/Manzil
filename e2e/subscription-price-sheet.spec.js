@@ -48,7 +48,7 @@ test('the monthly price sheet updates every apartment through one save', async (
 
     await page.locator('#subscriptionPriceSheetUniform').fill('150');
     await page.getByRole('button', { name: 'تعبئة الكل' }).click();
-    await expect(page.locator('#subscriptionPriceSheetSummary')).toContainText('سيتم تحديث 2 شقة');
+    await expect(page.locator('#subscriptionPriceSheetSummary')).toContainText('سيتم تحديث شقتين');
     await expect(page.locator('#subscriptionPriceSheetSave')).toBeEnabled();
 
     await page.getByRole('button', { name: 'حفظ أسعار الشهر' }).click();

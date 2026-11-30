@@ -390,12 +390,10 @@ function renderArrearsReminderRows() {
 
 /** Dashboard card: shows from the first overdue day (due day + grace) when late apartments exist. */
 /** "شقة متأخرة" in speech form: شقة، شقتين، 3 شقق (3 to 10), 11 شقة. */
+const OVERDUE_APARTMENT_FORMS = { zero: 'لا شقق متأخرة', one: 'شقة متأخرة', two: 'شقتين متأخرتين', few: 'شقق متأخرة', many: 'شقة متأخرة' };
 function arrearsLateApartmentsLabel(count) {
     const n = Math.max(0, Math.round(Number(count) || 0));
-    if (n === 1) return 'شقة متأخرة';
-    if (n === 2) return 'شقتين متأخرتين';
-    if (n >= 3 && n <= 10) return fmtNum(n) + ' شقق متأخرة';
-    return fmtNum(n) + ' شقة متأخرة';
+    return arabicCount(n, OVERDUE_APARTMENT_FORMS);
 }
 
 function renderDashboardRemindersCard() {

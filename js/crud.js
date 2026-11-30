@@ -1374,7 +1374,7 @@ function updateSubscriptionPriceSheetSummary() {
         summary.textContent = invalid
             ? 'أصلح القيم غير الصحيحة أولًا.'
             : changes.length
-                ? `سيتم تحديث ${changes.length} شقة بدءًا من ${subscriptionPriceSheetMonthLabel(subscriptionPriceSheetMonth)}.`
+                ? `سيتم تحديث ${arabicCount(changes.length, APARTMENT_FORMS_OBLIQUE)} بدءًا من ${subscriptionPriceSheetMonthLabel(subscriptionPriceSheetMonth)}.`
                 : 'لا توجد تغييرات على الأسعار.';
         summary.classList.toggle('text-rose-400', invalid > 0);
         summary.classList.toggle('text-emerald-400', invalid === 0 && changes.length > 0);
@@ -1421,10 +1421,10 @@ async function saveSubscriptionPriceSheet(event) {
         resident.subscriptionRates.sort((a, b) => a.effectiveMonth.localeCompare(b.effectiveMonth));
         resident.monthlyAmount = getCurrentSubscriptionAmount(resident);
     });
-    logAction('تحديث ورقة أسعار الاشتراك', `${monthKey}: ${changes.length} شقة`);
+    logAction('تحديث ورقة أسعار الاشتراك', `${monthKey}: ${arabicCount(changes.length, APARTMENT_FORMS_OBLIQUE)}`);
     if (!await saveWithRollback(previousState)) return;
     closeModal('subscriptionPriceSheetModal');
-    toast(`تم حفظ أسعار ${subscriptionPriceSheetMonthLabel(monthKey)} لعدد ${changes.length} شقة.`, 'success');
+    toast(`تم حفظ أسعار ${subscriptionPriceSheetMonthLabel(monthKey)} لعدد ${arabicCount(changes.length, APARTMENT_FORMS_OBLIQUE)}.`, 'success');
 }
 
 async function handleResidentSubmit(e) {

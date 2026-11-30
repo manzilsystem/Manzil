@@ -735,7 +735,7 @@ function renderResidentsGrid(options) {
         const residents = Array.isArray(state.residents) ? state.residents : [];
         const monthlyTotal = residents.reduce((sum, resident) => sum + (Number(getCurrentSubscriptionAmount(resident)) || 0), 0);
         totalLabel.textContent = residents.length
-            ? `${fmtNum(residents.length)} شقة · إجمالي الاشتراك الشهري ${fmtNum(monthlyTotal)} ج.م`
+            ? `${arabicCount(residents.length, APARTMENT_FORMS)} · إجمالي الاشتراك الشهري ${fmtNum(monthlyTotal)} ج.م`
             : 'الاشتراكات الشهرية';
     }
     const getStatus = resident => {

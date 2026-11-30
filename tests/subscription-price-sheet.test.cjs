@@ -47,6 +47,9 @@ function createApp() {
         state: { residents, defaultSubscription: 100 },
         monthsNames: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
         requireManager: () => true,
+        APARTMENT_FORMS_OBLIQUE: { zero: 'لا توجد شقق', one: 'شقة واحدة', two: 'شقتين', few: 'شقق', many: 'شقة' },
+        APARTMENT_FORMS: { zero: 'لا توجد شقق', one: 'شقة واحدة', two: 'شقتان', few: 'شقق', many: 'شقة' },
+        arabicCount: (n, f) => n === 0 ? f.zero : n === 1 ? f.one : n === 2 ? f.two : n + ' ' + (n <= 10 ? f.few : f.many),
         document: {
             getElementById: id => elements[id] || null,
             querySelectorAll: selector => selector === '[data-price-sheet-resident]' ? inputs : []
@@ -91,7 +94,7 @@ test('uniform fill enables saving and writes one rate row per changed apartment'
     elements.subscriptionPriceSheetUniform.value = '150';
     app.applySubscriptionPriceSheetUniform();
     assert.deepEqual(inputs.map(input => input.value), ['150', '150']);
-    assert.match(elements.subscriptionPriceSheetSummary.textContent, /سيتم تحديث 2 شقة/);
+    assert.match(elements.subscriptionPriceSheetSummary.textContent, /سيتم تحديث شقتين/);
     assert.equal(elements.subscriptionPriceSheetSave.disabled, false);
 
     await app.saveSubscriptionPriceSheet({ preventDefault() {} });
