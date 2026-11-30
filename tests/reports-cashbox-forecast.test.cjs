@@ -88,7 +88,7 @@ function loadForecast(overrides = {}) {
             return Number(resident.monthlyAmount) || 0;
         },
         // نفس قاعدة state.js: التحصيلات الموجبة فقط + مدفوعات التسوية المرتبطة بشهرها
-        getMonthlyDuePaidAmount: (residentId, month) => {
+        getMonthlyCashPaidAmount: (residentId, month) => {
             const key = monthLabelToKey(month);
             const subscription = state.income.filter(payment => payment.residentId === residentId
                 && monthLabelToKey(payment.month) === key

@@ -490,7 +490,7 @@ function isValidBackup(data) {
         if (!data.adjustments.every(a => a && typeof a === 'object'
             && validId(a.id)
             && validId(a.residentId) && residentIds.has(a.residentId)
-            && ['waiver', 'discount', 'settlement'].includes(a.kind)
+            && ['waiver', 'discount', 'settlement', 'prior_balance'].includes(a.kind)
             && /^\d{4}-(0[1-9]|1[0-2])(-01)?$/.test(String(a.effectiveMonth || ''))
             && validNumber(a.amount) && Number(a.amount) > 0
             && typeof a.reason === 'string' && a.reason.trim() !== ''
@@ -528,6 +528,39 @@ function isValidBackup(data) {
             ? applicableRate ? Number(applicableRate.monthlyAmount) || 0 : 0
             : Number(resident?.monthlyAmount ?? data.defaultSubscription ?? 0) || 0;
         if (Number(adjustment.amount) > due) return false;
+    }
+    // A prior balance (paid without cash): one per resident and month, from the billing start on,
+    // and together with the month's cash it may not exceed what the month costs.
+    const priorKeys = new Set();
+    for (const adjustment of adjustments) {
+        if (adjustment.kind !== 'prior_balance') continue;
+        const monthKey = String(adjustment.effectiveMonth).slice(0, 7);
+        const key = adjustment.residentId + ':' + monthKey;
+        if (priorKeys.has(key)) return false;
+        priorKeys.add(key);
+        const resident = data.residents.find(item => item.id === adjustment.residentId);
+        const startKey = String(resident?.billingStartMonth || '').slice(0, 7)
+            || (typeof resident?.createdAt === 'string' ? resident.createdAt.slice(0, 7) : '');
+        if (startKey && monthKey < startKey) return false;
+        const sameMonth = other => other.residentId === adjustment.residentId
+            && String(other.effectiveMonth).slice(0, 7) === monthKey;
+        const settlement = adjustments.find(other => other.kind === 'settlement' && sameMonth(other));
+        const discountCents = adjustments
+            .filter(other => ['waiver', 'discount'].includes(other.kind) && sameMonth(other))
+            .reduce((sum, other) => sum + Math.round(Number(other.amount) * 100), 0);
+        const rates = Array.isArray(resident?.subscriptionRates) ? resident.subscriptionRates : [];
+        const applicableRate = rates.filter(rate => String(rate.effectiveMonth || '').slice(0, 7) <= monthKey)
+            .sort((a, b) => String(a.effectiveMonth).localeCompare(String(b.effectiveMonth))).at(-1);
+        const rateCents = Math.round((rates.length
+            ? applicableRate ? Number(applicableRate.monthlyAmount) || 0 : 0
+            : Number(resident?.monthlyAmount ?? data.defaultSubscription ?? 0) || 0) * 100);
+        const dueCents = settlement ? Math.round(Number(settlement.amount) * 100) : Math.max(0, rateCents - discountCents);
+        const cashCents = data.income
+            .filter(payment => payment.residentId === adjustment.residentId
+                && (((payment.purposeCode || 'subscription') === 'subscription' && monthKeyFromLabel(payment.month) === monthKey)
+                    || (settlement && payment.settlementAdjustmentId === settlement.id)))
+            .reduce((sum, payment) => sum + Math.round(Number(payment.amount) * 100), 0);
+        if (Math.round(Number(adjustment.amount) * 100) + cashCents > dueCents) return false;
     }
     for (const payment of data.income) {
         const purpose = payment.purposeCode || 'subscription';

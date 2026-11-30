@@ -780,6 +780,7 @@ function getAssistantMonthSummary(period, now = appNow()) {
     let paidCents = 0;
     let subscriptionPaidCents = 0;
     let settlementPaidCents = 0;
+    let priorBalancePaidCents = 0;
     let adjustedCents = 0;
     let outstandingCents = 0;
     let paidUnits = 0;
@@ -790,6 +791,7 @@ function getAssistantMonthSummary(period, now = appNow()) {
         let residentPaid = 0;
         let residentSubscriptionPaid = 0;
         let residentSettlementPaid = 0;
+        let residentPriorBalancePaid = 0;
         let residentAdjusted = 0;
         let residentOutstanding = 0;
         monthLabels.forEach(label => {
@@ -806,6 +808,8 @@ function getAssistantMonthSummary(period, now = appNow()) {
                 ? getSettlementAdjustmentForMonth(resident.id, label) : null;
             const settlementPaid = settlement && typeof getSettlementPaidAmount === 'function'
                 ? Number(getSettlementPaidAmount(settlement.id)) || 0 : 0;
+            const priorBalancePaid = typeof getPriorBalanceAmountForMonth === 'function'
+                ? Number(getPriorBalanceAmountForMonth(resident.id, label)) || 0 : 0;
             const adjusted = Math.max(0, grossDue - due);
             const outstanding = typeof getMonthOutstanding === 'function'
                 ? Number(getMonthOutstanding(resident, label)) || 0
@@ -814,6 +818,7 @@ function getAssistantMonthSummary(period, now = appNow()) {
             residentPaid += Math.round(paid * 100);
             residentSubscriptionPaid += Math.round(subscriptionPaid * 100);
             residentSettlementPaid += Math.round(settlementPaid * 100);
+            residentPriorBalancePaid += Math.round(priorBalancePaid * 100);
             residentAdjusted += Math.round(adjusted * 100);
             residentOutstanding += Math.round(outstanding * 100);
         });
@@ -821,6 +826,7 @@ function getAssistantMonthSummary(period, now = appNow()) {
         paidCents += residentPaid;
         subscriptionPaidCents += residentSubscriptionPaid;
         settlementPaidCents += residentSettlementPaid;
+        priorBalancePaidCents += residentPriorBalancePaid;
         adjustedCents += residentAdjusted;
         outstandingCents += residentOutstanding;
         if (residentDue > 0 && residentOutstanding <= 0) paidUnits += 1;
@@ -836,6 +842,7 @@ function getAssistantMonthSummary(period, now = appNow()) {
         dueTotal: dueCents / 100,
         paidSubscriptionTotal: subscriptionPaidCents / 100,
         paidSettlementTotal: settlementPaidCents / 100,
+        paidPriorBalanceTotal: priorBalancePaidCents / 100,
         paidDueTotal: paidCents / 100,
         adjustmentsTotal: adjustedCents / 100,
         outstandingTotal: outstandingCents / 100,
@@ -1892,7 +1899,7 @@ function buildAssistantOperationPreview(operation, now = appNow()) {
             html: `${assistantNote(`أقدر أجهز ${labels[operation.type]} يا باشا، بس ناقصني: ${missing.join(' و')}.`)}${assistantNote('كمّلها في رسالة تانية، مثلًا: «نقدي في الخزنة الرئيسية» أو «السبب ظرف صحي». وبعدين راجع الملخص قبل الحفظ.')}${assistantActionButtons(operation, false)}`
         };
     }
-    const adjustmentKindLabels = { waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية' };
+    const adjustmentKindLabels = { waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية', prior_balance: 'رصيد سابق' };
     const target = operation.type === 'resident_edit'
         ? `${operation.name || '—'} · شقة ${operation.apartmentNumber || '—'}${operation.phone ? ` · هاتف المالك ${operation.phone}` : ''}${operation.tenantName ? ` · اسم المستأجر ${operation.tenantName}` : ''}${operation.tenantPhone ? ` · هاتف المستأجر ${operation.tenantPhone}` : ''}${operation.leaseStart ? ` · بداية الإيجار ${operation.leaseStart}` : ''}${operation.leaseEnd ? ` · نهاية الإيجار ${operation.leaseEnd}` : ''}${operation.amount ? ` · اشتراك ${assistantMoney(operation.amount)}` : ''}${operation.billingStartMonth ? ` · بدء ${operation.billingStartMonth}` : ''}`
         : operation.type === 'resident'

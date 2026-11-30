@@ -185,10 +185,11 @@ test('prior balance and cash-only paid amounts ignore each other', () => {
     );
     app.state.adjustments = [{ id: 'p1', residentId: 'a', effectiveMonth: '2026-11-01', kind: 'prior_balance', amount: 140 }];
     app.state.income = [{ id: 'i1', residentId: 'a', month: 'نوفمبر 2026', amount: 60.1, purposeCode: 'subscription' }];
+    assert.equal(app.getPriorBalanceAmountForMonth('a', 'نوفمبر 2026'), 0, 'flag off: prior balance is ignored');
+    app.state.priorBalanceEnabled = true;
     assert.equal(app.getPriorBalanceAmountForMonth('a', 'نوفمبر 2026'), 140);
     assert.equal(app.getPriorBalanceAmountForMonth('a', 'ديسمبر 2026'), 0);
     assert.equal(app.getPriorBalanceAmountForMonth('b', 'نوفمبر 2026'), 0);
     assert.equal(app.getMonthlyCashPaidAmount('a', 'نوفمبر 2026'), 60.1);
-    // Not wired into the paid status yet: same as before while the feature is off.
-    assert.equal(app.getMonthlyDuePaidAmount('a', 'نوفمبر 2026'), 60.1);
+    assert.equal(app.getMonthlyDuePaidAmount('a', 'نوفمبر 2026'), 200.1);
 });
