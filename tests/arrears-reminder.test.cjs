@@ -34,7 +34,7 @@ function loadNotices(extra = {}) {
         ...extra
     };
     const api = vm.runInNewContext(
-        `${notices}\n({ buildArrearsReminderMessage, buildArrearsReminderMessages, sendBulkArrearsReminders, sendArrearsReminderFor, openArrearsRemindersList, cleanPhone })`,
+        `${notices}\n({ buildArrearsReminderMessage, buildArrearsReminderMessages, sendBulkArrearsReminders, sendArrearsReminderFor, openArrearsRemindersList, cleanPhone, arrearsMonthsMessageLabel })`,
         sandbox,
         { filename: 'arrears-reminder-test.js' }
     );
@@ -154,4 +154,24 @@ test('cleanPhone accepts Egyptian and international numbers and rejects junk', (
         ['', '']
     ];
     for (const [input, expected] of cases) assert.equal(api.cleanPhone(input), expected, input);
+});
+
+test('a long run of unpaid months is summarized so the amount stays readable in WhatsApp', () => {
+    const { api } = loadNotices();
+    assert.equal(api.arrearsMonthsMessageLabel(['نوفمبر ٢٠٢٦', 'ديسمبر ٢٠٢٦']), 'نوفمبر ٢٠٢٦، ديسمبر ٢٠٢٦');
+    assert.equal(api.arrearsMonthsMessageLabel([{ month: 'يناير ٢٠٢٦' }, { month: 'فبراير ٢٠٢٦' }]), 'يناير ٢٠٢٦، فبراير ٢٠٢٦');
+    assert.equal(api.arrearsMonthsMessageLabel([]), '');
+    const many = ['يناير ٢٠٢٤', 'فبراير ٢٠٢٤', 'مارس ٢٠٢٤', 'أبريل ٢٠٢٤', 'مايو ٢٠٢٤', 'يونيو ٢٠٢٤', 'يوليو ٢٠٢٤'];
+    assert.equal(api.arrearsMonthsMessageLabel(many), '7 شهور، أقدمها يناير ٢٠٢٤');
+    const twelve = Array.from({ length: 12 }, (unused, index) => 'شهر ' + (index + 1));
+    assert.equal(api.arrearsMonthsMessageLabel(twelve), '12 شهر، أقدمها شهر 1');
+});
+
+test('the consolidated reminders list covers every late apartment, not the arrears report filters', () => {
+    const listBody = notices.slice(notices.indexOf('function renderArrearsReminderRows('), notices.indexOf('function toggleArrearsReminderPreview('));
+    assert.match(listBody, /buildArrearsReport\(\{\}\)/);
+    assert.doesNotMatch(listBody, /getArrearsReportFilters\(\)/, 'a filtered report on screen must not narrow the reminder list');
+    const sendBody = notices.slice(notices.indexOf('function sendArrearsReminderFor('), notices.indexOf('function openArrearsRemindersList('));
+    assert.match(sendBody, /buildArrearsReport\(\{\}\)/);
+    assert.doesNotMatch(sendBody, /getArrearsReportFilters\(\)/, 'a row must send even when the report is filtered elsewhere');
 });

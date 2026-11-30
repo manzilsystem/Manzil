@@ -360,13 +360,13 @@ function getReceiptThankYouMessage() {
     catch { return DEFAULT_RECEIPT_THANK_YOU; }
 }
 
-const DEFAULT_REMINDER_TEMPLATE = 'مرحباً {name}،\nنذكركم بسداد مستحقات العمارة {building}.\nإجمالي المتأخرات: {amount} ج.م ({count} شهر).\nالشهور المستحقة: {months}\nشكراً لتعاونكم.';
+const DEFAULT_REMINDER_TEMPLATE = 'مرحباً {name}،\nنذكركم بسداد مستحقات {building}.\nإجمالي المتأخرات: {amount} ج.م ({count} شهر).\nالشهور المستحقة: {months}\nشكراً لتعاونكم.';
 // Three ready-made voices for the arrears reminder. «رسمي» is the long-standing default text, so nothing changes until the manager picks another one.
 const REMINDER_TONES = {
     gentle: {
         label: 'لطيف',
         hint: 'دافي وعلى قد الذوق',
-        template: 'أهلاً {name} 🌷\nبس تذكير بسيط بمستحقات عمارة {building}: {amount} ج.م ({count} شهر).\nالشهور: {months}\nلو ينفع تسددها في أقرب وقت يبقى جميل، وتسلم على ذوقك.'
+        template: 'أهلاً {name} 🌷\nبس تذكير بسيط بمستحقات {building}: {amount} ج.م ({count} شهر).\nالشهور: {months}\nلو ينفع تسددها في أقرب وقت يبقى جميل، وتسلم على ذوقك.'
     },
     formal: {
         label: 'رسمي',
@@ -376,7 +376,7 @@ const REMINDER_TONES = {
     firm: {
         label: 'حازم',
         hint: 'واضح وبدون لف',
-        template: '{name}، المطلوب سداده لعمارة {building}: {amount} ج.م عن {count} شهر ({months}).\nلازم يتسدد في أقرب وقت عشان مصاريف العمارة تمشي.\nلو عندك ظرف عرّفنا النهارده.'
+        template: '{name}، المطلوب سداده في {building}: {amount} ج.م عن {count} شهر ({months}).\nلازم يتسدد في أقرب وقت عشان مصاريف العمارة تمشي.\nلو عندك ظرف عرّفنا النهارده.'
     }
 };
 const DEFAULT_REMINDER_TONE = 'formal';

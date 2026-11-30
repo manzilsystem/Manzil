@@ -79,3 +79,14 @@ test('the reminders modal has a tone picker that is disabled by a custom message
     assert.match(noticesSource, /data-reminder-tone=/);
     assert.match(noticesSource, /امسحها عشان تختار نبرة/);
 });
+
+test('a building whose name already says برج or عمارة is named once, not "العمارة برج الهدي"', () => {
+    const { api } = loadState();
+    const values = { ...VALUES, building: 'برج الهدي' };
+    for (const tone of ['gentle', 'formal', 'firm']) {
+        assert.ok(api.setReminderTone(tone), tone);
+        const text = api.renderReminderTemplate(api.getReminderMessageTemplate(), values);
+        assert.match(text, /برج الهدي/, tone);
+        assert.doesNotMatch(text, /العمارة برج الهدي|عمارة برج الهدي|لبرج الهدي/, tone);
+    }
+});
