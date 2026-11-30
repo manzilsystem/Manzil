@@ -2,7 +2,19 @@ const { expect } = require('@playwright/test');
 
 // The shell reloads itself once when the service worker first takes control.
 // Wait for that handshake so tests never evaluate inside a navigating document.
+// The fixtures name fixed months (Oct/Nov 2026), so the browser clock is frozen for every test.
+// A spec that needs another moment calls freezeClock itself before loadShell.
+const FIXTURE_NOW = new Date(2026, 10, 10, 12, 0, 0);
+// For Node-side fixture builders: the same moment the browser clock is frozen at.
+function fixtureNow() { return new Date(FIXTURE_NOW.getTime()); }
+
+async function freezeClock(page, when = FIXTURE_NOW) {
+    page.__clockFrozen = true;
+    await page.clock.setFixedTime(when);
+}
+
 async function loadShell(page) {
+    if (!page.__clockFrozen) await freezeClock(page);
     await page.goto('/index.html');
     await page.waitForFunction(() => navigator.serviceWorker.ready.then(() => true));
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), undefined, { timeout: 15_000 })
@@ -17,4 +29,4 @@ async function advanceIncomeStep(page, step) {
     await expect(page.locator(`#incomeWizardStep${step}`)).toBeVisible();
 }
 
-module.exports = { loadShell, advanceIncomeStep };
+module.exports = { fixtureNow, freezeClock, loadShell, advanceIncomeStep };

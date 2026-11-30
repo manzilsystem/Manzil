@@ -1,16 +1,16 @@
 const { test, expect } = require('@playwright/test');
 const arDigits = value => String(value).replace(/\d/g, digit => '٠١٢٣٤٥٦٧٨٩'[digit]);
-const { loadShell, advanceIncomeStep } = require('./helpers');
+const { fixtureNow, loadShell, advanceIncomeStep } = require('./helpers');
 
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 function monthLabel(offset) {
-    const d = new Date();
+    const d = fixtureNow();
     d.setDate(1);
     d.setMonth(d.getMonth() + offset);
     return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 }
 function monthStartIso(offset) {
-    const d = new Date();
+    const d = fixtureNow();
     d.setDate(1);
     d.setMonth(d.getMonth() + offset);
     d.setHours(0, 0, 0, 0);

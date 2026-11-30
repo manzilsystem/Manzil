@@ -1,9 +1,9 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { freezeClock, loadShell } = require('./helpers');
 
 for (const width of [390, 360]) {
     test(`resident receipts answer fits a ${width}px phone`, async ({ page }, info) => {
-        await page.clock.setFixedTime(new Date(2026, 10, 10, 12, 0, 0));
+        await freezeClock(page, new Date(2026, 10, 10, 12, 0, 0));
         await page.setViewportSize({ width, height: 800 });
         await loadShell(page);
         await page.waitForFunction(() => typeof window.openAssistantModal === 'function' && typeof renderAll === 'function');

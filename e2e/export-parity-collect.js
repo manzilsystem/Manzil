@@ -62,6 +62,7 @@ async function collectOutputs(page) {
 }
 // Freeze the clock so month labels in the fixed data set never drift away from the snapshot.
 async function freezeClock(page) {
+    page.__clockFrozen = true;
     await page.addInitScript(() => {
         const fixed = new Date('2026-11-30T12:00:00').getTime();
         const RealDate = Date;
