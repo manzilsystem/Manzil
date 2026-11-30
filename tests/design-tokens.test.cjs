@@ -392,3 +392,13 @@ test('every theme exposes the same canonical token set', () => {
         }
     }
 });
+
+test('settings accent text and the copyright dot use deep tones in light and bright tones in dark', () => {
+    const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'css', 'style.css'), 'utf8');
+    for (const line of [
+        '[data-theme="light"] #settingsModal :is(.settings-info-card-title, .settings-back-button, .settings-theme-current-pill b) { color: var(--settings-accent-deep); }',
+        '[data-theme="light"] #settingsModal .settings-method-status:not(.is-off) { color: #0a7a52; }',
+        '[data-theme="dark"] #settingsModal :is(.settings-info-card-title, .settings-back-button, .settings-theme-current-pill b) { color: var(--settings-accent-bright); }',
+        '[data-theme="light"] #appCopyright .copyright-dot { color: #7a5a0b; }'
+    ]) assert.ok(css.includes(line), line);
+});
