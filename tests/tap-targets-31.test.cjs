@@ -19,5 +19,7 @@ test('resident rented checkbox row and report search are 44px tall', () => {
 test('resident card header lets long names shrink instead of pushing the actions off-screen', () => {
     const render = fs.readFileSync('js/render.js', 'utf8');
     assert.match(render, /<div class="flex items-center gap-2 min-w-0 flex-1">/);
-    assert.match(render, /<div class="flex gap-1 shrink-0">/);
+    // Actions live in the footer row so the name gets the full card width; names wrap instead of truncating.
+    assert.match(render, /<div class="flex gap-1 shrink-0 mr-auto">/);
+    assert.match(render, /<p class="text-sm font-bold break-words">\$\{esc\(r\.name\)\}/);
 });

@@ -179,3 +179,11 @@ test('co-manager removal: migration guards and UI wiring', () => {
         assert.ok(source.includes(code), `toast mapping for ${code}`);
     }
 });
+
+test('manager rows never show a dash: profile, then building contact for the primary, then a plain label', () => {
+    assert.match(source, /function managerDisplay\(row\)/);
+    assert.match(source, /row\.is_primary \? own\(building\.managerName\)/);
+    assert.match(source, /'مدير العمارة'/);
+    const block = source.slice(source.indexOf('function renderBuildingManagers'), source.indexOf('async function loadBuildingManagers'));
+    assert.doesNotMatch(block, /'—'/);
+});

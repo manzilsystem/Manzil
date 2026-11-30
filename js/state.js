@@ -45,6 +45,16 @@ function generateId() {
 }
 
 const recentToasts = new Map();
+/** Keep toasts clear of the sticky header controls, whatever height the header has right now. */
+function placeToastBelowHeader(container) {
+    if (!container || !container.style || typeof document.querySelector !== 'function') return;
+    const bodyClasses = document.body && document.body.classList;
+    if (bodyClasses && (bodyClasses.contains('owner-mode') || bodyClasses.contains('modal-open'))) { container.style.top = ''; return; }
+    const header = document.querySelector('header.sticky');
+    const bottom = header ? Math.ceil(header.getBoundingClientRect().bottom) : 0;
+    container.style.top = Math.max(80, bottom + 8) + 'px';
+}
+
 function toast(msg, type = 'success', action) {
     const toastKey = type + '|' + msg;
     const toastNow = Date.now();
@@ -67,7 +77,9 @@ function toast(msg, type = 'success', action) {
         button.addEventListener('click', () => { dismiss(); action.onClick(); });
         el.appendChild(button);
     }
-    document.getElementById('toastContainer').appendChild(el);
+    const toastContainer = document.getElementById('toastContainer');
+    placeToastBelowHeader(toastContainer);
+    toastContainer.appendChild(el);
     setTimeout(dismiss, hasAction ? 7000 : 2500);
 }
 
