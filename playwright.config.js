@@ -13,7 +13,9 @@ module.exports = defineConfig({
     use: {
         baseURL: `http://127.0.0.1:${port}`,
         trace: 'retain-on-failure',
-        serviceWorkers: 'allow'
+        serviceWorkers: 'allow',
+        // The app reads dates in Africa/Cairo; the tests read the browser clock. Pin both to the same zone.
+        timezoneId: 'Africa/Cairo'
     },
     webServer: {
         command: 'node e2e/serve.cjs',
