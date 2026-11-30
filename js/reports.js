@@ -3495,7 +3495,7 @@ function _buildResidentStatement(residentId, purposeFilter = '') {
 }
 
 function reportAdjustmentKindLabel(kind) {
-    return ({ waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية' }[kind] || 'تسوية');
+    return ({ waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية', prior_balance: 'تسوية رصيد سابق' }[kind] || 'تسوية');
 }
 
 function getResidentStatementSignature(residentId, purposeFilter = '') {
