@@ -219,18 +219,75 @@ function getArrearsReminderSentKey() {
     return 'manzil:' + buildingId + ':arrears-reminders-sent';
 }
 
-/** @returns {Record<string, string>} resident id -> date (YYYY-MM-DD) the manager last opened WhatsApp for them */
+/** Marks other managers made, loaded from the database. Never trusted over a newer local mark. */
+let arrearsReminderSentRemote = {};
+let arrearsReminderSentRemoteBuilding = null;
+
+/** @returns {Record<string, string>} resident id -> date (YYYY-MM-DD) the latest reminder was opened in WhatsApp, from this device or any manager */
 function readArrearsReminderSent() {
+    let local = {};
     try {
         const parsed = JSON.parse(localStorage.getItem(getArrearsReminderSentKey()) || '{}');
-        return parsed && typeof parsed === 'object' ? parsed : {};
-    } catch { return {}; }
+        local = parsed && typeof parsed === 'object' ? parsed : {};
+    } catch { local = {}; }
+    const buildingId = typeof activeBuildingId === 'undefined' ? null : activeBuildingId;
+    const remote = arrearsReminderSentRemoteBuilding === buildingId ? arrearsReminderSentRemote : {};
+    const merged = { ...remote };
+    Object.keys(local).forEach(id => {
+        if (!merged[id] || String(local[id]) > String(merged[id])) merged[id] = local[id];
+    });
+    return merged;
+}
+
+async function loadArrearsRemindersSent() {
+    if (typeof currentUserRole === 'undefined' || currentUserRole !== 'manager' || typeof activeBuildingId === 'undefined' || !activeBuildingId || typeof supabaseClient === 'undefined') return;
+    const buildingId = activeBuildingId;
+    try {
+        const next = {};
+        // The API returns at most 1000 rows per request; read every page.
+        for (let offset = 0; ; offset += 1000) {
+            const { data, error } = await supabaseClient.from('arrears_reminders_sent')
+                .select('resident_id,sent_on')
+                .eq('building_id', buildingId)
+                .order('resident_id', { ascending: true })
+                .range(offset, offset + 999);
+            if (error) throw error;
+            const page = data || [];
+            page.forEach(row => { next[row.resident_id] = String(row.sent_on).slice(0, 10); });
+            if (page.length < 1000) break;
+        }
+        if (activeBuildingId !== buildingId) return;
+        arrearsReminderSentRemote = next;
+        arrearsReminderSentRemoteBuilding = buildingId;
+    } catch { /* table missing or offline: local marks keep working */ }
+}
+
+async function pushArrearsReminderSent(residentId, day) {
+    if (typeof currentUserRole === 'undefined' || currentUserRole !== 'manager' || typeof activeBuildingId === 'undefined' || !activeBuildingId || typeof supabaseClient === 'undefined') return;
+    // Capture the building before any await: switching buildings must not redirect this write.
+    const buildingId = activeBuildingId;
+    try {
+        const { data: sessionData } = await supabaseClient.auth.getSession();
+        const userId = sessionData?.session?.user?.id;
+        if (!userId) return;
+        const { error } = await supabaseClient.from('arrears_reminders_sent').upsert({
+            building_id: buildingId, resident_id: residentId, sent_on: day, sent_by: userId, updated_at: new Date().toISOString()
+        }, { onConflict: 'building_id,resident_id' });
+        if (error) throw error;
+        if (arrearsReminderSentRemoteBuilding === buildingId) arrearsReminderSentRemote[residentId] = day;
+    } catch { /* the local mark already covers this device */ }
 }
 
 function markArrearsReminderSent(residentId) {
-    const sent = readArrearsReminderSent();
-    sent[residentId] = appDayKey();
-    try { localStorage.setItem(getArrearsReminderSentKey(), JSON.stringify(sent)); } catch { /* storage full or blocked: the mark is only a convenience */ }
+    const day = appDayKey();
+    let local = {};
+    try {
+        const parsed = JSON.parse(localStorage.getItem(getArrearsReminderSentKey()) || '{}');
+        local = parsed && typeof parsed === 'object' ? parsed : {};
+    } catch { local = {}; }
+    local[residentId] = day;
+    try { localStorage.setItem(getArrearsReminderSentKey(), JSON.stringify(local)); } catch { /* storage full or blocked: the mark is only a convenience */ }
+    pushArrearsReminderSent(residentId, day);
 }
 
 const ARREARS_FOLLOWUP_DAYS = 3;
