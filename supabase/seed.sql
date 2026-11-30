@@ -60,16 +60,19 @@ VALUES
 )
 ON CONFLICT (provider_id, provider) DO NOTHING;
 
--- The auth.users trigger creates the matching profile rows.
-INSERT INTO public.profiles (id, full_name, phone, must_change_pin)
+-- The auth.users trigger creates the matching profile rows (frozen, like any
+-- new signup). Seed fixtures simulate existing provisioned accounts, so they
+-- are activated explicitly.
+INSERT INTO public.profiles (id, full_name, phone, must_change_pin, status)
 VALUES
-    ('10000000-0000-4000-8000-000000000001', 'مدير تجريبي', NULL, false),
-    ('10000000-0000-4000-8000-000000000002', 'مالك تجريبي 101', '+201555001101', false),
-    ('10000000-0000-4000-8000-000000000003', 'مالك تجريبي 102', '+201555001102', false)
+    ('10000000-0000-4000-8000-000000000001', 'مدير تجريبي', NULL, false, 'active'),
+    ('10000000-0000-4000-8000-000000000002', 'مالك تجريبي 101', '+201555001101', false, 'active'),
+    ('10000000-0000-4000-8000-000000000003', 'مالك تجريبي 102', '+201555001102', false, 'active')
 ON CONFLICT (id) DO UPDATE
 SET full_name = EXCLUDED.full_name,
     phone = EXCLUDED.phone,
-    must_change_pin = EXCLUDED.must_change_pin;
+    must_change_pin = EXCLUDED.must_change_pin,
+    status = EXCLUDED.status;
 
 INSERT INTO public.buildings (
     id, name, manager_name, manager_phone, default_subscription,
