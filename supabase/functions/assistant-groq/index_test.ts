@@ -32,8 +32,6 @@ Deno.test('health is public and never reveals a key', async () => {
   const text = await response.text()
   const body = JSON.parse(text)
   assertEquals(body.enabled, Boolean(Deno.env.get('GROQ_API_KEY')))
-  assertEquals(body.ttsModel, 'canopylabs/orpheus-arabic-saudi')
-  assertEquals(body.ttsVoice, 'abdullah')
   assertEquals(/gsk_|secret|password|token/i.test(text), false)
 })
 
@@ -66,7 +64,7 @@ Deno.test('phone numbers are stripped from facts before they leave, names and am
 Deno.test('usage limits are defined for every data action', async () => {
   const { usageLimits } = await import('./index.ts')
   assertEquals(usageLimits.chat, 30)
-  assertEquals(typeof usageLimits.speak, 'number')
+  assertEquals(usageLimits.speak, undefined)
   assertEquals(typeof usageLimits.transcribe, 'number')
 })
 
