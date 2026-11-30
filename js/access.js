@@ -61,11 +61,12 @@ function groupOwnerPaymentsIntoReceipts(residentId) {
 
 // Stored number first (zero-padded), then the reference code that has always identified it.
 function receiptDisplayRef(receipt) {
-    const reference = String(receipt?.reference || '—');
+    const reference = String(receipt?.reference || '');
     const number = Number(receipt?.receiptNo);
+    // Only the number is a display digit; the reference is a code and stays exactly as stored.
     return Number.isInteger(number) && number > 0
-        ? toArabicDigits(`${String(number).padStart(4, '0')} · ${reference}`)
-        : toArabicDigits(reference);
+        ? `${toArabicDigits(String(number).padStart(4, '0'))} · ${reference}`
+        : reference;
 }
 
 // Months a receipt covers, shown on its closed summary line so the owner can
@@ -543,7 +544,7 @@ function buildReceiptImagePlan(receipt, resident) {
         sections: ['header', 'body', 'footer'],
         buildingName: String(state.buildingName || 'Manzil'),
         title: 'إيصال استلام',
-        reference: toLatinDigits(withRawDigits(() => receiptDisplayRef(receipt))),
+        reference: toLatinDigits(withRawDigits(() => receiptDisplayRef(receipt))) || '—',
         fields: receiptImageFields(receipt, resident),
         items: (receipt?.payments || []).map(payment => ({
             purpose: ownerPaymentPurposeLabel(payment),
