@@ -948,8 +948,15 @@ async function loadState() {
     return true;
 }
 
-// Offline (audit M6): the data already loaded stays readable, nothing is stored on the device,
-// and every change is refused up front with a clear message instead of failing after retries.
+// Offline (audit M6): data already loaded stays readable and edits to building data are refused up
+// front with a clear message instead of failing after retries. This adds no new persistent private
+// cache on the device. Existing storage is unchanged: a pending cash transfer in sessionStorage is
+// kept for a same-request retry. The banner is scoped to building edits only. Not gated: sign-in and
+// account writes, theme, notification read marks, push subscriptions, assistant history and arrears
+// reminder marks. The check is browser connectivity (navigator.onLine), not backend reachability: an
+// online browser with an unreachable server fails through each call's own error path. After an
+// ambiguous save the screen is rolled back locally, but the server may have committed, so refresh
+// before retrying.
 const OFFLINE_BANNER_ID = 'offlineBanner';
 
 function updateOfflineBanner() {
