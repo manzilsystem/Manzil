@@ -2528,7 +2528,7 @@ let assistantMorningBriefDay = '';
 /** Shows the brief once per day the first time the manager opens the chat. */
 function maybeAppendAssistantMorningBrief(now = appNow()) {
     if (!assistantCanWrite()) return false;
-    const day = now.toISOString().slice(0, 10);
+    const day = appDayKey(now);
     if (assistantMorningBriefDay === day) return false;
     if (!Array.isArray(state.residents) || !state.residents.length) return false;
     assistantMorningBriefDay = day;

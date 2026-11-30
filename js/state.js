@@ -403,6 +403,12 @@ function appNow(instantMs) {
     return new Date(p.year, p.month - 1, p.day, p.hour, p.minute, p.second, ((instant % 1000) + 1000) % 1000);
 }
 
+/** Calendar day (YYYY-MM-DD) in Cairo. Read from the local fields of appNow(), which carry the Cairo
+    wall clock, never from toISOString(): that converts through the device timezone and flips the day early or late. */
+function appDayKey(now = appNow()) {
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 /** Sets the offset between the server and the device. Differences under the limit are ignored. */
 function applyServerClock(serverMs, deviceMs) {
     const skew = Number(serverMs) - Number(deviceMs);

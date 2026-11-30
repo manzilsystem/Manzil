@@ -49,6 +49,7 @@ test('settings preview uses sample values and does not open WhatsApp', () => {
     };
     let opened = false;
     const sandbox = {
+        appDayKey: (now = new Date()) => now.toISOString().slice(0, 10),
         localStorage: makeStorage(),
         document: { getElementById: id => elements[id] || null },
         window: { open: () => { opened = true; } }
@@ -65,6 +66,7 @@ test('WhatsApp reminder uses the custom template and actual arrears values', () 
     const opened = [];
     const messages = [];
     const sandbox = {
+        appDayKey: (now = new Date()) => now.toISOString().slice(0, 10),
         state: {
             buildingName: 'عمارة النور',
             residents: [{ id: 'resident-1', name: 'أحمد', apartmentNumber: '12', phone: '01012345678' }]
@@ -100,6 +102,7 @@ test('reminder is not opened for a resident without outstanding debt', () => {
     const opened = [];
     const messages = [];
     const sandbox = {
+        appDayKey: (now = new Date()) => now.toISOString().slice(0, 10),
         state: { residents: [{ id: 'resident-1', name: 'أحمد', phone: '01012345678' }] },
         requireManager: () => true,
         calculateCumulativeDebt: () => ({ count: 0, totalDebt: 0, unpaidMonths: [] }),

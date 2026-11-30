@@ -11,6 +11,7 @@ const snapshot = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'wa
 test('WhatsApp builders and the notice template match main byte for byte, with the display fmtNum active', () => {
     const out = run(fs.readFileSync(path.join(root, 'js/notices.js'), 'utf8'), {
         appNow: () => new Date(),
+        appDayKey: (now = new Date()) => now.toISOString().slice(0, 10),
         fmtNum: digitHelpers.fmtNumDisplay,
         fmtNumRaw: digitHelpers.fmtNumRaw,
         displayMonth: digitHelpers.displayMonth
