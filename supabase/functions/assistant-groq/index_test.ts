@@ -56,3 +56,29 @@ Deno.test('unknown actions are rejected after authentication is checked', async 
   const response = await call({ action: 'unknown' }, { Authorization: 'Bearer invalid' })
   assertEquals(response.status, 401)
 })
+
+Deno.test('phone numbers are stripped from facts before they leave, names and amounts stay', async () => {
+  const { stripPhones } = await import('./index.ts')
+  assertEquals(stripPhones('أ/سمير 01027767039 دفع 310000 في 2026-11-30'), 'أ/سمير [رقم] دفع 310000 في 2026-11-30')
+  assertEquals(stripPhones('رقمه +201027767039 ورقم +971 50 123 4567'), 'رقمه [رقم] ورقم [رقم]')
+})
+
+Deno.test('usage limits are defined for every data action', async () => {
+  const { usageLimits } = await import('./index.ts')
+  assertEquals(usageLimits.chat, 30)
+  assertEquals(typeof usageLimits.speak, 'number')
+  assertEquals(typeof usageLimits.transcribe, 'number')
+})
+
+Deno.test('Egyptian numbers are stripped in every common written form', async () => {
+  const { stripPhones } = await import('./index.ts')
+  const forms = [
+    '01027767039', '010 2776 7039', '010-2776-7039', '+20 10 2776 7039', '+201027767039',
+    '0020 1027767039', '(+20) 102 776 7039', '201027767039', '20 102 776 7039', '٠١٠٢٧٧٦٧٠٣٩', '+20-10-2776-7039',
+  ]
+  for (const form of forms) {
+    assertEquals(stripPhones(`اتصل بـ ${form} الآن`), 'اتصل بـ [رقم] الآن', form)
+  }
+  assertEquals(stripPhones('دفع 310000 و 150000 جنيه في 2026-11-30 شقة 12'), 'دفع 310000 و 150000 جنيه في 2026-11-30 شقة 12')
+  assertEquals(stripPhones('المتبقي 1,250,000 و 2500'), 'المتبقي 1,250,000 و 2500')
+}) 

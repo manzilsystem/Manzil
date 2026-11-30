@@ -72,3 +72,7 @@ deno test supabase/functions/assistant-groq
 ```
 
 `npm run check:secrets` يفحص الملفات المتتبعة، ويجب ألا يجد أي مفتاح. يُمنع وضع `GROQ_API_KEY` في `index.html` أو `sw.js` أو أي أصل ثابت.
+
+## Usage limit (audit H5)
+
+Each signed-in user gets 30 chat rewrites, 60 speech and 60 transcriptions per hour, counted in `private.assistant_usage` through `public.assistant_usage_hit` (service_role only). Past the limit the function answers 429 and the app shows the local answer. If the counter is unreachable the call is allowed. Phone numbers are stripped from the facts before they go to Groq; names are kept because the answer must repeat them. Deploy order: apply the migration first, then `npx supabase functions deploy assistant-groq --project-ref <ref> --yes`.
