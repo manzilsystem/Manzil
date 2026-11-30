@@ -977,7 +977,7 @@ function updateOfflineBanner() {
     document.body.appendChild(banner);
 }
 
-if (typeof window !== 'undefined') {
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
     window.addEventListener('offline', updateOfflineBanner);
     window.addEventListener('online', updateOfflineBanner);
 }
