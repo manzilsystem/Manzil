@@ -24,6 +24,13 @@ function toLatinDigits(value) {
 // Display only: stored month labels (e.g. 'فبراير 2024') stay Latin in data.
 function displayMonth(label) { return toArabicDigits(String(label ?? '')); }
 
+/** Phones and numbers that identify an account are stored with Latin digits whatever keyboard typed them. */
+function latinIdentifierDigits(value) {
+    return String(value ?? '')
+        .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632))
+        .replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 1776));
+}
+
 function fmtNumRaw(n) { return (Number(n) || 0).toLocaleString('en-US'); }
 function fmtNum(n) { if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return fmtNumRaw(n); return toArabicDigits(fmtNumRaw(n)).replace(/,/g, '٬').replace(/\./g, '٫'); }
 /** Rows for CSV and Excel: every text cell in Latin digits. */

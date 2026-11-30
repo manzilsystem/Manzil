@@ -1438,13 +1438,13 @@ async function handleResidentSubmit(e) {
     const name = /** @type {any} */ (document.getElementById('residentName')).value.trim();
     const apartmentNumber = normalizeApartmentDigits(/** @type {any} */ (document.getElementById('residentApartment')).value);
     const floor = normalizeApartmentDigits(/** @type {any} */ (document.getElementById('residentFloor')).value);
-    const phone = /** @type {any} */ (document.getElementById('residentPhone')).value.trim();
+    const phone = latinIdentifierDigits(/** @type {any} */ (document.getElementById('residentPhone')).value.trim());
     const amountInput = /** @type {any} */ (document.getElementById('residentAmount')).value.trim();
     const monthlyAmount = amountInput === '' ? Number(state.defaultSubscription) || 0 : Number(amountInput);
     const notes = /** @type {any} */ (document.getElementById('residentNotes')).value.trim();
     const isRented = /** @type {HTMLInputElement | null} */ (document.getElementById('residentIsRented'))?.checked === true;
     const tenantName = String(/** @type {HTMLInputElement | null} */ (document.getElementById('residentTenantName'))?.value || '').trim();
-    const tenantPhone = String(/** @type {HTMLInputElement | null} */ (document.getElementById('residentTenantPhone'))?.value || '').trim();
+    const tenantPhone = latinIdentifierDigits(String(/** @type {HTMLInputElement | null} */ (document.getElementById('residentTenantPhone'))?.value || '').trim());
     const leaseStart = /** @type {HTMLInputElement | null} */ (document.getElementById('residentLeaseStart'))?.value || null;
     const leaseEnd = /** @type {HTMLInputElement | null} */ (document.getElementById('residentLeaseEnd'))?.value || null;
     const rentValue = String(/** @type {HTMLInputElement | null} */ (document.getElementById('residentRentAmount'))?.value || '').trim();

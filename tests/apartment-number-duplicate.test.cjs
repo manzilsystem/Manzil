@@ -28,6 +28,7 @@ test('saving a Latin apartment number rejects an existing Arabic-Indic equivalen
         editingResidentId: null,
         ownerProvisionRequested: false,
         requireManager: () => true,
+        latinIdentifierDigits: require('./helpers/digits.cjs').latinIdentifierDigits,
         cloneStateSnapshot: () => ({}),
         document: { getElementById: id => elements[id] || null },
         toast: (message, type) => messages.push({ message, type }),

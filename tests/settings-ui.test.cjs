@@ -118,6 +118,7 @@ test('settings report a failed layout rollback even when the RPC has no transpor
         state: {},
         activeBuildingId: 'building-1',
         requireManager: () => true,
+        latinIdentifierDigits: require('./helpers/digits.cjs').latinIdentifierDigits,
         normalizePaymentSettings: value => value,
         logAction() {},
         getIncomePaymentMethodLabel: value => value,

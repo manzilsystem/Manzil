@@ -63,3 +63,35 @@ test('creating an owner account needs an owner phone and names the field', async
     const sw = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
     expect(sw[0]).toBe(sw[1]);
 });
+
+test('phones typed on an Arabic keyboard are stored with Latin digits, and the amount is kept', async ({ page }) => {
+    await openForm(page);
+    await page.evaluate(() => {
+        window.saveWithRollback = async () => true;
+        document.getElementById('residentName').value = 'أحمد سمير';
+        const floor = /** @type {HTMLSelectElement} */ (document.getElementById('residentFloor'));
+        if (floor.options.length > 1) floor.value = floor.options[1].value;
+        floor.dispatchEvent(new Event('change', { bubbles: true }));
+        const apartment = /** @type {HTMLSelectElement} */ (document.getElementById('residentApartment'));
+        apartment.value = [...apartment.options].find(option => option.value)?.value || '';
+        document.getElementById('residentBillingStart').value = getLocalMonthKey();
+    });
+    await page.locator('#residentPhone').click();
+    await page.keyboard.type('٠١٠١٢٣٤٥٦٧٨');
+    await page.locator('#residentAmount').click();
+    await page.locator('#residentAmount').fill('');
+    await page.keyboard.type('٣٥٠');
+    await page.evaluate(() => {
+        document.getElementById('residentIsRented').checked = true;
+        toggleResidentTenantFields();
+    });
+    await page.locator('#residentTenantName').fill('منى حسن');
+    await page.locator('#residentTenantPhone').click();
+    await page.keyboard.type('+٢٠١٠٩٨٧٦٥٤٣٢١');
+    await page.evaluate(() => { document.getElementById('residentForm').requestSubmit(); });
+    await expect.poll(() => page.evaluate(() => state.residents.length)).toBe(1);
+    const saved = await page.evaluate(() => state.residents[0]);
+    expect(saved.phone).toBe('01012345678');
+    expect(saved.tenantPhone).toBe('+2010987654321');
+    expect(saved.monthlyAmount).toBe(350);
+});
