@@ -1013,3 +1013,63 @@ async function setTheme(theme) {
         updateThemeSelection();
     }
 }
+
+/* حقول الشهر والتاريخ الأصلية تعرض لغة المتصفح (November 2026). نعرض فوقها نصًا عربيًا
+   بالأرقام الهندية، والحقل الأصلي يبقى هو المصدر ويفتح منتقيه كما هو. */
+const ARABIC_DATE_FORMATS = {
+    month: new Intl.DateTimeFormat('ar-EG-u-ca-gregory', { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+    date: new Intl.DateTimeFormat('ar-EG-u-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+};
+
+/** @param {string} type @param {string} value */
+function arabicDateInputText(type, value) {
+    const kind = type === 'month' ? 'month' : 'date';
+    const match = kind === 'month' ? /^(\d{4})-(\d{2})$/.exec(value) : /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return '';
+    const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, kind === 'month' ? 1 : Number(match[3])));
+    return Number.isNaN(date.getTime()) ? '' : ARABIC_DATE_FORMATS[kind].format(date);
+}
+
+/** @param {HTMLInputElement} input */
+function enhanceArabicDateInput(input) {
+    if (input.dataset.arDate || !input.parentNode) return;
+    input.dataset.arDate = '1';
+    const wrap = document.createElement('span');
+    wrap.className = 'ar-date-field';
+    const label = document.createElement('span');
+    label.className = 'ar-date-label';
+    label.setAttribute('aria-hidden', 'true');
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    wrap.appendChild(label);
+    input.classList.add('ar-date-native');
+    const refresh = () => {
+        const cs = getComputedStyle(input);
+        label.style.fontSize = cs.fontSize;
+        label.style.paddingLeft = cs.paddingLeft;
+        label.style.paddingRight = cs.paddingRight;
+        label.style.paddingRight = 'calc(' + cs.paddingRight + ' + 1.75rem)';
+        const text = arabicDateInputText(input.type, input.value);
+        label.textContent = text || (input.type === 'month' ? 'اختر الشهر' : 'اختر التاريخ');
+        label.classList.toggle('is-empty', !text);
+    };
+    const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    if (proto && proto.get && proto.set) {
+        Object.defineProperty(input, 'value', {
+            configurable: true,
+            get() { return proto.get.call(this); },
+            set(next) { proto.set.call(this, next); refresh(); }
+        });
+    }
+    input.addEventListener('input', refresh);
+    input.addEventListener('change', refresh);
+    input.form?.addEventListener('reset', () => setTimeout(refresh, 0));
+    refresh();
+}
+
+function enhanceArabicDateInputs(root) {
+    (root || document).querySelectorAll('input[type="month"], input[type="date"]').forEach(enhanceArabicDateInput);
+}
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('DOMContentLoaded', () => enhanceArabicDateInputs());
+}
