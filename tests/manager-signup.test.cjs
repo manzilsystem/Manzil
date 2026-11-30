@@ -162,3 +162,20 @@ test('the pending-activation message is informational and says the manager activ
     const supabaseSource = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'js', 'supabase.js'), 'utf8');
     assert.match(supabaseSource, /classList\.toggle\('text-rose-400', !informational\)/);
 });
+
+test('co-manager removal: migration guards and UI wiring', () => {
+    const migration = read('supabase/migrations/20261130130000_primary_manager_and_remove_member.sql');
+    for (const code of ['not_a_manager', 'not_a_member', 'target_not_a_manager', 'cannot_remove_primary', 'cannot_remove_last_manager']) {
+        assert.ok(migration.includes(`'${code}'`), code);
+    }
+    assert.match(migration, /drop policy if exists members_manager_delete/);
+    assert.match(migration, /foreign key \(id, primary_manager_id, primary_manager_role\)/);
+    assert.match(read('supabase/seed.sql'), /primary_manager_id/);
+    assert.match(source, /rpc\('remove_building_member'/);
+    assert.match(source, /row\.is_primary \? ''/, 'no remove control for the primary manager');
+    assert.match(source, /مدير أساسي/);
+    assert.match(source, /مدير مساعد/);
+    for (const code of ['cannot_remove_primary', 'cannot_remove_last_manager', 'target_not_a_manager', 'not_a_member', 'not_a_manager']) {
+        assert.ok(source.includes(code), `toast mapping for ${code}`);
+    }
+});
