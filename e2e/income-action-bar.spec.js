@@ -1,9 +1,9 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { fixtureNow, loadShell } = require('./helpers');
 
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 function startIso(offset) {
-    const d = new Date();
+    const d = fixtureNow();
     d.setDate(1);
     d.setMonth(d.getMonth() + offset);
     d.setHours(0, 0, 0, 0);
