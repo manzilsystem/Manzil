@@ -1,9 +1,9 @@
 name: Browser E2E
 
 on:
-  # No path filter on pull_request: Browser E2E is a required check on main, so
-  # every PR must emit all four shard contexts (a filtered-out workflow would
-  # leave the required check pending forever).
+  # No path filter on pull_request: every PR to main emits all four shard
+  # contexts, so they can be used as required checks without leaving
+  # docs-only or migration-only PRs pending.
   pull_request:
     branches: [main]
   push:
