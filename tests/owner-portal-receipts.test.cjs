@@ -9,7 +9,7 @@ const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const access = read('js/access.js');
 const sw = read('sw.js');
 
-function createOwnerAccess(role = 'owner', phone = '01012345678') {
+function createOwnerAccess(role = 'owner', phone = '01012345678', extra = {}) {
     const opened = [];
     const messages = [];
     const printDocument = { html: '', open() {}, write(value) { this.html += value; }, close() {} };
@@ -51,10 +51,11 @@ function createOwnerAccess(role = 'owner', phone = '01012345678') {
         formatDate: () => '04/11/2026',
         getIncomePaymentMethodLabel: method => method === 'instapay' ? 'InstaPay' : 'نقدًا',
         getReceiptThankYouMessage: () => 'شكراً لالتزامكم.',
-        encodeURIComponent
+        encodeURIComponent,
+        ...extra
     };
     const api = vm.runInNewContext(
-        access + String.fromCharCode(10) + '({ groupOwnerPaymentsIntoReceipts, getOwnerManagerWhatsAppPhone, contactOwnerManager, reportOwnerPayment, printOwnerReceipt })',
+        access + String.fromCharCode(10) + '({ groupOwnerPaymentsIntoReceipts, getOwnerManagerWhatsAppPhone, contactOwnerManager, reportOwnerPayment, printOwnerReceipt, receiptMonthStatus, buildReceiptDocument })',
         sandbox,
         { filename: 'js/access.js' }
     );
@@ -178,4 +179,35 @@ test('owner portal keeps one numeral style, lists receipts before payment method
     assert.ok(portal.indexOf('ownerNotificationsTitle') < portal.indexOf('ownerPaymentMethodsTitle'), 'notifications come before payment methods');
     assert.match(portal, /<details class="owner-payment-methods"/);
     assert.ok(portal.indexOf('</details>') < portal.indexOf('reportOwnerPayment('), 'the report button stays outside the fold');
+});
+
+test('a receipt shows, per month, what was paid before it and what is left after it', () => {
+    const due = new Map([['نوفمبر 2026', 200], ['ديسمبر 2026', 200]]);
+    const { api, state } = createOwnerAccess('owner', '01012345678', {
+        getMonthlyDueAmountForMonth: (_resident, month) => due.get(month) || 0,
+        isSubscriptionIncome: payment => payment.purposeCode !== 'settlement',
+        getSettlementAdjustmentForMonth: (_residentId, month) => month === 'يناير 2027' ? { id: 'settle-1' } : null
+    });
+    const pay = (id, amount, month, date, extra = {}) => ({ id, residentId: 'unit-1', amount, month, paymentMethod: 'cash', date, notes: '', ...extra });
+    state.income = [
+        pay('adv', 140, 'نوفمبر 2026', '2026-10-20T09:00:00.000Z'),
+        pay('later', 60, 'نوفمبر 2026', '2026-11-05T09:00:00.000Z'),
+        pay('other-unit', 500, 'نوفمبر 2026', '2026-10-01T09:00:00.000Z', { residentId: 'unit-2' }),
+        pay('dec', 50, 'ديسمبر 2026', '2026-11-05T09:00:00.000Z'),
+        pay('jan', 10, 'يناير 2027', '2026-11-05T09:00:00.000Z')
+    ];
+    const resident = state.residents[0];
+    const receiptFor = id => api.groupOwnerPaymentsIntoReceipts('unit-1').find(receipt => receipt.payments.some(payment => payment.id === id));
+    // The advance: nothing before it, 60 left for November.
+    assert.deepEqual(JSON.parse(JSON.stringify(api.receiptMonthStatus(receiptFor('adv'), resident))), [{ month: 'نوفمبر 2026', paidBefore: 0, remaining: 60 }]);
+    // The later payment: 140 before it, nothing left.
+    assert.deepEqual(JSON.parse(JSON.stringify(api.receiptMonthStatus(receiptFor('later'), resident))), [{ month: 'نوفمبر 2026', paidBefore: 140, remaining: 0 }]);
+    // Other units never count, and a month with a prior-balance settlement is not shown.
+    assert.deepEqual(JSON.parse(JSON.stringify(api.receiptMonthStatus(receiptFor('dec'), resident))), [{ month: 'ديسمبر 2026', paidBefore: 0, remaining: 150 }]);
+    assert.deepEqual(JSON.parse(JSON.stringify(api.receiptMonthStatus(receiptFor('jan'), resident))), []);
+    const html = api.buildReceiptDocument(receiptFor('later'), resident, 'manager');
+    assert.match(html, /مدفوع مسبقاً لهذا الشهر/);
+    assert.match(html, /المتبقي بعد الدفعة/);
+    assert.match(html, /<tr class="status status-row"><td colspan="4"><div class="srow"><span>نوفمبر [^<]+<\/span><span>140 ج\.م<\/span><span>0 ج\.م<\/span>/);
+    assert.doesNotMatch(api.buildReceiptDocument(receiptFor('jan'), resident, 'manager'), /مدفوع مسبقاً لهذا الشهر/);
 });
