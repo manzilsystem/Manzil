@@ -151,6 +151,9 @@ test('owner can print a unit-scoped receipt with all distributed months and save
     assert.match(printDocument.html, /المبلغ المستلم/);
     assert.match(printDocument.html, /150 ج.م/);
     assert.match(printDocument.html, /window\.print\(\)/);
+    assert.match(printDocument.html, /@page \{ margin:10mm; \}/);
+    assert.match(printDocument.html, /thead \{ display:table-header-group/);
+    assert.match(printDocument.html, /<tr class="closing-row"><td colspan="4" class="closing">[\s\S]*class="total"[\s\S]*<footer>[\s\S]*<\/footer>\s*<\/td><\/tr><\/tbody>/);
     assert.doesNotMatch(printDocument.html, /999/);
     assert.equal(printWindow.opener, null);
     assert.equal(printWindow.focused, true);

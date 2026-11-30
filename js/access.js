@@ -166,8 +166,17 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
         .actions { margin-top:20px; text-align:center; }
         .actions button { min-height:46px; padding:10px 22px; border:0; border-radius:10px; background:var(--receipt-doc-accent); color:var(--receipt-doc-accent-ink); font-size:14px; font-weight:700; cursor:pointer; }
         td:first-child, td:last-child { white-space:nowrap; }
+        td.closing { padding:0; border:0; white-space:normal; text-align:inherit; }
         @media(max-width:480px) { body { padding:10px; } .receipt { padding:16px; } h1 { font-size:18px; } .grid { gap:8px; } .field { padding:9px; } th,td { padding:10px 6px; } }
-        @media print { body { padding:0; background:var(--receipt-doc-surface); } .receipt { max-width:none; border:0; border-radius:0; padding:0; } .actions { display:none; } }
+        @page { margin:10mm; }
+        @media print {
+            body { padding:0; background:var(--receipt-doc-surface); } .receipt { max-width:none; border:0; border-radius:0; padding:0; } .actions { display:none; }
+            thead { display:table-header-group; } tfoot { display:table-footer-group; }
+            tr, .field, .notes, .total, footer, header, .closing { break-inside:avoid; page-break-inside:avoid; }
+            h2 { break-after:avoid; page-break-after:avoid; }
+            tbody tr:nth-last-child(-n+3):not(.closing-row) { break-after:avoid; page-break-after:avoid; }
+        }
+        @media print and (max-width:520px) { header { padding-bottom:12px; } .grid { margin:14px 0; gap:8px; } .field { padding:8px; } th,td { padding:8px 6px; } .notes { margin-top:10px; padding:8px; } .total { margin-top:12px; padding:12px; } footer { margin-top:14px; padding-top:10px; } }
     </style>
 </head>
 <body>
@@ -185,10 +194,11 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
             <div class="field"><div class="label">الصندوق</div><div class="value">${esc(receipt.cashboxSummary || '—')}</div></div>
         </section>
         <h2 style="font-size:14px;margin:0">تفاصيل السداد</h2>
-        <table><thead><tr><th>الغرض</th><th>شهر / بند</th><th>الصندوق</th><th>المبلغ</th></tr></thead><tbody>${rows}</tbody></table>
+        <table><thead><tr><th>الغرض</th><th>شهر / بند</th><th>الصندوق</th><th>المبلغ</th></tr></thead><tbody>${rows}<tr class="closing-row"><td colspan="4" class="closing">
         ${notesHtml}
         <div class="total"><span>إجمالي المبلغ المستلم</span><span>${fmtNum(receipt.totalAmount)} ج.م</span></div>
         <footer>${esc(thankYou)}<br>${sourceText}</footer>
+        </td></tr></tbody></table>
         <div class="actions"><button type="button" onclick="window.print()">طباعة / حفظ PDF</button></div>
     </main>
 </body>
