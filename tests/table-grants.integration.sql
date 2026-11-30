@@ -9,6 +9,7 @@
 -- settlement migration runs here too; it is idempotent and skips the already-patched
 -- snapshot function applied via the atomic-persistence chain.
 \ir ../supabase/migrations/20261126010000_settlement_counts_subscription_payments.sql
+\ir ../supabase/migrations/20261130150000_prior_balance_adjustment.sql
 
 DO $grant_checks$
 DECLARE
@@ -235,3 +236,4 @@ SELECT 'resident adjustment snapshot and entitlement tests passed' AS result;
 
 \ir partial-settlement.integration.sql
 \ir period-report-rpc.integration.sql
+\ir prior-balance.integration.sql
