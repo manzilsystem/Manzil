@@ -56,3 +56,16 @@ Deno.test('unknown actions are rejected after authentication is checked', async 
   const response = await call({ action: 'unknown' }, { Authorization: 'Bearer invalid' })
   assertEquals(response.status, 401)
 })
+
+Deno.test('phone numbers are stripped from facts before they leave, names and amounts stay', async () => {
+  const { stripPhones } = await import('./index.ts')
+  assertEquals(stripPhones('أ/سمير 01027767039 دفع 310000 في 2026-11-30'), 'أ/سمير [رقم] دفع 310000 في 2026-11-30')
+  assertEquals(stripPhones('رقمه +201027767039 ورقم +971 50 123 4567'), 'رقمه [رقم] ورقم [رقم]')
+})
+
+Deno.test('usage limits are defined for every data action', async () => {
+  const { usageLimits } = await import('./index.ts')
+  assertEquals(usageLimits.chat, 30)
+  assertEquals(typeof usageLimits.speak, 'number')
+  assertEquals(typeof usageLimits.transcribe, 'number')
+})

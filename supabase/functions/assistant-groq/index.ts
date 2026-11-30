@@ -173,29 +173,72 @@ async function readJson(request: Request): Promise<JsonRecord | null> {
 // verify_jwt is disabled at the platform level so the public health probe can
 // answer without a session. Every data action still verifies the Supabase JWT
 // against GoTrue before touching the Groq key.
-async function isAuthenticated(request: Request): Promise<boolean> {
+async function authenticatedUserId(request: Request): Promise<string | null> {
   const authorization = request.headers.get('Authorization') || ''
   const match = /^Bearer\s+(.+)$/i.exec(authorization)
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
-  if (!match || !supabaseUrl || !anonKey) return false
+  if (!match || !supabaseUrl || !anonKey) return null
   try {
     const response = await fetch(`${supabaseUrl.replace(/\/+$/, '')}/auth/v1/user`, {
       headers: { Authorization: `Bearer ${match[1]}`, apikey: anonKey },
       signal: AbortSignal.timeout(8000),
     })
-    if (!response.ok) return false
+    if (!response.ok) return null
     const user: unknown = await response.json()
-    return Boolean(user && typeof user === 'object' && typeof (user as JsonRecord).id === 'string')
+    const id = user && typeof user === 'object' ? (user as JsonRecord).id : null
+    return typeof id === 'string' ? id : null
   } catch {
-    return false
+    return null
   }
+}
+
+export const usageLimits: Record<string, number> = { chat: 30, speak: 60, transcribe: 60 }
+
+// Hourly per-user limit kept in Postgres. If the counter itself is unreachable
+// the call is allowed: the limit protects the free quota, it must never take
+// the assistant down.
+async function withinUsageLimit(userId: string, action: string): Promise<{ allowed: boolean; retryAfter?: number }> {
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  const limit = usageLimits[action]
+  if (!supabaseUrl || !serviceKey || !limit) return { allowed: true }
+  try {
+    const response = await fetch(`${supabaseUrl.replace(/\/+$/, '')}/rest/v1/rpc/assistant_usage_hit`, {
+      method: 'POST',
+      headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_user_id: userId, p_action: action, p_limit: limit }),
+      signal: AbortSignal.timeout(4000),
+    })
+    if (!response.ok) return { allowed: true }
+    const result: unknown = await response.json()
+    const record = result && typeof result === 'object' ? result as JsonRecord : null
+    if (record?.allowed === false) {
+      return { allowed: false, retryAfter: typeof record.retry_after_seconds === 'number' ? record.retry_after_seconds : 3600 }
+    }
+    return { allowed: true }
+  } catch {
+    return { allowed: true }
+  }
+}
+
+function limited(retryAfter = 3600) {
+  return json(429, { error: 'rate_limited', retry_after_seconds: retryAfter }, { 'Retry-After': String(retryAfter) })
+}
+
+// Phone numbers never need to leave for the rewrite. Names stay: the answer
+// must keep them word for word.
+export function stripPhones(text: string): string {
+  return text
+    .replace(/(?:\+|00)\d[\d\s-]{7,16}\d/g, '[رقم]')
+    .replace(/(?<!\d)(?:20)?0?1[0-25]\d{8}(?!\d)/g, '[رقم]')
 }
 
 async function rewriteAnswer(body: JsonRecord): Promise<Response> {
   const answerId = cleanText(body.answerId, 80)
   const question = cleanText(body.question, 1000)
-  const facts = cleanText(body.facts, 5000)
+  const rawFacts = cleanText(body.facts, 5000)
+  const facts = rawFacts ? stripPhones(rawFacts) : null
   if (!answerId || !REWRITABLE_IDS.has(answerId) || !question || !facts) {
     return json(400, { error: 'invalid_request' })
   }
@@ -329,7 +372,10 @@ export async function handleRequest(request: Request): Promise<Response> {
 
   const contentType = request.headers.get('content-type') || ''
   if (contentType.startsWith('multipart/form-data')) {
-    if (!(await isAuthenticated(request))) return json(401, { error: 'unauthorized' })
+    const userId = await authenticatedUserId(request)
+    if (!userId) return json(401, { error: 'unauthorized' })
+    const usage = await withinUsageLimit(userId, 'transcribe')
+    if (!usage.allowed) return limited(usage.retryAfter)
     return transcribeAudio(request)
   }
 
@@ -343,9 +389,13 @@ export async function handleRequest(request: Request): Promise<Response> {
     })
   }
 
-  if (!(await isAuthenticated(request))) return json(401, { error: 'unauthorized' })
-  if (body?.action === 'chat') return rewriteAnswer(body)
-  if (body?.action === 'speak') return synthesizeSpeech(body)
+  const userId = await authenticatedUserId(request)
+  if (!userId) return json(401, { error: 'unauthorized' })
+  if (body?.action === 'chat' || body?.action === 'speak') {
+    const usage = await withinUsageLimit(userId, body.action)
+    if (!usage.allowed) return limited(usage.retryAfter)
+    return body.action === 'chat' ? rewriteAnswer(body) : synthesizeSpeech(body)
+  }
   return json(400, { error: 'invalid_action' })
 }
 
