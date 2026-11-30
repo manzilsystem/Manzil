@@ -523,6 +523,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .cashbox-metric-value { font-size: var(--font-85); font-weight: var(--weight-800); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .cashbox-metric-gloss { color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-400); line-height: var(--leading-140); }
 .cashbox-metric-label { color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-700); }
+.cashbox-fund-opening { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-40); color: var(--text-muted); font-size: var(--font-80); font-weight: var(--weight-700); }
+.cashbox-fund-opening strong { color: var(--text-main); font-variant-numeric: tabular-nums; }
 .cashbox-fund-transfers { color: var(--text-muted); font-size: var(--font-70); line-height: var(--leading-160); }
 .cashbox-footnote { padding-top: var(--space-55); border-top: 1px solid var(--border-color); color: var(--text-muted); font-size: var(--font-70); line-height: var(--leading-170); }
 .cashbox-row {

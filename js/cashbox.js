@@ -190,6 +190,45 @@ function calculateFundMovement(month) {
     return totals;
 }
 
+/** Sortable number for a month label ("نوفمبر 2026"); NaN when it cannot be read. */
+function cashMonthKey(label) {
+    const text = typeof normalizeMonthLabel === 'function' ? normalizeMonthLabel(label) : String(label ?? '').trim();
+    const [name, year, ...rest] = text.split(/\s+/);
+    const index = monthsNames.indexOf(name);
+    if (index < 0 || rest.length || !/^\d{4}$/.test(year || '')) return NaN;
+    return Number(year) * 12 + index;
+}
+
+/**
+ * Opening balance of each fund on day one of `month`: the starting balance plus everything recorded before it, on the same
+ * basis as the month movement (cash by the day it was received, expenses by their month, transfers
+ * by the day they moved). Amounts in piasters.
+ */
+function calculateFundOpening(month) {
+    const limit = cashMonthKey(month);
+    const opening = Object.keys(CASH_ACCOUNTS).reduce((result, code) => { result[code] = 0; return result; }, /** @type {Record<string, number>} */ ({}));
+    if (!Number.isFinite(limit)) return opening;
+    // The starting balance entered in settings sits in the main fund before any record.
+    const starting = Number(state.startingBalance);
+    if (Number.isFinite(starting) && 'main' in opening) opening.main += Math.round(starting * 100);
+    const add = (code, sign, amount) => {
+        const value = Number(amount);
+        if (Number.isFinite(value) && value > 0) opening[CASH_ACCOUNTS[code] ? code : 'main'] += sign * Math.round(value * 100);
+    };
+    state.income.forEach(item => {
+        if (cashMonthKey(cashMonthLabelFromIso(item.date) || item.month) < limit) add(item.cashAccountCode, 1, item.amount);
+    });
+    state.expenses.forEach(item => {
+        if (cashMonthKey(item.month) < limit) add(item.cashAccountCode, -1, item.amount);
+    });
+    (Array.isArray(state.cashTransfers) ? state.cashTransfers : []).forEach(item => {
+        if (!(cashMonthKey(cashMonthLabelFromIso(item.transferredAt)) < limit)) return;
+        add(item.fromAccountCode, -1, item.amount);
+        add(item.toAccountCode, 1, item.amount);
+    });
+    return opening;
+}
+
 /** مبلغ بصيغة موحّدة: بدون كسور للأرقام الصحيحة، وخانتان عشريتان عند وجود كسر (250.50 وليس 250.5). */
 function fmtCashMoney(value) {
     const amount = Number(value) || 0;
@@ -202,6 +241,7 @@ function renderCashboxMovementSummary() {
     if (!container) return;
     const month = getCashboxSummaryMonth();
     const totals = calculateFundMovement(month);
+    const opening = calculateFundOpening(month);
     container.innerHTML = Object.keys(CASH_ACCOUNTS).map(code => {
         const bucket = totals[code];
         const transfers = bucket.transfersIn - bucket.transfersOut;
@@ -214,6 +254,7 @@ function renderCashboxMovementSummary() {
                     <strong class="cashbox-fund-name"><span class="cashbox-fund-dot ${tone}" aria-hidden="true"></span>${esc(getCashAccountLabel(code))}<span class="cashbox-fund-chip">حركة الشهر</span></strong>
                     <strong class="cashbox-fund-net ${netClass}">${fmtCashMoney(net / 100)} ج.م</strong>
                 </div>
+                <p class="cashbox-fund-opening"><span>رصيد أول الشهر</span><strong>${fmtCashMoney(opening[code] / 100)} ج.م</strong></p>
                 <div class="cashbox-metrics">
                     <div class="cashbox-metric"><span class="cashbox-metric-value text-emerald-400">${fmtCashMoney(bucket.income / 100)}</span><span class="cashbox-metric-label">تحصيلات</span></div>
                     <div class="cashbox-metric"><span class="cashbox-metric-value text-rose-400">${fmtCashMoney(bucket.expenses / 100)}</span><span class="cashbox-metric-label">مصروفات</span></div>
