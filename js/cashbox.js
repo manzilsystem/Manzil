@@ -214,6 +214,7 @@ function renderCashboxMovementSummary() {
                     <div class="cashbox-metric"><span class="cashbox-metric-value text-rose-400">${fmtCashMoney(bucket.expenses / 100)}</span><span class="cashbox-metric-label">مصروفات</span></div>
                     <div class="cashbox-metric"><span class="cashbox-metric-value ${transfers >= 0 ? 'text-indigo-300' : 'text-amber-300'}">${fmtCashMoney(Math.abs(transfers) / 100)}</span><span class="cashbox-metric-label">${transfers >= 0 ? 'صافي وارد' : 'صافي صادر'}</span></div>
                 </div>
+                <p class="cashbox-metric-gloss">${transfers >= 0 ? 'صافي وارد: يعني تحويلات دخلت الصندوق أكتر من اللي خرج منه.' : 'صافي صادر: يعني تحويلات خرجت من الصندوق أكتر من اللي دخله.'}</p>
                 <p class="cashbox-fund-transfers">تحويلات داخلة: <span class="font-bold text-indigo-300">${fmtCashMoney(bucket.transfersIn / 100)}</span> ج.م · تحويلات خارجة: <span class="font-bold text-amber-300">${fmtCashMoney(bucket.transfersOut / 100)}</span> ج.م</p>
             </article>
         `;

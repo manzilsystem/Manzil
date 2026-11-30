@@ -521,6 +521,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     border-radius: var(--radius-75); background: color-mix(in srgb, var(--bg-card) 60%, transparent); text-align: center;
 }
 .cashbox-metric-value { font-size: var(--font-85); font-weight: var(--weight-800); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cashbox-metric-gloss { color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-400); line-height: var(--leading-140); }
 .cashbox-metric-label { color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-700); }
 .cashbox-fund-transfers { color: var(--text-muted); font-size: var(--font-70); line-height: var(--leading-160); }
 .cashbox-footnote { padding-top: var(--space-55); border-top: 1px solid var(--border-color); color: var(--text-muted); font-size: var(--font-70); line-height: var(--leading-170); }
@@ -5804,3 +5805,6 @@ body.modal-open #toastContainer { top: .5rem; }
   }
   .cash-account-tag, .assistant-fab-greeting, nav[aria-label="التنقل الرئيسي"] .tab-btn span { font-size: 12px; }
 }
+
+/* Pending-activation notice sits on the always-dark login panel: fixed light tone, not remapped. */
+#pinErrorMsg.text-indigo-300 { color: #c7d2fe; }

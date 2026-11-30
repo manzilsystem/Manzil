@@ -105,7 +105,7 @@ test('signup with email confirmation on tells the user to check email', async ()
 
 test('memberless login reads the profile status: frozen pending, rejected rejected, otherwise the original error stays', async () => {
     const frozen = setup({ profile: { data: { status: 'frozen' }, error: null } });
-    assert.equal(await frozen.api.resolveMemberlessSignupMessage({ user: { id: 'u1' } }), 'حسابك بانتظار التفعيل');
+    assert.equal(await frozen.api.resolveMemberlessSignupMessage({ user: { id: 'u1' } }), 'حسابك بانتظار التفعيل. مدير المبنى هو اللي هيفعّله، وهتقدر تدخل أول ما يوافق.');
     const rejected = setup({ profile: { data: { status: 'rejected' }, error: null } });
     assert.match(await rejected.api.resolveMemberlessSignupMessage({ user: { id: 'u1' } }), /اترفض/);
     const active = setup({ profile: { data: { status: 'active' }, error: null } });
@@ -152,4 +152,13 @@ test('wiring: login falls back safely, script is loaded, and the migration ships
     const migrations = fs.readdirSync(path.join(root, 'supabase/migrations')).join('\n');
     assert.match(migrations, /manager_self_registration_activation/);
     assert.match(read('supabase/functions/manage-owner-access/index.ts'), /status: 'active'/);
+});
+
+test('the pending-activation message is informational and says the manager activates it', async () => {
+    const frozen = setup({ profile: { data: { status: 'frozen' }, error: null } });
+    const message = await frozen.api.resolveMemberlessSignupMessage({ user: { id: 'u1' } });
+    assert.match(message, /مدير المبنى/);
+    assert.match(message, /هتقدر تدخل أول ما يوافق/);
+    const supabaseSource = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'js', 'supabase.js'), 'utf8');
+    assert.match(supabaseSource, /classList\.toggle\('text-rose-400', !informational\)/);
 });

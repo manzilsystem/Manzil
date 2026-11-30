@@ -724,13 +724,17 @@ function runReportQualityCheck() {
         issues.push('سجل لمالك غير معروف');
     }
     const score = Math.max(0, 100 - issues.length * 12);
+    // Nothing reviewed yet (data still loading, or an empty building): never claim "all fine".
+    const nothingReviewed = records.length === 0;
     if (note) {
-        note.textContent = issues.length
+        note.textContent = nothingReviewed
+            ? 'فحص الدقة: لسه مفيش حركات تتراجع. هيظهر هنا أول ما تتسجل بيانات.'
+            : issues.length
             ? 'فحص الدقة: ' + issues.join('، ') + '. راجع السجلات قبل الطباعة.'
             : 'فحص الدقة: راجعنا ' + fmtNum(records.length) + ' حركة و' + fmtNum(residents.length) + ' مالك، وكلها سليمة.';
     }
     if (meter) {
-        meter.textContent = fmtNum(score) + '%';
+        meter.textContent = nothingReviewed ? '—' : fmtNum(score) + '%';
         meter.classList.toggle('is-warn', issues.length > 0);
     }
     return issues.length === 0;

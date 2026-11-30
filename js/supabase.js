@@ -61,6 +61,11 @@ function setAuthModal(visible, message = '') {
     if (error) {
         error.textContent = message;
         error.classList.toggle('hidden', !message);
+        // Waiting for activation is information, not an error: no alarm colour.
+        const informational = typeof isPendingActivationMessage === 'function' && isPendingActivationMessage(message);
+        error.classList.toggle('text-rose-400', !informational);
+        error.classList.toggle('text-indigo-300', informational);
+        error.setAttribute('role', informational ? 'status' : 'alert');
     }
     if (visible) setTimeout(() => document.getElementById('authIdentifier')?.focus(), 100);
 }
