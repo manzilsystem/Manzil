@@ -39,6 +39,27 @@ test('CSP allows in-memory Groq audio but no new network origins', () => {
     assert.ok(!tokens('media-src').some(token => token.startsWith('http')));
 });
 
+test('Cairo is self-hosted: local @font-face files, precached, and no Google Fonts origin allowed', () => {
+    const fontsDir = path.join(root, 'fonts');
+    const cairoCss = fs.readFileSync(path.join(fontsDir, 'cairo.css'), 'utf8');
+    const faces = cairoCss.match(/@font-face\s*{[^}]*}/g) || [];
+    assert.deepEqual(faces.map(f => f.match(/font-weight:\s*(\d+)/)[1]), ['400', '600', '700', '900']);
+    for (const face of faces) {
+        const url = face.match(/url\('\.\/([^'?]+)/)[1];
+        assert.ok(!/^https?:/.test(url), 'font source must be a relative file');
+        assert.ok(fs.statSync(path.join(fontsDir, url)).size > 10000, `${url} must exist and not be empty`);
+    }
+    assert.ok(!/https?:\/\//.test(cairoCss), 'cairo.css must not reference a remote URL');
+    assert.match(html, /<link rel="stylesheet" href="fonts\/cairo\.css/);
+    const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+    for (const name of ['cairo.css', 'cairo-v400.woff2', 'cairo-v600.woff2', 'cairo-v700.woff2', 'cairo-v900.woff2']) {
+        assert.ok(sw.includes(`./fonts/${name}`), `${name} must be precached for offline use`);
+    }
+    for (const directive of ['style-src', 'font-src']) {
+        assert.ok(!tokens(directive).some(t => /googleapis|gstatic/.test(t)), `${directive} must not allow Google Fonts`);
+    }
+});
+
 test('CSP allows only the CDNs and Supabase origins the app actually uses', () => {
     // Tailwind is built locally via PostCSS and JS libraries are self-hosted.
     assert.ok(!tokens('script-src').includes('https://cdn.tailwindcss.com'));
