@@ -1176,7 +1176,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     .auth-brand-panel { order: 2; min-height: 0; padding: var(--space-125); }
     .auth-login-panel { order: 1; }
     [role="dialog"] .grid.grid-cols-2 { grid-template-columns: minmax(0, 1fr); }
-    [role="dialog"] .flex.gap-2 > button { min-width: 0; }
+    [role="dialog"] .flex.gap-2 > button:not([class*="min-w-"]) { min-width: 0; }
     .section-toolbar { align-items: stretch; gap: var(--space-75); }
     .section-toolbar > button { padding-inline: var(--space-75); }
     .list-filters input, .list-filters select { min-height: 44px; }
@@ -2385,7 +2385,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 }
 #settingsModal .settings-hero-stats span {
     color: var(--settings-muted-ink-bright-70);
-    font-size: var(--font-58);
+    font-size: var(--font-62);
     font-weight: var(--weight-700);
 }
 #settingsModal .settings-hero-stats b {
