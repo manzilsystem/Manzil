@@ -79,8 +79,13 @@ for (const theme of THEMES) {
         test('income, expense and notice modals fit the viewport', async ({ page }) => {
             await seed(page, theme);
             const size = page.viewportSize();
-            for (const open of ['openNewIncomeModal()', 'openExpenseModal()', "openModal('noticeModal')"]) {
-                await page.evaluate(code => { new Function(code)(); }, open);
+            const openers = {
+                'openNewIncomeModal()': () => openNewIncomeModal(),
+                'openExpenseModal()': () => openExpenseModal(),
+                "openModal('noticeModal')": () => openModal('noticeModal')
+            };
+            for (const open of Object.keys(openers)) {
+                await page.evaluate(`(${openers[open].toString()})()`);
                 const m = await overflow(page);
                 expect(m.sw, open).toBe(m.cw);
                 const box = await page.evaluate(() => {
