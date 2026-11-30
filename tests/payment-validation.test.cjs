@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'crud.js'), 'utf8');
 
@@ -34,7 +35,7 @@ function loadHandler(residents, saveWithRollback = async () => true) {
         closeModal() {},
         renderAll() {},
         toast: (...args) => messages.push(args),
-        fmtNum: value => String(value),
+        ...digitHelpers, fmtNum: value => String(value),
         getMonthOutstanding: () => 0,
         esc: value => String(value),
         INCOME_PAYMENT_METHOD_LABELS: { cash: 'نقدًا', wallet: 'محفظة إلكترونية', instapay: 'InstaPay', bank_transfer: 'تحويل بنكي' },

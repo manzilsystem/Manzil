@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'render.js'), 'utf8');
 const start = source.indexOf('function renderResidentsGrid(');
@@ -30,7 +31,7 @@ function renderCard({ paid, hasReceipt = true, priorDebt = !paid }) {
         getCurrentMonth: () => 'نوفمبر 2026',
         isSubscriptionMonthOverdue: () => true,
         esc: value => String(value ?? ''),
-        fmtNum: value => String(value ?? 0)
+        ...digitHelpers, fmtNum: value => String(value ?? 0)
     };
     vm.runInNewContext('const RESIDENT_LIST_PAGE_SIZE = 6; let residentListVisibleItems = RESIDENT_LIST_PAGE_SIZE;' + String.fromCharCode(10) + renderResidentsGridSource + String.fromCharCode(10) + 'renderResidentsGrid();', sandbox, { filename: 'js/render.js' });
     return elements.residentsGrid.innerHTML;

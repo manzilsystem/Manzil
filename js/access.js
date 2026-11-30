@@ -106,11 +106,12 @@ function receiptApartmentLabel(resident) {
     return /^شقة(?:\s|$)/.test(raw) ? raw : `شقة ${raw}`;
 }
 
-function buildReceiptDocument(receipt, resident, source = 'owner') {
+function buildReceiptDocument(receipt, resident, source = 'owner') { return withRawDigits(() => buildReceiptDocumentBody(receipt, resident, source)); }
+function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
     const rows = receipt.payments.map(payment => `
         <tr>
             <td>${esc(ownerPaymentPurposeLabel(payment))}</td>
-            <td>${esc(payment.month || '—')}</td>
+            <td>${esc(displayMonth(payment.month || '—'))}</td>
             <td>${esc(ownerPaymentCashLabel(payment) || '—')}</td>
             <td>${fmtNum(payment.amount)} ج.م</td>
         </tr>`).join('');
@@ -229,7 +230,7 @@ function ownerPortalDate(iso) {
     if (!iso) return '';
     try {
         const date = new Date(iso);
-        return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('ar-EG-u-nu-latn', { year: 'numeric', month: 'short', day: 'numeric' });
+        return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
     } catch (error) { return ''; }
 }
 
@@ -265,7 +266,7 @@ function reportOwnerPayment(amountValue, monthValue) {
     const amount = Number(amountValue);
     const month = String(monthValue || '').trim().slice(0, 40);
     const lines = [
-        'مرحبًا، أبلّغكم بأنني دفعت' + (Number.isFinite(amount) && amount > 0 ? ' ' + fmtNum(amount) + ' ج.م' : '') + (month ? ' عن شهر ' + month : '') + '.',
+        'مرحبًا، أبلّغكم بأنني دفعت' + (Number.isFinite(amount) && amount > 0 ? ' ' + fmtNumRaw(amount) + ' ج.م' : '') + (month ? ' عن شهر ' + month : '') + '.',
         `العمارة: ${state.buildingName || '—'}`,
         `الشقة: ${receiptApartmentLabel(resident)}`,
         `الاسم: ${resident.name || '—'}`,
@@ -303,7 +304,7 @@ function buildManagerReceiptPreview(receipt, resident) {
     const detailRows = receipt.payments.map(payment => `
         <div class="rounded-xl border border-slate-700/50 p-2 space-y-0.5">
             <div class="flex justify-between gap-2 text-xs font-bold"><span>${esc(ownerPaymentPurposeLabel(payment))}</span><span class="text-emerald-400">${fmtNum(payment.amount)} ج.م</span></div>
-            <p class="text-xs text-slate-500">${esc(payment.month || '—')} · ${esc(ownerPaymentCashLabel(payment) || '—')}</p>
+            <p class="text-xs text-slate-500">${esc(displayMonth(payment.month || '—'))} · ${esc(ownerPaymentCashLabel(payment) || '—')}</p>
         </div>`).join('');
     const notes = receiptNotesForPayments(receipt.payments);
     const thankYou = typeof getReceiptThankYouMessage === 'function'
@@ -684,7 +685,7 @@ function renderOwnerPortal() {
         const allocationRows = receipt.payments.map(payment => `
             <div class="flex items-center justify-between gap-3 py-2 border-b border-slate-700/40 last:border-0">
                 <span class="text-xs min-w-0">
-                    <span class="block">${esc(ownerPaymentPurposeLabel(payment))} · ${esc(payment.month || '—')}</span>
+                    <span class="block">${esc(ownerPaymentPurposeLabel(payment))} · ${esc(displayMonth(payment.month || '—'))}</span>
                     <span class="block text-xs text-slate-500 mt-0.5">${esc(ownerPaymentCashLabel(payment) || '—')}</span>
                 </span>
                 <strong class="text-xs text-emerald-400 shrink-0">${fmtNum(payment.amount)} ج.م</strong>
@@ -735,7 +736,7 @@ function renderOwnerPortal() {
             <div class="mt-2 pt-2 border-t border-slate-700/40">
                 ${ownerArrears.slice(0, 12).map(item => `
                     <div class="flex justify-between gap-3 py-2 border-b border-slate-700/40 last:border-0">
-                        <span class="text-xs">${esc(item.month)}${item.daysOverdue ? ` <span class="text-xs text-slate-500">· متأخر ${esc(formatOverdueDuration(item.daysOverdue))}</span>` : ''}</span>
+                        <span class="text-xs">${esc(displayMonth(item.month))}${item.daysOverdue ? ` <span class="text-xs text-slate-500">· متأخر ${esc(formatOverdueDuration(item.daysOverdue))}</span>` : ''}</span>
                         <strong class="text-xs text-rose-400">${fmtNum(item.amount)} ج.م</strong>
                     </div>`).join('')}
                 ${ownerArrears.length > 12 ? `<p class="text-xs text-slate-500 pt-2">تم عرض أقدم 12 شهرًا من أصل ${fmtNum(ownerArrears.length)} شهرًا.</p>` : ''}
@@ -922,7 +923,7 @@ function renderOwnerNotificationsBell() {
     document.getElementById('ownerNotificationsControl')?.classList.toggle('hidden', !visible);
     if (!visible) { closeOwnerNotificationsMenu(); return; }
     const unread = (Array.isArray(state.ownerNotifications) ? state.ownerNotifications : []).filter(item => !item.readAt).length;
-    const label = unread > 99 ? '99+' : String(unread);
+    const label = unread > 99 ? '٩٩+' : fmtNum(unread);
     const badge = document.getElementById('ownerNotificationsBadge');
     if (badge) {
         badge.textContent = label;
@@ -1016,7 +1017,7 @@ function renderManagerNotifications() {
     const menu = document.getElementById('managerNotificationsMenu');
     const list = Array.isArray(state.managerNotifications) ? state.managerNotifications : [];
     const unread = list.filter(notification => !notification.readAt).length;
-    const unreadLabel = unread > 99 ? '99+' : String(unread);
+    const unreadLabel = unread > 99 ? '٩٩+' : fmtNum(unread);
     if (badge) {
         badge.textContent = unreadLabel;
         badge.classList.toggle('hidden', unread === 0);

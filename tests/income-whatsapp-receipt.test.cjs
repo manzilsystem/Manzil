@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const root = path.join(__dirname, '..');
 const notices = fs.readFileSync(path.join(root, 'js', 'notices.js'), 'utf8');
@@ -23,7 +24,7 @@ function loadReceiptApp(phone = '01012345678', extraIncome = []) {
         },
         requireManager: () => true,
         toast: (message, type) => messages.push({ message, type }),
-        fmtNum: value => String(value),
+        ...digitHelpers, fmtNum: value => String(value),
         getIncomePaymentMethodLabel: method => method === 'instapay' ? 'InstaPay' : 'غير محدد',
         formatDate: () => '04/11/2026',
         window: { open: url => opened.push(url) },

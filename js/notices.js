@@ -4,7 +4,7 @@ function openNoticeModal() { if (!requireManager()) return; /** @type {HTMLInput
 function applyNoticeTemplate(type) {
     if (!requireManager()) return;
     const t = {
-        monthly_sub: `السادة ملاك العمارة،\nنذكركم بضرورة سداد اشتراك شهر ${getCurrentMonth()} وقدره ${fmtNum(state.defaultSubscription)} جنيه.\nشاكرين تعاونكم.`,
+        monthly_sub: `السادة ملاك العمارة،\nنذكركم بضرورة سداد اشتراك شهر ${getCurrentMonth()} وقدره ${fmtNumRaw(state.defaultSubscription)} جنيه.\nشاكرين تعاونكم.`,
         cleaning: `إعلان هام:\nسيتم عمل حملة نظافة للعمارة يوم ____ القادم.\nنرجو التعاون وإزالة أي عوائق من أمام الأبواب.`,
         elevator: `إعلان:\nنظراً لأعمال الصيانة الدورية، سيكون الأسانسير متوقفاً يوم ____ من الساعة __ إلى __.\nنعتذر عن الإزعاج.`,
         eid: `كل عام وأنتم بخير بمناسبة ____.\nأعاده الله عليكم باليمن والبركات.\nإدارة العمارة.`
@@ -99,7 +99,7 @@ function sendWhatsAppReminder(residentId) {
         building: state.buildingName || 'العمارة',
         apartment: resident.apartmentNumber || '—',
         month: getCurrentMonth(),
-        amount: fmtNum(debt.totalDebt),
+        amount: fmtNumRaw(debt.totalDebt),
         count: debt.count,
         count_label: arrearsMessageCountLabel(resident, debt.unpaidMonthDetails, debt.count),
         days: debt.daysOverdue ? String(debt.daysOverdue) : '',
@@ -118,8 +118,8 @@ function arrearsMonthsCountLabel(count) {
     const n = Math.max(0, Math.round(Number(count) || 0));
     if (n === 1) return 'شهر';
     if (n === 2) return 'شهرين';
-    if (n >= 3 && n <= 10) return fmtNum(n) + ' شهور';
-    return fmtNum(n) + ' شهر';
+    if (n >= 3 && n <= 10) return fmtNumRaw(n) + ' شهور';
+    return fmtNumRaw(n) + ' شهر';
 }
 
 /**
@@ -141,8 +141,8 @@ function arrearsPartialPaymentsLabel(count) {
     const n = Math.max(1, Math.round(Number(count) || 0));
     if (n === 1) return 'دفعة جزئية';
     if (n === 2) return 'دفعتين جزئيتين';
-    if (n >= 3 && n <= 10) return fmtNum(n) + ' دفعات جزئية';
-    return fmtNum(n) + ' دفعة جزئية';
+    if (n >= 3 && n <= 10) return fmtNumRaw(n) + ' دفعات جزئية';
+    return fmtNumRaw(n) + ' دفعة جزئية';
 }
 
 /** How many of the late months already took a part payment. */
@@ -179,7 +179,7 @@ function buildArrearsReminderMessage(item) {
         building: state.buildingName || 'العمارة',
         apartment: resident.apartmentNumber || '—',
         month: getCurrentMonth(),
-        amount: fmtNum(item.totalDebt),
+        amount: fmtNumRaw(item.totalDebt),
         count: item.count,
         count_label: arrearsMessageCountLabel(resident, item.unpaidMonths, item.count),
         days: item.daysOverdue ? String(item.daysOverdue) : '',
@@ -255,7 +255,7 @@ function arrearsReminderDaysLabel(days) {
     if (days <= 0) return 'النهارده';
     if (days === 1) return 'من يوم';
     if (days === 2) return 'من يومين';
-    return 'من ' + fmtNum(days) + ' أيام';
+    return 'من ' + fmtNumRaw(days) + ' أيام';
 }
 
 /** Late apartments that were reminded 3+ days ago and have paid nothing since. */
@@ -362,13 +362,13 @@ function renderArrearsReminderRows() {
         const resident = item.resident || {};
         const id = esc(String(resident.id || ''));
         const title = esc(resident.name || 'مالك') + ' · شقة ' + esc(String(resident.apartmentNumber || '—'));
-        const meta = fmtNum(item.totalDebt) + ' ج.م · ' + arrearsMonthsCountLabel(item.count);
+        const meta = fmtNum(item.totalDebt) + ' ج.م · ' + displayMonth(arrearsMonthsCountLabel(item.count));
         const doneToday = sent[resident.id] === today;
         const reminded = statusOf(item);
         const status = doneToday ? '<span class="text-emerald-400 text-xs font-bold">أُرسل اليوم</span>'
-            : reminded.kind === 'followup' ? '<span class="text-amber-400 text-xs font-bold">اتذكّر ' + esc(arrearsReminderDaysLabel(reminded.days)) + ' ولسه ما دفعش</span>'
+            : reminded.kind === 'followup' ? '<span class="text-amber-400 text-xs font-bold">اتذكّر ' + esc(displayMonth(arrearsReminderDaysLabel(reminded.days))) + ' ولسه ما دفعش</span>'
                 : reminded.kind === 'partial' ? '<span class="text-sky-400 text-xs font-bold">دفع جزء بعد التذكير</span>'
-                    : sent[resident.id] ? '<span class="text-slate-500 text-xs">اتذكّر ' + esc(arrearsReminderDaysLabel(reminded.days)) + '</span>' : '';
+                    : sent[resident.id] ? '<span class="text-slate-500 text-xs">اتذكّر ' + esc(displayMonth(arrearsReminderDaysLabel(reminded.days))) + '</span>' : '';
         const action = built
             ? '<button type="button" data-reminder-send="' + id + '" onclick="sendArrearsReminderFor(\'' + id + '\')" class="min-h-11 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i>' + (reminded.kind === 'followup' ? 'تذكير تاني' : doneToday ? 'إعادة' : 'إرسال') + '</button>'
             : '<span class="text-xs text-amber-400">بلا رقم هاتف</span>';
@@ -514,7 +514,7 @@ function sendIncomeReceiptOnWhatsApp(incomeId) {
     const purposeLabel = purposeLabels.length === 1 ? purposeLabels[0] : 'دفعة مختلطة';
     const cashAccountLabels = Array.from(new Set(relatedPayments.map(cashAccountLabelFor))).filter(Boolean);
     const details = relatedPayments.map(item =>
-        `• ${purposeLabelFor(item)} · ${item.month}: ${fmtNum(item.amount)} ج.م`
+        `• ${purposeLabelFor(item)} · ${item.month}: ${fmtNumRaw(item.amount)} ج.م`
     ).join('\n');
     const apartmentLabel = typeof formatApartmentLabel === 'function'
         ? formatApartmentLabel(resident.apartmentNumber)
@@ -537,7 +537,7 @@ function sendIncomeReceiptOnWhatsApp(incomeId) {
         `مرحباً ${resident.name || 'بكم'}،`,
         `نؤكد استلام تحصيل «${purposeLabel}» بنجاح.`,
         `الشقة: ${apartmentLabel}`,
-        `المبلغ المستلم: ${fmtNum(total)} ج.م`,
+        `المبلغ المستلم: ${fmtNumRaw(total)} ج.م`,
         `طريقة الدفع: ${getIncomePaymentMethodLabel(payment.paymentMethod)}`,
         ...(cashAccountLabels.length ? [`الصندوق: ${cashAccountLabels.join('، ')}`] : []),
         'تفاصيل التحصيل:',

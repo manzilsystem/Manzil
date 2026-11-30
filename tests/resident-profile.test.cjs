@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const html = read('index.html');
@@ -78,7 +79,7 @@ function createProfileHarness(isManager = true) {
         isSubscriptionMonthOverdue: () => true,
         getIncomePaymentMethodLabel: () => 'نقدًا',
         formatDate: () => 'تاريخ',
-        fmtNum: value => String(value ?? 0),
+        ...digitHelpers, fmtNum: value => String(value ?? 0),
         esc: escapeHtml,
         document: { getElementById: id => controls[id] || null },
         openModal: id => opened.push(id),
@@ -128,8 +129,8 @@ test('profile shows only the selected unit balance, arrears, payments and rate h
     assert.match(profile, /أحمد &lt;مالك&gt;/);
     assert.match(profile, /شقة 101/);
     assert.match(profile, /إجمالي المتأخرات/);
-    assert.match(profile, /سبتمبر 2026/);
-    assert.match(profile, /أكتوبر 2026/);
+    assert.match(profile, /سبتمبر ٢٠٢٦/);
+    assert.match(profile, /أكتوبر ٢٠٢٦/);
     assert.match(profile, /سجل تغييرات الاشتراك/);
     assert.match(profile, /سداد يدوي/);
     assert.doesNotMatch(profile, /999/);

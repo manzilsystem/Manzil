@@ -76,8 +76,8 @@ test('collecting into a fund box routes the money there instead of the main box'
     expect(collected.every(item => item.purposeCode === 'development')).toBe(true);
     expect(collected.reduce((sum, item) => sum + item.amount, 0)).toBe(100);
     expect(await cashboxBalances(page)).toEqual({ main: 500, development: 100, emergency: 0 });
-    await expect(page.locator('#cashBalance-development')).toContainText('100');
-    await expect(page.locator('#cashBalance-main')).toContainText('500');
+    await expect(page.locator('#cashBalance-development')).toContainText('١٠٠');
+    await expect(page.locator('#cashBalance-main')).toContainText('٥٠٠');
 
     const auditDetail = await page.evaluate(() => state.auditLogs[0]?.details || '');
     expect(auditDetail).toContain('صندوق التطوير');
@@ -160,7 +160,7 @@ test('a mixed payment collects subscription and extra purposes into their funds'
     await lines.nth(0).locator('.income-line-purpose').selectOption('other');
     await lines.nth(0).locator('.income-line-amount').fill('50');
     await lines.nth(0).locator('.income-line-cash-account').selectOption('main');
-    await expect(page.locator('#incomeMixedTotal')).toContainText('150');
+    await expect(page.locator('#incomeMixedTotal')).toContainText('١٥٠');
     await expect(page.locator('#incomeSubmitButton')).toHaveText('حفظ الدفعة المختلطة');
 
     await addLine.click();
@@ -169,7 +169,7 @@ test('a mixed payment collects subscription and extra purposes into their funds'
     await expect(lines.nth(1).locator('.income-line-cash-account')).toHaveValue('development');
     await expect(lines.nth(1).locator('.income-line-cash-account')).toBeDisabled();
     await lines.nth(1).locator('.income-line-amount').fill('75');
-    await expect(page.locator('#incomeMixedTotal')).toContainText('225');
+    await expect(page.locator('#incomeMixedTotal')).toContainText('٢٢٥');
 
     await advanceIncomeStep(page, 3);
     await page.locator('#incomePaymentMethod').selectOption('cash');

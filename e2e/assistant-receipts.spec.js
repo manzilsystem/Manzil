@@ -26,8 +26,8 @@ for (const width of [390, 360]) {
         await page.locator('#assistantInput').press('Enter');
         const log = page.locator('#assistantLog');
         await expect(log).toContainText('عدد الإيصالات', { timeout: 8000 });
-        await expect(log).toContainText('سبتمبر 2026');
-        await expect(log).toContainText('أكتوبر 2026');
+        await expect(log).toContainText('سبتمبر ٢٠٢٦');
+        await expect(log).toContainText('أكتوبر ٢٠٢٦');
         await expect(log).toContainText('إجمالي المدفوع');
         const overflow = await page.evaluate(() => {
             const el = document.getElementById('assistantLog');

@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const reports = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports.js'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -126,7 +127,7 @@ function loadReports(options = {}) {
             cash: 'نقدًا', wallet: 'محفظة إلكترونية', instapay: 'InstaPay', bank_transfer: 'تحويل بنكي'
         }[method] || 'غير محدد'),
         getCashAccountLabel: code => ({ main: 'الخزنة الرئيسية', development: 'صندوق التطوير', emergency: 'صندوق الطوارئ' }[code || 'main']),
-        fmtNum: value => String(Number(value) || 0),
+        ...digitHelpers, fmtNum: value => String(Number(value) || 0),
         fmtMoney: value => `${String(Number(value) || 0)} ج.م`,
         esc: value => String(value ?? '').replace(/[&<>"']/g, character => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -235,7 +236,7 @@ test('landlord CSV and PDF outputs follow the selected purpose', () => {
     assert.match(calls.download.content, /"مصروف","كهرباء"/);
 
     const pdf = api.renderLandlordReportPdfHtml('يناير 2024', 'development');
-    assert.match(pdf, /تقرير الملاك — يناير 2024 • الغرض: تطوير/);
+    assert.match(pdf, /تقرير الملاك — يناير ٢٠٢٤ • الغرض: تطوير/);
     assert.match(pdf, /تحصيل الغرض/);
     assert.doesNotMatch(pdf, /إجمالي المستحق/);
 });

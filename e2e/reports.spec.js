@@ -57,7 +57,13 @@ async function showReportChart(page, chartId) {
 }
 
 // مؤشرات KPI أصبحت جدولًا: العنوان في thead والقيمة في الخلية المقابلة.
-async function expectKpi(preview, label, value) {
+// The screen shows Arabic-Indic digits; the specs keep readable Latin figures and convert them here.
+function arDigits(text) {
+    return String(text).replace(/[0-9][0-9,.]*/g, num => num.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]).replace(/,/g, '٬').replace(/\./g, '٫'));
+}
+
+async function expectKpi(preview, label, rawValue) {
+    const value = arDigits(rawValue);
     await expect.poll(() => preview.evaluate((root, expectedLabel) => {
         const table = root.querySelector('.sheet-kpi');
         if (!table) return null;
@@ -265,7 +271,7 @@ test('report output stays disabled until a fresh preview exists', async ({ page 
     await expect(page.locator('[data-report-nav="landlord"]')).not.toHaveClass(/is-ready|is-stale/);
 
     await previewMonth(page, 'يناير 2024');
-    await expect(page.locator('#landlordReportPreview')).toContainText('تقرير يناير 2024');
+    await expect(page.locator('#landlordReportPreview')).toContainText('تقرير يناير ٢٠٢٤');
     await expect(page.locator('#landlordReportPreview')).toContainText('المستحق');
     await expect(printButton).toBeEnabled();
     await expect(pdfButton).toBeEnabled();
@@ -546,7 +552,7 @@ test('the grouped report cards are clickable and free of hub layers', async ({ p
     await expect(page.locator('.report-quality-bar')).toBeVisible();
 
     await page.locator('.report-quality-check').click();
-    await expect(page.locator('#reportQualityMeter')).toHaveText('100%');
+    await expect(page.locator('#reportQualityMeter')).toHaveText('١٠٠%');
     await expect(page.locator('#reportQualityNote')).toContainText('وكلها سليمة');
 
     await page.locator('[data-report-nav="monthlyClose"]').click();
@@ -680,15 +686,15 @@ test('period report gates print and csv on the previewed range', async ({ page }
     await expect(exportButton).toBeDisabled();
 
     await previewPeriod(page, 'يناير 2024', 'فبراير 2024');
-    await expect(preview).toContainText('تقرير الفترة يناير 2024 – فبراير 2024');
+    await expect(preview).toContainText('تقرير الفترة يناير ٢٠٢٤ – فبراير ٢٠٢٤');
     await expect(preview).toContainText('الإجمالي');
     await expect(preview.locator('.statement-table tbody tr')).toHaveCount(2);
     const methodBlock = preview.locator('.report-block', { hasText: 'التحصيل حسب الطريقة' });
     await expect(methodBlock.locator('.report-block-title')).toContainText('التحصيل حسب الطريقة');
     await expect(methodBlock.locator('.sheet-table tbody tr')).toHaveCount(1);
     await expect(methodBlock.locator('.sheet-table tbody tr').first()).toContainText('نقدًا');
-    await expect(methodBlock.locator('.sheet-table tbody tr').first()).toContainText('2');
-    await expect(methodBlock.locator('.sheet-table tbody tr').first()).toContainText('100%');
+    await expect(methodBlock.locator('.sheet-table tbody tr').first()).toContainText('٢');
+    await expect(methodBlock.locator('.sheet-table tbody tr').first()).toContainText('١٠٠%');
     await expect(printButton).toBeEnabled();
     await expect(exportButton).toBeEnabled();
 
@@ -723,7 +729,7 @@ test('printing a period report isolates its card', async ({ page }) => {
     expect(printed.calls).toBe(1);
     expect(printed.scoped).toBe(true);
     expect(printed.title).toContain('تقرير الفترة');
-    expect(printed.meta).toContain('يناير 2024 – فبراير 2024');
+    expect(printed.meta).toContain('يناير ٢٠٢٤ – فبراير ٢٠٢٤');
 
     await page.emulateMedia({ media: 'print' });
     const scopedStyles = await page.evaluate(() => ({
@@ -770,9 +776,9 @@ test('period channel split matches between preview and csv', async ({ page }) =>
     const rows = block.locator('.sheet-table tbody tr');
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0)).toContainText('نقدًا');
-    await expect(rows.nth(0)).toContainText('91%');
+    await expect(rows.nth(0)).toContainText('٩١%');
     await expect(rows.nth(1)).toContainText('InstaPay');
-    await expect(rows.nth(1)).toContainText('9%');
+    await expect(rows.nth(1)).toContainText('٩%');
 
     const downloadPromise = page.waitForEvent('download');
     await page.locator('#periodReportExportBtn').click();
@@ -860,7 +866,7 @@ test('printing a report hides every other reports card', async ({ page }) => {
     expect(printed.calls).toBe(1);
     expect(printed.scoped).toBe(true);
     expect(printed.title).toContain('تقرير الملاك');
-    expect(printed.meta).toContain('يناير 2024');
+    expect(printed.meta).toContain('يناير ٢٠٢٤');
 
     await page.emulateMedia({ media: 'print' });
     const scopedStyles = await page.evaluate(() => ({
@@ -1254,7 +1260,7 @@ test('expenses report scopes by period, fund and category and exports csv', asyn
     await page.locator('#expensesReportCard').getByRole('button', { name: 'معاينة', exact: true }).click();
 
     const preview = page.locator('#expensesReportPreview');
-    await expect(preview).toContainText('تقرير المصروفات يناير 2024 – فبراير 2024');
+    await expect(preview).toContainText('تقرير المصروفات يناير ٢٠٢٤ – فبراير ٢٠٢٤');
     await expect(preview).toContainText('الصندوق: صندوق التطوير');
     await expect(preview).toContainText('التصنيف: تطوير');
     await expectKpi(preview, 'إجمالي المصروف', '30 ج.م');
@@ -1300,7 +1306,7 @@ test('adjustments report scopes the period to one apartment and exports csv', as
     await page.locator('#adjustmentsReportCard').getByRole('button', { name: 'معاينة', exact: true }).click();
 
     const preview = page.locator('#adjustmentsReportPreview');
-    await expect(preview).toContainText('تقرير الإعفاءات والتخفيضات يناير 2024 – فبراير 2024');
+    await expect(preview).toContainText('تقرير الإعفاءات والتخفيضات يناير ٢٠٢٤ – فبراير ٢٠٢٤');
     await expect(preview).toContainText('الشقة: شقة 10 · سعيد');
     await expectKpi(preview, 'إجمالي الإعفاءات والتخفيضات', '200 ج.م');
     await expect(preview).toContainText('المعروض لشقة «شقة 10 · سعيد» فقط');
@@ -1387,9 +1393,9 @@ test('audit log reports the visible count and loads more entries', async ({ page
     });
 
     const container = page.locator('#auditLogContainer');
-    await expect(container).toContainText('عرض 50 من 60');
+    await expect(container).toContainText('عرض ٥٠ من ٦٠');
     await container.getByRole('button', { name: /عرض المزيد/ }).click();
-    await expect(container).toContainText('عرض 60 من 60');
+    await expect(container).toContainText('عرض ٦٠ من ٦٠');
     await expect(container.getByRole('button', { name: /عرض المزيد/ })).toHaveCount(0);
 });
 
@@ -1413,7 +1419,7 @@ test('landlord apartment filter scopes the month to one flat and exports it', as
     const preview = page.locator('#landlordReportPreview');
     await expect(preview).toContainText('الشقة: شقة 10 · سعيد');
     await expect(preview).toContainText('التحصيلات معروضة لشقة «شقة 10 · سعيد» فقط');
-    await expect(preview).toContainText('80 ج.م');
+    await expect(preview).toContainText('٨٠ ج.م');
     await expectKpi(preview, 'المستحق', '200 ج.م');
     await expectKpi(preview, 'نسبة التحصيل', '25%');
     await expect(preview).not.toContainText('أحمد');
@@ -1460,8 +1466,8 @@ test('period apartment filter scopes months, dues and csv to one flat', async ({
     await expect(preview).toContainText('الشقة: شقة 10 · سعيد');
     await expect(preview).toContainText('المستحق ونسبة التحصيل يخصان الشقة المحددة');
     await expectKpi(preview, 'المستحق', '400 ج.م');
-    await expect(preview).toContainText('250 ج.م');
-    await expect(preview).toContainText('150 ج.م');
+    await expect(preview).toContainText('٢٥٠ ج.م');
+    await expect(preview).toContainText('١٥٠ ج.م');
     await expect(preview).not.toContainText('أحمد');
     await expect(page.locator('#periodReportExportBtn')).toBeEnabled();
 
@@ -1649,15 +1655,15 @@ test('cash flow report previews months and exports csv', async ({ page }) => {
     await openReports(page);
     await openReportPanel(page, 'cashflow');
 
-    await page.locator('#cashFlowFrom').selectOption({ label: 'يناير 2024' });
-    await page.locator('#cashFlowTo').selectOption({ label: 'فبراير 2024' });
+    await page.locator('#cashFlowFrom').selectOption('يناير 2024');
+    await page.locator('#cashFlowTo').selectOption('فبراير 2024');
     await page.locator('#cashFlowPanel').getByRole('button', { name: 'معاينة', exact: true }).click();
 
     const preview = page.locator('#cashFlowPreview');
     await expect(preview).toContainText('تقرير التدفق النقدي');
-    await expect(preview).toContainText('يناير 2024 – فبراير 2024');
+    await expect(preview).toContainText('يناير ٢٠٢٤ – فبراير ٢٠٢٤');
     await expectKpi(preview, 'إجمالي التحصيل', '1,000 ج.م');
-    await expect(preview).toContainText('900 ج.م');
+    await expect(preview).toContainText('٩٠٠ ج.م');
     await expect(preview.locator('table.statement-table tbody tr')).toHaveCount(2);
     await showReportChart(page, 'cashFlowChart');
     await expect(page.locator('#cashFlowExportBtn')).toBeEnabled();
@@ -1683,8 +1689,8 @@ test('apartment performance previews dues, applies the apartment filter and expo
     await openReports(page);
     await openReportPanel(page, 'apartments');
 
-    await page.locator('#apartmentsReportFrom').selectOption({ label: 'يناير 2024' });
-    await page.locator('#apartmentsReportTo').selectOption({ label: 'فبراير 2024' });
+    await page.locator('#apartmentsReportFrom').selectOption('يناير 2024');
+    await page.locator('#apartmentsReportTo').selectOption('فبراير 2024');
     await page.locator('#apartmentsPanel').getByRole('button', { name: 'معاينة', exact: true }).click();
 
     const preview = page.locator('#apartmentsReportPreview');

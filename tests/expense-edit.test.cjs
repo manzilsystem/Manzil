@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const crud = fs.readFileSync(path.join(__dirname, '..', 'js', 'crud.js'), 'utf8');
 
@@ -26,7 +27,7 @@ function createApp() {
         cloneStateSnapshot: () => JSON.parse(JSON.stringify(sandbox.state)),
         saveWithRollback: async () => true,
         logAction: (action, details) => sandbox.audits.push({ action, details }),
-        fmtNum: value => String(value),
+        ...digitHelpers, fmtNum: value => String(value),
         toast: message => sandbox.toasts.push(message), renderAll() {}, generateId: () => 'new-expense',
         toasts: [], audits: []
     };

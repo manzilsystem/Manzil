@@ -189,7 +189,7 @@ function calculateFundMovement(month) {
 function fmtCashMoney(value) {
     const amount = Number(value) || 0;
     const whole = Math.round(amount * 100) % 100 === 0;
-    return whole ? fmtNum(amount) : amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return whole ? fmtNum(amount) : toArabicDigits(amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })).replace(/,/g, '٬').replace(/\./g, '٫');
 }
 
 function renderCashboxMovementSummary() {
@@ -572,7 +572,7 @@ async function submitCashTransfer(event) {
         activeBuildingVersion = responseVersion;
         if (data.balances) state.cashAccountBalances = data.balances;
         if (data.audit_log_id) {
-            const details = `${getCashAccountLabel(fromAccountCode)} ← ${getCashAccountLabel(toAccountCode)} · ${fmtNum(amount)} ج.م`;
+            const details = `${getCashAccountLabel(fromAccountCode)} ← ${getCashAccountLabel(toAccountCode)} · ${fmtNumRaw(amount)} ج.م`;
             state.auditLogs.unshift({
                 id: data.audit_log_id,
                 action: 'تحويل بين الصناديق',

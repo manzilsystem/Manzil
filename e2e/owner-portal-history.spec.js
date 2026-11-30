@@ -33,7 +33,7 @@ test('payments appear once, in the receipts, with their month on the closed line
     await expect(receipts).toHaveCount(2);
     await expect(receipts.nth(0)).toContainText('عن شهر 2026-10');
     await expect(receipts.nth(1)).toContainText('عن شهر 2026-09');
-    await expect(receipts.nth(0)).toContainText('300');
+    await expect(receipts.nth(0)).toContainText('٣٠٠');
 });
 
 test('a receipt that covers several months lists them on the closed line', async ({ page }) => {

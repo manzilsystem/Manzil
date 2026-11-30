@@ -1,0 +1,69 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+const digits = require('./helpers/digits.cjs');
+
+const root = path.join(__dirname, '..');
+const ARABIC_INDIC = /[\u0660-\u0669\u06F0-\u06F9\u066B\u066C]/;
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const jsFiles = dir => fs.readdirSync(path.join(root, dir), { withFileTypes: true })
+    .flatMap(entry => entry.isDirectory() ? jsFiles(path.join(dir, entry.name)) : (entry.name.endsWith('.js') ? [path.join(dir, entry.name)] : []));
+
+test('display digits are Arabic-Indic and the data helpers go back to Latin', () => {
+    assert.equal(digits.fmtNumDisplay(1250.5), '١٬٢٥٠٫٥');
+    assert.equal(digits.fmtNumRaw(1250.5), '1,250.5');
+    assert.equal(digits.toLatinDigits('١٬٢٥٠٫٥ ج.م ٣٠ نوفمبر ٢٠٢٦'), '1,250.5 ج.م 30 نوفمبر 2026');
+    assert.deepEqual(JSON.parse(JSON.stringify(digits.latinizeRows([['٣', 4, '٥٠٠']]))), [['3', 4, '500']]);
+});
+
+test('guard: CSV and Excel write cells exactly as given (no rewrite), so exports match main', () => {
+    const source = read('js/reports.js');
+    const start = source.indexOf('function escapeCsvCell');
+    const end = source.indexOf('function downloadCsv');
+    const api = vm.runInNewContext(`${source.slice(start, end)}\n({ buildCsv })`, {});
+    const rows = [['شهر', 'المبلغ'], ['نوفمبر ٢٠٢٦', '1,250.5 ج.م'], [1, 250.5]];
+    assert.equal(api.buildCsv(rows), '\uFEFF' + '"شهر","المبلغ"\r\n"نوفمبر ٢٠٢٦","1,250.5 ج.م"\r\n"1","250.5"');
+    assert.match(read('js/reports/shared/excel-exporter.js'), /aoa_to_sheet\(rows,/);
+});
+
+test('guard: audit text, CSV and Excel row builders never call a display formatter', () => {
+    const offenders = [];
+    const display = /\b(fmtNum|fmtMoney|fmtCashMoney|arabicCount|displayMonth)\(/;
+    for (const file of jsFiles('js')) {
+        const text = read(file);
+        for (const call of text.matchAll(/logAction\(/g)) {
+            const statement = text.slice(call.index, text.indexOf(';\n', call.index));
+            if (display.test(statement)) offenders.push(`${file}: ${statement.slice(0, 60)}`);
+        }
+        const heads = [...text.matchAll(/\n(?:async )?function (\w+)\(/g)];
+        heads.forEach((head, index) => {
+            const body = text.slice(head.index, index + 1 < heads.length ? heads[index + 1].index : text.length);
+            if (/downloadCsv\(|exportReportExcel\(|exportReportWithDetailExcel\(|buildCsv\(|rows\.push\(\[/.test(body) && display.test(body)) offenders.push(`${file}:${head[1]}`);
+        });
+    }
+    assert.deepEqual(offenders, []);
+});
+
+test('guard: audit log details and the backup file keep Latin digits', () => {
+    const state = read('js/state.js');
+    assert.match(state, /details: auditDetails, date:/);
+    const backup = read('js/backup.js');
+    const body = backup.slice(backup.indexOf('function exportJSON'), backup.indexOf('function isValidBackup('));
+    assert.doesNotMatch(body, /fmtNum|fmtMoney|arabicCount|toArabicDigits|toLocale/);
+    const payloadState = { buildingName: 'عمارة', residents: [{ name: 'أحمد', apartmentNumber: '1' }], income: [{ amount: 500, month: 'نوفمبر 2026' }], expenses: [], notices: [] };
+    let captured = '';
+    const sandbox = {
+        state: payloadState,
+        requireManager: () => true,
+        toast() {},
+        Blob: class { constructor(parts) { captured = parts.join(''); } },
+        URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
+        setTimeout() {},
+        document: { createElement: () => ({ click() {} }) }
+    };
+    vm.runInNewContext(`${body}\nexportJSON();`, sandbox);
+    assert.doesNotMatch(captured, ARABIC_INDIC);
+    assert.deepEqual(JSON.parse(captured).data, payloadState);
+});

@@ -1344,7 +1344,7 @@ async function generateLandlordReport() {
     document.getElementById('landlordReportPreview').innerHTML = `
         <div class="report-preview-flow">
             ${renderReportHeader('تقرير الملاك · ' + (state.buildingName || 'العمارة'), [
-                'تقرير ' + esc(m) +
+                'تقرير ' + esc(displayMonth(m)) +
                     (purposeFilter ? ' • الغرض: ' + esc(filterLabel) : '') +
                     (cashAccountFilter ? ' • الصندوق: ' + esc(cashAccountLabel) : '') +
                     (paymentMethodFilter ? ' • طريقة الدفع: ' + esc(paymentMethodLabel) : '') +
@@ -1464,7 +1464,7 @@ function printLandlordReport() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `تقرير الملاك - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `تقرير ${landlordReportMonth}${landlordReportPaymentMethodFilter ? ' • طريقة الدفع: ' + reportPaymentMethodLabel(landlordReportPaymentMethodFilter) : ''}${landlordReportResidentFilter ? ' • الشقة: ' + reportResidentFilterLabel(landlordReportResidentFilter) : ''} • المدير: ${state.managerName || '—'}`;
+    if (meta) meta.textContent = `تقرير ${displayMonth(landlordReportMonth)}${landlordReportPaymentMethodFilter ? ' • طريقة الدفع: ' + reportPaymentMethodLabel(landlordReportPaymentMethodFilter) : ''}${landlordReportResidentFilter ? ' • الشقة: ' + reportResidentFilterLabel(landlordReportResidentFilter) : ''} • المدير: ${state.managerName || '—'}`;
     document.body.classList.add('print-landlord');
     const restore = () => {
         document.body.classList.remove('print-landlord');
@@ -1553,7 +1553,8 @@ function exportToCSV(month = landlordReportMonth, purposeFilter = landlordReport
     toast(`تم تصدير تقرير ${reportMonth}`,'success');
 }
 
-function renderLandlordReportPdfHtml(month, purposeFilter = '', cashAccountFilter = '', paymentMethodFilter = '', residentFilter = '') {
+function renderLandlordReportPdfHtml(month, purposeFilter = '', cashAccountFilter = '', paymentMethodFilter = '', residentFilter = '') { return withRawDigits(() => renderLandlordReportPdfHtmlBody(month, purposeFilter, cashAccountFilter, paymentMethodFilter, residentFilter)); }
+function renderLandlordReportPdfHtmlBody(month, purposeFilter = '', cashAccountFilter = '', paymentMethodFilter = '', residentFilter = '') {
     const model = buildLandlordReportModel(month, purposeFilter, cashAccountFilter, paymentMethodFilter, residentFilter);
     const { showDues, filterLabel, cashAccountLabel, paymentMethodLabel, residentLabel, inc, exp, residentsById, purposeTotals, paymentMethodTotals, expenseCategories } = model;
     const summaryRows = renderPdfSummaryRows(getLandlordSummaryItems(model));
@@ -1598,7 +1599,7 @@ function renderLandlordReportPdfHtml(month, purposeFilter = '', cashAccountFilte
     return [
         reportPdfDocumentOpen(),
         reportPdfHeader([
-            'تقرير الملاك — ', esc(month),
+            'تقرير الملاك — ', esc(displayMonth(month)),
             purposeFilter ? ' • الغرض: ' + esc(filterLabel) : '',
             cashAccountFilter ? ' • الصندوق: ' + esc(cashAccountLabel) : '',
             paymentMethodFilter ? ' • طريقة الدفع: ' + esc(paymentMethodLabel) : '',
@@ -2078,7 +2079,7 @@ function renderPeriodReportHtml(report) {
     const tone = (amount, positive) => '<span class="' + (positive ? 'sheet-positive' : 'sheet-negative') + '">' + money(amount) + '</span>';
     const monthRows = showDues
         ? report.months.map(row => [
-            esc(row.month), money(row.expectedCents), tone(row.collectedCents, true),
+            esc(displayMonth(row.month)), money(row.expectedCents), tone(row.collectedCents, true),
             row.outstandingCents ? tone(row.outstandingCents, false) : money(0),
             formatPeriodRate(row.rate),
             row.otherIncomeCents ? tone(row.otherIncomeCents, true) : money(0),
@@ -2086,7 +2087,7 @@ function renderPeriodReportHtml(report) {
             tone(row.netCents, row.netCents >= 0)
         ])
         : report.months.map(row => [
-            esc(row.month), tone(row.totalIncomeCents, true), fmtNum(row.movementCount),
+            esc(displayMonth(row.month)), tone(row.totalIncomeCents, true), fmtNum(row.movementCount),
             row.expenseCents ? tone(row.expenseCents, false) : money(0),
             tone(row.netCents, row.netCents >= 0)
         ]);
@@ -2161,7 +2162,7 @@ function renderPeriodReportHtml(report) {
     return `
         <div class="report-preview-flow">
             ${renderReportHeader('تقرير الفترة · ' + (state.buildingName || 'العمارة'), [
-                'تقرير الفترة ' + esc(report.rangeLabel) +
+                'تقرير الفترة ' + esc(displayMonth(report.rangeLabel)) +
                     (report.purposeFilter ? ' • الغرض: ' + esc(report.purposeLabel) : '') +
                     (report.cashAccountFilter ? ' • الصندوق: ' + esc(report.cashAccountLabel) : '') +
                     (report.residentFilter ? ' • الشقة: ' + esc(report.residentLabel) : ''),
@@ -2349,7 +2350,7 @@ function printPeriodReport() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `تقرير الفترة - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `الفترة ${report.rangeLabel}${report.cashAccountFilter ? ' • الصندوق: ' + report.cashAccountLabel : ''}${report.residentFilter ? ' • الشقة: ' + report.residentLabel : ''} • المدير: ${state.managerName || '—'}`;
+    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.cashAccountFilter ? ' • الصندوق: ' + report.cashAccountLabel : ''}${report.residentFilter ? ' • الشقة: ' + report.residentLabel : ''} • المدير: ${state.managerName || '—'}`;
     document.body.classList.remove('print-landlord', 'print-statement');
     document.body.classList.add('print-period');
     const restore = () => {
@@ -2489,7 +2490,7 @@ function populateExpensesReportFilters(months, current = getCurrentMonth()) {
         const select = /** @type {HTMLSelectElement | null} */ (document.getElementById(id));
         if (!select) return;
         const previousValue = select.value;
-        select.innerHTML = months.map(month => `<option value="${esc(month)}">${esc(month)}</option>`).join('');
+        select.innerHTML = months.map(month => `<option value="${esc(month)}">${esc(displayMonth(month))}</option>`).join('');
         const currentValue = previousValue || defaults[id];
         select.value = months.includes(currentValue) ? currentValue : defaults[id];
     });
@@ -2659,12 +2660,12 @@ function renderExpensesReportHtml(report) {
         item.share === null ? '—' : fmtNum(item.share) + '%', money(item.cents)
     ]);
     const detailRows = report.list.map(expense => [
-        esc(expense.title), esc(expense.month),
+        esc(expense.title), esc(displayMonth(expense.month)),
         esc(getExpenseCategoryValue(expense)), esc(reportCashAccountLabel(expense.cashAccountCode)),
         money(toCents(expense.amount))
     ]);
     const monthRows = report.months.map(row => [
-        esc(row.month), fmtNum(row.count), money(row.expenseCents),
+        esc(displayMonth(row.month)), fmtNum(row.count), money(row.expenseCents),
         totals.expenseCents > 0 ? fmtNum(Math.round((row.expenseCents / totals.expenseCents) * 100)) + '%' : '—'
     ]);
     const expensesChartHasData = reportPreviewChartHasData(report.categories.map(item => item.cents));
@@ -2678,7 +2679,7 @@ function renderExpensesReportHtml(report) {
     return `
         <div class="report-preview-flow">
             ${renderReportHeader('تقرير المصروفات · ' + (state.buildingName || 'العمارة'), [
-                'تقرير المصروفات ' + esc(report.rangeLabel) +
+                'تقرير المصروفات ' + esc(displayMonth(report.rangeLabel)) +
                     (report.cashAccountFilter ? ' • الصندوق: ' + esc(report.cashAccountLabel) : '') +
                     (report.categoryFilter ? ' • التصنيف: ' + esc(report.categoryLabel) : ''),
                 'تم الإنشاء ' + esc(formatDate(report.generatedAt))
@@ -2802,7 +2803,7 @@ function printExpensesReport() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `تقرير المصروفات - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `الفترة ${report.rangeLabel}${report.cashAccountFilter ? ' • الصندوق: ' + report.cashAccountLabel : ''}${report.categoryFilter ? ' • التصنيف: ' + report.categoryLabel : ''} • المدير: ${state.managerName || '—'}`;
+    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.cashAccountFilter ? ' • الصندوق: ' + report.cashAccountLabel : ''}${report.categoryFilter ? ' • التصنيف: ' + report.categoryLabel : ''} • المدير: ${state.managerName || '—'}`;
     document.body.classList.remove('print-landlord', 'print-statement', 'print-period');
     document.body.classList.add('print-expenses');
     const restore = () => {
@@ -2919,7 +2920,7 @@ function populateAdjustmentsReportFilters(months, current = getCurrentMonth()) {
         const select = /** @type {HTMLSelectElement | null} */ (document.getElementById(id));
         if (!select) return;
         const previousValue = select.value;
-        select.innerHTML = options.map(month => `<option value="${esc(month)}">${esc(month)}</option>`).join('');
+        select.innerHTML = options.map(month => `<option value="${esc(month)}">${esc(displayMonth(month))}</option>`).join('');
         const currentValue = previousValue || defaults[id];
         select.value = options.includes(currentValue) ? currentValue : defaults[id];
     });
@@ -3042,7 +3043,7 @@ function renderAdjustmentsReportHtml(report) {
         item.share === null ? '—' : fmtNum(item.share) + '%', money(item.cents)
     ]);
     const monthRows = report.months.map(row => [
-        esc(row.month), fmtNum(row.count), money(row.amountCents),
+        esc(displayMonth(row.month)), fmtNum(row.count), money(row.amountCents),
         totals.amountCents > 0 ? fmtNum(Math.round((row.amountCents / totals.amountCents) * 100)) + '%' : '—'
     ]);
     const adjustmentsChartHasData = reportPreviewChartHasData(report.months.map(row => row.amountCents));
@@ -3051,7 +3052,7 @@ function renderAdjustmentsReportHtml(report) {
     }, null);
     const detailRows = report.list.map(item => [
         'شقة ' + esc(item.apartmentNumber) + ' · ' + esc(item.residentName),
-        esc(item.kindLabel), esc(item.month), esc(item.reason || '—'), money(item.amountCents)
+        esc(item.kindLabel), esc(displayMonth(item.month)), esc(item.reason || '—'), money(item.amountCents)
     ]);
     const residentNote = report.residentFilter
         ? `<p>المعروض لشقة «${esc(report.residentLabel)}» فقط.</p>`
@@ -3062,7 +3063,7 @@ function renderAdjustmentsReportHtml(report) {
     return `
         <div class="report-preview-flow">
             ${renderReportHeader('تقرير الإعفاءات والتخفيضات · ' + (state.buildingName || 'العمارة'), [
-                'تقرير الإعفاءات والتخفيضات ' + esc(report.rangeLabel) +
+                'تقرير الإعفاءات والتخفيضات ' + esc(displayMonth(report.rangeLabel)) +
                     (report.residentFilter ? ' • الشقة: ' + esc(report.residentLabel) : '') +
                     (report.kindFilter ? ' • النوع: ' + esc(report.kindLabel) : ''),
                 'تم الإنشاء ' + esc(formatDate(report.generatedAt))
@@ -3201,7 +3202,7 @@ function printAdjustmentsReport() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `تقرير الإعفاءات والتخفيضات - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `الفترة ${report.rangeLabel}${report.residentFilter ? ' • الشقة: ' + report.residentLabel : ''}${report.kindFilter ? ' • النوع: ' + report.kindLabel : ''} • المدير: ${state.managerName || '—'}`;
+    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.residentFilter ? ' • الشقة: ' + report.residentLabel : ''}${report.kindFilter ? ' • النوع: ' + report.kindLabel : ''} • المدير: ${state.managerName || '—'}`;
     document.body.classList.remove('print-landlord', 'print-statement', 'print-period', 'print-expenses');
     document.body.classList.add('print-adjustments');
     const restore = () => {
@@ -3647,14 +3648,14 @@ function renderResidentStatementHtml(statement) {
     const paid = cents => '<span class="sheet-positive">' + money(cents) + '</span>';
     const due = cents => '<span class="sheet-negative">' + money(cents) + '</span>';
     const monthRows = statement.months.map(row => [
-        esc(row.month), money(row.dueCents),
+        esc(displayMonth(row.month)), money(row.dueCents),
         row.adjustmentCents ? '<span class="sheet-amber">' + money(row.adjustmentCents) + '</span>' : '—',
         money(row.netDueCents), paid(row.paidCents),
         row.remainingCents ? due(row.remainingCents) : money(0),
         esc(row.status.label)
     ]);
     const paymentRows = statement.payments.map(payment => [
-        esc(payment.month), esc(payment.purpose), esc(payment.method),
+        esc(displayMonth(payment.month)), esc(payment.purpose), esc(payment.method),
         esc(payment.cashAccount), esc(formatDate(payment.date) || '—'),
         esc(payment.notes || '—'), paid(payment.amountCents)
     ]);
@@ -3676,7 +3677,7 @@ function renderResidentStatementHtml(statement) {
         ? 'التسويات والإعفاءات والتخفيضات'
         : 'الإعفاءات والتخفيضات';
     const adjustmentRows = statement.adjustments.map(adjustment => [
-        esc(adjustment.month), esc(adjustment.kindLabel), esc(adjustment.reason || '—'),
+        esc(displayMonth(adjustment.month)), esc(adjustment.kindLabel), esc(adjustment.reason || '—'),
         '<span class="sheet-amber">' + money(adjustment.amountCents) + '</span>'
     ]);
     const adjustmentsBlock = showDues && statement.adjustments.length
@@ -3691,7 +3692,7 @@ function renderResidentStatementHtml(statement) {
             ${renderReportHeader('كشف حساب مالك · ' + (state.buildingName || 'العمارة'), [
                 esc(resident.name) + ' · شقة ' + esc(resident.apartmentNumber || '—') +
                     (resident.floor ? ' · الدور ' + esc(resident.floor) : ''),
-                'الفترة: ' + esc(statement.rangeLabel) +
+                'الفترة: ' + esc(displayMonth(statement.rangeLabel)) +
                     (statement.purposeFilter ? ' · الغرض: ' + esc(statement.purposeLabel) : ''),
                 'تم الإنشاء ' + esc(formatDate(statement.generatedAt))
             ])}
@@ -3760,7 +3761,7 @@ function printResidentStatement() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `كشف حساب مالك - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `${statement.resident.name} • شقة ${statement.resident.apartmentNumber || '—'} • ${statement.rangeLabel}`;
+    if (meta) meta.textContent = `${statement.resident.name} • شقة ${statement.resident.apartmentNumber || '—'} • ${displayMonth(statement.rangeLabel)}`;
     document.body.classList.remove('print-landlord');
     document.body.classList.add('print-statement');
     const restore = () => {
@@ -3882,7 +3883,7 @@ function statementPdfHeadCell(value) {
 function renderStatementMonthsPdfBody(statement) {
     return statement.months.map(row => [
         '<tr>',
-        statementPdfHeadCell(esc(row.month)),
+        statementPdfHeadCell(esc(displayMonth(row.month))),
         statementPdfCell(fmtMoney(row.dueCents / 100)),
         statementPdfCell(row.adjustmentCents ? fmtMoney(row.adjustmentCents / 100) : '—', 'color:#b45309'),
         statementPdfCell(fmtMoney(row.netDueCents / 100)),
@@ -3897,7 +3898,7 @@ function renderStatementPaymentsPdfBody(statement, payments = statement.payments
     return payments.length
         ? payments.map(payment => [
             '<tr>',
-            statementPdfCell(esc(payment.month)),
+            statementPdfCell(esc(displayMonth(payment.month))),
             statementPdfCell(fmtMoney(payment.amountCents / 100), 'color:#047857;font-weight:700'),
             statementPdfCell(esc(payment.purpose)),
             statementPdfCell(esc(payment.method)),
@@ -3909,7 +3910,8 @@ function renderStatementPaymentsPdfBody(statement, payments = statement.payments
         : '<tr><td colspan="7" style="' + REPORT_PDF_EMPTY_CELL_STYLE + '">لا توجد حركات مسجلة.</td></tr>';
 }
 
-function renderResidentStatementPdfHtml(statement) {
+function renderResidentStatementPdfHtml(statement) { return withRawDigits(() => renderResidentStatementPdfHtmlBody(statement)); }
+function renderResidentStatementPdfHtmlBody(statement) {
     const resident = statement.resident;
     const showDues = statement.showDues !== false;
     const monthRows = renderStatementMonthsPdfBody(statement);
@@ -3935,7 +3937,7 @@ function renderResidentStatementPdfHtml(statement) {
                     '</tr></thead><tbody>',
                     statement.adjustments.map(adjustment => [
                         '<tr>',
-                        statementPdfCell(esc(adjustment.month)),
+                        statementPdfCell(esc(displayMonth(adjustment.month))),
                         statementPdfCell(esc(adjustment.kindLabel)),
                         statementPdfCell(fmtMoney(adjustment.amountCents / 100), 'color:#b45309;font-weight:700'),
                         statementPdfCell(esc(adjustment.reason || '—')),
@@ -3954,7 +3956,7 @@ function renderResidentStatementPdfHtml(statement) {
             'كشف حساب مالك — ', esc(resident.name)
         ], [
             'شقة ', esc(resident.apartmentNumber || '—'), resident.floor ? ' • الدور ' + esc(resident.floor) : '',
-            ' • الفترة: ', esc(statement.rangeLabel),
+            ' • الفترة: ', esc(displayMonth(statement.rangeLabel)),
             statement.purposeFilter ? ' • الغرض: ' + esc(statement.purposeLabel) : ''
         ]),
         '<section style="margin-bottom:18px"><h3 style="font-size:14px;margin:0 0 8px">الملخص</h3>',
@@ -3977,7 +3979,8 @@ function renderResidentStatementPdfHtml(statement) {
     ].join('');
 }
 
-function renderUnitReportPdfHtml(statement) {
+function renderUnitReportPdfHtml(statement) { return withRawDigits(() => renderUnitReportPdfHtmlBody(statement)); }
+function renderUnitReportPdfHtmlBody(statement) {
     const resident = statement.resident;
     const currentMonth = getCurrentMonth();
     const currentRate = getSubscriptionAmountForMonth(resident, currentMonth);
@@ -3992,7 +3995,7 @@ function renderUnitReportPdfHtml(statement) {
         ['قيمة الاشتراك الحالية', fmtMoney(currentRate)]
     ].map(([label, value]) => '<tr>' + statementPdfHeadCell(label) + statementPdfCell(value) + '</tr>').join('');
     const unpaidHtml = unpaidRows.length
-        ? unpaidRows.map(row => '<tr>' + statementPdfCell(esc(row.month)) + statementPdfCell(fmtMoney(row.remainingCents / 100), 'color:#be123c;font-weight:700') + '</tr>').join('')
+        ? unpaidRows.map(row => '<tr>' + statementPdfCell(esc(displayMonth(row.month))) + statementPdfCell(fmtMoney(row.remainingCents / 100), 'color:#be123c;font-weight:700') + '</tr>').join('')
         : '<tr><td colspan="2" style="' + REPORT_PDF_EMPTY_CELL_BASE + '#047857">لا توجد أشهر غير مسددة.</td></tr>';
     const currentSummary = currentRow
         ? `${currentMonth}: مستحق ${fmtMoney(currentRow.dueCents / 100)}${currentRow.adjustmentCents ? ' • إعفاء/تخفيض ' + fmtMoney(currentRow.adjustmentCents / 100) : ''} • مدفوع ${fmtMoney(currentRow.paidCents / 100)} • متبقٍ ${fmtMoney(currentRow.remainingCents / 100)}`
@@ -4005,7 +4008,7 @@ function renderUnitReportPdfHtml(statement) {
             'تقرير وحدة — شقة ', esc(resident.apartmentNumber || '—')
         ], [
             esc(resident.name || '—'), resident.floor ? ' • الدور ' + esc(resident.floor) : '',
-            ' • الفترة: ', esc(statement.rangeLabel)
+            ' • الفترة: ', esc(displayMonth(statement.rangeLabel))
         ]),
         '<section style="margin-bottom:18px"><h3 style="font-size:14px;margin:0 0 8px">بيانات الوحدة</h3>',
         '<table style="width:100%;border-collapse:collapse;font-size:11px"><tbody>', profileRows, '</tbody></table></section>',
@@ -4032,7 +4035,7 @@ function renderUnitReportPdfHtml(statement) {
                 '</tr></thead><tbody>',
                 statement.adjustments.map(adjustment => [
                     '<tr>',
-                    statementPdfCell(esc(adjustment.month)),
+                    statementPdfCell(esc(displayMonth(adjustment.month))),
                     statementPdfCell(esc(adjustment.kindLabel)),
                     statementPdfCell(fmtMoney(adjustment.amountCents / 100), 'color:#b45309;font-weight:700'),
                     statementPdfCell(esc(adjustment.reason || '—')),
@@ -4060,7 +4063,8 @@ function renderUnitReportPdfHtml(statement) {
     ].join('');
 }
 
-function renderPeriodReportPdfHtml(report) {
+function renderPeriodReportPdfHtml(report) { return withRawDigits(() => renderPeriodReportPdfHtmlBody(report)); }
+function renderPeriodReportPdfHtmlBody(report) {
     const showDues = report.showDues !== false;
     const totals = report.totals;
     const incomeStatLabel = report.cashAccountFilter ? 'تحصيل الصندوق' : report.residentFilter ? 'تحصيل الشقة' : 'تحصيل الغرض';
@@ -4068,7 +4072,7 @@ function renderPeriodReportPdfHtml(report) {
     const monthRows = showDues
         ? report.months.map(row => [
             '<tr>',
-            statementPdfCell(esc(row.month)),
+            statementPdfCell(esc(displayMonth(row.month))),
             statementPdfCell(money(row.expectedCents)),
             statementPdfCell(money(row.collectedCents), 'color:#047857;font-weight:700'),
             statementPdfCell(money(row.outstandingCents), row.outstandingCents ? 'color:#be123c;font-weight:700' : ''),
@@ -4080,7 +4084,7 @@ function renderPeriodReportPdfHtml(report) {
         ].join('')).join('')
         : report.months.map(row => [
             '<tr>',
-            statementPdfCell(esc(row.month)),
+            statementPdfCell(esc(displayMonth(row.month))),
             statementPdfCell(money(row.totalIncomeCents), 'color:#047857;font-weight:700'),
             statementPdfCell(fmtNum(row.movementCount)),
             statementPdfCell(money(row.expenseCents), 'color:#be123c'),
@@ -4121,7 +4125,7 @@ function renderPeriodReportPdfHtml(report) {
     return [
         reportPdfDocumentOpen(),
         reportPdfHeader([
-            'تقرير الفترة — ', esc(report.rangeLabel),
+            'تقرير الفترة — ', esc(displayMonth(report.rangeLabel)),
             report.purposeFilter ? ' • الغرض: ' + esc(report.purposeLabel) : '',
             report.cashAccountFilter ? ' • الصندوق: ' + esc(report.cashAccountLabel) : '',
             report.residentFilter ? ' • الشقة: ' + esc(report.residentLabel) : ''
@@ -4141,13 +4145,14 @@ function renderPeriodReportPdfHtml(report) {
     ].join('');
 }
 
-function renderExpensesReportPdfHtml(report) {
+function renderExpensesReportPdfHtml(report) { return withRawDigits(() => renderExpensesReportPdfHtmlBody(report)); }
+function renderExpensesReportPdfHtmlBody(report) {
     const totals = report.totals;
     const money = value => fmtMoney(value / 100);
     const shareOf = (cents, total) => total > 0 ? fmtNum(Math.round((cents / total) * 100)) + '%' : '—';
     const monthRows = report.months.map(row => [
         '<tr>',
-        statementPdfCell(esc(row.month)),
+        statementPdfCell(esc(displayMonth(row.month))),
         statementPdfCell(fmtNum(row.count)),
         statementPdfCell(money(row.expenseCents), 'color:#be123c;font-weight:700'),
         statementPdfCell(shareOf(row.expenseCents, totals.expenseCents)),
@@ -4160,7 +4165,7 @@ function renderExpensesReportPdfHtml(report) {
         ? report.funds.map(item => '<tr>' + statementPdfCell(esc(item.label)) + statementPdfCell(fmtNum(item.count)) + statementPdfCell(money(item.cents), 'color:#be123c;font-weight:700') + statementPdfCell(item.share === null ? '—' : fmtNum(item.share) + '%') + '</tr>').join('')
         : reportPdfEmptyRow(4, 'لا يوجد');
     const detailRows = report.list.length
-        ? report.list.map(expense => '<tr>' + statementPdfCell(esc(expense.month)) + statementPdfCell(esc(expense.title)) + statementPdfCell(esc(getExpenseCategoryValue(expense))) + statementPdfCell(esc(reportCashAccountLabel(expense.cashAccountCode))) + statementPdfCell(money(toCents(expense.amount)), 'color:#be123c;font-weight:700') + statementPdfCell(esc(expense.notes || '—')) + '</tr>').join('')
+        ? report.list.map(expense => '<tr>' + statementPdfCell(esc(displayMonth(expense.month))) + statementPdfCell(esc(expense.title)) + statementPdfCell(esc(getExpenseCategoryValue(expense))) + statementPdfCell(esc(reportCashAccountLabel(expense.cashAccountCode))) + statementPdfCell(money(toCents(expense.amount)), 'color:#be123c;font-weight:700') + statementPdfCell(esc(expense.notes || '—')) + '</tr>').join('')
         : reportPdfEmptyRow(6, 'لا يوجد');
     const summaryItems = [
         { label: 'إجمالي المصروف', cents: totals.expenseCents, tone: 'rose' },
@@ -4172,7 +4177,7 @@ function renderExpensesReportPdfHtml(report) {
     return [
         reportPdfDocumentOpen(),
         reportPdfHeader([
-            'تقرير المصروفات — ', esc(report.rangeLabel),
+            'تقرير المصروفات — ', esc(displayMonth(report.rangeLabel)),
             report.cashAccountFilter ? ' • الصندوق: ' + esc(report.cashAccountLabel) : '',
             report.categoryFilter ? ' • التصنيف: ' + esc(report.categoryLabel) : ''
         ], [
@@ -4192,13 +4197,14 @@ function renderExpensesReportPdfHtml(report) {
     ].join('');
 }
 
-function renderAdjustmentsReportPdfHtml(report) {
+function renderAdjustmentsReportPdfHtml(report) { return withRawDigits(() => renderAdjustmentsReportPdfHtmlBody(report)); }
+function renderAdjustmentsReportPdfHtmlBody(report) {
     const totals = report.totals;
     const money = value => fmtMoney(value / 100);
     const shareOf = (cents, total) => total > 0 ? fmtNum(Math.round((cents / total) * 100)) + '%' : '—';
     const monthRows = report.months.map(row => [
         '<tr>',
-        statementPdfCell(esc(row.month)),
+        statementPdfCell(esc(displayMonth(row.month))),
         statementPdfCell(fmtNum(row.count)),
         statementPdfCell(money(row.amountCents), 'color:#b45309;font-weight:700'),
         statementPdfCell(shareOf(row.amountCents, totals.amountCents)),
@@ -4208,7 +4214,7 @@ function renderAdjustmentsReportPdfHtml(report) {
         ? report.kinds.map(item => '<tr>' + statementPdfCell(esc(item.label)) + statementPdfCell(fmtNum(item.count)) + statementPdfCell(money(item.cents), 'color:#b45309;font-weight:700') + statementPdfCell(item.share === null ? '—' : fmtNum(item.share) + '%') + '</tr>').join('')
         : reportPdfEmptyRow(4, 'لا يوجد');
     const detailRows = report.list.length
-        ? report.list.map(item => '<tr>' + statementPdfCell(esc(item.apartmentNumber)) + statementPdfCell(esc(item.residentName)) + statementPdfCell(esc(item.kindLabel)) + statementPdfCell(esc(item.month)) + statementPdfCell(money(item.amountCents), 'color:#b45309;font-weight:700') + statementPdfCell(esc(item.reason || '—')) + '</tr>').join('')
+        ? report.list.map(item => '<tr>' + statementPdfCell(esc(item.apartmentNumber)) + statementPdfCell(esc(item.residentName)) + statementPdfCell(esc(item.kindLabel)) + statementPdfCell(esc(displayMonth(item.month))) + statementPdfCell(money(item.amountCents), 'color:#b45309;font-weight:700') + statementPdfCell(esc(item.reason || '—')) + '</tr>').join('')
         : reportPdfEmptyRow(6, 'لا يوجد');
     const summaryItems = [
         { label: 'إجمالي الإعفاءات والتخفيضات', cents: totals.amountCents, tone: 'amber' },
@@ -4220,7 +4226,7 @@ function renderAdjustmentsReportPdfHtml(report) {
     return [
         reportPdfDocumentOpen(),
         reportPdfHeader([
-            'تقرير الإعفاءات والتخفيضات — ', esc(report.rangeLabel),
+            'تقرير الإعفاءات والتخفيضات — ', esc(displayMonth(report.rangeLabel)),
             report.residentFilter ? ' • الشقة: ' + esc(report.residentLabel) : '',
             report.kindFilter ? ' • النوع: ' + esc(report.kindLabel) : ''
         ], [

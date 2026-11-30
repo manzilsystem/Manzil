@@ -549,9 +549,9 @@ function assistantNumber(value) {
 const ASSISTANT_APARTMENT_FORMS = { zero: 'صفر شقق', one: 'شقة واحدة', two: 'شقتين', few: 'شقق', many: 'شقة' };
 const ASSISTANT_OTHER_APARTMENT_FORMS = { zero: 'صفر شقق تانية', one: 'شقة تانية', two: 'شقتين تانيتين', few: 'شقق تانية', many: 'شقة تانية' };
 const ASSISTANT_OTHER_APARTMENT_FORMS_FORMAL = { zero: 'صفر شقق أخرى', one: 'شقة أخرى', two: 'شقتين أخريين', few: 'شقق أخرى', many: 'شقة أخرى' };
-function assistantApartmentCount(value, forms = ASSISTANT_APARTMENT_FORMS) {
+function assistantApartmentCount(value, forms = ASSISTANT_APARTMENT_FORMS, raw = false) {
     const count = Math.max(0, Math.round(Number(value) || 0));
-    if (typeof arabicCount === 'function') return arabicCount(count, forms);
+    if (typeof arabicCount === 'function') return raw ? arabicCountRaw(count, forms) : arabicCount(count, forms);
     return count + ' ' + forms.many;
 }
 
@@ -2578,12 +2578,12 @@ function buildAssistantArrearsWhatsAppText() {
     const snapshot = getAssistantArrearsSnapshot();
     const plain = value => String(value ?? '').replace(/<[^>]*>/g, '').trim();
     const lines = [`📋 ملخص المتأخرات${state.buildingName ? ' · ' + state.buildingName : ''}`,
-        `إجمالي المتأخرات: ${plain(assistantMoney(snapshot.totalDebt))}`,
-        `شقق عليها متأخرات: ${plain(assistantNumber(snapshot.overdueResidents))}`, ''];
+        `إجمالي المتأخرات: ${plain(fmtMoneyRaw(Math.round((Number(snapshot.totalDebt) || 0) * 100) / 100))}`,
+        `شقق عليها متأخرات: ${plain(fmtNumRaw(snapshot.overdueResidents))}`, ''];
     snapshot.residents.slice(0, 15).forEach(item => {
-        lines.push(`• ${plain(assistantApartmentLabel(item.resident))} · ${plain(assistantResidentName(item.resident))}: ${plain(assistantMoney(item.totalDebt))}`);
+        lines.push(`• ${plain(assistantApartmentLabel(item.resident))} · ${plain(assistantResidentName(item.resident))}: ${plain(fmtMoneyRaw(Math.round((Number(item.totalDebt) || 0) * 100) / 100))}`);
     });
-    if (snapshot.residents.length > 15) lines.push(`… و${plain(assistantApartmentCount(snapshot.residents.length - 15, ASSISTANT_OTHER_APARTMENT_FORMS))}`);
+    if (snapshot.residents.length > 15) lines.push(`… و${plain(assistantApartmentCount(snapshot.residents.length - 15, ASSISTANT_OTHER_APARTMENT_FORMS, true))}`);
     return lines.join('\n');
 }
 
@@ -2815,7 +2815,7 @@ function buildAssistantReminderFollowUpAnswer(now = new Date()) {
         };
     }
     const lines = followUps.slice(0, 6).map(({ item, status }) =>
-        `${assistantEscape(assistantApartmentLabel(item.resident))} · ${assistantEscape(assistantResidentName(item.resident))} — اتذكّر ${assistantEscape(arrearsReminderDaysLabel(status.days))} ولسه ما دفعش، عليه <strong>${assistantEscape(assistantMoney(item.totalDebt))}</strong>`);
+        `${assistantEscape(assistantApartmentLabel(item.resident))} · ${assistantEscape(assistantResidentName(item.resident))} — اتذكّر ${assistantEscape(displayMonth(arrearsReminderDaysLabel(status.days)))} ولسه ما دفعش، عليه <strong>${assistantEscape(assistantMoney(item.totalDebt))}</strong>`);
     let html = assistantRow('محتاجين متابعة', assistantNumber(followUps.length), 'warn');
     html += assistantList(lines);
     if (followUps.length > 6) html += assistantNote(`وفي ${assistantNumber(followUps.length - 6)} تانيين في قايمة التذكيرات.`);
@@ -3936,7 +3936,7 @@ function buildAssistantCompoundAnswer(plan, now, rawText = '') {
     if (intents.length < 2) return null;
     const sections = intents.map(intent => {
         const answer = selectAssistantAnswer(intent, period, null, now, rawText);
-        return `<section class="assistant-compound-section" data-assistant-intent="${assistantEscape(intent)}"><h4>${assistantEscape(answer.title)}</h4>${answer.html}</section>`;
+        return `<section class="assistant-compound-section" data-assistant-intent="${assistantEscape(intent)}"><h4>${assistantEscape(displayMonth(answer.title))}</h4>${answer.html}</section>`;
     }).join('');
     return {
         id: 'compound',
@@ -4131,7 +4131,7 @@ function appendAssistantMessage(role, html, plainText = null, metadata = {}) {
 }
 
 function assistantAnswerHtml(answer) {
-    return `<p class="assistant-answer-title">${assistantEscape(answer.title)}</p>${answer.html}`;
+    return `<p class="assistant-answer-title">${assistantEscape(displayMonth(answer.title))}</p>${answer.html}`;
 }
 
 function showAssistantTyping() {

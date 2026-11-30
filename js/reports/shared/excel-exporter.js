@@ -279,7 +279,7 @@ function sanitizeSheetName(name, used = new Set()) {
  */
 function rowsToSheet(rows) {
   if (!isXlsxAvailable()) return null;
-  return XLSX.utils.aoa_to_sheet(rows || [], { cellDates: true });
+  return XLSX.utils.aoa_to_sheet(rows, { cellDates: true });
 }
 
 /**

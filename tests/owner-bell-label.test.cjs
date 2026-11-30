@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const access = read('js/access.js');
@@ -24,7 +25,7 @@ function bellLabel(unreadCount) {
         classList: { toggle(name, force) { force ? badge.classes.add(name) : badge.classes.delete(name); } }
     };
     const sandbox = {
-        fmtNum: value => String(value ?? 0),
+        ...digitHelpers, fmtNum: digitHelpers.fmtNumDisplay,
         document: {
             addEventListener() {},
             getElementById(id) {
@@ -46,20 +47,20 @@ function bellLabel(unreadCount) {
 test('bell aria-label uses the singular form for one unread notification', () => {
     const { aria, badge } = bellLabel(1);
     assert.equal(aria, 'الإشعارات، إشعار واحد غير مقروء');
-    assert.equal(badge, '1');
+    assert.equal(badge, '١');
 });
 
 test('bell aria-label uses the dual form for two unread notifications', () => {
     const { aria, badge } = bellLabel(2);
     assert.equal(aria, 'الإشعارات، إشعاران غير مقروءان');
-    assert.equal(badge, '2');
+    assert.equal(badge, '٢');
 });
 
-test('bell aria-label keeps the plural form for three and up, capped at 99+', () => {
-    assert.equal(bellLabel(5).aria, 'الإشعارات، 5 غير مقروءة');
+test('bell aria-label keeps the plural form for three and up, capped at ٩٩+', () => {
+    assert.equal(bellLabel(5).aria, 'الإشعارات، ٥ غير مقروءة');
     const capped = bellLabel(120);
-    assert.equal(capped.aria, 'الإشعارات، 99+ غير مقروءة');
-    assert.equal(capped.badge, '99+');
+    assert.equal(capped.aria, 'الإشعارات، ٩٩+ غير مقروءة');
+    assert.equal(capped.badge, '٩٩+');
 });
 
 test('bell with no unread notifications hides the badge and drops the count', () => {

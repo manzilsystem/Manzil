@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const noticesSource = read('js/notices.js');
@@ -15,7 +16,7 @@ function load(sent = {}, income = []) {
         state: { buildingName: 'عمارة النور', income },
         localStorage: { getItem: key => (key in store ? store[key] : null), setItem: (key, value) => { store[key] = value; } },
         getCurrentMonth: () => 'نوفمبر 2026',
-        fmtNum: n => (Number(n) || 0).toLocaleString('en-US'),
+        ...digitHelpers, fmtNum: n => (Number(n) || 0).toLocaleString('en-US'),
         renderReminderTemplate: (template, values) => String(template).replace(/\{([a-z_]+)\}/gi, (m, key) => String(values[key.toLowerCase()] ?? '')),
         getReminderMessageTemplate: () => 'مرحباً {name}، متأخرات {amount} ج.م.',
         esc: v => String(v ?? ''),

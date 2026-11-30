@@ -17,6 +17,7 @@ function loadNotices(extra = {}) {
         state: { buildingName: 'عمارة النور', reminderMessageTemplate: undefined },
         getCurrentMonth: () => 'نوفمبر ٢٠٢٦',
         fmtNum: n => (Number(n) || 0).toLocaleString('en-US'),
+        fmtNumRaw: n => (Number(n) || 0).toLocaleString('en-US'),
         renderReminderTemplate: (template, values) => String(template || '').replace(/\{([a-z_]+)\}/gi, (match, key) =>
             Object.prototype.hasOwnProperty.call(values, key.toLowerCase()) ? String(values[key.toLowerCase()] ?? '') : ''),
         getReminderMessageTemplate: () => 'مرحباً {name}، متأخرات {amount} ج.م ({count} شهر) عن {months}.',

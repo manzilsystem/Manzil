@@ -491,7 +491,7 @@ function buildResidentProfileHtml(resident) {
     const arrearsHtml = unpaidMonths.length
         ? unpaidMonths.slice(0, 12).map(item => `
             <div class="flex items-center justify-between gap-3 py-2 border-b border-slate-700/40 last:border-0">
-                <span class="text-xs">${esc(item.month)}</span>
+                <span class="text-xs">${esc(displayMonth(item.month))}</span>
                 <strong class="text-xs text-rose-400 shrink-0">${fmtNum(item.amount)} ج.م</strong>
             </div>`).join('') + (unpaidMonths.length > 12
                 ? `<p class="text-xs text-slate-500 pt-2">تم عرض أقدم 12 شهرًا من أصل ${fmtNum(unpaidMonths.length)} شهر.</p>`
@@ -502,7 +502,7 @@ function buildResidentProfileHtml(resident) {
             <article class="app-input border rounded-xl p-3 space-y-1">
                 <div class="flex justify-between items-start gap-3">
                     <div class="min-w-0">
-                        <p class="text-xs font-bold">${esc(payment.month || '—')}</p>
+                        <p class="text-xs font-bold">${esc(displayMonth(payment.month || '—'))}</p>
                         <p class="text-xs text-slate-500">${esc(getIncomePaymentMethodLabel(payment.paymentMethod))} · ${esc(formatDate(payment.date) || '—')}</p>
                     </div>
                     <strong class="text-xs text-emerald-400 shrink-0">${fmtNum(payment.amount)} ج.م</strong>
@@ -1421,7 +1421,7 @@ async function saveSubscriptionPriceSheet(event) {
         resident.subscriptionRates.sort((a, b) => a.effectiveMonth.localeCompare(b.effectiveMonth));
         resident.monthlyAmount = getCurrentSubscriptionAmount(resident);
     });
-    logAction('تحديث ورقة أسعار الاشتراك', `${monthKey}: ${arabicCount(changes.length, APARTMENT_FORMS_OBLIQUE)}`);
+    logAction('تحديث ورقة أسعار الاشتراك', `${monthKey}: ${arabicCountRaw(changes.length, APARTMENT_FORMS_OBLIQUE)}`);
     if (!await saveWithRollback(previousState)) return;
     closeModal('subscriptionPriceSheetModal');
     toast(`تم حفظ أسعار ${subscriptionPriceSheetMonthLabel(monthKey)} لعدد ${arabicCount(changes.length, APARTMENT_FORMS_OBLIQUE)}.`, 'success');
@@ -1517,7 +1517,7 @@ async function handleResidentSubmit(e) {
             if (nextBillingStart !== previousBillingStart) {
                 const backfilled = ensureSubscriptionRateFromBillingStart(r);
                 let details = `${name} - شقة ${apartmentNumber}: ${billingStartMonth ? monthKeyToLabel(billingStartMonth) : 'من تاريخ الإضافة'}`;
-                if (backfilled !== null) details += ` · سعر تاريخي ${fmtNum(backfilled)} ج.م`;
+                if (backfilled !== null) details += ` · سعر تاريخي ${fmtNumRaw(backfilled)} ج.م`;
                 logAction('تعديل بداية المحاسبة', crudAssistantAuditDetails(details));
             }
             if (subscriptionChanged) {
@@ -1958,7 +1958,7 @@ function crudHtmlEscape(value) {
 }
 
 function crudIncomeMonthOptionLabel(resident, month) {
-    return typeof getIncomeMonthOptionLabel === 'function' ? getIncomeMonthOptionLabel(resident, month) : month;
+    return typeof getIncomeMonthOptionLabel === 'function' ? displayMonth(getIncomeMonthOptionLabel(resident, month)) : displayMonth(month);
 }
 
 function refreshIncomeMonthOptions(residentId, preferredMonth = '') {
@@ -2089,7 +2089,7 @@ async function adjustResidentBillingStart(resident, monthKey) {
     resident.billingStartMonth = `${monthKey}-01`;
     const backfilled = ensureSubscriptionRateFromBillingStart(resident);
     let details = `${resident.name} - شقة ${resident.apartmentNumber}: ${monthKeyToLabel(monthKey)}`;
-    if (backfilled !== null) details += ` · سعر تاريخي ${fmtNum(backfilled)} ج.م`;
+    if (backfilled !== null) details += ` · سعر تاريخي ${fmtNumRaw(backfilled)} ج.م`;
     logAction('تعديل بداية المحاسبة', details);
     if (!await saveWithRollback(previousState)) return false;
     updateIncomeMonthPickerHint(resident);
@@ -2214,7 +2214,7 @@ function renderIncomeMonthsGrid(resident) {
         return `<label class="income-month-row flex items-start gap-2 rounded-xl border px-2.5 py-2 text-xs ${info.disabled ? 'border-slate-800/60 opacity-60' : 'border-slate-700/60'}">
             <input type="checkbox" data-income-month="${crudHtmlEscape(month)}" ${checked ? 'checked' : ''} ${info.disabled ? 'disabled' : ''} onchange="handleIncomeMonthToggle(this)" aria-label="${crudHtmlEscape(`${month} ${info.status}`)}" class="mt-0.5 h-4 w-4 accent-emerald-500">
             <span class="flex-1 min-w-0">
-                <span class="font-bold">${crudHtmlEscape(month)}</span>
+                <span class="font-bold">${crudHtmlEscape(displayMonth(month))}</span>
                 <span class="mx-1 rounded-full border px-1.5 py-0.5 text-xs ${badgeClass}">${info.status}</span>
                 <span class="block text-xs text-slate-500">مستحق ${fmtNum(due)} · مدفوع ${fmtNum(paid)} · متبقٍ ${fmtNum(info.outstanding)}</span>
             </span>
@@ -2805,7 +2805,7 @@ function previewIncomeAllocation() {
             : future
                 ? ' <span class="text-sky-300">· دفعة مقدمة</span>'
                 : '';
-        return `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>${esc(item.month)}${badge}</span><strong class="text-emerald-400">${fmtNum(item.amount)} ج.م</strong></div>`;
+        return `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>${esc(displayMonth(item.month))}${badge}</span><strong class="text-emerald-400">${fmtNum(item.amount)} ج.م</strong></div>`;
     }).join('') + extraRowsHtml
         + `<div class="flex justify-between items-center gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>الصندوق المستلم</span><strong class="cash-account-tag">${esc(crudCashAccountLabel(cashAccountCode))}</strong></div>`
         + cashRowsHtml + debtRowsHtml + prepaidRowsHtml + notesRowHtml + totalRowsHtml;
@@ -2935,21 +2935,21 @@ async function handleIncomeSubmit(e) {
     const collectedTotal = rows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
     if (hasExtras) {
         const breakdown = rows.map(row =>
-            `${crudIncomePurposeLabel(row.purposeCode)} ${fmtNum(row.amount)} ج.م (${crudCashAccountLabel(row.cashAccountCode)})`
+            `${crudIncomePurposeLabel(row.purposeCode)} ${fmtNumRaw(row.amount)} ج.م (${crudCashAccountLabel(row.cashAccountCode)})`
         ).join(' + ');
         logAction(
             'تحصيل مختلط',
-            `${resident.name} - ${fmtNum(collectedTotal)} ج.م - ${getIncomePaymentMethodLabel(paymentMethod)} - ${rows.length} بند - ${breakdown} - ${paymentReference}`
+            `${resident.name} - ${fmtNumRaw(collectedTotal)} ج.م - ${getIncomePaymentMethodLabel(paymentMethod)} - ${rows.length} بند - ${breakdown} - ${paymentReference}`
         );
     } else if (isSubscription && allocation) {
         logAction(
             'تحصيل موزع',
-            `${resident.name} - ${fmtNum(amount)} ج.م - ${getIncomePaymentMethodLabel(paymentMethod)} - ${crudCashAccountLabel(cashAccountCode)} - ${allocation.allocations.length} شهر - ${paymentReference}`
+            `${resident.name} - ${fmtNumRaw(amount)} ج.م - ${getIncomePaymentMethodLabel(paymentMethod)} - ${crudCashAccountLabel(cashAccountCode)} - ${allocation.allocations.length} شهر - ${paymentReference}`
         );
     } else {
         logAction(
             'تحصيل ' + crudIncomePurposeLabel(purpose),
-            `${resident.name} - ${fmtNum(amount)} ج.م - ${getIncomePaymentMethodLabel(paymentMethod)} - ${crudCashAccountLabel(cashAccountCode)} - ${month}`
+            `${resident.name} - ${fmtNumRaw(amount)} ج.م - ${getIncomePaymentMethodLabel(paymentMethod)} - ${crudCashAccountLabel(cashAccountCode)} - ${month}`
         );
     }
 
@@ -3183,7 +3183,7 @@ async function handleIncomeEditSubmit(event) {
         + ' - الغرض: ' + crudIncomePurposeLabel(purpose)
         + ' - طريقة الدفع: ' + getIncomePaymentMethodLabel(paymentMethod)
         + ' - الصندوق: ' + crudCashAccountLabel(cashAccountCode)
-        + ' - ' + fmtNum(previousAmount) + ' إلى ' + fmtNum(payment.amount)));
+        + ' - ' + fmtNumRaw(previousAmount) + ' إلى ' + fmtNumRaw(payment.amount)));
     try {
         if (!await saveWithRollback(previousState, assistantRequestId)) {
             if (assistantRequestId) markAssistantOperationSaveUncertain(assistantRequestId);
@@ -3212,7 +3212,7 @@ async function deleteIncome(id, requestId = null) {
     if (!requestId && !confirmRecordDeletion('هذا التحصيل')) return;
     const previousState = cloneStateSnapshot();
     state.income = state.income.filter(i => i.id !== id);
-    const details = `${payment.id} · ${fmtNum(payment.amount)} · ${payment.month || ''}`;
+    const details = `${payment.id} · ${fmtNumRaw(payment.amount)} · ${payment.month || ''}`;
     logAction('حذف تحصيل', assistantRequestId ? crudAssistantAuditDetails(details) : details);
     if (!await saveWithRollback(previousState, assistantRequestId)) {
         if (assistantRequestId) markAssistantOperationSaveUncertain(assistantRequestId);
@@ -3402,13 +3402,13 @@ async function handleExpenseSubmit(e) {
     if (existingExpense) {
         state.expenses = state.expenses.map(item => item.id === editingExpenseId
             ? { ...item, title, amount, category, month, notes, cashAccountCode } : item);
-        logAction('تعديل مصروف', crudAssistantAuditDetails(existingExpense.title + ' ← ' + title + ' - ' + fmtNum(amount)));
+        logAction('تعديل مصروف', crudAssistantAuditDetails(existingExpense.title + ' ← ' + title + ' - ' + fmtNumRaw(amount)));
     } else {
         state.expenses.push({ id: generateId(), title, amount, category, month, notes, cashAccountCode, date: new Date().toISOString() });
-        logAction('مصروف', title + ' - ' + fmtNum(amount));
+        logAction('مصروف', title + ' - ' + fmtNumRaw(amount));
     }
     if (mainOverdraft) {
-        logAction('تجاوز رصيد الخزنة', title + ' - ' + fmtNum(amount) + ' (الرصيد بعد الصرف: ' + fmtNum(balanceAfter) + ')');
+        logAction('تجاوز رصيد الخزنة', title + ' - ' + fmtNumRaw(amount) + ' (الرصيد بعد الصرف: ' + fmtNumRaw(balanceAfter) + ')');
     }
     try {
         if (!await saveWithRollback(previousState, assistantRequestId)) {
@@ -3440,7 +3440,7 @@ async function deleteExpense(id, requestId = null) {
     if (!requestId && !confirmRecordDeletion('هذا المصروف')) return;
     const previousState = cloneStateSnapshot();
     state.expenses = state.expenses.filter(e => e.id !== id);
-    const details = `${expense.title} · ${fmtNum(expense.amount)} · ${expense.month || ''}`;
+    const details = `${expense.title} · ${fmtNumRaw(expense.amount)} · ${expense.month || ''}`;
     logAction('حذف مصروف', assistantRequestId ? crudAssistantAuditDetails(details) : details);
     if (!await saveWithRollback(previousState, assistantRequestId)) {
         if (assistantRequestId) markAssistantOperationSaveUncertain(assistantRequestId);

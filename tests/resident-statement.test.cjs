@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const reports = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports.js'), 'utf8');
 const monthNames = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -62,7 +63,7 @@ function loadStatement(options = {}) {
         setCurrentMonth: value => { options.currentMonth = value; },
         monthLabelToKey,
         toCents,
-        fmtNum: value => String(Number(value) || 0),
+        ...digitHelpers, fmtNum: value => String(Number(value) || 0),
         fmtMoney: value => `${String(Number(value) || 0)} ج.م`,
         esc: value => String(value ?? '').replace(/[&<>"']/g, character => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -419,7 +420,7 @@ test('statement preview and PDF list the registered adjustments', () => {
     const pdf = app.renderResidentStatementPdfHtml(statement);
     assert.match(html, /الإعفاءات والتخفيضات/);
     assert.match(html, /ظرف صحي/);
-    assert.match(html, /<td>فبراير 2024<\/td><td>إعفاء<\/td>/);
+    assert.match(html, /<td>فبراير ٢٠٢٤<\/td><td>إعفاء<\/td>/);
     assert.match(html, /إعفاء\/تخفيض/);
     assert.match(pdf, /الإعفاءات والتخفيضات/);
     assert.match(pdf, /ظرف صحي/);

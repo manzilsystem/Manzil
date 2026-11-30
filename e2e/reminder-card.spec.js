@@ -19,10 +19,10 @@ for (const width of [390, 360]) {
             renderAll();
         });
         const text = page.locator('#dashboardRemindersText');
-        await expect(text).toContainText('3 شقق متأخرة');
-        await expect(text).toContainText('1 بلا رقم هاتف');
+        await expect(text).toContainText('٣ شقق متأخرة');
+        await expect(text).toContainText('١ بلا رقم هاتف');
         await page.locator('#dashboardRemindersCard').getByRole('button', { name: 'افتح القائمة' }).click();
-        await expect(page.locator('#arrearsRemindersSummary')).toContainText('3 شقق متأخرة');
+        await expect(page.locator('#arrearsRemindersSummary')).toContainText('٣ شقق متأخرة');
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(overflow).toBeLessThanOrEqual(1);
         await page.screenshot({ path: `/tmp/reminder-card-${width}.png` });

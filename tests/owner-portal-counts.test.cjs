@@ -3,13 +3,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const access = read('js/access.js');
 
 function loadApi() {
     const sandbox = {
-        fmtNum: value => String(value ?? 0),
+        ...digitHelpers, fmtNum: value => String(value ?? 0),
         getIncomePurposeLabel: () => 'اشتراك شهري',
         document: { addEventListener() {} }
     };

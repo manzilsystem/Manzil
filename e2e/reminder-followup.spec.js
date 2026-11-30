@@ -22,7 +22,7 @@ for (const width of [390, 360]) {
         const modal = page.locator('#arrearsRemindersModal');
         await expect(modal).toBeVisible();
         await expect(modal.locator('[data-reminder-filter]')).toHaveCount(3);
-        await expect(modal).toContainText('اتذكّر من 5 أيام ولسه ما دفعش');
+        await expect(modal).toContainText('اتذكّر من ٥ أيام ولسه ما دفعش');
         await expect(modal.locator('button', { hasText: 'تذكير تاني' })).toHaveCount(1);
         await modal.locator('[data-reminder-filter="followup"]').click();
         await expect(modal.locator('button', { hasText: 'تذكير تاني' })).toHaveCount(1);

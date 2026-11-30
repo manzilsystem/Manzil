@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -270,7 +271,7 @@ function createCashboxDomSandbox(overrides = {}) {
         },
         currentUserRole,
         document: { getElementById: id => elements.get(id) || null },
-        fmtNum: value => Number(value).toFixed(2),
+        ...digitHelpers, fmtNum: value => Number(value).toFixed(2),
         formatDate: value => String(value || ''),
         esc: value => String(value ?? '').replace(/[&<>"']/g, character => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'

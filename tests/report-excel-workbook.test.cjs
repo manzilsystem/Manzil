@@ -15,6 +15,7 @@ const excelSource = fs.readFileSync(path.join(root, 'js', 'reports', 'shared', '
 function loadExporter() {
     const downloads = [];
     const sandbox = {
+        ...require('./helpers/digits.cjs'),
         console,
         window: {},
         XLSX,

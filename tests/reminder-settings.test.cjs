@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const stateSource = read('js/state.js');
@@ -77,7 +78,7 @@ test('WhatsApp reminder uses the custom template and actual arrears values', () 
         renderReminderTemplate: (template, values) => template.replace(/\{([a-z_]+)\}/gi, (match, key) =>
             Object.prototype.hasOwnProperty.call(values, key.toLowerCase()) ? String(values[key.toLowerCase()]) : ''
         ),
-        fmtNum: value => String(value),
+        ...digitHelpers, fmtNum: value => String(value),
         getCurrentMonth: () => 'نوفمبر 2026',
         window: { open: url => opened.push(url) },
         toast: (message, type) => messages.push({ message, type })

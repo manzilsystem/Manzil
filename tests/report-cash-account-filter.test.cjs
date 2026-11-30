@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const reports = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports.js'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -141,7 +142,7 @@ function loadReports(options = {}) {
         getIncomePaymentMethodLabel: method => ({
             cash: 'نقدًا', wallet: 'محفظة إلكترونية', instapay: 'InstaPay', bank_transfer: 'تحويل بنكي'
         }[method] || 'غير محدد'),
-        fmtNum: value => String(Number(value) || 0),
+        ...digitHelpers, fmtNum: value => String(Number(value) || 0),
         fmtMoney: value => `${String(Number(value) || 0)} ج.م`,
         esc: value => String(value ?? '').replace(/[&<>"']/g, character => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -265,7 +266,7 @@ test('landlord CSV and PDF outputs follow the selected fund with a fund suffix',
     assert.doesNotMatch(calls.download.content, /كهرباء/);
 
     const pdf = api.renderLandlordReportPdfHtml('يناير 2024', '', 'development');
-    assert.match(pdf, /تقرير الملاك — يناير 2024 • الصندوق: صندوق التطوير/);
+    assert.match(pdf, /تقرير الملاك — يناير ٢٠٢٤ • الصندوق: صندوق التطوير/);
     assert.match(pdf, /الحركات معروضة لصندوق «صندوق التطوير» فقط/);
     assert.doesNotMatch(pdf, /إجمالي المستحق/);
 });

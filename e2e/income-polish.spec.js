@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const arDigits = value => String(value).replace(/\d/g, digit => '٠١٢٣٤٥٦٧٨٩'[digit]);
 const fs = require('node:fs');
 const { loadShell, advanceIncomeStep } = require('./helpers');
 
@@ -93,7 +94,7 @@ test('the month grid shows payment status and preselects the oldest unpaid month
     const grid = page.locator('#incomeMonthsGrid');
     await expect(grid.locator('input[data-income-month]').first()).toBeVisible();
     await expect(grid.locator(`input[data-income-month="${months.previous}"]`)).not.toBeChecked();
-    await expect(grid.locator('.income-month-row').filter({ hasText: months.previous })).toContainText('مسدد');
+    await expect(grid.locator('.income-month-row').filter({ hasText: arDigits(months.previous) })).toContainText('مسدد');
 
     const oldestUnpaid = grid.locator('input[data-income-month]:checked');
     await expect(oldestUnpaid).toHaveCount(1);
@@ -150,9 +151,9 @@ test('paying last month and the current month records both months', async ({ pag
     await page.locator(`#incomeMonthsGrid input[data-income-month="${months.current}"]`).check();
 
     await expect(page.locator('#incomeAmount')).toHaveValue('200');
-    await expect(page.locator('#incomeAllocationSummary')).toContainText('2 شهر');
-    await expect(page.locator('#incomeAllocationRows')).toContainText(months.previous);
-    await expect(page.locator('#incomeAllocationRows')).toContainText(months.current);
+    await expect(page.locator('#incomeAllocationSummary')).toContainText('٢ شهر');
+    await expect(page.locator('#incomeAllocationRows')).toContainText(arDigits(months.previous));
+    await expect(page.locator('#incomeAllocationRows')).toContainText(arDigits(months.current));
 
     await advanceIncomeStep(page, 3);
     await page.locator('#incomePaymentMethod').selectOption('cash');

@@ -197,6 +197,22 @@ function createHarness(seed = true, identity = {}, options = {}) {
         remoteStateSnapshot: () => ({ hydrated: assistantRemoteHydrated, hydrating: assistantRemoteHydrating }),
         ASSISTANT_NAME
     })`, context);
+    // The engine now prints Arabic-Indic digits on screen. These suites check content, so they read the
+    // answers with Latin digits; the display digits have their own test below.
+    const { toLatinDigits } = require('./helpers/digits.cjs');
+    const latinDeep = value => {
+        if (typeof value === 'string') return toLatinDigits(value);
+        if (Array.isArray(value)) return value.map(latinDeep);
+        if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype || (value && typeof value === 'object' && value.constructor && value.constructor.name === 'Object')) {
+            return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, latinDeep(v)]));
+        }
+        return value;
+    };
+    for (const name of ['answerAssistantQuery', 'buildAssistantResidentAnswer', 'buildAssistantNoticesAnswer', 'buildAssistantOwnerNotificationsAnswer', 'buildAssistantGreetingHtml', 'buildAssistantMutationPreview', 'buildAssistantResidentEntryPreview', 'assistantOperationSuccessHtml', 'buildAssistantFollowUps', 'getAssistantNowLabel']) {
+        const original = api[name];
+        if (typeof original === 'function') api[name] = (...args) => latinDeep(original(...args));
+    }
+    api.rawAnswerAssistantQuery = (...args) => context.answerAssistantQuery(...args);
     return { context, api, storage: sandbox.sessionStorage };
 }
 
@@ -2782,7 +2798,7 @@ test('reconciling an uncertain operation keeps the warm Egyptian wording (#647)'
 
 test('audit #654: Egyptian month-count boundaries (1, 2, 3, 10, 11, 12) read like speech', () => {
     const { context } = createHarness(true);
-    const count = n => vm.runInContext(`assistantMonthsCount(${n})`, context);
+    const count = n => require('./helpers/digits.cjs').toLatinDigits(vm.runInContext(`assistantMonthsCount(${n})`, context));
     assert.equal(count(1), 'شهر');
     assert.equal(count(2), 'شهرين');
     assert.equal(count(3), '3 شهور');

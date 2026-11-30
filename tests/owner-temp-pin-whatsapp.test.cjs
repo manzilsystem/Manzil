@@ -18,6 +18,7 @@ function runSend({ phone = '', pin = '', apartmentNumber = '', ownerName = '', b
         ownerTempPinValue: { value: pin },
     };
     const sandbox = {
+        ...require('./helpers/digits.cjs'),
         document: { getElementById: id => elements[id] || null },
         window: { open: (...args) => opened.push(args) },
         toast: (message, type) => toasts.push({ message, type }),

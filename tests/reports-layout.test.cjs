@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
@@ -240,7 +241,7 @@ test('landlord report compares expected dues with collections', () => {
 test('printing a landlord report hides the rest of the reports tab', () => {
     assert.match(reports, /function printLandlordReport\(\)/);
     assert.match(reports, /document\.body\.classList\.add\('print-landlord'\)/);
-    assert.match(reports, /meta\.textContent = `تقرير \$\{landlordReportMonth\}/);
+    assert.match(reports, /meta\.textContent = `تقرير \$\{displayMonth\(landlordReportMonth\)\}/);
     assert.match(css, /body\.print-landlord #tab-reports > :not\(#landlordReportPrint\) \{ display: none !important; \}/);
     assert.match(css, /body\.print-landlord #landlordReportPrint \{/);
 });
@@ -475,7 +476,7 @@ test('accuracy check never says everything is fine when nothing was reviewed', (
     const run = (records) => {
         const nodes = { reportQualityNote: { textContent: '', }, reportQualityMeter: { textContent: '', classList: { toggle() {} } } };
         const ctx = {
-            hasReportMetricHelpers: () => true, toCents: n => Math.round(n * 100), fmtNum: n => String(n),
+            hasReportMetricHelpers: () => true, toCents: n => Math.round(n * 100), ...digitHelpers, fmtNum: n => String(n),
             document: { getElementById: id => nodes[id] },
             state: { residents: records.residents, income: records.income, expenses: [], adjustments: [] }
         };

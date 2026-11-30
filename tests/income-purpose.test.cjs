@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const root = path.join(__dirname, '..');
 const stateSource = fs.readFileSync(path.join(root, 'js', 'state.js'), 'utf8');
@@ -96,7 +97,7 @@ function createCrudHarness({ income = [], elements = {} } = {}) {
         closeModal: id => calls.closed.push(id),
         renderAll() {},
         toast: (...args) => messages.push(args),
-        fmtNum: value => String(Number(value) || 0),
+        ...digitHelpers, fmtNum: value => String(Number(value) || 0),
         esc: value => String(value ?? ''),
         document: { getElementById: id => registry[id] || null },
         INCOME_PAYMENT_METHOD_LABELS: { cash: 'نقدًا', wallet: 'محفظة إلكترونية', instapay: 'InstaPay', bank_transfer: 'تحويل بنكي' },

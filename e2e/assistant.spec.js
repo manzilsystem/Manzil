@@ -126,20 +126,20 @@ test('assistant opens from the launcher and answers local questions', async ({ p
     await page.locator('#assistantInput').fill('رصيد الخزنة كام؟');
     await page.locator('#assistantInput').press('Enter');
     await expect(botMessages.last()).toContainText('الخزنة الرئيسية');
-    await expect(botMessages.last()).toContainText('1,550 ج.م');
+    await expect(botMessages.last()).toContainText('١٬٥٥٠ ج.م');
 
     await page.locator('#assistantInput').fill('ملخص الشهر');
     await page.locator('#assistantInput').press('Enter');
     await expect(page.locator('#assistantLog .assistant-msg.is-user').last()).toContainText('ملخص الشهر');
     await expect(botMessages.last()).toContainText('التحصيل المسجل');
-    await expect(botMessages.last()).toContainText('150 ج.م');
+    await expect(botMessages.last()).toContainText('١٥٠ ج.م');
     await expect(botMessages.last()).toContainText('سارة حسن');
 
     await page.locator('#assistantInput').fill('شقة 3 دفع كام؟');
     await page.locator('#assistantInput').press('Enter');
     await expect(botMessages.last()).toContainText('أحمد علي');
-    await expect(botMessages.last()).toContainText('100 ج.م');
-    await expect(botMessages.last()).toContainText('0 ج.م');
+    await expect(botMessages.last()).toContainText('١٠٠ ج.م');
+    await expect(botMessages.last()).toContainText('٠ ج.م');
 
     await page.locator('#assistantInput').fill('مصروفات الشهر');
     await page.locator('#assistantInput').press('Enter');
@@ -198,7 +198,7 @@ test('a colloquial expense is previewed and saved only after typed confirmation'
     await page.locator('#assistantInput').fill('قيد مصروف كهرباء 300 جنيه عن نوفمبر 2026');
     await page.locator('#assistantInput').press('Enter');
     await expect(page.locator('#assistantLog')).toContainText('معاينة مصروف');
-    await expect(page.locator('#assistantLog')).toContainText('300');
+    await expect(page.locator('#assistantLog')).toContainText('٣٠٠');
     await expect(page.locator('#assistantLog .assistant-msg.is-bot .assistant-bubble button:not(.assistant-voice-replay):not(.assistant-voice-play)')).toHaveCount(0);
     // Keep the regression on seeded in-memory data, never on the shared backend.
     await page.evaluate(() => { window.saveWithRollback = async () => true; });
@@ -238,7 +238,7 @@ test('owner compound questions never reveal building-wide amounts or other resid
     await page.locator('#assistantInput').press('Enter');
     await expect(botMessages.last()).toContainText('ده يخص الإدارة');
     await expect(botMessages.last()).not.toContainText('سارة حسن');
-    await expect(botMessages.last()).not.toContainText('60 ج.م');
+    await expect(botMessages.last()).not.toContainText('٦٠ ج.م');
 });
 
 test('incomplete write requests are completed in chat before confirmation', async ({ page }) => {
@@ -290,7 +290,7 @@ test('owner questions about another unit or resident receive a privacy refusal',
         await askAssistantQuestion(page, question);
         await expect(botMessages.last()).toContainText('ما أقدرش أراجع بيانات شقة');
         await expect(botMessages.last()).not.toContainText('سارة حسن');
-        await expect(botMessages.last()).not.toContainText('200 ج.م');
+        await expect(botMessages.last()).not.toContainText('٢٠٠ ج.م');
     }
 });
 
@@ -651,12 +651,12 @@ test.describe('assistant remembers the conversation', () => {
 
         await page.locator('#assistantInput').fill('تحصيل أكتوبر 2026');
         await page.locator('#assistantInput').press('Enter');
-        await expect(botMessages.last()).toContainText('تحصيل أكتوبر 2026');
+        await expect(botMessages.last()).toContainText('تحصيل أكتوبر ٢٠٢٦');
         await expect(page.locator('#assistantLog .is-typing')).toHaveCount(0);
 
         await page.locator('#assistantInput').fill('ومصروفاته؟');
         await page.locator('#assistantInput').press('Enter');
-        await expect(botMessages.last()).toContainText('مصروفات أكتوبر 2026');
+        await expect(botMessages.last()).toContainText('مصروفات أكتوبر ٢٠٢٦');
     });
 
     test('a pronoun keeps the answer on the apartment just discussed', async ({ page }) => {
@@ -759,7 +759,7 @@ test.describe('assistant inside the owner portal', () => {
         await page.locator('#assistantInput').press('Enter');
         await expect(botMessages.last()).toContainText('حسابك');
         await expect(botMessages.last()).toContainText('شقة 3');
-        await expect(botMessages.last()).toContainText('100 ج.م');
+        await expect(botMessages.last()).toContainText('١٠٠ ج.م');
         await expect(botMessages.last()).toContainText('ميعاد المستحق');
 
         await page.locator('#assistantInput').fill('إيصالاتي');
@@ -769,7 +769,7 @@ test.describe('assistant inside the owner portal', () => {
 
         await page.locator('#assistantInput').fill('آخر يوم للدفع كام؟');
         await page.locator('#assistantInput').press('Enter');
-        await expect(botMessages.last()).toContainText('يوم 5 من كل شهر');
+        await expect(botMessages.last()).toContainText('يوم ٥ من كل شهر');
         await expect(botMessages.last()).toContainText('فترة السماح');
     });
 

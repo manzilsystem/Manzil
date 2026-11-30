@@ -162,7 +162,7 @@ function populateInsightsReportFilters(months, current = getCurrentMonth()) {
     const monthSelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('expenseVarianceMonth'));
     if (monthSelect && Array.isArray(months) && months.length) {
         const selectedMonth = monthSelect.value;
-        monthSelect.innerHTML = months.map(month => '<option value="' + esc(month) + '">' + esc(month) + '</option>').join('');
+        monthSelect.innerHTML = months.map(month => '<option value="' + esc(month) + '">' + esc(displayMonth(month)) + '</option>').join('');
         monthSelect.value = months.includes(selectedMonth) ? selectedMonth : (months.includes(current) ? current : months[months.length - 1]);
     }
     const categorySelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('expenseVarianceCategory'));
@@ -180,7 +180,7 @@ function populateInsightsReportFilters(months, current = getCurrentMonth()) {
     if (fromSelect && toSelect && Array.isArray(months) && months.length) {
         const selectedFrom = fromSelect.value;
         const selectedTo = toSelect.value;
-        const options = months.map(month => '<option value="' + esc(month) + '">' + esc(month) + '</option>').join('');
+        const options = months.map(month => '<option value="' + esc(month) + '">' + esc(displayMonth(month)) + '</option>').join('');
         fromSelect.innerHTML = options;
         toSelect.innerHTML = options;
         const fallbackFrom = months[Math.max(0, months.length - PAYMENT_METHOD_SPLIT_DEFAULT_MONTHS)];
@@ -576,7 +576,8 @@ function exportPayerBehaviorExcel() {
     ]);
 }
 
-function renderPayerBehaviorPdfHtml(report) {
+function renderPayerBehaviorPdfHtml(report) { return withRawDigits(() => renderPayerBehaviorPdfHtmlBody(report)); }
+function renderPayerBehaviorPdfHtmlBody(report) {
     const generatedLabel = formatDate(new Date().toISOString());
     const rows = report.rows.map(row => {
         const status = payerBehaviorStatusLabel(row);
@@ -705,9 +706,9 @@ let expenseVarianceSignature = '';
 const EXPENSE_VARIANCE_SIGNATURE_PREFIX = 'built:';
 const EXPENSE_VARIANCE_ACTION_IDS = ['expenseVariancePrintBtn', 'expenseVariancePdfBtn', 'expenseVarianceCsvBtn', 'expenseVarianceExcelBtn'];
 
-function expenseVarianceFlagLabel(row) {
-    if (row.flag === 'up') return { text: 'ارتفاع ' + fmtNum(row.variancePct) + '%', tone: 'rose' };
-    if (row.flag === 'down') return { text: 'انخفاض ' + fmtNum(Math.abs(row.variancePct)) + '%', tone: 'emerald' };
+function expenseVarianceFlagLabel(row, fmt = fmtNum) {
+    if (row.flag === 'up') return { text: 'ارتفاع ' + fmt(row.variancePct) + '%', tone: 'rose' };
+    if (row.flag === 'down') return { text: 'انخفاض ' + fmt(Math.abs(row.variancePct)) + '%', tone: 'emerald' };
     if (row.flag === 'new') return { text: 'تصنيف جديد', tone: 'amber' };
     return { text: 'ضمن المتوسط', tone: '' };
 }
@@ -877,7 +878,7 @@ function expenseVarianceCsvRows(report) {
             money(row.baselineAvgCents),
             money(row.varianceCents),
             row.variancePct === null ? '' : row.variancePct,
-            expenseVarianceFlagLabel(row).text
+            expenseVarianceFlagLabel(row, fmtNumRaw).text
         ]),
         [],
         ['الإجمالي', '', money(report.totals.currentCents), money(report.totals.baselineAvgCents),
@@ -907,7 +908,8 @@ function exportExpenseVarianceExcel() {
     ]);
 }
 
-function renderExpenseVariancePdfHtml(report) {
+function renderExpenseVariancePdfHtml(report) { return withRawDigits(() => renderExpenseVariancePdfHtmlBody(report)); }
+function renderExpenseVariancePdfHtmlBody(report) {
     const generatedLabel = formatDate(new Date().toISOString());
     const money = cents => fmtMoney(cents / 100);
     const rows = report.rows.map(row => {
@@ -1230,7 +1232,8 @@ function exportPaymentMethodsExcel() {
     ]);
 }
 
-function renderPaymentMethodsPdfHtml(report) {
+function renderPaymentMethodsPdfHtml(report) { return withRawDigits(() => renderPaymentMethodsPdfHtmlBody(report)); }
+function renderPaymentMethodsPdfHtmlBody(report) {
     const generatedLabel = formatDate(new Date().toISOString());
     const money = cents => fmtMoney(cents / 100);
     const rows = report.rows.map(row => [
