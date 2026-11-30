@@ -1092,12 +1092,18 @@ function calculateCumulativeDebt(residentId) {
             (item.key || '').slice(0, 7) < currentMonthKey
             || isSubscriptionMonthOverdue(item.month, now)
         ));
-    const unpaidMonthDetails = unpaidMonths.map(item => ({
-        month: item.month,
-        monthKey: item.key,
-        amount: item.amount,
-        daysOverdue: getSubscriptionOverdueDays(item.month, now)
-    }));
+    const unpaidMonthDetails = unpaidMonths.map(item => {
+        const detail = {
+            month: item.month,
+            monthKey: item.key,
+            amount: item.amount,
+            daysOverdue: getSubscriptionOverdueDays(item.month, now)
+        };
+        // Only present when a prior-balance settlement already covers part of this month.
+        const priorBalance = getPriorBalanceAmountForMonth(resident.id, item.month);
+        if (priorBalance > 0) detail.priorBalance = priorBalance;
+        return detail;
+    });
     const totalDebtCents = unpaidMonths.reduce((sum, item) => sum + Math.round(item.amount * 100), 0);
     const daysOverdue = unpaidMonthDetails.reduce((max, item) => Math.max(max, item.daysOverdue), 0);
     return {
@@ -1267,11 +1273,12 @@ function buildArrearsReport(filters = {}) {
                     month: item.month,
                     monthKey: item.monthKey || monthLabelToKey(item.month),
                     amount: item.amount,
-                    daysOverdue: item.daysOverdue || 0
+                    daysOverdue: item.daysOverdue || 0,
+                    ...(item.priorBalance > 0 ? { priorBalance: item.priorBalance } : {})
                 }))
                 .filter(item => (!fromKey || (item.monthKey && item.monthKey >= fromKey))
                     && (!toKey || (item.monthKey && item.monthKey <= toKey)))
-                .map(({ month, amount, daysOverdue }) => ({ month, amount, daysOverdue }));
+                .map(({ month, amount, daysOverdue, priorBalance }) => ({ month, amount, daysOverdue, ...(priorBalance > 0 ? { priorBalance } : {}) }));
             const count = unpaidMonths.length;
             const totalCents = unpaidMonths.reduce((sum, item) => sum + Math.round(item.amount * 100), 0);
             const daysOverdue = unpaidMonths.reduce((max, item) => Math.max(max, item.daysOverdue), 0);

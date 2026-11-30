@@ -513,9 +513,14 @@ function sendIncomeReceiptOnWhatsApp(incomeId) {
     const purposeLabels = Array.from(new Set(relatedPayments.map(purposeLabelFor)));
     const purposeLabel = purposeLabels.length === 1 ? purposeLabels[0] : 'دفعة مختلطة';
     const cashAccountLabels = Array.from(new Set(relatedPayments.map(cashAccountLabelFor))).filter(Boolean);
+    const priorRows = typeof receiptPriorBalanceRows === 'function'
+        ? receiptPriorBalanceRows({ payments: relatedPayments, date: payment.date }, resident) : [];
     const details = relatedPayments.map(item =>
         `• ${purposeLabelFor(item)} · ${item.month}: ${fmtNumRaw(item.amount)} ج.م`
-    ).join('\n');
+    ).concat(priorRows.flatMap(row => [
+        `• تسوية رصيد سابق (غير نقدي) · ${row.month}: ${fmtNumRaw(row.amount)} ج.م`,
+        withRawDigits(() => receiptPriorBalanceMonthLine(row))
+    ])).join('\n');
     const apartmentLabel = typeof formatApartmentLabel === 'function'
         ? formatApartmentLabel(resident.apartmentNumber)
         : (() => {
@@ -537,7 +542,7 @@ function sendIncomeReceiptOnWhatsApp(incomeId) {
         `مرحباً ${resident.name || 'بكم'}،`,
         `نؤكد استلام تحصيل «${purposeLabel}» بنجاح.`,
         `الشقة: ${apartmentLabel}`,
-        `المبلغ المستلم: ${fmtNumRaw(total)} ج.م`,
+        `${priorRows.length ? 'المستلم نقداً' : 'المبلغ المستلم'}: ${fmtNumRaw(total)} ج.م`,
         `طريقة الدفع: ${getIncomePaymentMethodLabel(payment.paymentMethod)}`,
         ...(cashAccountLabels.length ? [`الصندوق: ${cashAccountLabels.join('، ')}`] : []),
         'تفاصيل التحصيل:',

@@ -106,9 +106,52 @@ function receiptApartmentLabel(resident) {
     return /^شقة(?:\s|$)/.test(raw) ? raw : `شقة ${raw}`;
 }
 
+/** Cash subscription cents already received for a month before this receipt. */
+function receiptCashBeforeCents(receipt, resident, month) {
+    const inReceipt = new Set((receipt.payments || []).map(payment => payment.id));
+    const receiptTime = new Date(receipt.date || '').getTime();
+    return (Array.isArray(state.income) ? state.income : []).reduce((sum, payment) => {
+        if (inReceipt.has(payment.id) || payment.residentId !== resident.id || payment.month !== month || !isSubscriptionIncome(payment)) return sum;
+        const time = new Date(payment.date || '').getTime();
+        const amount = Number(payment.amount);
+        const cents = Number.isFinite(amount) && amount > 0 ? Math.round(amount * 100) : 0;
+        return !Number.isFinite(time) || !Number.isFinite(receiptTime) || time < receiptTime ? sum + cents : sum;
+    }, 0);
+}
+
+/**
+ * Prior-balance (non-cash) lines for a receipt. The settlement shows once, on the first cash
+ * receipt of its month; later receipts only count it as already paid. Returns [] while the flag is off.
+ */
+function receiptPriorBalanceRows(receipt, resident) {
+    if (!resident || typeof getPriorBalanceAmountForMonth !== 'function' || typeof isSubscriptionIncome !== 'function'
+        || typeof getMonthlyDueAmountForMonth !== 'function') return [];
+    const months = Array.from(new Set((receipt.payments || []).filter(isSubscriptionIncome).map(payment => String(payment.month || '').trim()).filter(Boolean)));
+    return months.flatMap(month => {
+        const priorCents = Math.round((Number(getPriorBalanceAmountForMonth(resident.id, month)) || 0) * 100);
+        if (priorCents <= 0) return [];
+        const beforeCents = receiptCashBeforeCents(receipt, resident, month);
+        if (beforeCents > 0) return [];
+        const thisCents = (receipt.payments || []).filter(payment => isSubscriptionIncome(payment) && payment.month === month)
+            .reduce((sum, payment) => sum + (Number(payment.amount) > 0 ? Math.round(Number(payment.amount) * 100) : 0), 0);
+        const dueCents = Math.round((Number(getMonthlyDueAmountForMonth(resident, month)) || 0) * 100);
+        const adjustment = typeof getPriorBalanceAdjustmentForMonth === 'function' ? getPriorBalanceAdjustmentForMonth(resident.id, month) : null;
+        return [{
+            month, amount: priorCents / 100, reason: String(adjustment?.reason || ''),
+            due: dueCents / 100, cash: thisCents / 100,
+            remaining: Math.max(0, dueCents - thisCents - priorCents) / 100
+        }];
+    });
+}
+
+/** One plain line per prior-balance month: due, cash, prior balance and what is left. */
+function receiptPriorBalanceMonthLine(row) {
+    return `إجمالي ${row.month}: المستحق ${fmtNum(row.due)} ج.م · المستلم نقداً ${fmtNum(row.cash)} ج.م · تسوية رصيد سابق ${fmtNum(row.amount)} ج.م · المتبقي ${fmtNum(row.remaining)} ج.م`;
+}
+
 function buildReceiptDocument(receipt, resident, source = 'owner') { return withRawDigits(() => buildReceiptDocumentBody(receipt, resident, source)); }
 /** Per month on a receipt: what was already paid for that month before this receipt, and what is left after it.
-    Months with a prior-balance settlement are left out: their due is not a plain subscription due. */
+    Months with a settlement agreement are left out; a prior balance counts as paid. */
 function receiptMonthStatus(receipt, resident) {
     if (typeof getMonthlyDueAmountForMonth !== 'function' || typeof isSubscriptionIncome !== 'function' || !resident) return [];
     const inReceipt = new Set((receipt.payments || []).map(payment => payment.id));
@@ -124,7 +167,11 @@ function receiptMonthStatus(receipt, resident) {
             return !Number.isFinite(time) || !Number.isFinite(receiptTime) || time < receiptTime ? sum + cents(payment.amount) : sum;
         }, 0);
         const dueCents = Math.round((Number(getMonthlyDueAmountForMonth(resident, month)) || 0) * 100);
-        return [{ month, paidBefore: beforeCents / 100, remaining: Math.max(0, dueCents - beforeCents - thisCents) / 100 }];
+        // A prior balance counts as paid: already paid before a later receipt, shown as its own row on the first one.
+        const priorCents = typeof getPriorBalanceAmountForMonth === 'function'
+            ? Math.round((Number(getPriorBalanceAmountForMonth(resident.id, month)) || 0) * 100) : 0;
+        const priorBeforeCents = beforeCents > 0 ? priorCents : 0;
+        return [{ month, paidBefore: (beforeCents + priorBeforeCents) / 100, remaining: Math.max(0, dueCents - beforeCents - thisCents - priorCents) / 100 }];
     });
 }
 
@@ -136,6 +183,15 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
             <td>${esc(ownerPaymentCashLabel(payment) || '—')}</td>
             <td>${fmtNum(payment.amount)} ج.م</td>
         </tr>`).join('');
+    const priorRows = receiptPriorBalanceRows(receipt, resident);
+    const priorRowsHtml = priorRows.map(row => `
+        <tr class="prior">
+            <td>تسوية رصيد سابق</td>
+            <td>${esc(displayMonth(row.month))}</td>
+            <td>غير نقدي</td>
+            <td>${fmtNum(row.amount)} ج.م</td>
+        </tr>`).join('');
+    const priorTotalsHtml = priorRows.map(row => `<p class="prior-total" style="margin:10px 0 0;font-size:12px;color:var(--receipt-doc-muted)">${esc(receiptPriorBalanceMonthLine(row))}</p>`).join('');
     const monthStatus = receiptMonthStatus(receipt, resident);
     const statusCells = (cls, first, second, third) => `<tr class="status ${cls}"><td colspan="4"><div class="srow"><span>${first}</span><span>${second}</span><span>${third}</span></div></td></tr>`;
     const statusRows = monthStatus.length
@@ -222,9 +278,9 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
             <div class="field"><div class="label">الصندوق</div><div class="value">${esc(receipt.cashboxSummary || '—')}</div></div>
         </section>
         <h2 style="font-size:14px;margin:0">تفاصيل السداد</h2>
-        <table><thead><tr><th>الغرض</th><th>شهر / بند</th><th>الصندوق</th><th>المبلغ</th></tr></thead><tbody>${rows}${statusRows}<tr class="closing-row"><td colspan="4" class="closing">
+        <table><thead><tr><th>الغرض</th><th>شهر / بند</th><th>الصندوق</th><th>المبلغ</th></tr></thead><tbody>${rows}${priorRowsHtml}${statusRows}<tr class="closing-row"><td colspan="4" class="closing">
         ${notesHtml}
-        <div class="total"><span>إجمالي المبلغ المستلم</span><span>${fmtNum(receipt.totalAmount)} ج.م</span></div>
+        ${priorTotalsHtml}<div class="total"><span>${priorRows.length ? 'المستلم نقداً' : 'إجمالي المبلغ المستلم'}</span><span>${fmtNum(receipt.totalAmount)} ج.م</span></div>
         <footer>${esc(thankYou)}<br>${sourceText}</footer>
         </td></tr></tbody></table>
         <div class="actions"><button type="button" onclick="window.print()">طباعة / حفظ PDF</button></div>
@@ -457,13 +513,17 @@ function receiptImageHeight(plan) {
     height += Math.ceil(plan.fields.length / 2) * (RECEIPT_IMAGE_FIELD_HEIGHT + RECEIPT_IMAGE_FIELD_GAP);
     height += 30 + RECEIPT_IMAGE_TABLE_HEAD + plan.items.length * RECEIPT_IMAGE_TABLE_ROW;
     if (plan.notes.length) height += 16 + 26 + plan.notes.length * 22;
+    height += (plan.priorLines || []).length * 22;
     height += 18 + 54;
     height += 22 + 58 + RECEIPT_IMAGE_PADDING;
     return Math.round(height);
 }
 
 function buildReceiptImagePlan(receipt, resident) {
+    const priorRows = receiptPriorBalanceRows(receipt || { payments: [] }, resident);
     const plan = {
+        priorLines: priorRows.map(row => receiptPriorBalanceMonthLine(row)),
+        totalLabel: priorRows.length ? 'المستلم نقداً' : 'إجمالي المبلغ المستلم',
         width: RECEIPT_IMAGE_WIDTH,
         scale: RECEIPT_IMAGE_SCALE,
         sections: ['header', 'body', 'footer'],
@@ -476,7 +536,12 @@ function buildReceiptImagePlan(receipt, resident) {
             month: payment.month || '—',
             cashbox: ownerPaymentCashLabel(payment) || '—',
             amount: `${fmtNum(payment.amount)} ج.م`
-        })),
+        })).concat(priorRows.map(row => ({
+            purpose: 'تسوية رصيد سابق',
+            month: row.month,
+            cashbox: 'غير نقدي',
+            amount: `${fmtNum(row.amount)} ج.م`
+        }))),
         notes: receiptNotesForPayments(receipt?.payments || []),
         total: `${fmtNum(receipt?.totalAmount)} ج.م`,
         footer: typeof getReceiptThankYouMessage === 'function'
@@ -594,12 +659,17 @@ function drawReceiptImage(plan) {
         y += notesHeight;
     }
 
+    (plan.priorLines || []).forEach(line => {
+        y += 22;
+        text(line, right - 2, y, { size: 11, color: RECEIPT_IMAGE_PALETTE.muted });
+    });
+
     // body: total band
     y += 18;
     ctx.fillStyle = RECEIPT_IMAGE_PALETTE.totalSurface;
     receiptRoundRect(ctx, inner, y, plan.width - inner * 2, 54, 12);
     ctx.fill();
-    text('إجمالي المبلغ المستلم', right - 18, y + 33, { size: 14, weight: 700, color: RECEIPT_IMAGE_PALETTE.totalInk });
+    text(plan.totalLabel || 'إجمالي المبلغ المستلم', right - 18, y + 33, { size: 14, weight: 700, color: RECEIPT_IMAGE_PALETTE.totalInk });
     text(plan.total, inner + 18, y + 33, { size: 16, weight: 700, color: RECEIPT_IMAGE_PALETTE.totalInk, align: 'left' });
     y += 54;
 
@@ -672,6 +742,7 @@ function renderOwnerPortal() {
     }
     const month = getCurrentMonth();
     const paidThisMonth = getMonthlyDuePaidAmount(resident.id, month);
+    const priorThisMonth = typeof getPriorBalanceAmountForMonth === 'function' ? getPriorBalanceAmountForMonth(resident.id, month) : 0;
     const dueThisMonth = typeof getMonthlyDueAmountForMonth === 'function'
         ? getMonthlyDueAmountForMonth(resident, month) : getSubscriptionAmountForMonth(resident, month);
     const remainingThisMonth = getMonthOutstanding(resident, month);
@@ -840,7 +911,7 @@ function renderOwnerPortal() {
         <section class="app-card border rounded-3xl p-4 sm:p-5 space-y-3" aria-label="ملخص حساب الشقة">
             <div><h3 class="font-black text-base">ملخص ${esc(month)}</h3><p class="text-xs text-slate-500 mt-1">اشتراكك الشهري ${fmtNum(dueThisMonth)} ج.م</p></div>
             <div class="grid grid-cols-2 gap-3 text-center">
-                <div class="app-input border rounded-2xl p-3"><p class="text-xs text-slate-500">المدفوع هذا الشهر</p><p class="text-lg font-black text-emerald-400 mt-1">${fmtNum(paidThisMonth)} ج.م</p></div>
+                <div class="app-input border rounded-2xl p-3"><p class="text-xs text-slate-500">المدفوع هذا الشهر</p><p class="text-lg font-black text-emerald-400 mt-1">${fmtNum(paidThisMonth)} ج.م</p>${priorThisMonth > 0 ? `<p class="text-xs text-slate-500 mt-1">منه تسوية رصيد سابق ${fmtNum(priorThisMonth)} ج.م</p>` : ''}</div>
                 <div class="app-input border rounded-2xl p-3"><p class="text-xs text-slate-500">المتبقي لهذا الشهر</p><p class="text-lg font-black ${remainingThisMonth ? 'text-rose-400' : 'text-emerald-400'} mt-1">${fmtNum(remainingThisMonth)} ج.م</p><p class="text-xs text-slate-500">${remainingThisMonth ? 'لسه ما اتدفعش' : 'تم السداد'}</p></div>
             </div>
             <div class="app-input border rounded-2xl p-3 flex items-center justify-between gap-3"><span class="min-w-0"><span class="block text-xs font-bold">إجمالي متأخرات حسابك</span>${ownerArrearsCount ? `<span class="block text-xs text-slate-500 mt-0.5">${ownerArrearsCount}${debt.daysOverdue ? ` · متأخر ${esc(formatOverdueDuration(debt.daysOverdue))}` : ''}</span>` : ''}</span><strong class="text-base whitespace-nowrap shrink-0 ${debt.totalDebt ? 'text-rose-400' : 'text-emerald-400'}">${fmtNum(debt.totalDebt)} ج.م</strong></div>
