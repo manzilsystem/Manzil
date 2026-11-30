@@ -467,3 +467,24 @@ test('the report center card index keeps quality and template surfaces', () => {
     assert.match(css, /\.report-stage-home \{/);
     assert.match(css, /body\.print-landlord #tab-reports > :not\(#landlordReportPrint\) \{ display: none !important; \}/, 'print isolation is unchanged');
 });
+
+test('accuracy check never says everything is fine when nothing was reviewed', () => {
+    const vm = require('node:vm');
+    const start = reports.indexOf('function runReportQualityCheck');
+    const fn = reports.slice(start, reports.indexOf('\nfunction getLandlordReportData', start));
+    const run = (records) => {
+        const nodes = { reportQualityNote: { textContent: '', }, reportQualityMeter: { textContent: '', classList: { toggle() {} } } };
+        const ctx = {
+            hasReportMetricHelpers: () => true, toCents: n => Math.round(n * 100), fmtNum: n => String(n),
+            document: { getElementById: id => nodes[id] },
+            state: { residents: records.residents, income: records.income, expenses: [], adjustments: [] }
+        };
+        vm.runInNewContext(`${fn}; runReportQualityCheck()`, ctx);
+        return nodes;
+    };
+    const empty = run({ residents: [], income: [] });
+    assert.doesNotMatch(empty.reportQualityNote.textContent, /كلها سليمة/);
+    assert.equal(empty.reportQualityMeter.textContent, '—');
+    const loaded = run({ residents: [{ id: 'r1' }], income: [{ id: 'i1', month: 'نوفمبر 2026', amount: 100, residentId: 'r1' }] });
+    assert.match(loaded.reportQualityNote.textContent, /راجعنا 1 حركة و1 مالك، وكلها سليمة/);
+});

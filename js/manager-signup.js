@@ -3,6 +3,9 @@
 // لا طلبات شبكة قبل تسجيل الدخول (تجنبًا لأخطاء 401 في الكونسول)؛ كل الفحوصات تتم بعد الدخول وتفشل بصمت.
 let managerSignupBusy = false;
 
+const PENDING_ACTIVATION_MESSAGE = 'حسابك بانتظار التفعيل. مدير المبنى هو اللي هيفعّله، وهتقدر تدخل أول ما يوافق.';
+function isPendingActivationMessage(message) { return message === PENDING_ACTIVATION_MESSAGE; }
+
 function managerSignupMessage(text, tone = 'error') {
     const box = document.getElementById('managerSignupMessage');
     if (!box) return;
@@ -105,7 +108,7 @@ async function resolveMemberlessSignupMessage(session) {
         const { data, error } = await supabaseClient.from('profiles')
             .select('status').eq('id', userId).maybeSingle();
         if (error || !data) return '';
-        if (data.status === 'frozen') return 'حسابك بانتظار التفعيل';
+        if (data.status === 'frozen') return PENDING_ACTIVATION_MESSAGE;
         if (data.status === 'rejected') return 'طلب التسجيل اترفض. تواصل مع الإدارة لو محتاج توضيح.';
     } catch (error) { /* يبقى الخطأ الأصلي */ }
     return '';
