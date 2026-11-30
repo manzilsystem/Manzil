@@ -531,7 +531,7 @@
                         </label>
                         <label class="cashbox-field cashbox-field-wide">
                             <span class="cashbox-field-label">مبلغ التحويل</span>
-                            <input type="number" id="cashTransferAmount" min="0.01" step="0.01" inputmode="decimal" oninput="previewCashTransfer()" required placeholder="0.00" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
+                            <input type="text" data-number-field id="cashTransferAmount" min="0.01" step="0.01" inputmode="decimal" oninput="previewCashTransfer()" required placeholder="0.00" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
                         </label>
                         <label class="cashbox-field cashbox-field-wide">
                             <span class="cashbox-field-label">سبب التحويل (مطلوب)</span>
@@ -1727,8 +1727,8 @@
                                         </div>
                                     </div>
                                     <div class="settings-fields-grid">
-                                        <label class="settings-field"><span>عدد الأدوار</span><span class="settings-input-unit"><input type="number" id="settingsFloorCount" min="1" max="100" step="1" inputmode="numeric" placeholder="11" class="app-input border rounded-xl px-3 py-2.5"><b>دور</b></span></label>
-                                        <label class="settings-field"><span>عدد الشقق في كل دور</span><span class="settings-input-unit"><input type="number" id="settingsApartmentsPerFloor" min="1" max="100" step="1" inputmode="numeric" placeholder="2" class="app-input border rounded-xl px-3 py-2.5"><b>شقة</b></span></label>
+                                        <label class="settings-field"><span>عدد الأدوار</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsFloorCount" min="1" max="100" step="1" inputmode="numeric" placeholder="11" class="app-input border rounded-xl px-3 py-2.5"><b>دور</b></span></label>
+                                        <label class="settings-field"><span>عدد الشقق في كل دور</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsApartmentsPerFloor" min="1" max="100" step="1" inputmode="numeric" placeholder="2" class="app-input border rounded-xl px-3 py-2.5"><b>شقة</b></span></label>
                                     </div>
                                     <p class="settings-help">مثال: 11 دورًا × شقتين = 22 شقة؛ الشقتان 1 و2 في الدور الأول، و3 و4 في الثاني، حتى 21 و22 في الدور الأخير.</p>
                                 </section>
@@ -1742,8 +1742,8 @@
                                         </div>
                                     </div>
                                     <div class="settings-fields-grid">
-                                        <label class="settings-field"><span>الاشتراك الشهري الافتراضي</span><span class="settings-input-unit is-currency"><input type="number" id="settingsDefaultSub" min="0" step="0.01" inputmode="decimal" placeholder="0.00" class="app-input border rounded-xl px-3 py-2.5"><b>ج.م</b></span><small class="settings-field-hint">لا يغيّر اشتراكات الشقق القائمة أو المسجّلة سابقًا.</small></label>
-                                        <label class="settings-field"><span>الرصيد الافتتاحي للخزنة</span><span class="settings-input-unit is-currency"><input type="number" id="settingsStartingBalance" step="0.01" inputmode="decimal" placeholder="0.00" class="app-input border rounded-xl px-3 py-2.5"><b>ج.م</b></span><small class="settings-field-hint">قيمة تأسيسية تُضاف مرة واحدة عند بدء التشغيل.</small></label>
+                                        <label class="settings-field"><span>الاشتراك الشهري الافتراضي</span><span class="settings-input-unit is-currency"><input type="text" data-number-field id="settingsDefaultSub" min="0" step="0.01" inputmode="decimal" placeholder="0.00" class="app-input border rounded-xl px-3 py-2.5"><b>ج.م</b></span><small class="settings-field-hint">لا يغيّر اشتراكات الشقق القائمة أو المسجّلة سابقًا.</small></label>
+                                        <label class="settings-field"><span>الرصيد الافتتاحي للخزنة</span><span class="settings-input-unit is-currency"><input type="text" data-number-field id="settingsStartingBalance" step="0.01" inputmode="decimal" placeholder="0.00" class="app-input border rounded-xl px-3 py-2.5"><b>ج.م</b></span><small class="settings-field-hint">قيمة تأسيسية تُضاف مرة واحدة عند بدء التشغيل.</small></label>
                                     </div>
                                 </section>
                             </div>
@@ -1888,8 +1888,8 @@
                                         </div>
                                     </div>
                                     <div class="settings-fields-grid">
-                                        <label class="settings-field"><span>يوم استحقاق الاشتراك</span><span class="settings-input-unit"><input type="number" id="settingsSubscriptionDueDay" min="1" max="28" step="1" inputmode="numeric" placeholder="5" class="app-input border rounded-xl px-3 py-2.5"><b>من الشهر</b></span><small class="settings-field-hint">من 1 إلى 28 لضمان وجوده في كل الشهور.</small></label>
-                                        <label class="settings-field"><span>فترة السماح بعد الاستحقاق</span><span class="settings-input-unit"><input type="number" id="settingsSubscriptionGraceDays" min="0" max="31" step="1" inputmode="numeric" placeholder="3" class="app-input border rounded-xl px-3 py-2.5"><b>يوم</b></span><small class="settings-field-hint">صفر يعني اعتبار الشهر متأخرًا فور انتهاء يوم الاستحقاق.</small></label>
+                                        <label class="settings-field"><span>يوم استحقاق الاشتراك</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsSubscriptionDueDay" min="1" max="28" step="1" inputmode="numeric" placeholder="5" class="app-input border rounded-xl px-3 py-2.5"><b>من الشهر</b></span><small class="settings-field-hint">من 1 إلى 28 لضمان وجوده في كل الشهور.</small></label>
+                                        <label class="settings-field"><span>فترة السماح بعد الاستحقاق</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsSubscriptionGraceDays" min="0" max="31" step="1" inputmode="numeric" placeholder="3" class="app-input border rounded-xl px-3 py-2.5"><b>يوم</b></span><small class="settings-field-hint">صفر يعني اعتبار الشهر متأخرًا فور انتهاء يوم الاستحقاق.</small></label>
                                     </div>
                                 </section>
 
@@ -2126,7 +2126,7 @@
                                         <span>تفعيل تنبيه تذكيرات المتأخرات</span>
                                         <input type="checkbox" id="settingsArrearsRemindersEnabled" checked>
                                     </label>
-                                    <label class="settings-field"><span>يوم التنبيه</span><span class="settings-input-unit"><input type="number" id="settingsArrearsReminderDay" min="1" max="28" step="1" inputmode="numeric" placeholder="5" class="app-input border rounded-xl px-3 py-2.5"><b>من الشهر</b></span><small class="settings-field-hint">من 1 إلى 28. التنبيه يوصل الساعة 9 صباحًا في اليوم ده، ومش قبل ما يعدّي ميعاد الاستحقاق وفترة السماح.</small></label>
+                                    <label class="settings-field"><span>يوم التنبيه</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsArrearsReminderDay" min="1" max="28" step="1" inputmode="numeric" placeholder="5" class="app-input border rounded-xl px-3 py-2.5"><b>من الشهر</b></span><small class="settings-field-hint">من 1 إلى 28. التنبيه يوصل الساعة 9 صباحًا في اليوم ده، ومش قبل ما يعدّي ميعاد الاستحقاق وفترة السماح.</small></label>
                                     <p class="settings-help">التنبيه موجّه إليك بصفتك مديرًا فقط، ولا تُرسل أي رسالة إلى الملاك تلقائيًا. هذا الإعداد خاص بكل عمارة على حدة.</p>
                                 </section>
 
@@ -2399,7 +2399,7 @@
                     <select id="residentFloor" aria-label="الدور" onchange="updateResidentApartmentOptions()" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"><option value="">اختر الدور</option></select>
                     <select id="residentApartment" aria-label="رقم الشقة" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"><option value="">اختر رقم الشقة</option></select>
                     <input type="tel" id="residentPhone" aria-label="هاتف المالك" placeholder="هاتف المالك" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none">
-                    <label class="block text-xs space-y-1"><span class="text-slate-400">الاشتراك الشهري الحالي (جنيه)</span><input type="number" id="residentAmount" min="0" step="0.01" inputmode="decimal" aria-label="الاشتراك الشهري للشقة" placeholder="الاشتراك الشهري" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
+                    <label class="block text-xs space-y-1"><span class="text-slate-400">الاشتراك الشهري الحالي (جنيه)</span><input type="text" data-number-field id="residentAmount" min="0" step="0.01" inputmode="decimal" aria-label="الاشتراك الشهري للشقة" placeholder="الاشتراك الشهري" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
                 </div>
                 <p id="residentAmountHelp" class="hidden text-xs text-slate-500 -mt-1"></p>
                 <label class="block text-xs space-y-1"><span class="text-slate-400">بداية المحاسبة (مطلوب للشقة الجديدة)</span><input type="month" id="residentBillingStart" aria-label="بداية محاسبة الشقة" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
@@ -2416,8 +2416,8 @@
                         <div class="grid grid-cols-2 gap-2">
                             <label class="block text-xs text-slate-500 space-y-1">بداية الإيجار<input type="date" id="residentLeaseStart" aria-label="بداية الإيجار" class="w-full app-input border rounded-xl px-2 py-2 text-xs"></label>
                             <label class="block text-xs text-slate-500 space-y-1">نهاية الإيجار<input type="date" id="residentLeaseEnd" aria-label="نهاية الإيجار" class="w-full app-input border rounded-xl px-2 py-2 text-xs"></label>
-                            <label class="block text-xs text-slate-500 space-y-1">قيمة الإيجار<input type="number" id="residentRentAmount" min="0" step="0.01" inputmode="decimal" aria-label="قيمة الإيجار" class="w-full app-input border rounded-xl px-2 py-2 text-xs"></label>
-                            <label class="block text-xs text-slate-500 space-y-1">التأمين<input type="number" id="residentDepositAmount" min="0" step="0.01" inputmode="decimal" aria-label="مبلغ التأمين" class="w-full app-input border rounded-xl px-2 py-2 text-xs"></label>
+                            <label class="block text-xs text-slate-500 space-y-1">قيمة الإيجار<input type="text" data-number-field id="residentRentAmount" min="0" step="0.01" inputmode="decimal" aria-label="قيمة الإيجار" class="w-full app-input border rounded-xl px-2 py-2 text-xs"></label>
+                            <label class="block text-xs text-slate-500 space-y-1">التأمين<input type="text" data-number-field id="residentDepositAmount" min="0" step="0.01" inputmode="decimal" aria-label="مبلغ التأمين" class="w-full app-input border rounded-xl px-2 py-2 text-xs"></label>
                         </div>
                     </div>
                 </section>
@@ -2487,7 +2487,7 @@
                         </label>
                         <label class="text-xs space-y-1">
                             <span class="text-slate-400">قيمة الاشتراك الشهرية</span>
-                            <input type="number" id="subscriptionRateAmount" min="0" step="0.01" inputmode="decimal" required class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
+                            <input type="text" data-number-field id="subscriptionRateAmount" min="0" step="0.01" inputmode="decimal" required class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
                         </label>
                     </div>
                     <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-xl text-xs font-bold">حفظ التغيير وإضافته للسجل</button>
@@ -2552,7 +2552,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <label class="text-xs space-y-1">
                             <span class="text-slate-400">المبلغ (جنيه)</span>
-                            <input type="number" id="adjustmentAmount" min="0.01" step="0.01" inputmode="decimal" required oninput="updateAdjustmentDueHint()" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
+                            <input type="text" data-number-field id="adjustmentAmount" min="0.01" step="0.01" inputmode="decimal" required oninput="updateAdjustmentDueHint()" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
                         </label>
                         <label class="text-xs space-y-1">
                             <span class="text-slate-400">السبب</span>
@@ -2585,7 +2585,7 @@
                     <div class="text-xs space-y-1">
                         <label for="subscriptionPriceSheetUniform" class="text-slate-400">تعبئة كل الشقق بقيمة واحدة</label>
                         <div class="flex gap-2">
-                            <input type="number" id="subscriptionPriceSheetUniform" min="0" step="0.01" inputmode="decimal" placeholder="القيمة بالجنيه" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
+                            <input type="text" data-number-field id="subscriptionPriceSheetUniform" min="0" step="0.01" inputmode="decimal" placeholder="القيمة بالجنيه" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
                             <button type="button" onclick="applySubscriptionPriceSheetUniform()" class="shrink-0 min-h-[2.75rem] border border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10 px-3 rounded-xl text-xs font-bold transition">تعبئة الكل</button>
                         </div>
                     </div>
@@ -2684,7 +2684,7 @@
                 </div>
                 <label class="block text-xs space-y-1">
                     <span class="text-slate-400">المبلغ المدفوع الآن</span>
-                    <input type="number" id="incomeAmount" min="0.01" step="0.01" inputmode="decimal" aria-label="المبلغ المدفوع الآن" placeholder="المبلغ المدفوع الآن" oninput="handleIncomeAmountInput()" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none">
+                    <input type="text" data-number-field id="incomeAmount" min="0.01" step="0.01" inputmode="decimal" aria-label="المبلغ المدفوع الآن" placeholder="المبلغ المدفوع الآن" oninput="handleIncomeAmountInput()" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none">
                 </label>
                 <p id="incomeSelectionHint" class="text-xs text-slate-500"></p>
                 <div class="rounded-2xl border border-slate-700/60 p-3 space-y-2">
@@ -2802,7 +2802,7 @@
                 </label>
                 <label class="block text-xs space-y-1">
                     <span class="text-slate-400">المبلغ</span>
-                    <input type="number" id="incomeEditAmount" min="0.01" step="0.01" inputmode="decimal" aria-label="مبلغ التحصيل" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm">
+                    <input type="text" data-number-field id="incomeEditAmount" min="0.01" step="0.01" inputmode="decimal" aria-label="مبلغ التحصيل" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm">
                 </label>
                 <textarea id="incomeEditNotes" aria-label="ملاحظات التحصيل" rows="2" placeholder="ملاحظات التحصيل — اكتب الغرض بالتفصيل عند اختيار «أخرى»" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm"></textarea>
                 <p class="text-xs text-slate-500">لا يمكن أن يتجاوز المبلغ المتبقي من اشتراك الشهر عند اختيار غرض «اشتراك شهري». تاريخ تسجيل التحصيل الأصلي لا يتغير.</p>
@@ -2840,7 +2840,7 @@
             <form id="expenseForm" novalidate onsubmit="handleExpenseSubmit(event)" class="sticky-modal-form">
                 <div class="sticky-modal-body space-y-3">
                 <label class="block text-xs space-y-1"><span class="text-slate-400">وصف المصروف</span><input type="text" id="expenseTitle" aria-label="وصف المصروف" placeholder="وصف المصروف" oninput="previewExpense()" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
-                <label class="block text-xs space-y-1"><span class="text-slate-400">المبلغ (ج.م)</span><input type="number" id="expenseAmount" min="0.01" step="0.01" aria-label="مبلغ المصروف" placeholder="مبلغ المصروف" oninput="previewExpense()" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
+                <label class="block text-xs space-y-1"><span class="text-slate-400">المبلغ (ج.م)</span><input type="text" data-number-field id="expenseAmount" min="0.01" step="0.01" inputmode="decimal" aria-label="مبلغ المصروف" placeholder="مبلغ المصروف" oninput="previewExpense()" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
                 <label class="block text-xs space-y-1"><span class="text-slate-400">الفئة <span class="text-rose-400">*</span></span><select id="expenseCategory" aria-label="فئة المصروف" onchange="previewExpense()" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none">
                     <option value="" disabled selected>اختر فئة المصروف</option>
                     <option value="كهرباء">كهرباء</option>
@@ -2950,11 +2950,11 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-2d1bc6ffaa"></script>
-    <script src="js/state.js?v=4b88d4c325"></script>
+    <script src="js/telemetry.js?v=manzil-bec41b973b"></script>
+    <script src="js/state.js?v=5eb0894835"></script>
     <script src="js/access.js?v=9ef6a02fe4"></script>
     <script src="js/render.js?v=17e508d339"></script>
-    <script src="js/crud.js?v=807b005e32"></script>
+    <script src="js/crud.js?v=38488bba09"></script>
     <script src="js/notices.js?v=70b36458d9"></script>
     <script src="js/push.js?v=e3c2daf123"></script>
     <!-- Chart.js for report visualizations (bundled locally) -->

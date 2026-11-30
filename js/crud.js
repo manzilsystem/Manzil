@@ -99,7 +99,7 @@ function incomeExtraLineMarkup(index = 1) {
             <button type="button" onclick="removeIncomeLine(this)" aria-label="حذف البند الإضافي ${index}" class="min-h-11 min-w-11 border border-rose-500/40 text-rose-300 rounded-xl px-2 text-xs font-bold"><i class="fa-solid fa-trash"></i></button>
         </div>
         <div class="grid grid-cols-2 gap-2">
-            <input type="number" class="income-line-amount app-input border rounded-xl px-2.5 py-2 text-xs" min="0.01" step="0.01" inputmode="decimal" placeholder="مبلغ البند" aria-label="مبلغ البند الإضافي ${index}" oninput="previewIncomeAllocation()" required>
+            <input type="text" data-number-field class="income-line-amount app-input border rounded-xl px-2.5 py-2 text-xs" min="0.01" step="0.01" inputmode="decimal" placeholder="مبلغ البند" aria-label="مبلغ البند الإضافي ${index}" oninput="previewIncomeAllocation()" required>
             <select class="income-line-cash-account app-input border rounded-xl px-2.5 py-2 text-xs" aria-label="صندوق البند الإضافي ${index}" onchange="previewIncomeAllocation()">
                 <option value="main">الخزنة الرئيسية</option>
                 <option value="development">صندوق التطوير</option>
@@ -1342,7 +1342,7 @@ function renderSubscriptionPriceSheet() {
             <td class="px-3 py-2"><span class="font-bold">شقة ${escapeSubscriptionHtml(resident.apartmentNumber || '—')}</span><span class="text-slate-400"> · ${escapeSubscriptionHtml(resident.name || '—')}</span></td>
             <td class="px-3 py-2 whitespace-nowrap">${formatSubscriptionAmount(amount)}</td>
             <td class="px-3 py-2">
-                <input type="number" min="0" step="0.01" inputmode="decimal" data-price-sheet-resident="${escapeSubscriptionHtml(resident.id)}" value="${amount}" aria-label="سعر اشتراك شقة ${escapeSubscriptionHtml(resident.apartmentNumber || '')}" oninput="updateSubscriptionPriceSheetSummary()" class="w-full app-input border rounded-xl px-3 py-2 text-sm">
+                <input type="text" data-number-field min="0" step="0.01" inputmode="decimal" data-price-sheet-resident="${escapeSubscriptionHtml(resident.id)}" value="${amount}" aria-label="سعر اشتراك شقة ${escapeSubscriptionHtml(resident.apartmentNumber || '')}" oninput="updateSubscriptionPriceSheetSummary()" class="w-full app-input border rounded-xl px-3 py-2 text-sm">
             </td>
         </tr>`;
     }).join('');

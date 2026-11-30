@@ -49,6 +49,185 @@ const APARTMENT_FORMS = { zero: 'لا توجد شقق', one: 'شقة واحدة'
 const APARTMENT_FORMS_OBLIQUE = { ...APARTMENT_FORMS, two: 'شقتين' };
 const FLOOR_FORMS = { zero: 'لا أدوار', one: 'دور واحد', two: 'دوران', few: 'أدوار', many: 'دورًا' };
 
+/* ===== Number fields =====
+   Chrome's native number inputs swallow Arabic-Indic digits at the keyboard, so every
+   amount/count field is a text input marked data-number-field that keeps its original
+   min/max/step/required attributes and a numeric inputmode. This layer keeps the old
+   behaviour: typed, pasted or IME-committed text is normalised to Latin digits with one
+   decimal mark and no letters, and the same required/range/step rules are reported with
+   the browser's own messages. `required` stays native (it works on text inputs); min,
+   max and step are mirrored onto a detached native number input so the exact localised
+   validation message is reused verbatim. */
+const NUMBER_FIELD_SELECTOR = 'input[data-number-field]';
+
+/**
+ * Normalise text for a number field and map the caret onto the result.
+ * Arabic-Indic and Persian digits become Latin, ٫ becomes '.', thousands marks and
+ * letters are dropped, at most one '.' survives. Signs and exponent markers stay
+ * visible but invalid, so unsupported input cannot become a different amount.
+ * @param {string} raw
+ * @param {number | null | undefined} caret selectionStart in raw
+ * @returns {{ value: string, caret: number }}
+ */
+function sanitizeNumberFieldValue(raw, caret) {
+    const src = toLatinDigits(raw == null ? '' : String(raw));
+    let out = '';
+    let dotSeen = false;
+    let newCaret = -1;
+    for (let i = 0; i < src.length; i += 1) {
+        if (i === caret) newCaret = out.length;
+        const ch = src[i];
+        if (ch >= '0' && ch <= '9') out += ch;
+        else if (ch === '.' && !dotSeen) { dotSeen = true; out += ch; }
+        else if (ch === '-' || ch === 'e' || ch === 'E') out += ch;
+    }
+    if (caret == null || caret >= src.length) newCaret = out.length;
+    else if (newCaret < 0) newCaret = out.length;
+    return { value: out, caret: newCaret };
+}
+
+/** @param {string} raw @returns {string} */
+function sanitizeNumberFieldText(raw) { return sanitizeNumberFieldValue(raw, null).value; }
+
+let numberFieldMirror = null;
+/** One detached native number input reused to compute the browser's own validation messages. */
+function getNumberFieldMirror() {
+    if (numberFieldMirror) return numberFieldMirror;
+    const mirror = document.createElement('input');
+    mirror.type = 'number';
+    mirror.tabIndex = -1;
+    mirror.setAttribute('aria-hidden', 'true');
+    mirror.style.cssText = 'position:absolute;left:-9999px;top:0;width:1px;height:1px;visibility:hidden;pointer-events:none';
+    // Detached: a positioned offscreen probe creates RTL page overflow.
+    numberFieldMirror = mirror;
+    return mirror;
+}
+
+/**
+ * Refresh a number field's custom validity from its current value. Empty stays native
+ * (required reports valueMissing on its own); an unparseable remnant reports badInput;
+ * anything else is handed to the native mirror so min/max/step messages match verbatim.
+ * @param {HTMLInputElement} field
+ */
+function refreshNumberFieldValidity(field) {
+    if (!field || typeof field.setCustomValidity !== 'function') return;
+    const raw = field.value;
+    if (raw === '') { field.setCustomValidity(''); return; }
+    if (!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw) || !Number.isFinite(Number(raw))) {
+        // A native number field reports badInput here; its message is not reachable
+        // programmatically, so the browser's English wording is used.
+        field.setCustomValidity('Please enter a number.');
+        return;
+    }
+    const mirror = getNumberFieldMirror();
+    for (const attr of ['min', 'max', 'step']) {
+        const value = field.getAttribute(attr);
+        if (value == null) mirror.removeAttribute(attr); else mirror.setAttribute(attr, value);
+    }
+    mirror.value = raw;
+    field.setCustomValidity(mirror.validity.valid ? '' : mirror.validationMessage);
+}
+
+/** Canonicalise a trailing decimal on a complete number, without clearing invalid input. */
+function normalizeNumberFieldOnBlur(field) {
+    let value = field.value;
+    if (/^-?\d+\.$/.test(value)) value = value.slice(0, -1);
+    // Keep incomplete input invalid. Clearing it could trigger a default amount.
+    if (value !== field.value) field.value = value;
+    refreshNumberFieldValidity(field);
+}
+
+/** @param {Event} event @returns {HTMLInputElement | null} */
+function numberFieldEventTarget(event) {
+    const field = /** @type {HTMLInputElement | null} */ (event.target);
+    if (!field || typeof field.matches !== 'function' || !field.matches(NUMBER_FIELD_SELECTOR)) return null;
+    return field;
+}
+
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    const sanitizeNumberFieldEvent = event => {
+        const field = numberFieldEventTarget(event);
+        if (!field) return;
+        const next = sanitizeNumberFieldValue(field.value, field.selectionStart);
+        if (next.value !== field.value) {
+            field.value = next.value;
+            try { field.setSelectionRange(next.caret, next.caret); } catch (err) { /* selection unsupported */ }
+        }
+        refreshNumberFieldValidity(field);
+    };
+    document.addEventListener('input', event => {
+        if (/** @type {InputEvent} */ (event).isComposing) return;
+        sanitizeNumberFieldEvent(event);
+    }, true);
+    document.addEventListener('compositionend', sanitizeNumberFieldEvent, true);
+    document.addEventListener('focusout', event => {
+        const field = numberFieldEventTarget(event);
+        if (field) normalizeNumberFieldOnBlur(field);
+    }, true);
+    // Programmatic assignments and reset() do not fire input. Recheck immediately
+    // before native validation, including implicit Enter and requestSubmit().
+    const refreshForm = form => {
+        form.querySelectorAll(NUMBER_FIELD_SELECTOR).forEach(field => refreshNumberFieldValidity(field));
+    };
+    const rejectInvalidSyntax = root => {
+        if (!root) return false;
+        const fields = root.querySelectorAll(NUMBER_FIELD_SELECTOR);
+        for (const field of fields) {
+            if (field.disabled || field.value === '') continue;
+            if (!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(field.value)) {
+                refreshNumberFieldValidity(field);
+                field.reportValidity();
+                return true;
+            }
+        }
+        return false;
+    };
+    // novalidate forms keep their existing business validation, but must never
+    // let Number('1e3') turn unsupported exponent entry into a saved amount.
+    document.addEventListener('submit', event => {
+        if (rejectInvalidSyntax(event.target)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    }, true);
+    document.addEventListener('click', event => {
+        const target = /** @type {Element} */ (event.target);
+        const button = target.closest?.('button, input[type="submit"], input[type="image"]');
+        const form = /** @type {HTMLButtonElement | null} */ (button)?.form;
+        if (form) refreshForm(form);
+        if (button?.id === 'settingsSaveButton' && rejectInvalidSyntax(document.getElementById('settingsModal'))) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    }, true);
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+            const form = /** @type {HTMLInputElement} */ (event.target)?.form;
+            if (form) refreshForm(form);
+        }
+    }, true);
+    if (typeof HTMLFormElement !== 'undefined') {
+        for (const method of ['checkValidity', 'reportValidity', 'requestSubmit']) {
+            const native = HTMLFormElement.prototype[method];
+            if (typeof native !== 'function') continue;
+            HTMLFormElement.prototype[method] = function (...args) {
+                refreshForm(this);
+                return native.apply(this, args);
+            };
+        }
+    }
+    if (typeof HTMLInputElement !== 'undefined') {
+        for (const method of ['checkValidity', 'reportValidity']) {
+            const native = HTMLInputElement.prototype[method];
+            HTMLInputElement.prototype[method] = function (...args) {
+                if (this.matches(NUMBER_FIELD_SELECTOR)) refreshNumberFieldValidity(this);
+                return native.apply(this, args);
+            };
+        }
+    }
+
+}
+
 function toCents(value) {
     const amount = Number(value);
     return Number.isFinite(amount) ? Math.round(amount * 100) : 0;
