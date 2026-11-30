@@ -25,13 +25,15 @@ BEGIN
       'notices','[]'::jsonb, 'audit_logs','[]'::jsonb, 'subscription_rates','[]'::jsonb, 'resident_adjustments','[]'::jsonb);
     t0 := clock_timestamp();
     res := public.persist_building_snapshot(b, v, gen_random_uuid(), payload);
-    out := out || format('%s apts x %s months: income=%s payload=%s KB first_save=%s ms ok=%s | ', nres, nmonths, nres*nmonths, round(length(payload::text)/1024.0), round(extract(epoch from clock_timestamp()-t0)*1000), res->>'ok');
+    out := out || format('%s apts x %s months: income=%s payload=%s KB first_save=%s ms ok=%s | ', nres, nmonths, nres*nmonths, round(octet_length(payload::text)/1024.0), round(extract(epoch from clock_timestamp()-t0)*1000), res->>'ok');
+    IF COALESCE((res->>'ok')::boolean,false) IS NOT TRUE THEN RAISE EXCEPTION 'first save not ok: %', res; END IF;
     v := (res->>'version')::bigint;
     -- second save, identical payload (steady-state resave)
     t0 := clock_timestamp();
     res := public.persist_building_snapshot(b, v, gen_random_uuid(), payload);
     out := out || format('resave=%s ms ok=%s%s', round(extract(epoch from clock_timestamp()-t0)*1000), res->>'ok', E'\n');
-    v := COALESCE((res->>'version')::bigint, v);
+    IF COALESCE((res->>'ok')::boolean,false) IS NOT TRUE THEN RAISE EXCEPTION 'resave not ok: %', res; END IF;
+    v := (res->>'version')::bigint;
   END LOOP;
   RAISE EXCEPTION 'LOADTEST_RESULT:%', E'\n'||out;
 END $$;
