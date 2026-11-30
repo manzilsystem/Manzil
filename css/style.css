@@ -5838,6 +5838,9 @@ html:has(> body[data-theme="light"]) { color-scheme: light; }
 .ar-date-field { position:relative; display:block; }
 .ar-date-label { position:absolute; inset:0; display:flex; align-items:center; pointer-events:none; color:var(--text-main); white-space:nowrap; overflow:hidden; }
 .ar-date-label.is-empty { color:var(--text-muted); }
+/* The native text must be hidden without relying on pseudo-element support: Android Chrome
+   paints its own month text from the input colour and ignores the ::-webkit-datetime-edit rules. */
+.ar-date-native { color:transparent; -webkit-text-fill-color:transparent; caret-color:transparent; text-shadow:none; }
 @supports selector(::-webkit-datetime-edit) {
     .ar-date-native::-webkit-datetime-edit,
     .ar-date-native::-webkit-datetime-edit-fields-wrapper,
