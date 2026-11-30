@@ -576,7 +576,7 @@ const SETTINGS_FIELD_ERROR_CLASS = 'is-field-error';
 /** هاتف المدير اختياري. يقبل الرقم المصري 01XXXXXXXXX والأرقام الدولية بصيغة E.164
  *  (‏+ ثم 8-15 رقمًا، أو بادئة 00) مع تحمل المسافات والشرطات؛ يرفض ما هو بوضوح غير صحيح. */
 function isValidManagerPhone(value) {
-    const raw = String(value || '').trim();
+    const raw = latinIdentifierDigits(value).trim();
     if (!raw) return true;
     const compact = raw.replace(/[\s\-()‎‏]/g, '');
     if (/^01\d{9}$/.test(compact)) return true;
@@ -587,7 +587,7 @@ function isValidManagerPhone(value) {
 
 /** الصيغة المعتمدة للتخزين: بلا مسافات أو شرطات، وبادئة 00 تتحول إلى +. روابط wa.me تزيل غير الأرقام فتبقى سليمة. */
 function normalizeManagerPhone(value) {
-    const compact = String(value || '').trim().replace(/[\s\-()‎‏]/g, '');
+    const compact = latinIdentifierDigits(value).trim().replace(/[\s\-()‎‏]/g, '');
     if (compact.startsWith('00')) return '+' + compact.slice(2);
     return compact;
 }
@@ -662,7 +662,7 @@ async function saveSettings() {
             enabled: /** @type {HTMLInputElement | null} */ (document.getElementById('settingsPaymentWalletEnabled')).checked,
             provider: /** @type {HTMLInputElement | null} */ (document.getElementById('settingsWalletProvider')).value,
             accountName: /** @type {HTMLInputElement | null} */ (document.getElementById('settingsWalletAccountName')).value,
-            number: /** @type {HTMLInputElement | null} */ (document.getElementById('settingsWalletNumber')).value
+            number: latinIdentifierDigits(/** @type {HTMLInputElement | null} */ (document.getElementById('settingsWalletNumber')).value)
         },
         instapay: {
             enabled: /** @type {HTMLInputElement | null} */ (document.getElementById('settingsPaymentInstapayEnabled')).checked,

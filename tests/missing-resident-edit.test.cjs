@@ -23,6 +23,7 @@ test('editing a resident that disappeared does not report a successful save', as
         editingResidentId: 'missing-resident',
         ownerProvisionRequested: false,
         requireManager: () => true,
+        latinIdentifierDigits: require('./helpers/digits.cjs').latinIdentifierDigits,
         cloneStateSnapshot: () => ({}),
         document: { getElementById: id => elements[id] || null },
         toast: (message, type) => messages.push({ message, type }),

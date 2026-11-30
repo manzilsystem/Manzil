@@ -81,3 +81,14 @@ test('number-field sanitizer normalizes Arabic and Persian digits without moving
     assert.equal(api.sanitizeNumberFieldValue('٥٠٠', 1).caret, 1);
     assert.equal(api.sanitizeNumberFieldValue('١٬٢٥٠', 2).caret, 1);
 });
+
+test('phones and account identifiers are stored with Latin digits whatever keyboard typed them', () => {
+    const source = read('js/state.js');
+    const start = source.indexOf('function latinIdentifierDigits');
+    const end = source.indexOf('function fmtNumRaw', start);
+    const api = vm.runInNewContext(source.slice(start, end) + '\n({latinIdentifierDigits})', {});
+    assert.equal(api.latinIdentifierDigits('٠١٠١٢٣٤٥٦٧٨'), '01012345678');
+    assert.equal(api.latinIdentifierDigits('+٩٧١ ٥٠ ١٢٣ ٤٥٦٧'), '+971 50 123 4567');
+    assert.equal(api.latinIdentifierDigits('۰۹۳۵۱۲۳۴۵۶۷'), '09351234567');
+    assert.equal(api.latinIdentifierDigits('+44 7911 123456'), '+44 7911 123456');
+});
