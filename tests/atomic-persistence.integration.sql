@@ -70,7 +70,7 @@ BEGIN
     v_payload := '{
       "building":{"name":"Atomic success","manager_name":"Manager","manager_phone":null,"default_subscription":100,"starting_balance":0,"current_theme":"dark"},
       "residents":[{"id":"30000000-0000-4000-8000-000000000001","user_id":"10000000-0000-4000-8000-000000000002","name":"Owner A","apartment_number":"A1","monthly_amount":100,"notes":"manager-only secret","created_at":"2026-11-02T10:00:00Z"}],
-      "income":[{"id":"50000000-0000-4000-8000-000000000001","resident_id":"30000000-0000-4000-8000-000000000001","amount":100,"month":"2026-11","paid_at":"2026-11-02T10:00:00Z"}],
+      "income":[{"id":"50000000-0000-4000-8000-000000000001","resident_id":"30000000-0000-4000-8000-000000000001","amount":100,"month":"نوفمبر 2026","paid_at":"2026-11-02T10:00:00Z"}],
       "expenses":[],"notices":[],"audit_logs":[],
       "subscription_rates":[{"resident_id":"30000000-0000-4000-8000-000000000001","effective_month":"2026-11-01","monthly_amount":125}]
     }'::jsonb;
@@ -154,7 +154,7 @@ BEGIN
         v_result := public.persist_building_snapshot(v_building, 2,
             '40000000-0000-4000-8000-000000000004',
             jsonb_set(jsonb_set(v_payload, '{building,name}', '"Must roll back"'),
-              '{expenses}', '[{"id":"60000000-0000-4000-8000-000000000001","title":"Invalid","amount":0,"month":"2026-11"}]'::jsonb));
+              '{expenses}', '[{"id":"60000000-0000-4000-8000-000000000001","title":"Invalid","amount":0,"month":"نوفمبر 2026"}]'::jsonb));
         RAISE EXCEPTION 'invalid expense unexpectedly committed';
     EXCEPTION WHEN check_violation THEN
         NULL;
@@ -199,8 +199,8 @@ BEGIN
       (v_payload->'subscription_rates') || '[{"resident_id":"30000000-0000-4000-8000-000000000002","effective_month":"2026-11-01","monthly_amount":100}]'::jsonb);
     v_payload := jsonb_set(v_payload, '{income}',
       (v_payload->'income') || '[
-        {"id":"40000000-0000-4000-8000-000000000008","resident_id":"30000000-0000-4000-8000-000000000001","amount":50,"month":"2026-12","notes":"دفعة موزعة ABCDEF123456 (1/2)","paid_at":"2026-11-03T06:00:00Z"},
-        {"id":"40000000-0000-4000-8000-000000000009","resident_id":"30000000-0000-4000-8000-000000000001","amount":50,"month":"2027-01","notes":"دفعة موزعة ABCDEF123456 (2/2)","paid_at":"2026-11-03T06:00:00Z"}
+        {"id":"40000000-0000-4000-8000-000000000008","resident_id":"30000000-0000-4000-8000-000000000001","amount":50,"month":"ديسمبر 2026","notes":"دفعة موزعة ABCDEF123456 (1/2)","paid_at":"2026-11-03T06:00:00Z"},
+        {"id":"40000000-0000-4000-8000-000000000009","resident_id":"30000000-0000-4000-8000-000000000001","amount":50,"month":"يناير 2027","notes":"دفعة موزعة ABCDEF123456 (2/2)","paid_at":"2026-11-03T06:00:00Z"}
       ]'::jsonb);
     v_result := public.persist_building_snapshot(v_building, 2,
         '40000000-0000-4000-8000-000000000006', v_payload);
@@ -219,8 +219,8 @@ BEGIN
             AND target_resident_id = '30000000-0000-4000-8000-000000000001'
             AND title = 'تم تسجيل دفعة مقدمة'
             AND body LIKE '%100%'
-            AND body LIKE '%2026-12%'
-            AND body LIKE '%2027-01%'
+            AND body LIKE '%ديسمبر 2026%'
+            AND body LIKE '%يناير 2027%'
        ) THEN
         RAISE EXCEPTION 'owner payment notification was not grouped or aggregated';
     END IF;
@@ -507,8 +507,8 @@ BEGIN
     v_payload := '{
       "building":{"name":"Cashbox test","manager_name":"Manager","manager_phone":null,"default_subscription":100,"starting_balance":0,"current_theme":"dark"},
       "residents":[{"id":"30000000-0000-4000-8000-000000000001","user_id":"10000000-0000-4000-8000-000000000002","name":"Owner A","apartment_number":"A1","monthly_amount":100,"notes":null,"created_at":"2026-11-02T10:00:00Z"}],
-      "income":[{"id":"50000000-0000-4000-8000-000000000001","resident_id":"30000000-0000-4000-8000-000000000001","amount":100,"month":"2026-11","paid_at":"2026-11-02T10:00:00Z"}],
-      "expenses":[{"id":"60000000-0000-4000-8000-000000000010","title":"Development expense","amount":20,"category":"تطوير","month":"2026-11","cash_account_code":"development"}],
+      "income":[{"id":"50000000-0000-4000-8000-000000000001","resident_id":"30000000-0000-4000-8000-000000000001","amount":100,"month":"نوفمبر 2026","paid_at":"2026-11-02T10:00:00Z"}],
+      "expenses":[{"id":"60000000-0000-4000-8000-000000000010","title":"Development expense","amount":20,"category":"تطوير","month":"نوفمبر 2026","cash_account_code":"development"}],
       "notices":[],"audit_logs":[],
       "subscription_rates":[{"resident_id":"30000000-0000-4000-8000-000000000001","effective_month":"2026-11-01","monthly_amount":125}]
     }'::jsonb;
@@ -587,10 +587,10 @@ BEGIN
       "building":{"name":"Cashbox test","manager_name":"Manager","manager_phone":null,"default_subscription":100,"starting_balance":0,"current_theme":"dark"},
       "residents":[{"id":"30000000-0000-4000-8000-000000000001","user_id":"10000000-0000-4000-8000-000000000002","name":"Owner A","apartment_number":"A1","monthly_amount":100,"notes":null,"created_at":"2026-11-02T10:00:00Z"}],
       "income":[
-        {"id":"50000000-0000-4000-8000-000000000001","resident_id":"30000000-0000-4000-8000-000000000001","amount":100,"month":"2026-11","paid_at":"2026-11-02T10:00:00Z","cash_account_code":"main"},
-        {"id":"50000000-0000-4000-8000-000000000002","resident_id":"30000000-0000-4000-8000-000000000001","amount":25,"month":"2026-11","paid_at":"2026-11-02T11:00:00Z","cash_account_code":"emergency"}
+        {"id":"50000000-0000-4000-8000-000000000001","resident_id":"30000000-0000-4000-8000-000000000001","amount":100,"month":"نوفمبر 2026","paid_at":"2026-11-02T10:00:00Z","cash_account_code":"main"},
+        {"id":"50000000-0000-4000-8000-000000000002","resident_id":"30000000-0000-4000-8000-000000000001","amount":25,"month":"نوفمبر 2026","paid_at":"2026-11-02T11:00:00Z","cash_account_code":"emergency"}
       ],
-      "expenses":[{"id":"60000000-0000-4000-8000-000000000010","title":"Development expense","amount":20,"category":"تطوير","month":"2026-11","cash_account_code":"development"}],
+      "expenses":[{"id":"60000000-0000-4000-8000-000000000010","title":"Development expense","amount":20,"category":"تطوير","month":"نوفمبر 2026","cash_account_code":"development"}],
       "notices":[],"audit_logs":[],
       "subscription_rates":[{"resident_id":"30000000-0000-4000-8000-000000000001","effective_month":"2026-11-01","monthly_amount":125}]
     }'::jsonb;
@@ -689,7 +689,7 @@ BEGIN
         jsonb_set(
             v_payload,
             '{income}',
-            (v_payload->'income') || '[{"id":"50000000-0000-4000-8000-000000000019","resident_id":"30000000-0000-4000-8000-000000000001","amount":10,"month":"2026-11","paid_at":"2026-11-02T12:00:00Z","cash_account_code":"main"}]'::jsonb
+            (v_payload->'income') || '[{"id":"50000000-0000-4000-8000-000000000019","resident_id":"30000000-0000-4000-8000-000000000001","amount":10,"month":"نوفمبر 2026","paid_at":"2026-11-02T12:00:00Z","cash_account_code":"main"}]'::jsonb
         )
     );
     IF v_result->>'ok' <> 'true'
@@ -760,12 +760,12 @@ BEGIN
         ('50000000-0000-4000-8000-000000000010',
          '20000000-0000-4000-8000-000000000001',
          '30000000-0000-4000-8000-000000000001',
-         50, '2027-01', 'دفعة موزعة ABCDEF123456 (1/2)',
+         50, 'يناير 2027', 'دفعة موزعة ABCDEF123456 (1/2)',
          now(), '10000000-0000-4000-8000-000000000001'),
         ('50000000-0000-4000-8000-000000000011',
          '20000000-0000-4000-8000-000000000001',
          '30000000-0000-4000-8000-000000000001',
-         50, '2027-02', 'دفعة موزعة ABCDEF123456 (2/2)',
+         50, 'فبراير 2027', 'دفعة موزعة ABCDEF123456 (2/2)',
          now(), '10000000-0000-4000-8000-000000000001');
 
     SELECT * INTO v_notification
@@ -805,7 +805,7 @@ BEGIN
     WHERE building_id = '20000000-0000-4000-8000-000000000001'
       AND target_resident_id = '30000000-0000-4000-8000-000000000001'
       AND dedupe_key = 'income-batch:ABCDEF123456';
-    IF NOT FOUND OR v_notification.body NOT LIKE '%50%' OR v_notification.body NOT LIKE '%2027-02%' THEN
+    IF NOT FOUND OR v_notification.body NOT LIKE '%50%' OR v_notification.body NOT LIKE '%فبراير 2027%' THEN
         RAISE EXCEPTION 'grouped notification was not reduced after one allocation was deleted: %', v_notification.body;
     END IF;
 
@@ -825,7 +825,7 @@ BEGIN
         '50000000-0000-4000-8000-000000000012',
         '20000000-0000-4000-8000-000000000001',
         '30000000-0000-4000-8000-000000000001',
-        25, '2027-03', 'تحصيل عادي',
+        25, 'مارس 2027', 'تحصيل عادي',
         now(), '10000000-0000-4000-8000-000000000001'
     );
 
@@ -843,7 +843,7 @@ BEGIN
     WHERE id = v_notification.id;
 
     UPDATE public.income
-    SET amount = 35, month = '2027-04'
+    SET amount = 35, month = 'أبريل 2027'
     WHERE id = '50000000-0000-4000-8000-000000000012';
 
     SELECT * INTO v_notification
@@ -851,7 +851,7 @@ BEGIN
     WHERE building_id = '20000000-0000-4000-8000-000000000001'
       AND target_resident_id = '30000000-0000-4000-8000-000000000001'
       AND dedupe_key = 'income:50000000-0000-4000-8000-000000000012';
-    IF v_notification.body NOT LIKE '%35%' OR v_notification.body NOT LIKE '%2027-04%'
+    IF v_notification.body NOT LIKE '%35%' OR v_notification.body NOT LIKE '%أبريل 2027%'
        OR v_notification.read_at IS NULL THEN
         RAISE EXCEPTION 'single payment notification did not update or preserve read state';
     END IF;

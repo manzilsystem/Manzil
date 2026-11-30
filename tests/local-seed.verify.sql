@@ -137,3 +137,32 @@ BEGIN
     PERFORM public.owner_login_rate_limit(v_phone_hash, 'success');
 END;
 $$;
+
+-- Item 71: the month columns accept only the canonical Arabic label ('نوفمبر 2026').
+DO $month_format$
+DECLARE
+    v_building uuid;
+    v_resident uuid;
+    v_actor uuid;
+BEGIN
+    SELECT id INTO v_building FROM public.buildings ORDER BY created_at LIMIT 1;
+    SELECT id INTO v_resident FROM public.residents WHERE building_id = v_building ORDER BY created_at LIMIT 1;
+    SELECT id INTO v_actor FROM public.profiles ORDER BY created_at LIMIT 1;
+
+    BEGIN
+        INSERT INTO public.income (building_id, resident_id, amount, month, created_by)
+        VALUES (v_building, v_resident, 1, '2026-11', v_actor);
+        RAISE EXCEPTION 'month_format_constraint_missing_income: an ISO-key month was accepted';
+    EXCEPTION WHEN check_violation THEN
+        NULL;
+    END;
+
+    BEGIN
+        INSERT INTO public.expenses (building_id, title, amount, category, month, created_by)
+        VALUES (v_building, 'month constraint probe', 1, 'أخرى', 'نوفمبر 26', v_actor);
+        RAISE EXCEPTION 'month_format_constraint_missing_expenses: a malformed month was accepted';
+    EXCEPTION WHEN check_violation THEN
+        NULL;
+    END;
+END;
+$month_format$;
