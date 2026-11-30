@@ -709,7 +709,7 @@ const ADJUSTMENT_FORM_KINDS = ['waiver', 'discount', 'settlement', 'prior_balanc
 const PRIOR_BALANCE_DEFAULT_REASON = 'رصيد من فترة قبل التطبيق';
 
 function isPriorBalanceEnabled() {
-    return state.priorBalanceEnabled === true;
+    return state.priorBalanceEnabled !== false;
 }
 
 /** Kinds the form may use right now: the prior balance only appears once its flag is on. */

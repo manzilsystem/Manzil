@@ -973,10 +973,10 @@ function getPriorBalanceAdjustmentForMonth(residentId, month) {
     ) || null;
 }
 
-// Prior-balance settlement stays off unless state.priorBalanceEnabled is true. The field is
-// absent by default so backups and exports stay identical to before.
+// Prior-balance settlement is on unless state.priorBalanceEnabled is false. The field is
+// absent by default, so backups and exports stay identical to before; set it to false to turn the feature off.
 function getPriorBalanceAmountForMonth(residentId, month) {
-    if (state.priorBalanceEnabled !== true) return 0;
+    if (state.priorBalanceEnabled === false) return 0;
     const adjustment = getPriorBalanceAdjustmentForMonth(residentId, month);
     const amount = Number(adjustment?.amount);
     return Number.isFinite(amount) && amount > 0 ? Math.round(amount * 100) / 100 : 0;

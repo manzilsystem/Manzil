@@ -191,6 +191,10 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
             <td>غير نقدي</td>
             <td>${fmtNum(row.amount)} ج.م</td>
         </tr>`).join('');
+    // The extra rows would push an A5 receipt onto a second page, so print tighter. Only when they exist.
+    const priorPrintStyle = priorRows.length
+        ? '@media print { .grid { margin:12px 0; gap:8px; } .field { padding:7px; } th,td { padding:7px 8px; } tr.status td { padding:5px 8px; } tr.status-head td { padding-top:12px; } .total { margin-top:10px; padding:10px; } footer { margin-top:12px; padding-top:8px; } header { padding-bottom:10px; } .notes { margin-top:10px; padding:8px; } }\n    '
+        : '';
     const priorTotalsHtml = priorRows.map(row => `<p class="prior-total" style="margin:10px 0 0;font-size:12px;color:var(--receipt-doc-muted)">${esc(receiptPriorBalanceMonthLine(row))}</p>`).join('');
     const monthStatus = receiptMonthStatus(receipt, resident);
     const statusCells = (cls, first, second, third) => `<tr class="status ${cls}"><td colspan="4"><div class="srow"><span>${first}</span><span>${second}</span><span>${third}</span></div></td></tr>`;
@@ -261,7 +265,7 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
             tbody tr:nth-last-child(-n+3):not(.closing-row) { break-after:avoid; page-break-after:avoid; }
         }
         @media print and (max-width:520px) { header { padding-bottom:12px; } .grid { margin:14px 0; gap:8px; } .field { padding:8px; } th,td { padding:8px 6px; } .notes { margin-top:10px; padding:8px; } .total { margin-top:12px; padding:12px; } footer { margin-top:14px; padding-top:10px; } }
-    </style>
+    ${priorPrintStyle}</style>
 </head>
 <body>
     <main class="receipt">
