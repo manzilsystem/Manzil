@@ -107,6 +107,7 @@ test('owner portal uses the effective subscription rate for the current month', 
         currentResidentId: 'resident-1',
         getCurrentMonth: () => 'نوفمبر 2026',
         getPaidAmountForMonth: () => 25,
+        getMonthlyDuePaidAmount: () => 25,
         getSubscriptionAmountForMonth: (item, month) => {
             requestedRate = { item, month };
             return 125;

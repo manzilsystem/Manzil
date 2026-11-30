@@ -50,6 +50,7 @@ function makeDashboard(period) {
             getCurrentMonth: () => current,
             getActiveBuildingMonths: () => [older, previous, current],
             getPaidAmountForMonth: () => 0,
+            getMonthlyDuePaidAmount: () => 0,
             ...digitHelpers, fmtNum: value => String(value),
             esc: value => String(value),
         },

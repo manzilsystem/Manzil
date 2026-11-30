@@ -799,8 +799,7 @@ function getAssistantMonthSummary(period, now = appNow()) {
             const due = typeof getMonthlyDueAmountForMonth === 'function'
                 ? Number(getMonthlyDueAmountForMonth(resident, label)) || 0 : grossDue;
             const paid = typeof getMonthlyDuePaidAmount === 'function'
-                ? Number(getMonthlyDuePaidAmount(resident.id, label)) || 0
-                : typeof getPaidAmountForMonth === 'function' ? Number(getPaidAmountForMonth(resident.id, label)) || 0 : 0;
+                ? Number(getMonthlyDuePaidAmount(resident.id, label)) || 0 : 0;
             const subscriptionPaid = typeof getPaidAmountForMonth === 'function'
                 ? Number(getPaidAmountForMonth(resident.id, label)) || 0 : 0;
             const settlement = typeof getSettlementAdjustmentForMonth === 'function'
@@ -925,9 +924,7 @@ function getAssistantResidentSnapshot(resident, now = appNow(), monthLabel = '')
         ? Number(getMonthlyDueAmountForMonth(resident, month)) || 0 : grossSubscription;
     const subscription = settlement ? monthlyDue : grossSubscription;
     const paid = typeof getMonthlyDuePaidAmount === 'function'
-        ? Number(getMonthlyDuePaidAmount(resident.id, month)) || 0
-        : typeof getPaidAmountForMonth === 'function'
-            ? Number(getPaidAmountForMonth(resident.id, month)) || 0 : 0;
+        ? Number(getMonthlyDuePaidAmount(resident.id, month)) || 0 : 0;
     const adjusted = Math.max(0, Math.round((grossSubscription - monthlyDue) * 100)) / 100;
     const settlementPaid = settlement && typeof getSettlementPaidAmount === 'function'
         ? Number(getSettlementPaidAmount(settlement.id)) || 0 : 0;
