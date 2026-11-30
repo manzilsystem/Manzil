@@ -13,6 +13,7 @@ const NOW = new Date('2026-11-20T10:00:00.000Z');
 function load(sent = {}, income = []) {
     const store = { 'manzil:default:arrears-reminders-sent': JSON.stringify(sent) };
     const sandbox = {
+        appDayKey: (now = new Date()) => now.toISOString().slice(0, 10),
         state: { buildingName: 'عمارة النور', income },
         localStorage: { getItem: key => (key in store ? store[key] : null), setItem: (key, value) => { store[key] = value; } },
         getCurrentMonth: () => 'نوفمبر 2026',

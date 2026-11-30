@@ -229,7 +229,7 @@ function readArrearsReminderSent() {
 
 function markArrearsReminderSent(residentId) {
     const sent = readArrearsReminderSent();
-    sent[residentId] = new Date().toISOString().slice(0, 10);
+    sent[residentId] = appDayKey();
     try { localStorage.setItem(getArrearsReminderSentKey(), JSON.stringify(sent)); } catch { /* storage full or blocked: the mark is only a convenience */ }
 }
 
@@ -243,7 +243,7 @@ const ARREARS_FOLLOWUP_DAYS = 3;
 function getArrearsReminderStatus(residentId, now = appNow()) {
     const last = readArrearsReminderSent()[residentId];
     if (!last) return { kind: 'none', days: 0, last: '' };
-    const todayKey = now.toISOString().slice(0, 10);
+    const todayKey = appDayKey(now);
     const days = Math.max(0, Math.round((Date.parse(todayKey) - Date.parse(last)) / 86400000));
     const paidSince = (Array.isArray(state.income) ? state.income : []).some(row =>
         row.residentId === residentId && String(row.date || '').slice(0, 10) > last);
@@ -267,7 +267,7 @@ function getArrearsFollowUps(report, now = appNow()) {
 }
 
 function arrearsReminderTodayKey() {
-    return new Date().toISOString().slice(0, 10);
+    return appDayKey();
 }
 
 function hasCustomReminderTemplate() {
