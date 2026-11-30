@@ -20,8 +20,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=c705893f36">
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
-    <link rel="stylesheet" href="css/tailwind.css?v=4343232898">
-    <link rel="stylesheet" href="css/style.css?v=f5692470c4">
+    <link rel="stylesheet" href="css/tailwind.css?v=189bfafcc1">
+    <link rel="stylesheet" href="css/style.css?v=7d81d35462">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -359,14 +359,14 @@
                 <div class="app-card p-4 rounded-3xl border space-y-3">
                     <div class="flex justify-between items-center">
                         <h4 class="font-bold text-xs flex items-center gap-1.5"><i class="fa-solid fa-money-bill-transfer text-emerald-400"></i> آخر التحصيلات</h4>
-                        <button onclick="switchTab('income')" class="text-xs text-indigo-400 font-bold hover:underline">الكل</button>
+                        <button onclick="switchTab('income')" class="text-xs text-indigo-400 font-bold hover:underline inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]">الكل</button>
                     </div>
                     <div id="recentIncomeList" class="space-y-2"></div>
                 </div>
                 <div class="app-card p-4 rounded-3xl border space-y-3">
                     <div class="flex justify-between items-center">
                         <h4 class="font-bold text-xs flex items-center gap-1.5"><i class="fa-solid fa-file-invoice-dollar text-rose-400"></i> آخر المصروفات</h4>
-                        <button onclick="switchTab('expenses')" class="text-xs text-indigo-400 font-bold hover:underline">الكل</button>
+                        <button onclick="switchTab('expenses')" class="text-xs text-indigo-400 font-bold hover:underline inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]">الكل</button>
                     </div>
                     <div id="recentExpenseList" class="space-y-2"></div>
                 </div>
@@ -2586,7 +2586,7 @@
                         <label for="subscriptionPriceSheetUniform" class="text-slate-400">تعبئة كل الشقق بقيمة واحدة</label>
                         <div class="flex gap-2">
                             <input type="number" id="subscriptionPriceSheetUniform" min="0" step="0.01" inputmode="decimal" placeholder="القيمة بالجنيه" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
-                            <button type="button" onclick="applySubscriptionPriceSheetUniform()" class="shrink-0 border border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10 px-3 rounded-xl text-xs font-bold transition">تعبئة الكل</button>
+                            <button type="button" onclick="applySubscriptionPriceSheetUniform()" class="shrink-0 min-h-[2.75rem] border border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10 px-3 rounded-xl text-xs font-bold transition">تعبئة الكل</button>
                         </div>
                     </div>
                 </div>
@@ -2950,11 +2950,11 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-efcf20d7a6"></script>
+    <script src="js/telemetry.js?v=manzil-710613496b"></script>
     <script src="js/state.js?v=cd3825dd9b"></script>
     <script src="js/access.js?v=2a8a8d1d07"></script>
     <script src="js/render.js?v=5812152fcd"></script>
-    <script src="js/crud.js?v=d15913d6fe"></script>
+    <script src="js/crud.js?v=c448a1ea7a"></script>
     <script src="js/notices.js?v=89e4564f8c"></script>
     <script src="js/push.js?v=e3c2daf123"></script>
     <!-- Chart.js for report visualizations (bundled locally) -->

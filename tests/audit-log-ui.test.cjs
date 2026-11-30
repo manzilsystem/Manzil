@@ -47,3 +47,12 @@ test('month and date inputs show Arabic text over the native field', () => {
     assert.match(src, /querySelectorAll\('input\[type="month"\], input\[type="date"\]'\)/);
     assert.match(css, /\.ar-date-label\s*\{[^}]*pointer-events:\s*none/);
 });
+
+test('batch B: tap targets, wrapped report descriptions and start-aligned amounts', () => {
+    const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
+    const crud = fs.readFileSync(path.join(root, 'js', 'crud.js'), 'utf8');
+    assert.doesNotMatch(css, /\.report-index-copy small \{[^}]*line-clamp/);
+    assert.match(css, /\.assistant-fab::before \{[^}]*inset-inline-start:\s*-2rem;\s*inset-inline-end:\s*0/);
+    assert.match(css, /#settingsModal \.settings-inline-action \{\s*min-height:\s*2\.75rem !important/);
+    assert.match(crud, /<div class="text-start shrink-0">\s*<p class="text-xs font-bold">\$\{formatSubscriptionAmount\(change\.newMonthlyAmount\)\}/);
+});

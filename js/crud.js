@@ -517,7 +517,7 @@ function buildResidentProfileHtml(resident) {
                     <p class="text-xs font-bold">${esc(String(change.effectiveMonth || '').slice(0, 7) || '—')}</p>
                     <p class="text-xs text-slate-500">${esc(formatDate(change.changedAt) || '—')}</p>
                 </div>
-                <div class="text-left shrink-0">
+                <div class="text-start shrink-0">
                     <p class="text-xs font-bold">${formatSubscriptionAmount(change.newMonthlyAmount)} ج.م</p>
                     <p class="text-xs text-slate-500">${change.previousMonthlyAmount == null ? 'قيمة تأسيسية' : 'بدلًا من ' + formatSubscriptionAmount(change.previousMonthlyAmount) + ' ج.م'}</p>
                 </div>

@@ -610,7 +610,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     padding: var(--space-55) var(--space-75); border: 1px solid var(--border-color);
     border-radius: var(--radius-70); background: var(--bg-input); color: var(--text-muted);
 }
-.report-index-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text-main); font-size: var(--font-72); }
+.report-index-search input { flex: 1; min-width: 0; padding-block: var(--space-65); margin-block: calc(var(--space-55) * -1); border: 0; background: transparent; color: var(--text-main); font-size: var(--font-72); }
 .report-index-search input::placeholder { color: var(--text-muted); }
 .report-index-clear, .report-index-empty-clear {
     padding: var(--space-none) var(--space-none) var(--space-15); border: 0; border-bottom: 1px solid var(--border-color);
@@ -691,7 +691,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     }
     .report-index-icon { inline-size: 2rem; block-size: 2rem; font-size: var(--font-85); }
     .report-index-copy { gap: var(--space-15); }
-    .report-index-copy small { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; line-height: var(--leading-140); }
+    .report-index-copy small { line-height: var(--leading-140); }
     .report-index-open, .report-index-badge { display: none; }
     .report-index-state { justify-self: end; }
     .report-index-group { gap: var(--space-45); }
@@ -3150,7 +3150,8 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     gap: var(--space-45);
 }
 #settingsModal .settings-inline-action {
-    min-height: auto !important;
+    min-height: 2.75rem !important;
+    min-width: 2.75rem;
     padding: var(--space-25) var(--space-55);
     border: 1px solid color-mix(in srgb, var(--settings-accent) 35%, transparent);
     border-radius: var(--radius-50);
@@ -5842,4 +5843,10 @@ html:has(> body[data-theme="light"]) { color-scheme: light; }
     .ar-date-native::-webkit-datetime-edit-month-field,
     .ar-date-native::-webkit-datetime-edit-day-field,
     .ar-date-native::-webkit-datetime-edit-year-field { color:transparent; background:transparent; }
+}
+
+/* The doorman peeks from the screen edge on phones. His hit area grows only toward the
+   off-screen edge and vertically, never inward over page content. */
+@media (max-width: 560px) {
+    .assistant-fab::before { content: ""; position: absolute; inset-block: calc(var(--space-60) * -1); inset-inline-start: -2rem; inset-inline-end: 0; }
 }
