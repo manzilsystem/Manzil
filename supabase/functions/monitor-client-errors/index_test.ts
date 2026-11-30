@@ -79,3 +79,11 @@ Deno.test('invalid JSON body returns 500 without leaking details', async () => {
   assertEquals(response.status, 500)
   assertEquals(await response.json(), { error: 'internal_server_error' })
 })
+
+Deno.test('safeEqual compares secrets without length shortcuts', async () => {
+  const { safeEqual } = await import('./index.ts')
+  assertEquals(safeEqual('abc', 'abc'), true)
+  assertEquals(safeEqual('abc', 'abd'), false)
+  assertEquals(safeEqual('abc', 'abcd'), false)
+  assertEquals(safeEqual('', 'a'), false)
+})
