@@ -53,3 +53,28 @@ test('integration harnesses replay the migration after its dependencies', () => 
     assert.match(atomic, /20261119232103_period_report_rpc\.sql[\s\S]*?20261120090000_period_report_method_share_fix\.sql[\s\S]*?20261126010000_settlement_counts_subscription_payments\.sql/);
     assert.match(tableGrants, /20261120090000_period_report_method_share_fix\.sql[\s\S]*?20261126010000_settlement_counts_subscription_payments\.sql/);
 });
+
+test('the prior balance migration is additive and every rewrite target matches the source exactly once', () => {
+    const prior = fs.readFileSync(path.join(root, 'supabase/migrations/20261130150000_prior_balance_adjustment.sql'), 'utf8');
+    assert.match(prior, /CHECK \(kind IN \('waiver', 'discount', 'settlement', 'prior_balance'\)\)/);
+    assert.match(prior, /DROP CONSTRAINT IF EXISTS resident_adjustments_kind_check/);
+    assert.match(prior, /CREATE UNIQUE INDEX IF NOT EXISTS resident_adjustments_one_prior_balance_per_month_idx[\s\S]*?\(building_id, resident_id, effective_month\)\s+WHERE kind = 'prior_balance'/);
+    assert.match(prior, /prior_balance_exceeds_due' USING ERRCODE = '22023'/);
+    assert.match(prior, /refusing an unsafe rewrite/);
+    assert.doesNotMatch(prior, /\b(GRANT|REVOKE|POLICY|DROP TABLE|DELETE FROM|UPDATE public)\b/i);
+    const olds = {};
+    for (const match of prior.matchAll(/v_(\w+)_old text := \$p\$([\s\S]*?)\$p\$/g)) olds[match[1]] = match[2];
+    assert.deepEqual(Object.keys(olds), ['kind', 'cap', 'r1', 'r2', 'r3', 'r4', 'r5']);
+    const count = (text, part) => text.split(part).length - 1;
+    ['kind', 'cap'].forEach(key => assert.equal(count(snapshotMigration, olds[key]), 1, key));
+    ['r1', 'r2', 'r3', 'r4', 'r5'].forEach(key => assert.equal(count(reportMigration, olds[key]), 1, key));
+    // Prior balance is never counted as collected cash.
+    assert.doesNotMatch(prior, /collected_cents\s*[+=]/);
+    assert.match(prior, /'priorBalanceCents'/);
+    const order = text => ['20261126010000_settlement', '20261130150000_prior_balance'].map(name => text.indexOf(name));
+    [atomic, tableGrants].forEach(text => {
+        const [settlement, priorAt] = order(text);
+        assert.ok(settlement > 0 && priorAt > settlement);
+    });
+    assert.match(tableGrants, /\\ir prior-balance\.integration\.sql/);
+});

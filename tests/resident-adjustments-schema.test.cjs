@@ -43,3 +43,10 @@ test('restore verification and CI cover the settlement ledger', () => {
     assert.match(atomicHarness, /\\ir \.\.\/supabase\/migrations\/20261106021427_resident_adjustments\.sql/);
     assert.match(pgIntegration, /resident_adjustments/);
 });
+
+test('the ledger accepts a prior_balance kind, one row per resident and month', () => {
+    const later = fs.readFileSync(path.join(root, 'supabase/migrations/20261130150000_prior_balance_adjustment.sql'), 'utf8');
+    assert.match(later, /ADD CONSTRAINT resident_adjustments_kind_check\s+CHECK \(kind IN \('waiver', 'discount', 'settlement', 'prior_balance'\)\)/);
+    assert.match(later, /resident_adjustments_one_prior_balance_per_month_idx/);
+    assert.match(atomicHarness, /20261130150000_prior_balance_adjustment\.sql/);
+});
