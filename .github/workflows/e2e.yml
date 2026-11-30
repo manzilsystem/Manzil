@@ -1,20 +1,11 @@
 name: Browser E2E
 
 on:
+  # No path filter on pull_request: every PR to main emits all four shard
+  # contexts, so they can be used as required checks without leaving
+  # docs-only or migration-only PRs pending.
   pull_request:
     branches: [main]
-    paths:
-      - "index.html"
-      - "css/**"
-      - "js/**"
-      - "icons/**"
-      - "manifest.json"
-      - "sw.js"
-      - "e2e/**"
-      - "playwright.config.js"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/e2e.yml"
   push:
     branches: [main]
     paths:
