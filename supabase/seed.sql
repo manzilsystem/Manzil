@@ -74,9 +74,12 @@ SET full_name = EXCLUDED.full_name,
     must_change_pin = EXCLUDED.must_change_pin,
     status = EXCLUDED.status;
 
+-- primary_manager_id is NOT NULL and checked by a deferred FK against the
+-- manager membership, so the building and its manager go in one transaction.
+BEGIN;
 INSERT INTO public.buildings (
     id, name, manager_name, manager_phone, default_subscription,
-    starting_balance, current_theme, state_version
+    starting_balance, current_theme, state_version, primary_manager_id
 )
 VALUES (
     '20000000-0000-4000-8000-000000000001',
@@ -86,7 +89,8 @@ VALUES (
     300,
     1000,
     'dark',
-    1
+    1,
+    '10000000-0000-4000-8000-000000000001'
 )
 ON CONFLICT (id) DO NOTHING;
 
@@ -96,6 +100,7 @@ VALUES
     ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002', 'owner'),
     ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000003', 'owner')
 ON CONFLICT (building_id, user_id) DO NOTHING;
+COMMIT;
 
 INSERT INTO public.residents (
     id, building_id, user_id, name, apartment_number, phone,

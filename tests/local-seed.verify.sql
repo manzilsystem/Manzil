@@ -50,11 +50,18 @@ END;
 $$;
 
 BEGIN;
-
-BEGIN;
 -- A second, unjoined building proves that membership scope is enforced across buildings.
-INSERT INTO public.buildings (id, name)
-VALUES ('20000000-0000-4000-8000-000000000002', 'مبنى عزل تجريبي');
+-- primary_manager_id is NOT NULL and checked by a deferred FK, so the building,
+-- its own manager account and that manager's membership are created together.
+INSERT INTO auth.users (id, aud, role)
+VALUES ('10000000-0000-4000-8000-000000000009', 'authenticated', 'authenticated');
+INSERT INTO public.profiles (id, full_name, status)
+VALUES ('10000000-0000-4000-8000-000000000009', 'مدير مبنى العزل', 'active')
+ON CONFLICT (id) DO UPDATE SET status = 'active';
+INSERT INTO public.buildings (id, name, primary_manager_id)
+VALUES ('20000000-0000-4000-8000-000000000002', 'مبنى عزل تجريبي', '10000000-0000-4000-8000-000000000009');
+INSERT INTO public.building_members (building_id, user_id, role)
+VALUES ('20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000009', 'manager');
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);

@@ -143,7 +143,72 @@ function renderSignupRequests(rows) {
 async function openSignupRequests() {
     if (typeof requireManager === 'function' && !requireManager()) return;
     openModal('signupRequestsModal');
-    await loadSignupRequests();
+    await Promise.all([loadBuildingManagers(), loadSignupRequests()]);
+}
+
+// ---- مديرو العمارة: مدير أساسي (محمي) ومدير مساعد (ممكن يتشال) ----
+const MANAGER_REMOVE_ERRORS = {
+    cannot_remove_primary: 'المدير الأساسي مينفعش يتشال.',
+    cannot_remove_last_manager: 'مينفعش تشيل آخر مدير في العمارة.',
+    target_not_a_manager: 'الشخص ده مش مدير. الملاك بيتديروا من الحساب والصلاحيات.',
+    not_a_member: 'المدير ده مش موجود في العمارة. حدّث القائمة.',
+    not_a_manager: 'مش مسموح لك تشيل مدير من العمارة دي.'
+};
+let buildingManagersBusy = false;
+
+function renderBuildingManagers(rows) {
+    const list = document.getElementById('buildingManagersList');
+    if (!list) return;
+    if (!rows.length) { list.innerHTML = '<p class="text-xs text-slate-500 text-center py-2">لا يوجد مديرون لعرضهم</p>'; return; }
+    list.innerHTML = rows.map(row => {
+        const label = row.is_primary ? 'مدير أساسي' : 'مدير مساعد';
+        const who = row.is_self ? `${esc(row.full_name || '—')} (أنت)` : esc(row.full_name || '—');
+        const remove = row.is_primary ? '' : `<button type="button" onclick="removeBuildingManager('${esc(row.user_id)}')" aria-label="إزالة ${esc(row.full_name || 'المدير')} من العمارة" class="shrink-0 min-h-11 px-3 rounded-xl border border-rose-500/40 text-rose-400 text-xs font-bold">${row.is_self ? 'اخرج من العمارة' : 'إزالة'}</button>`;
+        return `<div class="app-input border rounded-2xl p-3 flex items-center justify-between gap-2" data-manager-id="${esc(row.user_id)}">
+            <div class="min-w-0">
+                <p class="text-sm font-bold break-words">${who}</p>
+                <p class="text-xs text-slate-400"><span dir="ltr">${esc(row.phone || '—')}</span> · ${label}</p>
+            </div>${remove}
+        </div>`;
+    }).join('');
+}
+
+async function loadBuildingManagers() {
+    const list = document.getElementById('buildingManagersList');
+    if (!list) return;
+    list.innerHTML = '<p class="text-xs text-slate-500 text-center py-2">جاري التحميل...</p>';
+    const { data, error } = await supabaseClient.rpc('list_building_managers', { p_building_id: activeBuildingId });
+    if (error) { list.innerHTML = '<p class="text-xs text-rose-400 text-center py-2">تعذر تحميل المديرين.</p>'; return; }
+    buildingManagersCache = Array.isArray(data) ? data : [];
+    renderBuildingManagers(buildingManagersCache);
+}
+let buildingManagersCache = [];
+
+async function removeBuildingManager(userId) {
+    if (buildingManagersBusy) return;
+    const row = buildingManagersCache.find(item => String(item.user_id) === String(userId));
+    if (!row || row.is_primary) return;
+    const name = row.full_name || 'المدير';
+    const message = row.is_self
+        ? 'هتخرج من العمارة دي وهتفقد الوصول ليها. حسابك وبياناتك مش هيتمسحوا. متابعة؟'
+        : `${name} هيفقد الوصول للعمارة دي. حسابه وبياناته مش هيتمسحوا. متابعة؟`;
+    if (!confirm(message)) return;
+    buildingManagersBusy = true;
+    try {
+        const { data, error } = await supabaseClient.rpc('remove_building_member', { p_building_id: activeBuildingId, p_target_user: userId });
+        if (error || data?.ok !== true) {
+            toast(MANAGER_REMOVE_ERRORS[data?.error] || 'تعذر تنفيذ الإزالة. حدّث القائمة وحاول تاني.', 'error');
+        } else if (row.is_self) {
+            toast('خرجت من العمارة');
+            location.reload();
+            return;
+        } else {
+            toast(`تم إزالة ${name} من العمارة`);
+        }
+    } finally {
+        buildingManagersBusy = false;
+        await loadBuildingManagers();
+    }
 }
 
 async function loadSignupRequests() {
