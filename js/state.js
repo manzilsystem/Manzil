@@ -973,7 +973,10 @@ function getPriorBalanceAdjustmentForMonth(residentId, month) {
     ) || null;
 }
 
+// Prior-balance settlement stays off unless state.priorBalanceEnabled is true. The field is
+// absent by default so backups and exports stay identical to before.
 function getPriorBalanceAmountForMonth(residentId, month) {
+    if (state.priorBalanceEnabled !== true) return 0;
     const adjustment = getPriorBalanceAdjustmentForMonth(residentId, month);
     const amount = Number(adjustment?.amount);
     return Number.isFinite(amount) && amount > 0 ? Math.round(amount * 100) / 100 : 0;
@@ -986,6 +989,23 @@ function getMonthlyCashPaidAmount(residentId, month) {
     const cents = Math.round(getPaidAmountForMonth(residentId, month) * 100)
         + (settlement ? Math.round(getSettlementPaidAmount(settlement.id) * 100) : 0);
     return cents / 100;
+}
+
+// Most a prior balance can be for the month: the due after discounts, minus the cash and the
+// settlement payments already received, minus any other prior balance row. Never below 0.
+function getPriorBalanceMaxAmount(residentId, month, excludeAdjustmentId = '') {
+    const resident = (Array.isArray(state.residents) ? state.residents : []).find(item => item.id === residentId);
+    const monthKey = monthLabelToKey(month);
+    if (!resident || !monthKey) return 0;
+    const dueCents = Math.round(getMonthlyDueAmountForMonth(resident, month) * 100);
+    const cashCents = Math.round(getMonthlyCashPaidAmount(residentId, month) * 100);
+    const otherCents = (Array.isArray(state.adjustments) ? state.adjustments : []).reduce((sum, adjustment) => {
+        if (adjustment.residentId !== residentId || adjustment.effectiveMonth !== monthKey
+            || adjustment.kind !== 'prior_balance' || adjustment.id === excludeAdjustmentId) return sum;
+        const amount = Number(adjustment.amount);
+        return sum + (Number.isFinite(amount) && amount > 0 ? Math.round(amount * 100) : 0);
+    }, 0);
+    return Math.max(0, dueCents - cashCents - otherCents) / 100;
 }
 
 function getSettlementPaidAmount(adjustmentId, excludeIncomeId = '') {
@@ -1009,7 +1029,8 @@ function getSettlementRemainingAmount(adjustment, excludeIncomeId = '') {
     const month = monthKeyToLabel(String(adjustment.effectiveMonth || '').slice(0, 7));
     const subscriptionCents = Math.round(getPaidAmountForMonth(adjustment.residentId, month) * 100);
     const paidCents = Math.round(getSettlementPaidAmount(adjustment.id, excludeIncomeId) * 100);
-    return Math.max(0, totalCents - subscriptionCents - paidCents) / 100;
+    const priorCents = Math.round(getPriorBalanceAmountForMonth(adjustment.residentId, month) * 100);
+    return Math.max(0, totalCents - subscriptionCents - paidCents - priorCents) / 100;
 }
 
 function getMonthlyDueAmountForMonth(resident, month) {
@@ -1022,12 +1043,15 @@ function getMonthlyDueAmountForMonth(resident, month) {
 }
 
 function getMonthlyDuePaidAmount(residentId, month) {
+    // A prior balance is paid without cash, so it counts here and never in getMonthlyCashPaidAmount.
+    const priorCents = Math.round(getPriorBalanceAmountForMonth(residentId, month) * 100);
     const settlement = getSettlementAdjustmentForMonth(residentId, month);
-    if (!settlement) return getPaidAmountForMonth(residentId, month);
+    if (!settlement) return (Math.round(getPaidAmountForMonth(residentId, month) * 100) + priorCents) / 100;
     // Product rule (approved 2026-11-26): earlier subscription payments for the
     // month still count against the settled due; settlement payments add on top.
     const paidCents = Math.round(getPaidAmountForMonth(residentId, month) * 100)
-        + Math.round(getSettlementPaidAmount(settlement.id) * 100);
+        + Math.round(getSettlementPaidAmount(settlement.id) * 100)
+        + priorCents;
     return paidCents / 100;
 }
 

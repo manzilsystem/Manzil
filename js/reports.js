@@ -3398,7 +3398,10 @@ function _buildResidentStatement(residentId, purposeFilter = '') {
             : Math.max(0, rowDueCents - rowAdjustmentCents);
         // Product rule (approved 2026-11-26): on a settled month both the earlier
         // subscription payments and the settlement payments count against the due.
-        const rowPaidCents = settlement ? subscriptionPaidCents + settlementPaidCents : subscriptionPaidCents;
+        // A prior balance is paid without cash: it covers the due but is never part of a cash total.
+        const priorBalanceCents = isBilled && showDues && typeof getPriorBalanceAmountForMonth === 'function'
+            ? toCents(getPriorBalanceAmountForMonth(resident.id, month)) : 0;
+        const rowPaidCents = (settlement ? subscriptionPaidCents + settlementPaidCents : subscriptionPaidCents) + priorBalanceCents;
         const rowRemainingCents = Math.max(0, rowNetDueCents - rowPaidCents);
         dueCents += rowDueCents;
         adjustmentCents += rowAdjustmentCents;
@@ -3411,7 +3414,8 @@ function _buildResidentStatement(residentId, purposeFilter = '') {
             adjustmentCents: rowAdjustmentCents,
             settlementAmountCents,
             settlementPaidCents,
-            settlementRemainingCents: Math.max(0, settlementAmountCents - settlementPaidCents),
+            settlementRemainingCents: Math.max(0, settlementAmountCents - settlementPaidCents - priorBalanceCents),
+            priorBalanceCents,
             netDueCents: rowNetDueCents,
             paidCents: rowPaidCents,
             remainingCents: rowRemainingCents,

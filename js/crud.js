@@ -704,7 +704,7 @@ function openResidentStatementFromProfile(residentId) {
 
 let adjustmentResidentId = null;
 let editingAdjustmentId = null;
-const ADJUSTMENT_KIND_LABELS = { waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية' };
+const ADJUSTMENT_KIND_LABELS = { waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية', prior_balance: 'رصيد سابق' };
 const ADJUSTMENT_FORM_KINDS = ['waiver', 'discount', 'settlement'];
 
 function getAdjustmentKindLabel(kind) {
@@ -764,7 +764,8 @@ function updateAdjustmentDueHint() {
             ? Math.round(getSettlementPaidAmount(editingAdjustmentId) * 100) : 0;
         // Product rule (approved 2026-11-26): subscription payments no longer block a
         // settlement; they count toward it, so the agreement must at least cover them.
-        const collectedCents = settlementPaidCents + subscriptionPaidCents;
+        const priorBalanceCents = Math.round(getPriorBalanceAmountForMonth(resident.id, adjustmentMonthKeyToLabel(monthKey)) * 100);
+        const collectedCents = settlementPaidCents + subscriptionPaidCents + priorBalanceCents;
         const valid = !settlement && existingCents === 0
             && enteredCents > 0 && enteredCents >= collectedCents && enteredCents <= dueCents;
         hint.textContent = settlement
@@ -1008,7 +1009,8 @@ async function handleAdjustmentSubmit(event) {
             return;
         }
         // Earlier subscription payments count toward the agreement (approved 2026-11-26).
-        const minSettlementCents = editingSettlementPaidCents + subscriptionPaidCents;
+        const priorBalanceCents = Math.round(getPriorBalanceAmountForMonth(resident.id, adjustmentMonthKeyToLabel(monthKey)) * 100);
+        const minSettlementCents = editingSettlementPaidCents + subscriptionPaidCents + priorBalanceCents;
         if (amountCents < minSettlementCents || amountCents > dueCents) {
             toast(`مبلغ التسوية يجب أن يكون بين ${formatSubscriptionAmount(minSettlementCents / 100)} و${formatSubscriptionAmount(dueCents / 100)} ج.م.`, 'error');
             return;
@@ -1020,6 +1022,12 @@ async function handleAdjustmentSubmit(event) {
         }
         if (existingDiscounts + amountCents > dueCents) {
             toast(`مجموع الإعفاءات والتخفيضات يتجاوز مستحق الشهر (${formatSubscriptionAmount(dueCents / 100)} ج.م). `, 'error');
+            return;
+        }
+        // The month must still cover what was already paid, including a prior balance.
+        const priorBalanceCents = Math.round(getPriorBalanceAmountForMonth(resident.id, adjustmentMonthKeyToLabel(monthKey)) * 100);
+        if (priorBalanceCents > 0 && dueCents - existingDiscounts - amountCents < priorBalanceCents + subscriptionPaidCents) {
+            toast('الخصم يجعل المستحق أقل من الرصيد السابق والمدفوع نقدًا لهذا الشهر.', 'error');
             return;
         }
     }

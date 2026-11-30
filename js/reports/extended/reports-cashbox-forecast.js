@@ -135,8 +135,9 @@ function buildCashboxForecastReport(horizon = 3, now = null) {
     // وخُيّل للتوقع أن التحصيل أسوأ من الواقع.
     const paidForKey = key => residents.reduce((sum, resident) => {
         if (typeof isResidentActiveInMonth === 'function' && !isResidentActiveInMonth(resident, key)) return sum;
-        if (typeof getMonthlyDuePaidAmount === 'function') {
-            return sum + toCents(getMonthlyDuePaidAmount(resident.id, monthKeyToLabel(key)));
+        // Cash forecast: a prior balance never reaches the cashbox, so only cash counts here.
+        if (typeof getMonthlyCashPaidAmount === 'function') {
+            return sum + toCents(getMonthlyCashPaidAmount(resident.id, monthKeyToLabel(key)));
         }
         return sum + income
             .filter(payment => payment.residentId === resident.id &&
