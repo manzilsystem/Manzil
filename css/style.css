@@ -5788,3 +5788,19 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .sticky-modal-footer { flex: 0 0 auto; padding: var(--space-75) var(--space-125) calc(var(--space-75) + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--surface-edge, #33415566); background: inherit; }
 /* While a dialog is open, toasts sit in the free strip above it so they never cover its header or the focused field */
 body.modal-open #toastContainer { top: .5rem; }
+
+/* Tablet only (640-1023px): usable touch sizes. Phone and desktop are unchanged. */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  button[aria-label^="عرض إيصال"],
+  button[aria-label^="إرسال إيصال واتساب إلى"].text-emerald-400,
+  button.text-xs.text-indigo-400[onclick^="switchTab"],
+  button.text-xs[aria-label^="إرسال تذكير واتساب إلى"],
+  a.text-xs[aria-label^="الاتصال بـ"],
+  .icon-action,
+  footer a[href^="tel:"], #appCopyright a[href^="tel:"], .copyright-credit a[href^="tel:"],
+  #tab-dashboard button[onclick="openNoticeModal()"], #tab-dashboard button[onclick="shareNoticeToWhatsApp()"], #tab-dashboard button[onclick="copyNoticeToClipboard()"] {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 44px; min-height: 44px;
+  }
+  .cash-account-tag, .assistant-fab-greeting, nav[aria-label="التنقل الرئيسي"] .tab-btn span { font-size: 12px; }
+}
