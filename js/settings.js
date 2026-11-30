@@ -102,8 +102,8 @@ function renderSettingsWorkspaceSummary() {
     };
     setText('settingsSidebarBuilding', String(state.buildingName || '').trim() || 'عمارة بدون اسم');
     setText('settingsSidebarManager', String(state.managerName || '').trim() || 'لم يُحدَّد المدير');
-    setText('settingsSidebarFloors', floors || '—');
-    setText('settingsSidebarApartments', apartments || '—');
+    setText('settingsSidebarFloors', floors ? arabicCount(floors, FLOOR_FORMS) : '—');
+    setText('settingsSidebarApartments', apartments ? arabicCount(apartments, APARTMENT_FORMS) : '—');
     setText('settingsOverviewFloors', floors || '—');
     setText('settingsOverviewApartments', apartments || '—');
     setText('settingsOverviewMethods', methods || '—');
@@ -223,7 +223,7 @@ function renderSettingsOwnerAccess() {
     const needsAccountCount = residents.filter(resident => !resident.userId && Boolean(String(resident.phone || '').trim())).length;
     const missingPhoneCount = residents.filter(resident => !String(resident.phone || '').trim()).length;
     if (summary) {
-        summary.textContent = `${residents.length} شقة · ${linkedCount} حساب مرتبط · ${needsAccountCount} يحتاج إنشاء حساب · ${missingPhoneCount} بدون هاتف`;
+        summary.textContent = `${arabicCount(residents.length, APARTMENT_FORMS)} · ${arabicCount(linkedCount, { zero: 'لا حسابات مرتبطة', one: 'حساب مرتبط', two: 'حسابان مرتبطان', few: 'حسابات مرتبطة', many: 'حسابًا مرتبطًا' })} · ${fmtNum(needsAccountCount)} بحاجة لإنشاء حساب · ${fmtNum(missingPhoneCount)} بدون هاتف`;
     }
     const setStat = (id, value) => {
         const node = document.getElementById(id);
@@ -309,10 +309,7 @@ function syncPaymentMethodDetails() {
 
 /** عدد وسائل الدفع المفعّلة بصيغة عربية سليمة: 0، واحدة، اثنتان، 3-10 جمع، 11+ مفرد. */
 function enabledMethodsLabel(n) {
-    if (n === 0) return 'لا توجد طرق مفعّلة';
-    if (n === 1) return 'طريقة واحدة مفعّلة';
-    if (n === 2) return 'طريقتان مفعّلتان';
-    return n + (n <= 10 ? ' طرق مفعّلة' : ' طريقة مفعّلة');
+    return arabicCount(n, { zero: 'لا توجد طرق مفعّلة', one: 'طريقة واحدة مفعّلة', two: 'طريقتان مفعّلتان', few: 'طرق مفعّلة', many: 'طريقة مفعّلة' });
 }
 
 function renderSubscriptionRulePreview() {

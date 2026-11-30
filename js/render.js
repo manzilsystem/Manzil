@@ -229,7 +229,7 @@ function renderArrearsReport() {
         ], true),
         renderSheetBlock('ملخص المتأخرات', ['الشقة والمالك', 'التصنيف', 'الأشهر', 'أقدم تأخير', 'المديونية'], summaryRows, {
             empty: 'لا توجد متأخرات مطابقة للفلاتر.', numeric: [2, 4],
-            foot: ['الإجمالي', fmtNum(report.overdueResidents) + ' شقة', fmtNum(report.overdueMonths), '—', money(report.totalDebt)]
+            foot: ['الإجمالي', arabicCount(report.overdueResidents, APARTMENT_FORMS), fmtNum(report.overdueMonths), '—', money(report.totalDebt)]
         }),
         renderSheetBlock('تفاصيل الأشهر غير المسددة', ['الشقة والمالك', 'الشهر', 'مدة التأخير', 'المبلغ'], detailRows, {
             empty: 'لا توجد أشهر غير مسددة.', numeric: [3],

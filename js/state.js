@@ -3,6 +3,20 @@ const monthsNames = ['يناير','فبراير','مارس','أبريل','ماي
 
 function fmtNum(n) { return (Number(n) || 0).toLocaleString('en-US'); }
 
+/**
+ * Number + noun with correct Arabic agreement: 0, 1, 2, 3-10 (plural), 11+ (singular).
+ * forms = { zero, one, two, few, many }; `few` and `many` take the number as a prefix.
+ */
+function arabicCount(n, forms) {
+    const count = Number(n) || 0;
+    if (count === 0) return forms.zero;
+    if (count === 1) return forms.one;
+    if (count === 2) return forms.two;
+    return fmtNum(count) + ' ' + (count <= 10 ? forms.few : forms.many);
+}
+const APARTMENT_FORMS = { zero: 'لا توجد شقق', one: 'شقة واحدة', two: 'شقتان', few: 'شقق', many: 'شقة' };
+const FLOOR_FORMS = { zero: 'لا أدوار', one: 'دور واحد', two: 'دوران', few: 'أدوار', many: 'دورًا' };
+
 function toCents(value) {
     const amount = Number(value);
     return Number.isFinite(amount) ? Math.round(amount * 100) : 0;
