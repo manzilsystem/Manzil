@@ -29,6 +29,7 @@ function groupOwnerPaymentsIntoReceipts(residentId) {
                 groups.set(key, {
                     id: key,
                     reference,
+                    receiptNo: typeof receiptNumberFor === 'function' ? receiptNumberFor(match ? reference : payment.id) : null,
                     date: payment.date || '',
                     paymentMethod: payment.paymentMethod || '',
                     payments: []
@@ -56,6 +57,16 @@ function groupOwnerPaymentsIntoReceipts(residentId) {
             cashboxSummary: cashboxLabels.join('، ')
         };
     }).sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
+}
+
+// Stored number first (zero-padded), then the reference code that has always identified it.
+function receiptDisplayRef(receipt) {
+    const reference = String(receipt?.reference || '');
+    const number = Number(receipt?.receiptNo);
+    // Only the number is a display digit; the reference is a code and stays exactly as stored.
+    return Number.isInteger(number) && number > 0
+        ? `${toArabicDigits(String(number).padStart(4, '0'))} · ${reference}`
+        : reference;
 }
 
 // Months a receipt covers, shown on its closed summary line so the owner can
@@ -217,7 +228,7 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>إيصال ${esc(receipt.reference)} - Manzil</title>
+    <title>إيصال ${esc(receiptDisplayRef(receipt))} - Manzil</title>
     <style>
         :root {
             --receipt-doc-canvas: #f1f5f9;
@@ -264,13 +275,13 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
             h2 { break-after:avoid; page-break-after:avoid; }
             tbody tr:nth-last-child(-n+3):not(.closing-row) { break-after:avoid; page-break-after:avoid; }
         }
-        @media print and (max-width:520px) { header { padding-bottom:12px; } .grid { margin:14px 0; gap:8px; } .field { padding:8px; } th,td { padding:8px 6px; } .notes { margin-top:10px; padding:8px; } .total { margin-top:12px; padding:12px; } footer { margin-top:14px; padding-top:10px; } }
+        @media print { header { padding-bottom:10px; } .grid { grid-template-columns:repeat(3,minmax(0,1fr)); margin:10px 0; gap:6px; } .field { padding:6px; } .value { margin-top:3px; font-size:12px; } th,td { padding:6px 6px; } tr.status td { padding:4px 6px; } tr.status-head td { padding-top:10px; } .notes { margin-top:8px; padding:6px; } .total { margin-top:8px; padding:9px; } footer { margin-top:10px; padding-top:8px; line-height:1.6; } }
     ${priorPrintStyle}</style>
 </head>
 <body>
     <main class="receipt">
         <header>
-            <div><div class="brand">${esc(state.buildingName || 'Manzil')}</div><p class="number">رقم الإيصال: ${esc(receipt.reference)}</p></div>
+            <div><div class="brand">${esc(state.buildingName || 'Manzil')}</div><p class="number">رقم الإيصال: ${esc(receiptDisplayRef(receipt))}</p></div>
             <h1>إيصال استلام</h1>
         </header>
         <section class="grid">
@@ -411,7 +422,7 @@ function buildManagerReceiptPreview(receipt, resident) {
     const field = (label, value) => `<div class="app-input border rounded-xl p-2"><p class="text-xs text-slate-500">${esc(label)}</p><p class="mt-1 text-xs font-bold">${esc(value)}</p></div>`;
     return `
         <div class="flex items-start justify-between gap-3 border-b border-slate-700/60 pb-3">
-            <div><p class="text-sm font-bold">${esc(state.buildingName || 'Manzil')}</p><p class="text-xs text-slate-400 mt-1">رقم الإيصال: ${esc(receipt.reference)}</p></div>
+            <div><p class="text-sm font-bold">${esc(state.buildingName || 'Manzil')}</p><p class="text-xs text-slate-400 mt-1">رقم الإيصال: ${esc(receiptDisplayRef(receipt))}</p></div>
             <span class="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-1 text-xs font-bold text-emerald-300">إيصال استلام</span>
         </div>
         <div class="grid grid-cols-2 gap-2">
@@ -437,7 +448,7 @@ function openIncomeReceiptModal(incomeId) {
     }
     activeManagerReceipt = { residentId: found.resident.id, receiptId: found.receipt.id, incomeId };
     const subtitle = document.getElementById('incomeReceiptSubtitle');
-    if (subtitle) subtitle.textContent = `${found.receipt.reference} · ${found.resident.name}`;
+    if (subtitle) subtitle.textContent = `${receiptDisplayRef(found.receipt)} · ${found.resident.name}`;
     const content = document.getElementById('incomeReceiptContent');
     if (content) content.innerHTML = buildManagerReceiptPreview(found.receipt, found.resident);
     openModal('incomeReceiptModal');
@@ -533,7 +544,7 @@ function buildReceiptImagePlan(receipt, resident) {
         sections: ['header', 'body', 'footer'],
         buildingName: String(state.buildingName || 'Manzil'),
         title: 'إيصال استلام',
-        reference: String(receipt?.reference || '—'),
+        reference: toLatinDigits(withRawDigits(() => receiptDisplayRef(receipt))) || '—',
         fields: receiptImageFields(receipt, resident),
         items: (receipt?.payments || []).map(payment => ({
             purpose: ownerPaymentPurposeLabel(payment),
@@ -806,7 +817,7 @@ function renderOwnerPortal() {
             <details class="app-input border rounded-2xl p-3">
                 <summary class="cursor-pointer list-none flex items-center justify-between gap-3">
                     <span class="min-w-0">
-                        <strong class="block text-xs">إيصال رقم ${esc(receipt.reference)}</strong>
+                        <strong class="block text-xs">إيصال رقم ${esc(receiptDisplayRef(receipt))}</strong>
                         <span class="block text-xs text-slate-500 mt-1">${esc(ownerPortalDate(receipt.date) || '—')} · ${esc(getIncomePaymentMethodLabel(receipt.paymentMethod))}</span>
                         <span class="block text-xs text-slate-500 mt-0.5">${esc(ownerReceiptMonthsLabel(receipt))}</span>
                     </span>

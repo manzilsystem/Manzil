@@ -22,8 +22,6 @@ npx supabase secrets set \
   GROQ_API_KEY=... \
   GROQ_MODEL=qwen/qwen3.8-27b \
   GROQ_TRANSCRIBE_MODEL=whisper-large-v3-turbo \
-  GROQ_TTS_MODEL=canopylabs/orpheus-arabic-saudi \
-  GROQ_TTS_VOICE=abdullah \
   --project-ref musvcrkljccubwbcrtjs
 
 npx supabase functions deploy assistant-groq --project-ref musvcrkljccubwbcrtjs
