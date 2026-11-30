@@ -39,3 +39,11 @@ test('owner portal contrast and wrapping rules stay in place', () => {
     assert.match(access, /td:first-child, td:last-child \{\s*white-space:\s*nowrap/);
     assert.doesNotMatch(css, /#headerBuildingTitle[^}]*text-overflow:\s*ellipsis[^}]*\}\s*\n?\s*\/\* owner-wrap/);
 });
+
+test('month and date inputs show Arabic text over the native field', () => {
+    const src = fs.readFileSync(path.join(root, 'js', 'state.js'), 'utf8');
+    const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
+    assert.match(src, /Intl\.DateTimeFormat\('ar-EG-u-ca-gregory'/);
+    assert.match(src, /querySelectorAll\('input\[type="month"\], input\[type="date"\]'\)/);
+    assert.match(css, /\.ar-date-label\s*\{[^}]*pointer-events:\s*none/);
+});

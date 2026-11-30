@@ -5830,3 +5830,16 @@ html:has(> body[data-theme="light"]) { color-scheme: light; }
 [data-theme="light"] #ownerPortal [class*="bg-emerald-600/20"] { color: #065f46; }
 .owner-notification-read { opacity: var(--opacity-100); }
 .owner-notification-read > div:first-child > p, .owner-notification-read > p { opacity: var(--opacity-65); }
+
+/* حقول الشهر والتاريخ: النص العربي فوق الحقل الأصلي */
+.ar-date-field { position:relative; display:block; }
+.ar-date-label { position:absolute; inset:0; display:flex; align-items:center; pointer-events:none; color:var(--text-main); white-space:nowrap; overflow:hidden; }
+.ar-date-label.is-empty { color:var(--text-muted); }
+@supports selector(::-webkit-datetime-edit) {
+    .ar-date-native::-webkit-datetime-edit,
+    .ar-date-native::-webkit-datetime-edit-fields-wrapper,
+    .ar-date-native::-webkit-datetime-edit-text,
+    .ar-date-native::-webkit-datetime-edit-month-field,
+    .ar-date-native::-webkit-datetime-edit-day-field,
+    .ar-date-native::-webkit-datetime-edit-year-field { color:transparent; background:transparent; }
+}
