@@ -497,8 +497,24 @@ function getPaidAmountForMonth(residentId, month) {
     }, 0);
     return paidCents / 100;
 }
+// One canonical month label ("نوفمبر 2026") for every place a month string enters the app.
+// Folds the spellings people type (ابريل/اغسطس/اكتوبر without hamza, Arabic-Indic digits,
+// extra spaces) into the names in monthsNames. Anything it cannot read is returned trimmed.
+function normalizeMonthLabel(month) {
+    const text = String(month ?? '').trim()
+        .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x660))
+        .replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x6F0))
+        .replace(/\u0640/g, '');
+    const [rawName, year, ...rest] = text.split(/\s+/);
+    if (!rawName || rest.length || !/^\d{4}$/.test(year || '')) return text;
+    const name = rawName.replace(/[إآٱ]/g, 'أ');
+    const folded = value => value.replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي');
+    const index = monthsNames.findIndex(candidate => folded(candidate) === folded(name));
+    return index < 0 ? text : `${monthsNames[index]} ${year}`;
+}
+
 function monthLabelToKey(month) {
-    const [name, year] = String(month || '').trim().split(/\s+/);
+    const [name, year] = normalizeMonthLabel(month).split(/\s+/);
     const index = monthsNames.indexOf(name);
     if (index < 0 || !/^\d{4}$/.test(year || '')) return null;
     return `${year}-${String(index + 1).padStart(2, '0')}-01`;

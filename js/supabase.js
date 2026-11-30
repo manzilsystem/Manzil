@@ -259,13 +259,13 @@ function attachResidentSubscriptionHistory(residents, rateRows = [], changeRows 
 }
 
 function mapIncome(row) {
-    return { id: row.id, residentId: row.resident_id, amount: Number(row.amount) || 0, month: row.month, notes: row.notes || '', paymentMethod: row.payment_method || null, cashAccountCode: row.cash_account_code || 'main', purposeCode: supabaseIncomePurpose(row.purpose_code), settlementAdjustmentId: row.settlement_adjustment_id || null, date: row.paid_at };
+    return { id: row.id, residentId: row.resident_id, amount: Number(row.amount) || 0, month: normalizeMonthLabel(row.month), notes: row.notes || '', paymentMethod: row.payment_method || null, cashAccountCode: row.cash_account_code || 'main', purposeCode: supabaseIncomePurpose(row.purpose_code), settlementAdjustmentId: row.settlement_adjustment_id || null, date: row.paid_at };
 }
 
 function mapExpense(row) {
     return {
         id: row.id, title: row.title, amount: Number(row.amount) || 0,
-        category: row.category || 'أخرى', month: row.month, notes: row.notes || '',
+        category: row.category || 'أخرى', month: normalizeMonthLabel(row.month), notes: row.notes || '',
         cashAccountCode: row.cash_account_code || 'main', date: row.spent_at
     };
 }

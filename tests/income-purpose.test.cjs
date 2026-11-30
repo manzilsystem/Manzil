@@ -326,14 +326,25 @@ test('a distributed subscription payment cannot change its purpose', async () =>
 });
 
 test('income rows keep their purpose when read from the database', () => {
+    const stateApi = vm.runInNewContext(`${fs.readFileSync(path.join(root, 'js', 'state.js'), 'utf8')}\n({ normalizeMonthLabel })`, { Date }, { filename: 'js/state.js' });
     const sandbox = {
         window: { supabase: { createClient: () => ({}) } },
+        normalizeMonthLabel: stateApi.normalizeMonthLabel,
         console
     };
-    const api = vm.runInNewContext(`${supabaseSource}\n({ mapIncome })`, sandbox, { filename: 'js/supabase.js' });
+    const api = vm.runInNewContext(`${supabaseSource}\n({ mapIncome, mapExpense })`, sandbox, { filename: 'js/supabase.js' });
 
     assert.equal(api.mapIncome({ purpose_code: 'emergency' }).purposeCode, 'emergency');
     assert.equal(api.mapIncome({}).purposeCode, 'subscription');
+
+    // Income and expenses read from the database share one month spelling.
+    for (const spelled of ['ابريل 2026', 'أبريل  2026', 'أبريل ٢٠٢٦', 'إبريل 2026']) {
+        assert.equal(api.mapIncome({ month: spelled }).month, 'أبريل 2026', spelled);
+        assert.equal(api.mapExpense({ month: spelled }).month, 'أبريل 2026', spelled);
+    }
+    assert.equal(api.mapExpense({ month: 'اكتوبر 2026' }).month, 'أكتوبر 2026');
+    assert.equal(api.mapIncome({ month: 'مايو 2026' }).month, 'مايو 2026');
+    assert.equal(api.mapExpense({ month: '2026-05' }).month, '2026-05', 'unreadable labels are left as stored');
     assert.equal(api.mapIncome({ purpose_code: 'unknown' }).purposeCode, 'subscription');
     assert.match(supabaseSource, /purpose_code: supabaseIncomePurpose\(i\.purposeCode\)/);
 });
