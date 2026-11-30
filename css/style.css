@@ -5855,3 +5855,7 @@ html:has(> body[data-theme="light"]) { color-scheme: light; }
 @media (max-width: 560px) {
     .assistant-fab::before { content: ""; position: absolute; inset-block: calc(var(--space-60) * -1); inset-inline-start: -2rem; inset-inline-end: 0; }
 }
+
+/* Warning shown when the device clock is far from the server clock */
+#clockSkewWarning { position:sticky; top:0; z-index:var(--z-dropdown); display:flex; align-items:flex-start; gap:var(--space-75); justify-content:space-between; padding:var(--space-60) var(--space-90); font-size:var(--font-80); line-height:var(--leading-160); color:var(--text-main); background:var(--bg-card); border-bottom:2px solid var(--state-warning); box-shadow:0 .25rem 1rem var(--state-warning-soft); }
+#clockSkewWarning button { flex:none; min-width:2.75rem; min-height:2.75rem; font-size:var(--font-125); line-height:var(--leading-120); color:var(--text-main); background:transparent; border:0; cursor:pointer; }

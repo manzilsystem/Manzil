@@ -46,6 +46,7 @@ function createApp() {
     const sandbox = {
         state: { residents, defaultSubscription: 100 },
         monthsNames: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
+        appNow: () => new Date(),
         requireManager: () => true,
         APARTMENT_FORMS_OBLIQUE: { zero: 'لا توجد شقق', one: 'شقة واحدة', two: 'شقتين', few: 'شقق', many: 'شقة' },
         APARTMENT_FORMS: { zero: 'لا توجد شقق', one: 'شقة واحدة', two: 'شقتان', few: 'شقق', many: 'شقة' },

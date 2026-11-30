@@ -15,6 +15,7 @@ function loadNotices(extra = {}) {
     let confirmed = 0;
     const sandbox = {
         state: { buildingName: 'عمارة النور', reminderMessageTemplate: undefined },
+        appNow: () => new Date(),
         getCurrentMonth: () => 'نوفمبر ٢٠٢٦',
         fmtNum: n => (Number(n) || 0).toLocaleString('en-US'),
         fmtNumRaw: n => (Number(n) || 0).toLocaleString('en-US'),

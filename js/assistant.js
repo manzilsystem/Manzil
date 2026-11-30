@@ -141,7 +141,7 @@ function isValidAssistantIsoDate(value) {
     return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
 }
 
-function parseAssistantResidentCommand(raw, normalized, now = new Date(), targetResident = null) {
+function parseAssistantResidentCommand(raw, normalized, now = appNow(), targetResident = null) {
     const assistantLegacyResidentWord = '\u0633\u0627\u0643\u0646';
     const hasResidentWord = normalized.includes(assistantLegacyResidentWord) || /مالك/.test(normalized);
     const hasAddUnitCommand = /(?:اضف|ضيف|ادخل|إدخل)\s+(?:شقه|وحده)/.test(normalized);
@@ -253,7 +253,7 @@ function assistantFollowsResident(text) {
     return ASSISTANT_RESIDENT_FOLLOWUP.test(normalizeAssistantArabic(text));
 }
 
-function resolveAssistantPeriodWithContext(text, now = new Date()) {
+function resolveAssistantPeriodWithContext(text, now = appNow()) {
     if (!hasAssistantTimeHint(text) && assistantContext.period) return assistantContext.period;
     return resolveAssistantPeriod(text, now);
 }
@@ -555,12 +555,12 @@ function assistantApartmentCount(value, forms = ASSISTANT_APARTMENT_FORMS, raw =
     return count + ' ' + forms.many;
 }
 
-function getAssistantNowLabel(now = new Date()) {
+function getAssistantNowLabel(now = appNow()) {
     const names = getAssistantMonthNames();
     return `${names[now.getMonth()]} ${now.getFullYear()}`;
 }
 
-function resolveAssistantPeriod(text, now = new Date()) {
+function resolveAssistantPeriod(text, now = appNow()) {
     const names = getAssistantMonthNames();
     const normalized = replaceAssistantNumberWords(normalizeAssistantArabic(text))
         .replace(/(?:شقه|وحده|رقم)\s*20[0-9]{2}/g, ' ');
@@ -719,7 +719,7 @@ function getAssistantExpenseSnapshot(months) {
     return { rows, count: rows.length, cents, total: cents / 100, categories: categoryRows };
 }
 
-function getAssistantComparisonPeriods(period, now = new Date()) {
+function getAssistantComparisonPeriods(period, now = appNow()) {
     const names = getAssistantMonthNames();
     const makeYearPeriod = value => ({
         type: 'year', label: `سنة ${value}`, months: names.map(name => `${name} ${value}`), year: value
@@ -754,7 +754,7 @@ function assistantComparisonLine(label, current, previous) {
     return assistantRow(label, `${assistantMoney(current)} مقابل ${assistantMoney(previous)} · ${value}`, delta > 0 ? 'warn' : delta < 0 ? 'good' : '');
 }
 
-function buildAssistantComparisonAnswer(period, now = new Date()) {
+function buildAssistantComparisonAnswer(period, now = appNow()) {
     const periods = getAssistantComparisonPeriods(period, now);
     const currentIncome = getAssistantIncomeSnapshot(periods.current.months).total;
     const previousIncome = getAssistantIncomeSnapshot(periods.previous.months).total;
@@ -769,7 +769,7 @@ function buildAssistantComparisonAnswer(period, now = new Date()) {
     return { id: 'comparison', title: `مقارنة ${periods.current.label} و${periods.previous.label}`, html };
 }
 
-function getAssistantMonthSummary(period, now = new Date()) {
+function getAssistantMonthSummary(period, now = appNow()) {
     const monthLabels = Array.isArray(period?.months) && period.months.length
         ? period.months : [getAssistantNowLabel(now)];
     const month = monthLabels.length === 1 ? monthLabels[0] : (period?.label || getAssistantNowLabel(now));
@@ -914,7 +914,7 @@ function resolveAssistantResident(text) {
     return { resident: matches.length === 1 ? matches[0] : null, matches };
 }
 
-function getAssistantResidentSnapshot(resident, now = new Date(), monthLabel = '') {
+function getAssistantResidentSnapshot(resident, now = appNow(), monthLabel = '') {
     const month = monthLabel || getAssistantNowLabel(now);
     const grossSubscription = typeof getSubscriptionAmountForMonth === 'function'
         ? Number(getSubscriptionAmountForMonth(resident, month)) || 0
@@ -1373,7 +1373,7 @@ function assistantParsedAmount(text) {
     return null;
 }
 
-function parseAssistantOperationCommand(text, now = new Date()) {
+function parseAssistantOperationCommand(text, now = appNow()) {
     if (assistantIsOwner()) return null;
     const raw = String(text || '').trim();
     const normalized = normalizeAssistantArabic(raw);
@@ -1430,7 +1430,7 @@ function parseAssistantOperationCommand(text, now = new Date()) {
     return null;
 }
 
-function parseAssistantMutationCommand(text, now = new Date()) {
+function parseAssistantMutationCommand(text, now = appNow()) {
     if (assistantIsOwner()) return null;
     const raw = String(text || '').trim();
     const normalized = normalizeAssistantArabic(raw);
@@ -1801,7 +1801,7 @@ function assistantOperationFollowupPatch(text, operation) {
     const cashAccountCode = parseAssistantCashAccount(normalized);
     const amount = assistantParsedAmount(raw);
     const residentMatch = resolveAssistantResident(raw);
-    const period = resolveAssistantPeriod(raw, new Date());
+    const period = resolveAssistantPeriod(raw, appNow());
     const reason = parseAssistantOperationReason(raw);
     const hasReasonSignal = /(?:بسبب|علشان|عشان|السبب)/.test(normalized);
     const category = operation.type === 'expense' ? parseAssistantExpenseCategory(normalized) : ASSISTANT_OPERATION_CATEGORIES.other;
@@ -1840,7 +1840,7 @@ function assistantOperationFollowupPatch(text, operation) {
     return Object.keys(patch).length ? patch : null;
 }
 
-function mergeAssistantOperationFollowup(text, now = new Date()) {
+function mergeAssistantOperationFollowup(text, now = appNow()) {
     const previous = assistantOperationDraft;
     const patch = assistantOperationFollowupPatch(text, previous);
     if (!patch) return null;
@@ -1865,7 +1865,7 @@ function buildAssistantOperationChangeNote(previous, patch) {
     return changes.length ? `اتعدلت المسودة: ${changes.join('، ')}.` : '';
 }
 
-function buildAssistantOperationPreview(operation, now = new Date()) {
+function buildAssistantOperationPreview(operation, now = appNow()) {
     if (!operation) return null;
     if (assistantOperationContext || assistantMutationDraft || assistantResidentEntryDraft) {
         const context = assistantOperationContext;
@@ -2429,7 +2429,7 @@ function buildAssistantSummaryAnswer(period) {
     return { id: 'summary', title, html };
 }
 
-function buildAssistantChangeAlertsAnswer(period, now = new Date()) {
+function buildAssistantChangeAlertsAnswer(period, now = appNow()) {
     const periods = getAssistantComparisonPeriods(period, now);
     const currentIncomeSnapshot = getAssistantIncomeSnapshot(periods.current.months);
     const previousIncomeSnapshot = getAssistantIncomeSnapshot(periods.previous.months);
@@ -2497,7 +2497,7 @@ function buildAssistantChangeAlertsAnswer(period, now = new Date()) {
     return { id: 'change_alerts', title, html, followUpQueries };
 }
 /** Morning brief for the manager: this month's collection, late apartments, reminders ready and the cash total. Read-only, computed locally. */
-function buildAssistantMorningBriefAnswer(now = new Date()) {
+function buildAssistantMorningBriefAnswer(now = appNow()) {
     const monthLabel = getAssistantNowLabel(now);
     const summary = getAssistantMonthSummary({ type: 'month', label: monthLabel, months: [monthLabel] }, now);
     const cash = getAssistantCashSnapshot();
@@ -2522,7 +2522,7 @@ function buildAssistantMorningBriefAnswer(now = new Date()) {
 let assistantMorningBriefDay = '';
 
 /** Shows the brief once per day the first time the manager opens the chat. */
-function maybeAppendAssistantMorningBrief(now = new Date()) {
+function maybeAppendAssistantMorningBrief(now = appNow()) {
     if (!assistantCanWrite()) return false;
     const day = now.toISOString().slice(0, 10);
     if (assistantMorningBriefDay === day) return false;
@@ -2595,7 +2595,7 @@ function assistantShareArrearsWhatsApp() {
 const ASSISTANT_UPCOMING_WINDOW_DAYS = 7;
 
 /** Apartments that still owe a month which is not overdue yet (due within the window, or inside the grace period). */
-function getAssistantUpcomingDuesSnapshot(now = new Date(), windowDays = ASSISTANT_UPCOMING_WINDOW_DAYS) {
+function getAssistantUpcomingDuesSnapshot(now = appNow(), windowDays = ASSISTANT_UPCOMING_WINDOW_DAYS) {
     const names = getAssistantMonthNames();
     const labels = [0, 1].map(offset => {
         const d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
@@ -2632,7 +2632,7 @@ function assistantDaysLeftLabel(daysLeft) {
     return `يستحق بعد ${assistantNumber(daysLeft)} أيام`;
 }
 
-function buildAssistantUpcomingDuesAnswer(now = new Date()) {
+function buildAssistantUpcomingDuesAnswer(now = appNow()) {
     const snapshot = getAssistantUpcomingDuesSnapshot(now);
     let html = '';
     if (!snapshot.items.length) {
@@ -2687,7 +2687,7 @@ function buildAssistantCashAnswer() {
     return { id: 'cashbox', title, html };
 }
 
-function buildAssistantResidentAnswer(resident, now = new Date(), period = null) {
+function buildAssistantResidentAnswer(resident, now = appNow(), period = null) {
     const monthLabel = period && period.type === 'month' && period.label
         ? period.label
         : (period && Array.isArray(period.months) && period.months.length === 1 ? period.months[0] : '');
@@ -2755,7 +2755,7 @@ function buildAssistantResidentReceiptsAnswer(resident, period) {
 
 // What was recorded today (device date). Never guesses: no rows means "nothing recorded yet".
 /** Day window for "النهارده / امبارح / الاسبوع ده": exact dates from the saved rows, never a whole month. */
-function parseAssistantDayWindow(rawText, now = new Date()) {
+function parseAssistantDayWindow(rawText, now = appNow()) {
     const normalized = normalizeAssistantArabic(rawText || '');
     const startOfDay = (offset = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset).getTime();
     if (/امبارح/.test(normalized)) return { key: 'yesterday', word: 'امبارح', start: startOfDay(-1), end: startOfDay(0) };
@@ -2763,7 +2763,7 @@ function parseAssistantDayWindow(rawText, now = new Date()) {
     return { key: 'today', word: 'النهارده', start: startOfDay(0), end: startOfDay(1) };
 }
 
-function buildAssistantTodayIncomeAnswer(now = new Date(), rawText = '') {
+function buildAssistantTodayIncomeAnswer(now = appNow(), rawText = '') {
     const window = parseAssistantDayWindow(rawText, now);
     const inWindow = value => {
         const time = new Date(value || 0).getTime();
@@ -2780,7 +2780,7 @@ function buildAssistantTodayIncomeAnswer(now = new Date(), rawText = '') {
     return { id: 'today_income', title, html };
 }
 
-function buildAssistantWindowExpensesAnswer(now = new Date(), rawText = '') {
+function buildAssistantWindowExpensesAnswer(now = appNow(), rawText = '') {
     const window = parseAssistantDayWindow(rawText, now);
     const rows = (Array.isArray(state.expenses) ? state.expenses : []).filter(row => {
         const time = new Date(row.date || 0).getTime();
@@ -2797,7 +2797,7 @@ function buildAssistantWindowExpensesAnswer(now = new Date(), rawText = '') {
 
 
 // Late apartments reminded 3+ days ago with nothing paid since. Numbers come from the saved reminders and payments.
-function buildAssistantReminderFollowUpAnswer(now = new Date()) {
+function buildAssistantReminderFollowUpAnswer(now = appNow()) {
     const title = 'متابعة التذكيرات';
     if (typeof buildArrearsReport !== 'function' || typeof getArrearsFollowUps !== 'function') {
         return { id: 'reminder_followup', title, html: assistantNote('متابعة التذكيرات مش متاحة دلوقتي.') };
@@ -2859,7 +2859,7 @@ function buildAssistantAgedArrearsAnswer(minMonths) {
 }
 
 /** Who paid this month and how much of the due amount is collected, from the same month engine as the summary. */
-function buildAssistantCollectionStatusAnswer(period, now = new Date()) {
+function buildAssistantCollectionStatusAnswer(period, now = appNow()) {
     const summary = getAssistantMonthSummary(period, now);
     const title = `موقف التحصيل · ${summary.month}`;
     if (!(summary.dueTotal > 0)) {
@@ -3071,7 +3071,7 @@ function openAssistantReports(reportTab = 'landlord') {
     return true;
 }
 
-function parseAssistantReportRequest(raw, now = new Date()) {
+function parseAssistantReportRequest(raw, now = appNow()) {
     if (assistantIsOwner()) return null;
     const normalized = normalizeAssistantArabic(raw);
     const period = resolveAssistantPeriodWithContext(raw, now);
@@ -3155,7 +3155,7 @@ function closeAssistantForNavigation() {
     closeModal('assistantModal');
     return !assistantModalIsOpen();
 }
-function buildAssistantReportsAnswer(request = null, now = new Date()) {
+function buildAssistantReportsAnswer(request = null, now = appNow()) {
     const period = request?.period || resolveAssistantPeriod('');
     if (request && request.tab === 'expenses') {
         const answer = buildAssistantExpensesAnswer(period);
@@ -3298,7 +3298,7 @@ function assistantDateLabel(value) {
     return typeof formatDate === 'function' ? String(formatDate(value) || '') : String(value);
 }
 
-function assistantDueRows(monthLabel, outstanding, now = new Date()) {
+function assistantDueRows(monthLabel, outstanding, now = appNow()) {
     if (typeof getSubscriptionDueDeadline !== 'function') return '';
     const deadline = getSubscriptionDueDeadline(monthLabel);
     if (!deadline) return '';
@@ -3320,7 +3320,7 @@ function buildAssistantOwnerMissingAnswer() {
     };
 }
 
-function buildAssistantOwnerBillAnswer(period, now = new Date()) {
+function buildAssistantOwnerBillAnswer(period, now = appNow()) {
     const resident = assistantOwnerResident();
     if (!resident) return buildAssistantOwnerMissingAnswer();
     const month = period && period.type === 'month' ? period.label : getAssistantNowLabel(now);
@@ -3343,7 +3343,7 @@ function buildAssistantOwnerBillAnswer(period, now = new Date()) {
     return { id: 'my_bill', title: `حسابك · ${month}`, html };
 }
 
-function buildAssistantOwnerReceiptsAnswer(period, now = new Date()) {
+function buildAssistantOwnerReceiptsAnswer(period, now = appNow()) {
     const resident = assistantOwnerResident();
     if (!resident) return buildAssistantOwnerMissingAnswer();
     const allowed = period && period.type !== 'all' && Array.isArray(period.months) ? new Set(period.months) : null;
@@ -3390,7 +3390,7 @@ function buildAssistantOwnerLastPaymentAnswer() {
     return { id: 'my_receipts', title, html };
 }
 
-function buildAssistantOwnerDueAnswer(now = new Date()) {
+function buildAssistantOwnerDueAnswer(now = appNow()) {
     const resident = assistantOwnerResident();
     if (!resident) return buildAssistantOwnerMissingAnswer();
     const month = getAssistantNowLabel(now);
@@ -3485,7 +3485,7 @@ function buildAssistantManagerContactAnswer() {
     return { id: 'contact', title: 'تواصل مع المدير', html };
 }
 
-function buildAssistantOwnerApartmentAnswer(now = new Date()) {
+function buildAssistantOwnerApartmentAnswer(now = appNow()) {
     const resident = assistantOwnerResident();
     if (!resident) return buildAssistantOwnerMissingAnswer();
     const month = getAssistantNowLabel(now);
@@ -3501,7 +3501,7 @@ function buildAssistantOwnerApartmentAnswer(now = new Date()) {
     return { id: 'my_apartment', title: 'بيانات شقتك', html };
 }
 
-function buildAssistantOwnerAdjustmentsAnswer(period, now = new Date()) {
+function buildAssistantOwnerAdjustmentsAnswer(period, now = appNow()) {
     const resident = assistantOwnerResident();
     if (!resident) return buildAssistantOwnerMissingAnswer();
     const allowed = new Set(period && Array.isArray(period.months) ? period.months : []);
@@ -3682,7 +3682,7 @@ function assistantIsNoticePublishRequest(text) {
     return /^(?:انشر|نشر|اكد نشر|اكد الاعلان|اعتمد الاعلان)(?: الاعلان)?$/.test(normalizeAssistantArabic(text));
 }
 
-function answerOwnerAssistantQuery(text, now = new Date()) {
+function answerOwnerAssistantQuery(text, now = appNow()) {
     const plan = buildAssistantQueryPlan(text, now);
     if (plan.scopeReason === 'foreign-unit') {
         return withAssistantAnswerMeta(buildAssistantForeignUnitAnswer(), plan.period, null, text);
@@ -3694,7 +3694,7 @@ function assistantHeroHtml() {
     return `<img class="assistant-hero" src="${ASSISTANT_HERO_SRC}" alt="" width="74" height="74" decoding="async">`;
 }
 
-function buildAssistantGreetingHtml(now = new Date()) {
+function buildAssistantGreetingHtml(now = appNow()) {
     if (assistantDataSavePending()) return buildAssistantPendingSaveAnswer().html;
     if (assistantIsOwner()) return buildAssistantOwnerGreetingHtml(now);
     const month = getAssistantNowLabel(now);
@@ -3715,7 +3715,7 @@ function buildAssistantGreetingHtml(now = new Date()) {
     return html;
 }
 
-function buildAssistantOwnerGreetingHtml(now = new Date()) {
+function buildAssistantOwnerGreetingHtml(now = appNow()) {
     if (assistantDataSavePending()) return buildAssistantPendingSaveAnswer().html;
     const resident = assistantOwnerResident();
     const hello = `أهلاً ${assistantGreetingAddress()}، أنا <strong>${assistantEscape(ASSISTANT_NAME)}</strong> بواب العمارة.`;
@@ -3779,7 +3779,7 @@ function detectAssistantCompoundIntents(normalized) {
         }, []);
 }
 
-function buildAssistantQueryPlan(text, now = new Date()) {
+function buildAssistantQueryPlan(text, now = appNow()) {
     const normalized = normalizeAssistantArabic(text);
     const role = assistantIsOwner() ? 'owner' : 'manager';
     if (role === 'owner') {
@@ -3840,7 +3840,7 @@ function buildAssistantQueryPlan(text, now = new Date()) {
     };
 }
 
-function answerAssistantQuery(text, now = new Date()) {
+function answerAssistantQuery(text, now = appNow()) {
     if (!['manager', 'owner'].includes(currentUserRole)) {
         return { id: 'access-denied', title: 'غير مصرح', html: assistantNote('المساعد متاح للمدير والمالك فقط.') };
     }

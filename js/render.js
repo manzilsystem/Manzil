@@ -322,7 +322,7 @@ function getDashboardPeriod() {
     return ['current', 'last6'].includes(value) ? value : 'all';
 }
 function getDashboardPeriodMonths(period = getDashboardPeriod()) {
-    const cursor = new Date();
+    const cursor = appNow();
     cursor.setDate(1);
     const count = period === 'current' ? 1 : 6;
     const months = [];

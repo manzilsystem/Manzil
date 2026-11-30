@@ -20,7 +20,7 @@ function loadMappingHelpers() {
     }
     return vm.runInNewContext(
         mappingSource + '\n({ mapResident, attachResidentSubscriptionHistory })',
-        { Date: FixedDate },
+        { Date: FixedDate, appNow: () => new FixedDate() },
         { filename: 'js/supabase.js' }
     );
 }

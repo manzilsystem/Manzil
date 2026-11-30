@@ -248,7 +248,7 @@ function insightsCurrentKey(now) {
     return monthLabelToKey(getCurrentMonth());
 }
 
-function buildPayerBehaviorReport(residentFilter = '', now = new Date()) {
+function buildPayerBehaviorReport(residentFilter = '', now = appNow()) {
     const currentKey = insightsCurrentKey(now);
     if (!currentKey) return null;
     const income = Array.isArray(state.income) ? state.income : [];
