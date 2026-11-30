@@ -2709,6 +2709,20 @@ test('reminder command audit: personal reminders and unknown apartments are answ
     assert.equal(api.answerAssistantQuery('ذكر كل المتأخرين', NOW).id, 'reminder-open-request');
 });
 
+test('a manager who says he wants to send a reminder gets the reminder list, not a numbers card', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    for (const [query, expected] of [
+        ['عايز أبعت تذكير لشقة 7', 'r2'],
+        ['عاوز ابعت تذكير للمتأخرين', ''],
+        ['محتاج تذكير شقة 7', 'r2'],
+        ['ينفع أبعت تذكير لكل المتأخرين', '']
+    ]) {
+        const answer = api.answerAssistantQuery(query, NOW);
+        assert.equal(answer.id, 'reminder-open-request', query);
+        assert.equal(answer.reminderRequest?.residentId, expected, query);
+    }
+});
+
 test('manager spend and collection questions in slang answer instead of opening a draft', () => {
     for (const [query, expected] of [
         ['صرفنا كام الشهر اللي فات', 'إجمالي المصروفات'],

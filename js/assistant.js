@@ -1201,7 +1201,7 @@ function assistantNote(text) {
 function parseAssistantReminderCommand(text) {
     if (!assistantCanWrite()) return null;
     const normalized = replaceAssistantNumberWords(normalizeAssistantArabic(String(text || '')));
-    if (!/^(?:(?:ابعت|ابعتلي|ارسل|بعت|جهز|جهزلي|جهز لي)\s+)?(?:تذكير|تذكيرات|ذكر|ذكرني|فكرني)(?:\s|$)/.test(normalized)) return null;
+    if (!/^(?:(?:عايز|عاوز|محتاج|ممكن|ينفع)\s+)?(?:(?:ابعت|ابعتلي|ارسل|بعت|جهز|جهزلي|جهز لي)\s+)?(?:تذكير|تذكيرات|ذكر|ذكرني|فكرني)(?:\s|$)/.test(normalized)) return null;
     // "ذكرني بكره..." is a reminder for the manager himself, not for residents. The app has no personal reminders yet.
     if (/^(?:ذكرني|فكرني)(?:\s|$)/.test(normalized)) return { personal: true };
     if (/(?:المتاخرين|المتاخرات|الكل|كل الشقق|كل المتاخر)/.test(normalized) && !/(?:شقه|وحده)\s*\d/.test(normalized)) return { residentId: '' };
