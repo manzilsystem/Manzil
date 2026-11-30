@@ -22,6 +22,8 @@ module.exports = {
     phoneProblemText: ctx.phoneProblemText,
     findPhoneDuplicates: ctx.findPhoneDuplicates,
     fmtNumDisplay: ctx.fmtNum,
+    // Sandboxes only need the current time; the Cairo/server clock logic has its own tests.
+    appNow: () => new Date(),
     // The sandboxes stub fmtNum, so the document wrapper only needs to run the builder.
     withRawDigits: build => build()
 };

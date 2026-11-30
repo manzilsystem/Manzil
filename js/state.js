@@ -384,7 +384,85 @@ function confirmRecordDeletion(label) {
 }
 
 function formatDate(iso) { if (!iso) return ''; try { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('ar-EG',{year:'numeric',month:'short',day:'numeric'}); } catch(e){ return ''; } }
-function getCurrentMonth() { const d = new Date(); return `${monthsNames[d.getMonth()]} ${d.getFullYear()}`; }
+/* Current time for every month, arrears and due-date calculation. The device clock is not trusted:
+   the date is read in Africa/Cairo whatever the device timezone is, and when the device clock is
+   far from the server clock (Date header of a Supabase response) the server time is used instead.
+   The returned Date carries the Cairo wall clock in its local fields, so getFullYear, getMonth and
+   getDate keep working with the month deadlines built from new Date(year, month, day). */
+const APP_TIME_ZONE = 'Africa/Cairo';
+const CLOCK_SKEW_LIMIT_MS = 5 * 60 * 1000;
+let clockOffsetMs = 0;
+const CAIRO_CLOCK_FORMAT = new Intl.DateTimeFormat('en-GB', { timeZone: APP_TIME_ZONE, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+
+/** @param {number} [instantMs] real instant; defaults to the corrected device clock */
+function appNow(instantMs) {
+    const instant = Number.isFinite(instantMs) ? Number(instantMs) : new Date().getTime() + clockOffsetMs;
+    /** @type {Record<string, number>} */
+    const p = {};
+    CAIRO_CLOCK_FORMAT.formatToParts(new Date(instant)).forEach(part => { if (part.type !== 'literal') p[part.type] = Number(part.value); });
+    return new Date(p.year, p.month - 1, p.day, p.hour, p.minute, p.second, ((instant % 1000) + 1000) % 1000);
+}
+
+/** Sets the offset between the server and the device. Differences under the limit are ignored. */
+function applyServerClock(serverMs, deviceMs) {
+    const skew = Number(serverMs) - Number(deviceMs);
+    const next = Number.isFinite(skew) && Math.abs(skew) > CLOCK_SKEW_LIMIT_MS ? skew : 0;
+    const changed = next !== clockOffsetMs;
+    clockOffsetMs = next;
+    renderClockSkewWarning();
+    return changed;
+}
+
+function renderClockSkewWarning() {
+    if (typeof document === 'undefined' || !document.body) return;
+    let bar = document.getElementById('clockSkewWarning');
+    if (!clockOffsetMs) { bar?.remove(); return; }
+    const minutes = Math.round(Math.abs(clockOffsetMs) / 60000);
+    const amount = minutes >= 2880 ? `${fmtNum(Math.round(minutes / 1440))} يوم` : minutes >= 120 ? `${fmtNum(Math.round(minutes / 60))} ساعة` : `${fmtNum(minutes)} دقيقة`;
+    const direction = clockOffsetMs > 0 ? 'متأخرة' : 'متقدمة';
+    if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'clockSkewWarning';
+        bar.setAttribute('role', 'alert');
+        document.body.prepend(bar);
+    }
+    bar.innerHTML = '';
+    const text = document.createElement('span');
+    text.textContent = `ساعة جهازك ${direction} عن الوقت الحقيقي بحوالي ${amount}. الحساب بالوقت الصحيح، وصحّح التاريخ والوقت في الجهاز.`;
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'إغلاق');
+    close.textContent = '×';
+    close.addEventListener('click', () => bar.remove());
+    bar.append(text, close);
+}
+
+/** Reads the server time from the Date header of a Supabase response (PostgREST exposes it to the browser).
+    Only runs with a signed-in session: the request is then a normal 200, never a 401 in the console. */
+async function syncServerClock(accessToken) {
+    const token = accessToken || (typeof activeSession !== 'undefined' && activeSession?.access_token) || '';
+    if (!token || typeof fetch !== 'function' || typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_PUBLISHABLE_KEY === 'undefined') return false;
+    try {
+        const sent = new Date().getTime();
+        const response = await fetch(`${SUPABASE_URL}/rest/v1/profiles?select=id&limit=0`, { method: 'HEAD', cache: 'no-store', headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` } });
+        const received = new Date().getTime();
+        const header = response.headers.get('date');
+        const serverMs = header ? Date.parse(header) : NaN;
+        if (!Number.isFinite(serverMs)) return false;
+        // The header has one-second resolution; compare it with the middle of the round trip.
+        const changed = applyServerClock(serverMs + 500, (sent + received) / 2);
+        if (changed && typeof renderAll === 'function') renderAll();
+        return true;
+    } catch (_error) {
+        return false;
+    }
+}
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('DOMContentLoaded', () => { setInterval(() => syncServerClock(), 30 * 60 * 1000); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncServerClock(); });
+}
+
+function getCurrentMonth() { const d = appNow(); return `${monthsNames[d.getMonth()]} ${d.getFullYear()}`; }
 
 function formatApartmentLabel(value) {
     const raw = String(value ?? '').trim();
@@ -575,7 +653,7 @@ function getSubscriptionDueDeadline(monthLabel) {
     return Number.isNaN(deadline.getTime()) ? null : deadline;
 }
 
-function isSubscriptionMonthOverdue(monthLabel, now = new Date()) {
+function isSubscriptionMonthOverdue(monthLabel, now = appNow()) {
     const deadline = getSubscriptionDueDeadline(monthLabel);
     const current = now instanceof Date ? now : new Date(now);
     return Boolean(deadline && Number.isFinite(current.getTime()) && current >= deadline);
@@ -594,7 +672,7 @@ function getSubscriptionDueDate(monthLabel) {
 
 // Overdue days are counted from the month label plus the due day plus the grace
 // period (never from the payment date), so every screen shows the same figure.
-function getSubscriptionOverdueDays(monthLabel, now = new Date()) {
+function getSubscriptionOverdueDays(monthLabel, now = appNow()) {
     const deadline = getSubscriptionDueDeadline(monthLabel);
     const current = now instanceof Date ? now : new Date(now);
     if (!deadline || !Number.isFinite(current.getTime()) || current < deadline) return 0;
@@ -954,7 +1032,7 @@ function calculateCumulativeDebt(residentId) {
     if (!startKey) return { count: 0, totalDebt: 0, unpaidMonths: [], unpaidMonthDetails: [], daysOverdue: 0, oldestMonth: null };
     const [startYear, startMonth] = startKey.split('-').map(Number);
     const cursor = new Date(startYear, startMonth - 1, 1);
-    const now = new Date();
+    const now = appNow();
     const allMonths = [];
     while (cursor <= now) { allMonths.push(`${monthsNames[cursor.getMonth()]} ${cursor.getFullYear()}`); cursor.setMonth(cursor.getMonth()+1); }
     const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -1181,7 +1259,7 @@ function getActiveBuildingMonths() {
 
 function getRecentMonthLabels(count = 12) {
     const total = Math.max(1, Number(count) || 1);
-    const cursor = new Date();
+    const cursor = appNow();
     cursor.setDate(1);
     const labels = [];
     for (let offset = 0; offset < total; offset += 1) {
@@ -1199,7 +1277,7 @@ function getBuildingMonthOptions(count = 12) {
 // dated to next month (e.g. a December expense logged in late November) can be
 // recorded before the calendar rolls over. Other month selects stay as-is.
 function getExpenseMonthOptions(count = 12) {
-    const cursor = new Date();
+    const cursor = appNow();
     cursor.setDate(1);
     cursor.setMonth(cursor.getMonth() + 1);
     const nextMonth = `${monthsNames[cursor.getMonth()]} ${cursor.getFullYear()}`;
@@ -1228,7 +1306,7 @@ function getIncomeMonthLabels(resident, includeMonths = []) {
     });
     if (!candidates.length) return sortMonthLabels(Array.from(set));
 
-    const now = new Date();
+    const now = appNow();
     const oldestAllowed = new Date(now.getFullYear(), now.getMonth() - 119, 1);
     let start = new Date(Math.min(...candidates.map(date => date.getTime())));
     if (start < oldestAllowed) start = oldestAllowed;
@@ -1242,7 +1320,7 @@ function getIncomeMonthLabels(resident, includeMonths = []) {
 
 function getIncomeCollectionMonthLabels(resident, futureMonths = 12, includeMonths = []) {
     if (!resident) return sortMonthLabels(Array.isArray(includeMonths) ? includeMonths.filter(Boolean) : []);
-    const now = new Date();
+    const now = appNow();
     const currentStart = new Date(now.getFullYear(), now.getMonth(), 1);
     let start = currentStart;
     const billingStartKey = getResidentBillingStartKey(resident);

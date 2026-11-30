@@ -244,7 +244,7 @@ function attachResidentSubscriptionHistory(residents, rateRows = [], changeRows 
         changesByResident.set(row.resident_id, changes);
     }
 
-    const now = new Date();
+    const now = appNow();
     const currentMonthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
 
     return residents.map(resident => {
@@ -1538,6 +1538,7 @@ async function initSupabaseApp() {
         }
     });
     supabaseClient.auth.onAuthStateChange((event, session) => {
+        if (session?.access_token && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) setTimeout(() => syncServerClock(session.access_token), 0);
         if (event === 'PASSWORD_RECOVERY' && session) {
             setPasswordRecoveryPending(true);
             clearAuthenticatedState();

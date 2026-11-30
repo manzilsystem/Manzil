@@ -1204,13 +1204,13 @@ function getSubscriptionAmountForMonthKey(resident, monthKey) {
     if (rates.length) return Number(rates[rates.length - 1].monthlyAmount) || 0;
     return history.length ? 0 : Number(resident?.monthlyAmount ?? state.defaultSubscription) || 0;
 }
-function getLocalMonthKey(date = new Date()) {
+function getLocalMonthKey(date = appNow()) {
     const value = date && typeof date.getTime === 'function' ? date : new Date(date);
     if (!Number.isFinite(value.getTime())) return '';
     return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}`;
 }
 
-function getCurrentSubscriptionAmount(resident, date = new Date()) {
+function getCurrentSubscriptionAmount(resident, date = appNow()) {
     return getSubscriptionAmountForMonthKey(resident, getLocalMonthKey(date));
 }
 
@@ -2454,7 +2454,7 @@ function toggleIncomeOtherMonth(force) {
 }
 
 function getIncomeFutureMonthsAhead(allocation) {
-    const now = new Date();
+    const now = appNow();
     const nowIndex = now.getFullYear() * 12 + now.getMonth();
     let ahead = 0;
     for (const item of (allocation?.allocations || [])) {

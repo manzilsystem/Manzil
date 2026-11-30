@@ -240,7 +240,7 @@ const ARREARS_FOLLOWUP_DAYS = 3;
  * none (never reminded), waiting (reminded less than 3 days ago), followup (3+ days, nothing paid since),
  * partial (paid something since the reminder, still late). Payments dated after the reminder day count as "since".
  */
-function getArrearsReminderStatus(residentId, now = new Date()) {
+function getArrearsReminderStatus(residentId, now = appNow()) {
     const last = readArrearsReminderSent()[residentId];
     if (!last) return { kind: 'none', days: 0, last: '' };
     const todayKey = now.toISOString().slice(0, 10);
@@ -259,7 +259,7 @@ function arrearsReminderDaysLabel(days) {
 }
 
 /** Late apartments that were reminded 3+ days ago and have paid nothing since. */
-function getArrearsFollowUps(report, now = new Date()) {
+function getArrearsFollowUps(report, now = appNow()) {
     return (report?.residents || [])
         .map(item => ({ item, status: getArrearsReminderStatus(item.resident?.id, now) }))
         .filter(entry => entry.status.kind === 'followup')

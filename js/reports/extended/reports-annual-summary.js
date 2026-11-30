@@ -88,7 +88,7 @@ function annualSummaryYears() {
         const key = monthLabelToKey(record.month);
         if (key) years.add(key.slice(0, 4));
     });
-    years.add(String(new Date().getFullYear()));
+    years.add(String(appNow().getFullYear()));
     return Array.from(years).sort();
 }
 
@@ -97,7 +97,7 @@ function populateAnnualSummaryFilters() {
     if (!select) return;
     const years = annualSummaryYears();
     const selected = select.value;
-    const currentYear = String(new Date().getFullYear());
+    const currentYear = String(appNow().getFullYear());
     select.innerHTML = years.map(year => '<option value="' + esc(year) + '">' + esc(displayMonth(year)) + '</option>').join('');
     select.value = years.includes(selected) ? selected : (years.includes(currentYear) ? currentYear : years[years.length - 1]);
 }
