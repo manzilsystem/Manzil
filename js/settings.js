@@ -304,7 +304,15 @@ function syncPaymentMethodDetails() {
         }
     });
     const count = /** @type {HTMLElement | null} */ (document.getElementById('settingsPaymentSummaryCount'));
-    if (count) count.textContent = String(enabledCount);
+    if (count) count.textContent = enabledMethodsLabel(enabledCount);
+}
+
+/** عدد وسائل الدفع المفعّلة بصيغة عربية سليمة: 0، واحدة، اثنتان، 3-10 جمع، 11+ مفرد. */
+function enabledMethodsLabel(n) {
+    if (n === 0) return 'لا توجد طرق مفعّلة';
+    if (n === 1) return 'طريقة واحدة مفعّلة';
+    if (n === 2) return 'طريقتان مفعّلتان';
+    return n + (n <= 10 ? ' طرق مفعّلة' : ' طريقة مفعّلة');
 }
 
 function renderSubscriptionRulePreview() {

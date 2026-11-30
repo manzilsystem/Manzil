@@ -251,3 +251,15 @@ test('save still blocks a method the user turned on and left empty', () => {
     wallet.wallet.number = '01012345678';
     assert.equal(check(wallet), null);
 });
+
+test('payment-methods counter uses correct Arabic number agreement', () => {
+    const start = settingsSource.indexOf('function enabledMethodsLabel');
+    const fn = settingsSource.slice(start, settingsSource.indexOf('\n}\n', start) + 3);
+    const label = vm.runInNewContext(`${fn}; enabledMethodsLabel`);
+    assert.equal(label(0), 'لا توجد طرق مفعّلة');
+    assert.equal(label(1), 'طريقة واحدة مفعّلة');
+    assert.equal(label(2), 'طريقتان مفعّلتان');
+    assert.equal(label(3), '3 طرق مفعّلة');
+    assert.equal(label(4), '4 طرق مفعّلة');
+    assert.ok(!/<\/b> طرق مفعّلة/.test(html), 'the static plural label must not follow the number');
+});
