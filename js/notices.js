@@ -103,19 +103,42 @@ function sendWhatsAppReminder(residentId) {
         count: debt.count,
         days: debt.daysOverdue ? String(debt.daysOverdue) : '',
         duration: typeof formatOverdueDuration === 'function' ? formatOverdueDuration(debt.daysOverdue) : '',
-        months: Array.isArray(debt.unpaidMonths) ? debt.unpaidMonths.join('، ') : ''
+        months: arrearsMonthsMessageLabel(debt.unpaidMonths)
     });
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
     markArrearsReminderSent(residentId);
+}
+
+/** How many unpaid months the message spells out before it summarizes; a long tail of months buries the amount inside WhatsApp. */
+const ARREARS_MONTHS_IN_MESSAGE = 4;
+
+/** "شهر، شهرين، 5 شهور، 12 شهر" — the spoken form used across the arrears copy. */
+function arrearsMonthsCountLabel(count) {
+    const n = Math.max(0, Math.round(Number(count) || 0));
+    if (n === 1) return 'شهر';
+    if (n === 2) return 'شهرين';
+    if (n >= 3 && n <= 10) return fmtNum(n) + ' شهور';
+    return fmtNum(n) + ' شهر';
+}
+
+/**
+ * The months line of the reminder: every month when there are a few, otherwise the count and
+ * the oldest one ("33 شهر، أقدمها يناير 2024"). Never claims a range, because a resident can
+ * pay one month in the middle and leave older ones open.
+ */
+function arrearsMonthsMessageLabel(months) {
+    const list = (Array.isArray(months) ? months : [])
+        .map(month => String((month && typeof month === 'object' ? month.month : month) || '').trim())
+        .filter(Boolean);
+    if (list.length <= ARREARS_MONTHS_IN_MESSAGE) return list.join('، ');
+    return arrearsMonthsCountLabel(list.length) + '، أقدمها ' + list[0];
 }
 
 function buildArrearsReminderMessage(item) {
     const resident = item?.resident || {};
     const phone = cleanPhone(resident.phone);
     if (!phone) return null;
-    const months = Array.isArray(item.unpaidMonths)
-        ? item.unpaidMonths.map(month => month?.month).filter(Boolean).join('، ')
-        : '';
+    const months = arrearsMonthsMessageLabel(item.unpaidMonths);
     const message = renderReminderTemplate(getReminderMessageTemplate(), {
         name: resident.name || 'بكم',
         building: state.buildingName || 'العمارة',
@@ -267,9 +290,8 @@ function renderArrearsReminderRows() {
     const host = document.getElementById('arrearsRemindersList');
     const summary = document.getElementById('arrearsRemindersSummary');
     if (!host) return;
-    const report = typeof buildArrearsReport === 'function'
-        ? buildArrearsReport(typeof getArrearsReportFilters === 'function' ? getArrearsReportFilters() : {})
-        : { residents: [] };
+    // One consolidated view: every late apartment, whatever the arrears report is filtered to on screen.
+    const report = typeof buildArrearsReport === 'function' ? buildArrearsReport({}) : { residents: [] };
     const scoped = (report.residents || []).filter(item => !arrearsReminderOnly || item.resident?.id === arrearsReminderOnly);
     const statusOf = item => getArrearsReminderStatus(item.resident?.id);
     const counts = {
@@ -304,7 +326,7 @@ function renderArrearsReminderRows() {
         const resident = item.resident || {};
         const id = esc(String(resident.id || ''));
         const title = esc(resident.name || 'مالك') + ' · شقة ' + esc(String(resident.apartmentNumber || '—'));
-        const meta = fmtNum(item.totalDebt) + ' ج.م · ' + fmtNum(item.count) + ' شهر';
+        const meta = fmtNum(item.totalDebt) + ' ج.م · ' + arrearsMonthsCountLabel(item.count);
         const doneToday = sent[resident.id] === today;
         const reminded = statusOf(item);
         const status = doneToday ? '<span class="text-emerald-400 text-xs font-bold">أُرسل اليوم</span>'
@@ -383,9 +405,7 @@ function showMoreArrearsReminders() {
 /** One-tap send: opens WhatsApp with the filled message for one apartment. Nothing is sent until the manager presses send inside WhatsApp. */
 function sendArrearsReminderFor(residentId) {
     if (!requireManager()) return;
-    const report = typeof buildArrearsReport === 'function'
-        ? buildArrearsReport(typeof getArrearsReportFilters === 'function' ? getArrearsReportFilters() : {})
-        : { residents: [] };
+    const report = typeof buildArrearsReport === 'function' ? buildArrearsReport({}) : { residents: [] };
     const item = (report.residents || []).find(entry => entry.resident?.id === residentId);
     const built = item ? buildArrearsReminderMessage(item) : null;
     if (!built) {
