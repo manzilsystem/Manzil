@@ -15,68 +15,74 @@ function el(value = '') {
         setAttribute() {} };
 }
 
-function setup({ table = {}, rpc = {}, signUp, profile, store = {} } = {}) {
+function setup({ rpc = {}, signUp, profile, role = 'manager' } = {}) {
     const els = {};
     const get = id => (els[id] ||= el());
-    const calls = { inserts: [], rpcs: [], signOuts: 0, toasts: [] };
+    const calls = { inserts: [], rpcs: [], signOuts: 0, toasts: [], signUps: [] };
     const from = name => ({
         select: () => ({
-            limit: async () => (name === 'manager_signup_requests' ? (table.probe ?? { data: [], error: null }) : { data: [], error: null }),
             eq: () => ({
-                maybeSingle: async () => (name === 'profiles' ? (profile ?? { data: null, error: null }) : (table.request ?? { data: null, error: null })),
-                order: () => ({ limit: async () => ({ data: table.request?.data ? [table.request.data] : [], error: table.request?.error ?? null }), then: undefined })
+                maybeSingle: async () => (name === 'profiles' ? (profile ?? { data: null, error: null }) : { data: null, error: null })
             })
         }),
-        insert: async row => { calls.inserts.push({ name, row }); return { error: table.insertError ?? null }; }
+        insert: async row => { calls.inserts.push({ name, row }); return { error: null }; }
     });
     const sandbox = {
         document: { getElementById: get },
-        localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } },
         supabaseClient: {
             from,
-            rpc: async (name, args) => { calls.rpcs.push({ name, args }); return rpc.result ?? { error: null }; },
-            auth: { signUp: signUp || (async () => ({ data: { user: { id: 'u1', identities: [{}] }, session: { access_token: 'x' } }, error: null })), signOut: async () => { calls.signOuts += 1; } }
+            rpc: async (name, args) => {
+                calls.rpcs.push({ name, args });
+                if (name === 'pending_manager_activations') return rpc.pending ?? { data: [], error: null };
+                return rpc.respond ?? { data: { ok: true, status: 'active' }, error: null };
+            },
+            auth: {
+                signUp: async opts => { calls.signUps.push(opts); return (signUp || (async o => ({ data: { user: { id: 'u1', identities: [{}] }, session: { access_token: 'x' } }, error: null })))(opts); },
+                signOut: async () => { calls.signOuts += 1; }
+            }
         },
         activeSession: { user: { id: 'u1', email: 'a@b.co' } },
+        currentUserRole: role,
         normalizeOwnerPhone: v => (/^(\+\d{8,15}|01\d{9})$/.test(v) ? v : ''),
         esc: v => String(v), openModal() {}, requireManager: () => true,
-        toast: (m, t) => calls.toasts.push([m, t]), confirm: () => true, setTimeout, localStorageKey: ''
+        toast: (m, t) => calls.toasts.push([m, t]), confirm: () => true, setTimeout
     };
     const ctx = vm.createContext(sandbox);
-    vm.runInContext(source + '\nthis.api = { submitManagerSignup, resolveMemberlessSignupMessage, refreshSignupAdminEntry, decideSignupRequest };', ctx);
-    return { api: ctx.api, els, get, calls, store };
+    vm.runInContext(source + '\nthis.api = { submitManagerSignup, resolveMemberlessSignupMessage, refreshSignupAdminEntry, decideSignupRequest, loadSignupRequests };', ctx);
+    return { api: ctx.api, els, get, calls };
 }
 
 function fillForm(t, overrides = {}) {
-    const v = { signupFullName: 'محمد', signupEmail: 'A@B.co', signupPhone: '01012345678', signupBuildingName: 'برج الهدى', signupPassword: 'password1', signupPasswordConfirm: 'password1', ...overrides };
+    const v = { signupFullName: 'محمد', signupEmail: 'A@B.co', signupPhone: '01012345678', signupPassword: 'password1', signupPasswordConfirm: 'password1', ...overrides };
     for (const [k, val] of Object.entries(v)) t.get(k).value = val;
 }
 
-test('no network request is made before login, and admin check fails silently', async () => {
-    const t = setup({ profile: { data: null, error: { code: '42703' } } });
-    assert.equal(t.get('managerSignupLink').classList.contains('hidden'), true);
+test('no network request is made before login, and the entry button stays hidden for non-managers', async () => {
+    const t = setup({ role: 'owner' });
     assert.equal(await t.api.resolveMemberlessSignupMessage({ user: { id: '' } }), '');
     await t.api.refreshSignupAdminEntry();
     assert.equal(t.get('signupAdminBtn').classList.contains('hidden'), true);
     assert.equal(t.calls.inserts.length, 0);
+    assert.equal(t.calls.rpcs.length, 0);
 });
 
-test('login screen never probes the signup table for anonymous visitors', () => {
-    assert.doesNotMatch(read('js/supabase.js'), /refreshManagerSignupLink/);
-    assert.doesNotMatch(source, /limit\(1\);\s*\/\/ خطأ الصلاحيات/);
-    assert.match(read('index.html'), /id="managerSignupLink" type="button" onclick="openManagerSignup\(\)" class="auth-link-button mt-3">/);
+test('signup never touches the retired manager_signup_requests table', () => {
+    assert.doesNotMatch(source, /manager_signup_requests|activate_manager_signup|reject_manager_signup|is_super_admin/);
 });
 
-test('signup validates fields, then signs up and inserts a pending request', async () => {
+test('signup validates fields, then signs up without inserting anything', async () => {
     const t = setup();
     fillForm(t, { signupPhone: '123' });
     await t.api.submitManagerSignup({ preventDefault() {} });
     assert.match(t.get('managerSignupMessage').textContent, /رقم الجوال غير صحيح/);
-    assert.equal(t.calls.inserts.length, 0);
+    assert.equal(t.calls.signUps.length, 0);
     fillForm(t);
     await t.api.submitManagerSignup({ preventDefault() {} });
-    assert.equal(t.calls.inserts.length, 1);
-    assert.deepEqual(JSON.parse(JSON.stringify(t.calls.inserts[0].row)), { user_id: 'u1', full_name: 'محمد', phone: '01012345678', building_name: 'برج الهدى' });
+    assert.equal(t.calls.signUps.length, 1);
+    assert.deepEqual(JSON.parse(JSON.stringify(t.calls.signUps[0])), {
+        email: 'a@b.co', password: 'password1', options: { data: { full_name: 'محمد', phone: '01012345678' } }
+    });
+    assert.equal(t.calls.inserts.length, 0);
     assert.equal(t.calls.signOuts, 1);
     assert.match(t.get('managerSignupMessage').textContent, /بانتظار التفعيل/);
 });
@@ -85,49 +91,65 @@ test('signup rejects mismatched password confirmation', async () => {
     const t = setup();
     fillForm(t, { signupPasswordConfirm: 'different1' });
     await t.api.submitManagerSignup({ preventDefault() {} });
-    assert.equal(t.calls.inserts.length, 0);
+    assert.equal(t.calls.signUps.length, 0);
     assert.match(t.get('managerSignupMessage').textContent, /مش متطابقتين/);
 });
 
-test('signup with email confirmation on keeps the data locally and tells the user to check email', async () => {
+test('signup with email confirmation on tells the user to check email', async () => {
     const t = setup({ signUp: async () => ({ data: { user: { id: 'u2', identities: [{}] }, session: null }, error: null }) });
     fillForm(t);
     await t.api.submitManagerSignup({ preventDefault() {} });
-    assert.equal(t.calls.inserts.length, 0);
+    assert.equal(t.calls.signOuts, 0);
     assert.match(t.get('managerSignupMessage').textContent, /تأكد من إيميلك/);
-    assert.ok(t.store['manzil.managerSignupPending:a@b.co']);
-    const message = await t.api.resolveMemberlessSignupMessage({ user: { id: 'u2', email: 'a@b.co' } });
-    assert.equal(message, 'حسابك بانتظار التفعيل');
-    assert.equal(t.calls.inserts.length, 1);
-    assert.equal(t.store['manzil.managerSignupPending:a@b.co'], undefined);
 });
 
-test('memberless login shows pending or rejected, otherwise falls back to the original error', async () => {
-    const pending = setup({ table: { request: { data: { id: 'r', status: 'pending' }, error: null } } });
-    assert.equal(await pending.api.resolveMemberlessSignupMessage({ user: { id: 'u1' } }), 'حسابك بانتظار التفعيل');
-    const rejected = setup({ table: { request: { data: { id: 'r', status: 'rejected' }, error: null } } });
+test('memberless login reads the profile status: frozen pending, rejected rejected, otherwise the original error stays', async () => {
+    const frozen = setup({ profile: { data: { status: 'frozen' }, error: null } });
+    assert.equal(await frozen.api.resolveMemberlessSignupMessage({ user: { id: 'u1' } }), 'حسابك بانتظار التفعيل');
+    const rejected = setup({ profile: { data: { status: 'rejected' }, error: null } });
     assert.match(await rejected.api.resolveMemberlessSignupMessage({ user: { id: 'u1' } }), /اترفض/);
-    const none = setup();
-    assert.equal(await none.api.resolveMemberlessSignupMessage({ user: { id: 'u1', email: 'x@y.z' } }), '');
+    const active = setup({ profile: { data: { status: 'active' }, error: null } });
+    assert.equal(await active.api.resolveMemberlessSignupMessage({ user: { id: 'u1' } }), '');
+    const failed = setup({ profile: { data: null, error: { code: '42501' } } });
+    assert.equal(await failed.api.resolveMemberlessSignupMessage({ user: { id: 'u1' } }), '');
 });
 
-test('only a super admin sees the requests button, and decisions call the RPCs', async () => {
-    const admin = setup({ profile: { data: { is_super_admin: true }, error: null } });
-    await admin.api.refreshSignupAdminEntry();
-    assert.equal(admin.get('signupAdminBtn').classList.contains('hidden'), false);
-    const normal = setup({ profile: { data: { is_super_admin: false }, error: null } });
-    await normal.api.refreshSignupAdminEntry();
-    assert.equal(normal.get('signupAdminBtn').classList.contains('hidden'), true);
-    await admin.api.decideSignupRequest('req-1', 'activate');
-    await admin.api.decideSignupRequest('req-2', 'reject');
-    assert.deepEqual(admin.calls.rpcs.map(c => c.name), ['activate_manager_signup', 'reject_manager_signup']);
-    assert.deepEqual(admin.calls.rpcs.map(c => c.args.request_id), ['req-1', 'req-2']);
+test('a manager sees the requests button and decisions call respond_manager_activation', async () => {
+    const manager = setup({ role: 'manager' });
+    await manager.api.refreshSignupAdminEntry();
+    assert.equal(manager.get('signupAdminBtn').classList.contains('hidden'), false);
+    const owner = setup({ role: 'owner' });
+    await owner.api.refreshSignupAdminEntry();
+    assert.equal(owner.get('signupAdminBtn').classList.contains('hidden'), true);
+    await manager.api.decideSignupRequest('req-1', 'activate');
+    await manager.api.decideSignupRequest('req-2', 'reject');
+    assert.deepEqual(manager.calls.rpcs.map(c => c.name), ['respond_manager_activation', 'pending_manager_activations', 'respond_manager_activation', 'pending_manager_activations']);
+    assert.deepEqual(JSON.parse(JSON.stringify(manager.calls.rpcs.filter(c => c.name === 'respond_manager_activation').map(c => c.args))), [
+        { target_user: 'req-1', approve: true },
+        { target_user: 'req-2', approve: false }
+    ]);
 });
 
-test('wiring: login falls back safely, script is loaded, and SQL is not in the migrations path', () => {
+test('a refused decision toasts the known reason and reloads the list', async () => {
+    const t = setup({ rpc: { respond: { data: { ok: false, error: 'no_pending_request' }, error: null } } });
+    await t.api.decideSignupRequest('req-1', 'activate');
+    assert.match(t.calls.toasts[0][0], /اتحسم قبل كده/);
+    assert.equal(t.calls.rpcs.filter(c => c.name === 'pending_manager_activations').length, 1);
+});
+
+test('pending list loads through the RPC and renders rows', async () => {
+    const t = setup({ rpc: { pending: { data: [{ id: 'r1', full_name: 'مدير جديد', phone: '01012345678', requested_at: '2026-11-30T00:00:00Z' }], error: null } } });
+    await t.api.loadSignupRequests();
+    assert.deepEqual(t.calls.rpcs.map(c => c.name), ['pending_manager_activations']);
+    assert.match(t.get('signupRequestsList').innerHTML, /مدير جديد/);
+    assert.match(t.get('signupRequestsList').innerHTML, /decideSignupRequest\('r1','activate'\)/);
+});
+
+test('wiring: login falls back safely, script is loaded, and the migration ships in the migrations path', () => {
     assert.match(read('js/supabase.js'), /resolveMemberlessSignupMessage\(session\)/);
     assert.match(read('index.html'), /<script src="js\/manager-signup\.js/);
     for (const id of ['managerSignupModal', 'managerSignupLink', 'signupAdminBtn', 'signupRequestsModal']) assert.ok(read('index.html').includes(`id="${id}"`), id);
     const migrations = fs.readdirSync(path.join(root, 'supabase/migrations')).join('\n');
-    assert.doesNotMatch(migrations, /signup_activation|manager_signup/i);
+    assert.match(migrations, /manager_self_registration_activation/);
+    assert.match(read('supabase/functions/manage-owner-access/index.ts'), /status: 'active'/);
 });
