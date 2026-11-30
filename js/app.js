@@ -22,13 +22,17 @@ function switchTab(tab) {
 const modalReturnFocus = new Map();
 
 function getOpenModals() {
-    return Array.from(document.querySelectorAll('[role="dialog"]'))
+    return Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"]'))
         .filter(modal => !modal.classList.contains('hidden'));
 }
 
 function getTopmostOpenModal() {
     const openModals = getOpenModals();
-    return openModals[openModals.length - 1] || null;
+    // A blocking alert (e.g. the save-conflict dialog) always wins over forms,
+    // whatever their DOM order is.
+    const alerts = openModals.filter(modal => modal.getAttribute('role') === 'alertdialog');
+    const pool = alerts.length ? alerts : openModals;
+    return pool[pool.length - 1] || null;
 }
 
 function getModalFocusableElements(modal) {
@@ -62,7 +66,7 @@ function openModal(id) {
     modal.classList.remove('hidden');
     modal.classList.add('flex');
     modal.setAttribute('aria-hidden', 'false');
-    modal.setAttribute('role', 'dialog');
+    if (modal.getAttribute('role') !== 'alertdialog') modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     document.body.classList.add('modal-open');
     if (id === 'backupModal') loadBackupConsole();

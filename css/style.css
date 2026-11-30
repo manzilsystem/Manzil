@@ -1086,6 +1086,9 @@ header .container > div:last-child button:not(.owner-theme-btn) { min-width: 40p
     overscroll-behavior: contain;
 }
 [role="dialog"] button { min-height: 44px; }
+/* Interrupting error dialogs (role=alertdialog) get the same card size and touch targets as dialogs. */
+[role="alertdialog"] > .app-card { width: 100%; max-width: 28rem; max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
+[role="alertdialog"] button { min-height: 44px; }
 
 body.session-locked > header,
 body.session-locked > main,
@@ -1170,12 +1173,15 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     #landlordReportPreview { overflow-wrap: anywhere; }
     .quick-action { min-height: 68px; padding-inline: var(--space-35); }
     [role="dialog"] { padding: var(--space-75); }
+    [role="alertdialog"] { padding: var(--space-75); }
+    [role="alertdialog"] > .app-card { max-height: calc(100dvh - 1.5rem); border-radius: var(--radius-125); }
     [role="dialog"] > .app-card,
     [role="dialog"] > form.app-card { max-height: calc(100dvh - 1.5rem); border-radius: var(--radius-125); }
     #pinLockModal > .auth-shell { grid-template-columns: minmax(0, 1fr); max-height: calc(100dvh - 1.5rem); }
     .auth-brand-panel { order: 2; min-height: 0; padding: var(--space-125); }
     .auth-login-panel { order: 1; }
     [role="dialog"] .grid.grid-cols-2 { grid-template-columns: minmax(0, 1fr); }
+    [role="alertdialog"] .grid.grid-cols-2 { grid-template-columns: minmax(0, 1fr); }
     [role="dialog"] .flex.gap-2 > button:not([class*="min-w-"]) { min-width: 0; }
     .section-toolbar { align-items: stretch; gap: var(--space-75); }
     .section-toolbar > button { padding-inline: var(--space-75); }

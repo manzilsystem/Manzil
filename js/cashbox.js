@@ -11,6 +11,11 @@ let cashTransferPendingPayload = null;
 let cashTransferPendingBuildingId = null;
 let persistedCashTotals = null;
 
+// Reload the building the user is in without ever opening the building chooser (supabase.js).
+function reloadCashboxBuildingState() {
+    return typeof reloadCurrentBuildingState === 'function' ? reloadCurrentBuildingState() : loadState();
+}
+
 function cashTransferPendingStorageKey(buildingId) {
     return 'manzil:cash-transfer-pending:' + buildingId;
 }
@@ -521,9 +526,9 @@ async function submitCashTransfer(event) {
 
         if (data?.conflict) {
             clearCashTransferPending(transferBuildingId);
-            if (!await loadState()) throw new Error('Could not reload after a cashbox version conflict');
+            if (!await reloadCashboxBuildingState()) throw new Error('Could not reload after a cashbox version conflict');
             renderAll();
-            toast('تغيرت البيانات في جلسة أخرى. تم تحديث الأرصدة؛ راجع المعاينة ثم أعد التحويل.', 'error');
+            showVersionConflictDialog({ refreshed: true, what: 'التحويل' });
             return;
         }
         if (data?.insufficient_balance) {
@@ -554,7 +559,7 @@ async function submitCashTransfer(event) {
         }
 
         if (data.duplicate) {
-            if (!await loadState()) throw new Error('Could not reload after an idempotent cash transfer retry');
+            if (!await reloadCashboxBuildingState()) throw new Error('Could not reload after an idempotent cash transfer retry');
             clearCashTransferPending(transferBuildingId);
             /** @type {HTMLFormElement} */ (document.getElementById('cashTransferForm'))?.reset();
             document.getElementById('cashTransferPreview')?.classList.add('hidden');

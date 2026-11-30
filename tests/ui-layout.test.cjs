@@ -68,7 +68,7 @@ test('modal focus management restores focus per modal and targets the topmost op
     const app = fs.readFileSync('js/app.js', 'utf8');
     assert.match(app, /const modalReturnFocus = new Map\(\)/);
     assert.match(app, /function getTopmostOpenModal\(\)/);
-    assert.match(app, /return openModals\[openModals\.length - 1\] \|\| null/);
+    assert.match(app, /return pool\[pool\.length - 1\] \|\| null/);
     assert.match(app, /modalReturnFocus\.set\(id, document\.activeElement\)/);
     assert.match(app, /modalReturnFocus\.get\(id\)/);
     assert.match(app, /modalReturnFocus\.delete\(id\)/);

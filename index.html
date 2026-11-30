@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#071f27">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://musvcrkljccubwbcrtjs.supabase.co wss://musvcrkljccubwbcrtjs.supabase.co; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
-    <script src="js/sw-register.js?v=5cdba37714"></script>
+    <script src="js/sw-register.js?v=466a0c8166"></script>
     <link rel="manifest" href="manifest.json?v=3f552df72d">
     <link rel="icon" href="favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=e5158aac56">
@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=8ca9d8b0b8">
-    <link rel="stylesheet" href="css/style.css?v=4ff9f425fc">
+    <link rel="stylesheet" href="css/style.css?v=11187bedaf">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -2311,6 +2311,23 @@
     </div>
 
     <!-- Restore typed confirmation -->
+    <div id="versionConflictModal" role="alertdialog" aria-modal="true" aria-labelledby="versionConflictTitle" aria-describedby="versionConflictBody" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[70] p-4">
+        <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
+            <div class="bg-indigo-700 text-white px-5 py-4">
+                <h3 id="versionConflictTitle" class="font-bold text-sm"><i class="fa-solid fa-triangle-exclamation ml-2" aria-hidden="true"></i> البيانات اتغيّرت من جهاز تاني</h3>
+            </div>
+            <div class="p-5 space-y-3">
+                <p id="versionConflictBody" class="text-xs leading-6"></p>
+                <p id="versionConflictKeep" class="text-xs leading-6" style="color:var(--text-muted)"></p>
+                <p id="versionConflictStatus" role="status" aria-live="polite" class="text-xs text-rose-400"></p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="versionConflictCancel" onclick="dismissVersionConflict()" class="app-input border py-2.5 rounded-xl text-xs font-bold min-h-11">إلغاء</button>
+                    <button type="button" id="versionConflictRefresh" onclick="refreshAfterVersionConflict()" class="bg-emerald-700 hover:bg-emerald-600 text-white py-2.5 rounded-xl text-xs font-bold min-h-11">تحديث</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="restoreConfirmModal" role="dialog" aria-modal="true" aria-labelledby="restoreConfirmTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[60] p-4">
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-rose-800 text-white px-5 py-4 flex justify-between items-center">
@@ -2924,7 +2941,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-a2ca05ba56"></script>
+    <script src="js/telemetry.js?v=manzil-af9472c097"></script>
     <script src="js/state.js?v=afa21263e6"></script>
     <script src="js/access.js?v=4fe70302c5"></script>
     <script src="js/render.js?v=69a8caf6e0"></script>
@@ -2957,15 +2974,15 @@
     <script src="js/reports/extended/reports-cashbox-forecast.js?v=b841f17957"></script>
     <script src="js/settings.js?v=dae829bc7a"></script>
     <script src="vendor/supabase.js"></script>
-    <script src="js/supabase.js?v=ba513afb2b"></script>
+    <script src="js/supabase.js?v=48921cfc92"></script>
     <script src="js/manager-signup.js?v=bff52e8bf3"></script>
-    <script src="js/cashbox.js?v=18751f10eb"></script>
+    <script src="js/cashbox.js?v=6356d06a29"></script>
     <script src="js/monthly-close.js?v=b98c213597"></script>
     <script src="js/backup.js?v=65b179f1d7"></script>
     <script src="js/assistant.js?v=c64f6b9ac5"></script>
     <script src="js/assistant-voice.js?v=d90f7d15da"></script>
     <script src="js/assistant-fab.js?v=9ef655d618"></script>
     <script src="js/assistant-groq.js?v=da9f2e4feb"></script>
-    <script src="js/app.js?v=f3865f81a8"></script>
+    <script src="js/app.js?v=53769690fa"></script>
 </body>
 </html>

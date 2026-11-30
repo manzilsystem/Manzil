@@ -778,6 +778,23 @@
     </div>
 
     <!-- Restore typed confirmation -->
+    <div id="versionConflictModal" role="alertdialog" aria-modal="true" aria-labelledby="versionConflictTitle" aria-describedby="versionConflictBody" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[70] p-4">
+        <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
+            <div class="bg-indigo-700 text-white px-5 py-4">
+                <h3 id="versionConflictTitle" class="font-bold text-sm"><i class="fa-solid fa-triangle-exclamation ml-2" aria-hidden="true"></i> البيانات اتغيّرت من جهاز تاني</h3>
+            </div>
+            <div class="p-5 space-y-3">
+                <p id="versionConflictBody" class="text-xs leading-6"></p>
+                <p id="versionConflictKeep" class="text-xs leading-6" style="color:var(--text-muted)"></p>
+                <p id="versionConflictStatus" role="status" aria-live="polite" class="text-xs text-rose-400"></p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="versionConflictCancel" onclick="dismissVersionConflict()" class="app-input border py-2.5 rounded-xl text-xs font-bold min-h-11">إلغاء</button>
+                    <button type="button" id="versionConflictRefresh" onclick="refreshAfterVersionConflict()" class="bg-emerald-700 hover:bg-emerald-600 text-white py-2.5 rounded-xl text-xs font-bold min-h-11">تحديث</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="restoreConfirmModal" role="dialog" aria-modal="true" aria-labelledby="restoreConfirmTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[60] p-4">
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-rose-800 text-white px-5 py-4 flex justify-between items-center">

@@ -20,6 +20,7 @@
 
     const appIsBusy = () => {
         if (document.querySelector('[role="dialog"]:not(.hidden)')) return true;
+        if (document.querySelector('[role="alertdialog"]:not(.hidden)')) return true;
         return hasUnsavedFieldValue();
     };
 
