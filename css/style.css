@@ -1720,6 +1720,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 #pinLockModal .auth-owner-help label,
 #pinLockModal .auth-help-note,
 #pinLockModal .auth-security-note { color:var(--auth-ink-faint); }
+#pinLockModal .auth-owner-help summary { color:var(--auth-ink-help); }
 #pinLockModal .auth-security-note { border-top:1px solid rgba(152,180,185,.15);padding-top:var(--space-80); }
 @media (max-width:700px) {
   #pinLockModal { padding:var(--space-35); }
@@ -5818,3 +5819,14 @@ body.modal-open #toastContainer { top: .5rem; }
 /* Native scrollbars and form controls follow the theme (the audit log's scrollbar was bright white on dark). */
 html:has(> body[data-theme="dark"]) { color-scheme: dark; }
 html:has(> body[data-theme="light"]) { color-scheme: light; }
+
+/* Owner batch: header names wrap instead of ellipsis, readable pairs, calmer read notifications. */
+@media (max-width: 480px) {
+    #headerBuildingTitle { max-width: none; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+    header .container > div:first-child > div:last-child { min-width: 0; }
+    .assistant-head-copy p { overflow: visible; white-space: normal; align-items: flex-start; }
+    .assistant-head-copy p > :not(.assistant-online-dot) { overflow: visible; text-overflow: clip; }
+}
+[data-theme="light"] #ownerPortal [class*="bg-emerald-600/20"] { color: #065f46; }
+.owner-notification-read { opacity: var(--opacity-100); }
+.owner-notification-read > div:first-child > p, .owner-notification-read > p { opacity: var(--opacity-65); }

@@ -30,3 +30,12 @@ test('native scrollbars follow the theme via color-scheme', () => {
     assert.match(css, /html:has\(> body\[data-theme="dark"\]\)\s*\{\s*color-scheme:\s*dark;/);
     assert.match(css, /html:has\(> body\[data-theme="light"\]\)\s*\{\s*color-scheme:\s*light;/);
 });
+
+test('owner portal contrast and wrapping rules stay in place', () => {
+    const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
+    const access = fs.readFileSync(path.join(root, 'js', 'access.js'), 'utf8');
+    assert.match(css, /\[data-theme="light"\] #ownerPortal \[class\*="bg-emerald-600\/20"\]\s*\{\s*color:\s*#065f46/);
+    assert.match(css, /#pinLockModal \.auth-owner-help summary\s*\{\s*color:\s*var\(--auth-ink-help\)/);
+    assert.match(access, /td:first-child, td:last-child \{\s*white-space:\s*nowrap/);
+    assert.doesNotMatch(css, /#headerBuildingTitle[^}]*text-overflow:\s*ellipsis[^}]*\}\s*\n?\s*\/\* owner-wrap/);
+});
