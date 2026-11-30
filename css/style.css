@@ -1368,6 +1368,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 /* Dark theme: the emerald-600 action buttons carry a white label, which reads only 3.8:1 on #059669. Use the same emerald-700 the report primary and the light theme use. */
 .bg-emerald-600 { background-color:#047857; }
 .bg-emerald-600.hover\:bg-emerald-500:hover { background-color:#065f46; }
+/* The adjustment save button is white on amber-600 (3.2:1). Amber-700 gives 5:1. */
+.bg-amber-600 { background-color:#b45309; }
+.bg-amber-600.hover\:bg-amber-500:hover { background-color:#92400e; }
 [data-theme="light"] #noticeModal .bg-slate-800 { background-color:var(--indigo-soft); color:var(--indigo-bright); border:1px solid var(--indigo-line); }
 /* Light theme: a disabled solid button reads as neutral, not as a faded brand color with unreadable white text. */
 [data-theme="light"] button[class*="disabled:opacity"]:disabled { background-color:#e2e8f0 !important; color:#475569 !important; opacity:var(--opacity-100) !important; border:1px solid #cbd5e1; }
