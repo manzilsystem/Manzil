@@ -1100,6 +1100,56 @@ function enhanceArabicDateInput(input) {
     refresh();
 }
 
+/**
+ * Number fields reject Arabic-Indic digits, so a manager typing on an Arabic keyboard lost the value
+ * silently and the form fell back to its default. Convert the typed or pasted digits to Latin
+ * before the field sees them, for every number field including ones added later.
+ */
+function numberFieldLatinText(text) {
+    return String(text ?? '')
+        .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632))
+        .replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 1776))
+        .replace(/[٫]/g, '.')
+        .replace(/[٬،]/g, '');
+}
+const NUMBER_FIELD_ARABIC_DIGITS = /[٠-٩۰-۹٫٬،]/;
+function handleNumberFieldBeforeInput(event) {
+    const field = event.target;
+    if (!field || field.tagName !== 'INPUT' || field.type !== 'number') return;
+    // A composition (IME) is converted once, when it ends. Touching it here would insert the text twice.
+    if (event.isComposing || event.inputType === 'insertCompositionText') return;
+    let text = event.data;
+    if ((event.inputType === 'insertFromPaste' || event.inputType === 'insertFromDrop') && event.dataTransfer) {
+        text = event.dataTransfer.getData('text');
+    }
+    if (!text || !NUMBER_FIELD_ARABIC_DIGITS.test(text)) return;
+    event.preventDefault();
+    const latin = numberFieldLatinText(text);
+    if (typeof document.execCommand === 'function' && document.execCommand('insertText', false, latin)) return;
+    field.value = String(field.value || '') + latin;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+}
+const numberFieldCompositionBase = new WeakMap();
+function handleNumberFieldCompositionStart(event) {
+    const field = event.target;
+    if (field && field.tagName === 'INPUT' && field.type === 'number') numberFieldCompositionBase.set(field, String(field.value || ''));
+}
+function handleNumberFieldCompositionEnd(event) {
+    const field = event.target;
+    if (!field || field.tagName !== 'INPUT' || field.type !== 'number') return;
+    const base = numberFieldCompositionBase.has(field) ? numberFieldCompositionBase.get(field) : String(field.value || '');
+    numberFieldCompositionBase.delete(field);
+    const text = String(event.data || '');
+    if (!text || !NUMBER_FIELD_ARABIC_DIGITS.test(text)) return;
+    field.value = base + numberFieldLatinText(text);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+}
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('beforeinput', handleNumberFieldBeforeInput, true);
+    document.addEventListener('compositionstart', handleNumberFieldCompositionStart, true);
+    document.addEventListener('compositionend', handleNumberFieldCompositionEnd, true);
+}
+
 function enhanceArabicDateInputs(root) {
     (root || document).querySelectorAll('input[type="month"], input[type="date"]').forEach(enhanceArabicDateInput);
 }
