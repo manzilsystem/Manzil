@@ -162,9 +162,9 @@ test('a long run of unpaid months is summarized so the amount stays readable in 
     assert.equal(api.arrearsMonthsMessageLabel([{ month: 'يناير ٢٠٢٦' }, { month: 'فبراير ٢٠٢٦' }]), 'يناير ٢٠٢٦، فبراير ٢٠٢٦');
     assert.equal(api.arrearsMonthsMessageLabel([]), '');
     const many = ['يناير ٢٠٢٤', 'فبراير ٢٠٢٤', 'مارس ٢٠٢٤', 'أبريل ٢٠٢٤', 'مايو ٢٠٢٤', 'يونيو ٢٠٢٤', 'يوليو ٢٠٢٤'];
-    assert.equal(api.arrearsMonthsMessageLabel(many), '7 شهور، أقدمها يناير ٢٠٢٤');
+    assert.equal(api.arrearsMonthsMessageLabel(many), 'أقدمها يناير ٢٠٢٤');
     const twelve = Array.from({ length: 12 }, (unused, index) => 'شهر ' + (index + 1));
-    assert.equal(api.arrearsMonthsMessageLabel(twelve), '12 شهر، أقدمها شهر 1');
+    assert.equal(api.arrearsMonthsMessageLabel(twelve), 'أقدمها شهر 1');
 });
 
 test('the consolidated reminders list covers every late apartment, not the arrears report filters', () => {
@@ -174,4 +174,35 @@ test('the consolidated reminders list covers every late apartment, not the arrea
     const sendBody = notices.slice(notices.indexOf('function sendArrearsReminderFor('), notices.indexOf('function openArrearsRemindersList('));
     assert.match(sendBody, /buildArrearsReport\(\{\}\)/);
     assert.doesNotMatch(sendBody, /getArrearsReportFilters\(\)/, 'a row must send even when the report is filtered elsewhere');
+});
+
+test('a month that took a part payment is named in the count while the amount stays exact', () => {
+    const { api } = loadNotices({
+        getMonthlyDueAmountForMonth: () => 150,
+        getReminderMessageTemplate: () => 'مرحباً {name}، متأخرات {amount} ج.م ({count_label}) عن {months}.'
+    });
+    const built = api.buildArrearsReminderMessage({
+        resident: { id: 'r1', name: 'أحمد', apartmentNumber: '١', phone: '01027767039' },
+        count: 2, totalDebt: 200, daysOverdue: 40,
+        unpaidMonths: [{ month: 'أكتوبر ٢٠٢٦', amount: 50 }, { month: 'نوفمبر ٢٠٢٦', amount: 150 }]
+    });
+    const decoded = decodeURIComponent(built.url.split('?text=')[1]);
+    assert.match(decoded, /200/);
+    assert.match(decoded, /شهر ودفعة جزئية/, 'one full month plus the partial one');
+    assert.doesNotMatch(decoded, /2 شهر/, 'the partial month is not counted as a full month');
+});
+
+test('a long run with one part-paid month still reads as speech', () => {
+    const { api } = loadNotices({
+        getMonthlyDueAmountForMonth: () => 150,
+        getReminderMessageTemplate: () => 'مرحباً {name}، متأخرات {amount} ج.م ({count_label}) عن {months}.'
+    });
+    const months = Array.from({ length: 23 }, (unused, index) => ({ month: 'شهر ' + (index + 1), amount: index === 0 ? 50 : 150 }));
+    const built = api.buildArrearsReminderMessage({
+        resident: { id: 'r2', name: 'منى', apartmentNumber: '٢', phone: '01111111111' },
+        count: 23, totalDebt: 3350, daysOverdue: 400, unpaidMonths: months
+    });
+    const decoded = decodeURIComponent(built.url.split('?text=')[1]);
+    assert.match(decoded, /22 شهر ودفعة جزئية/);
+    assert.match(decoded, /3,350/);
 });

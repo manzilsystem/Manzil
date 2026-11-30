@@ -101,6 +101,7 @@ function sendWhatsAppReminder(residentId) {
         month: getCurrentMonth(),
         amount: fmtNum(debt.totalDebt),
         count: debt.count,
+        count_label: arrearsMessageCountLabel(resident, debt.unpaidMonthDetails, debt.count),
         days: debt.daysOverdue ? String(debt.daysOverdue) : '',
         duration: typeof formatOverdueDuration === 'function' ? formatOverdueDuration(debt.daysOverdue) : '',
         months: arrearsMonthsMessageLabel(debt.unpaidMonths)
@@ -131,7 +132,41 @@ function arrearsMonthsMessageLabel(months) {
         .map(month => String((month && typeof month === 'object' ? month.month : month) || '').trim())
         .filter(Boolean);
     if (list.length <= ARREARS_MONTHS_IN_MESSAGE) return list.join('، ');
-    return arrearsMonthsCountLabel(list.length) + '، أقدمها ' + list[0];
+    // The count already sits in the amount line, so this only names the oldest month.
+    return 'أقدمها ' + list[0];
+}
+
+/** "دفعة جزئية، دفعتين جزئيتين، 3 دفعات جزئية" — months where something was paid but the month is still short. */
+function arrearsPartialPaymentsLabel(count) {
+    const n = Math.max(1, Math.round(Number(count) || 0));
+    if (n === 1) return 'دفعة جزئية';
+    if (n === 2) return 'دفعتين جزئيتين';
+    if (n >= 3 && n <= 10) return fmtNum(n) + ' دفعات جزئية';
+    return fmtNum(n) + ' دفعة جزئية';
+}
+
+/** How many of the late months already took a part payment. */
+function arrearsPartialMonthsCount(resident, unpaidMonths) {
+    if (!resident || typeof getMonthlyDueAmountForMonth !== 'function') return 0;
+    return (Array.isArray(unpaidMonths) ? unpaidMonths : []).reduce((count, entry) => {
+        const month = entry && typeof entry === 'object' ? entry.month : entry;
+        const left = Number(entry && typeof entry === 'object' ? entry.amount : NaN);
+        const due = Number(getMonthlyDueAmountForMonth(resident, month)) || 0;
+        return count + (due > 0 && Number.isFinite(left) && left > 0 && left + 0.005 < due ? 1 : 0);
+    }, 0);
+}
+
+/**
+ * The count inside the message, in speech: "23 شهر", or "22 شهر ودفعة جزئية" when one of the
+ * late months already took a part payment. The amount stays the exact outstanding total.
+ */
+function arrearsMessageCountLabel(resident, unpaidMonths, totalCount) {
+    const partial = arrearsPartialMonthsCount(resident, unpaidMonths);
+    const full = Math.max(0, Math.round(Number(totalCount) || 0) - partial);
+    const fullLabel = full > 0 ? arrearsMonthsCountLabel(full) : '';
+    if (!partial) return fullLabel;
+    const partialLabel = arrearsPartialPaymentsLabel(partial);
+    return fullLabel ? fullLabel + ' و' + partialLabel : partialLabel;
 }
 
 function buildArrearsReminderMessage(item) {
@@ -146,6 +181,7 @@ function buildArrearsReminderMessage(item) {
         month: getCurrentMonth(),
         amount: fmtNum(item.totalDebt),
         count: item.count,
+        count_label: arrearsMessageCountLabel(resident, item.unpaidMonths, item.count),
         days: item.daysOverdue ? String(item.daysOverdue) : '',
         duration: typeof formatOverdueDuration === 'function' ? formatOverdueDuration(item.daysOverdue) : '',
         months

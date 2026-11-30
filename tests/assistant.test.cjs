@@ -2715,7 +2715,10 @@ test('a manager who says he wants to send a reminder gets the reminder list, not
         ['عايز أبعت تذكير لشقة 7', 'r2'],
         ['عاوز ابعت تذكير للمتأخرين', ''],
         ['محتاج تذكير شقة 7', 'r2'],
-        ['ينفع أبعت تذكير لكل المتأخرين', '']
+        ['ينفع أبعت تذكير لكل المتأخرين', ''],
+        ['ينفع تبعت تذكير لشقة 7', 'r2'],
+        ['ممكن ترسل تذكير للمتأخرين', ''],
+        ['محتاج تبعت تذكير شقة 7', 'r2']
     ]) {
         const answer = api.answerAssistantQuery(query, NOW);
         assert.equal(answer.id, 'reminder-open-request', query);
@@ -2829,4 +2832,12 @@ test('aged-arrears questions never read a year or apartment number as a month co
     const aged = api.answerAssistantQuery('مين متأخر اكتر من 3 شهور', NOW);
     assert.equal(aged.id, 'arrears_aged');
     assert.match(aged.title, /شهور فأكتر/);
+});
+
+test('ordinary arrears questions still answer instead of opening the reminder list', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    for (const query of ['عايز أعرف مين المتأخرين', 'محتاج تقرير المتأخرات', 'ينفع أعرف متأخرات شقة 7']) {
+        const answer = api.answerAssistantQuery(query, NOW);
+        assert.notEqual(answer.id, 'reminder-open-request', query);
+    }
 });

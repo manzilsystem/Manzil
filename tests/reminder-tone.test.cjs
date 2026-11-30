@@ -23,7 +23,7 @@ function loadState(storage = makeStorage(), id = 'building-a') {
     return { api, sandbox, storage };
 }
 
-const VALUES = { name: 'أحمد', building: 'عمارة النور', amount: '1,250', count: 3, months: 'سبتمبر، أكتوبر، نوفمبر' };
+const VALUES = { name: 'أحمد', building: 'عمارة النور', amount: '1,250', count: 3, count_label: '3 شهور', months: 'سبتمبر، أكتوبر، نوفمبر' };
 
 test('the default tone is the old formal text, so nothing changes until a tone is picked', () => {
     const { api } = loadState();
@@ -88,5 +88,15 @@ test('a building whose name already says برج or عمارة is named once, not
         const text = api.renderReminderTemplate(api.getReminderMessageTemplate(), values);
         assert.match(text, /برج الهدي/, tone);
         assert.doesNotMatch(text, /العمارة برج الهدي|عمارة برج الهدي|لبرج الهدي/, tone);
+    }
+});
+
+test('the count inside the default messages is spoken, not a number followed by شهر', () => {
+    const { api } = loadState();
+    for (const tone of ['gentle', 'formal', 'firm']) {
+        assert.ok(api.setReminderTone(tone), tone);
+        const text = api.renderReminderTemplate(api.getReminderMessageTemplate(), VALUES);
+        assert.match(text, /3 شهور/, tone);
+        assert.doesNotMatch(text, /\d+ شهر\)|\d+ شهر /, tone);
     }
 });
