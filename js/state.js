@@ -31,6 +31,83 @@ function latinIdentifierDigits(value) {
         .replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 1776));
 }
 
+/** ITU-assigned country calling codes (E.164). A "+" number whose code is missing here is accepted with a soft warning, never rejected. */
+const PHONE_CALLING_CODES = new Set(('1 7 20 27 30 31 32 33 34 36 39 40 41 43 44 45 46 47 48 49 51 52 53 54 55 56 57 58 60 61 62 63 64 65 66 81 82 84 86 90 91 92 93 94 95 98 '
+    + '210 211 212 213 214 215 216 217 218 219 220 221 222 223 224 225 226 227 228 229 230 231 232 233 234 235 236 237 238 239 240 241 242 243 244 245 246 247 248 249 250 251 252 253 254 255 256 257 258 260 261 262 263 264 265 266 267 268 269 290 291 297 298 299 '
+    + '350 351 352 353 354 355 356 357 358 359 370 371 372 373 374 375 376 377 378 379 380 381 382 383 385 386 387 389 420 421 423 '
+    + '500 501 502 503 504 505 506 507 508 509 590 591 592 593 594 595 596 597 598 599 670 672 673 674 675 676 677 678 679 680 681 682 683 685 686 687 688 689 690 691 692 '
+    + '800 808 850 852 853 855 856 870 871 872 873 874 878 880 881 882 883 886 960 961 962 963 964 965 966 967 968 970 971 972 973 974 975 976 977 979 991 992 993 994 995 996 998').split(' '));
+
+/** One place that reads a typed phone. Returns { ok, e164, reason, warning }.
+ *  reason (when not ok): empty | letters | short | long | egPrefix | redundantZero | noCountry | badCode.
+ *  Egyptian mobiles must be 010/011/012/015. International numbers: + and 8-15 digits, never rejected on country code alone. */
+function analyzePhone(input) {
+    const raw = latinIdentifierDigits(input).trim();
+    if (!raw) return { ok: false, e164: null, reason: 'empty', warning: '' };
+    let v = raw.replace(/[\s().\-‎‏]/g, '');
+    if (!v) return { ok: false, e164: null, reason: 'empty', warning: '' };
+    if (/[^\d+]/.test(v) || v.indexOf('+', 1) > 0) return { ok: false, e164: null, reason: 'letters', warning: '' };
+    const fail = reason => ({ ok: false, e164: null, reason, warning: '' });
+    const egyptian = national => {
+        // national = digits after country code 20 (or after the leading 0)
+        if (national.startsWith('0')) return fail('redundantZero');
+        if (national.startsWith('1')) {
+            if (national.length < 10) return fail('short');
+            if (national.length > 10) return fail('long');
+            if (!/^1[0125]/.test(national)) return fail('egPrefix');
+        } else if (national.length < 8) return fail('short');
+        else if (national.length > 10) return fail('long');
+        return { ok: true, e164: '+20' + national, reason: '', warning: '' };
+    };
+    if (v.startsWith('00')) v = '+' + v.slice(2);
+    if (!v.startsWith('+')) {
+        if (/^01/.test(v)) return egyptian(v.slice(1));
+        if (/^1\d+$/.test(v) && v.length <= 10) return egyptian(v);
+        if (/^20\d{10}$/.test(v)) return egyptian(v.slice(2));
+        if (/^0/.test(v)) return fail('noCountry');
+        return fail('noCountry');
+    }
+    const digits = v.slice(1);
+    if (!digits) return fail('empty');
+    if (digits.startsWith('0')) return fail('badCode');
+    if (digits.startsWith('20')) return egyptian(digits.slice(2));
+    if (digits.length < 8) return fail('short');
+    if (digits.length > 15) return fail('long');
+    const known = [1, 2, 3].some(n => PHONE_CALLING_CODES.has(digits.slice(0, n)));
+    return { ok: true, e164: '+' + digits, reason: '', warning: known ? '' : 'unknownCode' };
+}
+
+const PHONE_REASON_TEXT = {
+    empty: 'اكتب رقم الهاتف',
+    letters: 'الرقم فيه حروف أو رموز، اكتب أرقامًا فقط',
+    short: 'الرقم أقصر من المطلوب',
+    long: 'الرقم أطول من المطلوب',
+    egPrefix: 'الرقم المصري لازم يبدأ بـ 010 أو 011 أو 012 أو 015',
+    redundantZero: 'بعد +20 احذف الصفر (مثال +201012345678)',
+    noCountry: 'الرقم الدولي لازم يبدأ بـ + ثم كود الدولة',
+    badCode: 'كود الدولة بعد + لا يبدأ بصفر'
+};
+
+/** Short Egyptian-Arabic reason for a rejected phone, '' when it is fine. */
+function phoneProblemText(input) {
+    const result = analyzePhone(input);
+    return result.ok ? '' : (PHONE_REASON_TEXT[result.reason] || '');
+}
+
+/** Apartments (other than excludeId) that already carry this number as owner or tenant phone. Used for a warning only, never a block. */
+function findPhoneDuplicates(input, residents, excludeId) {
+    const target = analyzePhone(input).e164;
+    if (!target) return [];
+    const found = [];
+    for (const r of residents || []) {
+        if (!r || r.id === excludeId) continue;
+        const owner = analyzePhone(r.phone).e164 === target;
+        const tenant = analyzePhone(r.tenantPhone).e164 === target;
+        if (owner || tenant) found.push({ apartment: r.apartmentNumber, role: owner ? 'owner' : 'tenant' });
+    }
+    return found;
+}
+
 function fmtNumRaw(n) { return (Number(n) || 0).toLocaleString('en-US'); }
 function fmtNum(n) { if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return fmtNumRaw(n); return toArabicDigits(fmtNumRaw(n)).replace(/,/g, '٬').replace(/\./g, '٫'); }
 /** Rows for CSV and Excel: every text cell in Latin digits. */

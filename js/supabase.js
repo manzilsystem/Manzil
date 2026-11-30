@@ -153,6 +153,8 @@ async function requestManagerPasswordReset() {
     }
 }
 
+/** Lenient reader for login and stored numbers: identical to the old rules so existing owners are never locked out.
+ *  New or edited numbers are checked by the strict analyzePhone (state.js) in the forms that write them. */
 function normalizeOwnerPhone(input) {
     let value = normalizePinDigits(String(input || '').trim()).replace(/[\s().-]/g, '');
     if (value.startsWith('00')) value = `+${value.slice(2)}`;

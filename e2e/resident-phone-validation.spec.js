@@ -87,11 +87,11 @@ test('phones typed on an Arabic keyboard are stored with Latin digits, and the a
     });
     await page.locator('#residentTenantName').fill('منى حسن');
     await page.locator('#residentTenantPhone').click();
-    await page.keyboard.type('+٢٠١٠٩٨٧٦٥٤٣٢١');
+    await page.keyboard.type('+٢٠١٠٩٨٧٦٥٤٣٢');
     await page.evaluate(() => { document.getElementById('residentForm').requestSubmit(); });
     await expect.poll(() => page.evaluate(() => state.residents.length)).toBe(1);
     const saved = await page.evaluate(() => state.residents[0]);
     expect(saved.phone).toBe('01012345678');
-    expect(saved.tenantPhone).toBe('+2010987654321');
+    expect(saved.tenantPhone).toBe('+201098765432');
     expect(saved.monthlyAmount).toBe(350);
 });

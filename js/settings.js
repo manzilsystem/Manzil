@@ -574,15 +574,17 @@ function openSettingsModal() {
 const SETTINGS_FIELD_ERROR_CLASS = 'is-field-error';
 
 /** هاتف المدير اختياري. يقبل الرقم المصري 01XXXXXXXXX والأرقام الدولية بصيغة E.164
- *  (‏+ ثم 8-15 رقمًا، أو بادئة 00) مع تحمل المسافات والشرطات؛ يرفض ما هو بوضوح غير صحيح. */
+ *  (‏+ ثم 8-15 رقمًا، أو بادئة 00) مع تحمل المسافات والشرطات؛ يرفض ما هو بوضوح غير صحيح،
+ *  والمصري لازم يبدأ بـ 010/011/012/015. الحكم في analyzePhone (state.js). */
 function isValidManagerPhone(value) {
-    const raw = latinIdentifierDigits(value).trim();
-    if (!raw) return true;
-    const compact = raw.replace(/[\s\-()‎‏]/g, '');
-    if (/^01\d{9}$/.test(compact)) return true;
-    if (/^\+[1-9]\d{7,14}$/.test(compact)) return true;
-    if (/^00[1-9]\d{7,14}$/.test(compact)) return true;
-    return false;
+    if (!String(value ?? '').trim()) return true;
+    return analyzePhone(value).ok;
+}
+
+/** رقم قديم محفوظ كما هو لا يُمنع حفظ الإعدادات بسببه: نتحقق فقط مما تغيّر. */
+function isUnchangedStoredPhone(value, stored) {
+    const a = normalizeManagerPhone(value);
+    return !!a && a === normalizeManagerPhone(stored);
 }
 
 /** الصيغة المعتمدة للتخزين: بلا مسافات أو شرطات، وبادئة 00 تتحول إلى +. روابط wa.me تزيل غير الأرقام فتبقى سليمة. */
@@ -692,8 +694,8 @@ async function saveSettings() {
         flagSettingsFieldError('settingsFloorCount', 'building', 'عدد الأدوار والشقق في كل دور يجب أن يكون عددًا صحيحًا من 1 إلى 100.');
         return;
     }
-    if (!isValidManagerPhone(managerPhone)) {
-        flagSettingsFieldError('settingsManagerPhone', 'building', 'رقم هاتف المدير غير صحيح. اكتبه بصيغة 01XXXXXXXXX أو دوليًا يبدأ بـ ‎+.');
+    if (!isValidManagerPhone(managerPhone) && !isUnchangedStoredPhone(managerPhone, state.managerPhone)) {
+        flagSettingsFieldError('settingsManagerPhone', 'building', 'رقم هاتف المدير غير صحيح' + (phoneProblemText(managerPhone) ? ': ' + phoneProblemText(managerPhone) : '') + '. اكتبه بصيغة 01XXXXXXXXX أو دوليًا يبدأ بـ ‎+.');
         return;
     }
     if (!Number.isInteger(subscriptionDueDay) || subscriptionDueDay < 1 || subscriptionDueDay > 28) {
@@ -714,7 +716,7 @@ async function saveSettings() {
         return;
     }
     const managerPhoneRaw = String(/** @type {HTMLInputElement | null} */ (document.getElementById('settingsManagerPhone'))?.value || '').trim();
-    if (managerPhoneRaw && typeof normalizeOwnerPhone === 'function' && !normalizeOwnerPhone(managerPhoneRaw)) {
+    if (managerPhoneRaw && typeof analyzePhone === 'function' && !analyzePhone(managerPhoneRaw).ok && !isUnchangedStoredPhone(managerPhoneRaw, state.managerPhone)) {
         toast('رقم جوال المدير غير صحيح. اكتب رقمًا مصريًا (01012345678) أو دوليًا يبدأ بـ +.', 'error');
         return;
     }
@@ -817,6 +819,9 @@ async function saveSettings() {
     updateAccessSwitchButton();
     closeModal('settingsModal');
     toast('تم حفظ إعدادات العقار والتحصيل والاشتراكات والرسائل ومزامنتها بين الأجهزة', 'success');
+    if (paymentSettings.wallet.enabled && /[^\d+\s\-().]/.test(paymentSettings.wallet.number || '')) {
+        toast('رقم المحفظة فيه حروف أو رموز. اتأكد إنه الرقم الصحيح اللي المالك هيحوّل عليه.', 'info');
+    }
 }
 
 async function sendSettingsPasswordReset() {

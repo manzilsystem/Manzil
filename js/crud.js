@@ -1120,6 +1120,40 @@ function validateResidentRequiredFields() {
 
 const RESIDENT_PHONE_HINT = 'اكتب رقمًا مصريًا (01012345678) أو دوليًا يبدأ بـ +';
 
+/** رقم قديم محفوظ بلا تغيير لا يمنع تعديل باقي بيانات الشقة. */
+function isUnchangedResidentPhone(fieldId, value) {
+    const resident = editingResidentId ? state.residents.find(item => item.id === editingResidentId) : null;
+    if (!resident) return false;
+    const stored = fieldId === 'residentTenantPhone' ? resident.tenantPhone : resident.phone;
+    const a = latinIdentifierDigits(value).trim();
+    return !!a && a === latinIdentifierDigits(stored || '').trim();
+}
+
+/** Write check for the resident form: strict rules for a new or changed number; an unchanged old number only needs to stay readable by the lenient login normalizer. */
+function isResidentPhoneWriteOk(fieldId, value) {
+    if (!normalizeOwnerPhone(value)) return false;
+    if (typeof analyzePhone !== 'function') return true;
+    return analyzePhone(value).ok || isUnchangedResidentPhone(fieldId, value);
+}
+
+function residentPhoneReason(value) {
+    const why = typeof phoneProblemText === 'function' ? phoneProblemText(value) : '';
+    return why ? ': ' + why : '';
+}
+
+/** تنبيهات لا تمنع الحفظ: رقم مسجل لشقة أخرى، أو كود دولة غير معروف. */
+function getResidentPhoneWarnings(phone, tenantPhone, residents, excludeId) {
+    if (typeof analyzePhone !== 'function' || typeof findPhoneDuplicates !== 'function') return [];
+    const warnings = [];
+    for (const [value, label] of [[phone, 'رقم المالك'], [tenantPhone, 'رقم المستأجر']]) {
+        if (!value) continue;
+        const found = findPhoneDuplicates(value, residents, excludeId);
+        if (found.length) warnings.push(label + ' مسجل أيضًا لشقة ' + [...new Set(found.map(item => item.apartment))].join('، ') + '. تأكد إنه مقصود.');
+        else if (analyzePhone(value).warning === 'unknownCode') warnings.push(label + ': كود الدولة غير معروف عندنا، راجع الرقم.');
+    }
+    return warnings;
+}
+
 /** يتحقق من هاتف المالك وهاتف المستأجر، ويسمّي الحقل في الرسالة ويضع المؤشر عليه. */
 function validateResidentPhoneFields(requireOwnerPhone) {
     const isRented = /** @type {HTMLInputElement | null} */ (document.getElementById('residentIsRented'))?.checked === true;
@@ -1134,7 +1168,7 @@ function validateResidentPhoneFields(requireOwnerPhone) {
         const required = id === 'residentPhone' && requireOwnerPhone;
         let message = '';
         if (!value && required) message = 'أدخل ' + label + ' لإنشاء حساب المالك. ' + RESIDENT_PHONE_HINT;
-        else if (value && !normalizeOwnerPhone(value)) message = label + ' غير صحيح. ' + RESIDENT_PHONE_HINT;
+        else if (value && !isResidentPhoneWriteOk(id, value)) message = label + ' غير صحيح' + (residentPhoneReason(value) || '. ' + RESIDENT_PHONE_HINT);
         if (!message) continue;
         field.setAttribute('aria-invalid', 'true');
         field.addEventListener('input', () => field.removeAttribute('aria-invalid'), { once: true });
@@ -1497,12 +1531,13 @@ async function handleResidentSubmit(e) {
         rentAmount: isRented ? rentAmount : null,
         depositAmount: isRented ? depositAmount : null
     };
-    if ((shouldProvisionOwner || phone) && !normalizeOwnerPhone(phone)) { toast('هاتف المالك غير صحيح. ' + RESIDENT_PHONE_HINT, 'error'); return; }
-    if (isRented && tenantPhone && !normalizeOwnerPhone(tenantPhone)) { toast('هاتف المستأجر غير صحيح. ' + RESIDENT_PHONE_HINT, 'error'); return; }
+    if ((shouldProvisionOwner || phone) && !(phone && isResidentPhoneWriteOk('residentPhone', phone))) { toast('هاتف المالك غير صحيح. ' + RESIDENT_PHONE_HINT, 'error'); return; }
+    if (isRented && tenantPhone && !isResidentPhoneWriteOk('residentTenantPhone', tenantPhone)) { toast('هاتف المستأجر غير صحيح. ' + RESIDENT_PHONE_HINT, 'error'); return; }
     const normalizedApartment = normalizeApartmentNumberKey(apartmentNumber);
     if (state.residents.some(r => r.id !== editingResidentId && normalizeApartmentNumberKey(r.apartmentNumber) === normalizedApartment)) {
         toast('رقم الشقة مسجل بالفعل','error'); return;
     }
+    const phoneSaveWarnings = getResidentPhoneWarnings(phone, isRented ? tenantPhone : '', state.residents, editingResidentId);
     const assistantRequestId = crudBeginAssistantOperationCommit('resident');
     if (assistantRequestId === false) return;
     let targetResidentId;
@@ -1558,6 +1593,7 @@ async function handleResidentSubmit(e) {
     if (assistantRequestId) completeAssistantOperation(assistantRequestId);
     closeModal('residentModal'); renderAll();
     toast(editingResidentId ? 'تم التعديل' : 'تمت الإضافة', 'success');
+    phoneSaveWarnings.forEach(message => toast(message, 'info'));
     if (shouldProvisionOwner && targetResidentId) await provisionOwnerAccess(targetResidentId);
 }
 
