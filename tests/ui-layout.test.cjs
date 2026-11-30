@@ -20,7 +20,8 @@ test('modal cards and controls stay usable on small screens', () => {
     assert.match(css, /max-height: calc\(100dvh - 2rem\);/);
     assert.match(css, /\[role="dialog"\] button \{ min-height: 44px; \}/);
     assert.match(css, /\[role="dialog"\] \.grid\.grid-cols-2 \{ grid-template-columns: minmax\(0, 1fr\); \}/);
-    assert.match(css, /\[role="dialog"\] \.flex\.gap-2 > button \{ min-width: 0; \}/);
+    // Buttons that ask for an explicit min width (min-w-11 icon buttons) keep it.
+    assert.match(css, /\[role="dialog"\] \.flex\.gap-2 > button:not\(\[class\*="min-w-"\]\) \{ min-width: 0; \}/);
 });
 
 test('mobile action bars and filters can wrap without horizontal overflow', () => {

@@ -227,7 +227,7 @@ function renderArrearsReminderTonePicker() {
         const active = !custom && key === current;
         return '<button type="button" role="radio" aria-checked="' + (active ? 'true' : 'false') + '" data-reminder-tone="' + key + '"' + (custom ? ' disabled' : '')
             + ' onclick="setArrearsReminderTone(\'' + key + '\')" class="min-h-11 rounded-xl border text-xs font-bold px-2 ' + (active ? 'bg-emerald-600 text-white border-emerald-500' : 'app-input') + (custom ? ' opacity-50' : '') + '">'
-            + esc(tone.label) + '<span class="block text-[10px] font-normal opacity-75">' + esc(tone.hint) + '</span></button>';
+            + esc(tone.label) + '<span class="block text-[11px] font-normal opacity-90">' + esc(tone.hint) + '</span></button>';
     }).join('');
     host.innerHTML = '<p class="text-xs font-bold mb-1">نبرة الرسالة</p><div role="radiogroup" aria-label="نبرة الرسالة" class="grid grid-cols-3 gap-2">' + buttons + '</div>'
         + (custom ? '<p class="text-[11px] text-amber-400 mt-1">عندك رسالة مخصصة في الإعدادات، وهي اللي بتتبعت. امسحها عشان تختار نبرة.</p>' : '');
@@ -250,7 +250,7 @@ function renderArrearsReminderFilters(counts, visible) {
     const chips = [['all', 'كلهم'], ['new', 'لسه ما اتذكّروش'], ['followup', 'محتاجين متابعة']].map(([key, label]) => {
         const active = arrearsReminderFilter === key;
         return '<button type="button" role="radio" aria-checked="' + (active ? 'true' : 'false') + '" data-reminder-filter="' + key + '" onclick="setArrearsReminderFilter(\'' + key + '\')" class="min-h-11 rounded-xl border text-xs font-bold px-1 ' + (active ? 'bg-emerald-600 text-white border-emerald-500' : 'app-input') + '">'
-            + esc(label) + ' <span class="opacity-75">' + fmtNum(counts[key] || 0) + '</span></button>';
+            + esc(label) + ' <span class="opacity-90">' + fmtNum(counts[key] || 0) + '</span></button>';
     }).join('');
     host.innerHTML = '<div role="radiogroup" aria-label="تصفية التذكيرات" class="grid grid-cols-3 gap-2">' + chips + '</div>';
 }
