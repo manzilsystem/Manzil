@@ -53,7 +53,8 @@ BEGIN
         WHERE i.building_id = p_building_id
         GROUP BY 1
     ) groups
-    WHERE NOT EXISTS (
+    WHERE char_length(groups.group_key) <= 64
+      AND NOT EXISTS (
         SELECT 1 FROM public.receipts r
         WHERE r.building_id = p_building_id AND r.group_key = groups.group_key
     )
@@ -66,7 +67,20 @@ $function$;
 REVOKE ALL ON FUNCTION private.assign_receipt_numbers(uuid) FROM PUBLIC, anon, authenticated;
 
 -- Backfill: number every existing receipt per building, oldest first. Only the new table is written.
-SELECT private.assign_receipt_numbers(b.id) FROM public.buildings b;
+-- A failure here must never abort the apply: receipts are an extra, the app falls back to the reference.
+DO $backfill$
+DECLARE
+    v_building record;
+BEGIN
+    FOR v_building IN SELECT id FROM public.buildings LOOP
+        BEGIN
+            PERFORM private.assign_receipt_numbers(v_building.id);
+        EXCEPTION WHEN OTHERS THEN
+            RAISE WARNING 'receipt backfill skipped for building %: %', v_building.id, SQLERRM;
+        END;
+    END LOOP;
+END
+$backfill$;
 
 -- The wrapper is the existing one plus the receipts step (same transaction as the save).
 CREATE OR REPLACE FUNCTION public.persist_building_snapshot(p_building_id uuid, p_expected_version bigint, p_request_id uuid, p_payload jsonb)
@@ -127,7 +141,12 @@ BEGIN
 
     IF COALESCE((v_result->>'ok')::boolean, false)
        AND NOT COALESCE((v_result->>'duplicate')::boolean, false) THEN
-        PERFORM private.assign_receipt_numbers(p_building_id);
+        -- A receipt-number problem must never block a snapshot save.
+        BEGIN
+            PERFORM private.assign_receipt_numbers(p_building_id);
+        EXCEPTION WHEN OTHERS THEN
+            RAISE WARNING 'assign_receipt_numbers failed for building %: %', p_building_id, SQLERRM;
+        END;
     END IF;
 
     RETURN v_result;

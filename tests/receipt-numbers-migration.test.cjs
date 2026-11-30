@@ -26,3 +26,14 @@ test('receipts are readable by managers and by the owner of the paying apartment
   assert.match(sql, /private\.owns_resident\(i\.resident_id\)/);
   assert.doesNotMatch(sql, /GRANT (INSERT|UPDATE|DELETE)/);
 });
+
+test('a receipt-number failure can never block a save or abort the apply', () => {
+  assert.match(sql, /BEGIN\s+PERFORM private\.assign_receipt_numbers\(p_building_id\);\s+EXCEPTION WHEN OTHERS THEN\s+RAISE WARNING/);
+  assert.match(sql, /DO \$backfill\$/);
+  assert.match(sql, /receipt backfill skipped/);
+});
+
+test('references longer than the group_key limit are skipped, not inserted', () => {
+  assert.match(sql, /char_length\(groups\.group_key\) <= 64/);
+  assert.match(sql, /CHECK \(char_length\(group_key\) BETWEEN 1 AND 64\)/);
+});
