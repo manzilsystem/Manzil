@@ -465,4 +465,18 @@ test('month movement counts income on the day it was received in Cairo, not for 
     assert.equal(run(midnight, 'أكتوبر 2026').main.income, 0);
     // A payment without a usable date keeps the month it was entered for.
     assert.equal(run([pay('e', 50, 'نوفمبر 2026', '')], 'نوفمبر 2026').main.income, 5000);
+    // Opening balance: everything before the month, same basis as the movement.
+    const open = (income, expenses, transfers, month) => vm.runInNewContext(
+        `${state.slice(clockStart, clockEnd)}\n${cashbox.slice(fnStart, fnEnd)}\n${cashbox.slice(movementStart, movementEnd)}\ncalculateFundOpening(month)`,
+        { state: { income, expenses, cashTransfers: transfers, startingBalance: 0 }, CASH_ACCOUNTS: { main: {}, development: {} }, monthsNames, month, fmtNum: String, document: undefined }
+    );
+    const exp = (id, amount, month) => ({ id, amount, month, cashAccountCode: 'main' });
+    const adv = [pay('a', 140, 'نوفمبر 2026', '2026-10-20T09:00:00.000Z'), pay('b', 60, 'نوفمبر 2026', '2026-11-05T09:00:00.000Z')];
+    const tr = [{ amount: 30, fromAccountCode: 'main', toAccountCode: 'development', transferredAt: '2026-10-25T09:00:00.000Z' }];
+    assert.equal(open(adv, [exp('x', 40, 'أكتوبر 2026'), exp('y', 500, 'نوفمبر 2026')], tr, 'نوفمبر 2026').main, 14000 - 4000 - 3000);
+    assert.equal(open(adv, [], tr, 'نوفمبر 2026').development, 3000);
+    assert.equal(open(adv, [], tr, 'أكتوبر 2026').main, 0);
+    assert.equal(open(adv, [], tr, 'ديسمبر 2026').main, 14000 + 6000 - 3000);
+    assert.equal(open(adv, [], tr, 'غير معروف').main, 0);
+    assert.equal(vm.runInNewContext(`${state.slice(clockStart, clockEnd)}\n${cashbox.slice(fnStart, fnEnd)}\n${cashbox.slice(movementStart, movementEnd)}\ncalculateFundOpening(month)`, { state: { income: [], expenses: [], cashTransfers: [], startingBalance: 500.5 }, CASH_ACCOUNTS: { main: {}, development: {} }, monthsNames, month: 'نوفمبر 2026', fmtNum: String, document: undefined }).main, 50050);
 });
