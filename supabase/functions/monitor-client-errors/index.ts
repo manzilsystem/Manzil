@@ -14,6 +14,16 @@ function json(status: number, body: Record<string, unknown>) {
   })
 }
 
+export function safeEqual(a: string, b: string): boolean {
+  const left = new TextEncoder().encode(a)
+  const right = new TextEncoder().encode(b)
+  let diff = left.length ^ right.length
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    diff |= (left[i] ?? 0) ^ (right[i] ?? 0)
+  }
+  return diff === 0
+}
+
 function restConfig() {
   const url = (Deno.env.get('SUPABASE_URL') || '').replace(/\/+$/, '')
   const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
@@ -35,7 +45,7 @@ export async function handleRequest(request: Request): Promise<Response> {
     const { cron, secret } = body as { cron?: string; secret?: string }
 
     const expectedSecret = Deno.env.get('CRON_SECRET')
-    if (!expectedSecret || secret !== expectedSecret) {
+    if (!expectedSecret || typeof secret !== 'string' || !safeEqual(secret, expectedSecret)) {
       return json(401, { error: 'unauthorized' })
     }
 
@@ -59,13 +69,14 @@ export async function handleRequest(request: Request): Promise<Response> {
     if (errorCount > threshold) {
       console.error(`High error rate detected: ${errorCount} errors in last 24h (threshold: ${threshold})`)
 
-      const buildingsResponse = await fetch(
-        `${url}/rest/v1/buildings?select=id,manager_name,manager_phone`,
-        { headers },
-      )
-      if (!buildingsResponse.ok) throw new Error(`buildings query failed: ${buildingsResponse.status}`)
-      const buildings = await buildingsResponse.json()
-      console.log(`Would notify ${Array.isArray(buildings) ? buildings.length : 0} building managers about high error rate`)
+      const notifyResponse = await fetch(`${url}/rest/v1/rpc/notify_client_error_spike`, {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_count: errorCount, p_threshold: threshold }),
+      })
+      if (!notifyResponse.ok) throw new Error(`notify_client_error_spike failed: ${notifyResponse.status}`)
+      const notified = Number(await notifyResponse.json())
+      console.log(`Notified ${Number.isFinite(notified) ? notified : 0} building managers about high error rate`)
     } else {
       console.log(`Error rate normal: ${errorCount} errors in last 24h (threshold: ${threshold})`)
     }

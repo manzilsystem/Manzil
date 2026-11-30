@@ -10,7 +10,8 @@ const source = fs.readFileSync(
 
 test('monitor-client-errors validates cron secret', () => {
   assert.match(source, /expectedSecret = Deno\.env\.get\(['"]CRON_SECRET['"]\)/);
-  assert.match(source, /secret !== expectedSecret/);
+  assert.match(source, /safeEqual\(secret, expectedSecret\)/);
+  assert.doesNotMatch(source, /secret !== expectedSecret/);
 });
 
 test('monitor-client-errors checks client_errors table in last 24h', () => {
@@ -23,4 +24,9 @@ test('monitor-client-errors logs error when count exceeds threshold', () => {
   assert.match(source, /threshold = 100/);
   assert.match(source, /errorCount > threshold/);
   assert.match(source, /console\.error.*High error rate/);
+});
+
+test('monitor-client-errors notifies primary managers through the service-role RPC', () => {
+  assert.match(source, /rpc\/notify_client_error_spike/);
+  assert.doesNotMatch(source, /Would notify/);
 });
