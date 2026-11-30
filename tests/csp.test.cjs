@@ -89,3 +89,8 @@ test('Tailwind is served from a local built stylesheet, not the browser CDN', ()
     assert.ok(css.includes('.flex'), 'the built stylesheet must contain Tailwind utilities');
     assert.ok(css.includes('.min-h-screen'));
 });
+
+test('script-src does not allow eval or new Function', () => {
+    assert.ok(!tokens('script-src').includes("'unsafe-eval'"), "'unsafe-eval' must stay removed");
+    assert.ok(!tokens('script-src').some(token => token.startsWith('http')), 'no remote script hosts');
+});
