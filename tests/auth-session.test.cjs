@@ -630,3 +630,30 @@ test('canceling password recovery clears the shared lock and signs out locally',
     assert.equal(h.elements.get('passwordRecoveryModal').classList.contains('hidden'), true);
     assert.match(h.elements.get('pinErrorMsg').textContent, /تم إلغاء استعادة كلمة المرور/);
 });
+
+test('owner login still sends legacy invalid-looking stored numbers exactly as before', async () => {
+    const legacy = { '01312345678': '+201312345678', '01912345678': '+201912345678', '+2001012345678': '+2001012345678', '+12345678': '+12345678', '٠١٣١٢٣٤٥٦٧٨': '+201312345678', '00201312345678': '+201312345678' };
+    for (const [typed, sent] of Object.entries(legacy)) {
+        const h = makeHarness();
+        h.app.setLoginMode('owner');
+        h.elements.get('authIdentifier').value = typed;
+        h.elements.get('authPassword').value = '123456';
+        h.app.setLoadState(async () => false);
+        let invocation;
+        h.client.functions.invoke = async (name, options) => {
+            invocation = { name, body: options.body };
+            return { data: { session: { access_token: 'a', refresh_token: 'r' } }, error: null };
+        };
+        h.client.auth.setSession = async () => ({ data: { session: { user: { id: 'user-1' } } }, error: null });
+        await h.app.submitSupabaseLogin(h.makeSubmitEvent());
+        assert.equal(invocation?.name, 'owner-login', typed);
+        assert.equal(invocation?.body.phone, sent, typed);
+    }
+});
+
+test('the lenient login normalizer is byte-for-byte the pre-validation rule and does not depend on analyzePhone', () => {
+    const source = fs.readFileSync(path.join(__dirname, '..', 'js/supabase.js'), 'utf8');
+    const fn = source.slice(source.indexOf('function normalizeOwnerPhone'), source.indexOf('function normalizePinDigits'));
+    assert.doesNotMatch(fn, /analyzePhone/);
+    assert.match(fn, /else if \(\/\^1\\d\{9\}\$\/\.test\(value\)\) value = `\+20\$\{value\}`;/);
+});

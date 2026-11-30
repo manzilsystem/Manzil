@@ -199,3 +199,12 @@ test('flagging a field opens its folded accordion block', () => {
     assert.equal(foldedClasses.has('is-folded'), false, 'accordion block opens');
     assert.equal(head.attrs['aria-expanded'], 'true');
 });
+
+test('manager phone: wrong Egyptian prefix is rejected, abroad numbers pass, unchanged old value is not newly blocked', () => {
+    const api = vm.runInNewContext(settingsSource + '\n({ isValidManagerPhone, isUnchangedStoredPhone })', {});
+    assert.equal(api.isValidManagerPhone('01312345678'), false);
+    assert.equal(api.isValidManagerPhone('+2001012345678'), false);
+    assert.equal(api.isValidManagerPhone('+971 50 123 4567'), true);
+    assert.equal(api.isUnchangedStoredPhone('01312345678', '01312345678'), true);
+    assert.equal(api.isUnchangedStoredPhone('01312345679', '01312345678'), false);
+});

@@ -43,7 +43,7 @@ function setup({ rpc = {}, signUp, profile, role = 'manager' } = {}) {
         },
         activeSession: { user: { id: 'u1', email: 'a@b.co' } },
         currentUserRole: role,
-        normalizeOwnerPhone: v => (/^(\+\d{8,15}|01\d{9})$/.test(v) ? v : ''),
+        analyzePhone: v => ({ e164: /^(\+\d{8,15}|01\d{9})$/.test(v) ? v : null }),
         esc: v => String(v), openModal() {}, requireManager: () => true,
         toast: (m, t) => calls.toasts.push([m, t]), confirm: () => true, setTimeout
     };

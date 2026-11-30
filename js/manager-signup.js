@@ -37,7 +37,10 @@ function closeManagerSignup() {
 function validateManagerSignupInput(input) {
     if (input.fullName.length < 2) return ['signupFullName', 'اكتب اسمك.'];
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) return ['signupEmail', 'اكتب بريد إلكتروني صحيح.'];
-    if (!input.phone) return ['signupPhone', 'رقم الجوال غير صحيح. اكتب رقمًا مصريًا (01012345678) أو دوليًا يبدأ بـ +'];
+    if (!input.phone) {
+        const why = typeof phoneProblemText === 'function' ? phoneProblemText(input.rawPhone) : '';
+        return ['signupPhone', 'رقم الجوال غير صحيح' + (why ? ': ' + why : '') + '. اكتب رقمًا مصريًا (01012345678) أو دوليًا يبدأ بـ +'];
+    }
     if (input.password.length < 8) return ['signupPassword', 'كلمة المرور 8 حروف على الأقل.'];
     if (input.password !== input.passwordConfirm) return ['signupPasswordConfirm', 'كلمتا المرور مش متطابقتين.'];
     return null;
@@ -49,7 +52,8 @@ function readManagerSignupInput() {
     return {
         fullName: val('signupFullName'),
         email: val('signupEmail').toLowerCase(),
-        phone: typeof normalizeOwnerPhone === 'function' ? normalizeOwnerPhone(rawPhone) : '',
+        rawPhone,
+        phone: typeof analyzePhone === 'function' ? (analyzePhone(rawPhone).e164 || '') : '',
         password: String(/** @type {any} */ (document.getElementById('signupPassword'))?.value || ''),
         passwordConfirm: String(/** @type {any} */ (document.getElementById('signupPasswordConfirm'))?.value || '')
     };

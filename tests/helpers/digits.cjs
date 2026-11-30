@@ -9,7 +9,7 @@ const end = source.indexOf('function arabicCount');
 const raw = source.slice(start, end);
 const block = raw.slice(0, raw.lastIndexOf('/**'));
 const ctx = vm.createContext({});
-vm.runInContext(block + '\nthis.toArabicDigits = toArabicDigits; this.toLatinDigits = toLatinDigits; this.latinizeRows = latinizeRows; this.fmtNumRaw = fmtNumRaw; this.fmtNum = fmtNum; this.displayMonth = displayMonth; this.latinIdentifierDigits = latinIdentifierDigits;', ctx);
+vm.runInContext(block + '\nthis.toArabicDigits = toArabicDigits; this.toLatinDigits = toLatinDigits; this.latinizeRows = latinizeRows; this.fmtNumRaw = fmtNumRaw; this.fmtNum = fmtNum; this.displayMonth = displayMonth; this.latinIdentifierDigits = latinIdentifierDigits; this.analyzePhone = analyzePhone; this.phoneProblemText = phoneProblemText; this.findPhoneDuplicates = findPhoneDuplicates;', ctx);
 
 module.exports = {
     toArabicDigits: ctx.toArabicDigits,
@@ -18,6 +18,9 @@ module.exports = {
     fmtNumRaw: ctx.fmtNumRaw,
     displayMonth: ctx.displayMonth,
     latinIdentifierDigits: ctx.latinIdentifierDigits,
+    analyzePhone: ctx.analyzePhone,
+    phoneProblemText: ctx.phoneProblemText,
+    findPhoneDuplicates: ctx.findPhoneDuplicates,
     fmtNumDisplay: ctx.fmtNum,
     // The sandboxes stub fmtNum, so the document wrapper only needs to run the builder.
     withRawDigits: build => build()
