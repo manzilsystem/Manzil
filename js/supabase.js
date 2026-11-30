@@ -346,6 +346,36 @@ async function supabaseQuery(table, columns = '*') {
     return data || [];
 }
 
+// Stored sequential receipt numbers (audit H2). A missing table or a failed read keeps the
+// last known numbers and receipts fall back to their reference code.
+let receiptNumberMap = new Map();
+
+function receiptNumberFor(groupKey) {
+    return receiptNumberMap.get(String(groupKey || '')) || null;
+}
+
+async function loadReceiptNumbers() {
+    if (!activeBuildingId) return;
+    const buildingId = activeBuildingId;
+    try {
+        const next = new Map();
+        for (let offset = 0; ; offset += 1000) {
+            const { data, error } = await supabaseClient.from('receipts')
+                .select('group_key,receipt_no')
+                .eq('building_id', buildingId)
+                .order('receipt_no', { ascending: true })
+                .range(offset, offset + 999);
+            if (error) throw error;
+            const page = data || [];
+            page.forEach(row => next.set(String(row.group_key), Number(row.receipt_no)));
+            if (page.length < 1000) break;
+        }
+        if (activeBuildingId === buildingId) receiptNumberMap = next;
+    } catch (error) {
+        // Numbers are a display extra; never block loading or saving.
+    }
+}
+
 async function supabaseQueryAllById(table, columns = '*', pageSize = 1000) {
     const rows = [];
     for (let offset = 0; ; offset += pageSize) {
@@ -844,7 +874,8 @@ async function loadState() {
         subscriptionRatesQuery,
         subscriptionRateHistoryQuery,
         residentAdjustmentsQuery,
-        residentLeaseDetailsQuery
+        residentLeaseDetailsQuery,
+        loadReceiptNumbers()
     ]);
     if (!isCurrentAuthSession(session, generation)) return false;
     if (notificationsResult.error) throw notificationsResult.error;
@@ -1015,6 +1046,7 @@ async function saveState() {
                 throw new Error('Invalid persistence response');
             }
             activeBuildingVersion = Number(data.version);
+            loadReceiptNumbers();
             payload.audit_logs.forEach(row => persistedAuditLogIds.add(row.id));
             if (typeof syncCashboxBalancesAfterSnapshot === 'function') {
                 syncCashboxBalancesAfterSnapshot();
