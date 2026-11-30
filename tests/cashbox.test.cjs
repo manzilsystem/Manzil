@@ -37,8 +37,8 @@ test('cash transfers are manager-only, read-only to clients, and idempotent', ()
     assert.match(migration, /transfer\.request_id = p_request_id/);
     assert.match(migration, /v_version <> p_expected_version/);
     assert.match(cashbox, /p_expected_version: activeBuildingVersion/);
-    assert.match(cashbox, /if \(data\?\.conflict\)[\s\S]*?await loadState\(\)/);
-    assert.match(cashbox, /if \(data\.duplicate\)[\s\S]*?await loadState\(\)/);
+    assert.match(cashbox, /if \(data\?\.conflict\)[\s\S]*?await reloadCashboxBuildingState\(\)/);
+    assert.match(cashbox, /if \(data\.duplicate\)[\s\S]*?await reloadCashboxBuildingState\(\)/);
     assert.match(migration, /FOR UPDATE/);
     assert.match(migration, /insufficient_balance/);
     assert.match(migration, /REVOKE ALL ON FUNCTION public\.transfer_cash_between_accounts/);

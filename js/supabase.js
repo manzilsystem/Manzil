@@ -620,8 +620,41 @@ function escapeBuildingLabel(value) {
     })[character]);
 }
 
+// Set only while reloading the building the user is already working in (after a save conflict).
+// The building chooser must never open then: a form that is still open holds this building's data.
+let preferredBuildingIdForReload = null;
+
+async function reloadCurrentBuildingState() {
+    const buildingId = activeBuildingId;
+    if (!buildingId) return false;
+    preferredBuildingIdForReload = buildingId;
+    const prior = { state, version: activeBuildingVersion, role: currentUserRole };
+    try {
+        const loaded = await loadState();
+        if (!!loaded && activeBuildingId === buildingId) return true;
+        // Something else switched buildings mid-reload: put the original
+        // building and its data back so a retry cannot save into another one.
+        activeBuildingId = buildingId;
+        activeBuildingVersion = prior.version;
+        currentUserRole = prior.role;
+        state = prior.state;
+        return false;
+    } catch (error) {
+        activeBuildingId = buildingId;
+        activeBuildingVersion = prior.version;
+        currentUserRole = prior.role;
+        state = prior.state;
+        throw error;
+    } finally {
+        preferredBuildingIdForReload = null;
+    }
+}
+
 async function chooseBuildingMembership(memberships, session, generation) {
     if (!Array.isArray(memberships) || memberships.length === 0) return null;
+    if (preferredBuildingIdForReload) {
+        return memberships.find(item => item.building_id === preferredBuildingIdForReload) || null;
+    }
     if (memberships.length === 1) return memberships[0];
 
     const buildingIds = memberships.map(item => item.building_id);
@@ -968,7 +1001,7 @@ async function saveState() {
             });
             if (error) throw error;
             if (data?.conflict) {
-                toast('تم اكتشاف تعديل أحدث من نافذة أخرى. أعد تحميل البيانات قبل الحفظ لتجنب استبدال تغييرات الآخرين.', 'error');
+                showVersionConflictDialog();
                 return false;
             }
             if (!data?.ok || !Number.isInteger(Number(data.version))) {
@@ -991,7 +1024,67 @@ async function saveState() {
     return false;
 }
 
+// A save is refused when another device saved first (state_version moved). Say so in a dialog the
+// user cannot miss, and offer a refresh. Forms stay open with what was typed; rollback only
+// restores the data, not the inputs.
+function showVersionConflictDialog(options = {}) {
+    const body = document.getElementById('versionConflictBody');
+    const keep = document.getElementById('versionConflictKeep');
+    const status = document.getElementById('versionConflictStatus');
+    const refresh = document.getElementById('versionConflictRefresh');
+    const cancel = document.getElementById('versionConflictCancel');
+    if (!body || !refresh || !cancel) {
+        toast('حد تاني عدّل البيانات من جهاز آخر، والتغيير ده ما اتحفظش. حدّث الصفحة وأعد المحاولة.', 'error');
+        return;
+    }
+    const refreshed = options.refreshed === true;
+    const what = options.what || 'التغيير اللي عملته';
+    body.textContent = refreshed
+        ? `حد تاني عدّل البيانات من جهاز آخر بعد ما فتحت الشاشة، ف${what} ما اتنفذش. حدّثنا البيانات لآخر نسخة.`
+        : `حد تاني عدّل البيانات من جهاز آخر بعد ما فتحت الشاشة، ف${what} ما اتحفظش. ده علشان ما نمسحش تعديله. دوس «تحديث» نجيب آخر نسخة، وبعدها راجع واحفظ تاني.`;
+    if (keep) {
+        keep.textContent = refreshed
+            ? 'راجع الأرقام الجديدة وأعد العملية لو لسه محتاجها.'
+            : 'لو كنت بتكتب في نموذج، اللي كتبته لسه قدامك. أي تغيير تاني عملته من غير نموذج (زي حذف) لازم تعمله تاني بعد التحديث.';
+    }
+    if (status) status.textContent = '';
+    refresh.classList.toggle('hidden', refreshed);
+    cancel.textContent = refreshed ? 'حسنًا' : 'إلغاء';
+    openModal('versionConflictModal');
+}
+
+function dismissVersionConflict() {
+    closeModal('versionConflictModal');
+}
+
+let versionConflictRefreshing = false;
+async function refreshAfterVersionConflict() {
+    if (versionConflictRefreshing) return;
+    versionConflictRefreshing = true;
+    const refresh = /** @type {HTMLButtonElement | null} */ (document.getElementById('versionConflictRefresh'));
+    const status = document.getElementById('versionConflictStatus');
+    if (refresh) { refresh.disabled = true; refresh.textContent = 'جارٍ التحديث...'; }
+    if (status) status.textContent = '';
+    try {
+        if (!await reloadCurrentBuildingState()) throw new Error('Could not reload the same building after a version conflict');
+        renderAll();
+        closeModal('versionConflictModal');
+        if (currentUserRole !== 'manager') {
+            // Role changed while the dialog was up: no form can be saved any more.
+            getOpenModals().forEach(modal => closeModal(modal.id));
+        }
+        toast('تم تحديث البيانات لآخر نسخة. راجع اللي كتبته واحفظ تاني.', 'success');
+    } catch (error) {
+        console.error('Refresh after version conflict failed:', error);
+        if (status) status.textContent = 'التحديث ما نجحش. اتأكد من الاتصال وجرب تاني.';
+    } finally {
+        versionConflictRefreshing = false;
+        if (refresh) { refresh.disabled = false; refresh.textContent = 'تحديث'; }
+    }
+}
+
 function clearAuthenticatedState() {
+    if (typeof closeModal === 'function') closeModal('versionConflictModal');
     stopOwnerNotificationsRealtime();
     stopManagerNotificationsRealtime();
     if (typeof resetAssistantSessionForAuthChange === 'function') resetAssistantSessionForAuthChange();
