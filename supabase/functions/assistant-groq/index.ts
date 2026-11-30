@@ -229,9 +229,16 @@ function limited(retryAfter = 3600) {
 // Phone numbers never need to leave for the rewrite. Names stay: the answer
 // must keep them word for word.
 export function stripPhones(text: string): string {
-  return text
-    .replace(/(?:\+|00)\d[\d\s-]{7,16}\d/g, '[رقم]')
-    .replace(/(?<!\d)(?:20)?0?1[0-25]\d{8}(?!\d)/g, '[رقم]')
+  const arabicDigits = (value: string) => value
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 1632))
+    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 1776))
+  return text.replace(/\(?(?:\+|00)?[\d٠-٩۰-۹][\d٠-٩۰-۹\s().-]{7,22}[\d٠-٩۰-۹]/g, (match) => {
+    const compact = arabicDigits(match).replace(/[^\d+]/g, '')
+    const digits = compact.replace(/\D/g, '')
+    const egyptian = /^(?:\+?20|0020)?0?1[0-25]\d{8}$/.test(compact)
+    const international = /^(?:\+|00)\d{8,15}$/.test(compact) && digits.length >= 8
+    return egyptian || international ? '[رقم]' : match
+  })
 }
 
 async function rewriteAnswer(body: JsonRecord): Promise<Response> {
