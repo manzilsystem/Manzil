@@ -243,12 +243,20 @@ async function loadArrearsRemindersSent() {
     if (typeof currentUserRole === 'undefined' || currentUserRole !== 'manager' || typeof activeBuildingId === 'undefined' || !activeBuildingId || typeof supabaseClient === 'undefined') return;
     const buildingId = activeBuildingId;
     try {
-        const { data, error } = await supabaseClient.from('arrears_reminders_sent')
-            .select('resident_id,sent_on')
-            .eq('building_id', buildingId);
-        if (error) throw error;
         const next = {};
-        (data || []).forEach(row => { next[row.resident_id] = String(row.sent_on).slice(0, 10); });
+        // The API returns at most 1000 rows per request; read every page.
+        for (let offset = 0; ; offset += 1000) {
+            const { data, error } = await supabaseClient.from('arrears_reminders_sent')
+                .select('resident_id,sent_on')
+                .eq('building_id', buildingId)
+                .order('resident_id', { ascending: true })
+                .range(offset, offset + 999);
+            if (error) throw error;
+            const page = data || [];
+            page.forEach(row => { next[row.resident_id] = String(row.sent_on).slice(0, 10); });
+            if (page.length < 1000) break;
+        }
+        if (activeBuildingId !== buildingId) return;
         arrearsReminderSentRemote = next;
         arrearsReminderSentRemoteBuilding = buildingId;
     } catch { /* table missing or offline: local marks keep working */ }
@@ -256,15 +264,17 @@ async function loadArrearsRemindersSent() {
 
 async function pushArrearsReminderSent(residentId, day) {
     if (typeof currentUserRole === 'undefined' || currentUserRole !== 'manager' || typeof activeBuildingId === 'undefined' || !activeBuildingId || typeof supabaseClient === 'undefined') return;
+    // Capture the building before any await: switching buildings must not redirect this write.
+    const buildingId = activeBuildingId;
     try {
         const { data: sessionData } = await supabaseClient.auth.getSession();
         const userId = sessionData?.session?.user?.id;
         if (!userId) return;
         const { error } = await supabaseClient.from('arrears_reminders_sent').upsert({
-            building_id: activeBuildingId, resident_id: residentId, sent_on: day, sent_by: userId, updated_at: new Date().toISOString()
+            building_id: buildingId, resident_id: residentId, sent_on: day, sent_by: userId, updated_at: new Date().toISOString()
         }, { onConflict: 'building_id,resident_id' });
         if (error) throw error;
-        if (arrearsReminderSentRemoteBuilding === activeBuildingId) arrearsReminderSentRemote[residentId] = day;
+        if (arrearsReminderSentRemoteBuilding === buildingId) arrearsReminderSentRemote[residentId] = day;
     } catch { /* the local mark already covers this device */ }
 }
 

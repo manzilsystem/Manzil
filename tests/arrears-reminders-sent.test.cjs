@@ -56,3 +56,54 @@ test('reminders_sent migration is additive and manager-only', () => {
   assert.equal((sql.match(/private\.is_building_manager\(building_id\)/g) || []).length >= 3, true);
   assert.match(sql, /sent_by = \(SELECT auth\.uid\(\)\)/);
 });
+
+function remoteContext(client, building = 'b1') {
+  const context = {
+    activeBuildingId: building, currentUserRole: 'manager', supabaseClient: client,
+    localStorage: { getItem: () => null, setItem: () => {} }, appDayKey: () => '2026-12-01'
+  };
+  vm.runInNewContext(slice('let arrearsReminderSentRemote', 'function markArrearsReminderSent')
+    + '\nthis.load = loadArrearsRemindersSent; this.push = pushArrearsReminderSent; this.get = () => arrearsReminderSentRemote;', context);
+  return context;
+}
+
+test('remote marks are read in pages, so more than 1000 apartments are all seen', async () => {
+  const rows = Array.from({ length: 2300 }, (_, i) => ({ resident_id: 'r' + String(i).padStart(4, '0'), sent_on: '2026-11-30' }));
+  const ranges = [];
+  const client = { from: () => {
+    const q = { select: () => q, eq: () => q, order: () => q, range: (a, b) => { ranges.push([a, b]); return Promise.resolve({ data: rows.slice(a, b + 1), error: null }); } };
+    return q;
+  } };
+  const ctx = remoteContext(client);
+  await ctx.load();
+  assert.equal(Object.keys(ctx.get()).length, 2300);
+  assert.deepEqual(ranges, [[0, 999], [1000, 1999], [2000, 2999]]);
+});
+
+test('a push keeps the building it started in even if the active building changes while waiting', async () => {
+  let written = null;
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const client = {
+    auth: { getSession: async () => { await gate; return { data: { session: { user: { id: 'u1' } } } }; } },
+    from: () => ({ upsert: async row => { written = row; return { error: null }; } })
+  };
+  const ctx = remoteContext(client, 'b1');
+  const pending = ctx.push('r1', '2026-12-01');
+  ctx.activeBuildingId = 'b2';
+  release();
+  await pending;
+  assert.equal(written.building_id, 'b1');
+});
+
+test('a slow load does not overwrite marks after the building changed', async () => {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const client = { from: () => { const q = { select: () => q, eq: () => q, order: () => q, range: async () => { await gate; return { data: [{ resident_id: 'r1', sent_on: '2026-11-30' }], error: null }; } }; return q; } };
+  const ctx = remoteContext(client, 'b1');
+  const pending = ctx.load();
+  ctx.activeBuildingId = 'b2';
+  release();
+  await pending;
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.get())), {});
+});
