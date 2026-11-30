@@ -753,9 +753,14 @@ function arrearsReportToExcelRows(report) {
   ];
 
   const details = [['الشقة', 'اسم المالك', 'التصنيف', 'الشهر غير المسدد', 'المبلغ المستحق', 'أيام التأخر']];
+  // The prior-balance column appears only when a month in this report has one.
+  const hasPrior = (report.residents || []).some(item => (item.unpaidMonths || []).some(month => month.priorBalance > 0));
+  if (hasPrior) details[0].push('منها تسوية رصيد سابق');
   (report.residents || []).forEach(item => (item.unpaidMonths || []).forEach(month => {
-    details.push([item.resident.apartmentNumber, item.resident.name, item.bucket,
-      month.month, month.amount, month.daysOverdue || 0]);
+    const row = [item.resident.apartmentNumber, item.resident.name, item.bucket,
+      month.month, month.amount, month.daysOverdue || 0];
+    if (hasPrior) row.push(month.priorBalance || 0);
+    details.push(row);
   }));
 
   return { summary, details };

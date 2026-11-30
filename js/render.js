@@ -211,7 +211,7 @@ function renderArrearsReport() {
     ]);
     const detailRows = report.residents.flatMap(item => item.unpaidMonths.map(month => [
         'شقة ' + esc(item.resident.apartmentNumber || '—') + ' · ' + esc(item.resident.name),
-        esc(displayMonth(month.month)), duration(month.daysOverdue), money(month.amount)
+        esc(displayMonth(month.month)) + (month.priorBalance > 0 ? ' · منها تسوية رصيد سابق ' + fmtNum(month.priorBalance) + ' ج.م' : ''), duration(month.daysOverdue), money(month.amount)
     ]));
     c.innerHTML = [
         '<div class="report-preview-flow" dir="rtl">',

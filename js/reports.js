@@ -3292,8 +3292,12 @@ function exportArrearsCSV() {
     if (!requireManager()) return;
     const report = buildArrearsReport(getArrearsReportFilters());
     const rows = [['الشقة','اسم المالك','التصنيف','الشهر غير المسدد','المبلغ المستحق']];
+    const hasPrior = report.residents.some(item => item.unpaidMonths.some(month => month.priorBalance > 0));
+    if (hasPrior) rows[0].push('منها تسوية رصيد سابق');
     report.residents.forEach(item => item.unpaidMonths.forEach(month => {
-        rows.push([item.resident.apartmentNumber, item.resident.name, item.bucket, month.month, month.amount]);
+        const row = [item.resident.apartmentNumber, item.resident.name, item.bucket, month.month, month.amount];
+        if (hasPrior) row.push(month.priorBalance || 0);
+        rows.push(row);
     }));
     downloadCsv(`manzil_arrears_${Date.now()}.csv`, rows);
     toast('تم تصدير تقرير المتأخرات','success');
