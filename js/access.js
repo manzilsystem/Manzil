@@ -64,8 +64,8 @@ function receiptDisplayRef(receipt) {
     const reference = String(receipt?.reference || '—');
     const number = Number(receipt?.receiptNo);
     return Number.isInteger(number) && number > 0
-        ? `${String(number).padStart(4, '0')} · ${reference}`
-        : reference;
+        ? toArabicDigits(`${String(number).padStart(4, '0')} · ${reference}`)
+        : toArabicDigits(reference);
 }
 
 // Months a receipt covers, shown on its closed summary line so the owner can
@@ -543,7 +543,7 @@ function buildReceiptImagePlan(receipt, resident) {
         sections: ['header', 'body', 'footer'],
         buildingName: String(state.buildingName || 'Manzil'),
         title: 'إيصال استلام',
-        reference: receiptDisplayRef(receipt),
+        reference: toLatinDigits(withRawDigits(() => receiptDisplayRef(receipt))),
         fields: receiptImageFields(receipt, resident),
         items: (receipt?.payments || []).map(payment => ({
             purpose: ownerPaymentPurposeLabel(payment),

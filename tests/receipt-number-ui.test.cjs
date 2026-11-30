@@ -20,19 +20,23 @@ function pick(source, name) {
 }
 
 test('receiptDisplayRef shows the zero-padded number first and falls back to the reference', () => {
-  const context = {};
+  const context = { toArabicDigits: v => String(v).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) };
   vm.runInNewContext(pick(access, 'receiptDisplayRef') + '\nthis.f = receiptDisplayRef', context);
-  assert.equal(context.f({ reference: 'AB12CD34EF56', receiptNo: 12 }), '0012 · AB12CD34EF56');
-  assert.equal(context.f({ reference: 'AB12CD34EF56', receiptNo: null }), 'AB12CD34EF56');
-  assert.equal(context.f({ reference: 'AB12', receiptNo: 0 }), 'AB12');
+  // In-app display uses Arabic-Indic digits like every other number.
+  assert.equal(context.f({ reference: 'AB12CD34EF56', receiptNo: 12 }), '٠٠١٢ · AB١٢CD٣٤EF٥٦');
+  assert.equal(context.f({ reference: 'AB12CD34EF56', receiptNo: null }), 'AB١٢CD٣٤EF٥٦');
+  assert.equal(context.f({ reference: 'AB12', receiptNo: 0 }), 'AB١٢');
   assert.equal(context.f({}), '—');
+  const latin = { toArabicDigits: v => String(v) };
+  vm.runInNewContext(pick(access, 'receiptDisplayRef') + '\nthis.f = receiptDisplayRef', latin);
+  assert.equal(latin.f({ reference: 'AB12', receiptNo: 12 }), '0012 · AB12');
 });
 
 test('every receipt surface uses the stored number, none prints the bare reference', () => {
   assert.doesNotMatch(access, /رقم الإيصال: \$\{esc\(receipt\.reference\)\}/);
   assert.doesNotMatch(access, /إيصال رقم \$\{esc\(receipt\.reference\)\}/);
   assert.match(access, /receiptDisplayRef\(receipt\)/);
-  assert.match(access, /reference: receiptDisplayRef\(receipt\)/);
+  assert.match(access, /reference: toLatinDigits\(withRawDigits\(\(\) => receiptDisplayRef\(receipt\)\)\)/);
 });
 
 test('numbers are looked up by the same key the database uses', () => {
