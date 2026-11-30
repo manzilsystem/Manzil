@@ -29,9 +29,9 @@ test('tapping the nudge opens the reminders list in the app', () => {
     assert.match(sql, /'#arrears-reminders'/);
 });
 
-test('the arrears nudge treats an adjustment of any kind, including prior_balance, as handled', () => {
+test('the arrears nudge uses remaining outstanding and counts prior_balance as part paid', () => {
     const sql = fs.readFileSync(path.join(root, 'supabase', 'manual', sqlName), 'utf8');
-    const block = sql.slice(sql.indexOf('from public.resident_adjustments a'), sql.indexOf('from public.resident_adjustments a') + 250);
-    assert.match(block, /a\.effective_month = v_month_start/);
-    assert.doesNotMatch(block, /\.kind\b/);
+    assert.match(sql, /adjustment\.kind in \('waiver', 'discount', 'prior_balance'\)/);
+    assert.match(sql, /\)\s+> 0\s+\)\s+\) then\s+continue;/);
+    assert.doesNotMatch(sql, /not exists \(\s+select 1 from public\.resident_adjustments a\b/);
 });

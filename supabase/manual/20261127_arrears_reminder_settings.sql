@@ -14,13 +14,15 @@
 --     - nudges on the first daily run on or after the building's reminder day, and never before
 --       the subscription due day plus grace days have actually passed (so a building whose due day
 --       is the 15th is not told "maybe late" on the 5th);
---     - still only nudges when at least one apartment looks unpaid for the month (unchanged);
+--     - only nudges when at least one apartment's remaining outstanding for the month is above 0
+--       (due - subscription income - settlement-linked income - waiver/discount/prior_balance; a
+--       prior_balance counts as part paid, item 153);
 --     - still sends ONE manager notification per building per month (dedupe key unchanged).
 --   The cron job (manzil-arrears-reminder-nudge, 07:00 UTC daily) is unchanged: 9 AM Cairo in winter,
 --   10 AM in summer.
 -- Safe to run twice: columns use IF NOT EXISTS, the constraint is created only when missing,
 -- the function is CREATE OR REPLACE, and the dedupe key is unchanged.
--- Rollback:
+-- Rollback (the rule from before item 153, where any adjustment row silenced the nudge, is in git history):
 --   select cron.unschedule('manzil-arrears-reminder-nudge');
 --   drop function private.queue_arrears_reminder_nudges();
 --   alter table public.buildings drop column arrears_reminders_enabled, drop column arrears_reminder_day;
@@ -80,24 +82,54 @@ begin
       continue;
     end if;
 
+    -- Nudge only when at least one apartment still owes money for the month:
+    -- remaining outstanding = due - subscription income - settlement-linked income
+    -- - waiver/discount/prior_balance adjustments, all for this month.
     if not exists (
       select 1
       from public.residents r
       where r.building_id = v_building.id
         and r.monthly_amount > 0
         and (r.billing_start_month is null or r.billing_start_month <= v_month_start)
-        and not exists (
-          select 1 from public.income i
-          where i.building_id = v_building.id
-            and i.resident_id = r.id
-            and i.month = v_label
-            and i.purpose_code = 'subscription'
-        )
-        and not exists (
-          select 1 from public.resident_adjustments a
-          where a.building_id = v_building.id
-            and a.resident_id = r.id
-            and a.effective_month = v_month_start
+        and (
+          coalesce((
+            select settlement.amount
+            from public.resident_adjustments settlement
+            where settlement.building_id = v_building.id
+              and settlement.resident_id = r.id
+              and settlement.effective_month = v_month_start
+              and settlement.kind = 'settlement'
+            limit 1
+          ), r.monthly_amount)
+          - coalesce((
+            select sum(sub_payment.amount)
+            from public.income sub_payment
+            where sub_payment.building_id = v_building.id
+              and sub_payment.resident_id = r.id
+              and sub_payment.month = v_label
+              and sub_payment.purpose_code = 'subscription'
+          ), 0)
+          - coalesce((
+            select sum(linked_payment.amount)
+            from public.income linked_payment
+            join public.resident_adjustments settlement_link
+              on settlement_link.id = linked_payment.settlement_adjustment_id
+             and settlement_link.building_id = v_building.id
+             and settlement_link.resident_id = r.id
+             and settlement_link.effective_month = v_month_start
+             and settlement_link.kind = 'settlement'
+            where linked_payment.building_id = v_building.id
+              and linked_payment.resident_id = r.id
+          ), 0)
+          - coalesce((
+            select sum(adjustment.amount)
+            from public.resident_adjustments adjustment
+            where adjustment.building_id = v_building.id
+              and adjustment.resident_id = r.id
+              and adjustment.effective_month = v_month_start
+              and adjustment.kind in ('waiver', 'discount', 'prior_balance')
+          ), 0)
+          > 0
         )
     ) then
       continue;
