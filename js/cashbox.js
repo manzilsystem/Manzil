@@ -151,9 +151,12 @@ function syncCashboxBalancesAfterSnapshot() {
     return true;
 }
 
+/** Month label of a moment as it was in Cairo, whatever the device timezone is. */
 function cashMonthLabelFromIso(value) {
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? '' : `${monthsNames[date.getMonth()]} ${date.getFullYear()}`;
+    const instant = new Date(value).getTime();
+    if (!Number.isFinite(instant)) return '';
+    const cairo = appNow(instant);
+    return `${monthsNames[cairo.getMonth()]} ${cairo.getFullYear()}`;
 }
 
 function getCashboxSummaryMonth() {
@@ -171,8 +174,10 @@ function calculateFundMovement(month) {
         const value = Number(amount);
         if (Number.isFinite(value) && value > 0) bucket[kind] += Math.round(value * 100);
     };
+    // Cash moves on the day it is received, not for the month it pays: an advance paid in October
+    // for November belongs to October (the month-close report counts paid_at the same way).
     state.income.forEach(item => {
-        if (item.month === month) add(item.cashAccountCode, 'income', item.amount);
+        if ((cashMonthLabelFromIso(item.date) || item.month) === month) add(item.cashAccountCode, 'income', item.amount);
     });
     state.expenses.forEach(item => {
         if (item.month === month) add(item.cashAccountCode, 'expenses', item.amount);

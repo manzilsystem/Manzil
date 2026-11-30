@@ -436,3 +436,33 @@ test('cash transfer idempotency keys cannot be reused with a different payload',
     assert.match(integration, /changed cash transfer payload reused an existing request id/);
     assert.match(integration, /cash_transfer_idempotency_key_reused/);
 });
+
+test('month movement counts income on the day it was received in Cairo, not for the month it pays', () => {
+    const clockStart = state.indexOf('const APP_TIME_ZONE');
+    const clockEnd = state.indexOf('/** Reads the server time');
+    const fnStart = cashbox.indexOf('/** Month label of a moment as it was in Cairo');
+    const fnEnd = cashbox.indexOf('function getCashboxSummaryMonth()');
+    const movementStart = cashbox.indexOf('function calculateFundMovement(month)');
+    const movementEnd = cashbox.indexOf('/** مبلغ بصيغة موحّدة');
+    assert.ok(clockStart > 0 && clockEnd > clockStart && fnStart > 0 && movementStart > fnEnd && movementEnd > movementStart);
+    const monthsNames = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    const run = (income, month) => vm.runInNewContext(
+        `${state.slice(clockStart, clockEnd)}\n${cashbox.slice(fnStart, fnEnd)}\n${cashbox.slice(movementStart, movementEnd)}\ncalculateFundMovement(month)`,
+        { state: { income, expenses: [], cashTransfers: [] }, CASH_ACCOUNTS: { main: {} }, monthsNames, month, fmtNum: String, document: undefined }
+    );
+    const pay = (id, amount, month, date) => ({ id, amount, month, date, cashAccountCode: 'main' });
+    const october = run([pay('a', 140, 'نوفمبر 2026', '2026-10-20T09:00:00.000Z'), pay('b', 60, 'نوفمبر 2026', '2026-11-05T09:00:00.000Z')], 'أكتوبر 2026');
+    const november = run([pay('a', 140, 'نوفمبر 2026', '2026-10-20T09:00:00.000Z'), pay('b', 60, 'نوفمبر 2026', '2026-11-05T09:00:00.000Z')], 'نوفمبر 2026');
+    assert.equal(october.main.income, 14000);
+    assert.equal(november.main.income, 6000);
+    // 28 December paid for January belongs to December, in the following year's January it adds nothing.
+    const advance = [pay('c', 200, 'يناير 2027', '2026-12-28T10:00:00.000Z')];
+    assert.equal(run(advance, 'ديسمبر 2026').main.income, 20000);
+    assert.equal(run(advance, 'يناير 2027').main.income, 0);
+    // 31 Oct 22:30 UTC is already 1 Nov 00:30 in Cairo, whatever the device timezone is.
+    const midnight = [pay('d', 75, 'أكتوبر 2026', '2026-10-31T22:30:00.000Z')];
+    assert.equal(run(midnight, 'نوفمبر 2026').main.income, 7500);
+    assert.equal(run(midnight, 'أكتوبر 2026').main.income, 0);
+    // A payment without a usable date keeps the month it was entered for.
+    assert.equal(run([pay('e', 50, 'نوفمبر 2026', '')], 'نوفمبر 2026').main.income, 5000);
+});
