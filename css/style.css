@@ -5808,3 +5808,9 @@ body.modal-open #toastContainer { top: .5rem; }
 
 /* Pending-activation notice sits on the always-dark login panel: fixed light tone, not remapped. */
 #pinErrorMsg.text-indigo-300 { color: #c7d2fe; }
+/* Settings accent text: 4.5:1 in light (deep teal/green) and dark (bright teal/green) on the tinted chips and cards. */
+[data-theme="light"] #settingsModal :is(.settings-info-card-title, .settings-back-button, .settings-theme-current-pill b) { color: var(--settings-accent-deep); }
+[data-theme="light"] #settingsModal .settings-method-status:not(.is-off) { color: #0a7a52; }
+[data-theme="dark"] #settingsModal :is(.settings-info-card-title, .settings-back-button, .settings-theme-current-pill b) { color: var(--settings-accent-bright); }
+[data-theme="dark"] #settingsModal .settings-method-status:not(.is-off) { color: #4fcf9b; }
+[data-theme="light"] #appCopyright .copyright-dot { color: #7a5a0b; }
