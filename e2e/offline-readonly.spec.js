@@ -33,6 +33,41 @@ test.describe('offline read-only', () => {
         await expect(page.locator('#offlineBanner')).toHaveCount(0);
     });
 
+    test('banner reserves its own height: header and controls stay uncovered at every width, scrolled or not', async ({ page, context }) => {
+        test.setTimeout(120000);
+        for (const width of [320, 390, 768, 1024, 1280]) {
+            await page.setViewportSize({ width, height: 800 });
+            await loadShell(page);
+            await page.waitForFunction(() => typeof updateOfflineBanner === 'function');
+            await page.evaluate(() => {
+                currentUserRole = 'manager'; activeSession = { user: { id: 'u1' } }; activeBuildingId = 'b1'; supabaseStateLoaded = true;
+                document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
+                setAuthModal(false);
+                document.getElementById('pinLockModal').classList.add('hidden');
+            });
+            await context.setOffline(true);
+            await expect(page.locator('#offlineBanner')).toBeVisible();
+            for (const scrollY of [0, 400]) {
+                await page.evaluate(y => { document.body.style.minHeight = '3000px'; window.scrollTo(0, y); }, scrollY);
+                const r = await page.evaluate(() => {
+                    const b = document.getElementById('offlineBanner').getBoundingClientRect();
+                    const h = document.querySelector('header.sticky').getBoundingClientRect();
+                    const covered = [...document.querySelectorAll('header.sticky button, header.sticky h1, header.sticky img')]
+                        .filter(e => e.offsetParent !== null).map(e => e.getBoundingClientRect())
+                        .filter(x => x.width > 0 && x.bottom > b.top && x.top < b.bottom).length;
+                    return { bannerBottom: b.bottom, headerTop: h.top, covered, bannerH: b.height, scrollW: document.documentElement.scrollWidth, vw: innerWidth };
+                });
+                expect(r.covered, `width ${width} scroll ${scrollY}`).toBe(0);
+                expect(r.headerTop, `width ${width} scroll ${scrollY}`).toBeGreaterThanOrEqual(r.bannerBottom - 1);
+                expect(r.scrollW).toBeLessThanOrEqual(r.vw);
+            }
+            await page.screenshot({ path: test.info().outputPath(`offline-${width}.png`) });
+            await context.setOffline(false);
+            await expect(page.locator('#offlineBanner')).toHaveCount(0);
+            expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--offline-banner-h').trim())).toBe('0px');
+        }
+    });
+
     test('a failed offline change is rolled back in memory', async ({ page, context }) => {
         await loadShell(page);
         await page.waitForFunction(() => typeof saveWithRollback === 'function');

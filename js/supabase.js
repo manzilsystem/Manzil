@@ -959,29 +959,43 @@ async function loadState() {
 // before retrying.
 const OFFLINE_BANNER_ID = 'offlineBanner';
 
+function syncOfflineBannerHeight() {
+    if (typeof document === 'undefined' || !document.documentElement || !document.documentElement.style) return;
+    const banner = document.getElementById(OFFLINE_BANNER_ID);
+    const height = banner && banner.getBoundingClientRect ? Math.ceil(banner.getBoundingClientRect().height) : 0;
+    document.documentElement.style.setProperty('--offline-banner-h', height + 'px');
+}
+
+// The banner sits in the page flow at the top (like the clock warning), so it pushes the layout down
+// instead of covering the header. It is sticky, and the sticky app header moves down by its measured
+// height (--offline-banner-h), so nothing is hidden at any width, even when the text wraps.
 function updateOfflineBanner() {
     if (typeof document === 'undefined' || !document.body) return;
     let banner = document.getElementById(OFFLINE_BANNER_ID);
     const show = typeof isBrowserOffline === 'function' && isBrowserOffline() && supabaseStateLoaded;
     if (!show) {
         if (banner) banner.remove();
+        if (document.body.classList) document.body.classList.remove('offline-banner-on');
+        syncOfflineBannerHeight();
         return;
     }
-    if (banner) return;
-    banner = document.createElement('div');
-    banner.id = OFFLINE_BANNER_ID;
-    banner.setAttribute('role', 'status');
-    banner.setAttribute('aria-live', 'polite');
-    banner.dir = 'rtl';
-    banner.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:90;padding:6px 12px;text-align:center;'
-        + 'font-size:13px;font-weight:700;background:#fde68a;color:#451a03;pointer-events:none;';
-    banner.textContent = 'غير متصل بالإنترنت: العرض فقط ولن تُحفظ تعديلات العمارة';
-    document.body.appendChild(banner);
+    if (!banner) {
+        banner = document.createElement('div');
+        banner.id = OFFLINE_BANNER_ID;
+        banner.setAttribute('role', 'status');
+        banner.setAttribute('aria-live', 'polite');
+        banner.textContent = 'غير متصل بالإنترنت: العرض فقط ولن تُحفظ تعديلات العمارة';
+        document.body.prepend(banner);
+        if (typeof ResizeObserver === 'function') new ResizeObserver(syncOfflineBannerHeight).observe(banner);
+    }
+    if (document.body.classList) document.body.classList.add('offline-banner-on');
+    syncOfflineBannerHeight();
 }
 
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
     window.addEventListener('offline', updateOfflineBanner);
     window.addEventListener('online', updateOfflineBanner);
+    window.addEventListener('resize', syncOfflineBannerHeight);
 }
 
 async function saveState() {
