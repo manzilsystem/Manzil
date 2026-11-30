@@ -56,3 +56,25 @@ test('batch B: tap targets, wrapped report descriptions and start-aligned amount
     assert.match(css, /#settingsModal \.settings-inline-action \{\s*min-height:\s*2\.75rem !important/);
     assert.match(crud, /<div class="text-start shrink-0">\s*<p class="text-xs font-bold">\$\{formatSubscriptionAmount\(change\.newMonthlyAmount\)\}/);
 });
+
+test('login errors use a fixed light rose and apartment counts go through arabicCount', () => {
+    const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
+    const read = f => fs.readFileSync(path.join(root, 'js', f), 'utf8');
+    assert.match(css, /#pinLockModal #pinErrorMsg\.text-rose-400 \{ color: #ffd5da; \}/);
+    assert.match(read('render.js'), /arabicCount\(residents\.length, APARTMENT_FORMS\)\} · إجمالي/);
+    assert.match(read('notices.js'), /arabicCount\(n, OVERDUE_APARTMENT_FORMS\)/);
+    assert.doesNotMatch(read('crud.js'), /\$\{changes\.length\} شقة/);
+});
+
+test('assistant apartment counts use grammatical forms', () => {
+    const src = fs.readFileSync(path.join(root, 'js', 'assistant.js'), 'utf8');
+    const block = src.slice(src.indexOf('const ASSISTANT_APARTMENT_FORMS'), src.indexOf('function getAssistantNowLabel'));
+    const ctx = require('node:vm').createContext({ arabicCount: (n, f) => n === 0 ? f.zero : n === 1 ? f.one : n === 2 ? f.two : n + ' ' + (n <= 10 ? f.few : f.many) });
+    const api = require('node:vm').runInContext(block + '\n({ assistantApartmentCount, ASSISTANT_OTHER_APARTMENT_FORMS })', ctx);
+    assert.equal(api.assistantApartmentCount(1), 'شقة واحدة');
+    assert.equal(api.assistantApartmentCount(2), 'شقتين');
+    assert.equal(api.assistantApartmentCount(5), '5 شقق');
+    assert.equal(api.assistantApartmentCount(12), '12 شقة');
+    assert.equal(api.assistantApartmentCount(12, api.ASSISTANT_OTHER_APARTMENT_FORMS), '12 شقة تانية');
+    assert.doesNotMatch(src, /assistantNumber\([^)]*\)\}? شق/);
+});

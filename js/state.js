@@ -15,6 +15,8 @@ function arabicCount(n, forms) {
     return fmtNum(count) + ' ' + (count <= 10 ? forms.few : forms.many);
 }
 const APARTMENT_FORMS = { zero: 'لا توجد شقق', one: 'شقة واحدة', two: 'شقتان', few: 'شقق', many: 'شقة' };
+/** After a verb or preposition Arabic takes شقتين, not شقتان. */
+const APARTMENT_FORMS_OBLIQUE = { ...APARTMENT_FORMS, two: 'شقتين' };
 const FLOOR_FORMS = { zero: 'لا أدوار', one: 'دور واحد', two: 'دوران', few: 'أدوار', many: 'دورًا' };
 
 function toCents(value) {
