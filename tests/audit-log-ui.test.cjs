@@ -46,6 +46,10 @@ test('month and date inputs show Arabic text over the native field', () => {
     assert.match(src, /Intl\.DateTimeFormat\('ar-EG-u-ca-gregory'/);
     assert.match(src, /querySelectorAll\('input\[type="month"\], input\[type="date"\]'\)/);
     assert.match(css, /\.ar-date-label\s*\{[^}]*pointer-events:\s*none/);
+    const native = css.match(/(?<![-\w])\.ar-date-native\s*\{([^}]*)\}/);
+    assert.ok(native, 'the native month/date text is hidden by a plain rule, not only inside @supports');
+    assert.match(native[1], /color:\s*transparent/);
+    assert.match(native[1], /-webkit-text-fill-color:\s*transparent/);
 });
 
 test('batch B: tap targets, wrapped report descriptions and start-aligned amounts', () => {
