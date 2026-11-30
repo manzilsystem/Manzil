@@ -67,3 +67,17 @@ test('guard: audit log details and the backup file keep Latin digits', () => {
     assert.doesNotMatch(captured, ARABIC_INDIC);
     assert.deepEqual(JSON.parse(captured).data, payloadState);
 });
+
+test('number-field sanitizer normalizes Arabic and Persian digits without moving the caret', () => {
+    const source = read('js/state.js');
+    const start = source.indexOf('function sanitizeNumberFieldValue');
+    const end = source.indexOf('let numberFieldMirror', start);
+    const api = vm.runInNewContext(source.slice(start, end) + '\n({sanitizeNumberFieldValue,sanitizeNumberFieldText})', { toLatinDigits: digits.toLatinDigits });
+    for (const [raw, expected] of [
+        ['٣٥٠', '350'], ['۱٬۲۵۰٫۵۰', '1250.50'], ['١،٢٥٠', '1250'],
+        ['12.5.5abc', '12.55'], ['-5', '-5'], ['5-3', '5-3'],
+        ['1e3', '1e3'], ['1E3', '1E3'], ['1e-2', '1e-2']
+    ]) assert.equal(api.sanitizeNumberFieldText(raw), expected);
+    assert.equal(api.sanitizeNumberFieldValue('٥٠٠', 1).caret, 1);
+    assert.equal(api.sanitizeNumberFieldValue('١٬٢٥٠', 2).caret, 1);
+});
