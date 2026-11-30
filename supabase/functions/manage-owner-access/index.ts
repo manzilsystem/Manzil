@@ -283,6 +283,10 @@ export async function handleRequest(request: Request): Promise<Response> {
     full_name: resident.name,
     phone,
     must_change_pin: true,
+    // Manager-provisioned owner accounts are active immediately: every new
+    // auth signup starts frozen (manager self-registration activation), and
+    // an owner account must never land in that state.
+    status: 'active',
   })
   if (upsertProfileError) return await failWithCompensation('profile_save_failed')
 

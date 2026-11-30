@@ -1,7 +1,6 @@
-// تسجيل مدير جديد + تفعيل من المدير العام.
+// تسجيل مدير جديد: الحساب بيتعمل مجمّد (مش بيشوف أي بيانات) لحد ما مدير موجود يفعّله.
+// التفعيل بيضم المدير الجديد لمبنى المدير اللي وافق على الطلب.
 // لا طلبات شبكة قبل تسجيل الدخول (تجنبًا لأخطاء 401 في الكونسول)؛ كل الفحوصات تتم بعد الدخول وتفشل بصمت.
-// كل طلب مُفعّل ينشئ مبنى جديدًا. الانضمام لمبنى قائم دعوة منفصلة.
-const MANAGER_SIGNUP_PENDING_KEY = 'manzil.managerSignupPending';
 let managerSignupBusy = false;
 
 function managerSignupMessage(text, tone = 'error') {
@@ -36,7 +35,6 @@ function validateManagerSignupInput(input) {
     if (input.fullName.length < 2) return ['signupFullName', 'اكتب اسمك.'];
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) return ['signupEmail', 'اكتب بريد إلكتروني صحيح.'];
     if (!input.phone) return ['signupPhone', 'رقم الجوال غير صحيح. اكتب رقمًا مصريًا (01012345678) أو دوليًا يبدأ بـ +'];
-    if (input.buildingName.length < 2) return ['signupBuildingName', 'اكتب اسم المبنى.'];
     if (input.password.length < 8) return ['signupPassword', 'كلمة المرور 8 حروف على الأقل.'];
     if (input.password !== input.passwordConfirm) return ['signupPasswordConfirm', 'كلمتا المرور مش متطابقتين.'];
     return null;
@@ -49,17 +47,9 @@ function readManagerSignupInput() {
         fullName: val('signupFullName'),
         email: val('signupEmail').toLowerCase(),
         phone: typeof normalizeOwnerPhone === 'function' ? normalizeOwnerPhone(rawPhone) : '',
-        buildingName: val('signupBuildingName'),
         password: String(/** @type {any} */ (document.getElementById('signupPassword'))?.value || ''),
         passwordConfirm: String(/** @type {any} */ (document.getElementById('signupPasswordConfirm'))?.value || '')
     };
-}
-
-async function insertManagerSignupRequest(userId, input) {
-    const { error } = await supabaseClient.from('manager_signup_requests').insert({
-        user_id: userId, full_name: input.fullName, phone: input.phone, building_name: input.buildingName
-    });
-    return error;
 }
 
 async function submitManagerSignup(event) {
@@ -77,8 +67,10 @@ async function submitManagerSignup(event) {
     if (button) button.disabled = true;
     managerSignupMessage('');
     try {
+        // قاعدة البيانات بتعمل الحساب الجديد مجمّد تلقائيًا (trigger على auth.users).
         const { data, error } = await supabaseClient.auth.signUp({
-            email: input.email, password: input.password, options: { data: { full_name: input.fullName } }
+            email: input.email, password: input.password,
+            options: { data: { full_name: input.fullName, phone: input.phone } }
         });
         if (error) {
             managerSignupMessage(/registered|already/i.test(String(error.message || ''))
@@ -91,20 +83,11 @@ async function submitManagerSignup(event) {
             managerSignupMessage('الإيميل ده مسجل قبل كده. جرّب تسجّل دخول.');
             return;
         }
-        let done = 'وصلنا طلبك. حسابك بانتظار التفعيل، هنتواصل معاك أول ما يتفعّل.';
-        if (data?.session && data.user) {
-            const insertError = await insertManagerSignupRequest(data.user.id, input);
-            if (insertError) {
-                managerSignupMessage('اتعمل الحساب لكن تعذر إرسال الطلب. سجّل دخول وهنكمل الطلب تلقائيًا.');
-                rememberPendingManagerSignup(input);
-            }
-            await supabaseClient.auth.signOut({ scope: 'local' });
-        } else {
-            rememberPendingManagerSignup(input);
-            done = 'تأكد من إيميلك ثم انتظر تفعيل الحساب.';
-        }
+        if (data?.session) await supabaseClient.auth.signOut({ scope: 'local' });
         document.getElementById('managerSignupForm')?.classList.add('hidden');
-        managerSignupMessage(done, 'ok');
+        managerSignupMessage(data?.session
+            ? 'اتسجّل حسابك. حسابك بانتظار التفعيل من مدير موجود، وهتقدر تدخل أول ما يتفعّل.'
+            : 'تأكد من إيميلك ثم انتظر تفعيل الحساب.', 'ok');
     } catch (error) {
         managerSignupMessage('تعذر الاتصال. تحقق من الإنترنت وحاول تاني.');
     } finally {
@@ -113,53 +96,28 @@ async function submitManagerSignup(event) {
     }
 }
 
-function rememberPendingManagerSignup(input) {
-    try {
-        localStorage.setItem(MANAGER_SIGNUP_PENDING_KEY + ':' + input.email, JSON.stringify({
-            fullName: input.fullName, phone: input.phone, buildingName: input.buildingName
-        }));
-    } catch (error) { /* التخزين غير متاح */ }
-}
-
 // يُستدعى عندما يدخل مستخدم بلا أي مبنى. يرجع رسالة واضحة أو '' ليبقى الخطأ الأصلي.
+// الحساب المجمّد يقدر يقرأ ملفه الشخصي فقط، وده كفاية لعرض حالة الطلب.
 async function resolveMemberlessSignupMessage(session) {
     try {
         const userId = session?.user?.id;
         if (!userId) return '';
-        // بعد الرفض يمكن إعادة التقديم، فنقرأ أحدث طلب فقط.
-        const { data: requests, error } = await supabaseClient.from('manager_signup_requests')
-            .select('id,status').eq('user_id', userId).order('created_at', { ascending: false }).limit(1);
-        if (error) return '';
-        let request = Array.isArray(requests) ? requests[0] : null;
-        if (!request) {
-            const email = String(session.user.email || '').toLowerCase();
-            let saved = null;
-            try { saved = JSON.parse(localStorage.getItem(MANAGER_SIGNUP_PENDING_KEY + ':' + email) || 'null'); } catch (e) { saved = null; }
-            if (!saved) return '';
-            const insertError = await insertManagerSignupRequest(userId, saved);
-            if (insertError) return '';
-            try { localStorage.removeItem(MANAGER_SIGNUP_PENDING_KEY + ':' + email); } catch (e) { /* ignore */ }
-            request = { status: 'pending' };
-        }
-        if (request.status === 'pending') return 'حسابك بانتظار التفعيل';
-        if (request.status === 'rejected') return 'طلب التسجيل اترفض. تواصل مع الإدارة لو محتاج توضيح.';
+        const { data, error } = await supabaseClient.from('profiles')
+            .select('status').eq('id', userId).maybeSingle();
+        if (error || !data) return '';
+        if (data.status === 'frozen') return 'حسابك بانتظار التفعيل';
+        if (data.status === 'rejected') return 'طلب التسجيل اترفض. تواصل مع الإدارة لو محتاج توضيح.';
     } catch (error) { /* يبقى الخطأ الأصلي */ }
     return '';
 }
 
-// ---- شاشة طلبات التسجيل (للمدير العام فقط) ----
+// ---- شاشة طلبات التفعيل (لأي مدير نشط) ----
 async function refreshSignupAdminEntry() {
     const button = document.getElementById('signupAdminBtn');
     if (!button) return;
-    let isAdmin = false;
-    try {
-        const userId = activeSession?.user?.id;
-        if (userId) {
-            const { data, error } = await supabaseClient.from('profiles').select('is_super_admin').eq('id', userId).maybeSingle();
-            isAdmin = !error && data?.is_super_admin === true;
-        }
-    } catch (error) { isAdmin = false; }
-    button.classList.toggle('hidden', !isAdmin);
+    let isManager = false;
+    try { isManager = typeof currentUserRole !== 'undefined' && currentUserRole === 'manager'; } catch (error) { isManager = false; }
+    button.classList.toggle('hidden', !isManager);
 }
 
 function renderSignupRequests(rows) {
@@ -170,7 +128,7 @@ function renderSignupRequests(rows) {
         <div class="app-input border rounded-2xl p-3 space-y-2" data-request-id="${esc(row.id)}">
             <div class="min-w-0">
                 <p class="text-sm font-bold truncate">${esc(row.full_name || '—')}</p>
-                <p class="text-xs text-slate-400 truncate">${esc(row.building_name || '—')} · <span dir="ltr">${esc(row.phone || '—')}</span></p>
+                <p class="text-xs text-slate-400 truncate"><span dir="ltr">${esc(row.phone || '—')}</span></p>
             </div>
             <div class="grid grid-cols-2 gap-2">
                 <button type="button" onclick="decideSignupRequest('${esc(row.id)}','activate')" class="min-h-11 rounded-xl bg-emerald-600 text-white text-xs font-bold">تفعيل</button>
@@ -188,21 +146,23 @@ async function openSignupRequests() {
 async function loadSignupRequests() {
     const list = document.getElementById('signupRequestsList');
     if (list) list.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">جاري التحميل...</p>';
-    const { data, error } = await supabaseClient.from('manager_signup_requests')
-        .select('id,full_name,phone,building_name,created_at').eq('status', 'pending').order('created_at', { ascending: true });
+    const { data, error } = await supabaseClient.rpc('pending_manager_activations');
     if (error) { if (list) list.innerHTML = '<p class="text-xs text-rose-400 text-center py-4">تعذر تحميل الطلبات.</p>'; return; }
-    renderSignupRequests(data || []);
+    renderSignupRequests(Array.isArray(data) ? data : []);
 }
 
 async function decideSignupRequest(requestId, action) {
     if (managerSignupBusy) return;
     const activate = action === 'activate';
-    if (!confirm(activate ? 'هيتعمل مبنى جديد لصاحب الطلب ويبقى مديره. متابعة؟' : 'هيتم رفض الطلب. متابعة؟')) return;
+    if (!confirm(activate ? 'هيتفعّل الحساب وهينضم مدير معاك على نفس مبناك. متابعة؟' : 'هيتم رفض الطلب. متابعة؟')) return;
     managerSignupBusy = true;
     try {
-        const { error } = await supabaseClient.rpc(activate ? 'activate_manager_signup' : 'reject_manager_signup', { request_id: requestId });
-        if (error) { toast('تعذر تنفيذ القرار. حدّث القائمة وحاول تاني.', 'error'); }
-        else toast(activate ? 'تم التفعيل وإنشاء المبنى' : 'تم رفض الطلب');
+        const { data, error } = await supabaseClient.rpc('respond_manager_activation', { target_user: requestId, approve: activate });
+        if (error || data?.ok !== true) {
+            toast(data?.error === 'no_pending_request' ? 'الطلب ده اتحسم قبل كده. حدّث القائمة.' : 'تعذر تنفيذ القرار. حدّث القائمة وحاول تاني.', 'error');
+        } else {
+            toast(activate ? 'تم التفعيل وضم المدير لمبناك' : 'تم رفض الطلب');
+        }
     } finally {
         managerSignupBusy = false;
         await loadSignupRequests();
