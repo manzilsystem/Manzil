@@ -1,3 +1,7 @@
+import {
+  deriveAuthPassword, getPepper, getStoredPin, putStoredPin, setAuthPassword, verifyPin,
+} from '../_shared/owner-credentials.ts'
+
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const appOrigin = Deno.env.get('APP_ORIGIN') || 'https://manzilsystem.github.io'
@@ -143,6 +147,18 @@ export async function handleRequest(request: Request): Promise<Response> {
     ownerUserId = existingProfile.id
   }
 
+  const pepper = getPepper()
+  if (!pepper && ownerUserId) {
+    // A stored hash is authoritative; without the pepper a reset would leave it stale.
+    try {
+      if (await getStoredPin(supabaseUrl, serviceRoleKey, ownerUserId)) {
+        return json(503, { error: 'owner_credentials_unavailable' })
+      }
+    } catch (error) {
+      console.error('owner_access_credential_lookup_failed', error)
+      return json(503, { error: 'owner_credentials_unavailable' })
+    }
+  }
   const temporaryPin = generateTemporaryPin()
 
   if (ownerUserId) {
@@ -316,11 +332,24 @@ export async function handleRequest(request: Request): Promise<Response> {
   if (auditError || !auditEntry) return await failWithCompensation('audit_log_save_failed')
   auditId = auditEntry.id
 
-  if (!createdNewUser && ownerUserId) {
+  // Server-side PIN: write the hash first, then the derived Auth password. If
+  // the Auth update fails the hash already matches the temporary PIN, and the
+  // owner's first login repairs the Auth password, so the reset never strands
+  // the account. New accounts were created with the temporary PIN as the Auth
+  // password and move to the derived one here.
+  if (pepper && ownerUserId) {
+    try {
+      await putStoredPin(supabaseUrl, serviceRoleKey, ownerUserId, temporaryPin, 'force')
+    } catch (error) {
+      console.error('owner_access_credential_write_failed', error)
+      return json(503, { error: 'auth_update_status_unknown' })
+    }
+  }
+  if ((!createdNewUser || pepper) && ownerUserId) {
     const { error } = await admin.auth.admin.updateUserById(ownerUserId, {
       email: loginEmail,
       email_confirm: true,
-      password: temporaryPin,
+      password: pepper ? await deriveAuthPassword(pepper, ownerUserId) : temporaryPin,
       user_metadata: { full_name: resident.name, phone },
     })
     if (error) {

@@ -263,10 +263,22 @@ export async function handleRequest(request: Request): Promise<Response> {
     if (pepper) {
       try {
         if (await putStoredPin(supabaseUrl, serviceRoleKey, userId, pin, 'create')) {
-          await setAuthPassword(supabaseUrl, serviceRoleKey, userId, await deriveAuthPassword(pepper, userId))
+          const derived = await deriveAuthPassword(pepper, userId)
+          await setAuthPassword(supabaseUrl, serviceRoleKey, userId, derived)
+          // Changing the Auth password signs the session above out, so the
+          // session handed to the owner must come from a fresh sign-in.
+          let fresh = await signIn(derived)
+          if (!fresh.ok) fresh = await signIn(pin)
+          if (!fresh.ok) return await authOutage(' after owner credential migration')
+          tokenBody = fresh.body
         }
       } catch (err) {
         console.error('Owner credential migration failed (will retry on next login):', err)
+        const fallback = await signIn(pin).catch(() => null)
+        const derivedFallback = fallback?.ok ? null : await signIn(await deriveAuthPassword(pepper, userId)).catch(() => null)
+        const usable = fallback?.ok ? fallback : derivedFallback?.ok ? derivedFallback : null
+        if (!usable) return await authOutage(' after owner credential migration failure')
+        tokenBody = usable.body
       }
     }
   }

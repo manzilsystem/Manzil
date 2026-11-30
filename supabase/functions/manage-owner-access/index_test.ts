@@ -109,6 +109,7 @@ async function withSupabaseStub(
       if (url.pathname.startsWith('/auth/v1/admin/users/') && request.method === 'PUT') {
         return Response.json({ id: url.pathname.split('/').pop() })
       }
+      if (url.pathname === '/rest/v1/rpc/owner_pin_credential_get') return Response.json(null)
       if (url.pathname === '/rest/v1/building_members') {
         const search = url.search
         if (request.method === 'GET') {

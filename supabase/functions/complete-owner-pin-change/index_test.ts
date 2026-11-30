@@ -78,6 +78,7 @@ async function withSupabaseStub(options: StubOptions, fn: () => Promise<void>) {
           user: { id: options.tokenUserId ?? userId, aud: 'authenticated' },
         })
       }
+      if (url.pathname === '/rest/v1/rpc/owner_pin_credential_get') return Response.json(null)
       if (url.pathname === '/rest/v1/rpc/owner_login_rate_limit') {
         if (options.rateLimitFails) {
           return Response.json({ message: 'stub rpc failure' }, { status: 500 })

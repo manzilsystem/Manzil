@@ -94,9 +94,10 @@ test('first PIN change shares the same account lockout policy', () => {
 
 
 test('temporary Auth outages do not consume or clear owner PIN failure counters', () => {
-    const loginErrorBranch = loginFunction.slice(loginFunction.indexOf('if (!tokenResponse.ok) {'), loginFunction.indexOf('if (typeof accessToken'));
-    assert.match(loginErrorBranch, /status !== 400 && status !== 401/);
-    assert.match(loginErrorBranch, /releaseAttempt\(supabaseUrl, serviceRoleKey, phoneHash, ' after Auth outage'\)/);
+    const loginErrorBranch = loginFunction.slice(loginFunction.indexOf('const result = await signIn(pin)'), loginFunction.indexOf('tokenBody = result.body'));
+    assert.match(loginErrorBranch, /result\.status !== 400 && result\.status !== 401/);
+    assert.match(loginErrorBranch, /authOutage\(' after Auth outage'\)/);
+    assert.match(loginFunction, /const authOutage = async[\s\S]*?releaseAttempt\(supabaseUrl, serviceRoleKey, phoneHash, context\)/);
     assert.match(loginFunction, /p_action: 'release'/);
     assert.doesNotMatch(loginErrorBranch, /p_action: 'success'/);
     assert.match(loginErrorBranch, /Owner Auth provider unavailable/);

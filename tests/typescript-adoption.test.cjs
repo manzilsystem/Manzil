@@ -26,7 +26,7 @@ test('Edge Function type-check covers every deployed function', () => {
     assert.match(workflow, /for fn in supabase\/functions\/\*\/index\.ts/);
     const functionsDir = path.join(root, 'supabase', 'functions');
     const deployed = fs.readdirSync(functionsDir, { withFileTypes: true })
-        .filter(entry => entry.isDirectory())
+        .filter(entry => entry.isDirectory() && !entry.name.startsWith('_'))
         .map(entry => path.join('supabase', 'functions', entry.name, 'index.ts'));
     assert.ok(deployed.length >= 4, 'expected at least four Edge Functions');
     for (const file of deployed) {

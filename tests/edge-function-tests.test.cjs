@@ -11,7 +11,7 @@ const workflow = fs.readFileSync(
 
 const functionNames = fs
   .readdirSync(functionsDir, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
+  .filter((entry) => entry.isDirectory() && !entry.name.startsWith('_'))
   .map((entry) => entry.name)
   .sort();
 

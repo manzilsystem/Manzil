@@ -13,8 +13,8 @@ function toHex(bytes: ArrayBuffer | Uint8Array): string {
   return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('')
 }
 
-function fromHex(hex: string): Uint8Array {
-  const out = new Uint8Array(hex.length / 2)
+function fromHex(hex: string): Uint8Array<ArrayBuffer> {
+  const out = new Uint8Array(new ArrayBuffer(hex.length / 2))
   for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16)
   return out
 }
@@ -32,7 +32,7 @@ export async function deriveAuthPassword(pepper: string, userId: string): Promis
   return toHex(await crypto.subtle.sign('HMAC', key, encoder.encode(`owner-auth:v1:${userId}`)))
 }
 
-async function pbkdf2(pin: string, salt: Uint8Array, iterations: number): Promise<string> {
+async function pbkdf2(pin: string, salt: Uint8Array<ArrayBuffer>, iterations: number): Promise<string> {
   const key = await crypto.subtle.importKey('raw', encoder.encode(pin), 'PBKDF2', false, ['deriveBits'])
   const bits = await crypto.subtle.deriveBits(
     { name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, key, 256,
@@ -41,7 +41,7 @@ async function pbkdf2(pin: string, salt: Uint8Array, iterations: number): Promis
 }
 
 export async function hashPin(pin: string): Promise<{ pin_hash: string; salt: string; iterations: number }> {
-  const salt = crypto.getRandomValues(new Uint8Array(16))
+  const salt = crypto.getRandomValues(new Uint8Array(new ArrayBuffer(16)))
   return { pin_hash: await pbkdf2(pin, salt, PBKDF2_ITERATIONS), salt: toHex(salt), iterations: PBKDF2_ITERATIONS }
 }
 
