@@ -275,7 +275,7 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
             h2 { break-after:avoid; page-break-after:avoid; }
             tbody tr:nth-last-child(-n+3):not(.closing-row) { break-after:avoid; page-break-after:avoid; }
         }
-        @media print and (max-width:520px) { header { padding-bottom:12px; } .grid { margin:14px 0; gap:8px; } .field { padding:8px; } th,td { padding:8px 6px; } .notes { margin-top:10px; padding:8px; } .total { margin-top:12px; padding:12px; } footer { margin-top:14px; padding-top:10px; } }
+        @media print { header { padding-bottom:10px; } .grid { grid-template-columns:repeat(3,minmax(0,1fr)); margin:10px 0; gap:6px; } .field { padding:6px; } .value { margin-top:3px; font-size:12px; } th,td { padding:6px 6px; } tr.status td { padding:4px 6px; } tr.status-head td { padding-top:10px; } .notes { margin-top:8px; padding:6px; } .total { margin-top:8px; padding:9px; } footer { margin-top:10px; padding-top:8px; line-height:1.6; } }
     ${priorPrintStyle}</style>
 </head>
 <body>

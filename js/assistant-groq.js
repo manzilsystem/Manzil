@@ -158,9 +158,8 @@ if (assistantGroqConfiguredEndpoint) {
 
         // Voice replies are browser speechSynthesis only: Mohamed's standing
         // decision is that nothing paid is ever used, so the client never
-        // requests Groq TTS (Orpheus). The speak action stays in the edge
-        // function and the key stays in place; assistant-voice.js simply finds
-        // no assistantGroqSpeak hook and falls back to the free browser voice.
+        // requests Groq TTS (Orpheus). The edge function has no speak action any
+        // more; assistant-voice.js simply finds no assistantGroqSpeak hook and falls back to the free browser voice.
     };
 
     if (endpoint.local) {
