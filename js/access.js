@@ -164,7 +164,8 @@ function buildReceiptDocument(receipt, resident, source = 'owner') {
         footer { margin-top:24px; padding-top:16px; border-top:1px solid var(--receipt-doc-hairline); text-align:center; color:var(--receipt-doc-muted); font-size:12px; line-height:1.8; }
         .actions { margin-top:20px; text-align:center; }
         .actions button { min-height:46px; padding:10px 22px; border:0; border-radius:10px; background:var(--receipt-doc-accent); color:var(--receipt-doc-accent-ink); font-size:14px; font-weight:700; cursor:pointer; }
-        @media(max-width:480px) { body { padding:10px; } .receipt { padding:16px; } h1 { font-size:18px; } .grid { gap:8px; } .field { padding:9px; } }
+        td:first-child, td:last-child { white-space:nowrap; }
+        @media(max-width:480px) { body { padding:10px; } .receipt { padding:16px; } h1 { font-size:18px; } .grid { gap:8px; } .field { padding:9px; } th,td { padding:10px 6px; } }
         @media print { body { padding:0; background:var(--receipt-doc-surface); } .receipt { max-width:none; border:0; border-radius:0; padding:0; } .actions { display:none; } }
     </style>
 </head>
@@ -750,7 +751,7 @@ function renderOwnerPortal() {
     const managerPhoneTel = managerPhone.replace(/[^0-9+]/g, '');
     const managerContact = managerPhoneTel
         ? `<div class="border-t border-slate-700/40 pt-3 flex items-center justify-between gap-3">
-            <div class="min-w-0"><p class="text-xs text-slate-500">مدير العمارة</p><p class="text-sm font-bold mt-0.5 truncate">${esc(state.managerName || 'مدير العمارة')}</p><p class="text-xs text-slate-500 mt-0.5" dir="ltr">${esc(managerPhone)}</p></div>
+            <div class="min-w-0"><p class="text-xs text-slate-500">مدير العمارة</p><p class="text-sm font-bold mt-0.5 break-words">${esc(state.managerName || 'مدير العمارة')}</p><p class="text-xs text-slate-500 mt-0.5" dir="ltr">${esc(managerPhone)}</p></div>
             <div class="flex gap-2 shrink-0">
                 <a href="tel:${esc(managerPhoneTel)}" class="inline-flex items-center justify-center min-h-11 px-3 rounded-xl border border-slate-600 text-xs font-bold"><i class="fa-solid fa-phone ml-1" aria-hidden="true"></i> اتصال</a>
                 <button type="button" onclick="contactOwnerManager()" class="min-h-11 px-3 rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i> واتساب</button>
