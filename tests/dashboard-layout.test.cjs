@@ -59,3 +59,20 @@ test('empty dashboard shows a 3-step starter card that hides once apartments exi
     assert.equal((card.match(/<li/g) || []).length, 3);
     assert.match(render, /starterCard && starterCard\.classList\) starterCard\.classList\[state\.residents\.length > 0 \? 'add' : 'remove'\]\('hidden'\)/);
 });
+
+test('tablet widths get 44px touch targets without touching phone or desktop', () => {
+    const css = fs.readFileSync(path.join(root, 'css/style.css'), 'utf8');
+    const start = css.indexOf('/* Tablet only (640-1023px)');
+    assert.ok(start > 0);
+    const block = css.slice(start);
+    assert.match(block, /@media \(min-width: 640px\) and \(max-width: 1023\.98px\)/);
+    for (const sel of ['عرض إيصال', 'إرسال إيصال واتساب إلى', 'إرسال تذكير واتساب إلى', 'switchTab', 'الاتصال بـ', 'openNoticeModal()', 'copyright-credit']) assert.ok(block.includes(sel), sel);
+    assert.match(block, /min-width: 44px; min-height: 44px/);
+    assert.match(block, /\.cash-account-tag[^{]*\{ font-size: 12px; \}/);
+    // The nav label rule must use the same selector as the base rule (specificity 0,2,2) and come later,
+    // otherwise it silently loses and labels stay 10px.
+    const navSel = 'nav[aria-label="التنقل الرئيسي"] .tab-btn span';
+    assert.ok(block.includes(`${navSel} { font-size: 12px; }`), 'nav label selector');
+    assert.ok(css.indexOf(`${navSel} { white-space: nowrap`) < start, 'base nav label rule comes first');
+    assert.ok(!block.includes('.tab-btn span.text-'), 'weaker selector would lose to the base rule');
+});
