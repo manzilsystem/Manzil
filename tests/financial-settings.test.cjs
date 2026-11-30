@@ -255,7 +255,19 @@ test('save still blocks a method the user turned on and left empty', () => {
 test('payment-methods counter uses correct Arabic number agreement', () => {
     const start = settingsSource.indexOf('function enabledMethodsLabel');
     const fn = settingsSource.slice(start, settingsSource.indexOf('\n}\n', start) + 3);
-    const label = vm.runInNewContext(`${fn}; enabledMethodsLabel`);
+    const helperStart = stateSource.indexOf('function arabicCount');
+    const helpers = stateSource.slice(helperStart, stateSource.indexOf('\n}\n', helperStart) + 3);
+    const forms = stateSource.slice(stateSource.indexOf('const APARTMENT_FORMS'), stateSource.indexOf('\n', stateSource.indexOf('const FLOOR_FORMS')));
+    const ctx = vm.runInNewContext(`function fmtNum(n){return (Number(n)||0).toLocaleString('en-US')}; ${helpers}; ${forms}; ${fn}; ({ enabledMethodsLabel, arabicCount, APARTMENT_FORMS, FLOOR_FORMS })`);
+    const label = ctx.enabledMethodsLabel;
+    assert.equal(ctx.arabicCount(0, ctx.APARTMENT_FORMS), 'لا توجد شقق');
+    assert.equal(ctx.arabicCount(1, ctx.APARTMENT_FORMS), 'شقة واحدة');
+    assert.equal(ctx.arabicCount(2, ctx.APARTMENT_FORMS), 'شقتان');
+    assert.equal(ctx.arabicCount(6, ctx.APARTMENT_FORMS), '6 شقق');
+    assert.equal(ctx.arabicCount(11, ctx.APARTMENT_FORMS), '11 شقة');
+    assert.equal(ctx.arabicCount(4, ctx.FLOOR_FORMS), '4 أدوار');
+    assert.equal(ctx.arabicCount(12, ctx.FLOOR_FORMS), '12 دورًا');
+    assert.ok(!/<\/b> (دور|شقة)</.test(html), 'sidebar counts carry their own noun');
     assert.equal(label(0), 'لا توجد طرق مفعّلة');
     assert.equal(label(1), 'طريقة واحدة مفعّلة');
     assert.equal(label(2), 'طريقتان مفعّلتان');

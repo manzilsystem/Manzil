@@ -24,16 +24,20 @@ function createApi(query = '') {
         document: { getElementById: id => elements[id] || null },
         esc: value => String(value).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char])
     };
-    const api = vm.runInNewContext(settings + '\n({ renderSettingsOwnerAccess })', sandbox);
+    const stateSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'state.js'), 'utf8');
+    const helperStart = stateSrc.indexOf('function arabicCount');
+    const helpers = "function fmtNum(n){return (Number(n)||0).toLocaleString('en-US')}\n" +
+        stateSrc.slice(helperStart, stateSrc.indexOf('\n', stateSrc.indexOf('const FLOOR_FORMS')));
+    const api = vm.runInNewContext(helpers + '\n' + settings + '\n({ renderSettingsOwnerAccess })', sandbox);
     return { elements, render: api.renderSettingsOwnerAccess };
 }
 
 test('owner access settings summarize linked, pending and phone-missing accounts', () => {
     const { elements, render } = createApi();
     render();
-    assert.match(elements.settingsOwnerAccessSummary.textContent, /3 شقة/);
-    assert.match(elements.settingsOwnerAccessSummary.textContent, /1 حساب مرتبط/);
-    assert.match(elements.settingsOwnerAccessSummary.textContent, /1 يحتاج إنشاء حساب/);
+    assert.match(elements.settingsOwnerAccessSummary.textContent, /3 شقق/);
+    assert.match(elements.settingsOwnerAccessSummary.textContent, /حساب مرتبط/);
+    assert.match(elements.settingsOwnerAccessSummary.textContent, /1 بحاجة لإنشاء حساب/);
     assert.match(elements.settingsOwnerAccessSummary.textContent, /1 بدون هاتف/);
 });
 
@@ -48,5 +52,5 @@ test('owner access search shows a clear empty result without hiding account tota
     const { elements, render } = createApi('رقم غير موجود');
     render();
     assert.match(elements.settingsOwnerAccessList.innerHTML, /لا توجد نتائج مطابقة/);
-    assert.match(elements.settingsOwnerAccessSummary.textContent, /3 شقة/);
+    assert.match(elements.settingsOwnerAccessSummary.textContent, /3 شقق/);
 });
