@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const accessSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'access.js'), 'utf8');
 
@@ -114,7 +115,7 @@ test('owner portal uses the effective subscription rate for the current month', 
         getMonthOutstanding: () => 100,
         calculateCumulativeDebt: () => ({ count: 0, totalDebt: 0, unpaidMonths: [] }),
         esc: value => String(value ?? ''),
-        fmtNum: value => String(value),
+        ...digitHelpers, fmtNum: value => String(value),
         formatDate: () => '',
         normalizeThemeName: value => ['dark', 'light', 'emerald', 'ocean', 'sand', 'turquoise'].includes(value) ? value : null,
         MANZIL_THEME_LIST: ['dark', 'light', 'emerald', 'ocean', 'sand', 'turquoise'],

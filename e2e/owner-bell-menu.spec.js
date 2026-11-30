@@ -31,7 +31,7 @@ test('the bell menu marks everything read without deleting, and the badge clears
     await renderOwnerWithNotifications(page);
     const badge = page.locator('#ownerNotificationsBadge');
     await expect(badge).toBeVisible();
-    await expect(badge).toHaveText('2');
+    await expect(badge).toHaveText('٢');
     await page.locator('#ownerNotificationsBtn').click();
     await expect(page.locator('#ownerNotificationsMenu')).toBeVisible();
     await page.getByRole('button', { name: 'تحديد الكل كمقروء' }).click();

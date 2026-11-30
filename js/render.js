@@ -108,7 +108,7 @@ function populateArrearsMonthSelects() {
         const previous = el.value;
         const keys = getArrearsMonthOptionKeys(previous ? [previous] : []);
         el.innerHTML = '<option value="">كل الفترات</option>' + keys
-            .map(key => `<option value="${esc(key)}">${esc(getStatementMonthLabel(key + '-01') || key)}</option>`).join('');
+            .map(key => `<option value="${esc(key)}">${esc(displayMonth(getStatementMonthLabel(key + "-01") || key))}</option>`).join('');
         el.value = keys.includes(previous) ? previous : '';
     });
 }
@@ -211,7 +211,7 @@ function renderArrearsReport() {
     ]);
     const detailRows = report.residents.flatMap(item => item.unpaidMonths.map(month => [
         'شقة ' + esc(item.resident.apartmentNumber || '—') + ' · ' + esc(item.resident.name),
-        esc(month.month), duration(month.daysOverdue), money(month.amount)
+        esc(displayMonth(month.month)), duration(month.daysOverdue), money(month.amount)
     ]));
     c.innerHTML = [
         '<div class="report-preview-flow" dir="rtl">',
@@ -298,7 +298,7 @@ function populatePeriodReportSelects(months, current = getCurrentMonth()) {
         if (!el) return;
         // Read the previous choice BEFORE the options are rebuilt: a rebuilt select reports its first option, which made both ends default to the oldest month.
         const previous = el.value;
-        el.innerHTML = months.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+        el.innerHTML = months.map(m => `<option value="${esc(m)}">${esc(displayMonth(m))}</option>`).join('');
         const v = previous || defaults[id];
         el.value = months.includes(v) ? v : defaults[id];
     });
@@ -386,12 +386,12 @@ function renderDashboard() {
     const monthLabel = document.getElementById('currentMonthSummaryLabel');
     const rateBar = document.getElementById('collectionRateBar');
     const progress = rateBar?.parentElement;
-    if (rateEl) rateEl.textContent = `${collectionRate}%`;
+    if (rateEl) rateEl.textContent = `${fmtNum(collectionRate)}%`;
     if (paidEl) paidEl.textContent = `${fmtNum(currentMonthPaid)} ج.م`;
     if (partialEl) partialEl.textContent = fmtNum(partialPayments);
-    if (monthLabel) monthLabel.textContent = currentMonth;
+    if (monthLabel) monthLabel.textContent = displayMonth(currentMonth);
     if (rateBar) rateBar.style.width = `${collectionRate}%`;
-    if (progress) { progress.setAttribute('aria-valuenow', String(collectionRate)); progress.setAttribute('aria-valuetext', `${collectionRate}%`); }
+    if (progress) { progress.setAttribute('aria-valuenow', String(collectionRate)); progress.setAttribute('aria-valuetext', `${fmtNum(collectionRate)}%`); }
     renderCashFlowChart(period); renderUnpaidResidents(); renderExpenseBreakdown(period, periodMonths); renderRecent();
 }
 
@@ -453,7 +453,7 @@ function renderExpenseBreakdown(period = getDashboardPeriod(), periodMonths = nu
     const total = entries.reduce((s,[,v]) => s+v, 0);
     c.innerHTML = entries.map(([k,v]) => {
         const pct = (v/total)*100;
-        return `<div><div class="flex justify-between text-xs mb-1"><span class="font-bold">${esc(k)}</span><span class="text-slate-400">${fmtNum(v)} ج.م (${pct.toFixed(0)}%)</span></div>
+        return `<div><div class="flex justify-between text-xs mb-1"><span class="font-bold">${esc(k)}</span><span class="text-slate-400">${fmtNum(v)} ج.م (${fmtNum(pct.toFixed(0))}%)</span></div>
         <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-rose-500 to-amber-500 rounded-full" style="width:${pct}%"></div></div></div>`;
     }).join('');
 }
@@ -490,7 +490,7 @@ function renderNotices() {
 
 function populateIncomeListFilters() {
     const definitions = [
-        { id: 'filterIncomeMonth', label: 'كل الشهور', values: [...new Set((state.income || []).map(item => item.month).filter(Boolean))], format: value => value },
+        { id: 'filterIncomeMonth', label: 'كل الشهور', values: [...new Set((state.income || []).map(item => item.month).filter(Boolean))], format: displayMonth },
         { id: 'filterIncomePurpose', label: 'كل الأغراض', values: [...new Set((state.income || []).map(item => item.purposeCode || 'subscription'))], format: renderPurposeLabel },
         { id: 'filterIncomeCashbox', label: 'كل الصناديق', values: [...new Set((state.income || []).map(item => item.cashAccountCode || 'main'))], format: renderCashAccountLabel },
         { id: 'filterIncomePaymentMethod', label: 'كل طرق الدفع', values: [...new Set((state.income || []).map(item => item.paymentMethod || '__unspecified__'))], format: value => value === '__unspecified__' ? 'غير محدد' : getIncomePaymentMethodLabel(value) }
@@ -518,7 +518,7 @@ function getIncomeListBatchKey(item) {
 function renderIncomeListRow(i, resident, rowIndexLabel = '') {
     const displayNotes = stripIncomeBatchNote(i.notes);
     const indexBadge = rowIndexLabel
-        ? `<span class="text-xs font-bold text-slate-500 min-w-[1.75rem] text-center shrink-0" aria-hidden="true">${esc(rowIndexLabel)}</span>`
+        ? `<span class="text-xs font-bold text-slate-500 min-w-[1.75rem] text-center shrink-0" aria-hidden="true">${esc(displayMonth(rowIndexLabel))}</span>`
         : '';
     return `
         <div class="flex justify-between items-center gap-2 py-2 border-t border-slate-500/10 first:border-t-0">
@@ -527,7 +527,7 @@ function renderIncomeListRow(i, resident, rowIndexLabel = '') {
                 <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center text-xs font-bold shrink-0">${esc(resident?.apartmentNumber || '?')}</div>
                 <div class="min-w-0">
                     <p class="text-xs font-bold truncate">${esc(resident?.name || 'محذوف')}</p>
-                    <p class="text-xs text-slate-500 income-entry-meta">${esc(formatApartmentLabel(resident?.apartmentNumber))} • ${esc(i.month || '')} • ${formatDate(i.date)} • ${esc(getIncomePaymentMethodLabel(i.paymentMethod))}</p>
+                    <p class="text-xs text-slate-500 income-entry-meta">${esc(formatApartmentLabel(resident?.apartmentNumber))} • ${esc(displayMonth(i.month || ''))} • ${formatDate(i.date)} • ${esc(getIncomePaymentMethodLabel(i.paymentMethod))}</p>
                     <span class="cash-account-tag mt-1">${esc(renderPurposeLabel(i.purposeCode))}</span>
                     <span class="cash-account-tag mt-1"><i class="fa-solid fa-vault" aria-hidden="true"></i>${esc(renderCashAccountLabel(i.cashAccountCode))}</span>
                     ${displayNotes ? `<p class="mt-1 text-xs text-slate-400 income-note"><i class="fa-solid fa-note-sticky ml-1" aria-hidden="true"></i>${esc(displayNotes)}</p>` : ''}
@@ -537,8 +537,8 @@ function renderIncomeListRow(i, resident, rowIndexLabel = '') {
                 <span class="text-sm font-black text-emerald-400 whitespace-nowrap">${fmtNum(i.amount)} <span class="text-xs font-bold">ج.م</span></span>
                 <button onclick="openIncomeReceiptModal('${i.id}')" aria-label="عرض إيصال ${esc(resident?.name || '')}" title="عرض الإيصال وطباعته" class="text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-print text-sm"></i></button>
                 <button onclick="sendIncomeReceiptOnWhatsApp('${i.id}')" aria-label="إرسال إيصال واتساب إلى ${esc(resident?.name || '')}" title="إرسال إيصال واتساب" class="text-emerald-400 hover:text-emerald-300 p-1"><i class="fa-brands fa-whatsapp text-sm"></i></button>
-                <button onclick="openIncomeEditModal('${i.id}')" aria-label="تعديل التحصيل ${esc(i.month || '')}" class="icon-action text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-pen text-xs"></i></button>
-                <button onclick="deleteIncome('${i.id}')" aria-label="حذف التحصيل ${esc(i.month || '')}" class="icon-action text-rose-400 hover:text-rose-300 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
+                <button onclick="openIncomeEditModal('${i.id}')" aria-label="تعديل التحصيل ${esc(displayMonth(i.month || ''))}" class="icon-action text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-pen text-xs"></i></button>
+                <button onclick="deleteIncome('${i.id}')" aria-label="حذف التحصيل ${esc(displayMonth(i.month || ''))}" class="icon-action text-rose-400 hover:text-rose-300 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
             </div>
         </div>`;
 }
@@ -668,7 +668,7 @@ function renderExpenseTable(options) {
     const fc = /** @type {HTMLSelectElement} */ (document.getElementById('filterExpenseCategory'))?.value||'';
     const fm = /** @type {HTMLSelectElement} */ (document.getElementById('filterExpenseMonth'))?.value||'';
     const filterSel = /** @type {HTMLSelectElement} */ (document.getElementById('filterExpenseMonth'));
-    if (filterSel) { const v = filterSel.value; filterSel.innerHTML = '<option value="">كل الشهور</option>' + getActiveBuildingMonths().map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join(''); filterSel.value = v; }
+    if (filterSel) { const v = filterSel.value; filterSel.innerHTML = '<option value="">كل الشهور</option>' + getActiveBuildingMonths().map(m => `<option value="${esc(m)}">${esc(displayMonth(m))}</option>`).join(''); filterSel.value = v; }
     let items = [...state.expenses].sort((a,b) => new Date(b.date).getTime()-new Date(a.date).getTime());
     if (fc) items = items.filter(e => e.category === fc);
     if (fm) items = items.filter(e => e.month === fm);

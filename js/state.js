@@ -1,19 +1,49 @@
 // @ts-check
 const monthsNames = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 
-function fmtNum(n) { return (Number(n) || 0).toLocaleString('en-US'); }
+/* Display digits are Arabic-Indic (٠١٢٣). Anything that leaves the screen as data (WhatsApp text,
+   CSV and Excel cells, copied messages) goes back through toLatinDigits at its single sink. */
+/**
+ * Documents that leave the app (PDF files, the receipt print window) must read exactly as before the
+ * Arabic-Indic display change. While a document is being built this flag turns every display formatter
+ * back to Latin digits, so one switch covers all of its helpers.
+ */
+let rawDigitsDepth = 0;
+function withRawDigits(build) {
+    rawDigitsDepth += 1;
+    try { return build(); } finally { rawDigitsDepth -= 1; }
+}
+function toArabicDigits(value) { if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return String(value ?? ''); return String(value ?? '').replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]); }
+function toLatinDigits(value) {
+    return String(value ?? '')
+        .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632))
+        .replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 1776))
+        .replace(/٬/g, ',').replace(/٫/g, '.');
+}
+/** Latin digits for data: the old fmtNum, used where a person does not read the number on screen. */
+// Display only: stored month labels (e.g. 'فبراير 2024') stay Latin in data.
+function displayMonth(label) { return toArabicDigits(String(label ?? '')); }
+
+function fmtNumRaw(n) { return (Number(n) || 0).toLocaleString('en-US'); }
+function fmtNum(n) { if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return fmtNumRaw(n); return toArabicDigits(fmtNumRaw(n)).replace(/,/g, '٬').replace(/\./g, '٫'); }
+/** Rows for CSV and Excel: every text cell in Latin digits. */
+function latinizeRows(rows) {
+    return (rows || []).map(row => Array.isArray(row) ? row.map(cell => typeof cell === 'string' ? toLatinDigits(cell) : cell) : row);
+}
 
 /**
  * Number + noun with correct Arabic agreement: 0, 1, 2, 3-10 (plural), 11+ (singular).
  * forms = { zero, one, two, few, many }; `few` and `many` take the number as a prefix.
  */
-function arabicCount(n, forms) {
+function arabicCount(n, forms, fmt = fmtNum) {
     const count = Number(n) || 0;
     if (count === 0) return forms.zero;
     if (count === 1) return forms.one;
     if (count === 2) return forms.two;
-    return fmtNum(count) + ' ' + (count <= 10 ? forms.few : forms.many);
+    return fmt(count) + ' ' + (count <= 10 ? forms.few : forms.many);
 }
+/** Same wording with Latin digits, for audit text and anything that is stored or sent. */
+function arabicCountRaw(n, forms) { return arabicCount(n, forms, fmtNumRaw); }
 const APARTMENT_FORMS = { zero: 'لا توجد شقق', one: 'شقة واحدة', two: 'شقتان', few: 'شقق', many: 'شقة' };
 /** After a verb or preposition Arabic takes شقتين, not شقتان. */
 const APARTMENT_FORMS_OBLIQUE = { ...APARTMENT_FORMS, two: 'شقتين' };
@@ -25,6 +55,7 @@ function toCents(value) {
 }
 
 function fmtMoney(value) { return `${fmtNum(value)} ج.م`; }
+function fmtMoneyRaw(value) { return `${fmtNumRaw(value)} ج.م`; }
 
 function esc(s) {
     if (s === null || s === undefined) return '';

@@ -19,10 +19,10 @@ async function seedNotifications(page, readAt) {
 test('the manager bell exposes its unread count in the accessible name', async ({ page }) => {
     await seedNotifications(page, false);
 
-    await expect(page.locator('#managerNotificationsBadge')).toHaveText('1');
+    await expect(page.locator('#managerNotificationsBadge')).toHaveText('١');
     await expect(page.locator('#managerNotificationsBtn'))
-        .toHaveAttribute('aria-label', /إشعارات المدير.*1/);
-    await expect(page.getByRole('button', { name: /إشعارات المدير.*1/ })).toHaveCount(1);
+        .toHaveAttribute('aria-label', /إشعارات المدير.*١/);
+    await expect(page.getByRole('button', { name: /إشعارات المدير.*١/ })).toHaveCount(1);
 
     await page.evaluate(() => {
         state.managerNotifications[0].readAt = new Date().toISOString();

@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'cashbox.js'), 'utf8');
 
@@ -52,7 +53,7 @@ function createTransferHarness(options = {}) {
         document: { getElementById: id => elements.get(id) || null },
         requireManager: () => true,
         generateId: () => options.requestId || 'request-123',
-        fmtNum: value => Number(value).toFixed(2),
+        ...digitHelpers, fmtNum: value => Number(value).toFixed(2),
         formatDate: value => String(value || ''),
         esc: value => String(value ?? ''),
         toast: (message, type) => calls.toasts.push({ message, type }),

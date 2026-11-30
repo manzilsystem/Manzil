@@ -93,7 +93,7 @@ function populateCollectionCurveFilters(months, current = getCurrentMonth()) {
     if (!fromSelect || !toSelect || !options.length) return;
     const selectedFrom = fromSelect.value;
     const selectedTo = toSelect.value;
-    const html = options.map(month => '<option value="' + esc(month) + '">' + esc(month) + '</option>').join('');
+    const html = options.map(month => '<option value="' + esc(month) + '">' + esc(displayMonth(month)) + '</option>').join('');
     fromSelect.innerHTML = html;
     toSelect.innerHTML = html;
     const fallbackFrom = options[Math.max(0, options.length - COLLECTION_CURVE_DEFAULT_MONTHS)];
@@ -393,7 +393,8 @@ function exportCollectionCurveExcel() {
     ]);
 }
 
-function renderCollectionCurvePdfHtml(report) {
+function renderCollectionCurvePdfHtml(report) { return withRawDigits(() => renderCollectionCurvePdfHtmlBody(report)); }
+function renderCollectionCurvePdfHtmlBody(report) {
     return renderCollectionCurveHtml(report);
 }
 

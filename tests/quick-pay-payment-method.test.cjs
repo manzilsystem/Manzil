@@ -21,6 +21,7 @@ function createHarness({ outstanding = 250, hasResident = true } = {}) {
     };
     const calls = { populated: 0, previewed: 0, opened: [], messages: [] };
     const sandbox = {
+        displayMonth: value => String(value),
         state: { residents: hasResident ? [{ id: 'resident-1', name: 'Resident A' }] : [], income: [] },
         requireManager: () => true,
         getCurrentMonth: () => 'نوفمبر 2026',

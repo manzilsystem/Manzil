@@ -100,7 +100,7 @@ function renderMonthlyClosePreview(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('مراجعة الإقفال النقدي · ' + (state.buildingName || 'Manzil'), [
-            'شهر ' + esc(report.month),
+            'شهر ' + esc(displayMonth(report.month)),
             'الفترة محسوبة بالتوقيت المحلي: ' + esc(report.time_zone)
         ]),
         renderReportStatTiles([
@@ -215,7 +215,8 @@ const MONTHLY_CLOSE_PDF_PALETTE = Object.freeze({
 });
 const MONTHLY_CLOSE_CELL_STYLE = 'padding:7px;border:1px solid ' + REPORT_PDF_PALETTE.line;
 
-function renderMonthlyClosePdfHtml(report) {
+function renderMonthlyClosePdfHtml(report) { return withRawDigits(() => renderMonthlyClosePdfHtmlBody(report)); }
+function renderMonthlyClosePdfHtmlBody(report) {
     const totals = report.totals;
     const rows = monthlyCloseAccounts.map(function (account) {
         const row = report.accounts[account.code];
@@ -231,7 +232,7 @@ function renderMonthlyClosePdfHtml(report) {
     return [
         reportPdfDocumentOpen(),
         reportPdfHeader([
-            'مراجعة الإقفال النقدي — ', esc(report.month)
+            'مراجعة الإقفال النقدي — ', esc(displayMonth(report.month))
         ], [
             'التوقيت المحلي: ', esc(report.time_zone)
         ]),

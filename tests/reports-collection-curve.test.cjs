@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const reportsSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports.js'), 'utf8');
 const insightsSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports', 'extended', 'reports-insights.js'), 'utf8');
@@ -63,7 +64,7 @@ function loadCurve(overrides = {}) {
         monthsNames: monthNames,
         setTimeout: () => {},
         toCents: value => Math.round((Number(value) || 0) * 100),
-        fmtNum: value => String(Number(value) || 0),
+        ...digitHelpers, fmtNum: value => String(Number(value) || 0),
         fmtMoney: value => `${Number(value) || 0} ج.م`,
         esc: value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])),
         getCurrentMonth: () => 'مارس 2024',

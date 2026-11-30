@@ -257,7 +257,7 @@ function renderCashFlowHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('تقرير التدفق النقدي · ' + (state.buildingName || 'العمارة'), [
-            esc(report.rangeLabel) + ' • ' + esc(report.cashAccountLabel) +
+            esc(displayMonth(report.rangeLabel)) + ' • ' + esc(report.cashAccountLabel) +
                 ' • ' + fmtNum(report.totals.monthCount) + ' شهرًا • ' + fmtNum(report.totals.count) + ' حركة'
         ]),
         stats,
@@ -406,7 +406,7 @@ function printCashFlowReport() {
     const report = getSelectedCashFlowSnapshot();
     if (!report) return;
     printExtendedReport(report, 'print-cashflow', 'تقرير التدفق النقدي',
-        'الفترة ' + report.rangeLabel + ' · ' + report.cashAccountLabel);
+        'الفترة ' + displayMonth(report.rangeLabel) + ' · ' + report.cashAccountLabel);
 }
 
 function cashFlowCsvRows(report) {
@@ -449,7 +449,8 @@ function exportCashFlowExcel() {
     ]);
 }
 
-function renderCashFlowPdfHtml(report) {
+function renderCashFlowPdfHtml(report) { return withRawDigits(() => renderCashFlowPdfHtmlBody(report)); }
+function renderCashFlowPdfHtmlBody(report) {
     const generatedLabel = formatDate(new Date().toISOString());
     const rows = report.months.map(row => [
         '<tr>',
@@ -663,7 +664,7 @@ function renderApartmentsHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('تقرير أداء الشقق · ' + (state.buildingName || 'العمارة'), [
-            esc(report.rangeLabel) + ' • ' + fmtNum(report.totals.unitCount) + ' شقة • ' +
+            esc(displayMonth(report.rangeLabel)) + ' • ' + fmtNum(report.totals.unitCount) + ' شقة • ' +
                 fmtNum(report.totals.monthCount) + ' شهرًا • نسبة التحصيل ' +
                 (report.totals.rate === null ? '—' : fmtNum(report.totals.rate) + '%')
         ]),
@@ -782,7 +783,7 @@ function getSelectedApartmentsSnapshot() {
 function printApartmentsReport() {
     const report = getSelectedApartmentsSnapshot();
     if (!report) return;
-    printExtendedReport(report, 'print-apartments', 'تقرير أداء الشقق', 'الفترة ' + report.rangeLabel);
+    printExtendedReport(report, 'print-apartments', 'تقرير أداء الشقق', 'الفترة ' + displayMonth(report.rangeLabel));
 }
 
 function apartmentsCsvRows(report) {
@@ -823,7 +824,8 @@ function exportApartmentsExcel() {
     ]);
 }
 
-function renderApartmentsPdfHtml(report) {
+function renderApartmentsPdfHtml(report) { return withRawDigits(() => renderApartmentsPdfHtmlBody(report)); }
+function renderApartmentsPdfHtmlBody(report) {
     const generatedLabel = formatDate(new Date().toISOString());
     const rows = report.rows.map(row => [
         '<tr>',
@@ -884,7 +886,7 @@ function populateExtendedReportFilters(months, current = getCurrentMonth()) {
         const select = /** @type {HTMLSelectElement | null} */ (document.getElementById(id));
         if (!select) return;
         const selected = select.value || fallback;
-        select.innerHTML = options.map(month => '<option value="' + esc(month) + '">' + esc(month) + '</option>').join('');
+        select.innerHTML = options.map(month => '<option value="' + esc(month) + '">' + esc(displayMonth(month)) + '</option>').join('');
         select.value = options.includes(selected) ? selected : fallback;
     });
     const fundSelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('cashFlowCashAccount'));

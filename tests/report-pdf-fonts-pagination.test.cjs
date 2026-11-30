@@ -38,11 +38,11 @@ test('PDF export loads the fonts, paginates on rows and stamps page numbers', ()
     assert.match(reports, /\.manzil-pdf thead\{display:table-header-group\}/);
 });
 
-test('report PDF dates use Latin digits like every amount', () => {
+test('report PDF dates keep Latin digits, as the PDF did before the display change', () => {
     const api = vm.runInNewContext(`${reports}\n({ reportPdfDate })`, {}, { filename: 'pdf-date-test.js' });
     const label = api.reportPdfDate('2026-11-25T10:00:00.000Z');
     assert.match(label, /2026/);
-    assert.doesNotMatch(label, /[\u0660-\u0669]/);
+    assert.doesNotMatch(label, /[٠-٩]/);
     assert.equal(api.reportPdfDate(''), '');
 });
 

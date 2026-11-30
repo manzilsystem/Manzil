@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const { toLatinDigits } = require('./helpers/digits.cjs');
 
 process.env.TZ = 'UTC';
 const root = path.join(__dirname, '..');
@@ -230,8 +231,8 @@ test('the picker selects an old unpaid month and reports it in the hint', () => 
     harness.api.syncIncomeMonthPicker(harness.state.residents[0], 'مارس 2024');
 
     assert.equal(harness.registry.incomeMonthPicker.value, '2024-03');
-    assert.match(harness.registry.incomeMonthPickerHint.textContent, /متبقٍ 100 ج\.م/);
-    assert.match(harness.registry.incomeMonthPickerHint.textContent, /مستحق 100 ج\.م/);
+    assert.match(toLatinDigits(harness.registry.incomeMonthPickerHint.textContent), /متبقٍ 100 ج\.م/);
+    assert.match(toLatinDigits(harness.registry.incomeMonthPickerHint.textContent), /مستحق 100 ج\.م/);
 });
 
 test('changing the picker to an old unpaid month selects exactly that month', async () => {

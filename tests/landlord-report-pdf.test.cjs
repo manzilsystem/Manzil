@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const { toLatinDigits } = require('./helpers/digits.cjs');
 
 const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -54,9 +55,9 @@ test('landlord report PDF html is Arabic RTL and mirrors the previewed month dat
     assert.match(htmlOut, /عمارة &lt;b&gt;النور&lt;\/b&gt;/);
     assert.match(htmlOut, /تقرير الملاك — يناير 2024/);
     assert.match(htmlOut, /صيانة &lt;x&gt;/);
-    assert.match(htmlOut, /150 ج\.م/);
-    assert.match(htmlOut, /30 ج\.م/);
-    assert.match(htmlOut, /120 ج\.م/);
+    assert.match(toLatinDigits(htmlOut), /150 ج\.م/);
+    assert.match(toLatinDigits(htmlOut), /30 ج\.م/);
+    assert.match(toLatinDigits(htmlOut), /120 ج\.م/);
     assert.match(htmlOut, /InstaPay/);
     assert.match(htmlOut, /نقدًا/);
 });

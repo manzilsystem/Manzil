@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const root = path.join(__dirname, '..');
 const crudSource = fs.readFileSync(path.join(root, 'js', 'crud.js'), 'utf8');
@@ -39,7 +40,7 @@ function createApp() {
         logAction() {}, toast() {}, generateId: () => 'new-resident',
         getResidentBillingStartKey: resident => resident.billingStartMonth
             || String(resident.createdAt || '').slice(0, 10),
-        fmtNum: value => String(value),
+        ...digitHelpers, fmtNum: value => String(value),
         monthKeyToLabel: key => {
             const match = String(key || '').match(/^(\d{4})-(0[1-9]|1[0-2])/);
             return match

@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'render.js'), 'utf8');
 const start = source.indexOf('function renderDashboard() {');
@@ -43,7 +44,7 @@ test('dashboard collection rate uses the effective subscription rate for the cur
         getCurrentMonth: () => currentMonth,
         getSubscriptionAmountForMonth: (_resident, month) => month === currentMonth ? 150 : 100,
         getPaidAmountForMonth: () => 75,
-        fmtNum: value => String(value),
+        ...digitHelpers, fmtNum: value => String(value),
         renderCashFlowChart() {},
         renderUnpaidResidents() {},
         renderExpenseBreakdown() {},

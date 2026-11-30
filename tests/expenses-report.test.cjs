@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const reports = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports.js'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -61,7 +62,7 @@ function loadReports(options = {}) {
         getCurrentMonth: () => 'مارس 2024',
         monthLabelToKey,
         toCents,
-        fmtNum: value => String(Number(value) || 0),
+        ...digitHelpers, fmtNum: value => String(Number(value) || 0),
         fmtMoney: value => `${String(Number(value) || 0)} ج.م`,
         esc: value => String(value ?? '').replace(/[&<>"']/g, character => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -168,7 +169,7 @@ test('expenses preview shows filters, totals, breakdowns and details', () => {
     const { api, elements } = loadReports({ cashAccount: 'development', category: 'تطوير' });
     api.generateExpensesReport();
     const preview = elements.expensesReportPreview.innerHTML;
-    assert.match(preview, /تقرير المصروفات يناير 2024 – مارس 2024/);
+    assert.match(preview, /تقرير المصروفات يناير ٢٠٢٤ – مارس ٢٠٢٤/);
     assert.match(preview, /الصندوق: صندوق التطوير/);
     assert.match(preview, /التصنيف: تطوير/);
     assert.match(preview, /إجمالي المصروف/);

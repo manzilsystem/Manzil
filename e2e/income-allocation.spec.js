@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const arDigits = value => String(value).replace(/\d/g, digit => '٠١٢٣٤٥٦٧٨٩'[digit]);
 const { loadShell, advanceIncomeStep } = require('./helpers');
 
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -79,9 +80,9 @@ test('a payment covering arrears settles the oldest months first and credits the
     await page.locator('#incomePaymentMethod').selectOption('cash');
 
     const rows = page.locator('#incomeAllocationRows');
-    await expect(rows).toContainText(monthLabel(-3));
-    await expect(rows).toContainText(monthLabel(-2));
-    await expect(rows).toContainText(monthLabel(-1));
+    await expect(rows).toContainText(arDigits(monthLabel(-3)));
+    await expect(rows).toContainText(arDigits(monthLabel(-2)));
+    await expect(rows).toContainText(arDigits(monthLabel(-1)));
 
     await page.locator('#incomeSubmitButton').click();
     await expect(page.locator('#incomeModal')).toBeHidden();

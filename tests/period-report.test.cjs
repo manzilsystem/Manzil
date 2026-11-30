@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const reports = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports.js'), 'utf8');
 const monthNames = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -87,7 +88,7 @@ function loadReport(options = {}) {
                 : `${created.getFullYear()}-${String(created.getMonth() + 1).padStart(2, '0')}-01`;
         },
         toCents,
-        fmtNum: value => String(Number(value) || 0),
+        ...digitHelpers, fmtNum: value => String(Number(value) || 0),
         fmtMoney: value => `${String(Number(value) || 0)} ج.م`,
         esc: value => String(value ?? '').replace(/[&<>"']/g, character => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -204,7 +205,7 @@ test('period preview re-enables local actions when the database returns an unusa
     await new Promise(resolve => setImmediate(resolve));
 
     assert.equal(elements.periodReportPreview.innerHTML.includes('مصدر الحساب: قاعدة البيانات'), false);
-    assert.match(elements.periodReportPreview.innerHTML, /تقرير الفترة يناير 2024 – مارس 2024/);
+    assert.match(elements.periodReportPreview.innerHTML, /تقرير الفترة يناير ٢٠٢٤ – مارس ٢٠٢٤/);
     assert.equal(elements.periodReportPrintBtn.disabled, false);
     assert.equal(elements.periodReportExportBtn.disabled, false);
 });
@@ -393,7 +394,7 @@ test('a rejected long range keeps its signature tied to the selected endpoints o
 test('period preview gates print and csv until a fresh preview exists', () => {
     const { app, elements, calls, sandbox } = loadReport();
     app.generatePeriodReport();
-    assert.match(elements.periodReportPreview.innerHTML, /تقرير الفترة يناير 2024 – مارس 2024/);
+    assert.match(elements.periodReportPreview.innerHTML, /تقرير الفترة يناير ٢٠٢٤ – مارس ٢٠٢٤/);
     assert.match(elements.periodReportPreview.innerHTML, /<tfoot>/);
     assert.equal(elements.periodReportPrintBtn.disabled, false);
     assert.equal(elements.periodReportExportBtn.disabled, false);

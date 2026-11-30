@@ -19,6 +19,7 @@ function loadExporter(state, selectedMonth = '') {
     const toasts = [];
     let anchor = null;
     const sandbox = {
+        ...require('./helpers/digits.cjs'),
         state,
         requireManager: () => true,
         toast: (message, type) => { toasts.push({ message, type }); },

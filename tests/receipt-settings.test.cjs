@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const settingsSource = read('js/state.js') + '\n' + read('js/settings.js');
@@ -64,7 +65,7 @@ test('WhatsApp receipt uses the saved custom thank-you message', () => {
         cleanPhone: () => '201012345678',
         getReceiptThankYouMessage: () => 'شكراً مخصصاً من الإعدادات',
         getIncomePaymentMethodLabel: () => 'نقدًا',
-        fmtNum: value => String(value),
+        ...digitHelpers, fmtNum: value => String(value),
         formatDate: () => '04/11/2026',
         window: { open: url => { openedUrl = url; } },
         toast: () => {}

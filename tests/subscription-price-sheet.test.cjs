@@ -49,6 +49,7 @@ function createApp() {
         requireManager: () => true,
         APARTMENT_FORMS_OBLIQUE: { zero: 'لا توجد شقق', one: 'شقة واحدة', two: 'شقتين', few: 'شقق', many: 'شقة' },
         APARTMENT_FORMS: { zero: 'لا توجد شقق', one: 'شقة واحدة', two: 'شقتان', few: 'شقق', many: 'شقة' },
+        arabicCountRaw: (n, f) => n === 0 ? f.zero : n === 1 ? f.one : n === 2 ? f.two : n + " " + (n <= 10 ? f.few : f.many),
         arabicCount: (n, f) => n === 0 ? f.zero : n === 1 ? f.one : n === 2 ? f.two : n + ' ' + (n <= 10 ? f.few : f.many),
         document: {
             getElementById: id => elements[id] || null,

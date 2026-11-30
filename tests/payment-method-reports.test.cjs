@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const reports = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports.js'), 'utf8');
 const access = fs.readFileSync(path.join(__dirname, '..', 'js', 'access.js'), 'utf8');
@@ -32,7 +33,7 @@ function loadReport(overrides = {}) {
         requireManager: () => true,
         toast() {},
         esc: value => String(value ?? ''),
-        fmtNum: value => String(value),
+        ...digitHelpers, fmtNum: value => String(value),
         fmtMoney: value => `${value} ج.م`,
         toCents: value => {
             const amount = Number(value);

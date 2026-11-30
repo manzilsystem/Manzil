@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const access = read('js/access.js');
@@ -46,7 +47,7 @@ function createOwnerAccess(role = 'owner', phone = '01012345678') {
         toast: (message, type) => messages.push({ message, type }),
         window: { open: url => { opened.push(url); return printWindow; } },
         setTimeout: callback => { callback(); return 0; },
-        fmtNum: value => String(value ?? 0),
+        ...digitHelpers, fmtNum: value => String(value ?? 0),
         formatDate: () => '04/11/2026',
         getIncomePaymentMethodLabel: method => method === 'instapay' ? 'InstaPay' : 'نقدًا',
         getReceiptThankYouMessage: () => 'شكراً لالتزامكم.',
@@ -145,8 +146,8 @@ test('owner can print a unit-scoped receipt with all distributed months and save
     assert.match(printDocument.html, /عمارة النور/);
     assert.match(printDocument.html, /أحمد/);
     assert.match(printDocument.html, /الشقة<\/div><div class="value">شقة 3/);
-    assert.match(printDocument.html, /أكتوبر 2026/);
-    assert.match(printDocument.html, /نوفمبر 2026/);
+    assert.match(printDocument.html, /أكتوبر ٢٠٢٦/);
+    assert.match(printDocument.html, /نوفمبر ٢٠٢٦/);
     assert.match(printDocument.html, /المبلغ المستلم/);
     assert.match(printDocument.html, /150 ج.م/);
     assert.match(printDocument.html, /window\.print\(\)/);
@@ -167,7 +168,7 @@ test('owner portal feature refreshes the installed application cache', () => {
 });
 
 test('owner portal keeps one numeral style, lists receipts before payment methods and folds the payment details', () => {
-    assert.match(access, /toLocaleDateString\('ar-EG-u-nu-latn'/);
+    assert.match(access, /toLocaleDateString\('ar-EG'/);
     assert.doesNotMatch(access.slice(access.indexOf('function renderOwnerPortal'), access.indexOf('portal.classList.remove', access.indexOf('portal.innerHTML = `'))), /\$\{(?:esc\()?formatDate\(/, 'portal cards use the Latin-digit date helper');
     const portal = access.slice(access.indexOf('portal.innerHTML = `'));
     assert.ok(portal.indexOf('ownerReceiptsTitle') < portal.indexOf('ownerPaymentMethodsTitle'), 'receipts come before payment methods');

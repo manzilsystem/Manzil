@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -20,7 +21,7 @@ const reportsSource = read('js/reports.js');
 function loadComparison() {
   const sandbox = {
     window: {},
-    fmtNum: n => String(n),
+    ...digitHelpers, fmtNum: n => String(n),
     fmtMoney: n => String(n),
     escapeHtml: s => String(s),
     monthLabelToKey: label => {
@@ -130,6 +131,7 @@ test('chart high-level builders produce datasets without inline color literals i
 function loadExcel(withXlsx) {
   const downloads = [];
   const sandbox = {
+    ...require('./helpers/digits.cjs'),
     window: {},
     console,
     XLSX: withXlsx ? {

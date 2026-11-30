@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const reportsSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports.js'), 'utf8');
 const insightsSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports', 'extended', 'reports-insights.js'), 'utf8');
@@ -61,7 +62,7 @@ function loadAnnual(overrides = {}) {
         monthsNames: monthNames,
         setTimeout: () => {},
         toCents: value => Math.round((Number(value) || 0) * 100),
-        fmtNum: value => String(Number(value) || 0),
+        ...digitHelpers, fmtNum: value => String(Number(value) || 0),
         fmtMoney: value => `${Number(value) || 0} ج.م`,
         esc: value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])),
         getCurrentMonth: () => 'يونيو 2024',
@@ -245,10 +246,10 @@ test('annual summary renders grid, dashes for future months and totals row', () 
     const { api } = loadAnnual();
     const report = api.buildAnnualSummaryReport('2024', new Date('2024-06-10T12:00:00'));
     const htmlOut = api.renderAnnualSummaryHtml(report);
-    assert.match(htmlOut, /الملخص السنوي 2024 · عمارة النور/);
+    assert.match(htmlOut, /الملخص السنوي ٢٠٢٤ · عمارة النور/);
     assert.match(htmlOut, /نسبة التحصيل/);
     assert.match(htmlOut, /sheet-cards/, 'الجدول السباعي يتحول لبطاقات على الهاتف');
-    assert.match(htmlOut, /إجمالي 2024/);
+    assert.match(htmlOut, /إجمالي ٢٠٢٤/);
     assert.match(htmlOut, /—/, 'الأشهر القادمة تظهر بشرطات');
     const csv = api.annualSummaryCsvRows(report);
     assert.equal(csv.length, 14, 'ترويسة + 12 شهرًا + إجمالي');
@@ -262,7 +263,7 @@ test('annual summary preview lifecycle: generate, invalidate, export parity', as
     const { api, elements, calls } = loadAnnual();
     elements.annualSummaryYear.value = '2024';
     api.generateAnnualSummaryReport();
-    assert.match(elements.annualSummaryPreview.innerHTML, /الملخص السنوي 2024/);
+    assert.match(elements.annualSummaryPreview.innerHTML, /الملخص السنوي ٢٠٢٤/);
     assert.equal(elements.annualSummaryPrintBtn.disabled, false);
     assert.ok(calls.charts.some(entry => entry.id === 'annualSummaryChart'), 'bar chart drawn');
     api.exportAnnualSummaryCsv();
@@ -273,7 +274,7 @@ test('annual summary preview lifecycle: generate, invalidate, export parity', as
     assert.match(calls.excels[0].filename, /manzil_annual_summary_2024/);
     await api.exportAnnualSummaryPdf();
     assert.equal(calls.pdfs.length, 1);
-    assert.match(calls.pdfs[0].html, /الملخص السنوي 2024/);
+    assert.match(calls.pdfs[0].html, /الملخص السنوي ٢٠٢٤/);
     api.printAnnualSummaryReport();
     assert.equal(calls.printed, true);
     api.invalidateAnnualSummaryPreview();
@@ -285,7 +286,7 @@ test('annual summary invalidates when data changes underneath', () => {
     const { api, elements, state } = loadAnnual();
     elements.annualSummaryYear.value = '2024';
     api.generateAnnualSummaryReport();
-    assert.match(elements.annualSummaryPreview.innerHTML, /الملخص السنوي 2024/);
+    assert.match(elements.annualSummaryPreview.innerHTML, /الملخص السنوي ٢٠٢٤/);
     state.income.push({ id: 'i9', residentId: 'r2', month: 'مارس 2024', amount: 200, purposeCode: 'subscription', date: '2024-03-01T12:00:00' });
     api.invalidateAnnualSummaryIfStale();
     assert.match(elements.annualSummaryPreview.innerHTML, /غيّرت الفلاتر المعاينة|اضغط «معاينة»/, 'data change invalidates the preview');
@@ -297,7 +298,7 @@ test('annual summary handles a year without any dues', () => {
     assert.equal(report.totals.dueCents, 0);
     assert.equal(report.avgPct, null, 'لا متوسط بلا مستحقات');
     const htmlOut = api.renderAnnualSummaryHtml(report);
-    assert.match(htmlOut, /الملخص السنوي 2024/);
+    assert.match(htmlOut, /الملخص السنوي ٢٠٢٤/);
 });
 
 test('annual summary uses owner terminology only', () => {

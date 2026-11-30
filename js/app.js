@@ -175,7 +175,7 @@ async function initApp() {
 // The copyright year follows the clock, and the intro screen leaves the DOM once its fade ends.
 function initBrandChrome() {
     const year = new Date().getFullYear();
-    document.querySelectorAll('[data-copyright-year]').forEach(node => { node.textContent = String(year); });
+    document.querySelectorAll('[data-copyright-year]').forEach(node => { node.textContent = (typeof displayMonth === 'function' ? displayMonth(year) : String(year)); });
     const splash = document.getElementById('appSplash');
     if (splash) {
         const remove = () => splash.remove();

@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const root = path.join(__dirname, '..');
 const crudSource = fs.readFileSync(path.join(root, 'js', 'crud.js'), 'utf8');
@@ -99,7 +100,7 @@ function createCrudHarness({ income = [], extraLines = [], elements = {} } = {})
         closeModal() {},
         renderAll() {},
         toast: (...args) => messages.push(args),
-        fmtNum: value => String(Number(value) || 0),
+        ...digitHelpers, fmtNum: value => String(Number(value) || 0),
         esc: value => String(value ?? ''),
         document: {
             getElementById: id => id === 'toastContainer'
@@ -333,7 +334,7 @@ test('WhatsApp receipts list every mixed item with its purpose and funds', () =>
         },
         requireManager: () => true,
         toast() {},
-        fmtNum: value => String(value),
+        ...digitHelpers, fmtNum: value => String(value),
         getIncomePaymentMethodLabel: () => 'نقدًا',
         getIncomePurposeLabel: code => ({
             subscription: 'اشتراك شهري', other: 'أخرى', development: 'تطوير'

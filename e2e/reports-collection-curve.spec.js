@@ -54,7 +54,7 @@ test('collection curve report: preview, milestones and stale guard', async ({ pa
     await expect(preview).toContainText('نهاية السماح');
     await expect(preview).toContainText('المحصّل حتى الآن');
     // سبتمبر: الثلثان محصلان بنهاية السماح (100 مبكر + 200 يوم 12 من 300)
-    await expect(preview).toContainText('100%');
+    await expect(preview).toContainText('١٠٠%');
     await expect(page.locator('#collectionCurvePrintBtn')).toBeEnabled();
     await expect(page.locator('#collectionCurvePdfBtn')).toBeEnabled();
     await expect(page.locator('#collectionCurveCsvBtn')).toBeEnabled();

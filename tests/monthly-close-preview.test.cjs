@@ -4,11 +4,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 function loadModule() {
     const sandbox = {
         state: { buildingName: 'عمارة الاختبار' },
-        fmtNum: value => String(value),
+        ...digitHelpers, fmtNum: value => String(value),
         esc: value => String(value),
         renderReportHeader: (title, lines) => `<header>${title}|${lines.join('|')}</header>`,
         renderReportStatTiles: tiles => `<tiles>${tiles.map(t => `${t.label}=${t.text}`).join('|')}</tiles>`,

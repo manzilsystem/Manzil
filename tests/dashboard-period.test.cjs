@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const renderSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'render.js'), 'utf8');
@@ -49,7 +50,7 @@ function makeDashboard(period) {
             getCurrentMonth: () => current,
             getActiveBuildingMonths: () => [older, previous, current],
             getPaidAmountForMonth: () => 0,
-            fmtNum: value => String(value),
+            ...digitHelpers, fmtNum: value => String(value),
             esc: value => String(value),
         },
         { filename: 'js/render.js' }

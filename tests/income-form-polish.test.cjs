@@ -3,6 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const digitHelpers = require('./helpers/digits.cjs');
+const { toLatinDigits } = digitHelpers;
 
 process.env.TZ = 'UTC';
 const root = path.join(__dirname, '..');
@@ -79,8 +81,8 @@ test('month options carry paid, overdue and due status for the selected apartmen
     app.state.income = [{ id: 'p1', residentId: 'r1', amount: 100, month: 'فبراير 2024' }];
     const target = app.state.residents[0];
     assert.equal(app.getIncomeMonthOptionLabel(target, 'فبراير 2024'), 'فبراير 2024 · مسدد');
-    assert.equal(app.getIncomeMonthOptionLabel(target, 'يناير 2024'), 'يناير 2024 · متأخر 100 ج.م');
-    assert.equal(app.getIncomeMonthOptionLabel(target, 'مايو 2024'), 'مايو 2024 · مستحق 100 ج.م');
+    assert.equal(toLatinDigits(app.getIncomeMonthOptionLabel(target, 'يناير 2024')), 'يناير 2024 · متأخر 100 ج.م');
+    assert.equal(toLatinDigits(app.getIncomeMonthOptionLabel(target, 'مايو 2024')), 'مايو 2024 · مستحق 100 ج.م');
 });
 
 test('month selectors keep twelve recent months available for new records', () => {
@@ -167,7 +169,7 @@ function loadReceiptImageApi() {
     const sandbox = {
         Date: FixedDate,
         esc: value => String(value ?? ''),
-        fmtNum: value => String(value),
+        ...digitHelpers, fmtNum: value => String(value),
         formatDate: value => (value ? String(value) : ''),
         getIncomePaymentMethodLabel: value => String(value || ''),
         document: { addEventListener() {}, getElementById: () => null, createElement: () => ({}) },
@@ -215,8 +217,8 @@ test('receipt image plan exposes header, body and footer with the receipt totals
     assert.ok(plan.scale >= 2 && plan.scale <= 3);
     assert.ok(plan.height > 400);
     assert.equal(plan.items.length, 2);
-    assert.equal(plan.items[0].amount, '100 ج.م');
-    assert.equal(plan.total, '150 ج.م');
+    assert.equal(toLatinDigits(plan.items[0].amount), '100 ج.م');
+    assert.equal(toLatinDigits(plan.total), '150 ج.م');
     assert.equal(plan.fields.length, 6);
     assert.equal(plan.fields[1][1], 'شقة 3');
     assert.equal(app.receiptImageFilename(receipt), 'manzil_receipt_RCPT-2026-01.png');

@@ -98,7 +98,7 @@ function populateAnnualSummaryFilters() {
     const years = annualSummaryYears();
     const selected = select.value;
     const currentYear = String(new Date().getFullYear());
-    select.innerHTML = years.map(year => '<option value="' + esc(year) + '">' + esc(year) + '</option>').join('');
+    select.innerHTML = years.map(year => '<option value="' + esc(year) + '">' + esc(displayMonth(year)) + '</option>').join('');
     select.value = years.includes(selected) ? selected : (years.includes(currentYear) ? currentYear : years[years.length - 1]);
 }
 
@@ -202,9 +202,9 @@ function renderAnnualSummaryHtml(report) {
     const stats = renderReportStatTiles(annualSummaryStatItems(report), true);
     const money = cents => fmtMoney(cents / 100);
     const rows = report.rows.map(row => row.future
-        ? [esc(row.label), '—', '—', '—', '—', '—', '—']
+        ? [esc(displayMonth(row.label)), '—', '—', '—', '—', '—', '—']
         : [
-            esc(row.label),
+            esc(displayMonth(row.label)),
             money(row.dueCents),
             money(row.paidCents),
             row.pct === null ? '—' : '<span class="sheet-amber">' + fmtNum(row.pct) + '%</span>',
@@ -212,13 +212,13 @@ function renderAnnualSummaryHtml(report) {
             '<span class="' + (row.netCents < 0 ? 'sheet-negative' : 'sheet-positive') + '">' + money(row.netCents) + '</span>',
             money(row.outstandingCents)
         ]);
-    const foot = ['إجمالي ' + esc(report.year), money(report.totals.dueCents), money(report.totals.paidCents),
+    const foot = ['إجمالي ' + esc(displayMonth(report.year)), money(report.totals.dueCents), money(report.totals.paidCents),
         report.avgPct === null ? '—' : fmtNum(report.avgPct) + '%',
         money(report.totals.expenseCents), money(report.totals.netCents), money(report.totals.outstandingCents)];
     const hasChartData = report.rows.some(row => !row.future && row.paidCents > 0);
     return [
         '<div class="report-preview-flow" dir="rtl">',
-        renderReportHeader('الملخص السنوي ' + esc(report.year) + ' · ' + (state.buildingName || 'العمارة'), [
+        renderReportHeader('الملخص السنوي ' + esc(displayMonth(report.year)) + ' · ' + (state.buildingName || 'العمارة'), [
             fmtNum(report.monthCount) + ' شهر محسوب • متوسط التحصيل ' + (report.avgPct === null ? '—' : fmtNum(report.avgPct) + '%')
         ]),
         stats,
@@ -290,8 +290,8 @@ function printAnnualSummaryReport() {
     const report = getSelectedAnnualSummarySnapshot();
     if (!report) return;
     if (typeof printInsightsReport === 'function') {
-        printInsightsReport('print-annual-summary', 'الملخص السنوي ' + report.year,
-            'سنة ' + report.year + ' • ' + fmtNum(report.monthCount) + ' شهر محسوب');
+        printInsightsReport('print-annual-summary', 'الملخص السنوي ' + displayMonth(report.year),
+            'سنة ' + displayMonth(report.year) + ' • ' + fmtNum(report.monthCount) + ' شهر محسوب');
     }
 }
 
@@ -333,7 +333,8 @@ function exportAnnualSummaryExcel() {
     ]);
 }
 
-function renderAnnualSummaryPdfHtml(report) {
+function renderAnnualSummaryPdfHtml(report) { return withRawDigits(() => renderAnnualSummaryPdfHtmlBody(report)); }
+function renderAnnualSummaryPdfHtmlBody(report) {
     return renderAnnualSummaryHtml(report);
 }
 

@@ -392,7 +392,8 @@ function exportCashForecastExcel() {
     ]);
 }
 
-function renderCashForecastPdfHtml(report) {
+function renderCashForecastPdfHtml(report) { return withRawDigits(() => renderCashForecastPdfHtmlBody(report)); }
+function renderCashForecastPdfHtmlBody(report) {
     return renderCashboxForecastHtml(report);
 }
 

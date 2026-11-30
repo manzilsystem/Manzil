@@ -16,6 +16,7 @@ function runRequest(phone = '', apartmentNumber = '') {
         pinRequestNotice: { classList: { remove: name => noticeClasses.delete(name) } },
     };
     const sandbox = {
+        ...require('./helpers/digits.cjs'),
         document: {
             getElementById: id => elements[id] || null,
             addEventListener() {},
