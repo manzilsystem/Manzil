@@ -941,15 +941,56 @@ async function loadState() {
         initializeCashboxAccountingSnapshot();
     }
     supabaseStateLoaded = true;
+    updateOfflineBanner();
     subscribeOwnerNotificationsRealtime();
     subscribeManagerNotificationsRealtime();
     if (typeof syncPushSubscription === 'function') syncPushSubscription();
     return true;
 }
 
+// Offline (audit M6): the data already loaded stays readable, nothing is stored on the device,
+// and every change is refused up front with a clear message instead of failing after retries.
+const OFFLINE_BANNER_ID = 'offlineBanner';
+const OFFLINE_SAVE_MESSAGE = 'لا يوجد اتصال بالإنترنت. لم يُحفظ أي تغيير. أعد المحاولة عند عودة الاتصال.';
+
+function isBrowserOffline() {
+    return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+function updateOfflineBanner() {
+    if (typeof document === 'undefined' || !document.body) return;
+    let banner = document.getElementById(OFFLINE_BANNER_ID);
+    const show = isBrowserOffline() && supabaseStateLoaded;
+    if (!show) {
+        if (banner) banner.remove();
+        return;
+    }
+    if (banner) return;
+    banner = document.createElement('div');
+    banner.id = OFFLINE_BANNER_ID;
+    banner.setAttribute('role', 'status');
+    banner.setAttribute('aria-live', 'polite');
+    banner.dir = 'rtl';
+    banner.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:90;padding:6px 12px;text-align:center;'
+        + 'font-size:13px;font-weight:700;background:#fde68a;color:#451a03;pointer-events:none;';
+    banner.textContent = 'غير متصل بالإنترنت: العرض فقط ولن يُحفظ أي تغيير';
+    document.body.appendChild(banner);
+}
+
+if (typeof window !== 'undefined') {
+    window.addEventListener('offline', updateOfflineBanner);
+    window.addEventListener('online', updateOfflineBanner);
+}
+
 async function saveState() {
     if (currentUserRole !== 'manager' || !activeSession || !activeBuildingId || !supabaseStateLoaded) {
         if (currentUserRole === 'owner') toast('حساب المالك للعرض فقط', 'error');
+        return false;
+    }
+
+    if (isBrowserOffline()) {
+        updateOfflineBanner();
+        toast(OFFLINE_SAVE_MESSAGE, 'error');
         return false;
     }
 
@@ -1150,6 +1191,7 @@ function clearAuthenticatedState() {
     activeBuildingId = null;
     activeBuildingVersion = 1;
     supabaseStateLoaded = false;
+    updateOfflineBanner();
     authLoading = false;
     // لا تبقى نماذج تقارير الجلسة السابقة بعد تسجيل الخروج أو تغيير الهوية.
     if (typeof clearReportModelCache === 'function') clearReportModelCache();
