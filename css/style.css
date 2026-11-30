@@ -1364,6 +1364,11 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 [data-theme="light"] .hover\:bg-emerald-500:hover { background-color:#065f46; }
 [data-theme="light"] .text-rose-300,[data-theme="light"] .text-rose-400 { color:var(--state-danger); }
 [data-theme="light"] .text-amber-300,[data-theme="light"] .text-amber-400 { color:var(--state-warning); }
+/* Tinted chips and buttons (bg-emerald-600/20, bg-amber-500/10 ...) sit on a pale tint in light mode,
+   where the plain state text colour only reaches 4.0-4.4:1. One shade deeper clears WCAG AA (4.5:1). */
+[data-theme="light"] [class*="bg-emerald-"][class*="/"]:is(.text-emerald-300, .text-emerald-400) { color:#065f46; }
+[data-theme="light"] [class*="bg-amber-"][class*="/"]:is(.text-amber-300, .text-amber-400) { color:#92400e; }
+[data-theme="light"] .cashbox-fund-chip { color: color-mix(in srgb, var(--text-muted) 55%, var(--text-main)); }
 [data-theme="light"] .text-sky-300,[data-theme="light"] .text-sky-400 { color:var(--state-info); }
 /* Dark theme: the emerald-600 action buttons carry a white label, which reads only 3.8:1 on #059669. Use the same emerald-700 the report primary and the light theme use. */
 .bg-emerald-600 { background-color:#047857; }
