@@ -264,13 +264,13 @@
     /* Canonical report primary-action palette — the single source for the emerald
        "primary" report button (.report-action-primary) and its hover state. The
        primary report CTA is intentionally theme-invariant (it stays emerald across
-       all six themes), so these live in :root and never remap per theme. Every
-       token matches the literal it replaced exactly, so routing the declarations
-       through them introduces no visual change. */
-    --report-primary-solid: #059669;
-    --report-primary-solid-hover: #10b981;
+       all six themes), so these live in :root and never remap per theme. The
+       solid is emerald-700 (#047857, white text 5.5:1) and the hover goes darker
+       (#065f46); the older #059669 gave the 11px white labels only 3.8:1. */
+    --report-primary-solid: #047857;
+    --report-primary-solid-hover: #065f46;
     --report-primary-ink: #fff;
-    --report-primary-shadow: rgba(5, 150, 105, .18);
+    --report-primary-shadow: rgba(4, 120, 87, .18);
     /* Canonical manager notification badge palette — the single source for the rose
        unread-count bubble on the manager notification bell
        (.manager-notifications-badge). The badge is intentionally theme-invariant

@@ -1349,6 +1349,20 @@ test('the assistant bubble and send-button inks resolve from canonical tokens', 
     }
 });
 
+test('the report primary action keeps AA contrast for its white label, resting and on hover', () => {
+    const css = read('css/style.css');
+    const lum = hex => {
+        const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+            .map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = hex => 1.05 / (lum(hex) + 0.05);
+    for (const name of ['--report-primary-solid', '--report-primary-solid-hover']) {
+        const hex = css.match(new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6});`))[1];
+        assert.ok(ratio(hex) >= 4.5, `${name} ${hex} must give the white label at least 4.5:1 (got ${ratio(hex).toFixed(2)})`);
+    }
+});
+
 test('the report primary-action palette resolves from canonical tokens', () => {
     // Part 58: the emerald "primary" report button (.report-action-primary and its
     // hover) kept raw #059669 / #10b981 / #fff literals plus a raw shadow stop. They
@@ -1359,10 +1373,10 @@ test('the report primary-action palette resolves from canonical tokens', () => {
     const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
     const tokens = {
-        '--report-primary-solid': '#059669',
-        '--report-primary-solid-hover': '#10b981',
+        '--report-primary-solid': '#047857',
+        '--report-primary-solid-hover': '#065f46',
         '--report-primary-ink': '#fff',
-        '--report-primary-shadow': 'rgba(5, 150, 105, .18)'
+        '--report-primary-shadow': 'rgba(4, 120, 87, .18)'
     };
     for (const [name, value] of Object.entries(tokens)) {
         const declaration = `${name}: ${value};`;
@@ -1395,9 +1409,9 @@ test('the report primary-action palette resolves from canonical tokens', () => {
     assert.ok(!hover[1].includes('#10b981'),
         'the report primary hover must not keep a raw #10b981 literal (#10b981 survives only in excluded surfaces)');
 
-    // #059669 and the shadow stop were unique to this palette; they may only
-    // survive in their token definitions.
-    for (const literal of ['#059669', 'rgba(5, 150, 105, .18)']) {
+    // The shadow stop is unique to this palette; it may only survive in its
+    // token definition.
+    for (const literal of ['rgba(4, 120, 87, .18)']) {
         const found = css.match(new RegExp(escape(literal), 'g')) || [];
         assert.equal(found.length, 1, `${literal} must only appear in the canonical token definition`);
     }
