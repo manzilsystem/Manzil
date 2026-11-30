@@ -5155,7 +5155,7 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     min-height: 1.2rem;
     margin-top: var(--space-25);
     color: var(--text-muted);
-    font-size: var(--font-55);
+    font-size: var(--font-62);
     line-height: var(--leading-120);
 }
 .assistant-send-button {
@@ -5247,6 +5247,7 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     color: var(--accent-color);
     cursor: pointer;
     font-size: var(--font-60);
+    min-width: 2.5rem;
 }
 .assistant-icon-button.is-off { color: var(--text-muted); opacity: var(--opacity-55); }
 .assistant-footnote { padding-inline: var(--space-90); padding-bottom: var(--space-65); }
@@ -5280,6 +5281,7 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     .assistant-bubble { max-width: 94%; }
     .assistant-form { gap: var(--space-40); padding-inline: var(--space-65); }
     .assistant-form .assistant-composer-frame textarea { min-height: 2.75rem; font-size: var(--font-input-mobile); }
+    .assistant-form .assistant-composer-frame textarea::placeholder { font-size: var(--font-80); }
     .assistant-send-button { min-width: 44px; min-height: 44px; }
     .assistant-voice-button { min-width: 44px; min-height: 44px; }
     .assistant-footnote {
