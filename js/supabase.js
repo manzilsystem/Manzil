@@ -875,7 +875,8 @@ async function loadState() {
         subscriptionRateHistoryQuery,
         residentAdjustmentsQuery,
         residentLeaseDetailsQuery,
-        loadReceiptNumbers()
+        loadReceiptNumbers(),
+        typeof loadArrearsRemindersSent === 'function' ? loadArrearsRemindersSent() : Promise.resolve()
     ]);
     if (!isCurrentAuthSession(session, generation)) return false;
     if (notificationsResult.error) throw notificationsResult.error;
