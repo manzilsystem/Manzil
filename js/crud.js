@@ -807,6 +807,11 @@ function renderAdjustmentList(resident) {
     const list = getResidentAdjustments(resident.id);
     const count = document.getElementById('adjustmentListCount');
     if (count) count.textContent = list.length ? `${fmtNum(list.length)} تسجيل` : '';
+    // The nowrap column headers make the table wider than a phone, which pushed the
+    // centred empty message partly out of view. With no rows the headers and min width are dropped.
+    const tbl = body.closest('table');
+    tbl?.querySelector('thead')?.classList.toggle('hidden', !list.length);
+    tbl?.classList.toggle('min-w-[640px]', !!list.length);
     if (!list.length) {
         body.innerHTML = '<tr><td colspan="5" class="px-3 py-5 text-center text-xs text-slate-500">لا توجد إعفاءات أو تخفيضات أو تسويات مسجلة.</td></tr>';
         return;

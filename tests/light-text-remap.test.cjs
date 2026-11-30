@@ -18,3 +18,7 @@ test('light theme remaps rose, amber and sky text shades to the semantic tokens'
 test('emerald-600 buttons use emerald-700 in every theme so the white label passes AA', () => {
     assert.match(css, /\n\.bg-emerald-600 \{ background-color:#047857; \}/);
 });
+
+test('amber-600 buttons use amber-700 so the white label passes AA', () => {
+    assert.match(css, /\n\.bg-amber-600 \{ background-color:#b45309; \}/);
+});
