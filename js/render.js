@@ -370,11 +370,9 @@ function renderDashboard() {
     const currentMonth = getCurrentMonth();
     const currentMonthDue = state.residents.reduce((sum, resident) => sum + (typeof getMonthlyDueAmountForMonth === 'function'
         ? getMonthlyDueAmountForMonth(resident, currentMonth) : getSubscriptionAmountForMonth(resident, currentMonth)), 0);
-    const currentMonthPaid = state.residents.reduce((sum, resident) => sum + (typeof getMonthlyDuePaidAmount === 'function'
-        ? getMonthlyDuePaidAmount(resident.id, currentMonth) : getPaidAmountForMonth(resident.id, currentMonth)), 0);
+    const currentMonthPaid = state.residents.reduce((sum, resident) => sum + getMonthlyDuePaidAmount(resident.id, currentMonth), 0);
     const partialPayments = state.residents.filter(resident => {
-        const paid = typeof getMonthlyDuePaidAmount === 'function'
-            ? getMonthlyDuePaidAmount(resident.id, currentMonth) : getPaidAmountForMonth(resident.id, currentMonth);
+        const paid = getMonthlyDuePaidAmount(resident.id, currentMonth);
         const due = typeof getMonthlyDueAmountForMonth === 'function'
             ? getMonthlyDueAmountForMonth(resident, currentMonth) : getSubscriptionAmountForMonth(resident, currentMonth);
         return paid > 0 && paid < due;
@@ -740,7 +738,7 @@ function renderResidentsGrid(options) {
     }
     const getStatus = resident => {
         const outstanding = getMonthOutstanding(resident, getCurrentMonth());
-        const paid = getPaidAmountForMonth(resident.id, getCurrentMonth());
+        const paid = getMonthlyDuePaidAmount(resident.id, getCurrentMonth());
         const previousArrears = calculateCumulativeDebt(resident.id);
         if (previousArrears.totalDebt > 0) {
             return { key: 'overdue', label: 'متأخر', className: 'text-rose-400 bg-rose-500/10 border-rose-500/20' };
@@ -793,7 +791,7 @@ function renderResidentsGrid(options) {
         const d = item.debt;
         const outstanding = getMonthOutstanding(r, cur);
         const paid = outstanding <= 0;
-        const partiallyPaid = !paid && getPaidAmountForMonth(r.id, cur) > 0;
+        const partiallyPaid = !paid && getMonthlyDuePaidAmount(r.id, cur) > 0;
         const fullySettled = paid && d.count === 0;
         const receiptPayment = fullySettled ? state.income
             .filter(payment => payment.residentId === r.id && payment.month === cur)

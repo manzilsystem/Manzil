@@ -27,6 +27,7 @@ function renderCard({ paid, hasReceipt = true, priorDebt = !paid }) {
         document: { getElementById: id => elements[id] || null },
         getMonthOutstanding: () => paid ? 0 : 100,
         getPaidAmountForMonth: () => paid ? 100 : 0,
+        getMonthlyDuePaidAmount: () => paid ? 100 : 0,
         calculateCumulativeDebt: () => ({ totalDebt: priorDebt ? 100 : 0, count: priorDebt ? 1 : 0 }),
         getCurrentMonth: () => 'نوفمبر 2026',
         isSubscriptionMonthOverdue: () => true,

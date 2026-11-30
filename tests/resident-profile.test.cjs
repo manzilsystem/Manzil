@@ -73,6 +73,7 @@ function createProfileHarness(isManager = true) {
         },
         getSubscriptionAmountForMonth: () => 100,
         getPaidAmountForMonth: () => 50,
+        getMonthlyDuePaidAmount: () => 50,
         getMonthOutstanding: (_resident, month) => month === 'نوفمبر 2026' ? 50 : 100,
         getAdjustmentAmountForMonth: () => 0,
         calculateCumulativeDebt: () => ({ count: 2, totalDebt: 200, unpaidMonths: ['سبتمبر 2026', 'أكتوبر 2026'] }),

@@ -671,8 +671,7 @@ function renderOwnerPortal() {
         return;
     }
     const month = getCurrentMonth();
-    const paidThisMonth = typeof getMonthlyDuePaidAmount === 'function'
-        ? getMonthlyDuePaidAmount(resident.id, month) : getPaidAmountForMonth(resident.id, month);
+    const paidThisMonth = getMonthlyDuePaidAmount(resident.id, month);
     const dueThisMonth = typeof getMonthlyDueAmountForMonth === 'function'
         ? getMonthlyDueAmountForMonth(resident, month) : getSubscriptionAmountForMonth(resident, month);
     const remainingThisMonth = getMonthOutstanding(resident, month);

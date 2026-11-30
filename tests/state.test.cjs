@@ -154,3 +154,41 @@ test('historical subscription change affects only its effective month and later 
     assert.equal(app.getMonthOutstanding(resident, 'فبراير 2024'), 100);
     assert.equal(app.getMonthOutstanding(resident, 'مارس 2024'), 150);
 });
+
+test('getPaidAmountForMonth is only called from js/state.js, apart from named layered sites', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    // Each exception adds the settlement payments itself, so it needs the subscription-only figure.
+    // Everything else uses getMonthlyDuePaidAmount (paid status) or getMonthlyCashPaidAmount (cash).
+    const allowed = { 'js/assistant.js': 1, 'js/crud.js': 2, 'js/reports.js': 1 };
+    const files = [];
+    const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).forEach(entry => {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name.endsWith('.js')) files.push(full);
+    });
+    walk(path.join(__dirname, '..', 'js'));
+    const found = {};
+    files.forEach(file => {
+        const rel = path.relative(path.join(__dirname, '..'), file).split(path.sep).join('/');
+        if (rel === 'js/state.js' || rel === 'js/telemetry.js') return;
+        const count = (fs.readFileSync(file, 'utf8').match(/getPaidAmountForMonth\(/g) || []).length;
+        if (count) found[rel] = count;
+    });
+    assert.deepEqual(found, allowed);
+});
+
+test('prior balance and cash-only paid amounts ignore each other', () => {
+    const app = vm.runInNewContext(
+        `${source}\n({ state, getPriorBalanceAmountForMonth, getPriorBalanceAdjustmentForMonth, getMonthlyCashPaidAmount, getMonthlyDuePaidAmount })`,
+        { console, Date, appNow: () => new Date(), toast: () => {}, document: undefined, localStorage: { getItem: () => null, setItem() {} } }
+    );
+    app.state.adjustments = [{ id: 'p1', residentId: 'a', effectiveMonth: '2026-11-01', kind: 'prior_balance', amount: 140 }];
+    app.state.income = [{ id: 'i1', residentId: 'a', month: 'نوفمبر 2026', amount: 60.1, purposeCode: 'subscription' }];
+    assert.equal(app.getPriorBalanceAmountForMonth('a', 'نوفمبر 2026'), 140);
+    assert.equal(app.getPriorBalanceAmountForMonth('a', 'ديسمبر 2026'), 0);
+    assert.equal(app.getPriorBalanceAmountForMonth('b', 'نوفمبر 2026'), 0);
+    assert.equal(app.getMonthlyCashPaidAmount('a', 'نوفمبر 2026'), 60.1);
+    // Not wired into the paid status yet: same as before while the feature is off.
+    assert.equal(app.getMonthlyDuePaidAmount('a', 'نوفمبر 2026'), 60.1);
+});

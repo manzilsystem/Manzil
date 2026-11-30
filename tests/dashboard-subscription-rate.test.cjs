@@ -44,6 +44,7 @@ test('dashboard collection rate uses the effective subscription rate for the cur
         getCurrentMonth: () => currentMonth,
         getSubscriptionAmountForMonth: (_resident, month) => month === currentMonth ? 150 : 100,
         getPaidAmountForMonth: () => 75,
+        getMonthlyDuePaidAmount: () => 75,
         ...digitHelpers, fmtNum: value => String(value),
         renderCashFlowChart() {},
         renderUnpaidResidents() {},

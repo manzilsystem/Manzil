@@ -962,6 +962,32 @@ function getSettlementAdjustmentForMonth(residentId, month) {
     ) || null;
 }
 
+// Balance the resident carried from before the app, recorded as paid without cash ('prior_balance').
+function getPriorBalanceAdjustmentForMonth(residentId, month) {
+    const monthKey = monthLabelToKey(month);
+    if (!residentId || !monthKey) return null;
+    return (Array.isArray(state.adjustments) ? state.adjustments : []).find(adjustment =>
+        adjustment.residentId === residentId
+        && adjustment.effectiveMonth === monthKey
+        && adjustment.kind === 'prior_balance'
+    ) || null;
+}
+
+function getPriorBalanceAmountForMonth(residentId, month) {
+    const adjustment = getPriorBalanceAdjustmentForMonth(residentId, month);
+    const amount = Number(adjustment?.amount);
+    return Number.isFinite(amount) && amount > 0 ? Math.round(amount * 100) / 100 : 0;
+}
+
+// Cash the building actually received for the month: subscription payments plus settlement
+// payments. A prior balance never counts here, it did not go through the cashbox.
+function getMonthlyCashPaidAmount(residentId, month) {
+    const settlement = getSettlementAdjustmentForMonth(residentId, month);
+    const cents = Math.round(getPaidAmountForMonth(residentId, month) * 100)
+        + (settlement ? Math.round(getSettlementPaidAmount(settlement.id) * 100) : 0);
+    return cents / 100;
+}
+
 function getSettlementPaidAmount(adjustmentId, excludeIncomeId = '') {
     if (!adjustmentId) return 0;
     const paidCents = (Array.isArray(state.income) ? state.income : []).reduce((sum, payment) => {
