@@ -156,18 +156,31 @@ const MANAGER_REMOVE_ERRORS = {
 };
 let buildingManagersBusy = false;
 
+// One rule for a manager's contact: their own profile first. The primary manager
+// falls back to the building contact owners already see. Name never shows a dash
+// and an empty phone is left out.
+function managerDisplay(row) {
+    const building = typeof state !== 'undefined' ? state : {};
+    const own = field => String(field || '').trim();
+    const name = own(row.full_name) || (row.is_primary ? own(building.managerName) : '') || 'مدير العمارة';
+    const phone = own(row.phone) || (row.is_primary ? own(building.managerPhone) : '');
+    return { name, phone };
+}
+
 function renderBuildingManagers(rows) {
     const list = document.getElementById('buildingManagersList');
     if (!list) return;
     if (!rows.length) { list.innerHTML = '<p class="text-xs text-slate-500 text-center py-2">لا يوجد مديرون لعرضهم</p>'; return; }
     list.innerHTML = rows.map(row => {
         const label = row.is_primary ? 'مدير أساسي' : 'مدير مساعد';
-        const who = row.is_self ? `${esc(row.full_name || '—')} (أنت)` : esc(row.full_name || '—');
-        const remove = row.is_primary ? '' : `<button type="button" onclick="removeBuildingManager('${esc(row.user_id)}')" aria-label="إزالة ${esc(row.full_name || 'المدير')} من العمارة" class="shrink-0 min-h-11 px-3 rounded-xl border border-rose-500/40 text-rose-400 text-xs font-bold">${row.is_self ? 'اخرج من العمارة' : 'إزالة'}</button>`;
+        const { name, phone } = managerDisplay(row);
+        const who = row.is_self ? `${esc(name)} (أنت)` : esc(name);
+        const remove = row.is_primary ? '' : `<button type="button" onclick="removeBuildingManager('${esc(row.user_id)}')" aria-label="إزالة ${esc(name)} من العمارة" class="shrink-0 min-h-11 px-3 rounded-xl border border-rose-500/40 text-rose-400 text-xs font-bold">${row.is_self ? 'اخرج من العمارة' : 'إزالة'}</button>`;
+        const phoneHtml = phone ? `<span dir="ltr">${esc(phone)}</span> · ` : '';
         return `<div class="app-input border rounded-2xl p-3 flex items-center justify-between gap-2" data-manager-id="${esc(row.user_id)}">
             <div class="min-w-0">
                 <p class="text-sm font-bold break-words">${who}</p>
-                <p class="text-xs text-slate-400"><span dir="ltr">${esc(row.phone || '—')}</span> · ${label}</p>
+                <p class="text-xs text-slate-400">${phoneHtml}${label}</p>
             </div>${remove}
         </div>`;
     }).join('');
@@ -188,7 +201,7 @@ async function removeBuildingManager(userId) {
     if (buildingManagersBusy) return;
     const row = buildingManagersCache.find(item => String(item.user_id) === String(userId));
     if (!row || row.is_primary) return;
-    const name = row.full_name || 'المدير';
+    const name = managerDisplay(row).name;
     const message = row.is_self
         ? 'هتخرج من العمارة دي وهتفقد الوصول ليها. حسابك وبياناتك مش هيتمسحوا. متابعة؟'
         : `${name} هيفقد الوصول للعمارة دي. حسابه وبياناته مش هيتمسحوا. متابعة؟`;

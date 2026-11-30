@@ -5814,3 +5814,7 @@ body.modal-open #toastContainer { top: .5rem; }
 [data-theme="dark"] #settingsModal :is(.settings-info-card-title, .settings-back-button, .settings-theme-current-pill b) { color: var(--settings-accent-bright); }
 [data-theme="dark"] #settingsModal .settings-method-status:not(.is-off) { color: #4fcf9b; }
 [data-theme="light"] #appCopyright .copyright-dot { color: #7a5a0b; }
+
+/* Native scrollbars and form controls follow the theme (the audit log's scrollbar was bright white on dark). */
+html:has(> body[data-theme="dark"]) { color-scheme: dark; }
+html:has(> body[data-theme="light"]) { color-scheme: light; }

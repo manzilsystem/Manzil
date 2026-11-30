@@ -24,3 +24,9 @@ test('audit history keeps the existing bounded retention behavior', () => {
 test('service worker cache is refreshed for the updated audit section', () => {
     assert.match(sw, /CACHE_NAME = 'manzil-[0-9a-f]{10}'/);
 });
+
+test('native scrollbars follow the theme via color-scheme', () => {
+    const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
+    assert.match(css, /html:has\(> body\[data-theme="dark"\]\)\s*\{\s*color-scheme:\s*dark;/);
+    assert.match(css, /html:has\(> body\[data-theme="light"\]\)\s*\{\s*color-scheme:\s*light;/);
+});
