@@ -1740,6 +1740,7 @@ async function getOwnerProvisioningErrorCode(error, data) {
 
 async function provisionOwnerAccess(residentId) {
     if (!requireManager()) return;
+    if (typeof requireOnlineForWrite === 'function' && !requireOnlineForWrite()) return;
     const messages = {
         invalid_phone: 'رقم الجوال غير صحيح. استخدم رقمًا مصريًا مثل 01012345678 أو رقمًا دوليًا يبدأ بـ +.',
         phone_already_linked: 'رقم الجوال مربوط بحساب مالك آخر.',

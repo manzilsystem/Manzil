@@ -951,16 +951,11 @@ async function loadState() {
 // Offline (audit M6): the data already loaded stays readable, nothing is stored on the device,
 // and every change is refused up front with a clear message instead of failing after retries.
 const OFFLINE_BANNER_ID = 'offlineBanner';
-const OFFLINE_SAVE_MESSAGE = 'لا يوجد اتصال بالإنترنت. لم يُحفظ أي تغيير. أعد المحاولة عند عودة الاتصال.';
-
-function isBrowserOffline() {
-    return typeof navigator !== 'undefined' && navigator.onLine === false;
-}
 
 function updateOfflineBanner() {
     if (typeof document === 'undefined' || !document.body) return;
     let banner = document.getElementById(OFFLINE_BANNER_ID);
-    const show = isBrowserOffline() && supabaseStateLoaded;
+    const show = typeof isBrowserOffline === 'function' && isBrowserOffline() && supabaseStateLoaded;
     if (!show) {
         if (banner) banner.remove();
         return;
@@ -973,7 +968,7 @@ function updateOfflineBanner() {
     banner.dir = 'rtl';
     banner.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:90;padding:6px 12px;text-align:center;'
         + 'font-size:13px;font-weight:700;background:#fde68a;color:#451a03;pointer-events:none;';
-    banner.textContent = 'غير متصل بالإنترنت: العرض فقط ولن يُحفظ أي تغيير';
+    banner.textContent = 'غير متصل بالإنترنت: العرض فقط ولن تُحفظ تعديلات العمارة';
     document.body.appendChild(banner);
 }
 
@@ -988,11 +983,7 @@ async function saveState() {
         return false;
     }
 
-    if (isBrowserOffline()) {
-        updateOfflineBanner();
-        toast(OFFLINE_SAVE_MESSAGE, 'error');
-        return false;
-    }
+    if (typeof requireOnlineForWrite === 'function' && !requireOnlineForWrite()) return false;
 
     state.lastUpdated = Date.now();
     const requestId = arguments[0] || generateId();
@@ -1096,7 +1087,16 @@ async function saveState() {
             return true;
         } catch (error) {
             lastError = error;
-            if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 350));
+            if (attempt === 0) {
+                await new Promise(resolve => setTimeout(resolve, 350));
+                // The first attempt may or may not have been committed (the retry reuses the same
+                // idempotency key). If the connection is gone now, stop and say it is unconfirmed.
+                if (typeof isBrowserOffline === 'function' && isBrowserOffline()) {
+                    updateOfflineBanner();
+                    toast('انقطع الاتصال أثناء الحفظ ولم نتأكد منه. بعد عودة الاتصال حدّث البيانات للتحقق قبل إعادة المحاولة.', 'error');
+                    return false;
+                }
+            }
         }
     }
 

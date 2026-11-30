@@ -202,6 +202,7 @@ async function loadBuildingManagers() {
 let buildingManagersCache = [];
 
 async function removeBuildingManager(userId) {
+    if (typeof requireOnlineForWrite === 'function' && !requireOnlineForWrite()) return;
     if (buildingManagersBusy) return;
     const row = buildingManagersCache.find(item => String(item.user_id) === String(userId));
     if (!row || row.is_primary) return;
@@ -238,6 +239,7 @@ async function loadSignupRequests() {
 
 async function decideSignupRequest(requestId, action) {
     if (managerSignupBusy) return;
+    if (typeof requireOnlineForWrite === 'function' && !requireOnlineForWrite()) return;
     const activate = action === 'activate';
     if (!confirm(activate ? 'هيتفعّل الحساب وهينضم مدير معاك على نفس مبناك. متابعة؟' : 'هيتم رفض الطلب. متابعة؟')) return;
     managerSignupBusy = true;

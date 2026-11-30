@@ -321,6 +321,7 @@ async function downloadDatabaseBackup() {
 
 async function requestDatabaseBackup() {
     if (!requireManager()) return;
+    if (typeof requireOnlineForWrite === 'function' && !requireOnlineForWrite()) return;
     const button = /** @type {HTMLButtonElement} */ (document.getElementById('backupCreateButton'));
     const status = document.getElementById('backupCreateStatus');
     if (!button || button.disabled || !status) return;
@@ -383,6 +384,7 @@ function cancelDatabaseRestore() {
 
 async function confirmDatabaseRestore() {
     if (!requireManager() || !pendingRestoreTag) return;
+    if (typeof requireOnlineForWrite === 'function' && !requireOnlineForWrite()) return;
     const tag = pendingRestoreTag;
     const input = /** @type {HTMLInputElement} */ (document.getElementById('restoreConfirmInput'));
     const confirmation = (input?.value || '').trim();
@@ -600,6 +602,7 @@ function isValidBackup(data) {
 
 function importJSON(ev) {
     if (!requireManager()) return;
+    if (typeof requireOnlineForWrite === 'function' && !requireOnlineForWrite()) return;
     const f = ev.target.files[0]; if (!f) return;
     if (f.size > 10 * 1024 * 1024) { toast('حجم النسخة أكبر من الحد المسموح (10 ميجابايت)','error'); ev.target.value = ''; return; }
     const r = new FileReader();

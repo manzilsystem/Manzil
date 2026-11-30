@@ -647,6 +647,7 @@ function flagSettingsFieldError(fieldId, tab, message) {
 }
 
 async function saveSettings() {
+    if (typeof requireOnlineForWrite === 'function' && !requireOnlineForWrite()) return;
     if (!requireManager()) return;
     const defaultSubscription = Number(/** @type {HTMLInputElement | null} */ (document.getElementById('settingsDefaultSub')).value || 0);
     const startingBalance = Number(/** @type {HTMLInputElement | null} */ (document.getElementById('settingsStartingBalance')).value || 0);
