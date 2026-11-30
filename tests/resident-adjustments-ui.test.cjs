@@ -71,7 +71,7 @@ test('adjustment helpers read the month entitlement and exclude the edited row',
 
 test('saving an adjustment validates the month, amount, reason and monthly cap', () => {
     assert.match(crud, /function handleAdjustmentSubmit\(event\)/);
-    assert.match(crud, /!ADJUSTMENT_FORM_KINDS\.includes\(kind\)/);
+    assert.match(crud, /!getAvailableAdjustmentKinds\(\)\.includes\(kind\)/);
     assert.match(crud, /!isValidEffectiveMonth\(monthKey\)/);
     assert.match(crud, /monthKey < createdMonth/);
     assert.match(crud, /!Number\.isFinite\(amount\) \|\| amount <= 0/);

@@ -704,8 +704,75 @@ function openResidentStatementFromProfile(residentId) {
 
 let adjustmentResidentId = null;
 let editingAdjustmentId = null;
-const ADJUSTMENT_KIND_LABELS = { waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية', prior_balance: 'رصيد سابق' };
-const ADJUSTMENT_FORM_KINDS = ['waiver', 'discount', 'settlement'];
+const ADJUSTMENT_KIND_LABELS = { waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية', prior_balance: 'تسوية رصيد سابق' };
+const ADJUSTMENT_FORM_KINDS = ['waiver', 'discount', 'settlement', 'prior_balance'];
+const PRIOR_BALANCE_DEFAULT_REASON = 'رصيد من فترة قبل التطبيق';
+
+function isPriorBalanceEnabled() {
+    return state.priorBalanceEnabled === true;
+}
+
+/** Kinds the form may use right now: the prior balance only appears once its flag is on. */
+function getAvailableAdjustmentKinds() {
+    return ADJUSTMENT_FORM_KINDS.filter(kind => kind !== 'prior_balance' || isPriorBalanceEnabled());
+}
+
+function syncAdjustmentKindOptions() {
+    const select = /** @type {HTMLSelectElement | null} */ (document.getElementById('adjustmentKind'));
+    const option = select?.querySelector('option[value="prior_balance"]');
+    if (!option) return;
+    const enabled = isPriorBalanceEnabled();
+    /** @type {HTMLOptionElement} */ (option).hidden = !enabled;
+    /** @type {HTMLOptionElement} */ (option).disabled = !enabled;
+}
+
+/**
+ * Checks a prior balance before it is saved. Returns { ok, message, maxAmount }.
+ * The cap is the due after discounts (or the settlement amount) minus the cash already received.
+ */
+function validatePriorBalanceInput(resident, monthKey, amount, excludeId = '') {
+    const label = adjustmentMonthKeyToLabel(monthKey);
+    const maxAmount = getPriorBalanceMaxAmount(resident.id, label, excludeId);
+    const fail = message => ({ ok: false, message, maxAmount });
+    if (!isPriorBalanceEnabled()) return fail('تسوية الرصيد السابق غير مفعّلة.');
+    const startKey = getIncomeBillingStartKey(resident);
+    if (startKey && monthKey < startKey) return fail('لا يمكن تسجيل رصيد سابق قبل بداية محاسبة الشقة.');
+    if (!(Number(amount) > 0)) return fail('المبلغ يجب أن يكون أكبر من صفر.');
+    if (Math.round(getMonthlyDueAmountForMonth(resident, label) * 100) <= 0) return fail('لا يوجد اشتراك مستحق لهذا الشهر.');
+    const duplicate = (Array.isArray(state.adjustments) ? state.adjustments : []).some(item =>
+        item.residentId === resident.id && item.kind === 'prior_balance'
+        && String(item.effectiveMonth).slice(0, 7) === monthKey && item.id !== excludeId);
+    if (duplicate) return fail('يوجد رصيد سابق مسجل لهذا الشهر بالفعل. عدّله أو احذفه أولًا.');
+    if (Math.round(Number(amount) * 100) > Math.round(maxAmount * 100)) {
+        return fail(`الحد الأقصى للتسوية في هذا الشهر ${formatSubscriptionAmount(maxAmount)} ج.م (المستحق ناقص المدفوع نقدًا).`);
+    }
+    return { ok: true, message: '', maxAmount };
+}
+
+/** A new subscription rate may not make a month cost less than its prior balance plus cash. */
+function getPriorBalanceRateConflict(resident, effectiveMonthKey, monthlyAmount) {
+    if (!isPriorBalanceEnabled() || !resident) return null;
+    const effectiveDate = `${effectiveMonthKey}-01`;
+    const rates = (Array.isArray(resident.subscriptionRates) ? resident.subscriptionRates : [])
+        .filter(rate => rate.effectiveMonth !== effectiveDate)
+        .concat([{ effectiveMonth: effectiveDate, monthlyAmount }])
+        .sort((a, b) => a.effectiveMonth.localeCompare(b.effectiveMonth));
+    const simulated = { ...resident, subscriptionRates: rates };
+    for (const adjustment of (Array.isArray(state.adjustments) ? state.adjustments : [])) {
+        if (adjustment.residentId !== resident.id || adjustment.kind !== 'prior_balance') continue;
+        const monthKey = String(adjustment.effectiveMonth).slice(0, 7);
+        if (monthKey < effectiveMonthKey) continue;
+        const label = adjustmentMonthKeyToLabel(monthKey);
+        const dueCents = Math.round(getMonthlyDueAmountForMonth(simulated, label) * 100);
+        const paidCents = Math.round((Number(adjustment.amount) + getMonthlyCashPaidAmount(resident.id, label)) * 100);
+        if (paidCents > dueCents) return { label, due: dueCents / 100 };
+    }
+    return null;
+}
+
+function priorBalanceRateConflictMessage(conflict) {
+    return `التسوية أكبر من مستحق الشهر الجديد (${conflict.label}: ${formatSubscriptionAmount(conflict.due)} ج.م). عدّل أو احذف الرصيد السابق أولًا.`;
+}
 
 function getAdjustmentKindLabel(kind) {
     return ADJUSTMENT_KIND_LABELS[kind] || 'تسوية';
@@ -753,6 +820,20 @@ function updateAdjustmentDueHint() {
     }
     const dueCents = Math.round(getAdjustmentMonthDue(resident, monthKey) * 100);
     const existingCents = Math.round(getAdjustedTotalForMonth(resident.id, monthKey, editingAdjustmentId) * 100);
+    if (String(/** @type {HTMLSelectElement | null} */ (document.getElementById('adjustmentKind'))?.value) === 'prior_balance') {
+        const label = adjustmentMonthKeyToLabel(monthKey);
+        const dueNow = getMonthlyDueAmountForMonth(resident, label);
+        const cashPaid = getMonthlyCashPaidAmount(resident.id, label);
+        const max = getPriorBalanceMaxAmount(resident.id, label, editingAdjustmentId || '');
+        const typed = Number(amountInput?.value);
+        const check = Number.isFinite(typed) && typed > 0 ? validatePriorBalanceInput(resident, monthKey, typed, editingAdjustmentId || '') : null;
+        const remaining = Number.isFinite(typed) && typed > 0 ? Math.max(0, dueNow - cashPaid - typed) : null;
+        hint.textContent = (check && !check.ok ? check.message + ' · ' : '')
+            + `مستحق الشهر: ${formatSubscriptionAmount(dueNow)} · مدفوع نقدًا: ${formatSubscriptionAmount(cashPaid)} · الحد الأقصى للتسوية: ${formatSubscriptionAmount(max)}`
+            + (remaining === null ? '' : ` · المتبقي بعد التسوية: ${formatSubscriptionAmount(remaining)}`);
+        hint.className = check && !check.ok ? 'text-xs text-rose-400' : 'text-xs text-slate-400';
+        return;
+    }
     const entered = Number(amountInput?.value);
     const enteredCents = Number.isFinite(entered) && entered > 0 ? Math.round(entered * 100) : 0;
     const kind = String(/** @type {HTMLSelectElement | null} */ (document.getElementById('adjustmentKind'))?.value || 'waiver');
@@ -795,16 +876,19 @@ function updateAdjustmentFormState() {
     const cancel = document.getElementById('adjustmentCancelEdit');
     const save = document.getElementById('adjustmentSaveButton');
     const kind = String(/** @type {HTMLSelectElement | null} */ (document.getElementById('adjustmentKind'))?.value || editing?.kind || 'waiver');
-    const label = kind === 'settlement' ? 'التسوية' : 'الإعفاء أو التخفيض';
+    const label = kind === 'prior_balance' ? 'تسوية الرصيد السابق' : kind === 'settlement' ? 'التسوية' : 'الإعفاء أو التخفيض';
     if (title) title.textContent = editing ? 'تعديل ' + label : 'تسجيل ' + label;
+    const reasonInput = /** @type {HTMLInputElement | null} */ (document.getElementById('adjustmentReason'));
+    if (reasonInput && !editing && kind === 'prior_balance' && !reasonInput.value.trim()) reasonInput.value = PRIOR_BALANCE_DEFAULT_REASON;
+    else if (reasonInput && !editing && kind !== 'prior_balance' && reasonInput.value === PRIOR_BALANCE_DEFAULT_REASON) reasonInput.value = '';
     if (cancel) cancel.classList.toggle('hidden', !editing);
-    if (save) save.textContent = editing ? 'حفظ التعديل' : kind === 'settlement' ? 'حفظ اتفاق التسوية' : 'حفظ الإعفاء/التخفيض';
+    if (save) save.textContent = editing ? 'حفظ التعديل' : kind === 'prior_balance' ? 'حفظ تسوية الرصيد السابق' : kind === 'settlement' ? 'حفظ اتفاق التسوية' : 'حفظ الإعفاء/التخفيض';
 }
 
 function renderAdjustmentList(resident) {
     const body = document.getElementById('adjustmentListBody');
     if (!body) return;
-    const list = getResidentAdjustments(resident.id);
+    const list = getResidentAdjustments(resident.id).filter(item => item.kind !== 'prior_balance' || isPriorBalanceEnabled());
     const count = document.getElementById('adjustmentListCount');
     if (count) count.textContent = list.length ? `${fmtNum(list.length)} تسجيل` : '';
     // The nowrap column headers make the table wider than a phone, which pushed the
@@ -862,6 +946,7 @@ function openAdjustmentModal(residentId, options = {}) {
     }
     adjustmentResidentId = resident.id;
     editingAdjustmentId = null;
+    syncAdjustmentKindOptions();
     const form = /** @type {HTMLFormElement | null} */ (document.getElementById('adjustmentForm'));
     form?.reset();
     const kindSelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('adjustmentKind'));
@@ -892,7 +977,7 @@ function openAssistantAdjustmentDraft(draft, options = {}) {
     const month = /** @type {HTMLInputElement | null} */ (document.getElementById('adjustmentMonth'));
     const amount = /** @type {HTMLInputElement | null} */ (document.getElementById('adjustmentAmount'));
     const reason = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('adjustmentReason'));
-    if (kind) kind.value = ['waiver', 'discount', 'settlement'].includes(draft.kind) ? draft.kind : 'waiver';
+    if (kind) kind.value = getAvailableAdjustmentKinds().includes(draft.kind) ? draft.kind : 'waiver';
     if (month && typeof monthLabelToKey === 'function') month.value = monthLabelToKey(draft.month)?.slice(0, 7) || month.value;
     if (amount) amount.value = String(draft.amount || '');
     if (reason) reason.value = draft.reason || 'أُعدّ بناءً على طلب المدير عبر عم عبده — اكتب أو راجع السبب قبل الحفظ.';
@@ -913,7 +998,7 @@ function editAdjustment(id) {
     if (!adjustment || adjustment.residentId !== adjustmentResidentId) return;
     editingAdjustmentId = adjustment.id;
     const kindSelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('adjustmentKind'));
-    if (kindSelect) kindSelect.value = ADJUSTMENT_FORM_KINDS.includes(adjustment.kind) ? adjustment.kind : 'waiver';
+    if (kindSelect) kindSelect.value = getAvailableAdjustmentKinds().includes(adjustment.kind) ? adjustment.kind : 'waiver';
     const monthInput = /** @type {HTMLInputElement | null} */ (document.getElementById('adjustmentMonth'));
     if (monthInput) monthInput.value = String(adjustment.effectiveMonth || '').slice(0, 7);
     const amountInput = /** @type {HTMLInputElement | null} */ (document.getElementById('adjustmentAmount'));
@@ -953,7 +1038,7 @@ async function handleAdjustmentSubmit(event) {
     const amount = Number(amountInput?.value);
     const reason = String(reasonInput?.value || '').trim();
 
-    if (!ADJUSTMENT_FORM_KINDS.includes(kind)) {
+    if (!getAvailableAdjustmentKinds().includes(kind)) {
         toast('اختر نوع الإعفاء أو التخفيض أو التسوية.', 'error');
         return;
     }
@@ -980,6 +1065,20 @@ async function handleAdjustmentSubmit(event) {
         toast('لا يوجد اشتراك مستحق لهذا الشهر.', 'error');
         return;
     }
+    const editedRow = editingAdjustmentId
+        ? (Array.isArray(state.adjustments) ? state.adjustments : []).find(item => item.id === editingAdjustmentId)
+        : null;
+    if (editedRow && (editedRow.kind === 'prior_balance') !== (kind === 'prior_balance')) {
+        toast('لا يمكن تغيير نوع الرصيد السابق. احذفه وسجّله من جديد.', 'error');
+        return;
+    }
+    if (kind === 'prior_balance') {
+        const check = validatePriorBalanceInput(resident, monthKey, amount, editingAdjustmentId || '');
+        if (!check.ok) {
+            toast(check.message, 'error');
+            return;
+        }
+    }
     const effectiveMonth = `${monthKey}-01`;
     const amountCents = Math.round(amount * 100);
     const existingSettlement = (Array.isArray(state.adjustments) ? state.adjustments : []).find(item =>
@@ -999,7 +1098,9 @@ async function handleAdjustmentSubmit(event) {
         toast('لا يمكن تغيير نوع أو شهر تسوية بدأ سدادها. عدّل المبلغ فقط.', 'error');
         return;
     }
-    if (kind === 'settlement') {
+    if (kind === 'prior_balance') {
+        // Validated above: it may sit next to a waiver, discount or settlement.
+    } else if (kind === 'settlement') {
         if (existingSettlement) {
             toast('يوجد اتفاق تسوية لهذا الشهر بالفعل.', 'error');
             return;
@@ -1047,7 +1148,7 @@ async function handleAdjustmentSubmit(event) {
         target.effectiveMonth = effectiveMonth;
         target.amount = amountCents / 100;
         target.reason = reason;
-        logAction('تعديل ' + getAdjustmentKindLabel(kind), crudAssistantAuditDetails(`${resident.name} - شقة ${resident.apartmentNumber} - ${label} - ${formatSubscriptionAmount(target.amount)} ج.م`));
+        logAction('تعديل ' + getAdjustmentKindLabel(kind), crudAssistantAuditDetails(`${resident.name} - شقة ${resident.apartmentNumber} - ${label} - ${formatSubscriptionAmount(target.amount)} ج.م${kind === 'prior_balance' ? ` - السبب: ${reason}` : ''}`));
     } else {
         state.adjustments.push({
             id: generateId(),
@@ -1058,7 +1159,7 @@ async function handleAdjustmentSubmit(event) {
             reason,
             createdAt: new Date().toISOString()
         });
-        logAction('إضافة ' + getAdjustmentKindLabel(kind), crudAssistantAuditDetails(`${resident.name} - شقة ${resident.apartmentNumber} - ${label} - ${formatSubscriptionAmount(amountCents / 100)} ج.م`));
+        logAction('إضافة ' + getAdjustmentKindLabel(kind), crudAssistantAuditDetails(`${resident.name} - شقة ${resident.apartmentNumber} - ${label} - ${formatSubscriptionAmount(amountCents / 100)} ج.م${kind === 'prior_balance' ? ` - السبب: ${reason}` : ''}`));
     }
 
     if (!await saveWithRollback(previousState, assistantRequestId)) {
@@ -1068,7 +1169,9 @@ async function handleAdjustmentSubmit(event) {
     if (assistantRequestId) completeAssistantOperation(assistantRequestId);
     toast(editingAdjustmentId
         ? 'تم تحديث الإجراء.'
-        : kind === 'settlement'
+        : kind === 'prior_balance'
+            ? 'تم حفظ تسوية الرصيد السابق. الخزنة لم تتأثر.'
+            : kind === 'settlement'
             ? 'تم حفظ اتفاق التسوية. سجّل الدفعات عليه من غرض «سداد تسوية».'
             : 'تم حفظ الإعفاء أو التخفيض وخصمه من المستحق.', 'success');
     resetAdjustmentForm();
@@ -1088,11 +1191,13 @@ async function deleteAdjustment(id, requestId = null) {
     }
     const assistantRequestId = requestId ? crudBeginAssistantDelete('adjustment_delete', requestId) : null;
     if (requestId && assistantRequestId !== requestId) return;
-    if (!requestId && !confirmRecordDeletion(`${getAdjustmentKindLabel(adjustment.kind)} شهر ${monthLabel} بقيمة ${formatSubscriptionAmount(adjustment.amount)} ج.م`)) return;
+    if (!requestId && adjustment.kind === 'prior_balance') {
+        if (!confirm(`حذف تسوية الرصيد السابق لشهر ${monthLabel}؟ هيرجع المتبقي ${formatSubscriptionAmount(adjustment.amount)} ج.م كمتأخرات.`)) return;
+    } else if (!requestId && !confirmRecordDeletion(`${getAdjustmentKindLabel(adjustment.kind)} شهر ${monthLabel} بقيمة ${formatSubscriptionAmount(adjustment.amount)} ج.م`)) return;
     const previousState = cloneStateSnapshot();
     state.adjustments = (Array.isArray(state.adjustments) ? state.adjustments : []).filter(item => item.id !== id);
     const resident = state.residents.find(item => item.id === adjustment.residentId);
-    const details = `${resident ? resident.name : adjustment.residentId} - ${getAdjustmentKindLabel(adjustment.kind)} ${monthLabel} - ${formatSubscriptionAmount(adjustment.amount)} ج.م`;
+    const details = `${resident ? resident.name : adjustment.residentId} - ${getAdjustmentKindLabel(adjustment.kind)} ${monthLabel} - ${formatSubscriptionAmount(adjustment.amount)} ج.م${adjustment.kind === 'prior_balance' ? ` - السبب: ${adjustment.reason || '—'}` : ''}`;
     logAction('حذف ' + getAdjustmentKindLabel(adjustment.kind), assistantRequestId ? crudAssistantAuditDetails(details) : details);
     if (!await saveWithRollback(previousState, assistantRequestId)) {
         if (assistantRequestId) markAssistantOperationSaveUncertain(assistantRequestId);
@@ -1315,6 +1420,11 @@ async function addSubscriptionRateChange(event) {
         return;
     }
 
+    const rateConflict = getPriorBalanceRateConflict(resident, effectiveMonth, monthlyAmount);
+    if (rateConflict) {
+        toast(priorBalanceRateConflictMessage(rateConflict), 'error');
+        return;
+    }
     const previousState = cloneStateSnapshot();
     resident.subscriptionRates = Array.isArray(resident.subscriptionRates) ? resident.subscriptionRates : [];
     resident.subscriptionRates = resident.subscriptionRates.filter(rate => rate.effectiveMonth !== effectiveDate);
@@ -1453,6 +1563,13 @@ async function saveSubscriptionPriceSheet(event) {
         toast('لا توجد تغييرات على الأسعار.', 'info');
         return;
     }
+    for (const { resident, monthlyAmount } of changes) {
+        const rateConflict = getPriorBalanceRateConflict(resident, monthKey, monthlyAmount);
+        if (rateConflict) {
+            toast(`${resident.name} - شقة ${resident.apartmentNumber}: ${priorBalanceRateConflictMessage(rateConflict)}`, 'error');
+            return;
+        }
+    }
     const previousState = cloneStateSnapshot();
     const effectiveDate = monthKey + '-01';
     changes.forEach(({ resident, monthlyAmount }) => {
@@ -1555,6 +1672,11 @@ async function handleResidentSubmit(e) {
             const previousBillingStart = r.billingStartMonth || '';
             const nextBillingStart = billingStartMonth || '';
             const subscriptionChanged = Math.round(previousAmount * 100) !== Math.round(monthlyAmount * 100);
+            const rateConflict = subscriptionChanged ? getPriorBalanceRateConflict(r, getLocalMonthKey(), monthlyAmount) : null;
+            if (rateConflict) {
+                toast(priorBalanceRateConflictMessage(rateConflict), 'error');
+                return;
+            }
             Object.assign(r, { name, apartmentNumber, floor, phone, notes, billingStartMonth, ...tenantDetails });
             if (nextBillingStart !== previousBillingStart) {
                 const backfilled = ensureSubscriptionRateFromBillingStart(r);

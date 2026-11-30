@@ -1620,7 +1620,7 @@ function assistantMutationRecordLabel(mutation) {
     if (mutation.type === 'resident') return `الشقة ${record.apartmentNumber} · ${assistantResidentName(record)}`;
     if (mutation.type === 'income') return `تحصيل ${assistantMoney(record.amount)}${mutation.requestedAmount ? ` (من ${assistantMoney(record.amount)} إلى ${assistantMoney(mutation.requestedAmount)})` : ''} · ${assistantResidentName(mutation.resident)} · شقة ${mutation.resident.apartmentNumber} · ${record.month}`;
     if (mutation.type === 'expense') return `مصروف ${record.title} · ${assistantMoney(record.amount)}${mutation.requestedAmount ? ` (من ${assistantMoney(record.amount)} إلى ${assistantMoney(mutation.requestedAmount)})` : ''} · ${record.month}`;
-    const kind = { waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية' }[record.kind] || 'إجراء مالي';
+    const kind = { waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية', prior_balance: 'تسوية رصيد سابق' }[record.kind] || 'إجراء مالي';
     return `${kind} ${assistantMoney(record.amount)}${mutation.requestedAmount ? ` (من ${assistantMoney(record.amount)} إلى ${assistantMoney(mutation.requestedAmount)})` : ''} · ${assistantResidentName(mutation.resident)} · شقة ${mutation.resident.apartmentNumber} · ${String(record.effectiveMonth || '').slice(0, 7)}`;
 }
 
@@ -1899,7 +1899,7 @@ function buildAssistantOperationPreview(operation, now = appNow()) {
             html: `${assistantNote(`أقدر أجهز ${labels[operation.type]} يا باشا، بس ناقصني: ${missing.join(' و')}.`)}${assistantNote('كمّلها في رسالة تانية، مثلًا: «نقدي في الخزنة الرئيسية» أو «السبب ظرف صحي». وبعدين راجع الملخص قبل الحفظ.')}${assistantActionButtons(operation, false)}`
         };
     }
-    const adjustmentKindLabels = { waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية', prior_balance: 'رصيد سابق' };
+    const adjustmentKindLabels = { waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية', prior_balance: 'تسوية رصيد سابق' };
     const target = operation.type === 'resident_edit'
         ? `${operation.name || '—'} · شقة ${operation.apartmentNumber || '—'}${operation.phone ? ` · هاتف المالك ${operation.phone}` : ''}${operation.tenantName ? ` · اسم المستأجر ${operation.tenantName}` : ''}${operation.tenantPhone ? ` · هاتف المستأجر ${operation.tenantPhone}` : ''}${operation.leaseStart ? ` · بداية الإيجار ${operation.leaseStart}` : ''}${operation.leaseEnd ? ` · نهاية الإيجار ${operation.leaseEnd}` : ''}${operation.amount ? ` · اشتراك ${assistantMoney(operation.amount)}` : ''}${operation.billingStartMonth ? ` · بدء ${operation.billingStartMonth}` : ''}`
         : operation.type === 'resident'
@@ -1944,7 +1944,7 @@ function assistantOperationCanOpenForm(operation) {
 
 function assistantOperationSuccessHtml(operation) {
     const labels = { income: 'التحصيل', expense: 'المصروف', adjustment: 'الإجراء المالي', resident: 'بيانات الشقة', resident_edit: 'تعديل بيانات الشقة' };
-    const kindLabels = { waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية' };
+    const kindLabels = { waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية', prior_balance: 'تسوية رصيد سابق' };
     const typeLabel = labels[operation?.type] || 'العملية';
     const kind = operation?.type === 'adjustment' ? ` (${kindLabels[operation.kind] || 'إجراء'})` : '';
     const target = operation?.type === 'resident_edit'
@@ -2509,7 +2509,7 @@ function buildAssistantMorningBriefAnswer(now = appNow()) {
     const lateWithPhone = arrears.residents.filter(item => String(item.resident?.phone || '').replace(/\D/g, '')).length;
     const name = String(state.managerName || '').trim();
     let html = `<p class="assistant-answer-subtitle">${assistantEscape(name ? 'صباح الخير ' + assistantGreetingNameRaw(name) : 'صباح الخير')} · ${assistantEscape(monthLabel)}</p>`;
-    html += assistantRow('محصّل من المستحق هذا الشهر', `${assistantMoney(summary.paidDueTotal)} من ${assistantMoney(summary.dueTotal)}`, summary.unpaidUnits > 0 ? 'warn' : 'good');
+    html += assistantRow('محصّل من المستحق هذا الشهر', `${assistantMoney(summary.paidDueTotal)} من ${assistantMoney(summary.dueTotal)}${summary.paidPriorBalanceTotal > 0 ? ` · منه ${assistantMoney(summary.paidPriorBalanceTotal)} تسوية رصيد سابق` : ''}`, summary.unpaidUnits > 0 ? 'warn' : 'good');
     html += assistantRow('شقق لم تسدد هذا الشهر', assistantNumber(summary.unpaidUnits), summary.unpaidUnits > 0 ? 'warn' : 'good');
     html += assistantRow('المتأخرات (بعد فترة السماح)', arrears.overdueResidents > 0 ? `${assistantMoney(arrears.totalDebt)} · ${assistantApartmentCount(arrears.overdueResidents)}` : 'لا يوجد', arrears.overdueResidents > 0 ? 'bad' : 'good');
     html += assistantRow('إجمالي السيولة', assistantMoney(cash.total), cash.total >= 0 ? 'good' : 'bad');
@@ -2873,6 +2873,7 @@ function buildAssistantCollectionStatusAnswer(period, now = appNow()) {
     const rate = collectable > 0 ? Math.round((summary.paidDueTotal / collectable) * 100) : 100;
     let html = assistantRow('نسبة التحصيل', `${assistantNumber(rate)}٪`, rate >= 90 ? 'good' : rate >= 60 ? 'warn' : 'bad');
     html += assistantRow('اتدفع من المستحق', assistantMoney(summary.paidDueTotal), 'good');
+    if (summary.paidPriorBalanceTotal > 0) html += assistantRow('منه تسوية رصيد سابق', assistantMoney(summary.paidPriorBalanceTotal));
     html += assistantRow('لسه متبقي', assistantMoney(summary.outstandingTotal), summary.outstandingTotal > 0 ? 'warn' : 'good');
     html += assistantRow('شقق سددت كامل', assistantNumber(summary.paidUnits), 'good');
     if (summary.partialUnits) html += assistantRow('شقق دفعت جزء', assistantNumber(summary.partialUnits), 'warn');
@@ -2901,8 +2902,8 @@ function buildAssistantAdjustmentsAnswer(period) {
     });
     const kindLabel = kind => typeof getAdjustmentKindLabel === 'function'
         ? getAdjustmentKindLabel(kind)
-        : ({ waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية' }[kind] || 'تسوية');
-    const totals = { waiver: 0, discount: 0, settlement: 0 };
+        : ({ waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية', prior_balance: 'تسوية رصيد سابق' }[kind] || 'تسوية');
+    const totals = { waiver: 0, discount: 0, settlement: 0, prior_balance: 0 };
     let cents = 0;
     rows.forEach(adjustment => {
         const amountCents = typeof toCents === 'function' ? toCents(adjustment.amount) : Math.round((Number(adjustment.amount) || 0) * 100);
@@ -2915,6 +2916,7 @@ function buildAssistantAdjustmentsAnswer(period) {
     html += assistantRow('إجمالي الإعفاءات', assistantMoney(totals.waiver / 100), totals.waiver > 0 ? 'warn' : '');
     html += assistantRow('إجمالي التخفيضات', assistantMoney(totals.discount / 100), totals.discount > 0 ? 'warn' : '');
     if (totals.settlement > 0) html += assistantRow('تسويات', assistantMoney(totals.settlement / 100));
+    if (totals.prior_balance > 0) html += assistantRow('تسوية رصيد سابق', assistantMoney(totals.prior_balance / 100));
     html += assistantRow('الإجمالي', assistantMoney(cents / 100));
     html += assistantRow('عدد البنود', assistantNumber(rows.length));
     if (rows.length) {
@@ -3520,7 +3522,7 @@ function buildAssistantOwnerAdjustmentsAnswer(period, now = appNow()) {
     });
     const kindLabel = kind => typeof getAdjustmentKindLabel === 'function'
         ? getAdjustmentKindLabel(kind)
-        : ({ waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية' }[kind] || 'تسوية');
+        : ({ waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية', prior_balance: 'تسوية رصيد سابق' }[kind] || 'تسوية');
     let cents = 0;
     let settlementCents = 0;
     rows.forEach(adjustment => {
