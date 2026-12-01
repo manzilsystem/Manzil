@@ -562,7 +562,7 @@ test('the grouped report cards are clickable and free of hub layers', async ({ p
     await expect(page.locator('.report-quality-bar')).toBeVisible();
 
     await page.locator('.report-quality-check').click();
-    await expect(page.locator('#reportQualityMeter')).toHaveText('١٠٠%');
+    await expect(page.locator('#reportQualityMeter')).toHaveText('١٠٠٪');
     await expect(page.locator('#reportQualityNote')).toContainText('وكلها سليمة');
 
     await page.locator('[data-report-nav="monthlyClose"]').click();
