@@ -1468,6 +1468,9 @@
     --tw-tracking: var(--tracking-widest);
     letter-spacing: var(--tracking-widest);
   }
+  .\[text-wrap\:balance\] {
+    text-wrap: balance;
+  }
   .break-words {
     overflow-wrap: break-word;
   }
