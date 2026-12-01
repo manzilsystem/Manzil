@@ -184,8 +184,22 @@ export async function loginOwner(
   }
 }
 
+async function putWithRetry(b: Backend, userId: string, password: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try { if (await b.setAuthPassword(userId, password)) return true } catch (error) {
+      console.error('owner Auth password sync failed:', error)
+    }
+  }
+  return false
+}
+
+async function revokeAfterChange(b: Backend, userId: string, pepper: string, version: number): Promise<ChangeOutcome> {
+  const sessionsRevoked = await putWithRetry(b, userId, await deriveAuthPassword(pepper, userId, version))
+  return { kind: 'ok', version, sessionsRevoked }
+}
+
 export type ChangeOutcome =
-  | { kind: 'ok'; version: number | null }
+  | { kind: 'ok'; version: number | null; sessionsRevoked: boolean }
   | { kind: 'legacy_no_pepper' } // verified current PIN, no pepper configured: caller keeps the pre-M5 behavior
   | { kind: 'invalid_current' }
   | { kind: 'conflict' }
@@ -193,8 +207,11 @@ export type ChangeOutcome =
 
 /**
  * First-login PIN change. The hash change and must_change_pin = false commit
- * atomically (one RPC), so a retry can never strand the gate. The Auth password is
- * left alone: it is D_old until the owner's next login, which heals it.
+ * atomically (one RPC), so a retry can never strand the gate. Then the Auth password
+ * is set to D_new (best-effort): an Auth admin password change revokes the user's
+ * refresh tokens, so every session ends and the owner logs in once with the new PIN.
+ * If that PUT fails the PIN change still stands and the next login repairs the password
+ * (that repair PUT revokes the old sessions too).
  */
 export async function changeOwnerPin(
   b: Backend, args: { userId: string; email: string; currentPin: string; newPin: string; pepper: string | null },
@@ -207,7 +224,7 @@ export async function changeOwnerPin(
       if (!pepper) return { kind: 'unavailable', reason: 'missing_pepper' }
       if (!(await verifyPin(currentPin, loaded.row))) return { kind: 'invalid_current' }
       const version = await b.changeCredential(userId, loaded.row.version, await hashPin(newPin))
-      return version === null ? { kind: 'conflict' } : { kind: 'ok', version }
+      return version === null ? { kind: 'conflict' } : await revokeAfterChange(b, userId, pepper, version)
     }
     // Legacy owner without a row: the current PIN is the Auth password.
     const check = await b.signIn(email, currentPin)
@@ -220,7 +237,7 @@ export async function changeOwnerPin(
     if (check.userId !== undefined && check.userId !== userId) return { kind: 'invalid_current' }
     if (!pepper) return { kind: 'legacy_no_pepper' }
     const version = await b.changeCredential(userId, null, await hashPin(newPin))
-    return version === null ? { kind: 'conflict' } : { kind: 'ok', version }
+    return version === null ? { kind: 'conflict' } : await revokeAfterChange(b, userId, pepper, version)
   } catch (error) {
     return { kind: 'unavailable', reason: `backend_error:${error instanceof Error ? error.message : 'unknown'}` }
   }
@@ -246,12 +263,9 @@ export async function resetOwnerPin(
       return { kind: 'unavailable', reason: 'no_pepper_use_legacy' }
     }
     const version = await b.resetCredential(userId, await hashPin(tempPin))
-    let authSynced = false
-    try {
-      authSynced = await b.setAuthPassword(userId, await deriveAuthPassword(pepper, userId, version))
-    } catch (error) {
-      console.error('owner reset: Auth password sync failed (login will heal):', error)
-    }
+    // The PUT also revokes the owner's refresh tokens. Retried once; if it still fails the
+    // reset stands and the owner's first login repairs it (that repair revokes them too).
+    const authSynced = await putWithRetry(b, userId, await deriveAuthPassword(pepper, userId, version))
     return { kind: 'ok', version, authSynced }
   } catch (error) {
     return { kind: 'unavailable', reason: `backend_error:${error instanceof Error ? error.message : 'unknown'}` }

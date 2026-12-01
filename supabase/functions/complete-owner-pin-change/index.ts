@@ -146,6 +146,11 @@ export async function handleRequest(request: Request): Promise<Response> {
   })
   if (rateLimitResetError) console.error('PIN change limiter reset failed:', rateLimitResetError)
 
+  if (outcome.kind === 'ok' && !outcome.sessionsRevoked) {
+    // The PIN change stands; the next login repairs the Auth password and revokes then.
+    console.error('owner_pin_change_session_revoke_pending (login will heal)')
+  }
+
   if (outcome.kind === 'legacy_no_pepper') {
     // No server-side credentials configured: the pre-M5 behavior (Auth password = PIN).
     let passwordError: { status?: number; message?: string } | null = null

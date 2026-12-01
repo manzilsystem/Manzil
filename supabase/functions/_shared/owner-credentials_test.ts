@@ -217,14 +217,19 @@ Deno.test('change: atomic hash + gate; a stale change loses with conflict and th
   assertEquals((await login(f.b, '123456')).kind, 'invalid')
 })
 
-Deno.test('change: success commits hash and gate together and login works with the new PIN', async () => {
+Deno.test('change: success commits hash and gate together, revokes sessions, and login works with the new PIN', async () => {
   const f = await migrated('99999999')
   f.st.mustChange = true
   const r = await changeOwnerPin(f.b, { userId: UID, email: EMAIL, currentPin: '99999999', newPin: '123456', pepper: PEPPER })
   assertEquals(r.kind, 'ok')
   assertEquals(f.st.mustChange, false)
   assertEquals(f.st.row?.version, 2)
-  assertEquals((await login(f.b, '123456')).kind, 'ok') // login heals the Auth password to D_2
+  assertEquals(r.kind === 'ok' && r.sessionsRevoked, true)
+  assertEquals(f.st.authPassword, await derive(PEPPER, UID, 2)) // Auth password moved to D_2
+  assertEquals(f.st.puts, 1)
+  assertEquals(f.st.gen, 1) // a PUT revokes every older session
+  assertEquals((await login(f.b, '123456')).kind, 'ok') // fresh login needs no repair
+  assertEquals(f.st.puts, 1)
   assertEquals((await login(f.b, '99999999')).kind, 'invalid')
 })
 
@@ -317,4 +322,33 @@ Deno.test('the lease is released even when the repair PUT fails', async () => {
   f.st.failures.add('setpw')
   assertEquals((await login(f.b, '123456')).kind, 'unavailable')
   assertEquals(f.st.lease, null)
+})
+
+Deno.test('change: Auth PUT failure keeps the PIN change; login heals and revokes then', async () => {
+  const f = await migrated('99999999'); f.st.mustChange = true
+  f.st.failures.add('setpw')
+  const r = await changeOwnerPin(f.b, { userId: UID, email: EMAIL, currentPin: '99999999', newPin: '123456', pepper: PEPPER })
+  assertEquals(r.kind, 'ok')
+  assertEquals(r.kind === 'ok' && r.sessionsRevoked, false)
+  assertEquals(f.st.mustChange, false)
+  f.st.failures.clear()
+  assertEquals((await login(f.b, '123456')).kind, 'ok')
+  assertEquals(f.st.authPassword, await derive(PEPPER, UID, 2))
+  assertEquals(f.st.gen, 1)
+})
+
+Deno.test('reset: a transient PUT failure is retried once and revokes sessions', async () => {
+  const f = await migrated('111111')
+  f.st.hooks['before:setpw'] = n => { if (n === 1) throw new Error('transient') }
+  const r = await resetOwnerPin(f.b, { userId: UID, tempPin: '99999999', pepper: PEPPER })
+  assertEquals(r.kind === 'ok' && r.authSynced, true)
+  assertEquals(f.st.gen, 1)
+  assertEquals(f.st.calls.setpw, 2)
+})
+
+Deno.test('legacy owner change also ends sessions once the row exists', async () => {
+  const f = fake({ authPassword: '99999999', mustChange: true })
+  const r = await changeOwnerPin(f.b, { userId: UID, email: EMAIL, currentPin: '99999999', newPin: '123456', pepper: PEPPER })
+  assertEquals(r.kind === 'ok' && r.sessionsRevoked, true)
+  assertEquals(f.st.authPassword, await derive(PEPPER, UID, 1))
 })
