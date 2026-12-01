@@ -5879,7 +5879,7 @@ html:has(> body[data-theme="light"]) { color-scheme: light; }
 body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); }
 
 /* Master cash report: on phones every payment/expense is exactly two lines (date + name + amount, then the detail line). */
-@media (max-width: 640px) {
+@media screen and (max-width: 639.98px) {
     #cashFlowPanel .report-preview { padding-inline: var(--space-40); }
     #cashFlowPanel .report-block { padding-inline: var(--space-30); }
     .master-table thead { display: none; }
@@ -5892,4 +5892,34 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .master-table td:nth-child(4) { grid-area: amount; white-space: nowrap !important; text-align: left; }
     .master-table tfoot tr { grid-template-areas: "date main amount"; }
     .master-table tfoot td:nth-child(3) { display: none; }
+}
+
+/* Excel-style grid for every report table: a line on every column and row, and a header row that reads as a header. */
+.sheet-wrap { --sheet-grid: color-mix(in srgb, var(--text-muted) 48%, var(--bg-card)); border-color: var(--sheet-grid); }
+.sheet-wrap > .sheet-table:not(.sheet-kpi) { border-collapse: collapse; }
+.sheet-wrap > .sheet-table:not(.sheet-kpi) th,
+.sheet-wrap > .sheet-table:not(.sheet-kpi) td { border: 1px solid var(--sheet-grid); }
+.sheet-wrap > .sheet-table:not(.sheet-kpi) thead th { border-bottom: 2px solid var(--accent-color); background: color-mix(in srgb, var(--accent-color) 30%, var(--bg-card)); color: var(--text-main); font-weight: var(--weight-800); text-align: center; }
+.sheet-wrap > .sheet-table:not(.sheet-kpi) tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--text-muted) 7%, transparent); }
+.sheet-wrap > .sheet-table:not(.sheet-kpi) tfoot td { border-top: 2px solid var(--accent-color); background: color-mix(in srgb, var(--accent-color) 18%, var(--bg-card)); }
+.sheet-wrap > .sheet-table:not(.sheet-kpi) tbody tr:last-child td { border-bottom: 1px solid var(--sheet-grid); }
+@media screen and (max-width: 639.98px) {
+    /* Stacked phone rows: no cell boxes, but a clear line between rows. */
+    .sheet-cards > .sheet-table:not(.sheet-kpi) th,
+    .sheet-cards > .sheet-table:not(.sheet-kpi) td { border: 0; background: transparent; }
+    .sheet-cards > .sheet-table:not(.sheet-kpi) tbody tr { border: 1px solid var(--sheet-grid); }
+    .sheet-wrap > .master-table th,
+    .sheet-wrap > .master-table td { border: 0 !important; background: transparent !important; }
+    .sheet-wrap > .master-table tbody tr,
+    .sheet-wrap > .master-table tfoot tr { border-bottom: 1px solid var(--sheet-grid); }
+    .sheet-wrap > .master-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--text-muted) 8%, transparent); }
+    .sheet-wrap > .master-table td:nth-child(3) { border-top: 1px dashed var(--sheet-grid); padding-top: var(--space-20); margin-top: var(--space-20); }
+    .sheet-wrap > .master-table tfoot tr { border-top: 2px solid var(--accent-color); background: color-mix(in srgb, var(--accent-color) 18%, var(--bg-card)); }
+}
+@media print {
+    #printableArea .sheet-wrap { border-color: #64748b; }
+    #printableArea .sheet-wrap > .sheet-table:not(.sheet-kpi) th,
+    #printableArea .sheet-wrap > .sheet-table:not(.sheet-kpi) td { border: 1px solid #64748b !important; }
+    #printableArea .sheet-wrap > .sheet-table:not(.sheet-kpi) thead th { background: #e2e8f0 !important; color: #0f172a !important; border-bottom: 2px solid #0f172a !important; }
+    #printableArea .sheet-wrap > .sheet-table:not(.sheet-kpi) tfoot td { background: #f1f5f9 !important; border-top: 2px solid #0f172a !important; }
 }
