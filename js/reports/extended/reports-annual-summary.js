@@ -132,7 +132,7 @@ function buildAnnualSummaryReport(year = '', now = null) {
         const future = key > currentKey;
         const monthLabel = monthKeyToLabel(key);
         if (future) {
-            rows.push({ key, label: monthLabel, future: true, dueCents: 0, paidCents: 0, pct: null, expenseCents: 0, netCents: 0, outstandingCents: 0 });
+            rows.push({ key, label: monthLabel, future: true, dueCents: 0, paidCents: 0, priorCents: 0, subscriptionCents: 0, pct: null, expenseCents: 0, netCents: 0, outstandingCents: 0 });
             continue;
         }
         // المستحق والمحصّل والمتبقي يحسبان لكل مقيم على حدة بنفس قاعدة
@@ -140,6 +140,7 @@ function buildAnnualSummaryReport(year = '', now = null) {
         // تُنسب لشهر تسويتها، وزيادة مقيم لا تغطي متأخرات مقيم آخر.
         let dueCents = 0;
         let paidCents = 0;
+        let priorCents = 0;
         let outstandingCents = 0;
         residents.forEach(resident => {
             if (typeof isResidentActiveInMonth === 'function' && !isResidentActiveInMonth(resident, key)) return;
@@ -152,6 +153,13 @@ function buildAnnualSummaryReport(year = '', now = null) {
                         (typeof getIncomePurposeFormCode === 'function' ? getIncomePurposeFormCode(payment.purposeCode) : 'subscription') === 'subscription' &&
                         toCents(payment.amount) > 0)
                     .reduce((sum, payment) => sum + toCents(payment.amount), 0);
+            // Display split only: the carried prior balance is already inside residentPaidCents (it counts toward the due).
+            if (typeof getMonthlyDuePaidAmount === 'function') {
+                if (typeof getPriorBalanceAmountForMonth !== 'function') {
+                    throw new Error('getPriorBalanceAmountForMonth is missing: the annual summary cannot split the prior balance');
+                }
+                priorCents += toCents(getPriorBalanceAmountForMonth(resident.id, monthLabel));
+            }
             dueCents += residentDueCents;
             paidCents += residentPaidCents;
             outstandingCents += Math.max(0, residentDueCents - residentPaidCents);
@@ -165,6 +173,8 @@ function buildAnnualSummaryReport(year = '', now = null) {
             future: false,
             dueCents,
             paidCents,
+            priorCents,
+            subscriptionCents: paidCents - priorCents,
             pct: dueCents > 0 ? Math.min(100, Math.round((paidCents / dueCents) * 100)) : null,
             expenseCents,
             netCents: paidCents - expenseCents,
@@ -175,11 +185,13 @@ function buildAnnualSummaryReport(year = '', now = null) {
     const totals = past.reduce((acc, row) => {
         acc.dueCents += row.dueCents;
         acc.paidCents += row.paidCents;
+        acc.priorCents += row.priorCents;
+        acc.subscriptionCents += row.subscriptionCents;
         acc.expenseCents += row.expenseCents;
         acc.netCents += row.netCents;
         acc.outstandingCents += row.outstandingCents;
         return acc;
-    }, { dueCents: 0, paidCents: 0, expenseCents: 0, netCents: 0, outstandingCents: 0 });
+    }, { dueCents: 0, paidCents: 0, priorCents: 0, subscriptionCents: 0, expenseCents: 0, netCents: 0, outstandingCents: 0 });
     const judged = past.filter(row => row.dueCents > 0);
     const avgPct = judged.length
         ? Math.round(judged.reduce((sum, row) => sum + (row.pct || 0), 0) / judged.length)
@@ -190,9 +202,10 @@ function buildAnnualSummaryReport(year = '', now = null) {
 function annualSummaryStatItems(report) {
     const money = cents => fmtMoney(cents / 100);
     return [
-        { label: 'اشتراكات مسدّدة في السنة', text: money(report.totals.paidCents) },
+        { label: 'اشتراكات مسدّدة في السنة', text: money(report.totals.subscriptionCents) },
+        { label: 'رصيد سابق محتسب', text: money(report.totals.priorCents) },
         { label: 'مصروفات السنة', text: money(report.totals.expenseCents) },
-        { label: 'اشتراكات − مصروفات (مش صافي الخزنة)', text: money(report.totals.netCents), tone: report.totals.netCents < 0 ? 'rose' : 'emerald' },
+        { label: 'المسدّد − مصروفات (مش صافي الخزنة)', text: money(report.totals.netCents), tone: report.totals.netCents < 0 ? 'rose' : 'emerald' },
         { label: 'متوسط نسبة التحصيل', text: report.avgPct === null ? '—' : fmtNum(report.avgPct) + '%', tone: 'amber' },
         { label: 'المتبقي من المستحق', text: money(report.totals.outstandingCents) }
     ];
@@ -202,17 +215,20 @@ function renderAnnualSummaryHtml(report) {
     const stats = renderReportStatTiles(annualSummaryStatItems(report), true);
     const money = cents => fmtMoney(cents / 100);
     const rows = report.rows.map(row => row.future
-        ? [esc(displayMonth(row.label)), '—', '—', '—', '—', '—', '—']
+        ? [esc(displayMonth(row.label)), '—', '—', '—', '—', '—', '—', '—', '—']
         : [
             esc(displayMonth(row.label)),
             money(row.dueCents),
+            money(row.subscriptionCents),
+            money(row.priorCents),
             money(row.paidCents),
             row.pct === null ? '—' : '<span class="sheet-amber">' + fmtNum(row.pct) + '%</span>',
             money(row.expenseCents),
             '<span class="' + (row.netCents < 0 ? 'sheet-negative' : 'sheet-positive') + '">' + money(row.netCents) + '</span>',
             money(row.outstandingCents)
         ]);
-    const foot = ['إجمالي ' + esc(displayMonth(report.year)), money(report.totals.dueCents), money(report.totals.paidCents),
+    const foot = ['إجمالي ' + esc(displayMonth(report.year)), money(report.totals.dueCents),
+        money(report.totals.subscriptionCents), money(report.totals.priorCents), money(report.totals.paidCents),
         report.avgPct === null ? '—' : fmtNum(report.avgPct) + '%',
         money(report.totals.expenseCents), money(report.totals.netCents), money(report.totals.outstandingCents)];
     const hasChartData = report.rows.some(row => !row.future && row.paidCents > 0);
@@ -223,21 +239,22 @@ function renderAnnualSummaryHtml(report) {
             fmtNum(report.monthCount) + ' شهر محسوب • متوسط التحصيل ' + (report.avgPct === null ? '—' : fmtNum(report.avgPct) + '%')
         ]),
         stats,
-        renderSheetBlock('السنة شهرًا بشهر', ['الشهر', 'المستحق', 'الاشتراكات المسدّدة', 'نسبة التحصيل', 'المصروفات', 'اشتراكات − مصروفات', 'المتبقي'], rows, {
+        renderSheetBlock('السنة شهرًا بشهر', ['الشهر', 'المستحق', 'الاشتراكات المسدّدة', 'رصيد سابق محتسب', 'إجمالي المسدّد', 'نسبة التحصيل', 'المصروفات', 'المسدّد − مصروفات', 'المتبقي'], rows, {
             empty: 'لا توجد بيانات لهذه السنة.',
-            numeric: [1, 2, 3, 4, 5, 6], tableClass: 'statement-table',
+            numeric: [1, 2, 3, 4, 5, 6, 7, 8], tableClass: 'statement-table',
             foot
         }),
         renderChartFoldContainer('annualSummaryChartContainer', 'التصور البياني - التحصيل الشهري خلال السنة', {
             hasData: hasChartData,
             empty: 'لا توجد تحصيلات هذه السنة لعرض الرسم.',
             summary: hasChartData ? [
-                { label: 'اشتراكات − مصروفات', cents: report.totals.netCents, tone: report.totals.netCents < 0 ? 'rose' : 'emerald' },
-                { label: 'اشتراكات مسدّدة في السنة', cents: report.totals.paidCents }
+                { label: 'المسدّد − مصروفات', cents: report.totals.netCents, tone: report.totals.netCents < 0 ? 'rose' : 'emerald' },
+                { label: 'اشتراكات مسدّدة في السنة', cents: report.totals.subscriptionCents },
+                { label: 'رصيد سابق محتسب', cents: report.totals.priorCents }
             ] : []
         }),
         renderReportNotes([
-            '<p>المستحق من اشتراكات الشقق النشطة كل شهر، والمحصّل من التحصيلات الموجبة المسجلة على شهر الاستحقاق (اشتراكات وتسويات). المتبقي يجمع متأخرات كل شقة على حدة. العمود الأخير = الاشتراكات المسدّدة − المصروفات، وهو ليس صافي الخزنة (صافي الخزنة في «تقرير الخزنة الرئيسي»). الأشهر التي لم تحل تظهر بشرطات ولا تدخل المتوسط.</p>'
+            '<p>المستحق من اشتراكات الشقق النشطة كل شهر، والمحصّل من التحصيلات الموجبة المسجلة على شهر الاستحقاق (اشتراكات وتسويات). المتبقي يجمع متأخرات كل شقة على حدة. «رصيد سابق محتسب» مبلغ مرحّل من قبل ويُحسب من المستحق دون أن يدخل الخزنة، و«إجمالي المسدّد» = الاشتراكات المسدّدة + الرصيد السابق. العمود الأخير = إجمالي المسدّد − المصروفات، وهو ليس صافي الخزنة (صافي الخزنة في «تقرير الخزنة الرئيسي»).</p>'
         ])
     ].join('');
 }
@@ -297,16 +314,18 @@ function printAnnualSummaryReport() {
 }
 
 function annualSummaryCsvRows(report) {
-    const rows = [['الشهر', 'المستحق', 'الاشتراكات المسدّدة', 'نسبة التحصيل %', 'المصروفات', 'اشتراكات − مصروفات', 'المتبقي']];
+    const rows = [['الشهر', 'المستحق', 'الاشتراكات المسدّدة', 'رصيد سابق محتسب', 'إجمالي المسدّد', 'نسبة التحصيل %', 'المصروفات', 'المسدّد − مصروفات', 'المتبقي']];
     const money = cents => (cents / 100).toFixed(2);
     report.rows.forEach(row => {
         if (row.future) {
-            rows.push([row.label, '', '', '', '', '', '']);
+            rows.push([row.label, '', '', '', '', '', '', '', '']);
             return;
         }
         rows.push([
             row.label,
             money(row.dueCents),
+            money(row.subscriptionCents),
+            money(row.priorCents),
             money(row.paidCents),
             row.pct === null ? '' : String(row.pct),
             money(row.expenseCents),
@@ -314,7 +333,8 @@ function annualSummaryCsvRows(report) {
             money(row.outstandingCents)
         ]);
     });
-    rows.push(['إجمالي ' + report.year, money(report.totals.dueCents), money(report.totals.paidCents),
+    rows.push(['إجمالي ' + report.year, money(report.totals.dueCents),
+        money(report.totals.subscriptionCents), money(report.totals.priorCents), money(report.totals.paidCents),
         report.avgPct === null ? '' : String(report.avgPct),
         money(report.totals.expenseCents), money(report.totals.netCents), money(report.totals.outstandingCents)]);
     return rows;

@@ -58,7 +58,7 @@ function load() {
             state, REPORT_BASIS, clearReportModelCache,
             buildCashFlowReport, buildPeriodReport, buildLandlordReportModel, buildExpensesReport,
             buildPaymentMethodsReport, buildExpenseVarianceReport, buildCashboxForecastReport, buildAnnualSummaryReport,
-            renderReportHeader, renderCashFlowHtml, renderAnnualSummaryHtml, renderCashboxForecastHtml, renderPeriodReportHtml
+            renderReportHeader, renderCashFlowHtml, renderAnnualSummaryHtml, annualSummaryCsvRows, renderCashboxForecastHtml, renderPeriodReportHtml
         })`,
         sandbox,
         { filename: 'report-basis-guard.js' }
@@ -242,4 +242,35 @@ test('cash forecast: a subscription paid into the development fund does not rais
         'main balance ' + after.endBalanceCents + ' vs ' + before.endBalanceCents);
     // It would have been 3 months x 300 x 0.667 = 600 higher before the fix; make sure we are not near that.
     assert.ok(after.endBalanceCents < before.endBalanceCents + 10000);
+});
+
+test('annual summary: the carried prior balance gets its own line and no total moves', () => {
+    const api = load();
+    seed(api.state);
+    const now = new Date('2024-04-10T12:00:00');
+    api.clearReportModelCache();
+    const without = api.buildAnnualSummaryReport('2024', now);
+    api.state.adjustments = [{ id: 'p1', residentId: 'r1', kind: 'prior_balance', amount: 50, effectiveMonth: '2024-02-01', reason: 'x' }];
+    api.clearReportModelCache();
+    const withPrior = api.buildAnnualSummaryReport('2024', now);
+    const feb0 = without.rows.find(row => row.key === '2024-02-01');
+    const feb = withPrior.rows.find(row => row.key === '2024-02-01');
+    // Before the split the prior balance was inside collected, so total collected is the old number plus 50.
+    assert.equal(feb.paidCents, feb0.paidCents + 5000);
+    assert.equal(feb.priorCents, 5000);
+    assert.equal(feb.subscriptionCents, feb0.paidCents, 'the subscriptions line is the pure subscriptions figure');
+    assert.equal(feb.subscriptionCents + feb.priorCents, feb.paidCents);
+    assert.equal(feb.netCents, feb.paidCents - feb.expenseCents, 'net is still total collected minus expenses');
+    assert.equal(feb.outstandingCents, feb0.outstandingCents - Math.min(5000, feb0.outstandingCents), 'outstanding unchanged by the display split');
+    assert.equal(withPrior.totals.paidCents, withPrior.totals.subscriptionCents + withPrior.totals.priorCents);
+    assert.equal(without.totals.priorCents, 0);
+    const csv = api.annualSummaryCsvRows(withPrior);
+    const header = csv[0];
+    const febRow = csv.find(row => row[0] === 'فبراير 2024');
+    const col = name => header.indexOf(name);
+    assert.equal(febRow[col('رصيد سابق محتسب')], '50.00');
+    assert.equal(febRow[col('الاشتراكات المسدّدة')], (feb.subscriptionCents / 100).toFixed(2));
+    assert.equal(febRow[col('إجمالي المسدّد')], (feb.paidCents / 100).toFixed(2));
+    const html = api.renderAnnualSummaryHtml(withPrior);
+    assert.ok(html.includes('رصيد سابق محتسب') && html.includes('إجمالي المسدّد'));
 });
