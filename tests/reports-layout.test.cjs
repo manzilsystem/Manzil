@@ -112,7 +112,7 @@ test('reports section has a calm card index with search, categories and unified 
     assert.match(reports, /window\.clearReportIndexSearch = clearReportIndexSearch/);
 
     const titles = [...reportTab.matchAll(/<span class="report-card-line"><b>([^<]+)<\/b>/g)].map(match => match[1]);
-    assert.deepEqual(titles, ['الملخص المالي الشهري', 'تقرير الفترة', 'تحليل التدفق النقدي', 'تحليل المصروفات', 'انحراف المصروفات', 'توزيع طرق الدفع', 'منحنى التحصيل', 'الملخص السنوي', 'توقعات الخزنة',
+    assert.deepEqual(titles, ['الملخص المالي الشهري', 'تقرير الفترة', 'تقرير الخزنة الرئيسي', 'تحليل المصروفات', 'انحراف المصروفات', 'توزيع طرق الدفع', 'منحنى التحصيل', 'الملخص السنوي', 'توقعات الخزنة',
         'كشف حساب المالك', 'تقرير أداء الشقق', 'تقرير المتأخرات', 'سلوك السداد', 'تقرير الإعفاءات والتخفيضات', 'مراجعة الإقفال الشهري', 'سجل العمليات والتدقيق']);
     assert.deepEqual([...reportTab.matchAll(/<h3>([^<]+)<\/h3>/g)].map(match => match[1]), ['الملخص المالي', 'الملاك والوحدات', 'المراجعة والرقابة']);
     assert.deepEqual([...reportTab.matchAll(/<span class="report-index-badge">([^<]+)<\/span>/g)].map(match => match[1]),
@@ -348,7 +348,7 @@ test('the single report stage keeps guided steps and a live output status', () =
 });
 
 test('every open panel carries the exact index title and exposes its active filters', () => {
-    const expectedTitles = ['الملخص المالي الشهري', 'تقرير الفترة', 'تحليل التدفق النقدي', 'تحليل المصروفات',
+    const expectedTitles = ['الملخص المالي الشهري', 'تقرير الفترة', 'تقرير الخزنة الرئيسي', 'تحليل المصروفات',
         'تقرير الإعفاءات والتخفيضات', 'كشف حساب المالك', 'تقرير أداء الشقق', 'سلوك السداد لكل مالك', 'انحراف المصروفات', 'توزيع طرق الدفع', 'منحنى التحصيل', 'الملخص السنوي', 'توقعات الخزنة', 'مراجعة الإقفال الشهري',
         'تقرير المتأخرات', 'سجل العمليات والتدقيق'];
     const panelTitles = [...reportTab.matchAll(/<[^>]+class="report-card-title"[^>]*>([^<]+)</g)].map(match => match[1]);

@@ -1508,7 +1508,7 @@ test('the grouped index keeps every report, description and open action', async 
     const expected = {
       landlord: { title: 'الملخص المالي الشهري', badge: 'شهري', icon: 'fa-file-invoice-dollar' },
       period: { title: 'تقرير الفترة', badge: 'فترة', icon: 'fa-calendar-days' },
-      cashflow: { title: 'تحليل التدفق النقدي', badge: 'تحليل', icon: 'fa-chart-line' },
+      cashflow: { title: 'تقرير الخزنة الرئيسي', badge: 'تحليل', icon: 'fa-chart-line' },
       expenses: { title: 'تحليل المصروفات', badge: 'تحليل', icon: 'fa-chart-pie' },
       statement: { title: 'كشف حساب المالك', badge: 'كشف', icon: 'fa-file-invoice' },
       apartments: { title: 'تقرير أداء الشقق', badge: 'أداء', icon: 'fa-building' },
@@ -1660,11 +1660,12 @@ test('cash flow report previews months and exports csv', async ({ page }) => {
     await page.locator('#cashFlowPanel').getByRole('button', { name: 'معاينة', exact: true }).click();
 
     const preview = page.locator('#cashFlowPreview');
-    await expect(preview).toContainText('تقرير التدفق النقدي');
+    await expect(preview).toContainText('تقرير الخزنة الرئيسي');
     await expect(preview).toContainText('يناير ٢٠٢٤ – فبراير ٢٠٢٤');
-    await expectKpi(preview, 'إجمالي التحصيل', '1,000 ج.م');
+    await expectKpi(preview, 'دخل لي كام (كل المدفوعات)', '1,000 ج.م');
     await expect(preview).toContainText('٩٠٠ ج.م');
-    await expect(preview.locator('table.statement-table tbody tr')).toHaveCount(2);
+    await expect(preview.locator('.report-block', { hasText: 'الحركة شهرًا بشهر' }).locator('table.statement-table tbody tr')).toHaveCount(2);
+    await expect(preview.locator('.report-block', { hasText: 'المدفوعات: من دفع وكام' }).locator('tbody tr')).toHaveCount(2);
     await showReportChart(page, 'cashFlowChart');
     await expect(page.locator('#cashFlowExportBtn')).toBeEnabled();
     await expect(page.locator('#cashFlowPrintBtn')).toBeEnabled();
@@ -1744,13 +1745,19 @@ test('a fresh extended preview survives an unrelated full render', async ({ page
 test('report tables are ruled, striped and readable', async ({ page }) => {
     await openReports(page);
     await openReportPanel(page, 'cashflow');
+    // The default period (last 6 months) has no seeded payments, so the master tables would be empty.
+    // Aim at the seeded يناير/فبراير 2024 range and read the monthly-movement table, which then has real rows.
+    await page.locator('#cashFlowFrom').selectOption('يناير 2024');
+    await page.locator('#cashFlowTo').selectOption('فبراير 2024');
     await page.locator('#cashFlowPanel').getByRole('button', { name: 'معاينة', exact: true }).click();
     await expect(page.locator('#cashFlowExportBtn')).toBeEnabled();
+    await expect(page.locator('#cashFlowPreview .report-block', { hasText: 'الحركة شهرًا بشهر' }).locator('table.statement-table tbody tr')).toHaveCount(2);
 
     const styles = await page.evaluate(() => {
         const preview = document.getElementById('cashFlowPreview');
         const flow = preview.querySelector('.report-preview-flow');
-        const table = preview.querySelector('table.statement-table');
+        const block = [...preview.querySelectorAll('.report-block')].find(b => b.textContent.includes('الحركة شهرًا بشهر'));
+        const table = block.querySelector('table.statement-table');
         const rows = [...table.querySelectorAll('tbody tr')];
         const cs = el => getComputedStyle(el);
         // On phones 5+ column tables are cards: the rule lives on each row card and the striping is replaced by the card gap.

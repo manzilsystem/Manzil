@@ -968,7 +968,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .report-section-jump {
     max-width: 100%; padding: var(--space-45) var(--space-75); border: 1px solid var(--border-color); border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--bg-input) 58%, transparent); color: var(--text-muted);
-    font-size: var(--font-75); font-weight: var(--weight-800); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: var(--font-75); font-weight: var(--weight-800); overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important;
     transition: color var(--motion-160) var(--ease-standard), border-color var(--motion-160) var(--ease-standard), background-color var(--motion-160) var(--ease-standard), transform var(--motion-160) var(--ease-standard);
 }
 .report-section-jump:hover { color: var(--text-main); border-color: var(--report-tone, var(--accent-color)); transform: translateY(-1px); }
@@ -1041,7 +1041,7 @@ nav[aria-label="التنقل الرئيسي"] .tab-btn span { white-space: nowra
 .tab-btn.active { color: var(--accent-color); font-weight: var(--weight-800); background: color-mix(in srgb, var(--accent-color) 14%, transparent); }
 .tab-btn:hover { background: color-mix(in srgb, var(--accent-color) 8%, transparent); }
 .tab-btn.active i { transform: scale(1.15); transition: transform var(--motion-200); }
-#headerBuildingTitle { max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#headerBuildingTitle { max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; }
 header .container > div:last-child button:not(.owner-theme-btn) { min-width: 40px; }
 #cashFlowChartContainer > div { min-width: 0; }
 .quick-action {
@@ -1336,6 +1336,8 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     body.print-cash-forecast #cashForecastPanel .report-table-wrap { overflow: visible !important; }
     /* Long reports flow across pages; only whole blocks and rows stay together */
     #printableArea .report-block, #printableArea .statement-table tr { break-inside: avoid; }
+    body.print-cashflow #cashFlowPanel .report-block { break-inside: auto; }
+    body.print-cashflow #cashFlowPanel .report-block-title { break-after: avoid; }
     #printableArea .statement-table thead { display: table-header-group; }
     button { display: none !important; }
 }
@@ -5875,3 +5877,50 @@ html:has(> body[data-theme="light"]) { color-scheme: light; }
 /* Offline banner (audit M6): in flow and sticky above the app header; the header sits below it. */
 #offlineBanner { position: sticky; top: 0; z-index: var(--z-dropdown); padding: var(--space-50) var(--space-75); text-align: center; font-size: var(--font-80, .8rem); font-weight: var(--weight-700); line-height: var(--leading-150); background: #fde68a; color: #451a03; overflow-wrap: anywhere; }
 body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); }
+
+/* Master cash report: on phones every payment/expense is exactly two lines (date + name + amount, then the detail line). */
+@media screen and (max-width: 639.98px) {
+    #cashFlowPanel .report-preview { padding-inline: var(--space-40); }
+    #cashFlowPanel .report-block { padding-inline: var(--space-30); }
+    .master-table thead { display: none; }
+    .master-table, .master-table tbody, .master-table tfoot { display: block; width: 100%; }
+    .master-table tbody tr, .master-table tfoot tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "date main amount" "sub sub sub"; column-gap: var(--space-70); align-items: baseline; padding: var(--space-55) var(--space-70); border-bottom: 1px solid var(--border-color); }
+    .master-table td { display: block; padding: var(--space-none); border: 0; min-width: 0; }
+    .master-table td:nth-child(1) { grid-area: date; white-space: nowrap !important; font-size: var(--font-70); color: var(--text-muted); }
+    .master-table td:nth-child(2) { grid-area: main; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; font-weight: var(--weight-700); }
+    .master-table td:nth-child(3) { grid-area: sub; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; font-size: var(--font-70); color: var(--text-muted); }
+    .master-table td:nth-child(4) { grid-area: amount; white-space: nowrap !important; text-align: left; }
+    .master-table tfoot tr { grid-template-areas: "date main amount"; }
+    .master-table tfoot td:nth-child(3) { display: none; }
+}
+
+/* Excel-style grid for every report table: a line on every column and row, and a header row that reads as a header. */
+.sheet-wrap { --sheet-grid: color-mix(in srgb, var(--text-muted) 48%, var(--bg-card)); border-color: var(--sheet-grid); }
+.sheet-wrap > .sheet-table:not(.sheet-kpi) { border-collapse: collapse; }
+.sheet-wrap > .sheet-table:not(.sheet-kpi) th,
+.sheet-wrap > .sheet-table:not(.sheet-kpi) td { border: 1px solid var(--sheet-grid); }
+.sheet-wrap > .sheet-table:not(.sheet-kpi) thead th { border-bottom: 2px solid color-mix(in srgb, var(--text-muted) 80%, var(--bg-card)); background: color-mix(in srgb, var(--text-muted) 17%, var(--bg-card)); color: var(--text-main); font-weight: var(--weight-800); text-align: center; }
+.sheet-wrap > .sheet-table:not(.sheet-kpi) tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--text-muted) 4%, transparent); }
+.sheet-wrap > .sheet-table:not(.sheet-kpi) tfoot td { border-top: 2px solid var(--accent-color); background: color-mix(in srgb, var(--accent-color) 8%, var(--bg-card)); color: var(--text-main); }
+.sheet-wrap > .sheet-table:not(.sheet-kpi) tfoot td:first-child { color: var(--text-main); }
+.sheet-wrap > .sheet-table:not(.sheet-kpi) tbody tr:last-child td { border-bottom: 1px solid var(--sheet-grid); }
+@media screen and (max-width: 639.98px) {
+    /* Stacked phone rows: no cell boxes, but a clear line between rows. */
+    .sheet-cards > .sheet-table:not(.sheet-kpi) th,
+    .sheet-cards > .sheet-table:not(.sheet-kpi) td { border: 0; background: transparent; }
+    .sheet-cards > .sheet-table:not(.sheet-kpi) tbody tr { border: 1px solid var(--sheet-grid); }
+    .sheet-wrap > .master-table th,
+    .sheet-wrap > .master-table td { border: 0 !important; background: transparent !important; }
+    .sheet-wrap > .master-table tbody tr,
+    .sheet-wrap > .master-table tfoot tr { border-bottom: 1px solid var(--sheet-grid); }
+    .sheet-wrap > .master-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--text-muted) 4%, transparent); }
+    .sheet-wrap > .master-table td:nth-child(3) { border-top: 1px dashed var(--sheet-grid); padding-top: var(--space-20); margin-top: var(--space-20); }
+    .sheet-wrap > .master-table tfoot tr { border-top: 2px solid var(--accent-color); background: color-mix(in srgb, var(--accent-color) 8%, var(--bg-card)); }
+}
+@media print {
+    #printableArea .sheet-wrap { border-color: #64748b; }
+    #printableArea .sheet-wrap > .sheet-table:not(.sheet-kpi) th,
+    #printableArea .sheet-wrap > .sheet-table:not(.sheet-kpi) td { border: 1px solid #64748b !important; }
+    #printableArea .sheet-wrap > .sheet-table:not(.sheet-kpi) thead th { background: #e2e8f0 !important; color: #0f172a !important; border-bottom: 2px solid #0f172a !important; }
+    #printableArea .sheet-wrap > .sheet-table:not(.sheet-kpi) tfoot td { background: #f1f5f9 !important; border-top: 2px solid #0f172a !important; }
+}
