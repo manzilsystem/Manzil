@@ -8,7 +8,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const migration = read('supabase/migrations/20261201070000_backup_stale_notification.sql');
 
 test('backup_stale is written by a function that decides staleness from the backup catalog', () => {
-    assert.match(migration, /create or replace function public\.notify_backup_stale_if_needed\(p_max_hours integer default 26\)/);
+    assert.match(migration, /create or replace function public\.notify_backup_stale_if_needed\(p_max_hours integer default 30\)/);
     assert.match(migration, /select max\(created_at\) into v_last from public\.backup_catalog/);
     assert.match(migration, /v_last > now\(\) - make_interval\(hours => p_max_hours\)\s*then\s*return 0/);
     assert.match(migration, /kind[\s\S]*'backup_stale'/);

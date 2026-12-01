@@ -1,4 +1,4 @@
--- Threshold 26h = 24h plus allowance for GitHub scheduling delay (decided by the owner).
+-- Threshold 30h, the same as the freshness guard and the settings screen: GitHub scheduling delays of 5-9h happen, and a false alarm teaches managers to ignore the real one.
 -- backup_stale notifications. The kind existed in the notifications check
 -- constraint but nothing wrote it. This function writes it when the newest
 -- registered backup is older than p_max_hours (or there is none).
@@ -9,7 +9,7 @@
 -- It decides staleness from backup_catalog itself, so a caller cannot invent an alert.
 -- One notification per building per Cairo day (the dedupe key keeps repeats out).
 -- No change to backup retention.
-create or replace function public.notify_backup_stale_if_needed(p_max_hours integer default 26)
+create or replace function public.notify_backup_stale_if_needed(p_max_hours integer default 30)
 returns integer
 language plpgsql
 security definer
@@ -22,7 +22,7 @@ declare
     v_body text;
 begin
     if p_max_hours is null or p_max_hours < 1 then
-        p_max_hours := 26;
+        p_max_hours := 30;
     end if;
 
     select max(created_at) into v_last from public.backup_catalog;
