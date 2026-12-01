@@ -998,6 +998,28 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 [data-report-nav="collectionCurve"] { --report-tone-source: var(--state-info); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); --report-glyph: '14'; }
 [data-report-nav="annualSummary"] { --report-tone-source: var(--state-warning); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); --report-glyph: '15'; }
 [data-report-nav="cashForecast"] { --report-tone-source: var(--state-danger); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); --report-glyph: '16'; }
+[data-report-nav="ownerStatements"] { --report-tone-source: var(--state-success); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); --report-glyph: '17'; }
+/* Owner statements: one card per owner on screen, one page per owner in print and export */
+.owner-statement-page { display: flex; flex-direction: column; gap: var(--space-85); padding: var(--space-85); border: 1px solid var(--border-color); border-radius: var(--radius-lg); min-width: 0; }
+.owner-statement-page > .report-preview-header { text-align: start; }
+.owner-cell-name { display: block; font-weight: var(--weight-800); }
+.owner-cell-sub { display: block; font-size: var(--font-68); color: var(--text-muted); white-space: normal; }
+.owner-basis-line { margin: var(--space-85) var(--space-none) var(--space-none); color: var(--text-muted); font-size: var(--font-72); line-height: var(--leading-135); }
+.owner-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-65); }
+.owner-kpi { display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: var(--space-30); min-width: 0; padding: var(--space-70) var(--space-85); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-card) 55%, var(--bg-input)); }
+.owner-kpi-label { display: block; color: var(--text-muted); font-size: var(--font-72); font-weight: var(--weight-700); line-height: var(--leading-135); overflow-wrap: anywhere; }
+.owner-kpi-value { display: block; font-size: var(--font-100); font-weight: var(--weight-900); line-height: var(--leading-135); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.owner-kpi-sub { display: block; color: var(--text-muted); font-size: var(--font-68); }
+@media (min-width: 700px) { .owner-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+    .owner-statements-flow .sheet-wrap table { width: 100%; table-layout: fixed; }
+    .owner-statements-flow .sheet-wrap th, .owner-statements-flow .sheet-wrap td { padding: 5px 2px; font-size: 10.5px; white-space: normal; word-break: break-word; text-align: center; }
+    .owner-statements-flow .sheet-wrap th { font-size: 10px; white-space: nowrap; word-break: normal; padding-inline: 2px; }
+    .owner-statements-flow .sheet-wrap td .sheet-positive, .owner-statements-flow .sheet-wrap td .sheet-negative { white-space: nowrap; }
+    .owner-statements-cover .sheet-wrap th:first-child, .owner-statements-cover .sheet-wrap td:first-child { width: 33%; text-align: start; }
+}
+}
+.owner-statement-flag { margin: var(--space-none); font-size: var(--font-70); font-weight: var(--weight-800); color: var(--state-warning); }
 .report-view-steps { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-55); }
 .report-view-step {
     padding: var(--space-none) var(--space-none) var(--space-15); border: 0; border-bottom: 1px solid transparent; border-radius: var(--radius-none);
@@ -1154,9 +1176,11 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 @keyframes fadeIn { from { opacity: var(--opacity-0); transform: scale(.95); } to { opacity: var(--opacity-100); transform: scale(1); } }
 .animate-fadeIn { animation: fadeIn .2s ease; }
 
-@media (max-width: 640px) {
+@media screen and (max-width: 640px) {
     body { padding-bottom: calc(var(--space-600) + env(safe-area-inset-bottom)); }
     body.owner-mode { padding-bottom: var(--space-100); }
+    /* Room under the last card so the doorman's figure never rests on top of it at the end of the page */
+    body:not(.owner-mode) main#printableArea { padding-bottom: calc(var(--space-600) + var(--space-200)); }
     button:not(.tab-btn) { min-height: 44px; }
     header .container { gap: var(--space-50); }
     header .container > div:last-child { gap: var(--space-25); }
@@ -1316,6 +1340,30 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     body.print-cash-forecast #printableArea > section:not(#tab-reports) { display: none !important; }
     body.print-cash-forecast #tab-reports > :not(#cashForecastPanel) { display: none !important; }
     body.print-cash-forecast #cashForecastPanel { padding: var(--space-none) !important; border: 0 !important; background: var(--print-bg) !important; box-shadow: none !important; }
+    body.print-owner-statements #printableArea > section:not(#tab-reports) { display: none !important; }
+    body.print-owner-statements #tab-reports > :not(#ownerStatementsPanel) { display: none !important; }
+    body.print-owner-statements #ownerStatementsPanel { padding: var(--space-none) !important; border: 0 !important; background: var(--print-bg) !important; box-shadow: none !important; }
+    body.print-owner-statements #ownerStatementsPanel .statement-table th,
+    body.print-owner-statements #ownerStatementsPanel .statement-table td { border-color: var(--print-line) !important; }
+    body.print-owner-statements #ownerStatementsPanel .report-table-wrap { overflow: visible !important; }
+    body.print-owner-statements .owner-statements-cover .report-block { break-inside: auto !important; page-break-inside: auto !important; }
+    body.print-owner-statements .owner-statements-flow .sheet-wrap { max-height: none !important; overflow: visible !important; }
+    body.print-owner-statements .owner-statements-cover td, body.print-owner-statements .owner-statements-cover th { padding-block: var(--space-none) !important; font-size: 8pt !important; line-height: var(--leading-135) !important; white-space: nowrap !important; }
+    body.print-owner-statements .owner-statements-cover td:first-child { width: 62% !important; white-space: nowrap !important; }
+    body.print-owner-statements .owner-statements-cover .owner-statements-notes, body.print-owner-statements .owner-statements-cover .report-notes { font-size: 8pt !important; }
+    body.print-owner-statements .owner-statements-cover .owner-cell-name, body.print-owner-statements .owner-statements-cover .owner-cell-sub { display: inline !important; }
+    body.print-owner-statements .owner-statements-cover .owner-cell-sub { font-size: 8pt !important; margin-inline-start: 6px; }
+    body.print-owner-statements .owner-basis-line { margin-top: 10px !important; font-size: 8.5pt !important; color: var(--print-muted) !important; }
+    body.print-owner-statements .owner-statements-flow .sheet-table td, body.print-owner-statements .owner-statements-flow .sheet-table th { text-align: start !important; padding-inline: 6px !important; }
+    body.print-owner-statements .owner-statements-flow tfoot td { color: var(--print-ink) !important; font-weight: var(--weight-800) !important; }
+    body.print-owner-statements .owner-statements-cover tr { break-inside: avoid; }
+    body.print-owner-statements .owner-kpis { grid-template-columns: repeat(4, 1fr) !important; }
+    body.print-owner-statements .owner-kpi { background: var(--print-bg) !important; border-color: var(--print-line) !important; }
+    body.print-owner-statements .owner-kpi-label, body.print-owner-statements .owner-kpi-sub { color: var(--print-muted) !important; }
+    body.print-owner-statements .owner-statement-page { break-before: page; page-break-before: always; padding: var(--space-none); border: 0; }
+    body.print-owner-statements .owner-statement-page .report-block { break-inside: auto; }
+    body.print-owner-statements .owner-statement-page .report-block-title { break-after: avoid; }
+    body.print-owner-statements #printableArea .owner-statement-page .report-preview-header .report-preview-title { display: block !important; }
     body.print-cashflow #cashFlowPanel .statement-table th,
     body.print-cashflow #cashFlowPanel .statement-table td,
     body.print-apartments #apartmentsPanel .statement-table th,
@@ -5798,16 +5846,16 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 
 /* Phones: wide report tables (5+ columns) become one compact card per row. The export sheet keeps the real table. */
 @media screen and (max-width: 639.98px) {
-    body > :not([data-report-export-stage]) .sheet-cards { overflow-x: visible; border: 0; background: transparent; }
-    body > :not([data-report-export-stage]) .sheet-cards table, body > :not([data-report-export-stage]) .sheet-cards tbody, body > :not([data-report-export-stage]) .sheet-cards tfoot { display: block; width: 100%; }
-    body > :not([data-report-export-stage]) .sheet-cards thead { display: none; }
-    body > :not([data-report-export-stage]) .sheet-cards tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-30) var(--space-40); padding: var(--space-50); margin-bottom: var(--space-40); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 40%, transparent); }
-    body > :not([data-report-export-stage]) .sheet-cards td { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-none); border: 0; font-size: var(--font-72); white-space: normal; min-width: 0; }
-    body > :not([data-report-export-stage]) .sheet-cards td::before { content: attr(data-label); color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-500); }
-    body > :not([data-report-export-stage]) .sheet-cards td:first-child { grid-column: 1 / -1; font-size: var(--font-80); font-weight: var(--weight-700); }
-    body > :not([data-report-export-stage]) .sheet-cards td:first-child::before { display: none; }
-    body > :not([data-report-export-stage]) .sheet-cards td.sheet-empty { grid-column: 1 / -1; }
-    body > :not([data-report-export-stage]) .sheet-cards tfoot tr { border-color: var(--accent-color); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards { overflow-x: visible; border: 0; background: transparent; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards table, body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards tbody, body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards tfoot { display: block; width: 100%; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards thead { display: none; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-30) var(--space-40); padding: var(--space-50); margin-bottom: var(--space-40); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 40%, transparent); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-none); border: 0; font-size: var(--font-72); white-space: normal; min-width: 0; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td::before { content: attr(data-label); color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-500); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td:first-child { grid-column: 1 / -1; font-size: var(--font-80); font-weight: var(--weight-700); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td:first-child::before { display: none; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td.sheet-empty { grid-column: 1 / -1; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards tfoot tr { border-color: var(--accent-color); }
 }
 
 /* Phones: an open report panel is full of figures, so the doorman launcher steps aside until the manager returns to the report index. */
@@ -5817,8 +5865,8 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 
 /* Very narrow phones (360px): report tables tighten padding and type so 4-column tables never clip. Not applied to the export stage. */
 @media screen and (max-width: 380px) {
-    body > :not([data-report-export-stage]) .sheet-table th, body > :not([data-report-export-stage]) .sheet-table td { padding-inline: var(--space-30); font-size: var(--font-70); white-space: normal; }
-    body > :not([data-report-export-stage]) .sheet-table thead th { font-size: var(--font-65); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-table th, body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-table td { padding-inline: var(--space-30); font-size: var(--font-70); white-space: normal; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-table thead th { font-size: var(--font-65); }
 }
 
 /* Modals with a fixed action bar: body scrolls, footer stays visible */
@@ -5940,7 +5988,22 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .sheet-wrap > .master-table td:nth-child(3) { border-top: 1px dashed var(--sheet-grid); padding-top: var(--space-20); margin-top: var(--space-20); }
     .sheet-wrap > .master-table tfoot tr { border-top: 2px solid var(--accent-color); background: color-mix(in srgb, var(--accent-color) 8%, var(--bg-card)); }
 }
+/* Master cash report tables with a separate fund column: wide screens show type and fund as columns, phones fold the fund into a grey line under the type. */
+@media screen and (min-width: 640px) {
+    .sheet-table.master-table-fund .cell-sub-phone { display: none; }
+}
+@media screen and (max-width: 639.98px) {
+    .master-table.master-table-fund tbody tr, .master-table.master-table-fund tfoot tr { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "date main" "amount amount"; }
+    .master-table.master-table-fund td:nth-child(1) { grid-area: date; }
+    .master-table.master-table-fund td:nth-child(2) { grid-area: main; white-space: normal !important; }
+    .master-table.master-table-fund td:nth-child(3) { display: none; }
+    .master-table.master-table-fund td:nth-child(4) { grid-area: amount; white-space: nowrap !important; text-align: left; border-top: 1px dashed var(--sheet-grid); padding-top: var(--space-20); margin-top: var(--space-20); }
+    .master-table.master-table-fund tfoot tr { grid-template-areas: "date amount"; }
+    .master-table.master-table-fund tfoot td:nth-child(2) { display: none; }
+    .master-table.master-table-fund tfoot td:nth-child(4) { border-top: 0; padding-top: var(--space-none); margin-top: var(--space-none); }
+}
 @media print {
+    #printableArea .sheet-table.master-table-fund .cell-sub-phone { display: none !important; }
     #printableArea .sheet-wrap { border-color: #64748b; }
     #printableArea .sheet-wrap > .sheet-table:not(.sheet-kpi) th,
     #printableArea .sheet-wrap > .sheet-table:not(.sheet-kpi) td { border: 1px solid #64748b !important; }
@@ -5993,7 +6056,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 }
 
 /* Collection progress: neutral track that follows the theme, fill takes the status colour */
-.dashboard-progress-track { background: color-mix(in srgb, var(--text-muted) 28%, var(--bg-card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-muted) 75%, var(--bg-card)); }
+.dashboard-progress-track { background: color-mix(in srgb, var(--text-muted) 20%, var(--bg-card)); }
 .dashboard-progress-fill { background: var(--state-danger); }
 .dashboard-progress-fill[data-tone="success"] { background: var(--state-success); }
 .dashboard-progress-fill[data-tone="warning"] { background: var(--state-warning); }

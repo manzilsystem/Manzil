@@ -75,9 +75,9 @@ function setAuthModal(visible, message = '') {
     if (!modal) return;
     document.body.classList.toggle('session-locked', visible);
     document.body.classList.toggle('modal-open', visible);
-    modal.classList.toggle('hidden', !visible);
-    modal.classList.toggle('flex', visible);
-    modal.setAttribute('aria-hidden', String(!visible));
+    setModalVisibility(modal, visible);
+    // setModalVisibility derives modal-open from the open dialogs; the lock screen owns it while locked.
+    document.body.classList.toggle('modal-open', visible);
     const error = document.getElementById('pinErrorMsg');
     if (error) {
         error.textContent = message;
@@ -243,7 +243,7 @@ function attachResidentSubscriptionHistory(residents, rateRows = [], changeRows 
         if (!row?.resident_id || !row.effective_month) continue;
         const rates = ratesByResident.get(row.resident_id) || [];
         rates.push({
-            effectiveMonth: row.effective_month,
+            effectiveMonth: String(row.effective_month).slice(0, 10),
             monthlyAmount: Number(row.monthly_amount) || 0
         });
         ratesByResident.set(row.resident_id, rates);
@@ -254,7 +254,7 @@ function attachResidentSubscriptionHistory(residents, rateRows = [], changeRows 
         const changes = changesByResident.get(row.resident_id) || [];
         changes.push({
             id: row.id,
-            effectiveMonth: row.effective_month,
+            effectiveMonth: String(row.effective_month).slice(0, 10),
             previousMonthlyAmount: row.previous_monthly_amount == null
                 ? null
                 : Number(row.previous_monthly_amount),
@@ -763,9 +763,7 @@ async function chooseBuildingMembership(memberships, session, generation) {
 
     return new Promise(resolve => {
         pendingBuildingSelection = { memberships, session, generation, resolve };
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        modal.setAttribute('aria-hidden', 'false');
+        setModalVisibility(modal, true);
         select.focus?.();
     });
 }
@@ -776,9 +774,7 @@ function confirmBuildingSelection() {
     if (!isCurrentAuthSession(pending.session, pending.generation)) {
         pendingBuildingSelection = null;
         const modal = document.getElementById('buildingContextModal');
-        modal?.classList.add('hidden');
-        modal?.classList.remove('flex');
-        modal?.setAttribute('aria-hidden', 'true');
+        setModalVisibility(modal, false);
         pending.resolve(null);
         return false;
     }
@@ -788,9 +784,7 @@ function confirmBuildingSelection() {
 
     pendingBuildingSelection = null;
     const modal = document.getElementById('buildingContextModal');
-    modal?.classList.add('hidden');
-    modal?.classList.remove('flex');
-    modal?.setAttribute('aria-hidden', 'true');
+    setModalVisibility(modal, false);
     pending.resolve(membership);
     return true;
 }
@@ -809,17 +803,24 @@ async function loadState() {
     }
     const membership = await chooseBuildingMembership(memberships, session, generation);
     if (!membership || !isCurrentAuthSession(session, generation)) return false;
-    const { data: profile, error: profileError } = await supabaseClient.from('profiles')
-        .select('must_change_pin,theme_preference,full_name').eq('id', session.user.id).maybeSingle();
-    if (!isCurrentAuthSession(session, generation)) return false;
-    if (profileError) throw profileError;
     activeBuildingId = membership.building_id;
     activeBuildingVersion = 1;
     currentUserRole = membership.role;
+    // Owners wait for their profile first (must_change_pin blocks every data read). Managers have no
+    // such gate, so the profile, building and data queries below all go out in one parallel round.
+    const profileRequest = () => supabaseClient.from('profiles')
+        .select('must_change_pin,theme_preference,full_name').eq('id', session.user.id).maybeSingle();
+    let ownerProfileResult = null;
+    if (currentUserRole === 'owner') {
+        ownerProfileResult = await profileRequest();
+        if (!isCurrentAuthSession(session, generation)) return false;
+        if (ownerProfileResult.error) throw ownerProfileResult.error;
+    }
+    const gateProfile = ownerProfileResult?.data || null;
     // تغيير المبنى أو الدور يعني بيانات مختلفة: امسح نماذج التقارير المخزنة.
     if (typeof clearReportModelCache === 'function') clearReportModelCache();
-    currentProfileName = typeof profile?.full_name === 'string' ? profile.full_name.trim() || null : null;
-    ownerMustChangePin = currentUserRole === 'owner' && profile?.must_change_pin === true;
+    ownerMustChangePin = currentUserRole === 'owner' && gateProfile?.must_change_pin === true;
+    currentProfileName = typeof gateProfile?.full_name === 'string' ? gateProfile.full_name.trim() || null : null;
     if (ownerMustChangePin) {
         stopOwnerNotificationsRealtime();
         stopManagerNotificationsRealtime();
@@ -838,25 +839,20 @@ async function loadState() {
         renderAll();
         return true;
     }
-    const { data: building, error: buildingError } = await supabaseClient.from('buildings').select('id,name,manager_name,manager_phone,default_subscription,starting_balance,current_theme,payment_settings,subscription_due_day,subscription_grace_days,payment_allocation_policy,receipt_thank_you_template,arrears_reminder_template,floor_count,apartments_per_floor,state_version').eq('id', activeBuildingId).single();
-    if (!isCurrentAuthSession(session, generation)) return false;
-    if (buildingError) throw buildingError;
-    activeBuildingVersion = Number(building.state_version) || 1;
-    // The arrears reminder schedule columns ship as manual SQL that may not be applied yet;
-    // a missing column (PGRST204) must never break loading the building.
-    let arrearsRemindersEnabled = true;
-    let arrearsReminderDay = 5;
-    const { data: reminderSchedule, error: reminderScheduleError } = await supabaseClient.from('buildings')
-        .select('arrears_reminders_enabled,arrears_reminder_day')
-        .eq('id', activeBuildingId)
-        .maybeSingle();
-    if (!isCurrentAuthSession(session, generation)) return false;
-    if (reminderScheduleError) {
-        if (reminderScheduleError.code !== 'PGRST204') console.warn('Could not load arrears reminder schedule:', reminderScheduleError);
-    } else if (reminderSchedule) {
-        arrearsRemindersEnabled = reminderSchedule.arrears_reminders_enabled !== false;
-        arrearsReminderDay = Math.min(28, Math.max(1, Number(reminderSchedule.arrears_reminder_day) || 5));
-    }
+    const buildingColumns = 'id,name,manager_name,manager_phone,default_subscription,starting_balance,current_theme,payment_settings,subscription_due_day,subscription_grace_days,payment_allocation_policy,receipt_thank_you_template,arrears_reminder_template,floor_count,apartments_per_floor,state_version';
+    // The arrears reminder schedule columns ship as manual SQL that may not be applied yet; a missing
+    // column (PGRST204 / 42703) must never break loading the building, so that case falls back to the
+    // plain column list. Normal case: one request instead of two.
+    const buildingRequest = async () => {
+        const combined = await supabaseClient.from('buildings')
+            .select(buildingColumns + ',arrears_reminders_enabled,arrears_reminder_day')
+            .eq('id', membership.building_id).single();
+        if (!combined.error) return { building: combined.data, reminderColumns: true };
+        if (combined.error.code !== 'PGRST204' && combined.error.code !== '42703') throw combined.error;
+        const plain = await supabaseClient.from('buildings').select(buildingColumns).eq('id', membership.building_id).single();
+        if (plain.error) throw plain.error;
+        return { building: plain.data, reminderColumns: false };
+    };
     const notificationsColumns = 'id,building_id,target_user_id,target_resident_id,kind,title,body,severity,action_path,read_at,created_at';
     const notificationsQuery = currentUserRole === 'owner'
         ? supabaseClient.from('notifications')
@@ -909,7 +905,7 @@ async function loadState() {
         residents, income, expenses, notices, auditLogs, residentNotes,
         notificationsResult, cashboxSummaryResult,
         subscriptionRatesResult, subscriptionRateHistoryResult, residentAdjustmentsResult,
-        residentLeaseDetailsResult
+        residentLeaseDetailsResult, , , managerProfileResult, buildingBundle
     ] = await Promise.all([
         supabaseQuery('residents', residentColumns),
         supabaseQueryAllById('income', incomeColumns),
@@ -924,9 +920,22 @@ async function loadState() {
         residentAdjustmentsQuery,
         residentLeaseDetailsQuery,
         loadReceiptNumbers(),
-        typeof loadArrearsRemindersSent === 'function' ? loadArrearsRemindersSent() : Promise.resolve()
+        typeof loadArrearsRemindersSent === 'function' ? loadArrearsRemindersSent() : Promise.resolve(),
+        ownerProfileResult || profileRequest(),
+        buildingRequest()
     ]);
     if (!isCurrentAuthSession(session, generation)) return false;
+    if (managerProfileResult.error) throw managerProfileResult.error;
+    const profile = managerProfileResult.data;
+    currentProfileName = typeof profile?.full_name === 'string' ? profile.full_name.trim() || null : null;
+    const building = buildingBundle.building;
+    activeBuildingVersion = Number(building.state_version) || 1;
+    let arrearsRemindersEnabled = true;
+    let arrearsReminderDay = 5;
+    if (buildingBundle.reminderColumns) {
+        arrearsRemindersEnabled = building.arrears_reminders_enabled !== false;
+        arrearsReminderDay = Math.min(28, Math.max(1, Number(building.arrears_reminder_day) || 5));
+    }
     if (notificationsResult.error) throw notificationsResult.error;
     if (cashboxSummaryResult.error) throw cashboxSummaryResult.error;
     if (subscriptionRatesResult.error) throw subscriptionRatesResult.error;
@@ -1246,9 +1255,7 @@ function clearAuthenticatedState() {
     }
     const buildingModal = document.getElementById('buildingContextModal');
     if (buildingModal) {
-        buildingModal.classList.add('hidden');
-        buildingModal.classList.remove('flex');
-        buildingModal.setAttribute('aria-hidden', 'true');
+        setModalVisibility(buildingModal, false);
     }
     activeSession = null;
     // Discard any uncertain cash-transfer draft bound to the outgoing building.
@@ -1282,13 +1289,11 @@ function clearAuthenticatedState() {
     clearOwnerPortal();
     const pinChangeModal = document.getElementById('ownerPinChangeModal');
     if (pinChangeModal) {
-        pinChangeModal.classList.add('hidden');
-        pinChangeModal.classList.remove('flex');
+        setModalVisibility(pinChangeModal, false);
     }
     const tempPinModal = document.getElementById('ownerTempPinModal');
     if (tempPinModal) {
-        tempPinModal.classList.add('hidden');
-        tempPinModal.classList.remove('flex');
+        setModalVisibility(tempPinModal, false);
     }
     for (const id of ['authIdentifier', 'authPassword', 'currentOwnerPin', 'newOwnerPin', 'confirmOwnerPin', 'ownerTempPinValue']) {
         const input = /** @type {HTMLInputElement | null} */ (document.getElementById(id));
@@ -1326,9 +1331,7 @@ function showPasswordRecoveryModal() {
     if (error) { error.textContent = ''; error.classList.add('hidden'); }
     setAuthModal(false);
     document.body.classList.add('session-locked');
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    modal.setAttribute('aria-hidden', 'false');
+    setModalVisibility(modal, true);
     document.body.classList.add('modal-open');
     setTimeout(() => document.getElementById('recoveryNewPassword')?.focus(), 100);
 }
@@ -1336,9 +1339,7 @@ function showPasswordRecoveryModal() {
 function hidePasswordRecoveryModal() {
     const modal = document.getElementById('passwordRecoveryModal');
     if (!modal) return;
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-    modal.setAttribute('aria-hidden', 'true');
+    setModalVisibility(modal, false);
     document.body.classList.remove('modal-open');
 }
 
@@ -1395,9 +1396,11 @@ async function submitSupabaseLogin(event) {
     event.preventDefault();
     if (authLoading) return;
     authLoading = true;
-    const previousUserId = activeSession?.user?.id || null;
     const button = event.submitter || event.target.querySelector('button[type="submit"]');
     if (button) button.disabled = true;
+    // الدخول المباشر بعد «قفل التطبيق»: ننتظر انتهاء الخروج حتى لا يلغي الدخول الجديد.
+    if (lockInFlight) { setAuthModal(true, 'جاري التحقق...'); try { await lockInFlight; } catch {} }
+    const previousUserId = activeSession?.user?.id || null;
     setAuthModal(true, 'جاري التحقق...');
     let authRequestFailed = false;
     try {
@@ -1512,8 +1515,7 @@ function showFirstOwnerPinChange(message = '') {
     const modal = document.getElementById('ownerPinChangeModal');
     const error = document.getElementById('ownerPinChangeError');
     if (!modal) return;
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
+    setModalVisibility(modal, true);
     if (error) {
         error.textContent = message;
         error.classList.toggle('hidden', !message);
@@ -1568,8 +1570,7 @@ async function submitFirstOwnerPinChange(event) {
                 }
                 if (!ownerMustChangePin) {
                     const modal = document.getElementById('ownerPinChangeModal');
-                    modal?.classList.add('hidden');
-                    modal?.classList.remove('flex');
+                    setModalVisibility(modal, false);
                     event.target.reset();
                     await openAuthenticatedApp();
                     return;
@@ -1620,8 +1621,7 @@ async function submitFirstOwnerPinChange(event) {
         setAuthNotice('تم تغيير PIN. سجّل الدخول بالرمز الجديد لإكمال فتح الحساب.');
         try { await supabaseClient.auth.signOut(); } catch {}
         clearAuthenticatedState();
-        document.getElementById('ownerPinChangeModal').classList.add('hidden');
-        document.getElementById('ownerPinChangeModal').classList.remove('flex');
+        setModalVisibility(document.getElementById('ownerPinChangeModal'), false);
         event.target.reset();
         setAuthModal(true, 'تم تغيير PIN. سجّل الدخول بالرمز الجديد لإكمال فتح الحساب.');
         return;
@@ -1635,8 +1635,7 @@ async function submitFirstOwnerPinChange(event) {
         setAuthNotice('تم تغيير PIN. سجّل الدخول بالرمز الجديد لإكمال فتح الحساب.');
         try { await supabaseClient.auth.signOut(); } catch {}
         clearAuthenticatedState();
-        document.getElementById('ownerPinChangeModal').classList.add('hidden');
-        document.getElementById('ownerPinChangeModal').classList.remove('flex');
+        setModalVisibility(document.getElementById('ownerPinChangeModal'), false);
         event.target.reset();
         setAuthModal(true, peekAuthNotice());
         return;
@@ -1647,8 +1646,7 @@ async function submitFirstOwnerPinChange(event) {
         return;
     }
     ownerMustChangePin = false;
-    document.getElementById('ownerPinChangeModal').classList.add('hidden');
-    document.getElementById('ownerPinChangeModal').classList.remove('flex');
+    setModalVisibility(document.getElementById('ownerPinChangeModal'), false);
     event.target.reset();
     await openAuthenticatedApp();
 }
@@ -1673,11 +1671,24 @@ async function openAuthenticatedApp() {
     if (status) status.textContent = currentUserRole === 'manager' ? 'Supabase — مدير' : 'Supabase — مالك للعرض فقط';
 }
 
+let lockInFlight = null;
+// True only while the lock button's own signOut is running: the SIGNED_OUT it causes is expected,
+// the lock already cleared the UI, and it must never clear a session created afterwards.
+let lockSignOutPending = false;
+
 async function lockCurrentSession() {
-    clearAuthenticatedState();
-    setAuthModal(true, 'جاري قفل الجلسة...');
-    const error = await signOutLocally();
-    setAuthModal(true, error ? 'تم قفل الواجهة، لكن تعذر إنهاء جلسة Supabase المحلية. أعد الاتصال ثم سجّل الخروج مرة أخرى.' : '');
+    if (lockInFlight) return lockInFlight;
+    lockInFlight = (async () => {
+        clearAuthenticatedState();
+        setAuthModal(true, 'جاري قفل الجلسة...');
+        lockSignOutPending = true;
+        let error;
+        try { error = await signOutLocally(); } finally { lockSignOutPending = false; }
+        // A login submitted while the lock was finishing owns the modal now.
+        if (authLoading) return;
+        setAuthModal(true, error ? 'تم قفل الواجهة، لكن تعذر إنهاء جلسة Supabase المحلية. أعد الاتصال ثم سجّل الخروج مرة أخرى.' : '');
+    })();
+    try { await lockInFlight; } finally { lockInFlight = null; }
 }
 
 function updateAccessSwitchButton() {
@@ -1743,11 +1754,14 @@ async function initSupabaseApp() {
         const nextUserId = session?.user?.id || null;
         const userChanged = Boolean(previousUserId && nextUserId && previousUserId !== nextUserId);
         const loginInProgress = authLoading;
+        // Decided now, not inside the timer: a throttled background tab can delay the timer past a new login.
+        const signedOutByLock = !session && lockSignOutPending;
         const shouldLoadSession = Boolean(
             session && !loginInProgress &&
             (userChanged || (event === 'SIGNED_IN' && !previousUserId))
         );
 
+        if (signedOutByLock) return;
         if (!session || userChanged) {
             authGeneration += 1;
             setAuthModal(true, userChanged ? 'جاري تبديل الحساب...' : peekAuthNotice());
@@ -1755,6 +1769,13 @@ async function initSupabaseApp() {
 
         setTimeout(async () => {
             if (!session) {
+                // SIGNED_OUT arrives late (after the lock button already cleared the UI, or while a new
+                // login is in flight). With no session left to clear, wiping again would empty the fields
+                // the user just typed and reset authLoading under a running login.
+                if (!activeSession || authLoading) {
+                    if (!authLoading) setAuthModal(true, peekAuthNotice());
+                    return;
+                }
                 clearAuthenticatedState();
                 setAuthModal(true, peekAuthNotice());
                 return;

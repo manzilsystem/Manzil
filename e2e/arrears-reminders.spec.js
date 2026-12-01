@@ -42,6 +42,9 @@ test('arrears reminders list and Amm Abdo command', async ({ page }, info) => {
     const opened = await page.evaluate(() => window.__opened);
     expect(opened.length).toBe(1);
     expect(opened[0]).toContain('https://wa.me/20');
+    // Opening WhatsApp is not a send: nothing is marked until the manager confirms.
+    await expect(modal.locator('text=أُرسل اليوم')).toHaveCount(0);
+    await page.locator('#whatsappSentConfirm button', { hasText: 'أيوه' }).click();
     await expect(modal.locator('text=أُرسل اليوم').first()).toBeVisible();
     await page.evaluate(() => closeModal('arrearsRemindersModal'));
     // Amm Abdo

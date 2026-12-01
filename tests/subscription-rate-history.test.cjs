@@ -38,6 +38,7 @@ test('manager UI exposes history and new effective month without prompt()', () =
 });
 
 test('history loads only for managers and is not queried in owner sessions', () => {
-    assert.match(adapter, /currentUserRole === 'manager'[\s\S]*resident_subscription_rate_changes/);
+    assert.match(adapter, /currentUserRole !== 'manager'[\s\S]*resident_subscription_rate_changes/);
+    assert.match(fs.readFileSync(path.join(root, 'js/supabase.js'), 'utf8'), /subscriptionRateHistoryQuery = isManager/);
     assert.match(adapter, /reloadResidentSubscriptionRateHistory/);
 });

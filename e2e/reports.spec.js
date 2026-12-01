@@ -63,7 +63,7 @@ function arDigits(text) {
 }
 
 async function expectKpi(preview, label, rawValue) {
-    const value = arDigits(rawValue);
+    const value = arDigits(rawValue).replace(/%/g, '٪');
     await expect.poll(() => preview.evaluate((root, expectedLabel) => {
         // Clear layout: big answer tiles plus one small line of secondary numbers.
         const tile = [...root.querySelectorAll('.report-answer-item')]
@@ -231,6 +231,8 @@ test('period comparison renders a comparison table when a mode is selected', asy
     await openReportPanel(page, 'period');
     await page.evaluate(() => { const t = document.querySelector('#periodReportFrom')?.closest('.report-toolbar'); t?.classList.add('is-open'); });
     await page.locator('#periodReportComparison').selectOption('previous_year');
+    // The comparison year needs real movements, otherwise the report says there is nothing to compare with.
+    await page.evaluate(() => { state.income.push({ id: 'cmp1', residentId: state.residents[0].id, month: 'يناير 2023', amount: 100, purposeCode: 'subscription', paymentMethod: 'cash', date: '2023-01-05T12:00:00' }); });
     await previewPeriod(page, 'يناير 2024', 'فبراير 2024');
     await expect(page.locator('.report-comparison-table')).toBeVisible();
     await expect(page.locator('.report-comparison-block')).toContainText('مقارنة الفترات');
@@ -547,11 +549,11 @@ test('the grouped report cards are clickable and free of hub layers', async ({ p
     await expect(page.locator('#tab-reports')).toHaveAttribute('data-report-view', 'index');
     await expect(page.locator('.report-index')).toBeVisible();
     await expect(page.locator('.report-index-group')).toHaveCount(3);
-    await expect(page.locator('.report-index-item')).toHaveCount(16);
-    await expect(page.locator('.report-index-icon')).toHaveCount(16);
-    await expect(page.locator('.report-index-badge')).toHaveCount(16);
-    await expect(page.locator('.report-index-open')).toHaveCount(16);
-    await expect(page.locator('.report-index-state')).toHaveCount(16);
+    await expect(page.locator('.report-index-item')).toHaveCount(17);
+    await expect(page.locator('.report-index-icon')).toHaveCount(17);
+    await expect(page.locator('.report-index-badge')).toHaveCount(17);
+    await expect(page.locator('.report-index-open')).toHaveCount(17);
+    await expect(page.locator('.report-index-state')).toHaveCount(17);
     await expect(page.locator('.report-index-number')).toHaveCount(0);
     await expect(page.locator('[data-report-metric]')).toHaveCount(0);
     await expect(page.locator('#reportHub')).toHaveCount(0);
@@ -560,7 +562,7 @@ test('the grouped report cards are clickable and free of hub layers', async ({ p
     await expect(page.locator('.report-quality-bar')).toBeVisible();
 
     await page.locator('.report-quality-check').click();
-    await expect(page.locator('#reportQualityMeter')).toHaveText('١٠٠%');
+    await expect(page.locator('#reportQualityMeter')).toHaveText('١٠٠٪');
     await expect(page.locator('#reportQualityNote')).toContainText('وكلها سليمة');
 
     await page.locator('[data-report-nav="monthlyClose"]').click();
@@ -587,8 +589,12 @@ test('report search filters cards by name, function and category', async ({ page
 
     await page.locator('#reportIndexClear').click();
     await expect(search).toHaveValue('');
-    await expect(page.locator('.report-index-item:visible')).toHaveCount(16);
+    await expect(page.locator('.report-index-item:visible')).toHaveCount(17);
     await expect(page.locator('#reportIndexClear')).toBeHidden();
+
+    await search.fill('كشوف حسابات الملاك');
+    await expect(page.locator('[data-report-nav="ownerStatements"]')).toBeVisible();
+    await expect(page.locator('.report-index-item:visible')).toHaveCount(1);
 
     await search.fill('أرصدة الصناديق');
     await expect(page.locator('.report-index-item:visible')).toHaveCount(1);
@@ -598,7 +604,7 @@ test('report search filters cards by name, function and category', async ({ page
     await expect(page.locator('.report-index-item:visible')).toHaveCount(0);
     await expect(page.locator('#reportIndexEmpty')).toBeVisible();
     await page.locator('.report-index-empty-clear').click();
-    await expect(page.locator('.report-index-item:visible')).toHaveCount(16);
+    await expect(page.locator('.report-index-item:visible')).toHaveCount(17);
 });
 
 test('quality surfaces stay out of printed output', async ({ page }) => {
@@ -702,7 +708,7 @@ test('period report gates print and csv on the previewed range', async ({ page }
     await expect(methodBlock.locator('.sheet-table tbody tr')).toHaveCount(1);
     await expect(methodBlock.locator('.sheet-table tbody tr').first()).toContainText('نقدًا');
     await expect(methodBlock.locator('.sheet-table tbody tr').first()).toContainText('٢');
-    await expect(methodBlock.locator('.sheet-table tbody tr').first()).toContainText('١٠٠%');
+    await expect(methodBlock.locator('.sheet-table tbody tr').first()).toContainText('١٠٠٪');
     await expect(printButton).toBeEnabled();
     await expect(exportButton).toBeEnabled();
 
@@ -784,9 +790,9 @@ test('period channel split matches between preview and csv', async ({ page }) =>
     const rows = block.locator('.sheet-table tbody tr');
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0)).toContainText('نقدًا');
-    await expect(rows.nth(0)).toContainText('٩١%');
+    await expect(rows.nth(0)).toContainText('٩١٪');
     await expect(rows.nth(1)).toContainText('InstaPay');
-    await expect(rows.nth(1)).toContainText('٩%');
+    await expect(rows.nth(1)).toContainText('٩٪');
 
     const downloadPromise = page.waitForEvent('download');
     await page.locator('#periodReportExportBtn').click();
@@ -1324,9 +1330,9 @@ test('adjustments report scopes the period to one apartment and exports csv', as
 
     const preview = page.locator('#adjustmentsReportPreview');
     await expect(preview).toContainText('تقرير الإعفاءات والتخفيضات يناير ٢٠٢٤ – فبراير ٢٠٢٤');
-    await expect(preview).toContainText('الشقة: شقة 10 · سعيد');
+    await expect(preview).toContainText(arDigits('الشقة: شقة 10 · سعيد'));
     await expectKpi(preview, 'إجمالي الإعفاءات والتخفيضات', '200 ج.م');
-    await expect(preview).toContainText('المعروض لشقة «شقة 10 · سعيد» فقط');
+    await expect(preview).toContainText(arDigits('المعروض لشقة «شقة 10 · سعيد» فقط'));
     await expect(preview).toContainText('إعفاء كامل');
     await expect(preview).not.toContainText('حالة وفاة');
     await expect(page.locator('#adjustmentsReportExportBtn')).toBeEnabled();
@@ -1435,8 +1441,8 @@ test('landlord apartment filter scopes the month to one flat and exports it', as
     await page.locator('#landlordReportPrint').getByRole('button', { name: 'معاينة', exact: true }).click();
 
     const preview = page.locator('#landlordReportPreview');
-    await expect(preview).toContainText('الشقة: شقة 10 · سعيد');
-    await expect(preview).toContainText('التحصيلات معروضة لشقة «شقة 10 · سعيد» فقط');
+    await expect(preview).toContainText(arDigits('الشقة: شقة 10 · سعيد'));
+    await expect(preview).toContainText(arDigits('التحصيلات معروضة لشقة «شقة 10 · سعيد» فقط'));
     await expect(preview).toContainText('٨٠ ج.م');
     await expectKpi(preview, 'المستحق', '200 ج.م');
     await expectKpi(preview, 'نسبة التحصيل', '25%');
@@ -1483,7 +1489,7 @@ test('period apartment filter scopes months, dues and csv to one flat', async ({
     await page.locator('#periodReportCard').getByRole('button', { name: 'معاينة', exact: true }).click();
 
     const preview = page.locator('#periodReportPreview');
-    await expect(preview).toContainText('الشقة: شقة 10 · سعيد');
+    await expect(preview).toContainText(arDigits('الشقة: شقة 10 · سعيد'));
     await expect(preview).toContainText('المستحق ونسبة التحصيل يخصان الشقة المحددة');
     await expectKpi(preview, 'المستحق', '400 ج.م');
     await expect(preview).toContainText('٢٥٠ ج.م');
@@ -1522,15 +1528,16 @@ test('the grouped index keeps every report, description and open action', async 
     })));
 
     expect(cards.map(card => card.tab)).toEqual(['landlord', 'period', 'cashflow', 'expenses', 'expenseVariance',
-      'paymentMethods', 'collectionCurve', 'annualSummary', 'cashForecast', 'statement', 'apartments', 'arrears', 'paymentBehavior', 'adjustments', 'monthlyClose', 'audit']);
+      'paymentMethods', 'collectionCurve', 'annualSummary', 'cashForecast', 'statement', 'ownerStatements', 'apartments', 'arrears', 'paymentBehavior', 'adjustments', 'monthlyClose', 'audit']);
     expect(cards.map(card => card.group)).toEqual(['financial', 'financial', 'financial', 'financial', 'financial', 'financial',
-      'financial', 'financial', 'financial', 'owners', 'owners', 'owners', 'owners', 'review', 'review', 'review']);
+      'financial', 'financial', 'financial', 'owners', 'owners', 'owners', 'owners', 'owners', 'review', 'review', 'review']);
     const expected = {
       landlord: { title: 'الملخص المالي الشهري', badge: 'شهري', icon: 'fa-file-invoice-dollar' },
       period: { title: 'تقرير الفترة', badge: 'فترة', icon: 'fa-calendar-days' },
       cashflow: { title: 'تقرير الخزنة الرئيسي', badge: 'تحليل', icon: 'fa-chart-line' },
       expenses: { title: 'تحليل المصروفات', badge: 'تحليل', icon: 'fa-chart-pie' },
       statement: { title: 'كشف حساب المالك', badge: 'كشف', icon: 'fa-file-invoice' },
+      ownerStatements: { title: 'كشوف حسابات الملاك', badge: 'كشف', icon: 'fa-address-book' },
       apartments: { title: 'تقرير أداء الشقق', badge: 'أداء', icon: 'fa-building' },
       arrears: { title: 'تقرير المتأخرات', badge: 'متابعة', icon: 'fa-clock-rotate-left', state: 'مباشر' },
       paymentBehavior: { title: 'سلوك السداد', badge: 'تحليل', icon: 'fa-user-clock' },
@@ -1746,7 +1753,7 @@ test('apartment performance previews dues, applies the apartment filter and expo
 
     const preview = page.locator('#apartmentsReportPreview');
     await expect(preview).toContainText('تقرير أداء الشقق');
-    await expect(preview).toContainText('شقة 3 · أحمد');
+    await expect(preview).toContainText(arDigits('شقة 3 · أحمد'));
     await expectKpi(preview, 'المستحق', '200 ج.م');
     await expectKpi(preview, 'المحصّل', '1,000 ج.م');
     await expectKpi(preview, 'المتبقٍ', '0 ج.م');

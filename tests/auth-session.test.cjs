@@ -73,6 +73,13 @@ function makeHarness() {
         },
         setTimeout: callback => { queuedTimers.push(callback); return queuedTimers.length; },
         console: { error() {} },
+        setModalVisibility(modal, visible) {
+            // Mirrors the visibility part of js/app.js setModalVisibility(); inert and focus are covered by the e2e suite.
+            if (!modal) return;
+            modal.classList.toggle('hidden', !visible);
+            modal.classList.toggle('flex', visible);
+            modal.setAttribute('aria-hidden', String(!visible));
+        },
         clearOwnerPortal() { this.ownerPortalCleared = true; },
         renderAll() { this.renderCount = (this.renderCount || 0) + 1; },
         ownerPortalCleared: false,
@@ -656,4 +663,68 @@ test('the lenient login normalizer is byte-for-byte the pre-validation rule and 
     const fn = source.slice(source.indexOf('function normalizeOwnerPhone'), source.indexOf('function normalizePinDigits'));
     assert.doesNotMatch(fn, /analyzePhone/);
     assert.match(fn, /else if \(\/\^1\\d\{9\}\$\/\.test\(value\)\) value = `\+20\$\{value\}`;/);
+});
+
+test('lock then direct login: the late SIGNED_OUT never wipes typed fields or resets a running login', async () => {
+    const h = makeHarness();
+    await h.app.initSupabaseApp();
+    await h.flushTimers();
+    h.app.setSnapshot({ activeSession: { user: { id: 'user-1' } } });
+    let releaseSignOut;
+    h.client.auth.signOut = () => new Promise(resolve => { releaseSignOut = () => resolve({ error: null }); });
+    let signInCalls = 0;
+    h.client.auth.signInWithPassword = async () => { signInCalls += 1; return { data: { session: { user: { id: 'user-1' } } }, error: null }; };
+    h.app.setLoadState(async () => true);
+    h.app.setOpenAuthenticatedApp(async () => {});
+
+    const locking = h.app.lockCurrentSession();
+    // The user types straight away and submits while the logout request is still pending.
+    h.elements.get('authIdentifier').value = 'manager@example.com';
+    h.elements.get('authPassword').value = 'secret';
+    const submitting = h.app.submitSupabaseLogin(h.makeSubmitEvent());
+    assert.equal(h.button.disabled, true, 'button disabled while the attempt is pending');
+    assert.equal(signInCalls, 0, 'login waits for the logout to finish');
+    // A second press during the wait is ignored.
+    await h.app.submitSupabaseLogin(h.makeSubmitEvent());
+    // The SIGNED_OUT event lands late, after the fields were filled.
+    h.getAuthListener()('SIGNED_OUT', null);
+    await h.flushTimers();
+    assert.equal(h.elements.get('authIdentifier').value, 'manager@example.com');
+    assert.equal(h.app.getSnapshot().authLoading, true);
+    releaseSignOut();
+    await locking;
+    await submitting;
+    assert.equal(signInCalls, 1, 'exactly one sign-in request for one submit');
+    assert.equal(h.button.disabled, false);
+    assert.ok(h.app.getSnapshot().activeSession);
+});
+
+test('a second lock press while the first is running shares one logout request', async () => {
+    const h = makeHarness();
+    h.app.setSnapshot({ activeSession: { user: { id: 'user-1' } } });
+    let signOutCalls = 0;
+    h.client.auth.signOut = async () => { signOutCalls += 1; return { error: null }; };
+    await Promise.all([h.app.lockCurrentSession(), h.app.lockCurrentSession()]);
+    assert.equal(signOutCalls, 1);
+});
+
+test('a SIGNED_OUT caused by the lock never clears a login that finished before its timer ran', async () => {
+    const h = makeHarness();
+    await h.app.initSupabaseApp();
+    await h.flushTimers();
+    h.app.setSnapshot({ activeSession: { user: { id: 'user-1' } } });
+    // signOut emits SIGNED_OUT while the lock owns it, but the timer is throttled and runs much later.
+    h.client.auth.signOut = async () => { h.getAuthListener()('SIGNED_OUT', null); return { error: null }; };
+    h.app.setLoadState(async () => true);
+    h.app.setOpenAuthenticatedApp(async () => {});
+    h.elements.get('authIdentifier').value = 'manager@example.com';
+    h.elements.get('authPassword').value = 'secret';
+    await h.app.lockCurrentSession();
+    h.elements.get('authIdentifier').value = 'manager@example.com';
+    h.elements.get('authPassword').value = 'secret';
+    await h.app.submitSupabaseLogin(h.makeSubmitEvent());
+    assert.ok(h.app.getSnapshot().activeSession, 'new login is active');
+    await h.flushTimers(); // the delayed SIGNED_OUT timer finally runs
+    assert.ok(h.app.getSnapshot().activeSession, 'late SIGNED_OUT did not clear the new session');
+    assert.equal(h.elements.get('authIdentifier').value, 'manager@example.com');
 });

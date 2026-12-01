@@ -12,6 +12,8 @@
     <meta name="theme-color" content="#071f27">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://musvcrkljccubwbcrtjs.supabase.co wss://musvcrkljccubwbcrtjs.supabase.co; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
     <script src="js/sw-register.js?v=466a0c8166"></script>
+    <link rel="preload" href="fonts/cairo-v400.woff2?v=01db63ea49" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/cairo-v700.woff2?v=d74379269b" as="font" type="font/woff2" crossorigin>
     <link rel="manifest" href="manifest.json?v=3f552df72d">
     <link rel="icon" href="favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=e5158aac56">
@@ -20,8 +22,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=c705893f36">
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
-    <link rel="stylesheet" href="css/tailwind.css?v=ebc759f4e7">
-    <link rel="stylesheet" href="css/style.css?v=586bae7e91">
+    <link rel="stylesheet" href="css/tailwind.css?v=eaff450028">
+    <link rel="stylesheet" href="css/style.css?v=3863cf1a38">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -34,12 +36,12 @@
     <div id="toastContainer" role="status" aria-live="polite" aria-atomic="true" class="fixed top-20 left-1/2 -translate-x-1/2 z-[100] space-y-2 pointer-events-none" style="max-width:90vw;"></div>
 
     <!-- Secure sign-in and owner PIN onboarding -->
-    <div id="pinLockModal" role="dialog" aria-modal="true" aria-labelledby="pinLockTitle" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
+    <div id="pinLockModal" role="dialog" aria-modal="true" aria-labelledby="pinLockTitle" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-4 hidden" inert>
         <div class="auth-shell app-card rounded-3xl shadow-2xl border">
             <aside class="auth-brand-panel" aria-label="عن نظام Manzil">
                 <div class="auth-brand-head">
                     <div class="auth-logo-frame manzil-full-logo" role="img" aria-label="شعار منزل | Manzil">
-                        <img src="icons/manzil-brand.png?v=dd90804ad2" alt="" aria-hidden="true" width="768" height="768" decoding="async">
+                        <img src="icons/manzil-brand.webp?v=0237e8fe43" alt="" aria-hidden="true" width="512" height="512" decoding="async">
                     </div>
                     <div class="auth-brand-copy">
                         <p class="auth-brand-overline">منظومة إدارة العقارات</p>
@@ -99,7 +101,7 @@
         </div>
     </div>
 
-    <div id="passwordRecoveryModal" role="dialog" aria-modal="true" aria-labelledby="passwordRecoveryTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[80] hidden items-center justify-center p-4">
+    <div id="passwordRecoveryModal" role="dialog" aria-modal="true" aria-labelledby="passwordRecoveryTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[80] hidden items-center justify-center p-4" inert>
         <form data-on="submit" data-action="submitPasswordRecovery" data-pass="event" class="app-card border w-full max-w-sm rounded-3xl shadow-2xl p-6 space-y-4">
             <div class="text-center space-y-2">
                 <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-500/15 text-indigo-300 flex items-center justify-center"><i class="fa-solid fa-shield-keyhole"></i></div>
@@ -114,7 +116,7 @@
         </form>
     </div>
 
-    <div id="ownerPinChangeModal" role="dialog" aria-modal="true" aria-labelledby="ownerPinChangeTitle" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[60] hidden items-center justify-center p-4">
+    <div id="ownerPinChangeModal" role="dialog" aria-modal="true" aria-labelledby="ownerPinChangeTitle" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[60] hidden items-center justify-center p-4" aria-hidden="true" inert>
         <form data-on="submit" data-action="submitFirstOwnerPinChange" data-pass="event" class="app-card w-full max-w-sm rounded-3xl shadow-2xl p-6 text-center space-y-4 border">
             <div class="w-14 h-14 bg-amber-500/20 text-amber-400 rounded-2xl mx-auto flex items-center justify-center text-xl"><i class="fa-solid fa-key"></i></div>
             <h3 id="ownerPinChangeTitle" class="text-lg font-black">غيّر الرمز المؤقت</h3>
@@ -127,7 +129,7 @@
         </form>
     </div>
 
-    <div id="ownerTempPinModal" role="dialog" aria-modal="true" aria-labelledby="ownerTempPinTitle" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[60] hidden items-center justify-center p-4">
+    <div id="ownerTempPinModal" role="dialog" aria-modal="true" aria-labelledby="ownerTempPinTitle" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[60] hidden items-center justify-center p-4" aria-hidden="true" inert>
         <div class="app-card w-full max-w-sm rounded-3xl shadow-2xl p-6 text-center space-y-4 border">
             <h3 id="ownerTempPinTitle" class="text-lg font-black">رمز الدخول المؤقت</h3>
             <p id="ownerTempPinPhone" class="text-xs text-slate-400"></p>
@@ -139,7 +141,7 @@
         </div>
     </div>
 
-    <div id="buildingContextModal" role="dialog" aria-modal="true" aria-labelledby="buildingContextTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[70] hidden items-center justify-center p-4">
+    <div id="buildingContextModal" role="dialog" aria-modal="true" aria-labelledby="buildingContextTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[70] hidden items-center justify-center p-4" inert>
         <section class="app-card border w-full max-w-md rounded-3xl shadow-2xl p-6 space-y-4">
             <div class="text-center space-y-2">
                 <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-500/15 text-indigo-300 flex items-center justify-center"><i class="fa-solid fa-building"></i></div>
@@ -152,7 +154,7 @@
         </section>
     </div>
 
-    <div id="managerSignupModal" role="dialog" aria-modal="true" aria-labelledby="managerSignupTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[70] hidden items-center justify-center p-3">
+    <div id="managerSignupModal" role="dialog" aria-modal="true" aria-labelledby="managerSignupTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[70] hidden items-center justify-center p-3" inert>
         <div class="app-card border w-full max-w-sm rounded-3xl shadow-2xl p-4 space-y-3 max-h-[94vh] overflow-y-auto">
             <h2 id="managerSignupTitle" class="text-base font-black text-center">سجّل كمدير في منزل</h2>
             <p class="text-xs text-slate-400 text-center">بعد التسجيل حسابك بيفضل مجمّد لحد ما مدير موجود يفعّله ويضمّك لمبناه.</p>
@@ -203,7 +205,7 @@
                     <div class="manager-notifications-menu app-card border hidden" id="managerNotificationsMenu" role="group" aria-label="إشعارات المدير"></div>
                 </div>
                 <button id="signupAdminBtn" type="button" data-on="click" data-action="openSignupRequests" aria-label="طلبات التسجيل" class="app-card border p-2.5 rounded-xl text-xs transition hidden" title="طلبات التسجيل"><i class="fa-solid fa-user-clock text-sm"></i></button>
-                <button id="quickThemeBtn" type="button" data-on="click" data-action="toggleQuickTheme" aria-label="الوضع الليلي / النهاري" title="الوضع الليلي / النهاري" data-mode="dark" class="quick-theme-btn app-card border p-2.5 rounded-xl text-xs transition"><i id="quickThemeIcon" class="fa-solid fa-sun text-sm" aria-hidden="true"></i></button>
+                <button id="quickThemeBtn" type="button" data-on="click" data-action="toggleQuickTheme" aria-label="التبديل إلى الوضع النهاري" title="التبديل إلى الوضع النهاري" data-mode="dark" class="quick-theme-btn app-card border p-2.5 rounded-xl text-xs transition"><i id="quickThemeIcon" class="fa-solid fa-sun text-sm" aria-hidden="true"></i></button>
                 <button data-on="click" data-action="openSettingsModal" aria-label="فتح الإعدادات" class="app-card border p-2.5 rounded-xl text-xs transition" title="الإعدادات"><i class="fa-solid fa-gear text-sm"></i></button>
                 <button id="accessSwitchBtn" data-on="click" data-action="lockCurrentSession" aria-label="تبديل المستخدم أو قفل التطبيق" class="app-card border p-2.5 rounded-xl text-xs transition hidden" title="خروج / تبديل المستخدم"><i class="fa-solid fa-right-from-bracket text-sm"></i></button>
             </div>
@@ -291,12 +293,13 @@
                     <span id="currentMonthSummaryLabel" class="text-xs text-slate-500"></span>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-center">
-                    <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">نسبة التحصيل</p><p id="collectionRateDisplay" class="text-base font-black text-emerald-400">0%</p></div>
+                    <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">نسبة التحصيل</p><p id="collectionRateDisplay" class="text-base font-black text-emerald-400">0%</p>
+                        <div class="dashboard-progress-track hidden h-1.5 rounded-full overflow-hidden mt-1.5 mx-1" role="progressbar" aria-label="نسبة تحصيل الشهر الحالي" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                            <div id="collectionRateBar" class="dashboard-progress-fill h-full rounded-full transition-all" data-tone="danger" style="width:0%"></div>
+                        </div>
+                    </div>
                     <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">المدفوع</p><p id="currentMonthPaidDisplay" class="text-xs font-black">0 ج.م</p></div>
                     <div class="app-input border rounded-2xl p-2 col-span-2 sm:col-span-1"><p class="text-xs text-slate-500">دفع جزئي</p><p id="partialPaymentsDisplay" class="text-xs font-black text-amber-400">0</p></div>
-                </div>
-                <div class="dashboard-progress-track h-2 rounded-full overflow-hidden" role="progressbar" aria-label="نسبة تحصيل الشهر الحالي" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                    <div id="collectionRateBar" class="dashboard-progress-fill h-full rounded-full transition-all" data-tone="danger" style="width:0%"></div>
                 </div>
             </section>
 
@@ -714,6 +717,15 @@
                                 <span class="report-index-open">افتح التقرير <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
                             </span>
                             <span class="report-index-state" data-report-freshness="statement">لم تُعرض</span>
+                        </button>
+                        <button type="button" class="report-index-item report-tone-emerald" data-report-nav="ownerStatements" data-report-glyph="17" aria-controls="ownerStatementsPanel" data-on="click" data-action="switchReportTab" data-args='["ownerStatements"]'>
+                            <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-address-book"></i></span>
+                            <span class="report-index-copy">
+                                <span class="report-card-line"><b>كشوف حسابات الملاك</b><span class="report-index-badge">كشف</span></span>
+                                <small>كل الملاك في تقرير واحد: صفحة لكل مالك بكل حركاته المالية.</small>
+                                <span class="report-index-open">افتح التقرير <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
+                            </span>
+                            <span class="report-index-state" data-report-freshness="ownerStatements">لم تُعرض</span>
                         </button>
                         <button type="button" class="report-index-item report-tone-sky" data-report-nav="apartments" data-report-glyph="07" aria-controls="apartmentsPanel" data-on="click" data-action="switchReportTab" data-args='["apartments"]'>
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-building"></i></span>
@@ -1355,6 +1367,51 @@
                 </div>
                 <p class="report-hint no-print">الصافي = المحصّل − المصروفات لكل شهر. الأشهر التي لم تحل تظهر بشرطات ولا تدخل المتوسط. تغيير السنة يعطّل التصدير حتى معاينة جديدة.</p>
             </div>
+            <div id="ownerStatementsPanel" class="report-panel app-card p-5 rounded-3xl border space-y-4 hidden">
+                <div class="report-card-head no-print">
+                    <div class="report-card-heading">
+                        <span class="report-card-icon report-tone-emerald" aria-hidden="true"><i class="fa-solid fa-address-book"></i></span>
+                        <div class="min-w-0">
+                            <h2 class="report-card-title">كشوف حسابات الملاك</h2>
+                            <p class="report-card-subtitle">كل الملاك في تقرير واحد: صفحة لكل مالك فيها مستحقاته شهرًا بشهر وكل حركة مالية عليه، مع ملخص للمبنى في أول التقرير.</p>
+                        </div>
+                    </div>
+                    <span class="report-card-badge report-tone-emerald">كشف</span>
+                </div>
+                <div class="report-toolbar no-print">
+                    <label class="report-field report-field-narrow" for="ownerStatementsFromMonth">
+                        <span class="report-field-label">من شهر</span>
+                        <select id="ownerStatementsFromMonth" aria-label="من شهر" data-on="change" data-action="invalidateOwnerStatementsPreview" class="report-control app-input border focus:outline-none"></select>
+                    </label>
+                    <label class="report-field report-field-narrow" for="ownerStatementsToMonth">
+                        <span class="report-field-label">إلى شهر</span>
+                        <select id="ownerStatementsToMonth" aria-label="إلى شهر" data-on="change" data-action="invalidateOwnerStatementsPreview" class="report-control app-input border focus:outline-none"></select>
+                    </label>
+                    <label class="report-field report-field-narrow" for="ownerStatementsGroup">
+                        <span class="report-field-label">التجميع</span>
+                        <select id="ownerStatementsGroup" aria-label="تجميع الشقق" data-on="change" data-action="invalidateOwnerStatementsPreview" class="report-control app-input border focus:outline-none">
+                            <option value="owner">صفحة لكل مالك</option>
+                            <option value="apartment">صفحة لكل شقة</option>
+                        </select>
+                    </label>
+                    <button type="button" data-on="click" data-action="generateOwnerStatementsReport" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
+                    <div class="report-filter-summary" data-report-filter-summary="ownerStatements" hidden>
+                        <span class="report-filter-summary-label">الفلاتر النشطة</span>
+                        <span class="report-filter-chips" data-report-filter-list></span>
+                        <button type="button" class="report-filter-clear" data-on="click" data-action="clearOwnerStatementsFilters"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
+                    </div>
+                </div>
+                <div id="ownerStatementsPreview" aria-live="polite" class="report-preview text-xs leading-relaxed">
+                    <p class="report-preview-empty">اضغط «معاينة» لعرض كشوف حسابات كل الملاك.</p>
+                </div>
+                <div class="report-actions report-actions-4 no-print">
+                    <button type="button" id="ownerStatementsPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printOwnerStatementsReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
+                    <button type="button" id="ownerStatementsPdfBtn" data-on="click" data-action="exportOwnerStatementsPdf" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
+                    <button type="button" id="ownerStatementsCsvBtn" data-on="click" data-action="exportOwnerStatementsCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    <button type="button" id="ownerStatementsExcelBtn" data-on="click" data-action="exportOwnerStatementsExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                </div>
+                <p class="report-hint no-print">المصروفات والتحويلات بين الصناديق مش مربوطة بمالك فمش داخلة هنا. الطباعة صفحة لكل مالك. تغيير الفترة أو التجميع يعطّل التصدير حتى معاينة جديدة.</p>
+            </div>
             <div id="cashForecastPanel" class="report-panel app-card p-5 rounded-3xl border space-y-4 hidden">
                 <div class="report-card-head no-print">
                     <div class="report-card-heading">
@@ -1537,7 +1594,7 @@
     </button>
 
     <!-- Notice Modal -->
-    <div id="noticeModal" role="dialog" aria-modal="true" aria-labelledby="noticeModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="noticeModal" role="dialog" aria-modal="true" aria-labelledby="noticeModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-6xl h-[92dvh] max-h-[94dvh] rounded-3xl shadow-2xl overflow-hidden animate-fadeIn flex flex-col">
             <div class="settings-modal-header px-5 py-4 flex justify-between items-center">
                 <h3 id="noticeModalTitle" class="font-bold text-sm"><i class="fa-solid fa-bullhorn ml-2"></i> لوحة الإعلانات</h3>
@@ -1566,7 +1623,7 @@
     </div>
 
     <!-- Settings Modal -->
-    <div id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card settings-shell border rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <header class="settings-topbar">
                 <div class="settings-brand-lockup" aria-label="منزل MANZIL">
@@ -1969,7 +2026,7 @@
                             </div>
                             <div class="settings-brand-preview-grid">
                                 <div class="settings-brand-preview-card settings-brand-preview-dark">
-                                    <img src="icons/manzil-brand.png?v=dd90804ad2" alt="الشعار الكامل لمنزل MANZIL" loading="lazy">
+                                    <img src="icons/manzil-brand.webp?v=0237e8fe43" alt="الشعار الكامل لمنزل MANZIL" loading="lazy">
                                     <span>الشعار الرئيسي</span>
                                     <small>يظهر في شاشة الدخول والتقارير</small>
                                 </div>
@@ -2255,7 +2312,7 @@
     </div>
 
     <!-- Backup Modal -->
-    <div id="backupModal" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="backupModal" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn max-h-[90vh] overflow-y-auto">
             <div class="bg-emerald-700 text-white px-5 py-4 flex justify-between items-center">
                 <h3 id="backupModalTitle" class="font-bold text-sm"><i class="fa-solid fa-cloud-arrow-down ml-2"></i> النسخ الاحتياطي والاستعادة</h3>
@@ -2316,7 +2373,7 @@
     </div>
 
     <!-- Restore typed confirmation -->
-    <div id="versionConflictModal" role="alertdialog" aria-modal="true" aria-labelledby="versionConflictTitle" aria-describedby="versionConflictBody" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[70] p-4">
+    <div id="versionConflictModal" role="alertdialog" aria-modal="true" aria-labelledby="versionConflictTitle" aria-describedby="versionConflictBody" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[70] p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-indigo-700 text-white px-5 py-4">
                 <h3 id="versionConflictTitle" class="font-bold text-sm"><i class="fa-solid fa-triangle-exclamation ml-2" aria-hidden="true"></i> البيانات اتغيّرت من جهاز تاني</h3>
@@ -2333,7 +2390,7 @@
         </div>
     </div>
 
-    <div id="restoreConfirmModal" role="dialog" aria-modal="true" aria-labelledby="restoreConfirmTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[60] p-4">
+    <div id="restoreConfirmModal" role="dialog" aria-modal="true" aria-labelledby="restoreConfirmTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[60] p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-rose-800 text-white px-5 py-4 flex justify-between items-center">
                 <h3 id="restoreConfirmTitle" class="font-bold text-sm"><i class="fa-solid fa-triangle-exclamation ml-2"></i> تأكيد استعادة قاعدة البيانات</h3>
@@ -2356,7 +2413,7 @@
     </div>
 
     <!-- Usage Guide Modal -->
-    <div id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn max-h-[90vh] overflow-y-auto">
             <div class="bg-indigo-700 text-white px-5 py-4 flex justify-between items-center">
                 <h3 id="guideModalTitle" class="font-bold text-sm"><i class="fa-solid fa-book-open ml-2"></i> دليل الاستخدام</h3>
@@ -2392,7 +2449,7 @@
     </div>
 
     <!-- Resident Modal -->
-    <div id="residentModal" role="dialog" aria-modal="true" aria-labelledby="residentModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="residentModal" role="dialog" aria-modal="true" aria-labelledby="residentModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-indigo-700 text-white px-5 py-4 flex justify-between items-center">
                 <h3 id="residentModalTitle" class="font-bold text-sm">شقة جديدة</h3>
@@ -2439,7 +2496,7 @@
     </div>
 
     <!-- Manager Unit Profile Modal -->
-    <div id="residentProfileModal" role="dialog" aria-modal="true" aria-labelledby="residentProfileModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center z-[49] p-4">
+    <div id="residentProfileModal" role="dialog" aria-modal="true" aria-labelledby="residentProfileModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center z-[49] p-4" inert>
         <div class="app-card border w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-indigo-700 text-white px-5 py-4 flex justify-between items-center shrink-0">
                 <div class="min-w-0">
@@ -2453,7 +2510,7 @@
     </div>
 
     <!-- Subscription Rate History Modal -->
-    <div id="subscriptionRateModal" role="dialog" aria-modal="true" aria-labelledby="subscriptionRateModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[55] p-4">
+    <div id="subscriptionRateModal" role="dialog" aria-modal="true" aria-labelledby="subscriptionRateModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[55] p-4" inert>
         <div class="app-card border w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-indigo-800 text-white px-5 py-4 flex justify-between items-center">
                 <div>
@@ -2502,7 +2559,7 @@
     </div>
 
     <!-- Resident Adjustments Modal -->
-    <div id="adjustmentModal" role="dialog" aria-modal="true" aria-labelledby="adjustmentModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[57] p-4">
+    <div id="adjustmentModal" role="dialog" aria-modal="true" aria-labelledby="adjustmentModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[57] p-4" inert>
         <div class="app-card border w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-indigo-700 text-white px-5 py-4 flex justify-between items-center">
                 <div class="min-w-0">
@@ -2573,7 +2630,7 @@
     </div>
 
     <!-- Monthly Subscription Price Sheet Modal -->
-    <div id="subscriptionPriceSheetModal" role="dialog" aria-modal="true" aria-labelledby="subscriptionPriceSheetTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[56] p-4">
+    <div id="subscriptionPriceSheetModal" role="dialog" aria-modal="true" aria-labelledby="subscriptionPriceSheetTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[56] p-4" inert>
         <div class="app-card border w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-indigo-800 text-white px-5 py-4 flex justify-between items-center">
                 <div>
@@ -2618,7 +2675,7 @@
     </div>
 
     <!-- Income Modal -->
-    <div id="incomeModal" role="dialog" aria-modal="true" aria-labelledby="incomeModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="incomeModal" role="dialog" aria-modal="true" aria-labelledby="incomeModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn sticky-modal-card">
             <div class="bg-emerald-700 text-white px-5 py-4 flex justify-between items-center">
                 <h3 id="incomeModalTitle" class="font-bold text-sm"><i class="fa-solid fa-hand-holding-dollar ml-2"></i> تحصيل جديد</h3>
@@ -2763,7 +2820,7 @@
 
 
     <!-- Edit Income Modal -->
-    <div id="incomeEditModal" role="dialog" aria-modal="true" aria-labelledby="incomeEditModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="incomeEditModal" role="dialog" aria-modal="true" aria-labelledby="incomeEditModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-indigo-700 text-white px-5 py-4 flex justify-between items-center">
                 <div>
@@ -2818,7 +2875,7 @@
     </div>
 
     <!-- Income Receipt Modal -->
-    <div id="incomeReceiptModal" role="dialog" aria-modal="true" aria-labelledby="incomeReceiptTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="incomeReceiptModal" role="dialog" aria-modal="true" aria-labelledby="incomeReceiptTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-emerald-700 text-white px-5 py-4 flex justify-between items-center">
                 <div>
@@ -2837,7 +2894,7 @@
     </div>
 
     <!-- Expense Modal -->
-    <div id="expenseModal" role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="expenseModal" role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn sticky-modal-card">
             <div class="bg-rose-700 text-white px-5 py-4 flex justify-between items-center">
                 <h3 id="expenseModalTitle" class="font-bold text-sm"><i class="fa-solid fa-receipt ml-2"></i> مصروف جديد</h3>
@@ -2884,7 +2941,7 @@
     </div>
 
     <!-- Local Assistant Modal -->
-    <div id="assistantModal" role="dialog" aria-modal="true" aria-labelledby="assistantModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="assistantModal" role="dialog" aria-modal="true" aria-labelledby="assistantModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card assistant-shell border rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <header class="assistant-head">
                 <span id="assistantHeadAvatar" class="assistant-avatar"><img src="icons/assistant-abbah.webp?v=e5776ac0e6" alt="" width="48" height="48" decoding="async"></span>
@@ -2918,7 +2975,7 @@
     </div>
 
     <!-- Arrears reminders: one-tap WhatsApp per late apartment -->
-    <div id="arrearsRemindersModal" role="dialog" aria-modal="true" aria-labelledby="arrearsRemindersTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="arrearsRemindersModal" role="dialog" aria-modal="true" aria-labelledby="arrearsRemindersTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden animate-fadeIn flex flex-col max-h-[85vh]">
             <div class="bg-emerald-800 text-white px-5 py-4 flex justify-between items-center">
                 <div class="min-w-0">
@@ -2936,7 +2993,7 @@
         </div>
     </div>
 
-    <div id="signupRequestsModal" role="dialog" aria-modal="true" aria-labelledby="signupRequestsTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="signupRequestsModal" role="dialog" aria-modal="true" aria-labelledby="signupRequestsTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-indigo-700 text-white px-5 py-4 flex justify-between items-center">
                 <h3 id="signupRequestsTitle" class="font-bold text-sm"><i class="fa-solid fa-user-clock ml-2"></i> المديرون وطلبات التسجيل</h3>
@@ -2956,48 +3013,51 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-b84dbd3b36"></script>
-    <script src="js/state.js?v=9f403cf3cf"></script>
-    <script src="js/access.js?v=3e8d9e2a36"></script>
-    <script src="js/render.js?v=caef3782a8"></script>
-    <script src="js/crud.js?v=104f270a75"></script>
-    <script src="js/notices.js?v=eda0c2fb5b"></script>
-    <script src="js/push.js?v=6aa1f4ed63"></script>
+    <script src="js/telemetry.js?v=manzil-5379c4dd00" defer></script>
+    <script src="js/state.js?v=1aaca4cabe" defer></script>
+    <script src="js/access.js?v=78a66732d6" defer></script>
+    <script src="js/render.js?v=773bcef6c2" defer></script>
+    <script src="js/crud.js?v=cb61f898be" defer></script>
+    <script src="js/notices.js?v=249eeea2c3" defer></script>
+    <script src="js/push.js?v=6aa1f4ed63" defer></script>
     <!-- Chart.js for report visualizations (bundled locally) -->
-    <script src="vendor/chart.umd.js"></script>
+    <script src="vendor/chart.umd.js" defer></script>
     <!-- SheetJS (vendor/xlsx.full.min.js) is loaded on demand by excel-exporter.js when Excel export is requested -->
     <!-- Reports Core Modules -->
-    <script src="js/reports/core/types.js?v=672d5e58f5"></script>
-    <script src="js/reports/core/filters.js?v=d291ee16a5"></script>
-    <script src="js/reports/core/calculations.js?v=a60d07812b"></script>
-    <script src="js/reports/core/csv-exporter.js?v=6389e57364"></script>
-    <script src="js/reports/shared/charts.js?v=474cb03158"></script>
-    <script src="js/reports/shared/templates.js?v=304e1ed79c"></script>
-    <script src="js/reports/shared/comparison.js?v=257ed588a2"></script>
-    <script src="js/reports/shared/excel-exporter.js?v=df52dda1a6"></script>
-    <script src="js/reports/shared/performance.js?v=c569867b58"></script>
+    <script src="js/reports/core/types.js?v=672d5e58f5" defer></script>
+    <script src="js/reports/core/filters.js?v=d291ee16a5" defer></script>
+    <script src="js/reports/core/calculations.js?v=a60d07812b" defer></script>
+    <script src="js/reports/core/csv-exporter.js?v=6389e57364" defer></script>
+    <script src="js/reports/shared/charts.js?v=474cb03158" defer></script>
+    <script src="js/reports/shared/templates.js?v=304e1ed79c" defer></script>
+    <script src="js/reports/shared/comparison.js?v=257ed588a2" defer></script>
+    <script src="js/reports/shared/excel-exporter.js?v=df52dda1a6" defer></script>
+    <script src="js/reports/shared/performance.js?v=c569867b58" defer></script>
     <!-- Reports Main -->
-    <script src="js/reports.js?v=97e6c503d6"></script>
+    <script src="js/reports.js?v=d154f80bbc" defer></script>
     <!-- Extended reports (cash flow and apartment performance) -->
-    <script src="js/reports/extended/reports-extended.js?v=ec75e4445f"></script>
+    <script src="js/reports/extended/reports-extended.js?v=9450d9e079" defer></script>
     <!-- Insight reports (payer behavior, expense variance, payment methods) -->
-    <script src="js/reports/extended/reports-insights.js?v=198b301ec7"></script>
+    <script src="js/reports/extended/reports-insights.js?v=25e4b17bfe" defer></script>
     <!-- Collection curve report -->
-    <script src="js/reports/extended/reports-collection-curve.js?v=6dcfd11bbe"></script>
+    <script src="js/reports/extended/reports-collection-curve.js?v=7f6c0a6fa3" defer></script>
     <!-- Annual summary report -->
-    <script src="js/reports/extended/reports-annual-summary.js?v=d90ff5459d"></script>
-    <script src="js/reports/extended/reports-cashbox-forecast.js?v=073adf7d9a"></script>
-    <script src="js/settings.js?v=96dec6d305"></script>
-    <script src="vendor/supabase.js"></script>
-    <script src="js/supabase.js?v=68fba03b45"></script>
-    <script src="js/manager-signup.js?v=1ed50bd50d"></script>
-    <script src="js/cashbox.js?v=e0392114d0"></script>
-    <script src="js/monthly-close.js?v=39d91bd511"></script>
-    <script src="js/backup.js?v=b4d7953ec9"></script>
-    <script src="js/assistant.js?v=43e3d817ac"></script>
-    <script src="js/assistant-voice.js?v=5700c22048"></script>
-    <script src="js/assistant-fab.js?v=9ef655d618"></script>
-    <script src="js/assistant-groq.js?v=1e2f9be9dc"></script>
-    <script src="js/app.js?v=e6324a39d8"></script>
+    <script src="js/reports/extended/reports-annual-summary.js?v=3bfe7b3a65" defer></script>
+    <!-- Owner statements report -->
+    <script src="js/reports/extended/reports-owner-statements.js?v=d289a58521" defer></script>
+    <script src="js/reports/extended/reports-cashbox-forecast.js?v=4f8a5edcde" defer></script>
+    <script src="js/settings.js?v=96dec6d305" defer></script>
+    <script src="vendor/supabase.js" defer></script>
+    <script src="js/supabase.js?v=cbb21aa227" defer></script>
+    <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
+    <script src="js/manager-signup.js?v=886cac3a07" defer></script>
+    <script src="js/cashbox.js?v=e0392114d0" defer></script>
+    <script src="js/monthly-close.js?v=39d91bd511" defer></script>
+    <script src="js/backup.js?v=b4d7953ec9" defer></script>
+    <script src="js/assistant.js?v=36e223173a" defer></script>
+    <script src="js/assistant-voice.js?v=5700c22048" defer></script>
+    <script src="js/assistant-fab.js?v=9ef655d618" defer></script>
+    <script src="js/assistant-groq.js?v=1e2f9be9dc" defer></script>
+    <script src="js/app.js?v=52a2080122" defer></script>
 </body>
 </html>

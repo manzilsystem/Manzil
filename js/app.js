@@ -55,26 +55,48 @@ function focusModal(modal) {
 // An owner may open only the read-only assistant, which remains scoped to the linked unit.
 const OWNER_ALLOWED_MODALS = new Set(['assistantModal']);
 
+function setModalVisibility(modal, visible) {
+    if (!modal) return;
+    const id = modal.id;
+    if (visible) {
+        const wasHidden = modal.classList.contains('hidden');
+        if (wasHidden) modalReturnFocus.set(id, document.activeElement);
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        modal.removeAttribute('inert');
+        modal.setAttribute('aria-hidden', 'false');
+        if (modal.getAttribute('role') !== 'alertdialog') modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        document.body.classList.add('modal-open');
+        requestAnimationFrame(() => {
+            if (!modal.classList.contains('hidden') && getTopmostOpenModal() === modal) focusModal(modal);
+        });
+        return;
+    }
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    modal.setAttribute('aria-hidden', 'true');
+    modal.setAttribute('inert', '');
+    const returnFocus = modalReturnFocus.get(id);
+    modalReturnFocus.delete(id);
+    const topmostModal = getTopmostOpenModal();
+    if (!topmostModal) {
+        document.body.classList.remove('modal-open');
+        if (returnFocus?.isConnected && typeof returnFocus.focus === 'function') returnFocus.focus();
+    } else if (returnFocus?.isConnected && topmostModal.contains(returnFocus)) {
+        returnFocus.focus();
+    } else {
+        focusModal(topmostModal);
+    }
+}
+
 function openModal(id) {
     if (id !== 'pinLockModal' && !OWNER_ALLOWED_MODALS.has(id) && !requireManager()) return;
     const modal = document.getElementById(id);
     if (!modal) return;
-    if (modal.classList.contains('hidden')) {
-        modalReturnFocus.set(id, document.activeElement);
-    }
     if (modal.classList.contains('hidden')) document.getElementById('toastContainer')?.replaceChildren();
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    modal.setAttribute('aria-hidden', 'false');
-    if (modal.getAttribute('role') !== 'alertdialog') modal.setAttribute('role', 'dialog');
-    modal.setAttribute('aria-modal', 'true');
-    document.body.classList.add('modal-open');
+    setModalVisibility(modal, true);
     if (id === 'backupModal') loadBackupConsole();
-    requestAnimationFrame(() => {
-        if (!modal.classList.contains('hidden') && getTopmostOpenModal() === modal) {
-            focusModal(modal);
-        }
-    });
 }
 
 function closeModal(id) {
@@ -83,26 +105,13 @@ function closeModal(id) {
         && typeof clearAssistantOperationContext === 'function') {
         clearAssistantOperationContext();
     }
-    const modal = document.getElementById(id);
-    if (!modal) return;
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-    modal.setAttribute('aria-hidden', 'true');
+    setModalVisibility(document.getElementById(id), false);
+}
 
-    const returnFocus = modalReturnFocus.get(id);
-    modalReturnFocus.delete(id);
-
-    const topmostModal = getTopmostOpenModal();
-    if (!topmostModal) {
-        document.body.classList.remove('modal-open');
-        if (returnFocus?.isConnected && typeof returnFocus.focus === 'function') {
-            returnFocus.focus();
-        }
-    } else if (returnFocus?.isConnected && topmostModal.contains(returnFocus)) {
-        returnFocus.focus();
-    } else {
-        focusModal(topmostModal);
-    }
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => document.addEventListener('keydown', handleModalKeyboard), { once: true });
+} else {
+    document.addEventListener('keydown', handleModalKeyboard);
 }
 
 function handleModalKeyboard(event) {
@@ -155,20 +164,8 @@ function ensurePdfLibrary() {
     return pdfLibraryPromise;
 }
 
-async function loadSubscriptionRateAdapter() {
-    await new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = `js/subscription-rates.js?v=${window.MANZIL_RELEASE || ''}`;
-        script.onload = resolve;
-        script.onerror = () => reject(new Error('تعذر تحميل وحدة تاريخ الاشتراكات'));
-        document.head.appendChild(script);
-    });
-}
-
 async function initApp() {
-    await loadSubscriptionRateAdapter();
     await initSupabaseApp();
-    document.addEventListener('keydown', handleModalKeyboard);
     document.addEventListener('keydown', handleReportViewKeydown);
 }
 
@@ -218,6 +215,7 @@ const DELEGATED_ACTIONS = new Set([
     'clearCashForecastFilters',
     'clearCollectionCurveFilters',
     'clearInsightsFilters',
+    'clearOwnerStatementsFilters',
     'clearReportFilters',
     'clearReportIndexSearch',
     'clearResidentFilters',
@@ -273,6 +271,9 @@ const DELEGATED_ACTIONS = new Set([
     'exportJSON',
     'exportLandlordReportPdf',
     'exportMonthlyClosePdf',
+    'exportOwnerStatementsCsv',
+    'exportOwnerStatementsExcel',
+    'exportOwnerStatementsPdf',
     'exportPayerBehaviorCsv',
     'exportPayerBehaviorExcel',
     'exportPayerBehaviorPdf',
@@ -297,6 +298,7 @@ const DELEGATED_ACTIONS = new Set([
     'generateExpenseVarianceReport',
     'generateExpensesReport',
     'generateLandlordReport',
+    'generateOwnerStatementsReport',
     'generatePayerBehaviorReport',
     'generatePaymentMethodsReport',
     'generatePeriodReport',
@@ -331,6 +333,7 @@ const DELEGATED_ACTIONS = new Set([
     'invalidateExpensesReportPreview',
     'invalidateLandlordReportPreview',
     'invalidateMonthlyClosePreview',
+    'invalidateOwnerStatementsPreview',
     'invalidatePayerBehaviorPreview',
     'invalidatePaymentMethodsPreview',
     'invalidatePeriodReportPreview',
@@ -391,6 +394,7 @@ const DELEGATED_ACTIONS = new Set([
     'printLandlordReport',
     'printMonthlyClose',
     'printOwnerReceipt',
+    'printOwnerStatementsReport',
     'printPayerBehaviorReport',
     'printPaymentMethodsReport',
     'printPeriodReport',

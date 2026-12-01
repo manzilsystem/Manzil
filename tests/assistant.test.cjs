@@ -134,6 +134,9 @@ function createHarness(seed = true, identity = {}, options = {}) {
     const api = vm.runInContext(`({
         answerAssistantQuery,
         assistantClosestQuestions,
+        assistantTimeGreeting,
+        buildAssistantMorningBriefAnswer,
+        maybeAppendAssistantMorningBrief,
         buildAssistantGreetingHtml,
         cloneStateSnapshot,
         hasPendingStateSave,
@@ -355,7 +358,7 @@ test('voice notes stay in a separate module and cannot by-pass explicit confirma
     const voiceSource = fs.readFileSync(path.join(root, 'js', 'assistant-voice.js'), 'utf8');
     assert.match(html, /id="assistantVoiceButton"[^>]*aria-pressed="false"/);
     assert.match(html, /id="assistantSoundButton"[^>]*data-on="click" data-action="assistantVoiceToggleSound"/);
-    assert.match(html, /<script src="js\/assistant-voice\.js\?v=[0-9a-f]+">/);
+    assert.match(html, /<script src="js\/assistant-voice\.js\?v=[0-9a-f]+"(?: defer)?>/);
     assert.ok(html.indexOf('js/assistant.js') < html.indexOf('js/assistant-voice.js'), 'voice module loads after the assistant core');
     assert.ok(html.indexOf('js/assistant-voice.js') < html.indexOf('js/app.js'), 'voice module binds before app bootstrap');
     assert.match(serviceWorker, /\.\/js\/assistant-voice\.js\?v=[0-9a-f]+/);
@@ -2974,5 +2977,98 @@ test('ordinary arrears questions still answer instead of opening the reminder li
     for (const query of ['عايز أعرف مين المتأخرين', 'محتاج تقرير المتأخرات', 'ينفع أعرف متأخرات شقة 7']) {
         const answer = api.answerAssistantQuery(query, NOW);
         assert.notEqual(answer.id, 'reminder-open-request', query);
+    }
+});
+
+test('the morning brief greets by the clock, not always "صباح الخير"', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const at = (hour, minute = 0) => new Date(2026, 10, 30, hour, minute, 0);
+    const cases = [
+        [9, 'صباح الخير'],
+        [14, 'مساء الخير'],
+        [19, 'مساء الخير'],
+        [23, 'سهرة سعيدة'],
+        [2, 'سهرة سعيدة']
+    ];
+    for (const [hour, expected] of cases) {
+        const answer = api.buildAssistantMorningBriefAnswer(at(hour));
+        assert.equal(answer.id, 'morning_brief', String(hour));
+        assert.equal(api.assistantTimeGreeting(at(hour)), expected, String(hour));
+        assert.match(answer.html, new RegExp(expected), String(hour));
+        if (expected !== 'صباح الخير') assert.doesNotMatch(answer.html, /صباح الخير/, 'no morning greeting outside the morning: ' + hour);
+    }
+});
+
+test('every money question is understood, including "المدفوعات" as collections', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const cases = [
+        ['كام إجمالي التحصيلات وكام المدفوعات؟', ['income', 'compound']],
+        ['المدفوعات كام', ['income']],
+        ['كام حصلنا وكام صرفنا', ['compound']],
+        ['التحصيلات كام والمصروفات كام', ['compound']],
+        ['الصافي كام', ['summary', 'compound']],
+        ['المستحق كام', ['arrears']],
+        ['نسبة التحصيل كام', ['collection_status']],
+        ['الفلوس راحت فين', ['expenses', 'top_expenses', 'summary']]
+    ];
+    for (const [query, expected] of cases) {
+        const answer = api.answerAssistantQuery(query, NOW);
+        assert.notEqual(answer.id, 'unknown', query);
+        assert.ok(expected.includes(answer.id), query + ' => ' + answer.id);
+    }
+});
+
+test('a money question never falls back to "ماوصلتش" even when the wording is unusual', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    for (const query of ['إيه حكاية المدفوعات', 'التحصيلات والمصاريف إيه نظامهم', 'عايز أعرف الصافي', 'المدفوعات والمتأخرات']) {
+        const answer = api.answerAssistantQuery(query, NOW);
+        assert.notEqual(answer.id, 'unknown', query);
+    }
+});
+
+test('the morning brief shows once a day, even after reopening the chat or reloading', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const morning = new Date(2026, 10, 30, 9, 0, 0);
+    const sameDayLater = new Date(2026, 10, 30, 19, 0, 0);
+    const nextDay = new Date(2026, 11, 1, 9, 0, 0);
+    assert.equal(api.maybeAppendAssistantMorningBrief(morning), true);
+    assert.equal(api.maybeAppendAssistantMorningBrief(sameDayLater), false, 'no second copy the same day');
+    assert.equal(api.maybeAppendAssistantMorningBrief(nextDay), true, 'a new day gets its own brief');
+});
+
+test('"مستحق الآن" and "هتستحق خلال ٧ أيام" are two different things in the brief', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const dueToday = api.buildAssistantMorningBriefAnswer(new Date(2026, 10, 1, 9, 0, 0)).html;
+    assert.match(dueToday, /مستحق الآن/);
+    assert.doesNotMatch(dueToday, /هتستحق خلال ٧ أيام/, 'a month due today is not "coming in a week"');
+    const laterThisWeek = api.buildAssistantMorningBriefAnswer(new Date(2026, 9, 28, 9, 0, 0)).html;
+    assert.match(laterThisWeek, /هتستحق خلال ٧ أيام/);
+    assert.doesNotMatch(laterThisWeek, /مستحق الآن/);
+    const nothingSoon = api.buildAssistantMorningBriefAnswer(new Date(2026, 10, 10, 9, 0, 0)).html;
+    assert.doesNotMatch(nothingSoon, /هتستحق خلال ٧ أيام/, 'no week-ahead line when nothing is due inside the week');
+    assert.doesNotMatch(nothingSoon, /مستحق الآن/);
+});
+
+test('the phone-only page padding never leaks into print, where A5 is narrower than 640px', () => {
+    assert.match(css, /@media screen and \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-600\) \+ env\(safe-area-inset-bottom\)\)/, 'the mobile page padding block must be screen-only so an A5 print (≈559px) does not get it');
+    assert.match(css, /@media screen and \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-600\) \+ env\(safe-area-inset-bottom\)\);\s*\}[\s\S]*?body:not\(\.owner-mode\) main#printableArea \{ padding-bottom: calc\(var\(--space-600\) \+ var\(--space-200\)\)/, 'the clearance under the last card sits inside that screen-only block');
+    assert.doesNotMatch(css, /@media \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-600\)/, 'no unscoped mobile block may carry the page padding');
+});
+
+test('the once-a-day brief is per building and per account, not once per browser session', () => {
+    const { api, context } = createHarness(true, { role: 'manager' });
+    const morning = new Date(2026, 10, 30, 9, 0, 0);
+    assert.equal(api.maybeAppendAssistantMorningBrief(morning), true);
+    context.activeBuildingId = 'building-2';
+    assert.equal(api.maybeAppendAssistantMorningBrief(morning), true, 'another building still gets its own brief the same day');
+    context.activeBuildingId = 'building-1';
+    assert.equal(api.maybeAppendAssistantMorningBrief(morning), false, 'back to the first building: already shown today');
+});
+
+test('"كسبنا كام" is a money question and never falls back to "ماوصلتش"', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    for (const phrase of ['كسبنا كام', 'كسبنا كام الشهر ده', 'احنا كسبنا كام']) {
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.notEqual(answer.id, 'unknown', `${phrase} must be understood`);
     }
 });
