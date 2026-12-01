@@ -87,7 +87,7 @@ function renderReport(overrides = {}) {
 }
 
 // Report tables show Arabic-Indic digits on screen; these structure checks compare the Latin form.
-const latinDigits = html => String(html).replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632)).replace(/٫/g, '.').replace(/٬/g, ',');
+const latinDigits = html => String(html).replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632)).replace(/٪/g, '%').replace(/٫/g, '.').replace(/٬/g, ',');
 
 test('monthly report shows collection channel totals and each payment channel', () => {
     const html = latinDigits(renderReport());

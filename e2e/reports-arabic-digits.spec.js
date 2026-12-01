@@ -62,7 +62,7 @@ test('master cash report month column and percent cells show Arabic-Indic digits
 test('percent cells in a report table use Arabic-Indic digits', async ({ page }) => {
     await prepare(page);
     const html = await page.evaluate(() => renderSheetTable(['x', 'y'], [['<td-free>', '<span>29%</span>']], { foot: ['الإجمالي', '100%'] }));
-    expect(html).toContain('٢٩%');
-    expect(html).toContain('١٠٠%');
-    expect(html).not.toMatch(/[0-9]/);
+    expect(html).toContain('٢٩٪');
+    expect(html).toContain('١٠٠٪');
+    expect(html).not.toMatch(/[0-9%]/);
 });
