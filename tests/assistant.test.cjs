@@ -2818,6 +2818,18 @@ test('audit: month counts read like speech and "this month vs last month" compar
     assert.match(comparison.title, /نوفمبر 2026 وأكتوبر 2026/);
 });
 
+test('audit: overdue month counts follow the reference date, not the device clock', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const strip = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const ask = date => strip(api.answerAssistantQuery('مين متأخر', date).html);
+    const november = ask(new Date(2026, 10, 15, 12, 0, 0));
+    const december = ask(new Date(2026, 11, 2, 12, 0, 0));
+    assert.match(november, /10 شهور/);
+    assert.match(december, /11 شهر/);
+    assert.notEqual(november, december);
+    assert.equal(ask(new Date(2026, 10, 15, 12, 0, 0)), november, 'the same reference date always gives the same answer');
+});
+
 test('owner audit: first-person account questions and payment-date wording get a real answer', () => {
     const { api } = createHarness(true, { role: 'owner', ownerScoped: true, residentId: 'r1' });
     const strip = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
