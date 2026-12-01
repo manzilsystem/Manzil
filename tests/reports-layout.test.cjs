@@ -24,7 +24,7 @@ test('monthly close and arrears are panels with their controls preserved', () =>
     for (const id of ['monthlyCloseTitle', 'monthlyCloseMonthSelect', 'monthlyCloseReviewButton', 'monthlyClosePdfButton', 'monthlyClosePreview', 'arrearsApartmentFilter', 'arrearsStatusFilter', 'arrearsFromMonth', 'arrearsToMonth', 'arrearsReportContainer']) {
         assert.ok(reportTab.includes('id="' + id + '"'), 'missing ' + id);
     }
-    assert.match(reportTab, /exportArrearsCSV\(\)/);
+    assert.match(reportTab, /data-action="exportArrearsCSV"/);
     assert.doesNotMatch(reportTab, /<details\b(?!\s*class="[^"]*(?:report-chart-fold|report-note-fold))/, 'only chart folds and the relocated template fold may be disclosure panels');
 });
 
@@ -39,10 +39,10 @@ test('the reports index groups all sixteen panels and marks the active one', () 
 });
 
 test('changing the report month invalidates the preview and output actions', () => {
-    assert.match(reportTab, /id="reportMonthSelect"[^>]*onchange="invalidateLandlordReportPreview\(\)"/);
+    assert.match(reportTab, /id="reportMonthSelect"[^>]*data-action="invalidateLandlordReportPreview"/);
     assert.match(reportTab, /id="landlordReportPreview"[^>]*aria-live="polite"/);
-    assert.match(reportTab, /id="reportPrintBtn"[^>]*onclick="printLandlordReport\(\)"[^>]*disabled/);
-    assert.match(reportTab, /id="reportExportBtn"[^>]*onclick="exportToCSV\(\)"[^>]*disabled/);
+    assert.match(reportTab, /id="reportPrintBtn"[^>]*data-action="printLandlordReport"[^>]*disabled/);
+    assert.match(reportTab, /id="reportExportBtn"[^>]*data-action="exportToCSV"[^>]*disabled/);
     assert.match(reports, /function invalidateLandlordReportIfStale\(\)/);
     assert.match(render, /invalidateLandlordReportIfStale\(\)/);
 });
@@ -98,10 +98,10 @@ test('reports section has a calm card index with search, categories and unified 
     assert.match(reportTab, /class="report-heading"/);
     assert.match(reportTab, /<h2 class="report-section-title">مركز التقارير والكشوف المالية<\/h2>/);
     assert.match(reportTab, /ابحث عن التقرير المطلوب، راجع معاينته، ثم اطبع أو صدّر نفس البيانات\./);
-    assert.match(reportTab, /id="reportIndexSearch"[^>]*oninput="filterReportIndex\(\)"/);
-    assert.match(reportTab, /id="reportIndexClear"[^>]*onclick="clearReportIndexSearch\(\)"[^>]*hidden/);
+    assert.match(reportTab, /id="reportIndexSearch"[^>]*data-on="input" data-action="filterReportIndex"/);
+    assert.match(reportTab, /id="reportIndexClear"[^>]*data-action="clearReportIndexSearch"[^>]*hidden/);
     assert.match(reportTab, /id="reportIndexEmpty"[^>]*hidden/);
-    assert.match(reportTab, /class="report-index no-print" aria-label="فهرس التقارير" onkeydown="handleReportTabKeydown\(event\)"/);
+    assert.match(reportTab, /class="report-index no-print" aria-label="فهرس التقارير" data-on="keydown" data-action="handleReportTabKeydown" data-pass="event"/);
     assert.doesNotMatch(reportTab, /report-hub|report-command-strip|report-group-heading|report-nav-table|data-report-metric/, 'the crowded card atlas is gone');
     assert.match(reports, /function switchReportTab\(tab\)/);
     assert.match(reports, /function handleReportTabKeydown\(event\)/);
@@ -148,7 +148,7 @@ test('reports section has a calm card index with search, categories and unified 
 
 test('tapping an index row opens one report stage and back returns to the index', () => {
     assert.match(reportTab, /id="reportViewBar" class="report-view-bar no-print"/);
-    assert.match(reportTab, /class="report-view-back" onclick="showReportIndex\(\)" aria-label="رجوع إلى فهرس التقارير"/);
+    assert.match(reportTab, /class="report-view-back" data-on="click" data-action="showReportIndex" aria-label="رجوع إلى فهرس التقارير"/);
     ['reportViewTitle', 'reportViewMeta'].forEach(id => assert.ok(reportTab.includes('id="' + id + '"'), 'missing ' + id));
     assert.match(reports, /function showReportIndex\(\)/);
     assert.match(reports, /function resetReportView\(\)/);
@@ -254,7 +254,7 @@ test('audit log reports how many entries are shown and offers load more', () => 
 
 test('resident statement scopes a monthly ledger to one resident with gated outputs', () => {
     assert.ok(reportTab.includes('id="residentStatementCard"'));
-    assert.match(reportTab, /id="statementResidentSelect"[^>]*onchange="invalidateResidentStatementPreview\(\)"/);
+    assert.match(reportTab, /id="statementResidentSelect"[^>]*data-action="invalidateResidentStatementPreview"/);
     assert.match(reportTab, /id="residentStatementPreview"[^>]*aria-live="polite"/);
     for (const id of ['statementPrintBtn', 'statementPdfBtn', 'unitReportPdfBtn', 'statementCsvBtn']) {
         assert.match(reportTab, new RegExp('id="' + id + '"[^>]*disabled'));
@@ -285,10 +285,10 @@ test('resident statement scopes a monthly ledger to one resident with gated outp
 
 test('period report rolls the monthly landlord figures across a range with gated outputs', () => {
     assert.ok(reportTab.includes('id="periodReportCard"'));
-    assert.match(reportTab, /switchReportTab\('period'\)/);
-    assert.match(reportTab, /id="periodReportPreset"[^>]*onchange="applyPeriodReportPreset\(\)"/);
+    assert.match(reportTab, /data-action="switchReportTab" data-args='\["period"\]'/);
+    assert.match(reportTab, /id="periodReportPreset"[^>]*data-action="applyPeriodReportPreset"/);
     for (const id of ['periodReportFrom', 'periodReportTo']) {
-        assert.match(reportTab, new RegExp('id="' + id + '"[^>]*onchange="onPeriodReportRangeChange\\(\\)"'));
+        assert.match(reportTab, new RegExp('id="' + id + '"[^>]*data-on="change" data-action="onPeriodReportRangeChange"'));
     }
     assert.match(reportTab, /id="periodReportPreview"[^>]*aria-live="polite"/);
     for (const id of ['periodReportPrintBtn', 'periodReportExportBtn']) {
@@ -328,7 +328,7 @@ test('the report index is grouped and searchable, free of hub or schedule layers
 
 test('the single report stage keeps guided steps and a live output status', () => {
     ['filters', 'preview', 'export'].forEach(step =>
-        assert.match(reportTab, new RegExp(String.raw`data-report-step="${step}"[^>]*onclick="focusReportStep\('${step}'\)"`), step + ' step is wired'));
+        assert.match(reportTab, new RegExp(String.raw`data-report-step="${step}"[^>]*data-action="focusReportStep" data-args='\["${step}"\]'`), step + ' step is wired'));
     assert.match(reportTab, /id="reportViewStatus"[^>]*aria-live="polite"/);
     assert.match(reports, /function renderReportViewStatus\(\)/);
     assert.match(reports, /renderReportViewStatus\(\);/);
@@ -354,7 +354,7 @@ test('every open panel carries the exact index title and exposes its active filt
     const panelTitles = [...reportTab.matchAll(/<[^>]+class="report-card-title"[^>]*>([^<]+)</g)].map(match => match[1]);
     assert.deepEqual(panelTitles, expectedTitles, 'panel headings must not contradict the report index');
     assert.equal((reportTab.match(/data-report-filter-summary="[a-zA-Z]+"/g) || []).length, 16);
-    assert.equal((reportTab.match(/onclick="clearReportFilters\('[a-zA-Z]+'\)"/g) || []).length, 10);
+    assert.equal((reportTab.match(/data-action="clearReportFilters"/g) || []).length, 10);
     assert.match(reports, /const REPORT_FILTER_DESCRIPTORS = \{/);
     assert.match(reports, /function renderReportFilterSummaries\(\)/);
     assert.match(reports, /function clearReportFilters\(tab\)/);
@@ -452,7 +452,7 @@ test('the report center card index keeps quality and template surfaces', () => {
     assert.match(reportTab, /class="report-quality-bar no-print"/);
     ['reportQualityNote', 'reportQualityMeter'].forEach(id =>
         assert.ok(reportTab.includes('id="' + id + '"'), 'missing quality surface ' + id));
-    assert.match(reportTab, /onclick="runReportQualityCheck\(\)"/);
+    assert.match(reportTab, /data-action="runReportQualityCheck"/);
     assert.match(reportTab, /class="report-stage-home no-print"/);
     assert.match(reports, /report-template-fold no-print/);
     assert.match(reports, /data-report-template-name/);

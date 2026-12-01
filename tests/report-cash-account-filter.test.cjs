@@ -177,7 +177,7 @@ function loadReports(options = {}) {
 
 test('cash account filter markup sits in both report toolbars and is populated centrally', () => {
     [['landlordReportCashAccount', 'invalidateLandlordReportPreview'], ['periodReportCashAccount', 'invalidatePeriodReportPreview']].forEach(([id, handler]) => {
-        assert.match(html, new RegExp(`id="${id}"[^>]*onchange="${handler}\\(\\)"`), id + ' must gate its preview');
+        assert.match(html, new RegExp(`id="${id}"[^>]*data-on="change" data-action="${handler}"`), id + ' must gate its preview');
     });
     assert.match(reports, /const REPORT_CASH_ACCOUNT_FILTER_IDS = \['landlordReportCashAccount', 'periodReportCashAccount', 'expensesReportCashAccount'\]/);
     assert.match(render, /populateReportCashAccountFilters\(\)/);

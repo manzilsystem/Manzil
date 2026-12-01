@@ -42,7 +42,7 @@ test('header sun/moon button is one icon: sun in dark, moon in light, and flips 
 });
 
 test('button is in the header, owners see it too, and light mode fixes the dashboard balance card', () => {
-    assert.match(read('index.html'), /id="quickThemeBtn"[^>]*onclick="toggleQuickTheme\(\)"/);
+    assert.match(read('index.html'), /id="quickThemeBtn"[^>]*data-action="toggleQuickTheme"/);
     assert.match(read('css/style.css'), /body\.owner-mode header \.container > div:last-child > button:not\(#accessSwitchBtn\)[^{]*:not\(#quickThemeBtn\)/);
     assert.match(read('css/style.css'), /\[data-theme="light"\] \.dashboard-balance \{ background-image:none !important; background-color:var\(--indigo-soft\)/);
 });

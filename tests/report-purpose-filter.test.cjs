@@ -162,7 +162,7 @@ function loadReports(options = {}) {
 
 test('purpose filter markup sits in the three report toolbars and is populated centrally', () => {
     [['landlordReportPurpose', 'invalidateLandlordReportPreview'], ['periodReportPurpose', 'invalidatePeriodReportPreview'], ['statementPurpose', 'invalidateResidentStatementPreview']].forEach(([id, handler]) => {
-        assert.match(html, new RegExp(`id="${id}"[^>]*onchange="${handler}\\(\\)"`), id + ' must gate its preview');
+        assert.match(html, new RegExp(`id="${id}"[^>]*data-on="change" data-action="${handler}"`), id + ' must gate its preview');
     });
     assert.match(reports, /const REPORT_PURPOSE_FILTER_IDS = \['landlordReportPurpose', 'periodReportPurpose', 'statementPurpose'\]/);
     assert.match(reports, /function populateReportPurposeFilters\(\)/);

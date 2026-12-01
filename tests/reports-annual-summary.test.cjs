@@ -160,9 +160,9 @@ function makeClassList() {
 test('annual summary report is wired into the generated shell', () => {
     assert.match(template, /<script src="js\/reports\/extended\/reports-annual-summary\.js"><\/script>/);
     assert.match(html, /<script src="js\/reports\/extended\/reports-annual-summary\.js\?v=[a-f0-9]+"><\/script>/);
-    assert.match(html, /data-report-nav="annualSummary"[^>]*aria-controls="annualSummaryPanel"[^>]*onclick="switchReportTab\('annualSummary'\)"/);
+    assert.match(html, /data-report-nav="annualSummary"[^>]*aria-controls="annualSummaryPanel"[^>]*data-on="click" data-action="switchReportTab" data-args='\["annualSummary"\]'/);
     assert.match(html, /id="annualSummaryPreview"[^>]*aria-live="polite"/);
-    assert.match(html, /id="annualSummaryPrintBtn"[^>]*onclick="printAnnualSummaryReport\(\)"[^>]*disabled/);
+    assert.match(html, /id="annualSummaryPrintBtn"[^>]*data-on="click" data-action="printAnnualSummaryReport"[^>]*disabled/);
     assert.match(css, /\[data-report-nav="annualSummary"\] \{/);
     assert.match(css, /body\.print-annual-summary #tab-reports > :not\(#annualSummaryPanel\)/);
     assert.match(renderSource, /invalidateAnnualSummaryIfStale\(\)/);

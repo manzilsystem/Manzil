@@ -5807,12 +5807,12 @@ body.modal-open #toastContainer { top: .5rem; }
 @media (min-width: 640px) and (max-width: 1023.98px) {
   button[aria-label^="عرض إيصال"],
   button[aria-label^="إرسال إيصال واتساب إلى"].text-emerald-400,
-  button.text-xs.text-indigo-400[onclick^="switchTab"],
+  button.text-xs.text-indigo-400[data-action="switchTab"],
   button.text-xs[aria-label^="إرسال تذكير واتساب إلى"],
   a.text-xs[aria-label^="الاتصال بـ"],
   .icon-action,
   footer a[href^="tel:"], #appCopyright a[href^="tel:"], .copyright-credit a[href^="tel:"],
-  #tab-dashboard button[onclick="openNoticeModal()"], #tab-dashboard button[onclick="shareNoticeToWhatsApp()"], #tab-dashboard button[onclick="copyNoticeToClipboard()"] {
+  #tab-dashboard button[data-action="openNoticeModal"], #tab-dashboard button[data-action="shareNoticeToWhatsApp"], #tab-dashboard button[data-action="copyNoticeToClipboard"] {
     display: inline-flex; align-items: center; justify-content: center;
     min-width: 44px; min-height: 44px;
   }

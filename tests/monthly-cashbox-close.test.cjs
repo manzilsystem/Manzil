@@ -39,8 +39,8 @@ test('monthly close uses the database as its source of truth', () => {
 test('monthly close UI and export remain manager-side and Arabic RTL', () => {
     assert.match(html, /id="monthlyCloseMonthSelect"/);
     assert.match(html, /id="monthlyClosePreview"/);
-    assert.match(html, /onclick="loadMonthlyCloseReport\(\)"/);
-    assert.match(html, /onclick="exportMonthlyClosePdf\(\)"/);
+    assert.match(html, /data-on="click" data-action="loadMonthlyCloseReport"/);
+    assert.match(html, /data-on="click" data-action="exportMonthlyClosePdf"/);
     assert.match(html, /dir="rtl"/);
     assert.match(html, /js\/monthly-close\.js/);
     assert.match(appSource, /vendor\/html2pdf\.bundle\.min\.js/);

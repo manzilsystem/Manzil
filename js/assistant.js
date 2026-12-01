@@ -4094,7 +4094,7 @@ function setAssistantBusy(isBusy, message = 'جارٍ التحقق والحفظ�
     const shell = modal?.querySelector('.assistant-shell');
     const input = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('assistantInput'));
     const button = /** @type {HTMLButtonElement | null} */ (document.getElementById('assistantSendButton'));
-    const resetButton = /** @type {HTMLButtonElement | null} */ (modal?.querySelector('[onclick="resetAssistantChat()"]') || null);
+    const resetButton = /** @type {HTMLButtonElement | null} */ (modal?.querySelector('[data-action="resetAssistantChat"]') || null);
     const status = document.getElementById('assistantStatusText');
     const statusDot = document.getElementById('assistantStatusDot');
     const visibleStatus = modal?.querySelector('.assistant-head-copy > p');
@@ -4306,6 +4306,11 @@ function sendAssistantMessage(event, options = {}) {
         deliver(localAnswer);
     }
     if (typeof input.focus === 'function') input.focus();
+}
+
+function assistantComposerEvent(event) {
+    if (event && event.type === 'keydown') handleAssistantComposerKeydown(event);
+    else updateAssistantComposerState();
 }
 
 function handleAssistantComposerKeydown(event) {

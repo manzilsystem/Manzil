@@ -33,7 +33,7 @@ function runSend({ phone = '', pin = '', apartmentNumber = '', ownerName = '', b
 }
 
 test('temporary PIN modal offers WhatsApp to the registered owner number and requires manual send', () => {
-    assert.match(html, /onclick="sendOwnerTempPinOnWhatsApp\(\)"/);
+    assert.match(html, /data-on="click" data-action="sendOwnerTempPinOnWhatsApp"/);
     assert.match(html, /إرسال للمالك عبر واتساب/);
     assert.match(html, /راجع الرقم والرسالة ثم اضغط «إرسال»/);
 });

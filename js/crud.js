@@ -806,6 +806,11 @@ function getAdjustedTotalForMonth(residentId, monthKey, excludeId = null) {
         }, 0) / 100;
 }
 
+function updateAdjustmentKindChange() {
+    updateAdjustmentFormState();
+    updateAdjustmentDueHint();
+}
+
 function updateAdjustmentDueHint() {
     const resident = state.residents.find(item => item.id === adjustmentResidentId);
     const hint = document.getElementById('adjustmentDueHint');
@@ -1367,6 +1372,10 @@ function renderSubscriptionRateHistory(resident) {
                 <td class="px-3 py-2 whitespace-nowrap">${type} · ${actor}</td>
             </tr>`;
         }).join('');
+}
+
+function openEditingSubscriptionRates() {
+    openSubscriptionRateModal(editingResidentId);
 }
 
 function openSubscriptionRateModal(residentId) {

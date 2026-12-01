@@ -4587,17 +4587,21 @@ function labelSheetCards(scope) {
 })();
 
 
+function reportPdfButtonAction(pdfButton) {
+    return (pdfButton.getAttribute('data-action') || '').trim();
+}
+
 function initReportImageButtons() {
     document.querySelectorAll('button[id$="PdfBtn"]').forEach(pdfButton => {
         if (!(pdfButton instanceof HTMLButtonElement) || document.getElementById(pdfButton.id + 'Image')) return;
-        const match = /^\s*(\w+)\(\)/.exec(pdfButton.getAttribute('onclick') || '');
-        if (!match) return;
+        const action = reportPdfButtonAction(pdfButton);
+        if (!action) return;
         const button = document.createElement('button');
         button.type = 'button';
         button.id = pdfButton.id + 'Image';
         button.className = pdfButton.className;
         button.disabled = pdfButton.disabled;
-        button.setAttribute('onclick', `exportReportAsImage(${match[1]})`);
+        button.addEventListener('click', () => { exportReportAsImage(/** @type {any} */ (window)[action]); });
         button.innerHTML = '<i class="fa-solid fa-image" aria-hidden="true"></i> صورة';
         pdfButton.insertAdjacentElement('afterend', button);
         new MutationObserver(() => { button.disabled = pdfButton.disabled; })

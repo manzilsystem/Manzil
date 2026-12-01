@@ -8,7 +8,7 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const serviceWorker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 
 test('backup is available in settings without a duplicate header shortcut', () => {
-    assert.match(html, /id="settings-tab-backup"[^>]*onclick="switchSettingsTab\('backup'\)"/);
+    assert.match(html, /id="settings-tab-backup"[^>]*data-on="click" data-action="switchSettingsTab" data-args='\["backup"\]'/);
     assert.match(html, /id="settings-panel-backup"/);
     assert.doesNotMatch(html, /aria-label="فتح النسخ الاحتياطي"/);
     assert.match(serviceWorker, /const CACHE_NAME = 'manzil-[0-9a-f]{10}';/);
@@ -20,8 +20,8 @@ test('header keeps settings and session controls while the assistant floats abov
     assert.doesNotMatch(html, /assistant-header-button/);
     const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
     assert.doesNotMatch(header, /openAssistantModal\(\)/, 'the assistant launcher is not a header button anymore');
-    assert.match(html, /id="assistantFab"[^>]*onclick="openAssistantModal\(\)"/);
-    assert.match(html, /class="settings-card"[^>]*onclick="openModal\('guideModal'\)"/);
+    assert.match(html, /id="assistantFab"[^>]*data-on="click" data-action="openAssistantModal"/);
+    assert.match(html, /class="settings-card"[^>]*data-on="click" data-action="openModal" data-args='\["guideModal"\]'/);
     assert.match(html, /id="settingsBrandPreviewTitle">الشعار والأيقونة</);
     assert.doesNotMatch(html, /هوية منزل/);
 });

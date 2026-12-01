@@ -115,3 +115,34 @@ test('script-src does not allow eval or new Function', () => {
     assert.ok(!tokens('script-src').includes("'unsafe-eval'"), "'unsafe-eval' must stay removed");
     assert.ok(!tokens('script-src').some(token => token.startsWith('http')), 'no remote script hosts');
 });
+
+test('no production module reads inline handler attributes off the shell', () => {
+    const files = [];
+    const walk = dir => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) walk(full);
+            else if (entry.name.endsWith('.js')) files.push(full);
+        }
+    };
+    walk(path.join(root, 'js'));
+    const pattern = /getAttribute\(['"]on(?:click|change|input|submit|keydown)['"]\)|\[on(?:click|change|input|submit|keydown)[\]=\^~]/;
+    const offenders = files
+        .filter(file => pattern.test(fs.readFileSync(file, 'utf8')))
+        .map(file => path.relative(root, file));
+    assert.deepEqual(offenders, [], 'modules must read data-action, not inline handler attributes');
+});
+
+test('the report image button is built from the delegated action and gets a listener', () => {
+    const reports = fs.readFileSync(path.join(root, 'js', 'reports.js'), 'utf8');
+    assert.match(reports, /getAttribute\('data-action'\)/);
+    assert.match(reports, /button\.addEventListener\('click', \(\) => \{ exportReportAsImage/);
+    assert.ok(!/setAttribute\('on(?:click|change|input|submit|keydown)'/.test(reports), 'dynamic buttons must not carry inline handlers');
+});
+
+test('stylesheets select shell controls by data-action, never by inline handler attributes', () => {
+    const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
+    assert.ok(!/\[on(?:click|change|input|submit|keydown)[\]=^~*$|]/.test(css), 'css must not select [onclick] style attributes');
+    assert.match(css, /#tab-dashboard button\[data-action="openNoticeModal"\]/);
+    assert.match(css, /button\.text-xs\.text-indigo-400\[data-action="switchTab"\]/);
+});

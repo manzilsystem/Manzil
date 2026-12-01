@@ -151,7 +151,7 @@ function loadReports(options = {}) {
 }
 
 test('payment method filter sits in the landlord toolbar and is populated centrally', () => {
-    assert.match(html, /id="landlordReportPaymentMethod"[^>]*onchange="invalidateLandlordReportPreview\(\)"/);
+    assert.match(html, /id="landlordReportPaymentMethod"[^>]*data-on="change" data-action="invalidateLandlordReportPreview"/);
     assert.match(render, /populateReportPaymentMethodFilters\(\)/);
     const { api, elements } = loadReports();
     api.populateReportPaymentMethodFilters();

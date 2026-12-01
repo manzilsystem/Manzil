@@ -179,8 +179,8 @@ function loadReports(options = {}) {
 }
 
 test('apartment selects sit in both report toolbars and are populated centrally', () => {
-    assert.match(html, /id="landlordReportResident"[^>]*onchange="invalidateLandlordReportPreview\(\)"/);
-    assert.match(html, /id="periodReportResident"[^>]*onchange="invalidatePeriodReportPreview\(\)"/);
+    assert.match(html, /id="landlordReportResident"[^>]*data-on="change" data-action="invalidateLandlordReportPreview"/);
+    assert.match(html, /id="periodReportResident"[^>]*data-on="change" data-action="invalidatePeriodReportPreview"/);
     assert.match(render, /populateReportResidentFilters\(\)/);
     const { api, elements } = loadReports();
     api.populateReportResidentFilters();

@@ -472,6 +472,11 @@ function renderBuildingLayoutPreview() {
     renderSettingsFloorStack(floors, apartmentsPerFloor, total);
 }
 
+function openBackupFromSettings() {
+    closeModal('settingsModal');
+    openModal('backupModal');
+}
+
 function openSettingsModal() {
     if (!requireManager()) return;
     const idVal = (id) => /** @type {HTMLInputElement | null} */ (document.getElementById(id));

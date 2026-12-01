@@ -66,7 +66,7 @@ test('tablet widths get 44px touch targets without touching phone or desktop', (
     assert.ok(start > 0);
     const block = css.slice(start);
     assert.match(block, /@media \(min-width: 640px\) and \(max-width: 1023\.98px\)/);
-    for (const sel of ['عرض إيصال', 'إرسال إيصال واتساب إلى', 'إرسال تذكير واتساب إلى', 'switchTab', 'الاتصال بـ', 'openNoticeModal()', 'copyright-credit']) assert.ok(block.includes(sel), sel);
+    for (const sel of ['عرض إيصال', 'إرسال إيصال واتساب إلى', 'إرسال تذكير واتساب إلى', 'switchTab', 'الاتصال بـ', 'data-action="openNoticeModal"', 'copyright-credit']) assert.ok(block.includes(sel), sel);
     assert.match(block, /min-width: 44px; min-height: 44px/);
     assert.match(block, /\.cash-account-tag[^{]*\{ font-size: 12px; \}/);
     // The nav label rule must use the same selector as the base rule (specificity 0,2,2) and come later,

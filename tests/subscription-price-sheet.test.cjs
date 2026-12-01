@@ -71,7 +71,7 @@ function createApp() {
 }
 
 test('residents tab exposes the monthly price sheet and its modal fields', () => {
-    assert.match(html, /onclick="openSubscriptionPriceSheet\(\)"/);
+    assert.match(html, /data-on="click" data-action="openSubscriptionPriceSheet"/);
     assert.match(html, /id="subscriptionPriceSheetModal"/);
     assert.match(html, /type="month" id="subscriptionPriceSheetMonth"/);
     assert.match(html, /id="subscriptionPriceSheetBody"/);
