@@ -1779,6 +1779,7 @@ test('a chat cleared on the server is cleared on this device too', async () => {
     assert.equal(api.chatSnapshot().length, 0, 'the cleared chat replaces the stale local transcript');
     assert.equal(JSON.parse(storage.getItem('manzil-assistant-chat:building-1:manager')).length, 0);
     assert.equal(storage.getItem('manzil-assistant-cleared:building-1:manager'), '1', 'the cleared state is kept locally');
+    assert.equal(JSON.parse(storage.getItem('manzil-assistant-chat-superseded:building-1:manager')).length, 1, 'the wiped transcript is kept aside, not destroyed');
 });
 
 test('a cleared chat is not resurrected by a remote history the clear never reached', async () => {

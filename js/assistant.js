@@ -241,7 +241,8 @@ function assistantStorageKeys() {
     return {
         chat: `${ASSISTANT_CHAT_STORAGE_PREFIX}:${scope}`,
         context: `${ASSISTANT_CONTEXT_STORAGE_PREFIX}:${scope}`,
-        cleared: `${ASSISTANT_CLEARED_STORAGE_PREFIX}:${scope}`
+        cleared: `${ASSISTANT_CLEARED_STORAGE_PREFIX}:${scope}`,
+        superseded: `${ASSISTANT_CHAT_STORAGE_PREFIX}-superseded:${scope}`
     };
 }
 
@@ -285,6 +286,18 @@ function markAssistantChatCleared() {
         sessionStorage.setItem(assistantStorageKeys().cleared, '1');
     } catch {
         /* a full quota or private mode must never break the chat */
+    }
+}
+
+// A clear wipes the transcript on this device, but that transcript can hold a message the server never
+// received, so the wipe keeps a copy under its own key instead of destroying it.
+function archiveAssistantChatBeforeClear() {
+    try {
+        const keys = assistantStorageKeys();
+        const current = sessionStorage.getItem(keys.chat);
+        if (current && current !== '[]') sessionStorage.setItem(keys.superseded, current);
+    } catch {
+        /* a full quota must never block the clear */
     }
 }
 
@@ -386,6 +399,7 @@ async function hydrateAssistantChatFromRemote() {
             void clearAssistantRemoteHistory();
             return true;
         }
+        if (clearedRemotely) archiveAssistantChatBeforeClear();
         assistantChat = messages.map(message => ({
             role: message.sender_type === 'user' ? 'user' : 'bot',
             html: message.sender_type === 'user'
