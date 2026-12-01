@@ -4580,6 +4580,36 @@ function mountReportExportRoot(root) {
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         if ((node.nodeValue || '').length <= 28 && /[\u0600-\u06FF]/.test(node.nodeValue || '')) node.nodeValue = (node.nodeValue || '').replace(/ /g, '\u00a0');
     }
+    wrapClippedReportHeadCells(root);
+}
+
+/**
+ * A header cell of a fixed-layout table (the answer tiles) whose label no longer fits on one line
+ * is split in two lines at the space nearest its middle. Labels that fit are left untouched and
+ * the font size never changes.
+ * @param {HTMLElement} root
+ */
+function wrapClippedReportHeadCells(root) {
+    root.querySelectorAll('table').forEach(table => {
+        if (!table.style || table.style.tableLayout !== 'fixed') return;
+        table.querySelectorAll('th').forEach(cell => {
+            if (cell.scrollWidth <= cell.clientWidth + 1) return;
+            const node = Array.from(cell.childNodes).find(child => child.nodeType === 3 && /[\s\u00a0]/.test(child.nodeValue || ''));
+            if (!node) return;
+            const text = node.nodeValue || '';
+            const middle = text.length / 2;
+            let cut = -1;
+            for (let index = 0; index < text.length; index += 1) {
+                if (/[\s\u00a0]/.test(text[index]) && (cut < 0 || Math.abs(index - middle) < Math.abs(cut - middle))) cut = index;
+            }
+            if (cut < 0) return;
+            const holder = document.createDocumentFragment();
+            holder.appendChild(document.createTextNode(text.slice(0, cut)));
+            holder.appendChild(document.createElement('br'));
+            holder.appendChild(document.createTextNode(text.slice(cut + 1)));
+            node.replaceWith(holder);
+        });
+    });
 }
 
 /** @param {HTMLElement} root */

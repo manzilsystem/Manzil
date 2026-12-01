@@ -52,3 +52,29 @@ for (const [name, paper, gen, exp, size] of [
         if (process.env.KEEP_PDF) require('node:fs').copyFileSync(file, process.env.KEEP_PDF + '-' + paper + '-' + gen + '.pdf');
     });
 }
+
+// The answer tiles of an A5 landscape sheet: every label is fully visible inside its cell.
+test('A5 landscape annual summary: no header cell clips its label', async ({ page }) => {
+    test.setTimeout(100000);
+    await prepare(page);
+    await page.evaluate(value => localStorage.setItem('manzilPrintPaper', value), 'A5');
+    const result = await page.evaluate(async () => {
+        await window.generateAnnualSummaryReport();
+        const html = window.renderAnnualSummaryPdfHtml(window.getSelectedAnnualSummarySnapshot());
+        const root = document.createElement('section');
+        root.dir = 'rtl';
+        applyReportExportSheet(root, html);
+        root.innerHTML = html;
+        mountReportExportRoot(root);
+        const cells = [...root.querySelectorAll('th')];
+        const clipped = cells.filter(cell => cell.scrollWidth > cell.clientWidth + 1).map(cell => cell.textContent);
+        const tile = cells.find(cell => /اشتراكات/.test(cell.textContent) && cell.closest('table').style.tableLayout === 'fixed');
+        const out = { clipped, landscape: root.dataset.reportLandscape, tileText: tile ? tile.textContent : '', lines: tile ? tile.querySelectorAll('br').length : -1, fontSize: tile ? getComputedStyle(tile).fontSize : '' };
+        removeReportExportRoot(root);
+        return out;
+    });
+    expect(result.landscape).toBe('1');
+    expect(result.clipped).toEqual([]);
+    expect(result.tileText).toContain('اشتراكات');
+    expect(result.fontSize).toBe('9.5px');
+});
