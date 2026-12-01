@@ -1,6 +1,4 @@
-import {
-  deriveAuthPassword, getPepper, getStoredPin, putStoredPin, setAuthPassword, verifyPin,
-} from '../_shared/owner-credentials.ts'
+import { changeOwnerPin, fetchBackend, getPepper } from '../_shared/owner-credentials.ts'
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -119,102 +117,54 @@ export async function handleRequest(request: Request): Promise<Response> {
     })
   }
 
-  let stored: Awaited<ReturnType<typeof getStoredPin>>
-  try {
-    stored = await getStoredPin(supabaseUrl, serviceRoleKey, callerData.user.id)
-  } catch (err) {
-    console.error('Owner credential lookup failed:', err)
+  const releaseAttempt = async () => {
+    const { error } = await admin.rpc('owner_login_rate_limit', { p_phone_hash: phoneHash, p_action: 'release' })
+    if (error) console.error('Could not release PIN attempt:', error)
+  }
+  // The credential layer verifies the current PIN, then commits the new hash and
+  // the first-login gate (must_change_pin = false) in one database transaction.
+  const outcome = await changeOwnerPin(
+    fetchBackend(supabaseUrl, serviceRoleKey, publishableKey),
+    {
+      userId: callerData.user.id, email: authEmailForPhone(profile.phone),
+      currentPin, newPin, pepper: getPepper(),
+    },
+  )
+  if (outcome.kind === 'invalid_current') return json(400, { error: 'invalid_current_pin' })
+  if (outcome.kind === 'conflict') {
+    await releaseAttempt()
+    return json(409, { error: 'pin_change_conflict' })
+  }
+  if (outcome.kind === 'unavailable') {
+    console.error('Owner PIN change unavailable:', outcome.reason)
+    await releaseAttempt()
     return json(503, { error: 'login_unavailable' })
   }
-  const pepper = getPepper()
-  if (stored && !pepper) {
-    // A stored hash is authoritative: never fall back to the Auth password.
-    console.error('OWNER_AUTH_PEPPER is missing while owner credentials exist')
-    return json(503, { error: 'login_unavailable' })
-  }
-
-  if (stored) {
-    if (!(await verifyPin(currentPin, stored))) return json(400, { error: 'invalid_current_pin' })
-  } else {
-    const verifier = createClient(supabaseUrl, publishableKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    })
-    const { data: verified, error: verifyError } = await verifier.auth.signInWithPassword({
-      email: authEmailForPhone(profile.phone),
-      password: currentPin,
-    })
-    if (verifyError) {
-      if (verifyError.status !== 400 && verifyError.status !== 401) {
-        const { error: releaseError } = await admin.rpc('owner_login_rate_limit', {
-          p_phone_hash: phoneHash,
-          p_action: 'release',
-        })
-        if (releaseError) console.error('Could not release PIN attempt after Auth outage:', releaseError)
-        return json(503, { error: 'login_unavailable' })
-      }
-      return json(400, { error: 'invalid_current_pin' })
-    }
-    if (verified.user?.id !== callerData.user.id) {
-      return json(400, { error: 'invalid_current_pin' })
-    }
-  }
-
   const { error: rateLimitResetError } = await admin.rpc('owner_login_rate_limit', {
     p_phone_hash: phoneHash,
     p_action: 'success',
   })
-  if (rateLimitResetError) return json(503, { error: 'login_unavailable' })
+  if (rateLimitResetError) console.error('PIN change limiter reset failed:', rateLimitResetError)
 
-  // Hash first, then the Auth password, then the RLS first-login gate. Every
-  // boundary is repaired by the next owner-login: the hash is authoritative and
-  // login resets the Auth password to the derived value when it does not match.
-  if (pepper) {
+  if (outcome.kind === 'legacy_no_pepper') {
+    // No server-side credentials configured: the pre-M5 behavior (Auth password = PIN).
+    let passwordError: { status?: number; message?: string } | null = null
     try {
-      const written = stored
-        ? await putStoredPin(supabaseUrl, serviceRoleKey, callerData.user.id, newPin, 'cas', stored.version)
-        : await putStoredPin(supabaseUrl, serviceRoleKey, callerData.user.id, newPin, 'create')
-      // A concurrent reset or change won: the caller must start again.
-      if (!written) return json(409, { error: 'pin_change_conflict' })
+      passwordError = (await admin.auth.admin.updateUserById(callerData.user.id, { password: newPin })).error
     } catch (error) {
-      console.error('Owner credential write failed:', error)
+      console.error('Auth credential update request failed without a confirmed outcome:', error)
       return json(503, { error: 'pin_update_status_unknown' })
     }
-  }
-
-  let passwordError: { status?: number; message?: string } | null = null
-  try {
-    // An owner with a stored hash already has the derived Auth password, so it
-    // is left alone: rewriting it would only sign the caller's session out.
-    const result = stored
-      ? { error: null }
-      : await admin.auth.admin.updateUserById(callerData.user.id, {
-        password: pepper ? await deriveAuthPassword(pepper, callerData.user.id) : newPin,
-      })
-    passwordError = result.error
-  } catch (error) {
-    console.error('Auth credential update request failed without a confirmed outcome:', error)
-    return json(503, { error: 'pin_update_status_unknown' })
-  }
-  if (passwordError) {
-    const status = Number(passwordError.status || 0)
-    if ([400, 401, 403, 422, 429].includes(status) && !pepper) {
-      return json(400, { error: 'pin_update_failed' })
+    if (passwordError) {
+      const status = Number(passwordError.status || 0)
+      if ([400, 401, 403, 422, 429].includes(status)) return json(400, { error: 'pin_update_failed' })
+      console.error('Auth credential update outcome is unknown:', passwordError)
+      return json(503, { error: 'pin_update_status_unknown' })
     }
-    console.error('Auth credential update outcome is unknown:', passwordError)
-    return json(503, { error: 'pin_update_status_unknown' })
-  }
-
-  const { data: updatedProfile, error: updateError } = await admin
-    .from('profiles')
-    .update({ must_change_pin: false })
-    .eq('id', callerData.user.id)
-    .eq('must_change_pin', true)
-    .select('id')
-    .maybeSingle()
-  if (updateError || !updatedProfile) {
-    // Auth now uses the new PIN, but RLS remains closed until this flag is
-    // committed. The owner can retry using the new PIN as the current PIN.
-    return json(500, { error: 'pin_updated_retry_required' })
+    const { data: updatedProfile, error: updateError } = await admin
+      .from('profiles').update({ must_change_pin: false })
+      .eq('id', callerData.user.id).eq('must_change_pin', true).select('id').maybeSingle()
+    if (updateError || !updatedProfile) return json(500, { error: 'pin_updated_retry_required' })
   }
 
   return json(200, { ok: true })

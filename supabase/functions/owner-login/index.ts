@@ -1,7 +1,4 @@
-import {
-  deriveAuthPassword, getPepper, getStoredPin, putStoredPin, setAuthPassword, verifyPin,
-  type StoredPin,
-} from '../_shared/owner-credentials.ts'
+import { fetchBackend, getPepper, loginOwner } from '../_shared/owner-credentials.ts'
 
 const appOrigin = Deno.env.get('APP_ORIGIN') || 'https://manzilsystem.github.io'
 const corsHeaders = {
@@ -198,96 +195,18 @@ export async function handleRequest(request: Request): Promise<Response> {
 
   const userId = String(profile.id)
   const email = authEmailForPhone(phone)
-  const signIn = async (password: string) => {
-    const response = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
-      method: 'POST',
-      headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    })
-    return { ok: response.ok, status: response.status, body: await readJson(response) }
-  }
-  const authOutage = async (context: string) => {
-    await releaseAttempt(supabaseUrl, serviceRoleKey, phoneHash, context)
+  const outcome = await loginOwner(
+    fetchBackend(supabaseUrl, serviceRoleKey, publishableKey),
+    { userId, email, pin, pepper: getPepper() },
+  )
+  if (outcome.kind === 'invalid') return json(401, { error: 'invalid_credentials' })
+  if (outcome.kind === 'unavailable') {
+    console.error('Owner login unavailable:', outcome.reason)
+    await releaseAttempt(supabaseUrl, serviceRoleKey, phoneHash, ` after ${outcome.reason}`)
     return json(503, { error: 'login_unavailable' })
   }
-
-  let stored: StoredPin | null
-  try {
-    stored = await getStoredPin(supabaseUrl, serviceRoleKey, userId)
-  } catch (err) {
-    console.error('Owner credential lookup failed:', err)
-    return await authOutage(' after credential lookup failure')
-  }
-  const pepper = getPepper()
-
-  let tokenBody: JsonRecord | null
-  if (stored) {
-    // The PIN is verified here. A stored hash is authoritative, so a missing
-    // pepper fails closed instead of falling back to a guessable Auth password.
-    if (!pepper) {
-      console.error('OWNER_AUTH_PEPPER is missing while owner credentials exist')
-      return await authOutage(' after missing pepper')
-    }
-    if (!(await verifyPin(pin, stored))) return json(401, { error: 'invalid_credentials' })
-    const derived = await deriveAuthPassword(pepper, userId)
-    let result = await signIn(derived)
-    if (!result.ok && (result.status === 400 || result.status === 401)) {
-      // Heals every interruption, pepper rotation and reset boundary: the PIN
-      // matched, so the Auth password is (re)set to the current derived value.
-      if (!(await setAuthPassword(supabaseUrl, serviceRoleKey, userId, derived))) {
-        return await authOutage(' after Auth password repair failure')
-      }
-      result = await signIn(derived)
-    }
-    if (!result.ok) {
-      if (result.status !== 400 && result.status !== 401) {
-        console.error('Owner Auth provider unavailable:', result.status)
-        return await authOutage(' after Auth outage')
-      }
-      return json(401, { error: 'invalid_credentials' })
-    }
-    tokenBody = result.body
-  } else {
-    // Legacy owner: Auth password is the PIN. After a successful login move the
-    // owner to the server-side hash. Hash first, then the Auth password, so every
-    // interruption leaves a state the branch above repairs on the next login.
-    const result = await signIn(pin)
-    if (!result.ok) {
-      if (result.status !== 400 && result.status !== 401) {
-        console.error('Owner Auth provider unavailable:', result.status)
-        return await authOutage(' after Auth outage')
-      }
-      return json(401, { error: 'invalid_credentials' })
-    }
-    tokenBody = result.body
-    if (pepper) {
-      try {
-        if (await putStoredPin(supabaseUrl, serviceRoleKey, userId, pin, 'create')) {
-          const derived = await deriveAuthPassword(pepper, userId)
-          await setAuthPassword(supabaseUrl, serviceRoleKey, userId, derived)
-          // Changing the Auth password signs the session above out, so the
-          // session handed to the owner must come from a fresh sign-in.
-          let fresh = await signIn(derived)
-          if (!fresh.ok) fresh = await signIn(pin)
-          if (!fresh.ok) return await authOutage(' after owner credential migration')
-          tokenBody = fresh.body
-        }
-      } catch (err) {
-        console.error('Owner credential migration failed (will retry on next login):', err)
-        const fallback = await signIn(pin).catch(() => null)
-        const derivedFallback = fallback?.ok ? null : await signIn(await deriveAuthPassword(pepper, userId)).catch(() => null)
-        const usable = fallback?.ok ? fallback : derivedFallback?.ok ? derivedFallback : null
-        if (!usable) return await authOutage(' after owner credential migration failure')
-        tokenBody = usable.body
-      }
-    }
-  }
-
-  const accessToken = tokenBody?.access_token
-  const refreshToken = tokenBody?.refresh_token
-  if (typeof accessToken !== 'string' || typeof refreshToken !== 'string' || !accessToken || !refreshToken) {
-    return json(503, { error: 'login_unavailable' })
-  }
+  const accessToken = outcome.tokens.access_token
+  const refreshToken = outcome.tokens.refresh_token
 
   try {
     await callRateLimit(supabaseUrl, serviceRoleKey, {

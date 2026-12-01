@@ -1,6 +1,4 @@
-import {
-  deriveAuthPassword, getPepper, getStoredPin, putStoredPin, setAuthPassword, verifyPin,
-} from '../_shared/owner-credentials.ts'
+import { fetchBackend, getPepper, resetOwnerPin } from '../_shared/owner-credentials.ts'
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -151,7 +149,8 @@ export async function handleRequest(request: Request): Promise<Response> {
   if (!pepper && ownerUserId) {
     // A stored hash is authoritative; without the pepper a reset would leave it stale.
     try {
-      if (await getStoredPin(supabaseUrl, serviceRoleKey, ownerUserId)) {
+      const existing = await fetchBackend(supabaseUrl, serviceRoleKey, publishableKey).getCredential(ownerUserId)
+      if (existing !== null && existing !== undefined) {
         return json(503, { error: 'owner_credentials_unavailable' })
       }
     } catch (error) {
@@ -332,33 +331,33 @@ export async function handleRequest(request: Request): Promise<Response> {
   if (auditError || !auditEntry) return await failWithCompensation('audit_log_save_failed')
   auditId = auditEntry.id
 
-  // Server-side PIN: write the hash first, then the derived Auth password. If
-  // the Auth update fails the hash already matches the temporary PIN, and the
-  // owner's first login repairs the Auth password, so the reset never strands
-  // the account. New accounts were created with the temporary PIN as the Auth
-  // password and move to the derived one here.
+  // Server-side PIN: one atomic commit writes the new hash (version + 1) and closes
+  // the first-login gate. That commit is the success boundary. The Auth password
+  // sync is best-effort: a failure never hides the temporary PIN, because the
+  // owner's first login repairs the Auth password from the committed hash.
   if (pepper && ownerUserId) {
-    try {
-      await putStoredPin(supabaseUrl, serviceRoleKey, ownerUserId, temporaryPin, 'force')
-    } catch (error) {
-      console.error('owner_access_credential_write_failed', error)
+    const reset = await resetOwnerPin(
+      fetchBackend(supabaseUrl, serviceRoleKey, publishableKey),
+      { userId: ownerUserId, tempPin: temporaryPin, pepper },
+    )
+    if (reset.kind !== 'ok') {
+      console.error('owner_access_credential_write_failed', reset.reason)
       return json(503, { error: 'auth_update_status_unknown' })
     }
+    if (!reset.authSynced) console.error('owner_access_auth_password_sync_pending (login will heal)')
   }
   if ((!createdNewUser || pepper) && ownerUserId) {
     const { error } = await admin.auth.admin.updateUserById(ownerUserId, {
       email: loginEmail,
       email_confirm: true,
-      password: pepper ? await deriveAuthPassword(pepper, ownerUserId) : temporaryPin,
+      ...(pepper ? {} : { password: temporaryPin }),
       user_metadata: { full_name: resident.name, phone },
     })
     if (error) {
-      // Auth Admin is outside the database compensation boundary. A transport
-      // error may be returned after Auth has committed the new credential.
-      // Keep the database linkage and audit row intact so either credential
-      // outcome remains attached to the same owner account; allow a safe retry.
       console.error('owner_access_auth_update_status_unknown', error)
-      return json(503, { error: 'auth_update_status_unknown' })
+      // Without the pepper the Auth password is the temporary PIN, so this is a real
+      // failure. With it the credential is already committed and login heals the rest.
+      if (!pepper) return json(503, { error: 'auth_update_status_unknown' })
     }
   }
 

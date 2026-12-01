@@ -1,16 +1,23 @@
 -- Owner PIN credentials kept server-side (audit M5, staging-only until approved).
--- The owner PIN is verified against this hash inside the owner-login and
+-- The PIN is verified against this hash inside the owner-login and
 -- complete-owner-pin-change edge functions, which apply the per-phone limiter.
--- The Auth password of a migrated owner becomes a server-derived secret, so the
--- public Auth password endpoint cannot be used to guess the PIN around the limiter.
--- A row's existence means the hash is authoritative for that owner; owners without
--- a row keep the current behavior (Auth password = PIN) until their next login.
+-- The Auth password of a migrated owner becomes HMAC(pepper, user_id:version), a
+-- secret nobody types, so the public Auth endpoint cannot be used to guess the PIN
+-- around the limiter. A row's existence means the hash is authoritative for that
+-- owner; owners without a row keep Auth password = PIN until their next login.
+--
+-- Threat model, stated plainly: hashing does not add entropy to a 6-digit PIN. It
+-- moves guessing behind the per-phone limiter. Rolling this back is not reversible
+-- for migrated owners (their Auth password is no longer the PIN): they need a
+-- manager-issued temporary PIN. Losing this table means the manager re-issues PINs.
+-- Unmigrated owners stay directly guessable until their next login.
+-- Deploy order: this migration, then the OWNER_AUTH_PEPPER secret, then the functions.
 CREATE TABLE IF NOT EXISTS private.owner_pin_credentials (
     user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-    pin_hash text NOT NULL,
-    salt text NOT NULL,
-    iterations integer NOT NULL CHECK (iterations >= 100000),
-    version bigint NOT NULL DEFAULT 1,
+    pin_hash text NOT NULL CHECK (pin_hash ~ '^[0-9a-f]{64}$'),
+    salt text NOT NULL CHECK (salt ~ '^[0-9a-f]{32}$'),
+    iterations integer NOT NULL CHECK (iterations BETWEEN 100000 AND 600000),
+    version bigint NOT NULL DEFAULT 1 CHECK (version >= 1),
     updated_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE private.owner_pin_credentials ENABLE ROW LEVEL SECURITY;
@@ -27,52 +34,87 @@ AS $function$
     WHERE user_id = p_user_id;
 $function$;
 
--- p_mode: 'create' inserts only if no row exists, 'cas' replaces only when the
--- stored version equals p_expected_version, 'force' always replaces (manager reset).
--- Returns true when the row was written.
-CREATE OR REPLACE FUNCTION public.owner_pin_credential_put(
-    p_user_id uuid,
-    p_pin_hash text,
-    p_salt text,
-    p_iterations integer,
-    p_mode text,
-    p_expected_version bigint DEFAULT NULL
+-- Insert if absent. Returns the new version, or NULL when a row already exists.
+CREATE OR REPLACE FUNCTION public.owner_pin_credential_create(
+    p_user_id uuid, p_pin_hash text, p_salt text, p_iterations integer
 )
-RETURNS boolean
+RETURNS bigint
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, private, public
 AS $function$
 DECLARE
-    v_rows integer;
+    v_version bigint;
 BEGIN
-    IF p_user_id IS NULL OR p_pin_hash IS NULL OR p_salt IS NULL OR p_iterations IS NULL
-       OR p_mode IS NULL OR p_mode NOT IN ('create', 'cas', 'force') THEN
-        RAISE EXCEPTION 'invalid_owner_pin_credential_request' USING ERRCODE = '22023';
-    END IF;
+    INSERT INTO private.owner_pin_credentials (user_id, pin_hash, salt, iterations)
+    VALUES (p_user_id, p_pin_hash, p_salt, p_iterations)
+    ON CONFLICT (user_id) DO NOTHING
+    RETURNING version INTO v_version;
+    RETURN v_version;
+END;
+$function$;
 
-    IF p_mode = 'create' THEN
+-- Manager reset: upsert with version + 1 and close the first-login gate, atomically.
+CREATE OR REPLACE FUNCTION public.owner_pin_credential_reset(
+    p_user_id uuid, p_pin_hash text, p_salt text, p_iterations integer
+)
+RETURNS bigint
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, private, public
+AS $function$
+DECLARE
+    v_version bigint;
+BEGIN
+    INSERT INTO private.owner_pin_credentials AS c (user_id, pin_hash, salt, iterations)
+    VALUES (p_user_id, p_pin_hash, p_salt, p_iterations)
+    ON CONFLICT (user_id) DO UPDATE
+    SET pin_hash = excluded.pin_hash, salt = excluded.salt, iterations = excluded.iterations,
+        version = c.version + 1, updated_at = now()
+    RETURNING version INTO v_version;
+    UPDATE public.profiles SET must_change_pin = true WHERE id = p_user_id;
+    RETURN v_version;
+END;
+$function$;
+
+-- First-login change: compare-and-set on the version (NULL = insert if absent) and
+-- open the gate (must_change_pin = false) in the same transaction. NULL when it lost.
+CREATE OR REPLACE FUNCTION public.owner_pin_credential_change(
+    p_user_id uuid, p_pin_hash text, p_salt text, p_iterations integer, p_expected_version bigint
+)
+RETURNS bigint
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, private, public
+AS $function$
+DECLARE
+    v_version bigint;
+BEGIN
+    IF p_expected_version IS NULL THEN
         INSERT INTO private.owner_pin_credentials (user_id, pin_hash, salt, iterations)
         VALUES (p_user_id, p_pin_hash, p_salt, p_iterations)
-        ON CONFLICT (user_id) DO NOTHING;
-    ELSIF p_mode = 'cas' THEN
+        ON CONFLICT (user_id) DO NOTHING
+        RETURNING version INTO v_version;
+    ELSE
         UPDATE private.owner_pin_credentials
         SET pin_hash = p_pin_hash, salt = p_salt, iterations = p_iterations,
             version = version + 1, updated_at = now()
-        WHERE user_id = p_user_id AND version = p_expected_version;
-    ELSE
-        INSERT INTO private.owner_pin_credentials (user_id, pin_hash, salt, iterations)
-        VALUES (p_user_id, p_pin_hash, p_salt, p_iterations)
-        ON CONFLICT (user_id) DO UPDATE
-        SET pin_hash = excluded.pin_hash, salt = excluded.salt, iterations = excluded.iterations,
-            version = private.owner_pin_credentials.version + 1, updated_at = now();
+        WHERE user_id = p_user_id AND version = p_expected_version
+        RETURNING version INTO v_version;
     END IF;
-    GET DIAGNOSTICS v_rows = ROW_COUNT;
-    RETURN v_rows = 1;
+    IF v_version IS NULL THEN
+        RETURN NULL;
+    END IF;
+    UPDATE public.profiles SET must_change_pin = false WHERE id = p_user_id;
+    RETURN v_version;
 END;
 $function$;
 
 REVOKE ALL ON FUNCTION public.owner_pin_credential_get(uuid) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.owner_pin_credential_put(uuid, text, text, integer, text, bigint) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.owner_pin_credential_create(uuid, text, text, integer) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.owner_pin_credential_reset(uuid, text, text, integer) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.owner_pin_credential_change(uuid, text, text, integer, bigint) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.owner_pin_credential_get(uuid) TO service_role;
-GRANT EXECUTE ON FUNCTION public.owner_pin_credential_put(uuid, text, text, integer, text, bigint) TO service_role;
+GRANT EXECUTE ON FUNCTION public.owner_pin_credential_create(uuid, text, text, integer) TO service_role;
+GRANT EXECUTE ON FUNCTION public.owner_pin_credential_reset(uuid, text, text, integer) TO service_role;
+GRANT EXECUTE ON FUNCTION public.owner_pin_credential_change(uuid, text, text, integer, bigint) TO service_role;
