@@ -396,7 +396,7 @@ function renderReportFilterSummaries() {
             const folded = REPORT_FILTER_DESCRIPTORS[tab].filter(descriptor => {
                 const control = /** @type {HTMLInputElement | HTMLSelectElement | null} */ (document.getElementById(descriptor.id));
                 const raw = String(control?.value || '').trim();
-                return !!control?.closest('[data-report-fold]') && !/(From|To|FromMonth|ToMonth)$/.test(descriptor.id) && raw && raw !== 'all' && raw !== 'none' && raw !== 'custom';
+                return !!control?.closest('[data-report-fold]') && (descriptor.id.startsWith('arrears') || !/(From|To)$/.test(descriptor.id)) && raw && raw !== 'all' && raw !== 'none' && raw !== 'custom';
             }).length;
             badge.textContent = folded ? fmtNum(folded) : '';
             badge.hidden = !folded;
@@ -1001,7 +1001,9 @@ function renderReportAnswer(items, more = []) {
     const valueOf = item => item.text !== undefined ? esc(item.text) : fmtMoney(item.cents / 100);
     const tiles = list.map(item => '<div class="report-answer-item' + (item.tone ? ' tone-' + esc(item.tone) : '') + '">' +
         '<span class="report-answer-label">' + esc(item.label) + '</span>' +
-        '<strong class="report-answer-value">' + valueOf(item) + '</strong></div>').join('');
+        '<strong class="report-answer-value">' + valueOf(item) + '</strong>' +
+        (item.detail ? '<small class="report-answer-detail">' + esc(item.detail.label) + ' <b>' + valueOf(item.detail) + '</b></small>' : '') +
+        '</div>').join('');
     const line = extra.length
         ? '<p class="report-answer-more">' + extra.map(item => '<span>' + esc(item.label) + ' <b>' + valueOf(item) + '</b></span>').join('') + '</p>'
         : '';
@@ -3369,7 +3371,13 @@ function printArrearsReport() {
         toast('لا توجد متأخرات للطباعة','error');
         return;
     }
-    printExtendedReport(report, 'print-arrears', 'تقرير المتأخرات', 'حتى ' + displayMonth(getCurrentMonth()));
+    const filters = getArrearsReportFilters();
+    const monthText = key => displayMonth(getStatementMonthLabel(key + '-01') || key);
+    const period = filters.fromMonth && filters.toMonth ? 'من ' + monthText(filters.fromMonth) + ' إلى ' + monthText(filters.toMonth)
+        : filters.fromMonth ? 'من ' + monthText(filters.fromMonth)
+        : filters.toMonth ? 'حتى ' + monthText(filters.toMonth)
+        : 'كل الفترات';
+    printExtendedReport(report, 'print-arrears', 'تقرير المتأخرات', period);
 }
 
 function exportArrearsExcel() {

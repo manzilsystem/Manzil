@@ -209,6 +209,7 @@ function renderArrearsReport() {
     const duration = days => days ? esc(formatOverdueDuration(days)) : '—';
     const summaryRows = report.residents.map(item => [
         '<span class="cell-main">' + 'شقة ' + esc(item.resident.apartmentNumber || '—') + '</span><small class="cell-sub">' + esc(item.resident.name) + '</small>',
+        esc(item.bucket),
         '<span class="cell-main">' + arabicCount(item.count, ARREARS_MONTH_FORMS) + '</span>' +
             '<small class="cell-sub">' + (item.daysOverdue ? 'من ' + esc(formatOverdueDuration(item.daysOverdue)) : '') + '</small>',
         money(item.totalDebt)
@@ -233,9 +234,9 @@ function renderArrearsReport() {
             { label: 'أشهر غير مسددة', text: fmtNum(report.overdueMonths) },
             { label: 'شقق متأخرة 4 أشهر أو أكتر', text: fmtNum(report.buckets['4 أشهر فأكثر']) }
         ]),
-        renderSheetBlock('الشقق المتأخرة', ['الشقة', 'متأخرة من', 'عليها'], summaryRows, {
-            empty: 'لا توجد متأخرات مطابقة للفلاتر.', numeric: [1, 2],
-            foot: [arabicCount(report.overdueResidents, APARTMENT_FORMS), fmtNum(report.overdueMonths) + ' شهر', money(report.totalDebt)]
+        renderSheetBlock('الشقق المتأخرة', ['الشقة', 'التصنيف', 'متأخرة من', 'عليها'], summaryRows, {
+            empty: 'لا توجد متأخرات مطابقة للفلاتر.', numeric: [2, 3],
+            foot: [arabicCount(report.overdueResidents, APARTMENT_FORMS), '', fmtNum(report.overdueMonths) + ' شهر', money(report.totalDebt)]
         }),
         renderSheetBlock('تفاصيل الأشهر غير المسددة', ['الشقة والمالك', 'الشهر', 'مدة التأخير', 'المبلغ'], detailRows, {
             empty: 'لا توجد أشهر غير مسددة.', numeric: [3],
