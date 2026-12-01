@@ -386,7 +386,7 @@ function renderReportFilterSummaries() {
             if (!raw || raw === 'all' || raw === 'none' || raw === 'custom') return '';
             const text = descriptor.text ? String(descriptor.text(raw) || '').trim() : raw;
             if (!text) return '';
-            return `<span class="report-filter-chip">${esc(descriptor.label)}: <b>${esc(text)}</b></span>`;
+            return `<span class="report-filter-chip">${esc(descriptor.label)}: <b>${esc(toArabicDigits(text))}</b></span>`;
         }).filter(Boolean);
         const list = /** @type {HTMLElement | null} */ (summary.querySelector('[data-report-filter-list]'));
         if (list) list.innerHTML = chips.join('');
@@ -986,6 +986,18 @@ function getLandlordAnswerItems(model) {
 
 // جداول التقارير كلها تخرج من هنا: رأس ملوّن، شبكة خطوط، صفوف متناوبة،
 // وتذييل إجماليات بارز. النصوص تُهرَّب مرة واحدة عند بناء الخلية.
+/**
+ * Screen display only: Arabic-Indic digits for the text inside a cell's HTML. Tags, attributes and entities are left alone,
+ * and raw-digit mode (PDF/print builders that must stay Latin) is honoured by toArabicDigits itself.
+ * @param {string} html
+ */
+function reportCellArabicDigits(html) {
+    if (typeof toArabicDigits !== 'function') return html;
+    if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return String(html ?? '');
+    return String(html ?? '').replace(/(^|>)([^<>]+)(?=<|$)/g, (_match, edge, text) =>
+        edge + text.replace(/&#?[a-zA-Z0-9]+;|[0-9]|%/g, token => token.length > 1 ? token : (token === '%' ? '٪' : toArabicDigits(token))));
+}
+
 function renderSheetTable(headers, rows, options = {}) {
     const foot = options.foot || null;
     const caption = options.caption || '';
@@ -994,10 +1006,10 @@ function renderSheetTable(headers, rows, options = {}) {
     const attrs = index => numeric.includes(index) ? ' class="sheet-num"' : '';
     const head = headers.map((header, index) => '<th scope="col"' + attrs(index) + '>' + esc(header) + '</th>').join('');
     const body = rows.length
-        ? rows.map(row => '<tr>' + row.map((cell, index) => '<td' + attrs(index) + '>' + cell + '</td>').join('') + '</tr>').join('')
+        ? rows.map(row => '<tr>' + row.map((cell, index) => '<td' + attrs(index) + '>' + reportCellArabicDigits(cell) + '</td>').join('') + '</tr>').join('')
         : '<tr><td class="sheet-empty" colspan="' + headers.length + '">' + esc(empty) + '</td></tr>';
     const footHtml = foot
-        ? '<tfoot><tr>' + foot.map((cell, index) => '<td' + attrs(index) + '>' + cell + '</td>').join('') + '</tr></tfoot>'
+        ? '<tfoot><tr>' + foot.map((cell, index) => '<td' + attrs(index) + '>' + reportCellArabicDigits(cell) + '</td>').join('') + '</tr></tfoot>'
         : '';
     const tableClass = options.tableClass ? ' sheet-table ' + options.tableClass : ' sheet-table';
     return (caption ? '<p class="sheet-caption">' + esc(caption) + '</p>' : '') +
@@ -5109,4 +5121,47 @@ if (typeof window !== 'undefined') {
     window.saveReportTemplateFromPanel = saveReportTemplateFromPanel;
     window.applyTemplate = applyTemplate;
     window.deleteTemplate = deleteTemplate;
+}
+
+/**
+ * Screen display only: every number a person reads in the reports area (titles, period line, hints, notes)
+ * shows Arabic-Indic digits. New and changed text nodes under #tab-reports are converted as they appear.
+ * Exports never read these nodes: CSV, Excel and the PDF builders work from report data or their own HTML.
+ */
+const REPORT_DIGIT_SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'CANVAS', 'CODE']);
+function localizeReportTextNode(node) {
+    const value = node.nodeValue;
+    if (!value || !/[0-9٠-٩]/.test(value)) return;
+    const parent = node.parentElement;
+    if (!parent || REPORT_DIGIT_SKIP_TAGS.has(parent.tagName) || parent.closest('[data-raw-digits], [contenteditable="true"], select, .report-export-root')) return;
+    if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return;
+    const next = toArabicDigits(value).replace(/([٠-٩])%/g, '$1٪').replace(/%([٠-٩])/g, '٪$1');
+    if (next !== value) node.nodeValue = next;
+}
+function localizeReportDigits(root) {
+    if (!root || typeof document === 'undefined' || typeof document.createTreeWalker !== 'function') return;
+    if (root.nodeType === 3) { localizeReportTextNode(/** @type {Text} */ (root)); return; }
+    const walker = document.createTreeWalker(root, 4);
+    /** @type {Text[]} */
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(/** @type {Text} */ (walker.currentNode));
+    nodes.forEach(localizeReportTextNode);
+}
+function initReportDigitLocalizer() {
+    if (typeof MutationObserver === 'undefined' || typeof document === 'undefined') return;
+    const host = document.getElementById('tab-reports');
+    if (!host || host.dataset.digitsLocalized === '1') return;
+    host.dataset.digitsLocalized = '1';
+    const observer = new MutationObserver(records => {
+        records.forEach(record => {
+            if (record.type === 'characterData') localizeReportDigits(record.target);
+            record.addedNodes.forEach(node => localizeReportDigits(node));
+        });
+    });
+    observer.observe(host, { childList: true, subtree: true, characterData: true });
+    localizeReportDigits(host);
+}
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initReportDigitLocalizer);
+    else initReportDigitLocalizer();
 }

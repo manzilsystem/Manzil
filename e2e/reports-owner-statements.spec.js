@@ -38,7 +38,7 @@ test('owner statements: one page per owner, same-name apartments grouped, output
     await openOwnerStatements(page);
     await expect(page.locator('#ownerStatementsPreview .owner-statement-page')).toHaveCount(3);
     // نفس الاسم والموبايل = صفحة واحدة بشقتين؛ نفس الاسم بدون موبايل = صفحة منفصلة
-    await expect(page.locator('#ownerStatementsPreview .owner-statement-page', { hasText: 'شقة 3' }).first()).toContainText('شقة 4');
+    await expect(page.locator('#ownerStatementsPreview .owner-statement-page', { hasText: 'شقة ٣' }).first()).toContainText('شقة ٤');
     await expect(page.locator('#ownerStatementsPreview')).toContainText('دفع سريع');
     await expect(page.locator('#ownerStatementsPreview')).not.toContainText('B29605AC37FA');
     await expect(page.locator('#ownerStatementsPreview .owner-kpis').first()).toBeVisible();

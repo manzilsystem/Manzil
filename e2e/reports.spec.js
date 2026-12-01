@@ -63,7 +63,7 @@ function arDigits(text) {
 }
 
 async function expectKpi(preview, label, rawValue) {
-    const value = arDigits(rawValue);
+    const value = arDigits(rawValue).replace(/%/g, '٪');
     await expect.poll(() => preview.evaluate((root, expectedLabel) => {
         // Clear layout: big answer tiles plus one small line of secondary numbers.
         const tile = [...root.querySelectorAll('.report-answer-item')]
@@ -562,7 +562,7 @@ test('the grouped report cards are clickable and free of hub layers', async ({ p
     await expect(page.locator('.report-quality-bar')).toBeVisible();
 
     await page.locator('.report-quality-check').click();
-    await expect(page.locator('#reportQualityMeter')).toHaveText('١٠٠%');
+    await expect(page.locator('#reportQualityMeter')).toHaveText('١٠٠٪');
     await expect(page.locator('#reportQualityNote')).toContainText('وكلها سليمة');
 
     await page.locator('[data-report-nav="monthlyClose"]').click();
@@ -708,7 +708,7 @@ test('period report gates print and csv on the previewed range', async ({ page }
     await expect(methodBlock.locator('.sheet-table tbody tr')).toHaveCount(1);
     await expect(methodBlock.locator('.sheet-table tbody tr').first()).toContainText('نقدًا');
     await expect(methodBlock.locator('.sheet-table tbody tr').first()).toContainText('٢');
-    await expect(methodBlock.locator('.sheet-table tbody tr').first()).toContainText('١٠٠%');
+    await expect(methodBlock.locator('.sheet-table tbody tr').first()).toContainText('١٠٠٪');
     await expect(printButton).toBeEnabled();
     await expect(exportButton).toBeEnabled();
 
@@ -790,9 +790,9 @@ test('period channel split matches between preview and csv', async ({ page }) =>
     const rows = block.locator('.sheet-table tbody tr');
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0)).toContainText('نقدًا');
-    await expect(rows.nth(0)).toContainText('٩١%');
+    await expect(rows.nth(0)).toContainText('٩١٪');
     await expect(rows.nth(1)).toContainText('InstaPay');
-    await expect(rows.nth(1)).toContainText('٩%');
+    await expect(rows.nth(1)).toContainText('٩٪');
 
     const downloadPromise = page.waitForEvent('download');
     await page.locator('#periodReportExportBtn').click();
@@ -1330,9 +1330,9 @@ test('adjustments report scopes the period to one apartment and exports csv', as
 
     const preview = page.locator('#adjustmentsReportPreview');
     await expect(preview).toContainText('تقرير الإعفاءات والتخفيضات يناير ٢٠٢٤ – فبراير ٢٠٢٤');
-    await expect(preview).toContainText('الشقة: شقة 10 · سعيد');
+    await expect(preview).toContainText(arDigits('الشقة: شقة 10 · سعيد'));
     await expectKpi(preview, 'إجمالي الإعفاءات والتخفيضات', '200 ج.م');
-    await expect(preview).toContainText('المعروض لشقة «شقة 10 · سعيد» فقط');
+    await expect(preview).toContainText(arDigits('المعروض لشقة «شقة 10 · سعيد» فقط'));
     await expect(preview).toContainText('إعفاء كامل');
     await expect(preview).not.toContainText('حالة وفاة');
     await expect(page.locator('#adjustmentsReportExportBtn')).toBeEnabled();
@@ -1441,8 +1441,8 @@ test('landlord apartment filter scopes the month to one flat and exports it', as
     await page.locator('#landlordReportPrint').getByRole('button', { name: 'معاينة', exact: true }).click();
 
     const preview = page.locator('#landlordReportPreview');
-    await expect(preview).toContainText('الشقة: شقة 10 · سعيد');
-    await expect(preview).toContainText('التحصيلات معروضة لشقة «شقة 10 · سعيد» فقط');
+    await expect(preview).toContainText(arDigits('الشقة: شقة 10 · سعيد'));
+    await expect(preview).toContainText(arDigits('التحصيلات معروضة لشقة «شقة 10 · سعيد» فقط'));
     await expect(preview).toContainText('٨٠ ج.م');
     await expectKpi(preview, 'المستحق', '200 ج.م');
     await expectKpi(preview, 'نسبة التحصيل', '25%');
@@ -1489,7 +1489,7 @@ test('period apartment filter scopes months, dues and csv to one flat', async ({
     await page.locator('#periodReportCard').getByRole('button', { name: 'معاينة', exact: true }).click();
 
     const preview = page.locator('#periodReportPreview');
-    await expect(preview).toContainText('الشقة: شقة 10 · سعيد');
+    await expect(preview).toContainText(arDigits('الشقة: شقة 10 · سعيد'));
     await expect(preview).toContainText('المستحق ونسبة التحصيل يخصان الشقة المحددة');
     await expectKpi(preview, 'المستحق', '400 ج.م');
     await expect(preview).toContainText('٢٥٠ ج.م');
@@ -1753,7 +1753,7 @@ test('apartment performance previews dues, applies the apartment filter and expo
 
     const preview = page.locator('#apartmentsReportPreview');
     await expect(preview).toContainText('تقرير أداء الشقق');
-    await expect(preview).toContainText('شقة 3 · أحمد');
+    await expect(preview).toContainText(arDigits('شقة 3 · أحمد'));
     await expectKpi(preview, 'المستحق', '200 ج.م');
     await expectKpi(preview, 'المحصّل', '1,000 ج.م');
     await expectKpi(preview, 'المتبقٍ', '0 ج.م');

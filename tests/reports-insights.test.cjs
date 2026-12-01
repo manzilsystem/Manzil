@@ -402,7 +402,7 @@ test('expense variance preview renders stats and table, then exports csv, excel,
     assert.equal(snapshot.monthKey, '2025-01-01');
     assert.match(elements.expenseVariancePreview.innerHTML, /تقرير انحراف المصروفات/);
     assert.match(elements.expenseVariancePreview.innerHTML, /صيانة/);
-    assert.match(elements.expenseVariancePreview.innerHTML, /ارتفاع 200%/);
+    assert.match(elements.expenseVariancePreview.innerHTML, /ارتفاع (200|٢٠٠)[%٪]/);
     assert.match(elements.expenseVariancePreview.innerHTML, /تصنيف جديد/);
     assert.equal(elements.expenseVariancePrintBtn.disabled, false);
     api.exportExpenseVarianceCsv();
