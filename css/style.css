@@ -5838,55 +5838,37 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .resident-card-meta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-40); margin-top: var(--space-20); }
 .resident-card-sub { color: var(--text-muted); font-size: var(--font-72); overflow-wrap: anywhere; }
 .resident-card-status { white-space: nowrap; }
-.resident-card-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-50); align-items: stretch; }
+.resident-card-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-50); align-items: stretch; }
 .resident-card-action { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-40); min-height: 2.75rem; padding-inline: var(--space-75); border-radius: var(--radius-85); font-size: var(--font-75); font-weight: var(--weight-800); white-space: nowrap; }
-.resident-card-action-state { border: 1px dashed var(--border-color); color: var(--text-muted); font-weight: var(--weight-700); }
 .resident-card-sources { display: none !important; }
 @media screen and (max-width: 639.98px) {
     .resident-card-action { padding-inline: var(--space-60); }
 }
 
-/* One action sheet for every card whose actions sit behind a ⋮ trigger.
-   Bottom sheet under 640px, centred card above it; Escape, the backdrop and
-   «إلغاء» all close it and focus returns to the trigger. */
-.action-sheet { position: fixed; inset: 0; z-index: var(--z-floating); display: grid; align-items: end; }
-.action-sheet-backdrop { position: absolute; inset: 0; background: rgba(2, 6, 23, .55); }
-.action-sheet-panel {
-    position: relative; display: grid; gap: var(--space-50); width: 100%;
-    padding: var(--space-90) var(--space-90) calc(var(--space-90) + env(safe-area-inset-bottom));
-    border: 1px solid var(--border-color); border-bottom: 0;
-    border-radius: var(--radius-150) var(--radius-150) var(--radius-none) var(--radius-none);
+/* One small menu for every card whose actions sit behind a ⋮ trigger.
+   A popover anchored to the trigger on every screen size, not a full-width
+   sheet; Escape and a click outside close it and focus returns to the trigger. */
+.action-menu {
+    position: fixed; z-index: var(--z-floating); min-width: 11rem;
+    display: grid; gap: var(--space-20); padding: var(--space-40);
+    border: 1px solid var(--border-color); border-radius: var(--radius-95);
     background: var(--bg-card); color: var(--text-main);
-    box-shadow: 0 -18px 40px rgba(2, 6, 23, .35);
-    animation: actionSheetRise var(--motion-200) var(--ease-standard);
+    box-shadow: 0 18px 40px rgba(2, 6, 23, .45);
+    animation: actionMenuPop var(--motion-200) var(--ease-standard);
 }
-.action-sheet-title { margin: var(--space-none) var(--space-none) var(--space-25); color: var(--text-muted); font-size: var(--font-72); font-weight: var(--weight-800); }
-.action-sheet-options { display: grid; gap: var(--space-40); }
-.action-sheet-option {
-    display: flex; align-items: center; gap: var(--space-60); width: 100%;
-    min-height: 2.9rem; padding: var(--space-55) var(--space-75);
-    border: 1px solid var(--border-color); border-radius: var(--radius-85);
-    background: color-mix(in srgb, var(--bg-input) 65%, transparent); color: var(--text-main);
-    font-size: var(--font-75); font-weight: var(--weight-800); text-align: start;
+.action-menu-option {
+    display: flex; align-items: center; gap: var(--space-55); width: 100%;
+    min-height: 2.6rem; padding: var(--space-50) var(--space-65);
+    border: 0; border-radius: var(--radius-75); background: transparent;
+    color: var(--text-main); font-size: var(--font-75); font-weight: var(--weight-800); text-align: start;
 }
-.action-sheet-option i { color: var(--accent-color); font-size: var(--font-85); }
-.action-sheet-option:disabled { opacity: var(--opacity-40); cursor: not-allowed; }
-.action-sheet-danger, .action-sheet-danger i { color: var(--state-danger); }
-.action-sheet-divider { height: 1px; background: var(--border-color); }
-.action-sheet-cancel {
-    min-height: 2.75rem; margin-top: var(--space-25);
-    border: 0; border-radius: var(--radius-85); background: transparent;
-    color: var(--text-muted); font-size: var(--font-72); font-weight: var(--weight-800);
-}
-@media (min-width: 640px) {
-    .action-sheet { align-items: center; justify-items: center; }
-    .action-sheet-panel {
-        width: min(24rem, calc(100% - 2rem)); border-bottom: 1px solid var(--border-color);
-        border-radius: var(--radius-135); box-shadow: 0 24px 48px rgba(2, 6, 23, .45);
-    }
-}
-@keyframes actionSheetRise { from { transform: translateY(12px); opacity: var(--opacity-0); } to { transform: none; opacity: var(--opacity-100); } }
-@media (prefers-reduced-motion: reduce) { .action-sheet-panel { animation: none; } }
+.action-menu-option:hover, .action-menu-option:focus-visible { background: color-mix(in srgb, var(--accent-color) 12%, transparent); }
+.action-menu-option i { color: var(--accent-color); font-size: var(--font-80); }
+.action-menu-option:disabled { opacity: var(--opacity-40); cursor: not-allowed; }
+.action-menu-danger, .action-menu-danger i { color: var(--state-danger); }
+.action-menu-divider { height: 1px; margin: var(--space-20) var(--space-none); background: var(--border-color); }
+@keyframes actionMenuPop { from { opacity: var(--opacity-0); transform: translateY(-4px); } to { opacity: var(--opacity-100); transform: none; } }
+@media (prefers-reduced-motion: reduce) { .action-menu { animation: none; } }
 
 /* Settings accordion on phones */
 @media screen and (max-width: 639.98px) {

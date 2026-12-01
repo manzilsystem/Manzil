@@ -503,6 +503,7 @@ function buildResidentProfileHtml(resident) {
         .filter(payment => payment.residentId === resident.id)
         .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())
         .slice(0, 10);
+    const currentReceipt = recentPayments.find(payment => payment.month === currentMonth) || null;
     const rateHistory = (Array.isArray(resident.subscriptionRateHistory) ? resident.subscriptionRateHistory : [])
         .slice()
         .sort((a, b) => String(b.changedAt || '').localeCompare(String(a.changedAt || '')))
@@ -642,6 +643,7 @@ function buildResidentProfileHtml(resident) {
                 <button type="button" data-on="click" data-action="openResidentStatementFromProfile" data-args='[${residentArg}]' class="min-h-11 app-input border rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-file-invoice ml-1"></i> كشف حساب</button>
                 <button type="button" data-on="click" data-action="openSubscriptionRatesFromProfile" data-args='[${residentArg}]' class="min-h-11 app-input border rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-clock-rotate-left ml-1"></i> إدارة سجل الاشتراك</button>
                 ${phone && debt.totalDebt > 0 ? `<button type="button" data-on="click" data-action="sendWhatsAppReminderFromProfile" data-args='[${residentArg}]' class="min-h-11 bg-emerald-600/15 border border-emerald-500/30 text-emerald-400 rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1"></i> تذكير بالمتأخرات</button>` : ''}
+                ${currentReceipt && phone ? `<button type="button" data-on="click" data-action="sendIncomeReceiptOnWhatsApp" data-args='[${esc(JSON.stringify(String(currentReceipt.id)))}]' class="min-h-11 bg-emerald-600/15 border border-emerald-500/30 text-emerald-400 rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1"></i> إيصال السداد واتساب</button>` : ''}
             </section>
         </div>`;
 }

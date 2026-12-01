@@ -33,12 +33,12 @@ interface Window {
 }
 
 // Global functions defined in other JS modules
-declare function openActionSheet(options: {
+declare function openActionMenu(options: {
     trigger: HTMLElement | null;
-    title: string;
+    label: string;
     items: Array<{ icon?: string; label: string; danger?: boolean; disabled?: boolean; onSelect?: () => void }>;
 }): HTMLElement | null;
-declare function closeActionSheet(): void;
+declare function closeActionMenu(): void;
 declare function normalizeOwnerPhone(input: unknown): string | null;
 
 // App state and utilities

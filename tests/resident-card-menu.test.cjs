@@ -7,7 +7,8 @@ const digitHelpers = require('./helpers/digits.cjs');
 
 const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'js', 'render.js'), 'utf8');
-const sheetSource = fs.readFileSync(path.join(root, 'js', 'action-sheet.js'), 'utf8');
+const menuSource = fs.readFileSync(path.join(root, 'js', 'action-menu.js'), 'utf8');
+const crudSource = fs.readFileSync(path.join(root, 'js', 'crud.js'), 'utf8');
 const start = source.indexOf('function renderResidentsGrid(');
 const end = source.indexOf(String.fromCharCode(10) + 'function openResidentActionMenu(', start);
 assert.ok(start >= 0 && end > start, 'renderResidentsGrid source must exist');
@@ -21,7 +22,8 @@ function renderCard(options = {}) {
         residentSort: { value: 'apartment' }
     };
     const resident = {
-        id: 'resident-1', name: 'أحمد', apartmentNumber: '3', floor: '2', phone: '01012345678', monthlyAmount: 100
+        id: 'resident-1', name: 'أحمد', apartmentNumber: '3', floor: '2',
+        phone: options.phone === undefined ? '01012345678' : options.phone, monthlyAmount: 100
     };
     const sandbox = {
         state: { residents: [resident], income: [], defaultSubscription: 100 },
@@ -45,24 +47,37 @@ function renderCard(options = {}) {
 }
 
 const visiblePart = html => html.replace(/<div class="resident-card-sources"[\s\S]*?<\/div>/, '');
+const hiddenPart = html => {
+    const open = html.indexOf('<div class="resident-card-sources"');
+    return open < 0 ? '' : html.slice(open, html.indexOf('data-menu-label="حذف"', open) + 200);
+};
 
 test('every apartment card carries one menu trigger instead of a row of icons', () => {
     const html = renderCard();
     assert.equal((html.match(/data-action="openResidentActionMenu"/g) || []).length, 1);
-    assert.match(html, /aria-haspopup="dialog" aria-expanded="false"/);
+    assert.match(html, /aria-haspopup="menu" aria-expanded="false"/);
     assert.match(html, /data-resident-card="resident-1"/);
     assert.doesNotMatch(html, /class="flex gap-1 shrink-0 mr-auto"/);
-    assert.doesNotMatch(html, /fa-circle-info text-xs/);
 });
 
-test('the card shows two controls: its main action and تفاصيل', () => {
+test('the card footer shows three controls: تسجيل دفع، اتصال، تفاصيل', () => {
     const html = renderCard();
-    assert.match(html, /<div class="resident-card-actions">/);
+    const visible = visiblePart(html);
+    assert.match(visible, /<div class="resident-card-actions">/);
+    assert.match(visible, /data-action="quickPayResident"[\s\S]*?تسجيل دفع/);
+    assert.match(visible, /href="tel:01012345678"[\s\S]*?اتصال/);
+    assert.match(visible, /data-action="openResidentProfile"[^>]*title="تفاصيل الشقة"[\s\S]*?تفاصيل/);
+    assert.equal((visible.match(/class="resident-card-action /g) || []).length, 3);
+    assert.doesNotMatch(visible, /data-action="sendWhatsAppReminder"/);
+    assert.doesNotMatch(visible, /data-action="sendIncomeReceiptOnWhatsApp"/);
+    assert.doesNotMatch(visible, /data-action="deleteResident"/);
+    assert.doesNotMatch(visible, /data-action="editResident"/);
+});
+
+test('تسجيل دفع stays on the card even when the month is settled', () => {
+    const html = renderCard({ paid: true });
     assert.match(visiblePart(html), /data-action="quickPayResident"[\s\S]*?تسجيل دفع/);
-    assert.match(visiblePart(html), /data-action="openResidentProfile"[\s\S]*?تفاصيل/);
-    assert.doesNotMatch(visiblePart(html), /data-action="sendWhatsAppReminder"/);
-    assert.doesNotMatch(visiblePart(html), /data-action="deleteResident"/);
-    assert.doesNotMatch(visiblePart(html), /data-action="editResident"/);
+    assert.doesNotMatch(visiblePart(html), /مدفوع بالكامل/);
 });
 
 test('the status stays a badge on the card, not a control', () => {
@@ -71,36 +86,44 @@ test('the status stays a badge on the card, not a control', () => {
     assert.doesNotMatch(html, /resident-card-status[^>]*data-action/);
 });
 
-test('the menu keeps the original controls in the DOM, in order, with their labels', () => {
-    const html = renderCard();
-    const hidden = html.slice(html.indexOf('<div class="resident-card-sources"'), html.indexOf('</div>', html.indexOf('data-menu-label="حذف"')));
+test('the menu holds the card own controls, in order, with their labels', () => {
+    const hidden = hiddenPart(renderCard());
     const labels = [...hidden.matchAll(/data-menu-label="([^"]+)"/g)].map(match => match[1]);
-    assert.deepEqual(labels, ['اتصال', 'تذكير', 'تعديل', 'تعليق', 'حذف']);
-    for (const action of ['editResident', 'openResidentSuspendModal', 'deleteResident', 'sendWhatsAppReminder']) {
+    assert.deepEqual(labels, ['تعديل', 'تعليق', 'حذف']);
+    for (const action of ['editResident', 'openResidentSuspendModal', 'deleteResident']) {
         assert.match(hidden, new RegExp('data-action="' + action + '"'), action + ' must stay in the DOM');
     }
-    assert.match(hidden, /href="tel:01012345678"/);
-    assert.match(hidden, /data-menu-danger="1"[^>]*data-action="deleteResident"|data-action="deleteResident"[^>]*data-menu-danger="1"/);
+    assert.match(hidden, /data-action="deleteResident"[^>]*data-menu-danger="1"/);
     assert.match(hidden, /data-args='\["resident-1"\]'/);
 });
 
-test('a paid card without a receipt offers no WhatsApp action at all', () => {
-    const html = renderCard({ paid: true });
-    assert.doesNotMatch(html, /sendWhatsAppReminder|sendIncomeReceiptOnWhatsApp/);
-    assert.match(visiblePart(html), /resident-card-action-state[\s\S]*?مدفوع بالكامل/);
+test('an apartment without a phone shows two controls and still opens its menu', () => {
+    const html = renderCard({ phone: '' });
+    const visible = visiblePart(html);
+    assert.equal((visible.match(/class="resident-card-action /g) || []).length, 2);
+    assert.doesNotMatch(visible, /href="tel:/);
+    assert.match(hiddenPart(html), /data-menu-label="تعديل"/);
 });
 
-test('the sheet closes on Escape, on the backdrop and on إلغاء, and returns focus to the trigger', () => {
-    assert.match(sheetSource, /event\.key !== 'Escape'/);
-    assert.match(sheetSource, /data-action-sheet-close/);
-    assert.match(sheetSource, /class="action-sheet-backdrop" data-action-sheet-close/);
-    assert.match(sheetSource, /class="action-sheet-cancel" data-action-sheet-close/);
-    assert.match(sheetSource, /trigger\.focus\(\)/);
+test('تفاصيل carries the WhatsApp actions the card used to show', () => {
+    const profileStart = crudSource.indexOf('function buildResidentProfileHtml(');
+    const profile = crudSource.slice(profileStart, crudSource.indexOf('function openResidentProfile(', profileStart));
+    assert.match(profile, /data-action="sendWhatsAppReminderFromProfile"/);
+    assert.match(profile, /data-action="sendIncomeReceiptOnWhatsApp"/);
 });
 
-test('a menu item clicks the card control it stands for', () => {
-    assert.match(sheetSource, /close\(\);[\s\S]{0,80}item\.onSelect/);
+test('the menu is a popover: no cancel row, Escape and an outside click close it, focus returns', () => {
+    assert.doesNotMatch(menuSource, /action-menu-cancel|إلغاء/);
+    assert.match(menuSource, /event\.key !== 'Escape'/);
+    assert.match(menuSource, /document\.addEventListener\('pointerdown', onPointerDown, true\)/);
+    assert.match(menuSource, /trigger\.focus\(\)/);
+    assert.match(menuSource, /placeActionMenu\(menu, trigger\)/);
+    assert.match(menuSource, /menu\.style\.top = /);
+});
+
+test('a menu item clicks the card control it stands for, after a divider before حذف', () => {
+    assert.match(menuSource, /if \(item\.danger && !dividerDrawn\)/);
+    assert.match(menuSource, /action-menu-divider/);
+    assert.match(menuSource, /close\(\);[\s\S]{0,80}item\.onSelect/);
     assert.match(source, /onSelect: \(\) => \{ source\.click\(\); \}/);
-    assert.match(sheetSource, /if \(item\.danger && !dividerDrawn\)/);
-    assert.match(sheetSource, /action-sheet-divider/);
 });
