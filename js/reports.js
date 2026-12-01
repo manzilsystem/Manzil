@@ -1808,6 +1808,7 @@ async function exportLandlordReportPdf() {
         root.style.cssText = reportExportRootCss();
         root.innerHTML = renderLandlordReportPdfHtml(landlordReportMonth, landlordReportPurposeFilter, landlordReportCashAccountFilter, landlordReportPaymentMethodFilter, landlordReportResidentFilter);
         mountReportExportRoot(root);
+        flattenReportPdfColors(root);
 
         if (reportExportMode === 'image') {
             await saveReportRootAsImages(root, filename);
@@ -4599,8 +4600,70 @@ function drawReportPdfPageNumbers(pdf, paper, buildingName) {
  * @param {{key: string, w: number, h: number}} [paperOverride]
  * @returns {Promise<Blob>}
  */
+/**
+ * html2canvas cannot parse computed colors written as color(srgb ...) (what color-mix() resolves to).
+ * Before rendering, rewrite every such computed color on the export tree to plain rgba() inline.
+ * @param {HTMLElement} root
+ */
+function flattenReportPdfColors(root) {
+    if (!root || typeof getComputedStyle !== 'function' || typeof document === 'undefined') return 0;
+    const canvas = document.createElement('canvas');
+    canvas.width = 1; canvas.height = 1;
+    const ctx = canvas.getContext && canvas.getContext('2d', { willReadFrequently: true });
+    const toRgba = value => {
+        if (!ctx) return 'rgba(0,0,0,0)';
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = 'rgba(0, 0, 0, 1)';
+        ctx.fillStyle = value;
+        ctx.fillRect(0, 0, 1, 1);
+        const px = ctx.getImageData(0, 0, 1, 1).data;
+        return 'rgba(' + px[0] + ',' + px[1] + ',' + px[2] + ',' + (Math.round(px[3] / 255 * 1000) / 1000) + ')';
+    };
+    const colorProps = ['color', 'backgroundColor', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'outlineColor', 'textDecorationColor', 'fill', 'stroke'];
+    const cssName = prop => prop.replace(/[A-Z]/g, ch => '-' + ch.toLowerCase());
+    let fixed = 0;
+    /** @type {HTMLElement[]} */ ([root, ...Array.from(root.querySelectorAll('*'))]).forEach(el => {
+        const style = getComputedStyle(el);
+        colorProps.forEach(prop => {
+            const value = style[prop];
+            if (value && value.indexOf('color(') !== -1) { el.style.setProperty(cssName(prop), toRgba(value), 'important'); fixed += 1; }
+        });
+        ['boxShadow', 'textShadow', 'backgroundImage'].forEach(prop => {
+            const value = style[prop];
+            if (value && value.indexOf('color(') !== -1) { el.style.setProperty(cssName(prop), 'none', 'important'); fixed += 1; }
+        });
+    });
+    // Pseudo-elements (::before / ::after) cannot take inline styles, so rewrite them through one scoped rule each.
+    const rules = [];
+    /** @type {HTMLElement[]} */ (Array.from(root.querySelectorAll('*'))).forEach((el, index) => {
+        ['::before', '::after'].forEach(pseudo => {
+            const style = getComputedStyle(el, pseudo);
+            const declarations = [];
+            ['backgroundColor', 'color', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor'].forEach(prop => {
+                const value = style[prop];
+                if (value && value.indexOf('color(') !== -1) declarations.push(cssName(prop) + ':' + toRgba(value) + ' !important');
+            });
+            ['boxShadow', 'backgroundImage'].forEach(prop => {
+                const value = style[prop];
+                if (value && value.indexOf('color(') !== -1) declarations.push(cssName(prop) + ':none !important');
+            });
+            if (!declarations.length) return;
+            el.setAttribute('data-pdf-flat', String(index));
+            rules.push('[data-pdf-flat="' + index + '"]' + pseudo + '{' + declarations.join(';') + '}');
+            fixed += declarations.length;
+        });
+    });
+    if (rules.length) {
+        const sheet = document.createElement('style');
+        sheet.textContent = rules.join('\n');
+        root.insertBefore(sheet, root.firstChild);
+    }
+    return fixed;
+}
+
 async function renderReportRootToPdfBlob(root, filename, paperOverride) {
     const paper = paperOverride || reportExportPaper();
+    flattenReportPdfColors(root);
     await loadReportPdfFonts();
     paginateReportRoot(root, reportPdfPagePx(root, paper));
     const buildingName = typeof state !== 'undefined' && state ? state.buildingName : '';
@@ -4678,6 +4741,7 @@ function downloadReportImageBlob(blob, filename) {
  * @returns {Promise<number>} number of images saved
  */
 async function saveReportRootAsImages(root, pdfFilename) {
+    flattenReportPdfColors(root);
     const paper = reportExportPaper();
     const widthPx = root.getBoundingClientRect().width;
     const pageHeightPx = widthPx * paper.h / paper.w;
@@ -4822,7 +4886,7 @@ async function downloadStatementPdf(html, filename, buttonId, successMessage, lo
         toast(successMessage, 'success');
     } catch (error) {
         console.error(logLabel, error);
-        toast('تعذر إنشاء PDF. تحقق من الاتصال ثم أعد المحاولة.','error');
+        toast('تعذر إنشاء الملف. حاول مرة أخرى، ولو استمرت المشكلة ابلّغ الدعم.', 'error');
     } finally {
         if (root) removeReportExportRoot(root);
         if (button && isPreviewValid()) /** @type {HTMLButtonElement} */ (button).disabled = false;
