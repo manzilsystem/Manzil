@@ -1545,6 +1545,30 @@ async function submitFirstOwnerPinChange(event) {
         showFirstOwnerPinChange('تعذر التحقق من PIN الحالي أو إكمال التغيير. راجع الرمز وحاول مجددًا.');
         return;
     }
+    // تغيير PIN يُبطل كل جلسات المالك، بما فيها الجلسة التي أجرت التغيير. الدالة تصدر جلسة
+    // جديدة بالاعتماد الجديد؛ نتبنّاها حتى يستمر التطبيق بعد أول تحديث للرمز.
+    let renewed = false;
+    if (data.session?.access_token && data.session?.refresh_token) {
+        try {
+            const result = await supabaseClient.auth.setSession({
+                access_token: data.session.access_token,
+                refresh_token: data.session.refresh_token
+            });
+            if (!result.error && result.data?.session) {
+                activeSession = result.data.session;
+                renewed = true;
+            }
+        } catch {}
+    }
+    if (!renewed) {
+        try { await supabaseClient.auth.signOut(); } catch {}
+        clearAuthenticatedState();
+        document.getElementById('ownerPinChangeModal').classList.add('hidden');
+        document.getElementById('ownerPinChangeModal').classList.remove('flex');
+        event.target.reset();
+        setAuthModal(true, 'تم تغيير PIN. سجّل الدخول بالرمز الجديد لإكمال فتح الحساب.');
+        return;
+    }
     const session = activeSession;
     const generation = authGeneration;
     let loaded;

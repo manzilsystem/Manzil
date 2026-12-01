@@ -1,4 +1,4 @@
-import { changeOwnerPin, fetchBackend, getPepper } from '../_shared/owner-credentials.ts'
+import { changeOwnerPin, deriveAuthPassword, fetchBackend, getPepper } from '../_shared/owner-credentials.ts'
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -32,6 +32,24 @@ function isE164Phone(phone: unknown): phone is string {
 
 function authEmailForPhone(phone: string): string {
   return `${phone.slice(1)}@phone-login.manzil.invalid`
+}
+
+/**
+ * A PIN change revokes every session for the owner, including the one making the
+ * request. Mint a fresh session with the new credential so the app the owner is
+ * already holding keeps working; the caller falls back to a clean sign-out when
+ * this returns null.
+ */
+async function mintSession(
+  supabaseUrl: string, serviceRoleKey: string, publishableKey: string, email: string, password: string,
+): Promise<{ access_token: string; refresh_token: string } | null> {
+  try {
+    const result = await fetchBackend(supabaseUrl, serviceRoleKey, publishableKey).signIn(email, password)
+    return result.ok && result.tokens ? result.tokens : null
+  } catch (error) {
+    console.error('PIN change session mint failed:', error)
+    return null
+  }
 }
 
 async function hashPhone(phone: string, secret: string): Promise<string> {
@@ -170,9 +188,20 @@ export async function handleRequest(request: Request): Promise<Response> {
       .from('profiles').update({ must_change_pin: false })
       .eq('id', callerData.user.id).eq('must_change_pin', true).select('id').maybeSingle()
     if (updateError || !updatedProfile) return json(500, { error: 'pin_updated_retry_required' })
+    const legacyTokens = await mintSession(supabaseUrl, serviceRoleKey, publishableKey, authEmailForPhone(profile.phone), newPin)
+    return json(200, legacyTokens ? { ok: true, session: legacyTokens } : { ok: true, reauth_required: true })
   }
 
-  return json(200, { ok: true })
+  const pepper = getPepper()
+  const tokens = pepper && outcome.version !== null
+    ? await mintSession(
+      supabaseUrl, serviceRoleKey, publishableKey,
+      authEmailForPhone(profile.phone),
+      await deriveAuthPassword(pepper, callerData.user.id, outcome.version),
+    )
+    : null
+  if (!tokens) console.error('owner_pin_change_reauth_required (session could not be renewed)')
+  return json(200, tokens ? { ok: true, session: tokens } : { ok: true, reauth_required: true })
 }
 
 if (import.meta.main) {
