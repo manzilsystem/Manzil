@@ -4042,6 +4042,77 @@ function reportPdfTable(headers, bodyRows, footRow) {
     return '<table style="' + REPORT_PDF_TABLE_STYLE + '">' + head + '<tbody>' + bodyRows + '</tbody>' + foot + '</table>';
 }
 
+/**
+ * Paper version of a screen preview: same text and numbers, rebuilt with the light PDF palette.
+ * Reads the preview markup (header, answer tiles, tables, chart summaries, notes) and writes plain
+ * inline-styled tables that fit the page width. Charts are not drawn; their summary figures are kept.
+ * @param {string} previewHtml
+ * @returns {string}
+ */
+function reportPdfPaperFromPreview(previewHtml) {
+    if (typeof document === 'undefined') return previewHtml;
+    const host = document.createElement('div');
+    host.innerHTML = previewHtml;
+    if (typeof host.querySelector !== 'function') return previewHtml;
+    const text = node => (node && node.textContent ? node.textContent.replace(/\s+/g, ' ').trim() : '');
+    const cellStyle = 'padding:5px 4px;border:1px solid ' + REPORT_PDF_PALETTE.line + ';text-align:right;font-size:9.5px;line-height:1.5;color:' + REPORT_PDF_PALETTE.ink;
+    const headStyle = 'padding:5px 4px;border:1px solid ' + REPORT_PDF_PALETTE.line + ';text-align:right;font-size:9.5px;font-weight:700;line-height:1.5;background:' + REPORT_PDF_PALETTE.hairline + ';color:' + REPORT_PDF_PALETTE.ink;
+    const tableOf = table => {
+        const heads = Array.from(table.querySelectorAll('thead th')).map(th => '<th style="' + headStyle + '">' + esc(text(th)) + '</th>').join('');
+        const rowOf = (tr, extra) => '<tr>' + Array.from(tr.children).map(td => '<td' + (td.getAttribute('colspan') ? ' colspan="' + esc(td.getAttribute('colspan')) + '"' : '') + ' style="' + cellStyle + extra + '">' + esc(text(td)) + '</td>').join('') + '</tr>';
+        const body = Array.from(table.querySelectorAll('tbody tr')).map(tr => rowOf(tr, '')).join('');
+        const foot = Array.from(table.querySelectorAll('tfoot tr')).map(tr => rowOf(tr, ';font-weight:700;background:' + REPORT_PDF_PALETTE.hairline)).join('');
+        return '<table style="width:100%;border-collapse:collapse;table-layout:auto"><thead><tr>' + heads + '</tr></thead><tbody>' + body + '</tbody>' + (foot ? '<tfoot>' + foot + '</tfoot>' : '') + '</table>';
+    };
+    const pairsTable = pairs => {
+        if (!pairs.length) return '';
+        return '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr>' +
+            pairs.map(pair => '<th style="' + headStyle + ';font-weight:600">' + esc(pair[0]) + '</th>').join('') + '</tr></thead><tbody><tr>' +
+            pairs.map(pair => '<td style="' + cellStyle + ';font-weight:700;font-size:11px">' + esc(pair[1]) + '</td>').join('') + '</tr></tbody></table>';
+    };
+    const paragraph = (value, strong) => '<p style="font-size:10px;line-height:1.7;margin:0 0 8px;color:' + (strong ? REPORT_PDF_PALETTE.ink : REPORT_PDF_PALETTE.muted) + (strong ? ';font-weight:700' : '') + '">' + esc(value) + '</p>';
+    // Inside Arabic lines "80%" can draw as "%80"; an isolated left-to-right run keeps the sign after the number.
+    const ltrPercent = value => String(value).replace(/(\d+(?:[.,]\d+)?%)/g, '\u2066$1\u2069');
+    const out = [];
+    const headerEl = host.querySelector('.report-preview-header');
+    const headerTitle = text(headerEl && headerEl.querySelector('.report-preview-title'));
+    const metas = headerEl ? Array.from(headerEl.querySelectorAll('.report-preview-meta')).map(text).filter(Boolean) : [];
+    out.push('<header style="' + REPORT_PDF_HEADER_STYLE + '"><h1 style="' + REPORT_PDF_TITLE_STYLE + '">' + esc(state.buildingName || 'Manzil') + '</h1>' +
+        '<h2 style="' + REPORT_PDF_SUBTITLE_STYLE + '">' + esc(headerTitle) + '</h2>' +
+        metas.map(line => '<p style="' + REPORT_PDF_META_STYLE + ';line-height:1.7">' + esc(ltrPercent(line)) + '</p>').join('') + '</header>');
+    const flow = host.querySelector('.report-preview-flow') || host;
+    Array.from(flow.children).forEach(child => {
+        if (child.matches('.report-preview-header')) return;
+        if (child.matches('.report-stats')) {
+            const kpi = child.querySelector('table');
+            if (!kpi) return;
+            const labels = Array.from(kpi.querySelectorAll('thead th')).map(text);
+            const values = Array.from(kpi.querySelectorAll('tbody td')).map(text);
+            out.push(reportPdfSection('', pairsTable(labels.map((label, index) => [label, values[index] || '']))));
+        } else if (child.matches('.report-block')) {
+            const titleEl = child.querySelector('.report-block-title');
+            const countEl = titleEl && titleEl.querySelector('.report-block-count');
+            const title = titleEl ? text(titleEl).replace(countEl ? text(countEl) : '', '').trim() : '';
+            const table = child.querySelector('table');
+            out.push('<section style="margin-bottom:12px;page-break-inside:auto">' + (title ? '<h3 style="' + REPORT_PDF_SECTION_TITLE_STYLE + '">' + esc(title) + '</h3>' : '') + (table ? tableOf(table) : '') + '</section>');
+        } else if (child.matches('.report-chart-fold')) {
+            const label = text(child.querySelector('.report-chart-summary'));
+            const metrics = Array.from(child.querySelectorAll('.report-chart-metrics > *')).map(item => {
+                const parts = Array.from(item.children).map(text).filter(Boolean);
+                return parts.length >= 2 ? [parts[0], parts[parts.length - 1]] : [text(item), ''];
+            }).filter(pair => pair[0]);
+            if (metrics.length) out.push(reportPdfSection(esc(label), pairsTable(metrics)));
+        } else if (child.matches('.report-note-fold')) {
+            const notes = Array.from(child.querySelectorAll('.report-note p')).map(text).filter(Boolean);
+            if (notes.length) out.push('<section style="margin-top:8px"><h3 style="' + REPORT_PDF_SECTION_TITLE_STYLE + '">ملاحظات الحساب</h3>' + notes.map(note => paragraph(note, false)).join('') + '</section>');
+        } else if (text(child)) {
+            out.push(paragraph(text(child), child.matches('.report-note-warning, [role="alert"]')));
+        }
+    });
+    out.push(reportPdfFooter(typeof reportPdfDate === 'function' ? reportPdfDate(new Date().toISOString()) : ''));
+    return '<div dir="rtl" style="color:' + REPORT_PDF_PALETTE.ink + ';background:' + REPORT_PDF_PALETTE.surface + '">' + out.join('') + '</div>';
+}
+
 function reportPdfSummaryTable(items) {
     return '<table class="pdf-summary" style="width:100%;border-collapse:collapse;font-size:11px"><tbody>' + renderPdfSummaryRows(items) + '</tbody></table>';
 }

@@ -398,7 +398,7 @@ function exportCollectionCurveExcel() {
 
 function renderCollectionCurvePdfHtml(report) { return withRawDigits(() => renderCollectionCurvePdfHtmlBody(report)); }
 function renderCollectionCurvePdfHtmlBody(report) {
-    return renderCollectionCurveHtml(report);
+    return reportPdfPaperFromPreview(renderCollectionCurveHtml(report));
 }
 
 async function exportCollectionCurvePdf() {
