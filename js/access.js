@@ -831,7 +831,7 @@ function renderOwnerPortal() {
                 <div class="mt-3 pt-3 border-t border-slate-700/50 space-y-3">
                     <div class="grid grid-cols-2 gap-2 text-xs">
                         <div><span class="text-slate-500">العمارة</span><p class="font-bold mt-1">${esc(state.buildingName || '—')}</p></div>
-                        <div><span class="text-slate-500">الشقة</span><p class="font-bold mt-1">${esc(resident.apartmentNumber || '—')}</p></div>
+                        <div><span class="text-slate-500">الشقة</span><p class="font-bold mt-1">${esc(resident.apartmentNumber ? toArabicDigits(resident.apartmentNumber) : '—')}</p></div>
                         <div><span class="text-slate-500">صاحب الإيصال</span><p class="font-bold mt-1">${esc(resident.name || '—')}</p></div>
                         <div><span class="text-slate-500">طريقة الدفع</span><p class="font-bold mt-1">${esc(getIncomePaymentMethodLabel(receipt.paymentMethod))}</p></div>
                         <div><span class="text-slate-500">الغرض</span><p class="font-bold mt-1">${esc(receipt.purposeSummary)}</p></div>
@@ -924,7 +924,7 @@ function renderOwnerPortal() {
             <div class="space-y-1">
                 <p class="text-xs font-bold text-indigo-400">بوابة المالك • قراءة فقط</p>
                 <h2 id="ownerPortalTitle" class="text-xl font-black">أهلاً ${esc(resident.name)}</h2>
-                <p class="text-xs text-slate-400">الشقة ${esc(resident.apartmentNumber)}${state.buildingName ? ` • ${esc(state.buildingName)}` : ''}</p>
+                <p class="text-xs text-slate-400">${[resident.apartmentNumber ? 'الشقة ' + toArabicDigits(resident.apartmentNumber) : '', state.buildingName || ''].filter(Boolean).map(esc).join(' • ')}</p>
             </div>
             ${managerContact}
         </div>
