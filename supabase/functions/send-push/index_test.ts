@@ -262,3 +262,145 @@ Deno.test('410 and 404 subscriptions are deleted, other failures are kept, and o
     globalThis.fetch = originalFetch
   }
 })
+
+interface LoggedDelivery {
+  notification_id: string
+  building_id: string
+  status: string
+  sent_count: number
+  removed_count: number
+}
+
+async function makeVapidKeys(): Promise<{ publicKey: string; privateKey: string }> {
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
+  const jwk = await crypto.subtle.exportKey('jwk', pair.privateKey)
+  return {
+    publicKey: bytesToB64url(new Uint8Array([4, ...b64urlToBytes(String(jwk.x)), ...b64urlToBytes(String(jwk.y))])),
+    privateKey: String(jwk.d),
+  }
+}
+
+Deno.test('every delivery outcome is logged to push_deliveries', async () => {
+  const vapid = await makeVapidKeys()
+  const healthy = await makeSubscription('dddddddd-dddd-4ddd-8ddd-dddddddddddd')
+  const managerId = '33333333-3333-4333-8333-333333333333'
+  const logged: LoggedDelivery[] = []
+  const originalFetch = globalThis.fetch
+  globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = String(input)
+    if (url.includes('/rest/v1/building_members')) return Promise.resolve(new Response(JSON.stringify([{ user_id: managerId }]), { status: 200 }))
+    if (url.includes('/rest/v1/push_subscriptions')) return Promise.resolve(new Response(JSON.stringify([healthy]), { status: 200 }))
+    if (url.includes('/rest/v1/push_deliveries') && init?.method === 'POST') {
+      logged.push(JSON.parse(String(init?.body)) as LoggedDelivery)
+      return Promise.resolve(new Response('', { status: 201 }))
+    }
+    if (url === healthy.endpoint) return Promise.resolve(new Response('sent', { status: 201 }))
+    return Promise.resolve(new Response('unexpected', { status: 599 }))
+  }
+  try {
+    await withSendPushEnv({ VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey }, async () => {
+      const response = await handleRequest(post({ type: 'INSERT', table: 'notifications', record: validRecord }, 'expected-secret'))
+      assertEquals(response.status, 200)
+      assertEquals(await response.json(), { sent: 1, removed: 0 })
+      assertEquals(logged.length, 1, 'exactly one delivery log row is written')
+      assertEquals(logged[0].status, 'delivered')
+      assertEquals(logged[0].sent_count, 1)
+      assertEquals(logged[0].removed_count, 0)
+      assertEquals(logged[0].notification_id, validRecord.id)
+      assertEquals(logged[0].building_id, validRecord.building_id)
+    })
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+Deno.test('a building without subscriptions is logged as no_devices', async () => {
+  const managerId = '33333333-3333-4333-8333-333333333333'
+  const logged: LoggedDelivery[] = []
+  const originalFetch = globalThis.fetch
+  globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = String(input)
+    if (url.includes('/rest/v1/building_members')) return Promise.resolve(new Response(JSON.stringify([{ user_id: managerId }]), { status: 200 }))
+    if (url.includes('/rest/v1/push_subscriptions')) return Promise.resolve(new Response('[]', { status: 200 }))
+    if (url.includes('/rest/v1/push_deliveries') && init?.method === 'POST') {
+      logged.push(JSON.parse(String(init?.body)) as LoggedDelivery)
+      return Promise.resolve(new Response('', { status: 201 }))
+    }
+    return Promise.resolve(new Response('unexpected', { status: 599 }))
+  }
+  try {
+    await withSendPushEnv({}, async () => {
+      const response = await handleRequest(post({ type: 'INSERT', table: 'notifications', record: validRecord }, 'expected-secret'))
+      assertEquals(response.status, 200)
+      assertEquals(await response.json(), { sent: 0, removed: 0 })
+      assertEquals(logged.length, 1)
+      assertEquals(logged[0].status, 'no_devices')
+    })
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+Deno.test('a hung delivery log write cannot delay the push response', async () => {
+  const vapid = await makeVapidKeys()
+  const healthy = await makeSubscription('dddddddd-dddd-4ddd-8ddd-dddddddddddd')
+  const managerId = '33333333-3333-4333-8333-333333333333'
+  let logTimeoutMs: number | undefined
+  let logRows = 0
+  const originalFetch = globalThis.fetch
+  const originalTimeout = AbortSignal.timeout
+  globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = String(input)
+    if (url.includes('/rest/v1/building_members')) return Promise.resolve(new Response(JSON.stringify([{ user_id: managerId }]), { status: 200 }))
+    if (url.includes('/rest/v1/push_subscriptions')) return Promise.resolve(new Response(JSON.stringify([healthy]), { status: 200 }))
+    if (url.includes('/rest/v1/push_deliveries')) {
+      // Emulate a log write that hangs until the client-side timeout aborts it.
+      if (init?.signal?.aborted) return Promise.reject(new DOMException('The operation timed out.', 'TimeoutError'))
+      logRows += 1
+      return Promise.resolve(new Response('', { status: 201 }))
+    }
+    if (url === healthy.endpoint) return Promise.resolve(new Response('sent', { status: 201 }))
+    return Promise.resolve(new Response('unexpected', { status: 599 }))
+  }
+  // Keep the production timeout observable but fire it immediately, so the test stays fast.
+  ;(AbortSignal as unknown as { timeout: (ms: number) => AbortSignal }).timeout = (ms: number): AbortSignal => {
+    logTimeoutMs = ms
+    return AbortSignal.abort(new DOMException('The operation timed out.', 'TimeoutError'))
+  }
+  try {
+    await withSendPushEnv({ VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey }, async () => {
+      const response = await handleRequest(post({ type: 'INSERT', table: 'notifications', record: validRecord }, 'expected-secret'))
+      assertEquals(response.status, 200)
+      assertEquals(await response.json(), { sent: 1, removed: 0 }, 'the push completes even when the log write hangs')
+      assertEquals(logTimeoutMs, 3000, 'the log write is capped at a 3s timeout')
+      assertEquals(logRows, 0, 'no log row is written once the write times out')
+    })
+  } finally {
+    globalThis.fetch = originalFetch
+    ;(AbortSignal as unknown as { timeout: (ms: number) => AbortSignal }).timeout = originalTimeout
+  }
+})
+
+Deno.test('a logging failure never breaks the push response', async () => {
+  const vapid = await makeVapidKeys()
+  const healthy = await makeSubscription('dddddddd-dddd-4ddd-8ddd-dddddddddddd')
+  const managerId = '33333333-3333-4333-8333-333333333333'
+  const originalFetch = globalThis.fetch
+  globalThis.fetch = (input: RequestInfo | URL): Promise<Response> => {
+    const url = String(input)
+    if (url.includes('/rest/v1/building_members')) return Promise.resolve(new Response(JSON.stringify([{ user_id: managerId }]), { status: 200 }))
+    if (url.includes('/rest/v1/push_subscriptions')) return Promise.resolve(new Response(JSON.stringify([healthy]), { status: 200 }))
+    if (url.includes('/rest/v1/push_deliveries')) return Promise.reject(new TypeError('log table unreachable'))
+    if (url === healthy.endpoint) return Promise.resolve(new Response('sent', { status: 201 }))
+    return Promise.resolve(new Response('unexpected', { status: 599 }))
+  }
+  try {
+    await withSendPushEnv({ VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey }, async () => {
+      const response = await handleRequest(post({ type: 'INSERT', table: 'notifications', record: validRecord }, 'expected-secret'))
+      assertEquals(response.status, 200)
+      assertEquals(await response.json(), { sent: 1, removed: 0 }, 'delivery result is returned even when the log insert fails')
+    })
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
