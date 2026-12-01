@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#071f27">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://musvcrkljccubwbcrtjs.supabase.co wss://musvcrkljccubwbcrtjs.supabase.co; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
-    <script src="js/sw-register.js?v=466a0c8166"></script>
+    <script src="js/sw-register.js?v=d41a126d13"></script>
     <link rel="preload" href="fonts/cairo-v400.woff2?v=01db63ea49" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/cairo-v700.woff2?v=d74379269b" as="font" type="font/woff2" crossorigin>
     <link rel="manifest" href="manifest.json?v=3f552df72d">
@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=a6ea0616ad">
-    <link rel="stylesheet" href="css/style.css?v=67bc378c16">
+    <link rel="stylesheet" href="css/style.css?v=8b5d61d0f6">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -2309,6 +2309,7 @@
                             <button type="button" data-on="click" data-action="closeModal" data-args='["settingsModal"]' class="settings-secondary-button">إغلاق</button>
                             <button id="settingsSaveButton" type="button" data-on="click" data-action="saveSettings" class="settings-save-button hidden"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> حفظ الإعدادات</button>
                         </div>
+                        <p id="settingsAppVersion" class="settings-app-version"></p>
                     </footer>
                 </div>
             </div>
@@ -3011,7 +3012,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-dd605a06c2" defer></script>
+    <script src="js/telemetry.js?v=manzil-fed3a9bf01" defer></script>
     <script src="js/state.js?v=2aec133591" defer></script>
     <script src="js/access.js?v=78a66732d6" defer></script>
     <script src="js/render.js?v=20d467f860" defer></script>
@@ -3042,7 +3043,7 @@
     <!-- Owner statements report -->
     <script src="js/reports/extended/reports-owner-statements.js?v=d289a58521" defer></script>
     <script src="js/reports/extended/reports-cashbox-forecast.js?v=3cbcfcc8a3" defer></script>
-    <script src="js/settings.js?v=63858efbd1" defer></script>
+    <script src="js/settings.js?v=f5daceeb3d" defer></script>
     <script src="vendor/supabase.js" defer></script>
     <script src="js/supabase.js?v=6960c0dcac" defer></script>
     <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
@@ -3054,6 +3055,6 @@
     <script src="js/assistant-voice.js?v=5700c22048" defer></script>
     <script src="js/assistant-fab.js?v=9ef655d618" defer></script>
     <script src="js/assistant-groq.js?v=1e2f9be9dc" defer></script>
-    <script src="js/app.js?v=81313e3170" defer></script>
+    <script src="js/app.js?v=709e6e0032" defer></script>
 </body>
 </html>

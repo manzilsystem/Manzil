@@ -92,16 +92,25 @@ test('the page re-checks for a new worker every thirty minutes while it stays op
     assert.match(swRegister, /setInterval\(\(\) => \{[\s\S]*?refreshWorker\(\);[\s\S]*?\}, 30 \* 60 \* 1000\);/);
 });
 
-test('a new deployment offers an in-app refresh instead of a manual cache clear', () => {
+test('a new deployment reloads the app automatically instead of offering a card', () => {
     assert.match(swRegister, /let updatePending = false/);
     assert.match(swRegister, /const appIsBusy = \(\) =>/);
     assert.match(swRegister, /document\.querySelector\('\[role="dialog"\]:not\(\.hidden\)'\)/);
-    assert.match(swRegister, /if \(appIsBusy\(\)\) \{ showUpdateCard\(\); return; \}/);
-    assert.match(swRegister, /updatePending = true;\s*showUpdateCard\(\);/);
-    assert.match(swRegister, /applyButton\.textContent = 'تحديث الآن'/);
-    assert.match(swRegister, /laterButton\.textContent = 'لاحقًا'/);
-    assert.match(swRegister, /laterButton\.addEventListener\('click', \(\) => \{ updateDeferred = true; closeUpdateCard\(\); \}\)/);
+    assert.match(swRegister, /updatePending = true;\s*applyPendingUpdate\(\);/);
+    assert.match(swRegister, /if \(appIsBusy\(\)\) return;/);
+    assert.match(swRegister, /reloading = true;\s*location\.reload\(\);/);
     assert.match(swRegister, /setInterval\(\(\) => \{ if \(updatePending\) applyPendingUpdate\(\); \}, 5000\)/);
+});
+
+test('the in-app update banner is gone for good', () => {
+    // The user dropped the "update available" card; the app updates itself.
+    // Nothing may bring the card, its text, its buttons or its palette back.
+    const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
+    for (const [name, source] of [['js/sw-register.js', swRegister], ['css/style.css', css], ['index.html', html]]) {
+        for (const leftover of ['showUpdateCard', 'closeUpdateCard', 'updateDeferred', 'updateCard', '--update-toast', 'تحديث الآن', 'يتوفر تحديث جديد']) {
+            assert.ok(!source.includes(leftover), `${name} must not keep the update banner (${leftover})`);
+        }
+    }
 });
 
 test('an unsaved visible field blocks auto-reload even after focus moves away', () => {
