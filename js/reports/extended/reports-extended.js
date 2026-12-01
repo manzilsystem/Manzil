@@ -478,11 +478,16 @@ function printCashFlowReport() {
         'الفترة ' + displayMonth(report.rangeLabel) + ' · ' + report.cashAccountLabel);
 }
 
+// The app reads every date in Cairo time (APP_TIME_ZONE), so the screen, CSV and Excel all use the same Cairo day.
+function masterCairoZone() {
+    return typeof APP_TIME_ZONE === 'string' && APP_TIME_ZONE ? APP_TIME_ZONE : 'Africa/Cairo';
+}
+
 function masterShortDate(value) {
     const time = Date.parse(value || '');
     if (!Number.isFinite(time)) return '';
     try {
-        return new Date(time).toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric' });
+        return new Date(time).toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric', timeZone: masterCairoZone() });
     } catch (error) {
         return '';
     }
@@ -490,7 +495,12 @@ function masterShortDate(value) {
 
 function formatDateIso(value) {
     const time = Date.parse(value || '');
-    return Number.isFinite(time) ? new Date(time).toISOString().slice(0, 10) : '';
+    if (!Number.isFinite(time)) return '';
+    try {
+        return new Date(time).toLocaleDateString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: masterCairoZone() });
+    } catch (error) {
+        return '';
+    }
 }
 
 function cashFlowCsvRows(report) {
