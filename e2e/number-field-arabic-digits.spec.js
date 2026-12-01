@@ -217,7 +217,9 @@ test('all former number fields retain native range, step, empty and required mes
             return out;
         });
     });
-    expect(results).toHaveLength(190);
+    // 180 = (16 static number fields + 2 templates) x 10 values. It was 190 (17 static) before the subscription price sheet,
+    // which held exactly one number field, was removed.
+    expect(results).toHaveLength(180);
     for (const result of results) {
         expect(result.valid, `${result.id}: ${result.value}`).toBe(result.expected);
         expect(result.message, `${result.id}: ${result.value}`).toBe(result.expectedMessage);

@@ -2918,7 +2918,7 @@ function buildAssistantReminderFollowUpAnswer(now = appNow()) {
     if (typeof buildArrearsReport !== 'function' || typeof getArrearsFollowUps !== 'function') {
         return { id: 'reminder_followup', title, html: assistantNote('متابعة التذكيرات مش متاحة دلوقتي.') };
     }
-    const report = buildArrearsReport({});
+    const report = typeof getAutomaticArrearsReminderReport === 'function' ? getAutomaticArrearsReminderReport() : buildArrearsReport({});
     const followUps = getArrearsFollowUps(report, now);
     if (!followUps.length) {
         const reminded = (report.residents || []).filter(item => getArrearsReminderStatus(item.resident?.id, now).kind !== 'none').length;

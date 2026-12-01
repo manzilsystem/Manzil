@@ -172,7 +172,9 @@ test('a long run of unpaid months is summarized so the amount stays readable in 
 
 test('the consolidated reminders list covers every late apartment, not the arrears report filters', () => {
     const listBody = notices.slice(notices.indexOf('function renderArrearsReminderRows('), notices.indexOf('function toggleArrearsReminderPreview('));
-    assert.match(listBody, /buildArrearsReport\(\{\}\)/);
+    // The list goes through the helper, which is the unfiltered report minus suspended apartments.
+    assert.match(listBody, /getAutomaticArrearsReminderReport\(\)/);
+    assert.match(notices.slice(notices.indexOf('function getAutomaticArrearsReminderReport('), notices.indexOf('function renderArrearsReminderRows(')), /buildArrearsReport\(\{\}\)/);
     assert.doesNotMatch(listBody, /getArrearsReportFilters\(\)/, 'a filtered report on screen must not narrow the reminder list');
     const sendBody = notices.slice(notices.indexOf('function sendArrearsReminderFor('), notices.indexOf('function openArrearsRemindersList('));
     assert.match(sendBody, /buildArrearsReport\(\{\}\)/);
