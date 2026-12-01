@@ -21,6 +21,7 @@ const ASSISTANT_THOUSAND_WORD = /(?<!\p{L})(?:الاف|آلاف|الف)(?!\p{L})
 const ASSISTANT_MILLION_WORD = /(?<!\p{L})(?:مليون|مليونات)(?!\p{L})/u;
 const ASSISTANT_CHAT_STORAGE_PREFIX = 'manzil-assistant-chat';
 const ASSISTANT_CONTEXT_STORAGE_PREFIX = 'manzil-assistant-context';
+const ASSISTANT_CLEARED_STORAGE_PREFIX = 'manzil-assistant-cleared';
 
 const ASSISTANT_FOLLOWUPS = Object.freeze({
     summary: ['مصروفات الشهر', 'مين عليه متأخرات؟', 'رصيد الخزنة كام؟'],
@@ -239,7 +240,8 @@ function assistantStorageKeys() {
     const scope = `${building}:${assistantIdentityKey()}`;
     return {
         chat: `${ASSISTANT_CHAT_STORAGE_PREFIX}:${scope}`,
-        context: `${ASSISTANT_CONTEXT_STORAGE_PREFIX}:${scope}`
+        context: `${ASSISTANT_CONTEXT_STORAGE_PREFIX}:${scope}`,
+        cleared: `${ASSISTANT_CLEARED_STORAGE_PREFIX}:${scope}`
     };
 }
 
@@ -264,6 +266,33 @@ function readAssistantStorage(key) {
         return raw ? JSON.parse(raw) : null;
     } catch {
         return null;
+    }
+}
+
+// An empty transcript means two different things: nothing was ever saved, or the user deliberately cleared
+// the chat. The second one is sticky, so it gets its own marker next to the transcript: the remote store
+// keeps it as the conversation's chat epoch, and this device keeps it here in case the clear never synced.
+function assistantChatClearedLocally() {
+    try {
+        return sessionStorage.getItem(assistantStorageKeys().cleared) === '1';
+    } catch {
+        return false;
+    }
+}
+
+function markAssistantChatCleared() {
+    try {
+        sessionStorage.setItem(assistantStorageKeys().cleared, '1');
+    } catch {
+        /* a full quota or private mode must never break the chat */
+    }
+}
+
+function forgetAssistantChatCleared() {
+    try {
+        sessionStorage.removeItem(assistantStorageKeys().cleared);
+    } catch {
+        /* nothing to forget */
     }
 }
 
@@ -337,6 +366,26 @@ async function hydrateAssistantChatFromRemote() {
         if (!history) return false;
         if (hydrationId !== assistantRemoteHydrationId || identity !== assistantCurrentAuthIdentity() || revision !== assistantChatRevision) return false;
         const messages = Array.isArray(history.messages) ? history.messages : [];
+        const clearedRemotely = history.cleared === true;
+        const clearedLocally = assistantChatClearedLocally();
+        if (!messages.length && !clearedRemotely && !clearedLocally) {
+            // Nothing is stored remotely yet. That is "never saved", not "cleared": keep the transcript on
+            // this device instead of replacing it with an empty one, and persist to the remote store from here.
+            assistantRemoteHydrated = true;
+            return false;
+        }
+        if (clearedLocally && messages.length) {
+            // The user cleared this chat on this device and the clear never reached the server. Keep the
+            // empty transcript and retry the clear: a chat the user deleted must never come back.
+            assistantRemoteHydrated = true;
+            assistantChat = [];
+            assistantContext = { period: null, residentId: null };
+            assistantChatRevision += 1;
+            persistAssistantChat();
+            persistAssistantContext();
+            void clearAssistantRemoteHistory();
+            return true;
+        }
         assistantChat = messages.map(message => ({
             role: message.sender_type === 'user' ? 'user' : 'bot',
             html: message.sender_type === 'user'
@@ -352,6 +401,7 @@ async function hydrateAssistantChatFromRemote() {
             };
         }
         assistantRemoteHydrated = true;
+        if (clearedRemotely) markAssistantChatCleared();
         // Replacing the transcript invalidates any reply still queued from
         // before the load; otherwise it would be appended twice.
         assistantChatRevision += 1;
@@ -4162,6 +4212,7 @@ function appendAssistantMessage(role, html, plainText = null, metadata = {}) {
     const storedHtml = assistantStorableHtml(html, role);
     const voice = typeof assistantVoiceRecord === 'function' ? assistantVoiceRecord(metadata.voice) : null;
     assistantChat.push({ role, html: storedHtml, voice });
+    if (role === 'user') forgetAssistantChatCleared();
     persistAssistantChat();
     if (plainText !== null || role === 'bot') {
         persistAssistantRemoteMessage(role, plainText === null ? storedHtml : plainText, metadata);
@@ -4372,6 +4423,7 @@ function resetAssistantChat() {
     const input = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('assistantInput'));
     if (input) input.value = '';
     updateAssistantComposerState();
+    markAssistantChatCleared();
     persistAssistantChat();
     persistAssistantContext();
     appendAssistantMessage('bot', buildAssistantGreetingHtml(), null, { greeting: true });

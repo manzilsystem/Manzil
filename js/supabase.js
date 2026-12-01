@@ -435,7 +435,7 @@ async function loadAssistantChatHistory() {
         .limit(1)
         .maybeSingle();
     if (conversationError) throw conversationError;
-    if (!conversation) return { messages: [], context: {} };
+    if (!conversation) return { messages: [], context: {}, cleared: false };
     let messagesQuery = supabaseClient
         .from('assistant_messages')
         .select('sender_type,body,created_at,metadata')
@@ -448,7 +448,10 @@ async function loadAssistantChatHistory() {
     if (messagesError) throw messagesError;
     // Fetch the newest 30 rows, then restore chronological order for the chat.
     // Ascending + limit used to load the oldest 30 and drop recent messages.
-    return { messages: (messages || []).slice().reverse(), context: conversation.context || {} };
+    const ordered = (messages || []).slice().reverse();
+    // A conversation that carries a chat epoch has been cleared at least once. When nothing has been written
+    // since, that is a deliberately empty chat, which is not the same as a store that was never filled.
+    return { messages: ordered, context: conversation.context || {}, cleared: Boolean(chatEpoch) && ordered.length === 0 };
 }
 
 async function appendAssistantChatMessage(senderType, body, metadata = {}) {
