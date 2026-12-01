@@ -438,7 +438,7 @@ async function loadAssistantChatHistory() {
     if (!conversation) return { messages: [], context: {} };
     let messagesQuery = supabaseClient
         .from('assistant_messages')
-        .select('sender_type,body,created_at')
+        .select('sender_type,body,created_at,metadata')
         .eq('conversation_id', conversation.id)
         .order('created_at', { ascending: false })
         .limit(30);

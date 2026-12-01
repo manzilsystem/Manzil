@@ -5267,6 +5267,7 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
 .assistant-voice-wave { display: inline-flex; align-items: center; gap: 2px; height: 1.75rem; flex: 1 1 auto; color: inherit; }
 .assistant-voice-wave i { width: 3px; min-height: 4px; border-radius: var(--radius-30); background: currentColor; opacity: var(--opacity-75); }
 .assistant-voice-duration { font-size: var(--font-55); font-variant-numeric: tabular-nums; opacity: var(--opacity-75); }
+.assistant-voice-restored-label { font-size: var(--font-55); opacity: var(--opacity-75); white-space: nowrap; }
 .assistant-voice-transcript { margin-top: var(--space-30); font-size: var(--font-65); font-weight: var(--weight-500); opacity: var(--opacity-75); }
 .assistant-voice-replay {
     display: inline-flex;

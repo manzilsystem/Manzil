@@ -341,7 +341,8 @@ async function hydrateAssistantChatFromRemote() {
             role: message.sender_type === 'user' ? 'user' : 'bot',
             html: message.sender_type === 'user'
                 ? formatAssistantUserText(message.body)
-                : assistantStorableHtml(message.body)
+                : assistantStorableHtml(message.body),
+            voice: typeof assistantVoiceRecord === 'function' ? assistantVoiceRecord(message.metadata && message.metadata.voice) : null
         })).filter(message => message.html).slice(-ASSISTANT_HISTORY_LIMIT);
         if (history.context && typeof history.context === 'object') {
             const remoteContext = /** @type {any} */ (history.context);
@@ -460,7 +461,11 @@ function restoreAssistantSession() {
     assistantChat = Array.isArray(stored)
         ? stored.filter(item => item && (item.role === 'user' || item.role === 'bot')
             && typeof item.html === 'string')
-            .map(item => ({ role: item.role, html: assistantStorableHtml(item.html, item.role) }))
+            .map(item => ({
+                role: item.role,
+                html: assistantStorableHtml(item.html, item.role),
+                voice: typeof assistantVoiceRecord === 'function' ? assistantVoiceRecord(item.voice) : null
+            }))
             .filter(item => item.html)
             .slice(-ASSISTANT_HISTORY_LIMIT)
         : [];
@@ -4142,9 +4147,20 @@ function renderAssistantMessage(role, html) {
     return message;
 }
 
+// A stored message may carry a voice note. The stored HTML never keeps its control, so the note is rebuilt
+// from the record here, outside the sanitizer, and reads the transcript aloud.
+function renderAssistantRecord(item) {
+    const message = renderAssistantMessage(item.role, item.html);
+    if (message && item.voice && typeof assistantVoiceRestoreNote === 'function') {
+        assistantVoiceRestoreNote(message.querySelector('.assistant-bubble'), item.voice);
+    }
+    return message;
+}
+
 function appendAssistantMessage(role, html, plainText = null, metadata = {}) {
     const storedHtml = assistantStorableHtml(html, role);
-    assistantChat.push({ role, html: storedHtml });
+    const voice = typeof assistantVoiceRecord === 'function' ? assistantVoiceRecord(metadata.voice) : null;
+    assistantChat.push({ role, html: storedHtml, voice });
     persistAssistantChat();
     if (plainText !== null || role === 'bot') {
         persistAssistantRemoteMessage(role, plainText === null ? storedHtml : plainText, metadata);
@@ -4172,7 +4188,7 @@ function showAssistantTyping() {
 function restoreAssistantChat() {
     restoreAssistantSession();
     if (assistantChat.length) {
-        assistantChat.forEach(item => renderAssistantMessage(item.role, item.html));
+        assistantChat.forEach(item => renderAssistantRecord(item));
         return;
     }
     appendAssistantMessage('bot', buildAssistantGreetingHtml(), null, { greeting: true });
@@ -4233,7 +4249,7 @@ function openAssistantModal() {
                 return;
             }
             log.innerHTML = '';
-            if (assistantChat.length) assistantChat.forEach(item => renderAssistantMessage(item.role, item.html));
+            if (assistantChat.length) assistantChat.forEach(item => renderAssistantRecord(item));
             else appendAssistantMessage('bot', buildAssistantGreetingHtml(), null, { greeting: true });
         }).then(() => { maybeAppendAssistantMorningBrief(); });
     } else {
@@ -4264,12 +4280,14 @@ function sendAssistantMessage(event, options = {}) {
     assistantRemoteHydrated = true;
     input.value = '';
     updateAssistantComposerState();
+    const voiceMeta = typeof assistantVoicePendingNoteMeta === 'function'
+        ? assistantVoicePendingNoteMeta(text) : null;
     const reviewedVoiceNote = typeof assistantVoiceConsumeReviewNote === 'function'
         ? assistantVoiceConsumeReviewNote(text) : null;
     const userHtml = typeof options.userHtml === 'string'
         ? options.userHtml
         : reviewedVoiceNote || formatAssistantUserText(text);
-    appendAssistantMessage('user', userHtml, text);
+    appendAssistantMessage('user', userHtml, text, reviewedVoiceNote && voiceMeta ? { voice: voiceMeta } : {});
     const localAnswer = answerAssistantQuery(text);
     const typing = showAssistantTyping();
     const deliver = answer => {
