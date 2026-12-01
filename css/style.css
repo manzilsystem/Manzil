@@ -1236,12 +1236,12 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     /* Sheet tables share the printable width: every column prints, long values wrap instead of running off the page. */
     #printableArea .sheet-wrap { overflow: visible !important; }
     #printableArea .report-stats { display: block !important; }
-    #printableArea .sheet-table thead th { font-size: var(--font-68); padding-inline: var(--space-20); overflow-wrap: normal; }
-    #printableArea .sheet-kpi .report-stat-label, #printableArea .sheet-kpi .report-stat-value { white-space: normal !important; overflow-wrap: anywhere; font-size: var(--font-70) !important; }
+    #printableArea .sheet-table thead th { font-size: var(--font-75); padding-inline: var(--space-20); overflow-wrap: normal; }
+    #printableArea .sheet-kpi .report-stat-label, #printableArea .sheet-kpi .report-stat-value { white-space: normal !important; overflow-wrap: anywhere; font-size: var(--font-80) !important; }
     #printableArea .sheet-table { width: 100% !important; max-width: 100%; table-layout: fixed; }
-    #printableArea .sheet-table th, #printableArea .sheet-table td { padding: var(--space-30) var(--space-30); font-size: var(--font-70); overflow-wrap: anywhere; }
+    #printableArea .sheet-table th, #printableArea .sheet-table td { padding: var(--space-30) var(--space-30); font-size: var(--font-80); overflow-wrap: anywhere; }
     #printableArea .sheet-table .sheet-num, #printableArea .sheet-kpi tbody td { white-space: normal; }
-    #printableArea .sheet-kpi tbody td { padding: var(--space-30); font-size: var(--font-78); }
+    #printableArea .sheet-kpi tbody td { padding: var(--space-30); font-size: var(--font-85); }
     #printableArea .sheet-kpi .report-stat { padding: var(--space-30); }
     /* The page header already prints the report title and building; do not repeat it inside the card. */
     #printableArea .report-preview-header .report-preview-title { display: none !important; }
@@ -1291,6 +1291,12 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     body.print-cashflow #cashFlowPanel { padding: var(--space-none) !important; border: 0 !important; background: var(--print-bg) !important; box-shadow: none !important; }
     body.print-apartments #printableArea > section:not(#tab-reports) { display: none !important; }
     body.print-apartments #tab-reports > :not(#apartmentsPanel) { display: none !important; }
+    body.print-arrears #printableArea > section:not(#tab-reports) { display: none !important; }
+    body.print-arrears #tab-reports > :not(#arrearsPanel) { display: none !important; }
+    body.print-arrears #arrearsPanel { padding: var(--space-none) !important; border: 0 !important; background: var(--print-bg) !important; box-shadow: none !important; }
+    body.print-arrears #arrearsPanel .statement-table th,
+    body.print-arrears #arrearsPanel .statement-table td { border-color: var(--print-line) !important; }
+    body.print-arrears #arrearsPanel .report-table-wrap { overflow: visible !important; }
     body.print-apartments #apartmentsPanel { padding: var(--space-none) !important; border: 0 !important; background: var(--print-bg) !important; box-shadow: none !important; }
     body.print-payment-behavior #printableArea > section:not(#tab-reports) { display: none !important; }
     body.print-payment-behavior #tab-reports > :not(#paymentBehaviorPanel) { display: none !important; }
@@ -5684,7 +5690,10 @@ body.owner-mode .owner-theme-control {
     .report-filters-toggle { display: flex; grid-column: 1 / -1; align-items: center; justify-content: center; gap: var(--space-45); padding: var(--space-55) var(--space-80); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: transparent; color: var(--text-muted); font-size: var(--font-80); font-weight: var(--weight-700); cursor: pointer; }
     .report-filters-toggle[aria-expanded="true"] { color: var(--accent-color); border-color: var(--accent-color); }
     .report-filters-toggle[aria-expanded="true"] .report-filters-chevron { transform: rotate(180deg); }
-    .report-toolbar:not(.is-open) > [data-report-fold] { display: none; }
+    .report-toolbar:not(.is-open) [data-report-fold] { display: none; }
+    .report-toolbar-compact .report-filters-toggle { grid-column: auto; min-height: 2.8rem; white-space: nowrap; padding-inline: var(--space-50); gap: var(--space-35); }
+    .report-toolbar-compact .report-field:not([data-report-fold]) { grid-column: auto; }
+    .report-filters-count { min-width: 1.3rem; padding: var(--space-none) var(--space-30); border-radius: var(--radius-85); background: var(--accent-color); color: var(--bg-card); font-size: var(--font-65); text-align: center; }
     .sheet-kpi tbody tr { grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr)); gap: var(--space-40); }
     .sheet-kpi tbody td.report-stat { padding: var(--space-45) var(--space-30); gap: var(--space-5); }
     .sheet-kpi tbody td.report-stat::before { font-size: var(--font-60); }
@@ -5923,4 +5932,46 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     #printableArea .sheet-wrap > .sheet-table:not(.sheet-kpi) td { border: 1px solid #64748b !important; }
     #printableArea .sheet-wrap > .sheet-table:not(.sheet-kpi) thead th { background: #e2e8f0 !important; color: #0f172a !important; border-bottom: 2px solid #0f172a !important; }
     #printableArea .sheet-wrap > .sheet-table:not(.sheet-kpi) tfoot td { background: #f1f5f9 !important; border-top: 2px solid #0f172a !important; }
+}
+
+/* ===== Clear reports (landlord monthly, master cash, arrears) =====
+   One sentence for the question, one to three big numbers for the answer, details below.
+   Opt-in through .report-flow-clear so the other reports keep their current look until approved. */
+.report-clear-header { text-align: center; }
+.report-question { margin-top: var(--space-40); color: var(--text-main); font-size: var(--font-100); font-weight: var(--weight-800); line-height: var(--leading-135); }
+.report-flow-clear .report-answer-wrap { display: flex; flex-direction: column; gap: var(--space-55); }
+.report-answer { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-65); }
+.report-answer-1 { grid-template-columns: minmax(0, 1fr); }
+.report-answer-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.report-answer-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-30); min-width: 0; padding: var(--space-85) var(--space-65); text-align: center; border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-card) 55%, var(--bg-input)); }
+.report-answer-label { color: var(--text-muted); font-size: var(--font-78); font-weight: var(--weight-800); }
+.report-answer-value { font-size: var(--font-150); font-weight: var(--weight-900); line-height: var(--leading-135); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.report-answer-item.tone-emerald .report-answer-value { color: var(--state-success); }
+.report-answer-item.tone-rose .report-answer-value { color: var(--state-danger); }
+.report-answer-item.tone-amber .report-answer-value { color: var(--state-warning); }
+.report-answer-more { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-30) var(--space-85); color: var(--text-muted); font-size: var(--font-78); line-height: var(--leading-170); }
+.report-answer-more b { color: var(--text-main); font-weight: var(--weight-800); font-variant-numeric: tabular-nums; }
+.sheet-table .cell-main { display: inline; font-weight: var(--weight-700); }
+.sheet-table .cell-sub { display: inline; margin-inline-start: var(--space-50); color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-600); }
+@media (max-width: 639.98px) {
+    .sheet-table .cell-main { display: block; }
+    .sheet-table .cell-sub { display: block; margin-inline-start: var(--space-none); margin-top: var(--space-20); }
+    .report-flow-clear .report-block-body .sheet-wrap:not(:has(> .sheet-kpi)) { max-height: none; overflow-y: visible; }
+    .report-answer { gap: var(--space-40); }
+    .report-answer-item { padding: var(--space-65) var(--space-30); }
+    .report-answer-label { font-size: var(--font-70); }
+    .report-answer-value { font-size: var(--font-105); }
+    .report-question { font-size: var(--font-90); }
+}
+@media print {
+    #printableArea .report-question { color: var(--print-ink) !important; font-size: var(--font-100) !important; }
+    #printableArea .report-answer { display: grid !important; }
+    #printableArea .report-answer-item { background: var(--print-bg) !important; border-color: var(--print-line) !important; padding: var(--space-50) !important; }
+    #printableArea .report-answer-label, #printableArea .report-answer-more, #printableArea .sheet-table .cell-sub { color: var(--print-muted) !important; }
+    #printableArea .report-answer-more b { color: var(--print-ink) !important; }
+    #printableArea .sheet-table .cell-main { display: inline !important; }
+    #printableArea .sheet-table .cell-sub { font-size: var(--font-75) !important; display: inline !important; margin-block: var(--space-none) !important; margin-inline: var(--space-30) !important; }
+    #printableArea .report-answer-value { font-size: var(--font-120) !important; white-space: normal !important; }
+    #printableArea .report-answer-item.tone-emerald .report-answer-value { color: var(--print-success) !important; }
+    #printableArea .report-answer-item.tone-rose .report-answer-value { color: var(--print-danger) !important; }
 }

@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=7d9e13371e">
-    <link rel="stylesheet" href="css/style.css?v=1d9cf41fe0">
+    <link rel="stylesheet" href="css/style.css?v=370aeb6a8f">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -807,24 +807,25 @@
                     </div>
                     <span class="report-card-badge report-tone-indigo">شهري</span>
                 </div>
-                <div class="report-toolbar no-print">
+                <div class="report-toolbar report-toolbar-compact no-print">
                     <label class="report-field" for="reportMonthSelect">
                         <span class="report-field-label">شهر التقرير</span>
                         <select id="reportMonthSelect" aria-label="شهر التقرير" data-on="change" data-action="invalidateLandlordReportPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
-                    <label class="report-field report-field-narrow" for="landlordReportResident">
+                    <button type="button" class="report-filters-toggle no-print" data-report-filters-toggle aria-expanded="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i> <span>فلاتر أكتر</span> <b class="report-filters-count" data-report-filters-count hidden></b> <i class="fa-solid fa-chevron-down report-filters-chevron" aria-hidden="true"></i></button>
+                    <label class="report-field report-field-narrow" data-report-fold for="landlordReportResident">
                         <span class="report-field-label">الشقة</span>
                         <select id="landlordReportResident" aria-label="فلتر الشقة" data-on="change" data-action="invalidateLandlordReportPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
-                    <label class="report-field report-field-narrow" for="landlordReportPurpose">
+                    <label class="report-field report-field-narrow" data-report-fold for="landlordReportPurpose">
                         <span class="report-field-label">غرض التحصيل</span>
                         <select id="landlordReportPurpose" aria-label="فلتر غرض التحصيل" data-on="change" data-action="invalidateLandlordReportPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
-                    <label class="report-field report-field-narrow" for="landlordReportCashAccount">
+                    <label class="report-field report-field-narrow" data-report-fold for="landlordReportCashAccount">
                         <span class="report-field-label">الصندوق</span>
                         <select id="landlordReportCashAccount" aria-label="فلتر الصندوق" data-on="change" data-action="invalidateLandlordReportPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
-                    <label class="report-field report-field-narrow" for="landlordReportPaymentMethod">
+                    <label class="report-field report-field-narrow" data-report-fold for="landlordReportPaymentMethod">
                         <span class="report-field-label">طريقة الدفع</span>
                         <select id="landlordReportPaymentMethod" aria-label="فلتر طريقة الدفع" data-on="change" data-action="invalidateLandlordReportPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
@@ -925,24 +926,25 @@
                     </div>
                     <span class="report-card-badge report-tone-emerald">فترة</span>
                 </div>
-                <div class="report-toolbar no-print">
+                <div class="report-toolbar report-toolbar-compact no-print">
                     <label class="report-field" for="cashFlowPreset">
                         <span class="report-field-label">الفترة السريعة</span>
                         <select id="cashFlowPreset" aria-label="الفترة السريعة" data-on="change" data-action="applyCashFlowPreset" class="report-control app-input border focus:outline-none"><option value="1">الشهر الحالي</option><option value="3">آخر 3 أشهر</option><option value="6" selected>آخر 6 أشهر</option><option value="12">آخر 12 شهرًا (سنة)</option><option value="ytd">من بداية السنة</option><option value="custom">فترة أحددها (من شهر لشهر)</option></select>
                     </label>
-                    <label class="report-field" for="cashFlowFrom">
+                    <button type="button" class="report-filters-toggle no-print" data-report-filters-toggle aria-expanded="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i> <span>فلاتر أكتر</span> <b class="report-filters-count" data-report-filters-count hidden></b> <i class="fa-solid fa-chevron-down report-filters-chevron" aria-hidden="true"></i></button>
+                    <label class="report-field" data-report-fold for="cashFlowFrom">
                         <span class="report-field-label">من شهر</span>
                         <select id="cashFlowFrom" aria-label="من شهر" data-on="change" data-action="onCashFlowRangeChange" class="report-control app-input border focus:outline-none"></select>
                     </label>
-                    <label class="report-field" for="cashFlowTo">
+                    <label class="report-field" data-report-fold for="cashFlowTo">
                         <span class="report-field-label">إلى شهر</span>
                         <select id="cashFlowTo" aria-label="إلى شهر" data-on="change" data-action="onCashFlowRangeChange" class="report-control app-input border focus:outline-none"></select>
                     </label>
-                    <label class="report-field report-field-narrow" for="cashFlowCashAccount">
+                    <label class="report-field report-field-narrow" data-report-fold for="cashFlowCashAccount">
                         <span class="report-field-label">الصندوق</span>
                         <select id="cashFlowCashAccount" aria-label="فلتر الصندوق" data-on="change" data-action="invalidateCashFlowPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
-                    <label class="report-field report-field-narrow" for="cashFlowComparison">
+                    <label class="report-field report-field-narrow" data-report-fold for="cashFlowComparison">
                         <span class="report-field-label">المقارنة</span>
                         <select id="cashFlowComparison" aria-label="وضع مقارنة الفترة" data-on="change" data-action="onCashFlowComparisonChange" class="report-control app-input border focus:outline-none">
                             <option value="none">بدون مقارنة</option>
@@ -1437,7 +1439,7 @@
                 <div class="space-y-3">
                     <div class="report-toolbar no-print">
                         <div class="app-input border rounded-2xl p-3 space-y-2 flex-1">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
                                 <label class="report-field">
                                     <span class="report-field-label">الشقة</span>
                                     <select id="arrearsApartmentFilter" data-on="change" data-action="renderArrearsReport" class="report-control app-input border">
@@ -1453,11 +1455,12 @@
                                         <option value="four_plus">4 أشهر فأكثر</option>
                                     </select>
                                 </label>
-                                <label class="report-field">
+                                <button type="button" class="report-filters-toggle no-print" data-report-filters-toggle aria-expanded="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i> <span>الفترة</span> <b class="report-filters-count" data-report-filters-count hidden></b> <i class="fa-solid fa-chevron-down report-filters-chevron" aria-hidden="true"></i></button>
+                                <label class="report-field" data-report-fold>
                                     <span class="report-field-label">من شهر</span>
                                     <select id="arrearsFromMonth" data-on="change" data-action="renderArrearsReport" class="report-control app-input border"><option value="">كل الفترات</option></select>
                                 </label>
-                                <label class="report-field">
+                                <label class="report-field" data-report-fold>
                                     <span class="report-field-label">إلى شهر</span>
                                     <select id="arrearsToMonth" data-on="change" data-action="renderArrearsReport" class="report-control app-input border"><option value="">كل الفترات</option></select>
                                 </label>
@@ -1474,6 +1477,7 @@
                         <p class="report-note">صفِّ النتائج ثم صدّرها كما هي معروضة.</p>
                         <div class="flex items-center gap-2">
                             <button type="button" data-on="click" data-action="sendBulkArrearsReminders" class="report-action report-action-compact report-tone-emerald"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> مراسلة المتأخرين</button>
+                            <button type="button" data-on="click" data-action="printArrearsReport" id="arrearsPrintBtn" class="report-action report-action-compact report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
                             <button type="button" data-on="click" data-action="exportArrearsCSV" class="report-action report-action-compact report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
                             <button type="button" data-on="click" data-action="exportArrearsExcel" class="report-action report-action-compact report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                         </div>
@@ -2951,10 +2955,10 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-95fed070fe"></script>
+    <script src="js/telemetry.js?v=manzil-ddf4cf4de8"></script>
     <script src="js/state.js?v=9f403cf3cf"></script>
     <script src="js/access.js?v=c4da47a329"></script>
-    <script src="js/render.js?v=d55095c87e"></script>
+    <script src="js/render.js?v=bc1bb01ef2"></script>
     <script src="js/crud.js?v=104f270a75"></script>
     <script src="js/notices.js?v=eda0c2fb5b"></script>
     <script src="js/push.js?v=6aa1f4ed63"></script>
@@ -2972,9 +2976,9 @@
     <script src="js/reports/shared/excel-exporter.js?v=df52dda1a6"></script>
     <script src="js/reports/shared/performance.js?v=c569867b58"></script>
     <!-- Reports Main -->
-    <script src="js/reports.js?v=288a04152f"></script>
+    <script src="js/reports.js?v=b1cc625307"></script>
     <!-- Extended reports (cash flow and apartment performance) -->
-    <script src="js/reports/extended/reports-extended.js?v=37369020dc"></script>
+    <script src="js/reports/extended/reports-extended.js?v=7c3071149d"></script>
     <!-- Insight reports (payer behavior, expense variance, payment methods) -->
     <script src="js/reports/extended/reports-insights.js?v=198b301ec7"></script>
     <!-- Collection curve report -->
@@ -2993,6 +2997,6 @@
     <script src="js/assistant-voice.js?v=5700c22048"></script>
     <script src="js/assistant-fab.js?v=9ef655d618"></script>
     <script src="js/assistant-groq.js?v=1e2f9be9dc"></script>
-    <script src="js/app.js?v=352cbf5d23"></script>
+    <script src="js/app.js?v=e6324a39d8"></script>
 </body>
 </html>
