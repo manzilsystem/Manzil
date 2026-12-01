@@ -81,7 +81,7 @@ const REPORT_BASIS = Object.freeze({
     expenseVariance: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
     paymentMethods: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
     monthlyClose: { kind: 'cash-date', note: 'يحسب بتاريخ الدفع والصرف الفعلي بتوقيت القاهرة، مش بشهر الاستحقاق، فممكن يختلف عن تقرير الخزنة الرئيسي لنفس الشهر' },
-    annualSummary: { kind: 'non-cash', reason: 'dues against subscriptions paid (includes carried prior balance), not total cash', note: 'تقرير مستحقات: يقيس الاشتراكات المسدّدة مقابل المستحق (ويشمل الرصيد المرحّل) ولا يحسب باقي المدفوعات. صافي الخزنة الحقيقي في «تقرير الخزنة الرئيسي»' },
+    annualSummary: { kind: 'non-cash', reason: 'dues against subscriptions paid (includes carried prior balance), not total cash', note: 'تقرير مستحقات: يقيس المسدّد من الاشتراكات (والرصيد السابق المحتسب في سطر منفصل) مقابل المستحق، ولا يحسب باقي المدفوعات. صافي الخزنة الحقيقي في «تقرير الخزنة الرئيسي»' },
     cashForecast: { kind: 'non-cash', reason: 'projection of the main cashbox from averages, not a recorded total', note: 'توقّع للخزنة الرئيسية فقط، مبني على متوسط تحصيل الاشتراكات ومصروفات الخزنة الرئيسية، مش أرقام فعلية' },
     collectionCurve: { kind: 'non-cash', reason: 'speed of paying subscription dues, not totals', note: 'يقيس سرعة سداد الاشتراكات المستحقة، مش إجمالي الخزنة' },
     apartments: { kind: 'non-cash', reason: 'dues and paid subscriptions per apartment', note: 'يقيس المستحق والمسدّد من الاشتراكات لكل شقة، مش إجمالي الخزنة' },
