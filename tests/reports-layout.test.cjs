@@ -248,7 +248,7 @@ test('printing a landlord report hides the rest of the reports tab', () => {
 
 test('audit log reports how many entries are shown and offers load more', () => {
     assert.match(render, /عرض \$\{fmtNum\(visible\.length\)\} من \$\{fmtNum\(filtered\.length\)\}/);
-    assert.match(render, /renderAuditLog\(\{ more: true \}\)/);
+    assert.match(render, /data-action="renderAuditLog" data-args='\[\{"more":true\}\]'/);
     assert.doesNotMatch(render, /filtered\.slice\(0, 100\)/);
 });
 

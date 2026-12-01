@@ -36,11 +36,11 @@ test('deletion confirmations are reachable in the vm sandbox used by tests', () 
 });
 
 test('financial list delete buttons expose accessible names', () => {
-    assert.match(render, /deleteExpense\('\$\{e\.id\}'\)[^>]*aria-label="حذف المصروف/);
-    assert.match(render, /deleteExpense\('\$\{e\.id\}'\)[^>]*aria-label="حذف المصروف \$\{esc\(e\.title\)\}"/);
-    assert.match(render, /deleteNotice\('\$\{n\.id\}'\)[^>]*aria-label="حذف الإعلان"/);
-    assert.match(render, /deleteIncome\('\$\{i\.id\}'\)[^>]*aria-label="حذف التحصيل/);
-    assert.match(render, /deleteResident\('\$\{r\.id\}'\)[^>]*aria-label="حذف الشقة/);
+    assert.match(render, /data-action="deleteExpense" data-args='\$\{esc\(JSON\.stringify\(\[String\(e\.id\)\]\)\)\}'[^>]*aria-label="حذف المصروف/);
+    assert.match(render, /data-action="deleteExpense" data-args='\$\{esc\(JSON\.stringify\(\[String\(e\.id\)\]\)\)\}'[^>]*aria-label="حذف المصروف \$\{esc\(e\.title\)\}"/);
+    assert.match(render, /data-action="deleteNotice" data-args='\$\{esc\(JSON\.stringify\(\[String\(n\.id\)\]\)\)\}'[^>]*aria-label="حذف الإعلان"/);
+    assert.match(render, /data-action="deleteIncome" data-args='\$\{esc\(JSON\.stringify\(\[String\(i\.id\)\]\)\)\}'[^>]*aria-label="حذف التحصيل/);
+    assert.match(render, /data-action="deleteResident" data-args='\$\{esc\(JSON\.stringify\(\[String\(r\.id\)\]\)\)\}'[^>]*aria-label="حذف الشقة/);
 });
 
 test('owner portal notification actions keep a usable touch target', () => {

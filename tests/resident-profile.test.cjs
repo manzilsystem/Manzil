@@ -97,7 +97,7 @@ function createProfileHarness(isManager = true) {
 }
 
 test('resident cards expose a separate manager unit profile action', () => {
-    assert.match(render, /openResidentProfile\(\$\{esc\(JSON\.stringify\(String\(r\.id\)\)\)\}\)/);
+    assert.match(render, /data-action="openResidentProfile" data-args='\$\{esc\(JSON\.stringify\(\[String\(r\.id\)\]\)\)\}'/);
     assert.match(html, /id="residentProfileModal" role="dialog" aria-modal="true"/);
     assert.match(html, /id="residentProfileContent"/);
     assert.match(html, /aria-labelledby="residentProfileModalTitle"/);

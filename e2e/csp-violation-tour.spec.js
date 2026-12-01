@@ -184,13 +184,18 @@ test.describe('recorder proof', () => {
                 "script-src 'self'"
             );
             expect(body).not.toContain("script-src 'self' 'unsafe-inline'");
+            // The app no longer ships inline handlers, so the proof plants one on purpose. It cannot rot as
+            // more handlers are converted: the control exists only in this rewritten copy of the page.
+            body = body.replace('</body>', '<button type="button" id="cspProofInline" onclick="window.__cspProof = 1">proof</button></body>');
+            expect(body).toContain('id="cspProofInline"');
             await route.fulfill({ response, body });
         });
         await page.goto('/index.html');
         await page.waitForLoadState('load');
         await expectRecorderInstalled(page);
         await seedManagerState(page);
-        await page.locator('button[aria-label="تسجيل تحصيل جديد"]').click();
+        await page.locator('#cspProofInline').evaluate(el => el.click());
+        expect(await page.evaluate(() => window.__cspProof), 'the blocked inline handler must not run').toBeUndefined();
 
         const violations = await collectViolations(page);
         expect(violations.length,
