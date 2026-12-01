@@ -33,6 +33,9 @@ interface Window {
 }
 
 // Global functions defined in other JS modules
+// js/reports/shared/excel-exporter.js — one date normalizer for every export path
+declare function normalizeExportRows(rows: any[][]): any[][];
+declare function exportCellDate(value: any): any;
 declare function normalizeOwnerPhone(input: unknown): string | null;
 declare function stampCurrentRelease(now?: Date): { release: string; installedAt: string } | null;
 

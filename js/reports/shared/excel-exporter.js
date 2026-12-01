@@ -507,6 +507,28 @@ function addPrintTitles(workbook, sheetIndex, sheetName, rowCount) {
  * @param {Array<{name: string, rows: Array<Array>, options?: Object}>} sheets
  * @returns {{workbook: Object, patches: Array<Object>}|null}
  */
+/**
+ * A cell that holds an ISO timestamp is written as the same Cairo date the screen shows
+ * (Arabic month name, Latin digits like every other export), so a file never disagrees with
+ * its preview. Anything that is not an ISO timestamp passes through untouched.
+ * @param {*} value
+ * @returns {*}
+ */
+function exportCellDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) return value;
+  const text = typeof formatDate === 'function' ? formatDate(value) : '';
+  if (!text) return value;
+  return typeof toLatinDigits === 'function' ? toLatinDigits(text) : text;
+}
+
+/**
+ * @param {Array<Array<*>>} rows
+ * @returns {Array<Array<*>>}
+ */
+function normalizeExportRows(rows) {
+  return (rows || []).map(row => (Array.isArray(row) ? row.map(exportCellDate) : row));
+}
+
 function buildExcelWorkbook(sheets) {
   if (!isXlsxAvailable()) return null;
   const workbook = XLSX.utils.book_new();
@@ -514,7 +536,7 @@ function buildExcelWorkbook(sheets) {
   const patches = [];
 
   (sheets || []).forEach(sheetDef => {
-    const rows = sanitizeExcelRows(sheetDef.rows);
+    const rows = sanitizeExcelRows(normalizeExportRows(sheetDef.rows));
     const sheet = rowsToSheet(rows);
     if (!sheet) return;
     const options = sheetDef.options || {};
