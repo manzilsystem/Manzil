@@ -20,7 +20,8 @@ test('dashboard collection rate uses the effective subscription rate for the cur
                 className: '',
                 style: {},
                 parentElement: { setAttribute() {} },
-                setAttribute() {}
+                setAttribute() {},
+                classList: { add() {}, remove() {} }
             });
             return elements.get(id);
         }
@@ -43,6 +44,8 @@ test('dashboard collection rate uses the effective subscription rate for the cur
         matchesDashboardPeriod: record => record.month === currentMonth,
         getCurrentMonth: () => currentMonth,
         getSubscriptionAmountForMonth: (_resident, month) => month === currentMonth ? 150 : 100,
+        normalizeIncomePurpose: p => p || 'subscription',
+        isSubscriptionIncome: () => true,
         getPaidAmountForMonth: () => 75,
         getMonthlyDuePaidAmount: () => 75,
         ...digitHelpers, fmtNum: value => String(value),

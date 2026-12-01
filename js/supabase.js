@@ -4,6 +4,27 @@ const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_' + 'ysHOFQfwUFZDlqT6RrOqHA_vGS
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 window.manzilSupabaseConfig = { url: SUPABASE_URL, key: SUPABASE_PUBLISHABLE_KEY };
 let activeSession = null;
+// رسالة تبقى ظاهرة على شاشة الدخول حتى لو جاء حدث SIGNED_OUT بعدها ومسح نص الرسالة.
+// صلاحية قصيرة: تُمسح بعد انقضاء المدة حتى لا تظهر رسالة قديمة عند خروج لاحق غير مرتبط.
+const AUTH_NOTICE_TTL_MS = 30000;
+let pendingAuthNotice = '';
+let pendingAuthNoticeAt = 0;
+function setAuthNotice(message) {
+    pendingAuthNotice = message;
+    pendingAuthNoticeAt = Date.now();
+}
+// يُقرأ دون مسح فوري: حدث SIGNED_OUT يصل مرتين (متزامن ثم مؤجل) وكلاهما يجب أن يعرض الرسالة.
+// لكن القراءة بعد انتهاء الصلاحية تمسح الرسالة حتى لا تظهر في خروج لاحق لا علاقة له بها.
+function peekAuthNotice() {
+    if (pendingAuthNotice && Date.now() - pendingAuthNoticeAt > AUTH_NOTICE_TTL_MS) {
+        clearAuthNotice();
+    }
+    return pendingAuthNotice;
+}
+function clearAuthNotice() {
+    pendingAuthNotice = '';
+    pendingAuthNoticeAt = 0;
+}
 let activeBuildingId = null;
 let supabaseStateLoaded = false;
 let authLoading = false;
@@ -54,9 +75,9 @@ function setAuthModal(visible, message = '') {
     if (!modal) return;
     document.body.classList.toggle('session-locked', visible);
     document.body.classList.toggle('modal-open', visible);
-    modal.classList.toggle('hidden', !visible);
-    modal.classList.toggle('flex', visible);
-    modal.setAttribute('aria-hidden', String(!visible));
+    setModalVisibility(modal, visible);
+    // setModalVisibility derives modal-open from the open dialogs; the lock screen owns it while locked.
+    document.body.classList.toggle('modal-open', visible);
     const error = document.getElementById('pinErrorMsg');
     if (error) {
         error.textContent = message;
@@ -145,6 +166,7 @@ async function requestManagerPasswordReset() {
     try {
         const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.href });
         if (error) throw error;
+        clearAuthNotice();
         setAuthModal(true, 'تم إرسال رابط استعادة كلمة المرور إلى بريد المدير. افحص البريد الوارد والرسائل غير المرغوبة.');
     } catch {
         showSupabaseError('تعذر إرسال رابط الاستعادة. تحقق من البريد والاتصال ثم حاول مجددًا.');
@@ -221,7 +243,7 @@ function attachResidentSubscriptionHistory(residents, rateRows = [], changeRows 
         if (!row?.resident_id || !row.effective_month) continue;
         const rates = ratesByResident.get(row.resident_id) || [];
         rates.push({
-            effectiveMonth: row.effective_month,
+            effectiveMonth: String(row.effective_month).slice(0, 10),
             monthlyAmount: Number(row.monthly_amount) || 0
         });
         ratesByResident.set(row.resident_id, rates);
@@ -232,7 +254,7 @@ function attachResidentSubscriptionHistory(residents, rateRows = [], changeRows 
         const changes = changesByResident.get(row.resident_id) || [];
         changes.push({
             id: row.id,
-            effectiveMonth: row.effective_month,
+            effectiveMonth: String(row.effective_month).slice(0, 10),
             previousMonthlyAmount: row.previous_monthly_amount == null
                 ? null
                 : Number(row.previous_monthly_amount),
@@ -413,10 +435,10 @@ async function loadAssistantChatHistory() {
         .limit(1)
         .maybeSingle();
     if (conversationError) throw conversationError;
-    if (!conversation) return { messages: [], context: {} };
+    if (!conversation) return { messages: [], context: {}, cleared: false };
     let messagesQuery = supabaseClient
         .from('assistant_messages')
-        .select('sender_type,body,created_at')
+        .select('sender_type,body,created_at,metadata')
         .eq('conversation_id', conversation.id)
         .order('created_at', { ascending: false })
         .limit(30);
@@ -426,7 +448,20 @@ async function loadAssistantChatHistory() {
     if (messagesError) throw messagesError;
     // Fetch the newest 30 rows, then restore chronological order for the chat.
     // Ascending + limit used to load the oldest 30 and drop recent messages.
-    return { messages: (messages || []).slice().reverse(), context: conversation.context || {} };
+    const ordered = (messages || []).slice().reverse();
+    // A conversation that carries a chat epoch has been cleared at least once. When nothing has been written
+    // since, that is a deliberately empty chat, which is not the same as a store that was never filled.
+    return { messages: ordered, context: conversation.context || {}, cleared: Boolean(chatEpoch) && ordered.length === 0 };
+}
+
+// A clear on another device can land between the epoch read and the insert below, which would leave the new
+// message outside the current epoch: every device would then read the chat as cleared and the user's own words
+// would vanish from it. The append re-reads the epoch after writing and stamps the message again when it moved,
+// so the words stay in the chat. The limit only bounds the loop; a clear is rare and two in a row rarer.
+const ASSISTANT_EPOCH_RESTAMP_LIMIT = 3;
+
+function assistantChatEpoch(context) {
+    return context && typeof context.chat_epoch === 'string' ? context.chat_epoch : null;
 }
 
 async function appendAssistantChatMessage(senderType, body, metadata = {}) {
@@ -444,7 +479,7 @@ async function appendAssistantChatMessage(senderType, body, metadata = {}) {
         .select('id,context')
         .single();
     if (conversationError) throw conversationError;
-    const { error: messageError } = await supabaseClient
+    const insertWithEpoch = epoch => supabaseClient
         .from('assistant_messages')
         .insert({
             conversation_id: conversation.id,
@@ -454,10 +489,23 @@ async function appendAssistantChatMessage(senderType, body, metadata = {}) {
             body: String(body || '').slice(0, 12000),
             metadata: {
                 ...(metadata && typeof metadata === 'object' ? metadata : {}),
-                ...(typeof conversation.context?.chat_epoch === 'string' ? { chat_epoch: conversation.context.chat_epoch } : {})
+                ...(epoch ? { chat_epoch: epoch } : {})
             }
         });
-    if (messageError) throw messageError;
+    let epoch = assistantChatEpoch(conversation.context);
+    for (let attempt = 0; attempt < ASSISTANT_EPOCH_RESTAMP_LIMIT; attempt += 1) {
+        const { error: messageError } = await insertWithEpoch(epoch);
+        if (messageError) throw messageError;
+        const { data: latest, error: latestError } = await supabaseClient
+            .from('assistant_conversations')
+            .select('context')
+            .eq('id', conversation.id)
+            .maybeSingle();
+        if (latestError) throw latestError;
+        const current = assistantChatEpoch(latest && latest.context);
+        if (current === epoch) return true;
+        epoch = current;
+    }
     return true;
 }
 
@@ -715,9 +763,7 @@ async function chooseBuildingMembership(memberships, session, generation) {
 
     return new Promise(resolve => {
         pendingBuildingSelection = { memberships, session, generation, resolve };
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        modal.setAttribute('aria-hidden', 'false');
+        setModalVisibility(modal, true);
         select.focus?.();
     });
 }
@@ -728,9 +774,7 @@ function confirmBuildingSelection() {
     if (!isCurrentAuthSession(pending.session, pending.generation)) {
         pendingBuildingSelection = null;
         const modal = document.getElementById('buildingContextModal');
-        modal?.classList.add('hidden');
-        modal?.classList.remove('flex');
-        modal?.setAttribute('aria-hidden', 'true');
+        setModalVisibility(modal, false);
         pending.resolve(null);
         return false;
     }
@@ -740,9 +784,7 @@ function confirmBuildingSelection() {
 
     pendingBuildingSelection = null;
     const modal = document.getElementById('buildingContextModal');
-    modal?.classList.add('hidden');
-    modal?.classList.remove('flex');
-    modal?.setAttribute('aria-hidden', 'true');
+    setModalVisibility(modal, false);
     pending.resolve(membership);
     return true;
 }
@@ -761,17 +803,24 @@ async function loadState() {
     }
     const membership = await chooseBuildingMembership(memberships, session, generation);
     if (!membership || !isCurrentAuthSession(session, generation)) return false;
-    const { data: profile, error: profileError } = await supabaseClient.from('profiles')
-        .select('must_change_pin,theme_preference,full_name').eq('id', session.user.id).maybeSingle();
-    if (!isCurrentAuthSession(session, generation)) return false;
-    if (profileError) throw profileError;
     activeBuildingId = membership.building_id;
     activeBuildingVersion = 1;
     currentUserRole = membership.role;
+    // Owners wait for their profile first (must_change_pin blocks every data read). Managers have no
+    // such gate, so the profile, building and data queries below all go out in one parallel round.
+    const profileRequest = () => supabaseClient.from('profiles')
+        .select('must_change_pin,theme_preference,full_name').eq('id', session.user.id).maybeSingle();
+    let ownerProfileResult = null;
+    if (currentUserRole === 'owner') {
+        ownerProfileResult = await profileRequest();
+        if (!isCurrentAuthSession(session, generation)) return false;
+        if (ownerProfileResult.error) throw ownerProfileResult.error;
+    }
+    const gateProfile = ownerProfileResult?.data || null;
     // تغيير المبنى أو الدور يعني بيانات مختلفة: امسح نماذج التقارير المخزنة.
     if (typeof clearReportModelCache === 'function') clearReportModelCache();
-    currentProfileName = typeof profile?.full_name === 'string' ? profile.full_name.trim() || null : null;
-    ownerMustChangePin = currentUserRole === 'owner' && profile?.must_change_pin === true;
+    ownerMustChangePin = currentUserRole === 'owner' && gateProfile?.must_change_pin === true;
+    currentProfileName = typeof gateProfile?.full_name === 'string' ? gateProfile.full_name.trim() || null : null;
     if (ownerMustChangePin) {
         stopOwnerNotificationsRealtime();
         stopManagerNotificationsRealtime();
@@ -790,25 +839,20 @@ async function loadState() {
         renderAll();
         return true;
     }
-    const { data: building, error: buildingError } = await supabaseClient.from('buildings').select('id,name,manager_name,manager_phone,default_subscription,starting_balance,current_theme,payment_settings,subscription_due_day,subscription_grace_days,payment_allocation_policy,receipt_thank_you_template,arrears_reminder_template,floor_count,apartments_per_floor,state_version').eq('id', activeBuildingId).single();
-    if (!isCurrentAuthSession(session, generation)) return false;
-    if (buildingError) throw buildingError;
-    activeBuildingVersion = Number(building.state_version) || 1;
-    // The arrears reminder schedule columns ship as manual SQL that may not be applied yet;
-    // a missing column (PGRST204) must never break loading the building.
-    let arrearsRemindersEnabled = true;
-    let arrearsReminderDay = 5;
-    const { data: reminderSchedule, error: reminderScheduleError } = await supabaseClient.from('buildings')
-        .select('arrears_reminders_enabled,arrears_reminder_day')
-        .eq('id', activeBuildingId)
-        .maybeSingle();
-    if (!isCurrentAuthSession(session, generation)) return false;
-    if (reminderScheduleError) {
-        if (reminderScheduleError.code !== 'PGRST204') console.warn('Could not load arrears reminder schedule:', reminderScheduleError);
-    } else if (reminderSchedule) {
-        arrearsRemindersEnabled = reminderSchedule.arrears_reminders_enabled !== false;
-        arrearsReminderDay = Math.min(28, Math.max(1, Number(reminderSchedule.arrears_reminder_day) || 5));
-    }
+    const buildingColumns = 'id,name,manager_name,manager_phone,default_subscription,starting_balance,current_theme,payment_settings,subscription_due_day,subscription_grace_days,payment_allocation_policy,receipt_thank_you_template,arrears_reminder_template,floor_count,apartments_per_floor,state_version';
+    // The arrears reminder schedule columns ship as manual SQL that may not be applied yet; a missing
+    // column (PGRST204 / 42703) must never break loading the building, so that case falls back to the
+    // plain column list. Normal case: one request instead of two.
+    const buildingRequest = async () => {
+        const combined = await supabaseClient.from('buildings')
+            .select(buildingColumns + ',arrears_reminders_enabled,arrears_reminder_day')
+            .eq('id', membership.building_id).single();
+        if (!combined.error) return { building: combined.data, reminderColumns: true };
+        if (combined.error.code !== 'PGRST204' && combined.error.code !== '42703') throw combined.error;
+        const plain = await supabaseClient.from('buildings').select(buildingColumns).eq('id', membership.building_id).single();
+        if (plain.error) throw plain.error;
+        return { building: plain.data, reminderColumns: false };
+    };
     const notificationsColumns = 'id,building_id,target_user_id,target_resident_id,kind,title,body,severity,action_path,read_at,created_at';
     const notificationsQuery = currentUserRole === 'owner'
         ? supabaseClient.from('notifications')
@@ -861,7 +905,7 @@ async function loadState() {
         residents, income, expenses, notices, auditLogs, residentNotes,
         notificationsResult, cashboxSummaryResult,
         subscriptionRatesResult, subscriptionRateHistoryResult, residentAdjustmentsResult,
-        residentLeaseDetailsResult
+        residentLeaseDetailsResult, , , managerProfileResult, buildingBundle
     ] = await Promise.all([
         supabaseQuery('residents', residentColumns),
         supabaseQueryAllById('income', incomeColumns),
@@ -876,9 +920,22 @@ async function loadState() {
         residentAdjustmentsQuery,
         residentLeaseDetailsQuery,
         loadReceiptNumbers(),
-        typeof loadArrearsRemindersSent === 'function' ? loadArrearsRemindersSent() : Promise.resolve()
+        typeof loadArrearsRemindersSent === 'function' ? loadArrearsRemindersSent() : Promise.resolve(),
+        ownerProfileResult || profileRequest(),
+        buildingRequest()
     ]);
     if (!isCurrentAuthSession(session, generation)) return false;
+    if (managerProfileResult.error) throw managerProfileResult.error;
+    const profile = managerProfileResult.data;
+    currentProfileName = typeof profile?.full_name === 'string' ? profile.full_name.trim() || null : null;
+    const building = buildingBundle.building;
+    activeBuildingVersion = Number(building.state_version) || 1;
+    let arrearsRemindersEnabled = true;
+    let arrearsReminderDay = 5;
+    if (buildingBundle.reminderColumns) {
+        arrearsRemindersEnabled = building.arrears_reminders_enabled !== false;
+        arrearsReminderDay = Math.min(28, Math.max(1, Number(building.arrears_reminder_day) || 5));
+    }
     if (notificationsResult.error) throw notificationsResult.error;
     if (cashboxSummaryResult.error) throw cashboxSummaryResult.error;
     if (subscriptionRatesResult.error) throw subscriptionRatesResult.error;
@@ -941,10 +998,61 @@ async function loadState() {
         initializeCashboxAccountingSnapshot();
     }
     supabaseStateLoaded = true;
+    updateOfflineBanner();
     subscribeOwnerNotificationsRealtime();
     subscribeManagerNotificationsRealtime();
     if (typeof syncPushSubscription === 'function') syncPushSubscription();
     return true;
+}
+
+// Offline (audit M6): data already loaded stays readable and edits to building data are refused up
+// front with a clear message instead of failing after retries. This adds no new persistent private
+// cache on the device. Existing storage is unchanged: a pending cash transfer in sessionStorage is
+// kept for a same-request retry. The banner is scoped to building edits only. Not gated: sign-in and
+// account writes, theme, notification read marks, push subscriptions, assistant history and arrears
+// reminder marks. The check is browser connectivity (navigator.onLine), not backend reachability: an
+// online browser with an unreachable server fails through each call's own error path. After an
+// ambiguous save the screen is rolled back locally, but the server may have committed, so refresh
+// before retrying.
+const OFFLINE_BANNER_ID = 'offlineBanner';
+
+function syncOfflineBannerHeight() {
+    if (typeof document === 'undefined' || !document.documentElement || !document.documentElement.style) return;
+    const banner = document.getElementById(OFFLINE_BANNER_ID);
+    const height = banner && banner.getBoundingClientRect ? Math.ceil(banner.getBoundingClientRect().height) : 0;
+    document.documentElement.style.setProperty('--offline-banner-h', height + 'px');
+}
+
+// The banner sits in the page flow at the top (like the clock warning), so it pushes the layout down
+// instead of covering the header. It is sticky, and the sticky app header moves down by its measured
+// height (--offline-banner-h), so nothing is hidden at any width, even when the text wraps.
+function updateOfflineBanner() {
+    if (typeof document === 'undefined' || !document.body) return;
+    let banner = document.getElementById(OFFLINE_BANNER_ID);
+    const show = typeof isBrowserOffline === 'function' && isBrowserOffline() && supabaseStateLoaded;
+    if (!show) {
+        if (banner) banner.remove();
+        if (document.body.classList) document.body.classList.remove('offline-banner-on');
+        syncOfflineBannerHeight();
+        return;
+    }
+    if (!banner) {
+        banner = document.createElement('div');
+        banner.id = OFFLINE_BANNER_ID;
+        banner.setAttribute('role', 'status');
+        banner.setAttribute('aria-live', 'polite');
+        banner.textContent = 'غير متصل بالإنترنت: العرض فقط ولن تُحفظ تعديلات العمارة';
+        document.body.prepend(banner);
+        if (typeof ResizeObserver === 'function') new ResizeObserver(syncOfflineBannerHeight).observe(banner);
+    }
+    if (document.body.classList) document.body.classList.add('offline-banner-on');
+    syncOfflineBannerHeight();
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('offline', updateOfflineBanner);
+    window.addEventListener('online', updateOfflineBanner);
+    window.addEventListener('resize', syncOfflineBannerHeight);
 }
 
 async function saveState() {
@@ -952,6 +1060,8 @@ async function saveState() {
         if (currentUserRole === 'owner') toast('حساب المالك للعرض فقط', 'error');
         return false;
     }
+
+    if (typeof requireOnlineForWrite === 'function' && !requireOnlineForWrite()) return false;
 
     state.lastUpdated = Date.now();
     const requestId = arguments[0] || generateId();
@@ -1055,7 +1165,16 @@ async function saveState() {
             return true;
         } catch (error) {
             lastError = error;
-            if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 350));
+            if (attempt === 0) {
+                await new Promise(resolve => setTimeout(resolve, 350));
+                // The first attempt may or may not have been committed (the retry reuses the same
+                // idempotency key). If the connection is gone now, stop and say it is unconfirmed.
+                if (typeof isBrowserOffline === 'function' && isBrowserOffline()) {
+                    updateOfflineBanner();
+                    toast('انقطع الاتصال أثناء الحفظ ولم نتأكد منه. بعد عودة الاتصال حدّث البيانات للتحقق قبل إعادة المحاولة.', 'error');
+                    return false;
+                }
+            }
         }
     }
 
@@ -1136,9 +1255,7 @@ function clearAuthenticatedState() {
     }
     const buildingModal = document.getElementById('buildingContextModal');
     if (buildingModal) {
-        buildingModal.classList.add('hidden');
-        buildingModal.classList.remove('flex');
-        buildingModal.setAttribute('aria-hidden', 'true');
+        setModalVisibility(buildingModal, false);
     }
     activeSession = null;
     // Discard any uncertain cash-transfer draft bound to the outgoing building.
@@ -1150,6 +1267,7 @@ function clearAuthenticatedState() {
     activeBuildingId = null;
     activeBuildingVersion = 1;
     supabaseStateLoaded = false;
+    updateOfflineBanner();
     authLoading = false;
     // لا تبقى نماذج تقارير الجلسة السابقة بعد تسجيل الخروج أو تغيير الهوية.
     if (typeof clearReportModelCache === 'function') clearReportModelCache();
@@ -1171,13 +1289,11 @@ function clearAuthenticatedState() {
     clearOwnerPortal();
     const pinChangeModal = document.getElementById('ownerPinChangeModal');
     if (pinChangeModal) {
-        pinChangeModal.classList.add('hidden');
-        pinChangeModal.classList.remove('flex');
+        setModalVisibility(pinChangeModal, false);
     }
     const tempPinModal = document.getElementById('ownerTempPinModal');
     if (tempPinModal) {
-        tempPinModal.classList.add('hidden');
-        tempPinModal.classList.remove('flex');
+        setModalVisibility(tempPinModal, false);
     }
     for (const id of ['authIdentifier', 'authPassword', 'currentOwnerPin', 'newOwnerPin', 'confirmOwnerPin', 'ownerTempPinValue']) {
         const input = /** @type {HTMLInputElement | null} */ (document.getElementById(id));
@@ -1215,9 +1331,7 @@ function showPasswordRecoveryModal() {
     if (error) { error.textContent = ''; error.classList.add('hidden'); }
     setAuthModal(false);
     document.body.classList.add('session-locked');
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    modal.setAttribute('aria-hidden', 'false');
+    setModalVisibility(modal, true);
     document.body.classList.add('modal-open');
     setTimeout(() => document.getElementById('recoveryNewPassword')?.focus(), 100);
 }
@@ -1225,9 +1339,7 @@ function showPasswordRecoveryModal() {
 function hidePasswordRecoveryModal() {
     const modal = document.getElementById('passwordRecoveryModal');
     if (!modal) return;
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-    modal.setAttribute('aria-hidden', 'true');
+    setModalVisibility(modal, false);
     document.body.classList.remove('modal-open');
 }
 
@@ -1268,6 +1380,8 @@ async function submitPasswordRecovery(event) {
         setPasswordRecoveryPending(false);
         hidePasswordRecoveryModal();
         clearAuthenticatedState();
+        // مسار دخول مختلف: نُسقط أي رسالة خروج معلّقة حتى لا يعرضها حدث SIGNED_OUT هنا.
+        clearAuthNotice();
         await signOutLocally();
         setAuthModal(true, 'تم تغيير كلمة المرور بنجاح. سجّل الدخول باستخدام كلمة المرور الجديدة.');
     } catch (error) {
@@ -1282,13 +1396,17 @@ async function submitSupabaseLogin(event) {
     event.preventDefault();
     if (authLoading) return;
     authLoading = true;
-    const previousUserId = activeSession?.user?.id || null;
     const button = event.submitter || event.target.querySelector('button[type="submit"]');
     if (button) button.disabled = true;
+    // الدخول المباشر بعد «قفل التطبيق»: ننتظر انتهاء الخروج حتى لا يلغي الدخول الجديد.
+    if (lockInFlight) { setAuthModal(true, 'جاري التحقق...'); try { await lockInFlight; } catch {} }
+    const previousUserId = activeSession?.user?.id || null;
     setAuthModal(true, 'جاري التحقق...');
     let authRequestFailed = false;
     try {
         const identifier = /** @type {HTMLInputElement} */ (document.getElementById('authIdentifier')).value.trim();
+        // أي محاولة دخول جديدة (مدير أو مالك) تُسقط رسالة الخروج المعلّقة حتى لا تلتبس على نتيجتها.
+        clearAuthNotice();
         let password = /** @type {HTMLInputElement} */ (document.getElementById('authPassword')).value;
         const isManagerEmail = identifier.includes('@');
         if (authLoginMode === 'manager' && !isManagerEmail) {
@@ -1397,8 +1515,7 @@ function showFirstOwnerPinChange(message = '') {
     const modal = document.getElementById('ownerPinChangeModal');
     const error = document.getElementById('ownerPinChangeError');
     if (!modal) return;
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
+    setModalVisibility(modal, true);
     if (error) {
         error.textContent = message;
         error.classList.toggle('hidden', !message);
@@ -1453,8 +1570,7 @@ async function submitFirstOwnerPinChange(event) {
                 }
                 if (!ownerMustChangePin) {
                     const modal = document.getElementById('ownerPinChangeModal');
-                    modal?.classList.add('hidden');
-                    modal?.classList.remove('flex');
+                    setModalVisibility(modal, false);
                     event.target.reset();
                     await openAuthenticatedApp();
                     return;
@@ -1482,18 +1598,46 @@ async function submitFirstOwnerPinChange(event) {
         showFirstOwnerPinChange('تعذر التحقق من PIN الحالي أو إكمال التغيير. راجع الرمز وحاول مجددًا.');
         return;
     }
+    // تغيير PIN يُبطل كل جلسات المالك، بما فيها الجلسة التي أجرت التغيير. الدالة تصدر جلسة
+    // جديدة بالاعتماد الجديد؛ نتبنّاها حتى يستمر التطبيق بعد أول تحديث للرمز.
+    // بقاء الجلسة يتطلب جلسة جديدة وصلت فعلًا ونجح تبنّيها. الدالة القديمة (قبل نشر النسخة
+    // الجديدة) ترد {ok:true} فقط، وتحديث كلمة المرور فيها يُبطل رمز التحديث: البقاء كان يعني
+    // موتًا صامتًا للجلسة بعد نحو ساعة، لذلك نخرج برسالة واضحة كما في reauth_required.
+    const sessionOffered = Boolean(data.session?.access_token && data.session?.refresh_token);
+    let renewed = false;
+    if (sessionOffered) {
+        try {
+            const result = await supabaseClient.auth.setSession({
+                access_token: data.session.access_token,
+                refresh_token: data.session.refresh_token
+            });
+            if (!result.error && result.data?.session) {
+                activeSession = result.data.session;
+                renewed = true;
+            }
+        } catch {}
+    }
+    if (!renewed) {
+        setAuthNotice('تم تغيير PIN. سجّل الدخول بالرمز الجديد لإكمال فتح الحساب.');
+        try { await supabaseClient.auth.signOut(); } catch {}
+        clearAuthenticatedState();
+        setModalVisibility(document.getElementById('ownerPinChangeModal'), false);
+        event.target.reset();
+        setAuthModal(true, 'تم تغيير PIN. سجّل الدخول بالرمز الجديد لإكمال فتح الحساب.');
+        return;
+    }
     const session = activeSession;
     const generation = authGeneration;
     let loaded;
     try {
         loaded = await loadState();
     } catch {
+        setAuthNotice('تم تغيير PIN. سجّل الدخول بالرمز الجديد لإكمال فتح الحساب.');
         try { await supabaseClient.auth.signOut(); } catch {}
         clearAuthenticatedState();
-        document.getElementById('ownerPinChangeModal').classList.add('hidden');
-        document.getElementById('ownerPinChangeModal').classList.remove('flex');
+        setModalVisibility(document.getElementById('ownerPinChangeModal'), false);
         event.target.reset();
-        setAuthModal(true, 'تم تغيير PIN. سجّل الدخول بالرمز الجديد لإكمال فتح الحساب.');
+        setAuthModal(true, peekAuthNotice());
         return;
     }
     if (!loaded || !isCurrentAuthSession(session, generation)) {
@@ -1502,8 +1646,7 @@ async function submitFirstOwnerPinChange(event) {
         return;
     }
     ownerMustChangePin = false;
-    document.getElementById('ownerPinChangeModal').classList.add('hidden');
-    document.getElementById('ownerPinChangeModal').classList.remove('flex');
+    setModalVisibility(document.getElementById('ownerPinChangeModal'), false);
     event.target.reset();
     await openAuthenticatedApp();
 }
@@ -1528,11 +1671,24 @@ async function openAuthenticatedApp() {
     if (status) status.textContent = currentUserRole === 'manager' ? 'Supabase — مدير' : 'Supabase — مالك للعرض فقط';
 }
 
+let lockInFlight = null;
+// True only while the lock button's own signOut is running: the SIGNED_OUT it causes is expected,
+// the lock already cleared the UI, and it must never clear a session created afterwards.
+let lockSignOutPending = false;
+
 async function lockCurrentSession() {
-    clearAuthenticatedState();
-    setAuthModal(true, 'جاري قفل الجلسة...');
-    const error = await signOutLocally();
-    setAuthModal(true, error ? 'تم قفل الواجهة، لكن تعذر إنهاء جلسة Supabase المحلية. أعد الاتصال ثم سجّل الخروج مرة أخرى.' : '');
+    if (lockInFlight) return lockInFlight;
+    lockInFlight = (async () => {
+        clearAuthenticatedState();
+        setAuthModal(true, 'جاري قفل الجلسة...');
+        lockSignOutPending = true;
+        let error;
+        try { error = await signOutLocally(); } finally { lockSignOutPending = false; }
+        // A login submitted while the lock was finishing owns the modal now.
+        if (authLoading) return;
+        setAuthModal(true, error ? 'تم قفل الواجهة، لكن تعذر إنهاء جلسة Supabase المحلية. أعد الاتصال ثم سجّل الخروج مرة أخرى.' : '');
+    })();
+    try { await lockInFlight; } finally { lockInFlight = null; }
 }
 
 function updateAccessSwitchButton() {
@@ -1598,20 +1754,30 @@ async function initSupabaseApp() {
         const nextUserId = session?.user?.id || null;
         const userChanged = Boolean(previousUserId && nextUserId && previousUserId !== nextUserId);
         const loginInProgress = authLoading;
+        // Decided now, not inside the timer: a throttled background tab can delay the timer past a new login.
+        const signedOutByLock = !session && lockSignOutPending;
         const shouldLoadSession = Boolean(
             session && !loginInProgress &&
             (userChanged || (event === 'SIGNED_IN' && !previousUserId))
         );
 
+        if (signedOutByLock) return;
         if (!session || userChanged) {
             authGeneration += 1;
-            setAuthModal(true, userChanged ? 'جاري تبديل الحساب...' : '');
+            setAuthModal(true, userChanged ? 'جاري تبديل الحساب...' : peekAuthNotice());
         }
 
         setTimeout(async () => {
             if (!session) {
+                // SIGNED_OUT arrives late (after the lock button already cleared the UI, or while a new
+                // login is in flight). With no session left to clear, wiping again would empty the fields
+                // the user just typed and reset authLoading under a running login.
+                if (!activeSession || authLoading) {
+                    if (!authLoading) setAuthModal(true, peekAuthNotice());
+                    return;
+                }
                 clearAuthenticatedState();
-                setAuthModal(true);
+                setAuthModal(true, peekAuthNotice());
                 return;
             }
 

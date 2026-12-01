@@ -72,6 +72,8 @@ function createHarness(extra = {}) {
         assistantVoiceReadSoundPreference,
         assistantVoiceSubmit,
         assistantVoiceConsumeReviewNote,
+        assistantVoiceRecord,
+        assistantVoicePendingNoteMeta,
         assistantVoiceClearPendingReview,
         assistantVoiceStop,
         assistantVoiceStart,
@@ -93,7 +95,7 @@ test('voice notes keep browser dictation and TTS with optional Groq refinement',
     assert.match(voiceSource, /assistantVoiceFinaliseRecorder/, 'the recording is kept in memory as a blob URL');
     assert.match(voiceSource, /URL\.createObjectURL/);
     assert.match(voiceSource, /globalThis\.assistantGroqTranscribe/, 'Groq Whisper may refine the final transcript');
-    assert.match(voiceSource, /globalThis\.assistantGroqSpeak/, 'Groq audio is the primary reply voice');
+    assert.doesNotMatch(voiceSource, /assistantGroqSpeak/, 'the reply voice is browser speech only; the paid TTS hook is removed');
     assert.match(voiceSource, /assistantVoiceBrowserSpeak/, 'browser speech is only a fallback');
     assert.match(voiceSource, /ASSISTANT_VOICE_MALE_HINTS/, 'the fallback prefers a male Arabic voice');
     assert.match(voiceSource, /utterance\.lang = ASSISTANT_VOICE_LANGS\[0\]/);
@@ -137,7 +139,7 @@ test('voice bubbles escape the transcript and show duration and playback', () =>
     const { api } = createHarness();
     const note = api.assistantVoiceNoteHtml('سجل <تحصيل> الشقة 3', 6500, 'blob:voice');
     assert.match(note, /data-voice-note="note-1"/);
-    assert.match(note, /assistantVoicePlayNote\('note-1'\)/);
+    assert.match(note, /data-action="assistantVoicePlayNote" data-args='\["note-1"\]'/);
     assert.match(note, /&lt;تحصيل&gt;/);
     assert.doesNotMatch(note, /<تحصيل>/);
     assert.match(note, /assistant-voice-duration" dir="ltr">0:07/);
@@ -154,6 +156,24 @@ test('sound preference is session-only and capturing stops on close, reset and b
     assert.match(appSource, /if \(id === 'assistantModal' && typeof assistantVoiceStop === 'function'\)/);
     assert.match(assistantSource, /assistantVoiceStop\('cancel'\)/);
     assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.assistant-voice-button\.is-recording/);
+});
+
+test('a voice record keeps only a usable transcript and duration', () => {
+    const { api } = createHarness();
+    assert.deepEqual({ ...api.assistantVoiceRecord({ transcript: ' نص محفوظ ', durationMs: 4200 }) }, { transcript: 'نص محفوظ', durationMs: 4200 });
+    assert.equal(api.assistantVoiceRecord({ transcript: '   ' }), null, 'an empty transcript is not a note');
+    assert.equal(api.assistantVoiceRecord(null), null);
+    assert.equal(api.assistantVoiceRecord({ transcript: 'نص', durationMs: 'nope' }).durationMs, 0);
+    assert.equal(api.assistantVoiceRecord({ transcript: 'ن'.repeat(3000) }).transcript.length, 2000, 'the record is capped');
+});
+
+test('the pending voice note reports its record only for the reviewed text', () => {
+    const { api } = createHarness();
+    api.assistantVoiceSubmit('أكد التسجيل', '<div class="assistant-voice-note"></div>', 5200);
+    assert.deepEqual({ ...api.assistantVoicePendingNoteMeta('أكد التسجيل') }, { transcript: 'أكد التسجيل', durationMs: 5200 });
+    assert.equal(api.assistantVoicePendingNoteMeta('أكد التسجيل وبعدين'), null, 'an edited transcript is not the recorded note');
+    api.assistantVoiceConsumeReviewNote('أكد التسجيل');
+    assert.equal(api.assistantVoicePendingNoteMeta('أكد التسجيل'), null, 'the record is gone once the note is consumed');
 });
 
 test('a reviewed voice note is added once, when the user actually presses Send', () => {
@@ -310,36 +330,9 @@ test('the doorman voice prefers a male Arabic voice and falls back honestly', ()
     assert.match(voiceSource, /utterance\.pitch = 0\.8/);
 });
 
-test('Groq audio is the primary reply voice and browser speech is fallback only', async () => {
-    const groqCalls = [];
-    const played = [];
+test('the browser voice prefers a male Arabic voice even when it is not Egyptian', async () => {
     const spoken = [];
-    class FakeAudio {
-        constructor(url) { this.url = url; played.push(this); }
-        play() { return Promise.resolve(); }
-        pause() { this.paused = true; }
-    }
-    const primary = createHarness({
-        assistantGroqSpeak: async text => { groqCalls.push(text); return { size: 256 }; },
-        Audio: FakeAudio,
-        window: {
-            addEventListener() {},
-            speechSynthesis: {
-                getVoices: () => [{ lang: 'ar-EG', name: 'Kareem Male' }],
-                speak: utterance => spoken.push(utterance),
-                cancel() {}
-            }
-        }
-    });
-    await primary.api.assistantVoiceSpeakText('أ/سمير الشافعي: الخزنة 100 جنيه');
-    assert.deepEqual(groqCalls, ['أستاذ سمير الشافعي: الخزنة 100 جنيه']);
-    assert.equal(played.length, 1, 'the Groq WAV is played through an in-memory blob URL');
-    assert.equal(spoken.length, 0, 'the browser voice is not used when Groq answers');
-
-    const fallbackSpoken = [];
-    const fallback = createHarness({
-        assistantGroqSpeak: async () => null,
-        Audio: FakeAudio,
+    const { api } = createHarness({
         window: {
             addEventListener() {},
             speechSynthesis: {
@@ -348,21 +341,21 @@ test('Groq audio is the primary reply voice and browser speech is fallback only'
                     { lang: 'ar-SA', name: 'Sultan Male' }
                 ],
                 speak: utterance => {
-                    fallbackSpoken.push(utterance);
+                    spoken.push(utterance);
                     utterance.onend?.();
                 },
                 cancel() {}
             }
         }
     });
-    await fallback.api.assistantVoiceSpeakText('رصيد الخزنة كام؟');
-    assert.equal(fallbackSpoken.length, 1, 'browser TTS runs only after Groq fails');
-    assert.equal(fallbackSpoken[0].text, 'رصيد الخزنة كام؟');
-    assert.equal(fallbackSpoken[0].lang, 'ar-SA', 'the male Arabic voice wins even when it is not Egyptian');
-    assert.equal(fallbackSpoken[0].voice.name, 'Sultan Male', 'the fallback prefers a male Arabic voice');
+    await api.assistantVoiceSpeakText('رصيد الخزنة كام؟');
+    assert.equal(spoken.length, 1);
+    assert.equal(spoken[0].text, 'رصيد الخزنة كام؟');
+    assert.equal(spoken[0].lang, 'ar-SA', 'the male Arabic voice wins even when it is not Egyptian');
+    assert.equal(spoken[0].voice.name, 'Sultan Male', 'a male Arabic voice is preferred');
 });
 
-test('without a Groq speak hook the browser voice answers directly', async () => {
+test('the browser voice answers directly and fires the end callback', async () => {
     const spoken = [];
     const { api } = createHarness({
         window: {
@@ -376,7 +369,7 @@ test('without a Groq speak hook the browser voice answers directly', async () =>
     });
     let ended = false;
     await api.assistantVoiceSpeakText('أ/سمير الشافعي: الخزنة 100 جنيه', () => { ended = true; });
-    assert.equal(spoken.length, 1, 'browser speechSynthesis is the only voice path when no Groq hook exists');
+    assert.equal(spoken.length, 1, 'browser speechSynthesis is the reply voice');
     assert.equal(spoken[0].text, 'أستاذ سمير الشافعي: الخزنة 100 جنيه');
     assert.equal(spoken[0].voice.name, 'Kareem Male');
     assert.equal(ended, true, 'the end callback still fires');

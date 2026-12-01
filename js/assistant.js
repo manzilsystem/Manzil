@@ -21,6 +21,7 @@ const ASSISTANT_THOUSAND_WORD = /(?<!\p{L})(?:الاف|آلاف|الف)(?!\p{L})
 const ASSISTANT_MILLION_WORD = /(?<!\p{L})(?:مليون|مليونات)(?!\p{L})/u;
 const ASSISTANT_CHAT_STORAGE_PREFIX = 'manzil-assistant-chat';
 const ASSISTANT_CONTEXT_STORAGE_PREFIX = 'manzil-assistant-context';
+const ASSISTANT_CLEARED_STORAGE_PREFIX = 'manzil-assistant-cleared';
 
 const ASSISTANT_FOLLOWUPS = Object.freeze({
     summary: ['مصروفات الشهر', 'مين عليه متأخرات؟', 'رصيد الخزنة كام؟'],
@@ -239,7 +240,9 @@ function assistantStorageKeys() {
     const scope = `${building}:${assistantIdentityKey()}`;
     return {
         chat: `${ASSISTANT_CHAT_STORAGE_PREFIX}:${scope}`,
-        context: `${ASSISTANT_CONTEXT_STORAGE_PREFIX}:${scope}`
+        context: `${ASSISTANT_CONTEXT_STORAGE_PREFIX}:${scope}`,
+        cleared: `${ASSISTANT_CLEARED_STORAGE_PREFIX}:${scope}`,
+        superseded: `${ASSISTANT_CHAT_STORAGE_PREFIX}-superseded:${scope}`
     };
 }
 
@@ -264,6 +267,45 @@ function readAssistantStorage(key) {
         return raw ? JSON.parse(raw) : null;
     } catch {
         return null;
+    }
+}
+
+// An empty transcript means two different things: nothing was ever saved, or the user deliberately cleared
+// the chat. The second one is sticky, so it gets its own marker next to the transcript: the remote store
+// keeps it as the conversation's chat epoch, and this device keeps it here in case the clear never synced.
+function assistantChatClearedLocally() {
+    try {
+        return sessionStorage.getItem(assistantStorageKeys().cleared) === '1';
+    } catch {
+        return false;
+    }
+}
+
+function markAssistantChatCleared() {
+    try {
+        sessionStorage.setItem(assistantStorageKeys().cleared, '1');
+    } catch {
+        /* a full quota or private mode must never break the chat */
+    }
+}
+
+// A clear wipes the transcript on this device, but that transcript can hold a message the server never
+// received, so the wipe keeps a copy under its own key instead of destroying it.
+function archiveAssistantChatBeforeClear() {
+    try {
+        const keys = assistantStorageKeys();
+        const current = sessionStorage.getItem(keys.chat);
+        if (current && current !== '[]') sessionStorage.setItem(keys.superseded, current);
+    } catch {
+        /* a full quota must never block the clear */
+    }
+}
+
+function forgetAssistantChatCleared() {
+    try {
+        sessionStorage.removeItem(assistantStorageKeys().cleared);
+    } catch {
+        /* nothing to forget */
     }
 }
 
@@ -337,11 +379,33 @@ async function hydrateAssistantChatFromRemote() {
         if (!history) return false;
         if (hydrationId !== assistantRemoteHydrationId || identity !== assistantCurrentAuthIdentity() || revision !== assistantChatRevision) return false;
         const messages = Array.isArray(history.messages) ? history.messages : [];
+        const clearedRemotely = history.cleared === true;
+        const clearedLocally = assistantChatClearedLocally();
+        if (!messages.length && !clearedRemotely && !clearedLocally) {
+            // Nothing is stored remotely yet. That is "never saved", not "cleared": keep the transcript on
+            // this device instead of replacing it with an empty one, and persist to the remote store from here.
+            assistantRemoteHydrated = true;
+            return false;
+        }
+        if (clearedLocally && messages.length) {
+            // The user cleared this chat on this device and the clear never reached the server. Keep the
+            // empty transcript and retry the clear: a chat the user deleted must never come back.
+            assistantRemoteHydrated = true;
+            assistantChat = [];
+            assistantContext = { period: null, residentId: null };
+            assistantChatRevision += 1;
+            persistAssistantChat();
+            persistAssistantContext();
+            void clearAssistantRemoteHistory();
+            return true;
+        }
+        if (clearedRemotely) archiveAssistantChatBeforeClear();
         assistantChat = messages.map(message => ({
             role: message.sender_type === 'user' ? 'user' : 'bot',
             html: message.sender_type === 'user'
                 ? formatAssistantUserText(message.body)
-                : assistantStorableHtml(message.body)
+                : assistantStorableHtml(message.body),
+            voice: typeof assistantVoiceRecord === 'function' ? assistantVoiceRecord(message.metadata && message.metadata.voice) : null
         })).filter(message => message.html).slice(-ASSISTANT_HISTORY_LIMIT);
         if (history.context && typeof history.context === 'object') {
             const remoteContext = /** @type {any} */ (history.context);
@@ -351,6 +415,7 @@ async function hydrateAssistantChatFromRemote() {
             };
         }
         assistantRemoteHydrated = true;
+        if (clearedRemotely) markAssistantChatCleared();
         // Replacing the transcript invalidates any reply still queued from
         // before the load; otherwise it would be appended twice.
         assistantChatRevision += 1;
@@ -382,18 +447,38 @@ function assistantAllowedHtmlAttribute(name, value) {
     if (key === 'href') return /^(?:https?:\/\/|tel:|mailto:|#)/i.test(val);
     if (key === 'src') return /^(?:\.\/)?icons\/[\w-]+\.(?:png|webp)(?:\?v=[0-9a-f]+)?$/i.test(val);
     if (key === 'style') return /^\s*height:\s*\d{1,3}px;?\s*$/.test(val);
-    if (key === 'onclick') {
-        return /^assistantVoicePlayNote\('note-\d+'\)$/.test(val) || val === 'assistantVoiceSpeakLast()' || val === 'assistantShareArrearsWhatsApp()';
-    }
+    // Inline handlers are never allowed. The three controls the assistant itself renders are reached through
+    // the data-action dispatcher, and only these exact action names and argument shapes pass.
+    if (key === 'data-on') return val === 'click';
+    if (key === 'data-action') return ['assistantVoicePlayNote', 'assistantVoiceSpeakLast', 'assistantShareArrearsWhatsApp'].includes(val);
+    if (key === 'data-args') return /^\["note-\d+"\]$/.test(val);
+    if (key === 'data-pass') return false;
     if (key.startsWith('data-')) return /^[\w\-]*$/.test(val);
     return false;
 }
 
+// The check parses the HTML the way the browser will (inert template), so a quoting trick cannot hide an
+// attribute from it: closing the quote inside another attribute's value and then naming an onerror handler
+// still parses as a separate attribute. Without a DOM (unit tests) the text scan below stays as the
+// fallback, and refuses any tag whose quotes do not close before the next ">".
 function isSafeAssistantHtml(html) {
     const value = String(html || '');
     if (/\bjavascript:/i.test(value)) return false;
+    if (typeof document !== 'undefined' && document && typeof document.createElement === 'function') {
+        const template = document.createElement('template');
+        template.innerHTML = value;
+        const elements = template.content.querySelectorAll('*');
+        for (const element of elements) {
+            if (!ASSISTANT_ALLOWED_HTML_TAGS.has(element.localName)) return false;
+            for (const attribute of Array.from(element.attributes)) {
+                if (!assistantAllowedHtmlAttribute(attribute.name, attribute.value)) return false;
+            }
+        }
+        return true;
+    }
     const tags = value.match(/<\s*\/?\s*[a-z][^>]*>/gi) || [];
     for (const tag of tags) {
+        if (/["']/.test(tag.replace(/[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*')/g, '').replace(/[\w:-]+\s*=\s*[^\s"'>]+/g, ''))) return false;
         const name = (tag.match(/<\s*\/?\s*([a-z][\w-]*)/i) || [])[1];
         if (!name || !ASSISTANT_ALLOWED_HTML_TAGS.has(name.toLowerCase())) return false;
         const attributes = tag.match(/[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi) || [];
@@ -408,12 +493,24 @@ function isSafeAssistantHtml(html) {
     return true;
 }
 
+// Chats saved while the assistant controls still used inline handlers: map exactly those three strings to the
+// dispatcher form. This only ever runs on assistant-authored markup. A user's own words are never rewritten,
+// even when they happen to contain one of these exact strings.
+function assistantLegacyHandlerHtml(html) {
+    return String(html || '')
+        .replace(/\sonclick="assistantShareArrearsWhatsApp\(\)"/g, ' data-on="click" data-action="assistantShareArrearsWhatsApp"')
+        .replace(/\sonclick="assistantVoiceSpeakLast\(\)"/g, ' data-on="click" data-action="assistantVoiceSpeakLast"')
+        .replace(/\sonclick="assistantVoicePlayNote\('(note-\d+)'\)"/g, ' data-on="click" data-action="assistantVoicePlayNote" data-args=\'["$1"]\'');
+}
+
 // Live bubbles may contain review/play buttons. Those handlers are bound to
 // in-memory drafts or blob URLs, so they must not survive into stored history.
 // Keep the readable part of the message instead of dropping it altogether.
-function assistantStorableHtml(html) {
-    // Chats saved before the avatars moved to WebP still name the old PNG files.
-    const value = String(html || '').replace(/(icons\/assistant-abbah(?:-full)?)\.png/g, '$1.webp');
+function assistantStorableHtml(html, role = 'bot') {
+    // Assistant markup saved before the avatars moved to WebP still names the old PNG files.
+    const value = role === 'user'
+        ? String(html || '')
+        : assistantLegacyHandlerHtml(html).replace(/(icons\/assistant-abbah(?:-full)?)\.png/g, '$1.webp');
     if (isSafeAssistantHtml(value)) return value;
     const hadReviewButtons = /class=["'][^"']*assistant-action-(?:confirm|cancel)/i.test(value);
     let neutralized = value.replace(/<\s*button\b[^>]*>[\s\S]*?<\s*\/\s*button\s*>/gi, '');
@@ -429,7 +526,11 @@ function restoreAssistantSession() {
     assistantChat = Array.isArray(stored)
         ? stored.filter(item => item && (item.role === 'user' || item.role === 'bot')
             && typeof item.html === 'string')
-            .map(item => ({ role: item.role, html: assistantStorableHtml(item.html) }))
+            .map(item => ({
+                role: item.role,
+                html: assistantStorableHtml(item.html, item.role),
+                voice: typeof assistantVoiceRecord === 'function' ? assistantVoiceRecord(item.voice) : null
+            }))
             .filter(item => item.html)
             .slice(-ASSISTANT_HISTORY_LIMIT)
         : [];
@@ -449,17 +550,13 @@ function resetAssistantSessionForAuthChange() {
     assistantChat = [];
     assistantContext = { period: null, residentId: null };
     assistantNoticeDraft = null;
-    assistantMorningBriefDay = '';
+    assistantMorningBriefDay = { key: '', day: '' };
     assistantOperationDraft = null;
     assistantMutationDraft = null;
     assistantResidentEntryDraft = null;
     clearAssistantOperationContext();
     const modal = document.getElementById('assistantModal');
-    if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        modal.setAttribute('aria-hidden', 'true');
-    }
+    if (modal) closeModal('assistantModal');
     const log = document.getElementById('assistantLog');
     if (log) log.innerHTML = '';
     const input = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('assistantInput'));
@@ -480,10 +577,6 @@ function buildAssistantFollowUps(answerId, period, customQueries = null) {
         const scoped = query.replace(/(نفس الفترة|الشهر)/, label || 'الشهر');
         return { label: scoped, query: scoped };
     });
-}
-
-function assistantFollowUpsHtml(answerId, period, customQueries = null) {
-    return '';
 }
 
 function getAssistantMonthNames() {
@@ -1179,16 +1272,6 @@ function detectAssistantIntent(normalized, hasResident) {
     return 'unknown';
 }
 
-function detectAssistantCompoundIntent(normalized) {
-    const domains = [
-        /(?:تحصيل|تحصيلات|ايراد|دخل|وارد|مدفوع|متحصل|المتحصلات|اللي اتجمع)/.test(normalized),
-        /(?:مصروف|مصاريف|صرف|منصرف|اتصرف)/.test(normalized),
-        /(?:متاخر|متاخرات|مستحق|مديون|غير مدفوع|مش سدد|عليه فلوس)/.test(normalized),
-        /(?:خزنه|صندوق|رصيد|سيوله)/.test(normalized)
-    ];
-    return domains.filter(Boolean).length >= 2 ? 'executive' : null;
-}
-
 /** Egyptian month count: شهر، شهرين، 3 شهور (3 to 10), 11 شهر. */
 function assistantMonthsCount(count) {
     const n = Math.max(0, Math.round(Number(count) || 0));
@@ -1570,8 +1653,8 @@ function buildAssistantResidentEntryPreview(entry) {
         html: `<div class="assistant-action-preview"><p class="assistant-notice-preview">${lines.map(assistantEscape).join('<br>')}</p>
             <p class="assistant-note">لن تُسجل البيانات الآن. افتح نموذج الشقة الرسمي لمراجعتها وإكمال أي حقول ناقصة، ثم اضغط «تأكيد الحفظ» داخله.</p>
             <div class="assistant-action-buttons" role="group" aria-label="مراجعة بيانات الشقة">
-                <button type="button" class="assistant-action-confirm" onclick="openAssistantResidentEntry()">فتح النموذج الرسمي</button>
-                <button type="button" class="assistant-action-cancel" onclick="cancelAssistantResidentEntry()">إلغاء</button>
+                <button type="button" class="assistant-action-confirm" data-on="click" data-action="openAssistantResidentEntry">فتح النموذج الرسمي</button>
+                <button type="button" class="assistant-action-cancel" data-on="click" data-action="cancelAssistantResidentEntry">إلغاء</button>
             </div></div>`
     };
 }
@@ -1639,8 +1722,8 @@ function buildAssistantMutationPreview(mutation) {
         html: `<div class="assistant-action-preview"><p class="assistant-notice-preview">${assistantEscape(assistantMutationRecordLabel(assistantMutationDraft))}</p>
             <p class="assistant-note">${deleting ? 'لن يُحذف السجل إلا بعد ضغط «تأكيد الحذف» هنا، وسيُسجل الحذف في سجل العمليات. قد تمنع ضوابط النظام حذف السجلات المرتبطة.' : 'لم تتغير البيانات. افتح النموذج الرسمي وراجع الحقول ثم أكد الحفظ من داخله؛ سيُسجل التعديل في سجل العمليات.'}</p>
             <div class="assistant-action-buttons" role="group" aria-label="مراجعة التغيير الإداري">
-                <button type="button" class="assistant-action-confirm" onclick="${deleting ? 'confirmAssistantMutationDelete' : 'openAssistantMutationEdit'}()">${deleting ? 'تأكيد الحذف' : 'فتح نموذج التعديل'}</button>
-                <button type="button" class="assistant-action-cancel" onclick="cancelAssistantMutation()">إلغاء</button>
+                <button type="button" class="assistant-action-confirm" data-on="click" data-action="${deleting ? 'confirmAssistantMutationDelete' : 'openAssistantMutationEdit'}">${deleting ? 'تأكيد الحذف' : 'فتح نموذج التعديل'}</button>
+                <button type="button" class="assistant-action-cancel" data-on="click" data-action="cancelAssistantMutation">إلغاء</button>
             </div></div>`
     };
 }
@@ -2318,7 +2401,7 @@ function buildAssistantIncomeAnswer(period, options = {}) {
         html += assistantList(rows.slice(0, 8).map(row => {
             const resident = (Array.isArray(state.residents) ? state.residents : []).find(item => item.id === row.residentId);
             const date = row.date ? ` · ${assistantDateLabel(row.date)}` : '';
-            const method = row.paymentMethod ? ` · ${row.paymentMethod}` : '';
+            const method = row.paymentMethod ? ` · ${assistantEscape(row.paymentMethod)}` : '';
             return `${assistantEscape(resident ? assistantResidentName(resident) : 'دفعة')}${date}${method} — <strong>${assistantEscape(assistantMoney(row.amount))}</strong>`;
         }));
     } else if (options.responseMode !== 'brief' && snapshot.purposes.length) {
@@ -2500,6 +2583,15 @@ function buildAssistantChangeAlertsAnswer(period, now = appNow()) {
     }
     return { id: 'change_alerts', title, html, followUpQueries };
 }
+/** "صباح الخير" قبل الضهر، "مساء الخير" بعدها، و"سهرة سعيدة" في آخر الليل — من ساعة الجهاز. */
+function assistantTimeGreeting(now = appNow()) {
+    const date = now instanceof Date ? now : new Date(now);
+    const hour = Number.isFinite(date.getTime()) ? date.getHours() : 12;
+    if (hour >= 5 && hour < 12) return 'صباح الخير';
+    if (hour >= 22 || hour < 5) return 'سهرة سعيدة';
+    return 'مساء الخير';
+}
+
 /** Morning brief for the manager: this month's collection, late apartments, reminders ready and the cash total. Read-only, computed locally. */
 function buildAssistantMorningBriefAnswer(now = appNow()) {
     const monthLabel = getAssistantNowLabel(now);
@@ -2508,13 +2600,20 @@ function buildAssistantMorningBriefAnswer(now = appNow()) {
     const arrears = getAssistantArrearsSnapshot();
     const lateWithPhone = arrears.residents.filter(item => String(item.resident?.phone || '').replace(/\D/g, '')).length;
     const name = String(state.managerName || '').trim();
-    let html = `<p class="assistant-answer-subtitle">${assistantEscape(name ? 'صباح الخير ' + assistantGreetingNameRaw(name) : 'صباح الخير')} · ${assistantEscape(monthLabel)}</p>`;
+    const greeting = assistantTimeGreeting(now);
+    let html = `<p class="assistant-answer-subtitle">${assistantEscape(name ? greeting + ' ' + assistantGreetingNameRaw(name) : greeting)} · ${assistantEscape(monthLabel)}</p>`;
     html += assistantRow('محصّل من المستحق هذا الشهر', `${assistantMoney(summary.paidDueTotal)} من ${assistantMoney(summary.dueTotal)}${summary.paidPriorBalanceTotal > 0 ? ` · منه ${assistantMoney(summary.paidPriorBalanceTotal)} تسوية رصيد سابق` : ''}`, summary.unpaidUnits > 0 ? 'warn' : 'good');
     html += assistantRow('شقق لم تسدد هذا الشهر', assistantNumber(summary.unpaidUnits), summary.unpaidUnits > 0 ? 'warn' : 'good');
     html += assistantRow('المتأخرات (بعد فترة السماح)', arrears.overdueResidents > 0 ? `${assistantMoney(arrears.totalDebt)} · ${assistantApartmentCount(arrears.overdueResidents)}` : 'لا يوجد', arrears.overdueResidents > 0 ? 'bad' : 'good');
     html += assistantRow('إجمالي السيولة', assistantMoney(cash.total), cash.total >= 0 ? 'good' : 'bad');
     const upcoming = getAssistantUpcomingDuesSnapshot(now);
-    if (upcoming.items.length) html += assistantRow('هتستحق خلال ٧ أيام', `${assistantMoney(upcoming.total)} · ${assistantApartmentCount(upcoming.items.length)}`, 'warn');
+    // "Due now" (today or already past, still inside grace) is not "coming in the next week".
+    const dueNowItems = upcoming.items.filter(item => item.daysLeft <= 0);
+    const soonItems = upcoming.items.filter(item => item.daysLeft > 0);
+    const sumOutstanding = items => items.reduce((sum, item) => sum + Math.round(item.outstanding * 100), 0) / 100;
+    const apartmentCount = items => new Set(items.map(item => item.resident?.id)).size;
+    if (dueNowItems.length) html += assistantRow('مستحق الآن', `${assistantMoney(sumOutstanding(dueNowItems))} · ${assistantApartmentCount(apartmentCount(dueNowItems))}`, 'warn');
+    if (soonItems.length) html += assistantRow('هتستحق خلال ٧ أيام', `${assistantMoney(sumOutstanding(soonItems))} · ${assistantApartmentCount(apartmentCount(soonItems))}`, 'warn');
     if (arrears.overdueResidents > 0) {
         html += assistantNote(lateWithPhone > 0
             ? `${assistantNumber(lateWithPhone)} من المتأخرين عندهم رقم تليفون. اكتب «ذكّر المتأخرين» وأفتحلك قائمة التذكيرات.`
@@ -2523,15 +2622,28 @@ function buildAssistantMorningBriefAnswer(now = appNow()) {
     return { id: 'morning_brief', title: 'ملخص اليوم', html };
 }
 
-let assistantMorningBriefDay = '';
+let assistantMorningBriefDay = { key: '', day: '' };
+
+/** Once-per-day memory for the brief, per building and per account, so reopening the chat or reloading does not repeat it. */
+function assistantMorningBriefDayKey() {
+    return 'manzil:' + assistantCurrentAuthIdentity() + ':morning-brief-day';
+}
+
+/** The in-memory guard is kept per identity too, so switching building or account in one session does not silence the other's brief. */
+function readAssistantMorningBriefDay() {
+    const key = assistantMorningBriefDayKey();
+    if (assistantMorningBriefDay.key === key && assistantMorningBriefDay.day) return assistantMorningBriefDay.day;
+    try { return String(sessionStorage.getItem(key) || ''); } catch { return ''; }
+}
 
 /** Shows the brief once per day the first time the manager opens the chat. */
 function maybeAppendAssistantMorningBrief(now = appNow()) {
     if (!assistantCanWrite()) return false;
     const day = appDayKey(now);
-    if (assistantMorningBriefDay === day) return false;
+    if (readAssistantMorningBriefDay() === day) return false;
     if (!Array.isArray(state.residents) || !state.residents.length) return false;
-    assistantMorningBriefDay = day;
+    assistantMorningBriefDay = { key: assistantMorningBriefDayKey(), day };
+    try { sessionStorage.setItem(assistantMorningBriefDayKey(), day); } catch { /* storage full or blocked: the in-memory guard still holds for this session */ }
     const answer = buildAssistantMorningBriefAnswer(now);
     appendAssistantMessage('bot', assistantAnswerHtml(answer), null, { answerId: answer.id, source: 'local' });
     return true;
@@ -2572,7 +2684,7 @@ function buildAssistantArrearsAnswer() {
     }
     html += assistantNote('المتأخرات محسوبة من الاشتراكات المستحقة بعد خصم المدفوع والإعفاءات، وليس من إجمالي المصروفات.');
     if (snapshot.residents.length && assistantCanWrite()) {
-        html += '<div class="assistant-action-buttons" role="group" aria-label="مشاركة ملخص المتأخرات"><button type="button" class="assistant-action-confirm" onclick="assistantShareArrearsWhatsApp()"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> ابعت الملخص على واتساب</button></div>';
+        html += '<div class="assistant-action-buttons" role="group" aria-label="مشاركة ملخص المتأخرات"><button type="button" class="assistant-action-confirm" data-on="click" data-action="assistantShareArrearsWhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> ابعت الملخص على واتساب</button></div>';
     }
     return { id: 'arrears', title, html };
 }
@@ -3759,7 +3871,7 @@ function detectAssistantCompoundIntents(normalized) {
     /** @type {Array<[string, RegExp]>} */
     const candidates = [
         ['summary', /(?:ملخص|وضع|احوال|نظره|نتيجه|عاملين ايه|الدنيا ايه)/],
-        ['income', /(?:(?<!طرق ال)تحصيل|تحصيلات|ايراد|دخل|وارد|دفع|مدفوع|متحصل|المتحصلات|اللي اتجمع|اللي دخل|اتجمع كام)/],
+        ['income', /(?:(?<!طرق ال)تحصيل|تحصيلات|ايراد|دخل|وارد|دفع|مدفوع|مدفوعات|متحصل|المتحصلات|اللي اتجمع|اللي دخل|اتجمع كام|حصلنا|اتحصلنا|كسبنا)/],
         ['arrears', /(?:متاخر|متاخرات|مستحق|مديون|مش دفع|غير مدفوع|مش دافع|مش سدد|متاخرين|عليه فلوس|لسه مادفعش|ما دفعش)/],
         ['expenses', /(?:مصروف|مصاريف|صرف|منصرف|اتصرف|اللي اتدفع من الخزنه|الفلوس راحت فين|اتصرف في ايه)/],
         ['cashbox', /(?:خزنه|صندوق|رصيد|كاش|فلوس|سيوله|الموجود في الخزنه|كام في الخزنه|كام في الصندوق)/],
@@ -3934,8 +4046,32 @@ function answerAssistantQuery(text, now = appNow()) {
     const compound = !plan.resident && buildAssistantCompoundAnswer(plan, now, text);
     if (compound) return withAssistantAnswerMeta(compound, plan.period, null, text);
     const answer = selectAssistantAnswer(plan.intentIds[0], plan.period, plan.resident, now, text);
+    if (answer?.id === 'unknown') {
+        const moneyIntent = assistantMoneyFallbackIntent(normalized);
+        if (moneyIntent) return withAssistantAnswerMeta(selectAssistantAnswer(moneyIntent, plan.period, plan.resident, now, text), plan.period, plan.resident, text);
+    }
     return withAssistantAnswerMeta(answer, plan.period, plan.resident, text);
 }
+const ASSISTANT_MONEY_WORDS = /(?:تحصيل|تحصيلات|محصل|متحصل|ايراد|دخل|وارد|مدفوع|مدفوعات|دفعات|حصلنا|اتحصل|كسبنا|مصروف|مصاريف|صرف|منصرف|اتصرف|صافي|متاخر|متاخرات|مستحق|مديون|خزنه|صندوق|رصيد|كاش|سيوله|فلوس|نسبه التحصيل)/;
+
+/**
+ * A question about money is never answered with "ماوصلتش": when the wording slips past the
+ * intent patterns, the words themselves say which money answer fits best.
+ */
+function assistantMoneyFallbackIntent(normalized) {
+    if (!ASSISTANT_MONEY_WORDS.test(normalized)) return '';
+    const income = /(?:تحصيل|تحصيلات|محصل|متحصل|ايراد|دخل|وارد|مدفوع|مدفوعات|دفعات|حصلنا|اتحصل)/.test(normalized);
+    const expenses = /(?:مصروف|مصاريف|صرف|منصرف|اتصرف)/.test(normalized);
+    const arrears = /(?:متاخر|متاخرات|مستحق|مديون)/.test(normalized);
+    const cash = /(?:خزنه|صندوق|رصيد|كاش|سيوله)/.test(normalized);
+    if (income && expenses) return 'summary';
+    if (income) return 'income';
+    if (expenses) return 'expenses';
+    if (arrears) return 'arrears';
+    if (cash) return 'cashbox';
+    return 'summary';
+}
+
 function buildAssistantCompoundAnswer(plan, now, rawText = '') {
     const { period, intentIds } = plan;
     const intents = intentIds;
@@ -4092,7 +4228,7 @@ function setAssistantBusy(isBusy, message = 'جارٍ التحقق والحفظ�
     const shell = modal?.querySelector('.assistant-shell');
     const input = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('assistantInput'));
     const button = /** @type {HTMLButtonElement | null} */ (document.getElementById('assistantSendButton'));
-    const resetButton = /** @type {HTMLButtonElement | null} */ (modal?.querySelector('[onclick="resetAssistantChat()"]') || null);
+    const resetButton = /** @type {HTMLButtonElement | null} */ (modal?.querySelector('[data-action="resetAssistantChat"]') || null);
     const status = document.getElementById('assistantStatusText');
     const statusDot = document.getElementById('assistantStatusDot');
     const visibleStatus = modal?.querySelector('.assistant-head-copy > p');
@@ -4125,9 +4261,21 @@ function renderAssistantMessage(role, html) {
     return message;
 }
 
+// A stored message may carry a voice note. The stored HTML never keeps its control, so the note is rebuilt
+// from the record here, outside the sanitizer, and reads the transcript aloud.
+function renderAssistantRecord(item) {
+    const message = renderAssistantMessage(item.role, item.html);
+    if (message && item.voice && typeof assistantVoiceRestoreNote === 'function') {
+        assistantVoiceRestoreNote(message.querySelector('.assistant-bubble'), item.voice);
+    }
+    return message;
+}
+
 function appendAssistantMessage(role, html, plainText = null, metadata = {}) {
-    const storedHtml = assistantStorableHtml(html);
-    assistantChat.push({ role, html: storedHtml });
+    const storedHtml = assistantStorableHtml(html, role);
+    const voice = typeof assistantVoiceRecord === 'function' ? assistantVoiceRecord(metadata.voice) : null;
+    assistantChat.push({ role, html: storedHtml, voice });
+    if (role === 'user') forgetAssistantChatCleared();
     persistAssistantChat();
     if (plainText !== null || role === 'bot') {
         persistAssistantRemoteMessage(role, plainText === null ? storedHtml : plainText, metadata);
@@ -4155,7 +4303,7 @@ function showAssistantTyping() {
 function restoreAssistantChat() {
     restoreAssistantSession();
     if (assistantChat.length) {
-        assistantChat.forEach(item => renderAssistantMessage(item.role, item.html));
+        assistantChat.forEach(item => renderAssistantRecord(item));
         return;
     }
     appendAssistantMessage('bot', buildAssistantGreetingHtml(), null, { greeting: true });
@@ -4216,7 +4364,7 @@ function openAssistantModal() {
                 return;
             }
             log.innerHTML = '';
-            if (assistantChat.length) assistantChat.forEach(item => renderAssistantMessage(item.role, item.html));
+            if (assistantChat.length) assistantChat.forEach(item => renderAssistantRecord(item));
             else appendAssistantMessage('bot', buildAssistantGreetingHtml(), null, { greeting: true });
         }).then(() => { maybeAppendAssistantMorningBrief(); });
     } else {
@@ -4247,12 +4395,14 @@ function sendAssistantMessage(event, options = {}) {
     assistantRemoteHydrated = true;
     input.value = '';
     updateAssistantComposerState();
+    const voiceMeta = typeof assistantVoicePendingNoteMeta === 'function'
+        ? assistantVoicePendingNoteMeta(text) : null;
     const reviewedVoiceNote = typeof assistantVoiceConsumeReviewNote === 'function'
         ? assistantVoiceConsumeReviewNote(text) : null;
     const userHtml = typeof options.userHtml === 'string'
         ? options.userHtml
         : reviewedVoiceNote || formatAssistantUserText(text);
-    appendAssistantMessage('user', userHtml, text);
+    appendAssistantMessage('user', userHtml, text, reviewedVoiceNote && voiceMeta ? { voice: voiceMeta } : {});
     const localAnswer = answerAssistantQuery(text);
     const typing = showAssistantTyping();
     const deliver = answer => {
@@ -4306,17 +4456,15 @@ function sendAssistantMessage(event, options = {}) {
     if (typeof input.focus === 'function') input.focus();
 }
 
+function assistantComposerEvent(event) {
+    if (event && event.type === 'keydown') handleAssistantComposerKeydown(event);
+    else updateAssistantComposerState();
+}
+
 function handleAssistantComposerKeydown(event) {
     if (!event || event.key !== 'Enter' || event.shiftKey) return;
     if (typeof event.preventDefault === 'function') event.preventDefault();
     sendAssistantMessage(event);
-}
-
-function askAssistant(query) {
-    const input = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('assistantInput'));
-    if (!input) return;
-    input.value = String(query || '');
-    sendAssistantMessage();
 }
 
 function resetAssistantChat() {
@@ -4338,6 +4486,7 @@ function resetAssistantChat() {
     const input = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('assistantInput'));
     if (input) input.value = '';
     updateAssistantComposerState();
+    markAssistantChatCleared();
     persistAssistantChat();
     persistAssistantContext();
     appendAssistantMessage('bot', buildAssistantGreetingHtml(), null, { greeting: true });

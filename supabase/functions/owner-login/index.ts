@@ -1,3 +1,5 @@
+import { fetchBackend, getPepper, loginOwner } from '../_shared/owner-credentials.ts'
+
 const appOrigin = Deno.env.get('APP_ORIGIN') || 'https://manzilsystem.github.io'
 const corsHeaders = {
   'Access-Control-Allow-Origin': appOrigin,
@@ -191,33 +193,20 @@ export async function handleRequest(request: Request): Promise<Response> {
   }
   if (!membership) return json(401, { error: 'invalid_credentials' })
 
-  const tokenResponse = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
-    method: 'POST',
-    headers: {
-      apikey: publishableKey,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      email: authEmailForPhone(phone),
-      password: pin,
-    }),
-  })
-  const tokenBody = await readJson(tokenResponse)
-  if (!tokenResponse.ok) {
-    const status = tokenResponse.status
-    if (status !== 400 && status !== 401) {
-      await releaseAttempt(supabaseUrl, serviceRoleKey, phoneHash, ' after Auth outage')
-      console.error('Owner Auth provider unavailable:', status)
-      return json(503, { error: 'login_unavailable' })
-    }
-    return json(401, { error: 'invalid_credentials' })
-  }
-
-  const accessToken = tokenBody?.access_token
-  const refreshToken = tokenBody?.refresh_token
-  if (typeof accessToken !== 'string' || typeof refreshToken !== 'string' || !accessToken || !refreshToken) {
+  const userId = String(profile.id)
+  const email = authEmailForPhone(phone)
+  const outcome = await loginOwner(
+    fetchBackend(supabaseUrl, serviceRoleKey, publishableKey),
+    { userId, email, pin, pepper: getPepper() },
+  )
+  if (outcome.kind === 'invalid') return json(401, { error: 'invalid_credentials' })
+  if (outcome.kind === 'unavailable') {
+    console.error('Owner login unavailable:', outcome.reason)
+    await releaseAttempt(supabaseUrl, serviceRoleKey, phoneHash, ` after ${outcome.reason}`)
     return json(503, { error: 'login_unavailable' })
   }
+  const accessToken = outcome.tokens.access_token
+  const refreshToken = outcome.tokens.refresh_token
 
   try {
     await callRateLimit(supabaseUrl, serviceRoleKey, {

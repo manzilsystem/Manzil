@@ -28,7 +28,7 @@ test('settings overview offers every section plus the usage guide', async ({ pag
     await openSettings(page);
 
     await expect(page.locator('.settings-card')).toHaveCount(9);
-    await expect(page.locator('.settings-card[onclick="openModal(\'guideModal\')"]')).toHaveCount(1);
+    await expect(page.locator('.settings-card[data-action="openModal"][data-args=\'["guideModal"]\']')).toHaveCount(1);
     for (const [tab, title] of SECTIONS) {
         await page.locator(`#settings-tab-${tab}`).click();
         await expect(page.locator(`#settings-panel-${tab}`)).toBeVisible();

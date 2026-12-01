@@ -20,18 +20,14 @@ function openManagerSignup() {
     if (!modal) return;
     managerSignupMessage('');
     document.getElementById('managerSignupForm')?.classList.remove('hidden');
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    modal.setAttribute('aria-hidden', 'false');
+    setModalVisibility(modal, true);
     setTimeout(() => document.getElementById('signupFullName')?.focus(), 100);
 }
 
 function closeManagerSignup() {
     const modal = document.getElementById('managerSignupModal');
     if (!modal) return;
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-    modal.setAttribute('aria-hidden', 'true');
+    setModalVisibility(modal, false);
 }
 
 function validateManagerSignupInput(input) {
@@ -138,8 +134,8 @@ function renderSignupRequests(rows) {
                 <p class="text-xs text-slate-400 truncate"><span dir="ltr">${esc(row.phone || '—')}</span></p>
             </div>
             <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="decideSignupRequest('${esc(row.id)}','activate')" class="min-h-11 rounded-xl bg-emerald-600 text-white text-xs font-bold">تفعيل</button>
-                <button type="button" onclick="decideSignupRequest('${esc(row.id)}','reject')" class="min-h-11 rounded-xl border border-rose-500/40 text-rose-400 text-xs font-bold">رفض</button>
+                <button type="button" data-on="click" data-action="decideSignupRequest" data-args='${esc(JSON.stringify([String(row.id), 'activate']))}' class="min-h-11 rounded-xl bg-emerald-600 text-white text-xs font-bold">تفعيل</button>
+                <button type="button" data-on="click" data-action="decideSignupRequest" data-args='${esc(JSON.stringify([String(row.id), 'reject']))}' class="min-h-11 rounded-xl border border-rose-500/40 text-rose-400 text-xs font-bold">رفض</button>
             </div>
         </div>`).join('');
 }
@@ -179,7 +175,7 @@ function renderBuildingManagers(rows) {
         const label = row.is_primary ? 'مدير أساسي' : 'مدير مساعد';
         const { name, phone } = managerDisplay(row);
         const who = row.is_self ? `${esc(name)} (أنت)` : esc(name);
-        const remove = row.is_primary ? '' : `<button type="button" onclick="removeBuildingManager('${esc(row.user_id)}')" aria-label="إزالة ${esc(name)} من العمارة" class="shrink-0 min-h-11 px-3 rounded-xl border border-rose-500/40 text-rose-400 text-xs font-bold">${row.is_self ? 'اخرج من العمارة' : 'إزالة'}</button>`;
+        const remove = row.is_primary ? '' : `<button type="button" data-on="click" data-action="removeBuildingManager" data-args='${esc(JSON.stringify([String(row.user_id)]))}' aria-label="إزالة ${esc(name)} من العمارة" class="shrink-0 min-h-11 px-3 rounded-xl border border-rose-500/40 text-rose-400 text-xs font-bold">${row.is_self ? 'اخرج من العمارة' : 'إزالة'}</button>`;
         const phoneHtml = phone ? `<span dir="ltr">${esc(phone)}</span> · ` : '';
         return `<div class="app-input border rounded-2xl p-3 flex items-center justify-between gap-2" data-manager-id="${esc(row.user_id)}">
             <div class="min-w-0">
@@ -202,6 +198,7 @@ async function loadBuildingManagers() {
 let buildingManagersCache = [];
 
 async function removeBuildingManager(userId) {
+    if (typeof requireOnlineForWrite === 'function' && !requireOnlineForWrite()) return;
     if (buildingManagersBusy) return;
     const row = buildingManagersCache.find(item => String(item.user_id) === String(userId));
     if (!row || row.is_primary) return;
@@ -238,6 +235,7 @@ async function loadSignupRequests() {
 
 async function decideSignupRequest(requestId, action) {
     if (managerSignupBusy) return;
+    if (typeof requireOnlineForWrite === 'function' && !requireOnlineForWrite()) return;
     const activate = action === 'activate';
     if (!confirm(activate ? 'هيتفعّل الحساب وهينضم مدير معاك على نفس مبناك. متابعة؟' : 'هيتم رفض الطلب. متابعة؟')) return;
     managerSignupBusy = true;

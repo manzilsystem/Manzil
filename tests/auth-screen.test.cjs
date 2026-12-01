@@ -7,7 +7,7 @@ const css = fs.readFileSync('css/style.css', 'utf8');
 const supabase = fs.readFileSync('js/supabase.js', 'utf8');
 
 test('sign-in screen preserves authentication hooks and explains owner PIN provisioning', () => {
-    assert.match(html, /onsubmit="submitSupabaseLogin\(event\)"/);
+    assert.match(html, /data-on="submit" data-action="submitSupabaseLogin" data-pass="event"/);
     assert.match(html, /id="authIdentifier"/);
     assert.match(html, /id="authPassword"/);
     assert.match(html, /aria-labelledby="ownerPinHelpTitle"/);
@@ -19,14 +19,14 @@ test('sign-in screen preserves authentication hooks and explains owner PIN provi
 });
 
 test('sign-in screen separates manager and owner credentials and instructions', () => {
-    assert.match(html, /id="loginModeManager"[^>]*onclick="setLoginMode\('manager'\)"/);
-    assert.match(html, /id="loginModeOwner"[^>]*onclick="setLoginMode\('owner'\)"/);
+    assert.match(html, /id="loginModeManager"[^>]*data-on="click" data-action="setLoginMode" data-args='\["manager"\]'/);
+    assert.match(html, /id="loginModeOwner"[^>]*data-on="click" data-action="setLoginMode" data-args='\["owner"\]'/);
     assert.match(html, /<i class="fa-solid fa-building-user"[^>]*><\/i> مدير المبنى/);
     assert.match(html, /<i class="fa-solid fa-house-user"[^>]*><\/i> مالك الشقة/);
     assert.match(html, /id="authIdentifierLabel"[^>]*>البريد الإلكتروني للمدير/);
     assert.match(html, /id="authPasswordLabel"[^>]*>كلمة مرور المدير/);
     assert.match(html, /id="ownerLoginHelp" class="auth-owner-help hidden/);
-    assert.match(html, /id="managerRecoveryBtn"[^>]*onclick="requestManagerPasswordReset\(\)"/);
+    assert.match(html, /id="managerRecoveryBtn"[^>]*data-on="click" data-action="requestManagerPasswordReset"/);
     assert.match(html, /نسيت كلمة مرور المدير/);
     assert.match(supabase, /function setLoginMode\(mode\)/);
     assert.match(supabase, /PIN المالك يجب أن يتكون من 6 أرقام أو 8 أرقام للرمز المؤقت/);
@@ -71,7 +71,7 @@ test('sign-in copy no longer carries superseded fallback rules', () => {
 
 test('Manzil branding uses the supplied logo on sign-in and app header with responsive styling', () => {
     assert.ok(html.includes('class="auth-logo-frame manzil-full-logo" role="img" aria-label="شعار منزل | Manzil"'));
-    assert.ok(html.includes('icons/manzil-brand.png'));
+    assert.ok(html.includes('icons/manzil-brand.webp'));
     assert.ok(html.includes('class="header-brand-mark" aria-hidden="true"><img src="icons/manzil-logo.png?v='));
     assert.doesNotMatch(html, /<svg class="w-6 h-6" viewBox="0 0 24 24"/);
     assert.ok(css.includes('background:transparent !important'));

@@ -167,11 +167,11 @@ function makeClassList() {
 }
 
 test('cashbox forecast report is wired into the generated shell', () => {
-    assert.match(template, /<script src="js\/reports\/extended\/reports-cashbox-forecast\.js"><\/script>/);
-    assert.match(html, /<script src="js\/reports\/extended\/reports-cashbox-forecast\.js\?v=[a-f0-9]+"><\/script>/);
-    assert.match(html, /data-report-nav="cashForecast"[^>]*aria-controls="cashForecastPanel"[^>]*onclick="switchReportTab\('cashForecast'\)"/);
+    assert.match(template, /<script src="js\/reports\/extended\/reports-cashbox-forecast\.js"(?: defer)?><\/script>/);
+    assert.match(html, /<script src="js\/reports\/extended\/reports-cashbox-forecast\.js\?v=[a-f0-9]+"(?: defer)?><\/script>/);
+    assert.match(html, /data-report-nav="cashForecast"[^>]*aria-controls="cashForecastPanel"[^>]*data-on="click" data-action="switchReportTab" data-args='\["cashForecast"\]'/);
     assert.match(html, /id="cashForecastPreview"[^>]*aria-live="polite"/);
-    assert.match(html, /id="cashForecastPrintBtn"[^>]*onclick="printCashForecastReport\(\)"[^>]*disabled/);
+    assert.match(html, /id="cashForecastPrintBtn"[^>]*data-on="click" data-action="printCashForecastReport"[^>]*disabled/);
     assert.match(css, /\[data-report-nav="cashForecast"\] \{/);
     assert.match(css, /body\.print-cash-forecast #tab-reports > :not\(#cashForecastPanel\)/);
     assert.match(renderSource, /invalidateCashForecastIfStale\(\)/);
@@ -244,12 +244,13 @@ test('cashbox forecast baseline window follows the now reference', () => {
     const { api } = loadForecast();
     // ساعة الحاضنة ثابتة على يوليو 2024؛ مرجع now في مارس يجب أن يحرك النافذة.
     const march = api.buildCashboxForecastReport(3, new Date('2024-03-15T12:00:00'));
-    assert.equal(march.baseline[0].key, '2023-09-01', 'خط الأساس يبدأ قبل 6 أشهر من مارس');
-    assert.equal(march.baseline[5].key, '2024-02-01');
+    assert.equal(march.baseline[march.baseline.length - 1].key, '2024-02-01', 'آخر شهر في النافذة هو الشهر السابق لمارس');
+    assert.ok(march.baseline.length <= 6, 'النافذة لا تتجاوز 6 أشهر');
+    assert.equal(march.accountingWindow.endKey, '2024-02-01');
     assert.equal(march.projections[0].key, '2024-04-01', 'التوقع يبدأ من الشهر التالي للمرجع');
     // بلا مرجع now: النافذة من ساعة التطبيق (يوليو 2024 في الحاضنة).
     const appClock = api.buildCashboxForecastReport(3);
-    assert.equal(appClock.baseline[5].key, '2024-06-01');
+    assert.equal(appClock.baseline[appClock.baseline.length - 1].key, '2024-06-01');
 });
 
 test('cashbox forecast honors the six-month horizon', () => {
@@ -267,7 +268,7 @@ test('cashbox forecast renders projection table, baseline and deficit alert', ()
     assert.match(htmlOut, /توقعات الخزنة · عمارة النور/);
     assert.match(htmlOut, /تدخل في عجز متوقع ابتداءً من أغسطس 2024/);
     assert.match(htmlOut, /الرصيد المتوقع شهرًا بشهر/);
-    assert.match(htmlOut, /خط الأساس - آخر 6 أشهر مغلقة/);
+    assert.match(htmlOut, /خط الأساس - نافذة الحساب/);
     assert.match(htmlOut, /sheet-cards/, 'الجداول تتحول لبطاقات على الهاتف');
     const csv = api.cashForecastCsvRows(report);
     assert.equal(csv.length, 16, 'ترويسة + 3 شهور + فاصل + ترويسة خط الأساس + 6 أشهر + 4 ملخص');

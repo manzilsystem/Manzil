@@ -82,7 +82,7 @@ test('a fully settled resident reports zero overdue days', () => {
 test('the reminder modal exposes the {duration} variable and passes the overdue days', () => {
     const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     const notices = fs.readFileSync(path.join(__dirname, '..', 'js', 'notices.js'), 'utf8');
-    assert.ok(html.includes("insertReminderVariable('{duration}')"));
+    assert.ok(html.includes('data-action="insertReminderVariable" data-args=\'["{duration}"]\''));
     assert.ok(html.includes('<code>{duration}</code>'));
     assert.match(notices, /formatOverdueDuration\(debt\.daysOverdue\)/);
 });

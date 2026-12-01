@@ -69,7 +69,7 @@ test('applying a theme updates the document attribute and browser chrome color',
 });
 
 test('owners use the same sun/moon header button as managers, with no palette menu', () => {
-    assert.match(html, /id="quickThemeBtn"[^>]*onclick="toggleQuickTheme\(\)"/);
+    assert.match(html, /id="quickThemeBtn"[^>]*data-on="click" data-action="toggleQuickTheme"/);
     assert.doesNotMatch(html, /id="ownerThemeBtn"|id="ownerThemeMenu"|id="ownerThemeControl"/);
     assert.doesNotMatch(accessSource, /renderOwnerThemeMenu|toggleOwnerThemeMenu|bindOwnerThemeMenu/);
     assert.match(stateSource, /currentUserRole === 'owner'[\s\S]*setOwnerTheme\(next\)/);

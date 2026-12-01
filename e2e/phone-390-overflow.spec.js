@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { loadShell } = require('./helpers');
 
-const REPORTS = ['landlord', 'period', 'cashflow', 'expenses', 'expenseVariance', 'paymentMethods', 'collectionCurve', 'annualSummary', 'cashForecast', 'statement', 'apartments', 'arrears', 'paymentBehavior', 'adjustments', 'monthlyClose', 'audit'];
+const REPORTS = ['landlord', 'period', 'cashflow', 'expenses', 'expenseVariance', 'paymentMethods', 'collectionCurve', 'annualSummary', 'cashForecast', 'statement', 'ownerStatements', 'apartments', 'arrears', 'paymentBehavior', 'adjustments', 'monthlyClose', 'audit'];
 const TABS = ['dashboard', 'income', 'cashbox', 'expenses', 'residents', 'reports'];
 
 async function seed(page) {

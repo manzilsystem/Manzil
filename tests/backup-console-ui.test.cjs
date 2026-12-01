@@ -40,7 +40,7 @@ test('backup actions remain disabled until a fresh server response is received',
 });
 
 test('backup console exposes manual refresh and reports stale-cache/network failures', () => {
-    assert.match(html, /onclick="loadBackupConsole\(\)"/);
+    assert.match(html, /data-on="click" data-action="loadBackupConsole"/);
     assert.match(html, /id="backupRefreshNotice"/);
     assert.match(backupUi, /المعروض سجل محفوظ محليًا وقد لا يعكس الحالة الحالية/);
     assert.match(backupUi, /فشل الاتصال بالخادم/);

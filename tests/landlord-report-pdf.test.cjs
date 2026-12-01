@@ -13,7 +13,7 @@ const html = read('index.html');
 const css = read('css/style.css');
 
 test('landlord report card exposes a gated real-PDF download action', () => {
-    assert.match(html, /id="reportPdfBtn"[^>]*onclick="exportLandlordReportPdf\(\)"[^>]*disabled/);
+    assert.match(html, /id="reportPdfBtn"[^>]*data-on="click" data-action="exportLandlordReportPdf"[^>]*disabled/);
     assert.match(html, /class="report-actions report-actions-3 no-print"/);
     assert.match(css, /\.report-actions-3/);
     assert.match(reports, /\['reportPrintBtn', 'reportPdfBtn', 'reportExportBtn'\]/);

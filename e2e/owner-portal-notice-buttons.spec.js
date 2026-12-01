@@ -20,7 +20,7 @@ test('owner notification buttons use the same small text as the rest of the card
         window.renderOwnerPortal();
     });
     const sizes = await page.evaluate(() => ['markAllOwnerNotificationsRead', 'markOwnerNotificationRead'].map(name => {
-        const button = document.querySelector(`#ownerPortal button[onclick^="${name}"]`);
+        const button = document.querySelector(`#ownerPortal button[data-action="${name}"]`);
         const reference = document.querySelector('#ownerNotificationsTitle + p');
         return { button: parseFloat(getComputedStyle(button).fontSize), reference: parseFloat(getComputedStyle(reference).fontSize), height: button.getBoundingClientRect().height };
     }));

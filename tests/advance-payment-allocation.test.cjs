@@ -107,7 +107,7 @@ test('allocation rejects a starting month before the apartment creation date', (
 test('income form previews the split and saves separate month allocations with one shared reference', () => {
     const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     assert.match(html, /id="incomeAllocationPreview"/);
-    assert.match(html, /onchange="previewIncomeAllocation\(\)"/);
+    assert.match(html, /data-on="change" data-action="previewIncomeAllocation"/);
     assert.match(crudSource, /calculateIncomeAllocationPreview\(residentId, amount, month, 120, '', selectedMonths\)/);
     assert.ok(crudSource.includes('دفعة موزعة ${paymentReference}'));
     assert.match(crudSource, /if \(!requireManager\(\) \|\| incomeSaving\) return/);

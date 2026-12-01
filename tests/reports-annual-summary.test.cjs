@@ -80,6 +80,7 @@ function loadAnnual(overrides = {}) {
             return Number(resident.monthlyAmount) || 0;
         },
         // نفس قاعدة state.js: التحصيلات الموجبة فقط + مدفوعات التسوية المرتبطة بشهرها
+        getPriorBalanceAmountForMonth: 'getPriorBalanceAmountForMonth' in overrides ? overrides.getPriorBalanceAmountForMonth : () => 0,
         getMonthlyDuePaidAmount: (residentId, month) => {
             const key = monthLabelToKey(month);
             const subscription = state.income.filter(payment => payment.residentId === residentId
@@ -158,11 +159,11 @@ function makeClassList() {
 }
 
 test('annual summary report is wired into the generated shell', () => {
-    assert.match(template, /<script src="js\/reports\/extended\/reports-annual-summary\.js"><\/script>/);
-    assert.match(html, /<script src="js\/reports\/extended\/reports-annual-summary\.js\?v=[a-f0-9]+"><\/script>/);
-    assert.match(html, /data-report-nav="annualSummary"[^>]*aria-controls="annualSummaryPanel"[^>]*onclick="switchReportTab\('annualSummary'\)"/);
+    assert.match(template, /<script src="js\/reports\/extended\/reports-annual-summary\.js"(?: defer)?><\/script>/);
+    assert.match(html, /<script src="js\/reports\/extended\/reports-annual-summary\.js\?v=[a-f0-9]+"(?: defer)?><\/script>/);
+    assert.match(html, /data-report-nav="annualSummary"[^>]*aria-controls="annualSummaryPanel"[^>]*data-on="click" data-action="switchReportTab" data-args='\["annualSummary"\]'/);
     assert.match(html, /id="annualSummaryPreview"[^>]*aria-live="polite"/);
-    assert.match(html, /id="annualSummaryPrintBtn"[^>]*onclick="printAnnualSummaryReport\(\)"[^>]*disabled/);
+    assert.match(html, /id="annualSummaryPrintBtn"[^>]*data-on="click" data-action="printAnnualSummaryReport"[^>]*disabled/);
     assert.match(css, /\[data-report-nav="annualSummary"\] \{/);
     assert.match(css, /body\.print-annual-summary #tab-reports > :not\(#annualSummaryPanel\)/);
     assert.match(renderSource, /invalidateAnnualSummaryIfStale\(\)/);
@@ -253,9 +254,9 @@ test('annual summary renders grid, dashes for future months and totals row', () 
     assert.match(htmlOut, /—/, 'الأشهر القادمة تظهر بشرطات');
     const csv = api.annualSummaryCsvRows(report);
     assert.equal(csv.length, 14, 'ترويسة + 12 شهرًا + إجمالي');
-    assert.equal(JSON.stringify(csv[0]), JSON.stringify(['الشهر', 'المستحق', 'المحصل', 'نسبة التحصيل %', 'المصروفات', 'الصافي', 'المتبقي']));
+    assert.equal(JSON.stringify(csv[0]), JSON.stringify(['الشهر', 'المستحق', 'الاشتراكات المسدّدة', 'رصيد سابق محتسب', 'إجمالي المسدّد', 'نسبة التحصيل %', 'المصروفات', 'المسدّد − مصروفات', 'المتبقي']));
     const julCsv = csv.find(row => row[0] === 'يوليو 2024');
-    assert.equal(JSON.stringify(julCsv), JSON.stringify(['يوليو 2024', '', '', '', '', '', '']), 'صف الشهر القادم فارغ');
+    assert.equal(JSON.stringify(julCsv), JSON.stringify(['يوليو 2024', '', '', '', '', '', '', '', '']), 'صف الشهر القادم فارغ');
     assert.equal(JSON.stringify(csv[13][0]), JSON.stringify('إجمالي 2024'));
 });
 
@@ -320,4 +321,19 @@ test('without an explicit now the app clock decides past months', () => {
     const { api } = loadAnnual();
     const report = api.buildAnnualSummaryReport('2024');
     assert.equal(report.monthCount, 6, 'getCurrentMonth يونيو 2024: 6 أشهر محسوبة');
+});
+
+test('annual summary fails loudly when the prior-balance function is missing', () => {
+    const { api } = loadAnnual({ getPriorBalanceAmountForMonth: undefined });
+    assert.throws(() => api.buildAnnualSummaryReport('2024', new Date('2024-04-10T12:00:00')), /getPriorBalanceAmountForMonth is missing/);
+});
+
+test('annual summary marks months with no movement as idle (dashes) and says so in the header line', () => {
+    const { api } = loadAnnual({ residents: [], income: [] });
+    const report = api.buildAnnualSummaryReport('2024', new Date('2024-06-10T12:00:00'));
+    assert.ok(report.idleCount > 0, 'March to May have no payment, expense or adjustment');
+    const march = report.rows.find(row => row.key === '2024-03-01');
+    assert.equal(march.idle, true);
+    const htmlOut = api.renderAnnualSummaryHtml(report);
+    assert.match(htmlOut, /بلا حركة/);
 });

@@ -237,3 +237,4 @@ SELECT 'resident adjustment snapshot and entitlement tests passed' AS result;
 \ir partial-settlement.integration.sql
 \ir period-report-rpc.integration.sql
 \ir prior-balance.integration.sql
+\ir owner-pin-credentials.integration.sql

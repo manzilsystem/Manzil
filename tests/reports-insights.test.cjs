@@ -188,11 +188,11 @@ function makeClassList() {
 }
 
 test('payer behavior report is wired into the generated shell', () => {
-    assert.match(template, /<script src="js\/reports\/extended\/reports-insights\.js"><\/script>/);
-    assert.match(html, /<script src="js\/reports\/extended\/reports-insights\.js\?v=[a-f0-9]+"><\/script>/);
-    assert.match(html, /data-report-nav="paymentBehavior"[^>]*aria-controls="paymentBehaviorPanel"[^>]*onclick="switchReportTab\('paymentBehavior'\)"/);
+    assert.match(template, /<script src="js\/reports\/extended\/reports-insights\.js"(?: defer)?><\/script>/);
+    assert.match(html, /<script src="js\/reports\/extended\/reports-insights\.js\?v=[a-f0-9]+"(?: defer)?><\/script>/);
+    assert.match(html, /data-report-nav="paymentBehavior"[^>]*aria-controls="paymentBehaviorPanel"[^>]*data-on="click" data-action="switchReportTab" data-args='\["paymentBehavior"\]'/);
     assert.match(html, /id="paymentBehaviorPreview"[^>]*aria-live="polite"/);
-    assert.match(html, /id="paymentBehaviorPrintBtn"[^>]*onclick="printPayerBehaviorReport\(\)"[^>]*disabled/);
+    assert.match(html, /id="paymentBehaviorPrintBtn"[^>]*data-on="click" data-action="printPayerBehaviorReport"[^>]*disabled/);
     assert.match(css, /\[data-report-nav="paymentBehavior"\] \{/);
     assert.match(css, /body\.print-payment-behavior #tab-reports > :not\(#paymentBehaviorPanel\)/);
     assert.match(renderSource, /invalidateInsightsReportsIfStale\(\)/);
@@ -402,14 +402,14 @@ test('expense variance preview renders stats and table, then exports csv, excel,
     assert.equal(snapshot.monthKey, '2025-01-01');
     assert.match(elements.expenseVariancePreview.innerHTML, /تقرير انحراف المصروفات/);
     assert.match(elements.expenseVariancePreview.innerHTML, /صيانة/);
-    assert.match(elements.expenseVariancePreview.innerHTML, /ارتفاع 200%/);
+    assert.match(elements.expenseVariancePreview.innerHTML, /ارتفاع (200|٢٠٠)[%٪]/);
     assert.match(elements.expenseVariancePreview.innerHTML, /تصنيف جديد/);
     assert.equal(elements.expenseVariancePrintBtn.disabled, false);
     api.exportExpenseVarianceCsv();
     assert.equal(calls.downloads.length, 1);
     assert.equal(calls.downloads[0].filename, 'manzil_expense_variance_2025-01.csv');
     const header = [...calls.downloads[0].rows.find(row => row[0] === 'التصنيف')];
-    assert.deepEqual(header, ['التصنيف', 'قيود الشهر', 'مصروف الشهر', 'متوسط 6 أشهر', 'الانحراف', 'النسبة %', 'الحالة']);
+    assert.deepEqual(header, ['التصنيف', 'قيود الشهر', 'مصروف الشهر', 'المتوسط', 'الانحراف', 'النسبة %', 'الحالة']);
     const maintenance = [...calls.downloads[0].rows.find(row => row[0] === 'صيانة')];
     assert.deepEqual(maintenance.slice(1, 6), [1, 300, 100, 200, 200]);
     api.exportExpenseVarianceExcel();

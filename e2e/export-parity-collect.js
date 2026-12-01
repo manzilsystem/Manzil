@@ -29,7 +29,7 @@ async function collectOutputs(page) {
  await run('wa-receipt',async()=>{sendIncomeReceiptOnWhatsApp('i0')});
  await run('wa-assistant-arrears',async()=>{assistantShareArrearsWhatsApp()});
  await run('wa-notice',async()=>{applyNoticeTemplate('monthly_sub');res.noticeInput=document.getElementById('noticeInput').value;});
- await run('wa-bulk',async()=>{buildArrearsReminderMessages(buildArrearsReport()).forEach(m=>cap.push(['msg',decodeURIComponent(m.url.split('?text=')[1])]))});
+ await run('wa-bulk',async()=>{buildArrearsReport().residents.map(buildArrearsReminderMessage).filter(Boolean).forEach(m=>cap.push(['msg',decodeURIComponent(m.url.split('?text=')[1])]))});
  let blob='';const OB=window.Blob;window.Blob=class{constructor(parts,o){blob+=parts.join('');}};URL.createObjectURL=()=>'blob:x';URL.revokeObjectURL=()=>{};window.setTimeout=(f)=>0;
  await run('backup',async()=>{exportJSON();});window.Blob=OB;res.backup_blob=blob;
 

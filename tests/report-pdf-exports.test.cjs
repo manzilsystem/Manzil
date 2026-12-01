@@ -56,9 +56,9 @@ test('each report actions group offers print, PDF and CSV buttons', () => {
         ['adjustmentsReportPrintBtn', 'adjustmentsReportPdfBtn', 'adjustmentsReportExportBtn']
     ];
     groups.forEach(([print, pdf, csv]) => {
-        assert.match(reportTab, new RegExp(`id="${print}"[^>]*onclick="print[A-Za-z]+Report\\(\\)"[^>]*disabled`));
-        assert.match(reportTab, new RegExp(`id="${pdf}"[^>]*onclick="export[A-Za-z]+ReportPdf\\(\\)"[^>]*disabled`));
-        assert.match(reportTab, new RegExp(`id="${csv}"[^>]*onclick="export[A-Za-z]+ReportCsv\\(\\)"[^>]*disabled`));
+        assert.match(reportTab, new RegExp(`id="${print}"[^>]*data-action="print[A-Za-z]+Report"[^>]*disabled`));
+        assert.match(reportTab, new RegExp(`id="${pdf}"[^>]*data-action="export[A-Za-z]+ReportPdf"[^>]*disabled`));
+        assert.match(reportTab, new RegExp(`id="${csv}"[^>]*data-action="export[A-Za-z]+ReportCsv"[^>]*disabled`));
     });
 });
 

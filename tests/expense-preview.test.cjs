@@ -13,7 +13,7 @@ test('expense form provides a live review of all fields before saving', () => {
     }
     for (const handler of ['expenseTitle', 'expenseAmount', 'expenseCategory', 'expenseMonth', 'expenseNotes']) {
         const element = html.slice(html.indexOf(`id="${handler}"`), html.indexOf('>', html.indexOf(`id="${handler}"`)) + 1);
-        assert.match(element, /(?:oninput|onchange)="previewExpense\(\)"/);
+        assert.match(element, /(?:data-on="input"|data-on="change") data-action="previewExpense"/);
     }
     assert.match(crud, /function previewExpense\(\)/);
     assert.match(crud, /summary\.textContent = `معاينة المصروف/);
@@ -33,7 +33,7 @@ test('expense records can be edited and the previous account amount is credited 
     assert.match(crud, /function openExpenseEditModal\(id\)/);
     assert.match(crud, /state\.expenses = state\.expenses\.map\(item => item\.id === editingExpenseId/);
     assert.match(crud, /getCashAccountBalance\(cashAccountCode\) \+\s*\(existingExpense && \(existingExpense\.cashAccountCode \|\| 'main'\) === cashAccountCode/);
-    assert.match(html, /onclick="openExpenseModal\(\)"/);
+    assert.match(html, /data-on="click" data-action="openExpenseModal"/);
     assert.match(crud, /تعديل المصروف/);
 });
 
@@ -45,7 +45,7 @@ test('expense preview shows the month spending already taken from the selected f
 
 test('expense over the main vault requires an explicit confirmation recorded in the audit log', () => {
     assert.match(html, /id="expenseOverdraftRow"[\s\S]*?class="hidden/);
-    assert.match(html, /id="expenseOverdraftConfirm"[\s\S]*?onchange="previewExpense\(\)"/);
+    assert.match(html, /id="expenseOverdraftConfirm"[\s\S]*?data-on="change" data-action="previewExpense"/);
     assert.match(html, /id="expenseOverdraftConfirm"[\s\S]*?تأكيدًا صريحًا|سيُسجَّل هذا التأكيد في سجل التدقيق/);
     assert.match(crud, /function resetExpenseOverdraft\(\)/);
     assert.match(crud, /const mainOverdraft = cashAccountCode === 'main' && Number\.isFinite\(amount\) && balanceAfter < -0\.000001/);

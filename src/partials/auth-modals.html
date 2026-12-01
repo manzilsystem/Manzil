@@ -1,10 +1,10 @@
     <!-- Secure sign-in and owner PIN onboarding -->
-    <div id="pinLockModal" role="dialog" aria-modal="true" aria-labelledby="pinLockTitle" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
+    <div id="pinLockModal" role="dialog" aria-modal="true" aria-labelledby="pinLockTitle" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-4 hidden" inert>
         <div class="auth-shell app-card rounded-3xl shadow-2xl border">
             <aside class="auth-brand-panel" aria-label="عن نظام Manzil">
                 <div class="auth-brand-head">
                     <div class="auth-logo-frame manzil-full-logo" role="img" aria-label="شعار منزل | Manzil">
-                        <img src="icons/manzil-brand.png" alt="" aria-hidden="true" width="768" height="768" decoding="async">
+                        <img src="icons/manzil-brand.webp" alt="" aria-hidden="true" width="512" height="512" decoding="async">
                     </div>
                     <div class="auth-brand-copy">
                         <p class="auth-brand-overline">منظومة إدارة العقارات</p>
@@ -32,11 +32,11 @@
                 </div>
                 <div class="auth-section-label">اختر نوع الحساب</div>
                 <div role="group" aria-label="نوع الحساب" class="auth-mode-grid">
-                    <button id="loginModeManager" type="button" aria-pressed="true" onclick="setLoginMode('manager')" class="auth-mode-button"><i class="fa-solid fa-building-user" aria-hidden="true"></i> مدير المبنى</button>
-                    <button id="loginModeOwner" type="button" aria-pressed="false" onclick="setLoginMode('owner')" class="auth-mode-button"><i class="fa-solid fa-house-user" aria-hidden="true"></i> مالك الشقة</button>
+                    <button id="loginModeManager" type="button" aria-pressed="true" data-on="click" data-action="setLoginMode" data-args='["manager"]' class="auth-mode-button"><i class="fa-solid fa-building-user" aria-hidden="true"></i> مدير المبنى</button>
+                    <button id="loginModeOwner" type="button" aria-pressed="false" data-on="click" data-action="setLoginMode" data-args='["owner"]' class="auth-mode-button"><i class="fa-solid fa-house-user" aria-hidden="true"></i> مالك الشقة</button>
                 </div>
                 <p id="pinErrorMsg" class="text-sm text-rose-400 mt-3 hidden font-bold" role="alert"></p>
-                <form onsubmit="submitSupabaseLogin(event)" class="auth-login-form">
+                <form data-on="submit" data-action="submitSupabaseLogin" data-pass="event" class="auth-login-form">
                     <div class="auth-field">
                         <label id="authIdentifierLabel" for="authIdentifier">البريد الإلكتروني للمدير</label>
                         <input type="text" id="authIdentifier" autocomplete="username" required placeholder="name@example.com" aria-label="البريد الإلكتروني للمدير" inputmode="email" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
@@ -47,15 +47,15 @@
                     </div>
                     <button type="submit" class="auth-submit">تسجيل الدخول</button>
                 </form>
-                <button id="managerRecoveryBtn" type="button" onclick="requestManagerPasswordReset()" class="auth-link-button mt-3 hidden">نسيت كلمة مرور المدير؟ أرسل رابط استعادة إلى البريد</button>
-                <button id="managerSignupLink" type="button" onclick="openManagerSignup()" class="auth-link-button mt-3">مدير جديد؟ سجّل مبناك</button>
+                <button id="managerRecoveryBtn" type="button" data-on="click" data-action="requestManagerPasswordReset" class="auth-link-button mt-3 hidden">نسيت كلمة مرور المدير؟ أرسل رابط استعادة إلى البريد</button>
+                <button id="managerSignupLink" type="button" data-on="click" data-action="openManagerSignup" class="auth-link-button mt-3">مدير جديد؟ سجّل مبناك</button>
                 <details id="ownerLoginHelp" class="auth-owner-help hidden mt-5 p-4 rounded-2xl border" aria-labelledby="ownerPinHelpTitle">
                     <summary id="ownerPinHelpTitle" class="cursor-pointer list-none text-sm font-black"><i class="fa-solid fa-key ml-1 text-amber-300" aria-hidden="true"></i> مالك الشقة ولا تملك PIN؟ <i class="fa-solid fa-chevron-down mr-1 text-[10px] text-slate-400" aria-hidden="true"></i></summary>
                     <p class="text-xs leading-6 mt-3">حساب المالك لا يُنشأ من شاشة الدخول؛ يجب أن يرتبط بالشقة الصحيحة. اطلب من مدير المبنى تسجيل رقم جوالك في بيانات الشقة ثم اختيار «حفظ الشقة وإنشاء / إعادة ضبط PIN المالك».</p>
                     <p class="text-xs leading-6 mt-2">الرمز المؤقت 8 أرقام. بعد أول دخول، اختر PIN دائمًا من 6 أرقام. إذا لم يصلك الرمز، تواصل مع مدير المبنى.</p>
                     <label for="ownerApartmentRequestNumber" class="block text-xs font-bold mt-3">رقم الشقة (لرسالة واتساب فقط)</label>
                     <input type="text" id="ownerApartmentRequestNumber" maxlength="30" autocomplete="off" placeholder="اكتب رقم شقتك" aria-label="رقم الشقة لرسالة واتساب فقط" class="w-full app-input border rounded-xl px-3 py-2.5 mt-2 text-sm" dir="auto">
-                    <button type="button" onclick="requestOwnerPinOnWhatsApp()" class="auth-whatsapp-button mt-3"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i> اطلب الرقم السري عبر واتساب</button>
+                    <button type="button" data-on="click" data-action="requestOwnerPinOnWhatsApp" class="auth-whatsapp-button mt-3"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i> اطلب الرقم السري عبر واتساب</button>
                     <p class="auth-help-note mt-2">يفتح الزر رسالة جاهزة إلى الإدارة فقط؛ لا يتم إرسال PIN تلقائيًا ولا يُنصح بمشاركته في مجموعة.</p>
                     <p id="pinRequestNotice" class="hidden text-xs text-emerald-300 leading-6 mt-2" role="status" aria-live="polite">تم تجهيز طلبك في واتساب. اضغط «إرسال» لإبلاغ مدير المبنى، وسيُراجع طلبك ويرسل لك الرقم السري في أقرب وقت.</p>
                 </details>
@@ -64,8 +64,8 @@
         </div>
     </div>
 
-    <div id="passwordRecoveryModal" role="dialog" aria-modal="true" aria-labelledby="passwordRecoveryTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[80] hidden items-center justify-center p-4">
-        <form onsubmit="submitPasswordRecovery(event)" class="app-card border w-full max-w-sm rounded-3xl shadow-2xl p-6 space-y-4">
+    <div id="passwordRecoveryModal" role="dialog" aria-modal="true" aria-labelledby="passwordRecoveryTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[80] hidden items-center justify-center p-4" inert>
+        <form data-on="submit" data-action="submitPasswordRecovery" data-pass="event" class="app-card border w-full max-w-sm rounded-3xl shadow-2xl p-6 space-y-4">
             <div class="text-center space-y-2">
                 <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-500/15 text-indigo-300 flex items-center justify-center"><i class="fa-solid fa-shield-keyhole"></i></div>
                 <h2 id="passwordRecoveryTitle" class="text-lg font-black">تعيين كلمة مرور جديدة</h2>
@@ -75,12 +75,12 @@
             <label class="settings-field" for="recoveryConfirmPassword"><span>تأكيد كلمة المرور</span><input id="recoveryConfirmPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" required class="w-full app-input border rounded-xl px-3 py-3 text-left" dir="ltr"></label>
             <p id="passwordRecoveryError" class="hidden text-xs text-rose-400" role="alert" aria-live="polite"></p>
             <button id="passwordRecoverySubmit" type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-xl font-bold">حفظ كلمة المرور</button>
-            <button type="button" onclick="cancelPasswordRecovery()" class="w-full app-input border rounded-xl py-3 text-sm font-bold text-slate-300">إلغاء والعودة لتسجيل الدخول</button>
+            <button type="button" data-on="click" data-action="cancelPasswordRecovery" class="w-full app-input border rounded-xl py-3 text-sm font-bold text-slate-300">إلغاء والعودة لتسجيل الدخول</button>
         </form>
     </div>
 
-    <div id="ownerPinChangeModal" role="dialog" aria-modal="true" aria-labelledby="ownerPinChangeTitle" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[60] hidden items-center justify-center p-4">
-        <form onsubmit="submitFirstOwnerPinChange(event)" class="app-card w-full max-w-sm rounded-3xl shadow-2xl p-6 text-center space-y-4 border">
+    <div id="ownerPinChangeModal" role="dialog" aria-modal="true" aria-labelledby="ownerPinChangeTitle" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[60] hidden items-center justify-center p-4" aria-hidden="true" inert>
+        <form data-on="submit" data-action="submitFirstOwnerPinChange" data-pass="event" class="app-card w-full max-w-sm rounded-3xl shadow-2xl p-6 text-center space-y-4 border">
             <div class="w-14 h-14 bg-amber-500/20 text-amber-400 rounded-2xl mx-auto flex items-center justify-center text-xl"><i class="fa-solid fa-key"></i></div>
             <h3 id="ownerPinChangeTitle" class="text-lg font-black">غيّر الرمز المؤقت</h3>
             <p class="text-xs text-slate-400">أدخل PIN الحالي (6 أرقام للحسابات الحالية أو 8 أرقام إذا كان مؤقتًا)، ثم اختر PIN جديدًا من 6 أرقام ولا تشاركه مع أحد.</p>
@@ -92,19 +92,19 @@
         </form>
     </div>
 
-    <div id="ownerTempPinModal" role="dialog" aria-modal="true" aria-labelledby="ownerTempPinTitle" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[60] hidden items-center justify-center p-4">
+    <div id="ownerTempPinModal" role="dialog" aria-modal="true" aria-labelledby="ownerTempPinTitle" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[60] hidden items-center justify-center p-4" aria-hidden="true" inert>
         <div class="app-card w-full max-w-sm rounded-3xl shadow-2xl p-6 text-center space-y-4 border">
             <h3 id="ownerTempPinTitle" class="text-lg font-black">رمز الدخول المؤقت</h3>
             <p id="ownerTempPinPhone" class="text-xs text-slate-400"></p>
             <input id="ownerTempPinValue" readonly aria-label="PIN مؤقت للمالك" class="w-full app-input border rounded-2xl px-3 py-4 text-center text-3xl tracking-[0.6em] font-black" dir="ltr">
             <p class="text-xs text-amber-300">سيفتح واتساب على رقم المالك المسجل برسالة خاصة. راجع الرقم والرسالة ثم اضغط «إرسال». لا ترسله في مجموعة؛ سيُطلب من المالك تغييره عند أول دخول.</p>
-            <button type="button" onclick="sendOwnerTempPinOnWhatsApp()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-2xl"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i> إرسال للمالك عبر واتساب</button>
-            <button type="button" onclick="copyOwnerTempPin()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-2xl">نسخ الرمز</button>
-            <button type="button" onclick="closeOwnerTempPinModal()" class="w-full app-input border font-bold py-3 rounded-2xl">إغلاق</button>
+            <button type="button" data-on="click" data-action="sendOwnerTempPinOnWhatsApp" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-2xl"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i> إرسال للمالك عبر واتساب</button>
+            <button type="button" data-on="click" data-action="copyOwnerTempPin" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-2xl">نسخ الرمز</button>
+            <button type="button" data-on="click" data-action="closeOwnerTempPinModal" class="w-full app-input border font-bold py-3 rounded-2xl">إغلاق</button>
         </div>
     </div>
 
-    <div id="buildingContextModal" role="dialog" aria-modal="true" aria-labelledby="buildingContextTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[70] hidden items-center justify-center p-4">
+    <div id="buildingContextModal" role="dialog" aria-modal="true" aria-labelledby="buildingContextTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[70] hidden items-center justify-center p-4" inert>
         <section class="app-card border w-full max-w-md rounded-3xl shadow-2xl p-6 space-y-4">
             <div class="text-center space-y-2">
                 <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-500/15 text-indigo-300 flex items-center justify-center"><i class="fa-solid fa-building"></i></div>
@@ -113,16 +113,16 @@
             </div>
             <label for="buildingContextSelect" class="block text-xs font-bold">المبنى والدور</label>
             <select id="buildingContextSelect" class="w-full app-input border rounded-xl px-3 py-3 text-sm focus:outline-none focus:border-indigo-500"></select>
-            <button type="button" onclick="confirmBuildingSelection()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-xl text-sm font-bold">متابعة بهذا المبنى</button>
+            <button type="button" data-on="click" data-action="confirmBuildingSelection" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-xl text-sm font-bold">متابعة بهذا المبنى</button>
         </section>
     </div>
 
-    <div id="managerSignupModal" role="dialog" aria-modal="true" aria-labelledby="managerSignupTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[70] hidden items-center justify-center p-3">
+    <div id="managerSignupModal" role="dialog" aria-modal="true" aria-labelledby="managerSignupTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[70] hidden items-center justify-center p-3" inert>
         <div class="app-card border w-full max-w-sm rounded-3xl shadow-2xl p-4 space-y-3 max-h-[94vh] overflow-y-auto">
             <h2 id="managerSignupTitle" class="text-base font-black text-center">سجّل كمدير في منزل</h2>
             <p class="text-xs text-slate-400 text-center">بعد التسجيل حسابك بيفضل مجمّد لحد ما مدير موجود يفعّله ويضمّك لمبناه.</p>
             <p id="managerSignupMessage" class="hidden text-xs font-bold text-center leading-6" role="alert" aria-live="polite"></p>
-            <form id="managerSignupForm" onsubmit="submitManagerSignup(event)" class="space-y-2" novalidate>
+            <form id="managerSignupForm" data-on="submit" data-action="submitManagerSignup" data-pass="event" class="space-y-2" novalidate>
                 <div><label for="signupFullName" class="block text-xs font-bold text-slate-300 mb-1">الاسم</label>
                 <input id="signupFullName" type="text" autocomplete="name" maxlength="80" aria-label="الاسم" placeholder="الاسم" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm"></div>
                 <div><label for="signupEmail" class="block text-xs font-bold text-slate-300 mb-1">البريد الإلكتروني</label>
@@ -136,6 +136,6 @@
                 <p class="text-xs text-slate-400 text-center leading-6">بعد ما مدير موجود يفعّل حسابك، هتقدر تدخل وتشتغل على المبنى.</p>
                 <button id="managerSignupSubmit" type="submit" class="w-full min-h-11 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-sm font-bold">إرسال الطلب</button>
             </form>
-            <button type="button" onclick="closeManagerSignup()" class="w-full min-h-11 app-input border rounded-2xl text-sm font-bold text-slate-300">رجوع لتسجيل الدخول</button>
+            <button type="button" data-on="click" data-action="closeManagerSignup" class="w-full min-h-11 app-input border rounded-2xl text-sm font-bold text-slate-300">رجوع لتسجيل الدخول</button>
         </div>
     </div>

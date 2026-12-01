@@ -136,7 +136,7 @@ test('full database backup download is restricted to global managers and a serve
 
 test('full backup download UI verifies the SHA-256 digest before saving the file', () => {
     assert.match(html, /id="backupDownloadButton"/);
-    assert.match(html, /onclick="downloadDatabaseBackup\(\)"/);
+    assert.match(html, /data-on="click" data-action="downloadDatabaseBackup"/);
     assert.match(ui, /backupDownloadAllowed = !cached && data\.canDownload === true/);
     assert.match(ui, /crypto\.subtle\.digest\('SHA-256'/);
     assert.match(ui, /actualSha !== expectedSha\.toLowerCase\(\)/);

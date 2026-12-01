@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 const { loadShell } = require('./helpers');
 
 // Runs only in the 1024 and 1280 Chromium projects (see playwright.config.js).
-const REPORTS = ['landlord', 'period', 'cashflow', 'expenses', 'expenseVariance', 'paymentMethods', 'collectionCurve', 'annualSummary', 'cashForecast', 'statement', 'apartments', 'arrears', 'paymentBehavior', 'adjustments', 'monthlyClose', 'audit'];
+const REPORTS = ['landlord', 'period', 'cashflow', 'expenses', 'expenseVariance', 'paymentMethods', 'collectionCurve', 'annualSummary', 'cashForecast', 'statement', 'ownerStatements', 'apartments', 'arrears', 'paymentBehavior', 'adjustments', 'monthlyClose', 'audit'];
 const TABS = ['dashboard', 'income', 'cashbox', 'expenses', 'residents', 'reports'];
 const THEMES = ['dark', 'light'];
 

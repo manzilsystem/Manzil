@@ -298,7 +298,7 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
         ${priorTotalsHtml}<div class="total"><span>${priorRows.length ? 'المستلم نقداً' : 'إجمالي المبلغ المستلم'}</span><span>${fmtNum(receipt.totalAmount)} ج.م</span></div>
         <footer>${esc(thankYou)}<br>${sourceText}</footer>
         </td></tr></tbody></table>
-        <div class="actions"><button type="button" onclick="window.print()">طباعة / حفظ PDF</button></div>
+        <div class="actions"><button type="button" id="receiptPrintButton">طباعة / حفظ PDF</button></div>
     </main>
 </body>
 </html>`;
@@ -314,6 +314,7 @@ function openReceiptPrintWindow(receipt, resident, source = 'owner') {
         printWindow.document.open();
         printWindow.document.write(buildReceiptDocument(receipt, resident, source));
         printWindow.document.close();
+        printWindow.document.getElementById('receiptPrintButton')?.addEventListener('click', () => { try { printWindow.print(); } catch {} });
         printWindow.opener = null;
         printWindow.focus();
         setTimeout(() => {
@@ -363,6 +364,10 @@ function contactOwnerManager() {
 
 
 /** يفتح واتساب للمدير برسالة جاهزة تبلّغ بدفعة (المبلغ والشهر)، والمدير يسجّلها بعد التأكد. */
+function reportOwnerPaymentFromButton(button) {
+    reportOwnerPayment(button.dataset.amount, button.dataset.month);
+}
+
 function reportOwnerPayment(amountValue, monthValue) {
     if (currentUserRole !== 'owner' || !activeSession || !activeBuildingId || !currentResidentId) return;
     const phone = getOwnerManagerWhatsAppPhone();
@@ -826,7 +831,7 @@ function renderOwnerPortal() {
                 <div class="mt-3 pt-3 border-t border-slate-700/50 space-y-3">
                     <div class="grid grid-cols-2 gap-2 text-xs">
                         <div><span class="text-slate-500">العمارة</span><p class="font-bold mt-1">${esc(state.buildingName || '—')}</p></div>
-                        <div><span class="text-slate-500">الشقة</span><p class="font-bold mt-1">${esc(resident.apartmentNumber || '—')}</p></div>
+                        <div><span class="text-slate-500">الشقة</span><p class="font-bold mt-1">${esc(resident.apartmentNumber ? toArabicDigits(resident.apartmentNumber) : '—')}</p></div>
                         <div><span class="text-slate-500">صاحب الإيصال</span><p class="font-bold mt-1">${esc(resident.name || '—')}</p></div>
                         <div><span class="text-slate-500">طريقة الدفع</span><p class="font-bold mt-1">${esc(getIncomePaymentMethodLabel(receipt.paymentMethod))}</p></div>
                         <div><span class="text-slate-500">الغرض</span><p class="font-bold mt-1">${esc(receipt.purposeSummary)}</p></div>
@@ -839,7 +844,7 @@ function renderOwnerPortal() {
                         ${allocationRows}
                     </div>
                     <p class="text-xs text-slate-500">${esc(typeof getReceiptThankYouMessage === 'function' ? getReceiptThankYouMessage() : 'تم تسجيل عملية السداد بنجاح.')}</p>
-                    <button type="button" onclick="printOwnerReceipt(${esc(JSON.stringify(String(receipt.id)))})" class="w-full min-h-11 border border-indigo-500/30 text-indigo-300 rounded-xl px-3 py-2.5 text-xs font-bold"><i class="fa-solid fa-print ml-1"></i> طباعة الإيصال / حفظ PDF</button>
+                    <button type="button" data-on="click" data-action="printOwnerReceipt" data-args='${esc(JSON.stringify([String(receipt.id)]))}' class="w-full min-h-11 border border-indigo-500/30 text-indigo-300 rounded-xl px-3 py-2.5 text-xs font-bold"><i class="fa-solid fa-print ml-1"></i> طباعة الإيصال / حفظ PDF</button>
                 </div>
             </details>`;
     }).join('') : '<p class="text-xs text-slate-500 text-center py-3">لا توجد إيصالات مسجلة لهذا الحساب حتى الآن.</p>';
@@ -878,7 +883,7 @@ function renderOwnerPortal() {
             <div class="min-w-0"><p class="text-xs text-slate-500">مدير العمارة</p><p class="text-sm font-bold mt-0.5 break-words">${esc(state.managerName || 'مدير العمارة')}</p><p class="text-xs text-slate-500 mt-0.5" dir="ltr">${esc(managerPhone)}</p></div>
             <div class="flex gap-2 shrink-0">
                 <a href="tel:${esc(managerPhoneTel)}" class="inline-flex items-center justify-center min-h-11 px-3 rounded-xl border border-slate-600 text-xs font-bold"><i class="fa-solid fa-phone ml-1" aria-hidden="true"></i> اتصال</a>
-                <button type="button" onclick="contactOwnerManager()" class="min-h-11 px-3 rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i> واتساب</button>
+                <button type="button" data-on="click" data-action="contactOwnerManager" class="min-h-11 px-3 rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i> واتساب</button>
             </div>
         </div>`
         : '<p class="border-t border-slate-700/40 pt-3 text-xs text-slate-500">رقم تواصل المدير غير مسجل. اطلب من الإدارة تحديث رقم الهاتف في بيانات العمارة.</p>';
@@ -892,13 +897,13 @@ function renderOwnerPortal() {
     const renderOwnerNotificationRow = notification => `
         <article class="app-input border rounded-2xl p-3 space-y-2 ${notification.readAt ? 'owner-notification-read' : ''}">
             <div class="flex items-start justify-between gap-3">
-                <p class="text-xs font-bold">${esc(notification.title)}</p>
+                <p class="text-xs font-bold">${esc(toArabicDigits(notification.title))}</p>
                 ${notification.readAt ? '<span class="text-xs text-slate-500">مقروء</span>' : '<span class="text-xs text-indigo-300 font-bold">جديد</span>'}
             </div>
-            <p class="text-xs leading-relaxed whitespace-pre-line">${esc(notification.body)}</p>
+            <p class="text-xs leading-relaxed whitespace-pre-line">${esc(toArabicDigits(notification.body))}</p>
             <div class="flex items-center justify-between gap-2">
                 <span class="text-xs text-slate-500">${ownerPortalDate(notification.createdAt)}</span>
-                ${notification.readAt ? '' : `<button type="button" onclick="markOwnerNotificationRead('${esc(notification.id)}')" class="owner-notice-btn min-h-11">تحديد كمقروء</button>`}
+                ${notification.readAt ? '' : `<button type="button" data-on="click" data-action="markOwnerNotificationRead" data-args='${esc(JSON.stringify([String(notification.id)]))}' class="owner-notice-btn min-h-11">تحديد كمقروء</button>`}
             </div>
         </article>`;
     const readOwnerNotifications = ownerNotifications.filter(notification => notification.readAt);
@@ -919,7 +924,7 @@ function renderOwnerPortal() {
             <div class="space-y-1">
                 <p class="text-xs font-bold text-indigo-400">بوابة المالك • قراءة فقط</p>
                 <h2 id="ownerPortalTitle" class="text-xl font-black">أهلاً ${esc(resident.name)}</h2>
-                <p class="text-xs text-slate-400">الشقة ${esc(resident.apartmentNumber)}${state.buildingName ? ` • ${esc(state.buildingName)}` : ''}</p>
+                <p class="text-xs text-slate-400">${[resident.apartmentNumber ? 'الشقة ' + toArabicDigits(resident.apartmentNumber) : '', state.buildingName || ''].filter(Boolean).map(esc).join(' • ')}</p>
             </div>
             ${managerContact}
         </div>
@@ -945,7 +950,7 @@ function renderOwnerPortal() {
                     <h3 id="ownerNotificationsTitle" class="font-black text-base">إشعارات حسابك</h3>
                     <p class="text-xs text-slate-500 mt-1">${ownerCountLabel(unreadNotifications.length, { zero: ownerNotifications.length ? 'كل الإشعارات مقروءة' : 'لا توجد إشعارات بعد', one: 'إشعار واحد غير مقروء', two: 'إشعاران غير مقروءان', few: 'إشعارات غير مقروءة', many: 'إشعار غير مقروء' })}</p>
                 </div>
-                ${unreadNotifications.length ? '<button type="button" onclick="markAllOwnerNotificationsRead()" class="owner-notice-btn min-h-11">قراءة الكل</button>' : ''}
+                ${unreadNotifications.length ? '<button type="button" data-on="click" data-action="markAllOwnerNotificationsRead" class="owner-notice-btn min-h-11">قراءة الكل</button>' : ''}
             </div>
             ${typeof installCardHtml === 'function' ? installCardHtml() : ''}
             ${typeof pushControlHtml === 'function' ? pushControlHtml() : ''}
@@ -960,7 +965,7 @@ function renderOwnerPortal() {
                 <summary class="cursor-pointer list-none flex items-center justify-between gap-3 min-h-11 text-xs font-bold text-indigo-300"><span>طرق الدفع المتاحة</span><i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i></summary>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 pt-2">${paymentInstructionsHtml}</div>
             </details>
-            ${managerPhoneTel ? `<button type="button" onclick="reportOwnerPayment(this.dataset.amount, this.dataset.month)" data-amount="${esc(String(remainingThisMonth > 0 ? remainingThisMonth : (debt.totalDebt > 0 ? debt.totalDebt : 0)))}" data-month="${esc(month)}" class="w-full min-h-11 bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 rounded-xl px-3 py-2.5 text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i> بلّغ عن دفعة للمدير</button>` : ''}
+            ${managerPhoneTel ? `<button type="button" data-on="click" data-action="reportOwnerPaymentFromButton" data-pass="element" data-amount="${esc(String(remainingThisMonth > 0 ? remainingThisMonth : (debt.totalDebt > 0 ? debt.totalDebt : 0)))}" data-month="${esc(month)}" class="w-full min-h-11 bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 rounded-xl px-3 py-2.5 text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i> بلّغ عن دفعة للمدير</button>` : ''}
         </section>
         <section class="app-card border rounded-3xl p-4 sm:p-5 space-y-3" aria-labelledby="ownerNoticesTitle">
             <h3 id="ownerNoticesTitle" class="font-black text-base">إعلانات العمارة</h3>
@@ -1070,8 +1075,8 @@ function renderOwnerNotificationsMenu() {
         ? `<p class="text-xs text-slate-300 font-bold text-center py-2">${unread === 1 ? 'إشعار واحد غير مقروء' : unread === 2 ? 'إشعاران غير مقروءان' : fmtNum(unread) + ' إشعارات غير مقروءة'}</p>`
         : `<p class="text-xs text-slate-500 text-center py-2">${list.length ? 'كل الإشعارات مقروءة' : 'لا توجد إشعارات بعد'}</p>`;
     menu.innerHTML = `${summary}<div class="owner-bell-actions">`
-        + (unread ? '<button type="button" class="app-input border" onclick="markAllOwnerNotificationsRead()">تحديد الكل كمقروء</button>' : '')
-        + '<button type="button" class="app-input border" onclick="openOwnerNotificationsFromBell()">عرض الإشعارات</button></div>';
+        + (unread ? '<button type="button" class="app-input border" data-on="click" data-action="markAllOwnerNotificationsRead">تحديد الكل كمقروء</button>' : '')
+        + '<button type="button" class="app-input border" data-on="click" data-action="openOwnerNotificationsFromBell">عرض الإشعارات</button></div>';
 }
 
 function toggleOwnerNotificationsMenu(force) {
@@ -1157,23 +1162,23 @@ function renderManagerNotifications() {
     const unreadList = list.filter(notification => !notification.readAt);
     const readList = list.filter(notification => notification.readAt);
     const renderManagerNotificationRow = notification => `
-            <button type="button" class="manager-notification-row block w-full text-right ${notification.readAt ? 'is-read' : ''}" onclick="openManagerNotification('${esc(notification.id)}')">
+            <button type="button" class="manager-notification-row block w-full text-right ${notification.readAt ? 'is-read' : ''}" data-on="click" data-action="openManagerNotification" data-args='${esc(JSON.stringify([String(notification.id)]))}'>
                 <span class="flex items-start justify-between gap-2">
-                    <span class="text-xs font-bold">${esc(notification.title)}</span>
+                    <span class="text-xs font-bold">${esc(toArabicDigits(notification.title))}</span>
                     ${notification.readAt ? '' : '<span class="text-xs text-indigo-300 font-bold shrink-0">جديد</span>'}
                 </span>
-                <span class="block text-xs text-slate-400 mt-1 whitespace-pre-line">${esc(notification.body)}</span>
+                <span class="block text-xs text-slate-400 mt-1 whitespace-pre-line">${esc(toArabicDigits(notification.body))}</span>
                 <span class="block text-xs text-slate-500 mt-1">${ownerPortalDate(notification.createdAt)}</span>
             </button>`;
     menu.innerHTML = `
         <div class="flex items-center justify-between gap-3 px-1 pb-2">
             <span class="text-xs font-bold">الإشعارات${unread ? ` · ${fmtNum(unread)} جديد` : ''}</span>
-            ${unread ? '<button type="button" onclick="markAllManagerNotificationsRead()" class="text-xs text-indigo-300 font-bold">قراءة الكل</button>' : ''}
+            ${unread ? '<button type="button" data-on="click" data-action="markAllManagerNotificationsRead" class="text-xs text-indigo-300 font-bold">قراءة الكل</button>' : ''}
         </div>
         ${typeof pushControlHtml === 'function' ? pushControlHtml() : ''}
         ${unreadList.map(renderManagerNotificationRow).join('') || '<p class="text-xs text-slate-500 text-center py-3">لا توجد إشعارات جديدة.</p>'}
         ${readList.length ? `
-            <button type="button" class="manager-notifications-earlier-toggle" onclick="toggleManagerEarlierNotifications()" aria-expanded="${managerShowEarlierNotifications}">
+            <button type="button" class="manager-notifications-earlier-toggle" data-on="click" data-action="toggleManagerEarlierNotifications" aria-expanded="${managerShowEarlierNotifications}">
                 إشعارات سابقة (${fmtNum(readList.length)}) <i class="fa-solid ${managerShowEarlierNotifications ? 'fa-chevron-up' : 'fa-chevron-down'}" aria-hidden="true"></i>
             </button>
             ${managerShowEarlierNotifications ? readList.slice(0, 20).map(renderManagerNotificationRow).join('') : ''}` : ''}`;

@@ -33,7 +33,7 @@ test('settings use responsive cards and full-page section navigation', () => {
     }
     assert.match(html, /id="settingsOverview"/);
     assert.match(html, /id="settingsSectionToolbar"/);
-    assert.ok(html.includes('onclick="showSettingsOverview()"'));
+    assert.ok(html.includes('data-on="click" data-action="showSettingsOverview"'));
     assert.match(html, /id="settingsSaveButton"/);
     assert.ok(html.includes('settings-shell'), 'settings workspace keeps its dedicated shell');
     assert.ok(html.includes('id="settingsLayout"'), 'settings workspace exposes its view state');
@@ -164,8 +164,8 @@ test('receipt and reminder templates synchronize through building settings', () 
 
 
 test('settings cards open a full-page section and return to the overview', () => {
-    assert.ok(html.includes("onclick=\"switchSettingsTab('payments')\""));
-    assert.ok(html.includes('onclick="showSettingsOverview()"'));
+    assert.ok(html.includes('data-action="switchSettingsTab" data-args=\'["payments"]\''));
+    assert.ok(html.includes('data-on="click" data-action="showSettingsOverview"'));
     assert.ok(settings.includes("document.getElementById('settingsOverview')?.classList.add('hidden')"));
     assert.ok(settings.includes("document.getElementById('settingsSectionToolbar')?.classList.remove('hidden')"));
     assert.ok(settings.includes("document.getElementById('settingsSaveButton')?.classList.remove('hidden')"));
@@ -215,7 +215,7 @@ test('settings header uses the original Manzil app identity and unified visual s
 test('appearance settings preview the original Manzil wordmark and app icon', () => {
     const appearance = html.slice(html.indexOf('id="settings-panel-appearance"'), html.indexOf('id="settings-panel-backup"'));
     assert.match(appearance, /settings-brand-preview/);
-    assert.match(appearance, /src="icons\/manzil-brand\.png\?v=/);
+    assert.match(appearance, /src="icons\/manzil-brand\.webp\?v=/);
     assert.match(appearance, /src="icons\/manzil-logo\.png\?v=/);
     assert.match(appearance, /الشعار الرئيسي/);
     assert.match(appearance, /أيقونة التطبيق/);

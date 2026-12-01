@@ -37,8 +37,8 @@ function renderAuditLog(options) {
     const remaining = filtered.length - visible.length;
     const rows = visible.map(entry => [
         esc(formatDate(entry.date)), esc(entry.actorName || 'المدير'),
-        '<strong class="sheet-label">' + esc(entry.action) + '</strong>',
-        esc(entry.details || '—')
+        '<strong class="sheet-label">' + esc(toArabicDigits(entry.action)) + '</strong>',
+        esc(toArabicDigits(entry.details || '—'))
     ]);
     container.innerHTML = renderSheetTable(headers, rows, {
         empty: 'لا يوجد سجل بعد.',
@@ -46,7 +46,7 @@ function renderAuditLog(options) {
     }) + `
         <div class="audit-log-footer">
             عرض ${fmtNum(visible.length)} من ${fmtNum(filtered.length)}
-            ${remaining > 0 ? `<button type="button" onclick="renderAuditLog({ more: true })" class="audit-log-more">عرض المزيد (${fmtNum(remaining)})</button>` : ''}
+            ${remaining > 0 ? `<button type="button" data-on="click" data-action="renderAuditLog" data-args='[{"more":true}]' class="audit-log-more">عرض المزيد (${fmtNum(remaining)})</button>` : ''}
         </div>`;
 }
 
@@ -65,8 +65,11 @@ function renderAll() {
     if (typeof invalidateInsightsReportsIfStale === 'function') invalidateInsightsReportsIfStale();
     if (typeof invalidateCollectionCurveIfStale === 'function') invalidateCollectionCurveIfStale();
     if (typeof invalidateAnnualSummaryIfStale === 'function') invalidateAnnualSummaryIfStale();
+    if (typeof invalidateOwnerStatementsIfStale === 'function') invalidateOwnerStatementsIfStale();
     if (typeof invalidateCashForecastIfStale === 'function') invalidateCashForecastIfStale();
     syncReportNavStatus();
+    // The accuracy check reads state, so it re-runs whenever data loads or changes (not only at startup).
+    if (typeof runReportQualityCheck === 'function') runReportQualityCheck();
     renderCashbox();
     if (typeof renderManagerNotifications === 'function') renderManagerNotifications();
     if (typeof syncAssistantFab === 'function') syncAssistantFab();
@@ -185,6 +188,8 @@ async function drawArrearsChart(report) {
         { horizontal: true, maintainAspectRatio: false });
 }
 
+const ARREARS_MONTH_FORMS = { zero: 'لا أشهر', one: 'شهر واحد', two: 'شهران', few: 'أشهر', many: 'شهرًا' };
+
 function renderArrearsReport() {
     const c = document.getElementById('arrearsReportContainer');
     if (!c) return;
@@ -206,30 +211,35 @@ function renderArrearsReport() {
     const arrearsChart = getArrearsChart(report);
     const duration = days => days ? esc(formatOverdueDuration(days)) : '—';
     const summaryRows = report.residents.map(item => [
-        'شقة ' + esc(item.resident.apartmentNumber || '—') + ' · ' + esc(item.resident.name),
-        esc(item.bucket), fmtNum(item.count), duration(item.daysOverdue), money(item.totalDebt)
+        '<span class="cell-main">' + 'شقة ' + esc(item.resident.apartmentNumber || '—') + '</span><small class="cell-sub">' + esc(item.resident.name) + '</small>',
+        esc(item.bucket),
+        '<span class="cell-main">' + arabicCount(item.count, ARREARS_MONTH_FORMS) + '</span>' +
+            '<small class="cell-sub">' + (item.daysOverdue ? 'من ' + esc(formatOverdueDuration(item.daysOverdue)) : '') + '</small>',
+        money(item.totalDebt)
     ]);
     const detailRows = report.residents.flatMap(item => item.unpaidMonths.map(month => [
         'شقة ' + esc(item.resident.apartmentNumber || '—') + ' · ' + esc(item.resident.name),
         esc(displayMonth(month.month)) + (month.priorBalance > 0 ? ' · منها تسوية رصيد سابق ' + fmtNum(month.priorBalance) + ' ج.م' : ''), duration(month.daysOverdue), money(month.amount)
     ]));
     c.innerHTML = [
-        '<div class="report-preview-flow" dir="rtl">',
+        '<div class="report-preview-flow report-flow-clear" dir="rtl">',
         renderReportHeader('تقرير المتأخرات · ' + (state.buildingName || 'العمارة'), [
+            (typeof reportBasisNote === 'function' ? reportBasisNote('arrears') : ''),
             (filters.fromMonth || filters.toMonth)
                 ? 'الفترة: ' + (filters.fromMonth || 'البداية') + ' – ' + (filters.toMonth || 'النهاية')
                 : 'كل الأشهر غير المسددة',
             filters.status !== 'all' ? 'التصنيف: ' + esc(filters.status) : ''
+        ], { question: 'مين متأخر في الدفع وعليه كام؟' }),
+        renderReportAnswer([
+            { label: 'إجمالي المتأخرات', text: fmtNum(report.totalDebt) + ' ج.م', tone: 'rose' },
+            { label: 'شقق متأخرة', text: fmtNum(report.overdueResidents) }
+        ], [
+            { label: 'أشهر غير مسددة', text: fmtNum(report.overdueMonths) },
+            { label: 'شقق متأخرة 4 أشهر أو أكتر', text: fmtNum(report.buckets['4 أشهر فأكثر']) }
         ]),
-        renderReportStatTiles([
-            { label: 'إجمالي المديونية', text: fmtNum(report.totalDebt) + ' ج.م', tone: 'rose' },
-            { label: 'الشقق المتأخرة', text: fmtNum(report.overdueResidents) },
-            { label: 'الأشهر غير المسددة', text: fmtNum(report.overdueMonths) },
-            { label: '4+ أشهر', text: fmtNum(report.buckets['4 أشهر فأكثر']), tone: 'amber' }
-        ], true),
-        renderSheetBlock('ملخص المتأخرات', ['الشقة والمالك', 'التصنيف', 'الأشهر', 'أقدم تأخير', 'المديونية'], summaryRows, {
-            empty: 'لا توجد متأخرات مطابقة للفلاتر.', numeric: [2, 4],
-            foot: ['الإجمالي', arabicCount(report.overdueResidents, APARTMENT_FORMS), fmtNum(report.overdueMonths), '—', money(report.totalDebt)]
+        renderSheetBlock('الشقق المتأخرة', ['الشقة', 'التصنيف', 'متأخرة من', 'عليها'], summaryRows, {
+            empty: 'لا توجد متأخرات مطابقة للفلاتر.', numeric: [2, 3],
+            foot: [arabicCount(report.overdueResidents, APARTMENT_FORMS), '', fmtNum(report.overdueMonths) + ' شهر', money(report.totalDebt)]
         }),
         renderSheetBlock('تفاصيل الأشهر غير المسددة', ['الشقة والمالك', 'الشهر', 'مدة التأخير', 'المبلغ'], detailRows, {
             empty: 'لا توجد أشهر غير مسددة.', numeric: [3],
@@ -282,6 +292,7 @@ function populateSelects() {
     if (typeof populateInsightsReportFilters === 'function') populateInsightsReportFilters(months, current);
     if (typeof populateCollectionCurveFilters === 'function') populateCollectionCurveFilters(months, current);
     if (typeof populateAnnualSummaryFilters === 'function') populateAnnualSummaryFilters();
+    if (typeof populateOwnerStatementsFilters === 'function') populateOwnerStatementsFilters();
     if (typeof populateCashForecastFilters === 'function') populateCashForecastFilters();
     if (typeof populateReportPurposeFilters === 'function') populateReportPurposeFilters();
     if (typeof populateReportCashAccountFilters === 'function') populateReportCashAccountFilters();
@@ -358,6 +369,14 @@ function renderDashboard() {
     const net = (state.startingBalance||0) + lifetimeIncome - lifetimeExpense;
     document.getElementById('totalIncomeDisplay').textContent = fmtNum(lifetimeIncome)+' ج.م';
     document.getElementById('totalExpenseDisplay').textContent = fmtNum(lifetimeExpense)+' ج.م';
+    // سطر تفصيل تحت رقم التحصيلات: الرقم نفسه لا يتغير، فقط يوضح منه اشتراكات وتطوير.
+    const developmentIncome = state.income.reduce((s,i) => s + (normalizeIncomePurpose(i.purposeCode) === 'development' ? (parseFloat(i.amount)||0) : 0), 0);
+    const subscriptionIncome = state.income.reduce((s,i) => s + (isSubscriptionIncome(i) ? (parseFloat(i.amount)||0) : 0), 0);
+    const incomeBreakdown = document.getElementById('incomeBreakdownLabel');
+    if (incomeBreakdown) {
+        incomeBreakdown.textContent = developmentIncome > 0 ? `منها اشتراكات ${fmtNum(subscriptionIncome)} · تطوير ${fmtNum(developmentIncome)}` : '';
+        incomeBreakdown.classList[developmentIncome > 0 ? 'remove' : 'add']('hidden');
+    }
     const incomeLabel = document.getElementById('incomePeriodLabel');
     const expenseLabel = document.getElementById('expensePeriodLabel');
     if (incomeLabel) incomeLabel.textContent = 'إجمالي التحصيلات المسجلة منذ بدء التسجيل';
@@ -389,6 +408,8 @@ function renderDashboard() {
     if (partialEl) partialEl.textContent = fmtNum(partialPayments);
     if (monthLabel) monthLabel.textContent = displayMonth(currentMonth);
     if (rateBar) rateBar.style.width = `${collectionRate}%`;
+    if (rateBar) rateBar.setAttribute('data-tone', collectionRate >= 80 ? 'success' : collectionRate >= 50 ? 'warning' : 'danger');
+    if (progress && progress.classList) progress.classList[collectionRate > 0 ? 'remove' : 'add']('hidden');
     if (progress) { progress.setAttribute('aria-valuenow', String(collectionRate)); progress.setAttribute('aria-valuetext', `${fmtNum(collectionRate)}%`); }
     renderCashFlowChart(period); renderUnpaidResidents(); renderExpenseBreakdown(period, periodMonths); renderRecent();
 }
@@ -436,7 +457,7 @@ function renderUnpaidResidents() {
             </div>
             <div class="text-right shrink-0">
                 <p class="text-xs font-black text-rose-400">${fmtNum(x.d.totalDebt)} ج.م</p>
-                    <button onclick="sendWhatsAppReminder('${x.r.id}')" aria-label="إرسال تذكير واتساب إلى ${esc(x.r.name)}" class="text-xs text-emerald-400 hover:underline"><i class="fa-brands fa-whatsapp"></i> تذكير</button>
+                    <button data-on="click" data-action="sendWhatsAppReminder" data-args='${esc(JSON.stringify([String(x.r.id)]))}' aria-label="إرسال تذكير واتساب إلى ${esc(x.r.name)}" class="text-xs text-emerald-400 hover:underline"><i class="fa-brands fa-whatsapp"></i> تذكير</button>
             </div>
         </div>`).join('');
 }
@@ -478,10 +499,10 @@ function renderNotices() {
     if (!state.notices.length) { c.innerHTML = '<p class="text-slate-500 text-xs text-center py-2">لا توجد إعلانات</p>'; return; }
     c.innerHTML = state.notices.slice().reverse().map(n => `
         <div class="app-input p-3 rounded-2xl border">
-            <p class="text-xs leading-relaxed whitespace-pre-line">${esc(n.text)}</p>
+            <p class="text-xs leading-relaxed whitespace-pre-line">${esc(toArabicDigits(n.text))}</p>
             <div class="flex justify-between items-center mt-2 pt-2 border-t border-slate-700/50">
                 <span class="text-xs text-slate-500">${formatDate(n.date)}</span>
-                <button onclick="deleteNotice('${n.id}')" aria-label="حذف الإعلان" class="text-xs text-rose-400 hover:underline"><i class="fa-solid fa-trash"></i> حذف</button>
+                <button data-on="click" data-action="deleteNotice" data-args='${esc(JSON.stringify([String(n.id)]))}' aria-label="حذف الإعلان" class="text-xs text-rose-400 hover:underline"><i class="fa-solid fa-trash"></i> حذف</button>
             </div>
         </div>`).join('');
 }
@@ -533,10 +554,10 @@ function renderIncomeListRow(i, resident, rowIndexLabel = '') {
             </div>
             <div class="flex items-center gap-2 shrink-0">
                 <span class="text-sm font-black text-emerald-400 whitespace-nowrap">${fmtNum(i.amount)} <span class="text-xs font-bold">ج.م</span></span>
-                <button onclick="openIncomeReceiptModal('${i.id}')" aria-label="عرض إيصال ${esc(resident?.name || '')}" title="عرض الإيصال وطباعته" class="text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-print text-sm"></i></button>
-                <button onclick="sendIncomeReceiptOnWhatsApp('${i.id}')" aria-label="إرسال إيصال واتساب إلى ${esc(resident?.name || '')}" title="إرسال إيصال واتساب" class="text-emerald-400 hover:text-emerald-300 p-1"><i class="fa-brands fa-whatsapp text-sm"></i></button>
-                <button onclick="openIncomeEditModal('${i.id}')" aria-label="تعديل التحصيل ${esc(displayMonth(i.month || ''))}" class="icon-action text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-pen text-xs"></i></button>
-                <button onclick="deleteIncome('${i.id}')" aria-label="حذف التحصيل ${esc(displayMonth(i.month || ''))}" class="icon-action text-rose-400 hover:text-rose-300 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
+                <button data-on="click" data-action="openIncomeReceiptModal" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="عرض إيصال ${esc(resident?.name || '')}" title="عرض الإيصال وطباعته" class="text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-print text-sm"></i></button>
+                <button data-on="click" data-action="sendIncomeReceiptOnWhatsApp" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="إرسال إيصال واتساب إلى ${esc(resident?.name || '')}" title="إرسال إيصال واتساب" class="text-emerald-400 hover:text-emerald-300 p-1"><i class="fa-brands fa-whatsapp text-sm"></i></button>
+                <button data-on="click" data-action="openIncomeEditModal" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="تعديل التحصيل ${esc(displayMonth(i.month || ''))}" class="icon-action text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-pen text-xs"></i></button>
+                <button data-on="click" data-action="deleteIncome" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="حذف التحصيل ${esc(displayMonth(i.month || ''))}" class="icon-action text-rose-400 hover:text-rose-300 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
             </div>
         </div>`;
 }
@@ -599,7 +620,7 @@ function renderIncomeTable(options) {
             <div class="income-stat income-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value">${fmtNum(total)} ج.م</p></div>`;
     }
     if (!items.length) {
-        c.innerHTML = '<div class="app-card p-8 rounded-3xl border text-center space-y-3"><div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mx-auto"><i class="fa-solid fa-hand-holding-dollar"></i></div><div><p class="text-sm font-bold">لا توجد تحصيلات مطابقة</p><p class="text-xs text-slate-500 mt-1">سجّل أول تحصيل أو غيّر الفلاتر الحالية.</p></div><button onclick="openNewIncomeModal()" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold transition"><i class="fa-solid fa-plus"></i> تسجيل تحصيل</button></div>';
+        c.innerHTML = '<div class="app-card p-8 rounded-3xl border text-center space-y-3"><div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mx-auto"><i class="fa-solid fa-hand-holding-dollar"></i></div><div><p class="text-sm font-bold">لا توجد تحصيلات مطابقة</p><p class="text-xs text-slate-500 mt-1">سجّل أول تحصيل أو غيّر الفلاتر الحالية.</p></div><button data-on="click" data-action="openNewIncomeModal" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold transition"><i class="fa-solid fa-plus"></i> تسجيل تحصيل</button></div>';
         return;
     }
 
@@ -613,7 +634,7 @@ function renderIncomeTable(options) {
     const visibleGroups = allGroups.slice(0, incomeListVisibleGroups);
     const remainingGroups = allGroups.length - visibleGroups.length;
     const moreButton = remainingGroups > 0
-        ? `<button type="button" onclick="renderIncomeTable({ more: true })" class="income-more-btn no-print">عرض المزيد (${fmtNum(remainingGroups)})</button>`
+        ? `<button type="button" data-on="click" data-action="renderIncomeTable" data-args='[{"more":true}]' class="income-more-btn no-print">عرض المزيد (${fmtNum(remainingGroups)})</button>`
         : '';
     c.innerHTML = visibleGroups.map((group, groupIndex) => {
         const first = group[0];
@@ -632,8 +653,8 @@ function renderIncomeTable(options) {
                     <div class="min-w-0"><p class="text-xs font-bold">${esc(resident?.name || 'محذوف')} · شقة ${esc(resident?.apartmentNumber || '?')}</p><p class="text-xs text-slate-500">${esc(batchMeta.join(' · '))}</p></div>
                     <div class="flex items-center gap-2 shrink-0">
                         <p class="text-sm font-black text-emerald-400">${fmtNum(batchTotal)} ج.م</p>
-                        <button onclick="openIncomeReceiptModal('${first.id}')" aria-label="عرض إيصال الدفعة كاملًا" title="عرض إيصال الدفعة وطباعته" class="text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-receipt text-sm"></i></button>
-                        <button onclick="sendIncomeReceiptOnWhatsApp('${first.id}')" aria-label="إرسال إيصال الدفعة واتساب" title="إرسال إيصال الدفعة واتساب" class="text-emerald-400 hover:text-emerald-300 p-1"><i class="fa-brands fa-whatsapp text-sm"></i></button>
+                        <button data-on="click" data-action="openIncomeReceiptModal" data-args='${esc(JSON.stringify([String(first.id)]))}' aria-label="عرض إيصال الدفعة كاملًا" title="عرض إيصال الدفعة وطباعته" class="text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-receipt text-sm"></i></button>
+                        <button data-on="click" data-action="sendIncomeReceiptOnWhatsApp" data-args='${esc(JSON.stringify([String(first.id)]))}' aria-label="إرسال إيصال الدفعة واتساب" title="إرسال إيصال الدفعة واتساب" class="text-emerald-400 hover:text-emerald-300 p-1"><i class="fa-brands fa-whatsapp text-sm"></i></button>
                     </div>
                 </div>
                 ${group.map(item => {
@@ -686,13 +707,13 @@ function renderExpenseTable(options) {
             <div class="income-stat income-stat-total expense-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value">${fmtNum(total)} ج.م</p></div>`;
     }
     if (!items.length) {
-        c.innerHTML = '<div class="app-card p-8 rounded-3xl border text-center space-y-3"><div class="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center mx-auto"><i class="fa-solid fa-receipt"></i></div><div><p class="text-sm font-bold">لا توجد مصروفات مطابقة</p><p class="text-xs text-slate-500 mt-1">سجّل أول مصروف أو غيّر الفلاتر الحالية.</p></div><button onclick="openModal(\'expenseModal\')" class="inline-flex items-center gap-2 bg-rose-600 hover:bg-rose-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold transition"><i class="fa-solid fa-plus"></i> تسجيل مصروف</button></div>';
+        c.innerHTML = '<div class="app-card p-8 rounded-3xl border text-center space-y-3"><div class="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center mx-auto"><i class="fa-solid fa-receipt"></i></div><div><p class="text-sm font-bold">لا توجد مصروفات مطابقة</p><p class="text-xs text-slate-500 mt-1">سجّل أول مصروف أو غيّر الفلاتر الحالية.</p></div><button data-on="click" data-action="openModal" data-args=\'["expenseModal"]\' class="inline-flex items-center gap-2 bg-rose-600 hover:bg-rose-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold transition"><i class="fa-solid fa-plus"></i> تسجيل مصروف</button></div>';
         return;
     }
     const visibleItems = items.slice(0, expenseListVisibleItems);
     const remainingItems = items.length - visibleItems.length;
     const moreButton = remainingItems > 0
-        ? `<button type="button" onclick="renderExpenseTable({ more: true })" class="income-more-btn no-print">عرض المزيد (${fmtNum(remainingItems)})</button>`
+        ? `<button type="button" data-on="click" data-action="renderExpenseTable" data-args='[{"more":true}]' class="income-more-btn no-print">عرض المزيد (${fmtNum(remainingItems)})</button>`
         : '';
     c.innerHTML = visibleItems.map(e => `
         <div class="app-card p-3 rounded-2xl border flex justify-between items-center gap-2">
@@ -702,8 +723,8 @@ function renderExpenseTable(options) {
             </div>
             <div class="flex items-center gap-2 shrink-0">
                 <span class="text-sm font-black text-rose-400">${fmtNum(e.amount)}</span>
-                <button onclick="openExpenseEditModal('${e.id}')" aria-label="تعديل المصروف ${esc(e.title)}" class="icon-action text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-pen text-xs"></i></button>
-                <button onclick="deleteExpense('${e.id}')" aria-label="حذف المصروف ${esc(e.title)}" class="icon-action text-rose-400 hover:text-rose-300 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
+                <button data-on="click" data-action="openExpenseEditModal" data-args='${esc(JSON.stringify([String(e.id)]))}' aria-label="تعديل المصروف ${esc(e.title)}" class="icon-action text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-pen text-xs"></i></button>
+                <button data-on="click" data-action="deleteExpense" data-args='${esc(JSON.stringify([String(e.id)]))}' aria-label="حذف المصروف ${esc(e.title)}" class="icon-action text-rose-400 hover:text-rose-300 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
             </div>
         </div>`).join('') + moreButton;
 }
@@ -760,12 +781,12 @@ function renderResidentsGrid(options) {
     });
     if (!list.length) {
         const hasFilters = Boolean(s || statusFilter !== 'all');
-        const emptyAction = hasFilters ? 'clearResidentFilters()' : "openResidentModal('add')";
+        const emptyAttrs = hasFilters ? 'data-on="click" data-action="clearResidentFilters"' : 'data-on="click" data-action="openResidentModal" data-args=\'["add"]\'';
         const emptyActionLabel = hasFilters ? '<i class="fa-solid fa-rotate-left"></i> مسح الفلاتر' : '<i class="fa-solid fa-user-plus"></i> إضافة شقة';
         c.innerHTML = `<div class="app-card p-8 rounded-3xl border text-center col-span-full space-y-3">
             <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center mx-auto"><i class="fa-solid ${hasFilters ? 'fa-filter-circle-xmark' : 'fa-building-circle-exclamation'}"></i></div>
             <div><p class="text-sm font-bold">${hasFilters ? 'لا توجد نتائج مطابقة' : 'لا توجد شقق بعد'}</p><p class="text-xs text-slate-500 mt-1">${hasFilters ? 'جرّب تغيير البحث أو الفلاتر الحالية.' : 'ابدأ بإضافة أول شقة لإدارة الاشتراكات والتحصيلات.'}</p></div>
-            <button onclick="${emptyAction}" class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold transition">${emptyActionLabel}</button>
+            <button ${emptyAttrs} class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold transition">${emptyActionLabel}</button>
         </div>`;
         return;
     }
@@ -799,32 +820,32 @@ function renderResidentsGrid(options) {
         return `<div class="app-card p-4 rounded-3xl border space-y-3">
             <div class="flex justify-between items-start">
                 <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <div class="w-11 h-11 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center text-sm font-black shrink-0">${esc(r.apartmentNumber||'?')}</div>
-                    <div class="min-w-0"><p class="text-sm font-bold break-words">${esc(r.name)}</p><p class="text-xs text-slate-500 break-words">${r.floor ? `الدور ${esc(r.floor)} · ` : ''}${esc(r.phone||'')}</p></div>
+                    <div class="w-11 h-11 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center text-sm font-black shrink-0">${esc(r.apartmentNumber ? toArabicDigits(r.apartmentNumber) : '?')}</div>
+                    <div class="min-w-0"><p class="text-sm font-bold break-words">${esc(r.name)}</p><p class="text-xs text-slate-500 break-words">${[r.floor ? `الدور ${toArabicDigits(r.floor)}` : '', r.phone || ''].filter(Boolean).map(esc).join(' · ')}</p></div>
                 </div>
             </div>
             <div class="grid grid-cols-2 gap-2 text-center">
                 <div class="app-input p-2 rounded-xl border"><p class="text-xs text-slate-500">الاشتراك</p><p class="text-xs font-bold">${fmtNum(r.monthlyAmount ?? state.defaultSubscription)}</p></div>
-                <div class="app-input p-2 rounded-xl border"><p class="text-xs text-slate-500">المتأخرات</p><p class="text-xs font-bold ${d.count>0?'text-rose-400':'text-emerald-400'}">${d.count>0?fmtNum(d.totalDebt):'0'}</p></div>
+                <div class="app-input p-2 rounded-xl border"><p class="text-xs text-slate-500">المتأخرات</p><p class="text-xs font-bold ${d.count>0?'text-rose-400':'text-emerald-400'}">${d.count>0?fmtNum(d.totalDebt):fmtNum(0)}</p></div>
             </div>
             <div class="flex items-center justify-between gap-2 flex-wrap">
                 <span class="text-xs font-bold border rounded-full px-2.5 py-1 ${item.status.className}">${item.status.label}</span>
                 ${r.phone ? `<a href="tel:${esc(r.phone)}" class="text-xs text-indigo-400 hover:underline inline-block py-2 -my-2" aria-label="الاتصال بـ ${esc(r.name)}"><i class="fa-solid fa-phone ml-1"></i> اتصال</a>` : '<span></span>'}
                 <div class="flex gap-1 shrink-0 mr-auto">
-                    <button onclick="openResidentProfile(${esc(JSON.stringify(String(r.id)))})" aria-label="عرض ملف ${esc(r.name)}" title="تفاصيل الشقة" class="text-sky-400 hover:text-sky-300 inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-circle-info text-xs"></i></button>
-                    <button onclick="editResident('${r.id}')" aria-label="تعديل بيانات ${esc(r.name)}" class="text-indigo-400 hover:text-indigo-300 inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-pen text-xs"></i></button>
-                    <button onclick="deleteResident('${r.id}')" aria-label="حذف الشقة ${esc(r.apartmentNumber)}" class="text-rose-400 hover:text-rose-300 inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-trash text-xs"></i></button>
+                    <button data-on="click" data-action="openResidentProfile" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="عرض ملف ${esc(r.name)}" title="تفاصيل الشقة" class="text-sky-400 hover:text-sky-300 inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-circle-info text-xs"></i></button>
+                    <button data-on="click" data-action="editResident" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="تعديل بيانات ${esc(r.name)}" class="text-indigo-400 hover:text-indigo-300 inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-pen text-xs"></i></button>
+                    <button data-on="click" data-action="deleteResident" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="حذف الشقة ${esc(r.apartmentNumber)}" class="text-rose-400 hover:text-rose-300 inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-trash text-xs"></i></button>
                 </div>
             </div>
             <div class="flex gap-2">
                 ${paid ? '<div class="flex-1 bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 py-2 rounded-xl text-xs font-bold text-center"><i class="fa-solid fa-check ml-1"></i> مدفوع بالكامل</div>'
-                    : `<button onclick="quickPayResident('${r.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2 rounded-xl text-xs font-bold transition"><i class="fa-solid fa-check ml-1"></i> ${partiallyPaid ? `استكمال ${fmtNum(outstanding)}` : 'تسجيل دفع'}</button>`}
+                    : `<button data-on="click" data-action="quickPayResident" data-args='${esc(JSON.stringify([String(r.id)]))}' class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2 rounded-xl text-xs font-bold transition"><i class="fa-solid fa-check ml-1"></i> ${partiallyPaid ? `استكمال ${fmtNum(outstanding)}` : 'تسجيل دفع'}</button>`}
                 ${fullySettled
-                    ? (receiptPayment ? `<button onclick="sendIncomeReceiptOnWhatsApp('${receiptPayment.id}')" aria-label="إرسال إيصال واتساب إلى ${esc(r.name)}" title="إرسال إيصال السداد" class="bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 px-3 py-2 rounded-xl text-xs font-bold"><i class="fa-brands fa-whatsapp"></i> إيصال</button>` : '')
-                    : `<button onclick="sendWhatsAppReminder('${r.id}')" aria-label="إرسال تذكير واتساب إلى ${esc(r.name)}" title="إرسال تذكير بالمتأخرات" class="bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 px-3 py-2 rounded-xl text-xs font-bold"><i class="fa-brands fa-whatsapp"></i> تذكير</button>`}
+                    ? (receiptPayment ? `<button data-on="click" data-action="sendIncomeReceiptOnWhatsApp" data-args='${esc(JSON.stringify([String(receiptPayment.id)]))}' aria-label="إرسال إيصال واتساب إلى ${esc(r.name)}" title="إرسال إيصال السداد" class="bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 px-3 py-2 rounded-xl text-xs font-bold"><i class="fa-brands fa-whatsapp"></i> إيصال</button>` : '')
+                    : `<button data-on="click" data-action="sendWhatsAppReminder" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="إرسال تذكير واتساب إلى ${esc(r.name)}" title="إرسال تذكير بالمتأخرات" class="bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 px-3 py-2 rounded-xl text-xs font-bold"><i class="fa-brands fa-whatsapp"></i> تذكير</button>`}
             </div>
         </div>`;
-    }).join('') + (remainingList > 0 ? `<button type="button" onclick="renderResidentsGrid({ more: true })" class="income-more-btn no-print col-span-full">عرض المزيد (${fmtNum(remainingList)})</button>` : '');
+    }).join('') + (remainingList > 0 ? `<button type="button" data-on="click" data-action="renderResidentsGrid" data-args='[{"more":true}]' class="income-more-btn no-print col-span-full">عرض المزيد (${fmtNum(remainingList)})</button>` : '');
 }
 
 function clearResidentFilters() {

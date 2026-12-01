@@ -1,5 +1,5 @@
 (() => {
-    const RELEASE = 'manzil-bb1f150c31';
+    const RELEASE = 'manzil-5379c4dd00';
     // Modules that are loaded on demand read the release from here so their URL
     // matches the pre-cached entry instead of missing the cache and re-downloading.
     window.MANZIL_RELEASE = RELEASE;
@@ -117,6 +117,20 @@
         report(event, 'error');
     }, true);
     window.addEventListener('unhandledrejection', event => report(event, 'rejection'));
+    // A policy violation is a control that silently stopped working, and the user is more likely to notice a
+    // dead button than to report it. Record the directive and the blocked URL through the same path as an app
+    // error, so the first day of real use says what the policy missed.
+    if (typeof document !== 'undefined' && document && typeof document.addEventListener === 'function') {
+        document.addEventListener('securitypolicyviolation', event => {
+            // Posted as 'error': client_errors.kind only accepts error, rejection and manual, so a 'csp' row
+            // would be rejected by the table. The message keeps the "csp " prefix, so nothing is lost.
+            report({
+                message: 'csp ' + (event.violatedDirective || 'violation') + ' ' + (event.blockedURI || ''),
+                filename: event.sourceFile,
+                lineno: event.lineNumber
+            }, 'error');
+        });
+    }
     window.addEventListener('load', flush);
     window.manzilReportError = message => report(message, 'manual');
     window.manzilErrorLog = () => readStored();

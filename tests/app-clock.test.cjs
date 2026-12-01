@@ -26,6 +26,23 @@ function run(deviceZone, script) {
 
 const zones = ['UTC', 'America/Los_Angeles', 'Pacific/Kiritimati', 'Africa/Cairo'];
 
+const formatDateStart = state.indexOf('function formatDate(iso)');
+assert.ok(formatDateStart > 0, 'formatDate found in js/state.js');
+const formatDateSource = state.slice(formatDateStart, state.indexOf('\n', formatDateStart));
+
+// The print/PDF report is what he signs, so its dates must be the Cairo day like the screen, CSV and Excel.
+test('formatDate prints the Cairo day whatever the device timezone is', () => {
+    // 23:00 UTC on 3 November is already 4 November 01:00 in Cairo; on a non-Cairo device it is still 3 November.
+    const script = `
+        ${formatDateSource}
+        console.log(formatDate('2026-11-03T23:00:00.000Z'));`;
+    const cairo = run('Africa/Cairo', script);
+    assert.equal(cairo, '٤ نوفمبر ٢٠٢٦');
+    for (const zone of zones) {
+        assert.equal(run(zone, script), cairo, zone);
+    }
+});
+
 test('appNow reads Cairo wall time whatever the device timezone is', () => {
     for (const zone of zones) {
         // 2026-12-31 22:30 UTC is already 2027-01-01 00:30 in Cairo (UTC+2): the month flips for Cairo.

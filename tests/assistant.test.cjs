@@ -134,6 +134,9 @@ function createHarness(seed = true, identity = {}, options = {}) {
     const api = vm.runInContext(`({
         answerAssistantQuery,
         assistantClosestQuestions,
+        assistantTimeGreeting,
+        buildAssistantMorningBriefAnswer,
+        maybeAppendAssistantMorningBrief,
         buildAssistantGreetingHtml,
         cloneStateSnapshot,
         hasPendingStateSave,
@@ -289,16 +292,15 @@ test('assistant modal, launcher, script and styles are wired into the app', () =
     assert.match(html, /id="assistantStatusText"/);
     assert.match(html, /id="assistantInputCounter"/);
     assert.match(html, /id="assistantSendButton"[^>]*disabled/);
-    assert.match(html, /onkeydown="handleAssistantComposerKeydown\(event\)"/);
-    assert.match(html, /oninput="updateAssistantComposerState\(\)"/);
+    assert.match(html, /id="assistantInput"[^>]*data-on="input keydown" data-action="assistantComposerEvent" data-pass="event"/);
     assert.match(html, /Shift\+Enter لسطر جديد/);
     assert.doesNotMatch(html, /assistantTools|assistantSuggestions|assistantQuickActions|مهام المدير|أسئلة مقترحة/);
     const assistantControls = assistantSource.match(/<button\b[^>]*>/gi) || [];
     assert.ok(assistantControls.length > 0, 'manager review actions are available for explicit record changes');
     assert.ok(assistantControls.every(button => /type="button"/i.test(button) && /assistant-action-(?:confirm|cancel)/i.test(button)),
         'in-chat controls are limited to explicit review confirmation and cancellation');
-    assert.match(html, /onsubmit="sendAssistantMessage\(event\)"/);
-    assert.match(html, /<button type="button" id="assistantFab"[^>]*onclick="openAssistantModal\(\)"/);
+    assert.match(html, /data-on="submit" data-action="sendAssistantMessage" data-pass="event"/);
+    assert.match(html, /<button type="button" id="assistantFab"[^>]*data-on="click" data-action="openAssistantModal"/);
     assert.match(html, /aria-label="اسأل عم عبده البواب"/);
     assert.match(html, /class="assistant-avatar-frame assistant-fab-avatar"><img src="icons\/assistant-abbah-full\.webp\?v=/, 'the launcher shows the full-body doorman');
     assert.match(html, /id="assistantHeadAvatar" class="assistant-avatar"><img src="icons\/assistant-abbah\.webp\?v=/, 'the chat avatar uses the clear profile portrait');
@@ -355,8 +357,8 @@ test('assistant modal, launcher, script and styles are wired into the app', () =
 test('voice notes stay in a separate module and cannot by-pass explicit confirmation', () => {
     const voiceSource = fs.readFileSync(path.join(root, 'js', 'assistant-voice.js'), 'utf8');
     assert.match(html, /id="assistantVoiceButton"[^>]*aria-pressed="false"/);
-    assert.match(html, /id="assistantSoundButton"[^>]*onclick="assistantVoiceToggleSound\(\)"/);
-    assert.match(html, /<script src="js\/assistant-voice\.js\?v=[0-9a-f]+">/);
+    assert.match(html, /id="assistantSoundButton"[^>]*data-on="click" data-action="assistantVoiceToggleSound"/);
+    assert.match(html, /<script src="js\/assistant-voice\.js\?v=[0-9a-f]+"(?: defer)?>/);
     assert.ok(html.indexOf('js/assistant.js') < html.indexOf('js/assistant-voice.js'), 'voice module loads after the assistant core');
     assert.ok(html.indexOf('js/assistant-voice.js') < html.indexOf('js/app.js'), 'voice module binds before app bootstrap');
     assert.match(serviceWorker, /\.\/js\/assistant-voice\.js\?v=[0-9a-f]+/);
@@ -1251,7 +1253,7 @@ test('arrears answer offers a WhatsApp share button whose text lists the late ap
     const { api } = createHarness();
     const answer = api.answerAssistantQuery('مين عليه متأخرات؟', NOW);
     assert.equal(answer.id, 'arrears');
-    assert.match(answer.html, /onclick="assistantShareArrearsWhatsApp\(\)"/);
+    assert.match(answer.html, /data-on="click" data-action="assistantShareArrearsWhatsApp"/);
     assert.doesNotMatch(answer.html, /<script|javascript:/i);
 });
 test('summary combines collections, expenses, current dues and unpaid units', () => {
@@ -1446,6 +1448,30 @@ test('compound detailed report requests preserve detail in income and expense se
     assert.match(answer.html, /نظافة/);
     assert.match(answer.html, /كهرباء/);
     assert.doesNotMatch(answer.html, /صيانة أسانسير/);
+});
+
+test('stored markup in a payment method is escaped in the detailed payment breakdown', () => {
+    const { context, api } = createHarness(false);
+    vm.runInContext(`
+        state.defaultSubscription = 100;
+        state.residents = [{
+            id: 'r1', name: 'أحمد علي', apartmentNumber: '3',
+            monthlyAmount: 100, billingStartMonth: '2026-01-01',
+            createdAt: '2026-01-01T00:00:00.000Z'
+        }];
+        state.income = [{
+            id: 'i1', residentId: 'r1', month: 'نوفمبر 2026', amount: 100,
+            purposeCode: 'subscription', cashAccountCode: 'main',
+            paymentMethod: '<img src=x onerror=alert(1)>',
+            date: '2026-11-03T10:00:00.000Z'
+        }];
+        state.expenses = [];
+    `, context);
+    const answer = api.rawAnswerAssistantQuery('تقرير مفصل عن التحصيل في نوفمبر 2026', NOW);
+    assert.equal(answer.id, 'income');
+    assert.match(answer.title, /تفاصيل/, 'the detailed branch renders the per-row lines');
+    assert.doesNotMatch(answer.html, /<img src=x/, 'stored markup must not render as HTML');
+    assert.match(answer.html, /&lt;img src=x onerror=alert\(1\)&gt;/, 'the payment method renders escaped');
 });
 
 test('assistant fixed evaluation set keeps intent, period, apartment and role scope accurate', () => {
@@ -1726,6 +1752,68 @@ test('a resumed remote chat restores its period context without leaking it to a 
     assert.equal(api.chatSnapshot().length, 0, 'and without the previous transcript');
 });
 
+test('an empty remote store keeps the transcript saved on this device', async () => {
+    const { api } = createHarness(true, {}, {
+        instrument: sandbox => {
+            sandbox.window = sandbox;
+            sandbox.manzilAssistantChatStore = { load: async () => ({ messages: [], context: {} }) };
+        }
+    });
+    api.appendAssistantMessage('user', '<p>سؤال محفوظ على الجهاز</p>');
+    const loaded = await api.hydrateAssistantChatFromRemote();
+    assert.equal(loaded, false, 'an empty store is not a cleared chat');
+    assert.equal(api.chatSnapshot().length, 1, 'the local transcript survives the empty load');
+    assert.equal(api.remoteStateSnapshot().hydrated, true, 'and later messages still persist remotely');
+});
+
+test('a chat cleared on the server is cleared on this device too', async () => {
+    const { api, storage } = createHarness(true, {}, {
+        instrument: sandbox => {
+            sandbox.window = sandbox;
+            sandbox.manzilAssistantChatStore = {
+                load: async () => ({ messages: [], context: { chat_epoch: 'epoch-2' }, cleared: true })
+            };
+        }
+    });
+    api.appendAssistantMessage('user', '<p>رسالة قديمة</p>');
+    assert.equal(api.chatSnapshot().length, 1);
+    const loaded = await api.hydrateAssistantChatFromRemote();
+    assert.equal(loaded, true);
+    assert.equal(api.chatSnapshot().length, 0, 'the cleared chat replaces the stale local transcript');
+    assert.equal(JSON.parse(storage.getItem('manzil-assistant-chat:building-1:manager')).length, 0);
+    assert.equal(storage.getItem('manzil-assistant-cleared:building-1:manager'), '1', 'the cleared state is kept locally');
+    assert.equal(JSON.parse(storage.getItem('manzil-assistant-chat-superseded:building-1:manager')).length, 1, 'the wiped transcript is kept aside, not destroyed');
+});
+
+test('a cleared chat is not resurrected by a remote history the clear never reached', async () => {
+    const events = [];
+    const { api, storage } = createHarness(true, {}, {
+        instrument: sandbox => {
+            sandbox.window = sandbox;
+            sandbox.manzilAssistantChatStore = {
+                load: async () => ({ messages: [{ sender_type: 'assistant', body: '<p>رسالة محذوفة</p>' }], context: {} }),
+                clear: async () => { events.push('clear'); return true; }
+            };
+        }
+    });
+    api.appendAssistantMessage('user', '<p>قديم</p>');
+    storage.setItem('manzil-assistant-cleared:building-1:manager', '1');
+    const loaded = await api.hydrateAssistantChatFromRemote();
+    await new Promise(resolve => setImmediate(resolve));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(loaded, true);
+    assert.equal(api.chatSnapshot().length, 0, 'the deleted transcript must not come back');
+    assert.deepEqual(events, ['clear'], 'the clear is retried so the server catches up');
+});
+
+test('writing again after a clear stops treating the chat as cleared', () => {
+    const { api, storage } = createHarness();
+    api.resetAssistantChat();
+    assert.equal(storage.getItem('manzil-assistant-cleared:building-1:manager'), '1', 'a cleared chat is marked');
+    api.appendAssistantMessage('user', '<p>سؤال جديد</p>', 'سؤال جديد');
+    assert.equal(storage.getItem('manzil-assistant-cleared:building-1:manager'), null, 'new content makes the marker stale');
+});
+
 test('starting a new chat clears remote history before later messages are appended', async () => {
     const events = [];
     let releaseClear;
@@ -1769,9 +1857,9 @@ test('a tampered chat log is neutralised instead of rendered or silently lost', 
 test('live action and voice buttons are kept out of stored history without losing the message', () => {
     const { context, api } = createHarness();
     const preview = '<div class="assistant-action-preview"><p class="assistant-notice-preview">مراجعة حذف</p>'
-        + '<button type="button" class="assistant-action-confirm" onclick="confirmAssistantMutationDelete()">تأكيد الحذف</button></div>';
+        + '<button type="button" class="assistant-action-confirm" data-on="click" data-action="confirmAssistantMutationDelete">تأكيد الحذف</button></div>';
     const voice = '<div class="assistant-voice-note" data-voice-note="note-1">'
-        + '<button type="button" class="assistant-voice-play" onclick="assistantVoicePlayNote(\'note-1\')">▶</button>'
+        + '<button type="button" class="assistant-voice-play" data-on="click" data-action="assistantVoicePlayNote" data-args=\'["note-1"]\'>▶</button>'
         + '<span class="assistant-voice-duration">0:07</span></div><p class="assistant-voice-transcript">سجل تحصيل 100</p>';
     api.appendAssistantMessage('bot', preview);
     api.appendAssistantMessage('user', voice, 'سجل تحصيل 100');
@@ -2357,8 +2445,42 @@ test('stored assistant html is checked against an allowlist, not a blacklist', (
     assert.equal(safe('<div onclick="doBadThing()">x</div>'), false);
     assert.equal(safe('<img src="./icons/assistant-abbah.webp" alt="عم عبده">'), true);
     assert.equal(safe('<p class="assistant-note">مرحبا</p>'), true);
+    // A ">" inside a quoted attribute must not hide a later attribute from the check (found by the XSS canary).
+    assert.equal(safe(`<img alt='>' src=x onerror="window.__xss=1">`), false);
+    assert.equal(safe(`<p title=">" onclick="window.__xss=2">x</p>`), false);
+    assert.equal(safe(`<img alt=">" src="./icons/assistant-abbah.webp" onerror="x()">`), false);
+    // Inline handlers never pass, and the dispatcher attributes pass only for the three assistant controls.
+    assert.equal(safe('<span onclick="assistantShareArrearsWhatsApp()">x</span>'), false);
+    assert.equal(safe('<div><div data-on="click" data-action="assistantShareArrearsWhatsApp">x</div></div>'), true);
+    assert.equal(safe('<div data-on="click" data-action="assistantVoicePlayNote" data-args=\'["note-4"]\'>x</div>'), true);
+    assert.equal(safe('<div data-on="click" data-action="deleteIncome">x</div>'), false);
+    assert.equal(safe('<div data-on="click" data-action="assistantVoicePlayNote" data-args=\'["x"]\'>x</div>'), false);
+    assert.equal(safe('<div data-on="click" data-action="assistantVoicePlayNote" data-args=\'["note-1","y"]\'>x</div>'), false);
+    assert.equal(safe('<div data-on="submit" data-action="assistantVoiceSpeakLast">x</div>'), false);
+    assert.equal(safe('<div data-on="click" data-action="assistantVoiceSpeakLast" data-pass="event">x</div>'), false);
+    const legacy = vm.runInContext(`assistantStorableHtml('<div><span onclick="assistantShareArrearsWhatsApp()">x</span><span onclick="assistantVoicePlayNote(\\'note-3\\')">y</span></div>')`, context);
+    assert.match(legacy, /data-action="assistantShareArrearsWhatsApp"/);
+    assert.match(legacy, /data-args='\["note-3"\]'/);
+    assert.doesNotMatch(legacy, /onclick/);
+    const hostile = vm.runInContext(`assistantStorableHtml('<div><span onclick="deleteIncome(1)">x</span></div>')`, context);
+    assert.doesNotMatch(hostile, /<[^>]*onclick/);
     const stored = vm.runInContext(`assistantStorableHtml('<img class="assistant-hero" src="icons/assistant-abbah-full.png?v=abc123" alt="">')`, context);
     assert.match(stored, /icons\/assistant-abbah-full\.webp\?v=abc123/, 'chats saved with the old PNG name now point at the WebP');
+});
+
+test('the legacy handler migration only touches assistant markup, never the user words', () => {
+    const { context } = createHarness();
+    const userText = 'onclick="assistantVoiceSpeakLast()" و onclick="assistantShareArrearsWhatsApp()" و onclick="assistantVoicePlayNote(\'note-3\')"';
+    const userHtml = vm.runInContext(`formatAssistantUserText(${JSON.stringify(userText)})`, context);
+    const storedUser = vm.runInContext(`assistantStorableHtml(${JSON.stringify(userHtml)}, 'user')`, context);
+    assert.equal(storedUser, userHtml, 'a user message comes back byte for byte');
+    assert.match(storedUser, /assistantVoiceSpeakLast\(\)/, 'the words the user typed are still there');
+    assert.doesNotMatch(storedUser, /data-action/, 'the assistant control migration never rewrites user text');
+    const bot = vm.runInContext(`assistantStorableHtml(${JSON.stringify('<div><span onclick="assistantVoiceSpeakLast()">x</span></div>')}, 'bot')`, context);
+    assert.match(bot, /data-action="assistantVoiceSpeakLast"/, 'assistant markup still migrates to the dispatcher');
+    const singleQuoted = vm.runInContext(`assistantStorableHtml(${JSON.stringify("<div><span onclick='assistantVoiceSpeakLast()'>x</span></div>")}, 'bot')`, context);
+    assert.doesNotMatch(singleQuoted, /<[^>]*onclick/, 'a single-quoted legacy handler is not migrated');
+    assert.match(singleQuoted, /&lt;div&gt;/, 'unrecognized assistant markup is escaped, not rendered');
 });
 
 test('an in-flight save cannot be reported as a successful cancellation', () => {
@@ -2855,5 +2977,98 @@ test('ordinary arrears questions still answer instead of opening the reminder li
     for (const query of ['عايز أعرف مين المتأخرين', 'محتاج تقرير المتأخرات', 'ينفع أعرف متأخرات شقة 7']) {
         const answer = api.answerAssistantQuery(query, NOW);
         assert.notEqual(answer.id, 'reminder-open-request', query);
+    }
+});
+
+test('the morning brief greets by the clock, not always "صباح الخير"', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const at = (hour, minute = 0) => new Date(2026, 10, 30, hour, minute, 0);
+    const cases = [
+        [9, 'صباح الخير'],
+        [14, 'مساء الخير'],
+        [19, 'مساء الخير'],
+        [23, 'سهرة سعيدة'],
+        [2, 'سهرة سعيدة']
+    ];
+    for (const [hour, expected] of cases) {
+        const answer = api.buildAssistantMorningBriefAnswer(at(hour));
+        assert.equal(answer.id, 'morning_brief', String(hour));
+        assert.equal(api.assistantTimeGreeting(at(hour)), expected, String(hour));
+        assert.match(answer.html, new RegExp(expected), String(hour));
+        if (expected !== 'صباح الخير') assert.doesNotMatch(answer.html, /صباح الخير/, 'no morning greeting outside the morning: ' + hour);
+    }
+});
+
+test('every money question is understood, including "المدفوعات" as collections', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const cases = [
+        ['كام إجمالي التحصيلات وكام المدفوعات؟', ['income', 'compound']],
+        ['المدفوعات كام', ['income']],
+        ['كام حصلنا وكام صرفنا', ['compound']],
+        ['التحصيلات كام والمصروفات كام', ['compound']],
+        ['الصافي كام', ['summary', 'compound']],
+        ['المستحق كام', ['arrears']],
+        ['نسبة التحصيل كام', ['collection_status']],
+        ['الفلوس راحت فين', ['expenses', 'top_expenses', 'summary']]
+    ];
+    for (const [query, expected] of cases) {
+        const answer = api.answerAssistantQuery(query, NOW);
+        assert.notEqual(answer.id, 'unknown', query);
+        assert.ok(expected.includes(answer.id), query + ' => ' + answer.id);
+    }
+});
+
+test('a money question never falls back to "ماوصلتش" even when the wording is unusual', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    for (const query of ['إيه حكاية المدفوعات', 'التحصيلات والمصاريف إيه نظامهم', 'عايز أعرف الصافي', 'المدفوعات والمتأخرات']) {
+        const answer = api.answerAssistantQuery(query, NOW);
+        assert.notEqual(answer.id, 'unknown', query);
+    }
+});
+
+test('the morning brief shows once a day, even after reopening the chat or reloading', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const morning = new Date(2026, 10, 30, 9, 0, 0);
+    const sameDayLater = new Date(2026, 10, 30, 19, 0, 0);
+    const nextDay = new Date(2026, 11, 1, 9, 0, 0);
+    assert.equal(api.maybeAppendAssistantMorningBrief(morning), true);
+    assert.equal(api.maybeAppendAssistantMorningBrief(sameDayLater), false, 'no second copy the same day');
+    assert.equal(api.maybeAppendAssistantMorningBrief(nextDay), true, 'a new day gets its own brief');
+});
+
+test('"مستحق الآن" and "هتستحق خلال ٧ أيام" are two different things in the brief', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const dueToday = api.buildAssistantMorningBriefAnswer(new Date(2026, 10, 1, 9, 0, 0)).html;
+    assert.match(dueToday, /مستحق الآن/);
+    assert.doesNotMatch(dueToday, /هتستحق خلال ٧ أيام/, 'a month due today is not "coming in a week"');
+    const laterThisWeek = api.buildAssistantMorningBriefAnswer(new Date(2026, 9, 28, 9, 0, 0)).html;
+    assert.match(laterThisWeek, /هتستحق خلال ٧ أيام/);
+    assert.doesNotMatch(laterThisWeek, /مستحق الآن/);
+    const nothingSoon = api.buildAssistantMorningBriefAnswer(new Date(2026, 10, 10, 9, 0, 0)).html;
+    assert.doesNotMatch(nothingSoon, /هتستحق خلال ٧ أيام/, 'no week-ahead line when nothing is due inside the week');
+    assert.doesNotMatch(nothingSoon, /مستحق الآن/);
+});
+
+test('the phone-only page padding never leaks into print, where A5 is narrower than 640px', () => {
+    assert.match(css, /@media screen and \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-600\) \+ env\(safe-area-inset-bottom\)\)/, 'the mobile page padding block must be screen-only so an A5 print (≈559px) does not get it');
+    assert.match(css, /@media screen and \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-600\) \+ env\(safe-area-inset-bottom\)\);\s*\}[\s\S]*?body:not\(\.owner-mode\) main#printableArea \{ padding-bottom: calc\(var\(--space-600\) \+ var\(--space-200\)\)/, 'the clearance under the last card sits inside that screen-only block');
+    assert.doesNotMatch(css, /@media \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-600\)/, 'no unscoped mobile block may carry the page padding');
+});
+
+test('the once-a-day brief is per building and per account, not once per browser session', () => {
+    const { api, context } = createHarness(true, { role: 'manager' });
+    const morning = new Date(2026, 10, 30, 9, 0, 0);
+    assert.equal(api.maybeAppendAssistantMorningBrief(morning), true);
+    context.activeBuildingId = 'building-2';
+    assert.equal(api.maybeAppendAssistantMorningBrief(morning), true, 'another building still gets its own brief the same day');
+    context.activeBuildingId = 'building-1';
+    assert.equal(api.maybeAppendAssistantMorningBrief(morning), false, 'back to the first building: already shown today');
+});
+
+test('"كسبنا كام" is a money question and never falls back to "ماوصلتش"', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    for (const phrase of ['كسبنا كام', 'كسبنا كام الشهر ده', 'احنا كسبنا كام']) {
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.notEqual(answer.id, 'unknown', `${phrase} must be understood`);
     }
 });

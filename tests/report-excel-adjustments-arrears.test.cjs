@@ -123,8 +123,8 @@ test('arrears Excel export warns instead of writing an empty workbook', () => {
 });
 
 test('Excel buttons exist and the adjustments one follows the preview gate', () => {
-    assert.match(partial, /id="adjustmentsReportExcelBtn" onclick="exportAdjustmentsReportExcel\(\)" disabled/);
-    assert.match(partial, /onclick="exportArrearsExcel\(\)"/);
+    assert.match(partial, /id="adjustmentsReportExcelBtn" data-on="click" data-action="exportAdjustmentsReportExcel" disabled/);
+    assert.match(partial, /data-action="exportArrearsExcel"/);
     assert.match(extractFunction(reportsSource, 'setAdjustmentsReportActionsEnabled'), /adjustmentsReportExcelBtn/);
     assert.match(partial, /report-actions-4 no-print">\s*<button type="button" id="adjustmentsReportPrintBtn"/);
 });

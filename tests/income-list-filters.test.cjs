@@ -34,9 +34,9 @@ test('distributed payment batches are grouped without losing per-line receipt an
     assert.match(render, /function getIncomeListBatchKey\(item\)/);
     assert.match(render, /دفعة مجمعة/);
     assert.match(render, /renderIncomeListRow\(item, resident/);
-    assert.match(render, /openIncomeReceiptModal\('\$\{i\.id\}'\)/);
-    assert.match(render, /sendIncomeReceiptOnWhatsApp\('\$\{i\.id\}'\)/);
-    assert.match(render, /openIncomeEditModal\('\$\{i\.id\}'\)/);
+    assert.match(render, /data-action="openIncomeReceiptModal" data-args='\$\{esc\(JSON\.stringify\(\[String\(i\.id\)\]\)\)\}'/);
+    assert.match(render, /data-action="sendIncomeReceiptOnWhatsApp" data-args='\$\{esc\(JSON\.stringify\(\[String\(i\.id\)\]\)\)\}'/);
+    assert.match(render, /data-action="openIncomeEditModal" data-args='\$\{esc\(JSON\.stringify\(\[String\(i\.id\)\]\)\)\}'/);
 });
 
 test('income list numbers every entry and numbers the lines inside a distributed batch', () => {
@@ -58,8 +58,8 @@ test('getIncomeBatchPosition parses the line index of a distributed payment and 
 });
 
 test('distributed batch header exposes whole-batch receipt actions', () => {
-    assert.match(render, /openIncomeReceiptModal\('\$\{first\.id\}'\)/);
-    assert.match(render, /sendIncomeReceiptOnWhatsApp\('\$\{first\.id\}'\)/);
+    assert.match(render, /data-action="openIncomeReceiptModal" data-args='\$\{esc\(JSON\.stringify\(\[String\(first\.id\)\]\)\)\}'/);
+    assert.match(render, /data-action="sendIncomeReceiptOnWhatsApp" data-args='\$\{esc\(JSON\.stringify\(\[String\(first\.id\)\]\)\)\}'/);
     assert.match(render, /عرض إيصال الدفعة كاملًا/);
 });
 
@@ -87,7 +87,7 @@ test('long income notes wrap instead of being truncated', () => {
 
 test('income list pages long results behind a show-more button to cut scrolling', () => {
     assert.match(render, /INCOME_LIST_PAGE_SIZE = 6/);
-    assert.match(render, /renderIncomeTable\(\{ more: true \}\)/);
+    assert.match(render, /data-action="renderIncomeTable" data-args='\[\{"more":true\}\]'/);
     assert.match(render, /عرض المزيد \(\$\{fmtNum\(remainingGroups\)\}\)/);
     assert.match(render, /allGroups\.slice\(0, incomeListVisibleGroups\)/);
     assert.match(render, /income-more-btn/);

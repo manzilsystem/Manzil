@@ -140,11 +140,11 @@ function makeClassList() {
 }
 
 test('collection curve report is wired into the generated shell', () => {
-    assert.match(template, /<script src="js\/reports\/extended\/reports-collection-curve\.js"><\/script>/);
-    assert.match(html, /<script src="js\/reports\/extended\/reports-collection-curve\.js\?v=[a-f0-9]+"><\/script>/);
-    assert.match(html, /data-report-nav="collectionCurve"[^>]*aria-controls="collectionCurvePanel"[^>]*onclick="switchReportTab\('collectionCurve'\)"/);
+    assert.match(template, /<script src="js\/reports\/extended\/reports-collection-curve\.js"(?: defer)?><\/script>/);
+    assert.match(html, /<script src="js\/reports\/extended\/reports-collection-curve\.js\?v=[a-f0-9]+"(?: defer)?><\/script>/);
+    assert.match(html, /data-report-nav="collectionCurve"[^>]*aria-controls="collectionCurvePanel"[^>]*data-on="click" data-action="switchReportTab" data-args='\["collectionCurve"\]'/);
     assert.match(html, /id="collectionCurvePreview"[^>]*aria-live="polite"/);
-    assert.match(html, /id="collectionCurvePrintBtn"[^>]*onclick="printCollectionCurveReport\(\)"[^>]*disabled/);
+    assert.match(html, /id="collectionCurvePrintBtn"[^>]*data-on="click" data-action="printCollectionCurveReport"[^>]*disabled/);
     assert.match(css, /\[data-report-nav="collectionCurve"\] \{/);
     assert.match(css, /body\.print-collection-curve #tab-reports > :not\(#collectionCurvePanel\)/);
     assert.match(renderSource, /invalidateCollectionCurveIfStale\(\)/);
@@ -290,4 +290,14 @@ test('without an explicit now the app clock clamps the range end', () => {
     const { api } = loadCurve();
     const report = api.buildCollectionCurveReport('يناير 2024', 'يونيو 2024');
     assert.equal(report.rows.length, 3, 'getCurrentMonth مارس 2024: يناير إلى مارس');
+});
+
+test('collection curve header states the real period month count', () => {
+    const { api } = loadCurve();
+    const report = api.buildCollectionCurveReport('يناير 2024', 'فبراير 2024', new Date('2024-03-10T12:00:00'));
+    assert.equal(report.periodMonths, 2);
+    assert.match(api.renderCollectionCurveHtml(report), /2 شهر/);
+    const longer = api.buildCollectionCurveReport('يناير 2024', 'يونيو 2024', new Date('2024-07-10T12:00:00'));
+    assert.equal(longer.periodMonths, 6);
+    assert.match(api.renderCollectionCurveHtml(longer), /6 شهر/, 'a 6-month period never reads as 3 months');
 });

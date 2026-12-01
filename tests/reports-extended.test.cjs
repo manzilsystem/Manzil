@@ -143,7 +143,7 @@ function loadExtended() {
             buildApartmentPerformanceReport, generateApartmentsReport, getSelectedApartmentsSnapshot,
             invalidateApartmentsPreview, apartmentsCsvRows, renderApartmentsHtml, renderApartmentsPdfHtml,
             printApartmentsReport, exportApartmentsCsv, exportApartmentsExcel, exportApartmentsPdf,
-            populateExtendedReportFilters, initExtendedReportsUI
+            populateExtendedReportFilters, initExtendedReportsUI, formatDateIso, masterShortDate
         })`,
         sandbox,
         { filename: 'reports-extended.test.cjs' }
@@ -186,7 +186,7 @@ test('extended reports are wired into the generated shell', () => {
     assert.match(html, /data-report-nav="apartments"[^>]*aria-controls="apartmentsPanel"/);
     assert.match(html, /id="cashFlowPreview"[^>]*aria-live="polite"/);
     assert.match(html, /id="apartmentsReportPreview"[^>]*aria-live="polite"/);
-    assert.match(html, /<script src="js\/reports\/extended\/reports-extended\.js(?:\?v=[a-f0-9]+)?"><\/script>/);
+    assert.match(html, /<script src="js\/reports\/extended\/reports-extended\.js(?:\?v=[a-f0-9]+)?"(?: defer)?><\/script>/);
     assert.match(renderSource, /populateExtendedReportFilters\(months, current\)/);
     assert.match(renderSource, /invalidateExtendedReportsIfStale\(\)/);
     const { api } = loadExtended();
@@ -216,6 +216,49 @@ test('cash flow report totals months, funds, purposes and categories in cents', 
     assert.equal(report.purposes.map(item => item.label).join('|'), 'اشتراك شهري|أخرى');
     assert.equal(report.purposes.map(item => item.cents).join('|'), '36000|5000');
     assert.equal(report.categories.map(item => item.label).join('|'), 'مرافق|صيانة');
+});
+
+test('master report lists every payment and expense and their totals match the headline numbers', () => {
+    const { api } = loadExtended();
+    const report = api.buildCashFlowReport('يناير 2024', 'فبراير 2024');
+    assert.equal(report.incomeRows.reduce((sum, row) => sum + row.cents, 0), report.totals.incomeCents);
+    assert.equal(report.expenseRows.reduce((sum, row) => sum + row.cents, 0), report.totals.expenseCents);
+    assert.ok(report.incomeRows.every(row => row.payer && row.purpose && row.fund));
+    assert.ok(report.expenseRows.every(row => row.category && row.fund));
+    assert.equal(report.totals.netCents, report.incomeRows.reduce((sum, row) => sum + row.cents, 0) - report.expenseRows.reduce((sum, row) => sum + row.cents, 0));
+    const csv = api.cashFlowCsvRows(report);
+    assert.ok(csv.some(row => row[0] === 'المدفوعات'));
+    assert.ok(csv.some(row => row[0] === 'المصروفات'));
+});
+
+test('master report CSV and Excel dates equal the Cairo day shown on screen at both midnight edges', () => {
+    const { api, state } = loadExtended();
+    const arabicToLatin = text => String(text).replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+    state.income.push(
+        { id: 'edge1', residentId: 'r1', month: 'يناير 2024', amount: 10, purposeCode: 'other', cashAccountCode: 'main', date: '2026-11-03T23:00:00.000Z' },
+        { id: 'edge2', residentId: 'r1', month: 'يناير 2024', amount: 10, purposeCode: 'other', cashAccountCode: 'main', date: '2026-11-04T21:59:00.000Z' }
+    );
+    const report = api.buildCashFlowReport('يناير 2024', 'فبراير 2024');
+    const csv = api.cashFlowCsvRows(report);
+    [['2026-11-03T23:00:00.000Z', '2026-11-04', '4/11'], ['2026-11-04T21:59:00.000Z', '2026-11-04', '4/11']].forEach(([iso, day, screen]) => {
+        assert.equal(api.formatDateIso(iso), day, 'CSV day for ' + iso);
+        assert.equal(arabicToLatin(api.masterShortDate(iso)).replace(/\u200f/g, ''), screen, 'screen day for ' + iso);
+    });
+    const csvDates = csv.filter(row => row.length === 7 && /^\d{4}-\d{2}-\d{2}$/.test(row[0])).map(row => row[0]);
+    assert.ok(csvDates.filter(date => date === '2026-11-04').length >= 2, 'both edge payments land on 2026-11-04 in the CSV');
+});
+
+test('master report cashbox filter changes the rows and the totals together', () => {
+    const { api } = loadExtended();
+    const all = api.buildCashFlowReport('يناير 2024', 'فبراير 2024');
+    const dev = api.buildCashFlowReport('يناير 2024', 'فبراير 2024', 'development');
+    assert.ok(dev.incomeRows.length > 0 && dev.incomeRows.length < all.incomeRows.length);
+    assert.ok(dev.expenseRows.length > 0 && dev.expenseRows.length < all.expenseRows.length);
+    assert.ok(dev.incomeRows.every(row => row.fund === 'صندوق التطوير'));
+    assert.ok(dev.expenseRows.every(row => row.fund === 'صندوق التطوير'));
+    assert.equal(dev.incomeRows.reduce((sum, row) => sum + row.cents, 0), dev.totals.incomeCents);
+    assert.equal(dev.expenseRows.reduce((sum, row) => sum + row.cents, 0), dev.totals.expenseCents);
+    assert.ok(dev.totals.incomeCents < all.totals.incomeCents);
 });
 
 test('cash flow report respects the fund filter and rejects invalid ranges', () => {
@@ -260,8 +303,9 @@ test('generate previews render shared blocks, draw charts and gate every output'
     const { api, elements, calls, state } = loadExtended();
     api.generateCashFlowReport();
     assert.match(elements.cashFlowPreview.innerHTML, /report-preview-title/);
-    assert.match(elements.cashFlowPreview.innerHTML, /report-stats report-stats-4/);
-    assert.match(elements.cashFlowPreview.innerHTML, /تقرير التدفق النقدي/);
+    assert.match(elements.cashFlowPreview.innerHTML, /class="report-question"/, 'one plain sentence says what the report answers');
+    assert.match(elements.cashFlowPreview.innerHTML, /report-answer report-answer-3/, 'the answer is three big numbers, not a wall of tiles');
+    assert.match(elements.cashFlowPreview.innerHTML, /تقرير الخزنة الرئيسي/);
     assert.equal(elements.cashFlowPrintBtn.disabled, false);
     assert.equal(elements.cashFlowPdfBtn.disabled, false);
     assert.equal(elements.cashFlowExportBtn.disabled, false);
@@ -292,7 +336,7 @@ test('a plain render keeps fresh previews and field-only edits invalidate them',
     api.invalidateExtendedReportsIfStale();
     assert.equal(elements.cashFlowPrintBtn.disabled, false);
     assert.equal(elements.apartmentsPrintBtn.disabled, false);
-    assert.match(elements.cashFlowPreview.innerHTML, /تقرير التدفق النقدي/);
+    assert.match(elements.cashFlowPreview.innerHTML, /تقرير الخزنة الرئيسي/);
 
     // تغيير الصندوق بمبلغ ثابت لا يغيّر المجاميع لكنه يغيّر نتيجة التقرير.
     state.income[0].cashAccountCode = 'development';

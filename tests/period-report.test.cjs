@@ -156,6 +156,9 @@ function loadReport(options = {}) {
     return { app, sandbox, state, elements, calls };
 }
 
+// Report tables show Arabic-Indic digits on screen; these structure checks compare the Latin form.
+const latinDigits = html => String(html).replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632)).replace(/٪/g, '%').replace(/٫/g, '.').replace(/٬/g, ',');
+
 test('period preview adopts an authorized database report and preserves its guards', async () => {
     const { app, sandbox, elements } = loadReport({
         rpcResult: {
@@ -477,7 +480,7 @@ test('period report splits collections by channel and the split equals collected
 
 test('the period preview lists each channel with its movement count and share', () => {
     const { app } = loadReport({ state: mixedChannels });
-    const html = app.renderPeriodReportHtml(app.buildPeriodReport('يناير 2024', 'مارس 2024'));
+    const html = latinDigits(app.renderPeriodReportHtml(app.buildPeriodReport('يناير 2024', 'مارس 2024')));
     assert.match(html, /التحصيل حسب الطريقة <span class="report-block-count">3<\/span>/);
     assert.match(html, /<td>InstaPay<\/td><td class="sheet-num">1<\/td><td class="sheet-num">29%<\/td>/);
     assert.match(html, /<span class="sheet-positive">140 ج\.م<\/span>/);

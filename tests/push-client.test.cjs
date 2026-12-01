@@ -61,13 +61,11 @@ function loadPush({ permission = 'default', supported = true, subscription = nul
     return { sandbox, run, toasts, calls, storage };
 }
 
-test('VAPID key conversion roundtrips and the shipped public key decodes to an uncompressed P-256 point', () => {
+test('the shipped VAPID public key decodes to an uncompressed P-256 point', () => {
     const { run } = loadPush();
     const keyBytes = run('pushUrlBase64ToBytes(PUSH_VAPID_PUBLIC_KEY)');
     assert.equal(keyBytes.length, 65);
     assert.equal(keyBytes[0], 4, 'P-256 public keys start with the 0x04 uncompressed marker');
-    const roundtrip = run(`pushBytesToBase64Url(pushUrlBase64ToBytes('${'SGVsbG8td29ybGQtMTIz'}'))`);
-    assert.equal(roundtrip, 'SGVsbG8td29ybGQtMTIz');
 });
 
 test('getPushState walks unsupported, denied, disabled, enabled in order', () => {

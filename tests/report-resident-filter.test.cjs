@@ -179,8 +179,8 @@ function loadReports(options = {}) {
 }
 
 test('apartment selects sit in both report toolbars and are populated centrally', () => {
-    assert.match(html, /id="landlordReportResident"[^>]*onchange="invalidateLandlordReportPreview\(\)"/);
-    assert.match(html, /id="periodReportResident"[^>]*onchange="invalidatePeriodReportPreview\(\)"/);
+    assert.match(html, /id="landlordReportResident"[^>]*data-on="change" data-action="invalidateLandlordReportPreview"/);
+    assert.match(html, /id="periodReportResident"[^>]*data-on="change" data-action="invalidatePeriodReportPreview"/);
     assert.match(render, /populateReportResidentFilters\(\)/);
     const { api, elements } = loadReports();
     api.populateReportResidentFilters();
@@ -242,10 +242,8 @@ test('landlord preview scopes dues and collections to the apartment', () => {
     assert.match(preview, /الشقة: شقة 10 · سعيد/);
     assert.match(preview, /التحصيلات معروضة لشقة «شقة 10 · سعيد» فقط/);
     assert.match(preview, /المستحق ونسبة التحصيل يخصان هذه الشقة/);
-    assert.match(preview, /report-stat-label">المستحق<\/span>/);
-    assert.match(preview, /<span class="report-stat-value">200 ج\.م<\/span>/);
-    assert.match(preview, /report-stat-label">نسبة التحصيل<\/span>/);
-    assert.match(preview, /<span class="report-stat-value">25%<\/span>/);
+    assert.match(preview, /<span>المستحق <b>200 ج\.م<\/b>/);
+    assert.match(preview, /<span>نسبة التحصيل <b>25%<\/b>/);
     assert.match(preview, /كهرباء/);
     assert.doesNotMatch(preview, /أحمد/);
     assert.equal(elements.reportExportBtn.disabled, false);

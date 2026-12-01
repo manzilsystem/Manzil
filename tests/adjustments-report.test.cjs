@@ -91,13 +91,13 @@ function loadReports(options = {}) {
 }
 
 test('adjustments report is wired as a report tab with filters and gated outputs', () => {
-    assert.match(html, /data-report-nav="adjustments"[^>]*aria-controls="adjustmentsReportCard"[^>]*onclick="switchReportTab\('adjustments'\)"/);
+    assert.match(html, /data-report-nav="adjustments"[^>]*aria-controls="adjustmentsReportCard"[^>]*data-on="click" data-action="switchReportTab" data-args='\["adjustments"\]'/);
     assert.match(html, /id="adjustmentsReportCard"/);
     [['adjustmentsReportFrom', 'invalidateAdjustmentsReportPreview'], ['adjustmentsReportTo', 'invalidateAdjustmentsReportPreview'], ['adjustmentsReportResident', 'invalidateAdjustmentsReportPreview'], ['adjustmentsReportKind', 'invalidateAdjustmentsReportPreview']].forEach(([id, handler]) => {
-        assert.match(html, new RegExp(`id="${id}"[^>]*onchange="${handler}\\(\\)"`), id + ' must invalidate the preview');
+        assert.match(html, new RegExp(`id="${id}"[^>]*data-on="change" data-action="${handler}"`), id + ' must invalidate the preview');
     });
-    assert.match(html, /id="adjustmentsReportPrintBtn"[^>]*onclick="printAdjustmentsReport\(\)"[^>]*disabled/);
-    assert.match(html, /id="adjustmentsReportExportBtn"[^>]*onclick="exportAdjustmentsReportCsv\(\)"[^>]*disabled/);
+    assert.match(html, /id="adjustmentsReportPrintBtn"[^>]*data-on="click" data-action="printAdjustmentsReport"[^>]*disabled/);
+    assert.match(html, /id="adjustmentsReportExportBtn"[^>]*data-on="click" data-action="exportAdjustmentsReportCsv"[^>]*disabled/);
     assert.match(render, /populateAdjustmentsReportFilters\(months, current\)/);
     assert.match(render, /invalidateAdjustmentsReportIfStale\(\)/);
     assert.match(css, /body\.print-adjustments #tab-reports > :not\(#adjustmentsReportCard\)/);
@@ -253,4 +253,12 @@ test('adjustments filters populate from the shared month list and keep the selec
     elements.adjustmentsReportFrom.value = '';
     api.populateAdjustmentsReportFilters(['أكتوبر 2023', 'يناير 2024', 'فبراير 2024', 'مارس 2024'], 'مارس 2024');
     assert.equal(elements.adjustmentsReportFrom.value, 'أكتوبر 2023');
+});
+
+test('adjustments report on an empty selection shows a dash for percentages and names waivers in the empty message', () => {
+    const { api } = loadReports();
+    const report = api.buildAdjustmentsReport('يناير 2024', 'يناير 2024', 'r2', 'discount');
+    const out = api.renderAdjustmentsReportHtml(report);
+    assert.doesNotMatch(out, /100%|١٠٠%/, 'a zero total is never 100%');
+    assert.match(out, /إعفاءات أو تخفيضات/);
 });

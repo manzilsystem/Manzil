@@ -91,6 +91,29 @@ export async function handleRequest(request: Request): Promise<Response> {
   try {
     const { url, headers } = restConfig()
 
+    // L10 observability: record every delivery outcome in public.push_deliveries.
+    // Logging must never break or delay the notification path beyond the attempt itself.
+    const logDelivery = async (status: string, sentCount: number, removedCount: number, error?: string): Promise<void> => {
+      try {
+        await fetch(`${url}/rest/v1/push_deliveries`, {
+          method: 'POST',
+          headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+          // A hung log call must never delay the push response: cap it at 3s.
+          signal: AbortSignal.timeout(3000),
+          body: JSON.stringify({
+            notification_id: notificationId,
+            building_id: buildingId,
+            status,
+            sent_count: sentCount,
+            removed_count: removedCount,
+            ...(error ? { error: String(error).slice(0, 300) } : {}),
+          }),
+        })
+      } catch {
+        // A logging failure is not worth losing the push over.
+      }
+    }
+
     // Owner notifications target one user; manager notifications (target_user_id null)
     // go to every manager of the building.
     let userIds: string[]
@@ -102,17 +125,30 @@ export async function handleRequest(request: Request): Promise<Response> {
         `${url}/rest/v1/building_members?select=user_id&building_id=eq.${buildingId}&role=eq.manager`,
         { headers },
       )
-      if (!members.ok) return json(502, { error: 'members_lookup_failed' })
+      if (!members.ok) {
+        await logDelivery('error', 0, 0, 'members_lookup_failed')
+        return json(502, { error: 'members_lookup_failed' })
+      }
       userIds = ((await members.json()) as { user_id: string }[]).map((row) => row.user_id).filter((id) => UUID.test(id))
     }
-    if (!userIds.length) return json(200, { sent: 0 })
+    if (!userIds.length) {
+      await logDelivery('no_recipients', 0, 0)
+      return json(200, { sent: 0 })
+    }
 
     const subsResponse = await fetch(
       `${url}/rest/v1/push_subscriptions?select=id,endpoint,p256dh,auth&building_id=eq.${buildingId}&user_id=in.(${userIds.join(',')})`,
       { headers },
     )
-    if (!subsResponse.ok) return json(502, { error: 'subscriptions_lookup_failed' })
+    if (!subsResponse.ok) {
+      await logDelivery('error', 0, 0, 'subscriptions_lookup_failed')
+      return json(502, { error: 'subscriptions_lookup_failed' })
+    }
     const subscriptions = (await subsResponse.json()) as Subscription[]
+    if (!subscriptions.length) {
+      await logDelivery('no_devices', 0, 0)
+      return json(200, { sent: 0, removed: 0 })
+    }
 
     const message = new TextEncoder().encode(JSON.stringify({
       id: notificationId,
@@ -149,6 +185,8 @@ export async function handleRequest(request: Request): Promise<Response> {
     if (gone.length) {
       await fetch(`${url}/rest/v1/push_subscriptions?id=in.(${gone.join(',')})`, { method: 'DELETE', headers })
     }
+    const status = sent === subscriptions.length ? 'delivered' : (sent > 0 ? 'partial' : 'failed')
+    await logDelivery(status, sent, gone.length)
     return json(200, { sent, removed: gone.length })
   } catch (_error) {
     return json(500, { error: 'send_failed' })

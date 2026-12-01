@@ -80,6 +80,174 @@ function cleanPhone(p) {
     return /^[1-9]\d{7,14}$/.test(v) ? v : '';
 }
 
+// ---- WhatsApp: record a send only after the manager confirms it, and keep a contact log ----
+// wa.me only opens a chat. The app cannot see whether the manager pressed send inside WhatsApp, so it asks.
+// The log is a communication log. It never holds money and no report reads it.
+const WHATSAPP_LOG_LIMIT = 300;
+const WHATSAPP_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** @type {Record<string, Promise<boolean>>} */
+const whatsAppLogInserts = {};
+let whatsAppLogWarned = false;
+
+function getWhatsAppLogKey() {
+    const buildingId = typeof activeBuildingId === 'undefined' ? 'default' : (activeBuildingId || 'default');
+    return 'manzil:' + buildingId + ':whatsapp-log';
+}
+
+/** @returns {any[]} newest last */
+function readWhatsAppLog() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(getWhatsAppLogKey()) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+    } catch { return []; }
+}
+
+function writeWhatsAppLog(list) {
+    try { localStorage.setItem(getWhatsAppLogKey(), JSON.stringify(list.slice(-WHATSAPP_LOG_LIMIT))); } catch { /* storage full or blocked: the database copy still covers it */ }
+}
+
+function newWhatsAppLogId() {
+    try {
+        if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    } catch { /* fall through */ }
+    return 'local-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+}
+
+async function pushWhatsAppLogRow(row, buildingId) {
+    if (typeof currentUserRole === 'undefined' || currentUserRole !== 'manager' || !buildingId || typeof supabaseClient === 'undefined' || !WHATSAPP_UUID_PATTERN.test(row.id)) return false;
+    try {
+        const { data: sessionData } = await supabaseClient.auth.getSession();
+        const userId = sessionData?.session?.user?.id;
+        if (!userId) return false;
+        const { error } = await supabaseClient.from('whatsapp_message_log').insert({
+            id: row.id, building_id: buildingId, kind: row.kind,
+            resident_id: WHATSAPP_UUID_PATTERN.test(String(row.residentId || '')) ? row.residentId : null,
+            income_id: WHATSAPP_UUID_PATTERN.test(String(row.incomeId || '')) ? row.incomeId : null,
+            receipt_ref: row.receiptRef ? String(row.receiptRef).slice(0, 64) : null,
+            apartment: row.apartment ? String(row.apartment).slice(0, 40) : null,
+            owner_name: row.ownerName ? String(row.ownerName).slice(0, 120) : null,
+            phone: row.phone, result: row.result, created_by: userId
+        });
+        if (error) throw error;
+        return true;
+    } catch { return false; /* table missing or offline: the local copy keeps the record */ }
+}
+
+async function pushWhatsAppLogResult(id, result) {
+    if (!WHATSAPP_UUID_PATTERN.test(String(id)) || typeof supabaseClient === 'undefined') return;
+    try {
+        const inserted = whatsAppLogInserts[id] ? await whatsAppLogInserts[id] : false;
+        delete whatsAppLogInserts[id];
+        if (!inserted) return;
+        await supabaseClient.from('whatsapp_message_log').update({ result, updated_at: new Date().toISOString() }).eq('id', id);
+    } catch { /* the local copy already has the answer */ }
+}
+
+/** Writes the "opened" row. Returns its id. */
+function logWhatsAppOpened(entry) {
+    const buildingId = typeof activeBuildingId === 'undefined' ? null : activeBuildingId;
+    const row = {
+        id: newWhatsAppLogId(), kind: entry.kind, residentId: entry.residentId || '', incomeId: entry.incomeId || '',
+        receiptRef: entry.receiptRef || '', apartment: entry.apartment || '', ownerName: entry.ownerName || '',
+        phone: entry.phone, result: 'opened', at: new Date().toISOString()
+    };
+    const list = readWhatsAppLog();
+    list.push(row);
+    writeWhatsAppLog(list);
+    whatsAppLogInserts[row.id] = pushWhatsAppLogRow(row, buildingId);
+    whatsAppLogInserts[row.id].then(saved => {
+        // Say so when the server copy failed: the record is then on this device only.
+        if (saved || whatsAppLogWarned || typeof toast !== 'function') return;
+        whatsAppLogWarned = true;
+        toast('سجل الواتساب اتحفظ على الجهاز ده بس، ومش واصل للسيرفر.', 'error');
+    });
+    return row.id;
+}
+
+/** @param {string} id @param {'opened' | 'confirmed' | 'failed'} result */
+function setWhatsAppLogResult(id, result) {
+    const list = readWhatsAppLog();
+    const row = list.find(item => item.id === id);
+    if (row) { row.result = result; writeWhatsAppLog(list); }
+    pushWhatsAppLogResult(id, result);
+}
+
+/**
+ * Asks "was it really sent?" in the app once the manager is back from WhatsApp.
+ * "Later" or closing the box records nothing more: the log keeps "opened" and the reminder stays "not yet".
+ * @param {{kind: string, ownerName?: string, apartment?: string}} entry
+ * @param {(answer: 'confirmed' | 'failed') => void} onAnswer
+ */
+function askWhatsAppSent(entry, onAnswer) {
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function' || !document.body) return false;
+    const old = document.getElementById ? document.getElementById('whatsappSentConfirm') : null;
+    if (old && typeof old.remove === 'function') old.remove();
+    const what = entry.kind === 'receipt' ? 'الإيصال' : 'التذكير';
+    const who = [entry.ownerName, entry.apartment].filter(Boolean).join(' · ');
+    const overlay = document.createElement('div');
+    overlay.id = 'whatsappSentConfirm';
+    // Not a blocking modal: a bar at the bottom. Everything behind it stays usable if the manager ignores it.
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-labelledby', 'whatsappSentConfirmTitle');
+    overlay.className = 'fixed inset-x-0 bottom-4 z-[90] flex justify-center px-4 pointer-events-none';
+    const box = document.createElement('div');
+    box.className = 'app-input border rounded-2xl p-4 w-full max-w-sm space-y-3 shadow-2xl pointer-events-auto';
+    const title = document.createElement('p');
+    title.id = 'whatsappSentConfirmTitle';
+    title.className = 'text-sm font-bold';
+    title.textContent = what + ' اتبعت فعلًا في واتساب؟';
+    const hint = document.createElement('p');
+    hint.className = 'text-xs text-slate-400';
+    hint.textContent = (who ? who + '. ' : '') + 'التطبيق مش بيعرف لو ضغطت «إرسال» جوه واتساب، فبنسجّل على إجابتك.';
+    const row = document.createElement('div');
+    row.className = 'grid grid-cols-2 gap-2';
+    const onKey = event => { if (event.key === 'Escape') close(null); };
+    const close = answer => {
+        if (typeof document.removeEventListener === 'function') document.removeEventListener('keydown', onKey);
+        overlay.remove();
+        if (answer) onAnswer(answer);
+    };
+    const yes = document.createElement('button');
+    yes.type = 'button';
+    yes.className = 'min-h-11 rounded-xl bg-emerald-600 text-white text-xs font-bold';
+    yes.textContent = 'أيوه، اتبعت';
+    yes.addEventListener('click', () => close('confirmed'));
+    const no = document.createElement('button');
+    no.type = 'button';
+    no.className = 'min-h-11 rounded-xl app-input border text-xs font-bold';
+    no.textContent = 'لا، ما اتبعتش';
+    no.addEventListener('click', () => close('failed'));
+    const later = document.createElement('button');
+    later.type = 'button';
+    later.className = 'min-h-11 w-full rounded-xl text-xs text-slate-400';
+    later.textContent = 'بعدين';
+    later.addEventListener('click', () => close(null));
+    row.append(yes, no);
+    box.append(title, hint, row, later);
+    overlay.append(box);
+    document.body.append(overlay);
+    if (typeof document.addEventListener === 'function') document.addEventListener('keydown', onKey);
+    return true;
+}
+
+/**
+ * Opens WhatsApp, logs it as opened, and records the outcome only after the manager answers.
+ * @param {{kind: 'receipt' | 'reminder', url: string, phone: string, residentId?: string, incomeId?: string, receiptRef?: string, apartment?: string, ownerName?: string, onResult?: (answer: 'confirmed' | 'failed') => void}} entry
+ */
+function openWhatsAppWithLog(entry) {
+    window.open(entry.url, '_blank', 'noopener,noreferrer');
+    const id = logWhatsAppOpened(entry);
+    askWhatsAppSent(entry, answer => {
+        setWhatsAppLogResult(id, answer);
+        if (typeof entry.onResult === 'function') entry.onResult(answer);
+        if (typeof toast === 'function') {
+            const label = entry.kind === 'receipt' ? 'الإيصال' : 'التذكير';
+            if (answer === 'confirmed') toast('اتسجّل إن ' + label + ' اتبعت.', 'success');
+            else toast('ما اتسجلش إن ' + label + ' اتبعت. تقدر تفتح واتساب تاني.', 'info');
+        }
+    });
+}
+
 function sendWhatsAppReminder(residentId) {
     if (!requireManager()) return;
     const resident = state.residents.find(item => item.id === residentId);
@@ -106,8 +274,11 @@ function sendWhatsAppReminder(residentId) {
         duration: typeof formatOverdueDuration === 'function' ? formatOverdueDuration(debt.daysOverdue) : '',
         months: arrearsMonthsMessageLabel(debt.unpaidMonths)
     });
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
-    markArrearsReminderSent(residentId);
+    openWhatsAppWithLog({
+        kind: 'reminder', url: `https://wa.me/${phone}?text=${encodeURIComponent(message)}`, phone,
+        residentId, apartment: String(resident.apartmentNumber || ''), ownerName: resident.name || '',
+        onResult: answer => { if (answer === 'confirmed') markArrearsReminderSent(residentId); }
+    });
 }
 
 /** How many unpaid months the message spells out before it summarizes; a long tail of months buries the amount inside WhatsApp. */
@@ -201,10 +372,6 @@ function buildArrearsReminderMessage(item) {
         followUp: status.kind === 'followup',
         url: `https://wa.me/${phone}?text=${encodeURIComponent(finalMessage)}`
     };
-}
-
-function buildArrearsReminderMessages(report) {
-    return (report?.residents || []).map(buildArrearsReminderMessage).filter(Boolean);
 }
 
 const ARREARS_REMINDER_PAGE_SIZE = 8;
@@ -342,7 +509,7 @@ function renderArrearsReminderTonePicker() {
         const tone = REMINDER_TONES[key];
         const active = !custom && key === current;
         return '<button type="button" role="radio" aria-checked="' + (active ? 'true' : 'false') + '" data-reminder-tone="' + key + '"' + (custom ? ' disabled' : '')
-            + ' onclick="setArrearsReminderTone(\'' + key + '\')" class="min-h-11 rounded-xl border text-xs font-bold px-2 ' + (active ? 'bg-emerald-600 text-white border-emerald-500' : 'app-input') + (custom ? ' opacity-50' : '') + '">'
+            + ' data-on="click" data-action="setArrearsReminderTone" data-args=\'' + esc(JSON.stringify([String(key)])) + '\' class="min-h-11 rounded-xl border text-xs font-bold px-2 ' + (active ? 'bg-emerald-600 text-white border-emerald-500' : 'app-input') + (custom ? ' opacity-50' : '') + '">'
             + esc(tone.label) + '<span class="block text-[11px] font-normal opacity-90">' + esc(tone.hint) + '</span></button>';
     }).join('');
     host.innerHTML = '<p class="text-xs font-bold mb-1">نبرة الرسالة</p><div role="radiogroup" aria-label="نبرة الرسالة" class="grid grid-cols-3 gap-2">' + buttons + '</div>'
@@ -365,7 +532,7 @@ function renderArrearsReminderFilters(counts, visible) {
     if (!visible) { host.innerHTML = ''; return; }
     const chips = [['all', 'كلهم'], ['new', 'لسه ما اتذكّروش'], ['followup', 'محتاجين متابعة']].map(([key, label]) => {
         const active = arrearsReminderFilter === key;
-        return '<button type="button" role="radio" aria-checked="' + (active ? 'true' : 'false') + '" data-reminder-filter="' + key + '" onclick="setArrearsReminderFilter(\'' + key + '\')" class="min-h-11 rounded-xl border text-xs font-bold px-1 ' + (active ? 'bg-emerald-600 text-white border-emerald-500' : 'app-input') + '">'
+        return '<button type="button" role="radio" aria-checked="' + (active ? 'true' : 'false') + '" data-reminder-filter="' + key + '" data-on="click" data-action="setArrearsReminderFilter" data-args=\'' + esc(JSON.stringify([String(key)])) + '\' class="min-h-11 rounded-xl border text-xs font-bold px-1 ' + (active ? 'bg-emerald-600 text-white border-emerald-500' : 'app-input') + '">'
             + esc(label) + ' <span class="opacity-90">' + fmtNum(counts[key] || 0) + '</span></button>';
     }).join('');
     host.innerHTML = '<div role="radiogroup" aria-label="تصفية التذكيرات" class="grid grid-cols-3 gap-2">' + chips + '</div>';
@@ -427,10 +594,10 @@ function renderArrearsReminderRows() {
                 : reminded.kind === 'partial' ? '<span class="text-sky-400 text-xs font-bold">دفع جزء بعد التذكير</span>'
                     : sent[resident.id] ? '<span class="text-slate-500 text-xs">اتذكّر ' + esc(displayMonth(arrearsReminderDaysLabel(reminded.days))) + '</span>' : '';
         const action = built
-            ? '<button type="button" data-reminder-send="' + id + '" onclick="sendArrearsReminderFor(\'' + id + '\')" class="min-h-11 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i>' + (reminded.kind === 'followup' ? 'تذكير تاني' : doneToday ? 'إعادة' : 'إرسال') + '</button>'
+            ? '<button type="button" data-reminder-send="' + id + '" data-on="click" data-action="sendArrearsReminderFor" data-args=\'' + esc(JSON.stringify([String(id)])) + '\' class="min-h-11 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i>' + (reminded.kind === 'followup' ? 'تذكير تاني' : doneToday ? 'إعادة' : 'إرسال') + '</button>'
             : '<span class="text-xs text-amber-400">بلا رقم هاتف</span>';
         const preview = built
-            ? '<button type="button" onclick="toggleArrearsReminderPreview(this)" aria-expanded="false" class="min-h-11 min-w-11 rounded-xl app-input border text-xs" aria-label="عرض نص الرسالة"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>'
+            ? '<button type="button" data-on="click" data-action="toggleArrearsReminderPreview" data-pass="element" aria-expanded="false" class="min-h-11 min-w-11 rounded-xl app-input border text-xs" aria-label="عرض نص الرسالة"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>'
             : '';
         return '<div class="arrears-reminder-row app-input border rounded-2xl p-3" data-reminder-row="' + id + '">'
             + '<div class="flex items-center gap-2 justify-between">'
@@ -441,7 +608,7 @@ function renderArrearsReminderRows() {
     }).join('');
     const rest = items.length - shown.length;
     if (rest > 0) {
-        host.insertAdjacentHTML('beforeend', '<button type="button" onclick="showMoreArrearsReminders()" class="min-h-11 w-full rounded-xl app-input border text-xs font-bold">عرض ' + fmtNum(rest) + ' أخرى</button>');
+        host.insertAdjacentHTML('beforeend', '<button type="button" data-on="click" data-action="showMoreArrearsReminders" class="min-h-11 w-full rounded-xl app-input border text-xs font-bold">عرض ' + fmtNum(rest) + ' أخرى</button>');
     }
 }
 
@@ -493,7 +660,7 @@ function showMoreArrearsReminders() {
     renderArrearsReminderRows();
 }
 
-/** One-tap send: opens WhatsApp with the filled message for one apartment. Nothing is sent until the manager presses send inside WhatsApp. */
+/** One-tap send: opens WhatsApp with the filled message for one apartment. Nothing is sent until the manager presses send inside WhatsApp; the reminder is marked only after the manager confirms it was sent. */
 function sendArrearsReminderFor(residentId) {
     if (!requireManager()) return;
     const report = typeof buildArrearsReport === 'function' ? buildArrearsReport({}) : { residents: [] };
@@ -503,10 +670,15 @@ function sendArrearsReminderFor(residentId) {
         toast('تعذر تجهيز الرسالة: لا توجد متأخرات أو رقم هاتف لهذه الشقة.', 'error');
         return;
     }
-    window.open(built.url, '_blank', 'noopener,noreferrer');
-    markArrearsReminderSent(residentId);
-    renderArrearsReminderRows();
-    renderDashboardRemindersCard();
+    openWhatsAppWithLog({
+        kind: 'reminder', url: built.url, phone: built.phone,
+        residentId, apartment: String(built.apartment || ''), ownerName: built.name || '',
+        onResult: answer => {
+            if (answer === 'confirmed') markArrearsReminderSent(residentId);
+            renderArrearsReminderRows();
+            renderDashboardRemindersCard();
+        }
+    });
 }
 
 /** Opens the reminders list for every late apartment, or only for one when residentId is given. */
@@ -611,5 +783,9 @@ function sendIncomeReceiptOnWhatsApp(incomeId) {
         getReceiptThankYouMessage()
     ].join('\n');
 
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+    openWhatsAppWithLog({
+        kind: 'receipt', url: `https://wa.me/${phone}?text=${encodeURIComponent(message)}`, phone,
+        residentId: resident.id, incomeId: payment.id, receiptRef: reference,
+        apartment: apartmentLabel, ownerName: resident.name || ''
+    });
 }

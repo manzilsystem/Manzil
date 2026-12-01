@@ -17,8 +17,8 @@ test('manager settings expose owner account provisioning without granting owner 
     assert.match(html, /إدارة حسابات الملاك/);
     assert.match(html, /صلاحية المالك تظل للعرض فقط/);
     assert.match(settings, /function renderSettingsOwnerAccess\(\)/);
-    assert.match(settings, /provisionOwnerAccess\('\$\{esc\(resident\.id\)\}'\)/);
-    assert.match(settings, /editResident\('\$\{esc\(resident\.id\)\}'\)/);
+    assert.match(settings, /data-action="provisionOwnerAccess" data-args='\$\{esc\(JSON\.stringify\(\[String\(resident\.id\)\]\)\)\}'/);
+    assert.match(settings, /data-action="editResident" data-args='\$\{esc\(JSON\.stringify\(\[String\(resident\.id\)\]\)\)\}'/);
     assert.match(access, /function requireManager\(/);
     assert.match(provision, /role.*manager/);
     assert.match(auth, /: 'id,name,apartment_number,floor,monthly_amount,created_at,billing_start_month'/);
@@ -30,7 +30,7 @@ test('audit log attributes actions to profile names and supports safe client-sid
     assert.match(render, /auditLogSearch/);
     assert.match(render, /entry\.actorName/);
     assert.match(render, /esc\(entry\.actorName \|\| 'المدير'\)/);
-    assert.match(html, /id="auditLogSearch"[^>]*oninput="renderAuditLog\(\)"/);
+    assert.match(html, /id="auditLogSearch"[^>]*data-on="input" data-action="renderAuditLog"/);
     assert.match(html, /id="auditLogContainer"[^>]*aria-live="polite"/);
 });
 

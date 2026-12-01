@@ -9,7 +9,7 @@ interface ManzilSupabaseConfig {
 
 interface ManzilAssistantChatStore {
     isAvailable?: () => boolean;
-    load?: () => Promise<{ messages?: Array<{ sender_type?: string; body?: string; created_at?: string }>; context?: Record<string, unknown> } | null>;
+    load?: () => Promise<{ messages?: Array<{ sender_type?: string; body?: string; created_at?: string; metadata?: { voice?: { transcript?: string; durationMs?: number } | null } | null }>; context?: Record<string, unknown>; cleared?: boolean } | null>;
     append?: (senderType: 'user' | 'assistant', body: string, metadata?: Record<string, unknown>) => Promise<boolean>;
     clear?: () => Promise<boolean>;
 }
@@ -27,6 +27,7 @@ interface Window {
     MANZIL_INSIGHTS_REPORTS?: Record<string, unknown>;
     MANZIL_COLLECTION_CURVE_REPORT?: Record<string, unknown>;
     MANZIL_ANNUAL_SUMMARY_REPORT?: Record<string, unknown>;
+    MANZIL_OWNER_STATEMENTS_REPORT?: Record<string, unknown>;
     MANZIL_CASH_FORECAST_REPORT?: Record<string, unknown>;
     html2pdf?: () => { set: (options: Record<string, unknown>) => { from: (element: HTMLElement) => any } };
 }
@@ -38,7 +39,6 @@ declare function normalizeOwnerPhone(input: unknown): string | null;
 declare var state: any;
 declare var currentUserRole: string;
 declare var assistantGroqTranscribe: ((audio: Blob) => Promise<string>) | undefined;
-declare var assistantGroqSpeak: ((text: string) => Promise<Blob | null>) | undefined;
 
 // Reports - chart colors and high-level renderers (js/reports/shared/charts.js)
 declare const REPORT_CHART_COLORS: { emerald: string; rose: string; amber: string; sky: string; indigo: string; slate: string };

@@ -110,11 +110,6 @@ function findPhoneDuplicates(input, residents, excludeId) {
 
 function fmtNumRaw(n) { return (Number(n) || 0).toLocaleString('en-US'); }
 function fmtNum(n) { if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return fmtNumRaw(n); return toArabicDigits(fmtNumRaw(n)).replace(/,/g, '٬').replace(/\./g, '٫'); }
-/** Rows for CSV and Excel: every text cell in Latin digits. */
-function latinizeRows(rows) {
-    return (rows || []).map(row => Array.isArray(row) ? row.map(cell => typeof cell === 'string' ? toLatinDigits(cell) : cell) : row);
-}
-
 /**
  * Number + noun with correct Arabic agreement: 0, 1, 2, 3-10 (plural), 11+ (singular).
  * forms = { zero, one, two, few, many }; `few` and `many` take the number as a prefix.
@@ -169,9 +164,6 @@ function sanitizeNumberFieldValue(raw, caret) {
     else if (newCaret < 0) newCaret = out.length;
     return { value: out, caret: newCaret };
 }
-
-/** @param {string} raw @returns {string} */
-function sanitizeNumberFieldText(raw) { return sanitizeNumberFieldValue(raw, null).value; }
 
 let numberFieldMirror = null;
 /** One detached native number input reused to compute the browser's own validation messages. */
@@ -379,11 +371,27 @@ function toast(msg, type = 'success', action) {
     setTimeout(dismiss, hasAction ? 7000 : 2500);
 }
 
+const OFFLINE_SAVE_MESSAGE = 'لا يوجد اتصال بالإنترنت. لم يُحفظ أي تغيير. أعد المحاولة عند عودة الاتصال.';
+
+function isBrowserOffline() {
+    return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+// Shared gate for every explicit change to building data. navigator.onLine only says the
+// browser has no network: it cannot prove the server is reachable, so an online browser can
+// still fail and is handled by each call's own error path.
+function requireOnlineForWrite() {
+    if (!isBrowserOffline()) return true;
+    if (typeof updateOfflineBanner === 'function') updateOfflineBanner();
+    toast(OFFLINE_SAVE_MESSAGE, 'error');
+    return false;
+}
+
 function confirmRecordDeletion(label) {
     return confirm(`سيتم حذف ${label} نهائيًا من السجلات والتقارير، ولا يمكن التراجع عن هذا الإجراء. متابعة؟`);
 }
 
-function formatDate(iso) { if (!iso) return ''; try { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('ar-EG',{year:'numeric',month:'short',day:'numeric'}); } catch(e){ return ''; } }
+function formatDate(iso) { if (!iso) return ''; try { const d = new Date(iso); const tz = (typeof APP_TIME_ZONE === 'string' && APP_TIME_ZONE) ? APP_TIME_ZONE : 'Africa/Cairo'; return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('ar-EG',{timeZone: tz, year:'numeric',month:'short',day:'numeric'}); } catch(e){ return ''; } }
 /* Current time for every month, arrears and due-date calculation. The device clock is not trusted:
    the date is read in Africa/Cairo whatever the device timezone is, and when the device clock is
    far from the server clock (Date header of a Supabase response) the server time is used instead.
@@ -727,10 +735,11 @@ function updateQuickThemeButton(theme) {
     const button = document.getElementById('quickThemeBtn');
     if (!icon || !button) return;
     const isLight = theme === 'light';
-    icon.className = 'fa-solid text-sm ' + (isLight ? 'fa-moon' : 'fa-sun');
+    icon.className = 'fa-solid text-sm ' + (isLight ? 'fa-moon text-indigo-300' : 'fa-sun text-amber-400');
     button.setAttribute('data-mode', isLight ? 'light' : 'dark');
-    button.setAttribute('aria-label', 'الوضع الليلي / النهاري');
-    button.setAttribute('title', 'الوضع الليلي / النهاري');
+    const actionLabel = isLight ? 'التبديل إلى الوضع الليلي' : 'التبديل إلى الوضع النهاري';
+    button.setAttribute('aria-label', actionLabel);
+    button.setAttribute('title', actionLabel);
 }
 
 function toggleQuickTheme() {
@@ -887,11 +896,6 @@ async function saveWithRollback(previousState, requestId = null) {
 
     if (typeof renderAll === 'function') renderAll();
     return saved;
-}
-
-async function clearAuditLog() {
-    if (!requireManager()) return;
-    toast('سجل التدقيق محفوظ للمراجعة ولا يمكن مسحه من التطبيق.', 'info');
 }
 
 function getPaidAmountForMonth(residentId, month) {

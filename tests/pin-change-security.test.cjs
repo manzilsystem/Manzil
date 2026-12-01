@@ -57,7 +57,7 @@ test('first PIN change requires the current PIN and goes through the protected s
     assert.match(edgeFunction, /normalizePin\(payload\.new_pin\)/);
     assert.match(edgeFunction, /\.eq\(['"]role['"],\s*['"]owner['"]\)/);
     assert.match(edgeFunction, /currentPin === newPin/);
-    assert.match(edgeFunction, /signInWithPassword\(/);
+    assert.match(edgeFunction, /changeOwnerPin\(/);
     assert.match(edgeFunction, /owner_login_rate_limit/);
     assert.match(edgeFunction, /crypto\.subtle\.importKey\([\s\S]*?name: 'HMAC'/i);
     assert.match(edgeFunction, /hashPhone\(profile\.phone, serviceRoleKey\)/);

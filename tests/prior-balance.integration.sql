@@ -19,8 +19,10 @@ BEGIN
     INSERT INTO public.building_members (building_id, user_id, role)
     VALUES (v_building, v_manager, 'manager')
     ON CONFLICT (building_id, user_id) DO NOTHING;
-    INSERT INTO public.residents (id, building_id, name, apartment_number, monthly_amount)
-    VALUES (v_resident, v_building, 'Prior Balance Resident', 'P1', 200)
+    -- Fixed creation date: the period report starts a resident's billing at their creation month,
+    -- so the default now() made this test fail from December 2026 onward.
+    INSERT INTO public.residents (id, building_id, name, apartment_number, monthly_amount, created_at)
+    VALUES (v_resident, v_building, 'Prior Balance Resident', 'P1', 200, '2026-11-01T00:00:00Z')
     ON CONFLICT (id) DO NOTHING;
 
     PERFORM set_config('request.jwt.claim.sub', v_manager::text, true);

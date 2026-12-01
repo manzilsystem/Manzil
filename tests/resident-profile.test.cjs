@@ -97,7 +97,9 @@ function createProfileHarness(isManager = true) {
 }
 
 test('resident cards expose a separate manager unit profile action', () => {
-    assert.match(render, /openResidentProfile\(\$\{esc\(JSON\.stringify\(String\(r\.id\)\)\)\}\)/);
+    assert.match(render, /data-action="openResidentProfile" data-args='\$\{esc\(JSON\.stringify\(\[String\(r\.id\)\]\)\)\}'/);
+    assert.match(render, /\[r\.floor \? `الدور \$\{toArabicDigits\(r\.floor\)\}` : '', r\.phone \|\| ''\]\.filter\(Boolean\)\.map\(esc\)\.join\(' · '\)/);
+    assert.match(render, /d\.count>0\?fmtNum\(d\.totalDebt\):fmtNum\(0\)/);
     assert.match(html, /id="residentProfileModal" role="dialog" aria-modal="true"/);
     assert.match(html, /id="residentProfileContent"/);
     assert.match(html, /aria-labelledby="residentProfileModalTitle"/);
@@ -128,7 +130,7 @@ test('profile shows only the selected unit balance, arrears, payments and rate h
     };
     const profile = api.buildResidentProfileHtml(resident);
     assert.match(profile, /أحمد &lt;مالك&gt;/);
-    assert.match(profile, /شقة 101/);
+    assert.match(profile, /شقة ١٠١/);
     assert.match(profile, /إجمالي المتأخرات/);
     assert.match(profile, /سبتمبر ٢٠٢٦/);
     assert.match(profile, /أكتوبر ٢٠٢٦/);
@@ -139,11 +141,27 @@ test('profile shows only the selected unit balance, arrears, payments and rate h
     assert.match(profile, /&lt;img src=x onerror=alert\(1\)&gt;/);
 });
 
+
+test('profile unit label uses Arabic-Indic digits and omits separators for absent fields', () => {
+    const { api } = createProfileHarness();
+    const base = { id: 'resident-1', name: 'مالك', phone: '', createdAt: '2025-01-01T00:00:00.000Z' };
+    const withoutFloor = api.buildResidentProfileHtml({ ...base, apartmentNumber: '7', floor: '' });
+    assert.match(withoutFloor, /شقة ٧/);
+    assert.doesNotMatch(withoutFloor, /شقة ٧ ·/);
+
+    const withoutApartment = api.buildResidentProfileHtml({ ...base, apartmentNumber: '', floor: '2' });
+    assert.match(withoutApartment, /الدور ٢/);
+    assert.doesNotMatch(withoutApartment, /— ·/);
+
+    const withoutEither = api.buildResidentProfileHtml({ ...base, apartmentNumber: '', floor: '' });
+    assert.match(withoutEither, /<p class="text-xs text-slate-400 mt-1">—<\/p>/);
+});
+
 test('opening a unit profile is manager-only and opens the accessible profile dialog', () => {
     const manager = createProfileHarness(true);
     manager.api.openResidentProfile('resident-1');
     assert.equal(manager.opened.at(-1), 'residentProfileModal');
-    assert.match(manager.content.innerHTML, /شقة 101/);
+    assert.match(manager.content.innerHTML, /شقة ١٠١/);
 
     const owner = createProfileHarness(false);
     owner.api.openResidentProfile('resident-1');

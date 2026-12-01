@@ -29,4 +29,13 @@ async function advanceIncomeStep(page, step) {
     await expect(page.locator(`#incomeWizardStep${step}`)).toBeVisible();
 }
 
-module.exports = { fixtureNow, freezeClock, loadShell, advanceIncomeStep };
+// On phones the secondary report filters sit behind a "more filters" control.
+// A user opens it first, so a test that sets one of them does the same.
+async function openReportFilters(page, selector) {
+    const control = page.locator(selector);
+    if (await control.isVisible()) return;
+    const toggle = control.locator('xpath=ancestor::*[contains(@class,"report-toolbar")][1]').locator('[data-report-filters-toggle]');
+    if (await toggle.isVisible()) await toggle.click();
+}
+
+module.exports = { fixtureNow, freezeClock, loadShell, advanceIncomeStep, openReportFilters };

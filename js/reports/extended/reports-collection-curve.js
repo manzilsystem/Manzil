@@ -124,6 +124,7 @@ function collectionCurveCurrentKey(now) {
     return monthLabelToKey(getCurrentMonth());
 }
 
+
 /**
  * يبني منحنى التحصيل التراكمي لكل شهر في الفترة.
  * التحصيل المؤرخ داخل شهر الاستحقاق يدخل المنحنى بيومه، والمحصّل بعد
@@ -239,6 +240,7 @@ function buildCollectionCurveReport(fromMonth = '', toMonth = '', now = null) {
         rule,
         milestones,
         rows,
+        periodMonths: monthKeys.length,
         averageCurve,
         avgEndPct,
         undatedCount,
@@ -285,7 +287,8 @@ function renderCollectionCurveHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('تقرير منحنى التحصيل · ' + (state.buildingName || 'العمارة'), [
-            'الفترة ' + esc(report.fromLabel) + ' — ' + esc(report.toLabel) + ' • ' + fmtNum(report.rows.length) + ' شهر'
+            (typeof reportBasisNote === 'function' ? reportBasisNote('collectionCurve') : ''),
+            'الفترة ' + esc(report.fromLabel) + ' — ' + esc(report.toLabel) + ' • ' + fmtNum(report.periodMonths) + ' شهر' + (report.rows.length < report.periodMonths ? ' • ' + fmtNum(report.rows.length) + ' منها فيها مستحقات' : '')
         ]),
         stats,
         renderSheetBlock('المنحنى التراكمي لكل شهر', ['الشهر', 'المستحق', 'يوم الاستحقاق', 'نهاية السماح', 'منتصف الشهر', 'نهاية الشهر', 'المحصّل حتى الآن', 'المتبقي'], rows, {
@@ -395,7 +398,7 @@ function exportCollectionCurveExcel() {
 
 function renderCollectionCurvePdfHtml(report) { return withRawDigits(() => renderCollectionCurvePdfHtmlBody(report)); }
 function renderCollectionCurvePdfHtmlBody(report) {
-    return renderCollectionCurveHtml(report);
+    return reportPdfPaperFromPreview(renderCollectionCurveHtml(report));
 }
 
 async function exportCollectionCurvePdf() {

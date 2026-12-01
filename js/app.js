@@ -55,26 +55,48 @@ function focusModal(modal) {
 // An owner may open only the read-only assistant, which remains scoped to the linked unit.
 const OWNER_ALLOWED_MODALS = new Set(['assistantModal']);
 
+function setModalVisibility(modal, visible) {
+    if (!modal) return;
+    const id = modal.id;
+    if (visible) {
+        const wasHidden = modal.classList.contains('hidden');
+        if (wasHidden) modalReturnFocus.set(id, document.activeElement);
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        modal.removeAttribute('inert');
+        modal.setAttribute('aria-hidden', 'false');
+        if (modal.getAttribute('role') !== 'alertdialog') modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        document.body.classList.add('modal-open');
+        requestAnimationFrame(() => {
+            if (!modal.classList.contains('hidden') && getTopmostOpenModal() === modal) focusModal(modal);
+        });
+        return;
+    }
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    modal.setAttribute('aria-hidden', 'true');
+    modal.setAttribute('inert', '');
+    const returnFocus = modalReturnFocus.get(id);
+    modalReturnFocus.delete(id);
+    const topmostModal = getTopmostOpenModal();
+    if (!topmostModal) {
+        document.body.classList.remove('modal-open');
+        if (returnFocus?.isConnected && typeof returnFocus.focus === 'function') returnFocus.focus();
+    } else if (returnFocus?.isConnected && topmostModal.contains(returnFocus)) {
+        returnFocus.focus();
+    } else {
+        focusModal(topmostModal);
+    }
+}
+
 function openModal(id) {
     if (id !== 'pinLockModal' && !OWNER_ALLOWED_MODALS.has(id) && !requireManager()) return;
     const modal = document.getElementById(id);
     if (!modal) return;
-    if (modal.classList.contains('hidden')) {
-        modalReturnFocus.set(id, document.activeElement);
-    }
     if (modal.classList.contains('hidden')) document.getElementById('toastContainer')?.replaceChildren();
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    modal.setAttribute('aria-hidden', 'false');
-    if (modal.getAttribute('role') !== 'alertdialog') modal.setAttribute('role', 'dialog');
-    modal.setAttribute('aria-modal', 'true');
-    document.body.classList.add('modal-open');
+    setModalVisibility(modal, true);
     if (id === 'backupModal') loadBackupConsole();
-    requestAnimationFrame(() => {
-        if (!modal.classList.contains('hidden') && getTopmostOpenModal() === modal) {
-            focusModal(modal);
-        }
-    });
 }
 
 function closeModal(id) {
@@ -83,26 +105,13 @@ function closeModal(id) {
         && typeof clearAssistantOperationContext === 'function') {
         clearAssistantOperationContext();
     }
-    const modal = document.getElementById(id);
-    if (!modal) return;
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-    modal.setAttribute('aria-hidden', 'true');
+    setModalVisibility(document.getElementById(id), false);
+}
 
-    const returnFocus = modalReturnFocus.get(id);
-    modalReturnFocus.delete(id);
-
-    const topmostModal = getTopmostOpenModal();
-    if (!topmostModal) {
-        document.body.classList.remove('modal-open');
-        if (returnFocus?.isConnected && typeof returnFocus.focus === 'function') {
-            returnFocus.focus();
-        }
-    } else if (returnFocus?.isConnected && topmostModal.contains(returnFocus)) {
-        returnFocus.focus();
-    } else {
-        focusModal(topmostModal);
-    }
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => document.addEventListener('keydown', handleModalKeyboard), { once: true });
+} else {
+    document.addEventListener('keydown', handleModalKeyboard);
 }
 
 function handleModalKeyboard(event) {
@@ -155,20 +164,8 @@ function ensurePdfLibrary() {
     return pdfLibraryPromise;
 }
 
-async function loadSubscriptionRateAdapter() {
-    await new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = `js/subscription-rates.js?v=${window.MANZIL_RELEASE || ''}`;
-        script.onload = resolve;
-        script.onerror = () => reject(new Error('تعذر تحميل وحدة تاريخ الاشتراكات'));
-        document.head.appendChild(script);
-    });
-}
-
 async function initApp() {
-    await loadSubscriptionRateAdapter();
     await initSupabaseApp();
-    document.addEventListener('keydown', handleModalKeyboard);
     document.addEventListener('keydown', handleReportViewKeydown);
 }
 
@@ -186,3 +183,332 @@ function initBrandChrome() {
 
 document.addEventListener('DOMContentLoaded', initBrandChrome);
 document.addEventListener('DOMContentLoaded', initApp);
+
+// CSP stage 2: delegated event dispatcher. Inline on* handler attributes are
+// blocked when script-src drops 'unsafe-inline', so converted elements carry
+// data-on / data-action / data-args / data-pass and these listeners route the
+// event to the named global. The whitelist is generated by the codemod from
+// the converted call sites (batch 1: index.html): a data-action naming
+// anything else is ignored, so injected markup cannot reach an arbitrary global.
+const DELEGATED_ACTIONS = new Set([
+    'addIncomeLine',
+    'addSubscriptionRateChange',
+    'applyApartmentsPreset',
+    'applyCashFlowPreset',
+    'applyIncomeMonthQuickAction',
+    'applyNoticeTemplate',
+    'applyPeriodReportPreset',
+    'applySubscriptionPriceSheetUniform',
+    'applyTemplate',
+    'assistantComposerEvent',
+    'assistantShareArrearsWhatsApp',
+    'assistantVoicePlayNote',
+    'assistantVoiceSpeakLast',
+    'assistantVoiceToggleSound',
+    'cancelAdjustmentEdit',
+    'cancelAssistantMutation',
+    'cancelAssistantResidentEntry',
+    'cancelDatabaseRestore',
+    'cancelPasswordRecovery',
+    'changeIncomeWizardStep',
+    'clearAnnualSummaryFilters',
+    'clearCashForecastFilters',
+    'clearCollectionCurveFilters',
+    'clearInsightsFilters',
+    'clearOwnerStatementsFilters',
+    'clearReportFilters',
+    'clearReportIndexSearch',
+    'clearResidentFilters',
+    'closeManagerSignup',
+    'closeModal',
+    'closeOwnerTempPinModal',
+    'confirmAssistantMutationDelete',
+    'confirmBuildingSelection',
+    'confirmDatabaseRestore',
+    'contactOwnerManager',
+    'copyNoticeToClipboard',
+    'copyOwnerTempPin',
+    'decideSignupRequest',
+    'deleteAdjustment',
+    'deleteExpense',
+    'deleteIncome',
+    'deleteNotice',
+    'deleteResident',
+    'deleteTemplate',
+    'dismissInstallCard',
+    'dismissVersionConflict',
+    'downloadDatabaseBackup',
+    'editAdjustment',
+    'editResident',
+    'editResidentFromProfile',
+    'exportActiveIncomeReceiptImage',
+    'exportAdjustmentsReportCsv',
+    'exportAdjustmentsReportExcel',
+    'exportAdjustmentsReportPdf',
+    'exportAnnualSummaryCsv',
+    'exportAnnualSummaryExcel',
+    'exportAnnualSummaryPdf',
+    'exportApartmentsCsv',
+    'exportApartmentsExcel',
+    'exportApartmentsPdf',
+    'exportArrearsCSV',
+    'exportArrearsExcel',
+    'exportCashFlowCsv',
+    'exportCashFlowExcel',
+    'exportCashFlowPdf',
+    'exportCashForecastCsv',
+    'exportCashForecastExcel',
+    'exportCashForecastPdf',
+    'exportCollectionCurveCsv',
+    'exportCollectionCurveExcel',
+    'exportCollectionCurvePdf',
+    'exportExpenseVarianceCsv',
+    'exportExpenseVarianceExcel',
+    'exportExpenseVariancePdf',
+    'exportExpensesReportCsv',
+    'exportExpensesReportExcel',
+    'exportExpensesReportPdf',
+    'exportJSON',
+    'exportLandlordReportPdf',
+    'exportMonthlyClosePdf',
+    'exportOwnerStatementsCsv',
+    'exportOwnerStatementsExcel',
+    'exportOwnerStatementsPdf',
+    'exportPayerBehaviorCsv',
+    'exportPayerBehaviorExcel',
+    'exportPayerBehaviorPdf',
+    'exportPaymentMethodsCsv',
+    'exportPaymentMethodsExcel',
+    'exportPaymentMethodsPdf',
+    'exportPeriodReportCsv',
+    'exportPeriodReportExcel',
+    'exportPeriodReportPdf',
+    'exportResidentStatementCsv',
+    'exportResidentStatementPdf',
+    'exportToCSV',
+    'exportUnitReportPdf',
+    'filterReportIndex',
+    'focusReportStep',
+    'generateAdjustmentsReport',
+    'generateAnnualSummaryReport',
+    'generateApartmentsReport',
+    'generateCashFlowReport',
+    'generateCashForecastReport',
+    'generateCollectionCurveReport',
+    'generateExpenseVarianceReport',
+    'generateExpensesReport',
+    'generateLandlordReport',
+    'generateOwnerStatementsReport',
+    'generatePayerBehaviorReport',
+    'generatePaymentMethodsReport',
+    'generatePeriodReport',
+    'generateResidentStatement',
+    'handleAdjustmentSubmit',
+    'handleAssistantComposerKeydown',
+    'handleExpenseSubmit',
+    'handleIncomeAmountInput',
+    'handleIncomeEditPurposeChange',
+    'handleIncomeEditSubmit',
+    'handleIncomeLinePurposeChange',
+    'handleIncomeMonthPickerChange',
+    'handleIncomeMonthToggle',
+    'handleIncomePurposeChange',
+    'handleIncomeResidentChange',
+    'handleIncomeSettlementChange',
+    'handleIncomeSubmit',
+    'handleNoticeSubmit',
+    'handleReportTabKeydown',
+    'handleResidentSubmit',
+    'handleSettingsTabKeydown',
+    'importJSON',
+    'insertReminderVariable',
+    'installManzilApp',
+    'invalidateAdjustmentsReportPreview',
+    'invalidateAnnualSummaryPreview',
+    'invalidateApartmentsPreview',
+    'invalidateCashFlowPreview',
+    'invalidateCashForecastPreview',
+    'invalidateCollectionCurvePreview',
+    'invalidateExpenseVariancePreview',
+    'invalidateExpensesReportPreview',
+    'invalidateLandlordReportPreview',
+    'invalidateMonthlyClosePreview',
+    'invalidateOwnerStatementsPreview',
+    'invalidatePayerBehaviorPreview',
+    'invalidatePaymentMethodsPreview',
+    'invalidatePeriodReportPreview',
+    'invalidateResidentStatementPreview',
+    'loadBackupConsole',
+    'loadMonthlyCloseReport',
+    'loadSettingsBackupSummary',
+    'lockCurrentSession',
+    'markAllManagerNotificationsRead',
+    'markAllOwnerNotificationsRead',
+    'markOwnerNotificationRead',
+    'onApartmentsComparisonChange',
+    'onApartmentsRangeChange',
+    'onCashFlowComparisonChange',
+    'onCashFlowRangeChange',
+    'onExpensesComparisonChange',
+    'onExpensesReportRangeChange',
+    'onPeriodComparisonChange',
+    'onPeriodReportRangeChange',
+    'openAdjustmentFromProfile',
+    'openArrearsRemindersList',
+    'openAssistantModal',
+    'openAssistantMutationEdit',
+    'openAssistantResidentEntry',
+    'openBackupFromSettings',
+    'openEditingSubscriptionRates',
+    'openExpenseEditModal',
+    'openExpenseModal',
+    'openIncomeEditModal',
+    'openIncomeReceiptModal',
+    'openManagerNotification',
+    'openManagerSignup',
+    'openModal',
+    'openNewIncomeModal',
+    'openNoticeModal',
+    'openOwnerNotificationsFromBell',
+    'openResidentIncomeFromProfile',
+    'openResidentModal',
+    'openResidentProfile',
+    'openResidentStatementFromProfile',
+    'openSettingsModal',
+    'openSignupRequests',
+    'openSubscriptionPriceSheet',
+    'openSubscriptionRatesFromProfile',
+    'previewCashTransfer',
+    'previewExpense',
+    'previewIncomeAllocation',
+    'printActiveIncomeReceipt',
+    'printAdjustmentsReport',
+    'printAnnualSummaryReport',
+    'printApartmentsReport',
+    'printArrearsReport',
+    'printCashFlowReport',
+    'printCashForecastReport',
+    'printCollectionCurveReport',
+    'printExpenseVarianceReport',
+    'printExpensesReport',
+    'printLandlordReport',
+    'printMonthlyClose',
+    'printOwnerReceipt',
+    'printOwnerStatementsReport',
+    'printPayerBehaviorReport',
+    'printPaymentMethodsReport',
+    'printPeriodReport',
+    'printResidentStatement',
+    'provisionOwnerAccess',
+    'quickPayResident',
+    'refreshAfterVersionConflict',
+    'removeBuildingManager',
+    'removeIncomeLine',
+    'renderArrearsReport',
+    'renderAuditLog',
+    'renderCashbox',
+    'renderDashboard',
+    'renderExpenseTable',
+    'renderIncomeTable',
+    'renderResidentsGrid',
+    'renderSettingsOwnerAccess',
+    'renderSubscriptionPriceSheet',
+    'reportOwnerPaymentFromButton',
+    'requestDatabaseBackup',
+    'requestDatabaseRestore',
+    'requestManagerPasswordReset',
+    'requestOwnerPinOnWhatsApp',
+    'resetAssistantChat',
+    'resetReceiptTemplate',
+    'resetReminderTemplate',
+    'runReportQualityCheck',
+    'saveResidentAndProvisionOwner',
+    'saveSettings',
+    'saveSubscriptionPriceSheet',
+    'sendActiveIncomeReceiptOnWhatsApp',
+    'sendArrearsReminderFor',
+    'sendAssistantMessage',
+    'sendBulkArrearsReminders',
+    'sendIncomeReceiptOnWhatsApp',
+    'sendOwnerTempPinOnWhatsApp',
+    'sendSettingsPasswordReset',
+    'sendWhatsAppReminder',
+    'sendWhatsAppReminderFromProfile',
+    'setArrearsReminderFilter',
+    'setArrearsReminderTone',
+    'setIncomeNoteSuggestion',
+    'setLoginMode',
+    'setPrintPaper',
+    'setTheme',
+    'shareNoticeToWhatsApp',
+    'showMoreArrearsReminders',
+    'showReportIndex',
+    'showSettingsOverview',
+    'submitCashTransfer',
+    'submitFirstOwnerPinChange',
+    'submitManagerSignup',
+    'submitPasswordRecovery',
+    'submitSupabaseLogin',
+    'switchReportTab',
+    'switchSettingsTab',
+    'switchTab',
+    'toggleArrearsReminderPreview',
+    'toggleCashboxMore',
+    'toggleExpenseFilters',
+    'toggleIncomeFilters',
+    'toggleIncomeOtherMonth',
+    'toggleManagerEarlierNotifications',
+    'toggleManagerNotifications',
+    'toggleOwnerNotificationsMenu',
+    'togglePush',
+    'toggleQuickTheme',
+    'toggleResidentFilters',
+    'toggleResidentTenantFields',
+    'updateAdjustmentDueHint',
+    'updateAdjustmentKindChange',
+    'updateAssistantComposerState',
+    'updateBackupDownloadButton',
+    'updateResidentApartmentOptions',
+    'updateRestoreConfirmButton',
+    'updateSubscriptionPriceSheetSummary',
+]);
+
+function delegatedActionArgs(el) {
+    const raw = el.getAttribute('data-args');
+    if (!raw) return [];
+    try {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+        return [];
+    }
+}
+
+function delegatedActionDispatch(event) {
+    if (!event.target || typeof event.target.closest !== 'function') return;
+    const el = event.target.closest('[data-on~="' + event.type + '"]');
+    if (!el) return;
+    const action = el.getAttribute('data-action');
+    if (!DELEGATED_ACTIONS.has(action)) return;
+    const fn = /** @type {(...args: any[]) => any} */ (/** @type {any} */ (window)[action]);
+    if (typeof fn !== 'function') return;
+    const pass = el.getAttribute('data-pass');
+    if (pass === 'event') {
+        fn.call(el, event);
+        return;
+    }
+    if (pass === 'element') {
+        const args = delegatedActionArgs(el);
+        fn.apply(el, args.length ? args : [el]);
+        return;
+    }
+    if (pass === 'value') {
+        fn.call(el, el.value);
+        return;
+    }
+    fn.apply(el, delegatedActionArgs(el));
+}
+
+for (const delegatedEventType of ['click', 'change', 'input', 'submit', 'keydown']) {
+    document.addEventListener(delegatedEventType, delegatedActionDispatch);
+}

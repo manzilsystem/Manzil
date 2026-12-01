@@ -32,7 +32,7 @@ test('arrears report fits the phone width and the doorman launcher steps aside',
     // Wait for the rendered report, not a fixed delay: a visible results element with real content.
     await page.waitForFunction(() => {
         const panel = document.getElementById('arrearsPanel');
-        return panel && [...panel.querySelectorAll('table tbody tr, .sheet-wrap, [id$="Preview"]')]
+        return panel && [...panel.querySelectorAll('table tbody tr, .sheet-wrap, .report-answer-item, [id$="Preview"]')]
             .some(el => el.offsetParent && el.textContent.trim().length > 10);
     });
     const res = await page.evaluate(() => {
