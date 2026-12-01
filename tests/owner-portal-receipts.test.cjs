@@ -12,7 +12,7 @@ const sw = read('sw.js');
 function createOwnerAccess(role = 'owner', phone = '01012345678', extra = {}) {
     const opened = [];
     const messages = [];
-    const printDocument = { html: '', open() {}, write(value) { this.html += value; }, close() {} };
+    const printDocument = { html: '', listeners: {}, open() {}, write(value) { this.html += value; }, close() {}, getElementById(id) { return { addEventListener: (type, fn) => { printDocument.listeners[id + ':' + type] = fn; } }; } };
     const printWindow = {
         document: printDocument,
         focus() { this.focused = true; },
@@ -90,7 +90,7 @@ test('owner portal includes receipts, monthly arrears detail and direct manager 
     assert.match(access, /تفصيل الشهور المتأخرة/);
     assert.match(access, /function contactOwnerManager\(\)/);
     assert.match(access, /href="tel:\$\{esc\(managerPhoneTel\)\}"/);
-    assert.match(access, /onclick="contactOwnerManager\(\)"/);
+    assert.match(access, /data-action="contactOwnerManager"/);
     assert.match(access, /currentUserRole !== 'owner'/);
 });
 
@@ -120,7 +120,7 @@ test('manager cannot use the owner-only contact action and missing manager phone
 });
 
 test('owner can report a payment to the manager on WhatsApp with amount and month', () => {
-    assert.match(access, /onclick="reportOwnerPayment\(this\.dataset\.amount, this\.dataset\.month\)"/);
+    assert.match(access, /data-action="reportOwnerPaymentFromButton" data-pass="element"/);
     const { api, opened } = createOwnerAccess();
     api.reportOwnerPayment('350', 'نوفمبر 2026');
     assert.equal(opened.length, 1);
@@ -151,7 +151,11 @@ test('owner can print a unit-scoped receipt with all distributed months and save
     assert.match(printDocument.html, /نوفمبر ٢٠٢٦/);
     assert.match(printDocument.html, /المبلغ المستلم/);
     assert.match(printDocument.html, /150 ج.م/);
-    assert.match(printDocument.html, /window\.print\(\)/);
+    assert.match(printDocument.html, /<button type="button" id="receiptPrintButton">/);
+    assert.doesNotMatch(printDocument.html, /\bon(?:click|load|error)=/i, 'the receipt document carries no inline handlers');
+    printWindow.printed = false;
+    printDocument.listeners['receiptPrintButton:click']();
+    assert.equal(printWindow.printed, true, 'the print button is wired from the opener');
     assert.match(printDocument.html, /@page \{ margin:10mm; \}/);
     assert.match(printDocument.html, /thead \{ display:table-header-group/);
     assert.match(printDocument.html, /<tr class="closing-row"><td colspan="4" class="closing">[\s\S]*class="total"[\s\S]*<footer>[\s\S]*<\/footer>\s*<\/td><\/tr><\/tbody>/);
@@ -178,7 +182,7 @@ test('owner portal keeps one numeral style, lists receipts before payment method
     assert.ok(portal.indexOf('ownerReceiptsTitle') < portal.indexOf('ownerPaymentMethodsTitle'), 'receipts come before payment methods');
     assert.ok(portal.indexOf('ownerNotificationsTitle') < portal.indexOf('ownerPaymentMethodsTitle'), 'notifications come before payment methods');
     assert.match(portal, /<details class="owner-payment-methods"/);
-    assert.ok(portal.indexOf('</details>') < portal.indexOf('reportOwnerPayment('), 'the report button stays outside the fold');
+    assert.ok(portal.indexOf('</details>') < portal.indexOf('reportOwnerPaymentFromButton'), 'the report button stays outside the fold');
 });
 
 test('a receipt shows, per month, what was paid before it and what is left after it', () => {
