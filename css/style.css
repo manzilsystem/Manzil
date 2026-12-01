@@ -5988,7 +5988,22 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .sheet-wrap > .master-table td:nth-child(3) { border-top: 1px dashed var(--sheet-grid); padding-top: var(--space-20); margin-top: var(--space-20); }
     .sheet-wrap > .master-table tfoot tr { border-top: 2px solid var(--accent-color); background: color-mix(in srgb, var(--accent-color) 8%, var(--bg-card)); }
 }
+/* Master cash report tables with a separate fund column: wide screens show type and fund as columns, phones fold the fund into a grey line under the type. */
+@media screen and (min-width: 640px) {
+    .sheet-table.master-table-fund .cell-sub-phone { display: none; }
+}
+@media screen and (max-width: 639.98px) {
+    .master-table.master-table-fund tbody tr, .master-table.master-table-fund tfoot tr { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "date main" "amount amount"; }
+    .master-table.master-table-fund td:nth-child(1) { grid-area: date; }
+    .master-table.master-table-fund td:nth-child(2) { grid-area: main; white-space: normal !important; }
+    .master-table.master-table-fund td:nth-child(3) { display: none; }
+    .master-table.master-table-fund td:nth-child(4) { grid-area: amount; white-space: nowrap !important; text-align: left; border-top: 1px dashed var(--sheet-grid); padding-top: var(--space-20); margin-top: var(--space-20); }
+    .master-table.master-table-fund tfoot tr { grid-template-areas: "date amount"; }
+    .master-table.master-table-fund tfoot td:nth-child(2) { display: none; }
+    .master-table.master-table-fund tfoot td:nth-child(4) { border-top: 0; padding-top: var(--space-none); margin-top: var(--space-none); }
+}
 @media print {
+    #printableArea .sheet-table.master-table-fund .cell-sub-phone { display: none !important; }
     #printableArea .sheet-wrap { border-color: #64748b; }
     #printableArea .sheet-wrap > .sheet-table:not(.sheet-kpi) th,
     #printableArea .sheet-wrap > .sheet-table:not(.sheet-kpi) td { border: 1px solid #64748b !important; }

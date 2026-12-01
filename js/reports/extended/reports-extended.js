@@ -296,15 +296,18 @@ function renderCashFlowHtml(report) {
     const best = report.totals.bestMonth;
     const worst = report.totals.worstMonth;
     // سطرين في الخلية: الاسم ثم التاريخ، والنوع ثم الصندوق والطريقة (نفس البيانات، أعمدة أقل).
-    const twoLine = (main, sub) => '<span class="cell-main">' + main + '</span>' + (sub ? '<small class="cell-sub">' + sub + '</small>' : '');
+    const twoLine = (main, sub, subClass = '') => '<span class="cell-main">' + main + '</span>' + (sub ? '<small class="cell-sub' + (subClass ? ' ' + subClass : '') + '">' + sub + '</small>' : '');
     const paymentRows = (report.incomeRows || []).map(row => [
         twoLine(esc(row.payer), esc(masterShortDate(row.date))),
-        twoLine(esc(row.purpose), esc(row.fund) + (row.method ? ' · ' + esc(row.method) : '')),
+        // Type and fund are separate columns on wide screens; phones fold the fund into a small grey line under the type.
+        twoLine(esc(row.purpose), esc(row.fund) + (row.method ? ' · ' + esc(row.method) : ''), 'cell-sub-phone'),
+        twoLine(esc(row.fund), row.method ? esc(row.method) : ''),
         '<span class="sheet-positive">' + money(row.cents) + '</span>'
     ]);
     const spendRows = (report.expenseRows || []).map(row => [
         twoLine(esc(row.title || row.category), esc(masterShortDate(row.date))),
-        twoLine(esc(row.category), esc(row.fund)),
+        twoLine(esc(row.category), esc(row.fund), 'cell-sub-phone'),
+        twoLine(esc(row.fund), ''),
         '<span class="sheet-negative">' + money(row.cents) + '</span>'
     ]);
     const balanceRows = (report.balances || []).map(item => [
@@ -322,13 +325,13 @@ function renderCashFlowHtml(report) {
                 ' • ' + fmtNum(report.totals.monthCount) + ' شهرًا • ' + fmtNum(report.totals.count) + ' حركة'
         ], { question: 'الفلوس دخلت كام وخرجت كام في الفترة دي؟' }),
         stats,
-        renderSheetBlock('مين دفع وكام', ['الدافع', 'عن إيه', 'المبلغ'], paymentRows, {
-            empty: 'لا توجد مدفوعات في الفترة المحددة.', numeric: [2], tableClass: 'statement-table master-table',
-            foot: ['الإجمالي', '', '<span class="sheet-positive">' + money(report.totals.incomeCents) + '</span>']
+        renderSheetBlock('مين دفع وكام', ['الدافع', 'النوع', 'الخزنة', 'المبلغ'], paymentRows, {
+            empty: 'لا توجد مدفوعات في الفترة المحددة.', numeric: [3], tableClass: 'statement-table master-table master-table-fund',
+            foot: ['الإجمالي', '', '', '<span class="sheet-positive">' + money(report.totals.incomeCents) + '</span>']
         }),
-        renderSheetBlock('اتصرف إيه وكام', ['البيان', 'التصنيف', 'المبلغ'], spendRows, {
-            empty: 'لا توجد مصروفات في الفترة المحددة.', numeric: [2], tableClass: 'statement-table master-table',
-            foot: ['الإجمالي', '', '<span class="sheet-negative">' + money(report.totals.expenseCents) + '</span>']
+        renderSheetBlock('اتصرف إيه وكام', ['البيان', 'التصنيف', 'الخزنة', 'المبلغ'], spendRows, {
+            empty: 'لا توجد مصروفات في الفترة المحددة.', numeric: [3], tableClass: 'statement-table master-table master-table-fund',
+            foot: ['الإجمالي', '', '', '<span class="sheet-negative">' + money(report.totals.expenseCents) + '</span>']
         }),
         report.months.length >= 1 ? renderSheetBlock('شهرًا بشهر', ['الشهر', 'دخل', 'خرج', 'الصافي', 'الحركات'], monthRows, {
             empty: 'لا توجد حركات في الفترة المحددة.',
