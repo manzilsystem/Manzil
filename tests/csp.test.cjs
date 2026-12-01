@@ -134,30 +134,47 @@ test('no production module reads inline handler attributes off the shell', () =>
     assert.deepEqual(offenders, [], 'modules must read data-action, not inline handler attributes');
 });
 
-// An inline handler is an attribute whose name starts with "on". Two shapes catch it: a quoted value anywhere
-// (onclick="…", onclick = '…'), and a bare value (onclick=alert(1)). The bare-value pattern is lower case
-// only, so JS identifiers such as onTimeCount do not match.
+// An inline handler is an attribute whose name starts with "on". Two shapes catch it, both read from the whole
+// file text so a handler split across lines is still found: a quoted value anywhere (onclick="…", ONCLICK='…',
+// onclick = "…"), and a bare value (onclick=alert(1), ONCLICK=alert(1)). The name must start at a boundary a
+// browser accepts: the start of the text, whitespace, a quote, a slash or ">", and never after a word character
+// or a dot, because `script.onload = …` is a property, not an attribute.
 const INLINE_HANDLER_PATTERNS = [
-    /\son[a-z]+\s*=\s*(?:"|')/i,
-    /\son[a-z]+\s*=\s*[^\s"'>]/
+    /(?<![\w.-])on[a-z]+\s*=\s*(?:"|')/gi,
+    /(?<![\w.-])on[a-z]+\s*=\s*[^=\s"'>]/gi
 ];
+
+// The bare pattern is case-insensitive, which also matches a camelCase variable declaration. That is a
+// declaration, not an attribute, so a name introduced by const, let or var is not an offender, but only when
+// the line holds no "<" before it: inside a tag the same words are attribute names, and a browser still
+// honours the handler after them.
+const INLINE_HANDLER_DECLARATION = /\b(?:const|let|var)\s+$/;
 
 // Every file is scanned raw. Nothing is stripped, tokenised or excused, because stripping is what makes a scan
 // lie: a "//" inside a template literal, a "/*" inside a string and an HTML comment are all text that can
 // reach the DOM, so no line here may be treated as "not markup". Any match fails, wherever it sits.
-function inlineHandlerMatches(line) {
-    return INLINE_HANDLER_PATTERNS.some(pattern => pattern.test(line));
-}
-
 function inlineHandlerOffenders(files, base) {
-    const offenders = [];
+    const offenders = new Set();
     for (const file of files) {
         const relative = path.relative(base, file).split(path.sep).join('/');
-        fs.readFileSync(file, 'utf8').split('\n').forEach((line, index) => {
-            if (inlineHandlerMatches(line)) offenders.push(relative + ':' + (index + 1));
-        });
+        const text = fs.readFileSync(file, 'utf8');
+        for (const pattern of INLINE_HANDLER_PATTERNS) {
+            pattern.lastIndex = 0;
+            let match;
+            while ((match = pattern.exec(text)) !== null) {
+                const lineStart = text.lastIndexOf('\n', match.index) + 1;
+                const before = text.slice(lineStart, match.index);
+                if (INLINE_HANDLER_DECLARATION.test(before) && !before.includes('<')) continue;
+                offenders.add(relative + ':' + (text.slice(0, match.index).split('\n').length));
+            }
+        }
     }
-    return offenders;
+    return [...offenders].sort((a, b) => {
+        const fileA = a.slice(0, a.lastIndexOf(':'));
+        const fileB = b.slice(0, b.lastIndexOf(':'));
+        if (fileA !== fileB) return fileA < fileB ? -1 : 1;
+        return Number(a.slice(a.lastIndexOf(':') + 1)) - Number(b.slice(b.lastIndexOf(':') + 1));
+    });
 }
 
 function sourceFiles() {
@@ -182,7 +199,7 @@ test('no markup source carries an inline handler attribute', () => {
     assert.deepEqual(inlineHandlerOffenders(files, root), [], 'markup must dispatch through data-on/data-action, never an inline handler');
 });
 
-test('the scan catches every shape, including ones a comment stripper would hide', () => {
+test('the scan catches every handler spelling a browser honours', () => {
     const base = fs.mkdtempSync(path.join(os.tmpdir(), 'inline-handler-scan-'));
     const write = (relative, contents) => {
         const file = path.join(base, relative);
@@ -197,24 +214,44 @@ test('the scan catches every shape, including ones a comment stripper would hide
             'pointer.html': '<div onpointerdown="doThing()">x</div>',
             'spaced.html': '<div onclick = "doThing()">x</div>',
             'nested/deep/module.js': "html += '<li onwheel=\"doThing()\">x</li>';",
-            // A line starting with // inside a template literal is emitted markup, not a comment.
+            // Spellings the line-by-line scan used to miss.
+            'column-zero.html': 'onclick="doThing()"',
+            'no-space.html': '<button"onclick="doThing()">x</button>',
+            'equals-next-line.html': '<button onclick\n="doThing()">x</button>',
+            'upper-bare.html': '<button ONCLICK=alert(1)>x</button>',
+            'mixed-bare.html': '<button OnClick=alert(1)>x</button>',
+            'slash.html': '<div/onclick="doThing()">x</div>',
+            'newline-after-tag.html': '<button\nonclick="doThing()">x</button>',
+            // Text that reaches the DOM but is not a comment, a string or an attribute.
             'template.js': 'const html = `<div>${value}</div>\n// <button onclick="doThing()">x</button>`;',
-            // A "/*" inside a string literal is text, not a comment opener.
             'string.js': "const note = 'see /* onclick=\"doThing()\" */ for details';",
             'comment.html': '<p>ok</p><!-- <button onclick="doThing()">x</button> -->',
-            // Every construct below fooled an earlier hand-written scanner that tried to parse JS state.
+            // Every construct below fooled an earlier scanner that tried to parse JS state.
             'regex-backtick.js': 'const strip = /`/;\nconst html = `<div>\n// <button onclick="doThing()">x</button>\n</div>`;',
             'division-increment.js': 'let total = 0; total++;\nconst half = total / 2;\n// <button onclick="doThing()">x</button>',
             'division-block-comment.js': 'const total = 4; /* count */ const half = total / 2;\n// <button onclick="doThing()">x</button>',
-            'regex-after-paren.js': 'if (ready) /`/.test(value);\n// <button onclick="doThing()">x</button>'
+            'regex-after-paren.js': 'if (ready) /`/.test(value);\n// <button onclick="doThing()">x</button>',
+            // A declaration keyword inside a tag is an attribute name, not a declaration.
+            'smuggle-const.html': '<div const onclick="alert(1)">x</div>',
+            'smuggle-data-const.html': '<div data-const onclick="alert(1)">x</div>',
+            'smuggle-data-let.html': '<div data-let onclick=alert(1)>x</div>'
         };
         for (const [relative, contents] of Object.entries(caught)) {
             const found = inlineHandlerOffenders([write(relative, contents)], base);
             assert.equal(found.length, 1, relative + ' must be caught, got ' + JSON.stringify(found));
             assert.ok(found[0].startsWith(relative + ':'), relative + ' must name its own line');
         }
-        const clean = write('clean.js', "const url = 'https://example.test/a';\nconst onTimeCount = rows.length;\nif (typeof onEnd === 'function') onEnd();\nutterance.onerror = () => {};\nhtml += '<p>ok</p>';");
-        assert.deepEqual(inlineHandlerOffenders([clean], base), [], 'data-on, aria, URLs and JS identifiers are not handlers');
+        const clean = write('clean.js', [
+            "const url = 'https://example.test/a';",
+            'const onTimeCount = rows.length;',
+            'let onTime = 0;',
+            'const total = 0; const onTimeTotal = total + 1;',
+            "if (typeof onEnd === 'function') onEnd();",
+            'utterance.onerror = () => {};',
+            'script.onload = resolve;',
+            "html += '<p>ok</p>';"
+        ].join('\n'));
+        assert.deepEqual(inlineHandlerOffenders([clean], base), [], 'declarations, properties and JS identifiers are not handlers');
     } finally {
         fs.rmSync(base, { recursive: true, force: true });
     }
