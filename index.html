@@ -20,8 +20,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=c705893f36">
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
-    <link rel="stylesheet" href="css/tailwind.css?v=9ee3682d1c">
-    <link rel="stylesheet" href="css/style.css?v=f7553b14b2">
+    <link rel="stylesheet" href="css/tailwind.css?v=ebc759f4e7">
+    <link rel="stylesheet" href="css/style.css?v=d79cb69f79">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -295,8 +295,8 @@
                     <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">المدفوع</p><p id="currentMonthPaidDisplay" class="text-xs font-black">0 ج.م</p></div>
                     <div class="app-input border rounded-2xl p-2 col-span-2 sm:col-span-1"><p class="text-xs text-slate-500">دفع جزئي</p><p id="partialPaymentsDisplay" class="text-xs font-black text-amber-400">0</p></div>
                 </div>
-                <div class="h-2 rounded-full bg-slate-800 overflow-hidden" role="progressbar" aria-label="نسبة تحصيل الشهر الحالي" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                    <div id="collectionRateBar" class="h-full rounded-full bg-gradient-to-l from-emerald-400 to-indigo-500 transition-all" style="width:0%"></div>
+                <div class="dashboard-progress-track h-2 rounded-full overflow-hidden" role="progressbar" aria-label="نسبة تحصيل الشهر الحالي" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div id="collectionRateBar" class="dashboard-progress-fill h-full rounded-full transition-all" data-tone="danger" style="width:0%"></div>
                 </div>
             </section>
 
@@ -2956,10 +2956,10 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-9f047f07e8"></script>
+    <script src="js/telemetry.js?v=manzil-d10601f7fe"></script>
     <script src="js/state.js?v=9f403cf3cf"></script>
     <script src="js/access.js?v=3e8d9e2a36"></script>
-    <script src="js/render.js?v=dc9c584b9c"></script>
+    <script src="js/render.js?v=caef3782a8"></script>
     <script src="js/crud.js?v=104f270a75"></script>
     <script src="js/notices.js?v=eda0c2fb5b"></script>
     <script src="js/push.js?v=6aa1f4ed63"></script>
