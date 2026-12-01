@@ -255,7 +255,7 @@ function renderSettingsOwnerAccess() {
         const status = linked ? 'حساب مرتبط' : hasPhone ? 'لم يُنشأ حساب' : 'لا يوجد رقم جوال';
         const statusClass = linked ? 'text-emerald-500' : hasPhone ? 'text-amber-500' : 'text-slate-500';
         const provisionButton = hasPhone
-            ? `<button type="button" class="settings-owner-action" onclick="provisionOwnerAccess('${esc(resident.id)}')">${linked ? 'إعادة إصدار PIN' : 'إنشاء حساب المالك'}</button>`
+            ? `<button type="button" class="settings-owner-action" data-on="click" data-action="provisionOwnerAccess" data-args='${esc(JSON.stringify([String(resident.id)]))}'>${linked ? 'إعادة إصدار PIN' : 'إنشاء حساب المالك'}</button>`
             : '';
         return `<article class="settings-owner-row">
             <div class="min-w-0"><b>شقة ${esc(resident.apartmentNumber || '—')} · ${esc(resident.name || '—')}</b>
@@ -263,7 +263,7 @@ function renderSettingsOwnerAccess() {
                 <p class="text-xs font-bold ${statusClass}">${status}</p>
             </div>
             <div class="settings-owner-actions">${provisionButton}
-                <button type="button" class="settings-owner-action secondary" onclick="editResident('${esc(resident.id)}')">تعديل الشقة</button>
+                <button type="button" class="settings-owner-action secondary" data-on="click" data-action="editResident" data-args='${esc(JSON.stringify([String(resident.id)]))}'>تعديل الشقة</button>
             </div>
         </article>`;
     }).join('');

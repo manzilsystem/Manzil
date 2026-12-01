@@ -17,8 +17,8 @@ test('manager settings expose owner account provisioning without granting owner 
     assert.match(html, /إدارة حسابات الملاك/);
     assert.match(html, /صلاحية المالك تظل للعرض فقط/);
     assert.match(settings, /function renderSettingsOwnerAccess\(\)/);
-    assert.match(settings, /provisionOwnerAccess\('\$\{esc\(resident\.id\)\}'\)/);
-    assert.match(settings, /editResident\('\$\{esc\(resident\.id\)\}'\)/);
+    assert.match(settings, /data-action="provisionOwnerAccess" data-args='\$\{esc\(JSON\.stringify\(\[String\(resident\.id\)\]\)\)\}'/);
+    assert.match(settings, /data-action="editResident" data-args='\$\{esc\(JSON\.stringify\(\[String\(resident\.id\)\]\)\)\}'/);
     assert.match(access, /function requireManager\(/);
     assert.match(provision, /role.*manager/);
     assert.match(auth, /: 'id,name,apartment_number,floor,monthly_amount,created_at,billing_start_month'/);

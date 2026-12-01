@@ -142,7 +142,7 @@ test('pending list loads through the RPC and renders rows', async () => {
     await t.api.loadSignupRequests();
     assert.deepEqual(t.calls.rpcs.map(c => c.name), ['pending_manager_activations']);
     assert.match(t.get('signupRequestsList').innerHTML, /مدير جديد/);
-    assert.match(t.get('signupRequestsList').innerHTML, /decideSignupRequest\('r1','activate'\)/);
+    assert.match(t.get('signupRequestsList').innerHTML, /data-action="decideSignupRequest" data-args='[^']*r1[^']*activate[^']*'/);
 });
 
 test('wiring: login falls back safely, script is loaded, and the migration ships in the migrations path', () => {
