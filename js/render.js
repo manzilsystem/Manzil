@@ -822,26 +822,42 @@ function renderResidentsGrid(options) {
         const receiptPayment = fullySettled ? state.income
             .filter(payment => payment.residentId === r.id && payment.month === cur)
             .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())[0] : null;
-        return `<div class="app-card p-4 rounded-3xl border space-y-3">
-            <div class="flex justify-between items-start">
+        const metaLine = [r.floor ? `الدور ${toArabicDigits(r.floor)}` : '', r.phone || ''].filter(Boolean).map(esc).join(' · ');
+        const callSource = r.phone
+            ? `<a href="tel:${esc(r.phone)}" class="resident-menu-source" data-menu-label="اتصال" data-menu-icon="fa-solid fa-phone" aria-label="الاتصال بـ ${esc(r.name)}"><i class="fa-solid fa-phone"></i> اتصال</a>`
+            : '';
+        const reminderSource = !fullySettled
+            ? `<button type="button" class="resident-menu-source" data-on="click" data-action="sendWhatsAppReminder" data-args='${esc(JSON.stringify([String(r.id)]))}' data-menu-label="تذكير" data-menu-icon="fa-brands fa-whatsapp" aria-label="إرسال تذكير واتساب إلى ${esc(r.name)}" title="إرسال تذكير بالمتأخرات"><i class="fa-brands fa-whatsapp"></i> تذكير</button>`
+            : '';
+        const primaryAction = !fullySettled
+            ? `<button type="button" class="resident-card-action bg-emerald-600 hover:bg-emerald-500 text-white" data-on="click" data-action="quickPayResident" data-args='${esc(JSON.stringify([String(r.id)]))}'><i class="fa-solid fa-check ml-1"></i> ${partiallyPaid ? `استكمال ${fmtNum(outstanding)}` : 'تسجيل دفع'}</button>`
+            : receiptPayment
+                ? `<button type="button" class="resident-card-action bg-emerald-600 hover:bg-emerald-500 text-white" data-on="click" data-action="sendIncomeReceiptOnWhatsApp" data-args='${esc(JSON.stringify([String(receiptPayment.id)]))}' aria-label="إرسال إيصال واتساب إلى ${esc(r.name)}" title="إرسال إيصال السداد"><i class="fa-brands fa-whatsapp ml-1"></i> إيصال</button>`
+                : '<div class="resident-card-action resident-card-action-state"><i class="fa-solid fa-check ml-1"></i> مدفوع بالكامل</div>';
+        const detailsAction = `<button type="button" class="resident-card-action border border-slate-500/40 hover:bg-slate-500/10" data-on="click" data-action="openResidentProfile" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="عرض ملف ${esc(r.name)}"><i class="fa-solid fa-circle-info ml-1"></i> تفاصيل</button>`;
+        const menuSources = `<div class="resident-card-sources" aria-hidden="true">
+                ${callSource}${reminderSource}
+                <button type="button" class="resident-menu-source" data-on="click" data-action="editResident" data-args='${esc(JSON.stringify([String(r.id)]))}' data-menu-label="تعديل" data-menu-icon="fa-solid fa-pen" aria-label="تعديل بيانات ${esc(r.name)}"><i class="fa-solid fa-pen"></i> تعديل</button>
+                <button type="button" class="resident-menu-source" data-on="click" data-action="openResidentSuspendModal" data-args='${esc(JSON.stringify([String(r.id)]))}' data-menu-label="تعليق" data-menu-icon="fa-solid fa-pause" aria-label="تعليق الشقة ${esc(r.apartmentNumber)}" title="تعليق الشقة"><i class="fa-solid fa-pause"></i> تعليق</button>
+                <button type="button" class="resident-menu-source" data-on="click" data-action="deleteResident" data-args='${esc(JSON.stringify([String(r.id)]))}' data-menu-label="حذف" data-menu-icon="fa-solid fa-trash" data-menu-danger="1" aria-label="حذف الشقة ${esc(r.apartmentNumber)}"><i class="fa-solid fa-trash"></i> حذف</button>
+            </div>`;
+        return `<div class="app-card resident-card p-4 rounded-3xl border space-y-3" data-resident-card="${esc(r.id)}">
+            <div class="flex items-start gap-2">
                 <div class="flex items-center gap-2 min-w-0 flex-1">
                     <div class="w-11 h-11 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center text-sm font-black shrink-0">${esc(r.apartmentNumber ? toArabicDigits(r.apartmentNumber) : '?')}</div>
-                    <div class="min-w-0"><p class="text-sm font-bold break-words">${esc(r.name)}</p><p class="text-xs text-slate-500 break-words">${[r.floor ? `الدور ${toArabicDigits(r.floor)}` : '', r.phone || ''].filter(Boolean).map(esc).join(' · ')}</p></div>
+                    <div class="min-w-0">
+                        <p class="text-sm font-bold break-words">${esc(r.name)}</p>
+                        <div class="resident-card-meta">
+                            ${metaLine ? `<span class="resident-card-sub">${metaLine}</span>` : ''}
+                            <span class="resident-card-status text-xs font-bold border rounded-full px-2.5 py-1 ${item.status.className}">${item.status.label}</span>
+                        </div>
+                    </div>
                 </div>
+                <button type="button" class="resident-card-menu" data-on="click" data-action="openResidentActionMenu" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="خيارات ${esc(r.name)}" aria-haspopup="dialog" aria-expanded="false"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></button>
             </div>
             <div class="grid grid-cols-2 gap-2 text-center">
                 <div class="app-input p-2 rounded-xl border"><p class="text-xs text-slate-500">الاشتراك</p><p class="text-xs font-bold">${fmtNum(r.monthlyAmount ?? state.defaultSubscription)}</p></div>
                 <div class="app-input p-2 rounded-xl border"><p class="text-xs text-slate-500">المتأخرات</p><p class="text-xs font-bold ${d.count>0?'text-rose-400':'text-emerald-400'}">${d.count>0?fmtNum(d.totalDebt):fmtNum(0)}</p></div>
-            </div>
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="text-xs font-bold border rounded-full px-2.5 py-1 ${item.status.className}">${item.status.label}</span>
-                ${r.phone ? `<a href="tel:${esc(r.phone)}" class="text-xs text-indigo-400 hover:underline inline-block py-2 -my-2" aria-label="الاتصال بـ ${esc(r.name)}"><i class="fa-solid fa-phone ml-1"></i> اتصال</a>` : '<span></span>'}
-                <div class="flex gap-1 shrink-0 mr-auto">
-                    <button data-on="click" data-action="openResidentProfile" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="عرض ملف ${esc(r.name)}" title="تفاصيل الشقة" class="text-sky-400 hover:text-sky-300 inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-circle-info text-xs"></i></button>
-                    <button data-on="click" data-action="editResident" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="تعديل بيانات ${esc(r.name)}" class="text-indigo-400 hover:text-indigo-300 inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-pen text-xs"></i></button>
-                    <button data-on="click" data-action="openResidentSuspendModal" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="تعليق الشقة ${esc(r.apartmentNumber)}" title="تعليق الشقة" class="text-slate-400 hover:text-slate-200 inline-flex items-center justify-center min-w-11 min-h-11"><i class="fa-solid fa-pause"></i></button>
-                    <button data-on="click" data-action="deleteResident" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="حذف الشقة ${esc(r.apartmentNumber)}" class="text-rose-400 hover:text-rose-300 inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-trash text-xs"></i></button>
-                </div>
             </div>
             ${suspendedNote ? `<div class="bg-slate-500/10 text-slate-300 border border-slate-500/25 py-2 px-3 rounded-xl text-xs space-y-2">
                 <p class="font-bold"><i class="fa-solid fa-pause ml-1"></i> ${esc(suspendedNote)}</p>
@@ -849,15 +865,38 @@ function renderResidentsGrid(options) {
                 ${d.count > 0 && r.phone ? `<button type="button" data-on="click" data-action="sendWhatsAppReminder" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="إرسال تذكير واتساب إلى ${esc(r.name)}" title="تذكير يدوي بالمتأخرات السابقة" class="min-h-11 w-full bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 rounded-xl text-xs font-bold"><i class="fa-brands fa-whatsapp"></i> تذكير يدوي بالمتأخرات السابقة</button>` : ''}
                 ${d.count > 0 ? `<button type="button" data-on="click" data-action="quickPayResident" data-args='${esc(JSON.stringify([String(r.id)]))}' class="min-h-11 w-full bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold">تسجيل دفع متأخرات سابقة</button>` : ''}
                 <button type="button" data-on="click" data-action="openResidentSuspendModal" data-args='${esc(JSON.stringify([String(r.id)]))}' class="min-h-11 w-full border border-slate-500/40 rounded-xl text-xs font-bold hover:bg-slate-500/10">تعديل التعليق أو التفعيل</button>
-            </div>` : `<div class="flex gap-2">
-                ${paid ? '<div class="flex-1 bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 py-2 rounded-xl text-xs font-bold text-center"><i class="fa-solid fa-check ml-1"></i> مدفوع بالكامل</div>'
-                    : `<button data-on="click" data-action="quickPayResident" data-args='${esc(JSON.stringify([String(r.id)]))}' class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2 rounded-xl text-xs font-bold transition"><i class="fa-solid fa-check ml-1"></i> ${partiallyPaid ? `استكمال ${fmtNum(outstanding)}` : 'تسجيل دفع'}</button>`}
-                ${fullySettled
-                    ? (receiptPayment ? `<button data-on="click" data-action="sendIncomeReceiptOnWhatsApp" data-args='${esc(JSON.stringify([String(receiptPayment.id)]))}' aria-label="إرسال إيصال واتساب إلى ${esc(r.name)}" title="إرسال إيصال السداد" class="bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 px-3 py-2 rounded-xl text-xs font-bold"><i class="fa-brands fa-whatsapp"></i> إيصال</button>` : '')
-                    : `<button data-on="click" data-action="sendWhatsAppReminder" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="إرسال تذكير واتساب إلى ${esc(r.name)}" title="إرسال تذكير بالمتأخرات" class="bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 px-3 py-2 rounded-xl text-xs font-bold"><i class="fa-brands fa-whatsapp"></i> تذكير</button>`}
-            </div>`}
+                <button type="button" data-on="click" data-action="openResidentProfile" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="عرض ملف ${esc(r.name)}" class="min-h-11 w-full border border-slate-500/40 rounded-xl text-xs font-bold hover:bg-slate-500/10">تفاصيل الشقة</button>
+            </div>` : `<div class="resident-card-actions">${primaryAction}${detailsAction}</div>`}
+            ${menuSources}
         </div>`;
     }).join('') + (remainingList > 0 ? `<button type="button" data-on="click" data-action="renderResidentsGrid" data-args='[{"more":true}]' class="income-more-btn no-print col-span-full">عرض المزيد (${fmtNum(remainingList)})</button>` : '');
+}
+
+/**
+ * Opens the apartment card's action sheet. The card's own hidden controls are the
+ * menu, so every item keeps the handler, the arguments and the label that control
+ * already had; the sheet only decides where they are shown.
+ * @param {string} residentId
+ */
+function openResidentActionMenu(residentId) {
+    const id = String(residentId == null ? '' : residentId);
+    const card = Array.from(document.querySelectorAll('[data-resident-card]'))
+        .find(node => node instanceof HTMLElement && node.dataset.residentCard === id);
+    if (!(card instanceof HTMLElement)) return;
+    const trigger = /** @type {HTMLElement | null} */ (card.querySelector('[data-action="openResidentActionMenu"]'));
+    const sources = /** @type {HTMLElement[]} */ (Array.from(card.querySelectorAll('.resident-card-sources [data-menu-label]')));
+    if (!sources.length) return;
+    openActionSheet({
+        trigger,
+        title: 'خيارات الشقة',
+        items: sources.map(source => ({
+            icon: source.dataset.menuIcon,
+            label: source.dataset.menuLabel || '',
+            danger: source.dataset.menuDanger === '1',
+            disabled: source.hasAttribute('disabled'),
+            onSelect: () => { source.click(); }
+        }))
+    });
 }
 
 function clearResidentFilters() {

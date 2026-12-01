@@ -10,9 +10,13 @@ test('settings overview children do not shrink inside the scrolling column on ph
     assert.match(css, /#settingsModal \.settings-hero \{\s*flex: 0 0 auto;\s*flex-direction: column;/);
 });
 
-test('resident card action buttons keep 44px tap targets', () => {
-    const lines = render.split('\n').filter((l) => /data-action="(openResidentProfile|editResident|deleteResident)"/.test(l) && l.includes('<button'));
-    assert.ok(lines.length >= 3);
-    for (const l of lines) assert.match(l, /min-w-\[2\.75rem\] min-h-\[2\.75rem\]/);
-    assert.match(render, /href="tel:\$\{esc\(r\.phone\)\}" class="text-xs text-indigo-400 hover:underline inline-block py-2 -my-2"/);
+test('resident card keeps 44px tap targets on the controls it shows', () => {
+    const visible = render.split('\n').filter((l) => /data-action="(openResidentProfile|openResidentActionMenu)"/.test(l) && l.includes('<button'));
+    assert.ok(visible.length >= 2);
+    for (const l of visible) assert.match(l, /resident-card-action|resident-card-menu|min-h-11/);
+    assert.match(css, /\.resident-card-action \{[^}]*min-height: 2\.75rem;/);
+    assert.match(css, /\.resident-card-menu \{[^}]*min-width: 2\.75rem; min-height: 2\.75rem;/);
+    // The menu is built from the card's own original controls: they stay in the DOM, out of the layout.
+    assert.match(css, /\.resident-card-sources \{ display: none !important; \}/);
+    assert.match(render, /href="tel:\$\{esc\(r\.phone\)\}" class="resident-menu-source"/);
 });

@@ -16,10 +16,11 @@ test('resident rented checkbox row and report search are 44px tall', () => {
     assert.match(css, /\.report-index-search \{\s*display: flex; align-items: center; gap: var\(--space-55\); min-height: 2\.75rem;/);
 });
 
-test('resident card header lets long names shrink instead of pushing the actions off-screen', () => {
+test('resident card header lets long names shrink instead of pushing the menu off-screen', () => {
     const render = fs.readFileSync('js/render.js', 'utf8');
     assert.match(render, /<div class="flex items-center gap-2 min-w-0 flex-1">/);
-    // Actions live in the footer row so the name gets the full card width; names wrap instead of truncating.
-    assert.match(render, /<div class="flex gap-1 shrink-0 mr-auto">/);
+    // The header's only control is the ⋮ menu, and it keeps a 44px tap target.
+    assert.match(render, /class="resident-card-menu"[^>]*aria-label="خيارات/);
+    assert.match(css, /\.resident-card-menu \{[^}]*min-width: 2\.75rem; min-height: 2\.75rem;/);
     assert.match(render, /<p class="text-sm font-bold break-words">\$\{esc\(r\.name\)\}/);
 });

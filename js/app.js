@@ -370,6 +370,7 @@ const DELEGATED_ACTIONS = new Set([
     'openNewIncomeModal',
     'openNoticeModal',
     'openOwnerNotificationsFromBell',
+    'openResidentActionMenu',
     'openResidentIncomeFromProfile',
     'openResidentModal',
     'openResidentProfile',
