@@ -170,13 +170,32 @@ function buildCashboxForecastReport(horizon = 3, now = null) {
         : null;
     const avgExpenseCents = Math.round(baseline.reduce((sum, row) => sum + row.expenseCents, 0) / baseline.length);
     const startBalanceCents = cashForecastStartBalanceCents();
+    // The collection rate above stays the building-wide metric. Only part of the subscription cash lands in the
+    // MAIN cashbox, so the projected inflow is scaled by the main-box share over the same lookback months.
+    const baselineLabels = new Set(baseline.map(row => row.label));
+    const subscriptionCashCents = payment => {
+        const code = typeof getIncomePurposeFormCode === 'function'
+            ? getIncomePurposeFormCode(payment.purposeCode)
+            : (String(payment.purposeCode || '').trim() || 'subscription');
+        const cents = toCents(payment.amount);
+        return (code === 'subscription' || code === 'settlement') && cents > 0 ? cents : 0;
+    };
+    let allSubscriptionCashCents = 0;
+    let mainSubscriptionCashCents = 0;
+    income.forEach(payment => {
+        if (!baselineLabels.has(payment.month)) return;
+        const cents = subscriptionCashCents(payment);
+        allSubscriptionCashCents += cents;
+        if ((String(payment.cashAccountCode || '').trim() || 'main') === 'main') mainSubscriptionCashCents += cents;
+    });
+    const mainCashShare = allSubscriptionCashCents > 0 ? mainSubscriptionCashCents / allSubscriptionCashCents : 1;
     const projections = [];
     let balanceCents = startBalanceCents;
     let firstDeficitLabel = null;
     for (let index = 1; index <= months; index += 1) {
         const key = cashForecastShiftKey(currentKey, index);
         const dueCents = dueForKey(key);
-        const expectedPaidCents = avgRate === null ? 0 : Math.round(dueCents * avgRate);
+        const expectedPaidCents = avgRate === null ? 0 : Math.round(dueCents * avgRate * mainCashShare);
         const expectedExpenseCents = avgExpenseCents;
         balanceCents += expectedPaidCents - expectedExpenseCents;
         if (firstDeficitLabel === null && balanceCents < 0) firstDeficitLabel = monthKeyToLabel(key);
@@ -195,6 +214,7 @@ function buildCashboxForecastReport(horizon = 3, now = null) {
         baseline,
         baselineMonths: judged.length,
         avgRate,
+        mainCashShare,
         avgExpenseCents,
         startBalanceCents,
         projections,

@@ -74,12 +74,12 @@ const REPORT_RESIDENT_FILTER_IDS = ['landlordReportResident', 'periodReportResid
 //   cash-date : cash too, but bucketed by the real paid/spent date, so it can differ from the master (basis on its face).
 //   non-cash  : measures something else (dues, arrears, rates, projection); `reason` says why it is not compared.
 const REPORT_BASIS = Object.freeze({
-    landlord: { kind: 'cash', note: 'يحسب المدفوعات والمصروفات على الشهر المسجّلة له (شهر الاستحقاق) مش على تاريخ الدفع، زي تقرير الخزنة الرئيسي' },
-    period: { kind: 'cash', note: 'يحسب المدفوعات والمصروفات على الشهر المسجّلة له (شهر الاستحقاق) مش على تاريخ الدفع، زي تقرير الخزنة الرئيسي' },
-    cashflow: { kind: 'cash', note: 'كل المدفوعات والمصروفات على الشهر المسجّلة له (شهر الاستحقاق) مش على تاريخ الدفع، وعمود التاريخ للعرض فقط' },
-    expenses: { kind: 'cash', note: 'يحسب المدفوعات والمصروفات على الشهر المسجّلة له (شهر الاستحقاق) مش على تاريخ الدفع، زي تقرير الخزنة الرئيسي' },
-    expenseVariance: { kind: 'cash', note: 'يحسب المدفوعات والمصروفات على الشهر المسجّلة له (شهر الاستحقاق) مش على تاريخ الدفع، زي تقرير الخزنة الرئيسي' },
-    paymentMethods: { kind: 'cash', note: 'يحسب المدفوعات والمصروفات على الشهر المسجّلة له (شهر الاستحقاق) مش على تاريخ الدفع، زي تقرير الخزنة الرئيسي' },
+    landlord: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
+    period: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
+    cashflow: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، وعمود التاريخ للعرض فقط' },
+    expenses: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
+    expenseVariance: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
+    paymentMethods: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
     monthlyClose: { kind: 'cash-date', note: 'يحسب بتاريخ الدفع والصرف الفعلي بتوقيت القاهرة، مش بشهر الاستحقاق، فممكن يختلف عن تقرير الخزنة الرئيسي لنفس الشهر' },
     annualSummary: { kind: 'non-cash', reason: 'dues against subscriptions paid (includes carried prior balance), not total cash', note: 'تقرير مستحقات: يقيس الاشتراكات المسدّدة مقابل المستحق (ويشمل الرصيد المرحّل) ولا يحسب باقي المدفوعات. صافي الخزنة الحقيقي في «تقرير الخزنة الرئيسي»' },
     cashForecast: { kind: 'non-cash', reason: 'projection of the main cashbox from averages, not a recorded total', note: 'توقّع للخزنة الرئيسية فقط، مبني على متوسط تحصيل الاشتراكات ومصروفات الخزنة الرئيسية، مش أرقام فعلية' },
@@ -956,9 +956,14 @@ function renderSheetBlock(title, headers, rows, options = {}) {
 
 // كل معاينات التقارير تبدأ بنفس الترويسة: عنوان واحد وسطر وصف واحد فقط.
 function renderReportHeader(title, metaLines = []) {
-    const meta = (Array.isArray(metaLines) ? metaLines : [metaLines]).filter(Boolean).join(' • ');
+    // The basis note (what the report measures) is shown on its own line under the period and filters.
+    const basisNotes = new Set(Object.values(REPORT_BASIS).map(entry => entry.note).filter(Boolean));
+    const lines = (Array.isArray(metaLines) ? metaLines : [metaLines]).filter(Boolean);
+    const meta = lines.filter(line => !basisNotes.has(line)).join(' • ');
+    const basis = lines.filter(line => basisNotes.has(line)).join(' • ');
     return '<header class="report-preview-header"><h3 class="report-preview-title">' + esc(title) + '</h3>' +
-        (meta ? '<p class="report-preview-meta">' + meta + '</p>' : '') + '</header>';
+        (meta ? '<p class="report-preview-meta">' + meta + '</p>' : '') +
+        (basis ? '<p class="report-preview-meta report-preview-basis">' + basis + '</p>' : '') + '</header>';
 }
 
 // الملاحظات تطوى في آخر المعاينة حتى لا تزاحم الجداول، وتُعرض كاملة عند الطباعة.

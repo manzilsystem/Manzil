@@ -57,7 +57,8 @@ function load() {
         `${sources.join('\n')}\n({
             state, REPORT_BASIS, clearReportModelCache,
             buildCashFlowReport, buildPeriodReport, buildLandlordReportModel, buildExpensesReport,
-            buildPaymentMethodsReport, buildExpenseVarianceReport, buildCashboxForecastReport, buildAnnualSummaryReport
+            buildPaymentMethodsReport, buildExpenseVarianceReport, buildCashboxForecastReport, buildAnnualSummaryReport,
+            renderReportHeader, renderCashFlowHtml, renderAnnualSummaryHtml, renderCashboxForecastHtml, renderPeriodReportHtml
         })`,
         sandbox,
         { filename: 'report-basis-guard.js' }
@@ -118,6 +119,31 @@ test('every report tab is classified as cash, cash-by-date or non-cash with a re
         if (entry.kind === 'non-cash') assert.ok(String(entry.reason || '').trim().length > 10, key + ' says why it is not cash');
         if (entry.kind === 'cash') assert.ok(CASH_READERS[key], key + ' is cash, so this test must read its totals');
         if (entry.kind !== 'cash') assert.equal(CASH_READERS[key], undefined, key + ' is not compared with the master');
+    }
+});
+
+test('every report note renders as visible, non-empty text in the header, under the period line', () => {
+    const api = load();
+    seed(api.state);
+    api.clearReportModelCache();
+    for (const [key, entry] of Object.entries(api.REPORT_BASIS)) {
+        if (entry.kind === 'non-cash' && !entry.note) continue;
+        assert.ok(String(entry.note || '').trim().length > 20, key + ' has a real note');
+        const header = api.renderReportHeader('عنوان', ['الفترة: يناير', entry.note]);
+        const match = /<p class="report-preview-meta report-preview-basis">([^<]+)<\/p>/.exec(header);
+        assert.ok(match && match[1].includes(entry.note), key + ' note is rendered');
+        assert.ok(header.indexOf('الفترة: يناير') < header.indexOf('report-preview-basis'), key + ' note sits below the period');
+    }
+    // Real reports, not only the helper: the rendered output carries the registered note.
+    const rendered = {
+        cashflow: api.renderCashFlowHtml(api.buildCashFlowReport('يناير 2024', 'مارس 2024')),
+        period: api.renderPeriodReportHtml(api.buildPeriodReport('يناير 2024', 'مارس 2024')),
+        annualSummary: api.renderAnnualSummaryHtml(api.buildAnnualSummaryReport('2024', new Date('2024-04-10T12:00:00'))),
+        cashForecast: api.renderCashboxForecastHtml(api.buildCashboxForecastReport(3, new Date('2024-04-10T12:00:00')))
+    };
+    for (const [key, html] of Object.entries(rendered)) {
+        assert.ok(html.includes('report-preview-basis'), key + ' prints a basis line');
+        assert.ok(html.includes(api.REPORT_BASIS[key].note), key + ' prints its registered note');
     }
 });
 
@@ -184,4 +210,36 @@ test('annual summary numbers are unchanged: only its labels say it is subscripti
     assert.equal(feb.netCents, 18000);
     const master = api.buildCashFlowReport('فبراير 2024', 'فبراير 2024');
     assert.equal(master.totals.netCents, 64000 - 12000, 'master net counts every payment type (640 income in February)');
+});
+
+test('cash forecast: a subscription paid into the development fund does not raise the projected main balance, and the collection rate is unchanged', () => {
+    const api = load();
+    const now = new Date('2024-04-10T12:00:00');
+    const setup = devPayment => {
+        api.state.cashAccountBalances = { main: 100000, development: 0, emergency: 0 };
+        api.state.expenses = [];
+        api.state.income = [
+            { id: 'a1', residentId: 'r1', month: 'يناير 2024', amount: 100, purposeCode: 'subscription', cashAccountCode: 'main', date: '2024-01-05' },
+            { id: 'a2', residentId: 'r2', month: 'يناير 2024', amount: 200, purposeCode: 'subscription', cashAccountCode: 'main', date: '2024-01-06' },
+            { id: 'a3', residentId: 'r1', month: 'فبراير 2024', amount: 100, purposeCode: 'subscription', cashAccountCode: 'main', date: '2024-02-05' }
+        ];
+        if (devPayment) api.state.income.push({ id: 'a4', residentId: 'r2', month: 'فبراير 2024', amount: 200, purposeCode: 'subscription', cashAccountCode: 'development', date: '2024-02-06' });
+        api.clearReportModelCache();
+        return api.buildCashboxForecastReport(3, now);
+    };
+    seed(api.state);
+    const before = setup(false);
+    const after = setup(true);
+    // January 100%, February 33%, March 0% -> 44%.
+    assert.equal(Math.round(before.avgRate * 1000), 444);
+    assert.equal(before.mainCashShare, 1);
+    // The building-wide collection rate still counts the development-fund payment: February becomes 100%, average 67%.
+    assert.equal(Math.round(after.avgRate * 1000), 667);
+    // Only 400 of the 600 subscription cash in the window reached the main box.
+    assert.ok(Math.abs(after.mainCashShare - 400 / 600) < 1e-9);
+    // So the projected main balance is what main-box cash alone gives (44%), not 67%.
+    assert.ok(Math.abs(after.endBalanceCents - before.endBalanceCents) <= 3,
+        'main balance ' + after.endBalanceCents + ' vs ' + before.endBalanceCents);
+    // It would have been 3 months x 300 x 0.667 = 600 higher before the fix; make sure we are not near that.
+    assert.ok(after.endBalanceCents < before.endBalanceCents + 10000);
 });
