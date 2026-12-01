@@ -1167,7 +1167,7 @@ function renderPaymentMethodsHtml(report) {
         renderSheetBlock('حصة كل طريقة', ['طريقة الدفع', 'عدد التحصيلات', 'المبلغ', 'الحصة'], rows, {
             empty: 'لا توجد تحصيلات في هذه الفترة.',
             numeric: [1, 2, 3], tableClass: 'statement-table', cards: true,
-            foot: ['الإجمالي', fmtNum(report.totals.count), money(report.totals.cents), '100%']
+            foot: ['الإجمالي', fmtNum(report.totals.count), money(report.totals.cents), report.totals.cents > 0 ? '100%' : '—']
         }),
         paymentMethodsHasMixedPurposes(report) ? renderSheetBlock('حصة كل طريقة · الاشتراكات فقط', ['طريقة الدفع', 'اشتراكات', 'الحصة من الاشتراكات'], report.subscriptionRows.map(row => [
             esc(row.label), money(row.cents), '<span class="sheet-indigo">' + fmtNum(row.pct) + '%</span>'
@@ -1322,7 +1322,7 @@ function renderPaymentMethodsPdfHtmlBody(report) {
         reportPdfSection('حصة كل طريقة', reportPdfTable(
             ['طريقة الدفع', 'عدد التحصيلات', 'المبلغ', 'الحصة'],
             rows || reportPdfEmptyRow(4, 'لا توجد تحصيلات في هذه الفترة.'),
-            ['الإجمالي', fmtNum(report.totals.count), money(report.totals.cents), '100%']
+            ['الإجمالي', fmtNum(report.totals.count), money(report.totals.cents), report.totals.cents > 0 ? '100%' : '—']
         )),
         paymentMethodsHasMixedPurposes(report) ? reportPdfSection('حصة كل طريقة · الاشتراكات فقط', reportPdfTable(
             ['طريقة الدفع', 'اشتراكات', 'الحصة من الاشتراكات'],

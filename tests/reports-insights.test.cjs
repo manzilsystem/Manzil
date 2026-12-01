@@ -598,3 +598,15 @@ test('payment methods keep the total and split subscriptions from development, w
     const plain = api.buildPaymentMethodsReport('يناير 2025', 'يناير 2025', 'instapay');
     assert.ok(!/الاشتراكات فقط/.test(api.renderPaymentMethodsHtml(plain).replace(/تقرير[^<]*/g, '')) || plain.breakdown.developmentCents === 0);
 });
+
+test('payment methods total row shows a dash, not 100%, when the total is zero', () => {
+    const { api } = loadInsights({ income: PAYMENT_FIXTURE });
+    const report = api.buildPaymentMethodsReport('يناير 2025', 'فبراير 2025');
+    assert.match(api.renderPaymentMethodsHtml(report), /١٠٠٪<\/td><\/tr><\/tfoot>/);
+    const zero = { ...report, totals: { ...report.totals, cents: 0, count: 0 } };
+    const html = api.renderPaymentMethodsHtml(zero);
+    const foot = html.slice(html.indexOf('<tfoot'), html.indexOf('</tfoot>'));
+    assert.ok(foot.length > 0, 'foot rendered');
+    assert.ok(!/١٠٠٪|100%/.test(foot), 'no 100% beside a zero total');
+    assert.match(foot, /—<\/td><\/tr>/);
+});

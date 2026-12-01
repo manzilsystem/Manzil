@@ -16,6 +16,7 @@ function switchTab(tab) {
     });
     if (tab === 'reports' && !reportsOpen && typeof resetReportView === 'function') resetReportView();
     if (tab === 'reports' && typeof initReportTemplatesUI === 'function') initReportTemplatesUI();
+    if (tab === 'reports' && typeof runReportQualityCheck === 'function') runReportQualityCheck();
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
