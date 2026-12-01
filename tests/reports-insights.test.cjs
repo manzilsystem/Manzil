@@ -409,7 +409,7 @@ test('expense variance preview renders stats and table, then exports csv, excel,
     assert.equal(calls.downloads.length, 1);
     assert.equal(calls.downloads[0].filename, 'manzil_expense_variance_2025-01.csv');
     const header = [...calls.downloads[0].rows.find(row => row[0] === 'التصنيف')];
-    assert.deepEqual(header, ['التصنيف', 'قيود الشهر', 'مصروف الشهر', 'متوسط 6 أشهر', 'الانحراف', 'النسبة %', 'الحالة']);
+    assert.deepEqual(header, ['التصنيف', 'قيود الشهر', 'مصروف الشهر', 'المتوسط', 'الانحراف', 'النسبة %', 'الحالة']);
     const maintenance = [...calls.downloads[0].rows.find(row => row[0] === 'صيانة')];
     assert.deepEqual(maintenance.slice(1, 6), [1, 300, 100, 200, 200]);
     api.exportExpenseVarianceExcel();

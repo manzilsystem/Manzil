@@ -655,6 +655,10 @@ function buildExpenseVarianceReport(monthLabel = '', categoryFilter = '') {
     const expenses = Array.isArray(state.expenses) ? state.expenses : [];
     const current = new Map();
     const baseline = new Map();
+    // Same window rule as the cash forecast: first month with any movement, up to the month before the target, max 6.
+    const accountingWindow = getReportActivityWindow(targetKey, EXPENSE_VARIANCE_BASELINE_MONTHS);
+    const windowKeys = new Set(accountingWindow.keys);
+    const windowMonthTotals = new Map(accountingWindow.keys.map(key => [key, 0]));
     expenses.forEach(expense => {
         const key = monthLabelToKey(expense.month);
         if (!key) return;
@@ -666,7 +670,8 @@ function buildExpenseVarianceReport(monthLabel = '', categoryFilter = '') {
             entry.count += 1;
             entry.cents += cents;
             current.set(category, entry);
-        } else if (key < targetKey && key >= insightsShiftMonthKey(targetKey, -EXPENSE_VARIANCE_BASELINE_MONTHS)) {
+        } else if (windowKeys.has(key)) {
+            windowMonthTotals.set(key, (windowMonthTotals.get(key) || 0) + cents);
             const entry = baseline.get(category) || { count: 0, cents: 0 };
             entry.count += 1;
             entry.cents += cents;
@@ -678,7 +683,7 @@ function buildExpenseVarianceReport(monthLabel = '', categoryFilter = '') {
         const currentCents = current.get(category)?.cents || 0;
         const currentCount = current.get(category)?.count || 0;
         const baselineTotalCents = baseline.get(category)?.cents || 0;
-        const baselineAvgCents = Math.round(baselineTotalCents / EXPENSE_VARIANCE_BASELINE_MONTHS);
+        const baselineAvgCents = accountingWindow.months ? Math.round(baselineTotalCents / accountingWindow.months) : 0;
         const varianceCents = currentCents - baselineAvgCents;
         const variancePct = baselineAvgCents > 0 ? Math.round((varianceCents / baselineAvgCents) * 100) : null;
         let flag = 'ok';
@@ -691,7 +696,14 @@ function buildExpenseVarianceReport(monthLabel = '', categoryFilter = '') {
     return {
         month: targetLabel,
         monthKey: targetKey,
-        baselineMonths: EXPENSE_VARIANCE_BASELINE_MONTHS,
+        baselineMonths: accountingWindow.months,
+        accountingWindow,
+        lumpyExpense: (() => {
+            const totals = Array.from(windowMonthTotals.values());
+            const sum = totals.reduce((a, b) => a + b, 0);
+            const peak = totals.reduce((a, b) => Math.max(a, b), 0);
+            return totals.length > 1 && sum > 0 && peak / sum > 0.6 ? { sharePct: Math.round((peak / sum) * 100), months: totals.length } : null;
+        })(),
         categoryFilter,
         rows,
         flaggedCount: rows.filter(row => row.flag !== 'ok').length,
@@ -754,7 +766,7 @@ function expenseVarianceStatItems(report) {
     const money = cents => fmtMoney(cents / 100);
     return [
         { label: 'مصروفات ' + report.month, text: money(report.totals.currentCents) },
-        { label: 'متوسط 6 أشهر', text: money(report.totals.baselineAvgCents) },
+        { label: 'متوسط ' + (report.baselineMonths ? fmtNum(report.baselineMonths) + ' شهر' : 'سابق'), text: money(report.totals.baselineAvgCents) },
         { label: 'صافي الانحراف', text: money(report.totals.currentCents - report.totals.baselineAvgCents),
             tone: report.totals.currentCents > report.totals.baselineAvgCents ? 'rose' : 'emerald' },
         { label: 'تصنيفات منحرفة', text: fmtNum(report.flaggedCount), tone: report.flaggedCount ? 'amber' : 'emerald' }
@@ -788,11 +800,17 @@ function renderExpenseVarianceHtml(report) {
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('تقرير انحراف المصروفات · ' + (state.buildingName || 'العمارة'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('expenseVariance') : ''),
-            'شهر ' + esc(report.month) + ' مقابل متوسط ' + fmtNum(report.baselineMonths) + ' أشهر سابقة • ' +
-            fmtNum(report.rows.length) + ' تصنيف • ' + fmtNum(report.flaggedCount) + ' منحرف'
+            'شهر ' + esc(report.month) + ' مقابل ' + (report.baselineMonths
+                ? 'متوسط نافذة الحساب ' + esc(reportWindowLabel(report.accountingWindow)) + ' (' + fmtNum(report.baselineMonths) + ' شهر)'
+                : 'لا توجد حركات سابقة للمقارنة') + ' • ' +
+            fmtNum(report.rows.length) + ' تصنيف • ' + fmtNum(report.flaggedCount) + ' منحرف',
+            report.baselineMonths ? 'المتوسط = مصروفات النافذة ÷ ' + fmtNum(report.baselineMonths) + ' شهر (الشهر بلا مصروف يُحسب صفرًا)' : ''
         ]),
+        report.lumpyExpense
+            ? '<div class="report-note report-note-warning" role="note">المصروف مش منتظم: شهر واحد فيه ' + fmtNum(report.lumpyExpense.sharePct) + '% من مصروفات النافذة، فالمتوسط مبني على ' + fmtNum(report.lumpyExpense.months) + ' شهر ومش مؤشر ثابت.</div>'
+            : '',
         stats,
-        renderSheetBlock('الانحراف لكل تصنيف', ['التصنيف', 'قيود الشهر', 'مصروف الشهر', 'متوسط 6 أشهر', 'الانحراف', 'النسبة', 'الحالة'], rows, {
+        renderSheetBlock('الانحراف لكل تصنيف', ['التصنيف', 'قيود الشهر', 'مصروف الشهر', 'المتوسط', 'الانحراف', 'النسبة', 'الحالة'], rows, {
             empty: 'لا توجد مصروفات مطابقة للفلاتر.',
             numeric: [1, 2, 3, 4, 5], tableClass: 'statement-table',
             foot: ['الإجمالي', '',
@@ -811,7 +829,7 @@ function renderExpenseVarianceHtml(report) {
             ] : []
         }),
         renderReportNotes([
-            '<p>المتوسط من المصروفات المسجلة في الأشهر الستة السابقة للشهر المحدد مقسومة على ' + fmtNum(report.baselineMonths) +
+            '<p>المتوسط من مصروفات نافذة الحساب (من أول شهر فيه حركة حتى الشهر السابق للمحدد، بحد أقصى ' + fmtNum(EXPENSE_VARIANCE_BASELINE_MONTHS) + ' أشهر) مقسومة على عدد أشهر النافذة ' + fmtNum(report.baselineMonths) +
                 '؛ شهر بلا مصروفات يُحسب صفرًا. «منحرف» يعني تغيّرًا ' + fmtNum(EXPENSE_VARIANCE_FLAG_PCT) + '% أو أكثر عن المتوسط، و«تصنيف جديد» تصنيفًا بلا متوسط سابق.</p>'
         ])
     ].join('');
@@ -863,16 +881,16 @@ function printExpenseVarianceReport() {
     const report = getSelectedExpenseVarianceSnapshot();
     if (!report) return;
     printInsightsReport('print-expense-variance', 'تقرير انحراف المصروفات',
-        'شهر ' + report.month + ' مقابل متوسط ' + fmtNum(report.baselineMonths) + ' أشهر');
+        'شهر ' + report.month + ' مقابل متوسط ' + fmtNum(report.baselineMonths) + ' شهر');
 }
 
 function expenseVarianceCsvRows(report) {
     const money = cents => (cents / 100);
     return [
         ['تقرير انحراف المصروفات'],
-        ['الشهر', report.month, 'المقارنة', 'متوسط ' + report.baselineMonths + ' أشهر سابقة'],
+        ['الشهر', report.month, 'المقارنة', 'متوسط نافذة ' + report.baselineMonths + ' شهر (' + reportWindowLabel(report.accountingWindow) + ')'],
         [],
-        ['التصنيف', 'قيود الشهر', 'مصروف الشهر', 'متوسط 6 أشهر', 'الانحراف', 'النسبة %', 'الحالة'],
+        ['التصنيف', 'قيود الشهر', 'مصروف الشهر', 'المتوسط', 'الانحراف', 'النسبة %', 'الحالة'],
         ...report.rows.map(row => [
             row.category,
             row.currentCount,
@@ -904,7 +922,7 @@ function exportExpenseVarianceExcel() {
         { name: 'الملخص', rows: [['البند', 'القيمة'],
             ['الشهر', report.month],
             ['مصروف الشهر', report.totals.currentCents / 100],
-            ['متوسط 6 أشهر', report.totals.baselineAvgCents / 100],
+            ['المتوسط', report.totals.baselineAvgCents / 100],
             ['صافي الانحراف', (report.totals.currentCents - report.totals.baselineAvgCents) / 100],
             ['تصنيفات منحرفة', report.flaggedCount]] }
     ]);
@@ -930,12 +948,12 @@ function renderExpenseVariancePdfHtmlBody(report) {
     return [
         reportPdfDocumentOpen(),
         reportPdfHeader(['تقرير انحراف المصروفات'], [
-            'شهر ' + esc(report.month) + ' مقابل متوسط ' + fmtNum(report.baselineMonths) + ' أشهر سابقة',
+            'شهر ' + esc(report.month) + ' مقابل متوسط ' + fmtNum(report.baselineMonths) + ' شهر (' + esc(reportWindowLabel(report.accountingWindow)) + ')',
             fmtNum(report.rows.length) + ' تصنيف • ' + fmtNum(report.flaggedCount) + ' منحرف'
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(expenseVarianceStatItems(report))),
         reportPdfSection('الانحراف لكل تصنيف', reportPdfTable(
-            ['التصنيف', 'مصروف الشهر', 'متوسط 6 أشهر', 'الانحراف', 'النسبة', 'الحالة'],
+            ['التصنيف', 'مصروف الشهر', 'المتوسط', 'الانحراف', 'النسبة', 'الحالة'],
             rows || reportPdfEmptyRow(6, 'لا توجد مصروفات مطابقة للفلاتر.'),
             ['الإجمالي', money(report.totals.currentCents), money(report.totals.baselineAvgCents),
                 (report.totals.currentCents > report.totals.baselineAvgCents ? '+' : '') +
