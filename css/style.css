@@ -1154,9 +1154,11 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 @keyframes fadeIn { from { opacity: var(--opacity-0); transform: scale(.95); } to { opacity: var(--opacity-100); transform: scale(1); } }
 .animate-fadeIn { animation: fadeIn .2s ease; }
 
-@media (max-width: 640px) {
+@media screen and (max-width: 640px) {
     body { padding-bottom: calc(var(--space-600) + env(safe-area-inset-bottom)); }
     body.owner-mode { padding-bottom: var(--space-100); }
+    /* Room under the last card so the doorman's figure never rests on top of it at the end of the page */
+    body:not(.owner-mode) main#printableArea { padding-bottom: calc(var(--space-600) + var(--space-200)); }
     button:not(.tab-btn) { min-height: 44px; }
     header .container { gap: var(--space-50); }
     header .container > div:last-child { gap: var(--space-25); }

@@ -550,7 +550,7 @@ function resetAssistantSessionForAuthChange() {
     assistantChat = [];
     assistantContext = { period: null, residentId: null };
     assistantNoticeDraft = null;
-    assistantMorningBriefDay = '';
+    assistantMorningBriefDay = { key: '', day: '' };
     assistantOperationDraft = null;
     assistantMutationDraft = null;
     assistantResidentEntryDraft = null;
@@ -2583,6 +2583,15 @@ function buildAssistantChangeAlertsAnswer(period, now = appNow()) {
     }
     return { id: 'change_alerts', title, html, followUpQueries };
 }
+/** "صباح الخير" قبل الضهر، "مساء الخير" بعدها، و"سهرة سعيدة" في آخر الليل — من ساعة الجهاز. */
+function assistantTimeGreeting(now = appNow()) {
+    const date = now instanceof Date ? now : new Date(now);
+    const hour = Number.isFinite(date.getTime()) ? date.getHours() : 12;
+    if (hour >= 5 && hour < 12) return 'صباح الخير';
+    if (hour >= 22 || hour < 5) return 'سهرة سعيدة';
+    return 'مساء الخير';
+}
+
 /** Morning brief for the manager: this month's collection, late apartments, reminders ready and the cash total. Read-only, computed locally. */
 function buildAssistantMorningBriefAnswer(now = appNow()) {
     const monthLabel = getAssistantNowLabel(now);
@@ -2591,13 +2600,20 @@ function buildAssistantMorningBriefAnswer(now = appNow()) {
     const arrears = getAssistantArrearsSnapshot();
     const lateWithPhone = arrears.residents.filter(item => String(item.resident?.phone || '').replace(/\D/g, '')).length;
     const name = String(state.managerName || '').trim();
-    let html = `<p class="assistant-answer-subtitle">${assistantEscape(name ? 'صباح الخير ' + assistantGreetingNameRaw(name) : 'صباح الخير')} · ${assistantEscape(monthLabel)}</p>`;
+    const greeting = assistantTimeGreeting(now);
+    let html = `<p class="assistant-answer-subtitle">${assistantEscape(name ? greeting + ' ' + assistantGreetingNameRaw(name) : greeting)} · ${assistantEscape(monthLabel)}</p>`;
     html += assistantRow('محصّل من المستحق هذا الشهر', `${assistantMoney(summary.paidDueTotal)} من ${assistantMoney(summary.dueTotal)}${summary.paidPriorBalanceTotal > 0 ? ` · منه ${assistantMoney(summary.paidPriorBalanceTotal)} تسوية رصيد سابق` : ''}`, summary.unpaidUnits > 0 ? 'warn' : 'good');
     html += assistantRow('شقق لم تسدد هذا الشهر', assistantNumber(summary.unpaidUnits), summary.unpaidUnits > 0 ? 'warn' : 'good');
     html += assistantRow('المتأخرات (بعد فترة السماح)', arrears.overdueResidents > 0 ? `${assistantMoney(arrears.totalDebt)} · ${assistantApartmentCount(arrears.overdueResidents)}` : 'لا يوجد', arrears.overdueResidents > 0 ? 'bad' : 'good');
     html += assistantRow('إجمالي السيولة', assistantMoney(cash.total), cash.total >= 0 ? 'good' : 'bad');
     const upcoming = getAssistantUpcomingDuesSnapshot(now);
-    if (upcoming.items.length) html += assistantRow('هتستحق خلال ٧ أيام', `${assistantMoney(upcoming.total)} · ${assistantApartmentCount(upcoming.items.length)}`, 'warn');
+    // "Due now" (today or already past, still inside grace) is not "coming in the next week".
+    const dueNowItems = upcoming.items.filter(item => item.daysLeft <= 0);
+    const soonItems = upcoming.items.filter(item => item.daysLeft > 0);
+    const sumOutstanding = items => items.reduce((sum, item) => sum + Math.round(item.outstanding * 100), 0) / 100;
+    const apartmentCount = items => new Set(items.map(item => item.resident?.id)).size;
+    if (dueNowItems.length) html += assistantRow('مستحق الآن', `${assistantMoney(sumOutstanding(dueNowItems))} · ${assistantApartmentCount(apartmentCount(dueNowItems))}`, 'warn');
+    if (soonItems.length) html += assistantRow('هتستحق خلال ٧ أيام', `${assistantMoney(sumOutstanding(soonItems))} · ${assistantApartmentCount(apartmentCount(soonItems))}`, 'warn');
     if (arrears.overdueResidents > 0) {
         html += assistantNote(lateWithPhone > 0
             ? `${assistantNumber(lateWithPhone)} من المتأخرين عندهم رقم تليفون. اكتب «ذكّر المتأخرين» وأفتحلك قائمة التذكيرات.`
@@ -2606,15 +2622,28 @@ function buildAssistantMorningBriefAnswer(now = appNow()) {
     return { id: 'morning_brief', title: 'ملخص اليوم', html };
 }
 
-let assistantMorningBriefDay = '';
+let assistantMorningBriefDay = { key: '', day: '' };
+
+/** Once-per-day memory for the brief, per building and per account, so reopening the chat or reloading does not repeat it. */
+function assistantMorningBriefDayKey() {
+    return 'manzil:' + assistantCurrentAuthIdentity() + ':morning-brief-day';
+}
+
+/** The in-memory guard is kept per identity too, so switching building or account in one session does not silence the other's brief. */
+function readAssistantMorningBriefDay() {
+    const key = assistantMorningBriefDayKey();
+    if (assistantMorningBriefDay.key === key && assistantMorningBriefDay.day) return assistantMorningBriefDay.day;
+    try { return String(sessionStorage.getItem(key) || ''); } catch { return ''; }
+}
 
 /** Shows the brief once per day the first time the manager opens the chat. */
 function maybeAppendAssistantMorningBrief(now = appNow()) {
     if (!assistantCanWrite()) return false;
     const day = appDayKey(now);
-    if (assistantMorningBriefDay === day) return false;
+    if (readAssistantMorningBriefDay() === day) return false;
     if (!Array.isArray(state.residents) || !state.residents.length) return false;
-    assistantMorningBriefDay = day;
+    assistantMorningBriefDay = { key: assistantMorningBriefDayKey(), day };
+    try { sessionStorage.setItem(assistantMorningBriefDayKey(), day); } catch { /* storage full or blocked: the in-memory guard still holds for this session */ }
     const answer = buildAssistantMorningBriefAnswer(now);
     appendAssistantMessage('bot', assistantAnswerHtml(answer), null, { answerId: answer.id, source: 'local' });
     return true;
@@ -3842,7 +3871,7 @@ function detectAssistantCompoundIntents(normalized) {
     /** @type {Array<[string, RegExp]>} */
     const candidates = [
         ['summary', /(?:ملخص|وضع|احوال|نظره|نتيجه|عاملين ايه|الدنيا ايه)/],
-        ['income', /(?:(?<!طرق ال)تحصيل|تحصيلات|ايراد|دخل|وارد|دفع|مدفوع|متحصل|المتحصلات|اللي اتجمع|اللي دخل|اتجمع كام)/],
+        ['income', /(?:(?<!طرق ال)تحصيل|تحصيلات|ايراد|دخل|وارد|دفع|مدفوع|مدفوعات|متحصل|المتحصلات|اللي اتجمع|اللي دخل|اتجمع كام|حصلنا|اتحصلنا|كسبنا)/],
         ['arrears', /(?:متاخر|متاخرات|مستحق|مديون|مش دفع|غير مدفوع|مش دافع|مش سدد|متاخرين|عليه فلوس|لسه مادفعش|ما دفعش)/],
         ['expenses', /(?:مصروف|مصاريف|صرف|منصرف|اتصرف|اللي اتدفع من الخزنه|الفلوس راحت فين|اتصرف في ايه)/],
         ['cashbox', /(?:خزنه|صندوق|رصيد|كاش|فلوس|سيوله|الموجود في الخزنه|كام في الخزنه|كام في الصندوق)/],
@@ -4017,8 +4046,32 @@ function answerAssistantQuery(text, now = appNow()) {
     const compound = !plan.resident && buildAssistantCompoundAnswer(plan, now, text);
     if (compound) return withAssistantAnswerMeta(compound, plan.period, null, text);
     const answer = selectAssistantAnswer(plan.intentIds[0], plan.period, plan.resident, now, text);
+    if (answer?.id === 'unknown') {
+        const moneyIntent = assistantMoneyFallbackIntent(normalized);
+        if (moneyIntent) return withAssistantAnswerMeta(selectAssistantAnswer(moneyIntent, plan.period, plan.resident, now, text), plan.period, plan.resident, text);
+    }
     return withAssistantAnswerMeta(answer, plan.period, plan.resident, text);
 }
+const ASSISTANT_MONEY_WORDS = /(?:تحصيل|تحصيلات|محصل|متحصل|ايراد|دخل|وارد|مدفوع|مدفوعات|دفعات|حصلنا|اتحصل|كسبنا|مصروف|مصاريف|صرف|منصرف|اتصرف|صافي|متاخر|متاخرات|مستحق|مديون|خزنه|صندوق|رصيد|كاش|سيوله|فلوس|نسبه التحصيل)/;
+
+/**
+ * A question about money is never answered with "ماوصلتش": when the wording slips past the
+ * intent patterns, the words themselves say which money answer fits best.
+ */
+function assistantMoneyFallbackIntent(normalized) {
+    if (!ASSISTANT_MONEY_WORDS.test(normalized)) return '';
+    const income = /(?:تحصيل|تحصيلات|محصل|متحصل|ايراد|دخل|وارد|مدفوع|مدفوعات|دفعات|حصلنا|اتحصل)/.test(normalized);
+    const expenses = /(?:مصروف|مصاريف|صرف|منصرف|اتصرف)/.test(normalized);
+    const arrears = /(?:متاخر|متاخرات|مستحق|مديون)/.test(normalized);
+    const cash = /(?:خزنه|صندوق|رصيد|كاش|سيوله)/.test(normalized);
+    if (income && expenses) return 'summary';
+    if (income) return 'income';
+    if (expenses) return 'expenses';
+    if (arrears) return 'arrears';
+    if (cash) return 'cashbox';
+    return 'summary';
+}
+
 function buildAssistantCompoundAnswer(plan, now, rawText = '') {
     const { period, intentIds } = plan;
     const intents = intentIds;

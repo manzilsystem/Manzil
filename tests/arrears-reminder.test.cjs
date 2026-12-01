@@ -137,7 +137,7 @@ test('Amm Abdo has a once-a-day morning brief and a "ملخص اليوم" comman
     assert.match(assistant, /function buildAssistantMorningBriefAnswer\(/);
     assert.match(assistant, /function maybeAppendAssistantMorningBrief\(/);
     assert.match(assistant, /return 'morning_brief'/);
-    assert.match(assistant, /assistantMorningBriefDay === day/, 'the brief shows once per day');
+    assert.match(assistant, /readAssistantMorningBriefDay\(\) === day/, 'the brief shows once per day, and the day survives a reload in the same tab');
     assert.match(assistant, /if \(!assistantCanWrite\(\)\) return false;/, 'manager only');
 });
 
