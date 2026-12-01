@@ -166,6 +166,7 @@ function ensurePdfLibrary() {
 }
 
 async function initApp() {
+    stampCurrentRelease();
     await initSupabaseApp();
     document.addEventListener('keydown', handleReportViewKeydown);
 }

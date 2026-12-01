@@ -34,6 +34,7 @@ interface Window {
 
 // Global functions defined in other JS modules
 declare function normalizeOwnerPhone(input: unknown): string | null;
+declare function stampCurrentRelease(now?: Date): { release: string; installedAt: string } | null;
 
 // App state and utilities
 declare var state: any;
