@@ -2115,16 +2115,15 @@ async function fetchPeriodReportFromDatabase(fromMonth, toMonth, purposeFilter, 
 }
 
 function getPeriodReportSignature(fromMonth, toMonth, purposeFilter = '', cashAccountFilter = '', residentFilter = '') {
-    const labels = new Set([fromMonth, toMonth]);
+    // Match by month key so a record stored with Arabic-Indic digits still counts as part of the period.
     const keys = new Set(buildPeriodMonthKeys(fromMonth, toMonth) || []);
-    keys.forEach(key => labels.add(getStatementMonthLabel(key)));
     return JSON.stringify([
         state.buildingName || '',
         state.managerName || '',
         state.defaultSubscription ?? '',
         state.residents || [],
-        (state.income || []).filter(item => labels.has(item.month)),
-        (state.expenses || []).filter(item => labels.has(item.month)),
+        (state.income || []).filter(item => keys.has(monthLabelToKey(item.month))),
+        (state.expenses || []).filter(item => keys.has(monthLabelToKey(item.month))),
         (state.adjustments || []).filter(item => keys.has(String(item.effectiveMonth || ''))),
         purposeFilter || '',
         cashAccountFilter || '',
@@ -2712,13 +2711,12 @@ function _buildExpensesReport(fromMonth, toMonth, cashAccountFilter = '', catego
 }
 
 function getExpensesReportSignature(fromMonth, toMonth, cashAccountFilter = '', categoryFilter = '') {
-    const labels = new Set([fromMonth, toMonth]);
+    // Match by month key so a record stored with Arabic-Indic digits still counts as part of the period.
     const keys = new Set(buildPeriodMonthKeys(fromMonth, toMonth) || []);
-    keys.forEach(key => labels.add(getStatementMonthLabel(key)));
     return JSON.stringify([
         state.buildingName || '',
         state.managerName || '',
-        (state.expenses || []).filter(item => labels.has(item.month)),
+        (state.expenses || []).filter(item => keys.has(monthLabelToKey(item.month))),
         String(cashAccountFilter || '').trim(),
         String(categoryFilter || '').trim()
     ]);

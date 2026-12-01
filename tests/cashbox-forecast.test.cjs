@@ -43,7 +43,7 @@ function load() {
     };
     const api = vm.runInNewContext(
         `${stateSource}\n${reportsSource}\n${extendedSource}\n${insightsSource}\n${forecastSource}\n({
-            state, monthLabelToKey, monthKeyToLabel, buildCashboxForecastReport, getReportActivityWindow, reportWindowLabel, buildExpenseVarianceReport
+            state, monthLabelToKey, monthKeyToLabel, buildCashboxForecastReport, getReportActivityWindow, reportWindowLabel, buildExpenseVarianceReport, getPeriodReportSignature, getExpensesReportSignature
         })`,
         sandbox,
         { filename: 'cashbox-forecast.js' }
@@ -244,4 +244,15 @@ test('main cashbox share matches payments by month key, so Arabic-digit month la
     api.state.income = [row('a', 'مايو 2026', 'main'), row('b', 'مايو ٢٠٢٦', 'development')];
     const report = api.buildCashboxForecastReport(3, new Date(2026, 5, 15));
     assert.equal(report.mainCashShare, 0.5, 'both labels are May 2026: half of the cash went to the main cashbox');
+});
+
+test('period and expenses report signatures include records stored with Arabic-Indic month digits', () => {
+    const { api } = load();
+    seedTwoResidents(api.state);
+    const before = api.getPeriodReportSignature('مايو 2026', 'مايو 2026');
+    const beforeExpenses = api.getExpensesReportSignature('مايو 2026', 'مايو 2026');
+    api.state.income.push({ id: 'ar1', residentId: 'r1', month: 'مايو ٢٠٢٦', amount: 100, purposeCode: 'subscription', paymentMethod: 'cash', date: '2026-05-05' });
+    api.state.expenses.push({ id: 'ar2', month: 'مايو ٢٠٢٦', title: 'صيانة', amount: 50, category: 'صيانة' });
+    assert.notEqual(api.getPeriodReportSignature('مايو 2026', 'مايو 2026'), before, 'a new Arabic-digit payment changes the period signature');
+    assert.notEqual(api.getExpensesReportSignature('مايو 2026', 'مايو 2026'), beforeExpenses, 'and the expenses signature');
 });
