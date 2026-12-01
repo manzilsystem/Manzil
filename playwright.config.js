@@ -2,6 +2,14 @@ const { defineConfig, devices } = require('@playwright/test');
 
 const port = 8123;
 
+// Opt-in cross-browser run (CROSS_BROWSER=1): Firefox and WebKit run only the shell and settings
+// specs. They are absent from the default config so the required Chromium shards are unchanged.
+const crossBrowser = process.env.CROSS_BROWSER === '1';
+const crossBrowserProjects = crossBrowser ? [
+    { name: 'firefox', testMatch: /(smoke|settings)\.spec\.js$/, timeout: 60_000, use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } } },
+    { name: 'webkit', testMatch: /(smoke|settings)\.spec\.js$/, timeout: 60_000, use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } } }
+] : [];
+
 module.exports = defineConfig({
     testDir: './e2e',
     timeout: 30_000,
@@ -23,7 +31,7 @@ module.exports = defineConfig({
         reuseExistingServer: !process.env.CI,
         timeout: 30_000
     },
-    projects: [
+    projects: crossBrowser ? crossBrowserProjects : [
         {
             name: 'desktop',
             use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } }

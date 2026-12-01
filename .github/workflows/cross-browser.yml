@@ -1,0 +1,58 @@
+name: Cross-browser smoke
+
+# Firefox and WebKit run the shell and settings specs only. This is an extra signal, not a required
+# check: the required Chromium shards live in e2e.yml and are unchanged.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "css/**"
+      - "js/**"
+      - "e2e/smoke.spec.js"
+      - "e2e/settings.spec.js"
+      - "playwright.config.js"
+      - ".github/workflows/cross-browser.yml"
+  schedule:
+    - cron: "30 3 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  cross-browser:
+    name: Cross-browser smoke (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Run smoke and settings specs
+        run: npx playwright test --project=${{ matrix.browser }}
+        env:
+          CROSS_BROWSER: "1"
+
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cross-browser-results-${{ matrix.browser }}
+          path: test-results
+          retention-days: 7
