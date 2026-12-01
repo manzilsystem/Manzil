@@ -312,6 +312,36 @@ function enabledMethodsLabel(n) {
     return arabicCount(n, { zero: 'لا توجد طرق مفعّلة', one: 'طريقة واحدة مفعّلة', two: 'طريقتان مفعّلتان', few: 'طرق مفعّلة', many: 'طريقة مفعّلة' });
 }
 
+/**
+ * Apartments whose data needs a look: current subscription price is zero, or no accounting start date was ever set.
+ * Display only. Nothing here edits a resident or a number.
+ * @returns {{ zeroPrice: string[], noStart: string[] }}
+ */
+function getSubscriptionReviewLists() {
+    const residents = Array.isArray(state.residents) ? state.residents : [];
+    const label = resident => formatApartmentLabel(resident.apartmentNumber);
+    const byLabel = (a, b) => a.localeCompare(b, 'ar', { numeric: true });
+    const zeroPrice = residents.filter(resident => (Number(getCurrentSubscriptionAmount(resident)) || 0) === 0).map(label).sort(byLabel);
+    const noStart = residents.filter(resident => !normalizeBillingStartMonth(resident.billingStartMonth)).map(label).sort(byLabel);
+    return { zeroPrice, noStart };
+}
+
+function renderSubscriptionReviewList() {
+    const body = document.getElementById('settingsSubscriptionReviewBody');
+    const card = document.getElementById('settingsSubscriptionReviewCard');
+    if (!body) return;
+    const { zeroPrice, noStart } = getSubscriptionReviewLists();
+    const section = (title, hint, items) => items.length
+        ? `<p><b>${esc(title)} (${fmtNum(items.length)}):</b> ${items.map(esc).join('، ')}</p><p class="text-xs">${esc(hint)}</p>`
+        : '';
+    const html = [
+        section('اشتراك الشقة صفر', 'لن يُحتسب عليها مستحق شهري. راجع سعر الاشتراك من تاريخ الاشتراك لكل شقة.', zeroPrice),
+        section('بدون تاريخ بدء محاسبة', 'يُستخدم تاريخ إضافة الشقة بدلًا منه. حدّد شهر بدء المحاسبة لتثبيت المستحقات.', noStart)
+    ].join('');
+    body.innerHTML = html || '<p>لا توجد شقق تحتاج مراجعة.</p>';
+    if (card) card.setAttribute('data-needs-review', html ? 'true' : 'false');
+}
+
 function renderSubscriptionRulePreview() {
     const preview = /** @type {HTMLElement | null} */ (document.getElementById('settingsSubscriptionRulePreview'));
     if (!preview) return;
@@ -585,6 +615,7 @@ function openSettingsModal() {
         field.onchange = renderSubscriptionRulePreview;
     });
     renderSubscriptionRulePreview();
+    renderSubscriptionReviewList();
 
     renderSettingsOwnerAccess();
     const account = document.getElementById('settingsAccountEmail');
