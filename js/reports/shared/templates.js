@@ -142,10 +142,10 @@ function renderTemplateList(reportType, containerId) {
         <span class="report-list-meta">· ${new Date(tpl.createdAt).toLocaleDateString('ar-EG')}</span>
       </span>
       <div class="flex gap-2">
-        <button type="button" class="report-action report-action-sm" onclick="applyTemplate('${tpl.id}')">
+        <button type="button" class="report-action report-action-sm" data-on="click" data-action="applyTemplate" data-args='${esc(JSON.stringify([String(tpl.id)]))}'>
           <i class="fa-solid fa-play"></i> تطبيق
         </button>
-        <button type="button" class="report-action report-action-sm report-action-danger" onclick="deleteTemplate('${tpl.id}')">
+        <button type="button" class="report-action report-action-sm report-action-danger" data-on="click" data-action="deleteTemplate" data-args='${esc(JSON.stringify([String(tpl.id)]))}'>
           <i class="fa-solid fa-trash"></i>
         </button>
       </div>

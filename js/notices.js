@@ -338,7 +338,7 @@ function renderArrearsReminderTonePicker() {
         const tone = REMINDER_TONES[key];
         const active = !custom && key === current;
         return '<button type="button" role="radio" aria-checked="' + (active ? 'true' : 'false') + '" data-reminder-tone="' + key + '"' + (custom ? ' disabled' : '')
-            + ' onclick="setArrearsReminderTone(\'' + key + '\')" class="min-h-11 rounded-xl border text-xs font-bold px-2 ' + (active ? 'bg-emerald-600 text-white border-emerald-500' : 'app-input') + (custom ? ' opacity-50' : '') + '">'
+            + ' data-on="click" data-action="setArrearsReminderTone" data-args=\'' + esc(JSON.stringify([String(key)])) + '\' class="min-h-11 rounded-xl border text-xs font-bold px-2 ' + (active ? 'bg-emerald-600 text-white border-emerald-500' : 'app-input') + (custom ? ' opacity-50' : '') + '">'
             + esc(tone.label) + '<span class="block text-[11px] font-normal opacity-90">' + esc(tone.hint) + '</span></button>';
     }).join('');
     host.innerHTML = '<p class="text-xs font-bold mb-1">نبرة الرسالة</p><div role="radiogroup" aria-label="نبرة الرسالة" class="grid grid-cols-3 gap-2">' + buttons + '</div>'
@@ -361,7 +361,7 @@ function renderArrearsReminderFilters(counts, visible) {
     if (!visible) { host.innerHTML = ''; return; }
     const chips = [['all', 'كلهم'], ['new', 'لسه ما اتذكّروش'], ['followup', 'محتاجين متابعة']].map(([key, label]) => {
         const active = arrearsReminderFilter === key;
-        return '<button type="button" role="radio" aria-checked="' + (active ? 'true' : 'false') + '" data-reminder-filter="' + key + '" onclick="setArrearsReminderFilter(\'' + key + '\')" class="min-h-11 rounded-xl border text-xs font-bold px-1 ' + (active ? 'bg-emerald-600 text-white border-emerald-500' : 'app-input') + '">'
+        return '<button type="button" role="radio" aria-checked="' + (active ? 'true' : 'false') + '" data-reminder-filter="' + key + '" data-on="click" data-action="setArrearsReminderFilter" data-args=\'' + esc(JSON.stringify([String(key)])) + '\' class="min-h-11 rounded-xl border text-xs font-bold px-1 ' + (active ? 'bg-emerald-600 text-white border-emerald-500' : 'app-input') + '">'
             + esc(label) + ' <span class="opacity-90">' + fmtNum(counts[key] || 0) + '</span></button>';
     }).join('');
     host.innerHTML = '<div role="radiogroup" aria-label="تصفية التذكيرات" class="grid grid-cols-3 gap-2">' + chips + '</div>';
@@ -423,10 +423,10 @@ function renderArrearsReminderRows() {
                 : reminded.kind === 'partial' ? '<span class="text-sky-400 text-xs font-bold">دفع جزء بعد التذكير</span>'
                     : sent[resident.id] ? '<span class="text-slate-500 text-xs">اتذكّر ' + esc(displayMonth(arrearsReminderDaysLabel(reminded.days))) + '</span>' : '';
         const action = built
-            ? '<button type="button" data-reminder-send="' + id + '" onclick="sendArrearsReminderFor(\'' + id + '\')" class="min-h-11 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i>' + (reminded.kind === 'followup' ? 'تذكير تاني' : doneToday ? 'إعادة' : 'إرسال') + '</button>'
+            ? '<button type="button" data-reminder-send="' + id + '" data-on="click" data-action="sendArrearsReminderFor" data-args=\'' + esc(JSON.stringify([String(id)])) + '\' class="min-h-11 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i>' + (reminded.kind === 'followup' ? 'تذكير تاني' : doneToday ? 'إعادة' : 'إرسال') + '</button>'
             : '<span class="text-xs text-amber-400">بلا رقم هاتف</span>';
         const preview = built
-            ? '<button type="button" onclick="toggleArrearsReminderPreview(this)" aria-expanded="false" class="min-h-11 min-w-11 rounded-xl app-input border text-xs" aria-label="عرض نص الرسالة"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>'
+            ? '<button type="button" data-on="click" data-action="toggleArrearsReminderPreview" data-pass="element" aria-expanded="false" class="min-h-11 min-w-11 rounded-xl app-input border text-xs" aria-label="عرض نص الرسالة"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>'
             : '';
         return '<div class="arrears-reminder-row app-input border rounded-2xl p-3" data-reminder-row="' + id + '">'
             + '<div class="flex items-center gap-2 justify-between">'
@@ -437,7 +437,7 @@ function renderArrearsReminderRows() {
     }).join('');
     const rest = items.length - shown.length;
     if (rest > 0) {
-        host.insertAdjacentHTML('beforeend', '<button type="button" onclick="showMoreArrearsReminders()" class="min-h-11 w-full rounded-xl app-input border text-xs font-bold">عرض ' + fmtNum(rest) + ' أخرى</button>');
+        host.insertAdjacentHTML('beforeend', '<button type="button" data-on="click" data-action="showMoreArrearsReminders" class="min-h-11 w-full rounded-xl app-input border text-xs font-bold">عرض ' + fmtNum(rest) + ' أخرى</button>');
     }
 }
 

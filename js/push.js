@@ -165,7 +165,7 @@ function pushControlHtml() {
         disabled: 'فعّل الإشعارات لتصلك على هاتفك حتى والتطبيق مغلق.'
     }[state];
     const button = state === 'enabled' || state === 'disabled'
-        ? `<button type="button" class="push-control-btn${state === 'disabled' ? ' push-control-btn-primary' : ''}" onclick="togglePush()">${state === 'enabled' ? 'إيقاف الإشعارات' : 'تفعيل الإشعارات'}</button>`
+        ? `<button type="button" class="push-control-btn${state === 'disabled' ? ' push-control-btn-primary' : ''}" data-on="click" data-action="togglePush">${state === 'enabled' ? 'إيقاف الإشعارات' : 'تفعيل الإشعارات'}</button>`
         : '';
     const icon = { enabled: 'fa-bell', disabled: 'fa-bell', denied: 'fa-bell-slash', unsupported: 'fa-bell-slash' }[state];
     return `<div class="push-control" data-push-state="${state}"><i class="fa-solid ${icon} push-control-icon" aria-hidden="true"></i><p class="text-xs text-slate-400">${text}</p>${button}</div>`;
@@ -201,13 +201,13 @@ function installCardHtml() {
     let body = '';
     if (deferredInstallPrompt) {
         body = '<p class="text-xs text-slate-400">ثبّت منزل على شاشتك الرئيسية لتفتحه بضغطة واحدة وتصلك الإشعارات.</p>'
-            + '<button type="button" class="push-control-btn" onclick="installManzilApp()">تثبيت التطبيق</button>';
+            + '<button type="button" class="push-control-btn" data-on="click" data-action="installManzilApp">تثبيت التطبيق</button>';
     } else if (installIsAppleMobile()) {
         body = '<p class="text-xs text-slate-400">لتثبيت التطبيق: اضغط زر المشاركة في سفاري، ثم «إضافة إلى الشاشة الرئيسية».</p>';
     } else {
         return '';
     }
-    return `<div class="push-control" data-install-card="true">${body}<button type="button" class="inline-flex items-center justify-center min-h-11 min-w-11 text-xs text-slate-500" aria-label="إخفاء" onclick="dismissInstallCard()"><i class="fa-solid fa-xmark"></i></button></div>`;
+    return `<div class="push-control" data-install-card="true">${body}<button type="button" class="inline-flex items-center justify-center min-h-11 min-w-11 text-xs text-slate-500" aria-label="إخفاء" data-on="click" data-action="dismissInstallCard"><i class="fa-solid fa-xmark"></i></button></div>`;
 }
 
 async function installManzilApp() {
