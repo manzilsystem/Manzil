@@ -390,6 +390,17 @@ function renderReportFilterSummaries() {
         const list = /** @type {HTMLElement | null} */ (summary.querySelector('[data-report-filter-list]'));
         if (list) list.innerHTML = chips.join('');
         summary.hidden = chips.length === 0;
+        const toolbar = summary.closest('.report-toolbar') || summary.closest('.report-panel');
+        const badge = /** @type {HTMLElement | null} */ (toolbar?.querySelector('[data-report-filters-count]'));
+        if (badge) {
+            const folded = REPORT_FILTER_DESCRIPTORS[tab].filter(descriptor => {
+                const control = /** @type {HTMLInputElement | HTMLSelectElement | null} */ (document.getElementById(descriptor.id));
+                const raw = String(control?.value || '').trim();
+                return !!control?.closest('[data-report-fold]') && !/(From|To|FromMonth|ToMonth)$/.test(descriptor.id) && raw && raw !== 'all' && raw !== 'none' && raw !== 'custom';
+            }).length;
+            badge.textContent = folded ? fmtNum(folded) : '';
+            badge.hidden = !folded;
+        }
     });
 }
 
@@ -3350,6 +3361,17 @@ async function exportAdjustmentsReportPdf() {
     );
 }
 
+function printArrearsReport() {
+    if (!requireManager()) return;
+    if (typeof printExtendedReport !== 'function') return;
+    const report = buildArrearsReport(getArrearsReportFilters());
+    if (!report.residents.length) {
+        toast('لا توجد متأخرات للطباعة','error');
+        return;
+    }
+    printExtendedReport(report, 'print-arrears', 'تقرير المتأخرات', 'حتى ' + displayMonth(getCurrentMonth()));
+}
+
 function exportArrearsExcel() {
     if (!requireManager()) return;
     if (typeof exportReportWithDetailExcel !== 'function') return;
@@ -4991,6 +5013,7 @@ if (typeof window !== 'undefined') {
     window.exportAdjustmentsReportCsv = exportAdjustmentsReportCsv;
     window.exportAdjustmentsReportExcel = exportAdjustmentsReportExcel;
     window.exportArrearsExcel = exportArrearsExcel;
+    window.printArrearsReport = printArrearsReport;
     window.exportAdjustmentsReportPdf = exportAdjustmentsReportPdf;
     window.generateResidentStatement = generateResidentStatement;
     window.printResidentStatement = printResidentStatement;

@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, openReportFilters } = require('./helpers');
 
 async function openReports(page) {
     await loadShell(page);
@@ -88,7 +88,8 @@ async function previewMonth(page, month) {
     await page.locator('#landlordReportPrint').getByRole('button', { name: 'معاينة', exact: true }).click();
     // Wait for the report preview to be populated (includes chart canvas)
     await expect(page.locator('#landlordReportPreview')).not.toContainText('اضغط «معاينة» لعرض تقرير', { timeout: 15000 });
-    await expect(page.locator('#landlordReportPreview .sheet-table').first()).toBeVisible({ timeout: 15000 });
+    // The clear layout starts its detail blocks collapsed on phones, so the answer tiles are the visible signal.
+    await expect(page.locator('#landlordReportPreview .report-answer-item').first()).toBeVisible({ timeout: 15000 });
     await showReportChart(page, 'landlordReportChart');
 }
 
@@ -1049,6 +1050,7 @@ test('landlord purpose filter scopes collections and replaces dues with purpose 
 
     await openReportPanel(page, 'landlord');
     await page.locator('#reportMonthSelect').selectOption('يناير 2024');
+    await openReportFilters(page, '#landlordReportPurpose');
     await page.locator('#landlordReportPurpose').selectOption('development');
     await page.locator('#landlordReportPrint').getByRole('button', { name: 'معاينة', exact: true }).click();
 
@@ -1072,6 +1074,8 @@ test('landlord purpose filter scopes collections and replaces dues with purpose 
     expect(csv).toContain('"50"');
     expect(csv).not.toContain('"اشتراك شهري"');
 
+    await openReportFilters(page, '#landlordReportPurpose');
+
     await page.locator('#landlordReportPurpose').selectOption('subscription');
     await expect(preview).toContainText('تغيّر الشهر أو الفلتر أو البيانات');
     await expect(page.locator('#reportExportBtn')).toBeDisabled();
@@ -1090,6 +1094,7 @@ test('landlord fund filter scopes movements and expenses and hides building-wide
 
     await openReportPanel(page, 'landlord');
     await page.locator('#reportMonthSelect').selectOption('يناير 2024');
+    await openReportFilters(page, '#landlordReportCashAccount');
     await page.locator('#landlordReportCashAccount').selectOption('development');
     await page.locator('#landlordReportPrint').getByRole('button', { name: 'معاينة', exact: true }).click();
 
@@ -1115,6 +1120,8 @@ test('landlord fund filter scopes movements and expenses and hides building-wide
     expect(csv).toContain('"صندوق التطوير"');
     expect(csv).not.toContain('كهرباء');
 
+    await openReportFilters(page, '#landlordReportCashAccount');
+
     await page.locator('#landlordReportCashAccount').selectOption('emergency');
     await expect(preview).toContainText('تغيّر الشهر أو الفلتر أو البيانات');
     await expect(page.locator('#reportExportBtn')).toBeDisabled();
@@ -1133,6 +1140,7 @@ test('landlord payment method filter scopes collections and hides building-wide 
 
     await openReportPanel(page, 'landlord');
     await page.locator('#reportMonthSelect').selectOption('يناير 2024');
+    await openReportFilters(page, '#landlordReportPaymentMethod');
     await page.locator('#landlordReportPaymentMethod').selectOption('wallet');
     await page.locator('#landlordReportPrint').getByRole('button', { name: 'معاينة', exact: true }).click();
 
@@ -1155,6 +1163,8 @@ test('landlord payment method filter scopes collections and hides building-wide 
     const csv = Buffer.concat(chunks).toString('utf8');
     expect(csv).toContain('"محفظة إلكترونية"');
     expect(csv).not.toContain('"نقدًا"');
+
+    await openReportFilters(page, '#landlordReportPaymentMethod');
 
     await page.locator('#landlordReportPaymentMethod').selectOption('instapay');
     await expect(preview).toContainText('تغيّر الشهر أو الفلتر أو البيانات');
@@ -1420,6 +1430,7 @@ test('landlord apartment filter scopes the month to one flat and exports it', as
 
     await openReportPanel(page, 'landlord');
     await page.locator('#reportMonthSelect').selectOption('يناير 2024');
+    await openReportFilters(page, '#landlordReportResident');
     await page.locator('#landlordReportResident').selectOption('r2');
     await page.locator('#landlordReportPrint').getByRole('button', { name: 'معاينة', exact: true }).click();
 
@@ -1443,6 +1454,8 @@ test('landlord apartment filter scopes the month to one flat and exports it', as
     const csv = Buffer.concat(chunks).toString('utf8');
     expect(csv).toContain('"سعيد","10"');
     expect(csv).not.toContain('"أحمد"');
+
+    await openReportFilters(page, '#landlordReportResident');
 
     await page.locator('#landlordReportResident').selectOption('r1');
     await expect(preview).toContainText('تغيّر الشهر أو الفلتر أو البيانات');
@@ -1634,7 +1647,9 @@ test('clear landlord preview: question, three answers, collapsible details that 
     await expect(preview.locator('.report-answer-item')).toHaveCount(3);
     const blocks = preview.locator('.report-block');
     const toggle = blocks.nth(0).locator('[data-report-block-toggle]');
-    await toggle.click();
+    // Phones start every block collapsed; wider screens start it open.
+    const startsCollapsed = await blocks.nth(0).evaluate(el => el.classList.contains('is-collapsed'));
+    if (!startsCollapsed) await toggle.click();
     await expect(blocks.nth(0)).toHaveClass(/is-collapsed/);
     await expect(blocks.nth(0).locator('.report-block-body')).toBeHidden();
     await page.emulateMedia({ media: 'print' });
@@ -1684,7 +1699,10 @@ test('cash flow report previews months and exports csv', async ({ page }) => {
     await openReports(page);
     await openReportPanel(page, 'cashflow');
 
+    await openReportFilters(page, '#cashFlowFrom');
+
     await page.locator('#cashFlowFrom').selectOption('يناير 2024');
+    await openReportFilters(page, '#cashFlowTo');
     await page.locator('#cashFlowTo').selectOption('فبراير 2024');
     await page.locator('#cashFlowPanel').getByRole('button', { name: 'معاينة', exact: true }).click();
 
@@ -1709,6 +1727,8 @@ test('cash flow report previews months and exports csv', async ({ page }) => {
     const csv = Buffer.concat(chunks).toString('utf8');
     expect(csv).toContain('"الإجمالي","1000.00","0.00","1000.00"');
     expect(csv).toContain('"فبراير 2024","900.00"');
+
+    await openReportFilters(page, '#cashFlowCashAccount');
 
     await page.locator('#cashFlowCashAccount').selectOption('development');
     await expect(preview).toContainText('غيّرت الفلاتر');
@@ -1776,7 +1796,9 @@ test('report tables are ruled, striped and readable', async ({ page }) => {
     await openReportPanel(page, 'cashflow');
     // The default period (last 6 months) has no seeded payments, so the master tables would be empty.
     // Aim at the seeded يناير/فبراير 2024 range and read the monthly-movement table, which then has real rows.
+    await openReportFilters(page, '#cashFlowFrom');
     await page.locator('#cashFlowFrom').selectOption('يناير 2024');
+    await openReportFilters(page, '#cashFlowTo');
     await page.locator('#cashFlowTo').selectOption('فبراير 2024');
     await page.locator('#cashFlowPanel').getByRole('button', { name: 'معاينة', exact: true }).click();
     await expect(page.locator('#cashFlowExportBtn')).toBeEnabled();

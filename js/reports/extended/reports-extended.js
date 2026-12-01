@@ -462,7 +462,7 @@ function printExtendedReport(report, bodyClass, title, meta) {
     if (titleEl) titleEl.textContent = title + ' - ' + (state.buildingName || 'Manzil');
     if (metaEl) metaEl.textContent = meta + ' · المدير: ' + (state.managerName || '—');
     ['print-landlord', 'print-statement', 'print-period', 'print-expenses', 'print-adjustments',
-        'print-cashflow', 'print-apartments'].forEach(name => document.body.classList.remove(name));
+        'print-cashflow', 'print-apartments', 'print-arrears'].forEach(name => document.body.classList.remove(name));
     document.body.classList.add(bodyClass);
     const restore = () => {
         document.body.classList.remove(bodyClass);

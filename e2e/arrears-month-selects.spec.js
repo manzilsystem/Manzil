@@ -27,6 +27,9 @@ test('arrears period filters are month selects with an all-periods placeholder',
     });
     await page.evaluate(() => switchTab('reports'));
     await page.locator('[data-report-nav="arrears"]').click();
+    // On a phone the period selects sit behind the folded-filters control.
+    await expect(page.locator('#arrearsFromMonth')).toBeHidden();
+    await page.locator('#arrearsPanel [data-report-filters-toggle]').click();
     const from = page.locator('#arrearsFromMonth');
     const to = page.locator('#arrearsToMonth');
     await expect(from).toHaveJSProperty('tagName', 'SELECT');

@@ -1291,6 +1291,12 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     body.print-cashflow #cashFlowPanel { padding: var(--space-none) !important; border: 0 !important; background: var(--print-bg) !important; box-shadow: none !important; }
     body.print-apartments #printableArea > section:not(#tab-reports) { display: none !important; }
     body.print-apartments #tab-reports > :not(#apartmentsPanel) { display: none !important; }
+    body.print-arrears #printableArea > section:not(#tab-reports) { display: none !important; }
+    body.print-arrears #tab-reports > :not(#arrearsPanel) { display: none !important; }
+    body.print-arrears #arrearsPanel { padding: var(--space-none) !important; border: 0 !important; background: var(--print-bg) !important; box-shadow: none !important; }
+    body.print-arrears #arrearsPanel .statement-table th,
+    body.print-arrears #arrearsPanel .statement-table td { border-color: var(--print-line) !important; }
+    body.print-arrears #arrearsPanel .report-table-wrap { overflow: visible !important; }
     body.print-apartments #apartmentsPanel { padding: var(--space-none) !important; border: 0 !important; background: var(--print-bg) !important; box-shadow: none !important; }
     body.print-payment-behavior #printableArea > section:not(#tab-reports) { display: none !important; }
     body.print-payment-behavior #tab-reports > :not(#paymentBehaviorPanel) { display: none !important; }
@@ -5684,7 +5690,10 @@ body.owner-mode .owner-theme-control {
     .report-filters-toggle { display: flex; grid-column: 1 / -1; align-items: center; justify-content: center; gap: var(--space-45); padding: var(--space-55) var(--space-80); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: transparent; color: var(--text-muted); font-size: var(--font-80); font-weight: var(--weight-700); cursor: pointer; }
     .report-filters-toggle[aria-expanded="true"] { color: var(--accent-color); border-color: var(--accent-color); }
     .report-filters-toggle[aria-expanded="true"] .report-filters-chevron { transform: rotate(180deg); }
-    .report-toolbar:not(.is-open) > [data-report-fold] { display: none; }
+    .report-toolbar:not(.is-open) [data-report-fold] { display: none; }
+    .report-toolbar-compact .report-filters-toggle { grid-column: auto; min-height: 2.8rem; white-space: nowrap; padding-inline: var(--space-50); gap: var(--space-35); }
+    .report-toolbar-compact .report-field:not([data-report-fold]) { grid-column: auto; }
+    .report-filters-count { min-width: 1.3rem; padding: var(--space-none) var(--space-30); border-radius: var(--radius-85); background: var(--accent-color); color: var(--bg-card); font-size: var(--font-65); text-align: center; }
     .sheet-kpi tbody tr { grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr)); gap: var(--space-40); }
     .sheet-kpi tbody td.report-stat { padding: var(--space-45) var(--space-30); gap: var(--space-5); }
     .sheet-kpi tbody td.report-stat::before { font-size: var(--font-60); }

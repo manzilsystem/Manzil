@@ -382,6 +382,7 @@ const DELEGATED_ACTIONS = new Set([
     'printAdjustmentsReport',
     'printAnnualSummaryReport',
     'printApartmentsReport',
+    'printArrearsReport',
     'printCashFlowReport',
     'printCashForecastReport',
     'printCollectionCurveReport',
