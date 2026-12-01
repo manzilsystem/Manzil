@@ -81,7 +81,18 @@ export async function handleRequest(request: Request): Promise<Response> {
       console.log(`Error rate normal: ${errorCount} errors in last 24h (threshold: ${threshold})`)
     }
 
-    return json(200, { checked: true, errorCount, threshold })
+    // Independent of GitHub Actions: this job runs from Supabase, so a missing or
+    // delayed backup still reaches the managers.
+    const staleResponse = await fetch(`${url}/rest/v1/rpc/notify_backup_stale_if_needed`, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    })
+    if (!staleResponse.ok) throw new Error(`notify_backup_stale_if_needed failed: ${staleResponse.status}`)
+    const staleNotified = Number(await staleResponse.json())
+    console.log(`Backup staleness check notified ${Number.isFinite(staleNotified) ? staleNotified : 0} buildings`)
+
+    return json(200, { checked: true, errorCount, threshold, backupStaleNotified: Number.isFinite(staleNotified) ? staleNotified : 0 })
   } catch (err) {
     console.error('Error monitoring function failed:', err)
     return json(500, { error: 'internal_server_error' })
