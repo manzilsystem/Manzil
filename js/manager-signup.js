@@ -20,18 +20,14 @@ function openManagerSignup() {
     if (!modal) return;
     managerSignupMessage('');
     document.getElementById('managerSignupForm')?.classList.remove('hidden');
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    modal.setAttribute('aria-hidden', 'false');
+    setModalVisibility(modal, true);
     setTimeout(() => document.getElementById('signupFullName')?.focus(), 100);
 }
 
 function closeManagerSignup() {
     const modal = document.getElementById('managerSignupModal');
     if (!modal) return;
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-    modal.setAttribute('aria-hidden', 'true');
+    setModalVisibility(modal, false);
 }
 
 function validateManagerSignupInput(input) {

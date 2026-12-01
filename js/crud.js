@@ -1805,8 +1805,7 @@ async function provisionOwnerAccess(residentId) {
     phoneDisplay.dataset.buildingName = state.buildingName || '';
     /** @type {any} */ (document.getElementById('ownerTempPinValue')).value = data.temporary_pin;
     const modal = /** @type {any} */ (document.getElementById('ownerTempPinModal'));
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
+    setModalVisibility(modal, true);
 }
 
 const MANZIL_APP_URL = 'https://manzilsystem.github.io/Manzil/';
@@ -1891,8 +1890,7 @@ function closeOwnerTempPinModal() {
     const input = /** @type {any} */ (document.getElementById('ownerTempPinValue'));
     input.value = '';
     const modal = /** @type {any} */ (document.getElementById('ownerTempPinModal'));
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
+    setModalVisibility(modal, false);
 }
 
 async function deleteResident(id, requestId = null) {
