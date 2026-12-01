@@ -365,6 +365,14 @@ function renderDashboard() {
     const net = (state.startingBalance||0) + lifetimeIncome - lifetimeExpense;
     document.getElementById('totalIncomeDisplay').textContent = fmtNum(lifetimeIncome)+' ج.م';
     document.getElementById('totalExpenseDisplay').textContent = fmtNum(lifetimeExpense)+' ج.م';
+    // سطر تفصيل تحت رقم التحصيلات: الرقم نفسه لا يتغير، فقط يوضح منه اشتراكات وتطوير.
+    const developmentIncome = state.income.reduce((s,i) => s + (normalizeIncomePurpose(i.purposeCode) === 'development' ? (parseFloat(i.amount)||0) : 0), 0);
+    const subscriptionIncome = state.income.reduce((s,i) => s + (isSubscriptionIncome(i) ? (parseFloat(i.amount)||0) : 0), 0);
+    const incomeBreakdown = document.getElementById('incomeBreakdownLabel');
+    if (incomeBreakdown) {
+        incomeBreakdown.textContent = developmentIncome > 0 ? `منها اشتراكات ${fmtNum(subscriptionIncome)} · تطوير ${fmtNum(developmentIncome)}` : '';
+        incomeBreakdown.classList[developmentIncome > 0 ? 'remove' : 'add']('hidden');
+    }
     const incomeLabel = document.getElementById('incomePeriodLabel');
     const expenseLabel = document.getElementById('expensePeriodLabel');
     if (incomeLabel) incomeLabel.textContent = 'إجمالي التحصيلات المسجلة منذ بدء التسجيل';

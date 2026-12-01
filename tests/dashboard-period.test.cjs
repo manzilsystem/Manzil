@@ -13,12 +13,13 @@ function monthLabel(date) {
     return `${monthsNames[date.getMonth()]} ${date.getFullYear()}`;
 }
 
-function makeDashboard(period) {
+function makeDashboard(period, extraIncome = []) {
     const elements = new Map();
     const getElement = id => {
         if (!elements.has(id)) elements.set(id, {
             id, value: '', textContent: '', className: '', innerHTML: '', attributes: {}, style: {},
             setAttribute(name, value) { this.attributes[name] = value; },
+            classList: { hidden: false, add(c) { if (c === 'hidden') this.hidden = true; }, remove(c) { if (c === 'hidden') this.hidden = false; } },
         });
         return elements.get(id);
     };
@@ -34,6 +35,7 @@ function makeDashboard(period) {
             { month: current, amount: 40 },
             { month: previous, amount: 5 },
             { month: older, amount: 1000 },
+            ...extraIncome,
         ],
         expenses: [
             { month: current, amount: 10, category: 'صيانة' },
@@ -53,6 +55,8 @@ function makeDashboard(period) {
             getMonthlyDuePaidAmount: () => 0,
             ...digitHelpers, fmtNum: value => String(value),
             esc: value => String(value),
+            normalizeIncomePurpose: p => (['development', 'emergency', 'other'].includes(p) ? p : 'subscription'),
+            isSubscriptionIncome: payment => !['development', 'emergency', 'other'].includes(payment?.purposeCode),
         },
         { filename: 'js/render.js' }
     );
@@ -100,4 +104,21 @@ test('last-six-month filter scopes the breakdown while income, expenses and cash
     assert.equal(app.getDashboardPeriodLabel('last6').split(' – ').at(-1), current);
     assert.match(elements.get('expenseBreakdownPeriodLabel').textContent, / – /);
     assert.doesNotMatch(elements.get('expenseCategoriesBreakdown').innerHTML, /ترميم/);
+});
+
+test('income card keeps the lifetime total and adds a subscriptions/development split line', () => {
+    const { app, elements } = makeDashboard('all', [{ month: 'x', amount: 300, purposeCode: 'development' }]);
+    app.renderDashboard();
+    assert.equal(elements.get('totalIncomeDisplay').textContent, '1345 ج.م');
+    assert.equal(elements.get('incomeBreakdownLabel').textContent, 'منها اشتراكات 1045 · تطوير 300');
+    assert.equal(elements.get('incomeBreakdownLabel').classList.hidden, false);
+});
+
+test('split line disappears when there is no development income', () => {
+    const { app, elements } = makeDashboard('all');
+    app.renderDashboard();
+    assert.equal(elements.get('totalIncomeDisplay').textContent, '1045 ج.م');
+    assert.equal(elements.get('incomeBreakdownLabel').textContent, '');
+    assert.equal(elements.get('incomeBreakdownLabel').classList.hidden, true);
+    assert.match(html, /id="incomeBreakdownLabel" class="hidden text-xs/);
 });
