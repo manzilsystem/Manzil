@@ -75,9 +75,9 @@ function setAuthModal(visible, message = '') {
     if (!modal) return;
     document.body.classList.toggle('session-locked', visible);
     document.body.classList.toggle('modal-open', visible);
-    modal.classList.toggle('hidden', !visible);
-    modal.classList.toggle('flex', visible);
-    modal.setAttribute('aria-hidden', String(!visible));
+    setModalVisibility(modal, visible);
+    // setModalVisibility derives modal-open from the open dialogs; the lock screen owns it while locked.
+    document.body.classList.toggle('modal-open', visible);
     const error = document.getElementById('pinErrorMsg');
     if (error) {
         error.textContent = message;
@@ -763,9 +763,7 @@ async function chooseBuildingMembership(memberships, session, generation) {
 
     return new Promise(resolve => {
         pendingBuildingSelection = { memberships, session, generation, resolve };
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        modal.setAttribute('aria-hidden', 'false');
+        setModalVisibility(modal, true);
         select.focus?.();
     });
 }
@@ -776,9 +774,7 @@ function confirmBuildingSelection() {
     if (!isCurrentAuthSession(pending.session, pending.generation)) {
         pendingBuildingSelection = null;
         const modal = document.getElementById('buildingContextModal');
-        modal?.classList.add('hidden');
-        modal?.classList.remove('flex');
-        modal?.setAttribute('aria-hidden', 'true');
+        setModalVisibility(modal, false);
         pending.resolve(null);
         return false;
     }
@@ -788,9 +784,7 @@ function confirmBuildingSelection() {
 
     pendingBuildingSelection = null;
     const modal = document.getElementById('buildingContextModal');
-    modal?.classList.add('hidden');
-    modal?.classList.remove('flex');
-    modal?.setAttribute('aria-hidden', 'true');
+    setModalVisibility(modal, false);
     pending.resolve(membership);
     return true;
 }
@@ -1246,9 +1240,7 @@ function clearAuthenticatedState() {
     }
     const buildingModal = document.getElementById('buildingContextModal');
     if (buildingModal) {
-        buildingModal.classList.add('hidden');
-        buildingModal.classList.remove('flex');
-        buildingModal.setAttribute('aria-hidden', 'true');
+        setModalVisibility(buildingModal, false);
     }
     activeSession = null;
     // Discard any uncertain cash-transfer draft bound to the outgoing building.
@@ -1282,13 +1274,11 @@ function clearAuthenticatedState() {
     clearOwnerPortal();
     const pinChangeModal = document.getElementById('ownerPinChangeModal');
     if (pinChangeModal) {
-        pinChangeModal.classList.add('hidden');
-        pinChangeModal.classList.remove('flex');
+        setModalVisibility(pinChangeModal, false);
     }
     const tempPinModal = document.getElementById('ownerTempPinModal');
     if (tempPinModal) {
-        tempPinModal.classList.add('hidden');
-        tempPinModal.classList.remove('flex');
+        setModalVisibility(tempPinModal, false);
     }
     for (const id of ['authIdentifier', 'authPassword', 'currentOwnerPin', 'newOwnerPin', 'confirmOwnerPin', 'ownerTempPinValue']) {
         const input = /** @type {HTMLInputElement | null} */ (document.getElementById(id));
@@ -1326,9 +1316,7 @@ function showPasswordRecoveryModal() {
     if (error) { error.textContent = ''; error.classList.add('hidden'); }
     setAuthModal(false);
     document.body.classList.add('session-locked');
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    modal.setAttribute('aria-hidden', 'false');
+    setModalVisibility(modal, true);
     document.body.classList.add('modal-open');
     setTimeout(() => document.getElementById('recoveryNewPassword')?.focus(), 100);
 }
@@ -1336,9 +1324,7 @@ function showPasswordRecoveryModal() {
 function hidePasswordRecoveryModal() {
     const modal = document.getElementById('passwordRecoveryModal');
     if (!modal) return;
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-    modal.setAttribute('aria-hidden', 'true');
+    setModalVisibility(modal, false);
     document.body.classList.remove('modal-open');
 }
 
@@ -1512,8 +1498,7 @@ function showFirstOwnerPinChange(message = '') {
     const modal = document.getElementById('ownerPinChangeModal');
     const error = document.getElementById('ownerPinChangeError');
     if (!modal) return;
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
+    setModalVisibility(modal, true);
     if (error) {
         error.textContent = message;
         error.classList.toggle('hidden', !message);
@@ -1568,8 +1553,7 @@ async function submitFirstOwnerPinChange(event) {
                 }
                 if (!ownerMustChangePin) {
                     const modal = document.getElementById('ownerPinChangeModal');
-                    modal?.classList.add('hidden');
-                    modal?.classList.remove('flex');
+                    setModalVisibility(modal, false);
                     event.target.reset();
                     await openAuthenticatedApp();
                     return;
@@ -1620,8 +1604,7 @@ async function submitFirstOwnerPinChange(event) {
         setAuthNotice('تم تغيير PIN. سجّل الدخول بالرمز الجديد لإكمال فتح الحساب.');
         try { await supabaseClient.auth.signOut(); } catch {}
         clearAuthenticatedState();
-        document.getElementById('ownerPinChangeModal').classList.add('hidden');
-        document.getElementById('ownerPinChangeModal').classList.remove('flex');
+        setModalVisibility(document.getElementById('ownerPinChangeModal'), false);
         event.target.reset();
         setAuthModal(true, 'تم تغيير PIN. سجّل الدخول بالرمز الجديد لإكمال فتح الحساب.');
         return;
@@ -1635,8 +1618,7 @@ async function submitFirstOwnerPinChange(event) {
         setAuthNotice('تم تغيير PIN. سجّل الدخول بالرمز الجديد لإكمال فتح الحساب.');
         try { await supabaseClient.auth.signOut(); } catch {}
         clearAuthenticatedState();
-        document.getElementById('ownerPinChangeModal').classList.add('hidden');
-        document.getElementById('ownerPinChangeModal').classList.remove('flex');
+        setModalVisibility(document.getElementById('ownerPinChangeModal'), false);
         event.target.reset();
         setAuthModal(true, peekAuthNotice());
         return;
@@ -1647,8 +1629,7 @@ async function submitFirstOwnerPinChange(event) {
         return;
     }
     ownerMustChangePin = false;
-    document.getElementById('ownerPinChangeModal').classList.add('hidden');
-    document.getElementById('ownerPinChangeModal').classList.remove('flex');
+    setModalVisibility(document.getElementById('ownerPinChangeModal'), false);
     event.target.reset();
     await openAuthenticatedApp();
 }

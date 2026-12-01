@@ -735,10 +735,11 @@ function updateQuickThemeButton(theme) {
     const button = document.getElementById('quickThemeBtn');
     if (!icon || !button) return;
     const isLight = theme === 'light';
-    icon.className = 'fa-solid text-sm ' + (isLight ? 'fa-moon' : 'fa-sun');
+    icon.className = 'fa-solid text-sm ' + (isLight ? 'fa-moon text-indigo-300' : 'fa-sun text-amber-400');
     button.setAttribute('data-mode', isLight ? 'light' : 'dark');
-    button.setAttribute('aria-label', 'الوضع الليلي / النهاري');
-    button.setAttribute('title', 'الوضع الليلي / النهاري');
+    const actionLabel = isLight ? 'التبديل إلى الوضع الليلي' : 'التبديل إلى الوضع النهاري';
+    button.setAttribute('aria-label', actionLabel);
+    button.setAttribute('title', actionLabel);
 }
 
 function toggleQuickTheme() {

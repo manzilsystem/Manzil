@@ -26,13 +26,14 @@ test('header sun/moon button is one icon: sun in dark, moon in light, and flips 
     sandbox.setOwnerTheme = async theme => { calls.push('owner:' + theme); api.applyThemeToDocument(theme); };
     api.applyThemeToDocument('dark');
     assert.match(icon.className, /fa-sun/);
-    assert.equal(btnAttrs['aria-label'], 'الوضع الليلي / النهاري');
-    assert.equal(btnAttrs.title, 'الوضع الليلي / النهاري');
+    assert.equal(btnAttrs['aria-label'], 'التبديل إلى الوضع النهاري');
+    assert.equal(btnAttrs.title, 'التبديل إلى الوضع النهاري');
     await vm.runInNewContext('toggleQuickTheme()', Object.assign(sandbox, { toggleQuickTheme: api.toggleQuickTheme }));
     assert.deepEqual(calls, ['light']);
     assert.match(icon.className, /fa-moon/);
     assert.equal(btnAttrs['data-mode'], 'light');
-    assert.equal(btnAttrs.title, 'الوضع الليلي / النهاري');
+    assert.equal(btnAttrs['aria-label'], 'التبديل إلى الوضع الليلي');
+    assert.equal(btnAttrs.title, 'التبديل إلى الوضع الليلي');
     await sandbox.toggleQuickTheme();
     assert.deepEqual(calls, ['light', 'dark']);
     assert.match(icon.className, /fa-sun/);
@@ -42,7 +43,30 @@ test('header sun/moon button is one icon: sun in dark, moon in light, and flips 
 });
 
 test('button is in the header, owners see it too, and light mode fixes the dashboard balance card', () => {
-    assert.match(read('index.html'), /id="quickThemeBtn"[^>]*data-action="toggleQuickTheme"/);
+    assert.match(read('src/partials/header.html'), /id="quickThemeBtn"[^>]*data-action="toggleQuickTheme"/);
     assert.match(read('css/style.css'), /body\.owner-mode header \.container > div:last-child > button:not\(#accessSwitchBtn\)[^{]*:not\(#quickThemeBtn\)/);
     assert.match(read('css/style.css'), /\[data-theme="light"\] \.dashboard-balance \{ background-image:none !important; background-color:var\(--indigo-soft\)/);
+});
+
+
+test('all source modals start hidden from accessibility and keyboard navigation', () => {
+    for (const file of ['src/partials/modals.html', 'src/partials/auth-modals.html']) {
+        const html = read(file);
+        const dialogs = [...html.matchAll(/<(?:div|section)\b[^>]*role="(?:alert)?dialog"[^>]*>/g)].map(match => match[0]);
+        assert.ok(dialogs.length > 0, `${file} includes dialogs`);
+        for (const dialog of dialogs) {
+            assert.match(dialog, /aria-hidden="true"/);
+            assert.match(dialog, /\binert(?:\s|=|>)/);
+        }
+    }
+});
+
+test('opening and closing dialogs toggles inert, aria-hidden, and restores focus', () => {
+    const app = read('js/app.js');
+    assert.match(app, /modal\.removeAttribute\('inert'\)/);
+    assert.match(app, /modal\.setAttribute\('aria-hidden', 'false'\)/);
+    assert.match(app, /modal\.setAttribute\('aria-hidden', 'true'\)/);
+    assert.match(app, /modal\.setAttribute\('inert', ''\)/);
+    assert.match(app, /function handleModalKeyboard\(event\)/);
+    assert.match(app, /returnFocus\.focus\(\)/);
 });
