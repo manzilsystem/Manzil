@@ -2117,6 +2117,7 @@ async function fetchPeriodReportFromDatabase(fromMonth, toMonth, purposeFilter, 
 function getPeriodReportSignature(fromMonth, toMonth, purposeFilter = '', cashAccountFilter = '', residentFilter = '') {
     // Match by month key so a record stored with Arabic-Indic digits still counts as part of the period.
     const keys = new Set(buildPeriodMonthKeys(fromMonth, toMonth) || []);
+    [fromMonth, toMonth].forEach(label => { const key = monthLabelToKey(label); if (key) keys.add(key); });
     return JSON.stringify([
         state.buildingName || '',
         state.managerName || '',
@@ -2713,6 +2714,7 @@ function _buildExpensesReport(fromMonth, toMonth, cashAccountFilter = '', catego
 function getExpensesReportSignature(fromMonth, toMonth, cashAccountFilter = '', categoryFilter = '') {
     // Match by month key so a record stored with Arabic-Indic digits still counts as part of the period.
     const keys = new Set(buildPeriodMonthKeys(fromMonth, toMonth) || []);
+    [fromMonth, toMonth].forEach(label => { const key = monthLabelToKey(label); if (key) keys.add(key); });
     return JSON.stringify([
         state.buildingName || '',
         state.managerName || '',
