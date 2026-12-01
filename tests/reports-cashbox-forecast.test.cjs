@@ -167,8 +167,8 @@ function makeClassList() {
 }
 
 test('cashbox forecast report is wired into the generated shell', () => {
-    assert.match(template, /<script src="js\/reports\/extended\/reports-cashbox-forecast\.js"><\/script>/);
-    assert.match(html, /<script src="js\/reports\/extended\/reports-cashbox-forecast\.js\?v=[a-f0-9]+"><\/script>/);
+    assert.match(template, /<script src="js\/reports\/extended\/reports-cashbox-forecast\.js"(?: defer)?><\/script>/);
+    assert.match(html, /<script src="js\/reports\/extended\/reports-cashbox-forecast\.js\?v=[a-f0-9]+"(?: defer)?><\/script>/);
     assert.match(html, /data-report-nav="cashForecast"[^>]*aria-controls="cashForecastPanel"[^>]*data-on="click" data-action="switchReportTab" data-args='\["cashForecast"\]'/);
     assert.match(html, /id="cashForecastPreview"[^>]*aria-live="polite"/);
     assert.match(html, /id="cashForecastPrintBtn"[^>]*data-on="click" data-action="printCashForecastReport"[^>]*disabled/);

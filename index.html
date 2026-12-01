@@ -12,6 +12,8 @@
     <meta name="theme-color" content="#071f27">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://musvcrkljccubwbcrtjs.supabase.co wss://musvcrkljccubwbcrtjs.supabase.co; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
     <script src="js/sw-register.js?v=466a0c8166"></script>
+    <link rel="preload" href="fonts/cairo-v400.woff2?v=01db63ea49" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/cairo-v700.woff2?v=d74379269b" as="font" type="font/woff2" crossorigin>
     <link rel="manifest" href="manifest.json?v=3f552df72d">
     <link rel="icon" href="favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=e5158aac56">
@@ -39,7 +41,7 @@
             <aside class="auth-brand-panel" aria-label="عن نظام Manzil">
                 <div class="auth-brand-head">
                     <div class="auth-logo-frame manzil-full-logo" role="img" aria-label="شعار منزل | Manzil">
-                        <img src="icons/manzil-brand.png?v=dd90804ad2" alt="" aria-hidden="true" width="768" height="768" decoding="async">
+                        <img src="icons/manzil-brand.webp?v=0237e8fe43" alt="" aria-hidden="true" width="512" height="512" decoding="async">
                     </div>
                     <div class="auth-brand-copy">
                         <p class="auth-brand-overline">منظومة إدارة العقارات</p>
@@ -2023,7 +2025,7 @@
                             </div>
                             <div class="settings-brand-preview-grid">
                                 <div class="settings-brand-preview-card settings-brand-preview-dark">
-                                    <img src="icons/manzil-brand.png?v=dd90804ad2" alt="الشعار الكامل لمنزل MANZIL" loading="lazy">
+                                    <img src="icons/manzil-brand.webp?v=0237e8fe43" alt="الشعار الكامل لمنزل MANZIL" loading="lazy">
                                     <span>الشعار الرئيسي</span>
                                     <small>يظهر في شاشة الدخول والتقارير</small>
                                 </div>
@@ -3010,50 +3012,51 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-0a6c6d9a92"></script>
-    <script src="js/state.js?v=1aaca4cabe"></script>
-    <script src="js/access.js?v=78a66732d6"></script>
-    <script src="js/render.js?v=8f3df56c56"></script>
-    <script src="js/crud.js?v=cb61f898be"></script>
-    <script src="js/notices.js?v=249eeea2c3"></script>
-    <script src="js/push.js?v=6aa1f4ed63"></script>
+    <script src="js/telemetry.js?v=manzil-a1498910eb" defer></script>
+    <script src="js/state.js?v=1aaca4cabe" defer></script>
+    <script src="js/access.js?v=78a66732d6" defer></script>
+    <script src="js/render.js?v=8f3df56c56" defer></script>
+    <script src="js/crud.js?v=cb61f898be" defer></script>
+    <script src="js/notices.js?v=249eeea2c3" defer></script>
+    <script src="js/push.js?v=6aa1f4ed63" defer></script>
     <!-- Chart.js for report visualizations (bundled locally) -->
-    <script src="vendor/chart.umd.js"></script>
+    <script src="vendor/chart.umd.js" defer></script>
     <!-- SheetJS (vendor/xlsx.full.min.js) is loaded on demand by excel-exporter.js when Excel export is requested -->
     <!-- Reports Core Modules -->
-    <script src="js/reports/core/types.js?v=672d5e58f5"></script>
-    <script src="js/reports/core/filters.js?v=d291ee16a5"></script>
-    <script src="js/reports/core/calculations.js?v=a60d07812b"></script>
-    <script src="js/reports/core/csv-exporter.js?v=6389e57364"></script>
-    <script src="js/reports/shared/charts.js?v=474cb03158"></script>
-    <script src="js/reports/shared/templates.js?v=304e1ed79c"></script>
-    <script src="js/reports/shared/comparison.js?v=257ed588a2"></script>
-    <script src="js/reports/shared/excel-exporter.js?v=df52dda1a6"></script>
-    <script src="js/reports/shared/performance.js?v=c569867b58"></script>
+    <script src="js/reports/core/types.js?v=672d5e58f5" defer></script>
+    <script src="js/reports/core/filters.js?v=d291ee16a5" defer></script>
+    <script src="js/reports/core/calculations.js?v=a60d07812b" defer></script>
+    <script src="js/reports/core/csv-exporter.js?v=6389e57364" defer></script>
+    <script src="js/reports/shared/charts.js?v=474cb03158" defer></script>
+    <script src="js/reports/shared/templates.js?v=304e1ed79c" defer></script>
+    <script src="js/reports/shared/comparison.js?v=257ed588a2" defer></script>
+    <script src="js/reports/shared/excel-exporter.js?v=df52dda1a6" defer></script>
+    <script src="js/reports/shared/performance.js?v=c569867b58" defer></script>
     <!-- Reports Main -->
-    <script src="js/reports.js?v=6f37fe2c41"></script>
+    <script src="js/reports.js?v=6f37fe2c41" defer></script>
     <!-- Extended reports (cash flow and apartment performance) -->
-    <script src="js/reports/extended/reports-extended.js?v=9450d9e079"></script>
+    <script src="js/reports/extended/reports-extended.js?v=9450d9e079" defer></script>
     <!-- Insight reports (payer behavior, expense variance, payment methods) -->
-    <script src="js/reports/extended/reports-insights.js?v=25e4b17bfe"></script>
+    <script src="js/reports/extended/reports-insights.js?v=25e4b17bfe" defer></script>
     <!-- Collection curve report -->
-    <script src="js/reports/extended/reports-collection-curve.js?v=421a09afa7"></script>
+    <script src="js/reports/extended/reports-collection-curve.js?v=421a09afa7" defer></script>
     <!-- Annual summary report -->
-    <script src="js/reports/extended/reports-annual-summary.js?v=642493b967"></script>
+    <script src="js/reports/extended/reports-annual-summary.js?v=642493b967" defer></script>
     <!-- Owner statements report -->
-    <script src="js/reports/extended/reports-owner-statements.js?v=d289a58521"></script>
-    <script src="js/reports/extended/reports-cashbox-forecast.js?v=169dcadfa0"></script>
-    <script src="js/settings.js?v=96dec6d305"></script>
-    <script src="vendor/supabase.js"></script>
-    <script src="js/supabase.js?v=18e3b63a32"></script>
-    <script src="js/manager-signup.js?v=886cac3a07"></script>
-    <script src="js/cashbox.js?v=e0392114d0"></script>
-    <script src="js/monthly-close.js?v=39d91bd511"></script>
-    <script src="js/backup.js?v=b4d7953ec9"></script>
-    <script src="js/assistant.js?v=36e223173a"></script>
-    <script src="js/assistant-voice.js?v=5700c22048"></script>
-    <script src="js/assistant-fab.js?v=9ef655d618"></script>
-    <script src="js/assistant-groq.js?v=1e2f9be9dc"></script>
-    <script src="js/app.js?v=5891249365"></script>
+    <script src="js/reports/extended/reports-owner-statements.js?v=d289a58521" defer></script>
+    <script src="js/reports/extended/reports-cashbox-forecast.js?v=169dcadfa0" defer></script>
+    <script src="js/settings.js?v=96dec6d305" defer></script>
+    <script src="vendor/supabase.js" defer></script>
+    <script src="js/supabase.js?v=cbb21aa227" defer></script>
+    <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
+    <script src="js/manager-signup.js?v=886cac3a07" defer></script>
+    <script src="js/cashbox.js?v=e0392114d0" defer></script>
+    <script src="js/monthly-close.js?v=39d91bd511" defer></script>
+    <script src="js/backup.js?v=b4d7953ec9" defer></script>
+    <script src="js/assistant.js?v=36e223173a" defer></script>
+    <script src="js/assistant-voice.js?v=5700c22048" defer></script>
+    <script src="js/assistant-fab.js?v=9ef655d618" defer></script>
+    <script src="js/assistant-groq.js?v=1e2f9be9dc" defer></script>
+    <script src="js/app.js?v=52a2080122" defer></script>
 </body>
 </html>

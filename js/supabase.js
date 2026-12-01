@@ -243,7 +243,7 @@ function attachResidentSubscriptionHistory(residents, rateRows = [], changeRows 
         if (!row?.resident_id || !row.effective_month) continue;
         const rates = ratesByResident.get(row.resident_id) || [];
         rates.push({
-            effectiveMonth: row.effective_month,
+            effectiveMonth: String(row.effective_month).slice(0, 10),
             monthlyAmount: Number(row.monthly_amount) || 0
         });
         ratesByResident.set(row.resident_id, rates);
@@ -254,7 +254,7 @@ function attachResidentSubscriptionHistory(residents, rateRows = [], changeRows 
         const changes = changesByResident.get(row.resident_id) || [];
         changes.push({
             id: row.id,
-            effectiveMonth: row.effective_month,
+            effectiveMonth: String(row.effective_month).slice(0, 10),
             previousMonthlyAmount: row.previous_monthly_amount == null
                 ? null
                 : Number(row.previous_monthly_amount),
@@ -803,17 +803,24 @@ async function loadState() {
     }
     const membership = await chooseBuildingMembership(memberships, session, generation);
     if (!membership || !isCurrentAuthSession(session, generation)) return false;
-    const { data: profile, error: profileError } = await supabaseClient.from('profiles')
-        .select('must_change_pin,theme_preference,full_name').eq('id', session.user.id).maybeSingle();
-    if (!isCurrentAuthSession(session, generation)) return false;
-    if (profileError) throw profileError;
     activeBuildingId = membership.building_id;
     activeBuildingVersion = 1;
     currentUserRole = membership.role;
+    // Owners wait for their profile first (must_change_pin blocks every data read). Managers have no
+    // such gate, so the profile, building and data queries below all go out in one parallel round.
+    const profileRequest = () => supabaseClient.from('profiles')
+        .select('must_change_pin,theme_preference,full_name').eq('id', session.user.id).maybeSingle();
+    let ownerProfileResult = null;
+    if (currentUserRole === 'owner') {
+        ownerProfileResult = await profileRequest();
+        if (!isCurrentAuthSession(session, generation)) return false;
+        if (ownerProfileResult.error) throw ownerProfileResult.error;
+    }
+    const gateProfile = ownerProfileResult?.data || null;
     // تغيير المبنى أو الدور يعني بيانات مختلفة: امسح نماذج التقارير المخزنة.
     if (typeof clearReportModelCache === 'function') clearReportModelCache();
-    currentProfileName = typeof profile?.full_name === 'string' ? profile.full_name.trim() || null : null;
-    ownerMustChangePin = currentUserRole === 'owner' && profile?.must_change_pin === true;
+    ownerMustChangePin = currentUserRole === 'owner' && gateProfile?.must_change_pin === true;
+    currentProfileName = typeof gateProfile?.full_name === 'string' ? gateProfile.full_name.trim() || null : null;
     if (ownerMustChangePin) {
         stopOwnerNotificationsRealtime();
         stopManagerNotificationsRealtime();
@@ -832,25 +839,20 @@ async function loadState() {
         renderAll();
         return true;
     }
-    const { data: building, error: buildingError } = await supabaseClient.from('buildings').select('id,name,manager_name,manager_phone,default_subscription,starting_balance,current_theme,payment_settings,subscription_due_day,subscription_grace_days,payment_allocation_policy,receipt_thank_you_template,arrears_reminder_template,floor_count,apartments_per_floor,state_version').eq('id', activeBuildingId).single();
-    if (!isCurrentAuthSession(session, generation)) return false;
-    if (buildingError) throw buildingError;
-    activeBuildingVersion = Number(building.state_version) || 1;
-    // The arrears reminder schedule columns ship as manual SQL that may not be applied yet;
-    // a missing column (PGRST204) must never break loading the building.
-    let arrearsRemindersEnabled = true;
-    let arrearsReminderDay = 5;
-    const { data: reminderSchedule, error: reminderScheduleError } = await supabaseClient.from('buildings')
-        .select('arrears_reminders_enabled,arrears_reminder_day')
-        .eq('id', activeBuildingId)
-        .maybeSingle();
-    if (!isCurrentAuthSession(session, generation)) return false;
-    if (reminderScheduleError) {
-        if (reminderScheduleError.code !== 'PGRST204') console.warn('Could not load arrears reminder schedule:', reminderScheduleError);
-    } else if (reminderSchedule) {
-        arrearsRemindersEnabled = reminderSchedule.arrears_reminders_enabled !== false;
-        arrearsReminderDay = Math.min(28, Math.max(1, Number(reminderSchedule.arrears_reminder_day) || 5));
-    }
+    const buildingColumns = 'id,name,manager_name,manager_phone,default_subscription,starting_balance,current_theme,payment_settings,subscription_due_day,subscription_grace_days,payment_allocation_policy,receipt_thank_you_template,arrears_reminder_template,floor_count,apartments_per_floor,state_version';
+    // The arrears reminder schedule columns ship as manual SQL that may not be applied yet; a missing
+    // column (PGRST204 / 42703) must never break loading the building, so that case falls back to the
+    // plain column list. Normal case: one request instead of two.
+    const buildingRequest = async () => {
+        const combined = await supabaseClient.from('buildings')
+            .select(buildingColumns + ',arrears_reminders_enabled,arrears_reminder_day')
+            .eq('id', membership.building_id).single();
+        if (!combined.error) return { building: combined.data, reminderColumns: true };
+        if (combined.error.code !== 'PGRST204' && combined.error.code !== '42703') throw combined.error;
+        const plain = await supabaseClient.from('buildings').select(buildingColumns).eq('id', membership.building_id).single();
+        if (plain.error) throw plain.error;
+        return { building: plain.data, reminderColumns: false };
+    };
     const notificationsColumns = 'id,building_id,target_user_id,target_resident_id,kind,title,body,severity,action_path,read_at,created_at';
     const notificationsQuery = currentUserRole === 'owner'
         ? supabaseClient.from('notifications')
@@ -903,7 +905,7 @@ async function loadState() {
         residents, income, expenses, notices, auditLogs, residentNotes,
         notificationsResult, cashboxSummaryResult,
         subscriptionRatesResult, subscriptionRateHistoryResult, residentAdjustmentsResult,
-        residentLeaseDetailsResult
+        residentLeaseDetailsResult, , , managerProfileResult, buildingBundle
     ] = await Promise.all([
         supabaseQuery('residents', residentColumns),
         supabaseQueryAllById('income', incomeColumns),
@@ -918,9 +920,22 @@ async function loadState() {
         residentAdjustmentsQuery,
         residentLeaseDetailsQuery,
         loadReceiptNumbers(),
-        typeof loadArrearsRemindersSent === 'function' ? loadArrearsRemindersSent() : Promise.resolve()
+        typeof loadArrearsRemindersSent === 'function' ? loadArrearsRemindersSent() : Promise.resolve(),
+        ownerProfileResult || profileRequest(),
+        buildingRequest()
     ]);
     if (!isCurrentAuthSession(session, generation)) return false;
+    if (managerProfileResult.error) throw managerProfileResult.error;
+    const profile = managerProfileResult.data;
+    currentProfileName = typeof profile?.full_name === 'string' ? profile.full_name.trim() || null : null;
+    const building = buildingBundle.building;
+    activeBuildingVersion = Number(building.state_version) || 1;
+    let arrearsRemindersEnabled = true;
+    let arrearsReminderDay = 5;
+    if (buildingBundle.reminderColumns) {
+        arrearsRemindersEnabled = building.arrears_reminders_enabled !== false;
+        arrearsReminderDay = Math.min(28, Math.max(1, Number(building.arrears_reminder_day) || 5));
+    }
     if (notificationsResult.error) throw notificationsResult.error;
     if (cashboxSummaryResult.error) throw cashboxSummaryResult.error;
     if (subscriptionRatesResult.error) throw subscriptionRatesResult.error;

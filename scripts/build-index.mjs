@@ -23,9 +23,9 @@ const RELEASE_LITERAL = /const RELEASE = '[^']*';/;
 const CACHE_LITERAL = /const CACHE_NAME = '[^']*';/;
 const SHELL_BLOCK = /(const APP_SHELL = \[)([\s\S]*?)(\];)/;
 
-// Modules that are loaded dynamically at runtime, so the browser cannot read a
-// per-file hash from index.html. They use the shared release id instead.
-const SHARED_RELEASE_ASSETS = new Set(['js/telemetry.js', 'js/subscription-rates.js']);
+// telemetry.js embeds the release id, so its content hash would not change between releases.
+// It uses the shared release id instead.
+const SHARED_RELEASE_ASSETS = new Set(['js/telemetry.js']);
 
 const ASSET_DIRS = ['css', 'js', 'icons', 'vendor', 'fonts'];
 const ASSET_FILES = ['manifest.json'];

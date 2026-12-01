@@ -53,6 +53,6 @@ test('schedule state defaults safely and syncs through building settings', () =>
 });
 
 test('missing schedule columns never break loading or saving before the manual SQL lands', () => {
-    assert.match(supabase, /reminderScheduleError\.code !== 'PGRST204'/);
+    assert.match(supabase, /combined\.error\.code !== 'PGRST204' && combined\.error\.code !== '42703'/);
     assert.match(settings, /reminderScheduleError\?\.code === 'PGRST204'/);
 });

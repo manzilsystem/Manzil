@@ -188,8 +188,8 @@ function makeClassList() {
 }
 
 test('payer behavior report is wired into the generated shell', () => {
-    assert.match(template, /<script src="js\/reports\/extended\/reports-insights\.js"><\/script>/);
-    assert.match(html, /<script src="js\/reports\/extended\/reports-insights\.js\?v=[a-f0-9]+"><\/script>/);
+    assert.match(template, /<script src="js\/reports\/extended\/reports-insights\.js"(?: defer)?><\/script>/);
+    assert.match(html, /<script src="js\/reports\/extended\/reports-insights\.js\?v=[a-f0-9]+"(?: defer)?><\/script>/);
     assert.match(html, /data-report-nav="paymentBehavior"[^>]*aria-controls="paymentBehaviorPanel"[^>]*data-on="click" data-action="switchReportTab" data-args='\["paymentBehavior"\]'/);
     assert.match(html, /id="paymentBehaviorPreview"[^>]*aria-live="polite"/);
     assert.match(html, /id="paymentBehaviorPrintBtn"[^>]*data-on="click" data-action="printPayerBehaviorReport"[^>]*disabled/);
