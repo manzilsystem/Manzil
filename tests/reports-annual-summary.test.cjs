@@ -80,6 +80,7 @@ function loadAnnual(overrides = {}) {
             return Number(resident.monthlyAmount) || 0;
         },
         // نفس قاعدة state.js: التحصيلات الموجبة فقط + مدفوعات التسوية المرتبطة بشهرها
+        getPriorBalanceAmountForMonth: 'getPriorBalanceAmountForMonth' in overrides ? overrides.getPriorBalanceAmountForMonth : () => 0,
         getMonthlyDuePaidAmount: (residentId, month) => {
             const key = monthLabelToKey(month);
             const subscription = state.income.filter(payment => payment.residentId === residentId
@@ -320,4 +321,9 @@ test('without an explicit now the app clock decides past months', () => {
     const { api } = loadAnnual();
     const report = api.buildAnnualSummaryReport('2024');
     assert.equal(report.monthCount, 6, 'getCurrentMonth يونيو 2024: 6 أشهر محسوبة');
+});
+
+test('annual summary fails loudly when the prior-balance function is missing', () => {
+    const { api } = loadAnnual({ getPriorBalanceAmountForMonth: undefined });
+    assert.throws(() => api.buildAnnualSummaryReport('2024', new Date('2024-04-10T12:00:00')), /getPriorBalanceAmountForMonth is missing/);
 });
