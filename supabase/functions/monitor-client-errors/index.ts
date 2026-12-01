@@ -83,16 +83,23 @@ export async function handleRequest(request: Request): Promise<Response> {
 
     // Independent of GitHub Actions: this job runs from Supabase, so a missing or
     // delayed backup still reaches the managers.
-    const staleResponse = await fetch(`${url}/rest/v1/rpc/notify_backup_stale_if_needed`, {
-      method: 'POST',
-      headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify({}),
-    })
-    if (!staleResponse.ok) throw new Error(`notify_backup_stale_if_needed failed: ${staleResponse.status}`)
-    const staleNotified = Number(await staleResponse.json())
-    console.log(`Backup staleness check notified ${Number.isFinite(staleNotified) ? staleNotified : 0} buildings`)
+    // A failure here must not turn a completed error check into a 500, so it is logged only.
+    let backupStaleNotified = 0
+    try {
+      const staleResponse = await fetch(`${url}/rest/v1/rpc/notify_backup_stale_if_needed`, {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      })
+      if (!staleResponse.ok) throw new Error(`notify_backup_stale_if_needed failed: ${staleResponse.status}`)
+      const staleNotified = Number(await staleResponse.json())
+      backupStaleNotified = Number.isFinite(staleNotified) ? staleNotified : 0
+      console.log(`Backup staleness check notified ${backupStaleNotified} buildings`)
+    } catch (staleError) {
+      console.error('Backup staleness check failed:', staleError)
+    }
 
-    return json(200, { checked: true, errorCount, threshold, backupStaleNotified: Number.isFinite(staleNotified) ? staleNotified : 0 })
+    return json(200, { checked: true, errorCount, threshold, backupStaleNotified })
   } catch (err) {
     console.error('Error monitoring function failed:', err)
     return json(500, { error: 'internal_server_error' })

@@ -61,3 +61,17 @@ test('the manager helper it calls exists in the private schema (not public)', ()
     const all = fs.readdirSync(path.join(root, 'supabase/migrations')).map(f => read('supabase/migrations/' + f)).join('\n');
     assert.match(all, /create or replace function private\.is_building_manager\(target_building uuid\)/);
 });
+
+test('a signed-in caller cannot choose the threshold; only the service role can', () => {
+    assert.match(migration, /if auth\.uid\(\) is not null or p_max_hours is null or p_max_hours < 1 then\s*p_max_hours := 30;/);
+    assert.doesNotMatch(migration, /cannot invent an alert\.\s*$/m);
+});
+
+test('a failing staleness RPC is logged but never turns the daily check into a 500', () => {
+    const fn = read('supabase/functions/monitor-client-errors/index.ts');
+    const block = fn.split('rpc/notify_backup_stale_if_needed')[0].split('let backupStaleNotified')[1];
+    assert.ok(block !== undefined, 'RPC must sit inside its own try block');
+    assert.match(fn, /try \{\s*const staleResponse = await fetch/);
+    assert.match(fn, /catch \(staleError\) \{\s*console\.error\('Backup staleness check failed:', staleError\)/);
+    assert.match(fn, /return json\(200, \{ checked: true, errorCount, threshold, backupStaleNotified \}\)/);
+});

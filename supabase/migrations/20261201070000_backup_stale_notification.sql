@@ -6,7 +6,9 @@
 -- Two callers:
 --   * the daily Supabase job (monitor-client-errors, service role): every building;
 --   * the app, when a manager signs in: only buildings that manager runs.
--- It decides staleness from backup_catalog itself, so a caller cannot invent an alert.
+-- It decides staleness from backup_catalog itself. A signed-in caller cannot change the
+-- threshold (it is fixed at 30h for them), so nobody can invent an alert or use up the
+-- day's dedupe slot with a made-up value.
 -- One notification per building per Cairo day (the dedupe key keeps repeats out).
 -- No change to backup retention.
 create or replace function public.notify_backup_stale_if_needed(p_max_hours integer default 30)
@@ -21,7 +23,9 @@ declare
     v_inserted integer;
     v_body text;
 begin
-    if p_max_hours is null or p_max_hours < 1 then
+    -- Only the service role (no signed-in user) may choose the threshold. A signed-in
+    -- manager always gets 30h, so they cannot raise a false alarm with a small value.
+    if auth.uid() is not null or p_max_hours is null or p_max_hours < 1 then
         p_max_hours := 30;
     end if;
 
