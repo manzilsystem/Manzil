@@ -4485,7 +4485,7 @@ function renderAdjustmentsReportPdfHtmlBody(report) {
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(summaryItems)),
         reportPdfSection('التوزيع حسب النوع', reportPdfTable(['النوع', 'عدد التسجيلات', 'المبلغ', 'النسبة'], kindRows)),
-        reportPdfSection('الأرقام الشهرية', reportPdfTable(['الشهر', 'عدد التسجيلات', 'المبلغ', 'نسبته من الفترة'], monthRows, ['الإجمالي', fmtNum(totals.count), money(totals.amountCents), totals.amountCents > 0 ? totals.amountCents > 0 ? '100%' : '—' : '—'])),
+        reportPdfSection('الأرقام الشهرية', reportPdfTable(['الشهر', 'عدد التسجيلات', 'المبلغ', 'نسبته من الفترة'], monthRows, ['الإجمالي', fmtNum(totals.count), money(totals.amountCents), totals.amountCents > 0 ? '100%' : '—'])),
         reportPdfSection('تفاصيل الإعفاءات والتخفيضات', reportPdfTable(['الشقة', 'المالك', 'النوع', 'الشهر', 'المبلغ', 'السبب'], detailRows)),
         '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">',
         'تقرير للقراءة فقط ولا يعدل أي بيانات. تُخصم الإعفاءات والتخفيضات من مستحق الشهر المسجل فيه الاستحقاق.',

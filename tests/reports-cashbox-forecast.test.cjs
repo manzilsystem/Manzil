@@ -325,3 +325,20 @@ test('cashbox forecast uses owner terminology only', () => {
     assert.doesNotMatch(forecastSource, /ساكن|سكان/);
     assert.match(forecastSource, /توقعات الخزنة/);
 });
+
+test('cashbox forecast states the expense basis and shows the window total next to the average', () => {
+    const { api } = loadForecast();
+    const report = api.buildCashboxForecastReport(3, new Date('2024-07-10T12:00:00'));
+    const items = api.cashForecastStatItems(report);
+    const withExpense = report.baseline.filter(row => row.expenseCents > 0).length;
+    const basis = items.find(item => /^متوسط المصروف على /.test(item.label));
+    assert.ok(basis, 'basis label present');
+    assert.match(basis.label, /على ٦ أشهر|على 6 أشهر/);
+    assert.ok(basis.label.includes('فيه') || basis.label.includes('فيها') || basis.label.includes('فيهما') || basis.label.includes('ولا شهر'));
+    assert.equal(basis.text, items.find(item => item.label === basis.label).text);
+    const total = items.find(item => item.label === 'إجمالي مصروفات النافذة');
+    assert.ok(total, 'window total tile present');
+    assert.equal(report.avgExpenseCents, 2500, 'average number unchanged');
+    assert.equal(report.baselineExpenseTotalCents, 15000, 'window total unchanged');
+    assert.ok(withExpense >= 1);
+});

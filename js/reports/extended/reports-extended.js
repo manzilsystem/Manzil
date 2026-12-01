@@ -919,6 +919,13 @@ function printApartmentsReport() {
     printExtendedReport(report, 'print-apartments', 'تقرير أداء الشقق', 'الفترة ' + displayMonth(report.rangeLabel));
 }
 
+/** Same display date as the screen (Cairo day, Arabic month name), Latin digits like every other export; a dash when none. */
+function apartmentsExportLastPayment(value) {
+    const text = value ? formatDate(value) : '';
+    if (!text) return '—';
+    return typeof toLatinDigits === 'function' ? toLatinDigits(text) : text;
+}
+
 function apartmentsCsvRows(report) {
     return [
         ['تقرير أداء الشقق'],
@@ -926,11 +933,11 @@ function apartmentsCsvRows(report) {
         [],
         ['الشقة', 'المستحق', 'المحصّل', 'المتبقٍ', 'نسبة التحصيل', 'آخر تحصيل'],
         ...report.rows.map(row => [row.label, (row.dueCents / 100).toFixed(2), (row.paidCents / 100).toFixed(2),
-            (row.remainingCents / 100).toFixed(2), row.rate === null ? '' : row.rate + '%', row.lastPaymentDate]),
+            (row.remainingCents / 100).toFixed(2), row.rate === null ? '—' : row.rate + '%', apartmentsExportLastPayment(row.lastPaymentDate)]),
         [],
         ['الإجمالي', (report.totals.dueCents / 100).toFixed(2), (report.totals.paidCents / 100).toFixed(2),
             (report.totals.remainingCents / 100).toFixed(2),
-            report.totals.rate === null ? '' : report.totals.rate + '%', '']
+            report.totals.rate === null ? '—' : report.totals.rate + '%', '']
     ];
 }
 
