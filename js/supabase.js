@@ -1381,9 +1381,11 @@ async function submitSupabaseLogin(event) {
     event.preventDefault();
     if (authLoading) return;
     authLoading = true;
-    const previousUserId = activeSession?.user?.id || null;
     const button = event.submitter || event.target.querySelector('button[type="submit"]');
     if (button) button.disabled = true;
+    // الدخول المباشر بعد «قفل التطبيق»: ننتظر انتهاء الخروج حتى لا يلغي الدخول الجديد.
+    if (lockInFlight) { setAuthModal(true, 'جاري التحقق...'); try { await lockInFlight; } catch {} }
+    const previousUserId = activeSession?.user?.id || null;
     setAuthModal(true, 'جاري التحقق...');
     let authRequestFailed = false;
     try {
@@ -1654,11 +1656,24 @@ async function openAuthenticatedApp() {
     if (status) status.textContent = currentUserRole === 'manager' ? 'Supabase — مدير' : 'Supabase — مالك للعرض فقط';
 }
 
+let lockInFlight = null;
+// True only while the lock button's own signOut is running: the SIGNED_OUT it causes is expected,
+// the lock already cleared the UI, and it must never clear a session created afterwards.
+let lockSignOutPending = false;
+
 async function lockCurrentSession() {
-    clearAuthenticatedState();
-    setAuthModal(true, 'جاري قفل الجلسة...');
-    const error = await signOutLocally();
-    setAuthModal(true, error ? 'تم قفل الواجهة، لكن تعذر إنهاء جلسة Supabase المحلية. أعد الاتصال ثم سجّل الخروج مرة أخرى.' : '');
+    if (lockInFlight) return lockInFlight;
+    lockInFlight = (async () => {
+        clearAuthenticatedState();
+        setAuthModal(true, 'جاري قفل الجلسة...');
+        lockSignOutPending = true;
+        let error;
+        try { error = await signOutLocally(); } finally { lockSignOutPending = false; }
+        // A login submitted while the lock was finishing owns the modal now.
+        if (authLoading) return;
+        setAuthModal(true, error ? 'تم قفل الواجهة، لكن تعذر إنهاء جلسة Supabase المحلية. أعد الاتصال ثم سجّل الخروج مرة أخرى.' : '');
+    })();
+    try { await lockInFlight; } finally { lockInFlight = null; }
 }
 
 function updateAccessSwitchButton() {
@@ -1724,11 +1739,14 @@ async function initSupabaseApp() {
         const nextUserId = session?.user?.id || null;
         const userChanged = Boolean(previousUserId && nextUserId && previousUserId !== nextUserId);
         const loginInProgress = authLoading;
+        // Decided now, not inside the timer: a throttled background tab can delay the timer past a new login.
+        const signedOutByLock = !session && lockSignOutPending;
         const shouldLoadSession = Boolean(
             session && !loginInProgress &&
             (userChanged || (event === 'SIGNED_IN' && !previousUserId))
         );
 
+        if (signedOutByLock) return;
         if (!session || userChanged) {
             authGeneration += 1;
             setAuthModal(true, userChanged ? 'جاري تبديل الحساب...' : peekAuthNotice());
@@ -1736,6 +1754,13 @@ async function initSupabaseApp() {
 
         setTimeout(async () => {
             if (!session) {
+                // SIGNED_OUT arrives late (after the lock button already cleared the UI, or while a new
+                // login is in flight). With no session left to clear, wiping again would empty the fields
+                // the user just typed and reset authLoading under a running login.
+                if (!activeSession || authLoading) {
+                    if (!authLoading) setAuthModal(true, peekAuthNotice());
+                    return;
+                }
                 clearAuthenticatedState();
                 setAuthModal(true, peekAuthNotice());
                 return;
