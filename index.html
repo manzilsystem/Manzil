@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=ebc759f4e7">
-    <link rel="stylesheet" href="css/style.css?v=0356fd56cf">
+    <link rel="stylesheet" href="css/style.css?v=0c90947d2f">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -715,6 +715,15 @@
                             </span>
                             <span class="report-index-state" data-report-freshness="statement">لم تُعرض</span>
                         </button>
+                        <button type="button" class="report-index-item report-tone-emerald" data-report-nav="ownerStatements" data-report-glyph="17" aria-controls="ownerStatementsPanel" data-on="click" data-action="switchReportTab" data-args='["ownerStatements"]'>
+                            <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-address-book"></i></span>
+                            <span class="report-index-copy">
+                                <span class="report-card-line"><b>كشوف حسابات الملاك</b><span class="report-index-badge">كشف</span></span>
+                                <small>كل الملاك في تقرير واحد: صفحة لكل مالك بكل حركاته المالية.</small>
+                                <span class="report-index-open">افتح التقرير <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
+                            </span>
+                            <span class="report-index-state" data-report-freshness="ownerStatements">لم تُعرض</span>
+                        </button>
                         <button type="button" class="report-index-item report-tone-sky" data-report-nav="apartments" data-report-glyph="07" aria-controls="apartmentsPanel" data-on="click" data-action="switchReportTab" data-args='["apartments"]'>
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-building"></i></span>
                             <span class="report-index-copy">
@@ -1354,6 +1363,51 @@
                     <button type="button" id="annualSummaryExcelBtn" data-on="click" data-action="exportAnnualSummaryExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">الصافي = المحصّل − المصروفات لكل شهر. الأشهر التي لم تحل تظهر بشرطات ولا تدخل المتوسط. تغيير السنة يعطّل التصدير حتى معاينة جديدة.</p>
+            </div>
+            <div id="ownerStatementsPanel" class="report-panel app-card p-5 rounded-3xl border space-y-4 hidden">
+                <div class="report-card-head no-print">
+                    <div class="report-card-heading">
+                        <span class="report-card-icon report-tone-emerald" aria-hidden="true"><i class="fa-solid fa-address-book"></i></span>
+                        <div class="min-w-0">
+                            <h2 class="report-card-title">كشوف حسابات الملاك</h2>
+                            <p class="report-card-subtitle">كل الملاك في تقرير واحد: صفحة لكل مالك فيها مستحقاته شهرًا بشهر وكل حركة مالية عليه، مع ملخص للمبنى في أول التقرير.</p>
+                        </div>
+                    </div>
+                    <span class="report-card-badge report-tone-emerald">كشف</span>
+                </div>
+                <div class="report-toolbar no-print">
+                    <label class="report-field report-field-narrow" for="ownerStatementsFromMonth">
+                        <span class="report-field-label">من شهر</span>
+                        <select id="ownerStatementsFromMonth" aria-label="من شهر" data-on="change" data-action="invalidateOwnerStatementsPreview" class="report-control app-input border focus:outline-none"></select>
+                    </label>
+                    <label class="report-field report-field-narrow" for="ownerStatementsToMonth">
+                        <span class="report-field-label">إلى شهر</span>
+                        <select id="ownerStatementsToMonth" aria-label="إلى شهر" data-on="change" data-action="invalidateOwnerStatementsPreview" class="report-control app-input border focus:outline-none"></select>
+                    </label>
+                    <label class="report-field report-field-narrow" for="ownerStatementsGroup">
+                        <span class="report-field-label">التجميع</span>
+                        <select id="ownerStatementsGroup" aria-label="تجميع الشقق" data-on="change" data-action="invalidateOwnerStatementsPreview" class="report-control app-input border focus:outline-none">
+                            <option value="owner">صفحة لكل مالك</option>
+                            <option value="apartment">صفحة لكل شقة</option>
+                        </select>
+                    </label>
+                    <button type="button" data-on="click" data-action="generateOwnerStatementsReport" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
+                    <div class="report-filter-summary" data-report-filter-summary="ownerStatements" hidden>
+                        <span class="report-filter-summary-label">الفلاتر النشطة</span>
+                        <span class="report-filter-chips" data-report-filter-list></span>
+                        <button type="button" class="report-filter-clear" data-on="click" data-action="clearOwnerStatementsFilters"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
+                    </div>
+                </div>
+                <div id="ownerStatementsPreview" aria-live="polite" class="report-preview text-xs leading-relaxed">
+                    <p class="report-preview-empty">اضغط «معاينة» لعرض كشوف حسابات كل الملاك.</p>
+                </div>
+                <div class="report-actions report-actions-4 no-print">
+                    <button type="button" id="ownerStatementsPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printOwnerStatementsReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
+                    <button type="button" id="ownerStatementsPdfBtn" data-on="click" data-action="exportOwnerStatementsPdf" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
+                    <button type="button" id="ownerStatementsCsvBtn" data-on="click" data-action="exportOwnerStatementsCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    <button type="button" id="ownerStatementsExcelBtn" data-on="click" data-action="exportOwnerStatementsExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                </div>
+                <p class="report-hint no-print">المصروفات والتحويلات بين الصناديق مش مربوطة بمالك فمش داخلة هنا. الطباعة صفحة لكل مالك. تغيير الفترة أو التجميع يعطّل التصدير حتى معاينة جديدة.</p>
             </div>
             <div id="cashForecastPanel" class="report-panel app-card p-5 rounded-3xl border space-y-4 hidden">
                 <div class="report-card-head no-print">
@@ -2956,10 +3010,10 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-44251b4bdd"></script>
+    <script src="js/telemetry.js?v=manzil-6aa192bc75"></script>
     <script src="js/state.js?v=1aaca4cabe"></script>
     <script src="js/access.js?v=3e8d9e2a36"></script>
-    <script src="js/render.js?v=caef3782a8"></script>
+    <script src="js/render.js?v=187cf88cf8"></script>
     <script src="js/crud.js?v=6c8cfb5385"></script>
     <script src="js/notices.js?v=eda0c2fb5b"></script>
     <script src="js/push.js?v=6aa1f4ed63"></script>
@@ -2977,7 +3031,7 @@
     <script src="js/reports/shared/excel-exporter.js?v=df52dda1a6"></script>
     <script src="js/reports/shared/performance.js?v=c569867b58"></script>
     <!-- Reports Main -->
-    <script src="js/reports.js?v=97e6c503d6"></script>
+    <script src="js/reports.js?v=b3d213c23f"></script>
     <!-- Extended reports (cash flow and apartment performance) -->
     <script src="js/reports/extended/reports-extended.js?v=ec75e4445f"></script>
     <!-- Insight reports (payer behavior, expense variance, payment methods) -->
@@ -2986,6 +3040,8 @@
     <script src="js/reports/extended/reports-collection-curve.js?v=6dcfd11bbe"></script>
     <!-- Annual summary report -->
     <script src="js/reports/extended/reports-annual-summary.js?v=d90ff5459d"></script>
+    <!-- Owner statements report -->
+    <script src="js/reports/extended/reports-owner-statements.js?v=d289a58521"></script>
     <script src="js/reports/extended/reports-cashbox-forecast.js?v=073adf7d9a"></script>
     <script src="js/settings.js?v=96dec6d305"></script>
     <script src="vendor/supabase.js"></script>
@@ -2998,6 +3054,6 @@
     <script src="js/assistant-voice.js?v=5700c22048"></script>
     <script src="js/assistant-fab.js?v=9ef655d618"></script>
     <script src="js/assistant-groq.js?v=1e2f9be9dc"></script>
-    <script src="js/app.js?v=a2302e564f"></script>
+    <script src="js/app.js?v=5891249365"></script>
 </body>
 </html>

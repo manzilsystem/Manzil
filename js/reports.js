@@ -88,6 +88,7 @@ const REPORT_BASIS = Object.freeze({
     arrears: { kind: 'non-cash', reason: 'unpaid subscription dues', note: 'يقيس المتأخرات من الاشتراكات المستحقة، مش النقدية' },
     paymentBehavior: { kind: 'non-cash', reason: 'how on time one apartment pays', note: 'يقيس التزام الشقة بمواعيد السداد، مش إجمالي الخزنة' },
     adjustments: { kind: 'non-cash', reason: 'waivers and discounts move no cash', note: 'يقيس الإعفاءات والتخفيضات، وهي لا تحرّك نقدية ولا تدخل في الخزنة' },
+    ownerStatements: { kind: 'non-cash', reason: 'every owner statement in one report: dues and owner-linked movements, expenses are not tied to an owner', note: 'كشف حساب لكل مالك: المستحق وما دفعه بأي غرض. المصروفات والتحويلات مش داخلة لأنها مش مربوطة بمالك، وصافي الخزنة في «تقرير الخزنة الرئيسي».' },
     statement: { kind: 'non-cash', reason: 'one resident dues and payments', note: 'كشف مالك واحد: مستحقاته ومدفوعاته، مش إجمالي الخزنة' },
     audit: { kind: 'non-cash', reason: 'activity log, not a financial report', note: '' }
 });
@@ -4446,7 +4447,7 @@ function paginateReportRoot(root, pagePx) {
     if (!(pagePx > 50)) return 1;
     const SAFETY = 3;
     const rootTop = function () { return root.getBoundingClientRect().top; };
-    const atoms = Array.from(root.querySelectorAll('tbody tr, tfoot tr, header, h3, section > p, .manzil-pdf > p, footer'));
+    const atoms = Array.from(root.querySelectorAll('tbody tr, tfoot tr, header, h3, section > p, .manzil-pdf > p, footer, [data-pdf-page-start]'));
     let pageEnd = pagePx;
     const spacerBefore = function (element, gap) {
         const spacer = document.createElement('div');
@@ -4455,6 +4456,15 @@ function paginateReportRoot(root, pagePx) {
         element.parentNode.insertBefore(spacer, element);
     };
     atoms.forEach(function (atom) {
+        if (atom.hasAttribute('data-pdf-page-start')) {
+            // A section that must open a fresh page (one owner statement per page).
+            const startTop = atom.getBoundingClientRect().top - rootTop();
+            if (startTop > pageEnd - pagePx + SAFETY) {
+                spacerBefore(atom, pageEnd - startTop);
+                pageEnd += pagePx;
+            }
+            return;
+        }
         let guard = 0;
         while (guard < 4) {
             guard += 1;
@@ -4583,12 +4593,18 @@ function planReportImageCuts(root, pageHeightPx) {
         .map(el => el.getBoundingClientRect().bottom - top)
         .filter(value => value > 0 && value < total)
         .sort((a, b) => a - b);
+    // Sections marked data-pdf-page-start always begin a new page.
+    const forced = Array.from(root.querySelectorAll('[data-pdf-page-start]'))
+        .map(el => el.getBoundingClientRect().top - top)
+        .filter(value => value > 1 && value < total - 1)
+        .sort((a, b) => a - b);
     const cuts = [];
     let start = 0;
-    while (total - start > pageHeightPx + 1) {
+    while (total - start > pageHeightPx + 1 || forced.some(value => value > start + 1)) {
         const limit = start + pageHeightPx;
+        const forcedCut = forced.find(value => value > start + 1 && value <= limit + 1);
         const safe = bottoms.filter(value => value <= limit && value > start + pageHeightPx * 0.4).pop();
-        const cut = safe || limit;
+        const cut = forcedCut || safe || limit;
         cuts.push(cut);
         start = cut;
     }
@@ -4632,7 +4648,7 @@ async function saveReportRootAsImages(root, pdfFilename) {
     const base = pdfFilename.replace(/\.pdf$/i, '');
     // A report that spills only a little onto a second page is shrunk onto one page, so the image stays a single sheet.
     const pageCanvasHeight = Math.round((canvas.width * paper.h) / paper.w);
-    if (cuts.length > 1 && canvas.height <= pageCanvasHeight * REPORT_IMAGE_FIT_MAX_PAGES) {
+    if (cuts.length > 1 && canvas.height <= pageCanvasHeight * REPORT_IMAGE_FIT_MAX_PAGES && !root.querySelector('[data-pdf-page-start]')) {
         const fit = pageCanvasHeight / canvas.height;
         const single = document.createElement('canvas');
         single.width = canvas.width;

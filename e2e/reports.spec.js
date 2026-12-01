@@ -547,11 +547,11 @@ test('the grouped report cards are clickable and free of hub layers', async ({ p
     await expect(page.locator('#tab-reports')).toHaveAttribute('data-report-view', 'index');
     await expect(page.locator('.report-index')).toBeVisible();
     await expect(page.locator('.report-index-group')).toHaveCount(3);
-    await expect(page.locator('.report-index-item')).toHaveCount(16);
-    await expect(page.locator('.report-index-icon')).toHaveCount(16);
-    await expect(page.locator('.report-index-badge')).toHaveCount(16);
-    await expect(page.locator('.report-index-open')).toHaveCount(16);
-    await expect(page.locator('.report-index-state')).toHaveCount(16);
+    await expect(page.locator('.report-index-item')).toHaveCount(17);
+    await expect(page.locator('.report-index-icon')).toHaveCount(17);
+    await expect(page.locator('.report-index-badge')).toHaveCount(17);
+    await expect(page.locator('.report-index-open')).toHaveCount(17);
+    await expect(page.locator('.report-index-state')).toHaveCount(17);
     await expect(page.locator('.report-index-number')).toHaveCount(0);
     await expect(page.locator('[data-report-metric]')).toHaveCount(0);
     await expect(page.locator('#reportHub')).toHaveCount(0);
@@ -587,8 +587,12 @@ test('report search filters cards by name, function and category', async ({ page
 
     await page.locator('#reportIndexClear').click();
     await expect(search).toHaveValue('');
-    await expect(page.locator('.report-index-item:visible')).toHaveCount(16);
+    await expect(page.locator('.report-index-item:visible')).toHaveCount(17);
     await expect(page.locator('#reportIndexClear')).toBeHidden();
+
+    await search.fill('كشوف حسابات الملاك');
+    await expect(page.locator('[data-report-nav="ownerStatements"]')).toBeVisible();
+    await expect(page.locator('.report-index-item:visible')).toHaveCount(1);
 
     await search.fill('أرصدة الصناديق');
     await expect(page.locator('.report-index-item:visible')).toHaveCount(1);
@@ -598,7 +602,7 @@ test('report search filters cards by name, function and category', async ({ page
     await expect(page.locator('.report-index-item:visible')).toHaveCount(0);
     await expect(page.locator('#reportIndexEmpty')).toBeVisible();
     await page.locator('.report-index-empty-clear').click();
-    await expect(page.locator('.report-index-item:visible')).toHaveCount(16);
+    await expect(page.locator('.report-index-item:visible')).toHaveCount(17);
 });
 
 test('quality surfaces stay out of printed output', async ({ page }) => {
@@ -1522,15 +1526,16 @@ test('the grouped index keeps every report, description and open action', async 
     })));
 
     expect(cards.map(card => card.tab)).toEqual(['landlord', 'period', 'cashflow', 'expenses', 'expenseVariance',
-      'paymentMethods', 'collectionCurve', 'annualSummary', 'cashForecast', 'statement', 'apartments', 'arrears', 'paymentBehavior', 'adjustments', 'monthlyClose', 'audit']);
+      'paymentMethods', 'collectionCurve', 'annualSummary', 'cashForecast', 'statement', 'ownerStatements', 'apartments', 'arrears', 'paymentBehavior', 'adjustments', 'monthlyClose', 'audit']);
     expect(cards.map(card => card.group)).toEqual(['financial', 'financial', 'financial', 'financial', 'financial', 'financial',
-      'financial', 'financial', 'financial', 'owners', 'owners', 'owners', 'owners', 'review', 'review', 'review']);
+      'financial', 'financial', 'financial', 'owners', 'owners', 'owners', 'owners', 'owners', 'review', 'review', 'review']);
     const expected = {
       landlord: { title: 'الملخص المالي الشهري', badge: 'شهري', icon: 'fa-file-invoice-dollar' },
       period: { title: 'تقرير الفترة', badge: 'فترة', icon: 'fa-calendar-days' },
       cashflow: { title: 'تقرير الخزنة الرئيسي', badge: 'تحليل', icon: 'fa-chart-line' },
       expenses: { title: 'تحليل المصروفات', badge: 'تحليل', icon: 'fa-chart-pie' },
       statement: { title: 'كشف حساب المالك', badge: 'كشف', icon: 'fa-file-invoice' },
+      ownerStatements: { title: 'كشوف حسابات الملاك', badge: 'كشف', icon: 'fa-address-book' },
       apartments: { title: 'تقرير أداء الشقق', badge: 'أداء', icon: 'fa-building' },
       arrears: { title: 'تقرير المتأخرات', badge: 'متابعة', icon: 'fa-clock-rotate-left', state: 'مباشر' },
       paymentBehavior: { title: 'سلوك السداد', badge: 'تحليل', icon: 'fa-user-clock' },
