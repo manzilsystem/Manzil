@@ -819,8 +819,8 @@ function renderResidentsGrid(options) {
         return `<div class="app-card p-4 rounded-3xl border space-y-3">
             <div class="flex justify-between items-start">
                 <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <div class="w-11 h-11 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center text-sm font-black shrink-0">${esc(r.apartmentNumber||'?')}</div>
-                    <div class="min-w-0"><p class="text-sm font-bold break-words">${esc(r.name)}</p><p class="text-xs text-slate-500 break-words">${r.floor ? `الدور ${esc(r.floor)} · ` : ''}${esc(r.phone||'')}</p></div>
+                    <div class="w-11 h-11 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center text-sm font-black shrink-0">${esc(r.apartmentNumber ? toArabicDigits(r.apartmentNumber) : '?')}</div>
+                    <div class="min-w-0"><p class="text-sm font-bold break-words">${esc(r.name)}</p><p class="text-xs text-slate-500 break-words">${[r.floor ? `الدور ${toArabicDigits(r.floor)}` : '', r.phone || ''].filter(Boolean).map(esc).join(' · ')}</p></div>
                 </div>
             </div>
             <div class="grid grid-cols-2 gap-2 text-center">
