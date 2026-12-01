@@ -199,7 +199,6 @@ const DELEGATED_ACTIONS = new Set([
     'applyIncomeMonthQuickAction',
     'applyNoticeTemplate',
     'applyPeriodReportPreset',
-    'applySubscriptionPriceSheetUniform',
     'applyTemplate',
     'assistantComposerEvent',
     'assistantShareArrearsWhatsApp',
@@ -377,7 +376,10 @@ const DELEGATED_ACTIONS = new Set([
     'openResidentStatementFromProfile',
     'openSettingsModal',
     'openSignupRequests',
-    'openSubscriptionPriceSheet',
+    'openResidentSuspendModal',
+    'resumeResidentSuspend',
+    'saveResidentSuspend',
+    'syncResidentSuspendReviewMin',
     'openSubscriptionRatesFromProfile',
     'previewCashTransfer',
     'previewExpense',
@@ -413,7 +415,6 @@ const DELEGATED_ACTIONS = new Set([
     'renderIncomeTable',
     'renderResidentsGrid',
     'renderSettingsOwnerAccess',
-    'renderSubscriptionPriceSheet',
     'reportOwnerPaymentFromButton',
     'requestDatabaseBackup',
     'requestDatabaseRestore',
@@ -425,7 +426,6 @@ const DELEGATED_ACTIONS = new Set([
     'runReportQualityCheck',
     'saveResidentAndProvisionOwner',
     'saveSettings',
-    'saveSubscriptionPriceSheet',
     'sendActiveIncomeReceiptOnWhatsApp',
     'sendArrearsReminderFor',
     'sendAssistantMessage',
@@ -471,7 +471,6 @@ const DELEGATED_ACTIONS = new Set([
     'updateBackupDownloadButton',
     'updateResidentApartmentOptions',
     'updateRestoreConfirmButton',
-    'updateSubscriptionPriceSheetSummary',
 ]);
 
 function delegatedActionArgs(el) {

@@ -318,7 +318,9 @@ function enabledMethodsLabel(n) {
  * @returns {{ zeroPrice: string[], noStart: string[] }}
  */
 function getSubscriptionReviewLists() {
-    const residents = Array.isArray(state.residents) ? state.residents : [];
+    // A suspended («معلّقة») apartment is out of billing on purpose: it is not a data problem to review.
+    const residents = (Array.isArray(state.residents) ? state.residents : [])
+        .filter(resident => !(typeof isResidentBillingSuspendedNow === 'function' && isResidentBillingSuspendedNow(resident)));
     const label = resident => formatApartmentLabel(resident.apartmentNumber);
     const byLabel = (a, b) => a.localeCompare(b, 'ar', { numeric: true });
     const zeroPrice = residents.filter(resident => (Number(getCurrentSubscriptionAmount(resident)) || 0) === 0).map(label).sort(byLabel);

@@ -83,6 +83,11 @@ test('changing the apartment amount records a new current-month rate and preserv
     const oldHistory = { effectiveMonth: '2024-01-01', monthlyAmount: 80 };
     sandbox.state.residents[0].subscriptionRates.unshift(oldHistory);
     elements.residentAmount.value = '175';
+    // Saving a price above zero now needs an explicit billing start month: without one the save is blocked.
+    await app.handleResidentSubmit({ preventDefault() {} });
+    assert.equal(sandbox.state.residents[0].monthlyAmount, 100);
+    assert.equal(elements.residentBillingStart.value, month, 'the current month is suggested');
+    elements.residentBillingStart.value = '2023-10';
     await app.handleResidentSubmit({ preventDefault() {} });
     const resident = sandbox.state.residents[0];
     assert.equal(resident.monthlyAmount, 175);

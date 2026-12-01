@@ -838,6 +838,7 @@ function isResidentActiveInMonth(resident, monthKey) {
         ? getResidentBillingStartKey(resident)
         : null;
     if (!startKey) return true;
+    if (typeof isResidentSuspendedInMonth === 'function' && isResidentSuspendedInMonth(resident, monthKey)) return false;
     return startKey <= monthKey;
 }
 

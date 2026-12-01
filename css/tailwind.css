@@ -720,6 +720,9 @@
   .resize {
     resize: both;
   }
+  .resize-none {
+    resize: none;
+  }
   .resize-y {
     resize: vertical;
   }
@@ -977,6 +980,24 @@
       border-color: color-mix(in oklab, var(--color-slate-500) 10%, transparent);
     }
   }
+  .border-slate-500\/25 {
+    border-color: color-mix(in srgb, oklch(55.4% 0.046 257.417) 25%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-slate-500) 25%, transparent);
+    }
+  }
+  .border-slate-500\/30 {
+    border-color: color-mix(in srgb, oklch(55.4% 0.046 257.417) 30%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-slate-500) 30%, transparent);
+    }
+  }
+  .border-slate-500\/40 {
+    border-color: color-mix(in srgb, oklch(55.4% 0.046 257.417) 40%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-slate-500) 40%, transparent);
+    }
+  }
   .border-slate-600 {
     border-color: var(--color-slate-600);
   }
@@ -1137,6 +1158,18 @@
     background-color: color-mix(in srgb, oklch(68.5% 0.169 237.323) 10%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--color-sky-500) 10%, transparent);
+    }
+  }
+  .bg-slate-500\/10 {
+    background-color: color-mix(in srgb, oklch(55.4% 0.046 257.417) 10%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-slate-500) 10%, transparent);
+    }
+  }
+  .bg-slate-500\/15 {
+    background-color: color-mix(in srgb, oklch(55.4% 0.046 257.417) 15%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-slate-500) 15%, transparent);
     }
   }
   .bg-slate-700 {
@@ -1775,6 +1808,14 @@
         background-color: color-mix(in oklab, var(--color-sky-500) 10%, transparent);
       }
     }
+    .hover\:bg-slate-500\/10:hover {
+      background-color: color-mix(in srgb, oklch(55.4% 0.046 257.417) 10%, transparent);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-slate-500\/10:hover {
+        background-color: color-mix(in oklab, var(--color-slate-500) 10%, transparent);
+      }
+    }
     .hover\:bg-slate-600:hover {
       background-color: var(--color-slate-600);
     }
@@ -1800,6 +1841,9 @@
     }
     .hover\:text-sky-300:hover {
       color: var(--color-sky-300);
+    }
+    .hover\:text-slate-200:hover {
+      color: var(--color-slate-200);
     }
     .hover\:text-white:hover {
       color: var(--color-white);

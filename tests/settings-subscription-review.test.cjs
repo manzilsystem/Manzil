@@ -57,3 +57,21 @@ test('settings subscriptions tab carries the review card and settings load rende
     assert.match(modals, /id="settingsSubscriptionReviewBody"/);
     assert.match(settings, /renderSubscriptionRulePreview\(\);\s*renderSubscriptionReviewList\(\);/);
 });
+
+test('a suspended apartment is left out of the review lists, and comes back after its review month', () => {
+    const state = fs.readFileSync(path.join(__dirname, '..', 'js', 'state.js'), 'utf8');
+    const fnStart = state.indexOf('function isResidentBillingSuspendedNow');
+    assert.ok(fnStart > 0);
+    const residents = [
+        { id: '1', apartmentNumber: '1', monthlyAmount: 0 },
+        { id: '2', apartmentNumber: '2', monthlyAmount: 0, billingStatus: { status: 'suspended', sinceMonth: '2000-01-01', reviewMonth: '2999-01-01', reason: 'vacant' } },
+        { id: '3', apartmentNumber: '3', monthlyAmount: 0, billingStatus: { status: 'suspended', sinceMonth: '2000-01-01', reviewMonth: '2001-01-01', reason: 'vacant' } }
+    ];
+    const { api, sandbox } = load(residents);
+    // Use the real suspension rule from state.js with a fixed clock, so the review month is honored.
+    sandbox.appNow = () => new Date(2026, 11, 1);
+    vm.runInContext(state.slice(state.indexOf('const RESIDENT_SUSPEND_REASONS'), fnStart) + state.slice(fnStart, state.indexOf('\n}\n', fnStart) + 3), vm.createContext(sandbox));
+    const lists = api.getSubscriptionReviewLists();
+    assert.deepEqual(lists.zeroPrice, ['شقة 1', 'شقة 3']);
+    assert.deepEqual(lists.noStart, ['شقة 1', 'شقة 3']);
+});

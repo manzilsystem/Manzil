@@ -342,6 +342,28 @@ function toggleResidentTenantFields() {
     if (tenantName) tenantName.required = enabled;
 }
 
+// A price above zero for an apartment with no explicit billing start month would make the system
+// count from the apartment's creation date. Ask for the start month before saving instead.
+function residentHasBillingStart(resident) {
+    return /^\d{4}-(0[1-9]|1[0-2])(-01)?$/.test(String(resident?.billingStartMonth || '').trim());
+}
+
+function residentNeedsBillingStartForPrice(resident, effectiveMonthKey, newAmount) {
+    if (!resident || !(Number(newAmount) > 0)) return false;
+    if (residentHasBillingStart(resident)) return false;
+    return true;
+}
+
+// Fills the apartment form's billing start with the current month (one tap to accept) and explains why.
+function suggestResidentBillingStart() {
+    const input = /** @type {HTMLInputElement | null} */ (document.getElementById('residentBillingStart'));
+    if (input) {
+        if (!input.value) input.value = getLocalMonthKey();
+        input.focus?.();
+    }
+    toast('الاشتراك محتاج شهر بداية المحاسبة. حطّينا الشهر الحالي كاقتراح، عدّله لو لازم واضغط حفظ تاني. ده مطلوب مرة واحدة بس للشقة دي.', 'info');
+}
+
 function openResidentModal(mode, id, options = {}) {
     if (!requireManager()) return false;
     const isEdit = mode === 'edit';
@@ -558,6 +580,12 @@ function buildResidentProfileHtml(resident) {
                         <p class="text-xs font-bold mt-1">${esc(monthKeyToLabel(getResidentBillingStartKey(resident)) || '—')}</p>
                     </div>
                 </div>
+                ${(() => {
+                    const suspendedNote = typeof residentBillingStatusNote === 'function' ? residentBillingStatusNote(resident) : '';
+                    if (!suspendedNote) return '';
+                    const detail = normalizeBillingStatus(resident.billingStatus);
+                    return `<div class="bg-slate-500/10 border border-slate-500/25 rounded-xl p-3 text-xs space-y-1"><p class="font-bold text-slate-200"><i class="fa-solid fa-pause ml-1"></i> ${esc(suspendedNote)}</p><p class="text-slate-400">من ${esc(monthKeyToLabel(detail.sinceMonth))}</p>${detail.note ? `<p class="text-slate-400 break-words">${esc(detail.note)}</p>` : ''}</div>`;
+                })()}
                 ${resident.notes ? `<p class="text-xs text-slate-400 border-t border-slate-700/40 pt-2 break-words"><strong>ملاحظات:</strong> ${esc(resident.notes)}</p>` : ''}
             </section>
 
@@ -1391,6 +1419,10 @@ function openSubscriptionRateModal(residentId) {
     if (createdMonth) monthInput.min = createdMonth;
     else monthInput.removeAttribute('min');
     /** @type {any} */ (document.getElementById('subscriptionRateAmount')).value = getCurrentSubscriptionAmount(resident);
+    const startWrap = document.getElementById('subscriptionRateBillingStartWrap');
+    const startInput = /** @type {HTMLInputElement | null} */ (document.getElementById('subscriptionRateBillingStart'));
+    startWrap?.classList.add('hidden');
+    if (startInput) { startInput.value = ''; startInput.required = false; }
     renderSubscriptionRateHistory(resident);
     openModal('subscriptionRateModal');
 }
@@ -1409,13 +1441,26 @@ async function addSubscriptionRateChange(event) {
         toast('اختر شهرًا صحيحًا لتطبيق الاشتراك.', 'error');
         return;
     }
-    const createdMonth = getIncomeBillingStartKey(resident);
-    if (createdMonth && effectiveMonth < createdMonth) {
-        toast('لا يمكن تطبيق الاشتراك قبل بداية محاسبة الشقة.', 'error');
-        return;
-    }
     if (!Number.isFinite(monthlyAmount) || monthlyAmount < 0) {
         toast('قيمة الاشتراك يجب أن تكون صفرًا أو أكثر.', 'error');
+        return;
+    }
+    // No price above zero without a billing start month (see residentNeedsBillingStartForPrice).
+    let chosenBillingStart = '';
+    if (residentNeedsBillingStartForPrice(resident, effectiveMonth, monthlyAmount)) {
+        const startWrap = document.getElementById('subscriptionRateBillingStartWrap');
+        const startInput = /** @type {HTMLInputElement | null} */ (document.getElementById('subscriptionRateBillingStart'));
+        chosenBillingStart = String(startInput?.value || '').trim();
+        if (!isValidEffectiveMonth(chosenBillingStart)) {
+            startWrap?.classList.remove('hidden');
+            if (startInput) { startInput.required = true; startInput.value = effectiveMonth; startInput.focus(); }
+            toast('الحساب يبدأ من شهر كام؟ حطّينا الشهر المقترح، اضغط حفظ تاني لو مناسب. ده مطلوب مرة واحدة بس للشقة دي.', 'info');
+            return;
+        }
+    }
+    const createdMonth = chosenBillingStart || getIncomeBillingStartKey(resident);
+    if (createdMonth && effectiveMonth < createdMonth) {
+        toast('لا يمكن تطبيق الاشتراك قبل بداية محاسبة الشقة.', 'error');
         return;
     }
 
@@ -1439,6 +1484,11 @@ async function addSubscriptionRateChange(event) {
     resident.subscriptionRates = resident.subscriptionRates.filter(rate => rate.effectiveMonth !== effectiveDate);
     resident.subscriptionRates.push({ effectiveMonth: effectiveDate, monthlyAmount });
     resident.subscriptionRates.sort((a, b) => a.effectiveMonth.localeCompare(b.effectiveMonth));
+    if (chosenBillingStart) {
+        resident.billingStartMonth = `${chosenBillingStart}-01`;
+        ensureSubscriptionRateFromBillingStart(resident);
+        logAction('تعديل بداية المحاسبة', `${resident.name} - شقة ${resident.apartmentNumber}: ${monthKeyToLabel(resident.billingStartMonth)}`);
+    }
     resident.monthlyAmount = getCurrentSubscriptionAmount(resident);
     logAction('تغيير قيمة الاشتراك', `${resident.name} - ${previousAmount} إلى ${monthlyAmount} بدءًا من ${effectiveMonth}`);
 
@@ -1460,138 +1510,90 @@ async function addSubscriptionRateChange(event) {
     toast('تم حفظ تغيير الاشتراك وإضافته إلى السجل التاريخي.', 'success');
 }
 
-let subscriptionPriceSheetMonth = '';
+// ---- Apartment suspension («تعليق الشقة»): status, review month, reason and a free note.
+let suspendResidentId = null;
 
-function subscriptionPriceSheetMonthLabel(monthKey) {
-    const [year, month] = String(monthKey || '').split('-');
-    const name = monthsNames[Number(month) - 1];
-    return name && year ? `${name} ${year}` : String(monthKey || '');
-}
-
-function openSubscriptionPriceSheet() {
+function openResidentSuspendModal(residentId) {
     if (!requireManager()) return;
-    subscriptionPriceSheetMonth = getLocalMonthKey();
-    const monthInput = /** @type {any} */ (document.getElementById('subscriptionPriceSheetMonth'));
-    if (monthInput) {
-        monthInput.min = getLocalMonthKey();
-        monthInput.value = subscriptionPriceSheetMonth;
+    const resident = state.residents.find(item => item.id === residentId);
+    if (!resident) return;
+    suspendResidentId = resident.id;
+    const current = normalizeBillingStatus(resident.billingStatus);
+    const sinceInput = /** @type {HTMLInputElement | null} */ (document.getElementById('residentSuspendSince'));
+    const reviewInput = /** @type {HTMLInputElement | null} */ (document.getElementById('residentSuspendReview'));
+    const reasonSelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('residentSuspendReason'));
+    const noteInput = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('residentSuspendNote'));
+    const summary = document.getElementById('residentSuspendSummary');
+    const resume = document.getElementById('residentSuspendResume');
+    if (summary) summary.textContent = `${resident.name || '—'} · شقة ${resident.apartmentNumber || '—'}`;
+    if (sinceInput) sinceInput.value = current ? current.sinceMonth.slice(0, 7) : getLocalMonthKey();
+    if (reviewInput) {
+        reviewInput.value = current ? current.reviewMonth.slice(0, 7) : '';
+        reviewInput.min = sinceInput?.value || '';
     }
-    const uniform = /** @type {any} */ (document.getElementById('subscriptionPriceSheetUniform'));
-    if (uniform) uniform.value = '';
-    renderSubscriptionPriceSheet();
-    openModal('subscriptionPriceSheetModal');
+    if (reasonSelect) reasonSelect.value = current ? current.reason : 'vacant';
+    if (noteInput) noteInput.value = current ? current.note : '';
+    resume?.classList.toggle('hidden', !current);
+    openModal('residentSuspendModal');
 }
 
-function renderSubscriptionPriceSheet() {
-    const body = /** @type {any} */ (document.getElementById('subscriptionPriceSheetBody'));
-    if (!body) return;
-    const monthInput = /** @type {any} */ (document.getElementById('subscriptionPriceSheetMonth'));
-    const selected = String(monthInput?.value || '');
-    subscriptionPriceSheetMonth = isValidEffectiveMonth(selected) ? selected : getLocalMonthKey();
-    if (monthInput && monthInput.value !== subscriptionPriceSheetMonth) monthInput.value = subscriptionPriceSheetMonth;
-    const residents = [...state.residents].sort((a, b) =>
-        String(a.apartmentNumber || '').localeCompare(String(b.apartmentNumber || ''), 'ar', { numeric: true }));
-    if (!residents.length) {
-        body.innerHTML = '<tr><td colspan="3" class="px-3 py-6 text-center text-xs text-slate-500">لا توجد شقق مسجلة بعد.</td></tr>';
-        updateSubscriptionPriceSheetSummary();
-        return;
+function syncResidentSuspendReviewMin() {
+    const sinceInput = /** @type {HTMLInputElement | null} */ (document.getElementById('residentSuspendSince'));
+    const reviewInput = /** @type {HTMLInputElement | null} */ (document.getElementById('residentSuspendReview'));
+    if (sinceInput && reviewInput) reviewInput.min = sinceInput.value;
+}
+
+// Writes the suspension through its own RPC (the snapshot never carries it), then records it in the audit log.
+async function applyResidentBillingStatusChange(residentId, nextStatus) {
+    const resident = state.residents.find(item => item.id === residentId);
+    if (!resident) return false;
+    try {
+        await setResidentBillingStatusRemote(residentId, nextStatus);
+    } catch (error) {
+        console.error('Could not save apartment billing status:', error);
+        toast('حالة الشقة ما اتحفظتش. حدّث الصفحة وجرّب تاني.', 'error');
+        return false;
     }
-    body.innerHTML = residents.map(resident => {
-        const amount = getSubscriptionAmountForMonthKey(resident, subscriptionPriceSheetMonth);
-        return `<tr class="border-t border-slate-700/40">
-            <td class="px-3 py-2"><span class="font-bold">شقة ${escapeSubscriptionHtml(resident.apartmentNumber || '—')}</span><span class="text-slate-400"> · ${escapeSubscriptionHtml(resident.name || '—')}</span></td>
-            <td class="px-3 py-2 whitespace-nowrap">${formatSubscriptionAmount(amount)}</td>
-            <td class="px-3 py-2">
-                <input type="text" data-number-field min="0" step="0.01" inputmode="decimal" data-price-sheet-resident="${escapeSubscriptionHtml(resident.id)}" value="${amount}" aria-label="سعر اشتراك شقة ${escapeSubscriptionHtml(resident.apartmentNumber || '')}" data-on="input" data-action="updateSubscriptionPriceSheetSummary" class="w-full app-input border rounded-xl px-3 py-2 text-sm">
-            </td>
-        </tr>`;
-    }).join('');
-    updateSubscriptionPriceSheetSummary();
+    resident.billingStatus = nextStatus;
+    const label = nextStatus
+        ? `معلّقة من ${monthKeyToLabel(nextStatus.sinceMonth)} حتى ${monthKeyToLabel(nextStatus.reviewMonth)} · ${RESIDENT_SUSPEND_REASONS[nextStatus.reason]}`
+        : 'نشطة';
+    logAction('تغيير حالة الشقة', `${resident.name} - شقة ${resident.apartmentNumber}: ${label}`);
+    await saveWithRollback(cloneStateSnapshot());
+    return true;
 }
 
-function collectSubscriptionPriceSheetChanges() {
-    const changes = [];
-    let invalid = 0;
-    document.querySelectorAll('[data-price-sheet-resident]').forEach(node => {
-        const input = /** @type {any} */ (node);
-        const resident = state.residents.find(item => item.id === input.dataset.priceSheetResident);
-        if (!resident) return;
-        const value = Number(input.value);
-        const valid = input.value !== '' && Number.isFinite(value) && value >= 0;
-        input.classList.toggle('border-rose-500', !valid);
-        if (!valid) { invalid += 1; return; }
-        const current = getSubscriptionAmountForMonthKey(resident, subscriptionPriceSheetMonth);
-        if (Math.round(value * 100) !== Math.round(current * 100)) changes.push({ resident, monthlyAmount: value });
-    });
-    return { changes, invalid };
-}
-
-function updateSubscriptionPriceSheetSummary() {
-    const { changes, invalid } = collectSubscriptionPriceSheetChanges();
-    const summary = document.getElementById('subscriptionPriceSheetSummary');
-    const save = /** @type {HTMLButtonElement | null} */ (document.getElementById('subscriptionPriceSheetSave'));
-    if (summary) {
-        summary.textContent = invalid
-            ? 'أصلح القيم غير الصحيحة أولًا.'
-            : changes.length
-                ? `سيتم تحديث ${arabicCount(changes.length, APARTMENT_FORMS_OBLIQUE)} بدءًا من ${subscriptionPriceSheetMonthLabel(subscriptionPriceSheetMonth)}.`
-                : 'لا توجد تغييرات على الأسعار.';
-        summary.classList.toggle('text-rose-400', invalid > 0);
-        summary.classList.toggle('text-emerald-400', invalid === 0 && changes.length > 0);
-    }
-    if (save) save.disabled = invalid > 0 || changes.length === 0;
-}
-
-function applySubscriptionPriceSheetUniform() {
-    const uniform = /** @type {any} */ (document.getElementById('subscriptionPriceSheetUniform'));
-    const value = Number(uniform?.value);
-    if (uniform?.value === '' || !Number.isFinite(value) || value < 0) {
-        toast('أدخل قيمة صحيحة لتعبئة كل الشقق.', 'error');
-        return;
-    }
-    document.querySelectorAll('[data-price-sheet-resident]').forEach(node => {
-        /** @type {any} */ (node).value = String(value);
-    });
-    updateSubscriptionPriceSheetSummary();
-}
-
-async function saveSubscriptionPriceSheet(event) {
+async function saveResidentSuspend(event) {
     event.preventDefault();
     if (!requireManager()) return;
-    const monthKey = subscriptionPriceSheetMonth;
-    if (!isValidEffectiveMonth(monthKey) || monthKey < getLocalMonthKey()) {
-        toast('اختر الشهر الحالي أو شهرًا قادمًا. لا يمكن تعديل أسعار شهر سابق.', 'error');
-        return;
+    const resident = state.residents.find(item => item.id === suspendResidentId);
+    if (!resident) { toast('تعذر العثور على الشقة. أعد فتح النافذة.', 'error'); return; }
+    const since = String(/** @type {HTMLInputElement | null} */ (document.getElementById('residentSuspendSince'))?.value || '').trim();
+    const review = String(/** @type {HTMLInputElement | null} */ (document.getElementById('residentSuspendReview'))?.value || '').trim();
+    const reason = String(/** @type {HTMLSelectElement | null} */ (document.getElementById('residentSuspendReason'))?.value || '');
+    const note = String(/** @type {HTMLTextAreaElement | null} */ (document.getElementById('residentSuspendNote'))?.value || '').trim();
+    if (!isValidEffectiveMonth(since)) { toast('اختر الشهر الذي يبدأ منه التعليق.', 'error'); return; }
+    if (!isValidEffectiveMonth(review) || review <= since) { toast('حدّد شهر مراجعة بعد شهر البداية؛ ترجع الشقة نشطة فيه.', 'error'); return; }
+    if (!Object.prototype.hasOwnProperty.call(RESIDENT_SUSPEND_REASONS, reason)) { toast('اختر سبب التعليق.', 'error'); return; }
+    if (note.length > 500) { toast('الملاحظات أطول من 500 حرف.', 'error'); return; }
+    const next = normalizeBillingStatus({ status: 'suspended', sinceMonth: `${since}-01`, reviewMonth: `${review}-01`, reason, note });
+    if (!next) { toast('بيانات التعليق غير صحيحة.', 'error'); return; }
+    if (await applyResidentBillingStatusChange(resident.id, next)) {
+        closeModal('residentSuspendModal');
+        renderAll();
+        toast('تم تعليق الشقة. هترجع نشطة لوحدها في شهر المراجعة.', 'success');
     }
-    const { changes, invalid } = collectSubscriptionPriceSheetChanges();
-    if (invalid) {
-        toast('أصلح قيم الاشتراك غير الصحيحة أولًا.', 'error');
-        return;
+}
+
+async function resumeResidentSuspend() {
+    if (!requireManager()) return;
+    const resident = state.residents.find(item => item.id === suspendResidentId);
+    if (!resident) return;
+    if (await applyResidentBillingStatusChange(resident.id, null)) {
+        closeModal('residentSuspendModal');
+        renderAll();
+        toast('رجعت الشقة نشطة.', 'success');
     }
-    if (!changes.length) {
-        toast('لا توجد تغييرات على الأسعار.', 'info');
-        return;
-    }
-    for (const { resident, monthlyAmount } of changes) {
-        const rateConflict = getPriorBalanceRateConflict(resident, monthKey, monthlyAmount);
-        if (rateConflict) {
-            toast(`${resident.name} - شقة ${resident.apartmentNumber}: ${priorBalanceRateConflictMessage(rateConflict)}`, 'error');
-            return;
-        }
-    }
-    const previousState = cloneStateSnapshot();
-    const effectiveDate = monthKey + '-01';
-    changes.forEach(({ resident, monthlyAmount }) => {
-        resident.subscriptionRates = Array.isArray(resident.subscriptionRates) ? resident.subscriptionRates : [];
-        resident.subscriptionRates = resident.subscriptionRates.filter(rate => rate.effectiveMonth !== effectiveDate);
-        resident.subscriptionRates.push({ effectiveMonth: effectiveDate, monthlyAmount });
-        resident.subscriptionRates.sort((a, b) => a.effectiveMonth.localeCompare(b.effectiveMonth));
-        resident.monthlyAmount = getCurrentSubscriptionAmount(resident);
-    });
-    logAction('تحديث ورقة أسعار الاشتراك', `${monthKey}: ${arabicCountRaw(changes.length, APARTMENT_FORMS_OBLIQUE)}`);
-    if (!await saveWithRollback(previousState)) return;
-    closeModal('subscriptionPriceSheetModal');
-    toast(`تم حفظ أسعار ${subscriptionPriceSheetMonthLabel(monthKey)} لعدد ${arabicCount(changes.length, APARTMENT_FORMS_OBLIQUE)}.`, 'success');
 }
 
 async function handleResidentSubmit(e) {
@@ -1681,6 +1683,10 @@ async function handleResidentSubmit(e) {
             const previousBillingStart = r.billingStartMonth || '';
             const nextBillingStart = billingStartMonth || '';
             const subscriptionChanged = Math.round(previousAmount * 100) !== Math.round(monthlyAmount * 100);
+            if (!billingStartValue && residentNeedsBillingStartForPrice(r, getLocalMonthKey(), monthlyAmount)) {
+                suggestResidentBillingStart();
+                return;
+            }
             const rateConflict = subscriptionChanged ? getPriorBalanceRateConflict(r, getLocalMonthKey(), monthlyAmount) : null;
             if (rateConflict) {
                 toast(priorBalanceRateConflictMessage(rateConflict), 'error');
@@ -1711,6 +1717,10 @@ async function handleResidentSubmit(e) {
             targetResidentId = r.id;
         }
     } else {
+        if (!billingStartValue && monthlyAmount > 0) {
+            suggestResidentBillingStart();
+            return;
+        }
         const createdAt = new Date();
         const createdMonthKey = getLocalMonthKey(createdAt) + '-01';
         const rateMonthKey = billingStartMonth && billingStartMonth < createdMonthKey ? billingStartMonth : createdMonthKey;
