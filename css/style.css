@@ -5899,9 +5899,10 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .sheet-wrap > .sheet-table:not(.sheet-kpi) { border-collapse: collapse; }
 .sheet-wrap > .sheet-table:not(.sheet-kpi) th,
 .sheet-wrap > .sheet-table:not(.sheet-kpi) td { border: 1px solid var(--sheet-grid); }
-.sheet-wrap > .sheet-table:not(.sheet-kpi) thead th { border-bottom: 2px solid var(--accent-color); background: color-mix(in srgb, var(--accent-color) 30%, var(--bg-card)); color: var(--text-main); font-weight: var(--weight-800); text-align: center; }
-.sheet-wrap > .sheet-table:not(.sheet-kpi) tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--text-muted) 7%, transparent); }
-.sheet-wrap > .sheet-table:not(.sheet-kpi) tfoot td { border-top: 2px solid var(--accent-color); background: color-mix(in srgb, var(--accent-color) 18%, var(--bg-card)); }
+.sheet-wrap > .sheet-table:not(.sheet-kpi) thead th { border-bottom: 2px solid color-mix(in srgb, var(--text-muted) 80%, var(--bg-card)); background: color-mix(in srgb, var(--text-muted) 17%, var(--bg-card)); color: var(--text-main); font-weight: var(--weight-800); text-align: center; }
+.sheet-wrap > .sheet-table:not(.sheet-kpi) tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--text-muted) 4%, transparent); }
+.sheet-wrap > .sheet-table:not(.sheet-kpi) tfoot td { border-top: 2px solid var(--accent-color); background: color-mix(in srgb, var(--accent-color) 8%, var(--bg-card)); color: var(--text-main); }
+.sheet-wrap > .sheet-table:not(.sheet-kpi) tfoot td:first-child { color: var(--text-main); }
 .sheet-wrap > .sheet-table:not(.sheet-kpi) tbody tr:last-child td { border-bottom: 1px solid var(--sheet-grid); }
 @media screen and (max-width: 639.98px) {
     /* Stacked phone rows: no cell boxes, but a clear line between rows. */
@@ -5912,9 +5913,9 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .sheet-wrap > .master-table td { border: 0 !important; background: transparent !important; }
     .sheet-wrap > .master-table tbody tr,
     .sheet-wrap > .master-table tfoot tr { border-bottom: 1px solid var(--sheet-grid); }
-    .sheet-wrap > .master-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--text-muted) 8%, transparent); }
+    .sheet-wrap > .master-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--text-muted) 4%, transparent); }
     .sheet-wrap > .master-table td:nth-child(3) { border-top: 1px dashed var(--sheet-grid); padding-top: var(--space-20); margin-top: var(--space-20); }
-    .sheet-wrap > .master-table tfoot tr { border-top: 2px solid var(--accent-color); background: color-mix(in srgb, var(--accent-color) 18%, var(--bg-card)); }
+    .sheet-wrap > .master-table tfoot tr { border-top: 2px solid var(--accent-color); background: color-mix(in srgb, var(--accent-color) 8%, var(--bg-card)); }
 }
 @media print {
     #printableArea .sheet-wrap { border-color: #64748b; }
