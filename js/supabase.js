@@ -454,6 +454,16 @@ async function loadAssistantChatHistory() {
     return { messages: ordered, context: conversation.context || {}, cleared: Boolean(chatEpoch) && ordered.length === 0 };
 }
 
+// A clear on another device can land between the epoch read and the insert below, which would leave the new
+// message outside the current epoch: every device would then read the chat as cleared and the user's own words
+// would vanish from it. The append re-reads the epoch after writing and stamps the message again when it moved,
+// so the words stay in the chat. The limit only bounds the loop; a clear is rare and two in a row rarer.
+const ASSISTANT_EPOCH_RESTAMP_LIMIT = 3;
+
+function assistantChatEpoch(context) {
+    return context && typeof context.chat_epoch === 'string' ? context.chat_epoch : null;
+}
+
 async function appendAssistantChatMessage(senderType, body, metadata = {}) {
     if (!activeSession?.user?.id || !activeBuildingId) return false;
     const scopeKey = assistantChatScopeKey();
@@ -469,7 +479,7 @@ async function appendAssistantChatMessage(senderType, body, metadata = {}) {
         .select('id,context')
         .single();
     if (conversationError) throw conversationError;
-    const { error: messageError } = await supabaseClient
+    const insertWithEpoch = epoch => supabaseClient
         .from('assistant_messages')
         .insert({
             conversation_id: conversation.id,
@@ -479,10 +489,23 @@ async function appendAssistantChatMessage(senderType, body, metadata = {}) {
             body: String(body || '').slice(0, 12000),
             metadata: {
                 ...(metadata && typeof metadata === 'object' ? metadata : {}),
-                ...(typeof conversation.context?.chat_epoch === 'string' ? { chat_epoch: conversation.context.chat_epoch } : {})
+                ...(epoch ? { chat_epoch: epoch } : {})
             }
         });
-    if (messageError) throw messageError;
+    let epoch = assistantChatEpoch(conversation.context);
+    for (let attempt = 0; attempt < ASSISTANT_EPOCH_RESTAMP_LIMIT; attempt += 1) {
+        const { error: messageError } = await insertWithEpoch(epoch);
+        if (messageError) throw messageError;
+        const { data: latest, error: latestError } = await supabaseClient
+            .from('assistant_conversations')
+            .select('context')
+            .eq('id', conversation.id)
+            .maybeSingle();
+        if (latestError) throw latestError;
+        const current = assistantChatEpoch(latest && latest.context);
+        if (current === epoch) return true;
+        epoch = current;
+    }
     return true;
 }
 
