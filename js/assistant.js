@@ -389,11 +389,27 @@ function assistantAllowedHtmlAttribute(name, value) {
     return false;
 }
 
+// The check parses the HTML the way the browser will (inert template), so quoting tricks such as
+// <img alt='>' onerror=...> cannot hide an attribute from it. Without a DOM (unit tests) the text
+// scan below stays as the fallback, and refuses any tag whose quotes do not close before the next ">".
 function isSafeAssistantHtml(html) {
     const value = String(html || '');
     if (/\bjavascript:/i.test(value)) return false;
+    if (typeof document !== 'undefined' && document && typeof document.createElement === 'function') {
+        const template = document.createElement('template');
+        template.innerHTML = value;
+        const elements = template.content.querySelectorAll('*');
+        for (const element of elements) {
+            if (!ASSISTANT_ALLOWED_HTML_TAGS.has(element.localName)) return false;
+            for (const attribute of Array.from(element.attributes)) {
+                if (!assistantAllowedHtmlAttribute(attribute.name, attribute.value)) return false;
+            }
+        }
+        return true;
+    }
     const tags = value.match(/<\s*\/?\s*[a-z][^>]*>/gi) || [];
     for (const tag of tags) {
+        if (/["']/.test(tag.replace(/[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*')/g, '').replace(/[\w:-]+\s*=\s*[^\s"'>]+/g, ''))) return false;
         const name = (tag.match(/<\s*\/?\s*([a-z][\w-]*)/i) || [])[1];
         if (!name || !ASSISTANT_ALLOWED_HTML_TAGS.has(name.toLowerCase())) return false;
         const attributes = tag.match(/[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi) || [];

@@ -2357,6 +2357,10 @@ test('stored assistant html is checked against an allowlist, not a blacklist', (
     assert.equal(safe('<div onclick="doBadThing()">x</div>'), false);
     assert.equal(safe('<img src="./icons/assistant-abbah.webp" alt="عم عبده">'), true);
     assert.equal(safe('<p class="assistant-note">مرحبا</p>'), true);
+    // A ">" inside a quoted attribute must not hide a later attribute from the check (found by the XSS canary).
+    assert.equal(safe(`<img alt='>' src=x onerror="window.__xss=1">`), false);
+    assert.equal(safe(`<p title=">" onclick="window.__xss=2">x</p>`), false);
+    assert.equal(safe(`<img alt=">" src="./icons/assistant-abbah.webp" onerror="x()">`), false);
     const stored = vm.runInContext(`assistantStorableHtml('<img class="assistant-hero" src="icons/assistant-abbah-full.png?v=abc123" alt="">')`, context);
     assert.match(stored, /icons\/assistant-abbah-full\.webp\?v=abc123/, 'chats saved with the old PNG name now point at the WebP');
 });
