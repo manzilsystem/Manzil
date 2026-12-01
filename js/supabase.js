@@ -1573,10 +1573,11 @@ async function submitFirstOwnerPinChange(event) {
     }
     // تغيير PIN يُبطل كل جلسات المالك، بما فيها الجلسة التي أجرت التغيير. الدالة تصدر جلسة
     // جديدة بالاعتماد الجديد؛ نتبنّاها حتى يستمر التطبيق بعد أول تحديث للرمز.
-    // الدالة القديمة (قبل نشر النسخة الجديدة) ترد {ok:true} فقط: نبقي الجلسة الحالية كما كان السلوك السابق.
-    // نخرج فقط عند طلب صريح (reauth_required) أو عند فشل تبنّي جلسة وصلت فعلًا.
+    // بقاء الجلسة يتطلب جلسة جديدة وصلت فعلًا ونجح تبنّيها. الدالة القديمة (قبل نشر النسخة
+    // الجديدة) ترد {ok:true} فقط، وتحديث كلمة المرور فيها يُبطل رمز التحديث: البقاء كان يعني
+    // موتًا صامتًا للجلسة بعد نحو ساعة، لذلك نخرج برسالة واضحة كما في reauth_required.
     const sessionOffered = Boolean(data.session?.access_token && data.session?.refresh_token);
-    let renewed = !sessionOffered && data.reauth_required !== true;
+    let renewed = false;
     if (sessionOffered) {
         try {
             const result = await supabaseClient.auth.setSession({

@@ -112,8 +112,9 @@ test('when the session cannot be renewed the owner gets the clean sign-out messa
 });
 
 // Prod functions may still be the old version when this client ships: the old response is
-// just {ok:true}. The owner must stay in the app, exactly as before the credential change.
-test('an old-shape response ({ok:true}) keeps the owner inside the app', async ({ page }, testInfo) => {
+// just {ok:true}. Its admin password update revokes the owner's refresh token, so staying
+// in would mean a silent session death after ~1h. The owner gets the clean sign-out message.
+test('an old-shape response ({ok:true}) signs out with the visible message', async ({ page }, testInfo) => {
     test.skip(!enabled, 'staging-only');
     test.skip(testInfo.project.name !== 'mobile', 'mobile project only (one-time fixtures)');
     test.setTimeout(120_000);
@@ -127,7 +128,8 @@ test('an old-shape response ({ok:true}) keeps the owner inside the app', async (
     });
     await ownerLogin(page, ctx.C.phone, ctx.C.pin);
     await changePin(page, ctx.C.pin, '654321');
-    await expect(page.locator('#ownerPinChangeModal')).toBeHidden({ timeout: 30_000 });
-    await expect(page.locator('#pinLockModal')).toBeHidden({ timeout: 30_000 });
+    await expect(page.locator('#pinLockModal')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('#pinErrorMsg')).toContainText('تم تغيير PIN');
+    await expect(page.locator('#ownerPinChangeModal')).toBeHidden();
     await page.screenshot({ path: '/tmp/ui/old-shape.png' });
 });
