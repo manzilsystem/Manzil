@@ -94,7 +94,7 @@ async function runManagerTour(page) {
     steps += 4;
 
     await page.evaluate(() => switchTab('residents'));
-    await page.locator('#tab-residents button[title="تفاصيل الشقة"]').first().click();
+    await page.locator('#tab-residents button[title="ملف الشقة"]').first().click();
     await expect(page.locator('#residentProfileModal')).toBeVisible();
     await page.evaluate(() => closeModal('residentProfileModal'));
     steps += 2;

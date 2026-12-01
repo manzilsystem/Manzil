@@ -565,7 +565,6 @@ function buildResidentProfileHtml(resident) {
                         <h4 class="text-base font-black mt-1">${esc(resident.name || 'بدون اسم')}</h4>
                         <p class="text-xs text-slate-400 mt-1">${[resident.apartmentNumber ? 'شقة ' + toArabicDigits(resident.apartmentNumber) : '', resident.floor ? 'الدور ' + toArabicDigits(resident.floor) : ''].filter(Boolean).map(esc).join(' · ') || '—'}</p>
                     </div>
-                    ${phone ? `<a href="tel:${esc(phone)}" class="inline-flex items-center justify-center gap-2 min-h-11 px-3 rounded-xl bg-indigo-600/15 border border-indigo-500/25 text-indigo-300 text-xs font-bold shrink-0"><i class="fa-solid fa-phone"></i> اتصال</a>` : ''}
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <div class="bg-slate-900/30 rounded-xl p-3 min-w-0">
@@ -642,6 +641,7 @@ function buildResidentProfileHtml(resident) {
                 <button type="button" data-on="click" data-action="openAdjustmentFromProfile" data-args='[${residentArg}]' class="min-h-11 bg-amber-600/15 border border-amber-500/30 text-amber-300 rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-percent ml-1"></i> إعفاء أو تخفيض أو تسوية</button>
                 <button type="button" data-on="click" data-action="openResidentStatementFromProfile" data-args='[${residentArg}]' class="min-h-11 app-input border rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-file-invoice ml-1"></i> كشف حساب</button>
                 <button type="button" data-on="click" data-action="openSubscriptionRatesFromProfile" data-args='[${residentArg}]' class="min-h-11 app-input border rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-clock-rotate-left ml-1"></i> إدارة سجل الاشتراك</button>
+                ${phone ? `<a href="tel:${esc(phone)}" class="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-3 rounded-xl bg-indigo-600/15 border border-indigo-500/25 text-indigo-300 text-xs font-bold"><i class="fa-solid fa-phone ml-1"></i> اتصال</a>` : ''}
                 ${phone && debt.totalDebt > 0 ? `<button type="button" data-on="click" data-action="sendWhatsAppReminderFromProfile" data-args='[${residentArg}]' class="min-h-11 bg-emerald-600/15 border border-emerald-500/30 text-emerald-400 rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1"></i> تذكير بالمتأخرات</button>` : ''}
                 ${currentReceipt && phone ? `<button type="button" data-on="click" data-action="sendIncomeReceiptOnWhatsApp" data-args='[${esc(JSON.stringify(String(currentReceipt.id)))}]' class="min-h-11 bg-emerald-600/15 border border-emerald-500/30 text-emerald-400 rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1"></i> إيصال السداد واتساب</button>` : ''}
             </section>

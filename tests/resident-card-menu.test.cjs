@@ -60,14 +60,16 @@ test('every apartment card carries one menu trigger instead of a row of icons', 
     assert.doesNotMatch(html, /class="flex gap-1 shrink-0 mr-auto"/);
 });
 
-test('the card footer shows three controls: تسجيل دفع، اتصال، تفاصيل', () => {
+test('the card footer shows two controls: تسجيل دفع and ملف الشقة', () => {
     const html = renderCard();
     const visible = visiblePart(html);
     assert.match(visible, /<div class="resident-card-actions">/);
     assert.match(visible, /data-action="quickPayResident"[\s\S]*?تسجيل دفع/);
-    assert.match(visible, /href="tel:01012345678"[\s\S]*?اتصال/);
-    assert.match(visible, /data-action="openResidentProfile"[^>]*title="تفاصيل الشقة"[\s\S]*?تفاصيل/);
-    assert.equal((visible.match(/class="resident-card-action /g) || []).length, 3);
+    assert.match(visible, /data-action="openResidentProfile"[^>]*title="ملف الشقة"[\s\S]*?ملف الشقة/);
+    assert.equal((visible.match(/class="resident-card-action /g) || []).length, 2);
+    // Calling moved into the apartment's تفاصيل page; the original link stays in the DOM.
+    assert.doesNotMatch(visible, /href="tel:/);
+    assert.match(hiddenPart(html), /href="tel:01012345678"/);
     assert.doesNotMatch(visible, /data-action="sendWhatsAppReminder"/);
     assert.doesNotMatch(visible, /data-action="sendIncomeReceiptOnWhatsApp"/);
     assert.doesNotMatch(visible, /data-action="deleteResident"/);
@@ -97,11 +99,11 @@ test('the menu holds the card own controls, in order, with their labels', () => 
     assert.match(hidden, /data-args='\["resident-1"\]'/);
 });
 
-test('an apartment without a phone shows two controls and still opens its menu', () => {
+test('an apartment without a phone keeps the same two controls and its menu', () => {
     const html = renderCard({ phone: '' });
     const visible = visiblePart(html);
     assert.equal((visible.match(/class="resident-card-action /g) || []).length, 2);
-    assert.doesNotMatch(visible, /href="tel:/);
+    assert.doesNotMatch(html, /href="tel:/);
     assert.match(hiddenPart(html), /data-menu-label="تعديل"/);
 });
 
@@ -110,6 +112,7 @@ test('تفاصيل carries the WhatsApp actions the card used to show', () => {
     const profile = crudSource.slice(profileStart, crudSource.indexOf('function openResidentProfile(', profileStart));
     assert.match(profile, /data-action="sendWhatsAppReminderFromProfile"/);
     assert.match(profile, /data-action="sendIncomeReceiptOnWhatsApp"/);
+    assert.match(profile, /href="tel:\$\{esc\(phone\)\}"/);
 });
 
 test('the menu is a popover: no cancel row, Escape and an outside click close it, focus returns', () => {
