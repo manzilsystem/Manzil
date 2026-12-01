@@ -231,6 +231,8 @@ test('period comparison renders a comparison table when a mode is selected', asy
     await openReportPanel(page, 'period');
     await page.evaluate(() => { const t = document.querySelector('#periodReportFrom')?.closest('.report-toolbar'); t?.classList.add('is-open'); });
     await page.locator('#periodReportComparison').selectOption('previous_year');
+    // The comparison year needs real movements, otherwise the report says there is nothing to compare with.
+    await page.evaluate(() => { state.income.push({ id: 'cmp1', residentId: state.residents[0].id, month: 'يناير 2023', amount: 100, purposeCode: 'subscription', paymentMethod: 'cash', date: '2023-01-05T12:00:00' }); });
     await previewPeriod(page, 'يناير 2024', 'فبراير 2024');
     await expect(page.locator('.report-comparison-table')).toBeVisible();
     await expect(page.locator('.report-comparison-block')).toContainText('مقارنة الفترات');

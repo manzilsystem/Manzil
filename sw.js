@@ -1,4 +1,8 @@
-const CACHE_NAME = 'manzil-9f047f07e8';
+<<<<<<< HEAD
+const CACHE_NAME = 'manzil-7bca6b2b0f';
+=======
+const CACHE_NAME = 'manzil-912550a819';
+>>>>>>> d2eb190 (fix(reports): accuracy check reruns, unified calculation window for forecast and variance, zero-total dashes, annual/curve counts, period comparison empty state)
 const APP_CACHE_PREFIX = 'manzil-';
 const APP_SHELL = [
     './',
@@ -18,18 +22,30 @@ const APP_SHELL = [
     './vendor/supabase.js?v=8816af04d9',
     './css/style.css?v=f7553b14b2',
     './js/sw-register.js?v=466a0c8166',
-    './js/telemetry.js?v=manzil-9f047f07e8',
+<<<<<<< HEAD
+    './js/telemetry.js?v=manzil-7bca6b2b0f',
+=======
+    './js/telemetry.js?v=manzil-7bca6b2b0f',
+>>>>>>> d2eb190 (fix(reports): accuracy check reruns, unified calculation window for forecast and variance, zero-total dashes, annual/curve counts, period comparison empty state)
     './js/state.js?v=9f403cf3cf',
     './js/access.js?v=3e8d9e2a36',
     './js/push.js?v=6aa1f4ed63',
-    './js/render.js?v=dc9c584b9c',
+<<<<<<< HEAD
+    './js/render.js?v=79a89ea4a1',
+=======
+    './js/render.js?v=79a89ea4a1',
+>>>>>>> d2eb190 (fix(reports): accuracy check reruns, unified calculation window for forecast and variance, zero-total dashes, annual/curve counts, period comparison empty state)
     './js/crud.js?v=104f270a75',
     './js/notices.js?v=eda0c2fb5b',
-    './js/reports.js?v=97e6c503d6',
+    './js/reports.js?v=b8f847bcaa',
     './js/settings.js?v=66b7853824',
     './js/supabase.js?v=68fba03b45',
     './js/cashbox.js?v=e0392114d0',
-    './js/subscription-rates.js?v=manzil-9f047f07e8',
+<<<<<<< HEAD
+    './js/subscription-rates.js?v=manzil-7bca6b2b0f',
+=======
+    './js/subscription-rates.js?v=manzil-7bca6b2b0f',
+>>>>>>> d2eb190 (fix(reports): accuracy check reruns, unified calculation window for forecast and variance, zero-total dashes, annual/curve counts, period comparison empty state)
     './js/app.js?v=e6324a39d8',
     './js/monthly-close.js?v=39d91bd511',
     './js/backup.js?v=e8558f8fd2',

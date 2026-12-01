@@ -254,3 +254,11 @@ test('adjustments filters populate from the shared month list and keep the selec
     api.populateAdjustmentsReportFilters(['أكتوبر 2023', 'يناير 2024', 'فبراير 2024', 'مارس 2024'], 'مارس 2024');
     assert.equal(elements.adjustmentsReportFrom.value, 'أكتوبر 2023');
 });
+
+test('adjustments report on an empty selection shows a dash for percentages and names waivers in the empty message', () => {
+    const { api } = loadReports();
+    const report = api.buildAdjustmentsReport('يناير 2024', 'يناير 2024', 'r2', 'discount');
+    const out = api.renderAdjustmentsReportHtml(report);
+    assert.doesNotMatch(out, /100%|١٠٠%/, 'a zero total is never 100%');
+    assert.match(out, /إعفاءات أو تخفيضات/);
+});

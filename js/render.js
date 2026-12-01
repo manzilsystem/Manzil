@@ -67,6 +67,8 @@ function renderAll() {
     if (typeof invalidateAnnualSummaryIfStale === 'function') invalidateAnnualSummaryIfStale();
     if (typeof invalidateCashForecastIfStale === 'function') invalidateCashForecastIfStale();
     syncReportNavStatus();
+    // The accuracy check reads state, so it re-runs whenever data loads or changes (not only at startup).
+    if (typeof runReportQualityCheck === 'function') runReportQualityCheck();
     renderCashbox();
     if (typeof renderManagerNotifications === 'function') renderManagerNotifications();
     if (typeof syncAssistantFab === 'function') syncAssistantFab();

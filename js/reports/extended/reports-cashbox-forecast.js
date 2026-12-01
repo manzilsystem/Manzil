@@ -150,9 +150,11 @@ function buildCashboxForecastReport(horizon = 3, now = null) {
     const expenseForKey = key => expenses
         .filter(expense => monthLabelToKey(expense.month) === key && reportCashAccountMatches(expense, 'main'))
         .reduce((sum, expense) => sum + toCents(expense.amount), 0);
+    // One accounting window shared with the expense variance report: from the first month with any movement
+    // (never more than the lookback), months inside it with no expense count as zero, months before it not at all.
+    const accountingWindow = getReportActivityWindow(currentKey, CASH_FORECAST_BASELINE_MONTHS);
     const baseline = [];
-    for (let offset = -CASH_FORECAST_BASELINE_MONTHS; offset < 0; offset += 1) {
-        const key = cashForecastShiftKey(currentKey, offset);
+    for (const key of accountingWindow.keys) {
         const dueCents = dueForKey(key);
         const paidCents = paidForKey(key);
         baseline.push({
@@ -168,7 +170,13 @@ function buildCashboxForecastReport(horizon = 3, now = null) {
     const avgRate = judged.length
         ? judged.reduce((sum, row) => sum + (row.rate || 0), 0) / judged.length
         : null;
-    const avgExpenseCents = Math.round(baseline.reduce((sum, row) => sum + row.expenseCents, 0) / baseline.length);
+    const baselineExpenseTotalCents = baseline.reduce((sum, row) => sum + row.expenseCents, 0);
+    const avgExpenseCents = baseline.length ? Math.round(baselineExpenseTotalCents / baseline.length) : 0;
+    // Lumpy spending: one month carries most of the window's expenses, so a smooth average would look more certain than it is.
+    const peakExpenseCents = baseline.reduce((max, row) => Math.max(max, row.expenseCents), 0);
+    const lumpyExpense = baseline.length > 1 && baselineExpenseTotalCents > 0 && peakExpenseCents / baselineExpenseTotalCents > 0.6
+        ? { sharePct: Math.round((peakExpenseCents / baselineExpenseTotalCents) * 100), months: baseline.length }
+        : null;
     const startBalanceCents = cashForecastStartBalanceCents();
     // The collection rate above stays the building-wide metric. Only part of the subscription cash lands in the
     // MAIN cashbox, so the projected inflow is scaled by the main-box share over the same lookback months.
@@ -212,6 +220,9 @@ function buildCashboxForecastReport(horizon = 3, now = null) {
     return {
         horizon: months,
         baseline,
+        accountingWindow,
+        lumpyExpense,
+        baselineExpenseTotalCents,
         baselineMonths: judged.length,
         avgRate,
         mainCashShare,
@@ -257,8 +268,13 @@ function renderCashboxForecastHtml(report) {
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('توقعات الخزنة · ' + (state.buildingName || 'العمارة'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('cashForecast') : ''),
-            'أفق ' + fmtNum(report.horizon) + ' أشهر • خط الأساس ' + fmtNum(report.baselineMonths) + ' من ' + fmtNum(CASH_FORECAST_BASELINE_MONTHS) + ' أشهر مغلقة'
+            'أفق ' + fmtNum(report.horizon) + ' أشهر • نافذة الحساب ' + esc(reportWindowLabel(report.accountingWindow)) + ' (' + fmtNum(report.baseline.length) + ' شهر)',
+            'متوسط التحصيل ' + (report.avgRate === null ? '—' : fmtNum(Math.round(report.avgRate * 100)) + '%') + ' على ' + fmtNum(report.baselineMonths) +
+                ' شهر فيها مستحقات • متوسط المصروف ' + fmtMoney(report.avgExpenseCents / 100) + ' في الشهر على ' + fmtNum(report.baseline.length) + ' شهر'
         ]),
+        report.lumpyExpense
+            ? '<div class="report-note report-note-warning" role="note">المصروف مش منتظم: شهر واحد فيه ' + fmtNum(report.lumpyExpense.sharePct) + '% من مصروفات النافذة، فالتوقع مبني على متوسط ' + fmtNum(report.lumpyExpense.months) + ' شهر ومش مؤشر ثابت. اعتبره تقدير تقريبي.</div>'
+            : '',
         report.firstDeficitLabel
             ? '<div class="report-note report-note-warning" role="alert">تنبيه: الخزنة تدخل في عجز متوقع ابتداءً من ' + esc(report.firstDeficitLabel) + ' إذا استمر التحصيل والصرف عند المتوسط الحالي.</div>'
             : '',
@@ -275,7 +291,7 @@ function renderCashboxForecastHtml(report) {
                 { label: 'رصيد الخزنة الآن', cents: report.startBalanceCents }
             ]
         }),
-        renderSheetBlock('خط الأساس - آخر ' + fmtNum(CASH_FORECAST_BASELINE_MONTHS) + ' أشهر مغلقة', ['الشهر', 'المستحق', 'المحصّل', 'نسبة التحصيل', 'المصروفات'], baselineRows, {
+        renderSheetBlock('خط الأساس - نافذة الحساب', ['الشهر', 'المستحق', 'المحصّل', 'نسبة التحصيل', 'المصروفات'], baselineRows, {
             empty: 'لا توجد أشهر مغلقة بعد.',
             numeric: [1, 2, 3, 4], tableClass: 'statement-table'
         }),
@@ -291,8 +307,8 @@ function renderCashboxForecastEmptyHtml(report) {
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('توقعات الخزنة · ' + (state.buildingName || 'العمارة'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('cashForecast') : ''),'لا توجد قاعدة بيانات كافية']),
-        '<div class="report-empty-state">لا توجد أشهر مغلقة فيها مستحقات خلال آخر ' + fmtNum(CASH_FORECAST_BASELINE_MONTHS) + ' أشهر، فلا يمكن حساب متوسط نسبة التحصيل. سجّل الاشتراكات والتحصيلات أولًا، ثم أعد المعاينة — التقرير لا يخمن نسبة من عنده.</div>',
-        renderSheetBlock('خط الأساس - آخر ' + fmtNum(CASH_FORECAST_BASELINE_MONTHS) + ' أشهر مغلقة', ['الشهر', 'المستحق', 'المحصّل', 'نسبة التحصيل', 'المصروفات'],
+        '<div class="report-empty-state">لا توجد أشهر مغلقة فيها مستحقات داخل نافذة الحساب (أول شهر فيه حركة حتى الشهر السابق للحالي، بحد أقصى ' + fmtNum(CASH_FORECAST_BASELINE_MONTHS) + ' أشهر)، فلا يمكن حساب متوسط نسبة التحصيل. سجّل الاشتراكات والتحصيلات أولًا، ثم أعد المعاينة — التقرير لا يخمن نسبة من عنده.</div>',
+        renderSheetBlock('خط الأساس - نافذة الحساب', ['الشهر', 'المستحق', 'المحصّل', 'نسبة التحصيل', 'المصروفات'],
             report.baseline.map(row => [
                 esc(row.label),
                 fmtMoney(row.dueCents / 100),
@@ -362,7 +378,7 @@ function printCashForecastReport() {
     if (!report) return;
     if (typeof printInsightsReport === 'function') {
         printInsightsReport('print-cash-forecast', 'توقعات الخزنة',
-            'أفق ' + fmtNum(report.horizon) + ' أشهر • خط الأساس ' + fmtNum(report.baselineMonths) + ' أشهر');
+            'أفق ' + fmtNum(report.horizon) + ' أشهر • نافذة الحساب ' + reportWindowLabel(report.accountingWindow) + ' (' + fmtNum(report.baseline.length) + ' شهر) • متوسط المصروف ' + fmtMoney(report.avgExpenseCents / 100));
     }
 }
 

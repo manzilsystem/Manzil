@@ -291,3 +291,13 @@ test('without an explicit now the app clock clamps the range end', () => {
     const report = api.buildCollectionCurveReport('يناير 2024', 'يونيو 2024');
     assert.equal(report.rows.length, 3, 'getCurrentMonth مارس 2024: يناير إلى مارس');
 });
+
+test('collection curve header states the real period month count', () => {
+    const { api } = loadCurve();
+    const report = api.buildCollectionCurveReport('يناير 2024', 'فبراير 2024', new Date('2024-03-10T12:00:00'));
+    assert.equal(report.periodMonths, 2);
+    assert.match(api.renderCollectionCurveHtml(report), /2 شهر/);
+    const longer = api.buildCollectionCurveReport('يناير 2024', 'يونيو 2024', new Date('2024-07-10T12:00:00'));
+    assert.equal(longer.periodMonths, 6);
+    assert.match(api.renderCollectionCurveHtml(longer), /6 شهر/, 'a 6-month period never reads as 3 months');
+});

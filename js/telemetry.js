@@ -1,5 +1,9 @@
 (() => {
-    const RELEASE = 'manzil-9f047f07e8';
+<<<<<<< HEAD
+    const RELEASE = 'manzil-7bca6b2b0f';
+=======
+    const RELEASE = 'manzil-912550a819';
+>>>>>>> d2eb190 (fix(reports): accuracy check reruns, unified calculation window for forecast and variance, zero-total dashes, annual/curve counts, period comparison empty state)
     // Modules that are loaded on demand read the release from here so their URL
     // matches the pre-cached entry instead of missing the cache and re-downloading.
     window.MANZIL_RELEASE = RELEASE;

@@ -114,8 +114,8 @@ function annualSummaryCurrentKey(now) {
 }
 
 /**
- * يبني ملخص السنة شهرًا بشهر. الأشهر التي لم تحل بعد تظهر بشرطات
- * ولا تدخل المتوسطات ولا نسبة التحصيل.
+ * يبني ملخص السنة شهرًا بشهر. الأشهر التي لم تحل بعد، والأشهر التي لم تشهد أي حركة،
+ * تظهر بشرطات ولا تدخل المتوسطات ولا نسبة التحصيل ولا عدد الأشهر المحسوبة.
  * @param {string} [year] السنة المطلوبة أو فارغة للسنة الحالية
  * @param {Date} [now] مرجع «اليوم» لقابلية الاختبار
  */
@@ -171,6 +171,8 @@ function buildAnnualSummaryReport(year = '', now = null) {
             key,
             label: monthLabel,
             future: false,
+            // A past month with no dues, no payments and no expenses had no activity: shown as dashes, not counted.
+            idle: dueCents === 0 && paidCents === 0 && expenseCents === 0,
             dueCents,
             paidCents,
             priorCents,
@@ -181,7 +183,8 @@ function buildAnnualSummaryReport(year = '', now = null) {
             outstandingCents
         });
     }
-    const past = rows.filter(row => !row.future);
+    const past = rows.filter(row => !row.future && !row.idle);
+    const idleCount = rows.filter(row => !row.future && row.idle).length;
     const totals = past.reduce((acc, row) => {
         acc.dueCents += row.dueCents;
         acc.paidCents += row.paidCents;
@@ -196,7 +199,7 @@ function buildAnnualSummaryReport(year = '', now = null) {
     const avgPct = judged.length
         ? Math.round(judged.reduce((sum, row) => sum + (row.pct || 0), 0) / judged.length)
         : null;
-    return { year: targetYear, rows, totals, avgPct, monthCount: past.length };
+    return { year: targetYear, rows, totals, avgPct, monthCount: past.length, idleCount };
 }
 
 function annualSummaryStatItems(report) {
@@ -214,7 +217,7 @@ function annualSummaryStatItems(report) {
 function renderAnnualSummaryHtml(report) {
     const stats = renderReportStatTiles(annualSummaryStatItems(report), true);
     const money = cents => fmtMoney(cents / 100);
-    const rows = report.rows.map(row => row.future
+    const rows = report.rows.map(row => (row.future || row.idle)
         ? [esc(displayMonth(row.label)), '—', '—', '—', '—', '—', '—', '—', '—']
         : [
             esc(displayMonth(row.label)),
@@ -236,7 +239,7 @@ function renderAnnualSummaryHtml(report) {
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('الملخص السنوي ' + esc(displayMonth(report.year)) + ' · ' + (state.buildingName || 'العمارة'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('annualSummary') : ''),
-            fmtNum(report.monthCount) + ' شهر محسوب • متوسط التحصيل ' + (report.avgPct === null ? '—' : fmtNum(report.avgPct) + '%')
+            fmtNum(report.monthCount) + ' شهر محسوب' + (report.idleCount ? ' • ' + fmtNum(report.idleCount) + ' شهر بلا حركة (بشرطات)' : '') + ' • متوسط التحصيل ' + (report.avgPct === null ? '—' : fmtNum(report.avgPct) + '%')
         ]),
         stats,
         renderSheetBlock('السنة شهرًا بشهر', ['الشهر', 'المستحق', 'الاشتراكات المسدّدة', 'رصيد سابق محتسب', 'إجمالي المسدّد', 'نسبة التحصيل', 'المصروفات', 'المسدّد − مصروفات', 'المتبقي'], rows, {

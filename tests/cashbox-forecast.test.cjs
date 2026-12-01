@@ -43,7 +43,7 @@ function load() {
     };
     const api = vm.runInNewContext(
         `${stateSource}\n${reportsSource}\n${extendedSource}\n${insightsSource}\n${forecastSource}\n({
-            state, monthLabelToKey, monthKeyToLabel, buildCashboxForecastReport
+            state, monthLabelToKey, monthKeyToLabel, buildCashboxForecastReport, getReportActivityWindow, reportWindowLabel, buildExpenseVarianceReport
         })`,
         sandbox,
         { filename: 'cashbox-forecast.js' }
@@ -60,6 +60,8 @@ function seedTwoResidents(state) {
     state.expenses = [];
     state.adjustments = [];
     state.cashAccountBalances = { main: 0, development: 0, emergency: 0 };
+    // An old non-subscription movement opens the accounting window early, so the full 6-month lookback applies.
+    state.income = [{ id: 'old0', residentId: 'r1', month: 'يناير 2020', amount: 1, purposeCode: 'other', paymentMethod: 'cash', date: '2020-01-05' }];
 }
 
 function subscription(id, month, amount) {
@@ -171,8 +173,9 @@ test('without any judged month the report never guesses a rate', () => {
     assert.equal(report.baselineMonths, 0);
     assert.equal(report.avgRate, null);
     assert.equal(report.projections[0].expectedPaidCents, 0, 'no guessed collection');
-    assert.equal(report.avgExpenseCents, 2000);
-    assert.equal(report.endBalanceCents, 60000 - 3 * 2000, 'balance only drains by average expenses');
+    assert.equal(report.accountingWindow.months, 5, 'window starts at the first month with movement (January)');
+    assert.equal(report.avgExpenseCents, 2400, '120 over 5 window months');
+    assert.equal(report.endBalanceCents, 60000 - 3 * 2400, 'balance only drains by average expenses');
 });
 
 test('horizon honors 3 or 6 months and falls back to 3', () => {
@@ -191,4 +194,44 @@ test('baseline and projections roll over the year boundary', () => {
     assert.equal(report.baseline[5].key, '2026-12-01');
     assert.equal(report.projections[0].key, '2027-02-01');
     assert.equal(report.projections[0].label, 'فبراير 2027');
+});
+
+test('unified window: 2 operating months out of 6 divide by 2, not 6, and the window text and lumpy warning say so', () => {
+    const { api } = load();
+    api.state.residents = [];
+    api.state.adjustments = [];
+    api.state.cashAccountBalances = { main: 15000, development: 0, emergency: 0 };
+    // First movement in October (non-subscription income), one 2,200 expense in November; current month is December.
+    api.state.income = [{ id: 'o1', residentId: '', month: 'أكتوبر 2026', amount: 1, purposeCode: 'other', paymentMethod: 'cash', date: '2026-10-05' }];
+    api.state.expenses = [{ id: 'e1', month: 'نوفمبر 2026', title: 'صيانة', amount: 2200, category: 'صيانة' }];
+    const report = api.buildCashboxForecastReport(3, new Date(2026, 11, 1));
+    assert.equal(report.accountingWindow.months, 2);
+    assert.equal(report.accountingWindow.startKey, '2026-10-01');
+    assert.equal(report.accountingWindow.endKey, '2026-11-01');
+    assert.equal(report.avgExpenseCents, 110000, '2,200 over 2 window months, not over 6');
+    assert.equal(report.endBalanceCents, 1500000 - 3 * 110000);
+    assert.ok(report.lumpyExpense, 'one month holds 100% of the expenses');
+    assert.equal(report.lumpyExpense.sharePct, 100);
+    const win = api.getReportActivityWindow('2026-12-01', 6);
+    assert.equal(win.months, 2);
+    const empty = api.getReportActivityWindow('2026-09-01', 6);
+    assert.equal(empty.months, 0, 'no activity before the end month: no window');
+});
+
+test('unified window: the expense variance baseline uses the same window and divisor', () => {
+    const { api } = load();
+    api.state.residents = [];
+    api.state.adjustments = [];
+    api.state.income = [{ id: 'o1', residentId: '', month: 'أكتوبر 2026', amount: 1, purposeCode: 'other', paymentMethod: 'cash', date: '2026-10-05' }];
+    api.state.expenses = [
+        { id: 'e1', month: 'نوفمبر 2026', title: 'صيانة', amount: 2200, category: 'صيانة' },
+        { id: 'e2', month: 'ديسمبر 2026', title: 'صيانة', amount: 1000, category: 'صيانة' }
+    ];
+    const report = api.buildExpenseVarianceReport('ديسمبر 2026');
+    assert.equal(report.baselineMonths, 2);
+    assert.equal(report.totals.baselineAvgCents, 110000, 'average of the 2 window months, not 2,200 / 6');
+    assert.ok(report.lumpyExpense);
+    const none = api.buildExpenseVarianceReport('أكتوبر 2026');
+    assert.equal(none.baselineMonths, 0, 'nothing before the first movement: no baseline');
+    assert.equal(none.totals.baselineAvgCents, 0);
 });
