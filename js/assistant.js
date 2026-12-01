@@ -498,10 +498,6 @@ function buildAssistantFollowUps(answerId, period, customQueries = null) {
     });
 }
 
-function assistantFollowUpsHtml(answerId, period, customQueries = null) {
-    return '';
-}
-
 function getAssistantMonthNames() {
     return Array.isArray(monthsNames) && monthsNames.length === 12 ? monthsNames : ASSISTANT_MONTHS;
 }
@@ -1193,16 +1189,6 @@ function detectAssistantIntent(normalized, hasResident) {
     if (/(تقرير|تقارير|طباعه|تصدير|كشف)/.test(normalized)) return 'reports';
     if (/(عماره|مبني|مدير|شقق|سكان|وحدات|اسم|بيانات)/.test(normalized)) return 'building';
     return 'unknown';
-}
-
-function detectAssistantCompoundIntent(normalized) {
-    const domains = [
-        /(?:تحصيل|تحصيلات|ايراد|دخل|وارد|مدفوع|متحصل|المتحصلات|اللي اتجمع)/.test(normalized),
-        /(?:مصروف|مصاريف|صرف|منصرف|اتصرف)/.test(normalized),
-        /(?:متاخر|متاخرات|مستحق|مديون|غير مدفوع|مش سدد|عليه فلوس)/.test(normalized),
-        /(?:خزنه|صندوق|رصيد|سيوله)/.test(normalized)
-    ];
-    return domains.filter(Boolean).length >= 2 ? 'executive' : null;
 }
 
 /** Egyptian month count: شهر، شهرين، 3 شهور (3 to 10), 11 شهر. */

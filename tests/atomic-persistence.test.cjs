@@ -49,7 +49,7 @@ test('client uses one idempotent RPC instead of multi-request full-table reconci
 });
 
 test('audit history cannot be cleared from the UI and paid apartments cannot be deleted', () => {
-    assert.match(stateSource, /سجل التدقيق محفوظ للمراجعة ولا يمكن مسحه/);
+    assert.doesNotMatch(stateSource, /clearAuditLog/);
     const crudSource = fs.readFileSync(path.join(root, 'js', 'crud.js'), 'utf8');
     assert.match(crudSource, /لا يمكن حذف شقة لها تحصيلات مسجلة/);
     assert.match(crudSource, /state\.income\.some\(payment => payment\.residentId === id\)/);
