@@ -1723,6 +1723,10 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 #pinLockModal .auth-help-note,
 #pinLockModal .auth-security-note { color:var(--auth-ink-faint); }
 #pinLockModal .auth-owner-help summary { color:var(--auth-ink-help); }
+/* The lock screen keeps its own dark palette in every theme; the global [data-theme]
+   slate-400/500 remap (meant for light surfaces) would dim this chevron on the dark
+   panel - measured 2.85:1 in the light theme. Pin it to the auth palette. */
+#pinLockModal .text-slate-400 { color:var(--auth-ink-subtle) !important; }
 #pinLockModal .auth-security-note { border-top:1px solid rgba(152,180,185,.15);padding-top:var(--space-80); }
 @media (max-width:700px) {
   #pinLockModal { padding:var(--space-35); }
