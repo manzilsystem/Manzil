@@ -53,6 +53,8 @@ BEGIN
     IF public.owner_pin_repair_acquire(u, 2) THEN RAISE EXCEPTION 'lease for a stale version must be refused'; END IF;
     IF NOT public.owner_pin_repair_acquire(u, 3) THEN RAISE EXCEPTION 'first lease must be granted'; END IF;
     IF public.owner_pin_repair_acquire(u, 3) THEN RAISE EXCEPTION 'second lease must be refused while held'; END IF;
+    PERFORM public.owner_pin_repair_release(u, 3);
+    IF NOT public.owner_pin_repair_acquire(u, 3) THEN RAISE EXCEPTION 'a released lease must be reusable'; END IF;
     UPDATE private.owner_pin_credentials SET repair_lease_until = now() - interval '1 second' WHERE user_id = u;
     IF NOT public.owner_pin_repair_acquire(u, 3) THEN RAISE EXCEPTION 'expired lease must be reusable'; END IF;
 
@@ -96,7 +98,8 @@ BEGIN
            OR has_function_privilege(r, 'public.owner_pin_credential_create(uuid,text,text,integer)', 'EXECUTE')
            OR has_function_privilege(r, 'public.owner_pin_credential_reset(uuid,text,text,integer)', 'EXECUTE')
            OR has_function_privilege(r, 'public.owner_pin_credential_change(uuid,text,text,integer,bigint)', 'EXECUTE')
-           OR has_function_privilege(r, 'public.owner_pin_repair_acquire(uuid,bigint)', 'EXECUTE') THEN
+           OR has_function_privilege(r, 'public.owner_pin_repair_acquire(uuid,bigint)', 'EXECUTE')
+           OR has_function_privilege(r, 'public.owner_pin_repair_release(uuid,bigint)', 'EXECUTE') THEN
             RAISE EXCEPTION '% must not execute owner PIN credential functions', r;
         END IF;
         IF has_table_privilege(r, 'private.owner_pin_credentials', 'SELECT') THEN

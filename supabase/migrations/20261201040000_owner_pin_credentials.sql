@@ -139,12 +139,24 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.owner_pin_repair_release(p_user_id uuid, p_version bigint)
+RETURNS void
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog, private, public
+AS $function$
+    UPDATE private.owner_pin_credentials SET repair_lease_until = NULL
+    WHERE user_id = p_user_id AND version = p_version;
+$function$;
+
 REVOKE ALL ON FUNCTION public.owner_pin_credential_get(uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.owner_pin_credential_create(uuid, text, text, integer) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.owner_pin_credential_reset(uuid, text, text, integer) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.owner_pin_credential_change(uuid, text, text, integer, bigint) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.owner_pin_repair_acquire(uuid, bigint) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.owner_pin_repair_acquire(uuid, bigint) TO service_role;
+REVOKE ALL ON FUNCTION public.owner_pin_repair_release(uuid, bigint) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.owner_pin_repair_release(uuid, bigint) TO service_role;
 GRANT EXECUTE ON FUNCTION public.owner_pin_credential_get(uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.owner_pin_credential_create(uuid, text, text, integer) TO service_role;
 GRANT EXECUTE ON FUNCTION public.owner_pin_credential_reset(uuid, text, text, integer) TO service_role;

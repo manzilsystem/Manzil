@@ -29,6 +29,8 @@ export interface Backend {
   changeCredential(userId: string, expectedVersion: number | null, hash: HashRecord): Promise<number | null>
   /** Short lease so only one login at a time repairs the Auth password of a user at a version. */
   acquireRepair(userId: string, version: number): Promise<boolean>
+  /** Frees the lease as soon as the holder is done (it also expires on its own). */
+  releaseRepair(userId: string, version: number): Promise<void>
   signIn(email: string, password: string): Promise<SignInResult>
   /** Test hook: wait between sign-in polls while another login repairs. */
   sleep?(ms: number): Promise<void>
@@ -135,8 +137,12 @@ export async function loginOwner(
           // The PUT revokes refresh tokens, so only the lease holder performs it. Others
           // wait for the holder and sign in with the repaired password.
           if (await b.acquireRepair(userId, row.version)) {
-            if (!(await b.setAuthPassword(userId, derived))) return { kind: 'unavailable', reason: 'auth_repair_failed' }
-            result = await b.signIn(email, derived)
+            try {
+              if (!(await b.setAuthPassword(userId, derived))) return { kind: 'unavailable', reason: 'auth_repair_failed' }
+              result = await b.signIn(email, derived)
+            } finally {
+              try { await b.releaseRepair(userId, row.version) } catch (error) { console.error('owner repair lease release failed (expires on its own):', error) }
+            }
           } else {
             const wait = b.sleep ?? ((ms: number) => new Promise<void>(r => setTimeout(r, ms)))
             for (let i = 0; i < 6 && !result.ok; i++) {
@@ -286,6 +292,7 @@ export function fetchBackend(supabaseUrl: string, serviceRoleKey: string, publis
       versionOf(await rpc('owner_pin_credential_change', { ...hashArgs(userId, h), p_expected_version: expected })),
     acquireRepair: async (userId, version) =>
       (await rpc('owner_pin_repair_acquire', { p_user_id: userId, p_version: version })) === true,
+    releaseRepair: async (userId, version) => { await rpc('owner_pin_repair_release', { p_user_id: userId, p_version: version }) },
     signIn: async (email, password) => {
       const response = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
         method: 'POST', headers: { apikey: publishableKey, 'Content-Type': 'application/json' },

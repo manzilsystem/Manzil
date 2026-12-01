@@ -95,6 +95,7 @@ function fake(init: { authPassword: string; row?: (HashRecord & { version: numbe
       if (won) st.lease = version
       await leave('acquire'); return won
     },
+    async releaseRepair() { await enter('release'); st.lease = null },
     async sleep() { await Promise.resolve() },
     async signIn(_e, password) {
       await enter('signin')
@@ -298,4 +299,22 @@ Deno.test('an expired or lost lease holder: a waiting login that never succeeds 
   f.st.lease = 1 // another login holds the lease and never finishes
   assertEquals((await login(f.b, '123456')).kind, 'unavailable')
   assertEquals(f.st.puts, 0)
+})
+
+Deno.test('the lease is released after repair, so a later repair is not blocked', async () => {
+  const f = await migrated('123456')
+  f.st.authPassword = 'stale-1'
+  assertEquals((await login(f.b, '123456')).kind, 'ok')
+  assertEquals(f.st.lease, null)
+  f.st.authPassword = 'stale-2'
+  assertEquals((await login(f.b, '123456')).kind, 'ok')
+  assertEquals(f.st.puts, 2)
+})
+
+Deno.test('the lease is released even when the repair PUT fails', async () => {
+  const f = await migrated('123456')
+  f.st.authPassword = 'stale'
+  f.st.failures.add('setpw')
+  assertEquals((await login(f.b, '123456')).kind, 'unavailable')
+  assertEquals(f.st.lease, null)
 })
