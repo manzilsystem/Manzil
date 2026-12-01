@@ -84,7 +84,7 @@ test('expenses list folds its filters and pages the list like collections', () =
     assert.match(partial, /id="expenseFiltersMore"[^>]*\bhidden\b/);
     assert.match(partial, /id="expenseResultsSummary"/);
     assert.match(render, /EXPENSE_LIST_PAGE_SIZE = 8/);
-    assert.match(render, /renderExpenseTable\(\{ more: true \}\)/);
+    assert.match(render, /data-action="renderExpenseTable" data-args='\[\{"more":true\}\]'/);
 });
 
 test('apartments list folds its filters and pages the list', () => {
@@ -93,7 +93,7 @@ test('apartments list folds its filters and pages the list', () => {
     assert.match(partial, /id="residentFiltersMore"[^>]*\bhidden\b/);
     assert.match(partial, /id="residentsSummary"/);
     assert.match(render, /RESIDENT_LIST_PAGE_SIZE = 6/);
-    assert.match(render, /renderResidentsGrid\(\{ more: true \}\)/);
+    assert.match(render, /data-action="renderResidentsGrid" data-args='\[\{"more":true\}\]'/);
 });
 
 test('settings sub-blocks fold into an accordion on phones', () => {
