@@ -112,9 +112,20 @@ test('Tailwind is served from a local built stylesheet, not the browser CDN', ()
     assert.ok(css.includes('.min-h-screen'));
 });
 
-test('script-src does not allow eval or new Function', () => {
+test('script-src is enforced: same-origin only, no inline and no eval', () => {
+    // Stage 3. The shell has no inline script, every handler dispatches through data-on/data-action, and the
+    // scan above keeps it that way, so the browser can refuse inline script outright.
+    assert.deepEqual(tokens('script-src'), ["'self'"]);
+    assert.ok(!tokens('script-src').includes("'unsafe-inline'"), "'unsafe-inline' must stay removed from script-src");
     assert.ok(!tokens('script-src').includes("'unsafe-eval'"), "'unsafe-eval' must stay removed");
     assert.ok(!tokens('script-src').some(token => token.startsWith('http')), 'no remote script hosts');
+    assert.ok(!html.includes('javascript:'), 'no javascript: URL may survive in the shell');
+});
+
+test('style-src stays permissive for now: the inline styles move in the next stage', () => {
+    // 164 style= attributes in js/ and 4 in src/ still rely on this. Removing it here would break layouts,
+    // so the move to classes is its own stage and this test records the decision.
+    assert.ok(tokens('style-src').includes("'unsafe-inline'"));
 });
 
 test('no production module reads inline handler attributes off the shell', () => {
