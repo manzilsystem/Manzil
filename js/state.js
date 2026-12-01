@@ -110,11 +110,6 @@ function findPhoneDuplicates(input, residents, excludeId) {
 
 function fmtNumRaw(n) { return (Number(n) || 0).toLocaleString('en-US'); }
 function fmtNum(n) { if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return fmtNumRaw(n); return toArabicDigits(fmtNumRaw(n)).replace(/,/g, '٬').replace(/\./g, '٫'); }
-/** Rows for CSV and Excel: every text cell in Latin digits. */
-function latinizeRows(rows) {
-    return (rows || []).map(row => Array.isArray(row) ? row.map(cell => typeof cell === 'string' ? toLatinDigits(cell) : cell) : row);
-}
-
 /**
  * Number + noun with correct Arabic agreement: 0, 1, 2, 3-10 (plural), 11+ (singular).
  * forms = { zero, one, two, few, many }; `few` and `many` take the number as a prefix.
@@ -169,9 +164,6 @@ function sanitizeNumberFieldValue(raw, caret) {
     else if (newCaret < 0) newCaret = out.length;
     return { value: out, caret: newCaret };
 }
-
-/** @param {string} raw @returns {string} */
-function sanitizeNumberFieldText(raw) { return sanitizeNumberFieldValue(raw, null).value; }
 
 let numberFieldMirror = null;
 /** One detached native number input reused to compute the browser's own validation messages. */

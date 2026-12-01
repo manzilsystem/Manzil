@@ -4314,13 +4314,6 @@ function handleAssistantComposerKeydown(event) {
     sendAssistantMessage(event);
 }
 
-function askAssistant(query) {
-    const input = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('assistantInput'));
-    if (!input) return;
-    input.value = String(query || '');
-    sendAssistantMessage();
-}
-
 function resetAssistantChat() {
     if (document.getElementById('assistantModal')?.dataset.assistantBusy === 'true') return;
     if (typeof assistantVoiceStop === 'function') assistantVoiceStop('cancel');

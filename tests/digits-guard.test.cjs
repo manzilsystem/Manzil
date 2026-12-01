@@ -15,7 +15,6 @@ test('display digits are Arabic-Indic and the data helpers go back to Latin', ()
     assert.equal(digits.fmtNumDisplay(1250.5), '١٬٢٥٠٫٥');
     assert.equal(digits.fmtNumRaw(1250.5), '1,250.5');
     assert.equal(digits.toLatinDigits('١٬٢٥٠٫٥ ج.م ٣٠ نوفمبر ٢٠٢٦'), '1,250.5 ج.م 30 نوفمبر 2026');
-    assert.deepEqual(JSON.parse(JSON.stringify(digits.latinizeRows([['٣', 4, '٥٠٠']]))), [['3', 4, '500']]);
 });
 
 test('guard: CSV and Excel write cells exactly as given (no rewrite), so exports match main', () => {
@@ -72,12 +71,12 @@ test('number-field sanitizer normalizes Arabic and Persian digits without moving
     const source = read('js/state.js');
     const start = source.indexOf('function sanitizeNumberFieldValue');
     const end = source.indexOf('let numberFieldMirror', start);
-    const api = vm.runInNewContext(source.slice(start, end) + '\n({sanitizeNumberFieldValue,sanitizeNumberFieldText})', { toLatinDigits: digits.toLatinDigits });
+    const api = vm.runInNewContext(source.slice(start, end) + '\n({sanitizeNumberFieldValue})', { toLatinDigits: digits.toLatinDigits });
     for (const [raw, expected] of [
         ['٣٥٠', '350'], ['۱٬۲۵۰٫۵۰', '1250.50'], ['١،٢٥٠', '1250'],
         ['12.5.5abc', '12.55'], ['-5', '-5'], ['5-3', '5-3'],
         ['1e3', '1e3'], ['1E3', '1E3'], ['1e-2', '1e-2']
-    ]) assert.equal(api.sanitizeNumberFieldText(raw), expected);
+    ]) assert.equal(api.sanitizeNumberFieldValue(raw, null).value, expected);
     assert.equal(api.sanitizeNumberFieldValue('٥٠٠', 1).caret, 1);
     assert.equal(api.sanitizeNumberFieldValue('١٬٢٥٠', 2).caret, 1);
 });

@@ -37,7 +37,7 @@ function loadNotices(extra = {}) {
         ...extra
     };
     const api = vm.runInNewContext(
-        `${notices}\n({ buildArrearsReminderMessage, buildArrearsReminderMessages, sendBulkArrearsReminders, sendArrearsReminderFor, openArrearsRemindersList, cleanPhone, arrearsMonthsMessageLabel })`,
+        `${notices}\n({ buildArrearsReminderMessage, sendBulkArrearsReminders, sendArrearsReminderFor, openArrearsRemindersList, cleanPhone, arrearsMonthsMessageLabel })`,
         sandbox,
         { filename: 'arrears-reminder-test.js' }
     );
@@ -48,9 +48,9 @@ function report(residents) {
     return { residents };
 }
 
-test('buildArrearsReminderMessages builds encoded wa.me links and skips residents without a phone', () => {
+test('arrears reminders build encoded wa.me links and skip residents without a phone', () => {
     const { api } = loadNotices();
-    const messages = api.buildArrearsReminderMessages(report([
+    const messages = report([
         {
             resident: { id: 'r1', name: 'أحمد', apartmentNumber: '١', phone: '01027767039' },
             count: 2, totalDebt: 500, daysOverdue: 45,
@@ -61,7 +61,7 @@ test('buildArrearsReminderMessages builds encoded wa.me links and skips resident
             count: 1, totalDebt: 250, daysOverdue: 10,
             unpaidMonths: [{ month: 'نوفمبر ٢٠٢٦' }]
         }
-    ]));
+    ]).residents.map(api.buildArrearsReminderMessage).filter(Boolean);
 
     assert.equal(messages.length, 1, 'resident without a phone must be skipped');
     const [message] = messages;

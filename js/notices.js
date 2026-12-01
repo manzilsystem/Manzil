@@ -203,10 +203,6 @@ function buildArrearsReminderMessage(item) {
     };
 }
 
-function buildArrearsReminderMessages(report) {
-    return (report?.residents || []).map(buildArrearsReminderMessage).filter(Boolean);
-}
-
 const ARREARS_REMINDER_PAGE_SIZE = 8;
 let arrearsReminderLimit = ARREARS_REMINDER_PAGE_SIZE;
 /** @type {string} */

@@ -12,12 +12,6 @@ function pushUrlBase64ToBytes(value) {
     return bytes;
 }
 
-function pushBytesToBase64Url(buffer) {
-    let binary = '';
-    new Uint8Array(buffer).forEach(byte => { binary += String.fromCharCode(byte); });
-    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-}
-
 function pushIsSupported() {
     return typeof window !== 'undefined'
         && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
