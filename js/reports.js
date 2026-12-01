@@ -953,8 +953,9 @@ function getLandlordAnswerItems(model) {
  */
 function reportCellArabicDigits(html) {
     if (typeof toArabicDigits !== 'function') return html;
+    if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return String(html ?? '');
     return String(html ?? '').replace(/(^|>)([^<>]+)(?=<|$)/g, (_match, edge, text) =>
-        edge + text.replace(/&#?[a-zA-Z0-9]+;|[0-9]/g, token => token.length > 1 ? token : toArabicDigits(token)));
+        edge + text.replace(/&#?[a-zA-Z0-9]+;|[0-9]|%/g, token => token.length > 1 ? token : (token === '%' ? '٪' : toArabicDigits(token))));
 }
 
 function renderSheetTable(headers, rows, options = {}) {
@@ -5055,4 +5056,46 @@ if (typeof window !== 'undefined') {
     window.saveReportTemplateFromPanel = saveReportTemplateFromPanel;
     window.applyTemplate = applyTemplate;
     window.deleteTemplate = deleteTemplate;
+}
+
+/**
+ * Screen display only: every number a person reads in the reports area (titles, period line, hints, notes)
+ * shows Arabic-Indic digits. New and changed text nodes under #tab-reports are converted as they appear.
+ * Exports never read these nodes: CSV, Excel and the PDF builders work from report data or their own HTML.
+ */
+const REPORT_DIGIT_SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'CANVAS', 'CODE']);
+function localizeReportTextNode(node) {
+    const value = node.nodeValue;
+    if (!value || !/[0-9]/.test(value)) return;
+    const parent = node.parentElement;
+    if (!parent || REPORT_DIGIT_SKIP_TAGS.has(parent.tagName) || parent.closest('[data-raw-digits], [contenteditable="true"], select, .report-export-root')) return;
+    if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return;
+    node.nodeValue = toArabicDigits(value).replace(/([٠-٩])%/g, '$1٪').replace(/%([٠-٩])/g, '٪$1');
+}
+function localizeReportDigits(root) {
+    if (!root || typeof document === 'undefined' || typeof document.createTreeWalker !== 'function') return;
+    if (root.nodeType === 3) { localizeReportTextNode(/** @type {Text} */ (root)); return; }
+    const walker = document.createTreeWalker(root, 4);
+    /** @type {Text[]} */
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(/** @type {Text} */ (walker.currentNode));
+    nodes.forEach(localizeReportTextNode);
+}
+function initReportDigitLocalizer() {
+    if (typeof MutationObserver === 'undefined' || typeof document === 'undefined') return;
+    const host = document.getElementById('tab-reports');
+    if (!host || host.dataset.digitsLocalized === '1') return;
+    host.dataset.digitsLocalized = '1';
+    const observer = new MutationObserver(records => {
+        records.forEach(record => {
+            if (record.type === 'characterData') localizeReportDigits(record.target);
+            record.addedNodes.forEach(node => localizeReportDigits(node));
+        });
+    });
+    observer.observe(host, { childList: true, subtree: true, characterData: true });
+    localizeReportDigits(host);
+}
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initReportDigitLocalizer);
+    else initReportDigitLocalizer();
 }
