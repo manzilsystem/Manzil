@@ -120,7 +120,7 @@ test('assistant opens from the launcher and answers local questions', async ({ p
     await expect(page.locator('#assistantSoundButton')).toHaveCount(1);
     await expect(page.locator('#assistantVoiceDownloadModal')).toHaveCount(0);
     const botMessages = page.locator('#assistantLog .assistant-msg.is-bot .assistant-bubble');
-    await expect(botMessages.first()).toContainText('أهلاً يا باشا');
+    await expect(botMessages.first()).toContainText(/(?:صباح الخير|مساء الخير|سهرة سعيدة) يا باشا/);
     await expect(page.locator('#assistantInput')).toHaveAttribute('placeholder', /الخزنة/);
 
     await page.locator('#assistantInput').fill('رصيد الخزنة كام؟');
@@ -349,7 +349,7 @@ test('assistant reset, escape close, and launcher restore behave', async ({ page
 
     await page.getByRole('button', { name: 'بدء محادثة جديدة' }).click();
     await expect(page.locator('#assistantLog .assistant-msg')).toHaveCount(1);
-    await expect(page.locator('#assistantLog')).toContainText('أهلاً يا باشا');
+    await expect(page.locator('#assistantLog')).toContainText(/(?:صباح الخير|مساء الخير|سهرة سعيدة) يا باشا/);
 
     await page.keyboard.press('Escape');
     await expect(modal).toBeHidden();
@@ -690,7 +690,7 @@ test.describe('assistant remembers the conversation', () => {
 
         await page.getByRole('button', { name: 'بدء محادثة جديدة' }).click();
         await expect(messages).toHaveCount(1);
-        await expect(page.locator('#assistantLog')).toContainText('أهلاً يا باشا');
+        await expect(page.locator('#assistantLog')).toContainText(/(?:صباح الخير|مساء الخير|سهرة سعيدة) يا باشا/);
     });
 });
 
@@ -743,7 +743,7 @@ test.describe('assistant inside the owner portal', () => {
 
     test('the launcher stays in the owner portal and greets the owner by name', async ({ page }) => {
         const botMessages = await seedOwnerAssistant(page);
-        await expect(botMessages.first()).toContainText('أهلاً يا أحمد علي');
+        await expect(botMessages.first()).toContainText(/(?:صباح الخير|مساء الخير|سهرة سعيدة) يا أحمد علي/);
         await expect(page.locator('#assistantTools, #assistantQuickActions, #assistantSuggestions')).toHaveCount(0);
         await expect(page.locator('#assistantInput')).toHaveAttribute('placeholder', 'اسألني عن حسابك، إيصالاتك، ميعاد الدفع…');
 
