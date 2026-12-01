@@ -185,6 +185,8 @@ async function drawArrearsChart(report) {
         { horizontal: true, maintainAspectRatio: false });
 }
 
+const ARREARS_MONTH_FORMS = { zero: 'لا أشهر', one: 'شهر واحد', two: 'شهران', few: 'أشهر', many: 'شهرًا' };
+
 function renderArrearsReport() {
     const c = document.getElementById('arrearsReportContainer');
     if (!c) return;
@@ -206,31 +208,34 @@ function renderArrearsReport() {
     const arrearsChart = getArrearsChart(report);
     const duration = days => days ? esc(formatOverdueDuration(days)) : '—';
     const summaryRows = report.residents.map(item => [
-        'شقة ' + esc(item.resident.apartmentNumber || '—') + ' · ' + esc(item.resident.name),
-        esc(item.bucket), fmtNum(item.count), duration(item.daysOverdue), money(item.totalDebt)
+        '<span class="cell-main">' + 'شقة ' + esc(item.resident.apartmentNumber || '—') + '</span><small class="cell-sub">' + esc(item.resident.name) + '</small>',
+        '<span class="cell-main">' + arabicCount(item.count, ARREARS_MONTH_FORMS) + '</span>' +
+            '<small class="cell-sub">' + (item.daysOverdue ? 'من ' + esc(formatOverdueDuration(item.daysOverdue)) : '') + '</small>',
+        money(item.totalDebt)
     ]);
     const detailRows = report.residents.flatMap(item => item.unpaidMonths.map(month => [
         'شقة ' + esc(item.resident.apartmentNumber || '—') + ' · ' + esc(item.resident.name),
         esc(displayMonth(month.month)) + (month.priorBalance > 0 ? ' · منها تسوية رصيد سابق ' + fmtNum(month.priorBalance) + ' ج.م' : ''), duration(month.daysOverdue), money(month.amount)
     ]));
     c.innerHTML = [
-        '<div class="report-preview-flow" dir="rtl">',
+        '<div class="report-preview-flow report-flow-clear" dir="rtl">',
         renderReportHeader('تقرير المتأخرات · ' + (state.buildingName || 'العمارة'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('arrears') : ''),
             (filters.fromMonth || filters.toMonth)
                 ? 'الفترة: ' + (filters.fromMonth || 'البداية') + ' – ' + (filters.toMonth || 'النهاية')
                 : 'كل الأشهر غير المسددة',
             filters.status !== 'all' ? 'التصنيف: ' + esc(filters.status) : ''
+        ], { question: 'مين متأخر في الدفع وعليه كام؟' }),
+        renderReportAnswer([
+            { label: 'إجمالي المتأخرات', text: fmtNum(report.totalDebt) + ' ج.م', tone: 'rose' },
+            { label: 'شقق متأخرة', text: fmtNum(report.overdueResidents) }
+        ], [
+            { label: 'أشهر غير مسددة', text: fmtNum(report.overdueMonths) },
+            { label: 'شقق متأخرة 4 أشهر أو أكتر', text: fmtNum(report.buckets['4 أشهر فأكثر']) }
         ]),
-        renderReportStatTiles([
-            { label: 'إجمالي المديونية', text: fmtNum(report.totalDebt) + ' ج.م', tone: 'rose' },
-            { label: 'الشقق المتأخرة', text: fmtNum(report.overdueResidents) },
-            { label: 'الأشهر غير المسددة', text: fmtNum(report.overdueMonths) },
-            { label: '4+ أشهر', text: fmtNum(report.buckets['4 أشهر فأكثر']), tone: 'amber' }
-        ], true),
-        renderSheetBlock('ملخص المتأخرات', ['الشقة والمالك', 'التصنيف', 'الأشهر', 'أقدم تأخير', 'المديونية'], summaryRows, {
-            empty: 'لا توجد متأخرات مطابقة للفلاتر.', numeric: [2, 4],
-            foot: ['الإجمالي', arabicCount(report.overdueResidents, APARTMENT_FORMS), fmtNum(report.overdueMonths), '—', money(report.totalDebt)]
+        renderSheetBlock('الشقق المتأخرة', ['الشقة', 'متأخرة من', 'عليها'], summaryRows, {
+            empty: 'لا توجد متأخرات مطابقة للفلاتر.', numeric: [1, 2],
+            foot: [arabicCount(report.overdueResidents, APARTMENT_FORMS), fmtNum(report.overdueMonths) + ' شهر', money(report.totalDebt)]
         }),
         renderSheetBlock('تفاصيل الأشهر غير المسددة', ['الشقة والمالك', 'الشهر', 'مدة التأخير', 'المبلغ'], detailRows, {
             empty: 'لا توجد أشهر غير مسددة.', numeric: [3],

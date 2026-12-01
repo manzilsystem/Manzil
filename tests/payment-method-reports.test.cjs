@@ -126,7 +126,7 @@ test('monthly report compares expected, collected, and uncollected amounts', () 
     assert.match(html, /200 ج\.م/);
     assert.match(html, /60 ج\.م/);
     assert.match(html, /70%/);
-    assert.match(html, /غير المحصّل/);
+    assert.match(html, /لسه ما اتحصّلش/);
 });
 
 test('expected dues exclude residents created after the report month', () => {

@@ -5924,3 +5924,45 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     #printableArea .sheet-wrap > .sheet-table:not(.sheet-kpi) thead th { background: #e2e8f0 !important; color: #0f172a !important; border-bottom: 2px solid #0f172a !important; }
     #printableArea .sheet-wrap > .sheet-table:not(.sheet-kpi) tfoot td { background: #f1f5f9 !important; border-top: 2px solid #0f172a !important; }
 }
+
+/* ===== Clear reports (landlord monthly, master cash, arrears) =====
+   One sentence for the question, one to three big numbers for the answer, details below.
+   Opt-in through .report-flow-clear so the other reports keep their current look until approved. */
+.report-clear-header { text-align: center; }
+.report-question { margin-top: var(--space-40); color: var(--text-main); font-size: var(--font-100); font-weight: var(--weight-800); line-height: var(--leading-135); }
+.report-flow-clear .report-answer-wrap { display: flex; flex-direction: column; gap: var(--space-55); }
+.report-answer { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-65); }
+.report-answer-1 { grid-template-columns: minmax(0, 1fr); }
+.report-answer-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.report-answer-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-30); min-width: 0; padding: var(--space-85) var(--space-65); text-align: center; border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-card) 55%, var(--bg-input)); }
+.report-answer-label { color: var(--text-muted); font-size: var(--font-78); font-weight: var(--weight-800); }
+.report-answer-value { font-size: var(--font-150); font-weight: var(--weight-900); line-height: var(--leading-135); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.report-answer-item.tone-emerald .report-answer-value { color: var(--state-success); }
+.report-answer-item.tone-rose .report-answer-value { color: var(--state-danger); }
+.report-answer-item.tone-amber .report-answer-value { color: var(--state-warning); }
+.report-answer-more { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-30) var(--space-85); color: var(--text-muted); font-size: var(--font-78); line-height: var(--leading-170); }
+.report-answer-more b { color: var(--text-main); font-weight: var(--weight-800); font-variant-numeric: tabular-nums; }
+.sheet-table .cell-main { display: inline; font-weight: var(--weight-700); }
+.sheet-table .cell-sub { display: inline; margin-inline-start: var(--space-50); color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-600); }
+@media (max-width: 639.98px) {
+    .sheet-table .cell-main { display: block; }
+    .sheet-table .cell-sub { display: block; margin-inline-start: var(--space-none); margin-top: var(--space-20); }
+    .report-flow-clear .report-block-body .sheet-wrap:not(:has(> .sheet-kpi)) { max-height: none; overflow-y: visible; }
+    .report-answer { gap: var(--space-40); }
+    .report-answer-item { padding: var(--space-65) var(--space-30); }
+    .report-answer-label { font-size: var(--font-70); }
+    .report-answer-value { font-size: var(--font-105); }
+    .report-question { font-size: var(--font-90); }
+}
+@media print {
+    #printableArea .report-question { color: var(--print-ink) !important; font-size: var(--font-100) !important; }
+    #printableArea .report-answer { display: grid !important; }
+    #printableArea .report-answer-item { background: var(--print-bg) !important; border-color: var(--print-line) !important; padding: var(--space-50) !important; }
+    #printableArea .report-answer-label, #printableArea .report-answer-more, #printableArea .sheet-table .cell-sub { color: var(--print-muted) !important; }
+    #printableArea .report-answer-more b { color: var(--print-ink) !important; }
+    #printableArea .sheet-table .cell-main { display: inline !important; }
+    #printableArea .sheet-table .cell-sub { display: inline !important; margin-block: var(--space-none) !important; margin-inline: var(--space-30) !important; }
+    #printableArea .report-answer-value { font-size: var(--font-120) !important; white-space: normal !important; }
+    #printableArea .report-answer-item.tone-emerald .report-answer-value { color: var(--print-success) !important; }
+    #printableArea .report-answer-item.tone-rose .report-answer-value { color: var(--print-danger) !important; }
+}

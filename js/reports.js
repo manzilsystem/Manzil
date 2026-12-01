@@ -920,6 +920,19 @@ function getLandlordSummaryItems(model) {
     ];
 }
 
+// الجواب في الملخص الشهري: المحصّل والمصروف والصافي فقط؛ باقي الأرقام (المستحق وغير المحصّل والنسبة...) سطر صغير.
+// نفس الأرقام بالضبط من getLandlordSummaryItems، تغيير في العرض فقط.
+function getLandlordAnswerItems(model) {
+    const items = getLandlordSummaryItems(model);
+    const primaryLabels = new Set(['تحصيل', 'مصروف', 'صافي', 'تحصيل الغرض', 'تحصيل الطريقة', 'تحصيل الشقة', 'مصروف الشهر', 'صافي الحركة']);
+    const rename = { 'تحصيل': 'المحصّل', 'مصروف': 'المصروف', 'صافي': 'الصافي', 'غير المحصّل': 'لسه ما اتحصّلش', 'إعفاء/تخفيض/تسوية': 'إعفاء أو تخفيض' };
+    const named = item => Object.assign({}, item, { label: rename[item.label] || item.label });
+    return {
+        answer: items.filter(item => primaryLabels.has(item.label)).map(named),
+        more: items.filter(item => !primaryLabels.has(item.label)).map(named)
+    };
+}
+
 // جداول التقارير كلها تخرج من هنا: رأس ملوّن، شبكة خطوط، صفوف متناوبة،
 // وتذييل إجماليات بارز. النصوص تُهرَّب مرة واحدة عند بناء الخلية.
 function renderSheetTable(headers, rows, options = {}) {
@@ -955,15 +968,33 @@ function renderSheetBlock(title, headers, rows, options = {}) {
 }
 
 // كل معاينات التقارير تبدأ بنفس الترويسة: عنوان واحد وسطر وصف واحد فقط.
-function renderReportHeader(title, metaLines = []) {
+function renderReportHeader(title, metaLines = [], options = {}) {
     // The basis note (what the report measures) is shown on its own line under the period and filters.
     const basisNotes = new Set(Object.values(REPORT_BASIS).map(entry => entry.note).filter(Boolean));
     const lines = (Array.isArray(metaLines) ? metaLines : [metaLines]).filter(Boolean);
     const meta = lines.filter(line => !basisNotes.has(line)).join(' • ');
     const basis = lines.filter(line => basisNotes.has(line)).join(' • ');
-    return '<header class="report-preview-header"><h3 class="report-preview-title">' + esc(title) + '</h3>' +
+    // Clear layout: one plain sentence saying which question the report answers sits right under the title.
+    const question = options && options.question ? String(options.question) : '';
+    return '<header class="report-preview-header' + (question ? ' report-clear-header' : '') + '"><h3 class="report-preview-title">' + esc(title) + '</h3>' +
+        (question ? '<p class="report-question">' + esc(question) + '</p>' : '') +
         (meta ? '<p class="report-preview-meta">' + meta + '</p>' : '') +
         (basis ? '<p class="report-preview-meta report-preview-basis">' + basis + '</p>' : '') + '</header>';
+}
+
+// الجواب: من رقم إلى ثلاثة أرقام كبيرة، وسطر واحد صغير للأرقام الباقية بدل جدار من البطاقات.
+// items: [{ label, cents | text, tone }]، more: نفس الشكل، يُعرض كسطر نصي واحد.
+function renderReportAnswer(items, more = []) {
+    const list = (Array.isArray(items) ? items : []).filter(Boolean);
+    const extra = (Array.isArray(more) ? more : []).filter(Boolean);
+    const valueOf = item => item.text !== undefined ? esc(item.text) : fmtMoney(item.cents / 100);
+    const tiles = list.map(item => '<div class="report-answer-item' + (item.tone ? ' tone-' + esc(item.tone) : '') + '">' +
+        '<span class="report-answer-label">' + esc(item.label) + '</span>' +
+        '<strong class="report-answer-value">' + valueOf(item) + '</strong></div>').join('');
+    const line = extra.length
+        ? '<p class="report-answer-more">' + extra.map(item => '<span>' + esc(item.label) + ' <b>' + valueOf(item) + '</b></span>').join('') + '</p>'
+        : '';
+    return '<section class="report-answer-wrap" aria-label="الخلاصة"><div class="report-answer report-answer-' + list.length + '">' + tiles + '</div>' + line + '</section>';
 }
 
 // الملاحظات تطوى في آخر المعاينة حتى لا تزاحم الجداول، وتُعرض كاملة عند الطباعة.
@@ -1121,6 +1152,12 @@ function enhanceReportPreviews(root = document) {
     const flows = /** @type {HTMLElement[]} */ ([...root.querySelectorAll('.report-preview-flow')]);
     flows.forEach(flow => {
         if (flow.querySelector(':scope > .report-section-rail')) return;
+        if (flow.classList.contains('report-flow-clear')) {
+            // الجواب فوق، والتفاصيل تفتح بلمسة: على الموبايل كل الأقسام مطوية فيقل التمرير.
+            const clearBlocks = /** @type {HTMLElement[]} */ ([...flow.querySelectorAll(':scope > .report-block')]);
+            if (isReportPhoneView()) clearBlocks.forEach(block => setReportBlockCollapsed(block, true));
+            return;
+        }
         const blocks = /** @type {HTMLElement[]} */ ([...flow.querySelectorAll(':scope > .report-block')]);
         if (!blocks.length) return;
         const rail = document.createElement('div');
@@ -1343,8 +1380,8 @@ async function generateLandlordReport() {
     const incomeRows = inc.map(i => {
         const r = residentsById.get(i.residentId);
         return [
-            esc(r?.name || '—'),
-            esc(reportPurposeLabel(i.purposeCode)) + ' · ' + esc(getIncomePaymentMethodLabel(i.paymentMethod)),
+            '<span class="cell-main">' + esc(r?.name || '—') + '</span><small class="cell-sub">' +
+                esc(reportPurposeLabel(i.purposeCode)) + ' · ' + esc(getIncomePaymentMethodLabel(i.paymentMethod)) + '</small>',
             '<span class="sheet-positive">' + money(toCents(i.amount)) + '</span>'
         ];
     });
@@ -1355,7 +1392,8 @@ async function generateLandlordReport() {
         .sort((a, b) => b.cents - a.cents);
     const paymentMethodChartHasData = reportPreviewChartHasData(paymentMethodChartRows.map(item => item.cents));
     const topPaymentMethod = paymentMethodChartRows[0] || null;
-    const statsHtml = renderReportStatTiles(getLandlordSummaryItems(model), !showDues);
+    const answerParts = getLandlordAnswerItems(model);
+    const statsHtml = renderReportAnswer(answerParts.answer, answerParts.more);
     const negativeNote = (model.negativePaymentCount > 0
         ? `<p>تنبيه: ${fmtNum(model.negativePaymentCount)} حركة تحصيل بقيمة سالبة، لم تُحسب ضمن المحصّل من الاشتراكات والتسويات.</p>` : '');
     const note = residentFilter
@@ -1376,7 +1414,7 @@ async function generateLandlordReport() {
                     : 'المعروض يشمل تحصيلات غرض «' + esc(filterLabel) + '» فقط. المستحق ونسبة التحصيل مرتبطان باشتراكات الشهر لذلك يُخفيان عند تصفية غرض آخر، والمصروفات معروضة كاملة لأنها غير مرتبطة بأغراض التحصيل.')
                 : 'المستحق محسوب بقيمة الاشتراك السارية في شهر التقرير، ونسبة التحصيل تعتمد على تحصيلات الاشتراك فقط.';
     document.getElementById('landlordReportPreview').innerHTML = `
-        <div class="report-preview-flow">
+        <div class="report-preview-flow report-flow-clear">
             ${renderReportHeader('تقرير الملاك · ' + (state.buildingName || 'العمارة'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('landlord') : ''),
                 'تقرير ' + esc(displayMonth(m)) +
@@ -1385,28 +1423,28 @@ async function generateLandlordReport() {
                     (paymentMethodFilter ? ' • طريقة الدفع: ' + esc(paymentMethodLabel) : '') +
                     (residentFilter ? ' • الشقة: ' + esc(residentLabel) : ''),
                 'تم الإنشاء ' + esc(formatDate(new Date().toISOString()))
-            ])}
+            ], { question: 'الشهر ده اتحصّل كام واتصرف كام، وفاضل كام؟' })}
             ${statsHtml}
             ${negativeNote}
+            ${renderSheetBlock('مين دفع', ['المالك', 'المبلغ'], incomeRows, {
+                empty: 'لا يوجد تحصيل في هذا التقرير.', numeric: [1],
+                foot: ['الإجمالي · ' + fmtNum(inc.length) + ' حركة', '<span class="sheet-positive">' + money(model.totalIncCents) + '</span>']
+            })}
+            ${renderSheetBlock('اتصرف في إيه', ['المصروف', 'المبلغ'], expenseRows, {
+                empty: 'لا توجد مصروفات في هذا التقرير.', numeric: [1],
+                foot: ['الإجمالي', '<span class="sheet-negative">' + money(model.totalExpCents) + '</span>']
+            })}
             ${renderSheetBlock('التحصيل حسب الغرض', ['الغرض', 'الحركات', 'التحصيل'], purposeRows, {
-                empty: 'لا يوجد تحصيل في هذا التقرير.', numeric: [1, 2],
+                empty: 'لا يوجد تحصيل في هذا التقرير.', collapsed: true, numeric: [1, 2],
                 foot: ['الإجمالي', fmtNum(inc.length), '<span class="sheet-positive">' + money(model.totalIncCents) + '</span>']
             })}
             ${renderSheetBlock('توزيع طرق الدفع', ['طريقة الدفع', 'الحركات', 'التحصيل'], paymentMethodRows, {
-                empty: 'لا يوجد تحصيل في هذا التقرير.', numeric: [1, 2],
+                empty: 'لا يوجد تحصيل في هذا التقرير.', collapsed: true, numeric: [1, 2],
                 foot: ['الإجمالي', fmtNum(inc.length), '<span class="sheet-positive">' + money(model.totalIncCents) + '</span>']
             })}
             ${renderSheetBlock('تصنيفات المصروفات', ['التصنيف', 'الحركات', 'المصروف'], expenseCategoryRows, {
-                empty: 'لا توجد مصروفات في هذا التقرير.', numeric: [1, 2],
+                empty: 'لا توجد مصروفات في هذا التقرير.', collapsed: true, numeric: [1, 2],
                 foot: ['الإجمالي', fmtNum(exp.length), '<span class="sheet-negative">' + money(model.totalExpCents) + '</span>']
-            })}
-            ${renderSheetBlock('تفاصيل التحصيلات', ['المالك', 'الغرض وطريقة الدفع', 'المبلغ'], incomeRows, {
-                empty: 'لا يوجد تحصيل في هذا التقرير.', numeric: [2],
-                foot: ['الإجمالي', fmtNum(inc.length) + ' حركة', '<span class="sheet-positive">' + money(model.totalIncCents) + '</span>']
-            })}
-            ${renderSheetBlock('تفاصيل المصروفات', ['المصروف', 'المبلغ'], expenseRows, {
-                empty: 'لا توجد مصروفات في هذا التقرير.', numeric: [1],
-                foot: ['الإجمالي', '<span class="sheet-negative">' + money(model.totalExpCents) + '</span>']
             })}
             ${renderChartFold('landlordReportChart', 'التصور البياني - توزيع التحصيل حسب طريقة الدفع', {
                 hasData: paymentMethodChartHasData,

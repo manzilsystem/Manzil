@@ -89,7 +89,8 @@ test('landlord and statement previews share one summary model with their PDFs', 
     assert.match(reports, /function buildLandlordReportModel\(month, purposeFilter = '', cashAccountFilter = '', paymentMethodFilter = '', residentFilter = ''\)/);
     assert.match(reports, /function getLandlordSummaryItems\(model\)/);
     assert.match(reports, /function getResidentStatementSummaryItems\(statement\)/);
-    assert.equal((reports.match(/const statsHtml = renderReportStatTiles\(/g) || []).length, 2, 'both previews render from the shared tile helper');
+    assert.equal((reports.match(/const statsHtml = renderReportStatTiles\(/g) || []).length, 1, 'the statement preview renders from the shared tile helper');
+    assert.equal((reports.match(/const statsHtml = renderReportAnswer\(/g) || []).length, 1, 'the landlord preview renders its answer from the shared answer helper');
     assert.equal((reports.match(/const summaryRows = renderPdfSummaryRows\(/g) || []).length, 2, 'both PDFs render from the shared summary helper');
 });
 
@@ -194,15 +195,15 @@ test('generated previews use the shared report blocks and theme-safe styles', ()
     const extended = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports', 'extended', 'reports-extended.js'), 'utf8');
     const monthlyClose = fs.readFileSync(path.join(__dirname, '..', 'js', 'monthly-close.js'), 'utf8');
     assert.doesNotMatch(reports, /border-slate-800 py-1/);
-    assert.match(reports, /class="report-preview-header"/);
+    assert.match(reports, /class="report-preview-header/);
     assert.match(reports, /class="report-stats report-stats-4"/);
     assert.match(reports, /class="report-block-title"/);
-    assert.match(render, /renderSheetBlock\('ملخص المتأخرات'/);
+    assert.match(render, /renderSheetBlock\('الشقق المتأخرة'/);
     assert.match(render, /renderSheetBlock\('تفاصيل الأشهر غير المسددة'/);
     assert.match(render, /renderSheetTable\(headers, rows/);
 
     // One contract for every preview: header, KPI table, blocks, chart fold, notes.
-    assert.match(reports, /function renderReportHeader\(title, metaLines = \[\]\)/);
+    assert.match(reports, /function renderReportHeader\(title, metaLines = \[\], options = \{\}\)/);
     assert.match(reports, /function renderReportNotes\(paragraphs\)/);
     assert.match(reports, /function renderChartFold\(canvasId, label, options = \{\}\)/);
     assert.match(reports, /function renderChartFoldContainer\(containerId, label, options = \{\}\)/);
@@ -429,7 +430,7 @@ test('report previews use a calm rhythm and lined-up, readable tables', () => {
 
     // One shared flow wrapper gives every extended preview the same spacing
     // rhythm instead of gluing the header, tiles and blocks together.
-    assert.equal((extended.match(/class="report-preview-flow"/g) || []).length, 2, 'both extended reports wrap their preview sections in the shared flow');
+    assert.equal((extended.match(/class="report-preview-flow[ "]/g) || []).length, 2, 'both extended reports wrap their preview sections in the shared flow');
     assert.match(css, /\.report-preview-flow \{ display: flex; flex-direction: column; gap: var\(--space-105\); \}/);
     assert.match(css, /\.report-preview-flow > \.report-block \{[\s\S]*?padding: var\(--space-90\); border: 1px solid var\(--border-color\)/);
 

@@ -303,7 +303,8 @@ test('generate previews render shared blocks, draw charts and gate every output'
     const { api, elements, calls, state } = loadExtended();
     api.generateCashFlowReport();
     assert.match(elements.cashFlowPreview.innerHTML, /report-preview-title/);
-    assert.match(elements.cashFlowPreview.innerHTML, /report-stats report-stats-4/);
+    assert.match(elements.cashFlowPreview.innerHTML, /class="report-question"/, 'one plain sentence says what the report answers');
+    assert.match(elements.cashFlowPreview.innerHTML, /report-answer report-answer-3/, 'the answer is three big numbers, not a wall of tiles');
     assert.match(elements.cashFlowPreview.innerHTML, /تقرير الخزنة الرئيسي/);
     assert.equal(elements.cashFlowPrintBtn.disabled, false);
     assert.equal(elements.cashFlowPdfBtn.disabled, false);

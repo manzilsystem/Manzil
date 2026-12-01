@@ -207,7 +207,7 @@ test('subscription filtering keeps dues and collection rate in the landlord repo
     api.generateLandlordReport();
     const preview = elements.landlordReportPreview.innerHTML;
     assert.match(preview, /نسبة التحصيل/);
-    assert.match(preview, /report-stat-label">المستحق</);
+    assert.match(preview, /<span>المستحق <b>/);
     assert.match(preview, /100 ج\.م/);
     assert.doesNotMatch(preview, /50 ج\.م/);
 });
