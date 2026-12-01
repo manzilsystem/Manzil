@@ -285,6 +285,7 @@ function renderCollectionCurveHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('تقرير منحنى التحصيل · ' + (state.buildingName || 'العمارة'), [
+            (typeof reportBasisNote === 'function' ? reportBasisNote('collectionCurve') : ''),
             'الفترة ' + esc(report.fromLabel) + ' — ' + esc(report.toLabel) + ' • ' + fmtNum(report.rows.length) + ' شهر'
         ]),
         stats,

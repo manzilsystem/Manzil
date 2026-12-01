@@ -146,8 +146,9 @@ function buildCashboxForecastReport(horizon = 3, now = null) {
                 toCents(payment.amount) > 0)
             .reduce((inner, payment) => inner + toCents(payment.amount), 0);
     }, 0);
+    // The forecast starts from the MAIN cashbox balance, so only expenses paid from the main cashbox reduce it.
     const expenseForKey = key => expenses
-        .filter(expense => monthLabelToKey(expense.month) === key)
+        .filter(expense => monthLabelToKey(expense.month) === key && reportCashAccountMatches(expense, 'main'))
         .reduce((sum, expense) => sum + toCents(expense.amount), 0);
     const baseline = [];
     for (let offset = -CASH_FORECAST_BASELINE_MONTHS; offset < 0; offset += 1) {
@@ -169,13 +170,32 @@ function buildCashboxForecastReport(horizon = 3, now = null) {
         : null;
     const avgExpenseCents = Math.round(baseline.reduce((sum, row) => sum + row.expenseCents, 0) / baseline.length);
     const startBalanceCents = cashForecastStartBalanceCents();
+    // The collection rate above stays the building-wide metric. Only part of the subscription cash lands in the
+    // MAIN cashbox, so the projected inflow is scaled by the main-box share over the same lookback months.
+    const baselineLabels = new Set(baseline.map(row => row.label));
+    const subscriptionCashCents = payment => {
+        const code = typeof getIncomePurposeFormCode === 'function'
+            ? getIncomePurposeFormCode(payment.purposeCode)
+            : (String(payment.purposeCode || '').trim() || 'subscription');
+        const cents = toCents(payment.amount);
+        return (code === 'subscription' || code === 'settlement') && cents > 0 ? cents : 0;
+    };
+    let allSubscriptionCashCents = 0;
+    let mainSubscriptionCashCents = 0;
+    income.forEach(payment => {
+        if (!baselineLabels.has(payment.month)) return;
+        const cents = subscriptionCashCents(payment);
+        allSubscriptionCashCents += cents;
+        if ((String(payment.cashAccountCode || '').trim() || 'main') === 'main') mainSubscriptionCashCents += cents;
+    });
+    const mainCashShare = allSubscriptionCashCents > 0 ? mainSubscriptionCashCents / allSubscriptionCashCents : 1;
     const projections = [];
     let balanceCents = startBalanceCents;
     let firstDeficitLabel = null;
     for (let index = 1; index <= months; index += 1) {
         const key = cashForecastShiftKey(currentKey, index);
         const dueCents = dueForKey(key);
-        const expectedPaidCents = avgRate === null ? 0 : Math.round(dueCents * avgRate);
+        const expectedPaidCents = avgRate === null ? 0 : Math.round(dueCents * avgRate * mainCashShare);
         const expectedExpenseCents = avgExpenseCents;
         balanceCents += expectedPaidCents - expectedExpenseCents;
         if (firstDeficitLabel === null && balanceCents < 0) firstDeficitLabel = monthKeyToLabel(key);
@@ -194,6 +214,7 @@ function buildCashboxForecastReport(horizon = 3, now = null) {
         baseline,
         baselineMonths: judged.length,
         avgRate,
+        mainCashShare,
         avgExpenseCents,
         startBalanceCents,
         projections,
@@ -235,6 +256,7 @@ function renderCashboxForecastHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('توقعات الخزنة · ' + (state.buildingName || 'العمارة'), [
+            (typeof reportBasisNote === 'function' ? reportBasisNote('cashForecast') : ''),
             'أفق ' + fmtNum(report.horizon) + ' أشهر • خط الأساس ' + fmtNum(report.baselineMonths) + ' من ' + fmtNum(CASH_FORECAST_BASELINE_MONTHS) + ' أشهر مغلقة'
         ]),
         report.firstDeficitLabel
@@ -267,7 +289,8 @@ function renderCashboxForecastHtml(report) {
 function renderCashboxForecastEmptyHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
-        renderReportHeader('توقعات الخزنة · ' + (state.buildingName || 'العمارة'), ['لا توجد قاعدة بيانات كافية']),
+        renderReportHeader('توقعات الخزنة · ' + (state.buildingName || 'العمارة'), [
+            (typeof reportBasisNote === 'function' ? reportBasisNote('cashForecast') : ''),'لا توجد قاعدة بيانات كافية']),
         '<div class="report-empty-state">لا توجد أشهر مغلقة فيها مستحقات خلال آخر ' + fmtNum(CASH_FORECAST_BASELINE_MONTHS) + ' أشهر، فلا يمكن حساب متوسط نسبة التحصيل. سجّل الاشتراكات والتحصيلات أولًا، ثم أعد المعاينة — التقرير لا يخمن نسبة من عنده.</div>',
         renderSheetBlock('خط الأساس - آخر ' + fmtNum(CASH_FORECAST_BASELINE_MONTHS) + ' أشهر مغلقة', ['الشهر', 'المستحق', 'المحصّل', 'نسبة التحصيل', 'المصروفات'],
             report.baseline.map(row => [

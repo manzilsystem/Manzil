@@ -68,6 +68,35 @@ const REPORT_PURPOSE_FILTER_IDS = ['landlordReportPurpose', 'periodReportPurpose
 const REPORT_CASH_ACCOUNT_FILTER_IDS = ['landlordReportCashAccount', 'periodReportCashAccount', 'expensesReportCashAccount'];
 const REPORT_RESIDENT_FILTER_IDS = ['landlordReportResident', 'periodReportResident', 'adjustmentsReportResident'];
 
+// Which side of the cash line every report is on. tests/report-basis-guard.test.cjs fails when a report tab is
+// missing here, so a new report must be classified before it ships.
+//   cash      : income and expense totals must equal the master cash report for the same period (no filters).
+//   cash-date : cash too, but bucketed by the real paid/spent date, so it can differ from the master (basis on its face).
+//   non-cash  : measures something else (dues, arrears, rates, projection); `reason` says why it is not compared.
+const REPORT_BASIS = Object.freeze({
+    landlord: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
+    period: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
+    cashflow: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، وعمود التاريخ للعرض فقط' },
+    expenses: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
+    expenseVariance: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
+    paymentMethods: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
+    monthlyClose: { kind: 'cash-date', note: 'يحسب بتاريخ الدفع والصرف الفعلي بتوقيت القاهرة، مش بشهر الاستحقاق، فممكن يختلف عن تقرير الخزنة الرئيسي لنفس الشهر' },
+    annualSummary: { kind: 'non-cash', reason: 'dues against subscriptions paid (includes carried prior balance), not total cash', note: 'تقرير مستحقات: يقيس الاشتراكات المسدّدة مقابل المستحق (ويشمل الرصيد المرحّل) ولا يحسب باقي المدفوعات. صافي الخزنة الحقيقي في «تقرير الخزنة الرئيسي»' },
+    cashForecast: { kind: 'non-cash', reason: 'projection of the main cashbox from averages, not a recorded total', note: 'توقّع للخزنة الرئيسية فقط، مبني على متوسط تحصيل الاشتراكات ومصروفات الخزنة الرئيسية، مش أرقام فعلية' },
+    collectionCurve: { kind: 'non-cash', reason: 'speed of paying subscription dues, not totals', note: 'يقيس سرعة سداد الاشتراكات المستحقة، مش إجمالي الخزنة' },
+    apartments: { kind: 'non-cash', reason: 'dues and paid subscriptions per apartment', note: 'يقيس المستحق والمسدّد من الاشتراكات لكل شقة، مش إجمالي الخزنة' },
+    arrears: { kind: 'non-cash', reason: 'unpaid subscription dues', note: 'يقيس المتأخرات من الاشتراكات المستحقة، مش النقدية' },
+    paymentBehavior: { kind: 'non-cash', reason: 'how on time one apartment pays', note: 'يقيس التزام الشقة بمواعيد السداد، مش إجمالي الخزنة' },
+    adjustments: { kind: 'non-cash', reason: 'waivers and discounts move no cash', note: 'يقيس الإعفاءات والتخفيضات، وهي لا تحرّك نقدية ولا تدخل في الخزنة' },
+    statement: { kind: 'non-cash', reason: 'one resident dues and payments', note: 'كشف مالك واحد: مستحقاته ومدفوعاته، مش إجمالي الخزنة' },
+    audit: { kind: 'non-cash', reason: 'activity log, not a financial report', note: '' }
+});
+
+function reportBasisNote(key) {
+    const entry = REPORT_BASIS[key];
+    return entry ? entry.note : '';
+}
+
 function reportPurposeLabel(purposeCode) {
     return typeof getIncomePurposeLabel === 'function' ? getIncomePurposeLabel(purposeCode) : 'اشتراك شهري';
 }
@@ -927,9 +956,14 @@ function renderSheetBlock(title, headers, rows, options = {}) {
 
 // كل معاينات التقارير تبدأ بنفس الترويسة: عنوان واحد وسطر وصف واحد فقط.
 function renderReportHeader(title, metaLines = []) {
-    const meta = (Array.isArray(metaLines) ? metaLines : [metaLines]).filter(Boolean).join(' • ');
+    // The basis note (what the report measures) is shown on its own line under the period and filters.
+    const basisNotes = new Set(Object.values(REPORT_BASIS).map(entry => entry.note).filter(Boolean));
+    const lines = (Array.isArray(metaLines) ? metaLines : [metaLines]).filter(Boolean);
+    const meta = lines.filter(line => !basisNotes.has(line)).join(' • ');
+    const basis = lines.filter(line => basisNotes.has(line)).join(' • ');
     return '<header class="report-preview-header"><h3 class="report-preview-title">' + esc(title) + '</h3>' +
-        (meta ? '<p class="report-preview-meta">' + meta + '</p>' : '') + '</header>';
+        (meta ? '<p class="report-preview-meta">' + meta + '</p>' : '') +
+        (basis ? '<p class="report-preview-meta report-preview-basis">' + basis + '</p>' : '') + '</header>';
 }
 
 // الملاحظات تطوى في آخر المعاينة حتى لا تزاحم الجداول، وتُعرض كاملة عند الطباعة.
@@ -1344,6 +1378,7 @@ async function generateLandlordReport() {
     document.getElementById('landlordReportPreview').innerHTML = `
         <div class="report-preview-flow">
             ${renderReportHeader('تقرير الملاك · ' + (state.buildingName || 'العمارة'), [
+            (typeof reportBasisNote === 'function' ? reportBasisNote('landlord') : ''),
                 'تقرير ' + esc(displayMonth(m)) +
                     (purposeFilter ? ' • الغرض: ' + esc(filterLabel) : '') +
                     (cashAccountFilter ? ' • الصندوق: ' + esc(cashAccountLabel) : '') +
@@ -2162,6 +2197,7 @@ function renderPeriodReportHtml(report) {
     return `
         <div class="report-preview-flow">
             ${renderReportHeader('تقرير الفترة · ' + (state.buildingName || 'العمارة'), [
+            (typeof reportBasisNote === 'function' ? reportBasisNote('period') : ''),
                 'تقرير الفترة ' + esc(displayMonth(report.rangeLabel)) +
                     (report.purposeFilter ? ' • الغرض: ' + esc(report.purposeLabel) : '') +
                     (report.cashAccountFilter ? ' • الصندوق: ' + esc(report.cashAccountLabel) : '') +
@@ -2679,6 +2715,7 @@ function renderExpensesReportHtml(report) {
     return `
         <div class="report-preview-flow">
             ${renderReportHeader('تقرير المصروفات · ' + (state.buildingName || 'العمارة'), [
+            (typeof reportBasisNote === 'function' ? reportBasisNote('expenses') : ''),
                 'تقرير المصروفات ' + esc(displayMonth(report.rangeLabel)) +
                     (report.cashAccountFilter ? ' • الصندوق: ' + esc(report.cashAccountLabel) : '') +
                     (report.categoryFilter ? ' • التصنيف: ' + esc(report.categoryLabel) : ''),
@@ -3063,6 +3100,7 @@ function renderAdjustmentsReportHtml(report) {
     return `
         <div class="report-preview-flow">
             ${renderReportHeader('تقرير الإعفاءات والتخفيضات · ' + (state.buildingName || 'العمارة'), [
+            (typeof reportBasisNote === 'function' ? reportBasisNote('adjustments') : ''),
                 'تقرير الإعفاءات والتخفيضات ' + esc(displayMonth(report.rangeLabel)) +
                     (report.residentFilter ? ' • الشقة: ' + esc(report.residentLabel) : '') +
                     (report.kindFilter ? ' • النوع: ' + esc(report.kindLabel) : ''),
@@ -3698,6 +3736,7 @@ function renderResidentStatementHtml(statement) {
     return `
         <div class="report-preview-flow">
             ${renderReportHeader('كشف حساب مالك · ' + (state.buildingName || 'العمارة'), [
+            (typeof reportBasisNote === 'function' ? reportBasisNote('statement') : ''),
                 esc(resident.name) + ' · شقة ' + esc(resident.apartmentNumber || '—') +
                     (resident.floor ? ' · الدور ' + esc(resident.floor) : ''),
                 'الفترة: ' + esc(displayMonth(statement.rangeLabel)) +

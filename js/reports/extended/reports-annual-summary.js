@@ -190,9 +190,9 @@ function buildAnnualSummaryReport(year = '', now = null) {
 function annualSummaryStatItems(report) {
     const money = cents => fmtMoney(cents / 100);
     return [
-        { label: 'تحصيلات السنة', text: money(report.totals.paidCents) },
+        { label: 'اشتراكات مسدّدة في السنة', text: money(report.totals.paidCents) },
         { label: 'مصروفات السنة', text: money(report.totals.expenseCents) },
-        { label: 'صافي السنة', text: money(report.totals.netCents), tone: report.totals.netCents < 0 ? 'rose' : 'emerald' },
+        { label: 'اشتراكات − مصروفات (مش صافي الخزنة)', text: money(report.totals.netCents), tone: report.totals.netCents < 0 ? 'rose' : 'emerald' },
         { label: 'متوسط نسبة التحصيل', text: report.avgPct === null ? '—' : fmtNum(report.avgPct) + '%', tone: 'amber' },
         { label: 'المتبقي من المستحق', text: money(report.totals.outstandingCents) }
     ];
@@ -219,10 +219,11 @@ function renderAnnualSummaryHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('الملخص السنوي ' + esc(displayMonth(report.year)) + ' · ' + (state.buildingName || 'العمارة'), [
+            (typeof reportBasisNote === 'function' ? reportBasisNote('annualSummary') : ''),
             fmtNum(report.monthCount) + ' شهر محسوب • متوسط التحصيل ' + (report.avgPct === null ? '—' : fmtNum(report.avgPct) + '%')
         ]),
         stats,
-        renderSheetBlock('السنة شهرًا بشهر', ['الشهر', 'المستحق', 'المحصّل', 'نسبة التحصيل', 'المصروفات', 'الصافي', 'المتبقي'], rows, {
+        renderSheetBlock('السنة شهرًا بشهر', ['الشهر', 'المستحق', 'الاشتراكات المسدّدة', 'نسبة التحصيل', 'المصروفات', 'اشتراكات − مصروفات', 'المتبقي'], rows, {
             empty: 'لا توجد بيانات لهذه السنة.',
             numeric: [1, 2, 3, 4, 5, 6], tableClass: 'statement-table',
             foot
@@ -231,12 +232,12 @@ function renderAnnualSummaryHtml(report) {
             hasData: hasChartData,
             empty: 'لا توجد تحصيلات هذه السنة لعرض الرسم.',
             summary: hasChartData ? [
-                { label: 'صافي السنة', cents: report.totals.netCents, tone: report.totals.netCents < 0 ? 'rose' : 'emerald' },
-                { label: 'تحصيلات السنة', cents: report.totals.paidCents }
+                { label: 'اشتراكات − مصروفات', cents: report.totals.netCents, tone: report.totals.netCents < 0 ? 'rose' : 'emerald' },
+                { label: 'اشتراكات مسدّدة في السنة', cents: report.totals.paidCents }
             ] : []
         }),
         renderReportNotes([
-            '<p>المستحق من اشتراكات الشقق النشطة كل شهر، والمحصّل من التحصيلات الموجبة المسجلة على شهر الاستحقاق (اشتراكات وتسويات). المتبقي يجمع متأخرات كل شقة على حدة. الصافي = المحصّل − المصروفات. الأشهر التي لم تحل تظهر بشرطات ولا تدخل المتوسط.</p>'
+            '<p>المستحق من اشتراكات الشقق النشطة كل شهر، والمحصّل من التحصيلات الموجبة المسجلة على شهر الاستحقاق (اشتراكات وتسويات). المتبقي يجمع متأخرات كل شقة على حدة. العمود الأخير = الاشتراكات المسدّدة − المصروفات، وهو ليس صافي الخزنة (صافي الخزنة في «تقرير الخزنة الرئيسي»). الأشهر التي لم تحل تظهر بشرطات ولا تدخل المتوسط.</p>'
         ])
     ].join('');
 }
@@ -296,7 +297,7 @@ function printAnnualSummaryReport() {
 }
 
 function annualSummaryCsvRows(report) {
-    const rows = [['الشهر', 'المستحق', 'المحصل', 'نسبة التحصيل %', 'المصروفات', 'الصافي', 'المتبقي']];
+    const rows = [['الشهر', 'المستحق', 'الاشتراكات المسدّدة', 'نسبة التحصيل %', 'المصروفات', 'اشتراكات − مصروفات', 'المتبقي']];
     const money = cents => (cents / 100).toFixed(2);
     report.rows.forEach(row => {
         if (row.future) {
