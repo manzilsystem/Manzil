@@ -71,7 +71,7 @@ test('sign-in copy no longer carries superseded fallback rules', () => {
 
 test('Manzil branding uses the supplied logo on sign-in and app header with responsive styling', () => {
     assert.ok(html.includes('class="auth-logo-frame manzil-full-logo" role="img" aria-label="شعار منزل | Manzil"'));
-    assert.ok(html.includes('icons/manzil-brand.png'));
+    assert.ok(html.includes('icons/manzil-brand.webp'));
     assert.ok(html.includes('class="header-brand-mark" aria-hidden="true"><img src="icons/manzil-logo.png?v='));
     assert.doesNotMatch(html, /<svg class="w-6 h-6" viewBox="0 0 24 24"/);
     assert.ok(css.includes('background:transparent !important'));

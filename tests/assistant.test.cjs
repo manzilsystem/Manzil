@@ -358,7 +358,7 @@ test('voice notes stay in a separate module and cannot by-pass explicit confirma
     const voiceSource = fs.readFileSync(path.join(root, 'js', 'assistant-voice.js'), 'utf8');
     assert.match(html, /id="assistantVoiceButton"[^>]*aria-pressed="false"/);
     assert.match(html, /id="assistantSoundButton"[^>]*data-on="click" data-action="assistantVoiceToggleSound"/);
-    assert.match(html, /<script src="js\/assistant-voice\.js\?v=[0-9a-f]+">/);
+    assert.match(html, /<script src="js\/assistant-voice\.js\?v=[0-9a-f]+"(?: defer)?>/);
     assert.ok(html.indexOf('js/assistant.js') < html.indexOf('js/assistant-voice.js'), 'voice module loads after the assistant core');
     assert.ok(html.indexOf('js/assistant-voice.js') < html.indexOf('js/app.js'), 'voice module binds before app bootstrap');
     assert.match(serviceWorker, /\.\/js\/assistant-voice\.js\?v=[0-9a-f]+/);

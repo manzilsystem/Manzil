@@ -159,8 +159,8 @@ function makeClassList() {
 }
 
 test('annual summary report is wired into the generated shell', () => {
-    assert.match(template, /<script src="js\/reports\/extended\/reports-annual-summary\.js"><\/script>/);
-    assert.match(html, /<script src="js\/reports\/extended\/reports-annual-summary\.js\?v=[a-f0-9]+"><\/script>/);
+    assert.match(template, /<script src="js\/reports\/extended\/reports-annual-summary\.js"(?: defer)?><\/script>/);
+    assert.match(html, /<script src="js\/reports\/extended\/reports-annual-summary\.js\?v=[a-f0-9]+"(?: defer)?><\/script>/);
     assert.match(html, /data-report-nav="annualSummary"[^>]*aria-controls="annualSummaryPanel"[^>]*data-on="click" data-action="switchReportTab" data-args='\["annualSummary"\]'/);
     assert.match(html, /id="annualSummaryPreview"[^>]*aria-live="polite"/);
     assert.match(html, /id="annualSummaryPrintBtn"[^>]*data-on="click" data-action="printAnnualSummaryReport"[^>]*disabled/);
