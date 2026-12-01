@@ -121,6 +121,7 @@ function loadInsights(overrides = {}) {
             return Math.floor((current.getTime() - deadline.getTime()) / MS_PER_DAY) + 1;
         },
         getIncomePurposeFormCode: purpose => (purpose === 'subscription' ? 'subscription' : 'other'),
+        normalizeIncomePurpose: purpose => (['subscription', 'development', 'services', 'other'].includes(String(purpose || '').trim()) ? String(purpose).trim() : 'subscription'),
         getIncomePaymentMethodLabel: method => ({ cash: 'نقدًا', wallet: 'محفظة إلكترونية', instapay: 'InstaPay', bank_transfer: 'تحويل بنكي' }[method] || 'غير محدد'),
         formatApartmentLabel: value => `شقة ${String(value ?? '').trim()}`,
         formatDate: value => String(value || '').slice(0, 10),
@@ -146,7 +147,7 @@ function loadInsights(overrides = {}) {
             generateExpenseVarianceReport, getSelectedExpenseVarianceSnapshot, expenseVarianceCsvRows,
             invalidateExpenseVariancePreview, printExpenseVarianceReport,
             exportExpenseVarianceCsv, exportExpenseVarianceExcel, exportExpenseVariancePdf,
-            generatePaymentMethodsReport, getSelectedPaymentMethodsSnapshot, paymentMethodsCsvRows, renderPaymentMethodsHtml,
+            generatePaymentMethodsReport, getSelectedPaymentMethodsSnapshot, paymentMethodsCsvRows, renderPaymentMethodsHtml, renderPaymentMethodsPdfHtml,
             invalidatePaymentMethodsPreview, printPaymentMethodsReport,
             exportPaymentMethodsCsv, exportPaymentMethodsExcel, exportPaymentMethodsPdf,
             getSelectedPayerBehaviorSnapshot, invalidatePayerBehaviorPreview, invalidatePayerBehaviorIfStale,
@@ -570,4 +571,42 @@ test('payment methods per-method table stacks into cards on phones', () => {
     assert.ok(firstWrap > 0);
     assert.match(html.slice(firstWrap), /sheet-wrap sheet-cards/);
     assert.match(html, /الطريقة الأعلى · محفظة إلكترونية/);
+});
+
+test('payment methods keep the total and split subscriptions from development, with a subscriptions-only share', () => {
+    const { api } = loadInsights({
+        income: [
+            { id: 'a', residentId: 'r1', month: 'يناير 2025', amount: 100, purposeCode: 'subscription', paymentMethod: 'cash', date: '2025-01-05T12:00:00' },
+            { id: 'b', residentId: 'r2', month: 'يناير 2025', amount: 300, purposeCode: 'subscription', paymentMethod: 'instapay', date: '2025-01-06T12:00:00' },
+            { id: 'c', residentId: 'r3', month: 'يناير 2025', amount: 1600, purposeCode: 'development', paymentMethod: 'cash', date: '2025-01-07T12:00:00' }
+        ]
+    });
+    const report = api.buildPaymentMethodsReport('يناير 2025', 'يناير 2025');
+    assert.equal(report.totals.cents, 200000, 'total unchanged');
+    assert.equal(report.breakdown.subscriptionCents, 40000);
+    assert.equal(report.breakdown.developmentCents, 160000);
+    const cash = report.rows.find(row => row.code === 'cash');
+    assert.equal(cash.pct, 85, 'all-purposes share unchanged');
+    const cashSub = report.subscriptionRows.find(row => row.code === 'cash');
+    assert.equal(cashSub.pct, 25, 'subscriptions-only share');
+    const html = api.renderPaymentMethodsHtml(report);
+    assert.match(html, /منها اشتراكات/);
+    assert.match(html, /منها تطوير/);
+    assert.match(html, /الاشتراكات فقط/);
+    assert.match(api.renderPaymentMethodsPdfHtml(report), /الاشتراكات فقط/);
+    assert.ok(api.paymentMethodsCsvRows(report).some(row => row[0] === 'إجمالي الاشتراكات' && row[1] === 400));
+    const plain = api.buildPaymentMethodsReport('يناير 2025', 'يناير 2025', 'instapay');
+    assert.ok(!/الاشتراكات فقط/.test(api.renderPaymentMethodsHtml(plain).replace(/تقرير[^<]*/g, '')) || plain.breakdown.developmentCents === 0);
+});
+
+test('payment methods total row shows a dash, not 100%, when the total is zero', () => {
+    const { api } = loadInsights({ income: PAYMENT_FIXTURE });
+    const report = api.buildPaymentMethodsReport('يناير 2025', 'فبراير 2025');
+    assert.match(api.renderPaymentMethodsHtml(report), /١٠٠٪<\/td><\/tr><\/tfoot>/);
+    const zero = { ...report, totals: { ...report.totals, cents: 0, count: 0 } };
+    const html = api.renderPaymentMethodsHtml(zero);
+    const foot = html.slice(html.indexOf('<tfoot'), html.indexOf('</tfoot>'));
+    assert.ok(foot.length > 0, 'foot rendered');
+    assert.ok(!/١٠٠٪|100%/.test(foot), 'no 100% beside a zero total');
+    assert.match(foot, /—<\/td><\/tr>/);
 });

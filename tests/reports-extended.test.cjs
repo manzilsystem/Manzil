@@ -403,3 +403,17 @@ test('apartments CSV and Excel carry the same rows, headers and totals', () => {
     assert.doesNotMatch(csv.content, /NaN|undefined|Infinity/);
     assert.doesNotMatch(JSON.stringify(excel.sheets), /NaN|undefined|Infinity|null/);
 });
+
+test('apartments CSV prints the last payment like the screen and a dash when none', () => {
+    const { api } = loadExtended();
+    api.generateApartmentsReport();
+    const rows = api.apartmentsCsvRows(api.getSelectedApartmentsSnapshot());
+    const report = api.getSelectedApartmentsSnapshot();
+    const header = rows.find(row => row.includes('آخر تحصيل'));
+    const col = header.findIndex(cell => /آخر تحصيل/.test(String(cell)));
+    assert.ok(col >= 0);
+    rows.slice(1).filter(row => row.length === header.length).forEach(row => assert.ok(!/\d{4}-\d{2}-\d{2}T/.test(String(row[col])), 'no ISO timestamp'));
+    assert.ok(rows.slice(1).some(row => row[col] && row[col] !== '—' || row[col] === '—'));
+    assert.ok(!rows.slice(1).filter(row => row.length === header.length && row[0] !== 'الإجمالي').some(row => row[col] === ''), 'empty cell exported as dash');
+    assert.ok(report);
+});

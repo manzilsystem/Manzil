@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { loadShell } = require('./helpers');
 
-// Stage 2 batch 2 (crud.js): profile buttons, adjustment row buttons, the price-sheet inputs, income
+// Stage 2 batch 2 (crud.js): profile buttons, adjustment row buttons, income
 // extra lines and the month checkboxes are built by crud.js. Each must still reach the same function
 // with the same argument through the delegated dispatcher. Target functions are replaced by recorders
 // for the click-only checks; the element-passing handlers are also checked against the real DOM.
@@ -20,7 +20,7 @@ test('crud.js controls dispatch the right action with the right arguments', asyn
         openResidentProfile(`r"1'x`);
         renderAdjustmentList(state.residents[0]);
         const calls = [];
-        const names = ['openResidentIncomeFromProfile', 'editResidentFromProfile', 'openAdjustmentFromProfile', 'openResidentStatementFromProfile', 'openSubscriptionRatesFromProfile', 'sendWhatsAppReminderFromProfile', 'editAdjustment', 'deleteAdjustment', 'updateSubscriptionPriceSheetSummary'];
+        const names = ['openResidentIncomeFromProfile', 'editResidentFromProfile', 'openAdjustmentFromProfile', 'openResidentStatementFromProfile', 'openSubscriptionRatesFromProfile', 'sendWhatsAppReminderFromProfile', 'editAdjustment', 'deleteAdjustment'];
         for (const name of names) window[name] = (...args) => { calls.push({ name, args }); };
         const out = { mismatches: [], seen: {} };
         for (const el of document.querySelectorAll('#residentProfileModal [data-action], #adjustmentListBody [data-action], #residentProfileModal button[data-action]')) {
@@ -34,19 +34,12 @@ test('crud.js controls dispatch the right action with the right arguments', asyn
             if (got[0].args[0] !== expected || got[0].args.length !== 1) out.mismatches.push({ action, args: JSON.stringify(got[0].args) });
             out.seen[action] = (out.seen[action] || 0) + 1;
         }
-        // price sheet: an input event on a rendered field reaches the summary updater
-        window.openSubscriptionPriceSheet();
-        const field = document.querySelector('[data-price-sheet-resident]');
-        const b = calls.length;
-        if (field) field.dispatchEvent(new Event('input', { bubbles: true }));
-        out.priceSheet = Boolean(field) && calls.slice(b).some(c => c.name === 'updateSubscriptionPriceSheetSummary');
         return out;
     });
     expect(result.mismatches).toEqual([]);
     for (const action of ['openResidentIncomeFromProfile', 'editResidentFromProfile', 'openAdjustmentFromProfile', 'openResidentStatementFromProfile', 'openSubscriptionRatesFromProfile', 'sendWhatsAppReminderFromProfile', 'editAdjustment', 'deleteAdjustment']) {
         expect(result.seen[action], action + ' must be rendered and clickable').toBeGreaterThan(0);
     }
-    expect(result.priceSheet).toBe(true);
 });
 
 test('income extra lines and month checkboxes pass their own element to the handlers', async ({ page }) => {

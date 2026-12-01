@@ -490,3 +490,8 @@ test('accuracy check never says everything is fine when nothing was reviewed', (
     const loaded = run({ residents: [{ id: 'r1' }], income: [{ id: 'i1', month: 'نوفمبر 2026', amount: 100, residentId: 'r1' }] });
     assert.match(loaded.reportQualityNote.textContent, /راجعنا 1 حركة و1 مالك، وكلها سليمة/);
 });
+
+test('opening the reports tab re-runs the accuracy check so it never shows the stale empty state', () => {
+    const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+    assert.match(app, /tab === 'reports' && typeof runReportQualityCheck === 'function'\) runReportQualityCheck\(\)/);
+});

@@ -377,6 +377,10 @@
                                     <p class="settings-help">تُطبَّق السياسة على التحصيلات الجديدة فقط؛ لا يُعاد توزيع أي تحصيل مسجَّل سابقًا.</p>
                                 </section>
 
+                                <div class="settings-info-card" id="settingsSubscriptionReviewCard" role="region" aria-labelledby="settingsSubscriptionReviewTitle">
+                                    <div class="settings-info-card-title" id="settingsSubscriptionReviewTitle"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> تحتاج مراجعة</div>
+                                    <div id="settingsSubscriptionReviewBody" aria-live="polite"></div>
+                                </div>
                                 <div class="settings-info-card">
                                     <div class="settings-info-card-title"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> طريقة الاحتساب</div>
                                     <ul class="settings-info-list">
@@ -957,6 +961,11 @@
                             <input type="text" data-number-field id="subscriptionRateAmount" min="0" step="0.01" inputmode="decimal" required class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
                         </label>
                     </div>
+                    <label id="subscriptionRateBillingStartWrap" class="hidden text-xs space-y-1">
+                        <span class="text-slate-400">الحساب يبدأ من شهر كام؟ (مطلوب قبل حفظ السعر)</span>
+                        <input type="month" id="subscriptionRateBillingStart" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
+                        <span class="block text-slate-500">من غير شهر بدء، النظام بيحسب من تاريخ إضافة الشقة وممكن يطلّع متأخرات قديمة غلط.</span>
+                    </label>
                     <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-xl text-xs font-bold">حفظ التغيير وإضافته للسجل</button>
                 </form>
             </div>
@@ -1035,45 +1044,34 @@
     </div>
 
     <!-- Monthly Subscription Price Sheet Modal -->
-    <div id="subscriptionPriceSheetModal" role="dialog" aria-modal="true" aria-labelledby="subscriptionPriceSheetTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[56] p-4" inert>
-        <div class="app-card border w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
+    <!-- Apartment suspension modal -->
+    <div id="residentSuspendModal" role="dialog" aria-modal="true" aria-labelledby="residentSuspendTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[56] p-4" inert>
+        <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn sticky-modal-card">
             <div class="bg-indigo-800 text-white px-5 py-4 flex justify-between items-center">
                 <div>
-                    <h3 id="subscriptionPriceSheetTitle" class="font-bold text-sm">ورقة أسعار الاشتراك</h3>
-                    <p class="text-xs text-white/75 mt-1">تعديل أسعار كل الشقق لشهر واحد، ويُحفظ كل تغيير في سجل الاشتراك تلقائيًا.</p>
+                    <h3 id="residentSuspendTitle" class="font-bold text-sm"><i class="fa-solid fa-pause ml-2"></i> تعليق الشقة</h3>
+                    <p id="residentSuspendSummary" class="text-xs text-white/75 mt-1"></p>
                 </div>
-                <button type="button" data-on="click" data-action="closeModal" data-args='["subscriptionPriceSheetModal"]' aria-label="إغلاق ورقة الأسعار" class="text-white/80 hover:text-white min-w-11 min-h-11 rounded-xl"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button type="button" data-on="click" data-action="closeModal" data-args='["residentSuspendModal"]' aria-label="إغلاق نافذة التعليق" class="text-white/80 hover:text-white min-w-11 min-h-11 rounded-xl"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
-            <form id="subscriptionPriceSheetForm" data-on="submit" data-action="saveSubscriptionPriceSheet" data-pass="event" class="p-5 space-y-4">
+            <form id="residentSuspendForm" data-on="submit" data-action="saveResidentSuspend" data-pass="event" class="p-5 space-y-3">
+                <p class="text-xs text-slate-400">الشقة المعلّقة مش عليها مستحقات ولا متأخرات ولا تذكيرات، وبترجع نشطة لوحدها في شهر المراجعة.</p>
+                <label class="block text-xs space-y-1"><span class="text-slate-400">السبب</span>
+                    <select id="residentSuspendReason" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none">
+                        <option value="vacant">فاضية</option>
+                        <option value="dispute">خلاف</option>
+                        <option value="temporary_waiver">إعفاء مؤقت</option>
+                        <option value="other">أخرى</option>
+                    </select>
+                </label>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label class="text-xs space-y-1">
-                        <span class="text-slate-400">شهر تطبيق السعر</span>
-                        <input type="month" id="subscriptionPriceSheetMonth" required data-on="change" data-action="renderSubscriptionPriceSheet" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
-                    </label>
-                    <div class="text-xs space-y-1">
-                        <label for="subscriptionPriceSheetUniform" class="text-slate-400">تعبئة كل الشقق بقيمة واحدة</label>
-                        <div class="flex gap-2">
-                            <input type="text" data-number-field id="subscriptionPriceSheetUniform" min="0" step="0.01" inputmode="decimal" placeholder="القيمة بالجنيه" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
-                            <button type="button" data-on="click" data-action="applySubscriptionPriceSheetUniform" class="shrink-0 min-h-[2.75rem] border border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10 px-3 rounded-xl text-xs font-bold transition">تعبئة الكل</button>
-                        </div>
-                    </div>
+                    <label class="block text-xs space-y-1"><span class="text-slate-400">معلّقة من شهر</span><input type="month" id="residentSuspendSince" required data-on="change" data-action="syncResidentSuspendReviewMin" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
+                    <label class="block text-xs space-y-1"><span class="text-slate-400">تاريخ المراجعة (ترجع نشطة فيه)</span><input type="month" id="residentSuspendReview" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
                 </div>
-                <p class="text-xs text-slate-500">لا يمكن تعديل شهر سابق. كل شقة تحتفظ بأسعارها السابقة، والسعر الجديد يسري من الشهر المختار فقط.</p>
-                <div class="app-input border rounded-2xl overflow-x-auto">
-                    <table class="w-full text-xs text-right">
-                        <thead class="text-slate-400 bg-slate-900/40">
-                            <tr>
-                                <th class="px-3 py-2 whitespace-nowrap">الشقة والمالك</th>
-                                <th class="px-3 py-2 whitespace-nowrap">السعر الساري</th>
-                                <th class="px-3 py-2 whitespace-nowrap">السعر الجديد</th>
-                            </tr>
-                        </thead>
-                        <tbody id="subscriptionPriceSheetBody"></tbody>
-                    </table>
-                </div>
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <p id="subscriptionPriceSheetSummary" class="text-xs text-slate-400" aria-live="polite"></p>
-                    <button type="submit" id="subscriptionPriceSheetSave" class="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-5 py-3 rounded-2xl text-xs font-bold transition">حفظ أسعار الشهر</button>
+                <label class="block text-xs space-y-1"><span class="text-slate-400">ملاحظات (اختياري)</span><textarea id="residentSuspendNote" rows="3" maxlength="500" placeholder="مثال: المالك مسافر لحد يناير" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none resize-none"></textarea></label>
+                <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                    <button type="submit" class="flex-1 min-h-11 bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-xl text-xs font-bold">حفظ التعليق</button>
+                    <button type="button" id="residentSuspendResume" data-on="click" data-action="resumeResidentSuspend" class="hidden flex-1 min-h-11 border border-emerald-500/40 text-emerald-400 py-3 rounded-xl text-xs font-bold">تفعيل الشقة الآن</button>
                 </div>
             </form>
         </div>

@@ -81,13 +81,6 @@ function insightsDataFingerprint() {
     ]);
 }
 
-function insightsChartHasData(values) {
-    return Array.isArray(values) && values.some(value => {
-        const number = Number(value);
-        return Number.isFinite(number) && number !== 0;
-    });
-}
-
 function insightsChartColor(name) {
     return typeof REPORT_CHART_COLORS !== 'undefined' && REPORT_CHART_COLORS
         ? (REPORT_CHART_COLORS[name] || REPORT_CHART_COLORS.indigo || 'currentColor')
@@ -1016,6 +1009,26 @@ function buildPaymentMethodsReport(fromMonth = '', toMonth = '', methodFilter = 
         monthly.set(monthKey, monthRow);
     });
     const totalCents = Array.from(methodTotals.values()).reduce((sum, entry) => sum + entry.cents, 0);
+    // Collections mix monthly subscriptions with development money; the total stays as is and is split for display only.
+    const purposeOf = payment => (typeof normalizeIncomePurpose === 'function' ? normalizeIncomePurpose(payment.purposeCode) : 'subscription');
+    const breakdown = { subscriptionCents: 0, developmentCents: 0, otherCents: 0 };
+    const subscriptionByMethod = new Map();
+    filtered.forEach(payment => {
+        const cents = toCents(payment.amount);
+        const purpose = purposeOf(payment);
+        if (purpose === 'subscription') {
+            breakdown.subscriptionCents += cents;
+            const code = methodCode(payment);
+            const label = typeof getIncomePaymentMethodLabel === 'function' ? getIncomePaymentMethodLabel(payment.paymentMethod) : (code || 'غير محدد');
+            const entry = subscriptionByMethod.get(code) || { code, label, cents: 0 };
+            entry.cents += cents;
+            subscriptionByMethod.set(code, entry);
+        } else if (purpose === 'development') breakdown.developmentCents += cents;
+        else breakdown.otherCents += cents;
+    });
+    const subscriptionRows = Array.from(subscriptionByMethod.values())
+        .map(entry => ({ ...entry, pct: breakdown.subscriptionCents ? Math.round((entry.cents / breakdown.subscriptionCents) * 100) : 0 }))
+        .sort((a, b) => b.cents - a.cents || a.label.localeCompare(b.label, 'ar'));
     const rows = Array.from(methodTotals.values())
         .map(entry => ({
             ...entry,
@@ -1041,6 +1054,8 @@ function buildPaymentMethodsReport(fromMonth = '', toMonth = '', methodFilter = 
         rows,
         methodKeys,
         months,
+        breakdown,
+        subscriptionRows,
         totals: {
             count: rows.reduce((sum, row) => sum + row.count, 0),
             cents: totalCents,
@@ -1093,13 +1108,28 @@ function invalidatePaymentMethodsIfStale() {
     if (!isPaymentMethodsCurrent()) invalidatePaymentMethodsPreview();
 }
 
+function paymentMethodsBreakdownItems(report) {
+    const money = cents => fmtMoney(cents / 100);
+    const b = report.breakdown || { subscriptionCents: 0, developmentCents: 0, otherCents: 0 };
+    if (!b.developmentCents && !b.otherCents) return [];
+    const items = [{ label: 'منها اشتراكات', text: money(b.subscriptionCents) }, { label: 'منها تطوير', text: money(b.developmentCents) }];
+    if (b.otherCents) items.push({ label: 'منها أخرى', text: money(b.otherCents) });
+    return items;
+}
+
+function paymentMethodsHasMixedPurposes(report) {
+    const b = report.breakdown;
+    return Boolean(b && (b.developmentCents || b.otherCents));
+}
+
 function paymentMethodsStatItems(report) {
     const money = cents => fmtMoney(cents / 100);
     return [
         { label: 'إجمالي التحصيلات', text: money(report.totals.cents) },
         { label: 'عدد التحصيلات', text: fmtNum(report.totals.count) },
         { label: 'الطريقة الأعلى · ' + report.totals.topMethod, text: fmtNum(report.totals.topPct) + '%', tone: 'indigo' },
-        { label: 'طرق مستخدمة', text: fmtNum(report.totals.methodCount) }
+        { label: 'طرق مستخدمة', text: fmtNum(report.totals.methodCount) },
+        ...paymentMethodsBreakdownItems(report)
     ];
 }
 
@@ -1137,8 +1167,15 @@ function renderPaymentMethodsHtml(report) {
         renderSheetBlock('حصة كل طريقة', ['طريقة الدفع', 'عدد التحصيلات', 'المبلغ', 'الحصة'], rows, {
             empty: 'لا توجد تحصيلات في هذه الفترة.',
             numeric: [1, 2, 3], tableClass: 'statement-table', cards: true,
-            foot: ['الإجمالي', fmtNum(report.totals.count), money(report.totals.cents), '100%']
+            foot: ['الإجمالي', fmtNum(report.totals.count), money(report.totals.cents), report.totals.cents > 0 ? '100%' : '—']
         }),
+        paymentMethodsHasMixedPurposes(report) ? renderSheetBlock('حصة كل طريقة · الاشتراكات فقط', ['طريقة الدفع', 'اشتراكات', 'الحصة من الاشتراكات'], report.subscriptionRows.map(row => [
+            esc(row.label), money(row.cents), '<span class="sheet-indigo">' + fmtNum(row.pct) + '%</span>'
+        ]), {
+            empty: 'لا توجد اشتراكات في هذه الفترة.',
+            numeric: [1, 2], tableClass: 'statement-table', cards: true,
+            foot: ['إجمالي الاشتراكات', money(report.breakdown.subscriptionCents), report.breakdown.subscriptionCents > 0 ? '100%' : '—']
+        }) : '',
         renderSheetBlock('التوزيع الشهري', monthHeaders, monthRows, {
             empty: 'لا توجد أشهر محسوبة.',
             numeric: monthHeaders.map((_, index) => index).slice(1), tableClass: 'statement-table',
@@ -1156,7 +1193,7 @@ function renderPaymentMethodsHtml(report) {
             ] : []
         }),
         renderReportNotes([
-            '<p>الحصة نسبة مبلغ الطريقة من إجمالي التحصيلات خلال الفترة. التحصيل بلا طريقة موثقة يظهر تحت «غير محدد».</p>'
+            '<p>الحصة نسبة مبلغ الطريقة من إجمالي التحصيلات خلال الفترة (تشمل التطوير). وعند وجود تطوير أو غيره يظهر جدول آخر بحصة الاشتراكات فقط. التحصيل بلا طريقة موثقة يظهر تحت «غير محدد».</p>'
         ])
     ].join('');
 }
@@ -1226,7 +1263,16 @@ function paymentMethodsCsvRows(report) {
             month.label,
             ...report.methodKeys.map(code => month.byMethod[code] ? money(month.byMethod[code]) : 0),
             money(month.cents)
-        ])
+        ]),
+        ...(paymentMethodsHasMixedPurposes(report) ? [
+            [],
+            ['الاشتراكات فقط'],
+            ['طريقة الدفع', 'اشتراكات', 'الحصة من الاشتراكات %'],
+            ...report.subscriptionRows.map(row => [row.label, money(row.cents), row.pct]),
+            ['إجمالي الاشتراكات', money(report.breakdown.subscriptionCents), report.breakdown.subscriptionCents > 0 ? 100 : 0],
+            ['تطوير', money(report.breakdown.developmentCents)],
+            ['أخرى', money(report.breakdown.otherCents)]
+        ] : [])
     ];
 }
 
@@ -1249,7 +1295,8 @@ function exportPaymentMethodsExcel() {
             ['إجمالي التحصيلات', report.totals.cents / 100],
             ['عدد التحصيلات', report.totals.count],
             ['الطريقة الأعلى', report.totals.topMethod + ' · ' + report.totals.topPct + '%'],
-            ['طرق مستخدمة', report.totals.methodCount]] }
+            ['طرق مستخدمة', report.totals.methodCount],
+            ...(paymentMethodsHasMixedPurposes(report) ? [['منها اشتراكات', report.breakdown.subscriptionCents / 100], ['منها تطوير', report.breakdown.developmentCents / 100], ['منها أخرى', report.breakdown.otherCents / 100]] : [])] }
     ]);
 }
 
@@ -1275,8 +1322,14 @@ function renderPaymentMethodsPdfHtmlBody(report) {
         reportPdfSection('حصة كل طريقة', reportPdfTable(
             ['طريقة الدفع', 'عدد التحصيلات', 'المبلغ', 'الحصة'],
             rows || reportPdfEmptyRow(4, 'لا توجد تحصيلات في هذه الفترة.'),
-            ['الإجمالي', fmtNum(report.totals.count), money(report.totals.cents), '100%']
+            ['الإجمالي', fmtNum(report.totals.count), money(report.totals.cents), report.totals.cents > 0 ? '100%' : '—']
         )),
+        paymentMethodsHasMixedPurposes(report) ? reportPdfSection('حصة كل طريقة · الاشتراكات فقط', reportPdfTable(
+            ['طريقة الدفع', 'اشتراكات', 'الحصة من الاشتراكات'],
+            report.subscriptionRows.map(row => '<tr>' + statementPdfHeadCell(esc(row.label)) + statementPdfCell(money(row.cents)) + statementPdfCell(fmtNum(row.pct) + '%') + '</tr>').join('')
+                || reportPdfEmptyRow(3, 'لا توجد اشتراكات في هذه الفترة.'),
+            ['إجمالي الاشتراكات', money(report.breakdown.subscriptionCents), report.breakdown.subscriptionCents > 0 ? '100%' : '—']
+        )) : '',
         reportPdfFooter(generatedLabel),
         '</div>'
     ].join('');

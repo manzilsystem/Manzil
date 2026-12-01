@@ -752,12 +752,15 @@ function renderResidentsGrid(options) {
     const totalLabel = document.getElementById('residentsMonthlyTotal');
     if (totalLabel && typeof getCurrentSubscriptionAmount === 'function') {
         const residents = Array.isArray(state.residents) ? state.residents : [];
-        const monthlyTotal = residents.reduce((sum, resident) => sum + (Number(getCurrentSubscriptionAmount(resident)) || 0), 0);
+        const monthlyTotal = residents.reduce((sum, resident) => sum + (typeof isResidentBillingSuspendedNow === 'function' && isResidentBillingSuspendedNow(resident) ? 0 : (Number(getCurrentSubscriptionAmount(resident)) || 0)), 0);
         totalLabel.textContent = residents.length
             ? `${arabicCount(residents.length, APARTMENT_FORMS)} · إجمالي الاشتراك الشهري ${fmtNum(monthlyTotal)} ج.م`
             : 'الاشتراكات الشهرية';
     }
     const getStatus = resident => {
+        if (typeof getResidentCurrentBillingState === 'function' && getResidentCurrentBillingState(resident) === 'suspended') {
+            return { key: 'suspended', label: 'معلّقة', className: 'text-slate-300 bg-slate-500/15 border-slate-500/30' };
+        }
         const outstanding = getMonthOutstanding(resident, getCurrentMonth());
         const paid = getMonthlyDuePaidAmount(resident.id, getCurrentMonth());
         const previousArrears = calculateCumulativeDebt(resident.id);
@@ -814,6 +817,8 @@ function renderResidentsGrid(options) {
         const paid = outstanding <= 0;
         const partiallyPaid = !paid && getMonthlyDuePaidAmount(r.id, cur) > 0;
         const fullySettled = paid && d.count === 0;
+        const suspendedNote = typeof residentBillingStatusNote === 'function' ? residentBillingStatusNote(r) : '';
+        const suspendedDetail = suspendedNote && typeof normalizeBillingStatus === 'function' ? (normalizeBillingStatus(r.billingStatus)?.note || '') : '';
         const receiptPayment = fullySettled ? state.income
             .filter(payment => payment.residentId === r.id && payment.month === cur)
             .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())[0] : null;
@@ -834,16 +839,23 @@ function renderResidentsGrid(options) {
                 <div class="flex gap-1 shrink-0 mr-auto">
                     <button data-on="click" data-action="openResidentProfile" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="عرض ملف ${esc(r.name)}" title="تفاصيل الشقة" class="text-sky-400 hover:text-sky-300 inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-circle-info text-xs"></i></button>
                     <button data-on="click" data-action="editResident" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="تعديل بيانات ${esc(r.name)}" class="text-indigo-400 hover:text-indigo-300 inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-pen text-xs"></i></button>
+                    <button data-on="click" data-action="openResidentSuspendModal" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="تعليق الشقة ${esc(r.apartmentNumber)}" title="تعليق الشقة" class="text-slate-400 hover:text-slate-200 inline-flex items-center justify-center min-w-11 min-h-11"><i class="fa-solid fa-pause"></i></button>
                     <button data-on="click" data-action="deleteResident" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="حذف الشقة ${esc(r.apartmentNumber)}" class="text-rose-400 hover:text-rose-300 inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-trash text-xs"></i></button>
                 </div>
             </div>
-            <div class="flex gap-2">
+            ${suspendedNote ? `<div class="bg-slate-500/10 text-slate-300 border border-slate-500/25 py-2 px-3 rounded-xl text-xs space-y-2">
+                <p class="font-bold"><i class="fa-solid fa-pause ml-1"></i> ${esc(suspendedNote)}</p>
+                ${suspendedDetail ? `<p class="text-slate-400 break-words">${esc(suspendedDetail)}</p>` : ''}
+                ${d.count > 0 && r.phone ? `<button type="button" data-on="click" data-action="sendWhatsAppReminder" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="إرسال تذكير واتساب إلى ${esc(r.name)}" title="تذكير يدوي بالمتأخرات السابقة" class="min-h-11 w-full bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 rounded-xl text-xs font-bold"><i class="fa-brands fa-whatsapp"></i> تذكير يدوي بالمتأخرات السابقة</button>` : ''}
+                ${d.count > 0 ? `<button type="button" data-on="click" data-action="quickPayResident" data-args='${esc(JSON.stringify([String(r.id)]))}' class="min-h-11 w-full bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold">تسجيل دفع متأخرات سابقة</button>` : ''}
+                <button type="button" data-on="click" data-action="openResidentSuspendModal" data-args='${esc(JSON.stringify([String(r.id)]))}' class="min-h-11 w-full border border-slate-500/40 rounded-xl text-xs font-bold hover:bg-slate-500/10">تعديل التعليق أو التفعيل</button>
+            </div>` : `<div class="flex gap-2">
                 ${paid ? '<div class="flex-1 bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 py-2 rounded-xl text-xs font-bold text-center"><i class="fa-solid fa-check ml-1"></i> مدفوع بالكامل</div>'
                     : `<button data-on="click" data-action="quickPayResident" data-args='${esc(JSON.stringify([String(r.id)]))}' class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2 rounded-xl text-xs font-bold transition"><i class="fa-solid fa-check ml-1"></i> ${partiallyPaid ? `استكمال ${fmtNum(outstanding)}` : 'تسجيل دفع'}</button>`}
                 ${fullySettled
                     ? (receiptPayment ? `<button data-on="click" data-action="sendIncomeReceiptOnWhatsApp" data-args='${esc(JSON.stringify([String(receiptPayment.id)]))}' aria-label="إرسال إيصال واتساب إلى ${esc(r.name)}" title="إرسال إيصال السداد" class="bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 px-3 py-2 rounded-xl text-xs font-bold"><i class="fa-brands fa-whatsapp"></i> إيصال</button>` : '')
                     : `<button data-on="click" data-action="sendWhatsAppReminder" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="إرسال تذكير واتساب إلى ${esc(r.name)}" title="إرسال تذكير بالمتأخرات" class="bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 px-3 py-2 rounded-xl text-xs font-bold"><i class="fa-brands fa-whatsapp"></i> تذكير</button>`}
-            </div>
+            </div>`}
         </div>`;
     }).join('') + (remainingList > 0 ? `<button type="button" data-on="click" data-action="renderResidentsGrid" data-args='[{"more":true}]' class="income-more-btn no-print col-span-full">عرض المزيد (${fmtNum(remainingList)})</button>` : '');
 }

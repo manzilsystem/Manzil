@@ -946,14 +946,14 @@ function getAssistantMonthSummary(period, now = appNow()) {
     };
 }
 
-function getAssistantArrearsSnapshot() {
+function getAssistantArrearsSnapshot(now = appNow()) {
     // Month labels are Arabic words, so a plain lexicographic sort puts
     // "أكتوبر" before "يناير". Use the application's calendar ordering.
     const chronological = months => typeof sortMonthLabels === 'function'
         ? sortMonthLabels(months)
         : months.slice().sort();
     if (typeof buildArrearsReport === 'function') {
-        const report = buildArrearsReport();
+        const report = buildArrearsReport({}, now);
         const residents = report.residents || [];
         const oldestFor = item => item.oldestMonth || (Array.isArray(item.unpaidMonths) && item.unpaidMonths[0]
             ? (typeof item.unpaidMonths[0] === 'object' ? item.unpaidMonths[0].month : item.unpaidMonths[0]) : null);
@@ -970,7 +970,7 @@ function getAssistantArrearsSnapshot() {
         };
     }
     const residents = (Array.isArray(state.residents) ? state.residents : []).map(resident => {
-        const debt = typeof calculateCumulativeDebt === 'function' ? calculateCumulativeDebt(resident.id) : { count: 0, totalDebt: 0, unpaidMonths: [] };
+        const debt = typeof calculateCumulativeDebt === 'function' ? calculateCumulativeDebt(resident.id, now) : { count: 0, totalDebt: 0, unpaidMonths: [] };
         return { resident, count: debt.count, totalDebt: debt.totalDebt, unpaidMonths: debt.unpaidMonths, oldestMonth: debt.oldestMonth, daysOverdue: debt.daysOverdue, bucket: 'شهر واحد' };
     }).filter(item => item.count > 0).sort((a, b) => b.totalDebt - a.totalDebt);
     return {
@@ -1094,13 +1094,12 @@ function detectAssistantSmallTalk(normalized) {
     return null;
 }
 
-// "وعليكم السلام" for salaam, "صباح النور" for good morning, and so on.
-function assistantGreetingTitle(rawText) {
+// "وعليكم السلام" for salaam; any other hello gets the greeting of the clock, so a
+// "صباح الخير" typed at 6:50 PM is answered with "مساء الخير" instead of a morning line.
+function assistantGreetingTitle(rawText, now = appNow()) {
     const text = normalizeAssistantArabic(rawText);
-    if (/صباح/.test(text)) return 'صباح النور';
-    if (/مساء/.test(text)) return 'مساء النور';
     if (/السلام عليكم|سلام عليكم/.test(text)) return 'وعليكم السلام ورحمة الله';
-    if (/اهلا|هاي|مرحب/.test(text)) return 'أهلاً بيك';
+    if (/صباح|مساء|اهلا|هاي|مرحب|ازيك|عامل ايه/.test(text)) return assistantTimeGreeting(now);
     return 'وعليكم السلام';
 }
 
@@ -2592,16 +2591,21 @@ function assistantTimeGreeting(now = appNow()) {
     return 'مساء الخير';
 }
 
+/** عم عبده بيسلّم على المدير بتحية الساعة دي: "مساء الخير يا باشا". */
+function assistantTimeGreetingLine(now = appNow()) {
+    return assistantTimeGreeting(now) + ' ' + assistantGreetingAddressRaw();
+}
+
 /** Morning brief for the manager: this month's collection, late apartments, reminders ready and the cash total. Read-only, computed locally. */
 function buildAssistantMorningBriefAnswer(now = appNow()) {
     const monthLabel = getAssistantNowLabel(now);
     const summary = getAssistantMonthSummary({ type: 'month', label: monthLabel, months: [monthLabel] }, now);
     const cash = getAssistantCashSnapshot();
-    const arrears = getAssistantArrearsSnapshot();
+    const arrears = getAssistantArrearsSnapshot(now);
     const lateWithPhone = arrears.residents.filter(item => String(item.resident?.phone || '').replace(/\D/g, '')).length;
     const name = String(state.managerName || '').trim();
     const greeting = assistantTimeGreeting(now);
-    let html = `<p class="assistant-answer-subtitle">${assistantEscape(name ? greeting + ' ' + assistantGreetingNameRaw(name) : greeting)} · ${assistantEscape(monthLabel)}</p>`;
+    let html = `<p class="assistant-answer-subtitle"><span class="assistant-brief-greeting">${assistantEscape(name ? greeting + ' ' + assistantGreetingNameRaw(name) : greeting)}</span> · ${assistantEscape(monthLabel)}</p>`;
     html += assistantRow('محصّل من المستحق هذا الشهر', `${assistantMoney(summary.paidDueTotal)} من ${assistantMoney(summary.dueTotal)}${summary.paidPriorBalanceTotal > 0 ? ` · منه ${assistantMoney(summary.paidPriorBalanceTotal)} تسوية رصيد سابق` : ''}`, summary.unpaidUnits > 0 ? 'warn' : 'good');
     html += assistantRow('شقق لم تسدد هذا الشهر', assistantNumber(summary.unpaidUnits), summary.unpaidUnits > 0 ? 'warn' : 'good');
     html += assistantRow('المتأخرات (بعد فترة السماح)', arrears.overdueResidents > 0 ? `${assistantMoney(arrears.totalDebt)} · ${assistantApartmentCount(arrears.overdueResidents)}` : 'لا يوجد', arrears.overdueResidents > 0 ? 'bad' : 'good');
@@ -2649,10 +2653,25 @@ function maybeAppendAssistantMorningBrief(now = appNow()) {
     return true;
 }
 
-function buildAssistantExecutiveAnswer(period) {
+/** The brief is stored once a day, so when the manager reopens it in the evening its greeting is refreshed to the clock of now. */
+function refreshAssistantBriefGreeting(log, now = appNow()) {
+    if (!log || typeof log.querySelectorAll !== 'function') return;
+    const greetings = log.querySelectorAll('.assistant-brief-greeting');
+    const greeting = greetings && greetings.length ? greetings[greetings.length - 1] : null;
+    if (!greeting) return;
+    // The newest brief is the last one in the log; older days keep the greeting they were written with.
+    const current = assistantTimeGreeting(now);
+    const text = String(greeting.textContent || '');
+    // Swap only the greeting words: the name written in the brief (state.managerName) stays as it was.
+    const rest = text.replace(/^(?:صباح الخير|مساء الخير|سهرة سعيدة)\s*/, '');
+    const next = rest ? current + ' ' + rest : current;
+    if (text !== next) greeting.textContent = next;
+}
+
+function buildAssistantExecutiveAnswer(period, now = appNow()) {
     const summary = getAssistantMonthSummary(period);
     const cash = getAssistantCashSnapshot();
-    const arrears = getAssistantArrearsSnapshot();
+    const arrears = getAssistantArrearsSnapshot(now);
     const title = `ملخص تنفيذي · ${period.label}`;
     let html = '<p class="assistant-answer-subtitle">لقطة سريعة للإدارة</p>';
     html += assistantRow('التحصيل', assistantMoney(summary.income.total), summary.income.total > 0 ? 'good' : '');
@@ -2664,8 +2683,8 @@ function buildAssistantExecutiveAnswer(period) {
     html += assistantNote('التحصيل والمصروفات والصافي تخص الفترة المحددة، بينما السيولة والمتأخرات أرقام تراكمية من السجل المتاح.');
     return { id: 'executive', title, html };
 }
-function buildAssistantArrearsAnswer() {
-    const snapshot = getAssistantArrearsSnapshot();
+function buildAssistantArrearsAnswer(now = appNow()) {
+    const snapshot = getAssistantArrearsSnapshot(now);
     const title = 'المتأخرات المتراكمة';
     let html = '';
     html += assistantRow('إجمالي المتأخرات', assistantMoney(snapshot.totalDebt), snapshot.totalDebt > 0 ? 'bad' : 'good');
@@ -2690,8 +2709,8 @@ function buildAssistantArrearsAnswer() {
 }
 
 /** Plain-text arrears summary for sharing. Built from the current snapshot at click time; nothing is sent until the manager picks a chat in WhatsApp. */
-function buildAssistantArrearsWhatsAppText() {
-    const snapshot = getAssistantArrearsSnapshot();
+function buildAssistantArrearsWhatsAppText(now = appNow()) {
+    const snapshot = getAssistantArrearsSnapshot(now);
     const plain = value => String(value ?? '').replace(/<[^>]*>/g, '').trim();
     const lines = [`📋 ملخص المتأخرات${state.buildingName ? ' · ' + state.buildingName : ''}`,
         `إجمالي المتأخرات: ${plain(fmtMoneyRaw(Math.round((Number(snapshot.totalDebt) || 0) * 100) / 100))}`,
@@ -2764,9 +2783,9 @@ function buildAssistantUpcomingDuesAnswer(now = appNow()) {
     return { id: 'upcoming_dues', title: 'الاستحقاقات القادمة', html };
 }
 
-function buildAssistantManagerTasksAnswer(period) {
+function buildAssistantManagerTasksAnswer(period, now = appNow()) {
     const summary = getAssistantMonthSummary(period);
-    const arrears = getAssistantArrearsSnapshot();
+    const arrears = getAssistantArrearsSnapshot(now);
     const title = `قائمة متابعة المدير · ${period.label}`;
     let html = '<p class="assistant-answer-subtitle">ابدأ بالأولوية الأعلى ثم راجع العملية قبل تسجيلها</p>';
     html += assistantRow('أولوية المتابعة', assistantNumber(arrears.overdueResidents), arrears.overdueResidents ? 'warn' : 'good');
@@ -2918,7 +2937,7 @@ function buildAssistantReminderFollowUpAnswer(now = appNow()) {
     if (typeof buildArrearsReport !== 'function' || typeof getArrearsFollowUps !== 'function') {
         return { id: 'reminder_followup', title, html: assistantNote('متابعة التذكيرات مش متاحة دلوقتي.') };
     }
-    const report = buildArrearsReport({});
+    const report = typeof getAutomaticArrearsReminderReport === 'function' ? getAutomaticArrearsReminderReport() : buildArrearsReport({});
     const followUps = getArrearsFollowUps(report, now);
     if (!followUps.length) {
         const reminded = (report.residents || []).filter(item => getArrearsReminderStatus(item.resident?.id, now).kind !== 'none').length;
@@ -2954,8 +2973,8 @@ function parseAssistantAgedMonths(normalized) {
     return null;
 }
 
-function buildAssistantAgedArrearsAnswer(minMonths) {
-    const snapshot = getAssistantArrearsSnapshot();
+function buildAssistantAgedArrearsAnswer(minMonths, now = appNow()) {
+    const snapshot = getAssistantArrearsSnapshot(now);
     const title = `متأخرين ${assistantNumber(minMonths)} شهور فأكتر`;
     const aged = snapshot.residents.filter(item => (Number(item.count) || 0) >= minMonths)
         .sort((a, b) => (b.count - a.count) || (b.totalDebt - a.totalDebt));
@@ -3295,7 +3314,7 @@ function buildAssistantReportsAnswer(request = null, now = appNow()) {
         return answer;
     }
     if (request && request.tab === 'arrears') {
-        const answer = buildAssistantArrearsAnswer();
+        const answer = buildAssistantArrearsAnswer(now);
         answer.id = 'reports';
         return answer;
     }
@@ -3314,7 +3333,7 @@ function buildAssistantReportsAnswer(request = null, now = appNow()) {
         return { id: 'reports', title: `تقرير الفترة · ${period.label}`, html: `<section>${income.html}</section><section>${expenses.html}</section><p class="assistant-note">البيانات معروضة من السجلات المحلية.</p>` };
     }
     if (request?.explicitReport) {
-        const answer = buildAssistantExecutiveAnswer(period);
+        const answer = buildAssistantExecutiveAnswer(period, now);
         answer.id = 'reports';
         answer.title = `تقرير مالي · ${period.label}`;
         return answer;
@@ -3710,7 +3729,7 @@ function detectOwnerAssistantIntent(normalized) {
 function selectOwnerAssistantAnswer(intent, period, now, rawText = '') {
     switch (intent) {
         case 'greeting':
-            return { id: 'greeting', title: assistantGreetingTitle(rawText), html: buildAssistantOwnerGreetingHtml(now) };
+            return { id: 'greeting', title: assistantGreetingTitle(rawText, now), html: buildAssistantOwnerGreetingHtml(now) };
         case 'thanks':
             return { id: 'thanks', title: 'العفو', html: `<p class="assistant-hello">تحت أمرك ${assistantAddress()}. لو محتاج رقم من حسابك أو ميعاد الدفع، اسألني.</p>` };
         case 'bye':
@@ -3817,13 +3836,13 @@ function buildAssistantGreetingHtml(now = appNow()) {
     if (assistantIsOwner()) return buildAssistantOwnerGreetingHtml(now);
     const month = getAssistantNowLabel(now);
     const residents = Array.isArray(state.residents) ? state.residents : [];
-    const hello = `أهلاً ${assistantGreetingAddress()}، أنا <strong>${assistantEscape(ASSISTANT_NAME)}</strong> بواب العمارة ومساعدك المحلي، تحت أمرك.`;
+    const hello = `${assistantEscape(assistantTimeGreetingLine(now))}، أنا <strong>${assistantEscape(ASSISTANT_NAME)}</strong> بواب العمارة ومساعدك المحلي، تحت أمرك.`;
     if (!residents.length) {
         return `${assistantHeroHtml()}<p class="assistant-hello">${hello}</p>
             <p class="assistant-note">لسه مفيش شقق مسجلة. أضف الشقق والاشتراكات، وبعدها أقدر أقولك تحصيل الشهر والمتأخرات وأرصدة الخزائن.</p>`;
     }
     const summary = getAssistantMonthSummary({ type: 'month', label: month, months: [month] }, now);
-    const arrears = getAssistantArrearsSnapshot();
+    const arrears = getAssistantArrearsSnapshot(now);
     let html = `${assistantHeroHtml()}<p class="assistant-hello">${hello}</p>`;
     html += assistantRow('احنا في شهر', month);
     html += assistantRow('تحصيل الشهر', assistantMoney(summary.income.total));
@@ -3836,7 +3855,7 @@ function buildAssistantGreetingHtml(now = appNow()) {
 function buildAssistantOwnerGreetingHtml(now = appNow()) {
     if (assistantDataSavePending()) return buildAssistantPendingSaveAnswer().html;
     const resident = assistantOwnerResident();
-    const hello = `أهلاً ${assistantGreetingAddress()}، أنا <strong>${assistantEscape(ASSISTANT_NAME)}</strong> بواب العمارة.`;
+    const hello = `${assistantEscape(assistantTimeGreetingLine(now))}، أنا <strong>${assistantEscape(ASSISTANT_NAME)}</strong> بواب العمارة.`;
     if (!resident) {
         return `${assistantHeroHtml()}<p class="assistant-hello">${hello}</p>${buildAssistantOwnerMissingAnswer().html}`;
     }
@@ -4089,7 +4108,7 @@ function buildAssistantCompoundAnswer(plan, now, rawText = '') {
 function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
     switch (intent) {
         case 'greeting':
-            return { id: 'greeting', title: assistantGreetingTitle(rawText), html: buildAssistantGreetingHtml(now) };
+            return { id: 'greeting', title: assistantGreetingTitle(rawText, now), html: buildAssistantGreetingHtml(now) };
         case 'thanks':
             return { id: 'thanks', title: 'العفو', html: `<p class="assistant-hello">تحت أمرك ${assistantAddress()}. لو محتاج أي رقم أو ملخص، اسألني.</p>` };
         case 'bye':
@@ -4115,9 +4134,9 @@ function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
         case 'adjustments':
             return buildAssistantAdjustmentsAnswer(period);
         case 'arrears':
-            return buildAssistantArrearsAnswer();
+            return buildAssistantArrearsAnswer(now);
         case 'manager_tasks':
-            return buildAssistantManagerTasksAnswer(period);
+            return buildAssistantManagerTasksAnswer(period, now);
         case 'expenses':
             return buildAssistantExpensesAnswer(period, buildAssistantResponseOptions(rawText, intent));
         case 'top_expenses':
@@ -4135,7 +4154,7 @@ function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
         case 'upcoming_dues':
             return buildAssistantUpcomingDuesAnswer(now);
         case 'executive':
-            return buildAssistantExecutiveAnswer(period);
+            return buildAssistantExecutiveAnswer(period, now);
         case 'change_alerts':
             return buildAssistantChangeAlertsAnswer(period, now);
         case 'comparison': {
@@ -4157,7 +4176,7 @@ function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
         case 'reminder_followup':
             return buildAssistantReminderFollowUpAnswer(now);
         case 'arrears_aged':
-            return buildAssistantAgedArrearsAnswer(parseAssistantAgedMonths(normalizeAssistantArabic(rawText)));
+            return buildAssistantAgedArrearsAnswer(parseAssistantAgedMonths(normalizeAssistantArabic(rawText)), now);
         case 'collection_status':
             return buildAssistantCollectionStatusAnswer(period, now);
         case 'resident_receipts':
@@ -4366,9 +4385,10 @@ function openAssistantModal() {
             log.innerHTML = '';
             if (assistantChat.length) assistantChat.forEach(item => renderAssistantRecord(item));
             else appendAssistantMessage('bot', buildAssistantGreetingHtml(), null, { greeting: true });
-        }).then(() => { maybeAppendAssistantMorningBrief(); });
+        }).then(() => { maybeAppendAssistantMorningBrief(); refreshAssistantBriefGreeting(log); });
     } else {
         maybeAppendAssistantMorningBrief();
+        refreshAssistantBriefGreeting(log);
     }
     requestAnimationFrame(() => {
         const input = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('assistantInput'));

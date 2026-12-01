@@ -210,7 +210,6 @@
             <div class="section-toolbar flex flex-wrap justify-between items-center gap-2 app-card p-4 rounded-3xl border no-print">
                 <div><h2 class="font-bold text-base">قائمة الشقق</h2><p id="residentsMonthlyTotal" class="text-xs text-slate-400">الاشتراكات الشهرية</p></div>
                 <div class="flex items-center gap-2">
-                    <button data-on="click" data-action="openSubscriptionPriceSheet" aria-label="ورقة أسعار الاشتراك الشهرية" class="border border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10 px-3 py-2.5 rounded-2xl text-xs font-bold transition flex items-center gap-2"><i class="fa-solid fa-table-list text-sm"></i> ورقة الأسعار</button>
                     <button data-on="click" data-action="openResidentModal" data-args='["add"]' class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold shadow-lg shadow-indigo-600/20 transition flex items-center gap-2"><i class="fa-solid fa-user-plus text-sm"></i> شقة جديدة</button>
                 </div>
             </div>
@@ -224,6 +223,7 @@
                         <option value="partial">دفع جزئي</option>
                         <option value="due">لم يتأخر بعد</option>
                         <option value="overdue">متأخر</option>
+                        <option value="suspended">معلّقة</option>
                     </select>
                     <select id="residentSort" aria-label="ترتيب قائمة الشقق" data-on="change" data-action="renderResidentsGrid" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold">
                         <option value="apartment">ترتيب حسب الشقة</option>
