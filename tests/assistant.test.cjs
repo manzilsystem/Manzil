@@ -1250,7 +1250,7 @@ test('arrears answer offers a WhatsApp share button whose text lists the late ap
     const { api } = createHarness();
     const answer = api.answerAssistantQuery('مين عليه متأخرات؟', NOW);
     assert.equal(answer.id, 'arrears');
-    assert.match(answer.html, /onclick="assistantShareArrearsWhatsApp\(\)"/);
+    assert.match(answer.html, /data-on="click" data-action="assistantShareArrearsWhatsApp"/);
     assert.doesNotMatch(answer.html, /<script|javascript:/i);
 });
 test('summary combines collections, expenses, current dues and unpaid units', () => {
@@ -1792,9 +1792,9 @@ test('a tampered chat log is neutralised instead of rendered or silently lost', 
 test('live action and voice buttons are kept out of stored history without losing the message', () => {
     const { context, api } = createHarness();
     const preview = '<div class="assistant-action-preview"><p class="assistant-notice-preview">مراجعة حذف</p>'
-        + '<button type="button" class="assistant-action-confirm" onclick="confirmAssistantMutationDelete()">تأكيد الحذف</button></div>';
+        + '<button type="button" class="assistant-action-confirm" data-on="click" data-action="confirmAssistantMutationDelete">تأكيد الحذف</button></div>';
     const voice = '<div class="assistant-voice-note" data-voice-note="note-1">'
-        + '<button type="button" class="assistant-voice-play" onclick="assistantVoicePlayNote(\'note-1\')">▶</button>'
+        + '<button type="button" class="assistant-voice-play" data-on="click" data-action="assistantVoicePlayNote" data-args=\'["note-1"]\'>▶</button>'
         + '<span class="assistant-voice-duration">0:07</span></div><p class="assistant-voice-transcript">سجل تحصيل 100</p>';
     api.appendAssistantMessage('bot', preview);
     api.appendAssistantMessage('user', voice, 'سجل تحصيل 100');
@@ -2384,8 +2384,38 @@ test('stored assistant html is checked against an allowlist, not a blacklist', (
     assert.equal(safe(`<img alt='>' src=x onerror="window.__xss=1">`), false);
     assert.equal(safe(`<p title=">" onclick="window.__xss=2">x</p>`), false);
     assert.equal(safe(`<img alt=">" src="./icons/assistant-abbah.webp" onerror="x()">`), false);
+    // Inline handlers never pass, and the dispatcher attributes pass only for the three assistant controls.
+    assert.equal(safe('<span onclick="assistantShareArrearsWhatsApp()">x</span>'), false);
+    assert.equal(safe('<div><div data-on="click" data-action="assistantShareArrearsWhatsApp">x</div></div>'), true);
+    assert.equal(safe('<div data-on="click" data-action="assistantVoicePlayNote" data-args=\'["note-4"]\'>x</div>'), true);
+    assert.equal(safe('<div data-on="click" data-action="deleteIncome">x</div>'), false);
+    assert.equal(safe('<div data-on="click" data-action="assistantVoicePlayNote" data-args=\'["x"]\'>x</div>'), false);
+    assert.equal(safe('<div data-on="click" data-action="assistantVoicePlayNote" data-args=\'["note-1","y"]\'>x</div>'), false);
+    assert.equal(safe('<div data-on="submit" data-action="assistantVoiceSpeakLast">x</div>'), false);
+    assert.equal(safe('<div data-on="click" data-action="assistantVoiceSpeakLast" data-pass="event">x</div>'), false);
+    const legacy = vm.runInContext(`assistantStorableHtml('<div><span onclick="assistantShareArrearsWhatsApp()">x</span><span onclick="assistantVoicePlayNote(\\'note-3\\')">y</span></div>')`, context);
+    assert.match(legacy, /data-action="assistantShareArrearsWhatsApp"/);
+    assert.match(legacy, /data-args='\["note-3"\]'/);
+    assert.doesNotMatch(legacy, /onclick/);
+    const hostile = vm.runInContext(`assistantStorableHtml('<div><span onclick="deleteIncome(1)">x</span></div>')`, context);
+    assert.doesNotMatch(hostile, /<[^>]*onclick/);
     const stored = vm.runInContext(`assistantStorableHtml('<img class="assistant-hero" src="icons/assistant-abbah-full.png?v=abc123" alt="">')`, context);
     assert.match(stored, /icons\/assistant-abbah-full\.webp\?v=abc123/, 'chats saved with the old PNG name now point at the WebP');
+});
+
+test('the legacy handler migration only touches assistant markup, never the user words', () => {
+    const { context } = createHarness();
+    const userText = 'onclick="assistantVoiceSpeakLast()" و onclick="assistantShareArrearsWhatsApp()" و onclick="assistantVoicePlayNote(\'note-3\')"';
+    const userHtml = vm.runInContext(`formatAssistantUserText(${JSON.stringify(userText)})`, context);
+    const storedUser = vm.runInContext(`assistantStorableHtml(${JSON.stringify(userHtml)}, 'user')`, context);
+    assert.equal(storedUser, userHtml, 'a user message comes back byte for byte');
+    assert.match(storedUser, /assistantVoiceSpeakLast\(\)/, 'the words the user typed are still there');
+    assert.doesNotMatch(storedUser, /data-action/, 'the assistant control migration never rewrites user text');
+    const bot = vm.runInContext(`assistantStorableHtml(${JSON.stringify('<div><span onclick="assistantVoiceSpeakLast()">x</span></div>')}, 'bot')`, context);
+    assert.match(bot, /data-action="assistantVoiceSpeakLast"/, 'assistant markup still migrates to the dispatcher');
+    const singleQuoted = vm.runInContext(`assistantStorableHtml(${JSON.stringify("<div><span onclick='assistantVoiceSpeakLast()'>x</span></div>")}, 'bot')`, context);
+    assert.doesNotMatch(singleQuoted, /<[^>]*onclick/, 'a single-quoted legacy handler is not migrated');
+    assert.match(singleQuoted, /&lt;div&gt;/, 'unrecognized assistant markup is escaped, not rendered');
 });
 
 test('an in-flight save cannot be reported as a successful cancellation', () => {

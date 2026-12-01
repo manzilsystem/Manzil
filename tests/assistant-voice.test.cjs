@@ -137,7 +137,7 @@ test('voice bubbles escape the transcript and show duration and playback', () =>
     const { api } = createHarness();
     const note = api.assistantVoiceNoteHtml('سجل <تحصيل> الشقة 3', 6500, 'blob:voice');
     assert.match(note, /data-voice-note="note-1"/);
-    assert.match(note, /assistantVoicePlayNote\('note-1'\)/);
+    assert.match(note, /data-action="assistantVoicePlayNote" data-args='\["note-1"\]'/);
     assert.match(note, /&lt;تحصيل&gt;/);
     assert.doesNotMatch(note, /<تحصيل>/);
     assert.match(note, /assistant-voice-duration" dir="ltr">0:07/);
