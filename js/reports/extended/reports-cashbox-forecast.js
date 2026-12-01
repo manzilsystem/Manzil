@@ -180,7 +180,7 @@ function buildCashboxForecastReport(horizon = 3, now = null) {
     const startBalanceCents = cashForecastStartBalanceCents();
     // The collection rate above stays the building-wide metric. Only part of the subscription cash lands in the
     // MAIN cashbox, so the projected inflow is scaled by the main-box share over the same lookback months.
-    const baselineLabels = new Set(baseline.map(row => row.label));
+    const baselineKeys = new Set(baseline.map(row => row.key));
     const subscriptionCashCents = payment => {
         const code = typeof getIncomePurposeFormCode === 'function'
             ? getIncomePurposeFormCode(payment.purposeCode)
@@ -191,7 +191,7 @@ function buildCashboxForecastReport(horizon = 3, now = null) {
     let allSubscriptionCashCents = 0;
     let mainSubscriptionCashCents = 0;
     income.forEach(payment => {
-        if (!baselineLabels.has(payment.month)) return;
+        if (!baselineKeys.has(monthLabelToKey(payment.month))) return;
         const cents = subscriptionCashCents(payment);
         allSubscriptionCashCents += cents;
         if ((String(payment.cashAccountCode || '').trim() || 'main') === 'main') mainSubscriptionCashCents += cents;

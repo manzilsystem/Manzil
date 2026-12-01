@@ -235,3 +235,13 @@ test('unified window: the expense variance baseline uses the same window and div
     assert.equal(none.baselineMonths, 0, 'nothing before the first movement: no baseline');
     assert.equal(none.totals.baselineAvgCents, 0);
 });
+
+test('main cashbox share matches payments by month key, so Arabic-digit month labels still count', () => {
+    const { api } = load();
+    seedTwoResidents(api.state);
+    api.state.cashAccountBalances.main = 0;
+    const row = (id, month, account) => ({ id, residentId: 'r1', month, amount: 100, purposeCode: 'subscription', cashAccountCode: account, paymentMethod: 'cash', date: '2026-05-05' });
+    api.state.income = [row('a', 'مايو 2026', 'main'), row('b', 'مايو ٢٠٢٦', 'development')];
+    const report = api.buildCashboxForecastReport(3, new Date(2026, 5, 15));
+    assert.equal(report.mainCashShare, 0.5, 'both labels are May 2026: half of the cash went to the main cashbox');
+});
