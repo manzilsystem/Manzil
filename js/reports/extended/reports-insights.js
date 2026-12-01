@@ -81,13 +81,6 @@ function insightsDataFingerprint() {
     ]);
 }
 
-function insightsChartHasData(values) {
-    return Array.isArray(values) && values.some(value => {
-        const number = Number(value);
-        return Number.isFinite(number) && number !== 0;
-    });
-}
-
 function insightsChartColor(name) {
     return typeof REPORT_CHART_COLORS !== 'undefined' && REPORT_CHART_COLORS
         ? (REPORT_CHART_COLORS[name] || REPORT_CHART_COLORS.indigo || 'currentColor')
