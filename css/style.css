@@ -5626,6 +5626,7 @@ body.owner-mode .owner-theme-control {
     body main#printableArea, body header .container { max-width: 80rem; }
     body #tab-dashboard { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     body nav[aria-label="التنقل الرئيسي"] { top: 0; bottom: 0; left: auto; right: 0; width: var(--rail-width); max-width: none; transform: none; border-radius: var(--radius-none); border-width: 0 0 0 1px; flex-direction: column; justify-content: flex-start; gap: var(--space-50); padding: var(--space-150) var(--space-85); }
+    body.offline-banner-on nav[aria-label="التنقل الرئيسي"] { top: var(--offline-banner-h, 0px); }
     body nav[aria-label="التنقل الرئيسي"] .tab-btn { flex-direction: row; justify-content: flex-start; gap: var(--space-85); padding: var(--space-75) var(--space-85); border-radius: var(--radius-85); font-size: var(--font-90); }
     body nav[aria-label="التنقل الرئيسي"] .tab-btn { flex: 0 0 auto; }
     body nav[aria-label="التنقل الرئيسي"] .tab-btn span { font-size: var(--font-90); }

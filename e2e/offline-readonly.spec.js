@@ -48,18 +48,28 @@ test.describe('offline read-only', () => {
             await context.setOffline(true);
             await expect(page.locator('#offlineBanner')).toBeVisible();
             for (const scrollY of [0, 400]) {
-                await page.evaluate(y => { document.body.style.minHeight = '3000px'; window.scrollTo(0, y); }, scrollY);
+                // Natural page height only: no forced min-height. Scroll only if the page is tall enough.
+                if (scrollY) await page.evaluate(() => { const f = document.createElement('div'); f.style.height = '3000px'; document.getElementById('printableArea').appendChild(f); });
+                await page.evaluate(y => window.scrollTo(0, y), scrollY);
                 const r = await page.evaluate(() => {
                     const b = document.getElementById('offlineBanner').getBoundingClientRect();
                     const h = document.querySelector('header.sticky').getBoundingClientRect();
                     const covered = [...document.querySelectorAll('header.sticky button, header.sticky h1, header.sticky img')]
                         .filter(e => e.offsetParent !== null).map(e => e.getBoundingClientRect())
                         .filter(x => x.width > 0 && x.bottom > b.top && x.top < b.bottom).length;
-                    return { bannerBottom: b.bottom, headerTop: h.top, covered, bannerH: b.height, scrollW: document.documentElement.scrollWidth, vw: innerWidth };
+                    const nav = document.querySelector('nav[aria-label="التنقل الرئيسي"]').getBoundingClientRect();
+                    const navCovered = getComputedStyle(document.querySelector('nav[aria-label="التنقل الرئيسي"]')).top !== 'auto'
+                        && nav.top < b.bottom - 1 && nav.bottom > b.top && nav.right > b.left && nav.left < b.right;
+                    return { navCovered, bannerTop: b.top, scrollY: window.scrollY, docH: document.documentElement.scrollHeight, bannerBottom: b.bottom, headerTop: h.top, covered, bannerH: b.height, scrollW: document.documentElement.scrollWidth, vw: innerWidth };
                 });
                 expect(r.covered, `width ${width} scroll ${scrollY}`).toBe(0);
                 expect(r.headerTop, `width ${width} scroll ${scrollY}`).toBeGreaterThanOrEqual(r.bannerBottom - 1);
+                expect(r.navCovered, `nav rail under banner at ${width}`).toBe(false);
                 expect(r.scrollW).toBeLessThanOrEqual(r.vw);
+                // No blank band: the banner stays at the very top and the header sits right under it.
+                if (scrollY) expect(r.scrollY, 'tall page really scrolled').toBeGreaterThan(300);
+                expect(r.bannerTop, `width ${width} scroll ${scrollY}`).toBe(0);
+                expect(r.headerTop, `width ${width} scroll ${scrollY}`).toBeLessThanOrEqual(r.bannerBottom + 1);
             }
             await page.screenshot({ path: test.info().outputPath(`offline-${width}.png`) });
             await context.setOffline(false);
