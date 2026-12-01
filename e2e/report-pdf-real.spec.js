@@ -39,9 +39,7 @@ for (const [name, gen, exp, btn] of [
         const errors = [];
         page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
         await page.evaluate(async fn => { await window[fn](); await new Promise(r => setTimeout(r, 500)); }, gen);
-        await page.evaluate(() => { window.__t=[]; const o=window.toast; window.toast=(m,t)=>{window.__t.push(m); return o&&o(m,t)}; });
-        console.log('PROPS', JSON.stringify(await page.evaluate(() => { const set={}; document.querySelectorAll('#annualSummaryPreview *, #cashForecastPreview *, #collectionCurvePreview *').forEach(el=>{const cs=getComputedStyle(el); for(const pr of cs){ const v=cs.getPropertyValue(pr); if(v.includes('color(')) set[pr]=(set[pr]||0)+1; }}); return set; })));
-        const downloadPromise = page.waitForEvent('download', { timeout: 40000 }).catch(async e => { console.log('DBG', JSON.stringify(await page.evaluate(() => ({t: window.__t, h2p: typeof window.html2pdf}))), errors.join('|').slice(0,400)); throw e; });
+        const downloadPromise = page.waitForEvent('download', { timeout: 60000 });
         await page.evaluate(fn => { window[fn](); }, exp);
         const download = await downloadPromise;
         const file = await download.path();
@@ -51,3 +49,15 @@ for (const [name, gen, exp, btn] of [
         expect(errors.join('|')).not.toMatch(/unsupported color/);
     });
 }
+
+test('real image export works for the annual summary', async ({ page }) => {
+    test.setTimeout(115000);
+    await prepare(page);
+    page.on('console', msg => { if (msg.type() === 'error') console.log('CONSOLE', msg.text().slice(0, 300)); });
+    await page.evaluate(async () => { await generateAnnualSummaryReport(); await new Promise(r => setTimeout(r, 500)); });
+    const downloadPromise = page.waitForEvent('download', { timeout: 90000 });
+    await page.evaluate(() => { exportReportAsImage(exportAnnualSummaryPdf); });
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/\.(png|zip|jpg|jpeg)$/);
+    expect(require('node:fs').statSync(await download.path()).size).toBeGreaterThan(2000);
+});

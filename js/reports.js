@@ -4603,7 +4603,7 @@ function flattenReportPdfColors(root) {
     const toRgba = value => {
         if (!ctx) return 'rgba(0,0,0,0)';
         ctx.clearRect(0, 0, 1, 1);
-        ctx.fillStyle = '#000';
+        ctx.fillStyle = 'rgba(0, 0, 0, 1)';
         ctx.fillStyle = value;
         ctx.fillRect(0, 0, 1, 1);
         const px = ctx.getImageData(0, 0, 1, 1).data;
@@ -4612,7 +4612,7 @@ function flattenReportPdfColors(root) {
     const colorProps = ['color', 'backgroundColor', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'outlineColor', 'textDecorationColor', 'fill', 'stroke'];
     const cssName = prop => prop.replace(/[A-Z]/g, ch => '-' + ch.toLowerCase());
     let fixed = 0;
-    [root, ...Array.from(root.querySelectorAll('*'))].forEach(el => {
+    /** @type {HTMLElement[]} */ ([root, ...Array.from(root.querySelectorAll('*'))]).forEach(el => {
         const style = getComputedStyle(el);
         colorProps.forEach(prop => {
             const value = style[prop];
@@ -4623,13 +4623,38 @@ function flattenReportPdfColors(root) {
             if (value && value.indexOf('color(') !== -1) { el.style.setProperty(cssName(prop), 'none', 'important'); fixed += 1; }
         });
     });
+    // Pseudo-elements (::before / ::after) cannot take inline styles, so rewrite them through one scoped rule each.
+    const rules = [];
+    /** @type {HTMLElement[]} */ (Array.from(root.querySelectorAll('*'))).forEach((el, index) => {
+        ['::before', '::after'].forEach(pseudo => {
+            const style = getComputedStyle(el, pseudo);
+            const declarations = [];
+            ['backgroundColor', 'color', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor'].forEach(prop => {
+                const value = style[prop];
+                if (value && value.indexOf('color(') !== -1) declarations.push(cssName(prop) + ':' + toRgba(value) + ' !important');
+            });
+            ['boxShadow', 'backgroundImage'].forEach(prop => {
+                const value = style[prop];
+                if (value && value.indexOf('color(') !== -1) declarations.push(cssName(prop) + ':none !important');
+            });
+            if (!declarations.length) return;
+            el.setAttribute('data-pdf-flat', String(index));
+            rules.push('[data-pdf-flat="' + index + '"]' + pseudo + '{' + declarations.join(';') + '}');
+            fixed += declarations.length;
+        });
+    });
+    if (rules.length) {
+        const sheet = document.createElement('style');
+        sheet.textContent = rules.join('\n');
+        root.insertBefore(sheet, root.firstChild);
+    }
     return fixed;
 }
 
 async function renderReportRootToPdfBlob(root, filename, paperOverride) {
     const paper = paperOverride || reportExportPaper();
-    await loadReportPdfFonts();
     flattenReportPdfColors(root);
+    await loadReportPdfFonts();
     paginateReportRoot(root, reportPdfPagePx(root, paper));
     const buildingName = typeof state !== 'undefined' && state ? state.buildingName : '';
     return window.html2pdf().set({
@@ -4700,6 +4725,7 @@ function downloadReportImageBlob(blob, filename) {
  * @returns {Promise<number>} number of images saved
  */
 async function saveReportRootAsImages(root, pdfFilename) {
+    flattenReportPdfColors(root);
     const paper = reportExportPaper();
     const widthPx = root.getBoundingClientRect().width;
     const pageHeightPx = widthPx * paper.h / paper.w;
