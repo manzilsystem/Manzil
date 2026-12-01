@@ -379,6 +379,22 @@ function toast(msg, type = 'success', action) {
     setTimeout(dismiss, hasAction ? 7000 : 2500);
 }
 
+const OFFLINE_SAVE_MESSAGE = 'لا يوجد اتصال بالإنترنت. لم يُحفظ أي تغيير. أعد المحاولة عند عودة الاتصال.';
+
+function isBrowserOffline() {
+    return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+// Shared gate for every explicit change to building data. navigator.onLine only says the
+// browser has no network: it cannot prove the server is reachable, so an online browser can
+// still fail and is handled by each call's own error path.
+function requireOnlineForWrite() {
+    if (!isBrowserOffline()) return true;
+    if (typeof updateOfflineBanner === 'function') updateOfflineBanner();
+    toast(OFFLINE_SAVE_MESSAGE, 'error');
+    return false;
+}
+
 function confirmRecordDeletion(label) {
     return confirm(`سيتم حذف ${label} نهائيًا من السجلات والتقارير، ولا يمكن التراجع عن هذا الإجراء. متابعة؟`);
 }

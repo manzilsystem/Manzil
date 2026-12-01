@@ -941,10 +941,61 @@ async function loadState() {
         initializeCashboxAccountingSnapshot();
     }
     supabaseStateLoaded = true;
+    updateOfflineBanner();
     subscribeOwnerNotificationsRealtime();
     subscribeManagerNotificationsRealtime();
     if (typeof syncPushSubscription === 'function') syncPushSubscription();
     return true;
+}
+
+// Offline (audit M6): data already loaded stays readable and edits to building data are refused up
+// front with a clear message instead of failing after retries. This adds no new persistent private
+// cache on the device. Existing storage is unchanged: a pending cash transfer in sessionStorage is
+// kept for a same-request retry. The banner is scoped to building edits only. Not gated: sign-in and
+// account writes, theme, notification read marks, push subscriptions, assistant history and arrears
+// reminder marks. The check is browser connectivity (navigator.onLine), not backend reachability: an
+// online browser with an unreachable server fails through each call's own error path. After an
+// ambiguous save the screen is rolled back locally, but the server may have committed, so refresh
+// before retrying.
+const OFFLINE_BANNER_ID = 'offlineBanner';
+
+function syncOfflineBannerHeight() {
+    if (typeof document === 'undefined' || !document.documentElement || !document.documentElement.style) return;
+    const banner = document.getElementById(OFFLINE_BANNER_ID);
+    const height = banner && banner.getBoundingClientRect ? Math.ceil(banner.getBoundingClientRect().height) : 0;
+    document.documentElement.style.setProperty('--offline-banner-h', height + 'px');
+}
+
+// The banner sits in the page flow at the top (like the clock warning), so it pushes the layout down
+// instead of covering the header. It is sticky, and the sticky app header moves down by its measured
+// height (--offline-banner-h), so nothing is hidden at any width, even when the text wraps.
+function updateOfflineBanner() {
+    if (typeof document === 'undefined' || !document.body) return;
+    let banner = document.getElementById(OFFLINE_BANNER_ID);
+    const show = typeof isBrowserOffline === 'function' && isBrowserOffline() && supabaseStateLoaded;
+    if (!show) {
+        if (banner) banner.remove();
+        if (document.body.classList) document.body.classList.remove('offline-banner-on');
+        syncOfflineBannerHeight();
+        return;
+    }
+    if (!banner) {
+        banner = document.createElement('div');
+        banner.id = OFFLINE_BANNER_ID;
+        banner.setAttribute('role', 'status');
+        banner.setAttribute('aria-live', 'polite');
+        banner.textContent = 'غير متصل بالإنترنت: العرض فقط ولن تُحفظ تعديلات العمارة';
+        document.body.prepend(banner);
+        if (typeof ResizeObserver === 'function') new ResizeObserver(syncOfflineBannerHeight).observe(banner);
+    }
+    if (document.body.classList) document.body.classList.add('offline-banner-on');
+    syncOfflineBannerHeight();
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('offline', updateOfflineBanner);
+    window.addEventListener('online', updateOfflineBanner);
+    window.addEventListener('resize', syncOfflineBannerHeight);
 }
 
 async function saveState() {
@@ -952,6 +1003,8 @@ async function saveState() {
         if (currentUserRole === 'owner') toast('حساب المالك للعرض فقط', 'error');
         return false;
     }
+
+    if (typeof requireOnlineForWrite === 'function' && !requireOnlineForWrite()) return false;
 
     state.lastUpdated = Date.now();
     const requestId = arguments[0] || generateId();
@@ -1055,7 +1108,16 @@ async function saveState() {
             return true;
         } catch (error) {
             lastError = error;
-            if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 350));
+            if (attempt === 0) {
+                await new Promise(resolve => setTimeout(resolve, 350));
+                // The first attempt may or may not have been committed (the retry reuses the same
+                // idempotency key). If the connection is gone now, stop and say it is unconfirmed.
+                if (typeof isBrowserOffline === 'function' && isBrowserOffline()) {
+                    updateOfflineBanner();
+                    toast('انقطع الاتصال أثناء الحفظ ولم نتأكد منه. بعد عودة الاتصال حدّث البيانات للتحقق قبل إعادة المحاولة.', 'error');
+                    return false;
+                }
+            }
         }
     }
 
@@ -1150,6 +1212,7 @@ function clearAuthenticatedState() {
     activeBuildingId = null;
     activeBuildingVersion = 1;
     supabaseStateLoaded = false;
+    updateOfflineBanner();
     authLoading = false;
     // لا تبقى نماذج تقارير الجلسة السابقة بعد تسجيل الخروج أو تغيير الهوية.
     if (typeof clearReportModelCache === 'function') clearReportModelCache();

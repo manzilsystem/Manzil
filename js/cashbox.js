@@ -479,6 +479,9 @@ function previewCashTransfer() {
 async function submitCashTransfer(event) {
     if (!requireManager() || cashTransferSaving || !activeBuildingId) return;
     event.preventDefault();
+    // Offline: refuse before anything is stored or sent. A pending request keeps its id and
+    // payload so the same request is retried when the connection is back.
+    if (typeof requireOnlineForWrite === 'function' && !requireOnlineForWrite()) return;
 
     const transferBuildingId = activeBuildingId;
     if (cashTransferPendingBuildingId && cashTransferPendingBuildingId !== transferBuildingId) {
