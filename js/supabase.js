@@ -601,6 +601,19 @@ function setupNotificationsAutoRefresh() {
 }
 setupNotificationsAutoRefresh();
 
+// A manager opening the app is a second, GitHub-independent trigger for the
+// backup_stale warning. The server decides staleness from the backup catalog
+// and keeps one notification per day; this never throws into the load path.
+async function checkBackupStaleNotification() {
+    try {
+        const { data, error } = await supabaseClient.rpc('notify_backup_stale_if_needed');
+        if (error) throw error;
+        if (Number(data) > 0) await refreshNotificationsFromServer({ force: true });
+    } catch (error) {
+        console.warn('Backup staleness check failed:', error);
+    }
+}
+
 function stopOwnerNotificationsRealtime() {
     if (!ownerNotificationsChannel) return;
     const channel = ownerNotificationsChannel;
@@ -1001,6 +1014,7 @@ async function loadState() {
     updateOfflineBanner();
     subscribeOwnerNotificationsRealtime();
     subscribeManagerNotificationsRealtime();
+    if (currentUserRole === 'manager') checkBackupStaleNotification();
     if (typeof syncPushSubscription === 'function') syncPushSubscription();
     return true;
 }
