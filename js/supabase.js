@@ -4,6 +4,27 @@ const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_' + 'ysHOFQfwUFZDlqT6RrOqHA_vGS
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 window.manzilSupabaseConfig = { url: SUPABASE_URL, key: SUPABASE_PUBLISHABLE_KEY };
 let activeSession = null;
+// رسالة تبقى ظاهرة على شاشة الدخول حتى لو جاء حدث SIGNED_OUT بعدها ومسح نص الرسالة.
+// صلاحية قصيرة: تُمسح بعد انقضاء المدة حتى لا تظهر رسالة قديمة عند خروج لاحق غير مرتبط.
+const AUTH_NOTICE_TTL_MS = 30000;
+let pendingAuthNotice = '';
+let pendingAuthNoticeAt = 0;
+function setAuthNotice(message) {
+    pendingAuthNotice = message;
+    pendingAuthNoticeAt = Date.now();
+}
+// يُقرأ دون مسح فوري: حدث SIGNED_OUT يصل مرتين (متزامن ثم مؤجل) وكلاهما يجب أن يعرض الرسالة.
+// لكن القراءة بعد انتهاء الصلاحية تمسح الرسالة حتى لا تظهر في خروج لاحق لا علاقة له بها.
+function peekAuthNotice() {
+    if (pendingAuthNotice && Date.now() - pendingAuthNoticeAt > AUTH_NOTICE_TTL_MS) {
+        clearAuthNotice();
+    }
+    return pendingAuthNotice;
+}
+function clearAuthNotice() {
+    pendingAuthNotice = '';
+    pendingAuthNoticeAt = 0;
+}
 let activeBuildingId = null;
 let supabaseStateLoaded = false;
 let authLoading = false;
@@ -145,6 +166,7 @@ async function requestManagerPasswordReset() {
     try {
         const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.href });
         if (error) throw error;
+        clearAuthNotice();
         setAuthModal(true, 'تم إرسال رابط استعادة كلمة المرور إلى بريد المدير. افحص البريد الوارد والرسائل غير المرغوبة.');
     } catch {
         showSupabaseError('تعذر إرسال رابط الاستعادة. تحقق من البريد والاتصال ثم حاول مجددًا.');
@@ -1331,6 +1353,8 @@ async function submitPasswordRecovery(event) {
         setPasswordRecoveryPending(false);
         hidePasswordRecoveryModal();
         clearAuthenticatedState();
+        // مسار دخول مختلف: نُسقط أي رسالة خروج معلّقة حتى لا يعرضها حدث SIGNED_OUT هنا.
+        clearAuthNotice();
         await signOutLocally();
         setAuthModal(true, 'تم تغيير كلمة المرور بنجاح. سجّل الدخول باستخدام كلمة المرور الجديدة.');
     } catch (error) {
@@ -1352,6 +1376,8 @@ async function submitSupabaseLogin(event) {
     let authRequestFailed = false;
     try {
         const identifier = /** @type {HTMLInputElement} */ (document.getElementById('authIdentifier')).value.trim();
+        // أي محاولة دخول جديدة (مدير أو مالك) تُسقط رسالة الخروج المعلّقة حتى لا تلتبس على نتيجتها.
+        clearAuthNotice();
         let password = /** @type {HTMLInputElement} */ (document.getElementById('authPassword')).value;
         const isManagerEmail = identifier.includes('@');
         if (authLoginMode === 'manager' && !isManagerEmail) {
@@ -1547,8 +1573,12 @@ async function submitFirstOwnerPinChange(event) {
     }
     // تغيير PIN يُبطل كل جلسات المالك، بما فيها الجلسة التي أجرت التغيير. الدالة تصدر جلسة
     // جديدة بالاعتماد الجديد؛ نتبنّاها حتى يستمر التطبيق بعد أول تحديث للرمز.
+    // بقاء الجلسة يتطلب جلسة جديدة وصلت فعلًا ونجح تبنّيها. الدالة القديمة (قبل نشر النسخة
+    // الجديدة) ترد {ok:true} فقط، وتحديث كلمة المرور فيها يُبطل رمز التحديث: البقاء كان يعني
+    // موتًا صامتًا للجلسة بعد نحو ساعة، لذلك نخرج برسالة واضحة كما في reauth_required.
+    const sessionOffered = Boolean(data.session?.access_token && data.session?.refresh_token);
     let renewed = false;
-    if (data.session?.access_token && data.session?.refresh_token) {
+    if (sessionOffered) {
         try {
             const result = await supabaseClient.auth.setSession({
                 access_token: data.session.access_token,
@@ -1561,6 +1591,7 @@ async function submitFirstOwnerPinChange(event) {
         } catch {}
     }
     if (!renewed) {
+        setAuthNotice('تم تغيير PIN. سجّل الدخول بالرمز الجديد لإكمال فتح الحساب.');
         try { await supabaseClient.auth.signOut(); } catch {}
         clearAuthenticatedState();
         document.getElementById('ownerPinChangeModal').classList.add('hidden');
@@ -1575,12 +1606,13 @@ async function submitFirstOwnerPinChange(event) {
     try {
         loaded = await loadState();
     } catch {
+        setAuthNotice('تم تغيير PIN. سجّل الدخول بالرمز الجديد لإكمال فتح الحساب.');
         try { await supabaseClient.auth.signOut(); } catch {}
         clearAuthenticatedState();
         document.getElementById('ownerPinChangeModal').classList.add('hidden');
         document.getElementById('ownerPinChangeModal').classList.remove('flex');
         event.target.reset();
-        setAuthModal(true, 'تم تغيير PIN. سجّل الدخول بالرمز الجديد لإكمال فتح الحساب.');
+        setAuthModal(true, peekAuthNotice());
         return;
     }
     if (!loaded || !isCurrentAuthSession(session, generation)) {
@@ -1692,13 +1724,13 @@ async function initSupabaseApp() {
 
         if (!session || userChanged) {
             authGeneration += 1;
-            setAuthModal(true, userChanged ? 'جاري تبديل الحساب...' : '');
+            setAuthModal(true, userChanged ? 'جاري تبديل الحساب...' : peekAuthNotice());
         }
 
         setTimeout(async () => {
             if (!session) {
                 clearAuthenticatedState();
-                setAuthModal(true);
+                setAuthModal(true, peekAuthNotice());
                 return;
             }
 
