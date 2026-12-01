@@ -1745,13 +1745,19 @@ test('a fresh extended preview survives an unrelated full render', async ({ page
 test('report tables are ruled, striped and readable', async ({ page }) => {
     await openReports(page);
     await openReportPanel(page, 'cashflow');
+    // The default period (last 6 months) has no seeded payments, so the master tables would be empty.
+    // Aim at the seeded يناير/فبراير 2024 range and read the monthly-movement table, which then has real rows.
+    await page.locator('#cashFlowFrom').selectOption('يناير 2024');
+    await page.locator('#cashFlowTo').selectOption('فبراير 2024');
     await page.locator('#cashFlowPanel').getByRole('button', { name: 'معاينة', exact: true }).click();
     await expect(page.locator('#cashFlowExportBtn')).toBeEnabled();
+    await expect(page.locator('#cashFlowPreview .report-block', { hasText: 'الحركة شهرًا بشهر' }).locator('table.statement-table tbody tr')).toHaveCount(2);
 
     const styles = await page.evaluate(() => {
         const preview = document.getElementById('cashFlowPreview');
         const flow = preview.querySelector('.report-preview-flow');
-        const table = preview.querySelector('table.statement-table');
+        const block = [...preview.querySelectorAll('.report-block')].find(b => b.textContent.includes('الحركة شهرًا بشهر'));
+        const table = block.querySelector('table.statement-table');
         const rows = [...table.querySelectorAll('tbody tr')];
         const cs = el => getComputedStyle(el);
         // On phones 5+ column tables are cards: the rule lives on each row card and the striping is replaced by the card gap.
