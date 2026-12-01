@@ -1749,6 +1749,68 @@ test('a resumed remote chat restores its period context without leaking it to a 
     assert.equal(api.chatSnapshot().length, 0, 'and without the previous transcript');
 });
 
+test('an empty remote store keeps the transcript saved on this device', async () => {
+    const { api } = createHarness(true, {}, {
+        instrument: sandbox => {
+            sandbox.window = sandbox;
+            sandbox.manzilAssistantChatStore = { load: async () => ({ messages: [], context: {} }) };
+        }
+    });
+    api.appendAssistantMessage('user', '<p>سؤال محفوظ على الجهاز</p>');
+    const loaded = await api.hydrateAssistantChatFromRemote();
+    assert.equal(loaded, false, 'an empty store is not a cleared chat');
+    assert.equal(api.chatSnapshot().length, 1, 'the local transcript survives the empty load');
+    assert.equal(api.remoteStateSnapshot().hydrated, true, 'and later messages still persist remotely');
+});
+
+test('a chat cleared on the server is cleared on this device too', async () => {
+    const { api, storage } = createHarness(true, {}, {
+        instrument: sandbox => {
+            sandbox.window = sandbox;
+            sandbox.manzilAssistantChatStore = {
+                load: async () => ({ messages: [], context: { chat_epoch: 'epoch-2' }, cleared: true })
+            };
+        }
+    });
+    api.appendAssistantMessage('user', '<p>رسالة قديمة</p>');
+    assert.equal(api.chatSnapshot().length, 1);
+    const loaded = await api.hydrateAssistantChatFromRemote();
+    assert.equal(loaded, true);
+    assert.equal(api.chatSnapshot().length, 0, 'the cleared chat replaces the stale local transcript');
+    assert.equal(JSON.parse(storage.getItem('manzil-assistant-chat:building-1:manager')).length, 0);
+    assert.equal(storage.getItem('manzil-assistant-cleared:building-1:manager'), '1', 'the cleared state is kept locally');
+    assert.equal(JSON.parse(storage.getItem('manzil-assistant-chat-superseded:building-1:manager')).length, 1, 'the wiped transcript is kept aside, not destroyed');
+});
+
+test('a cleared chat is not resurrected by a remote history the clear never reached', async () => {
+    const events = [];
+    const { api, storage } = createHarness(true, {}, {
+        instrument: sandbox => {
+            sandbox.window = sandbox;
+            sandbox.manzilAssistantChatStore = {
+                load: async () => ({ messages: [{ sender_type: 'assistant', body: '<p>رسالة محذوفة</p>' }], context: {} }),
+                clear: async () => { events.push('clear'); return true; }
+            };
+        }
+    });
+    api.appendAssistantMessage('user', '<p>قديم</p>');
+    storage.setItem('manzil-assistant-cleared:building-1:manager', '1');
+    const loaded = await api.hydrateAssistantChatFromRemote();
+    await new Promise(resolve => setImmediate(resolve));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(loaded, true);
+    assert.equal(api.chatSnapshot().length, 0, 'the deleted transcript must not come back');
+    assert.deepEqual(events, ['clear'], 'the clear is retried so the server catches up');
+});
+
+test('writing again after a clear stops treating the chat as cleared', () => {
+    const { api, storage } = createHarness();
+    api.resetAssistantChat();
+    assert.equal(storage.getItem('manzil-assistant-cleared:building-1:manager'), '1', 'a cleared chat is marked');
+    api.appendAssistantMessage('user', '<p>سؤال جديد</p>', 'سؤال جديد');
+    assert.equal(storage.getItem('manzil-assistant-cleared:building-1:manager'), null, 'new content makes the marker stale');
+});
+
 test('starting a new chat clears remote history before later messages are appended', async () => {
     const events = [];
     let releaseClear;

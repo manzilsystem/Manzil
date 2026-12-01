@@ -9,7 +9,7 @@ interface ManzilSupabaseConfig {
 
 interface ManzilAssistantChatStore {
     isAvailable?: () => boolean;
-    load?: () => Promise<{ messages?: Array<{ sender_type?: string; body?: string; created_at?: string; metadata?: { voice?: { transcript?: string; durationMs?: number } | null } | null }>; context?: Record<string, unknown> } | null>;
+    load?: () => Promise<{ messages?: Array<{ sender_type?: string; body?: string; created_at?: string; metadata?: { voice?: { transcript?: string; durationMs?: number } | null } | null }>; context?: Record<string, unknown>; cleared?: boolean } | null>;
     append?: (senderType: 'user' | 'assistant', body: string, metadata?: Record<string, unknown>) => Promise<boolean>;
     clear?: () => Promise<boolean>;
 }

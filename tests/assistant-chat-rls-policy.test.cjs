@@ -48,6 +48,8 @@ test('clearing assistant chat hides prior append-only messages after reload', ()
     assert.match(supabaseSource, /messagesQuery\.eq\('metadata->>chat_epoch', chatEpoch\)/);
     assert.match(supabaseSource, /\.order\('created_at', \{ ascending: false \}\)\s*\.limit\(30\)/, 'load the newest page, not the oldest');
     assert.match(supabaseSource, /\(messages \|\| \[\]\)\.slice\(\)\.reverse\(\)/, 'restore chronological order before rendering');
+    assert.match(supabaseSource, /cleared: Boolean\(chatEpoch\) && ordered\.length === 0/, 'a deliberately cleared chat is reported as cleared, not as empty');
+    assert.match(supabaseSource, /if \(!conversation\) return \{ messages: \[\], context: \{\}, cleared: false \};/, 'an unknown conversation is never reported as cleared');
     assert.match(supabaseSource, /async function clearAssistantChatHistory\(\)/);
     assert.match(supabaseSource, /update\(\{ context: \{ \.\.\.\(conversation\.context \|\| \{\}\), period: null, residentId: null, chat_epoch: chatEpoch \} \}\)/);
     assert.match(supabaseSource, /clear: clearAssistantChatHistory/);
