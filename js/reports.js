@@ -2119,6 +2119,7 @@ function getPeriodReportSignature(fromMonth, toMonth, purposeFilter = '', cashAc
     const labels = new Set([fromMonth, toMonth]);
     const keys = new Set(buildPeriodMonthKeys(fromMonth, toMonth) || []);
     keys.forEach(key => labels.add(getStatementMonthLabel(key)));
+    [fromMonth, toMonth].forEach(label => { const key = monthLabelToKey(label); if (key) keys.add(key); });
     return JSON.stringify([
         state.buildingName || '',
         state.managerName || '',
@@ -2716,6 +2717,7 @@ function getExpensesReportSignature(fromMonth, toMonth, cashAccountFilter = '', 
     const labels = new Set([fromMonth, toMonth]);
     const keys = new Set(buildPeriodMonthKeys(fromMonth, toMonth) || []);
     keys.forEach(key => labels.add(getStatementMonthLabel(key)));
+    [fromMonth, toMonth].forEach(label => { const key = monthLabelToKey(label); if (key) keys.add(key); });
     return JSON.stringify([
         state.buildingName || '',
         state.managerName || '',
