@@ -73,6 +73,13 @@ function makeHarness() {
         },
         setTimeout: callback => { queuedTimers.push(callback); return queuedTimers.length; },
         console: { error() {} },
+        setModalVisibility(modal, visible) {
+            // Mirrors the visibility part of js/app.js setModalVisibility(); inert and focus are covered by the e2e suite.
+            if (!modal) return;
+            modal.classList.toggle('hidden', !visible);
+            modal.classList.toggle('flex', visible);
+            modal.setAttribute('aria-hidden', String(!visible));
+        },
         clearOwnerPortal() { this.ownerPortalCleared = true; },
         renderAll() { this.renderCount = (this.renderCount || 0) + 1; },
         ownerPortalCleared: false,
