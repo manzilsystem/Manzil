@@ -280,7 +280,8 @@ function renderCashFlowHtml(report) {
         esc(row.month),
         '<span class="sheet-positive">' + money(row.incomeCents) + '</span>',
         '<span class="sheet-negative">' + money(row.expenseCents) + '</span>',
-        '<span class="' + (row.netCents >= 0 ? 'sheet-positive' : 'sheet-negative') + '">' + money(row.netCents) + '</span>'
+        '<span class="' + (row.netCents >= 0 ? 'sheet-positive' : 'sheet-negative') + '">' + money(row.netCents) + '</span>',
+        fmtNum(row.count)
     ]);
     const fundRows = report.funds.map(fund => [
         esc(fund.label),
@@ -329,12 +330,13 @@ function renderCashFlowHtml(report) {
             empty: 'لا توجد مصروفات في الفترة المحددة.', numeric: [2], tableClass: 'statement-table master-table',
             foot: ['الإجمالي', '', '<span class="sheet-negative">' + money(report.totals.expenseCents) + '</span>']
         }),
-        report.months.length > 1 ? renderSheetBlock('شهرًا بشهر', ['الشهر', 'دخل', 'خرج', 'الصافي'], monthRows, {
+        report.months.length >= 1 ? renderSheetBlock('شهرًا بشهر', ['الشهر', 'دخل', 'خرج', 'الصافي', 'الحركات'], monthRows, {
             empty: 'لا توجد حركات في الفترة المحددة.',
-            numeric: [1, 2, 3], tableClass: 'statement-table',
+            numeric: [1, 2, 3, 4], tableClass: 'statement-table',
             foot: ['الإجمالي', '<span class="sheet-positive">' + money(report.totals.incomeCents) + '</span>',
                 '<span class="sheet-negative">' + money(report.totals.expenseCents) + '</span>',
-                '<span class="' + (report.totals.netCents >= 0 ? 'sheet-positive' : 'sheet-negative') + '">' + money(report.totals.netCents) + '</span>']
+                '<span class="' + (report.totals.netCents >= 0 ? 'sheet-positive' : 'sheet-negative') + '">' + money(report.totals.netCents) + '</span>',
+                fmtNum(report.totals.count)]
         }) : '',
         balanceRows.length > 1 ? renderSheetBlock('الرصيد الآن في كل صندوق', ['الصندوق', 'الرصيد'], balanceRows, {
             empty: '', numeric: [1]
