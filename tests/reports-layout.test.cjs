@@ -415,7 +415,7 @@ test('cash flow and apartment performance are first-class report tabs', () => {
 
 test('resident statement entry is reachable from the resident profile', () => {
     const crud = fs.readFileSync(path.join(__dirname, '..', 'js', 'crud.js'), 'utf8');
-    assert.match(crud, /onclick="openResidentStatementFromProfile/);
+    assert.match(crud, /data-action="openResidentStatementFromProfile"/);
     assert.match(crud, /function openResidentStatementFromProfile\(residentId\)/);
     assert.match(crud, /switchTab\('reports'\)/);
     assert.match(crud, /jumpToReportPanel\('residentStatementCard'\)/);

@@ -95,12 +95,12 @@ function incomeExtraLineMarkup(index = 1) {
     ).join('');
     return `<div data-income-line class="income-extra-line rounded-xl border border-slate-700/50 p-2.5 space-y-2">
         <div class="flex items-center gap-2">
-            <select class="income-line-purpose flex-1 app-input border rounded-xl px-2.5 py-2 text-xs" aria-label="غرض البند الإضافي ${index}" onchange="handleIncomeLinePurposeChange(this)">${purposeOptions}</select>
-            <button type="button" onclick="removeIncomeLine(this)" aria-label="حذف البند الإضافي ${index}" class="min-h-11 min-w-11 border border-rose-500/40 text-rose-300 rounded-xl px-2 text-xs font-bold"><i class="fa-solid fa-trash"></i></button>
+            <select class="income-line-purpose flex-1 app-input border rounded-xl px-2.5 py-2 text-xs" aria-label="غرض البند الإضافي ${index}" data-on="change" data-action="handleIncomeLinePurposeChange" data-pass="element">${purposeOptions}</select>
+            <button type="button" data-on="click" data-action="removeIncomeLine" data-pass="element" aria-label="حذف البند الإضافي ${index}" class="min-h-11 min-w-11 border border-rose-500/40 text-rose-300 rounded-xl px-2 text-xs font-bold"><i class="fa-solid fa-trash"></i></button>
         </div>
         <div class="grid grid-cols-2 gap-2">
-            <input type="text" data-number-field class="income-line-amount app-input border rounded-xl px-2.5 py-2 text-xs" min="0.01" step="0.01" inputmode="decimal" placeholder="مبلغ البند" aria-label="مبلغ البند الإضافي ${index}" oninput="previewIncomeAllocation()" required>
-            <select class="income-line-cash-account app-input border rounded-xl px-2.5 py-2 text-xs" aria-label="صندوق البند الإضافي ${index}" onchange="previewIncomeAllocation()">
+            <input type="text" data-number-field class="income-line-amount app-input border rounded-xl px-2.5 py-2 text-xs" min="0.01" step="0.01" inputmode="decimal" placeholder="مبلغ البند" aria-label="مبلغ البند الإضافي ${index}" data-on="input" data-action="previewIncomeAllocation" required>
+            <select class="income-line-cash-account app-input border rounded-xl px-2.5 py-2 text-xs" aria-label="صندوق البند الإضافي ${index}" data-on="change" data-action="previewIncomeAllocation">
                 <option value="main">الخزنة الرئيسية</option>
                 <option value="development">صندوق التطوير</option>
                 <option value="emergency">صندوق الصيانة الطارئة</option>
@@ -608,12 +608,12 @@ function buildResidentProfileHtml(resident) {
             </section>
 
             <section class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                <button type="button" onclick="openResidentIncomeFromProfile(${residentArg})" class="min-h-11 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-hand-holding-dollar ml-1"></i> تسجيل تحصيل</button>
-                <button type="button" onclick="editResidentFromProfile(${residentArg})" class="min-h-11 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-pen ml-1"></i> تعديل بيانات الشقة</button>
-                <button type="button" onclick="openAdjustmentFromProfile(${residentArg})" class="min-h-11 bg-amber-600/15 border border-amber-500/30 text-amber-300 rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-percent ml-1"></i> إعفاء أو تخفيض أو تسوية</button>
-                <button type="button" onclick="openResidentStatementFromProfile(${residentArg})" class="min-h-11 app-input border rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-file-invoice ml-1"></i> كشف حساب</button>
-                <button type="button" onclick="openSubscriptionRatesFromProfile(${residentArg})" class="min-h-11 app-input border rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-clock-rotate-left ml-1"></i> إدارة سجل الاشتراك</button>
-                ${phone && debt.totalDebt > 0 ? `<button type="button" onclick="sendWhatsAppReminderFromProfile(${residentArg})" class="min-h-11 bg-emerald-600/15 border border-emerald-500/30 text-emerald-400 rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1"></i> تذكير بالمتأخرات</button>` : ''}
+                <button type="button" data-on="click" data-action="openResidentIncomeFromProfile" data-args='[${residentArg}]' class="min-h-11 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-hand-holding-dollar ml-1"></i> تسجيل تحصيل</button>
+                <button type="button" data-on="click" data-action="editResidentFromProfile" data-args='[${residentArg}]' class="min-h-11 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-pen ml-1"></i> تعديل بيانات الشقة</button>
+                <button type="button" data-on="click" data-action="openAdjustmentFromProfile" data-args='[${residentArg}]' class="min-h-11 bg-amber-600/15 border border-amber-500/30 text-amber-300 rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-percent ml-1"></i> إعفاء أو تخفيض أو تسوية</button>
+                <button type="button" data-on="click" data-action="openResidentStatementFromProfile" data-args='[${residentArg}]' class="min-h-11 app-input border rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-file-invoice ml-1"></i> كشف حساب</button>
+                <button type="button" data-on="click" data-action="openSubscriptionRatesFromProfile" data-args='[${residentArg}]' class="min-h-11 app-input border rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-clock-rotate-left ml-1"></i> إدارة سجل الاشتراك</button>
+                ${phone && debt.totalDebt > 0 ? `<button type="button" data-on="click" data-action="sendWhatsAppReminderFromProfile" data-args='[${residentArg}]' class="min-h-11 bg-emerald-600/15 border border-emerald-500/30 text-emerald-400 rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1"></i> تذكير بالمتأخرات</button>` : ''}
             </section>
         </div>`;
 }
@@ -922,8 +922,8 @@ function renderAdjustmentList(resident) {
             <td class="px-3 py-2 whitespace-nowrap font-bold text-amber-300">${amountCell}</td>
             <td class="px-3 py-2 max-w-[220px] break-words">${esc(adjustment.reason || '—')}</td>
             <td class="px-3 py-2 whitespace-nowrap">
-                <button type="button" onclick="editAdjustment(${argument})" aria-label="تعديل ${esc(kindLabel)} شهر ${esc(monthLabel)}" class="icon-action rounded-lg text-sky-400 hover:text-sky-300 hover:bg-sky-500/10"><i class="fa-solid fa-pen"></i></button>
-                <button type="button" onclick="deleteAdjustment(${argument})" aria-label="حذف ${esc(kindLabel)} شهر ${esc(monthLabel)}" class="icon-action rounded-lg text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"><i class="fa-solid fa-trash"></i></button>
+                <button type="button" data-on="click" data-action="editAdjustment" data-args='[${argument}]' aria-label="تعديل ${esc(kindLabel)} شهر ${esc(monthLabel)}" class="icon-action rounded-lg text-sky-400 hover:text-sky-300 hover:bg-sky-500/10"><i class="fa-solid fa-pen"></i></button>
+                <button type="button" data-on="click" data-action="deleteAdjustment" data-args='[${argument}]' aria-label="حذف ${esc(kindLabel)} شهر ${esc(monthLabel)}" class="icon-action rounded-lg text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"><i class="fa-solid fa-trash"></i></button>
             </td>
         </tr>`;
     }).join('');
@@ -1502,7 +1502,7 @@ function renderSubscriptionPriceSheet() {
             <td class="px-3 py-2"><span class="font-bold">شقة ${escapeSubscriptionHtml(resident.apartmentNumber || '—')}</span><span class="text-slate-400"> · ${escapeSubscriptionHtml(resident.name || '—')}</span></td>
             <td class="px-3 py-2 whitespace-nowrap">${formatSubscriptionAmount(amount)}</td>
             <td class="px-3 py-2">
-                <input type="text" data-number-field min="0" step="0.01" inputmode="decimal" data-price-sheet-resident="${escapeSubscriptionHtml(resident.id)}" value="${amount}" aria-label="سعر اشتراك شقة ${escapeSubscriptionHtml(resident.apartmentNumber || '')}" oninput="updateSubscriptionPriceSheetSummary()" class="w-full app-input border rounded-xl px-3 py-2 text-sm">
+                <input type="text" data-number-field min="0" step="0.01" inputmode="decimal" data-price-sheet-resident="${escapeSubscriptionHtml(resident.id)}" value="${amount}" aria-label="سعر اشتراك شقة ${escapeSubscriptionHtml(resident.apartmentNumber || '')}" data-on="input" data-action="updateSubscriptionPriceSheetSummary" class="w-full app-input border rounded-xl px-3 py-2 text-sm">
             </td>
         </tr>`;
     }).join('');
@@ -2385,7 +2385,7 @@ function renderIncomeMonthsGrid(resident) {
         // Product rule (approved 2026-11-26): earlier subscription payments count too.
         const paid = getMonthlyDuePaidAmount(resident.id, month);
         return `<label class="income-month-row flex items-start gap-2 rounded-xl border px-2.5 py-2 text-xs ${info.disabled ? 'border-slate-800/60 opacity-60' : 'border-slate-700/60'}">
-            <input type="checkbox" data-income-month="${crudHtmlEscape(month)}" ${checked ? 'checked' : ''} ${info.disabled ? 'disabled' : ''} onchange="handleIncomeMonthToggle(this)" aria-label="${crudHtmlEscape(`${month} ${info.status}`)}" class="mt-0.5 h-4 w-4 accent-emerald-500">
+            <input type="checkbox" data-income-month="${crudHtmlEscape(month)}" ${checked ? 'checked' : ''} ${info.disabled ? 'disabled' : ''} data-on="change" data-action="handleIncomeMonthToggle" data-pass="element" aria-label="${crudHtmlEscape(`${month} ${info.status}`)}" class="mt-0.5 h-4 w-4 accent-emerald-500">
             <span class="flex-1 min-w-0">
                 <span class="font-bold">${crudHtmlEscape(displayMonth(month))}</span>
                 <span class="mx-1 rounded-full border px-1.5 py-0.5 text-xs ${badgeClass}">${info.status}</span>

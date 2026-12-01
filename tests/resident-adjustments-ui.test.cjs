@@ -48,7 +48,7 @@ test('manager unit profile exposes the adjustment form and keeps it accessible',
     assert.match(html, /id="adjustmentReason"/);
     assert.match(html, /id="adjustmentDueHint"[\s\S]*?aria-live="polite"/);
     assert.match(crud, /function openAdjustmentFromProfile\(residentId\)[\s\S]*?closeModal\('residentProfileModal'\);[\s\S]*?openAdjustmentModal\(residentId\)/);
-    assert.match(crud, /onclick="openAdjustmentFromProfile\(\$\{residentArg\}\)"/);
+    assert.match(crud, /data-action="openAdjustmentFromProfile" data-args='\[\$\{residentArg\}\]'/);
 });
 
 test('adjustment helpers read the month entitlement and exclude the edited row', () => {
