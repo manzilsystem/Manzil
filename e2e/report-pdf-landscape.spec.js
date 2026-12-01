@@ -1,5 +1,4 @@
 const { test, expect } = require('@playwright/test');
-const { execFileSync } = require('node:child_process');
 const { loadShell, openReportFilters } = require('./helpers');
 
 async function prepare(page) {
@@ -44,9 +43,11 @@ for (const [name, paper, gen, exp, size] of [
         await page.evaluate(fn => { window[fn](); }, exp);
         const download = await downloadPromise;
         const file = await download.path();
-        const info = execFileSync('pdfinfo', [file]).toString();
-        const match = info.match(/Page size:\s+([\d.]+) x ([\d.]+) pts/);
-        expect(match, info).toBeTruthy();
+        // The page size is read straight from the PDF bytes (/MediaBox), so CI needs no PDF tool.
+        const bytes = require('node:fs').readFileSync(file).toString('latin1');
+        const boxes = [...bytes.matchAll(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/g)];
+        expect(boxes.length).toBeGreaterThan(0);
+        const match = boxes[0];
         expect(Math.round(Number(match[1]))).toBe(size.w);
         expect(Math.round(Number(match[2]))).toBe(size.h);
         if (process.env.KEEP_PDF) require('node:fs').copyFileSync(file, process.env.KEEP_PDF + '-' + paper + '-' + gen + '.pdf');
