@@ -46,7 +46,8 @@ test('complete-owner-pin-change requires a verified owner session and the first-
     assert.match(pinChange, /profile\.must_change_pin !== true[\s\S]*?pin_change_not_required/);
     assert.match(pinChange, /\.eq\('role', 'owner'\)/);
     assert.match(pinChange, /owner_login_rate_limit/);
-    assert.match(pinChange, /verified\.user\?\.id !== callerData\.user\.id/);
+    assert.match(pinChange, /changeOwnerPin\(/);
+    assert.match(fs.readFileSync(path.join(root, 'supabase/functions/_shared/owner-credentials.ts'), 'utf8'), /check\.userId !== undefined && check\.userId !== userId/);
 });
 
 test('complete-owner-pin-change updates Auth before clearing the gate and handles partial failure', () => {

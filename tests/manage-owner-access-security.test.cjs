@@ -40,7 +40,7 @@ test('existing-owner reissue remains distinct from new-user creation', () => {
         source,
         /if \(createdNewUser && ownerUserId\) \{[\s\S]*?admin\.auth\.admin\.deleteUser\(ownerUserId\)/
     );
-    assert.match(source, /if \(!createdNewUser && ownerUserId\)\s*\{[\s\S]*?updateUserById/);
+    assert.match(source, /if \(\(!createdNewUser \|\| pepper\) && ownerUserId\)\s*\{[\s\S]*?updateUserById/);
 });
 
 test('an orphan phone profile is reused only when it has no resident or building links', () => {
@@ -109,7 +109,7 @@ test('audit persistence is required before changing an existing owner PIN', () =
 
 test('uncertain Auth credential updates do not roll back committed owner linkage', () => {
     const authUpdate = position('admin.auth.admin.updateUserById');
-    const uncertainStatus = position('auth_update_status_unknown');
+    const uncertainStatus = position('owner_access_auth_update_status_unknown');
     assert.ok(authUpdate < uncertainStatus);
     const branch = source.slice(authUpdate, source.indexOf('return json(200', authUpdate));
     assert.match(branch, /return json\(503, \{ error: 'auth_update_status_unknown' \}\)/);

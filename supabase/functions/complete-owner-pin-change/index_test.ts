@@ -1,5 +1,6 @@
 import { assertEquals } from 'jsr:@std/assert@1'
 import { handleRequest } from './index.ts'
+import { deriveAuthPassword, hashPin } from '../_shared/owner-credentials.ts'
 
 const appOrigin = Deno.env.get('APP_ORIGIN') || 'https://manzilsystem.github.io'
 const userId = '11111111-1111-4111-8111-111111111111'
@@ -44,14 +45,20 @@ type StubOptions = {
   rateLimitFails?: boolean
   tokenStatus?: number
   tokenUserId?: string
+  failTokenCallFrom?: number
   updateStatus?: number
   profileUpdateMatches?: boolean
+  credential?: Record<string, unknown> | null
+  changeVersion?: number | null
+  env?: Record<string, string>
 }
 
-async function withSupabaseStub(options: StubOptions, fn: () => Promise<void>) {
+async function withSupabaseStub(options: StubOptions, fn: () => Promise<void>, sink?: string[]) {
+  const tokenPasswords: string[] = sink ?? []
+  let tokenCalls = 0
   const server = Deno.serve(
     { port: 0, hostname: '127.0.0.1', onListen: () => {} },
-    (request) => {
+    async (request) => {
       const url = new URL(request.url)
       const callerId = options.callerId ?? userId
       if (url.pathname === '/auth/v1/user') {
@@ -67,8 +74,15 @@ async function withSupabaseStub(options: StubOptions, fn: () => Promise<void>) {
         return Response.json({ id: callerId })
       }
       if (url.pathname === '/auth/v1/token') {
-        if ((options.tokenStatus ?? 200) >= 400) {
-          return Response.json({ error: 'invalid_grant' }, { status: options.tokenStatus })
+        tokenCalls += 1
+        try {
+          const sent = await request.clone().json() as Record<string, unknown>
+          tokenPasswords.push(String(sent.password ?? ''))
+        } catch { tokenPasswords.push('') }
+        const forced = options.failTokenCallFrom !== undefined && tokenCalls >= options.failTokenCallFrom
+        const status = forced ? 400 : (options.tokenStatus ?? 200)
+        if (status >= 400) {
+          return Response.json({ error: 'invalid_grant' }, { status })
         }
         return Response.json({
           access_token: 'verified-access',
@@ -77,6 +91,10 @@ async function withSupabaseStub(options: StubOptions, fn: () => Promise<void>) {
           expires_in: 3600,
           user: { id: options.tokenUserId ?? userId, aud: 'authenticated' },
         })
+      }
+      if (url.pathname === '/rest/v1/rpc/owner_pin_credential_get') return Response.json(options.credential ?? null)
+      if (url.pathname === '/rest/v1/rpc/owner_pin_credential_change') {
+        return Response.json(options.changeVersion ?? 2)
       }
       if (url.pathname === '/rest/v1/rpc/owner_login_rate_limit') {
         if (options.rateLimitFails) {
@@ -104,6 +122,7 @@ async function withSupabaseStub(options: StubOptions, fn: () => Promise<void>) {
         SUPABASE_URL: `http://127.0.0.1:${server.addr.port}`,
         SUPABASE_ANON_KEY: 'stub-anon-key',
         SUPABASE_SERVICE_ROLE_KEY: 'stub-service-key',
+        ...(options.env ?? {}),
       },
       fn,
     )
@@ -277,7 +296,10 @@ Deno.test('successful change clears the first-login gate', async () => {
     async () => {
       const response = await handleRequest(changePin({ current_pin: '123456', new_pin: '654321' }))
       assertEquals(response.status, 200)
-      assertEquals(await response.json(), { ok: true })
+      assertEquals(await response.json(), {
+        ok: true,
+        session: { access_token: 'verified-access', refresh_token: 'verified-refresh' },
+      })
     },
   )
 })
@@ -302,4 +324,41 @@ Deno.test('rejected Auth credential update returns 400', async () => {
       assertEquals(await response.json(), { error: 'pin_update_failed' })
     },
   )
+})
+
+Deno.test('a session that cannot be minted asks the client to sign in again', async () => {
+  await withSupabaseStub(
+    { profile: validProfile, membership: { user_id: userId }, profileUpdateMatches: true, failTokenCallFrom: 2 },
+    async () => {
+      const response = await handleRequest(changePin({ current_pin: '123456', new_pin: '654321' }))
+      assertEquals(response.status, 200)
+      assertEquals(await response.json(), { ok: true, reauth_required: true })
+    },
+  )
+})
+
+Deno.test('a credential-row change signs in with the new derived password and returns its session', async () => {
+  const pepper = 'p'.repeat(40)
+  const row = await hashPin('123456')
+  const seen: string[] = []
+  await withSupabaseStub(
+    {
+      profile: validProfile,
+      membership: { user_id: userId },
+      credential: { ...row, version: 1 },
+      changeVersion: 2,
+      env: { OWNER_AUTH_PEPPER: pepper },
+    },
+    async () => {
+      const response = await handleRequest(changePin({ current_pin: '123456', new_pin: '654321' }))
+      assertEquals(response.status, 200)
+      assertEquals(await response.json(), {
+        ok: true,
+        session: { access_token: 'verified-access', refresh_token: 'verified-refresh' },
+      })
+    },
+    seen,
+  )
+  // The last sign-in must use the version-2 derived password, never the PIN.
+  assertEquals(seen[seen.length - 1], await deriveAuthPassword(pepper, userId, 2))
 })

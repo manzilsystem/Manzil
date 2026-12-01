@@ -1,3 +1,5 @@
+import { fetchBackend, getPepper, resetOwnerPin } from '../_shared/owner-credentials.ts'
+
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const appOrigin = Deno.env.get('APP_ORIGIN') || 'https://manzilsystem.github.io'
@@ -48,6 +50,10 @@ function generateTemporaryPin(): string {
 
 function isUuid(value: string): boolean {
   return value.length === 36 && value[8] === '-' && value[13] === '-' && value[18] === '-' && value[23] === '-' && /^[0-9a-f-]{36}$/i.test(value)
+}
+
+function randomAuthPassword(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('')
 }
 
 export async function handleRequest(request: Request): Promise<Response> {
@@ -143,6 +149,19 @@ export async function handleRequest(request: Request): Promise<Response> {
     ownerUserId = existingProfile.id
   }
 
+  const pepper = getPepper()
+  if (!pepper && ownerUserId) {
+    // A stored hash is authoritative; without the pepper a reset would leave it stale.
+    try {
+      const existing = await fetchBackend(supabaseUrl, serviceRoleKey, publishableKey).getCredential(ownerUserId)
+      if (existing !== null && existing !== undefined) {
+        return json(503, { error: 'owner_credentials_unavailable' })
+      }
+    } catch (error) {
+      console.error('owner_access_credential_lookup_failed', error)
+      return json(503, { error: 'owner_credentials_unavailable' })
+    }
+  }
   const temporaryPin = generateTemporaryPin()
 
   if (ownerUserId) {
@@ -151,7 +170,8 @@ export async function handleRequest(request: Request): Promise<Response> {
     const { data, error } = await admin.auth.admin.createUser({
       email: loginEmail,
       email_confirm: true,
-      password: temporaryPin,
+      // With server-side credentials the Auth password is never the typed PIN.
+      password: pepper ? randomAuthPassword() : temporaryPin,
       user_metadata: { full_name: resident.name, phone },
     })
     if (error || !data.user) return json(409, { error: 'phone_account_create_failed' })
@@ -316,20 +336,33 @@ export async function handleRequest(request: Request): Promise<Response> {
   if (auditError || !auditEntry) return await failWithCompensation('audit_log_save_failed')
   auditId = auditEntry.id
 
-  if (!createdNewUser && ownerUserId) {
+  // Server-side PIN: one atomic commit writes the new hash (version + 1) and closes
+  // the first-login gate. That commit is the success boundary. The Auth password
+  // sync is best-effort: a failure never hides the temporary PIN, because the
+  // owner's first login repairs the Auth password from the committed hash.
+  if (pepper && ownerUserId) {
+    const reset = await resetOwnerPin(
+      fetchBackend(supabaseUrl, serviceRoleKey, publishableKey),
+      { userId: ownerUserId, tempPin: temporaryPin, pepper },
+    )
+    if (reset.kind !== 'ok') {
+      console.error('owner_access_credential_write_failed', reset.reason)
+      return json(503, { error: 'auth_update_status_unknown' })
+    }
+    if (!reset.authSynced) console.error('owner_access_auth_password_sync_pending (login will heal)')
+  }
+  if ((!createdNewUser || pepper) && ownerUserId) {
     const { error } = await admin.auth.admin.updateUserById(ownerUserId, {
       email: loginEmail,
       email_confirm: true,
-      password: temporaryPin,
+      ...(pepper ? {} : { password: temporaryPin }),
       user_metadata: { full_name: resident.name, phone },
     })
     if (error) {
-      // Auth Admin is outside the database compensation boundary. A transport
-      // error may be returned after Auth has committed the new credential.
-      // Keep the database linkage and audit row intact so either credential
-      // outcome remains attached to the same owner account; allow a safe retry.
       console.error('owner_access_auth_update_status_unknown', error)
-      return json(503, { error: 'auth_update_status_unknown' })
+      // Without the pepper the Auth password is the temporary PIN, so this is a real
+      // failure. With it the credential is already committed and login heals the rest.
+      if (!pepper) return json(503, { error: 'auth_update_status_unknown' })
     }
   }
 

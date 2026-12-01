@@ -105,6 +105,7 @@ async function withSupabaseStub(options: StubOptions, fn: () => Promise<void>) {
     { port: 0, hostname: '127.0.0.1', onListen: () => {} },
     (request) => {
       const url = new URL(request.url)
+      if (url.pathname === '/rest/v1/rpc/owner_pin_credential_get') return Response.json(null)
       if (url.pathname === '/rest/v1/rpc/owner_login_rate_limit') {
         if (options.rateLimitFails) {
           return Response.json({ code: 'XX000', message: 'stub rpc failure' }, { status: 500 })
