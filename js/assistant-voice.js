@@ -297,40 +297,7 @@ async function assistantVoiceSpeakText(text, onEnd) {
         ended = true;
         if (typeof onEnd === 'function') onEnd();
     };
-    const fallback = () => assistantVoiceBrowserSpeak(speech, finish, seq);
-
-    if (typeof globalThis.assistantGroqSpeak === 'function') {
-        try {
-            const blob = await globalThis.assistantGroqSpeak(speech);
-            if (seq !== assistantVoiceSpeakSeq) return;
-            if (!blob || typeof Audio === 'undefined' || typeof URL.createObjectURL !== 'function') {
-                fallback();
-                return;
-            }
-            const url = URL.createObjectURL(blob);
-            const audio = new Audio(url);
-            assistantVoiceActiveAudio = audio;
-            const release = () => {
-                if (assistantVoiceActiveAudio === audio) assistantVoiceActiveAudio = null;
-                try { URL.revokeObjectURL(url); } catch (error) { /* already released */ }
-            };
-            audio.onended = () => { release(); finish(); };
-            audio.onerror = () => { release(); fallback(); };
-            if (typeof audio.play === 'function') {
-                const playing = audio.play();
-                if (playing && typeof playing.catch === 'function') {
-                    playing.catch(() => { release(); fallback(); });
-                }
-            } else {
-                release();
-                fallback();
-            }
-        } catch (error) {
-            fallback();
-        }
-        return;
-    }
-    fallback();
+    assistantVoiceBrowserSpeak(speech, finish, seq);
 }
 
 function assistantVoicePlayNote(id) {
