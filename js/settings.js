@@ -356,6 +356,36 @@ function renderSubscriptionRulePreview() {
     }
 }
 
+const BACKUP_MAX_AGE_HOURS = 30;
+
+// Honest backup state from the server catalog: only a recent successful backup
+// counts as healthy. A configured schedule alone proves nothing.
+function backupFreshness(backups, now) {
+    const list = Array.isArray(backups) ? backups : [];
+    const times = list.map(item => new Date(item && item.created_at).getTime()).filter(Number.isFinite);
+    if (!times.length) return { state: 'missing', hours: null, latest: null };
+    const latest = Math.max(...times);
+    const hours = ((now || new Date()).getTime() - latest) / 3600000;
+    return { state: hours > BACKUP_MAX_AGE_HOURS ? 'stale' : 'ok', hours, latest: new Date(latest) };
+}
+
+function describeBackupAge(hours) {
+    if (hours < 48) return 'قبل ' + Math.round(hours) + ' ساعة';
+    return 'قبل ' + Math.floor(hours / 24) + ' يومًا';
+}
+
+function setSettingsBackupHealth(state) {
+    const pill = document.getElementById('settingsBackupHealth');
+    const text = document.getElementById('settingsBackupHealthText');
+    if (pill) pill.setAttribute('data-state', state);
+    if (text) {
+        text.textContent = state === 'ok' ? 'آخر نسخة حديثة'
+            : state === 'stale' ? 'النسخ متأخر'
+            : state === 'missing' ? 'لا توجد نسخة'
+            : 'تعذر التحقق من النسخ';
+    }
+}
+
 async function loadSettingsBackupSummary() {
     const summary = document.getElementById('settingsBackupSummaryText');
     const meta = document.getElementById('settingsBackupSummaryMeta');
@@ -363,6 +393,7 @@ async function loadSettingsBackupSummary() {
     if (typeof requireManager === 'function' && !requireManager()) return;
     summary.textContent = 'جارٍ التحقق من حالة النسخ على الخادم...';
     if (meta) meta.textContent = '';
+    summary.removeAttribute('data-state');
     try {
         const data = await callBackupConsole({ action: 'list' });
         const backups = Array.isArray(data.backups) ? data.backups : [];
@@ -370,21 +401,28 @@ async function loadSettingsBackupSummary() {
         const backupRequests = Array.isArray(data.backupRequests) ? data.backupRequests : [];
         const pendingRestore = restoreRequests.some(item => ['queued', 'running'].includes(item.status));
         const pendingBackup = backupRequests.some(item => ['queued', 'dispatched'].includes(item.status));
+        const freshness = backupFreshness(backups, new Date());
+        setSettingsBackupHealth(freshness.state);
+        summary.setAttribute('data-state', freshness.state);
         if (pendingRestore) {
             summary.textContent = 'توجد عملية استعادة قيد التنفيذ. لا تبدأ عملية أخرى حتى تنتهي.';
+        } else if (freshness.state === 'missing') {
+            summary.textContent = 'تحذير: لا توجد أي نسخة احتياطية مسجلة على الخادم.'
+                + (pendingBackup ? ' طلب إنشاء نسخة قيد التنفيذ.' : ' أنشئ نسخة الآن من إدارة النسخ.');
+        } else if (freshness.state === 'stale') {
+            summary.textContent = 'تحذير: آخر نسخة ناجحة ' + describeBackupAge(freshness.hours)
+                + ' (' + freshness.latest.toLocaleString('ar-EG') + '). النسخ اليومي لم يعمل في موعده.'
+                + (pendingBackup ? ' طلب إنشاء نسخة قيد التنفيذ.' : ' أنشئ نسخة الآن من إدارة النسخ.');
         } else if (pendingBackup) {
             summary.textContent = 'طلب إنشاء نسخة احتياطية قيد التنفيذ.';
-        } else if (backups.length) {
-            const latest = new Date(backups[0].created_at);
-            summary.textContent = Number.isNaN(latest.getTime())
-                ? 'تم العثور على نسخ احتياطية محفوظة على الخادم.'
-                : 'آخر نسخة ناجحة: ' + latest.toLocaleString('ar-EG');
         } else {
-            summary.textContent = 'لا توجد نسخ مسجلة على الخادم حتى الآن.';
+            summary.textContent = 'آخر نسخة ناجحة: ' + freshness.latest.toLocaleString('ar-EG');
         }
         if (meta) meta.textContent = backups.length + ' نسخة متاحة للاستعادة أو التنزيل.'
             + (data.canDownload === true ? ' التنزيل الكامل متاح لهذا الحساب.' : ' التنزيل الكامل غير متاح لهذا الحساب.');
     } catch (error) {
+        setSettingsBackupHealth('unknown');
+        summary.setAttribute('data-state', 'unknown');
         summary.textContent = 'تعذر جلب حالة النسخ من الخادم. استخدم زر التحديث أو افتح إدارة النسخ للمحاولة مرة أخرى.';
         if (meta) meta.textContent = 'لم يتم الاعتماد على بيانات محلية قديمة في هذا الملخص.';
         console.error('Settings backup summary error:', error);
