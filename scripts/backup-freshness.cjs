@@ -7,6 +7,8 @@ const BACKUP_WORKFLOW = 'supabase-backup.yml';
 const MAX_AGE_HOURS = 30;
 const ALERT_TITLE = 'النسخة الاحتياطية متأخرة أو غائبة';
 const REPEAT_COMMENT_HOURS = 24;
+const SKIP_IF_NEWER_THAN_HOURS = 20;
+const BACKUP_JOB = 'backup';
 
 // runs: workflow runs whose conclusion is "success" (any trigger).
 function evaluateBackupFreshness(runs, now, maxAgeHours = MAX_AGE_HOURS) {
@@ -30,11 +32,26 @@ function describe(result) {
         : `آخر نسخة ناجحة: ${result.lastSuccessAt} (من ${result.ageHours} ساعة، الحد ${result.maxAgeHours} ساعة).`;
 }
 
-async function runGuard({ fetchImpl, env, now = new Date() }) {
+
+// A workflow run can finish "success" with the backup job skipped (the gate
+// found a fresh backup), so only a successful backup JOB counts as a backup.
+async function findLastBackup(api) {
+    const page = await api('GET', `/actions/workflows/${BACKUP_WORKFLOW}/runs?status=success&per_page=10`);
+    const runs = (page.workflow_runs || []).slice().sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
+    const found = [];
+    for (const run of runs) {
+        const jobs = await api('GET', `/actions/runs/${run.id}/jobs?per_page=30`);
+        const job = (jobs.jobs || []).find(item => item.name === BACKUP_JOB && item.conclusion === 'success');
+        if (job) { found.push({ updated_at: job.completed_at || run.updated_at }); break; }
+    }
+    return found;
+}
+
+function makeApi(fetchImpl, env) {
     const repo = env.GITHUB_REPOSITORY;
     const token = env.GITHUB_TOKEN;
     if (!repo || !token) throw new Error('GITHUB_REPOSITORY and GITHUB_TOKEN are required');
-    const api = async (method, path, body) => {
+    return async (method, path, body) => {
         const res = await fetchImpl(`https://api.github.com/repos/${repo}${path}`, {
             method,
             headers: {
@@ -47,9 +64,24 @@ async function runGuard({ fetchImpl, env, now = new Date() }) {
         if (!res.ok) throw new Error(`GitHub API ${method} ${path} failed: HTTP ${res.status}`);
         return res.json();
     };
+}
 
-    const runsPage = await api('GET', `/actions/workflows/${BACKUP_WORKFLOW}/runs?status=success&per_page=10`);
-    const result = evaluateBackupFreshness(runsPage.workflow_runs, now, Number(env.MAX_AGE_HOURS) || MAX_AGE_HOURS);
+// Gate for the scheduled backup: skip only when a real backup is clearly recent.
+// Any doubt (API error, no data) means "do not skip": a duplicate backup is
+// harmless, a skipped one is not.
+async function shouldSkipScheduledBackup({ fetchImpl, env, now = new Date() }) {
+    try {
+        const api = makeApi(fetchImpl, env);
+        const result = evaluateBackupFreshness(await findLastBackup(api), now, SKIP_IF_NEWER_THAN_HOURS);
+        return { skip: result.status === 'ok', ...result };
+    } catch (error) {
+        return { skip: false, status: 'unknown', error: String(error.message || error) };
+    }
+}
+
+async function runGuard({ fetchImpl, env, now = new Date() }) {
+    const api = makeApi(fetchImpl, env);
+    const result = evaluateBackupFreshness(await findLastBackup(api), now, Number(env.MAX_AGE_HOURS) || MAX_AGE_HOURS);
 
     const open = await api('GET', '/issues?state=open&per_page=100');
     const existing = open.find(item => item.title === ALERT_TITLE && !item.pull_request);
@@ -79,9 +111,15 @@ async function runGuard({ fetchImpl, env, now = new Date() }) {
     return { ...result, action: 'already_open' };
 }
 
-module.exports = { evaluateBackupFreshness, runGuard, ALERT_TITLE, MAX_AGE_HOURS, BACKUP_WORKFLOW };
+module.exports = { evaluateBackupFreshness, runGuard, shouldSkipScheduledBackup, findLastBackup, ALERT_TITLE, MAX_AGE_HOURS, BACKUP_WORKFLOW };
 
-if (require.main === module) {
+if (require.main === module && process.argv.includes('--gate')) {
+    shouldSkipScheduledBackup({ fetchImpl: fetch, env: process.env }).then(result => {
+        console.log(JSON.stringify(result));
+        const out = process.env.GITHUB_OUTPUT;
+        if (out) require('node:fs').appendFileSync(out, `skip=${result.skip ? 'true' : 'false'}\n`);
+    });
+} else if (require.main === module) {
     runGuard({ fetchImpl: fetch, env: process.env }).then(result => {
         console.log(JSON.stringify(result));
         if (result.status !== 'ok') console.log('::warning::' + describe(result));

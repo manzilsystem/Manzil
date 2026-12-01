@@ -81,8 +81,8 @@ function renderBackupConsole(data, cached = false) {
         : 'لا توجد نسخ مسجلة بعد.';
     const freshness = typeof backupFreshness === 'function' ? backupFreshness(backups, new Date()) : null;
     const lateWarning = !cached && freshness && freshness.state === 'stale'
-        ? 'تحذير: النسخة متأخرة، آخر نسخة ناجحة ' + describeBackupAge(freshness.hours) + '. '
-        : (!cached && freshness && freshness.state === 'missing' ? 'تحذير: لا توجد أي نسخة ناجحة. ' : '');
+        ? 'تحذير: النسخة متأخرة، آخر نسخة ناجحة ' + describeBackupAge(freshness.hours) + '. اضغط «إنشاء نسخة احتياطية الآن». '
+        : (!cached && freshness && freshness.state === 'missing' ? 'تحذير: لا توجد أي نسخة ناجحة. اضغط «إنشاء نسخة احتياطية الآن». ' : '');
     if (lateWarning) last.textContent = lateWarning + last.textContent;
     last.classList.toggle('text-rose-400', Boolean(lateWarning));
     last.classList.toggle('text-slate-400', !lateWarning);

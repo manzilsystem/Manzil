@@ -83,3 +83,13 @@ test('settings backup status is healthy only with a recent backup, never from th
     const html = fs.readFileSync(path.join(__dirname, '..', 'src/partials/modals.html'), 'utf8');
     assert.doesNotMatch(html, /الجدولة مفعّلة/);
 });
+
+test('each backup state tells the manager what to do, and an unknown state is not called broken', async () => {
+    const missing = await runSummary({ backups: [], restoreRequests: [], backupRequests: [], canDownload: true });
+    assert.match(missing.settingsBackupSummaryText.textContent, /إنشاء نسخة احتياطية الآن/);
+    const stale = await runSummary({ backups: [{ created_at: new Date(Date.now() - 50 * 3600000).toISOString() }], restoreRequests: [], backupRequests: [], canDownload: true });
+    assert.match(stale.settingsBackupSummaryText.textContent, /إنشاء نسخة احتياطية الآن/);
+    const unknown = await runSummary({ throwError: 'x' });
+    assert.match(unknown.settingsBackupSummaryText.textContent, /لا يعني أن النسخ متوقف/);
+    assert.match(unknown.settingsBackupSummaryText.textContent, /تحديث/);
+});

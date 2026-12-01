@@ -382,7 +382,7 @@ function setSettingsBackupHealth(state) {
         text.textContent = state === 'ok' ? 'آخر نسخة حديثة'
             : state === 'stale' ? 'النسخ متأخر'
             : state === 'missing' ? 'لا توجد نسخة'
-            : 'تعذر التحقق من النسخ';
+            : 'تعذر التحقق الآن';
     }
 }
 
@@ -408,11 +408,11 @@ async function loadSettingsBackupSummary() {
             summary.textContent = 'توجد عملية استعادة قيد التنفيذ. لا تبدأ عملية أخرى حتى تنتهي.';
         } else if (freshness.state === 'missing') {
             summary.textContent = 'تحذير: لا توجد أي نسخة احتياطية مسجلة على الخادم.'
-                + (pendingBackup ? ' طلب إنشاء نسخة قيد التنفيذ.' : ' أنشئ نسخة الآن من إدارة النسخ.');
+                + (pendingBackup ? ' طلب إنشاء نسخة قيد التنفيذ.' : ' افتح إدارة النسخ واضغط «إنشاء نسخة احتياطية الآن»، وبلّغ مسؤول النظام.');
         } else if (freshness.state === 'stale') {
             summary.textContent = 'تحذير: آخر نسخة ناجحة ' + describeBackupAge(freshness.hours)
                 + ' (' + freshness.latest.toLocaleString('ar-EG') + '). النسخ اليومي لم يعمل في موعده.'
-                + (pendingBackup ? ' طلب إنشاء نسخة قيد التنفيذ.' : ' أنشئ نسخة الآن من إدارة النسخ.');
+                + (pendingBackup ? ' طلب إنشاء نسخة قيد التنفيذ.' : ' افتح إدارة النسخ واضغط «إنشاء نسخة احتياطية الآن»، وبلّغ مسؤول النظام لو تكرر التأخر.');
         } else if (pendingBackup) {
             summary.textContent = 'طلب إنشاء نسخة احتياطية قيد التنفيذ.';
         } else {
@@ -423,7 +423,7 @@ async function loadSettingsBackupSummary() {
     } catch (error) {
         setSettingsBackupHealth('unknown');
         summary.setAttribute('data-state', 'unknown');
-        summary.textContent = 'تعذر جلب حالة النسخ من الخادم. استخدم زر التحديث أو افتح إدارة النسخ للمحاولة مرة أخرى.';
+        summary.textContent = 'تعذر جلب حالة النسخ من الخادم (غالبًا مشكلة اتصال). هذا لا يعني أن النسخ متوقف. اضغط «تحديث» وأعد المحاولة، وإن استمر الخطأ افتح إدارة النسخ.';
         if (meta) meta.textContent = 'لم يتم الاعتماد على بيانات محلية قديمة في هذا الملخص.';
         console.error('Settings backup summary error:', error);
     }
