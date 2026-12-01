@@ -65,6 +65,7 @@ function renderAll() {
     if (typeof invalidateInsightsReportsIfStale === 'function') invalidateInsightsReportsIfStale();
     if (typeof invalidateCollectionCurveIfStale === 'function') invalidateCollectionCurveIfStale();
     if (typeof invalidateAnnualSummaryIfStale === 'function') invalidateAnnualSummaryIfStale();
+    if (typeof invalidateOwnerStatementsIfStale === 'function') invalidateOwnerStatementsIfStale();
     if (typeof invalidateCashForecastIfStale === 'function') invalidateCashForecastIfStale();
     syncReportNavStatus();
     renderCashbox();
@@ -289,6 +290,7 @@ function populateSelects() {
     if (typeof populateInsightsReportFilters === 'function') populateInsightsReportFilters(months, current);
     if (typeof populateCollectionCurveFilters === 'function') populateCollectionCurveFilters(months, current);
     if (typeof populateAnnualSummaryFilters === 'function') populateAnnualSummaryFilters();
+    if (typeof populateOwnerStatementsFilters === 'function') populateOwnerStatementsFilters();
     if (typeof populateCashForecastFilters === 'function') populateCashForecastFilters();
     if (typeof populateReportPurposeFilters === 'function') populateReportPurposeFilters();
     if (typeof populateReportCashAccountFilters === 'function') populateReportCashAccountFilters();
