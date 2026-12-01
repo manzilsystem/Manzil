@@ -20,6 +20,6 @@ test('resident card header lets long names shrink instead of pushing the actions
     const render = fs.readFileSync('js/render.js', 'utf8');
     assert.match(render, /<div class="flex items-center gap-2 min-w-0 flex-1">/);
     // Actions live in the footer row so the name gets the full card width; names wrap instead of truncating.
-    assert.match(render, /<div class="flex gap-1 shrink-0 mr-auto">/);
+    assert.match(render, /<div class="flex flex-wrap gap-1 shrink-0 mr-auto">/);
     assert.match(render, /<p class="text-sm font-bold break-words">\$\{esc\(r\.name\)\}/);
 });

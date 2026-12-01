@@ -542,6 +542,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .cashbox-row-sub { color: var(--text-muted); font-size: var(--font-70); line-height: var(--leading-160); overflow-wrap: anywhere; }
 .cashbox-row-amount { flex: 0 0 auto; font-size: var(--font-80); font-weight: var(--weight-800); font-variant-numeric: tabular-nums; }
 .cashbox-empty { padding: var(--space-85) var(--space-60); color: var(--text-muted); font-size: var(--font-72); text-align: center; }
+
+/* An apartment row carried four bare icons, so "delete" sat next to "comment"
+   with the same weight and only a colour between them. Each action now says
+   what it does; a phone keeps the icon alone and the aria-label carries it. */
+.resident-action-label { font-size: var(--font-65); font-weight: var(--weight-700); white-space: nowrap; }
+.resident-action { padding-inline: var(--space-25); white-space: nowrap; }
+.resident-action.is-danger { border: 1px solid color-mix(in srgb, var(--state-danger) 45%, transparent); border-radius: var(--radius-70); padding-inline: var(--space-35); }
+@media (max-width: 639.98px) {
+    .resident-action-label { display: none; }
+}
 .cashbox-nowrap { white-space: nowrap; }
 .cashbox-rows-scroll { padding-inline-end: var(--space-20); -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 1.25rem), transparent); mask-image: linear-gradient(to bottom, black calc(100% - 1.25rem), transparent); }
 @media (max-width: 639px) { .cashbox-card-head .cashbox-select { flex: 1 1 100%; width: 100%; } }
