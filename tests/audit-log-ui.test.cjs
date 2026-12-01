@@ -18,7 +18,7 @@ test('audit history is clearly described and has no misleading clear action', ()
 
 test('audit history keeps the existing bounded retention behavior', () => {
     assert.match(state, /if \(state\.auditLogs\.length > 200\) state\.auditLogs = state\.auditLogs\.slice\(0, 200\)/);
-    assert.match(state, /سجل التدقيق محفوظ للمراجعة ولا يمكن مسحه/);
+    assert.doesNotMatch(state, /clearAuditLog/);
 });
 
 test('service worker cache is refreshed for the updated audit section', () => {

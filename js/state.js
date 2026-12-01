@@ -905,11 +905,6 @@ async function saveWithRollback(previousState, requestId = null) {
     return saved;
 }
 
-async function clearAuditLog() {
-    if (!requireManager()) return;
-    toast('سجل التدقيق محفوظ للمراجعة ولا يمكن مسحه من التطبيق.', 'info');
-}
-
 function getPaidAmountForMonth(residentId, month) {
     const paidCents = state.income.reduce((sum, payment) => {
         if (payment.residentId !== residentId || payment.month !== month) return sum;
