@@ -218,6 +218,19 @@ test('cash flow report totals months, funds, purposes and categories in cents', 
     assert.equal(report.categories.map(item => item.label).join('|'), 'مرافق|صيانة');
 });
 
+test('master report lists every payment and expense and their totals match the headline numbers', () => {
+    const { api } = loadExtended();
+    const report = api.buildCashFlowReport('يناير 2024', 'فبراير 2024');
+    assert.equal(report.incomeRows.reduce((sum, row) => sum + row.cents, 0), report.totals.incomeCents);
+    assert.equal(report.expenseRows.reduce((sum, row) => sum + row.cents, 0), report.totals.expenseCents);
+    assert.ok(report.incomeRows.every(row => row.payer && row.purpose && row.fund));
+    assert.ok(report.expenseRows.every(row => row.category && row.fund));
+    assert.equal(report.totals.netCents, report.incomeRows.reduce((sum, row) => sum + row.cents, 0) - report.expenseRows.reduce((sum, row) => sum + row.cents, 0));
+    const csv = api.cashFlowCsvRows(report);
+    assert.ok(csv.some(row => row[0] === 'المدفوعات'));
+    assert.ok(csv.some(row => row[0] === 'المصروفات'));
+});
+
 test('cash flow report respects the fund filter and rejects invalid ranges', () => {
     const { api } = loadExtended();
     const report = api.buildCashFlowReport('يناير 2024', 'فبراير 2024', 'development');
@@ -261,7 +274,7 @@ test('generate previews render shared blocks, draw charts and gate every output'
     api.generateCashFlowReport();
     assert.match(elements.cashFlowPreview.innerHTML, /report-preview-title/);
     assert.match(elements.cashFlowPreview.innerHTML, /report-stats report-stats-4/);
-    assert.match(elements.cashFlowPreview.innerHTML, /تقرير التدفق النقدي/);
+    assert.match(elements.cashFlowPreview.innerHTML, /تقرير الخزنة الرئيسي/);
     assert.equal(elements.cashFlowPrintBtn.disabled, false);
     assert.equal(elements.cashFlowPdfBtn.disabled, false);
     assert.equal(elements.cashFlowExportBtn.disabled, false);
@@ -292,7 +305,7 @@ test('a plain render keeps fresh previews and field-only edits invalidate them',
     api.invalidateExtendedReportsIfStale();
     assert.equal(elements.cashFlowPrintBtn.disabled, false);
     assert.equal(elements.apartmentsPrintBtn.disabled, false);
-    assert.match(elements.cashFlowPreview.innerHTML, /تقرير التدفق النقدي/);
+    assert.match(elements.cashFlowPreview.innerHTML, /تقرير الخزنة الرئيسي/);
 
     // تغيير الصندوق بمبلغ ثابت لا يغيّر المجاميع لكنه يغيّر نتيجة التقرير.
     state.income[0].cashAccountCode = 'development';

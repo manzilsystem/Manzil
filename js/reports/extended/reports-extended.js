@@ -121,6 +121,40 @@ function buildCashFlowReport(fromMonth, toMonth, cashAccountFilter = '') {
         };
     }).filter(item => !fund || item.code === fund)
         .sort((a, b) => b.incomeCents - a.incomeCents);
+    const residentIndex = typeof buildResidentIndex === 'function' ? buildResidentIndex() : new Map();
+    const dateValue = item => {
+        const time = Date.parse(item.date || '');
+        return Number.isFinite(time) ? time : 0;
+    };
+    const incomeRows = allIncome.map(item => {
+        const resident = residentIndex.get(item.residentId);
+        return {
+            date: item.date || '',
+            month: item.month || '',
+            payer: resident ? 'شقة ' + (resident.apartmentNumber || '') + ' · ' + (resident.name || '') : 'غير محدد',
+            purpose: reportPurposeLabel(String(item.purposeCode || '').trim() || 'subscription'),
+            fund: reportCashAccountLabel(item.cashAccountCode),
+            method: typeof getIncomePaymentMethodLabel === 'function' ? getIncomePaymentMethodLabel(item.paymentMethod) : '',
+            cents: toCents(item.amount),
+            sortKey: dateValue(item)
+        };
+    }).sort((a, b) => a.sortKey - b.sortKey);
+    const expenseRows = allExpenses.map(item => ({
+        date: item.date || '',
+        month: item.month || '',
+        title: String(item.title || '').trim(),
+        category: String(item.category || '').trim() || 'غير مصنف',
+        fund: reportCashAccountLabel(item.cashAccountCode),
+        cents: toCents(item.amount),
+        sortKey: dateValue(item)
+    })).sort((a, b) => a.sortKey - b.sortKey);
+    const hasBalances = typeof getCashAccountBalance === 'function';
+    const balanceCodes = fund ? [fund] : extendedCashAccountCodes();
+    const balances = hasBalances ? balanceCodes.map(code => ({
+        code,
+        label: reportCashAccountLabel(code),
+        cents: Math.round(getCashAccountBalance(code) * 100)
+    })) : [];
     return {
         fromMonth,
         toMonth,
@@ -128,6 +162,10 @@ function buildCashFlowReport(fromMonth, toMonth, cashAccountFilter = '') {
         cashAccountFilter: fund,
         cashAccountLabel: reportCashAccountFilterLabel(fund),
         months,
+        incomeRows,
+        expenseRows,
+        balances,
+        balanceCents: balances.reduce((sum, item) => sum + item.cents, 0),
         funds,
         purposes: extendedGroupSum(allIncome, item => reportPurposeLabel(
             String(item.purposeCode || '').trim() || 'subscription'
@@ -222,10 +260,12 @@ function extendedChartColor(name) {
 
 function cashFlowStatItems(report) {
     return [
-        { label: 'إجمالي التحصيل', cents: report.totals.incomeCents, tone: 'emerald' },
-        { label: 'إجمالي المصروفات', cents: report.totals.expenseCents, tone: 'rose' },
-        { label: 'صافي التدفق', cents: report.totals.netCents, tone: report.totals.netCents >= 0 ? 'emerald' : 'rose' },
-        { label: 'متوسط التحصيل الشهري', cents: report.totals.averageIncomeCents }
+        { label: 'دخل لي كام (كل المدفوعات)', cents: report.totals.incomeCents, tone: 'emerald' },
+        { label: 'خرج مني كام (كل المصروفات)', cents: report.totals.expenseCents, tone: 'rose' },
+        { label: 'الصافي للفترة', cents: report.totals.netCents, tone: report.totals.netCents >= 0 ? 'emerald' : 'rose' },
+        ...(report.balances && report.balances.length
+            ? [{ label: 'المتبقي معي الآن في الخزنة', cents: report.balanceCents, tone: report.balanceCents >= 0 ? 'sky' : 'rose' }]
+            : [])
     ];
 }
 
@@ -251,16 +291,44 @@ function renderCashFlowHtml(report) {
     ];
     const best = report.totals.bestMonth;
     const worst = report.totals.worstMonth;
+    const paymentRows = (report.incomeRows || []).map(row => [
+        esc(masterShortDate(row.date)), esc(row.payer),
+        esc(row.purpose) + ' · ' + esc(row.fund) + (row.method ? ' · ' + esc(row.method) : ''),
+        '<span class="sheet-positive">' + money(row.cents) + '</span>'
+    ]);
+    const spendRows = (report.expenseRows || []).map(row => [
+        esc(masterShortDate(row.date)), esc(row.title || row.category),
+        esc(row.category) + ' · ' + esc(row.fund),
+        '<span class="sheet-negative">' + money(row.cents) + '</span>'
+    ]);
+    const balanceRows = (report.balances || []).map(item => [
+        esc(item.label),
+        '<span class="' + (item.cents >= 0 ? 'sheet-positive' : 'sheet-negative') + '">' + money(item.cents) + '</span>'
+    ]);
     const cashFlowChartHasData = extendedChartHasData(report.months.flatMap(row => [
         row.incomeCents, row.expenseCents, row.netCents
     ]));
     return [
         '<div class="report-preview-flow" dir="rtl">',
-        renderReportHeader('تقرير التدفق النقدي · ' + (state.buildingName || 'العمارة'), [
+        renderReportHeader('تقرير الخزنة الرئيسي · ' + (state.buildingName || 'العمارة'), [
             esc(displayMonth(report.rangeLabel)) + ' • ' + esc(report.cashAccountLabel) +
                 ' • ' + fmtNum(report.totals.monthCount) + ' شهرًا • ' + fmtNum(report.totals.count) + ' حركة'
         ]),
         stats,
+        renderSheetBlock('المدفوعات: من دفع وكام', ['التاريخ', 'الدافع', 'النوع · الصندوق · الطريقة', 'المبلغ'], paymentRows, {
+            empty: 'لا توجد مدفوعات في الفترة المحددة.', numeric: [3], tableClass: 'statement-table master-table',
+            foot: ['الإجمالي', '', '', '<span class="sheet-positive">' + money(report.totals.incomeCents) + '</span>']
+        }),
+        renderSheetBlock('المصروفات: اتصرف إيه وكام', ['التاريخ', 'البيان', 'التصنيف · الصندوق', 'المبلغ'], spendRows, {
+            empty: 'لا توجد مصروفات في الفترة المحددة.', numeric: [3], tableClass: 'statement-table master-table',
+            foot: ['الإجمالي', '', '', '<span class="sheet-negative">' + money(report.totals.expenseCents) + '</span>']
+        }),
+        renderSheetBlock('الخلاصة', ['البند', 'المبلغ'], [
+            ['إجمالي الدخل', '<span class="sheet-positive">' + money(report.totals.incomeCents) + '</span>'],
+            ['إجمالي المصروفات', '<span class="sheet-negative">' + money(report.totals.expenseCents) + '</span>'],
+            ['الصافي للفترة', '<span class="' + (report.totals.netCents >= 0 ? 'sheet-positive' : 'sheet-negative') + '">' + money(report.totals.netCents) + '</span>'],
+            ...balanceRows.map(row => ['رصيد ' + row[0] + ' الآن', row[1]])
+        ], { empty: '', numeric: [1], tableClass: 'statement-table' }),
         renderSheetBlock('الحركة شهرًا بشهر', ['الشهر', 'التحصيل', 'المصروفات', 'الصافي', 'الحركات'], monthRows, {
             empty: 'لا توجد حركات في الفترة المحددة.',
             numeric: [1, 2, 3, 4], tableClass: 'statement-table',
@@ -297,7 +365,8 @@ function renderCashFlowHtml(report) {
         renderReportNotes([
             best && worst ? '<p>أعلى صافي في ' + esc(best.month) + ': ' + money(best.netCents) +
                 ' · أدنى صافي في ' + esc(worst.month) + ': ' + money(worst.netCents) + '.</p>' : '',
-            '<p>كل الأرقام من نفس بيانات التحصيل والمصروفات، محسوبة بالقرش. تغيير أي فلتر يعطّل التصدير حتى معاينة جديدة.</p>'
+            '<p>كل الأرقام من نفس بيانات التحصيل والمصروفات، محسوبة بالقرش. تغيير أي فلتر يعطّل التصدير حتى معاينة جديدة.</p>',
+            '<p>الدخل يشمل كل المدفوعات بجميع أنواعها (اشتراك، تطوير، صيانة، غيرها). «المتبقي الآن» هو رصيد الصندوق الحالي وليس بالضرورة مساويًا لصافي الفترة، لأنه يشمل الرصيد المرحّل من قبلها.</p>'
         ]),
         '</div>'
     ].join('');
@@ -405,13 +474,28 @@ function printExtendedReport(report, bodyClass, title, meta) {
 function printCashFlowReport() {
     const report = getSelectedCashFlowSnapshot();
     if (!report) return;
-    printExtendedReport(report, 'print-cashflow', 'تقرير التدفق النقدي',
+    printExtendedReport(report, 'print-cashflow', 'تقرير الخزنة الرئيسي',
         'الفترة ' + displayMonth(report.rangeLabel) + ' · ' + report.cashAccountLabel);
+}
+
+function masterShortDate(value) {
+    const time = Date.parse(value || '');
+    if (!Number.isFinite(time)) return '';
+    try {
+        return new Date(time).toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric' });
+    } catch (error) {
+        return '';
+    }
+}
+
+function formatDateIso(value) {
+    const time = Date.parse(value || '');
+    return Number.isFinite(time) ? new Date(time).toISOString().slice(0, 10) : '';
 }
 
 function cashFlowCsvRows(report) {
     return [
-        ['تقرير التدفق النقدي'],
+        ['تقرير الخزنة الرئيسي'],
         ['الفترة', report.rangeLabel],
         ['الصندوق', report.cashAccountLabel],
         [],
@@ -421,7 +505,22 @@ function cashFlowCsvRows(report) {
         ['الإجمالي', (report.totals.incomeCents / 100).toFixed(2), (report.totals.expenseCents / 100).toFixed(2), (report.totals.netCents / 100).toFixed(2), report.totals.count],
         [],
         ['الصندوق', 'تحصيل', 'مصروفات'],
-        ...report.funds.map(fund => [fund.label, (fund.incomeCents / 100).toFixed(2), (fund.expenseCents / 100).toFixed(2)])
+        ...report.funds.map(fund => [fund.label, (fund.incomeCents / 100).toFixed(2), (fund.expenseCents / 100).toFixed(2)]),
+        [],
+        ['المدفوعات'],
+        ['التاريخ', 'الشهر', 'الدافع', 'النوع', 'الصندوق', 'الطريقة', 'المبلغ'],
+        ...(report.incomeRows || []).map(row => [formatDateIso(row.date), row.month, row.payer, row.purpose, row.fund, row.method, (row.cents / 100).toFixed(2)]),
+        ['الإجمالي', '', '', '', '', '', (report.totals.incomeCents / 100).toFixed(2)],
+        [],
+        ['المصروفات'],
+        ['التاريخ', 'الشهر', 'التصنيف', 'البيان', 'الصندوق', 'المبلغ'],
+        ...(report.expenseRows || []).map(row => [formatDateIso(row.date), row.month, row.category, row.title, row.fund, (row.cents / 100).toFixed(2)]),
+        ['الإجمالي', '', '', '', '', (report.totals.expenseCents / 100).toFixed(2)],
+        [],
+        ['الدخل', (report.totals.incomeCents / 100).toFixed(2)],
+        ['المصروف', (report.totals.expenseCents / 100).toFixed(2)],
+        ['الصافي للفترة', (report.totals.netCents / 100).toFixed(2)],
+        ...(report.balances || []).map(item => ['رصيد ' + item.label + ' الآن', (item.cents / 100).toFixed(2)])
     ];
 }
 
@@ -445,7 +544,9 @@ function exportCashFlowExcel() {
     exportReportExcel('manzil_cashflow_' + fromKey.slice(0, 7) + '_' + toKey.slice(0, 7) + suffix, [
         { name: 'الشهور', rows: cashFlowCsvRows(report), options: { autoFilter: true, freezeHeader: true, columnWidths: [18, 16, 16, 16, 14] } },
         { name: 'الصناديق', rows: [['الصندوق', 'تحصيل', 'مصروفات', 'الحركات'], ...report.funds.map(fund => [fund.label, fund.incomeCents / 100, fund.expenseCents / 100, fund.count])] },
-        { name: 'الملخص', rows: [['البند', 'القيمة'], ['التحصيل', report.totals.incomeCents / 100], ['المصروفات', report.totals.expenseCents / 100], ['الصافي', report.totals.netCents / 100], ['متوسط التحصيل', report.totals.averageIncomeCents / 100]] }
+        { name: 'المدفوعات', rows: [['التاريخ', 'الشهر', 'الدافع', 'النوع', 'الصندوق', 'الطريقة', 'المبلغ'], ...(report.incomeRows || []).map(row => [formatDateIso(row.date), row.month, row.payer, row.purpose, row.fund, row.method, row.cents / 100]), ['الإجمالي', '', '', '', '', '', report.totals.incomeCents / 100]], options: { autoFilter: true, freezeHeader: true, columnWidths: [14, 16, 28, 16, 20, 16, 14] } },
+        { name: 'المصروفات', rows: [['التاريخ', 'الشهر', 'التصنيف', 'البيان', 'الصندوق', 'المبلغ'], ...(report.expenseRows || []).map(row => [formatDateIso(row.date), row.month, row.category, row.title, row.fund, row.cents / 100]), ['الإجمالي', '', '', '', '', report.totals.expenseCents / 100]], options: { autoFilter: true, freezeHeader: true, columnWidths: [14, 16, 20, 30, 20, 14] } },
+        { name: 'الملخص', rows: [['البند', 'القيمة'], ['التحصيل', report.totals.incomeCents / 100], ['المصروفات', report.totals.expenseCents / 100], ['الصافي', report.totals.netCents / 100], ['متوسط التحصيل', report.totals.averageIncomeCents / 100], ...(report.balances || []).map(item => ['رصيد ' + item.label + ' الآن', item.cents / 100])] }
     ]);
 }
 
@@ -462,12 +563,26 @@ function renderCashFlowPdfHtmlBody(report) {
     ].join('')).join('');
     return [
         reportPdfDocumentOpen(),
-        reportPdfHeader(['تقرير التدفق النقدي'], [esc(report.rangeLabel), esc(report.cashAccountLabel)]),
+        reportPdfHeader(['تقرير الخزنة الرئيسي'], [esc(report.rangeLabel), esc(report.cashAccountLabel)]),
         reportPdfSection('الملخص', reportPdfSummaryTable(cashFlowStatItems(report))),
         reportPdfSection('الحركة شهرًا بشهر', reportPdfTable(
             ['الشهر', 'التحصيل', 'المصروفات', 'الصافي'],
             rows || reportPdfEmptyRow(4, 'لا توجد حركات في الفترة المحددة.'),
             ['الإجمالي', fmtMoney(report.totals.incomeCents / 100), fmtMoney(report.totals.expenseCents / 100), fmtMoney(report.totals.netCents / 100)]
+        )),
+        reportPdfSection('المدفوعات', reportPdfTable(
+            ['التاريخ', 'الدافع', 'النوع', 'المبلغ'],
+            (report.incomeRows || []).map(row => '<tr>' + statementPdfHeadCell(esc(formatDate(row.date))) +
+                statementPdfCell(esc(row.payer)) + statementPdfCell(esc(row.purpose)) +
+                statementPdfCell(fmtMoney(row.cents / 100)) + '</tr>').join('') || reportPdfEmptyRow(4, 'لا توجد مدفوعات.'),
+            ['الإجمالي', '', '', fmtMoney(report.totals.incomeCents / 100)]
+        )),
+        reportPdfSection('المصروفات', reportPdfTable(
+            ['التاريخ', 'التصنيف', 'البيان', 'المبلغ'],
+            (report.expenseRows || []).map(row => '<tr>' + statementPdfHeadCell(esc(formatDate(row.date))) +
+                statementPdfCell(esc(row.category)) + statementPdfCell(esc(row.title || '—')) +
+                statementPdfCell(fmtMoney(row.cents / 100)) + '</tr>').join('') || reportPdfEmptyRow(4, 'لا توجد مصروفات.'),
+            ['الإجمالي', '', '', fmtMoney(report.totals.expenseCents / 100)]
         )),
         reportPdfSection('حركة الصناديق', reportPdfTable(
             ['الصندوق', 'تحصيل', 'مصروفات'],
@@ -489,7 +604,7 @@ async function exportCashFlowPdf() {
     const suffix = report.cashAccountFilter ? '_' + report.cashAccountFilter : '';
     await downloadStatementPdf(renderCashFlowPdfHtml(report),
         'manzil_cashflow_' + fromKey.slice(0, 7) + '_' + toKey.slice(0, 7) + suffix + '.pdf',
-        'cashFlowPdfBtn', 'تم تنزيل تقرير التدفق النقدي', 'cashflow pdf',
+        'cashFlowPdfBtn', 'تم تنزيل تقرير الخزنة الرئيسي', 'cashflow pdf',
         () => Boolean(cashFlowSnapshot));
 }
 
