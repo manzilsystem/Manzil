@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS private.owner_pin_credentials (
     salt text NOT NULL CHECK (salt ~ '^[0-9a-f]{32}$'),
     iterations integer NOT NULL CHECK (iterations BETWEEN 100000 AND 600000),
     version bigint NOT NULL DEFAULT 1 CHECK (version >= 1),
-    updated_at timestamptz NOT NULL DEFAULT now()
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    repair_lease_until timestamptz
 );
 ALTER TABLE private.owner_pin_credentials ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE private.owner_pin_credentials FROM PUBLIC, anon, authenticated, service_role;
@@ -116,10 +117,34 @@ BEGIN
 END;
 $function$;
 
+-- Repair lease: an Auth password PUT revokes that user's refresh tokens, so two logins
+-- healing the same owner at once would revoke each other's fresh session. Only the
+-- caller that wins this short lease (for the given version) may PUT; others wait and
+-- sign in. A crashed holder's lease simply expires.
+CREATE OR REPLACE FUNCTION public.owner_pin_repair_acquire(p_user_id uuid, p_version bigint)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, private, public
+AS $function$
+DECLARE
+    v_rows integer;
+BEGIN
+    UPDATE private.owner_pin_credentials
+    SET repair_lease_until = now() + interval '10 seconds'
+    WHERE user_id = p_user_id AND version = p_version
+      AND (repair_lease_until IS NULL OR repair_lease_until < now());
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    RETURN v_rows = 1;
+END;
+$function$;
+
 REVOKE ALL ON FUNCTION public.owner_pin_credential_get(uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.owner_pin_credential_create(uuid, text, text, integer) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.owner_pin_credential_reset(uuid, text, text, integer) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.owner_pin_credential_change(uuid, text, text, integer, bigint) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.owner_pin_repair_acquire(uuid, bigint) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.owner_pin_repair_acquire(uuid, bigint) TO service_role;
 GRANT EXECUTE ON FUNCTION public.owner_pin_credential_get(uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.owner_pin_credential_create(uuid, text, text, integer) TO service_role;
 GRANT EXECUTE ON FUNCTION public.owner_pin_credential_reset(uuid, text, text, integer) TO service_role;

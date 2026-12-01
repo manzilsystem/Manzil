@@ -61,6 +61,9 @@ function fake(init: { authPassword: string; row?: (HashRecord & { version: numbe
     failures: new Set<string>(),
     hooks: {} as Hooks,
     sessions: 0,
+    gen: 0,
+    lease: null as number | null,
+    puts: 0,
   }
   const enter = async (name: string) => {
     st.calls[name] = (st.calls[name] ?? 0) + 1
@@ -86,17 +89,24 @@ function fake(init: { authPassword: string; row?: (HashRecord & { version: numbe
       st.row = { ...h, version: (st.row?.version ?? 0) + 1 }; st.mustChange = false
       await leave('change'); return st.row.version
     },
+    async acquireRepair(_u, version) {
+      await enter('acquire')
+      const won = st.row?.version === version && st.lease === null
+      if (won) st.lease = version
+      await leave('acquire'); return won
+    },
+    async sleep() { await Promise.resolve() },
     async signIn(_e, password) {
       await enter('signin')
       if (password === st.authPassword) {
         st.sessions++
-        const out = { ok: true, status: 200, tokens: { access_token: `a${st.sessions}`, refresh_token: `r${st.sessions}` } }
+        const out = { ok: true, status: 200, tokens: { access_token: `a${st.sessions}`, refresh_token: `g${st.gen}-r${st.sessions}` } }
         await leave('signin'); return out
       }
       return { ok: false, status: 400 }
     },
     async setAuthPassword(_u, password) {
-      await enter('setpw'); st.authPassword = password; await leave('setpw'); return !st.failures.has('setpw_soft')
+      await enter('setpw'); st.authPassword = password; st.gen++; st.puts++; await leave('setpw'); return !st.failures.has('setpw_soft')
     },
   }
   return { st, b }
@@ -264,4 +274,28 @@ Deno.test('reset: database failure is unavailable and changes nothing; pepper-le
   f.st.failures.clear()
   assertEquals((await resetOwnerPin(f.b, { userId: UID, tempPin: '99999999', pepper: null })).kind, 'unavailable')
   assertEquals(f.st.row?.version, 1)
+})
+
+Deno.test('two concurrent healing logins: one repair PUT, neither session is revoked', async () => {
+  const f = await migrated('123456')
+  f.st.authPassword = 'stale-after-interrupted-reset'
+  const gate = Promise.withResolvers<void>()
+  // Hold the lease holder at its PUT until the second login has tried to acquire.
+  f.st.hooks['before:setpw'] = async () => { await gate.promise }
+  f.st.hooks['after:acquire'] = (n) => { if (n === 2) gate.resolve() }
+  const [a, b] = await Promise.all([login(f.b, '123456'), login(f.b, '123456')])
+  assertEquals(a.kind, 'ok'); assertEquals(b.kind, 'ok')
+  assertEquals(f.st.puts, 1)
+  for (const r of [a, b]) {
+    const gen = Number((r.kind === 'ok' ? r.tokens.refresh_token : 'g-1').match(/^g(\d+)-/)![1])
+    assertEquals(gen, f.st.gen, 'a later PUT must not have revoked this session')
+  }
+})
+
+Deno.test('an expired or lost lease holder: a waiting login that never succeeds returns unavailable', async () => {
+  const f = await migrated('123456')
+  f.st.authPassword = 'stale'
+  f.st.lease = 1 // another login holds the lease and never finishes
+  assertEquals((await login(f.b, '123456')).kind, 'unavailable')
+  assertEquals(f.st.puts, 0)
 })

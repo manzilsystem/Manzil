@@ -27,7 +27,11 @@ export interface Backend {
   resetCredential(userId: string, hash: HashRecord): Promise<number>
   /** CAS on expectedVersion (null = insert if absent) and must_change_pin = false, atomically. Null when it lost. */
   changeCredential(userId: string, expectedVersion: number | null, hash: HashRecord): Promise<number | null>
+  /** Short lease so only one login at a time repairs the Auth password of a user at a version. */
+  acquireRepair(userId: string, version: number): Promise<boolean>
   signIn(email: string, password: string): Promise<SignInResult>
+  /** Test hook: wait between sign-in polls while another login repairs. */
+  sleep?(ms: number): Promise<void>
   setAuthPassword(userId: string, password: string): Promise<boolean>
 }
 
@@ -128,8 +132,18 @@ export async function loginOwner(
         let result = await b.signIn(email, derived)
         if (!result.ok && isCredentialRejection(result.status)) {
           // Heals interruption, pepper rotation and reset boundaries: the PIN matched.
-          if (!(await b.setAuthPassword(userId, derived))) return { kind: 'unavailable', reason: 'auth_repair_failed' }
-          result = await b.signIn(email, derived)
+          // The PUT revokes refresh tokens, so only the lease holder performs it. Others
+          // wait for the holder and sign in with the repaired password.
+          if (await b.acquireRepair(userId, row.version)) {
+            if (!(await b.setAuthPassword(userId, derived))) return { kind: 'unavailable', reason: 'auth_repair_failed' }
+            result = await b.signIn(email, derived)
+          } else {
+            const wait = b.sleep ?? ((ms: number) => new Promise<void>(r => setTimeout(r, ms)))
+            for (let i = 0; i < 6 && !result.ok; i++) {
+              await wait(500)
+              result = await b.signIn(email, derived)
+            }
+          }
         }
         if (!result.ok || !result.tokens) return { kind: 'unavailable', reason: `auth_signin_${result.status}` }
         const again = await load(b, userId)
@@ -270,6 +284,8 @@ export function fetchBackend(supabaseUrl: string, serviceRoleKey: string, publis
     },
     changeCredential: async (userId, expected, h) =>
       versionOf(await rpc('owner_pin_credential_change', { ...hashArgs(userId, h), p_expected_version: expected })),
+    acquireRepair: async (userId, version) =>
+      (await rpc('owner_pin_repair_acquire', { p_user_id: userId, p_version: version })) === true,
     signIn: async (email, password) => {
       const response = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
         method: 'POST', headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
