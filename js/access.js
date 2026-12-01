@@ -897,10 +897,10 @@ function renderOwnerPortal() {
     const renderOwnerNotificationRow = notification => `
         <article class="app-input border rounded-2xl p-3 space-y-2 ${notification.readAt ? 'owner-notification-read' : ''}">
             <div class="flex items-start justify-between gap-3">
-                <p class="text-xs font-bold">${esc(notification.title)}</p>
+                <p class="text-xs font-bold">${esc(toArabicDigits(notification.title))}</p>
                 ${notification.readAt ? '<span class="text-xs text-slate-500">مقروء</span>' : '<span class="text-xs text-indigo-300 font-bold">جديد</span>'}
             </div>
-            <p class="text-xs leading-relaxed whitespace-pre-line">${esc(notification.body)}</p>
+            <p class="text-xs leading-relaxed whitespace-pre-line">${esc(toArabicDigits(notification.body))}</p>
             <div class="flex items-center justify-between gap-2">
                 <span class="text-xs text-slate-500">${ownerPortalDate(notification.createdAt)}</span>
                 ${notification.readAt ? '' : `<button type="button" data-on="click" data-action="markOwnerNotificationRead" data-args='${esc(JSON.stringify([String(notification.id)]))}' class="owner-notice-btn min-h-11">تحديد كمقروء</button>`}
@@ -1164,10 +1164,10 @@ function renderManagerNotifications() {
     const renderManagerNotificationRow = notification => `
             <button type="button" class="manager-notification-row block w-full text-right ${notification.readAt ? 'is-read' : ''}" data-on="click" data-action="openManagerNotification" data-args='${esc(JSON.stringify([String(notification.id)]))}'>
                 <span class="flex items-start justify-between gap-2">
-                    <span class="text-xs font-bold">${esc(notification.title)}</span>
+                    <span class="text-xs font-bold">${esc(toArabicDigits(notification.title))}</span>
                     ${notification.readAt ? '' : '<span class="text-xs text-indigo-300 font-bold shrink-0">جديد</span>'}
                 </span>
-                <span class="block text-xs text-slate-400 mt-1 whitespace-pre-line">${esc(notification.body)}</span>
+                <span class="block text-xs text-slate-400 mt-1 whitespace-pre-line">${esc(toArabicDigits(notification.body))}</span>
                 <span class="block text-xs text-slate-500 mt-1">${ownerPortalDate(notification.createdAt)}</span>
             </button>`;
     menu.innerHTML = `

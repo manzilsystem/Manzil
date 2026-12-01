@@ -37,8 +37,8 @@ function renderAuditLog(options) {
     const remaining = filtered.length - visible.length;
     const rows = visible.map(entry => [
         esc(formatDate(entry.date)), esc(entry.actorName || 'المدير'),
-        '<strong class="sheet-label">' + esc(entry.action) + '</strong>',
-        esc(entry.details || '—')
+        '<strong class="sheet-label">' + esc(toArabicDigits(entry.action)) + '</strong>',
+        esc(toArabicDigits(entry.details || '—'))
     ]);
     container.innerHTML = renderSheetTable(headers, rows, {
         empty: 'لا يوجد سجل بعد.',
@@ -493,7 +493,7 @@ function renderNotices() {
     if (!state.notices.length) { c.innerHTML = '<p class="text-slate-500 text-xs text-center py-2">لا توجد إعلانات</p>'; return; }
     c.innerHTML = state.notices.slice().reverse().map(n => `
         <div class="app-input p-3 rounded-2xl border">
-            <p class="text-xs leading-relaxed whitespace-pre-line">${esc(n.text)}</p>
+            <p class="text-xs leading-relaxed whitespace-pre-line">${esc(toArabicDigits(n.text))}</p>
             <div class="flex justify-between items-center mt-2 pt-2 border-t border-slate-700/50">
                 <span class="text-xs text-slate-500">${formatDate(n.date)}</span>
                 <button data-on="click" data-action="deleteNotice" data-args='${esc(JSON.stringify([String(n.id)]))}' aria-label="حذف الإعلان" class="text-xs text-rose-400 hover:underline"><i class="fa-solid fa-trash"></i> حذف</button>
@@ -820,7 +820,7 @@ function renderResidentsGrid(options) {
             </div>
             <div class="grid grid-cols-2 gap-2 text-center">
                 <div class="app-input p-2 rounded-xl border"><p class="text-xs text-slate-500">الاشتراك</p><p class="text-xs font-bold">${fmtNum(r.monthlyAmount ?? state.defaultSubscription)}</p></div>
-                <div class="app-input p-2 rounded-xl border"><p class="text-xs text-slate-500">المتأخرات</p><p class="text-xs font-bold ${d.count>0?'text-rose-400':'text-emerald-400'}">${d.count>0?fmtNum(d.totalDebt):'0'}</p></div>
+                <div class="app-input p-2 rounded-xl border"><p class="text-xs text-slate-500">المتأخرات</p><p class="text-xs font-bold ${d.count>0?'text-rose-400':'text-emerald-400'}">${d.count>0?fmtNum(d.totalDebt):fmtNum(0)}</p></div>
             </div>
             <div class="flex items-center justify-between gap-2 flex-wrap">
                 <span class="text-xs font-bold border rounded-full px-2.5 py-1 ${item.status.className}">${item.status.label}</span>
