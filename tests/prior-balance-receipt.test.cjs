@@ -42,6 +42,7 @@ function load({ enabled = true } = {}) {
         requireManager: () => true, cleanPhone: v => v, formatDate: v => String(v).slice(0, 10),
         getIncomePaymentMethodLabel: () => 'نقدي', getReceiptThankYouMessage: () => 'شكراً',
         window: { open: url => opened.push(decodeURIComponent(url.split('text=')[1])) },
+        openWhatsAppWithLog: entry => opened.push(decodeURIComponent(entry.url.split('text=')[1])),
     }, { filename: 'prior-balance-receipt.js' });
     app.opened = opened;
     app.state.priorBalanceEnabled = enabled;
