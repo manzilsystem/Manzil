@@ -311,6 +311,8 @@ test('scheduled report controls are absent from the reports workspace', async ({
 
 test('report output follows the live report instead of a preview step', async ({ page }) => {
     await openReports(page);
+    // The reports tab opens on the index; the live fill starts when a card opens.
+    await openReportPanel(page, 'landlord');
     const printButton = page.locator('#reportPrintBtn');
     const pdfButton = page.locator('#reportPdfBtn');
     const exportButton = page.locator('#reportExportBtn');
