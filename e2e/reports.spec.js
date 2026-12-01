@@ -309,32 +309,28 @@ test('scheduled report controls are absent from the reports workspace', async ({
     expect(await page.evaluate(() => typeof window.loadScheduledReports)).toBe('undefined');
 });
 
-test('report output stays disabled until a fresh preview exists', async ({ page }) => {
+test('report output follows the live report instead of a preview step', async ({ page }) => {
     await openReports(page);
     const printButton = page.locator('#reportPrintBtn');
     const pdfButton = page.locator('#reportPdfBtn');
     const exportButton = page.locator('#reportExportBtn');
 
-    await expect(printButton).toBeDisabled();
-    await expect(pdfButton).toBeDisabled();
-    await expect(exportButton).toBeDisabled();
-    await expect(page.locator('[data-report-nav="landlord"]')).not.toHaveClass(/is-ready|is-stale/);
+    // The card is live: it fills itself when it opens, with no «معاينة» click,
+    // and the output buttons follow the report it just rendered.
+    await expect(page.locator('#landlordReportPreview')).toContainText('المستحق', { timeout: 15_000 });
+    await expect(page.locator('[data-report-nav="landlord"]')).toHaveClass(/is-ready/);
+    await expect(printButton).toBeEnabled();
+    await expect(pdfButton).toBeEnabled();
+    await expect(exportButton).toBeEnabled();
 
-    await previewMonth(page, 'يناير 2024');
-    await expect(page.locator('#landlordReportPreview')).toContainText('تقرير يناير ٢٠٢٤');
-    await expect(page.locator('#landlordReportPreview')).toContainText('المستحق');
+    // Changing the month regenerates the report in place (debounced) and the
+    // output buttons come back enabled once the fresh report is on screen.
+    await page.locator('#reportMonthSelect').selectOption('فبراير 2024');
+    await expect(page.locator('#landlordReportPreview')).toContainText('تقرير فبراير ٢٠٢٤', { timeout: 15_000 });
     await expect(printButton).toBeEnabled();
     await expect(pdfButton).toBeEnabled();
     await expect(exportButton).toBeEnabled();
     await expect(page.locator('[data-report-nav="landlord"]')).toHaveClass(/is-ready/);
-
-    await page.locator('#reportMonthSelect').selectOption('فبراير 2024');
-    await expect(page.locator('#landlordReportPreview')).toContainText('تغيّر الشهر أو الفلتر أو البيانات');
-    await expect(printButton).toBeDisabled();
-    await expect(pdfButton).toBeDisabled();
-    await expect(exportButton).toBeDisabled();
-    await expect(page.locator('[data-report-nav="landlord"]')).toHaveClass(/is-stale/);
-    await expect(page.locator('[data-report-nav="landlord"]')).not.toHaveClass(/is-ready/);
 });
 
 test('typography weights remain stable across themes and print', async ({ page }) => {
