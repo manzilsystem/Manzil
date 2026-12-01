@@ -45,7 +45,7 @@ begin
            v_body,
            'danger', null
     from public.buildings b
-    where auth.uid() is null or public.is_building_manager(b.id)
+    where auth.uid() is null or private.is_building_manager(b.id)
     on conflict do nothing;
     get diagnostics v_inserted = row_count;
     return v_inserted;

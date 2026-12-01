@@ -26,7 +26,7 @@ test('the notification tells the manager what to do', () => {
 });
 
 test('callers are scoped: managers only for their buildings, service role for all, never anon', () => {
-    assert.match(migration, /where auth\.uid\(\) is null or public\.is_building_manager\(b\.id\)/);
+    assert.match(migration, /where auth\.uid\(\) is null or private\.is_building_manager\(b\.id\)/);
     assert.match(migration, /revoke all on function public\.notify_backup_stale_if_needed\(integer\) from public, anon/);
     assert.match(migration, /grant execute on function public\.notify_backup_stale_if_needed\(integer\) to authenticated, service_role/);
     assert.match(migration, /security definer/);
@@ -54,4 +54,10 @@ test('a manager session triggers the staleness check once per load without block
 
 test('backup_stale stays an allowed notification kind', () => {
     assert.match(read('supabase/migrations/20261102190703_create_notifications.sql'), /'backup_stale'/);
+});
+
+test('the manager helper it calls exists in the private schema (not public)', () => {
+    assert.doesNotMatch(migration, /public\.is_building_manager/);
+    const all = fs.readdirSync(path.join(root, 'supabase/migrations')).map(f => read('supabase/migrations/' + f)).join('\n');
+    assert.match(all, /create or replace function private\.is_building_manager\(target_building uuid\)/);
 });
