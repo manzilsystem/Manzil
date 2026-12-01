@@ -135,6 +135,8 @@ function createHarness(seed = true, identity = {}, options = {}) {
         answerAssistantQuery,
         assistantClosestQuestions,
         assistantTimeGreeting,
+        refreshAssistantBriefGreeting,
+        appNow,
         buildAssistantMorningBriefAnswer,
         maybeAppendAssistantMorningBrief,
         buildAssistantGreetingHtml,
@@ -1882,11 +1884,11 @@ test('live action and voice buttons are kept out of stored history without losin
 test('the assistant calls each signed-in user by their own name', () => {
     const named = createHarness(true, { role: 'manager', profileName: 'محمود سمير' });
     assert.equal(named.api.assistantUserDisplayName(), 'محمود سمير');
-    assert.match(named.api.buildAssistantGreetingHtml(NOW), /أهلاً يا محمود سمير/);
+    assert.match(named.api.buildAssistantGreetingHtml(NOW), /(?:صباح الخير|مساء الخير|سهرة سعيدة) يا محمود سمير/);
     assert.match(named.api.answerAssistantQuery('شكرا', NOW).html, /تحت أمرك يا محمود سمير/);
 
     const owner = createHarness(true, { role: 'owner', ownerScoped: true, residentId: 'r1' });
-    assert.match(owner.api.buildAssistantGreetingHtml(NOW), /أهلاً يا أحمد علي/);
+    assert.match(owner.api.buildAssistantGreetingHtml(NOW), /(?:صباح الخير|مساء الخير|سهرة سعيدة) يا أحمد علي/);
 
     const anonymous = createHarness(true, { role: 'manager', profileName: null });
     assert.equal(anonymous.api.assistantAddress(), 'يا باشا', 'an unnamed account keeps the generic address');
@@ -2757,17 +2759,17 @@ test('title abbreviations in names become spoken titles', () => {
     for (const [name, greeting, address] of cases) {
         const { api } = createHarness(true, { role: 'manager', profileName: name });
         const html = api.buildAssistantGreetingHtml(NOW);
-        assert.match(html, new RegExp(`أهلاً ${greeting || 'يا ' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[،،]`), `${name} greeting`);
+        assert.match(html, new RegExp(`(?:صباح الخير|مساء الخير|سهرة سعيدة) ${greeting || 'يا ' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[،،]`), `${name} greeting`);
         assert.match(api.answerAssistantQuery('شكرا', NOW).html, new RegExp(`تحت أمرك ${address}`), `${name} address`);
     }
 });
 
 test('small talk is warm, varied and answers the greeting in kind', () => {
     const { api } = createHarness();
-    assert.equal(api.answerAssistantQuery('صباح الخير', NOW).title, 'صباح النور');
-    assert.equal(api.answerAssistantQuery('مساء الخير', NOW).title, 'مساء النور');
+    assert.equal(api.answerAssistantQuery('صباح الخير', NOW).title, 'مساء الخير', 'a morning hello at noon is answered with the greeting of the clock');
+    assert.equal(api.answerAssistantQuery('مساء الخير', NOW).title, 'مساء الخير');
     assert.equal(api.answerAssistantQuery('السلام عليكم', NOW).title, 'وعليكم السلام ورحمة الله');
-    assert.equal(api.answerAssistantQuery('اهلا', NOW).title, 'أهلاً بيك');
+    assert.equal(api.answerAssistantQuery('اهلا', NOW).title, 'مساء الخير');
     const replies = new Set();
     for (let i = 0; i < 6; i += 1) replies.add(api.answerAssistantQuery('تمام', NOW).html);
     assert.ok(replies.size >= 3, 'the same ack is not repeated word for word');
@@ -3083,4 +3085,45 @@ test('"كسبنا كام" is a money question and never falls back to "ماوص�
         const answer = api.answerAssistantQuery(phrase, NOW);
         assert.notEqual(answer.id, 'unknown', `${phrase} must be understood`);
     }
+});
+
+test('the greeting follows the device clock at 8am, 2pm and 10pm in every place it appears', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const cases = [[8, 'صباح الخير'], [14, 'مساء الخير'], [22, 'سهرة سعيدة']];
+    for (const [hour, expected] of cases) {
+        const now = new Date(2026, 11, 1, hour, 0, 0);
+        assert.match(api.buildAssistantGreetingHtml(now), new RegExp(expected + ' يا'), `chat greeting at ${hour}`);
+        assert.match(api.buildAssistantMorningBriefAnswer(now).html, new RegExp('assistant-brief-greeting">' + expected), `brief greeting at ${hour}`);
+        assert.equal(api.answerAssistantQuery('اهلا', now).title, expected, `greeting reply at ${hour}`);
+        const element = { textContent: 'صباح الخير يا باشا' };
+        api.refreshAssistantBriefGreeting({ querySelectorAll: selector => (selector === '.assistant-brief-greeting' ? [element] : []) }, now);
+        assert.equal(element.textContent, expected + ' يا باشا', `a stored brief reopened at ${hour} shows the greeting of the clock`);
+    }
+});
+
+test('the greeting is the Cairo clock, not UTC and not the server time', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    // 16:30 UTC in winter is 18:30 in Cairo: evening, never "صباح الخير".
+    const utcEvening = new Date(Date.UTC(2026, 11, 1, 16, 30, 0));
+    const cairo = api.appNow(utcEvening.getTime());
+    assert.equal(cairo.getHours(), 18, 'appNow reads the Cairo wall clock');
+    assert.equal(api.assistantTimeGreeting(cairo), 'مساء الخير');
+});
+
+
+test('a stored brief is refreshed on its own line: the newest brief only, and the name inside it is kept', () => {
+    const { api } = createHarness(true, { role: 'manager', profileName: 'محمود سمير' });
+    const yesterday = { textContent: 'صباح الخير أستاذ سمير' };
+    const today = { textContent: 'صباح الخير أستاذ سمير' };
+    const log = { querySelectorAll: selector => (selector === '.assistant-brief-greeting' ? [yesterday, today] : []) };
+    api.refreshAssistantBriefGreeting(log, new Date(2026, 11, 1, 22, 30, 0));
+    assert.equal(yesterday.textContent, 'صباح الخير أستاذ سمير', 'an older day keeps the greeting it was written with');
+    assert.equal(today.textContent, 'سهرة سعيدة أستاذ سمير', 'the newest brief gets the clock greeting and keeps its name');
+});
+
+test('the refreshed greeting keeps whatever name the brief was written with, even if the profile name changed', () => {
+    const { api } = createHarness(true, { role: 'manager', profileName: 'محمود سمير' });
+    const written = { textContent: 'صباح الخير أستاذ سمير' };
+    api.refreshAssistantBriefGreeting({ querySelectorAll: () => [written] }, new Date(2026, 11, 1, 14, 0, 0));
+    assert.equal(written.textContent, 'مساء الخير أستاذ سمير', 'only the greeting words change, not the name');
 });
