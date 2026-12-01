@@ -289,16 +289,15 @@ test('assistant modal, launcher, script and styles are wired into the app', () =
     assert.match(html, /id="assistantStatusText"/);
     assert.match(html, /id="assistantInputCounter"/);
     assert.match(html, /id="assistantSendButton"[^>]*disabled/);
-    assert.match(html, /onkeydown="handleAssistantComposerKeydown\(event\)"/);
-    assert.match(html, /oninput="updateAssistantComposerState\(\)"/);
+    assert.match(html, /id="assistantInput"[^>]*data-on="input keydown" data-action="assistantComposerEvent" data-pass="event"/);
     assert.match(html, /Shift\+Enter لسطر جديد/);
     assert.doesNotMatch(html, /assistantTools|assistantSuggestions|assistantQuickActions|مهام المدير|أسئلة مقترحة/);
     const assistantControls = assistantSource.match(/<button\b[^>]*>/gi) || [];
     assert.ok(assistantControls.length > 0, 'manager review actions are available for explicit record changes');
     assert.ok(assistantControls.every(button => /type="button"/i.test(button) && /assistant-action-(?:confirm|cancel)/i.test(button)),
         'in-chat controls are limited to explicit review confirmation and cancellation');
-    assert.match(html, /onsubmit="sendAssistantMessage\(event\)"/);
-    assert.match(html, /<button type="button" id="assistantFab"[^>]*onclick="openAssistantModal\(\)"/);
+    assert.match(html, /data-on="submit" data-action="sendAssistantMessage" data-pass="event"/);
+    assert.match(html, /<button type="button" id="assistantFab"[^>]*data-on="click" data-action="openAssistantModal"/);
     assert.match(html, /aria-label="اسأل عم عبده البواب"/);
     assert.match(html, /class="assistant-avatar-frame assistant-fab-avatar"><img src="icons\/assistant-abbah-full\.webp\?v=/, 'the launcher shows the full-body doorman');
     assert.match(html, /id="assistantHeadAvatar" class="assistant-avatar"><img src="icons\/assistant-abbah\.webp\?v=/, 'the chat avatar uses the clear profile portrait');
@@ -355,7 +354,7 @@ test('assistant modal, launcher, script and styles are wired into the app', () =
 test('voice notes stay in a separate module and cannot by-pass explicit confirmation', () => {
     const voiceSource = fs.readFileSync(path.join(root, 'js', 'assistant-voice.js'), 'utf8');
     assert.match(html, /id="assistantVoiceButton"[^>]*aria-pressed="false"/);
-    assert.match(html, /id="assistantSoundButton"[^>]*onclick="assistantVoiceToggleSound\(\)"/);
+    assert.match(html, /id="assistantSoundButton"[^>]*data-on="click" data-action="assistantVoiceToggleSound"/);
     assert.match(html, /<script src="js\/assistant-voice\.js\?v=[0-9a-f]+">/);
     assert.ok(html.indexOf('js/assistant.js') < html.indexOf('js/assistant-voice.js'), 'voice module loads after the assistant core');
     assert.ok(html.indexOf('js/assistant-voice.js') < html.indexOf('js/app.js'), 'voice module binds before app bootstrap');

@@ -142,9 +142,9 @@ function makeClassList() {
 test('collection curve report is wired into the generated shell', () => {
     assert.match(template, /<script src="js\/reports\/extended\/reports-collection-curve\.js"><\/script>/);
     assert.match(html, /<script src="js\/reports\/extended\/reports-collection-curve\.js\?v=[a-f0-9]+"><\/script>/);
-    assert.match(html, /data-report-nav="collectionCurve"[^>]*aria-controls="collectionCurvePanel"[^>]*onclick="switchReportTab\('collectionCurve'\)"/);
+    assert.match(html, /data-report-nav="collectionCurve"[^>]*aria-controls="collectionCurvePanel"[^>]*data-on="click" data-action="switchReportTab" data-args='\["collectionCurve"\]'/);
     assert.match(html, /id="collectionCurvePreview"[^>]*aria-live="polite"/);
-    assert.match(html, /id="collectionCurvePrintBtn"[^>]*onclick="printCollectionCurveReport\(\)"[^>]*disabled/);
+    assert.match(html, /id="collectionCurvePrintBtn"[^>]*data-on="click" data-action="printCollectionCurveReport"[^>]*disabled/);
     assert.match(css, /\[data-report-nav="collectionCurve"\] \{/);
     assert.match(css, /body\.print-collection-curve #tab-reports > :not\(#collectionCurvePanel\)/);
     assert.match(renderSource, /invalidateCollectionCurveIfStale\(\)/);

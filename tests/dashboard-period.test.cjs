@@ -60,7 +60,7 @@ function makeDashboard(period) {
 }
 
 test('dashboard exposes a unified period filter and states the range of affected visuals', () => {
-    assert.match(html, /id="dashboardPeriodFilter" onchange="renderDashboard\(\)"/);
+    assert.match(html, /id="dashboardPeriodFilter" data-on="change" data-action="renderDashboard"/);
     assert.match(html, /<option value="all">كل السجل<\/option>/);
     assert.match(html, /<option value="current">الشهر الحالي<\/option>/);
     assert.match(html, /<option value="last6">آخر 6 أشهر<\/option>/);

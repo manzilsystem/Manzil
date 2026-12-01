@@ -128,8 +128,8 @@ test('Amm Abdo understands a reminder command and opens the list without sending
 
 test('the arrears panel exposes a bulk WhatsApp reminder button next to the CSV export', () => {
     const panel = html.slice(html.indexOf('id="arrearsPanel"'), html.indexOf('id="auditLogPanel"'));
-    assert.match(panel, /onclick="sendBulkArrearsReminders\(\)"/);
-    assert.match(panel, /onclick="exportArrearsCSV\(\)"/);
+    assert.match(panel, /data-action="sendBulkArrearsReminders"/);
+    assert.match(panel, /data-action="exportArrearsCSV"/);
 });
 
 test('Amm Abdo has a once-a-day morning brief and a "ملخص اليوم" command', () => {

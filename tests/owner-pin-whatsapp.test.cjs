@@ -33,7 +33,7 @@ function runRequest(phone = '', apartmentNumber = '') {
 }
 
 test('login screen offers a manual WhatsApp PIN request and explains the send step', () => {
-    assert.match(html, /onclick="requestOwnerPinOnWhatsApp\(\)"/);
+    assert.match(html, /data-on="click" data-action="requestOwnerPinOnWhatsApp"/);
     assert.match(html, /id="pinRequestNotice"[^>]*role="status"/);
     assert.match(html, /for="ownerApartmentRequestNumber"[^>]*>رقم الشقة/);
     assert.match(html, /لرسالة واتساب فقط/);

@@ -11,8 +11,8 @@
             <section id="dashboardStarterCard" class="hidden app-card rounded-3xl border p-4 space-y-3" aria-labelledby="dashboardStarterTitle">
                 <h3 id="dashboardStarterTitle" class="text-sm font-black">ابدأ في 3 خطوات</h3>
                 <ol class="space-y-2 text-xs">
-                    <li><button type="button" onclick="openSettingsModal()" class="w-full min-h-11 flex items-center gap-3 rounded-2xl border border-slate-700/60 px-3 text-right font-bold"><span class="w-6 h-6 shrink-0 rounded-full bg-indigo-600 text-white flex items-center justify-center">1</span><span>إعدادات المبنى</span></button></li>
-                    <li><button type="button" onclick="openResidentModal('add')" class="w-full min-h-11 flex items-center gap-3 rounded-2xl border border-slate-700/60 px-3 text-right font-bold"><span class="w-6 h-6 shrink-0 rounded-full bg-indigo-600 text-white flex items-center justify-center">2</span><span>إضافة الشقق</span></button></li>
+                    <li><button type="button" data-on="click" data-action="openSettingsModal" class="w-full min-h-11 flex items-center gap-3 rounded-2xl border border-slate-700/60 px-3 text-right font-bold"><span class="w-6 h-6 shrink-0 rounded-full bg-indigo-600 text-white flex items-center justify-center">1</span><span>إعدادات المبنى</span></button></li>
+                    <li><button type="button" data-on="click" data-action="openResidentModal" data-args='["add"]' class="w-full min-h-11 flex items-center gap-3 rounded-2xl border border-slate-700/60 px-3 text-right font-bold"><span class="w-6 h-6 shrink-0 rounded-full bg-indigo-600 text-white flex items-center justify-center">2</span><span>إضافة الشقق</span></button></li>
                     <li class="min-h-11 flex items-center gap-3 rounded-2xl border border-slate-700/60 px-3 font-bold"><span class="w-6 h-6 shrink-0 rounded-full bg-indigo-600 text-white flex items-center justify-center">3</span><span>تسجيل أول تحصيل</span></li>
                 </ol>
                 <p class="text-xs text-slate-500">لو احترت في حاجة، اسأل عم عبده من الزر العائم.</p>
@@ -47,16 +47,16 @@
             <section class="app-card dashboard-quick p-3 rounded-3xl border" aria-labelledby="quickActionsTitle">
                 <h2 id="quickActionsTitle" class="sr-only">إجراءات سريعة</h2>
                 <div class="quick-actions-grid grid grid-cols-4 gap-2">
-                    <button onclick="openNewIncomeModal()" class="quick-action quick-action-income" aria-label="تسجيل تحصيل جديد">
+                    <button data-on="click" data-action="openNewIncomeModal" class="quick-action quick-action-income" aria-label="تسجيل تحصيل جديد">
                         <i class="fa-solid fa-hand-holding-dollar"></i><span>تحصيل</span>
                     </button>
-                    <button onclick="openExpenseModal()" class="quick-action quick-action-expense" aria-label="تسجيل مصروف جديد">
+                    <button data-on="click" data-action="openExpenseModal" class="quick-action quick-action-expense" aria-label="تسجيل مصروف جديد">
                         <i class="fa-solid fa-receipt"></i><span>مصروف</span>
                     </button>
-                    <button onclick="openResidentModal('add')" class="quick-action quick-action-resident" aria-label="إضافة شقة جديدة">
+                    <button data-on="click" data-action="openResidentModal" data-args='["add"]' class="quick-action quick-action-resident" aria-label="إضافة شقة جديدة">
                         <i class="fa-solid fa-user-plus"></i><span>شقة</span>
                     </button>
-                    <button onclick="switchTab('reports')" class="quick-action quick-action-report" aria-label="فتح التقارير">
+                    <button data-on="click" data-action="switchTab" data-args='["reports"]' class="quick-action quick-action-report" aria-label="فتح التقارير">
                         <i class="fa-solid fa-chart-column"></i><span>التقارير</span>
                     </button>
                 </div>
@@ -68,7 +68,7 @@
                         <h2 id="dashboardRemindersTitle" class="font-bold text-sm flex items-center gap-2"><i class="fa-brands fa-whatsapp text-emerald-400" aria-hidden="true"></i> تذكيرات اليوم</h2>
                         <p id="dashboardRemindersText" class="text-xs text-slate-400 mt-1"></p>
                     </div>
-                    <button type="button" onclick="openArrearsRemindersList('')" class="min-h-11 px-4 rounded-xl bg-emerald-600 text-white text-xs font-bold shrink-0">افتح القائمة</button>
+                    <button type="button" data-on="click" data-action="openArrearsRemindersList" data-args='[""]' class="min-h-11 px-4 rounded-xl bg-emerald-600 text-white text-xs font-bold shrink-0">افتح القائمة</button>
                 </div>
             </section>
 
@@ -106,9 +106,9 @@
                 <div class="flex justify-between items-center">
                     <h3 class="font-bold text-xs text-slate-300">لوحة إعلانات العمارة</h3>
                     <div class="flex gap-1.5 no-print">
-                        <button onclick="openNoticeModal()" class="bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 border border-indigo-500/30 px-3 py-1.5 rounded-xl text-xs font-bold transition">إعلان</button>
-                        <button onclick="shareNoticeToWhatsApp()" class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> نشر</button>
-                        <button onclick="copyNoticeToClipboard()" class="bg-slate-700/30 hover:bg-slate-700/50 text-slate-300 border border-slate-600/30 px-3 py-1.5 rounded-xl text-xs font-bold transition" title="نسخ"><i class="fa-solid fa-copy"></i></button>
+                        <button data-on="click" data-action="openNoticeModal" class="bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 border border-indigo-500/30 px-3 py-1.5 rounded-xl text-xs font-bold transition">إعلان</button>
+                        <button data-on="click" data-action="shareNoticeToWhatsApp" class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> نشر</button>
+                        <button data-on="click" data-action="copyNoticeToClipboard" class="bg-slate-700/30 hover:bg-slate-700/50 text-slate-300 border border-slate-600/30 px-3 py-1.5 rounded-xl text-xs font-bold transition" title="نسخ"><i class="fa-solid fa-copy"></i></button>
                     </div>
                 </div>
                 <div id="noticeBoardContent" class="space-y-2"></div>
@@ -123,7 +123,7 @@
                 <div class="p-4 pt-0 space-y-4">
             <div class="dashboard-period p-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <label for="dashboardPeriodFilter" class="text-xs font-bold text-slate-400">نطاق المخطط وتفصيل المصروفات</label>
-                <select id="dashboardPeriodFilter" onchange="renderDashboard()" class="app-input border rounded-xl px-3 py-2 text-xs font-semibold sm:min-w-44" aria-label="تصفية المخطط المالي وتفصيل المصروفات حسب الفترة">
+                <select id="dashboardPeriodFilter" data-on="change" data-action="renderDashboard" class="app-input border rounded-xl px-3 py-2 text-xs font-semibold sm:min-w-44" aria-label="تصفية المخطط المالي وتفصيل المصروفات حسب الفترة">
                     <option value="all">كل السجل</option>
                     <option value="current">الشهر الحالي</option>
                     <option value="last6">آخر 6 أشهر</option>
@@ -147,14 +147,14 @@
                 <div class="app-card p-4 rounded-3xl border space-y-3">
                     <div class="flex justify-between items-center">
                         <h4 class="font-bold text-xs flex items-center gap-1.5"><i class="fa-solid fa-money-bill-transfer text-emerald-400"></i> آخر التحصيلات</h4>
-                        <button onclick="switchTab('income')" class="text-xs text-indigo-400 font-bold hover:underline inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]">الكل</button>
+                        <button data-on="click" data-action="switchTab" data-args='["income"]' class="text-xs text-indigo-400 font-bold hover:underline inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]">الكل</button>
                     </div>
                     <div id="recentIncomeList" class="space-y-2"></div>
                 </div>
                 <div class="app-card p-4 rounded-3xl border space-y-3">
                     <div class="flex justify-between items-center">
                         <h4 class="font-bold text-xs flex items-center gap-1.5"><i class="fa-solid fa-file-invoice-dollar text-rose-400"></i> آخر المصروفات</h4>
-                        <button onclick="switchTab('expenses')" class="text-xs text-indigo-400 font-bold hover:underline inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]">الكل</button>
+                        <button data-on="click" data-action="switchTab" data-args='["expenses"]' class="text-xs text-indigo-400 font-bold hover:underline inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]">الكل</button>
                     </div>
                     <div id="recentExpenseList" class="space-y-2"></div>
                 </div>
@@ -167,16 +167,16 @@
         <section id="tab-income" class="hidden space-y-4">
             <div class="section-toolbar flex flex-wrap justify-between items-center gap-2 app-card p-4 rounded-3xl border no-print">
                 <div><h2 class="font-bold text-base">سجل التحصيلات</h2><p class="text-xs text-slate-400">اشتراكات الملاك</p></div>
-                <button onclick="openNewIncomeModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold shadow-lg shadow-emerald-600/20 transition flex items-center gap-2"><i class="fa-solid fa-plus text-sm"></i> تحصيل جديد</button>
+                <button data-on="click" data-action="openNewIncomeModal" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold shadow-lg shadow-emerald-600/20 transition flex items-center gap-2"><i class="fa-solid fa-plus text-sm"></i> تحصيل جديد</button>
             </div>
             <div class="list-filters app-card p-3 rounded-3xl border grid grid-cols-2 md:grid-cols-4 gap-2 no-print">
-                <input type="search" id="searchIncomeInput" aria-label="البحث في التحصيلات" oninput="renderIncomeTable()" placeholder="ابحث في التحصيلات..." class="col-span-2 md:col-span-4 app-input border rounded-2xl px-3 py-2 text-xs placeholder-slate-500 focus:outline-none">
-                <button type="button" id="incomeFiltersToggle" onclick="toggleIncomeFilters()" aria-expanded="false" aria-controls="incomeFiltersMore" class="col-span-2 md:col-span-4 income-filters-toggle app-input border rounded-2xl px-3 py-2 text-xs font-bold focus:outline-none"><i class="fa-solid fa-sliders" aria-hidden="true"></i> الفلاتر <span id="incomeFiltersActiveCount" class="income-filters-count hidden"></span> <i class="fa-solid fa-chevron-down income-filters-chevron" aria-hidden="true"></i></button>
+                <input type="search" id="searchIncomeInput" aria-label="البحث في التحصيلات" data-on="input" data-action="renderIncomeTable" placeholder="ابحث في التحصيلات..." class="col-span-2 md:col-span-4 app-input border rounded-2xl px-3 py-2 text-xs placeholder-slate-500 focus:outline-none">
+                <button type="button" id="incomeFiltersToggle" data-on="click" data-action="toggleIncomeFilters" aria-expanded="false" aria-controls="incomeFiltersMore" class="col-span-2 md:col-span-4 income-filters-toggle app-input border rounded-2xl px-3 py-2 text-xs font-bold focus:outline-none"><i class="fa-solid fa-sliders" aria-hidden="true"></i> الفلاتر <span id="incomeFiltersActiveCount" class="income-filters-count hidden"></span> <i class="fa-solid fa-chevron-down income-filters-chevron" aria-hidden="true"></i></button>
                 <div id="incomeFiltersMore" class="col-span-2 md:col-span-4 grid grid-cols-2 md:grid-cols-4 gap-2 hidden">
-                    <select id="filterIncomeMonth" aria-label="تصفية التحصيلات حسب الشهر" onchange="renderIncomeTable()" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold"><option value="">كل الشهور</option></select>
-                    <select id="filterIncomePurpose" aria-label="تصفية التحصيلات حسب الغرض" onchange="renderIncomeTable()" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold"><option value="">كل الأغراض</option></select>
-                    <select id="filterIncomeCashbox" aria-label="تصفية التحصيلات حسب الصندوق" onchange="renderIncomeTable()" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold"><option value="">كل الصناديق</option></select>
-                    <select id="filterIncomePaymentMethod" aria-label="تصفية التحصيلات حسب طريقة الدفع" onchange="renderIncomeTable()" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold"><option value="">كل طرق الدفع</option></select>
+                    <select id="filterIncomeMonth" aria-label="تصفية التحصيلات حسب الشهر" data-on="change" data-action="renderIncomeTable" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold"><option value="">كل الشهور</option></select>
+                    <select id="filterIncomePurpose" aria-label="تصفية التحصيلات حسب الغرض" data-on="change" data-action="renderIncomeTable" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold"><option value="">كل الأغراض</option></select>
+                    <select id="filterIncomeCashbox" aria-label="تصفية التحصيلات حسب الصندوق" data-on="change" data-action="renderIncomeTable" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold"><option value="">كل الصناديق</option></select>
+                    <select id="filterIncomePaymentMethod" aria-label="تصفية التحصيلات حسب طريقة الدفع" data-on="change" data-action="renderIncomeTable" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold"><option value="">كل طرق الدفع</option></select>
                 </div>
             </div>
             <div id="incomeResultsSummary" class="hidden app-card p-3 rounded-2xl border text-xs grid grid-cols-2 gap-2 no-print" aria-live="polite"></div>
@@ -187,16 +187,16 @@
         <section id="tab-expenses" class="hidden space-y-4">
             <div class="section-toolbar flex justify-between items-center app-card p-4 rounded-3xl border no-print">
                 <div><h2 class="font-bold text-base">مصروفات العمارة</h2><p class="text-xs text-slate-400">فواتير وصيانة</p></div>
-                <button onclick="openExpenseModal()" class="bg-rose-600 hover:bg-rose-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold shadow-lg shadow-rose-600/20 transition flex items-center gap-2"><i class="fa-solid fa-plus text-sm"></i> مصروف جديد</button>
+                <button data-on="click" data-action="openExpenseModal" class="bg-rose-600 hover:bg-rose-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold shadow-lg shadow-rose-600/20 transition flex items-center gap-2"><i class="fa-solid fa-plus text-sm"></i> مصروف جديد</button>
             </div>
             <div class="list-filters app-card p-3 rounded-3xl border grid grid-cols-2 md:grid-cols-4 gap-2 no-print">
-                <input type="search" id="searchExpenseInput" aria-label="البحث في المصروفات" oninput="renderExpenseTable()" placeholder="ابحث في المصروفات..." class="col-span-2 md:col-span-4 app-input border rounded-2xl px-3 py-2 text-xs placeholder-slate-500 focus:outline-none">
-                <button type="button" id="expenseFiltersToggle" onclick="toggleExpenseFilters()" aria-expanded="false" aria-controls="expenseFiltersMore" class="col-span-2 md:col-span-4 income-filters-toggle app-input border rounded-2xl px-3 py-2 text-xs font-bold focus:outline-none"><i class="fa-solid fa-sliders" aria-hidden="true"></i> الفلاتر <span id="expenseFiltersActiveCount" class="income-filters-count hidden"></span> <i class="fa-solid fa-chevron-down income-filters-chevron" aria-hidden="true"></i></button>
+                <input type="search" id="searchExpenseInput" aria-label="البحث في المصروفات" data-on="input" data-action="renderExpenseTable" placeholder="ابحث في المصروفات..." class="col-span-2 md:col-span-4 app-input border rounded-2xl px-3 py-2 text-xs placeholder-slate-500 focus:outline-none">
+                <button type="button" id="expenseFiltersToggle" data-on="click" data-action="toggleExpenseFilters" aria-expanded="false" aria-controls="expenseFiltersMore" class="col-span-2 md:col-span-4 income-filters-toggle app-input border rounded-2xl px-3 py-2 text-xs font-bold focus:outline-none"><i class="fa-solid fa-sliders" aria-hidden="true"></i> الفلاتر <span id="expenseFiltersActiveCount" class="income-filters-count hidden"></span> <i class="fa-solid fa-chevron-down income-filters-chevron" aria-hidden="true"></i></button>
                 <div id="expenseFiltersMore" class="col-span-2 md:col-span-4 grid grid-cols-2 md:grid-cols-4 gap-2 hidden">
-                <select id="filterExpenseCategory" aria-label="تصفية المصروفات حسب الفئة" onchange="renderExpenseTable()" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold">
+                <select id="filterExpenseCategory" aria-label="تصفية المصروفات حسب الفئة" data-on="change" data-action="renderExpenseTable" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold">
                     <option value="">كل الفئات</option><option value="كهرباء">كهرباء</option><option value="صيانة أسانسير">صيانة أسانسير</option><option value="نظافة">نظافة</option><option value="أعمال سباكة وصنايعي">أعمال سباكة وصنايعي</option><option value="أخرى">أخرى</option>
                 </select>
-                <select id="filterExpenseMonth" aria-label="تصفية المصروفات حسب الشهر" onchange="renderExpenseTable()" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold"><option value="">كل الشهور</option></select>
+                <select id="filterExpenseMonth" aria-label="تصفية المصروفات حسب الشهر" data-on="change" data-action="renderExpenseTable" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold"><option value="">كل الشهور</option></select>
                 </div>
             </div>
             <div id="expenseResultsSummary" class="hidden app-card p-3 rounded-2xl border text-xs grid grid-cols-2 gap-2 no-print" aria-live="polite"></div>
@@ -208,22 +208,22 @@
             <div class="section-toolbar flex flex-wrap justify-between items-center gap-2 app-card p-4 rounded-3xl border no-print">
                 <div><h2 class="font-bold text-base">قائمة الشقق</h2><p id="residentsMonthlyTotal" class="text-xs text-slate-400">الاشتراكات الشهرية</p></div>
                 <div class="flex items-center gap-2">
-                    <button onclick="openSubscriptionPriceSheet()" aria-label="ورقة أسعار الاشتراك الشهرية" class="border border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10 px-3 py-2.5 rounded-2xl text-xs font-bold transition flex items-center gap-2"><i class="fa-solid fa-table-list text-sm"></i> ورقة الأسعار</button>
-                    <button onclick="openResidentModal('add')" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold shadow-lg shadow-indigo-600/20 transition flex items-center gap-2"><i class="fa-solid fa-user-plus text-sm"></i> شقة جديدة</button>
+                    <button data-on="click" data-action="openSubscriptionPriceSheet" aria-label="ورقة أسعار الاشتراك الشهرية" class="border border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10 px-3 py-2.5 rounded-2xl text-xs font-bold transition flex items-center gap-2"><i class="fa-solid fa-table-list text-sm"></i> ورقة الأسعار</button>
+                    <button data-on="click" data-action="openResidentModal" data-args='["add"]' class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold shadow-lg shadow-indigo-600/20 transition flex items-center gap-2"><i class="fa-solid fa-user-plus text-sm"></i> شقة جديدة</button>
                 </div>
             </div>
             <div class="app-card p-3 rounded-3xl border space-y-2 no-print">
-                <input type="search" id="searchResidentsInput" aria-label="البحث بالاسم أو رقم الشقة أو الدور" oninput="renderResidentsGrid()" placeholder="ابحث بالاسم أو رقم الشقة أو الدور..." class="w-full app-input border rounded-2xl px-3 py-2 text-xs placeholder-slate-500 focus:outline-none">
-                <button type="button" id="residentFiltersToggle" onclick="toggleResidentFilters()" aria-expanded="false" aria-controls="residentFiltersMore" class="w-full income-filters-toggle app-input border rounded-2xl px-3 py-2 text-xs font-bold focus:outline-none"><i class="fa-solid fa-sliders" aria-hidden="true"></i> الفلاتر والترتيب <span id="residentFiltersActiveCount" class="income-filters-count hidden"></span> <i class="fa-solid fa-chevron-down income-filters-chevron" aria-hidden="true"></i></button>
+                <input type="search" id="searchResidentsInput" aria-label="البحث بالاسم أو رقم الشقة أو الدور" data-on="input" data-action="renderResidentsGrid" placeholder="ابحث بالاسم أو رقم الشقة أو الدور..." class="w-full app-input border rounded-2xl px-3 py-2 text-xs placeholder-slate-500 focus:outline-none">
+                <button type="button" id="residentFiltersToggle" data-on="click" data-action="toggleResidentFilters" aria-expanded="false" aria-controls="residentFiltersMore" class="w-full income-filters-toggle app-input border rounded-2xl px-3 py-2 text-xs font-bold focus:outline-none"><i class="fa-solid fa-sliders" aria-hidden="true"></i> الفلاتر والترتيب <span id="residentFiltersActiveCount" class="income-filters-count hidden"></span> <i class="fa-solid fa-chevron-down income-filters-chevron" aria-hidden="true"></i></button>
                 <div id="residentFiltersMore" class="resident-filters-grid grid grid-cols-2 gap-2 hidden">
-                    <select id="residentStatusFilter" aria-label="تصفية الشقق حسب حالة السداد" onchange="renderResidentsGrid()" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold">
+                    <select id="residentStatusFilter" aria-label="تصفية الشقق حسب حالة السداد" data-on="change" data-action="renderResidentsGrid" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold">
                         <option value="all">كل الحالات</option>
                         <option value="paid">مسدد بالكامل</option>
                         <option value="partial">دفع جزئي</option>
                         <option value="due">لم يتأخر بعد</option>
                         <option value="overdue">متأخر</option>
                     </select>
-                    <select id="residentSort" aria-label="ترتيب قائمة الشقق" onchange="renderResidentsGrid()" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold">
+                    <select id="residentSort" aria-label="ترتيب قائمة الشقق" data-on="change" data-action="renderResidentsGrid" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold">
                         <option value="apartment">ترتيب حسب الشقة</option>
                         <option value="debt">الأعلى متأخرات</option>
                         <option value="name">الاسم أبجديًا</option>
@@ -285,7 +285,7 @@
                         <h3 class="cashbox-card-title">حركة الصناديق الشهرية</h3>
                         <p class="cashbox-card-subtitle">التحصيلات والمصروفات وصافي التحويلات لكل صندوق في الشهر المختار، من نفس سجلات الخزنة.</p>
                     </div>
-                    <select id="cashboxSummaryMonth" onchange="renderCashbox()" aria-label="شهر حركة الصناديق" class="app-input cashbox-select border rounded-xl px-3 py-2 text-xs"></select>
+                    <select id="cashboxSummaryMonth" data-on="change" data-action="renderCashbox" aria-label="شهر حركة الصناديق" class="app-input cashbox-select border rounded-xl px-3 py-2 text-xs"></select>
                 </div>
                 <div id="cashboxSummaryRows" class="cashbox-rows"></div>
                 <p class="cashbox-footnote">صافي الحركة = التحصيلات + التحويلات الواردة − المصروفات − التحويلات الصادرة. التحويلات الداخلية لا تُحسب إيرادًا أو مصروفًا.</p>
@@ -299,11 +299,11 @@
                         <p class="cashbox-card-subtitle">لا يُسمح بتحويل مبلغ أكبر من الرصيد المتاح في الصندوق المصدر.</p>
                     </div>
                 </div>
-                <form id="cashTransferForm" onsubmit="submitCashTransfer(event)" class="cashbox-form">
+                <form id="cashTransferForm" data-on="submit" data-action="submitCashTransfer" data-pass="event" class="cashbox-form">
                     <div class="cashbox-form-grid">
                         <label class="cashbox-field">
                             <span class="cashbox-field-label">من صندوق</span>
-                            <select id="cashTransferFrom" onchange="previewCashTransfer()" required class="w-full app-input border rounded-xl px-3 py-2.5">
+                            <select id="cashTransferFrom" data-on="change" data-action="previewCashTransfer" required class="w-full app-input border rounded-xl px-3 py-2.5">
                                 <option value="main">الخزنة الرئيسية</option>
                                 <option value="development">صندوق التطوير</option>
                                 <option value="emergency">صندوق الصيانة الطارئة</option>
@@ -311,7 +311,7 @@
                         </label>
                         <label class="cashbox-field">
                             <span class="cashbox-field-label">إلى صندوق</span>
-                            <select id="cashTransferTo" onchange="previewCashTransfer()" required class="w-full app-input border rounded-xl px-3 py-2.5">
+                            <select id="cashTransferTo" data-on="change" data-action="previewCashTransfer" required class="w-full app-input border rounded-xl px-3 py-2.5">
                                 <option value="development">صندوق التطوير</option>
                                 <option value="emergency">صندوق الصيانة الطارئة</option>
                                 <option value="main">الخزنة الرئيسية</option>
@@ -319,11 +319,11 @@
                         </label>
                         <label class="cashbox-field cashbox-field-wide">
                             <span class="cashbox-field-label">مبلغ التحويل</span>
-                            <input type="text" data-number-field id="cashTransferAmount" min="0.01" step="0.01" inputmode="decimal" oninput="previewCashTransfer()" required placeholder="0.00" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
+                            <input type="text" data-number-field id="cashTransferAmount" min="0.01" step="0.01" inputmode="decimal" data-on="input" data-action="previewCashTransfer" required placeholder="0.00" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
                         </label>
                         <label class="cashbox-field cashbox-field-wide">
                             <span class="cashbox-field-label">سبب التحويل (مطلوب)</span>
-                            <textarea id="cashTransferNotes" rows="1" maxlength="500" oninput="previewCashTransfer()" required placeholder="مثال: تغطية أعمال التطوير" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm"></textarea>
+                            <textarea id="cashTransferNotes" rows="1" maxlength="500" data-on="input" data-action="previewCashTransfer" required placeholder="مثال: تغطية أعمال التطوير" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm"></textarea>
                         </label>
                     </div>
                     <div id="cashTransferPreview" aria-live="polite" class="hidden app-input border rounded-xl p-3">
@@ -342,7 +342,7 @@
                     </div>
                 </div>
                 <div id="cashTransfersList" class="cashbox-rows cashbox-rows-scroll is-collapsed"></div>
-                <button type="button" class="cashbox-more app-input border hidden" id="cashTransfersMore" onclick="toggleCashboxMore('cashTransfersList', 'cashTransfersMore')" aria-controls="cashTransfersList" aria-expanded="false"></button>
+                <button type="button" class="cashbox-more app-input border hidden" id="cashTransfersMore" data-on="click" data-action="toggleCashboxMore" data-args='["cashTransfersList","cashTransfersMore"]' aria-controls="cashTransfersList" aria-expanded="false"></button>
             </div>
 
             <div class="app-card cashbox-card p-5 rounded-3xl border">
@@ -352,7 +352,7 @@
                         <h3 class="cashbox-card-title">آخر 10 حركات</h3>
                         <p class="cashbox-card-subtitle">أحدث تحصيل ومصروف وتحويل وارد أو صادر على الصناديق.</p>
                     </div>
-                    <select id="cashboxMovementsAccount" onchange="renderCashbox()" aria-label="تصفية آخر الحركات حسب الصندوق" class="app-input cashbox-select border rounded-xl px-3 py-2 text-xs">
+                    <select id="cashboxMovementsAccount" data-on="change" data-action="renderCashbox" aria-label="تصفية آخر الحركات حسب الصندوق" class="app-input cashbox-select border rounded-xl px-3 py-2 text-xs">
                         <option value="all">كل الصناديق</option>
                         <option value="main">الخزنة الرئيسية</option>
                         <option value="development">صندوق التطوير</option>
@@ -360,7 +360,7 @@
                     </select>
                 </div>
                 <div id="cashboxRecentMovements" class="cashbox-rows is-collapsed"></div>
-                <button type="button" class="cashbox-more app-input border hidden" id="cashboxRecentMore" onclick="toggleCashboxMore('cashboxRecentMovements', 'cashboxRecentMore')" aria-controls="cashboxRecentMovements" aria-expanded="false"></button>
+                <button type="button" class="cashbox-more app-input border hidden" id="cashboxRecentMore" data-on="click" data-action="toggleCashboxMore" data-args='["cashboxRecentMovements","cashboxRecentMore"]' aria-controls="cashboxRecentMovements" aria-expanded="false"></button>
             </div>
             </div>
         </section>
@@ -377,34 +377,34 @@
                     <div class="report-index-tools" role="search">
                         <label class="report-index-search" for="reportIndexSearch">
                             <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                            <input id="reportIndexSearch" type="search" aria-label="ابحث في التقارير" placeholder="ابحث باسم التقرير أو وظيفته" autocomplete="off" oninput="filterReportIndex()">
+                            <input id="reportIndexSearch" type="search" aria-label="ابحث في التقارير" placeholder="ابحث باسم التقرير أو وظيفته" autocomplete="off" data-on="input" data-action="filterReportIndex">
                         </label>
-                        <button type="button" id="reportIndexClear" class="report-index-clear" onclick="clearReportIndexSearch()" hidden>مسح</button>
+                        <button type="button" id="reportIndexClear" class="report-index-clear" data-on="click" data-action="clearReportIndexSearch" hidden>مسح</button>
                     </div>
                     <label class="report-paper-pick" for="printPaperSelect">
                         <span>حجم الورق</span>
-                        <select id="printPaperSelect" class="app-input" aria-label="حجم الورق للطباعة والتصدير" onchange="setPrintPaper(this.value)">
+                        <select id="printPaperSelect" class="app-input" aria-label="حجم الورق للطباعة والتصدير" data-on="change" data-action="setPrintPaper" data-pass="value">
                             <option value="A4">A4</option>
                             <option value="A5">A5</option>
                         </select>
                     </label>
                     <div class="report-quality-bar no-print" role="group" aria-label="فحص دقة التقارير">
                         <span id="reportQualityNote">فحص سريع قبل الطباعة: يتأكد أن لكل حركة شهرًا ومبلغًا صحيحًا ومالكًا معروفًا، وأي نسبة أقل من 100% تعني سجلات تحتاج مراجعة.</span>
-                        <button type="button" class="report-quality-check" onclick="runReportQualityCheck()">فحص الدقة</button>
+                        <button type="button" class="report-quality-check" data-on="click" data-action="runReportQualityCheck">فحص الدقة</button>
                         <span id="reportQualityMeter" class="report-quality-meter" role="img" aria-label="نسبة سلامة السجلات" aria-live="polite">—</span>
                     </div>
                 </div>
             </div>
-            <nav class="report-index no-print" aria-label="فهرس التقارير" onkeydown="handleReportTabKeydown(event)">
+            <nav class="report-index no-print" aria-label="فهرس التقارير" data-on="keydown" data-action="handleReportTabKeydown" data-pass="event">
                 <p class="report-index-title" hidden>الفهرس</p>
-                <p id="reportIndexEmpty" class="report-index-empty" hidden>لا توجد تقارير مطابقة للبحث. <button type="button" class="report-index-empty-clear" onclick="clearReportIndexSearch()">مسح البحث</button></p>
+                <p id="reportIndexEmpty" class="report-index-empty" hidden>لا توجد تقارير مطابقة للبحث. <button type="button" class="report-index-empty-clear" data-on="click" data-action="clearReportIndexSearch">مسح البحث</button></p>
                 <section class="report-index-group" data-report-group="financial">
                     <div class="report-index-group-head">
                         <h3>الملخص المالي</h3>
                         <p>التحصيل والمصروف والتدفق في فترة محددة.</p>
                     </div>
                     <div class="report-index-grid">
-                        <button type="button" class="report-index-item report-tone-indigo" data-report-nav="landlord" data-report-glyph="01" aria-controls="landlordReportPrint" onclick="switchReportTab('landlord')">
+                        <button type="button" class="report-index-item report-tone-indigo" data-report-nav="landlord" data-report-glyph="01" aria-controls="landlordReportPrint" data-on="click" data-action="switchReportTab" data-args='["landlord"]'>
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-file-invoice-dollar"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>الملخص المالي الشهري</b><span class="report-index-badge">شهري</span></span>
@@ -413,7 +413,7 @@
                             </span>
                             <span class="report-index-state" data-report-freshness="landlord">لم تُعرض</span>
                         </button>
-                        <button type="button" class="report-index-item report-tone-sky" data-report-nav="period" data-report-glyph="02" aria-controls="periodReportCard" onclick="switchReportTab('period')">
+                        <button type="button" class="report-index-item report-tone-sky" data-report-nav="period" data-report-glyph="02" aria-controls="periodReportCard" data-on="click" data-action="switchReportTab" data-args='["period"]'>
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-calendar-days"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>تقرير الفترة</b><span class="report-index-badge">فترة</span></span>
@@ -422,7 +422,7 @@
                             </span>
                             <span class="report-index-state" data-report-freshness="period">لم تُعرض</span>
                         </button>
-                        <button type="button" class="report-index-item report-tone-emerald" data-report-nav="cashflow" data-report-glyph="03" aria-controls="cashFlowPanel" onclick="switchReportTab('cashflow')">
+                        <button type="button" class="report-index-item report-tone-emerald" data-report-nav="cashflow" data-report-glyph="03" aria-controls="cashFlowPanel" data-on="click" data-action="switchReportTab" data-args='["cashflow"]'>
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>تحليل التدفق النقدي</b><span class="report-index-badge">تحليل</span></span>
@@ -431,7 +431,7 @@
                             </span>
                             <span class="report-index-state" data-report-freshness="cashflow">لم تُعرض</span>
                         </button>
-                        <button type="button" class="report-index-item report-tone-rose" data-report-nav="expenses" data-report-glyph="04" aria-controls="expensesReportCard" onclick="switchReportTab('expenses')">
+                        <button type="button" class="report-index-item report-tone-rose" data-report-nav="expenses" data-report-glyph="04" aria-controls="expensesReportCard" data-on="click" data-action="switchReportTab" data-args='["expenses"]'>
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-chart-pie"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>تحليل المصروفات</b><span class="report-index-badge">تحليل</span></span>
@@ -440,7 +440,7 @@
                             </span>
                             <span class="report-index-state" data-report-freshness="expenses">لم تُعرض</span>
                         </button>
-                        <button type="button" class="report-index-item report-tone-amber" data-report-nav="expenseVariance" data-report-glyph="12" aria-controls="expenseVariancePanel" onclick="switchReportTab('expenseVariance')">
+                        <button type="button" class="report-index-item report-tone-amber" data-report-nav="expenseVariance" data-report-glyph="12" aria-controls="expenseVariancePanel" data-on="click" data-action="switchReportTab" data-args='["expenseVariance"]'>
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-arrow-trend-up"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>انحراف المصروفات</b><span class="report-index-badge">تحليل</span></span>
@@ -449,7 +449,7 @@
                             </span>
                             <span class="report-index-state" data-report-freshness="expenseVariance">لم تُعرض</span>
                         </button>
-                        <button type="button" class="report-index-item report-tone-indigo" data-report-nav="paymentMethods" data-report-glyph="13" aria-controls="paymentMethodsPanel" onclick="switchReportTab('paymentMethods')">
+                        <button type="button" class="report-index-item report-tone-indigo" data-report-nav="paymentMethods" data-report-glyph="13" aria-controls="paymentMethodsPanel" data-on="click" data-action="switchReportTab" data-args='["paymentMethods"]'>
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-money-bill-transfer"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>توزيع طرق الدفع</b><span class="report-index-badge">تحليل</span></span>
@@ -458,7 +458,7 @@
                             </span>
                             <span class="report-index-state" data-report-freshness="paymentMethods">لم تُعرض</span>
                         </button>
-                        <button type="button" class="report-index-item report-tone-sky" data-report-nav="collectionCurve" data-report-glyph="14" aria-controls="collectionCurvePanel" onclick="switchReportTab('collectionCurve')">
+                        <button type="button" class="report-index-item report-tone-sky" data-report-nav="collectionCurve" data-report-glyph="14" aria-controls="collectionCurvePanel" data-on="click" data-action="switchReportTab" data-args='["collectionCurve"]'>
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-chart-area"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>منحنى التحصيل</b><span class="report-index-badge">تحليل</span></span>
@@ -467,7 +467,7 @@
                             </span>
                             <span class="report-index-state" data-report-freshness="collectionCurve">لم تُعرض</span>
                         </button>
-                        <button type="button" class="report-index-item report-tone-amber" data-report-nav="annualSummary" data-report-glyph="15" aria-controls="annualSummaryPanel" onclick="switchReportTab('annualSummary')">
+                        <button type="button" class="report-index-item report-tone-amber" data-report-nav="annualSummary" data-report-glyph="15" aria-controls="annualSummaryPanel" data-on="click" data-action="switchReportTab" data-args='["annualSummary"]'>
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-calendar-check"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>الملخص السنوي</b><span class="report-index-badge">تحليل</span></span>
@@ -476,7 +476,7 @@
                             </span>
                             <span class="report-index-state" data-report-freshness="annualSummary">لم تُعرض</span>
                         </button>
-                        <button type="button" class="report-index-item report-tone-rose" data-report-nav="cashForecast" data-report-glyph="16" aria-controls="cashForecastPanel" onclick="switchReportTab('cashForecast')">
+                        <button type="button" class="report-index-item report-tone-rose" data-report-nav="cashForecast" data-report-glyph="16" aria-controls="cashForecastPanel" data-on="click" data-action="switchReportTab" data-args='["cashForecast"]'>
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-vault"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>توقعات الخزنة</b><span class="report-index-badge">تحليل</span></span>
@@ -493,7 +493,7 @@
                         <p>كشوف وحسابات تخص مالكًا أو شقة أو المتأخرات.</p>
                     </div>
                     <div class="report-index-grid">
-                        <button type="button" class="report-index-item report-tone-emerald" data-report-nav="statement" data-report-glyph="06" aria-controls="residentStatementCard" onclick="switchReportTab('statement')">
+                        <button type="button" class="report-index-item report-tone-emerald" data-report-nav="statement" data-report-glyph="06" aria-controls="residentStatementCard" data-on="click" data-action="switchReportTab" data-args='["statement"]'>
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-file-invoice"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>كشف حساب المالك</b><span class="report-index-badge">كشف</span></span>
@@ -502,7 +502,7 @@
                             </span>
                             <span class="report-index-state" data-report-freshness="statement">لم تُعرض</span>
                         </button>
-                        <button type="button" class="report-index-item report-tone-sky" data-report-nav="apartments" data-report-glyph="07" aria-controls="apartmentsPanel" onclick="switchReportTab('apartments')">
+                        <button type="button" class="report-index-item report-tone-sky" data-report-nav="apartments" data-report-glyph="07" aria-controls="apartmentsPanel" data-on="click" data-action="switchReportTab" data-args='["apartments"]'>
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-building"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>تقرير أداء الشقق</b><span class="report-index-badge">أداء</span></span>
@@ -511,7 +511,7 @@
                             </span>
                             <span class="report-index-state" data-report-freshness="apartments">لم تُعرض</span>
                         </button>
-                        <button type="button" class="report-index-item report-tone-amber" data-report-nav="arrears" data-report-glyph="09" aria-controls="arrearsPanel" onclick="switchReportTab('arrears')">
+                        <button type="button" class="report-index-item report-tone-amber" data-report-nav="arrears" data-report-glyph="09" aria-controls="arrearsPanel" data-on="click" data-action="switchReportTab" data-args='["arrears"]'>
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>تقرير المتأخرات</b><span class="report-index-badge">متابعة</span></span>
@@ -520,7 +520,7 @@
                             </span>
                             <span class="report-index-state" data-report-freshness="arrears">مباشر</span>
                         </button>
-                        <button type="button" class="report-index-item report-tone-rose" data-report-nav="paymentBehavior" data-report-glyph="11" aria-controls="paymentBehaviorPanel" onclick="switchReportTab('paymentBehavior')">
+                        <button type="button" class="report-index-item report-tone-rose" data-report-nav="paymentBehavior" data-report-glyph="11" aria-controls="paymentBehaviorPanel" data-on="click" data-action="switchReportTab" data-args='["paymentBehavior"]'>
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-user-clock"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>سلوك السداد</b><span class="report-index-badge">تحليل</span></span>
@@ -537,7 +537,7 @@
                         <p>سجلات وإجراءات لمراجعة القيود والإقفال الشهري.</p>
                     </div>
                     <div class="report-index-grid">
-                        <button type="button" class="report-index-item report-tone-amber" data-report-nav="adjustments" data-report-glyph="05" aria-controls="adjustmentsReportCard" onclick="switchReportTab('adjustments')">
+                        <button type="button" class="report-index-item report-tone-amber" data-report-nav="adjustments" data-report-glyph="05" aria-controls="adjustmentsReportCard" data-on="click" data-action="switchReportTab" data-args='["adjustments"]'>
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-tags"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>تقرير الإعفاءات والتخفيضات</b><span class="report-index-badge">قيود</span></span>
@@ -546,7 +546,7 @@
                             </span>
                             <span class="report-index-state" data-report-freshness="adjustments">لم تُعرض</span>
                         </button>
-                        <button type="button" class="report-index-item report-tone-emerald" data-report-nav="monthlyClose" data-report-glyph="08" aria-controls="monthlyClosePanel" onclick="switchReportTab('monthlyClose')">
+                        <button type="button" class="report-index-item report-tone-emerald" data-report-nav="monthlyClose" data-report-glyph="08" aria-controls="monthlyClosePanel" data-on="click" data-action="switchReportTab" data-args='["monthlyClose"]'>
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-clipboard-check"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>مراجعة الإقفال الشهري</b><span class="report-index-badge">مراجعة</span></span>
@@ -555,7 +555,7 @@
                             </span>
                             <span class="report-index-state" data-report-freshness="monthlyClose">لم تُعرض</span>
                         </button>
-                        <button type="button" class="report-index-item report-tone-sky" data-report-nav="audit" data-report-glyph="10" aria-controls="auditLogPanel" onclick="switchReportTab('audit')">
+                        <button type="button" class="report-index-item report-tone-sky" data-report-nav="audit" data-report-glyph="10" aria-controls="auditLogPanel" data-on="click" data-action="switchReportTab" data-args='["audit"]'>
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-list-check"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>سجل العمليات والتدقيق</b><span class="report-index-badge">سجل</span></span>
@@ -572,15 +572,15 @@
                 <small>تُعرض النتائج هنا بعد فتح التقرير.</small>
             </div>
             <div id="reportViewBar" class="report-view-bar no-print" role="group" aria-labelledby="reportViewTitle">
-                <button type="button" class="report-view-back" onclick="showReportIndex()" aria-label="رجوع إلى فهرس التقارير"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i> رجوع</button>
+                <button type="button" class="report-view-back" data-on="click" data-action="showReportIndex" aria-label="رجوع إلى فهرس التقارير"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i> رجوع</button>
                 <span class="report-view-copy">
                     <b id="reportViewTitle">تقرير</b>
                     <small id="reportViewMeta"></small>
                 </span>
                 <div class="report-view-steps" role="group" aria-label="الانتقال داخل التقرير">
-                    <button type="button" class="report-view-step is-active" data-report-step="filters" aria-pressed="true" onclick="focusReportStep('filters')">الفلاتر</button>
-                    <button type="button" class="report-view-step" data-report-step="preview" aria-pressed="false" onclick="focusReportStep('preview')">المعاينة</button>
-                    <button type="button" class="report-view-step" data-report-step="export" aria-pressed="false" onclick="focusReportStep('export')">الإخراج</button>
+                    <button type="button" class="report-view-step is-active" data-report-step="filters" aria-pressed="true" data-on="click" data-action="focusReportStep" data-args='["filters"]'>الفلاتر</button>
+                    <button type="button" class="report-view-step" data-report-step="preview" aria-pressed="false" data-on="click" data-action="focusReportStep" data-args='["preview"]'>المعاينة</button>
+                    <button type="button" class="report-view-step" data-report-step="export" aria-pressed="false" data-on="click" data-action="focusReportStep" data-args='["export"]'>الإخراج</button>
                 </div>
                 <span id="reportViewStatus" class="report-view-status no-print" aria-live="polite"></span>
             </div>
@@ -598,38 +598,38 @@
                 <div class="report-toolbar no-print">
                     <label class="report-field" for="reportMonthSelect">
                         <span class="report-field-label">شهر التقرير</span>
-                        <select id="reportMonthSelect" aria-label="شهر التقرير" onchange="invalidateLandlordReportPreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="reportMonthSelect" aria-label="شهر التقرير" data-on="change" data-action="invalidateLandlordReportPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" for="landlordReportResident">
                         <span class="report-field-label">الشقة</span>
-                        <select id="landlordReportResident" aria-label="فلتر الشقة" onchange="invalidateLandlordReportPreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="landlordReportResident" aria-label="فلتر الشقة" data-on="change" data-action="invalidateLandlordReportPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" for="landlordReportPurpose">
                         <span class="report-field-label">غرض التحصيل</span>
-                        <select id="landlordReportPurpose" aria-label="فلتر غرض التحصيل" onchange="invalidateLandlordReportPreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="landlordReportPurpose" aria-label="فلتر غرض التحصيل" data-on="change" data-action="invalidateLandlordReportPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" for="landlordReportCashAccount">
                         <span class="report-field-label">الصندوق</span>
-                        <select id="landlordReportCashAccount" aria-label="فلتر الصندوق" onchange="invalidateLandlordReportPreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="landlordReportCashAccount" aria-label="فلتر الصندوق" data-on="change" data-action="invalidateLandlordReportPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" for="landlordReportPaymentMethod">
                         <span class="report-field-label">طريقة الدفع</span>
-                        <select id="landlordReportPaymentMethod" aria-label="فلتر طريقة الدفع" onchange="invalidateLandlordReportPreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="landlordReportPaymentMethod" aria-label="فلتر طريقة الدفع" data-on="change" data-action="invalidateLandlordReportPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
-                    <button type="button" onclick="generateLandlordReport()" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
+                    <button type="button" data-on="click" data-action="generateLandlordReport" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
                     <div class="report-filter-summary" data-report-filter-summary="landlord" hidden>
                         <span class="report-filter-summary-label">الفلاتر النشطة</span>
                         <span class="report-filter-chips" data-report-filter-list></span>
-                        <button type="button" class="report-filter-clear" onclick="clearReportFilters('landlord')"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
+                        <button type="button" class="report-filter-clear" data-on="click" data-action="clearReportFilters" data-args='["landlord"]'><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
                     </div>
                 </div>
                 <div id="landlordReportPreview" aria-live="polite" class="report-preview text-xs leading-relaxed">
                     <p class="report-preview-empty">اضغط «معاينة» لعرض تقرير الشهر المحدد.</p>
                 </div>
                 <div class="report-actions report-actions-3 no-print">
-                    <button type="button" id="reportPrintBtn" title="نص قابل للنسخ" onclick="printLandlordReport()" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة PDF</button>
-                    <button type="button" id="reportPdfBtn" onclick="exportLandlordReportPdf()" disabled class="report-action report-tone-indigo"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
-                    <button type="button" id="reportExportBtn" onclick="exportToCSV()" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    <button type="button" id="reportPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printLandlordReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة PDF</button>
+                    <button type="button" id="reportPdfBtn" data-on="click" data-action="exportLandlordReportPdf" disabled class="report-action report-tone-indigo"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
+                    <button type="button" id="reportExportBtn" data-on="click" data-action="exportToCSV" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
                 </div>
                 <p class="report-hint no-print">الطباعة تشمل الملخص والتفاصيل، وتصدير CSV يضم حركات شهر التقرير فقط.</p>
             </div>
@@ -647,7 +647,7 @@
                 <div class="report-toolbar no-print">
                     <label class="report-field report-field-narrow" for="periodReportPreset">
                         <span class="report-field-label">فترة سريعة</span>
-                        <select id="periodReportPreset" aria-label="فترة سريعة" onchange="applyPeriodReportPreset()" class="report-control app-input border focus:outline-none">
+                        <select id="periodReportPreset" aria-label="فترة سريعة" data-on="change" data-action="applyPeriodReportPreset" class="report-control app-input border focus:outline-none">
                             <option value="3">آخر 3 أشهر</option>
                             <option value="6" selected>آخر 6 أشهر</option>
                             <option value="12">آخر 12 شهرًا</option>
@@ -657,48 +657,48 @@
                     </label>
                     <label class="report-field" for="periodReportFrom">
                         <span class="report-field-label">من شهر</span>
-                        <select id="periodReportFrom" aria-label="من شهر" onchange="onPeriodReportRangeChange()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="periodReportFrom" aria-label="من شهر" data-on="change" data-action="onPeriodReportRangeChange" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field" for="periodReportTo">
                         <span class="report-field-label">إلى شهر</span>
-                        <select id="periodReportTo" aria-label="إلى شهر" onchange="onPeriodReportRangeChange()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="periodReportTo" aria-label="إلى شهر" data-on="change" data-action="onPeriodReportRangeChange" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <button type="button" class="report-filters-toggle no-print" data-report-filters-toggle aria-expanded="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i> <span>الفلاتر</span> <i class="fa-solid fa-chevron-down report-filters-chevron" aria-hidden="true"></i></button>
                     <label class="report-field report-field-narrow" data-report-fold for="periodReportPurpose">
                         <span class="report-field-label">غرض التحصيل</span>
-                        <select id="periodReportPurpose" aria-label="فلتر غرض التحصيل" onchange="invalidatePeriodReportPreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="periodReportPurpose" aria-label="فلتر غرض التحصيل" data-on="change" data-action="invalidatePeriodReportPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" data-report-fold for="periodReportCashAccount">
                         <span class="report-field-label">الصندوق</span>
-                        <select id="periodReportCashAccount" aria-label="فلتر الصندوق" onchange="invalidatePeriodReportPreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="periodReportCashAccount" aria-label="فلتر الصندوق" data-on="change" data-action="invalidatePeriodReportPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" data-report-fold for="periodReportResident">
                         <span class="report-field-label">الشقة</span>
-                        <select id="periodReportResident" aria-label="فلتر الشقة" onchange="invalidatePeriodReportPreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="periodReportResident" aria-label="فلتر الشقة" data-on="change" data-action="invalidatePeriodReportPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" data-report-fold for="periodReportComparison">
                         <span class="report-field-label">المقارنة</span>
-                        <select id="periodReportComparison" aria-label="وضع مقارنة الفترة" onchange="onPeriodComparisonChange()" class="report-control app-input border focus:outline-none">
+                        <select id="periodReportComparison" aria-label="وضع مقارنة الفترة" data-on="change" data-action="onPeriodComparisonChange" class="report-control app-input border focus:outline-none">
                             <option value="none">بدون مقارنة</option>
                             <option value="previous">الفترة السابقة</option>
                             <option value="previous_year">نفس الفترة من العام الماضي</option>
                         </select>
                     </label>
-                    <button type="button" onclick="generatePeriodReport()" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
+                    <button type="button" data-on="click" data-action="generatePeriodReport" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
                     <div class="report-filter-summary" data-report-filter-summary="period" hidden>
                         <span class="report-filter-summary-label">الفلاتر النشطة</span>
                         <span class="report-filter-chips" data-report-filter-list></span>
-                        <button type="button" class="report-filter-clear" onclick="clearReportFilters('period')"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
+                        <button type="button" class="report-filter-clear" data-on="click" data-action="clearReportFilters" data-args='["period"]'><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
                     </div>
                 </div>
                 <div id="periodReportPreview" aria-live="polite" class="report-preview text-xs leading-relaxed">
                     <p class="report-preview-empty">اضغط «معاينة» لعرض تقرير الفترة المحددة.</p>
                 </div>
                 <div class="report-actions report-actions-4 no-print">
-                    <button type="button" id="periodReportPrintBtn" title="نص قابل للنسخ" onclick="printPeriodReport()" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
-                    <button type="button" id="periodReportPdfBtn" onclick="exportPeriodReportPdf()" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
-                    <button type="button" id="periodReportExportBtn" onclick="exportPeriodReportCsv()" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="periodReportExcelBtn" onclick="exportPeriodReportExcel()" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="periodReportPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printPeriodReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
+                    <button type="button" id="periodReportPdfBtn" data-on="click" data-action="exportPeriodReportPdf" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
+                    <button type="button" id="periodReportExportBtn" data-on="click" data-action="exportPeriodReportCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    <button type="button" id="periodReportExcelBtn" data-on="click" data-action="exportPeriodReportExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">تغيير الفترة أو البيانات يعطّل الطباعة والتصدير حتى معاينة جديدة، والأرقام تطابق تقرير الملاك لكل شهر. أقصى مدة 60 شهرًا.</p>
             </div>
@@ -716,43 +716,43 @@
                 <div class="report-toolbar no-print">
                     <label class="report-field" for="cashFlowPreset">
                         <span class="report-field-label">الفترة السريعة</span>
-                        <select id="cashFlowPreset" aria-label="الفترة السريعة" onchange="applyCashFlowPreset()" class="report-control app-input border focus:outline-none"><option value="3">آخر 3 أشهر</option><option value="6" selected>آخر 6 أشهر</option><option value="12">آخر 12 شهرًا</option><option value="ytd">من بداية السنة</option><option value="custom">تخصيص</option></select>
+                        <select id="cashFlowPreset" aria-label="الفترة السريعة" data-on="change" data-action="applyCashFlowPreset" class="report-control app-input border focus:outline-none"><option value="3">آخر 3 أشهر</option><option value="6" selected>آخر 6 أشهر</option><option value="12">آخر 12 شهرًا</option><option value="ytd">من بداية السنة</option><option value="custom">تخصيص</option></select>
                     </label>
                     <label class="report-field" for="cashFlowFrom">
                         <span class="report-field-label">من شهر</span>
-                        <select id="cashFlowFrom" aria-label="من شهر" onchange="onCashFlowRangeChange()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="cashFlowFrom" aria-label="من شهر" data-on="change" data-action="onCashFlowRangeChange" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field" for="cashFlowTo">
                         <span class="report-field-label">إلى شهر</span>
-                        <select id="cashFlowTo" aria-label="إلى شهر" onchange="onCashFlowRangeChange()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="cashFlowTo" aria-label="إلى شهر" data-on="change" data-action="onCashFlowRangeChange" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" for="cashFlowCashAccount">
                         <span class="report-field-label">الصندوق</span>
-                        <select id="cashFlowCashAccount" aria-label="فلتر الصندوق" onchange="invalidateCashFlowPreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="cashFlowCashAccount" aria-label="فلتر الصندوق" data-on="change" data-action="invalidateCashFlowPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" for="cashFlowComparison">
                         <span class="report-field-label">المقارنة</span>
-                        <select id="cashFlowComparison" aria-label="وضع مقارنة الفترة" onchange="onCashFlowComparisonChange()" class="report-control app-input border focus:outline-none">
+                        <select id="cashFlowComparison" aria-label="وضع مقارنة الفترة" data-on="change" data-action="onCashFlowComparisonChange" class="report-control app-input border focus:outline-none">
                             <option value="none">بدون مقارنة</option>
                             <option value="previous">الفترة السابقة</option>
                             <option value="previous_year">نفس الفترة من العام الماضي</option>
                         </select>
                     </label>
-                    <button type="button" onclick="generateCashFlowReport()" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
+                    <button type="button" data-on="click" data-action="generateCashFlowReport" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
                     <div class="report-filter-summary" data-report-filter-summary="cashflow" hidden>
                         <span class="report-filter-summary-label">الفلاتر النشطة</span>
                         <span class="report-filter-chips" data-report-filter-list></span>
-                        <button type="button" class="report-filter-clear" onclick="clearReportFilters('cashflow')"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
+                        <button type="button" class="report-filter-clear" data-on="click" data-action="clearReportFilters" data-args='["cashflow"]'><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
                     </div>
                 </div>
                 <div id="cashFlowPreview" aria-live="polite" class="report-preview text-xs leading-relaxed">
                     <p class="report-preview-empty">اضغط «معاينة» لعرض التدفق النقدي للفترة المحددة.</p>
                 </div>
                 <div class="report-actions report-actions-4 no-print">
-                    <button type="button" id="cashFlowPrintBtn" title="نص قابل للنسخ" onclick="printCashFlowReport()" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
-                    <button type="button" id="cashFlowPdfBtn" onclick="exportCashFlowPdf()" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
-                    <button type="button" id="cashFlowExportBtn" onclick="exportCashFlowCsv()" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="cashFlowExcelBtn" onclick="exportCashFlowExcel()" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="cashFlowPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printCashFlowReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
+                    <button type="button" id="cashFlowPdfBtn" data-on="click" data-action="exportCashFlowPdf" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
+                    <button type="button" id="cashFlowExportBtn" data-on="click" data-action="exportCashFlowCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    <button type="button" id="cashFlowExcelBtn" data-on="click" data-action="exportCashFlowExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">كل الأرقام من نفس بيانات التحصيل والمصروفات، محسوبة بالقرش. تغيير أي فلتر يعطّل التصدير حتى معاينة جديدة.</p>
             </div>
@@ -770,43 +770,43 @@
                 <div class="report-toolbar no-print">
                     <label class="report-field" for="expensesReportFrom">
                         <span class="report-field-label">من شهر</span>
-                        <select id="expensesReportFrom" aria-label="من شهر" onchange="onExpensesReportRangeChange()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="expensesReportFrom" aria-label="من شهر" data-on="change" data-action="onExpensesReportRangeChange" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field" for="expensesReportTo">
                         <span class="report-field-label">إلى شهر</span>
-                        <select id="expensesReportTo" aria-label="إلى شهر" onchange="onExpensesReportRangeChange()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="expensesReportTo" aria-label="إلى شهر" data-on="change" data-action="onExpensesReportRangeChange" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" for="expensesReportCashAccount">
                         <span class="report-field-label">الصندوق</span>
-                        <select id="expensesReportCashAccount" aria-label="فلتر الصندوق" onchange="invalidateExpensesReportPreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="expensesReportCashAccount" aria-label="فلتر الصندوق" data-on="change" data-action="invalidateExpensesReportPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" for="expensesReportCategory">
                         <span class="report-field-label">التصنيف</span>
-                        <select id="expensesReportCategory" aria-label="فلتر التصنيف" onchange="invalidateExpensesReportPreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="expensesReportCategory" aria-label="فلتر التصنيف" data-on="change" data-action="invalidateExpensesReportPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" for="expensesReportComparison">
                         <span class="report-field-label">المقارنة</span>
-                        <select id="expensesReportComparison" aria-label="وضع مقارنة الفترة" onchange="onExpensesComparisonChange()" class="report-control app-input border focus:outline-none">
+                        <select id="expensesReportComparison" aria-label="وضع مقارنة الفترة" data-on="change" data-action="onExpensesComparisonChange" class="report-control app-input border focus:outline-none">
                             <option value="none">بدون مقارنة</option>
                             <option value="previous">الفترة السابقة</option>
                             <option value="previous_year">نفس الفترة من العام الماضي</option>
                         </select>
                     </label>
-                    <button type="button" onclick="generateExpensesReport()" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
+                    <button type="button" data-on="click" data-action="generateExpensesReport" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
                     <div class="report-filter-summary" data-report-filter-summary="expenses" hidden>
                         <span class="report-filter-summary-label">الفلاتر النشطة</span>
                         <span class="report-filter-chips" data-report-filter-list></span>
-                        <button type="button" class="report-filter-clear" onclick="clearReportFilters('expenses')"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
+                        <button type="button" class="report-filter-clear" data-on="click" data-action="clearReportFilters" data-args='["expenses"]'><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
                     </div>
                 </div>
                 <div id="expensesReportPreview" aria-live="polite" class="report-preview text-xs leading-relaxed">
                     <p class="report-preview-empty">اضغط «معاينة» لعرض مصروفات الفترة المحددة.</p>
                 </div>
                 <div class="report-actions report-actions-4 no-print">
-                    <button type="button" id="expensesReportPrintBtn" title="نص قابل للنسخ" onclick="printExpensesReport()" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
-                    <button type="button" id="expensesReportPdfBtn" onclick="exportExpensesReportPdf()" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
-                    <button type="button" id="expensesReportExportBtn" onclick="exportExpensesReportCsv()" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="expensesReportExcelBtn" onclick="exportExpensesReportExcel()" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="expensesReportPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printExpensesReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
+                    <button type="button" id="expensesReportPdfBtn" data-on="click" data-action="exportExpensesReportPdf" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
+                    <button type="button" id="expensesReportExportBtn" data-on="click" data-action="exportExpensesReportCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    <button type="button" id="expensesReportExcelBtn" data-on="click" data-action="exportExpensesReportExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">تغيير الفترة أو الصندوق أو التصنيف يعطّل الطباعة والتصدير حتى معاينة جديدة. أقصى مدة 60 شهرًا.</p>
             </div>
@@ -824,39 +824,39 @@
                 <div class="report-toolbar no-print">
                     <label class="report-field" for="adjustmentsReportFrom">
                         <span class="report-field-label">من شهر</span>
-                        <select id="adjustmentsReportFrom" aria-label="من شهر" onchange="invalidateAdjustmentsReportPreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="adjustmentsReportFrom" aria-label="من شهر" data-on="change" data-action="invalidateAdjustmentsReportPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field" for="adjustmentsReportTo">
                         <span class="report-field-label">إلى شهر</span>
-                        <select id="adjustmentsReportTo" aria-label="إلى شهر" onchange="invalidateAdjustmentsReportPreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="adjustmentsReportTo" aria-label="إلى شهر" data-on="change" data-action="invalidateAdjustmentsReportPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" for="adjustmentsReportResident">
                         <span class="report-field-label">الشقة</span>
-                        <select id="adjustmentsReportResident" aria-label="فلتر الشقة" onchange="invalidateAdjustmentsReportPreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="adjustmentsReportResident" aria-label="فلتر الشقة" data-on="change" data-action="invalidateAdjustmentsReportPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" for="adjustmentsReportKind">
                         <span class="report-field-label">النوع</span>
-                        <select id="adjustmentsReportKind" aria-label="فلتر نوع الإعفاء" onchange="invalidateAdjustmentsReportPreview()" class="report-control app-input border focus:outline-none">
+                        <select id="adjustmentsReportKind" aria-label="فلتر نوع الإعفاء" data-on="change" data-action="invalidateAdjustmentsReportPreview" class="report-control app-input border focus:outline-none">
                             <option value="">كل الأنواع</option>
                             <option value="waiver">إعفاء</option>
                             <option value="discount">تخفيض</option>
                         </select>
                     </label>
-                    <button type="button" onclick="generateAdjustmentsReport()" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
+                    <button type="button" data-on="click" data-action="generateAdjustmentsReport" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
                     <div class="report-filter-summary" data-report-filter-summary="adjustments" hidden>
                         <span class="report-filter-summary-label">الفلاتر النشطة</span>
                         <span class="report-filter-chips" data-report-filter-list></span>
-                        <button type="button" class="report-filter-clear" onclick="clearReportFilters('adjustments')"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
+                        <button type="button" class="report-filter-clear" data-on="click" data-action="clearReportFilters" data-args='["adjustments"]'><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
                     </div>
                 </div>
                 <div id="adjustmentsReportPreview" aria-live="polite" class="report-preview text-xs leading-relaxed">
                     <p class="report-preview-empty">اضغط «معاينة» لعرض إعفاءات وتخفيضات الفترة المحددة.</p>
                 </div>
                 <div class="report-actions report-actions-4 no-print">
-                    <button type="button" id="adjustmentsReportPrintBtn" title="نص قابل للنسخ" onclick="printAdjustmentsReport()" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
-                    <button type="button" id="adjustmentsReportPdfBtn" onclick="exportAdjustmentsReportPdf()" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
-                    <button type="button" id="adjustmentsReportExportBtn" onclick="exportAdjustmentsReportCsv()" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="adjustmentsReportExcelBtn" onclick="exportAdjustmentsReportExcel()" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="adjustmentsReportPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printAdjustmentsReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
+                    <button type="button" id="adjustmentsReportPdfBtn" data-on="click" data-action="exportAdjustmentsReportPdf" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
+                    <button type="button" id="adjustmentsReportExportBtn" data-on="click" data-action="exportAdjustmentsReportCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    <button type="button" id="adjustmentsReportExcelBtn" data-on="click" data-action="exportAdjustmentsReportExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">تغيير الفترة أو الشقة أو النوع يعطّل الطباعة والتصدير حتى معاينة جديدة. أقصى مدة 60 شهرًا.</p>
             </div>
@@ -874,29 +874,29 @@
                 <div class="report-toolbar no-print">
                     <label class="report-field" for="statementResidentSelect">
                         <span class="report-field-label">المالك</span>
-                        <select id="statementResidentSelect" onchange="invalidateResidentStatementPreview()" class="report-control app-input border">
+                        <select id="statementResidentSelect" data-on="change" data-action="invalidateResidentStatementPreview" class="report-control app-input border">
                             <option value="">اختر المالك</option>
                         </select>
                     </label>
                     <label class="report-field report-field-narrow" for="statementPurpose">
                         <span class="report-field-label">غرض التحصيل</span>
-                        <select id="statementPurpose" aria-label="فلتر غرض التحصيل" onchange="invalidateResidentStatementPreview()" class="report-control app-input border"></select>
+                        <select id="statementPurpose" aria-label="فلتر غرض التحصيل" data-on="change" data-action="invalidateResidentStatementPreview" class="report-control app-input border"></select>
                     </label>
-                    <button type="button" onclick="generateResidentStatement()" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
+                    <button type="button" data-on="click" data-action="generateResidentStatement" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
                     <div class="report-filter-summary" data-report-filter-summary="statement" hidden>
                         <span class="report-filter-summary-label">الفلاتر النشطة</span>
                         <span class="report-filter-chips" data-report-filter-list></span>
-                        <button type="button" class="report-filter-clear" onclick="clearReportFilters('statement')"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
+                        <button type="button" class="report-filter-clear" data-on="click" data-action="clearReportFilters" data-args='["statement"]'><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
                     </div>
                 </div>
                 <div id="residentStatementPreview" aria-live="polite" class="report-preview text-xs leading-relaxed">
                     <p class="report-preview-empty">اختر مالكًا ثم اضغط «معاينة» لعرض كشف الحساب.</p>
                 </div>
                 <div class="report-actions report-actions-4 no-print">
-                    <button type="button" id="statementPrintBtn" title="نص قابل للنسخ" onclick="printResidentStatement()" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة / حفظ PDF</button>
-                    <button type="button" id="statementPdfBtn" onclick="exportResidentStatementPdf()" disabled class="report-action report-tone-indigo"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> كشف الحساب PDF (صورة)</button>
-                    <button type="button" id="unitReportPdfBtn" onclick="exportUnitReportPdf()" disabled class="report-action report-tone-sky"><i class="fa-solid fa-building-user" aria-hidden="true"></i> تقرير الوحدة PDF (صورة)</button>
-                    <button type="button" id="statementCsvBtn" onclick="exportResidentStatementCsv()" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    <button type="button" id="statementPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printResidentStatement" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة / حفظ PDF</button>
+                    <button type="button" id="statementPdfBtn" data-on="click" data-action="exportResidentStatementPdf" disabled class="report-action report-tone-indigo"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> كشف الحساب PDF (صورة)</button>
+                    <button type="button" id="unitReportPdfBtn" data-on="click" data-action="exportUnitReportPdf" disabled class="report-action report-tone-sky"><i class="fa-solid fa-building-user" aria-hidden="true"></i> تقرير الوحدة PDF (صورة)</button>
+                    <button type="button" id="statementCsvBtn" data-on="click" data-action="exportResidentStatementCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
                 </div>
                 <p class="report-hint no-print">الكشف يغطي كل شهر من إضافة المالك حتى الشهر الحالي، والمخرجات تعرض نفس الأرقام المعروضة هنا.</p>
             </div>
@@ -914,43 +914,43 @@
                 <div class="report-toolbar no-print">
                     <label class="report-field" for="apartmentsReportPreset">
                         <span class="report-field-label">الفترة السريعة</span>
-                        <select id="apartmentsReportPreset" aria-label="الفترة السريعة" onchange="applyApartmentsPreset()" class="report-control app-input border focus:outline-none"><option value="3">آخر 3 أشهر</option><option value="6" selected>آخر 6 أشهر</option><option value="12">آخر 12 شهرًا</option><option value="ytd">من بداية السنة</option><option value="custom">تخصيص</option></select>
+                        <select id="apartmentsReportPreset" aria-label="الفترة السريعة" data-on="change" data-action="applyApartmentsPreset" class="report-control app-input border focus:outline-none"><option value="3">آخر 3 أشهر</option><option value="6" selected>آخر 6 أشهر</option><option value="12">آخر 12 شهرًا</option><option value="ytd">من بداية السنة</option><option value="custom">تخصيص</option></select>
                     </label>
                     <label class="report-field" for="apartmentsReportFrom">
                         <span class="report-field-label">من شهر</span>
-                        <select id="apartmentsReportFrom" aria-label="من شهر" onchange="onApartmentsRangeChange()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="apartmentsReportFrom" aria-label="من شهر" data-on="change" data-action="onApartmentsRangeChange" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field" for="apartmentsReportTo">
                         <span class="report-field-label">إلى شهر</span>
-                        <select id="apartmentsReportTo" aria-label="إلى شهر" onchange="onApartmentsRangeChange()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="apartmentsReportTo" aria-label="إلى شهر" data-on="change" data-action="onApartmentsRangeChange" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" for="apartmentsReportResident">
                         <span class="report-field-label">الشقة</span>
-                        <select id="apartmentsReportResident" aria-label="فلتر الشقة" onchange="invalidateApartmentsPreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="apartmentsReportResident" aria-label="فلتر الشقة" data-on="change" data-action="invalidateApartmentsPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" for="apartmentsReportComparison">
                         <span class="report-field-label">المقارنة</span>
-                        <select id="apartmentsReportComparison" aria-label="وضع مقارنة الفترة" onchange="onApartmentsComparisonChange()" class="report-control app-input border focus:outline-none">
+                        <select id="apartmentsReportComparison" aria-label="وضع مقارنة الفترة" data-on="change" data-action="onApartmentsComparisonChange" class="report-control app-input border focus:outline-none">
                             <option value="none">بدون مقارنة</option>
                             <option value="previous">الفترة السابقة</option>
                             <option value="previous_year">نفس الفترة من العام الماضي</option>
                         </select>
                     </label>
-                    <button type="button" onclick="generateApartmentsReport()" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
+                    <button type="button" data-on="click" data-action="generateApartmentsReport" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
                     <div class="report-filter-summary" data-report-filter-summary="apartments" hidden>
                         <span class="report-filter-summary-label">الفلاتر النشطة</span>
                         <span class="report-filter-chips" data-report-filter-list></span>
-                        <button type="button" class="report-filter-clear" onclick="clearReportFilters('apartments')"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
+                        <button type="button" class="report-filter-clear" data-on="click" data-action="clearReportFilters" data-args='["apartments"]'><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
                     </div>
                 </div>
                 <div id="apartmentsReportPreview" aria-live="polite" class="report-preview text-xs leading-relaxed">
                     <p class="report-preview-empty">اضغط «معاينة» لعرض أداء الشقق في الفترة المحددة.</p>
                 </div>
                 <div class="report-actions report-actions-4 no-print">
-                    <button type="button" id="apartmentsPrintBtn" title="نص قابل للنسخ" onclick="printApartmentsReport()" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
-                    <button type="button" id="apartmentsPdfBtn" onclick="exportApartmentsPdf()" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
-                    <button type="button" id="apartmentsExportBtn" onclick="exportApartmentsCsv()" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="apartmentsExcelBtn" onclick="exportApartmentsExcel()" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="apartmentsPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printApartmentsReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
+                    <button type="button" id="apartmentsPdfBtn" data-on="click" data-action="exportApartmentsPdf" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
+                    <button type="button" id="apartmentsExportBtn" data-on="click" data-action="exportApartmentsCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    <button type="button" id="apartmentsExcelBtn" data-on="click" data-action="exportApartmentsExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">المستحق يحترم تاريخ إضافة الشقة وسعر الاشتراك الساري في كل شهر، والمتبقٍ لا يقل عن صفر. أقصى مدة 60 شهرًا.</p>
             </div>
@@ -968,23 +968,23 @@
                 <div class="report-toolbar no-print">
                     <label class="report-field report-field-narrow" for="paymentBehaviorResident">
                         <span class="report-field-label">الشقة</span>
-                        <select id="paymentBehaviorResident" aria-label="فلتر الشقة" onchange="invalidatePayerBehaviorPreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="paymentBehaviorResident" aria-label="فلتر الشقة" data-on="change" data-action="invalidatePayerBehaviorPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
-                    <button type="button" onclick="generatePayerBehaviorReport()" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
+                    <button type="button" data-on="click" data-action="generatePayerBehaviorReport" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
                     <div class="report-filter-summary" data-report-filter-summary="paymentBehavior" hidden>
                         <span class="report-filter-summary-label">الفلاتر النشطة</span>
                         <span class="report-filter-chips" data-report-filter-list></span>
-                        <button type="button" class="report-filter-clear" onclick="clearInsightsFilters('paymentBehavior')"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
+                        <button type="button" class="report-filter-clear" data-on="click" data-action="clearInsightsFilters" data-args='["paymentBehavior"]'><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
                     </div>
                 </div>
                 <div id="paymentBehaviorPreview" aria-live="polite" class="report-preview text-xs leading-relaxed">
                     <p class="report-preview-empty">اضغط «معاينة» لعرض سلوك السداد لكل مالك.</p>
                 </div>
                 <div class="report-actions report-actions-4 no-print">
-                    <button type="button" id="paymentBehaviorPrintBtn" title="نص قابل للنسخ" onclick="printPayerBehaviorReport()" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
-                    <button type="button" id="paymentBehaviorPdfBtn" onclick="exportPayerBehaviorPdf()" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
-                    <button type="button" id="paymentBehaviorCsvBtn" onclick="exportPayerBehaviorCsv()" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="paymentBehaviorExcelBtn" onclick="exportPayerBehaviorExcel()" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="paymentBehaviorPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printPayerBehaviorReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
+                    <button type="button" id="paymentBehaviorPdfBtn" data-on="click" data-action="exportPayerBehaviorPdf" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
+                    <button type="button" id="paymentBehaviorCsvBtn" data-on="click" data-action="exportPayerBehaviorCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    <button type="button" id="paymentBehaviorExcelBtn" data-on="click" data-action="exportPayerBehaviorExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">الحكم من تاريخ التحصيل الفعلي مقابل يوم الاستحقاق وفترة السماح. تغيير الشقة يعطّل التصدير حتى معاينة جديدة.</p>
             </div>
@@ -1002,27 +1002,27 @@
                 <div class="report-toolbar no-print">
                     <label class="report-field report-field-narrow" for="expenseVarianceMonth">
                         <span class="report-field-label">الشهر</span>
-                        <select id="expenseVarianceMonth" aria-label="فلتر الشهر" onchange="invalidateExpenseVariancePreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="expenseVarianceMonth" aria-label="فلتر الشهر" data-on="change" data-action="invalidateExpenseVariancePreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" for="expenseVarianceCategory">
                         <span class="report-field-label">التصنيف</span>
-                        <select id="expenseVarianceCategory" aria-label="فلتر التصنيف" onchange="invalidateExpenseVariancePreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="expenseVarianceCategory" aria-label="فلتر التصنيف" data-on="change" data-action="invalidateExpenseVariancePreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
-                    <button type="button" onclick="generateExpenseVarianceReport()" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
+                    <button type="button" data-on="click" data-action="generateExpenseVarianceReport" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
                     <div class="report-filter-summary" data-report-filter-summary="expenseVariance" hidden>
                         <span class="report-filter-summary-label">الفلاتر النشطة</span>
                         <span class="report-filter-chips" data-report-filter-list></span>
-                        <button type="button" class="report-filter-clear" onclick="clearInsightsFilters('expenseVariance')"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
+                        <button type="button" class="report-filter-clear" data-on="click" data-action="clearInsightsFilters" data-args='["expenseVariance"]'><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
                     </div>
                 </div>
                 <div id="expenseVariancePreview" aria-live="polite" class="report-preview text-xs leading-relaxed">
                     <p class="report-preview-empty">اضغط «معاينة» لعرض انحراف المصروفات عن متوسط 6 أشهر.</p>
                 </div>
                 <div class="report-actions report-actions-4 no-print">
-                    <button type="button" id="expenseVariancePrintBtn" title="نص قابل للنسخ" onclick="printExpenseVarianceReport()" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
-                    <button type="button" id="expenseVariancePdfBtn" onclick="exportExpenseVariancePdf()" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
-                    <button type="button" id="expenseVarianceCsvBtn" onclick="exportExpenseVarianceCsv()" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="expenseVarianceExcelBtn" onclick="exportExpenseVarianceExcel()" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="expenseVariancePrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printExpenseVarianceReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
+                    <button type="button" id="expenseVariancePdfBtn" data-on="click" data-action="exportExpenseVariancePdf" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
+                    <button type="button" id="expenseVarianceCsvBtn" data-on="click" data-action="exportExpenseVarianceCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    <button type="button" id="expenseVarianceExcelBtn" data-on="click" data-action="exportExpenseVarianceExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">المتوسط من الأشهر الستة السابقة للشهر المحدد، والشهر بلا مصروفات يُحسب صفرًا. تغيير الشهر أو التصنيف يعطّل التصدير حتى معاينة جديدة.</p>
             </div>
@@ -1040,31 +1040,31 @@
                 <div class="report-toolbar no-print">
                     <label class="report-field report-field-narrow" for="paymentMethodsFromMonth">
                         <span class="report-field-label">من شهر</span>
-                        <select id="paymentMethodsFromMonth" aria-label="من شهر" onchange="invalidatePaymentMethodsPreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="paymentMethodsFromMonth" aria-label="من شهر" data-on="change" data-action="invalidatePaymentMethodsPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" for="paymentMethodsToMonth">
                         <span class="report-field-label">إلى شهر</span>
-                        <select id="paymentMethodsToMonth" aria-label="إلى شهر" onchange="invalidatePaymentMethodsPreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="paymentMethodsToMonth" aria-label="إلى شهر" data-on="change" data-action="invalidatePaymentMethodsPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" for="paymentMethodsMethod">
                         <span class="report-field-label">طريقة الدفع</span>
-                        <select id="paymentMethodsMethod" aria-label="فلتر طريقة الدفع" onchange="invalidatePaymentMethodsPreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="paymentMethodsMethod" aria-label="فلتر طريقة الدفع" data-on="change" data-action="invalidatePaymentMethodsPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
-                    <button type="button" onclick="generatePaymentMethodsReport()" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
+                    <button type="button" data-on="click" data-action="generatePaymentMethodsReport" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
                     <div class="report-filter-summary" data-report-filter-summary="paymentMethods" hidden>
                         <span class="report-filter-summary-label">الفلاتر النشطة</span>
                         <span class="report-filter-chips" data-report-filter-list></span>
-                        <button type="button" class="report-filter-clear" onclick="clearInsightsFilters('paymentMethods')"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
+                        <button type="button" class="report-filter-clear" data-on="click" data-action="clearInsightsFilters" data-args='["paymentMethods"]'><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
                     </div>
                 </div>
                 <div id="paymentMethodsPreview" aria-live="polite" class="report-preview text-xs leading-relaxed">
                     <p class="report-preview-empty">اضغط «معاينة» لعرض توزيع طرق الدفع خلال الفترة.</p>
                 </div>
                 <div class="report-actions report-actions-4 no-print">
-                    <button type="button" id="paymentMethodsPrintBtn" title="نص قابل للنسخ" onclick="printPaymentMethodsReport()" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
-                    <button type="button" id="paymentMethodsPdfBtn" onclick="exportPaymentMethodsPdf()" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
-                    <button type="button" id="paymentMethodsCsvBtn" onclick="exportPaymentMethodsCsv()" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="paymentMethodsExcelBtn" onclick="exportPaymentMethodsExcel()" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="paymentMethodsPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printPaymentMethodsReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
+                    <button type="button" id="paymentMethodsPdfBtn" data-on="click" data-action="exportPaymentMethodsPdf" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
+                    <button type="button" id="paymentMethodsCsvBtn" data-on="click" data-action="exportPaymentMethodsCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    <button type="button" id="paymentMethodsExcelBtn" data-on="click" data-action="exportPaymentMethodsExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">الحصة نسبة مبلغ الطريقة من إجمالي تحصيلات الفترة. تغيير الفترة أو الطريقة يعطّل التصدير حتى معاينة جديدة.</p>
             </div>
@@ -1082,27 +1082,27 @@
                 <div class="report-toolbar no-print">
                     <label class="report-field report-field-narrow" for="collectionCurveFromMonth">
                         <span class="report-field-label">من شهر</span>
-                        <select id="collectionCurveFromMonth" aria-label="من شهر" onchange="invalidateCollectionCurvePreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="collectionCurveFromMonth" aria-label="من شهر" data-on="change" data-action="invalidateCollectionCurvePreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" for="collectionCurveToMonth">
                         <span class="report-field-label">إلى شهر</span>
-                        <select id="collectionCurveToMonth" aria-label="إلى شهر" onchange="invalidateCollectionCurvePreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="collectionCurveToMonth" aria-label="إلى شهر" data-on="change" data-action="invalidateCollectionCurvePreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
-                    <button type="button" onclick="generateCollectionCurveReport()" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
+                    <button type="button" data-on="click" data-action="generateCollectionCurveReport" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
                     <div class="report-filter-summary" data-report-filter-summary="collectionCurve" hidden>
                         <span class="report-filter-summary-label">الفلاتر النشطة</span>
                         <span class="report-filter-chips" data-report-filter-list></span>
-                        <button type="button" class="report-filter-clear" onclick="clearCollectionCurveFilters()"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
+                        <button type="button" class="report-filter-clear" data-on="click" data-action="clearCollectionCurveFilters"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
                     </div>
                 </div>
                 <div id="collectionCurvePreview" aria-live="polite" class="report-preview text-xs leading-relaxed">
                     <p class="report-preview-empty">اضغط «معاينة» لعرض منحنى التحصيل خلال الفترة.</p>
                 </div>
                 <div class="report-actions report-actions-4 no-print">
-                    <button type="button" id="collectionCurvePrintBtn" title="نص قابل للنسخ" onclick="printCollectionCurveReport()" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
-                    <button type="button" id="collectionCurvePdfBtn" onclick="exportCollectionCurvePdf()" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
-                    <button type="button" id="collectionCurveCsvBtn" onclick="exportCollectionCurveCsv()" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="collectionCurveExcelBtn" onclick="exportCollectionCurveExcel()" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="collectionCurvePrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printCollectionCurveReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
+                    <button type="button" id="collectionCurvePdfBtn" data-on="click" data-action="exportCollectionCurvePdf" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
+                    <button type="button" id="collectionCurveCsvBtn" data-on="click" data-action="exportCollectionCurveCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    <button type="button" id="collectionCurveExcelBtn" data-on="click" data-action="exportCollectionCurveExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">النقاط تقيس النسبة التراكمية المحصّلة من تاريخ التحصيل الفعلي. تغيير الفترة يعطّل التصدير حتى معاينة جديدة.</p>
             </div>
@@ -1120,23 +1120,23 @@
                 <div class="report-toolbar no-print">
                     <label class="report-field report-field-narrow" for="annualSummaryYear">
                         <span class="report-field-label">السنة</span>
-                        <select id="annualSummaryYear" aria-label="السنة" onchange="invalidateAnnualSummaryPreview()" class="report-control app-input border focus:outline-none"></select>
+                        <select id="annualSummaryYear" aria-label="السنة" data-on="change" data-action="invalidateAnnualSummaryPreview" class="report-control app-input border focus:outline-none"></select>
                     </label>
-                    <button type="button" onclick="generateAnnualSummaryReport()" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
+                    <button type="button" data-on="click" data-action="generateAnnualSummaryReport" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
                     <div class="report-filter-summary" data-report-filter-summary="annualSummary" hidden>
                         <span class="report-filter-summary-label">الفلاتر النشطة</span>
                         <span class="report-filter-chips" data-report-filter-list></span>
-                        <button type="button" class="report-filter-clear" onclick="clearAnnualSummaryFilters()"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
+                        <button type="button" class="report-filter-clear" data-on="click" data-action="clearAnnualSummaryFilters"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
                     </div>
                 </div>
                 <div id="annualSummaryPreview" aria-live="polite" class="report-preview text-xs leading-relaxed">
                     <p class="report-preview-empty">اضغط «معاينة» لعرض ملخص السنة شهرًا بشهر.</p>
                 </div>
                 <div class="report-actions report-actions-4 no-print">
-                    <button type="button" id="annualSummaryPrintBtn" title="نص قابل للنسخ" onclick="printAnnualSummaryReport()" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
-                    <button type="button" id="annualSummaryPdfBtn" onclick="exportAnnualSummaryPdf()" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
-                    <button type="button" id="annualSummaryCsvBtn" onclick="exportAnnualSummaryCsv()" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="annualSummaryExcelBtn" onclick="exportAnnualSummaryExcel()" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="annualSummaryPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printAnnualSummaryReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
+                    <button type="button" id="annualSummaryPdfBtn" data-on="click" data-action="exportAnnualSummaryPdf" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
+                    <button type="button" id="annualSummaryCsvBtn" data-on="click" data-action="exportAnnualSummaryCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    <button type="button" id="annualSummaryExcelBtn" data-on="click" data-action="exportAnnualSummaryExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">الصافي = المحصّل − المصروفات لكل شهر. الأشهر التي لم تحل تظهر بشرطات ولا تدخل المتوسط. تغيير السنة يعطّل التصدير حتى معاينة جديدة.</p>
             </div>
@@ -1154,26 +1154,26 @@
                 <div class="report-toolbar no-print">
                     <label class="report-field report-field-narrow" for="cashForecastHorizon">
                         <span class="report-field-label">أفق التوقع</span>
-                        <select id="cashForecastHorizon" aria-label="أفق التوقع" onchange="invalidateCashForecastPreview()" class="report-control app-input border focus:outline-none">
+                        <select id="cashForecastHorizon" aria-label="أفق التوقع" data-on="change" data-action="invalidateCashForecastPreview" class="report-control app-input border focus:outline-none">
                             <option value="3">3 أشهر</option>
                             <option value="6">6 أشهر</option>
                         </select>
                     </label>
-                    <button type="button" onclick="generateCashForecastReport()" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
+                    <button type="button" data-on="click" data-action="generateCashForecastReport" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
                     <div class="report-filter-summary" data-report-filter-summary="cashForecast" hidden>
                         <span class="report-filter-summary-label">الفلاتر النشطة</span>
                         <span class="report-filter-chips" data-report-filter-list></span>
-                        <button type="button" class="report-filter-clear" onclick="clearCashForecastFilters()"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
+                        <button type="button" class="report-filter-clear" data-on="click" data-action="clearCashForecastFilters"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
                     </div>
                 </div>
                 <div id="cashForecastPreview" aria-live="polite" class="report-preview text-xs leading-relaxed">
                     <p class="report-preview-empty">اضغط «معاينة» لعرض توقع رصيد الخزنة للشهور القادمة.</p>
                 </div>
                 <div class="report-actions report-actions-4 no-print">
-                    <button type="button" id="cashForecastPrintBtn" title="نص قابل للنسخ" onclick="printCashForecastReport()" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
-                    <button type="button" id="cashForecastPdfBtn" onclick="exportCashForecastPdf()" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
-                    <button type="button" id="cashForecastCsvBtn" onclick="exportCashForecastCsv()" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="cashForecastExcelBtn" onclick="exportCashForecastExcel()" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="cashForecastPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printCashForecastReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
+                    <button type="button" id="cashForecastPdfBtn" data-on="click" data-action="exportCashForecastPdf" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
+                    <button type="button" id="cashForecastCsvBtn" data-on="click" data-action="exportCashForecastCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    <button type="button" id="cashForecastExcelBtn" data-on="click" data-action="exportCashForecastExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">التوقع تقدير من متوسطات آخر 6 أشهر مغلقة وليس التزامًا محاسبيًا. بلا أشهر مغلقة فيها مستحقات تظهر حالة فارغة ولا يخمن التقرير نسبة. تغيير الأفق يعطّل التصدير حتى معاينة جديدة.</p>
             </div>
@@ -1192,13 +1192,13 @@
                     <div class="report-toolbar no-print">
                         <label class="report-field" for="monthlyCloseMonthSelect">
                             <span class="report-field-label">شهر الإقفال</span>
-                            <select id="monthlyCloseMonthSelect" onchange="invalidateMonthlyClosePreview()" class="report-control app-input border"></select>
+                            <select id="monthlyCloseMonthSelect" data-on="change" data-action="invalidateMonthlyClosePreview" class="report-control app-input border"></select>
                         </label>
-                        <button type="button" id="monthlyCloseReviewButton" onclick="loadMonthlyCloseReport()" class="report-action report-action-primary"><i class="fa-solid fa-list-check" aria-hidden="true"></i> مراجعة الإقفال</button>
+                        <button type="button" id="monthlyCloseReviewButton" data-on="click" data-action="loadMonthlyCloseReport" class="report-action report-action-primary"><i class="fa-solid fa-list-check" aria-hidden="true"></i> مراجعة الإقفال</button>
                         <div class="report-filter-summary" data-report-filter-summary="monthlyClose" hidden>
                             <span class="report-filter-summary-label">الفلاتر النشطة</span>
                             <span class="report-filter-chips" data-report-filter-list></span>
-                            <button type="button" class="report-filter-clear" onclick="clearReportFilters('monthlyClose')"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
+                            <button type="button" class="report-filter-clear" data-on="click" data-action="clearReportFilters" data-args='["monthlyClose"]'><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
                         </div>
                     </div>
                     <p id="monthlyCloseReportStatus" class="report-note" role="status" aria-live="polite">اختر الشهر ثم اضغط «مراجعة الإقفال».</p>
@@ -1206,8 +1206,8 @@
                         <p class="report-preview-empty">اختر الشهر ثم اضغط «مراجعة الإقفال».</p>
                     </div>
                     <div class="report-actions report-actions-2 no-print">
-                        <button type="button" id="monthlyClosePrintButton" title="نص قابل للنسخ" onclick="printMonthlyClose()" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة PDF</button>
-                        <button type="button" id="monthlyClosePdfButton" onclick="exportMonthlyClosePdf()" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
+                        <button type="button" id="monthlyClosePrintButton" title="نص قابل للنسخ" data-on="click" data-action="printMonthlyClose" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة PDF</button>
+                        <button type="button" id="monthlyClosePdfButton" data-on="click" data-action="exportMonthlyClosePdf" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
                     </div>
                 </section>
             </div>
@@ -1228,13 +1228,13 @@
                             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                                 <label class="report-field">
                                     <span class="report-field-label">الشقة</span>
-                                    <select id="arrearsApartmentFilter" onchange="renderArrearsReport()" class="report-control app-input border">
+                                    <select id="arrearsApartmentFilter" data-on="change" data-action="renderArrearsReport" class="report-control app-input border">
                                         <option value="">كل الشقق</option>
                                     </select>
                                 </label>
                                 <label class="report-field">
                                     <span class="report-field-label">حالة التأخير</span>
-                                    <select id="arrearsStatusFilter" onchange="renderArrearsReport()" class="report-control app-input border">
+                                    <select id="arrearsStatusFilter" data-on="change" data-action="renderArrearsReport" class="report-control app-input border">
                                         <option value="all">كل الحالات</option>
                                         <option value="one">شهر واحد</option>
                                         <option value="two_three">2–3 أشهر</option>
@@ -1243,17 +1243,17 @@
                                 </label>
                                 <label class="report-field">
                                     <span class="report-field-label">من شهر</span>
-                                    <select id="arrearsFromMonth" onchange="renderArrearsReport()" class="report-control app-input border"><option value="">كل الفترات</option></select>
+                                    <select id="arrearsFromMonth" data-on="change" data-action="renderArrearsReport" class="report-control app-input border"><option value="">كل الفترات</option></select>
                                 </label>
                                 <label class="report-field">
                                     <span class="report-field-label">إلى شهر</span>
-                                    <select id="arrearsToMonth" onchange="renderArrearsReport()" class="report-control app-input border"><option value="">كل الفترات</option></select>
+                                    <select id="arrearsToMonth" data-on="change" data-action="renderArrearsReport" class="report-control app-input border"><option value="">كل الفترات</option></select>
                                 </label>
                             </div>
                             <div class="report-filter-summary" data-report-filter-summary="arrears" hidden>
                                 <span class="report-filter-summary-label">الفلاتر النشطة</span>
                                 <span class="report-filter-chips" data-report-filter-list></span>
-                                <button type="button" class="report-filter-clear" onclick="clearReportFilters('arrears')"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
+                                <button type="button" class="report-filter-clear" data-on="click" data-action="clearReportFilters" data-args='["arrears"]'><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
                             </div>
                         </div>
                     </div>
@@ -1261,9 +1261,9 @@
                     <div class="report-actions report-actions-2 no-print">
                         <p class="report-note">صفِّ النتائج ثم صدّرها كما هي معروضة.</p>
                         <div class="flex items-center gap-2">
-                            <button type="button" onclick="sendBulkArrearsReminders()" class="report-action report-action-compact report-tone-emerald"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> مراسلة المتأخرين</button>
-                            <button type="button" onclick="exportArrearsCSV()" class="report-action report-action-compact report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                            <button type="button" onclick="exportArrearsExcel()" class="report-action report-action-compact report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                            <button type="button" data-on="click" data-action="sendBulkArrearsReminders" class="report-action report-action-compact report-tone-emerald"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> مراسلة المتأخرين</button>
+                            <button type="button" data-on="click" data-action="exportArrearsCSV" class="report-action report-action-compact report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                            <button type="button" data-on="click" data-action="exportArrearsExcel" class="report-action report-action-compact report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                         </div>
                     </div>
                     <p class="report-note">تُحسب كل فترة بسعر الاشتراك المسجل بتاريخ سريانه، وليس بالسعر الحالي فقط.</p>
@@ -1281,11 +1281,11 @@
                     <span class="report-card-badge report-tone-sky">سجل</span>
                 </div>
                 <div class="report-toolbar no-print">
-                    <label class="block flex-1"><span class="sr-only">البحث في سجل العمليات</span><input id="auditLogSearch" type="search" oninput="renderAuditLog()" placeholder="ابحث بالعملية أو التفاصيل أو اسم المنفذ" class="report-control app-input border w-full" /></label>
+                    <label class="block flex-1"><span class="sr-only">البحث في سجل العمليات</span><input id="auditLogSearch" type="search" data-on="input" data-action="renderAuditLog" placeholder="ابحث بالعملية أو التفاصيل أو اسم المنفذ" class="report-control app-input border w-full" /></label>
                     <div class="report-filter-summary" data-report-filter-summary="audit" hidden>
                         <span class="report-filter-summary-label">الفلاتر النشطة</span>
                         <span class="report-filter-chips" data-report-filter-list></span>
-                        <button type="button" class="report-filter-clear" onclick="clearReportFilters('audit')"><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
+                        <button type="button" class="report-filter-clear" data-on="click" data-action="clearReportFilters" data-args='["audit"]'><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
                     </div>
                 </div>
                 <div id="auditLogPreview" class="report-preview">

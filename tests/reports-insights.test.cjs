@@ -190,9 +190,9 @@ function makeClassList() {
 test('payer behavior report is wired into the generated shell', () => {
     assert.match(template, /<script src="js\/reports\/extended\/reports-insights\.js"><\/script>/);
     assert.match(html, /<script src="js\/reports\/extended\/reports-insights\.js\?v=[a-f0-9]+"><\/script>/);
-    assert.match(html, /data-report-nav="paymentBehavior"[^>]*aria-controls="paymentBehaviorPanel"[^>]*onclick="switchReportTab\('paymentBehavior'\)"/);
+    assert.match(html, /data-report-nav="paymentBehavior"[^>]*aria-controls="paymentBehaviorPanel"[^>]*data-on="click" data-action="switchReportTab" data-args='\["paymentBehavior"\]'/);
     assert.match(html, /id="paymentBehaviorPreview"[^>]*aria-live="polite"/);
-    assert.match(html, /id="paymentBehaviorPrintBtn"[^>]*onclick="printPayerBehaviorReport\(\)"[^>]*disabled/);
+    assert.match(html, /id="paymentBehaviorPrintBtn"[^>]*data-on="click" data-action="printPayerBehaviorReport"[^>]*disabled/);
     assert.match(css, /\[data-report-nav="paymentBehavior"\] \{/);
     assert.match(css, /body\.print-payment-behavior #tab-reports > :not\(#paymentBehaviorPanel\)/);
     assert.match(renderSource, /invalidateInsightsReportsIfStale\(\)/);

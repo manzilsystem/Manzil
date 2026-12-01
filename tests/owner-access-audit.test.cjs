@@ -30,7 +30,7 @@ test('audit log attributes actions to profile names and supports safe client-sid
     assert.match(render, /auditLogSearch/);
     assert.match(render, /entry\.actorName/);
     assert.match(render, /esc\(entry\.actorName \|\| 'المدير'\)/);
-    assert.match(html, /id="auditLogSearch"[^>]*oninput="renderAuditLog\(\)"/);
+    assert.match(html, /id="auditLogSearch"[^>]*data-on="input" data-action="renderAuditLog"/);
     assert.match(html, /id="auditLogContainer"[^>]*aria-live="polite"/);
 });
 

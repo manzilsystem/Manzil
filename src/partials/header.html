@@ -13,23 +13,23 @@
             </div>
             <div class="flex items-center gap-1.5">
                 <div class="manager-notifications-control hidden" id="ownerNotificationsControl">
-                    <button type="button" id="ownerNotificationsBtn" class="owner-notifications-btn app-card border p-2.5 rounded-xl text-xs transition relative hidden" onclick="toggleOwnerNotificationsMenu()" aria-haspopup="true" aria-expanded="false" aria-controls="ownerNotificationsMenu" aria-label="الإشعارات" title="الإشعارات">
+                    <button type="button" id="ownerNotificationsBtn" class="owner-notifications-btn app-card border p-2.5 rounded-xl text-xs transition relative hidden" data-on="click" data-action="toggleOwnerNotificationsMenu" aria-haspopup="true" aria-expanded="false" aria-controls="ownerNotificationsMenu" aria-label="الإشعارات" title="الإشعارات">
                         <i class="fa-solid fa-bell text-sm" aria-hidden="true"></i>
                         <span id="ownerNotificationsBadge" class="manager-notifications-badge hidden" aria-hidden="true"></span>
                     </button>
                     <div class="manager-notifications-menu app-card border hidden" id="ownerNotificationsMenu" role="group" aria-label="إشعارات حسابك"></div>
                 </div>
                 <div class="manager-notifications-control hidden" id="managerNotificationsControl">
-                    <button type="button" id="managerNotificationsBtn" class="app-card border p-2.5 rounded-xl text-xs transition relative" onclick="toggleManagerNotifications()" aria-haspopup="true" aria-expanded="false" aria-controls="managerNotificationsMenu" aria-label="إشعارات المدير" title="الإشعارات">
+                    <button type="button" id="managerNotificationsBtn" class="app-card border p-2.5 rounded-xl text-xs transition relative" data-on="click" data-action="toggleManagerNotifications" aria-haspopup="true" aria-expanded="false" aria-controls="managerNotificationsMenu" aria-label="إشعارات المدير" title="الإشعارات">
                         <i class="fa-solid fa-bell text-sm"></i>
                         <span id="managerNotificationsBadge" class="manager-notifications-badge hidden" aria-hidden="true"></span>
                     </button>
                     <div class="manager-notifications-menu app-card border hidden" id="managerNotificationsMenu" role="group" aria-label="إشعارات المدير"></div>
                 </div>
-                <button id="signupAdminBtn" type="button" onclick="openSignupRequests()" aria-label="طلبات التسجيل" class="app-card border p-2.5 rounded-xl text-xs transition hidden" title="طلبات التسجيل"><i class="fa-solid fa-user-clock text-sm"></i></button>
-                <button id="quickThemeBtn" type="button" onclick="toggleQuickTheme()" aria-label="الوضع الليلي / النهاري" title="الوضع الليلي / النهاري" data-mode="dark" class="quick-theme-btn app-card border p-2.5 rounded-xl text-xs transition"><i id="quickThemeIcon" class="fa-solid fa-sun text-sm" aria-hidden="true"></i></button>
-                <button onclick="openSettingsModal()" aria-label="فتح الإعدادات" class="app-card border p-2.5 rounded-xl text-xs transition" title="الإعدادات"><i class="fa-solid fa-gear text-sm"></i></button>
-                <button id="accessSwitchBtn" onclick="lockCurrentSession()" aria-label="تبديل المستخدم أو قفل التطبيق" class="app-card border p-2.5 rounded-xl text-xs transition hidden" title="خروج / تبديل المستخدم"><i class="fa-solid fa-right-from-bracket text-sm"></i></button>
+                <button id="signupAdminBtn" type="button" data-on="click" data-action="openSignupRequests" aria-label="طلبات التسجيل" class="app-card border p-2.5 rounded-xl text-xs transition hidden" title="طلبات التسجيل"><i class="fa-solid fa-user-clock text-sm"></i></button>
+                <button id="quickThemeBtn" type="button" data-on="click" data-action="toggleQuickTheme" aria-label="الوضع الليلي / النهاري" title="الوضع الليلي / النهاري" data-mode="dark" class="quick-theme-btn app-card border p-2.5 rounded-xl text-xs transition"><i id="quickThemeIcon" class="fa-solid fa-sun text-sm" aria-hidden="true"></i></button>
+                <button data-on="click" data-action="openSettingsModal" aria-label="فتح الإعدادات" class="app-card border p-2.5 rounded-xl text-xs transition" title="الإعدادات"><i class="fa-solid fa-gear text-sm"></i></button>
+                <button id="accessSwitchBtn" data-on="click" data-action="lockCurrentSession" aria-label="تبديل المستخدم أو قفل التطبيق" class="app-card border p-2.5 rounded-xl text-xs transition hidden" title="خروج / تبديل المستخدم"><i class="fa-solid fa-right-from-bracket text-sm"></i></button>
             </div>
         </div>
     </header>

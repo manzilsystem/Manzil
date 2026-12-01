@@ -106,23 +106,23 @@ test('a late selected month can be settled first without changing the building p
 });
 
 test('the income form exposes sorted apartment choices, a resident summary and an explicit month grid', () => {
-    assert.match(html, /id="incomeResident"[^>]*onchange="handleIncomeResidentChange\(\)"/);
+    assert.match(html, /id="incomeResident"[^>]*data-on="change" data-action="handleIncomeResidentChange"/);
     assert.match(html, /id="incomeResidentSummary"/);
     assert.match(html, /id="incomeMonthsWrap"/);
     assert.match(html, /id="incomeMonthsGrid" role="group"/);
     assert.match(html, /id="incomeMonthsSummary"/);
-    assert.match(html, /<input type="month" id="incomeMonthPicker"[^>]*onchange="handleIncomeMonthPickerChange\(\)"/);
+    assert.match(html, /<input type="month" id="incomeMonthPicker"[^>]*data-on="change" data-action="handleIncomeMonthPickerChange"/);
     assert.match(html, /id="incomeMonthPickerHint"[^>]*aria-live="polite"/);
-    assert.match(html, /applyIncomeMonthQuickAction\('arrears'\)/);
-    assert.match(html, /applyIncomeMonthQuickAction\('current'\)/);
-    assert.match(html, /applyIncomeMonthQuickAction\('two'\)/);
-    assert.match(html, /applyIncomeMonthQuickAction\('three'\)/);
-    assert.match(html, /applyIncomeMonthQuickAction\('clear'\)/);
-    assert.match(html, /id="incomeAmount"[^>]*oninput="handleIncomeAmountInput\(\)"/);
-    assert.match(html, /id="incomeNotes"[^>]*oninput="previewIncomeAllocation\(\)"/);
-    assert.match(html, /setIncomeNoteSuggestion\('سداد متأخرات'\)/);
+    assert.match(html, /data-action="applyIncomeMonthQuickAction" data-args='\["arrears"\]'/);
+    assert.match(html, /data-action="applyIncomeMonthQuickAction" data-args='\["current"\]'/);
+    assert.match(html, /data-action="applyIncomeMonthQuickAction" data-args='\["two"\]'/);
+    assert.match(html, /data-action="applyIncomeMonthQuickAction" data-args='\["three"\]'/);
+    assert.match(html, /data-action="applyIncomeMonthQuickAction" data-args='\["clear"\]'/);
+    assert.match(html, /id="incomeAmount"[^>]*data-on="input" data-action="handleIncomeAmountInput"/);
+    assert.match(html, /id="incomeNotes"[^>]*data-on="input" data-action="previewIncomeAllocation"/);
+    assert.match(html, /data-action="setIncomeNoteSuggestion" data-args='\["سداد متأخرات"\]'/);
     assert.match(html, /id="incomeReceiptModal"/);
-    assert.match(html, /id="incomeMonth"[^>]*onchange="previewIncomeAllocation\(\)"/);
+    assert.match(html, /id="incomeMonth"[^>]*data-on="change" data-action="previewIncomeAllocation"/);
     assert.doesNotMatch(html, /incomeAllocationMode/);
     assert.doesNotMatch(html, /incomeAllocationPolicyHelp/);
     assert.doesNotMatch(html, /incomeCustomMonthWrap/);
@@ -183,7 +183,7 @@ function loadReceiptImageApi() {
 }
 
 test('manager receipt modal exposes a guarded high-quality image export button', () => {
-    assert.match(html, /id="incomeReceiptImageBtn"[^>]*onclick="exportActiveIncomeReceiptImage\(\)"/);
+    assert.match(html, /id="incomeReceiptImageBtn"[^>]*data-on="click" data-action="exportActiveIncomeReceiptImage"/);
     assert.match(accessSource, /async function exportActiveIncomeReceiptImage\(\)[\s\S]*?requireManager\(\)/);
     assert.match(accessSource, /receipt_image_generation_failed/);
     assert.match(accessSource, /incomeReceiptImageBtn[^]*?button\.disabled = true/);
@@ -227,7 +227,7 @@ test('receipt image plan exposes header, body and footer with the receipt totals
 
 test('each income note chip has a short helper line', () => {
     for (const label of ['سداد متأخرات', 'دفعة مقدمة', 'تسوية حساب', 'إيصال بدل فاقد']) {
-        const re = new RegExp(`setIncomeNoteSuggestion\\('${label}'\\)[^\\n]*</button>\\s*<p class="income-chip-help [^"]*">[^<]{6,}</p>`);
+        const re = new RegExp(`data-action="setIncomeNoteSuggestion" data-args='\\["${label}"\\]'[^\\n]*</button>\\s*<p class="income-chip-help [^"]*">[^<]{6,}</p>`);
         assert.match(html, re, label);
     }
 });

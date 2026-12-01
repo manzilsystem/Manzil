@@ -39,6 +39,11 @@ test('print paper size follows the A4/A5 picker and the period report starts on 
     };
     const a4 = await pageBox();
     expect([a4.w, a4.h]).toEqual([595, 842]);
+    // The real picker must pass its value (not the element) through the delegated dispatcher.
+    await page.locator('#printPaperSelect').selectOption('A5', { force: true });
+    expect(await page.evaluate(() => getPrintPaper())).toBe('A5');
+    await page.locator('#printPaperSelect').selectOption('A4', { force: true });
+    expect(await page.evaluate(() => getPrintPaper())).toBe('A4');
     await page.evaluate(() => setPrintPaper('A5'));
     const a5 = await pageBox();
     expect([a5.w, a5.h]).toEqual([420, 595]);

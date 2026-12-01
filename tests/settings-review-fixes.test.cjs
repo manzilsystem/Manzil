@@ -36,7 +36,7 @@ test('restore-default buttons clear the textarea so null is saved', () => {
 });
 
 test('reminder chips include {days} and the reminder strings use formal Arabic', () => {
-    assert.match(modals, /insertReminderVariable\('\{days\}'\)/);
+    assert.match(modals, /data-action="insertReminderVariable" data-args='\["\{days\}"\]'/);
     assert.doesNotMatch(modals, /بيفتح قايمة|مفيش أي رسالة بتتبعت/);
     assert.doesNotMatch(settings, /لازم يكون رقم صحيح/);
 });

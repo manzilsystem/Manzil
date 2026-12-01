@@ -91,13 +91,13 @@ function loadReports(options = {}) {
 }
 
 test('adjustments report is wired as a report tab with filters and gated outputs', () => {
-    assert.match(html, /data-report-nav="adjustments"[^>]*aria-controls="adjustmentsReportCard"[^>]*onclick="switchReportTab\('adjustments'\)"/);
+    assert.match(html, /data-report-nav="adjustments"[^>]*aria-controls="adjustmentsReportCard"[^>]*data-on="click" data-action="switchReportTab" data-args='\["adjustments"\]'/);
     assert.match(html, /id="adjustmentsReportCard"/);
     [['adjustmentsReportFrom', 'invalidateAdjustmentsReportPreview'], ['adjustmentsReportTo', 'invalidateAdjustmentsReportPreview'], ['adjustmentsReportResident', 'invalidateAdjustmentsReportPreview'], ['adjustmentsReportKind', 'invalidateAdjustmentsReportPreview']].forEach(([id, handler]) => {
-        assert.match(html, new RegExp(`id="${id}"[^>]*onchange="${handler}\\(\\)"`), id + ' must invalidate the preview');
+        assert.match(html, new RegExp(`id="${id}"[^>]*data-on="change" data-action="${handler}"`), id + ' must invalidate the preview');
     });
-    assert.match(html, /id="adjustmentsReportPrintBtn"[^>]*onclick="printAdjustmentsReport\(\)"[^>]*disabled/);
-    assert.match(html, /id="adjustmentsReportExportBtn"[^>]*onclick="exportAdjustmentsReportCsv\(\)"[^>]*disabled/);
+    assert.match(html, /id="adjustmentsReportPrintBtn"[^>]*data-on="click" data-action="printAdjustmentsReport"[^>]*disabled/);
+    assert.match(html, /id="adjustmentsReportExportBtn"[^>]*data-on="click" data-action="exportAdjustmentsReportCsv"[^>]*disabled/);
     assert.match(render, /populateAdjustmentsReportFilters\(months, current\)/);
     assert.match(render, /invalidateAdjustmentsReportIfStale\(\)/);
     assert.match(css, /body\.print-adjustments #tab-reports > :not\(#adjustmentsReportCard\)/);
