@@ -382,9 +382,12 @@ function assistantAllowedHtmlAttribute(name, value) {
     if (key === 'href') return /^(?:https?:\/\/|tel:|mailto:|#)/i.test(val);
     if (key === 'src') return /^(?:\.\/)?icons\/[\w-]+\.(?:png|webp)(?:\?v=[0-9a-f]+)?$/i.test(val);
     if (key === 'style') return /^\s*height:\s*\d{1,3}px;?\s*$/.test(val);
-    if (key === 'onclick') {
-        return /^assistantVoicePlayNote\('note-\d+'\)$/.test(val) || val === 'assistantVoiceSpeakLast()' || val === 'assistantShareArrearsWhatsApp()';
-    }
+    // Inline handlers are never allowed. The three controls the assistant itself renders are reached through
+    // the data-action dispatcher, and only these exact action names and argument shapes pass.
+    if (key === 'data-on') return val === 'click';
+    if (key === 'data-action') return ['assistantVoicePlayNote', 'assistantVoiceSpeakLast', 'assistantShareArrearsWhatsApp'].includes(val);
+    if (key === 'data-args') return /^\["note-\d+"\]$/.test(val);
+    if (key === 'data-pass') return false;
     if (key.startsWith('data-')) return /^[\w\-]*$/.test(val);
     return false;
 }
@@ -424,12 +427,24 @@ function isSafeAssistantHtml(html) {
     return true;
 }
 
+// Chats saved while the assistant controls still used inline handlers: map exactly those three strings to the
+// dispatcher form. This only ever runs on assistant-authored markup. A user's own words are never rewritten,
+// even when they happen to contain one of these exact strings.
+function assistantLegacyHandlerHtml(html) {
+    return String(html || '')
+        .replace(/\sonclick="assistantShareArrearsWhatsApp\(\)"/g, ' data-on="click" data-action="assistantShareArrearsWhatsApp"')
+        .replace(/\sonclick="assistantVoiceSpeakLast\(\)"/g, ' data-on="click" data-action="assistantVoiceSpeakLast"')
+        .replace(/\sonclick="assistantVoicePlayNote\('(note-\d+)'\)"/g, ' data-on="click" data-action="assistantVoicePlayNote" data-args=\'["$1"]\'');
+}
+
 // Live bubbles may contain review/play buttons. Those handlers are bound to
 // in-memory drafts or blob URLs, so they must not survive into stored history.
 // Keep the readable part of the message instead of dropping it altogether.
-function assistantStorableHtml(html) {
-    // Chats saved before the avatars moved to WebP still name the old PNG files.
-    const value = String(html || '').replace(/(icons\/assistant-abbah(?:-full)?)\.png/g, '$1.webp');
+function assistantStorableHtml(html, role = 'bot') {
+    // Assistant markup saved before the avatars moved to WebP still names the old PNG files.
+    const value = role === 'user'
+        ? String(html || '')
+        : assistantLegacyHandlerHtml(html).replace(/(icons\/assistant-abbah(?:-full)?)\.png/g, '$1.webp');
     if (isSafeAssistantHtml(value)) return value;
     const hadReviewButtons = /class=["'][^"']*assistant-action-(?:confirm|cancel)/i.test(value);
     let neutralized = value.replace(/<\s*button\b[^>]*>[\s\S]*?<\s*\/\s*button\s*>/gi, '');
@@ -445,7 +460,7 @@ function restoreAssistantSession() {
     assistantChat = Array.isArray(stored)
         ? stored.filter(item => item && (item.role === 'user' || item.role === 'bot')
             && typeof item.html === 'string')
-            .map(item => ({ role: item.role, html: assistantStorableHtml(item.html) }))
+            .map(item => ({ role: item.role, html: assistantStorableHtml(item.html, item.role) }))
             .filter(item => item.html)
             .slice(-ASSISTANT_HISTORY_LIMIT)
         : [];
@@ -1572,8 +1587,8 @@ function buildAssistantResidentEntryPreview(entry) {
         html: `<div class="assistant-action-preview"><p class="assistant-notice-preview">${lines.map(assistantEscape).join('<br>')}</p>
             <p class="assistant-note">لن تُسجل البيانات الآن. افتح نموذج الشقة الرسمي لمراجعتها وإكمال أي حقول ناقصة، ثم اضغط «تأكيد الحفظ» داخله.</p>
             <div class="assistant-action-buttons" role="group" aria-label="مراجعة بيانات الشقة">
-                <button type="button" class="assistant-action-confirm" onclick="openAssistantResidentEntry()">فتح النموذج الرسمي</button>
-                <button type="button" class="assistant-action-cancel" onclick="cancelAssistantResidentEntry()">إلغاء</button>
+                <button type="button" class="assistant-action-confirm" data-on="click" data-action="openAssistantResidentEntry">فتح النموذج الرسمي</button>
+                <button type="button" class="assistant-action-cancel" data-on="click" data-action="cancelAssistantResidentEntry">إلغاء</button>
             </div></div>`
     };
 }
@@ -1641,8 +1656,8 @@ function buildAssistantMutationPreview(mutation) {
         html: `<div class="assistant-action-preview"><p class="assistant-notice-preview">${assistantEscape(assistantMutationRecordLabel(assistantMutationDraft))}</p>
             <p class="assistant-note">${deleting ? 'لن يُحذف السجل إلا بعد ضغط «تأكيد الحذف» هنا، وسيُسجل الحذف في سجل العمليات. قد تمنع ضوابط النظام حذف السجلات المرتبطة.' : 'لم تتغير البيانات. افتح النموذج الرسمي وراجع الحقول ثم أكد الحفظ من داخله؛ سيُسجل التعديل في سجل العمليات.'}</p>
             <div class="assistant-action-buttons" role="group" aria-label="مراجعة التغيير الإداري">
-                <button type="button" class="assistant-action-confirm" onclick="${deleting ? 'confirmAssistantMutationDelete' : 'openAssistantMutationEdit'}()">${deleting ? 'تأكيد الحذف' : 'فتح نموذج التعديل'}</button>
-                <button type="button" class="assistant-action-cancel" onclick="cancelAssistantMutation()">إلغاء</button>
+                <button type="button" class="assistant-action-confirm" data-on="click" data-action="${deleting ? 'confirmAssistantMutationDelete' : 'openAssistantMutationEdit'}">${deleting ? 'تأكيد الحذف' : 'فتح نموذج التعديل'}</button>
+                <button type="button" class="assistant-action-cancel" data-on="click" data-action="cancelAssistantMutation">إلغاء</button>
             </div></div>`
     };
 }
@@ -2574,7 +2589,7 @@ function buildAssistantArrearsAnswer() {
     }
     html += assistantNote('المتأخرات محسوبة من الاشتراكات المستحقة بعد خصم المدفوع والإعفاءات، وليس من إجمالي المصروفات.');
     if (snapshot.residents.length && assistantCanWrite()) {
-        html += '<div class="assistant-action-buttons" role="group" aria-label="مشاركة ملخص المتأخرات"><button type="button" class="assistant-action-confirm" onclick="assistantShareArrearsWhatsApp()"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> ابعت الملخص على واتساب</button></div>';
+        html += '<div class="assistant-action-buttons" role="group" aria-label="مشاركة ملخص المتأخرات"><button type="button" class="assistant-action-confirm" data-on="click" data-action="assistantShareArrearsWhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> ابعت الملخص على واتساب</button></div>';
     }
     return { id: 'arrears', title, html };
 }
@@ -4128,7 +4143,7 @@ function renderAssistantMessage(role, html) {
 }
 
 function appendAssistantMessage(role, html, plainText = null, metadata = {}) {
-    const storedHtml = assistantStorableHtml(html);
+    const storedHtml = assistantStorableHtml(html, role);
     assistantChat.push({ role, html: storedHtml });
     persistAssistantChat();
     if (plainText !== null || role === 'bot') {

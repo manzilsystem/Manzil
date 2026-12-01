@@ -222,7 +222,7 @@ function assistantVoiceNoteHtml(text, durationMs, url) {
     const seconds = Math.max(1, Math.round(durationMs / 1000));
     const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
     return `<div class="assistant-voice-note" data-voice-note="${id}">`
-        + `<button type="button" class="assistant-voice-play" onclick="assistantVoicePlayNote('${id}')" aria-label="تشغيل الرسالة الصوتية"><i class="fa-solid fa-play" aria-hidden="true"></i></button>`
+        + `<button type="button" class="assistant-voice-play" data-on="click" data-action="assistantVoicePlayNote" data-args='["${id}"]' aria-label="تشغيل الرسالة الصوتية"><i class="fa-solid fa-play" aria-hidden="true"></i></button>`
         + `<span class="assistant-voice-wave" aria-hidden="true">${assistantVoiceWaveHtml(text)}</span>`
         + `<span class="assistant-voice-duration" dir="ltr">${clock}</span>`
         + `</div><p class="assistant-voice-transcript">${assistantVoiceEscape(text)}</p>`;
@@ -371,7 +371,8 @@ function assistantVoiceOnBotReply(answer, element) {
         const replay = document.createElement('button');
         replay.type = 'button';
         replay.className = 'assistant-voice-replay';
-        replay.setAttribute('onclick', 'assistantVoiceSpeakLast()');
+        replay.setAttribute('data-on', 'click');
+        replay.setAttribute('data-action', 'assistantVoiceSpeakLast');
         replay.setAttribute('aria-label', 'اسمع رد عم عبده');
         replay.innerHTML = '<i class="fa-solid fa-volume-high" aria-hidden="true"></i>';
         const meta = bubble.querySelector('.assistant-message-meta');

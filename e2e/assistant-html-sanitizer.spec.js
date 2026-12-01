@@ -29,8 +29,17 @@ test('hostile stored assistant html is neutralized and never runs', async ({ pag
         }
         window.__xss = 0;
         const clean = assistantStorableHtml('<p class="assistant-note">مرحبا</p><img src="./icons/assistant-abbah.webp" alt="عم عبده">');
-        return { res, cleanKept: clean.includes('assistant-note') && clean.includes('<img') };
+        // A user's own words are stored untouched, even when they contain one of the legacy handler strings.
+        const userText = 'onclick="assistantVoiceSpeakLast()" و onclick="assistantShareArrearsWhatsApp()"';
+        const userHtml = formatAssistantUserText(userText);
+        const userStored = assistantStorableHtml(userHtml, 'user');
+        return {
+            res,
+            cleanKept: clean.includes('assistant-note') && clean.includes('<img'),
+            userRoundTrip: { same: userStored === userHtml, hasTypedWords: userStored.includes('assistantVoiceSpeakLast()'), hasAction: userStored.includes('data-action') }
+        };
     });
     for (const [name, r] of Object.entries(out.res)) expect(r, name).toEqual({ xss: 0, handlers: 0, scripts: 0, jsHref: 0 });
     expect(out.cleanKept).toBe(true);
+    expect(out.userRoundTrip).toEqual({ same: true, hasTypedWords: true, hasAction: false });
 });
