@@ -1,0 +1,201 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+process.env.TZ = 'UTC';
+const root = path.join(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const stateSource = read('js/state.js');
+const crudSource = read('js/crud.js');
+const supabaseSource = read('js/supabase.js');
+const renderSource = read('js/render.js');
+const reportsSource = read('js/reports.js');
+const modals = read('src/partials/modals.html');
+const migration = read('supabase/migrations/20261202000000_resident_billing_status.sql');
+const fixedNow = new Date('2024-05-15T12:00:00.000Z');
+
+class FixedDate extends Date {
+    constructor(...args) { super(...(args.length ? args : [fixedNow])); }
+    static now() { return fixedNow.getTime(); }
+}
+
+function loadState() {
+    return vm.runInNewContext(
+        `${stateSource}\n({ state, normalizeBillingStatus, isResidentSuspendedInMonth, getResidentCurrentBillingState,
+            getSubscriptionAmountForMonth, getMonthlyDueAmountForMonth, calculateCumulativeDebt, residentBillingStatusNote, monthKeyToLabel,
+            setRole: role => { currentUserRole = role; } })`,
+        { Date: FixedDate },
+        { filename: 'resident-billing-status.js' }
+    );
+}
+
+function resident(overrides = {}) {
+    return {
+        id: 'r1', name: 'ساكن', apartmentNumber: '101', monthlyAmount: 100,
+        createdAt: '2024-01-01T00:00:00.000Z',
+        subscriptionRates: [{ effectiveMonth: '2024-01-01', monthlyAmount: 100 }],
+        ...overrides
+    };
+}
+
+const suspended = (since, review, extra = {}) => ({ status: 'suspended', sinceMonth: since, reviewMonth: review, reason: 'vacant', note: '', ...extra });
+
+test('a suspension needs a review month after its start; paused/exempt names are gone', () => {
+    const app = loadState();
+    assert.equal(app.normalizeBillingStatus({ status: 'suspended', sinceMonth: '2024-02-01' }), null);
+    assert.equal(app.normalizeBillingStatus(suspended('2024-02-01', '2024-02-01')), null);
+    assert.equal(app.normalizeBillingStatus({ status: 'active', sinceMonth: '2024-02-01', reviewMonth: '2024-05-01' }), null);
+    assert.equal(app.normalizeBillingStatus({ status: 'exempt', sinceMonth: '2024-02-01', reviewMonth: '2024-05-01' }), null);
+    assert.equal(app.normalizeBillingStatus({ status: 'paused', sinceMonth: '2024-02-01', reviewMonth: '2024-05-01' }), null);
+    assert.deepEqual(JSON.parse(JSON.stringify(app.normalizeBillingStatus({
+        status: 'suspended', sinceMonth: '2024-02', reviewMonth: '2024-08', reason: 'bogus', note: '  سفر  '
+    }))), { status: 'suspended', sinceMonth: '2024-02-01', reviewMonth: '2024-08-01', reason: 'other', note: 'سفر' });
+});
+
+test('suspended months cost nothing and the apartment returns by itself in the review month', () => {
+    const app = loadState();
+    const apt = resident({ billingStatus: suspended('2024-02-01', '2024-08-01', { reason: 'dispute' }) });
+    assert.equal(app.isResidentSuspendedInMonth(apt, '2024-01-01'), false);
+    assert.equal(app.isResidentSuspendedInMonth(apt, '2024-02-01'), true);
+    assert.equal(app.isResidentSuspendedInMonth(apt, '2024-07-01'), true);
+    assert.equal(app.isResidentSuspendedInMonth(apt, '2024-08-01'), false);
+    assert.equal(app.getSubscriptionAmountForMonth(apt, 'يناير 2024'), 100);
+    assert.equal(app.getSubscriptionAmountForMonth(apt, 'مارس 2024'), 0);
+    assert.equal(app.getSubscriptionAmountForMonth(apt, 'أغسطس 2024'), 100);
+    assert.equal(app.getResidentCurrentBillingState(apt), 'suspended');
+    app.setRole('manager');
+    assert.equal(app.residentBillingStatusNote(apt), 'معلّقة حتى أغسطس 2024 · خلاف');
+    app.setRole('owner');
+    assert.equal(app.residentBillingStatusNote(apt), 'معلّقة حتى أغسطس 2024', 'an owner never sees the reason');
+    app.setRole('manager');
+
+    const returned = resident({ billingStatus: suspended('2024-02-01', '2024-05-01') });
+    assert.equal(app.getResidentCurrentBillingState(returned), 'active');
+    assert.equal(app.residentBillingStatusNote(returned), '');
+    const notStarted = resident({ billingStatus: suspended('2024-07-01', '2024-09-01') });
+    assert.equal(app.getResidentCurrentBillingState(notStarted), 'active');
+});
+
+test('suspension stops new dues only: unpaid months from before it stay in arrears', () => {
+    const app = loadState();
+    // Now is May 15 2024. Suspended Feb 1 to Aug 1: January stays owed, Feb-May owe nothing.
+    app.state.residents = [resident({ billingStatus: suspended('2024-02-01', '2024-08-01') })];
+    const debt = app.calculateCumulativeDebt('r1');
+    assert.equal(debt.count, 1);
+    assert.equal(debt.totalDebt, 100);
+    assert.deepEqual(Array.from(debt.unpaidMonths), ['يناير 2024']);
+});
+
+test('a settlement inside the suspended window does not bring a due back', () => {
+    const app = loadState();
+    const apt = resident({ billingStatus: suspended('2024-02-01', '2024-08-01') });
+    app.state.residents = [apt];
+    app.state.adjustments = [{ id: 'a1', residentId: 'r1', kind: 'settlement', effectiveMonth: '2024-03-01', amount: 250 }];
+    assert.equal(app.getMonthlyDueAmountForMonth(apt, 'مارس 2024'), 0);
+    assert.equal(app.getMonthlyDueAmountForMonth(apt, 'يناير 2024'), 100);
+});
+
+test('after the review month only the suspended months stay free', () => {
+    const app = loadState();
+    // Suspended Feb-Mar, back from April: January, April and May are owed (now is May 15).
+    app.state.residents = [resident({ billingStatus: suspended('2024-02-01', '2024-04-01') })];
+    const debt = app.calculateCumulativeDebt('r1');
+    assert.equal(debt.unpaidMonths.length, 3);
+    assert.equal(debt.totalDebt, 300);
+});
+
+test('an active apartment is unchanged', () => {
+    const app = loadState();
+    app.state.residents = [resident()];
+    assert.equal(app.calculateCumulativeDebt('r1').count, 5);
+    assert.equal(app.getResidentCurrentBillingState(resident()), 'active');
+});
+
+test('reports skip a suspended month', () => {
+    assert.match(reportsSource, /isResidentSuspendedInMonth\(resident, monthKey\)\) return false;/);
+});
+
+function loadNeedsStart() {
+    const match = crudSource.match(/function residentHasBillingStart[\s\S]*?function residentNeedsBillingStartForPrice[\s\S]*?\n}\n/);
+    assert.ok(match, 'residentNeedsBillingStartForPrice exists');
+    return vm.runInNewContext(`${match[0]}; residentNeedsBillingStartForPrice`, {
+        getSubscriptionAmountForMonthKey: (r, key) => (r.rates || {})[key] ?? 0
+    });
+}
+
+test('a price above zero is refused whenever the apartment has no billing start', () => {
+    const needs = loadNeedsStart();
+    assert.equal(needs({ rates: {} }, '2027-01', 500), true);
+    assert.equal(needs({ rates: {}, billingStartMonth: '2027-01-01' }, '2027-01', 500), false);
+    assert.equal(needs({ rates: {} }, '2027-01', 0), false);
+    assert.equal(needs({ rates: { '2027-01': 200 } }, '2027-01', 500), true);
+    assert.equal(needs({ rates: { '2027-01': 200 } , billingStartMonth: '2026-05-01'}, '2027-01', 500), false);
+});
+
+test('the rate form and the apartment edit form ask for the start month; the bulk price sheet is gone', () => {
+    assert.match(crudSource, /residentNeedsBillingStartForPrice\(resident, effectiveMonth, monthlyAmount\)/);
+    assert.match(crudSource, /residentNeedsBillingStartForPrice\(r, getLocalMonthKey\(\), monthlyAmount\)/);
+    assert.match(crudSource, /if \(!billingStartValue && monthlyAmount > 0\)/);
+    assert.doesNotMatch(crudSource + modals, /PriceSheet/);
+    assert.match(modals, /id="subscriptionRateBillingStart"/);
+});
+
+test('status is stored beside the apartment and written only through its RPC', () => {
+    assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.resident_billing_status\b/);
+    // Reason and note live in their own manager-only table; the owner-readable table has neither column.
+    const mainTable = migration.slice(migration.indexOf('CREATE TABLE IF NOT EXISTS public.resident_billing_status ('), migration.indexOf('CREATE TABLE IF NOT EXISTS public.resident_billing_status_details'));
+    assert.doesNotMatch(mainTable.split('ALTER TABLE')[0], /reason|note/);
+    assert.match(migration, /resident_billing_status_details_manager_read[\s\S]{0,200}USING \(private\.is_building_manager\(building_id\)\);/);
+    assert.doesNotMatch(supabaseSource.slice(supabaseSource.indexOf("from('resident_billing_status')"), supabaseSource.indexOf("from('resident_billing_status')") + 140), /reason|note/);
+    assert.match(supabaseSource, /residentBillingStatusDetailsQuery = isManager/);
+    assert.match(migration, /CHECK \(status = 'suspended'\)/);
+    assert.match(migration, /REVOKE ALL ON TABLE public\.resident_billing_status FROM PUBLIC, anon, authenticated;\s*GRANT SELECT/);
+    assert.match(migration, /'manager_only'/);
+    assert.match(migration, /REVOKE ALL ON FUNCTION public\.set_resident_billing_status\(uuid, uuid, text, date, date, text, text\) FROM PUBLIC, anon;/);
+    assert.match(supabaseSource, /rpc\('set_resident_billing_status'/);
+    assert.match(migration, /'vacant', 'dispute', 'temporary_waiver', 'other'/);
+    assert.match(migration, /length\(note\) <= 500/);
+    assert.doesNotMatch(supabaseSource, /from\('resident_billing_status'\)[\s\S]{0,120}\.(insert|update|upsert|delete)\(/);
+    assert.match(supabaseSource, /isMissingBillingStatusTable/);
+});
+
+test('the apartments list shows suspended apartments without payment or reminder buttons', () => {
+    assert.match(renderSource, /residentBillingStatusNote\(r\)/);
+    assert.match(renderSource, /key: 'suspended', label: 'معلّقة'/);
+    assert.match(modals, /id="residentSuspendModal"/);
+    for (const label of ['فاضية', 'خلاف', 'إعفاء مؤقت', 'أخرى']) assert.ok(modals.includes('>' + label + '</option>'), label);
+    assert.match(modals, /id="residentSuspendNote"/);
+    assert.doesNotMatch(modals + renderSource + crudSource, /معفاة|موقوفة مؤقتًا/);
+});
+
+test('the arrears nudge migration skips suspended apartments and only touches an installed nudge', () => {
+    const nudge = read('supabase/migrations/20261202000100_arrears_nudge_skip_suspended.sql');
+    assert.match(nudge, /to_regprocedure\('private\.queue_arrears_reminder_nudges\(\)'\) is null/);
+    assert.match(nudge, /not exists \(\s+select 1\s+from public\.resident_billing_status suspended\s+where suspended\.resident_id = r\.id/);
+    assert.match(nudge, /suspended\.since_month <= v_month_start\s+and v_month_start < suspended\.review_month/);
+    assert.doesNotMatch(nudge, /cron\.schedule|add column/i);
+    assert.equal(fs.existsSync(path.join(root, 'supabase', 'manual', '20261202_arrears_nudge_skip_suspended.sql')), false);
+});
+
+test('the billing-start guard suggests the current month and says it is asked once', () => {
+    assert.match(crudSource, /function suggestResidentBillingStart\(\)[\s\S]{0,300}input\.value = getLocalMonthKey\(\)/);
+    assert.match(crudSource, /مطلوب مرة واحدة بس للشقة دي/);
+    assert.equal((crudSource.match(/suggestResidentBillingStart\(\);/g) || []).length, 2);
+});
+
+test('automatic reminder views skip suspended apartments while the card keeps a manual reminder for old arrears', () => {
+    const notices = read('js/notices.js');
+    assert.match(notices, /function getAutomaticArrearsReminderReport\(\)[\s\S]{0,400}isResidentBillingSuspendedNow\(item\.resident\)/);
+    assert.match(notices, /const report = getAutomaticArrearsReminderReport\(\);\s+const scoped/);
+    assert.match(notices, /currentUserRole === 'manager' \? getAutomaticArrearsReminderReport\(\)/);
+    assert.match(renderSource, /d\.count > 0 && r\.phone \? `<button[^`]*data-action="sendWhatsAppReminder"/);
+    assert.match(read('js/assistant.js'), /getAutomaticArrearsReminderReport/);
+});
+
+test('the migration drops reason and note from the owner-readable table before the details table exists', () => {
+    const drop = migration.indexOf('ALTER TABLE public.resident_billing_status DROP COLUMN IF EXISTS reason;');
+    assert.ok(drop > 0 && migration.indexOf('DROP COLUMN IF EXISTS note;') > drop);
+    assert.ok(drop < migration.indexOf('CREATE TABLE IF NOT EXISTS public.resident_billing_status_details ('));
+});

@@ -545,13 +545,24 @@ function setArrearsReminderFilter(filter) {
     renderArrearsReminderRows();
 }
 
+/**
+ * Apartments for the automatic reminder views (the reminders list and the dashboard card): the arrears report
+ * without suspended («معلّقة») apartments, even when they still owe from before the suspension.
+ * The manager can still send one by hand from the apartment card.
+ */
+function getAutomaticArrearsReminderReport() {
+    const report = typeof buildArrearsReport === 'function' ? buildArrearsReport({}) : { residents: [] };
+    const suspended = item => typeof isResidentBillingSuspendedNow === 'function' && isResidentBillingSuspendedNow(item.resident);
+    return { ...report, residents: (report.residents || []).filter(item => !suspended(item)) };
+}
+
 function renderArrearsReminderRows() {
     renderArrearsReminderTonePicker();
     const host = document.getElementById('arrearsRemindersList');
     const summary = document.getElementById('arrearsRemindersSummary');
     if (!host) return;
     // One consolidated view: every late apartment, whatever the arrears report is filtered to on screen.
-    const report = typeof buildArrearsReport === 'function' ? buildArrearsReport({}) : { residents: [] };
+    const report = getAutomaticArrearsReminderReport();
     const scoped = (report.residents || []).filter(item => !arrearsReminderOnly || item.resident?.id === arrearsReminderOnly);
     const statusOf = item => getArrearsReminderStatus(item.resident?.id);
     const counts = {
@@ -624,7 +635,7 @@ function renderDashboardRemindersCard() {
     const card = document.getElementById('dashboardRemindersCard');
     if (!card) return;
     const text = document.getElementById('dashboardRemindersText');
-    const report = currentUserRole === 'manager' && typeof buildArrearsReport === 'function' ? buildArrearsReport({}) : { residents: [] };
+    const report = currentUserRole === 'manager' ? getAutomaticArrearsReminderReport() : { residents: [] };
     const everyone = report.residents || [];
     if (!everyone.length) { card.classList.add('hidden'); return; }
     const late = everyone.filter(item => cleanPhone(item.resident?.phone));

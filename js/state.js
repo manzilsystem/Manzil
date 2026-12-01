@@ -949,9 +949,54 @@ function getResidentBillingStartKey(resident) {
     return `${created.getFullYear()}-${String(created.getMonth() + 1).padStart(2, '0')}-01`;
 }
 
+// Apartment billing status: active (default) or suspended («معلّقة»). Months from the suspension
+// start up to (not including) the review month cost nothing; from the review month the apartment
+// is billed again by itself.
+const RESIDENT_SUSPEND_REASONS = { vacant: 'فاضية', dispute: 'خلاف', temporary_waiver: 'إعفاء مؤقت', other: 'أخرى' };
+
+function normalizeBillingStatus(value) {
+    if (!value || typeof value !== 'object' || value.status !== 'suspended') return null;
+    const sinceMonth = normalizeBillingStartMonth(value.sinceMonth);
+    const reviewMonth = normalizeBillingStartMonth(value.reviewMonth);
+    if (!sinceMonth || !reviewMonth || reviewMonth <= sinceMonth) return null;
+    const reason = Object.prototype.hasOwnProperty.call(RESIDENT_SUSPEND_REASONS, value.reason) ? value.reason : 'other';
+    const note = String(value.note || '').trim().slice(0, 500);
+    return { status: 'suspended', sinceMonth, reviewMonth, reason, note };
+}
+
+// monthKey is 'YYYY-MM-01'. True when that month is inside the apartment's suspension window.
+function isResidentSuspendedInMonth(resident, monthKey) {
+    const status = normalizeBillingStatus(resident?.billingStatus);
+    const key = normalizeBillingStartMonth(monthKey);
+    return Boolean(status && key && key >= status.sinceMonth && key < status.reviewMonth);
+}
+
+// Today's state: a suspended apartment is active again from its review month on.
+function getResidentCurrentBillingState(resident, now = appNow()) {
+    const status = normalizeBillingStatus(resident?.billingStatus);
+    if (!status) return 'active';
+    const date = now instanceof Date ? now : new Date(now);
+    const todayKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-01`;
+    return todayKey >= status.sinceMonth && todayKey < status.reviewMonth ? 'suspended' : 'active';
+}
+
+// Short line for cards and profiles, e.g. «معلّقة حتى يناير 2027 · فاضية».
+function residentBillingStatusNote(resident, now = appNow()) {
+    if (getResidentCurrentBillingState(resident, now) !== 'suspended') return '';
+    const status = normalizeBillingStatus(resident.billingStatus);
+    // The reason is manager-only; an owner's portal never gets it (see resident_billing_status_details).
+    const showReason = typeof currentUserRole === 'undefined' || currentUserRole === 'manager';
+    return `معلّقة حتى ${monthKeyToLabel(status.reviewMonth)}${showReason ? ` · ${RESIDENT_SUSPEND_REASONS[status.reason]}` : ''}`;
+}
+
+function isResidentBillingSuspendedNow(resident, now = appNow()) {
+    return getResidentCurrentBillingState(resident, now) === 'suspended';
+}
+
 function getSubscriptionAmountForMonth(resident, month) {
     if (!resident) return 0;
     const monthKey = monthLabelToKey(month);
+    if (monthKey && isResidentSuspendedInMonth(resident, monthKey)) return 0;
     const rates = Array.isArray(resident.subscriptionRates) ? resident.subscriptionRates : [];
     if (!monthKey || !rates.length) return Number(resident.monthlyAmount ?? state.defaultSubscription) || 0;
     const applicable = rates
@@ -1045,6 +1090,9 @@ function getSettlementRemainingAmount(adjustment, excludeIncomeId = '') {
 
 function getMonthlyDueAmountForMonth(resident, month) {
     if (!resident) return 0;
+    // A suspended month owes nothing, even when a settlement exists for it: suspension is checked first.
+    const suspendedKey = monthLabelToKey(month);
+    if (suspendedKey && isResidentSuspendedInMonth(resident, suspendedKey)) return 0;
     const settlement = getSettlementAdjustmentForMonth(resident.id, month);
     if (settlement) return Math.max(0, Number(settlement.amount) || 0);
     const due = Number(getSubscriptionAmountForMonth(resident, month)) || 0;
@@ -1085,14 +1133,15 @@ function getMonthOutstanding(resident, month) {
     return Math.max(0, dueCents - paidCents) / 100;
 }
 
-function calculateCumulativeDebt(residentId) {
+function calculateCumulativeDebt(residentId, now = appNow()) {
     const resident = state.residents.find(r => r.id === residentId);
     if (!resident) return { count: 0, totalDebt: 0, unpaidMonths: [], unpaidMonthDetails: [], daysOverdue: 0, oldestMonth: null };
     const startKey = getResidentBillingStartKey(resident);
     if (!startKey) return { count: 0, totalDebt: 0, unpaidMonths: [], unpaidMonthDetails: [], daysOverdue: 0, oldestMonth: null };
+    // Suspended months owe nothing (getMonthlyDueAmountForMonth returns 0 for them); unpaid months from before the
+    // suspension stay in arrears.
     const [startYear, startMonth] = startKey.split('-').map(Number);
     const cursor = new Date(startYear, startMonth - 1, 1);
-    const now = appNow();
     const allMonths = [];
     while (cursor <= now) { allMonths.push(`${monthsNames[cursor.getMonth()]} ${cursor.getFullYear()}`); cursor.setMonth(cursor.getMonth()+1); }
     const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -1257,7 +1306,7 @@ function getArrearsBucket(monthCount) {
     return '4 أشهر فأكثر';
 }
 
-function buildArrearsReport(filters = {}) {
+function buildArrearsReport(filters = {}, now = appNow()) {
     const residentId = String(filters.residentId || '');
     const fromKey = filters.fromMonth ? `${filters.fromMonth}-01` : '';
     const toKey = filters.toMonth ? `${filters.toMonth}-01` : '';
@@ -1277,7 +1326,7 @@ function buildArrearsReport(filters = {}) {
     const residents = state.residents
         .filter(resident => !residentId || resident.id === residentId)
         .map(resident => {
-            const debt = calculateCumulativeDebt(resident.id);
+            const debt = calculateCumulativeDebt(resident.id, now);
             const unpaidMonths = (debt.unpaidMonthDetails || [])
                 .map(item => ({
                     month: item.month,

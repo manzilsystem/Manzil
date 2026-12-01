@@ -838,6 +838,7 @@ function isResidentActiveInMonth(resident, monthKey) {
         ? getResidentBillingStartKey(resident)
         : null;
     if (!startKey) return true;
+    if (typeof isResidentSuspendedInMonth === 'function' && isResidentSuspendedInMonth(resident, monthKey)) return false;
     return startKey <= monthKey;
 }
 
@@ -1817,8 +1818,9 @@ async function exportLandlordReportPdf() {
         root = document.createElement('section');
         root.dir = 'rtl';
         root.lang = 'ar';
-        root.style.cssText = reportExportRootCss();
-        root.innerHTML = renderLandlordReportPdfHtml(landlordReportMonth, landlordReportPurposeFilter, landlordReportCashAccountFilter, landlordReportPaymentMethodFilter, landlordReportResidentFilter);
+        const landlordHtml = renderLandlordReportPdfHtml(landlordReportMonth, landlordReportPurposeFilter, landlordReportCashAccountFilter, landlordReportPaymentMethodFilter, landlordReportResidentFilter);
+        applyReportExportSheet(root, landlordHtml);
+        root.innerHTML = landlordHtml;
         mountReportExportRoot(root);
         flattenReportPdfColors(root);
 
@@ -4484,7 +4486,7 @@ function renderAdjustmentsReportPdfHtmlBody(report) {
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(summaryItems)),
         reportPdfSection('التوزيع حسب النوع', reportPdfTable(['النوع', 'عدد التسجيلات', 'المبلغ', 'النسبة'], kindRows)),
-        reportPdfSection('الأرقام الشهرية', reportPdfTable(['الشهر', 'عدد التسجيلات', 'المبلغ', 'نسبته من الفترة'], monthRows, ['الإجمالي', fmtNum(totals.count), money(totals.amountCents), totals.amountCents > 0 ? totals.amountCents > 0 ? '100%' : '—' : '—'])),
+        reportPdfSection('الأرقام الشهرية', reportPdfTable(['الشهر', 'عدد التسجيلات', 'المبلغ', 'نسبته من الفترة'], monthRows, ['الإجمالي', fmtNum(totals.count), money(totals.amountCents), totals.amountCents > 0 ? '100%' : '—'])),
         reportPdfSection('تفاصيل الإعفاءات والتخفيضات', reportPdfTable(['الشقة', 'المالك', 'النوع', 'الشهر', 'المبلغ', 'السبب'], detailRows)),
         '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">',
         'تقرير للقراءة فقط ولا يعدل أي بيانات. تُخصم الإعفاءات والتخفيضات من مستحق الشهر المسجل فيه الاستحقاق.',
@@ -4507,9 +4509,57 @@ function reportExportPaper() {
     return { key, ...(REPORT_PAPER_MM[key] || REPORT_PAPER_MM.A4) };
 }
 
-/** Inline style for the detached export sheet: content width = paper width minus margins. */
-function reportExportRootCss() {
+/** A5 reports with this many columns or more print on a landscape sheet; the font is never shrunk. */
+const REPORT_LANDSCAPE_MIN_COLUMNS = 7;
+
+/** Widest header row among the tables of a report (markup string or detached sheet). */
+function reportMaxTableColumns(source) {
+    let host = source;
+    if (typeof source === 'string') {
+        if (typeof document === 'undefined') return 0;
+        host = document.createElement('div');
+        host.innerHTML = source;
+    }
+    if (!host || typeof host.querySelectorAll !== 'function') return 0;
+    let max = 0;
+    Array.from(host.querySelectorAll('thead tr')).forEach(row => {
+        const count = Array.from(row.children).reduce((sum, cell) => sum + (Number(cell.getAttribute && cell.getAttribute('colspan')) || 1), 0);
+        if (count > max) max = count;
+    });
+    return max;
+}
+
+/**
+ * Paper for one report: the chosen size, turned landscape on A5 when the report has
+ * REPORT_LANDSCAPE_MIN_COLUMNS or more columns so no column is clipped. A4 stays portrait.
+ */
+function reportExportPaperFor(source) {
     const paper = reportExportPaper();
+    if (paper.key === 'A5' && reportMaxTableColumns(source) >= REPORT_LANDSCAPE_MIN_COLUMNS) {
+        return { key: paper.key, w: paper.h, h: paper.w, landscape: true };
+    }
+    return paper;
+}
+
+/** The paper a detached sheet was prepared for (see applyReportExportSheet). */
+function reportPaperForRoot(root) {
+    const paper = reportExportPaper();
+    if (root && root.dataset && root.dataset.reportLandscape === '1') return { key: paper.key, w: paper.h, h: paper.w, landscape: true };
+    return paper;
+}
+
+/** Style the detached sheet for its report and remember the orientation for the render step. */
+function applyReportExportSheet(root, markup) {
+    const paper = reportExportPaperFor(markup);
+    root.style.cssText = reportExportRootCss(paper);
+    if (paper.landscape) root.dataset.reportLandscape = '1';
+    else delete root.dataset.reportLandscape;
+    return paper;
+}
+
+/** Inline style for the detached export sheet: content width = paper width minus margins. */
+function reportExportRootCss(paperArg) {
+    const paper = paperArg || reportExportPaper();
     const width = paper.w - 2 * REPORT_EXPORT_MARGIN_MM + (paper.key === 'A4' ? 2 : 0);
     return 'width:' + width + 'mm;padding:' + REPORT_EXPORT_MARGIN_MM + 'mm;box-sizing:border-box;background:' + REPORT_PDF_PALETTE.surface + ';z-index:-1';
 }
@@ -4531,6 +4581,36 @@ function mountReportExportRoot(root) {
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         if ((node.nodeValue || '').length <= 28 && /[\u0600-\u06FF]/.test(node.nodeValue || '')) node.nodeValue = (node.nodeValue || '').replace(/ /g, '\u00a0');
     }
+    wrapClippedReportHeadCells(root);
+}
+
+/**
+ * A header cell of a fixed-layout table (the answer tiles) whose label no longer fits on one line
+ * is split in two lines at the space nearest its middle. Labels that fit are left untouched and
+ * the font size never changes.
+ * @param {HTMLElement} root
+ */
+function wrapClippedReportHeadCells(root) {
+    root.querySelectorAll('table').forEach(table => {
+        if (!table.style || table.style.tableLayout !== 'fixed') return;
+        table.querySelectorAll('th').forEach(cell => {
+            if (cell.scrollWidth <= cell.clientWidth + 1) return;
+            const node = Array.from(cell.childNodes).find(child => child.nodeType === 3 && /[\s\u00a0]/.test(child.nodeValue || ''));
+            if (!node) return;
+            const text = node.nodeValue || '';
+            const middle = text.length / 2;
+            let cut = -1;
+            for (let index = 0; index < text.length; index += 1) {
+                if (/[\s\u00a0]/.test(text[index]) && (cut < 0 || Math.abs(index - middle) < Math.abs(cut - middle))) cut = index;
+            }
+            if (cut < 0) return;
+            const holder = document.createDocumentFragment();
+            holder.appendChild(document.createTextNode(text.slice(0, cut)));
+            holder.appendChild(document.createElement('br'));
+            holder.appendChild(document.createTextNode(text.slice(cut + 1)));
+            node.replaceWith(holder);
+        });
+    });
 }
 
 /** @param {HTMLElement} root */
@@ -4753,7 +4833,7 @@ function flattenReportCloneColors(cloned) {
 }
 
 async function renderReportRootToPdfBlob(root, filename, paperOverride) {
-    const paper = paperOverride || reportExportPaper();
+    const paper = paperOverride || reportPaperForRoot(root);
     flattenReportPdfColors(root);
     await loadReportPdfFonts();
     paginateReportRoot(root, reportPdfPagePx(root, paper));
@@ -4763,15 +4843,16 @@ async function renderReportRootToPdfBlob(root, filename, paperOverride) {
         filename,
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: { scale: REPORT_PDF_CANVAS_SCALE, useCORS: true, backgroundColor: REPORT_PDF_PALETTE.surface, logging: false, onclone: flattenReportCloneColors },
-        jsPDF: { unit: 'mm', format: paper.key.toLowerCase(), orientation: 'portrait' },
+        jsPDF: reportExportJsPdfOptions(paper),
         pagebreak: { mode: ['css'] }
     }).from(root).toPdf().get('pdf').then(function (pdf) {
         drawReportPdfPageNumbers(pdf, paper, buildingName);
     }).outputPdf('blob');
 }
 
-function reportExportJsPdfOptions() {
-    return { unit: 'mm', format: reportExportPaper().key.toLowerCase(), orientation: 'portrait' };
+function reportExportJsPdfOptions(paperArg) {
+    const paper = paperArg || reportExportPaper();
+    return { unit: 'mm', format: paper.key.toLowerCase(), orientation: paper.landscape ? 'landscape' : 'portrait' };
 }
 
 /** Run an existing "export PDF" action but save page images (PNG) instead of a PDF. */
@@ -4833,7 +4914,7 @@ function downloadReportImageBlob(blob, filename) {
  */
 async function saveReportRootAsImages(root, pdfFilename) {
     flattenReportPdfColors(root);
-    const paper = reportExportPaper();
+    const paper = reportPaperForRoot(root);
     const widthPx = root.getBoundingClientRect().width;
     const pageHeightPx = widthPx * paper.h / paper.w;
     const cuts = planReportImageCuts(root, pageHeightPx);
@@ -4843,7 +4924,7 @@ async function saveReportRootAsImages(root, pdfFilename) {
     let canvas = null;
     await /** @type {any} */ (window).html2pdf().set({
         margin: REPORT_EXPORT_MARGIN_MM,
-        jsPDF: reportExportJsPdfOptions(),
+        jsPDF: reportExportJsPdfOptions(paper),
         html2canvas: { scale, useCORS: true, backgroundColor: REPORT_PDF_PALETTE.surface, logging: false, scrollX: 0, scrollY: 0, onclone: flattenReportCloneColors }
     }).from(root).toCanvas().then(function () { canvas = this.prop.canvas; });
     if (!canvas || !canvas.width || !canvas.height) throw new Error('report_image_generation_failed');
@@ -4950,7 +5031,7 @@ async function downloadStatementPdf(html, filename, buttonId, successMessage, lo
         root = document.createElement('section');
         root.dir = 'rtl';
         root.lang = 'ar';
-        root.style.cssText = reportExportRootCss();
+        applyReportExportSheet(root, html);
         root.innerHTML = html;
         mountReportExportRoot(root);
 

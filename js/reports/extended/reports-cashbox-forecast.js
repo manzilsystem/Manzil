@@ -234,12 +234,33 @@ function buildCashboxForecastReport(horizon = 3, now = null) {
     };
 }
 
+/** عدد الأشهر بصياغة عربية سليمة: شهر واحد، شهران، ٣ أشهر، ١١ شهرًا. */
+function cashForecastMonthsPhrase(count, dual) {
+    const n = Number(count) || 0;
+    if (n === 1) return dual ? 'شهر واحد' : 'شهر واحد';
+    if (n === 2) return dual ? 'شهران' : 'شهرين';
+    if (n >= 3 && n <= 10) return fmtNum(n) + ' أشهر';
+    return fmtNum(n) + ' شهر';
+}
+
+/** What the monthly expense average is based on, in words the manager can check against the window total. */
+function cashForecastExpenseBasisLabel(report) {
+    const total = report.baseline.length;
+    const withExpense = report.baseline.filter(row => row.expenseCents > 0).length;
+    const tail = withExpense === 0 ? 'ولا شهر فيه مصروف'
+        : withExpense === 1 ? 'منها شهر واحد فيه مصروف'
+        : withExpense === 2 ? 'منها شهران فيهما مصروف'
+        : 'منها ' + cashForecastMonthsPhrase(withExpense, true) + ' فيها مصروف';
+    return 'متوسط المصروف على ' + cashForecastMonthsPhrase(total, false) + ' (' + tail + ')';
+}
+
 function cashForecastStatItems(report) {
     const money = cents => fmtMoney(cents / 100);
     return [
         { label: 'رصيد الخزنة الآن', text: money(report.startBalanceCents), tone: report.startBalanceCents < 0 ? 'rose' : 'emerald' },
         { label: 'متوسط نسبة التحصيل', text: report.avgRate === null ? '—' : fmtNum(Math.round(report.avgRate * 100)) + '%', tone: 'amber' },
-        { label: 'متوسط المصروفات الشهرية', text: money(report.avgExpenseCents) },
+        { label: cashForecastExpenseBasisLabel(report), text: money(report.avgExpenseCents) },
+        { label: 'إجمالي مصروفات النافذة', text: money(report.baselineExpenseTotalCents) },
         { label: 'الرصيد المتوقع بعد ' + fmtNum(report.horizon) + ' أشهر', text: money(report.endBalanceCents), tone: report.endBalanceCents < 0 ? 'rose' : 'emerald' },
         { label: 'أول شهر عجز', text: report.firstDeficitLabel || 'لا عجز متوقع', tone: report.firstDeficitLabel ? 'rose' : 'emerald' }
     ];
@@ -270,7 +291,7 @@ function renderCashboxForecastHtml(report) {
             (typeof reportBasisNote === 'function' ? reportBasisNote('cashForecast') : ''),
             'أفق ' + fmtNum(report.horizon) + ' أشهر • نافذة الحساب ' + esc(reportWindowLabel(report.accountingWindow)) + ' (' + fmtNum(report.baseline.length) + ' شهر)',
             'متوسط التحصيل ' + (report.avgRate === null ? '—' : fmtNum(Math.round(report.avgRate * 100)) + '%') + ' على ' + fmtNum(report.baselineMonths) +
-                ' شهر فيها مستحقات • متوسط المصروف ' + fmtMoney(report.avgExpenseCents / 100) + ' في الشهر على ' + fmtNum(report.baseline.length) + ' شهر'
+                ' شهر فيها مستحقات • ' + cashForecastExpenseBasisLabel(report) + ' ' + fmtMoney(report.avgExpenseCents / 100) + ' في الشهر من إجمالي ' + fmtMoney(report.baselineExpenseTotalCents / 100)
         ]),
         report.lumpyExpense
             ? '<div class="report-note report-note-warning" role="note">المصروف مش منتظم: شهر واحد فيه ' + fmtNum(report.lumpyExpense.sharePct) + '% من مصروفات النافذة، فالتوقع مبني على متوسط ' + fmtNum(report.lumpyExpense.months) + ' شهر ومش مؤشر ثابت. اعتبره تقدير تقريبي.</div>'

@@ -235,6 +235,32 @@ function mapResident(row) {
     };
 }
 
+function isMissingBillingStatusTable(error) {
+    if (!error) return false;
+    const text = `${error.code || ''} ${error.message || ''}`;
+    return /42P01|PGRST205|resident_billing_status/.test(text) && /42P01|PGRST205|does not exist|schema cache/i.test(text);
+}
+
+// Suspension («معلّقة») is written through its own RPC, never through the building snapshot.
+// status: a normalized {status:'suspended', sinceMonth, reviewMonth, reason, note} or null to make the apartment active.
+async function setResidentBillingStatusRemote(residentId, status) {
+    if (!supabaseClient || !activeBuildingId) throw new Error('no_active_building');
+    const { data, error } = await supabaseClient.rpc('set_resident_billing_status', {
+        p_building_id: activeBuildingId,
+        p_resident_id: residentId,
+        p_status: status ? 'suspended' : 'active',
+        p_since_month: status ? status.sinceMonth : null,
+        p_review_month: status ? status.reviewMonth : null,
+        p_reason: status ? status.reason : null,
+        p_note: status ? (status.note || null) : null
+    });
+    if (error) throw error;
+    if (!data || data.ok !== true) throw new Error('billing_status_not_saved');
+    // Adopt the new version only when nothing else saved in between; otherwise the next save conflicts and reloads.
+    if (Number(data.version) === Number(activeBuildingVersion) + 1) activeBuildingVersion = Number(data.version);
+    return data;
+}
+
 function attachResidentSubscriptionHistory(residents, rateRows = [], changeRows = []) {
     const ratesByResident = new Map();
     const changesByResident = new Map();
@@ -601,6 +627,19 @@ function setupNotificationsAutoRefresh() {
 }
 setupNotificationsAutoRefresh();
 
+// A manager opening the app is a second, GitHub-independent trigger for the
+// backup_stale warning. The server decides staleness from the backup catalog
+// and keeps one notification per day; this never throws into the load path.
+async function checkBackupStaleNotification() {
+    try {
+        const { data, error } = await supabaseClient.rpc('notify_backup_stale_if_needed');
+        if (error) throw error;
+        if (Number(data) > 0) await refreshNotificationsFromServer({ force: true });
+    } catch (error) {
+        console.warn('Backup staleness check failed:', error);
+    }
+}
+
 function stopOwnerNotificationsRealtime() {
     if (!ownerNotificationsChannel) return;
     const channel = ownerNotificationsChannel;
@@ -897,6 +936,17 @@ async function loadState() {
             .select('resident_id,is_rented,tenant_name,tenant_phone,lease_start,lease_end,rent_amount,deposit_amount')
             .eq('building_id', activeBuildingId)
         : Promise.resolve({ data: [], error: null });
+    // Apartment billing status (suspended). A missing table (migration not applied yet) means
+    // every apartment is active; any other error stops the load rather than billing a paused apartment.
+    const residentBillingStatusQuery = supabaseClient.from('resident_billing_status')
+        .select('resident_id,status,since_month,review_month')
+        .eq('building_id', activeBuildingId);
+    // Reason and note are manager-only (own table, own policy); an owner never loads them.
+    const residentBillingStatusDetailsQuery = isManager
+        ? supabaseClient.from('resident_billing_status_details')
+            .select('resident_id,reason,note')
+            .eq('building_id', activeBuildingId)
+        : Promise.resolve({ data: [], error: null });
     const residentAdjustmentsQuery = supabaseClient.from('resident_adjustments')
         .select('id,resident_id,effective_month,kind,amount,reason,created_at')
         .eq('building_id', activeBuildingId)
@@ -905,7 +955,7 @@ async function loadState() {
         residents, income, expenses, notices, auditLogs, residentNotes,
         notificationsResult, cashboxSummaryResult,
         subscriptionRatesResult, subscriptionRateHistoryResult, residentAdjustmentsResult,
-        residentLeaseDetailsResult, , , managerProfileResult, buildingBundle
+        residentLeaseDetailsResult, , , managerProfileResult, buildingBundle, residentBillingStatusResult, residentBillingStatusDetailsResult
     ] = await Promise.all([
         supabaseQuery('residents', residentColumns),
         supabaseQueryAllById('income', incomeColumns),
@@ -922,7 +972,9 @@ async function loadState() {
         loadReceiptNumbers(),
         typeof loadArrearsRemindersSent === 'function' ? loadArrearsRemindersSent() : Promise.resolve(),
         ownerProfileResult || profileRequest(),
-        buildingRequest()
+        buildingRequest(),
+        residentBillingStatusQuery,
+        residentBillingStatusDetailsQuery
     ]);
     if (!isCurrentAuthSession(session, generation)) return false;
     if (managerProfileResult.error) throw managerProfileResult.error;
@@ -942,6 +994,18 @@ async function loadState() {
     if (subscriptionRateHistoryResult.error) throw subscriptionRateHistoryResult.error;
     if (residentAdjustmentsResult.error) throw residentAdjustmentsResult.error;
     if (residentLeaseDetailsResult.error) throw residentLeaseDetailsResult.error;
+    const billingStatusMissing = isMissingBillingStatusTable(residentBillingStatusResult.error)
+        || isMissingBillingStatusTable(residentBillingStatusDetailsResult.error);
+    if (residentBillingStatusResult.error && !billingStatusMissing) throw residentBillingStatusResult.error;
+    if (residentBillingStatusDetailsResult.error && !billingStatusMissing) throw residentBillingStatusDetailsResult.error;
+    const billingDetailsByResident = new Map((billingStatusMissing ? [] : (residentBillingStatusDetailsResult.data || []))
+        .map(row => [row.resident_id, row]));
+    const billingStatusByResident = new Map((billingStatusMissing ? [] : (residentBillingStatusResult.data || []))
+        .map(row => [row.resident_id, normalizeBillingStatus({
+            status: row.status, sinceMonth: row.since_month, reviewMonth: row.review_month,
+            reason: billingDetailsByResident.get(row.resident_id)?.reason,
+            note: billingDetailsByResident.get(row.resident_id)?.note
+        })]));
     const cashboxSummary = currentUserRole === 'manager'
         ? normalizeCashboxSummary(cashboxSummaryResult.data)
         : { balances: { main: 0, development: 0, emergency: 0 }, transfers: [] };
@@ -976,6 +1040,9 @@ async function loadState() {
         cashTransfers: cashboxSummary.transfers.map(mapCashTransfer),
         lastUpdated: Date.now()
     };
+    state.residents.forEach(resident => {
+        resident.billingStatus = billingStatusByResident.get(resident.id) || null;
+    });
     if (currentUserRole === 'manager') {
         const notesByResident = new Map(residentNotes.map(row => [row.resident_id, row.notes || '']));
         const leaseDetailsByResident = new Map((residentLeaseDetailsResult.data || []).map(row => [row.resident_id, row]));
@@ -1001,6 +1068,7 @@ async function loadState() {
     updateOfflineBanner();
     subscribeOwnerNotificationsRealtime();
     subscribeManagerNotificationsRealtime();
+    if (currentUserRole === 'manager') checkBackupStaleNotification();
     if (typeof syncPushSubscription === 'function') syncPushSubscription();
     return true;
 }
