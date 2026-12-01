@@ -1085,14 +1085,13 @@ function getMonthOutstanding(resident, month) {
     return Math.max(0, dueCents - paidCents) / 100;
 }
 
-function calculateCumulativeDebt(residentId) {
+function calculateCumulativeDebt(residentId, now = appNow()) {
     const resident = state.residents.find(r => r.id === residentId);
     if (!resident) return { count: 0, totalDebt: 0, unpaidMonths: [], unpaidMonthDetails: [], daysOverdue: 0, oldestMonth: null };
     const startKey = getResidentBillingStartKey(resident);
     if (!startKey) return { count: 0, totalDebt: 0, unpaidMonths: [], unpaidMonthDetails: [], daysOverdue: 0, oldestMonth: null };
     const [startYear, startMonth] = startKey.split('-').map(Number);
     const cursor = new Date(startYear, startMonth - 1, 1);
-    const now = appNow();
     const allMonths = [];
     while (cursor <= now) { allMonths.push(`${monthsNames[cursor.getMonth()]} ${cursor.getFullYear()}`); cursor.setMonth(cursor.getMonth()+1); }
     const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -1257,7 +1256,7 @@ function getArrearsBucket(monthCount) {
     return '4 أشهر فأكثر';
 }
 
-function buildArrearsReport(filters = {}) {
+function buildArrearsReport(filters = {}, now = appNow()) {
     const residentId = String(filters.residentId || '');
     const fromKey = filters.fromMonth ? `${filters.fromMonth}-01` : '';
     const toKey = filters.toMonth ? `${filters.toMonth}-01` : '';
@@ -1277,7 +1276,7 @@ function buildArrearsReport(filters = {}) {
     const residents = state.residents
         .filter(resident => !residentId || resident.id === residentId)
         .map(resident => {
-            const debt = calculateCumulativeDebt(resident.id);
+            const debt = calculateCumulativeDebt(resident.id, now);
             const unpaidMonths = (debt.unpaidMonthDetails || [])
                 .map(item => ({
                     month: item.month,

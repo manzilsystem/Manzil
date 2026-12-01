@@ -946,14 +946,14 @@ function getAssistantMonthSummary(period, now = appNow()) {
     };
 }
 
-function getAssistantArrearsSnapshot() {
+function getAssistantArrearsSnapshot(now = appNow()) {
     // Month labels are Arabic words, so a plain lexicographic sort puts
     // "أكتوبر" before "يناير". Use the application's calendar ordering.
     const chronological = months => typeof sortMonthLabels === 'function'
         ? sortMonthLabels(months)
         : months.slice().sort();
     if (typeof buildArrearsReport === 'function') {
-        const report = buildArrearsReport();
+        const report = buildArrearsReport({}, now);
         const residents = report.residents || [];
         const oldestFor = item => item.oldestMonth || (Array.isArray(item.unpaidMonths) && item.unpaidMonths[0]
             ? (typeof item.unpaidMonths[0] === 'object' ? item.unpaidMonths[0].month : item.unpaidMonths[0]) : null);
@@ -970,7 +970,7 @@ function getAssistantArrearsSnapshot() {
         };
     }
     const residents = (Array.isArray(state.residents) ? state.residents : []).map(resident => {
-        const debt = typeof calculateCumulativeDebt === 'function' ? calculateCumulativeDebt(resident.id) : { count: 0, totalDebt: 0, unpaidMonths: [] };
+        const debt = typeof calculateCumulativeDebt === 'function' ? calculateCumulativeDebt(resident.id, now) : { count: 0, totalDebt: 0, unpaidMonths: [] };
         return { resident, count: debt.count, totalDebt: debt.totalDebt, unpaidMonths: debt.unpaidMonths, oldestMonth: debt.oldestMonth, daysOverdue: debt.daysOverdue, bucket: 'شهر واحد' };
     }).filter(item => item.count > 0).sort((a, b) => b.totalDebt - a.totalDebt);
     return {
@@ -2597,7 +2597,7 @@ function buildAssistantMorningBriefAnswer(now = appNow()) {
     const monthLabel = getAssistantNowLabel(now);
     const summary = getAssistantMonthSummary({ type: 'month', label: monthLabel, months: [monthLabel] }, now);
     const cash = getAssistantCashSnapshot();
-    const arrears = getAssistantArrearsSnapshot();
+    const arrears = getAssistantArrearsSnapshot(now);
     const lateWithPhone = arrears.residents.filter(item => String(item.resident?.phone || '').replace(/\D/g, '')).length;
     const name = String(state.managerName || '').trim();
     const greeting = assistantTimeGreeting(now);
@@ -2649,10 +2649,10 @@ function maybeAppendAssistantMorningBrief(now = appNow()) {
     return true;
 }
 
-function buildAssistantExecutiveAnswer(period) {
+function buildAssistantExecutiveAnswer(period, now = appNow()) {
     const summary = getAssistantMonthSummary(period);
     const cash = getAssistantCashSnapshot();
-    const arrears = getAssistantArrearsSnapshot();
+    const arrears = getAssistantArrearsSnapshot(now);
     const title = `ملخص تنفيذي · ${period.label}`;
     let html = '<p class="assistant-answer-subtitle">لقطة سريعة للإدارة</p>';
     html += assistantRow('التحصيل', assistantMoney(summary.income.total), summary.income.total > 0 ? 'good' : '');
@@ -2664,8 +2664,8 @@ function buildAssistantExecutiveAnswer(period) {
     html += assistantNote('التحصيل والمصروفات والصافي تخص الفترة المحددة، بينما السيولة والمتأخرات أرقام تراكمية من السجل المتاح.');
     return { id: 'executive', title, html };
 }
-function buildAssistantArrearsAnswer() {
-    const snapshot = getAssistantArrearsSnapshot();
+function buildAssistantArrearsAnswer(now = appNow()) {
+    const snapshot = getAssistantArrearsSnapshot(now);
     const title = 'المتأخرات المتراكمة';
     let html = '';
     html += assistantRow('إجمالي المتأخرات', assistantMoney(snapshot.totalDebt), snapshot.totalDebt > 0 ? 'bad' : 'good');
@@ -2690,8 +2690,8 @@ function buildAssistantArrearsAnswer() {
 }
 
 /** Plain-text arrears summary for sharing. Built from the current snapshot at click time; nothing is sent until the manager picks a chat in WhatsApp. */
-function buildAssistantArrearsWhatsAppText() {
-    const snapshot = getAssistantArrearsSnapshot();
+function buildAssistantArrearsWhatsAppText(now = appNow()) {
+    const snapshot = getAssistantArrearsSnapshot(now);
     const plain = value => String(value ?? '').replace(/<[^>]*>/g, '').trim();
     const lines = [`📋 ملخص المتأخرات${state.buildingName ? ' · ' + state.buildingName : ''}`,
         `إجمالي المتأخرات: ${plain(fmtMoneyRaw(Math.round((Number(snapshot.totalDebt) || 0) * 100) / 100))}`,
@@ -2764,9 +2764,9 @@ function buildAssistantUpcomingDuesAnswer(now = appNow()) {
     return { id: 'upcoming_dues', title: 'الاستحقاقات القادمة', html };
 }
 
-function buildAssistantManagerTasksAnswer(period) {
+function buildAssistantManagerTasksAnswer(period, now = appNow()) {
     const summary = getAssistantMonthSummary(period);
-    const arrears = getAssistantArrearsSnapshot();
+    const arrears = getAssistantArrearsSnapshot(now);
     const title = `قائمة متابعة المدير · ${period.label}`;
     let html = '<p class="assistant-answer-subtitle">ابدأ بالأولوية الأعلى ثم راجع العملية قبل تسجيلها</p>';
     html += assistantRow('أولوية المتابعة', assistantNumber(arrears.overdueResidents), arrears.overdueResidents ? 'warn' : 'good');
@@ -2954,8 +2954,8 @@ function parseAssistantAgedMonths(normalized) {
     return null;
 }
 
-function buildAssistantAgedArrearsAnswer(minMonths) {
-    const snapshot = getAssistantArrearsSnapshot();
+function buildAssistantAgedArrearsAnswer(minMonths, now = appNow()) {
+    const snapshot = getAssistantArrearsSnapshot(now);
     const title = `متأخرين ${assistantNumber(minMonths)} شهور فأكتر`;
     const aged = snapshot.residents.filter(item => (Number(item.count) || 0) >= minMonths)
         .sort((a, b) => (b.count - a.count) || (b.totalDebt - a.totalDebt));
@@ -3295,7 +3295,7 @@ function buildAssistantReportsAnswer(request = null, now = appNow()) {
         return answer;
     }
     if (request && request.tab === 'arrears') {
-        const answer = buildAssistantArrearsAnswer();
+        const answer = buildAssistantArrearsAnswer(now);
         answer.id = 'reports';
         return answer;
     }
@@ -3314,7 +3314,7 @@ function buildAssistantReportsAnswer(request = null, now = appNow()) {
         return { id: 'reports', title: `تقرير الفترة · ${period.label}`, html: `<section>${income.html}</section><section>${expenses.html}</section><p class="assistant-note">البيانات معروضة من السجلات المحلية.</p>` };
     }
     if (request?.explicitReport) {
-        const answer = buildAssistantExecutiveAnswer(period);
+        const answer = buildAssistantExecutiveAnswer(period, now);
         answer.id = 'reports';
         answer.title = `تقرير مالي · ${period.label}`;
         return answer;
@@ -3823,7 +3823,7 @@ function buildAssistantGreetingHtml(now = appNow()) {
             <p class="assistant-note">لسه مفيش شقق مسجلة. أضف الشقق والاشتراكات، وبعدها أقدر أقولك تحصيل الشهر والمتأخرات وأرصدة الخزائن.</p>`;
     }
     const summary = getAssistantMonthSummary({ type: 'month', label: month, months: [month] }, now);
-    const arrears = getAssistantArrearsSnapshot();
+    const arrears = getAssistantArrearsSnapshot(now);
     let html = `${assistantHeroHtml()}<p class="assistant-hello">${hello}</p>`;
     html += assistantRow('احنا في شهر', month);
     html += assistantRow('تحصيل الشهر', assistantMoney(summary.income.total));
@@ -4115,9 +4115,9 @@ function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
         case 'adjustments':
             return buildAssistantAdjustmentsAnswer(period);
         case 'arrears':
-            return buildAssistantArrearsAnswer();
+            return buildAssistantArrearsAnswer(now);
         case 'manager_tasks':
-            return buildAssistantManagerTasksAnswer(period);
+            return buildAssistantManagerTasksAnswer(period, now);
         case 'expenses':
             return buildAssistantExpensesAnswer(period, buildAssistantResponseOptions(rawText, intent));
         case 'top_expenses':
@@ -4135,7 +4135,7 @@ function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
         case 'upcoming_dues':
             return buildAssistantUpcomingDuesAnswer(now);
         case 'executive':
-            return buildAssistantExecutiveAnswer(period);
+            return buildAssistantExecutiveAnswer(period, now);
         case 'change_alerts':
             return buildAssistantChangeAlertsAnswer(period, now);
         case 'comparison': {
@@ -4157,7 +4157,7 @@ function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
         case 'reminder_followup':
             return buildAssistantReminderFollowUpAnswer(now);
         case 'arrears_aged':
-            return buildAssistantAgedArrearsAnswer(parseAssistantAgedMonths(normalizeAssistantArabic(rawText)));
+            return buildAssistantAgedArrearsAnswer(parseAssistantAgedMonths(normalizeAssistantArabic(rawText)), now);
         case 'collection_status':
             return buildAssistantCollectionStatusAnswer(period, now);
         case 'resident_receipts':
