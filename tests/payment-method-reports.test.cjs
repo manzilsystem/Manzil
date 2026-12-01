@@ -86,8 +86,11 @@ function renderReport(overrides = {}) {
     return preview.innerHTML;
 }
 
+// Report tables show Arabic-Indic digits on screen; these structure checks compare the Latin form.
+const latinDigits = html => String(html).replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632)).replace(/٫/g, '.').replace(/٬/g, ',');
+
 test('monthly report shows collection channel totals and each payment channel', () => {
-    const html = renderReport();
+    const html = latinDigits(renderReport());
     assert.match(html, /توزيع طرق الدفع/);
     assert.match(html, /نقدًا/);
     assert.match(html, /InstaPay/);
@@ -143,13 +146,13 @@ test('expected dues exclude residents created after the report month', () => {
 });
 
 test('monthly report groups expenses by category', () => {
-    const html = renderReport({
+    const html = latinDigits(renderReport({
         expenses: [
             { title: 'صيانة المصعد', category: 'صيانة', month: 'يناير 2024', amount: 0.1 },
             { title: 'صيانة السلم', category: 'صيانة', month: 'يناير 2024', amount: 0.2 },
             { title: 'كهرباء', category: 'مرافق', month: 'يناير 2024', amount: 5 }
         ]
-    });
+    }));
 
     assert.match(html, /تصنيفات المصروفات/);
     assert.match(html, /<td>صيانة<\/td><td class="sheet-num">2<\/td>/);

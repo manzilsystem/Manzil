@@ -385,7 +385,7 @@ function renderReportFilterSummaries() {
             if (!raw || raw === 'all' || raw === 'none' || raw === 'custom') return '';
             const text = descriptor.text ? String(descriptor.text(raw) || '').trim() : raw;
             if (!text) return '';
-            return `<span class="report-filter-chip">${esc(descriptor.label)}: <b>${esc(text)}</b></span>`;
+            return `<span class="report-filter-chip">${esc(descriptor.label)}: <b>${esc(toArabicDigits(text))}</b></span>`;
         }).filter(Boolean);
         const list = /** @type {HTMLElement | null} */ (summary.querySelector('[data-report-filter-list]'));
         if (list) list.innerHTML = chips.join('');
@@ -946,6 +946,17 @@ function getLandlordAnswerItems(model) {
 
 // جداول التقارير كلها تخرج من هنا: رأس ملوّن، شبكة خطوط، صفوف متناوبة،
 // وتذييل إجماليات بارز. النصوص تُهرَّب مرة واحدة عند بناء الخلية.
+/**
+ * Screen display only: Arabic-Indic digits for the text inside a cell's HTML. Tags, attributes and entities are left alone,
+ * and raw-digit mode (PDF/print builders that must stay Latin) is honoured by toArabicDigits itself.
+ * @param {string} html
+ */
+function reportCellArabicDigits(html) {
+    if (typeof toArabicDigits !== 'function') return html;
+    return String(html ?? '').replace(/(^|>)([^<>]+)(?=<|$)/g, (_match, edge, text) =>
+        edge + text.replace(/&#?[a-zA-Z0-9]+;|[0-9]/g, token => token.length > 1 ? token : toArabicDigits(token)));
+}
+
 function renderSheetTable(headers, rows, options = {}) {
     const foot = options.foot || null;
     const caption = options.caption || '';
@@ -954,10 +965,10 @@ function renderSheetTable(headers, rows, options = {}) {
     const attrs = index => numeric.includes(index) ? ' class="sheet-num"' : '';
     const head = headers.map((header, index) => '<th scope="col"' + attrs(index) + '>' + esc(header) + '</th>').join('');
     const body = rows.length
-        ? rows.map(row => '<tr>' + row.map((cell, index) => '<td' + attrs(index) + '>' + cell + '</td>').join('') + '</tr>').join('')
+        ? rows.map(row => '<tr>' + row.map((cell, index) => '<td' + attrs(index) + '>' + reportCellArabicDigits(cell) + '</td>').join('') + '</tr>').join('')
         : '<tr><td class="sheet-empty" colspan="' + headers.length + '">' + esc(empty) + '</td></tr>';
     const footHtml = foot
-        ? '<tfoot><tr>' + foot.map((cell, index) => '<td' + attrs(index) + '>' + cell + '</td>').join('') + '</tr></tfoot>'
+        ? '<tfoot><tr>' + foot.map((cell, index) => '<td' + attrs(index) + '>' + reportCellArabicDigits(cell) + '</td>').join('') + '</tr></tfoot>'
         : '';
     const tableClass = options.tableClass ? ' sheet-table ' + options.tableClass : ' sheet-table';
     return (caption ? '<p class="sheet-caption">' + esc(caption) + '</p>' : '') +
