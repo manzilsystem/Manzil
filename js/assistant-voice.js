@@ -215,17 +215,94 @@ function assistantVoiceWaveHtml(text) {
     return bars;
 }
 
+function assistantVoiceClock(durationMs) {
+    const seconds = Math.max(1, Math.round((Number(durationMs) || 0) / 1000));
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
 function assistantVoiceNoteHtml(text, durationMs, url) {
     assistantVoiceNoteSeq += 1;
     const id = `note-${assistantVoiceNoteSeq}`;
     assistantVoiceNotes.set(id, { url, durationMs, transcript: text });
-    const seconds = Math.max(1, Math.round(durationMs / 1000));
-    const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    const clock = assistantVoiceClock(durationMs);
     return `<div class="assistant-voice-note" data-voice-note="${id}">`
         + `<button type="button" class="assistant-voice-play" data-on="click" data-action="assistantVoicePlayNote" data-args='["${id}"]' aria-label="تشغيل الرسالة الصوتية"><i class="fa-solid fa-play" aria-hidden="true"></i></button>`
         + `<span class="assistant-voice-wave" aria-hidden="true">${assistantVoiceWaveHtml(text)}</span>`
         + `<span class="assistant-voice-duration" dir="ltr">${clock}</span>`
         + `</div><p class="assistant-voice-transcript">${assistantVoiceEscape(text)}</p>`;
+}
+
+// A note restored from history. The stored HTML carries no control, so the button is built here with the DOM
+// API and a fresh id from the restored namespace: a stored id must never point at a different note in this
+// session, and a live note must never be reachable through an id that came out of history.
+function assistantVoiceRestoredControl(id) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'assistant-voice-play';
+    button.setAttribute('data-on', 'click');
+    button.setAttribute('data-action', 'assistantVoicePlayNote');
+    button.setAttribute('data-args', JSON.stringify([id]));
+    button.setAttribute('aria-label', 'تشغيل النص المكتوب للرسالة الصوتية');
+    button.title = 'الصوت الأصلي مش محفوظ · بنقرأ النص';
+    const icon = document.createElement('i');
+    icon.className = 'fa-solid fa-play';
+    icon.setAttribute('aria-hidden', 'true');
+    button.appendChild(icon);
+    return button;
+}
+
+function assistantVoiceRestoredLabel() {
+    const label = document.createElement('span');
+    label.className = 'assistant-voice-restored-label';
+    label.textContent = 'تشغيل النص';
+    return label;
+}
+
+function assistantVoiceRestoreNote(bubble, voice) {
+    if (!bubble) return null;
+    const record = assistantVoiceRecord(voice);
+    if (!record) return null;
+    assistantVoiceNoteSeq += 1;
+    const id = `note-restored-${assistantVoiceNoteSeq}`;
+    assistantVoiceNotes.set(id, { url: null, durationMs: record.durationMs, transcript: record.transcript });
+    // History saved on this device still has the note shell (wave and duration) with its control stripped:
+    // reuse it and give it the fresh id. A remote hydrate rebuilds the whole note from the record instead.
+    let note = bubble.querySelector('.assistant-voice-note');
+    if (note) {
+        note.setAttribute('data-voice-note', id);
+        note.classList.add('is-restored');
+        note.insertBefore(assistantVoiceRestoredControl(id), note.firstChild);
+        note.appendChild(assistantVoiceRestoredLabel());
+        if (!bubble.querySelector('.assistant-voice-transcript')) {
+            const transcript = document.createElement('p');
+            transcript.className = 'assistant-voice-transcript';
+            transcript.textContent = record.transcript;
+            note.insertAdjacentElement('afterend', transcript);
+        }
+        return id;
+    }
+    const shell = document.createElement('div');
+    shell.className = 'assistant-voice-note is-restored';
+    shell.setAttribute('data-voice-note', id);
+    shell.appendChild(assistantVoiceRestoredControl(id));
+    const wave = document.createElement('span');
+    wave.className = 'assistant-voice-wave';
+    wave.setAttribute('aria-hidden', 'true');
+    wave.innerHTML = assistantVoiceWaveHtml(record.transcript);
+    shell.appendChild(wave);
+    const clock = document.createElement('span');
+    clock.className = 'assistant-voice-duration';
+    clock.setAttribute('dir', 'ltr');
+    clock.textContent = assistantVoiceClock(record.durationMs);
+    shell.appendChild(clock);
+    shell.appendChild(assistantVoiceRestoredLabel());
+    const transcript = document.createElement('p');
+    transcript.className = 'assistant-voice-transcript';
+    transcript.textContent = record.transcript;
+    const meta = bubble.querySelector('.assistant-message-meta');
+    bubble.insertBefore(shell, meta || null);
+    shell.insertAdjacentElement('afterend', transcript);
+    return id;
 }
 
 function assistantVoiceStopSpeech() {
@@ -403,13 +480,29 @@ function assistantVoiceNeedsReview(text) {
     return Boolean(confirmation || cancellation || ASSISTANT_VOICE_REVIEW.test(text));
 }
 
-function assistantVoiceSubmit(text, noteHtml) {
+// The record that survives into stored history: the transcript and how long the note was. The audio itself
+// is a blob URL and dies with the page, so a restored note reads the transcript instead.
+function assistantVoiceRecord(voice) {
+    if (!voice || typeof voice !== 'object') return null;
+    const transcript = typeof voice.transcript === 'string' ? voice.transcript.trim() : '';
+    if (!transcript) return null;
+    const durationMs = Number(voice.durationMs);
+    return { transcript: transcript.slice(0, 2000), durationMs: Number.isFinite(durationMs) && durationMs > 0 ? Math.round(durationMs) : 0 };
+}
+
+function assistantVoicePendingNoteMeta(text) {
+    const pending = assistantVoicePendingReviewNote;
+    if (!pending || pending.text !== String(text || '').trim()) return null;
+    return assistantVoiceRecord({ transcript: pending.text, durationMs: pending.durationMs });
+}
+
+function assistantVoiceSubmit(text, noteHtml, durationMs = 0) {
     const input = /** @type {HTMLTextAreaElement | null} */ (assistantVoiceElement('assistantInput'));
     if (!input) return;
     if (assistantVoiceNeedsReview(text)) {
         // Put the transcript in the composer only. The bubble is added once,
         // by the Send action, after the user has actually reviewed the text.
-        assistantVoicePendingReviewNote = { text, html: noteHtml };
+        assistantVoicePendingReviewNote = { text, html: noteHtml, durationMs };
         input.value = text;
         if (typeof updateAssistantComposerState === 'function') updateAssistantComposerState();
         assistantVoiceNotify('راجع الكلام واضغط إرسال عشان تتأكد', 'error');
@@ -455,7 +548,7 @@ async function assistantVoiceFinish(cancelled) {
         }
         return;
     }
-    assistantVoiceSubmit(text, assistantVoiceNoteHtml(text, durationMs, url));
+    assistantVoiceSubmit(text, assistantVoiceNoteHtml(text, durationMs, url), durationMs);
 }
 
 async function assistantVoiceStart() {

@@ -72,6 +72,8 @@ function createHarness(extra = {}) {
         assistantVoiceReadSoundPreference,
         assistantVoiceSubmit,
         assistantVoiceConsumeReviewNote,
+        assistantVoiceRecord,
+        assistantVoicePendingNoteMeta,
         assistantVoiceClearPendingReview,
         assistantVoiceStop,
         assistantVoiceStart,
@@ -154,6 +156,24 @@ test('sound preference is session-only and capturing stops on close, reset and b
     assert.match(appSource, /if \(id === 'assistantModal' && typeof assistantVoiceStop === 'function'\)/);
     assert.match(assistantSource, /assistantVoiceStop\('cancel'\)/);
     assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.assistant-voice-button\.is-recording/);
+});
+
+test('a voice record keeps only a usable transcript and duration', () => {
+    const { api } = createHarness();
+    assert.deepEqual({ ...api.assistantVoiceRecord({ transcript: ' نص محفوظ ', durationMs: 4200 }) }, { transcript: 'نص محفوظ', durationMs: 4200 });
+    assert.equal(api.assistantVoiceRecord({ transcript: '   ' }), null, 'an empty transcript is not a note');
+    assert.equal(api.assistantVoiceRecord(null), null);
+    assert.equal(api.assistantVoiceRecord({ transcript: 'نص', durationMs: 'nope' }).durationMs, 0);
+    assert.equal(api.assistantVoiceRecord({ transcript: 'ن'.repeat(3000) }).transcript.length, 2000, 'the record is capped');
+});
+
+test('the pending voice note reports its record only for the reviewed text', () => {
+    const { api } = createHarness();
+    api.assistantVoiceSubmit('أكد التسجيل', '<div class="assistant-voice-note"></div>', 5200);
+    assert.deepEqual({ ...api.assistantVoicePendingNoteMeta('أكد التسجيل') }, { transcript: 'أكد التسجيل', durationMs: 5200 });
+    assert.equal(api.assistantVoicePendingNoteMeta('أكد التسجيل وبعدين'), null, 'an edited transcript is not the recorded note');
+    api.assistantVoiceConsumeReviewNote('أكد التسجيل');
+    assert.equal(api.assistantVoicePendingNoteMeta('أكد التسجيل'), null, 'the record is gone once the note is consumed');
 });
 
 test('a reviewed voice note is added once, when the user actually presses Send', () => {
