@@ -311,6 +311,7 @@ function renderCashFlowHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('تقرير الخزنة الرئيسي · ' + (state.buildingName || 'العمارة'), [
+            (typeof reportBasisNote === 'function' ? reportBasisNote('cashflow') : ''),
             esc(displayMonth(report.rangeLabel)) + ' • ' + esc(report.cashAccountLabel) +
                 ' • ' + fmtNum(report.totals.monthCount) + ' شهرًا • ' + fmtNum(report.totals.count) + ' حركة'
         ]),
@@ -789,6 +790,7 @@ function renderApartmentsHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('تقرير أداء الشقق · ' + (state.buildingName || 'العمارة'), [
+            (typeof reportBasisNote === 'function' ? reportBasisNote('apartments') : ''),
             esc(displayMonth(report.rangeLabel)) + ' • ' + fmtNum(report.totals.unitCount) + ' شقة • ' +
                 fmtNum(report.totals.monthCount) + ' شهرًا • نسبة التحصيل ' +
                 (report.totals.rate === null ? '—' : fmtNum(report.totals.rate) + '%')

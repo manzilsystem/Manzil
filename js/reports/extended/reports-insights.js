@@ -446,6 +446,7 @@ function renderPayerBehaviorHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('تقرير سلوك السداد · ' + (state.buildingName || 'العمارة'), [
+            (typeof reportBasisNote === 'function' ? reportBasisNote('paymentBehavior') : ''),
             'الاستحقاق يوم ' + fmtNum(report.dueDay) + ' + سماح ' + fmtNum(report.graceDays) + ' يوم • ' +
             fmtNum(report.totals.unitCount) + ' شقة • ' + fmtNum(report.totals.judgedCount) + ' شهر محسوب'
         ]),
@@ -786,6 +787,7 @@ function renderExpenseVarianceHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('تقرير انحراف المصروفات · ' + (state.buildingName || 'العمارة'), [
+            (typeof reportBasisNote === 'function' ? reportBasisNote('expenseVariance') : ''),
             'شهر ' + esc(report.month) + ' مقابل متوسط ' + fmtNum(report.baselineMonths) + ' أشهر سابقة • ' +
             fmtNum(report.rows.length) + ' تصنيف • ' + fmtNum(report.flaggedCount) + ' منحرف'
         ]),
@@ -1109,6 +1111,7 @@ function renderPaymentMethodsHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('تقرير توزيع طرق الدفع · ' + (state.buildingName || 'العمارة'), [
+            (typeof reportBasisNote === 'function' ? reportBasisNote('paymentMethods') : ''),
             'الفترة ' + esc(report.fromLabel) + ' — ' + esc(report.toLabel) + ' • ' +
             fmtNum(report.totals.count) + ' تحصيل • ' + fmtNum(report.totals.methodCount) + ' طرق'
         ]),

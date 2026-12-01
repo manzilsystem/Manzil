@@ -216,6 +216,7 @@ function renderArrearsReport() {
     c.innerHTML = [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('تقرير المتأخرات · ' + (state.buildingName || 'العمارة'), [
+            (typeof reportBasisNote === 'function' ? reportBasisNote('arrears') : ''),
             (filters.fromMonth || filters.toMonth)
                 ? 'الفترة: ' + (filters.fromMonth || 'البداية') + ' – ' + (filters.toMonth || 'النهاية')
                 : 'كل الأشهر غير المسددة',

@@ -100,6 +100,7 @@ function renderMonthlyClosePreview(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('مراجعة الإقفال النقدي · ' + (state.buildingName || 'Manzil'), [
+            (typeof reportBasisNote === 'function' ? reportBasisNote('monthlyClose') : ''),
             'شهر ' + esc(displayMonth(report.month)),
             'الفترة محسوبة بالتوقيت المحلي: ' + esc(report.time_zone)
         ]),
@@ -234,7 +235,7 @@ function renderMonthlyClosePdfHtmlBody(report) {
         reportPdfHeader([
             'مراجعة الإقفال النقدي — ', esc(displayMonth(report.month))
         ], [
-            'التوقيت المحلي: ', esc(report.time_zone)
+            'التوقيت المحلي: ', esc(report.time_zone), ' • ', esc(typeof reportBasisNote === 'function' ? reportBasisNote('monthlyClose') : '')
         ]),
         '<section style="margin-bottom:18px"><h3 style="font-size:14px;margin:0 0 8px">ملخص الحركة النقدية</h3>',
         '<table style="width:100%;border-collapse:collapse;font-size:12px"><tbody>',
