@@ -473,14 +473,14 @@
                                 <p>نسخ يومي مؤمَّن على الخادم، مع إمكانية التنزيل والاستعادة الكاملة عند الحاجة.</p>
                             </div>
                             <div class="settings-heading-meta" aria-label="حالة القسم">
-                                <span class="settings-status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> الجدولة مفعّلة</span>
+                                <span class="settings-status" id="settingsBackupHealth" data-state="unknown"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <span id="settingsBackupHealthText">جارٍ التحقق من آخر نسخة</span></span>
                             </div>
                         </div>
 
                         <div class="settings-backup-hero">
                             <span class="settings-backup-hero-icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
                             <div>
-                                <h5>بيانات العمارة محمية بنسخ تلقائي</h5>
+                                <h5>نسخ احتياطي تلقائي يومي</h5>
                                 <p>موعد التشغيل اليومي 02:23 UTC (04:23 شتاءً و05:23 صيفًا بتوقيت القاهرة). يُفحص الأرشيف وتُحفظ آخر 30 نسخة.</p>
                             </div>
                             <div class="settings-backup-stats" aria-label="تفاصيل الجدولة">
@@ -504,7 +504,7 @@
                                     <span><i class="fa-solid fa-database" aria-hidden="true"></i> حالة النسخ من الخادم</span>
                                     <button type="button" data-on="click" data-action="loadSettingsBackupSummary" class="settings-inline-action">تحديث</button>
                                 </div>
-                                <p id="settingsBackupSummaryText">افتح القسم لعرض آخر حالة مؤكدة من الخادم.</p>
+                                <p id="settingsBackupSummaryText">جارٍ التحقق من آخر نسخة ناجحة على الخادم...</p>
                                 <p id="settingsBackupSummaryMeta" class="settings-meta-text"></p>
                             </div>
                         </div>

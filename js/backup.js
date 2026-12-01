@@ -79,6 +79,13 @@ function renderBackupConsole(data, cached = false) {
     last.textContent = backups.length
         ? (cached ? 'نسخة محفوظة محليًا — ' : '') + 'آخر نسخة: ' + new Date(backups[0].created_at).toLocaleString('ar-EG') + ' — ' + formatBackupBytes(backups[0].size_bytes)
         : 'لا توجد نسخ مسجلة بعد.';
+    const freshness = typeof backupFreshness === 'function' ? backupFreshness(backups, new Date()) : null;
+    const lateWarning = !cached && freshness && freshness.state === 'stale'
+        ? 'تحذير: النسخة متأخرة، آخر نسخة ناجحة ' + describeBackupAge(freshness.hours) + '. اضغط «إنشاء نسخة احتياطية الآن». '
+        : (!cached && freshness && freshness.state === 'missing' ? 'تحذير: لا توجد أي نسخة ناجحة. اضغط «إنشاء نسخة احتياطية الآن». ' : '');
+    if (lateWarning) last.textContent = lateWarning + last.textContent;
+    last.classList.toggle('text-rose-400', Boolean(lateWarning));
+    last.classList.toggle('text-slate-400', !lateWarning);
 
     history.innerHTML = restoreRequests.length
         ? '<div class="font-bold text-slate-300 pt-2">سجل الاستعادة</div>' + restoreRequests.map(item =>

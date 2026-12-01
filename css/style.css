@@ -3193,6 +3193,20 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     font-size: var(--font-60);
     font-weight: var(--weight-800);
 }
+#settingsModal .settings-status[data-state="stale"],
+#settingsModal .settings-status[data-state="missing"] {
+    color: var(--settings-danger-ink);
+    background: var(--settings-danger-veil-10);
+}
+#settingsModal .settings-status[data-state="unknown"] {
+    color: var(--settings-warning-ink);
+    background: color-mix(in srgb, var(--settings-warning-ink) 12%, transparent);
+}
+#settingsModal #settingsBackupSummaryText[data-state="stale"],
+#settingsModal #settingsBackupSummaryText[data-state="missing"] {
+    color: var(--settings-danger-ink);
+    font-weight: var(--weight-800);
+}
 #settingsModal .settings-primary-action {
     display: inline-flex;
     align-items: center;
