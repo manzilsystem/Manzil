@@ -781,6 +781,45 @@ function runReportQualityCheck() {
     return issues.length === 0;
 }
 
+/**
+ * نافذة الحساب الموحدة لتقارير المتوسطات (توقعات الخزنة وانحراف المصروفات).
+ * تبدأ من أول شهر فيه أي حركة على المبنى (تحصيل أو مصروف أو تسوية)، وتنتهي
+ * قبل الشهر المرجعي مباشرة، ولا تزيد على maxMonths. الشهر الفارغ داخل النافذة
+ * يُحسب صفرًا فعلًا، وما قبلها لا يُحسب أبدًا.
+ * @param {string} endKey مفتاح الشهر المرجعي YYYY-MM-01 (غير داخل في النافذة)
+ * @param {number} [maxMonths]
+ * @returns {{keys: string[], months: number, startKey: string|null, endKey: string|null, firstActivityKey: string|null}}
+ */
+function getReportActivityWindow(endKey, maxMonths = 6) {
+    const shift = (key, offset) => {
+        const match = /^(\d{4})-(\d{2})/.exec(String(key || ''));
+        if (!match) return null;
+        const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1 + offset, 1));
+        return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-01`;
+    };
+    const empty = { keys: [], months: 0, startKey: null, endKey: null, firstActivityKey: null };
+    if (!/^\d{4}-\d{2}/.test(String(endKey || ''))) return empty;
+    const normalizedEnd = String(endKey).slice(0, 7) + '-01';
+    /** @type {string | null} */
+    let first = null;
+    const note = key => { if (key && key < normalizedEnd && (first === null || key < first)) first = key; };
+    (state.income || []).forEach(item => note(monthLabelToKey(item.month)));
+    (state.expenses || []).forEach(item => note(monthLabelToKey(item.month)));
+    (state.adjustments || []).forEach(item => note(/^\d{4}-\d{2}/.test(String(item.effectiveMonth || '')) ? String(item.effectiveMonth).slice(0, 7) + '-01' : null));
+    if (first === null) return empty;
+    const earliestAllowed = shift(normalizedEnd, -Math.max(1, maxMonths));
+    const startKey = first > earliestAllowed ? first : earliestAllowed;
+    const keys = [];
+    for (let key = startKey; key < normalizedEnd && keys.length < 240; key = shift(key, 1)) keys.push(key);
+    return { keys, months: keys.length, startKey: keys[0] || null, endKey: keys[keys.length - 1] || null, firstActivityKey: first };
+}
+
+function reportWindowLabel(window) {
+    if (!window || !window.months) return 'لا توجد حركات سابقة';
+    const label = key => displayMonth(typeof getStatementMonthLabel === 'function' ? (getStatementMonthLabel(key) || key) : key);
+    return window.months === 1 ? label(window.startKey) : 'من ' + label(window.startKey) + ' إلى ' + label(window.endKey);
+}
+
 function getLandlordReportData(month, purposeFilter = '', cashAccountFilter = '', paymentMethodFilter = '', residentFilter = '') {
     return {
         income: filterReportIncome(state.income.filter(i => i.month === month), purposeFilter, cashAccountFilter, paymentMethodFilter, residentFilter),
@@ -2265,7 +2304,7 @@ function renderPeriodReportHtml(report) {
             })}
             ${renderSheetBlock('التحصيل حسب الطريقة', ['الطريقة', 'الحركات', 'النسبة', 'المبلغ'], methodRows, {
                 empty: 'لا تحصيلات في هذه الفترة.', numeric: [1, 2, 3],
-                foot: ['الإجمالي', fmtNum(totals.movementCount), '100%', tone(totals.totalIncomeCents, true)]
+                foot: ['الإجمالي', fmtNum(totals.movementCount), totals.totalIncomeCents > 0 ? fmtNum(100) + '%' : '—', tone(totals.totalIncomeCents, true)]
             })}
             ${renderChartFold('periodReportChart', 'التصور البياني - الحركة عبر الأشهر', {
                 hasData: periodChartHasData,
@@ -2333,6 +2372,10 @@ function onPeriodComparisonChange() {
     invalidatePeriodReportPreview();
 }
 
+function periodComparisonNoticeHtml(reason) {
+    return '<div class="report-note report-note-warning" role="note" data-period-comparison-empty="1">مفيش بيانات للفترة السابقة للمقارنة: ' + esc(reason) + '</div>';
+}
+
 /**
  * بناء وعرض مقارنة الفترة
  * @param {Object} currentReport - التقرير الحالي
@@ -2346,13 +2389,17 @@ function buildPeriodComparisonHtml(currentReport, purposeFilter, cashAccountFilt
     if (!mode || mode === 'none' || typeof getComparisonRange !== 'function') return '';
 
     const range = getComparisonRange(currentReport.fromMonth, currentReport.toMonth, mode);
-    if (!range || !range.fromMonth || !range.toMonth) return '';
+    if (!range || !range.fromMonth || !range.toMonth) return periodComparisonNoticeHtml('تعذر تحديد فترة المقارنة.');
 
     const previousReport = buildPeriodReport(range.fromMonth, range.toMonth, purposeFilter, cashAccountFilter, residentFilter);
-    if (!previousReport) return '';
+    if (!previousReport) return periodComparisonNoticeHtml('الفترة المقابلة (' + displayMonth(range.fromMonth) + ' إلى ' + displayMonth(range.toMonth) + ') غير صالحة.');
+    const prevTotals = previousReport.totals || {};
+    const hasData = ['expectedCents', 'collectedCents', 'expenseCents', 'totalIncomeCents', 'movementCount']
+        .some(key => Number(prevTotals[key] || 0) !== 0);
+    if (!hasData) return periodComparisonNoticeHtml('مفيش حركات أو مستحقات مسجلة في ' + displayMonth(range.fromMonth) + ' إلى ' + displayMonth(range.toMonth) + '.');
 
     const comparison = buildComparisonModel(currentReport, previousReport);
-    return comparison ? renderComparisonHtml(comparison) : '';
+    return comparison ? renderComparisonHtml(comparison) : periodComparisonNoticeHtml('تعذر بناء المقارنة.');
 }
 
 async function generatePeriodReport() {
@@ -2781,15 +2828,15 @@ function renderExpensesReportHtml(report) {
             ], true)}
             ${renderSheetBlock('المصروف حسب التصنيف', ['التصنيف', 'الحركات', 'النسبة', 'المبلغ'], shareRows(report.categories), {
                 empty: 'لا توجد مصروفات مطابقة.', numeric: [1, 2, 3],
-                foot: ['الإجمالي', fmtNum(totals.count), '100%', money(totals.expenseCents)]
+                foot: ['الإجمالي', fmtNum(totals.count), totals.expenseCents > 0 ? fmtNum(100) + '%' : '—', money(totals.expenseCents)]
             })}
             ${renderSheetBlock('المصروف حسب الصندوق', ['الصندوق', 'الحركات', 'النسبة', 'المبلغ'], shareRows(report.funds), {
                 empty: 'لا توجد مصروفات مطابقة.', numeric: [1, 2, 3],
-                foot: ['الإجمالي', fmtNum(totals.count), '100%', money(totals.expenseCents)]
+                foot: ['الإجمالي', fmtNum(totals.count), totals.expenseCents > 0 ? fmtNum(100) + '%' : '—', money(totals.expenseCents)]
             })}
             ${renderSheetBlock('المصروف شهرًا بشهر', ['الشهر', 'الحركات', 'المصروف', 'نسبته من الفترة'], monthRows, {
                 empty: 'لا توجد مصروفات مطابقة.', numeric: [1, 2, 3], tableClass: 'statement-table',
-                foot: ['الإجمالي', fmtNum(totals.count), money(totals.expenseCents), '100%']
+                foot: ['الإجمالي', fmtNum(totals.count), money(totals.expenseCents), totals.expenseCents > 0 ? fmtNum(100) + '%' : '—']
             })}
             ${renderSheetBlock('تفاصيل المصروفات', ['المصروف', 'الشهر', 'التصنيف', 'الصندوق', 'المبلغ'], detailRows, {
                 empty: 'لا توجد مصروفات مطابقة.', numeric: [4],
@@ -3165,12 +3212,12 @@ function renderAdjustmentsReportHtml(report) {
                 { label: 'أشهر مشمولة', text: fmtNum(totals.monthCount) }
             ], true)}
             ${renderSheetBlock('التوزيع حسب النوع', ['النوع', 'التسجيلات', 'النسبة', 'المبلغ'], kindRows, {
-                empty: 'لا توجد مصروفات مطابقة.', numeric: [1, 2, 3],
-                foot: ['الإجمالي', fmtNum(totals.count), '100%', money(totals.amountCents)]
+                empty: 'لا توجد إعفاءات أو تخفيضات مطابقة.', numeric: [1, 2, 3],
+                foot: ['الإجمالي', fmtNum(totals.count), totals.amountCents > 0 ? fmtNum(100) + '%' : '—', money(totals.amountCents)]
             })}
             ${renderSheetBlock('الإعفاءات شهرًا بشهر', ['الشهر', 'التسجيلات', 'المبلغ', 'نسبته من الفترة'], monthRows, {
-                empty: 'لا توجد مصروفات مطابقة.', numeric: [1, 2, 3], tableClass: 'statement-table',
-                foot: ['الإجمالي', fmtNum(totals.count), money(totals.amountCents), '100%']
+                empty: 'لا توجد إعفاءات أو تخفيضات مطابقة.', numeric: [1, 2, 3], tableClass: 'statement-table',
+                foot: ['الإجمالي', fmtNum(totals.count), money(totals.amountCents), totals.amountCents > 0 ? fmtNum(100) + '%' : '—']
             })}
             ${renderSheetBlock('تفاصيل الإعفاءات والتخفيضات', ['الشقة والمالك', 'النوع', 'الشهر', 'السبب', 'المبلغ'], detailRows, {
                 empty: 'لا توجد إعفاءات مطابقة.', numeric: [4],
@@ -4303,7 +4350,7 @@ function renderExpensesReportPdfHtmlBody(report) {
         reportPdfSection('الملخص', reportPdfSummaryTable(summaryItems)),
         reportPdfSection('المصروف حسب التصنيف', reportPdfTable(['التصنيف', 'عدد الحركات', 'المبلغ', 'النسبة'], categoryRows)),
         reportPdfSection('المصروف حسب الصندوق', reportPdfTable(['الصندوق', 'عدد الحركات', 'المبلغ', 'النسبة'], fundRows)),
-        reportPdfSection('الأرقام الشهرية', reportPdfTable(['الشهر', 'عدد الحركات', 'المصروف', 'نسبته من الفترة'], monthRows, ['الإجمالي', fmtNum(totals.count), money(totals.expenseCents), '100%'])),
+        reportPdfSection('الأرقام الشهرية', reportPdfTable(['الشهر', 'عدد الحركات', 'المصروف', 'نسبته من الفترة'], monthRows, ['الإجمالي', fmtNum(totals.count), money(totals.expenseCents), totals.expenseCents > 0 ? '100%' : '—'])),
         reportPdfSection('تفاصيل المصروفات', reportPdfTable(['الشهر', 'البيان', 'التصنيف', 'الصندوق', 'المبلغ', 'ملاحظات'], detailRows)),
         '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">',
         'تقرير للقراءة فقط ولا يعدل أي بيانات. المصروفات محسوبة على شهر استحقاقها المسجل.',
@@ -4351,7 +4398,7 @@ function renderAdjustmentsReportPdfHtmlBody(report) {
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(summaryItems)),
         reportPdfSection('التوزيع حسب النوع', reportPdfTable(['النوع', 'عدد التسجيلات', 'المبلغ', 'النسبة'], kindRows)),
-        reportPdfSection('الأرقام الشهرية', reportPdfTable(['الشهر', 'عدد التسجيلات', 'المبلغ', 'نسبته من الفترة'], monthRows, ['الإجمالي', fmtNum(totals.count), money(totals.amountCents), '100%'])),
+        reportPdfSection('الأرقام الشهرية', reportPdfTable(['الشهر', 'عدد التسجيلات', 'المبلغ', 'نسبته من الفترة'], monthRows, ['الإجمالي', fmtNum(totals.count), money(totals.amountCents), totals.amountCents > 0 ? totals.amountCents > 0 ? '100%' : '—' : '—'])),
         reportPdfSection('تفاصيل الإعفاءات والتخفيضات', reportPdfTable(['الشقة', 'المالك', 'النوع', 'الشهر', 'المبلغ', 'السبب'], detailRows)),
         '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">',
         'تقرير للقراءة فقط ولا يعدل أي بيانات. تُخصم الإعفاءات والتخفيضات من مستحق الشهر المسجل فيه الاستحقاق.',
