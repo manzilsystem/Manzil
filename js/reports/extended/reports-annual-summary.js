@@ -359,7 +359,7 @@ function exportAnnualSummaryExcel() {
 
 function renderAnnualSummaryPdfHtml(report) { return withRawDigits(() => renderAnnualSummaryPdfHtmlBody(report)); }
 function renderAnnualSummaryPdfHtmlBody(report) {
-    return renderAnnualSummaryHtml(report);
+    return reportPdfPaperFromPreview(renderAnnualSummaryHtml(report));
 }
 
 async function exportAnnualSummaryPdf() {
