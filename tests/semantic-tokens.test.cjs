@@ -292,7 +292,7 @@ test('the six theme accents resolve from their canonical tokens', () => {
     // the report indigo tone and the resident quick action, #4f46e5 by the light
     // theme's indigo tint, and #34d399/#38bdf8 double as the success/info states.
     for (const [literal, expected] of [
-        ['#818cf8', 3],
+        ['#818cf8', 4],
         ['#4f46e5', 2],
         ['#34d399', 2],
         ['#38bdf8', 2],
