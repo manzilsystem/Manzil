@@ -52,6 +52,10 @@ function isUuid(value: string): boolean {
   return value.length === 36 && value[8] === '-' && value[13] === '-' && value[18] === '-' && value[23] === '-' && /^[0-9a-f-]{36}$/i.test(value)
 }
 
+function randomAuthPassword(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('')
+}
+
 export async function handleRequest(request: Request): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (request.method !== 'POST') return json(405, { error: 'method_not_allowed' })
@@ -166,7 +170,8 @@ export async function handleRequest(request: Request): Promise<Response> {
     const { data, error } = await admin.auth.admin.createUser({
       email: loginEmail,
       email_confirm: true,
-      password: temporaryPin,
+      // With server-side credentials the Auth password is never the typed PIN.
+      password: pepper ? randomAuthPassword() : temporaryPin,
       user_metadata: { full_name: resident.name, phone },
     })
     if (error || !data.user) return json(409, { error: 'phone_account_create_failed' })

@@ -73,6 +73,9 @@ BEGIN
         version = c.version + 1, updated_at = now()
     RETURNING version INTO v_version;
     UPDATE public.profiles SET must_change_pin = true WHERE id = p_user_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'owner_profile_missing' USING ERRCODE = 'P0002';
+    END IF;
     RETURN v_version;
 END;
 $function$;
@@ -106,6 +109,9 @@ BEGIN
         RETURN NULL;
     END IF;
     UPDATE public.profiles SET must_change_pin = false WHERE id = p_user_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'owner_profile_missing' USING ERRCODE = 'P0002';
+    END IF;
     RETURN v_version;
 END;
 $function$;
