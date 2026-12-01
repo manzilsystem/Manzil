@@ -135,93 +135,26 @@ test('no production module reads inline handler attributes off the shell', () =>
 });
 
 // An inline handler is an attribute whose name starts with "on". Two shapes catch it: a quoted value anywhere
-// (onclick="…", onclick = '…'), and an unquoted value inside a tag (onclick=alert(1)). The tag anchor keeps
-// JS out: `const onTimeCount = …` and `utterance.onerror = …` are not attributes.
+// (onclick="…", onclick = '…'), and a bare value (onclick=alert(1)). The bare-value pattern is lower case
+// only, so JS identifiers such as onTimeCount do not match.
 const INLINE_HANDLER_PATTERNS = [
-    // A quoted value, any case: onclick="…", ONCLICK='…', onclick = "…".
     /\son[a-z]+\s*=\s*(?:"|')/i,
-    // A bare value: onclick=alert(1), onerror=.... Lower case only, so JS names such as onTimeCount do not match.
     /\son[a-z]+\s*=\s*[^\s"'>]/
 ];
 
-// The scan reads every file raw. Nothing is stripped, because a "//" inside a template literal, a "/*" inside a
-// string and an HTML comment are all text that can reach the DOM: stripping them would hide a real handler.
-// The one escape hatch is a marker token on a line comment. A match is excused only when the same line is a
-// "//" comment carrying the marker, so the excuse can never cover live markup, and no line numbers are
-// involved: editing above the excused comment cannot break the build.
-const INLINE_HANDLER_IGNORE = 'csp-guard-ignore';
-
+// Every file is scanned raw. Nothing is stripped, tokenised or excused, because stripping is what makes a scan
+// lie: a "//" inside a template literal, a "/*" inside a string and an HTML comment are all text that can
+// reach the DOM, so no line here may be treated as "not markup". Any match fails, wherever it sits.
 function inlineHandlerMatches(line) {
     return INLINE_HANDLER_PATTERNS.some(pattern => pattern.test(line));
-}
-
-// A line is a JS line comment when its first non-space characters are "//".
-function isCommentLine(line) {
-    return line.trimStart().startsWith('//');
-}
-
-// Walk the source up to a character offset and report which construct the offset sits in: plain code, a
-// string, a comment, or a template literal. A "//" line inside a template literal is emitted markup, not a
-// comment, so the marker must not excuse it. Nested "${...}" regions are tracked with a small stack; the
-// walk errs towards "template" when it meets a construct it cannot resolve, which can only refuse an excuse.
-function stateAt(text, endIndex) {
-    const stack = ['code'];
-    const top = () => stack[stack.length - 1];
-    let i = 0;
-    while (i < endIndex) {
-        const state = top();
-        const c = text[i];
-        const next = text[i + 1];
-        if (state === 'code') {
-            if (c === '/' && next === '/') {
-                while (i < endIndex && text[i] !== '\n') i += 1;
-                continue;
-            }
-            if (c === '/' && next === '*') {
-                i += 2;
-                while (i < endIndex && !(text[i] === '*' && text[i + 1] === '/')) i += 1;
-                i += 2;
-                continue;
-            }
-            if (c === "'") { stack.push('single'); i += 1; continue; }
-            if (c === '"') { stack.push('double'); i += 1; continue; }
-            if (c === '`') { stack.push('template'); i += 1; continue; }
-            if (c === '}' && stack.length > 1) { stack.pop(); i += 1; continue; }
-            i += 1;
-            continue;
-        }
-        if (state === 'template') {
-            if (c === '\\') { i += 2; continue; }
-            if (c === '`') { stack.pop(); i += 1; continue; }
-            if (c === '$' && next === '{') { stack.push('code'); i += 2; continue; }
-            i += 1;
-            continue;
-        }
-        if (c === '\\') { i += 2; continue; }
-        if ((state === 'single' && c === "'") || (state === 'double' && c === '"')) { stack.pop(); i += 1; continue; }
-        if (c === '\n') { stack.pop(); i += 1; continue; }
-        i += 1;
-    }
-    return top();
-}
-
-function isExcusedLine(line, text, lineStart) {
-    if (!isCommentLine(line) || !line.includes(INLINE_HANDLER_IGNORE)) return false;
-    return stateAt(text, lineStart) !== 'template';
 }
 
 function inlineHandlerOffenders(files, base) {
     const offenders = [];
     for (const file of files) {
         const relative = path.relative(base, file).split(path.sep).join('/');
-        const text = fs.readFileSync(file, 'utf8');
-        let lineStart = 0;
-        text.split('\n').forEach((line, index) => {
-            const start = lineStart;
-            lineStart += line.length + 1;
-            if (!inlineHandlerMatches(line)) return;
-            if (isExcusedLine(line, text, start)) return;
-            offenders.push(relative + ':' + (index + 1));
+        fs.readFileSync(file, 'utf8').split('\n').forEach((line, index) => {
+            if (inlineHandlerMatches(line)) offenders.push(relative + ':' + (index + 1));
         });
     }
     return offenders;
@@ -249,27 +182,7 @@ test('no markup source carries an inline handler attribute', () => {
     assert.deepEqual(inlineHandlerOffenders(files, root), [], 'markup must dispatch through data-on/data-action, never an inline handler');
 });
 
-test('the marker only ever excuses a comment outside a template literal, and it is not dead weight', () => {
-    const marked = [];
-    for (const file of sourceFiles()) {
-        const relative = path.relative(root, file).split(path.sep).join('/');
-        const text = fs.readFileSync(file, 'utf8');
-        let lineStart = 0;
-        text.split('\n').forEach((line, index) => {
-            const start = lineStart;
-            lineStart += line.length + 1;
-            if (line.includes(INLINE_HANDLER_IGNORE)) marked.push({ key: relative + ':' + (index + 1), line, text, start });
-        });
-    }
-    assert.ok(marked.length > 0, 'the documented hostile example must stay excused, not deleted');
-    for (const { key, line, text, start } of marked) {
-        assert.ok(isCommentLine(line), key + ' carries the marker, so it must be a // comment, never markup');
-        assert.ok(inlineHandlerMatches(line), key + ' no longer matches anything; drop the marker');
-        assert.notEqual(stateAt(text, start), 'template', key + ' carries the marker inside a template literal, which is emitted markup');
-    }
-});
-
-test('the inline handler scan catches every shape, including ones a comment stripper would hide', () => {
+test('the scan catches every shape, including ones a comment stripper would hide', () => {
     const base = fs.mkdtempSync(path.join(os.tmpdir(), 'inline-handler-scan-'));
     const write = (relative, contents) => {
         const file = path.join(base, relative);
@@ -278,63 +191,30 @@ test('the inline handler scan catches every shape, including ones a comment stri
         return file;
     };
     try {
-        const offenders = [
-            write('unquoted.html', '<button onclick=alert(1)>x</button>'),
-            write('upper.html', '<button ONCLICK="doThing()">x</button>'),
-            write('pointer.html', '<div onpointerdown="doThing()">x</div>'),
-            write('spaced.html', '<div onclick = "doThing()">x</div>'),
-            write('nested/deep/module.js', "html += '<li onwheel=\"doThing()\">x</li>';"),
+        const caught = {
+            'unquoted.html': '<button onclick=alert(1)>x</button>',
+            'upper.html': '<button ONCLICK="doThing()">x</button>',
+            'pointer.html': '<div onpointerdown="doThing()">x</div>',
+            'spaced.html': '<div onclick = "doThing()">x</div>',
+            'nested/deep/module.js': "html += '<li onwheel=\"doThing()\">x</li>';",
             // A line starting with // inside a template literal is emitted markup, not a comment.
-            write('template.js', "const html = `<div>${value}</div>\n// <button onclick=\"doThing()\">x</button>`;"),
+            'template.js': 'const html = `<div>${value}</div>\n// <button onclick="doThing()">x</button>`;',
             // A "/*" inside a string literal is text, not a comment opener.
-            write('string.js', "const note = 'see /* onclick=\"doThing()\" */ for details';"),
-            write('comment.html', '<p>ok</p><!-- <button onclick="doThing()">x</button> -->')
-        ];
-        const clean = [
-            write('clean.html', '<button data-on="click" data-action="doThing" aria-label="x">x</button>'),
-            write('clean.js', "const url = 'https://example.test/a';\nconst onTimeCount = rows.length;\nif (typeof onEnd === 'function') onEnd();\nutterance.onerror = () => {};\nhtml += '<p>ok</p>';")
-        ];
-        assert.deepEqual(inlineHandlerOffenders(offenders, base).sort(), [
-            'comment.html:1',
-            'nested/deep/module.js:1',
-            'pointer.html:1',
-            'spaced.html:1',
-            'string.js:1',
-            'template.js:2',
-            'unquoted.html:1',
-            'upper.html:1'
-        ]);
-        assert.deepEqual(inlineHandlerOffenders(clean, base), [], 'data-on, aria, URLs and JS identifiers are not handlers');
-    } finally {
-        fs.rmSync(base, { recursive: true, force: true });
-    }
-});
-
-test('the marker cannot excuse live markup, and it does not care where in the file it sits', () => {
-    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'inline-handler-marker-'));
-    const write = (relative, contents) => {
-        const file = path.join(base, relative);
-        fs.mkdirSync(path.dirname(file), { recursive: true });
-        fs.writeFileSync(file, contents);
-        return file;
-    };
-    try {
-        const padding = Array.from({ length: 200 }, (_, index) => 'const line' + index + ' = ' + index + ';').join('\n');
-        // Same excused comment, 200 lines lower in the file: the excuse follows the marker, not a line number.
-        const drifted = write('drifted.js', padding + "\n// <img alt='>' onerror=...> is the hostile example (csp-guard-ignore)\n");
-        // The marker on markup, and inside an HTML comment, excuses nothing.
-        const markup = write('markup.js', 'html += \'<button onclick="doThing()">x</button>\'; // csp-guard-ignore\n');
-        const htmlComment = write('html-comment.html', '<!-- csp-guard-ignore --> <button onclick="doThing()">x</button>\n');
-        // The reviewer's case: a "//" line inside a template literal is emitted markup, so the marker cannot
-        // excuse it even though the line textually starts with "//".
-        const template = write('template.js', 'const html = `<div>\n// <button onclick="doThing()">x</button> (csp-guard-ignore)\n</div>`;\n');
-        // A marked comment after a template literal has closed is a real comment again.
-        const afterTemplate = write('after.js', 'const html = `<div>${value}</div>`;\n// <img alt=\'>\' onerror=...> hostile example (csp-guard-ignore)\n');
-        assert.deepEqual(inlineHandlerOffenders([drifted], base), [], 'a marked comment is excused wherever it sits');
-        assert.deepEqual(inlineHandlerOffenders([markup], base), ['markup.js:1'], 'a trailing marker does not excuse markup');
-        assert.deepEqual(inlineHandlerOffenders([htmlComment], base), ['html-comment.html:1'], 'an HTML comment is not a JS comment');
-        assert.deepEqual(inlineHandlerOffenders([template], base), ['template.js:2'], 'a marker inside a template literal is markup, not a comment');
-        assert.deepEqual(inlineHandlerOffenders([afterTemplate], base), [], 'a marked comment after a closed template is still a comment');
+            'string.js': "const note = 'see /* onclick=\"doThing()\" */ for details';",
+            'comment.html': '<p>ok</p><!-- <button onclick="doThing()">x</button> -->',
+            // Every construct below fooled an earlier hand-written scanner that tried to parse JS state.
+            'regex-backtick.js': 'const strip = /`/;\nconst html = `<div>\n// <button onclick="doThing()">x</button>\n</div>`;',
+            'division-increment.js': 'let total = 0; total++;\nconst half = total / 2;\n// <button onclick="doThing()">x</button>',
+            'division-block-comment.js': 'const total = 4; /* count */ const half = total / 2;\n// <button onclick="doThing()">x</button>',
+            'regex-after-paren.js': 'if (ready) /`/.test(value);\n// <button onclick="doThing()">x</button>'
+        };
+        for (const [relative, contents] of Object.entries(caught)) {
+            const found = inlineHandlerOffenders([write(relative, contents)], base);
+            assert.equal(found.length, 1, relative + ' must be caught, got ' + JSON.stringify(found));
+            assert.ok(found[0].startsWith(relative + ':'), relative + ' must name its own line');
+        }
+        const clean = write('clean.js', "const url = 'https://example.test/a';\nconst onTimeCount = rows.length;\nif (typeof onEnd === 'function') onEnd();\nutterance.onerror = () => {};\nhtml += '<p>ok</p>';");
+        assert.deepEqual(inlineHandlerOffenders([clean], base), [], 'data-on, aria, URLs and JS identifiers are not handlers');
     } finally {
         fs.rmSync(base, { recursive: true, force: true });
     }

@@ -457,10 +457,10 @@ function assistantAllowedHtmlAttribute(name, value) {
     return false;
 }
 
-// The check parses the HTML the way the browser will (inert template), so quoting tricks such as
-// <img alt='>' onerror=...> cannot hide an attribute from it (csp-guard-ignore: hostile example, not markup).
-// Without a DOM (unit tests) the text scan below stays as the fallback, and refuses any tag whose quotes do
-// not close before the next ">".
+// The check parses the HTML the way the browser will (inert template), so a quoting trick cannot hide an
+// attribute from it: closing the quote inside another attribute's value and then naming an onerror handler
+// still parses as a separate attribute. Without a DOM (unit tests) the text scan below stays as the
+// fallback, and refuses any tag whose quotes do not close before the next ">".
 function isSafeAssistantHtml(html) {
     const value = String(html || '');
     if (/\bjavascript:/i.test(value)) return false;
