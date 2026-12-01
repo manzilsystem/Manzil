@@ -178,7 +178,7 @@ test('Samir: 140 prior balance + 60 cash is paid, cash moves by 60 only, every s
     numbers.cashReports = reports;
 
     // 8. Amm Abdo.
-    await page.evaluate(() => { openAssistantModal(); askAssistant('تحصيل الشهر'); });
+    await page.evaluate(() => { openAssistantModal(); const input = document.getElementById('assistantInput'); input.value = 'تحصيل الشهر'; sendAssistantMessage(); });
     const log = page.locator('#assistantLog');
     await expect(log).toContainText('منه ١٤٠ ج.م تسوية رصيد سابق', { timeout: 8000 });
     await expect(log).toContainText('إجمالي التحصيل٦٠ ج.م');

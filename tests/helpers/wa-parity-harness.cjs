@@ -36,10 +36,10 @@ function run(noticesSource, helpers) {
         window: { open: url => { opened.push(decodeURIComponent(String(url).split('?text=')[1] || '')); } },
         ...helpers
     };
-    const api = vm.runInNewContext(`${noticesSource}\n({ applyNoticeTemplate, buildArrearsReminderMessages, sendWhatsAppReminder, sendIncomeReceiptOnWhatsApp })`, sandbox);
+    const api = vm.runInNewContext(`${noticesSource}\n({ applyNoticeTemplate, buildArrearsReminderMessage, sendWhatsAppReminder, sendIncomeReceiptOnWhatsApp })`, sandbox);
     api.applyNoticeTemplate('monthly_sub');
     const out = { noticeTemplate: fields.noticeInput.value };
-    out.arrears = api.buildArrearsReminderMessages({ residents: [{ resident: sandbox.state.residents[0], count: 2, totalDebt: 3350.5, daysOverdue: 45, unpaidMonths: [{ month: 'نوفمبر 2026' }, { month: 'ديسمبر ٢٠٢٦' }] }] }).map(m => decodeURIComponent(m.url.split('?text=')[1]));
+    out.arrears = [{ resident: sandbox.state.residents[0], count: 2, totalDebt: 3350.5, daysOverdue: 45, unpaidMonths: [{ month: 'نوفمبر 2026' }, { month: 'ديسمبر ٢٠٢٦' }] }].map(api.buildArrearsReminderMessage).filter(Boolean).map(m => decodeURIComponent(m.url.split('?text=')[1]));
     api.sendWhatsAppReminder('r1');
     api.sendIncomeReceiptOnWhatsApp('i1');
     api.sendIncomeReceiptOnWhatsApp('i2');
