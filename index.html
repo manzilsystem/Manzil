@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=7d9e13371e">
-    <link rel="stylesheet" href="css/style.css?v=d6cd3761a0">
+    <link rel="stylesheet" href="css/style.css?v=1d9cf41fe0">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -637,8 +637,8 @@
                         <button type="button" class="report-index-item report-tone-emerald" data-report-nav="cashflow" data-report-glyph="03" aria-controls="cashFlowPanel" data-on="click" data-action="switchReportTab" data-args='["cashflow"]'>
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
                             <span class="report-index-copy">
-                                <span class="report-card-line"><b>تحليل التدفق النقدي</b><span class="report-index-badge">تحليل</span></span>
-                                <small>الدخل والصافي شهرًا بشهر حسب الصندوق.</small>
+                                <span class="report-card-line"><b>تقرير الخزنة الرئيسي</b><span class="report-index-badge">تحليل</span></span>
+                                <small>كل من دفع وكل ما اتصرف، والصافي والمتبقي، لأي فترة.</small>
                                 <span class="report-index-open">افتح التقرير <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
                             </span>
                             <span class="report-index-state" data-report-freshness="cashflow">لم تُعرض</span>
@@ -919,8 +919,8 @@
                     <div class="report-card-heading">
                         <span class="report-card-icon report-tone-emerald" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
                         <div class="min-w-0">
-                            <h2 class="report-card-title">تحليل التدفق النقدي</h2>
-                            <p class="report-card-subtitle">الدخل والمصروفات والصافي شهرًا بشهر، مع توزيع الصناديق وأعلى وأدنى شهر.</p>
+                            <h2 class="report-card-title">تقرير الخزنة الرئيسي</h2>
+                            <p class="report-card-subtitle">جدول بكل المدفوعات (بأنواعها) وكل المصروفات من كل الصناديق، والدخل والخارج والمتبقي لأي فترة تختارها.</p>
                         </div>
                     </div>
                     <span class="report-card-badge report-tone-emerald">فترة</span>
@@ -928,7 +928,7 @@
                 <div class="report-toolbar no-print">
                     <label class="report-field" for="cashFlowPreset">
                         <span class="report-field-label">الفترة السريعة</span>
-                        <select id="cashFlowPreset" aria-label="الفترة السريعة" data-on="change" data-action="applyCashFlowPreset" class="report-control app-input border focus:outline-none"><option value="3">آخر 3 أشهر</option><option value="6" selected>آخر 6 أشهر</option><option value="12">آخر 12 شهرًا</option><option value="ytd">من بداية السنة</option><option value="custom">تخصيص</option></select>
+                        <select id="cashFlowPreset" aria-label="الفترة السريعة" data-on="change" data-action="applyCashFlowPreset" class="report-control app-input border focus:outline-none"><option value="1">الشهر الحالي</option><option value="3">آخر 3 أشهر</option><option value="6" selected>آخر 6 أشهر</option><option value="12">آخر 12 شهرًا (سنة)</option><option value="ytd">من بداية السنة</option><option value="custom">فترة أحددها (من شهر لشهر)</option></select>
                     </label>
                     <label class="report-field" for="cashFlowFrom">
                         <span class="report-field-label">من شهر</span>
@@ -2951,7 +2951,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-aa0b00aa86"></script>
+    <script src="js/telemetry.js?v=manzil-c4369af0b5"></script>
     <script src="js/state.js?v=be840f7c79"></script>
     <script src="js/access.js?v=c4da47a329"></script>
     <script src="js/render.js?v=6d2efb2f7b"></script>
@@ -2974,7 +2974,7 @@
     <!-- Reports Main -->
     <script src="js/reports.js?v=ae9ff9f790"></script>
     <!-- Extended reports (cash flow and apartment performance) -->
-    <script src="js/reports/extended/reports-extended.js?v=3ee0f8f395"></script>
+    <script src="js/reports/extended/reports-extended.js?v=5cbcbb5393"></script>
     <!-- Insight reports (payer behavior, expense variance, payment methods) -->
     <script src="js/reports/extended/reports-insights.js?v=3153e09207"></script>
     <!-- Collection curve report -->
