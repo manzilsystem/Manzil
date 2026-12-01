@@ -44,7 +44,14 @@ function makeHarness(buildings) {
             };
         },
     };
-    const sandbox = { window: { supabase: { createClient: () => supabaseClient } }, document, console: { warn() {}, error() {} } };
+    // Mirrors the visibility part of js/app.js setModalVisibility(); inert and focus are covered by the e2e suite.
+    const setModalVisibility = (target, visible) => {
+        if (!target) return;
+        if (visible) { target.classList.remove('hidden'); target.classList.add('flex'); }
+        else { target.classList.add('hidden'); target.classList.remove('flex'); }
+        target.setAttribute('aria-hidden', String(!visible));
+    };
+    const sandbox = { window: { supabase: { createClient: () => supabaseClient } }, document, setModalVisibility, console: { warn() {}, error() {} } };
     const api = vm.runInNewContext(`${source}
         ({
             chooseBuildingMembership,

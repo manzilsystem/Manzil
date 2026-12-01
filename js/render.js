@@ -65,8 +65,11 @@ function renderAll() {
     if (typeof invalidateInsightsReportsIfStale === 'function') invalidateInsightsReportsIfStale();
     if (typeof invalidateCollectionCurveIfStale === 'function') invalidateCollectionCurveIfStale();
     if (typeof invalidateAnnualSummaryIfStale === 'function') invalidateAnnualSummaryIfStale();
+    if (typeof invalidateOwnerStatementsIfStale === 'function') invalidateOwnerStatementsIfStale();
     if (typeof invalidateCashForecastIfStale === 'function') invalidateCashForecastIfStale();
     syncReportNavStatus();
+    // The accuracy check reads state, so it re-runs whenever data loads or changes (not only at startup).
+    if (typeof runReportQualityCheck === 'function') runReportQualityCheck();
     renderCashbox();
     if (typeof renderManagerNotifications === 'function') renderManagerNotifications();
     if (typeof syncAssistantFab === 'function') syncAssistantFab();
@@ -289,6 +292,7 @@ function populateSelects() {
     if (typeof populateInsightsReportFilters === 'function') populateInsightsReportFilters(months, current);
     if (typeof populateCollectionCurveFilters === 'function') populateCollectionCurveFilters(months, current);
     if (typeof populateAnnualSummaryFilters === 'function') populateAnnualSummaryFilters();
+    if (typeof populateOwnerStatementsFilters === 'function') populateOwnerStatementsFilters();
     if (typeof populateCashForecastFilters === 'function') populateCashForecastFilters();
     if (typeof populateReportPurposeFilters === 'function') populateReportPurposeFilters();
     if (typeof populateReportCashAccountFilters === 'function') populateReportCashAccountFilters();
@@ -405,6 +409,7 @@ function renderDashboard() {
     if (monthLabel) monthLabel.textContent = displayMonth(currentMonth);
     if (rateBar) rateBar.style.width = `${collectionRate}%`;
     if (rateBar) rateBar.setAttribute('data-tone', collectionRate >= 80 ? 'success' : collectionRate >= 50 ? 'warning' : 'danger');
+    if (progress && progress.classList) progress.classList[collectionRate > 0 ? 'remove' : 'add']('hidden');
     if (progress) { progress.setAttribute('aria-valuenow', String(collectionRate)); progress.setAttribute('aria-valuetext', `${fmtNum(collectionRate)}%`); }
     renderCashFlowChart(period); renderUnpaidResidents(); renderExpenseBreakdown(period, periodMonths); renderRecent();
 }
@@ -815,8 +820,8 @@ function renderResidentsGrid(options) {
         return `<div class="app-card p-4 rounded-3xl border space-y-3">
             <div class="flex justify-between items-start">
                 <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <div class="w-11 h-11 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center text-sm font-black shrink-0">${esc(r.apartmentNumber||'?')}</div>
-                    <div class="min-w-0"><p class="text-sm font-bold break-words">${esc(r.name)}</p><p class="text-xs text-slate-500 break-words">${r.floor ? `الدور ${esc(r.floor)} · ` : ''}${esc(r.phone||'')}</p></div>
+                    <div class="w-11 h-11 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center text-sm font-black shrink-0">${esc(r.apartmentNumber ? toArabicDigits(r.apartmentNumber) : '?')}</div>
+                    <div class="min-w-0"><p class="text-sm font-bold break-words">${esc(r.name)}</p><p class="text-xs text-slate-500 break-words">${[r.floor ? `الدور ${toArabicDigits(r.floor)}` : '', r.phone || ''].filter(Boolean).map(esc).join(' · ')}</p></div>
                 </div>
             </div>
             <div class="grid grid-cols-2 gap-2 text-center">

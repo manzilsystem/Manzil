@@ -88,6 +88,7 @@ const REPORT_BASIS = Object.freeze({
     arrears: { kind: 'non-cash', reason: 'unpaid subscription dues', note: 'يقيس المتأخرات من الاشتراكات المستحقة، مش النقدية' },
     paymentBehavior: { kind: 'non-cash', reason: 'how on time one apartment pays', note: 'يقيس التزام الشقة بمواعيد السداد، مش إجمالي الخزنة' },
     adjustments: { kind: 'non-cash', reason: 'waivers and discounts move no cash', note: 'يقيس الإعفاءات والتخفيضات، وهي لا تحرّك نقدية ولا تدخل في الخزنة' },
+    ownerStatements: { kind: 'non-cash', reason: 'every owner statement in one report: dues and owner-linked movements, expenses are not tied to an owner', note: 'كشف حساب لكل مالك: المستحق وما دفعه بأي غرض. المصروفات والتحويلات مش داخلة لأنها مش مربوطة بمالك، وصافي الخزنة في «تقرير الخزنة الرئيسي».' },
     statement: { kind: 'non-cash', reason: 'one resident dues and payments', note: 'كشف مالك واحد: مستحقاته ومدفوعاته، مش إجمالي الخزنة' },
     audit: { kind: 'non-cash', reason: 'activity log, not a financial report', note: '' }
 });
@@ -385,7 +386,7 @@ function renderReportFilterSummaries() {
             if (!raw || raw === 'all' || raw === 'none' || raw === 'custom') return '';
             const text = descriptor.text ? String(descriptor.text(raw) || '').trim() : raw;
             if (!text) return '';
-            return `<span class="report-filter-chip">${esc(descriptor.label)}: <b>${esc(text)}</b></span>`;
+            return `<span class="report-filter-chip">${esc(descriptor.label)}: <b>${esc(toArabicDigits(text))}</b></span>`;
         }).filter(Boolean);
         const list = /** @type {HTMLElement | null} */ (summary.querySelector('[data-report-filter-list]'));
         if (list) list.innerHTML = chips.join('');
@@ -780,6 +781,45 @@ function runReportQualityCheck() {
     return issues.length === 0;
 }
 
+/**
+ * نافذة الحساب الموحدة لتقارير المتوسطات (توقعات الخزنة وانحراف المصروفات).
+ * تبدأ من أول شهر فيه أي حركة على المبنى (تحصيل أو مصروف أو تسوية)، وتنتهي
+ * قبل الشهر المرجعي مباشرة، ولا تزيد على maxMonths. الشهر الفارغ داخل النافذة
+ * يُحسب صفرًا فعلًا، وما قبلها لا يُحسب أبدًا.
+ * @param {string} endKey مفتاح الشهر المرجعي YYYY-MM-01 (غير داخل في النافذة)
+ * @param {number} [maxMonths]
+ * @returns {{keys: string[], months: number, startKey: string|null, endKey: string|null, firstActivityKey: string|null}}
+ */
+function getReportActivityWindow(endKey, maxMonths = 6) {
+    const shift = (key, offset) => {
+        const match = /^(\d{4})-(\d{2})/.exec(String(key || ''));
+        if (!match) return null;
+        const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1 + offset, 1));
+        return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-01`;
+    };
+    const empty = { keys: [], months: 0, startKey: null, endKey: null, firstActivityKey: null };
+    if (!/^\d{4}-\d{2}/.test(String(endKey || ''))) return empty;
+    const normalizedEnd = String(endKey).slice(0, 7) + '-01';
+    /** @type {string | null} */
+    let first = null;
+    const note = key => { if (key && key < normalizedEnd && (first === null || key < first)) first = key; };
+    (state.income || []).forEach(item => note(monthLabelToKey(item.month)));
+    (state.expenses || []).forEach(item => note(monthLabelToKey(item.month)));
+    (state.adjustments || []).forEach(item => note(/^\d{4}-\d{2}/.test(String(item.effectiveMonth || '')) ? String(item.effectiveMonth).slice(0, 7) + '-01' : null));
+    if (first === null) return empty;
+    const earliestAllowed = shift(normalizedEnd, -Math.max(1, maxMonths));
+    const startKey = first > earliestAllowed ? first : earliestAllowed;
+    const keys = [];
+    for (let key = startKey; key < normalizedEnd && keys.length < 240; key = shift(key, 1)) keys.push(key);
+    return { keys, months: keys.length, startKey: keys[0] || null, endKey: keys[keys.length - 1] || null, firstActivityKey: first };
+}
+
+function reportWindowLabel(window) {
+    if (!window || !window.months) return 'لا توجد حركات سابقة';
+    const label = key => displayMonth(typeof getStatementMonthLabel === 'function' ? (getStatementMonthLabel(key) || key) : key);
+    return window.months === 1 ? label(window.startKey) : 'من ' + label(window.startKey) + ' إلى ' + label(window.endKey);
+}
+
 function getLandlordReportData(month, purposeFilter = '', cashAccountFilter = '', paymentMethodFilter = '', residentFilter = '') {
     return {
         income: filterReportIncome(state.income.filter(i => i.month === month), purposeFilter, cashAccountFilter, paymentMethodFilter, residentFilter),
@@ -946,6 +986,18 @@ function getLandlordAnswerItems(model) {
 
 // جداول التقارير كلها تخرج من هنا: رأس ملوّن، شبكة خطوط، صفوف متناوبة،
 // وتذييل إجماليات بارز. النصوص تُهرَّب مرة واحدة عند بناء الخلية.
+/**
+ * Screen display only: Arabic-Indic digits for the text inside a cell's HTML. Tags, attributes and entities are left alone,
+ * and raw-digit mode (PDF/print builders that must stay Latin) is honoured by toArabicDigits itself.
+ * @param {string} html
+ */
+function reportCellArabicDigits(html) {
+    if (typeof toArabicDigits !== 'function') return html;
+    if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return String(html ?? '');
+    return String(html ?? '').replace(/(^|>)([^<>]+)(?=<|$)/g, (_match, edge, text) =>
+        edge + text.replace(/&#?[a-zA-Z0-9]+;|[0-9]|%/g, token => token.length > 1 ? token : (token === '%' ? '٪' : toArabicDigits(token))));
+}
+
 function renderSheetTable(headers, rows, options = {}) {
     const foot = options.foot || null;
     const caption = options.caption || '';
@@ -954,10 +1006,10 @@ function renderSheetTable(headers, rows, options = {}) {
     const attrs = index => numeric.includes(index) ? ' class="sheet-num"' : '';
     const head = headers.map((header, index) => '<th scope="col"' + attrs(index) + '>' + esc(header) + '</th>').join('');
     const body = rows.length
-        ? rows.map(row => '<tr>' + row.map((cell, index) => '<td' + attrs(index) + '>' + cell + '</td>').join('') + '</tr>').join('')
+        ? rows.map(row => '<tr>' + row.map((cell, index) => '<td' + attrs(index) + '>' + reportCellArabicDigits(cell) + '</td>').join('') + '</tr>').join('')
         : '<tr><td class="sheet-empty" colspan="' + headers.length + '">' + esc(empty) + '</td></tr>';
     const footHtml = foot
-        ? '<tfoot><tr>' + foot.map((cell, index) => '<td' + attrs(index) + '>' + cell + '</td>').join('') + '</tr></tfoot>'
+        ? '<tfoot><tr>' + foot.map((cell, index) => '<td' + attrs(index) + '>' + reportCellArabicDigits(cell) + '</td>').join('') + '</tr></tfoot>'
         : '';
     const tableClass = options.tableClass ? ' sheet-table ' + options.tableClass : ' sheet-table';
     return (caption ? '<p class="sheet-caption">' + esc(caption) + '</p>' : '') +
@@ -1768,6 +1820,7 @@ async function exportLandlordReportPdf() {
         root.style.cssText = reportExportRootCss();
         root.innerHTML = renderLandlordReportPdfHtml(landlordReportMonth, landlordReportPurposeFilter, landlordReportCashAccountFilter, landlordReportPaymentMethodFilter, landlordReportResidentFilter);
         mountReportExportRoot(root);
+        flattenReportPdfColors(root);
 
         if (reportExportMode === 'image') {
             await saveReportRootAsImages(root, filename);
@@ -2079,6 +2132,7 @@ function getPeriodReportSignature(fromMonth, toMonth, purposeFilter = '', cashAc
     const labels = new Set([fromMonth, toMonth]);
     const keys = new Set(buildPeriodMonthKeys(fromMonth, toMonth) || []);
     keys.forEach(key => labels.add(getStatementMonthLabel(key)));
+    [fromMonth, toMonth].forEach(label => { const key = monthLabelToKey(label); if (key) keys.add(key); });
     return JSON.stringify([
         state.buildingName || '',
         state.managerName || '',
@@ -2264,7 +2318,7 @@ function renderPeriodReportHtml(report) {
             })}
             ${renderSheetBlock('التحصيل حسب الطريقة', ['الطريقة', 'الحركات', 'النسبة', 'المبلغ'], methodRows, {
                 empty: 'لا تحصيلات في هذه الفترة.', numeric: [1, 2, 3],
-                foot: ['الإجمالي', fmtNum(totals.movementCount), '100%', tone(totals.totalIncomeCents, true)]
+                foot: ['الإجمالي', fmtNum(totals.movementCount), totals.totalIncomeCents > 0 ? fmtNum(100) + '%' : '—', tone(totals.totalIncomeCents, true)]
             })}
             ${renderChartFold('periodReportChart', 'التصور البياني - الحركة عبر الأشهر', {
                 hasData: periodChartHasData,
@@ -2332,6 +2386,10 @@ function onPeriodComparisonChange() {
     invalidatePeriodReportPreview();
 }
 
+function periodComparisonNoticeHtml(reason) {
+    return '<div class="report-note report-note-warning" role="note" data-period-comparison-empty="1">مفيش بيانات للفترة السابقة للمقارنة: ' + esc(reason) + '</div>';
+}
+
 /**
  * بناء وعرض مقارنة الفترة
  * @param {Object} currentReport - التقرير الحالي
@@ -2345,13 +2403,17 @@ function buildPeriodComparisonHtml(currentReport, purposeFilter, cashAccountFilt
     if (!mode || mode === 'none' || typeof getComparisonRange !== 'function') return '';
 
     const range = getComparisonRange(currentReport.fromMonth, currentReport.toMonth, mode);
-    if (!range || !range.fromMonth || !range.toMonth) return '';
+    if (!range || !range.fromMonth || !range.toMonth) return periodComparisonNoticeHtml('تعذر تحديد فترة المقارنة.');
 
     const previousReport = buildPeriodReport(range.fromMonth, range.toMonth, purposeFilter, cashAccountFilter, residentFilter);
-    if (!previousReport) return '';
+    if (!previousReport) return periodComparisonNoticeHtml('الفترة المقابلة (' + displayMonth(range.fromMonth) + ' إلى ' + displayMonth(range.toMonth) + ') غير صالحة.');
+    const prevTotals = previousReport.totals || {};
+    const hasData = ['expectedCents', 'collectedCents', 'expenseCents', 'totalIncomeCents', 'movementCount']
+        .some(key => Number(prevTotals[key] || 0) !== 0);
+    if (!hasData) return periodComparisonNoticeHtml('مفيش حركات أو مستحقات مسجلة في ' + displayMonth(range.fromMonth) + ' إلى ' + displayMonth(range.toMonth) + '.');
 
     const comparison = buildComparisonModel(currentReport, previousReport);
-    return comparison ? renderComparisonHtml(comparison) : '';
+    return comparison ? renderComparisonHtml(comparison) : periodComparisonNoticeHtml('تعذر بناء المقارنة.');
 }
 
 async function generatePeriodReport() {
@@ -2668,6 +2730,7 @@ function getExpensesReportSignature(fromMonth, toMonth, cashAccountFilter = '', 
     const labels = new Set([fromMonth, toMonth]);
     const keys = new Set(buildPeriodMonthKeys(fromMonth, toMonth) || []);
     keys.forEach(key => labels.add(getStatementMonthLabel(key)));
+    [fromMonth, toMonth].forEach(label => { const key = monthLabelToKey(label); if (key) keys.add(key); });
     return JSON.stringify([
         state.buildingName || '',
         state.managerName || '',
@@ -2780,15 +2843,15 @@ function renderExpensesReportHtml(report) {
             ], true)}
             ${renderSheetBlock('المصروف حسب التصنيف', ['التصنيف', 'الحركات', 'النسبة', 'المبلغ'], shareRows(report.categories), {
                 empty: 'لا توجد مصروفات مطابقة.', numeric: [1, 2, 3],
-                foot: ['الإجمالي', fmtNum(totals.count), '100%', money(totals.expenseCents)]
+                foot: ['الإجمالي', fmtNum(totals.count), totals.expenseCents > 0 ? fmtNum(100) + '%' : '—', money(totals.expenseCents)]
             })}
             ${renderSheetBlock('المصروف حسب الصندوق', ['الصندوق', 'الحركات', 'النسبة', 'المبلغ'], shareRows(report.funds), {
                 empty: 'لا توجد مصروفات مطابقة.', numeric: [1, 2, 3],
-                foot: ['الإجمالي', fmtNum(totals.count), '100%', money(totals.expenseCents)]
+                foot: ['الإجمالي', fmtNum(totals.count), totals.expenseCents > 0 ? fmtNum(100) + '%' : '—', money(totals.expenseCents)]
             })}
             ${renderSheetBlock('المصروف شهرًا بشهر', ['الشهر', 'الحركات', 'المصروف', 'نسبته من الفترة'], monthRows, {
                 empty: 'لا توجد مصروفات مطابقة.', numeric: [1, 2, 3], tableClass: 'statement-table',
-                foot: ['الإجمالي', fmtNum(totals.count), money(totals.expenseCents), '100%']
+                foot: ['الإجمالي', fmtNum(totals.count), money(totals.expenseCents), totals.expenseCents > 0 ? fmtNum(100) + '%' : '—']
             })}
             ${renderSheetBlock('تفاصيل المصروفات', ['المصروف', 'الشهر', 'التصنيف', 'الصندوق', 'المبلغ'], detailRows, {
                 empty: 'لا توجد مصروفات مطابقة.', numeric: [4],
@@ -3164,12 +3227,12 @@ function renderAdjustmentsReportHtml(report) {
                 { label: 'أشهر مشمولة', text: fmtNum(totals.monthCount) }
             ], true)}
             ${renderSheetBlock('التوزيع حسب النوع', ['النوع', 'التسجيلات', 'النسبة', 'المبلغ'], kindRows, {
-                empty: 'لا توجد مصروفات مطابقة.', numeric: [1, 2, 3],
-                foot: ['الإجمالي', fmtNum(totals.count), '100%', money(totals.amountCents)]
+                empty: 'لا توجد إعفاءات أو تخفيضات مطابقة.', numeric: [1, 2, 3],
+                foot: ['الإجمالي', fmtNum(totals.count), totals.amountCents > 0 ? fmtNum(100) + '%' : '—', money(totals.amountCents)]
             })}
             ${renderSheetBlock('الإعفاءات شهرًا بشهر', ['الشهر', 'التسجيلات', 'المبلغ', 'نسبته من الفترة'], monthRows, {
-                empty: 'لا توجد مصروفات مطابقة.', numeric: [1, 2, 3], tableClass: 'statement-table',
-                foot: ['الإجمالي', fmtNum(totals.count), money(totals.amountCents), '100%']
+                empty: 'لا توجد إعفاءات أو تخفيضات مطابقة.', numeric: [1, 2, 3], tableClass: 'statement-table',
+                foot: ['الإجمالي', fmtNum(totals.count), money(totals.amountCents), totals.amountCents > 0 ? fmtNum(100) + '%' : '—']
             })}
             ${renderSheetBlock('تفاصيل الإعفاءات والتخفيضات', ['الشقة والمالك', 'النوع', 'الشهر', 'السبب', 'المبلغ'], detailRows, {
                 empty: 'لا توجد إعفاءات مطابقة.', numeric: [4],
@@ -3979,6 +4042,77 @@ function reportPdfTable(headers, bodyRows, footRow) {
     return '<table style="' + REPORT_PDF_TABLE_STYLE + '">' + head + '<tbody>' + bodyRows + '</tbody>' + foot + '</table>';
 }
 
+/**
+ * Paper version of a screen preview: same text and numbers, rebuilt with the light PDF palette.
+ * Reads the preview markup (header, answer tiles, tables, chart summaries, notes) and writes plain
+ * inline-styled tables that fit the page width. Charts are not drawn; their summary figures are kept.
+ * @param {string} previewHtml
+ * @returns {string}
+ */
+function reportPdfPaperFromPreview(previewHtml) {
+    if (typeof document === 'undefined') return previewHtml;
+    const host = document.createElement('div');
+    host.innerHTML = previewHtml;
+    if (typeof host.querySelector !== 'function') return previewHtml;
+    const text = node => (node && node.textContent ? node.textContent.replace(/\s+/g, ' ').trim() : '');
+    const cellStyle = 'padding:5px 4px;border:1px solid ' + REPORT_PDF_PALETTE.line + ';text-align:right;font-size:9.5px;line-height:1.5;color:' + REPORT_PDF_PALETTE.ink;
+    const headStyle = 'padding:5px 4px;border:1px solid ' + REPORT_PDF_PALETTE.line + ';text-align:right;font-size:9.5px;font-weight:700;line-height:1.5;background:' + REPORT_PDF_PALETTE.hairline + ';color:' + REPORT_PDF_PALETTE.ink;
+    const tableOf = table => {
+        const heads = Array.from(table.querySelectorAll('thead th')).map(th => '<th style="' + headStyle + '">' + esc(text(th)) + '</th>').join('');
+        const rowOf = (tr, extra) => '<tr>' + Array.from(tr.children).map(td => '<td' + (td.getAttribute('colspan') ? ' colspan="' + esc(td.getAttribute('colspan')) + '"' : '') + ' style="' + cellStyle + extra + '">' + esc(text(td)) + '</td>').join('') + '</tr>';
+        const body = Array.from(table.querySelectorAll('tbody tr')).map(tr => rowOf(tr, '')).join('');
+        const foot = Array.from(table.querySelectorAll('tfoot tr')).map(tr => rowOf(tr, ';font-weight:700;background:' + REPORT_PDF_PALETTE.hairline)).join('');
+        return '<table style="width:100%;border-collapse:collapse;table-layout:auto"><thead><tr>' + heads + '</tr></thead><tbody>' + body + '</tbody>' + (foot ? '<tfoot>' + foot + '</tfoot>' : '') + '</table>';
+    };
+    const pairsTable = pairs => {
+        if (!pairs.length) return '';
+        return '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr>' +
+            pairs.map(pair => '<th style="' + headStyle + ';font-weight:600">' + esc(pair[0]) + '</th>').join('') + '</tr></thead><tbody><tr>' +
+            pairs.map(pair => '<td style="' + cellStyle + ';font-weight:700;font-size:11px">' + esc(pair[1]) + '</td>').join('') + '</tr></tbody></table>';
+    };
+    const paragraph = (value, strong) => '<p style="font-size:10px;line-height:1.7;margin:0 0 8px;color:' + (strong ? REPORT_PDF_PALETTE.ink : REPORT_PDF_PALETTE.muted) + (strong ? ';font-weight:700' : '') + '">' + esc(value) + '</p>';
+    // Inside Arabic lines "80%" can draw as "%80"; an isolated left-to-right run keeps the sign after the number.
+    const ltrPercent = value => String(value).replace(/(\d+(?:[.,]\d+)?%)/g, '\u2066$1\u2069');
+    const out = [];
+    const headerEl = host.querySelector('.report-preview-header');
+    const headerTitle = text(headerEl && headerEl.querySelector('.report-preview-title'));
+    const metas = headerEl ? Array.from(headerEl.querySelectorAll('.report-preview-meta')).map(text).filter(Boolean) : [];
+    out.push('<header style="' + REPORT_PDF_HEADER_STYLE + '"><h1 style="' + REPORT_PDF_TITLE_STYLE + '">' + esc(state.buildingName || 'Manzil') + '</h1>' +
+        '<h2 style="' + REPORT_PDF_SUBTITLE_STYLE + '">' + esc(headerTitle) + '</h2>' +
+        metas.map(line => '<p style="' + REPORT_PDF_META_STYLE + ';line-height:1.7">' + esc(ltrPercent(line)) + '</p>').join('') + '</header>');
+    const flow = host.querySelector('.report-preview-flow') || host;
+    Array.from(flow.children).forEach(child => {
+        if (child.matches('.report-preview-header')) return;
+        if (child.matches('.report-stats')) {
+            const kpi = child.querySelector('table');
+            if (!kpi) return;
+            const labels = Array.from(kpi.querySelectorAll('thead th')).map(text);
+            const values = Array.from(kpi.querySelectorAll('tbody td')).map(text);
+            out.push(reportPdfSection('', pairsTable(labels.map((label, index) => [label, values[index] || '']))));
+        } else if (child.matches('.report-block')) {
+            const titleEl = child.querySelector('.report-block-title');
+            const countEl = titleEl && titleEl.querySelector('.report-block-count');
+            const title = titleEl ? text(titleEl).replace(countEl ? text(countEl) : '', '').trim() : '';
+            const table = child.querySelector('table');
+            out.push('<section style="margin-bottom:12px;page-break-inside:auto">' + (title ? '<h3 style="' + REPORT_PDF_SECTION_TITLE_STYLE + '">' + esc(title) + '</h3>' : '') + (table ? tableOf(table) : '') + '</section>');
+        } else if (child.matches('.report-chart-fold')) {
+            const label = text(child.querySelector('.report-chart-summary'));
+            const metrics = Array.from(child.querySelectorAll('.report-chart-metrics > *')).map(item => {
+                const parts = Array.from(item.children).map(text).filter(Boolean);
+                return parts.length >= 2 ? [parts[0], parts[parts.length - 1]] : [text(item), ''];
+            }).filter(pair => pair[0]);
+            if (metrics.length) out.push(reportPdfSection(esc(label), pairsTable(metrics)));
+        } else if (child.matches('.report-note-fold')) {
+            const notes = Array.from(child.querySelectorAll('.report-note p')).map(text).filter(Boolean);
+            if (notes.length) out.push('<section style="margin-top:8px"><h3 style="' + REPORT_PDF_SECTION_TITLE_STYLE + '">ملاحظات الحساب</h3>' + notes.map(note => paragraph(note, false)).join('') + '</section>');
+        } else if (text(child)) {
+            out.push(paragraph(text(child), child.matches('.report-note-warning, [role="alert"]')));
+        }
+    });
+    out.push(reportPdfFooter(typeof reportPdfDate === 'function' ? reportPdfDate(new Date().toISOString()) : ''));
+    return '<div dir="rtl" style="color:' + REPORT_PDF_PALETTE.ink + ';background:' + REPORT_PDF_PALETTE.surface + '">' + out.join('') + '</div>';
+}
+
 function reportPdfSummaryTable(items) {
     return '<table class="pdf-summary" style="width:100%;border-collapse:collapse;font-size:11px"><tbody>' + renderPdfSummaryRows(items) + '</tbody></table>';
 }
@@ -4302,7 +4436,7 @@ function renderExpensesReportPdfHtmlBody(report) {
         reportPdfSection('الملخص', reportPdfSummaryTable(summaryItems)),
         reportPdfSection('المصروف حسب التصنيف', reportPdfTable(['التصنيف', 'عدد الحركات', 'المبلغ', 'النسبة'], categoryRows)),
         reportPdfSection('المصروف حسب الصندوق', reportPdfTable(['الصندوق', 'عدد الحركات', 'المبلغ', 'النسبة'], fundRows)),
-        reportPdfSection('الأرقام الشهرية', reportPdfTable(['الشهر', 'عدد الحركات', 'المصروف', 'نسبته من الفترة'], monthRows, ['الإجمالي', fmtNum(totals.count), money(totals.expenseCents), '100%'])),
+        reportPdfSection('الأرقام الشهرية', reportPdfTable(['الشهر', 'عدد الحركات', 'المصروف', 'نسبته من الفترة'], monthRows, ['الإجمالي', fmtNum(totals.count), money(totals.expenseCents), totals.expenseCents > 0 ? '100%' : '—'])),
         reportPdfSection('تفاصيل المصروفات', reportPdfTable(['الشهر', 'البيان', 'التصنيف', 'الصندوق', 'المبلغ', 'ملاحظات'], detailRows)),
         '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">',
         'تقرير للقراءة فقط ولا يعدل أي بيانات. المصروفات محسوبة على شهر استحقاقها المسجل.',
@@ -4350,7 +4484,7 @@ function renderAdjustmentsReportPdfHtmlBody(report) {
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(summaryItems)),
         reportPdfSection('التوزيع حسب النوع', reportPdfTable(['النوع', 'عدد التسجيلات', 'المبلغ', 'النسبة'], kindRows)),
-        reportPdfSection('الأرقام الشهرية', reportPdfTable(['الشهر', 'عدد التسجيلات', 'المبلغ', 'نسبته من الفترة'], monthRows, ['الإجمالي', fmtNum(totals.count), money(totals.amountCents), '100%'])),
+        reportPdfSection('الأرقام الشهرية', reportPdfTable(['الشهر', 'عدد التسجيلات', 'المبلغ', 'نسبته من الفترة'], monthRows, ['الإجمالي', fmtNum(totals.count), money(totals.amountCents), totals.amountCents > 0 ? totals.amountCents > 0 ? '100%' : '—' : '—'])),
         reportPdfSection('تفاصيل الإعفاءات والتخفيضات', reportPdfTable(['الشقة', 'المالك', 'النوع', 'الشهر', 'المبلغ', 'السبب'], detailRows)),
         '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">',
         'تقرير للقراءة فقط ولا يعدل أي بيانات. تُخصم الإعفاءات والتخفيضات من مستحق الشهر المسجل فيه الاستحقاق.',
@@ -4446,7 +4580,7 @@ function paginateReportRoot(root, pagePx) {
     if (!(pagePx > 50)) return 1;
     const SAFETY = 3;
     const rootTop = function () { return root.getBoundingClientRect().top; };
-    const atoms = Array.from(root.querySelectorAll('tbody tr, tfoot tr, header, h3, section > p, .manzil-pdf > p, footer'));
+    const atoms = Array.from(root.querySelectorAll('tbody tr, tfoot tr, header, h3, section > p, .manzil-pdf > p, footer, [data-pdf-page-start]'));
     let pageEnd = pagePx;
     const spacerBefore = function (element, gap) {
         const spacer = document.createElement('div');
@@ -4455,6 +4589,15 @@ function paginateReportRoot(root, pagePx) {
         element.parentNode.insertBefore(spacer, element);
     };
     atoms.forEach(function (atom) {
+        if (atom.hasAttribute('data-pdf-page-start')) {
+            // A section that must open a fresh page (one owner statement per page).
+            const startTop = atom.getBoundingClientRect().top - rootTop();
+            if (startTop > pageEnd - pagePx + SAFETY) {
+                spacerBefore(atom, pageEnd - startTop);
+                pageEnd += pagePx;
+            }
+            return;
+        }
         let guard = 0;
         while (guard < 4) {
             guard += 1;
@@ -4542,8 +4685,76 @@ function drawReportPdfPageNumbers(pdf, paper, buildingName) {
  * @param {{key: string, w: number, h: number}} [paperOverride]
  * @returns {Promise<Blob>}
  */
+/**
+ * html2canvas cannot parse computed colors written as color(srgb ...) (what color-mix() resolves to).
+ * Before rendering, rewrite every such computed color on the export tree to plain rgba() inline.
+ * @param {HTMLElement} root
+ */
+function flattenReportPdfColors(root) {
+    if (!root || typeof getComputedStyle !== 'function' || typeof document === 'undefined') return 0;
+    const canvas = document.createElement('canvas');
+    canvas.width = 1; canvas.height = 1;
+    const ctx = canvas.getContext && canvas.getContext('2d', { willReadFrequently: true });
+    const toRgba = value => {
+        if (!ctx) return 'rgba(0,0,0,0)';
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = 'rgba(0, 0, 0, 1)';
+        ctx.fillStyle = value;
+        ctx.fillRect(0, 0, 1, 1);
+        const px = ctx.getImageData(0, 0, 1, 1).data;
+        return 'rgba(' + px[0] + ',' + px[1] + ',' + px[2] + ',' + (Math.round(px[3] / 255 * 1000) / 1000) + ')';
+    };
+    const colorProps = ['color', 'backgroundColor', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'outlineColor', 'textDecorationColor', 'fill', 'stroke'];
+    const cssName = prop => prop.replace(/[A-Z]/g, ch => '-' + ch.toLowerCase());
+    let fixed = 0;
+    /** @type {HTMLElement[]} */ ([root, ...Array.from(root.querySelectorAll('*'))]).forEach(el => {
+        const style = getComputedStyle(el);
+        colorProps.forEach(prop => {
+            const value = style[prop];
+            if (value && value.indexOf('color(') !== -1) { el.style.setProperty(cssName(prop), toRgba(value), 'important'); fixed += 1; }
+        });
+        ['boxShadow', 'textShadow', 'backgroundImage'].forEach(prop => {
+            const value = style[prop];
+            if (value && value.indexOf('color(') !== -1) { el.style.setProperty(cssName(prop), 'none', 'important'); fixed += 1; }
+        });
+    });
+    // Pseudo-elements (::before / ::after) cannot take inline styles, so rewrite them through one scoped rule each.
+    const rules = [];
+    /** @type {HTMLElement[]} */ (Array.from(root.querySelectorAll('*'))).forEach((el, index) => {
+        ['::before', '::after'].forEach(pseudo => {
+            const style = getComputedStyle(el, pseudo);
+            const declarations = [];
+            ['backgroundColor', 'color', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor'].forEach(prop => {
+                const value = style[prop];
+                if (value && value.indexOf('color(') !== -1) declarations.push(cssName(prop) + ':' + toRgba(value) + ' !important');
+            });
+            ['boxShadow', 'backgroundImage'].forEach(prop => {
+                const value = style[prop];
+                if (value && value.indexOf('color(') !== -1) declarations.push(cssName(prop) + ':none !important');
+            });
+            if (!declarations.length) return;
+            el.setAttribute('data-pdf-flat', String(index));
+            rules.push('[data-pdf-flat="' + index + '"]' + pseudo + '{' + declarations.join(';') + '}');
+            fixed += declarations.length;
+        });
+    });
+    if (rules.length) {
+        const sheet = document.createElement('style');
+        sheet.textContent = rules.join('\n');
+        root.insertBefore(sheet, root.firstChild);
+    }
+    return fixed;
+}
+
+/** html2canvas works on its own copy of the sheet; flatten color() values on that copy too. */
+function flattenReportCloneColors(cloned) {
+    const holder = cloned && cloned.querySelector ? cloned.querySelector('.html2pdf__overlay') : null;
+    if (holder) flattenReportPdfColors(/** @type {HTMLElement} */ (holder));
+}
+
 async function renderReportRootToPdfBlob(root, filename, paperOverride) {
     const paper = paperOverride || reportExportPaper();
+    flattenReportPdfColors(root);
     await loadReportPdfFonts();
     paginateReportRoot(root, reportPdfPagePx(root, paper));
     const buildingName = typeof state !== 'undefined' && state ? state.buildingName : '';
@@ -4551,7 +4762,7 @@ async function renderReportRootToPdfBlob(root, filename, paperOverride) {
         margin: REPORT_EXPORT_MARGIN_MM,
         filename,
         image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: REPORT_PDF_CANVAS_SCALE, useCORS: true, backgroundColor: REPORT_PDF_PALETTE.surface, logging: false },
+        html2canvas: { scale: REPORT_PDF_CANVAS_SCALE, useCORS: true, backgroundColor: REPORT_PDF_PALETTE.surface, logging: false, onclone: flattenReportCloneColors },
         jsPDF: { unit: 'mm', format: paper.key.toLowerCase(), orientation: 'portrait' },
         pagebreak: { mode: ['css'] }
     }).from(root).toPdf().get('pdf').then(function (pdf) {
@@ -4583,12 +4794,18 @@ function planReportImageCuts(root, pageHeightPx) {
         .map(el => el.getBoundingClientRect().bottom - top)
         .filter(value => value > 0 && value < total)
         .sort((a, b) => a - b);
+    // Sections marked data-pdf-page-start always begin a new page.
+    const forced = Array.from(root.querySelectorAll('[data-pdf-page-start]'))
+        .map(el => el.getBoundingClientRect().top - top)
+        .filter(value => value > 1 && value < total - 1)
+        .sort((a, b) => a - b);
     const cuts = [];
     let start = 0;
-    while (total - start > pageHeightPx + 1) {
+    while (total - start > pageHeightPx + 1 || forced.some(value => value > start + 1)) {
         const limit = start + pageHeightPx;
+        const forcedCut = forced.find(value => value > start + 1 && value <= limit + 1);
         const safe = bottoms.filter(value => value <= limit && value > start + pageHeightPx * 0.4).pop();
-        const cut = safe || limit;
+        const cut = forcedCut || safe || limit;
         cuts.push(cut);
         start = cut;
     }
@@ -4615,6 +4832,7 @@ function downloadReportImageBlob(blob, filename) {
  * @returns {Promise<number>} number of images saved
  */
 async function saveReportRootAsImages(root, pdfFilename) {
+    flattenReportPdfColors(root);
     const paper = reportExportPaper();
     const widthPx = root.getBoundingClientRect().width;
     const pageHeightPx = widthPx * paper.h / paper.w;
@@ -4626,13 +4844,13 @@ async function saveReportRootAsImages(root, pdfFilename) {
     await /** @type {any} */ (window).html2pdf().set({
         margin: REPORT_EXPORT_MARGIN_MM,
         jsPDF: reportExportJsPdfOptions(),
-        html2canvas: { scale, useCORS: true, backgroundColor: REPORT_PDF_PALETTE.surface, logging: false, scrollX: 0, scrollY: 0 }
+        html2canvas: { scale, useCORS: true, backgroundColor: REPORT_PDF_PALETTE.surface, logging: false, scrollX: 0, scrollY: 0, onclone: flattenReportCloneColors }
     }).from(root).toCanvas().then(function () { canvas = this.prop.canvas; });
     if (!canvas || !canvas.width || !canvas.height) throw new Error('report_image_generation_failed');
     const base = pdfFilename.replace(/\.pdf$/i, '');
     // A report that spills only a little onto a second page is shrunk onto one page, so the image stays a single sheet.
     const pageCanvasHeight = Math.round((canvas.width * paper.h) / paper.w);
-    if (cuts.length > 1 && canvas.height <= pageCanvasHeight * REPORT_IMAGE_FIT_MAX_PAGES) {
+    if (cuts.length > 1 && canvas.height <= pageCanvasHeight * REPORT_IMAGE_FIT_MAX_PAGES && !root.querySelector('[data-pdf-page-start]')) {
         const fit = pageCanvasHeight / canvas.height;
         const single = document.createElement('canvas');
         single.width = canvas.width;
@@ -4759,7 +4977,7 @@ async function downloadStatementPdf(html, filename, buttonId, successMessage, lo
         toast(successMessage, 'success');
     } catch (error) {
         console.error(logLabel, error);
-        toast('تعذر إنشاء PDF. تحقق من الاتصال ثم أعد المحاولة.','error');
+        toast('تعذر إنشاء الملف. حاول مرة أخرى، ولو استمرت المشكلة ابلّغ الدعم.', 'error');
     } finally {
         if (root) removeReportExportRoot(root);
         if (button && isPreviewValid()) /** @type {HTMLButtonElement} */ (button).disabled = false;
@@ -5044,4 +5262,47 @@ if (typeof window !== 'undefined') {
     window.saveReportTemplateFromPanel = saveReportTemplateFromPanel;
     window.applyTemplate = applyTemplate;
     window.deleteTemplate = deleteTemplate;
+}
+
+/**
+ * Screen display only: every number a person reads in the reports area (titles, period line, hints, notes)
+ * shows Arabic-Indic digits. New and changed text nodes under #tab-reports are converted as they appear.
+ * Exports never read these nodes: CSV, Excel and the PDF builders work from report data or their own HTML.
+ */
+const REPORT_DIGIT_SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'CANVAS', 'CODE']);
+function localizeReportTextNode(node) {
+    const value = node.nodeValue;
+    if (!value || !/[0-9٠-٩]/.test(value)) return;
+    const parent = node.parentElement;
+    if (!parent || REPORT_DIGIT_SKIP_TAGS.has(parent.tagName) || parent.closest('[data-raw-digits], [contenteditable="true"], select, .report-export-root')) return;
+    if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return;
+    const next = toArabicDigits(value).replace(/([٠-٩])%/g, '$1٪').replace(/%([٠-٩])/g, '٪$1');
+    if (next !== value) node.nodeValue = next;
+}
+function localizeReportDigits(root) {
+    if (!root || typeof document === 'undefined' || typeof document.createTreeWalker !== 'function') return;
+    if (root.nodeType === 3) { localizeReportTextNode(/** @type {Text} */ (root)); return; }
+    const walker = document.createTreeWalker(root, 4);
+    /** @type {Text[]} */
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(/** @type {Text} */ (walker.currentNode));
+    nodes.forEach(localizeReportTextNode);
+}
+function initReportDigitLocalizer() {
+    if (typeof MutationObserver === 'undefined' || typeof document === 'undefined') return;
+    const host = document.getElementById('tab-reports');
+    if (!host || host.dataset.digitsLocalized === '1') return;
+    host.dataset.digitsLocalized = '1';
+    const observer = new MutationObserver(records => {
+        records.forEach(record => {
+            if (record.type === 'characterData') localizeReportDigits(record.target);
+            record.addedNodes.forEach(node => localizeReportDigits(node));
+        });
+    });
+    observer.observe(host, { childList: true, subtree: true, characterData: true });
+    localizeReportDigits(host);
+}
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initReportDigitLocalizer);
+    else initReportDigitLocalizer();
 }

@@ -540,7 +540,7 @@ function buildResidentProfileHtml(resident) {
                     <div class="min-w-0">
                         <p class="text-xs text-slate-500">بيانات الوحدة</p>
                         <h4 class="text-base font-black mt-1">${esc(resident.name || 'بدون اسم')}</h4>
-                        <p class="text-xs text-slate-400 mt-1">شقة ${esc(resident.apartmentNumber || '—')}${resident.floor ? ' · ' + 'الدور ' + esc(resident.floor) : ''}</p>
+                        <p class="text-xs text-slate-400 mt-1">${[resident.apartmentNumber ? 'شقة ' + toArabicDigits(resident.apartmentNumber) : '', resident.floor ? 'الدور ' + toArabicDigits(resident.floor) : ''].filter(Boolean).map(esc).join(' · ') || '—'}</p>
                     </div>
                     ${phone ? `<a href="tel:${esc(phone)}" class="inline-flex items-center justify-center gap-2 min-h-11 px-3 rounded-xl bg-indigo-600/15 border border-indigo-500/25 text-indigo-300 text-xs font-bold shrink-0"><i class="fa-solid fa-phone"></i> اتصال</a>` : ''}
                 </div>
@@ -1805,8 +1805,7 @@ async function provisionOwnerAccess(residentId) {
     phoneDisplay.dataset.buildingName = state.buildingName || '';
     /** @type {any} */ (document.getElementById('ownerTempPinValue')).value = data.temporary_pin;
     const modal = /** @type {any} */ (document.getElementById('ownerTempPinModal'));
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
+    setModalVisibility(modal, true);
 }
 
 const MANZIL_APP_URL = 'https://manzilsystem.github.io/Manzil/';
@@ -1891,8 +1890,7 @@ function closeOwnerTempPinModal() {
     const input = /** @type {any} */ (document.getElementById('ownerTempPinValue'));
     input.value = '';
     const modal = /** @type {any} */ (document.getElementById('ownerTempPinModal'));
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
+    setModalVisibility(modal, false);
 }
 
 async function deleteResident(id, requestId = null) {

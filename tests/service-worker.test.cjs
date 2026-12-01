@@ -50,10 +50,10 @@ test('shared-release shell entries carry the current release, never a stale stam
     assert.ok(cache, 'CACHE_NAME must carry the derived release id');
     const shell = sw.match(/const APP_SHELL = \[([\s\S]*?)\];/)[1];
 
-    // telemetry.js and subscription-rates.js take the shared release id rather
-    // than a per-file hash, so their shell stamp must track CACHE_NAME; a stale
+    // telemetry.js embeds the release id, so it takes the shared release rather
+    // than a per-file hash and its shell stamp must track CACHE_NAME; a stale
     // token would mean the current release is never pre-cached.
-    for (const module of ['telemetry.js', 'subscription-rates.js']) {
+    for (const module of ['telemetry.js']) {
         const entry = shell.match(new RegExp(`'\\./js/${module.replace('.', '\\.')}\\?v=([^']+)'`));
         assert.ok(entry, module + ' must be in APP_SHELL with a version token');
         assert.equal(

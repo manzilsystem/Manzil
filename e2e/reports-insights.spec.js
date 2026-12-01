@@ -121,7 +121,7 @@ test('expense variance report: preview, flags per category and stale guard', asy
     await expect(preview.locator('.sheet-table').first()).toBeVisible({ timeout: 15000 });
     await expect(preview).toContainText('الانحراف لكل تصنيف');
     await expect(preview).toContainText('صيانة');
-    await expect(preview).toContainText('ارتفاع ٢٠٠%');
+    await expect(preview).toContainText('ارتفاع ٢٠٠٪');
     await expect(preview).toContainText('تصنيف جديد');
     await expect(preview).toContainText('ضمن المتوسط');
     await expect(page.locator('#expenseVariancePrintBtn')).toBeEnabled();
@@ -178,7 +178,7 @@ test('payment methods report: preview, shares, monthly split and stale guard', a
     await expect(preview.locator('.sheet-table').first()).toBeVisible({ timeout: 15000 });
     await expect(preview).toContainText('حصة كل طريقة');
     await expect(preview).toContainText('محفظة إلكترونية');
-    await expect(preview).toContainText('٦٠%');
+    await expect(preview).toContainText('٦٠٪');
     await expect(preview).toContainText('التوزيع الشهري');
     await expect(page.locator('#paymentMethodsPrintBtn')).toBeEnabled();
     await expect(page.locator('#paymentMethodsCsvBtn')).toBeEnabled();

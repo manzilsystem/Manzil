@@ -12,7 +12,7 @@ const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const sources = [
     'js/state.js', 'js/reports.js', 'js/reports/extended/reports-extended.js', 'js/reports/extended/reports-insights.js',
-    'js/reports/extended/reports-annual-summary.js', 'js/reports/extended/reports-cashbox-forecast.js'
+    'js/reports/extended/reports-annual-summary.js', 'js/reports/extended/reports-owner-statements.js', 'js/reports/extended/reports-cashbox-forecast.js'
 ].map(read);
 
 function domStub() {
@@ -189,13 +189,16 @@ test('cash forecast: a development or emergency expense never reduces the main c
     api.clearReportModelCache();
     // Six closed months before April 2024 are Oct 2023 to Mar 2024; only e1 (30) and e3 (50) are main-cashbox expenses.
     const forecast = api.buildCashboxForecastReport(3, new Date('2024-04-10T12:00:00'));
-    assert.equal(forecast.avgExpenseCents, Math.round((3000 + 5000) / 6));
+    // The window starts at the first month with any movement (Jan 2024), so the divisor is the window length, not 6.
+    const windowMonths = forecast.accountingWindow.months;
+    assert.equal(windowMonths, 3);
+    assert.equal(forecast.avgExpenseCents, Math.round((3000 + 5000) / windowMonths));
     api.state.expenses.push({ id: 'e9', month: 'مارس 2024', title: 'تطوير', amount: 600, category: 'تطوير', cashAccountCode: 'development' });
     const again = api.buildCashboxForecastReport(3, new Date('2024-04-10T12:00:00'));
     assert.equal(again.avgExpenseCents, forecast.avgExpenseCents, 'a development-fund expense changes nothing');
     api.state.expenses.push({ id: 'e10', month: 'مارس 2024', title: 'كهرباء', amount: 60, category: 'مرافق' });
     const withMain = api.buildCashboxForecastReport(3, new Date('2024-04-10T12:00:00'));
-    assert.equal(withMain.avgExpenseCents, Math.round((3000 + 5000 + 6000) / 6), 'an expense with no fund is a main-cashbox expense');
+    assert.equal(withMain.avgExpenseCents, Math.round((3000 + 5000 + 6000) / windowMonths), 'an expense with no fund is a main-cashbox expense');
 });
 
 test('annual summary numbers are unchanged: only its labels say it is subscriptions minus expenses', () => {

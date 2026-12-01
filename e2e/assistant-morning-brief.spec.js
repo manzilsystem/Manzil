@@ -26,10 +26,16 @@ test('morning brief', async ({ page }, info) => {
     });
     await page.evaluate(() => { openAssistantModal(); });
     const log = page.locator('#assistantLog');
-    await expect(log).toContainText('صباح الخير', { timeout: 8000 });
+    const expectedGreeting = await page.evaluate(() => {
+        const hour = new Date().getHours();
+        if (hour >= 5 && hour < 12) return 'صباح الخير';
+        if (hour >= 12 && hour < 22) return 'مساء الخير';
+        return 'سهرة سعيدة';
+    });
+    await expect(log).toContainText(expectedGreeting, { timeout: 8000 });
     await expect(log).toContainText('المتأخرات');
     await page.evaluate(() => { closeModal('assistantModal'); openAssistantModal(); });
-    expect(await page.locator('#assistantLog').getByText('ملخص اليوم').count() + await page.locator('#assistantLog').getByText('صباح الخير').count()).toBeGreaterThan(0);
+    expect(await page.locator('#assistantLog').getByText('ملخص اليوم').count() + await page.locator('#assistantLog').getByText(expectedGreeting).count()).toBeGreaterThan(0);
     await page.locator('#assistantInput').fill('ملخص اليوم');
     await page.locator('#assistantInput').press('Enter');
     await expect(page.locator('#assistantLog').getByText('محصّل من المستحق هذا الشهر').nth(1)).toBeVisible({ timeout: 8000 });
