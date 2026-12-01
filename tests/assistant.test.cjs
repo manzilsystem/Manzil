@@ -1448,6 +1448,30 @@ test('compound detailed report requests preserve detail in income and expense se
     assert.doesNotMatch(answer.html, /صيانة أسانسير/);
 });
 
+test('stored markup in a payment method is escaped in the detailed payment breakdown', () => {
+    const { context, api } = createHarness(false);
+    vm.runInContext(`
+        state.defaultSubscription = 100;
+        state.residents = [{
+            id: 'r1', name: 'أحمد علي', apartmentNumber: '3',
+            monthlyAmount: 100, billingStartMonth: '2026-01-01',
+            createdAt: '2026-01-01T00:00:00.000Z'
+        }];
+        state.income = [{
+            id: 'i1', residentId: 'r1', month: 'نوفمبر 2026', amount: 100,
+            purposeCode: 'subscription', cashAccountCode: 'main',
+            paymentMethod: '<img src=x onerror=alert(1)>',
+            date: '2026-11-03T10:00:00.000Z'
+        }];
+        state.expenses = [];
+    `, context);
+    const answer = api.rawAnswerAssistantQuery('تقرير مفصل عن التحصيل في نوفمبر 2026', NOW);
+    assert.equal(answer.id, 'income');
+    assert.match(answer.title, /تفاصيل/, 'the detailed branch renders the per-row lines');
+    assert.doesNotMatch(answer.html, /<img src=x/, 'stored markup must not render as HTML');
+    assert.match(answer.html, /&lt;img src=x onerror=alert\(1\)&gt;/, 'the payment method renders escaped');
+});
+
 test('assistant fixed evaluation set keeps intent, period, apartment and role scope accurate', () => {
     const results = [];
     for (const example of assistantEvaluation.cases) {

@@ -2320,7 +2320,7 @@ function buildAssistantIncomeAnswer(period, options = {}) {
         html += assistantList(rows.slice(0, 8).map(row => {
             const resident = (Array.isArray(state.residents) ? state.residents : []).find(item => item.id === row.residentId);
             const date = row.date ? ` · ${assistantDateLabel(row.date)}` : '';
-            const method = row.paymentMethod ? ` · ${row.paymentMethod}` : '';
+            const method = row.paymentMethod ? ` · ${assistantEscape(row.paymentMethod)}` : '';
             return `${assistantEscape(resident ? assistantResidentName(resident) : 'دفعة')}${date}${method} — <strong>${assistantEscape(assistantMoney(row.amount))}</strong>`;
         }));
     } else if (options.responseMode !== 'brief' && snapshot.purposes.length) {
