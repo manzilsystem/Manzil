@@ -34,7 +34,7 @@
     <div id="toastContainer" role="status" aria-live="polite" aria-atomic="true" class="fixed top-20 left-1/2 -translate-x-1/2 z-[100] space-y-2 pointer-events-none" style="max-width:90vw;"></div>
 
     <!-- Secure sign-in and owner PIN onboarding -->
-    <div id="pinLockModal" role="dialog" aria-modal="true" aria-labelledby="pinLockTitle" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
+    <div id="pinLockModal" role="dialog" aria-modal="true" aria-labelledby="pinLockTitle" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-4 hidden" inert>
         <div class="auth-shell app-card rounded-3xl shadow-2xl border">
             <aside class="auth-brand-panel" aria-label="عن نظام Manzil">
                 <div class="auth-brand-head">
@@ -99,7 +99,7 @@
         </div>
     </div>
 
-    <div id="passwordRecoveryModal" role="dialog" aria-modal="true" aria-labelledby="passwordRecoveryTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[80] hidden items-center justify-center p-4">
+    <div id="passwordRecoveryModal" role="dialog" aria-modal="true" aria-labelledby="passwordRecoveryTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[80] hidden items-center justify-center p-4" inert>
         <form data-on="submit" data-action="submitPasswordRecovery" data-pass="event" class="app-card border w-full max-w-sm rounded-3xl shadow-2xl p-6 space-y-4">
             <div class="text-center space-y-2">
                 <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-500/15 text-indigo-300 flex items-center justify-center"><i class="fa-solid fa-shield-keyhole"></i></div>
@@ -114,7 +114,7 @@
         </form>
     </div>
 
-    <div id="ownerPinChangeModal" role="dialog" aria-modal="true" aria-labelledby="ownerPinChangeTitle" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[60] hidden items-center justify-center p-4">
+    <div id="ownerPinChangeModal" role="dialog" aria-modal="true" aria-labelledby="ownerPinChangeTitle" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[60] hidden items-center justify-center p-4" aria-hidden="true" inert>
         <form data-on="submit" data-action="submitFirstOwnerPinChange" data-pass="event" class="app-card w-full max-w-sm rounded-3xl shadow-2xl p-6 text-center space-y-4 border">
             <div class="w-14 h-14 bg-amber-500/20 text-amber-400 rounded-2xl mx-auto flex items-center justify-center text-xl"><i class="fa-solid fa-key"></i></div>
             <h3 id="ownerPinChangeTitle" class="text-lg font-black">غيّر الرمز المؤقت</h3>
@@ -127,7 +127,7 @@
         </form>
     </div>
 
-    <div id="ownerTempPinModal" role="dialog" aria-modal="true" aria-labelledby="ownerTempPinTitle" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[60] hidden items-center justify-center p-4">
+    <div id="ownerTempPinModal" role="dialog" aria-modal="true" aria-labelledby="ownerTempPinTitle" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[60] hidden items-center justify-center p-4" aria-hidden="true" inert>
         <div class="app-card w-full max-w-sm rounded-3xl shadow-2xl p-6 text-center space-y-4 border">
             <h3 id="ownerTempPinTitle" class="text-lg font-black">رمز الدخول المؤقت</h3>
             <p id="ownerTempPinPhone" class="text-xs text-slate-400"></p>
@@ -139,7 +139,7 @@
         </div>
     </div>
 
-    <div id="buildingContextModal" role="dialog" aria-modal="true" aria-labelledby="buildingContextTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[70] hidden items-center justify-center p-4">
+    <div id="buildingContextModal" role="dialog" aria-modal="true" aria-labelledby="buildingContextTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[70] hidden items-center justify-center p-4" inert>
         <section class="app-card border w-full max-w-md rounded-3xl shadow-2xl p-6 space-y-4">
             <div class="text-center space-y-2">
                 <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-500/15 text-indigo-300 flex items-center justify-center"><i class="fa-solid fa-building"></i></div>
@@ -152,7 +152,7 @@
         </section>
     </div>
 
-    <div id="managerSignupModal" role="dialog" aria-modal="true" aria-labelledby="managerSignupTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[70] hidden items-center justify-center p-3">
+    <div id="managerSignupModal" role="dialog" aria-modal="true" aria-labelledby="managerSignupTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[70] hidden items-center justify-center p-3" inert>
         <div class="app-card border w-full max-w-sm rounded-3xl shadow-2xl p-4 space-y-3 max-h-[94vh] overflow-y-auto">
             <h2 id="managerSignupTitle" class="text-base font-black text-center">سجّل كمدير في منزل</h2>
             <p class="text-xs text-slate-400 text-center">بعد التسجيل حسابك بيفضل مجمّد لحد ما مدير موجود يفعّله ويضمّك لمبناه.</p>
@@ -203,7 +203,7 @@
                     <div class="manager-notifications-menu app-card border hidden" id="managerNotificationsMenu" role="group" aria-label="إشعارات المدير"></div>
                 </div>
                 <button id="signupAdminBtn" type="button" data-on="click" data-action="openSignupRequests" aria-label="طلبات التسجيل" class="app-card border p-2.5 rounded-xl text-xs transition hidden" title="طلبات التسجيل"><i class="fa-solid fa-user-clock text-sm"></i></button>
-                <button id="quickThemeBtn" type="button" data-on="click" data-action="toggleQuickTheme" aria-label="الوضع الليلي / النهاري" title="الوضع الليلي / النهاري" data-mode="dark" class="quick-theme-btn app-card border p-2.5 rounded-xl text-xs transition"><i id="quickThemeIcon" class="fa-solid fa-sun text-sm" aria-hidden="true"></i></button>
+                <button id="quickThemeBtn" type="button" data-on="click" data-action="toggleQuickTheme" aria-label="التبديل إلى الوضع النهاري" title="التبديل إلى الوضع النهاري" data-mode="dark" class="quick-theme-btn app-card border p-2.5 rounded-xl text-xs transition"><i id="quickThemeIcon" class="fa-solid fa-sun text-sm" aria-hidden="true"></i></button>
                 <button data-on="click" data-action="openSettingsModal" aria-label="فتح الإعدادات" class="app-card border p-2.5 rounded-xl text-xs transition" title="الإعدادات"><i class="fa-solid fa-gear text-sm"></i></button>
                 <button id="accessSwitchBtn" data-on="click" data-action="lockCurrentSession" aria-label="تبديل المستخدم أو قفل التطبيق" class="app-card border p-2.5 rounded-xl text-xs transition hidden" title="خروج / تبديل المستخدم"><i class="fa-solid fa-right-from-bracket text-sm"></i></button>
             </div>
@@ -1537,7 +1537,7 @@
     </button>
 
     <!-- Notice Modal -->
-    <div id="noticeModal" role="dialog" aria-modal="true" aria-labelledby="noticeModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="noticeModal" role="dialog" aria-modal="true" aria-labelledby="noticeModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-6xl h-[92dvh] max-h-[94dvh] rounded-3xl shadow-2xl overflow-hidden animate-fadeIn flex flex-col">
             <div class="settings-modal-header px-5 py-4 flex justify-between items-center">
                 <h3 id="noticeModalTitle" class="font-bold text-sm"><i class="fa-solid fa-bullhorn ml-2"></i> لوحة الإعلانات</h3>
@@ -1566,7 +1566,7 @@
     </div>
 
     <!-- Settings Modal -->
-    <div id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card settings-shell border rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <header class="settings-topbar">
                 <div class="settings-brand-lockup" aria-label="منزل MANZIL">
@@ -2255,7 +2255,7 @@
     </div>
 
     <!-- Backup Modal -->
-    <div id="backupModal" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="backupModal" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn max-h-[90vh] overflow-y-auto">
             <div class="bg-emerald-700 text-white px-5 py-4 flex justify-between items-center">
                 <h3 id="backupModalTitle" class="font-bold text-sm"><i class="fa-solid fa-cloud-arrow-down ml-2"></i> النسخ الاحتياطي والاستعادة</h3>
@@ -2316,7 +2316,7 @@
     </div>
 
     <!-- Restore typed confirmation -->
-    <div id="versionConflictModal" role="alertdialog" aria-modal="true" aria-labelledby="versionConflictTitle" aria-describedby="versionConflictBody" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[70] p-4">
+    <div id="versionConflictModal" role="alertdialog" aria-modal="true" aria-labelledby="versionConflictTitle" aria-describedby="versionConflictBody" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[70] p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-indigo-700 text-white px-5 py-4">
                 <h3 id="versionConflictTitle" class="font-bold text-sm"><i class="fa-solid fa-triangle-exclamation ml-2" aria-hidden="true"></i> البيانات اتغيّرت من جهاز تاني</h3>
@@ -2333,7 +2333,7 @@
         </div>
     </div>
 
-    <div id="restoreConfirmModal" role="dialog" aria-modal="true" aria-labelledby="restoreConfirmTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[60] p-4">
+    <div id="restoreConfirmModal" role="dialog" aria-modal="true" aria-labelledby="restoreConfirmTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[60] p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-rose-800 text-white px-5 py-4 flex justify-between items-center">
                 <h3 id="restoreConfirmTitle" class="font-bold text-sm"><i class="fa-solid fa-triangle-exclamation ml-2"></i> تأكيد استعادة قاعدة البيانات</h3>
@@ -2356,7 +2356,7 @@
     </div>
 
     <!-- Usage Guide Modal -->
-    <div id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn max-h-[90vh] overflow-y-auto">
             <div class="bg-indigo-700 text-white px-5 py-4 flex justify-between items-center">
                 <h3 id="guideModalTitle" class="font-bold text-sm"><i class="fa-solid fa-book-open ml-2"></i> دليل الاستخدام</h3>
@@ -2392,7 +2392,7 @@
     </div>
 
     <!-- Resident Modal -->
-    <div id="residentModal" role="dialog" aria-modal="true" aria-labelledby="residentModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="residentModal" role="dialog" aria-modal="true" aria-labelledby="residentModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-indigo-700 text-white px-5 py-4 flex justify-between items-center">
                 <h3 id="residentModalTitle" class="font-bold text-sm">شقة جديدة</h3>
@@ -2439,7 +2439,7 @@
     </div>
 
     <!-- Manager Unit Profile Modal -->
-    <div id="residentProfileModal" role="dialog" aria-modal="true" aria-labelledby="residentProfileModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center z-[49] p-4">
+    <div id="residentProfileModal" role="dialog" aria-modal="true" aria-labelledby="residentProfileModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center z-[49] p-4" inert>
         <div class="app-card border w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-indigo-700 text-white px-5 py-4 flex justify-between items-center shrink-0">
                 <div class="min-w-0">
@@ -2453,7 +2453,7 @@
     </div>
 
     <!-- Subscription Rate History Modal -->
-    <div id="subscriptionRateModal" role="dialog" aria-modal="true" aria-labelledby="subscriptionRateModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[55] p-4">
+    <div id="subscriptionRateModal" role="dialog" aria-modal="true" aria-labelledby="subscriptionRateModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[55] p-4" inert>
         <div class="app-card border w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-indigo-800 text-white px-5 py-4 flex justify-between items-center">
                 <div>
@@ -2502,7 +2502,7 @@
     </div>
 
     <!-- Resident Adjustments Modal -->
-    <div id="adjustmentModal" role="dialog" aria-modal="true" aria-labelledby="adjustmentModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[57] p-4">
+    <div id="adjustmentModal" role="dialog" aria-modal="true" aria-labelledby="adjustmentModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[57] p-4" inert>
         <div class="app-card border w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-indigo-700 text-white px-5 py-4 flex justify-between items-center">
                 <div class="min-w-0">
@@ -2573,7 +2573,7 @@
     </div>
 
     <!-- Monthly Subscription Price Sheet Modal -->
-    <div id="subscriptionPriceSheetModal" role="dialog" aria-modal="true" aria-labelledby="subscriptionPriceSheetTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[56] p-4">
+    <div id="subscriptionPriceSheetModal" role="dialog" aria-modal="true" aria-labelledby="subscriptionPriceSheetTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[56] p-4" inert>
         <div class="app-card border w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-indigo-800 text-white px-5 py-4 flex justify-between items-center">
                 <div>
@@ -2618,7 +2618,7 @@
     </div>
 
     <!-- Income Modal -->
-    <div id="incomeModal" role="dialog" aria-modal="true" aria-labelledby="incomeModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="incomeModal" role="dialog" aria-modal="true" aria-labelledby="incomeModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn sticky-modal-card">
             <div class="bg-emerald-700 text-white px-5 py-4 flex justify-between items-center">
                 <h3 id="incomeModalTitle" class="font-bold text-sm"><i class="fa-solid fa-hand-holding-dollar ml-2"></i> تحصيل جديد</h3>
@@ -2763,7 +2763,7 @@
 
 
     <!-- Edit Income Modal -->
-    <div id="incomeEditModal" role="dialog" aria-modal="true" aria-labelledby="incomeEditModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="incomeEditModal" role="dialog" aria-modal="true" aria-labelledby="incomeEditModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-indigo-700 text-white px-5 py-4 flex justify-between items-center">
                 <div>
@@ -2818,7 +2818,7 @@
     </div>
 
     <!-- Income Receipt Modal -->
-    <div id="incomeReceiptModal" role="dialog" aria-modal="true" aria-labelledby="incomeReceiptTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="incomeReceiptModal" role="dialog" aria-modal="true" aria-labelledby="incomeReceiptTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-emerald-700 text-white px-5 py-4 flex justify-between items-center">
                 <div>
@@ -2837,7 +2837,7 @@
     </div>
 
     <!-- Expense Modal -->
-    <div id="expenseModal" role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="expenseModal" role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn sticky-modal-card">
             <div class="bg-rose-700 text-white px-5 py-4 flex justify-between items-center">
                 <h3 id="expenseModalTitle" class="font-bold text-sm"><i class="fa-solid fa-receipt ml-2"></i> مصروف جديد</h3>
@@ -2884,7 +2884,7 @@
     </div>
 
     <!-- Local Assistant Modal -->
-    <div id="assistantModal" role="dialog" aria-modal="true" aria-labelledby="assistantModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="assistantModal" role="dialog" aria-modal="true" aria-labelledby="assistantModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card assistant-shell border rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <header class="assistant-head">
                 <span id="assistantHeadAvatar" class="assistant-avatar"><img src="icons/assistant-abbah.webp?v=e5776ac0e6" alt="" width="48" height="48" decoding="async"></span>
@@ -2918,7 +2918,7 @@
     </div>
 
     <!-- Arrears reminders: one-tap WhatsApp per late apartment -->
-    <div id="arrearsRemindersModal" role="dialog" aria-modal="true" aria-labelledby="arrearsRemindersTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="arrearsRemindersModal" role="dialog" aria-modal="true" aria-labelledby="arrearsRemindersTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden animate-fadeIn flex flex-col max-h-[85vh]">
             <div class="bg-emerald-800 text-white px-5 py-4 flex justify-between items-center">
                 <div class="min-w-0">
@@ -2936,7 +2936,7 @@
         </div>
     </div>
 
-    <div id="signupRequestsModal" role="dialog" aria-modal="true" aria-labelledby="signupRequestsTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div id="signupRequestsModal" role="dialog" aria-modal="true" aria-labelledby="signupRequestsTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="bg-indigo-700 text-white px-5 py-4 flex justify-between items-center">
                 <h3 id="signupRequestsTitle" class="font-bold text-sm"><i class="fa-solid fa-user-clock ml-2"></i> المديرون وطلبات التسجيل</h3>
@@ -2956,8 +2956,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-9f047f07e8"></script>
-    <script src="js/state.js?v=9f403cf3cf"></script>
+    <script src="js/telemetry.js?v=manzil-20e385a9a2"></script>
+    <script src="js/state.js?v=1aaca4cabe"></script>
     <script src="js/access.js?v=3e8d9e2a36"></script>
     <script src="js/render.js?v=dc9c584b9c"></script>
     <script src="js/crud.js?v=104f270a75"></script>
@@ -2994,10 +2994,10 @@
     <script src="js/cashbox.js?v=e0392114d0"></script>
     <script src="js/monthly-close.js?v=39d91bd511"></script>
     <script src="js/backup.js?v=e8558f8fd2"></script>
-    <script src="js/assistant.js?v=43e3d817ac"></script>
+    <script src="js/assistant.js?v=0f972fe7e1"></script>
     <script src="js/assistant-voice.js?v=5700c22048"></script>
     <script src="js/assistant-fab.js?v=9ef655d618"></script>
     <script src="js/assistant-groq.js?v=1e2f9be9dc"></script>
-    <script src="js/app.js?v=e6324a39d8"></script>
+    <script src="js/app.js?v=a2302e564f"></script>
 </body>
 </html>

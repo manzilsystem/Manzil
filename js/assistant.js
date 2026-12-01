@@ -556,11 +556,7 @@ function resetAssistantSessionForAuthChange() {
     assistantResidentEntryDraft = null;
     clearAssistantOperationContext();
     const modal = document.getElementById('assistantModal');
-    if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        modal.setAttribute('aria-hidden', 'true');
-    }
+    if (modal) closeModal('assistantModal');
     const log = document.getElementById('assistantLog');
     if (log) log.innerHTML = '';
     const input = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('assistantInput'));
