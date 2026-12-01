@@ -5131,11 +5131,12 @@ if (typeof window !== 'undefined') {
 const REPORT_DIGIT_SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'CANVAS', 'CODE']);
 function localizeReportTextNode(node) {
     const value = node.nodeValue;
-    if (!value || !/[0-9]/.test(value)) return;
+    if (!value || !/[0-9٠-٩]/.test(value)) return;
     const parent = node.parentElement;
     if (!parent || REPORT_DIGIT_SKIP_TAGS.has(parent.tagName) || parent.closest('[data-raw-digits], [contenteditable="true"], select, .report-export-root')) return;
     if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return;
-    node.nodeValue = toArabicDigits(value).replace(/([٠-٩])%/g, '$1٪').replace(/%([٠-٩])/g, '٪$1');
+    const next = toArabicDigits(value).replace(/([٠-٩])%/g, '$1٪').replace(/%([٠-٩])/g, '٪$1');
+    if (next !== value) node.nodeValue = next;
 }
 function localizeReportDigits(root) {
     if (!root || typeof document === 'undefined' || typeof document.createTreeWalker !== 'function') return;
