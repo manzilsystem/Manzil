@@ -131,7 +131,7 @@ test('auth-rights link style is separated from appCopyright link and both resolv
     );
 });
 
-test('brand icons are transparent PNGs and the manifest has real maskable icons', () => {
+test('brand icons are transparent images and the manifest has real maskable icons', () => {
     const fs = require('node:fs');
     const path = require('node:path');
     const root = path.join(__dirname, '..');
@@ -139,11 +139,19 @@ test('brand icons are transparent PNGs and the manifest has real maskable icons'
         const b = fs.readFileSync(path.join(root, file));
         return { w: b.readUInt32BE(16), h: b.readUInt32BE(20), colorType: b[25] };
     };
-    for (const file of ['icons/manzil-brand.png', 'icons/manzil-logo.png', 'icons/icon-192.png', 'icons/icon-512.png']) {
+    for (const file of ['icons/manzil-logo.png', 'icons/icon-192.png', 'icons/icon-512.png']) {
         const info = pngInfo(file);
         assert.equal(info.colorType, 6, `${file} must be RGBA`);
         assert.equal(info.w, info.h);
     }
+    // The full brand logo ships as WebP (#855): it must stay square and keep real transparency.
+    const brand = fs.readFileSync(path.join(root, 'icons/manzil-brand.webp'));
+    assert.equal(brand.subarray(0, 4).toString('ascii'), 'RIFF', 'icons/manzil-brand.webp is a RIFF file');
+    assert.equal(brand.subarray(8, 12).toString('ascii'), 'WEBP', 'icons/manzil-brand.webp is a WebP');
+    assert.equal(brand.subarray(12, 16).toString('ascii'), 'VP8X', 'icons/manzil-brand.webp uses the extended header');
+    assert.equal(brand.readUInt8(20) & 0x10, 0x10, 'icons/manzil-brand.webp carries a real alpha channel');
+    assert.equal(1 + brand.readUIntLE(24, 3), 1 + brand.readUIntLE(27, 3), 'icons/manzil-brand.webp stays square');
+    assert.equal(fs.existsSync(path.join(root, 'icons/manzil-brand.png')), false, 'the retired PNG is gone');
     assert.equal(pngInfo('icons/icon-maskable-512.png').w, 512);
     assert.equal(pngInfo('icons/apple-touch-icon.png').w, 180);
     assert.ok(fs.existsSync(path.join(root, 'favicon.ico')));
