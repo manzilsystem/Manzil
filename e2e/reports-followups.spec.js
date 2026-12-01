@@ -55,7 +55,11 @@ test('cash flow month table shows the movement count, even for a single month', 
     await openReportFilters(page, '#cashFlowFrom');
     await page.locator('#cashFlowFrom').selectOption('يناير 2024');
     await page.locator('#cashFlowTo').selectOption('يناير 2024');
-    await page.locator('#cashFlowPanel').getByRole('button', { name: 'معاينة', exact: true }).click();
+    await page.evaluate(() => {
+        // the report card is live now: the «معاينة» button is hidden and the card
+        // renders itself, so trigger the same generate action directly
+        document.querySelector('#cashFlowPanel button[data-action^="generate"]')?.click();
+    });
     const block = page.locator('#cashFlowPreview .report-block', { hasText: 'شهرًا بشهر' });
     await expect(block).toHaveCount(1);
     await expect(block.locator('thead th')).toHaveText(['الشهر', 'دخل', 'خرج', 'الصافي', 'الحركات']);

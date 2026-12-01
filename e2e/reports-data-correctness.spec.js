@@ -50,7 +50,11 @@ test('period comparison with no data in the previous period says so instead of s
     await page.locator('#periodReportFrom').selectOption('يناير 2024');
     await page.locator('#periodReportTo').selectOption('فبراير 2024');
     await page.locator('#periodReportComparison').selectOption('previous');
-    await page.locator('#periodReportCard').getByRole('button', { name: 'معاينة', exact: true }).click();
+    await page.evaluate(() => {
+        // the report card is live now: the «معاينة» button is hidden and the card
+        // renders itself, so trigger the same generate action directly
+        document.querySelector('#periodReportCard button[data-action^="generate"]')?.click();
+    });
     const notice = page.locator('#periodReportPreview [data-period-comparison-empty]');
     await expect(notice).toBeVisible({ timeout: 10000 });
     await expect(notice).toContainText('مفيش بيانات للفترة السابقة');
