@@ -154,7 +154,10 @@ function buildAnnualSummaryReport(year = '', now = null) {
                         toCents(payment.amount) > 0)
                     .reduce((sum, payment) => sum + toCents(payment.amount), 0);
             // Display split only: the carried prior balance is already inside residentPaidCents (it counts toward the due).
-            if (typeof getMonthlyDuePaidAmount === 'function' && typeof getPriorBalanceAmountForMonth === 'function') {
+            if (typeof getMonthlyDuePaidAmount === 'function') {
+                if (typeof getPriorBalanceAmountForMonth !== 'function') {
+                    throw new Error('getPriorBalanceAmountForMonth is missing: the annual summary cannot split the prior balance');
+                }
                 priorCents += toCents(getPriorBalanceAmountForMonth(resident.id, monthLabel));
             }
             dueCents += residentDueCents;
