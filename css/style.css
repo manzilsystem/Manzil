@@ -563,6 +563,31 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 #tab-cashbox .cashbox-rows { gap: var(--space-40); }
 .cashbox-rows.is-collapsed > .cashbox-row:nth-child(n+4) { display: none; }
 .cashbox-rows-scroll.is-collapsed { max-height: none; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+
+/* Phones: a movement row reads as one line of facts, not three stacked ones.
+   The title and the amount share the first line and the date/notes take the
+   second, so the amount never squeezes the text and never clips its currency. */
+@media (max-width: 639.98px) {
+    #tab-cashbox .cashbox-row {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            'icon title amount'
+            'icon sub sub';
+        align-items: center;
+        column-gap: var(--space-45);
+        row-gap: var(--space-15);
+    }
+    #tab-cashbox .cashbox-row-icon { grid-area: icon; align-self: start; }
+    #tab-cashbox .cashbox-row-main { display: contents; }
+    #tab-cashbox .cashbox-row-title { grid-area: title; min-width: 0; }
+    #tab-cashbox .cashbox-row-sub { grid-area: sub; min-width: 0; }
+    #tab-cashbox .cashbox-row-amount { grid-area: amount; white-space: nowrap; line-height: var(--leading-150); }
+    /* The fund card keeps its name and net amount on one line, off the card edge. */
+    #tab-cashbox .cashbox-fund-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-35); }
+    #tab-cashbox .cashbox-fund-net { white-space: nowrap; line-height: var(--leading-150); margin-inline-start: auto; }
+    #tab-cashbox .cashbox-fund-opening strong { white-space: nowrap; }
+}
 .cashbox-more { width: 100%; min-height: 2.75rem; border-radius: var(--radius-lg); font-size: var(--font-72); font-weight: var(--weight-800); color: var(--text-muted); }
 .cashbox-form { display: flex; flex-direction: column; gap: var(--space-65); }
 .cashbox-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-55); }
@@ -621,8 +646,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .report-index-clear:hover, .report-index-empty-clear:hover { border-color: var(--accent-color); color: var(--accent-color); }
 .report-index-clear[hidden], .report-index-empty[hidden], .report-index-title[hidden] { display: none; }
 
-.report-quality-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-55); padding-top: var(--space-50); border-top: 1px solid var(--border-color); }
-#reportQualityNote { color: var(--text-muted); font-size: var(--font-65); line-height: var(--leading-155); }
+/* The bar had no horizontal padding, so the note and the meter sat on the border and read as cut off. */
+.report-quality-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-55); padding: var(--space-50) var(--space-60) var(--space-none); border-top: 1px solid var(--border-color); }
+/* Bigger numbers must shorten the note, not run into the check button. */
+#reportQualityNote { color: var(--text-muted); font-size: var(--font-65); line-height: var(--leading-155); flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .report-quality-check { padding: var(--space-none) var(--space-none) var(--space-15); border: 0; border-bottom: 1px solid var(--border-color); border-radius: var(--radius-none); background: transparent; color: var(--text-main); font-size: var(--font-70); font-weight: var(--weight-700); transition: color var(--motion-160) var(--ease-standard), border-color var(--motion-160) var(--ease-standard); }
 .report-quality-check:hover { border-color: var(--accent-color); color: var(--accent-color); }
 .report-quality-meter { color: var(--text-main); font-size: var(--font-85); font-weight: var(--weight-800); font-variant-numeric: tabular-nums; }
