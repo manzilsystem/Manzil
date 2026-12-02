@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#071f27">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://musvcrkljccubwbcrtjs.supabase.co wss://musvcrkljccubwbcrtjs.supabase.co; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
-    <script src="js/sw-register.js?v=d41a126d13"></script>
+    <script src="js/sw-register.js?v=e21c16c4b8"></script>
     <link rel="preload" href="fonts/cairo-v400.woff2?v=01db63ea49" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/cairo-v700.woff2?v=d74379269b" as="font" type="font/woff2" crossorigin>
     <link rel="manifest" href="manifest.json?v=3f552df72d">
@@ -22,8 +22,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=c705893f36">
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
-    <link rel="stylesheet" href="css/tailwind.css?v=87e0a3872d">
-    <link rel="stylesheet" href="css/style.css?v=1fd15386e6">
+    <link rel="stylesheet" href="css/tailwind.css?v=522de40d17">
+    <link rel="stylesheet" href="css/style.css?v=83322336cc">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -205,7 +205,7 @@
                     <div class="manager-notifications-menu app-card border hidden" id="managerNotificationsMenu" role="group" aria-label="إشعارات المدير"></div>
                 </div>
                 <button id="signupAdminBtn" type="button" data-on="click" data-action="openSignupRequests" aria-label="طلبات التسجيل" class="app-card border p-2.5 rounded-xl text-xs transition hidden" title="طلبات التسجيل"><i class="fa-solid fa-user-clock text-sm"></i></button>
-                <button id="quickThemeBtn" type="button" data-on="click" data-action="toggleQuickTheme" aria-label="التبديل إلى الوضع النهاري" title="التبديل إلى الوضع النهاري" data-mode="dark" class="quick-theme-btn app-card border p-2.5 rounded-xl text-xs transition"><i id="quickThemeIcon" class="fa-solid fa-sun text-sm" aria-hidden="true"></i></button>
+                <button id="quickThemeBtn" type="button" data-on="click" data-action="toggleQuickTheme" aria-label="التبديل إلى الوضع النهاري" title="التبديل إلى الوضع النهاري" data-mode="dark" class="quick-theme-btn app-card border p-2.5 rounded-xl text-xs transition"><span id="quickThemeIcon" class="quick-theme-icon is-moon" aria-hidden="true"><svg class="quick-theme-sun" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.4v2.5M12 19.1v2.5M2.4 12h2.5M19.1 12h2.5M5.2 5.2l1.8 1.8M17 17l1.8 1.8M18.8 5.2 17 7M7 17l-1.8 1.8"/></svg><svg class="quick-theme-moon" viewBox="0 0 24 24" focusable="false"><path d="M20.4 14.7A8.7 8.7 0 0 1 9.3 3.6a8.7 8.7 0 1 0 11.1 11.1Z"/></svg></span></button>
                 <button data-on="click" data-action="openSettingsModal" aria-label="فتح الإعدادات" class="app-card border p-2.5 rounded-xl text-xs transition" title="الإعدادات"><i class="fa-solid fa-gear text-sm"></i></button>
                 <button id="accessSwitchBtn" data-on="click" data-action="lockCurrentSession" aria-label="تبديل المستخدم أو قفل التطبيق" class="app-card border p-2.5 rounded-xl text-xs transition hidden" title="خروج / تبديل المستخدم"><i class="fa-solid fa-right-from-bracket text-sm"></i></button>
             </div>
@@ -591,6 +591,7 @@
         </section>
 
         <!-- REPORTS -->
+            <div id="printNoReport" role="status"><p>مفيش تقرير متولّد — افتح مركز التقارير وولّد التقرير الأول.</p><span>الورقة دي مطبوعة من Manzil. اختار التقرير من مركز التقارير، اضغط «توليد»، وبعدها اطبع.</span></div>
         <section id="tab-reports" class="hidden" data-report-view="index">
             <div class="report-section-head no-print">
                 <div class="report-heading">
@@ -935,7 +936,7 @@
                     <button type="button" id="periodReportExportBtn" data-on="click" data-action="exportPeriodReportCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
                     <button type="button" id="periodReportExcelBtn" data-on="click" data-action="exportPeriodReportExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
-                <p class="report-hint no-print">تغيير الفترة أو البيانات يعطّل الطباعة والتصدير حتى معاينة جديدة، والأرقام تطابق تقرير الملاك لكل شهر. أقصى مدة 60 شهرًا.</p>
+                <p class="report-hint no-print">تغيير الفترة أو البيانات يحدّث التقرير في مكانه، والأرقام تطابق تقرير الملاك لكل شهر. أقصى مدة 60 شهرًا.</p>
             </div>
             <div id="cashFlowPanel" class="report-panel app-card p-5 rounded-3xl border space-y-4 hidden">
                 <div class="report-card-head no-print">
@@ -990,7 +991,7 @@
                     <button type="button" id="cashFlowExportBtn" data-on="click" data-action="exportCashFlowCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
                     <button type="button" id="cashFlowExcelBtn" data-on="click" data-action="exportCashFlowExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
-                <p class="report-hint no-print">كل الأرقام من نفس بيانات التحصيل والمصروفات، محسوبة بالقرش. تغيير أي فلتر يعطّل التصدير حتى معاينة جديدة.</p>
+                <p class="report-hint no-print">كل الأرقام من نفس بيانات التحصيل والمصروفات، محسوبة بالقرش. تغيير أي فلتر يحدّث التقرير في مكانه.</p>
             </div>
             <div id="expensesReportCard" class="report-panel app-card p-5 rounded-3xl border space-y-4 hidden">
                 <div class="report-card-head no-print">
@@ -1044,7 +1045,7 @@
                     <button type="button" id="expensesReportExportBtn" data-on="click" data-action="exportExpensesReportCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
                     <button type="button" id="expensesReportExcelBtn" data-on="click" data-action="exportExpensesReportExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
-                <p class="report-hint no-print">تغيير الفترة أو الصندوق أو التصنيف يعطّل الطباعة والتصدير حتى معاينة جديدة. أقصى مدة 60 شهرًا.</p>
+                <p class="report-hint no-print">تغيير الفترة أو الصندوق أو التصنيف يحدّث التقرير في مكانه. أقصى مدة 60 شهرًا.</p>
             </div>
             <div id="adjustmentsReportCard" class="report-panel app-card p-5 rounded-3xl border space-y-4 hidden">
                 <div class="report-card-head no-print">
@@ -1094,7 +1095,7 @@
                     <button type="button" id="adjustmentsReportExportBtn" data-on="click" data-action="exportAdjustmentsReportCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
                     <button type="button" id="adjustmentsReportExcelBtn" data-on="click" data-action="exportAdjustmentsReportExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
-                <p class="report-hint no-print">تغيير الفترة أو الشقة أو النوع يعطّل الطباعة والتصدير حتى معاينة جديدة. أقصى مدة 60 شهرًا.</p>
+                <p class="report-hint no-print">تغيير الفترة أو الشقة أو النوع يحدّث التقرير في مكانه. أقصى مدة 60 شهرًا.</p>
             </div>
             <div id="residentStatementCard" class="report-panel app-card p-5 rounded-3xl border space-y-4 hidden">
                 <div class="report-card-head no-print">
@@ -1594,6 +1595,10 @@
         <button data-on="click" data-action="switchTab" data-args='["cashbox"]' id="btn-cashbox" class="tab-btn flex flex-col items-center gap-1 text-slate-400 transition"><i class="fa-solid fa-vault text-lg"></i><span class="text-[10px] font-semibold">الخزنة</span></button>
         <button data-on="click" data-action="switchTab" data-args='["residents"]' id="btn-residents" class="tab-btn flex flex-col items-center gap-1 text-slate-400 transition"><i class="fa-solid fa-users text-lg"></i><span class="text-[10px] font-semibold">الشقق</span></button>
         <button data-on="click" data-action="switchTab" data-args='["reports"]' id="btn-reports" class="tab-btn flex flex-col items-center gap-1 text-slate-400 transition"><i class="fa-solid fa-file-invoice text-lg"></i><span class="text-[10px] font-semibold">التقارير</span></button>
+        <button type="button" id="railAssistantBtn" class="rail-assistant-btn" data-on="click" data-action="openAssistantModal" aria-label="اسأل عم عبده البواب" title="اسأل عم عبده البواب">
+            <img src="icons/assistant-abbah.webp?v=e5776ac0e6" alt="" width="26" height="30" decoding="async">
+            <span>اسأل عم عبده</span>
+        </button>
     </nav>
 
     <!-- Assistant launcher — a full-body doorman that stays on screen: it greets before the first click, breathes while idle, waves on hover, glows while talking and compacts while scrolling down -->
@@ -3036,10 +3041,10 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-bbb483a50b" defer></script>
-    <script src="js/state.js?v=2aec133591" defer></script>
+    <script src="js/telemetry.js?v=manzil-d28c8fcfee" defer></script>
+    <script src="js/state.js?v=121184cbab" defer></script>
     <script src="js/access.js?v=78a66732d6" defer></script>
-    <script src="js/render.js?v=cd37450cd7" defer></script>
+    <script src="js/render.js?v=0549c543b9" defer></script>
     <script src="js/crud.js?v=1e710c029f" defer></script>
     <script src="js/notices.js?v=6a9ec3f4bc" defer></script>
     <script src="js/push.js?v=6aa1f4ed63" defer></script>
@@ -3055,11 +3060,11 @@
     <script src="js/reports/shared/excel-exporter.js?v=bf8b1a824e" defer></script>
     <script src="js/reports/shared/performance.js?v=c569867b58" defer></script>
     <!-- Reports Main -->
-    <script src="js/reports.js?v=b85d7a164e" defer></script>
+    <script src="js/reports.js?v=417d27ca20" defer></script>
     <!-- Extended reports (cash flow and apartment performance) -->
-    <script src="js/reports/extended/reports-extended.js?v=85c20e0b4c" defer></script>
+    <script src="js/reports/extended/reports-extended.js?v=f8c7662450" defer></script>
     <!-- Insight reports (payer behavior, expense variance, payment methods) -->
-    <script src="js/reports/extended/reports-insights.js?v=a0a6806c1e" defer></script>
+    <script src="js/reports/extended/reports-insights.js?v=af31e775c3" defer></script>
     <!-- Collection curve report -->
     <script src="js/reports/extended/reports-collection-curve.js?v=7f6c0a6fa3" defer></script>
     <!-- Annual summary report -->
@@ -3073,12 +3078,16 @@
     <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
     <script src="js/manager-signup.js?v=886cac3a07" defer></script>
     <script src="js/cashbox.js?v=e0392114d0" defer></script>
-    <script src="js/monthly-close.js?v=39d91bd511" defer></script>
+    <script src="js/monthly-close.js?v=1005ee1a81" defer></script>
     <script src="js/backup.js?v=b4d7953ec9" defer></script>
     <script src="js/assistant.js?v=cd9f6563fd" defer></script>
     <script src="js/assistant-voice.js?v=5700c22048" defer></script>
     <script src="js/assistant-fab.js?v=9ef655d618" defer></script>
     <script src="js/assistant-groq.js?v=1e2f9be9dc" defer></script>
-    <script src="js/app.js?v=a8be6181a0" defer></script>
+<div id="releaseUpdateBar" class="hidden fixed inset-x-4 bottom-20 z-[60] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-slate-900/95 px-4 py-3 text-white shadow-xl md:bottom-6">
+                <span class="text-sm leading-snug">فيه تحديث جاهز — اضغط للتحديث</span>
+                <button type="button" id="releaseUpdateButton" class="rounded-xl bg-white/15 px-3 py-1.5 text-sm font-bold">تحديث</button>
+            </div>
+                <script src="js/app.js?v=7daf815716" defer></script>
 </body>
 </html>
