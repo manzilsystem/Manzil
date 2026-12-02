@@ -3708,7 +3708,9 @@ function _buildResidentStatement(residentId, purposeFilter = '') {
         const rowNetDueCents = settlement
             ? settlementAmountCents
             : Math.max(0, rowDueCents - rowAdjustmentCents);
-        // Product rule (approved 2026-11-26): on a settled month both the earlier
+        // Product rule: user approved 2026-11-26 02:22 EET ("ما نحسبلوش مرتين")
+        // and 02:38 EET ("موافقك يابطل").
+        // On a settled month both the earlier
         // subscription payments and the settlement payments count against the due.
         // A prior balance is paid without cash: it covers the due but is never part of a cash total.
         const priorBalanceCents = isBilled && showDues && typeof getPriorBalanceAmountForMonth === 'function'
