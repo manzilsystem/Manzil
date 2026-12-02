@@ -6879,7 +6879,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
       identical character for character.
    A4 is untouched: every rule here matches html[data-print-paper="A5"] only. */
 @media print {
-    html[data-print-paper="A5"] #tab-reports { display: block !important; margin-bottom: 0 !important; }
+    html[data-print-paper="A5"] #tab-reports { display: block !important; margin-bottom: var(--space-none) !important; }
     html[data-print-paper="A5"] #printableArea .sheet-table th,
     html[data-print-paper="A5"] #printableArea .sheet-table td { padding: 1.6px var(--space-30); line-height: var(--leading-135); }
     html[data-print-paper="A5"] #printableArea .report-preview-flow { gap: 4mm; }
@@ -6893,13 +6893,13 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     html[data-print-paper="A5"] #printableArea .sheet-table thead,
     html[data-print-paper="A5"] #printableArea .statement-table thead { display: table-header-group; }
     html[data-print-paper="A5"] #printableArea .sheet-table tr { break-inside: avoid; page-break-inside: avoid; }
-    html[data-print-paper="A5"] #tab-reports > [data-print-target] { margin: 0 !important; padding: 0 !important; border: 0 !important; }
+    html[data-print-paper="A5"] #tab-reports > [data-print-target] { margin: var(--space-none) !important; padding: var(--space-none) !important; border: 0 !important; }
     html[data-print-paper="A5"] #printableArea .report-preview,
-    html[data-print-paper="A5"] #printableArea .report-preview-flow { margin: 0 !important; padding: 0 !important; }
+    html[data-print-paper="A5"] #printableArea .report-preview-flow { margin: var(--space-none) !important; padding: var(--space-none) !important; }
     /* The trailing whitespace is what crossed the sheet edge and made the blank sheet. */
     html[data-print-paper="A5"] #printableArea,
     html[data-print-paper="A5"] #printableArea .report-preview,
-    html[data-print-paper="A5"] #printableArea .report-preview-flow { padding-bottom: 0 !important; margin-bottom: 0 !important; }
-    html[data-print-paper="A5"] #printableArea .report-preview-flow > *:last-child { margin-bottom: 0 !important; }
+    html[data-print-paper="A5"] #printableArea .report-preview-flow { padding-bottom: var(--space-none) !important; margin-bottom: var(--space-none) !important; }
+    html[data-print-paper="A5"] #printableArea .report-preview-flow > *:last-child { margin-bottom: var(--space-none) !important; }
     html[data-print-paper="A5"] #printableArea .report-preview-flow::after { display: none !important; content: none !important; }
 }
