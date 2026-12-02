@@ -951,7 +951,9 @@ function updateAdjustmentDueHint() {
         const subscriptionPaidCents = Math.round(getPaidAmountForMonth(resident.id, adjustmentMonthKeyToLabel(monthKey)) * 100);
         const settlementPaidCents = editingAdjustmentId && typeof getSettlementPaidAmount === 'function'
             ? Math.round(getSettlementPaidAmount(editingAdjustmentId) * 100) : 0;
-        // Product rule (approved 2026-11-26): subscription payments no longer block a
+        // Product rule: user approved 2026-11-26 02:22 EET ("ما نحسبلوش مرتين")
+        // and 02:38 EET ("موافقك يابطل").
+        // Subscription payments no longer block a
         // settlement; they count toward it, so the agreement must at least cover them.
         const priorBalanceCents = Math.round(getPriorBalanceAmountForMonth(resident.id, adjustmentMonthKeyToLabel(monthKey)) * 100);
         const collectedCents = settlementPaidCents + subscriptionPaidCents + priorBalanceCents;
@@ -2469,7 +2471,9 @@ function renderIncomeMonthsGrid(resident) {
         const settlement = typeof getSettlementAdjustmentForMonth === 'function'
             ? getSettlementAdjustmentForMonth(resident.id, month) : null;
         const due = settlement ? Number(settlement.amount) || 0 : getSubscriptionAmountForMonth(resident, month);
-        // Product rule (approved 2026-11-26): earlier subscription payments count too.
+        // Product rule: user approved 2026-11-26 02:22 EET ("ما نحسبلوش مرتين")
+        // and 02:38 EET ("موافقك يابطل").
+        // Earlier subscription payments count too.
         const paid = getMonthlyDuePaidAmount(resident.id, month);
         return `<label class="income-month-row flex items-start gap-2 rounded-xl border px-2.5 py-2 text-xs ${info.disabled ? 'border-slate-800/60 opacity-60' : 'border-slate-700/60'}">
             <input type="checkbox" data-income-month="${crudHtmlEscape(month)}" ${checked ? 'checked' : ''} ${info.disabled ? 'disabled' : ''} data-on="change" data-action="handleIncomeMonthToggle" data-pass="element" aria-label="${crudHtmlEscape(`${month} ${info.status}`)}" class="mt-0.5 h-4 w-4 accent-emerald-500">
