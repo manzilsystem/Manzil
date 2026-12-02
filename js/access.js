@@ -74,8 +74,8 @@ function receiptDisplayRef(receipt) {
 function ownerReceiptMonthsLabel(receipt) {
     const months = Array.from(new Set((receipt.payments || []).map(payment => String(payment.month || '').trim()).filter(Boolean)));
     if (!months.length) return '—';
-    const shown = months.slice(0, 3).join('، ');
-    return (months.length > 1 ? 'عن شهور ' : 'عن شهر ') + shown + (months.length > 3 ? ` +${months.length - 3}` : '');
+    const shown = months.slice(0, 3).map(displayMonth).join('، ');
+    return (months.length > 1 ? 'عن شهور ' : 'عن شهر ') + shown + (months.length > 3 ? ` +${toArabicDigits(months.length - 3)}` : '');
 }
 
 // Arabic count agreement for owner-facing figures: one singular, two dual,
