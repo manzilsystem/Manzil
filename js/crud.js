@@ -479,8 +479,24 @@ function paymentNoteForDisplay(note) {
     return rest ? `${label} · ${rest}` : label;
 }
 
+/** Switches the apartment file between its four tabs without rebuilding it. */
+function setApartmentFileTab(key) {
+    const panels = document.getElementById('aptFilePanels');
+    if (!panels) return;
+    const wanted = String(key || 'summary');
+    panels.querySelectorAll('[data-tab]').forEach(panel => {
+        if (panel instanceof HTMLElement) panel.hidden = panel.dataset.tab !== wanted;
+    });
+    const file = panels.closest('.apt-file');
+    const tabs = file ? file.querySelectorAll('.apt-file-tabs button') : [];
+    tabs.forEach(tab => {
+        if (tab instanceof HTMLElement) tab.setAttribute('aria-selected', String((tab.getAttribute('data-args') || '').includes(`"${wanted}"`)));
+    });
+}
+
 function buildResidentProfileHtml(resident) {
     const currentMonth = getCurrentMonth();
+    const currentMonthDisplay = displayMonth(currentMonth);
     const currentAmount = typeof getMonthlyDueAmountForMonth === 'function'
         ? getMonthlyDueAmountForMonth(resident, currentMonth) : getSubscriptionAmountForMonth(resident, currentMonth);
     const currentPaid = getMonthlyDuePaidAmount(resident.id, currentMonth);
@@ -542,19 +558,19 @@ function buildResidentProfileHtml(resident) {
                     </div>
                     <strong class="text-xs text-emerald-400 shrink-0">${fmtNum(payment.amount)} ج.م</strong>
                 </div>
-                ${payment.notes ? `<p class="text-xs text-slate-500 break-words">${esc(paymentNoteForDisplay(payment.notes))}</p>` : ''}
+                ${payment.notes ? `<p class="apt-file-pay-note">${esc(paymentNoteForDisplay(payment.notes))}</p>` : ''}
             </article>`).join('')
         : '<p class="text-xs text-slate-500 text-center py-3">لا توجد تحصيلات مسجلة للشقة.</p>';
     const ratesHtml = rateHistory.length
         ? rateHistory.map(change => `
             <div class="flex items-center justify-between gap-3 py-2 border-b border-slate-700/40 last:border-0">
                 <div class="min-w-0">
-                    <p class="text-xs font-bold">${esc(String(change.effectiveMonth || '').slice(0, 7) || '—')}</p>
+                    <p class="text-xs font-bold">${esc(displayMonth(monthKeyToLabel(String(change.effectiveMonth || '').slice(0, 7))) || '—')}</p>
                     <p class="text-xs text-slate-500">${esc(formatDate(change.changedAt) || '—')}</p>
                 </div>
                 <div class="text-start shrink-0">
-                    <p class="text-xs font-bold">${formatSubscriptionAmount(change.newMonthlyAmount)} ج.م</p>
-                    <p class="text-xs text-slate-500">${change.previousMonthlyAmount == null ? 'قيمة تأسيسية' : 'بدلًا من ' + formatSubscriptionAmount(change.previousMonthlyAmount) + ' ج.م'}</p>
+                    <p class="text-xs font-bold">${fmtNum(change.newMonthlyAmount)} ج.م</p>
+                    <p class="text-xs text-slate-500">${change.previousMonthlyAmount == null ? 'قيمة تأسيسية' : 'بدلًا من ' + fmtNum(change.previousMonthlyAmount) + ' ج.م'}</p>
                 </div>
             </div>`).join('')
         : '<p class="text-xs text-slate-500 text-center py-3">لا توجد تغييرات تاريخية مسجلة.</p>';
@@ -562,109 +578,145 @@ function buildResidentProfileHtml(resident) {
         ? residentAdjustments.slice(0, 6).map(adjustment => `
             <div class="flex items-start justify-between gap-3 py-2 border-b border-slate-700/40 last:border-0">
                 <div class="min-w-0">
-                    <p class="text-xs font-bold">${esc(adjustmentMonthKeyToLabel(String(adjustment.effectiveMonth || '').slice(0, 7)) || '—')}</p>
+                    <p class="text-xs font-bold">${esc(displayMonth(adjustmentMonthKeyToLabel(String(adjustment.effectiveMonth || '').slice(0, 7))) || '—')}</p>
                     <p class="text-xs text-slate-500 break-words">${esc(getAdjustmentKindLabel(adjustment.kind))}${adjustment.reason ? ' · ' + esc(adjustment.reason) : ''}</p>
                 </div>
-                <strong class="text-xs text-amber-300 shrink-0">${formatSubscriptionAmount(adjustment.amount)} ج.م</strong>
+                <strong class="text-xs text-amber-300 shrink-0">${fmtNum(adjustment.amount)} ج.م</strong>
             </div>`).join('')
         : '<p class="text-xs text-slate-500 text-center py-3">لا توجد إعفاءات أو تخفيضات أو تسويات مسجلة.</p>';
 
+    // A months table for the last six months, so the file shows the running
+    // balance the way a manager reads it, not one figure at a time.
+    const monthRows = (() => {
+        const now = new Date();
+        const rows = [];
+        for (let back = 5; back >= 0; back--) {
+            const date = new Date(now.getFullYear(), now.getMonth() - back, 1);
+            const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+            // Before the apartment started being billed there is nothing due, so those months stay out.
+            const billingStart = String(getResidentBillingStartKey(resident) || '').slice(0, 10);
+            if (billingStart && `${key}-01` < billingStart) continue;
+            const label = monthKeyToLabel(key);
+            if (!label) continue;
+            const due = getSubscriptionAmountForMonth(resident, label);
+            const paid = getMonthlyDuePaidAmount(resident.id, label);
+            rows.push({ label: displayMonth(label), due, paid, outstanding: Math.max(0, due - paid) });
+        }
+        return rows.reverse();
+    })();
+    const monthRowsHtml = monthRows.map(row => {
+        const settled = row.outstanding <= 0;
+        return `<tr>
+            <td>${esc(row.label)}</td>
+            <td class="num">${fmtNum(row.due)} ج.م</td>
+            <td class="num">${fmtNum(row.paid)} ج.م</td>
+            <td>${settled
+                ? '<span class="apt-file-pill is-ok">مسدد</span>'
+                : `<span class="apt-file-pill is-danger">متبقي ${fmtNum(row.outstanding)} ج.م</span>`}</td>
+        </tr>`;
+    }).join('');
+
     return `
-        <div class="space-y-4">
-            <section class="app-input border rounded-2xl p-4 space-y-3">
-                <div class="flex items-start justify-between gap-3">
+        <div class="apt-file">
+            <div class="apt-file-hero">
+                <div class="apt-file-hero-top">
                     <div class="min-w-0">
-                        <p class="text-xs text-slate-500">بيانات الوحدة</p>
-                        <h4 class="text-base font-black mt-1">${esc(resident.name || 'بدون اسم')}</h4>
-                        <p class="text-xs text-slate-400 mt-1">${[resident.apartmentNumber ? 'شقة ' + toArabicDigits(resident.apartmentNumber) : '', resident.floor ? 'الدور ' + toArabicDigits(resident.floor) : ''].filter(Boolean).map(esc).join(' · ') || '—'}</p>
+                        <h3 class="apt-file-name">${esc(resident.name || 'بدون اسم')}</h3>
+                        <p class="apt-file-meta">${[
+                            resident.apartmentNumber ? 'شقة ' + toArabicDigits(resident.apartmentNumber) : '',
+                            resident.floor ? 'الدور ' + toArabicDigits(resident.floor) : '',
+                            resident.phone || ''
+                        ].filter(Boolean).map(esc).join(' · ') || '—'}</p>
                     </div>
-                    ${phone ? `<a href="tel:${esc(phone)}" class="inline-flex items-center justify-center gap-2 min-h-11 px-3 rounded-xl bg-indigo-600/15 border border-indigo-500/25 text-indigo-300 text-xs font-bold shrink-0"><i class="fa-solid fa-phone"></i> اتصال</a>` : ''}
+                    <span class="apt-file-status">${esc(paymentStatus.label)}</span>
                 </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <div class="bg-slate-900/30 rounded-xl p-3 min-w-0">
-                        <p class="text-xs text-slate-500">رقم الهاتف</p>
-                        <p class="text-xs font-bold mt-1 break-words">${esc(resident.phone || 'غير مسجل')}</p>
+                <div class="apt-file-big">
+                    <span>المتبقي</span>
+                    <strong class="num">${fmtNum(currentOutstanding)}</strong>
+                    <em>ج.م من ${fmtNum(currentAmount)}</em>
+                </div>
+                <div class="apt-file-mini">
+                    <div><span>الاشتراك</span><b class="num">${fmtNum(currentAmount)} ج.م</b></div>
+                    <div><span>المدفوع — ${esc(currentMonthDisplay)}</span><b class="num is-ok">${fmtNum(currentPaid)} ج.م</b></div>
+                    <div><span>إجمالي المتأخرات</span><b class="num${debt.totalDebt > 0 ? ' is-danger' : ''}">${fmtNum(debt.totalDebt)} ج.م</b></div>
+                </div>
+            </div>
+
+            <nav class="apt-file-tabs" role="tablist">
+                <button type="button" role="tab" aria-selected="true" data-on="click" data-action="setApartmentFileTab" data-args='["summary"]'>الملخص</button>
+                <button type="button" role="tab" aria-selected="false" data-on="click" data-action="setApartmentFileTab" data-args='["account"]'>الحساب</button>
+                <button type="button" role="tab" aria-selected="false" data-on="click" data-action="setApartmentFileTab" data-args='["payments"]'>التحصيلات</button>
+                <button type="button" role="tab" aria-selected="false" data-on="click" data-action="setApartmentFileTab" data-args='["unit"]'>الوحدة</button>
+            </nav>
+
+            <div class="apt-file-panels" id="aptFilePanels">
+                <section class="apt-file-panel" data-tab="summary">
+                    <div class="apt-file-figures">
+                        <div><span>قيمة الاشتراك</span><strong class="num">${fmtNum(currentAmount)} ج.م</strong><em>شهريًا</em></div>
+                        <div><span>المدفوع — ${esc(currentMonthDisplay)}</span><strong class="num is-ok">${fmtNum(currentPaid)} ج.م</strong><em>من ${fmtNum(currentAmount)} ج.م</em></div>
+                        <div><span>المتبقي — ${esc(currentMonthDisplay)}</span><strong class="num${Number(currentOutstanding) > 0 ? ' is-danger' : ' is-ok'}">${fmtNum(currentOutstanding)} ج.م</strong><em>${Number(currentOutstanding) > 0 ? 'لسه ما اتدفعش' : 'تم السداد'}</em></div>
+                        <div><span>إجمالي المتأخرات</span><strong class="num${debt.totalDebt > 0 ? ' is-danger' : ''}">${fmtNum(debt.totalDebt)} ج.م</strong><em>${fmtNum(debt.count)} شهر</em></div>
                     </div>
-                    <div class="bg-slate-900/30 rounded-xl p-3 min-w-0">
-                        <p class="text-xs text-slate-500">تاريخ إضافة الشقة</p>
-                        <p class="text-xs font-bold mt-1">${esc(formatDate(resident.createdAt) || '—')}</p>
+                    ${currentAdjustment > 0 ? `<p class="apt-file-note">إعفاءات وتخفيضات وتسويات ${esc(currentMonthDisplay)}: ${fmtNum(currentAdjustment)} ج.م</p>` : ''}
+                    <h4 class="apt-file-heading">حساب الشهور</h4>
+                    <table class="apt-file-table">
+                        <thead><tr><th>الشهر</th><th>المستحق</th><th>المدفوع</th><th>الحالة</th></tr></thead>
+                        <tbody>${monthRowsHtml}</tbody>
+                    </table>
+                </section>
+
+                <section class="apt-file-panel" data-tab="account" hidden>
+                    <div class="apt-file-list-head"><h4 class="apt-file-heading">الشهور المتأخرة</h4><strong class="num is-danger">${fmtNum(debt.totalDebt)} ج.م</strong></div>
+                    ${arrearsHtml}
+                    <div class="apt-file-list-head"><h4 class="apt-file-heading">الإعفاءات والتخفيضات والتسويات</h4><span>${fmtNum(residentAdjustments.length)} تسجيل</span></div>
+                    ${adjustmentsHtml}
+                    <div class="apt-file-list-head"><h4 class="apt-file-heading">سجل تغييرات الاشتراك</h4><span>آخر ${fmtNum(rateHistory.length)}</span></div>
+                    ${ratesHtml}
+                    <div class="apt-file-actions">
+                        <button type="button" data-on="click" data-action="openAdjustmentFromProfile" data-args='[${residentArg}]' class="apt-file-action"><i class="fa-solid fa-percent" aria-hidden="true"></i> إعفاء أو تخفيض</button>
+                        <button type="button" data-on="click" data-action="openSubscriptionRatesFromProfile" data-args='[${residentArg}]' class="apt-file-action"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> سجل الاشتراك</button>
+                        <button type="button" data-on="click" data-action="openResidentStatementFromProfile" data-args='[${residentArg}]' class="apt-file-action"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i> كشف حساب</button>
                     </div>
-                    <div class="bg-slate-900/30 rounded-xl p-3 min-w-0">
-                        <p class="text-xs text-slate-500">بداية المحاسبة</p>
-                        <p class="text-xs font-bold mt-1">${esc(monthKeyToLabel(getResidentBillingStartKey(resident)) || '—')}</p>
+                </section>
+
+                <section class="apt-file-panel" data-tab="payments" hidden>
+                    <div class="apt-file-list-head"><h4 class="apt-file-heading">آخر التحصيلات</h4><span>آخر ${fmtNum(recentPayments.length)}</span></div>
+                    ${paymentsHtml}
+                </section>
+
+                <section class="apt-file-panel" data-tab="unit" hidden>
+                    <div class="apt-file-grid">
+                        <div><span>رقم الهاتف</span><b>${esc(resident.phone || 'غير مسجل')}</b></div>
+                        <div><span>تاريخ إضافة الشقة</span><b>${esc(formatDate(resident.createdAt) || '—')}</b></div>
+                        <div><span>بداية المحاسبة</span><b>${esc(displayMonth(monthKeyToLabel(getResidentBillingStartKey(resident))) || '—')}</b></div>
                     </div>
-                </div>
-                ${(() => {
-                    const suspendedNote = typeof residentBillingStatusNote === 'function' ? residentBillingStatusNote(resident) : '';
-                    if (!suspendedNote) return '';
-                    const detail = normalizeBillingStatus(resident.billingStatus);
-                    return `<div class="bg-slate-500/10 border border-slate-500/25 rounded-xl p-3 text-xs space-y-1"><p class="font-bold text-slate-200"><i class="fa-solid fa-pause ml-1"></i> ${esc(suspendedNote)}</p><p class="text-slate-400">من ${esc(monthKeyToLabel(detail.sinceMonth))}</p>${detail.note ? `<p class="text-slate-400 break-words">${esc(detail.note)}</p>` : ''}</div>`;
-                })()}
-                ${resident.notes ? `<p class="text-xs text-slate-400 border-t border-slate-700/40 pt-2 break-words"><strong>ملاحظات:</strong> ${esc(resident.notes)}</p>` : ''}
-            </section>
+                    ${tenantHtml}
+                    ${(() => {
+                        const suspendedNote = typeof residentBillingStatusNote === 'function' ? residentBillingStatusNote(resident) : '';
+                        if (!suspendedNote) return '';
+                        const detail = normalizeBillingStatus(resident.billingStatus);
+                        return `<p class="apt-file-note">${esc(suspendedNote)} · من ${esc(displayMonth(monthKeyToLabel(detail.sinceMonth)))}${detail.note ? ' · ' + esc(detail.note) : ''}</p>`;
+                    })()}
+                    ${resident.notes ? `<p class="apt-file-note"><strong>ملاحظات:</strong> ${esc(resident.notes)}</p>` : ''}
+                    <div class="apt-file-actions">
+                        <button type="button" data-on="click" data-action="editResidentFromProfile" data-args='[${residentArg}]' class="apt-file-action"><i class="fa-solid fa-pen" aria-hidden="true"></i> تعديل بيانات الشقة</button>
+                    </div>
+                    <section class="resident-profile-danger">
+                        <div class="resident-profile-danger-copy">
+                            <h4>حذف الشقة</h4>
+                            <p>حذف نهائي ولا يمكن التراجع عنه، ولا يُسمح به لشقة عليها تحصيلات أو تسويات. الشقة اللي مالكها مشي تُعلَّق بدل حذفها.</p>
+                        </div>
+                        <button type="button" data-on="click" data-action="deleteResident" data-args='[${residentArg}]' aria-label="حذف الشقة ${esc(resident.apartmentNumber || '')}" class="resident-profile-danger-btn"><i class="fa-solid fa-trash ml-1"></i> حذف الشقة</button>
+                    </section>
+                </section>
+            </div>
 
-            ${tenantHtml}
+            <div class="apt-file-foot">
+                <button type="button" data-on="click" data-action="openResidentIncomeFromProfile" data-args='[${residentArg}]' class="apt-file-pay"><i class="fa-solid fa-coins" aria-hidden="true"></i> تسجيل تحصيل</button>
+                ${phone ? `<a class="apt-file-call" href="tel:${esc(phone)}" aria-label="الاتصال بـ ${esc(resident.name)}"><i class="fa-solid fa-phone" aria-hidden="true"></i> اتصال</a>` : ''}
+                ${phone && debt.totalDebt > 0 ? `<button type="button" data-on="click" data-action="sendWhatsAppReminderFromProfile" data-args='[${residentArg}]' class="apt-file-call"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> تذكير</button>` : ''}
+            </div>
 
-            <section class="space-y-2">
-                <h4 class="text-xs font-black">حساب الاشتراك — ${esc(currentMonth)}</h4>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    <div class="app-card border rounded-xl p-3 min-w-0"><p class="text-xs text-slate-500">قيمة الاشتراك</p><p class="text-sm font-black mt-1">${formatSubscriptionAmount(currentAmount)}</p></div>
-                    <div class="app-card border rounded-xl p-3 min-w-0"><p class="text-xs text-slate-500">المدفوع</p><p class="text-sm font-black text-emerald-400 mt-1">${formatSubscriptionAmount(currentPaid)}</p></div>
-                    <div class="app-card border rounded-xl p-3 min-w-0"><p class="text-xs text-slate-500">المتبقي</p><p class="text-sm font-black mt-1">${formatSubscriptionAmount(currentOutstanding)}</p><p class="text-xs text-slate-500">${Number(currentOutstanding) > 0 ? 'لسه ما اتدفعش' : 'تم السداد'}</p></div>
-                    <div class="app-card border rounded-xl p-3 min-w-0"><p class="text-xs text-slate-500">إجمالي المتأخرات</p><p class="text-sm font-black text-rose-400 mt-1">${formatSubscriptionAmount(debt.totalDebt)}</p><p class="text-xs text-slate-500">${fmtNum(debt.count)} شهر</p></div>
-                </div>
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-bold border rounded-full px-3 py-1 ${paymentStatus.className}">${paymentStatus.label}</span>
-                    <span class="text-xs text-slate-500">حالة الشهر الحالي</span>
-                </div>
-                ${currentAdjustment > 0 ? `<p class="text-xs text-amber-300">إعفاءات وتخفيضات وتسويات ${esc(currentMonth)}: ${formatSubscriptionAmount(currentAdjustment)} ج.م</p>` : ''}
-            </section>
-
-            <section class="app-input border rounded-2xl p-4">
-                <div class="flex items-center justify-between gap-2 mb-2">
-                    <h4 class="text-xs font-black">الشهور المتأخرة</h4>
-                    <strong class="text-xs text-rose-400">${fmtNum(debt.totalDebt)} ج.م</strong>
-                </div>
-                ${arrearsHtml}
-            </section>
-
-            <section class="app-input border rounded-2xl p-4 space-y-2">
-                <h4 class="text-xs font-black">آخر 10 تحصيلات</h4>
-                ${paymentsHtml}
-            </section>
-
-            <section class="app-input border rounded-2xl p-4">
-                <div class="flex items-center justify-between gap-2 mb-2">
-                    <h4 class="text-xs font-black">سجل تغييرات الاشتراك</h4>
-                    <span class="text-xs text-slate-500">آخر 6 تغييرات</span>
-                </div>
-                ${ratesHtml}
-            </section>
-
-            <section class="app-input border rounded-2xl p-4">
-                <div class="flex items-center justify-between gap-2 mb-2">
-                    <h4 class="text-xs font-black">الإعفاءات والتخفيضات والتسويات</h4>
-                    <span class="text-xs text-slate-500">${fmtNum(residentAdjustments.length)} تسجيل</span>
-                </div>
-                ${adjustmentsHtml}
-            </section>
-
-            <section class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                <button type="button" data-on="click" data-action="openResidentIncomeFromProfile" data-args='[${residentArg}]' class="min-h-11 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-hand-holding-dollar ml-1"></i> تسجيل تحصيل</button>
-                <button type="button" data-on="click" data-action="editResidentFromProfile" data-args='[${residentArg}]' class="min-h-11 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-pen ml-1"></i> تعديل بيانات الشقة</button>
-                <button type="button" data-on="click" data-action="openAdjustmentFromProfile" data-args='[${residentArg}]' class="min-h-11 bg-amber-600/15 border border-amber-500/30 text-amber-300 rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-percent ml-1"></i> إعفاء أو تخفيض أو تسوية</button>
-                <button type="button" data-on="click" data-action="openResidentStatementFromProfile" data-args='[${residentArg}]' class="min-h-11 app-input border rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-file-invoice ml-1"></i> كشف حساب</button>
-                <button type="button" data-on="click" data-action="openSubscriptionRatesFromProfile" data-args='[${residentArg}]' class="min-h-11 app-input border rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-clock-rotate-left ml-1"></i> إدارة سجل الاشتراك</button>
-                ${phone && debt.totalDebt > 0 ? `<button type="button" data-on="click" data-action="sendWhatsAppReminderFromProfile" data-args='[${residentArg}]' class="min-h-11 bg-emerald-600/15 border border-emerald-500/30 text-emerald-400 rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1"></i> تذكير بالمتأخرات</button>` : ''}
-            </section>
-
-            <section class="resident-profile-danger">
-                <div class="resident-profile-danger-copy">
-                    <h4>حذف الشقة</h4>
-                    <p>حذف نهائي ولا يمكن التراجع عنه، ولا يُسمح به لشقة عليها تحصيلات أو تسويات. الشقة اللي مالكها مشي تُعلَّق بدل حذفها.</p>
-                </div>
-                <button type="button" data-on="click" data-action="deleteResident" data-args='[${residentArg}]' aria-label="حذف الشقة ${esc(resident.apartmentNumber || '')}" class="resident-profile-danger-btn"><i class="fa-solid fa-trash ml-1"></i> حذف الشقة</button>
-            </section>
         </div>`;
 }
 

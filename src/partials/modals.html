@@ -908,14 +908,14 @@
     <!-- Manager Unit Profile Modal -->
     <div id="residentProfileModal" role="dialog" aria-modal="true" aria-labelledby="residentProfileModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center z-[49] p-4" inert>
         <div class="app-card border w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
-            <div class="bg-indigo-700 text-white px-5 py-4 flex justify-between items-center shrink-0">
+            <div class="apt-file-modal-head">
                 <div class="min-w-0">
-                    <h3 id="residentProfileModalTitle" class="font-bold text-sm">ملف الشقة</h3>
-                    <p class="text-xs text-white/70 mt-1">بيانات الوحدة والحساب والتحصيلات</p>
+                    <h3 id="residentProfileModalTitle" class="apt-file-modal-title">ملف الشقة</h3>
+                    <p class="apt-file-modal-sub">بيانات الوحدة والحساب والتحصيلات</p>
                 </div>
-                <button type="button" data-on="click" data-action="closeModal" data-args='["residentProfileModal"]' aria-label="إغلاق ملف الشقة" class="text-white/80 hover:text-white min-w-11 min-h-11 rounded-xl"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button type="button" data-on="click" data-action="closeModal" data-args='["residentProfileModal"]' aria-label="إغلاق ملف الشقة" class="apt-file-modal-close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
-            <div id="residentProfileContent" class="p-4 sm:p-5 space-y-4" aria-live="polite"></div>
+            <div id="residentProfileContent" class="apt-file-modal-body" aria-live="polite"></div>
         </div>
     </div>
 

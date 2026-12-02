@@ -24,6 +24,8 @@ async function openAdjustments(page) {
         openResidentProfile('r1');
     });
     await expect(page.locator('#residentProfileModal')).toBeVisible();
+    // The adjustments entry point lives on the file's «الحساب» tab; open it the way a manager would.
+    await page.locator('#residentProfileModal').getByRole('tab', { name: 'الحساب' }).click();
     await page.locator('#residentProfileModal').getByRole('button', { name: /إعفاء أو تخفيض/ }).click();
     await expect(page.locator('#adjustmentModal')).toBeVisible();
 }
@@ -44,6 +46,7 @@ test('manager adds, edits and deletes a waiver from the unit profile', async ({ 
 
     await page.locator('#adjustmentModal').getByRole('button', { name: 'إغلاق نافذة الإعفاء والتخفيض' }).click();
     await page.evaluate(() => openResidentProfile('r1'));
+    await page.locator('#residentProfileModal').getByRole('tab', { name: 'الحساب' }).click();
     await expect(page.locator('#residentProfileContent')).toContainText('الإعفاءات والتخفيضات');
     await expect(page.locator('#residentProfileContent')).toContainText('إعفاء لظرف صحي');
     await page.locator('#residentProfileModal').getByRole('button', { name: /إعفاء أو تخفيض/ }).click();

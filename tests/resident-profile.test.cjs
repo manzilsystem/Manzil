@@ -154,7 +154,7 @@ test('profile unit label uses Arabic-Indic digits and omits separators for absen
     assert.doesNotMatch(withoutApartment, /— ·/);
 
     const withoutEither = api.buildResidentProfileHtml({ ...base, apartmentNumber: '', floor: '' });
-    assert.match(withoutEither, /<p class="text-xs text-slate-400 mt-1">—<\/p>/);
+    assert.match(withoutEither, /<p class="apt-file-meta">—<\/p>/);
 });
 
 test('opening a unit profile is manager-only and opens the accessible profile dialog', () => {

@@ -58,7 +58,7 @@ test('batch B: tap targets, wrapped report descriptions and start-aligned amount
     assert.doesNotMatch(css, /\.report-index-copy small \{[^}]*line-clamp/);
     assert.match(css, /\.assistant-fab::before \{[^}]*inset-inline-start:\s*-2rem;\s*inset-inline-end:\s*0/);
     assert.match(css, /#settingsModal \.settings-inline-action \{\s*min-height:\s*2\.75rem !important/);
-    assert.match(crud, /<div class="text-start shrink-0">\s*<p class="text-xs font-bold">\$\{formatSubscriptionAmount\(change\.newMonthlyAmount\)\}/);
+    assert.match(crud, /<div class="text-start shrink-0">\s*<p class="text-xs font-bold">\$\{fmtNum\(change\.newMonthlyAmount\)\}/);
 });
 
 test('login errors use a fixed light rose and apartment counts go through arabicCount', () => {
