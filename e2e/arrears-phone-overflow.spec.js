@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, openAssistant } = require('./helpers');
 
 test('arrears report fits the phone width and the doorman launcher steps aside', async ({ page }, info) => {
     test.setTimeout(240_000);

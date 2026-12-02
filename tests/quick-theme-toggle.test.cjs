@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
-test('header sun/moon button is one icon: sun in dark, moon in light, and flips through the right save path', async () => {
+test('header mode button is one icon: moon in dark, sun in light, and flips through the right save path', async () => {
     const stateSource = read('js/state.js');
     const attrs = {};
     const btnAttrs = {};
@@ -25,18 +25,18 @@ test('header sun/moon button is one icon: sun in dark, moon in light, and flips 
     sandbox.setTheme = async theme => { calls.push(theme); api.applyThemeToDocument(theme); };
     sandbox.setOwnerTheme = async theme => { calls.push('owner:' + theme); api.applyThemeToDocument(theme); };
     api.applyThemeToDocument('dark');
-    assert.match(icon.className, /fa-sun/);
+    assert.match(icon.className, /is-moon/);
     assert.equal(btnAttrs['aria-label'], 'التبديل إلى الوضع النهاري');
     assert.equal(btnAttrs.title, 'التبديل إلى الوضع النهاري');
     await vm.runInNewContext('toggleQuickTheme()', Object.assign(sandbox, { toggleQuickTheme: api.toggleQuickTheme }));
     assert.deepEqual(calls, ['light']);
-    assert.match(icon.className, /fa-moon/);
+    assert.match(icon.className, /is-sun/);
     assert.equal(btnAttrs['data-mode'], 'light');
     assert.equal(btnAttrs['aria-label'], 'التبديل إلى الوضع الليلي');
     assert.equal(btnAttrs.title, 'التبديل إلى الوضع الليلي');
     await sandbox.toggleQuickTheme();
     assert.deepEqual(calls, ['light', 'dark']);
-    assert.match(icon.className, /fa-sun/);
+    assert.match(icon.className, /is-moon/);
     vm.runInNewContext("currentUserRole = 'owner'", sandbox);
     await sandbox.toggleQuickTheme();
     assert.deepEqual(calls, ['light', 'dark', 'owner:light']);

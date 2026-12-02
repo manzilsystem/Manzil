@@ -728,14 +728,16 @@ function applyThemeToDocument(theme) {
     return next;
 }
 
-/** زر واحد بأيقونة واحدة: قمر في الوضع النهاري (اضغط لليلي)، وشمس في الوضع الليلي (اضغط للنهاري). */
+/** زر واحد بأيقونة واحدة تقول الوضع الحالي: شمس واضحة في النهاري، وقمر واضح في الليلي.
+    الأيقونتان SVG مرسومتان هنا لا خطًا من مكتبة، لأن شمس Font Awesome على 14 بكسل تُقرأ كترس
+    الإعدادات تمامًا، فيظهر في الهيدر ترسان متطابقان. */
 function updateQuickThemeButton(theme) {
     if (typeof document.getElementById !== 'function') return;
     const icon = document.getElementById('quickThemeIcon');
     const button = document.getElementById('quickThemeBtn');
     if (!icon || !button) return;
     const isLight = theme === 'light';
-    icon.className = 'fa-solid text-sm ' + (isLight ? 'fa-moon text-indigo-300' : 'fa-sun text-amber-400');
+    icon.className = 'quick-theme-icon ' + (isLight ? 'is-sun' : 'is-moon');
     button.setAttribute('data-mode', isLight ? 'light' : 'dark');
     const actionLabel = isLight ? 'التبديل إلى الوضع الليلي' : 'التبديل إلى الوضع النهاري';
     button.setAttribute('aria-label', actionLabel);

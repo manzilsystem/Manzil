@@ -78,4 +78,16 @@ async function clickExportButton(page, buttonId) {
     }, buttonId);
 }
 
-module.exports = { fixtureNow, freezeClock, loadShell, advanceIncomeStep, openReportFilters, trackDownloadNames, clickExportButton, lastDownloadName };
+
+// The doorman is a floating figure on phones and tablets and a named entry in the side rail on
+// desktop, so a spec opens the assistant through whichever one the current layout offers.
+async function openAssistant(page) {
+    const rail = page.locator('#railAssistantBtn');
+    if (await rail.isVisible()) {
+        await rail.click();
+        return;
+    }
+    await page.locator('#assistantFab').click();
+}
+
+module.exports = { fixtureNow, freezeClock, loadShell, advanceIncomeStep, openReportFilters, trackDownloadNames, clickExportButton, lastDownloadName, openAssistant };

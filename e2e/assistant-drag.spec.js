@@ -1,5 +1,7 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+// Dragging the doorman is a phone and tablet behaviour: on desktop he is not on the page.
+test.use({ viewport: { width: 390, height: 844 } });
+const { loadShell, openAssistant } = require('./helpers');
 
 test('the doorman can be dragged on phones and tablets and his spot is remembered', async ({ page }, info) => {
     test.setTimeout(240_000);

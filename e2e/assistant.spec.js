@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, openAssistant } = require('./helpers');
 
 async function seedAndOpenAssistant(page) {
     await loadShell(page);
@@ -32,7 +32,7 @@ async function seedAndOpenAssistant(page) {
         state.adjustments = [];
         renderAll();
     });
-    await page.locator('#assistantFab').click();
+    await openAssistant(page);
     await expect(page.locator('#assistantModal')).toBeVisible();
     await expect(page.locator('#assistantLog')).toContainText('عم عبده البواب');
 }
@@ -355,7 +355,7 @@ test('assistant reset, escape close, and launcher restore behave', async ({ page
     await page.keyboard.press('Escape');
     await expect(modal).toBeHidden();
 
-    await page.locator('#assistantFab').click();
+    await openAssistant(page);
     await expect(modal).toBeVisible();
     await expect(page.locator('#assistantLog .assistant-msg')).toHaveCount(1);
 });
@@ -551,6 +551,8 @@ test('mobile assistant keeps the composer visible as the keyboard reduces the vi
 });
 
 test.describe('assistant floating launcher', () => {
+    // The floating figure is the phone and tablet affordance; on desktop the rail carries the entry.
+    test.use({ viewport: { width: 390, height: 844 } });
     test.beforeEach(async ({ page }) => {
         await loadShell(page);
         await page.waitForFunction(() => typeof window.syncAssistantFab === 'function' && typeof renderAll === 'function');
@@ -701,7 +703,7 @@ test.describe('assistant remembers the conversation', () => {
         await expect(messages).toHaveCount(4);
 
         await page.keyboard.press('Escape');
-        await page.locator('#assistantFab').click();
+        await openAssistant(page);
         await expect(page.locator('#assistantModal')).toBeVisible();
         await expect(messages).toHaveCount(4);
         await expect(page.locator('#assistantLog .assistant-msg.is-user').last()).toContainText('رصيد الخزنة كام؟');
