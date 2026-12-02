@@ -6337,8 +6337,9 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .floor-band { display: flex; flex-direction: column; gap: var(--space-50); padding: var(--space-50) var(--space-60); border: 1px solid var(--border-color); border-radius: var(--radius-95); background: color-mix(in srgb, var(--bg-card) 70%, transparent); }
 .floor-band.needs-action { border-color: var(--state-danger-line); }
 /* الليبل متوسّط على الكارت بالظبط بـabsolute، والعدّاد والمتأخرات على الطرف الأول
-   والسهم على الطرف التاني. الطرف الأول محدود بـ42% والفلاج بيتقصّ، فمهما كبر الرقم
-   مش بيوصل لليبل. الليبل pointer-events: none فالضغط بيعدّي للزرار. */
+   والسهم على الطرف التاني. الطرف الأول محدود بـ42%، والفلاج سايح على 11.9px
+   (استثناء من حد الـ12) وبيلتف بدل ما بيتقصّ، فالرقم والعملة بيظهروا كاملين ومش
+   بيوصلوا لليبل. الليبل pointer-events: none فالضغط بيعدّي للزرار. */
 .floor-band-head {
     position: relative; display: flex; align-items: center; gap: var(--space-50); width: 100%;
     min-height: 2.25rem; padding: var(--space-none); border: 0; background: transparent;
@@ -6347,7 +6348,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .floor-band-side { display: inline-flex; align-items: center; gap: var(--space-35); min-width: 0; max-width: 42%; }
 .floor-band-label { position: absolute; inset-inline: 0; text-align: center; pointer-events: none; font-size: var(--font-70); font-weight: var(--weight-800); letter-spacing: var(--tracking-20); white-space: nowrap; }
 .floor-band-count { display: inline-flex; align-items: center; justify-content: center; min-width: 1.35rem; height: 1.35rem; padding-inline: var(--space-30); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--text-main) 10%, transparent); color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-800); }
-.floor-band-flag { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--state-danger); font-size: var(--font-65); font-weight: var(--weight-800); white-space: nowrap; }
+.floor-band-flag { min-width: 0; color: var(--state-danger); font-size: var(--font-70); font-weight: var(--weight-800); white-space: normal; line-height: var(--leading-140); }
 .floor-band-chevron { margin-inline-start: auto; color: var(--text-muted); font-size: var(--font-70); transition: transform var(--motion-200) var(--ease-standard); }
 .floor-band-head[aria-expanded="true"] .floor-band-chevron { transform: rotate(180deg); }
 .floor-band-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-50); }
