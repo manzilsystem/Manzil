@@ -2525,6 +2525,12 @@ function assistantApartmentLabel(resident) {
     return raw ? `شقة ${typeof toArabicDigits === 'function' ? toArabicDigits(raw) : raw}` : 'شقة بدون رقم';
 }
 
+/** Outgoing text (WhatsApp, exports) keeps the apartment number as stored, in Latin digits. */
+function assistantApartmentLabelLatin(resident) {
+    const raw = String(resident?.apartmentNumber ?? '').trim();
+    return raw ? `شقة ${raw}` : 'شقة بدون رقم';
+}
+
 function assistantResidentName(resident) {
     return String(resident?.name || 'مالك محذوف');
 }
@@ -3030,7 +3036,7 @@ function buildAssistantArrearsWhatsAppText(now = appNow()) {
         `إجمالي المتأخرات: ${plain(fmtMoneyRaw(Math.round((Number(snapshot.totalDebt) || 0) * 100) / 100))}`,
         `شقق عليها متأخرات: ${plain(fmtNumRaw(snapshot.overdueResidents))}`, ''];
     snapshot.residents.slice(0, 15).forEach(item => {
-        lines.push(`• ${plain(assistantApartmentLabel(item.resident))} · ${plain(assistantResidentName(item.resident))}: ${plain(fmtMoneyRaw(Math.round((Number(item.totalDebt) || 0) * 100) / 100))}`);
+        lines.push(`• ${plain(assistantApartmentLabelLatin(item.resident))} · ${plain(assistantResidentName(item.resident))}: ${plain(fmtMoneyRaw(Math.round((Number(item.totalDebt) || 0) * 100) / 100))}`);
     });
     if (snapshot.residents.length > 15) lines.push(`… و${plain(assistantApartmentCount(snapshot.residents.length - 15, ASSISTANT_OTHER_APARTMENT_FORMS, true))}`);
     return lines.join('\n');
