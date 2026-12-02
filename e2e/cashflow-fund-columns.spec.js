@@ -45,7 +45,38 @@ test('master cash report: type and fund are separate columns on desktop, a grey 
         expect(height).toBeLessThan(60);
     } else {
         await expect(row.locator('td').nth(3)).toBeHidden();
+        // One line per payment: the fund line stays folded until the row is tapped.
+        await expect(row.locator('td').nth(2).locator('.cell-sub')).toBeHidden();
+        const oneLine = await row.evaluate(el => el.getBoundingClientRect().height);
+        expect(oneLine).toBeLessThan(56);
+        await row.click();
         await expect(row.locator('td').nth(2).locator('.cell-sub')).toBeVisible();
         await expect(row.locator('td').nth(2).locator('.cell-sub')).toContainText('الخزنة الرئيسية');
+        await row.click();
+        await expect(row.locator('td').nth(2).locator('.cell-sub')).toBeHidden();
     }
+});
+
+test('master cash report: 36 payments stay one short row each on phones', async ({ page }, info) => {
+    await prepare(page);
+    await page.evaluate(() => {
+        state.income = [];
+        for (let i = 0; i < 36; i++) state.income.push({ id: 'p' + i, residentId: 'r' + (i % 6), month: 'يناير 2024', amount: 150, paymentMethod: i % 2 ? 'cash' : 'instapay', date: '2024-01-' + String(1 + (i % 28)).padStart(2, '0') });
+        renderAll();
+    });
+    await page.locator('[data-report-nav="cashflow"]').click();
+    await page.evaluate(() => { document.getElementById('cashFlowFrom').value = 'يناير 2024'; });
+    await page.evaluate(async () => { await generateCashFlowReport(); await new Promise(r => setTimeout(r, 300)); });
+    const block = page.locator('#cashFlowPreview .report-block', { hasText: 'منين دفع وكام؟' });
+    if (await block.evaluate(el => el.classList.contains('is-collapsed'))) await block.locator('[data-report-block-toggle]').click();
+    await expect(block.locator('tbody tr')).toHaveCount(36);
+    const tableHeight = await block.locator('.sheet-wrap').evaluate(el => el.getBoundingClientRect().height);
+    if (info.project.name !== 'desktop') expect(tableHeight).toBeLessThan(3000);
+    // The totals stay above the table.
+    const order = await page.evaluate(() => {
+        const answer = document.querySelector('#cashFlowPreview .report-answer');
+        const table = [...document.querySelectorAll('#cashFlowPreview .report-block')].find(b => b.textContent.includes('منين دفع وكام؟'));
+        return Boolean(answer && table && (answer.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING));
+    });
+    expect(order).toBe(true);
 });
