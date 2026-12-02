@@ -136,8 +136,6 @@ function arabicCount(n, forms, fmt = fmtNum) {
 /** Same wording with Latin digits, for audit text and anything that is stored or sent. */
 function arabicCountRaw(n, forms) { return arabicCount(n, forms, fmtNumRaw); }
 const APARTMENT_FORMS = { zero: 'لا توجد شقق', one: 'شقة واحدة', two: 'شقتان', few: 'شقق', many: 'شقة' };
-/** After a verb or preposition Arabic takes شقتين, not شقتان. */
-const APARTMENT_FORMS_OBLIQUE = { ...APARTMENT_FORMS, two: 'شقتين' };
 const FLOOR_FORMS = { zero: 'لا أدوار', one: 'دور واحد', two: 'دوران', few: 'أدوار', many: 'دورًا' };
 
 /* ===== Number fields =====
