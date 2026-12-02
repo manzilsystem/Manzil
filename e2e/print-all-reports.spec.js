@@ -79,6 +79,9 @@ for (const paper of ['A4', 'A5']) {
                 test.setTimeout(120_000);
                 // A fresh page each time: no marker and no generated report carried over from the last one.
                 await seedFresh(page);
+                // Nothing may arrive already marked as the report to print: that state belongs to a print action.
+                expect(await page.evaluate(() => document.body.hasAttribute('data-report-print'))).toBe(false);
+                expect(await page.evaluate(() => document.querySelectorAll('#printableArea [data-print-target]').length)).toBe(0);
                 await page.evaluate(p => setPrintPaper(p), paper);
                 await page.evaluate(n => { if (typeof showReportIndex === 'function') showReportIndex(); switchReportTab(n); }, r.nav);
                 await pickRange(page);

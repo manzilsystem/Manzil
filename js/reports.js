@@ -1591,7 +1591,8 @@ function applyPrintPaper(size) {
  * empty under the building title.
  */
 const PRINTABLE_REPORT_BLOCKS = ['landlordReportPrint', 'periodReportCard', 'expensesReportCard', 'adjustmentsReportCard', 'residentStatementCard', 'ownerStatementsPanel',
-    'cashFlowPanel', 'arrearsPanel', 'apartmentsPanel', 'paymentBehaviorPanel', 'expenseVariancePanel', 'paymentMethodsPanel'];
+    'cashFlowPanel', 'arrearsPanel', 'apartmentsPanel', 'paymentBehaviorPanel', 'expenseVariancePanel', 'paymentMethodsPanel',
+    'monthlyClosePanel'];
 
 /** The extended and insights reports print through a body class instead of a block id, so each body
  *  class names the block it puts on paper. */
@@ -1601,7 +1602,8 @@ const PRINT_BODY_TARGETS = {
     'print-arrears': 'arrearsPanel',
     'print-payment-behavior': 'paymentBehaviorPanel',
     'print-expense-variance': 'expenseVariancePanel',
-    'print-payment-methods': 'paymentMethodsPanel'
+    'print-payment-methods': 'paymentMethodsPanel',
+    'print-monthly-close': 'monthlyClosePanel'
 };
 
 function printTargetForBodyClass(bodyClass) {
@@ -1619,7 +1621,6 @@ const PRINTABLE_REPORT_TARGETS = {
     printResidentStatement: 'residentStatementCard',
     generateOwnerStatements: 'ownerStatementsPanel',
     generateCashFlowReport: 'cashFlowPanel',
-    renderArrearsReport: 'arrearsPanel',
     generateApartmentsReport: 'apartmentsPanel',
     generatePayerBehaviorReport: 'paymentBehaviorPanel',
     generateExpenseVarianceReport: 'expenseVariancePanel',
