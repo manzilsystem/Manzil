@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, clickExportButton } = require('./helpers');
 
 async function openReportsWithForecastData(page) {
     await loadShell(page);
@@ -74,10 +74,10 @@ test('cashbox forecast csv and excel exports download with a forecast filename',
     await page.locator('#cashForecastPanel').getByRole('button', { name: 'معاينة', exact: true }).click();
     await expect(page.locator('#cashForecastCsvBtn')).toBeEnabled({ timeout: 15000 });
     const csvDownload = page.waitForEvent('download');
-    await page.locator('#cashForecastCsvBtn').click();
+    await clickExportButton(page, 'cashForecastCsvBtn');
     expect((await csvDownload).suggestedFilename()).toMatch(/^manzil_cashbox_forecast_\d{4}-\d{2}\.csv$/);
     const excelDownload = page.waitForEvent('download');
-    await page.locator('#cashForecastExcelBtn').click();
+    await clickExportButton(page, 'cashForecastExcelBtn');
     expect((await excelDownload).suggestedFilename()).toMatch(/^manzil_cashbox_forecast_\d{4}-\d{2}\.xlsx$/);
 });
 

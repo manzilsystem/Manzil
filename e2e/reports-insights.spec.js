@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, clickExportButton } = require('./helpers');
 
 async function openReports(page) {
     await loadShell(page);
@@ -76,10 +76,10 @@ test('payer behavior csv and excel exports download for the previewed filter', a
     await page.locator('#paymentBehaviorPanel').getByRole('button', { name: 'معاينة', exact: true }).click();
     await expect(page.locator('#paymentBehaviorCsvBtn')).toBeEnabled({ timeout: 15000 });
     const csvDownload = page.waitForEvent('download');
-    await page.locator('#paymentBehaviorCsvBtn').click();
+    await clickExportButton(page, 'paymentBehaviorCsvBtn');
     expect((await csvDownload).suggestedFilename()).toMatch(/^manzil_payment_behavior_\d+\.csv$/);
     const excelDownload = page.waitForEvent('download');
-    await page.locator('#paymentBehaviorExcelBtn').click();
+    await clickExportButton(page, 'paymentBehaviorExcelBtn');
     expect((await excelDownload).suggestedFilename()).toMatch(/^manzil_payment_behavior_\d+\.xlsx$/);
 });
 
@@ -140,7 +140,7 @@ test('expense variance csv downloads with a month-based filename', async ({ page
     await page.locator('#expenseVariancePanel').getByRole('button', { name: 'معاينة', exact: true }).click();
     await expect(page.locator('#expenseVarianceCsvBtn')).toBeEnabled({ timeout: 15000 });
     const csvDownload = page.waitForEvent('download');
-    await page.locator('#expenseVarianceCsvBtn').click();
+    await clickExportButton(page, 'expenseVarianceCsvBtn');
     expect((await csvDownload).suggestedFilename()).toBe('manzil_expense_variance_2026-11.csv');
 });
 
@@ -197,7 +197,7 @@ test('payment methods csv downloads with a period-based filename', async ({ page
     await page.locator('#paymentMethodsPanel').getByRole('button', { name: 'معاينة', exact: true }).click();
     await expect(page.locator('#paymentMethodsCsvBtn')).toBeEnabled({ timeout: 15000 });
     const csvDownload = page.waitForEvent('download');
-    await page.locator('#paymentMethodsCsvBtn').click();
+    await clickExportButton(page, 'paymentMethodsCsvBtn');
     expect((await csvDownload).suggestedFilename()).toBe('manzil_payment_methods_2026-06_2026-11.csv');
 });
 

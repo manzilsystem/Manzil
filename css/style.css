@@ -795,7 +795,68 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     padding: var(--space-90); border: 1px solid var(--border-color);
     border-radius: var(--radius-95); background: color-mix(in srgb, var(--bg-card) 42%, transparent);
 }
-.report-preview-flow > .report-hint { padding: var(--space-8) var(--space-42); }
+.report-preview-flow > /* Report export row — one shared implementation for every report card.
+   The card keeps its print action as the single primary button and gains one
+   «تصدير» trigger that opens the card's export options (PDF / صورة / CSV /
+   Excel). The original export buttons stay in the DOM, hidden, so their
+   handlers, disabled state and labels keep working unchanged. */
+.report-actions.report-actions-menu {
+    display: grid; grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-50); align-items: stretch;
+}
+.report-actions.report-actions-menu .report-action { flex-direction: row; min-height: 2.75rem; text-align: center; }
+.report-action-original { display: none !important; }
+.report-action-export {
+    border-color: var(--report-tone-line, var(--border-color));
+    background: color-mix(in srgb, var(--bg-input) 55%, transparent);
+    color: var(--text-main);
+    padding-inline: var(--space-90);
+}
+.report-action-export[aria-expanded="true"] {
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+    background: color-mix(in srgb, var(--accent-color) 12%, transparent);
+}
+.report-action-export .fa-chevron-down { font-size: var(--font-60); opacity: var(--opacity-75); }
+.report-export-sheet { position: fixed; inset: 0; z-index: var(--z-floating); display: grid; align-items: end; }
+.report-export-sheet.hidden { display: none; }
+.report-export-backdrop { position: absolute; inset: 0; background: rgba(2, 6, 23, .55); }
+.report-export-panel {
+    position: relative; display: grid; gap: var(--space-50);
+    width: 100%; padding: var(--space-90) var(--space-90) calc(var(--space-90) + env(safe-area-inset-bottom));
+    border: 1px solid var(--border-color); border-bottom: 0;
+    border-radius: var(--radius-150) var(--radius-150) var(--radius-none) var(--radius-none);
+    background: var(--bg-card); color: var(--text-main);
+    box-shadow: 0 -18px 40px rgba(2, 6, 23, .35);
+    animation: reportExportRise var(--motion-200) var(--ease-standard);
+}
+.report-export-title { margin: var(--space-none) var(--space-none) var(--space-25); color: var(--text-muted); font-size: var(--font-72); font-weight: var(--weight-800); }
+.report-export-options { display: grid; gap: var(--space-40); }
+.report-export-option {
+    display: flex; align-items: center; gap: var(--space-60); width: 100%;
+    min-height: 2.9rem; padding: var(--space-55) var(--space-75);
+    border: 1px solid var(--border-color); border-radius: var(--radius-85);
+    background: color-mix(in srgb, var(--bg-input) 65%, transparent); color: var(--text-main);
+    font-size: var(--font-75); font-weight: var(--weight-800); text-align: start;
+}
+.report-export-option i { color: var(--accent-color); font-size: var(--font-85); }
+.report-export-option:disabled { opacity: var(--opacity-40); cursor: not-allowed; }
+.report-export-cancel {
+    min-height: 2.75rem; margin-top: var(--space-25);
+    border: 0; border-radius: var(--radius-85); background: transparent;
+    color: var(--text-muted); font-size: var(--font-72); font-weight: var(--weight-800);
+}
+@media (min-width: 640px) {
+    .report-export-sheet { align-items: center; justify-items: center; }
+    .report-export-panel {
+        width: min(24rem, calc(100% - 2rem)); border-bottom: 1px solid var(--border-color);
+        border-radius: var(--radius-135); box-shadow: 0 24px 48px rgba(2, 6, 23, .45);
+    }
+}
+@keyframes reportExportRise { from { transform: translateY(12px); opacity: var(--opacity-0); } to { transform: none; opacity: var(--opacity-100); } }
+@media (prefers-reduced-motion: reduce) { .report-export-panel { animation: none; } }
+
+.report-hint { padding: var(--space-8) var(--space-42); }
 .report-preview-empty { color: var(--text-muted); font-size: var(--font-78); text-align: center; }
 .report-preview:has(> .report-preview-empty:only-child) {
     display: flex; align-items: center; justify-content: center; min-height: 3.4rem;

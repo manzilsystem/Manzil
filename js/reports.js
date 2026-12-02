@@ -5001,6 +5001,15 @@ function reportPdfButtonAction(pdfButton) {
     return (pdfButton.getAttribute('data-action') || '').trim();
 }
 
+const REPORT_IMAGE_LABEL_VERBS = /^(تنزيل|طباعة|تصدير|حفظ|معاينة|فتح)/;
+
+function reportImageButtonLabel(pdfButton) {
+    const text = pdfButton.textContent.replace(/\s+/g, ' ').trim();
+    const subject = text.replace(/PDF/gi, ' ').replace(/\(?\s*صورة\s*\)?/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!subject || REPORT_IMAGE_LABEL_VERBS.test(subject)) return 'صورة';
+    return `صورة · ${subject}`;
+}
+
 function initReportImageButtons() {
     document.querySelectorAll('button[id$="PdfBtn"]').forEach(pdfButton => {
         if (!(pdfButton instanceof HTMLButtonElement) || document.getElementById(pdfButton.id + 'Image')) return;
@@ -5013,6 +5022,10 @@ function initReportImageButtons() {
         button.disabled = pdfButton.disabled;
         button.addEventListener('click', () => { exportReportAsImage(/** @type {any} */ (window)[action]); });
         button.innerHTML = '<i class="fa-solid fa-image" aria-hidden="true"></i> صورة';
+        // كل زر PDF بياخد زر صورة جنبه؛ لازم اسم مميّز عشان قائمة التصدير
+        // ما تعرضش اختيارين مكتوب عليهم «صورة» مرة واحدة.
+        button.setAttribute('aria-label', reportImageButtonLabel(pdfButton));
+        button.title = reportImageButtonLabel(pdfButton);
         pdfButton.insertAdjacentElement('afterend', button);
         new MutationObserver(() => { button.disabled = pdfButton.disabled; })
             .observe(pdfButton, { attributes: true, attributeFilter: ['disabled'] });
@@ -5661,4 +5674,122 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined' && document
     window.initReportLiveReports = initReportLiveReports;
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initReportLiveReports);
     else initReportLiveReports();
+}
+
+
+/* Report export menu — one shared implementation for every report card.
+   Each card keeps a single primary print action and gains one «تصدير»
+   trigger that opens a sheet listing that card's export options. The original
+   export buttons stay in the DOM (hidden via .report-action-original) and are
+   still what runs the export: the sheet clicks them, so behaviour, handlers,
+   disabled state and labels are exactly the ones the cards already had. */
+const REPORT_EXPORT_BUTTON_PATTERN = /(?:PdfBtn|PdfBtnImage|PdfButton|ExportBtn|ExcelBtn|CsvBtn)$/;
+let closeActiveReportExportSheet = null;
+
+function closeReportExportSheet() {
+    if (typeof closeActiveReportExportSheet === 'function') closeActiveReportExportSheet();
+}
+
+function buildReportExportSheet(trigger, sources) {
+    const sheet = document.createElement('div');
+    sheet.className = 'report-export-sheet hidden';
+    sheet.dataset.reportExportSheet = '';
+    // الدور على الغلاف نفسه: الغلاف هو اللي بياخد hidden، فلما يكون مقفول
+    // ما يتعاملش كـmodal مفتوح ويبلع زر Escape بتاع الرجوع للفهرس.
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-label', 'تصدير التقرير');
+    sheet.innerHTML = '<div class="report-export-backdrop" data-report-export-close></div>'
+        + '<div class="report-export-panel">'
+        + '<p class="report-export-title">تصدير التقرير</p>'
+        + '<div class="report-export-options"></div>'
+        + '<button type="button" class="report-export-cancel" data-report-export-close>إلغاء</button>'
+        + '</div>';
+
+    const list = sheet.querySelector('.report-export-options');
+    const syncTrigger = () => { trigger.disabled = sources.every((source) => source.disabled); };
+
+    sources.forEach((source) => {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.className = 'report-export-option';
+        const icon = source.querySelector('i');
+        option.innerHTML = (icon ? icon.outerHTML : '') + '<span></span>';
+        option.dataset.exportSourceId = source.id;
+        option.querySelector('span').textContent = source.getAttribute('aria-label') || source.textContent.trim();
+        option.disabled = source.disabled;
+        option.addEventListener('click', () => { closeReportExportSheet(); source.click(); });
+        const syncOption = () => { option.disabled = source.disabled; syncTrigger(); };
+        new MutationObserver(syncOption).observe(source, { attributes: true, attributeFilter: ['disabled'] });
+        list.appendChild(option);
+    });
+
+    const close = () => {
+        if (sheet.classList.contains('hidden')) return;
+        sheet.classList.add('hidden');
+        trigger.setAttribute('aria-expanded', 'false');
+        if (closeActiveReportExportSheet === close) closeActiveReportExportSheet = null;
+    };
+    const open = () => {
+        closeReportExportSheet();
+        sheet.classList.remove('hidden');
+        trigger.setAttribute('aria-expanded', 'true');
+        closeActiveReportExportSheet = close;
+        const first = sheet.querySelector('.report-export-option:not(:disabled)') || sheet.querySelector('.report-export-cancel');
+        if (first) /** @type {HTMLElement} */ (first).focus();
+    };
+
+    trigger.addEventListener('click', () => {
+        if (sheet.classList.contains('hidden')) open(); else close();
+    });
+    sheet.addEventListener('click', (event) => {
+        const target = /** @type {Element | null} */ (event.target);
+        if (target && target.closest('[data-report-export-close]')) close();
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !sheet.classList.contains('hidden')) close();
+    });
+
+    syncTrigger();
+    document.body.appendChild(sheet);
+    return sheet;
+}
+
+function initReportExportMenus() {
+    document.querySelectorAll('.report-actions').forEach((row) => {
+        const rowElement = /** @type {HTMLElement} */ (row);
+        if (rowElement.dataset.reportExportMenu === 'ready') return;
+        const buttons = Array.from(row.querySelectorAll('button.report-action'));
+        if (buttons.length < 3) return;
+        const primary = row.querySelector('button.report-action-primary')
+            || buttons.find((button) => /(?:PrintBtn|PrintButton)$/.test(button.id));
+        if (!primary) return;
+        const sources = buttons.filter((button) => button !== primary && REPORT_EXPORT_BUTTON_PATTERN.test(button.id));
+        if (sources.length < 2) return;
+
+        rowElement.dataset.reportExportMenu = 'ready';
+        row.classList.add('report-actions-menu');
+        sources.forEach((button) => button.classList.add('report-action-original'));
+
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'report-action report-action-export';
+        trigger.dataset.reportExportTrigger = '';
+        trigger.setAttribute('aria-haspopup', 'dialog');
+        trigger.setAttribute('aria-expanded', 'false');
+        trigger.innerHTML = '<i class="fa-solid fa-download" aria-hidden="true"></i> تصدير';
+        primary.insertAdjacentElement('afterend', trigger);
+
+        buildReportExportSheet(trigger, sources);
+    });
+}
+
+if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.documentElement) {
+    window.initReportExportMenus = initReportExportMenus;
+    const startReportExportMenus = () => {
+        if (typeof initReportImageButtons === 'function') initReportImageButtons();
+        initReportExportMenus();
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startReportExportMenus);
+    else startReportExportMenus();
 }

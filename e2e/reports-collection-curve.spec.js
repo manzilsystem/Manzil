@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, clickExportButton } = require('./helpers');
 
 async function openReportsWithCurveData(page) {
     await loadShell(page);
@@ -73,10 +73,10 @@ test('collection curve csv and excel exports download with a period filename', a
     await page.locator('#collectionCurvePanel').getByRole('button', { name: 'معاينة', exact: true }).click();
     await expect(page.locator('#collectionCurveCsvBtn')).toBeEnabled({ timeout: 15000 });
     const csvDownload = page.waitForEvent('download');
-    await page.locator('#collectionCurveCsvBtn').click();
+    await clickExportButton(page, 'collectionCurveCsvBtn');
     expect((await csvDownload).suggestedFilename()).toMatch(/^manzil_collection_curve_2026-09_2026-10\.csv$/);
     const excelDownload = page.waitForEvent('download');
-    await page.locator('#collectionCurveExcelBtn').click();
+    await clickExportButton(page, 'collectionCurveExcelBtn');
     expect((await excelDownload).suggestedFilename()).toMatch(/^manzil_collection_curve_2026-09_2026-10\.xlsx$/);
 });
 

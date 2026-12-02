@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, clickExportButton } = require('./helpers');
 
 async function openReportsWithAnnualData(page) {
     await loadShell(page);
@@ -70,10 +70,10 @@ test('annual summary csv and excel exports download with a year filename', async
     await page.locator('#annualSummaryPanel').getByRole('button', { name: 'معاينة', exact: true }).click();
     await expect(page.locator('#annualSummaryCsvBtn')).toBeEnabled({ timeout: 15000 });
     const csvDownload = page.waitForEvent('download');
-    await page.locator('#annualSummaryCsvBtn').click();
+    await clickExportButton(page, 'annualSummaryCsvBtn');
     expect((await csvDownload).suggestedFilename()).toMatch(/^manzil_annual_summary_2026\.csv$/);
     const excelDownload = page.waitForEvent('download');
-    await page.locator('#annualSummaryExcelBtn').click();
+    await clickExportButton(page, 'annualSummaryExcelBtn');
     expect((await excelDownload).suggestedFilename()).toMatch(/^manzil_annual_summary_2026\.xlsx$/);
 });
 
