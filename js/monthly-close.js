@@ -326,6 +326,8 @@ function printMonthlyClose() {
     if (title) title.textContent = 'مراجعة الإقفال الشهري - ' + (state.buildingName || 'Manzil');
     if (meta) meta.textContent = 'شهر ' + report.data.month + ' • ' + (state.managerName || '—');
     document.body.classList.add('print-monthly-close');
+    // The print rules keep only the marked block on the sheet: an unmarked card prints a blank page.
+    if (typeof markPrintableReport === 'function') markPrintableReport('monthlyClosePanel');
     window.addEventListener('afterprint', function () {
         document.body.classList.remove('print-monthly-close');
         if (title) title.textContent = previousTitle;

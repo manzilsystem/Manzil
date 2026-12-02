@@ -1590,7 +1590,25 @@ function applyPrintPaper(size) {
  * body class themselves; a print started from the browser menu never did, and the page came out
  * empty under the building title.
  */
-const PRINTABLE_REPORT_BLOCKS = ['landlordReportPrint', 'periodReportCard', 'expensesReportCard', 'adjustmentsReportCard', 'residentStatementCard', 'ownerStatementsPanel'];
+const PRINTABLE_REPORT_BLOCKS = ['landlordReportPrint', 'periodReportCard', 'expensesReportCard', 'adjustmentsReportCard', 'residentStatementCard', 'ownerStatementsPanel',
+    'cashFlowPanel', 'arrearsPanel', 'apartmentsPanel', 'paymentBehaviorPanel', 'expenseVariancePanel', 'paymentMethodsPanel',
+    'monthlyClosePanel'];
+
+/** The extended and insights reports print through a body class instead of a block id, so each body
+ *  class names the block it puts on paper. */
+const PRINT_BODY_TARGETS = {
+    'print-cashflow': 'cashFlowPanel',
+    'print-apartments': 'apartmentsPanel',
+    'print-arrears': 'arrearsPanel',
+    'print-payment-behavior': 'paymentBehaviorPanel',
+    'print-expense-variance': 'expenseVariancePanel',
+    'print-payment-methods': 'paymentMethodsPanel',
+    'print-monthly-close': 'monthlyClosePanel'
+};
+
+function printTargetForBodyClass(bodyClass) {
+    return PRINT_BODY_TARGETS[bodyClass] || '';
+}
 
 /** Each generator owns the block it fills: the marker is set when that report is generated, so an
  *  untouched preview on the screen never becomes the printed report. */
@@ -1601,7 +1619,12 @@ const PRINTABLE_REPORT_TARGETS = {
     generateAdjustmentsReport: 'adjustmentsReportCard',
     generateResidentStatement: 'residentStatementCard',
     printResidentStatement: 'residentStatementCard',
-    generateOwnerStatements: 'ownerStatementsPanel'
+    generateOwnerStatements: 'ownerStatementsPanel',
+    generateCashFlowReport: 'cashFlowPanel',
+    generateApartmentsReport: 'apartmentsPanel',
+    generatePayerBehaviorReport: 'paymentBehaviorPanel',
+    generateExpenseVarianceReport: 'expenseVariancePanel',
+    generatePaymentMethodsReport: 'paymentMethodsPanel'
 };
 
 function markPrintableReport(blockId) {
