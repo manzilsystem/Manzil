@@ -141,3 +141,15 @@ test('suspending over months that hold a payment or a settlement asks first and 
     await open();
     expect(await page.evaluate(() => window.__confirms.length)).toBe(0);
 });
+
+test('the suspend warning counts the records past the eighth in correct Arabic', async ({ page }) => {
+    await seed(page);
+    const lines = await page.evaluate(() => {
+        const next = { sinceMonth: '2026-01-01', reviewMonth: '2026-12-01' };
+        const make = count => Array.from({ length: count }, (_, index) => ({ key: '2026-0' + (1 + (index % 9)) + '-01', what: 'دفعة', amount: 100 }));
+        return [9, 10, 11].map(count => suspendPeriodWarningText(make(count), next).split('\n').find(line => line.startsWith('• و')));
+    });
+    expect(lines[0]).toBe('• وسجل آخر');
+    expect(lines[1]).toBe('• وسجلان آخران');
+    expect(lines[2]).toMatch(/^• و[٣3] سجلات أخرى$/);
+});

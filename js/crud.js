@@ -1662,7 +1662,10 @@ function getSuspendPeriodRecords(resident, sinceKey, reviewKey) {
 
 function suspendPeriodWarningText(records, next) {
     const lines = records.slice(0, 8).map(item => `• ${monthKeyToLabel(item.key)}: ${item.what} ${formatSubscriptionAmount(item.amount)} ج.م`);
-    if (records.length > 8) lines.push(`• و${records.length - 8} سجلات أخرى`);
+    if (records.length > 8) {
+        const rest = arabicCount(records.length - 8, { zero: '', one: 'سجل آخر', two: 'سجلان آخران', few: 'سجلات أخرى', many: 'سجلًا آخر' });
+        lines.push(`• و${rest}`);
+    }
     return `في فترة التعليق (من ${monthKeyToLabel(next.sinceMonth)} قبل ${monthKeyToLabel(next.reviewMonth)}) سجلات مالية على الشقة:\n${lines.join('\n')}\n\nالشهر المعلّق مش مستحق، فالمبالغ دي هتفضل مسجلة لكن مش هتتحسب لأي شهر، ومعاينة التوزيع هتنقلها لشهور تانية. مفيش ترحيل تلقائي؛ قرار المحاسبة ليك.\nتكمّل التعليق؟`;
 }
 
