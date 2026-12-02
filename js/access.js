@@ -344,6 +344,12 @@ function ownerPortalDate(iso) {
     } catch (error) { return ''; }
 }
 
+/** كل مسارات واتساب في بوابة المالك بتمر من هنا: الجارد المشترك لو موجود، وإلا فتح مباشر. */
+function openOwnerWhatsApp(entry) {
+    if (typeof openWhatsAppWithLog === 'function') { openWhatsAppWithLog(entry); return; }
+    window.open(entry.url, '_blank', 'noopener,noreferrer');
+}
+
 function contactOwnerManager() {
     if (currentUserRole !== 'owner' || !activeSession || !activeBuildingId || !currentResidentId) return;
     const phone = getOwnerManagerWhatsAppPhone();
@@ -359,7 +365,7 @@ function contactOwnerManager() {
         `الشقة: ${receiptApartmentLabel(resident)}`,
         `الاسم: ${resident.name || '—'}`
     ].join('\n');
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+    openOwnerWhatsApp({ kind: 'owner_contact', phone, url: `https://wa.me/${phone}?text=${encodeURIComponent(message)}`, log: false });
 }
 
 
@@ -386,7 +392,8 @@ function reportOwnerPayment(amountValue, monthValue) {
         `الاسم: ${resident.name || '—'}`,
         'برجاء التأكيد وتسجيل الدفعة. وسأرسل صورة التحويل لو لزم.'
     ];
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener,noreferrer');
+    // بلاغ الدفعة أخطر مسار: تابين = بلاغين للمدير على نفس التحويل.
+    openOwnerWhatsApp({ kind: 'owner_payment_report', phone, url: `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`, log: false });
 }
 
 
@@ -1277,7 +1284,7 @@ function requestOwnerPinOnWhatsApp() {
         `رقم الشقة: ${apartmentNumber || '(اكتب رقم الشقة هنا)'}`
     ].filter(Boolean).join('\n');
     const url = `https://wa.me/${supportNumber}?text=${encodeURIComponent(message)}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
+    openOwnerWhatsApp({ kind: 'pin_request', phone: supportNumber, url, log: false });
     const notice = document.getElementById('pinRequestNotice');
     if (notice) notice.classList.remove('hidden');
 }

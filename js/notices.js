@@ -49,12 +49,14 @@ function shareNoticeToWhatsApp() {
     if (!state.notices.length) { toast('لا يوجد إعلان','error'); return; }
     const n = state.notices[state.notices.length - 1];
     const text = `📢 ${state.buildingName || 'العمارة'}\n\n${n.text}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    shareTextToWhatsApp(text);
 }
 
-/** Opens WhatsApp with the text ready; the manager chooses the chat and presses send. */
+/** Opens WhatsApp with the text ready; the manager chooses the chat and presses send.
+    بث من غير رقم، فالمفتاح هو النص نفسه: ضغطتين على نفس الإعلان مش بيفتحوا تابين. */
 function shareTextToWhatsApp(text) {
-    window.open(`https://wa.me/?text=${encodeURIComponent(String(text || ''))}`, '_blank', 'noopener,noreferrer');
+    const url = `https://wa.me/?text=${encodeURIComponent(String(text || ''))}`;
+    openWhatsAppWithLog({ kind: 'share', phone: '', url, label: 'الإعلان' });
 }
 
 function copyNoticeToClipboard() {
@@ -275,8 +277,19 @@ function askWhatsAppSent(entry, onAnswer) {
 const WHATSAPP_REPEAT_WINDOW_MS = 2500;
 let whatsAppLastOpen = { key: '', at: 0 };
 
+/** مفتاح ثابت الحجم: نص الإعلان الطويل بيدخل الـurl، فبصمة قصيرة بدل النص كله في كل مقارنة. */
+function whatsAppGuardKey(value) {
+    const text = String(value || '');
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < text.length; i += 1) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    return text.length + ':' + hash.toString(36);
+}
+
 function openWhatsAppWithLog(entry) {
-    const key = [entry.kind, entry.residentId || '', entry.phone || '', entry.url || ''].join('|');
+    const key = [entry.kind, entry.residentId || '', entry.phone || '', whatsAppGuardKey(entry.url)].join('|');
     const now = Date.now();
     if (whatsAppLastOpen.key === key && now - whatsAppLastOpen.at < WHATSAPP_REPEAT_WINDOW_MS) {
         if (typeof toast === 'function') toast('الرسالة دي اتفتحت في واتساب دلوقتي — ما اتفتحتش تاني عشان ما تتبعتش مرتين.', 'info');
@@ -284,12 +297,15 @@ function openWhatsAppWithLog(entry) {
     }
     whatsAppLastOpen = { key, at: now };
     window.open(entry.url, '_blank', 'noopener,noreferrer');
+    // مسارات المالك (تواصل/بلاغ دفعة/طلب رمز) بتحتاج الجارد بس: سجل الواتساب أداة مدير،
+    // وكتابة صف منه من جلسة مالك بتفشل على RLS وتطلع تحذير ماله لازمة.
+    if (entry.log === false) return;
     const id = logWhatsAppOpened(entry);
     askWhatsAppSent(entry, answer => {
         setWhatsAppLogResult(id, answer);
         if (typeof entry.onResult === 'function') entry.onResult(answer);
         if (typeof toast === 'function') {
-            const label = entry.kind === 'receipt' ? 'الإيصال' : 'التذكير';
+            const label = entry.label || (entry.kind === 'receipt' ? 'الإيصال' : 'التذكير');
             if (answer === 'confirmed') toast('اتسجّل إن ' + label + ' اتبعت.', 'success');
             else toast('ما اتسجلش إن ' + label + ' اتبعت. تقدر تفتح واتساب تاني.', 'info');
         }
