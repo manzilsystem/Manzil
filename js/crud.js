@@ -854,28 +854,46 @@ function validatePriorBalanceInput(resident, monthKey, amount, excludeId = '') {
     return { ok: true, message: '', maxAmount };
 }
 
-/** A new subscription rate may not make a month cost less than its prior balance plus cash. */
+/**
+ * A new subscription rate may not make a month cost less than a settlement in it, or less than a
+ * prior balance plus cash. A discount or waiver larger than the rate counts as zero and is left alone.
+ */
 function getPriorBalanceRateConflict(resident, effectiveMonthKey, monthlyAmount) {
-    if (!isPriorBalanceEnabled() || !resident) return null;
+    if (!resident) return null;
     const effectiveDate = `${effectiveMonthKey}-01`;
     const rates = (Array.isArray(resident.subscriptionRates) ? resident.subscriptionRates : [])
         .filter(rate => rate.effectiveMonth !== effectiveDate)
         .concat([{ effectiveMonth: effectiveDate, monthlyAmount }])
         .sort((a, b) => a.effectiveMonth.localeCompare(b.effectiveMonth));
     const simulated = { ...resident, subscriptionRates: rates };
-    for (const adjustment of (Array.isArray(state.adjustments) ? state.adjustments : [])) {
-        if (adjustment.residentId !== resident.id || adjustment.kind !== 'prior_balance') continue;
+    const priorBalanceOn = isPriorBalanceEnabled();
+    const ordered = (Array.isArray(state.adjustments) ? state.adjustments : [])
+        .filter(adjustment => adjustment.residentId === resident.id)
+        .sort((a, b) => String(a.effectiveMonth || '').localeCompare(String(b.effectiveMonth || '')));
+    for (const adjustment of ordered) {
         const monthKey = String(adjustment.effectiveMonth).slice(0, 7);
         if (monthKey < effectiveMonthKey) continue;
         const label = adjustmentMonthKeyToLabel(monthKey);
-        const dueCents = Math.round(getMonthlyDueAmountForMonth(simulated, label) * 100);
-        const paidCents = Math.round((Number(adjustment.amount) + getMonthlyCashPaidAmount(resident.id, label)) * 100);
-        if (paidCents > dueCents) return { label, due: dueCents / 100 };
+        if (adjustment.kind === 'settlement') {
+            // A settled month's due IS the settlement, so compare with the plain rate instead,
+            // the same rule the backup check applies.
+            const rateCents = Math.round((Number(getSubscriptionAmountForMonth(simulated, label)) || 0) * 100);
+            if (Math.round(Number(adjustment.amount) * 100) > rateCents) {
+                return { kind: 'settlement', label, due: rateCents / 100, amount: Number(adjustment.amount) };
+            }
+        } else if (adjustment.kind === 'prior_balance' && priorBalanceOn) {
+            const dueCents = Math.round(getMonthlyDueAmountForMonth(simulated, label) * 100);
+            const paidCents = Math.round((Number(adjustment.amount) + getMonthlyCashPaidAmount(resident.id, label)) * 100);
+            if (paidCents > dueCents) return { kind: 'prior_balance', label, due: dueCents / 100, amount: Number(adjustment.amount) };
+        }
     }
     return null;
 }
 
 function priorBalanceRateConflictMessage(conflict) {
+    if (conflict.kind === 'settlement') {
+        return `لا يمكن تغيير الاشتراك: يوجد تسوية بمبلغ ${formatSubscriptionAmount(conflict.amount)} ج.م في ${conflict.label} وهي أكبر من الاشتراك الجديد (${formatSubscriptionAmount(conflict.due)} ج.م). عدّل أو احذف التسوية أولًا.`;
+    }
     return `التسوية أكبر من مستحق الشهر الجديد (${conflict.label}: ${formatSubscriptionAmount(conflict.due)} ج.م). عدّل أو احذف الرصيد السابق أولًا.`;
 }
 
