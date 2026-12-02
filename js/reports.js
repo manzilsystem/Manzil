@@ -1621,7 +1621,9 @@ function escapeCsvCell(value) {
 }
 
 function buildCsv(rows) {
-    return '\uFEFF' + rows.map(row => row.map(escapeCsvCell).join(',')).join('\r\n');
+    // Same date a cell shows on screen: an ISO timestamp is never written raw into a file.
+    const cells = typeof normalizeExportRows === 'function' ? normalizeExportRows(rows) : rows;
+    return '\uFEFF' + cells.map(row => row.map(escapeCsvCell).join(',')).join('\r\n');
 }
 
 function downloadCsv(filename, rows) {
