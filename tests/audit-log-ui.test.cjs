@@ -64,7 +64,11 @@ test('batch B: tap targets, wrapped report descriptions and start-aligned amount
 test('login errors use a fixed light rose and apartment counts go through arabicCount', () => {
     const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
     const read = f => fs.readFileSync(path.join(root, 'js', f), 'utf8');
-    assert.match(css, /#pinLockModal #pinErrorMsg\.text-rose-400 \{ color: #ffd5da; \}/);
+    assert.match(css, /#pinLockModal #pinErrorMsg\.text-rose-400 \{ color: var\(--auth-error-ink\); \}/);
+    assert.match(css, /--auth-error-ink: #ffd5da;/,
+        'the auth token layer must declare the fixed light rose');
+    assert.doesNotMatch(css, /#pinErrorMsg[^{]*\{[^}]*#ffd5da/,
+        'the sign-in error line must not keep a raw rose literal');
     assert.match(read('render.js'), /arabicCount\(residents\.length, APARTMENT_FORMS\)\} · الاشتراك الشهري/);
     assert.match(read('notices.js'), /arabicCount\(n, OVERDUE_APARTMENT_FORMS\)/);
     assert.doesNotMatch(read('crud.js'), /\$\{changes\.length\} شقة/);
