@@ -4813,10 +4813,11 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     border-radius: var(--radius-85) var(--radius-85) var(--radius-25) var(--radius-85);
     background: var(--bg-card);
     color: var(--text-main);
+    max-width: min(13rem, 52vw);
     font-size: var(--font-62);
     font-weight: var(--weight-700);
     line-height: var(--leading-135);
-    white-space: nowrap;
+    white-space: normal;
     box-shadow: 0 8px 20px var(--assistant-fab-shadow);
     opacity: var(--opacity-0);
     transform-origin: 100% 100%;
@@ -4891,10 +4892,18 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
 #residentForm [aria-invalid="true"] { border-color: var(--state-danger); box-shadow: 0 0 0 var(--space-20) var(--state-danger-soft); }
 @media (max-width: 560px) {
     /* Phones: dock the figure low over the tab bar edge and a little smaller so it stays off the action buttons. */
-    .assistant-fab { inset-inline-start: .4rem; bottom: calc(4.3rem + env(safe-area-inset-bottom, 0px)); transform: scale(.82); }
+    .assistant-fab { inset-inline-start: .4rem; bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); transform: scale(.78); }
     .assistant-fab.is-compact { transform: scale(.66); }
     .assistant-fab-greeting { display: none; }
     .assistant-fab::after { display: none; }
+}
+/* Tablets: the tab bar sits at the foot of the screen, so the figure shrinks and keeps a
+   gap above it; the page keeps a matching gutter so no card ever ends underneath it. */
+@media (min-width: 561px) and (max-width: 1023px) {
+    .assistant-fab { inset-inline-start: auto; inset-inline-end: .5rem; bottom: calc(6.2rem + env(safe-area-inset-bottom, 0px)); transform: scale(.72); }
+    .assistant-fab.is-compact { transform: scale(.6); }
+    .assistant-fab-greeting { max-width: min(11rem, 34vw); }
+    #printableArea { padding-bottom: calc(var(--space-600) + var(--space-100)); }
 }
 @media (prefers-reduced-motion: reduce) {
     .assistant-fab { transition: none; }

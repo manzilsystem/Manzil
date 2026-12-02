@@ -4578,9 +4578,24 @@ function applyAssistantFabState(hidden, compact) {
     fab.classList.toggle('is-compact', compact && !hidden);
 }
 
+const ASSISTANT_GREETING_KEY = 'manzilAssistantGreetingSeen';
+
+/** True when the manager is on a screen where the bubble would sit over dense figures. */
+function assistantGreetingIsIntrusive() {
+    const reports = document.getElementById('tab-reports');
+    return Boolean(reports && !reports.classList.contains('hidden'));
+}
+
 function showAssistantGreeting() {
     const fab = document.getElementById('assistantFab');
     if (!fab || !fab.classList) return;
+    // Once per browser session, and never over the report screens: the bubble
+    // floats above the figure and there is no free corner there.
+    try {
+        if (sessionStorage.getItem(ASSISTANT_GREETING_KEY)) return;
+        sessionStorage.setItem(ASSISTANT_GREETING_KEY, '1');
+    } catch (error) { /* private mode: show it, the class is harmless */ }
+    if (assistantGreetingIsIntrusive()) return;
     // Drop and re-add the class so the CSS greeting animation replays after a
     // chat session closes instead of staying faded out.
     fab.classList.remove('is-greeting');
