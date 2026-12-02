@@ -6976,8 +6976,9 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-chip-x { min-width: 2.75rem; min-height: 2.75rem; color: var(--text-muted); font-size: var(--font-120); }
 .ow-install-steps { flex-basis: 100%; font-size: var(--font-78); color: var(--text-muted); line-height: var(--leading-160); justify-content: space-between; }
 .ow-scrim, .ow-sheet-close { display: none; }
+.ow-sheet.is-closed { display: none; }
 @media (max-width: 1023.98px) {
-    .ow-panel.is-closed, .ow-sheet.is-closed { display: none; }
+    .ow-panel.is-closed { display: none; }
 }
 .ow-sheet-head { display: flex; align-items: center; gap: var(--space-75); justify-content: space-between; padding-bottom: var(--space-50); }
 .ow-sheet-title { font-weight: var(--weight-900); font-size: var(--font-100); margin-inline-end: auto; }
@@ -6996,7 +6997,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 }
 @media (min-width: 720px) { .ow-strip-note { display: inline; } }
 @media (min-width: 1024px) {
-    .ow-sheet { margin-top: var(--space-50); max-height: 24rem; overflow-y: auto; padding: var(--space-25) var(--space-none) var(--space-none); }
+    .ow-sheet { position: absolute; inset-inline-start: 0; top: 100%; width: min(30rem, 100%); max-height: 24rem; overflow-y: auto; z-index: var(--z-dropdown); background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow-soft); padding: var(--space-25) var(--space-100); }
 }
 
 /* the month sheet: the only boxed element, deliberately not square */

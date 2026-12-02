@@ -891,7 +891,7 @@ function renderOwnerPortal() {
     // has its own line in the card, so the two figures never overlap.
     const currentMonthKey = typeof monthLabelToKey === 'function' ? monthLabelToKey(month) : '';
     const previousArrearsMonths = ownerArrears.filter(item => {
-        const key = item.monthKey || (typeof monthLabelToKey === 'function' ? monthLabelToKey(item.month) : '');
+        const key = typeof monthLabelToKey === 'function' ? monthLabelToKey(item.month) : '';
         return Boolean(key && currentMonthKey && key < currentMonthKey);
     });
     const previousArrears = previousArrearsMonths.reduce((sum, item) => sum + Math.round((Number(item.amount) || 0) * 100), 0) / 100;
@@ -917,7 +917,9 @@ function renderOwnerPortal() {
         : '';
     const managerPhone = String(state.managerPhone || '').trim();
     const managerPhoneTel = managerPhone.replace(/[^0-9+]/g, '');
-    const managerLabel = ownerFacingManagerName();
+    const managerLabel = typeof ownerFacingManagerName === 'function'
+        ? ownerFacingManagerName()
+        : (String(state.managerName || '').trim() || 'مدير العمارة');
     const managerContact = managerPhoneTel
         ? `<div class="ow-manager">
             <div class="ow-manager-who"><span class="ow-manager-initial" aria-hidden="true">${esc(String(managerLabel).trim().charAt(0) || 'م')}</span><div><p class="ow-manager-name">${esc(managerLabel)}</p><p class="ow-muted" dir="ltr">${esc(managerPhone)}</p></div></div>

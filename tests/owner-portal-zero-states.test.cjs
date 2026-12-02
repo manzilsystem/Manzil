@@ -8,7 +8,7 @@ const access = fs.readFileSync(path.join(__dirname, '..', 'js', 'access.js'), 'u
 test('a zero-arrears account shows only the zero summary row, not a second line', () => {
     assert.doesNotMatch(access, /لا توجد شهور متأخرة/);
     assert.match(access, /summary row above already shows a zero total/);
-    assert.match(access, /إجمالي متأخرات حسابك/);
+    assert.match(access, /متأخرات سابقة/);
 });
 
 test('the grace period reads in words and drops the "0 يوم" phrasing', () => {

@@ -104,6 +104,23 @@ test.describe('owner portal at 1440px', () => {
         expect(overflow).toBeLessThanOrEqual(1);
     });
 
+    test('notifications stay folded behind a popover and the month sheet leads the page', async ({ page }) => {
+        await renderOwner(page);
+        const sheet = page.locator('#ow-panel-notifs');
+        const toggle = page.locator('#ownerPortal .ow-strip-count');
+        await expect(sheet).toBeHidden();
+        const monthBox = await page.locator('#ownerPortal .ow-month').boundingBox();
+        expect(monthBox.y).toBeLessThan(320);
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(sheet).toBeVisible();
+        const stripBox = await page.locator('#ownerPortal .ow-strip').boundingBox();
+        const sheetBox = await sheet.boundingBox();
+        expect(Math.abs(sheetBox.y - (stripBox.y + stripBox.height))).toBeLessThan(24);
+        await toggle.click();
+        await expect(sheet).toBeHidden();
+    });
+
     test('the report button sits at the start of the RTL row', async ({ page }) => {
         await renderOwner(page);
         const report = page.locator('#ownerPortal [data-action="reportOwnerPaymentFromButton"]');
