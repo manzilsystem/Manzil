@@ -465,6 +465,20 @@ function openAssistantResidentDraft(draft, options = {}) {
     return true;
 }
 
+/**
+ * The note a manager reads. A distributed payment is stored as
+ * «دفعة موزعة <code> (1/2)»; the code is ours, not theirs, so the screen and
+ * every export show words instead.
+ */
+function paymentNoteForDisplay(note) {
+    const text = String(note || '');
+    const match = text.match(/^دفعة موزعة\s+[A-Z0-9]+\s+\((\d+)\/(\d+)\)(?:\s*·\s*([\s\S]*))?$/i);
+    if (!match) return text;
+    const [, part, total, rest] = match;
+    const label = `دفعة موزعة على ${toArabicDigits(total)} أشهر · الجزء ${toArabicDigits(part)} من ${toArabicDigits(total)}`;
+    return rest ? `${label} · ${rest}` : label;
+}
+
 function buildResidentProfileHtml(resident) {
     const currentMonth = getCurrentMonth();
     const currentAmount = typeof getMonthlyDueAmountForMonth === 'function'
@@ -528,7 +542,7 @@ function buildResidentProfileHtml(resident) {
                     </div>
                     <strong class="text-xs text-emerald-400 shrink-0">${fmtNum(payment.amount)} ج.م</strong>
                 </div>
-                ${payment.notes ? `<p class="text-xs text-slate-500 break-words">${esc(payment.notes)}</p>` : ''}
+                ${payment.notes ? `<p class="text-xs text-slate-500 break-words">${esc(paymentNoteForDisplay(payment.notes))}</p>` : ''}
             </article>`).join('')
         : '<p class="text-xs text-slate-500 text-center py-3">لا توجد تحصيلات مسجلة للشقة.</p>';
     const ratesHtml = rateHistory.length
@@ -642,6 +656,14 @@ function buildResidentProfileHtml(resident) {
                 <button type="button" data-on="click" data-action="openResidentStatementFromProfile" data-args='[${residentArg}]' class="min-h-11 app-input border rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-file-invoice ml-1"></i> كشف حساب</button>
                 <button type="button" data-on="click" data-action="openSubscriptionRatesFromProfile" data-args='[${residentArg}]' class="min-h-11 app-input border rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-solid fa-clock-rotate-left ml-1"></i> إدارة سجل الاشتراك</button>
                 ${phone && debt.totalDebt > 0 ? `<button type="button" data-on="click" data-action="sendWhatsAppReminderFromProfile" data-args='[${residentArg}]' class="min-h-11 bg-emerald-600/15 border border-emerald-500/30 text-emerald-400 rounded-xl px-3 py-3 text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1"></i> تذكير بالمتأخرات</button>` : ''}
+            </section>
+
+            <section class="resident-profile-danger">
+                <div class="resident-profile-danger-copy">
+                    <h4>حذف الشقة</h4>
+                    <p>حذف نهائي ولا يمكن التراجع عنه، ولا يُسمح به لشقة عليها تحصيلات أو تسويات. الشقة اللي مالكها مشي تُعلَّق بدل حذفها.</p>
+                </div>
+                <button type="button" data-on="click" data-action="deleteResident" data-args='[${residentArg}]' aria-label="حذف الشقة ${esc(resident.apartmentNumber || '')}" class="resident-profile-danger-btn"><i class="fa-solid fa-trash ml-1"></i> حذف الشقة</button>
             </section>
         </div>`;
 }

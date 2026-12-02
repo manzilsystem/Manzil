@@ -564,8 +564,10 @@ test.describe('assistant floating launcher', () => {
                 name: `ساكن ${i + 1}`,
                 apartmentNumber: String(i + 1),
                 monthlyAmount: 100,
-                billingStartMonth: '2026-11-01',
-                createdAt: '2026-11-01T00:00:00.000Z'
+                // Billing started long ago, so every apartment is in arrears and the map
+                // opens all its floors: the page has to be long for the doorman test.
+                billingStartMonth: '2025-01-01',
+                createdAt: '2025-01-01T00:00:00.000Z'
             }));
             state.income = [];
             state.expenses = [];

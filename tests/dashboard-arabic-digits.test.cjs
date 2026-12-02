@@ -14,8 +14,10 @@ test('audit log, notice board and notifications render stored text with Arabic-I
     assert.equal((access.match(/esc\(toArabicDigits\(notification\.(title|body)\)\)/g) || []).length, 4);
 });
 
-test('apartment card shows zero arrears with Arabic-Indic digits', () => {
-    assert.match(read('js/render.js'), /d\.count>0\?fmtNum\(d\.totalDebt\):fmtNum\(0\)/);
+test('an apartment tile and its sheet show their figures with Arabic-Indic digits', () => {
+    const render = read('js/render.js');
+    assert.match(render, /<span class="apt-tile-amount">\$\{amount > 0 \? fmtNum\(amount\) \+ ' ج\.م'/);
+    assert.match(render, /<div class="sheet-figure"><span>المتأخرات<\/span><strong class="\$\{debt\.totalDebt > 0 \? 'is-danger' : ''\}">\$\{fmtNum\(debt\.totalDebt\)\}<\/strong>/);
 });
 
 test('collection progress track follows the theme and the fill takes the status colour', () => {

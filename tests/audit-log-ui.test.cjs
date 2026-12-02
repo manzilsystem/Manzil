@@ -65,7 +65,7 @@ test('login errors use a fixed light rose and apartment counts go through arabic
     const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
     const read = f => fs.readFileSync(path.join(root, 'js', f), 'utf8');
     assert.match(css, /#pinLockModal #pinErrorMsg\.text-rose-400 \{ color: #ffd5da; \}/);
-    assert.match(read('render.js'), /arabicCount\(residents\.length, APARTMENT_FORMS\)\} · إجمالي/);
+    assert.match(read('render.js'), /arabicCount\(residents\.length, APARTMENT_FORMS\)\} · الاشتراك الشهري/);
     assert.match(read('notices.js'), /arabicCount\(n, OVERDUE_APARTMENT_FORMS\)/);
     assert.doesNotMatch(read('crud.js'), /\$\{changes\.length\} شقة/);
 });

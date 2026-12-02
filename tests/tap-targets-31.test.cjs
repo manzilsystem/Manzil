@@ -16,10 +16,9 @@ test('resident rented checkbox row and report search are 44px tall', () => {
     assert.match(css, /\.report-index-search \{\s*display: flex; align-items: center; gap: var\(--space-55\); min-height: 2\.75rem;/);
 });
 
-test('resident card header lets long names shrink instead of pushing the actions off-screen', () => {
+test('a long owner name shrinks inside its tile instead of widening the floor', () => {
     const render = fs.readFileSync('js/render.js', 'utf8');
-    assert.match(render, /<div class="flex items-center gap-2 min-w-0 flex-1">/);
-    // Actions live in the footer row so the name gets the full card width; names wrap instead of truncating.
-    assert.match(render, /<div class="flex gap-1 shrink-0 mr-auto">/);
-    assert.match(render, /<p class="text-sm font-bold break-words">\$\{esc\(r\.name\)\}/);
+    assert.match(render, /<span class="apt-tile-name">\$\{esc\(r\.name\)\}<\/span>/);
+    assert.match(css, /\.apt-tile-name \{[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap;/);
+    assert.match(css, /\.apt-tile \{[^}]*min-height: 5\.5rem;/);
 });

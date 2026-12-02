@@ -10,9 +10,14 @@ test('settings overview children do not shrink inside the scrolling column on ph
     assert.match(css, /#settingsModal \.settings-hero \{\s*flex: 0 0 auto;\s*flex-direction: column;/);
 });
 
-test('resident card action buttons keep 44px tap targets', () => {
-    const lines = render.split('\n').filter((l) => /data-action="(openResidentProfile|editResident|deleteResident)"/.test(l) && l.includes('<button'));
-    assert.ok(lines.length >= 3);
-    for (const l of lines) assert.match(l, /min-w-\[2\.75rem\] min-h-\[2\.75rem\]/);
-    assert.match(render, /href="tel:\$\{esc\(r\.phone\)\}" class="text-xs text-indigo-400 hover:underline inline-block py-2 -my-2"/);
+test('every control on the building map keeps a 44px tap target', () => {
+    // A tile is the whole apartment: one target that opens its sheet.
+    assert.match(render, /class="apt-tile apt-tile--\$\{esc\(item\.status\.key\)\}"/);
+    assert.match(css, /\.apt-tile \{[^}]*min-height: 5\.5rem;/);
+    // Search, the filter button and the status chips clear the same floor.
+    assert.match(css, /\.residents-search \{[^}]*min-height: 2\.75rem;/);
+    assert.match(css, /\.residents-filter-btn \{[^}]*min-height: 2\.75rem;/);
+    assert.match(css, /\.residents-chip \{[^}]*min-height: 2\.25rem;/);
+    // The sheet's actions too.
+    assert.match(css, /\.sheet-action \{[^}]*min-height: 3\.25rem;/);
 });

@@ -23,13 +23,29 @@ test('resident card and owner profile show Arabic digits without empty separator
         switchTab('residents');
         renderResidentsGrid();
     });
-    const card = page.locator('#residentsGrid .app-card').filter({ hasText: 'مالك بدون رقم' });
-    await expect(card).toContainText('الدور ٢');
-    await expect(card).not.toContainText('٢ ·');
-    await expect(card.locator('.w-11')).toHaveText('٨');
-    await expect(card).toContainText('الاشتراك١٠٠');
-    await expect(card).toContainText('المتأخرات٠');
-    await card.screenshot({ path: test.info().outputPath('manzil-card-after.png') });
+    const tile = page.locator('#residentsGrid .apt-tile').filter({ hasText: 'مالك بدون رقم' });
+    // Floor bands start closed on a phone; open floor 2 the way a manager would.
+    if (!(await tile.isVisible())) {
+        await page.locator('.floor-band[data-floor="2"] .floor-band-head').click();
+    }
+    await expect(tile).toBeVisible();
+    await expect(tile.locator('.apt-tile-num')).toHaveText('٨');
+    await expect(tile).toContainText('مسدد');
+    await expect(tile).not.toContainText('·');
+    await expect(tile.locator('.apt-tile-amount i')).toHaveCount(1);
+
+    // The apartment's own figures live in its sheet, not on the tile.
+    await tile.click();
+    const sheet = page.locator('#apartmentSheet');
+    await expect(sheet).toBeVisible();
+    const meta = page.locator('#apartmentSheetMeta');
+    await expect(meta).toContainText('الدور ٢');
+    await expect(meta).not.toContainText('٢ ·');
+    await expect(sheet.locator('.sheet-figure').filter({ hasText: 'الاشتراك' }).locator('strong')).toHaveText('١٠٠');
+    await expect(sheet.locator('.sheet-figure').filter({ hasText: 'المتأخرات' }).locator('strong')).toHaveText('٠');
+    await sheet.screenshot({ path: test.info().outputPath('manzil-apartment-sheet-after.png') });
+    await page.evaluate(() => closeModal('apartmentSheet'));
+    await expect(sheet).toBeHidden();
 
     await page.evaluate(() => {
         window.currentUserRole = 'owner';

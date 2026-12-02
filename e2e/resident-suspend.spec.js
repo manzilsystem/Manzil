@@ -31,16 +31,29 @@ async function seed(page) {
     });
 }
 
+// Floor bands start closed on a phone; open the apartment's floor the way a manager would.
+async function revealTile(page, name, floor) {
+    const tile = page.locator('.apt-tile', { hasText: name });
+    if (!(await tile.isVisible())) {
+        await page.locator(`.floor-band[data-floor="${floor}"] .floor-band-head`).click();
+    }
+    await expect(tile).toBeVisible();
+    return tile;
+}
+
 test('a suspended apartment shows as «معلّقة» with no payment or reminder action and no new dues', async ({ page }) => {
     await seed(page);
-    const card = page.locator('#residentsGrid > div', { hasText: 'سمير حسن' });
-    await expect(card).toContainText('معلّقة حتى');
-    await expect(card).toContainText('فاضية');
-    await expect(card).toContainText('الشقة فاضية لحد يناير');
-    await expect(card.locator('[data-action="quickPayResident"]')).toHaveCount(0);
-    await expect(card.locator('[data-action="sendWhatsAppReminder"]')).toHaveCount(0);
-    const active = page.locator('#residentsGrid > div', { hasText: 'أحمد علي' });
-    await expect(active.locator('[data-action="quickPayResident"]')).toHaveCount(1);
+    const tile = page.locator('.apt-tile', { hasText: 'سمير حسن' });
+    await expect(tile).toHaveCount(1);
+    await expect(tile).toContainText('معلّقة');
+    await revealTile(page, 'سمير حسن', '2');
+    await tile.click();
+    const sheet = page.locator('#apartmentSheetBody');
+    await expect(sheet).toContainText('فاضية');
+    await expect(sheet).toContainText('الشقة فاضية لحد يناير');
+    // Nothing on the page records a payment any more: that lives in the collections screen.
+    await expect(page.locator('[data-action="quickPayResident"]')).toHaveCount(0);
+    await expect(sheet.locator('[data-action="sendWhatsAppReminder"]')).toHaveCount(0);
     const debt = await page.evaluate(() => calculateCumulativeDebt('r8').totalDebt);
     expect(debt).toBe(0);
     if (process.env.SUSPEND_SHOTS) await page.screenshot({ path: `${process.env.SUSPEND_SHOTS}/apartments-${test.info().project.name}.png`, fullPage: false });
@@ -61,13 +74,19 @@ test('the reason modal saves the suspension and can resume the apartment', async
     const call = await page.evaluate(() => window.__remoteCalls[0]);
     expect(call.id).toBe('r1');
     expect(call.status).toMatchObject({ status: 'suspended', reason: 'dispute', note: 'خلاف على المصاريف' });
-    await expect(page.locator('#residentsGrid > div', { hasText: 'أحمد علي' })).toContainText('خلاف');
+    // The reason note is shown in the apartment sheet, not on the tile.
+    await page.evaluate(() => openApartmentSheet('r1'));
+    await expect(page.locator('#apartmentSheetBody')).toContainText('خلاف على المصاريف');
+    await page.evaluate(() => closeModal('apartmentSheet'));
 
     await page.evaluate(() => openResidentSuspendModal('r1'));
     await page.locator('#residentSuspendResume').click();
     await expect(page.locator('#residentSuspendModal')).toBeHidden();
     expect(await page.evaluate(() => window.__remoteCalls[1].status)).toBeNull();
-    await expect(page.locator('#residentsGrid > div', { hasText: 'أحمد علي' }).locator('[data-action="quickPayResident"]')).toHaveCount(1);
+    await expect(page.locator('[data-action="quickPayResident"]')).toHaveCount(0);
+    await page.evaluate(() => openApartmentSheet('r1'));
+    await expect(page.locator('#apartmentSheetBody')).not.toContainText('خلاف على المصاريف');
+    await page.evaluate(() => closeModal('apartmentSheet'));
 });
 
 test('the review month must come after the start month', async ({ page }) => {

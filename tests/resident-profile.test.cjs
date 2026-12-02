@@ -96,10 +96,10 @@ function createProfileHarness(isManager = true) {
     return { api, content, controls, opened, closed, calls, state };
 }
 
-test('resident cards expose a separate manager unit profile action', () => {
-    assert.match(render, /data-action="openResidentProfile" data-args='\$\{esc\(JSON\.stringify\(\[String\(r\.id\)\]\)\)\}'/);
-    assert.match(render, /\[r\.floor \? `الدور \$\{toArabicDigits\(r\.floor\)\}` : '', r\.phone \|\| ''\]\.filter\(Boolean\)\.map\(esc\)\.join\(' · '\)/);
-    assert.match(render, /d\.count>0\?fmtNum\(d\.totalDebt\):fmtNum\(0\)/);
+test('an apartment tile opens its sheet, and the sheet opens the apartment file', () => {
+    assert.match(render, /data-action="openApartmentSheet" data-args='\$\{esc\(JSON\.stringify\(\[String\(r\.id\)\]\)\)\}'/);
+    assert.match(render, /data-action="openResidentProfile" data-args='\$\{args\}'/);
+    assert.match(render, /\[resident\.name, resident\.floor \? `الدور \$\{toArabicDigits\(resident\.floor\)\}` : '', resident\.phone \|\| ''\]\.filter\(Boolean\)\.join\(' · '\)/);
     assert.match(html, /id="residentProfileModal" role="dialog" aria-modal="true"/);
     assert.match(html, /id="residentProfileContent"/);
     assert.match(html, /aria-labelledby="residentProfileModalTitle"/);

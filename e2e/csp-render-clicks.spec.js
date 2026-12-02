@@ -24,7 +24,7 @@ test('render.js buttons dispatch the right action with the right arguments', asy
         state.auditLogs = Array.from({ length: 120 }, (_, i) => ({ id: `a${i}`, action: 'عملية', details: `d${i}`, date: new Date().toISOString() }));
         renderAll();
         const calls = [];
-        const names = ['deleteExpense', 'deleteIncome', 'deleteNotice', 'deleteResident', 'editResident', 'openResidentSuspendModal', 'openExpenseEditModal', 'openIncomeEditModal', 'openIncomeReceiptModal', 'openNewIncomeModal', 'openResidentProfile', 'quickPayResident', 'renderAuditLog', 'renderExpenseTable', 'renderIncomeTable', 'renderResidentsGrid', 'sendIncomeReceiptOnWhatsApp', 'sendWhatsAppReminder'];
+        const names = ['clearResidentFilters', 'deleteExpense', 'deleteIncome', 'deleteNotice', 'deleteResident', 'editResident', 'openApartmentSheet', 'openResidentSuspendModal', 'openExpenseEditModal', 'openIncomeEditModal', 'openIncomeReceiptModal', 'openNewIncomeModal', 'openResidentProfile', 'quickPayResident', 'renderAuditLog', 'renderExpenseTable', 'renderIncomeTable', 'renderResidentsGrid', 'sendIncomeReceiptOnWhatsApp', 'sendWhatsAppReminder', 'setResidentStatusFilter', 'toggleResidentFloor'];
         for (const name of names) window[name] = (...args) => { calls.push({ name, args }); };
         const out = { clicks: 0, mismatches: [], seen: {} };
         const ids = new Set([...state.residents, ...state.income, ...state.expenses, ...state.notices].map(x => x.id));
@@ -38,7 +38,11 @@ test('render.js buttons dispatch the right action with the right arguments', asy
                 const got = calls.slice(before);
                 if (got.length !== 1 || got[0].name !== action) { out.mismatches.push({ sel, action, got: got.length }); continue; }
                 const arg = got[0].args[0];
-                const ok = (arg && typeof arg === 'object' && arg.more === true && /^render/.test(action)) || (typeof arg === 'string' && ids.has(arg));
+                // Most buttons pass a record id. The building map's floor and filter controls pass
+                // a floor key or a status key instead, which is still a real argument.
+                const mapKey = action === 'toggleResidentFloor' || action === 'setResidentStatusFilter';
+                const ok = (arg && typeof arg === 'object' && arg.more === true && /^render/.test(action))
+                    || (typeof arg === 'string' && (ids.has(arg) || mapKey));
                 if (!ok) out.mismatches.push({ sel, action, arg: JSON.stringify(arg) });
                 out.seen[action] = (out.seen[action] || 0) + 1;
             }
@@ -46,7 +50,9 @@ test('render.js buttons dispatch the right action with the right arguments', asy
         return out;
     });
     expect(result.mismatches).toEqual([]);
-    for (const action of ['openResidentProfile', 'editResident', 'deleteResident', 'openIncomeReceiptModal', 'openIncomeEditModal', 'deleteIncome', 'sendIncomeReceiptOnWhatsApp', 'openExpenseEditModal', 'deleteExpense', 'deleteNotice', 'renderIncomeTable', 'renderExpenseTable', 'renderResidentsGrid', 'renderAuditLog']) {
+    // The grid now holds tiles and floor bands; the apartment's own actions (file, edit,
+    // delete) live inside its sheet and file, covered by the profile specs.
+    for (const action of ['openApartmentSheet', 'toggleResidentFloor', 'openIncomeReceiptModal', 'openIncomeEditModal', 'deleteIncome', 'sendIncomeReceiptOnWhatsApp', 'openExpenseEditModal', 'deleteExpense', 'deleteNotice', 'renderIncomeTable', 'renderExpenseTable', 'renderAuditLog']) {
         expect(result.seen[action], action + ' must be rendered and clickable').toBeGreaterThan(0);
     }
 });

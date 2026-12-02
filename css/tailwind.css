@@ -329,6 +329,9 @@
   .z-50 {
     z-index: 50;
   }
+  .z-\[48\] {
+    z-index: 48;
+  }
   .z-\[49\] {
     z-index: 49;
   }
@@ -358,9 +361,6 @@
   }
   .col-span-2 {
     grid-column: span 2 / span 2;
-  }
-  .col-span-full {
-    grid-column: 1 / -1;
   }
   .clear-start {
     clear: inline-start;
@@ -395,9 +395,6 @@
   .mx-auto {
     margin-inline: auto;
   }
-  .-my-2 {
-    margin-block: calc(var(--spacing) * -2);
-  }
   .-my-3 {
     margin-block: calc(var(--spacing) * -3);
   }
@@ -424,9 +421,6 @@
   }
   .mr-1 {
     margin-right: var(--spacing);
-  }
-  .mr-auto {
-    margin-right: auto;
   }
   .mb-1 {
     margin-bottom: var(--spacing);
@@ -539,9 +533,6 @@
   .h-10 {
     height: calc(var(--spacing) * 10);
   }
-  .h-11 {
-    height: calc(var(--spacing) * 11);
-  }
   .h-12 {
     height: calc(var(--spacing) * 12);
   }
@@ -622,9 +613,6 @@
   }
   .w-10 {
     width: calc(var(--spacing) * 10);
-  }
-  .w-11 {
-    width: calc(var(--spacing) * 11);
   }
   .w-12 {
     width: calc(var(--spacing) * 12);
@@ -860,6 +848,10 @@
     border-top-left-radius: 0.25rem;
     border-top-right-radius: 0.25rem;
   }
+  .rounded-t-3xl {
+    border-top-left-radius: var(--radius-3xl);
+    border-top-right-radius: var(--radius-3xl);
+  }
   .border {
     border-style: var(--tw-border-style);
     border-width: 1px;
@@ -990,12 +982,6 @@
     border-color: color-mix(in srgb, oklch(55.4% 0.046 257.417) 30%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
       border-color: color-mix(in oklab, var(--color-slate-500) 30%, transparent);
-    }
-  }
-  .border-slate-500\/40 {
-    border-color: color-mix(in srgb, oklch(55.4% 0.046 257.417) 40%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      border-color: color-mix(in oklab, var(--color-slate-500) 40%, transparent);
     }
   }
   .border-slate-600 {
@@ -1681,12 +1667,6 @@
       --tw-shadow-color: color-mix(in oklab, color-mix(in oklab, var(--color-emerald-600) 20%, transparent) var(--tw-shadow-alpha), transparent);
     }
   }
-  .shadow-indigo-600\/20 {
-    --tw-shadow-color: color-mix(in srgb, oklch(51.1% 0.262 276.966) 20%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      --tw-shadow-color: color-mix(in oklab, color-mix(in oklab, var(--color-indigo-600) 20%, transparent) var(--tw-shadow-alpha), transparent);
-    }
-  }
   .shadow-rose-600\/20 {
     --tw-shadow-color: color-mix(in srgb, oklch(58.6% 0.253 17.585) 20%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
@@ -1808,14 +1788,6 @@
         background-color: color-mix(in oklab, var(--color-sky-500) 10%, transparent);
       }
     }
-    .hover\:bg-slate-500\/10:hover {
-      background-color: color-mix(in srgb, oklch(55.4% 0.046 257.417) 10%, transparent);
-    }
-    @supports (color: color-mix(in lab, red, red)) {
-      .hover\:bg-slate-500\/10:hover {
-        background-color: color-mix(in oklab, var(--color-slate-500) 10%, transparent);
-      }
-    }
     .hover\:bg-slate-600:hover {
       background-color: var(--color-slate-600);
     }
@@ -1841,9 +1813,6 @@
     }
     .hover\:text-sky-300:hover {
       color: var(--color-sky-300);
-    }
-    .hover\:text-slate-200:hover {
-      color: var(--color-slate-200);
     }
     .hover\:text-white:hover {
       color: var(--color-white);
@@ -1881,6 +1850,9 @@
     .sm\:w-3 {
       width: calc(var(--spacing) * 3);
     }
+    .sm\:max-w-sm {
+      max-width: var(--container-sm);
+    }
     .sm\:min-w-44 {
       min-width: calc(var(--spacing) * 44);
     }
@@ -1901,6 +1873,12 @@
     }
     .sm\:justify-between {
       justify-content: space-between;
+    }
+    .sm\:rounded-3xl {
+      border-radius: var(--radius-3xl);
+    }
+    .sm\:p-4 {
+      padding: calc(var(--spacing) * 4);
     }
     .sm\:p-5 {
       padding: calc(var(--spacing) * 5);
@@ -1943,11 +1921,6 @@
     }
     .lg\:grid-cols-4 {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
-  @media (width >= 80rem) {
-    .xl\:grid-cols-3 {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
   @media print {
