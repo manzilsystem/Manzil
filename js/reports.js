@@ -270,6 +270,12 @@ function getReportResidentFilter(id) {
     return normalizeReportResidentFilter(select?.value || '');
 }
 
+/** The same label for text read on screen. PDF, CSV and the owners' reports keep reportResidentFilterLabel (Latin). */
+function reportResidentFilterLabelDisplay(residentFilter) {
+    const resident = getReportResident(residentFilter);
+    return resident ? `شقة ${toArabicDigits(resident.apartmentNumber)} · ${resident.name}` : 'كل الشقق';
+}
+
 function reportResidentFilterLabel(residentFilter) {
     const resident = getReportResident(residentFilter);
     return resident ? `شقة ${resident.apartmentNumber} · ${resident.name}` : 'كل الشقق';
@@ -1729,7 +1735,7 @@ function printLandlordReport() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `تقرير الملاك - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `تقرير ${displayMonth(landlordReportMonth)}${landlordReportPaymentMethodFilter ? ' • طريقة الدفع: ' + reportPaymentMethodLabel(landlordReportPaymentMethodFilter) : ''}${landlordReportResidentFilter ? ' • الشقة: ' + reportResidentFilterLabel(landlordReportResidentFilter) : ''} • ${resolveManagerName()}`;
+    if (meta) meta.textContent = `تقرير ${displayMonth(landlordReportMonth)}${landlordReportPaymentMethodFilter ? ' • طريقة الدفع: ' + reportPaymentMethodLabel(landlordReportPaymentMethodFilter) : ''}${landlordReportResidentFilter ? ' • الشقة: ' + reportResidentFilterLabelDisplay(landlordReportResidentFilter) : ''} • ${resolveManagerName()}`;
     document.body.classList.add('print-landlord');
     const restore = () => {
         document.body.classList.remove('print-landlord');
@@ -4104,7 +4110,7 @@ function printResidentStatement() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `كشف حساب مالك - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `${statement.resident.name} • شقة ${statement.resident.apartmentNumber || '—'} • ${displayMonth(statement.rangeLabel)}`;
+    if (meta) meta.textContent = `${statement.resident.name} • شقة ${toArabicDigits(statement.resident.apartmentNumber || '—')} • ${displayMonth(statement.rangeLabel)}`;
     document.body.classList.remove('print-landlord');
     document.body.classList.add('print-statement');
     const restore = () => {

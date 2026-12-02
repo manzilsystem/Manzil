@@ -1073,7 +1073,7 @@ function openAdjustmentModal(residentId, options = {}) {
     }
     const summary = document.getElementById('adjustmentResidentSummary');
     if (summary) {
-        summary.textContent = `${resident.name} · شقة ${resident.apartmentNumber} · الاشتراك الحالي ${formatSubscriptionAmount(getCurrentSubscriptionAmount(resident))} ج.م`;
+        summary.textContent = `${resident.name} · ${formatApartmentLabelArabic(resident.apartmentNumber)} · الاشتراك الحالي ${formatSubscriptionAmount(getCurrentSubscriptionAmount(resident))} ج.م`;
     }
     renderAdjustmentList(resident);
     updateAdjustmentFormState();
@@ -1491,7 +1491,7 @@ function openSubscriptionRateModal(residentId) {
     if (!resident) return;
     subscriptionRateResidentId = resident.id;
     /** @type {any} */ (document.getElementById('subscriptionRateResidentSummary')).textContent =
-        `${resident.name} · شقة ${resident.apartmentNumber} · القيمة الحالية ${formatSubscriptionAmount(getCurrentSubscriptionAmount(resident))}`;
+        `${resident.name} · ${formatApartmentLabelArabic(resident.apartmentNumber)} · القيمة الحالية ${formatSubscriptionAmount(getCurrentSubscriptionAmount(resident))}`;
     const monthInput = /** @type {any} */ (document.getElementById('subscriptionRateEffectiveMonth'));
     monthInput.value = getLocalMonthKey();
     const createdMonth = getIncomeBillingStartKey(resident);
@@ -1584,7 +1584,7 @@ async function addSubscriptionRateChange(event) {
     if (amountInput && editingResidentId === resident.id) amountInput.value = resident.monthlyAmount;
     const summary = /** @type {any} */ (document.getElementById('subscriptionRateResidentSummary'));
     if (summary) {
-        summary.textContent = `${resident.name} · شقة ${resident.apartmentNumber} · القيمة الحالية ${formatSubscriptionAmount(getCurrentSubscriptionAmount(resident))}`;
+        summary.textContent = `${resident.name} · ${formatApartmentLabelArabic(resident.apartmentNumber)} · القيمة الحالية ${formatSubscriptionAmount(getCurrentSubscriptionAmount(resident))}`;
     }
     toast('تم حفظ تغيير الاشتراك وإضافته إلى السجل التاريخي.', 'success');
 }
@@ -1604,7 +1604,7 @@ function openResidentSuspendModal(residentId) {
     const noteInput = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('residentSuspendNote'));
     const summary = document.getElementById('residentSuspendSummary');
     const resume = document.getElementById('residentSuspendResume');
-    if (summary) summary.textContent = `${resident.name || '—'} · شقة ${resident.apartmentNumber || '—'}`;
+    if (summary) summary.textContent = `${resident.name || '—'} · ${formatApartmentLabelArabic(resident.apartmentNumber)}`;
     if (sinceInput) sinceInput.value = current ? current.sinceMonth.slice(0, 7) : getLocalMonthKey();
     if (reviewInput) {
         reviewInput.value = current ? current.reviewMonth.slice(0, 7) : '';
@@ -1999,7 +1999,7 @@ async function deleteResident(id, requestId = null) {
     }
     const assistantRequestId = requestId ? crudBeginAssistantDelete('resident_delete', requestId) : null;
     if (requestId && assistantRequestId !== requestId) return;
-    if (!requestId && !confirmRecordDeletion(`شقة ${r.name} (رقم ${r.apartmentNumber})`)) return;
+    if (!requestId && !confirmRecordDeletion(`شقة ${r.name} (رقم ${toArabicDigits(r.apartmentNumber)})`)) return;
     const previousState = cloneStateSnapshot();
     state.residents = state.residents.filter(x => x.id !== id);
     const details = `${r.name} - شقة ${r.apartmentNumber}`;
@@ -2478,7 +2478,7 @@ function renderIncomeMonthsGrid(resident) {
         // Earlier subscription payments count too.
         const paid = getMonthlyDuePaidAmount(resident.id, month);
         return `<label class="income-month-row flex items-start gap-2 rounded-xl border px-2.5 py-2 text-xs ${info.disabled ? 'border-slate-800/60 opacity-60' : 'border-slate-700/60'}">
-            <input type="checkbox" data-income-month="${crudHtmlEscape(month)}" ${checked ? 'checked' : ''} ${info.disabled ? 'disabled' : ''} data-on="change" data-action="handleIncomeMonthToggle" data-pass="element" aria-label="${crudHtmlEscape(`${month} ${info.status}`)}" class="mt-0.5 h-4 w-4 accent-emerald-500">
+            <input type="checkbox" data-income-month="${crudHtmlEscape(month)}" ${checked ? 'checked' : ''} ${info.disabled ? 'disabled' : ''} data-on="change" data-action="handleIncomeMonthToggle" data-pass="element" aria-label="${crudHtmlEscape(`${displayMonth(month)} ${info.status}`)}" class="mt-0.5 h-4 w-4 accent-emerald-500">
             <span class="flex-1 min-w-0">
                 <span class="font-bold">${crudHtmlEscape(displayMonth(month))}</span>
                 <span class="mx-1 rounded-full border px-1.5 py-0.5 text-xs ${badgeClass}">${info.status}</span>
@@ -2781,7 +2781,7 @@ function setIncomeWizardStep(step, moveFocus = false) {
     const back = document.getElementById('incomeWizardBack');
     const next = document.getElementById('incomeWizardNext');
     const submit = document.getElementById('incomeSubmitButton');
-    if (progress) progress.textContent = 'الخطوة ' + incomeWizardStep + ' من 3 · ' + INCOME_WIZARD_LABELS[incomeWizardStep - 1];
+    if (progress) progress.textContent = 'الخطوة ' + toArabicDigits(incomeWizardStep) + ' من ٣ · ' + INCOME_WIZARD_LABELS[incomeWizardStep - 1];
     if (dots) dots.textContent = [1, 2, 3].map(index => index <= incomeWizardStep ? '●' : '○').join(' ');
     if (back?.classList && typeof back.classList.toggle === 'function') back.classList.toggle('hidden', incomeWizardStep === 1);
     if (next?.classList && typeof next.classList.toggle === 'function') next.classList.toggle('hidden', incomeWizardStep === 3);
@@ -3181,7 +3181,7 @@ async function submitIncomePayment(input, options = {}) {
         const minutesAgo = Math.max(1, Math.round((Date.now() - Date.parse(duplicatePayment.date)) / 60000));
         const duplicateText = typeof buildIncomeDuplicateWarningText === 'function'
             ? buildIncomeDuplicateWarningText(amount, month, minutesAgo)
-            : `فيه دفعة ${fmtNum(amount)} على ${month} مسجلة قبل ${minutesAgo} دقيقة — متأكد إنها مش تكرار؟`;
+            : `فيه دفعة ${fmtNum(amount)} على ${displayMonth(month)} مسجلة قبل ${minutesAgo} دقيقة — متأكد إنها مش تكرار؟`;
         if (!confirm(duplicateText)) {
             showIncomeFieldError('incomeAmount', 'راجع المبلغ المدفوع.', 2);
             return;

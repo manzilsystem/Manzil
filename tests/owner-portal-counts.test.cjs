@@ -52,6 +52,6 @@ test('owner unread-notification wording uses the dual form and an all-read state
 test('a receipt covering several months reads "عن شهور"', () => {
     const { ownerReceiptMonthsLabel } = loadApi();
     const receipt = { payments: [{ month: 'سبتمبر 2026' }, { month: 'أكتوبر 2026' }] };
-    assert.match(ownerReceiptMonthsLabel(receipt), /^عن شهور سبتمبر 2026، أكتوبر 2026$/);
-    assert.match(ownerReceiptMonthsLabel({ payments: [{ month: 'سبتمبر 2026' }] }), /^عن شهر سبتمبر 2026$/);
+    assert.match(ownerReceiptMonthsLabel(receipt), /^عن شهور سبتمبر ٢٠٢٦، أكتوبر ٢٠٢٦$/);
+    assert.match(ownerReceiptMonthsLabel({ payments: [{ month: 'سبتمبر 2026' }] }), /^عن شهر سبتمبر ٢٠٢٦$/);
 });
