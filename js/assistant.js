@@ -3953,6 +3953,99 @@ function detectAssistantCompoundIntents(normalized) {
         }, []);
 }
 
+const ASSISTANT_QUESTION_WORD = /(?:كام|قد ايه|قديش|ايه|مين|فين|امتى|ليه|ازاي|عايز اعرف|قولي)/;
+const ASSISTANT_COMPOUND_PART_BREAK = /\s+و(?=[ء-ي])|\s+ثم\s+|\s*،\s*|\s*\+\s*|\s+وكمان\s+/g;
+const ASSISTANT_SMALL_TALK_INTENTS = ['greeting', 'thanks', 'bye', 'ack', 'who_are_you', 'howru', 'praise', 'sorry', 'wait', 'laugh', 'complaint', 'help', 'knowledge', 'app_guide'];
+
+/**
+ * A question can hold more than one ask: «كام التحصيلات وكام المدفوعات؟» is two questions.
+ * Splitting first keeps a part from being swallowed by a word the other part also matches.
+ */
+function splitAssistantQuestionParts(normalized) {
+    return String(normalized || '')
+        .split(ASSISTANT_COMPOUND_PART_BREAK)
+        .map(part => part.replace(/[؟?].*$/, '').trim())
+        .filter(Boolean);
+}
+
+/** Which building figure one part of a compound question is asking about. */
+function assistantCompoundPartTopic(part) {
+    const text = String(part || '');
+    if (!text) return '';
+    if (/(?:متاخر|متاخرات|مستحق|مديون|مش دفع|مش دافع|مش سدد|لسه مادفعش|ما دفعش)/.test(text)) return 'arrears';
+    if (/(?:مصروف|مصاريف|صرف|منصرف|اتصرف)/.test(text)) return 'expenses';
+    if (/(?:تحصيل|تحصيلات|ايراد|دخل|وارد|دفع|دفعات|مدفوع|محصل|متحصل|حصلنا|اتحصل)/.test(text)) return 'income';
+    if (/(?:طرق التحصيل|اتدفعت بايه|دفعوا ازاي)/.test(text)) return 'payment_breakdown';
+    if (/(?:خزنه|صندوق|رصيد|كاش|سيوله)/.test(text)) return 'cashbox';
+    if (/(?:قايمه متابعه|مهام المدير|مين اكلم|اتابع مين)/.test(text)) return 'manager_tasks';
+    if (/(?:ملخص|وضع|احوال|نظره)/.test(text)) return 'summary';
+    if (/(?:شقق|وحدات|عماره|مبني|ادوار)/.test(text)) return 'building';
+    return '';
+}
+
+function assistantCompoundTopicCovered(topic, intents) {
+    if (!topic) return false;
+    return (Array.isArray(intents) ? intents : []).some(intent => {
+        if (topic === intent) return true;
+        // «مين لسه مدفعش» و«المتأخرات» نفس العائلة: إجابة واحدة تغطي الجزئين.
+        return topic === 'arrears' && intent === 'month_unpaid';
+    });
+}
+
+/** Keep every part the plain word scan collapsed into one intent. */
+function refineAssistantCompoundIntents(intents, normalized) {
+    const parts = splitAssistantQuestionParts(normalized);
+    if (parts.length < 2) return intents;
+    const refined = [...intents];
+    parts.forEach(part => {
+        const topic = assistantCompoundPartTopic(part);
+        if (topic && !assistantCompoundTopicCovered(topic, refined)) refined.push(topic);
+    });
+    return refined;
+}
+
+/** Parts of a compound question that no section of the answer covers. */
+function assistantUncoveredQuestionParts(intents, normalized) {
+    const parts = splitAssistantQuestionParts(normalized);
+    if (parts.length < 2) return [];
+    if (!parts.some(part => assistantCompoundPartTopic(part))) return [];
+    return parts.filter(part => {
+        const topic = assistantCompoundPartTopic(part);
+        if (topic) return !assistantCompoundTopicCovered(topic, intents);
+        const partIntent = detectAssistantIntent(part, false);
+        if (partIntent && partIntent !== 'unknown' && assistantCompoundTopicCovered(partIntent, intents)) return false;
+        return ASSISTANT_QUESTION_WORD.test(part) && /[ء-ي]{3,}/.test(part);
+    });
+}
+
+/** Says plainly which part of a compound question the answer left out. */
+function assistantUncoveredPartsNote(uncovered, totalParts) {
+    if (!uncovered.length) return '';
+    const answered = Math.max(totalParts - uncovered.length, 1);
+    const lead = answered === 1
+        ? 'جاوبت على جزء واحد بس من سؤالك'
+        : `جاوبت على ${assistantNumber(answered)} أجزاء من سؤالك`;
+    const list = uncovered.map(part => `«${part}»`).join(' و');
+    return assistantNote(`${lead}. الجزء ${list} لسه من غير إجابة هنا — اسألني عنه في سؤال لوحده.`);
+}
+
+/**
+ * «كام التحصيلات وكام المدفوعات؟» جزءين في السؤال، بس الاتنين بيرجعوا لنفس الرقم في التطبيق.
+ * الإجابة تقول ده صريح بدل ما تسيب المستخدم فاكر إن جزء اتساب.
+ */
+function assistantCollapsedPartsNote(parts, intents) {
+    if (parts.length < 2 || intents.length !== 1) return '';
+    const topics = parts.map(assistantCompoundPartTopic);
+    if (topics.some(topic => !topic)) return '';
+    if (!topics.every(topic => assistantCompoundTopicCovered(topic, intents))) return '';
+    const mentionsPayments = parts.some(part => /(?:^|\s)(?:ال)?مدفوع(?:ات)?(?:\s|$)/.test(part));
+    const clarification = mentionsPayments
+        ? ' و«المدفوعات» في التطبيق هي الدفعات المسجلة (التحصيل) نفسه؛ لو كنت قاصد اللي خرج من الخزنة، اسألني عن «المصروفات».'
+        : '';
+    const count = parts.length === 2 ? 'جزئين' : `${assistantNumber(parts.length)} أجزاء`;
+    return assistantNote(`سؤالك فيه ${count}، والاتنين بيرجعوا لنفس الرقم اللي فوق.${clarification}`);
+}
+
 function buildAssistantQueryPlan(text, now = appNow()) {
     const normalized = normalizeAssistantArabic(text);
     const role = assistantIsOwner() ? 'owner' : 'manager';
@@ -3992,7 +4085,7 @@ function buildAssistantQueryPlan(text, now = appNow()) {
     const wantsComparison = ASSISTANT_COMPARISON_REQUEST.test(normalized) && !parseAssistantAgedMonths(normalized);
     const compoundIntents = wantsComparison || resident || residentMatch.matches.length > 1
         ? []
-        : detectAssistantCompoundIntents(normalized);
+        : refineAssistantCompoundIntents(detectAssistantCompoundIntents(normalized), normalized);
     let intentIds = wantsComparison
         ? ['comparison']
         : compoundIntents.length > 1
@@ -4106,10 +4199,21 @@ function answerAssistantQuery(text, now = appNow()) {
     }
     const compound = !plan.resident && buildAssistantCompoundAnswer(plan, now, text);
     if (compound) return withAssistantAnswerMeta(compound, plan.period, null, text);
-    const answer = selectAssistantAnswer(plan.intentIds[0], plan.period, plan.resident, now, text);
+    let answer = selectAssistantAnswer(plan.intentIds[0], plan.period, plan.resident, now, text);
     if (answer?.id === 'unknown') {
         const moneyIntent = assistantMoneyFallbackIntent(normalized);
-        if (moneyIntent) return withAssistantAnswerMeta(selectAssistantAnswer(moneyIntent, plan.period, plan.resident, now, text), plan.period, plan.resident, text);
+        if (moneyIntent) answer = selectAssistantAnswer(moneyIntent, plan.period, plan.resident, now, text);
+    }
+    // سؤال مركب جزء منه مالوش إجابة: لازم تتقال صريح بدل ما يبان كأنه اتجاوب.
+    const parts = splitAssistantQuestionParts(plan.normalized);
+    const uncovered = !ASSISTANT_SMALL_TALK_INTENTS.includes(plan.intentIds[0]) && answer && answer.id !== 'unknown'
+        ? assistantUncoveredQuestionParts(plan.intentIds, plan.normalized)
+        : [];
+    if (answer && typeof answer.html === 'string') {
+        const coverageNote = uncovered.length
+            ? assistantUncoveredPartsNote(uncovered, parts.length)
+            : assistantCollapsedPartsNote(parts, plan.intentIds);
+        if (coverageNote) answer = { ...answer, html: answer.html + coverageNote };
     }
     return withAssistantAnswerMeta(answer, plan.period, plan.resident, text);
 }
@@ -4141,10 +4245,12 @@ function buildAssistantCompoundAnswer(plan, now, rawText = '') {
         const answer = selectAssistantAnswer(intent, period, null, now, rawText);
         return `<section class="assistant-compound-section" data-assistant-intent="${assistantEscape(intent)}"><h4>${assistantEscape(displayMonth(answer.title))}</h4>${answer.html}</section>`;
     }).join('');
+    const parts = splitAssistantQuestionParts(plan.normalized);
+    const coverage = assistantUncoveredPartsNote(assistantUncoveredQuestionParts(intents, plan.normalized), parts.length);
     return {
         id: 'compound',
         title: 'إجابة مجمعة',
-        html: `<p class="assistant-answer-subtitle">فهمت إنك بتسأل عن ${assistantNumber(intents.length)} نقاط في ${assistantEscape(period.label)}:</p>${sections}${assistantNote('تقدر تكمّل بسؤال متابعة طبيعي، مثل: «قارن الشهر ده باللي قبله» أو «افتح تقرير المتأخرات».')}`
+        html: `<p class="assistant-answer-subtitle">فهمت إنك بتسأل عن ${assistantNumber(intents.length)} نقاط في ${assistantEscape(period.label)}:</p>${sections}${coverage}${assistantNote('تقدر تكمّل بسؤال متابعة طبيعي، مثل: «قارن الشهر ده باللي قبله» أو «افتح تقرير المتأخرات».')}`
     };
 }
 function selectAssistantAnswer(intent, period, resident, now, rawText = '') {

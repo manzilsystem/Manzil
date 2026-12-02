@@ -3037,6 +3037,41 @@ test('every money question is understood, including "المدفوعات" as coll
     }
 });
 
+test('a compound money question answers both parts, and says so when the two parts share one figure', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    // «المدفوعات» و«التحصيلات» بيرجعوا لنفس الرقم في التطبيق، فالإجابة لازم تقول ده صريح
+    // بدل ما تسيب المستخدم فاكر إن جزء من سؤاله اتساب.
+    const sameFigure = api.answerAssistantQuery('كام إجمالي التحصيلات وكام المدفوعات؟', NOW);
+    assert.notEqual(sameFigure.id, 'unknown');
+    assert.match(sameFigure.html, /جزئين/, 'the answer names both parts');
+    assert.match(sameFigure.html, /نفس الرقم/, 'the answer says the two parts share one figure');
+    assert.match(sameFigure.html, /المصروفات/, 'and points to the expenses question when that is what was meant');
+
+    // جزءين مختلفين فعلًا: لازم يتجاوبوا الاتنين في نفس الإجابة.
+    const twoParts = api.answerAssistantQuery('كام التحصيلات وكام المصروفات الشهر ده؟', NOW);
+    assert.equal(twoParts.id, 'compound');
+    assert.match(twoParts.html, /data-assistant-intent="income"/);
+    assert.match(twoParts.html, /data-assistant-intent="expenses"/);
+
+    const buildingPart = api.answerAssistantQuery('كام التحصيلات وكام عدد الشقق؟', NOW);
+    assert.equal(buildingPart.id, 'compound', 'the apartments part is answered too');
+    assert.match(buildingPart.html, /شقق مسجلة/);
+});
+
+test('a compound question that leaves a part out says plainly which part it answered', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const answer = api.answerAssistantQuery('كام التحصيلات وكام عدد الأسانسير؟', NOW);
+    assert.notEqual(answer.id, 'unknown');
+    assert.match(answer.html, /جاوبت على جزء واحد بس من سؤالك/, 'the gap is stated instead of hidden');
+    assert.match(answer.html, /كام التحصيلات/, 'the uncovered part is named');
+    // سؤال من جزء واحد ما ينفعش ياخد الملاحظة دي.
+    for (const single of ['كام المدفوعات؟', 'مين لسه مدفعش؟', 'كام المصروفات الشهر ده؟']) {
+        const singleAnswer = api.answerAssistantQuery(single, NOW);
+        assert.doesNotMatch(singleAnswer.html, /جاوبت على جزء واحد/, single);
+        assert.doesNotMatch(singleAnswer.html, /جزئين/, single);
+    }
+});
+
 test('a money question never falls back to "ماوصلتش" even when the wording is unusual', () => {
     const { api } = createHarness(true, { role: 'manager' });
     for (const query of ['إيه حكاية المدفوعات', 'التحصيلات والمصاريف إيه نظامهم', 'عايز أعرف الصافي', 'المدفوعات والمتأخرات']) {
