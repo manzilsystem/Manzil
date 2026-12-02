@@ -943,6 +943,20 @@ function normalizeBillingStartMonth(value) {
     return match ? `${match[1]}-${match[2]}-01` : null;
 }
 
+/**
+ * Billing start for a resident form: what the manager typed, or for a new apartment the month it is
+ * created in. A new apartment never saves without one, so its stored value matches the month the app
+ * already assumes when the field is empty; an existing apartment keeps an empty field empty.
+ */
+function resolveResidentBillingStart(value, isNew, now = appNow()) {
+    const typed = normalizeBillingStartMonth(value);
+    if (typed) return typed;
+    if (!isNew) return null;
+    const date = now && typeof now.getTime === 'function' ? now : new Date(now);
+    if (!Number.isFinite(date.getTime())) return null;
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-01`;
+}
+
 function getResidentBillingStartKey(resident) {
     const stored = normalizeBillingStartMonth(resident?.billingStartMonth);
     if (stored) return stored;

@@ -21,7 +21,7 @@ class FixedDate extends Date {
 
 function loadState() {
     return vm.runInNewContext(
-        `${stateSource}\n({ state, normalizeBillingStartMonth, getResidentBillingStartKey, calculateCumulativeDebt })`,
+        `${stateSource}\n({ state, normalizeBillingStartMonth, resolveResidentBillingStart, getResidentBillingStartKey, calculateCumulativeDebt })`,
         { Date: FixedDate },
         { filename: 'resident-billing-start.js' }
     );
@@ -65,7 +65,7 @@ test('cumulative debt starts from the stored billing month instead of the creati
 test('resident form exposes and persists the optional billing start', () => {
     assert.match(template, /<input type="month" id="residentBillingStart"/);
     assert.match(crudSource, /billingStartValue = String\([\s\S]*?residentBillingStart[\s\S]*?\)\?\.value/);
-    assert.match(crudSource, /billingStartMonth = billingStartValue \? `\$\{billingStartValue\}-01` : null/);
+    assert.match(crudSource, /resolveResidentBillingStart\(billingStartValue, !editingResidentId\)/);
     assert.match(crudSource, /logAction\('تعديل بداية المحاسبة'/);
     assert.match(crudSource, /rateMonthKey = billingStartMonth && billingStartMonth < createdMonthKey \? billingStartMonth : createdMonthKey/);
 });
@@ -94,4 +94,30 @@ test('backup import normalizes the billing start and validation rejects malforme
     assert.equal(isValidBackup({ ...base, residents: [{ ...base.residents[0], billingStartMonth: null }] }), true);
     assert.equal(isValidBackup({ ...base, residents: [{ ...base.residents[0], billingStartMonth: '2026-10-15' }] }), false);
     assert.equal(isValidBackup({ ...base, residents: [{ ...base.residents[0], billingStartMonth: 'October' }] }), false);
+});
+
+test('a new apartment saves the month it was created in, whatever the day of the month', () => {
+    const app = loadState();
+    const resolve = app.resolveResidentBillingStart;
+
+    assert.equal(resolve('', true, new Date('2026-11-01T09:00:00')), '2026-11-01');
+    assert.equal(resolve('', true, new Date('2026-11-15T23:30:00')), '2026-11-01');
+    assert.equal(resolve('', true, new Date('2026-11-30T23:59:00')), '2026-11-01');
+    assert.equal(resolve('', true, new Date('2026-12-01T00:05:00')), '2026-12-01');
+    assert.equal(resolve('', true, new Date('2027-01-31T12:00:00')), '2027-01-01');
+});
+
+test('a typed billing start wins and an existing apartment keeps an empty field empty', () => {
+    const app = loadState();
+    const resolve = app.resolveResidentBillingStart;
+
+    assert.equal(resolve('2026-08', true, new Date('2026-11-15T12:00:00')), '2026-08-01');
+    assert.equal(resolve('2026-08-01', false, new Date('2026-11-15T12:00:00')), '2026-08-01');
+    assert.equal(resolve('', false, new Date('2026-11-15T12:00:00')), null);
+    assert.equal(resolve('2026-13', true, new Date('2026-11-15T12:00:00')), '2026-11-01');
+});
+
+test('the resident form no longer refuses a new apartment with an empty billing start', () => {
+    assert.doesNotMatch(crudSource, /حدّد شهر بداية المحاسبة للشقة الجديدة/);
+    assert.match(crudSource, /A new apartment bills from the month it is created in/);
 });
