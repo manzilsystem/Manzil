@@ -306,13 +306,13 @@ test('the six theme accents resolve from their canonical tokens', () => {
 
     // Outside the canonical :root definitions the raw accent literals may only
     // survive where they are unrelated to the theme family. Since the palette
-    // landed, #818cf8 survives as the canonical indigo token, the focus-ring
-    // literal (pinned by focus-ring.test.cjs) and one comment, #4f46e5 only in
+    // landed, #818cf8 survives only as the focus-ring literal (pinned by
+    // focus-ring.test.cjs) - the dark indigo group is warm sand now -, #4f46e5 only in
     // the light indigo tint, and #34d399/#38bdf8 now seed the emerald/ocean theme
     // accents alone (the success/info states resolve from --c-money / --c-info).
     // The royal blue is shared by the two live theme accents and --c-primary.
     for (const [literal, expected] of [
-        ['#818cf8', 2],
+        ['#818cf8', 1],
         ['#34d399', 1],
         ['#38bdf8', 1],
         ['#e6a85c', 1],
@@ -1239,9 +1239,12 @@ test('the indigo accent palette resolves from its canonical tokens', () => {
 
     // 1. All six tokens are defined in :root.
     const rootTokens = {
-        '--indigo-bright': '#818cf8',
-        '--indigo-soft': 'rgba(99, 102, 241, .16)',
-        '--indigo-line': 'rgba(99, 102, 241, .42)',
+        // The dark aggregate/records group is warm sand now: indigo was the last
+        // cool group in the dark palette, and the total card had to stay apart
+        // from the emerald/sky/amber fund tones without going cool again.
+        '--indigo-bright': '#D8C3A0',
+        '--indigo-soft': 'rgba(216, 195, 160, .16)',
+        '--indigo-line': 'rgba(216, 195, 160, .42)',
         '--indigo-tint-22': 'rgba(99, 102, 241, .22)',
         '--indigo-tint-32': 'rgba(129, 140, 248, .32)',
         '--indigo-link': '#c7d2fe'
@@ -1250,6 +1253,18 @@ test('the indigo accent palette resolves from its canonical tokens', () => {
         assert.match(rootBlock, new RegExp(`${name}\\s*:\\s*${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
             `expected :root to declare ${name}: ${value}`);
     }
+
+    // The dark indigo group must not carry a cool blue any more: no blue channel
+    // above the red one in the solid tone, and none in the two tints either.
+    const channel = (value, i) => parseInt(value.slice(1 + i * 2, 3 + i * 2), 16);
+    assert.ok(channel(rootTokens['--indigo-bright'], 0) > channel(rootTokens['--indigo-bright'], 2),
+        '--indigo-bright must stay warm (red above blue)');
+    for (const name of ['--indigo-soft', '--indigo-line']) {
+        const rgb = (rootTokens[name].match(/[\d.]+/g) || []).map(Number);
+        assert.ok(rgb[0] > rgb[2], `${name} must stay warm (red above blue)`);
+    }
+    assert.equal(css.split('--indigo-bright: #D8C3A0').length - 1, 1,
+        '--indigo-bright: #D8C3A0 must be declared exactly once');
 
     // 2. Light-theme remaps bright/soft/line.
     const lightThemeBlock = blocks(css, '\\[data-theme="light"\\]')[0][1];
