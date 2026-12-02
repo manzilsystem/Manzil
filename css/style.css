@@ -970,8 +970,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     .report-live .report-toolbar::-webkit-scrollbar { display: none; }
     .report-live .report-toolbar > * { flex: 0 0 auto; }
     .report-live .report-toolbar .report-filters-toggle { display: none; }
-    /* The chips carry the current filters; the duplicate summary row is redundant */
-    .report-live .report-toolbar [data-report-filter-summary] { display: none; }
+    /* سطر رفيع واحد بملخص الفلاتر الشغالة، ويظهر بس لما يكون فيه فلتر فعلاً. */
+    .report-live .report-toolbar [data-report-filter-summary] {
+        display: flex; flex: 1 1 100%; flex-wrap: nowrap; align-items: center;
+        gap: var(--space-40); padding-top: var(--space-40); border-top: 0;
+        overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; white-space: nowrap;
+    }
+    .report-live .report-toolbar [data-report-filter-summary]::-webkit-scrollbar { display: none; }
+    .report-live .report-toolbar [data-report-filter-summary][hidden] { display: none; }
+    .report-live .report-toolbar [data-report-filter-summary] .report-filter-chips { flex-wrap: nowrap; }
+    .report-live .report-toolbar [data-report-filter-summary] .report-filter-clear { margin-inline-start: 0; flex: 0 0 auto; }
     .report-live .report-toolbar .report-field[data-report-fold] { display: inline-flex; }
     .report-live .report-chip {
         position: relative; display: inline-flex; flex: 0 0 auto; min-width: max-content;
