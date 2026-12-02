@@ -3619,3 +3619,67 @@ test('the receipt count and the payment method count agree when a zero row exist
     assert.match(receipts.html, /عدد الدفعات<\/span><strong>2</, 'a zero amount row is not a payment');
     assert.match(methods.html, /عدد الدفعات<\/span><strong>2</);
 });
+
+// ── عم عبده: كلمات العمارة اللي المدير بيقولها فعلاً
+const VOCAB_EXPENSES = [
+    { id: 've1', month: 'نوفمبر 2026', title: 'أنبوبة غاز', amount: 120, category: 'غاز', cashAccountCode: 'main', date: '2026-11-02T10:00:00.000Z' },
+    { id: 've2', month: 'نوفمبر 2026', title: 'موتور المياه', amount: 800, category: 'موتور', cashAccountCode: 'main', date: '2026-11-03T10:00:00.000Z' },
+    { id: 've3', month: 'نوفمبر 2026', title: 'صيانة الجراج', amount: 300, category: 'جراج', cashAccountCode: 'main', date: '2026-11-04T10:00:00.000Z' },
+    { id: 've4', month: 'نوفمبر 2026', title: 'كاميرات المراقبة', amount: 450, category: 'كاميرات', cashAccountCode: 'main', date: '2026-11-05T10:00:00.000Z' },
+    { id: 've5', month: 'نوفمبر 2026', title: 'لمبات السلم', amount: 70, category: 'لمبات', cashAccountCode: 'main', date: '2026-11-06T10:00:00.000Z' },
+    { id: 've6', month: 'نوفمبر 2026', title: 'صيانة تكييف', amount: 900, category: 'تكييف', cashAccountCode: 'main', date: '2026-11-07T10:00:00.000Z' },
+    { id: 've7', month: 'نوفمبر 2026', title: 'تراخيص المبنى', amount: 200, category: 'تراخيص', cashAccountCode: 'main', date: '2026-11-08T10:00:00.000Z' },
+    { id: 've8', month: 'نوفمبر 2026', title: 'دهان السلم', amount: 500, category: 'دهان', cashAccountCode: 'main', date: '2026-11-09T10:00:00.000Z' }
+];
+
+function createVocabularyHarness() {
+    const { context, api } = createHarness(false);
+    vm.runInContext(`
+        state.buildingName = 'برج الهدي';
+        state.managerName = 'أ. محمد';
+        state.defaultSubscription = 100;
+        state.residents = ${JSON.stringify(AUDIT_RESIDENTS)};
+        state.income = ${JSON.stringify(AUDIT_INCOME)};
+        state.expenses = ${JSON.stringify(VOCAB_EXPENSES)};
+        state.adjustments = [];
+        state.cashAccountBalances = { main: 1000, development: 0, emergency: 0 };
+    `, context);
+    return { context, api };
+}
+
+test('«صرفنا كام على الغاز» opens the gas items, not the whole building spending', () => {
+    const { api } = createVocabularyHarness();
+    const answer = api.answerAssistantQuery('صرفنا كام على الغاز السنة دي؟', NOW);
+    assert.equal(answer.id, 'expenses');
+    assert.match(answer.title, /غاز/);
+    assert.match(answer.html, /120 ج\.م/);
+});
+
+test('«الموتور» and «الدهان» are maintenance words the manager actually writes', () => {
+    const { api } = createVocabularyHarness();
+    const motor = api.answerAssistantQuery('صرفنا كام على الموتور؟', NOW);
+    assert.equal(motor.id, 'expenses');
+    assert.match(motor.title, /صيانة/);
+    assert.match(motor.html, /800 ج\.م/);
+
+    const paint = api.answerAssistantQuery('صرفنا كام على الدهان؟', NOW);
+    assert.equal(paint.id, 'expenses');
+    assert.match(paint.html, /500 ج\.م/);
+});
+
+test('garage, cameras, bulbs, air conditioning and licences each answer their own items', () => {
+    const { api } = createVocabularyHarness();
+    const cases = [
+        ['صرفنا كام على الجراج؟', /جراج/, /300 ج\.م/],
+        ['الكاميرات صرفنا عليها كام؟', /كاميرات/, /450 ج\.م/],
+        ['صرفنا كام على اللمبات؟', /لمبات/, /70 ج\.م/],
+        ['مصاريف التكييف', /تكييف/, /900 ج\.م/],
+        ['التراخيص صرفنا عليها كام؟', /تراخيص/, /200 ج\.م/]
+    ];
+    for (const [phrase, title, money] of cases) {
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.equal(answer.id, 'expenses', `${phrase} -> expenses`);
+        assert.match(answer.title, title, `${phrase} opens its own category`);
+        assert.match(answer.html, money, `${phrase} shows its own total`);
+    }
+});

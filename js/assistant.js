@@ -2531,25 +2531,49 @@ function detectAssistantResponseMode(normalized) {
     return 'summary';
 }
 
+// كل كلمة المدير بيقولها في العمارة لازم تفتح بند المصروف الصح.
+// `terms` هي الجذور اللي بنفلتر بيها صفوف المصروفات (المدير بيكتب «موتور المياه» مش «صيانة»)،
+// و`label` هي الاسم اللي بيظهر في العنوان. الترتيب مهم: الكلمة المحددة قبل العامة،
+// و«عداد» لوحدها آخر واحدة عشان «عداد الغاز» و«عداد الكهرب» يسبقوها.
+const ASSISTANT_EXPENSE_CATEGORIES = [
+    { label: 'غاز', terms: ['غاز', 'انبوبه', 'اسطوانه'], pattern: /(?:غاز|انبوبه|اسطوانه)/ },
+    { label: 'جراج', terms: ['جراج'], pattern: /جراج/ },
+    { label: 'كاميرات', terms: ['كامير', 'انتركم', 'انترفون'], pattern: /(?:كامير|انتركم|انترفون)/ },
+    { label: 'تكييف', terms: ['تكييف'], pattern: /تكييف/ },
+    { label: 'تراخيص', terms: ['ترخيص', 'تراخيص', 'رخصه', 'رخصة', 'رخص'], pattern: /(?:ترخيص|تراخيص|رخصه|رخصة|رخص)/ },
+    { label: 'كهرباء', terms: ['كهرب', 'نور'], pattern: /(?:كهرب|نور|عداد كهرب)/ },
+    { label: 'مياه', terms: ['ميه', 'مياه'], pattern: /(?:ميه|مياه|عداد ميه)/ },
+    { label: 'نظافة', terms: ['نضافه', 'نظافه', 'نظاف', 'نظف'], pattern: /(?:نضافه|نظافه|نظافة|نظاف|نظف)/ },
+    {
+        label: 'صيانة',
+        terms: ['صيانه', 'صيانة', 'تصليح', 'اسانسير', 'لفت', 'مصعد', 'موتور', 'طلمبه', 'مضخه', 'خزان', 'سطح', 'سباك', 'نجار', 'دهان', 'بويات'],
+        pattern: /(?:صيانه|صيانة|تصليح|اسانسير|أسانسير|لفت|مصعد|موتور|طلمبه|طلمبة|مضخه|مضخة|خزان|سطح|سباك|نجار|دهان|بويات)/
+    },
+    { label: 'حراسة', terms: ['حراسه', 'حراسة', 'بواب', 'امن', 'أمن'], pattern: /(?:حراسه|حراسة|بواب|امن|أمن)/ },
+    { label: 'لمبات ومفاتيح', terms: ['لمبه', 'لمبات', 'مفتاح', 'مفاتيح'], pattern: /(?:لمبه|لمبة|لمبات|مفتاح|مفاتيح)/ },
+    { label: 'مدخل وواجهة', terms: ['مدخل', 'واجهه', 'بدروم', 'سلم'], pattern: /(?:مدخل|واجهه|بدروم|سلم)/ },
+    { label: 'عداد', terms: ['عداد'], pattern: /عداد/ }
+];
+
 function detectAssistantExpenseCategory(normalized) {
-    /** @type {Array<[string, RegExp]>} */
-    const categories = [
-        ['كهرباء', /(?:كهرب|نور|عداد كهرب)/],
-        ['مياه', /(?:ميه|مياه|عداد ميه)/],
-        ['نظافة', /(?:نضافه|نظافه|نظافة|نظاف|نظف)/],
-        ['صيانة', /(?:صيانه|صيانة|تصليح|اسانسير|أسانسير|لفت)/],
-        ['حراسة', /(?:حراسه|حراسة|بواب|امن|أمن)/]
-    ];
-    return categories.find(([, pattern]) => pattern.test(normalized))?.[0] || null;
+    return ASSISTANT_EXPENSE_CATEGORIES.find(entry => entry.pattern.test(normalized))?.label || null;
+}
+
+/** الجذور اللي بنفلتر بيها صفوف المصروفات للبند اللي اتقال. */
+function detectAssistantExpenseCategoryTerms(normalized) {
+    const entry = ASSISTANT_EXPENSE_CATEGORIES.find(item => item.pattern.test(normalized));
+    return entry ? entry.terms.slice() : [];
 }
 
 function buildAssistantResponseOptions(rawText, intent) {
     const normalized = normalizeAssistantArabic(rawText || '');
     const expenseCategory = intent === 'expenses' ? detectAssistantExpenseCategory(normalized) : null;
+    const expenseCategoryTerms = expenseCategory ? detectAssistantExpenseCategoryTerms(normalized) : [];
     const responseMode = detectAssistantResponseMode(normalized);
     return {
         responseMode: expenseCategory && responseMode === 'summary' ? 'detailed' : responseMode,
-        expenseCategory
+        expenseCategory,
+        expenseCategoryTerms
     };
 }
 
@@ -2675,8 +2699,16 @@ function buildAssistantTopExpensesAnswer(period) {
 function buildAssistantExpensesAnswer(period, options = {}) {
     const snapshot = getAssistantExpenseSnapshot(period.months);
     const category = options.expenseCategory;
-    const rows = category
-        ? snapshot.rows.filter(row => normalizeAssistantArabic(`${row.category || ''} ${row.title || ''}`).includes(normalizeAssistantArabic(category)))
+    // البند بيتطابق بجذور الكلمات اللي المدير بيستخدمها فعلاً («موتور»، «لمبات»، «دهان»)،
+    // مش باسم التصنيف بس، عشان «صرفنا كام على الموتور» ماترجعش صفر.
+    const categoryTerms = Array.isArray(options.expenseCategoryTerms) && options.expenseCategoryTerms.length
+        ? options.expenseCategoryTerms
+        : (category ? [normalizeAssistantArabic(category)] : []);
+    const rows = categoryTerms.length
+        ? snapshot.rows.filter(row => {
+            const text = normalizeAssistantArabic(`${row.category || ''} ${row.title || ''}`);
+            return categoryTerms.some(term => text.includes(normalizeAssistantArabic(term)));
+        })
         : snapshot.rows;
     const totalCents = rows.reduce((sum, row) => sum + (typeof toCents === 'function' ? toCents(row.amount) : Math.round((Number(row.amount) || 0) * 100)), 0);
     const title = `${category ? `مصروف ${category}` : 'مصروفات'} ${period.label}${options.responseMode === 'detailed' ? ' · تفاصيل' : ''}`;
