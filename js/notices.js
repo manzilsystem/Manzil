@@ -297,6 +297,9 @@ function openWhatsAppWithLog(entry) {
     }
     whatsAppLastOpen = { key, at: now };
     window.open(entry.url, '_blank', 'noopener,noreferrer');
+    // مسارات المالك (تواصل/بلاغ دفعة/طلب رمز) بتحتاج الجارد بس: سجل الواتساب أداة مدير،
+    // وكتابة صف منه من جلسة مالك بتفشل على RLS وتطلع تحذير ماله لازمة.
+    if (entry.log === false) return;
     const id = logWhatsAppOpened(entry);
     askWhatsAppSent(entry, answer => {
         setWhatsAppLogResult(id, answer);
