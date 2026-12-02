@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell, openReportFilters } = require('./helpers');
+const { loadShell, openReportFilters, trackDownloadNames, lastDownloadName } = require('./helpers');
 
 async function openReports(page) {
     await loadShell(page);
@@ -139,6 +139,14 @@ async function previewStatement(page) {
         // renders itself, so trigger the same generate action directly
         document.querySelector('#residentStatementCard button[data-action^="generate"]')?.click();
     });
+}
+
+// البطاقة الحية: تغيير الفلتر أو البيانات يعيد رسم التقرير في مكانه (debounce ٣٠٠ms)
+// بدل ما يعلّمه «قديم»؛ فالأزرار تفضل شغالة والـnav يفضل is-ready ومفيش رسالة انتظار.
+async function expectReportStaysLive(page, navName, preview, button) {
+    await expect(page.locator(`[data-report-nav="${navName}"]`)).toHaveClass(/is-ready/);
+    await expect(button).toBeEnabled();
+    await expect(preview).not.toContainText(/غيّرت|جارٍ تحديث|أعد المعاينة/);
 }
 
 test('generated report previews share one section order', async ({ page }) => {
@@ -732,14 +740,11 @@ test('arrow keys move between index rows and Enter opens the report', async ({ p
     await expect(page.locator('#reportViewTitle')).toHaveText('سجل العمليات والتدقيق');
 });
 
-test('period report gates print and csv on the previewed range', async ({ page }) => {
+test('period report keeps print and csv live on the selected range', async ({ page }) => {
     await openReports(page);
     const printButton = page.locator('#periodReportPrintBtn');
     const exportButton = page.locator('#periodReportExportBtn');
     const preview = page.locator('#periodReportPreview');
-
-    await expect(printButton).toBeDisabled();
-    await expect(exportButton).toBeDisabled();
 
     await previewPeriod(page, 'يناير 2024', 'فبراير 2024');
     await expect(preview).toContainText('تقرير الفترة يناير ٢٠٢٤ – فبراير ٢٠٢٤');
@@ -754,20 +759,20 @@ test('period report gates print and csv on the previewed range', async ({ page }
     await expect(printButton).toBeEnabled();
     await expect(exportButton).toBeEnabled();
 
+    // تضييق الفترة يعيد رسم التقرير في مكانه، فينزل الجدول لشهر واحد والأزرار تفضل شغالة.
     await page.locator('#periodReportTo').selectOption('يناير 2024');
-    await expect(preview).toContainText('تغيّرت الفترة أو الفلتر أو البيانات');
-    await expect(printButton).toBeDisabled();
-    await expect(exportButton).toBeDisabled();
-
-    await previewPeriod(page, 'يناير 2024', 'فبراير 2024');
+    await expect(preview).toContainText('يناير ٢٠٢٤ – يناير ٢٠٢٤');
+    await expect(preview.locator('.statement-table tbody tr')).toHaveCount(1);
+    await expectReportStaysLive(page, 'period', preview, exportButton);
     await expect(printButton).toBeEnabled();
 
+    // تغيير البيانات يعيد رسم البطاقة المفتوحة بنفسها.
     await page.evaluate(() => {
-        state.expenses.push({ id: 'e3', month: 'فبراير 2024', title: 'سباك', amount: 120, category: 'صيانة' });
+        state.expenses.push({ id: 'e3', month: 'يناير 2024', title: 'سباك', amount: 120, category: 'صيانة' });
         renderAll();
     });
-    await expect(preview).toContainText('تغيّرت البيانات');
-    await expect(printButton).toBeDisabled();
+    await expect(preview).toContainText('يناير ٢٠٢٤ – يناير ٢٠٢٤');
+    await expectReportStaysLive(page, 'period', preview, exportButton);
 });
 
 test('printing a period report isolates its card', async ({ page }) => {
@@ -860,9 +865,11 @@ test('period quick preset fills both month selects', async ({ page }) => {
     expect(range.from).toBeTruthy();
 });
 
-test('editing report data invalidates the generated preview', async ({ page }) => {
+test('editing report data refreshes the live report', async ({ page }) => {
     await openReports(page);
     await previewMonth(page, 'يناير 2024');
+    const preview = page.locator('#landlordReportPreview');
+    await expectKpi(preview, 'المحصّل', '100 ج.م');
     await expect(page.locator('#reportExportBtn')).toBeEnabled();
 
     await page.evaluate(() => {
@@ -870,24 +877,28 @@ test('editing report data invalidates the generated preview', async ({ page }) =
         renderAll();
     });
 
-    await expect(page.locator('#landlordReportPreview')).toContainText('تغيّرت البيانات');
-    await expect(page.locator('#reportPrintBtn')).toBeDisabled();
-    await expect(page.locator('#reportExportBtn')).toBeDisabled();
+    await expectKpi(preview, 'المحصّل', '150 ج.م');
+    await expectReportStaysLive(page, 'landlord', preview, page.locator('#reportExportBtn'));
 });
 
-test('editing a subscription invalidates the generated preview', async ({ page }) => {
+test('an invalid range keeps the last good report and flags the filter', async ({ page }) => {
     await openReports(page);
-    await previewMonth(page, 'يناير 2024');
-    await expect(page.locator('#reportExportBtn')).toBeEnabled();
+    await previewPeriod(page, 'يناير 2024', 'فبراير 2024');
+    const preview = page.locator('#periodReportPreview');
+    const exportButton = page.locator('#periodReportExportBtn');
+    const card = page.locator('#periodReportCard');
+    await expect(preview).toContainText('يناير ٢٠٢٤ – فبراير ٢٠٢٤');
+    await expect(exportButton).toBeEnabled();
 
-    await page.evaluate(() => {
-        state.residents[0].monthlyAmount = 150;
-        renderAll();
-    });
-
-    await expect(page.locator('#landlordReportPreview')).toContainText('تغيّرت البيانات');
-    await expect(page.locator('#reportPrintBtn')).toBeDisabled();
-    await expect(page.locator('#reportExportBtn')).toBeDisabled();
+    // نهاية قبل البداية: آخر تقرير سليم يفضل زي ما هو، والخطأ يظهر على الفلتر نفسه.
+    await page.locator('#periodReportTo').selectOption('يناير 2024');
+    await expect(preview).toContainText('يناير ٢٠٢٤ – يناير ٢٠٢٤');
+    await page.locator('#periodReportFrom').selectOption('فبراير 2024');
+    await expect(card.locator('[data-report-live-error]')).toBeVisible();
+    await expect(card.locator('[data-report-live-error]')).toContainText('شهر البداية بعد شهر النهاية');
+    await expect(card.locator('.report-field.is-invalid')).toHaveCount(1);
+    await expect(preview).toContainText('يناير ٢٠٢٤ – يناير ٢٠٢٤');
+    await expect(exportButton).toBeEnabled();
 });
 
 test('CSV export downloads only the previewed month', async ({ page }) => {
@@ -945,7 +956,7 @@ test('printing a report hides every other reports card', async ({ page }) => {
     expect(restored.title).toContain('كشف حساب مالي');
 });
 
-test('resident statement previews one resident and invalidates on data changes', async ({ page }) => {
+test('resident statement previews one resident and refreshes on data changes', async ({ page }) => {
     await openReports(page);
     await expect(page.locator('#statementPrintBtn')).toBeDisabled();
 
@@ -963,9 +974,9 @@ test('resident statement previews one resident and invalidates on data changes',
         state.income.push({ id: 'i9', residentId: 'r1', month: 'يناير 2024', amount: 10, paymentMethod: 'cash' });
         renderAll();
     });
-    await expect(preview).toContainText('تغيّرت البيانات');
-    await expect(page.locator('#statementPrintBtn')).toBeDisabled();
-    await expect(page.locator('#unitReportPdfBtn')).toBeDisabled();
+    await expectKpi(preview, 'مدفوع الاشتراكات والتسويات', '1,010 ج.م');
+    await expectReportStaysLive(page, 'statement', preview, page.locator('#statementPrintBtn'));
+    await expect(page.locator('#unitReportPdfBtn')).toBeEnabled();
 });
 
 test('resident statement CSV downloads a single-resident ledger', async ({ page }) => {
@@ -1129,8 +1140,7 @@ test('landlord purpose filter scopes collections and replaces dues with purpose 
     await openReportFilters(page, '#landlordReportPurpose');
 
     await page.locator('#landlordReportPurpose').selectOption('subscription');
-    await expect(preview).toContainText('تغيّر الشهر أو الفلتر أو البيانات');
-    await expect(page.locator('#reportExportBtn')).toBeDisabled();
+    await expectReportStaysLive(page, 'landlord', preview, page.locator('#reportExportBtn'));
 });
 
 test('landlord fund filter scopes movements and expenses and hides building-wide dues', async ({ page }) => {
@@ -1179,8 +1189,7 @@ test('landlord fund filter scopes movements and expenses and hides building-wide
     await openReportFilters(page, '#landlordReportCashAccount');
 
     await page.locator('#landlordReportCashAccount').selectOption('emergency');
-    await expect(preview).toContainText('تغيّر الشهر أو الفلتر أو البيانات');
-    await expect(page.locator('#reportExportBtn')).toBeDisabled();
+    await expectReportStaysLive(page, 'landlord', preview, page.locator('#reportExportBtn'));
 });
 
 test('landlord payment method filter scopes collections and hides building-wide dues', async ({ page }) => {
@@ -1227,8 +1236,7 @@ test('landlord payment method filter scopes collections and hides building-wide 
     await openReportFilters(page, '#landlordReportPaymentMethod');
 
     await page.locator('#landlordReportPaymentMethod').selectOption('instapay');
-    await expect(preview).toContainText('تغيّر الشهر أو الفلتر أو البيانات');
-    await expect(page.locator('#reportExportBtn')).toBeDisabled();
+    await expectReportStaysLive(page, 'landlord', preview, page.locator('#reportExportBtn'));
 });
 
 test('period purpose filter switches to purpose columns and scopes its csv', async ({ page }) => {
@@ -1322,8 +1330,7 @@ test('period fund filter scopes income and expenses and exports fund columns', a
 
     await page.evaluate(() => { const t = document.querySelector('#periodReportFrom')?.closest('.report-toolbar'); t?.classList.add('is-open'); });
     await page.locator('#periodReportCashAccount').selectOption('emergency');
-    await expect(preview).toContainText('تغيّرت الفترة أو الفلتر أو البيانات');
-    await expect(page.locator('#periodReportExportBtn')).toBeDisabled();
+    await expectReportStaysLive(page, 'period', preview, page.locator('#periodReportExportBtn'));
 });
 
 test('expenses report scopes by period, fund and category and exports csv', async ({ page }) => {
@@ -1358,10 +1365,12 @@ test('expenses report scopes by period, fund and category and exports csv', asyn
     await expect(preview).not.toContainText('كهرباء');
     await expect(page.locator('#expensesReportExportBtn')).toBeEnabled();
 
+    await trackDownloadNames(page);
     const downloadPromise = page.waitForEvent('download');
     await page.locator('#expensesReportExportBtn').click();
     const download = await downloadPromise;
-    expect(download.suggestedFilename()).toBe('manzil_expenses_2024-01_2024-02_development_تطوير.csv');
+    expect(await lastDownloadName(page)).toBe('manzil_expenses_2024-01_2024-02_development_تطوير.csv');
+    expect(download.suggestedFilename()).toBeTruthy();
     const stream = await download.createReadStream();
     const chunks = [];
     for await (const chunk of stream) chunks.push(chunk);
@@ -1372,8 +1381,8 @@ test('expenses report scopes by period, fund and category and exports csv', asyn
     expect(csv).not.toContain('كهرباء');
 
     await page.locator('#expensesReportCategory').selectOption('');
-    await expect(preview).toContainText('تغيّرت الفترة أو الفلتر');
-    await expect(page.locator('#expensesReportExportBtn')).toBeDisabled();
+    await expect(preview).not.toContainText('المصروفات معروضة لتصنيف «تطوير» فقط');
+    await expectReportStaysLive(page, 'expenses', preview, page.locator('#expensesReportExportBtn'));
 });
 
 test('adjustments report scopes the period to one apartment and exports csv', async ({ page }) => {
@@ -1408,8 +1417,7 @@ test('adjustments report scopes the period to one apartment and exports csv', as
     await expect(page.locator('#adjustmentsReportExportBtn')).toBeEnabled();
 
     await page.locator('#adjustmentsReportKind').selectOption('waiver');
-    await expect(preview).toContainText('تغيّر الشهر أو الفلتر');
-    await expect(page.locator('#adjustmentsReportExportBtn')).toBeDisabled();
+    await expectReportStaysLive(page, 'adjustments', preview, page.locator('#adjustmentsReportExportBtn'));
 
     await page.locator('#adjustmentsReportKind').selectOption('');
     await page.locator('#adjustmentsReportResident').selectOption('r1');
@@ -1434,8 +1442,8 @@ test('adjustments report scopes the period to one apartment and exports csv', as
     expect(csv).not.toContain('سعيد');
 
     await page.locator('#adjustmentsReportTo').selectOption('يناير 2024');
-    await expect(preview).toContainText('تغيّر الشهر أو الفلتر');
-    await expect(page.locator('#adjustmentsReportExportBtn')).toBeDisabled();
+    await expect(preview).toContainText('يناير ٢٠٢٤ – يناير ٢٠٢٤');
+    await expectReportStaysLive(page, 'adjustments', preview, page.locator('#adjustmentsReportExportBtn'));
 });
 
 test('statement purpose filter scopes movements and hides the dues ledger', async ({ page }) => {
@@ -1475,8 +1483,7 @@ test('statement purpose filter scopes movements and hides the dues ledger', asyn
     expect(csv).not.toContain('"الشهر","المستحق","المدفوع","المتبقي","الحالة"');
 
     await page.locator('#statementPurpose').selectOption('');
-    await expect(preview).toContainText('تغيّر المالك أو الغرض');
-    await expect(page.locator('#statementCsvBtn')).toBeDisabled();
+    await expectReportStaysLive(page, 'statement', preview, page.locator('#statementCsvBtn'));
 });
 
 test('audit log reports the visible count and loads more entries', async ({ page }) => {
@@ -1546,8 +1553,9 @@ test('landlord apartment filter scopes the month to one flat and exports it', as
     await openReportFilters(page, '#landlordReportResident');
 
     await page.locator('#landlordReportResident').selectOption('r1');
-    await expect(preview).toContainText('تغيّر الشهر أو الفلتر أو البيانات');
-    await expect(page.locator('#reportExportBtn')).toBeDisabled();
+    await expect(preview).toContainText('أحمد');
+    await expect(preview).not.toContainText('سعيد');
+    await expectReportStaysLive(page, 'landlord', preview, page.locator('#reportExportBtn'));
 });
 
 test('period apartment filter scopes months, dues and csv to one flat', async ({ page }) => {
@@ -1596,8 +1604,8 @@ test('period apartment filter scopes months, dues and csv to one flat', async ({
 
     await page.evaluate(() => { const t = document.querySelector('#periodReportFrom')?.closest('.report-toolbar'); t?.classList.add('is-open'); });
     await page.locator('#periodReportResident').selectOption('r1');
-    await expect(preview).toContainText('تغيّرت الفترة أو الفلتر أو البيانات');
-    await expect(page.locator('#periodReportExportBtn')).toBeDisabled();
+    await expectKpi(preview, 'المستحق', '200 ج.م');
+    await expectReportStaysLive(page, 'period', preview, page.locator('#periodReportExportBtn'));
 });
 
 test('the grouped index keeps every report, description and open action', async ({ page }) => {
@@ -1657,7 +1665,9 @@ test('guided steps and live status follow the single stage output gate', async (
 
     await backToIndex(page);
     await page.locator('[data-report-nav="landlord"]').click();
-    await expect(page.locator('#reportViewStatus')).toContainText('معاينة مطلوبة قبل التصدير');
+    // البطاقة حية: بتترسم لحظة ما تتفتح، فالحالة تبقى «جاهزة» من غير خطوة معاينة.
+    await expect(page.locator('#landlordReportPreview')).toContainText('المستحق', { timeout: 15_000 });
+    await expect(page.locator('#reportViewStatus')).toHaveClass(/is-ready/);
     await expect(page.locator('[data-report-step="filters"]')).toHaveAttribute('aria-pressed', 'true');
     const tone = await page.evaluate(() => {
       const read = selector => getComputedStyle(document.querySelector(selector)).getPropertyValue('--report-tone').trim();
@@ -1676,9 +1686,10 @@ test('guided steps and live status follow the single stage output gate', async (
     await expect(page.locator('#landlordReportPrint .report-actions')).toHaveClass(/report-focus-flash/);
 
     await page.locator('#reportMonthSelect').selectOption('فبراير 2024');
-    await expect(page.locator('#reportViewStatus')).toContainText('تغيّرت البيانات');
-    await expect(page.locator('#reportPrintBtn')).toBeDisabled();
-    await expect(page.locator('#reportExportBtn')).toBeDisabled();
+    await expect(page.locator('#landlordReportPreview')).toContainText('تقرير فبراير ٢٠٢٤');
+    await expect(page.locator('#reportViewStatus')).toHaveClass(/is-ready/);
+    await expect(page.locator('#reportPrintBtn')).toBeEnabled();
+    await expect(page.locator('#reportExportBtn')).toBeEnabled();
 });
 
 test('active filter chips and clearing stay in sync with the output gate', async ({ page }) => {
@@ -1699,14 +1710,15 @@ test('active filter chips and clearing stay in sync with the output gate', async
 
     await page.locator('#expensesReportCashAccount').selectOption('emergency');
     await expect(summary).toContainText('صندوق الصيانة الطارئة');
-    await expect(page.locator('#reportViewStatus')).toContainText('تغيّرت البيانات');
-    await expect(page.locator('#expensesReportPrintBtn')).toBeDisabled();
+    // الفلتر الجديد يعيد رسم البطاقة في مكانها، والتصدير يفضل شغال.
+    await expect(page.locator('#reportViewStatus')).toHaveClass(/is-ready/);
+    await expect(page.locator('#expensesReportPrintBtn')).toBeEnabled();
 
     await summary.getByRole('button', { name: 'مسح الفلاتر' }).click();
     await expect(summary).not.toContainText('الصندوق');
     await expect(page.locator('#expensesReportCashAccount')).toHaveValue('');
     await expect(page.locator('#expensesReportCategory')).toHaveValue('');
-    await expect(page.locator('#expensesReportPrintBtn')).toBeDisabled();
+    await expect(page.locator('#expensesReportPrintBtn')).toBeEnabled();
 });
 
 test('guided steps focus real sections in live and monthly close reports', async ({ page }) => {
@@ -1833,8 +1845,7 @@ test('cash flow report previews months and exports csv', async ({ page }) => {
     await openReportFilters(page, '#cashFlowCashAccount');
 
     await page.locator('#cashFlowCashAccount').selectOption('development');
-    await expect(preview).toContainText('غيّرت الفلاتر');
-    await expect(page.locator('#cashFlowExportBtn')).toBeDisabled();
+    await expectReportStaysLive(page, 'cashflow', preview, page.locator('#cashFlowExportBtn'));
 });
 
 test('apartment performance previews dues, applies the apartment filter and exports csv', async ({ page }) => {
@@ -1862,8 +1873,7 @@ test('apartment performance previews dues, applies the apartment filter and expo
     await expect(page.locator('#apartmentsExportBtn')).toBeEnabled();
 
     await page.locator('#apartmentsReportResident').selectOption('r1');
-    await expect(preview).toContainText('غيّرت الفلاتر');
-    await expect(page.locator('#apartmentsExportBtn')).toBeDisabled();
+    await expectReportStaysLive(page, 'apartments', preview, page.locator('#apartmentsExportBtn'));
     await page.evaluate(() => {
         // the report card is live now: the «معاينة» button is hidden and the card
         // renders itself, so trigger the same generate action directly
@@ -1883,7 +1893,7 @@ test('apartment performance previews dues, applies the apartment filter and expo
     expect(csv).not.toContain('سارة');
 });
 
-test('a fresh extended preview survives an unrelated full render', async ({ page }) => {
+test('a live report survives an unrelated full render', async ({ page }) => {
     await openReports(page);
     await openReportPanel(page, 'cashflow');
     await page.evaluate(() => {
@@ -1901,8 +1911,8 @@ test('a fresh extended preview survives an unrelated full render', async ({ page
         state.income.push({ id: 'new', residentId: 'r1', month: 'يناير 2024', amount: 25, paymentMethod: 'cash' });
         renderAll();
     });
-    await expect(page.locator('#cashFlowExportBtn')).toBeDisabled();
-    await expect(page.locator('[data-report-nav="cashflow"]')).toHaveClass(/is-stale/);
+    await expect(page.locator('#cashFlowPreview')).toContainText('تقرير الخزنة الرئيسي');
+    await expectReportStaysLive(page, 'cashflow', page.locator('#cashFlowPreview'), page.locator('#cashFlowExportBtn'));
 });
 
 test('report tables are ruled, striped and readable', async ({ page }) => {

@@ -38,4 +38,23 @@ async function openReportFilters(page, selector) {
     if (await toggle.isVisible()) await toggle.click();
 }
 
-module.exports = { fixtureNow, freezeClock, loadShell, advanceIncomeStep, openReportFilters };
+// Chromium بيرمي اسم التحميل لـ«download» لو الاسم فيه حروف عربية، فبنسجّل
+// الاسم اللي التطبيق طلبه من الـanchor نفسه ونتحقق منه.
+async function trackDownloadNames(page) {
+    await page.evaluate(() => {
+        window.__downloadNames = [];
+        if (window.__downloadHook) return;
+        window.__downloadHook = true;
+        const original = HTMLAnchorElement.prototype.click;
+        HTMLAnchorElement.prototype.click = function () {
+            if (this.download) window.__downloadNames.push(this.download);
+            return original.call(this);
+        };
+    });
+}
+
+async function lastDownloadName(page) {
+    return page.evaluate(() => (window.__downloadNames || []).slice(-1)[0] || '');
+}
+
+module.exports = { fixtureNow, freezeClock, loadShell, advanceIncomeStep, openReportFilters, trackDownloadNames, lastDownloadName };

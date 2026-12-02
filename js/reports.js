@@ -5402,6 +5402,22 @@ const REPORT_LIVE_DEBOUNCE_MS = 300;
    extended cards keep their «معاينة» step until they are migrated too. */
 const REPORT_LIVE_TABS = ['landlord', 'period', 'cashflow', 'expenses', 'adjustments', 'statement', 'apartments'];
 const reportLiveTimers = new Map();
+const reportLiveRunning = new Set();
+
+function reportLiveDataSignature() {
+    const list = (value) => (Array.isArray(value) ? value : []);
+    const total = (items, field) => items.reduce((sum, item) => sum + (Number(item[field]) || 0), 0);
+    const income = list(state.income);
+    const expenses = list(state.expenses);
+    const adjustments = list(state.adjustments);
+    const residents = list(state.residents);
+    return [
+        income.length, total(income, 'amount'),
+        expenses.length, total(expenses, 'amount'),
+        adjustments.length, total(adjustments, 'amount'),
+        residents.length, total(residents, 'monthlyAmount')
+    ].join('|');
+}
 
 function reportLiveCards() {
     return REPORT_TABS.filter((tab) => REPORT_LIVE_TABS.includes(tab)).map((tab) => {
@@ -5410,7 +5426,7 @@ function reportLiveCards() {
         const generate = panel.querySelector('button[data-action^="generate"]');
         const preview = panel.querySelector('.report-preview');
         if (!generate || !preview) return null;
-        return { tab, panel, generate, preview, action: generate.getAttribute('data-action') || '' };
+        return { tab, panel, generate, preview, action: generate.getAttribute('data-action') || '', dataSignature: '' };
     }).filter(Boolean);
 }
 
@@ -5505,14 +5521,20 @@ function runReportLiveUpdate(card, options) {
     showReportLiveSkeleton(card);
     const run = /** @type {(() => unknown) | null} */ (/** @type {unknown} */ (typeof window[card.action] === 'function' ? window[card.action] : null));
     if (!run) { hideReportLiveSkeleton(card); return Promise.resolve(); }
+    reportLiveRunning.add(card.panel);
     let result;
     try {
         result = run();
     } catch (error) {
+        reportLiveRunning.delete(card.panel);
         hideReportLiveSkeleton(card);
         return Promise.reject(error);
     }
-    return Promise.resolve(result).catch(() => {}).then(() => { hideReportLiveSkeleton(card); });
+    return Promise.resolve(result).catch(() => {}).then(() => {
+        reportLiveRunning.delete(card.panel);
+        card.dataSignature = reportLiveDataSignature();
+        hideReportLiveSkeleton(card);
+    });
 }
 
 function scheduleReportLiveUpdate(card, options) {
@@ -5571,6 +5593,12 @@ function initReportLiveReports() {
         card.generate.setAttribute('aria-hidden', 'true');
         /** @type {HTMLElement} */ (card.generate).tabIndex = -1;
         initReportLiveChips(card);
+        // إعادة توليد يدوية تلغي أي تحديث حي كان في الطابور، فمفيش مؤقّت قديم
+        // يقدر يمسح تقريرًا اتعمل لتوّه.
+        card.generate.addEventListener('click', () => {
+            const queued = reportLiveTimers.get(card.panel);
+            if (queued) { clearTimeout(queued); reportLiveTimers.delete(card.panel); }
+        });
         card.panel.querySelectorAll('.report-toolbar select, .report-toolbar input').forEach((control) => {
             control.addEventListener('change', () => scheduleReportLiveUpdate(card));
         });
@@ -5608,7 +5636,17 @@ function initReportLiveReports() {
         /** @type {any} */ (window).renderAll = function () {
             const rendered = baseRenderAll.apply(this, arguments);
             const visible = [...document.querySelectorAll('[data-report-nav].is-active')][0];
-            if (visible) activateReportLiveCard(visible.getAttribute('data-report-nav'));
+            const tab = visible ? visible.getAttribute('data-report-nav') : '';
+            const card = tab ? reportLiveCards().find((entry) => entry.tab === tab) : null;
+            const reportsOpen = !document.getElementById('tab-reports')?.classList.contains('hidden');
+            // إعادة رسم عادية (تبديل تاب، تحديث غير متعلق) ما تلمسش التقرير؛
+            // لكن لو البيانات نفسها اتغيّرت، التقرير المعروض بقى قديم: نمسح كاش
+            // الموديل ونجدّده بعد نفس الـdebounce. الحارس بيمنع لفّة لا نهائية.
+            if (card && reportsOpen && !reportLiveRunning.has(card.panel)
+                && card.dataSignature !== reportLiveDataSignature()) {
+                if (typeof clearReportModelCache === 'function') clearReportModelCache();
+                scheduleReportLiveUpdate(card);
+            }
             return rendered;
         };
     }
