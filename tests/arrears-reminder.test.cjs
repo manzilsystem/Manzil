@@ -211,3 +211,31 @@ test('a long run with one part-paid month still reads as speech', () => {
     assert.match(decoded, /22 شهر ودفعة جزئية/);
     assert.match(decoded, /3,350/);
 });
+
+test('the reminder text that leaves to residents keeps Latin digits', () => {
+    const stateSource = read('js/state.js');
+    const start = stateSource.indexOf('function formatOverdueDuration(days)');
+    const end = stateSource.indexOf('const MANZIL_THEME_LIST', start);
+    const { formatOverdueDuration, formatOverdueDurationLatin } = vm.runInNewContext(
+        stateSource.slice(start, end) + '\n({ formatOverdueDuration, formatOverdueDurationLatin })',
+        { toArabicDigits: require('./helpers/digits.cjs').toArabicDigits }
+    );
+    // The screen reads Arabic-Indic digits; the WhatsApp text keeps the digits it always had.
+    assert.equal(formatOverdueDuration(5), '٥ أيام');
+    assert.equal(formatOverdueDurationLatin(5), '5 أيام');
+    assert.equal(formatOverdueDurationLatin(14), '14 يومًا');
+    assert.equal(formatOverdueDurationLatin(1), 'يوم واحد');
+    assert.equal(formatOverdueDurationLatin(0), '');
+    assert.doesNotMatch(notices, /duration: [^\n]*[^n]formatOverdueDuration\(/, 'the outgoing template never uses the display formatter');
+    const { api } = loadNotices({
+        formatOverdueDurationLatin,
+        getReminderMessageTemplate: () => 'متأخر {duration} — {amount} ج.م'
+    });
+    const message = api.buildArrearsReminderMessage({
+        resident: { id: 'r1', name: 'أحمد', apartmentNumber: '١', phone: '01027767039' },
+        count: 1, totalDebt: 500, daysOverdue: 45, unpaidMonths: [{ month: 'نوفمبر ٢٠٢٦' }]
+    });
+    const decoded = decodeURIComponent(message.url.split('?text=')[1]);
+    assert.equal(decoded, 'متأخر 45 يومًا — 500 ج.م');
+    assert.doesNotMatch(decoded, /[\u0660-\u0669]/);
+});

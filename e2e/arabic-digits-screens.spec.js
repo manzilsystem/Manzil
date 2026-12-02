@@ -73,3 +73,19 @@ test('the collection wizard counts its steps in Arabic-Indic digits', async ({ p
     });
     expect(progress).toContain('الخطوة ١ من ٣');
 });
+
+test('assistant confirmation cards show Arabic-Indic digits', async ({ page }) => {
+    test.setTimeout(120000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await loadShell(page);
+    await page.waitForFunction(() => typeof window.assistantOperationSuccessHtml === 'function' && typeof getCurrentMonth === 'function');
+    await seedManager(page, await page.evaluate(() => getCurrentMonth()));
+    const rendered = await page.evaluate(() => ({
+        income: assistantOperationSuccessHtml({ type: 'income', resident: { name: 'ساكن أ', apartmentNumber: '4' }, amount: 150, month: 'نوفمبر 2026' }),
+        expense: assistantOperationSuccessHtml({ type: 'expense', title: 'كهرباء', amount: 90, month: 'نوفمبر 2026' }),
+        resident: assistantOperationSuccessHtml({ type: 'resident', name: 'ساكن أ', apartmentNumber: '4', amount: 150 })
+    }));
+    for (const [key, text] of Object.entries(rendered)) {
+        expect(text.replace(RECEIPT_CODE, '').replace(PHONE_RUN, ''), key).not.toMatch(/[0-9]/);
+    }
+});

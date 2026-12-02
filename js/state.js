@@ -767,6 +767,17 @@ function formatOverdueDuration(days) {
     return `${arabic} يومًا`;
 }
 
+/** The same duration for text that leaves the app: a WhatsApp reminder to a resident keeps the
+    Latin digits it was written with, so the message a person receives never changes shape. */
+function formatOverdueDurationLatin(days) {
+    const value = Math.max(0, Math.round(Number(days) || 0));
+    if (value <= 0) return '';
+    if (value === 1) return 'يوم واحد';
+    if (value === 2) return 'يومان';
+    if (value <= 10) return `${value} أيام`;
+    return `${value} يومًا`;
+}
+
 const MANZIL_THEME_LIST = ['dark', 'light'];
 const MANZIL_THEME_NAMES = { dark:'ليلي', light:'نهاري' };
 const MANZIL_THEME_COLORS = { dark:'#0b1020', light:'#f3f6fc' };
