@@ -3459,3 +3459,163 @@ test('a compound name nobody registered asks instead of answering about another 
     assert.match(answer.title, /تقصد مين/);
     assert.doesNotMatch(answer.html, /1,000 ج\.م/, 'no confident number for a person we could not identify');
 });
+
+// ── عم عبده: أسئلة الشغل اليومي (المرحلة ب) ──────────────────────────────────
+// كل سؤال هنا المدير بيسأله كل يوم، والرقم اللي بيرد بيه موجود في الداتا أصلاً.
+test('«مين محتاج تذكير؟» lists the units with arrears instead of saying it did not understand', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('مين محتاج تذكير؟', NOW);
+    assert.equal(answer.id, 'reminder_needed');
+    assert.match(answer.title, /محتاجين تذكير/);
+    assert.match(answer.html, /سارة حسن/, 'the unit with arrears is named');
+    assert.match(answer.html, /كريم سمير/, 'the unit that never paid is named');
+    assert.match(answer.html, /3 من 3/, 'every unit with arrears is counted');
+});
+
+test('«مين الشقق اللي محتاجة تذكير النهارده؟» reaches the same reminder list', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('مين الشقق اللي محتاجة تذكير النهارده؟', NOW);
+    assert.equal(answer.id, 'reminder_needed');
+    assert.match(answer.html, /سارة حسن/);
+});
+
+test('«كام المفروض نحصل الشهر ده؟» answers with the month due, not zero and not the year', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('كام المفروض نحصل الشهر ده؟', NOW);
+    assert.equal(answer.id, 'expected_collection');
+    assert.match(answer.title, /نوفمبر 2026/);
+    assert.match(answer.html, /400 ج\.م/, 'the month due is the three subscriptions');
+    assert.match(answer.html, /150 ج\.م/, 'what was actually collected this month');
+    assert.match(answer.html, /250 ج\.م/, 'what is still missing');
+});
+
+test('«لو كل الناس دفعت هنحصل كام؟» is the same expected collection', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('لو كل الناس دفعت هنحصل كام؟', NOW);
+    assert.equal(answer.id, 'expected_collection');
+    assert.match(answer.html, /400 ج\.م/);
+});
+
+test('«مين آخر واحد دفع؟» names the last payer instead of the month total', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('مين آخر واحد دفع؟', NOW);
+    assert.equal(answer.id, 'last_payment');
+    assert.match(answer.html, /أحمد علي/, 'the 14 November payment is the latest');
+    assert.match(answer.html, /100 ج\.م/);
+    assert.doesNotMatch(answer.html, /إجمالي التحصيل/);
+});
+
+test('«الشقق اللي دفعت بالكامل» lists who settled the month and leaves out partial payers', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('الشقق اللي دفعت بالكامل', NOW);
+    assert.equal(answer.id, 'fully_paid');
+    assert.match(answer.html, /أحمد علي/, 'paid the full 100');
+    assert.doesNotMatch(answer.html, /سارة حسن/, 'paid 50 of 200 so not complete');
+});
+
+test('«كام واحد دفع نقدي وكام تحويل؟» counts the payments by method', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('كام واحد دفع نقدي وكام تحويل؟', NOW);
+    assert.equal(answer.id, 'payment_breakdown');
+    assert.match(answer.html, /نقد/);
+    assert.match(answer.html, /2 دفعة/, 'the two November payments are counted');
+    assert.doesNotMatch(answer.html, /جاوبت على جزء واحد/, 'the whole question is answered here');
+});
+
+test('«مين دفع بالفيزا؟» stays on the payment method answer and says when nobody did', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('مين دفع بالفيزا؟', NOW);
+    assert.equal(answer.id, 'payment_breakdown');
+    assert.match(answer.html, /مفيش دفعات/, 'the seed has no card payments, so it says so');
+});
+
+test('a payment with no method recorded shows up as «غير محدد» instead of disappearing', () => {
+    const { context, api } = createAuditHarness();
+    vm.runInContext(`state.income.push({ id: 'ai4', residentId: 'r3', month: 'نوفمبر 2026', amount: 30, purposeCode: 'subscription', cashAccountCode: 'main', date: '2026-11-09T10:00:00.000Z' });`, context);
+    const answer = api.answerAssistantQuery('كام واحد دفع نقدي وكام تحويل؟', NOW);
+    assert.equal(answer.id, 'payment_breakdown');
+    assert.match(answer.html, /غير محدد/, 'the unlabelled payment is still counted and named');
+    assert.match(answer.html, /30 ج\.م/, 'its amount is not dropped');
+});
+
+test('«المفروض يدخل كام الشهر ده» is the expected collection, not what came in', () => {
+    const { api } = createAuditHarness();
+    for (const phrase of ['المفروض يدخل كام الشهر ده', 'الشهر ده المفروض يدخل كام']) {
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.equal(answer.id, 'expected_collection', `${phrase} -> expected_collection`);
+        assert.match(answer.html, /400 ج\.م/, `${phrase} shows the month due`);
+        assert.match(answer.html, /150 ج\.م/, `${phrase} shows what was collected`);
+    }
+});
+
+test('«كام لسه متبقي الشهر ده» is the same expected collection', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('كام لسه متبقي الشهر ده', NOW);
+    assert.equal(answer.id, 'expected_collection');
+    assert.match(answer.html, /250 ج\.م/);
+});
+
+test('«مين آخر واحد سدّد» is a question, not a payment entry that needs data', () => {
+    const { api } = createAuditHarness();
+    for (const phrase of ['مين آخر واحد سدّد؟', 'مين اخر واحد سدد']) {
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.equal(answer.id, 'last_payment', `${phrase} -> last_payment`);
+        assert.match(answer.html, /أحمد علي/);
+        assert.doesNotMatch(answer.html, /بيانات تحصيل ناقصة/);
+    }
+});
+
+test('«توزيع طرق الدفع» reaches the payment method breakdown by its own name', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('توزيع طرق الدفع', NOW);
+    assert.equal(answer.id, 'payment_breakdown');
+    assert.match(answer.html, /نقد/);
+});
+
+test('a zero amount payment is not counted in the payment count', () => {
+    const { context, api } = createAuditHarness();
+    vm.runInContext(`state.income.push({ id: 'ai0', residentId: 'r3', month: 'نوفمبر 2026', amount: 0, purposeCode: 'subscription', cashAccountCode: 'main', paymentMethod: 'cash', date: '2026-11-11T10:00:00.000Z' });`, context);
+    const answer = api.answerAssistantQuery('توزيع طرق الدفع', NOW);
+    assert.equal(answer.id, 'payment_breakdown');
+    assert.match(answer.html, /عدد الدفعات<\/span><strong>2</, 'the count matches the method rows, not the zero row');
+    assert.match(answer.html, /2 دفعة/);
+});
+
+test('«مين أرن عليه» and «مين أتصل بيه» give the reminder list', () => {
+    const { api } = createAuditHarness();
+    for (const phrase of ['مين أرن عليه؟', 'مين أتصل بيه؟']) {
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.equal(answer.id, 'reminder_needed', `${phrase} -> reminder_needed`);
+        assert.match(answer.html, /سارة حسن/);
+    }
+});
+
+test('«مين عنده إيصال» lists this month receipts with names', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('مين عنده إيصال', NOW);
+    assert.equal(answer.id, 'month_receipts');
+    assert.match(answer.title, /نوفمبر 2026/);
+    assert.match(answer.html, /أحمد علي/);
+    assert.match(answer.html, /150 ج\.م/);
+});
+
+test('«مين متأخر شهرين» filters by number of months, not by the cumulative total', () => {
+    const { api } = createAuditHarness();
+    for (const phrase of ['مين متأخر شهرين؟', 'الشقق اللي عليها أكتر من شهرين']) {
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.equal(answer.id, 'arrears_months', `${phrase} -> arrears_months`);
+        assert.match(answer.title, /2 شهور/);
+        assert.doesNotMatch(answer.html, /مقارنة/, `${phrase} is not a month comparison`);
+    }
+});
+
+test('the receipt count and the payment method count agree when a zero row exists', () => {
+    const { context, api } = createAuditHarness();
+    vm.runInContext(`state.income.push({ id: 'ai0', residentId: 'r3', month: 'نوفمبر 2026', amount: 0, purposeCode: 'subscription', cashAccountCode: 'main', paymentMethod: 'cash', date: '2026-11-11T10:00:00.000Z' });`, context);
+    const receipts = api.answerAssistantQuery('ايصالات الشهر ده', NOW);
+    const methods = api.answerAssistantQuery('توزيع طرق الدفع', NOW);
+    assert.equal(receipts.id, 'income');
+    assert.equal(methods.id, 'payment_breakdown');
+    assert.match(receipts.html, /عدد الدفعات<\/span><strong>2</, 'a zero amount row is not a payment');
+    assert.match(methods.html, /عدد الدفعات<\/span><strong>2</);
+});
