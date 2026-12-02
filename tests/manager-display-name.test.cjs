@@ -64,5 +64,6 @@ test('the owner card shows the real name, else «مدير العمارة», neve
 test('every save path stores through storableManagerName and the owner card uses the owner helper', () => {
     assert.match(read('js/supabase.js'), /manager_name: \(typeof storableManagerName/);
     assert.match(read('js/settings.js'), /state\.managerName = typeof storableManagerName === 'function' \? storableManagerName\(/);
-    assert.match(read('js/access.js'), /esc\(ownerFacingManagerName\(\)\)/);
+    assert.match(read('js/access.js'), /const managerLabel = typeof ownerFacingManagerName === 'function'\s*\? ownerFacingManagerName\(\)/);
+    assert.match(read('js/access.js'), /esc\(managerLabel\)/);
 });

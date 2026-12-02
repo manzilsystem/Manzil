@@ -54,7 +54,8 @@ test('sign-in refreshes and sign-out releases the device subscription', () => {
 
 test('notification surfaces include the push control', () => {
     const access = read('js/access.js');
-    assert.equal((access.match(/pushControlHtml\(\)/g) || []).length, 2);
+    assert.equal((access.match(/pushControlHtml\(\)/g) || []).length, 1, 'the manager menu keeps the push control');
+    assert.equal((access.match(/pushSwitchHtml\(\)/g) || []).length, 1, 'the owner portal strip carries the push switch');
 });
 
 test('push_subscriptions migration is owner-scoped, RLS-protected and https-only', () => {

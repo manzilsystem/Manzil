@@ -42,12 +42,13 @@ test('owner payment methods show filled-in wallet details', async ({ page }) => 
 
 test('owner sees a helpful line when no payment method has details', async ({ page }) => {
     await renderOwner(page, { cash: { enabled: false }, wallet: { enabled: false }, instapay: { enabled: false }, bank_transfer: { enabled: false } });
-    await expect(page.getByText('لم تُسجَّل بيانات السداد بعد')).toBeVisible();
+    await expect(page.getByText('لم يضف المدير طرق الدفع بعد')).toBeVisible();
 });
 
 test('the arrears total stays on one line at phone width', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await renderOwner(page, { cash: { enabled: true } });
-    const box = await page.locator('#ownerPortal section[aria-label="ملخص حساب الشقة"] > div.app-input strong').boundingBox();
-    expect(box.height).toBeLessThan(26);
+    const figure = page.locator('#ownerPortal .ow-figures > div', { hasText: 'متأخرات سابقة' }).locator('dd').first();
+    const box = await figure.boundingBox();
+    expect(box.height).toBeLessThan(30);
 });

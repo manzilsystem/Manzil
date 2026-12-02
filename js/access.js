@@ -818,55 +818,65 @@ function renderOwnerPortal() {
             // A method the manager enabled but never filled in has nothing to
             // show the owner, so it is left out instead of an empty card.
             if (!details.length) return '';
-            return `<div class="app-input border rounded-2xl p-3 space-y-1">
-                <p class="text-sm font-bold">${esc(label)}</p>
-                ${details.map(item => `<p class="text-xs text-slate-400 break-words">${esc(item)}</p>`).join('')}
+            return `<div class="ow-pm">
+                <p class="ow-pm-name">${esc(label)}</p>
+                ${details.map(item => `<p class="ow-pm-line">${esc(item)}</p>`).join('')}
             </div>`;
         }).join('');
     const paymentInstructionsHtml = paymentInstructions
-        || '<p class="text-xs text-slate-500 sm:col-span-2">لم تُسجَّل بيانات السداد بعد. تواصل مع المدير لمعرفة طريقة الدفع.</p>';
+        || '<p class="ow-muted ow-pm-empty">لم يضف المدير طرق الدفع بعد. اسأله كيف تدفع.</p>';
     const subscriptionDueDay = Math.min(28, Math.max(1, Number(state.subscriptionDueDay) || 1));
     const subscriptionGraceDays = Math.min(31, Math.max(0, Number(state.subscriptionGraceDays) || 0));
     const ownerReceipts = groupOwnerPaymentsIntoReceipts(resident.id);
-    const ownerReceiptRows = ownerReceipts.length ? ownerReceipts.map(receipt => {
+    const renderReceiptRow = receipt => {
         const allocationRows = receipt.payments.map(payment => `
-            <div class="flex items-center justify-between gap-3 py-2 border-b border-slate-700/40 last:border-0">
-                <span class="text-xs min-w-0">
-                    <span class="block">${esc(ownerPaymentPurposeLabel(payment))} · ${esc(displayMonth(payment.month || '—'))}</span>
-                    <span class="block text-xs text-slate-500 mt-0.5">${esc(ownerPaymentCashLabel(payment) || '—')}</span>
+            <div class="ow-alloc">
+                <span class="ow-alloc-what">
+                    <span>${esc(ownerPaymentPurposeLabel(payment))} · ${esc(displayMonth(payment.month || '—'))}</span>
+                    <span class="ow-muted">${esc(ownerPaymentCashLabel(payment) || '—')}</span>
                 </span>
-                <strong class="text-xs text-emerald-400 shrink-0">${fmtNum(payment.amount)} ج.م</strong>
+                <strong class="ow-money">${fmtNum(payment.amount)} ج.م</strong>
             </div>`).join('');
         return `
-            <details class="app-input border rounded-2xl p-3">
-                <summary class="cursor-pointer list-none flex items-center justify-between gap-3">
-                    <span class="min-w-0">
-                        <strong class="block text-xs">إيصال رقم ${esc(receiptDisplayRef(receipt))}</strong>
-                        <span class="block text-xs text-slate-500 mt-1">${esc(ownerPortalDate(receipt.date) || '—')} · ${esc(getIncomePaymentMethodLabel(receipt.paymentMethod))}</span>
-                        <span class="block text-xs text-slate-500 mt-0.5">${esc(ownerReceiptMonthsLabel(receipt))}</span>
+            <details class="ow-rcpt">
+                <summary>
+                    <span class="ow-rcpt-main">
+                        <strong>إيصال رقم ${esc(receiptDisplayRef(receipt))}</strong>
+                        <span class="ow-muted">${esc(ownerPortalDate(receipt.date) || '—')} · ${esc(getIncomePaymentMethodLabel(receipt.paymentMethod))}</span>
+                        <span class="ow-muted">${esc(ownerReceiptMonthsLabel(receipt))}</span>
                     </span>
-                    <strong class="text-sm font-black text-emerald-400 shrink-0">${fmtNum(receipt.totalAmount)} ج.م</strong>
+                    <strong class="ow-rcpt-amount">${fmtNum(receipt.totalAmount)} ج.م</strong>
                 </summary>
-                <div class="mt-3 pt-3 border-t border-slate-700/50 space-y-3">
-                    <div class="grid grid-cols-2 gap-2 text-xs">
-                        <div><span class="text-slate-500">العمارة</span><p class="font-bold mt-1">${esc(state.buildingName || '—')}</p></div>
-                        <div><span class="text-slate-500">الشقة</span><p class="font-bold mt-1">${esc(resident.apartmentNumber ? toArabicDigits(resident.apartmentNumber) : '—')}</p></div>
-                        <div><span class="text-slate-500">صاحب الإيصال</span><p class="font-bold mt-1">${esc(resident.name || '—')}</p></div>
-                        <div><span class="text-slate-500">طريقة الدفع</span><p class="font-bold mt-1">${esc(getIncomePaymentMethodLabel(receipt.paymentMethod))}</p></div>
-                        <div><span class="text-slate-500">الغرض</span><p class="font-bold mt-1">${esc(receipt.purposeSummary)}</p></div>
-                        <div><span class="text-slate-500">الصندوق</span><p class="font-bold mt-1">${esc(receipt.cashboxSummary || '—')}</p></div>
-                        <div><span class="text-slate-500">تاريخ الاستلام</span><p class="font-bold mt-1">${esc(ownerPortalDate(receipt.date) || '—')}</p></div>
-                        <div><span class="text-slate-500">المبلغ المستلم</span><p class="font-black text-emerald-400 mt-1">${fmtNum(receipt.totalAmount)} ج.م</p></div>
-                    </div>
-                    <div class="rounded-xl border border-slate-700/40 px-3">
-                        <p class="text-xs font-bold text-slate-400 pt-2">تفاصيل توزيع المبلغ</p>
+                <div class="ow-rcpt-body">
+                    <dl class="ow-facts">
+                        <div><dt>العمارة</dt><dd>${esc(state.buildingName || '—')}</dd></div>
+                        <div><dt>الشقة</dt><dd>${esc(resident.apartmentNumber ? toArabicDigits(resident.apartmentNumber) : '—')}</dd></div>
+                        <div><dt>صاحب الإيصال</dt><dd>${esc(resident.name || '—')}</dd></div>
+                        <div><dt>طريقة الدفع</dt><dd>${esc(getIncomePaymentMethodLabel(receipt.paymentMethod))}</dd></div>
+                        <div><dt>الغرض</dt><dd>${esc(receipt.purposeSummary)}</dd></div>
+                        <div><dt>الصندوق</dt><dd>${esc(receipt.cashboxSummary || '—')}</dd></div>
+                        <div><dt>تاريخ الاستلام</dt><dd>${esc(ownerPortalDate(receipt.date) || '—')}</dd></div>
+                        <div><dt>المبلغ المستلم</dt><dd class="ow-money">${fmtNum(receipt.totalAmount)} ج.م</dd></div>
+                    </dl>
+                    <div class="ow-allocs">
+                        <p class="ow-muted ow-allocs-title">تفاصيل توزيع المبلغ</p>
                         ${allocationRows}
                     </div>
-                    <p class="text-xs text-slate-500">${esc(typeof getReceiptThankYouMessage === 'function' ? getReceiptThankYouMessage() : 'تم تسجيل عملية السداد بنجاح.')}</p>
-                    <button type="button" data-on="click" data-action="printOwnerReceipt" data-args='${esc(JSON.stringify([String(receipt.id)]))}' class="w-full min-h-11 border border-indigo-500/30 text-indigo-300 rounded-xl px-3 py-2.5 text-xs font-bold"><i class="fa-solid fa-print ml-1"></i> طباعة الإيصال / حفظ PDF</button>
+                    <p class="ow-muted">${esc(typeof getReceiptThankYouMessage === 'function' ? getReceiptThankYouMessage() : 'تم تسجيل عملية السداد بنجاح.')}</p>
+                    <button type="button" data-on="click" data-action="printOwnerReceipt" data-args='${esc(JSON.stringify([String(receipt.id)]))}' class="ow-btn ow-btn-quiet"><i class="fa-solid fa-print" aria-hidden="true"></i> اطبع الإيصال أو احفظه PDF</button>
                 </div>
             </details>`;
-    }).join('') : '<p class="text-xs text-slate-500 text-center py-3">لا توجد إيصالات مسجلة لهذا الحساب حتى الآن.</p>';
+    };
+    const OWNER_RECEIPTS_SHOWN = 4;
+    const ownerReceiptRows = ownerReceipts.length
+        ? ownerReceipts.slice(0, OWNER_RECEIPTS_SHOWN).map(renderReceiptRow).join('')
+            + (ownerReceipts.length > OWNER_RECEIPTS_SHOWN ? `
+        <details class="ow-more">
+            <summary>عرض كل الإيصالات (${fmtNum(ownerReceipts.length)})</summary>
+            <div class="ow-rcpt-list">${ownerReceipts.slice(OWNER_RECEIPTS_SHOWN).map(renderReceiptRow).join('')}</div>
+        </details>` : '')
+        : '<p class="ow-muted ow-empty">لم تُسجَّل أي دفعة باسم شقتك بعد.</p>';
+    const ownerReceiptsTotal = ownerReceipts.reduce((sum, receipt) => sum + Math.round((Number(receipt.totalAmount) || 0) * 100), 0) / 100;
     const ownerArrears = Array.isArray(debt.unpaidMonthDetails) && debt.unpaidMonthDetails.length
         ? debt.unpaidMonthDetails.map(item => ({ month: item.month, amount: item.amount, daysOverdue: item.daysOverdue || 0 }))
         : (debt.unpaidMonths || []).map(unpaidMonth => ({
@@ -874,130 +884,227 @@ function renderOwnerPortal() {
             amount: getMonthOutstanding(resident, unpaidMonth),
             daysOverdue: getSubscriptionOverdueDays(unpaidMonth)
         }));
-    const ownerArrearsHtml = ownerArrears.length
-        ? `<details class="app-input border rounded-2xl p-3">
-            <summary class="cursor-pointer list-none flex items-center justify-between gap-3">
-                <span class="text-xs font-bold">تفصيل الشهور المتأخرة</span>
-                <span class="text-xs text-indigo-300">عرض التفاصيل</span>
-            </summary>
-            <div class="mt-2 pt-2 border-t border-slate-700/40">
-                ${ownerArrears.slice(0, 12).map(item => `
-                    <div class="flex justify-between gap-3 py-2 border-b border-slate-700/40 last:border-0">
-                        <span class="text-xs">${esc(displayMonth(item.month))}${item.daysOverdue ? ` <span class="text-xs text-slate-500">· متأخر ${esc(formatOverdueDuration(item.daysOverdue))}</span>` : ''}</span>
-                        <strong class="text-xs text-rose-400">${fmtNum(item.amount)} ج.م</strong>
+    // «متأخرات سابقة» counts months before the current one only: the current month
+    // has its own line in the card, so the two figures never overlap.
+    const currentMonthKey = typeof monthLabelToKey === 'function' ? monthLabelToKey(month) : '';
+    const previousArrearsMonths = ownerArrears.filter(item => {
+        const key = typeof monthLabelToKey === 'function' ? monthLabelToKey(item.month) : '';
+        return Boolean(key && currentMonthKey && key < currentMonthKey);
+    });
+    const previousArrears = previousArrearsMonths.reduce((sum, item) => sum + Math.round((Number(item.amount) || 0) * 100), 0) / 100;
+    const previousArrearsCount = previousArrearsMonths.length;
+    const previousArrearsCountLabel = ownerCountLabel(previousArrearsCount, {
+        one: 'شهر واحد', two: 'شهران', few: 'شهور', many: 'شهرًا'
+    });
+    const previousArrearsDays = previousArrearsMonths.reduce((max, item) => Math.max(max, Number(item.daysOverdue) || 0), 0);
+    const ownerArrearsHtml = previousArrearsMonths.length
+        ? `<details class="ow-fold">
+            <summary><span>الشهور المتأخرة</span><span class="ow-fold-note">${previousArrearsCountLabel}</span></summary>
+            <div class="ow-fold-body">
+                ${previousArrearsMonths.slice(0, 12).map(item => `
+                    <div class="ow-line">
+                        <span>${esc(displayMonth(item.month))}${item.daysOverdue ? ` <span class="ow-muted">· متأخر ${esc(formatOverdueDuration(item.daysOverdue))}</span>` : ''}</span>
+                        <strong class="ow-owed">${fmtNum(item.amount)} ج.م</strong>
                     </div>`).join('')}
-                ${ownerArrears.length > 12 ? `<p class="text-xs text-slate-500 pt-2">تم عرض أقدم 12 شهرًا من أصل ${fmtNum(ownerArrears.length)} شهرًا.</p>` : ''}
+                ${previousArrearsMonths.length > 12 ? `<p class="ow-muted">تم عرض أقدم 12 شهرًا من أصل ${fmtNum(previousArrearsMonths.length)} شهرًا.</p>` : ''}
             </div>
         </details>`
         // The summary row above already shows a zero total, so a second
         // "no arrears" line would only repeat it.
         : '';
-    const ownerArrearsCount = ownerCountLabel(debt.count, {
-        one: 'شهر واحد', two: 'شهران', few: 'شهور', many: 'شهرًا'
-    });
     const managerPhone = String(state.managerPhone || '').trim();
     const managerPhoneTel = managerPhone.replace(/[^0-9+]/g, '');
+    const managerLabel = typeof ownerFacingManagerName === 'function'
+        ? ownerFacingManagerName()
+        : (String(state.managerName || '').trim() || 'مدير العمارة');
     const managerContact = managerPhoneTel
-        ? `<div class="border-t border-slate-700/40 pt-3 flex items-center justify-between gap-3">
-            <div class="min-w-0"><p class="text-xs text-slate-500">مدير العمارة</p><p class="text-sm font-bold mt-0.5 break-words">${esc(ownerFacingManagerName())}</p><p class="text-xs text-slate-500 mt-0.5" dir="ltr">${esc(managerPhone)}</p></div>
-            <div class="flex gap-2 shrink-0">
-                <a href="tel:${esc(managerPhoneTel)}" class="inline-flex items-center justify-center min-h-11 px-3 rounded-xl border border-slate-600 text-xs font-bold"><i class="fa-solid fa-phone ml-1" aria-hidden="true"></i> اتصال</a>
-                <button type="button" data-on="click" data-action="contactOwnerManager" class="min-h-11 px-3 rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i> واتساب</button>
+        ? `<div class="ow-manager">
+            <div class="ow-manager-who"><span class="ow-manager-initial" aria-hidden="true">${esc(String(managerLabel).trim().charAt(0) || 'م')}</span><div><p class="ow-manager-name">${esc(managerLabel)}</p><p class="ow-muted" dir="ltr">${esc(managerPhone)}</p></div></div>
+            <div class="ow-manager-actions">
+                <a href="tel:${esc(managerPhoneTel)}" class="ow-btn ow-btn-quiet"><i class="fa-solid fa-phone" aria-hidden="true"></i> اتصل بالمدير</a>
+                <button type="button" data-on="click" data-action="contactOwnerManager" class="ow-btn ow-btn-wa"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> راسله واتساب</button>
+
             </div>
         </div>`
-        : '<p class="border-t border-slate-700/40 pt-3 text-xs text-slate-500">رقم تواصل المدير غير مسجل. اطلب من الإدارة تحديث رقم الهاتف في بيانات العمارة.</p>';
-    const notices = state.notices.length ? state.notices.slice().reverse().map(notice => `
-        <article class="app-input border rounded-2xl p-3">
-            <p class="text-xs leading-relaxed whitespace-pre-line">${esc(notice.text)}</p>
-            <p class="text-xs text-slate-500 mt-2">${ownerPortalDate(notice.date)}</p>
-        </article>`).join('') : '<p class="text-xs text-slate-500 text-center py-3">لا توجد إعلانات حالياً.</p>';
+        : '<p class="ow-muted">لم يسجّل المدير رقم هاتف بعد. اطلب منه إضافته من بيانات العمارة.</p>';
+    const noticeList = state.notices.slice().reverse();
+    const notices = noticeList.length ? noticeList.map(notice => `
+        <article class="ow-note">
+            <p>${esc(notice.text)}</p>
+            <time class="ow-muted">${ownerPortalDate(notice.date)}</time>
+        </article>`).join('') : '<p class="ow-muted ow-empty">لا إعلانات من المدير حاليًا.</p>';
     const ownerNotifications = Array.isArray(state.ownerNotifications) ? state.ownerNotifications : [];
     const unreadNotifications = ownerNotifications.filter(notification => !notification.readAt);
     const renderOwnerNotificationRow = notification => `
-        <article class="app-input border rounded-2xl p-3 space-y-2 ${notification.readAt ? 'owner-notification-read' : ''}">
-            <div class="flex items-start justify-between gap-3">
-                <p class="text-xs font-bold">${esc(toArabicDigits(notification.title))}</p>
-                ${notification.readAt ? '<span class="text-xs text-slate-500">مقروء</span>' : '<span class="text-xs text-indigo-300 font-bold">جديد</span>'}
+        <article class="ow-notif ${notification.readAt ? 'owner-notification-read' : ''}">
+            <div class="ow-notif-head">
+                <p class="ow-notif-title">${esc(toArabicDigits(notification.title))}</p>
+                ${notification.readAt ? '<span class="ow-muted">مقروء</span>' : '<span class="ow-new">جديد</span>'}
             </div>
-            <p class="text-xs leading-relaxed whitespace-pre-line">${esc(toArabicDigits(notification.body))}</p>
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-xs text-slate-500">${ownerPortalDate(notification.createdAt)}</span>
-                ${notification.readAt ? '' : `<button type="button" data-on="click" data-action="markOwnerNotificationRead" data-args='${esc(JSON.stringify([String(notification.id)]))}' class="owner-notice-btn min-h-11">تحديد كمقروء</button>`}
+            <p class="ow-notif-body">${esc(toArabicDigits(notification.body))}</p>
+            <div class="ow-notif-foot">
+                <span class="ow-muted">${ownerPortalDate(notification.createdAt)}</span>
+                ${notification.readAt ? '' : `<button type="button" data-on="click" data-action="markOwnerNotificationRead" data-args='${esc(JSON.stringify([String(notification.id)]))}' class="owner-notice-btn min-h-11">اعتبره مقروءًا</button>`}
             </div>
         </article>`;
     const readOwnerNotifications = ownerNotifications.filter(notification => notification.readAt);
     const notificationRows = ownerNotifications.length
         ? (unreadNotifications.length
             ? unreadNotifications.map(renderOwnerNotificationRow).join('')
-            : '<p class="text-xs text-slate-500 text-center py-3">لا توجد إشعارات جديدة.</p>')
+            : '<p class="ow-muted ow-empty">لا توجد إشعارات جديدة.</p>')
             + (readOwnerNotifications.length ? `
-        <details class="owner-notifications-earlier">
-            <summary class="text-xs text-slate-400 font-bold min-h-11 flex items-center cursor-pointer">إشعارات سابقة (${fmtNum(readOwnerNotifications.length)})</summary>
-            <div class="space-y-2 pt-2">${readOwnerNotifications.map(renderOwnerNotificationRow).join('')}</div>
+        <details class="owner-notifications-earlier ow-more">
+            <summary>إشعارات سابقة (${fmtNum(readOwnerNotifications.length)})</summary>
+            <div class="ow-rcpt-list">${readOwnerNotifications.map(renderOwnerNotificationRow).join('')}</div>
         </details>` : '')
-        : '<p class="text-xs text-slate-500 text-center py-3">لا توجد إشعارات حتى الآن.</p>';
+        : '<p class="ow-muted ow-empty">لا توجد إشعارات حتى الآن.</p>';
+    const unreadSummary = ownerCountLabel(unreadNotifications.length, { zero: ownerNotifications.length ? 'كل الإشعارات مقروءة' : 'لا توجد إشعارات بعد', one: 'إشعار واحد غير مقروء', two: 'إشعاران غير مقروءان', few: 'إشعارات غير مقروءة', many: 'إشعار غير مقروء' });
+
+    // Month figures. The ring shows how much of this month's subscription is
+    // covered; the remaining amount stays the loudest number on the page.
+    const monthShare = dueThisMonth > 0 ? Math.min(1, Math.max(0, paidThisMonth / dueThisMonth)) : (remainingThisMonth > 0 ? 0 : 1);
+    const RING_LENGTH = 590.6;
+    const ringDash = (monthShare * RING_LENGTH).toFixed(1);
+    const monthPercent = Math.round(monthShare * 100);
+    const reportAmount = remainingThisMonth > 0 ? remainingThisMonth : (debt.totalDebt > 0 ? debt.totalDebt : 0);
+    const owesSomething = remainingThisMonth > 0 || debt.totalDebt > 0;
+    const sectionOpen = key => typeof isOwnerSectionOpen === 'function' && isOwnerSectionOpen(key);
+    const sectionHead = (key, id, title, summary) => `<h3 class="ow-sec-title"><button type="button" class="ow-sec-btn" id="${id}" aria-expanded="${sectionOpen(key)}" aria-controls="ow-panel-${key}" data-on="click" data-action="toggleOwnerSection" data-args='["${key}"]'><span class="ow-sec-name">${title}</span><span class="ow-sec-sum">${summary}</span><span class="ow-sec-arrow" aria-hidden="true"></span></button></h3>`;
+    const panelAttrs = key => `id="ow-panel-${key}" class="ow-panel${sectionOpen(key) ? '' : ' is-closed'}"`;
+    const installHtml = typeof installChipHtml === 'function' ? installChipHtml() : '';
+    const switchHtml = typeof pushSwitchHtml === 'function' ? pushSwitchHtml() : '';
 
     renderOwnerNotificationsBell();
     portal.innerHTML = `
-        <div class="owner-portal-hero app-card border rounded-3xl p-4 sm:p-5 space-y-3">
-            <div class="space-y-1">
-                <p class="text-xs font-bold text-indigo-400">بوابة المالك • قراءة فقط</p>
-                <h2 id="ownerPortalTitle" class="text-xl font-black">أهلاً ${esc(resident.name)}</h2>
-                <p class="text-xs text-slate-400">${[resident.apartmentNumber ? 'الشقة ' + toArabicDigits(resident.apartmentNumber) : '', state.buildingName || ''].filter(Boolean).map(esc).join(' • ')}</p>
-            </div>
-            ${managerContact}
-        </div>
-        <section class="app-card border rounded-3xl p-4 sm:p-5 space-y-3" aria-label="ملخص حساب الشقة">
-            <div><h3 class="font-black text-base">ملخص ${esc(displayMonth(month))}</h3><p class="text-xs text-slate-500 mt-1">اشتراكك الشهري ${fmtNum(dueThisMonth)} ج.م</p></div>
-            <div class="grid grid-cols-2 gap-3 text-center">
-                <div class="app-input border rounded-2xl p-3"><p class="text-xs text-slate-500">المدفوع هذا الشهر</p><p class="text-lg font-black text-emerald-400 mt-1">${fmtNum(paidThisMonth)} ج.م</p>${priorThisMonth > 0 ? `<p class="text-xs text-slate-500 mt-1">منه تسوية رصيد سابق ${fmtNum(priorThisMonth)} ج.م</p>` : ''}</div>
-                <div class="app-input border rounded-2xl p-3"><p class="text-xs text-slate-500">المتبقي لهذا الشهر</p><p class="text-lg font-black ${remainingThisMonth ? 'text-rose-400' : 'text-emerald-400'} mt-1">${fmtNum(remainingThisMonth)} ج.م</p><p class="text-xs text-slate-500">${remainingThisMonth ? 'لسه ما اتدفعش' : 'تم السداد'}</p></div>
-            </div>
-            <div class="app-input border rounded-2xl p-3 flex items-center justify-between gap-3"><span class="min-w-0"><span class="block text-xs font-bold">إجمالي متأخرات حسابك</span>${ownerArrearsCount ? `<span class="block text-xs text-slate-500 mt-0.5">${ownerArrearsCount}${debt.daysOverdue ? ` · متأخر ${esc(formatOverdueDuration(debt.daysOverdue))}` : ''}</span>` : ''}</span><strong class="text-base whitespace-nowrap shrink-0 ${debt.totalDebt ? 'text-rose-400' : 'text-emerald-400'}">${fmtNum(debt.totalDebt)} ج.م</strong></div>
-            ${ownerArrearsHtml}
-        </section>
-        <section class="app-card border rounded-3xl p-4 sm:p-5 space-y-3" aria-labelledby="ownerReceiptsTitle">
+        <header class="ow-head">
             <div>
-                <h3 id="ownerReceiptsTitle" class="font-black text-base">إيصالات السداد</h3>
-                <p class="text-xs text-slate-500 mt-1">${ownerCountLabel(ownerReceipts.length, { zero: 'لا توجد إيصالات بعد', one: 'إيصال واحد مسجل لحساب شقتك', two: 'إيصالان مسجلان لحساب شقتك', few: 'إيصالات مسجلة لحساب شقتك', many: 'إيصال مسجل لحساب شقتك' })}</p>
+                <h2 id="ownerPortalTitle" class="ow-greeting">أهلاً ${esc(resident.name)}</h2>
+                <p class="ow-where">${[resident.apartmentNumber ? 'الشقة ' + toArabicDigits(resident.apartmentNumber) : '', state.buildingName || ''].filter(Boolean).map(esc).join(' • ')}</p>
             </div>
-            <div class="space-y-2">${ownerReceiptRows}</div>
-        </section>
-        <section class="app-card border rounded-3xl p-4 sm:p-5 space-y-3" aria-labelledby="ownerNotificationsTitle">
-            <div class="flex items-center justify-between gap-3">
-                <div>
-                    <h3 id="ownerNotificationsTitle" class="font-black text-base">إشعارات حسابك</h3>
-                    <p class="text-xs text-slate-500 mt-1">${ownerCountLabel(unreadNotifications.length, { zero: ownerNotifications.length ? 'كل الإشعارات مقروءة' : 'لا توجد إشعارات بعد', one: 'إشعار واحد غير مقروء', two: 'إشعاران غير مقروءان', few: 'إشعارات غير مقروءة', many: 'إشعار غير مقروء' })}</p>
+            <p class="ow-readonly">حسابك كمالك (للاطلاع فقط)</p>
+        </header>
+        <section class="ow-strip${sectionOpen('notifs') ? ' is-open' : ''}" data-sec="notifs" aria-labelledby="ownerNotificationsTitle">
+            <div class="ow-strip-row">
+                <h3 id="ownerNotificationsTitle" class="ow-strip-title">الإشعارات</h3>
+                <button type="button" class="ow-strip-count${unreadNotifications.length ? ' has-unread' : ''}" aria-expanded="${sectionOpen('notifs')}" aria-controls="ow-panel-notifs" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'>${unreadSummary}</button>
+                ${switchHtml}
+                ${installHtml}
+            </div>
+            <button type="button" class="ow-scrim" tabindex="-1" aria-hidden="true" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'></button>
+            <div id="ow-panel-notifs" class="ow-sheet${sectionOpen('notifs') ? '' : ' is-closed'}">
+                <div class="ow-sheet-head">
+                    <p class="ow-sheet-title">إشعارات حسابك</p>
+                    ${unreadNotifications.length ? '<button type="button" data-on="click" data-action="markAllOwnerNotificationsRead" class="owner-notice-btn min-h-11">اعتبر الكل مقروءًا</button>' : ''}
+                    <button type="button" class="ow-sheet-close" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'>إغلاق</button>
                 </div>
-                ${unreadNotifications.length ? '<button type="button" data-on="click" data-action="markAllOwnerNotificationsRead" class="owner-notice-btn min-h-11">قراءة الكل</button>' : ''}
+                <div class="ow-sheet-body">${notificationRows}</div>
             </div>
-            ${typeof installCardHtml === 'function' ? installCardHtml() : ''}
-            ${typeof pushControlHtml === 'function' ? pushControlHtml() : ''}
-            <div class="space-y-2">${notificationRows}</div>
         </section>
-        <section class="app-card border rounded-3xl p-4 sm:p-5 space-y-3" aria-labelledby="ownerPaymentMethodsTitle">
-            <div>
-                <h3 id="ownerPaymentMethodsTitle" class="font-black text-base">طرق سداد الاشتراك</h3>
-                <p class="text-xs text-slate-500 mt-1">موعد الاستحقاق يوم ${toArabicDigits(subscriptionDueDay)} من كل شهر · ${subscriptionGraceDays ? `فترة السماح ${esc(formatOverdueDuration(subscriptionGraceDays))}` : 'بدون فترة سماح'}</p>
-            </div>
-            <details class="owner-payment-methods"${debt.totalDebt > 0 || remainingThisMonth > 0 ? ' open' : ''}>
-                <summary class="cursor-pointer list-none flex items-center justify-between gap-3 min-h-11 text-xs font-bold text-indigo-300"><span>طرق الدفع المتاحة</span><i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i></summary>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 pt-2">${paymentInstructionsHtml}</div>
-            </details>
-            ${managerPhoneTel ? `<button type="button" data-on="click" data-action="reportOwnerPaymentFromButton" data-pass="element" data-amount="${esc(String(remainingThisMonth > 0 ? remainingThisMonth : (debt.totalDebt > 0 ? debt.totalDebt : 0)))}" data-month="${esc(remainingThisMonth > 0 ? month : (debt.totalDebt > 0 ? '' : month))}" data-arrears="${esc(remainingThisMonth > 0 ? '' : (debt.totalDebt > 0 ? (debt.unpaidMonths || []).join('|') : ''))}" class="w-full min-h-11 bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 rounded-xl px-3 py-2.5 text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i> بلّغ عن دفعة للمدير</button>` : ''}
-        </section>
-        <section class="app-card border rounded-3xl p-4 sm:p-5 space-y-3" aria-labelledby="ownerNoticesTitle">
-            <h3 id="ownerNoticesTitle" class="font-black text-base">إعلانات العمارة</h3>
-            ${notices}
-        </section>
-        <p class="text-center text-xs text-slate-500">هذه الصفحة تعرض بيانات حساب شقتك فقط. للاعتراض أو الاستفسار، تواصل مع المدير.</p>`;
+        <div class="ow-layout">
+            <section class="ow-month" aria-label="ملخص حساب الشقة">
+                <div class="ow-month-head">
+                    <h3 class="ow-month-title">حسابك عن <b>${esc(displayMonth(month))}</b></h3>
+                    <span class="ow-state ${remainingThisMonth ? 'is-due' : (debt.totalDebt ? 'is-arrears' : 'is-paid')}">${remainingThisMonth ? 'باقي عليك مبلغ' : (debt.totalDebt ? 'الشهر الحالي مسدد، وعليك متأخرات سابقة' : 'تم السداد')}</span>
+                </div>
+                <div class="ow-ring-wrap">
+                    <div class="ow-ring" role="img" aria-label="${esc(`دفعت ${monthPercent}٪ من اشتراك الشهر`.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]))}">
+                        <svg viewBox="0 0 220 220" aria-hidden="true" focusable="false">
+                            <circle class="ow-ring-ticks" cx="110" cy="110" r="104"></circle>
+                            <circle class="ow-ring-track" cx="110" cy="110" r="94"></circle>
+                            <circle class="ow-ring-fill" cx="110" cy="110" r="94" stroke-dasharray="${ringDash} ${RING_LENGTH}" transform="rotate(-90 110 110)"></circle>
+                        </svg>
+                        <div class="ow-ring-center">
+                            <span class="ow-ring-label">المطلوب سداده الآن</span>
+                            <strong class="ow-ring-number ${!remainingThisMonth && !debt.totalDebt ? 'is-clear' : ''}">${fmtNum(remainingThisMonth)}</strong>
+                            <span class="ow-ring-unit">ج.م</span>
+                        </div>
+                    </div>
+                    <p class="ow-ring-caption">${!remainingThisMonth && !debt.totalDebt ? 'تم السداد · ' : ''}دفعت ${toArabicDigits(monthPercent)}٪ من اشتراك الشهر</p>
+                </div>
+                <dl class="ow-figures">
+                    <div><dt>ما دفعته</dt><dd class="ow-money">${fmtNum(paidThisMonth)} <small>ج.م</small></dd>${priorThisMonth > 0 ? `<dd class="ow-figure-note">منه تسوية رصيد سابق ${fmtNum(priorThisMonth)} ج.م</dd>` : ''}</div>
+                    <div><dt>اشتراك الشهر</dt><dd>${fmtNum(dueThisMonth)} <small>ج.م</small></dd></div>
+                    <div><dt>متأخرات سابقة</dt><dd class="${previousArrears ? 'ow-owed' : 'ow-money'}">${fmtNum(previousArrears)} <small>ج.م</small></dd>${previousArrears ? `<dd class="ow-figure-note">${previousArrearsCountLabel}${previousArrearsDays ? ` · متأخر ${esc(formatOverdueDuration(previousArrearsDays))}` : ''}</dd>` : ''}</div>
+                </dl>
+                ${managerPhoneTel ? `<div class="ow-cta">
+                    <button type="button" data-on="click" data-action="reportOwnerPaymentFromButton" data-pass="element" data-amount="${esc(String(reportAmount))}" data-month="${esc(remainingThisMonth > 0 ? month : (debt.totalDebt > 0 ? '' : month))}" data-arrears="${esc(remainingThisMonth > 0 ? '' : (debt.totalDebt > 0 ? (debt.unpaidMonths || []).join('|') : ''))}" class="ow-btn ow-btn-main"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> بلّغ المدير بدفعة دفعتها</button>
+                    <p class="ow-muted">هيفتح واتساب برسالة جاهزة ترسلها للمدير بعد الدفع</p>
+                </div>` : ''}
+                <details class="ow-fold ow-pay"${owesSomething ? ' open' : ''}>
+                    <summary><span id="ownerPaymentMethodsTitle">كيف أدفع؟</span></summary>
+                    <div class="ow-fold-body">
+                        <p class="ow-muted">آخر موعد للدفع يوم ${toArabicDigits(subscriptionDueDay)} من كل شهر · ${subscriptionGraceDays ? `يُسمح بتأخير ${esc(formatOverdueDuration(subscriptionGraceDays))}` : 'بدون فترة سماح'}</p>
+                        <div class="ow-pm-grid">${paymentInstructionsHtml}</div>
+                    </div>
+                </details>
+                ${ownerArrearsHtml}
+            </section>
+            <section class="ow-sec ow-sec-receipts" aria-labelledby="ownerReceiptsTitle">
+                ${sectionHead('rcpt', 'ownerReceiptsTitle', 'إيصالات دفعاتك', ownerReceipts.length ? `<bdi>${ownerCountLabel(ownerReceipts.length, { one: 'إيصال واحد', two: 'إيصالان', few: 'إيصالات', many: 'إيصالًا' })}</bdi><bdi class="ow-sum-sep">مجموعها ${fmtNum(ownerReceiptsTotal)} ج.م</bdi>` : 'لا توجد إيصالات بعد')}
+                <div ${panelAttrs('rcpt')}>${ownerReceiptRows}</div>
+            </section>
+            <section class="ow-sec ow-sec-notices" aria-labelledby="ownerNoticesTitle">
+                ${sectionHead('notes', 'ownerNoticesTitle', 'إعلانات العمارة', noticeList.length ? esc(ownerCountLabel(noticeList.length, { one: 'إعلان واحد', two: 'إعلانان', few: 'إعلانات', many: 'إعلانًا' })) : 'لا إعلانات')}
+                <div ${panelAttrs('notes')}>${notices}</div>
+            </section>
+            <section class="ow-sec ow-sec-manager" aria-labelledby="ownerManagerTitle">
+                ${sectionHead('mgr', 'ownerManagerTitle', 'تواصل مع المدير', esc(managerLabel) + (managerPhoneTel ? '، اتصال أو واتساب' : ''))}
+                <div ${panelAttrs('mgr')}>${managerContact}</div>
+            </section>
+        </div>
+        <p class="ow-foot">هنا بيانات شقتك فقط. لو لاحظت خطأ أو عندك استفسار، كلّم المدير.</p>`;
     portal.classList.remove('hidden');
     portal.setAttribute('aria-hidden', 'false');
     document.getElementById('headerBuildingTitle').textContent = state.buildingName || 'Manzil';
-    document.getElementById('syncStatus').textContent = 'وضع المالك';
+    document.getElementById('syncStatus').textContent = 'حساب المالك';
     updateAccessSwitchButton();
 }
 
+// Which owner sections are open survives re-renders for the session, so a
+// refresh or a new notification never folds a section the owner just opened.
+const OWNER_SECTIONS_KEY = 'manzil.ownerSections';
+
+function readOwnerSections() {
+    try {
+        const parsed = JSON.parse(sessionStorage.getItem(OWNER_SECTIONS_KEY) || '{}');
+        return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) { return {}; }
+}
+
+function isOwnerSectionOpen(key) {
+    return readOwnerSections()[key] === true;
+}
+
+function setOwnerSectionOpen(key, open) {
+    const next = { ...readOwnerSections(), [key]: Boolean(open) };
+    try { sessionStorage.setItem(OWNER_SECTIONS_KEY, JSON.stringify(next)); } catch (_) { /* private mode */ }
+    const panel = document.getElementById('ow-panel-' + key);
+    if (panel) {
+        panel.hidden = !open;
+        // The portal hides its panels with .is-closed, so the class has to move too:
+        // the bell (focusOwnerNotifications) and the push notice open the sheet here.
+        panel.classList.toggle('is-closed', !open);
+    }
+    document.querySelectorAll('[aria-controls="ow-panel-' + key + '"]').forEach(button => button.setAttribute('aria-expanded', String(Boolean(open))));
+    document.querySelector('.ow-strip[data-sec="' + key + '"]')?.classList.toggle('is-open', Boolean(open));
+}
+
+function toggleOwnerSection(key) {
+    const safeKey = String(key || '');
+    if (!/^[a-z]+$/.test(safeKey)) return;
+    const open = !isOwnerSectionOpen(safeKey);
+    setOwnerSectionOpen(safeKey, open);
+    for (const control of document.querySelectorAll(`#ownerPortal [aria-controls="ow-panel-${safeKey}"]`)) {
+        control.setAttribute('aria-expanded', String(open));
+    }
+    const panel = document.getElementById(`ow-panel-${safeKey}`);
+    if (panel) panel.classList.toggle('is-closed', !open);
+    if (safeKey === 'notifs') {
+        const strip = document.querySelector('#ownerPortal .ow-strip');
+        if (strip) strip.classList.toggle('is-open', open);
+    }
+    if (open && safeKey === 'notifs' && typeof refreshNotificationsFromServer === 'function') refreshNotificationsFromServer();
+}
 
 async function persistOwnerTheme(theme) {
     const { error } = await supabaseClient.rpc('set_my_theme', { p_theme: theme });
@@ -1131,6 +1238,7 @@ function bindOwnerNotificationsMenu() {
 function focusOwnerNotifications() {
     // Tapping the bell is a moment the owner expects fresh news (throttled, no polling).
     if (typeof refreshNotificationsFromServer === 'function') refreshNotificationsFromServer();
+    if (typeof setOwnerSectionOpen === 'function') setOwnerSectionOpen('notifs', true);
     const title = document.getElementById('ownerNotificationsTitle');
     const section = title?.closest('section');
     if (!section) return;
