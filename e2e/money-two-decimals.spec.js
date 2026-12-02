@@ -44,6 +44,27 @@ test('a money field refuses a third decimal and keeps Arabic input normalised', 
     await page.locator('#expenseAmount').fill('٠٫٠١');
     await expect(page.locator('#expenseAmount')).toHaveValue('0.01');
     await expect(page.locator('#expenseAmount')).toHaveJSProperty('validationMessage', '');
+
+    // The field's own min/step message wins over the two-decimal note when the value already
+    // breaks a native rule (here 0.001 is below min and off step).
+    const native = await page.evaluate(() => {
+        const field = document.createElement('input');
+        field.type = 'text';
+        field.setAttribute('data-number-field', '');
+        for (const [key, value] of Object.entries({ min: '0.01', step: '0.01', required: '' })) field.setAttribute(key, value);
+        document.body.append(field);
+        field.value = '0.001';
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        const probe = document.createElement('input');
+        probe.type = 'number';
+        for (const [key, value] of Object.entries({ min: '0.01', step: '0.01', required: '' })) probe.setAttribute(key, value);
+        probe.value = '0.001';
+        const out = { got: field.validationMessage, want: probe.validationMessage };
+        field.remove();
+        return out;
+    });
+    expect(native.got).toBe(native.want);
+    expect(native.got).not.toBe('');
 });
 
 // A money field nobody can see must not block the save: the tenant rent box keeps its value
