@@ -21,9 +21,12 @@ function loadThemeHelpers() {
     const helpers = stateSource.slice(start, end);
     const body = { attrs: {}, setAttribute(key, value) { this.attrs[key] = value; } };
     const meta = { attrs: {}, setAttribute(key, value) { this.attrs[key] = value; } };
+    const docEl = { attrs: {}, setAttribute(key, value) { this.attrs[key] = value; } };
     const sandbox = {
         document: {
             body,
+            /* ui-prefs.js بيحط الثيم على <html> قبل أول رسم، فالتطبيق بيكتب على الاتنين */
+            documentElement: docEl,
             querySelector: selector => (selector === 'meta[name="theme-color"]' ? meta : null)
         }
     };
@@ -32,7 +35,7 @@ function loadThemeHelpers() {
         sandbox,
         { filename: 'js/state.js' }
     );
-    return { api, body, meta };
+    return { api, body, docEl, meta };
 }
 
 test('owner theme preference overrides the building theme for owners only', () => {
@@ -55,13 +58,16 @@ test('owner theme preference overrides the building theme for owners only', () =
 });
 
 test('applying a theme updates the document attribute and browser chrome color', () => {
-    const { api, body, meta } = loadThemeHelpers();
+    const { api, body, docEl, meta } = loadThemeHelpers();
 
     assert.equal(api.applyThemeToDocument('light'), 'light');
     assert.equal(body.attrs['data-theme'], 'light');
+    // the head script paints <html> before first paint; the app must keep both in step
+    assert.equal(docEl.attrs['data-theme'], 'light');
     assert.equal(meta.attrs.content, '#f3f6fc');
     assert.equal(api.applyThemeToDocument('turquoise'), 'dark');
     assert.equal(body.attrs['data-theme'], 'dark');
+    assert.equal(docEl.attrs['data-theme'], 'dark');
 
     assert.equal(api.applyThemeToDocument('unknown'), 'dark');
     assert.equal(body.attrs['data-theme'], 'dark');

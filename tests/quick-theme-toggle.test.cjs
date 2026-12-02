@@ -10,12 +10,14 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 test('header mode button is one icon: moon in dark, sun in light, and flips through the right save path', async () => {
     const stateSource = read('js/state.js');
     const attrs = {};
+    const htmlAttrs = {};
     const btnAttrs = {};
     const icon = { className: '' };
     const button = { setAttribute(k, v) { btnAttrs[k] = v; } };
     const sandbox = {
         document: {
             body: { setAttribute: (k, v) => { attrs[k] = v; }, getAttribute: k => attrs[k] },
+            documentElement: { setAttribute: (k, v) => { htmlAttrs[k] = v; } },
             querySelector: () => null,
             getElementById: id => (id === 'quickThemeIcon' ? icon : id === 'quickThemeBtn' ? button : null)
         }
@@ -25,6 +27,7 @@ test('header mode button is one icon: moon in dark, sun in light, and flips thro
     sandbox.setTheme = async theme => { calls.push(theme); api.applyThemeToDocument(theme); };
     sandbox.setOwnerTheme = async theme => { calls.push('owner:' + theme); api.applyThemeToDocument(theme); };
     api.applyThemeToDocument('dark');
+    assert.equal(htmlAttrs['data-theme'], 'dark');
     assert.match(icon.className, /is-moon/);
     assert.equal(btnAttrs['aria-label'], 'التبديل إلى الوضع النهاري');
     assert.equal(btnAttrs.title, 'التبديل إلى الوضع النهاري');

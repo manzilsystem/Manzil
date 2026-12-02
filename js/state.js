@@ -723,6 +723,8 @@ function resolveUserTheme(buildingTheme, profileTheme, role) {
 
 function applyThemeToDocument(theme) {
     const next = normalizeThemeName(theme) || 'dark';
+    /* <html> كمان: ui-prefs.js بيحط الثيم عليه قبل أول رسم، فلازم الاتنين يتغيروا مع بعض */
+    document.documentElement.setAttribute('data-theme', next);
     document.body.setAttribute('data-theme', next);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', MANZIL_THEME_COLORS[next]);
     updateQuickThemeButton(next);
@@ -1508,6 +1510,8 @@ function getResidentCollectionSummary(resident) {
     };
 }
 
+/* تفضيل الواجهة بيفضل على الجهاز ده مهما حصل للسحابة: بنطبّقه ونحفظه محليًا الأول، وبعدين
+   بنحاول نزامنه. فشل المزامنة مايرجّعش الثيم — بيقول للمستخدم إنه على الجهاز ده بس. */
 async function setTheme(theme) {
     if (currentUserRole !== 'manager') { toast('تغيير الإعدادات متاح للمدير فقط','error'); return; }
     const next = normalizeThemeName(theme) || 'dark';
@@ -1515,10 +1519,23 @@ async function setTheme(theme) {
     state.currentTheme = next;
     applyThemeToDocument(next);
     updateThemeSelection();
+    rememberLocalTheme(next);
     if (!await saveWithRollback(previousState)) {
-        applyThemeToDocument(state.currentTheme);
+        /* البيانات رجعت لحالها، لكن تفضيل الواجهة مش بيانات شغل: بيفضل زي ما المستخدم اختاره */
+        state.currentTheme = next;
+        applyThemeToDocument(next);
         updateThemeSelection();
+        toast('المظهر محفوظ على الجهاز ده بس، وهيتزامن أول ما يكون فيه اتصال', 'error');
     }
+}
+
+/** بيكتب الثيم في تفضيلات الجهاز (localStorage) عن طريق ui-prefs.js. */
+function rememberLocalTheme(theme) {
+    const next = normalizeThemeName(theme);
+    if (!next) return null;
+    const prefs = typeof window !== 'undefined' ? /** @type {any} */ (window).ManzilUiPrefs : null;
+    if (prefs && typeof prefs.write === 'function') return prefs.write({ theme: next });
+    return null;
 }
 
 /* حقول الشهر والتاريخ الأصلية تعرض لغة المتصفح (November 2026). نعرض فوقها نصًا عربيًا
