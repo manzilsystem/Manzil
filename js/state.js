@@ -392,10 +392,11 @@ function placeToastBelowHeader(container) {
     // A sheet sits in the middle of the screen with the dimmed page above it. Anything the toast
     // lands on there is either the sheet's own title bar or a line of its text, so it goes to the
     // empty strip at the very top instead of over the header it used to cover.
+    // Owner toasts live at the bottom (css), even with a sheet open; an inline top would beat that
+    // rule and cover the header or the sheet's title.
+    if (bodyClasses && bodyClasses.contains('owner-mode')) { container.style.top = ''; return; }
     const dialog = document.querySelector('[role="dialog"][aria-modal="true"]:not(.hidden)');
     if (dialog) { container.style.top = '12px'; return; }
-    // Owner toasts live at the bottom (css); an inline top would beat that rule and cover the header.
-    if (bodyClasses && bodyClasses.contains('owner-mode')) { container.style.top = ''; return; }
     const header = document.querySelector('header.sticky');
     const bottom = header ? Math.ceil(header.getBoundingClientRect().bottom) : 0;
     container.style.top = Math.max(12, bottom + 8) + 'px';

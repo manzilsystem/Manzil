@@ -1,4 +1,4 @@
-const CACHE_NAME = 'manzil-64262fa4a8';
+const CACHE_NAME = 'manzil-9b0d38bea1';
 const APP_CACHE_PREFIX = 'manzil-';
 const APP_SHELL = [
     './',
@@ -16,10 +16,10 @@ const APP_SHELL = [
     './fonts/fontawesome/fa-v4compatibility.woff2?v=694a17c3d9',
     './vendor/chart.umd.js?v=c6d8bdd707',
     './vendor/supabase.js?v=8816af04d9',
-    './css/style.css?v=edefef8dac',
+    './css/style.css?v=6f2b66ccbb',
     './js/sw-register.js?v=e21c16c4b8',
-    './js/telemetry.js?v=manzil-64262fa4a8',
-    './js/state.js?v=e955db9e07',
+    './js/telemetry.js?v=manzil-9b0d38bea1',
+    './js/state.js?v=d14a1ea898',
     './js/access.js?v=3ce38c5d9b',
     './js/push.js?v=6aa1f4ed63',
     './js/render.js?v=104e128bd1',

@@ -6532,6 +6532,10 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 }
 /* While a dialog is open, toasts sit in the free strip above it so they never cover its header or the focused field */
 body.modal-open #toastContainer { top: .5rem; }
+body.owner-mode.modal-open #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); }
+/* A long toast wraps inside equal side margins instead of hugging the left edge. */
+#toastContainer { width: max-content; max-width: calc(100vw - 2 * var(--space-100)); }
+#toastContainer .toast { overflow-wrap: anywhere; text-align: center; }
 
 /* Tablet only (640-1023px): usable touch sizes. Phone and desktop are unchanged. */
 @media (min-width: 640px) and (max-width: 1023.98px) {

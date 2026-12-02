@@ -52,3 +52,27 @@ for (const width of [390, 768, 1440]) {
         });
     }
 }
+
+for (const width of [390, 768]) {
+    test(`owner toast with a sheet open stays at the bottom, and a long one has equal side margins at ${width}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await renderOwnerWithNotifications(page);
+        await page.evaluate(() => {
+            const d = document.createElement('div');
+            d.id = 'tmpSheet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+            d.className = 'fixed inset-0 z-50'; d.innerHTML = '<h2 style="margin:20px">عنوان النافذة</h2>';
+            document.body.appendChild(d); document.body.classList.add('modal-open');
+            toast('تم تفعيل الإشعارات على هذا الجهاز بنجاح، ستصلك كل التنبيهات الجديدة هنا مباشرة دون الحاجة لفتح التطبيق', 'success');
+        });
+        await page.waitForTimeout(500);
+        const info = await page.evaluate(() => {
+            const t = document.querySelector('#toastContainer .toast').getBoundingClientRect();
+            const h = document.querySelector('#tmpSheet h2').getBoundingClientRect();
+            return { top: t.top, vh: innerHeight, left: t.left, right: innerWidth - t.right, overlap: t.top < h.bottom && t.bottom > h.top };
+        });
+        expect(info.top).toBeGreaterThan(info.vh / 2);
+        expect(info.overlap).toBe(false);
+        expect(info.left).toBeGreaterThanOrEqual(8);
+        expect(Math.abs(info.left - info.right)).toBeLessThanOrEqual(2);
+    });
+}
