@@ -151,6 +151,21 @@ const NUMBER_FIELD_SELECTOR = 'input[data-number-field]';
 /** Money fields carry step="0.01": a third decimal is a typo, not an amount. */
 const MONEY_FIELD_SELECTOR = 'input[data-number-field][step="0.01"]';
 
+/** numeric(12,2): ten integer digits and two decimals. */
+const MONEY_FIELD_CEILING = 9999999999.99;
+const MONEY_CEILING_MESSAGE = 'المبلغ كبير جدًا: الحد الأقصى 9,999,999,999.99 ج.م.';
+
+/**
+ * True when the number is past what a money column can hold (numeric(12,2)).
+ * @param {string} value
+ * @returns {boolean}
+ */
+function exceedsMoneyCeiling(value) {
+    const text = toLatinDigits(String(value == null ? '' : value)).replace(/,/g, '').trim();
+    if (!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return false;
+    return Math.abs(Number(text)) > MONEY_FIELD_CEILING;
+}
+
 /**
  * True when the value carries more than two decimal places. The app stores money in
  * numeric(12,2), so 12.345 would be shown as typed and saved as 12.35.
@@ -239,6 +254,12 @@ function refreshNumberFieldValidity(field) {
         return;
     }
     if (!valid) { field.setCustomValidity(mirror.validationMessage); return; }
+    // Only a value the field's own min/max/step already accepts reaches this note, so the
+    // browser's messages keep priority over it.
+    if (field.matches(MONEY_FIELD_SELECTOR) && field.getClientRects().length && exceedsMoneyCeiling(raw)) {
+        field.setCustomValidity(MONEY_CEILING_MESSAGE);
+        return;
+    }
     field.setCustomValidity('');
 }
 
@@ -305,7 +326,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
             // A field nobody can see (a hidden tenant rent box, a collapsed section) must never
             // block the save silently: its leftover value is not what the manager is submitting.
             if (!field.getClientRects().length) continue;
-            if (!exceedsTwoDecimals(field.value)) continue;
+            if (!exceedsTwoDecimals(field.value) && !exceedsMoneyCeiling(field.value)) continue;
             refreshNumberFieldValidity(field);
             field.reportValidity();
             return true;
