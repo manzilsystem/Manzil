@@ -101,7 +101,7 @@ function renderSettingsWorkspaceSummary() {
         if (node) node.textContent = value;
     };
     setText('settingsSidebarBuilding', String(state.buildingName || '').trim() || 'عمارة بدون اسم');
-    setText('settingsSidebarManager', String(state.managerName || '').trim() || 'لم يُحدَّد المدير');
+    setText('settingsSidebarManager', (typeof storableManagerName === 'function' ? storableManagerName(state.managerName) : String(state.managerName || '').trim()) || 'لم يُحدَّد المدير');
     setText('settingsSidebarFloors', floors ? arabicCount(floors, FLOOR_FORMS) : '—');
     setText('settingsSidebarApartments', apartments ? arabicCount(apartments, APARTMENT_FORMS) : '—');
     setText('settingsOverviewFloors', floors || '—');
@@ -506,7 +506,7 @@ function renderSettingsBuildingLive() {
         return `${formatted} ج.م`;
     };
     setText('settingsLiveBuildingName', value('settingsBuildingName') || String(state.buildingName || '').trim() || 'عمارة بدون اسم');
-    setText('settingsLiveManagerName', value('settingsManagerName') || String(state.managerName || '').trim() || 'لم يُحدَّد المدير');
+    setText('settingsLiveManagerName', value('settingsManagerName') || (typeof storableManagerName === 'function' ? storableManagerName(state.managerName) : String(state.managerName || '').trim()) || 'لم يُحدَّد المدير');
     setText('settingsLiveFloors', floors > 0 ? floors : '—');
     setText('settingsLiveApartments', total > 0 ? total : '—');
     setText('settingsLiveSubscription', money(value('settingsDefaultSub') || state.defaultSubscription));
@@ -618,7 +618,7 @@ function openSettingsModal() {
     renderAppVersionLine();
     const idVal = (id) => /** @type {HTMLInputElement | null} */ (document.getElementById(id));
     idVal('settingsBuildingName').value = state.buildingName||'';
-    idVal('settingsManagerName').value = state.managerName||'';
+    idVal('settingsManagerName').value = (typeof storableManagerName === 'function' ? storableManagerName(state.managerName) : String(state.managerName || '').trim());
     idVal('settingsManagerPhone').value = state.managerPhone||'';
     idVal('settingsDefaultSub').value = String(state.defaultSubscription||'');
     idVal('settingsStartingBalance').value = String(state.startingBalance ?? '');
