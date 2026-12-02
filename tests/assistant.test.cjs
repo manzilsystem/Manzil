@@ -3741,3 +3741,19 @@ test('garage, cameras, bulbs, air conditioning and licences each answer their ow
         assert.match(answer.html, money, `${phrase} shows its own total`);
     }
 });
+
+test('the assistant never shows «مدير النظام» as the manager name', () => {
+    const { context } = createAuditHarness();
+    const run = (name, source) => vm.runInContext(`state.managerName = ${JSON.stringify(name)}; ${source}`, context);
+    assert.equal(run('أ. محمد', 'assistantManagerName()'), 'أ. محمد');
+    assert.equal(run('مدير النظام', 'assistantManagerName()'), '');
+    assert.equal(run('مدير العمارة', 'assistantManagerName()'), '');
+    assert.equal(run('', 'assistantManagerName()'), '');
+});
+
+test('settings and the sidebar read the manager name through the same cleaner', () => {
+    const settingsSource = fs.readFileSync(path.join(__dirname, '..', 'js/settings.js'), 'utf8');
+    assert.doesNotMatch(settingsSource, /\.value = state\.managerName/);
+    assert.doesNotMatch(settingsSource, /\|\| String\(state\.managerName/);
+    assert.equal((settingsSource.match(/storableManagerName\(state\.managerName\)/g) || []).length, 3);
+});
