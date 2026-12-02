@@ -476,6 +476,32 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncServerClock(); });
 }
 
+/* الشهر الحالي والنسبة والمتأخرات كلها تُحسب لحظة الرسم. تطبيق مفتوح على جهاز الكمبيوتر ليلة رأس الشهر
+   كان يفضل شايف «نوفمبر» في ملخص الشهر الحالي بينما عم عبده، اللي بيحسب لحظة السؤال، يقول «ديسمبر».
+   نقارن يوم القاهرة عند كل مزامنة ساعة وعند الرجوع للتطبيق وكل دقيقة، ونعيد الرسم بس لما اليوم يتغير فعلاً. */
+let lastRenderedDayKey = null;
+function refreshOnCairoDayChange() {
+    if (typeof document === 'undefined' || typeof appDayKey !== 'function') return false;
+    const day = appDayKey();
+    if (lastRenderedDayKey === null) { lastRenderedDayKey = day; return false; }
+    if (day === lastRenderedDayKey) return false;
+    // نموذج مفتوح يملك الشاشة: ما نرسمش تحته. نحاول تاني في الدورة اللي بعدها.
+    const openDialogs = typeof document.querySelectorAll === 'function'
+        ? Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"]'))
+        : [];
+    if (openDialogs.some(dialog => !dialog.classList.contains('hidden'))) return false;
+    lastRenderedDayKey = day;
+    if (typeof renderAll === 'function') renderAll();
+    return true;
+}
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('DOMContentLoaded', () => {
+        refreshOnCairoDayChange();
+        setInterval(refreshOnCairoDayChange, 60 * 1000);
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshOnCairoDayChange(); });
+    });
+}
+
 function getCurrentMonth() { const d = appNow(); return `${monthsNames[d.getMonth()]} ${d.getFullYear()}`; }
 
 function formatApartmentLabel(value) {
