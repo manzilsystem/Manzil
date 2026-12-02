@@ -89,3 +89,14 @@ test('assistant confirmation cards show Arabic-Indic digits', async ({ page }) =
         expect(text.replace(RECEIPT_CODE, '').replace(PHONE_RUN, ''), key).not.toMatch(/[0-9]/);
     }
 });
+
+test('the apartment filter label reads Arabic-Indic on screen and stays Latin for exports', async ({ page }) => {
+    test.setTimeout(120000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await loadShell(page);
+    await page.waitForFunction(() => typeof window.reportResidentFilterLabelDisplay === 'function' && typeof getCurrentMonth === 'function');
+    await seedManager(page, await page.evaluate(() => getCurrentMonth()));
+    const labels = await page.evaluate(() => ({ screen: reportResidentFilterLabelDisplay('r4'), exported: reportResidentFilterLabel('r4') }));
+    expect(labels.screen).toBe('شقة ٤ · ساكن د');
+    expect(labels.exported).toBe('شقة 4 · ساكن د');
+});
