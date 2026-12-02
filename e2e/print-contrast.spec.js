@@ -1,7 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const fs = require('node:fs');
-const path = require('node:path');
-const fixture = fs.readFileSync(path.join(__dirname, 'zz-fixture.js'), 'utf8');
+const fixture = require('./fixtures/print-report-fixture');
 
 /** WCAG contrast helpers, run in the page. */
 function collectContrast() {

@@ -1,7 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const fs = require('node:fs');
-const path = require('node:path');
-const fixture = fs.readFileSync(path.join(__dirname, 'zz-fixture.js'), 'utf8');
+const fixture = require('./fixtures/print-report-fixture');
 
 /** A generated report, ready to print, without pressing any of the app's own print buttons. */
 async function openGeneratedReport(page) {
