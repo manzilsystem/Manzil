@@ -111,7 +111,7 @@ test('the income form exposes sorted apartment choices, a resident summary and a
     assert.match(html, /id="incomeMonthsWrap"/);
     assert.match(html, /id="incomeMonthsGrid" role="group"/);
     assert.match(html, /id="incomeMonthsSummary"/);
-    assert.match(html, /<input type="month" id="incomeMonthPicker"[^>]*data-on="change" data-action="handleIncomeMonthPickerChange"/);
+    assert.match(html, /data-kind="month"[^>]*id="incomeMonthPicker"[^>]*data-on="change" data-action="handleIncomeMonthPickerChange"/);
     assert.match(html, /id="incomeMonthPickerHint"[^>]*aria-live="polite"/);
     assert.match(html, /data-action="applyIncomeMonthQuickAction" data-args='\["arrears"\]'/);
     assert.match(html, /data-action="applyIncomeMonthQuickAction" data-args='\["current"\]'/);
