@@ -49,8 +49,9 @@ test('formatOverdueDuration uses natural Arabic number forms', () => {
     assert.equal(app.formatOverdueDuration(-3), '');
     assert.equal(app.formatOverdueDuration(1), 'يوم واحد');
     assert.equal(app.formatOverdueDuration(2), 'يومان');
-    assert.equal(app.formatOverdueDuration(5), '5 أيام');
-    assert.equal(app.formatOverdueDuration(14), '14 يومًا');
+    // Screen text carries Arabic-Indic digits, like every other number the manager reads.
+    assert.equal(app.formatOverdueDuration(5), '٥ أيام');
+    assert.equal(app.formatOverdueDuration(14), '١٤ يومًا');
 });
 
 test('arrears reports expose the exact overdue duration per month and resident', () => {

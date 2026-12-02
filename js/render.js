@@ -157,7 +157,7 @@ function populateArrearsApartmentFilter() {
     const options = state.residents
         .slice()
         .sort((a, b) => String(a.apartmentNumber || '').localeCompare(String(b.apartmentNumber || ''), 'ar', { numeric: true }))
-        .map(resident => `<option value="${esc(resident.id)}">شقة ${esc(resident.apartmentNumber)} · ${esc(resident.name)}</option>`)
+        .map(resident => `<option value="${esc(resident.id)}">شقة ${esc(toArabicDigits(resident.apartmentNumber))} · ${esc(resident.name)}</option>`)
         .join('');
     select.innerHTML = '<option value="">كل الشقق</option>' + options;
     if (selected && state.residents.some(resident => resident.id === selected)) select.value = selected;
@@ -366,7 +366,7 @@ function populateStatementResidentSelect() {
     const options = state.residents
         .slice()
         .sort((a, b) => String(a.apartmentNumber || '').localeCompare(String(b.apartmentNumber || ''), 'ar', { numeric: true }))
-        .map(resident => `<option value="${esc(resident.id)}">شقة ${esc(resident.apartmentNumber)} · ${esc(resident.name)}</option>`)
+        .map(resident => `<option value="${esc(resident.id)}">شقة ${esc(toArabicDigits(resident.apartmentNumber))} · ${esc(resident.name)}</option>`)
         .join('');
     select.innerHTML = '<option value="">اختر المالك</option>' + options;
     if (selected && state.residents.some(resident => resident.id === selected)) select.value = selected;
@@ -720,7 +720,7 @@ function renderIncomeTable(options) {
         return `
             <section class="app-card p-3 rounded-2xl border">
                 <div class="flex justify-between items-center gap-2 pb-2">
-                    <div class="min-w-0"><p class="text-xs font-bold">${esc(resident?.name || 'محذوف')} · شقة ${esc(resident?.apartmentNumber || '?')}</p><p class="text-xs text-slate-500">${esc(batchMeta.join(' · '))}</p></div>
+                    <div class="min-w-0"><p class="text-xs font-bold">${esc(resident?.name || 'محذوف')} · شقة ${esc(toArabicDigits(resident?.apartmentNumber || '?'))}</p><p class="text-xs text-slate-500">${esc(batchMeta.join(' · '))}</p></div>
                     <div class="flex items-center gap-2 shrink-0">
                         <p class="text-sm font-black text-emerald-400">${fmtNum(batchTotal)} ج.م</p>
                         <button data-on="click" data-action="openIncomeReceiptModal" data-args='${esc(JSON.stringify([String(first.id)]))}' aria-label="عرض إيصال الدفعة كاملًا" title="عرض إيصال الدفعة وطباعته" class="text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-receipt text-sm"></i></button>
@@ -974,7 +974,7 @@ function renderResidentsGrid(options) {
                 const outstanding = getMonthOutstanding(r, cur);
                 const amount = item.debt.totalDebt > 0 ? item.debt.totalDebt : Math.max(0, outstanding);
                 const amountLabel = amount > 0 ? `${fmtNum(amount)} ج.م` : '';
-                return `<button type="button" class="apt-tile apt-tile--${esc(item.status.key)}" data-on="click" data-action="openApartmentSheet" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-haspopup="dialog" aria-label="${esc([`شقة ${r.apartmentNumber || '?'}`, r.name, item.status.label, amountLabel].filter(Boolean).join('، '))}">
+                return `<button type="button" class="apt-tile apt-tile--${esc(item.status.key)}" data-on="click" data-action="openApartmentSheet" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-haspopup="dialog" aria-label="${esc([`شقة ${toArabicDigits(r.apartmentNumber || '?')}`, r.name, item.status.label, amountLabel].filter(Boolean).join('، '))}">
                     <span class="apt-tile-top"><span class="apt-tile-num">${esc(r.apartmentNumber ? toArabicDigits(r.apartmentNumber) : '?')}</span><span class="apt-tile-badge">${esc(item.status.label)}</span></span>
                     <span class="apt-tile-name">${esc(r.name)}</span>
                     <span class="apt-tile-amount">${amount > 0 ? fmtNum(amount) + ' ج.م' : '<i class="fa-solid fa-check" aria-hidden="true"></i>'}</span>

@@ -756,8 +756,9 @@ function formatOverdueDuration(days) {
     if (value <= 0) return '';
     if (value === 1) return 'يوم واحد';
     if (value === 2) return 'يومان';
-    if (value <= 10) return `${value} أيام`;
-    return `${value} يومًا`;
+    const arabic = toArabicDigits(value);
+    if (value <= 10) return `${arabic} أيام`;
+    return `${arabic} يومًا`;
 }
 
 const MANZIL_THEME_LIST = ['dark', 'light'];

@@ -2781,7 +2781,7 @@ function setIncomeWizardStep(step, moveFocus = false) {
     const back = document.getElementById('incomeWizardBack');
     const next = document.getElementById('incomeWizardNext');
     const submit = document.getElementById('incomeSubmitButton');
-    if (progress) progress.textContent = 'الخطوة ' + incomeWizardStep + ' من 3 · ' + INCOME_WIZARD_LABELS[incomeWizardStep - 1];
+    if (progress) progress.textContent = 'الخطوة ' + toArabicDigits(incomeWizardStep) + ' من ٣ · ' + INCOME_WIZARD_LABELS[incomeWizardStep - 1];
     if (dots) dots.textContent = [1, 2, 3].map(index => index <= incomeWizardStep ? '●' : '○').join(' ');
     if (back?.classList && typeof back.classList.toggle === 'function') back.classList.toggle('hidden', incomeWizardStep === 1);
     if (next?.classList && typeof next.classList.toggle === 'function') next.classList.toggle('hidden', incomeWizardStep === 3);

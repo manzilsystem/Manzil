@@ -936,7 +936,7 @@ function renderOwnerPortal() {
             ${managerContact}
         </div>
         <section class="app-card border rounded-3xl p-4 sm:p-5 space-y-3" aria-label="ملخص حساب الشقة">
-            <div><h3 class="font-black text-base">ملخص ${esc(month)}</h3><p class="text-xs text-slate-500 mt-1">اشتراكك الشهري ${fmtNum(dueThisMonth)} ج.م</p></div>
+            <div><h3 class="font-black text-base">ملخص ${esc(displayMonth(month))}</h3><p class="text-xs text-slate-500 mt-1">اشتراكك الشهري ${fmtNum(dueThisMonth)} ج.م</p></div>
             <div class="grid grid-cols-2 gap-3 text-center">
                 <div class="app-input border rounded-2xl p-3"><p class="text-xs text-slate-500">المدفوع هذا الشهر</p><p class="text-lg font-black text-emerald-400 mt-1">${fmtNum(paidThisMonth)} ج.م</p>${priorThisMonth > 0 ? `<p class="text-xs text-slate-500 mt-1">منه تسوية رصيد سابق ${fmtNum(priorThisMonth)} ج.م</p>` : ''}</div>
                 <div class="app-input border rounded-2xl p-3"><p class="text-xs text-slate-500">المتبقي لهذا الشهر</p><p class="text-lg font-black ${remainingThisMonth ? 'text-rose-400' : 'text-emerald-400'} mt-1">${fmtNum(remainingThisMonth)} ج.م</p><p class="text-xs text-slate-500">${remainingThisMonth ? 'لسه ما اتدفعش' : 'تم السداد'}</p></div>
@@ -966,7 +966,7 @@ function renderOwnerPortal() {
         <section class="app-card border rounded-3xl p-4 sm:p-5 space-y-3" aria-labelledby="ownerPaymentMethodsTitle">
             <div>
                 <h3 id="ownerPaymentMethodsTitle" class="font-black text-base">طرق سداد الاشتراك</h3>
-                <p class="text-xs text-slate-500 mt-1">موعد الاستحقاق يوم ${subscriptionDueDay} من كل شهر · ${subscriptionGraceDays ? `فترة السماح ${esc(formatOverdueDuration(subscriptionGraceDays))}` : 'بدون فترة سماح'}</p>
+                <p class="text-xs text-slate-500 mt-1">موعد الاستحقاق يوم ${toArabicDigits(subscriptionDueDay)} من كل شهر · ${subscriptionGraceDays ? `فترة السماح ${esc(formatOverdueDuration(subscriptionGraceDays))}` : 'بدون فترة سماح'}</p>
             </div>
             <details class="owner-payment-methods"${debt.totalDebt > 0 || remainingThisMonth > 0 ? ' open' : ''}>
                 <summary class="cursor-pointer list-none flex items-center justify-between gap-3 min-h-11 text-xs font-bold text-indigo-300"><span>طرق الدفع المتاحة</span><i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i></summary>
