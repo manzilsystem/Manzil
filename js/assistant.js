@@ -946,11 +946,15 @@ function buildAssistantResidentOrMoneyAnswer(candidates) {
 }
 
 /** «مصروف الكهرباء زاد ليه؟» compares the named category, not the building's whole money picture. */
-function buildAssistantCategoryComparisonAnswer(category, period, now = appNow()) {
+function buildAssistantCategoryComparisonAnswer(category, period, now = appNow(), categoryTerms = []) {
     const periods = getAssistantComparisonPeriods(period, now);
+    // نفس فلتر «صرفنا كام على…»: الصفوف بتتطابق بجذور الكلمات اللي المدير قالها فعلاً
+    // («موتور»، «دهان»، «لمبات»)، مش باسم التصنيف بس، عشان المقارنة ماتجمعش بنود بند تاني.
+    const filterTerms = Array.isArray(categoryTerms) && categoryTerms.length ? categoryTerms : [category];
     const rowsFor = months => (Array.isArray(state.expenses) ? state.expenses : []).filter(row => {
         if (Array.isArray(months) && months.length && !months.includes(row.month)) return false;
-        return normalizeAssistantArabic(`${row.category || ''} ${row.title || ''}`).includes(normalizeAssistantArabic(category));
+        const text = normalizeAssistantArabic(`${row.category || ''} ${row.title || ''}`);
+        return filterTerms.some(term => assistantExpenseTermMatches(text, term));
     });
     const totalOf = rows => rows.reduce((sum, row) => sum + assistantCents(row.amount), 0) / 100;
     const currentRows = rowsFor(periods.current.months);
@@ -2531,25 +2535,78 @@ function detectAssistantResponseMode(normalized) {
     return 'summary';
 }
 
+// كل كلمة المدير بيقولها في العمارة لازم تفتح بند المصروف الصح.
+// `generic` كلمات البند العامة نفسها («صيانة»، «حراسة»): المدير لما يقولها يتفتح البند كله.
+// `groups` مجموعات مرادفات لحاجة واحدة جوه البند («لفت» و«اسانسير» و«مصعد» حاجة واحدة):
+// المدير لما يقول كلمة منها يتفلتر على مجموعتها بس، عشان «الموتور» ما يجمعش التكييف والجراج معاه،
+// و«اللفت» يلاقي الصفوف المكتوبة «اسانسير». `label` هو الاسم اللي بيظهر في العنوان.
+// الترتيب مهم: الكلمة المحددة قبل العامة، و«عداد» لوحدها آخر واحدة عشان «عداد الغاز» و«عداد الكهرب» يسبقوها.
+const ASSISTANT_EXPENSE_CATEGORIES = [
+    { label: 'غاز', generic: ['غاز', 'انبوبه', 'اسطوانه'], groups: [] },
+    { label: 'جراج', generic: ['جراج'], groups: [] },
+    { label: 'كاميرات', generic: ['كامير'], groups: [['انتركم', 'انترفون']] },
+    { label: 'تكييف', generic: ['تكييف'], groups: [] },
+    { label: 'تراخيص', generic: ['ترخيص', 'تراخيص', 'رخصه', 'رخصة', 'رخص'], groups: [] },
+    { label: 'كهرباء', generic: ['كهرب', 'نور'], groups: [] },
+    { label: 'مياه', generic: ['ميه', 'مياه'], groups: [] },
+    { label: 'نظافة', generic: ['نضافه', 'نظافه', 'نظاف', 'نظف'], groups: [] },
+    {
+        label: 'صيانة',
+        generic: ['صيانه', 'صيانة', 'تصليح'],
+        groups: [['اسانسير', 'لفت', 'مصعد'], ['موتور', 'طلمبه', 'مضخه'], ['خزان'], ['سطح'], ['سباك'], ['نجار'], ['دهان', 'بويات']]
+    },
+    { label: 'حراسة', generic: ['حراسه', 'حراسة', 'امن', 'أمن'], groups: [['بواب']] },
+    { label: 'لمبات ومفاتيح', generic: [], groups: [['لمبه', 'لمبات'], ['مفتاح', 'مفاتيح']] },
+    { label: 'مدخل وواجهة', generic: [], groups: [['مدخل'], ['واجهه'], ['بدروم'], ['سلم']] },
+    { label: 'عداد', generic: ['عداد'], groups: [] }
+];
+
+/** كل جذور البند: الكلمات العامة + كل مجموعات المرادفات. */
+function assistantExpenseCategoryTerms(entry) {
+    return (entry.generic || []).concat(...(entry.groups || []));
+}
+
+// جذور قصيرة بتطابق كلمات تانية غلط لو اتدورت كجزء من كلمة: «رخص» جوه «ارخص»، «سلم» جوه «مسلم»،
+// و«امن» و«نور» كلمات عامة. دي بتتطابق ككلمة كاملة، ونسمح بـ«ال» التعريف («السلم» = «سلم»، «النور» = «نور»).
+const ASSISTANT_EXPENSE_WORD_PATTERNS = new Map(['رخص', 'سلم', 'امن', 'نور'].map(term => {
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return [term, new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:و)?(?:ال)?${escaped}(?=$|[^\\p{L}\\p{N}])`, 'u')];
+}));
+
+/** هل الجذر موجود في النص المتطبّع؟ الجذور القصيرة ككلمة كاملة، والباقي كجذر عادي. */
+function assistantExpenseTermMatches(normalizedText, term) {
+    const normalizedTerm = normalizeAssistantArabic(term);
+    const wordPattern = ASSISTANT_EXPENSE_WORD_PATTERNS.get(normalizedTerm);
+    if (wordPattern) return wordPattern.test(normalizedText);
+    return normalizedText.includes(normalizedTerm);
+}
+
 function detectAssistantExpenseCategory(normalized) {
-    /** @type {Array<[string, RegExp]>} */
-    const categories = [
-        ['كهرباء', /(?:كهرب|نور|عداد كهرب)/],
-        ['مياه', /(?:ميه|مياه|عداد ميه)/],
-        ['نظافة', /(?:نضافه|نظافه|نظافة|نظاف|نظف)/],
-        ['صيانة', /(?:صيانه|صيانة|تصليح|اسانسير|أسانسير|لفت)/],
-        ['حراسة', /(?:حراسه|حراسة|بواب|امن|أمن)/]
-    ];
-    return categories.find(([, pattern]) => pattern.test(normalized))?.[0] || null;
+    return ASSISTANT_EXPENSE_CATEGORIES.find(entry => assistantExpenseCategoryTerms(entry).some(term => assistantExpenseTermMatches(normalized, term)))?.label || null;
+}
+
+/**
+ * الجذور اللي بنفلتر بيها صفوف المصروفات للبند اللي اتقال: لو المدير قال اسم البند نفسه («الصيانة»)
+ * يتفتح البند كله، ولو قال كلمة محددة («الموتور»، «اللفت») يتفلتر على مجموعة مرادفاتها بس —
+ * «لفت» يلاقي «اسانسير»، والموتور ما يجمعش التكييف معاه. رقم كلمة محددة غلط أسوأ من «مش فاهم».
+ */
+function detectAssistantExpenseCategoryTerms(normalized) {
+    const entry = ASSISTANT_EXPENSE_CATEGORIES.find(item => assistantExpenseCategoryTerms(item).some(term => assistantExpenseTermMatches(normalized, term)));
+    if (!entry) return [];
+    if ((entry.generic || []).some(term => assistantExpenseTermMatches(normalized, term))) return assistantExpenseCategoryTerms(entry);
+    const matchedGroups = (entry.groups || []).filter(group => group.some(term => assistantExpenseTermMatches(normalized, term)));
+    return [...new Set(matchedGroups.flat())];
 }
 
 function buildAssistantResponseOptions(rawText, intent) {
     const normalized = normalizeAssistantArabic(rawText || '');
     const expenseCategory = intent === 'expenses' ? detectAssistantExpenseCategory(normalized) : null;
+    const expenseCategoryTerms = expenseCategory ? detectAssistantExpenseCategoryTerms(normalized) : [];
     const responseMode = detectAssistantResponseMode(normalized);
     return {
         responseMode: expenseCategory && responseMode === 'summary' ? 'detailed' : responseMode,
-        expenseCategory
+        expenseCategory,
+        expenseCategoryTerms
     };
 }
 
@@ -2675,8 +2732,16 @@ function buildAssistantTopExpensesAnswer(period) {
 function buildAssistantExpensesAnswer(period, options = {}) {
     const snapshot = getAssistantExpenseSnapshot(period.months);
     const category = options.expenseCategory;
-    const rows = category
-        ? snapshot.rows.filter(row => normalizeAssistantArabic(`${row.category || ''} ${row.title || ''}`).includes(normalizeAssistantArabic(category)))
+    // البند بيتطابق بجذور الكلمات اللي المدير بيستخدمها فعلاً («موتور»، «لمبات»، «دهان»)،
+    // مش باسم التصنيف بس، عشان «صرفنا كام على الموتور» ماترجعش صفر.
+    const categoryTerms = Array.isArray(options.expenseCategoryTerms) && options.expenseCategoryTerms.length
+        ? options.expenseCategoryTerms
+        : (category ? [normalizeAssistantArabic(category)] : []);
+    const rows = categoryTerms.length
+        ? snapshot.rows.filter(row => {
+            const text = normalizeAssistantArabic(`${row.category || ''} ${row.title || ''}`);
+            return categoryTerms.some(term => assistantExpenseTermMatches(text, term));
+        })
         : snapshot.rows;
     const totalCents = rows.reduce((sum, row) => sum + (typeof toCents === 'function' ? toCents(row.amount) : Math.round((Number(row.amount) || 0) * 100)), 0);
     const title = `${category ? `مصروف ${category}` : 'مصروفات'} ${period.label}${options.responseMode === 'detailed' ? ' · تفاصيل' : ''}`;
@@ -4775,7 +4840,7 @@ function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
             // of the comparison, so the base stays this month. An explicit month name keeps the base.
             const base = namesLastMonth && !namesThisMonth && !assistantNamesExplicitMonth(spoken) ? null : period;
             const category = detectAssistantExpenseCategory(spoken);
-            if (category) return buildAssistantCategoryComparisonAnswer(category, base, now);
+            if (category) return buildAssistantCategoryComparisonAnswer(category, base, now, detectAssistantExpenseCategoryTerms(spoken));
             return buildAssistantComparisonAnswer(namesThisMonth && namesLastMonth ? null : base, now);
         }
         case 'recent':
