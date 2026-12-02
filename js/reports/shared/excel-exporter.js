@@ -48,6 +48,8 @@ function loadXlsxLibrary() {
 // تنسيقات الخلايا وأنواع الأعمدة
 // ============================================
 
+/** Amount cells that arrive as text like "220.00" (CSV-style rows) become real numbers with two decimals. */
+const EXCEL_TWO_DECIMAL_FORMAT = '#,##0.00';
 const EXCEL_MONEY_FORMAT = '#,##0 "ج.م"';
 const EXCEL_PERCENT_FORMAT = '0"%"';
 const EXCEL_INTEGER_FORMAT = '#,##0';
@@ -209,6 +211,29 @@ function applyExcelCellType(sheet, r, c, type) {
     cell.v = number;
     cell.t = 'n';
     cell.z = type === 'money' ? EXCEL_MONEY_FORMAT : type === 'percent' ? EXCEL_PERCENT_FORMAT : EXCEL_INTEGER_FORMAT;
+  }
+}
+
+/**
+ * أي خلية نصها مبلغ بخانتين عشريتين («220.00») تتحول لرقم حقيقي بتنسيق خانتين،
+ * وأي رقم كسري بلا تنسيق يأخذ نفس التنسيق. لا نلمس الأرقام الصحيحة ولا النصوص الأخرى.
+ * @param {Object} sheet
+ */
+function normalizeExcelTwoDecimalCells(sheet) {
+  if (!sheet || !sheet['!ref']) return;
+  const range = XLSX.utils.decode_range(sheet['!ref']);
+  for (let r = range.s.r; r <= range.e.r; r += 1) {
+    for (let c = range.s.c; c <= range.e.c; c += 1) {
+      const cell = sheet[XLSX.utils.encode_cell({ r, c })];
+      if (!cell) continue;
+      if (cell.t === 's' && typeof cell.v === 'string' && /^-?\d+\.\d{2}$/.test(cell.v.trim())) {
+        cell.v = Number(cell.v.trim());
+        cell.t = 'n';
+        cell.z = EXCEL_TWO_DECIMAL_FORMAT;
+      } else if (cell.t === 'n' && !cell.z && typeof cell.v === 'number' && !Number.isInteger(cell.v)) {
+        cell.z = EXCEL_TWO_DECIMAL_FORMAT;
+      }
+    }
   }
 }
 
@@ -542,6 +567,7 @@ function buildExcelWorkbook(sheets) {
     const options = sheetDef.options || {};
     const headerRow = detectExcelHeaderRow(rows);
     applyExcelTyping(sheet, rows, headerRow);
+    normalizeExcelTwoDecimalCells(sheet);
     styleWorksheet(sheet, options, headerRow);
     const name = sanitizeSheetName(sheetDef.name, usedNames);
     XLSX.utils.book_append_sheet(workbook, sheet, name);
