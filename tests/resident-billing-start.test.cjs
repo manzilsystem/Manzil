@@ -67,7 +67,11 @@ test('resident form exposes and persists the optional billing start', () => {
     assert.match(crudSource, /billingStartValue = String\([\s\S]*?residentBillingStart[\s\S]*?\)\?\.value/);
     assert.match(crudSource, /resolveResidentBillingStart\(billingStartValue, !editingResidentId\)/);
     assert.match(crudSource, /logAction\('تعديل بداية المحاسبة'/);
-    assert.match(crudSource, /rateMonthKey = billingStartMonth && billingStartMonth < createdMonthKey \? billingStartMonth : createdMonthKey/);
+    // The first rate month is decided by residentFirstRateMonthKey on the Cairo clock: an
+    // earlier billing start still wins, and the creation month is never read off the device clock.
+    assert.match(crudSource, /const rateMonthKey = residentFirstRateMonthKey\(billingStartMonth\);/);
+    assert.match(stateSource, /function residentFirstRateMonthKey\(billingStartMonth, now = appNow\(\)\)/);
+    assert.ok(!crudSource.includes('getLocalMonthKey(createdAt)'));
 });
 
 test('resident payloads map and send the billing start conditionally', () => {
