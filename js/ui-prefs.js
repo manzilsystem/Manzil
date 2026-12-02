@@ -55,8 +55,9 @@ function resolveThemeOnLoad(serverTheme, prefs) {
     const localTheme = normalizeUiTheme(stored.theme)
     if (!localTheme) return { theme: server, source: 'server', needsSync: false }
     const syncedFrom = normalizeUiTheme(stored.syncedFrom)
-    if (syncedFrom && server !== syncedFrom) return { theme: server, source: 'server', needsSync: false }
-    return { theme: localTheme, source: 'local', needsSync: true }
+    if (syncedFrom && server !== syncedFrom) return { theme: server, source: 'server', needsSync: localTheme !== server }
+    /* مفيش حاجة تترفع لو الجهاز أصلاً على نفس قيمة السيرفر — كل إقلاع مايعملش حفظ على الفاضي */
+    return { theme: localTheme, source: 'local', needsSync: localTheme !== server }
 }
 
 /** بيتنادى بعد أي مزامنة ناجحة: بيسجّل قيمة السيرفر اللي التفضيل المحلي اتبنى عليها. */
@@ -69,6 +70,8 @@ function markThemeSynced(serverTheme) {
 async function syncThemePreference() {
     const prefs = readUiPrefs()
     if (prefs.needsSync !== true) return false
+    /* مفيش فرق بين اللي على الجهاز واللي اتزامن آخر مرة: مفيش داعي لأي كتابة */
+    if (normalizeUiTheme(prefs.theme) === normalizeUiTheme(prefs.syncedFrom)) return false
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return false
     if (typeof supabaseStateLoaded === 'undefined' || !supabaseStateLoaded) return false
     if (typeof currentUserRole === 'undefined' || currentUserRole !== 'manager') return false

@@ -748,7 +748,11 @@ function updateQuickThemeButton(theme) {
 }
 
 function toggleQuickTheme() {
-    const next = document.body.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    /* <html> هو مصدر الحقيقة: ui-prefs.js بيكتبه قبل أول رسم، و<body> مبقاش مصدر لأي حاجة */
+    const current = normalizeThemeName(document.documentElement.getAttribute('data-theme'))
+        || normalizeThemeName(typeof state !== 'undefined' && state ? state.currentTheme : null)
+        || 'dark';
+    const next = current === 'light' ? 'dark' : 'light';
     if (currentUserRole === 'owner' && typeof setOwnerTheme === 'function') return setOwnerTheme(next);
     return setTheme(next);
 }

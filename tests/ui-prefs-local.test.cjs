@@ -10,7 +10,7 @@ const prefsSource = read('js/ui-prefs.js');
 const stateSource = read('js/state.js');
 const indexHtml = read('index.html');
 
-function loadPrefs(stored) {
+function loadPrefs(stored, extra) {
     const store = stored === undefined ? {} : { manzilUiPrefs: JSON.stringify(stored) };
     const htmlAttrs = {};
     const metaAttrs = {};
@@ -24,12 +24,55 @@ function loadPrefs(stored) {
             documentElement: { setAttribute: (k, v) => { htmlAttrs[k] = v; } },
             querySelector: selector => (selector === 'meta[name="theme-color"]' ? { setAttribute: (k, v) => { metaAttrs[k] = v; } } : null)
         },
-        window: {},
+        window: { addEventListener: () => {} },
+        navigator: { onLine: true },
         Object
     };
+    Object.assign(sandbox, extra || {});
     vm.runInNewContext(prefsSource, sandbox, { filename: 'js/ui-prefs.js' });
-    return { api: sandbox.window.ManzilUiPrefs, store, htmlAttrs, metaAttrs };
+    return { api: sandbox.window.ManzilUiPrefs, sandbox, store, htmlAttrs, metaAttrs };
 }
+
+test('the newest change wins on load, and nothing is uploaded when the device already matches', () => {
+    // device and server agree: nothing to push, so booting must not write to Supabase
+    const same = loadPrefs({ theme: 'light', syncedFrom: 'light', updatedAt: 10 }).api;
+    assert.deepEqual({ ...same.resolveTheme('light') }, { theme: 'light', source: 'local', needsSync: false });
+
+    // the server moved on from what this device last synced: the server wins
+    const moved = loadPrefs({ theme: 'light', syncedFrom: 'light', updatedAt: 10 }).api;
+    assert.deepEqual({ ...moved.resolveTheme('dark') }, { theme: 'dark', source: 'server', needsSync: true });
+
+    // a device preference that never reached the cloud keeps winning and is marked for sync
+    const pending = loadPrefs({ theme: 'light', updatedAt: 10 }).api;
+    assert.deepEqual({ ...pending.resolveTheme('dark') }, { theme: 'light', source: 'local', needsSync: true });
+
+    // a fresh device just adopts the server value
+    const fresh = loadPrefs().api;
+    assert.deepEqual({ ...fresh.resolveTheme('dark') }, { theme: 'dark', source: 'server', needsSync: false });
+});
+
+test('the sync runs once, only when the device holds something the cloud does not', async () => {
+    const calls = [];
+    const env = {
+        supabaseStateLoaded: true,
+        currentUserRole: 'manager',
+        state: { currentTheme: 'dark' },
+        saveState: async () => { calls.push('save'); return true; }
+    };
+    const agreed = loadPrefs({ theme: 'light', syncedFrom: 'light', needsSync: true, updatedAt: 10 }, env);
+    assert.equal(await agreed.api.sync(), false);
+    assert.deepEqual(calls, [], 'a device that matches the server must not write');
+
+    const pending = loadPrefs({ theme: 'light', needsSync: true, updatedAt: 10 }, env);
+    assert.equal(await pending.api.sync(), true);
+    assert.deepEqual(calls, ['save']);
+    assert.equal(pending.sandbox.state.currentTheme, 'light', 'the saved state carries the device theme');
+    assert.equal(JSON.parse(pending.store.manzilUiPrefs).needsSync, false, 'after a successful sync it is settled');
+
+    const offline = loadPrefs({ theme: 'light', needsSync: true, updatedAt: 10 }, { ...env, navigator: { onLine: false } });
+    assert.equal(await offline.api.sync(), false);
+    assert.deepEqual(calls, ['save'], 'offline is not a failure, just no attempt');
+});
 
 test('the device theme is applied in the head, before the app scripts and before first paint', () => {
     assert.ok(prefsSource.length > 0, 'js/ui-prefs.js must exist');

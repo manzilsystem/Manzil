@@ -17,7 +17,7 @@ test('header mode button is one icon: moon in dark, sun in light, and flips thro
     const sandbox = {
         document: {
             body: { setAttribute: (k, v) => { attrs[k] = v; }, getAttribute: k => attrs[k] },
-            documentElement: { setAttribute: (k, v) => { htmlAttrs[k] = v; } },
+            documentElement: { getAttribute: k => htmlAttrs[k] || null, setAttribute: (k, v) => { htmlAttrs[k] = v; } },
             querySelector: () => null,
             getElementById: id => (id === 'quickThemeIcon' ? icon : id === 'quickThemeBtn' ? button : null)
         }
@@ -43,6 +43,29 @@ test('header mode button is one icon: moon in dark, sun in light, and flips thro
     vm.runInNewContext("currentUserRole = 'owner'", sandbox);
     await sandbox.toggleQuickTheme();
     assert.deepEqual(calls, ['light', 'dark', 'owner:light']);
+});
+
+test('the toggle reads <html>, never the leftover attribute on <body>', async () => {
+    const stateSource = read('js/state.js');
+    const htmlAttrs = { 'data-theme': 'dark' };
+    const bodyAttrs = { 'data-theme': 'light' };
+    const calls = [];
+    const sandbox = {
+        document: {
+            documentElement: { getAttribute: k => htmlAttrs[k] || null, setAttribute: (k, v) => { htmlAttrs[k] = v; } },
+            body: { getAttribute: k => bodyAttrs[k] || null, setAttribute: (k, v) => { bodyAttrs[k] = v; } },
+            querySelector: () => null,
+            getElementById: () => null
+        }
+    };
+    vm.runInNewContext(stateSource + '\n({ applyThemeToDocument, toggleQuickTheme })', sandbox, { filename: 'js/state.js' });
+    const api = vm.runInNewContext('({ applyThemeToDocument, toggleQuickTheme })', sandbox);
+    sandbox.setTheme = async theme => { calls.push(theme); api.applyThemeToDocument(theme); };
+    sandbox.currentUserRole = 'manager';
+    // <body> still says light, <html> is the truth: one tap must go to light, not be swallowed
+    await api.toggleQuickTheme();
+    assert.deepEqual(calls, ['light'], 'a light device must not swallow the first tap');
+    assert.equal(htmlAttrs['data-theme'], 'light');
 });
 
 test('button is in the header, owners see it too, and light mode fixes the dashboard balance card', () => {
