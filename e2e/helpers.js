@@ -66,10 +66,13 @@ async function clickExportButton(page, buttonId) {
     }, buttonId);
     await page.evaluate((id) => {
         const button = document.getElementById(id);
-        const label = button.textContent.trim();
+        const label = button.getAttribute('aria-label') || button.textContent.trim();
         const sheet = [...document.querySelectorAll('[data-report-export-sheet]')].find(node => !node.classList.contains('hidden'));
         if (!sheet) throw new Error('export sheet did not open for ' + id);
-        const option = [...sheet.querySelectorAll('.report-export-option')].find(node => node.textContent.trim() === label);
+        // بالمُعرِّف أولًا: ممكن يكون في أكتر من اختيار بنفس النص (صورة لكشف الحساب
+        // وصورة لتقرير الوحدة)، والمُعرِّف هو اللي بيحدد الزر المطلوب بالظبط.
+        const option = sheet.querySelector(`.report-export-option[data-export-source-id="${id}"]`)
+            || [...sheet.querySelectorAll('.report-export-option')].find(node => node.textContent.trim() === label);
         if (!option) throw new Error('no export option matching "' + label + '" for ' + id);
         option.click();
     }, buttonId);

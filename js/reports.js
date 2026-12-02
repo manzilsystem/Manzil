@@ -5001,6 +5001,15 @@ function reportPdfButtonAction(pdfButton) {
     return (pdfButton.getAttribute('data-action') || '').trim();
 }
 
+const REPORT_IMAGE_LABEL_VERBS = /^(تنزيل|طباعة|تصدير|حفظ|معاينة|فتح)/;
+
+function reportImageButtonLabel(pdfButton) {
+    const text = pdfButton.textContent.replace(/\s+/g, ' ').trim();
+    const subject = text.replace(/PDF/gi, ' ').replace(/\(?\s*صورة\s*\)?/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!subject || REPORT_IMAGE_LABEL_VERBS.test(subject)) return 'صورة';
+    return `صورة · ${subject}`;
+}
+
 function initReportImageButtons() {
     document.querySelectorAll('button[id$="PdfBtn"]').forEach(pdfButton => {
         if (!(pdfButton instanceof HTMLButtonElement) || document.getElementById(pdfButton.id + 'Image')) return;
@@ -5013,6 +5022,10 @@ function initReportImageButtons() {
         button.disabled = pdfButton.disabled;
         button.addEventListener('click', () => { exportReportAsImage(/** @type {any} */ (window)[action]); });
         button.innerHTML = '<i class="fa-solid fa-image" aria-hidden="true"></i> صورة';
+        // كل زر PDF بياخد زر صورة جنبه؛ لازم اسم مميّز عشان قائمة التصدير
+        // ما تعرضش اختيارين مكتوب عليهم «صورة» مرة واحدة.
+        button.setAttribute('aria-label', reportImageButtonLabel(pdfButton));
+        button.title = reportImageButtonLabel(pdfButton);
         pdfButton.insertAdjacentElement('afterend', button);
         new MutationObserver(() => { button.disabled = pdfButton.disabled; })
             .observe(pdfButton, { attributes: true, attributeFilter: ['disabled'] });
@@ -5681,8 +5694,13 @@ function buildReportExportSheet(trigger, sources) {
     const sheet = document.createElement('div');
     sheet.className = 'report-export-sheet hidden';
     sheet.dataset.reportExportSheet = '';
+    // الدور على الغلاف نفسه: الغلاف هو اللي بياخد hidden، فلما يكون مقفول
+    // ما يتعاملش كـmodal مفتوح ويبلع زر Escape بتاع الرجوع للفهرس.
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-label', 'تصدير التقرير');
     sheet.innerHTML = '<div class="report-export-backdrop" data-report-export-close></div>'
-        + '<div class="report-export-panel" role="dialog" aria-modal="true" aria-label="تصدير التقرير">'
+        + '<div class="report-export-panel">'
         + '<p class="report-export-title">تصدير التقرير</p>'
         + '<div class="report-export-options"></div>'
         + '<button type="button" class="report-export-cancel" data-report-export-close>إلغاء</button>'
@@ -5697,7 +5715,8 @@ function buildReportExportSheet(trigger, sources) {
         option.className = 'report-export-option';
         const icon = source.querySelector('i');
         option.innerHTML = (icon ? icon.outerHTML : '') + '<span></span>';
-        option.querySelector('span').textContent = source.textContent.trim();
+        option.dataset.exportSourceId = source.id;
+        option.querySelector('span').textContent = source.getAttribute('aria-label') || source.textContent.trim();
         option.disabled = source.disabled;
         option.addEventListener('click', () => { closeReportExportSheet(); source.click(); });
         const syncOption = () => { option.disabled = source.disabled; syncTrigger(); };
