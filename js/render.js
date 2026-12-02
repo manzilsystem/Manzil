@@ -11,21 +11,48 @@ function renderCashAccountLabel(code) {
     return typeof getCashAccountLabel === 'function' ? getCashAccountLabel(code || 'main') : 'الخزنة الرئيسية';
 }
 
+/** The screen's filter, in one place: the CSV exports exactly the rows the search left on screen. */
+function auditLogSearchQuery() {
+    return String(/** @type {HTMLInputElement} */ (document.getElementById('auditLogSearch'))?.value || '').trim().toLocaleLowerCase('ar');
+}
+
+function auditLogFilteredEntries(query) {
+    const needle = typeof query === 'string' ? query : auditLogSearchQuery();
+    return (state.auditLogs || []).filter(entry =>
+        !needle || [entry.action, entry.details, entry.actorName].some(value =>
+            String(value || '').toLocaleLowerCase('ar').includes(needle)
+        )
+    );
+}
+
+/** سجل العمليات يتصدّر CSV مش طباعة: قائمة بتطول ومفيش معاينة، فالورق بيقطعها. */
+function exportAuditLogCsv() {
+    // كل المفلتر، مش المعروض: «عرض المزيد» حاجة عرض مش فلتر.
+    const visible = auditLogFilteredEntries();
+    // التاريخ بصيغة يقراها إكسل كتاريخ مش نص: التصدير العام بيحوّل أي ISO لعرض الشاشة،
+    // فبنكتبه بمسافة بدل T — نفس اللحظة، و`exportCellDate` مابيمسّهاش.
+    const stamp = value => String(value || '').replace('T', ' ').replace(/\.\d+Z?$/, '').replace(/Z$/, '');
+    const rows = [['الوقت', 'العملية', 'التفاصيل', 'المنفذ']].concat(visible.map(entry => [
+        stamp(entry.date),
+        String(entry.action || ''),
+        String(entry.details || ''),
+        String(entry.actorName || 'المدير')
+    ]));
+    downloadCsv('manzil_audit_log_' + Date.now() + '.csv', rows);
+    toast('تم تصدير سجل العمليات', 'success');
+}
+
 function renderAuditLog(options) {
     const container = document.getElementById('auditLogContainer');
     if (!container) return;
-    const query = String(/** @type {HTMLInputElement} */ (document.getElementById('auditLogSearch'))?.value || '').trim().toLocaleLowerCase('ar');
+    const query = auditLogSearchQuery();
     if (query !== auditLogLastQuery) {
         auditLogLastQuery = query;
         auditLogVisibleCount = AUDIT_LOG_PAGE_SIZE;
     } else if (options && options.more) {
         auditLogVisibleCount += AUDIT_LOG_PAGE_SIZE;
     }
-    const filtered = (state.auditLogs || []).filter(entry =>
-        !query || [entry.action, entry.details, entry.actorName].some(value =>
-            String(value || '').toLocaleLowerCase('ar').includes(query)
-        )
-    );
+    const filtered = auditLogFilteredEntries(query);
     const headers = ['التاريخ', 'المستخدم', 'الإجراء', 'التفاصيل'];
     if (!filtered.length) {
         container.innerHTML = renderSheetTable(headers, [], {
@@ -190,6 +217,14 @@ async function drawArrearsChart(report) {
 
 const ARREARS_MONTH_FORMS = { zero: 'لا أشهر', one: 'شهر واحد', two: 'شهران', few: 'أشهر', many: 'شهرًا' };
 
+/** The print button follows the monthly-close pattern: disabled with a clear line beats printing an empty sheet. */
+function setArrearsPrintEnabled(enabled) {
+    const button = /** @type {HTMLButtonElement} */ (document.getElementById('arrearsPrintBtn'));
+    if (button) button.disabled = !enabled;
+    const hint = document.getElementById('arrearsPrintHint');
+    if (hint) hint.hidden = Boolean(enabled);
+}
+
 function renderArrearsReport() {
     const c = document.getElementById('arrearsReportContainer');
     if (!c) return;
@@ -198,6 +233,8 @@ function renderArrearsReport() {
     populateArrearsMonthSelects();
     const filters = getArrearsReportFilters();
     const report = buildArrearsReport(filters);
+    // زر الطباعة يتبع نفس نمط «مراجعة الإقفال»: معطّل برسالة واضحة بدل زر حي بيطبع ورقة فاضية.
+    setArrearsPrintEnabled(report.residents.length > 0);
     if (!report.residents.length) {
         const message = report.invalidRange
             ? 'الفترة المحددة غير صحيحة: شهر البداية بعد شهر النهاية.'
