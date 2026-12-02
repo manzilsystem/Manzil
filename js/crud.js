@@ -1950,6 +1950,14 @@ function sendOwnerTempPinOnWhatsApp() {
     }
     const message = buildOwnerTempPinMessage(pin, apartmentNumber, ownerName, buildingName);
     const url = `https://wa.me/${phoneDigits}?text=${encodeURIComponent(message)}`;
+    // نفس الجارد بتاع التذاكر والإيصالات: ضغطتين بسرعة ما بيفتحوش تابين وما بيبعتوش الرمز مرتين.
+    if (typeof openWhatsAppWithLog === 'function') {
+        openWhatsAppWithLog({
+            kind: 'temp_pin', phone: phoneDigits, url, apartment: apartmentNumber,
+            ownerName, label: 'رمز الدخول'
+        });
+        return;
+    }
     window.open(url, '_blank', 'noopener,noreferrer');
     toast('فتحنا واتساب على رقم المالك المسجل. راجع الرسالة واضغط «إرسال».', 'success');
 }
