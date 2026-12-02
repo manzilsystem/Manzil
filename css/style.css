@@ -5089,12 +5089,17 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
 /* Tablets: the tab bar sits at the foot of the screen, so the figure shrinks and keeps a
    gap above it; the page keeps a matching gutter so no card ever ends underneath it. */
 @media (min-width: 561px) and (max-width: 1023px) {
-    .assistant-fab { inset-inline-start: auto; inset-inline-end: .5rem; bottom: calc(6.2rem + env(safe-area-inset-bottom, 0px)); transform: scale(.72); }
+    /* نفس كورنر الموبايل: يمين فوق الشريط السفلي. كان على الشمال فوق رؤوس الأكورديونات
+       فكان بيغطي سهم كنترول بيتضغط. */
+    .assistant-fab { inset-inline-start: .5rem; inset-inline-end: auto; bottom: calc(6.2rem + env(safe-area-inset-bottom, 0px)); transform: scale(.72); }
     .assistant-fab.is-compact { transform: scale(.6); }
     /* لا يوجد مكان فاضي جنب الشخصية على التابلت: الفقاعة كانت بتقع فوق آخر كارت
        وتغطي سهمه، فبتختفي هنا زي الموبايل. */
     .assistant-fab-greeting { display: none; }
     #printableArea { padding-bottom: calc(var(--space-600) + var(--space-100)); }
+    /* حارة فاضية على ناحية الشخصية بعرضها: الكروت ما بتوصلش تحتها خالص، لا سهم ولا نص،
+       في أي سكرول — من غير padding سفلي كبير يزوّد طول الصفحة. */
+    body:not(.owner-mode) main#printableArea { padding-inline-start: var(--space-600); }
 }
 @media (prefers-reduced-motion: reduce) {
     .assistant-fab { transition: none; }
