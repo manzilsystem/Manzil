@@ -597,6 +597,21 @@ test.describe('assistant floating launcher', () => {
             expect(box.y + box.height).toBeLessThanOrEqual(navBox.y + 1);
         }
 
+        if (page.viewportSize().width >= 1024) {
+            // The map now fits one desktop screen (open floors, two-line summary), so there is
+            // no scroll to shrink against: assert the doorman never sits over an apartment tile.
+            const overTiles = await page.evaluate(() => {
+                const fab = document.getElementById('assistantFab').getBoundingClientRect();
+                return [...document.querySelectorAll('.apt-tile')].filter(el => {
+                    const r = el.getBoundingClientRect();
+                    return r.width > 0 && r.height > 0 && !(r.right < fab.left || r.left > fab.right || r.bottom < fab.top || r.top > fab.bottom);
+                }).length;
+            });
+            expect(overTiles).toBe(0);
+            return;
+        }
+
+        // Phones keep a long page: the doorman shrinks on the way down and comes back on the way up.
         const scrollRoom = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
         expect(scrollRoom).toBeGreaterThan(400);
 
