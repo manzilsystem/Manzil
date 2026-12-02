@@ -200,10 +200,15 @@ function setWhatsAppLogResult(id, result) {
 function askWhatsAppSent(entry, onAnswer) {
     if (typeof document === 'undefined' || typeof document.createElement !== 'function' || !document.body) return false;
     // One bar per send: a manager who messages three owners in a row must still be able to answer
-    // for the first two. Bars stack upward instead of the newest one wiping the earlier questions.
+    // for the first two. Bars stack instead of the newest one wiping the earlier questions.
+    // Inside the reminders sheet they belong to its flow, so they push the list down rather than
+    // floating over the rows the manager still has to read.
     const stackId = 'whatsappSentStack';
-    let stack = document.getElementById ? document.getElementById(stackId) : null;
-    if (!stack || typeof stack.append !== 'function') {
+    const inlineHost = document.getElementById ? document.getElementById('whatsappSentInline') : null;
+    const sheet = document.getElementById ? document.getElementById('arrearsRemindersModal') : null;
+    const inline = !!(inlineHost && sheet && sheet.classList && !sheet.classList.contains('hidden'));
+    let stack = inline ? inlineHost : (document.getElementById ? document.getElementById(stackId) : null);
+    if (!inline && (!stack || typeof stack.append !== 'function')) {
         stack = document.createElement('div');
         stack.id = stackId;
         stack.className = 'fixed inset-x-0 bottom-4 z-[90] flex flex-col items-center gap-2 px-4 pointer-events-none';
@@ -216,7 +221,7 @@ function askWhatsAppSent(entry, onAnswer) {
     // Not a blocking modal: a bar at the bottom. Everything behind it stays usable if the manager ignores it.
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-labelledby', 'whatsappSentConfirmTitle');
-    overlay.className = 'flex justify-center w-full pointer-events-none';
+    overlay.className = inline ? 'flex justify-center w-full' : 'flex justify-center w-full pointer-events-none';
     const box = document.createElement('div');
     box.className = 'app-input border rounded-2xl p-3 w-full max-w-sm space-y-2 shadow-2xl pointer-events-auto';
     const title = document.createElement('p');
@@ -234,7 +239,7 @@ function askWhatsAppSent(entry, onAnswer) {
     const close = answer => {
         if (typeof document.removeEventListener === 'function') document.removeEventListener('keydown', onKey);
         overlay.remove();
-        if (!stack.children || !stack.children.length) stack.remove();
+        if (!inline && (!stack.children || !stack.children.length)) stack.remove();
         if (answer) onAnswer(answer);
     };
     const yes = document.createElement('button');
