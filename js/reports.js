@@ -5602,10 +5602,6 @@ function reportLiveCards() {
     }).filter(Boolean);
 }
 
-function reportLiveCardForPanel(panel) {
-    return reportLiveCards().find((card) => card.panel === panel) || null;
-}
-
 function reportLiveErrorHost(card) {
     let host = card.panel.querySelector('[data-report-live-error]');
     if (!host) {
