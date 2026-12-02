@@ -1,7 +1,8 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, openAssistant } = require('./helpers');
 
-async function openAssistant(page) {
+// بيعمل seed للحالة ثم يفتح عم عبده من المدخل اللي التصميم الحالي بيقدمه.
+async function openSeededAssistant(page) {
     await loadShell(page);
     await page.waitForFunction(() => typeof window.openAssistantModal === 'function' && typeof renderAll === 'function');
     await page.evaluate(() => {
@@ -26,7 +27,7 @@ for (const width of [360, 390]) {
         test.use({ viewport: { width, height: 800 } });
 
         test('the composer row fits the screen and the mic is a reachable touch target', async ({ page }) => {
-            await openAssistant(page);
+            await openSeededAssistant(page);
             const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
             expect(overflow).toBeLessThanOrEqual(1);
             for (const id of ['#assistantInput', '#assistantVoiceButton', '#assistantSendButton']) {
@@ -41,7 +42,7 @@ for (const width of [360, 390]) {
         });
 
         test('the sound toggle stays inside the header on a narrow screen', async ({ page }) => {
-            await openAssistant(page);
+            await openSeededAssistant(page);
             const sound = page.locator('#assistantSoundButton');
             await expect(sound).toBeVisible();
             const box = await sound.boundingBox();
@@ -51,7 +52,7 @@ for (const width of [360, 390]) {
         });
 
         test('a voice replay control on a bot reply stays within the viewport', async ({ page }) => {
-            await openAssistant(page);
+            await openSeededAssistant(page);
             await page.locator('#assistantInput').fill('ازيك يا عم عبده');
             await page.locator('#assistantInput').press('Enter');
             const botBubble = page.locator('#assistantLog .assistant-msg.is-bot .assistant-bubble').last();
