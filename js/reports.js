@@ -1603,7 +1603,10 @@ const PRINT_BODY_TARGETS = {
     'print-payment-behavior': 'paymentBehaviorPanel',
     'print-expense-variance': 'expenseVariancePanel',
     'print-payment-methods': 'paymentMethodsPanel',
-    'print-monthly-close': 'monthlyClosePanel'
+    'print-monthly-close': 'monthlyClosePanel',
+    'print-annual-summary': 'annualSummaryPanel',
+    'print-collection-curve': 'collectionCurvePanel',
+    'print-cash-forecast': 'cashForecastPanel'
 };
 
 function printTargetForBodyClass(bodyClass) {
