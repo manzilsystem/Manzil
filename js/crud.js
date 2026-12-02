@@ -1647,11 +1647,10 @@ async function handleResidentSubmit(e) {
         toast('اختر شهرًا صحيحًا لبداية المحاسبة.', 'error');
         return;
     }
-    if (!editingResidentId && !billingStartValue) {
-        toast('حدّد شهر بداية المحاسبة للشقة الجديدة.', 'error');
-        return;
-    }
-    const billingStartMonth = billingStartValue ? `${billingStartValue}-01` : null;
+    // A new apartment bills from the month it is created in; the field stays editable for a different start.
+    const billingStartMonth = typeof resolveResidentBillingStart === 'function'
+        ? resolveResidentBillingStart(billingStartValue, !editingResidentId)
+        : (billingStartValue ? `${billingStartValue}-01` : null);
     if (!name || !apartmentNumber || (state.floorCount > 0 && !floor)) { toast('الاسم والدور ورقم الشقة مطلوبة.', 'error'); return; }
     const existingResident = state.residents.find(item => item.id === editingResidentId);
     if (editingResidentId && !existingResident) {
@@ -1739,10 +1738,6 @@ async function handleResidentSubmit(e) {
             targetResidentId = r.id;
         }
     } else {
-        if (!billingStartValue && monthlyAmount > 0) {
-            suggestResidentBillingStart();
-            return;
-        }
         const createdAt = new Date();
         const createdMonthKey = getLocalMonthKey(createdAt) + '-01';
         const rateMonthKey = billingStartMonth && billingStartMonth < createdMonthKey ? billingStartMonth : createdMonthKey;
