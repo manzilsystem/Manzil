@@ -14,6 +14,18 @@ function withRawDigits(build) {
     try { return build(); } finally { rawDigitsDepth -= 1; }
 }
 function toArabicDigits(value) { if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return String(value ?? ''); return String(value ?? '').replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]); }
+// أسماء الأدوار بالترتيب (الأول..العاشر)؛ اللي بعد كده بيرجع لرقمه. العرض بس:
+// القيمة المخزنة في data-floor والبحث والفلتر بيفضلوا على الرقم زي ما هما.
+const AR_FLOOR_ORDINALS = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
+
+/** @param {string|number} floor */
+function floorBandLabel(floor) {
+    const value = floor == null ? '' : String(floor).trim();
+    if (!value) return 'بدون دور';
+    const number = Number(value);
+    if (Number.isInteger(number) && number >= 1 && number <= AR_FLOOR_ORDINALS.length) return `الدور ${AR_FLOOR_ORDINALS[number - 1]}`;
+    return `الدور ${toArabicDigits(value)}`;
+}
 function toLatinDigits(value) {
     return String(value ?? '')
         .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632))

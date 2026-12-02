@@ -61,3 +61,56 @@ test('resident card and owner profile show Arabic digits without empty separator
     await page.waitForTimeout(4500);
     await page.screenshot({ path: test.info().outputPath('manzil-owner-after.png'), fullPage: true });
 });
+
+test('floors run from the first floor up, are named in order, and the label sits in the middle of the card', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await loadShell(page);
+    await page.evaluate(() => {
+        document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
+        document.getElementById('pinLockModal').classList.add('hidden');
+        window.currentUserRole = 'manager';
+        state.buildingName = 'برج الاختبار';
+        state.defaultSubscription = 300;
+        state.floorCount = 5;
+        state.apartmentsPerFloor = 3;
+        // Stored in reverse on purpose: the map orders the bands itself.
+        state.residents = [
+            { id: 'f4', name: 'مالك 41', apartmentNumber: '41', floor: '4', monthlyAmount: 300, subscriptionRates: [], billingStartMonth: '2026-01-01', createdAt: '2025-01-01T00:00:00Z' },
+            { id: 'f3', name: 'مالك 31', apartmentNumber: '31', floor: '3', monthlyAmount: 300, subscriptionRates: [], billingStartMonth: '2026-01-01', createdAt: '2025-01-01T00:00:00Z' },
+            { id: 'f2', name: 'مالك 21', apartmentNumber: '21', floor: '2', monthlyAmount: 300, subscriptionRates: [], billingStartMonth: '2026-01-01', createdAt: '2025-01-01T00:00:00Z' },
+            { id: 'f1', name: 'مالك 11', apartmentNumber: '11', floor: '1', monthlyAmount: 300, subscriptionRates: [], billingStartMonth: '2026-01-01', createdAt: '2025-01-01T00:00:00Z' },
+            { id: 'none', name: 'مالك بدون دور', apartmentNumber: '99', floor: '', monthlyAmount: 300, subscriptionRates: [], billingStartMonth: '2026-01-01', createdAt: '2025-01-01T00:00:00Z' }
+        ];
+        state.income = []; state.expenses = []; state.adjustments = []; state.notices = []; state.ownerNotifications = [];
+        renderAll();
+        switchTab('residents');
+        renderResidentsGrid();
+    });
+
+    const bands = page.locator('#residentsGrid .floor-band');
+    await expect(bands).toHaveCount(5);
+    // Floor 1 first and then upwards; the apartments with no floor come last.
+    expect(await bands.evaluateAll(nodes => nodes.map(node => node.dataset.floor))).toEqual(['1', '2', '3', '4', '']);
+    expect(await page.locator('#residentsGrid .floor-band-label').evaluateAll(nodes => nodes.map(node => node.textContent.trim())))
+        .toEqual(['الدور الأول', 'الدور الثاني', 'الدور الثالث', 'الدور الرابع', 'بدون دور']);
+
+    // The counter and the arrears flag stay on one edge, the chevron on the other, and the label is centred.
+    const geometry = await page.locator('.floor-band[data-floor="2"] .floor-band-head').evaluate(head => {
+        const card = head.getBoundingClientRect();
+        const label = head.querySelector('.floor-band-label').getBoundingClientRect();
+        const side = head.querySelector('.floor-band-side').getBoundingClientRect();
+        const chevron = head.querySelector('.floor-band-chevron').getBoundingClientRect();
+        return {
+            offset: Math.abs((label.left + label.width / 2) - (card.left + card.width / 2)),
+            sideOnStart: Math.round(card.right - side.right),
+            chevronOnEnd: Math.round(chevron.left - card.left),
+            flagHeight: Math.round(head.querySelector('.floor-band-flag').getBoundingClientRect().height)
+        };
+    });
+    // The label sits on the card's own centre line, not on the space the edges leave over.
+    expect(geometry.offset).toBeLessThanOrEqual(1);
+    expect(geometry.sideOnStart).toBeLessThanOrEqual(2);
+    expect(geometry.chevronOnEnd).toBeLessThanOrEqual(2);
+    // The arrears flag stays on one line, so it never grows into the label.
+    expect(geometry.flagHeight).toBeLessThanOrEqual(20);
+});
