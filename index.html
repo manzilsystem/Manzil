@@ -22,8 +22,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=c705893f36">
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
-    <link rel="stylesheet" href="css/tailwind.css?v=ee007e10d5">
-    <link rel="stylesheet" href="css/style.css?v=e8d9a81461">
+    <link rel="stylesheet" href="css/tailwind.css?v=5ba2b8ef79">
+    <link rel="stylesheet" href="css/style.css?v=ebccb46ac8">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -2517,14 +2517,14 @@
     <!-- Manager Unit Profile Modal -->
     <div id="residentProfileModal" role="dialog" aria-modal="true" aria-labelledby="residentProfileModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center z-[49] p-4" inert>
         <div class="app-card border w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
-            <div class="bg-indigo-700 text-white px-5 py-4 flex justify-between items-center shrink-0">
+            <div class="apt-file-modal-head">
                 <div class="min-w-0">
-                    <h3 id="residentProfileModalTitle" class="font-bold text-sm">ملف الشقة</h3>
-                    <p class="text-xs text-white/70 mt-1">بيانات الوحدة والحساب والتحصيلات</p>
+                    <h3 id="residentProfileModalTitle" class="apt-file-modal-title">ملف الشقة</h3>
+                    <p class="apt-file-modal-sub">بيانات الوحدة والحساب والتحصيلات</p>
                 </div>
-                <button type="button" data-on="click" data-action="closeModal" data-args='["residentProfileModal"]' aria-label="إغلاق ملف الشقة" class="text-white/80 hover:text-white min-w-11 min-h-11 rounded-xl"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button type="button" data-on="click" data-action="closeModal" data-args='["residentProfileModal"]' aria-label="إغلاق ملف الشقة" class="apt-file-modal-close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
-            <div id="residentProfileContent" class="p-4 sm:p-5 space-y-4" aria-live="polite"></div>
+            <div id="residentProfileContent" class="apt-file-modal-body" aria-live="polite"></div>
         </div>
     </div>
 
@@ -3041,11 +3041,11 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-e06653aef4" defer></script>
+    <script src="js/telemetry.js?v=manzil-4d8ba01a36" defer></script>
     <script src="js/state.js?v=1f837b136e" defer></script>
     <script src="js/access.js?v=78a66732d6" defer></script>
     <script src="js/render.js?v=40a69e9ee4" defer></script>
-    <script src="js/crud.js?v=462171e067" defer></script>
+    <script src="js/crud.js?v=b8f511b840" defer></script>
     <script src="js/notices.js?v=3faa5b725e" defer></script>
     <script src="js/push.js?v=6aa1f4ed63" defer></script>
     <!-- Chart.js for report visualizations (bundled locally) -->
@@ -3088,6 +3088,6 @@
                 <span class="text-sm leading-snug">فيه تحديث جاهز — اضغط للتحديث</span>
                 <button type="button" id="releaseUpdateButton" class="rounded-xl bg-white/15 px-3 py-1.5 text-sm font-bold">تحديث</button>
             </div>
-                <script src="js/app.js?v=0f75b1788a" defer></script>
+                <script src="js/app.js?v=17404dbadb" defer></script>
 </body>
 </html>
