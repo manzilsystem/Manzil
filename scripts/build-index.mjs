@@ -8,6 +8,9 @@ const templatePath = path.join(root, 'src', 'index.template.html');
 const indexPath = path.join(root, 'index.html');
 const swPath = path.join(root, 'sw.js');
 const telemetryPath = path.join(root, 'js', 'telemetry.js');
+// A tiny file the running app polls to learn which release is deployed. It must
+// never enter the release hash (it contains it) and must never be cached.
+const versionPath = path.join(root, 'version.json');
 const includePattern = /^[ \t]*<!-- @include ([^ ]+) -->$/;
 
 // Stable placeholders so hashing never depends on a value this script writes.
@@ -103,11 +106,12 @@ function stampTelemetry() {
 const outputs = [
     { file: indexPath, name: 'index.html', content: stampIndex() },
     { file: swPath, name: 'sw.js', content: stampServiceWorker() },
-    { file: telemetryPath, name: 'js/telemetry.js', content: stampTelemetry() }
+    { file: telemetryPath, name: 'js/telemetry.js', content: stampTelemetry() },
+    { file: versionPath, name: 'version.json', content: `{\n    "release": "${release}"\n}\n` }
 ];
 
 if (process.argv.includes('--check')) {
-    const stale = outputs.filter(output => fs.readFileSync(output.file, 'utf8') !== output.content);
+    const stale = outputs.filter(output => !fs.existsSync(output.file) || fs.readFileSync(output.file, 'utf8') !== output.content);
     if (stale.length) {
         console.error(`${stale.map(output => output.name).join(', ')} out of date. Run: npm run build:index`);
         process.exit(1);
@@ -115,5 +119,5 @@ if (process.argv.includes('--check')) {
     console.log(`assets match the release ${release}`);
 } else {
     outputs.forEach(output => fs.writeFileSync(output.file, output.content));
-    console.log(`Rebuilt index.html, sw.js and telemetry.js for ${release}`);
+    console.log(`Rebuilt index.html, sw.js, telemetry.js and version.json for ${release}`);
 }

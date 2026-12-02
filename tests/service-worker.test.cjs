@@ -87,19 +87,57 @@ test('content-hashed assets are cached immutably and served without revalidating
     assert.match(sw, /caches\.match\(request\)\.then\(cached => cached \|\| fetch\(request\)/);
 });
 
-test('the page re-checks for a new worker every thirty minutes while it stays open', () => {
+test('the page re-checks the worker and the deployed release every two minutes while it stays open', () => {
     assert.match(swRegister, /updateViaCache: 'none'/);
-    assert.match(swRegister, /setInterval\(\(\) => \{[\s\S]*?refreshWorker\(\);[\s\S]*?\}, 30 \* 60 \* 1000\);/);
+    // GitHub Pages caches index.html for ten minutes, so the in-page check has to be
+    // faster than that, otherwise a reopened app can keep an old shell far longer.
+    assert.match(swRegister, /setInterval\(\(\) => \{[\s\S]*?refreshWorker\(\); checkRelease\(\);[\s\S]*?\}, 2 \* 60 \* 1000\);/);
+    assert.doesNotMatch(swRegister, /30 \* 60 \* 1000/);
+});
+
+test('the running release is compared with version.json on every load', () => {
+    assert.match(swRegister, /fetch\(`version\.json\?t=\$\{Date\.now\(\)\}`, \{ cache: 'no-store' \}\)/);
+    // js/telemetry.js declares RELEASE with const (a lexical global, never on window)
+    // and it is deferred while this file is not, so the id is read lazily from its tag.
+    assert.match(swRegister, /typeof RELEASE === 'string' && RELEASE/);
+    assert.match(swRegister, /script\[src\*="telemetry\.js"\]/);
+    assert.match(swRegister, /\[?&\]v=\(manzil-\[0-9a-f\]\+\)/);
+    // The reload carries the release id, so the fresh shell is a URL the browser
+    // never cached; without it the ten-minute HTML cache could serve the old one again.
+    assert.match(swRegister, /url\.searchParams\.set\('r', pendingRelease\)/);
+    assert.match(swRegister, /location\.replace\(url\.toString\(\)\)/);
+    // A page already reloaded into that release must not reload again: the
+    // sessionStorage guard and the ?r= marker both stop a reload loop.
+    assert.match(swRegister, /deployed === readReloadGuard\(\) \|\| loadedWith === deployed/);
+    assert.match(swRegister, /sessionStorage\.setItem\(RELOAD_GUARD_KEY, value\)/);
+    // The release marker is stripped from the address bar after the reload.
+    assert.match(swRegister, /clean\.searchParams\.delete\('r'\)/);
+    assert.match(swRegister, /history\.replaceState\(null, '', clean\.toString\(\)\)/);
+    // A failed or missing version.json is "unknown", never a reload.
+    assert.match(swRegister, /if \(!deployed \|\| deployed === current\) return;/);
 });
 
 test('a new deployment reloads the app automatically instead of offering a card', () => {
     assert.match(swRegister, /let updatePending = false/);
-    assert.match(swRegister, /const appIsBusy = \(\) =>/);
-    assert.match(swRegister, /document\.querySelector\('\[role="dialog"\]:not\(\.hidden\)'\)/);
+    // Only unsaved typing holds the reload: an open dialog with empty fields is
+    // not work the user would lose.
+    assert.match(swRegister, /const appIsBusy = \(\) => hasUnsavedFieldValue\(\);/);
     assert.match(swRegister, /updatePending = true;\s*applyPendingUpdate\(\);/);
     assert.match(swRegister, /if \(appIsBusy\(\)\) return;/);
-    assert.match(swRegister, /reloading = true;\s*location\.reload\(\);/);
+    assert.match(swRegister, /reloading = true;[\s\S]*?location\.replace\(url\.toString\(\)\);/);
     assert.match(swRegister, /setInterval\(\(\) => \{ if \(updatePending\) applyPendingUpdate\(\); \}, 5000\)/);
+});
+
+test('a held-back update never strands the user on an old release', () => {
+    // After five minutes of a busy app the reload is offered in a small bar
+    // instead of waiting forever behind the idle guard.
+    assert.match(swRegister, /const UPDATE_BAR_DELAY = 5 \* 60 \* 1000;/);
+    assert.match(swRegister, /document\.getElementById\('releaseUpdateBar'\)/);
+    assert.match(swRegister, /bar\.classList\.remove\('hidden'\)/);
+    assert.match(swRegister, /closest\('#releaseUpdateButton'\)/);
+    assert.match(html, /id="releaseUpdateBar"/);
+    assert.match(html, /فيه تحديث جاهز — اضغط للتحديث/);
+    assert.match(html, /id="releaseUpdateButton"/);
 });
 
 test('the in-app update banner is gone for good', () => {
@@ -117,5 +155,5 @@ test('an unsaved visible field blocks auto-reload even after focus moves away', 
     assert.match(swRegister, /document\.querySelectorAll\('input, textarea'\)/);
     assert.match(swRegister, /field\.disabled \|\| field\.readOnly \|\| field\.closest\('\.hidden, \[hidden\]'\)/);
     assert.match(swRegister, /element\.tagName === 'INPUT' && !TEXT_INPUT_TYPES\.includes\(element\.type\)/);
-    assert.match(swRegister, /return hasUnsavedFieldValue\(\);/);
+    assert.match(swRegister, /const appIsBusy = \(\) => hasUnsavedFieldValue\(\);/);
 });
