@@ -1413,13 +1413,13 @@ function clearLandlordReportPreview(message) {
 
 function invalidateLandlordReportPreview() {
     if (!landlordReportMonth) return;
-    clearLandlordReportPreview('تغيّر الشهر أو الفلتر أو البيانات — اضغط «معاينة» لتحديث التقرير.');
+    clearLandlordReportPreview('تغيّر الشهر أو الفلتر أو البيانات — جارٍ تحديث التقرير.');
 }
 
 function invalidateLandlordReportIfStale() {
     if (!landlordReportMonth) return;
     if (getLandlordReportSignature(landlordReportMonth, landlordReportPurposeFilter, landlordReportCashAccountFilter, landlordReportPaymentMethodFilter, landlordReportResidentFilter) !== landlordReportSignature) {
-        clearLandlordReportPreview('تغيّرت البيانات — اضغط «معاينة» لتحديث التقرير.');
+        clearLandlordReportPreview('تغيّرت البيانات — جارٍ تحديث التقرير.');
     }
 }
 
@@ -1673,7 +1673,7 @@ function exportToCSV(month = landlordReportMonth, purposeFilter = landlordReport
         return;
     }
     if (landlordReportSignature && getLandlordReportSignature(reportMonth, purposeFilter, cashAccountFilter, paymentMethodFilter, residentFilter) !== landlordReportSignature) {
-        toast('تغيّرت البيانات — اضغط «معاينة» لتحديث التقرير.','error');
+        toast('تغيّرت البيانات — جارٍ تحديث التقرير.','error');
         return;
     }
     const { income: inc, expenses: exp } = getLandlordReportData(reportMonth, purposeFilter, cashAccountFilter, paymentMethodFilter, residentFilter);
@@ -1800,7 +1800,7 @@ async function exportLandlordReportPdf() {
         return;
     }
     if (getLandlordReportSignature(landlordReportMonth, landlordReportPurposeFilter, landlordReportCashAccountFilter, landlordReportPaymentMethodFilter, landlordReportResidentFilter) !== landlordReportSignature) {
-        toast('تغيّرت البيانات — اضغط «معاينة» لتحديث التقرير.', 'error');
+        toast('تغيّرت البيانات — جارٍ تحديث التقرير.', 'error');
         return;
     }
 
@@ -2176,7 +2176,7 @@ function clearPeriodReportPreview(message) {
 
 function invalidatePeriodReportPreview() {
     if (!periodReportSnapshot) return;
-    clearPeriodReportPreview('تغيّرت الفترة أو الفلتر أو البيانات — اضغط «معاينة» لتحديث التقرير.');
+    clearPeriodReportPreview('تغيّرت الفترة أو الفلتر أو البيانات — جارٍ تحديث التقرير.');
 }
 
 function invalidatePeriodReportIfStale() {
@@ -2189,7 +2189,7 @@ function invalidatePeriodReportIfStale() {
         periodReportSnapshot.residentFilter
     );
     if (signature !== periodReportSignature) {
-        clearPeriodReportPreview('تغيّرت البيانات — اضغط «معاينة» لتحديث التقرير.');
+        clearPeriodReportPreview('تغيّرت البيانات — جارٍ تحديث التقرير.');
     }
 }
 
@@ -2766,7 +2766,7 @@ function clearExpensesReportPreview(message) {
 
 function invalidateExpensesReportPreview() {
     if (!expensesReportSnapshot) return;
-    clearExpensesReportPreview('تغيّرت الفترة أو الفلتر — اضغط «معاينة» لتحديث التقرير.');
+    clearExpensesReportPreview('تغيّرت الفترة أو الفلتر — جارٍ تحديث التقرير.');
 }
 
 function onExpensesReportRangeChange() {
@@ -2782,7 +2782,7 @@ function invalidateExpensesReportIfStale() {
         expensesReportSnapshot.categoryFilter
     );
     if (signature !== expensesReportSignature) {
-        clearExpensesReportPreview('تغيّرت البيانات — اضغط «معاينة» لتحديث التقرير.');
+        clearExpensesReportPreview('تغيّرت البيانات — جارٍ تحديث التقرير.');
     }
 }
 
@@ -3302,7 +3302,7 @@ async function generateAdjustmentsReport() {
 
 function invalidateAdjustmentsReportPreview() {
     if (adjustmentsReportSnapshot) {
-        clearAdjustmentsReportPreview('تغيّر الشهر أو الفلتر أو البيانات — اضغط «معاينة» لتحديث التقرير.');
+        clearAdjustmentsReportPreview('تغيّر الشهر أو الفلتر أو البيانات — جارٍ تحديث التقرير.');
     }
     syncReportNavStatus();
 }
@@ -3315,7 +3315,7 @@ function invalidateAdjustmentsReportIfStale() {
         adjustmentsReportSnapshot.residentFilter,
         adjustmentsReportSnapshot.kindFilter
     ) !== adjustmentsReportSignature) {
-        clearAdjustmentsReportPreview('تغيّرت البيانات — اضغط «معاينة» لتحديث التقرير.');
+        clearAdjustmentsReportPreview('تغيّرت البيانات — جارٍ تحديث التقرير.');
     }
 }
 
@@ -3344,8 +3344,8 @@ function getSelectedAdjustmentsReportSnapshot() {
         adjustmentsReportSnapshot.residentFilter,
         adjustmentsReportSnapshot.kindFilter
     ) !== adjustmentsReportSignature) {
-        clearAdjustmentsReportPreview('تغيّرت البيانات — اضغط «معاينة» لتحديث التقرير.');
-        toast('تغيّرت البيانات — اضغط «معاينة» لتحديث التقرير.','error');
+        clearAdjustmentsReportPreview('تغيّرت البيانات — جارٍ تحديث التقرير.');
+        toast('تغيّرت البيانات — جارٍ تحديث التقرير.','error');
         return null;
     }
     return adjustmentsReportSnapshot;
@@ -3706,13 +3706,13 @@ function clearResidentStatement(message) {
 
 function invalidateResidentStatementPreview() {
     if (!residentStatementSnapshot) return;
-    clearResidentStatement('تغيّر المالك أو الغرض — اختر مالكًا ثم اضغط «معاينة» لعرض الكشف.');
+    clearResidentStatement('تغيّر المالك أو الغرض — اختر مالكًا لعرض الكشف.');
 }
 
 function invalidateResidentStatementIfStale() {
     if (!residentStatementSnapshot) return;
     if (getResidentStatementSignature(residentStatementSnapshot.resident.id, residentStatementSnapshot.purposeFilter) !== residentStatementSignature) {
-        clearResidentStatement('تغيّرت البيانات — اضغط «معاينة» لتحديث الكشف.');
+        clearResidentStatement('تغيّرت البيانات — جارٍ تحديث الكشف…');
     }
 }
 
@@ -3731,7 +3731,7 @@ function getResidentStatementSnapshot() {
         return null;
     }
     if (getResidentStatementSignature(residentStatementSnapshot.resident.id, residentStatementSnapshot.purposeFilter) !== residentStatementSignature) {
-        clearResidentStatement('تغيّرت البيانات — اضغط «معاينة» لتحديث الكشف.');
+        clearResidentStatement('تغيّرت البيانات — جارٍ تحديث الكشف…');
         return null;
     }
     return residentStatementSnapshot;
@@ -5390,4 +5390,275 @@ function initReportDigitLocalizer() {
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initReportDigitLocalizer);
     else initReportDigitLocalizer();
+}
+
+/* Live report cards — the report is always the current one.
+   The old «معاينة» step is gone: opening a card fills it, changing a filter
+   regenerates it in place after a short debounce, a skeleton covers the wait,
+   and an invalid filter blocks the update with the error on the chip while the
+   last good report stays on screen. */
+const REPORT_LIVE_DEBOUNCE_MS = 300;
+/* The live (no-preview) behaviour ships for the core report cards only; the
+   extended cards keep their «معاينة» step until they are migrated too. */
+const REPORT_LIVE_TABS = ['landlord', 'period', 'cashflow', 'expenses', 'adjustments', 'statement', 'apartments'];
+const reportLiveTimers = new Map();
+const reportLiveRunning = new Set();
+
+function reportLiveDataSignature() {
+    const list = (value) => (Array.isArray(value) ? value : []);
+    const total = (items, field) => items.reduce((sum, item) => sum + (Number(item[field]) || 0), 0);
+    const income = list(state.income);
+    const expenses = list(state.expenses);
+    const adjustments = list(state.adjustments);
+    const residents = list(state.residents);
+    return [
+        income.length, total(income, 'amount'),
+        expenses.length, total(expenses, 'amount'),
+        adjustments.length, total(adjustments, 'amount'),
+        residents.length, total(residents, 'monthlyAmount')
+    ].join('|');
+}
+
+function reportLiveCards() {
+    return REPORT_TABS.filter((tab) => REPORT_LIVE_TABS.includes(tab)).map((tab) => {
+        const panel = document.getElementById(REPORT_PANEL_IDS[tab]);
+        if (!panel) return null;
+        const generate = panel.querySelector('button[data-action^="generate"]');
+        const preview = panel.querySelector('.report-preview');
+        if (!generate || !preview) return null;
+        return { tab, panel, generate, preview, action: generate.getAttribute('data-action') || '', dataSignature: '' };
+    }).filter(Boolean);
+}
+
+function reportLiveCardForPanel(panel) {
+    return reportLiveCards().find((card) => card.panel === panel) || null;
+}
+
+function reportLiveErrorHost(card) {
+    let host = card.panel.querySelector('[data-report-live-error]');
+    if (!host) {
+        host = document.createElement('p');
+        host.className = 'report-live-error';
+        host.setAttribute('data-report-live-error', '');
+        host.setAttribute('role', 'alert');
+        const toolbar = card.panel.querySelector('.report-toolbar');
+        if (toolbar && toolbar.parentNode) toolbar.parentNode.insertBefore(host, toolbar.nextSibling);
+        else card.preview.parentNode.insertBefore(host, card.preview);
+    }
+    return host;
+}
+
+function clearReportLiveInvalid(card) {
+    card.panel.querySelectorAll('.report-field.is-invalid').forEach((field) => {
+        field.classList.remove('is-invalid');
+        field.removeAttribute('data-invalid');
+        const control = field.querySelector('select, input');
+        if (control) control.removeAttribute('aria-invalid');
+    });
+    const host = card.panel.querySelector('[data-report-live-error]');
+    if (host) { host.textContent = ''; host.hidden = true; }
+}
+
+function markReportLiveInvalid(card, field, message) {
+    clearReportLiveInvalid(card);
+    if (field) {
+        field.classList.add('is-invalid');
+        field.setAttribute('data-invalid', '');
+        const control = field.querySelector('select, input');
+        if (control) control.setAttribute('aria-invalid', 'true');
+    }
+    const host = reportLiveErrorHost(card);
+    host.textContent = message;
+    host.hidden = false;
+}
+
+function reportLiveFilterProblem(card) {
+    const controls = [...card.panel.querySelectorAll('.report-toolbar select, .report-toolbar input')];
+    for (const control of controls) {
+        const id = control.id || '';
+        if (!/From$/.test(id)) continue;
+        const to = card.panel.querySelector(`#${id.replace(/From$/, 'To')}`);
+        if (!to || !control.value || !to.value) continue;
+        const message = typeof getPeriodRangeError === 'function' ? getPeriodRangeError(control.value, to.value) : '';
+        if (message) return { field: control.closest('.report-field'), message };
+    }
+    return null;
+}
+
+function reportLiveSkeletonHtml(rows) {
+    return `<div class="report-live-skeleton" aria-hidden="true">${Array.from({ length: rows }, () => '<span></span>').join('')}</div>`;
+}
+
+function showReportLiveSkeleton(card) {
+    const empty = card.preview.querySelector('.report-preview-empty');
+    if (empty) empty.textContent = 'جارٍ تحديث التقرير…';
+    let host = card.preview.querySelector('.report-live-skeleton');
+    if (!host) {
+        card.preview.insertAdjacentHTML('afterbegin', reportLiveSkeletonHtml(4));
+        host = card.preview.querySelector('.report-live-skeleton');
+    }
+    card.preview.classList.add('is-live-loading');
+    card.preview.setAttribute('aria-busy', 'true');
+}
+
+function hideReportLiveSkeleton(card) {
+    card.preview.classList.remove('is-live-loading');
+    card.preview.removeAttribute('aria-busy');
+    const host = card.preview.querySelector('.report-live-skeleton');
+    if (host) host.remove();
+}
+
+function runReportLiveUpdate(card, options) {
+    if (!card || !card.action) return Promise.resolve();
+    const problem = reportLiveFilterProblem(card);
+    if (problem) {
+        // Invalid filters never touch the report: the error lands on the chip and
+        // the last good report (and its export buttons) stay exactly as they were.
+        markReportLiveInvalid(card, problem.field, problem.message);
+        return Promise.resolve();
+    }
+    clearReportLiveInvalid(card);
+    showReportLiveSkeleton(card);
+    const run = /** @type {(() => unknown) | null} */ (/** @type {unknown} */ (typeof window[card.action] === 'function' ? window[card.action] : null));
+    if (!run) { hideReportLiveSkeleton(card); return Promise.resolve(); }
+    reportLiveRunning.add(card.panel);
+    let result;
+    try {
+        result = run();
+    } catch (error) {
+        reportLiveRunning.delete(card.panel);
+        hideReportLiveSkeleton(card);
+        return Promise.reject(error);
+    }
+    return Promise.resolve(result).catch(() => {}).then(() => {
+        reportLiveRunning.delete(card.panel);
+        card.dataSignature = reportLiveDataSignature();
+        hideReportLiveSkeleton(card);
+    });
+}
+
+function scheduleReportLiveUpdate(card, options) {
+    if (!card) return;
+    const settings = options || {};
+    const previous = reportLiveTimers.get(card.panel);
+    if (previous) clearTimeout(previous);
+    if (settings.immediate) { runReportLiveUpdate(card); return; }
+    reportLiveTimers.set(card.panel, setTimeout(() => {
+        reportLiveTimers.delete(card.panel);
+        runReportLiveUpdate(card);
+    }, REPORT_LIVE_DEBOUNCE_MS));
+}
+
+function reportLiveChipValue(control) {
+    const option = control.options ? control.options[control.selectedIndex] : null;
+    return option ? String(option.textContent || '').trim() : '';
+}
+
+function initReportLiveChips(card) {
+    card.panel.querySelectorAll('.report-toolbar .report-field').forEach((field) => {
+        const control = field.querySelector('select');
+        if (!control || field.dataset.reportChip === 'ready') return;
+        field.dataset.reportChip = 'ready';
+        field.classList.add('report-chip');
+        let value = field.querySelector('.report-chip-value');
+        if (!value) {
+            value = document.createElement('span');
+            value.className = 'report-chip-value';
+            field.appendChild(value);
+        }
+        const sync = () => { value.textContent = reportLiveChipValue(control); };
+        sync();
+        control.addEventListener('change', sync);
+        if (typeof MutationObserver === 'function') {
+            new MutationObserver(sync).observe(control, { childList: true, subtree: true, attributes: true });
+        }
+    });
+}
+
+function activateReportLiveCard(tab) {
+    const card = reportLiveCards().find((entry) => entry.tab === tab);
+    if (!card || card.panel.classList.contains('hidden')) return;
+    // Fill the card on open only when it has nothing current to show; a filter
+    // change or a data change is handled by the debounced update below.
+    if (!card.preview.querySelector('.report-preview-empty')) return;
+    runReportLiveUpdate(card);
+}
+
+function initReportLiveReports() {
+    const cards = reportLiveCards();
+    cards.forEach((card) => {
+        card.panel.classList.add('report-live');
+        // The preview step is gone from the real path: the report renders itself.
+        card.generate.classList.add('report-live-hidden');
+        card.generate.setAttribute('aria-hidden', 'true');
+        /** @type {HTMLElement} */ (card.generate).tabIndex = -1;
+        initReportLiveChips(card);
+        // إعادة توليد يدوية تلغي أي تحديث حي كان في الطابور، فمفيش مؤقّت قديم
+        // يقدر يمسح تقريرًا اتعمل لتوّه.
+        card.generate.addEventListener('click', () => {
+            const queued = reportLiveTimers.get(card.panel);
+            if (queued) { clearTimeout(queued); reportLiveTimers.delete(card.panel); }
+        });
+        card.panel.querySelectorAll('.report-toolbar select, .report-toolbar input').forEach((control) => {
+            control.addEventListener('change', () => scheduleReportLiveUpdate(card));
+        });
+        // Invalid filters must not touch the report: intercept before the card's own
+        // invalidate* handler (document-level) can clear it, keep the last good
+        // report and its export buttons, and put the error on the chip itself.
+        const toolbar = card.panel.querySelector('.report-toolbar');
+        if (toolbar) {
+            toolbar.addEventListener('change', (event) => {
+                const control = /** @type {Element | null} */ (event.target);
+                if (!control || typeof control.matches !== 'function' || !control.matches('select, input')) return;
+                const problem = reportLiveFilterProblem(card);
+                if (!problem) return;
+                event.stopPropagation();
+                const pending = reportLiveTimers.get(card.panel);
+                if (pending) { clearTimeout(pending); reportLiveTimers.delete(card.panel); }
+                const chipValue = problem.field ? problem.field.querySelector('.report-chip-value') : null;
+                if (chipValue) chipValue.textContent = reportLiveChipValue(control);
+                markReportLiveInvalid(card, problem.field, problem.message);
+            }, true);
+        }
+    });
+
+    const baseSwitchReportTab = /** @type {any} */ (window.switchReportTab || switchReportTab);
+    /** @type {any} */ (window).switchReportTab = function (tab) {
+        const switched = baseSwitchReportTab.apply(this, arguments);
+        if (switched) activateReportLiveCard(tab);
+        return switched;
+    };
+
+    // A data change clears the report through the existing invalidate* helpers;
+    // after the app re-renders, refill the card the user is looking at.
+    if (typeof window.renderAll === 'function') {
+        const baseRenderAll = /** @type {any} */ (window.renderAll);
+        /** @type {any} */ (window).renderAll = function () {
+            const rendered = baseRenderAll.apply(this, arguments);
+            const visible = [...document.querySelectorAll('[data-report-nav].is-active')][0];
+            const tab = visible ? visible.getAttribute('data-report-nav') : '';
+            const card = tab ? reportLiveCards().find((entry) => entry.tab === tab) : null;
+            const reportsOpen = !document.getElementById('tab-reports')?.classList.contains('hidden');
+            // إعادة رسم عادية (تبديل تاب، تحديث غير متعلق) ما تلمسش التقرير؛
+            // لكن لو البيانات نفسها اتغيّرت، التقرير المعروض بقى قديم: نمسح كاش
+            // الموديل ونجدّده بعد نفس الـdebounce. الحارس بيمنع لفّة لا نهائية.
+            if (card && reportsOpen && !reportLiveRunning.has(card.panel)
+                && card.dataSignature !== reportLiveDataSignature()) {
+                if (typeof clearReportModelCache === 'function') clearReportModelCache();
+                scheduleReportLiveUpdate(card);
+            }
+            return rendered;
+        };
+    }
+
+    const active = [...document.querySelectorAll('[data-report-nav].is-active')][0];
+    if (active) activateReportLiveCard(active.getAttribute('data-report-nav'));
+    const step = document.querySelector('[data-report-step="preview"]');
+    if (step) step.textContent = 'التقرير';
+}
+
+if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.documentElement) {
+    window.initReportLiveReports = initReportLiveReports;
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initReportLiveReports);
+    else initReportLiveReports();
 }
