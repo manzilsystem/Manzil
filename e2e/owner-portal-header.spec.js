@@ -22,5 +22,5 @@ test('the header status stays on one line at 360 wide and the portal still says 
     await expect(status).toHaveText('وضع المالك');
     const box = await status.boundingBox();
     expect(box.height).toBeLessThan(24);
-    await expect(page.locator('#ownerPortal')).toContainText('قراءة فقط');
+    await expect(page.locator('#ownerPortal')).toContainText('للاطلاع فقط');
 });

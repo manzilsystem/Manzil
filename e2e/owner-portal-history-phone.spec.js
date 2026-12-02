@@ -15,6 +15,7 @@ async function renderOwner(page, income) {
         state.residents = [{ id: 'owner-history-test', name: 'مالك تجريبي', apartmentNumber: '12', floor: 1, monthlyAmount: 600, subscriptionRates: [], createdAt: '2025-01-01T00:00:00Z' }];
         state.income = rows;
         state.adjustments = []; state.notices = []; state.ownerNotifications = [];
+        sessionStorage.setItem('manzil.ownerSections', JSON.stringify({ rcpt: true }));
         window.renderAll();
         window.renderOwnerPortal();
     }, income);

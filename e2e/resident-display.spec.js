@@ -55,7 +55,8 @@ test('resident card and owner profile show Arabic digits without empty separator
     });
     const ownerPortal = page.locator('#ownerPortal');
     await expect(ownerPortal).toContainText('الشقة ٨ • برج الاختبار');
-    await expect(ownerPortal).toContainText('اشتراكك الشهري ١٠٠');
+    await expect(ownerPortal).toContainText('اشتراك الشهر');
+    await expect(ownerPortal).toContainText('١٠٠');
     await expect(ownerPortal).toContainText('٠ ج.م');
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(4500);

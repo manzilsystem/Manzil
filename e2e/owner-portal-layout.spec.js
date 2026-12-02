@@ -1,0 +1,117 @@
+const { test, expect } = require('@playwright/test');
+const { loadShell } = require('./helpers');
+
+// The redesigned owner portal: a closed accordion below 1024px, everything
+// open on desktop, the report button at the start of the RTL row on every
+// size, and no horizontal overflow anywhere.
+async function renderOwner(page) {
+    await loadShell(page);
+    await page.waitForFunction(() => typeof window.renderOwnerPortal === 'function');
+    await page.evaluate(() => {
+        sessionStorage.clear();
+        window.currentUserRole = 'owner';
+        window.currentResidentId = 'owner-layout-test';
+        document.body.classList.remove('session-locked', 'modal-open');
+        document.body.classList.add('owner-mode');
+        const pinLock = document.getElementById('pinLockModal');
+        pinLock.classList.add('hidden');
+        pinLock.classList.remove('flex');
+        state.buildingName = 'برج الاختبار';
+        state.managerName = 'م. مدير الاختبار';
+        state.managerPhone = '01012345678';
+        state.residents = [{ id: 'owner-layout-test', name: 'مالك تجريبي', apartmentNumber: '12', floor: 1, monthlyAmount: 600, subscriptionRates: [], createdAt: '2025-01-01T00:00:00Z' }];
+        state.income = [{ id: 'pay-1', residentId: 'owner-layout-test', amount: 600, month: '2026-09', date: '2026-09-03', paymentMethod: 'cash', purposeCode: 'subscription' }];
+        state.adjustments = [];
+        state.notices = [{ id: 'n1', text: 'إعلان تجريبي', date: '2026-11-01' }];
+        state.ownerNotifications = [];
+        window.renderAll();
+        window.renderOwnerPortal();
+    });
+    await expect(page.locator('#ownerPortal')).toBeVisible();
+}
+
+for (const width of [360, 390, 768]) {
+    test.describe(`owner portal accordion at ${width}px`, () => {
+        test.use({ viewport: { width, height: 800 } });
+
+        test('sections start folded, open on tap with aria, and nothing overflows', async ({ page }) => {
+            await renderOwner(page);
+            const receiptsButton = page.locator('#ownerReceiptsTitle');
+            const receiptsPanel = page.locator('#ow-panel-rcpt');
+            await expect(receiptsButton).toHaveAttribute('aria-expanded', 'false');
+            await expect(receiptsPanel).toBeHidden();
+            await expect(page.locator('.ow-month')).toBeVisible();
+
+            await receiptsButton.click();
+            await expect(receiptsButton).toHaveAttribute('aria-expanded', 'true');
+            await expect(receiptsPanel).toBeVisible();
+            await receiptsButton.click();
+            await expect(receiptsButton).toHaveAttribute('aria-expanded', 'false');
+            await expect(receiptsPanel).toBeHidden();
+
+            const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+            expect(overflow).toBeLessThanOrEqual(1);
+        });
+
+        test('the report button sits at the start of the RTL row', async ({ page }) => {
+            await renderOwner(page);
+            const report = page.locator('#ownerPortal [data-action="reportOwnerPaymentFromButton"]');
+            await expect(report).toBeVisible();
+            const reportBox = await report.boundingBox();
+            const figuresBox = await page.locator('#ownerPortal .ow-figures').boundingBox();
+            const reportRight = reportBox.x + reportBox.width;
+            const figuresRight = figuresBox.x + figuresBox.width;
+            expect(Math.abs(reportRight - figuresRight)).toBeLessThan(12);
+        });
+    });
+}
+
+test('the notification list opens as a bottom sheet on the phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await renderOwner(page);
+    await page.evaluate(() => {
+        state.ownerNotifications = [{ id: 'n1', title: 'تم تسجيل دفعة', body: 'استلمنا دفعتك.', createdAt: '2026-11-02T10:00:00Z', readAt: null }];
+        window.renderOwnerPortal();
+    });
+    const toggle = page.locator('#ownerPortal .ow-strip-count');
+    const sheet = page.locator('#ow-panel-notifs');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(sheet).toBeHidden();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(sheet).toBeVisible();
+    const sheetBox = await sheet.boundingBox();
+    const viewport = page.viewportSize();
+    expect(sheetBox.y + sheetBox.height).toBeGreaterThanOrEqual(viewport.height - 2);
+    expect(sheetBox.x).toBeLessThanOrEqual(1);
+    expect(sheetBox.x + sheetBox.width).toBeGreaterThanOrEqual(viewport.width - 1);
+    await page.locator('#ownerPortal .ow-sheet-close').click();
+    await expect(sheet).toBeHidden();
+});
+
+test.describe('owner portal at 1440px', () => {
+    test.use({ viewport: { width: 1440, height: 900 } });
+
+    test('every section is open, the month sheet sticks to the left column', async ({ page }) => {
+        await renderOwner(page);
+        for (const key of ['rcpt', 'notes', 'mgr']) {
+            await expect(page.locator(`#ow-panel-${key}`)).toBeVisible();
+        }
+        const monthBox = await page.locator('#ownerPortal .ow-month').boundingBox();
+        const receiptsBox = await page.locator('#ownerPortal .ow-sec-receipts').boundingBox();
+        expect(monthBox.x).toBeLessThan(receiptsBox.x);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(overflow).toBeLessThanOrEqual(1);
+    });
+
+    test('the report button sits at the start of the RTL row', async ({ page }) => {
+        await renderOwner(page);
+        const report = page.locator('#ownerPortal [data-action="reportOwnerPaymentFromButton"]');
+        await expect(report).toBeVisible();
+        const reportBox = await report.boundingBox();
+        const figuresBox = await page.locator('#ownerPortal .ow-figures').boundingBox();
+        const reportRight = reportBox.x + reportBox.width;
+        const figuresRight = figuresBox.x + figuresBox.width;
+        expect(Math.abs(reportRight - figuresRight)).toBeLessThan(12);
+    });
+});

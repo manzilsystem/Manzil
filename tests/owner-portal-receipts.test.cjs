@@ -86,8 +86,8 @@ test('owner receipts combine distributed collections into one receipt and remain
 test('owner portal includes receipts, monthly arrears detail and direct manager contact', () => {
     assert.match(access, /function groupOwnerPaymentsIntoReceipts\(residentId\)/);
     assert.match(access, /aria-labelledby="ownerReceiptsTitle"/);
-    assert.match(access, /إيصالات السداد/);
-    assert.match(access, /تفصيل الشهور المتأخرة/);
+    assert.match(access, /إيصالات دفعاتك/);
+    assert.match(access, /الشهور المتأخرة/);
     assert.match(access, /function contactOwnerManager\(\)/);
     assert.match(access, /href="tel:\$\{esc\(managerPhoneTel\)\}"/);
     assert.match(access, /data-action="contactOwnerManager"/);
@@ -203,14 +203,14 @@ test('owner portal feature refreshes the installed application cache', () => {
     assert.match(sw, /CACHE_NAME = 'manzil-[0-9a-f]{10}'/);
 });
 
-test('owner portal keeps one numeral style, lists receipts before payment methods and folds the payment details', () => {
+test('owner portal keeps one numeral style and folds the payment details inside the month sheet', () => {
     assert.match(access, /toLocaleDateString\('ar-EG'/);
     assert.doesNotMatch(access.slice(access.indexOf('function renderOwnerPortal'), access.indexOf('portal.classList.remove', access.indexOf('portal.innerHTML = `'))), /\$\{(?:esc\()?formatDate\(/, 'portal cards use the Latin-digit date helper');
     const portal = access.slice(access.indexOf('portal.innerHTML = `'));
-    assert.ok(portal.indexOf('ownerReceiptsTitle') < portal.indexOf('ownerPaymentMethodsTitle'), 'receipts come before payment methods');
     assert.ok(portal.indexOf('ownerNotificationsTitle') < portal.indexOf('ownerPaymentMethodsTitle'), 'notifications come before payment methods');
-    assert.match(portal, /<details class="owner-payment-methods"/);
-    assert.ok(portal.indexOf('</details>') < portal.indexOf('reportOwnerPaymentFromButton'), 'the report button stays outside the fold');
+    assert.match(portal, /<details class="ow-fold ow-pay"/);
+    assert.ok(portal.indexOf('reportOwnerPaymentFromButton') < portal.indexOf('ow-fold ow-pay'), 'the report button stays outside the fold');
+    assert.ok(portal.indexOf('ow-fold ow-pay') < portal.indexOf('ownerReceiptsTitle'), 'the month sheet leads, receipts follow');
 });
 
 test('a receipt shows, per month, what was paid before it and what is left after it', () => {

@@ -48,6 +48,7 @@ test('owner sees a helpful line when no payment method has details', async ({ pa
 test('the arrears total stays on one line at phone width', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await renderOwner(page, { cash: { enabled: true } });
-    const box = await page.locator('#ownerPortal section[aria-label="ملخص حساب الشقة"] > div.app-input strong').boundingBox();
-    expect(box.height).toBeLessThan(26);
+    const figure = page.locator('#ownerPortal .ow-figures > div', { hasText: 'إجمالي متأخرات حسابك' }).locator('dd').first();
+    const box = await figure.boundingBox();
+    expect(box.height).toBeLessThan(30);
 });

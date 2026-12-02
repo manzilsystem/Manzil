@@ -13,6 +13,6 @@ test('a zero-arrears account shows only the zero summary row, not a second line'
 
 test('the grace period reads in words and drops the "0 يوم" phrasing', () => {
     assert.match(access, /: 'بدون فترة سماح'/);
-    assert.match(access, /فترة السماح \$\{esc\(formatOverdueDuration\(subscriptionGraceDays\)\)\}/);
+    assert.match(access, /يُسمح بتأخير \$\{esc\(formatOverdueDuration\(subscriptionGraceDays\)\)\}/);
     assert.doesNotMatch(access, /فترة السماح \$\{subscriptionGraceDays\} يوم/);
 });
