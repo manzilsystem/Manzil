@@ -278,6 +278,18 @@
     --indigo-tint-22: rgba(99, 102, 241, .22);
     --indigo-tint-32: rgba(129, 140, 248, .32);
     --indigo-link: #c7d2fe;
+    /* Canonical solid action fills — the single source for the emerald and amber
+       solid utility buttons (.bg-emerald-600 / .bg-amber-600 and their
+       .hover:bg-*-500 states). A solid fill carries a white label, so the shade
+       must clear AA against white rather than against the page, and it stays the
+       same across all six themes: emerald-700 (#047857, 5.5:1) and amber-700
+       (#b45309, 5.0:1) are the lightest steps that pass, and each hover goes one
+       step darker. Values match the literals they replaced exactly, so routing
+       the rules through them introduces no visual change. */
+    --c-money-solid: #047857;
+    --c-money-solid-hover: #065f46;
+    --c-due-solid: #b45309;
+    --c-due-solid-hover: #92400e;
     /* Canonical report primary-action palette — the single source for the emerald
        "primary" report button (.report-action-primary) and its hover state. The
        primary report CTA is intentionally theme-invariant (it stays emerald across
@@ -1825,11 +1837,11 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 [data-theme="dark"] .border-indigo-500\/30 { border-color: var(--c-line-strong); }
 
 /* Theme-aware contrast for common utility classes */
-[data-theme="light"] .text-slate-300,[data-theme="light"] .text-slate-200 { color:#334155 !important; }
-[data-theme="light"] .text-slate-100 { color:#172033 !important; }
-[data-theme="light"] .bg-slate-950\/95,[data-theme="light"] .bg-slate-950\/80 { background-color:rgba(226,232,240,.96) !important; }
-[data-theme="light"] .bg-slate-900\/50,[data-theme="light"] .bg-slate-900\/40,[data-theme="light"] .bg-slate-800\/50 { background-color:#f1f5f9 !important; }
-[data-theme="light"] .border-slate-700,[data-theme="light"] .border-slate-700\/70,[data-theme="light"] .border-slate-800 { border-color:#dbe3ef !important; }
+[data-theme="light"] .text-slate-300,[data-theme="light"] .text-slate-200 { color:var(--c-text-2) !important; }
+[data-theme="light"] .text-slate-100 { color:var(--c-text) !important; }
+[data-theme="light"] .bg-slate-950\/95,[data-theme="light"] .bg-slate-950\/80 { background-color:color-mix(in srgb, var(--c-surface-3) 96%, transparent) !important; }
+[data-theme="light"] .bg-slate-900\/50,[data-theme="light"] .bg-slate-900\/40,[data-theme="light"] .bg-slate-800\/50 { background-color:var(--c-surface-3) !important; }
+[data-theme="light"] .border-slate-700,[data-theme="light"] .border-slate-700\/70,[data-theme="light"] .border-slate-800 { border-color:var(--c-line) !important; }
 [data-theme="light"] .dashboard-balance { background-image:none !important; background-color:var(--indigo-soft) !important; border-color:var(--indigo-line); }
 [data-theme="light"] .bg-indigo-950\/20,[data-theme="light"] .via-slate-900\/20 { background-color:color-mix(in srgb,var(--theme-accent-light) 5%,white) !important; }
 [data-theme="light"] .settings-section-heading p,[data-theme="light"] .settings-help { color:#64748b; }
@@ -1841,25 +1853,25 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 /* Light theme: dark-theme utility shades must resolve to the light semantic tokens. */
 [data-theme="light"] .text-indigo-300,[data-theme="light"] .text-indigo-400 { color:var(--indigo-bright); }
 [data-theme="light"] .text-emerald-300,[data-theme="light"] .text-emerald-400 { color:var(--state-success); }
-[data-theme="light"] .bg-emerald-600 { background-color:var(--state-success); color:#fff; }
-[data-theme="light"] .hover\:bg-emerald-500:hover { background-color:#065f46; }
+[data-theme="light"] .bg-emerald-600 { background-color:var(--state-success); color:var(--c-on-money); }
+[data-theme="light"] .hover\:bg-emerald-500:hover { background-color:var(--c-money-solid-hover); }
 [data-theme="light"] .text-rose-300,[data-theme="light"] .text-rose-400 { color:var(--state-danger); }
 [data-theme="light"] .text-amber-300,[data-theme="light"] .text-amber-400 { color:var(--state-warning); }
 /* Tinted chips and buttons (bg-emerald-600/20, bg-amber-500/10 ...) sit on a pale tint in light mode,
    where the plain state text colour only reaches 4.0-4.4:1. One shade deeper clears WCAG AA (4.5:1). */
-[data-theme="light"] [class*="bg-emerald-"][class*="/"]:is(.text-emerald-300, .text-emerald-400) { color:#065f46; }
-[data-theme="light"] [class*="bg-amber-"][class*="/"]:is(.text-amber-300, .text-amber-400) { color:#92400e; }
+[data-theme="light"] [class*="bg-emerald-"][class*="/"]:is(.text-emerald-300, .text-emerald-400) { color:var(--c-money-ink); }
+[data-theme="light"] [class*="bg-amber-"][class*="/"]:is(.text-amber-300, .text-amber-400) { color:var(--c-due-ink); }
 [data-theme="light"] .cashbox-fund-chip { color: color-mix(in srgb, var(--text-muted) 55%, var(--text-main)); }
 [data-theme="light"] .text-sky-300,[data-theme="light"] .text-sky-400 { color:var(--state-info); }
-/* Dark theme: the emerald-600 action buttons carry a white label, which reads only 3.8:1 on #059669. Use the same emerald-700 the report primary and the light theme use. */
-.bg-emerald-600 { background-color:#047857; }
-.bg-emerald-600.hover\:bg-emerald-500:hover { background-color:#065f46; }
-/* The adjustment save button is white on amber-600 (3.2:1). Amber-700 gives 5:1. */
-.bg-amber-600 { background-color:#b45309; }
-.bg-amber-600.hover\:bg-amber-500:hover { background-color:#92400e; }
+/* Dark theme: the emerald-600 action buttons carry a white label, which read only 3.8:1 on the brand emerald (#059669). The solid fill is emerald-700 in every theme (--c-money-solid, 5.5:1 against the white label). */
+.bg-emerald-600 { background-color:var(--c-money-solid); }
+.bg-emerald-600.hover\:bg-emerald-500:hover { background-color:var(--c-money-solid-hover); }
+/* The adjustment save button is white on amber-600 (3.2:1). The solid fill is amber-700 in every theme (--c-due-solid, 5.0:1 against the white label). */
+.bg-amber-600 { background-color:var(--c-due-solid); }
+.bg-amber-600.hover\:bg-amber-500:hover { background-color:var(--c-due-solid-hover); }
 [data-theme="light"] #noticeModal .bg-slate-800 { background-color:var(--indigo-soft); color:var(--indigo-bright); border:1px solid var(--indigo-line); }
 /* Light theme: a disabled solid button reads as neutral, not as a faded brand color with unreadable white text. */
-[data-theme="light"] button[class*="disabled:opacity"]:disabled { background-color:#e2e8f0 !important; color:#475569 !important; opacity:var(--opacity-100) !important; border:1px solid #cbd5e1; }
+[data-theme="light"] button[class*="disabled:opacity"]:disabled { background-color:var(--c-surface-3) !important; color:var(--c-text-2) !important; opacity:var(--opacity-100) !important; border:1px solid var(--c-line); }
 .settings-save-button { background:var(--accent-color); color:var(--accent-surface-ink); transition:filter var(--motion-180) var(--ease-standard); }
 .settings-save-button:hover { filter:brightness(1.08); }
 [data-theme="sand"] .settings-modal-header,[data-theme="sand"] .settings-save-button { color:var(--accent-surface-ink-sand); }
@@ -6635,7 +6647,7 @@ body.modal-open #toastContainer { top: .5rem; }
 }
 
 /* Pending-activation notice sits on the always-dark login panel: fixed light tone, not remapped. */
-#pinErrorMsg.text-indigo-300 { color: #c7d2fe; }
+#pinErrorMsg.text-indigo-300 { color: var(--indigo-link); }
 /* Login errors sit on the same always-dark panel: a fixed light rose, not the light-theme danger remap. */
 #pinLockModal #pinErrorMsg.text-rose-400 { color: var(--auth-error-ink); }
 /* Settings accent text: 4.5:1 in light (deep teal/green) and dark (bright teal/green) on the tinted chips and cards. */
@@ -6656,7 +6668,7 @@ html:has(> body[data-theme="light"]) { color-scheme: light; }
     .assistant-head-copy p { overflow: visible; white-space: normal; align-items: flex-start; }
     .assistant-head-copy p > :not(.assistant-online-dot) { overflow: visible; text-overflow: clip; }
 }
-[data-theme="light"] #ownerPortal [class*="bg-emerald-600/20"] { color: #065f46; }
+[data-theme="light"] #ownerPortal [class*="bg-emerald-600/20"] { color: var(--c-money-ink); }
 .owner-notification-read { opacity: var(--opacity-100); }
 .owner-notification-read > div:first-child > p, .owner-notification-read > p { opacity: var(--opacity-65); }
 
