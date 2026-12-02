@@ -55,8 +55,10 @@ test('owner portal controls dispatch the right action with the right arguments',
     for (const action of ['contactOwnerManager', 'markOwnerNotificationRead', 'markAllOwnerNotificationsRead', 'printOwnerReceipt', 'reportOwnerPaymentFromButton', 'openOwnerNotificationsFromBell']) {
         expect(result.seen[action], action + ' must be rendered and clickable').toBeGreaterThan(0);
     }
-    expect(result.report).toHaveLength(2);
+    // amount, month, arrears months (empty while this month still has a balance)
+    expect(result.report).toHaveLength(3);
     expect(result.report[1]).toBeTruthy();
+    expect(result.report[2]).toBe('');
 });
 
 test('the receipt print window prints from its button without an inline handler', async ({ page, context }) => {

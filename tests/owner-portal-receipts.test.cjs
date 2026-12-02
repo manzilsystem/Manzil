@@ -55,7 +55,7 @@ function createOwnerAccess(role = 'owner', phone = '01012345678', extra = {}) {
         ...extra
     };
     const api = vm.runInNewContext(
-        access + String.fromCharCode(10) + '({ groupOwnerPaymentsIntoReceipts, getOwnerManagerWhatsAppPhone, contactOwnerManager, reportOwnerPayment, printOwnerReceipt, receiptMonthStatus, buildReceiptDocument })',
+        access + String.fromCharCode(10) + '({ groupOwnerPaymentsIntoReceipts, getOwnerManagerWhatsAppPhone, contactOwnerManager, reportOwnerPayment, ownerPortalDate, printOwnerReceipt, receiptMonthStatus, buildReceiptDocument })',
         sandbox,
         { filename: 'js/access.js' }
     );
@@ -135,6 +135,31 @@ test('owner can report a payment to the manager on WhatsApp with amount and mont
     const manager = createOwnerAccess('manager');
     manager.api.reportOwnerPayment('100', 'x');
     assert.equal(manager.opened.length, 0);
+});
+
+test('the report button names the arrears months when this month is already paid', () => {
+    const text = (...args) => {
+        const { api, opened } = createOwnerAccess();
+        api.reportOwnerPayment(...args);
+        return new URL(opened[0]).searchParams.get('text');
+    };
+    const one = text('300', '', 'أكتوبر 2026');
+    assert.match(one, /دفعت 300 ج\.م عن متأخرات شهر أكتوبر 2026\./);
+    assert.doesNotMatch(one, /ديسمبر/);
+    assert.match(text('300', '', 'أكتوبر 2026|نوفمبر 2026'), /عن متأخرات شهور أكتوبر 2026 ونوفمبر 2026\./);
+    assert.match(text('900', '', 'يناير 2026|فبراير 2026|مارس 2026|أبريل 2026'), /عن متأخرات من يناير 2026 إلى أبريل 2026 \(4 شهرًا\)\./);
+    // With something left this month the message still names that month.
+    assert.match(text('100', 'ديسمبر 2026', ''), /دفعت 100 ج\.م عن شهر ديسمبر 2026\./);
+    // The button hands over the arrears months only when this month has nothing left.
+    assert.match(access, /data-arrears="\$\{esc\(remainingThisMonth > 0 \? '' : \(debt\.totalDebt > 0 \? \(debt\.unpaidMonths \|\| \[\]\)\.join\('\|'\)/);
+});
+
+test('the owner portal date is the Cairo date whatever the device time zone', () => {
+    const { api } = createOwnerAccess();
+    // 22:30 UTC on 31 Dec is already 1 Jan in Cairo (UTC+2).
+    assert.match(api.ownerPortalDate('2026-12-31T22:30:00Z'), /٢٠٢٧/);
+    assert.match(api.ownerPortalDate('2026-12-31T20:30:00Z'), /٢٠٢٦/);
+    assert.equal(api.ownerPortalDate(''), '');
 });
 
 test('owner can print a unit-scoped receipt with all distributed months and save it as PDF', () => {
