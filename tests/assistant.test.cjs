@@ -306,7 +306,11 @@ test('assistant modal, launcher, script and styles are wired into the app', () =
     assert.match(html, /aria-label="اسأل عم عبده البواب"/);
     assert.match(html, /class="assistant-avatar-frame assistant-fab-avatar"><img src="icons\/assistant-abbah-full\.webp\?v=/, 'the launcher shows the full-body doorman');
     assert.match(html, /id="assistantHeadAvatar" class="assistant-avatar"><img src="icons\/assistant-abbah\.webp\?v=/, 'the chat avatar uses the clear profile portrait');
-    assert.match(html, /class="assistant-fab-greeting"[^>]*>نورت يا بيه! عم عبده في خدمتك 👋</, 'the doorman greets before the first click');
+    // The greeting is UI chrome, so it carries no emoji: the words alone have to
+    // do the greeting. The assertion still requires the bubble to exist in the
+    // shell, before any click.
+    assert.match(html, /class="assistant-fab-greeting"[^>]*>نورت يا بيه! عم عبده في خدمتك</, 'the doorman greets before the first click');
+    assert.ok(!/👋/.test(html), 'no emoji in the launcher greeting');
     assert.doesNotMatch(html, /class="assistant-fab-copy"/, 'the launcher is now a bare full-body character, not a labelled chip');
     assert.match(css, /\.assistant-avatar-frame img \{[\s\S]*filter: drop-shadow\(0 14px 34px var\(--assistant-fab-shadow\)\)/, 'the portrait casts a realistic drop shadow');
     assert.match(css, /@keyframes assistant-fab-greet/, 'the greeting is a timed animation, not permanent chrome');

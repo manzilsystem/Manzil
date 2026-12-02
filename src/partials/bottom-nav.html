@@ -1,11 +1,11 @@
     <!-- Bottom Nav -->
     <nav aria-label="التنقل الرئيسي" class="app-card fixed bottom-0 left-0 right-0 border-t z-40 flex justify-around py-3 px-1 shadow-2xl no-print max-w-4xl mx-auto">
-        <button data-on="click" data-action="switchTab" data-args='["dashboard"]' id="btn-dashboard" class="tab-btn active flex flex-col items-center gap-1 text-slate-400 transition"><i class="fa-solid fa-chart-pie text-lg"></i><span class="text-[10px] font-semibold">الرئيسية</span></button>
-        <button data-on="click" data-action="switchTab" data-args='["income"]' id="btn-income" class="tab-btn flex flex-col items-center gap-1 text-slate-400 transition"><i class="fa-solid fa-hand-holding-dollar text-lg"></i><span class="text-[10px] font-semibold">التحصيلات</span></button>
-        <button data-on="click" data-action="switchTab" data-args='["expenses"]' id="btn-expenses" class="tab-btn flex flex-col items-center gap-1 text-slate-400 transition"><i class="fa-solid fa-receipt text-lg"></i><span class="text-[10px] font-semibold">المصروفات</span></button>
-        <button data-on="click" data-action="switchTab" data-args='["cashbox"]' id="btn-cashbox" class="tab-btn flex flex-col items-center gap-1 text-slate-400 transition"><i class="fa-solid fa-vault text-lg"></i><span class="text-[10px] font-semibold">الخزنة</span></button>
-        <button data-on="click" data-action="switchTab" data-args='["residents"]' id="btn-residents" class="tab-btn flex flex-col items-center gap-1 text-slate-400 transition"><i class="fa-solid fa-users text-lg"></i><span class="text-[10px] font-semibold">الشقق</span></button>
-        <button data-on="click" data-action="switchTab" data-args='["reports"]' id="btn-reports" class="tab-btn flex flex-col items-center gap-1 text-slate-400 transition"><i class="fa-solid fa-file-invoice text-lg"></i><span class="text-[10px] font-semibold">التقارير</span></button>
+        <button data-on="click" data-action="switchTab" data-args='["dashboard"]' id="btn-dashboard" class="tab-btn active flex flex-col items-center gap-1 transition"><i class="fa-solid fa-chart-pie text-lg"></i><span class="text-[10px] font-semibold">الرئيسية</span></button>
+        <button data-on="click" data-action="switchTab" data-args='["income"]' id="btn-income" class="tab-btn flex flex-col items-center gap-1 transition"><i class="fa-solid fa-hand-holding-dollar text-lg"></i><span class="text-[10px] font-semibold">التحصيلات</span></button>
+        <button data-on="click" data-action="switchTab" data-args='["expenses"]' id="btn-expenses" class="tab-btn flex flex-col items-center gap-1 transition"><i class="fa-solid fa-receipt text-lg"></i><span class="text-[10px] font-semibold">المصروفات</span></button>
+        <button data-on="click" data-action="switchTab" data-args='["cashbox"]' id="btn-cashbox" class="tab-btn flex flex-col items-center gap-1 transition"><i class="fa-solid fa-vault text-lg"></i><span class="text-[10px] font-semibold">الخزنة</span></button>
+        <button data-on="click" data-action="switchTab" data-args='["residents"]' id="btn-residents" class="tab-btn flex flex-col items-center gap-1 transition"><i class="fa-solid fa-users text-lg"></i><span class="text-[10px] font-semibold">الشقق</span></button>
+        <button data-on="click" data-action="switchTab" data-args='["reports"]' id="btn-reports" class="tab-btn flex flex-col items-center gap-1 transition"><i class="fa-solid fa-file-invoice text-lg"></i><span class="text-[10px] font-semibold">التقارير</span></button>
         <button type="button" id="railAssistantBtn" class="rail-assistant-btn" data-on="click" data-action="openAssistantModal" aria-label="اسأل عم عبده البواب" title="اسأل عم عبده البواب">
             <img src="icons/assistant-abbah.webp" alt="" width="26" height="30" decoding="async">
             <span>اسأل عم عبده</span>
@@ -14,6 +14,6 @@
 
     <!-- Assistant launcher — a full-body doorman that stays on screen: it greets before the first click, breathes while idle, waves on hover, glows while talking and compacts while scrolling down -->
     <button type="button" id="assistantFab" class="assistant-fab" data-on="click" data-action="openAssistantModal" aria-label="اسأل عم عبده البواب" title="اسأل عم عبده البواب">
-        <span class="assistant-fab-greeting" aria-hidden="true">نورت يا بيه! عم عبده في خدمتك 👋</span>
+        <span class="assistant-fab-greeting" aria-hidden="true">نورت يا بيه! عم عبده في خدمتك</span>
         <span class="assistant-avatar-frame assistant-fab-avatar"><img src="icons/assistant-abbah-full.webp" alt="" width="102" height="118" decoding="async"></span>
     </button>

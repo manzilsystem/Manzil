@@ -56,9 +56,6 @@ test('shared semantic consumers reference the tokens instead of raw literals', (
         ['.assistant-row.is-bad strong', 'state-danger'],
         ['.assistant-row.is-warn strong', 'state-warning'],
         ['.arrears-amount', 'state-danger'],
-        ['.quick-action-income', 'state-success'],
-        ['.quick-action-expense', 'state-danger'],
-        ['.quick-action-report', 'state-warning'],
         ['.app-input:user-invalid:not(:focus)', 'state-danger'],
         ['.assistant-fab::after', 'state-success'],
         ['.assistant-online-dot', 'state-success'],
@@ -79,6 +76,26 @@ test('shared semantic consumers reference the tokens instead of raw literals', (
             `"${selector}" must consume var(--${token}) instead of a raw literal`
         );
     }
+
+    // The four quick actions are one neutral family: they share a surface and an
+    // icon colour, and the accent only arrives on hover/focus. None of them may
+    // paint a colour of its own, so no per-button colour rule may exist at all.
+    for (const selector of ['.quick-action-income', '.quick-action-expense', '.quick-action-resident', '.quick-action-report']) {
+        const rules = blocks(css, selector.replace(/[.$*+?^${}()|[\]\\]/g, '\\$&'));
+        for (const rule of rules) {
+            assert.doesNotMatch(
+                rule[1],
+                /(?:^|;)\s*(?:color|background(?:-color)?)\s*:/,
+                `"${selector}" must not paint its own colour; the quick actions share one neutral surface`
+            );
+        }
+    }
+    assert.match(css, /\.quick-action i \{ color: var\(--c-text-2\)/,
+        'the quick actions must take one shared icon colour from --c-text-2');
+    assert.match(css, /\.quick-action:hover[^{]*\{[^}]*background:\s*var\(--c-primary-soft\)/,
+        'the quick action hover must paint the accent-soft surface');
+    assert.match(css, /\.quick-action:hover i[^{]*\{[^}]*color:\s*var\(--c-primary\)/,
+        'the quick action hover must paint the icon with --c-primary');
 });
 
 test('per-selector light overrides are gone; semantic colors resolve from tokens', () => {
@@ -1210,10 +1227,12 @@ test('the settings dark-green surface stops resolve from canonical tokens', () =
 
 test('the indigo accent palette resolves from its canonical tokens', () => {
     // Part 56: the five indigo/violet literals used by report-tone-indigo,
-    // quick-action-resident, guide-step-number and #appCopyright a are now
-    // routed through a canonical six-token palette defined once in :root with
-    // per-theme overrides in [data-theme="light"]. Each token matches the
-    // literal it replaced, so no visual change is introduced.
+    // guide-step-number and #appCopyright a are now routed through a canonical
+    // six-token palette defined once in :root with per-theme overrides in
+    // [data-theme="light"]. Each token matches the literal it replaced, so no
+    // visual change is introduced. The resident quick action no longer consumes
+    // --indigo-bright: the four quick actions are one neutral family now, and
+    // their shared rule is asserted in the semantic-consumers test above.
     const assert = require('node:assert/strict');
     const css = read('css/style.css');
     const rootBlock = blocks(css, ':root')[0][1];
@@ -1246,7 +1265,6 @@ test('the indigo accent palette resolves from its canonical tokens', () => {
         ['.report-tone-indigo', '--report-tone', '--indigo-bright'],
         ['.report-tone-indigo', '--report-tone-soft', '--indigo-soft'],
         ['.report-tone-indigo', '--report-tone-line', '--indigo-line'],
-        ['.quick-action-resident', 'color', '--indigo-bright'],
         ['.guide-step-number', 'color', '--indigo-link'],
         ['.guide-step-number', 'background', '--indigo-tint-22'],
     ];
@@ -1269,7 +1287,6 @@ test('the indigo accent palette resolves from its canonical tokens', () => {
     // which avoids false positives from comment lines and cross-token definitions.
     const consumerSelectors = [
         { sel: '.report-tone-indigo', badLiterals: ['#818cf8', 'rgba(99, 102, 241', 'rgba(129, 140, 248'] },
-        { sel: '.quick-action-resident', badLiterals: ['#818cf8'] },
         { sel: '.guide-step-number', badLiterals: ['#c7d2fe', 'rgba(99, 102, 241', 'rgba(129, 140, 248'] },
     ];
     for (const { sel, badLiterals } of consumerSelectors) {
