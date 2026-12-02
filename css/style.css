@@ -408,7 +408,7 @@
     /* ===== Manzil palette — المصدر الوحيد لألوان الواجهة =====
        كل لون في التطبيق يقرأ من --c-*؛ لا hex ولا rgb خارج هذا البلوك
        وبلوك الوضع الفاتح. القيم هنا هي الوضع الغامق (الافتراضي). */
-    --c-bg:#12100D; --c-surface:#1A1713; --c-surface-2:#221E19; --c-surface-3:#2B261F;
+    --c-bg:#0b1020; --c-surface:#1A1713; --c-surface-2:#221E19; --c-surface-3:#2B261F;
     --c-line:#342E26; --c-line-strong:#6E6353; --c-overlay:rgba(0,0,0,.62);
     --c-text:#F3EEE5; --c-text-2:#C3B9A8; --c-text-3:#A09585;
     --c-primary:#2A56C9; --c-primary-hover:#3563DC; --c-primary-press:#22479F;
@@ -1684,7 +1684,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     /* ===== Manzil palette — الوضع الفاتح ===== */
     --c-bg:#F4F2ED; --c-surface:#FFFFFF; --c-surface-2:#FAF8F3; --c-surface-3:#EFEBE3;
     --c-line:#E1DCD2; --c-line-strong:#948A78; --c-overlay:rgba(23,20,15,.48);
-    --c-text:#17140F; --c-text-2:#4A4336; --c-text-3:#6A6152;
+    --c-text:#17140F; --c-text-2:#4A4336; --c-text-3:#625A4C;
     --c-primary:#0B3FB8; --c-primary-hover:#09339A; --c-primary-press:#072A7E;
     --c-primary-soft:#E8EDFB; --c-primary-soft-line:#C2D0F2; --c-primary-ink:#0B3FB8;
     --c-on-primary:#FFFFFF; --c-focus:#0B3FB8;
@@ -6160,7 +6160,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     display: inline-flex; align-items: center; justify-content: center; gap: var(--space-40);
     min-height: 2.75rem; padding-inline: var(--space-75); flex-shrink: 0;
     border: 0; border-radius: var(--radius-85);
-    background: var(--accent-color); color: var(--bg-card);
+    background: var(--accent-color); color: var(--c-on-primary);
     font-size: var(--font-75); font-weight: var(--weight-800);
 }
 .residents-add:hover { filter: brightness(1.08); }
