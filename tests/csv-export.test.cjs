@@ -67,6 +67,13 @@ test('CSV cells escape quotes and neutralize formula prefixes in text', () => {
     assert.equal(escapeCsvCell('+1'), '"\'+1"');
     assert.equal(escapeCsvCell(null), '""');
     assert.equal(escapeCsvCell(-25), '"-25"');
+    // Negative amounts written as text (toFixed) stay numbers: no apostrophe before the minus sign.
+    assert.equal(escapeCsvCell('-1000.00'), '"-1000.00"');
+    assert.equal(escapeCsvCell('-5'), '"-5"');
+    // Anything that is not a plain number is still neutralised.
+    assert.equal(escapeCsvCell('-1+2'), '"\'-1+2"');
+    assert.equal(escapeCsvCell('-SUM(A1)'), '"\'-SUM(A1)"');
+    assert.equal(escapeCsvCell('-1000.00 '), '"\'-1000.00 "');
 });
 
 test('CSV builder emits a BOM and CRLF-delimited rows', () => {
@@ -168,4 +175,13 @@ test('CSV export refuses a preview that no longer matches the selected month', (
     exportToCSV('يناير 2024');
     assert.equal(downloads.length, 0);
     assert.deepEqual(toasts, [{ message: 'اعرض معاينة الشهر المحدد أولًا', type: 'error' }]);
+});
+
+test('a negative number in a built CSV parses back as a real number, not text', () => {
+    const { buildCsv } = loadExporter({ residents: [], income: [], expenses: [] });
+    const csv = buildCsv([['صافي', '-1000.00', '250.50', '-0.5'], ['صافي', 'x']]);
+    assert.ok(!csv.includes("'-"), 'no apostrophe before a minus sign');
+    const cells = csv.replace(/^\uFEFF/, '').split('\r\n')[0].split(',').map(cell => cell.replace(/^"|"$/g, ''));
+    assert.deepEqual(cells.slice(1).map(Number), [-1000, 250.5, -0.5]);
+    cells.slice(1).forEach(cell => assert.ok(Number.isFinite(Number(cell)) && /^-?\d/.test(cell)));
 });

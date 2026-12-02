@@ -1616,7 +1616,9 @@ function printLandlordReport() {
 
 function escapeCsvCell(value) {
     let text = String(value ?? '');
-    if (typeof value === 'string' && /^[\u0000-\u0020]*[=+\-@]/.test(text)) text = `'${text}`;
+    // A plain negative number (-1000.00) is a number, not a formula: it is written as is so Excel reads it as a number.
+    const isPlainNegativeNumber = /^-\d+(?:\.\d+)?$/.test(text);
+    if (typeof value === 'string' && !isPlainNegativeNumber && /^[\u0000-\u0020]*[=+\-@]/.test(text)) text = `'${text}`;
     return `"${text.replace(/"/g, '""')}"`;
 }
 
