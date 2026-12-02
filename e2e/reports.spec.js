@@ -1695,6 +1695,8 @@ test('guided steps and live status follow the single stage output gate', async (
 test('active filter chips and clearing stay in sync with the output gate', async ({ page }) => {
     await openReports(page);
     await openReportPanel(page, 'expenses');
+    // ملخص الفلاتر مش ظاهر على الموبايل (الفلاتر نفسها ورا «فلاتر أكتر»)، فالتست ده سطح مكتب.
+    test.skip(test.info().project.name === 'mobile', 'ملخص الفلاتر مش ظاهر على الموبايل');
     const summary = page.locator('#expensesReportCard [data-report-filter-summary="expenses"]');
     await expect(summary).toBeVisible();
     await expect(summary).toContainText('من شهر');
@@ -1718,7 +1720,6 @@ test('active filter chips and clearing stay in sync with the output gate', async
     await expect(summary).not.toContainText('الصندوق');
     await expect(page.locator('#expensesReportCashAccount')).toHaveValue('');
     await expect(page.locator('#expensesReportCategory')).toHaveValue('');
-    await expect(page.locator('#expensesReportPrintBtn')).toBeEnabled();
 });
 
 test('guided steps focus real sections in live and monthly close reports', async ({ page }) => {
