@@ -6645,11 +6645,10 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 }
 
 /* Master cash report on phones: every payment/expense is ONE row (date | name | type | amount), not a card.
-   Fund and method sit in a grey line that opens when the row is tapped. The selectors repeat the generic
+   Fund and method sit in a small grey second line, always visible. The selectors repeat the generic
    phone-card prefix so they win over the card layout above. */
 @media screen and (max-width: 639.98px) {
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund tbody tr, body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund tfoot tr { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "date main type amount" "sub sub sub sub"; gap: var(--space-none) var(--space-45); align-items: center; padding: var(--space-35) var(--space-30); margin-bottom: var(--space-none); border: 0; border-bottom: 1px solid var(--sheet-grid); border-radius: var(--radius-none); background: transparent; }
-    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund tbody tr { cursor: pointer; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund td { display: block; font-size: var(--font-68); line-height: var(--leading-135); }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund td::before { content: none; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund td:nth-child(1) { grid-area: date; grid-column: auto; white-space: nowrap; font-size: var(--font-62); font-weight: var(--weight-500); color: var(--text-muted); }
@@ -6657,8 +6656,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund td:nth-child(2) .cell-main { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund td:nth-child(3) { display: contents; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund td:nth-child(3) .cell-main { grid-area: type; white-space: nowrap; font-size: var(--font-62); color: var(--text-muted); }
-    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund td:nth-child(3) .cell-sub { display: none; grid-area: sub; padding-top: var(--space-20); font-size: var(--font-62); color: var(--text-muted); }
-    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund tbody tr.is-open td:nth-child(3) .cell-sub { display: block; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund td:nth-child(3) .cell-sub { display: block; grid-area: sub; padding-top: var(--space-20); font-size: var(--font-62); color: var(--text-muted); }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund td:nth-child(4) { display: none; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund td:nth-child(5) { grid-area: amount; white-space: nowrap; text-align: left; font-weight: var(--weight-700); }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund tfoot tr { grid-template-areas: "date date date amount"; border-top: 2px solid var(--accent-color); background: color-mix(in srgb, var(--accent-color) 8%, var(--bg-card)); }

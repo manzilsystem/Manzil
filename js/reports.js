@@ -1290,13 +1290,6 @@ function initReportPreviewInteractions() {
                 return;
             }
             const target = /** @type {Element | null} */ (event && event.target);
-            // Phones: a payment row in the master cash report opens to show its fund and method.
-            const masterRow = /** @type {HTMLElement | null} */ (target?.closest?.('.master-table-fund tbody tr'));
-            if (masterRow) {
-                const rowOpen = masterRow.classList.toggle('is-open');
-                masterRow.setAttribute('aria-expanded', rowOpen ? 'true' : 'false');
-                return;
-            }
             const toggle = /** @type {HTMLElement | null} */ (target?.closest?.('[data-report-block-toggle]'));
             if (!toggle) return;
             const block = /** @type {HTMLElement | null} */ (toggle.closest('.report-block'));
