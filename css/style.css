@@ -1463,7 +1463,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 
 /* The floating doorman rests at the page's inline-start edge; footer text keeps clear of it. */
 @media screen and (max-width: 1023.98px) {
-    body:not(.owner-mode) #appCopyright { padding-inline: 4rem; }
+    body:not(.owner-mode) #appCopyright { padding-inline: calc(var(--space-250) + var(--space-150)); }
 }
 @media screen and (max-width: 640px) {
     body { padding-bottom: calc(var(--space-350) + var(--space-150) + env(safe-area-inset-bottom)); }
