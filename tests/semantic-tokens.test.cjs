@@ -275,9 +275,13 @@ test('the six theme accents resolve from their canonical tokens', () => {
     // Every theme accent must be declared exactly once, in the :root token layer,
     // so the theme remaps, the settings preview chips and the owner swatches all
     // share one source — a preview can never drift from the theme it represents.
+    // The sand palette is retired, so its accent token is named for the colour it
+    // carries (amber) while it keeps serving the monthly-close report tone.
+    const tokenName = theme => theme === 'sand' ? 'amber' : theme;
+
     const rootBlock = blocks(css, ':root')[0][1];
     for (const [theme, value] of Object.entries(themeAccents)) {
-        const declaration = `--theme-accent-${theme}: ${value}`;
+        const declaration = `--theme-accent-${tokenName(theme)}: ${value}`;
         assert.match(rootBlock, new RegExp(`${declaration.replace(/[.$*+?^${}()|[\]\\]/g, '\\$&')}`),
             `:root must declare ${declaration}`);
         assert.equal(
@@ -298,8 +302,8 @@ test('the six theme accents resolve from their canonical tokens', () => {
             const rules = blocks(css, escape(selector));
             assert.ok(rules.length, `expected a rule for "${selector}"`);
             assert.ok(
-                rules.some(rule => new RegExp(`${property}\\s*:\\s*var\\(--theme-accent-${theme}\\)`).test(rule[1])),
-                `"${selector}" must set ${property} to var(--theme-accent-${theme})`
+                rules.some(rule => new RegExp(`${property}\\s*:\\s*var\\(--theme-accent-${tokenName(theme)}\\)`).test(rule[1])),
+                `"${selector}" must set ${property} to var(--theme-accent-${tokenName(theme)})`
             );
         }
     }
@@ -518,7 +522,7 @@ test('the theme preview palette resolves from its canonical tokens', () => {
     // theme it represents.
     const themes = ['dark', 'light', 'emerald', 'ocean', 'sand', 'turquoise'];
     const tokens = {
-        '--preview-bg-dark': '#0b1020',
+        '--preview-bg-dark': '#12100D',
         '--preview-bg-light': '#f3f6fc',
         '--preview-bg-emerald': '#071c18',
         '--preview-bg-ocean': '#071827',
