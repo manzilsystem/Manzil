@@ -3929,10 +3929,6 @@ function assistantAddress() {
     return assistantEscape(assistantAddressRaw());
 }
 
-function assistantGreetingAddress() {
-    return assistantEscape(assistantGreetingAddressRaw());
-}
-
 function assistantCents(value) {
     return typeof toCents === 'function' ? toCents(value) : Math.round((Number(value) || 0) * 100);
 }
