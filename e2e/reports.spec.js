@@ -1679,7 +1679,7 @@ test('guided steps and live status follow the single stage output gate', async (
     await expect(page.locator('#landlordReportPrint > .report-card-head')).toBeHidden();
 
     await previewMonth(page, 'يناير 2024');
-    await expect(page.locator('#reportViewStatus')).toContainText('المعاينة جاهزة');
+    await expect(page.locator('#reportViewStatus')).toContainText('التقرير محدّث');
     await expect(page.locator('[data-report-step="export"]')).toHaveAttribute('aria-pressed', 'false');
     await page.locator('[data-report-step="export"]').click();
     await expect(page.locator('[data-report-step="export"]')).toHaveAttribute('aria-pressed', 'true');
