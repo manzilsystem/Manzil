@@ -22,7 +22,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=c705893f36">
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
-    <link rel="stylesheet" href="css/tailwind.css?v=5ba2b8ef79">
+    <link rel="stylesheet" href="css/tailwind.css?v=207aea6789">
     <link rel="stylesheet" href="css/style.css?v=727a993d34">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
@@ -3013,9 +3013,11 @@
                 <button type="button" data-on="click" data-action="closeModal" data-args='["arrearsRemindersModal"]' aria-label="إغلاق تذكيرات المتأخرات" class="text-white/80 hover:text-white min-w-11 min-h-11 rounded-xl"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
             <div class="p-4 space-y-2 overflow-y-auto">
+                <div id="arrearsReminderNotice" class="hidden" role="status" aria-live="polite"></div>
                 <p class="text-xs text-slate-500">لما تدوس «إرسال» واتساب بيفتح بالرسالة جاهزة، ومفيش حاجة بتتبعت غير لما تدوس إرسال جوه واتساب. نص الرسالة حسب النبرة اللي تختارها، أو رسالتك المخصصة من الإعدادات.</p>
                 <div id="arrearsReminderTone"></div>
                 <div id="arrearsReminderFilters"></div>
+                <div id="whatsappSentInline" class="space-y-2"></div>
                 <div id="arrearsRemindersList" class="space-y-2"></div>
             </div>
         </div>
@@ -3041,12 +3043,12 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-a6c801890e" defer></script>
-    <script src="js/state.js?v=1f837b136e" defer></script>
+    <script src="js/telemetry.js?v=manzil-7dddb5ff16" defer></script>
+    <script src="js/state.js?v=ef1c06ad6f" defer></script>
     <script src="js/access.js?v=78a66732d6" defer></script>
     <script src="js/render.js?v=40a69e9ee4" defer></script>
     <script src="js/crud.js?v=b8f511b840" defer></script>
-    <script src="js/notices.js?v=3faa5b725e" defer></script>
+    <script src="js/notices.js?v=02df55ef25" defer></script>
     <script src="js/push.js?v=6aa1f4ed63" defer></script>
     <!-- Chart.js for report visualizations (bundled locally) -->
     <script src="vendor/chart.umd.js" defer></script>
