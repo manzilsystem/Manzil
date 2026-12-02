@@ -617,6 +617,32 @@ function updateIncomeFiltersToggleBadge() {
     badge.classList.toggle('hidden', !active);
 }
 
+const INCOME_APARTMENT_COLLATOR = new Intl.Collator('ar', { numeric: true });
+
+function normalizeApartmentSortKey(value) {
+    return String(value ?? '').trim()
+        .replace(/[\u0660-\u0669]/g, ch => String(ch.charCodeAt(0) - 0x0660))
+        .replace(/[\u06F0-\u06F9]/g, ch => String(ch.charCodeAt(0) - 0x06F0));
+}
+
+// ترتيب عرض فقط: رقم الشقة (طبيعي: 2 قبل 10)، ثم الأحدث تاريخًا لنفس الشقة.
+// لا يغيّر البيانات المخزنة ولا الإجماليات.
+function sortIncomeListByApartment(income, residents) {
+    const apartmentById = new Map((residents || []).map(r => [r.id, normalizeApartmentSortKey(r.apartmentNumber)]));
+    const time = item => { const t = new Date(item.date).getTime(); return Number.isFinite(t) ? t : 0; };
+    return [...income].sort((a, b) => {
+        const ka = apartmentById.get(a.residentId) || '';
+        const kb = apartmentById.get(b.residentId) || '';
+        if (ka !== kb) {
+            if (!ka) return 1;
+            if (!kb) return -1;
+            const c = INCOME_APARTMENT_COLLATOR.compare(ka, kb);
+            if (c) return c;
+        }
+        return time(b) - time(a);
+    });
+}
+
 const INCOME_LIST_PAGE_SIZE = 6;
 let incomeListVisibleGroups = INCOME_LIST_PAGE_SIZE;
 
@@ -633,7 +659,7 @@ function renderIncomeTable(options) {
     const purpose = /** @type {HTMLSelectElement} */ (document.getElementById('filterIncomePurpose'))?.value || '';
     const cashbox = /** @type {HTMLSelectElement} */ (document.getElementById('filterIncomeCashbox'))?.value || '';
     const paymentMethod = /** @type {HTMLSelectElement} */ (document.getElementById('filterIncomePaymentMethod'))?.value || '';
-    let items = [...(state.income || [])].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    let items = sortIncomeListByApartment(state.income || [], state.residents || []);
     if (month) items = items.filter(item => item.month === month);
     if (purpose) items = items.filter(item => (item.purposeCode || 'subscription') === purpose);
     if (cashbox) items = items.filter(item => (item.cashAccountCode || 'main') === cashbox);
