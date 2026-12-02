@@ -180,8 +180,16 @@ function setWhatsAppLogResult(id, result) {
  */
 function askWhatsAppSent(entry, onAnswer) {
     if (typeof document === 'undefined' || typeof document.createElement !== 'function' || !document.body) return false;
-    const old = document.getElementById ? document.getElementById('whatsappSentConfirm') : null;
-    if (old && typeof old.remove === 'function') old.remove();
+    // One bar per send: a manager who messages three owners in a row must still be able to answer
+    // for the first two. Bars stack upward instead of the newest one wiping the earlier questions.
+    const stackId = 'whatsappSentStack';
+    let stack = document.getElementById ? document.getElementById(stackId) : null;
+    if (!stack || typeof stack.append !== 'function') {
+        stack = document.createElement('div');
+        stack.id = stackId;
+        stack.className = 'fixed inset-x-0 bottom-4 z-[90] flex flex-col items-center gap-2 px-4 pointer-events-none';
+        document.body.append(stack);
+    }
     const what = entry.kind === 'receipt' ? 'الإيصال' : 'التذكير';
     const who = [entry.ownerName, entry.apartment].filter(Boolean).join(' · ');
     const overlay = document.createElement('div');
@@ -189,43 +197,48 @@ function askWhatsAppSent(entry, onAnswer) {
     // Not a blocking modal: a bar at the bottom. Everything behind it stays usable if the manager ignores it.
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-labelledby', 'whatsappSentConfirmTitle');
-    overlay.className = 'fixed inset-x-0 bottom-4 z-[90] flex justify-center px-4 pointer-events-none';
+    overlay.className = 'flex justify-center w-full pointer-events-none';
     const box = document.createElement('div');
-    box.className = 'app-input border rounded-2xl p-4 w-full max-w-sm space-y-3 shadow-2xl pointer-events-auto';
+    box.className = 'app-input border rounded-2xl p-3 w-full max-w-sm space-y-2 shadow-2xl pointer-events-auto';
     const title = document.createElement('p');
     title.id = 'whatsappSentConfirmTitle';
-    title.className = 'text-sm font-bold';
-    title.textContent = what + ' اتبعت فعلًا في واتساب؟';
+    title.className = 'text-xs font-bold leading-snug';
+    title.textContent = (who ? who + ' — ' : '') + what + ' اتبعت في واتساب؟';
+    // The explanation is worth its space once. Three of these bars on a phone would bury the screen.
     const hint = document.createElement('p');
-    hint.className = 'text-xs text-slate-400';
-    hint.textContent = (who ? who + '. ' : '') + 'التطبيق مش بيعرف لو ضغطت «إرسال» جوه واتساب، فبنسجّل على إجابتك.';
+    hint.className = 'text-[11px] leading-snug text-slate-400';
+    hint.textContent = stack.children.length ? '' : 'التطبيق مش بيعرف لو ضغطت «إرسال» جوه واتساب، فبنسجّل على إجابتك.';
+    if (!hint.textContent) hint.hidden = true;
     const row = document.createElement('div');
-    row.className = 'grid grid-cols-2 gap-2';
+    row.className = 'grid grid-cols-3 gap-2';
     const onKey = event => { if (event.key === 'Escape') close(null); };
     const close = answer => {
         if (typeof document.removeEventListener === 'function') document.removeEventListener('keydown', onKey);
         overlay.remove();
+        if (!stack.children || !stack.children.length) stack.remove();
         if (answer) onAnswer(answer);
     };
     const yes = document.createElement('button');
     yes.type = 'button';
     yes.className = 'min-h-11 rounded-xl bg-emerald-600 text-white text-xs font-bold';
-    yes.textContent = 'أيوه، اتبعت';
+    yes.textContent = 'أيوه';
+    yes.setAttribute('aria-label', 'أيوه، اتبعت');
     yes.addEventListener('click', () => close('confirmed'));
     const no = document.createElement('button');
     no.type = 'button';
     no.className = 'min-h-11 rounded-xl app-input border text-xs font-bold';
-    no.textContent = 'لا، ما اتبعتش';
+    no.textContent = 'لا';
+    no.setAttribute('aria-label', 'لا، ما اتبعتش');
     no.addEventListener('click', () => close('failed'));
     const later = document.createElement('button');
     later.type = 'button';
-    later.className = 'min-h-11 w-full rounded-xl text-xs text-slate-400';
+    later.className = 'min-h-11 rounded-xl text-xs text-slate-400';
     later.textContent = 'بعدين';
     later.addEventListener('click', () => close(null));
-    row.append(yes, no);
-    box.append(title, hint, row, later);
+    row.append(yes, no, later);
+    box.append(title, hint, row);
     overlay.append(box);
-    document.body.append(overlay);
+    stack.append(overlay);
     if (typeof document.addEventListener === 'function') document.addEventListener('keydown', onKey);
     return true;
 }
@@ -234,7 +247,18 @@ function askWhatsAppSent(entry, onAnswer) {
  * Opens WhatsApp, logs it as opened, and records the outcome only after the manager answers.
  * @param {{kind: 'receipt' | 'reminder', url: string, phone: string, residentId?: string, incomeId?: string, receiptRef?: string, apartment?: string, ownerName?: string, onResult?: (answer: 'confirmed' | 'failed') => void}} entry
  */
+/** The same message opened twice within a moment is a double tap, not a second message. */
+const WHATSAPP_REPEAT_WINDOW_MS = 2500;
+let whatsAppLastOpen = { key: '', at: 0 };
+
 function openWhatsAppWithLog(entry) {
+    const key = [entry.kind, entry.residentId || '', entry.phone || '', entry.url || ''].join('|');
+    const now = Date.now();
+    if (whatsAppLastOpen.key === key && now - whatsAppLastOpen.at < WHATSAPP_REPEAT_WINDOW_MS) {
+        if (typeof toast === 'function') toast('الرسالة دي اتفتحت في واتساب دلوقتي — ما اتفتحتش تاني عشان ما تتبعتش مرتين.', 'info');
+        return;
+    }
+    whatsAppLastOpen = { key, at: now };
     window.open(entry.url, '_blank', 'noopener,noreferrer');
     const id = logWhatsAppOpened(entry);
     askWhatsAppSent(entry, answer => {
