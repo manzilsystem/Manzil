@@ -6680,6 +6680,34 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     #printableArea .sheet-wrap > .sheet-table:not(.sheet-kpi) tfoot td { background: #f1f5f9 !important; border-top: 2px solid #0f172a !important; }
 }
 
+/* Master cash report on phones: every payment/expense is ONE row (date | name | type | amount), not a card.
+   Fund and method sit in a small grey second line, always visible. The selectors repeat the generic
+   phone-card prefix so they win over the card layout above. */
+@media screen and (max-width: 639.98px) {
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund tbody tr, body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund tfoot tr { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "date main type amount" "sub sub sub sub"; gap: var(--space-none) var(--space-45); align-items: center; padding: var(--space-35) var(--space-30); margin-bottom: var(--space-none); border: 0; border-bottom: 1px solid var(--sheet-grid); border-radius: var(--radius-none); background: transparent; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund td { display: block; font-size: var(--font-68); line-height: var(--leading-135); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund td::before { content: none; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund td:nth-child(1) { grid-area: date; grid-column: auto; white-space: nowrap; font-size: var(--font-62); font-weight: var(--weight-500); color: var(--text-muted); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund td:nth-child(2) { grid-area: main; grid-column: auto; overflow: hidden; font-weight: var(--weight-700); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund td:nth-child(2) .cell-main { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund td:nth-child(3) { display: contents; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund td:nth-child(3) .cell-main { grid-area: type; white-space: nowrap; font-size: var(--font-62); color: var(--text-muted); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund td:nth-child(3) .cell-sub { display: block; grid-area: sub; padding-top: var(--space-20); font-size: var(--font-62); color: var(--text-muted); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund td:nth-child(4) { display: none; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund td:nth-child(5) { grid-area: amount; white-space: nowrap; text-align: left; font-weight: var(--weight-700); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund tfoot tr { grid-template-areas: "date date date amount"; border-top: 2px solid var(--accent-color); background: color-mix(in srgb, var(--accent-color) 8%, var(--bg-card)); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund tfoot td:nth-child(1) { grid-column: 1 / 4; color: var(--text-main); font-weight: var(--weight-800); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund tfoot td:nth-child(2), body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund tfoot td:nth-child(3), body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table-fund tfoot td:nth-child(4) { display: none; }
+    /* Filters: small chips, and the active-filter chips under them are dropped (the chips above already show each value). */
+    #cashFlowPanel .report-toolbar { gap: var(--space-30); overflow: visible; padding-bottom: var(--space-none); }
+    #cashFlowPanel .report-chip { flex: 1 1 28%; min-width: 0; justify-content: center; padding: var(--space-15) var(--space-30); gap: var(--space-20); min-height: 36px; }
+    #cashFlowPanel .report-chip .report-field-label { font-size: var(--font-55); }
+    #cashFlowPanel .report-chip-value { font-size: var(--font-65); }
+    #cashFlowPanel .report-toolbar [data-report-filter-summary] .report-filter-chips { display: none; }
+    #cashFlowPanel .report-toolbar [data-report-filter-summary] { padding-top: var(--space-none); }
+    #cashFlowPanel .report-toolbar [data-report-filter-summary] .report-filter-clear { min-height: 36px; }
+}
+
 /* ===== Clear reports (landlord monthly, master cash, arrears) =====
    One sentence for the question, one to three big numbers for the answer, details below.
    Opt-in through .report-flow-clear so the other reports keep their current look until approved. */
