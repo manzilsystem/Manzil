@@ -222,7 +222,10 @@ test('all former number fields retain native range, step, empty and required mes
     expect(results).toHaveLength(180);
     for (const result of results) {
         expect(result.valid, `${result.id}: ${result.value}`).toBe(result.expected);
-        expect(result.message, `${result.id}: ${result.value}`).toBe(result.expectedMessage);
+        // Min, max and required keep the browser's message. A value that only breaks the step
+        // with a third decimal (0.001 on a min-0 field) gets the two-decimal note instead.
+        const twoDecimalNote = result.id === 'income-line-amount' && result.value === '0.001' && !result.expected && !/greater than|less than/.test(result.expectedMessage);
+        expect(result.message, `${result.id}: ${result.value}`).toBe(twoDecimalNote ? 'المبلغ بخانتين عشريتين كحد أقصى (مثال: 12.35).' : result.expectedMessage);
     }
 });
 
