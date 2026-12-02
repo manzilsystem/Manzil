@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const arDigits = value => String(value).replace(/\d/g, digit => '٠١٢٣٤٥٦٧٨٩'[digit]);
 const fs = require('node:fs');
-const { loadShell, advanceIncomeStep } = require('./helpers');
+const { loadShell, advanceIncomeStep, setArDate } = require('./helpers');
 
 async function seedManager(page) {
     await loadShell(page);
@@ -203,8 +203,7 @@ test('the calendar picker settles an older unpaid month even after the month has
     await advanceIncomeStep(page, 2);
 
     await page.locator('#incomeOtherMonthLink').click();
-    await page.locator('#incomeMonthPicker').fill(pickerKey);
-    await page.locator('#incomeMonthPicker').dispatchEvent('change');
+    await setArDate(page, '#incomeMonthPicker', pickerKey);
 
     await expect(page.locator('#incomeMonthsGrid input[data-income-month]:checked')).toHaveCount(1);
     await expect(page.locator(`#incomeMonthsGrid input[data-income-month="${months.previous}"]`)).toBeChecked();
@@ -242,14 +241,14 @@ test('the calendar picker refuses a fully paid month and confirms a month before
     await advanceIncomeStep(page, 2);
 
     await page.locator('#incomeOtherMonthLink').click();
-    await page.locator('#incomeMonthPicker').fill(previousKey);
+    await setArDate(page, '#incomeMonthPicker', previousKey);
     await page.locator('#incomeMonthPicker').dispatchEvent('change');
     await expect(page.locator('#incomeMonthsGrid input[data-income-month]:checked')).toHaveCount(0);
     await expect(page.locator('#toastContainer')).toContainText('مسدد بالكامل');
 
     let confirmText = '';
     page.once('dialog', dialog => { confirmText = dialog.message(); dialog.dismiss(); });
-    await page.locator('#incomeMonthPicker').fill(beforeStartKey);
+    await setArDate(page, '#incomeMonthPicker', beforeStartKey);
     await page.locator('#incomeMonthPicker').dispatchEvent('change');
     await expect(page.locator('#incomeMonthsGrid input[data-income-month]:checked')).toHaveCount(0);
     await expect(page.locator('#incomeMonthPickerHint')).toContainText('قبل بداية محاسبة الشقة');
@@ -285,7 +284,7 @@ test('the apartment form stores a billing start that predates creation and backf
         const target = new Date(date.getFullYear(), date.getMonth() - 5, 1);
         return `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}`;
     });
-    await page.locator('#residentBillingStart').fill(olderKey);
+    await setArDate(page, '#residentBillingStart', olderKey);
     await page.locator('#residentModal').getByRole('button', { name: 'حفظ الشقة', exact: true }).click();
     await expect(page.locator('#residentModal')).toBeHidden();
 
