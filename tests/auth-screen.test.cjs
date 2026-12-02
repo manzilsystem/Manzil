@@ -83,7 +83,18 @@ test('Manzil branding uses the supplied logo on sign-in and app header with resp
  
 test('Manzil login uses the gold and turquoise visual identity with a mobile-first layout', () => {
     assert.ok(css.includes('linear-gradient(145deg,var(--auth-surface-brand-1) 0%,var(--auth-surface-brand-2) 54%,var(--auth-surface-brand-3) 100%)'));
-    assert.ok(css.includes('linear-gradient(110deg,#a97827 0%,#f1ce7d 48%,#b78332 100%)'));
+    // The CTA gradient is a three-stop gold scale declared once in the auth token
+    // layer; the rule must paint it from those tokens and keep no raw stop.
+    assert.ok(css.includes('linear-gradient(110deg,var(--auth-gold-cta-start) 0%,var(--auth-gold-cta-mid) 48%,var(--auth-gold-cta-end) 100%)'));
+    const ctaRule = css.match(/#pinLockModal \.auth-submit \{([^}]*)\}/);
+    assert.ok(ctaRule, 'expected a #pinLockModal .auth-submit rule');
+    assert.doesNotMatch(
+        ctaRule[1],
+        /#a97827|#f1ce7d|#b78332|#f2cc7a|#17212a/,
+        'the sign-in CTA must not keep a raw gold stop or its label ink'
+    );
+    assert.match(css, /--auth-gold-cta-start:\s*#a97827;/,
+        'the auth token layer must declare the CTA gold scale');
     assert.ok(css.includes('#pinLockModal .auth-login-panel { order:2'));
     assert.ok(html.includes('aria-label="شعار منزل | Manzil"'));
     assert.ok(!html.includes('<h1>منزل <span lang="en">MANZIL</span></h1>'));
@@ -130,11 +141,20 @@ test('auth-rights link style is separated from appCopyright link and both resolv
     );
 
     // 5. Inside #pinLockModal, .auth-rights a uses the gold brand token (not the accent).
+    const rights = css.match(/#pinLockModal \.auth-rights a \{([^}]*)\}/);
+    assert.ok(rights, 'expected a #pinLockModal .auth-rights a rule');
     assert.match(
-        css,
-        /#pinLockModal \.auth-rights a \{ color:#e9c16d/,
-        '#pinLockModal .auth-rights a must use the gold literal #e9c16d'
+        rights[1],
+        /color:\s*var\(--auth-gold-ink-link\)/,
+        '#pinLockModal .auth-rights a must paint the gold link ink from its token'
     );
+    assert.doesNotMatch(
+        rights[1],
+        /#e9c16d/,
+        '#pinLockModal .auth-rights a must not keep the raw #e9c16d literal'
+    );
+    assert.match(css, /--auth-gold-ink-link:\s*#e9c16d;/,
+        'the auth token layer must declare the gold link ink as #e9c16d');
 });
 
 test('brand icons are transparent images and the manifest has real maskable icons', () => {
