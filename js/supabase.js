@@ -91,6 +91,19 @@ function setAuthModal(visible, message = '') {
     if (visible) setTimeout(() => document.getElementById('authIdentifier')?.focus(), 100);
 }
 
+/**
+ * True when the owner-login call never got an answer from the server (offline, DNS, timeout),
+ * as opposed to the server answering "wrong PIN". supabase-js reports that as FunctionsFetchError,
+ * with no HTTP response attached.
+ */
+function isOwnerLoginNetworkFailure(error, details) {
+    if (!error) return false;
+    if (error.name === 'FunctionsFetchError') return true;
+    if (error.name === 'FunctionsHttpError' || error.name === 'FunctionsRelayError') return false;
+    const status = Number(error.context?.status);
+    return !(status > 0) && !details?.error;
+}
+
 function showSupabaseError(message) {
     setAuthModal(true, message);
 }
@@ -1520,6 +1533,9 @@ async function submitSupabaseLogin(event) {
                     showSupabaseError(`تم إيقاف محاولات الدخول مؤقتًا بسبب تكرار PIN غير صحيح. حاول بعد ${retryMinutes} دقيقة.`);
                 } else if (details?.error === 'login_unavailable') {
                     showSupabaseError('خدمة دخول المالك غير متاحة مؤقتًا. حاول لاحقًا.');
+                } else if (isOwnerLoginNetworkFailure(error, details)) {
+                    // No answer from the server is not a wrong PIN: the owner would keep retyping a good one.
+                    showSupabaseError('تعذر الاتصال، تأكد من الإنترنت وحاول مرة أخرى.');
                 } else {
                     showSupabaseError('رقم الجوال أو PIN غير صحيح.');
                 }
