@@ -1050,20 +1050,19 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     .report-live .report-toolbar > * { flex: 0 0 auto; }
     .report-live .report-toolbar .report-filters-toggle { display: none; }
     /* ملخص الفلاتر الشغالة على الموبايل: الشيبس بتلتف على سطرين بدل ما تتقطع،
-       وكل شريحة هدف لمس ٤٤ بكسل، ويظهر بس لما يكون فيه فلتر فعلاً.
-       «مسح الفلاتر» بيقف لوحده على آخر سطر عشان يبقى ظاهر من غير سكرول. */
+       ويظهر بس لما يكون فيه فلتر فعلاً. العنوان «الفلاتر النشطة» يفضل ظاهر
+       على سطره فوق الشيبس عشان القارئ يعرف الشيبس دي إيه. */
     .report-live .report-toolbar [data-report-filter-summary] {
         display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center;
         gap: var(--space-45); padding-top: var(--space-40); border-top: 0;
     }
     .report-live .report-toolbar [data-report-filter-summary][hidden] { display: none; }
-    /* على الموبايل الشيبس نفسها بتقول إيه الفلاتر الشغالة، فالعنوان سطر زيادة مش محتاجينه. */
-    .report-live .report-toolbar [data-report-filter-summary] .report-filter-summary-label { display: none; }
+    .report-live .report-toolbar [data-report-filter-summary] .report-filter-summary-label { flex: 1 1 100%; }
     .report-live .report-toolbar [data-report-filter-summary] .report-filter-chips {
         display: flex; flex-wrap: wrap; gap: var(--space-45); flex: 1 1 auto; min-width: 0;
     }
     .report-live .report-toolbar [data-report-filter-summary] .report-filter-chip {
-        flex: 0 1 auto; max-width: 100%; min-height: 44px; padding-block: var(--space-40);
+        flex: 0 1 auto; max-width: 100%; padding-block: var(--space-40);
         padding-inline: var(--space-55); font-size: var(--font-64); white-space: normal; text-align: start;
     }
     .report-live .report-toolbar [data-report-filter-summary] .report-filter-clear {
