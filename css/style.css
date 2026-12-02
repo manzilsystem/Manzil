@@ -2040,6 +2040,10 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
   --auth-ink-label: #dbe5e4;
   --auth-ink-help: #edf7f5;
   --auth-ink-subtle: #b6c6ca;
+  /* The sign-in surface is always dark, so its accent ink is the dark theme's: the light
+     theme's --c-primary-ink (dark blue) measured 2.15:1 on this panel. */
+  --auth-ink-accent: #8FB0FF;
+  --c-primary-ink: var(--auth-ink-accent);
   --auth-ink-faint: #aebfc2;
   --auth-ink-dim: #90a5ac;
   --auth-ink-overline: #35c4ca;
