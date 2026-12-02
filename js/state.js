@@ -153,7 +153,45 @@ const MONEY_FIELD_SELECTOR = 'input[data-number-field][step="0.01"]';
 
 /** numeric(12,2): ten integer digits and two decimals. */
 const MONEY_FIELD_CEILING = 9999999999.99;
-const MONEY_CEILING_MESSAGE = 'المبلغ كبير جدًا: الحد الأقصى 9,999,999,999.99 ج.م.';
+const MONEY_CEILING_MESSAGE_TEXT = 'المبلغ كبير جدًا: الحد الأقصى ';
+/** The ceiling note as it reads on screen: Arabic-Indic digits like the rest of the app. */
+function moneyCeilingMessage() { return MONEY_CEILING_MESSAGE_TEXT + fmtNum(MONEY_FIELD_CEILING) + ' ج.م.'; }
+const MONEY_TWO_DECIMALS_MESSAGE = 'المبلغ بخانتين عشريتين كحد أقصى (مثال: 12.35).';
+
+/**
+ * The amount a form preview may use: the typed number, or NaN when the field holds a value
+ * the save would refuse (past numeric(12,2) or with a third decimal). NaN keeps every preview
+ * empty instead of computing a balance from a rejected figure.
+ * @param {string} fieldId
+ * @returns {number}
+ */
+function acceptedMoneyFieldAmount(fieldId) {
+    const field = typeof document !== 'undefined' ? document.getElementById(fieldId) : null;
+    const raw = field ? /** @type {HTMLInputElement} */ (field).value : '';
+    if (exceedsMoneyCeiling(raw) || exceedsTwoDecimals(raw)) return NaN;
+    return Number(raw);
+}
+
+/** Show or clear the inline note under a money field; it pushes the content below it down. */
+function syncMoneyFieldInlineError(field) {
+    if (!field || typeof field.insertAdjacentElement !== 'function') return;
+    const message = field.validationMessage === MONEY_TWO_DECIMALS_MESSAGE || field.validationMessage === moneyCeilingMessage() ? field.validationMessage : '';
+    const key = (field.id || 'money') + '-inline-error';
+    const existing = document.getElementById(key);
+    if (!message || !field.getClientRects().length) { if (existing) existing.remove(); field.removeAttribute('aria-describedby'); return; }
+    let note = existing;
+    if (!note) {
+        note = document.createElement('span');
+        note.id = key;
+        note.className = 'money-field-error';
+        note.setAttribute('role', 'alert');
+        const parent = field.parentElement;
+        const host = parent && /flex|grid/.test(getComputedStyle(parent).display) ? parent : field;
+        host.insertAdjacentElement('afterend', note);
+    }
+    note.textContent = message;
+    field.setAttribute('aria-describedby', key);
+}
 
 /**
  * True when the number is past what a money column can hold (numeric(12,2)).
@@ -250,17 +288,20 @@ function refreshNumberFieldValidity(field) {
     // (a third decimal on a money field) gets the clearer two-decimal note when the field shows.
     const onlyStep = !valid && stepMismatch && !rangeUnderflow && !rangeOverflow;
     if (onlyStep && field.getClientRects().length && exceedsTwoDecimals(raw)) {
-        field.setCustomValidity('المبلغ بخانتين عشريتين كحد أقصى (مثال: 12.35).');
+        field.setCustomValidity(MONEY_TWO_DECIMALS_MESSAGE);
+        syncMoneyFieldInlineError(field);
         return;
     }
     if (!valid) { field.setCustomValidity(mirror.validationMessage); return; }
     // Only a value the field's own min/max/step already accepts reaches this note, so the
     // browser's messages keep priority over it.
     if (field.matches(MONEY_FIELD_SELECTOR) && field.getClientRects().length && exceedsMoneyCeiling(raw)) {
-        field.setCustomValidity(MONEY_CEILING_MESSAGE);
+        field.setCustomValidity(moneyCeilingMessage());
+        syncMoneyFieldInlineError(field);
         return;
     }
     field.setCustomValidity('');
+    syncMoneyFieldInlineError(field);
 }
 
 /** Canonicalise a trailing decimal on a complete number, without clearing invalid input. */
@@ -328,11 +369,21 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
             if (!field.getClientRects().length) continue;
             if (!exceedsTwoDecimals(field.value) && !exceedsMoneyCeiling(field.value)) continue;
             refreshNumberFieldValidity(field);
-            field.reportValidity();
+            // The note sits under the field (inline); a floating bubble would cover the field below it.
+            if (typeof field.focus === 'function') field.focus();
             return true;
         }
         return false;
     };
+    // The browser's bubble for our two money notes would float over the next field; the inline note replaces it.
+    document.addEventListener('invalid', event => {
+        const field = /** @type {HTMLInputElement} */ (event.target);
+        if (!field || typeof field.matches !== 'function' || !field.matches(MONEY_FIELD_SELECTOR)) return;
+        if (field.validationMessage === MONEY_TWO_DECIMALS_MESSAGE || field.validationMessage === moneyCeilingMessage()) {
+            event.preventDefault();
+            syncMoneyFieldInlineError(field);
+        }
+    }, true);
     document.addEventListener('submit', event => {
         if (rejectExtraDecimals(event.target) || rejectInvalidSyntax(event.target)) {
             event.preventDefault();

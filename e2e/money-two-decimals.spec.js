@@ -126,7 +126,7 @@ test('a money field refuses an amount past the column limit with a clear message
     await expect(page.locator('#expenseModal')).toBeVisible();
     await page.locator('#expenseTitle').fill('كهرباء');
     await page.locator('#expenseCategory').selectOption('كهرباء');
-    const message = 'المبلغ كبير جدًا: الحد الأقصى 9,999,999,999.99 ج.م.';
+    const message = 'المبلغ كبير جدًا: الحد الأقصى ٩٬٩٩٩٬٩٩٩٬٩٩٩٫٩٩ ج.م.';
     await page.locator('#expenseAmount').fill('10000000000');
     await page.locator('#expenseSubmitButton').click();
     await expect(page.locator('#expenseAmount')).toHaveJSProperty('validationMessage', message);
@@ -136,3 +136,48 @@ test('a money field refuses an amount past the column limit with a clear message
     await page.locator('#expenseAmount').fill('9999999999.99');
     await expect(page.locator('#expenseAmount')).toHaveJSProperty('validationMessage', '');
 });
+
+// The note sits under the field and pushes the next field down; the preview never uses a refused amount.
+for (const width of [390, 1440]) {
+    test(`ceiling note is inline under the amount and the preview ignores the refused figure at ${width}`, async ({ page }) => {
+        test.setTimeout(120000);
+        await page.setViewportSize({ width, height: 900 });
+        await loadShell(page);
+        await page.waitForFunction(() => typeof openExpenseModal === 'function' && typeof renderAll === 'function');
+        await page.evaluate(() => {
+            window.currentUserRole = 'manager';
+            document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
+            document.getElementById('pinLockModal').classList.add('hidden');
+            state.buildingName = 'عمارة الاختبار'; state.startingBalance = 500;
+            state.residents = []; state.income = []; state.expenses = []; state.notices = []; state.auditLogs = []; state.adjustments = [];
+            renderAll(); switchTab('expenses'); openExpenseModal();
+        });
+        await expect(page.locator('#expenseModal')).toBeVisible();
+        await page.locator('#expenseTitle').fill('كهرباء');
+        await page.locator('#expenseCategory').selectOption('كهرباء');
+        await page.locator('#expenseAmount').fill('50');
+        await expect(page.locator('#expensePreview')).toBeVisible();
+        const before = await page.evaluate(() => document.getElementById('expensePreview').textContent);
+        await page.locator('#expenseAmount').fill('10000000000');
+        const note = page.locator('#expenseAmount-inline-error');
+        await expect(note).toBeVisible();
+        await expect(note).toHaveText('المبلغ كبير جدًا: الحد الأقصى ٩٬٩٩٩٬٩٩٩٬٩٩٩٫٩٩ ج.م.');
+        const geometry = await page.evaluate(() => {
+            const amount = document.getElementById('expenseAmount').getBoundingClientRect();
+            const note = document.getElementById('expenseAmount-inline-error').getBoundingClientRect();
+            const next = document.getElementById('expenseCategory').getBoundingClientRect();
+            const preview = document.getElementById('expensePreview');
+            const previewText = preview.classList.contains('hidden') ? '' : preview.textContent;
+            return { noteBelowField: note.top >= amount.bottom - 1, noteClearOfNext: note.bottom <= next.top + 1 || note.top >= next.bottom - 1 || note.left >= next.right || note.right <= next.left, previewText, noteFont: parseFloat(getComputedStyle(document.getElementById('expenseAmount-inline-error')).fontSize) };
+        });
+        expect(geometry.noteBelowField).toBe(true);
+        expect(geometry.noteClearOfNext).toBe(true);
+        expect(geometry.noteFont).toBeGreaterThanOrEqual(12);
+        expect(geometry.previewText).not.toMatch(/١٠٬٠٠٠٬٠٠٠٬٠٠٠|10,000,000,000/);
+        expect(geometry.previewText).not.toMatch(/-|−/);
+        expect(before).toContain('٥٠');
+        await page.locator('#expenseAmount').fill('50');
+        await expect(note).toHaveCount(0);
+        await expect(page.locator('#expensePreview')).toBeVisible();
+    });
+}
