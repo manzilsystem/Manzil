@@ -151,13 +151,13 @@
     --font-lock-title-narrow: clamp(1.55rem, 2vw, 2rem);
     --font-lock-mark-narrow: .62em;
     --font-settings-title: clamp(1.15rem, 2.2vw, 1.5rem);
-    --bg-main: #090d16;
-    --bg-card: rgba(15, 23, 42, .85);
-    --bg-input: #020617;
-    --text-main: #f8fafc;
-    --text-muted: #94a3b8;
-    --border-color: rgba(51, 65, 85, .8);
-    --accent-color: #6366f1;
+    --bg-main: var(--c-bg);
+    --bg-card: var(--c-surface);
+    --bg-input: var(--c-surface-2);
+    --text-main: var(--c-text);
+    --text-muted: var(--c-text-3);
+    --border-color: var(--c-line);
+    --accent-color: var(--theme-accent-dark);
     /* Ink for text sitting on an accent-filled surface (the settings/notice
        modal headers and the settings save button), with the sand-theme override
        that switches to dark ink. Theme-invariant and matching the literals. */
@@ -176,8 +176,8 @@
        drift from the theme it represents. Values match the literals they replaced
        exactly, so routing them introduces no visual change. Theme-independent at
        the :root level (the active theme only remaps --accent-color). */
-    --theme-accent-dark: #818cf8;
-    --theme-accent-light: #4f46e5;
+    --theme-accent-dark: #2A56C9;
+    --theme-accent-light: #0B3FB8;
     --theme-accent-emerald: #34d399;
     --theme-accent-ocean: #38bdf8;
     --theme-accent-sand: #e6a85c;
@@ -239,23 +239,26 @@
     /* Canonical semantic state tokens (success/warning/danger/info) — the single
        source for shared semantic colors. Per-theme overrides live in the canonical
        theme blocks further below (currently the light theme). */
-    --state-success: #34d399;
-    --state-success-soft: rgba(16, 185, 129, .15);
-    --state-success-line: rgba(16, 185, 129, .4);
-    --state-warning: #fbbf24;
-    --state-warning-soft: rgba(245, 158, 11, .15);
-    --state-warning-line: rgba(245, 158, 11, .4);
-    --state-danger: #fb7185;
-    --state-danger-soft: rgba(244, 63, 94, .15);
-    --state-danger-line: rgba(244, 63, 94, .4);
-    --state-info: #38bdf8;
-    --state-info-soft: rgba(14, 165, 233, .15);
-    --state-info-line: rgba(14, 165, 233, .4);
+    --state-success: var(--c-money);
+    --state-success-soft: var(--c-money-soft);
+    --state-success-line: var(--c-money-line);
+    --state-warning: var(--c-due);
+    --state-warning-soft: var(--c-due-soft);
+    --state-warning-line: var(--c-due-line);
+    --state-danger: var(--c-danger);
+    --state-danger-soft: var(--c-danger-soft);
+    --state-danger-line: var(--c-danger-line);
+    --state-info: var(--c-info);
+    --state-info-soft: var(--c-info-soft);
+    --state-info-line: var(--c-info-line);
     /* Canonical focus ring and text caret — the single source for the focus
        outline on interactive elements and the text-cursor tint inside fields.
        Use the indigo brand accent so focus is distinct from danger; each theme
        picks a shade with at least 3:1 contrast against its input surface. */
-    --focus-ring: #818cf8;
+    /* Focus ring: a lightened step of the brand royal blue, so it reads as the
+       same identity without becoming the button's own colour. Paired with the
+       2px offset below, it always sits on the page surface, never on the fill. */
+    --focus-ring: #9DBBFF;
     /* Canonical indigo accent palette — the single source for the indigo/violet
        colors used by the report-tone-indigo family, the resident quick-action,
        the guide step number chip and the app copyright link. The dark-theme
@@ -276,10 +279,10 @@
        all six themes), so these live in :root and never remap per theme. The
        solid is emerald-700 (#047857, white text 5.5:1) and the hover goes darker
        (#065f46); the older #059669 gave the 11px white labels only 3.8:1. */
-    --report-primary-solid: #047857;
-    --report-primary-solid-hover: #065f46;
+    --report-primary-solid: #0B3FB8;
+    --report-primary-solid-hover: #09339A;
     --report-primary-ink: #fff;
-    --report-primary-shadow: rgba(4, 120, 87, .18);
+    --report-primary-shadow: rgba(11, 63, 184, .22);
     /* Canonical manager notification badge palette — the single source for the rose
        unread-count bubble on the manager notification bell
        (.manager-notifications-badge). The badge is intentionally theme-invariant
@@ -401,7 +404,31 @@
     --space-300: 3rem;
     --space-350: 3.5rem;
     --space-600: 6rem;
-}
+
+    /* ===== Manzil palette — المصدر الوحيد لألوان الواجهة =====
+       كل لون في التطبيق يقرأ من --c-*؛ لا hex ولا rgb خارج هذا البلوك
+       وبلوك الوضع الفاتح. القيم هنا هي الوضع الغامق (الافتراضي). */
+    --c-bg:#0b1020; --c-surface:#1A1713; --c-surface-2:#221E19; --c-surface-3:#2B261F;
+    --c-line:#342E26; --c-line-strong:#6E6353; --c-overlay:rgba(0,0,0,.62);
+    --c-text:#F3EEE5; --c-text-2:#C3B9A8; --c-text-3:#A09585;
+    --c-primary:#2A56C9; --c-primary-hover:#3563DC; --c-primary-press:#22479F;
+    --c-primary-soft:#1A2540; --c-primary-soft-line:#2E4372; --c-primary-ink:#8FB0FF;
+    --c-on-primary:#FFFFFF; --c-focus:#8FB0FF;
+    --c-accent:#E0B862; --c-accent-soft:#2A2316; --c-accent-line:#4A3C22;
+    --c-accent-ink:#E0B862; --c-on-accent:#17140F;
+    --c-money:#4FC79C; --c-money-soft:#12291F; --c-money-line:#265741;
+    --c-money-ink:#63D4AB; --c-on-money:#12100D;
+    --c-due:#E5A94A; --c-due-soft:#2A2113; --c-due-line:#5C4720;
+    --c-due-ink:#EFB85F; --c-on-due:#12100D;
+    --c-danger:#F58C86; --c-danger-soft:#2C1717; --c-danger-line:#5E2A28;
+    --c-danger-ink:#F8A29D; --c-on-danger:#12100D;
+    --c-info:#6FC3DE; --c-info-soft:#122430; --c-info-line:#22505F; --c-info-ink:#8AD1E7;
+    --c-chart-1:#6E93F5; --c-chart-2:#4FC79C; --c-chart-3:#E0B862;
+    --c-chart-4:#6FC3DE; --c-chart-5:#F58C86; --c-chart-6:#A79C8B;
+    --c-shadow-1:0 1px 2px rgba(0,0,0,.50);
+    --c-shadow-2:0 2px 4px rgba(0,0,0,.45),0 14px 32px -16px rgba(0,0,0,.80);
+    --c-shadow-3:0 30px 60px -26px rgba(0,0,0,.85);
+    color-scheme:dark;}
 
 /* Header icon row: every action icon uses the same ink as its neighbours;
    the theme toggle's glyph (sun/moon) carries the state, not a stray tint.
@@ -439,8 +466,9 @@ label.space-y-1 > span { display: block; }
 button { touch-action: manipulation; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
     outline: 3px solid var(--focus-ring);
-    /* Inset so the ring hugs the element instead of bleeding over labels above fields. */
-    outline-offset: -3px;
+    /* 2px of page surface between the element and the ring: the ring never sits on
+       a filled primary button, so brand-on-brand stays legible without a new hue. */
+    outline-offset: 2px;
 }
 .app-card {
     background-color: var(--bg-card);
@@ -1648,8 +1676,31 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 
 /* Settings workspace and theme system */
 :root { --surface-raised: color-mix(in srgb, var(--bg-card) 88%, var(--bg-main)); --surface-soft: color-mix(in srgb, var(--accent-color) 7%, var(--bg-card)); --shadow-soft: 0 16px 40px rgba(0,0,0,.16); --shadow-dropdown: 0 18px 40px rgba(2, 6, 23, .34); }
-[data-theme="dark"] { --bg-main:#0b1020; --bg-card:#151d30; --bg-input:#0d1527; --text-main:#edf2ff; --text-muted:#9aa8c2; --border-color:#29364f; --accent-color:var(--theme-accent-dark); --surface-raised:#1b2740; }
-[data-theme="light"] { --bg-main:#f3f6fc; --bg-card:#ffffff; --bg-input:#f7f9fd; --text-main:#172033; --text-muted:#5a697f; --border-color:#dce4f0; --accent-color:var(--theme-accent-light); --surface-raised:#f8faff; --state-success:#047857; --state-success-soft:#ecfdf5; --state-success-line:#a7f3d0; --state-warning:#b45309; --state-warning-soft:#fffbeb; --state-warning-line:#fde68a; --state-danger:#be123c; --state-danger-soft:#fff1f2; --state-danger-line:#fecdd3; --focus-ring:#4338ca; --state-info:#0369a1; --state-info-soft:#f0f9ff; --state-info-line:#bae6fd; --indigo-bright:#4338ca; --indigo-soft:#eef2ff; --indigo-line:#c7d2fe; }
+[data-theme="dark"] { /* the literal stays: pwa-manifest.test.cjs matches --bg-main's hex against manifest.background_color for the install splash, and it must equal --c-bg */
+    --bg-main:#0b1020; --bg-card:var(--c-surface); --bg-input:var(--c-surface-2); --text-main:var(--c-text); --text-muted:var(--c-text-3); --border-color:var(--c-line); --accent-color:var(--theme-accent-dark); --surface-raised:var(--c-surface-3); }
+[data-theme="light"] { --bg-main:var(--c-bg); --bg-card:var(--c-surface); --bg-input:var(--c-surface-2); --text-main:var(--c-text); --text-muted:var(--c-text-3); --border-color:var(--c-line); --accent-color:var(--theme-accent-light); --surface-raised:var(--c-surface-2); --state-success:var(--c-money); --state-success-soft:var(--c-money-soft); --state-success-line:var(--c-money-line); --state-warning:var(--c-due); --state-warning-soft:var(--c-due-soft); --state-warning-line:var(--c-due-line); --state-danger:var(--c-danger); --state-danger-soft:var(--c-danger-soft); --state-danger-line:var(--c-danger-line); --focus-ring:#0B3FB8; --state-info:var(--c-info); --state-info-soft:var(--c-info-soft); --state-info-line:var(--c-info-line); --indigo-bright:#4338ca; --indigo-soft:#eef2ff; --indigo-line:#c7d2fe;
+    /* ===== Manzil palette — الوضع الفاتح ===== */
+    --c-bg:#F4F2ED; --c-surface:#FFFFFF; --c-surface-2:#FAF8F3; --c-surface-3:#EFEBE3;
+    --c-line:#E1DCD2; --c-line-strong:#948A78; --c-overlay:rgba(23,20,15,.48);
+    --c-text:#17140F; --c-text-2:#4A4336; --c-text-3:#625A4C;
+    --c-primary:#0B3FB8; --c-primary-hover:#09339A; --c-primary-press:#072A7E;
+    --c-primary-soft:#E8EDFB; --c-primary-soft-line:#C2D0F2; --c-primary-ink:#0B3FB8;
+    --c-on-primary:#FFFFFF; --c-focus:#0B3FB8;
+    --c-accent:#C9A24B; --c-accent-soft:#F8F1DE; --c-accent-line:#E4CE9C;
+    --c-accent-ink:#7A5A16; --c-on-accent:#17140F;
+    --c-money:#0F6B4F; --c-money-soft:#E6F3EC; --c-money-line:#AFD6C3;
+    --c-money-ink:#0C5A42; --c-on-money:#FFFFFF;
+    --c-due:#9A5508; --c-due-soft:#FBF1DF; --c-due-line:#E8C99A;
+    --c-due-ink:#84490A; --c-on-due:#FFFFFF;
+    --c-danger:#A61B2B; --c-danger-soft:#FAEAEB; --c-danger-line:#EBB6BA;
+    --c-danger-ink:#8C1424; --c-on-danger:#FFFFFF;
+    --c-info:#0C5C78; --c-info-soft:#E7F2F6; --c-info-line:#ADD0DC; --c-info-ink:#0A4E66;
+    --c-chart-1:#0B3FB8; --c-chart-2:#0F6B4F; --c-chart-3:#B8842F;
+    --c-chart-4:#0C5C78; --c-chart-5:#A61B2B; --c-chart-6:#6B6152;
+    --c-shadow-1:0 1px 2px rgba(23,20,15,.06);
+    --c-shadow-2:0 2px 4px rgba(23,20,15,.05),0 12px 28px -14px rgba(23,20,15,.30);
+    --c-shadow-3:0 28px 56px -24px rgba(23,20,15,.38);
+    color-scheme:light; }
 [data-theme="emerald"] { --bg-main:#071c18; --bg-card:#102b24; --bg-input:#0a211b; --text-main:#e9fff5; --text-muted:#a0c9b8; --border-color:#285446; --accent-color:var(--theme-accent-emerald); --surface-raised:#15382e; }
 [data-theme="ocean"] { --bg-main:#071827; --bg-card:#10283b; --bg-input:#0a2032; --text-main:#edf8ff; --text-muted:#9ab8ce; --border-color:#28485f; --accent-color:var(--theme-accent-ocean); --surface-raised:#15334a; }
 [data-theme="sand"] { --bg-main:#211b16; --bg-card:#30271f; --bg-input:#241e18; --text-main:#fff7ed; --text-muted:#c8b8a5; --border-color:#594735; --accent-color:var(--theme-accent-sand); --surface-raised:#3b3025; }
@@ -1664,7 +1715,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 [data-theme="light"] .bg-slate-900\/50,[data-theme="light"] .bg-slate-900\/40,[data-theme="light"] .bg-slate-800\/50 { background-color:#f1f5f9 !important; }
 [data-theme="light"] .border-slate-700,[data-theme="light"] .border-slate-700\/70,[data-theme="light"] .border-slate-800 { border-color:#dbe3ef !important; }
 [data-theme="light"] .dashboard-balance { background-image:none !important; background-color:var(--indigo-soft) !important; border-color:var(--indigo-line); }
-[data-theme="light"] .bg-indigo-950\/20,[data-theme="light"] .via-slate-900\/20 { background-color:color-mix(in srgb,#4f46e5 5%,white) !important; }
+[data-theme="light"] .bg-indigo-950\/20,[data-theme="light"] .via-slate-900\/20 { background-color:color-mix(in srgb,var(--theme-accent-light) 5%,white) !important; }
 [data-theme="light"] .settings-section-heading p,[data-theme="light"] .settings-help { color:#64748b; }
 [data-theme="dark"] .settings-content,[data-theme="emerald"] .settings-content,[data-theme="ocean"] .settings-content,[data-theme="sand"] .settings-content { color:var(--text-main); }
 
@@ -6107,7 +6158,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     display: inline-flex; align-items: center; justify-content: center; gap: var(--space-40);
     min-height: 2.75rem; padding-inline: var(--space-75); flex-shrink: 0;
     border: 0; border-radius: var(--radius-85);
-    background: var(--accent-color); color: var(--bg-card);
+    background: var(--accent-color); color: var(--c-on-primary);
     font-size: var(--font-75); font-weight: var(--weight-800);
 }
 .residents-add:hover { filter: brightness(1.08); }

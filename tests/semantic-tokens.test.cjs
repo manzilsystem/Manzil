@@ -247,8 +247,8 @@ test('the six theme accents resolve from their canonical tokens', () => {
     const css = read('css/style.css');
     const escape = selector => selector.replace(/[.$*+?^${}()|[\]\\]/g, '\\$&');
     const themeAccents = {
-        dark: '#818cf8',
-        light: '#4f46e5',
+        dark: '#2A56C9',
+        light: '#0B3FB8',
         emerald: '#34d399',
         ocean: '#38bdf8',
         sand: '#e6a85c',
@@ -288,16 +288,20 @@ test('the six theme accents resolve from their canonical tokens', () => {
     }
 
     // Outside the canonical :root definitions the raw accent literals may only
-    // survive where they are unrelated to the theme family: #818cf8 is reused by
-    // the report indigo tone and the resident quick action, #4f46e5 by the light
-    // theme's indigo tint, and #34d399/#38bdf8 double as the success/info states.
+    // survive where they are unrelated to the theme family. Since the palette
+    // landed, #818cf8 survives as the canonical indigo token, the focus-ring
+    // literal (pinned by focus-ring.test.cjs) and one comment, #4f46e5 only in
+    // the light indigo tint, and #34d399/#38bdf8 now seed the emerald/ocean theme
+    // accents alone (the success/info states resolve from --c-money / --c-info).
+    // The royal blue is shared by the two live theme accents and --c-primary.
     for (const [literal, expected] of [
-        ['#818cf8', 4],
-        ['#4f46e5', 2],
-        ['#34d399', 2],
-        ['#38bdf8', 2],
+        ['#818cf8', 2],
+        ['#34d399', 1],
+        ['#38bdf8', 1],
         ['#e6a85c', 1],
-        ['#24c4c7', 1]
+        ['#24c4c7', 1],
+        ['#2A56C9', 2],
+        ['#0B3FB8', 7]
     ]) {
         const found = css.match(new RegExp(literal, 'g')) || [];
         assert.equal(
@@ -1364,19 +1368,19 @@ test('the report primary action keeps AA contrast for its white label, resting a
 });
 
 test('the report primary-action palette resolves from canonical tokens', () => {
-    // Part 58: the emerald "primary" report button (.report-action-primary and its
-    // hover) kept raw #059669 / #10b981 / #fff literals plus a raw shadow stop. They
-    // now resolve from the canonical report primary palette declared once in :root.
-    // Each token matches the literal it replaced, so no visual change is introduced.
+    // Part 58: the "primary" report button (.report-action-primary and its hover)
+    // resolves from the canonical report primary palette declared once in :root.
+    // The palette made the primary action the royal blue brand color; green is now
+    // reserved for money coming in (--c-money) and red for expenses (--c-danger).
     const css = read('css/style.css');
     const rootBlock = blocks(css, ':root')[0][1];
     const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
     const tokens = {
-        '--report-primary-solid': '#047857',
-        '--report-primary-solid-hover': '#065f46',
+        '--report-primary-solid': '#0B3FB8',
+        '--report-primary-solid-hover': '#09339A',
         '--report-primary-ink': '#fff',
-        '--report-primary-shadow': 'rgba(4, 120, 87, .18)'
+        '--report-primary-shadow': 'rgba(11, 63, 184, .22)'
     };
     for (const [name, value] of Object.entries(tokens)) {
         const declaration = `${name}: ${value};`;
@@ -1411,7 +1415,7 @@ test('the report primary-action palette resolves from canonical tokens', () => {
 
     // The shadow stop is unique to this palette; it may only survive in its
     // token definition.
-    for (const literal of ['rgba(4, 120, 87, .18)']) {
+    for (const literal of ['rgba(11, 63, 184, .22)']) {
         const found = css.match(new RegExp(escape(literal), 'g')) || [];
         assert.equal(found.length, 1, `${literal} must only appear in the canonical token definition`);
     }
@@ -1633,9 +1637,10 @@ test('the remaining accent-surface inks and report/owner literals resolve from c
         'the owner theme swatch must fall back to var(--owner-swatch-fallback-accent)');
     assert.ok(!/#6366f1/.test(swatch), 'the owner theme swatch must not keep a raw #6366f1 fallback');
 
-    // The fallback accent literal also remains as the default --accent-color.
-    assert.equal((css.match(/#6366f1/g) || []).length, 2,
-        '#6366f1 must only appear in the default accent and the fallback token');
+    // The retired default accent literal now survives only in the fallback token:
+    // --accent-color resolves from --theme-accent-dark, which carries the royal blue.
+    assert.equal((css.match(/#6366f1/g) || []).length, 1,
+        '#6366f1 must only appear in the owner-swatch fallback token');
 });
 
 test('the generated receipt document palette resolves from canonical tokens', () => {
