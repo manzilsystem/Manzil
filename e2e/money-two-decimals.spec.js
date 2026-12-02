@@ -158,7 +158,6 @@ for (const width of [390, 1440]) {
         await page.locator('#expenseAmount').fill('50');
         await expect(page.locator('#expensePreview')).toBeVisible();
         const before = await page.evaluate(() => document.getElementById('expensePreview').textContent);
-        await page.screenshot({ path: `/downloads/money-ceiling-before-${width}.png` });
         await page.locator('#expenseAmount').fill('10000000000');
         const note = page.locator('#expenseAmount-inline-error');
         await expect(note).toBeVisible();
@@ -177,7 +176,6 @@ for (const width of [390, 1440]) {
         expect(geometry.previewText).not.toMatch(/١٠٬٠٠٠٬٠٠٠٬٠٠٠|10,000,000,000/);
         expect(geometry.previewText).not.toMatch(/-|−/);
         expect(before).toContain('٥٠');
-        await page.screenshot({ path: `/downloads/money-ceiling-after-${width}.png` });
         await page.locator('#expenseAmount').fill('50');
         await expect(note).toHaveCount(0);
         await expect(page.locator('#expensePreview')).toBeVisible();
