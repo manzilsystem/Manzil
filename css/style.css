@@ -617,8 +617,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     .cashbox-grid > .cashbox-card:last-child { grid-column: 1 / -1; }
 }
 @media (min-width: 900px) { #cashboxSummaryRows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-[data-theme="light"] #tab-cashbox .text-amber-300 { color: var(--state-warning); }
-[data-theme="light"] #tab-cashbox .text-indigo-300 { color: var(--indigo-bright); }
 /* Declutter: helper texts are hidden, spacing is tighter, long lists show 3 rows until "عرض الكل". */
 .cashbox-eyebrow, .cashbox-subtitle, .cashbox-stat-note, .cashbox-card-subtitle, .cashbox-footnote, .cashbox-fund-transfers { display: none; }
 #tab-cashbox.space-y-4 > * + * { margin-top: var(--space-55); }
@@ -5248,9 +5246,6 @@ body.owner-mode #ownerPortal { padding-bottom: calc(var(--space-600) + var(--spa
 .owner-payment-methods[open] > summary > i { transform: rotate(180deg); }
 /* Owner toasts sit at the bottom so they never cover the welcome card. */
 body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); }
-/* Light theme: the pale dark-theme accents on the owner portal need darker ink. */
-[data-theme="light"] #ownerPortal .text-emerald-300, [data-theme="light"] #ownerPortal .text-emerald-400 { color: var(--state-success); }
-[data-theme="light"] #ownerPortal .text-indigo-300, [data-theme="light"] #ownerPortal .text-indigo-400 { color: var(--indigo-bright); }
 /* Owner portal on desktop: hero and footnote span the width, the cards flow in two balanced columns with one gap. */
 @media (min-width: 1024px) {
     body.owner-mode #printableArea > #ownerPortal { display: block !important; column-count: 2; column-gap: 1rem; }
