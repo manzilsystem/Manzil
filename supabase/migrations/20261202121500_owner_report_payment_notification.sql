@@ -59,13 +59,13 @@ begin
   v_key := 'owner_payment:' || p_resident_id::text || ':' || coalesce(p_month, '') || ':'
            || to_char(p_amount, 'FM999999990.00') || ':' || to_char((now() at time zone 'Africa/Cairo'), 'YYYY-MM-DD');
 
-  -- target_scope = الشقة: القيد الفريد هو (building_id, target_scope, dedupe_key)، ولو سبناه NULL
-  -- القيد مش هيمسك حاجة (NULL مش بيساوي NULL)، فالتكرار هيرجع تاني.
-  insert into public.notifications (building_id, target_user_id, target_scope, target_resident_id, kind, dedupe_key, title, body, severity, action_path, created_by)
+  -- target_scope عمود **مُولَّد** (generated) في القاعدة: COALESCE(target_user_id, zeros).
+  -- فمينفعش يتكتب في الـinsert خالص؛ القيد الفريد (building_id, target_scope, dedupe_key)
+  -- بيشتغل على القيمة المولّدة = المدير، فالتكرار لنفس المدير بيرجع صف واحد.
+  insert into public.notifications (building_id, target_user_id, target_resident_id, kind, dedupe_key, title, body, severity, action_path, created_by)
   values (
     p_building_id,
     v_manager,
-    p_resident_id,
     p_resident_id,
     'payment',
     v_key,
