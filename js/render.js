@@ -1,4 +1,11 @@
 // @ts-check
+
+/* اسم المدير للورق: managerDisplayName في js/state.js (بيحمي من «مدير النظام»). الـfallback
+   موجود لأن تستات التقارير بتشغّل الملف ده لوحده في vm من غير state.js. */
+var resolveManagerName = typeof managerDisplayName === 'function'
+    ? managerDisplayName
+    : (fallback = '—') => String((typeof state !== 'undefined' && state && state.managerName) || '').trim() || fallback;
+
 const AUDIT_LOG_PAGE_SIZE = 50;
 let auditLogVisibleCount = AUDIT_LOG_PAGE_SIZE;
 let auditLogLastQuery = null;
@@ -80,7 +87,7 @@ function renderAuditLog(options) {
 function renderAll() {
     document.getElementById('headerBuildingTitle').textContent = state.buildingName || 'Manzil';
     document.getElementById('printBuildingTitle').textContent = `كشف حساب مالي - ${state.buildingName || 'Manzil'}`;
-    document.getElementById('printBuildingMeta').textContent = `${state.managerName || '—'} • ${getCurrentMonth()}`;
+    document.getElementById('printBuildingMeta').textContent = `${resolveManagerName()} • ${getCurrentMonth()}`;
     renderDashboard(); renderIncomeTable(); renderExpenseTable(); renderResidentsGrid();
     renderNotices(); renderAuditLog(); renderArrearsReport(); populateSelects();
     invalidateLandlordReportIfStale();

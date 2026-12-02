@@ -772,6 +772,19 @@ function normalizeThemeName(value) {
     return value === 'light' ? 'light' : 'dark';
 }
 
+/** الأسماء الافتراضية اللي بتتكتب في buildings.manager_name لما المدير مايكتبش اسمه.
+    الورق الرسمي لازم يطلع باسم صاحبه، مش باسم النظام. */
+const MANZIL_DEFAULT_MANAGER_NAMES = ['مدير النظام', 'مدير العمارة'];
+
+/** اسم المدير للعرض والطباعة: الاسم الحقيقي، وإلا اسم الحساب، وإلا القيمة الافتراضية. */
+function managerDisplayName(fallback = '—') {
+    const name = String((typeof state !== 'undefined' && state && state.managerName) || '').trim();
+    const account = typeof currentProfileName === 'string' ? currentProfileName.trim() : '';
+    if (name && !MANZIL_DEFAULT_MANAGER_NAMES.includes(name)) return name;
+    if (account && !MANZIL_DEFAULT_MANAGER_NAMES.includes(account)) return account;
+    return name || fallback;
+}
+
 function resolveUserTheme(buildingTheme, profileTheme, role) {
     if (role === 'owner') {
         const own = normalizeThemeName(profileTheme);

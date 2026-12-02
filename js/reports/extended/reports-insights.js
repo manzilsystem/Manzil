@@ -94,7 +94,7 @@ function printInsightsReport(bodyClass, title, meta) {
     const previousTitle = titleEl ? titleEl.textContent : '';
     const previousMeta = metaEl ? metaEl.textContent : '';
     if (titleEl) titleEl.textContent = title + ' - ' + (state.buildingName || 'Manzil');
-    if (metaEl) metaEl.textContent = meta + ' · ' + (state.managerName || '—');
+    if (metaEl) metaEl.textContent = meta + ' · ' + (typeof managerDisplayName === 'function' ? managerDisplayName('—') : String((typeof state !== 'undefined' && state && state.managerName) || '').trim() || '—');
     ['print-landlord', 'print-statement', 'print-period', 'print-expenses', 'print-adjustments',
         'print-cashflow', 'print-apartments', 'print-payment-behavior', 'print-expense-variance',
         'print-payment-methods'].forEach(name => document.body.classList.remove(name));
