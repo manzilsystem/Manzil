@@ -22,5 +22,7 @@ test('resident card header lets long names shrink instead of pushing the menu of
     // The header's only control is the ⋮ menu, and it keeps a 44px tap target.
     assert.match(render, /class="resident-card-menu"[^>]*aria-label="خيارات/);
     assert.match(css, /\.resident-card-menu \{[^}]*min-width: 2\.75rem; min-height: 2\.75rem;/);
-    assert.match(render, /<p class="text-sm font-bold break-words">\$\{esc\(r\.name\)\}/);
+    assert.match(render, /<p class="resident-card-name">\$\{esc\(r\.name\)\}<\/p>/);
+    // The name wraps inside the header instead of widening the card.
+    assert.match(css, /\.resident-card-name \{[^}]*overflow-wrap: anywhere;/);
 });

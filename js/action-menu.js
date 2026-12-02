@@ -6,6 +6,9 @@
  * a full-width sheet), lists each action with its icon and a written label, and
  * closes on Escape or a click outside it. Focus goes back to the trigger.
  *
+ * A short list of actions reads as one horizontal row (`layout: 'row'`): each
+ * item is its icon above a small label, so three items still fit a 360px phone.
+ *
  * The original controls stay in the card's DOM, hidden: the menu clicks them, so
  * their handlers, data attributes, disabled state and labels keep working exactly
  * as they did before.
@@ -32,6 +35,7 @@ function closeActionMenu() {
  * @param {Object} options
  * @param {HTMLElement | null} options.trigger The control the menu hangs off; focus returns here.
  * @param {string} options.label Accessible name for the menu.
+ * @param {'column' | 'row'} [options.layout] One item per line, or one row of icon-over-label items.
  * @param {ActionMenuItem[]} options.items Items in the order they should be read.
  * @returns {HTMLElement | null} The mounted menu, or null when there is nothing to show.
  */
@@ -41,8 +45,9 @@ function openActionMenu(options) {
     if (!items.length) return null;
     closeActionMenu();
 
+    const layout = options && options.layout === 'row' ? 'row' : 'column';
     const menu = document.createElement('div');
-    menu.className = 'action-menu';
+    menu.className = 'action-menu' + (layout === 'row' ? ' action-menu--row' : '');
     menu.dataset.actionMenu = '';
     menu.setAttribute('role', 'menu');
     menu.setAttribute('aria-label', (options && options.label) || 'خيارات');

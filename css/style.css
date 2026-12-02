@@ -5818,14 +5818,25 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 #residentsSummary .income-stat-value { color: var(--text-main); font-size: var(--font-105); font-weight: var(--weight-800); overflow-wrap: anywhere; }
 #residentsSummary .resident-arrears-total { color: var(--state-danger); }
 @media screen and (max-width: 639.98px) {
-    #residentsGrid > .app-card { padding: var(--space-65); gap: var(--space-50); }
-    #residentsGrid > .app-card > .grid.grid-cols-2 > .app-input { display: flex; align-items: center; justify-content: space-between; gap: var(--space-40); padding: var(--space-35) var(--space-50); }
+    #residentsGrid > .app-card { padding: var(--space-65); gap: var(--space-60); }
 }
 
 /* Apartments: one ⋮ menu per card instead of a row of icon buttons.
    The card keeps two controls at the bottom (its main action and تفاصيل) and its
    other actions live in a sheet built from the card's own hidden buttons, so the
    handlers and data attributes of those buttons are the ones that run. */
+/* One rhythm for the whole card: the same gap between its rows, the same 44px
+   minimum on every control, and one font size per role (name, figure label,
+   figure value, button label). The ⋮ trigger is exactly as tall as the footer
+   buttons, and the two figures share one row and one height. */
+.resident-card { display: flex; flex-direction: column; gap: var(--space-75); padding: var(--space-75); }
+.resident-card-head { display: flex; align-items: flex-start; gap: var(--space-50); }
+.resident-card-avatar {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 2.75rem; height: 2.75rem; border-radius: var(--radius-85);
+    font-size: var(--font-90); font-weight: var(--weight-800); line-height: var(--leading-120);
+}
+.resident-card-name { font-size: var(--font-90); font-weight: var(--weight-800); line-height: var(--leading-135); overflow-wrap: anywhere; }
 .resident-card-menu {
     display: inline-flex; align-items: center; justify-content: center;
     min-width: 2.75rem; min-height: 2.75rem; flex-shrink: 0;
@@ -5838,8 +5849,17 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .resident-card-meta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-40); margin-top: var(--space-20); }
 .resident-card-sub { color: var(--text-muted); font-size: var(--font-72); overflow-wrap: anywhere; }
 .resident-card-status { white-space: nowrap; }
+.resident-card-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-50); }
+.resident-card-stat {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: var(--space-40); min-height: 2.75rem;
+    padding: var(--space-35) var(--space-50); border-radius: var(--radius-75);
+}
+.resident-card-stat-label { color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-700); }
+.resident-card-stat-value { font-size: var(--font-80); font-weight: var(--weight-800); overflow-wrap: anywhere; }
 .resident-card-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-50); align-items: stretch; }
 .resident-card-action { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-40); min-height: 2.75rem; padding-inline: var(--space-75); border-radius: var(--radius-85); font-size: var(--font-75); font-weight: var(--weight-800); white-space: nowrap; }
+.resident-card-action i { font-size: var(--font-80); }
 .resident-card-sources { display: none !important; }
 @media screen and (max-width: 639.98px) {
     .resident-card-action { padding-inline: var(--space-60); }
@@ -5867,6 +5887,19 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .action-menu-option:disabled { opacity: var(--opacity-40); cursor: not-allowed; }
 .action-menu-danger, .action-menu-danger i { color: var(--state-danger); }
 .action-menu-divider { height: 1px; margin: var(--space-20) var(--space-none); background: var(--border-color); }
+/* A short list reads as one row: icon above a small label, still 44px tall. */
+.action-menu--row {
+    display: flex; align-items: stretch; gap: var(--space-25);
+    min-width: 0; max-width: calc(100vw - 1rem); padding: var(--space-35);
+}
+.action-menu--row .action-menu-option {
+    flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center;
+    gap: var(--space-25); width: auto; min-width: 3.75rem; min-height: 3.25rem;
+    padding: var(--space-40) var(--space-35); text-align: center;
+}
+.action-menu--row .action-menu-option i { font-size: var(--font-105); }
+.action-menu--row .action-menu-option span { font-size: var(--font-65); font-weight: var(--weight-700); line-height: var(--leading-120); }
+.action-menu--row .action-menu-divider { width: 1px; height: auto; align-self: stretch; margin: var(--space-20) var(--space-none); }
 @keyframes actionMenuPop { from { opacity: var(--opacity-0); transform: translateY(-4px); } to { opacity: var(--opacity-100); transform: none; } }
 @media (prefers-reduced-motion: reduce) { .action-menu { animation: none; } }
 

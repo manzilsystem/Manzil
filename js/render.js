@@ -828,12 +828,12 @@ function renderResidentsGrid(options) {
                 <button type="button" class="resident-menu-source" data-on="click" data-action="openResidentSuspendModal" data-args='${esc(JSON.stringify([String(r.id)]))}' data-menu-label="تعليق" data-menu-icon="fa-solid fa-pause" aria-label="تعليق الشقة ${esc(r.apartmentNumber)}" title="تعليق الشقة"><i class="fa-solid fa-pause"></i> تعليق</button>
                 <button type="button" class="resident-menu-source" data-on="click" data-action="deleteResident" data-args='${esc(JSON.stringify([String(r.id)]))}' data-menu-label="حذف" data-menu-icon="fa-solid fa-trash" data-menu-danger="1" aria-label="حذف الشقة ${esc(r.apartmentNumber)}"><i class="fa-solid fa-trash"></i> حذف</button>
             </div>`;
-        return `<div class="app-card resident-card p-4 rounded-3xl border space-y-3" data-resident-card="${esc(r.id)}">
-            <div class="flex items-start gap-2">
+        return `<div class="app-card resident-card rounded-3xl border" data-resident-card="${esc(r.id)}">
+            <div class="resident-card-head">
                 <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <div class="w-11 h-11 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center text-sm font-black shrink-0">${esc(r.apartmentNumber ? toArabicDigits(r.apartmentNumber) : '?')}</div>
+                    <div class="resident-card-avatar bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">${esc(r.apartmentNumber ? toArabicDigits(r.apartmentNumber) : '?')}</div>
                     <div class="min-w-0">
-                        <p class="text-sm font-bold break-words">${esc(r.name)}</p>
+                        <p class="resident-card-name">${esc(r.name)}</p>
                         <div class="resident-card-meta">
                             ${metaLine ? `<span class="resident-card-sub">${metaLine}</span>` : ''}
                             <span class="resident-card-status text-xs font-bold border rounded-full px-2.5 py-1 ${item.status.className}">${item.status.label}</span>
@@ -842,9 +842,9 @@ function renderResidentsGrid(options) {
                 </div>
                 <button type="button" class="resident-card-menu" data-on="click" data-action="openResidentActionMenu" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="خيارات ${esc(r.name)}" aria-haspopup="menu" aria-expanded="false"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></button>
             </div>
-            <div class="grid grid-cols-2 gap-2 text-center">
-                <div class="app-input p-2 rounded-xl border"><p class="text-xs text-slate-500">الاشتراك</p><p class="text-xs font-bold">${fmtNum(r.monthlyAmount ?? state.defaultSubscription)}</p></div>
-                <div class="app-input p-2 rounded-xl border"><p class="text-xs text-slate-500">المتأخرات</p><p class="text-xs font-bold ${d.count>0?'text-rose-400':'text-emerald-400'}">${d.count>0?fmtNum(d.totalDebt):fmtNum(0)}</p></div>
+            <div class="resident-card-stats">
+                <div class="app-input resident-card-stat"><p class="resident-card-stat-label">الاشتراك</p><p class="resident-card-stat-value">${fmtNum(r.monthlyAmount ?? state.defaultSubscription)}</p></div>
+                <div class="app-input resident-card-stat"><p class="resident-card-stat-label">المتأخرات</p><p class="resident-card-stat-value ${d.count>0?'text-rose-400':'text-emerald-400'}">${d.count>0?fmtNum(d.totalDebt):fmtNum(0)}</p></div>
             </div>
             ${suspendedNote ? `<div class="bg-slate-500/10 text-slate-300 border border-slate-500/25 py-2 px-3 rounded-xl text-xs space-y-2">
                 <p class="font-bold"><i class="fa-solid fa-pause ml-1"></i> ${esc(suspendedNote)}</p>
@@ -876,6 +876,7 @@ function openResidentActionMenu(residentId) {
     openActionMenu({
         trigger,
         label: 'خيارات الشقة',
+        layout: 'row',
         items: sources.map(source => ({
             icon: source.dataset.menuIcon,
             label: source.dataset.menuLabel || '',

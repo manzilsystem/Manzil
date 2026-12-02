@@ -115,6 +115,19 @@ test('تفاصيل carries the WhatsApp actions the card used to show', () => {
     assert.match(profile, /href="tel:\$\{esc\(phone\)\}"/);
 });
 
+test('the three items sit in one horizontal row, each an icon over a small label', () => {
+    assert.match(menuSource, /action-menu--row/);
+    assert.match(menuSource, /options\.layout === 'row'/);
+    assert.match(source, /layout: 'row'/);
+    const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
+    assert.match(css, /\.action-menu--row \{\s*display: flex;/);
+    assert.match(css, /\.action-menu--row \.action-menu-option \{[^}]*flex-direction: column;/);
+    assert.match(css, /\.action-menu--row \.action-menu-option \{[^}]*min-height: 3\.25rem;/);
+    // A row is narrow enough for a 360px phone, and never wider than the screen.
+    assert.match(css, /\.action-menu--row \{[^}]*max-width: calc\(100vw - 1rem\);/);
+    assert.match(css, /\.action-menu--row \.action-menu-divider \{[^}]*width: 1px;/);
+});
+
 test('the menu is a popover: no cancel row, Escape and an outside click close it, focus returns', () => {
     assert.doesNotMatch(menuSource, /action-menu-cancel|إلغاء/);
     assert.match(menuSource, /event\.key !== 'Escape'/);
