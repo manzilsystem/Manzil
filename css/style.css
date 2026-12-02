@@ -89,22 +89,25 @@
        (--font-62 = .62rem). Font size does not vary by theme, so these live only
        in :root, and every token matches the literal it replaced, so routing the
        declarations through them introduces no visual change. This covers every
-       rem-based size; the fluid and unit-specific sizes follow below. */
-    --font-52: .52rem;
-    --font-53: .53rem;
-    --font-55: .55rem;
-    --font-56: .56rem;
-    --font-57: .57rem;
-    --font-58: .58rem;
-    --font-59: .59rem;
-    --font-60: .6rem;
-    --font-61: .61rem;
-    --font-62: .62rem;
-    --font-63: .63rem;
-    --font-64: .64rem;
-    --font-65: .65rem;
-    --font-66: .66rem;
-    --font-67: .67rem;
+       rem-based size; the fluid and unit-specific sizes follow below.
+       Floor: nothing renders below 12px on screen, so every step under .75rem
+       carries the floor value instead of its old name. Print sizes keep their
+       own scale. */
+    --font-52: .75rem;
+    --font-53: .75rem;
+    --font-55: .75rem;
+    --font-56: .75rem;
+    --font-57: .75rem;
+    --font-58: .75rem;
+    --font-59: .75rem;
+    --font-60: .75rem;
+    --font-61: .75rem;
+    --font-62: .75rem;
+    --font-63: .75rem;
+    --font-64: .75rem;
+    --font-65: .75rem;
+    --font-66: .75rem;
+    --font-67: .75rem;
     --font-68: .68rem;
     --font-70: .7rem;
     --font-72: .72rem;
@@ -139,8 +142,9 @@
        responsive display headings, the mobile field size that prevents iOS
        zoom, and the print title. Each token matches the literal it replaced, so
        routing the declarations through them introduces no visual change. */
-    --font-tab-label: clamp(8px, 2.7vw, 10px);
-    --font-tab-label-narrow: clamp(8px, 2.7vw, 9px);
+    --font-min: 12px;
+    --font-tab-label: var(--font-min);
+    --font-tab-label-narrow: var(--font-min);
     --font-input-mobile: 16px;
     --font-print-title: 20px;
     --font-auth-title: clamp(1.8rem, 4vw, 2.35rem);

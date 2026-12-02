@@ -232,7 +232,7 @@ function askWhatsAppSent(entry, onAnswer) {
     title.textContent = (who ? who + ' — ' : '') + what + ' اتبعت في واتساب؟';
     // The explanation is worth its space once. Three of these bars on a phone would bury the screen.
     const hint = document.createElement('p');
-    hint.className = 'text-[11px] leading-snug text-slate-400';
+    hint.className = 'text-xs leading-snug text-slate-400';
     hint.textContent = stack.children.length ? '' : 'التطبيق مش بيعرف لو ضغطت «إرسال» جوه واتساب، فبنسجّل على إجابتك.';
     if (!hint.textContent) hint.hidden = true;
     const row = document.createElement('div');
@@ -574,10 +574,10 @@ function renderArrearsReminderTonePicker() {
         const active = !custom && key === current;
         return '<button type="button" role="radio" aria-checked="' + (active ? 'true' : 'false') + '" data-reminder-tone="' + key + '"' + (custom ? ' disabled' : '')
             + ' data-on="click" data-action="setArrearsReminderTone" data-args=\'' + esc(JSON.stringify([String(key)])) + '\' class="min-h-11 rounded-xl border text-xs font-bold px-2 ' + (active ? 'bg-emerald-600 text-white border-emerald-500' : 'app-input') + (custom ? ' opacity-50' : '') + '">'
-            + esc(tone.label) + '<span class="block text-[11px] font-normal opacity-90">' + esc(tone.hint) + '</span></button>';
+            + esc(tone.label) + '<span class="block text-xs font-normal opacity-90">' + esc(tone.hint) + '</span></button>';
     }).join('');
     host.innerHTML = '<p class="text-xs font-bold mb-1">نبرة الرسالة</p><div role="radiogroup" aria-label="نبرة الرسالة" class="grid grid-cols-3 gap-2">' + buttons + '</div>'
-        + (custom ? '<p class="text-[11px] text-amber-400 mt-1">عندك رسالة مخصصة في الإعدادات، وهي اللي بتتبعت. امسحها عشان تختار نبرة.</p>' : '');
+        + (custom ? '<p class="text-xs text-amber-400 mt-1">عندك رسالة مخصصة في الإعدادات، وهي اللي بتتبعت. امسحها عشان تختار نبرة.</p>' : '');
 }
 
 function setArrearsReminderTone(tone) {
