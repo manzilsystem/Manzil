@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell, openAssistant } = require('./helpers');
+const { loadShell, openAssistant, arDateValue } = require('./helpers');
 
 async function seedAndOpenAssistant(page) {
     await loadShell(page);
@@ -452,7 +452,7 @@ test('assistant opens resident edit with tenant phone in its own field and prese
     await expect(page.locator('#residentPhone')).toHaveValue('01011112222');
     await expect(page.locator('#residentTenantPhone')).toHaveValue('01099998888');
     await expect(page.locator('#residentTenantName')).toHaveValue('يوسف');
-    await expect(page.locator('#residentBillingStart')).toHaveValue(existingBillingStart.slice(0, 7));
+    expect(await arDateValue(page, '#residentBillingStart')).toBe(existingBillingStart.slice(0, 7));
     await expect(page.locator('#residentIsRented')).toBeChecked();
 });
 
@@ -490,12 +490,12 @@ test('assistant opens resident edit with lease dates in their official fields wi
     await page.locator('#assistantInput').fill('افتح النموذج');
     await page.locator('#assistantInput').press('Enter');
     await expect(page.locator('#residentModal')).toBeVisible();
-    await expect(page.locator('#residentLeaseStart')).toHaveValue('2027-01-01');
-    await expect(page.locator('#residentLeaseEnd')).toHaveValue('2027-12-31');
+    expect(await arDateValue(page, '#residentLeaseStart')).toBe('2027-01-01');
+    expect(await arDateValue(page, '#residentLeaseEnd')).toBe('2027-12-31');
     await expect(page.locator('#residentTenantName')).toHaveValue('يوسف');
     await expect(page.locator('#residentTenantPhone')).toHaveValue(existing.tenantPhone);
     await expect(page.locator('#residentPhone')).toHaveValue(existing.ownerPhone);
-    await expect(page.locator('#residentBillingStart')).toHaveValue(existing.billingStartMonth.slice(0, 7));
+    expect(await arDateValue(page, '#residentBillingStart')).toBe(existing.billingStartMonth.slice(0, 7));
     await expect(page.locator('#residentRentAmount')).toHaveValue(String(existing.rentAmount));
     await expect(page.locator('#residentDepositAmount')).toHaveValue(String(existing.depositAmount));
     await expect(page.locator('#residentIsRented')).toBeChecked();

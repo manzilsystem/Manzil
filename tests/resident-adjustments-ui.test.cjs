@@ -43,7 +43,7 @@ test('manager unit profile exposes the adjustment form and keeps it accessible',
     assert.match(html, /aria-labelledby="adjustmentModalTitle"/);
     assert.match(html, /id="adjustmentListBody"/);
     assert.match(html, /id="adjustmentKind"[\s\S]*?<option value="waiver">إعفاء<\/option>[\s\S]*?<option value="discount">تخفيض<\/option>[\s\S]*?<option value="settlement">تسوية متفق عليها<\/option>/);
-    assert.match(html, /id="adjustmentMonth" type="month"|type="month" id="adjustmentMonth"/);
+    assert.match(html, /data-kind="month"[^>]*id="adjustmentMonth"/);
     assert.match(html, /id="adjustmentAmount"/);
     assert.match(html, /id="adjustmentReason"/);
     assert.match(html, /id="adjustmentDueHint"[\s\S]*?aria-live="polite"/);

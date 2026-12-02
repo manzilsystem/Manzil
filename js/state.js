@@ -1601,62 +1601,165 @@ async function setTheme(theme) {
     }
 }
 
-/* حقول الشهر والتاريخ الأصلية تعرض لغة المتصفح (November 2026). نعرض فوقها نصًا عربيًا
-   بالأرقام الهندية، والحقل الأصلي يبقى هو المصدر ويفتح منتقيه كما هو. */
-const ARABIC_DATE_FORMATS = {
-    month: new Intl.DateTimeFormat('ar-EG-u-ca-gregory', { month: 'long', year: 'numeric', timeZone: 'UTC' }),
-    date: new Intl.DateTimeFormat('ar-EG-u-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
-};
+/* حقل الشهر/التاريخ: عنصر عربي واحد (`.ar-date`) مبني من قوائم يوم/شهر/سنة. مفيش input تاريخ أصلي.
+   القيمة دايمًا نص ISO ("2026-11" أو "2026-11-30") عبر `.value`، والحقل الفاضي أو الناقص قيمته "". */
+const AR_MONTH_NAMES = Array.from({ length: 12 }, (_, index) =>
+    new Intl.DateTimeFormat('ar-EG-u-ca-gregory', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, index, 1))));
+const AR_NUMBER = new Intl.NumberFormat('ar-EG', { useGrouping: false });
+const AR_DATE_PARTS = { day: 'اليوم', month: 'الشهر', year: 'السنة' };
 
-/** @param {string} type @param {string} value */
-function arabicDateInputText(type, value) {
-    const kind = type === 'month' ? 'month' : 'date';
-    const match = kind === 'month' ? /^(\d{4})-(\d{2})$/.exec(value) : /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-    if (!match) return '';
-    const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, kind === 'month' ? 1 : Number(match[3])));
-    return Number.isNaN(date.getTime()) ? '' : ARABIC_DATE_FORMATS[kind].format(date);
+/** @param {number} year @param {number} month 1-12 */
+function arDateDaysInMonth(year, month) { return new Date(Date.UTC(year, month, 0)).getUTCDate(); }
+
+/** @param {string} value @param {boolean} withDay */
+function parseArDateValue(value, withDay) {
+    const match = (withDay ? /^(\d{4})-(\d{2})-(\d{2})$/ : /^(\d{4})-(\d{2})$/).exec(String(value || ''));
+    if (!match) return null;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = withDay ? Number(match[3]) : 1;
+    if (month < 1 || month > 12 || day < 1 || day > arDateDaysInMonth(year, month)) return null;
+    return { year, month, day };
 }
 
-/** @param {HTMLInputElement} input */
-function enhanceArabicDateInput(input) {
-    if (input.dataset.arDate || !input.parentNode) return;
-    input.dataset.arDate = '1';
-    const wrap = document.createElement('span');
-    wrap.className = 'ar-date-field';
-    const label = document.createElement('span');
-    label.className = 'ar-date-label';
-    label.setAttribute('aria-hidden', 'true');
-    input.parentNode.insertBefore(wrap, input);
-    wrap.appendChild(input);
-    wrap.appendChild(label);
-    input.classList.add('ar-date-native');
-    const refresh = () => {
-        const cs = getComputedStyle(input);
-        label.style.fontSize = cs.fontSize;
-        label.style.paddingLeft = cs.paddingLeft;
-        label.style.paddingRight = cs.paddingRight;
-        label.style.paddingRight = 'calc(' + cs.paddingRight + ' + 1.75rem)';
-        const text = arabicDateInputText(input.type, input.value);
-        label.textContent = text || (input.type === 'month' ? 'اختر الشهر' : 'اختر التاريخ');
-        label.classList.toggle('is-empty', !text);
-    };
-    const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
-    if (proto && proto.get && proto.set) {
-        Object.defineProperty(input, 'value', {
-            configurable: true,
-            get() { return proto.get.call(this); },
-            set(next) { proto.set.call(this, next); refresh(); }
+/** @param {HTMLElement} el */
+function buildArDate(el) {
+    if (el.dataset.arReady) return;
+    el.dataset.arReady = '1';
+    const withDay = el.dataset.kind === 'date';
+    const label = el.getAttribute('aria-label') || '';
+    const required = el.hasAttribute('required');
+    /** @type {Record<string, HTMLSelectElement>} */
+    const selects = {};
+    (withDay ? ['day', 'month', 'year'] : ['month', 'year']).forEach(part => {
+        const select = document.createElement('select');
+        select.className = 'app-input border rounded-xl px-2 py-2.5 text-sm';
+        select.dataset.part = part;
+        select.required = required;
+        select.setAttribute('aria-label', `${label} - ${AR_DATE_PARTS[part]}`);
+        selects[part] = select;
+        el.appendChild(select);
+    });
+    const bounds = () => ({
+        min: parseArDateValue(el.getAttribute('min') || '', withDay) || parseArDateValue((el.getAttribute('min') || '').slice(0, withDay ? 10 : 7), withDay),
+        max: parseArDateValue(el.getAttribute('max') || '', withDay)
+    });
+    const fill = (select, items, placeholder, selected) => {
+        select.textContent = '';
+        const empty = document.createElement('option');
+        empty.value = '';
+        empty.textContent = placeholder;
+        select.appendChild(empty);
+        items.forEach(item => {
+            const option = document.createElement('option');
+            option.value = String(item.value);
+            option.textContent = item.text;
+            if (item.disabled) option.disabled = true;
+            select.appendChild(option);
         });
-    }
-    input.addEventListener('input', refresh);
-    input.addEventListener('change', refresh);
-    input.form?.addEventListener('reset', () => setTimeout(refresh, 0));
-    refresh();
+        select.value = selected && items.some(item => String(item.value) === selected) ? selected : '';
+    };
+    const render = (/** @type {{year?: string, month?: string, day?: string}} */ keep) => {
+        el.removeAttribute('aria-invalid');
+        delete el.dataset.arInvalid;
+        const { min, max } = bounds();
+        const thisYear = new Date().getFullYear();
+        const picked = {
+            year: keep.year ?? selects.year.value,
+            month: keep.month ?? selects.month.value,
+            day: keep.day ?? (selects.day ? selects.day.value : '')
+        };
+        const from = Math.min(min ? min.year : thisYear - 5, picked.year ? Number(picked.year) : thisYear);
+        const to = Math.max(max ? max.year : thisYear + 10, picked.year ? Number(picked.year) : thisYear);
+        const years = [];
+        for (let y = from; y <= to; y += 1) years.push({ value: y, text: AR_NUMBER.format(y), disabled: (min && y < min.year) || (max && y > max.year) });
+        fill(selects.year, years, 'السنة', picked.year);
+        const year = Number(selects.year.value) || 0;
+        const months = AR_MONTH_NAMES.map((name, index) => ({
+            value: index + 1, text: name,
+            disabled: Boolean(year && ((min && (year < min.year || (year === min.year && index + 1 < min.month))) || (max && (year > max.year || (year === max.year && index + 1 > max.month)))))
+        }));
+        fill(selects.month, months, 'الشهر', picked.month);
+        if (selects.day) {
+            const month = Number(selects.month.value) || 0;
+            const count = year && month ? arDateDaysInMonth(year, month) : 31;
+            // يوم مش موجود في الشهر الجديد (31 ثم فبراير) بيتظبط لآخر يوم في الشهر بدل ما الحقل يفضى:
+            // الفاضي كان بيتحفظ null، يعني المستخدم يشوف التاريخ اختفى من غير ما يعرف.
+            let day = Number(picked.day) || 0;
+            if (day > count) day = count;
+            if (day) {
+                if (min && year === min.year && month === min.month && day < min.day) day = min.day;
+                if (max && year === max.year && month === max.month && day > max.day) day = max.day;
+            }
+            const days = [];
+            for (let d = 1; d <= count; d += 1) {
+                const before = min && year === min.year && month === min.month && d < min.day;
+                const after = max && year === max.year && month === max.month && d > max.day;
+                days.push({ value: d, text: AR_NUMBER.format(d), disabled: Boolean(before || after) });
+            }
+            fill(selects.day, days, 'اليوم', day ? String(day) : '');
+        }
+    };
+    Object.defineProperty(el, 'value', {
+        configurable: true,
+        get() {
+            // قيمة مرفوضة = فاضي: من غير كده الحفظ كان بياخد القيمة الصالحة القديمة بصمت
+            // والمستخدم فاكر إنه كتب تاريخ تاني.
+            if (el.dataset.arInvalid) return '';
+            const year = selects.year.value;
+            const month = selects.month.value;
+            const day = selects.day ? selects.day.value : '01';
+            if (!year || !month || !day) return '';
+            const pad = n => String(n).padStart(2, '0');
+            return withDay ? `${year}-${pad(month)}-${pad(day)}` : `${year}-${pad(month)}`;
+        },
+        set(next) {
+            const raw = String(next ?? '').trim();
+            // بنقبل التاريخ الكامل اللي جاي من الـDB كمان (YYYY-MM-DDTHH:mm...) بالجزء الأول منه.
+            const parsed = parseArDateValue(raw, withDay)
+                || (raw.length > (withDay ? 10 : 7) ? parseArDateValue(raw.slice(0, withDay ? 10 : 7), withDay) : null);
+            if (!parsed && raw) {
+                // قيمة مش مفهومة ما بتتحولش بصمت لفاضي من غير أثر: بنعلّم الحقل إن قيمته غلط،
+                // والقوائم بتفضى عشان اللي شايفه يطابق اللي هيتحفظ ('' مش تاريخ قديم).
+                el.setAttribute('aria-invalid', 'true');
+                el.dataset.arInvalid = raw;
+                Object.values(selects).forEach(select => { select.value = ''; });
+                return;
+            }
+            el.removeAttribute('aria-invalid');
+            delete el.dataset.arInvalid;
+            render(parsed ? { year: String(parsed.year), month: String(parsed.month), day: String(parsed.day) } : { year: '', month: '', day: '' });
+        }
+    });
+    // العنصر نفسه span، فـfocus() عليه مبيعملش حاجة: بنحوّلها لأول قائمة جوه الخانة.
+    Object.defineProperty(el, 'focus', {
+        configurable: true,
+        value(options) {
+            const first = selects.day || selects.month;
+            if (first && typeof first.focus === 'function') first.focus(options);
+        }
+    });
+    Object.defineProperty(el, 'blur', {
+        configurable: true,
+        value() { Object.values(selects).forEach(select => { if (typeof select.blur === 'function') select.blur(); }); }
+    });
+    Object.defineProperty(el, 'min', { configurable: true, get() { return el.getAttribute('min') || ''; }, set(next) { if (next) el.setAttribute('min', String(next)); else el.removeAttribute('min'); } });
+    Object.defineProperty(el, 'max', { configurable: true, get() { return el.getAttribute('max') || ''; }, set(next) { if (next) el.setAttribute('max', String(next)); else el.removeAttribute('max'); } });
+    Object.defineProperty(el, 'disabled', { configurable: true, get() { return el.hasAttribute('disabled'); }, set(next) { el.toggleAttribute('disabled', Boolean(next)); } });
+    const sync = () => Object.values(selects).forEach(select => { select.disabled = el.hasAttribute('disabled'); });
+    new MutationObserver(records => {
+        if (records.some(record => record.attributeName === 'disabled')) sync();
+        if (records.some(record => record.attributeName === 'min' || record.attributeName === 'max')) render({});
+    }).observe(el, { attributes: true, attributeFilter: ['min', 'max', 'disabled'] });
+    selects.year.addEventListener('change', () => render({}));
+    selects.month.addEventListener('change', () => render({}));
+    render({ year: '', month: '', day: '' });
+    sync();
 }
 
-function enhanceArabicDateInputs(root) {
-    (root || document).querySelectorAll('input[type="month"], input[type="date"]').forEach(enhanceArabicDateInput);
+function buildArDates(root) {
+    (root || document).querySelectorAll('.ar-date').forEach(buildArDate);
 }
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-    document.addEventListener('DOMContentLoaded', () => enhanceArabicDateInputs());
+    document.addEventListener('DOMContentLoaded', () => buildArDates());
 }

@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, setArDate, arDateValue } = require('./helpers');
 
 // Apartment suspension («معلّقة»): the list shows a suspended apartment without payment or reminder
 // buttons, and the reason modal saves status, review month, reason and note through its own call.
@@ -65,8 +65,8 @@ test('the reason modal saves the suspension and can resume the apartment', async
     await expect(page.locator('#residentSuspendModal')).toBeVisible();
     await expect(page.locator('#residentSuspendReason option')).toHaveText(['فاضية', 'خلاف', 'إعفاء مؤقت', 'أخرى']);
     await page.selectOption('#residentSuspendReason', 'dispute');
-    const since = await page.inputValue('#residentSuspendSince');
-    await page.fill('#residentSuspendReview', `${Number(since.slice(0, 4)) + 1}-01`);
+    const since = await arDateValue(page, '#residentSuspendSince');
+    await setArDate(page, '#residentSuspendReview', `${Number(since.slice(0, 4)) + 1}-01`);
     await page.fill('#residentSuspendNote', 'خلاف على المصاريف');
     if (process.env.SUSPEND_SHOTS) await page.screenshot({ path: `${process.env.SUSPEND_SHOTS}/reason-modal-${test.info().project.name}.png` });
     await page.locator('#residentSuspendForm button[type="submit"]').click();
