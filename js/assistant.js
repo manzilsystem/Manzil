@@ -1218,6 +1218,14 @@ function buildAssistantNotUnderstoodAnswer(rawText, role) {
     };
 }
 
+/** "مين لسه مدفعش" و"كام شقة مسددتش الشهر ده" بيسألوا عن شقق الشهر الحالي، مش عن المتأخرات اللي عدّت فترة السماح. */
+const ASSISTANT_MONTH_UNPAID_WORD = /(?:مدفعش|مادفعش|ما دفعش|مش دافع|مش دفع|مسددش|ماسددش|ما سددش|مش سدد|غير مدفوع|لسه مادفع|لسه مدفع|لم يسدد|مدفعتش|مسددتش|دفعتش)/;
+const ASSISTANT_CUMULATIVE_ARREARS_WORD = /(?:متاخر|متاخرات|مديون|متراكم|مستحق عليه)/;
+
+function isAssistantMonthUnpaidQuestion(normalized) {
+    return ASSISTANT_MONTH_UNPAID_WORD.test(normalized) && !ASSISTANT_CUMULATIVE_ARREARS_WORD.test(normalized);
+}
+
 function detectAssistantIntent(normalized, hasResident) {
     const smallTalk = detectAssistantSmallTalk(normalized);
     if (smallTalk) return smallTalk;
@@ -1253,6 +1261,7 @@ function detectAssistantIntent(normalized, hasResident) {
     if (/(اعفاء|تخفيض|تسويه|خصم|خصومات|سامحنا)/.test(normalized)) return 'adjustments';
     if (/(قايمه متابعه|قائمه متابعه|قائمة متابعة|مهام المدير|ابدأ بايه|ابدا بايه|مين اكلمه|مين اكلم|اولويات التحصيل|اتابع مين)/.test(normalized)) return 'manager_tasks';
     if (/(?:اتذكر|اتذكروا|ذكرناه|ذكرناهم|بعتنا (?:له|لهم) تذكير|اتبعتله|اتبعتلهم|بعد التذكير|متابعه (?:ال)?تذكير|متابعه التذكيرات)/.test(normalized)) return 'reminder_followup';
+    if (isAssistantMonthUnpaidQuestion(normalized)) return 'month_unpaid';
     if (/(متاخر|متاخرات|مستحق|مديون|مش دفع|غير مدفوع|مش دافع|مش سدد|متاخرين|عليه فلوس)/.test(normalized)) return 'arrears';
     if (/(اكبر مصروف|اعلى مصروف|اغلى مصروف|اكبر المصروفات|المصروفات الاكبر|اكبر المصاريف|اكتر (?:مصروف|بند)|اكتر حاجه صرفنا)/.test(normalized)) return 'top_expenses';
     if (ASSISTANT_DAY_WORD.test(normalized) && /(مصروف|مصاريف|صرف|منصرف|اتصرف)/.test(normalized) && !/ملخص|متاخر/.test(normalized)) return 'window_expenses';
@@ -2708,6 +2717,27 @@ function buildAssistantArrearsAnswer(now = appNow()) {
     return { id: 'arrears', title, html };
 }
 
+/** شقق الشهر الحالي اللي لسه ما دفعتش: مين، وكام، وإيه الفرق بينها وبين المتأخرات المتراكمة. */
+function buildAssistantMonthUnpaidAnswer(now = appNow()) {
+    const monthLabel = getAssistantNowLabel(now);
+    const summary = getAssistantMonthSummary({ type: 'month', label: monthLabel, months: [monthLabel] }, now);
+    const arrears = getAssistantArrearsSnapshot(now);
+    const units = Array.isArray(state.residents) ? state.residents.length : 0;
+    const title = `لسه ما دفعوش · ${monthLabel}`;
+    let html = '';
+    if (!summary.unpaidUnits) {
+        html += assistantRow('شقق لم تسدد هذا الشهر', 'كل الشقق سدّدت', 'good');
+    } else {
+        html += assistantRow('شقق لم تسدد هذا الشهر', `${assistantNumber(summary.unpaidUnits)} من ${assistantNumber(units)}`, 'warn');
+        html += assistantRow('المتبقي عليهم', assistantMoney(summary.outstandingTotal), 'warn');
+        html += assistantRow('المحصّل من المستحق', `${assistantMoney(summary.paidDueTotal)} من ${assistantMoney(summary.dueTotal)}`);
+        html += assistantList(summary.unpaid.slice(0, 6).map(item => `${assistantEscape(assistantApartmentLabel(item.resident))} · ${assistantEscape(assistantResidentName(item.resident))} — <strong>${assistantEscape(assistantMoney(item.outstanding))}</strong>`));
+    }
+    html += assistantRow('المتأخرات المتراكمة (بعد فترة السماح)', arrears.totalDebt > 0 ? assistantMoney(arrears.totalDebt) : 'لا يوجد', arrears.totalDebt > 0 ? 'bad' : 'good');
+    html += assistantNote('السؤال ده عن الشهر الحالي. المتأخرات المتراكمة بتتحسب بعد فترة السماح، فممكن تكون صفر والشهر لسه فيه شقق ما دفعتش.');
+    return { id: 'month_unpaid', title, html };
+}
+
 /** Plain-text arrears summary for sharing. Built from the current snapshot at click time; nothing is sent until the manager picks a chat in WhatsApp. */
 function buildAssistantArrearsWhatsAppText(now = appNow()) {
     const snapshot = getAssistantArrearsSnapshot(now);
@@ -3956,11 +3986,16 @@ function buildAssistantQueryPlan(text, now = appNow()) {
     const compoundIntents = wantsComparison || resident || residentMatch.matches.length > 1
         ? []
         : detectAssistantCompoundIntents(normalized);
-    const intentIds = wantsComparison
+    let intentIds = wantsComparison
         ? ['comparison']
         : compoundIntents.length > 1
             ? compoundIntents
             : [detectAssistantIntent(normalized, Boolean(resident))];
+    // The synonym map rewrites "مين لسه مدفعش" to "مين عليه متأخرات", which would answer
+    // about arrears past grace. The raw words still say it is about this month's unpaid units.
+    if (!resident && isAssistantMonthUnpaidQuestion(String(text || ''))) {
+        intentIds = ['month_unpaid', ...intentIds.filter(id => id !== 'arrears' && id !== 'month_unpaid')];
+    }
 
     return {
         role,
@@ -4133,6 +4168,8 @@ function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
             return buildAssistantBackupAnswer();
         case 'adjustments':
             return buildAssistantAdjustmentsAnswer(period);
+        case 'month_unpaid':
+            return buildAssistantMonthUnpaidAnswer(now);
         case 'arrears':
             return buildAssistantArrearsAnswer(now);
         case 'manager_tasks':

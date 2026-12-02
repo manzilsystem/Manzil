@@ -1396,7 +1396,7 @@ test('assistant normalizes Egyptian colloquial aliases before intent detection',
     const { api } = createHarness();
     assert.equal(api.answerAssistantQuery('دلوقتي كام في الخزنة؟', NOW).id, 'cashbox');
     assert.equal(api.answerAssistantQuery('الفلوس راحت فين؟', NOW).id, 'expenses');
-    assert.equal(api.answerAssistantQuery('مين لسه مادفعش؟', NOW).id, 'arrears');
+    assert.equal(api.answerAssistantQuery('مين لسه مادفعش؟', NOW).id, 'month_unpaid');
     assert.equal(api.answerAssistantQuery('دفعوا ازاي؟', NOW).id, 'payment_breakdown');
 });
 
@@ -2667,7 +2667,8 @@ test('Amm Abdo understands many Egyptian phrasings and answers in the doorman vo
         bye: ['مع السلامة', 'في امان الله', 'تصبح على خير', 'يلا سلام'],
         ack: ['تمام', 'ماشي', 'حاضر', 'اوكي', 'طيب'],
         who_are_you: ['انت مين', 'مين انت', 'اسمك ايه'],
-        arrears: ['مين لسه مدفعش', 'مين ما دفعش', 'مين لسه ما سددش', 'مين اتأخر في الدفع', 'مين عليه متأخرات؟'],
+        arrears: ['مين اتأخر في الدفع', 'مين عليه متأخرات؟', 'كام شقة متأخرة؟'],
+        month_unpaid: ['مين لسه مدفعش', 'مين ما دفعش', 'مين لسه ما سددش'],
         cashbox: ['رصيد الخزنة كام؟', 'كام في الخزنة'],
         notices: ['فيه اعلانات جديدة؟']
     };
@@ -2719,7 +2720,7 @@ test('manager receipts and rents phrasings route to engine-backed answers', () =
     }
     assert.equal(api.answerAssistantQuery('ايصالات الشهر ده', NOW).id, 'income');
     assert.equal(api.answerAssistantQuery('اتحصل كام الشهر ده', NOW).id, 'income');
-    assert.equal(api.answerAssistantQuery('مين مدفعش النهارده', NOW).id, 'arrears');
+    assert.equal(api.answerAssistantQuery('مين مدفعش النهارده', NOW).id, 'month_unpaid');
 });
 
 test('today collection answer never invents a number', () => {
@@ -3126,4 +3127,30 @@ test('the refreshed greeting keeps whatever name the brief was written with, eve
     const written = { textContent: 'صباح الخير أستاذ سمير' };
     api.refreshAssistantBriefGreeting({ querySelectorAll: () => [written] }, new Date(2026, 11, 1, 14, 0, 0));
     assert.equal(written.textContent, 'مساء الخير أستاذ سمير', 'only the greeting words change, not the name');
+});
+
+test('"مين لسه مدفعش" answers this month\'s unpaid apartments, not cumulative arrears', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    for (const phrase of ['مين لسه مدفعش؟', 'كام شقة لسه مدفعتش الشهر ده؟', 'مين مسددش الشهر ده؟', 'مين مش دافع الشهر ده؟']) {
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.equal(answer.id, 'month_unpaid', `${phrase} -> month_unpaid`);
+        assert.match(answer.html, /شقق لم تسدد هذا الشهر/, `${phrase} counts the month's unpaid units`);
+        assert.match(answer.html, /المتأخرات المتراكمة/, `${phrase} also states the cumulative arrears`);
+    }
+});
+
+test('"كام شقة متأخرة" stays on the cumulative arrears answer', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    for (const phrase of ['كام شقة متأخرة؟', 'مين عليه متأخرات؟', 'المتأخرات المتراكمة كام؟']) {
+        assert.equal(api.answerAssistantQuery(phrase, NOW).id, 'arrears', `${phrase} -> arrears`);
+    }
+});
+
+test('when every apartment paid this month the unpaid answer says so instead of listing debt', () => {
+    const { api, context } = createHarness(true, { role: 'manager' });
+    vm.runInContext(`state.income.push({ id: 'i9', residentId: 'r2', month: 'نوفمبر 2026', amount: 150, purposeCode: 'subscription', cashAccountCode: 'main', paymentMethod: 'cash', date: '2026-11-20T10:00:00.000Z' });`, context);
+    const answer = api.answerAssistantQuery('مين لسه مدفعش؟', NOW);
+    assert.equal(answer.id, 'month_unpaid');
+    assert.match(answer.html, /كل الشقق سدّدت/);
+    assert.doesNotMatch(answer.html, /المتبقي عليهم/);
 });
