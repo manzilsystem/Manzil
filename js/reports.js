@@ -1,4 +1,11 @@
 // @ts-check
+
+/* اسم المدير للورق: managerDisplayName في js/state.js (بيحمي من «مدير النظام»). الـfallback
+   موجود لأن تستات التقارير بتشغّل الملف ده لوحده في vm من غير state.js. */
+var resolveManagerName = typeof managerDisplayName === 'function'
+    ? managerDisplayName
+    : (fallback = '—') => String((typeof state !== 'undefined' && state && state.managerName) || '').trim() || fallback;
+
 let landlordReportMonth = '';
 let landlordReportSignature = '';
 let landlordReportPurposeFilter = '';
@@ -1382,7 +1389,7 @@ function getLandlordReportSignature(month, purposeFilter = '', cashAccountFilter
         .filter(item => String(item.effectiveMonth || '') === monthKey);
     return JSON.stringify([
         state.buildingName || '',
-        state.managerName || '',
+        resolveManagerName(''),
         state.defaultSubscription ?? '',
         state.residents || [],
         income,
@@ -1684,7 +1691,7 @@ function printLandlordReport() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `تقرير الملاك - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `تقرير ${displayMonth(landlordReportMonth)}${landlordReportPaymentMethodFilter ? ' • طريقة الدفع: ' + reportPaymentMethodLabel(landlordReportPaymentMethodFilter) : ''}${landlordReportResidentFilter ? ' • الشقة: ' + reportResidentFilterLabel(landlordReportResidentFilter) : ''} • ${state.managerName || "—"}`;
+    if (meta) meta.textContent = `تقرير ${displayMonth(landlordReportMonth)}${landlordReportPaymentMethodFilter ? ' • طريقة الدفع: ' + reportPaymentMethodLabel(landlordReportPaymentMethodFilter) : ''}${landlordReportResidentFilter ? ' • الشقة: ' + reportResidentFilterLabel(landlordReportResidentFilter) : ''} • ${resolveManagerName()}`;
     document.body.classList.add('print-landlord');
     const restore = () => {
         document.body.classList.remove('print-landlord');
@@ -1858,7 +1865,7 @@ function renderLandlordReportPdfHtmlBody(month, purposeFilter = '', cashAccountF
             paymentMethodFilter ? ' • طريقة الدفع: ' + esc(paymentMethodLabel) : '',
             residentFilter ? ' • الشقة: ' + esc(residentLabel) : ''
         ], [
-            'المدير: ', esc(state.managerName || '—'),
+            'المدير: ', esc(resolveManagerName()),
             ' • تم الإنشاء ', esc(generatedAtLabel)
         ]),
         '<section style="margin-bottom:18px"><h3 style="font-size:14px;margin:0 0 8px">الملخص المالي</h3>',
@@ -2251,7 +2258,7 @@ function getPeriodReportSignature(fromMonth, toMonth, purposeFilter = '', cashAc
     [fromMonth, toMonth].forEach(label => { const key = monthLabelToKey(label); if (key) keys.add(key); });
     return JSON.stringify([
         state.buildingName || '',
-        state.managerName || '',
+        resolveManagerName(''),
         state.defaultSubscription ?? '',
         state.residents || [],
         (state.income || []).filter(item => labels.has(item.month)),
@@ -2615,7 +2622,7 @@ function printPeriodReport() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `تقرير الفترة - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.cashAccountFilter ? ' • الصندوق: ' + report.cashAccountLabel : ''}${report.residentFilter ? ' • الشقة: ' + report.residentLabel : ''} • ${state.managerName || "—"}`;
+    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.cashAccountFilter ? ' • الصندوق: ' + report.cashAccountLabel : ''}${report.residentFilter ? ' • الشقة: ' + report.residentLabel : ''} • ${resolveManagerName()}`;
     document.body.classList.remove('print-landlord', 'print-statement');
     document.body.classList.add('print-period');
     const restore = () => {
@@ -2849,7 +2856,7 @@ function getExpensesReportSignature(fromMonth, toMonth, cashAccountFilter = '', 
     [fromMonth, toMonth].forEach(label => { const key = monthLabelToKey(label); if (key) keys.add(key); });
     return JSON.stringify([
         state.buildingName || '',
-        state.managerName || '',
+        resolveManagerName(''),
         (state.expenses || []).filter(item => labels.has(item.month)),
         String(cashAccountFilter || '').trim(),
         String(categoryFilter || '').trim()
@@ -3070,7 +3077,7 @@ function printExpensesReport() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `تقرير المصروفات - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.cashAccountFilter ? ' • الصندوق: ' + report.cashAccountLabel : ''}${report.categoryFilter ? ' • التصنيف: ' + report.categoryLabel : ''} • ${state.managerName || "—"}`;
+    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.cashAccountFilter ? ' • الصندوق: ' + report.cashAccountLabel : ''}${report.categoryFilter ? ' • التصنيف: ' + report.categoryLabel : ''} • ${resolveManagerName()}`;
     document.body.classList.remove('print-landlord', 'print-statement', 'print-period');
     document.body.classList.add('print-expenses');
     const restore = () => {
@@ -3276,7 +3283,7 @@ function getAdjustmentsReportSignature(fromMonth, toMonth, residentFilter = '', 
     const keys = new Set(buildPeriodMonthKeys(fromMonth, toMonth) || []);
     return JSON.stringify([
         state.buildingName || '',
-        state.managerName || '',
+        resolveManagerName(''),
         state.residents || [],
         (state.adjustments || []).filter(item => keys.has(String(item.effectiveMonth || ''))),
         String(residentFilter || '').trim(),
@@ -3470,7 +3477,7 @@ function printAdjustmentsReport() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `تقرير الإعفاءات والتخفيضات - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.residentFilter ? ' • الشقة: ' + report.residentLabel : ''}${report.kindFilter ? ' • النوع: ' + report.kindLabel : ''} • ${state.managerName || "—"}`;
+    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.residentFilter ? ' • الشقة: ' + report.residentLabel : ''}${report.kindFilter ? ' • النوع: ' + report.kindLabel : ''} • ${resolveManagerName()}`;
     document.body.classList.remove('print-landlord', 'print-statement', 'print-period', 'print-expenses');
     document.body.classList.add('print-adjustments');
     const restore = () => {
@@ -4495,7 +4502,7 @@ function renderPeriodReportPdfHtmlBody(report) {
             report.cashAccountFilter ? ' • الصندوق: ' + esc(report.cashAccountLabel) : '',
             report.residentFilter ? ' • الشقة: ' + esc(report.residentLabel) : ''
         ], [
-            'المدير: ', esc(state.managerName || '—'),
+            'المدير: ', esc(resolveManagerName()),
             ' • تم الإنشاء ', esc(generatedAtLabel)
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(summaryItems)),
@@ -4546,7 +4553,7 @@ function renderExpensesReportPdfHtmlBody(report) {
             report.cashAccountFilter ? ' • الصندوق: ' + esc(report.cashAccountLabel) : '',
             report.categoryFilter ? ' • التصنيف: ' + esc(report.categoryLabel) : ''
         ], [
-            'المدير: ', esc(state.managerName || '—'),
+            'المدير: ', esc(resolveManagerName()),
             ' • تم الإنشاء ', esc(generatedAtLabel)
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(summaryItems)),
@@ -4595,7 +4602,7 @@ function renderAdjustmentsReportPdfHtmlBody(report) {
             report.residentFilter ? ' • الشقة: ' + esc(report.residentLabel) : '',
             report.kindFilter ? ' • النوع: ' + esc(report.kindLabel) : ''
         ], [
-            'المدير: ', esc(state.managerName || '—'),
+            'المدير: ', esc(resolveManagerName()),
             ' • تم الإنشاء ', esc(generatedAtLabel)
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(summaryItems)),

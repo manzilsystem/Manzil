@@ -1,4 +1,11 @@
 // @ts-check
+
+/* اسم المدير للورق: managerDisplayName في js/state.js (بيحمي من «مدير النظام»). الـfallback
+   موجود لأن تستات التقارير بتشغّل الملف ده لوحده في vm من غير state.js. */
+var resolveManagerName = typeof managerDisplayName === 'function'
+    ? managerDisplayName
+    : (fallback = '—') => String((typeof state !== 'undefined' && state && state.managerName) || '').trim() || fallback;
+
 let monthlyCloseLastReport = null;
 
 const monthlyCloseAccounts = [
@@ -324,7 +331,7 @@ function printMonthlyClose() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = 'مراجعة الإقفال الشهري - ' + (state.buildingName || 'Manzil');
-    if (meta) meta.textContent = 'شهر ' + report.data.month + ' • ' + (state.managerName || '—');
+    if (meta) meta.textContent = 'شهر ' + report.data.month + ' • ' + (resolveManagerName());
     document.body.classList.add('print-monthly-close');
     window.addEventListener('afterprint', function () {
         document.body.classList.remove('print-monthly-close');
