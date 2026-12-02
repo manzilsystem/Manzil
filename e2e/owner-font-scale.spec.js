@@ -89,7 +89,6 @@ for (const width of [320, 390, 768]) {
             });
             expect(result.scrollW).toBeLessThanOrEqual(result.vw);
             expect(result.out).toEqual([]);
-            if (process.env.SHOTS) await page.screenshot({ path: `/downloads/bell-${width}-${scale}.png` });
         });
     }
 }
