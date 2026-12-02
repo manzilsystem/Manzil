@@ -277,8 +277,19 @@ function askWhatsAppSent(entry, onAnswer) {
 const WHATSAPP_REPEAT_WINDOW_MS = 2500;
 let whatsAppLastOpen = { key: '', at: 0 };
 
+/** مفتاح ثابت الحجم: نص الإعلان الطويل بيدخل الـurl، فبصمة قصيرة بدل النص كله في كل مقارنة. */
+function whatsAppGuardKey(value) {
+    const text = String(value || '');
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < text.length; i += 1) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    return text.length + ':' + hash.toString(36);
+}
+
 function openWhatsAppWithLog(entry) {
-    const key = [entry.kind, entry.residentId || '', entry.phone || '', entry.url || ''].join('|');
+    const key = [entry.kind, entry.residentId || '', entry.phone || '', whatsAppGuardKey(entry.url)].join('|');
     const now = Date.now();
     if (whatsAppLastOpen.key === key && now - whatsAppLastOpen.at < WHATSAPP_REPEAT_WINDOW_MS) {
         if (typeof toast === 'function') toast('الرسالة دي اتفتحت في واتساب دلوقتي — ما اتفتحتش تاني عشان ما تتبعتش مرتين.', 'info');
