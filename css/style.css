@@ -1495,6 +1495,22 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     #printableArea .report-note-fold { border: 0; background: transparent !important; }
     #printableArea .report-note-fold > .report-note-summary { display: none !important; }
     #printableArea .report-note-fold > .report-note { display: block !important; padding: var(--space-none); }
+    /* The sheet ends where the report ends: the preview's own bottom padding crossed the A4 edge
+       and printed as a blank sheet. */
+    html[data-print-paper="A4"] #printableArea { padding-bottom: var(--space-none) !important; }
+    /* A closed note fold paints nothing but still adds a grid gap after the last block: that gap
+       pushed the end of the flow past the sheet edge. */
+    html[data-print-paper="A4"] #printableArea .report-note-fold:not([open]) { display: none !important; }
+    /* Nothing trailing the last text may cross the sheet edge: a stray fragment prints as a blank sheet. */
+    html[data-print-paper="A4"] #printableArea .report-preview-flow > *:last-child,
+    html[data-print-paper="A4"] #printableArea .report-preview-flow > *:last-child > *:last-child,
+    html[data-print-paper="A4"] #printableArea .report-preview-flow > *:last-child > *:last-child > *:last-child,
+    html[data-print-paper="A4"] #printableArea .report-preview-flow > *:last-child table:last-child,
+    html[data-print-paper="A4"] #printableArea .report-preview-flow > *:last-child tr:last-child td {
+        margin-bottom: var(--space-none) !important;
+        padding-bottom: var(--space-none) !important;
+        border-bottom: 0 !important;
+    }
     #printableArea .report-block-body { display: block !important; }
     #printBuildingTitle { overflow-wrap: anywhere; font-size: var(--font-print-title) !important; }
     #printableArea .text-slate-400, #printableArea .text-slate-500, #printableArea .text-slate-600 { color: var(--print-muted) !important; }
