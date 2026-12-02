@@ -342,7 +342,7 @@
                 <select id="dashboardPeriodFilter" data-on="change" data-action="renderDashboard" class="app-input border rounded-xl px-3 py-2 text-xs font-semibold sm:min-w-44" aria-label="تصفية المخطط المالي وتفصيل المصروفات حسب الفترة">
                     <option value="all">كل السجل</option>
                     <option value="current">الشهر الحالي</option>
-                    <option value="last6">آخر 6 أشهر</option>
+                    <option value="last6">آخر ٦ أشهر</option>
                 </select>
             </div>
             <div class="app-card p-4 sm:p-5 rounded-3xl border space-y-3">
@@ -574,7 +574,7 @@
                 <div class="cashbox-card-head">
                     <span class="cashbox-card-icon cashbox-tone-indigo"><i class="fa-solid fa-list-ul" aria-hidden="true"></i></span>
                     <div class="cashbox-card-heading">
-                        <h3 class="cashbox-card-title">آخر 10 حركات</h3>
+                        <h3 class="cashbox-card-title">آخر ١٠ حركات</h3>
                         <p class="cashbox-card-subtitle">أحدث تحصيل ومصروف وتحويل وارد أو صادر على الصناديق.</p>
                     </div>
                     <select id="cashboxMovementsAccount" data-on="change" data-action="renderCashbox" aria-label="تصفية آخر الحركات حسب الصندوق" class="app-input cashbox-select border rounded-xl px-3 py-2 text-xs">
@@ -884,9 +884,9 @@
                     <label class="report-field report-field-narrow" for="periodReportPreset">
                         <span class="report-field-label">فترة سريعة</span>
                         <select id="periodReportPreset" aria-label="فترة سريعة" data-on="change" data-action="applyPeriodReportPreset" class="report-control app-input border focus:outline-none">
-                            <option value="3">آخر 3 أشهر</option>
-                            <option value="6" selected>آخر 6 أشهر</option>
-                            <option value="12">آخر 12 شهرًا</option>
+                            <option value="3">آخر ٣ أشهر</option>
+                            <option value="6" selected>آخر ٦ أشهر</option>
+                            <option value="12">آخر ١٢ شهرًا</option>
                             <option value="ytd">من أول السنة</option>
                             <option value="custom">فترة مخصصة</option>
                         </select>
@@ -952,7 +952,7 @@
                 <div class="report-toolbar report-toolbar-compact no-print">
                     <label class="report-field" for="cashFlowPreset">
                         <span class="report-field-label">الفترة السريعة</span>
-                        <select id="cashFlowPreset" aria-label="الفترة السريعة" data-on="change" data-action="applyCashFlowPreset" class="report-control app-input border focus:outline-none"><option value="1">الشهر الحالي</option><option value="3">آخر 3 أشهر</option><option value="6" selected>آخر 6 أشهر</option><option value="12">آخر 12 شهرًا (سنة)</option><option value="ytd">من بداية السنة</option><option value="custom">فترة أحددها (من شهر لشهر)</option></select>
+                        <select id="cashFlowPreset" aria-label="الفترة السريعة" data-on="change" data-action="applyCashFlowPreset" class="report-control app-input border focus:outline-none"><option value="1">الشهر الحالي</option><option value="3">آخر 3 أشهر</option><option value="6" selected>آخر 6 أشهر</option><option value="12">آخر ١٢ شهرًا (سنة)</option><option value="ytd">من بداية السنة</option><option value="custom">فترة أحددها (من شهر لشهر)</option></select>
                     </label>
                     <button type="button" class="report-filters-toggle no-print" data-report-filters-toggle aria-expanded="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i> <span>فلاتر أكتر</span> <b class="report-filters-count" data-report-filters-count hidden></b> <i class="fa-solid fa-chevron-down report-filters-chevron" aria-hidden="true"></i></button>
                     <label class="report-field" data-report-fold for="cashFlowFrom">
@@ -3041,12 +3041,12 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-993234294d" defer></script>
-    <script src="js/state.js?v=f2018589f6" defer></script>
+    <script src="js/telemetry.js?v=manzil-e06653aef4" defer></script>
+    <script src="js/state.js?v=1f837b136e" defer></script>
     <script src="js/access.js?v=78a66732d6" defer></script>
-    <script src="js/render.js?v=0549c543b9" defer></script>
+    <script src="js/render.js?v=40a69e9ee4" defer></script>
     <script src="js/crud.js?v=462171e067" defer></script>
-    <script src="js/notices.js?v=6a9ec3f4bc" defer></script>
+    <script src="js/notices.js?v=3faa5b725e" defer></script>
     <script src="js/push.js?v=6aa1f4ed63" defer></script>
     <!-- Chart.js for report visualizations (bundled locally) -->
     <script src="vendor/chart.umd.js" defer></script>
@@ -3060,24 +3060,24 @@
     <script src="js/reports/shared/excel-exporter.js?v=bf8b1a824e" defer></script>
     <script src="js/reports/shared/performance.js?v=c569867b58" defer></script>
     <!-- Reports Main -->
-    <script src="js/reports.js?v=417d27ca20" defer></script>
+    <script src="js/reports.js?v=3a6b16b70f" defer></script>
     <!-- Extended reports (cash flow and apartment performance) -->
-    <script src="js/reports/extended/reports-extended.js?v=f8c7662450" defer></script>
+    <script src="js/reports/extended/reports-extended.js?v=3e9bc73dcd" defer></script>
     <!-- Insight reports (payer behavior, expense variance, payment methods) -->
-    <script src="js/reports/extended/reports-insights.js?v=af31e775c3" defer></script>
+    <script src="js/reports/extended/reports-insights.js?v=d692a552a5" defer></script>
     <!-- Collection curve report -->
-    <script src="js/reports/extended/reports-collection-curve.js?v=7f6c0a6fa3" defer></script>
+    <script src="js/reports/extended/reports-collection-curve.js?v=eaffc0ff8a" defer></script>
     <!-- Annual summary report -->
-    <script src="js/reports/extended/reports-annual-summary.js?v=3bfe7b3a65" defer></script>
+    <script src="js/reports/extended/reports-annual-summary.js?v=5ea8e6b49c" defer></script>
     <!-- Owner statements report -->
-    <script src="js/reports/extended/reports-owner-statements.js?v=d289a58521" defer></script>
-    <script src="js/reports/extended/reports-cashbox-forecast.js?v=3cbcfcc8a3" defer></script>
+    <script src="js/reports/extended/reports-owner-statements.js?v=9b0ed819dc" defer></script>
+    <script src="js/reports/extended/reports-cashbox-forecast.js?v=7ba173467c" defer></script>
     <script src="js/settings.js?v=f5daceeb3d" defer></script>
     <script src="vendor/supabase.js" defer></script>
     <script src="js/supabase.js?v=6960c0dcac" defer></script>
     <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
     <script src="js/manager-signup.js?v=886cac3a07" defer></script>
-    <script src="js/cashbox.js?v=e0392114d0" defer></script>
+    <script src="js/cashbox.js?v=0d7cc312e2" defer></script>
     <script src="js/monthly-close.js?v=1005ee1a81" defer></script>
     <script src="js/backup.js?v=b4d7953ec9" defer></script>
     <script src="js/assistant.js?v=6bae880c0a" defer></script>
@@ -3088,6 +3088,6 @@
                 <span class="text-sm leading-snug">فيه تحديث جاهز — اضغط للتحديث</span>
                 <button type="button" id="releaseUpdateButton" class="rounded-xl bg-white/15 px-3 py-1.5 text-sm font-bold">تحديث</button>
             </div>
-                <script src="js/app.js?v=7daf815716" defer></script>
+                <script src="js/app.js?v=0f75b1788a" defer></script>
 </body>
 </html>

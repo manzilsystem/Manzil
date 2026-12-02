@@ -1714,8 +1714,32 @@ function buildCsv(rows) {
     return '\uFEFF' + cells.map(row => row.map(escapeCsvCell).join(',')).join('\r\n');
 }
 
+/**
+ * Rows on their way into a file: every text cell drops to Latin digits, so a CSV or a sheet stays
+ * data whatever the screen shows. Idempotent, so it can run at the row builder and again on write.
+ */
+function exportRows(rows) {
+    if (typeof toLatinDigits !== 'function') return rows;
+    const cell = value => (typeof value === 'string' ? toLatinDigits(value) : value);
+    const row = item => (Array.isArray(item) ? item.map(cell) : item);
+    if (Array.isArray(rows)) return rows.map(row);
+    if (rows && typeof rows === 'object' && Array.isArray(rows.rows)) return Object.assign({}, rows, { rows: rows.rows.map(row) });
+    return rows;
+}
+
+/** A document that leaves the app prints Latin digits whatever the screen shows. */
+function pdfExportText(value) {
+    const text = String(value ?? '');
+    return typeof toLatinDigits === 'function' ? toLatinDigits(text) : text;
+}
+
 function downloadCsv(filename, rows) {
-    const blob = new Blob([buildCsv(rows)], { type: 'text/csv;charset=utf-8;' });
+    // A file keeps Latin digits whatever the screen shows. The rows arrive with labels already built
+    // for display, so the digits are converted here, at the last step before the file is written.
+    const fileRows = typeof toLatinDigits === 'function'
+        ? rows.map(row => (Array.isArray(row) ? row.map(cell => (typeof cell === 'string' ? toLatinDigits(cell) : cell)) : row))
+        : rows;
+    const blob = new Blob([buildCsv(fileRows)], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
     const url = URL.createObjectURL(blob);
     a.href = url;
@@ -1778,7 +1802,7 @@ function exportToCSV(month = landlordReportMonth, purposeFilter = landlordReport
     const paymentSuffix = paymentMethodFilter ? `_pay_${paymentMethodFilter}` : '';
     const residentSlug = reportResidentFileSlug(residentFilter);
     const residentSuffix = residentSlug ? `_apt_${residentSlug}` : '';
-    downloadCsv(`manzil_report_${monthKey ? monthKey.slice(0, 7) : Date.now()}${purposeSuffix}${cashSuffix}${paymentSuffix}${residentSuffix}.csv`, rows);
+    downloadCsv(`manzil_report_${monthKey ? monthKey.slice(0, 7) : Date.now()}${purposeSuffix}${cashSuffix}${paymentSuffix}${residentSuffix}.csv`, exportRows(rows));
     toast(`تم تصدير تقرير ${reportMonth}`,'success');
 }
 
@@ -2648,7 +2672,7 @@ function exportPeriodReportCsv() {
     const cashSuffix = report.cashAccountFilter ? `_${report.cashAccountFilter}` : '';
     const residentSlug = reportResidentFileSlug(report.residentFilter);
     const residentSuffix = residentSlug ? `_apt_${residentSlug}` : '';
-    downloadCsv(`manzil_period_${getPeriodReportFileSlug(report)}${purposeSuffix}${cashSuffix}${residentSuffix}.csv`, rows);
+    downloadCsv(`manzil_period_${getPeriodReportFileSlug(report)}${purposeSuffix}${cashSuffix}${residentSuffix}.csv`, exportRows(rows));
     toast('تم تصدير تقرير الفترة','success');
 }
 
@@ -3077,7 +3101,7 @@ function exportExpensesReportCsv() {
     rows.push(['الإجمالي', '', '', '', report.totals.expenseCents / 100, '']);
     const cashSuffix = report.cashAccountFilter ? `_${report.cashAccountFilter}` : '';
     const categorySuffix = report.categoryFilter ? `_${report.categoryFilter.replace(/\s+/g, '-')}` : '';
-    downloadCsv(`manzil_expenses_${getPeriodReportFileSlug(report)}${cashSuffix}${categorySuffix}.csv`, rows);
+    downloadCsv(`manzil_expenses_${getPeriodReportFileSlug(report)}${cashSuffix}${categorySuffix}.csv`, exportRows(rows));
     toast('تم تصدير تقرير المصروفات','success');
 }
 
@@ -3497,7 +3521,7 @@ function exportAdjustmentsReportCsv() {
     const residentSlug = reportResidentFileSlug(report.residentFilter);
     const residentSuffix = residentSlug ? `_apt_${residentSlug}` : '';
     const kindSuffix = report.kindFilter ? `_${report.kindFilter}` : '';
-    downloadCsv(`manzil_adjustments_${getPeriodReportFileSlug(report)}${residentSuffix}${kindSuffix}.csv`, rows);
+    downloadCsv(`manzil_adjustments_${getPeriodReportFileSlug(report)}${residentSuffix}${kindSuffix}.csv`, exportRows(rows));
     toast('تم تصدير تقرير الإعفاءات والتخفيضات','success');
 }
 
@@ -3560,7 +3584,7 @@ function exportArrearsCSV() {
         if (hasPrior) row.push(month.priorBalance || 0);
         rows.push(row);
     }));
-    downloadCsv(`manzil_arrears_${Date.now()}.csv`, rows);
+    downloadCsv(`manzil_arrears_${Date.now()}.csv`, exportRows(rows));
     toast('تم تصدير تقرير المتأخرات','success');
 }
 
@@ -5230,7 +5254,7 @@ function exportResidentStatementCsv() {
     statement.payments.forEach(payment => {
         rows.push(['تحصيل', payment.month, payment.amountCents / 100, payment.purpose, payment.method, payment.cashAccount, formatDate(payment.date) || '', paymentNoteLabel(payment.notes)]);
     });
-    downloadCsv(`manzil_statement_${getStatementFileSlug(statement)}.csv`, rows);
+    downloadCsv(`manzil_statement_${getStatementFileSlug(statement)}.csv`, exportRows(rows));
     toast('تم تصدير كشف الحساب','success');
 }
 

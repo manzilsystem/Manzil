@@ -431,7 +431,7 @@ function cashForecastCsvRows(report) {
     rows.push(['متوسط نسبة التحصيل %', report.avgRate === null ? '' : String(Math.round(report.avgRate * 100))]);
     rows.push(['متوسط المصروفات الشهرية', money(report.avgExpenseCents)]);
     rows.push(['أول شهر عجز متوقع', report.firstDeficitLabel || 'لا عجز متوقع']);
-    return rows;
+    return exportRows(rows);
 }
 
 function cashForecastFileBase(report) {

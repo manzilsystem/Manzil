@@ -523,13 +523,14 @@ function printPayerBehaviorReport() {
 }
 
 function payerBehaviorCsvRows(report) {
-    return [
+    // A file keeps Latin digits: the screen shows Arabic-Indic, the spreadsheet must not.
+    return withRawDigits(() => [
         ['تقرير سلوك السداد'],
         ['الاستحقاق', 'يوم ' + report.dueDay, 'السماح', report.graceDays + ' يوم'],
         [],
         ['الشقة', 'أشهر محسوبة', 'في الموعد', 'متأخر', 'الالتزام %', 'متوسط التأخير (يوم)', 'أطول تأخير (يوم)', 'الحالة'],
         ...report.rows.map(row => [
-            row.label,
+            typeof toLatinDigits === 'function' ? toLatinDigits(row.label) : row.label,
             row.judgedCount,
             row.onTimeCount,
             row.lateCount,
@@ -543,7 +544,7 @@ function payerBehaviorCsvRows(report) {
             report.totals.onTimePct === null ? '' : report.totals.onTimePct,
             report.totals.lateCount ? report.totals.avgDelayDays : '',
             report.totals.lateCount ? report.totals.maxDelayDays : '', '']
-    ];
+    ]);
 }
 
 function exportPayerBehaviorCsv() {
@@ -577,7 +578,7 @@ function renderPayerBehaviorPdfHtmlBody(report) {
         const status = payerBehaviorStatusLabel(row);
         return [
             '<tr>',
-            statementPdfHeadCell(esc(row.label)),
+            statementPdfHeadCell(esc(pdfExportText(row.label))),
             statementPdfCell(fmtNum(row.judgedCount)),
             statementPdfCell(fmtNum(row.onTimeCount)),
             statementPdfCell(fmtNum(row.lateCount)),
@@ -879,9 +880,9 @@ function printExpenseVarianceReport() {
 
 function expenseVarianceCsvRows(report) {
     const money = cents => (cents / 100);
-    return [
+    return exportRows([
         ['تقرير انحراف المصروفات'],
-        ['الشهر', report.month, 'المقارنة', 'متوسط نافذة ' + report.baselineMonths + ' شهر (' + reportWindowLabel(report.accountingWindow) + ')'],
+        ['الشهر', typeof toLatinDigits === 'function' ? toLatinDigits(report.month) : report.month, 'المقارنة', 'متوسط نافذة ' + report.baselineMonths + ' شهر (' + reportWindowLabel(report.accountingWindow) + ')'],
         [],
         ['التصنيف', 'قيود الشهر', 'مصروف الشهر', 'المتوسط', 'الانحراف', 'النسبة %', 'الحالة'],
         ...report.rows.map(row => [
@@ -896,7 +897,7 @@ function expenseVarianceCsvRows(report) {
         [],
         ['الإجمالي', '', money(report.totals.currentCents), money(report.totals.baselineAvgCents),
             money(report.totals.currentCents - report.totals.baselineAvgCents), '', '']
-    ];
+    ]);
 }
 
 function exportExpenseVarianceCsv() {
@@ -1248,7 +1249,7 @@ function printPaymentMethodsReport() {
 
 function paymentMethodsCsvRows(report) {
     const money = cents => (cents / 100);
-    return [
+    return exportRows([
         ['تقرير توزيع طرق الدفع'],
         ['من', report.fromLabel, 'إلى', report.toLabel],
         [],
@@ -1273,7 +1274,7 @@ function paymentMethodsCsvRows(report) {
             ['تطوير', money(report.breakdown.developmentCents)],
             ['أخرى', money(report.breakdown.otherCents)]
         ] : [])
-    ];
+    ]);
 }
 
 function exportPaymentMethodsCsv() {
@@ -1312,7 +1313,7 @@ function renderPaymentMethodsPdfHtmlBody(report) {
         statementPdfCell(fmtNum(row.pct) + '%'),
         '</tr>'
     ].join('')).join('');
-    return [
+    return exportRows([
         reportPdfDocumentOpen(),
         reportPdfHeader(['تقرير توزيع طرق الدفع'], [
             'الفترة ' + esc(report.fromLabel) + ' — ' + esc(report.toLabel),
@@ -1332,7 +1333,7 @@ function renderPaymentMethodsPdfHtmlBody(report) {
         )) : '',
         reportPdfFooter(generatedLabel),
         '</div>'
-    ].join('');
+    ]).join('');
 }
 
 async function exportPaymentMethodsPdf() {

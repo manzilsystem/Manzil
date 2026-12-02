@@ -481,6 +481,7 @@ function getCurrentMonth() { const d = appNow(); return `${monthsNames[d.getMont
 function formatApartmentLabel(value) {
     const raw = String(value ?? '').trim();
     if (!raw) return 'شقة —';
+    // Apartment numbers stay as stored, in Latin digits, exactly as the lists and receipts showed them before.
     return /^شقة(?:\s|$)/.test(raw) ? raw : `شقة ${raw}`;
 }
 
