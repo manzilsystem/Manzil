@@ -5974,6 +5974,11 @@ body.owner-mode .owner-theme-control {
 .push-control-btn { flex:0 0 auto; min-height:2.75rem; padding: var(--space-none) var(--space-70); border-radius: var(--radius-lg); font-size: var(--font-70); font-weight: var(--weight-800); color: var(--text-muted, #a5b4fc); border:1px solid var(--border-color); }
 .owner-notice-btn { display:inline-flex; align-items:center; min-height:2.75rem; padding: var(--space-none) var(--space-60); font-size: var(--font-70); font-weight: var(--weight-800); color: var(--text-muted, #a5b4fc); }
 .owner-notification-read { opacity: var(--opacity-65); }
+/* Tablet width: at a large system font the 21rem menu is wider than the room beside the bell, so it hangs from the screen edge. */
+@media (min-width: 641px) and (max-width: 1023.98px) {
+    .manager-notifications-control { position: static; }
+    .manager-notifications-menu { position: fixed; inset-inline-end: .5rem; inset-inline-start: auto; top: 4.6rem; width: min(21rem, calc(100vw - 1rem)); max-height: min(26rem, calc(100dvh - 9rem)); }
+}
 @media (max-width: 640px) {
     .manager-notifications-control { position: static; }
     .manager-notifications-menu { position: fixed; inset-inline: .5rem; top: 4.6rem; width: auto; max-height: min(26rem, calc(100dvh - 9rem)); }
