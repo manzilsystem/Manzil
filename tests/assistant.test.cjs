@@ -3178,6 +3178,61 @@ test('"مين لسه مدفعش" answers this month\'s unpaid apartments, not cu
     }
 });
 
+test('"مين مدفعش اكتوبر" answers October, not the current month, and says which month it answered', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    for (const phrase of ['مين مدفعش اكتوبر', 'مين مدفعش أكتوبر', 'مين لسه ما دفعش في اكتوبر']) {
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.equal(answer.id, 'month_unpaid', `${phrase} -> month_unpaid`);
+        assert.match(answer.title, /أكتوبر 2026/, `${phrase} is titled with October`);
+        assert.doesNotMatch(answer.html, /السؤال ده عن الشهر الحالي/, `${phrase} is not the current month`);
+        assert.match(answer.html, /السؤال ده عن أكتوبر 2026/);
+        // Fixture: apartment 3 owes October, apartment 7 paid it. One of two.
+        assert.match(answer.html, /١ من ٢|1 من 2/, `${phrase} counts October's unpaid units`);
+    }
+});
+
+test('an arrears question that names a month says it ignored the month', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const answer = api.answerAssistantQuery('مين متأخر في اكتوبر', NOW);
+    assert.equal(answer.id, 'arrears');
+    assert.match(answer.html, /مش لشهر بعينه/);
+    assert.match(answer.html, /أكتوبر 2026/);
+    const plain = api.answerAssistantQuery('مين متأخر', NOW);
+    assert.doesNotMatch(plain.html, /مش لشهر بعينه/);
+});
+
+test('a question about two apartments answers both, and a missing apartment is named', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    for (const phrase of ['شقة 3 وشقة 7 كام عليهم', 'شقة 3 و7 كام عليهم', 'شقة ٣ وشقة ٧ كام عليهم']) {
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.equal(answer.id, 'apartments-compound', phrase);
+        assert.match(answer.html, /أحمد علي/, `${phrase} answers apartment 3`);
+        assert.match(answer.html, /سارة حسن/, `${phrase} answers apartment 7`);
+    }
+    const mixed = api.answerAssistantQuery('شقة 3 وشقة 99 كام عليهم', NOW);
+    assert.match(mixed.html, /أحمد علي/);
+    assert.match(mixed.html, /مفيش شقة (?:٩٩|99)/);
+    const missing = api.answerAssistantQuery('شقة 99 عليها كام', NOW);
+    assert.equal(missing.id, 'apartment-missing');
+    assert.match(missing.title, /مفيش شقة (?:٩٩|99)/);
+    assert.equal(api.answerAssistantQuery('شقة 3 عليها كام', NOW).id, 'resident');
+});
+
+test('«والشهر اللي فات؟» after an unpaid or collection question repeats that question', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    for (const [first, id] of [['مين لسه مدفعش؟', 'month_unpaid'], ['نسبة التحصيل كام؟', 'collection_status']]) {
+        api.answerAssistantQuery(first, NOW);
+        const followUp = api.answerAssistantQuery('والشهر اللي فات؟', NOW);
+        assert.equal(followUp.id, id, `${first} then the previous month`);
+        assert.match(followUp.title + followUp.html, /أكتوبر 2026/);
+    }
+});
+
+test('the nobody-is-late message reads the month count like speech', () => {
+    const source = fs.readFileSync(path.join(root, 'js', 'assistant.js'), 'utf8');
+    assert.match(source, /مفيش حد متأخر \$\{assistantMonthsCount\(minMonths\)\} فأكتر/);
+});
+
 test('"كام شقة متأخرة" stays on the cumulative arrears answer', () => {
     const { api } = createHarness(true, { role: 'manager' });
     for (const phrase of ['كام شقة متأخرة؟', 'مين عليه متأخرات؟', 'المتأخرات المتراكمة كام؟']) {

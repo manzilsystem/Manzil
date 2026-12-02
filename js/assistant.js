@@ -1125,6 +1125,44 @@ const ASSISTANT_NAME_PARTICLES = new Set(['عبد', 'ابو', 'ام', 'ابن', 
  * word only: those words are also ordinary Arabic words, so the caller decides whether the
  * sentence is really about a resident (see assistantOpensAsBuildingMoneyQuestion).
  */
+const ASSISTANT_APARTMENT_WORD = `(?:شقه|وحده|${"\u0633\u0627\u0643\u0646"}|رقم)`;
+const ASSISTANT_APARTMENT_LIST = new RegExp(`${ASSISTANT_APARTMENT_WORD}\\s*(\\d{1,4})((?:\\s*(?:و|،|,)\\s*(?:${ASSISTANT_APARTMENT_WORD}\\s*)?\\d{1,4}|\\s+و${ASSISTANT_APARTMENT_WORD}\\s*\\d{1,4})*)`);
+
+/** Every apartment number a question names: «شقة 5 وشقة 7» and «شقة 5 و7» both give 5 and 7. */
+function assistantApartmentMentions(normalized) {
+    const match = String(normalized || '').match(ASSISTANT_APARTMENT_LIST);
+    if (!match) return null;
+    const numbers = [match[1], ...Array.from(match[2].matchAll(/\d{1,4}/g), item => item[0])]
+        .filter(number => !/^20\d\d$/.test(number) || number === match[1]);
+    const unique = [...new Set(numbers.map(number => String(Number(number))))];
+    return { match, numbers: unique };
+}
+
+/** A question about several apartments is answered once per apartment, or says which one has no card. */
+function buildAssistantApartmentsAnswer(text, now) {
+    const normalized = replaceAssistantNumberWords(normalizeAssistantArabic(text));
+    const mentions = assistantApartmentMentions(normalized);
+    if (!mentions) return null;
+    const residents = Array.isArray(state.residents) ? state.residents : [];
+    const exists = number => residents.some(resident => String(resident.apartmentNumber ?? '').trim() === number);
+    if (mentions.numbers.length === 1) {
+        if (exists(mentions.numbers[0])) return null;
+        const number = mentions.numbers[0];
+        return { id: 'apartment-missing', title: `مفيش شقة ${toArabicDigits(number)}`, html: assistantNote(`مفيش شقة رقم ${assistantEscape(toArabicDigits(number))} مسجلة في العمارة دي. راجع الرقم وجرب تاني.`) };
+    }
+    const sections = mentions.numbers.map(number => {
+        if (!exists(number)) return `<section class="assistant-compound-section"><h4>مفيش شقة ${assistantEscape(toArabicDigits(number))}</h4>${assistantNote('الرقم ده مش مسجل في العمارة.')}</section>`;
+        const single = normalized.replace(mentions.match[0], `شقه ${number}`);
+        const answer = answerAssistantQuery(single, now);
+        return `<section class="assistant-compound-section"><h4>${assistantEscape(displayMonth(answer.title))}</h4>${answer.html}</section>`;
+    }).join('');
+    return {
+        id: 'apartments-compound',
+        title: `${assistantApartmentCount(mentions.numbers.length)}`,
+        html: `<p class="assistant-answer-subtitle">جاوبت عن كل شقة لوحدها:</p>${sections}`
+    };
+}
+
 function resolveAssistantResident(text) {
     const normalized = replaceAssistantNumberWords(normalizeAssistantArabic(text));
     const residents = Array.isArray(state.residents) ? state.residents : [];
@@ -2960,6 +2998,13 @@ function buildAssistantExecutiveAnswer(period, now = appNow()) {
     html += assistantNote('التحصيل والمصروفات والصافي تخص الفترة المحددة، بينما السيولة والمتأخرات أرقام تراكمية من السجل المتاح.');
     return { id: 'executive', title, html };
 }
+/** The label of a month/period the question named but an answer cannot honour, or '' when nothing was named. */
+function assistantIgnoredPeriodLabel(rawText, period, now = appNow()) {
+    if (!period || !hasAssistantTimeHint(rawText)) return '';
+    if (period.type === 'month' && period.label === getAssistantNowLabel(now)) return '';
+    return period.label || '';
+}
+
 function buildAssistantArrearsAnswer(now = appNow(), options = {}) {
     const snapshot = getAssistantArrearsSnapshot(now);
     // «الشقق اللي عليها متأخرات أكتر من ١٠٠٠» is a filter, not a comparison: keep the same answer
@@ -2994,6 +3039,9 @@ function buildAssistantArrearsAnswer(now = appNow(), options = {}) {
             ? `مفيش شقة عليها أكتر من ${assistantMoney(minDebt)}.`
             : 'تمام! مفيش أي متأخرات مسجلة حاليًا.');
     }
+    if (options.ignoredPeriod) {
+        html += assistantNote(`المتأخرات بتتحسب لحد النهارده مش لشهر بعينه، فمش بحدّدها على ${options.ignoredPeriod}. لو عايز مين ما دفعش في الشهر ده بالذات، اسأل «مين ما دفعش ${options.ignoredPeriod}».`);
+    }
     html += assistantNote('المتأخرات محسوبة من الاشتراكات المستحقة بعد خصم المدفوع والإعفاءات، وليس من إجمالي المصروفات.');
     if (snapshot.residents.length && assistantCanWrite()) {
         html += '<div class="assistant-action-buttons" role="group" aria-label="مشاركة ملخص المتأخرات"><button type="button" class="assistant-action-confirm" data-on="click" data-action="assistantShareArrearsWhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> ابعت الملخص على واتساب</button></div>';
@@ -3002,9 +3050,12 @@ function buildAssistantArrearsAnswer(now = appNow(), options = {}) {
 }
 
 /** شقق الشهر الحالي اللي لسه ما دفعتش: مين، وكام، وإيه الفرق بينها وبين المتأخرات المتراكمة. */
-function buildAssistantMonthUnpaidAnswer(now = appNow()) {
-    const monthLabel = getAssistantNowLabel(now);
-    const summary = getAssistantMonthSummary({ type: 'month', label: monthLabel, months: [monthLabel] }, now);
+function buildAssistantMonthUnpaidAnswer(now = appNow(), period = null) {
+    // The month the manager named wins; without one the question is about the current month.
+    const named = period && Array.isArray(period.months) && period.months.length ? period : null;
+    const monthLabel = named ? named.label : getAssistantNowLabel(now);
+    const isCurrentMonth = !named || (named.type === 'month' && named.label === getAssistantNowLabel(now));
+    const summary = getAssistantMonthSummary(named || { type: 'month', label: monthLabel, months: [monthLabel] }, now);
     const arrears = getAssistantArrearsSnapshot(now);
     const units = Array.isArray(state.residents) ? state.residents.length : 0;
     const title = `لسه ما دفعوش · ${monthLabel}`;
@@ -3018,7 +3069,9 @@ function buildAssistantMonthUnpaidAnswer(now = appNow()) {
         html += assistantList(summary.unpaid.slice(0, 6).map(item => `${assistantEscape(assistantApartmentLabel(item.resident))} · ${assistantEscape(assistantResidentName(item.resident))} — <strong>${assistantEscape(assistantMoney(item.outstanding))}</strong>`));
     }
     html += assistantRow('المتأخرات المتراكمة (بعد فترة السماح)', arrears.totalDebt > 0 ? assistantMoney(arrears.totalDebt) : 'لا يوجد', arrears.totalDebt > 0 ? 'bad' : 'good');
-    html += assistantNote('السؤال ده عن الشهر الحالي. المتأخرات المتراكمة بتتحسب بعد فترة السماح، فممكن تكون صفر والشهر لسه فيه شقق ما دفعتش.');
+    html += assistantNote(isCurrentMonth
+        ? 'السؤال ده عن الشهر الحالي. المتأخرات المتراكمة بتتحسب بعد فترة السماح، فممكن تكون صفر والشهر لسه فيه شقق ما دفعتش.'
+        : `السؤال ده عن ${monthLabel}. المتأخرات المتراكمة بتتحسب لحد النهارده، مش لشهر بعينه.`);
     return { id: 'month_unpaid', title, html };
 }
 
@@ -3294,7 +3347,7 @@ function buildAssistantAgedArrearsAnswer(minMonths, now = appNow()) {
         .sort((a, b) => (b.count - a.count) || (b.totalDebt - a.totalDebt));
     if (!aged.length) {
         return { id: 'arrears_aged', title, html: assistantNote(snapshot.overdueResidents
-            ? `مفيش حد متأخر ${assistantNumber(minMonths)} شهور فأكتر يا باشا. المتأخرين دلوقتي ${assistantApartmentCount(snapshot.overdueResidents)}، بس أقل من كده.`
+            ? `مفيش حد متأخر ${assistantMonthsCount(minMonths)} فأكتر يا باشا. المتأخرين دلوقتي ${assistantApartmentCount(snapshot.overdueResidents)}، بس أقل من كده.`
             : 'مفيش أي متأخرات مسجلة دلوقتي يا باشا.') };
     }
     const total = aged.reduce((sum, item) => sum + Math.round((Number(item.totalDebt) || 0) * 100), 0) / 100;
@@ -4680,6 +4733,8 @@ function answerAssistantQuery(text, now = appNow()) {
     const mutation = asksAboutLastPayment ? null : parseAssistantMutationCommand(text, now);
     if (mutation) return withAssistantAnswerMeta(buildAssistantMutationPreview(mutation), resolveAssistantPeriod(text, now), mutation.resident || null, text);
     if (operation && !asksAboutLastPayment) return withAssistantAnswerMeta(buildAssistantOperationPreview(operation, now), resolveAssistantPeriod(text, now), operation.resident, text);
+    const apartmentsAnswer = buildAssistantApartmentsAnswer(text, now);
+    if (apartmentsAnswer) return withAssistantAnswerMeta(apartmentsAnswer, resolveAssistantPeriodWithContext(text, now), null, text);
     const plan = buildAssistantQueryPlan(text, now);
     if (plan.residentMatches.length > 1) {
         const answer = {
@@ -4779,9 +4834,9 @@ function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
         case 'adjustments':
             return buildAssistantAdjustmentsAnswer(period);
         case 'month_unpaid':
-            return buildAssistantMonthUnpaidAnswer(now);
+            return buildAssistantMonthUnpaidAnswer(now, hasAssistantTimeHint(rawText) ? period : null);
         case 'arrears':
-            return buildAssistantArrearsAnswer(now, { minDebt: parseAssistantArrearsThreshold(normalizeAssistantArabic(rawText)) });
+            return buildAssistantArrearsAnswer(now, { minDebt: parseAssistantArrearsThreshold(normalizeAssistantArabic(rawText)), ignoredPeriod: assistantIgnoredPeriodLabel(rawText, period, now) });
         case 'payments_above':
             return buildAssistantPaymentsAboveAnswer(period, parseAssistantArrearsThreshold(normalizeAssistantArabic(rawText)));
         case 'manager_tasks':
@@ -4867,14 +4922,15 @@ function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
 }
 
 const ASSISTANT_TOPIC_PHRASES = {
-    income: 'اتحصل كام', today_income: 'اتحصل كام', expenses: 'المصروفات كام', window_expenses: 'المصروفات كام', summary: 'ملخص'
+    income: 'اتحصل كام', today_income: 'اتحصل كام', expenses: 'المصروفات كام', window_expenses: 'المصروفات كام', summary: 'ملخص',
+    month_unpaid: 'مين مدفعش', collection_status: 'نسبة التحصيل', expected_collection: 'كام المفروض نحصل', fully_paid: 'الشقق اللي دفعت بالكامل'
 };
 
 /** "والشهر اللي فات" / "وسبتمبر" / "امبارح" alone repeats the last money question for the new period. */
 function expandAssistantPeriodFollowUp(text) {
     const topic = assistantContext.topic;
     if (!topic || !ASSISTANT_TOPIC_PHRASES[topic]) return text;
-    const spoken = normalizeAssistantArabic(text).replace(/^(?:طب\s+)?و?(?:ال)?/, '').trim();
+    const spoken = normalizeAssistantArabic(text).replace(/[؟?!.،,\s]+$/, '').replace(/^(?:طب\s+)?و?(?:ال)?/, '').trim();
     const monthNames = getAssistantMonthNames().map(name => normalizeAssistantArabic(name)).join('|');
     const periodOnly = new RegExp(`^(?:شهر (?:ده|دا|الحالي|اللي فات|الماضي|الفات|\\d{1,2})|(?:${monthNames})(?: 20\\d{2})?|اخر (?:شهرين|\\d{1,2} شهور)|امبارح|الاسبوع (?:ده|دا)|السنه (?:دي|اللي فاتت))$`);
     if (!periodOnly.test(spoken)) return text;
