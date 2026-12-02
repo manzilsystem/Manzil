@@ -887,7 +887,7 @@ async function saveSettings() {
     const buildingNameInput = /** @type {HTMLInputElement | null} */ (document.getElementById('settingsBuildingName'));
     if (buildingNameInput) state.buildingName = buildingNameInput.value.trim();
     const managerNameInput = /** @type {HTMLInputElement | null} */ (document.getElementById('settingsManagerName'));
-    if (managerNameInput) state.managerName = managerNameInput.value.trim();
+    if (managerNameInput) state.managerName = typeof storableManagerName === 'function' ? storableManagerName(managerNameInput.value) : managerNameInput.value.trim();
     if (managerPhoneInput) state.managerPhone = normalizeManagerPhone(managerPhone);
     state.defaultSubscription = defaultSubscription;
     state.startingBalance = startingBalance;

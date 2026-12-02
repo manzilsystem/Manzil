@@ -1138,7 +1138,7 @@ async function saveState() {
         payload = {
         building: {
             name: state.buildingName || 'Manzil',
-            manager_name: state.managerName || '',
+            manager_name: (typeof storableManagerName === 'function' ? storableManagerName(state.managerName) : String(state.managerName || '').trim()),
             manager_phone: state.managerPhone || null,
             default_subscription: Number(state.defaultSubscription) || 0,
             starting_balance: Number(state.startingBalance) || 0,
