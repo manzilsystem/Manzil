@@ -45,3 +45,41 @@ test('a money field refuses a third decimal and keeps Arabic input normalised', 
     await expect(page.locator('#expenseAmount')).toHaveValue('0.01');
     await expect(page.locator('#expenseAmount')).toHaveJSProperty('validationMessage', '');
 });
+
+// A money field nobody can see must not block the save: the tenant rent box keeps its value
+// when «الشقة مؤجرة» is switched off, and that leftover number is not what is being submitted.
+test('a hidden money field never blocks saving the apartment', async ({ page }) => {
+    test.setTimeout(120000);
+    await loadShell(page);
+    await page.waitForFunction(() => typeof handleResidentSubmit === 'function' && typeof renderAll === 'function');
+    await page.evaluate(() => {
+        window.currentUserRole = 'manager';
+        document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
+        document.getElementById('pinLockModal').classList.add('hidden');
+        window.saveWithRollback = async () => true;
+        state.buildingName = 'عمارة الاختبار';
+        state.floorCount = 3;
+        state.apartmentsPerFloor = 4;
+        state.residents = []; state.income = []; state.expenses = []; state.notices = []; state.auditLogs = [];
+        renderAll();
+    });
+    await page.evaluate(() => openResidentModal('add'));
+    await expect(page.locator('#residentModal')).toBeVisible();
+    await page.locator('#residentName').fill('ساكن جديد');
+    await page.locator('#residentFloor').selectOption({ index: 1 });
+    const apartmentTag = await page.evaluate(() => document.getElementById('residentApartment').tagName);
+    if (apartmentTag === 'SELECT') await page.locator('#residentApartment').selectOption({ index: 1 });
+    else await page.locator('#residentApartment').fill('7');
+    const apartment = await page.evaluate(() => document.getElementById('residentApartment').value);
+    // The tenant box is closed, so its rent field is not rendered, but it still holds a value.
+    expect(await page.evaluate(() => document.getElementById('residentIsRented').checked)).toBe(false);
+    await page.evaluate(() => {
+        const rent = document.getElementById('residentRentAmount');
+        rent.value = '1000.555';
+        rent.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(await page.evaluate(() => document.getElementById('residentRentAmount').getClientRects().length)).toBe(0);
+    await page.locator('#residentForm button[type="submit"]').click();
+    await expect(page.locator('#residentModal')).toBeHidden();
+    expect(await page.evaluate(() => state.residents.map(item => item.apartmentNumber))).toContain(apartment);
+});

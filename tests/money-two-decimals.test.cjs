@@ -38,6 +38,20 @@ test('a third decimal is refused, two decimals pass', () => {
     assert.equal(money.exceedsTwoDecimals(''), false);
 });
 
+test('trailing zeros are not extra precision', () => {
+    assert.equal(money.exceedsTwoDecimals('1.500'), false);
+    assert.equal(money.exceedsTwoDecimals('1.5'), false);
+    assert.equal(money.exceedsTwoDecimals('1.000'), false);
+    assert.equal(money.exceedsTwoDecimals('1.505'), true);
+    assert.equal(money.exceedsTwoDecimals('12.3450'), true);
+});
+
+test('the rule reads Arabic-Indic digits itself, with no input event to normalise them', () => {
+    assert.equal(money.exceedsTwoDecimals('١٢٫٣٤٥'), true);
+    assert.equal(money.exceedsTwoDecimals('١٢٫٣٤'), false);
+    assert.equal(money.exceedsTwoDecimals('١٬٢٣٤٫٥٦٧'), true);
+});
+
 test('Arabic-Indic decimals normalise to Latin and then obey the same rule', () => {
     const typed = money.sanitizeNumberFieldValue('٠٫٠١', null).value;
     assert.equal(typed, '0.01');

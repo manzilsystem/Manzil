@@ -158,8 +158,14 @@ const MONEY_FIELD_SELECTOR = 'input[data-number-field][step="0.01"]';
  * @returns {boolean}
  */
 function exceedsTwoDecimals(value) {
-    const match = /^-?\d*\.(\d+)$/.exec(String(value == null ? '' : value).trim());
-    return Boolean(match) && match[1].length > 2;
+    // Read the digits ourselves: the rule must hold even when the value arrives without an
+    // input event (a restored draft, a programmatic fill), so Arabic-Indic digits and the
+    // Arabic decimal mark are converted here rather than assumed already normalised.
+    const text = toLatinDigits(String(value == null ? '' : value)).replace(/,/g, '').trim();
+    const match = /^-?\d*\.(\d+)$/.exec(text);
+    if (!match) return false;
+    // Trailing zeros are not extra precision: 1.500 is one and a half, 1.505 is not.
+    return match[1].replace(/0+$/, '').length > 2;
 }
 
 /**
@@ -218,7 +224,7 @@ function refreshNumberFieldValidity(field) {
         field.setCustomValidity('Please enter a number.');
         return;
     }
-    if (exceedsTwoDecimals(raw)) {
+    if (field.getClientRects().length && exceedsTwoDecimals(raw)) {
         field.setCustomValidity('المبلغ بخانتين عشريتين كحد أقصى (مثال: 12.35).');
         return;
     }
@@ -291,6 +297,9 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
         if (!root || typeof root.querySelectorAll !== 'function') return false;
         for (const field of root.querySelectorAll(MONEY_FIELD_SELECTOR)) {
             if (field.disabled || field.value === '') continue;
+            // A field nobody can see (a hidden tenant rent box, a collapsed section) must never
+            // block the save silently: its leftover value is not what the manager is submitting.
+            if (!field.getClientRects().length) continue;
             if (!exceedsTwoDecimals(field.value)) continue;
             refreshNumberFieldValidity(field);
             field.reportValidity();
