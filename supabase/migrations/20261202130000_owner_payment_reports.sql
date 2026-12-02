@@ -41,7 +41,7 @@ create index if not exists owner_payment_reports_building_status_idx
 -- الربط بالدفعات: دفعة واحدة مايتربطش بيها أكتر من بلاغ.
 create table if not exists public.owner_payment_report_income (
   report_id uuid not null references public.owner_payment_reports(id) on delete cascade,
-  income_id uuid not null references public.income(id) on delete restrict,
+  income_id uuid not null references public.income(id) on delete cascade,
   created_at timestamptz not null default now(),
   primary key (report_id, income_id),
   constraint owner_payment_report_income_unique_income unique (income_id)
@@ -49,6 +49,12 @@ create table if not exists public.owner_payment_report_income (
 
 alter table public.owner_payment_reports enable row level security;
 alter table public.owner_payment_report_income enable row level security;
+
+-- زي push_deliveries: مفيش صلاحيات ضمنية، قراءة صريحة بس، وكل الكتابة من الـRPCs.
+revoke all on public.owner_payment_reports from anon, authenticated;
+revoke all on public.owner_payment_report_income from anon, authenticated;
+grant select on public.owner_payment_reports to authenticated;
+grant select on public.owner_payment_report_income to authenticated;
 
 drop policy if exists owner_payment_reports_owner_select on public.owner_payment_reports;
 create policy owner_payment_reports_owner_select on public.owner_payment_reports
@@ -115,6 +121,17 @@ begin
     raise exception 'invalid_amount' using errcode = '22023';
   end if;
 
+  -- المبلغ منزلتين عشريتين بالظبط: الجنيه مش بيقبل كسور تالتة.
+  if round(p_amount, 2) <> p_amount then
+    raise exception 'invalid_amount_precision' using errcode = '22023';
+  end if;
+
+  -- صورة البلاغ لازم تكون تحت مسار العمارة نفسها.
+  if p_photo_path is not null and trim(p_photo_path) <> ''
+     and trim(p_photo_path) not like (p_building_id::text || '/%') then
+    raise exception 'invalid_photo_path' using errcode = '22023';
+  end if;
+
   -- الشهر اختياري، لكن لو جه لازم يكون YYYY-MM.
   if p_month is not null and trim(p_month) <> '' and trim(p_month) !~ '^[0-9]{4}-(0[1-9]|1[0-2])$' then
     raise exception 'invalid_month' using errcode = '22023';
@@ -131,17 +148,21 @@ begin
     raise exception 'no_manager' using errcode = '42501';
   end if;
 
-  -- كاب على المعلّق لكل شقة: ٣ بلاغات معلّقة في نفس الوقت بحد أقصى.
-  select count(*) into v_pending
-  from public.owner_payment_reports
-  where resident_id = p_resident_id and status = 'pending';
-  if v_pending >= 3 then
-    raise exception 'too_many_pending' using errcode = '22023';
-  end if;
+  -- قفل على الشقة: يمنع TOCTOU بين العدّ والكتابة لو مالك ضغط مرتين بسرعة.
+  perform pg_advisory_xact_lock(hashtext('owner_payment_reports:' || p_resident_id::text));
 
   v_key := 'owner_payment:' || p_resident_id::text || ':' || coalesce(nullif(trim(p_month), ''), '') || ':'
            || to_char(p_amount, 'FM999999990.00') || ':'
            || to_char((now() at time zone 'Africa/Cairo'), 'YYYY-MM-DD');
+
+  -- الكاب على المعلّق (٣) بيتحسب **بعد** معرفة إن ده بلاغ جديد مش تكرار:
+  -- مالك عنده ٣ معلّقة وبيبلّغ عن واحد منهم تاني لازم يتحدّث صفه، مش يترفض.
+  select count(*) into v_pending
+  from public.owner_payment_reports
+  where resident_id = p_resident_id and status = 'pending' and dedupe_key <> v_key;
+  if v_pending >= 3 then
+    raise exception 'too_many_pending' using errcode = '22023';
+  end if;
 
   insert into public.owner_payment_reports
     (building_id, resident_id, month, amount, method, note, photo_path, dedupe_key, reported_by)
@@ -213,9 +234,19 @@ begin
     raise exception 'not_pending' using errcode = '22023';
   end if;
 
-  select count(distinct x) into v_distinct from unnest(coalesce(p_income_ids, '{}'::uuid[])) as x;
-  if v_distinct = 0 then
+  if p_income_ids is null or cardinality(p_income_ids) = 0 then
     raise exception 'income_required' using errcode = '22023';
+  end if;
+  if array_position(p_income_ids, null) is not null then
+    raise exception 'income_null' using errcode = '22023';
+  end if;
+  if cardinality(p_income_ids) > 50 then
+    raise exception 'too_many_incomes' using errcode = '22023';
+  end if;
+
+  select count(distinct x) into v_distinct from unnest(p_income_ids) as x;
+  if v_distinct <> cardinality(p_income_ids) then
+    raise exception 'income_duplicate' using errcode = '22023';
   end if;
 
   select count(*), coalesce(sum(i.amount), 0) into v_count, v_sum
