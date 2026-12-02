@@ -194,6 +194,7 @@ document.addEventListener('DOMContentLoaded', initApp);
 // the converted call sites (batch 1: index.html): a data-action naming
 // anything else is ignored, so injected markup cannot reach an arbitrary global.
 const DELEGATED_ACTIONS = new Set([
+    'acceptOwnerPaymentReport',
     'addIncomeLine',
     'addSubscriptionRateChange',
     'applyApartmentsPreset',
@@ -410,6 +411,7 @@ const DELEGATED_ACTIONS = new Set([
     'provisionOwnerAccess',
     'quickPayResident',
     'refreshAfterVersionConflict',
+    'refreshOwnerReportsQueue',
     'removeBuildingManager',
     'removeIncomeLine',
     'renderArrearsReport',
@@ -420,9 +422,11 @@ const DELEGATED_ACTIONS = new Set([
     'renderIncomeTable',
     'renderResidentsGrid',
     'renderSettingsOwnerAccess',
+    'rejectOwnerPaymentReport',
     'reportOwnerPaymentFromButton',
     'requestDatabaseBackup',
     'requestDatabaseRestore',
+    'retryOwnerReportLink',
     'requestManagerPasswordReset',
     'requestOwnerPinOnWhatsApp',
     'resetAssistantChat',

@@ -554,6 +554,8 @@ function switchReportTab(tab) {
     syncReportNavTabIndex();
     renderReportViewBar(tab);
     document.getElementById('tab-reports')?.setAttribute('data-report-view', 'panel');
+    // طابور بلاغات المالك بيتحمّل مع تقرير المتأخرات: هو المكان اللي إشعار البلاغ بيوصل له.
+    if (tab === 'arrears' && typeof refreshOwnerReportsQueue === 'function') refreshOwnerReportsQueue();
     const bar = document.getElementById('reportViewBar');
     if (bar) requestAnimationFrame(() => bar.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     return true;

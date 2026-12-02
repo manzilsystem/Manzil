@@ -1271,7 +1271,34 @@ async function openManagerNotification(notificationId) {
     }
     if (target.startsWith('#') && typeof switchTab === 'function') {
         switchTab(target.slice(1).replace(/^tab-/, ''));
+        return;
     }
+    // إشعارات الإدارة بتشيل مسار زي `/?tab=reports&report=arrears` — من غيره كان الضغط مابيفتحش حاجة.
+    const route = managerNotificationRoute(target);
+    if (route && typeof switchTab === 'function') {
+        switchTab(route.tab);
+        if (route.report && typeof switchReportTab === 'function') switchReportTab(route.report);
+        if (route.focus === 'ownerReports' && typeof focusOwnerReportsQueue === 'function') {
+            // switchReportTab بتعمل scroll للشريط في rAF؛ التمرير للطابور بعدها عشان يفضل فوق.
+            requestAnimationFrame(() => requestAnimationFrame(focusOwnerReportsQueue));
+        }
+    }
+}
+
+/** مسار الإشعار → التاب والتقرير اللي يتفتحوا. مسارات `#...` بتتعامل قبلها. */
+function managerNotificationRoute(actionPath) {
+    const raw = String(actionPath || '').trim();
+    if (!raw || raw.startsWith('#')) return null;
+    let url;
+    try {
+        url = new URL(raw, typeof location !== 'undefined' ? location.origin : 'https://app.invalid');
+    } catch (error) {
+        return null;
+    }
+    const tab = String(url.searchParams.get('tab') || '').trim();
+    if (!tab) return null;
+    const report = String(url.searchParams.get('report') || '').trim();
+    return { tab, report, focus: report === 'arrears' ? 'ownerReports' : '' };
 }
 
 function requestOwnerPinOnWhatsApp() {

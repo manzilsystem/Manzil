@@ -3122,6 +3122,8 @@ async function submitIncomePayment(input, options = {}) {
     const cashAccountCode = input.cashAccountCode || 'main';
     const extraLines = Array.isArray(input.extraLines) ? input.extraLines : [];
     const assistantFromChat = options.assistantFromChat === true;
+    // قبول بلاغ المالك بيسجل الدفعة من غير ما يفتح إيصال في وش المدير.
+    const openReceipt = options.openReceipt !== false;
     const paymentMethodEnabled = typeof isIncomePaymentMethodEnabled === 'function'
         ? isIncomePaymentMethodEnabled(paymentMethod)
         : Object.prototype.hasOwnProperty.call(INCOME_PAYMENT_METHOD_LABELS, paymentMethod);
@@ -3274,7 +3276,7 @@ async function submitIncomePayment(input, options = {}) {
                     : 'تم تسجيل التحصيل',
             'success'
         );
-        if (!assistantFromChat && typeof openIncomeReceiptModal === 'function' && rows.length) openIncomeReceiptModal(rows[0].id);
+        if (openReceipt && !assistantFromChat && typeof openIncomeReceiptModal === 'function' && rows.length) openIncomeReceiptModal(rows[0].id);
     } finally {
         incomeSaving = false;
         if (submit) {
@@ -3282,7 +3284,8 @@ async function submitIncomePayment(input, options = {}) {
             submit.textContent = crudAssistantOperationSubmitLabel('income', hasExtras ? 'حفظ الدفعة المختلطة' : purpose === 'settlement' ? 'تسجيل دفعة التسوية' : 'حفظ التحصيل وتوزيعه');
         }
     }
-    return true;
+    // صفوف الدفعة اللي اتسجلت فعلاً — قبول بلاغ المالك بيربطها بالبلاغ.
+    return rows;
 }
 
 
