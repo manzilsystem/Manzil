@@ -144,14 +144,20 @@ test('the notification list opens as a bottom sheet on the phone', async ({ page
 test.describe('owner portal at 1440px', () => {
     test.use({ viewport: { width: 1440, height: 900 } });
 
-    test('every section is open, the month sheet sticks to the left column', async ({ page }) => {
+    test('every section is open, and the month header leads two balanced ledger columns', async ({ page }) => {
         await renderOwner(page);
         for (const key of ['rcpt', 'notes', 'mgr']) {
             await expect(page.locator(`#ow-panel-${key}`)).toBeVisible();
         }
         const monthBox = await page.locator('#ownerPortal .ow-month').boundingBox();
         const receiptsBox = await page.locator('#ownerPortal .ow-sec-receipts').boundingBox();
-        expect(monthBox.x).toBeLessThan(receiptsBox.x);
+        const noticesBox = await page.locator('#ownerPortal .ow-sec-notices').boundingBox();
+        // The month sheet is the wide statement header at the top of the page.
+        expect(monthBox.y).toBeLessThan(receiptsBox.y);
+        expect(Math.abs((monthBox.x + monthBox.width) - (receiptsBox.x + receiptsBox.width))).toBeLessThan(24);
+        // Receipts and the notices/manager rail sit side by side under it.
+        expect(Math.abs(noticesBox.y - receiptsBox.y)).toBeLessThan(24);
+        expect(Math.abs(noticesBox.x + noticesBox.width - receiptsBox.x)).toBeGreaterThan(8);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(overflow).toBeLessThanOrEqual(1);
     });
