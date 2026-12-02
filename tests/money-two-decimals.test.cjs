@@ -1,0 +1,66 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+// Money is stored in numeric(12,2), so the app has to hold the same two-decimal rule on screen:
+// a typed 12.345 used to be shown as typed and saved as 12.35. Money fields are the ones marked
+// data-number-field with step="0.01"; they now refuse a third decimal at submit time.
+
+const root = path.join(__dirname, '..');
+const stateSource = fs.readFileSync(path.join(root, 'js', 'state.js'), 'utf8');
+
+const slice = (source, startMarker, endMarker) => {
+    const start = source.indexOf(startMarker);
+    assert.ok(start > -1, `missing ${startMarker}`);
+    const end = source.indexOf(endMarker, start);
+    assert.ok(end > start, `missing ${endMarker}`);
+    return source.slice(start, end);
+};
+
+const money = (() => {
+    const source = [
+        slice(stateSource, 'function toLatinDigits', 'function fmtNum'),
+        slice(stateSource, 'function sanitizeNumberFieldValue', 'let numberFieldMirror'),
+        slice(stateSource, 'function exceedsTwoDecimals', 'let numberFieldMirror')
+    ].join('\n');
+    return vm.runInNewContext(`${source}\n({ exceedsTwoDecimals, sanitizeNumberFieldValue })`, {});
+})();
+
+test('a third decimal is refused, two decimals pass', () => {
+    assert.equal(money.exceedsTwoDecimals('12.345'), true);
+    assert.equal(money.exceedsTwoDecimals('0.001'), true);
+    assert.equal(money.exceedsTwoDecimals('12.35'), false);
+    assert.equal(money.exceedsTwoDecimals('0.01'), false);
+    assert.equal(money.exceedsTwoDecimals('12'), false);
+    assert.equal(money.exceedsTwoDecimals('12.'), false);
+    assert.equal(money.exceedsTwoDecimals(''), false);
+});
+
+test('Arabic-Indic decimals normalise to Latin and then obey the same rule', () => {
+    const typed = money.sanitizeNumberFieldValue('٠٫٠١', null).value;
+    assert.equal(typed, '0.01');
+    assert.equal(money.exceedsTwoDecimals(typed), false);
+    assert.equal(money.sanitizeNumberFieldValue('١٢٫٣٤٥', null).value, '12.345');
+    assert.equal(money.exceedsTwoDecimals(money.sanitizeNumberFieldValue('١٢٫٣٤٥', null).value), true);
+});
+
+test('the rule is wired into every money field submit, not one handler', () => {
+    assert.match(stateSource, /const MONEY_FIELD_SELECTOR = 'input\[data-number-field\]\[step="0\.01"\]';/);
+    const submit = slice(stateSource, "document.addEventListener('submit'", '}, true);');
+    assert.match(submit, /rejectExtraDecimals\(event\.target\)/);
+    assert.match(slice(stateSource, 'const rejectExtraDecimals', "document.addEventListener('submit'"), /MONEY_FIELD_SELECTOR/);
+});
+
+test('the storage columns keep the same two decimals', () => {
+    const migrations = fs.readdirSync(path.join(root, 'supabase', 'migrations'))
+        .filter(name => name.endsWith('.sql'))
+        .map(name => fs.readFileSync(path.join(root, 'supabase', 'migrations', name), 'utf8'))
+        .join('\n');
+    for (const table of ['income', 'expenses']) {
+        const block = migrations.match(new RegExp(`create table public\\.${table} \\(([\\s\\S]*?)\\n\\);`));
+        assert.ok(block, `missing create table public.${table}`);
+        assert.match(block[1], /amount numeric\(12,2\)/);
+    }
+});

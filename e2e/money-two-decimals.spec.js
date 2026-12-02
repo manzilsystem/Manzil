@@ -1,0 +1,47 @@
+const { test, expect } = require('@playwright/test');
+const { loadShell } = require('./helpers');
+
+// Money is stored in numeric(12,2). A typed third decimal used to be shown as typed and saved
+// rounded (12.345 -> 12.35), so the field now refuses it at submit and keeps the two decimals.
+test('a money field refuses a third decimal and keeps Arabic input normalised', async ({ page }) => {
+    test.setTimeout(120000);
+    await loadShell(page);
+    await page.waitForFunction(() => typeof handleIncomeSubmit === 'function' && typeof renderAll === 'function');
+    await page.evaluate(() => {
+        window.currentUserRole = 'manager';
+        document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
+        document.getElementById('pinLockModal').classList.add('hidden');
+        // Keep the browser test offline while still applying the balance delta the real save performs.
+        window.saveWithRollback = async () => { syncCashboxBalancesAfterSnapshot(); return true; };
+        state.buildingName = 'عمارة الاختبار';
+        state.startingBalance = 500;
+        state.residents = [{ id: 'r1', name: 'أحمد', apartmentNumber: '1', monthlyAmount: 150, createdAt: '2024-01-01T00:00:00.000Z' }];
+        state.income = []; state.expenses = []; state.notices = []; state.auditLogs = []; state.adjustments = [];
+        renderAll();
+    });
+    await page.evaluate(() => { switchTab('expenses'); openExpenseModal(); });
+    await expect(page.locator('#expenseModal')).toBeVisible();
+    await page.locator('#expenseTitle').fill('كهرباء');
+    await page.locator('#expenseCategory').selectOption('كهرباء');
+
+    // 12.345 must not reach the store, and the field says why.
+    await page.locator('#expenseAmount').fill('12.345');
+    await page.locator('#expenseSubmitButton').click();
+    await expect(page.locator('#expenseAmount')).toHaveJSProperty('validationMessage', 'المبلغ بخانتين عشريتين كحد أقصى (مثال: 12.35).');
+    expect(await page.evaluate(() => state.expenses.length)).toBe(0);
+    await expect(page.locator('#expenseModal')).toBeVisible();
+
+    // Two decimals save as typed.
+    await page.locator('#expenseAmount').fill('12.35');
+    await page.locator('#expenseOverdraftConfirm').check();
+    await page.locator('#expenseSubmitButton').click();
+    await expect(page.locator('#expenseModal')).toBeHidden();
+    expect(await page.evaluate(() => state.expenses.map(item => item.amount))).toEqual([12.35]);
+
+    // An Arabic-Indic decimal becomes the Latin one, then obeys the same two-decimal rule.
+    await page.evaluate(() => openExpenseModal());
+    await expect(page.locator('#expenseModal')).toBeVisible();
+    await page.locator('#expenseAmount').fill('٠٫٠١');
+    await expect(page.locator('#expenseAmount')).toHaveValue('0.01');
+    await expect(page.locator('#expenseAmount')).toHaveJSProperty('validationMessage', '');
+});

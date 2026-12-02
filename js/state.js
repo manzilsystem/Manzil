@@ -148,6 +148,19 @@ const FLOOR_FORMS = { zero: 'لا أدوار', one: 'دور واحد', two: 'د�
    max and step are mirrored onto a detached native number input so the exact localised
    validation message is reused verbatim. */
 const NUMBER_FIELD_SELECTOR = 'input[data-number-field]';
+/** Money fields carry step="0.01": a third decimal is a typo, not an amount. */
+const MONEY_FIELD_SELECTOR = 'input[data-number-field][step="0.01"]';
+
+/**
+ * True when the value carries more than two decimal places. The app stores money in
+ * numeric(12,2), so 12.345 would be shown as typed and saved as 12.35.
+ * @param {string} value
+ * @returns {boolean}
+ */
+function exceedsTwoDecimals(value) {
+    const match = /^-?\d*\.(\d+)$/.exec(String(value == null ? '' : value).trim());
+    return Boolean(match) && match[1].length > 2;
+}
 
 /**
  * Normalise text for a number field and map the caret onto the result.
@@ -203,6 +216,10 @@ function refreshNumberFieldValidity(field) {
         // A native number field reports badInput here; its message is not reachable
         // programmatically, so the browser's English wording is used.
         field.setCustomValidity('Please enter a number.');
+        return;
+    }
+    if (exceedsTwoDecimals(raw)) {
+        field.setCustomValidity('المبلغ بخانتين عشريتين كحد أقصى (مثال: 12.35).');
         return;
     }
     const mirror = getNumberFieldMirror();
@@ -270,8 +287,19 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     };
     // novalidate forms keep their existing business validation, but must never
     // let Number('1e3') turn unsupported exponent entry into a saved amount.
+    const rejectExtraDecimals = root => {
+        if (!root || typeof root.querySelectorAll !== 'function') return false;
+        for (const field of root.querySelectorAll(MONEY_FIELD_SELECTOR)) {
+            if (field.disabled || field.value === '') continue;
+            if (!exceedsTwoDecimals(field.value)) continue;
+            refreshNumberFieldValidity(field);
+            field.reportValidity();
+            return true;
+        }
+        return false;
+    };
     document.addEventListener('submit', event => {
-        if (rejectInvalidSyntax(event.target)) {
+        if (rejectExtraDecimals(event.target) || rejectInvalidSyntax(event.target)) {
             event.preventDefault();
             event.stopImmediatePropagation();
         }
