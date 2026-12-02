@@ -6480,8 +6480,8 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
    first, the apartments needing an action and the collection bar on the second. */
 @media screen and (max-width: 639.98px) {
     .residents-summary { gap: var(--space-40) var(--space-50); padding-top: var(--space-50); }
-    .residents-summary .map-figure { grid-template-columns: max-content max-content max-content; column-gap: var(--space-20); }
-    .residents-summary .map-figure > span { grid-column: auto; }
+    .residents-summary .map-figure { grid-template-columns: minmax(0, 1fr); column-gap: var(--space-20); }
+    .residents-summary .map-figure > span { grid-column: 1 / -1; }
     .residents-summary .map-figure strong { font-size: var(--font-75); }
     .residents-summary .map-progress { grid-column: 2; align-self: center; }
 }
