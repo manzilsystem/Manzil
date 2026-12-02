@@ -137,7 +137,8 @@ test('a price above zero is refused whenever the apartment has no billing start'
 test('the rate form and the apartment edit form ask for the start month; the bulk price sheet is gone', () => {
     assert.match(crudSource, /residentNeedsBillingStartForPrice\(resident, effectiveMonth, monthlyAmount\)/);
     assert.match(crudSource, /residentNeedsBillingStartForPrice\(r, getLocalMonthKey\(\), monthlyAmount\)/);
-    assert.match(crudSource, /if \(!billingStartValue && monthlyAmount > 0\)/);
+    // A new apartment takes the month it was created in instead of asking for one.
+    assert.match(crudSource, /resolveResidentBillingStart\(billingStartValue, !editingResidentId\)/);
     assert.doesNotMatch(crudSource + modals, /PriceSheet/);
     assert.match(modals, /id="subscriptionRateBillingStart"/);
 });
@@ -182,7 +183,8 @@ test('the arrears nudge migration skips suspended apartments and only touches an
 test('the billing-start guard suggests the current month and says it is asked once', () => {
     assert.match(crudSource, /function suggestResidentBillingStart\(\)[\s\S]{0,300}input\.value = getLocalMonthKey\(\)/);
     assert.match(crudSource, /مطلوب مرة واحدة بس للشقة دي/);
-    assert.equal((crudSource.match(/suggestResidentBillingStart\(\);/g) || []).length, 2);
+    // Only the edit form asks now: a new apartment is given its creation month on save.
+    assert.equal((crudSource.match(/suggestResidentBillingStart\(\);/g) || []).length, 1);
 });
 
 test('automatic reminder views skip suspended apartments while the card keeps a manual reminder for old arrears', () => {

@@ -49,8 +49,9 @@ test('saving a Latin apartment number rejects an existing Arabic-Indic equivalen
     assert.match(messages[0].message, /رقم الشقة مسجل بالفعل/);
 });
 
-test('adding an apartment requires a billing start month', () => {
+test('adding an apartment fills the billing start month by itself', () => {
     const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'crud.js'), 'utf8');
-    assert.match(src, /if \(!editingResidentId && !billingStartValue\)/);
-    assert.match(src, /حدّد شهر بداية المحاسبة للشقة الجديدة/);
+    // A new apartment saves the month it was created in; the form no longer refuses an empty field.
+    assert.match(src, /resolveResidentBillingStart\(billingStartValue, !editingResidentId\)/);
+    assert.doesNotMatch(src, /حدّد شهر بداية المحاسبة للشقة الجديدة/);
 });
