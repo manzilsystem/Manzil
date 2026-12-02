@@ -3139,6 +3139,20 @@ async function handleIncomeSubmit(e) {
         toast('تعذر توزيع كامل المبلغ على الشهور المختارة. راجع المعاينة أو عدّل المبلغ والشهور.', 'error');
         return;
     }
+    // نفس الدفعة مرتين: نفس الشقة والشهر والمبلغ في آخر ١٠ دقايق — تحذير، مش منع.
+    const duplicatePayment = typeof getIncomePaymentWarning === 'function'
+        ? getIncomePaymentWarning(residentId, month, amount).duplicate
+        : null;
+    if (duplicatePayment) {
+        const minutesAgo = Math.max(1, Math.round((Date.now() - Date.parse(duplicatePayment.date)) / 60000));
+        const duplicateText = typeof buildIncomeDuplicateWarningText === 'function'
+            ? buildIncomeDuplicateWarningText(amount, month, minutesAgo)
+            : `فيه دفعة ${fmtNum(amount)} على ${month} مسجلة قبل ${minutesAgo} دقيقة — متأكد إنها مش تكرار؟`;
+        if (!confirm(duplicateText)) {
+            showIncomeFieldError('incomeAmount', 'راجع المبلغ المدفوع.', 2);
+            return;
+        }
+    }
     if (isSubscription && getIncomeFutureMonthsAhead(allocation) > 12) {
         const ahead = getIncomeFutureMonthsAhead(allocation);
         if (!confirm(`المبلغ ${fmtNum(amount)} ج.م يغطي حتى ${allocation.allocations[allocation.allocations.length - 1].month} (بعد ${ahead} شهرًا من الآن، أكثر من 12 شهرًا مقدمًا).\nهل أنت متأكد أنه ليس خطأ في المبلغ؟`)) {

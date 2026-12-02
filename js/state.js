@@ -1297,6 +1297,31 @@ function calculateSelectedMonthsAllocation(residentId, selectedMonths, amount, f
     };
 }
 
+/**
+ * تحذيرات الدفعة قبل الحفظ. مش منع: الزيادة بترحّل لشهر جاي، والمدير هو اللي يقرر.
+ * spillCents: قد إيه من المبلغ رايح على شهر تاني. duplicate: صف مطابق في آخر ١٠ دقايق.
+ */
+/**
+ * تحذير الدفعة المكررة فقط: نفس الشقة والشهر والمبلغ في آخر ١٠ دقايق.
+ * توزيع المبلغ على شهور عليها مستحقات هو السلوك الصح، ومفيش تحذير عليه —
+ * التحذير الوحيد التاني في المسار هو منع الحفظ لما جزء من المبلغ ما يتوزّعش (شوف handleIncomeSubmit).
+ */
+function getIncomePaymentWarning(residentId, month, amount) {
+    const amountCents = Math.round((Number(amount) || 0) * 100);
+    const windowStart = Date.now() - 10 * 60 * 1000;
+    const duplicate = (state.income || []).find(row => row.residentId === residentId && row.month === month
+        && Math.round((Number(row.amount) || 0) * 100) === amountCents
+        && Date.parse(row.date || '') >= windowStart) || null;
+    return { duplicate };
+}
+
+/** «قبل دقيقة» / «قبل دقيقتين» / «قبل ٥ دقايق» / «قبل ١٥ دقيقة». */
+function buildIncomeDuplicateWarningText(amount, monthLabel, minutes) {
+    const count = Math.max(1, Math.round(Number(minutes) || 0));
+    const ago = arabicCount(count, { zero: 'أقل من دقيقة', one: 'دقيقة', two: 'دقيقتين', few: 'دقايق', many: 'دقيقة' });
+    return `فيه دفعة ${fmtNum(amount)} على ${monthLabel} مسجلة قبل ${ago} — متأكد إنها مش تكرار؟`;
+}
+
 function calculateIncomeAllocationPreview(residentId, amount, selectedMonth, maxMonths = 120, policyOverride = '', selectedMonths = null) {
     if (Array.isArray(selectedMonths) && selectedMonths.length) {
         return calculateSelectedMonthsAllocation(residentId, selectedMonths, amount, 12);
