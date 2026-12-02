@@ -103,15 +103,24 @@ function ownerReportRecordedIds(report) {
 }
 
 /** ملاحظة الدفعة اللي بتتحفظ مع صف التحصيل: بتقول منين جاءت ومن إيه. */
+/**
+ * ملاحظة الدفعة اللي بتتحفظ مع صف التحصيل. **بتبدأ ببصمة البلاغ «بلاغ <id8>»**
+ * عشان فحص الدفعة المكررة يلاقيها مهما كان طول ملاحظة المالك: القص بياخد من
+ * آخر النص، فلو البصمة في الآخر كانت بتضيع مع ملاحظة طويلة.
+ * تنبيه: لو حد عدّل ملاحظة الدفعة يدويًا وشال البصمة، الحماية دي بتسقط.
+ */
 function ownerReportIncomeNote(report) {
-    const parts = ['قبول بلاغ دفعة المالك'];
+    const marker = ownerReportIncomeMarker(report);
+    const head = [marker, 'قبول بلاغ دفعة المالك'];
     const month = ownerReportMonthLabel(report);
-    if (month) parts.push('شهر ' + month);
+    if (month) head.push('شهر ' + month);
+    if (report?.photo_path) head.push('مع البلاغ صورة');
+    const prefix = head.join(' — ');
     const ownerNote = String(report?.note || '').trim();
-    if (ownerNote) parts.push('ملاحظة المالك: ' + ownerNote);
-    if (report?.photo_path) parts.push('مع البلاغ صورة');
-    parts.push('بلاغ ' + String(report?.id || '').slice(0, 8));
-    return parts.join(' — ').slice(0, 500);
+    const label = ' — ملاحظة المالك: ';
+    const room = 500 - prefix.length - label.length;
+    if (!ownerNote || room <= 0) return prefix.slice(0, 500);
+    return prefix + label + ownerNote.slice(0, room);
 }
 
 /**

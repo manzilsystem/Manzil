@@ -285,3 +285,27 @@ test('after a reload with the payment saved but the link failed, accept never re
     expect(after.income).toBe(1);
     expect(after.calls).toBe(1);
 });
+
+test('a 480-character owner note keeps the duplicate guard after a reload', async ({ page }) => {
+    const longNote = 'س'.repeat(480);
+    await seed(page, { reports: [report({ note: longNote })] });
+    await page.evaluate(() => { window.__rpcError = { message: 'amount_mismatch' }; });
+    await page.locator('#ownerReportsList .owner-report-card').first()
+        .locator('[data-action="acceptOwnerPaymentReport"]').click();
+    await expect(page.locator('#ownerReportsList .owner-report-card').first()
+        .locator('[data-action="retryOwnerReportLink"]')).toBeVisible();
+    const saved = await page.evaluate(() => state.income.map(row => ({ id: row.id, notes: row.notes, amount: row.amount, month: row.month, residentId: row.residentId })));
+    expect(saved).toHaveLength(1);
+    // دفعة الاشتراك بتاخد بادئة «دفعة موزعة ...» قبل الملاحظة، فالبصمة بتبقى بعدها بشوية ومش بتتقطع أبدًا.
+    expect(saved[0].notes).toContain('بلاغ a1b2c3d4');
+    expect(saved[0].notes.indexOf('بلاغ a1b2c3d4')).toBeLessThan(80);
+    // 500 للملاحظة اللي بنكتبها + بادئة الدفعة الموزعة اللي buildIncomePaymentRows بيضيفها.
+    expect(saved[0].notes.length).toBeLessThanOrEqual(600);
+
+    await seed(page, { reports: [report({ note: longNote })], income: saved });
+    const card = page.locator('#ownerReportsList .owner-report-card').first();
+    await expect(card.locator('[data-action="retryOwnerReportLink"]')).toBeVisible();
+    await card.locator('[data-action="acceptOwnerPaymentReport"]').click();
+    await expect.poll(() => page.evaluate(() => state.income.length)).toBe(1);
+    expect(await page.evaluate(() => window.__rpcCalls.length)).toBe(0);
+});

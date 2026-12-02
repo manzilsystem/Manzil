@@ -209,3 +209,15 @@ test('the queue is compact on phones and horizontal from tablet up', () => {
     assert.match(css, /\.owner-report-apt \{[^}]*overflow-wrap: anywhere/);
     assert.match(css, /\.owner-report-amount \{[^}]*white-space: nowrap/);
 });
+
+test('the report marker leads the payment note so a long owner note cannot cut it', () => {
+    const { fn } = loadOwnerReports();
+    const long = fn('ownerReportIncomeNote')({ ...PENDING_REPORT, note: 'س'.repeat(480) });
+    assert.ok(long.length <= 500, 'note stays inside the 500 limit');
+    assert.ok(long.startsWith('بلاغ a1b2c3d4'), 'the marker leads, so the duplicate guard can always find it');
+    assert.match(long, /ملاحظة المالك: سس/);
+
+    const short = fn('ownerReportIncomeNote')(PENDING_REPORT);
+    assert.ok(short.startsWith('بلاغ a1b2c3d4'));
+    assert.match(short, /تحويل بنكي/);
+});
