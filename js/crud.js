@@ -2478,7 +2478,7 @@ function renderIncomeMonthsGrid(resident) {
         // Earlier subscription payments count too.
         const paid = getMonthlyDuePaidAmount(resident.id, month);
         return `<label class="income-month-row flex items-start gap-2 rounded-xl border px-2.5 py-2 text-xs ${info.disabled ? 'border-slate-800/60 opacity-60' : 'border-slate-700/60'}">
-            <input type="checkbox" data-income-month="${crudHtmlEscape(month)}" ${checked ? 'checked' : ''} ${info.disabled ? 'disabled' : ''} data-on="change" data-action="handleIncomeMonthToggle" data-pass="element" aria-label="${crudHtmlEscape(`${month} ${info.status}`)}" class="mt-0.5 h-4 w-4 accent-emerald-500">
+            <input type="checkbox" data-income-month="${crudHtmlEscape(month)}" ${checked ? 'checked' : ''} ${info.disabled ? 'disabled' : ''} data-on="change" data-action="handleIncomeMonthToggle" data-pass="element" aria-label="${crudHtmlEscape(`${displayMonth(month)} ${info.status}`)}" class="mt-0.5 h-4 w-4 accent-emerald-500">
             <span class="flex-1 min-w-0">
                 <span class="font-bold">${crudHtmlEscape(displayMonth(month))}</span>
                 <span class="mx-1 rounded-full border px-1.5 py-0.5 text-xs ${badgeClass}">${info.status}</span>
@@ -3181,7 +3181,7 @@ async function submitIncomePayment(input, options = {}) {
         const minutesAgo = Math.max(1, Math.round((Date.now() - Date.parse(duplicatePayment.date)) / 60000));
         const duplicateText = typeof buildIncomeDuplicateWarningText === 'function'
             ? buildIncomeDuplicateWarningText(amount, month, minutesAgo)
-            : `فيه دفعة ${fmtNum(amount)} على ${month} مسجلة قبل ${minutesAgo} دقيقة — متأكد إنها مش تكرار؟`;
+            : `فيه دفعة ${fmtNum(amount)} على ${displayMonth(month)} مسجلة قبل ${minutesAgo} دقيقة — متأكد إنها مش تكرار؟`;
         if (!confirm(duplicateText)) {
             showIncomeFieldError('incomeAmount', 'راجع المبلغ المدفوع.', 2);
             return;

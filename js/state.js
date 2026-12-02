@@ -542,6 +542,12 @@ function formatApartmentLabel(value) {
     return /^شقة(?:\s|$)/.test(raw) ? raw : `شقة ${raw}`;
 }
 
+/** The same label on screen, where every displayed number uses Arabic-Indic digits. Receipts and
+    stored records keep formatApartmentLabel and stay Latin. */
+function formatApartmentLabelArabic(value) {
+    return toArabicDigits(formatApartmentLabel(value));
+}
+
 function stripIncomeBatchNote(notes) {
     const text = String(notes || '').trim();
     const match = text.match(/^دفعة موزعة\s+[A-Z0-9]+\s+\(\d+\/\d+\)(?:\s*·\s*([\s\S]*))?$/i);
@@ -1589,11 +1595,11 @@ function getIncomeCollectionMonthLabels(resident, futureMonths = 12, includeMont
 function getIncomeMonthOptionLabel(resident, month) {
     if (!resident || !month) return month || '';
     const outstanding = getMonthOutstanding(resident, month);
-    if (outstanding <= 0) return `${month} · مسدد`;
+    if (outstanding <= 0) return `${displayMonth(month)} · مسدد`;
     const key = monthLabelToKey(month);
     const currentKey = monthLabelToKey(getCurrentMonth());
     const overdue = isSubscriptionMonthOverdue(month) || Boolean(key && currentKey && key < currentKey);
-    return `${month} · ${overdue ? 'متأخر' : 'مستحق'} ${fmtNum(outstanding)} ج.م`;
+    return `${displayMonth(month)} · ${overdue ? 'متأخر' : 'مستحق'} ${fmtNum(outstanding)} ج.م`;
 }
 
 function getResidentCollectionSummary(resident) {

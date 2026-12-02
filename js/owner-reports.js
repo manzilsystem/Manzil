@@ -346,7 +346,7 @@ async function acceptOwnerPaymentReport(reportId) {
         if (!fits) {
             // تحذير وتأكيد، مش منع: المبلغ مش مطابق لاشتراك الشهر، والقرار للمدير.
             const asOther = confirm(
-                `مبلغ البلاغ ${fmtNum(report.amount)} ج.م مش مطابق لاشتراك ${month} بالظبط.\n`
+                `مبلغ البلاغ ${fmtNum(report.amount)} ج.م مش مطابق لاشتراك ${displayMonth(month)} بالظبط.\n`
                 + 'أسجله كدفعة «أخرى» بنفس المبلغ وأقبل البلاغ؟'
             );
             if (!asOther) {

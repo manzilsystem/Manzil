@@ -3980,7 +3980,7 @@ function buildAssistantOwnerBillAnswer(period, now = appNow()) {
     html += snapshot.outstanding <= 0 && snapshot.debt.totalDebt <= 0
         ? assistantNote('حسابك تمام — مفيش حاجة عليك دلوقتي.')
         : assistantNote('الأرقام دي من سجل العمارة لشقتك أنت؛ لو دفعة مش ظاهرة كلم مدير العمارة.');
-    return { id: 'my_bill', title: `حسابك · ${month}`, html };
+    return { id: 'my_bill', title: `حسابك · ${displayMonth(month)}`, html };
 }
 
 function buildAssistantOwnerReceiptsAnswer(period, now = appNow()) {
@@ -4045,7 +4045,7 @@ function buildAssistantOwnerDueAnswer(now = appNow()) {
         html += assistantRow('متأخرات سابقة', assistantMoney(snapshot.debt.totalDebt), 'bad');
         html += assistantNote(`عليك ${assistantMonthsCount(snapshot.debt.count)} متأخر، والمدير يقدر يوضحلك التسويات المتاحة.`);
     }
-    return { id: 'my_due_date', title: `ميعاد الدفع · ${month}`, html };
+    return { id: 'my_due_date', title: `ميعاد الدفع · ${displayMonth(month)}`, html };
 }
 
 function buildAssistantOwnerPaymentMethodsAnswer() {

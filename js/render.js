@@ -199,7 +199,7 @@ function getArrearsChart(report) {
             { label: 'الشقق المتأخرة', text: fmtNum(report.overdueResidents) },
             {
                 label: 'أعلى شقة مديونية',
-                text: top ? 'شقة ' + String(top.resident.apartmentNumber || '—') : '—',
+                text: top ? 'شقة ' + toArabicDigits(String(top.resident.apartmentNumber || '—')) : '—',
                 note: top ? fmtNum(top.totalDebt) + ' ج.م' : ''
             },
             { label: '4+ أشهر', text: fmtNum(report.buckets['4 أشهر فأكثر']), tone: 'amber' }
@@ -217,7 +217,7 @@ async function drawArrearsChart(report) {
         canvas.setAttribute('role', 'img');
         canvas.setAttribute('aria-label', 'مخطط أعلى الشقق مديونية؛ البيانات نفسها متاحة في الجدول.');
     }
-    await renderBarValues('arrearsChart', chart.rows.map(row => 'شقة ' + String(row.resident.apartmentNumber || '—')),
+    await renderBarValues('arrearsChart', chart.rows.map(row => 'شقة ' + toArabicDigits(String(row.resident.apartmentNumber || '—'))),
         chart.rows.map(row => row.totalDebt), arrearsChartColor('rose'), 'المديونية',
         { horizontal: true, maintainAspectRatio: false });
 }
@@ -255,14 +255,14 @@ function renderArrearsReport() {
     const arrearsChart = getArrearsChart(report);
     const duration = days => days ? esc(formatOverdueDuration(days)) : '—';
     const summaryRows = report.residents.map(item => [
-        '<span class="cell-main">' + 'شقة ' + esc(item.resident.apartmentNumber || '—') + '</span><small class="cell-sub">' + esc(item.resident.name) + '</small>',
+        '<span class="cell-main">' + 'شقة ' + esc(toArabicDigits(item.resident.apartmentNumber || '—')) + '</span><small class="cell-sub">' + esc(item.resident.name) + '</small>',
         esc(item.bucket),
         '<span class="cell-main">' + arabicCount(item.count, ARREARS_MONTH_FORMS) + '</span>' +
             '<small class="cell-sub">' + (item.daysOverdue ? 'من ' + esc(formatOverdueDuration(item.daysOverdue)) : '') + '</small>',
         money(item.totalDebt)
     ]);
     const detailRows = report.residents.flatMap(item => item.unpaidMonths.map(month => [
-        'شقة ' + esc(item.resident.apartmentNumber || '—') + ' · ' + esc(item.resident.name),
+        'شقة ' + esc(toArabicDigits(item.resident.apartmentNumber || '—')) + ' · ' + esc(item.resident.name),
         esc(displayMonth(month.month)) + (month.priorBalance > 0 ? ' · منها تسوية رصيد سابق ' + fmtNum(month.priorBalance) + ' ج.م' : ''), duration(month.daysOverdue), money(month.amount)
     ]));
     c.innerHTML = [
@@ -318,7 +318,7 @@ function populateSelects() {
         const options = state.residents
             .slice()
             .sort((a, b) => String(a.apartmentNumber || '').localeCompare(String(b.apartmentNumber || ''), 'ar', { numeric: true }))
-            .map(r => `<option value="${esc(r.id)}">${esc(formatApartmentLabel(r.apartmentNumber))} · ${esc(r.name)}</option>`)
+            .map(r => `<option value="${esc(r.id)}">${esc(formatApartmentLabelArabic(r.apartmentNumber))} · ${esc(r.name)}</option>`)
             .join('');
         rs.innerHTML = '<option value="">اختر الشقة</option>' + options;
         rs.value = state.residents.some(r => r.id === v) ? v : '';
@@ -590,7 +590,7 @@ function renderIncomeListRow(i, resident, rowIndexLabel = '') {
                 <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center text-xs font-bold shrink-0">${esc(toArabicDigits(resident?.apartmentNumber || '?'))}</div>
                 <div class="min-w-0">
                     <p class="text-xs font-bold truncate">${esc(resident?.name || 'محذوف')}</p>
-                    <p class="text-xs text-slate-500 income-entry-meta">${esc(formatApartmentLabel(resident?.apartmentNumber))} • ${esc(displayMonth(i.month || ''))} • ${formatDate(i.date)} • ${esc(getIncomePaymentMethodLabel(i.paymentMethod))}</p>
+                    <p class="text-xs text-slate-500 income-entry-meta">${esc(formatApartmentLabelArabic(resident?.apartmentNumber))} • ${esc(displayMonth(i.month || ''))} • ${formatDate(i.date)} • ${esc(getIncomePaymentMethodLabel(i.paymentMethod))}</p>
                     <span class="cash-account-tag mt-1">${esc(renderPurposeLabel(i.purposeCode))}</span>
                     <span class="cash-account-tag mt-1"><i class="fa-solid fa-vault" aria-hidden="true"></i>${esc(renderCashAccountLabel(i.cashAccountCode))}</span>
                     ${displayNotes ? `<p class="mt-1 text-xs text-slate-400 income-note"><i class="fa-solid fa-note-sticky ml-1" aria-hidden="true"></i>${esc(displayNotes)}</p>` : ''}
