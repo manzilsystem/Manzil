@@ -2763,6 +2763,18 @@ function validateIncomeWizardStep(step) {
         if (purpose !== 'subscription' && !value('incomeMonth')) {
             showIncomeFieldError('incomeMonth', 'اختر شهر تسجيل التحصيل.', 2); return false;
         }
+        // A refused amount (past numeric(12,2) or a third decimal) stops here with the inline note,
+        // not three steps later as a failed distribution.
+        if (typeof exceedsMoneyCeiling === 'function') {
+            const panel = document.getElementById('incomeWizardStep2');
+            const fields = panel ? Array.from(panel.querySelectorAll('input[data-number-field][step="0.01"]')) : [];
+            const refused = fields.find(field => /** @type {HTMLInputElement} */ (field).value !== '' && (exceedsMoneyCeiling(/** @type {HTMLInputElement} */ (field).value) || exceedsTwoDecimals(/** @type {HTMLInputElement} */ (field).value)));
+            if (refused) {
+                refreshNumberFieldValidity(/** @type {HTMLInputElement} */ (refused));
+                /** @type {HTMLInputElement} */ (refused).focus();
+                return false;
+            }
+        }
         if (!Number.isFinite(amount) || amount <= 0) { showIncomeFieldError('incomeAmount', 'أدخل المبلغ المدفوع (أكبر من صفر).', 2); return false; }
         const validation = validateIncomeExtraLines(getIncomeExtraLines());
         if (!validation.valid) { toast(validation.message, 'error'); return false; }

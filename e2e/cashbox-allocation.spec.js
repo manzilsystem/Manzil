@@ -273,3 +273,21 @@ test('cashbox monthly summary separates collections, spending and internal trans
     });
     expect(developmentNet).toBe(14000);
 });
+
+// A refused amount stops the wizard at step 2 with the inline note; it never reaches step 3.
+test('the collection wizard does not leave step 2 with an amount past the ceiling', async ({ page }) => {
+    await seedManagerSession(page);
+    await page.evaluate(() => openNewIncomeModal());
+    await page.locator('#incomeResident').selectOption('r1');
+    await page.locator('#incomePurpose').selectOption('development');
+    await advanceIncomeStep(page, 2);
+    await page.locator('#incomeAmount').fill('10000000000');
+    await page.locator('#incomeWizardNext').click();
+    await expect(page.locator('#incomeWizardStep2')).toBeVisible();
+    await expect(page.locator('#incomeWizardStep3')).toBeHidden();
+    await expect(page.locator('#incomeAmount-inline-error')).toHaveText('المبلغ كبير جدًا: الحد الأقصى ٩٬٩٩٩٬٩٩٩٬٩٩٩٫٩٩ ج.م.');
+    await expect(page.locator('#incomeAmount')).toBeFocused();
+    await page.locator('#incomeAmount').fill('100');
+    await expect(page.locator('#incomeAmount-inline-error')).toHaveCount(0);
+    await advanceIncomeStep(page, 3);
+});
