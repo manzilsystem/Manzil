@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=a6ea0616ad">
-    <link rel="stylesheet" href="css/style.css?v=fb0943bf49">
+    <link rel="stylesheet" href="css/style.css?v=9d7fd7b2a4">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -205,7 +205,7 @@
                     <div class="manager-notifications-menu app-card border hidden" id="managerNotificationsMenu" role="group" aria-label="إشعارات المدير"></div>
                 </div>
                 <button id="signupAdminBtn" type="button" data-on="click" data-action="openSignupRequests" aria-label="طلبات التسجيل" class="app-card border p-2.5 rounded-xl text-xs transition hidden" title="طلبات التسجيل"><i class="fa-solid fa-user-clock text-sm"></i></button>
-                <button id="quickThemeBtn" type="button" data-on="click" data-action="toggleQuickTheme" aria-label="التبديل إلى الوضع النهاري" title="التبديل إلى الوضع النهاري" data-mode="dark" class="quick-theme-btn app-card border p-2.5 rounded-xl text-xs transition"><i id="quickThemeIcon" class="fa-solid fa-sun text-sm" aria-hidden="true"></i></button>
+                <button id="quickThemeBtn" type="button" data-on="click" data-action="toggleQuickTheme" aria-label="التبديل إلى الوضع النهاري" title="التبديل إلى الوضع النهاري" data-mode="dark" class="quick-theme-btn app-card border p-2.5 rounded-xl text-xs transition"><span id="quickThemeIcon" class="quick-theme-icon is-moon" aria-hidden="true"><svg class="quick-theme-sun" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.4v2.5M12 19.1v2.5M2.4 12h2.5M19.1 12h2.5M5.2 5.2l1.8 1.8M17 17l1.8 1.8M18.8 5.2 17 7M7 17l-1.8 1.8"/></svg><svg class="quick-theme-moon" viewBox="0 0 24 24" focusable="false"><path d="M20.4 14.7A8.7 8.7 0 0 1 9.3 3.6a8.7 8.7 0 1 0 11.1 11.1Z"/></svg></span></button>
                 <button data-on="click" data-action="openSettingsModal" aria-label="فتح الإعدادات" class="app-card border p-2.5 rounded-xl text-xs transition" title="الإعدادات"><i class="fa-solid fa-gear text-sm"></i></button>
                 <button id="accessSwitchBtn" data-on="click" data-action="lockCurrentSession" aria-label="تبديل المستخدم أو قفل التطبيق" class="app-card border p-2.5 rounded-xl text-xs transition hidden" title="خروج / تبديل المستخدم"><i class="fa-solid fa-right-from-bracket text-sm"></i></button>
             </div>
@@ -1585,6 +1585,10 @@
         <button data-on="click" data-action="switchTab" data-args='["cashbox"]' id="btn-cashbox" class="tab-btn flex flex-col items-center gap-1 text-slate-400 transition"><i class="fa-solid fa-vault text-lg"></i><span class="text-[10px] font-semibold">الخزنة</span></button>
         <button data-on="click" data-action="switchTab" data-args='["residents"]' id="btn-residents" class="tab-btn flex flex-col items-center gap-1 text-slate-400 transition"><i class="fa-solid fa-users text-lg"></i><span class="text-[10px] font-semibold">الشقق</span></button>
         <button data-on="click" data-action="switchTab" data-args='["reports"]' id="btn-reports" class="tab-btn flex flex-col items-center gap-1 text-slate-400 transition"><i class="fa-solid fa-file-invoice text-lg"></i><span class="text-[10px] font-semibold">التقارير</span></button>
+        <button type="button" id="railAssistantBtn" class="rail-assistant-btn" data-on="click" data-action="openAssistantModal" aria-label="اسأل عم عبده البواب" title="اسأل عم عبده البواب">
+            <img src="icons/assistant-abbah.webp?v=e5776ac0e6" alt="" width="26" height="30" decoding="async">
+            <span>اسأل عم عبده</span>
+        </button>
     </nav>
 
     <!-- Assistant launcher — a full-body doorman that stays on screen: it greets before the first click, breathes while idle, waves on hover, glows while talking and compacts while scrolling down -->
@@ -3012,8 +3016,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-c17468daf5" defer></script>
-    <script src="js/state.js?v=2aec133591" defer></script>
+    <script src="js/telemetry.js?v=manzil-4a8fdb21b9" defer></script>
+    <script src="js/state.js?v=121184cbab" defer></script>
     <script src="js/access.js?v=78a66732d6" defer></script>
     <script src="js/render.js?v=20d467f860" defer></script>
     <script src="js/crud.js?v=2c3c1ae8bc" defer></script>

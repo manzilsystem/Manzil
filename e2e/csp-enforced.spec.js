@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, openAssistant } = require('./helpers');
 
 // Stage 3: script-src is enforced with no 'unsafe-inline'. This spec loads the real shell with the real policy
 // and records every securitypolicyviolation the browser fires while the app boots and the dispatcher runs.
@@ -47,7 +47,7 @@ test('the app boots and dispatches with script-src enforced and no inline allowa
     }
 
     // The two heavy modals, opened and closed through their controls.
-    await page.locator('#assistantFab').click();
+    await openAssistant(page);
     await expect(page.locator('#assistantModal')).toBeVisible();
     await page.locator('#assistantLog').waitFor();
     await page.evaluate(() => { closeModal('assistantModal'); });

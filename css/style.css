@@ -163,6 +163,10 @@
        that switches to dark ink. Theme-invariant and matching the literals. */
     --accent-surface-ink: #fff;
     --accent-surface-ink-sand: #211b16;
+    /* The mode button's two icons. Kept as tokens so the colour system can retune them without
+       touching the rule, and deliberately unlike the gear: warm amber sun, cool slate moon. */
+    --mode-icon-sun: #e6a23c;
+    --mode-icon-moon: #8fa3c8;
     /* Fallback preview accent for an owner swatch without a theme variant. */
     --owner-swatch-fallback-accent: #6366f1;
     /* Canonical per-theme accent tokens — the single source for the accent color
@@ -397,6 +401,13 @@
    Beats the utility classes (text-amber-400 / text-indigo-300) set by
    updateQuickThemeButton without touching them. */
 header .quick-theme-btn i[class] { color: inherit; }
+.quick-theme-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; }
+.quick-theme-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.quick-theme-icon .quick-theme-moon { display: none; }
+.quick-theme-icon.is-moon .quick-theme-sun { display: none; }
+.quick-theme-icon.is-moon .quick-theme-moon { display: block; }
+.quick-theme-btn[data-mode="light"] .quick-theme-icon { color: var(--mode-icon-sun); }
+.quick-theme-btn[data-mode="dark"] .quick-theme-icon { color: var(--mode-icon-moon); }
 
 /* Per-theme token values are defined once in the canonical block for each theme
    in the "Settings workspace and theme system" section further below. The
@@ -1319,11 +1330,12 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     /* Many header buttons (notifications, requests, theme, settings, exit): the brand keeps a floor width and the button row drops to its own line instead of overflowing the screen */
     header .container { flex-wrap: wrap; row-gap: var(--space-50); }
     header .container > div:first-child { min-width: 0; flex: 1 1 9rem; }
-    /* The wrapped icon row reads as a strip belonging to the header card:
-       full width, hairline separator, evenly spread comfortable targets */
-    header .container > div:last-child { flex: 1 1 100%; margin-inline-start: var(--space-none); border-top: 1px solid var(--border-color); padding-top: var(--space-50); gap: var(--space-50); }
-    header .container > div:last-child > * { flex: 1 1 0; }
-    header .container > div:last-child > * > button, header .container > div:last-child > button { width: 100%; }
+    /* Header buttons keep their real 44px size. Stretching them made two 174x49 empty slabs and a
+       mostly empty strip that cost every screen ~60px of scroll. The row now stays on the brand's
+       line and only wraps when the buttons genuinely do not fit. */
+    header .container > div:last-child { flex: 0 1 auto; margin-inline-start: auto; gap: var(--space-25); }
+    header .container > div:last-child > * { flex: 0 0 auto; }
+    header .container > div:last-child > * > button, header .container > div:last-child > button { width: 44px; min-width: 44px; height: 44px; }
     nav[aria-label="التنقل الرئيسي"] {
         padding-top: var(--space-65);
         padding-bottom: calc(var(--space-75) + env(safe-area-inset-bottom));
@@ -5865,7 +5877,10 @@ body.owner-mode .owner-theme-control {
     body nav[aria-label="التنقل الرئيسي"] .tab-btn i { width: 1.5rem; text-align: center; }
     body nav[aria-label="التنقل الرئيسي"] .tab-btn.active { background: color-mix(in srgb, var(--accent-color) 18%, transparent); }
     /* The doorman lives at the foot of the side navigation: never over content */
-    body:not(.owner-mode) .assistant-fab { inset-inline-start: auto; right: calc((var(--rail-width) - 6.4rem) / 2); bottom: calc(1.6rem + env(safe-area-inset-bottom, 0px)); opacity: var(--opacity-100); }
+    /* The doorman used to sit on the rail's bottom edge, over the footer and the last card. On
+       desktop the rail now carries a named entry point and the floating figure stays off the page. */
+    body:not(.owner-mode) .assistant-fab { display: none; }
+    body nav[aria-label="التنقل الرئيسي"] .rail-assistant-btn { display: flex; }
     body main#printableArea { padding-bottom: var(--space-300); }
 }
 /* Draggable avatar: user-placed position wins over the default corner */
@@ -6213,3 +6228,9 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .dashboard-progress-fill { background: var(--state-danger); }
 .dashboard-progress-fill[data-tone="success"] { background: var(--state-success); }
 .dashboard-progress-fill[data-tone="warning"] { background: var(--state-warning); }
+
+/* Rail-only assistant entry point: the floating doorman is a phone and tablet affordance, so on
+   desktop he lives in the navigation instead of over the page. */
+.rail-assistant-btn { display: none; align-items: center; gap: var(--space-55); width: 100%; padding: var(--space-50) var(--space-65); border-radius: var(--radius-85); border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-main); font-size: var(--font-90); font-weight: var(--weight-700); }
+.rail-assistant-btn:hover, .rail-assistant-btn:focus-visible { border-color: var(--accent-color); color: var(--accent-color); }
+.rail-assistant-btn img { width: 1.6rem; height: 1.9rem; object-fit: contain; object-position: bottom center; }

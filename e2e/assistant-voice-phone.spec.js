@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, openAssistant } = require('./helpers');
 
 async function openAssistant(page) {
     await loadShell(page);
@@ -16,7 +16,7 @@ async function openAssistant(page) {
         state.adjustments = [];
         renderAll();
     });
-    await page.locator('#assistantFab').click();
+    await openAssistant(page);
     await expect(page.locator('#assistantModal')).toBeVisible();
     await expect(page.locator('#assistantLog')).toContainText('عم عبده البواب');
 }

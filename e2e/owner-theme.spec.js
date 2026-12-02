@@ -36,13 +36,13 @@ test('owners get the sun/moon button and it flips day and night and saves per ac
     await expect(page.locator('#ownerThemeBtn')).toHaveCount(0);
     await expect(button).toHaveAttribute('data-mode', 'dark');
     await expect(button).toHaveAttribute('aria-label', 'التبديل إلى الوضع النهاري');
-    await expect(page.locator('#quickThemeIcon')).toHaveClass(/fa-sun/);
+    await expect(page.locator('#quickThemeIcon')).toHaveClass(/is-moon/);
     await expect(page.locator('header #quickThemeBtn')).toHaveCount(1);
 
     await button.click();
     await expect(page.locator('body')).toHaveAttribute('data-theme', 'light');
     await expect(button).toHaveAttribute('data-mode', 'light');
-    await expect(page.locator('#quickThemeIcon')).toHaveClass(/fa-moon/);
+    await expect(page.locator('#quickThemeIcon')).toHaveClass(/is-sun/);
     await button.click();
     await expect(page.locator('body')).toHaveAttribute('data-theme', 'dark');
     expect(await page.evaluate(() => window.__ownerThemeCalls)).toEqual(['light', 'dark']);
