@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell, openAssistant } = require('./helpers');
+const { loadShell } = require('./helpers');
 
 async function openAssistant(page) {
     await loadShell(page);
