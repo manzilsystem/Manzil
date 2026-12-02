@@ -80,6 +80,28 @@ function ownerReportMethodLabel(report) {
         : '';
 }
 
+/** بصمة البلاغ في ملاحظة الدفعة: أول ٨ حروف من المعرّف. */
+function ownerReportIncomeMarker(report) {
+    return 'بلاغ ' + String(report?.id || '').slice(0, 8);
+}
+
+/**
+ * الدفعة اللي اتسجلت قبل كده لنفس البلاغ. المصدر الحقيقي `state.income`
+ * (ملاحظة الدفعة فيها «بلاغ <id8>»)، مش الذاكرة: اللي في الذاكرة بيضيع مع أي
+ * reload، والاعتماد عليه لوحده كان بيسمح بتسجيل دفعة تانية لنفس البلاغ.
+ */
+function ownerReportRecordedIds(report) {
+    const key = String(report?.id || '');
+    const known = ownerReportsRecorded.get(key) || [];
+    if (known.length) return known;
+    const marker = ownerReportIncomeMarker(report);
+    const ids = (Array.isArray(state.income) ? state.income : [])
+        .filter(row => String(row?.notes || '').includes(marker))
+        .map(row => String(row.id));
+    if (ids.length) ownerReportsRecorded.set(key, ids);
+    return ids;
+}
+
 /** ملاحظة الدفعة اللي بتتحفظ مع صف التحصيل: بتقول منين جاءت ومن إيه. */
 function ownerReportIncomeNote(report) {
     const parts = ['قبول بلاغ دفعة المالك'];
@@ -119,7 +141,7 @@ function ownerReportCardHtml(report) {
     const status = String(report?.status || 'pending');
     const tone = OWNER_REPORT_STATUS_TONES[status] || 'amber';
     const links = ownerReportsLinks.get(report.id) || [];
-    const recorded = ownerReportsRecorded.get(report.id) || [];
+    const recorded = ownerReportRecordedIds(report);
     const pending = status === 'pending';
     const args = esc(JSON.stringify([String(report.id)]));
     const month = ownerReportMonthLabel(report);
@@ -277,6 +299,13 @@ async function acceptOwnerPaymentReport(reportId) {
         toast('الشقة مش في القائمة الحالية؛ حدّث البيانات وجرّب تاني.', 'error');
         return;
     }
+    // دفعة اتسجلت قبل كده لنفس البلاغ (مثلًا reload بعد الحفظ وقبل نجاح الربط):
+    // ممنوع تسجيل دفعة تانية — إعادة ربط بس.
+    if (ownerReportRecordedIds(report).length) {
+        toast('الدفعة اتسجلت قبل كده — اضغط «إعادة الربط» بدل تسجيل دفعة تانية.', 'info');
+        renderOwnerReportsQueue();
+        return;
+    }
     const month = ownerReportMonthLabel(report);
     let purpose = month ? 'subscription' : 'other';
     if (purpose === 'subscription') {
@@ -325,7 +354,7 @@ async function acceptOwnerPaymentReport(reportId) {
 /** إعادة الربط فقط: مابتسجلش دفعة تانية، بتستخدم صفوف الدفعة اللي اتسجلت قبل كده. */
 async function retryOwnerReportLink(reportId) {
     if (!requireManager() || ownerReportsBusy) return;
-    const incomeIds = ownerReportsRecorded.get(reportId) || [];
+    const incomeIds = ownerReportRecordedIds(ownerReportsCache.find(item => item.id === reportId) || { id: reportId });
     if (!incomeIds.length) { toast('مفيش دفعة مسجلة محفوظة للربط.', 'error'); return; }
     ownerReportsBusy = true;
     ownerReportSetBusy(reportId, true);

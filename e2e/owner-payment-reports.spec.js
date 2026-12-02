@@ -68,7 +68,7 @@ async function seed(page, options = {}) {
         state.startingBalance = 500;
         state.paymentAllocationPolicy = 'oldest_first';
         state.residents = seedOptions.residents;
-        state.income = [];
+        state.income = seedOptions.income || [];
         state.expenses = [];
         state.notices = [];
         state.auditLogs = [];
@@ -259,4 +259,29 @@ test('the manager notification for an owner payment report opens the arrears rep
     await expect(page.locator('#tab-reports')).toBeVisible();
     await expect(page.locator('#arrearsPanel')).toBeVisible();
     await expect(page.locator('#ownerReportsList .owner-report-card')).toHaveCount(1);
+});
+
+test('after a reload with the payment saved but the link failed, accept never records a second payment', async ({ page }) => {
+    await seed(page, { reports: [report()] });
+    await page.evaluate(() => { window.__rpcError = { message: 'amount_mismatch' }; });
+    await page.locator('#ownerReportsList .owner-report-card').first()
+        .locator('[data-action="acceptOwnerPaymentReport"]').click();
+    await expect(page.locator('#ownerReportsList .owner-report-card').first()
+        .locator('[data-action="retryOwnerReportLink"]')).toBeVisible();
+    const saved = await page.evaluate(() => state.income.map(row => ({ id: row.id, notes: row.notes, amount: row.amount, month: row.month, residentId: row.residentId })));
+    expect(saved).toHaveLength(1);
+
+    // إعادة تحميل حقيقية: الذاكرة بتضيع، وصف الدفعة بيفضل في الداتا.
+    await seed(page, { reports: [report()], income: saved });
+    const card = page.locator('#ownerReportsList .owner-report-card').first();
+    await expect(card.locator('[data-action="retryOwnerReportLink"]')).toBeVisible();
+    await card.locator('[data-action="acceptOwnerPaymentReport"]').click();
+    await expect.poll(() => page.evaluate(() => state.income.length)).toBe(1);
+    expect(await page.evaluate(() => window.__rpcCalls.length)).toBe(0);
+
+    await card.locator('[data-action="retryOwnerReportLink"]').click();
+    await expect(page.locator('#ownerReportsList .owner-report-card').first()).toContainText('مقبول');
+    const after = await page.evaluate(() => ({ income: state.income.length, calls: window.__rpcCalls.length }));
+    expect(after.income).toBe(1);
+    expect(after.calls).toBe(1);
 });
