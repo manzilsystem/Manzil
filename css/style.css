@@ -5091,7 +5091,9 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
 @media (min-width: 561px) and (max-width: 1023px) {
     .assistant-fab { inset-inline-start: auto; inset-inline-end: .5rem; bottom: calc(6.2rem + env(safe-area-inset-bottom, 0px)); transform: scale(.72); }
     .assistant-fab.is-compact { transform: scale(.6); }
-    .assistant-fab-greeting { max-width: min(11rem, 34vw); }
+    /* لا يوجد مكان فاضي جنب الشخصية على التابلت: الفقاعة كانت بتقع فوق آخر كارت
+       وتغطي سهمه، فبتختفي هنا زي الموبايل. */
+    .assistant-fab-greeting { display: none; }
     #printableArea { padding-bottom: calc(var(--space-600) + var(--space-100)); }
 }
 @media (prefers-reduced-motion: reduce) {
