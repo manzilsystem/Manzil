@@ -143,7 +143,7 @@ function loadExtended() {
             buildApartmentPerformanceReport, generateApartmentsReport, getSelectedApartmentsSnapshot,
             invalidateApartmentsPreview, apartmentsCsvRows, renderApartmentsHtml, renderApartmentsPdfHtml,
             printApartmentsReport, exportApartmentsCsv, exportApartmentsExcel, exportApartmentsPdf,
-            populateExtendedReportFilters, initExtendedReportsUI, formatDateIso, masterShortDate
+            populateExtendedReportFilters, initExtendedReportsUI, formatDateIso, masterExportDate
         })`,
         sandbox,
         { filename: 'reports-extended.test.cjs' }
@@ -232,20 +232,24 @@ test('master report lists every payment and expense and their totals match the h
 });
 
 test('master report CSV and Excel dates equal the Cairo day shown on screen at both midnight edges', () => {
-    const { api, state } = loadExtended();
+    const { api, sandbox, state } = loadExtended();
     const arabicToLatin = text => String(text).replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
     state.income.push(
         { id: 'edge1', residentId: 'r1', month: 'يناير 2024', amount: 10, purposeCode: 'other', cashAccountCode: 'main', date: '2026-11-03T23:00:00.000Z' },
         { id: 'edge2', residentId: 'r1', month: 'يناير 2024', amount: 10, purposeCode: 'other', cashAccountCode: 'main', date: '2026-11-04T21:59:00.000Z' }
     );
+    // The app's real formatDate (Cairo day, Arabic month name), the same text the resident statement exports.
+    sandbox.formatDate = iso => new Date(iso).toLocaleDateString('ar-EG', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'short', day: 'numeric' });
     const report = api.buildCashFlowReport('يناير 2024', 'فبراير 2024');
     const csv = api.cashFlowCsvRows(report);
-    [['2026-11-03T23:00:00.000Z', '2026-11-04', '4/11'], ['2026-11-04T21:59:00.000Z', '2026-11-04', '4/11']].forEach(([iso, day, screen]) => {
-        assert.equal(api.formatDateIso(iso), day, 'CSV day for ' + iso);
-        assert.equal(arabicToLatin(api.masterShortDate(iso)).replace(/\u200f/g, ''), screen, 'screen day for ' + iso);
+    const expected = sandbox.formatDate('2026-11-04T00:00:00+02:00');
+    ['2026-11-03T23:00:00.000Z', '2026-11-04T21:59:00.000Z'].forEach(iso => {
+        assert.equal(sandbox.formatDate(iso), expected, 'Cairo day for ' + iso);
+        assert.equal(arabicToLatin(api.masterExportDate(iso)).replace(/\u200f/g, ''), arabicToLatin(expected).replace(/\u200f/g, ''), 'screen and export text for ' + iso);
     });
-    const csvDates = csv.filter(row => row.length === 7 && /^\d{4}-\d{2}-\d{2}$/.test(row[0])).map(row => row[0]);
-    assert.ok(csvDates.filter(date => date === '2026-11-04').length >= 2, 'both edge payments land on 2026-11-04 in the CSV');
+    const csvDates = csv.filter(row => row.length === 7 && row[0] === expected).map(row => row[0]);
+    assert.ok(csvDates.length >= 2, 'both edge payments land on the same Cairo day in the CSV');
+    assert.ok(!csv.some(row => row.length === 7 && /^\d{4}-\d{2}-\d{2}/.test(String(row[0]))), 'no raw ISO date in the payments section');
 });
 
 test('master report cashbox filter changes the rows and the totals together', () => {
@@ -416,4 +420,24 @@ test('apartments CSV prints the last payment like the screen and a dash when non
     assert.ok(rows.slice(1).some(row => row[col] && row[col] !== '—' || row[col] === '—'));
     assert.ok(!rows.slice(1).filter(row => row.length === header.length && row[0] !== 'الإجمالي').some(row => row[col] === ''), 'empty cell exported as dash');
     assert.ok(report);
+});
+
+test('master report payments and expenses tables have their own dated column, not a date glued to the name', () => {
+    const { api } = loadExtended();
+    api.generateCashFlowReport();
+    const report = api.getSelectedCashFlowSnapshot();
+    const html = api.renderCashFlowHtml(report);
+    const blocks = ['منين دفع وكام؟', 'اتصرف إيه وكام'].map(title => {
+        const start = html.indexOf(title);
+        assert.ok(start >= 0, title);
+        const table = html.slice(start, html.indexOf('</table>', start));
+        return { title, table, heads: [...table.matchAll(/<th(?:\s[^>]*)?>(.*?)<\/th>/g)].map(match => match[1]) };
+    });
+    blocks.forEach(({ table, heads }) => {
+        assert.equal(heads[0], 'التاريخ', 'first column is the date');
+        assert.equal(heads.length, 5);
+        assert.match(table, /<td[^>]*><span class="cell-date">[^<]+<\/span><\/td>/, 'date sits alone in its own cell');
+        assert.ok(!/cell-sub">[^<]*\d{4}/.test(table), 'no date folded under the name');
+        assert.ok(!/<span class="cell-date">\s*[٠-٩\d]+\/[٠-٩\d]+/.test(table), 'date is a full day, not a d/m pair');
+    });
 });

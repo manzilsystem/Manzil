@@ -298,14 +298,16 @@ function renderCashFlowHtml(report) {
     // سطرين في الخلية: الاسم ثم التاريخ، والنوع ثم الصندوق والطريقة (نفس البيانات، أعمدة أقل).
     const twoLine = (main, sub, subClass = '') => '<span class="cell-main">' + main + '</span>' + (sub ? '<small class="cell-sub' + (subClass ? ' ' + subClass : '') + '">' + sub + '</small>' : '');
     const paymentRows = (report.incomeRows || []).map(row => [
-        twoLine(esc(row.payer), esc(masterShortDate(row.date))),
+        '<span class="cell-date">' + esc(masterExportDate(row.date) || '—') + '</span>',
+        '<span class="cell-main">' + esc(row.payer) + '</span>',
         // Type and fund are separate columns on wide screens; phones fold the fund into a small grey line under the type.
         twoLine(esc(row.purpose), esc(row.fund) + (row.method ? ' · ' + esc(row.method) : ''), 'cell-sub-phone'),
         twoLine(esc(row.fund), row.method ? esc(row.method) : ''),
         '<span class="sheet-positive">' + money(row.cents) + '</span>'
     ]);
     const spendRows = (report.expenseRows || []).map(row => [
-        twoLine(esc(row.title || row.category), esc(masterShortDate(row.date))),
+        '<span class="cell-date">' + esc(masterExportDate(row.date) || '—') + '</span>',
+        '<span class="cell-main">' + esc(row.title || row.category) + '</span>',
         twoLine(esc(row.category), esc(row.fund), 'cell-sub-phone'),
         twoLine(esc(row.fund), ''),
         '<span class="sheet-negative">' + money(row.cents) + '</span>'
@@ -325,13 +327,13 @@ function renderCashFlowHtml(report) {
                 ' • ' + fmtNum(report.totals.monthCount) + ' شهرًا • ' + fmtNum(report.totals.count) + ' حركة'
         ], { question: 'الفلوس دخلت كام وخرجت كام في الفترة دي؟' }),
         stats,
-        renderSheetBlock('منين دفع وكام؟', ['الدافع', 'النوع', 'الخزنة', 'المبلغ'], paymentRows, {
-            empty: 'لا توجد مدفوعات في الفترة المحددة.', numeric: [3], tableClass: 'statement-table master-table master-table-fund',
-            foot: ['الإجمالي', '', '', '<span class="sheet-positive">' + money(report.totals.incomeCents) + '</span>']
+        renderSheetBlock('منين دفع وكام؟', ['التاريخ', 'الدافع', 'النوع', 'الخزنة', 'المبلغ'], paymentRows, {
+            empty: 'لا توجد مدفوعات في الفترة المحددة.', numeric: [4], tableClass: 'statement-table master-table master-table-fund',
+            foot: ['الإجمالي', '', '', '', '<span class="sheet-positive">' + money(report.totals.incomeCents) + '</span>']
         }),
-        renderSheetBlock('اتصرف إيه وكام', ['البيان', 'التصنيف', 'الخزنة', 'المبلغ'], spendRows, {
-            empty: 'لا توجد مصروفات في الفترة المحددة.', numeric: [3], tableClass: 'statement-table master-table master-table-fund',
-            foot: ['الإجمالي', '', '', '<span class="sheet-negative">' + money(report.totals.expenseCents) + '</span>']
+        renderSheetBlock('اتصرف إيه وكام', ['التاريخ', 'البيان', 'التصنيف', 'الخزنة', 'المبلغ'], spendRows, {
+            empty: 'لا توجد مصروفات في الفترة المحددة.', numeric: [4], tableClass: 'statement-table master-table master-table-fund',
+            foot: ['الإجمالي', '', '', '', '<span class="sheet-negative">' + money(report.totals.expenseCents) + '</span>']
         }),
         report.months.length >= 1 ? renderSheetBlock('شهرًا بشهر', ['الشهر', 'دخل', 'خرج', 'الصافي', 'الحركات'], monthRows, {
             empty: 'لا توجد حركات في الفترة المحددة.',
@@ -495,14 +497,9 @@ function masterCairoZone() {
     return typeof APP_TIME_ZONE === 'string' && APP_TIME_ZONE ? APP_TIME_ZONE : 'Africa/Cairo';
 }
 
-function masterShortDate(value) {
-    const time = Date.parse(value || '');
-    if (!Number.isFinite(time)) return '';
-    try {
-        return new Date(time).toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric', timeZone: masterCairoZone() });
-    } catch (error) {
-        return '';
-    }
+/** Date column of every master-report export: the same text the resident statement exports (formatDate, Cairo day). */
+function masterExportDate(value) {
+    return typeof formatDate === 'function' ? (formatDate(value) || '') : formatDateIso(value);
 }
 
 function formatDateIso(value) {
@@ -531,12 +528,12 @@ function cashFlowCsvRows(report) {
         [],
         ['المدفوعات'],
         ['التاريخ', 'الشهر', 'الدافع', 'النوع', 'الصندوق', 'الطريقة', 'المبلغ'],
-        ...(report.incomeRows || []).map(row => [formatDateIso(row.date), row.month, row.payer, row.purpose, row.fund, row.method, (row.cents / 100).toFixed(2)]),
+        ...(report.incomeRows || []).map(row => [masterExportDate(row.date), row.month, row.payer, row.purpose, row.fund, row.method, (row.cents / 100).toFixed(2)]),
         ['الإجمالي', '', '', '', '', '', (report.totals.incomeCents / 100).toFixed(2)],
         [],
         ['المصروفات'],
         ['التاريخ', 'الشهر', 'التصنيف', 'البيان', 'الصندوق', 'المبلغ'],
-        ...(report.expenseRows || []).map(row => [formatDateIso(row.date), row.month, row.category, row.title, row.fund, (row.cents / 100).toFixed(2)]),
+        ...(report.expenseRows || []).map(row => [masterExportDate(row.date), row.month, row.category, row.title, row.fund, (row.cents / 100).toFixed(2)]),
         ['الإجمالي', '', '', '', '', (report.totals.expenseCents / 100).toFixed(2)],
         [],
         ['الدخل', (report.totals.incomeCents / 100).toFixed(2)],
@@ -566,8 +563,8 @@ function exportCashFlowExcel() {
     exportReportExcel('manzil_cashflow_' + fromKey.slice(0, 7) + '_' + toKey.slice(0, 7) + suffix, [
         { name: 'الشهور', rows: cashFlowCsvRows(report), options: { autoFilter: true, freezeHeader: true, columnWidths: [18, 16, 16, 16, 14] } },
         { name: 'الصناديق', rows: [['الصندوق', 'تحصيل', 'مصروفات', 'الحركات'], ...report.funds.map(fund => [fund.label, fund.incomeCents / 100, fund.expenseCents / 100, fund.count])] },
-        { name: 'المدفوعات', rows: [['التاريخ', 'الشهر', 'الدافع', 'النوع', 'الصندوق', 'الطريقة', 'المبلغ'], ...(report.incomeRows || []).map(row => [formatDateIso(row.date), row.month, row.payer, row.purpose, row.fund, row.method, row.cents / 100]), ['الإجمالي', '', '', '', '', '', report.totals.incomeCents / 100]], options: { autoFilter: true, freezeHeader: true, columnWidths: [14, 16, 28, 16, 20, 16, 14] } },
-        { name: 'المصروفات', rows: [['التاريخ', 'الشهر', 'التصنيف', 'البيان', 'الصندوق', 'المبلغ'], ...(report.expenseRows || []).map(row => [formatDateIso(row.date), row.month, row.category, row.title, row.fund, row.cents / 100]), ['الإجمالي', '', '', '', '', report.totals.expenseCents / 100]], options: { autoFilter: true, freezeHeader: true, columnWidths: [14, 16, 20, 30, 20, 14] } },
+        { name: 'المدفوعات', rows: [['التاريخ', 'الشهر', 'الدافع', 'النوع', 'الصندوق', 'الطريقة', 'المبلغ'], ...(report.incomeRows || []).map(row => [masterExportDate(row.date), row.month, row.payer, row.purpose, row.fund, row.method, row.cents / 100]), ['الإجمالي', '', '', '', '', '', report.totals.incomeCents / 100]], options: { autoFilter: true, freezeHeader: true, columnWidths: [14, 16, 28, 16, 20, 16, 14] } },
+        { name: 'المصروفات', rows: [['التاريخ', 'الشهر', 'التصنيف', 'البيان', 'الصندوق', 'المبلغ'], ...(report.expenseRows || []).map(row => [masterExportDate(row.date), row.month, row.category, row.title, row.fund, row.cents / 100]), ['الإجمالي', '', '', '', '', report.totals.expenseCents / 100]], options: { autoFilter: true, freezeHeader: true, columnWidths: [14, 16, 20, 30, 20, 14] } },
         { name: 'الملخص', rows: [['البند', 'القيمة'], ['التحصيل', report.totals.incomeCents / 100], ['المصروفات', report.totals.expenseCents / 100], ['الصافي', report.totals.netCents / 100], ['متوسط التحصيل', report.totals.averageIncomeCents / 100], ...(report.balances || []).map(item => ['رصيد ' + item.label + ' الآن', item.cents / 100])] }
     ]);
 }

@@ -35,15 +35,17 @@ test('master cash report: type and fund are separate columns on desktop, a grey 
     const block = page.locator('#cashFlowPreview .report-block', { hasText: 'منين دفع وكام؟' });
     if (await block.evaluate(el => el.classList.contains('is-collapsed'))) await block.locator('[data-report-block-toggle]').click();
     const row = block.locator('tbody tr').first();
-    await expect(block.locator('thead th')).toHaveText(['الدافع', 'النوع', 'الخزنة', 'المبلغ']);
+    await expect(block.locator('thead th')).toHaveText(['التاريخ', 'الدافع', 'النوع', 'الخزنة', 'المبلغ']);
+    await expect(row.locator('td').first().locator('.cell-date')).toBeVisible();
+    await expect(row.locator('td').first().locator('.cell-date')).not.toBeEmpty();
     if (info.project.name === 'desktop') {
-        await expect(row.locator('td').nth(1).locator('.cell-sub')).toBeHidden();
-        await expect(row.locator('td').nth(2)).toContainText('الخزنة الرئيسية');
+        await expect(row.locator('td').nth(2).locator('.cell-sub')).toBeHidden();
+        await expect(row.locator('td').nth(3)).toContainText('الخزنة الرئيسية');
         const height = await row.evaluate(el => el.getBoundingClientRect().height);
         expect(height).toBeLessThan(60);
     } else {
-        await expect(row.locator('td').nth(2)).toBeHidden();
-        await expect(row.locator('td').nth(1).locator('.cell-sub')).toBeVisible();
-        await expect(row.locator('td').nth(1).locator('.cell-sub')).toContainText('الخزنة الرئيسية');
+        await expect(row.locator('td').nth(3)).toBeHidden();
+        await expect(row.locator('td').nth(2).locator('.cell-sub')).toBeVisible();
+        await expect(row.locator('td').nth(2).locator('.cell-sub')).toContainText('الخزنة الرئيسية');
     }
 });
