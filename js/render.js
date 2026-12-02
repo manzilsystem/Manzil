@@ -815,18 +815,6 @@ function syncResidentsStickyTop() {
     if (height > 0) document.documentElement.style.setProperty('--residents-sticky-top', `${height}px`);
 }
 
-// أسماء الأدوار بالترتيب (الأول..العاشر)؛ اللي بعد كده بيرجع لرقمه. الليبل بس هو اللي بيتغيّر،
-// والقيمة المخزنة في data-floor والبحث والفلتر بيفضلوا على الرقم زي ما هما.
-const AR_FLOOR_ORDINALS = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
-
-/** @param {string} floor */
-function floorBandLabel(floor) {
-    if (!floor) return 'بدون دور';
-    const number = Number(floor);
-    if (Number.isInteger(number) && number >= 1 && number <= AR_FLOOR_ORDINALS.length) return `الدور ${AR_FLOOR_ORDINALS[number - 1]}`;
-    return `الدور ${toArabicDigits(floor)}`;
-}
-
 /**
  * The apartments page is a building map: one band per floor, one tile per
  * apartment, so the whole building is on screen with little scrolling. A tile

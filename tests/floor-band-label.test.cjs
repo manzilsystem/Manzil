@@ -5,11 +5,13 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
+const state = fs.readFileSync(path.join(root, 'js', 'state.js'), 'utf8');
 const render = fs.readFileSync(path.join(root, 'js', 'render.js'), 'utf8');
+const crud = fs.readFileSync(path.join(root, 'js', 'crud.js'), 'utf8');
 
 // ليبل الدور بس هو اللي بيتغيّر: القيمة المخزنة (data-floor) والبحث والفلتر بيفضلوا على الرقم.
-const source = render.slice(render.indexOf('const AR_FLOOR_ORDINALS'), render.indexOf('function floorBandLabel'));
-const body = render.slice(render.indexOf('function floorBandLabel'), render.indexOf('/**\n * The apartments page is a building map:'));
+const source = state.slice(state.indexOf('const AR_FLOOR_ORDINALS'), state.indexOf('function floorBandLabel'));
+const body = state.slice(state.indexOf('function floorBandLabel'), state.indexOf('function toLatinDigits'));
 const { floorBandLabel } = vm.runInNewContext(
     `${source}\n${body}\n({ floorBandLabel })`,
     { toArabicDigits: value => String(value).replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]) }
@@ -37,4 +39,10 @@ test('the stored floor value and the search key are untouched by the label', () 
     assert.match(render, /data-floor="\$\{esc\(floor\)\}"/);
     assert.match(render, /String\(item\.r\.floor \|\| ''\)\.toLocaleLowerCase\('ar-EG'\)/);
     assert.match(render, /const floorLabel = esc\(floorBandLabel\(floor\)\)/);
+});
+
+test('the apartment form names floors the same way, without changing what it stores', () => {
+    // Same shared helper as the building map, so the two screens read alike.
+    assert.match(crud, /function getFloorLabel\(floorNumber\) \{\s*return floorBandLabel\(floorNumber\);/);
+    assert.doesNotMatch(crud, /return 'الدور ' \+ Number\(floorNumber\)/);
 });

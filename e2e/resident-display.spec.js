@@ -103,10 +103,14 @@ test('floors run from the first floor up, are named in order, and the label sits
         return {
             offset: Math.abs((label.left + label.width / 2) - (card.left + card.width / 2)),
             sideOnStart: Math.round(card.right - side.right),
-            chevronOnEnd: Math.round(chevron.left - card.left)
+            chevronOnEnd: Math.round(chevron.left - card.left),
+            flagHeight: Math.round(head.querySelector('.floor-band-flag').getBoundingClientRect().height)
         };
     });
-    expect(geometry.offset).toBeLessThanOrEqual(3);
+    // The label sits on the card's own centre line, not on the space the edges leave over.
+    expect(geometry.offset).toBeLessThanOrEqual(1);
     expect(geometry.sideOnStart).toBeLessThanOrEqual(2);
     expect(geometry.chevronOnEnd).toBeLessThanOrEqual(2);
+    // The arrears flag stays on one line, so it never grows into the label.
+    expect(geometry.flagHeight).toBeLessThanOrEqual(20);
 });
