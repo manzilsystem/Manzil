@@ -1328,14 +1328,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @keyframes report-focus-flash { from { box-shadow: 0 0 0 var(--space-15) color-mix(in srgb, var(--report-tone, var(--accent-color)) 28%, transparent); } to { box-shadow: 0 0 0 var(--space-none) transparent; } }
 
 .arrears-card, .report-surface { overflow: hidden; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--bg-input) 78%, transparent); }
-.arrears-summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-75); padding: var(--space-70) var(--space-85); cursor: pointer; list-style: none; }
-.arrears-summary::-webkit-details-marker { display: none; }
-.arrears-identity { display: flex; align-items: center; gap: var(--space-55); min-width: 0; }
-.arrears-badge { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 1.9rem; height: 1.9rem; border-radius: var(--radius-60); background: color-mix(in srgb, var(--accent-color) 16%, transparent); color: var(--text-main); font-size: var(--font-62); font-weight: var(--weight-900); }
-.arrears-name { min-width: 0; font-size: var(--font-74); font-weight: var(--weight-800); overflow-wrap: anywhere; }
-.arrears-sub { display: block; color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-600); }
 .arrears-amount { flex: 0 0 auto; color: var(--state-danger); font-size: var(--font-78); font-weight: var(--weight-900); }
-.arrears-body { display: flex; flex-direction: column; gap: var(--space-40); padding: var(--space-60) var(--space-85) var(--space-70); border-top: 1px solid var(--border-color); }
 .audit-log-row { position: relative; padding: var(--space-55) var(--space-80); padding-inline-start: var(--space-190); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 55%, transparent); }
 .audit-log-row::before { content: ''; position: absolute; inset-inline-start: .72rem; top: .95rem; width: .45rem; height: .45rem; border-radius: var(--radius-pill); background: var(--accent-color); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 22%, transparent); }
 .audit-log-footer { padding-top: var(--space-50); color: var(--text-muted); font-size: var(--font-60); text-align: center; }
@@ -5233,8 +5226,6 @@ body.owner-mode .assistant-fab { bottom: calc(1.6rem + env(safe-area-inset-botto
 /* Owner mode has no tab bar: leave room under the last card so the docked figure never rests on text. */
 body.owner-mode #ownerPortal { padding-bottom: calc(var(--space-600) + var(--space-100) + env(safe-area-inset-bottom, 0px)); }
 #ownerPortal .tabular-nums, #ownerPortal strong { white-space: nowrap; }
-.owner-payment-methods > summary::-webkit-details-marker { display: none; }
-.owner-payment-methods[open] > summary > i { transform: rotate(180deg); }
 /* Owner toasts sit at the bottom so they never cover the welcome card. */
 body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); }
 /* Owner portal on desktop: the redesigned portal lays out its own grid; the old balanced-columns flow is gone. */
