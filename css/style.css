@@ -425,7 +425,11 @@
     --c-due-ink:#EFB85F; --c-on-due:#12100D;
     --c-danger:#F58C86; --c-danger-soft:#2C1717; --c-danger-line:#5E2A28;
     --c-danger-ink:#F8A29D; --c-on-danger:#12100D;
-    --c-info:#6FC3DE; --c-info-soft:#122430; --c-info-line:#22505F; --c-info-ink:#8AD1E7;
+    /* Dark keeps one warm family: the info surfaces were the last blue-grey
+       left in the palette (#122430 fill / #22505F hairline on the cashbox sky
+       chip). They are warm neutrals now; info keeps its cyan ink, the same way
+       money keeps green on a warm card. */
+    --c-info:#6FC3DE; --c-info-soft:#2C261D; --c-info-line:#544A38; --c-info-ink:#8AD1E7;
     --c-chart-1:#6E93F5; --c-chart-2:#4FC79C; --c-chart-3:#E0B862;
     --c-chart-4:#6FC3DE; --c-chart-5:#F58C86; --c-chart-6:#A79C8B;
     --c-shadow-1:0 1px 2px rgba(0,0,0,.50);
@@ -6293,6 +6297,20 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .apt-tile--partial { border-color: var(--state-warning-line); background: var(--state-warning-soft); }
 .apt-tile--partial .apt-tile-badge { color: var(--state-warning); border-color: var(--state-warning-line); }
 .apt-tile--due .apt-tile-badge { color: var(--state-info); border-color: var(--state-info-line); background: var(--state-info-soft); }
+
+/* Dark keeps one warm family. The outstanding chip was the last cool surface on
+   the residents grid: a #122430 blue-grey fill and a cyan ink, both left over
+   from the retired cool palette, on the status that appears most often (19
+   chips). It paints from the warm "due" ramp now - the ramp whose own name is
+   this status - so the chip is warm ink on a warm fill and still clears AA.
+   The partial chip stays an outline and paid stays green, so the three stay
+   apart. Light keeps its cool info accent: the warm-family rule is a dark rule. */
+[data-theme="dark"] .apt-tile--due .apt-tile-badge,
+[data-theme="dark"] .sheet-status--due span {
+    color: var(--c-due-ink);
+    border-color: var(--c-due-line);
+    background: var(--c-due-soft);
+}
 .apt-tile--paid { border-color: var(--state-success-line); background: var(--state-success-soft); }
 .apt-tile--paid .apt-tile-badge { color: var(--state-success); border-color: var(--state-success-line); }
 .apt-tile--paid .apt-tile-amount { color: var(--state-success); }
