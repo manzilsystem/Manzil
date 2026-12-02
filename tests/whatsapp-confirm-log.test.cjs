@@ -109,10 +109,10 @@ test('a missing table or no network keeps the local log working', async () => {
   t.ctx.open(entry());
   t.buttons[0].listeners.click();
   await new Promise(r => setTimeout(r, 0));
-  assert.equal(t.ctx.read()[0].result, 'confirmed');  assert.equal(t.toasts.filter(x => /الجهاز ده بس/.test(x.m)).length, 1, 'the manager is told the server copy is missing');
+  assert.equal(t.ctx.read()[0].result, 'confirmed');  assert.equal(t.toasts.filter(x => /محفوظ على الجهاز ده/.test(x.m)).length, 1, 'the manager is told the server copy is missing');
   t.ctx.open(entry());
   await new Promise(r => setTimeout(r, 0));
-  assert.equal(t.toasts.filter(x => /الجهاز ده بس/.test(x.m)).length, 1, 'told once per session, not on every tap');
+  assert.equal(t.toasts.filter(x => /محفوظ على الجهاز ده/.test(x.m)).length, 1, 'told once per session, not on every tap');
 });
 
 test('the local log is capped', () => {

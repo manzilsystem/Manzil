@@ -143,6 +143,25 @@ async function pushWhatsAppLogResult(id, result) {
     } catch { /* the local copy already has the answer */ }
 }
 
+/**
+ * The log could not reach the server, so it lives on this device only. Inside the reminders sheet
+ * the note belongs in the sheet's own flow: a bar over the sheet would sit on its title, and on a
+ * phone the sheet covers the whole screen. Everywhere else it stays a toast.
+ */
+function showWhatsAppLogNotice() {
+    const text = 'سجل الواتساب محفوظ على الجهاز ده، ومفيش واصل للسيرفر.';
+    const host = typeof document !== 'undefined' && document.getElementById ? document.getElementById('arrearsReminderNotice') : null;
+    const sheet = typeof document !== 'undefined' && document.getElementById ? document.getElementById('arrearsRemindersModal') : null;
+    // The notice starts hidden inside the sheet, so its own visibility says nothing; the sheet does.
+    const sheetOpen = !!(host && sheet && sheet.classList && !sheet.classList.contains('hidden'));
+    if (!sheetOpen) {
+        if (typeof toast === 'function') toast(text, 'error');
+        return;
+    }
+    host.textContent = text;
+    host.className = 'rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-200 text-xs font-bold p-3 leading-relaxed';
+}
+
 /** Writes the "opened" row. Returns its id. */
 function logWhatsAppOpened(entry) {
     const buildingId = typeof activeBuildingId === 'undefined' ? null : activeBuildingId;
@@ -157,9 +176,9 @@ function logWhatsAppOpened(entry) {
     whatsAppLogInserts[row.id] = pushWhatsAppLogRow(row, buildingId);
     whatsAppLogInserts[row.id].then(saved => {
         // Say so when the server copy failed: the record is then on this device only.
-        if (saved || whatsAppLogWarned || typeof toast !== 'function') return;
+        if (saved || whatsAppLogWarned) return;
         whatsAppLogWarned = true;
-        toast('سجل الواتساب اتحفظ على الجهاز ده بس، ومش واصل للسيرفر.', 'error');
+        showWhatsAppLogNotice();
     });
     return row.id;
 }
@@ -723,6 +742,8 @@ function openArrearsRemindersList(residentId = '') {
     arrearsReminderFilter = 'all';
     arrearsReminderLimit = ARREARS_REMINDER_PAGE_SIZE;
     renderArrearsReminderRows();
+    const notice = typeof document !== 'undefined' && document.getElementById ? document.getElementById('arrearsReminderNotice') : null;
+    if (notice) { notice.className = 'hidden'; notice.textContent = ''; whatsAppLogWarned = false; }
     openModal('arrearsRemindersModal');
     return true;
 }
