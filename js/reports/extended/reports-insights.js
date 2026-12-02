@@ -523,13 +523,14 @@ function printPayerBehaviorReport() {
 }
 
 function payerBehaviorCsvRows(report) {
-    return [
+    // A file keeps Latin digits: the screen shows Arabic-Indic, the spreadsheet must not.
+    return withRawDigits(() => [
         ['تقرير سلوك السداد'],
         ['الاستحقاق', 'يوم ' + report.dueDay, 'السماح', report.graceDays + ' يوم'],
         [],
         ['الشقة', 'أشهر محسوبة', 'في الموعد', 'متأخر', 'الالتزام %', 'متوسط التأخير (يوم)', 'أطول تأخير (يوم)', 'الحالة'],
         ...report.rows.map(row => [
-            row.label,
+            typeof toLatinDigits === 'function' ? toLatinDigits(row.label) : row.label,
             row.judgedCount,
             row.onTimeCount,
             row.lateCount,
@@ -543,7 +544,7 @@ function payerBehaviorCsvRows(report) {
             report.totals.onTimePct === null ? '' : report.totals.onTimePct,
             report.totals.lateCount ? report.totals.avgDelayDays : '',
             report.totals.lateCount ? report.totals.maxDelayDays : '', '']
-    ];
+    ]);
 }
 
 function exportPayerBehaviorCsv() {
@@ -881,7 +882,7 @@ function expenseVarianceCsvRows(report) {
     const money = cents => (cents / 100);
     return [
         ['تقرير انحراف المصروفات'],
-        ['الشهر', report.month, 'المقارنة', 'متوسط نافذة ' + report.baselineMonths + ' شهر (' + reportWindowLabel(report.accountingWindow) + ')'],
+        ['الشهر', typeof toLatinDigits === 'function' ? toLatinDigits(report.month) : report.month, 'المقارنة', 'متوسط نافذة ' + report.baselineMonths + ' شهر (' + reportWindowLabel(report.accountingWindow) + ')'],
         [],
         ['التصنيف', 'قيود الشهر', 'مصروف الشهر', 'المتوسط', 'الانحراف', 'النسبة %', 'الحالة'],
         ...report.rows.map(row => [

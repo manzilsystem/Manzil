@@ -1629,7 +1629,12 @@ function buildCsv(rows) {
 }
 
 function downloadCsv(filename, rows) {
-    const blob = new Blob([buildCsv(rows)], { type: 'text/csv;charset=utf-8;' });
+    // A file keeps Latin digits whatever the screen shows. The rows arrive with labels already built
+    // for display, so the digits are converted here, at the last step before the file is written.
+    const fileRows = typeof toLatinDigits === 'function'
+        ? rows.map(row => (Array.isArray(row) ? row.map(cell => (typeof cell === 'string' ? toLatinDigits(cell) : cell)) : row))
+        : rows;
+    const blob = new Blob([buildCsv(fileRows)], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
     const url = URL.createObjectURL(blob);
     a.href = url;

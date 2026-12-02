@@ -513,3 +513,21 @@ function delegatedActionDispatch(event) {
 for (const delegatedEventType of ['click', 'change', 'input', 'submit', 'keydown']) {
     document.addEventListener(delegatedEventType, delegatedActionDispatch);
 }
+
+/**
+ * Every export builds its rows from the same display helpers as the screen, so the file inherited
+ * Arabic-Indic digits. A spreadsheet and a PDF keep Latin digits (the data must stay a number);
+ * wrapping the export entry points in raw-digit mode does that once, for all of them.
+ */
+if (typeof window !== 'undefined' && typeof withRawDigits === 'function') {
+    Object.keys(window).forEach(name => {
+        const fn = window[name];
+        if (typeof fn !== 'function' || fn.__rawDigitsWrapped) return;
+        if (!/^(export|download)[A-Z]/.test(name)) return;
+        const wrapped = function (...args) {
+            return withRawDigits(() => fn.apply(this, args));
+        };
+        wrapped.__rawDigitsWrapped = true;
+        window[name] = wrapped;
+    });
+}
