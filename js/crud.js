@@ -288,8 +288,10 @@ function normalizeApartmentNumberKey(value) {
         : normalized.toLocaleLowerCase('ar-EG');
 }
 
+// نفس أسماء الأدوار اللي في خريطة العمارة (الدور الأول..العاشر) عشان الشاشتين يتكلموا بنفس اللغة.
+// عرض بس: القيمة المخزنة على الشقة هي الرقم.
 function getFloorLabel(floorNumber) {
-    return 'الدور ' + Number(floorNumber).toLocaleString('ar-EG');
+    return floorBandLabel(floorNumber);
 }
 
 function updateResidentApartmentOptions(preferredApartment = '') {
