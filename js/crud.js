@@ -3352,10 +3352,11 @@ function openIncomeEditModal(id) {
     const batchNotice = document.getElementById('incomeEditBatchNotice');
     if (batchNotice) {
         const batchSize = distributionNote ? getIncomeBatchPayments(payment).length : 1;
+        const batchRows = arabicCount(batchSize, { zero: 'لا بنود', one: 'بند واحد', two: 'بندين', few: 'بنود', many: 'بندًا' });
         batchNotice.textContent = batchSize > 1
             ? (mixedBatch
-                ? `هذا البند ضمن دفعة من ${toArabicDigits(batchSize)} بنود؛ تغيير طريقة الدفع يُطبَّق على كل بنود الدفعة، والصندوق ثابت لكل بند.`
-                : `هذا البند ضمن دفعة موزعة على ${toArabicDigits(batchSize)} بنود؛ تغيير الصندوق أو طريقة الدفع يُطبَّق على كل بنود الدفعة.`)
+                ? `هذا البند ضمن دفعة من ${batchRows}؛ تغيير طريقة الدفع يُطبَّق على كل بنود الدفعة، والصندوق ثابت لكل بند.`
+                : `هذا البند ضمن دفعة موزعة على ${batchRows}؛ تغيير الصندوق أو طريقة الدفع يُطبَّق على كل بنود الدفعة.`)
             : '';
         batchNotice.classList.toggle('hidden', batchSize <= 1);
     }

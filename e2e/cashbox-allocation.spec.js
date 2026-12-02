@@ -293,7 +293,9 @@ test('editing one row of a distributed payment says the change applies to every 
     await page.evaluate(() => openIncomeEditModal('i1'));
     await expect(notice).toBeVisible();
     await expect(notice).toContainText('كل بنود الدفعة');
-    await expect(notice).toContainText('٢');
+    await expect(notice).toContainText('على بندين؛');
+    await page.evaluate(() => { state.income.push({ id: 'i4', residentId: 'r1', amount: 10, month: state.income[0].month, paymentMethod: 'cash', cashAccountCode: 'main', date: state.income[0].date, notes: 'دفعة موزعة AB12CD (3/3)' }); openIncomeEditModal('i1'); });
+    await expect(notice).toContainText('على ٣ بنود؛');
     await page.evaluate(() => closeModal('incomeEditModal'));
 
     // A single payment has no such notice.
