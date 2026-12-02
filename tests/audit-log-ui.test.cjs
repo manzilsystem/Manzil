@@ -40,16 +40,19 @@ test('owner portal contrast and wrapping rules stay in place', () => {
     assert.doesNotMatch(css, /#headerBuildingTitle[^}]*text-overflow:\s*ellipsis[^}]*\}\s*\n?\s*\/\* owner-wrap/);
 });
 
-test('month and date inputs show Arabic text over the native field', () => {
+test('month and date fields are one Arabic control with no native date input', () => {
     const src = fs.readFileSync(path.join(root, 'js', 'state.js'), 'utf8');
     const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
+    const partials = fs.readFileSync(path.join(root, 'src', 'partials', 'modals.html'), 'utf8');
+    const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    for (const markup of [partials, html]) {
+        assert.doesNotMatch(markup, /type="(?:date|month|datetime-local|week|time)"/);
+        assert.equal((markup.match(/class="ar-date" data-kind="(?:month|date)"/g) || []).length, 9);
+    }
     assert.match(src, /Intl\.DateTimeFormat\('ar-EG-u-ca-gregory'/);
-    assert.match(src, /querySelectorAll\('input\[type="month"\], input\[type="date"\]'\)/);
-    assert.match(css, /\.ar-date-label\s*\{[^}]*pointer-events:\s*none/);
-    const native = css.match(/(?<![-\w])\.ar-date-native\s*\{([^}]*)\}/);
-    assert.ok(native, 'the native month/date text is hidden by a plain rule, not only inside @supports');
-    assert.match(native[1], /color:\s*transparent/);
-    assert.match(native[1], /-webkit-text-fill-color:\s*transparent/);
+    assert.match(src, /querySelectorAll\('\.ar-date'\)/);
+    assert.doesNotMatch(src, /type = 'date'|type = 'month'/);
+    assert.doesNotMatch(css, /ar-date-(?:native|label)|color:\s*transparent;[^}]*datetime-edit/);
 });
 
 test('batch B: tap targets, wrapped report descriptions and start-aligned amounts', () => {
