@@ -1642,6 +1642,30 @@ async function applyResidentBillingStatusChange(residentId, nextStatus) {
     return true;
 }
 
+/** Payments, settlements, discounts and prior balances of a resident that fall inside [since, review). */
+function getSuspendPeriodRecords(resident, sinceKey, reviewKey) {
+    const inside = key => Boolean(key) && key >= sinceKey && key < reviewKey;
+    const records = [];
+    for (const payment of (Array.isArray(state.income) ? state.income : [])) {
+        if (payment.residentId !== resident.id) continue;
+        if (payment.purposeCode && !['subscription', 'settlement'].includes(payment.purposeCode)) continue;
+        const key = monthLabelToKey(payment.month) || normalizeBillingStartMonth(payment.month);
+        if (inside(key)) records.push({ key, what: 'دفعة', amount: Number(payment.amount) || 0 });
+    }
+    for (const adjustment of (Array.isArray(state.adjustments) ? state.adjustments : [])) {
+        if (adjustment.residentId !== resident.id) continue;
+        const key = normalizeBillingStartMonth(adjustment.effectiveMonth);
+        if (inside(key)) records.push({ key, what: getAdjustmentKindLabel(adjustment.kind), amount: Number(adjustment.amount) || 0 });
+    }
+    return records.sort((a, b) => a.key.localeCompare(b.key));
+}
+
+function suspendPeriodWarningText(records, next) {
+    const lines = records.slice(0, 8).map(item => `• ${monthKeyToLabel(item.key)}: ${item.what} ${formatSubscriptionAmount(item.amount)} ج.م`);
+    if (records.length > 8) lines.push(`• و${records.length - 8} سجلات أخرى`);
+    return `في فترة التعليق (من ${monthKeyToLabel(next.sinceMonth)} قبل ${monthKeyToLabel(next.reviewMonth)}) سجلات مالية على الشقة:\n${lines.join('\n')}\n\nالشهر المعلّق مش مستحق، فالمبالغ دي هتفضل مسجلة لكن مش هتتحسب لأي شهر، ومعاينة التوزيع هتنقلها لشهور تانية. مفيش ترحيل تلقائي؛ قرار المحاسبة ليك.\nتكمّل التعليق؟`;
+}
+
 async function saveResidentSuspend(event) {
     event.preventDefault();
     if (!requireManager()) return;
@@ -1657,6 +1681,10 @@ async function saveResidentSuspend(event) {
     if (note.length > 500) { toast('الملاحظات أطول من 500 حرف.', 'error'); return; }
     const next = normalizeBillingStatus({ status: 'suspended', sinceMonth: `${since}-01`, reviewMonth: `${review}-01`, reason, note });
     if (!next) { toast('بيانات التعليق غير صحيحة.', 'error'); return; }
+    // A suspended month owes nothing, so a payment, settlement or discount inside the period would
+    // be left without a month to count toward. Warn and ask; never move the money automatically.
+    const covered = getSuspendPeriodRecords(resident, next.sinceMonth, next.reviewMonth);
+    if (covered.length && !confirm(suspendPeriodWarningText(covered, next))) return;
     if (await applyResidentBillingStatusChange(resident.id, next)) {
         closeModal('residentSuspendModal');
         renderAll();

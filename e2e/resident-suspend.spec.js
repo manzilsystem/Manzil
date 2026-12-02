@@ -97,3 +97,47 @@ test('the review month must come after the start month', async ({ page }) => {
     await page.locator('#residentSuspendForm button[type="submit"]').click();
     expect(await page.evaluate(() => window.__remoteCalls.length)).toBe(0);
 });
+
+// A payment inside the suspension period would be left without a month to count toward. The save
+// warns with the months and amounts and asks; declining keeps everything as it was, accepting saves
+// without moving any money.
+test('suspending over months that hold a payment or a settlement asks first and never moves money', async ({ page }) => {
+    await seed(page);
+    await page.evaluate(() => {
+        const year = appNow().getFullYear();
+        window.__confirms = [];
+        window.__confirmAnswer = false;
+        window.confirm = text => { window.__confirms.push(String(text)); return window.__confirmAnswer; };
+        state.income = [{ id: 'p1', residentId: 'r1', month: `${monthsNames[1]} ${year}`, amount: 200, purposeCode: 'subscription', date: `${year}-02-03T10:00:00.000Z` }];
+        state.adjustments = [{ id: 's1', residentId: 'r1', effectiveMonth: `${year}-03-01`, kind: 'settlement', amount: 150, reason: 'اتفاق' }];
+        window.__before = JSON.stringify({ income: state.income, adjustments: state.adjustments });
+    });
+    const open = async () => {
+        await page.evaluate(() => openResidentSuspendModal('r1'));
+        await page.selectOption('#residentSuspendReason', 'vacant');
+        const year = await page.evaluate(() => appNow().getFullYear());
+        await setArDate(page, '#residentSuspendSince', `${year}-02`);
+        await setArDate(page, '#residentSuspendReview', `${year + 1}-01`);
+        await page.locator('#residentSuspendForm button[type="submit"]').click();
+    };
+    await open();
+    const asked = await page.evaluate(() => window.__confirms);
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain('فبراير');
+    expect(asked[0]).toContain('مارس');
+    expect(asked[0]).toContain('دفعة');
+    expect(asked[0]).toContain('تسوية');
+    expect(await page.evaluate(() => window.__remoteCalls.length)).toBe(0);
+    await expect(page.locator('#residentSuspendModal')).toBeVisible();
+
+    await page.evaluate(() => { window.__confirmAnswer = true; });
+    await page.locator('#residentSuspendForm button[type="submit"]').click();
+    await expect(page.locator('#residentSuspendModal')).toBeHidden();
+    expect(await page.evaluate(() => window.__remoteCalls.length)).toBe(1);
+    expect(await page.evaluate(() => JSON.stringify({ income: state.income, adjustments: state.adjustments }))).toBe(await page.evaluate(() => window.__before));
+
+    // A period with nothing inside it saves without any question.
+    await page.evaluate(() => { window.__confirms = []; state.income = []; state.adjustments = []; });
+    await open();
+    expect(await page.evaluate(() => window.__confirms.length)).toBe(0);
+});
