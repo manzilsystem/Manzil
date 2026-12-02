@@ -116,11 +116,17 @@ test('auth-rights link style is separated from appCopyright link and both resolv
         '#appCopyright a layout rule must be preserved'
     );
 
-    // 4. .auth-rights a continues to resolve from the accent token (not a stale indigo literal).
+    // 4. .auth-rights a is link text, so it resolves from the primary ink token; the
+    //    accent is a surface colour and reads 2.5:1 as text on the dark screen.
     assert.match(
         css,
-        /\.auth-rights a \{ color:var\(--accent-color\)/,
-        '.auth-rights a must consume var(--accent-color)'
+        /\.auth-rights a \{ color:\s*var\(--c-primary-ink\)/,
+        '.auth-rights a must consume var(--c-primary-ink)'
+    );
+    assert.doesNotMatch(
+        css,
+        /\.auth-rights a \{ color:\s*var\(--accent-color\)/,
+        '.auth-rights a must not paint link text with the accent surface colour'
     );
 
     // 5. Inside #pinLockModal, .auth-rights a uses the gold brand token (not the accent).
