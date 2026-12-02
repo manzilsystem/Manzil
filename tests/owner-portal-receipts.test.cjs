@@ -147,7 +147,10 @@ test('the report button names the arrears months when this month is already paid
     assert.match(one, /دفعت 300 ج\.م عن متأخرات شهر أكتوبر 2026\./);
     assert.doesNotMatch(one, /ديسمبر/);
     assert.match(text('300', '', 'أكتوبر 2026|نوفمبر 2026'), /عن متأخرات شهور أكتوبر 2026 ونوفمبر 2026\./);
-    assert.match(text('900', '', 'يناير 2026|فبراير 2026|مارس 2026|أبريل 2026'), /عن متأخرات من يناير 2026 إلى أبريل 2026 \(4 شهرًا\)\./);
+    assert.match(text('900', '', 'يناير 2026|فبراير 2026|مارس 2026|أبريل 2026'), /عن متأخرات من يناير 2026 إلى أبريل 2026 \(4 أشهر\)\./);
+    const months = n => Array.from({ length: n }, (_, i) => 'شهر' + (i + 1)).join('|');
+    assert.match(text('900', '', months(10)), /\(10 أشهر\)/);
+    assert.match(text('900', '', months(11)), /\(11 شهرًا\)/);
     // With something left this month the message still names that month.
     assert.match(text('100', 'ديسمبر 2026', ''), /دفعت 100 ج\.م عن شهر ديسمبر 2026\./);
     // The button hands over the arrears months only when this month has nothing left.

@@ -380,7 +380,7 @@ function ownerArrearsPhrase(arrearsValue) {
     if (!months.length) return '';
     if (months.length === 1) return 'متأخرات شهر ' + months[0];
     if (months.length <= 3) return 'متأخرات شهور ' + months.join(' و');
-    return `متأخرات من ${months[0]} إلى ${months[months.length - 1]} (${months.length} شهرًا)`;
+    return `متأخرات من ${months[0]} إلى ${months[months.length - 1]} (${months.length} ${months.length <= 10 ? 'أشهر' : 'شهرًا'})`;
 }
 
 function reportOwnerPayment(amountValue, monthValue, arrearsValue) {
