@@ -1350,6 +1350,26 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     .no-print, nav, #toastContainer { display: none !important; }
     #printableArea > .print\:block { display: block !important; }
     #printableArea > section.hidden { display: none !important; }
+    /* A print started from the browser menu prints the report the manager last generated. */
+    body[data-report-print] #printableArea > section:not(#tab-reports) { display: none !important; }
+    body[data-report-print] #tab-reports > :not([data-print-target]) { display: none !important; }
+    body[data-report-print] #tab-reports > [data-print-target] { display: block !important; padding: var(--space-none) !important; border: 0 !important; background: var(--print-bg) !important; box-shadow: none !important; }
+    /* Nothing generated yet: say so instead of handing over a blank sheet. */
+    body:not([data-report-print]) #tab-reports > :not(#printNoReport) { display: none !important; }
+    body:not([data-report-print]) #printNoReport { display: block !important; }
+    #printNoReport { display: none; }
+    #printNoReport p { font-size: var(--font-100); font-weight: var(--weight-700); color: var(--print-ink); }
+    #printNoReport span { display: block; margin-top: 4mm; font-size: var(--font-85); color: var(--print-muted); }
+    /* A print started from the browser menu prints the report the manager last generated. */
+    body[data-report-print] #printableArea > section:not(#tab-reports) { display: none !important; }
+    body[data-report-print] #tab-reports > :not([data-print-target]) { display: none !important; }
+    body[data-report-print] #tab-reports > [data-print-target] { display: block !important; padding: var(--space-none) !important; border: 0 !important; background: var(--print-bg) !important; box-shadow: none !important; }
+    /* Nothing generated yet: say so instead of handing over a blank sheet. */
+    body:not([data-report-print]) #tab-reports > :not(#printNoReport) { display: none !important; }
+    body:not([data-report-print]) #printNoReport { display: block !important; }
+    #printNoReport { display: none; }
+    #printNoReport p { font-size: var(--font-100); color: var(--print-ink); }
+    #printNoReport span { display: block; margin-top: 4mm; font-size: var(--font-85); color: var(--print-muted); }
     body.print-landlord #printableArea > section:not(#tab-reports) { display: none !important; }
     body.print-landlord #tab-reports > :not(#landlordReportPrint) { display: none !important; }
     body.print-landlord #landlordReportPrint { padding: var(--space-none) !important; border: 0 !important; background: var(--print-bg) !important; box-shadow: none !important; }

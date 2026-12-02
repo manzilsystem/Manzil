@@ -1578,6 +1578,57 @@ function applyPrintPaper(size) {
     return paper;
 }
 
+/**
+ * The report the manager last generated, so a browser print (Ctrl+P, or share then print on a
+ * phone) prints that report instead of a blank sheet. The app's own print buttons used to add the
+ * body class themselves; a print started from the browser menu never did, and the page came out
+ * empty under the building title.
+ */
+const PRINTABLE_REPORT_BLOCKS = ['landlordReportPrint', 'periodReportPrint', 'expensesReportPrint', 'adjustmentsReportPrint', 'residentStatementCard', 'ownerStatementsPrint'];
+
+function markPrintableReport(blockId) {
+    const block = document.getElementById(blockId);
+    if (!block) return;
+    PRINTABLE_REPORT_BLOCKS.forEach(id => document.getElementById(id)?.removeAttribute('data-print-target'));
+    block.setAttribute('data-print-target', '');
+    document.body.setAttribute('data-report-print', blockId);
+}
+
+function clearPrintableReport() {
+    PRINTABLE_REPORT_BLOCKS.forEach(id => document.getElementById(id)?.removeAttribute('data-print-target'));
+    document.body.removeAttribute('data-report-print');
+}
+
+/** A generated report is the one that changed; the newest one wins. */
+function watchGeneratedReports() {
+    if (typeof MutationObserver !== 'function' || typeof document === 'undefined') return;
+    const area = document.getElementById('printableArea');
+    if (!area) return;
+    const selector = PRINTABLE_REPORT_BLOCKS.map(id => '#' + id).join(',');
+    const observer = new MutationObserver(records => {
+        // The block that actually changed is the report that was just generated. Anything else on
+        // the screen (an untouched preview, a placeholder) must not become the printed report.
+        for (const record of records) {
+            const node = record.target && record.target.nodeType === 1 ? record.target : (record.target ? record.target.parentElement : null);
+            const block = node && node.closest ? node.closest(selector) : null;
+            if (!block) continue;
+            const text = String(block.innerText || '').trim();
+            if (text.length < 40 || text.startsWith('جارٍ')) continue;
+            markPrintableReport(block.id);
+            return;
+        }
+    });
+    observer.observe(area, { childList: true, subtree: true, characterData: true });
+}
+
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    const startWatching = () => watchGeneratedReports();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startWatching);
+    else startWatching();
+    window.markPrintableReport = markPrintableReport;
+    window.clearPrintableReport = clearPrintableReport;
+}
+
 function setPrintPaper(size) {
     const paper = applyPrintPaper(size);
     try { localStorage.setItem(PRINT_PAPER_KEY, paper); } catch (_) { /* storage may be unavailable */ }

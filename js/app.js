@@ -5,6 +5,7 @@ function switchTab(tab) {
     if (!tabs.includes(tab)) return;
     // read before the loop unhides the tab: printResidentStatement() re-enters switchTab('reports') while its own panel is open
     const reportsOpen = !document.getElementById('tab-reports')?.classList.contains('hidden');
+    if (tab !== 'reports' && typeof clearPrintableReport === 'function') clearPrintableReport();
     tabs.forEach(t => {
         document.getElementById('tab-' + t)?.classList.toggle('hidden', t !== tab);
         const button = document.getElementById('btn-' + t);
