@@ -7,11 +7,11 @@ const vm = require('node:vm');
 const backupSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'backup.js'), 'utf8');
 
 function createImportHarness(fileContent, options = {}) {
-    const calls = { saves: 0, layoutUpdates: 0, layoutArgs: [], renders: 0, closes: 0, toasts: [], themes: [] };
+    const calls = { confirms: [], saves: 0, layoutUpdates: 0, layoutArgs: [], renders: 0, closes: 0, toasts: [], themes: [] };
     const sandbox = {
         state: {
             buildingName: 'Current building',
-            residents: [],
+            residents: options.residents || [],
             income: [],
             expenses: [],
             notices: [],
@@ -22,6 +22,8 @@ function createImportHarness(fileContent, options = {}) {
             const match = String(value || '').trim().match(/^(\d{4})-(0[1-9]|1[0-2])(?:-01)?$/);
             return match ? `${match[1]}-${match[2]}-01` : null;
         },
+        normalizeBillingStatus: value => (value && value.status === 'suspended' ? value : null),
+        toArabicDigits: value => String(value ?? '').replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]),
         requireManager: () => true,
         activeBuildingId: 'building-id',
         supabaseClient: {
@@ -31,7 +33,7 @@ function createImportHarness(fileContent, options = {}) {
                 return { data: { ok: true }, error: null };
             }
         },
-        confirm: () => options.confirm ?? true,
+        confirm: text => { calls.confirms.push(String(text)); return options.confirm ?? true; },
         cloneStateSnapshot: () => JSON.parse(JSON.stringify(sandbox.state)),
         saveWithRollback: async previous => {
             calls.saves += 1;
@@ -210,4 +212,35 @@ test('the theme colour palette is declared once and reused on import', () => {
         'backup.js must not redeclare the theme colour palette');
     assert.match(backupSource, /applyThemeToDocument\(/,
         'backup.js must apply the imported theme through the canonical applier');
+});
+
+test('JSON import never writes suspension: server status stays, the file status is dropped and listed', async () => {
+    const suspended = { status: 'suspended', sinceMonth: '2026-01-01', reviewMonth: '2026-06-01', reason: 'other', note: '' };
+    const valid = {
+        buildingName: 'Imported building',
+        residents: [
+            { id: 'r1', apartmentNumber: '3', name: 'أ', billingStatus: suspended },
+            { id: 'r2', apartmentNumber: '4', name: 'ب', billingStatus: null },
+            { id: 'r3', apartmentNumber: '5', name: 'ج' }
+        ],
+        income: [],
+        expenses: [],
+        notices: []
+    };
+    const serverSuspension = { ...suspended, reason: 'dispute' };
+    const harness = createImportHarness(JSON.stringify(valid), {
+        residents: [{ id: 'r1', billingStatus: null }, { id: 'r2', billingStatus: serverSuspension }]
+    });
+
+    harness.api.importJSON(harness.event);
+    await harness.sandbox.reader.done;
+
+    const byId = Object.fromEntries(harness.sandbox.state.residents.map(r => [r.id, r.billingStatus]));
+    assert.equal(byId.r1, null);
+    assert.deepEqual(byId.r2, serverSuspension);
+    assert.equal(byId.r3, null);
+    assert.equal(harness.calls.layoutArgs.every(call => call.name === 'set_building_apartment_layout'), true);
+    assert.match(harness.calls.confirms[0], /شقة ٣/);
+    assert.doesNotMatch(harness.calls.confirms[0], /شقة ٤/);
+    assert.ok(harness.calls.toasts.some(t => t.type === 'info' && t.message.includes('شقة ٣')));
 });

@@ -607,6 +607,15 @@ function isValidBackup(data) {
     return true;
 }
 
+function importSkippedSuspensionLabels(residents) {
+    return (Array.isArray(residents) ? residents : [])
+        .filter(r => r && typeof normalizeBillingStatus === 'function' && normalizeBillingStatus(r.billingStatus))
+        .map(r => {
+            const raw = String(r.apartmentNumber ?? '').trim();
+            return raw ? `شقة ${toArabicDigits(raw)}` : 'شقة بدون رقم';
+        });
+}
+
 function importJSON(ev) {
     if (!requireManager()) return;
     if (typeof requireOnlineForWrite === 'function' && !requireOnlineForWrite()) return;
@@ -624,11 +633,19 @@ function importJSON(ev) {
                 ? `«${data.buildingName.trim().slice(0, 80)}»`
                 : 'النسخة';
             const counts = `الشقق: ${data.residents.length} · التحصيلات: ${data.income.length} · المصروفات: ${data.expenses.length} · التنبيهات: ${data.notices.length}`;
-            if (!confirm(`استيراد ${sourceName}؟\n${counts}\nسيتم استبدال بيانات العمارة الحالية نهائيًا.`)) return;
+            // A file never changes who is suspended: that state lives on the server. Say so up front and list
+            // the apartments the file marks as suspended, so the manager can suspend them by hand.
+            const skippedSuspensions = importSkippedSuspensionLabels(data.residents);
+            const skippedNote = skippedSuspensions.length
+                ? `\nالشقق الموقوفة في الملف لن يتم إيقافها هنا (${skippedSuspensions.join('، ')}). حالة الإيقاف تبقى كما هي على الخادم.`
+                : '';
+            if (!confirm(`استيراد ${sourceName}؟\n${counts}\nسيتم استبدال بيانات العمارة الحالية نهائيًا.${skippedNote}`)) return;
             previousState = cloneStateSnapshot();
+            const serverStatusById = new Map((Array.isArray(state.residents) ? state.residents : []).map(r => [String(r.id), r.billingStatus || null]));
             state = { ...state, ...data, auditLogs: Array.isArray(data.auditLogs) ? data.auditLogs : [] };
             state.residents = state.residents.map(r => ({
                 ...r,
+                billingStatus: serverStatusById.get(String(r.id)) || null,
                 billingStartMonth: normalizeBillingStartMonth(r.billingStartMonth),
                 isRented: r.isRented === true,
                 tenantName: typeof r.tenantName === 'string' ? r.tenantName : '',
@@ -666,6 +683,7 @@ function importJSON(ev) {
             applyThemeToDocument(state.currentTheme);
             renderAll();
             toast('تم الاستيراد','success'); closeModal('backupModal');
+            if (skippedSuspensions.length) toast(`لم يتم استيراد الإيقاف للشقق: ${skippedSuspensions.join('، ')}. أوقفها يدويًا لو لسه محتاج.`, 'info');
         } catch (e) {
             if (previousState) state = previousState;
             console.error('تعذر استيراد النسخة:', e);
