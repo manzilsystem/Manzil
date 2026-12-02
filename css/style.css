@@ -6902,4 +6902,14 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     html[data-print-paper="A5"] #printableArea .report-preview-flow { padding-bottom: var(--space-none) !important; margin-bottom: var(--space-none) !important; }
     html[data-print-paper="A5"] #printableArea .report-preview-flow > *:last-child { margin-bottom: var(--space-none) !important; }
     html[data-print-paper="A5"] #printableArea .report-preview-flow::after { display: none !important; content: none !important; }
+    /* Nothing trailing the last text may cross the sheet edge: a stray fragment prints as a blank sheet. */
+    html[data-print-paper="A5"] #printableArea .report-preview-flow > *:last-child,
+    html[data-print-paper="A5"] #printableArea .report-preview-flow > *:last-child > *:last-child,
+    html[data-print-paper="A5"] #printableArea .report-preview-flow > *:last-child > *:last-child > *:last-child,
+    html[data-print-paper="A5"] #printableArea .report-preview-flow > *:last-child table:last-child,
+    html[data-print-paper="A5"] #printableArea .report-preview-flow > *:last-child tr:last-child td {
+        margin-bottom: var(--space-none) !important;
+        padding-bottom: var(--space-none) !important;
+        border-bottom: 0 !important;
+    }
 }
