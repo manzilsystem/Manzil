@@ -226,6 +226,27 @@ test('compound colloquial manager questions return ordered sections without extr
     await expect(botMessages.last()).toContainText('سؤال متابعة طبيعي');
 });
 
+test('a compound money question answers both parts or says plainly which part it answered', async ({ page }) => {
+    await seedAndOpenAssistant(page);
+    const botMessages = page.locator('#assistantLog .assistant-msg.is-bot:not(.is-typing) .assistant-bubble');
+
+    // التحصيل والمدفوعات بيرجعوا لنفس الرقم، فالإجابة تقول ده بدل ما تسيب جزء من غير رد.
+    await page.locator('#assistantInput').fill('كام إجمالي التحصيلات وكام المدفوعات؟');
+    await page.locator('#assistantInput').press('Enter');
+    await expect(botMessages.last()).toContainText('إجمالي التحصيل');
+    await expect(botMessages.last()).toContainText('جزئين');
+    await expect(botMessages.last()).toContainText('نفس الرقم');
+
+    await page.locator('#assistantInput').fill('كام التحصيلات وكام المصروفات الشهر ده؟');
+    await page.locator('#assistantInput').press('Enter');
+    await expect(botMessages.last()).toContainText('إجابة مجمعة');
+    await expect(botMessages.last()).toContainText('إجمالي المصروفات');
+
+    await page.locator('#assistantInput').fill('كام التحصيلات وكام عدد الأسانسير؟');
+    await page.locator('#assistantInput').press('Enter');
+    await expect(botMessages.last()).toContainText('جاوبت على جزء واحد بس');
+});
+
 test('owner compound questions never reveal building-wide amounts or other residents', async ({ page }) => {
     await seedAndOpenAssistant(page);
     await page.evaluate(() => {
