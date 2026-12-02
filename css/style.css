@@ -1290,7 +1290,7 @@ nav[aria-label="التنقل الرئيسي"] .tab-btn span { white-space: nowra
 /* One icon colour for the whole nav; the active tab paints icon and label together. */
 nav[aria-label="التنقل الرئيسي"] .tab-btn { color: var(--c-text-3); }
 nav[aria-label="التنقل الرئيسي"] .tab-btn i { color: inherit; }
-nav[aria-label="التنقل الرئيسي"] .tab-btn.active { color: var(--c-primary); font-weight: var(--weight-800); background: color-mix(in srgb, var(--c-primary) 14%, transparent); }
+nav[aria-label="التنقل الرئيسي"] .tab-btn.active { color: var(--c-primary-ink); font-weight: var(--weight-800); background: color-mix(in srgb, var(--c-primary) 14%, transparent); }
 .tab-btn:hover { background: color-mix(in srgb, var(--c-primary) 8%, transparent); }
 .tab-btn.active i { transform: scale(1.15); transition: transform var(--motion-200); }
 #headerBuildingTitle { max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; }
