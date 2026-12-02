@@ -7003,13 +7003,14 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 /* the month sheet: the only boxed element, deliberately not square */
 .ow-month { position: relative; padding: var(--space-135) var(--space-120) var(--space-120); background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-180) var(--radius-50); display: grid; gap: var(--space-125); min-width: 0; box-shadow: var(--shadow-soft); }
 .ow-month::before { content: ""; position: absolute; top: -1px; inset-inline-start: 1.4rem; width: 3.5rem; height: 5px; border-radius: var(--radius-none) var(--radius-none) var(--radius-30) var(--radius-30); background: var(--c-accent, var(--state-warning)); }
-.ow-month-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-75); }
+.ow-month-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-75); flex-wrap: wrap; }
 .ow-month-title { font-size: var(--font-100); font-weight: var(--weight-600); color: var(--text-muted); }
 .ow-month-title b { color: var(--text-main); font-weight: var(--weight-900); }
 .ow-state { font-size: var(--font-78); font-weight: var(--weight-800); white-space: nowrap; }
 .ow-state.is-due { color: var(--state-warning); }
 .ow-state.is-paid { color: var(--state-success); }
-.ow-state.is-arrears { color: var(--state-warning); }
+/* The paid-month-plus-arrears line is long: it wraps instead of widening the card. */
+.ow-state.is-arrears { color: var(--state-warning); white-space: normal; text-align: end; }
 .ow-ring-wrap { display: grid; justify-items: center; gap: var(--space-75); }
 .ow-ring { position: relative; width: min(15rem, 68vw); aspect-ratio: 1; }
 .ow-ring svg { width: 100%; height: 100%; display: block; }

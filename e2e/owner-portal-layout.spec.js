@@ -30,6 +30,47 @@ async function renderOwner(page) {
     await expect(page.locator('#ownerPortal')).toBeVisible();
 }
 
+// A month that is fully paid while older months are still owed: the card has to
+// carry the longer «الشهر الحالي مسدد، وعليك متأخرات سابقة» line without widening.
+async function renderPaidMonthWithArrears(page) {
+    await loadShell(page);
+    await page.waitForFunction(() => typeof window.renderOwnerPortal === 'function');
+    await page.evaluate(() => {
+        sessionStorage.clear();
+        window.currentUserRole = 'owner';
+        window.currentResidentId = 'owner-arrears-test';
+        document.body.classList.remove('session-locked', 'modal-open');
+        document.body.classList.add('owner-mode');
+        const pinLock = document.getElementById('pinLockModal');
+        pinLock.classList.add('hidden');
+        pinLock.classList.remove('flex');
+        state.buildingName = 'برج الاختبار';
+        state.managerName = 'م. مدير الاختبار';
+        state.managerPhone = '01012345678';
+        state.residents = [{ id: 'owner-arrears-test', name: 'مالك تجريبي', apartmentNumber: '12', floor: 1, monthlyAmount: 600, subscriptionRates: [], createdAt: '2025-01-01T00:00:00Z' }];
+        state.income = [{ id: 'pay-current', residentId: 'owner-arrears-test', amount: 600, month: getCurrentMonth(), date: new Date().toISOString(), paymentMethod: 'cash', purposeCode: 'subscription' }];
+        state.adjustments = [];
+        state.notices = [];
+        state.ownerNotifications = [];
+        window.renderAll();
+        window.renderOwnerPortal();
+    });
+    await expect(page.locator('#ownerPortal')).toBeVisible();
+}
+
+for (const width of [320, 360, 375, 390]) {
+    test(`a paid month with old arrears stays inside ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await renderPaidMonthWithArrears(page);
+        await expect(page.locator('#ownerPortal .ow-state')).toHaveText('الشهر الحالي مسدد، وعليك متأخرات سابقة');
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(overflow).toBeLessThanOrEqual(1);
+        const card = await page.locator('#ownerPortal .ow-month').boundingBox();
+        expect(card.x).toBeGreaterThanOrEqual(-1);
+        expect(card.x + card.width).toBeLessThanOrEqual(width + 1);
+    });
+}
+
 for (const width of [360, 390, 768]) {
     test.describe(`owner portal accordion at ${width}px`, () => {
         test.use({ viewport: { width, height: 800 } });
