@@ -3629,7 +3629,13 @@ const VOCAB_EXPENSES = [
     { id: 've5', month: 'نوفمبر 2026', title: 'لمبات السلم', amount: 70, category: 'لمبات', cashAccountCode: 'main', date: '2026-11-06T10:00:00.000Z' },
     { id: 've6', month: 'نوفمبر 2026', title: 'صيانة تكييف', amount: 900, category: 'تكييف', cashAccountCode: 'main', date: '2026-11-07T10:00:00.000Z' },
     { id: 've7', month: 'نوفمبر 2026', title: 'تراخيص المبنى', amount: 200, category: 'تراخيص', cashAccountCode: 'main', date: '2026-11-08T10:00:00.000Z' },
-    { id: 've8', month: 'نوفمبر 2026', title: 'دهان السلم', amount: 500, category: 'دهان', cashAccountCode: 'main', date: '2026-11-09T10:00:00.000Z' }
+    { id: 've8', month: 'نوفمبر 2026', title: 'دهان السلم', amount: 500, category: 'دهان', cashAccountCode: 'main', date: '2026-11-09T10:00:00.000Z' },
+    { id: 've9', month: 'أكتوبر 2026', title: 'موتور المياه', amount: 150, category: 'موتور', cashAccountCode: 'main', date: '2026-10-12T10:00:00.000Z' },
+    { id: 've10', month: 'أكتوبر 2026', title: 'دهان السلم', amount: 350, category: 'دهان', cashAccountCode: 'main', date: '2026-10-15T10:00:00.000Z' },
+    { id: 've11', month: 'أكتوبر 2026', title: 'لمبات السلم', amount: 90, category: 'لمبات', cashAccountCode: 'main', date: '2026-10-10T10:00:00.000Z' },
+    { id: 've12', month: 'نوفمبر 2026', title: 'تشطيب مدخل العمارة', amount: 250, category: 'مدخل', cashAccountCode: 'main', date: '2026-11-10T10:00:00.000Z' },
+    { id: 've13', month: 'أكتوبر 2026', title: 'تصليح باب المدخل', amount: 400, category: 'مدخل', cashAccountCode: 'main', date: '2026-10-08T10:00:00.000Z' },
+    { id: 've14', month: 'نوفمبر 2026', title: 'مقاولة الحاج مسلم', amount: 600, category: 'مقاولات', cashAccountCode: 'main', date: '2026-11-11T10:00:00.000Z' }
 ];
 
 function createVocabularyHarness() {
@@ -3665,6 +3671,52 @@ test('«الموتور» and «الدهان» are maintenance words the manager 
     const paint = api.answerAssistantQuery('صرفنا كام على الدهان؟', NOW);
     assert.equal(paint.id, 'expenses');
     assert.match(paint.html, /500 ج\.م/);
+});
+
+test('«قارن مصروف الموتور نوفمبر بأكتوبر» compares the spoken item only, not the whole label', () => {
+    const cases = [
+        ['قارن مصروف الموتور نوفمبر بأكتوبر', /صيانة/, /800 ج\.م مقابل 150 ج\.م/],
+        ['قارن مصروف الدهان نوفمبر بأكتوبر', /صيانة/, /500 ج\.م مقابل 350 ج\.م/],
+        ['قارن مصروف اللمبات نوفمبر بأكتوبر', /لمبات ومفاتيح/, /70 ج\.م مقابل 90 ج\.م/],
+        ['قارن مصروف المدخل نوفمبر بأكتوبر', /مدخل وواجهة/, /250 ج\.م مقابل 400 ج\.م/]
+    ];
+    for (const [phrase, title, money] of cases) {
+        const { api } = createVocabularyHarness();
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.equal(answer.id, 'comparison', `${phrase} -> comparison`);
+        assert.match(answer.title, title, `${phrase} keeps its category name`);
+        assert.match(answer.html, money, `${phrase} compares the actual item amounts`);
+        assert.doesNotMatch(answer.html, /1,200/, `${phrase} must not sum label-twin rows`);
+        assert.doesNotMatch(answer.html, /2,500/, `${phrase} must not swallow the whole category`);
+    }
+});
+
+test('«قارن مصروف الصيانة» itself still opens the whole maintenance category', () => {
+    const { api } = createVocabularyHarness();
+    const answer = api.answerAssistantQuery('قارن مصروف الصيانة نوفمبر بأكتوبر', NOW);
+    assert.equal(answer.id, 'comparison');
+    assert.match(answer.title, /صيانة/);
+    assert.match(answer.html, /2,500 ج\.م مقابل 900 ج\.م/);
+});
+
+test('«ارخص» is not a licence and «مسلم» is not a staircase: short roots match whole words only', () => {
+    const { api: cheapestApi } = createVocabularyHarness();
+    const cheapest = cheapestApi.answerAssistantQuery('ايه ارخص بند اتصرف الشهر ده؟', NOW);
+    assert.equal(cheapest.id, 'expenses');
+    assert.doesNotMatch(cheapest.title, /تراخيص/);
+    assert.doesNotMatch(cheapest.html, /تراخيص المبنى/);
+
+    const { api: stairsApi } = createVocabularyHarness();
+    const stairs = stairsApi.answerAssistantQuery('صرفنا كام على السلم؟', NOW);
+    assert.equal(stairs.id, 'expenses');
+    assert.match(stairs.title, /مدخل وواجهة/);
+    assert.match(stairs.html, /1,010 ج\.م/);
+    assert.doesNotMatch(stairs.html, /مسلم/);
+
+    const { api: lightApi } = createVocabularyHarness();
+    const light = lightApi.answerAssistantQuery('فلوس النور كام؟', NOW);
+    assert.equal(light.id, 'expenses');
+    assert.match(light.title, /كهرباء/);
 });
 
 test('garage, cameras, bulbs, air conditioning and licences each answer their own items', () => {
