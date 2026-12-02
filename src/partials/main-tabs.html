@@ -913,7 +913,7 @@
                     </div>
                 </div>
                 <div id="residentStatementPreview" aria-live="polite" class="report-preview text-xs leading-relaxed">
-                    <p class="report-preview-empty">جارٍ تحضير كشف الحساب…</p>
+                    <p class="report-preview-empty">اختار المالك الأول — الكشف بيتولّد بعد الاختيار.</p>
                 </div>
                 <div class="report-actions report-actions-4 no-print">
                     <button type="button" id="statementPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printResidentStatement" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة / حفظ PDF</button>
@@ -1331,11 +1331,12 @@
                         <p class="report-note">صفِّ النتائج ثم صدّرها كما هي معروضة.</p>
                         <div class="flex items-center gap-2">
                             <button type="button" data-on="click" data-action="sendBulkArrearsReminders" class="report-action report-action-compact report-tone-emerald"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> مراسلة المتأخرين</button>
-                            <button type="button" data-on="click" data-action="printArrearsReport" id="arrearsPrintBtn" class="report-action report-action-compact report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
+                            <button type="button" data-on="click" data-action="printArrearsReport" id="arrearsPrintBtn" disabled class="report-action report-action-compact report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
                             <button type="button" data-on="click" data-action="exportArrearsCSV" class="report-action report-action-compact report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
                             <button type="button" data-on="click" data-action="exportArrearsExcel" class="report-action report-action-compact report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                         </div>
                     </div>
+                    <p class="report-note" id="arrearsPrintHint">مفيش متأخرات مطابقة — ظبط الفلاتر الأول عشان تطبع.</p>
                     <p class="report-note">تُحسب كل فترة بسعر الاشتراك المسجل بتاريخ سريانه، وليس بالسعر الحالي فقط.</p>
                 </div>
             </div>

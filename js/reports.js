@@ -4039,7 +4039,9 @@ function renderResidentStatementHtml(statement) {
 async function generateResidentStatement() {
     if (!requireManager()) return;
     const residentId = String(/** @type {HTMLSelectElement} */ (document.getElementById('statementResidentSelect'))?.value || '');
-    if (!residentId) { toast('اختر مالكًا','error'); return; }
+    // No owner yet: say what to do in the panel itself. The live refresh runs this on tab open, so a
+    // toast alone would leave "جارٍ تحديث التقرير…" on screen forever next to a dead button.
+    if (!residentId) { clearResidentStatement('اختار المالك الأول — الكشف بيتولّد بعد الاختيار.'); return; }
     const purposeFilter = getReportPurposeFilter('statementPurpose');
     const statement = buildResidentStatement(residentId, purposeFilter);
     if (!statement) { toast('تعذر العثور على المالك. حدّث البيانات ثم حاول مرة أخرى.','error'); return; }

@@ -190,6 +190,14 @@ async function drawArrearsChart(report) {
 
 const ARREARS_MONTH_FORMS = { zero: 'لا أشهر', one: 'شهر واحد', two: 'شهران', few: 'أشهر', many: 'شهرًا' };
 
+/** The print button follows the monthly-close pattern: disabled with a clear line beats printing an empty sheet. */
+function setArrearsPrintEnabled(enabled) {
+    const button = /** @type {HTMLButtonElement} */ (document.getElementById('arrearsPrintBtn'));
+    if (button) button.disabled = !enabled;
+    const hint = document.getElementById('arrearsPrintHint');
+    if (hint) hint.hidden = Boolean(enabled);
+}
+
 function renderArrearsReport() {
     const c = document.getElementById('arrearsReportContainer');
     if (!c) return;
@@ -198,6 +206,8 @@ function renderArrearsReport() {
     populateArrearsMonthSelects();
     const filters = getArrearsReportFilters();
     const report = buildArrearsReport(filters);
+    // زر الطباعة يتبع نفس نمط «مراجعة الإقفال»: معطّل برسالة واضحة بدل زر حي بيطبع ورقة فاضية.
+    setArrearsPrintEnabled(report.residents.length > 0);
     if (!report.residents.length) {
         const message = report.invalidRange
             ? 'الفترة المحددة غير صحيحة: شهر البداية بعد شهر النهاية.'
