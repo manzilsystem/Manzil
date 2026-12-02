@@ -74,8 +74,9 @@ test('the residents summary stays compact with ordinary amounts', async ({ page 
         await page.setViewportSize({ width, height: 844 });
         const metrics = await measure(page);
         expect(metrics.stripOverflow, 'summary strip at ' + width).toBe(0);
-        // One line per figure plus the bar row: about 55px, never the stacked strip.
-        expect(metrics.height, 'strip height at ' + width).toBeLessThanOrEqual(60);
+        // One line per figure plus the bar row: about 55px. Only the narrowest phones wrap, and
+        // only the one figure whose amount outgrows a 126px cell.
+        expect(metrics.height, 'strip height at ' + width).toBeLessThanOrEqual(width < 360 ? 80 : 60);
         for (const figure of metrics.figures) {
             expect(figure.clipped, 'label ink at ' + width).toBe(false);
         }
