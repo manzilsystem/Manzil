@@ -18,10 +18,11 @@ test('owner notification buttons use the same small text as the rest of the card
         state.ownerNotifications = [{ id: 'n1', title: 'دفعة', body: 'تم الاستلام', createdAt: '2026-11-21T10:00:00Z', readAt: null }];
         window.renderAll();
         window.renderOwnerPortal();
+        toggleOwnerSection('notifs');
     });
     const sizes = await page.evaluate(() => ['markAllOwnerNotificationsRead', 'markOwnerNotificationRead'].map(name => {
         const button = document.querySelector(`#ownerPortal button[data-action="${name}"]`);
-        const reference = document.querySelector('#ownerNotificationsTitle + p');
+        const reference = document.querySelector('#ownerPortal .ow-strip-count');
         return { button: parseFloat(getComputedStyle(button).fontSize), reference: parseFloat(getComputedStyle(reference).fontSize), height: button.getBoundingClientRect().height };
     }));
     for (const size of sizes) {

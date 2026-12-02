@@ -153,7 +153,8 @@ test('Samir: 140 prior balance + 60 cash is paid, cash moves by 60 only, every s
         document.body.classList.add('owner-mode'); window.renderOwnerPortal();
     });
     await expect(page.locator('#ownerPortal')).toContainText('منه تسوية رصيد سابق ١٤٠ ج.م');
-    await expect(page.locator('#ownerPortal')).toContainText('المدفوع هذا الشهر٢٠٠ ج.م');
+    await expect(page.locator('#ownerPortal .ow-figures')).toContainText('ما دفعته');
+    await expect(page.locator('#ownerPortal .ow-figures')).toContainText('٢٠٠ ج.م');
     await page.evaluate(() => { window.currentUserRole = 'manager'; document.body.classList.remove('owner-mode'); document.getElementById('ownerPortal')?.classList.add('hidden'); });
 
     // 6. Arrears: Samir is paid, so he is not there; Mona owes 40 for October (200 - 100 prior - 60 cash) plus 200 for November, only October carries the prior balance column.
