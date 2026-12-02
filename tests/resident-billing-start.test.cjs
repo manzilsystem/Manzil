@@ -63,7 +63,7 @@ test('cumulative debt starts from the stored billing month instead of the creati
 });
 
 test('resident form exposes and persists the optional billing start', () => {
-    assert.match(template, /<input type="month" id="residentBillingStart"/);
+    assert.match(template, /data-kind="month"[^>]*id="residentBillingStart"/);
     assert.match(crudSource, /billingStartValue = String\([\s\S]*?residentBillingStart[\s\S]*?\)\?\.value/);
     assert.match(crudSource, /resolveResidentBillingStart\(billingStartValue, !editingResidentId\)/);
     assert.match(crudSource, /logAction\('تعديل بداية المحاسبة'/);

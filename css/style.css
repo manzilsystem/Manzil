@@ -6634,21 +6634,12 @@ html:has(> body[data-theme="light"]) { color-scheme: light; }
 .owner-notification-read { opacity: var(--opacity-100); }
 .owner-notification-read > div:first-child > p, .owner-notification-read > p { opacity: var(--opacity-65); }
 
-/* حقول الشهر والتاريخ: النص العربي فوق الحقل الأصلي */
-.ar-date-field { position:relative; display:block; }
-.ar-date-label { position:absolute; inset:0; display:flex; align-items:center; pointer-events:none; color:var(--text-main); white-space:nowrap; overflow:hidden; }
-.ar-date-label.is-empty { color:var(--text-muted); }
-/* The native text must be hidden without relying on pseudo-element support: Android Chrome
-   paints its own month text from the input colour and ignores the ::-webkit-datetime-edit rules. */
-.ar-date-native { color:transparent; -webkit-text-fill-color:transparent; caret-color:transparent; text-shadow:none; }
-@supports selector(::-webkit-datetime-edit) {
-    .ar-date-native::-webkit-datetime-edit,
-    .ar-date-native::-webkit-datetime-edit-fields-wrapper,
-    .ar-date-native::-webkit-datetime-edit-text,
-    .ar-date-native::-webkit-datetime-edit-month-field,
-    .ar-date-native::-webkit-datetime-edit-day-field,
-    .ar-date-native::-webkit-datetime-edit-year-field { color:transparent; background:transparent; }
-}
+/* حقول الشهر والتاريخ: عنصر عربي واحد من قوائم (يوم/شهر/سنة) بدون input تاريخ أصلي */
+.ar-date { display:flex; gap:var(--space-40); align-items:stretch; width:100%; }
+.ar-date > select { min-width:0; flex:1 1 0; }
+.ar-date > select[data-part="day"] { flex:0 0 4.25rem; }
+.ar-date > select[data-part="year"] { flex:0 0 5.75rem; }
+.ar-date > select[data-part="month"] { flex:1 1 6rem; }
 
 /* The doorman peeks from the screen edge on phones. His hit area grows only toward the
    off-screen edge and vertically, never inward over page content. */

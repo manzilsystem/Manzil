@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=207aea6789">
-    <link rel="stylesheet" href="css/style.css?v=fe1c9735ba">
+    <link rel="stylesheet" href="css/style.css?v=f04e3b6b1e">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -2498,7 +2498,7 @@
                     <label class="block text-xs space-y-1"><span class="text-slate-400">الاشتراك الشهري الحالي (جنيه)</span><input type="text" data-number-field id="residentAmount" min="0" step="0.01" inputmode="decimal" aria-label="الاشتراك الشهري للشقة" placeholder="الاشتراك الشهري" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
                 </div>
                 <p id="residentAmountHelp" class="hidden text-xs text-slate-500 -mt-1"></p>
-                <label class="block text-xs space-y-1"><span class="text-slate-400">بداية المحاسبة (مطلوب للشقة الجديدة)</span><input type="month" id="residentBillingStart" aria-label="بداية محاسبة الشقة" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
+                <label class="block text-xs space-y-1"><span class="text-slate-400">بداية المحاسبة (مطلوب للشقة الجديدة)</span><span class="ar-date" data-kind="month" role="group" id="residentBillingStart" aria-label="بداية محاسبة الشقة"></span></label>
                 <p class="text-xs text-slate-500 -mt-1">الشهر الحالي مختار تلقائيًا؛ اختر شهرًا أقدم لتحصيل متأخرات سابقة.</p>
                 <section class="app-input border rounded-2xl p-3 space-y-3">
                     <label class="flex items-center gap-2 text-xs font-bold cursor-pointer min-h-[2.75rem]">
@@ -2510,8 +2510,8 @@
                         <input type="text" id="residentTenantName" maxlength="200" aria-label="اسم المستأجر" placeholder="اسم المستأجر" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
                         <input type="tel" id="residentTenantPhone" maxlength="60" aria-label="هاتف المستأجر" placeholder="هاتف المستأجر" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
                         <div class="grid grid-cols-2 gap-2">
-                            <label class="block text-xs text-slate-500 space-y-1">بداية الإيجار<input type="date" id="residentLeaseStart" aria-label="بداية الإيجار" class="w-full app-input border rounded-xl px-2 py-2 text-xs"></label>
-                            <label class="block text-xs text-slate-500 space-y-1">نهاية الإيجار<input type="date" id="residentLeaseEnd" aria-label="نهاية الإيجار" class="w-full app-input border rounded-xl px-2 py-2 text-xs"></label>
+                            <label class="block text-xs text-slate-500 space-y-1">بداية الإيجار<span class="ar-date" data-kind="date" role="group" id="residentLeaseStart" aria-label="بداية الإيجار"></span></label>
+                            <label class="block text-xs text-slate-500 space-y-1">نهاية الإيجار<span class="ar-date" data-kind="date" role="group" id="residentLeaseEnd" aria-label="نهاية الإيجار"></span></label>
                             <label class="block text-xs text-slate-500 space-y-1">قيمة الإيجار<input type="text" data-number-field id="residentRentAmount" min="0" step="0.01" inputmode="decimal" aria-label="قيمة الإيجار" class="w-full app-input border rounded-xl px-2 py-2 text-xs"></label>
                             <label class="block text-xs text-slate-500 space-y-1">التأمين<input type="text" data-number-field id="residentDepositAmount" min="0" step="0.01" inputmode="decimal" aria-label="مبلغ التأمين" class="w-full app-input border rounded-xl px-2 py-2 text-xs"></label>
                         </div>
@@ -2594,7 +2594,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <label class="text-xs space-y-1">
                             <span class="text-slate-400">شهر بدء التطبيق</span>
-                            <input type="month" id="subscriptionRateEffectiveMonth" required class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
+                            <span class="ar-date" data-kind="month" role="group" id="subscriptionRateEffectiveMonth" required aria-label="التاريخ"></span>
                         </label>
                         <label class="text-xs space-y-1">
                             <span class="text-slate-400">قيمة الاشتراك الشهرية</span>
@@ -2603,7 +2603,7 @@
                     </div>
                     <label id="subscriptionRateBillingStartWrap" class="hidden text-xs space-y-1">
                         <span class="text-slate-400">الحساب يبدأ من شهر كام؟ (مطلوب قبل حفظ السعر)</span>
-                        <input type="month" id="subscriptionRateBillingStart" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
+                        <span class="ar-date" data-kind="month" role="group" id="subscriptionRateBillingStart" aria-label="التاريخ"></span>
                         <span class="block text-slate-500">من غير شهر بدء، النظام بيحسب من تاريخ إضافة الشقة وممكن يطلّع متأخرات قديمة غلط.</span>
                     </label>
                     <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-xl text-xs font-bold">حفظ التغيير وإضافته للسجل</button>
@@ -2663,7 +2663,7 @@
                         </label>
                         <label class="text-xs space-y-1">
                             <span class="text-slate-400">شهر الاستحقاق</span>
-                            <input type="month" id="adjustmentMonth" required data-on="change" data-action="updateAdjustmentDueHint" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
+                            <span class="ar-date" data-kind="month" role="group" id="adjustmentMonth" required data-on="change" data-action="updateAdjustmentDueHint" aria-label="التاريخ"></span>
                         </label>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2705,8 +2705,8 @@
                     </select>
                 </label>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label class="block text-xs space-y-1"><span class="text-slate-400">معلّقة من شهر</span><input type="month" id="residentSuspendSince" required data-on="change" data-action="syncResidentSuspendReviewMin" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
-                    <label class="block text-xs space-y-1"><span class="text-slate-400">تاريخ المراجعة (ترجع نشطة فيه)</span><input type="month" id="residentSuspendReview" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
+                    <label class="block text-xs space-y-1"><span class="text-slate-400">معلّقة من شهر</span><span class="ar-date" data-kind="month" role="group" id="residentSuspendSince" required data-on="change" data-action="syncResidentSuspendReviewMin" aria-label="التاريخ"></span></label>
+                    <label class="block text-xs space-y-1"><span class="text-slate-400">تاريخ المراجعة (ترجع نشطة فيه)</span><span class="ar-date" data-kind="month" role="group" id="residentSuspendReview" required aria-label="التاريخ"></span></label>
                 </div>
                 <label class="block text-xs space-y-1"><span class="text-slate-400">ملاحظات (اختياري)</span><textarea id="residentSuspendNote" rows="3" maxlength="500" placeholder="مثال: المالك مسافر لحد يناير" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none resize-none"></textarea></label>
                 <div class="flex flex-col sm:flex-row gap-2 pt-1">
@@ -2768,7 +2768,7 @@
                     <div id="incomeOtherMonthBox" class="hidden app-input border rounded-xl p-2.5 space-y-1">
                         <label class="block text-xs space-y-1">
                             <span class="text-slate-400">شهر التحصيل من الكلندر</span>
-                            <input type="month" id="incomeMonthPicker" lang="ar" aria-label="اختيار شهر التحصيل من الكلندر" data-on="change" data-action="handleIncomeMonthPickerChange" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
+                            <span class="ar-date" data-kind="month" role="group" id="incomeMonthPicker" data-on="change" data-action="handleIncomeMonthPickerChange" aria-label="اختيار شهر التحصيل من الكلندر"></span>
                         </label>
                         <p id="incomeMonthPickerHint" role="status" aria-live="polite" class="text-xs text-slate-500"></p>
                     </div>
@@ -3058,8 +3058,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-ec8f851e65" defer></script>
-    <script src="js/state.js?v=a06ba87ccd" defer></script>
+    <script src="js/telemetry.js?v=manzil-7d276b1732" defer></script>
+    <script src="js/state.js?v=7f65de1e13" defer></script>
     <script src="js/access.js?v=aae49c80df" defer></script>
     <script src="js/render.js?v=bd9690837e" defer></script>
     <script src="js/crud.js?v=c9425efdf6" defer></script>

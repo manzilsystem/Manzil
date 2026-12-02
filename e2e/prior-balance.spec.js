@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('node:fs');
-const { freezeClock, loadShell, advanceIncomeStep } = require('./helpers');
+const { freezeClock, loadShell, advanceIncomeStep, setArDate } = require('./helpers');
 
 // The Samir case on the real app, no mocks of the accounting: due 200, a 140 non-cash balance from
 // before the app, 60 cash through the normal payment flow. Every surface must agree with the ledger.
@@ -45,7 +45,7 @@ test('Samir: 140 prior balance + 60 cash is paid, cash moves by 60 only, every s
     await page.evaluate(() => openAdjustmentModal('r1'));
     await expect(page.locator('#adjustmentModal')).toBeVisible();
     await page.locator('#adjustmentKind').selectOption('prior_balance');
-    await page.locator('#adjustmentMonth').fill('2026-11');
+    await setArDate(page, '#adjustmentMonth', '2026-11');
     await page.locator('#adjustmentAmount').fill('140');
     await expect(page.locator('#adjustmentReason')).toHaveValue('رصيد من فترة قبل التطبيق');
     await expect(page.locator('#adjustmentDueHint')).toContainText('الحد الأقصى للتسوية: ٢٠٠٫٠٠');
@@ -226,7 +226,7 @@ test('no horizontal overflow in the prior balance form and list', async ({ page 
     await page.evaluate(() => { openAdjustmentModal('r2'); });
     await expect(page.locator('#adjustmentModal')).toBeVisible();
     await page.locator('#adjustmentKind').selectOption('prior_balance');
-    await page.locator('#adjustmentMonth').fill('2026-10');
+    await setArDate(page, '#adjustmentMonth', '2026-10');
     await page.locator('#adjustmentAmount').fill('100');
     const overflow = await page.evaluate(() => {
         const modal = document.querySelector('#adjustmentModal > div') || document.getElementById('adjustmentModal');
