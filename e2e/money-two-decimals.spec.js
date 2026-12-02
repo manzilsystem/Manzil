@@ -104,3 +104,35 @@ test('a hidden money field never blocks saving the apartment', async ({ page }) 
     await expect(page.locator('#residentModal')).toBeHidden();
     expect(await page.evaluate(() => state.residents.map(item => item.apartmentNumber))).toContain(apartment);
 });
+
+// numeric(12,2) holds at most 9,999,999,999.99: past it the field says so before the save,
+// instead of the database refusing it. A native min/max message still comes first.
+test('a money field refuses an amount past the column limit with a clear message', async ({ page }) => {
+    test.setTimeout(120000);
+    await loadShell(page);
+    await page.waitForFunction(() => typeof openExpenseModal === 'function' && typeof renderAll === 'function');
+    await page.evaluate(() => {
+        window.currentUserRole = 'manager';
+        document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
+        document.getElementById('pinLockModal').classList.add('hidden');
+        window.saveWithRollback = async () => { syncCashboxBalancesAfterSnapshot(); return true; };
+        state.buildingName = 'عمارة الاختبار';
+        state.startingBalance = 500;
+        state.residents = []; state.income = []; state.expenses = []; state.notices = []; state.auditLogs = []; state.adjustments = [];
+        renderAll();
+        switchTab('expenses');
+        openExpenseModal();
+    });
+    await expect(page.locator('#expenseModal')).toBeVisible();
+    await page.locator('#expenseTitle').fill('كهرباء');
+    await page.locator('#expenseCategory').selectOption('كهرباء');
+    const message = 'المبلغ كبير جدًا: الحد الأقصى 9,999,999,999.99 ج.م.';
+    await page.locator('#expenseAmount').fill('10000000000');
+    await page.locator('#expenseSubmitButton').click();
+    await expect(page.locator('#expenseAmount')).toHaveJSProperty('validationMessage', message);
+    expect(await page.evaluate(() => state.expenses.length)).toBe(0);
+    await expect(page.locator('#expenseModal')).toBeVisible();
+    // The limit itself is still a valid amount.
+    await page.locator('#expenseAmount').fill('9999999999.99');
+    await expect(page.locator('#expenseAmount')).toHaveJSProperty('validationMessage', '');
+});
