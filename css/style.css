@@ -1423,6 +1423,10 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
+/* The paper-only empty state: it describes a printed sheet, so it never shows on the screen. The print
+   rules below bring it back when a browser print runs without a generated report. */
+#printNoReport { display: none; }
+
 @page { size: A4 portrait; margin: 14mm; }
 @media print {
     body { min-height: auto !important; padding: var(--space-none) !important; background: var(--print-bg) !important; color: var(--print-ink) !important; }
