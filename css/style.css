@@ -1202,9 +1202,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* ٦٤١–١٠٢٣ بكسل: شريط التنقل لسه بار سفلي ثابت، فالصفحة محتاجة نفس المساحة
    السفلية اللي الموبايل بياخدها عشان آخر كارت ما يتقطعش تحته. */
 @media screen and (min-width: 641px) and (max-width: 1023.98px) {
-    body { padding-bottom: calc(var(--space-600) + env(safe-area-inset-bottom)); }
+    body { padding-bottom: calc(var(--space-350) + var(--space-150) + env(safe-area-inset-bottom)); }
     body.owner-mode { padding-bottom: var(--space-100); }
-    body:not(.owner-mode) main#printableArea { padding-bottom: calc(var(--space-600) + var(--space-200)); }
     /* عم عبده العائم يقف على جنب على التقارير: الشاشة دي قراءة أرقام مش محادثة. */
     body:has(#tab-reports:not(.hidden)) .assistant-fab { display: none; }
 }
@@ -1463,10 +1462,8 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 .animate-fadeIn { animation: fadeIn .2s ease; }
 
 @media screen and (max-width: 640px) {
-    body { padding-bottom: calc(var(--space-600) + env(safe-area-inset-bottom)); }
+    body { padding-bottom: calc(var(--space-350) + var(--space-150) + env(safe-area-inset-bottom)); }
     body.owner-mode { padding-bottom: var(--space-100); }
-    /* Room under the last card so the doorman's figure never rests on top of it at the end of the page */
-    body:not(.owner-mode) main#printableArea { padding-bottom: calc(var(--space-600) + var(--space-200)); }
     button:not(.tab-btn) { min-height: 44px; }
     header .container { gap: var(--space-50); }
     header .container > div:last-child { gap: var(--space-25); }
@@ -5259,7 +5256,6 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     /* لا يوجد مكان فاضي جنب الشخصية على التابلت: الفقاعة كانت بتقع فوق آخر كارت
        وتغطي سهمه، فبتختفي هنا زي الموبايل. */
     .assistant-fab-greeting { display: none; }
-    #printableArea { padding-bottom: calc(var(--space-600) + var(--space-100)); }
     /* حارة فاضية على ناحية الشخصية بعرضها: الكروت ما بتوصلش تحتها خالص، لا سهم ولا نص،
        في أي سكرول — من غير padding سفلي كبير يزوّد طول الصفحة. الحارة على الشاشة بس:
        لو دخلت الطباعة بتضيّق عرض الورقة ٩٦ بكسل وجداول التقارير بتتزق لصفحة تانية. */
@@ -5981,7 +5977,6 @@ body.owner-mode .owner-theme-control {
         main#printableArea.max-w-4xl { max-width: 72rem; }
         body > nav.max-w-4xl, nav[aria-label="التنقل الرئيسي"].max-w-4xl { max-width: 72rem; }
     }
-    main#printableArea { padding-bottom: var(--space-600); }
     /* Index: even grid, quiet cards, one status dot */
     .report-index-group { gap: var(--space-70); }
     .report-index-group-head { padding-bottom: var(--space-40); border-bottom: 1px solid var(--border-color); }
@@ -6099,7 +6094,7 @@ body.owner-mode .owner-theme-control {
 @media screen and (max-width: 639.98px) {
     /* Bigger base size: every rem-based text, padding and control scales with it */
     html { font-size: 106.25%; }
-    main#printableArea { padding-inline: var(--space-100); padding-bottom: var(--space-600); row-gap: var(--space-100); }
+    main#printableArea { padding-inline: var(--space-100); row-gap: var(--space-100); }
     /* Chips and section jumps wrap on two lines instead of cutting the text */
     .report-section-jump { white-space: normal; text-overflow: clip; overflow: visible; line-height: var(--leading-140); padding-block: var(--space-55); flex: 1 1 100%; text-align: center; }
     .report-view-copy b, .report-view-copy small { white-space: normal; text-overflow: clip; }
@@ -6144,7 +6139,6 @@ body.owner-mode .owner-theme-control {
        desktop the rail now carries a named entry point and the floating figure stays off the page. */
     body:not(.owner-mode) .assistant-fab { display: none; }
     body nav[aria-label="التنقل الرئيسي"] .rail-assistant-btn { display: flex; }
-    body main#printableArea { padding-bottom: var(--space-300); }
 }
 /* Draggable avatar: user-placed position wins over the default corner */
 .assistant-fab.is-dragged { inset-inline-start: auto; right: auto; touch-action: none; }
