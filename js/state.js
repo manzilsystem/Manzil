@@ -1297,6 +1297,32 @@ function calculateSelectedMonthsAllocation(residentId, selectedMonths, amount, f
     };
 }
 
+/**
+ * تحذيرات الدفعة قبل الحفظ. مش منع: الزيادة بترحّل لشهر جاي، والمدير هو اللي يقرر.
+ * spillCents: قد إيه من المبلغ رايح على شهر تاني. duplicate: صف مطابق في آخر ١٠ دقايق.
+ */
+function getIncomePaymentWarning(residentId, month, amount, allocation, selectedMonths = null) {
+    const amountCents = Math.round((Number(amount) || 0) * 100);
+    const resident = (state.residents || []).find(item => item.id === residentId);
+    const monthDueCents = Math.round(getMonthlyDueAmountForMonth(resident, month) * 100);
+    const monthPaidCents = (state.income || [])
+        .filter(row => row.residentId === residentId && row.month === month)
+        .reduce((sum, row) => sum + Math.round((Number(row.amount) || 0) * 100), 0);
+    const monthRemainingCents = Math.max(0, monthDueCents - monthPaidCents);
+    const allocations = (allocation && allocation.allocations) || [];
+    // الزيادة هي اللي بتروح على شهر **المدير ماختارهوش**. لو اختار شهرين، الفلوس على التاني مقصودة.
+    const chosen = Array.isArray(selectedMonths) && selectedMonths.length ? selectedMonths : [month];
+    const spillCents = allocations
+        .filter(item => !chosen.includes(item.month))
+        .reduce((sum, item) => sum + (item.amountCents || 0), 0);
+    const destination = spillCents > 0 ? allocations.find(item => item.month !== month && item.amountCents > 0) : null;
+    const windowStart = Date.now() - 10 * 60 * 1000;
+    const duplicate = (state.income || []).find(row => row.residentId === residentId && row.month === month
+        && Math.round((Number(row.amount) || 0) * 100) === amountCents
+        && Date.parse(row.date || '') >= windowStart) || null;
+    return { spillCents, destinationMonth: destination ? destination.month : '', duplicate };
+}
+
 function calculateIncomeAllocationPreview(residentId, amount, selectedMonth, maxMonths = 120, policyOverride = '', selectedMonths = null) {
     if (Array.isArray(selectedMonths) && selectedMonths.length) {
         return calculateSelectedMonthsAllocation(residentId, selectedMonths, amount, 12);

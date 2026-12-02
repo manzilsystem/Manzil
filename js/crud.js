@@ -3139,6 +3139,28 @@ async function handleIncomeSubmit(e) {
         toast('تعذر توزيع كامل المبلغ على الشهور المختارة. راجع المعاينة أو عدّل المبلغ والشهور.', 'error');
         return;
     }
+    // الزيادة على شهر معيّن مش بتترفض، بترحّل للي بعده — والمدير لازم يعرف قبل ما يحفظ.
+    const paymentWarning = isSubscription && allocation && typeof getIncomePaymentWarning === 'function'
+        ? getIncomePaymentWarning(residentId, month, amount, allocation, selectedMonths)
+        : null;
+    if (paymentWarning && paymentWarning.spillCents > 0) {
+        const spill = fmtNum(paymentWarning.spillCents / 100);
+        if (!confirm(`المبلغ أكبر من المتبقي على ${month} بـ${spill} ج.م — الـ${spill} هيتحسبوا على ${paymentWarning.destinationMonth || 'الشهر اللي بعده'}. تحب تكمل؟`)) {
+            showIncomeFieldError('incomeAmount', 'راجع المبلغ المدفوع.', 2);
+            return;
+        }
+    }
+    // نفس الدفعة مرتين: نفس الشقة والشهر والمبلغ في آخر ١٠ دقايق — تحذير، مش منع.
+    const duplicatePayment = typeof getIncomePaymentWarning === 'function'
+        ? getIncomePaymentWarning(residentId, month, amount, null).duplicate
+        : null;
+    if (duplicatePayment) {
+        const minutesAgo = Math.max(1, Math.round((Date.now() - Date.parse(duplicatePayment.date)) / 60000));
+        if (!confirm(`فيه دفعة ${fmtNum(amount)} على ${month} مسجلة قبل ${minutesAgo} دقايق — متأكد إنها مش تكرار؟`)) {
+            showIncomeFieldError('incomeAmount', 'راجع المبلغ المدفوع.', 2);
+            return;
+        }
+    }
     if (isSubscription && getIncomeFutureMonthsAhead(allocation) > 12) {
         const ahead = getIncomeFutureMonthsAhead(allocation);
         if (!confirm(`المبلغ ${fmtNum(amount)} ج.م يغطي حتى ${allocation.allocations[allocation.allocations.length - 1].month} (بعد ${ahead} شهرًا من الآن، أكثر من 12 شهرًا مقدمًا).\nهل أنت متأكد أنه ليس خطأ في المبلغ؟`)) {
