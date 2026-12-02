@@ -4897,8 +4897,34 @@ function paginateReportRoot(root, pagePx) {
             return;
         }
     });
+    return trimTrailingBlankReportPage(root, pagePx);
+}
+
+/**
+ * html2pdf slices the sheet into ceil(height / page) pages. When only padding, margin or a
+ * few pixels of rounding spill past the last page boundary, that slice is a blank page.
+ * Cut the sheet at the bottom of its real content so the last page is never empty.
+ * @param {HTMLElement} root
+ * @param {number} pagePx
+ * @returns {number} number of pages
+ */
+function trimTrailingBlankReportPage(root, pagePx) {
     const total = root.scrollHeight;
-    return Math.max(1, Math.ceil((total - SAFETY) / pagePx));
+    const sliced = Math.max(1, Math.ceil(total / pagePx));
+    if (sliced < 2) return sliced;
+    const top = root.getBoundingClientRect().top;
+    let contentBottom = 0;
+    Array.from(root.querySelectorAll('*')).forEach(function (element) {
+        if (element.hasAttribute('data-pdf-spacer')) return;
+        const rect = element.getBoundingClientRect();
+        if (rect.height > 0 && rect.width > 0 && rect.bottom - top > contentBottom) contentBottom = rect.bottom - top;
+    });
+    const needed = Math.max(1, Math.ceil(contentBottom / pagePx));
+    if (needed >= sliced) return sliced;
+    root.style.height = (needed * pagePx) + 'px';
+    root.style.minHeight = '0';
+    root.style.overflow = 'hidden';
+    return needed;
 }
 
 /** Draw "building · page n of m" into the bottom margin of every page. Canvas text shapes Arabic with the bundled Cairo font. */
