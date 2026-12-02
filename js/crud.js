@@ -1073,7 +1073,7 @@ function openAdjustmentModal(residentId, options = {}) {
     }
     const summary = document.getElementById('adjustmentResidentSummary');
     if (summary) {
-        summary.textContent = `${resident.name} · شقة ${resident.apartmentNumber} · الاشتراك الحالي ${formatSubscriptionAmount(getCurrentSubscriptionAmount(resident))} ج.م`;
+        summary.textContent = `${resident.name} · ${formatApartmentLabelArabic(resident.apartmentNumber)} · الاشتراك الحالي ${formatSubscriptionAmount(getCurrentSubscriptionAmount(resident))} ج.م`;
     }
     renderAdjustmentList(resident);
     updateAdjustmentFormState();
@@ -1491,7 +1491,7 @@ function openSubscriptionRateModal(residentId) {
     if (!resident) return;
     subscriptionRateResidentId = resident.id;
     /** @type {any} */ (document.getElementById('subscriptionRateResidentSummary')).textContent =
-        `${resident.name} · شقة ${resident.apartmentNumber} · القيمة الحالية ${formatSubscriptionAmount(getCurrentSubscriptionAmount(resident))}`;
+        `${resident.name} · ${formatApartmentLabelArabic(resident.apartmentNumber)} · القيمة الحالية ${formatSubscriptionAmount(getCurrentSubscriptionAmount(resident))}`;
     const monthInput = /** @type {any} */ (document.getElementById('subscriptionRateEffectiveMonth'));
     monthInput.value = getLocalMonthKey();
     const createdMonth = getIncomeBillingStartKey(resident);
@@ -1584,7 +1584,7 @@ async function addSubscriptionRateChange(event) {
     if (amountInput && editingResidentId === resident.id) amountInput.value = resident.monthlyAmount;
     const summary = /** @type {any} */ (document.getElementById('subscriptionRateResidentSummary'));
     if (summary) {
-        summary.textContent = `${resident.name} · شقة ${resident.apartmentNumber} · القيمة الحالية ${formatSubscriptionAmount(getCurrentSubscriptionAmount(resident))}`;
+        summary.textContent = `${resident.name} · ${formatApartmentLabelArabic(resident.apartmentNumber)} · القيمة الحالية ${formatSubscriptionAmount(getCurrentSubscriptionAmount(resident))}`;
     }
     toast('تم حفظ تغيير الاشتراك وإضافته إلى السجل التاريخي.', 'success');
 }
@@ -1604,7 +1604,7 @@ function openResidentSuspendModal(residentId) {
     const noteInput = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('residentSuspendNote'));
     const summary = document.getElementById('residentSuspendSummary');
     const resume = document.getElementById('residentSuspendResume');
-    if (summary) summary.textContent = `${resident.name || '—'} · شقة ${resident.apartmentNumber || '—'}`;
+    if (summary) summary.textContent = `${resident.name || '—'} · ${formatApartmentLabelArabic(resident.apartmentNumber)}`;
     if (sinceInput) sinceInput.value = current ? current.sinceMonth.slice(0, 7) : getLocalMonthKey();
     if (reviewInput) {
         reviewInput.value = current ? current.reviewMonth.slice(0, 7) : '';
@@ -1999,7 +1999,7 @@ async function deleteResident(id, requestId = null) {
     }
     const assistantRequestId = requestId ? crudBeginAssistantDelete('resident_delete', requestId) : null;
     if (requestId && assistantRequestId !== requestId) return;
-    if (!requestId && !confirmRecordDeletion(`شقة ${r.name} (رقم ${r.apartmentNumber})`)) return;
+    if (!requestId && !confirmRecordDeletion(`شقة ${r.name} (رقم ${toArabicDigits(r.apartmentNumber)})`)) return;
     const previousState = cloneStateSnapshot();
     state.residents = state.residents.filter(x => x.id !== id);
     const details = `${r.name} - شقة ${r.apartmentNumber}`;

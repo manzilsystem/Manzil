@@ -2522,7 +2522,7 @@ function cancelAssistantOperation(options = {}) {
 
 function assistantApartmentLabel(resident) {
     const raw = String(resident?.apartmentNumber ?? '').trim();
-    return raw ? `شقة ${raw}` : 'شقة بدون رقم';
+    return raw ? `شقة ${typeof toArabicDigits === 'function' ? toArabicDigits(raw) : raw}` : 'شقة بدون رقم';
 }
 
 function assistantResidentName(resident) {
