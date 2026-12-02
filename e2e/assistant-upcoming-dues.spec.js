@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, openAssistant } = require('./helpers');
 
 for (const width of [390, 360]) {
     test(`upcoming dues answer fits a ${width}px phone`, async ({ page }, info) => {
@@ -20,7 +20,7 @@ for (const width of [390, 360]) {
             state.income = []; state.expenses = []; state.adjustments = [];
             renderAll();
         });
-        await page.locator('#assistantFab').click();
+        await openAssistant(page);
         await page.locator('#assistantInput').fill('مين هيستحق الأسبوع الجاي؟');
         await page.locator('#assistantInput').press('Enter');
         const log = page.locator('#assistantLog');

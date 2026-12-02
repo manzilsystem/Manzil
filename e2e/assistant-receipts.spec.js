@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { freezeClock, loadShell } = require('./helpers');
+const { freezeClock, loadShell, openAssistant } = require('./helpers');
 
 for (const width of [390, 360]) {
     test(`resident receipts answer fits a ${width}px phone`, async ({ page }, info) => {
@@ -21,7 +21,7 @@ for (const width of [390, 360]) {
             state.expenses = []; state.adjustments = [];
             renderAll();
         });
-        await page.locator('#assistantFab').click();
+        await openAssistant(page);
         await page.locator('#assistantInput').fill('ايصالات شقة 3');
         await page.locator('#assistantInput').press('Enter');
         const log = page.locator('#assistantLog');

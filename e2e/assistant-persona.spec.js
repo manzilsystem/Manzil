@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, openAssistant } = require('./helpers');
 
 for (const width of [390, 360]) {
     test(`not-understood fallback offers three questions on a ${width}px phone`, async ({ page }, info) => {
@@ -13,7 +13,7 @@ for (const width of [390, 360]) {
             state.managerName = 'مدير الاختبار';
             renderAll();
         });
-        await page.locator('#assistantFab').click();
+        await openAssistant(page);
         await page.locator('#assistantInput').fill('ازرق');
         await page.locator('#assistantInput').press('Enter');
         const log = page.locator('#assistantLog');
