@@ -588,7 +588,8 @@ function buildResidentProfileHtml(resident) {
     // A months table for the last six months, so the file shows the running
     // balance the way a manager reads it, not one figure at a time.
     const monthRows = (() => {
-        const now = new Date();
+        // Cairo months, like every other month key in the app; the device clock could be a day behind.
+        const now = appNow();
         const rows = [];
         for (let back = 5; back >= 0; back--) {
             const date = new Date(now.getFullYear(), now.getMonth() - back, 1);
@@ -1791,8 +1792,9 @@ async function handleResidentSubmit(e) {
         }
     } else {
         const createdAt = new Date();
-        const createdMonthKey = getLocalMonthKey(createdAt) + '-01';
-        const rateMonthKey = billingStartMonth && billingStartMonth < createdMonthKey ? billingStartMonth : createdMonthKey;
+        // The stored timestamp stays the real instant; the month the price starts from is read
+        // on the Cairo clock, so a device in another timezone cannot start it a month early.
+        const rateMonthKey = residentFirstRateMonthKey(billingStartMonth);
         const resident = {
             id: generateId(), name, apartmentNumber, floor, phone, monthlyAmount, notes, ...tenantDetails,
             createdAt: createdAt.toISOString(),

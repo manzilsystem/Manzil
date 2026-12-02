@@ -422,6 +422,22 @@ function appDayKey(now = appNow()) {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
+/** Month key (YYYY-MM) in Cairo, read from the local fields of appNow(). */
+function appMonthKey(now = appNow()) {
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/**
+ * The month a new apartment's first subscription rate starts from, read on the Cairo clock.
+ * A device in another timezone used to start the price a month early when the apartment was
+ * created just after Cairo midnight.
+ */
+function residentFirstRateMonthKey(billingStartMonth, now = appNow()) {
+    const createdMonthKey = `${appMonthKey(now)}-01`;
+    const start = normalizeBillingStartMonth(billingStartMonth);
+    return start && start < createdMonthKey ? start : createdMonthKey;
+}
+
 /** Sets the offset between the server and the device. Differences under the limit are ignored. */
 function applyServerClock(serverMs, deviceMs) {
     const skew = Number(serverMs) - Number(deviceMs);
@@ -992,8 +1008,12 @@ function resolveResidentBillingStart(value, isNew, now = appNow()) {
 function getResidentBillingStartKey(resident) {
     const stored = normalizeBillingStartMonth(resident?.billingStartMonth);
     if (stored) return stored;
-    const created = new Date(resident?.createdAt || Date.now());
-    if (Number.isNaN(created.getTime())) return null;
+    // The creation month is read on the Cairo wall clock like every other date in the app.
+    // Reading it off the device clock moved a resident created just after Cairo midnight back a
+    // month on any device west of Cairo, which invented a whole month of arrears.
+    const parsed = new Date(resident?.createdAt || Date.now());
+    if (Number.isNaN(parsed.getTime())) return null;
+    const created = typeof appNow === 'function' ? appNow(parsed.getTime()) : parsed;
     return `${created.getFullYear()}-${String(created.getMonth() + 1).padStart(2, '0')}-01`;
 }
 
