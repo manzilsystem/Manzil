@@ -855,6 +855,17 @@ function normalizeThemeName(value) {
     الورق الرسمي لازم يطلع باسم صاحبه، مش باسم النظام. */
 const MANZIL_DEFAULT_MANAGER_NAMES = ['مدير النظام', 'مدير العمارة'];
 
+/** الاسم اللي يتخزّن في buildings.manager_name: الاسم الحقيقي فقط. الاسمان الافتراضيان يتحوّلان لفاضي. */
+function storableManagerName(value) {
+    const name = String(value || '').trim();
+    return MANZIL_DEFAULT_MANAGER_NAMES.includes(name) ? '' : name;
+}
+
+/** اسم المدير للمالك: الاسم الحقيقي المخزّن فقط (ماينفعش اسم حساب المالك نفسه)، وإلا «مدير العمارة». */
+function ownerFacingManagerName() {
+    return storableManagerName(typeof state !== 'undefined' && state && state.managerName) || 'مدير العمارة';
+}
+
 /** اسم المدير للعرض والطباعة: الاسم الحقيقي، وإلا اسم الحساب، وإلا القيمة الافتراضية. */
 function managerDisplayName(fallback = '—') {
     const name = String((typeof state !== 'undefined' && state && state.managerName) || '').trim();
