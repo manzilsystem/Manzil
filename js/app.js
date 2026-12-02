@@ -244,6 +244,7 @@ const DELEGATED_ACTIONS = new Set([
     'editResident',
     'editResidentFromProfile',
     'exportActiveIncomeReceiptImage',
+    'exportAuditLogCsv',
     'exportAdjustmentsReportCsv',
     'exportAdjustmentsReportExcel',
     'exportAdjustmentsReportPdf',
