@@ -6479,10 +6479,18 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 /* Phones: the summary keeps two lines: what is owed and what came in this month on the
    first, the apartments needing an action and the collection bar on the second. */
 @media screen and (max-width: 639.98px) {
-    .residents-summary { gap: var(--space-40) var(--space-50); padding-top: var(--space-50); }
-    .residents-summary .map-figure { grid-template-columns: minmax(0, 1fr); column-gap: var(--space-20); }
-    .residents-summary .map-figure > span { grid-column: 1 / -1; }
-    .residents-summary .map-figure strong { font-size: var(--font-75); }
+    .residents-summary { gap: var(--space-40) var(--space-40); padding-top: var(--space-50); }
+    /* Label, figure and unit share one line while they fit; the figure drops to a second line
+       only when the amount outgrows the cell, so ordinary numbers keep the compact strip and a
+       huge amount never scrolls the strip sideways. */
+    .residents-summary .map-figure {
+        display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline;
+        column-gap: var(--space-15); row-gap: var(--space-10);
+    }
+    .residents-summary .map-figure > span,
+    .residents-summary .map-figure strong,
+    .residents-summary .map-figure em { flex: 0 0 auto; }
+    .residents-summary .map-figure strong { font-size: var(--font-68); }
     .residents-summary .map-progress { grid-column: 2; align-self: center; }
 }
 
