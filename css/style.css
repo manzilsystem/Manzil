@@ -6977,9 +6977,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-install-steps { flex-basis: 100%; font-size: var(--font-78); color: var(--text-muted); line-height: var(--leading-160); justify-content: space-between; }
 .ow-scrim, .ow-sheet-close { display: none; }
 .ow-sheet.is-closed { display: none; }
-@media (max-width: 1023.98px) {
-    .ow-panel.is-closed { display: none; }
-}
+.ow-panel.is-closed { display: none; }
 .ow-sheet-head { display: flex; align-items: center; gap: var(--space-75); justify-content: space-between; padding-bottom: var(--space-50); }
 .ow-sheet-title { font-weight: var(--weight-900); font-size: var(--font-100); margin-inline-end: auto; }
 .ow-sheet-body { display: grid; gap: var(--space-25); }
@@ -7053,9 +7051,9 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 @media (min-width: 420px) { .ow-pm-grid { grid-template-columns: 1fr 1fr; } }
 
 .ow-layout { display: grid; gap: var(--space-150); }
-.ow-sec { min-width: 0; border-top: 2px solid var(--text-main); }
+.ow-sec { min-width: 0; border: 1px solid var(--border-color); border-radius: var(--radius-180) var(--radius-50); background: var(--bg-card); padding: var(--space-25) var(--space-100) var(--space-50); box-shadow: none; }
 .ow-sec-title { margin: var(--space-none); }
-.ow-sec-btn { width: 100%; display: flex; align-items: center; gap: var(--space-75); min-height: 3.5rem; padding: var(--space-50) var(--space-none); text-align: start; }
+.ow-sec-btn { width: 100%; display: flex; align-items: center; gap: var(--space-75); min-height: 4.25rem; padding: var(--space-75) var(--space-none); text-align: start; }
 .ow-sec-name { font-size: var(--font-110); font-weight: var(--weight-900); white-space: nowrap; }
 .ow-sec-sum { flex: 1; min-width: 0; font-size: var(--font-78); font-weight: var(--weight-600); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ow-sum-sep::before { content: ""; display: inline-block; width: 1px; height: .85em; margin-inline: .55em; background: currentColor; opacity: var(--opacity-55); vertical-align: -.1em; }
@@ -7100,8 +7098,8 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
        side, figures and the report button beside it), and the ledger sits under
        it in two balanced columns. No tall half-empty column any more. */
     .ow-layout {
-        grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
-        column-gap: var(--space-250);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        column-gap: var(--space-150);
         row-gap: var(--space-150);
         align-items: start;
     }
@@ -7136,10 +7134,11 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .ow-cta .ow-btn-main { width: auto; min-width: 17rem; }
     .ow-cta .ow-muted { margin: var(--space-none); }
     /* RTL: column 1 is the reading start, so the receipts ledger opens on the right. */
-    .ow-sec-receipts { grid-column: 1; grid-row: 2 / span 2; }
+    .ow-sec-receipts { grid-column: 1; grid-row: 2; }
     .ow-sec-notices { grid-column: 2; grid-row: 2; }
-    .ow-sec-manager { grid-column: 2; grid-row: 3; }
-    .ow-sec-btn { cursor: default; pointer-events: none; }
-    .ow-sec-arrow { display: none; }
+    .ow-sec-manager { grid-column: 3; grid-row: 2; }
+    .ow-sec-btn { cursor: pointer; }
     .ow-sec-name { font-size: var(--font-125); }
+    .ow-sec-btn { flex-wrap: wrap; row-gap: var(--space-25); }
+    .ow-sec-sum { white-space: normal; overflow: visible; text-overflow: clip; }
 }

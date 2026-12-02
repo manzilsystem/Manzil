@@ -144,11 +144,17 @@ test('the notification list opens as a bottom sheet on the phone', async ({ page
 test.describe('owner portal at 1440px', () => {
     test.use({ viewport: { width: 1440, height: 900 } });
 
-    test('every section is open, and the month header leads two balanced ledger columns', async ({ page }) => {
+    test('the month header leads, and every ledger section starts folded and opens on tap', async ({ page }) => {
         await renderOwner(page);
         for (const key of ['rcpt', 'notes', 'mgr']) {
-            await expect(page.locator(`#ow-panel-${key}`)).toBeVisible();
+            await expect(page.locator(`#ow-panel-${key}`)).toBeHidden();
+            await expect(page.locator(`#ownerPortal [aria-controls="ow-panel-${key}"]`).first()).toHaveAttribute('aria-expanded', 'false');
         }
+        await page.locator('#ownerReceiptsTitle').click();
+        await expect(page.locator('#ow-panel-rcpt')).toBeVisible();
+        await expect(page.locator('#ownerReceiptsTitle')).toHaveAttribute('aria-expanded', 'true');
+        await page.locator('#ownerReceiptsTitle').click();
+        await expect(page.locator('#ow-panel-rcpt')).toBeHidden();
         const monthBox = await page.locator('#ownerPortal .ow-month').boundingBox();
         const receiptsBox = await page.locator('#ownerPortal .ow-sec-receipts').boundingBox();
         const noticesBox = await page.locator('#ownerPortal .ow-sec-notices').boundingBox();

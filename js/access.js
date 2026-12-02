@@ -967,7 +967,6 @@ function renderOwnerPortal() {
     const ringDash = (monthShare * RING_LENGTH).toFixed(1);
     const monthPercent = Math.round(monthShare * 100);
     const reportAmount = remainingThisMonth > 0 ? remainingThisMonth : (debt.totalDebt > 0 ? debt.totalDebt : 0);
-    const owesSomething = remainingThisMonth > 0 || debt.totalDebt > 0;
     const sectionOpen = key => typeof isOwnerSectionOpen === 'function' && isOwnerSectionOpen(key);
     const sectionHead = (key, id, title, summary) => `<h3 class="ow-sec-title"><button type="button" class="ow-sec-btn" id="${id}" aria-expanded="${sectionOpen(key)}" aria-controls="ow-panel-${key}" data-on="click" data-action="toggleOwnerSection" data-args='["${key}"]'><span class="ow-sec-name">${title}</span><span class="ow-sec-sum">${summary}</span><span class="ow-sec-arrow" aria-hidden="true"></span></button></h3>`;
     const panelAttrs = key => `id="ow-panel-${key}" class="ow-panel${sectionOpen(key) ? '' : ' is-closed'}"`;
@@ -1030,7 +1029,7 @@ function renderOwnerPortal() {
                     <button type="button" data-on="click" data-action="reportOwnerPaymentFromButton" data-pass="element" data-amount="${esc(String(reportAmount))}" data-month="${esc(remainingThisMonth > 0 ? month : (debt.totalDebt > 0 ? '' : month))}" data-arrears="${esc(remainingThisMonth > 0 ? '' : (debt.totalDebt > 0 ? (debt.unpaidMonths || []).join('|') : ''))}" class="ow-btn ow-btn-main"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> بلّغ المدير بدفعة دفعتها</button>
                     <p class="ow-muted">هيفتح واتساب برسالة جاهزة ترسلها للمدير بعد الدفع</p>
                 </div>` : ''}
-                <details class="ow-fold ow-pay"${owesSomething ? ' open' : ''}>
+                <details class="ow-fold ow-pay">
                     <summary><span id="ownerPaymentMethodsTitle">كيف أدفع؟</span></summary>
                     <div class="ow-fold-body">
                         <p class="ow-muted">آخر موعد للدفع يوم ${toArabicDigits(subscriptionDueDay)} من كل شهر · ${subscriptionGraceDays ? `يُسمح بتأخير ${esc(formatOverdueDuration(subscriptionGraceDays))}` : 'بدون فترة سماح'}</p>
