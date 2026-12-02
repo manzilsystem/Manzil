@@ -5967,15 +5967,197 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 @media screen and (max-width: 639.98px) {
     #expenseCardsList .app-card { padding: var(--space-60); }
 }
-/* Apartments: summary row, compact cards on phones */
-#residentsSummary .income-stat { display: flex; flex-direction: column; gap: var(--space-20); padding: var(--space-65); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 55%, transparent); }
-#residentsSummary .income-stat-label { color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-700); }
-#residentsSummary .income-stat-value { color: var(--text-main); font-size: var(--font-105); font-weight: var(--weight-800); overflow-wrap: anywhere; }
-#residentsSummary .resident-arrears-total { color: var(--state-danger); }
-@media screen and (max-width: 639.98px) {
-    #residentsGrid > .app-card { padding: var(--space-65); gap: var(--space-50); }
-    #residentsGrid > .app-card > .grid.grid-cols-2 > .app-input { display: flex; align-items: center; justify-content: space-between; gap: var(--space-40); padding: var(--space-35) var(--space-50); }
+/* Apartments: the page is a building map. Floors are bands and apartments are
+   tiles, so the building reads like its facade: highest floor first, one glance
+   per apartment. Phones show two tiles per row (a comfortable 44px+ target) and
+   fold every floor except the ones that need an action; from 1024px up the whole
+   facade is open at once, with no extra scrolling. */
+.residents-page { display: flex; flex-direction: column; gap: var(--space-65); }
+.residents-head { display: flex; flex-direction: column; gap: var(--space-60); padding: var(--space-65) var(--space-75); }
+.residents-head-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-65); }
+.residents-head-title { font-size: var(--font-105); font-weight: var(--weight-800); line-height: var(--leading-135); }
+.residents-head-sub { color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-600); line-height: var(--leading-150); }
+.residents-add {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-40);
+    min-height: 2.75rem; padding-inline: var(--space-75); flex-shrink: 0;
+    border: 0; border-radius: var(--radius-85);
+    background: var(--accent-color); color: var(--bg-card);
+    font-size: var(--font-75); font-weight: var(--weight-800);
 }
+.residents-add:hover { filter: brightness(1.08); }
+
+/* The smart strip: what is owed, what came in this month, how many apartments
+   need an action, and one bar for the collection ratio. */
+.residents-summary {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start;
+    gap: var(--space-50) var(--space-75);
+    padding-top: var(--space-60); border-top: 1px solid var(--border-color);
+}
+/* Each figure is a label with its figure and unit on the line below, so a long
+   number never fights its label for the same line. */
+.residents-summary .map-figure {
+    display: grid; grid-template-columns: max-content max-content; justify-content: start;
+    align-items: baseline; column-gap: var(--space-30); row-gap: var(--space-10);
+}
+.residents-summary .map-figure > span { grid-column: 1 / -1; }
+/* The third figure is one short sentence: it shares the last line with the bar. */
+.residents-summary .map-figure:nth-child(3) { grid-column: 1; }
+.map-figure { display: flex; flex-direction: column; gap: var(--space-10); min-width: 0; }
+.map-figure span { color: var(--text-muted); font-size: var(--font-65); font-weight: var(--weight-700); }
+.map-figure strong { font-size: var(--font-80); font-weight: var(--weight-800); line-height: var(--leading-135); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.map-figure em { color: var(--text-muted); font-size: var(--font-60); font-style: normal; white-space: nowrap; }
+.map-figure strong.is-danger { color: var(--state-danger); }
+.map-figure strong.is-ok { color: var(--state-success); }
+.map-progress { grid-column: 2; align-self: center; flex: 1 1 auto; height: 0.25rem; border-radius: var(--radius-pill); overflow: hidden; background: color-mix(in srgb, var(--text-main) 10%, transparent); }
+.map-progress i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(to left, var(--state-success), var(--accent-color)); }
+
+/* Search and quick filters stay under the app header while the map scrolls. */
+.residents-sticky {
+    position: sticky; top: var(--residents-sticky-top, 4.5rem); z-index: var(--z-raised);
+    display: flex; flex-direction: column; gap: var(--space-50);
+    padding-block: var(--space-40);
+    background: var(--bg-main);
+}
+.residents-tools { display: flex; align-items: center; gap: var(--space-50); }
+.residents-search {
+    display: flex; align-items: center; gap: var(--space-50); flex: 1 1 auto; min-width: 0;
+    min-height: 2.75rem; padding-inline: var(--space-65);
+    border: 1px solid var(--border-color); border-radius: var(--radius-85);
+    background: color-mix(in srgb, var(--bg-input) 70%, transparent);
+    color: var(--text-muted);
+}
+.residents-search input { flex: 1 1 auto; min-width: 0; background: transparent; border: 0; color: var(--text-main); font-size: var(--font-75); outline: none; }
+.residents-search input::placeholder { color: var(--text-muted); }
+.residents-filter-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-25);
+    min-width: 2.75rem; min-height: 2.75rem; flex-shrink: 0;
+    border: 1px solid var(--border-color); border-radius: var(--radius-85);
+    background: color-mix(in srgb, var(--bg-input) 70%, transparent); color: var(--text-muted);
+    font-size: var(--font-85);
+}
+.residents-filter-btn.is-open, .residents-filter-btn[aria-expanded="true"] { color: var(--accent-color); border-color: var(--accent-color); }
+.resident-filters-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-50); }
+.resident-filters-grid select {
+    min-height: 2.75rem; padding-inline: var(--space-60);
+    border: 1px solid var(--border-color); border-radius: var(--radius-85);
+    background: var(--bg-input); color: var(--text-main); font-size: var(--font-75); font-weight: var(--weight-700);
+}
+
+.residents-chips { display: flex; gap: var(--space-40); overflow-x: auto; padding-bottom: var(--space-15); scrollbar-width: none; }
+.residents-chips::-webkit-scrollbar { display: none; }
+.residents-chip {
+    display: inline-flex; align-items: center; gap: var(--space-35); flex-shrink: 0;
+    min-height: 2.25rem; padding-inline: var(--space-65);
+    border: 1px solid var(--border-color); border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--bg-input) 60%, transparent);
+    color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-700);
+}
+.residents-chip b { font-size: var(--font-65); font-weight: var(--weight-800); opacity: var(--opacity-75); }
+.residents-chip.is-active { border-color: var(--accent-color); color: var(--text-main); background: color-mix(in srgb, var(--accent-color) 16%, transparent); }
+
+.building-map { display: flex; flex-direction: column; gap: var(--space-65); }
+.floor-band { display: flex; flex-direction: column; gap: var(--space-50); padding: var(--space-50) var(--space-60); border: 1px solid var(--border-color); border-radius: var(--radius-95); background: color-mix(in srgb, var(--bg-card) 70%, transparent); }
+.floor-band.needs-action { border-color: var(--state-danger-line); }
+.floor-band-head {
+    display: flex; align-items: center; gap: var(--space-50); width: 100%;
+    min-height: 2.25rem; padding: var(--space-none); border: 0; background: transparent;
+    color: var(--text-main); text-align: start;
+}
+.floor-band-label { font-size: var(--font-70); font-weight: var(--weight-800); letter-spacing: var(--tracking-20); }
+.floor-band-count { display: inline-flex; align-items: center; justify-content: center; min-width: 1.35rem; height: 1.35rem; padding-inline: var(--space-30); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--text-main) 10%, transparent); color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-800); }
+.floor-band-flag { color: var(--state-danger); font-size: var(--font-65); font-weight: var(--weight-800); }
+.floor-band-chevron { margin-inline-start: auto; color: var(--text-muted); font-size: var(--font-70); transition: transform var(--motion-200) var(--ease-standard); }
+.floor-band-head[aria-expanded="true"] .floor-band-chevron { transform: rotate(180deg); }
+.floor-band-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-50); }
+.floor-band-tiles[data-collapsed="true"] { display: none; }
+
+.apt-tile {
+    display: flex; flex-direction: column; gap: var(--space-25);
+    min-height: 5.5rem; padding: var(--space-60); text-align: start;
+    border: 1px solid var(--border-color); border-radius: var(--radius-85);
+    background: color-mix(in srgb, var(--bg-input) 70%, transparent);
+    color: var(--text-main);
+}
+.apt-tile:hover { border-color: var(--accent-color); }
+.apt-tile-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-40); }
+.apt-tile-num { font-size: var(--font-105); font-weight: var(--weight-800); line-height: var(--leading-120); font-variant-numeric: tabular-nums; }
+.apt-tile-badge { font-size: var(--font-60); font-weight: var(--weight-800); padding: var(--space-10) var(--space-40); border-radius: var(--radius-pill); border: 1px solid transparent; white-space: nowrap; }
+.apt-tile-name { color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-600); line-height: var(--leading-150); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.apt-tile-amount { margin-top: auto; font-size: var(--font-75); font-weight: var(--weight-800); font-variant-numeric: tabular-nums; }
+.apt-tile--overdue { border-color: var(--state-danger-line); background: var(--state-danger-soft); }
+.apt-tile--overdue .apt-tile-badge { color: var(--state-danger); border-color: var(--state-danger-line); }
+.apt-tile--overdue .apt-tile-amount { color: var(--state-danger); }
+.apt-tile--partial { border-color: var(--state-warning-line); background: var(--state-warning-soft); }
+.apt-tile--partial .apt-tile-badge { color: var(--state-warning); border-color: var(--state-warning-line); }
+.apt-tile--due .apt-tile-badge { color: var(--state-info); border-color: var(--state-info-line); background: var(--state-info-soft); }
+.apt-tile--paid { border-color: var(--state-success-line); background: var(--state-success-soft); }
+.apt-tile--paid .apt-tile-badge { color: var(--state-success); border-color: var(--state-success-line); }
+.apt-tile--paid .apt-tile-amount { color: var(--state-success); }
+.apt-tile--suspended { opacity: var(--opacity-65); border-style: dashed; }
+.apt-tile--suspended .apt-tile-badge { color: var(--text-muted); border-color: var(--border-color); }
+
+.map-more { align-self: center; }
+.map-empty-icon { width: 3rem; height: 3rem; margin-inline: auto; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-85); background: color-mix(in srgb, var(--accent-color) 12%, transparent); color: var(--accent-color); }
+.map-empty-sub { color: var(--text-muted); font-size: var(--font-70); margin-top: var(--space-20); }
+.map-empty-action { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-40); min-height: 2.75rem; padding-inline: var(--space-75); border: 0; border-radius: var(--radius-85); background: var(--accent-color); color: var(--bg-card); font-size: var(--font-75); font-weight: var(--weight-800); }
+
+@media (min-width: 640px) {
+    .floor-band-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Desktop: the whole facade is open, no folding and no extra scrolling. */
+@media (min-width: 1024px) {
+    .floor-band-tiles { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+    /* Desktop keeps every floor open: no folding, no extra scrolling. */
+    .floor-band-tiles[data-collapsed="true"] { display: grid; }
+    .floor-band-head { pointer-events: none; }
+    .floor-band-chevron { display: none; }
+    .residents-page { gap: var(--space-40); }
+    .building-map { gap: var(--space-35); }
+    .residents-head { padding: var(--space-60) var(--space-75); }
+    .residents-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-40); padding-top: var(--space-60); }
+    .residents-summary .map-figure { row-gap: var(--space-10); }
+    .residents-summary .map-figure:nth-child(3) { grid-column: auto; }
+    .residents-summary .map-progress { grid-column: 1 / -1; align-self: auto; }
+    .map-figure strong { font-size: var(--font-105); }
+    .map-progress { grid-column: 1 / -1; flex: 0 0 auto; }
+    .floor-band { padding: var(--space-30) var(--space-40); gap: var(--space-30); }
+    .floor-band-head { min-height: 1.5rem; }
+    .apt-tile { flex-direction: row; align-items: center; gap: var(--space-50); min-height: 2.75rem; padding: var(--space-35) var(--space-50); }
+    .apt-tile-top { flex: 0 0 auto; gap: var(--space-40); }
+    .apt-tile-name { flex: 1 1 auto; }
+    .apt-tile-amount { margin-top: var(--space-none); flex: 0 0 auto; }
+}
+
+/* The apartment's own file keeps the destructive action, away from the map. */
+.resident-profile-danger { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-60); padding: var(--space-65); border: 1px solid var(--state-danger-line); border-radius: var(--radius-85); background: var(--state-danger-soft); }
+.resident-profile-danger-copy h4 { color: var(--state-danger); font-size: var(--font-75); font-weight: var(--weight-800); }
+.resident-profile-danger-copy p { color: var(--text-muted); font-size: var(--font-65); line-height: var(--leading-150); margin-top: var(--space-20); max-width: 34rem; }
+.resident-profile-danger-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding-inline: var(--space-75); border: 1px solid var(--state-danger-line); border-radius: var(--radius-85); background: transparent; color: var(--state-danger); font-size: var(--font-70); font-weight: var(--weight-800); }
+
+/* The apartment sheet: what a tile opens. A bottom sheet on phones, a small
+   dialog from the tablet up, with one payment button and one row of actions. */
+.apartment-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-50); padding: var(--space-65) var(--space-75); border-bottom: 1px solid var(--border-color); }
+.apartment-sheet-title { font-size: var(--font-95); font-weight: var(--weight-800); line-height: var(--leading-135); }
+.apartment-sheet-meta { color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-600); margin-top: var(--space-10); overflow-wrap: anywhere; }
+.apartment-sheet-close { display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; flex-shrink: 0; border: 1px solid var(--border-color); border-radius: var(--radius-85); background: transparent; color: var(--text-muted); }
+.apartment-sheet-body { display: flex; flex-direction: column; gap: var(--space-60); padding: var(--space-75); }
+.sheet-status span { display: inline-flex; align-items: center; min-height: 1.75rem; padding-inline: var(--space-60); border-radius: var(--radius-pill); border: 1px solid var(--border-color); font-size: var(--font-65); font-weight: var(--weight-800); color: var(--text-muted); }
+.sheet-status--overdue span { color: var(--state-danger); border-color: var(--state-danger-line); background: var(--state-danger-soft); }
+.sheet-status--partial span { color: var(--state-warning); border-color: var(--state-warning-line); background: var(--state-warning-soft); }
+.sheet-status--paid span { color: var(--state-success); border-color: var(--state-success-line); background: var(--state-success-soft); }
+.sheet-status--due span { color: var(--state-info); border-color: var(--state-info-line); background: var(--state-info-soft); }
+.sheet-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-40); }
+.sheet-figure { display: flex; flex-direction: column; gap: var(--space-10); padding: var(--space-50); border: 1px solid var(--border-color); border-radius: var(--radius-75); background: color-mix(in srgb, var(--bg-input) 70%, transparent); min-width: 0; }
+.sheet-figure span { color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-700); line-height: var(--leading-135); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet-figure strong { font-size: var(--font-80); font-weight: var(--weight-800); line-height: var(--leading-135); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sheet-figure strong.is-danger { color: var(--state-danger); }
+.sheet-note-line { color: var(--text-muted); font-size: var(--font-70); }
+.sheet-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; align-items: stretch; gap: var(--space-40); }
+.sheet-action { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-25); min-height: 3.25rem; padding: var(--space-35); border: 1px solid var(--border-color); border-radius: var(--radius-75); background: color-mix(in srgb, var(--bg-input) 60%, transparent); color: var(--text-main); font-size: var(--font-60); font-weight: var(--weight-700); line-height: var(--leading-135); text-align: center; text-decoration: none; }
+.sheet-action i { color: var(--accent-color); font-size: var(--font-85); }
+/* The apartment file is the last, widest step: it leaves the sheet for the full page. */
+.sheet-action--wide { grid-column: 1 / -1; flex-direction: row; gap: var(--space-40); }
+.sheet-footnote { color: var(--text-muted); font-size: var(--font-60); text-align: center; }
 
 /* Settings accordion on phones */
 @media screen and (max-width: 639.98px) {
@@ -5995,6 +6177,16 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 
 @media screen and (max-width: 639.98px) {
     [role="dialog"] .grid.grid-cols-2.resident-pair-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Phones: the summary keeps two lines: what is owed and what came in this month on the
+   first, the apartments needing an action and the collection bar on the second. */
+@media screen and (max-width: 639.98px) {
+    .residents-summary { gap: var(--space-40) var(--space-50); padding-top: var(--space-50); }
+    .residents-summary .map-figure { grid-template-columns: max-content max-content max-content; column-gap: var(--space-20); }
+    .residents-summary .map-figure > span { grid-column: auto; }
+    .residents-summary .map-figure strong { font-size: var(--font-75); }
+    .residents-summary .map-progress { grid-column: 2; align-self: center; }
 }
 
 /* Phones: wide report tables (5+ columns) become one compact card per row. The export sheet keeps the real table. */

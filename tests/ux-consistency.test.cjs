@@ -40,7 +40,9 @@ test('financial list delete buttons expose accessible names', () => {
     assert.match(render, /data-action="deleteExpense" data-args='\$\{esc\(JSON\.stringify\(\[String\(e\.id\)\]\)\)\}'[^>]*aria-label="حذف المصروف \$\{esc\(e\.title\)\}"/);
     assert.match(render, /data-action="deleteNotice" data-args='\$\{esc\(JSON\.stringify\(\[String\(n\.id\)\]\)\)\}'[^>]*aria-label="حذف الإعلان"/);
     assert.match(render, /data-action="deleteIncome" data-args='\$\{esc\(JSON\.stringify\(\[String\(i\.id\)\]\)\)\}'[^>]*aria-label="حذف التحصيل/);
-    assert.match(render, /data-action="deleteResident" data-args='\$\{esc\(JSON\.stringify\(\[String\(r\.id\)\]\)\)\}'[^>]*aria-label="حذف الشقة/);
+    // Deleting an apartment is a deliberate step inside its own file, with a labelled button.
+    const crudSource = fs.readFileSync('js/crud.js', 'utf8');
+    assert.match(crudSource, /data-action="deleteResident" data-args='\[\$\{residentArg\}\]' aria-label="حذف الشقة/);
 });
 
 test('owner portal notification actions keep a usable touch target', () => {

@@ -919,6 +919,21 @@
         </div>
     </div>
 
+    <!-- Apartment sheet: what a tile on the building map opens. One place for the
+         apartment's figures and its actions, so the map itself stays tiles only. -->
+    <div id="apartmentSheet" role="dialog" aria-modal="true" aria-labelledby="apartmentSheetTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md hidden items-end sm:items-center justify-center z-[48] p-0 sm:p-4" inert>
+        <div class="apartment-sheet app-card border w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+            <div class="apartment-sheet-head">
+                <div class="min-w-0">
+                    <h3 id="apartmentSheetTitle" class="apartment-sheet-title">شقة</h3>
+                    <p id="apartmentSheetMeta" class="apartment-sheet-meta"></p>
+                </div>
+                <button type="button" data-on="click" data-action="closeModal" data-args='["apartmentSheet"]' aria-label="إغلاق بطاقة الشقة" class="apartment-sheet-close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <div id="apartmentSheetBody" class="apartment-sheet-body" aria-live="polite"></div>
+        </div>
+    </div>
+
     <!-- Subscription Rate History Modal -->
     <div id="subscriptionRateModal" role="dialog" aria-modal="true" aria-labelledby="subscriptionRateModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-[55] p-4" inert>
         <div class="app-card border w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">

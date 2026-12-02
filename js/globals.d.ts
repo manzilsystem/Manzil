@@ -1,4 +1,6 @@
 // Ambient declarations for browser globals the app attaches at runtime.
+
+declare function paymentNoteForDisplay(note: unknown): string;
 // Extended gradually as more modules move under TypeScript checking.
 
 interface ManzilSupabaseConfig {

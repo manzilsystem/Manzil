@@ -738,25 +738,50 @@ function toggleResidentFilters() {
     toggle.classList.toggle('is-open', open);
 }
 
-const RESIDENT_LIST_PAGE_SIZE = 6;
+const RESIDENT_LIST_PAGE_SIZE = 8;
 let residentListVisibleItems = RESIDENT_LIST_PAGE_SIZE;
+/** Which floors the manager opened or closed by hand; unset floors follow the default. */
+const residentFloorOverrides = new Map();
 
+/** Keeps the page's sticky search bar right under the app header. */
+function syncResidentsStickyTop() {
+    if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
+    const header = document.querySelector('header.app-card.sticky');
+    if (!header) return;
+    const height = Math.round(header.getBoundingClientRect().height);
+    if (height > 0) document.documentElement.style.setProperty('--residents-sticky-top', `${height}px`);
+}
+
+/**
+ * The apartments page is a building map: one band per floor, one tile per
+ * apartment, so the whole building is on screen with little scrolling. A tile
+ * carries the number, the owner and what is owed, coloured by status; tapping it
+ * opens the apartment sheet with the figures and every action.
+ */
 function renderResidentsGrid(options) {
-    const c = document.getElementById('residentsGrid');
+    const grid = document.getElementById('residentsGrid');
+    if (!grid) return;
+    // A wide screen shows the whole building at once; only phones page the map.
+    const viewportWidth = typeof window !== 'undefined' ? (window.innerWidth || document.documentElement.clientWidth || 0) : 0;
+    const pageSize = viewportWidth >= 1024 ? 500 : RESIDENT_LIST_PAGE_SIZE;
     residentListVisibleItems = options && options.more === true
         ? residentListVisibleItems + RESIDENT_LIST_PAGE_SIZE
-        : RESIDENT_LIST_PAGE_SIZE;
-    const s = (/** @type {HTMLInputElement} */ (document.getElementById('searchResidentsInput'))?.value||'').toLowerCase();
+        : pageSize;
+    const searchInput = /** @type {HTMLInputElement} */ (document.getElementById('searchResidentsInput'));
+    const s = String(searchInput && searchInput.value || '').toLowerCase();
     const statusFilter = /** @type {HTMLSelectElement} */ (document.getElementById('residentStatusFilter'))?.value || 'all';
     const sortBy = /** @type {HTMLSelectElement} */ (document.getElementById('residentSort'))?.value || 'apartment';
+    const cur = getCurrentMonth();
+
     const totalLabel = document.getElementById('residentsMonthlyTotal');
     if (totalLabel && typeof getCurrentSubscriptionAmount === 'function') {
         const residents = Array.isArray(state.residents) ? state.residents : [];
         const monthlyTotal = residents.reduce((sum, resident) => sum + (typeof isResidentBillingSuspendedNow === 'function' && isResidentBillingSuspendedNow(resident) ? 0 : (Number(getCurrentSubscriptionAmount(resident)) || 0)), 0);
         totalLabel.textContent = residents.length
-            ? `${arabicCount(residents.length, APARTMENT_FORMS)} · إجمالي الاشتراك الشهري ${fmtNum(monthlyTotal)} ج.م`
+            ? `${arabicCount(residents.length, APARTMENT_FORMS)} · الاشتراك الشهري ${fmtNum(monthlyTotal)}\u00a0ج.م`
             : 'الاشتراكات الشهرية';
     }
+
     const getStatus = resident => {
         if (typeof getResidentCurrentBillingState === 'function' && getResidentCurrentBillingState(resident) === 'suspended') {
             return { key: 'suspended', label: 'معلّقة', className: 'text-slate-300 bg-slate-500/15 border-slate-500/30' };
@@ -767,97 +792,202 @@ function renderResidentsGrid(options) {
         if (previousArrears.totalDebt > 0) {
             return { key: 'overdue', label: 'متأخر', className: 'text-rose-400 bg-rose-500/10 border-rose-500/20' };
         }
-        if (outstanding <= 0) return { key: 'paid', label: 'مسدد بالكامل', className: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' };
-        if (paid > 0) return { key: 'partial', label: 'دفع جزئي', className: 'text-amber-400 bg-amber-500/10 border-amber-500/20' };
+        if (outstanding <= 0) return { key: 'paid', label: 'مسدد', className: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' };
+        if (paid > 0) return { key: 'partial', label: 'جزئي', className: 'text-amber-400 bg-amber-500/10 border-amber-500/20' };
         if (!isSubscriptionMonthOverdue(getCurrentMonth())) {
-            return { key: 'due', label: 'لم يتأخر بعد', className: 'text-sky-400 bg-sky-500/10 border-sky-500/20' };
+            return { key: 'due', label: 'مستحق', className: 'text-sky-400 bg-sky-500/10 border-sky-500/20' };
         }
         return { key: 'overdue', label: 'متأخر', className: 'text-rose-400 bg-rose-500/10 border-rose-500/20' };
     };
-    let list = state.residents.map(r => ({ r, status: getStatus(r), debt: calculateCumulativeDebt(r.id) }));
-    if (s) list = list.filter(item => String(item.r.name||'').toLocaleLowerCase('ar-EG').includes(s) || String(item.r.apartmentNumber||'').toLocaleLowerCase('ar-EG').includes(s) || String(item.r.floor||'').toLocaleLowerCase('ar-EG').includes(s));
-    if (statusFilter !== 'all') list = list.filter(item => item.status.key === statusFilter);
-    list.sort((a, b) => {
-        if (sortBy === 'debt') return b.debt.totalDebt - a.debt.totalDebt;
-        if (sortBy === 'name') return String(a.r.name||'').localeCompare(String(b.r.name||''), 'ar');
-        return String(a.r.apartmentNumber||'').localeCompare(String(b.r.apartmentNumber||''), 'ar', { numeric: true });
-    });
-    if (!list.length) {
-        const hasFilters = Boolean(s || statusFilter !== 'all');
-        const emptyAttrs = hasFilters ? 'data-on="click" data-action="clearResidentFilters"' : 'data-on="click" data-action="openResidentModal" data-args=\'["add"]\'';
-        const emptyActionLabel = hasFilters ? '<i class="fa-solid fa-rotate-left"></i> مسح الفلاتر' : '<i class="fa-solid fa-user-plus"></i> إضافة شقة';
-        c.innerHTML = `<div class="app-card p-8 rounded-3xl border text-center col-span-full space-y-3">
-            <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center mx-auto"><i class="fa-solid ${hasFilters ? 'fa-filter-circle-xmark' : 'fa-building-circle-exclamation'}"></i></div>
-            <div><p class="text-sm font-bold">${hasFilters ? 'لا توجد نتائج مطابقة' : 'لا توجد شقق بعد'}</p><p class="text-xs text-slate-500 mt-1">${hasFilters ? 'جرّب تغيير البحث أو الفلاتر الحالية.' : 'ابدأ بإضافة أول شقة لإدارة الاشتراكات والتحصيلات.'}</p></div>
-            <button ${emptyAttrs} class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold transition">${emptyActionLabel}</button>
-        </div>`;
-        return;
-    }
+
+    const all = state.residents.map(r => ({ r, status: getStatus(r), debt: calculateCumulativeDebt(r.id) }));
+    let list = all;
+    if (s) list = list.filter(item => String(item.r.name || '').toLocaleLowerCase('ar-EG').includes(s) || String(item.r.apartmentNumber || '').toLocaleLowerCase('ar-EG').includes(s) || String(item.r.floor || '').toLocaleLowerCase('ar-EG').includes(s));
+    if (statusFilter === 'arrears') list = list.filter(item => item.status.key === 'overdue' || item.status.key === 'partial');
+    else if (statusFilter !== 'all') list = list.filter(item => item.status.key === statusFilter);
+
+    const byApartment = (a, b) => String(a.r.apartmentNumber || '').localeCompare(String(b.r.apartmentNumber || ''), 'ar', { numeric: true });
+    if (sortBy === 'name') list.sort((a, b) => String(a.r.name || '').localeCompare(String(b.r.name || ''), 'ar') || byApartment(a, b));
+    else if (sortBy === 'debt') list.sort((a, b) => b.debt.totalDebt - a.debt.totalDebt || byApartment(a, b));
+    else list.sort(byApartment);
+
     const filterBadge = document.getElementById('residentFiltersActiveCount');
     if (filterBadge && filterBadge.classList) {
         const activeFilters = (statusFilter !== 'all' ? 1 : 0) + (sortBy !== 'apartment' ? 1 : 0);
         filterBadge.textContent = activeFilters ? `(${fmtNum(activeFilters)})` : '';
         filterBadge.classList.toggle('hidden', !activeFilters);
     }
+
+    // The chips are the page's only filter control: the statuses a manager acts on.
+    const chipsBox = document.getElementById('residentStatusChips');
+    if (chipsBox) {
+        const countOf = keys => all.filter(item => keys.includes(item.status.key)).length;
+        const chips = [
+            { key: 'all', label: 'الكل', count: all.length },
+            { key: 'arrears', label: 'متأخر', count: countOf(['overdue', 'partial']) },
+            { key: 'due', label: 'مستحق', count: countOf(['due']) },
+            { key: 'paid', label: 'مسدد', count: countOf(['paid']) },
+            { key: 'suspended', label: 'معلّقة', count: countOf(['suspended']) }
+        ];
+        chipsBox.innerHTML = chips.map(chip => `<button type="button" class="residents-chip${statusFilter === chip.key ? ' is-active' : ''}" data-on="click" data-action="setResidentStatusFilter" data-args='${esc(JSON.stringify([chip.key]))}' aria-pressed="${statusFilter === chip.key ? 'true' : 'false'}"><span>${esc(chip.label)}</span><b>${fmtNum(chip.count)}</b></button>`).join('');
+    }
+
     const summaryBox = document.getElementById('residentsSummary');
     if (summaryBox && summaryBox.classList) {
-        const arrearsTotal = list.reduce((sum, item) => sum + (Number(item.debt.totalDebt) || 0), 0);
+        const arrearsTotal = all.reduce((sum, item) => sum + (Number(item.debt.totalDebt) || 0), 0);
+        const overdueCount = all.filter(item => item.status.key === 'overdue' || item.status.key === 'partial').length;
+        const expected = all.reduce((sum, item) => sum + (item.status.key === 'suspended' ? 0 : (Number(getMonthOutstanding(item.r, cur)) + Number(getMonthlyDuePaidAmount(item.r.id, cur))) || 0), 0);
+        const collected = all.reduce((sum, item) => sum + (Number(getMonthlyDuePaidAmount(item.r.id, cur)) || 0), 0);
+        const ratio = expected > 0 ? Math.min(100, Math.round((collected / expected) * 100)) : 0;
         summaryBox.classList.toggle('hidden', false);
         summaryBox.innerHTML = `
-            <div class="income-stat"><p class="income-stat-label">عدد الشقق</p><p class="income-stat-value">${fmtNum(list.length)}</p></div>
-            <div class="income-stat"><p class="income-stat-label">إجمالي المتأخرات</p><p class="income-stat-value ${arrearsTotal > 0 ? 'resident-arrears-total' : ''}">${fmtNum(arrearsTotal)} ج.م</p></div>`;
+            <div class="map-figure"><span>المتأخرات</span><strong class="${arrearsTotal > 0 ? 'is-danger' : ''}">${fmtNum(arrearsTotal)}</strong><em>ج.م</em></div>
+            <div class="map-figure"><span>محصّل الشهر</span><strong class="is-ok">${fmtNum(collected)}</strong><em>من ${fmtNum(expected)}</em></div>
+            <div class="map-figure"><span>شقق متأخرة</span><strong class="${overdueCount > 0 ? 'is-danger' : ''}">${fmtNum(overdueCount)}</strong><em>من ${fmtNum(all.length)}</em></div>
+            <div class="map-progress" role="img" aria-label="نسبة التحصيل ${fmtNum(ratio)} بالمئة"><i style="width:${ratio}%"></i></div>`;
     }
+
+    if (!list.length) {
+        const hasFilters = Boolean(s || statusFilter !== 'all');
+        const emptyAttrs = hasFilters ? 'data-on="click" data-action="clearResidentFilters"' : 'data-on="click" data-action="openResidentModal" data-args=\'["add"]\'';
+        const emptyActionLabel = hasFilters ? '<i class="fa-solid fa-rotate-left"></i> مسح الفلاتر' : '<i class="fa-solid fa-user-plus"></i> إضافة شقة';
+        grid.innerHTML = `<div class="app-card p-8 rounded-3xl border text-center space-y-3">
+            <div class="map-empty-icon"><i class="fa-solid ${hasFilters ? 'fa-filter-circle-xmark' : 'fa-building-circle-exclamation'}"></i></div>
+            <div><p class="font-bold">${hasFilters ? 'لا توجد نتائج مطابقة' : 'لا توجد شقق بعد'}</p><p class="map-empty-sub">${hasFilters ? 'جرّب تغيير البحث أو الفلاتر الحالية.' : 'ابدأ بإضافة أول شقة لإدارة الاشتراكات والتحصيلات.'}</p></div>
+            <button ${emptyAttrs} class="map-empty-action">${emptyActionLabel}</button>
+        </div>`;
+        return;
+    }
+
     const visibleList = list.slice(0, residentListVisibleItems);
     const remainingList = list.length - visibleList.length;
+
+    // Group the visible tiles by floor, highest floor first, the way the building
+    // is read from the street up. Apartments with no floor sit at the end.
+    const floors = new Map();
+    visibleList.forEach(item => {
+        const floor = item.r.floor === 0 || item.r.floor ? String(item.r.floor) : '';
+        if (!floors.has(floor)) floors.set(floor, []);
+        floors.get(floor).push(item);
+    });
+    const floorKeys = [...floors.keys()].sort((a, b) => {
+        if (!a) return 1;
+        if (!b) return -1;
+        return Number(b) - Number(a);
+    });
+
+    grid.innerHTML = floorKeys.map(floor => {
+        const items = floors.get(floor);
+        const floorArrears = items.reduce((sum, item) => sum + (Number(item.debt.totalDebt) || 0), 0);
+        const needsAction = items.some(item => item.status.key === 'overdue' || item.status.key === 'partial');
+        const isOpen = residentFloorOverrides.has(floor) ? residentFloorOverrides.get(floor) : needsAction;
+        // A floor is free text on an old record: the id and aria-controls stay ASCII-safe
+        // so no stored value can break out of the attribute it is written into.
+        const bandId = `floor-tiles-${String(floor || 'none').replace(/[^0-9A-Za-z_-]/g, '_') || 'none'}`;
+        const floorLabel = floor ? `الدور ${esc(toArabicDigits(floor))}` : 'بدون دور';
+        return `<section class="floor-band${needsAction ? ' needs-action' : ''}" data-floor="${esc(floor)}" aria-label="${floorLabel}">
+            <button type="button" class="floor-band-head" data-on="click" data-action="toggleResidentFloor" data-args='${esc(JSON.stringify([floor]))}' aria-expanded="${isOpen ? 'true' : 'false'}" aria-controls="${esc(bandId)}">
+                <span class="floor-band-label">${floorLabel}</span>
+                <span class="floor-band-count">${fmtNum(items.length)}</span>
+                ${floorArrears > 0 ? `<span class="floor-band-flag">متأخرات ${fmtNum(floorArrears)} ج.م</span>` : ''}
+                <i class="fa-solid fa-chevron-down floor-band-chevron" aria-hidden="true"></i>
+            </button>
+            <div class="floor-band-tiles" id="${esc(bandId)}"${isOpen ? '' : ' data-collapsed="true"'}>${items.map(item => {
+                const r = item.r;
+                const outstanding = getMonthOutstanding(r, cur);
+                const amount = item.debt.totalDebt > 0 ? item.debt.totalDebt : Math.max(0, outstanding);
+                const amountLabel = amount > 0 ? `${fmtNum(amount)} ج.م` : '';
+                return `<button type="button" class="apt-tile apt-tile--${esc(item.status.key)}" data-on="click" data-action="openApartmentSheet" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-haspopup="dialog" aria-label="${esc([`شقة ${r.apartmentNumber || '?'}`, r.name, item.status.label, amountLabel].filter(Boolean).join('، '))}">
+                    <span class="apt-tile-top"><span class="apt-tile-num">${esc(r.apartmentNumber ? toArabicDigits(r.apartmentNumber) : '?')}</span><span class="apt-tile-badge">${esc(item.status.label)}</span></span>
+                    <span class="apt-tile-name">${esc(r.name)}</span>
+                    <span class="apt-tile-amount">${amount > 0 ? fmtNum(amount) + ' ج.م' : '<i class="fa-solid fa-check" aria-hidden="true"></i>'}</span>
+                </button>`;
+            }).join('')}</div>
+        </section>`;
+    }).join('') + (remainingList > 0
+        ? `<button type="button" data-on="click" data-action="renderResidentsGrid" data-args='[{"more":true}]' class="income-more-btn no-print map-more">عرض باقي الشقق (${fmtNum(remainingList)})</button>`
+        : '');
+    syncResidentsStickyTop();
+}
+
+/** Opens or closes one floor band on phones; desktop always shows every floor. */
+function toggleResidentFloor(floor) {
+    const key = String(floor == null ? '' : floor);
+    const band = Array.from(document.querySelectorAll('.floor-band'))
+        .find(node => node instanceof HTMLElement && node.dataset.floor === key);
+    const openNow = band ? band.querySelector('.floor-band-head')?.getAttribute('aria-expanded') === 'true' : false;
+    residentFloorOverrides.set(key, !openNow);
+    renderResidentsGrid();
+}
+
+/** Sets the apartment status filter from a chip and redraws the map. */
+function setResidentStatusFilter(key) {
+    const select = /** @type {HTMLSelectElement} */ (document.getElementById('residentStatusFilter'));
+    if (select) select.value = String(key || 'all');
+    renderResidentsGrid();
+}
+
+/** The apartment's most recent payment, for the sheet's «آخر دفعة» figure. */
+function residentLastPayment(residentId) {
+    return (Array.isArray(state.income) ? state.income : [])
+        .filter(payment => payment.residentId === residentId)
+        .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())[0] || null;
+}
+
+/**
+ * Opens the apartment sheet for one tile: its figures and the actions the
+ * apartment has. Payments are recorded from the collections screen, and delete
+ * stays in the apartment's own ملف الشقة, where it is harder to reach by mistake.
+ * @param {string} residentId
+ */
+function openApartmentSheet(residentId) {
+    if (typeof requireManager === 'function' && !requireManager()) return;
+    const resident = state.residents.find(item => item.id === String(residentId));
+    if (!resident) {
+        toast('تعذر العثور على الشقة. حدّث البيانات ثم حاول مرة أخرى.', 'error');
+        return;
+    }
+    const body = document.getElementById('apartmentSheetBody');
+    const title = document.getElementById('apartmentSheetTitle');
+    const meta = document.getElementById('apartmentSheetMeta');
+    if (!body) return;
     const cur = getCurrentMonth();
-    c.innerHTML = visibleList.map(item => {
-        const r = item.r;
-        const d = item.debt;
-        const outstanding = getMonthOutstanding(r, cur);
-        const paid = outstanding <= 0;
-        const partiallyPaid = !paid && getMonthlyDuePaidAmount(r.id, cur) > 0;
-        const fullySettled = paid && d.count === 0;
-        const suspendedNote = typeof residentBillingStatusNote === 'function' ? residentBillingStatusNote(r) : '';
-        const suspendedDetail = suspendedNote && typeof normalizeBillingStatus === 'function' ? (normalizeBillingStatus(r.billingStatus)?.note || '') : '';
-        const receiptPayment = fullySettled ? state.income
-            .filter(payment => payment.residentId === r.id && payment.month === cur)
-            .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())[0] : null;
-        return `<div class="app-card p-4 rounded-3xl border space-y-3">
-            <div class="flex justify-between items-start">
-                <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <div class="w-11 h-11 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center text-sm font-black shrink-0">${esc(r.apartmentNumber ? toArabicDigits(r.apartmentNumber) : '?')}</div>
-                    <div class="min-w-0"><p class="text-sm font-bold break-words">${esc(r.name)}</p><p class="text-xs text-slate-500 break-words">${[r.floor ? `الدور ${toArabicDigits(r.floor)}` : '', r.phone || ''].filter(Boolean).map(esc).join(' · ')}</p></div>
-                </div>
-            </div>
-            <div class="grid grid-cols-2 gap-2 text-center">
-                <div class="app-input p-2 rounded-xl border"><p class="text-xs text-slate-500">الاشتراك</p><p class="text-xs font-bold">${fmtNum(r.monthlyAmount ?? state.defaultSubscription)}</p></div>
-                <div class="app-input p-2 rounded-xl border"><p class="text-xs text-slate-500">المتأخرات</p><p class="text-xs font-bold ${d.count>0?'text-rose-400':'text-emerald-400'}">${d.count>0?fmtNum(d.totalDebt):fmtNum(0)}</p></div>
-            </div>
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="text-xs font-bold border rounded-full px-2.5 py-1 ${item.status.className}">${item.status.label}</span>
-                ${r.phone ? `<a href="tel:${esc(r.phone)}" class="text-xs text-indigo-400 hover:underline inline-block py-2 -my-2" aria-label="الاتصال بـ ${esc(r.name)}"><i class="fa-solid fa-phone ml-1"></i> اتصال</a>` : '<span></span>'}
-                <div class="flex gap-1 shrink-0 mr-auto">
-                    <button data-on="click" data-action="openResidentProfile" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="عرض ملف ${esc(r.name)}" title="تفاصيل الشقة" class="text-sky-400 hover:text-sky-300 inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-circle-info text-xs"></i></button>
-                    <button data-on="click" data-action="editResident" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="تعديل بيانات ${esc(r.name)}" class="text-indigo-400 hover:text-indigo-300 inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-pen text-xs"></i></button>
-                    <button data-on="click" data-action="openResidentSuspendModal" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="تعليق الشقة ${esc(r.apartmentNumber)}" title="تعليق الشقة" class="text-slate-400 hover:text-slate-200 inline-flex items-center justify-center min-w-11 min-h-11"><i class="fa-solid fa-pause"></i></button>
-                    <button data-on="click" data-action="deleteResident" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="حذف الشقة ${esc(r.apartmentNumber)}" class="text-rose-400 hover:text-rose-300 inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem]"><i class="fa-solid fa-trash text-xs"></i></button>
-                </div>
-            </div>
-            ${suspendedNote ? `<div class="bg-slate-500/10 text-slate-300 border border-slate-500/25 py-2 px-3 rounded-xl text-xs space-y-2">
-                <p class="font-bold"><i class="fa-solid fa-pause ml-1"></i> ${esc(suspendedNote)}</p>
-                ${suspendedDetail ? `<p class="text-slate-400 break-words">${esc(suspendedDetail)}</p>` : ''}
-                ${d.count > 0 && r.phone ? `<button type="button" data-on="click" data-action="sendWhatsAppReminder" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="إرسال تذكير واتساب إلى ${esc(r.name)}" title="تذكير يدوي بالمتأخرات السابقة" class="min-h-11 w-full bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 rounded-xl text-xs font-bold"><i class="fa-brands fa-whatsapp"></i> تذكير يدوي بالمتأخرات السابقة</button>` : ''}
-                ${d.count > 0 ? `<button type="button" data-on="click" data-action="quickPayResident" data-args='${esc(JSON.stringify([String(r.id)]))}' class="min-h-11 w-full bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold">تسجيل دفع متأخرات سابقة</button>` : ''}
-                <button type="button" data-on="click" data-action="openResidentSuspendModal" data-args='${esc(JSON.stringify([String(r.id)]))}' class="min-h-11 w-full border border-slate-500/40 rounded-xl text-xs font-bold hover:bg-slate-500/10">تعديل التعليق أو التفعيل</button>
-            </div>` : `<div class="flex gap-2">
-                ${paid ? '<div class="flex-1 bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 py-2 rounded-xl text-xs font-bold text-center"><i class="fa-solid fa-check ml-1"></i> مدفوع بالكامل</div>'
-                    : `<button data-on="click" data-action="quickPayResident" data-args='${esc(JSON.stringify([String(r.id)]))}' class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2 rounded-xl text-xs font-bold transition"><i class="fa-solid fa-check ml-1"></i> ${partiallyPaid ? `استكمال ${fmtNum(outstanding)}` : 'تسجيل دفع'}</button>`}
-                ${fullySettled
-                    ? (receiptPayment ? `<button data-on="click" data-action="sendIncomeReceiptOnWhatsApp" data-args='${esc(JSON.stringify([String(receiptPayment.id)]))}' aria-label="إرسال إيصال واتساب إلى ${esc(r.name)}" title="إرسال إيصال السداد" class="bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 px-3 py-2 rounded-xl text-xs font-bold"><i class="fa-brands fa-whatsapp"></i> إيصال</button>` : '')
-                    : `<button data-on="click" data-action="sendWhatsAppReminder" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-label="إرسال تذكير واتساب إلى ${esc(r.name)}" title="إرسال تذكير بالمتأخرات" class="bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 px-3 py-2 rounded-xl text-xs font-bold"><i class="fa-brands fa-whatsapp"></i> تذكير</button>`}
-            </div>`}
-        </div>`;
-    }).join('') + (remainingList > 0 ? `<button type="button" data-on="click" data-action="renderResidentsGrid" data-args='[{"more":true}]' class="income-more-btn no-print col-span-full">عرض المزيد (${fmtNum(remainingList)})</button>` : '');
+    const outstanding = getMonthOutstanding(resident, cur);
+    const debt = calculateCumulativeDebt(resident.id);
+    const paidNow = getMonthlyDuePaidAmount(resident.id, cur);
+    const suspended = typeof getResidentCurrentBillingState === 'function' && getResidentCurrentBillingState(resident) === 'suspended';
+    const status = suspended
+        ? { key: 'suspended', label: 'معلّقة' }
+        : debt.totalDebt > 0 ? { key: 'overdue', label: 'متأخر' }
+            : outstanding <= 0 ? { key: 'paid', label: 'مسدد' }
+                : paidNow > 0 ? { key: 'partial', label: 'جزئي' }
+                    : { key: 'due', label: 'مستحق' };
+    const last = residentLastPayment(resident.id);
+    const lastMonthWord = last ? String(displayMonth(last.month || '')).split(' ')[0] : '';
+    const lastLabel = last ? `${fmtNum(last.amount)} ج.م` : 'مفيش دفعة';
+    const args = esc(JSON.stringify([String(resident.id)]));
+
+    if (title) title.textContent = `شقة ${resident.apartmentNumber ? toArabicDigits(resident.apartmentNumber) : '?'}`;
+    if (meta) meta.textContent = [resident.name, resident.floor ? `الدور ${toArabicDigits(resident.floor)}` : '', resident.phone || ''].filter(Boolean).join(' · ');
+
+    body.innerHTML = `
+        <div class="sheet-status sheet-status--${esc(status.key)}"><span>${esc(status.label)}</span></div>
+        ${suspended && typeof residentBillingStatusNote === 'function' && residentBillingStatusNote(resident) ? `<p class="sheet-note-line">${esc(residentBillingStatusNote(resident))}</p>` : ''}
+        ${suspended && typeof normalizeBillingStatus === 'function' && normalizeBillingStatus(resident.billingStatus)?.note ? `<p class="sheet-note-line sheet-note-line--quiet">${esc(normalizeBillingStatus(resident.billingStatus).note)}</p>` : ''}
+        <div class="sheet-figures">
+            <div class="sheet-figure"><span>الاشتراك</span><strong>${fmtNum(resident.monthlyAmount ?? state.defaultSubscription)}</strong></div>
+            <div class="sheet-figure"><span>المتأخرات</span><strong class="${debt.totalDebt > 0 ? 'is-danger' : ''}">${fmtNum(debt.totalDebt)}</strong></div>
+            <div class="sheet-figure"><span>آخر دفعة${lastMonthWord ? ` · ${esc(lastMonthWord)}` : ''}</span><strong>${esc(lastLabel)}</strong></div>
+        </div>
+        ${debt.count > 0 ? `<p class="sheet-note-line">متأخر ${esc(arabicCount(debt.count, ARREARS_MONTH_FORMS))} · المستحق هذا الشهر ${fmtNum(outstanding)} ج.م</p>` : ''}
+        <div class="sheet-actions">
+            ${resident.phone && debt.count > 0 ? `<button type="button" class="sheet-action" data-on="click" data-action="sendWhatsAppReminder" data-args='${args}' aria-label="إرسال تذكير واتساب إلى ${esc(resident.name)}"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i><span>تذكير</span></button>` : ''}
+            <button type="button" class="sheet-action" data-on="click" data-action="editResident" data-args='${args}' aria-label="تعديل بيانات ${esc(resident.name)}"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>تعديل</span></button>
+            <button type="button" class="sheet-action" data-on="click" data-action="openResidentSuspendModal" data-args='${args}' aria-label="تعليق الشقة ${esc(resident.apartmentNumber)}"><i class="fa-solid fa-pause" aria-hidden="true"></i><span>تعليق</span></button>
+            <button type="button" class="sheet-action sheet-action--wide" data-on="click" data-action="openResidentProfile" data-args='${args}' aria-label="عرض ملف ${esc(resident.name)}" title="ملف الشقة"><i class="fa-solid fa-folder-open" aria-hidden="true"></i><span>ملف الشقة</span></button>
+        </div>
+        <p class="sheet-footnote">الحذف متاح من داخل ملف الشقة.</p>`;
+    if (typeof openModal === 'function') openModal('apartmentSheet');
 }
 
 function clearResidentFilters() {

@@ -162,7 +162,7 @@ test('status is stored beside the apartment and written only through its RPC', (
 });
 
 test('the apartments list shows suspended apartments without payment or reminder buttons', () => {
-    assert.match(renderSource, /residentBillingStatusNote\(r\)/);
+    assert.match(renderSource, /residentBillingStatusNote\(resident\)/);
     assert.match(renderSource, /key: 'suspended', label: 'معلّقة'/);
     assert.match(modals, /id="residentSuspendModal"/);
     for (const label of ['فاضية', 'خلاف', 'إعفاء مؤقت', 'أخرى']) assert.ok(modals.includes('>' + label + '</option>'), label);
@@ -190,7 +190,7 @@ test('automatic reminder views skip suspended apartments while the card keeps a 
     assert.match(notices, /function getAutomaticArrearsReminderReport\(\)[\s\S]{0,400}isResidentBillingSuspendedNow\(item\.resident\)/);
     assert.match(notices, /const report = getAutomaticArrearsReminderReport\(\);\s+const scoped/);
     assert.match(notices, /currentUserRole === 'manager' \? getAutomaticArrearsReminderReport\(\)/);
-    assert.match(renderSource, /d\.count > 0 && r\.phone \? `<button[^`]*data-action="sendWhatsAppReminder"/);
+    assert.match(renderSource, /resident\.phone && debt\.count > 0 \? `<button[^`]*data-action="sendWhatsAppReminder"/);
     assert.match(read('js/assistant.js'), /getAutomaticArrearsReminderReport/);
 });
 

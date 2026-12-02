@@ -14,7 +14,7 @@ const { loadShell } = require('./helpers');
 const MANAGER_TABS = ['dashboard', 'income', 'expenses', 'cashbox', 'residents', 'reports'];
 const REPORT_TABS = ['collectionCurve', 'cashflow', 'arrears', 'apartments', 'expenses', 'adjustments', 'monthlyClose', 'annualSummary', 'expenseVariance', 'cashForecast', 'landlord', 'ownerStatements', 'audit'];
 const SETTINGS_TABS = ['building', 'subscriptions', 'payments', 'receipts', 'reminders', 'appearance', 'account', 'backup'];
-const EXPECTED_MANAGER_STEPS = MANAGER_TABS.length + REPORT_TABS.length + SETTINGS_TABS.length + 6; // tabs + wizard open/next/next/close + profile open/close
+const EXPECTED_MANAGER_STEPS = MANAGER_TABS.length + REPORT_TABS.length + SETTINGS_TABS.length + 7; // tabs + wizard open/next/next/close + apartment tile/sheet/apartment file
 const EXPECTED_OWNER_STEPS = 3; // portal render + assistant open + answer
 
 function installRecorder() {
@@ -94,10 +94,13 @@ async function runManagerTour(page) {
     steps += 4;
 
     await page.evaluate(() => switchTab('residents'));
-    await page.locator('#tab-residents button[title="تفاصيل الشقة"]').first().click();
+    // An apartment is a tile on the building map; its sheet opens the apartment file.
+    await page.locator('#residentsGrid .apt-tile').first().click();
+    await expect(page.locator('#apartmentSheet')).toBeVisible();
+    await page.locator('#apartmentSheetBody [data-action="openResidentProfile"]').click();
     await expect(page.locator('#residentProfileModal')).toBeVisible();
     await page.evaluate(() => closeModal('residentProfileModal'));
-    steps += 2;
+    steps += 3;
 
     await page.evaluate(() => openSettingsModal());
     await expect(page.locator('#settingsModal')).toBeVisible();

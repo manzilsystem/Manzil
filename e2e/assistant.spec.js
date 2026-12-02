@@ -564,8 +564,10 @@ test.describe('assistant floating launcher', () => {
                 name: `ساكن ${i + 1}`,
                 apartmentNumber: String(i + 1),
                 monthlyAmount: 100,
-                billingStartMonth: '2026-11-01',
-                createdAt: '2026-11-01T00:00:00.000Z'
+                // Billing started long ago, so every apartment is in arrears and the map
+                // opens all its floors: the page has to be long for the doorman test.
+                billingStartMonth: '2025-01-01',
+                createdAt: '2025-01-01T00:00:00.000Z'
             }));
             state.income = [];
             state.expenses = [];
@@ -595,6 +597,21 @@ test.describe('assistant floating launcher', () => {
             expect(box.y + box.height).toBeLessThanOrEqual(navBox.y + 1);
         }
 
+        if (page.viewportSize().width >= 1024) {
+            // The map now fits one desktop screen (open floors, two-line summary), so there is
+            // no scroll to shrink against: assert the doorman never sits over an apartment tile.
+            const overTiles = await page.evaluate(() => {
+                const fab = document.getElementById('assistantFab').getBoundingClientRect();
+                return [...document.querySelectorAll('.apt-tile')].filter(el => {
+                    const r = el.getBoundingClientRect();
+                    return r.width > 0 && r.height > 0 && !(r.right < fab.left || r.left > fab.right || r.bottom < fab.top || r.top > fab.bottom);
+                }).length;
+            });
+            expect(overTiles).toBe(0);
+            return;
+        }
+
+        // Phones keep a long page: the doorman shrinks on the way down and comes back on the way up.
         const scrollRoom = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
         expect(scrollRoom).toBeGreaterThan(400);
 

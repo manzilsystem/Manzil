@@ -1614,6 +1614,11 @@ function printLandlordReport() {
     window.print();
 }
 
+/** The note a manager reads: crud owns the wording, this falls back to the stored text. */
+function paymentNoteLabel(note) {
+    return typeof paymentNoteForDisplay === 'function' ? paymentNoteForDisplay(note) : String(note || '');
+}
+
 function escapeCsvCell(value) {
     let text = String(value ?? '');
     // A plain negative number (-1000.00) is a number, not a formula: it is written as is so Excel reads it as a number.
@@ -1683,7 +1688,7 @@ function exportToCSV(month = landlordReportMonth, purposeFilter = landlordReport
         const r = residentsById.get(i.residentId);
         rows.push(['تحصيل', r?.name||'', r?.apartmentNumber||'', i.month, toCents(i.amount) / 100,
             reportPurposeLabel(i.purposeCode), reportCashAccountLabel(i.cashAccountCode),
-            getIncomePaymentMethodLabel(i.paymentMethod), i.notes||'']);
+            getIncomePaymentMethodLabel(i.paymentMethod), paymentNoteLabel(i.notes)]);
     });
     exp.forEach(e => rows.push(['مصروف', e.title, '', e.month, toCents(e.amount) / 100, '', reportCashAccountLabel(e.cashAccountCode), '', [e.category, e.notes].filter(Boolean).join(' ')]));
     const monthKey = monthLabelToKey(reportMonth);
@@ -3840,7 +3845,7 @@ function renderResidentStatementHtml(statement) {
     const paymentRows = statement.payments.map(payment => [
         esc(displayMonth(payment.month)), esc(payment.purpose), esc(payment.method),
         esc(payment.cashAccount), esc(formatDate(payment.date) || '—'),
-        esc(payment.notes || '—'), paid(payment.amountCents)
+        esc(paymentNoteLabel(payment.notes) || '—'), paid(payment.amountCents)
     ]);
     const unassignedNote = statement.totals.unassignedPaidCents > 0
         ? `<p>مدفوعات بدون شهر استحقاق قابل للقراءة: ${fmtMoney(statement.totals.unassignedPaidCents / 100)}</p>`
@@ -4159,7 +4164,7 @@ function renderStatementPaymentsPdfBody(statement, payments = statement.payments
             statementPdfCell(esc(payment.method)),
             statementPdfCell(esc(payment.cashAccount || 'الخزنة الرئيسية')),
             statementPdfCell(esc(formatDate(payment.date) || '—')),
-            statementPdfCell(esc(payment.notes || '—')),
+            statementPdfCell(esc(paymentNoteLabel(payment.notes) || '—')),
             '</tr>'
         ].join('')).join('')
         : '<tr><td colspan="7" style="' + REPORT_PDF_EMPTY_CELL_STYLE + '">لا توجد حركات مسجلة.</td></tr>';
@@ -5142,7 +5147,7 @@ function exportResidentStatementCsv() {
     }
     rows.push(['الحركات','الشهر','المبلغ','الغرض','طريقة الدفع','الصندوق','التاريخ','ملاحظات']);
     statement.payments.forEach(payment => {
-        rows.push(['تحصيل', payment.month, payment.amountCents / 100, payment.purpose, payment.method, payment.cashAccount, formatDate(payment.date) || '', payment.notes]);
+        rows.push(['تحصيل', payment.month, payment.amountCents / 100, payment.purpose, payment.method, payment.cashAccount, formatDate(payment.date) || '', paymentNoteLabel(payment.notes)]);
     });
     downloadCsv(`manzil_statement_${getStatementFileSlug(statement)}.csv`, rows);
     toast('تم تصدير كشف الحساب','success');
