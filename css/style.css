@@ -6541,14 +6541,16 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .sheet-table.master-table-fund .cell-sub-phone { display: none; }
 }
 @media screen and (max-width: 639.98px) {
-    .master-table.master-table-fund tbody tr, .master-table.master-table-fund tfoot tr { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "date main" "amount amount"; }
-    .master-table.master-table-fund td:nth-child(1) { grid-area: date; }
-    .master-table.master-table-fund td:nth-child(2) { grid-area: main; white-space: normal !important; }
-    .master-table.master-table-fund td:nth-child(3) { display: none; }
-    .master-table.master-table-fund td:nth-child(4) { grid-area: amount; white-space: nowrap !important; text-align: left; border-top: 1px dashed var(--sheet-grid); padding-top: var(--space-20); margin-top: var(--space-20); }
+    /* Five cells per row: date, name, type, fund (hidden here, it is folded under the type), amount. */
+    .master-table.master-table-fund tbody tr, .master-table.master-table-fund tfoot tr { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "date main" "type type" "amount amount"; }
+    .master-table.master-table-fund td:nth-child(1) { grid-area: date; white-space: nowrap !important; font-size: var(--font-70); color: var(--text-muted); }
+    .master-table.master-table-fund td:nth-child(2) { grid-area: main; white-space: normal !important; font-weight: var(--weight-700); }
+    .master-table.master-table-fund td:nth-child(3) { grid-area: type; white-space: normal !important; border-top: 0; padding-top: var(--space-none); margin-top: var(--space-none); font-size: var(--font-70); color: var(--text-muted); }
+    .master-table.master-table-fund td:nth-child(4) { display: none; }
+    .master-table.master-table-fund td:nth-child(5) { grid-area: amount; white-space: nowrap !important; text-align: left; border-top: 1px dashed var(--sheet-grid); padding-top: var(--space-20); margin-top: var(--space-20); }
     .master-table.master-table-fund tfoot tr { grid-template-areas: "date amount"; }
-    .master-table.master-table-fund tfoot td:nth-child(2) { display: none; }
-    .master-table.master-table-fund tfoot td:nth-child(4) { border-top: 0; padding-top: var(--space-none); margin-top: var(--space-none); }
+    .master-table.master-table-fund tfoot td:nth-child(2), .master-table.master-table-fund tfoot td:nth-child(3) { display: none; }
+    .master-table.master-table-fund tfoot td:nth-child(5) { border-top: 0; padding-top: var(--space-none); margin-top: var(--space-none); }
 }
 @media print {
     #printableArea .sheet-table.master-table-fund .cell-sub-phone { display: none !important; }

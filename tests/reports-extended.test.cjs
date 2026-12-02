@@ -248,6 +248,26 @@ test('master report CSV and Excel dates equal the Cairo day shown on screen at b
     assert.ok(csvDates.filter(date => date === '2026-11-04').length >= 2, 'both edge payments land on 2026-11-04 in the CSV');
 });
 
+test('the cash tables carry a date column of their own instead of a date under the name', () => {
+    const { api } = loadExtended();
+    api.generateCashFlowReport();
+    const report = api.getSelectedCashFlowSnapshot();
+    const html = api.renderCashFlowHtml(report);
+    const blocks = ['منين دفع وكام؟', 'اتصرف إيه وكام'].map(title => {
+        const start = html.indexOf(title);
+        assert.ok(start >= 0, title);
+        const table = html.slice(start, html.indexOf('</table>', start));
+        return { title, table, heads: [...table.matchAll(/<th(?:\s[^>]*)?>(.*?)<\/th>/g)].map(match => match[1]) };
+    });
+    blocks.forEach(({ table, heads }) => {
+        assert.equal(heads[0], 'التاريخ', 'first column is the date');
+        assert.equal(heads.length, 5);
+        assert.match(table, /<td[^>]*><span class="cell-date">[^<]+<\/span><\/td>/, 'date sits alone in its own cell');
+        assert.ok(!/cell-sub">[^<]*\d{4}/.test(table), 'no date folded under the name');
+        assert.ok(!/<span class="cell-date">\s*[٠-٩\d]+\/[٠-٩\d]+/.test(table), 'date is a full day, not a d/m pair');
+    });
+});
+
 test('master report cashbox filter changes the rows and the totals together', () => {
     const { api } = loadExtended();
     const all = api.buildCashFlowReport('يناير 2024', 'فبراير 2024');
