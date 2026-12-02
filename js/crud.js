@@ -3081,21 +3081,47 @@ async function handleIncomeSubmit(e) {
     e.preventDefault();
     if (!crudAssistantOperationReady('income')) return;
     if (!validateIncomeWizardStep(1) || !validateIncomeWizardStep(2)) return;
-    const residentId = /** @type {any} */ (document.getElementById('incomeResident')).value;
-    const amount = Number(/** @type {any} */ (document.getElementById('incomeAmount')).value);
-    const notes = /** @type {any} */ (document.getElementById('incomeNotes')).value.trim();
-    const paymentMethod = /** @type {any} */ (document.getElementById('incomePaymentMethod')).value;
     const purpose = syncIncomePurposeCashAccount('incomePurpose', 'incomeCashAccount', {
         hintId: 'incomePurposeCashHint'
     });
     const isSubscription = purpose === 'subscription';
-    const settlementAdjustment = purpose === 'settlement' ? getIncomeSettlementFromForm() : null;
-    const settlementAdjustmentId = settlementAdjustment?.id || null;
     const selectedMonths = isSubscription ? getSelectedIncomeMonths() : [];
     const registrationMonth = /** @type {any} */ (document.getElementById('incomeMonth'))?.value || '';
-    let month = isSubscription ? (selectedMonths[0] || registrationMonth || getCurrentMonth()) : registrationMonth;
+    const paymentMethod = /** @type {any} */ (document.getElementById('incomePaymentMethod')).value;
+    return submitIncomePayment({
+        residentId: /** @type {any} */ (document.getElementById('incomeResident')).value,
+        amount: Number(/** @type {any} */ (document.getElementById('incomeAmount')).value),
+        notes: /** @type {any} */ (document.getElementById('incomeNotes')).value,
+        paymentMethod,
+        purpose,
+        settlementAdjustment: purpose === 'settlement' ? getIncomeSettlementFromForm() : null,
+        selectedMonths,
+        month: isSubscription ? (selectedMonths[0] || registrationMonth || getCurrentMonth()) : registrationMonth,
+        cashAccountCode: /** @type {any} */ (document.getElementById('incomeCashAccount'))?.value || 'main',
+        extraLines: getIncomeExtraLines()
+    }, { assistantFromChat: e?.assistantFromChat === true });
+}
+
+/**
+ * نواة تسجيل التحصيل: بتاخد القيم جاهزة، ومابتقراش من الفورم.
+ * مسارين بيندهوا عليها: `handleIncomeSubmit` (المدير بيسجل من الشاشة) وقبول بلاغ
+ * المالك (القيم جاية من البلاغ). الفحوصات والحفظ والخزنة كلها هنا — مفيش كود موازي.
+ */
+async function submitIncomePayment(input, options = {}) {
+    const residentId = input.residentId;
+    const amount = Number(input.amount);
+    const notes = String(input.notes || '').trim();
+    const paymentMethod = input.paymentMethod;
+    const purpose = input.purpose;
+    const settlementAdjustment = input.settlementAdjustment || null;
+    const settlementAdjustmentId = settlementAdjustment?.id || null;
+    const selectedMonths = Array.isArray(input.selectedMonths) ? input.selectedMonths : [];
+    const isSubscription = purpose === 'subscription';
+    let month = input.month || '';
     if (settlementAdjustment) month = monthKeyToLabel(String(settlementAdjustment.effectiveMonth || '').slice(0, 7));
-    const cashAccountCode = /** @type {any} */ (document.getElementById('incomeCashAccount'))?.value || 'main';
+    const cashAccountCode = input.cashAccountCode || 'main';
+    const extraLines = Array.isArray(input.extraLines) ? input.extraLines : [];
+    const assistantFromChat = options.assistantFromChat === true;
     const paymentMethodEnabled = typeof isIncomePaymentMethodEnabled === 'function'
         ? isIncomePaymentMethodEnabled(paymentMethod)
         : Object.prototype.hasOwnProperty.call(INCOME_PAYMENT_METHOD_LABELS, paymentMethod);
@@ -3164,7 +3190,6 @@ async function handleIncomeSubmit(e) {
             return;
         }
     }
-    const extraLines = getIncomeExtraLines();
     if (purpose === 'settlement' && extraLines.length) {
         toast('سداد التسوية يُسجل كبند مستقل؛ احذف البنود الإضافية ثم أعد المحاولة.', 'error');
         return;
@@ -3249,7 +3274,7 @@ async function handleIncomeSubmit(e) {
                     : 'تم تسجيل التحصيل',
             'success'
         );
-        if (!e?.assistantFromChat && typeof openIncomeReceiptModal === 'function' && rows.length) openIncomeReceiptModal(rows[0].id);
+        if (!assistantFromChat && typeof openIncomeReceiptModal === 'function' && rows.length) openIncomeReceiptModal(rows[0].id);
     } finally {
         incomeSaving = false;
         if (submit) {
@@ -3257,6 +3282,7 @@ async function handleIncomeSubmit(e) {
             submit.textContent = crudAssistantOperationSubmitLabel('income', hasExtras ? 'حفظ الدفعة المختلطة' : purpose === 'settlement' ? 'تسجيل دفعة التسوية' : 'حفظ التحصيل وتوزيعه');
         }
     }
+    return true;
 }
 
 
