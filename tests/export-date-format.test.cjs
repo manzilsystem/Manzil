@@ -37,11 +37,11 @@ ${extract(reportsSource, 'escapeCsvCell')}
 ${extract(reportsSource, 'buildCsv')}
 `, sandbox);
 
-test('an ISO timestamp in a cell becomes the Cairo date the screen shows, in Latin digits', () => {
+test('an ISO timestamp in a cell becomes the Cairo date the screen shows, in Arabic-Indic digits', () => {
     // 22:40 UTC is 00:40 in Cairo the next day, which is exactly the case that made a file disagree with its preview.
-    assert.equal(sandbox.exportCellDate('2026-11-03T22:40:37.157+00:00'), '4 نوفمبر 2026');
-    assert.equal(sandbox.exportCellDate('2026-11-03T09:00:00.000Z'), '3 نوفمبر 2026');
-    assert.match(sandbox.exportCellDate('2026-12-01T12:00:00.000Z'), /^[0-9]+ /, 'digits stay Latin in a file');
+    assert.equal(sandbox.exportCellDate('2026-11-03T22:40:37.157+00:00'), '٤ نوفمبر ٢٠٢٦');
+    assert.equal(sandbox.exportCellDate('2026-11-03T09:00:00.000Z'), '٣ نوفمبر ٢٠٢٦');
+    assert.match(sandbox.exportCellDate('2026-12-01T12:00:00.000Z'), /^[٠-٩]+ /, 'date digits are Arabic-Indic, like the screen');
 });
 
 test('values that are not ISO timestamps pass through untouched', () => {
@@ -68,7 +68,7 @@ test('buildCsv writes the converted date and leaves the rest of the row alone', 
     ]);
     assert.ok(csv.startsWith('\uFEFF'), 'BOM kept');
     const lines = csv.replace('\uFEFF', '').split('\r\n');
-    assert.equal(lines[1], '"شقة 3","200.00","4 نوفمبر 2026"');
+    assert.equal(lines[1], '"شقة 3","200.00","٤ نوفمبر ٢٠٢٦"');
     assert.equal(lines[2], '"شقة 5","0.00","—"');
     assert.doesNotMatch(csv, /T22:40:37/, 'no raw timestamp survives into the file');
 });
@@ -83,7 +83,7 @@ test('normalizing twice changes nothing, so a second pass cannot damage a fixed 
     // A second normalization runs over that value, so it must be a no-op there too.
     const rows = [
         ['الشقة', 'المستحق', 'آخر تحصيل', 'ملاحظة'],
-        ['شقة 3', '200.00', '2026-11-03T22:40:37.157+00:00', '4 نوفمبر 2026'],
+        ['شقة 3', '200.00', '2026-11-03T22:40:37.157+00:00', '٤ نوفمبر ٢٠٢٦'],
         ['شقة 5', '0.00', '—', '2026-11-03'],
         ['شقة 7', 1200, null, 'A-1234']
     ];
@@ -92,6 +92,19 @@ test('normalizing twice changes nothing, so a second pass cannot damage a fixed 
     assert.deepEqual(twice, once);
     assert.deepEqual(sandbox.normalizeExportRows(twice), once);
     // The date #866 produced survives the second pass unchanged.
-    assert.equal(once[1][3], '4 نوفمبر 2026');
-    assert.equal(once[1][2], '4 نوفمبر 2026');
+    assert.equal(once[1][3], '٤ نوفمبر ٢٠٢٦');
+    assert.equal(once[1][2], '٤ نوفمبر ٢٠٢٦');
 });
+
+test('only date text is rewritten: amounts keep Latin digits so a spreadsheet can still sum them', () => {
+    const rows = sandbox.normalizeExportRows([
+        ['الشقة', 'المستحق', 'آخر تحصيل'],
+        ['شقة 3', '1200.50', '2026-11-03T22:40:37.157+00:00'],
+        ['شقة 5', 1200.5, '2026-11-03']
+    ]);
+    assert.equal(rows[1][1], '1200.50', 'a numeric string is left alone');
+    assert.equal(rows[2][1], 1200.5, 'a number stays a number');
+    assert.equal(rows[1][2], '٤ نوفمبر ٢٠٢٦');
+    assert.equal(rows[2][2], '2026-11-03', 'a plain ISO day is not touched');
+});
+

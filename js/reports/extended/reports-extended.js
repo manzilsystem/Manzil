@@ -919,11 +919,10 @@ function printApartmentsReport() {
     printExtendedReport(report, 'print-apartments', 'تقرير أداء الشقق', 'الفترة ' + displayMonth(report.rangeLabel));
 }
 
-/** Same display date as the screen (Cairo day, Arabic month name), Latin digits like every other export; a dash when none. */
+/** Same display date as the screen (Cairo day, Arabic month name and digits); a dash when none. */
 function apartmentsExportLastPayment(value) {
     const text = value ? formatDate(value) : '';
-    if (!text) return '—';
-    return typeof toLatinDigits === 'function' ? toLatinDigits(text) : text;
+    return text || '—';
 }
 
 function apartmentsCsvRows(report) {

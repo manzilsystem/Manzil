@@ -509,8 +509,9 @@ function addPrintTitles(workbook, sheetIndex, sheetName, rowCount) {
  */
 /**
  * A cell that holds an ISO timestamp is written as the same Cairo date the screen shows
- * (Arabic month name, Latin digits like every other export), so a file never disagrees with
- * its preview. Anything that is not an ISO timestamp passes through untouched.
+ * (Arabic month name and Arabic-Indic digits, like every other export), so a file never
+ * disagrees with its preview. Amounts stay Latin numbers so a spreadsheet can still sum them;
+ * this only rewrites date text. Anything that is not an ISO timestamp passes through untouched.
  * @param {*} value
  * @returns {*}
  */
@@ -518,7 +519,7 @@ function exportCellDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) return value;
   const text = typeof formatDate === 'function' ? formatDate(value) : '';
   if (!text) return value;
-  return typeof toLatinDigits === 'function' ? toLatinDigits(text) : text;
+  return text;
 }
 
 /**
