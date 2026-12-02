@@ -3735,3 +3735,26 @@ test('garage, cameras, bulbs, air conditioning and licences each answer their ow
         assert.match(answer.html, money, `${phrase} shows its own total`);
     }
 });
+
+test('an owner refusal or unclear question never leaves the month stuck, and today summary is the current month', () => {
+    const { context, api } = createHarness(true, { role: 'owner', ownerScoped: true, residentId: 'r1' });
+    vm.runInContext(`state.residents = ${JSON.stringify(RESIDENTS)}; state.income = ${JSON.stringify(INCOME)};`, context);
+    const remembered = () => vm.runInContext('assistantContext', context).period?.label || null;
+    // Refused (another apartment, last month): the month is not remembered.
+    assert.equal(api.answerAssistantQuery('متأخرات شقة ٧ الشهر اللي فات', NOW).id, 'owner_scope');
+    assert.equal(remembered(), null);
+    assert.match(api.answerAssistantQuery('عليّا كام؟', NOW).title, /نوفمبر 2026/);
+    // Not understood: also not remembered.
+    assert.equal(api.answerAssistantQuery('فاتورتي الشهر اللي فات؟', NOW).id, 'unknown');
+    assert.equal(remembered(), null);
+    // An answered question with a month does set it, and a plain follow-up uses it.
+    const answered = api.answerAssistantQuery('حسابي عن الشهر اللي فات', NOW);
+    assert.notEqual(answered.id, 'owner_scope');
+    assert.match(answered.title, /أكتوبر 2026/);
+    assert.equal(remembered(), 'أكتوبر 2026');
+    // «ملخص اليوم» is always the current month, whatever was asked before.
+    assert.match(api.answerAssistantQuery('ملخص اليوم', NOW).title, /نوفمبر 2026/);
+    // A refusal after an answered month leaves that month alone, not replaced.
+    api.answerAssistantQuery('سارة حسن دفعت كام الشهر اللي فات؟', NOW);
+    assert.equal(remembered(), 'أكتوبر 2026');
+});

@@ -4325,9 +4325,13 @@ function assistantIsNoticePublishRequest(text) {
 function answerOwnerAssistantQuery(text, now = appNow()) {
     const plan = buildAssistantQueryPlan(text, now);
     if (plan.scopeReason === 'foreign-unit') {
-        return withAssistantAnswerMeta(buildAssistantForeignUnitAnswer(), plan.period, null, text);
+        return withAssistantAnswerMeta(buildAssistantForeignUnitAnswer(), plan.period, null, '');
     }
-    return withAssistantAnswerMeta(selectOwnerAssistantAnswer(plan.intentIds[0], plan.period, now, text), plan.period, null, text);
+    const answer = selectOwnerAssistantAnswer(plan.intentIds[0], plan.period, now, text);
+    // Only a question the assistant actually answered can move the remembered period: a refusal
+    // (another apartment, building-wide) or a «not understood» must not leave the month stuck.
+    const remember = !plan.scopeViolation && answer.id !== 'unknown' && answer.id !== 'owner_scope';
+    return withAssistantAnswerMeta(answer, plan.period, null, remember ? text : '');
 }
 
 function assistantHeroHtml() {
@@ -4520,7 +4524,9 @@ function buildAssistantQueryPlan(text, now = appNow()) {
         const intent = detectOwnerAssistantIntent(normalized);
         const scopeViolation = foreignUnitRequest || intent === 'owner_scope';
         const resident = assistantOwnerResident();
-        const period = foreignUnitRequest
+        // A refused question never sets the period, and «ملخص اليوم» is always about the current month.
+        const asksTodaySummary = /(?:ملخص اليوم|ملخص النهارده|اخبار النهارده|ايه الجديد النهارده)/.test(normalized);
+        const period = foreignUnitRequest || scopeViolation || asksTodaySummary
             ? resolveAssistantPeriod(text, now)
             : resolveAssistantPeriodWithContext(text, now);
         return {
