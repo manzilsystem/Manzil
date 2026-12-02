@@ -596,7 +596,7 @@ function renderArrearsReminderRows() {
         const built = buildArrearsReminderMessage(item);
         const resident = item.resident || {};
         const id = esc(String(resident.id || ''));
-        const title = esc(resident.name || 'مالك') + ' · شقة ' + esc(String(resident.apartmentNumber || '—'));
+        const title = esc(resident.name || 'مالك') + ' · شقة ' + esc(toArabicDigits(String(resident.apartmentNumber || '—')));
         const meta = fmtNum(item.totalDebt) + ' ج.م · ' + displayMonth(arrearsMonthsCountLabel(item.count));
         const doneToday = sent[resident.id] === today;
         const reminded = statusOf(item);

@@ -632,6 +632,13 @@ function assistantMoney(value) {
     return typeof fmtMoney === 'function' ? fmtMoney(safe) : `${safe} ج.م`;
 }
 
+/** رقم الشقة في كلام عم عبده بالأرقام العربية زي باقي التطبيق، وأرقام التليفونات تفضل لاتينية. */
+function assistantApartment(value) {
+    const raw = value === null || value === undefined ? '' : String(value).trim();
+    if (!raw) return '—';
+    return typeof toArabicDigits === 'function' ? toArabicDigits(raw) : raw;
+}
+
 function assistantNumber(value) {
     const amount = Number(value);
     const safe = Number.isFinite(amount) ? amount : 0;
@@ -1323,7 +1330,7 @@ function buildAssistantReminderAnswer(request) {
         return {
             id: 'reminder-personal-unsupported',
             title: 'تذكير شخصي',
-            html: assistantNote('التذكيرات الشخصية لنفسك لسه مش موجودة في التطبيق يا باشا، ومش هوعدك بتنبيه مش هيحصل. اللي أقدر أعمله دلوقتي تذكير الملاك المتأخرين: قولي «ذكّر المتأخرين» أو «ذكّر شقة 7».')
+            html: assistantNote('التذكيرات الشخصية لنفسك لسه مش موجودة في التطبيق يا باشا، ومش هوعدك بتنبيه مش هيحصل. اللي أقدر أعمله دلوقتي تذكير الملاك المتأخرين: قولي «ذكّر المتأخرين» أو «ذكّر شقة ٧».')
         };
     }
     if (request.notFound) {
@@ -1341,7 +1348,7 @@ function buildAssistantReminderAnswer(request) {
         };
     }
     const resident = request.residentId ? (state.residents || []).find(item => item.id === request.residentId) : null;
-    const target = resident ? `شقة ${assistantEscape(String(resident.apartmentNumber || '—'))} · ${assistantEscape(resident.name || '')}` : 'كل المتأخرين';
+    const target = resident ? `شقة ${assistantEscape(assistantApartment(resident.apartmentNumber))} · ${assistantEscape(resident.name || '')}` : 'كل المتأخرين';
     return {
         id: 'reminder-open-request',
         title: 'تذكير المتأخرات',
@@ -1613,7 +1620,7 @@ function parseAssistantResidentEntryCommand(text) {
     if (!name) missing.push('اسم المالك');
     if (!apartmentNumber) missing.push('رقم الشقة');
     if (!floor) missing.push('الدور');
-    if (missing.length) return { raw, error: `أحتاج ${missing.join(' و')} صراحةً. مثال: «أضف شقة جديدة باسم أحمد، شقة 8، الدور 2».` };
+    if (missing.length) return { raw, error: `أحتاج ${missing.join(' و')} صراحةً. مثال: «أضف شقة جديدة باسم أحمد، شقة ٨، الدور ٢».` };
     if (!Number(state.floorCount) || !Number(state.apartmentsPerFloor)) {
         return { raw, error: 'لا أستطيع تجهيز شقة جديدة قبل ضبط عدد الأدوار والشقق لكل دور من إعدادات العقار.' };
     }
@@ -1635,7 +1642,7 @@ function parseAssistantResidentEntryCommand(text) {
         .replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 1776)).replace(/^0+(?=\d)/, '');
     const existing = (Array.isArray(state.residents) ? state.residents : [])
         .find(item => apartmentKey(item.apartmentNumber) === apartmentKey(apartmentNumber));
-    if (existing) return { raw, error: `الشقة ${apartmentNumber} مسجلة بالفعل باسم ${assistantResidentName(existing)}. استخدم أمر تعديل بياناتها بدل إضافة سجل مكرر.` };
+    if (existing) return { raw, error: `الشقة ${assistantApartment(apartmentNumber)} مسجلة بالفعل باسم ${assistantResidentName(existing)}. استخدم أمر تعديل بياناتها بدل إضافة سجل مكرر.` };
     const rented = Boolean(tenantName || /(?:مؤجره|مستاجر|مستاجره)/.test(normalized));
     if (rented && !tenantName) return { raw, error: 'أضف اسم المستأجر صراحةً، أو افتح نموذج الشقة وأكمل بيانات المستأجر.' };
     return { raw, name, apartmentNumber, floor, phone, subscriptionAmount, rented, tenantName, tenantPhone, leaseStart, leaseEnd, rentAmount, depositAmount };
@@ -1650,7 +1657,7 @@ function buildAssistantResidentEntryPreview(entry) {
     assistantResidentEntryDraft = { ...entry, requestId: generateId() };
     const lines = [
         `المالك: ${entry.name}`,
-        `الشقة: ${entry.apartmentNumber} · الدور ${entry.floor}`,
+        `الشقة: ${assistantApartment(entry.apartmentNumber)} · الدور ${assistantNumber(entry.floor)}`,
         `الاشتراك: ${entry.subscriptionAmount === null ? 'القيمة الافتراضية المعتمدة' : assistantMoney(entry.subscriptionAmount)}`,
         entry.rented ? `المستأجر: ${entry.tenantName}` : 'الشقة: غير مؤجرة'
     ];
@@ -1708,11 +1715,11 @@ function cancelAssistantResidentEntry() {
 
 function assistantMutationRecordLabel(mutation) {
     const record = mutation.record;
-    if (mutation.type === 'resident') return `الشقة ${record.apartmentNumber} · ${assistantResidentName(record)}`;
-    if (mutation.type === 'income') return `تحصيل ${assistantMoney(record.amount)}${mutation.requestedAmount ? ` (من ${assistantMoney(record.amount)} إلى ${assistantMoney(mutation.requestedAmount)})` : ''} · ${assistantResidentName(mutation.resident)} · شقة ${mutation.resident.apartmentNumber} · ${record.month}`;
+    if (mutation.type === 'resident') return `الشقة ${assistantApartment(record.apartmentNumber)} · ${assistantResidentName(record)}`;
+    if (mutation.type === 'income') return `تحصيل ${assistantMoney(record.amount)}${mutation.requestedAmount ? ` (من ${assistantMoney(record.amount)} إلى ${assistantMoney(mutation.requestedAmount)})` : ''} · ${assistantResidentName(mutation.resident)} · شقة ${assistantApartment(mutation.resident.apartmentNumber)} · ${displayMonth(record.month)}`;
     if (mutation.type === 'expense') return `مصروف ${record.title} · ${assistantMoney(record.amount)}${mutation.requestedAmount ? ` (من ${assistantMoney(record.amount)} إلى ${assistantMoney(mutation.requestedAmount)})` : ''} · ${record.month}`;
     const kind = { waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية', prior_balance: 'تسوية رصيد سابق' }[record.kind] || 'إجراء مالي';
-    return `${kind} ${assistantMoney(record.amount)}${mutation.requestedAmount ? ` (من ${assistantMoney(record.amount)} إلى ${assistantMoney(mutation.requestedAmount)})` : ''} · ${assistantResidentName(mutation.resident)} · شقة ${mutation.resident.apartmentNumber} · ${String(record.effectiveMonth || '').slice(0, 7)}`;
+    return `${kind} ${assistantMoney(record.amount)}${mutation.requestedAmount ? ` (من ${assistantMoney(record.amount)} إلى ${assistantMoney(mutation.requestedAmount)})` : ''} · ${assistantResidentName(mutation.resident)} · شقة ${assistantApartment(mutation.resident.apartmentNumber)} · ${displayMonth(String(record.effectiveMonth || '').slice(0, 7))}`;
 }
 
 function buildAssistantMutationPreview(mutation) {
@@ -1954,7 +1961,7 @@ function buildAssistantOperationChangeNote(previous, patch) {
     if (Object.prototype.hasOwnProperty.call(patch, 'month')) changes.push(`الشهر إلى ${patch.month}`);
     if (Object.prototype.hasOwnProperty.call(patch, 'cashAccountCode')) changes.push(`الصندوق إلى ${ASSISTANT_CASH_LABELS[patch.cashAccountCode] || patch.cashAccountCode}`);
     if (Object.prototype.hasOwnProperty.call(patch, 'paymentMethod')) changes.push(`طريقة الدفع إلى ${ASSISTANT_OPERATION_PAYMENT_METHODS[patch.paymentMethod] || patch.paymentMethod}`);
-    if (Object.prototype.hasOwnProperty.call(patch, 'resident')) changes.push(`المالك إلى ${assistantResidentName(patch.resident)} · شقة ${patch.resident.apartmentNumber || '—'}`);
+    if (Object.prototype.hasOwnProperty.call(patch, 'resident')) changes.push(`المالك إلى ${assistantResidentName(patch.resident)} · شقة ${assistantApartment(patch.resident.apartmentNumber)}`);
     if (Object.prototype.hasOwnProperty.call(patch, 'reason')) changes.push('سبب الإجراء');
     if (Object.prototype.hasOwnProperty.call(patch, 'notes')) changes.push('الملاحظات');
     return changes.length ? `اتعدلت المسودة: ${changes.join('، ')}.` : '';
@@ -1992,12 +1999,12 @@ function buildAssistantOperationPreview(operation, now = appNow()) {
     }
     const adjustmentKindLabels = { waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية', prior_balance: 'تسوية رصيد سابق' };
     const target = operation.type === 'resident_edit'
-        ? `${operation.name || '—'} · شقة ${operation.apartmentNumber || '—'}${operation.phone ? ` · هاتف المالك ${operation.phone}` : ''}${operation.tenantName ? ` · اسم المستأجر ${operation.tenantName}` : ''}${operation.tenantPhone ? ` · هاتف المستأجر ${operation.tenantPhone}` : ''}${operation.leaseStart ? ` · بداية الإيجار ${operation.leaseStart}` : ''}${operation.leaseEnd ? ` · نهاية الإيجار ${operation.leaseEnd}` : ''}${operation.amount ? ` · اشتراك ${assistantMoney(operation.amount)}` : ''}${operation.billingStartMonth ? ` · بدء ${operation.billingStartMonth}` : ''}`
+        ? `${operation.name || '—'} · شقة ${assistantApartment(operation.apartmentNumber)}${operation.phone ? ` · هاتف المالك ${operation.phone}` : ''}${operation.tenantName ? ` · اسم المستأجر ${operation.tenantName}` : ''}${operation.tenantPhone ? ` · هاتف المستأجر ${operation.tenantPhone}` : ''}${operation.leaseStart ? ` · بداية الإيجار ${operation.leaseStart}` : ''}${operation.leaseEnd ? ` · نهاية الإيجار ${operation.leaseEnd}` : ''}${operation.amount ? ` · اشتراك ${assistantMoney(operation.amount)}` : ''}${operation.billingStartMonth ? ` · بدء ${displayMonth(operation.billingStartMonth)}` : ''}`
         : operation.type === 'resident'
         ? `${operation.name || '—'} · شقة ${operation.apartmentNumber || '—'}${operation.amount ? ` · اشتراك ${assistantMoney(operation.amount)}` : ''}${operation.phone ? ` · ${operation.phone}` : ''}`
         : operation.type === 'expense'
         ? `${operation.title} · ${assistantMoney(operation.amount)} · ${operation.month} · ${operation.category || 'أخرى'} · ${ASSISTANT_CASH_LABELS[operation.cashAccountCode] || ASSISTANT_CASH_LABELS.main}`
-        : `${operation.type === 'adjustment' ? `${adjustmentKindLabels[operation.kind] || 'إجراء'} · ` : ''}${assistantResidentName(operation.resident)} · شقة ${operation.resident.apartmentNumber} · ${assistantMoney(operation.amount)} · ${operation.month}${operation.type === 'income' ? ` · ${operation.purpose === 'subscription' ? 'اشتراك شهري' : operation.purpose} · ${ASSISTANT_OPERATION_PAYMENT_METHODS[operation.paymentMethod] || ''} · ${ASSISTANT_CASH_LABELS[operation.cashAccountCode] || ASSISTANT_CASH_LABELS.main}` : ''}`;
+        : `${operation.type === 'adjustment' ? `${adjustmentKindLabels[operation.kind] || 'إجراء'} · ` : ''}${assistantResidentName(operation.resident)} · شقة ${assistantApartment(operation.resident.apartmentNumber)} · ${assistantMoney(operation.amount)} · ${operation.month}${operation.type === 'income' ? ` · ${operation.purpose === 'subscription' ? 'اشتراك شهري' : operation.purpose} · ${ASSISTANT_OPERATION_PAYMENT_METHODS[operation.paymentMethod] || ''} · ${ASSISTANT_CASH_LABELS[operation.cashAccountCode] || ASSISTANT_CASH_LABELS.main}` : ''}`;
     const assumed = operation.cashAccountAssumed ? assistantNote('ما قلتش أنهي صندوق، فاخترت الخزنة الرئيسية. تقدر تغيّرها قبل التنفيذ.') : '';
     const balanceInfo = assistantExpenseBalanceInfo(operation);
     const balanceNotice = balanceInfo?.mainOverdraft
