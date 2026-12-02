@@ -337,10 +337,15 @@ const recentToasts = new Map();
 function placeToastBelowHeader(container) {
     if (!container || !container.style || typeof document.querySelector !== 'function') return;
     const bodyClasses = document.body && document.body.classList;
-    if (bodyClasses && (bodyClasses.contains('owner-mode') || bodyClasses.contains('modal-open'))) { container.style.top = ''; return; }
+    // A sheet sits in the middle of the screen with the dimmed page above it. Anything the toast
+    // lands on there is either the sheet's own title bar or a line of its text, so it goes to the
+    // empty strip at the very top instead of over the header it used to cover.
+    const dialog = document.querySelector('[role="dialog"][aria-modal="true"]:not(.hidden)');
+    if (dialog) { container.style.top = '12px'; return; }
+    if (bodyClasses && bodyClasses.contains('owner-mode')) { container.style.top = '12px'; return; }
     const header = document.querySelector('header.sticky');
     const bottom = header ? Math.ceil(header.getBoundingClientRect().bottom) : 0;
-    container.style.top = Math.max(80, bottom + 8) + 'px';
+    container.style.top = Math.max(12, bottom + 8) + 'px';
 }
 
 function toast(msg, type = 'success', action) {
