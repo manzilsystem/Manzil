@@ -162,7 +162,6 @@
        modal headers and the settings save button), with the sand-theme override
        that switches to dark ink. Theme-invariant and matching the literals. */
     --accent-surface-ink: #fff;
-    --accent-surface-ink-sand: #211b16;
     /* The mode button's two icons. Kept as tokens so the colour system can retune them without
        touching the rule, and deliberately unlike the gear: warm amber sun, cool slate moon. */
     --mode-icon-sun: #e6a23c;
@@ -178,7 +177,6 @@
        the :root level (the active theme only remaps --accent-color). */
     --theme-accent-dark: #2A56C9;
     --theme-accent-light: #0B3FB8;
-    --theme-accent-emerald: #34d399;
     --theme-accent-ocean: #38bdf8;
     --theme-accent-sand: #e6a85c;
     --theme-accent-turquoise: #24c4c7;
@@ -190,7 +188,6 @@
        Values match the literals they replaced exactly, so routing the rules
        through them introduces no visual change. */
     --assistant-ink-on-accent-default: #fff;
-    --assistant-ink-on-accent-emerald: #06251c;
     --assistant-border-shade: #000;
     /* Canonical theme-preview palette — the single source for the miniature theme
        swatches shown in the settings modal and the owner theme picker. Each of the
@@ -201,22 +198,10 @@
        visual change. Theme-independent at the :root level. */
     --preview-bg-dark: #0b1020;
     --preview-bg-light: #f3f6fc;
-    --preview-bg-emerald: #071c18;
-    --preview-bg-ocean: #071827;
-    --preview-bg-sand: #211b16;
-    --preview-bg-turquoise: #082a34;
     --preview-muted-dark: #4a5878;
     --preview-muted-light: #c7d2e5;
-    --preview-muted-emerald: #3d6b5c;
-    --preview-muted-ocean: #37617c;
-    --preview-muted-sand: #6b5643;
-    --preview-muted-turquoise: #386a72;
     --preview-card-dark: #1e293b;
     --preview-card-light: #cbd5e1;
-    --preview-card-emerald: #065f46;
-    --preview-card-ocean: #075985;
-    --preview-card-sand: #78350f;
-    --preview-card-turquoise: #0b5260;
     /* Canonical print palette — the single source for the fixed colors used by the
        print stylesheet. Print output is intentionally theme-independent (always a
        light "paper" page), so these live in :root and never remap per theme. Each
@@ -1725,9 +1710,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     --c-shadow-2:0 2px 4px rgba(23,20,15,.05),0 12px 28px -14px rgba(23,20,15,.30);
     --c-shadow-3:0 28px 56px -24px rgba(23,20,15,.38);
     color-scheme:light; }
-[data-theme="emerald"] { --bg-main:#071c18; --bg-card:#102b24; --bg-input:#0a211b; --text-main:#e9fff5; --text-muted:#a0c9b8; --border-color:#285446; --accent-color:var(--theme-accent-emerald); --surface-raised:#15382e; }
-[data-theme="ocean"] { --bg-main:#071827; --bg-card:#10283b; --bg-input:#0a2032; --text-main:#edf8ff; --text-muted:#9ab8ce; --border-color:#28485f; --accent-color:var(--theme-accent-ocean); --surface-raised:#15334a; }
-[data-theme="sand"] { --bg-main:#211b16; --bg-card:#30271f; --bg-input:#241e18; --text-main:#fff7ed; --text-muted:#c8b8a5; --border-color:#594735; --accent-color:var(--theme-accent-sand); --surface-raised:#3b3025; }
 [data-theme] .app-card { background-color:var(--bg-card); border-color:var(--border-color); }
 [data-theme] .app-input { background-color:var(--bg-input); color:var(--text-main); border-color:var(--border-color); }
 [data-theme] .text-slate-400,[data-theme] .text-slate-500 { color:var(--text-muted) !important; }
@@ -1741,11 +1723,11 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 [data-theme="light"] .dashboard-balance { background-image:none !important; background-color:var(--indigo-soft) !important; border-color:var(--indigo-line); }
 [data-theme="light"] .bg-indigo-950\/20,[data-theme="light"] .via-slate-900\/20 { background-color:color-mix(in srgb,var(--theme-accent-light) 5%,white) !important; }
 [data-theme="light"] .settings-section-heading p,[data-theme="light"] .settings-help { color:#64748b; }
-[data-theme="dark"] .settings-content,[data-theme="emerald"] .settings-content,[data-theme="ocean"] .settings-content,[data-theme="sand"] .settings-content { color:var(--text-main); }
+[data-theme="dark"] .settings-content { color:var(--text-main); }
 
 .settings-modal-header { background:var(--accent-color); color:var(--accent-surface-ink); }
 /* Dark-family accents are light tints; white header text needs a deepened surface. Sand keeps its dark ink on the bright accent. */
-[data-theme="dark"] .settings-modal-header,[data-theme="emerald"] .settings-modal-header,[data-theme="ocean"] .settings-modal-header { background:color-mix(in srgb, var(--accent-color) 52%, #0b1020); }
+[data-theme="dark"] .settings-modal-header { background:color-mix(in srgb, var(--accent-color) 52%, #0b1020); }
 /* Light theme: dark-theme utility shades must resolve to the light semantic tokens. */
 [data-theme="light"] .text-indigo-300,[data-theme="light"] .text-indigo-400 { color:var(--indigo-bright); }
 [data-theme="light"] .text-emerald-300,[data-theme="light"] .text-emerald-400 { color:var(--state-success); }
@@ -1770,7 +1752,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 [data-theme="light"] button[class*="disabled:opacity"]:disabled { background-color:#e2e8f0 !important; color:#475569 !important; opacity:var(--opacity-100) !important; border:1px solid #cbd5e1; }
 .settings-save-button { background:var(--accent-color); color:var(--accent-surface-ink); transition:filter var(--motion-180) var(--ease-standard); }
 .settings-save-button:hover { filter:brightness(1.08); }
-[data-theme="sand"] .settings-modal-header,[data-theme="sand"] .settings-save-button { color:var(--accent-surface-ink-sand); }
 
 /* Keep data-entry dialogs usable on short screens and small phones. */
 #residentModal > .app-card,
@@ -1847,9 +1828,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 
 
 /* Manzil logo and responsive sign-in. The logo remains on a light plate across themes. */
-[data-theme="turquoise"] { --bg-main:#071f27; --bg-card:#0d3039; --bg-input:#092831; --text-main:#eaffff; --text-muted:#a4cbd0; --border-color:#28545d; --accent-color:var(--theme-accent-turquoise); --surface-raised:#123d47; }
-[data-theme="turquoise"] .app-card { background-color:var(--bg-card); border-color:var(--border-color); }
-[data-theme="turquoise"] .app-input { background-color:var(--bg-input); color:var(--text-main); border-color:var(--border-color); }
 .header-brand-mark { width:3.5rem; height:3.5rem; flex:0 0 auto; display:flex; align-items:center; justify-content:center; padding:var(--space-none); overflow:hidden; border:0; border-radius:var(--radius-none); background:transparent; box-shadow:none; }
 .header-brand-mark img { width:100%; height:100%; object-fit:contain; display:block; }
 #pinLockModal { background:radial-gradient(ellipse at 14% 18%,color-mix(in srgb,var(--accent-color) 15%,transparent),transparent 42%),color-mix(in srgb,var(--bg-main) 94%,#020617); }
@@ -1919,10 +1897,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 /* Maintain button-label contrast across all six palettes. */
 .auth-submit { color:#fff; }
 [data-theme="dark"] .auth-submit,
-[data-theme="emerald"] .auth-submit,
-[data-theme="ocean"] .auth-submit,
-[data-theme="sand"] .auth-submit,
-[data-theme="turquoise"] .auth-submit { color:#06242b; }
 
 
 /* Manzil branded sign-in: midnight navy, brushed gold and turquoise. */
@@ -3519,10 +3493,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 #settingsModal .theme-preview i:nth-child(3) { width: 72%; }
 #settingsModal .theme-preview-dark { --preview-bg: var(--preview-bg-dark); --preview-accent: var(--theme-accent-dark); --preview-muted: var(--preview-muted-dark); }
 #settingsModal .theme-preview-light { --preview-bg: var(--preview-bg-light); --preview-accent: var(--theme-accent-light); --preview-muted: var(--preview-muted-light); }
-#settingsModal .theme-preview-emerald { --preview-bg: var(--preview-bg-emerald); --preview-accent: var(--theme-accent-emerald); --preview-muted: var(--preview-muted-emerald); }
-#settingsModal .theme-preview-ocean { --preview-bg: var(--preview-bg-ocean); --preview-accent: var(--theme-accent-ocean); --preview-muted: var(--preview-muted-ocean); }
-#settingsModal .theme-preview-sand { --preview-bg: var(--preview-bg-sand); --preview-accent: var(--theme-accent-sand); --preview-muted: var(--preview-muted-sand); }
-#settingsModal .theme-preview-turquoise { --preview-bg: var(--preview-bg-turquoise); --preview-accent: var(--theme-accent-turquoise); --preview-muted: var(--preview-muted-turquoise); }
 
 /* ---------- Backup ---------- */
 #settingsModal .settings-backup-grid {
@@ -5232,8 +5202,6 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     font-weight: var(--weight-600);
 }
 .assistant-msg.is-user .assistant-message-meta { color: currentColor; }
-[data-theme="emerald"] .assistant-msg.is-user .assistant-bubble { color: var(--assistant-ink-on-accent-emerald); }
-[data-theme="sand"] .assistant-msg.is-user .assistant-bubble { color: var(--assistant-ink-on-accent); }
 .assistant-answer-title { margin-bottom: var(--space-35); font-size: var(--font-80); font-weight: var(--weight-900); color: var(--c-primary-ink); }
 .assistant-answer-subtitle { margin: var(--space-55) var(--space-none) var(--space-25); font-size: var(--font-68); font-weight: var(--weight-800); color: var(--text-muted); }
 .assistant-hello { margin-bottom: var(--space-35); font-size: var(--font-78); line-height: var(--leading-180); }
@@ -5477,8 +5445,6 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     color: var(--assistant-ink-on-accent-default);
     font-size: var(--font-85);
 }
-[data-theme="emerald"] .assistant-send-button,
-[data-theme="sand"] .assistant-send-button { color: var(--assistant-ink-on-accent); }
 .assistant-footnote {
     display: flex;
     align-items: center;
@@ -5838,10 +5804,6 @@ body.owner-mode .owner-theme-control {
 
 .owner-theme-swatch.theme-preview-dark { --preview-accent:var(--theme-accent-dark); --preview-card:var(--preview-card-dark); }
 .owner-theme-swatch.theme-preview-light { --preview-accent:var(--theme-accent-light); --preview-card:var(--preview-card-light); }
-.owner-theme-swatch.theme-preview-emerald { --preview-accent:var(--theme-accent-emerald); --preview-card:var(--preview-card-emerald); }
-.owner-theme-swatch.theme-preview-ocean { --preview-accent:var(--theme-accent-ocean); --preview-card:var(--preview-card-ocean); }
-.owner-theme-swatch.theme-preview-sand { --preview-accent:var(--theme-accent-sand); --preview-card:var(--preview-card-sand); }
-.owner-theme-swatch.theme-preview-turquoise { --preview-accent:var(--theme-accent-turquoise); --preview-card:var(--preview-card-turquoise); }
 
 /* Manager notification bell */
 .manager-notifications-control {
@@ -6608,6 +6570,13 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .dashboard-progress-fill { background: var(--state-danger); }
 .dashboard-progress-fill[data-tone="success"] { background: var(--state-success); }
 .dashboard-progress-fill[data-tone="warning"] { background: var(--state-warning); }
+/* Month-summary numbers take their colour from the same tone as the bar they sit
+   beside: money-in green only when the month is actually healthy, amber while it
+   is partial, and the plain ink when there is nothing to report yet. */
+.month-stat-value { color: var(--text-main); }
+.month-stat-value[data-tone="success"] { color: var(--state-success); }
+.month-stat-value[data-tone="warning"] { color: var(--state-warning); }
+.month-stat-value[data-tone="danger"] { color: var(--state-danger); }
 
 /* Rail-only assistant entry point: the floating doorman is a phone and tablet affordance, so on
    desktop he lives in the navigation instead of over the page. */

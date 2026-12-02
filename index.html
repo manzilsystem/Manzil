@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=5ba2b8ef79">
-    <link rel="stylesheet" href="css/style.css?v=c0bb348a76">
+    <link rel="stylesheet" href="css/style.css?v=aeb41db135">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -293,13 +293,13 @@
                     <span id="currentMonthSummaryLabel" class="text-xs text-slate-500"></span>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-center">
-                    <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">نسبة التحصيل</p><p id="collectionRateDisplay" class="text-base font-black text-emerald-400">0%</p>
+                    <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">نسبة التحصيل</p><p id="collectionRateDisplay" class="text-base font-black month-stat-value" data-tone="neutral">0%</p>
                         <div class="dashboard-progress-track hidden h-1.5 rounded-full overflow-hidden mt-1.5 mx-1" role="progressbar" aria-label="نسبة تحصيل الشهر الحالي" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                             <div id="collectionRateBar" class="dashboard-progress-fill h-full rounded-full transition-all" data-tone="danger" style="width:0%"></div>
                         </div>
                     </div>
                     <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">المدفوع</p><p id="currentMonthPaidDisplay" class="text-xs font-black">0 ج.م</p></div>
-                    <div class="app-input border rounded-2xl p-2 col-span-2 sm:col-span-1"><p class="text-xs text-slate-500">دفع جزئي</p><p id="partialPaymentsDisplay" class="text-xs font-black text-amber-400">0</p></div>
+                    <div class="app-input border rounded-2xl p-2 col-span-2 sm:col-span-1"><p class="text-xs text-slate-500">دفع جزئي</p><p id="partialPaymentsDisplay" class="text-xs font-black month-stat-value" data-tone="neutral">0</p></div>
                 </div>
             </section>
 
@@ -3041,10 +3041,10 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-805005eddd" defer></script>
+    <script src="js/telemetry.js?v=manzil-4ee804183c" defer></script>
     <script src="js/state.js?v=1f837b136e" defer></script>
     <script src="js/access.js?v=78a66732d6" defer></script>
-    <script src="js/render.js?v=40a69e9ee4" defer></script>
+    <script src="js/render.js?v=773c8c2826" defer></script>
     <script src="js/crud.js?v=b8f511b840" defer></script>
     <script src="js/notices.js?v=3faa5b725e" defer></script>
     <script src="js/push.js?v=6aa1f4ed63" defer></script>
@@ -3079,7 +3079,7 @@
     <script src="js/manager-signup.js?v=886cac3a07" defer></script>
     <script src="js/cashbox.js?v=0d7cc312e2" defer></script>
     <script src="js/monthly-close.js?v=e2c0dd579b" defer></script>
-    <script src="js/backup.js?v=b4d7953ec9" defer></script>
+    <script src="js/backup.js?v=bac33283bd" defer></script>
     <script src="js/assistant.js?v=6bae880c0a" defer></script>
     <script src="js/assistant-voice.js?v=5700c22048" defer></script>
     <script src="js/assistant-fab.js?v=9ef655d618" defer></script>
