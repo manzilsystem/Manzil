@@ -1852,7 +1852,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 [data-theme="turquoise"] .app-input { background-color:var(--bg-input); color:var(--text-main); border-color:var(--border-color); }
 .header-brand-mark { width:3.5rem; height:3.5rem; flex:0 0 auto; display:flex; align-items:center; justify-content:center; padding:var(--space-none); overflow:hidden; border:0; border-radius:var(--radius-none); background:transparent; box-shadow:none; }
 .header-brand-mark img { width:100%; height:100%; object-fit:contain; display:block; }
-#pinLockModal { background:radial-gradient(ellipse at 14% 18%,color-mix(in srgb,var(--accent-color) 15%,transparent),transparent 42%),color-mix(in srgb,var(--bg-main) 94%,#020617); }
+#pinLockModal { background:radial-gradient(ellipse at 14% 18%,color-mix(in srgb,var(--accent-color) 15%,transparent),transparent 42%),color-mix(in srgb,var(--bg-main) 94%,var(--auth-page-tint)); }
 .auth-brand-head { display:flex; flex-direction:column; align-items:flex-start; gap:var(--space-125); }
 .auth-logo-frame { width:9rem; height:9rem; display:flex; align-items:center; justify-content:center; padding:var(--space-45); overflow:visible; border:0; border-radius:var(--radius-none); background:transparent; box-shadow:none; }
 .auth-logo-frame img { display:block; width:100%; height:100%; object-fit:contain; }
@@ -1882,14 +1882,14 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 .auth-field label { color:var(--text-main); font-size:var(--font-74); font-weight:var(--weight-800); }
 .auth-field input { min-height:3.15rem; border-radius:var(--radius-90); }
 .auth-field input:focus { outline:2px solid color-mix(in srgb,var(--accent-color) 50%,transparent); outline-offset:1px; border-color:var(--accent-color); }
-.auth-submit { width:100%; min-height:3.2rem; margin-top:var(--space-20); border:1px solid color-mix(in srgb,var(--accent-color) 75%,#fff); border-radius:var(--radius-95); background:var(--accent-color); color:#06242b; font-size:var(--font-90); font-weight:var(--weight-900); box-shadow:0 10px 24px color-mix(in srgb,var(--accent-color) 20%,transparent); transition:filter var(--motion-180),transform var(--motion-180); }
+.auth-submit { width:100%; min-height:3.2rem; margin-top:var(--space-20); border:1px solid color-mix(in srgb,var(--accent-color) 75%,var(--auth-ink-strong)); border-radius:var(--radius-95); background:var(--accent-color); color:var(--auth-ink-on-accent); font-size:var(--font-90); font-weight:var(--weight-900); box-shadow:0 10px 24px color-mix(in srgb,var(--accent-color) 20%,transparent); transition:filter var(--motion-180),transform var(--motion-180); }
 .auth-submit:hover { filter:brightness(1.07); }
 .auth-submit:active { transform:scale(.99); }
 .auth-link-button { color: var(--c-primary-ink); font-size:var(--font-72); font-weight:var(--weight-800); text-align:right; line-height:var(--leading-180); }
 .auth-owner-help { color:var(--text-main); border-color:var(--border-color); background:var(--bg-input); }
 .auth-owner-help p,.auth-owner-help label,.auth-help-note,.auth-security-note { color:var(--text-muted); }
 .auth-owner-help summary { color:var(--text-main); }
-.auth-whatsapp-button { width:100%; min-height:2.8rem; border:1px solid rgba(16,185,129,.35); border-radius:var(--radius-80); background:rgba(16,185,129,.12); color:#10b981; font-size:var(--font-75); font-weight:var(--weight-900); }
+.auth-whatsapp-button { width:100%; min-height:2.8rem; border:1px solid var(--auth-whatsapp-line); border-radius:var(--radius-80); background:var(--auth-whatsapp-veil-12); color:var(--auth-whatsapp); font-size:var(--font-75); font-weight:var(--weight-900); }
 .auth-help-note,.auth-security-note { font-size:var(--font-63); line-height:var(--leading-180); }
 .auth-security-note { margin-top:var(--space-100); }
 #managerRecoveryBtn:disabled { opacity:var(--opacity-65); cursor:wait; }
@@ -1917,12 +1917,12 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 @media (prefers-reduced-motion:reduce) { .auth-mode-button,.auth-submit { transition:none; } }
 
 /* Maintain button-label contrast across all six palettes. */
-.auth-submit { color:#fff; }
+.auth-submit { color:var(--auth-ink-strong); }
 [data-theme="dark"] .auth-submit,
 [data-theme="emerald"] .auth-submit,
 [data-theme="ocean"] .auth-submit,
 [data-theme="sand"] .auth-submit,
-[data-theme="turquoise"] .auth-submit { color:#06242b; }
+[data-theme="turquoise"] .auth-submit { color:var(--auth-ink-on-accent); }
 
 
 /* Manzil branded sign-in: midnight navy, brushed gold and turquoise. */
@@ -1953,11 +1953,65 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
   --auth-ink-dim: #90a5ac;
   --auth-ink-overline: #35c4ca;
   --auth-ink-trust-icon: #27c2cb;
+  /* Brushed-gold scale for the sign-in's brand marks and its primary action.
+     The three CTA stops paint one gradient, so they are a scale, not a single
+     tone; the ink variants are the gold text tiers (title, benefit icons, the
+     rights link and the pressed account-mode label). Every token keeps the
+     exact literal it replaced, so routing the declarations through them
+     changes nothing visually. */
+  --auth-gold-ink-title: #f0c56d;
+  --auth-gold-ink-icon: #e8bd63;
+  --auth-gold-ink-link: #e9c16d;
+  --auth-gold-ink-active: #ffdb91;
+  --auth-gold-cta-start: #a97827;
+  --auth-gold-cta-mid: #f1ce7d;
+  --auth-gold-cta-end: #b78332;
+  --auth-gold-cta-line: #f2cc7a;
+  --auth-gold-cta-ink: #17212a;
+  --auth-gold-line: rgba(211,165,76,.35);
+  --auth-gold-line-soft: rgba(220,177,91,.22);
+  --auth-gold-line-control: rgba(220,174,86,.32);
+  --auth-gold-line-control-strong: #d7aa54;
+  --auth-gold-ring: rgba(222,174,78,.2);
+  --auth-gold-veil-8: rgba(220,174,86,.08);
+  --auth-gold-veil-12: rgba(218,170,79,.12);
+  --auth-gold-veil-20: rgba(218,170,79,.2);
+  --auth-gold-wash: rgba(216,164,65,.12);
+  --auth-gold-glow: rgba(190,139,48,.2);
+  --auth-gold-glow-text: rgba(220,165,62,.18);
+  /* Turquoise scale: the lock screen's secondary brand light. The solid is the
+     focus ring; the translucent steps share one RGB family and only differ in
+     alpha, whose hundredths are the suffix (--auth-teal-veil-12 = .12). */
+  --auth-teal-line: #20bac4;
+  --auth-teal-line-soft: rgba(31,185,194,.28);
+  --auth-teal-ring: rgba(19,190,204,.2);
+  --auth-teal-ring-outer: rgba(17,190,202,.08);
+  --auth-teal-glow: rgba(32,186,196,.14);
+  --auth-teal-wash: rgba(10,166,183,.18);
+  --auth-teal-wash-strong: rgba(8,183,199,.12);
+  --auth-teal-veil-8: rgba(6,151,166,.08);
+  --auth-teal-veil-12: rgba(10,178,191,.12);
+  /* Structural hairlines, page tint and the shell's drop shadow. The veil is
+     the translucent white used by the unselected account-mode control. */
+  --auth-page-tint: #020617;
+  --auth-page-veil: rgba(2,8,15,.94);
+  --auth-line-control: rgba(148,174,181,.24);
+  --auth-line-field: rgba(153,180,187,.25);
+  --auth-line-note: rgba(152,180,185,.15);
+  --auth-veil-4: rgba(255,255,255,.035);
+  --auth-shadow-shell: rgba(0,0,0,.58);
+  /* Ink that sits on the accent and gold fills, the WhatsApp brand green, and
+     the fixed light rose of the sign-in error line. */
+  --auth-ink-on-accent: #06242b;
+  --auth-whatsapp: #10b981;
+  --auth-whatsapp-line: rgba(16,185,129,.35);
+  --auth-whatsapp-veil-12: rgba(16,185,129,.12);
+  --auth-error-ink: #ffd5da;
   padding:clamp(var(--space-50),2.5vw,var(--space-200));
   background:
-    radial-gradient(ellipse at 18% 18%,rgba(8,183,199,.12),transparent 38%),
-    radial-gradient(ellipse at 84% 82%,rgba(216,164,65,.12),transparent 42%),
-    rgba(2,8,15,.94);
+    radial-gradient(ellipse at 18% 18%,var(--auth-teal-wash-strong),transparent 38%),
+    radial-gradient(ellipse at 84% 82%,var(--auth-gold-wash),transparent 42%),
+    var(--auth-page-veil);
   backdrop-filter:blur(var(--blur-160));
 }
 #pinLockModal > .auth-shell {
@@ -1967,11 +2021,11 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
   max-height:min(92dvh,58rem);
   grid-template-columns:minmax(16rem,.72fr) minmax(0,1.28fr);
   overscroll-behavior:contain;
-  border:1px solid rgba(211,165,76,.35);
+  border:1px solid var(--auth-gold-line);
   border-radius:var(--radius-180);
   overflow:hidden;
   background:var(--auth-surface-shell);
-  box-shadow:0 35px 100px rgba(0,0,0,.58),0 0 0 1px rgba(17,190,202,.08);
+  box-shadow:0 35px 100px var(--auth-shadow-shell),0 0 0 1px var(--auth-teal-ring-outer);
 }
 #pinLockModal .auth-brand-panel {
   position:relative;
@@ -1985,10 +2039,10 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
   padding:clamp(var(--space-150),3.2vw,var(--space-300));
   overflow:hidden;
   border:0;
-  border-inline-end:1px solid rgba(220,177,91,.22);
+  border-inline-end:1px solid var(--auth-gold-line-soft);
   color:var(--auth-ink-brand);
   background:
-    radial-gradient(ellipse at 50% 28%,rgba(10,166,183,.18),transparent 48%),
+    radial-gradient(ellipse at 50% 28%,var(--auth-teal-wash),transparent 48%),
     linear-gradient(145deg,var(--auth-surface-brand-1) 0%,var(--auth-surface-brand-2) 54%,var(--auth-surface-brand-3) 100%);
 }
 #pinLockModal .auth-brand-panel::before,
@@ -1997,11 +2051,11 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
   position:absolute;
   z-index:var(--z-below);
   pointer-events:none;
-  border:1px solid rgba(19,190,204,.2);
+  border:1px solid var(--auth-teal-ring);
   border-radius:var(--radius-circle);
 }
 #pinLockModal .auth-brand-panel::before { width:27rem;height:27rem;inset:-13rem auto auto:-12rem; }
-#pinLockModal .auth-brand-panel::after { width:22rem;height:22rem;inset:auto -12rem -13rem auto;border-color:rgba(222,174,78,.2); }
+#pinLockModal .auth-brand-panel::after { width:22rem;height:22rem;inset:auto -12rem -13rem auto;border-color:var(--auth-gold-ring); }
 #pinLockModal .auth-brand-head {
   display:flex;
   flex-direction:column;
@@ -2026,26 +2080,26 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
   align-items:baseline;
   justify-content:center;
   gap:var(--space-65);
-  color:#f0c56d;
+  color:var(--auth-gold-ink-title);
   font-family:Georgia,serif;
   font-size:var(--font-lock-title);
   font-weight:var(--weight-800);
-  text-shadow:0 2px 18px rgba(220,165,62,.18);
+  text-shadow:0 2px 18px var(--auth-gold-glow-text);
 }
 #pinLockModal .auth-brand-copy h1 span { color:var(--auth-ink-mark);font-size:var(--font-lock-mark);letter-spacing:var(--tracking-12); }
 #pinLockModal .auth-brand-description { color:var(--auth-ink-soft);max-width:24rem; }
 #pinLockModal .auth-brand-benefits { gap:var(--space-65); }
 #pinLockModal .auth-brand-benefits p { color:var(--auth-ink-benefit);font-size:var(--font-80); }
 #pinLockModal .auth-brand-benefits i {
-  color:#e8bd63;
-  border-color:rgba(220,174,86,.32);
-  background:rgba(220,174,86,.08);
+  color:var(--auth-gold-ink-icon);
+  border-color:var(--auth-gold-line-control);
+  background:var(--auth-gold-veil-8);
 }
 #pinLockModal .auth-brand-footer { gap:var(--space-75); }
 #pinLockModal .auth-trust-note { color:var(--auth-ink-soft); }
 #pinLockModal .auth-trust-note i { color:var(--auth-ink-trust-icon); }
 #pinLockModal .auth-rights { color:var(--auth-ink-dim); }
-#pinLockModal .auth-rights a { color:#e9c16d; }
+#pinLockModal .auth-rights a { color:var(--auth-gold-ink-link); }
 #pinLockModal .auth-login-panel {
   display:flex;
   flex-direction:column;
@@ -2059,43 +2113,43 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 #pinLockModal .auth-section-label { color:var(--auth-ink-subtle); }
 #pinLockModal .auth-mode-button {
   min-height:3.4rem;
-  border-color:rgba(148,174,181,.24);
-  background:rgba(255,255,255,.035);
+  border-color:var(--auth-line-control);
+  background:var(--auth-veil-4);
   color:var(--auth-ink-control);
 }
 #pinLockModal .auth-mode-button[aria-pressed="true"] {
-  border-color:#d7aa54;
-  background:linear-gradient(135deg,rgba(218,170,79,.2),rgba(10,178,191,.12));
-  color:#ffdb91;
-  box-shadow:inset 0 0 0 1px rgba(218,170,79,.12);
+  border-color:var(--auth-gold-line-control-strong);
+  background:linear-gradient(135deg,var(--auth-gold-veil-20),var(--auth-teal-veil-12));
+  color:var(--auth-gold-ink-active);
+  box-shadow:inset 0 0 0 1px var(--auth-gold-veil-12);
 }
 #pinLockModal .auth-field label { color:var(--auth-ink-label); }
 #pinLockModal .auth-field input {
   min-height:3.35rem;
-  border-color:rgba(153,180,187,.25);
+  border-color:var(--auth-line-field);
   border-radius:var(--radius-90);
   background:var(--auth-surface-field);
   color:var(--auth-ink-strong);
 }
 #pinLockModal .auth-field input:focus {
-  border-color:#20bac4;
-  box-shadow:0 0 0 3px rgba(32,186,196,.14);
+  border-color:var(--auth-teal-line);
+  box-shadow:0 0 0 3px var(--auth-teal-glow);
   outline:none;
 }
 #pinLockModal .auth-submit {
   min-height:3.5rem;
-  border:1px solid #f2cc7a;
-  background:linear-gradient(110deg,#a97827 0%,#f1ce7d 48%,#b78332 100%);
-  color:#17212a;
+  border:1px solid var(--auth-gold-cta-line);
+  background:linear-gradient(110deg,var(--auth-gold-cta-start) 0%,var(--auth-gold-cta-mid) 48%,var(--auth-gold-cta-end) 100%);
+  color:var(--auth-gold-cta-ink);
   font-size:var(--font-100);
-  box-shadow:0 12px 28px rgba(190,139,48,.2);
+  box-shadow:0 12px 28px var(--auth-gold-glow);
 }
 /* The wide tracking is for the typed PIN digits only; spreading the Arabic
    placeholder letters breaks their joining, so the hint uses the tightest step. */
 #ownerPinChangeModal input::placeholder { letter-spacing:var(--tracking-1); }
 #pinLockModal .auth-owner-help {
-  border-color:rgba(31,185,194,.28);
-  background:rgba(6,151,166,.08);
+  border-color:var(--auth-teal-line-soft);
+  background:var(--auth-teal-veil-8);
   color:var(--auth-ink-help);
 }
 #pinLockModal .auth-owner-help p,
@@ -2107,7 +2161,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
    slate-400/500 remap (meant for light surfaces) would dim this chevron on the dark
    panel - measured 2.85:1 in the light theme. Pin it to the auth palette. */
 #pinLockModal .text-slate-400 { color:var(--auth-ink-subtle) !important; }
-#pinLockModal .auth-security-note { border-top:1px solid rgba(152,180,185,.15);padding-top:var(--space-80); }
+#pinLockModal .auth-security-note { border-top:1px solid var(--auth-line-note);padding-top:var(--space-80); }
 @media (max-width:700px) {
   #pinLockModal { padding:var(--space-35); }
   #pinLockModal > .auth-shell {
@@ -2381,6 +2435,24 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     --settings-live-head-ink: #f4fbfa;
     --settings-preview-body-ink: #e9f7f4;
     --settings-phone-card-line: rgba(15, 59, 58, .4);
+    /* Canonical shadow scale for the dark settings surfaces (the workspace
+       shell, the active nav item, the hero, the card hover, the brand preview
+       and the live card). Each stop is a navy-tinted shadow, not a neutral
+       black, so the depth stays inside the surface family; the suffix is the
+       alpha in hundredths (--settings-shadow-shell = .55). Every token keeps
+       the exact literal it replaced, so routing the declarations through them
+       changes nothing visually. */
+    --settings-shadow-shell: rgba(2, 12, 20, .55);
+    --settings-shadow-nav-active: rgba(9, 50, 60, .12);
+    --settings-shadow-hero: rgba(4, 24, 34, .2);
+    --settings-shadow-card-hover: rgba(3, 20, 28, .18);
+    --settings-shadow-preview: rgba(2, 20, 35, .18);
+    --settings-shadow-live-card: rgba(2, 20, 35, .26);
+    /* Hairline around the brand-preview cards on the dark shell. */
+    --settings-preview-line: rgba(148, 163, 184, .2);
+    /* Canonical status ink for a live subscription method on the dark shell;
+       its light-theme counterpart is --settings-light-success-ink. */
+    --settings-success-ink: #4fcf9b;
     --settings-line: color-mix(in srgb, var(--border-color) 72%, transparent);
     --settings-surface: color-mix(in srgb, var(--bg-card) 94%, var(--bg-main));
     --settings-surface-raised: var(--surface-raised, color-mix(in srgb, var(--bg-card) 84%, var(--bg-main)));
@@ -2399,7 +2471,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     border: 1px solid color-mix(in srgb, var(--settings-accent) 24%, var(--settings-line));
     border-radius: var(--radius-165);
     background: var(--settings-surface);
-    box-shadow: 0 32px 90px rgba(2, 12, 20, .55);
+    box-shadow: 0 32px 90px var(--settings-shadow-shell);
 }
 
 /* ---------- Top bar ---------- */
@@ -2634,7 +2706,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     background: linear-gradient(100deg,
         color-mix(in srgb, var(--settings-accent) 18%, transparent),
         color-mix(in srgb, var(--settings-accent) 6%, transparent));
-    box-shadow: 0 6px 18px rgba(9, 50, 60, .12);
+    box-shadow: 0 6px 18px var(--settings-shadow-nav-active);
 }
 #settingsModal .settings-nav-item.is-active::before {
     content: "";
@@ -2728,7 +2800,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
         radial-gradient(circle at 90% 10%, color-mix(in srgb, var(--settings-accent-bright) 28%, transparent), transparent 42%),
         radial-gradient(circle at 8% 100%, color-mix(in srgb, var(--settings-gold) 22%, transparent), transparent 46%),
         linear-gradient(120deg, var(--settings-ink-2), var(--settings-ink-3));
-    box-shadow: 0 18px 40px rgba(4, 24, 34, .2);
+    box-shadow: 0 18px 40px var(--settings-shadow-hero);
 }
 #settingsModal .settings-hero::before {
     content: "";
@@ -2862,7 +2934,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 #settingsModal .settings-card:hover {
     transform: translateY(-3px);
     border-color: color-mix(in srgb, var(--card-accent) 55%, var(--settings-line));
-    box-shadow: 0 14px 30px rgba(3, 20, 28, .18);
+    box-shadow: 0 14px 30px var(--settings-shadow-card-hover);
 }
 #settingsModal .settings-card.is-active {
     border-color: var(--card-accent);
@@ -3394,7 +3466,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     gap: var(--space-55);
     min-height: 9rem;
     padding: var(--space-85);
-    border: 1px solid rgba(148, 163, 184, .2);
+    border: 1px solid var(--settings-preview-line);
     border-radius: var(--radius-85);
 }
 #settingsModal .settings-brand-preview-dark {
@@ -3413,7 +3485,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     width: 4.6rem;
     height: 4.6rem;
     border-radius: var(--radius-lg);
-    box-shadow: 0 6px 16px rgba(2, 20, 35, .18);
+    box-shadow: 0 6px 16px var(--settings-shadow-preview);
 }
 #settingsModal .settings-brand-preview-card span {
     color: var(--settings-brand-preview-dark-ink);
@@ -3877,6 +3949,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     --settings-light-line: #dfe9e8;
     --settings-light-ink: #0e3a44;
     --settings-light-shadow: rgba(15, 55, 65, .05);
+    /* Status ink for a live subscription method on the light shell: the deep
+       green clears AA on the pale card, where the bright teal did not. */
+    --settings-light-success-ink: #0a7a52;
 }
 [data-theme="light"] #settingsModal .settings-shell,
 [data-theme="light"] #settingsModal .settings-overview,
@@ -4241,7 +4316,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     background:
         radial-gradient(120% 100% at 85% 0%, color-mix(in srgb, var(--settings-accent-bright) 22%, transparent), transparent 55%),
         linear-gradient(150deg, var(--settings-ink-2), var(--settings-ink-3) 70%, var(--settings-live-card-end));
-    box-shadow: 0 18px 38px rgba(2, 20, 35, .26);
+    box-shadow: 0 18px 38px var(--settings-shadow-live-card);
 }
 #settingsModal .settings-live-card::after {
     content: "";
@@ -6452,12 +6527,12 @@ body.modal-open #toastContainer { top: .5rem; }
 /* Pending-activation notice sits on the always-dark login panel: fixed light tone, not remapped. */
 #pinErrorMsg.text-indigo-300 { color: #c7d2fe; }
 /* Login errors sit on the same always-dark panel: a fixed light rose, not the light-theme danger remap. */
-#pinLockModal #pinErrorMsg.text-rose-400 { color: #ffd5da; }
+#pinLockModal #pinErrorMsg.text-rose-400 { color: var(--auth-error-ink); }
 /* Settings accent text: 4.5:1 in light (deep teal/green) and dark (bright teal/green) on the tinted chips and cards. */
 [data-theme="light"] #settingsModal :is(.settings-info-card-title, .settings-back-button, .settings-theme-current-pill b) { color: var(--settings-accent-deep); }
-[data-theme="light"] #settingsModal .settings-method-status:not(.is-off) { color: #0a7a52; }
+[data-theme="light"] #settingsModal .settings-method-status:not(.is-off) { color: var(--settings-light-success-ink); }
 [data-theme="dark"] #settingsModal :is(.settings-info-card-title, .settings-back-button, .settings-theme-current-pill b) { color: var(--settings-accent-bright); }
-[data-theme="dark"] #settingsModal .settings-method-status:not(.is-off) { color: #4fcf9b; }
+[data-theme="dark"] #settingsModal .settings-method-status:not(.is-off) { color: var(--settings-success-ink); }
 [data-theme="light"] #appCopyright .copyright-dot { color: #7a5a0b; }
 
 /* Native scrollbars and form controls follow the theme (the audit log's scrollbar was bright white on dark). */

@@ -397,8 +397,20 @@ test('settings accent text and the copyright dot use deep tones in light and bri
     const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'css', 'style.css'), 'utf8');
     for (const line of [
         '[data-theme="light"] #settingsModal :is(.settings-info-card-title, .settings-back-button, .settings-theme-current-pill b) { color: var(--settings-accent-deep); }',
-        '[data-theme="light"] #settingsModal .settings-method-status:not(.is-off) { color: #0a7a52; }',
+        '[data-theme="light"] #settingsModal .settings-method-status:not(.is-off) { color: var(--settings-light-success-ink); }',
         '[data-theme="dark"] #settingsModal :is(.settings-info-card-title, .settings-back-button, .settings-theme-current-pill b) { color: var(--settings-accent-bright); }',
         '[data-theme="light"] #appCopyright .copyright-dot { color: #7a5a0b; }'
     ]) assert.ok(css.includes(line), line);
+
+    // The live-method status ink is a token, not a literal: each shell declares
+    // its own once and the rules paint from them.
+    assert.match(css, /\[data-theme="light"\] #settingsModal \{\s*[^}]*--settings-light-success-ink: #0a7a52;/,
+        'the light settings token layer must declare --settings-light-success-ink: #0a7a52');
+    assert.match(css, /--settings-success-ink: #4fcf9b;/,
+        'the settings token layer must declare the dark status ink as #4fcf9b');
+    assert.doesNotMatch(
+        css,
+        /#settingsModal \.settings-method-status:not\(\.is-off\) \{ color: #/,
+        'the live-method status must not keep a raw status literal'
+    );
 });
