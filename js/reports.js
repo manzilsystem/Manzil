@@ -1647,6 +1647,16 @@ function clearPrintableReport() {
  */
 function tidyPrintDocument() {
     if (typeof document === 'undefined' || !document.querySelectorAll) return;
+    // A closed note fold still lays its note out: the print rules show the note, the closed
+    // details never paints it, and the unpainted box is what crossed the sheet edge as a blank
+    // sheet. Opening the fold makes the note a painted box, so the sheet gets the text.
+    const paper = document.documentElement.getAttribute('data-print-paper');
+    if (paper === 'A5') {
+        document.querySelectorAll('#printableArea .report-note-fold').forEach(node => {
+            const fold = /** @type {HTMLDetailsElement} */ (node);
+            if (fold.tagName === 'DETAILS') fold.open = true;
+        });
+    }
     document.querySelectorAll('#printableArea .report-note, #printableArea .report-block, #printableArea .report-block-body').forEach(node => {
         const el = /** @type {HTMLElement} */ (node);
         if (String(el.innerText || '').trim()) el.removeAttribute('data-print-empty');
