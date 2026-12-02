@@ -1536,8 +1536,12 @@ async function submitSupabaseLogin(event) {
                 } else if (isOwnerLoginNetworkFailure(error, details)) {
                     // No answer from the server is not a wrong PIN: the owner would keep retyping a good one.
                     showSupabaseError('تعذر الاتصال، تأكد من الإنترنت وحاول مرة أخرى.');
-                } else {
+                } else if (details?.error === 'invalid_credentials' || Number(error.context?.status) === 401) {
                     showSupabaseError('رقم الجوال أو PIN غير صحيح.');
+                } else {
+                    // A 5xx, a proxy page, an empty 404: the server failed, not the PIN. Telling the
+                    // owner the PIN is wrong would send them to ask for a new one for nothing.
+                    showSupabaseError('خدمة دخول المالك غير متاحة مؤقتًا. حاول لاحقًا.');
                 }
                 return;
             }
