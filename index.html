@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=a6ea0616ad">
-    <link rel="stylesheet" href="css/style.css?v=ea010cce1d">
+    <link rel="stylesheet" href="css/style.css?v=0608eb2e49">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -926,7 +926,7 @@
                     <button type="button" id="periodReportExportBtn" data-on="click" data-action="exportPeriodReportCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
                     <button type="button" id="periodReportExcelBtn" data-on="click" data-action="exportPeriodReportExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
-                <p class="report-hint no-print">تغيير الفترة أو البيانات يعطّل الطباعة والتصدير حتى معاينة جديدة، والأرقام تطابق تقرير الملاك لكل شهر. أقصى مدة 60 شهرًا.</p>
+                <p class="report-hint no-print">تغيير الفترة أو البيانات يحدّث التقرير في مكانه، والأرقام تطابق تقرير الملاك لكل شهر. أقصى مدة 60 شهرًا.</p>
             </div>
             <div id="cashFlowPanel" class="report-panel app-card p-5 rounded-3xl border space-y-4 hidden">
                 <div class="report-card-head no-print">
@@ -981,7 +981,7 @@
                     <button type="button" id="cashFlowExportBtn" data-on="click" data-action="exportCashFlowCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
                     <button type="button" id="cashFlowExcelBtn" data-on="click" data-action="exportCashFlowExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
-                <p class="report-hint no-print">كل الأرقام من نفس بيانات التحصيل والمصروفات، محسوبة بالقرش. تغيير أي فلتر يعطّل التصدير حتى معاينة جديدة.</p>
+                <p class="report-hint no-print">كل الأرقام من نفس بيانات التحصيل والمصروفات، محسوبة بالقرش. تغيير أي فلتر يحدّث التقرير في مكانه.</p>
             </div>
             <div id="expensesReportCard" class="report-panel app-card p-5 rounded-3xl border space-y-4 hidden">
                 <div class="report-card-head no-print">
@@ -1035,7 +1035,7 @@
                     <button type="button" id="expensesReportExportBtn" data-on="click" data-action="exportExpensesReportCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
                     <button type="button" id="expensesReportExcelBtn" data-on="click" data-action="exportExpensesReportExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
-                <p class="report-hint no-print">تغيير الفترة أو الصندوق أو التصنيف يعطّل الطباعة والتصدير حتى معاينة جديدة. أقصى مدة 60 شهرًا.</p>
+                <p class="report-hint no-print">تغيير الفترة أو الصندوق أو التصنيف يحدّث التقرير في مكانه. أقصى مدة 60 شهرًا.</p>
             </div>
             <div id="adjustmentsReportCard" class="report-panel app-card p-5 rounded-3xl border space-y-4 hidden">
                 <div class="report-card-head no-print">
@@ -1085,7 +1085,7 @@
                     <button type="button" id="adjustmentsReportExportBtn" data-on="click" data-action="exportAdjustmentsReportCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
                     <button type="button" id="adjustmentsReportExcelBtn" data-on="click" data-action="exportAdjustmentsReportExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
-                <p class="report-hint no-print">تغيير الفترة أو الشقة أو النوع يعطّل الطباعة والتصدير حتى معاينة جديدة. أقصى مدة 60 شهرًا.</p>
+                <p class="report-hint no-print">تغيير الفترة أو الشقة أو النوع يحدّث التقرير في مكانه. أقصى مدة 60 شهرًا.</p>
             </div>
             <div id="residentStatementCard" class="report-panel app-card p-5 rounded-3xl border space-y-4 hidden">
                 <div class="report-card-head no-print">
@@ -3012,7 +3012,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-dedef4c372" defer></script>
+    <script src="js/telemetry.js?v=manzil-d5578294eb" defer></script>
     <script src="js/state.js?v=2aec133591" defer></script>
     <script src="js/access.js?v=78a66732d6" defer></script>
     <script src="js/render.js?v=20d467f860" defer></script>

@@ -1071,6 +1071,22 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     .report-live .report-chip .report-control:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 }
 
+/* على الشاشات الكبيرة السليكت بيوري القيمة بنفسه؛ شريحة الموبايل كانت بتظهر
+   كسطر نص زيادة تحت كل حقل فيبان الحقل مرسوم مرتين. */
+@media screen and (min-width: 640px) {
+    .report-live .report-toolbar .report-chip-value { display: none; }
+}
+
+/* ٦٤١–١٠٢٣ بكسل: شريط التنقل لسه بار سفلي ثابت، فالصفحة محتاجة نفس المساحة
+   السفلية اللي الموبايل بياخدها عشان آخر كارت ما يتقطعش تحته. */
+@media screen and (min-width: 641px) and (max-width: 1023.98px) {
+    body { padding-bottom: calc(var(--space-600) + env(safe-area-inset-bottom)); }
+    body.owner-mode { padding-bottom: var(--space-100); }
+    body:not(.owner-mode) main#printableArea { padding-bottom: calc(var(--space-600) + var(--space-200)); }
+    /* عم عبده العائم يقف على جنب على التقارير: الشاشة دي قراءة أرقام مش محادثة. */
+    body:has(#tab-reports:not(.hidden)) .assistant-fab { display: none; }
+}
+
 @media screen and (min-width: 1024px) {
     .report-live {
         display: grid; grid-template-columns: 17.5rem minmax(0, 1fr);
