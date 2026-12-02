@@ -22,8 +22,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=c705893f36">
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
-    <link rel="stylesheet" href="css/tailwind.css?v=679aff5445">
-    <link rel="stylesheet" href="css/style.css?v=4c51336523">
+    <link rel="stylesheet" href="css/tailwind.css?v=522de40d17">
+    <link rel="stylesheet" href="css/style.css?v=16da72e566">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -591,6 +591,7 @@
         </section>
 
         <!-- REPORTS -->
+            <div id="printNoReport" role="status"><p>مفيش تقرير متولّد — افتح مركز التقارير وولّد التقرير الأول.</p><span>الورقة دي مطبوعة من Manzil. اختار التقرير من مركز التقارير، اضغط «توليد»، وبعدها اطبع.</span></div>
         <section id="tab-reports" class="hidden" data-report-view="index">
             <div class="report-section-head no-print">
                 <div class="report-heading">
@@ -3040,10 +3041,10 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-8999f33e36" defer></script>
+    <script src="js/telemetry.js?v=manzil-2e15aa4834" defer></script>
     <script src="js/state.js?v=121184cbab" defer></script>
     <script src="js/access.js?v=78a66732d6" defer></script>
-    <script src="js/render.js?v=cd37450cd7" defer></script>
+    <script src="js/render.js?v=0549c543b9" defer></script>
     <script src="js/crud.js?v=1e710c029f" defer></script>
     <script src="js/notices.js?v=6a9ec3f4bc" defer></script>
     <script src="js/push.js?v=6aa1f4ed63" defer></script>
@@ -3059,11 +3060,11 @@
     <script src="js/reports/shared/excel-exporter.js?v=bf8b1a824e" defer></script>
     <script src="js/reports/shared/performance.js?v=c569867b58" defer></script>
     <!-- Reports Main -->
-    <script src="js/reports.js?v=d7c1c31914" defer></script>
+    <script src="js/reports.js?v=417d27ca20" defer></script>
     <!-- Extended reports (cash flow and apartment performance) -->
-    <script src="js/reports/extended/reports-extended.js?v=11f218d308" defer></script>
+    <script src="js/reports/extended/reports-extended.js?v=f8c7662450" defer></script>
     <!-- Insight reports (payer behavior, expense variance, payment methods) -->
-    <script src="js/reports/extended/reports-insights.js?v=a0a6806c1e" defer></script>
+    <script src="js/reports/extended/reports-insights.js?v=af31e775c3" defer></script>
     <!-- Collection curve report -->
     <script src="js/reports/extended/reports-collection-curve.js?v=7f6c0a6fa3" defer></script>
     <!-- Annual summary report -->
@@ -3077,7 +3078,7 @@
     <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
     <script src="js/manager-signup.js?v=886cac3a07" defer></script>
     <script src="js/cashbox.js?v=e0392114d0" defer></script>
-    <script src="js/monthly-close.js?v=39d91bd511" defer></script>
+    <script src="js/monthly-close.js?v=1005ee1a81" defer></script>
     <script src="js/backup.js?v=b4d7953ec9" defer></script>
     <script src="js/assistant.js?v=cd9f6563fd" defer></script>
     <script src="js/assistant-voice.js?v=5700c22048" defer></script>
@@ -3087,6 +3088,6 @@
                 <span class="text-sm leading-snug">فيه تحديث جاهز — اضغط للتحديث</span>
                 <button type="button" id="releaseUpdateButton" class="rounded-xl bg-white/15 px-3 py-1.5 text-sm font-bold">تحديث</button>
             </div>
-                <script src="js/app.js?v=a8be6181a0" defer></script>
+                <script src="js/app.js?v=7daf815716" defer></script>
 </body>
 </html>

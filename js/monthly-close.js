@@ -324,7 +324,7 @@ function printMonthlyClose() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = 'مراجعة الإقفال الشهري - ' + (state.buildingName || 'Manzil');
-    if (meta) meta.textContent = 'شهر ' + report.data.month + ' • المدير: ' + (state.managerName || '—');
+    if (meta) meta.textContent = 'شهر ' + report.data.month + ' • ' + (state.managerName || '—');
     document.body.classList.add('print-monthly-close');
     window.addEventListener('afterprint', function () {
         document.body.classList.remove('print-monthly-close');

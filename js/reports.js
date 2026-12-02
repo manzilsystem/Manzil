@@ -1061,7 +1061,7 @@ function renderReportAnswer(items, more = []) {
     const tiles = list.map(item => '<div class="report-answer-item' + (item.tone ? ' tone-' + esc(item.tone) : '') + '">' +
         '<span class="report-answer-label">' + esc(item.label) + '</span>' +
         '<strong class="report-answer-value">' + valueOf(item) + '</strong>' +
-        (item.detail ? '<small class="report-answer-detail">' + esc(item.detail.label) + ' <b>' + valueOf(item.detail) + '</b></small>' : '') +
+        (item.detail ? '<small class="report-answer-detail">' + esc(item.detail.label) + ' <b class="report-answer-detail-value">' + valueOf(item.detail) + '</b></small>' : '') +
         '</div>').join('');
     const line = extra.length
         ? '<p class="report-answer-more">' + extra.map(item => '<span>' + esc(item.label) + ' <b>' + valueOf(item) + '</b></span>').join('') + '</p>'
@@ -1498,11 +1498,11 @@ async function generateLandlordReport() {
             ], { question: 'الشهر ده اتحصّل كام واتصرف كام، وفاضل كام؟' })}
             ${statsHtml}
             ${negativeNote}
-            ${renderSheetBlock('مين دفع', ['المالك', 'المبلغ'], incomeRows, {
+            ${renderSheetBlock('منين دفع؟', ['المالك', 'المبلغ'], incomeRows, {
                 empty: 'لا يوجد تحصيل في هذا التقرير.', numeric: [1],
                 foot: ['الإجمالي · ' + fmtNum(inc.length) + ' حركة', '<span class="sheet-positive">' + money(model.totalIncCents) + '</span>']
             })}
-            ${renderSheetBlock('اتصرف في إيه', ['المصروف', 'المبلغ'], expenseRows, {
+            ${renderSheetBlock('اتصرف في إيه؟', ['المصروف', 'المبلغ'], expenseRows, {
                 empty: 'لا توجد مصروفات في هذا التقرير.', numeric: [1],
                 foot: ['الإجمالي', '<span class="sheet-negative">' + money(model.totalExpCents) + '</span>']
             })}
@@ -1584,6 +1584,81 @@ function applyPrintPaper(size) {
     return paper;
 }
 
+/**
+ * The report the manager last generated, so a browser print (Ctrl+P, or share then print on a
+ * phone) prints that report instead of a blank sheet. The app's own print buttons used to add the
+ * body class themselves; a print started from the browser menu never did, and the page came out
+ * empty under the building title.
+ */
+const PRINTABLE_REPORT_BLOCKS = ['landlordReportPrint', 'periodReportCard', 'expensesReportCard', 'adjustmentsReportCard', 'residentStatementCard', 'ownerStatementsPanel'];
+
+/** Each generator owns the block it fills: the marker is set when that report is generated, so an
+ *  untouched preview on the screen never becomes the printed report. */
+const PRINTABLE_REPORT_TARGETS = {
+    generateLandlordReport: 'landlordReportPrint',
+    generatePeriodReport: 'periodReportCard',
+    generateExpensesReport: 'expensesReportCard',
+    generateAdjustmentsReport: 'adjustmentsReportCard',
+    generateResidentStatement: 'residentStatementCard',
+    printResidentStatement: 'residentStatementCard',
+    generateOwnerStatements: 'ownerStatementsPanel'
+};
+
+function markPrintableReport(blockId) {
+    const block = document.getElementById(blockId);
+    if (!block) return;
+    PRINTABLE_REPORT_BLOCKS.forEach(id => document.getElementById(id)?.removeAttribute('data-print-target'));
+    block.setAttribute('data-print-target', '');
+    document.body.setAttribute('data-report-print', blockId);
+    tidyPrintDocument();
+}
+
+function clearPrintableReport() {
+    PRINTABLE_REPORT_BLOCKS.forEach(id => document.getElementById(id)?.removeAttribute('data-print-target'));
+    document.body.removeAttribute('data-report-print');
+}
+
+/**
+ * Paper shows what has content. Empty notes and blocks printed as rounded rectangles with nothing
+ * inside them, which reads as a rendering fault on a sheet the owner keeps.
+ */
+function tidyPrintDocument() {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return;
+    document.querySelectorAll('#printableArea .report-note, #printableArea .report-block, #printableArea .report-block-body').forEach(node => {
+        const el = /** @type {HTMLElement} */ (node);
+        if (String(el.innerText || '').trim()) el.removeAttribute('data-print-empty');
+        else el.setAttribute('data-print-empty', '');
+    });
+}
+
+/** Wrap each generator so the printed report follows whatever was generated last. */
+function installPrintableReportHooks() {
+    Object.keys(PRINTABLE_REPORT_TARGETS).forEach(name => {
+        const original = window[name];
+        if (typeof original !== 'function' || original.__printHooked) return;
+        const target = PRINTABLE_REPORT_TARGETS[name];
+        const wrapped = function (...args) {
+            const result = original.apply(this, args);
+            if (result && typeof result.then === 'function') return result.then(value => { markPrintableReport(target); return value; });
+            markPrintableReport(target);
+            return result;
+        };
+        wrapped.__printHooked = true;
+        window[name] = wrapped;
+    });
+}
+
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    const install = () => installPrintableReportHooks();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install);
+    else install();
+    if (typeof window.addEventListener === 'function') window.addEventListener('beforeprint', tidyPrintDocument);
+    window.tidyPrintDocument = tidyPrintDocument;
+    window.markPrintableReport = markPrintableReport;
+    window.clearPrintableReport = clearPrintableReport;
+    window.installPrintableReportHooks = installPrintableReportHooks;
+}
+
 function setPrintPaper(size) {
     const paper = applyPrintPaper(size);
     try { localStorage.setItem(PRINT_PAPER_KEY, paper); } catch (_) { /* storage may be unavailable */ }
@@ -1609,7 +1684,7 @@ function printLandlordReport() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `تقرير الملاك - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `تقرير ${displayMonth(landlordReportMonth)}${landlordReportPaymentMethodFilter ? ' • طريقة الدفع: ' + reportPaymentMethodLabel(landlordReportPaymentMethodFilter) : ''}${landlordReportResidentFilter ? ' • الشقة: ' + reportResidentFilterLabel(landlordReportResidentFilter) : ''} • المدير: ${state.managerName || '—'}`;
+    if (meta) meta.textContent = `تقرير ${displayMonth(landlordReportMonth)}${landlordReportPaymentMethodFilter ? ' • طريقة الدفع: ' + reportPaymentMethodLabel(landlordReportPaymentMethodFilter) : ''}${landlordReportResidentFilter ? ' • الشقة: ' + reportResidentFilterLabel(landlordReportResidentFilter) : ''} • ${state.managerName || "—"}`;
     document.body.classList.add('print-landlord');
     const restore = () => {
         document.body.classList.remove('print-landlord');
@@ -2516,7 +2591,7 @@ function printPeriodReport() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `تقرير الفترة - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.cashAccountFilter ? ' • الصندوق: ' + report.cashAccountLabel : ''}${report.residentFilter ? ' • الشقة: ' + report.residentLabel : ''} • المدير: ${state.managerName || '—'}`;
+    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.cashAccountFilter ? ' • الصندوق: ' + report.cashAccountLabel : ''}${report.residentFilter ? ' • الشقة: ' + report.residentLabel : ''} • ${state.managerName || "—"}`;
     document.body.classList.remove('print-landlord', 'print-statement');
     document.body.classList.add('print-period');
     const restore = () => {
@@ -2971,7 +3046,7 @@ function printExpensesReport() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `تقرير المصروفات - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.cashAccountFilter ? ' • الصندوق: ' + report.cashAccountLabel : ''}${report.categoryFilter ? ' • التصنيف: ' + report.categoryLabel : ''} • المدير: ${state.managerName || '—'}`;
+    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.cashAccountFilter ? ' • الصندوق: ' + report.cashAccountLabel : ''}${report.categoryFilter ? ' • التصنيف: ' + report.categoryLabel : ''} • ${state.managerName || "—"}`;
     document.body.classList.remove('print-landlord', 'print-statement', 'print-period');
     document.body.classList.add('print-expenses');
     const restore = () => {
@@ -3371,7 +3446,7 @@ function printAdjustmentsReport() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `تقرير الإعفاءات والتخفيضات - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.residentFilter ? ' • الشقة: ' + report.residentLabel : ''}${report.kindFilter ? ' • النوع: ' + report.kindLabel : ''} • المدير: ${state.managerName || '—'}`;
+    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.residentFilter ? ' • الشقة: ' + report.residentLabel : ''}${report.kindFilter ? ' • النوع: ' + report.kindLabel : ''} • ${state.managerName || "—"}`;
     document.body.classList.remove('print-landlord', 'print-statement', 'print-period', 'print-expenses');
     document.body.classList.add('print-adjustments');
     const restore = () => {
