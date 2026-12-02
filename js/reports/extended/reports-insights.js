@@ -99,6 +99,11 @@ function printInsightsReport(bodyClass, title, meta) {
         'print-cashflow', 'print-apartments', 'print-payment-behavior', 'print-expense-variance',
         'print-payment-methods'].forEach(name => document.body.classList.remove(name));
     document.body.classList.add(bodyClass);
+    // The print rules keep only the marked block on the sheet: an unmarked card prints a blank page.
+    if (typeof markPrintableReport === 'function') {
+        const target = printTargetForBodyClass(bodyClass);
+        if (target) markPrintableReport(target);
+    }
     const restore = () => {
         document.body.classList.remove(bodyClass);
         if (titleEl) titleEl.textContent = previousTitle;
