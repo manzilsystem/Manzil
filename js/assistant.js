@@ -809,7 +809,8 @@ function getAssistantIncomeSnapshot(months) {
         .sort((a, b) => b.cents - a.cents);
     return {
         rows,
-        count: rows.length,
+        // صف بمبلغ صفر مش دفعة: بيتحسب في العدد كان بيخلي «عدد الدفعات» 5 والتوزيع 4 لنفس الشهر.
+        count: rows.filter(row => (Number(row.amount) || 0) > 0).length,
         cents,
         total: cents / 100,
         subscriptionCents,
@@ -1404,6 +1405,15 @@ function detectAssistantIntent(normalized, hasResident) {
     if (/(مساعده|ساعدني|بتعرف|تقدر تعمل|اوامر|خيارات|ازاي|كيف|استخدمك|ممكن تساعد)/.test(normalized)) return 'help';
     if (/(تقرير|تقارير|طباعه|تصدير|كشف)/.test(normalized) && /(?:مصروف|مصاريف|صرف|مالك|فتره|فترة|اعفاء|تخفيض|تسويه|كشف حساب|تحصيل|ايراد|متاخر|مديون|مستحق)/.test(normalized)) return 'reports';
     if (parseAssistantAgedMonths(normalized)) return 'arrears_aged';
+    // أسئلة الشغل اليومي: مين محتاج تذكير، المفروض نحصل كام، مين آخر واحد دفع، ومين دفع الشهر كامل.
+    // كلهم كانوا بيرجعوا تحصيل الشهر أو «ماوصلتش» والرقم اللي بيتحسب موجود أصلاً.
+    if (isAssistantReminderNeededQuestion(normalized)) return 'reminder_needed';
+    if (isAssistantArrearsMonthsQuestion(normalized)) return 'arrears_months';
+    if (isAssistantMonthReceiptsQuestion(normalized)) return 'month_receipts';
+    if (isAssistantExpectedCollectionQuestion(normalized)) return 'expected_collection';
+    if (isAssistantLastPaymentQuestion(normalized)) return 'last_payment';
+    if (isAssistantFullyPaidQuestion(normalized)) return 'fully_paid';
+    if (isAssistantPaymentMethodQuestion(normalized)) return 'payment_breakdown';
     if (/(?:نسبه التحصيل|نسبه المحصل|كام شقه دفعت|كام شقه سددت|مين (?:اللي )?(?:دفع|سدد)(?: ال)?(?:شهر|الشهر|كامل)?|موقف التحصيل|التحصيل واقف عند|دفعوا ولا لسه|سددوا ولا لسه)/.test(normalized) && !/(?:متاخر|اتذكر|النهارده|انهارده|اليوم|امبارح|امس|البارحه)/.test(normalized) && !isAssistantPaymentThresholdQuestion(normalized)) return 'collection_status';
     if (/(تغير غير طبيعي|تغيير كبير|فرق كبير|محتاج مراجعه|محتاج مراجعة|زاد قوي|زادت قوي|نزل قوي|انخفض قوي|ايه اللي اتغير|ايه اللي زاد)/.test(normalized)) return 'change_alerts';
     if (isAssistantArrearsThresholdQuestion(normalized)) return 'arrears';
@@ -2594,16 +2604,18 @@ function buildAssistantIncomeAnswer(period, options = {}) {
     return { id: 'income', title, html };
 }
 
-function buildAssistantPaymentBreakdownAnswer(period) {
+function buildAssistantPaymentBreakdownAnswer(period, options = {}) {
     const allowed = new Set(Array.isArray(period.months) ? period.months : []);
     const rows = (Array.isArray(state.income) ? state.income : []).filter(row => !allowed.size || allowed.has(row.month));
     const totals = new Map();
+    const counts = new Map();
     let cents = 0;
     rows.forEach(row => {
         const amountCents = typeof toCents === 'function' ? toCents(row.amount) : Math.round((Number(row.amount) || 0) * 100);
         if (amountCents <= 0) return;
         const code = String(row.paymentMethod || 'unknown');
         totals.set(code, (totals.get(code) || 0) + amountCents);
+        counts.set(code, (counts.get(code) || 0) + 1);
         cents += amountCents;
     });
     const methods = Array.from(totals.entries()).sort((a, b) => b[1] - a[1]);
@@ -2612,11 +2624,27 @@ function buildAssistantPaymentBreakdownAnswer(period) {
         : ({ cash: 'نقدي', wallet: 'محفظة إلكترونية', instapay: 'إنستاباي', bank_transfer: 'تحويل بنكي' }[code] || 'غير محددة');
     const title = `طرق تحصيل ${period.label}`;
     let html = assistantRow('إجمالي التحصيل', assistantMoney(cents / 100), cents > 0 ? 'good' : '');
-    html += assistantRow('عدد الدفعات', assistantNumber(rows.length));
+    // الدفعة اللي مبلغها صفر مابتتحسبش في التوزيع، فماتتحسبش في العدد كمان: رقمين في نفس الإجابة لازم يتطابقوا.
+    const countedPayments = Array.from(counts.values()).reduce((sum, value) => sum + value, 0);
+    html += assistantRow('عدد الدفعات', assistantNumber(countedPayments));
     if (methods.length) {
+        // «كام واحد دفع نقدي وكام تحويل» بيسأل عن العدد مش المبلغ بس.
         html += assistantList(methods.map(([code, value]) =>
-            `${assistantEscape(labelFor(code))} — <strong>${assistantEscape(assistantMoney(value / 100))}</strong>`
+            `${assistantEscape(labelFor(code))} — <strong>${assistantEscape(assistantMoney(value / 100))}</strong> · ${assistantNumber(counts.get(code) || 0)} دفعة`
         ));
+        const asked = options.methodCode;
+        if (asked) {
+            const people = rows.filter(row => String(row.paymentMethod || 'unknown') === asked && (Number(row.amount) || 0) > 0);
+            const residents = Array.isArray(state.residents) ? state.residents : [];
+            if (people.length) {
+                html += assistantList(people.slice(0, 8).map(row => {
+                    const resident = residents.find(item => item.id === row.residentId);
+                    return `${assistantEscape(resident ? `${assistantApartmentLabel(resident)} · ${assistantResidentName(resident)}` : 'دفعة')} — <strong>${assistantEscape(assistantMoney(row.amount))}</strong>${row.date ? ` · ${assistantEscape(assistantDateLabel(row.date) || '')}` : ''}`;
+                }));
+            } else {
+                html += assistantNote(`مفيش دفعات ${labelFor(asked)} مسجلة في الفترة دي.`);
+            }
+        }
     } else {
         html += assistantNote('مفيش تحصيلات مسجلة في الفترة دي.');
     }
@@ -3215,6 +3243,199 @@ function buildAssistantAgedArrearsAnswer(minMonths, now = appNow()) {
 }
 
 /** Who paid this month and how much of the due amount is collected, from the same month engine as the summary. */
+// ── أسئلة الشغل اليومي ───────────────────────────────────────────────────────
+// السؤال اللي المدير بيسأله كل يوم، والرقم اللي بيرد بيه موجود في الداتا أصلاً.
+
+function isAssistantReminderNeededQuestion(normalized) {
+    return /(?:مين|مين الناس|الشقق|الوحدات|كام واحد|انهي شقق|انهي وحدات|انهي ناس)\s+(?:اللي\s+)?(?:محتاج|محتاجه|محتاجين|عايز|عايزه|عايزين|يستاهل|يستاهلوا|لازم|لازمه|لازمين)\s+(?:له\s+|لها\s+|لهم\s+|ل\s+)?(?:تذكير|يتذكر|التذكير)/.test(normalized)
+        || /(?:محتاجين|محتاج|يستاهلوا)\s+تذكير/.test(normalized)
+        || /مين\s+(?:ارن|أرن|اتصل|أتصل)\s+(?:عليه|بيه|بها|فيه|فيها)/.test(normalized);
+}
+
+function isAssistantExpectedCollectionQuestion(normalized) {
+    return /(?:كام|قد ايه)\s+(?:المفروض|المطلوب|المستحق)\s+(?:نحصل|نجمع|ندخل|يتحصل|تحصل)/.test(normalized)
+        || /(?:المفروض|المطلوب|المستحق)\s+(?:يدخل|تدخل|يدخلوا|ندخل|نجمع|نحصل|يتحصل)/.test(normalized)
+        || (/(?:كام|قد ايه)\s+(?:لسه\s+)?(?:متبقي|فاضل|باقي)/.test(normalized) && /(?:الشهر ده|الشهر دا|الشهر الحالي)/.test(normalized))
+        || /(?:المفروض|المطلوب|المستحق)\s+(?:نحصل|نجمع)\s+(?:كام|قد ايه)/.test(normalized)
+        || /لو\s+(?:كل الناس|الكل|كل الشقق|كل الوحدات)\s+دفع(?:ت|وا|و)?/.test(normalized)
+        || /(?:اجمالي|كل)\s+(?:المستحق|المطلوب)\s+(?:بتاع\s+)?(?:الشهر ده|الشهر دا|الشهر الحالي)/.test(normalized);
+}
+
+function isAssistantLastPaymentQuestion(normalized) {
+    return /(?:مين|مين كان)\s+(?:اخر|آخر)\s+(?:واحد|حد|شخص)?\s*(?:دفع|سدد)/.test(normalized)
+        || /(?:اخر|آخر)\s+(?:واحد|حد|شخص)\s+(?:دفع|سدد)/.test(normalized)
+        || /(?:اخر|آخر)\s+دفعه?\s+(?:كانت\s+)?(?:لمين|من مين|بتاعت مين)/.test(normalized)
+        || /مين\s+(?:دفع|سدد)\s+(?:اخر|آخر)\s+(?:مره|دفعه)/.test(normalized);
+}
+
+function isAssistantFullyPaidQuestion(normalized) {
+    return /(?:الشقق|الوحدات|مين|كام واحد)\s+(?:اللي\s+)?(?:دفع|دفعت|دفعوا|سدد|سددت|سددوا)\s+(?:الشهر\s+)?(?:كامل|بالكامل|كله|كل المطلوب|المطلوب كله|مفيش عليه حاجه)/.test(normalized)
+        || /(?:دفعوا|سددوا|دفعو|سددو)\s+(?:الشهر\s+)?(?:كامل|بالكامل)/.test(normalized)
+        || /(?:الشقق|الوحدات)\s+(?:اللي\s+)?(?:خلصت|خلصوا|سددت كامل)/.test(normalized);
+}
+
+function isAssistantArrearsMonthsQuestion(normalized) {
+    if (!/(?:متاخر|متاخرات|مش دفع|مش سدد|مستحق|عليه|عليها|شقق|وحدات)/.test(normalized)) return false;
+    return parseAssistantArrearsMonthCount(normalized) > 0;
+}
+
+function parseAssistantArrearsMonthCount(normalized) {
+    if (!/شهر|شهور|شهرين/.test(normalized)) return 0;
+    const words = replaceAssistantNumberWords(normalized);
+    if (/شهرين/.test(words) && /(?:اكتر من|فوق)/.test(words)) return 2;
+    const digit = words.match(/(?:اكتر من|فوق|من)?\s*(\d{1,2})\s*(?:شهر|شهور)/);
+    if (digit) return Number(digit[1]) || 0;
+    if (/(?:تلات|ثلاث)\s+شهور|٣ شهور/.test(words)) return 3;
+    if (/شهرين/.test(words)) return 2;
+    return 0;
+}
+
+function isAssistantMonthReceiptsQuestion(normalized) {
+    // «ايصالات الشهر ده» إجابة تحصيل عادية (وفيها تست قائم)، فالسؤال هنا لازم يكون عن الناس.
+    return /(?:مين|كام واحد|الشقق|الوحدات|مين الناس)\s+(?:عنده|عندها|معاه|معاها|استلم|خد|خدوا)\s+(?:ا?يصال|إيصال|ايصال)/.test(normalized);
+}
+
+function isAssistantPaymentMethodQuestion(normalized) {
+    return /(?:كام واحد|كام حد|مين|الشقق|الناس)\s+(?:دفع|دفعوا|دفعت|سدد)\s+(?:ب?(?:ال)?(?:نقدي|كاش|تحويل|فيزا|فيزه|كارت|انستاباي|محفظه|فودافون))/.test(normalized)
+        || /(?:نقدي|كاش)\s+وكام\s+(?:تحويل|فيزا|انستاباي|محفظه)/.test(normalized)
+        || /(?:كام واحد|كام حد)\s+(?:دفع|دفعوا)\s+(?:نقدي|كاش)/.test(normalized)
+        || /(?:توزيع|حسب|بحسب)\s+(?:طرق|وسايل)\s+(?:ال)?دفع/.test(normalized)
+        || /توزيع\s+(?:ال)?دفع/.test(normalized);
+}
+
+function detectAssistantPaymentMethod(normalized) {
+    if (/(?:نقدي|كاش)/.test(normalized)) return 'cash';
+    if (/(?:انستاباي|instapay)/.test(normalized)) return 'instapay';
+    if (/(?:محفظه|فودافون|اتصالات|wallet)/.test(normalized)) return 'wallet';
+    if (/(?:تحويل|بنكي|بنك|فيزا|فيزه|كارت)/.test(normalized)) return 'bank_transfer';
+    return null;
+}
+
+function assistantPaymentMethodLabel(code) {
+    if (typeof getIncomePaymentMethodLabel === 'function') return getIncomePaymentMethodLabel(code);
+    return ({ cash: 'نقدي', wallet: 'محفظة إلكترونية', instapay: 'إنستاباي', bank_transfer: 'تحويل بنكي' }[code] || 'غير محددة');
+}
+
+function buildAssistantArrearsMonthsAnswer(minMonths, now = appNow()) {
+    const snapshot = getAssistantArrearsSnapshot(now);
+    const months = Number(minMonths) > 0 ? Number(minMonths) : 2;
+    const units = (Array.isArray(snapshot.residents) ? snapshot.residents : [])
+        .filter(item => Number(item.count) >= months)
+        .sort((left, right) => Number(right.count) - Number(left.count) || Number(right.totalDebt) - Number(left.totalDebt));
+    const total = units.reduce((sum, item) => sum + assistantCents(item.totalDebt), 0) / 100;
+    const title = `متأخرين ${assistantNumber(months)} شهور أو أكتر`;
+    let html = assistantRow(`شقق متأخرة ${assistantNumber(months)} شهور أو أكتر`, `${assistantNumber(units.length)} من ${assistantNumber(snapshot.overdueResidents)}`, units.length ? 'warn' : 'good');
+    html += assistantRow('إجمالي متأخراتهم', assistantMoney(total), total > 0 ? 'bad' : 'good');
+    if (units.length) {
+        html += assistantList(units.slice(0, 8).map(item => `${assistantEscape(assistantApartmentLabel(item.resident))} · ${assistantEscape(assistantResidentName(item.resident))} — <strong>${assistantEscape(assistantMoney(item.totalDebt))}</strong> (${assistantMonthsCount(item.count)})`));
+        if (units.length > 8) html += assistantNote(`وفي ${assistantNumber(units.length - 8)} كمان فوق نفس العدد.`);
+    } else {
+        html += assistantNote(`مفيش شقة متأخرة ${assistantNumber(months)} شهور أو أكتر.`);
+    }
+    html += assistantNote('العدد ده بعدد الشهور المتأخرة لكل شقة، مش إجمالي المبلغ المتراكم.');
+    return { id: 'arrears_months', title, html };
+}
+
+function buildAssistantMonthReceiptsAnswer(period, now = appNow()) {
+    const allowed = new Set(Array.isArray(period?.months) ? period.months : []);
+    const residents = Array.isArray(state.residents) ? state.residents : [];
+    const rows = (Array.isArray(state.income) ? state.income : [])
+        .filter(row => (Number(row.amount) || 0) > 0 && (!allowed.size || allowed.has(row.month)))
+        .slice()
+        .sort((left, right) => new Date(right.date || 0).getTime() - new Date(left.date || 0).getTime());
+    const totalCents = rows.reduce((sum, row) => sum + assistantCents(row.amount), 0);
+    const title = `إيصالات ${period?.label || getAssistantNowLabel(now)}`;
+    let html = assistantRow('عدد الإيصالات', assistantNumber(rows.length), rows.length ? 'good' : 'warn');
+    html += assistantRow('إجماليها', assistantMoney(totalCents / 100));
+    if (rows.length) {
+        html += assistantList(rows.slice(0, 10).map(row => {
+            const resident = residents.find(item => item.id === row.residentId);
+            return `${assistantEscape(resident ? `${assistantApartmentLabel(resident)} · ${assistantResidentName(resident)}` : 'دفعة')} — <strong>${assistantEscape(assistantMoney(row.amount))}</strong>${row.date ? ` · ${assistantEscape(assistantDateLabel(row.date) || '')}` : ''}`;
+        }));
+        if (rows.length > 10) html += assistantNote(`وفي ${assistantNumber(rows.length - 10)} إيصال كمان في نفس الشهر.`);
+    } else {
+        html += assistantNote('مفيش إيصالات مسجلة في الشهر ده.');
+    }
+    html += assistantNote('دي الدفعات المسجلة في الشهر؛ مفيش في البيانات علامة «إيصال مطبوع»، فاللي بيتعرض هو اللي اتسجل.');
+    return { id: 'month_receipts', title, html };
+}
+
+function buildAssistantReminderNeededAnswer(now = appNow()) {
+    const snapshot = getAssistantArrearsSnapshot(now);
+    const units = Array.isArray(snapshot.residents) ? snapshot.residents : [];
+    const title = 'محتاجين تذكير';
+    let html = assistantRow('شقق عليها متأخرات', `${assistantNumber(units.length)} من ${assistantNumber(Array.isArray(state.residents) ? state.residents.length : 0)}`, units.length ? 'warn' : 'good');
+    html += assistantRow('إجمالي المتأخرات', assistantMoney(snapshot.totalDebt), snapshot.totalDebt > 0 ? 'bad' : 'good');
+    if (units.length) {
+        html += assistantList(units.slice(0, 8).map(item => `${assistantEscape(assistantApartmentLabel(item.resident))} · ${assistantEscape(assistantResidentName(item.resident))} — <strong>${assistantEscape(assistantMoney(item.totalDebt))}</strong> (${assistantMonthsCount(item.count)})`));
+        if (units.length > 8) html += assistantNote(`وفي ${assistantNumber(units.length - 8)} كمان فوق نفس القائمة.`);
+        html += assistantNote('دي الشقق اللي محتاجة تذكير. اكتب «ابعت تذكير للمتأخرين» تفتح قائمة المراسلة وتختار.');
+    } else {
+        html += assistantNote('مفيش حد عليه متأخرات دلوقتي، فمفيش حد محتاج تذكير.');
+    }
+    return { id: 'reminder_needed', title, html };
+}
+
+function buildAssistantExpectedCollectionAnswer(period, now = appNow()) {
+    const summary = getAssistantMonthSummary(period, now);
+    const title = `المفروض نحصل · ${summary.month}`;
+    let html = assistantRow('المستحق الشهر ده', assistantMoney(summary.dueTotal));
+    if (summary.adjustmentsTotal > 0) html += assistantRow('بعد الإعفاءات والتخفيضات', assistantMoney(Math.max(0, summary.dueTotal - summary.adjustmentsTotal)));
+    html += assistantRow('اتحصل منه', assistantMoney(summary.paidDueTotal), 'good');
+    html += assistantRow('الباقي لسه', assistantMoney(summary.outstandingTotal), summary.outstandingTotal > 0 ? 'warn' : 'good');
+    html += assistantRow('شقق سددت كامل', assistantNumber(summary.paidUnits), 'good');
+    html += assistantRow('شقق لسه عليها', assistantNumber(summary.unpaidUnits), summary.unpaidUnits > 0 ? 'warn' : 'good');
+    html += assistantNote('المستحق محسوب من اشتراكات الشقق بعد الإعفاءات والتخفيضات، ولو كل الناس دفعت يبقى الرقم ده هو اللي هيتحصل.');
+    return { id: 'expected_collection', title, html };
+}
+
+function buildAssistantLastPaymentAnswer(now = appNow()) {
+    const residents = Array.isArray(state.residents) ? state.residents : [];
+    const rows = (Array.isArray(state.income) ? state.income : [])
+        .filter(row => (Number(row.amount) || 0) > 0)
+        .slice()
+        .sort((left, right) => new Date(right.date || 0).getTime() - new Date(left.date || 0).getTime());
+    const last = rows[0] || null;
+    const title = 'آخر دفعة';
+    if (!last) return { id: 'last_payment', title, html: assistantNote('مفيش دفعات مسجلة لسه.') };
+    const resident = residents.find(item => item.id === last.residentId) || null;
+    let html = assistantRow('آخر واحد دفع', resident ? `${assistantApartmentLabel(resident)} · ${assistantResidentName(resident)}` : 'دفعة', 'good');
+    html += assistantRow('المبلغ', assistantMoney(last.amount));
+    if (last.date) html += assistantRow('التاريخ', assistantDateLabel(last.date) || '');
+    if (last.month) html += assistantRow('عن شهر', last.month);
+    if (last.paymentMethod) html += assistantRow('طريقة الدفع', assistantPaymentMethodLabel(last.paymentMethod));
+    if (last.purposeCode && last.purposeCode !== 'subscription') html += assistantRow('نوع الدفعة', last.purposeCode === 'settlement' ? 'تسوية' : 'أخرى');
+    html += assistantNote('ده آخر سطر مسجل في التحصيل. لو فيه دفعة أحدث مش متسجلة، سجّلها وانا هقراها.');
+    return { id: 'last_payment', title, html };
+}
+
+function buildAssistantFullyPaidAnswer(period, now = appNow()) {
+    const residents = Array.isArray(state.residents) ? state.residents : [];
+    const monthLabels = Array.isArray(period?.months) && period.months.length ? period.months : [getAssistantNowLabel(now)];
+    const label = monthLabels.length === 1 ? monthLabels[0] : (period?.label || getAssistantNowLabel(now));
+    const paid = [];
+    residents.forEach(resident => {
+        let due = 0;
+        let outstanding = 0;
+        monthLabels.forEach(month => {
+            due += Number(typeof getMonthlyDueAmountForMonth === 'function' ? getMonthlyDueAmountForMonth(resident, month) : (resident.monthlyAmount ?? state.defaultSubscription)) || 0;
+            outstanding += Number(typeof getMonthOutstanding === 'function' ? getMonthOutstanding(resident, month) : 0) || 0;
+        });
+        if (due > 0 && outstanding <= 0) paid.push({ resident, due });
+    });
+    paid.sort((left, right) => right.due - left.due);
+    const title = `دفعوا كامل · ${label}`;
+    let html = assistantRow('شقق دفعت الشهر كامل', `${assistantNumber(paid.length)} من ${assistantNumber(residents.length)}`, paid.length ? 'good' : 'warn');
+    if (paid.length) {
+        html += assistantList(paid.slice(0, 10).map(item => `${assistantEscape(assistantApartmentLabel(item.resident))} · ${assistantEscape(assistantResidentName(item.resident))} — <strong>${assistantEscape(assistantMoney(item.due))}</strong>`));
+        if (paid.length > 10) html += assistantNote(`وفي ${assistantNumber(paid.length - 10)} كمان سددوا كامل.`);
+    } else {
+        html += assistantNote('مفيش شقة سددت الشهر ده كامل لسه.');
+    }
+    html += assistantNote('«دفع كامل» يعني مفيش عليه أي باقي من مستحق الشهر ده، حتى لو دفع على شهر قديم.');
+    return { id: 'fully_paid', title, html };
+}
+
 function buildAssistantCollectionStatusAnswer(period, now = appNow()) {
     const summary = getAssistantMonthSummary(period, now);
     const title = `موقف التحصيل · ${summary.month}`;
@@ -4276,8 +4497,18 @@ function buildAssistantQueryPlan(text, now = appNow()) {
     // An explicit comparison outranks a compound list: the user wants one
     // side-by-side answer, not two unrelated sections.
     const wantsComparison = ASSISTANT_COMPARISON_REQUEST.test(normalized) && !parseAssistantAgedMonths(normalized)
-        && !isAssistantArrearsThresholdQuestion(normalized) && !isAssistantPaymentThresholdQuestion(normalized);
-    const compoundIntents = wantsComparison || resident || residentMatches.length > 1
+        && !isAssistantArrearsThresholdQuestion(normalized) && !isAssistantPaymentThresholdQuestion(normalized)
+        && !isAssistantArrearsMonthsQuestion(normalized);
+    // أسئلة الشغل اليومي دي بترد بالكامل في إجابة واحدة، فتقسيمها لمجموعة أجزاء
+    // بيطلّع ملاحظة «جاوبت على جزء واحد بس» وهي أصلاً مجاوبة على كل حاجة.
+    const answersFully = isAssistantReminderNeededQuestion(normalized)
+        || isAssistantExpectedCollectionQuestion(normalized)
+        || isAssistantLastPaymentQuestion(normalized)
+        || isAssistantFullyPaidQuestion(normalized)
+        || isAssistantPaymentMethodQuestion(normalized)
+        || isAssistantArrearsMonthsQuestion(normalized)
+        || isAssistantMonthReceiptsQuestion(normalized);
+    const compoundIntents = wantsComparison || resident || residentMatches.length > 1 || answersFully
         ? []
         : refineAssistantCompoundIntents(detectAssistantCompoundIntents(normalized), normalized);
     let intentIds = wantsComparison
@@ -4302,6 +4533,7 @@ function buildAssistantQueryPlan(text, now = appNow()) {
         intentIds,
         resident,
         residentMatches,
+        answersFully,
         // Asking which resident only makes sense where a person's card was the plausible answer.
         // A greeting that happens to contain «على» or an expense question is not that.
         residentCandidates: ['resident', 'arrears', 'income', 'today_income', 'collection_status', 'resident_receipts', 'building', 'unknown'].includes(intentIds[0])
@@ -4382,9 +4614,11 @@ function answerAssistantQuery(text, now = appNow()) {
     if (operation?.type === 'resident_edit') {
         return withAssistantAnswerMeta(buildAssistantOperationPreview(operation, now), resolveAssistantPeriod(text, now), null, text);
     }
-    const mutation = parseAssistantMutationCommand(text, now);
+    // «مين آخر واحد سدّد؟» سؤال، مش أمر تسجيل دفع: بارسر التحصيل كان بيخطفها ويقول «بيانات ناقصة».
+    const asksAboutLastPayment = isAssistantLastPaymentQuestion(normalizeAssistantArabic(text));
+    const mutation = asksAboutLastPayment ? null : parseAssistantMutationCommand(text, now);
     if (mutation) return withAssistantAnswerMeta(buildAssistantMutationPreview(mutation), resolveAssistantPeriod(text, now), mutation.resident || null, text);
-    if (operation) return withAssistantAnswerMeta(buildAssistantOperationPreview(operation, now), resolveAssistantPeriod(text, now), operation.resident, text);
+    if (operation && !asksAboutLastPayment) return withAssistantAnswerMeta(buildAssistantOperationPreview(operation, now), resolveAssistantPeriod(text, now), operation.resident, text);
     const plan = buildAssistantQueryPlan(text, now);
     if (plan.residentMatches.length > 1) {
         const answer = {
@@ -4408,7 +4642,7 @@ function answerAssistantQuery(text, now = appNow()) {
     }
     // سؤال مركب جزء منه مالوش إجابة: لازم تتقال صريح بدل ما يبان كأنه اتجاوب.
     const parts = splitAssistantQuestionParts(plan.normalized);
-    const uncovered = !ASSISTANT_SMALL_TALK_INTENTS.includes(plan.intentIds[0]) && answer && answer.id !== 'unknown'
+    const uncovered = !plan.answersFully && !ASSISTANT_SMALL_TALK_INTENTS.includes(plan.intentIds[0]) && answer && answer.id !== 'unknown'
         ? assistantUncoveredQuestionParts(plan.intentIds, plan.normalized)
         : [];
     if (answer && typeof answer.html === 'string') {
@@ -4505,8 +4739,20 @@ function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
         }
         case 'income':
             return buildAssistantIncomeAnswer(period, buildAssistantResponseOptions(rawText, intent));
+        case 'reminder_needed':
+            return buildAssistantReminderNeededAnswer(now);
+        case 'arrears_months':
+            return buildAssistantArrearsMonthsAnswer(parseAssistantArrearsMonthCount(normalizeAssistantArabic(rawText)), now);
+        case 'month_receipts':
+            return buildAssistantMonthReceiptsAnswer(period, now);
+        case 'expected_collection':
+            return buildAssistantExpectedCollectionAnswer(period, now);
+        case 'last_payment':
+            return buildAssistantLastPaymentAnswer(now);
+        case 'fully_paid':
+            return buildAssistantFullyPaidAnswer(period, now);
         case 'payment_breakdown':
-            return buildAssistantPaymentBreakdownAnswer(period);
+            return buildAssistantPaymentBreakdownAnswer(period, { methodCode: detectAssistantPaymentMethod(normalizeAssistantArabic(rawText)) });
         case 'cashbox':
             return buildAssistantCashAnswer();
         case 'summary':
