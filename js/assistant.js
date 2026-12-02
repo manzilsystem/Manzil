@@ -3467,7 +3467,7 @@ function buildAssistantLastPaymentAnswer(now = appNow()) {
     let html = assistantRow('آخر واحد دفع', resident ? `${assistantApartmentLabel(resident)} · ${assistantResidentName(resident)}` : 'دفعة', 'good');
     html += assistantRow('المبلغ', assistantMoney(last.amount));
     if (last.date) html += assistantRow('التاريخ', assistantDateLabel(last.date) || '');
-    if (last.month) html += assistantRow('عن شهر', last.month);
+    if (last.month) html += assistantRow('عن شهر', displayMonth(last.month));
     if (last.paymentMethod) html += assistantRow('طريقة الدفع', assistantPaymentMethodLabel(last.paymentMethod));
     if (last.purposeCode && last.purposeCode !== 'subscription') html += assistantRow('نوع الدفعة', last.purposeCode === 'settlement' ? 'تسوية' : 'أخرى');
     html += assistantNote('ده آخر سطر مسجل في التحصيل. لو فيه دفعة أحدث مش متسجلة، سجّلها وانا هقراها.');
@@ -4024,7 +4024,7 @@ function buildAssistantOwnerLastPaymentAnswer() {
     const dateLabel = assistantDateLabel(last.date);
     let html = assistantRow('المبلغ', assistantMoney(last.amount), 'good');
     if (dateLabel) html += assistantRow('التاريخ', dateLabel);
-    if (last.month) html += assistantRow('عن شهر', String(last.month));
+    if (last.month) html += assistantRow('عن شهر', displayMonth(String(last.month)));
     html += assistantRow('طريقة الدفع', method);
     html += assistantNote('الإيصال بتاعها موجود في بوابة المالك، وكل دفعاتك تقدر تسأل عنها بـ «إيصالاتي».');
     return { id: 'my_receipts', title, html };
