@@ -1712,7 +1712,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     body.print-owner-statements .owner-statements-flow .sheet-wrap { max-height: none !important; overflow: visible !important; }
     body.print-owner-statements .owner-statements-cover td, body.print-owner-statements .owner-statements-cover th { padding-block: var(--space-none) !important; font-size: 8pt !important; line-height: var(--leading-135) !important; white-space: nowrap !important; }
     body.print-owner-statements .owner-statements-cover td:first-child { width: 62% !important; white-space: nowrap !important; }
-    body.print-owner-statements .owner-statements-cover .owner-statements-notes, body.print-owner-statements .owner-statements-cover .report-notes { font-size: 8pt !important; }
     body.print-owner-statements .owner-statements-cover .owner-cell-name, body.print-owner-statements .owner-statements-cover .owner-cell-sub { display: inline !important; }
     body.print-owner-statements .owner-statements-cover .owner-cell-sub { font-size: 8pt !important; margin-inline-start: 6px; }
     body.print-owner-statements .owner-basis-line { margin-top: 10px !important; font-size: 8.5pt !important; color: var(--print-muted) !important; }
