@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=522de40d17">
-    <link rel="stylesheet" href="css/style.css?v=68ea1baea6">
+    <link rel="stylesheet" href="css/style.css?v=174fe43faf">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -249,13 +249,13 @@
                     <h3 class="text-xl sm:text-2xl font-black text-rose-400" id="totalExpenseDisplay">0 ج.م</h3>
                     <p id="expensePeriodLabel" class="hidden sm:block text-xs text-slate-500 mt-1">إجمالي المصروفات المسجلة منذ بدء التسجيل</p>
                 </div>
-                <div class="app-card dashboard-balance col-span-2 lg:col-span-1 p-5 rounded-3xl border shadow-xl flex items-center justify-between gap-3 bg-gradient-to-r from-indigo-950/40 via-slate-900/40 to-slate-950/40">
+                <div class="app-card dashboard-balance col-span-2 lg:col-span-1 p-5 rounded-3xl border flex items-center justify-between gap-3">
                     <div>
                         <p class="text-xs text-slate-400 font-medium">الرصيد الحالي بالخزنة</p>
                         <h3 class="text-2xl sm:text-3xl font-black mt-0.5" id="netBalanceDisplay">0 ج.م</h3>
                         <p class="hidden sm:block text-xs text-slate-500 mt-1">الرصيد الافتتاحي + التحصيلات − المصروفات المسجلة منذ بدء التسجيل</p>
                     </div>
-                    <div class="w-12 h-12 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl flex items-center justify-center text-2xl text-amber-300"><i class="fa-solid fa-wallet"></i></div>
+                    <i class="fa-solid fa-wallet dashboard-balance-icon" aria-hidden="true"></i>
                 </div>
             </div>
 
@@ -315,7 +315,7 @@
 
             <details class="app-card rounded-3xl border overflow-hidden">
                 <summary class="p-4 cursor-pointer flex items-center justify-between gap-3 text-sm font-bold">
-                    <span class="flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center">📢</span> إعلانات العمارة</span>
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-bullhorn summary-icon" aria-hidden="true"></i> إعلانات العمارة</span>
                     <i class="fa-solid fa-chevron-down text-xs text-slate-400" aria-hidden="true"></i>
                 </summary>
                 <div class="p-4 pt-0 space-y-3 bg-gradient-to-r from-indigo-950/20 via-slate-900/20 to-indigo-950/20">
@@ -1589,12 +1589,12 @@
 
     <!-- Bottom Nav -->
     <nav aria-label="التنقل الرئيسي" class="app-card fixed bottom-0 left-0 right-0 border-t z-40 flex justify-around py-3 px-1 shadow-2xl no-print max-w-4xl mx-auto">
-        <button data-on="click" data-action="switchTab" data-args='["dashboard"]' id="btn-dashboard" class="tab-btn active flex flex-col items-center gap-1 text-slate-400 transition"><i class="fa-solid fa-chart-pie text-lg"></i><span class="text-[10px] font-semibold">الرئيسية</span></button>
-        <button data-on="click" data-action="switchTab" data-args='["income"]' id="btn-income" class="tab-btn flex flex-col items-center gap-1 text-slate-400 transition"><i class="fa-solid fa-hand-holding-dollar text-lg"></i><span class="text-[10px] font-semibold">التحصيلات</span></button>
-        <button data-on="click" data-action="switchTab" data-args='["expenses"]' id="btn-expenses" class="tab-btn flex flex-col items-center gap-1 text-slate-400 transition"><i class="fa-solid fa-receipt text-lg"></i><span class="text-[10px] font-semibold">المصروفات</span></button>
-        <button data-on="click" data-action="switchTab" data-args='["cashbox"]' id="btn-cashbox" class="tab-btn flex flex-col items-center gap-1 text-slate-400 transition"><i class="fa-solid fa-vault text-lg"></i><span class="text-[10px] font-semibold">الخزنة</span></button>
-        <button data-on="click" data-action="switchTab" data-args='["residents"]' id="btn-residents" class="tab-btn flex flex-col items-center gap-1 text-slate-400 transition"><i class="fa-solid fa-users text-lg"></i><span class="text-[10px] font-semibold">الشقق</span></button>
-        <button data-on="click" data-action="switchTab" data-args='["reports"]' id="btn-reports" class="tab-btn flex flex-col items-center gap-1 text-slate-400 transition"><i class="fa-solid fa-file-invoice text-lg"></i><span class="text-[10px] font-semibold">التقارير</span></button>
+        <button data-on="click" data-action="switchTab" data-args='["dashboard"]' id="btn-dashboard" class="tab-btn active flex flex-col items-center gap-1 transition"><i class="fa-solid fa-chart-pie text-lg"></i><span class="text-[10px] font-semibold">الرئيسية</span></button>
+        <button data-on="click" data-action="switchTab" data-args='["income"]' id="btn-income" class="tab-btn flex flex-col items-center gap-1 transition"><i class="fa-solid fa-hand-holding-dollar text-lg"></i><span class="text-[10px] font-semibold">التحصيلات</span></button>
+        <button data-on="click" data-action="switchTab" data-args='["expenses"]' id="btn-expenses" class="tab-btn flex flex-col items-center gap-1 transition"><i class="fa-solid fa-receipt text-lg"></i><span class="text-[10px] font-semibold">المصروفات</span></button>
+        <button data-on="click" data-action="switchTab" data-args='["cashbox"]' id="btn-cashbox" class="tab-btn flex flex-col items-center gap-1 transition"><i class="fa-solid fa-vault text-lg"></i><span class="text-[10px] font-semibold">الخزنة</span></button>
+        <button data-on="click" data-action="switchTab" data-args='["residents"]' id="btn-residents" class="tab-btn flex flex-col items-center gap-1 transition"><i class="fa-solid fa-users text-lg"></i><span class="text-[10px] font-semibold">الشقق</span></button>
+        <button data-on="click" data-action="switchTab" data-args='["reports"]' id="btn-reports" class="tab-btn flex flex-col items-center gap-1 transition"><i class="fa-solid fa-file-invoice text-lg"></i><span class="text-[10px] font-semibold">التقارير</span></button>
         <button type="button" id="railAssistantBtn" class="rail-assistant-btn" data-on="click" data-action="openAssistantModal" aria-label="اسأل عم عبده البواب" title="اسأل عم عبده البواب">
             <img src="icons/assistant-abbah.webp?v=e5776ac0e6" alt="" width="26" height="30" decoding="async">
             <span>اسأل عم عبده</span>
@@ -1603,7 +1603,7 @@
 
     <!-- Assistant launcher — a full-body doorman that stays on screen: it greets before the first click, breathes while idle, waves on hover, glows while talking and compacts while scrolling down -->
     <button type="button" id="assistantFab" class="assistant-fab" data-on="click" data-action="openAssistantModal" aria-label="اسأل عم عبده البواب" title="اسأل عم عبده البواب">
-        <span class="assistant-fab-greeting" aria-hidden="true">نورت يا بيه! عم عبده في خدمتك 👋</span>
+        <span class="assistant-fab-greeting" aria-hidden="true">نورت يا بيه! عم عبده في خدمتك</span>
         <span class="assistant-avatar-frame assistant-fab-avatar"><img src="icons/assistant-abbah-full.webp?v=d4803161ea" alt="" width="102" height="118" decoding="async"></span>
     </button>
 
@@ -3041,7 +3041,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-575c8bf274" defer></script>
+    <script src="js/telemetry.js?v=manzil-8de01c8196" defer></script>
     <script src="js/state.js?v=f2018589f6" defer></script>
     <script src="js/access.js?v=78a66732d6" defer></script>
     <script src="js/render.js?v=0549c543b9" defer></script>

@@ -297,6 +297,9 @@
        (rgb(2, 6, 23)) and are intentionally theme-invariant, so these live in :root
        and never remap. Values match the literals they replaced exactly, so routing
        the rules through them introduces no visual change. */
+    /* Desktop size of the doorman; the rail centres him with this width, so the
+       two can never drift apart. */
+    --fab-avatar-w: 6.4rem;
     --assistant-fab-shadow: rgba(2, 6, 23, .38);
     --assistant-fab-shadow-compact: rgba(2, 6, 23, .32);
     /* Canonical Manzil identity-mark frame — the single source for the base
@@ -903,10 +906,25 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media (prefers-reduced-motion: reduce) { .report-export-panel { animation: none; } }
 
 .report-hint { padding: var(--space-8) var(--space-42); }
-.report-preview-empty { color: var(--text-muted); font-size: var(--font-78); text-align: center; }
+.summary-icon { color: var(--c-text-3); font-size: var(--font-90); }
+/* Empty state — one recipe for every report: no border at all, one step lighter
+   than the card surface, quiet ink. The three legacy class names stay because the
+   print and table rules target them, but they all paint this same surface. */
+.empty-state {
+    display: flex; align-items: center; justify-content: center; gap: var(--space-55);
+    padding: var(--space-150); border: 0; border-radius: var(--radius-85);
+    background: var(--c-surface-2); color: var(--c-text-3);
+    font-size: var(--font-85); font-weight: var(--weight-600); line-height: var(--leading-160); text-align: center;
+}
+.empty-state i { color: var(--c-text-3); font-size: var(--font-100); }
+.report-preview-empty {
+    padding: var(--space-150); border: 0; border-radius: var(--radius-85);
+    background: var(--c-surface-2); color: var(--c-text-3);
+    font-size: var(--font-85); font-weight: var(--weight-600); line-height: var(--leading-160); text-align: center;
+}
 .report-preview:has(> .report-preview-empty:only-child) {
     display: flex; align-items: center; justify-content: center; min-height: 3.4rem;
-    padding: var(--space-85) var(--space-110); border-style: dashed; background: transparent;
+    padding: var(--space-none); border: 0; background: transparent;
 }
 .report-preview-header { padding-bottom: var(--space-85); border-bottom: 1px solid var(--border-color); text-align: center; }
 .report-preview-title { font-size: var(--font-100); font-weight: var(--weight-900); letter-spacing: var(--tracking-1); }
@@ -918,6 +936,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .report-stat { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--space-30); min-width: 0; padding: var(--space-70) var(--space-85); text-align: start; border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-card) 55%, var(--bg-input)); }
 .report-stat-label { color: var(--text-muted); font-size: var(--font-72); font-weight: var(--weight-700); }
+/* Read-only stat tile: a value, not an input — same surface as the empty state. */
+.stat-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-20); padding: var(--space-55) var(--space-65); border: 0; border-radius: var(--radius-85); background: var(--c-surface-2); }
+.stat-tile > p:first-child { color: var(--c-text-3); font-size: var(--font-70); font-weight: var(--weight-700); }
+.stat-tile > p + p { color: var(--c-text); font-size: var(--font-100); font-weight: var(--weight-900); font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-1); }
 .report-stat-value { font-size: var(--font-100); font-weight: var(--weight-900); line-height: var(--leading-135); font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-1); white-space: nowrap; }
 .report-amount { font-variant-numeric: tabular-nums; font-weight: var(--weight-800); }
 .report-block { display: flex; flex-direction: column; gap: var(--space-55); }
@@ -938,8 +960,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .report-chart-metric-note { color: var(--text-muted); font-size: var(--font-68); line-height: var(--leading-155); }
 .report-chart-body > .report-chart-container { height: 220px; margin: var(--space-none); }
 .report-chart-container { position: relative; width: 100%; min-height: 180px; }
-.report-chart-empty { display: flex; align-items: center; justify-content: center; gap: var(--space-55); min-height: 180px; padding: var(--space-85); border: 1px dashed var(--border-color); border-radius: var(--radius-85); color: var(--text-muted); font-size: var(--font-76); text-align: center; }
-.report-chart-empty i { color: var(--accent-color); font-size: var(--font-95); }
+.report-chart-empty { display: flex; align-items: center; justify-content: center; gap: var(--space-55); min-height: 180px; padding: var(--space-150); border: 0; border-radius: var(--radius-85); background: var(--c-surface-2); color: var(--c-text-3); font-size: var(--font-85); line-height: var(--leading-160); text-align: center; }
+.report-chart-empty i { color: var(--c-text-3); font-size: var(--font-100); }
 .report-comparison-table th, .report-comparison-table td { text-align: center; }
 .report-comparison-table td:first-child, .report-comparison-table th:first-child { text-align: right; }
 .report-change-positive { color: var(--state-success); font-weight: var(--weight-700); }
@@ -1006,7 +1028,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .sheet-table .sheet-label { font-weight: var(--weight-700); }
 .sheet-table tfoot td { border-top: 2px solid var(--accent-color); border-bottom: 0; background: color-mix(in srgb, var(--accent-color) 14%, var(--bg-card)); color: var(--text-main); font-weight: var(--weight-900); font-variant-numeric: tabular-nums; }
 .sheet-table tfoot td:first-child { color: var(--accent-color); }
-.sheet-empty { padding: var(--space-95) !important; color: var(--text-muted) !important; text-align: center !important; font-weight: var(--weight-400) !important; }
+.sheet-empty { padding: var(--space-150) !important; color: var(--c-text-3) !important; background: var(--c-surface-2) !important; text-align: center !important; font-weight: var(--weight-600) !important; }
 .sheet-positive, .sheet-emerald { color: var(--state-success); font-weight: var(--weight-800); }
 .sheet-negative, .sheet-rose { color: var(--state-danger); font-weight: var(--weight-800); }
 .sheet-amber { color: var(--state-warning); font-weight: var(--weight-800); }
@@ -1265,8 +1287,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 nav[aria-label="التنقل الرئيسي"] .tab-btn { flex: 1 1 0; min-width: 0; padding-inline: var(--space-15); }
 nav[aria-label="التنقل الرئيسي"] .tab-btn span { white-space: nowrap; font-size: var(--font-tab-label); }
 .tab-btn { border-radius: var(--radius-lg); padding-inline: var(--space-65); transition: color var(--motion-200) var(--ease-standard), background-color var(--motion-200) var(--ease-standard), transform var(--motion-200) var(--ease-standard); }
-.tab-btn.active { color: var(--accent-color); font-weight: var(--weight-800); background: color-mix(in srgb, var(--accent-color) 14%, transparent); }
-.tab-btn:hover { background: color-mix(in srgb, var(--accent-color) 8%, transparent); }
+/* One icon colour for the whole nav; the active tab paints icon and label together. */
+nav[aria-label="التنقل الرئيسي"] .tab-btn { color: var(--c-text-3); }
+nav[aria-label="التنقل الرئيسي"] .tab-btn i { color: inherit; }
+nav[aria-label="التنقل الرئيسي"] .tab-btn.active { color: var(--c-primary); font-weight: var(--weight-800); background: color-mix(in srgb, var(--c-primary) 14%, transparent); }
+.tab-btn:hover { background: color-mix(in srgb, var(--c-primary) 8%, transparent); }
 .tab-btn.active i { transform: scale(1.15); transition: transform var(--motion-200); }
 #headerBuildingTitle { max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; }
 header .container > div:last-child button:not(.owner-theme-btn) { min-width: 40px; }
@@ -1287,13 +1312,12 @@ header .container > div:last-child button:not(.owner-theme-btn) { min-width: 40p
     font-weight: var(--weight-800);
     transition: transform var(--motion-200) var(--ease-standard), border-color var(--motion-200) var(--ease-standard), background-color var(--motion-200) var(--ease-standard);
 }
-.quick-action i { font-size: var(--font-100); }
-.quick-action:hover { transform: translateY(-2px); background: var(--bg-card); }
+.quick-action i { color: var(--c-text-2); font-size: var(--font-100); }
+/* The four quick actions are one family: one neutral surface, one icon colour.
+   The accent arrives on hover/focus only, so colour never stands in for meaning. */
+.quick-action:hover, .quick-action:focus-visible { transform: translateY(-2px); background: var(--c-primary-soft); border-color: var(--c-primary); }
+.quick-action:hover i, .quick-action:focus-visible i { color: var(--c-primary); }
 .quick-action:active { transform: translateY(0); }
-.quick-action-income { color: var(--state-success); }
-.quick-action-expense { color: var(--state-danger); }
-.quick-action-resident { color: var(--indigo-bright); }
-.quick-action-report { color: var(--state-warning); }
 .quick-actions-grid, .section-toolbar, .list-filters, .resident-filters-grid { min-width: 0; }
 .quick-action { width: 100%; min-width: 0; }
 .section-toolbar > div:first-child { min-width: 0; }
@@ -4934,7 +4958,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     display: inline-flex;
     align-items: flex-end;
     justify-content: center;
-    width: 6.4rem;
+    width: var(--fab-avatar-w);
     height: 7.4rem;
     padding: var(--space-none);
     border: none;
@@ -4962,7 +4986,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 }
 .assistant-fab-avatar {
     position: relative;
-    width: 6.4rem;
+    width: var(--fab-avatar-w);
     height: 7.4rem;
 }
 .assistant-fab:hover:not(.is-hidden) .assistant-fab-avatar img {
