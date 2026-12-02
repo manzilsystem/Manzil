@@ -7009,6 +7009,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-state { font-size: var(--font-78); font-weight: var(--weight-800); white-space: nowrap; }
 .ow-state.is-due { color: var(--state-warning); }
 .ow-state.is-paid { color: var(--state-success); }
+.ow-state.is-arrears { color: var(--state-warning); }
 .ow-ring-wrap { display: grid; justify-items: center; gap: var(--space-75); }
 .ow-ring { position: relative; width: min(15rem, 68vw); aspect-ratio: 1; }
 .ow-ring svg { width: 100%; height: 100%; display: block; }

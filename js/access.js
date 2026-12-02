@@ -884,9 +884,6 @@ function renderOwnerPortal() {
             amount: getMonthOutstanding(resident, unpaidMonth),
             daysOverdue: getSubscriptionOverdueDays(unpaidMonth)
         }));
-    const ownerArrearsCount = ownerCountLabel(debt.count, {
-        one: 'شهر واحد', two: 'شهران', few: 'شهور', many: 'شهرًا'
-    });
     // «متأخرات سابقة» counts months before the current one only: the current month
     // has its own line in the card, so the two figures never overlap.
     const currentMonthKey = typeof monthLabelToKey === 'function' ? monthLabelToKey(month) : '';
@@ -900,16 +897,16 @@ function renderOwnerPortal() {
         one: 'شهر واحد', two: 'شهران', few: 'شهور', many: 'شهرًا'
     });
     const previousArrearsDays = previousArrearsMonths.reduce((max, item) => Math.max(max, Number(item.daysOverdue) || 0), 0);
-    const ownerArrearsHtml = ownerArrears.length
+    const ownerArrearsHtml = previousArrearsMonths.length
         ? `<details class="ow-fold">
-            <summary><span>الشهور المتأخرة</span><span class="ow-fold-note">${ownerArrearsCount}</span></summary>
+            <summary><span>الشهور المتأخرة</span><span class="ow-fold-note">${previousArrearsCountLabel}</span></summary>
             <div class="ow-fold-body">
-                ${ownerArrears.slice(0, 12).map(item => `
+                ${previousArrearsMonths.slice(0, 12).map(item => `
                     <div class="ow-line">
                         <span>${esc(displayMonth(item.month))}${item.daysOverdue ? ` <span class="ow-muted">· متأخر ${esc(formatOverdueDuration(item.daysOverdue))}</span>` : ''}</span>
                         <strong class="ow-owed">${fmtNum(item.amount)} ج.م</strong>
                     </div>`).join('')}
-                ${ownerArrears.length > 12 ? `<p class="ow-muted">تم عرض أقدم 12 شهرًا من أصل ${fmtNum(ownerArrears.length)} شهرًا.</p>` : ''}
+                ${previousArrearsMonths.length > 12 ? `<p class="ow-muted">تم عرض أقدم 12 شهرًا من أصل ${fmtNum(previousArrearsMonths.length)} شهرًا.</p>` : ''}
             </div>
         </details>`
         // The summary row above already shows a zero total, so a second
@@ -1007,7 +1004,7 @@ function renderOwnerPortal() {
             <section class="ow-month" aria-label="ملخص حساب الشقة">
                 <div class="ow-month-head">
                     <h3 class="ow-month-title">حسابك عن <b>${esc(displayMonth(month))}</b></h3>
-                    <span class="ow-state ${remainingThisMonth ? 'is-due' : 'is-paid'}">${remainingThisMonth ? 'باقي عليك مبلغ' : 'تم السداد'}</span>
+                    <span class="ow-state ${remainingThisMonth ? 'is-due' : (debt.totalDebt ? 'is-arrears' : 'is-paid')}">${remainingThisMonth ? 'باقي عليك مبلغ' : (debt.totalDebt ? 'الشهر الحالي مسدد، وعليك متأخرات سابقة' : 'تم السداد')}</span>
                 </div>
                 <div class="ow-ring-wrap">
                     <div class="ow-ring" role="img" aria-label="${esc(`دفعت ${monthPercent}٪ من اشتراك الشهر`.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]))}">
@@ -1018,11 +1015,11 @@ function renderOwnerPortal() {
                         </svg>
                         <div class="ow-ring-center">
                             <span class="ow-ring-label">المطلوب سداده الآن</span>
-                            <strong class="ow-ring-number ${remainingThisMonth ? '' : 'is-clear'}">${fmtNum(remainingThisMonth)}</strong>
+                            <strong class="ow-ring-number ${!remainingThisMonth && !debt.totalDebt ? 'is-clear' : ''}">${fmtNum(remainingThisMonth)}</strong>
                             <span class="ow-ring-unit">ج.م</span>
                         </div>
                     </div>
-                    <p class="ow-ring-caption">${remainingThisMonth ? '' : 'تم السداد · '}دفعت ${toArabicDigits(monthPercent)}٪ من اشتراك الشهر</p>
+                    <p class="ow-ring-caption">${!remainingThisMonth && !debt.totalDebt ? 'تم السداد · ' : ''}دفعت ${toArabicDigits(monthPercent)}٪ من اشتراك الشهر</p>
                 </div>
                 <dl class="ow-figures">
                     <div><dt>ما دفعته</dt><dd class="ow-money">${fmtNum(paidThisMonth)} <small>ج.م</small></dd>${priorThisMonth > 0 ? `<dd class="ow-figure-note">منه تسوية رصيد سابق ${fmtNum(priorThisMonth)} ج.م</dd>` : ''}</div>
@@ -1082,7 +1079,12 @@ function setOwnerSectionOpen(key, open) {
     const next = { ...readOwnerSections(), [key]: Boolean(open) };
     try { sessionStorage.setItem(OWNER_SECTIONS_KEY, JSON.stringify(next)); } catch (_) { /* private mode */ }
     const panel = document.getElementById('ow-panel-' + key);
-    if (panel) panel.hidden = !open;
+    if (panel) {
+        panel.hidden = !open;
+        // The portal hides its panels with .is-closed, so the class has to move too:
+        // the bell (focusOwnerNotifications) and the push notice open the sheet here.
+        panel.classList.toggle('is-closed', !open);
+    }
     document.querySelectorAll('[aria-controls="ow-panel-' + key + '"]').forEach(button => button.setAttribute('aria-expanded', String(Boolean(open))));
     document.querySelector('.ow-strip[data-sec="' + key + '"]')?.classList.toggle('is-open', Boolean(open));
 }

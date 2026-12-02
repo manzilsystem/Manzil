@@ -66,6 +66,17 @@ for (const width of [360, 390, 768]) {
     });
 }
 
+test('the bell opens the notification sheet instead of only dimming the page', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await renderOwner(page);
+    const sheet = page.locator('#ow-panel-notifs');
+    const toggle = page.locator('#ownerPortal .ow-strip-count');
+    await expect(sheet).toBeHidden();
+    await page.evaluate(() => window.focusOwnerNotifications());
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(sheet).toBeVisible();
+});
+
 test('the notification list opens as a bottom sheet on the phone', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await renderOwner(page);
@@ -121,6 +132,14 @@ test.describe('owner portal at 1440px', () => {
         await expect(sheet).toBeHidden();
     });
 
+    test('the bell opens the notification popover on desktop too', async ({ page }) => {
+        await renderOwner(page);
+        const sheet = page.locator('#ow-panel-notifs');
+        await expect(sheet).toBeHidden();
+        await page.evaluate(() => window.focusOwnerNotifications());
+        await expect(sheet).toBeVisible();
+        await expect(page.locator('#ownerPortal .ow-strip-count')).toHaveAttribute('aria-expanded', 'true');
+    });
     test('the report button sits at the start of the RTL row', async ({ page }) => {
         await renderOwner(page);
         const report = page.locator('#ownerPortal [data-action="reportOwnerPaymentFromButton"]');

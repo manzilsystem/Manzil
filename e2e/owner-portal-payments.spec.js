@@ -42,7 +42,7 @@ test('owner payment methods show filled-in wallet details', async ({ page }) => 
 
 test('owner sees a helpful line when no payment method has details', async ({ page }) => {
     await renderOwner(page, { cash: { enabled: false }, wallet: { enabled: false }, instapay: { enabled: false }, bank_transfer: { enabled: false } });
-    await expect(page.getByText('لم تُسجَّل بيانات السداد بعد')).toBeVisible();
+    await expect(page.getByText('لم يضف المدير طرق الدفع بعد')).toBeVisible();
 });
 
 test('the arrears total stays on one line at phone width', async ({ page }) => {
