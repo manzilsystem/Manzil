@@ -1105,10 +1105,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .owner-report-btn-accept { border-color: var(--state-success-line); background: var(--state-success-soft); color: var(--state-success); }
 .owner-report-btn-reject { border-color: var(--state-danger-line); background: var(--state-danger-soft); color: var(--state-danger); }
 .owner-report-btn-retry { grid-column: 1 / -1; border-color: var(--state-warning-line); background: var(--state-warning-soft); color: var(--state-warning); }
+.owner-report-btn-notify { grid-column: 1 / -1; border-color: var(--state-info-line, var(--border-color)); background: var(--state-info-soft, var(--bg-input)); color: var(--state-info, var(--text-main)); }
+.owner-report-reject { display: grid; gap: var(--space-50); }
+.owner-report-reject-field { display: grid; gap: var(--space-30); font-size: var(--font-68); color: var(--text-muted); }
+.owner-report-reject-input { min-height: 2.75rem; padding: var(--space-40) var(--space-60); border: 1px solid var(--border-color); border-radius: var(--radius-80); background: var(--bg-input); color: var(--text-main); font-size: var(--font-74); }
+.owner-report-reject-input:focus-visible { border-color: var(--state-danger-line); outline: 2px solid var(--state-danger-soft); }
 @media (min-width: 640px) {
     .owner-report-card { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
     .owner-report-actions { grid-auto-flow: column; grid-template-columns: none; }
-    .owner-report-btn-retry { grid-column: auto; }
+    .owner-report-btn-retry, .owner-report-btn-notify { grid-column: auto; }
+    .owner-report-reject { grid-column: 1 / -1; }
 }
 .report-hint { color: var(--text-muted); font-size: var(--font-72); line-height: var(--leading-170); text-align: center; }
 /* Live report cards — the report renders itself, no preview step.

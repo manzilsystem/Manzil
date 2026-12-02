@@ -26,7 +26,7 @@ function monthLabel(offset) {
     return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-const RESIDENT = { id: 'r1', name: 'أحمد', apartmentNumber: '3', monthlyAmount: 100, createdAt: monthStartIso(-1) };
+const RESIDENT = { id: 'r1', name: 'أحمد', apartmentNumber: '3', monthlyAmount: 100, phone: '201000000001', createdAt: monthStartIso(-1) };
 
 function report(overrides = {}) {
     return {
@@ -92,6 +92,7 @@ async function seed(page, options = {}) {
             const chain = {
                 select() { return chain; },
                 update() { return chain; },
+                insert(row) { (window.__logRows = window.__logRows || []).push(row); return Promise.resolve({ data: null, error: null }); },
                 is() { return chain; },
                 eq() { return chain; },
                 in() { return chain; },
@@ -101,6 +102,7 @@ async function seed(page, options = {}) {
             };
             return chain;
         };
+        supabaseClient.auth = { getSession: async () => ({ data: { session: { user: { id: 'manager-1' } } } }) };
         supabaseClient.rpc = (name, params) => {
             window.__rpcCalls.push({ name, params });
             if (window.__rpcError) return Promise.resolve({ data: null, error: window.__rpcError });
@@ -151,12 +153,14 @@ test('accepting a report records the payment through the collection core and lin
     await expect(page.locator('#ownerReportsQueueCount')).toBeHidden();
 });
 
-test('rejecting a report writes no money and only records the decision', async ({ page }) => {
+test('rejecting a report asks for an optional reason, writes no money, and only records the decision', async ({ page }) => {
     await seed(page, { reports: [report()] });
-    page.on('dialog', dialog => dialog.accept());
 
     await page.locator('#ownerReportsList .owner-report-card').first()
         .locator('[data-action="rejectOwnerPaymentReport"]').click();
+    await expect(page.locator('#ownerReportReason')).toBeVisible();
+    await page.locator('#ownerReportReason').fill('مفيش تحويل بالمبلغ ده');
+    await page.locator('[data-action="confirmOwnerReportReject"]').click();
     await expect(page.locator('#ownerReportsList .owner-report-card').first()).toContainText('مرفوض');
 
     const after = await page.evaluate(() => ({
@@ -168,7 +172,44 @@ test('rejecting a report writes no money and only records the decision', async (
     expect(after.status).toBe('rejected');
     expect(after.rpc).toHaveLength(1);
     expect(after.rpc[0].name).toBe('reject_owner_payment_report');
+    expect(after.rpc[0].params.p_reason).toBe('مفيش تحويل بالمبلغ ده');
     expect(await cashboxMain(page)).toBe(500);
+});
+
+test('cancelling the reject reason leaves the report pending', async ({ page }) => {
+    await seed(page, { reports: [report()] });
+    await page.locator('#ownerReportsList .owner-report-card').first()
+        .locator('[data-action="rejectOwnerPaymentReport"]').click();
+    await page.locator('[data-action="cancelOwnerReportReject"]').click();
+    await expect(page.locator('#ownerReportReason')).toHaveCount(0);
+    await expect(page.locator('#ownerReportsList .owner-report-card').first()).toContainText('معلّق');
+    expect(await page.evaluate(() => window.__rpcCalls.length)).toBe(0);
+});
+
+test('a decided report can be sent to the owner on WhatsApp with the decision and no server send', async ({ page }) => {
+    await seed(page, { reports: [report({ status: 'accepted', decided_at: new Date().toISOString() })] });
+    await page.evaluate(() => {
+        window.__opened = [];
+        window.open = (url) => { window.__opened.push(url); return null; };
+    });
+
+    await page.locator('#ownerReportsList .owner-report-card').first()
+        .locator('[data-action="notifyOwnerOfReportDecision"]').click();
+    await page.waitForFunction(() => (window.__opened || []).length > 0);
+
+    const out = await page.evaluate(() => ({
+        url: window.__opened[0],
+        logRows: window.__logRows || [],
+        text: decodeURIComponent(String(window.__opened[0]).split('text=')[1] || '')
+    }));
+    expect(out.url).toContain('https://wa.me/201000000001?text=');
+    expect(out.text).toContain('تم قبول بلاغ الدفعة');
+    expect(out.text).toContain('عن نوفمبر 2026');
+    expect(out.text).toContain('100 ج.م');
+    expect(out.logRows).toHaveLength(1);
+    expect(out.logRows[0].kind).toBe('report_decision');
+    expect(out.logRows[0].phone).toBe('201000000001');
+    expect(out.logRows[0].result).toBe('opened');
 });
 
 test('an accepted report with no linked payments renders without an error', async ({ page }) => {
