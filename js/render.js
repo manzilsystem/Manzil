@@ -27,8 +27,8 @@ function auditLogFilteredEntries(query) {
 
 /** سجل العمليات يتصدّر CSV مش طباعة: قائمة بتطول ومفيش معاينة، فالورق بيقطعها. */
 function exportAuditLogCsv() {
-    const filtered = auditLogFilteredEntries();
-    const visible = filtered.slice(0, auditLogVisibleCount);
+    // كل المفلتر، مش المعروض: «عرض المزيد» حاجة عرض مش فلتر.
+    const visible = auditLogFilteredEntries();
     // التاريخ بصيغة يقراها إكسل كتاريخ مش نص: التصدير العام بيحوّل أي ISO لعرض الشاشة،
     // فبنكتبه بمسافة بدل T — نفس اللحظة، و`exportCellDate` مابيمسّهاش.
     const stamp = value => String(value || '').replace('T', ' ').replace(/\.\d+Z?$/, '').replace(/Z$/, '');

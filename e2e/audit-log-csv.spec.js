@@ -62,3 +62,25 @@ test('سجل العمليات: مفيش صفوف مطابقة يعني ملف ف
     const text = fs.readFileSync(await download.path(), 'utf8').replace(/^\uFEFF/, '');
     expect(text.split(/\r?\n/).filter(Boolean).length).toBe(1);
 });
+
+test('سجل العمليات: الملف بياخد كل المفلتر حتى اللي مش معروض على الشاشة', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'export does not depend on the viewport');
+    await boot(page);
+    await page.evaluate(() => {
+        const many = [];
+        for (let i = 0; i < 60; i += 1) {
+            many.push({ id: 'm' + i, date: '2026-11-05T08:00:00.000Z', action: 'تعديل ساكن', details: 'شقة ' + i, actorName: 'محمد عادل' });
+        }
+        state.auditLogs = many;
+        renderAll();
+    });
+    await page.evaluate(() => renderAuditLog());
+    const onScreen = await page.evaluate(() => document.querySelectorAll('#auditLogContainer tbody tr').length);
+    expect(onScreen).toBe(50);
+    const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.locator('#auditLogCsvBtn').click()
+    ]);
+    const text = fs.readFileSync(await download.path(), 'utf8').replace(/^\uFEFF/, '');
+    expect(text.split(/\r?\n/).filter(Boolean).length - 1).toBe(60);
+});
