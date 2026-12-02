@@ -3104,9 +3104,15 @@ test('"مستحق الآن" and "هتستحق خلال ٧ أيام" are two diff
 });
 
 test('the phone-only page padding never leaks into print, where A5 is narrower than 640px', () => {
-    assert.match(css, /@media screen and \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-600\) \+ env\(safe-area-inset-bottom\)\)/, 'the mobile page padding block must be screen-only so an A5 print (≈559px) does not get it');
-    assert.match(css, /@media screen and \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-600\) \+ env\(safe-area-inset-bottom\)\);\s*\}[\s\S]*?body:not\(\.owner-mode\) main#printableArea \{ padding-bottom: calc\(var\(--space-600\) \+ var\(--space-200\)\)/, 'the clearance under the last card sits inside that screen-only block');
-    assert.doesNotMatch(css, /@media \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-600\)/, 'no unscoped mobile block may carry the page padding');
+    assert.match(css, /@media screen and \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-350\) \+ var\(--space-150\) \+ env\(safe-area-inset-bottom\)\)/, 'the mobile page padding block must be screen-only so an A5 print (≈559px) does not get it');
+    assert.doesNotMatch(css, /@media \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-350\)/, 'no unscoped mobile block may carry the page padding');
+});
+
+test('below the desktop rail the page ends at the bottom bar clearance only: one body padding, none on main', () => {
+    const below = css.split('@media screen and (min-width: 641px) and (max-width: 1023.98px)')[1].split('\n}\n')[0];
+    assert.doesNotMatch(below, /main#printableArea \{ padding-bottom/);
+    assert.doesNotMatch(css, /\n    main#printableArea \{ padding-bottom: var\(--space-600\)/);
+    assert.doesNotMatch(css, /main#printableArea \{ padding-inline: var\(--space-100\); padding-bottom/);
 });
 
 test('the once-a-day brief is per building and per account, not once per browser session', () => {
