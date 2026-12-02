@@ -313,7 +313,7 @@ test('cashbox renderer displays all three balances, total and safely escaped tra
 test('cashbox funds screen shows incoming/outgoing transfers and the last 10 movements', () => {
     assert.match(html, /id="cashboxRecentMovements"/);
     assert.match(html, /id="cashboxMovementsAccount"/);
-    assert.match(html, /آخر 10 حركات/);
+    assert.match(html, /آخر ١٠ حركات/);
     assert.match(cashbox, /function buildCashboxMovements\(\)/);
     assert.match(cashbox, /function renderCashboxRecentMovements\(\)/);
     assert.match(cashbox, /renderCashboxRecentMovements\(\);/);

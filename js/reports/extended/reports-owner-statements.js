@@ -465,7 +465,7 @@ function ownerStatementsCsvRows(report) {
     });
     rows.push(['الإجمالي', '', '', ownerStatementsCents(report.totals.dueCents), ownerStatementsCents(report.totals.adjustmentCents),
         ownerStatementsCents(report.totals.paidCents), ownerStatementsCents(report.totals.remainingCents), '']);
-    return rows;
+    return exportRows(rows);
 }
 
 function ownerStatementsSheetName(owner, taken) {
