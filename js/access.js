@@ -887,7 +887,7 @@ function renderOwnerPortal() {
     const managerPhoneTel = managerPhone.replace(/[^0-9+]/g, '');
     const managerContact = managerPhoneTel
         ? `<div class="border-t border-slate-700/40 pt-3 flex items-center justify-between gap-3">
-            <div class="min-w-0"><p class="text-xs text-slate-500">مدير العمارة</p><p class="text-sm font-bold mt-0.5 break-words">${esc(state.managerName || 'مدير العمارة')}</p><p class="text-xs text-slate-500 mt-0.5" dir="ltr">${esc(managerPhone)}</p></div>
+            <div class="min-w-0"><p class="text-xs text-slate-500">مدير العمارة</p><p class="text-sm font-bold mt-0.5 break-words">${esc(ownerFacingManagerName())}</p><p class="text-xs text-slate-500 mt-0.5" dir="ltr">${esc(managerPhone)}</p></div>
             <div class="flex gap-2 shrink-0">
                 <a href="tel:${esc(managerPhoneTel)}" class="inline-flex items-center justify-center min-h-11 px-3 rounded-xl border border-slate-600 text-xs font-bold"><i class="fa-solid fa-phone ml-1" aria-hidden="true"></i> اتصال</a>
                 <button type="button" data-on="click" data-action="contactOwnerManager" class="min-h-11 px-3 rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i> واتساب</button>
