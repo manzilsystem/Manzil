@@ -1290,6 +1290,17 @@
                     </div>
                     <span class="report-card-badge report-tone-amber">مديونية</span>
                 </div>
+                <div id="ownerReportsQueue" class="owner-reports-queue no-print">
+                    <div class="owner-reports-queue-head">
+                        <span class="owner-reports-queue-title"><i class="fa-solid fa-inbox" aria-hidden="true"></i> بلاغات دفعات الملاك</span>
+                        <span id="ownerReportsQueueCount" class="owner-reports-queue-count" hidden></span>
+                        <button type="button" class="owner-reports-refresh" data-on="click" data-action="refreshOwnerReportsQueue" title="تحديث البلاغات" aria-label="تحديث بلاغات الملاك"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
+                    </div>
+                    <p class="report-note">البلاغ مالوش أثر مالي لحد ما تقبله: القبول بيسجل الدفعة بنفس فحوصات التحصيل ويربطها بالبلاغ، والرفض مابيسجلش حاجة.</p>
+                    <div id="ownerReportsList" class="owner-reports-list" aria-live="polite">
+                        <p class="report-preview-empty">افتح تقرير المتأخرات لتحميل بلاغات الملاك.</p>
+                    </div>
+                </div>
                 <div class="space-y-3">
                     <div class="report-toolbar no-print">
                         <div class="app-input border rounded-2xl p-3 space-y-2 flex-1">
