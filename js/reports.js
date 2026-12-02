@@ -692,12 +692,18 @@ function renderReportViewStatus() {
     const buttonId = REPORT_OUTPUT_BUTTON_IDS[tab];
     const button = buttonId ? /** @type {HTMLButtonElement | null} */ (document.getElementById(buttonId)) : null;
     const preview = document.querySelector(`#${REPORT_PANEL_IDS[tab]} [id$="Preview"]`);
+    // البطاقات الحيّة مالهاش خطوة معاينة، فالحالة لازم تقول الحقيقة: التقرير
+    // بيتحدّث في مكانه والتصدير شغّال، مش «معاينة جاهزة».
+    const isLive = REPORT_LIVE_TABS.includes(tab);
     let message = 'عرض مباشر';
     let state = 'live';
     if (button) {
         if (!button.disabled) {
-            message = 'المعاينة جاهزة';
+            message = isLive ? 'التقرير محدّث — التصدير شغّال' : 'المعاينة جاهزة';
             state = 'ready';
+        } else if (isLive) {
+            message = 'بيحدّث التقرير…';
+            state = 'stale';
         } else if (/** @type {HTMLElement | null} */ (preview)?.dataset.stale === 'true') {
             message = 'تغيّرت البيانات — أعد المعاينة';
             state = 'stale';
