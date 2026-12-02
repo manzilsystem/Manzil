@@ -80,7 +80,7 @@ test('month options carry paid, overdue and due status for the selected apartmen
     app.state.residents = [resident()];
     app.state.income = [{ id: 'p1', residentId: 'r1', amount: 100, month: 'فبراير 2024' }];
     const target = app.state.residents[0];
-    assert.equal(app.getIncomeMonthOptionLabel(target, 'فبراير 2024'), 'فبراير 2024 · مسدد');
+    assert.equal(app.getIncomeMonthOptionLabel(target, 'فبراير 2024'), 'فبراير ٢٠٢٤ · مسدد');
     assert.equal(toLatinDigits(app.getIncomeMonthOptionLabel(target, 'يناير 2024')), 'يناير 2024 · متأخر 100 ج.م');
     assert.equal(toLatinDigits(app.getIncomeMonthOptionLabel(target, 'مايو 2024')), 'مايو 2024 · مستحق 100 ج.م');
 });
@@ -140,7 +140,7 @@ test('the income form exposes sorted apartment choices, a resident summary and a
     assert.match(crudSource, /function handleIncomeMonthToggle\(input\)/);
     assert.match(crudSource, /calculateIncomeAllocationPreview\(residentId, amount, month, 120, '', selectedMonths\)/);
     assert.match(renderSource, /localeCompare\(String\(b\.apartmentNumber \|\| ''\), 'ar', \{ numeric: true \}\)/);
-    assert.match(renderSource, /formatApartmentLabel\(r\.apartmentNumber\)/);
+    assert.match(renderSource, /formatApartmentLabelArabic\(r\.apartmentNumber\)/);
     assert.match(renderSource, /data-action="openIncomeReceiptModal" data-args='\$\{esc\(JSON\.stringify\(\[String\(i\.id\)\]\)\)\}'/);
 });
 

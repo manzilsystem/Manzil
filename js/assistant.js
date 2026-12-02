@@ -2159,10 +2159,10 @@ function buildAssistantOperationPreview(operation, now = appNow()) {
     const target = operation.type === 'resident_edit'
         ? `${operation.name || '—'} · شقة ${assistantApartment(operation.apartmentNumber)}${operation.phone ? ` · هاتف المالك ${operation.phone}` : ''}${operation.tenantName ? ` · اسم المستأجر ${operation.tenantName}` : ''}${operation.tenantPhone ? ` · هاتف المستأجر ${operation.tenantPhone}` : ''}${operation.leaseStart ? ` · بداية الإيجار ${operation.leaseStart}` : ''}${operation.leaseEnd ? ` · نهاية الإيجار ${operation.leaseEnd}` : ''}${operation.amount ? ` · اشتراك ${assistantMoney(operation.amount)}` : ''}${operation.billingStartMonth ? ` · بدء ${displayMonth(operation.billingStartMonth)}` : ''}`
         : operation.type === 'resident'
-        ? `${operation.name || '—'} · شقة ${operation.apartmentNumber || '—'}${operation.amount ? ` · اشتراك ${assistantMoney(operation.amount)}` : ''}${operation.phone ? ` · ${operation.phone}` : ''}`
+        ? `${operation.name || '—'} · شقة ${assistantApartment(operation.apartmentNumber)}${operation.amount ? ` · اشتراك ${assistantMoney(operation.amount)}` : ''}${operation.phone ? ` · ${operation.phone}` : ''}`
         : operation.type === 'expense'
-        ? `${operation.title} · ${assistantMoney(operation.amount)} · ${operation.month} · ${operation.category || 'أخرى'} · ${ASSISTANT_CASH_LABELS[operation.cashAccountCode] || ASSISTANT_CASH_LABELS.main}`
-        : `${operation.type === 'adjustment' ? `${adjustmentKindLabels[operation.kind] || 'إجراء'} · ` : ''}${assistantResidentName(operation.resident)} · شقة ${assistantApartment(operation.resident.apartmentNumber)} · ${assistantMoney(operation.amount)} · ${operation.month}${operation.type === 'income' ? ` · ${operation.purpose === 'subscription' ? 'اشتراك شهري' : operation.purpose} · ${ASSISTANT_OPERATION_PAYMENT_METHODS[operation.paymentMethod] || ''} · ${ASSISTANT_CASH_LABELS[operation.cashAccountCode] || ASSISTANT_CASH_LABELS.main}` : ''}`;
+        ? `${operation.title} · ${assistantMoney(operation.amount)} · ${displayMonth(operation.month)} · ${operation.category || 'أخرى'} · ${ASSISTANT_CASH_LABELS[operation.cashAccountCode] || ASSISTANT_CASH_LABELS.main}`
+        : `${operation.type === 'adjustment' ? `${adjustmentKindLabels[operation.kind] || 'إجراء'} · ` : ''}${assistantResidentName(operation.resident)} · شقة ${assistantApartment(operation.resident.apartmentNumber)} · ${assistantMoney(operation.amount)} · ${displayMonth(operation.month)}${operation.type === 'income' ? ` · ${operation.purpose === 'subscription' ? 'اشتراك شهري' : operation.purpose} · ${ASSISTANT_OPERATION_PAYMENT_METHODS[operation.paymentMethod] || ''} · ${ASSISTANT_CASH_LABELS[operation.cashAccountCode] || ASSISTANT_CASH_LABELS.main}` : ''}`;
     const assumed = operation.cashAccountAssumed ? assistantNote('ما قلتش أنهي صندوق، فاخترت الخزنة الرئيسية. تقدر تغيّرها قبل التنفيذ.') : '';
     const balanceInfo = assistantExpenseBalanceInfo(operation);
     const balanceNotice = balanceInfo?.mainOverdraft
@@ -2204,12 +2204,12 @@ function assistantOperationSuccessHtml(operation) {
     const typeLabel = labels[operation?.type] || 'العملية';
     const kind = operation?.type === 'adjustment' ? ` (${kindLabels[operation.kind] || 'إجراء'})` : '';
     const target = operation?.type === 'resident_edit'
-        ? `${operation.name || '—'} · شقة ${operation.apartmentNumber || '—'}${operation.phone ? ` · ${operation.phone}` : ''}${operation.tenantName ? ` · اسم المستأجر ${operation.tenantName}` : ''}${operation.tenantPhone ? ` · هاتف المستأجر ${operation.tenantPhone}` : ''}${operation.leaseStart ? ` · بداية الإيجار ${operation.leaseStart}` : ''}${operation.leaseEnd ? ` · نهاية الإيجار ${operation.leaseEnd}` : ''}${operation.amount ? ` · اشتراك ${assistantMoney(operation.amount)}` : ''}`
+        ? `${operation.name || '—'} · شقة ${assistantApartment(operation.apartmentNumber)}${operation.phone ? ` · ${operation.phone}` : ''}${operation.tenantName ? ` · اسم المستأجر ${operation.tenantName}` : ''}${operation.tenantPhone ? ` · هاتف المستأجر ${operation.tenantPhone}` : ''}${operation.leaseStart ? ` · بداية الإيجار ${operation.leaseStart}` : ''}${operation.leaseEnd ? ` · نهاية الإيجار ${operation.leaseEnd}` : ''}${operation.amount ? ` · اشتراك ${assistantMoney(operation.amount)}` : ''}`
         : operation?.type === 'resident'
-        ? `${operation.name || '—'} · شقة ${operation.apartmentNumber || '—'}${operation.phone ? ` · ${operation.phone}` : ''}${operation.amount ? ` · اشتراك ${assistantMoney(operation.amount)}` : ''}`
+        ? `${operation.name || '—'} · شقة ${assistantApartment(operation.apartmentNumber)}${operation.phone ? ` · ${operation.phone}` : ''}${operation.amount ? ` · اشتراك ${assistantMoney(operation.amount)}` : ''}`
         : operation?.type === 'expense'
-        ? `${operation.title} · ${assistantMoney(operation.amount)} · ${operation.month}`
-        : `${assistantResidentName(operation?.resident)} · شقة ${operation?.resident?.apartmentNumber || '—'} · ${assistantMoney(operation?.amount)} · ${operation?.month}`;
+        ? `${operation.title} · ${assistantMoney(operation.amount)} · ${displayMonth(operation.month)}`
+        : `${assistantResidentName(operation?.resident)} · شقة ${assistantApartment(operation?.resident?.apartmentNumber)} · ${assistantMoney(operation?.amount)} · ${displayMonth(operation?.month)}`;
     const nextQuery = operation?.type === 'expense' ? 'مصروفات الشهر' : operation?.type === 'resident' || operation?.type === 'resident_edit' ? 'بيانات العمارة' : 'ملخص الشهر';
     return `<div class="assistant-operation-success" role="status">
         <p class="assistant-success-title"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> تم حفظ ${assistantEscape(typeLabel)}${assistantEscape(kind)} بنجاح</p>
@@ -2522,7 +2522,7 @@ function cancelAssistantOperation(options = {}) {
 
 function assistantApartmentLabel(resident) {
     const raw = String(resident?.apartmentNumber ?? '').trim();
-    return raw ? `شقة ${raw}` : 'شقة بدون رقم';
+    return raw ? `شقة ${typeof toArabicDigits === 'function' ? toArabicDigits(raw) : raw}` : 'شقة بدون رقم';
 }
 
 function assistantResidentName(resident) {
@@ -3467,7 +3467,7 @@ function buildAssistantLastPaymentAnswer(now = appNow()) {
     let html = assistantRow('آخر واحد دفع', resident ? `${assistantApartmentLabel(resident)} · ${assistantResidentName(resident)}` : 'دفعة', 'good');
     html += assistantRow('المبلغ', assistantMoney(last.amount));
     if (last.date) html += assistantRow('التاريخ', assistantDateLabel(last.date) || '');
-    if (last.month) html += assistantRow('عن شهر', last.month);
+    if (last.month) html += assistantRow('عن شهر', displayMonth(last.month));
     if (last.paymentMethod) html += assistantRow('طريقة الدفع', assistantPaymentMethodLabel(last.paymentMethod));
     if (last.purposeCode && last.purposeCode !== 'subscription') html += assistantRow('نوع الدفعة', last.purposeCode === 'settlement' ? 'تسوية' : 'أخرى');
     html += assistantNote('ده آخر سطر مسجل في التحصيل. لو فيه دفعة أحدث مش متسجلة، سجّلها وانا هقراها.');
@@ -3980,7 +3980,7 @@ function buildAssistantOwnerBillAnswer(period, now = appNow()) {
     html += snapshot.outstanding <= 0 && snapshot.debt.totalDebt <= 0
         ? assistantNote('حسابك تمام — مفيش حاجة عليك دلوقتي.')
         : assistantNote('الأرقام دي من سجل العمارة لشقتك أنت؛ لو دفعة مش ظاهرة كلم مدير العمارة.');
-    return { id: 'my_bill', title: `حسابك · ${month}`, html };
+    return { id: 'my_bill', title: `حسابك · ${displayMonth(month)}`, html };
 }
 
 function buildAssistantOwnerReceiptsAnswer(period, now = appNow()) {
@@ -4024,7 +4024,7 @@ function buildAssistantOwnerLastPaymentAnswer() {
     const dateLabel = assistantDateLabel(last.date);
     let html = assistantRow('المبلغ', assistantMoney(last.amount), 'good');
     if (dateLabel) html += assistantRow('التاريخ', dateLabel);
-    if (last.month) html += assistantRow('عن شهر', String(last.month));
+    if (last.month) html += assistantRow('عن شهر', displayMonth(String(last.month)));
     html += assistantRow('طريقة الدفع', method);
     html += assistantNote('الإيصال بتاعها موجود في بوابة المالك، وكل دفعاتك تقدر تسأل عنها بـ «إيصالاتي».');
     return { id: 'my_receipts', title, html };
@@ -4045,7 +4045,7 @@ function buildAssistantOwnerDueAnswer(now = appNow()) {
         html += assistantRow('متأخرات سابقة', assistantMoney(snapshot.debt.totalDebt), 'bad');
         html += assistantNote(`عليك ${assistantMonthsCount(snapshot.debt.count)} متأخر، والمدير يقدر يوضحلك التسويات المتاحة.`);
     }
-    return { id: 'my_due_date', title: `ميعاد الدفع · ${month}`, html };
+    return { id: 'my_due_date', title: `ميعاد الدفع · ${displayMonth(month)}`, html };
 }
 
 function buildAssistantOwnerPaymentMethodsAnswer() {

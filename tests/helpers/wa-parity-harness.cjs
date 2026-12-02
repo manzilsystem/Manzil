@@ -23,6 +23,7 @@ function run(noticesSource, helpers) {
         renderReminderTemplate: (template, values) => String(template || '').replace(/\{([a-z_]+)\}/gi, (m, key) => String(values[key.toLowerCase()] ?? '')),
         getReminderMessageTemplate: () => '{name} | {apartment} | {amount} | {count} | {count_label} | {days} | {duration} | {months} | {building}',
         formatOverdueDuration: days => (Number(days) > 0 ? `${Number(days)} أيام` : ''),
+        formatOverdueDurationLatin: days => (Number(days) > 0 ? `${Number(days)} أيام` : ''),
         calculateCumulativeDebt: () => ({ count: 2, totalDebt: 3350.5, daysOverdue: 45, unpaidMonths: ['نوفمبر 2026', 'ديسمبر ٢٠٢٦'], unpaidMonthDetails: [] }),
         getIncomePaymentMethodLabel: () => 'نقدًا',
         getReceiptThankYouMessage: () => 'شكرًا لكم',

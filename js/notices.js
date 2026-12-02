@@ -335,7 +335,7 @@ function sendWhatsAppReminder(residentId) {
         count: debt.count,
         count_label: arrearsMessageCountLabel(resident, debt.unpaidMonthDetails, debt.count),
         days: debt.daysOverdue ? String(debt.daysOverdue) : '',
-        duration: typeof formatOverdueDuration === 'function' ? formatOverdueDuration(debt.daysOverdue) : '',
+        duration: typeof formatOverdueDurationLatin === 'function' ? formatOverdueDurationLatin(debt.daysOverdue) : '',
         months: arrearsMonthsMessageLabel(debt.unpaidMonths)
     });
     openWhatsAppWithLog({
@@ -418,7 +418,7 @@ function buildArrearsReminderMessage(item) {
         count: item.count,
         count_label: arrearsMessageCountLabel(resident, item.unpaidMonths, item.count),
         days: item.daysOverdue ? String(item.daysOverdue) : '',
-        duration: typeof formatOverdueDuration === 'function' ? formatOverdueDuration(item.daysOverdue) : '',
+        duration: typeof formatOverdueDurationLatin === 'function' ? formatOverdueDurationLatin(item.daysOverdue) : '',
         months
     });
     const status = typeof getArrearsReminderStatus === 'function' ? getArrearsReminderStatus(resident.id) : { kind: 'none' };
