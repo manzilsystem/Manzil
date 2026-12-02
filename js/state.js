@@ -961,8 +961,12 @@ function resolveResidentBillingStart(value, isNew, now = appNow()) {
 function getResidentBillingStartKey(resident) {
     const stored = normalizeBillingStartMonth(resident?.billingStartMonth);
     if (stored) return stored;
-    const created = new Date(resident?.createdAt || Date.now());
-    if (Number.isNaN(created.getTime())) return null;
+    // The creation month is read on the Cairo wall clock like every other date in the app.
+    // Reading it off the device clock moved a resident created just after Cairo midnight back a
+    // month on any device west of Cairo, which invented a whole month of arrears.
+    const parsed = new Date(resident?.createdAt || Date.now());
+    if (Number.isNaN(parsed.getTime())) return null;
+    const created = typeof appNow === 'function' ? appNow(parsed.getTime()) : parsed;
     return `${created.getFullYear()}-${String(created.getMonth() + 1).padStart(2, '0')}-01`;
 }
 
