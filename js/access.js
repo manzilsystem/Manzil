@@ -340,7 +340,7 @@ function ownerPortalDate(iso) {
     if (!iso) return '';
     try {
         const date = new Date(iso);
-        return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+        return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('ar-EG', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'short', day: 'numeric' });
     } catch (error) { return ''; }
 }
 
@@ -371,10 +371,19 @@ function contactOwnerManager() {
 
 /** يفتح واتساب للمدير برسالة جاهزة تبلّغ بدفعة (المبلغ والشهر)، والمدير يسجّلها بعد التأكد. */
 function reportOwnerPaymentFromButton(button) {
-    reportOwnerPayment(button.dataset.amount, button.dataset.month);
+    reportOwnerPayment(button.dataset.amount, button.dataset.month, button.dataset.arrears);
 }
 
-function reportOwnerPayment(amountValue, monthValue) {
+/** «متأخرات شهر X» / «متأخرات شهور X وY» / «متأخرات من X إلى Y (N شهرًا)»: أسماء الشهور بأرقام لاتينية زي ما هي. */
+function ownerArrearsPhrase(arrearsValue) {
+    const months = String(arrearsValue || '').split('|').map(item => item.trim().slice(0, 40)).filter(Boolean);
+    if (!months.length) return '';
+    if (months.length === 1) return 'متأخرات شهر ' + months[0];
+    if (months.length <= 3) return 'متأخرات شهور ' + months.join(' و');
+    return `متأخرات من ${months[0]} إلى ${months[months.length - 1]} (${months.length} ${months.length <= 10 ? 'أشهر' : 'شهرًا'})`;
+}
+
+function reportOwnerPayment(amountValue, monthValue, arrearsValue) {
     if (currentUserRole !== 'owner' || !activeSession || !activeBuildingId || !currentResidentId) return;
     const phone = getOwnerManagerWhatsAppPhone();
     if (!phone || phone.length < 10) {
@@ -385,8 +394,11 @@ function reportOwnerPayment(amountValue, monthValue) {
     if (!resident) return;
     const amount = Number(amountValue);
     const month = String(monthValue || '').trim().slice(0, 40);
+    // لما الشهر الحالي مدفوع والمبلغ هو المتأخرات، الرسالة تذكر شهور المتأخرات مش الشهر الحالي.
+    const arrears = ownerArrearsPhrase(arrearsValue);
+    const scope = arrears ? ' عن ' + arrears : (month ? ' عن شهر ' + month : '');
     const lines = [
-        'مرحبًا، أبلّغكم بأنني دفعت' + (Number.isFinite(amount) && amount > 0 ? ' ' + fmtNumRaw(amount) + ' ج.م' : '') + (month ? ' عن شهر ' + month : '') + '.',
+        'مرحبًا، أبلّغكم بأنني دفعت' + (Number.isFinite(amount) && amount > 0 ? ' ' + fmtNumRaw(amount) + ' ج.م' : '') + scope + '.',
         `العمارة: ${state.buildingName || '—'}`,
         `الشقة: ${receiptApartmentLabel(resident)}`,
         `الاسم: ${resident.name || '—'}`,
@@ -972,7 +984,7 @@ function renderOwnerPortal() {
                 <summary class="cursor-pointer list-none flex items-center justify-between gap-3 min-h-11 text-xs font-bold text-indigo-300"><span>طرق الدفع المتاحة</span><i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i></summary>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 pt-2">${paymentInstructionsHtml}</div>
             </details>
-            ${managerPhoneTel ? `<button type="button" data-on="click" data-action="reportOwnerPaymentFromButton" data-pass="element" data-amount="${esc(String(remainingThisMonth > 0 ? remainingThisMonth : (debt.totalDebt > 0 ? debt.totalDebt : 0)))}" data-month="${esc(month)}" class="w-full min-h-11 bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 rounded-xl px-3 py-2.5 text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i> بلّغ عن دفعة للمدير</button>` : ''}
+            ${managerPhoneTel ? `<button type="button" data-on="click" data-action="reportOwnerPaymentFromButton" data-pass="element" data-amount="${esc(String(remainingThisMonth > 0 ? remainingThisMonth : (debt.totalDebt > 0 ? debt.totalDebt : 0)))}" data-month="${esc(remainingThisMonth > 0 ? month : (debt.totalDebt > 0 ? '' : month))}" data-arrears="${esc(remainingThisMonth > 0 ? '' : (debt.totalDebt > 0 ? (debt.unpaidMonths || []).join('|') : ''))}" class="w-full min-h-11 bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 rounded-xl px-3 py-2.5 text-xs font-bold"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i> بلّغ عن دفعة للمدير</button>` : ''}
         </section>
         <section class="app-card border rounded-3xl p-4 sm:p-5 space-y-3" aria-labelledby="ownerNoticesTitle">
             <h3 id="ownerNoticesTitle" class="font-black text-base">إعلانات العمارة</h3>
