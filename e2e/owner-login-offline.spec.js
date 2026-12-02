@@ -27,3 +27,33 @@ test('owner login still says wrong PIN when the server answers with a refusal', 
     await login(page);
     await expect(page.locator('#pinLockModal')).toContainText('رقم الجوال أو PIN غير صحيح.');
 });
+
+const UNAVAILABLE = 'خدمة دخول المالك غير متاحة مؤقتًا. حاول لاحقًا.';
+for (const [name, response] of Object.entries({
+    '500 plain text': { status: 500, contentType: 'text/plain', body: 'Internal Server Error' },
+    '502 html': { status: 502, contentType: 'text/html', body: '<html><body>Bad gateway</body></html>' },
+    '404 empty': { status: 404, body: '' },
+    '503 json without a known code': { status: 503, contentType: 'application/json', body: JSON.stringify({ message: 'x' }) }
+})) {
+    test(`owner login blames the service, not the PIN, on ${name}`, async ({ page }) => {
+        await page.route('**/functions/v1/owner-login*', route => route.fulfill(response));
+        await login(page);
+        await expect(page.locator('#pinLockModal')).toContainText(UNAVAILABLE);
+        await expect(page.locator('#pinLockModal')).not.toContainText('PIN غير صحيح');
+    });
+}
+
+test('owner login keeps its message for a rate limit, and a 200 without a session still says no session was made', async ({ page }) => {
+    await page.route('**/functions/v1/owner-login*', route => route.fulfill({
+        status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'rate_limited', retry_after_seconds: 120 })
+    }));
+    await login(page);
+    await expect(page.locator('#pinLockModal')).toContainText('حاول بعد 2 دقيقة');
+    await page.unroute('**/functions/v1/owner-login*');
+    await page.route('**/functions/v1/owner-login*', route => route.fulfill({
+        status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true })
+    }));
+    await page.fill('#authPassword', '123456');
+    await page.locator('.auth-login-form button[type="submit"]').click();
+    await expect(page.locator('#pinLockModal')).toContainText('لم تُنشأ جلسة دخول للمالك');
+});
