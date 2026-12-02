@@ -1301,49 +1301,18 @@ function calculateSelectedMonthsAllocation(residentId, selectedMonths, amount, f
  * تحذيرات الدفعة قبل الحفظ. مش منع: الزيادة بترحّل لشهر جاي، والمدير هو اللي يقرر.
  * spillCents: قد إيه من المبلغ رايح على شهر تاني. duplicate: صف مطابق في آخر ١٠ دقايق.
  */
-function getIncomePaymentWarning(residentId, month, amount, allocation, selectedMonths = null) {
+/**
+ * تحذير الدفعة المكررة فقط: نفس الشقة والشهر والمبلغ في آخر ١٠ دقايق.
+ * توزيع المبلغ على شهور عليها مستحقات هو السلوك الصح، ومفيش تحذير عليه —
+ * التحذير الوحيد التاني في المسار هو منع الحفظ لما جزء من المبلغ ما يتوزّعش (شوف handleIncomeSubmit).
+ */
+function getIncomePaymentWarning(residentId, month, amount) {
     const amountCents = Math.round((Number(amount) || 0) * 100);
-    const resident = (state.residents || []).find(item => item.id === residentId);
-    const allocations = (allocation && allocation.allocations) || [];
-    // الزيادة هي اللي بتروح على شهر **المدير ماختارهوش**. لو اختار شهرين، الفلوس على التاني مقصودة.
-    const chosen = Array.isArray(selectedMonths) && selectedMonths.length ? selectedMonths : [month];
-    // المتبقي على **كل** الشهور المختارة، مش أول شهر بس — الأساس اللي التحذير بيتكلم عنه.
-    const remainingCents = chosen.reduce((sum, label) => {
-        const dueCents = Math.round(getMonthlyDueAmountForMonth(resident, label) * 100);
-        const paidCents = (state.income || [])
-            .filter(row => row.residentId === residentId && row.month === label)
-            .reduce((total, row) => total + Math.round((Number(row.amount) || 0) * 100), 0);
-        return sum + Math.max(0, dueCents - paidCents);
-    }, 0);
-    // كل الشهور اللي الفلوس بتتوزع عليها فعليًا: مش شهر واحد. التحذير ما يوعدش بشهر والفلوس تروح على اتنين.
-    const spillMonths = allocations
-        .filter(item => !chosen.includes(item.month) && (item.amountCents || 0) > 0)
-        .map(item => ({ month: item.month, amountCents: item.amountCents || 0 }));
-    const spillCents = spillMonths.reduce((sum, item) => sum + item.amountCents, 0);
     const windowStart = Date.now() - 10 * 60 * 1000;
     const duplicate = (state.income || []).find(row => row.residentId === residentId && row.month === month
         && Math.round((Number(row.amount) || 0) * 100) === amountCents
         && Date.parse(row.date || '') >= windowStart) || null;
-    return { spillCents, spillMonths, remainingCents, destinationMonth: spillMonths[0] ? spillMonths[0].month : '', duplicate };
-}
-
-/** «أكتوبر ٢٠٢٦ ونوفمبر ٢٠٢٦ وديسمبر ٢٠٢٦» — كل الشهور، مش أول واحد. */
-function formatIncomeMonthList(months) {
-    const list = (months || []).filter(Boolean);
-    if (list.length <= 1) return list[0] || '';
-    return list.slice(0, -1).join(' و') + ' و' + list[list.length - 1];
-}
-
-/** نص تحذير الانزلاق: بيسمّي كل الشهور اللي الفلوس رايحة عليها، وبالأساس الصح. */
-function buildIncomeSpillWarningText(warning, monthLabel, selectedMonths = null) {
-    if (!warning || !(warning.spillCents > 0)) return '';
-    const months = (warning.spillMonths || []).map(item => item.month).filter(Boolean);
-    const spill = fmtNum(warning.spillCents / 100);
-    const chosen = Array.isArray(selectedMonths) && selectedMonths.length ? selectedMonths : [monthLabel];
-    const basis = chosen.length > 1 ? `الشهور المختارة (${formatIncomeMonthList(chosen)})` : monthLabel;
-    if (!months.length) return `المبلغ أكبر من المتبقي على ${basis} بـ${spill} ج.م. تحب تكمل؟`;
-    const verb = months.length > 1 ? 'هيتوزعوا على' : 'هيتحسبوا على';
-    return `المبلغ أكبر من المتبقي على ${basis} بـ${spill} ج.م — الـ${spill} ${verb} ${formatIncomeMonthList(months)}. تحب تكمل؟`;
+    return { duplicate };
 }
 
 /** «قبل دقيقة» / «قبل دقيقتين» / «قبل ٥ دقايق» / «قبل ١٥ دقيقة». */

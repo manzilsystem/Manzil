@@ -3139,23 +3139,9 @@ async function handleIncomeSubmit(e) {
         toast('تعذر توزيع كامل المبلغ على الشهور المختارة. راجع المعاينة أو عدّل المبلغ والشهور.', 'error');
         return;
     }
-    // الزيادة على شهر معيّن مش بتترفض، بترحّل للي بعده — والمدير لازم يعرف قبل ما يحفظ.
-    const paymentWarning = isSubscription && allocation && typeof getIncomePaymentWarning === 'function'
-        ? getIncomePaymentWarning(residentId, month, amount, allocation, selectedMonths)
-        : null;
-    if (paymentWarning && paymentWarning.spillCents > 0) {
-        const spill = fmtNum(paymentWarning.spillCents / 100);
-        const spillText = typeof buildIncomeSpillWarningText === 'function'
-            ? buildIncomeSpillWarningText(paymentWarning, month, selectedMonths)
-            : `المبلغ أكبر من المتبقي على ${month} بـ${spill} ج.م. تحب تكمل؟`;
-        if (!confirm(spillText)) {
-            showIncomeFieldError('incomeAmount', 'راجع المبلغ المدفوع.', 2);
-            return;
-        }
-    }
     // نفس الدفعة مرتين: نفس الشقة والشهر والمبلغ في آخر ١٠ دقايق — تحذير، مش منع.
     const duplicatePayment = typeof getIncomePaymentWarning === 'function'
-        ? getIncomePaymentWarning(residentId, month, amount, null).duplicate
+        ? getIncomePaymentWarning(residentId, month, amount).duplicate
         : null;
     if (duplicatePayment) {
         const minutesAgo = Math.max(1, Math.round((Date.now() - Date.parse(duplicatePayment.date)) / 60000));
