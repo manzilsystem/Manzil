@@ -22,7 +22,6 @@ create table if not exists public.owner_payment_reports (
   income_id uuid references public.income(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint owner_payment_reports_dedupe unique (building_id, dedupe_key),
   constraint owner_payment_reports_decided_check check (
     (status = 'pending' and decided_at is null and decided_by is null)
     or (status in ('accepted','rejected') and decided_at is not null and decided_by is not null)
@@ -31,6 +30,12 @@ create table if not exists public.owner_payment_reports (
     (status = 'accepted') or income_id is null
   )
 );
+
+-- التكرار بيتمنع على البلاغات **المعلّقة** بس: لو بلاغ اترفض أو اتقبل وجه بلاغ جديد
+-- بنفس المبلغ والشهر، ده بلاغ جديد بيتسجل ويتبعت للمدير — بلاغ دفعة مايضيعش في صمت.
+create unique index if not exists owner_payment_reports_pending_dedupe
+  on public.owner_payment_reports (building_id, dedupe_key)
+  where status = 'pending';
 
 create index if not exists owner_payment_reports_building_status_idx
   on public.owner_payment_reports (building_id, status, created_at desc);
@@ -95,13 +100,10 @@ begin
     raise exception 'invalid_amount' using errcode = '22023';
   end if;
 
-  select user_id into v_manager
-  from public.building_members
-  where building_id = p_building_id and role = 'manager'
-  order by created_at
-  limit 1;
-
-  if v_manager is null then
+  if not exists (
+    select 1 from public.building_members
+    where building_id = p_building_id and role = 'manager'
+  ) then
     raise exception 'no_manager' using errcode = '42501';
   end if;
 
@@ -114,19 +116,20 @@ begin
     (building_id, resident_id, month, amount, method, note, photo_path, dedupe_key, reported_by)
   values
     (p_building_id, p_resident_id, nullif(trim(p_month), ''), p_amount, p_method, p_note, p_photo_path, v_key, v_uid)
-  on conflict on constraint owner_payment_reports_dedupe
+  on conflict (building_id, dedupe_key) where status = 'pending'
     do update set updated_at = now()
   returning id into v_id;
 
-  -- إشعار للمدير. target_scope عمود مُولَّد (COALESCE(target_user_id, zeros)) فمينفعش يتكتب.
+  -- إشعار **لكل** مديري العمارة، ومفتاحه فيه معرّف البلاغ فبلاغ جديد = إشعار جديد.
+  -- target_scope عمود مُولَّد (COALESCE(target_user_id, zeros)) فمينفعش يتكتب.
   insert into public.notifications
     (building_id, target_user_id, target_resident_id, kind, dedupe_key, title, body, severity, action_path, created_by)
-  values (
+  select
     p_building_id,
-    v_manager,
+    bm.user_id,
     p_resident_id,
     'payment',
-    v_key,
+    v_key || ':' || v_id::text,
     'بلاغ دفعة من مالك',
     'شقة ' || coalesce(v_resident.apartment_number, '—') || ' — ' || coalesce(v_resident.name, '')
       || ' أبلغ عن دفعة ' || to_char(p_amount, 'FM999999990.00') || ' ج.م'
@@ -134,7 +137,8 @@ begin
     'info',
     '/?tab=reports&report=arrears',
     v_uid
-  )
+  from public.building_members bm
+  where bm.building_id = p_building_id and bm.role = 'manager'
   on conflict (building_id, target_scope, dedupe_key) do update set updated_at = now();
 
   return v_id;
@@ -165,9 +169,14 @@ begin
   if v_report.status <> 'pending' then
     raise exception 'not_pending' using errcode = '22023';
   end if;
+  if v_report.reported_by = v_uid then
+    raise exception 'self_decision' using errcode = '42501';
+  end if;
   if p_income_id is not null and not exists (
     select 1 from public.income i
     where i.id = p_income_id and i.building_id = v_report.building_id and i.resident_id = v_report.resident_id
+      -- المبلغ لازم يطابق البلاغ. الشهر مش شرط: الدفعة ممكن تتوزع على أكتر من شهر.
+      and i.amount = v_report.amount
   ) then
     raise exception 'income_mismatch' using errcode = '22023';
   end if;
@@ -205,6 +214,9 @@ begin
   if v_report.status <> 'pending' then
     raise exception 'not_pending' using errcode = '22023';
   end if;
+  if v_report.reported_by = v_uid then
+    raise exception 'self_decision' using errcode = '42501';
+  end if;
 
   update public.owner_payment_reports
      set status = 'rejected', decided_by = v_uid, decided_at = now(),
@@ -229,3 +241,4 @@ grant execute on function public.reject_owner_payment_report(uuid, text) to auth
 --   drop function if exists public.owner_report_payment(uuid, uuid, numeric, text, text, text, text);
 --   drop table if exists public.owner_payment_reports;
 --   delete from public.notifications where dedupe_key like 'owner_payment:%';
+--   (الفهرس الجزئي owner_payment_reports_pending_dedupe بيتشال مع الجدول.)
