@@ -761,13 +761,15 @@ function sendIncomeReceiptOnWhatsApp(incomeId) {
         `• تسوية رصيد سابق (غير نقدي) · ${row.month}: ${fmtNumRaw(row.amount)} ج.م`,
         withRawDigits(() => receiptPriorBalanceMonthLine(row))
     ])).join('\n');
-    const apartmentLabel = typeof formatApartmentLabel === 'function'
+    const apartmentLabelRaw = typeof formatApartmentLabel === 'function'
         ? formatApartmentLabel(resident.apartmentNumber)
         : (() => {
             const raw = String(resident.apartmentNumber ?? '').trim();
             if (!raw) return 'شقة —';
             return /^شقة(?:\s|$)/.test(raw) ? raw : `شقة ${raw}`;
         })();
+    // A message leaves the app: Latin digits, exactly like every other file or text a resident receives.
+    const apartmentLabel = typeof toLatinDigits === 'function' ? toLatinDigits(apartmentLabelRaw) : apartmentLabelRaw;
     const notes = Array.from(new Set(relatedPayments
         .map(item => {
             if (typeof stripIncomeBatchNote === 'function') return stripIncomeBatchNote(item.notes);

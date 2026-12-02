@@ -67,7 +67,7 @@ test('dashboard exposes a unified period filter and states the range of affected
     assert.match(html, /id="dashboardPeriodFilter" data-on="change" data-action="renderDashboard"/);
     assert.match(html, /<option value="all">كل السجل<\/option>/);
     assert.match(html, /<option value="current">الشهر الحالي<\/option>/);
-    assert.match(html, /<option value="last6">آخر 6 أشهر<\/option>/);
+    assert.match(html, /<option value="last6">آخر ٦ أشهر<\/option>/);
     assert.match(html, /for="dashboardPeriodFilter"[^>]*>نطاق المخطط وتفصيل المصروفات</);
     assert.match(html, /id="cashFlowPeriodLabel"/);
     assert.match(html, /id="expenseBreakdownPeriodLabel"/);

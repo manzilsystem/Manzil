@@ -44,9 +44,9 @@ function resident(overrides = {}) {
 
 test('apartment labels are prefixed once and never duplicated', () => {
     const app = loadState();
-    assert.equal(app.formatApartmentLabel('3'), 'شقة 3');
-    assert.equal(app.formatApartmentLabel('شقة 3'), 'شقة 3');
-    assert.equal(app.formatApartmentLabel('12B'), 'شقة 12B');
+    assert.equal(app.formatApartmentLabel('3'), 'شقة ٣');
+    assert.equal(app.formatApartmentLabel('شقة 3'), 'شقة ٣');
+    assert.equal(app.formatApartmentLabel('12B'), 'شقة ١٢B');
     assert.equal(app.formatApartmentLabel(''), 'شقة —');
 });
 
@@ -220,7 +220,7 @@ test('receipt image plan exposes header, body and footer with the receipt totals
     assert.equal(toLatinDigits(plan.items[0].amount), '100 ج.م');
     assert.equal(toLatinDigits(plan.total), '150 ج.م');
     assert.equal(plan.fields.length, 6);
-    assert.equal(plan.fields[1][1], 'شقة 3');
+    assert.equal(plan.fields[1][1], 'شقة ٣');
     assert.equal(app.receiptImageFilename(receipt), 'manzil_receipt_RCPT-2026-01.png');
     assert.equal(app.receiptImageFilename({}), 'manzil_receipt_receipt.png');
 });

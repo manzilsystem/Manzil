@@ -128,7 +128,7 @@
                 <select id="dashboardPeriodFilter" data-on="change" data-action="renderDashboard" class="app-input border rounded-xl px-3 py-2 text-xs font-semibold sm:min-w-44" aria-label="تصفية المخطط المالي وتفصيل المصروفات حسب الفترة">
                     <option value="all">كل السجل</option>
                     <option value="current">الشهر الحالي</option>
-                    <option value="last6">آخر 6 أشهر</option>
+                    <option value="last6">آخر ٦ أشهر</option>
                 </select>
             </div>
             <div class="app-card p-4 sm:p-5 rounded-3xl border space-y-3">
@@ -360,7 +360,7 @@
                 <div class="cashbox-card-head">
                     <span class="cashbox-card-icon cashbox-tone-indigo"><i class="fa-solid fa-list-ul" aria-hidden="true"></i></span>
                     <div class="cashbox-card-heading">
-                        <h3 class="cashbox-card-title">آخر 10 حركات</h3>
+                        <h3 class="cashbox-card-title">آخر ١٠ حركات</h3>
                         <p class="cashbox-card-subtitle">أحدث تحصيل ومصروف وتحويل وارد أو صادر على الصناديق.</p>
                     </div>
                     <select id="cashboxMovementsAccount" data-on="change" data-action="renderCashbox" aria-label="تصفية آخر الحركات حسب الصندوق" class="app-input cashbox-select border rounded-xl px-3 py-2 text-xs">
@@ -670,9 +670,9 @@
                     <label class="report-field report-field-narrow" for="periodReportPreset">
                         <span class="report-field-label">فترة سريعة</span>
                         <select id="periodReportPreset" aria-label="فترة سريعة" data-on="change" data-action="applyPeriodReportPreset" class="report-control app-input border focus:outline-none">
-                            <option value="3">آخر 3 أشهر</option>
-                            <option value="6" selected>آخر 6 أشهر</option>
-                            <option value="12">آخر 12 شهرًا</option>
+                            <option value="3">آخر ٣ أشهر</option>
+                            <option value="6" selected>آخر ٦ أشهر</option>
+                            <option value="12">آخر ١٢ شهرًا</option>
                             <option value="ytd">من أول السنة</option>
                             <option value="custom">فترة مخصصة</option>
                         </select>
@@ -738,7 +738,7 @@
                 <div class="report-toolbar report-toolbar-compact no-print">
                     <label class="report-field" for="cashFlowPreset">
                         <span class="report-field-label">الفترة السريعة</span>
-                        <select id="cashFlowPreset" aria-label="الفترة السريعة" data-on="change" data-action="applyCashFlowPreset" class="report-control app-input border focus:outline-none"><option value="1">الشهر الحالي</option><option value="3">آخر 3 أشهر</option><option value="6" selected>آخر 6 أشهر</option><option value="12">آخر 12 شهرًا (سنة)</option><option value="ytd">من بداية السنة</option><option value="custom">فترة أحددها (من شهر لشهر)</option></select>
+                        <select id="cashFlowPreset" aria-label="الفترة السريعة" data-on="change" data-action="applyCashFlowPreset" class="report-control app-input border focus:outline-none"><option value="1">الشهر الحالي</option><option value="3">آخر 3 أشهر</option><option value="6" selected>آخر 6 أشهر</option><option value="12">آخر ١٢ شهرًا (سنة)</option><option value="ytd">من بداية السنة</option><option value="custom">فترة أحددها (من شهر لشهر)</option></select>
                     </label>
                     <button type="button" class="report-filters-toggle no-print" data-report-filters-toggle aria-expanded="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i> <span>فلاتر أكتر</span> <b class="report-filters-count" data-report-filters-count hidden></b> <i class="fa-solid fa-chevron-down report-filters-chevron" aria-hidden="true"></i></button>
                     <label class="report-field" data-report-fold for="cashFlowFrom">
