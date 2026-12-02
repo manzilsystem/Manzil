@@ -1501,6 +1501,8 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     /* A closed note fold paints nothing but still adds a grid gap after the last block: that gap
        pushed the end of the flow past the sheet edge. */
     html[data-print-paper="A4"] #printableArea .report-note-fold:not([open]) { display: none !important; }
+    /* Each cashflow block keeps 14px of bottom padding. A block that ends a few pixels before the sheet edge pushed that padding onto a blank trailing sheet. The last child is a hidden fold, so :last-child cannot match. */
+    html[data-print-paper="A4"] body.print-cashflow #printableArea .report-preview-flow > .report-block { padding-bottom: var(--space-none) !important; }
     /* Nothing trailing the last text may cross the sheet edge: a stray fragment prints as a blank sheet. */
     html[data-print-paper="A4"] #printableArea .report-preview-flow > *:last-child,
     html[data-print-paper="A4"] #printableArea .report-preview-flow > *:last-child > *:last-child,
@@ -6915,7 +6917,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     /* The trailing whitespace is what crossed the sheet edge and made the blank sheet. */
     html[data-print-paper="A5"] #printableArea,
     html[data-print-paper="A5"] #printableArea .report-preview,
-    html[data-print-paper="A5"] #printableArea .report-preview-flow { padding-bottom: var(--space-none) !important; margin-bottom: var(--space-none) !important; }
+    html[data-print-paper="A5"] #printableArea .report-preview-flow { padding-bottom: var(--space-none) !important; }
     html[data-print-paper="A5"] #printableArea .report-preview-flow > *:last-child { margin-bottom: var(--space-none) !important; }
     html[data-print-paper="A5"] #printableArea .report-preview-flow::after { display: none !important; content: none !important; }
     /* The account note belongs to the report above it: it may not open a sheet on its own. */
