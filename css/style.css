@@ -290,12 +290,12 @@
     --c-money-solid-hover: #065f46;
     --c-due-solid: #b45309;
     --c-due-solid-hover: #92400e;
-    /* Canonical report primary-action palette — the single source for the emerald
+    /* Canonical report primary-action palette — the single source for the
        "primary" report button (.report-action-primary) and its hover state. The
-       primary report CTA is intentionally theme-invariant (it stays emerald across
-       all six themes), so these live in :root and never remap per theme. The
-       solid is emerald-700 (#047857, white text 5.5:1) and the hover goes darker
-       (#065f46); the older #059669 gave the 11px white labels only 3.8:1. */
+       primary report CTA is intentionally theme-invariant (it is the brand royal
+       blue in all six themes), so these live in :root and never remap per theme.
+       The solid is the brand blue (8.7:1 against its white label) and the hover
+       goes one step darker. */
     --report-primary-solid: #0B3FB8;
     --report-primary-solid-hover: #09339A;
     --report-primary-ink: #fff;
