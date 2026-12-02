@@ -2891,7 +2891,7 @@ function previewIncomeAllocation() {
     if (!preview || !summary || !rows) return;
 
     const residentId = /** @type {any} */ (document.getElementById('incomeResident'))?.value || '';
-    const amount = Number(/** @type {any} */ (document.getElementById('incomeAmount'))?.value);
+    const amount = (typeof acceptedMoneyFieldAmount === 'function' ? acceptedMoneyFieldAmount('incomeAmount') : Number(/** @type {any} */ (document.getElementById('incomeAmount'))?.value));
     const selectedMonths = isSubscription ? getSelectedIncomeMonths() : [];
     const registrationMonth = /** @type {any} */ (monthSelect)?.value || '';
     const month = isSubscription ? (selectedMonths[0] || registrationMonth || getCurrentMonth()) : registrationMonth;
@@ -3562,7 +3562,7 @@ function previewExpense() {
     if (!preview || !summary || !details) return;
 
     const title = /** @type {any} */ (document.getElementById('expenseTitle'))?.value.trim() || '';
-    const amount = Number(/** @type {any} */ (document.getElementById('expenseAmount'))?.value);
+    const amount = (typeof acceptedMoneyFieldAmount === 'function' ? acceptedMoneyFieldAmount('expenseAmount') : Number(/** @type {any} */ (document.getElementById('expenseAmount'))?.value));
     const category = /** @type {any} */ (document.getElementById('expenseCategory'))?.value || '';
     const month = /** @type {any} */ (document.getElementById('expenseMonth'))?.value || '';
     const notes = /** @type {any} */ (document.getElementById('expenseNotes'))?.value.trim() || '';
