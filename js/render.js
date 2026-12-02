@@ -265,7 +265,7 @@ function populateSelects() {
         const el = /** @type {HTMLSelectElement} */ (document.getElementById(id)); if (!el) return;
         const options = id === 'expenseMonth' ? expenseMonths : months;
         const v = el.value || current;
-        el.innerHTML = options.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+        el.innerHTML = options.map(m => `<option value="${esc(m)}">${esc(displayMonth(m))}</option>`).join('');
         el.value = options.includes(v) ? v : current;
     });
     const rs = /** @type {HTMLSelectElement} */ (document.getElementById('incomeResident'));
@@ -420,7 +420,7 @@ function renderCashFlowChart(period = getDashboardPeriod()) {
         ? (typeof getRecentMonthLabels === 'function' ? getRecentMonthLabels(6) : getActiveBuildingMonths().slice(-6))
         : getDashboardPeriodMonths(period);
     const periodLabel = document.getElementById('cashFlowPeriodLabel');
-    if (periodLabel) periodLabel.textContent = period === 'all' ? 'عرض آخر 6 أشهر' : getDashboardPeriodLabel(period);
+    if (periodLabel) periodLabel.textContent = displayMonth(period === 'all' ? 'عرض آخر 6 أشهر' : getDashboardPeriodLabel(period));
     c.setAttribute('role', 'img');
     c.setAttribute('aria-label', `مخطط مقارنة التحصيلات والمصروفات — ${periodLabel?.textContent || 'آخر ستة أشهر'}`);
     if (!months.length) { c.innerHTML = '<p class="text-slate-500 text-xs text-center w-full py-6">لا توجد بيانات</p>'; return; }
@@ -452,8 +452,8 @@ function renderUnpaidResidents() {
     c.innerHTML = list.map(x => `
         <div class="flex items-center justify-between app-input rounded-2xl p-2.5 border">
             <div class="flex items-center gap-2 min-w-0">
-                <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center text-xs font-bold shrink-0">${esc(x.r.apartmentNumber||'?')}</div>
-                <div class="min-w-0"><p class="text-xs font-bold truncate">${esc(x.r.name)}</p><p class="text-xs text-slate-500">${x.d.count} شهر عليه رصيد</p></div>
+                <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center text-xs font-bold shrink-0">${esc(toArabicDigits(x.r.apartmentNumber||'?'))}</div>
+                <div class="min-w-0"><p class="text-xs font-bold truncate">${esc(x.r.name)}</p><p class="text-xs text-slate-500">${toArabicDigits(x.d.count)} شهر عليه رصيد</p></div>
             </div>
             <div class="text-right shrink-0">
                 <p class="text-xs font-black text-rose-400">${fmtNum(x.d.totalDebt)} ج.م</p>
@@ -483,7 +483,7 @@ function renderRecent() {
     const ic = document.getElementById('recentIncomeList');
     ic.innerHTML = ri.length ? ri.map(i => { const r = state.residents.find(x => x.id === i.residentId); return `
         <div class="flex justify-between items-center app-input p-2 rounded-xl border text-xs">
-            <div class="min-w-0"><p class="font-bold break-words">${esc(r?.name||'محذوف')}</p><p class="text-xs text-slate-500">${esc(i.month||'')} • ${esc(renderPurposeLabel(i.purposeCode))}</p></div>
+            <div class="min-w-0"><p class="font-bold break-words">${esc(r?.name||'محذوف')}</p><p class="text-xs text-slate-500">${esc(displayMonth(i.month||''))} • ${esc(renderPurposeLabel(i.purposeCode))}</p></div>
             <span class="text-emerald-400 font-black shrink-0">${fmtNum(i.amount)}</span>
         </div>`; }).join('') : '<p class="text-slate-500 text-xs text-center py-2">لا توجد تحصيلات</p>';
     const ec = document.getElementById('recentExpenseList');
@@ -543,7 +543,7 @@ function renderIncomeListRow(i, resident, rowIndexLabel = '') {
         <div class="flex justify-between items-center gap-2 py-2 border-t border-slate-500/10 first:border-t-0">
             <div class="flex items-center gap-2 min-w-0">
                 ${indexBadge}
-                <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center text-xs font-bold shrink-0">${esc(resident?.apartmentNumber || '?')}</div>
+                <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center text-xs font-bold shrink-0">${esc(toArabicDigits(resident?.apartmentNumber || '?'))}</div>
                 <div class="min-w-0">
                     <p class="text-xs font-bold truncate">${esc(resident?.name || 'محذوف')}</p>
                     <p class="text-xs text-slate-500 income-entry-meta">${esc(formatApartmentLabel(resident?.apartmentNumber))} • ${esc(displayMonth(i.month || ''))} • ${formatDate(i.date)} • ${esc(getIncomePaymentMethodLabel(i.paymentMethod))}</p>
@@ -719,7 +719,7 @@ function renderExpenseTable(options) {
         <div class="app-card p-3 rounded-2xl border flex justify-between items-center gap-2">
             <div class="flex items-center gap-2 min-w-0">
                 <div class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-receipt"></i></div>
-                <div class="min-w-0"><p class="text-xs font-bold break-words">${esc(e.title)}</p><p class="text-xs text-slate-500">${esc(e.category||'')} • ${esc(e.month||'')}</p><p class="text-xs text-indigo-300">${esc(renderCashAccountLabel(e.cashAccountCode))}</p></div>
+                <div class="min-w-0"><p class="text-xs font-bold break-words">${esc(e.title)}</p><p class="text-xs text-slate-500">${esc(e.category||'')} • ${esc(displayMonth(e.month||''))}</p><p class="text-xs text-indigo-300">${esc(renderCashAccountLabel(e.cashAccountCode))}</p></div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
                 <span class="text-sm font-black text-rose-400">${fmtNum(e.amount)}</span>

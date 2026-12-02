@@ -340,7 +340,7 @@ function syncCashboxMore(listId, buttonId) {
     const expanded = !list.classList.contains('is-collapsed');
     button.classList.toggle('hidden', count <= CASHBOX_COLLAPSED_ROWS);
     button.setAttribute('aria-expanded', String(expanded));
-    button.textContent = expanded ? 'عرض أقل' : `عرض الكل (${count})`;
+    button.textContent = expanded ? 'عرض أقل' : `عرض الكل (${toArabicDigits(count)})`;
 }
 
 function toggleCashboxMore(listId, buttonId) {
