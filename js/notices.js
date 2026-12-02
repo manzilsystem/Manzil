@@ -196,7 +196,7 @@ function setWhatsAppLogResult(id, result) {
 /**
  * Asks "was it really sent?" in the app once the manager is back from WhatsApp.
  * "Later" or closing the box records nothing more: the log keeps "opened" and the reminder stays "not yet".
- * @param {{kind: string, ownerName?: string, apartment?: string}} entry
+ * @param {{kind: string, ownerName?: string, apartment?: string, label?: string}} entry
  * @param {(answer: 'confirmed' | 'failed') => void} onAnswer
  */
 function askWhatsAppSent(entry, onAnswer) {
@@ -216,7 +216,7 @@ function askWhatsAppSent(entry, onAnswer) {
         stack.className = 'fixed inset-x-0 bottom-4 z-[90] flex flex-col items-center gap-2 px-4 pointer-events-none';
         document.body.append(stack);
     }
-    const what = entry.kind === 'receipt' ? 'الإيصال' : 'التذكير';
+    const what = entry.label || (entry.kind === 'receipt' ? 'الإيصال' : entry.kind === 'report_decision' ? 'رسالة القرار' : 'التذكير');
     const who = [entry.ownerName, entry.apartment].filter(Boolean).join(' · ');
     const overlay = document.createElement('div');
     overlay.id = 'whatsappSentConfirm';
@@ -271,7 +271,7 @@ function askWhatsAppSent(entry, onAnswer) {
 
 /**
  * Opens WhatsApp, logs it as opened, and records the outcome only after the manager answers.
- * @param {{kind: 'receipt' | 'reminder', url: string, phone: string, residentId?: string, incomeId?: string, receiptRef?: string, apartment?: string, ownerName?: string, onResult?: (answer: 'confirmed' | 'failed') => void}} entry
+ * @param {{kind: 'receipt' | 'reminder' | 'report_decision', url: string, phone: string, residentId?: string, incomeId?: string, receiptRef?: string, apartment?: string, ownerName?: string, label?: string, log?: boolean, onResult?: (answer: 'confirmed' | 'failed') => void}} entry
  */
 /** The same message opened twice within a moment is a double tap, not a second message. */
 const WHATSAPP_REPEAT_WINDOW_MS = 2500;

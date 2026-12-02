@@ -35,6 +35,8 @@ let ownerReportsCache = [];
 let ownerReportsLinks = new Map();
 /** @type {Map<string, string[]>} reportId → income ids اتسجلت والربط لسه ما تمّش */
 const ownerReportsRecorded = new Map();
+/** البلاغ اللي فاتح عليه خانة سبب الرفض. */
+let ownerReportsRejecting = '';
 let ownerReportsBusy = false;
 /** @type {Promise<void> | null} */
 let ownerReportsLoading = null;
@@ -172,13 +174,18 @@ function ownerReportCardHtml(report) {
     const retry = pending && recorded.length
         ? `<button type="button" class="owner-report-btn owner-report-btn-retry" data-on="click" data-action="retryOwnerReportLink" data-args='${args}'>إعادة ربط الدفعة</button>`
         : '';
+    const rejecting = pending && ownerReportsRejecting === String(report.id);
     const actions = pending
-        ? `<div class="owner-report-actions">
+        ? (rejecting
+            ? ownerReportRejectFormHtml(args)
+            : `<div class="owner-report-actions">
                 <button type="button" class="owner-report-btn owner-report-btn-accept" data-on="click" data-action="acceptOwnerPaymentReport" data-args='${args}'>قبول وتسجيل الدفعة</button>
                 <button type="button" class="owner-report-btn owner-report-btn-reject" data-on="click" data-action="rejectOwnerPaymentReport" data-args='${args}'>رفض</button>
                 ${retry}
-            </div>`
-        : '';
+            </div>`)
+        : `<div class="owner-report-actions">
+                <button type="button" class="owner-report-btn owner-report-btn-notify" data-on="click" data-action="notifyOwnerOfReportDecision" data-args='${args}'>إبلاغ المالك بالنتيجة</button>
+            </div>`;
     return `<article class="owner-report-card" data-owner-report="${esc(String(report.id))}">
             <div class="owner-report-main">
                 <div class="owner-report-head">
@@ -195,6 +202,20 @@ function ownerReportCardHtml(report) {
             </div>
             ${actions}
         </article>`;
+}
+
+/** خانة سبب الرفض: اختيارية، وجوه الكارت بدل نافذة تأكيد عشان السبب يوصل للمالك. */
+function ownerReportRejectFormHtml(args) {
+    return `<div class="owner-report-reject">
+                <label class="owner-report-reject-field">
+                    <span>سبب الرفض (اختياري)</span>
+                    <input type="text" id="ownerReportReason" maxlength="200" placeholder="مثال: مفيش تحويل بالمبلغ ده" class="owner-report-reject-input" />
+                </label>
+                <div class="owner-report-actions">
+                    <button type="button" class="owner-report-btn owner-report-btn-reject" data-on="click" data-action="confirmOwnerReportReject" data-args='${args}'>تأكيد الرفض</button>
+                    <button type="button" class="owner-report-btn" data-on="click" data-action="cancelOwnerReportReject">إلغاء</button>
+                </div>
+            </div>`;
 }
 
 function renderOwnerReportsQueue() {
@@ -380,7 +401,8 @@ async function retryOwnerReportLink(reportId) {
 }
 
 /** رفض البلاغ: قرار بس، صفر أثر مالي. */
-async function rejectOwnerPaymentReport(reportId) {
+/** خطوة أولى للرفض: بتفتح خانة السبب جوه الكارت — مفيش نافذة ومفيش إرسال لسه. */
+function rejectOwnerPaymentReport(reportId) {
     if (!requireManager() || ownerReportsBusy) return;
     const report = ownerReportsCache.find(item => item.id === reportId);
     if (!report) { toast('البلاغ مش موجود؛ حدّث القائمة.', 'error'); return; }
@@ -389,22 +411,98 @@ async function rejectOwnerPaymentReport(reportId) {
         toast('مينفعش تحسم بلاغ أنت اللي أبلغت عنه.', 'error');
         return;
     }
-    if (!confirm(`رفض بلاغ دفعة ${fmtNum(report.amount)} ج.م (${ownerReportApartmentLabel(report)})؟\nمش هيتسجل أي مبلغ.`)) return;
+    ownerReportsRejecting = String(report.id);
+    renderOwnerReportsQueue();
+    const input = /** @type {HTMLInputElement | null} */ (document.getElementById('ownerReportReason'));
+    if (input && typeof input.focus === 'function') input.focus();
+}
+
+function cancelOwnerReportReject() {
+    if (!ownerReportsRejecting) return;
+    ownerReportsRejecting = '';
+    renderOwnerReportsQueue();
+}
+
+/** الرفض النهائي: قرار بس، صفر أثر مالي. السبب اختياري، ولو فاضي المالك بياخد رسالة محايدة. */
+async function confirmOwnerReportReject(reportId) {
+    if (!requireManager() || ownerReportsBusy) return;
+    const report = ownerReportsCache.find(item => item.id === reportId);
+    if (!report) { toast('البلاغ مش موجود؛ حدّث القائمة.', 'error'); return; }
+    if (String(report.status) !== 'pending') { toast('البلاغ اتحسم قبل كده.', 'error'); return; }
+    if (report.reported_by && report.reported_by === ownerReportsCurrentUserId()) {
+        toast('مينفعش تحسم بلاغ أنت اللي أبلغت عنه.', 'error');
+        return;
+    }
     if (typeof supabaseClient === 'undefined' || !supabaseClient) { toast('مفيش اتصال بالسيرفر.', 'error'); return; }
+    const reasonInput = /** @type {HTMLInputElement | null} */ (document.getElementById('ownerReportReason'));
+    const reason = String(reasonInput?.value || '').trim().slice(0, 200);
     ownerReportsBusy = true;
     ownerReportSetBusy(report.id, true);
     try {
         const { error } = await supabaseClient.rpc('reject_owner_payment_report', {
             p_report_id: report.id,
-            p_reason: null
+            p_reason: reason || null
         });
         if (error) { toast(ownerReportErrorMessage(error), 'error'); return; }
-        toast('تم رفض البلاغ', 'success');
+        ownerReportsRejecting = '';
+        toast(reason ? 'تم رفض البلاغ بالسبب' : 'تم رفض البلاغ', 'success');
         await refreshOwnerReportsQueue();
     } finally {
         ownerReportsBusy = false;
         ownerReportSetBusy(report.id, false);
     }
+}
+
+/** نص رسالة واتساب للمالك: القبول أو الرفض، والسبب لو المدير كتبه. */
+function ownerReportDecisionMessage(report) {
+    const resident = ownerReportResident(report);
+    const name = String(resident?.name || '').trim();
+    const apartment = String(resident?.apartmentNumber || '').trim();
+    const month = ownerReportMonthLabel(report);
+    const amount = fmtNumRaw(report?.amount) + ' ج.م';
+    const building = String(state.buildingName || '').trim();
+    const accepted = String(report?.status) === 'accepted';
+    const reason = String(report?.decision_reason || '').trim();
+    return [
+        'مرحبًا' + (name ? ' ' + name : '') + '،',
+        accepted
+            ? 'تم قبول بلاغ الدفعة' + (month ? ' عن ' + month : '') + ' بمبلغ ' + amount + '، واتسجلت في تحصيلات العمارة. شكرًا لالتزامكم.'
+            : 'بلاغ الدفعة' + (month ? ' عن ' + month : '') + ' بمبلغ ' + amount + ' مااتقبلش'
+                + (reason ? ': ' + reason : '') + '. برجاء التواصل مع إدارة العمارة.',
+        apartment ? 'شقة ' + apartment : '',
+        building
+    ].filter(Boolean).join('\n');
+}
+
+/**
+ * إبلاغ المالك بالنتيجة: نفس مسار واتساب المستخدم في الإيصالات والتذكيرات
+ * (`wa.me` + سجل whatsapp_message_log بند report_decision). مفيش إرسال من السيرفر.
+ */
+function notifyOwnerOfReportDecision(reportId) {
+    if (!requireManager()) return;
+    const report = ownerReportsCache.find(item => item.id === reportId);
+    if (!report) { toast('البلاغ مش موجود؛ حدّث القائمة.', 'error'); return; }
+    if (String(report.status) === 'pending') { toast('البلاغ لسه معلّق — احسمه الأول.', 'error'); return; }
+    const resident = ownerReportResident(report);
+    const phone = typeof cleanPhone === 'function'
+        ? cleanPhone(resident?.phone)
+        : String(resident?.phone || '').replace(/\D/g, '');
+    if (!phone || phone.length < 10) {
+        toast('مفيش رقم واتساب صحيح لصاحب الشقة. أضفه من بيانات الشقة الأول.', 'error');
+        return;
+    }
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(ownerReportDecisionMessage(report))}`;
+    const entry = {
+        kind: 'report_decision',
+        residentId: report.resident_id,
+        phone,
+        url,
+        label: 'رسالة القرار',
+        apartment: resident?.apartmentNumber ? 'شقة ' + resident.apartmentNumber : '',
+        ownerName: resident?.name || ''
+    };
+    if (typeof openWhatsAppWithLog === 'function') openWhatsAppWithLog(entry);
+    else window.open(url, '_blank', 'noopener,noreferrer');
 }
 
 /** إشعار «بلاغ دفعة من مالك» بيودّي على المتأخرات؛ الطابور بيتظلل عشان يبان. */

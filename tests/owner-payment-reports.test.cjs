@@ -221,3 +221,53 @@ test('the report marker leads the payment note so a long owner note cannot cut i
     assert.ok(short.startsWith('بلاغ a1b2c3d4'));
     assert.match(short, /تحويل بنكي/);
 });
+
+test('the reject step is an inline optional reason, and confirming sends it to the RPC', () => {
+    const { fn, run } = loadOwnerReports([{ id: 'r1', name: 'أحمد', apartmentNumber: '3' }]);
+    run("ownerReportsRejecting = 'a1b2c3d4-0000-0000-0000-000000000001'");
+    const form = fn('ownerReportCardHtml')(PENDING_REPORT);
+    assert.match(form, /id="ownerReportReason"/);
+    assert.match(form, /سبب الرفض \(اختياري\)/);
+    assert.match(form, /data-action="confirmOwnerReportReject"/);
+    assert.match(form, /data-action="cancelOwnerReportReject"/);
+    assert.doesNotMatch(form, /data-action="acceptOwnerPaymentReport"/);
+    assert.match(ownerReports, /p_reason: reason \|\| null/);
+    for (const action of ['confirmOwnerReportReject', 'cancelOwnerReportReject', 'notifyOwnerOfReportDecision']) {
+        assert.match(app, new RegExp(`'${action}',`), `${action} must be in DELEGATED_ACTIONS`);
+    }
+});
+
+test('a decided report offers the owner message, and it never goes through the server', () => {
+    const { fn } = loadOwnerReports([{ id: 'r1', name: 'أحمد', apartmentNumber: '3', phone: '201000000001' }]);
+    const card = fn('ownerReportCardHtml')({ ...PENDING_REPORT, status: 'rejected', decided_at: '2026-12-02T10:00:00.000Z' });
+    assert.match(card, /data-action="notifyOwnerOfReportDecision"/);
+    assert.match(card, /إبلاغ المالك بالنتيجة/);
+    assert.match(ownerReports, /kind: 'report_decision'/);
+    assert.match(ownerReports, /openWhatsAppWithLog\(entry\)/);
+    assert.match(ownerReports, /https:\/\/wa\.me\/\$\{phone\}\?text=/);
+    assert.doesNotMatch(ownerReports, /functions\.invoke|fetch\(/);
+});
+
+test('the decision message names the month and amount, and carries a reason only when there is one', () => {
+    const { fn } = loadOwnerReports([{ id: 'r1', name: 'أحمد', apartmentNumber: '3' }]);
+    const accepted = fn('ownerReportDecisionMessage')({ ...PENDING_REPORT, status: 'accepted' });
+    assert.match(accepted, /مرحبًا أحمد،/);
+    assert.match(accepted, /تم قبول بلاغ الدفعة عن نوفمبر 2026 بمبلغ 350 ج\.م/);
+    assert.match(accepted, /شقة 3/);
+
+    const rejectedNoReason = fn('ownerReportDecisionMessage')({ ...PENDING_REPORT, status: 'rejected' });
+    assert.match(rejectedNoReason, /مااتقبلش\. برجاء التواصل مع إدارة العمارة/);
+    assert.doesNotMatch(rejectedNoReason, /مااتقبلش:/);
+
+    const rejectedWithReason = fn('ownerReportDecisionMessage')({ ...PENDING_REPORT, status: 'rejected', decision_reason: 'مفيش تحويل' });
+    assert.match(rejectedWithReason, /مااتقبلش: مفيش تحويل\./);
+});
+
+test('the kind migration is additive and carries its rollback', () => {
+    const sql = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261202160000_whatsapp_report_decision_kind.sql'), 'utf8');
+    assert.match(sql, /drop constraint if exists whatsapp_message_log_kind_check/);
+    assert.match(sql, /check \(kind in \('receipt', 'reminder', 'report_decision'\)\)/);
+    assert.match(sql, /-- ROLLBACK/);
+    assert.match(sql, /delete from public\.whatsapp_message_log where kind = 'report_decision'/);
+    assert.doesNotMatch(sql, /add column|drop table|alter column/i);
+});
