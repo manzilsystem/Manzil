@@ -1584,7 +1584,19 @@ function applyPrintPaper(size) {
  * body class themselves; a print started from the browser menu never did, and the page came out
  * empty under the building title.
  */
-const PRINTABLE_REPORT_BLOCKS = ['landlordReportPrint', 'periodReportPrint', 'expensesReportPrint', 'adjustmentsReportPrint', 'residentStatementCard', 'ownerStatementsPrint'];
+const PRINTABLE_REPORT_BLOCKS = ['landlordReportPrint', 'periodReportCard', 'expensesReportCard', 'adjustmentsReportCard', 'residentStatementCard', 'ownerStatementsPanel'];
+
+/** Each generator owns the block it fills: the marker is set when that report is generated, so an
+ *  untouched preview on the screen never becomes the printed report. */
+const PRINTABLE_REPORT_TARGETS = {
+    generateLandlordReport: 'landlordReportPrint',
+    generatePeriodReport: 'periodReportCard',
+    generateExpensesReport: 'expensesReportCard',
+    generateAdjustmentsReport: 'adjustmentsReportCard',
+    generateResidentStatement: 'residentStatementCard',
+    printResidentStatement: 'residentStatementCard',
+    generateOwnerStatements: 'ownerStatementsPanel'
+};
 
 function markPrintableReport(blockId) {
     const block = document.getElementById(blockId);
@@ -1592,6 +1604,7 @@ function markPrintableReport(blockId) {
     PRINTABLE_REPORT_BLOCKS.forEach(id => document.getElementById(id)?.removeAttribute('data-print-target'));
     block.setAttribute('data-print-target', '');
     document.body.setAttribute('data-report-print', blockId);
+    tidyPrintDocument();
 }
 
 function clearPrintableReport() {
@@ -1599,34 +1612,45 @@ function clearPrintableReport() {
     document.body.removeAttribute('data-report-print');
 }
 
-/** A generated report is the one that changed; the newest one wins. */
-function watchGeneratedReports() {
-    if (typeof MutationObserver !== 'function' || typeof document === 'undefined') return;
-    const area = document.getElementById('printableArea');
-    if (!area) return;
-    const selector = PRINTABLE_REPORT_BLOCKS.map(id => '#' + id).join(',');
-    const observer = new MutationObserver(records => {
-        // The block that actually changed is the report that was just generated. Anything else on
-        // the screen (an untouched preview, a placeholder) must not become the printed report.
-        for (const record of records) {
-            const node = record.target && record.target.nodeType === 1 ? record.target : (record.target ? record.target.parentElement : null);
-            const block = node && node.closest ? node.closest(selector) : null;
-            if (!block) continue;
-            const text = String(block.innerText || '').trim();
-            if (text.length < 40 || text.startsWith('جارٍ')) continue;
-            markPrintableReport(block.id);
-            return;
-        }
+/**
+ * Paper shows what has content. Empty notes and blocks printed as rounded rectangles with nothing
+ * inside them, which reads as a rendering fault on a sheet the owner keeps.
+ */
+function tidyPrintDocument() {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return;
+    document.querySelectorAll('#printableArea .report-note, #printableArea .report-block, #printableArea .report-block-body').forEach(node => {
+        const el = /** @type {HTMLElement} */ (node);
+        if (String(el.innerText || '').trim()) el.removeAttribute('data-print-empty');
+        else el.setAttribute('data-print-empty', '');
     });
-    observer.observe(area, { childList: true, subtree: true, characterData: true });
+}
+
+/** Wrap each generator so the printed report follows whatever was generated last. */
+function installPrintableReportHooks() {
+    Object.keys(PRINTABLE_REPORT_TARGETS).forEach(name => {
+        const original = window[name];
+        if (typeof original !== 'function' || original.__printHooked) return;
+        const target = PRINTABLE_REPORT_TARGETS[name];
+        const wrapped = function (...args) {
+            const result = original.apply(this, args);
+            if (result && typeof result.then === 'function') return result.then(value => { markPrintableReport(target); return value; });
+            markPrintableReport(target);
+            return result;
+        };
+        wrapped.__printHooked = true;
+        window[name] = wrapped;
+    });
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    const startWatching = () => watchGeneratedReports();
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startWatching);
-    else startWatching();
+    const install = () => installPrintableReportHooks();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install);
+    else install();
+    if (typeof window.addEventListener === 'function') window.addEventListener('beforeprint', tidyPrintDocument);
+    window.tidyPrintDocument = tidyPrintDocument;
     window.markPrintableReport = markPrintableReport;
     window.clearPrintableReport = clearPrintableReport;
+    window.installPrintableReportHooks = installPrintableReportHooks;
 }
 
 function setPrintPaper(size) {
