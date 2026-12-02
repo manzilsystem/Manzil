@@ -340,7 +340,7 @@ function annualSummaryCsvRows(report) {
         money(report.totals.subscriptionCents), money(report.totals.priorCents), money(report.totals.paidCents),
         report.avgPct === null ? '' : String(report.avgPct),
         money(report.totals.expenseCents), money(report.totals.netCents), money(report.totals.outstandingCents)]);
-    return rows;
+    return exportRows(rows);
 }
 
 function exportAnnualSummaryCsv() {

@@ -578,7 +578,7 @@ function renderPayerBehaviorPdfHtmlBody(report) {
         const status = payerBehaviorStatusLabel(row);
         return [
             '<tr>',
-            statementPdfHeadCell(esc(row.label)),
+            statementPdfHeadCell(esc(pdfExportText(row.label))),
             statementPdfCell(fmtNum(row.judgedCount)),
             statementPdfCell(fmtNum(row.onTimeCount)),
             statementPdfCell(fmtNum(row.lateCount)),
@@ -880,7 +880,7 @@ function printExpenseVarianceReport() {
 
 function expenseVarianceCsvRows(report) {
     const money = cents => (cents / 100);
-    return [
+    return exportRows([
         ['تقرير انحراف المصروفات'],
         ['الشهر', typeof toLatinDigits === 'function' ? toLatinDigits(report.month) : report.month, 'المقارنة', 'متوسط نافذة ' + report.baselineMonths + ' شهر (' + reportWindowLabel(report.accountingWindow) + ')'],
         [],
@@ -897,7 +897,7 @@ function expenseVarianceCsvRows(report) {
         [],
         ['الإجمالي', '', money(report.totals.currentCents), money(report.totals.baselineAvgCents),
             money(report.totals.currentCents - report.totals.baselineAvgCents), '', '']
-    ];
+    ]);
 }
 
 function exportExpenseVarianceCsv() {
@@ -1249,7 +1249,7 @@ function printPaymentMethodsReport() {
 
 function paymentMethodsCsvRows(report) {
     const money = cents => (cents / 100);
-    return [
+    return exportRows([
         ['تقرير توزيع طرق الدفع'],
         ['من', report.fromLabel, 'إلى', report.toLabel],
         [],
@@ -1274,7 +1274,7 @@ function paymentMethodsCsvRows(report) {
             ['تطوير', money(report.breakdown.developmentCents)],
             ['أخرى', money(report.breakdown.otherCents)]
         ] : [])
-    ];
+    ]);
 }
 
 function exportPaymentMethodsCsv() {
@@ -1313,7 +1313,7 @@ function renderPaymentMethodsPdfHtmlBody(report) {
         statementPdfCell(fmtNum(row.pct) + '%'),
         '</tr>'
     ].join('')).join('');
-    return [
+    return exportRows([
         reportPdfDocumentOpen(),
         reportPdfHeader(['تقرير توزيع طرق الدفع'], [
             'الفترة ' + esc(report.fromLabel) + ' — ' + esc(report.toLabel),
@@ -1333,7 +1333,7 @@ function renderPaymentMethodsPdfHtmlBody(report) {
         )) : '',
         reportPdfFooter(generatedLabel),
         '</div>'
-    ].join('');
+    ]).join('');
 }
 
 async function exportPaymentMethodsPdf() {

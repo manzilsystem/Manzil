@@ -379,7 +379,7 @@ function collectionCurveCsvRows(report) {
     rows.push(['الإجمالي', money(report.totals.dueCents), '', '', '', '',
         report.totals.dueCents ? String(Math.min(100, Math.round((report.totals.paidCents / report.totals.dueCents) * 100))) : '',
         money(report.totals.outstandingCents)]);
-    return rows;
+    return exportRows(rows);
 }
 
 function exportCollectionCurveCsv() {

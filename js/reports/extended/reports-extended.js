@@ -511,7 +511,7 @@ function formatDateIso(value) {
 }
 
 function cashFlowCsvRows(report) {
-    return [
+    return exportRows([
         ['تقرير الخزنة الرئيسي'],
         ['الفترة', report.rangeLabel],
         ['الصندوق', report.cashAccountLabel],
@@ -538,7 +538,7 @@ function cashFlowCsvRows(report) {
         ['المصروف', (report.totals.expenseCents / 100).toFixed(2)],
         ['الصافي للفترة', (report.totals.netCents / 100).toFixed(2)],
         ...(report.balances || []).map(item => ['رصيد ' + item.label + ' الآن', (item.cents / 100).toFixed(2)])
-    ];
+    ]);
 }
 
 function exportCashFlowCsv() {
@@ -975,14 +975,14 @@ function renderApartmentsPdfHtmlBody(report) {
     const generatedLabel = formatDate(new Date().toISOString());
     const rows = report.rows.map(row => [
         '<tr>',
-        statementPdfHeadCell(esc(row.label)),
+        statementPdfHeadCell(esc(pdfExportText(row.label))),
         statementPdfCell(fmtMoney(row.dueCents / 100)),
         statementPdfCell(fmtMoney(row.paidCents / 100)),
         statementPdfCell(fmtMoney(row.remainingCents / 100)),
         statementPdfCell(row.rate === null ? '—' : fmtNum(row.rate) + '%'),
         '</tr>'
     ].join('')).join('');
-    return [
+    return exportRows([
         reportPdfDocumentOpen(),
         reportPdfHeader(['تقرير أداء الشقق'], [esc(report.rangeLabel)]),
         reportPdfSection('الملخص', reportPdfSummaryTable(apartmentsStatItems(report))),
@@ -993,7 +993,7 @@ function renderApartmentsPdfHtmlBody(report) {
         )),
         reportPdfFooter(generatedLabel),
         '</div>'
-    ].join('');
+    ]).join('');
 }
 
 async function exportApartmentsPdf() {
