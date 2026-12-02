@@ -28,10 +28,14 @@ test('the doorman can be dragged on phones and tablets and his spot is remembere
     const fab = page.locator('#assistantFab');
     await expect(fab).toBeVisible();
     const box = await fab.boundingBox();
-    // a tap still opens the chat (checked in assistant.spec.js); a drag only moves him
+    // a tap still opens the chat (checked in assistant.spec.js); a drag only moves him.
+    // Drag toward the middle of the screen: the doorman docks to one side (right on
+    // phones, left on tablets), so a fixed direction would clamp him against the edge.
+    const viewportWidth = (page.viewportSize() || { width: 600 }).width;
+    const horizontal = box.x + box.width / 2 > viewportWidth / 2 ? -300 : 300;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2 - 300, box.y + box.height / 2 - 220, { steps: 8 });
+    await page.mouse.move(box.x + box.width / 2 + horizontal, box.y + box.height / 2 - 220, { steps: 8 });
     await page.mouse.up();
     const moved = await fab.boundingBox();
     expect(Math.abs(moved.x - box.x)).toBeGreaterThan(80);
