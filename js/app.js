@@ -373,6 +373,7 @@ const DELEGATED_ACTIONS = new Set([
     'openNoticeModal',
     'openOwnerNotificationsFromBell',
     'openResidentIncomeFromProfile',
+    'setApartmentFileTab',
     'openResidentModal',
     'openResidentProfile',
     'openResidentStatementFromProfile',

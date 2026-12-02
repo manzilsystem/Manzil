@@ -1093,6 +1093,8 @@ test('resident profile opens the statement for the same resident', async ({ page
     await page.evaluate(() => openResidentProfile('r1'));
     await expect(page.locator('#residentProfileModal')).toBeVisible();
 
+    // «كشف حساب» lives on the file's «الحساب» tab.
+    await page.locator('#residentProfileModal').getByRole('tab', { name: 'الحساب' }).click();
     await page.locator('#residentProfileModal').getByRole('button', { name: /كشف حساب/ }).click();
     await expect(page.locator('#tab-reports')).toBeVisible();
     await expect(page.locator('#statementResidentSelect')).toHaveValue('r1');
