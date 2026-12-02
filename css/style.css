@@ -6865,3 +6865,41 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     html[data-print-paper="A4"] #printableArea .statement-table thead { display: table-header-group; }
     html[data-print-paper="A4"] #printableArea .sheet-table tr { break-inside: avoid; page-break-inside: avoid; }
 }
+
+/* Paper economy on A5 only.
+   The same report that fills 13 sheets on A4 takes 30 on A5, and four of those sheets carried almost
+   nothing: the last one was empty on cashflow, paymentBehavior, expenseVariance and paymentMethods.
+   Two causes, both measured on a fixture that prints all seven reports:
+   1. The screen's cell padding plus a 1.5 leading made every row 30px on a 594pt sheet, so the same
+      tables spilled onto sheets that held a handful of rows. Shorter rows and tighter gaps bring the
+      seven reports from 30 sheets to 21 without a single sheet that holds only a title.
+   2. The whitespace after the last block — its bottom margin, the container's bottom padding and the
+      flow's ::after — crossed the sheet edge and produced one more sheet with nothing to draw on it.
+      Dropping that trailing space takes 21 sheets to 19, and the extracted text of every report stays
+      identical character for character.
+   A4 is untouched: every rule here matches html[data-print-paper="A5"] only. */
+@media print {
+    html[data-print-paper="A5"] #tab-reports { display: block !important; margin-bottom: 0 !important; }
+    html[data-print-paper="A5"] #printableArea .sheet-table th,
+    html[data-print-paper="A5"] #printableArea .sheet-table td { padding: 1.6px var(--space-30); line-height: var(--leading-135); }
+    html[data-print-paper="A5"] #printableArea .report-preview-flow { gap: 4mm; }
+    /* A block taller than the sheet cannot avoid a break anyway; blocks flow, cards stay whole. */
+    html[data-print-paper="A5"] #printableArea .report-block,
+    html[data-print-paper="A5"] #printableArea .report-preview-flow > .report-block,
+    html[data-print-paper="A5"] #printableArea .report-table-wrap { break-inside: auto; page-break-inside: auto; max-height: none !important; }
+    html[data-print-paper="A5"] #printableArea .report-stats,
+    html[data-print-paper="A5"] #printableArea .report-chart,
+    html[data-print-paper="A5"] #printableArea .report-answer { break-inside: avoid; page-break-inside: avoid; }
+    html[data-print-paper="A5"] #printableArea .sheet-table thead,
+    html[data-print-paper="A5"] #printableArea .statement-table thead { display: table-header-group; }
+    html[data-print-paper="A5"] #printableArea .sheet-table tr { break-inside: avoid; page-break-inside: avoid; }
+    html[data-print-paper="A5"] #tab-reports > [data-print-target] { margin: 0 !important; padding: 0 !important; border: 0 !important; }
+    html[data-print-paper="A5"] #printableArea .report-preview,
+    html[data-print-paper="A5"] #printableArea .report-preview-flow { margin: 0 !important; padding: 0 !important; }
+    /* The trailing whitespace is what crossed the sheet edge and made the blank sheet. */
+    html[data-print-paper="A5"] #printableArea,
+    html[data-print-paper="A5"] #printableArea .report-preview,
+    html[data-print-paper="A5"] #printableArea .report-preview-flow { padding-bottom: 0 !important; margin-bottom: 0 !important; }
+    html[data-print-paper="A5"] #printableArea .report-preview-flow > *:last-child { margin-bottom: 0 !important; }
+    html[data-print-paper="A5"] #printableArea .report-preview-flow::after { display: none !important; content: none !important; }
+}
