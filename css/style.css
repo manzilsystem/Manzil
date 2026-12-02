@@ -222,6 +222,13 @@
     --print-ink: #111827;
     --print-line: #cbd5e1;
     --print-muted: #475569;
+    /* Two ink levels for paper: primary and secondary. Screen tokens (muted, slate-400) turn
+       white in the dark theme, which printed as white on light blue. */
+    --c-print-text-1: var(--print-ink);
+    --c-print-text-2: var(--print-muted);
+    --print-danger: #9f1239;
+    --print-warning: #92400e;
+    --print-info: #075985;
     --print-success: #047857;
     --print-danger: #be123c;
     --print-info: #4338ca;
@@ -1377,6 +1384,26 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     #printableArea .report-template-fold { display: none !important; }
     /* The preview card's own frame painted an empty rounded box where the page broke. */
     #printableArea .report-preview { border: 0 !important; border-radius: var(--radius-none) !important; background: var(--print-bg) !important; padding: var(--space-none) !important; }
+    /* Secondary text inside a printed report uses the print ink, never a screen token. */
+    #printableArea .report-answer-label, #printableArea .report-answer-detail,
+    #printableArea .report-stat-label, #printableArea .report-note, #printableArea .report-note p,
+    #printableArea .report-list-meta, #printableArea .report-block-title, #printableArea .report-block-count,
+    #printableArea .report-preview-meta, #printableArea .report-hint, #printableArea .sheet-muted,
+    #printableArea .report-chart-summary { color: var(--c-print-text-2) !important; }
+    #printableArea .report-answer-detail b, #printableArea .report-answer-value, #printableArea .report-stat-value { color: var(--c-print-text-1) !important; }
+    #printableArea .report-answer-item.tone-emerald .report-answer-value { color: var(--print-success) !important; }
+    /* The totals row: white-on-light-blue was invisible on paper. */
+    /* Money colours on paper: the screen's 400-level tints are for a dark card, not white paper. */
+    #printableArea .sheet-positive, #printableArea .sheet-emerald, #printableArea .text-emerald-400, #printableArea .text-emerald-500 { color: var(--print-success) !important; }
+    #printableArea .sheet-negative, #printableArea .sheet-rose, #printableArea .text-rose-400, #printableArea .text-rose-500 { color: var(--print-danger) !important; }
+    #printableArea .sheet-amber, #printableArea .text-amber-400, #printableArea .text-amber-500 { color: var(--print-warning) !important; }
+    #printableArea .sheet-sky, #printableArea .text-sky-400, #printableArea .text-sky-500 { color: var(--print-info) !important; }
+    #printableArea .sheet-table tfoot td, #printableArea .statement-table tfoot td { background: var(--print-bg) !important; color: var(--c-print-text-1) !important; }
+    #printableArea .sheet-table tfoot td:first-child, #printableArea .statement-table tfoot td:first-child { color: var(--c-print-text-2) !important; }
+    /* A stat card grows with its content: the "منها اشتراكات وتسويات" line sat on the border. */
+    #printableArea .report-answer, #printableArea .report-stats { align-items: stretch; }
+    #printableArea .report-answer-item, #printableArea .report-stat { height: auto !important; min-height: 0 !important; overflow: visible !important; break-inside: avoid; padding-bottom: var(--space-85) !important; }
+    #printableArea .report-answer-detail { display: block; white-space: normal; overflow-wrap: anywhere; }
     #printableArea .sheet-table thead { display: table-header-group; }
     #printableArea .sheet-table tr { break-inside: avoid; page-break-inside: avoid; }
     /* No wasted strip of paper above the title. */
