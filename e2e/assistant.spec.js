@@ -220,7 +220,8 @@ test('compound colloquial manager questions return ordered sections without extr
 
     await expect(botMessages.last()).toContainText('إجابة مجمعة');
     await expect(botMessages.last()).toContainText('إجمالي المصروفات');
-    await expect(botMessages.last()).toContainText('إجمالي المتأخرات');
+    await expect(botMessages.last()).toContainText('لسه ما دفعوش');
+    await expect(botMessages.last()).toContainText('المتأخرات المتراكمة');
     await expect(botMessages.last()).toContainText('الخزنة الرئيسية');
     await expect(botMessages.last()).toContainText('سؤال متابعة طبيعي');
 });
