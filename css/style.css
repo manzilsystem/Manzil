@@ -1402,8 +1402,10 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     #printableArea .sheet-table tfoot td:first-child, #printableArea .statement-table tfoot td:first-child { color: var(--c-print-text-2) !important; }
     /* A stat card grows with its content: the "منها اشتراكات وتسويات" line sat on the border. */
     #printableArea .report-answer, #printableArea .report-stats { align-items: stretch; }
-    #printableArea .report-answer-item, #printableArea .report-stat { height: auto !important; min-height: 0 !important; overflow: visible !important; break-inside: avoid; padding-bottom: var(--space-85) !important; }
+    #printableArea .report-answer-item, #printableArea .report-stat { height: auto !important; min-height: 0 !important; overflow: visible !important; break-inside: avoid; padding-bottom: var(--space-80) !important; }
     #printableArea .report-answer-detail { display: block; white-space: normal; overflow-wrap: anywhere; }
+    /* The amount never splits from its label: the words wrap, the number stays whole. */
+    #printableArea .report-answer-detail-value { white-space: nowrap; }
     #printableArea .sheet-table thead { display: table-header-group; }
     #printableArea .sheet-table tr { break-inside: avoid; page-break-inside: avoid; }
     /* No wasted strip of paper above the title. */

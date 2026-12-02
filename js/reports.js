@@ -1055,7 +1055,7 @@ function renderReportAnswer(items, more = []) {
     const tiles = list.map(item => '<div class="report-answer-item' + (item.tone ? ' tone-' + esc(item.tone) : '') + '">' +
         '<span class="report-answer-label">' + esc(item.label) + '</span>' +
         '<strong class="report-answer-value">' + valueOf(item) + '</strong>' +
-        (item.detail ? '<small class="report-answer-detail">' + esc(item.detail.label) + ' <b>' + valueOf(item.detail) + '</b></small>' : '') +
+        (item.detail ? '<small class="report-answer-detail">' + esc(item.detail.label) + ' <b class="report-answer-detail-value">' + valueOf(item.detail) + '</b></small>' : '') +
         '</div>').join('');
     const line = extra.length
         ? '<p class="report-answer-more">' + extra.map(item => '<span>' + esc(item.label) + ' <b>' + valueOf(item) + '</b></span>').join('') + '</p>'
