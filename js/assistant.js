@@ -2880,7 +2880,7 @@ function buildAssistantMorningBriefAnswer(now = appNow()) {
     const cash = getAssistantCashSnapshot();
     const arrears = getAssistantArrearsSnapshot(now);
     const lateWithPhone = arrears.residents.filter(item => String(item.resident?.phone || '').replace(/\D/g, '')).length;
-    const name = String(state.managerName || '').trim();
+    const name = assistantManagerName();
     const greeting = assistantTimeGreeting(now);
     let html = `<p class="assistant-answer-subtitle"><span class="assistant-brief-greeting">${assistantEscape(name ? greeting + ' ' + assistantGreetingNameRaw(name) : greeting)}</span> · ${assistantEscape(monthLabel)}</p>`;
     html += assistantRow('محصّل من المستحق هذا الشهر', `${assistantMoney(summary.paidDueTotal)} من ${assistantMoney(summary.dueTotal)}${summary.paidPriorBalanceTotal > 0 ? ` · منه ${assistantMoney(summary.paidPriorBalanceTotal)} تسوية رصيد سابق` : ''}`, summary.unpaidUnits > 0 ? 'warn' : 'good');
@@ -3603,7 +3603,7 @@ function buildAssistantBuildingAnswer() {
     const residents = Array.isArray(state.residents) ? state.residents : [];
     let html = '';
     html += assistantRow('العمارة', String(state.buildingName || 'بدون اسم'));
-    html += assistantRow('مدير المبنى', String(state.managerName || 'غير مسجل'));
+    html += assistantRow('مدير المبنى', assistantManagerName() || 'غير مسجل');
     // Registered apartments are not the building capacity: say which number this is.
     const capacity = (Number(state.floorCount) || 0) * (Number(state.apartmentsPerFloor) || 0);
     html += assistantRow('شقق مسجلة في التطبيق', capacity > residents.length
@@ -4112,8 +4112,15 @@ function buildAssistantNoticesAnswer() {
     return { id: 'notices', title: 'إعلانات المبنى', html };
 }
 
-function buildAssistantManagerContactAnswer() {
+/** اسم المدير المخزَّن بدون الاسمين الافتراضيين («مدير النظام» / «مدير العمارة»): فاضي لو ما فيش اسم حقيقي. */
+function assistantManagerName() {
     const name = String(state.managerName || '').trim();
+    if (typeof storableManagerName === 'function') return storableManagerName(name);
+    return name === 'مدير النظام' || name === 'مدير العمارة' ? '' : name;
+}
+
+function buildAssistantManagerContactAnswer() {
+    const name = assistantManagerName();
     const phone = String(state.managerPhone || '').trim();
     let html = '';
     html += assistantRow('مدير العمارة', name || 'غير مسجل');
