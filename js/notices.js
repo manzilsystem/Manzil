@@ -49,12 +49,14 @@ function shareNoticeToWhatsApp() {
     if (!state.notices.length) { toast('لا يوجد إعلان','error'); return; }
     const n = state.notices[state.notices.length - 1];
     const text = `📢 ${state.buildingName || 'العمارة'}\n\n${n.text}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    shareTextToWhatsApp(text);
 }
 
-/** Opens WhatsApp with the text ready; the manager chooses the chat and presses send. */
+/** Opens WhatsApp with the text ready; the manager chooses the chat and presses send.
+    بث من غير رقم، فالمفتاح هو النص نفسه: ضغطتين على نفس الإعلان مش بيفتحوا تابين. */
 function shareTextToWhatsApp(text) {
-    window.open(`https://wa.me/?text=${encodeURIComponent(String(text || ''))}`, '_blank', 'noopener,noreferrer');
+    const url = `https://wa.me/?text=${encodeURIComponent(String(text || ''))}`;
+    openWhatsAppWithLog({ kind: 'share', phone: '', url, label: 'الإعلان' });
 }
 
 function copyNoticeToClipboard() {
@@ -289,7 +291,7 @@ function openWhatsAppWithLog(entry) {
         setWhatsAppLogResult(id, answer);
         if (typeof entry.onResult === 'function') entry.onResult(answer);
         if (typeof toast === 'function') {
-            const label = entry.kind === 'receipt' ? 'الإيصال' : 'التذكير';
+            const label = entry.label || (entry.kind === 'receipt' ? 'الإيصال' : 'التذكير');
             if (answer === 'confirmed') toast('اتسجّل إن ' + label + ' اتبعت.', 'success');
             else toast('ما اتسجلش إن ' + label + ' اتبعت. تقدر تفتح واتساب تاني.', 'info');
         }
