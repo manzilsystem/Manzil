@@ -6881,7 +6881,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 @media print {
     html[data-print-paper="A5"] #tab-reports { display: block !important; margin-bottom: var(--space-none) !important; }
     html[data-print-paper="A5"] #printableArea .sheet-table th,
-    html[data-print-paper="A5"] #printableArea .sheet-table td { padding: 1.6px var(--space-30); line-height: var(--leading-135); }
+    html[data-print-paper="A5"] #printableArea .sheet-table td { padding: 1.6px var(--space-30); line-height: var(--leading-120); }
     html[data-print-paper="A5"] #printableArea .report-preview-flow { gap: 4mm; }
     /* A block taller than the sheet cannot avoid a break anyway; blocks flow, cards stay whole. */
     html[data-print-paper="A5"] #printableArea .report-block,
@@ -6902,6 +6902,12 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     html[data-print-paper="A5"] #printableArea .report-preview-flow { padding-bottom: var(--space-none) !important; margin-bottom: var(--space-none) !important; }
     html[data-print-paper="A5"] #printableArea .report-preview-flow > *:last-child { margin-bottom: var(--space-none) !important; }
     html[data-print-paper="A5"] #printableArea .report-preview-flow::after { display: none !important; content: none !important; }
+    /* The account note belongs to the report above it: it may not open a sheet on its own. */
+    html[data-print-paper="A5"] #printableArea .report-note-fold,
+    html[data-print-paper="A5"] #printableArea .report-note-fold > .report-note {
+        break-before: avoid; page-break-before: avoid;
+        break-inside: avoid; page-break-inside: avoid;
+    }
     /* Nothing trailing the last text may cross the sheet edge: a stray fragment prints as a blank sheet. */
     html[data-print-paper="A5"] #printableArea .report-preview-flow > *:last-child,
     html[data-print-paper="A5"] #printableArea .report-preview-flow > *:last-child > *:last-child,
