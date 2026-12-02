@@ -273,3 +273,30 @@ test('cashbox monthly summary separates collections, spending and internal trans
     });
     expect(developmentNet).toBe(14000);
 });
+
+test('editing one row of a distributed payment says the change applies to every row', async ({ page }) => {
+    await seedManagerSession(page);
+    const current = await page.evaluate(() => getCurrentMonth());
+    await page.evaluate(month => {
+        const date = new Date().toISOString();
+        const note = n => `دفعة موزعة AB12CD (${n}/2)`;
+        state.income = [
+            { id: 'i1', residentId: 'r1', amount: 60, month, paymentMethod: 'cash', cashAccountCode: 'main', date, notes: note(1) },
+            { id: 'i2', residentId: 'r1', amount: 40, month, paymentMethod: 'cash', cashAccountCode: 'main', date, notes: note(2) },
+            { id: 'i3', residentId: 'r1', amount: 20, month, paymentMethod: 'cash', cashAccountCode: 'main', date: '2020-01-01T00:00:00.000Z', notes: '' }
+        ];
+        syncCashboxBalancesAfterSnapshot();
+        renderAll();
+    }, current);
+
+    const notice = page.locator('#incomeEditBatchNotice');
+    await page.evaluate(() => openIncomeEditModal('i1'));
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText('كل بنود الدفعة');
+    await expect(notice).toContainText('٢');
+    await page.evaluate(() => closeModal('incomeEditModal'));
+
+    // A single payment has no such notice.
+    await page.evaluate(() => openIncomeEditModal('i3'));
+    await expect(notice).toBeHidden();
+});

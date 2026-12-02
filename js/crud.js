@@ -3348,6 +3348,17 @@ function openIncomeEditModal(id) {
             cashAccountSelect.setAttribute('aria-disabled', 'true');
         }
     }
+    // Method and cashbox are saved on every row of a distributed payment, so say so before the manager edits one row.
+    const batchNotice = document.getElementById('incomeEditBatchNotice');
+    if (batchNotice) {
+        const batchSize = distributionNote ? getIncomeBatchPayments(payment).length : 1;
+        batchNotice.textContent = batchSize > 1
+            ? (mixedBatch
+                ? `هذا البند ضمن دفعة من ${toArabicDigits(batchSize)} بنود؛ تغيير طريقة الدفع يُطبَّق على كل بنود الدفعة، والصندوق ثابت لكل بند.`
+                : `هذا البند ضمن دفعة موزعة على ${toArabicDigits(batchSize)} بنود؛ تغيير الصندوق أو طريقة الدفع يُطبَّق على كل بنود الدفعة.`)
+            : '';
+        batchNotice.classList.toggle('hidden', batchSize <= 1);
+    }
     /** @type {any} */ (document.getElementById('incomeEditNotes')).value = distributionNote ? (distributionNote[2] || '') : (payment.notes || '');
     openModal('incomeEditModal');
 }
