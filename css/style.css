@@ -392,6 +392,12 @@
     --space-600: 6rem;
 }
 
+/* Header icon row: every action icon uses the same ink as its neighbours;
+   the theme toggle's glyph (sun/moon) carries the state, not a stray tint.
+   Beats the utility classes (text-amber-400 / text-indigo-300) set by
+   updateQuickThemeButton without touching them. */
+header .quick-theme-btn i[class] { color: inherit; }
+
 /* Per-theme token values are defined once in the canonical block for each theme
    in the "Settings workspace and theme system" section further below. The
    duplicate dark/light/emerald blocks that previously sat here were fully
@@ -1176,7 +1182,11 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     /* Many header buttons (notifications, requests, theme, settings, exit): the brand keeps a floor width and the button row drops to its own line instead of overflowing the screen */
     header .container { flex-wrap: wrap; row-gap: var(--space-50); }
     header .container > div:first-child { min-width: 0; flex: 1 1 9rem; }
-    header .container > div:last-child { flex: 0 0 auto; margin-inline-start: auto; }
+    /* The wrapped icon row reads as a strip belonging to the header card:
+       full width, hairline separator, evenly spread comfortable targets */
+    header .container > div:last-child { flex: 1 1 100%; margin-inline-start: var(--space-none); border-top: 1px solid var(--border-color); padding-top: var(--space-50); gap: var(--space-50); }
+    header .container > div:last-child > * { flex: 1 1 0; }
+    header .container > div:last-child > * > button, header .container > div:last-child > button { width: 100%; }
     nav[aria-label="التنقل الرئيسي"] {
         padding-top: var(--space-65);
         padding-bottom: calc(var(--space-75) + env(safe-area-inset-bottom));
