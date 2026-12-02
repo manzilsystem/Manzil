@@ -12,13 +12,21 @@ const blocks = (source, selector) => [
 
 test(':root defines the canonical --focus-ring token exactly once', () => {
     const rootBlock = blocks(css, ':root')[0][1];
-    assert.match(rootBlock, /--focus-ring\s*:\s*#818cf8\s*;/, ':root must define --focus-ring as dark-theme indigo');
+    assert.match(rootBlock, /--focus-ring\s*:\s*#9DBBFF\s*;/, ':root must define --focus-ring as the lightened brand blue');
     assert.equal([...css.matchAll(/--focus-ring\s*:/g)].length, 2, 'only :root and the light theme may set --focus-ring');
 });
 
 test('the light theme remaps --focus-ring for light surfaces', () => {
     const lightBlock = blocks(css, '\\[data-theme="light"\\]')[0][1];
-    assert.match(lightBlock, /--focus-ring\s*:\s*#4338ca\s*;/);
+    assert.match(lightBlock, /--focus-ring\s*:\s*#0B3FB8\s*;/);
+});
+
+test('the focus ring sits off the element so it never lands on a filled primary button', () => {
+    const rules = blocks(css, 'button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible');
+    const offset = rules[0][1].match(/outline-offset\s*:\s*(-?\d+)px/);
+    assert.ok(offset, 'the rule must pin an explicit outline-offset');
+    assert.ok(Number(offset[1]) >= 2,
+        'the ring needs at least 2px of page surface between it and the element, otherwise a brand-coloured ring on a brand-coloured button disappears');
 });
 
 test('the shared focus-visible outline consumes the token, not the accent mix', () => {
@@ -28,12 +36,12 @@ test('the shared focus-visible outline consumes the token, not the accent mix', 
     assert.ok(!/accent-color/.test(rules[0][1]), 'focus ring must not come from the per-theme indigo accent');
 });
 
-test('the shared focus-visible ring stays inside the element border box', () => {
+test('the ring keeps its distance from the label above a field', () => {
     const rules = blocks(css, 'button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible');
     const offset = rules[0][1].match(/outline-offset\s*:\s*(-?\d+)px/);
     assert.ok(offset, 'the rule must pin an explicit outline-offset');
-    assert.ok(Number(offset[1]) <= 0,
-        'outline-offset must be <= 0 so the ring hugs the field instead of overlapping the label above it');
+    assert.ok(Number(offset[1]) <= 3,
+        'a ring pushed further than 3px starts overlapping the label above the field');
 });
 
 test('label captions render as blocks so the space-y gap actually separates them from fields', () => {
@@ -49,7 +57,7 @@ test('text fields tint the caret with the focus ring token', () => {
 });
 
 
-test('dark and light focus-ring tokens maintain at least 3:1 contrast on input surfaces', () => {
+test('dark and light focus-ring tokens maintain at least 3:1 contrast on the page surface', () => {
     const luminance = hex => {
         const channels = hex.match(/[a-f0-9]{2}/gi).map(value => parseInt(value, 16) / 255);
         const linear = channels.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
@@ -59,8 +67,8 @@ test('dark and light focus-ring tokens maintain at least 3:1 contrast on input s
         const values = [luminance(a), luminance(b)].sort((x, y) => y - x);
         return (values[0] + 0.05) / (values[1] + 0.05);
     };
-    assert.ok(contrast('#818cf8', '#0d1527') >= 3, 'dark ring must contrast with dark input surface');
-    assert.ok(contrast('#4338ca', '#f7f9fd') >= 3, 'light ring must contrast with light input surface');
+    assert.ok(contrast('#9DBBFF', '#0b1020') >= 3, 'dark ring must contrast with the dark page surface');
+    assert.ok(contrast('#0B3FB8', '#F4F2ED') >= 3, 'light ring must contrast with the light page surface');
 });
 
 test('the global focus-visible selector includes input, select, textarea, and button', () => {
