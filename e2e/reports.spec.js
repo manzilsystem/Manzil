@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell, openReportFilters, trackDownloadNames, lastDownloadName } = require('./helpers');
+const { loadShell, openReportFilters, trackDownloadNames, lastDownloadName, clickExportButton } = require('./helpers');
 
 async function openReports(page) {
     await loadShell(page);
@@ -811,7 +811,7 @@ test('period report CSV downloads the range with a totals row', async ({ page })
     await previewPeriod(page, 'يناير 2024', 'فبراير 2024');
 
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#periodReportExportBtn').click();
+    await clickExportButton(page, 'periodReportExportBtn');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('manzil_period_2024-01_2024-02.csv');
 
@@ -842,7 +842,7 @@ test('period channel split matches between preview and csv', async ({ page }) =>
     await expect(rows.nth(1)).toContainText('٩٪');
 
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#periodReportExportBtn').click();
+    await clickExportButton(page, 'periodReportExportBtn');
     const download = await downloadPromise;
     const stream = await download.createReadStream();
     const chunks = [];
@@ -906,7 +906,7 @@ test('CSV export downloads only the previewed month', async ({ page }) => {
     await previewMonth(page, 'يناير 2024');
 
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#reportExportBtn').click();
+    await clickExportButton(page, 'reportExportBtn');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('manzil_report_2024-01.csv');
 
@@ -984,7 +984,7 @@ test('resident statement CSV downloads a single-resident ledger', async ({ page 
     await previewStatement(page);
 
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#statementCsvBtn').click();
+    await clickExportButton(page, 'statementCsvBtn');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/^manzil_statement_3_\d{4}-\d{2}\.csv$/);
 
@@ -1051,7 +1051,7 @@ test('unit report PDF downloads a per-unit file from a fresh preview', async ({ 
     });
 
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#unitReportPdfBtn').click();
+    await clickExportButton(page, 'unitReportPdfBtn');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/^manzil_unit_3_\d{4}-\d{2}\.pdf$/);
     // One footer image (building name + page number) per page.
@@ -1083,7 +1083,7 @@ test('unit report image export saves one PNG per page and sits beside the PDF bu
     });
 
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#unitReportPdfBtnImage').click();
+    await clickExportButton(page, 'unitReportPdfBtnImage');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/^manzil_unit_3_\d{4}-\d{2}_A[45](_p\d+)?\.png$/);
 });
@@ -1126,7 +1126,7 @@ test('landlord purpose filter scopes collections and replaces dues with purpose 
     await expect(page.locator('#reportExportBtn')).toBeEnabled();
 
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#reportExportBtn').click();
+    await clickExportButton(page, 'reportExportBtn');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('manzil_report_2024-01_development.csv');
     const stream = await download.createReadStream();
@@ -1176,7 +1176,7 @@ test('landlord fund filter scopes movements and expenses and hides building-wide
     await expect(page.locator('#reportExportBtn')).toBeEnabled();
 
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#reportExportBtn').click();
+    await clickExportButton(page, 'reportExportBtn');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('manzil_report_2024-01_development.csv');
     const stream = await download.createReadStream();
@@ -1223,7 +1223,7 @@ test('landlord payment method filter scopes collections and hides building-wide 
     await expect(page.locator('#reportExportBtn')).toBeEnabled();
 
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#reportExportBtn').click();
+    await clickExportButton(page, 'reportExportBtn');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('manzil_report_2024-01_pay_wallet.csv');
     const stream = await download.createReadStream();
@@ -1270,7 +1270,7 @@ test('period purpose filter switches to purpose columns and scopes its csv', asy
     await expect(page.locator('#periodReportExportBtn')).toBeEnabled();
 
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#periodReportExportBtn').click();
+    await clickExportButton(page, 'periodReportExportBtn');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('manzil_period_2024-01_2024-02_development.csv');
     const stream = await download.createReadStream();
@@ -1317,7 +1317,7 @@ test('period fund filter scopes income and expenses and exports fund columns', a
     await expect(page.locator('#periodReportExportBtn')).toBeEnabled();
 
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#periodReportExportBtn').click();
+    await clickExportButton(page, 'periodReportExportBtn');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('manzil_period_2024-01_2024-02_development.csv');
     const stream = await download.createReadStream();
@@ -1367,7 +1367,7 @@ test('expenses report scopes by period, fund and category and exports csv', asyn
 
     await trackDownloadNames(page);
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#expensesReportExportBtn').click();
+    await clickExportButton(page, 'expensesReportExportBtn');
     const download = await downloadPromise;
     expect(await lastDownloadName(page)).toBe('manzil_expenses_2024-01_2024-02_development_تطوير.csv');
     expect(download.suggestedFilename()).toBeTruthy();
@@ -1429,7 +1429,7 @@ test('adjustments report scopes the period to one apartment and exports csv', as
     await expectKpi(preview, 'إجمالي الإعفاءات والتخفيضات', '40 ج.م');
 
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#adjustmentsReportExportBtn').click();
+    await clickExportButton(page, 'adjustmentsReportExportBtn');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('manzil_adjustments_2024-01_2024-02_apt_3.csv');
     const stream = await download.createReadStream();
@@ -1472,7 +1472,7 @@ test('statement purpose filter scopes movements and hides the dues ledger', asyn
     await expect(page.locator('#unitReportPdfBtn')).toBeEnabled();
 
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#statementCsvBtn').click();
+    await clickExportButton(page, 'statementCsvBtn');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/^manzil_statement_3_\d{4}-\d{2}_development\.csv$/);
     const stream = await download.createReadStream();
@@ -1540,7 +1540,7 @@ test('landlord apartment filter scopes the month to one flat and exports it', as
     await expect(page.locator('#reportExportBtn')).toBeEnabled();
 
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#reportExportBtn').click();
+    await clickExportButton(page, 'reportExportBtn');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('manzil_report_2024-01_apt_10.csv');
     const stream = await download.createReadStream();
@@ -1592,7 +1592,7 @@ test('period apartment filter scopes months, dues and csv to one flat', async ({
     await expect(page.locator('#periodReportExportBtn')).toBeEnabled();
 
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#periodReportExportBtn').click();
+    await clickExportButton(page, 'periodReportExportBtn');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('manzil_period_2024-01_2024-02_apt_10.csv');
     const stream = await download.createReadStream();
@@ -1768,7 +1768,7 @@ test('clear landlord preview: question, three answers, collapsible details that 
     await expect(toggle).toBeHidden();
     await page.emulateMedia({ media: 'screen' });
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#reportExportBtn').click();
+    await clickExportButton(page, 'reportExportBtn');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('manzil_report_2024-01.csv');
 });
@@ -1801,7 +1801,7 @@ test('period preview sections can be navigated and collapsed without hiding them
     await page.emulateMedia({ media: 'screen' });
 
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#periodReportExportBtn').click();
+    await clickExportButton(page, 'periodReportExportBtn');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toContain('.csv');
 });
@@ -1833,7 +1833,7 @@ test('cash flow report previews months and exports csv', async ({ page }) => {
     await expect(page.locator('#cashFlowPrintBtn')).toBeEnabled();
 
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#cashFlowExportBtn').click();
+    await clickExportButton(page, 'cashFlowExportBtn');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('manzil_cashflow_2024-01_2024-02.csv');
     const stream = await download.createReadStream();
@@ -1883,7 +1883,7 @@ test('apartment performance previews dues, applies the apartment filter and expo
     await expect(preview.locator('table.statement-table tbody tr')).toHaveCount(1);
 
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#apartmentsExportBtn').click();
+    await clickExportButton(page, 'apartmentsExportBtn');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('manzil_apartments_2024-01_2024-02_r1.csv');
     const stream = await download.createReadStream();

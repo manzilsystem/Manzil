@@ -1,0 +1,50 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const reports = fs.readFileSync(path.join(root, 'js', 'reports.js'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
+
+const rows = [...html.matchAll(/<div class="report-actions[^"]*">([\s\S]*?)<\/div>\s*(?=<p class="report-hint|<div|<section)/g)].map((m) => m[1]);
+const exportIds = [...html.matchAll(/id="([A-Za-z0-9]+(?:PdfBtn|PdfButton|ExportBtn|ExcelBtn|CsvBtn))"/g)].map((m) => m[1]);
+
+test('one shared export menu implementation serves every report card', () => {
+    assert.match(reports, /function initReportExportMenus\(\)/);
+    assert.match(reports, /document\.querySelectorAll\('\.report-actions'\)\.forEach/);
+    assert.equal((reports.match(/dataset\.reportExportMenu = 'ready'/g) || []).length, 1);
+    // no per-card bespoke markup: sheets are created by the shared function only
+    assert.doesNotMatch(html, /data-report-export-sheet/);
+    assert.doesNotMatch(html, /report-action-export/);
+});
+
+test('every report export button id is covered by the shared pattern', () => {
+    const pattern = reports.match(/const REPORT_EXPORT_BUTTON_PATTERN = \/(.+)\/;/);
+    assert.ok(pattern, 'shared export button pattern is declared');
+    const re = new RegExp(pattern[1]);
+    assert.ok(exportIds.length >= 13, `found ${exportIds.length} export buttons`);
+    exportIds.forEach((id) => assert.ok(re.test(id), `${id} is not covered by the shared pattern`));
+});
+
+test('cards keep their original export buttons and handlers', () => {
+    assert.match(html, /id="reportExportBtn"[^>]*data-action="exportToCSV"/);
+    assert.match(html, /id="periodReportExcelBtn"[^>]*data-action="exportPeriodReportExcel"/);
+    assert.match(html, /id="ownerStatementsPdfBtn"[^>]*data-action="exportOwnerStatementsPdf"/);
+    assert.match(reports, /source\.click\(\)/);
+    // the image clone that initReportImageButtons injects must land in the sheet, not in the row
+    assert.match(reports, /initReportImageButtons\(\);\s*\n\s*initReportExportMenus\(\);/);
+});
+
+test('export menu follows the card disabled state', () => {
+    assert.match(reports, /trigger\.disabled = sources\.every\(\(source\) => source\.disabled\)/);
+    assert.match(reports, /const syncOption = \(\) => \{ option\.disabled = source\.disabled; syncTrigger\(\); \};/);
+});
+
+test('export row and sheet styles stay theme-driven and RTL safe', () => {
+    assert.match(css, /\.report-actions\.report-actions-menu \{[^}]*grid-template-columns: minmax\(0, 1fr\) auto/);
+    assert.match(css, /\.report-action-original \{ display: none !important; \}/);
+    assert.match(css, /\.report-export-sheet \{[^}]*z-index: var\(--z-floating\)/);
+    assert.match(css, /@media \(min-width: 640px\) \{\s*\.report-export-sheet \{ align-items: center/);
+});

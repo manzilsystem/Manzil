@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, clickExportButton } = require('./helpers');
 
 async function openOwnerStatements(page) {
     await loadShell(page);
@@ -54,16 +54,16 @@ test('owner statements: CSV, Excel, PDF and image downloads', async ({ page }) =
     test.setTimeout(120000);
     await openOwnerStatements(page);
     const csv = page.waitForEvent('download');
-    await page.locator('#ownerStatementsCsvBtn').click();
+    await clickExportButton(page, 'ownerStatementsCsvBtn');
     expect((await csv).suggestedFilename()).toMatch(/\.csv$/);
     const xlsx = page.waitForEvent('download');
-    await page.locator('#ownerStatementsExcelBtn').click();
+    await clickExportButton(page, 'ownerStatementsExcelBtn');
     expect((await xlsx).suggestedFilename()).toMatch(/\.xlsx$/);
     const pdf = page.waitForEvent('download', { timeout: 60000 });
-    await page.locator('#ownerStatementsPdfBtn').click();
+    await clickExportButton(page, 'ownerStatementsPdfBtn');
     expect((await pdf).suggestedFilename()).toMatch(/\.pdf$/);
     const image = page.waitForEvent('download', { timeout: 60000 });
-    await page.locator('#ownerStatementsPdfBtnImage').click();
+    await clickExportButton(page, 'ownerStatementsPdfBtnImage');
     expect((await image).suggestedFilename()).toMatch(/\.(png|zip|jpg|jpeg)$/);
 });
 
