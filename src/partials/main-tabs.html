@@ -1363,7 +1363,10 @@
                     <div id="auditLogContainer" class="space-y-1.5 max-h-[32rem] overflow-y-auto pr-1" aria-live="polite"></div>
                 </div>
                 <div class="report-actions report-actions-2 no-print">
-                    <p class="report-note">السجل عرض مباشر؛ لا توجد معاينة منفصلة أو ملفات تصدير له.</p>
+                    <p class="report-note">السجل عرض مباشر؛ التصدير بيطلع نفس الصفوف المفلترة اللي على الشاشة.</p>
+                    <div class="flex items-center gap-2">
+                        <button type="button" data-on="click" data-action="exportAuditLogCsv" id="auditLogCsvBtn" class="report-action report-action-compact report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    </div>
                 </div>
             </div>
         </section>

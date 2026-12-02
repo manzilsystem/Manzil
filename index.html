@@ -1577,7 +1577,10 @@
                     <div id="auditLogContainer" class="space-y-1.5 max-h-[32rem] overflow-y-auto pr-1" aria-live="polite"></div>
                 </div>
                 <div class="report-actions report-actions-2 no-print">
-                    <p class="report-note">السجل عرض مباشر؛ لا توجد معاينة منفصلة أو ملفات تصدير له.</p>
+                    <p class="report-note">السجل عرض مباشر؛ التصدير بيطلع نفس الصفوف المفلترة اللي على الشاشة.</p>
+                    <div class="flex items-center gap-2">
+                        <button type="button" data-on="click" data-action="exportAuditLogCsv" id="auditLogCsvBtn" class="report-action report-action-compact report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    </div>
                 </div>
             </div>
         </section>
@@ -3042,10 +3045,10 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-18d549039f" defer></script>
+    <script src="js/telemetry.js?v=manzil-13b379c621" defer></script>
     <script src="js/state.js?v=1f837b136e" defer></script>
     <script src="js/access.js?v=78a66732d6" defer></script>
-    <script src="js/render.js?v=281876799e" defer></script>
+    <script src="js/render.js?v=25f9e2e32f" defer></script>
     <script src="js/crud.js?v=b8f511b840" defer></script>
     <script src="js/notices.js?v=3faa5b725e" defer></script>
     <script src="js/push.js?v=6aa1f4ed63" defer></script>
@@ -3089,6 +3092,6 @@
                 <span class="text-sm leading-snug">فيه تحديث جاهز — اضغط للتحديث</span>
                 <button type="button" id="releaseUpdateButton" class="rounded-xl bg-white/15 px-3 py-1.5 text-sm font-bold">تحديث</button>
             </div>
-                <script src="js/app.js?v=17404dbadb" defer></script>
+                <script src="js/app.js?v=141b9ee926" defer></script>
 </body>
 </html>
