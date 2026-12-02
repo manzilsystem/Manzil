@@ -1526,7 +1526,16 @@ async function setTheme(theme) {
         applyThemeToDocument(next);
         updateThemeSelection();
         toast('المظهر محفوظ على الجهاز ده بس، وهيتزامن أول ما يكون فيه اتصال', 'error');
+        return;
     }
+    rememberThemeSynced(next);
+}
+
+/** بعد مزامنة ناجحة: بنسجّل إن تفضيل الجهاز بقى مطابق للسيرفر. */
+function rememberThemeSynced(theme) {
+    const prefs = typeof window !== 'undefined' ? /** @type {any} */ (window).ManzilUiPrefs : null;
+    if (prefs && typeof prefs.markSynced === 'function') return prefs.markSynced(theme);
+    return null;
 }
 
 /** بيكتب الثيم في تفضيلات الجهاز (localStorage) عن طريق ui-prefs.js. */
@@ -1534,7 +1543,7 @@ function rememberLocalTheme(theme) {
     const next = normalizeThemeName(theme);
     if (!next) return null;
     const prefs = typeof window !== 'undefined' ? /** @type {any} */ (window).ManzilUiPrefs : null;
-    if (prefs && typeof prefs.write === 'function') return prefs.write({ theme: next });
+    if (prefs && typeof prefs.write === 'function') return prefs.write({ theme: next, needsSync: true });
     return null;
 }
 

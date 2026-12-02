@@ -86,13 +86,19 @@ test('owner theme changes apply instantly and persist through the guarded RPC', 
     assert.match(accessSource, /async function setOwnerTheme\(theme\) \{[\s\S]*currentUserRole !== 'owner'/);
     assert.match(accessSource, /applyThemeToDocument\(next\)/);
     assert.match(accessSource, /supabaseClient\.rpc\('set_my_theme', \{ p_theme: theme \}\)/);
-    assert.match(accessSource, /catch \(error\) \{[\s\S]*applyThemeToDocument\(previous\)/, 'a failed save must restore the previous theme');
+    /* تفضيل واجهة: فشل الـRPC مايرجّعش الثيم — بيفضل على الجهاز وبيقول للمستخدم كده */
+    assert.match(accessSource, /catch \(error\) \{[\s\S]*applyThemeToDocument\(next\)/, 'a failed sync keeps the chosen theme');
+    assert.match(accessSource, /catch \(error\) \{[\s\S]*على الجهاز ده بس/, 'a failed sync says the choice lives on this device');
+    assert.match(accessSource, /rememberLocalTheme\(next\)/, 'the owner choice is stored on the device too');
     assert.ok(!/async function setOwnerTheme\(theme\) \{\s*if \(!requireManager\(\)\)/.test(accessSource), 'owner theme must not require a manager session');
 });
 
 test('owner sessions load the theme preference with the profile', () => {
     assert.match(supabaseSource, /\.select\('must_change_pin,theme_preference,full_name'\)/);
-    assert.match(supabaseSource, /currentTheme: resolveUserTheme\(building\.current_theme, profile\?\.theme_preference, currentUserRole\)/);
+    /* السيرفر بيتقرأ، وبعدها قاعدة الأحدث-يكسب بتحسم مع تفضيل الجهاز */
+    assert.match(supabaseSource, /const serverTheme = resolveUserTheme\(building\.current_theme, profile\?\.theme_preference, currentUserRole\)/);
+    assert.match(supabaseSource, /currentTheme: themeOnLoad\.theme/);
+    assert.match(supabaseSource, /uiPrefs\.resolveTheme\(serverTheme\)/);
 });
 
 test('migration adds a constrained preference and a security-definer setter', () => {
