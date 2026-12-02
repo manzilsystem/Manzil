@@ -1681,13 +1681,21 @@ function buildArDate(el) {
         if (selects.day) {
             const month = Number(selects.month.value) || 0;
             const count = year && month ? arDateDaysInMonth(year, month) : 31;
+            // يوم مش موجود في الشهر الجديد (31 ثم فبراير) بيتظبط لآخر يوم في الشهر بدل ما الحقل يفضى:
+            // الفاضي كان بيتحفظ null، يعني المستخدم يشوف التاريخ اختفى من غير ما يعرف.
+            let day = Number(picked.day) || 0;
+            if (day > count) day = count;
+            if (day) {
+                if (min && year === min.year && month === min.month && day < min.day) day = min.day;
+                if (max && year === max.year && month === max.month && day > max.day) day = max.day;
+            }
             const days = [];
             for (let d = 1; d <= count; d += 1) {
                 const before = min && year === min.year && month === min.month && d < min.day;
                 const after = max && year === max.year && month === max.month && d > max.day;
                 days.push({ value: d, text: AR_NUMBER.format(d), disabled: Boolean(before || after) });
             }
-            fill(selects.day, days, 'اليوم', picked.day);
+            fill(selects.day, days, 'اليوم', day ? String(day) : '');
         }
     };
     Object.defineProperty(el, 'value', {
@@ -1701,9 +1709,33 @@ function buildArDate(el) {
             return withDay ? `${year}-${pad(month)}-${pad(day)}` : `${year}-${pad(month)}`;
         },
         set(next) {
-            const parsed = parseArDateValue(String(next || ''), withDay);
+            const raw = String(next ?? '').trim();
+            // بنقبل التاريخ الكامل اللي جاي من الـDB كمان (YYYY-MM-DDTHH:mm...) بالجزء الأول منه.
+            const parsed = parseArDateValue(raw, withDay)
+                || (raw.length > (withDay ? 10 : 7) ? parseArDateValue(raw.slice(0, withDay ? 10 : 7), withDay) : null);
+            if (!parsed && raw) {
+                // قيمة مش مفهومة ما بتتحولش بصمت لفاضي: الفاضي بيتحفظ null، فبنعلّم الحقل إن قيمته غلط
+                // وبنسيب اللي المستخدم شايفه زي ما هو لحد ما تتصلح.
+                el.setAttribute('aria-invalid', 'true');
+                el.dataset.arInvalid = raw;
+                return;
+            }
+            el.removeAttribute('aria-invalid');
+            delete el.dataset.arInvalid;
             render(parsed ? { year: String(parsed.year), month: String(parsed.month), day: String(parsed.day) } : { year: '', month: '', day: '' });
         }
+    });
+    // العنصر نفسه span، فـfocus() عليه مبيعملش حاجة: بنحوّلها لأول قائمة جوه الخانة.
+    Object.defineProperty(el, 'focus', {
+        configurable: true,
+        value(options) {
+            const first = selects.day || selects.month;
+            if (first && typeof first.focus === 'function') first.focus(options);
+        }
+    });
+    Object.defineProperty(el, 'blur', {
+        configurable: true,
+        value() { Object.values(selects).forEach(select => { if (typeof select.blur === 'function') select.blur(); }); }
     });
     Object.defineProperty(el, 'min', { configurable: true, get() { return el.getAttribute('min') || ''; }, set(next) { if (next) el.setAttribute('min', String(next)); else el.removeAttribute('min'); } });
     Object.defineProperty(el, 'max', { configurable: true, get() { return el.getAttribute('max') || ''; }, set(next) { if (next) el.setAttribute('max', String(next)); else el.removeAttribute('max'); } });

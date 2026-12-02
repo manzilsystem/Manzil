@@ -89,3 +89,83 @@ test('assistant apartment counts use grammatical forms', () => {
     assert.equal(api.assistantApartmentCount(12, api.ASSISTANT_OTHER_APARTMENT_FORMS), '12 شقة تانية');
     assert.doesNotMatch(src, /assistantNumber\([^)]*\)\}? شق/);
 });
+
+test('a day the new month does not have is clamped, and an unusable value is never silently cleared', () => {
+    const vm = require('node:vm');
+    const src = state.slice(state.indexOf('/* حقل الشهر/التاريخ'), state.indexOf('function buildArDates'));
+    class Node {
+        constructor(tag) { this.tagName = tag; this.children = []; this.options = []; this.dataset = {}; this.attrs = {}; this.listeners = {}; }
+        set className(value) { this._className = value; }
+        get className() { return this._className; }
+        set textContent(value) { this._text = value; if (value === '') { this.children = []; this.options = []; } }
+        get textContent() { return this._text; }
+        appendChild(child) { this.children.push(child); this.options.push(child); return child; }
+        setAttribute(name, value) { this.attrs[name] = String(value); }
+        getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null; }
+        removeAttribute(name) { delete this.attrs[name]; }
+        hasAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attrs, name); }
+        toggleAttribute(name, force) {
+            const on = force === undefined ? !this.hasAttribute(name) : Boolean(force);
+            if (on) this.setAttribute(name, ''); else this.removeAttribute(name);
+            return on;
+        }
+        addEventListener(type, handler) { (this.listeners[type] = this.listeners[type] || []).push(handler); }
+        fire(type) { (this.listeners[type] || []).forEach(handler => handler({ target: this })); }
+        focus() { this.isFocused = true; }
+        blur() { this.isFocused = false; }
+        get value() {
+            if (this.tagName === 'option') return this._value === undefined ? '' : this._value;
+            return this.options.some(option => String(option.value) === this._value) ? this._value : '';
+        }
+        set value(next) { this._value = String(next); }
+    }
+    class MutationObserverStub { constructor(callback) { this.callback = callback; } observe() {} }
+    const { buildArDate } = vm.runInNewContext(`${src}\n({ buildArDate })`, {
+        document: { createElement: tag => new Node(tag) },
+        MutationObserver: MutationObserverStub
+    });
+    const make = kind => {
+        const el = new Node('span');
+        el.dataset.kind = kind;
+        el.setAttribute('aria-label', 'التاريخ');
+        buildArDate(el);
+        return el;
+    };
+
+    const date = make('date');
+    const [daySelect, monthSelect] = date.children;
+    date.value = '2026-01-31';
+    assert.equal(date.value, '2026-01-31', 'a full date is read back as ISO');
+    monthSelect.value = '2';
+    monthSelect.fire('change');
+    assert.equal(date.value, '2026-02-28', '31 January becomes 28 February instead of emptying the field');
+
+    date.value = '2028-01-31';
+    monthSelect.value = '2';
+    monthSelect.fire('change');
+    assert.equal(date.value, '2028-02-29', 'a leap February keeps 29');
+
+    date.value = '2026-03-31';
+    monthSelect.value = '4';
+    monthSelect.fire('change');
+    assert.equal(date.value, '2026-04-30', 'a 30-day month clamps to 30');
+
+    date.value = '2026-05-20';
+    date.value = 'مش تاريخ';
+    assert.equal(date.value, '2026-05-20', 'an unusable value keeps what the user sees instead of emptying it');
+    assert.equal(date.getAttribute('aria-invalid'), 'true', 'the field says it is invalid');
+    assert.equal(date.dataset.arInvalid, 'مش تاريخ', 'the rejected value is kept for whoever wrote it');
+
+    date.value = '2026-11-30T00:00:00.000Z';
+    assert.equal(date.value, '2026-11-30', 'a database timestamp keeps its day');
+    assert.equal(date.getAttribute('aria-invalid'), null, 'a valid value clears the invalid mark');
+
+    date.value = '';
+    assert.equal(date.value, '', 'an explicit empty value still clears the field');
+
+    date.focus();
+    assert.equal(daySelect.isFocused, true, 'focus() lands on the first list, not on the dead span');
+    const month = make('month');
+    month.focus();
+    assert.equal(month.children[0].isFocused, true, 'a month field focuses its month list');
+});
