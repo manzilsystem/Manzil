@@ -325,7 +325,7 @@ function renderCashFlowHtml(report) {
                 ' • ' + fmtNum(report.totals.monthCount) + ' شهرًا • ' + fmtNum(report.totals.count) + ' حركة'
         ], { question: 'الفلوس دخلت كام وخرجت كام في الفترة دي؟' }),
         stats,
-        renderSheetBlock('مين دفع وكام', ['الدافع', 'النوع', 'الخزنة', 'المبلغ'], paymentRows, {
+        renderSheetBlock('منين دفع وكام؟', ['الدافع', 'النوع', 'الخزنة', 'المبلغ'], paymentRows, {
             empty: 'لا توجد مدفوعات في الفترة المحددة.', numeric: [3], tableClass: 'statement-table master-table master-table-fund',
             foot: ['الإجمالي', '', '', '<span class="sheet-positive">' + money(report.totals.incomeCents) + '</span>']
         }),
@@ -465,7 +465,7 @@ function printExtendedReport(report, bodyClass, title, meta) {
     const previousTitle = titleEl ? titleEl.textContent : '';
     const previousMeta = metaEl ? metaEl.textContent : '';
     if (titleEl) titleEl.textContent = title + ' - ' + (state.buildingName || 'Manzil');
-    if (metaEl) metaEl.textContent = meta + ' · المدير: ' + (state.managerName || '—');
+    if (metaEl) metaEl.textContent = meta + ' · ' + (state.managerName || '—');
     ['print-landlord', 'print-statement', 'print-period', 'print-expenses', 'print-adjustments',
         'print-cashflow', 'print-apartments', 'print-arrears'].forEach(name => document.body.classList.remove(name));
     document.body.classList.add(bodyClass);
