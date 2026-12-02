@@ -417,6 +417,22 @@ function appDayKey(now = appNow()) {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
+/** Month key (YYYY-MM) in Cairo, read from the local fields of appNow(). */
+function appMonthKey(now = appNow()) {
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/**
+ * The month a new apartment's first subscription rate starts from, read on the Cairo clock.
+ * A device in another timezone used to start the price a month early when the apartment was
+ * created just after Cairo midnight.
+ */
+function residentFirstRateMonthKey(billingStartMonth, now = appNow()) {
+    const createdMonthKey = `${appMonthKey(now)}-01`;
+    const start = normalizeBillingStartMonth(billingStartMonth);
+    return start && start < createdMonthKey ? start : createdMonthKey;
+}
+
 /** Sets the offset between the server and the device. Differences under the limit are ignored. */
 function applyServerClock(serverMs, deviceMs) {
     const skew = Number(serverMs) - Number(deviceMs);
