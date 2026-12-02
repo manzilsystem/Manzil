@@ -3977,8 +3977,11 @@ function buildAssistantOwnerBillAnswer(period, now = appNow()) {
         const dateLabel = assistantDateLabel(snapshot.lastPayment.date);
         html += assistantRow('آخر دفعة', `${assistantMoney(snapshot.lastPayment.amount)}${dateLabel ? ` · ${dateLabel}` : ''}`);
     }
+    const zeroDueNote = snapshot.outstanding <= 0 && typeof getZeroDueMonthNote === 'function'
+        ? getZeroDueMonthNote(resident, month) : '';
+    if (zeroDueNote) html += assistantRow('حالة الشهر', zeroDueNote);
     html += snapshot.outstanding <= 0 && snapshot.debt.totalDebt <= 0
-        ? assistantNote('حسابك تمام — مفيش حاجة عليك دلوقتي.')
+        ? assistantNote(zeroDueNote ? zeroDueNote + ' — مفيش حاجة عليك دلوقتي.' : 'حسابك تمام — مفيش حاجة عليك دلوقتي.')
         : assistantNote('الأرقام دي من سجل العمارة لشقتك أنت؛ لو دفعة مش ظاهرة كلم مدير العمارة.');
     return { id: 'my_bill', title: `حسابك · ${displayMonth(month)}`, html };
 }

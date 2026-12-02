@@ -657,7 +657,7 @@ function buildResidentProfileHtml(resident) {
                     <div class="apt-file-figures">
                         <div><span>قيمة الاشتراك</span><strong class="num">${fmtNum(currentAmount)} ج.م</strong><em>شهريًا</em></div>
                         <div><span>المدفوع — ${esc(currentMonthDisplay)}</span><strong class="num is-ok">${fmtNum(currentPaid)} ج.م</strong><em>من ${fmtNum(currentAmount)} ج.م</em></div>
-                        <div><span>المتبقي — ${esc(currentMonthDisplay)}</span><strong class="num${Number(currentOutstanding) > 0 ? ' is-danger' : ' is-ok'}">${fmtNum(currentOutstanding)} ج.م</strong><em>${Number(currentOutstanding) > 0 ? 'لسه ما اتدفعش' : 'تم السداد'}</em></div>
+                        <div><span>المتبقي — ${esc(currentMonthDisplay)}</span><strong class="num${Number(currentOutstanding) > 0 ? ' is-danger' : ' is-ok'}">${fmtNum(currentOutstanding)} ج.م</strong><em>${Number(currentOutstanding) > 0 ? 'لسه ما اتدفعش' : (getZeroDueMonthNote(resident, getCurrentMonth()) || 'تم السداد')}</em></div>
                         <div><span>إجمالي المتأخرات</span><strong class="num${debt.totalDebt > 0 ? ' is-danger' : ''}">${fmtNum(debt.totalDebt)} ج.م</strong><em>${fmtNum(debt.count)} شهر</em></div>
                     </div>
                     ${currentAdjustment > 0 ? `<p class="apt-file-note">إعفاءات وتخفيضات وتسويات ${esc(currentMonthDisplay)}: ${fmtNum(currentAdjustment)} ج.م</p>` : ''}

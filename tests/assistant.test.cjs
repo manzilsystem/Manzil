@@ -3735,3 +3735,26 @@ test('garage, cameras, bulbs, air conditioning and licences each answer their ow
         assert.match(answer.html, money, `${phrase} shows its own total`);
     }
 });
+
+test('a month with nothing due is not called paid: zero subscription and suspended apartment', () => {
+    const owner = createHarness(true, { role: 'owner', ownerScoped: true, residentId: 'r1' });
+    const load = residents => vm.runInContext(`state.residents = ${JSON.stringify(residents)}; state.income = [];`, owner.context);
+    const bill = () => owner.api.answerAssistantQuery('عليّا كام؟', NOW);
+    // Ordinary month with something owed: no zero-due note at all.
+    load(RESIDENTS);
+    assert.doesNotMatch(bill().html, /لا مستحق|معلّقة هذا الشهر/);
+    // Subscription of 0: «لا مستحق هذا الشهر», never «تم السداد» or «حسابك تمام».
+    load([{ ...RESIDENTS[0], monthlyAmount: 0 }]);
+    let html = bill().html;
+    assert.match(html, /لا مستحق هذا الشهر/);
+    assert.doesNotMatch(html, /حسابك تمام|تم السداد/);
+    // Suspended through the month: «الشقة معلّقة هذا الشهر».
+    load([{ ...RESIDENTS[0], billingStatus: { status: 'suspended', sinceMonth: '2026-10-01', reviewMonth: '2027-01-01', reason: 'vacant', note: '' } }]);
+    html = bill().html;
+    assert.match(html, /الشقة معلّقة هذا الشهر/);
+    assert.doesNotMatch(html, /حسابك تمام|تم السداد/);
+    // The shared helper gives the same words to the portal and the apartment profile.
+    const note = (resident) => vm.runInContext(`getZeroDueMonthNote(${JSON.stringify(resident)}, 'نوفمبر 2026')`, owner.context);
+    assert.equal(note(RESIDENTS[0]), '');
+    assert.equal(note({ ...RESIDENTS[0], monthlyAmount: 0 }), 'لا مستحق هذا الشهر');
+});
