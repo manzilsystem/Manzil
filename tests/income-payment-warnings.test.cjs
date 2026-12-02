@@ -12,7 +12,7 @@ class FixedDate extends Date {
     static now() { return fixedNow.getTime(); }
 }
 function load() {
-    return vm.runInNewContext(`${stateSource}\n({ state, getIncomePaymentWarning })`, { Date: FixedDate }, { filename: 'income-payment-warnings.js' });
+    return vm.runInNewContext(`${stateSource}\n({ state, getIncomePaymentWarning, buildIncomeSpillWarningText, buildIncomeDuplicateWarningText })`, { Date: FixedDate }, { filename: 'income-payment-warnings.js' });
 }
 function resident() {
     return { id: 'r1', name: 'r1', apartmentNumber: '1', createdAt: '2026-01-01T00:00:00.000Z', monthlyAmount: 1000, subscriptionRates: [{ effectiveMonth: '2026-01-01', monthlyAmount: 1000 }] };
@@ -73,4 +73,46 @@ test('المدير اختار شهرين: الفلوس على التاني مش 
         { allocations: [{ month: 'ديسمبر 2026', amount: 1000, amountCents: 100000 }, { month: 'يناير 2027', amount: 1000, amountCents: 100000 }] },
         ['ديسمبر 2026', 'يناير 2027']);
     assert.equal(warning.spillCents, 0);
+});
+
+test('الزيادة على أكتر من شهر: التحذير بيسمّي كل الشهور مش شهر واحد', () => {
+    const app = load();
+    app.state.residents = [resident()];
+    app.state.income = [];
+    const alloc = { allocations: [
+        { month: 'ديسمبر 2026', amount: 1000, amountCents: 100000 },
+        { month: 'يناير 2027', amount: 1000, amountCents: 100000 },
+        { month: 'فبراير 2027', amount: 1000, amountCents: 100000 }
+    ] };
+    const warning = app.getIncomePaymentWarning('r1', 'ديسمبر 2026', 3000, alloc, ['ديسمبر 2026']);
+    assert.equal(warning.spillCents, 200000);
+    assert.deepEqual(warning.spillMonths.map(item => item.month), ['يناير 2027', 'فبراير 2027']);
+    const text = app.buildIncomeSpillWarningText(warning, 'ديسمبر 2026', ['ديسمبر 2026']);
+    assert.ok(text.includes('هيتوزعوا على يناير 2027 وفبراير 2027'), text);
+    assert.ok(!text.includes('هيتحسبوا على يناير 2027.'), 'ما يوعدش بشهر واحد');
+});
+
+test('شهرين مختارين: الوجهة هي الشهر اللي برّه الاختيار، مش شهر مختار', () => {
+    const app = load();
+    app.state.residents = [resident()];
+    app.state.income = [];
+    const alloc = { allocations: [
+        { month: 'ديسمبر 2026', amount: 1000, amountCents: 100000 },
+        { month: 'يناير 2027', amount: 1000, amountCents: 100000 },
+        { month: 'فبراير 2027', amount: 1000, amountCents: 100000 }
+    ] };
+    const warning = app.getIncomePaymentWarning('r1', 'ديسمبر 2026', 3000, alloc, ['ديسمبر 2026', 'يناير 2027']);
+    assert.equal(warning.spillCents, 100000);
+    assert.equal(warning.destinationMonth, 'فبراير 2027');
+    const text = app.buildIncomeSpillWarningText(warning, 'ديسمبر 2026', ['ديسمبر 2026', 'يناير 2027']);
+    assert.ok(text.includes('هيتحسبوا على فبراير 2027'), text);
+    assert.ok(text.includes('الشهور المختارة'), text);
+});
+
+test('صيغة الدقايق: دقيقة / دقيقتين / دقايق / دقيقة', () => {
+    const app = load();
+    assert.ok(app.buildIncomeDuplicateWarningText(1000, 'ديسمبر 2026', 1).includes('قبل دقيقة —'));
+    assert.ok(app.buildIncomeDuplicateWarningText(1000, 'ديسمبر 2026', 2).includes('قبل دقيقتين —'));
+    assert.ok(app.buildIncomeDuplicateWarningText(1000, 'ديسمبر 2026', 5).includes('قبل ٥ دقايق —'));
+    assert.ok(app.buildIncomeDuplicateWarningText(1000, 'ديسمبر 2026', 15).includes('قبل ١٥ دقيقة —'));
 });

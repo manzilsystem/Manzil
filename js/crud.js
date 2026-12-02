@@ -3145,7 +3145,10 @@ async function handleIncomeSubmit(e) {
         : null;
     if (paymentWarning && paymentWarning.spillCents > 0) {
         const spill = fmtNum(paymentWarning.spillCents / 100);
-        if (!confirm(`المبلغ أكبر من المتبقي على ${month} بـ${spill} ج.م — الـ${spill} هيتحسبوا على ${paymentWarning.destinationMonth || 'الشهر اللي بعده'}. تحب تكمل؟`)) {
+        const spillText = typeof buildIncomeSpillWarningText === 'function'
+            ? buildIncomeSpillWarningText(paymentWarning, month, selectedMonths)
+            : `المبلغ أكبر من المتبقي على ${month} بـ${spill} ج.م. تحب تكمل؟`;
+        if (!confirm(spillText)) {
             showIncomeFieldError('incomeAmount', 'راجع المبلغ المدفوع.', 2);
             return;
         }
@@ -3156,7 +3159,10 @@ async function handleIncomeSubmit(e) {
         : null;
     if (duplicatePayment) {
         const minutesAgo = Math.max(1, Math.round((Date.now() - Date.parse(duplicatePayment.date)) / 60000));
-        if (!confirm(`فيه دفعة ${fmtNum(amount)} على ${month} مسجلة قبل ${minutesAgo} دقايق — متأكد إنها مش تكرار؟`)) {
+        const duplicateText = typeof buildIncomeDuplicateWarningText === 'function'
+            ? buildIncomeDuplicateWarningText(amount, month, minutesAgo)
+            : `فيه دفعة ${fmtNum(amount)} على ${month} مسجلة قبل ${minutesAgo} دقيقة — متأكد إنها مش تكرار؟`;
+        if (!confirm(duplicateText)) {
             showIncomeFieldError('incomeAmount', 'راجع المبلغ المدفوع.', 2);
             return;
         }
