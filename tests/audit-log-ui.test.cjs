@@ -151,10 +151,17 @@ test('a day the new month does not have is clamped, and an unusable value is nev
     assert.equal(date.value, '2026-04-30', 'a 30-day month clamps to 30');
 
     date.value = '2026-05-20';
-    date.value = 'مش تاريخ';
-    assert.equal(date.value, '2026-05-20', 'an unusable value keeps what the user sees instead of emptying it');
+    date.value = '2026-02-30';
+    assert.equal(date.value, '', 'a valid date followed by an impossible one leaves no stale date behind');
     assert.equal(date.getAttribute('aria-invalid'), 'true', 'the field says it is invalid');
-    assert.equal(date.dataset.arInvalid, 'مش تاريخ', 'the rejected value is kept for whoever wrote it');
+    assert.equal(date.dataset.arInvalid, '2026-02-30', 'the rejected value is kept for whoever wrote it');
+
+    monthSelect.value = '7';
+    monthSelect.fire('change');
+    assert.equal(date.getAttribute('aria-invalid'), null, 'picking from the lists clears the invalid mark');
+
+    date.value = '2026-05-20';
+    assert.equal(date.value, '2026-05-20', 'a valid value after a rejection works again');
 
     date.value = '2026-11-30T00:00:00.000Z';
     assert.equal(date.value, '2026-11-30', 'a database timestamp keeps its day');

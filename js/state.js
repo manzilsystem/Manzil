@@ -1660,6 +1660,8 @@ function buildArDate(el) {
         select.value = selected && items.some(item => String(item.value) === selected) ? selected : '';
     };
     const render = (/** @type {{year?: string, month?: string, day?: string}} */ keep) => {
+        el.removeAttribute('aria-invalid');
+        delete el.dataset.arInvalid;
         const { min, max } = bounds();
         const thisYear = new Date().getFullYear();
         const picked = {
@@ -1701,6 +1703,9 @@ function buildArDate(el) {
     Object.defineProperty(el, 'value', {
         configurable: true,
         get() {
+            // قيمة مرفوضة = فاضي: من غير كده الحفظ كان بياخد القيمة الصالحة القديمة بصمت
+            // والمستخدم فاكر إنه كتب تاريخ تاني.
+            if (el.dataset.arInvalid) return '';
             const year = selects.year.value;
             const month = selects.month.value;
             const day = selects.day ? selects.day.value : '01';
@@ -1714,10 +1719,11 @@ function buildArDate(el) {
             const parsed = parseArDateValue(raw, withDay)
                 || (raw.length > (withDay ? 10 : 7) ? parseArDateValue(raw.slice(0, withDay ? 10 : 7), withDay) : null);
             if (!parsed && raw) {
-                // قيمة مش مفهومة ما بتتحولش بصمت لفاضي: الفاضي بيتحفظ null، فبنعلّم الحقل إن قيمته غلط
-                // وبنسيب اللي المستخدم شايفه زي ما هو لحد ما تتصلح.
+                // قيمة مش مفهومة ما بتتحولش بصمت لفاضي من غير أثر: بنعلّم الحقل إن قيمته غلط،
+                // والقوائم بتفضى عشان اللي شايفه يطابق اللي هيتحفظ ('' مش تاريخ قديم).
                 el.setAttribute('aria-invalid', 'true');
                 el.dataset.arInvalid = raw;
+                Object.values(selects).forEach(select => { select.value = ''; });
                 return;
             }
             el.removeAttribute('aria-invalid');
