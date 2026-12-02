@@ -815,6 +815,18 @@ function syncResidentsStickyTop() {
     if (height > 0) document.documentElement.style.setProperty('--residents-sticky-top', `${height}px`);
 }
 
+// أسماء الأدوار بالترتيب (الأول..العاشر)؛ اللي بعد كده بيرجع لرقمه. الليبل بس هو اللي بيتغيّر،
+// والقيمة المخزنة في data-floor والبحث والفلتر بيفضلوا على الرقم زي ما هما.
+const AR_FLOOR_ORDINALS = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
+
+/** @param {string} floor */
+function floorBandLabel(floor) {
+    if (!floor) return 'بدون دور';
+    const number = Number(floor);
+    if (Number.isInteger(number) && number >= 1 && number <= AR_FLOOR_ORDINALS.length) return `الدور ${AR_FLOOR_ORDINALS[number - 1]}`;
+    return `الدور ${toArabicDigits(floor)}`;
+}
+
 /**
  * The apartments page is a building map: one band per floor, one tile per
  * apartment, so the whole building is on screen with little scrolling. A tile
@@ -925,8 +937,8 @@ function renderResidentsGrid(options) {
     const visibleList = list.slice(0, residentListVisibleItems);
     const remainingList = list.length - visibleList.length;
 
-    // Group the visible tiles by floor, highest floor first, the way the building
-    // is read from the street up. Apartments with no floor sit at the end.
+    // Group the visible tiles by floor, floor 1 first and then upwards, the way the
+    // building is listed in the lift panel. Apartments with no floor sit at the end.
     const floors = new Map();
     visibleList.forEach(item => {
         const floor = item.r.floor === 0 || item.r.floor ? String(item.r.floor) : '';
@@ -936,7 +948,12 @@ function renderResidentsGrid(options) {
     const floorKeys = [...floors.keys()].sort((a, b) => {
         if (!a) return 1;
         if (!b) return -1;
-        return Number(b) - Number(a);
+        const floorA = Number(a);
+        const floorB = Number(b);
+        if (Number.isFinite(floorA) && Number.isFinite(floorB)) return floorA - floorB;
+        if (Number.isFinite(floorA)) return -1;
+        if (Number.isFinite(floorB)) return 1;
+        return String(a).localeCompare(String(b), 'ar-EG');
     });
 
     grid.innerHTML = floorKeys.map(floor => {
@@ -947,12 +964,14 @@ function renderResidentsGrid(options) {
         // A floor is free text on an old record: the id and aria-controls stay ASCII-safe
         // so no stored value can break out of the attribute it is written into.
         const bandId = `floor-tiles-${String(floor || 'none').replace(/[^0-9A-Za-z_-]/g, '_') || 'none'}`;
-        const floorLabel = floor ? `الدور ${esc(toArabicDigits(floor))}` : 'بدون دور';
+        const floorLabel = esc(floorBandLabel(floor));
         return `<section class="floor-band${needsAction ? ' needs-action' : ''}" data-floor="${esc(floor)}" aria-label="${floorLabel}">
             <button type="button" class="floor-band-head" data-on="click" data-action="toggleResidentFloor" data-args='${esc(JSON.stringify([floor]))}' aria-expanded="${isOpen ? 'true' : 'false'}" aria-controls="${esc(bandId)}">
+                <span class="floor-band-side">
+                    <span class="floor-band-count">${fmtNum(items.length)}</span>
+                    ${floorArrears > 0 ? `<span class="floor-band-flag">متأخرات ${fmtNum(floorArrears)} ج.م</span>` : ''}
+                </span>
                 <span class="floor-band-label">${floorLabel}</span>
-                <span class="floor-band-count">${fmtNum(items.length)}</span>
-                ${floorArrears > 0 ? `<span class="floor-band-flag">متأخرات ${fmtNum(floorArrears)} ج.م</span>` : ''}
                 <i class="fa-solid fa-chevron-down floor-band-chevron" aria-hidden="true"></i>
             </button>
             <div class="floor-band-tiles" id="${esc(bandId)}"${isOpen ? '' : ' data-collapsed="true"'}>${items.map(item => {
