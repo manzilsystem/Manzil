@@ -224,17 +224,22 @@ function refreshNumberFieldValidity(field) {
         field.setCustomValidity('Please enter a number.');
         return;
     }
-    if (field.getClientRects().length && exceedsTwoDecimals(raw)) {
-        field.setCustomValidity('المبلغ بخانتين عشريتين كحد أقصى (مثال: 12.35).');
-        return;
-    }
     const mirror = getNumberFieldMirror();
     for (const attr of ['min', 'max', 'step']) {
         const value = field.getAttribute(attr);
         if (value == null) mirror.removeAttribute(attr); else mirror.setAttribute(attr, value);
     }
     mirror.value = raw;
-    field.setCustomValidity(mirror.validity.valid ? '' : mirror.validationMessage);
+    const { valid, stepMismatch, rangeUnderflow, rangeOverflow } = mirror.validity;
+    // Min, max and required keep the browser's own message. A value that only breaks the step
+    // (a third decimal on a money field) gets the clearer two-decimal note when the field shows.
+    const onlyStep = !valid && stepMismatch && !rangeUnderflow && !rangeOverflow;
+    if (onlyStep && field.getClientRects().length && exceedsTwoDecimals(raw)) {
+        field.setCustomValidity('المبلغ بخانتين عشريتين كحد أقصى (مثال: 12.35).');
+        return;
+    }
+    if (!valid) { field.setCustomValidity(mirror.validationMessage); return; }
+    field.setCustomValidity('');
 }
 
 /** Canonicalise a trailing decimal on a complete number, without clearing invalid input. */
