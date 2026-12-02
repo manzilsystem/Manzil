@@ -481,8 +481,8 @@ function getCurrentMonth() { const d = appNow(); return `${monthsNames[d.getMont
 function formatApartmentLabel(value) {
     const raw = String(value ?? '').trim();
     if (!raw) return 'شقة —';
-    // Display only: apartment numbers read in Arabic-Indic digits like every other number on screen.
-    return /^شقة(?:\s|$)/.test(raw) ? displayMonth(raw) : `شقة ${displayMonth(raw)}`;
+    // Apartment numbers stay as stored, in Latin digits, exactly as the lists and receipts showed them before.
+    return /^شقة(?:\s|$)/.test(raw) ? raw : `شقة ${raw}`;
 }
 
 function stripIncomeBatchNote(notes) {
