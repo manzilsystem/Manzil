@@ -55,7 +55,6 @@ test('shared semantic consumers reference the tokens instead of raw literals', (
         ['.assistant-row.is-good strong', 'state-success'],
         ['.assistant-row.is-bad strong', 'state-danger'],
         ['.assistant-row.is-warn strong', 'state-warning'],
-        ['.arrears-amount', 'state-danger'],
         ['.app-input:user-invalid:not(:focus)', 'state-danger'],
         ['.assistant-fab::after', 'state-success'],
         ['.assistant-online-dot', 'state-success'],
@@ -107,8 +106,7 @@ test('per-selector light overrides are gone; semantic colors resolve from tokens
         '\\[data-theme="light"\\] \\.report-tone-sky',
         '\\[data-theme="light"\\] \\.assistant-row\\.is-good strong',
         '\\[data-theme="light"\\] \\.assistant-row\\.is-bad strong',
-        '\\[data-theme="light"\\] \\.assistant-row\\.is-warn strong',
-        '\\[data-theme="light"\\] \\.arrears-amount'
+        '\\[data-theme="light"\\] \\.assistant-row\\.is-warn strong'
     ]) {
         assert.doesNotMatch(
             css,

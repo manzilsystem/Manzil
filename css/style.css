@@ -420,7 +420,6 @@
     --space-150: 1.5rem;
     --space-160: 1.6rem;
     --space-175: 1.75rem;
-    --space-190: 1.9rem;
     --space-200: 2rem;
     --space-210: 2.1rem;
     --space-225: 2.25rem;
@@ -1322,10 +1321,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .report-focus-flash { animation: report-focus-flash var(--motion-300) var(--ease-standard); }
 @keyframes report-focus-flash { from { box-shadow: 0 0 0 var(--space-15) color-mix(in srgb, var(--report-tone, var(--accent-color)) 28%, transparent); } to { box-shadow: 0 0 0 var(--space-none) transparent; } }
 
-.arrears-card, .report-surface { overflow: hidden; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--bg-input) 78%, transparent); }
-.arrears-amount { flex: 0 0 auto; color: var(--state-danger); font-size: var(--font-78); font-weight: var(--weight-900); }
-.audit-log-row { position: relative; padding: var(--space-55) var(--space-80); padding-inline-start: var(--space-190); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 55%, transparent); }
-.audit-log-row::before { content: ''; position: absolute; inset-inline-start: .72rem; top: .95rem; width: .45rem; height: .45rem; border-radius: var(--radius-pill); background: var(--accent-color); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 22%, transparent); }
 .audit-log-footer { padding-top: var(--space-50); color: var(--text-muted); font-size: var(--font-60); text-align: center; }
 .audit-log-more { margin-inline-start: var(--space-40); color: var(--c-primary-ink); font-weight: var(--weight-800); text-decoration: underline; }
 .tab-btn { min-width: 52px; min-height: 44px; justify-content: center; }
@@ -1890,8 +1885,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
         border-radius:var(--radius-125);
     }
 }
-.audit-log-row { display:flex; padding:var(--space-65) var(--space-20); border-bottom:1px solid var(--border-color); }
-.audit-log-row:last-child { border-bottom:0; }
 @media(max-width:420px) { .settings-owner-row { align-items:flex-start; flex-direction:column; } .settings-owner-actions { width:100%; flex-direction:row; flex-wrap:wrap; } .settings-owner-action { flex:1 1 auto; } }
 
 
