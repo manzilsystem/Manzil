@@ -52,7 +52,8 @@ test('collection curve report: preview, milestones and stale guard', async ({ pa
     await expect(preview).toContainText('تقرير منحنى التحصيل');
     await expect(preview).toContainText('يوم الاستحقاق');
     await expect(preview).toContainText('نهاية السماح');
-    await expect(preview).toContainText('المحصّل حتى الآن');
+    await expect(preview).toContainText('المسدد');
+    await expect(preview).toContainText('نسبة التحصيل');
     // سبتمبر: الثلثان محصلان بنهاية السماح (100 مبكر + 200 يوم 12 من 300)
     await expect(preview).toContainText('١٠٠٪');
     await expect(page.locator('#collectionCurvePrintBtn')).toBeEnabled();
