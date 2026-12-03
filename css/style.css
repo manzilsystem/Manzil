@@ -1282,7 +1282,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     .owner-statements-flow .sheet-wrap td .sheet-positive, .owner-statements-flow .sheet-wrap td .sheet-negative { white-space: nowrap; }
     .owner-statements-cover .sheet-wrap th:first-child, .owner-statements-cover .sheet-wrap td:first-child { width: 33%; text-align: start; }
 }
-}
 .owner-statement-flag { margin: var(--space-none); font-size: var(--font-70); font-weight: var(--weight-800); color: var(--state-warning); }
 .report-view-steps { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-55); }
 .report-view-step {
@@ -2121,7 +2120,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
   border:1px solid var(--auth-teal-ring);
   border-radius:var(--radius-circle);
 }
-#pinLockModal .auth-brand-panel::before { width:27rem;height:27rem;inset:-13rem auto auto:-12rem; }
+#pinLockModal .auth-brand-panel::before { width:27rem;height:27rem;inset:-13rem auto auto -12rem; }
 #pinLockModal .auth-brand-panel::after { width:22rem;height:22rem;inset:auto -12rem -13rem auto;border-color:var(--auth-gold-ring); }
 #pinLockModal .auth-brand-head {
   display:flex;
@@ -6515,11 +6514,8 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     #tab-reports .sheet-cards td:first-child { grid-column: 1 / -1; font-size: var(--font-80); font-weight: var(--weight-700); }
     #tab-reports .sheet-cards td:first-child::before { display: none; }
     #tab-reports .sheet-cards td.sheet-empty { grid-column: 1 / -1; }
-
-
 }
-    #tab-reports .sheet-cards tfoot tr { border-color: var(--accent-color); }
-}
+#tab-reports .sheet-cards tfoot tr { border-color: var(--accent-color); }
 
 /* Reports up to 1365: headers wrap and cell padding tightens so the sheet fits its column with room to spare.
    Screen only — the printed sheet and its A4 page keep the original table. */
