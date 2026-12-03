@@ -123,6 +123,17 @@ function findPhoneDuplicates(input, residents, excludeId) {
 function fmtNumRaw(n) { return (Number(n) || 0).toLocaleString('en-US'); }
 function fmtNum(n) { if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return fmtNumRaw(n); return toArabicDigits(fmtNumRaw(n)).replace(/,/g, '٬').replace(/\./g, '٫'); }
 /**
+ * مبلغ بالجنيه: الصحيح من غير كسور، والكسر بخانتين بالظبط (٠٫٥٠ و١٢٬٣٤٥٫٥٠ مش ٠٫٥ و١٢٬٣٤٥٫٥).
+ * نفس قاعدة fmtCashMoney في الخزنة، ومرجعها الوحيد هنا.
+ */
+function fmtMoneyExact(value) {
+    const amount = Number(value) || 0;
+    const whole = Math.round(amount * 100) % 100 === 0;
+    const raw = () => amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return whole ? fmtNumRaw(amount) : raw();
+    return whole ? fmtNum(amount) : toArabicDigits(raw()).replace(/,/g, '٬').replace(/\./g, '٫');
+}
+/**
  * Number + noun with correct Arabic agreement: 0, 1, 2, 3-10 (plural), 11+ (singular).
  * forms = { zero, one, two, few, many }; `few` and `many` take the number as a prefix.
  */
@@ -501,8 +512,12 @@ function toCents(value) {
     return Number.isFinite(amount) ? Math.round(amount * 100) : 0;
 }
 
-function fmtMoney(value) { return `${fmtNum(value)} ج.م`; }
-function fmtMoneyRaw(value) { return `${fmtNumRaw(value)} ج.م`; }
+function fmtMoney(value) { return `${fmtMoneyExact(value)} ج.م`; }
+function fmtMoneyRaw(value) {
+    const amount = Number(value) || 0;
+    const whole = Math.round(amount * 100) % 100 === 0;
+    return `${whole ? fmtNumRaw(amount) : amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م`;
+}
 
 function esc(s) {
     if (s === null || s === undefined) return '';

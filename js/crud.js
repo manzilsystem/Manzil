@@ -2942,7 +2942,7 @@ function previewIncomeAllocation() {
     const monthsSummary = document.getElementById('incomeMonthsSummary');
     if (monthsSummary) {
         monthsSummary.textContent = selectedMonths.length
-            ? `${fmtNum(selectedMonths.length)} شهر · مستحق ${fmtNum(selectedTotalCents / 100)} ج.م`
+            ? `${fmtNum(selectedMonths.length)} شهر · مستحق ${fmtMoneyExact(selectedTotalCents / 100)} ج.م`
             : '';
     }
     if (selectionHint) {
@@ -2951,7 +2951,7 @@ function previewIncomeAllocation() {
         } else if (!selectedMonths.length) {
             selectionHint.textContent = 'اختر شهرًا واحدًا على الأقل من قائمة شهور السداد.';
         } else {
-            selectionHint.textContent = `المحدد: ${fmtNum(selectedMonths.length)} شهر · المستحق ${fmtNum(selectedTotalCents / 100)} ج.م · المدفوع الآن ${Number.isFinite(amount) ? fmtNum(amount) : 0} ج.م`;
+            selectionHint.textContent = `المحدد: ${fmtNum(selectedMonths.length)} شهر · المستحق ${fmtMoneyExact(selectedTotalCents / 100)} ج.م · المدفوع الآن ${Number.isFinite(amount) ? fmtNum(amount) : 0} ج.م`;
         }
     }
     if (outstandingHint) {
@@ -2961,7 +2961,7 @@ function previewIncomeAllocation() {
             const debt = typeof calculateCumulativeDebt === 'function' ? calculateCumulativeDebt(resident.id) : { count: 0, totalDebt: 0 };
             const parts = [];
             if (selectedMonths.length) {
-                parts.push(`${selectedMonthLate ? 'ضمن المحدد شهور متأخرة — ' : ''}مستحق الشهور المحددة: ${fmtNum(selectedTotalCents / 100)} ج.م`);
+                parts.push(`${selectedMonthLate ? 'ضمن المحدد شهور متأخرة — ' : ''}مستحق الشهور المحددة: ${fmtMoneyExact(selectedTotalCents / 100)} ج.م`);
             }
             if (debt.count > 0) parts.push(`متأخرات حالية: ${fmtNum(debt.totalDebt)} ج.م (${fmtNum(debt.count)} شهر)`);
             outstandingHint.textContent = parts.join(' · ');
@@ -2990,7 +2990,7 @@ function previewIncomeAllocation() {
     if (mixedTotal) {
         if (ready && hasExtras) {
             mixedTotal.textContent = extraValidation.valid
-                ? `إجمالي الدفعة: ${fmtNum(collectedCents / 100)} ج.م`
+                ? `إجمالي الدفعة: ${fmtMoneyExact(collectedCents / 100)} ج.م`
                 : extraValidation.message;
             mixedTotal.classList.remove('hidden');
         } else {
@@ -3015,7 +3015,7 @@ function previewIncomeAllocation() {
         return `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>${esc(label)} · ${esc(crudCashAccountLabel(line.cashAccountCode))}</span><strong class="${validAmount ? 'text-emerald-400' : 'text-rose-400'}">${fmtNum(line.amount)} ج.م</strong></div>`;
     }).join('');
     const totalRowsHtml = hasExtras && extraValidation.valid
-        ? `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/60 pt-1.5"><span>إجمالي الدفعة</span><strong>${fmtNum(collectedCents / 100)} ج.م</strong></div>`
+        ? `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/60 pt-1.5"><span>إجمالي الدفعة</span><strong>${fmtMoneyExact(collectedCents / 100)} ج.م</strong></div>`
         : '';
 
     const cashAccountCode = /** @type {any} */ (document.getElementById('incomeCashAccount'))?.value || 'main';
@@ -3054,7 +3054,7 @@ function previewIncomeAllocation() {
     if (!isSubscription) {
         preview.classList.remove('hidden');
         summary.textContent = hasExtras
-            ? `بند أساسي «${crudIncomePurposeLabel(purpose)}» بمبلغ ${fmtNum(amount)} ج.م في ${crudCashAccountLabel(cashAccountCode)}، مع ${extraLines.length} بند إضافي. إجمالي الدفعة ${fmtNum(collectedCents / 100)} ج.م.`
+            ? `بند أساسي «${crudIncomePurposeLabel(purpose)}» بمبلغ ${fmtMoneyExact(amount)} ج.م في ${crudCashAccountLabel(cashAccountCode)}، مع ${extraLines.length} بند إضافي. إجمالي الدفعة ${fmtMoneyExact(collectedCents / 100)} ج.م.`
             : `سيُسجل تحصيل «${crudIncomePurposeLabel(purpose)}» بمبلغ ${fmtNum(amount)} ج.م في ${crudCashAccountLabel(cashAccountCode)} دون توزيعه على أشهر الاشتراك.`;
         rows.innerHTML = `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>الغرض</span><strong>${esc(crudIncomePurposeLabel(purpose))}</strong></div>`
             + `<div class="flex justify-between items-center gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>الصندوق المستلم</span><strong class="cash-account-tag">${esc(crudCashAccountLabel(cashAccountCode))}</strong></div>`
@@ -3104,13 +3104,13 @@ function previewIncomeAllocation() {
     }
 
     const prepaidRowsHtml = prepaidCents > 0
-        ? `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>منها دفعة مقدمة</span><strong class="text-sky-300">${fmtNum(prepaidCents / 100)} ج.م</strong></div>`
+        ? `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>منها دفعة مقدمة</span><strong class="text-sky-300">${fmtMoneyExact(prepaidCents / 100)} ج.م</strong></div>`
         : '';
     summary.textContent = allocation.remainingCents > 0
         ? `تم توزيع ${fmtNum(allocation.totalAllocated)} من ${fmtNum(amount)} ج.م. المتبقي ${fmtNum(allocation.remainingAmount)} ج.م أكبر من المستحق في الشهور المختارة والشهور الـ١٢ التالية؛ قلّل المبلغ أو أضف شهورًا.`
         : `سيتم توزيع ${fmtNum(allocation.totalAllocated)} ج.م على ${fmtNum(allocation.allocations.length)} شهر${prepaidCents > 0 ? '، منها دفعة مقدمة' : ''}.`
             + (selectedMonthLate ? ' الدفعة تشمل شهورًا متأخرة.' : '')
-            + (hasExtras ? ` إجمالي الدفعة ${fmtNum(collectedCents / 100)} ج.م.` : '');
+            + (hasExtras ? ` إجمالي الدفعة ${fmtMoneyExact(collectedCents / 100)} ج.م.` : '');
     rows.innerHTML = allocation.allocations.map(item => {
         const key = monthKeyOf(item.month);
         const late = Boolean(key && currentKey && key < currentKey);
@@ -3492,7 +3492,7 @@ async function handleIncomeEditSubmit(event) {
             : 0;
         const availableCents = Math.max(0, dueCents - adjustmentCents - paidByOthersCents);
         if (amountCents > availableCents) {
-            toast('المبلغ أكبر من المتبقي لهذا الشهر (' + fmtNum(availableCents / 100) + ' ج.م).', 'error');
+            toast('المبلغ أكبر من المتبقي لهذا الشهر (' + fmtMoneyExact(availableCents / 100) + ' ج.م).', 'error');
             return;
         }
     }

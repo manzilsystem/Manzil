@@ -46,7 +46,7 @@ function createHarness({ income = [], values = {}, saveResult = true, adjustment
         closeModal: id => calls.closed.push(id),
         renderAll: () => {},
         toast: (...args) => messages.push(args),
-        ...digitHelpers, fmtNum: value => String(value),
+        ...digitHelpers, fmtNum: value => String(value), fmtMoneyExact: value => String(value),
         INCOME_PAYMENT_METHOD_LABELS: { cash: 'نقدًا', wallet: 'محفظة إلكترونية', instapay: 'InstaPay', bank_transfer: 'تحويل بنكي' },
         getIncomePaymentMethodLabel: method => ({ cash: 'نقدًا', wallet: 'محفظة إلكترونية', instapay: 'InstaPay', bank_transfer: 'تحويل بنكي' })[method] || 'غير محدد',
         INCOME_PAYMENT_METHOD_LABELS: { cash: 'نقدًا', wallet: 'محفظة إلكترونية', instapay: 'InstaPay', bank_transfer: 'تحويل بنكي' },
