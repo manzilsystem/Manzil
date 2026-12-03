@@ -208,10 +208,13 @@ test('all former number fields retain native range, step, empty and required mes
             }
             document.body.append(native);
             const out = ['', '-1', '0', '0.001', '0.01', '1', '1.5', '28', '101', '1000000'].map(value => {
+                // The app refreshes the field's note on every input event; the test does the same so a
+                // note left over from the previous value never decides this one.
                 field.value = value;
+                if (typeof refreshNumberFieldValidity === 'function') refreshNumberFieldValidity(field);
                 native.value = value;
                 const valid = field.checkValidity();
-                return { id: field.id, value, valid, expected: native.checkValidity(), message: field.validationMessage, expectedMessage: native.validationMessage };
+                return { id: field.id, value, valid, expected: native.checkValidity(), message: field.validationMessage, min: field.getAttribute('min'), max: field.getAttribute('max') };
             });
             native.remove();
             return out;
@@ -220,21 +223,57 @@ test('all former number fields retain native range, step, empty and required mes
     // 180 = (16 static number fields + 2 templates) x 10 values. It was 190 (17 static) before the subscription price sheet,
     // which held exactly one number field, was removed.
     expect(results).toHaveLength(180);
+    const arabic = value => String(value == null ? '' : value).replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
     for (const result of results) {
+        // The field still makes the same accept/reject decision a native number input makes.
         expect(result.valid, `${result.id}: ${result.value}`).toBe(result.expected);
-        // Every message is the app's Arabic one now: the browser's own bubble follows the browser's
-        // language, and a manager on an English-locale browser read English on an Arabic screen.
-        // A value that only breaks the step with a third decimal (0.001 on a min-0 field) gets the
-        // two-decimal note instead.
-        const twoDecimalNote = result.id === 'income-line-amount' && result.value === '0.001' && !result.expected && !/greater than|less than/.test(result.expectedMessage);
-        if (twoDecimalNote) {
-            expect(result.message, `${result.id}: ${result.value}`).toBe('المبلغ بخانتين عشريتين كحد أقصى (مثال: 12.35).');
+        if (result.valid) continue;
+        // Every message is the app's own Arabic wording now: the browser's bubble follows the
+        // browser's language, so a manager on an English-locale browser read English on an Arabic screen.
+        expect(result.message, `${result.id}: ${result.value}`).not.toMatch(/[A-Za-z]{4,}/);
+        expect(result.message.length, `${result.id}: ${result.value}`).toBeGreaterThan(0);
+        // A value that only breaks the step with a third decimal (0.001 on a min-0 field) keeps the
+        // clearer two-decimal note.
+        if (result.id === 'income-line-amount' && result.value === '0.001') {
+            expect(result.message).toBe('المبلغ بخانتين عشريتين كحد أقصى (مثال: 12.35).');
             continue;
         }
-        if (!result.valid) {
-            expect(result.message, `${result.id}: ${result.value}`).not.toMatch(/[A-Za-z]{4,}/);
+        // The bound in the message is the field's own min/max, in Arabic digits.
+        if (result.min != null && result.min !== '' && result.message.includes('أو أكثر')) {
+            expect(result.message, `${result.id}: ${result.value}`).toBe(`القيمة لازم تكون ${arabic(result.min)} أو أكثر.`);
+        }
+        if (result.max != null && result.max !== '' && result.message.includes('أو أقل')) {
+            expect(result.message, `${result.id}: ${result.value}`).toBe(`القيمة لازم تكون ${arabic(result.max)} أو أقل.`);
         }
     }
+});
+
+test('every required field answers in Arabic, including the login and PIN screens', async ({ page }) => {
+    await loadShell(page);
+    const out = await page.evaluate(() => {
+        const ids = ['authIdentifier', 'authPassword', 'currentOwnerPin', 'newOwnerPin'];
+        const fields = ids.map(id => document.getElementById(id)).filter(Boolean);
+        const required = [...document.querySelectorAll('input[required], select[required], textarea[required]')]
+            .filter(field => !fields.includes(field));
+        const probe = field => {
+            field.value = '';
+            field.checkValidity();
+            const empty = field.validationMessage;
+            if (field.id === 'authIdentifier') field.value = 'not-an-email';
+            else field.value = '12';
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+            field.checkValidity();
+            return { id: field.id || field.name || field.tagName, empty, filled: field.validationMessage };
+        };
+        return { named: fields.map(probe), others: required.slice(0, 40).map(probe) };
+    });
+    const all = [...out.named, ...out.others];
+    expect(out.named).toHaveLength(4);
+    for (const row of all) {
+        expect(row.empty, `${row.id} empty`).toBe('الحقل ده مطلوب.');
+        expect(row.filled, `${row.id} after typing`).not.toMatch(/[A-Za-z]{4,}/);
+    }
+    expect(out.named.find(row => row.id === 'authIdentifier').filled).toBe('اكتب بريدًا صحيحًا.');
 });
 
 test('native submit rechecks assigned values and reset clears stale errors', async ({ page }) => {
