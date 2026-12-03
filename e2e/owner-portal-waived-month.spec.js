@@ -57,7 +57,7 @@ test('a forgiven month with old arrears shows the arrears as the amount due now'
     await renderOwner(page, [{ kind: 'waiver', amount: 600 }, { kind: 'waiver', amount: 300, arrears: true }]);
     const portal = page.locator('#ownerPortal');
     await expect(portal.locator('.ow-state')).toContainText('معفى هذا الشهر، وعليك متأخرات سابقة');
-    await expect(portal.locator('.ow-ring-caption')).toContainText('معفى من اشتراك الشهر');
+    await expect(portal.locator('.ow-ring-caption')).toContainText('معفى من اشتراك');
     await expect(portal.locator('.ow-ring-caption')).toContainText('عليك متأخرات سابقة');
     await expect(portal.locator('.ow-ring-number')).not.toHaveText('٠');
 });

@@ -396,7 +396,7 @@ function reportOwnerPayment(amountValue, monthValue, arrearsValue) {
     const month = String(monthValue || '').trim().slice(0, 40);
     // لما الشهر الحالي مدفوع والمبلغ هو المتأخرات، الرسالة تذكر شهور المتأخرات مش الشهر الحالي.
     const arrears = ownerArrearsPhrase(arrearsValue);
-    const scope = arrears ? ' عن ' + arrears : (month ? ' عن شهر ' + month : '');
+    const scope = arrears && month ? ' عن شهر ' + month + ' و' + arrears : arrears ? ' عن ' + arrears : (month ? ' عن شهر ' + month : '');
     const lines = [
         'مرحبًا، أبلّغكم بأنني دفعت' + (Number.isFinite(amount) && amount > 0 ? ' ' + fmtNumRaw(amount) + ' ج.م' : '') + scope + '.',
         `العمارة: ${state.buildingName || '—'}`,
@@ -973,12 +973,19 @@ function renderOwnerPortal() {
     const RING_LENGTH = 590.6;
     const ringDash = (monthShare * RING_LENGTH).toFixed(1);
     const monthPercent = Math.round(monthShare * 100);
-    // الشهر المعفى: الرقم الكبير ٠، ولو فيه متأخرات سابقة هو اللي يظهر لأن ده المطلوب سداده فعلًا.
-    const amountNow = waivedThisMonth ? debt.totalDebt : remainingThisMonth;
+    // One number for «المطلوب سداده الآن»: what is left of this month plus the arrears before it. The ring,
+    // the figures under it and the payment report to the manager all use it.
+    const totalDueNow = Math.round((Math.round(remainingThisMonth * 100) + Math.round(previousArrears * 100))) / 100;
+    const reportAmount = totalDueNow;
+    const monthName = String(month || '').split(' ')[0];
+    const dueBreakdown = remainingThisMonth > 0 && previousArrears > 0
+        ? `منه ${fmtNum(remainingThisMonth)} اشتراك ${esc(monthName)} + ${fmtNum(previousArrears)} متأخرات`
+        : '';
+    const reportArrearsMonths = previousArrearsMonths.map(item => item.month).join('|');
+    // الشهر المعفى: الكابشن بيقول «معفى» مش «دفعت ١٠٠٪»، والرقم الكبير هو totalDueNow (المتأخرات لو موجودة).
     const ringLabel = waivedThisMonth
-        ? (debt.totalDebt > 0 ? 'اشتراك الشهر معفى، وعليك متأخرات سابقة' : 'اشتراك الشهر معفى')
-        : `دفعت ${monthPercent}٪ من اشتراك الشهر`;
-    const reportAmount = remainingThisMonth > 0 ? remainingThisMonth : (debt.totalDebt > 0 ? debt.totalDebt : 0);
+        ? (previousArrears > 0 ? 'اشتراك الشهر معفى، وعليك متأخرات سابقة' : 'اشتراك الشهر معفى')
+        : `دفعت ${monthPercent}٪ من اشتراك ${monthName}`;
     const sectionOpen = key => typeof isOwnerSectionOpen === 'function' && isOwnerSectionOpen(key);
     // Every ledger section is the same object: an icon chip, a name over its
     // one-line summary, and a round chevron that turns as the section opens.
@@ -1040,13 +1047,14 @@ function renderOwnerPortal() {
                         </svg>
                         <div class="ow-ring-center">
                             <span class="ow-ring-label">المطلوب سداده الآن</span>
-                            <strong class="ow-ring-number ${!amountNow ? 'is-clear' : ''}">${fmtNum(amountNow)}</strong>
+                            <strong class="ow-ring-number ${!totalDueNow && !debt.totalDebt ? 'is-clear' : ''}">${fmtNum(totalDueNow)}</strong>
                             <span class="ow-ring-unit">ج.م</span>
                         </div>
                     </div>
                     <p class="ow-ring-caption">${waivedThisMonth
-                        ? (debt.totalDebt > 0 ? `معفى من اشتراك الشهر · عليك متأخرات سابقة ${fmtNum(debt.totalDebt)} ج.م` : 'معفى من اشتراك هذا الشهر')
-                        : noDueThisMonth ? 'لا اشتراك مستحق عليك هذا الشهر' : `${!remainingThisMonth && !debt.totalDebt ? 'تم السداد · ' : ''}دفعت ${toArabicDigits(monthPercent)}٪ من اشتراك الشهر`}</p>
+                        ? (previousArrears > 0 ? `معفى من اشتراك ${esc(monthName)} · عليك متأخرات سابقة ${fmtNum(previousArrears)} ج.م` : 'معفى من اشتراك هذا الشهر')
+                        : noDueThisMonth ? 'لا اشتراك مستحق عليك هذا الشهر' : `${!remainingThisMonth && !debt.totalDebt ? 'تم السداد · ' : ''}دفعت ${toArabicDigits(monthPercent)}٪ من اشتراك ${esc(monthName)}`}</p>${dueBreakdown ? `
+                    <p class="ow-ring-caption ow-ring-breakdown">${dueBreakdown}</p>` : ''}
                 </div>
                 <dl class="ow-figures">
                     <div><dt>ما دفعته</dt><dd class="ow-money">${fmtNum(paidThisMonth)} <small>ج.م</small></dd>${priorThisMonth > 0 ? `<dd class="ow-figure-note">منه تسوية رصيد سابق ${fmtNum(priorThisMonth)} ج.م</dd>` : ''}</div>
@@ -1054,7 +1062,7 @@ function renderOwnerPortal() {
                     <div><dt>متأخرات سابقة</dt><dd class="${previousArrears ? 'ow-owed' : 'ow-money'}">${fmtNum(previousArrears)} <small>ج.م</small></dd>${previousArrears ? `<dd class="ow-figure-note">${previousArrearsCountLabel}${previousArrearsDays ? ` · متأخر ${esc(formatOverdueDuration(previousArrearsDays))}` : ''}</dd>` : ''}</div>
                 </dl>
                 ${managerPhoneTel ? `<div class="ow-cta">
-                    <button type="button" data-on="click" data-action="reportOwnerPaymentFromButton" data-pass="element" data-amount="${esc(String(reportAmount))}" data-month="${esc(remainingThisMonth > 0 ? month : (debt.totalDebt > 0 ? '' : month))}" data-arrears="${esc(remainingThisMonth > 0 ? '' : (debt.totalDebt > 0 ? (debt.unpaidMonths || []).join('|') : ''))}" class="ow-btn ow-btn-main"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> بلّغ المدير بدفعة دفعتها</button>
+                    <button type="button" data-on="click" data-action="reportOwnerPaymentFromButton" data-pass="element" data-amount="${esc(String(reportAmount))}" data-month="${esc(remainingThisMonth > 0 ? month : (previousArrears > 0 ? '' : month))}" data-arrears="${esc(previousArrears > 0 ? reportArrearsMonths : '')}" class="ow-btn ow-btn-main"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> بلّغ المدير بدفعة دفعتها</button>
                     <p class="ow-muted">هيفتح واتساب برسالة جاهزة ترسلها للمدير بعد الدفع</p>
                 </div>` : ''}
                 <details class="ow-fold ow-pay">

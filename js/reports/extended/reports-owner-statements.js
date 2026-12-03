@@ -235,7 +235,7 @@ function buildOwnerStatementsReport(selection = {}) {
                     detail: [payment.method === 'غير محدد' ? '' : payment.method, payment.cashAccount, ownerStatementsCleanNote(payment.notes)].filter(Boolean).join(' · ')
                 });
             });
-            statement.adjustments.forEach(adjustment => {
+            [...statement.adjustments, ...(statement.priorBalanceSettlements || [])].forEach(adjustment => {
                 if (!inRange(adjustment.key)) return;
                 movements.push({
                     sortKey: adjustment.key + '|~',

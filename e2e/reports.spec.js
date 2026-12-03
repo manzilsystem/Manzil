@@ -1755,7 +1755,7 @@ test('clear landlord preview: question, three answers, collapsible details that 
     await expect(preview.locator('.report-section-rail')).toHaveCount(0);
     await expect(preview.locator('.report-question')).toHaveCount(1);
     await expect(preview.locator('.report-answer-item')).toHaveCount(3);
-    await expect(preview.locator('.report-answer-detail')).toContainText('منها اشتراكات وتسويات');
+    await expect(preview.locator('.report-answer-detail')).toContainText('اشتراكات محصلة نقدًا');
     const blocks = preview.locator('.report-block');
     const toggle = blocks.nth(0).locator('[data-report-block-toggle]');
     // Phones start every block collapsed; wider screens start it open.

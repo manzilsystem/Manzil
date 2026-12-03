@@ -153,8 +153,10 @@ test('the report button names the arrears months when this month is already paid
     assert.match(text('900', '', months(11)), /\(11 شهرًا\)/);
     // With something left this month the message still names that month.
     assert.match(text('100', 'ديسمبر 2026', ''), /دفعت 100 ج\.م عن شهر ديسمبر 2026\./);
-    // The button hands over the arrears months only when this month has nothing left.
-    assert.match(access, /data-arrears="\$\{esc\(remainingThisMonth > 0 \? '' : \(debt\.totalDebt > 0 \? \(debt\.unpaidMonths \|\| \[\]\)\.join\('\|'\)/);
+    // The report carries the total due now: this month's remainder and the earlier arrears together.
+    assert.match(text('13800', 'نوفمبر 2026', 'يناير 2026|فبراير 2026'), /دفعت 13,800 ج\.م عن شهر نوفمبر 2026 ومتأخرات شهور يناير 2026 وفبراير 2026\./);
+    // The button hands over the earlier arrears months; the month itself only when it has something left or no arrears exist.
+    assert.match(access, /data-arrears="\$\{esc\(previousArrears > 0 \? reportArrearsMonths : ''\)\}"/);
 });
 
 test('the owner portal date is the Cairo date whatever the device time zone', () => {
