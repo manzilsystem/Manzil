@@ -1484,10 +1484,27 @@ function renderSubscriptionRateHistory(resident) {
     const body = /** @type {any} */ (document.getElementById('subscriptionRateHistoryBody'));
     if (!body) return;
     const history = Array.isArray(resident.subscriptionRateHistory) ? resident.subscriptionRateHistory : [];
+    // The table is min-w-[680px] inside a narrow scroller, so a centered empty row lands
+    // off-screen on phones (its centre sat at x≈-6 at 390). With no history the table
+    // steps aside and the message sits in the scroller's own width instead.
+    const historyTable = body.closest('table');
+    const historyWrap = historyTable ? historyTable.parentElement : null;
     if (!history.length) {
-        body.innerHTML = '<tr><td colspan="5" class="px-3 py-5 text-center text-xs text-slate-500">لا يوجد سجل تاريخي بعد.</td></tr>';
+        if (historyTable) historyTable.classList.add('hidden');
+        let emptyNote = document.getElementById('subscriptionRateHistoryEmpty');
+        if (!emptyNote && historyWrap) {
+            emptyNote = document.createElement('p');
+            emptyNote.id = 'subscriptionRateHistoryEmpty';
+            emptyNote.className = 'text-xs text-slate-500 text-center py-5';
+            historyWrap.appendChild(emptyNote);
+        }
+        if (emptyNote) emptyNote.textContent = 'لا يوجد سجل تاريخي بعد.';
+        body.innerHTML = '';
         return;
     }
+    if (historyTable) historyTable.classList.remove('hidden');
+    const staleNote = document.getElementById('subscriptionRateHistoryEmpty');
+    if (staleNote) staleNote.remove();
     body.innerHTML = [...history]
         .sort((a, b) => String(b.changedAt).localeCompare(String(a.changedAt)))
         .map(change => {
