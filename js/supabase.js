@@ -88,7 +88,10 @@ function setAuthModal(visible, message = '') {
         error.classList.toggle('text-indigo-300', informational);
         error.setAttribute('role', informational ? 'status' : 'alert');
     }
-    if (visible) setTimeout(() => document.getElementById('authIdentifier')?.focus(), 100);
+    if (visible) {
+        restoreLastLoginMode();
+        setTimeout(() => document.getElementById('authIdentifier')?.focus(), 100);
+    }
 }
 
 /**
@@ -108,7 +111,32 @@ function showSupabaseError(message) {
     setAuthModal(true, message);
 }
 
-function setLoginMode(mode) {
+const LAST_LOGIN_MODE_KEY = 'manzil:last-login-mode';
+
+/** بند د٧: آخر نوع حساب اتفتح بيه التطبيق — بدل ما الشاشة تبدأ دايمًا «مدير المبنى». */
+function restoreLastLoginMode() {
+    let saved = '';
+    try { saved = localStorage.getItem(LAST_LOGIN_MODE_KEY) || ''; } catch { saved = ''; }
+    if (saved !== 'owner' && saved !== 'manager') return;
+    if (saved === authLoginMode) return;
+    setLoginMode(saved);
+}
+
+/** بند د٧: أيقونة العين لإظهار/إخفاء كلمة المرور أو PIN. */
+function toggleAuthPasswordVisibility(button) {
+    const password = /** @type {HTMLInputElement | null} */ (document.getElementById('authPassword'));
+    if (!password) return;
+    const show = password.type === 'password';
+    password.type = show ? 'text' : 'password';
+    if (button) {
+        button.setAttribute('aria-pressed', String(show));
+        button.setAttribute('aria-label', show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور');
+        const icon = button.querySelector('i');
+        if (icon) icon.className = show ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+    }
+}
+
+function setLoginMode(mode, persist = true) {
     const nextMode = mode === 'owner' ? 'owner' : 'manager';
     const changed = nextMode !== authLoginMode;
     authLoginMode = nextMode;
@@ -154,6 +182,11 @@ function setLoginMode(mode) {
         button.className = 'auth-mode-button';
     }
 
+    // بند د٧: شاشة الدخول بتفتكر آخر نوع حساب اختاره المستخدم — القيمة الافتراضية وقت الإقلاع
+    // مش اختيار، فمابتتخزّنش (وإلا بتمسح الاختيار المحفوظ قبل ما يترجع).
+    if (persist) {
+        try { localStorage.setItem(LAST_LOGIN_MODE_KEY, nextMode); } catch { /* التخزين المحلي ممكن يكون مقفول */ }
+    }
     if (changed) {
         if (identifier) identifier.value = '';
         if (password) password.value = '';
@@ -1380,7 +1413,7 @@ function clearAuthenticatedState() {
         const input = /** @type {HTMLInputElement | null} */ (document.getElementById(id));
         if (input) input.value = '';
     }
-    setLoginMode('manager');
+    setLoginMode('manager', false);
     try { renderAll(); } catch (error) { console.error('Could not clear rendered session data:', error); }
     const status = document.getElementById('syncStatus');
     if (status) status.textContent = 'الجلسة مقفلة';

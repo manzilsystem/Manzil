@@ -43,7 +43,10 @@
                     </div>
                     <div class="auth-field">
                         <label id="authPasswordLabel" for="authPassword">كلمة مرور المدير</label>
-                        <input type="password" id="authPassword" autocomplete="current-password" required placeholder="أدخل كلمة مرور المدير" aria-label="كلمة مرور المدير" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
+                        <div class="auth-password-wrap">
+                            <input type="password" id="authPassword" autocomplete="current-password" required placeholder="أدخل كلمة مرور المدير" aria-label="كلمة مرور المدير" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
+                            <button type="button" id="authPasswordToggle" data-on="click" data-action="toggleAuthPasswordVisibility" data-pass="element" aria-pressed="false" aria-label="إظهار كلمة المرور" title="إظهار كلمة المرور" class="auth-password-toggle"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+                        </div>
                     </div>
                     <button type="submit" class="auth-submit">تسجيل الدخول</button>
                 </form>

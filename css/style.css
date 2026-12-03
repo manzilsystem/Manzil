@@ -7322,3 +7322,9 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 @media (max-width: 639.98px) {
     .income-row-more-list { position: static; margin-top: var(--space-25); box-shadow: none; width: 100%; }
 }
+
+/* بند د٧: أيقونة عين لإظهار كلمة المرور/PIN في شاشة الدخول. */
+.auth-password-wrap { position: relative; }
+.auth-password-wrap input { padding-inline-end: var(--space-350); }
+.auth-password-toggle { position: absolute; inset-inline-end: var(--space-50); top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: var(--space-250); height: var(--space-250); border-radius: var(--radius-100); color: var(--text-muted); }
+.auth-password-toggle:hover { color: var(--text-main); background: var(--surface-2); }

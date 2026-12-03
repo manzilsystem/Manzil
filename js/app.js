@@ -195,6 +195,7 @@ document.addEventListener('DOMContentLoaded', initApp);
 // anything else is ignored, so injected markup cannot reach an arbitrary global.
 const DELEGATED_ACTIONS = new Set([
     'acceptOwnerPaymentReport',
+    'toggleAuthPasswordVisibility',
     'addIncomeLine',
     'addSubscriptionRateChange',
     'applyApartmentsPreset',
