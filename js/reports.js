@@ -1194,14 +1194,39 @@ function renderChartFoldContainer(containerId, label, options = {}) {
 }
 
 // سطر صغير تحت الرقم يفكّ مكوّناته («منه نقدي» و«منه رصيد سابق») من غير ما يغيّر الرقم نفسه.
+function getStatDetailValue(detail) {
+    const value = detail.text !== undefined ? esc(detail.text) : fmtMoney(detail.cents / 100);
+    // الرقم وعملته ما يتفصلوش على سطرين لو الخلية ضيقة.
+    return value.replace(/ ج\.م/g, '\u00a0ج.م');
+}
+
 function renderStatDetailLines(item) {
     const details = Array.isArray(item.details) ? item.details : (item.detail ? [item.detail] : []);
     return details.filter(Boolean).map(detail => {
-        const value = detail.text !== undefined ? esc(detail.text) : fmtMoney(detail.cents / 100);
-        return '<small class="report-answer-detail">' + esc(detail.label) +
-            ' <b class="report-answer-detail-value">' + value + '</b></small>';
+        const short = detail.shortLabel && detail.shortLabel !== detail.label
+            ? '<span class="report-answer-detail-label-short">' + esc(detail.shortLabel) + '</span>'
+            : '';
+        return '<small class="report-answer-detail"><span class="report-answer-detail-label">' + esc(detail.label) + '</span>' + short +
+            ' <b class="report-answer-detail-value">' + getStatDetailValue(detail) + '</b></small>';
     // سطر لكل تفصيلة: الجمع بدون فاصل كان بيلزقهم في سطر واحد على الشاشة العريضة.
     }).join('<br>');
+}
+
+/** On a phone the KPI cell is too narrow for a label and an amount; the same lines print full width under the card. */
+function renderStatDetailList(items) {
+    const groups = items.map(item => ({
+        label: item.label,
+        details: (Array.isArray(item.details) ? item.details : (item.detail ? [item.detail] : [])).filter(Boolean)
+    })).filter(group => group.details.length);
+    if (!groups.length) return '';
+    // اسم الكارت بيتكتب في أول سطر بس؛ لو أكتر من كارت عنده تفاصيل، كل سطر بياخد اسمه.
+    const rows = groups.flatMap((group, index) => group.details.map((detail, detailIndex) => {
+        const prefix = groups.length > 1 || (index === 0 && detailIndex === 0) ? '<b>' + esc(group.label) + ':</b> ' : '';
+        return '<li>' + prefix + esc(detail.shortLabel || detail.label) +
+            ' <b>' + getStatDetailValue(detail) + '</b></li>';
+    }));
+    // نفس النص اللي جوه الكارت، فمخفي عن قارئ الشاشة عشان ما يتقراش مرتين.
+    return '<ul class="report-stat-details" aria-hidden="true">' + rows.join('') + '</ul>';
 }
 
 function renderReportStatTiles(items, compact = false) {
@@ -1216,7 +1241,7 @@ function renderReportStatTiles(items, compact = false) {
     // عدد الأعمدة موحّد في كل المعاينات؛ الجدول نفسه يتوسّط داخل غلاف واحد.
     return '<div class="report-stats report-stats-4">' +
         '<div class="sheet-wrap"><table class="sheet-table sheet-kpi"><thead><tr>' + head +
-        '</tr></thead><tbody><tr>' + body + '</tr></tbody></table></div></div>';
+        '</tr></thead><tbody><tr>' + body + '</tr></tbody></table></div>' + renderStatDetailList(items) + '</div>';
 }
 
 // الرسوم مطوية افتراضيًا كي يظهر الجدول أولًا؛ عند فتح الطيّ نعيد قياس المخطط.

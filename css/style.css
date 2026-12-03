@@ -7220,3 +7220,16 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .ow-sec-name { font-size: var(--font-112); }
     .ow-pay .ow-pm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ow-2); }
 }
+
+/* سطور تفاصيل كروت التقارير: الرقم وعملته في سطر واحد، وعلى الموبايل تخرج
+   التفاصيل تحت الكارت بعرض كامل بدل ما تتقطّع جوه خلية ضيقة. */
+.report-answer-detail-label-short { display: none; }
+.report-answer-detail-value { white-space: nowrap; }
+.report-stat-details { display: none; }
+@media (max-width: 639.98px) {
+    .sheet-kpi .report-answer-detail { display: none; }
+    .report-stat-details { display: block; margin: var(--space-60) var(--space-none) var(--space-none); padding: var(--space-none); list-style: none; }
+    .report-stat-details li { font-size: var(--font-70); line-height: var(--leading-135); color: var(--text-muted); font-weight: var(--weight-700); }
+    .report-stat-details li + li { margin-top: var(--space-30); }
+    .report-stat-details li b { color: var(--text-main); font-variant-numeric: tabular-nums; white-space: nowrap; }
+}

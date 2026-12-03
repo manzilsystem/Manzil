@@ -797,9 +797,9 @@ function apartmentsStatItems(report) {
         { label: 'عدد الشقق', text: fmtNum(report.totals.unitCount) },
         { label: 'المستحق', cents: report.totals.dueCents },
         { label: 'المسدد', cents: report.totals.paidCents, tone: 'emerald', details: [
-            { label: 'منه على المستحق', cents: report.totals.countedCents },
-            ...((report.totals.advanceCents || 0) > 0 ? [{ label: 'منه زيادة غير مخصصة', cents: report.totals.advanceCents }] : []),
-            ...(report.totals.priorCents > 0 ? [{ label: 'منه رصيد سابق', cents: report.totals.priorCents }] : [])
+            { label: 'منه على المستحق', shortLabel: 'على المستحق', cents: report.totals.countedCents },
+            ...((report.totals.advanceCents || 0) > 0 ? [{ label: 'منه زيادة غير مخصصة', shortLabel: 'زيادة غير مخصصة', cents: report.totals.advanceCents }] : []),
+            ...(report.totals.priorCents > 0 ? [{ label: 'منه رصيد سابق', shortLabel: 'رصيد سابق', cents: report.totals.priorCents }] : [])
         ] },
         { label: 'المتبقٍ', cents: report.totals.remainingCents, tone: 'rose' }
     ];
