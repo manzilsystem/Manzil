@@ -291,7 +291,7 @@ function ownerStatementsPaidSplit(totals) {
 }
 
 function ownerStatementsStatItems(report) {
-    const money = cents => fmtMoney(cents / 100);
+    const money = ownerStatementMoney;
     return [
         { label: 'عدد الملاك', text: fmtNum(report.totals.ownerCount), sub: fmtNum(report.totals.apartmentCount) + ' شقة' },
         { label: 'إجمالي المستحق', text: money(report.totals.dueCents) },
@@ -310,7 +310,7 @@ function renderOwnerKpis(items) {
 }
 
 function ownerStatementsOwnerStatItems(owner) {
-    const money = cents => fmtMoney(cents / 100);
+    const money = ownerStatementMoney;
     const totals = owner.totals;
     return [
         { label: 'المستحق', text: money(totals.dueCents) },
@@ -333,7 +333,7 @@ function ownerStatementsMonthHeaders(withPrior) {
 }
 
 function ownerStatementsMonthRows(apartment, withPrior = false) {
-    const money = cents => fmtMoney(cents / 100);
+    const money = ownerStatementMoney;
     return apartment.months.map(row => [
         esc(displayMonth(row.month)), money(row.dueCents),
         row.adjustmentCents ? '<span class="sheet-amber">' + money(row.adjustmentCents) + '</span>' : '—',
@@ -345,7 +345,7 @@ function ownerStatementsMonthRows(apartment, withPrior = false) {
 }
 
 function ownerStatementsMovementRows(owner) {
-    const money = cents => fmtMoney(cents / 100);
+    const money = ownerStatementMoney;
     const multi = owner.apartments.length > 1;
     return owner.movements.map(movement => [
         esc(displayMonth(movement.month || '—')),
@@ -359,7 +359,7 @@ function ownerStatementsMovementRows(owner) {
 }
 
 function renderOwnerStatementPage(owner, report) {
-    const money = cents => fmtMoney(cents / 100);
+    const money = ownerStatementMoney;
     const multi = owner.apartments.length > 1;
     const withPrior = (report.totals.priorCents || 0) > 0;
     const monthBlocks = owner.apartments.map(apartment => renderSheetBlock(
@@ -400,8 +400,15 @@ function renderOwnerStatementPage(owner, report) {
         monthBlocks + movementsBlock + priorNote + flags + '</section>';
 }
 
+// فاصل الألف في الكشوف: فاصلة لاتينية مع أرقام عربية-هندية. الفاصل العربي (٬) رفيع
+// لدرجة إن «٢٬٦٠٠» بتتقري «٢٦٠٠» على ورق A4 — اتقاس على PDF حقيقي من مسار الطباعة
+// بدقة ٦٠٠dpi. الأرقام فضلت عربية-هندية زي باقي الشاشة.
+function ownerStatementMoney(cents) {
+    return toArabicDigits(fmtNumRaw(cents / 100)) + ' ج.م';
+}
+
 function renderOwnerStatementsHtml(report) {
-    const money = cents => fmtMoney(cents / 100);
+    const money = ownerStatementMoney;
     const summaryRows = report.owners.map(owner => [
         '<span class="owner-cell-name">' + esc(owner.name) + '</span><small class="owner-cell-sub">' + esc(ownerStatementsApartmentsText(owner)) + '</small>',
         money(owner.totals.dueCents),
