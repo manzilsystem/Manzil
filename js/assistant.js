@@ -4838,8 +4838,13 @@ function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
             return buildAssistantCashAnswer();
         case 'summary':
             return buildAssistantSummaryAnswer(period);
-        case 'morning_brief':
-            return buildAssistantMorningBriefAnswer(now, period);
+        case 'morning_brief': {
+            // «ملخص اليوم» مالوش شهر إلا لو الشهر مكتوب في السؤال نفسه. الشهر المحفوظ من سؤال
+            // سابق (assistantContext.period) مينفعش يسري على ملخص اليوم — كان بيرد بشهر قديم.
+            const spokenBrief = normalizeAssistantArabic(rawText);
+            const namedPeriod = assistantNamesExplicitMonth(spokenBrief) ? resolveAssistantPeriod(rawText, now) : null;
+            return buildAssistantMorningBriefAnswer(now, namedPeriod);
+        }
         case 'upcoming_dues':
             return buildAssistantUpcomingDuesAnswer(now);
         case 'executive':

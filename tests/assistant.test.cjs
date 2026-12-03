@@ -3030,6 +3030,16 @@ test('the morning brief is pinned to the month named in the question', () => {
     assert.doesNotMatch(asked.html, /نوفمبر 2026/, 'مينفعش يرد بأرقام الشهر الحالي على سؤال عن شهر تاني');
 });
 
+test('a month named in one question does not follow the next one', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const first = api.answerAssistantQuery('بريف سبتمبر', NOW);
+    assert.equal(first.title, 'ملخص سبتمبر 2026');
+    const second = api.answerAssistantQuery('ملخص اليوم', NOW);
+    assert.equal(second.title, 'ملخص اليوم', 'الشهر اللي اتقال في سؤال سابق مينفعش يحدد ملخص اليوم');
+    assert.match(second.html, /نوفمبر 2026/, 'ملخص اليوم للشهر الحالي');
+    assert.doesNotMatch(second.html, /سبتمبر 2026/, 'مفيش أثر لشهر السؤال السابق');
+});
+
 test('every money question is understood, including "المدفوعات" as collections', () => {
     const { api } = createHarness(true, { role: 'manager' });
     const cases = [
