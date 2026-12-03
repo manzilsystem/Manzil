@@ -3706,6 +3706,11 @@ function exportArrearsExcel() {
 function exportArrearsCSV() {
     if (!requireManager()) return;
     const report = buildArrearsReport(getArrearsReportFilters());
+    // نفس شرط Excel بالظبط: مفيش متأخرات = مفيش ملف بينزل، ورسالة واحدة للاتنين.
+    if (!report.residents.length) {
+        toast('لا توجد متأخرات للتصدير','error');
+        return;
+    }
     const rows = [['الشقة','اسم المالك','التصنيف','الشهر غير المسدد','المبلغ المستحق']];
     const hasPrior = report.residents.some(item => item.unpaidMonths.some(month => month.priorBalance > 0));
     if (hasPrior) rows[0].push('منها تسوية رصيد سابق');
