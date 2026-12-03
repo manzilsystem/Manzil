@@ -3649,7 +3649,14 @@ function renderArrearsPdfHtmlBody(report) {
         : filters.toMonth ? 'حتى ' + monthText(filters.toMonth)
         : 'كل الأشهر غير المسددة';
     // على الورق: «70 يوم» بدل «70 يومًا» (علامة التنوين بتضيع في الخط الصغير) وعدد الأشهر بصيغته العربية.
-    const duration = days => days ? toLatinDigits(String(Math.round(Number(days) || 0))) + ' يوم' : '—';
+    const duration = days => {
+        const value = Math.max(0, Math.round(Number(days) || 0));
+        if (!value) return '—';
+        if (value === 1) return 'يوم واحد';
+        if (value === 2) return 'يومان';
+        // 3-10 «أيام»، و11+ «يوم» — علامة التنوين بتضيع في خط الورق الصغير.
+        return value <= 10 ? value + ' أيام' : value + ' يوم';
+    };
     const monthsText = count => arabicCount(count, ARREARS_MONTH_FORMS);
     const summaryRows = report.residents.map(item => [
         '<tr>',
