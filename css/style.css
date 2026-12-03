@@ -6255,7 +6255,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     .floor-band-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--space-40); }
     .floor-band-side { max-width: none; }
     .floor-band-label { position: static; inset-inline: auto; letter-spacing: var(--tracking-8); }
-    .floor-band-chevron { margin-inline-start: 0; justify-self: end; }
+    .floor-band-chevron { margin-inline-start: var(--space-none); justify-self: end; }
     /* خط الفلاج بيرسم فوق صندوق السطر بحوالي ٤px لما بيلتف على تلات سطور، فكان بيطلع
        بره الهيدر على ٣٢٠. الحشو بيكبّر الهيدر مع المحتوى بدل ما الرقم يتقصّ من فوق. */
     .floor-band-flag { padding-block: var(--space-30); }
