@@ -8,17 +8,19 @@ async function seed(page, withArrears) {
     await page.evaluate((withArrears) => {
         window.currentUserRole = 'manager';
         state.buildingName = 'عمارة النور'; state.managerName = 'محمد عادل';
-        const created = '2024-01-01T00:00:00.000Z';
+        // الشقق من أول الشهر الحالي: شهر واحد مستحق بس، فمفيش متأخرات قديمة تشوّش الحالة الفاضية.
+        const now = new Date();
+        const created = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+        const month = getCurrentMonth();
         state.residents = [
             { id: 'r1', name: 'سعيد علي', apartmentNumber: '5', monthlyAmount: 500, createdAt: created },
             { id: 'r2', name: 'منى حسن', apartmentNumber: '7', monthlyAmount: 500, createdAt: created }
         ];
-        const months = ['يناير 2024', 'فبراير 2024'];
         state.income = withArrears
-            ? [{ id: 'i1', residentId: 'r1', month: 'يناير 2024', amount: 500, paymentMethod: 'cash' }]
-            : months.flatMap((month, index) => ['r1', 'r2'].map((residentId, position) => ({
-                id: 'i' + index + position, residentId, month, amount: 500, paymentMethod: 'cash'
-            })));
+            ? [{ id: 'i1', residentId: 'r1', month, amount: 500, paymentMethod: 'cash' }]
+            : ['r1', 'r2'].map((residentId, index) => ({
+                id: 'i' + index, residentId, month, amount: 500, paymentMethod: 'cash'
+            }));
         state.expenses = [];
         state.adjustments = [];
         renderAll();
