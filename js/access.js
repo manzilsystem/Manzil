@@ -847,7 +847,7 @@ function renderOwnerPortal() {
                 <summary>
                     <span class="ow-rcpt-main">
                         <strong>${receiptDisplayRef(receipt) ? 'إيصال رقم ' + esc(receiptDisplayRef(receipt)) : 'إيصال'}</strong>
-                        <span class="ow-muted">${esc(ownerPortalDate(receipt.date) || '—')} · ${esc(getIncomePaymentMethodLabel(receipt.paymentMethod))}</span>
+                        <span class="ow-muted">${esc(ownerPortalDate(receipt.date) || '—')} · ${esc(getIncomePaymentMethodLabel(receipt.paymentMethod))} · <bdi class="ow-rcpt-kind">${esc(receipt.purposeSummary)}</bdi></span>
                         <span class="ow-muted">${esc(ownerReceiptMonthsLabel(receipt))}</span>
                     </span>
                     <strong class="ow-rcpt-amount">${fmtNum(receipt.totalAmount)} ج.م</strong>
