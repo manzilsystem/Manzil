@@ -1002,10 +1002,10 @@ function renderOwnerPortal() {
         ? (previousArrears > 0 ? 'اشتراك الشهر معفى، وعليك متأخرات سابقة' : 'اشتراك الشهر معفى')
         : `دفعت ${monthPercent}٪ من اشتراك ${monthName}`;
     // Nothing due at all: the Arabic zero is a single dot, which reads as a stray mark in the
-    // middle of the ring, so the ring says «مفيش» at the same weight instead. Any amount above
-    // zero stays an Arabic-Indic figure.
+    // middle of the ring, so the ring says «لا مستحق» at the same weight instead (same words as
+    // the status label). Any amount above zero stays an Arabic-Indic figure.
     const ringNumberHtml = (!totalDueNow && !debt.totalDebt)
-        ? '<strong class="ow-ring-number is-clear">مفيش</strong>'
+        ? '<strong class="ow-ring-number is-clear">لا مستحق</strong>'
         : `<strong class="ow-ring-number">${fmtNum(totalDueNow)}</strong><span class="ow-ring-unit">ج.م</span>`;
     const sectionOpen = key => typeof isOwnerSectionOpen === 'function' && isOwnerSectionOpen(key);
     // Every ledger section is the same object: an icon chip, a name over its
@@ -1086,7 +1086,7 @@ function renderOwnerPortal() {
                     </div>
                 </details>
                 ${managerPhoneTel ? `<div class="ow-cta">
-                    <button type="button" data-on="click" data-action="reportOwnerPaymentFromButton" data-pass="element" data-amount="${esc(String(reportAmount))}" data-month="${esc(remainingThisMonth > 0 ? month : (previousArrears > 0 ? '' : month))}" data-arrears="${esc(previousArrears > 0 ? reportArrearsMonths : '')}" class="ow-btn ow-btn-main"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> بلّغ المدير بدفعة دفعتها</button>
+                    <button type="button" data-on="click" data-action="reportOwnerPaymentFromButton" data-pass="element" data-amount="${esc(String(reportAmount))}" data-month="${esc(remainingThisMonth > 0 ? month : (previousArrears > 0 ? '' : month))}" data-arrears="${esc(previousArrears > 0 ? reportArrearsMonths : '')}" class="ow-btn ${remainingThisMonth > 0 || previousArrears > 0 ? 'ow-btn-main' : 'ow-btn-quiet'}"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> بلّغ المدير بدفعة دفعتها</button>
                     <p class="ow-muted">هيفتح واتساب برسالة جاهزة ترسلها للمدير بعد الدفع · المدير هيأكد ويسجّلها</p>
                 </div>` : ''}
                 ${ownerArrearsHtml}
