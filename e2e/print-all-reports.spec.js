@@ -28,9 +28,9 @@ const REPORTS = [
 // page header (title + period), so finding them on the sheet means the report itself printed.
 // Arabic names are left out on purpose: pdftotext reorders and clips them, which would test the extractor.
 const BODY_VALUES = {
-    cashflow: ['٢٬٤٠٠', '٢٬٠٢٠', '٣٨٠'],
-    arrears: ['٢٩٬١٠٠', '٤٬٩٥٠', '١٩٤'],
-    apartments: ['٣٬٥٠٠', '٢٬٤٠٠', '١٬٢٠٠', '٪٦٦'],
+    cashflow: ['٢,٤٠٠', '٢,٠٢٠', '٣٨٠'],
+    arrears: ['٢٩,١٠٠', '٤,٩٥٠', '١٩٤'],
+    apartments: ['٣,٥٠٠', '٢,٤٠٠', '١,٢٠٠', '٪٦٦'],
     paymentBehavior: ['٣٩٣', '١٥٢', '٪٠'],
     expenseVariance: ['٩٠٠', '٤١٠', '٤٩٠'],
     paymentMethods: ['٦٠٠', '٪١٠٠', 'InstaPay']
