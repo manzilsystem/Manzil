@@ -6509,6 +6509,9 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     #tab-reports .sheet-cards td:first-child { grid-column: 1 / -1; font-size: var(--font-80); font-weight: var(--weight-700); }
     #tab-reports .sheet-cards td:first-child::before { display: none; }
     #tab-reports .sheet-cards td.sheet-empty { grid-column: 1 / -1; }
+
+
+}
     #tab-reports .sheet-cards tfoot tr { border-color: var(--accent-color); }
 }
 
@@ -7366,4 +7369,20 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     #settingsModal .settings-footer { backdrop-filter: none; -webkit-backdrop-filter: none; }
     #settingsModal .settings-section-toolbar,
     #settingsModal .settings-footer { background: var(--settings-surface); }
+}
+
+/* كشوف الملاك على الموبايل كانت بتاخد ١٧٧px من ٣٦٠: ٦٨px حارة الشخصية (وهي مخفية أصلاً على
+   بانل التقارير) و١١٤px حشو متداخل في تلات حاويات (البانل + المعاينة + صفحة الكشف).
+   العرض رجع للكارت، والمبلغ مايتقسمش على سطور. */
+@media screen and (max-width: 430px) {
+    body:has(#tab-reports[data-report-view="panel"]) main#printableArea { padding-inline-start: var(--space-none); }
+    #ownerStatementsPanel { padding-inline: var(--space-40); }
+    #ownerStatementsPreview { padding-inline: var(--space-40); }
+    #ownerStatementsPreview .owner-statement-page { padding-inline: var(--space-40); }
+    #tab-reports .sheet-cards td { white-space: nowrap; }
+}
+
+/* وتحت ٣٧٠px الكارت نفسه ٢×٣ بدل ٣×٢ عشان كل قيمة تاخد عرض كافي. */
+@media screen and (max-width: 370px) {
+    #tab-reports .sheet-cards tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
