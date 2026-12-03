@@ -171,8 +171,6 @@
        touching the rule, and deliberately unlike the gear: warm amber sun, cool slate moon. */
     --mode-icon-sun: #e6a23c;
     --mode-icon-moon: #A09585;
-    /* Fallback preview accent for an owner swatch without a theme variant. */
-    --owner-swatch-fallback-accent: #6366f1;
     /* Canonical per-theme accent tokens — the single source for the accent color
        of each of the six selectable themes. The theme blocks below route their
        --accent-color through these tokens, and both the settings theme previews
@@ -197,12 +195,11 @@
     --assistant-ink-on-accent-emerald: #06251c;
     --assistant-border-shade: #000;
     /* Canonical theme-preview palette — the single source for the miniature theme
-       swatches shown in the settings modal and the owner theme picker. Each of the
-       six themes has a preview surface (--preview-bg), a muted bar color
-       (--preview-muted) and a card tint (--preview-card); the fallbacks used when
-       no theme class is present reuse the dark entries. Values match the literals
-       they replaced exactly, so routing the rules through them introduces no
-       visual change. Theme-independent at the :root level. */
+       swatches shown in the settings modal. Each of the six themes has a preview
+       surface (--preview-bg) and a muted bar color (--preview-muted); the fallbacks
+       used when no theme class is present reuse the dark entries. Values match the
+       literals they replaced exactly, so routing the rules through them introduces
+       no visual change. Theme-independent at the :root level. */
     --preview-bg-dark: #12100D;
     --preview-bg-light: #f3f6fc;
     --preview-bg-emerald: #071c18;
@@ -215,12 +212,6 @@
     --preview-muted-ocean: #37617c;
     --preview-muted-sand: #6b5643;
     --preview-muted-turquoise: #386a72;
-    --preview-card-dark: #1e293b;
-    --preview-card-light: #cbd5e1;
-    --preview-card-emerald: #065f46;
-    --preview-card-ocean: #075985;
-    --preview-card-sand: #78350f;
-    --preview-card-turquoise: #0b5260;
     /* Canonical print palette — the single source for the fixed colors used by the
        print stylesheet. Print output is intentionally theme-independent (always a
        light "paper" page), so these live in :root and never remap per theme. Each
@@ -358,7 +349,6 @@
     --radius-16: .16rem;
     --radius-25: .25rem;
     --radius-30: .3rem;
-    --radius-32: .32rem;
     --radius-35: .35rem;
     --radius-45: .45rem;
     --radius-50: .5rem;
@@ -1334,7 +1324,7 @@ nav[aria-label="التنقل الرئيسي"] .tab-btn.active { color: var(--c-p
 .tab-btn:hover { background: color-mix(in srgb, var(--c-primary) 8%, transparent); }
 .tab-btn.active i { transform: scale(1.15); transition: transform var(--motion-200); }
 #headerBuildingTitle { max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; }
-header .container > div:last-child button:not(.owner-theme-btn) { min-width: 40px; }
+header .container > div:last-child button { min-width: 40px; }
 #cashFlowChartContainer > div { min-width: 0; }
 .quick-action {
     min-height: 72px;
@@ -5805,83 +5795,6 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     .assistant-voice-live-dot { animation: none !important; }
     .assistant-msg { transform: none; }
 }
-
-/* Owner portal theme picker */
-.owner-theme-control { display: none; }
-body.owner-mode .owner-theme-control {
-    position: relative;
-    display: inline-flex;
-}
-.owner-theme-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-35);
-    min-height: 2.6rem;
-    padding: var(--space-40) var(--space-60);
-    border-radius: var(--radius-90);
-    color: var(--text-main);
-    font-size: var(--font-70);
-    font-weight: var(--weight-800);
-    transition: border-color var(--motion-160) var(--ease-standard), box-shadow var(--motion-160) var(--ease-standard);
-}
-.owner-theme-btn:hover,
-.owner-theme-btn[aria-expanded="true"] {
-    border-color: var(--accent-color);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-color) 24%, transparent);
-}
-.owner-theme-btn .owner-theme-swatch { width: 1.6rem; height: 1.15rem; border-radius: var(--radius-32); }
-.owner-theme-menu {
-    position: absolute;
-    inset-inline-end: 0;
-    top: calc(100% + .45rem);
-    z-index: var(--z-dropdown);
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-40);
-    width: 14rem;
-    padding: var(--space-50);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-dropdown);
-}
-.owner-theme-menu .owner-theme-option { min-height: 2.7rem; padding: var(--space-35) var(--space-30); gap: var(--space-25); border-radius: var(--radius-70); font-size: var(--font-60); }
-.owner-theme-menu .owner-theme-swatch { height: .7rem; }
-.owner-theme-option {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-35);
-    min-height: 3.4rem;
-    padding: var(--space-45) var(--space-40);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-90);
-    color: var(--text-main);
-    background: var(--bg-input, var(--bg-card));
-    font-size: var(--font-68);
-    font-weight: var(--weight-800);
-    transition: border-color var(--motion-160) var(--ease-standard), box-shadow var(--motion-160) var(--ease-standard), transform var(--motion-160) var(--ease-standard);
-}
-.owner-theme-option:hover {
-    transform: translateY(-1px);
-    border-color: color-mix(in srgb, var(--accent-color) 45%, var(--border-color));
-}
-.owner-theme-option.active {
-    border-color: var(--accent-color);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-color) 28%, transparent);
-}
-.owner-theme-swatch {
-    display: block;
-    width: 100%;
-    height: .95rem;
-    border-radius: var(--radius-35);
-    background-image: linear-gradient(90deg, var(--preview-accent, var(--owner-swatch-fallback-accent)), var(--preview-card, var(--preview-card-dark)));
-}
-
-.owner-theme-swatch.theme-preview-dark { --preview-accent:var(--theme-accent-dark); --preview-card:var(--preview-card-dark); }
-.owner-theme-swatch.theme-preview-light { --preview-accent:var(--theme-accent-light); --preview-card:var(--preview-card-light); }
-.owner-theme-swatch.theme-preview-emerald { --preview-accent:var(--theme-accent-emerald); --preview-card:var(--preview-card-emerald); }
-.owner-theme-swatch.theme-preview-ocean { --preview-accent:var(--theme-accent-ocean); --preview-card:var(--preview-card-ocean); }
-.owner-theme-swatch.theme-preview-sand { --preview-accent:var(--theme-accent-amber); --preview-card:var(--preview-card-sand); }
-.owner-theme-swatch.theme-preview-turquoise { --preview-accent:var(--theme-accent-turquoise); --preview-card:var(--preview-card-turquoise); }
 
 /* Manager notification bell */
 .manager-notifications-control {
