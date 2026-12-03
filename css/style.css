@@ -2059,6 +2059,13 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     var(--auth-page-veil);
   backdrop-filter:blur(var(--blur-160));
 }
+/* The login shell is a dark surface in both themes, so the accent ink inside it must be the light one.
+   The light theme's primary ink only reaches 2.15:1 on this surface; the dark theme already uses #8FB0FF
+   at 8.2:1, so pointing the token here changes nothing for it. */
+#pinLockModal > .auth-shell, #managerSignupModal { --c-primary-ink: #8FB0FF; }
+/* The light theme deepens amber for pale surfaces, which leaves the key icon at 3:1 on this dark shell;
+   inside it the icon keeps a light amber (10:1). */
+#pinLockModal > .auth-shell .text-amber-300, #managerSignupModal .text-amber-300 { color: #F3D08A; }
 #pinLockModal > .auth-shell {
   display:grid;
   width:min(100%,72rem);
