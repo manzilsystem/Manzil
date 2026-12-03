@@ -28,7 +28,7 @@ test('sign-in screen separates manager and owner credentials and instructions', 
     assert.match(html, /id="ownerLoginHelp" class="auth-owner-help hidden/);
     assert.match(html, /id="managerRecoveryBtn"[^>]*data-on="click" data-action="requestManagerPasswordReset"/);
     assert.match(html, /نسيت كلمة مرور المدير/);
-    assert.match(supabase, /function setLoginMode\(mode\)/);
+    assert.match(supabase, /function setLoginMode\(mode, persist = true\)/);
     assert.match(supabase, /PIN المالك يجب أن يتكون من 6 أرقام أو 8 أرقام للرمز المؤقت/);
     assert.match(supabase, /function requestManagerPasswordReset\(\)/);
 });
