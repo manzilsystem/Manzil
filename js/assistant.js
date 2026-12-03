@@ -1378,6 +1378,10 @@ function buildAssistantNotUnderstoodAnswer(rawText, role) {
 const ASSISTANT_MONTH_UNPAID_WORD = /(?:مدفعش|مادفعش|ما دفعش|مش دافع|مش دفع|مسددش|ماسددش|ما سددش|مش سدد|غير مدفوع|لسه مادفع|لسه مدفع|لم يسدد|مدفعتش|مسددتش|دفعتش)/;
 const ASSISTANT_CUMULATIVE_ARREARS_WORD = /(?:متاخر|متاخرات|مديون|متراكم|مستحق عليه)/;
 
+// «اخبار النهارده» و«ايه الجديد» بتتكتب بأشكال كتير: اليوم/النهارده، بألف ولا بهمزة،
+// ومعاها كلمة زيادة. النص هنا متطبع (الهمزة اتشالت والة بقت هـ) فالأنماط مكتوبة بالشكل ده.
+const ASSISTANT_MORNING_BRIEF_WORD = /(?:ملخص اليوم|ملخص النهارده|ملخص الصباح|بريف|ابدا يومي|اخبار (?:النهارده|اليوم)|(?:ايه|اي|ايش) (?:الجديد|الاخبار)(?: (?:النهارده|اليوم))?|(?:^|\s)الجديد (?:النهارده|اليوم)|ايه الجديده)/;
+
 function isAssistantMonthUnpaidQuestion(normalized) {
     return ASSISTANT_MONTH_UNPAID_WORD.test(normalized) && !ASSISTANT_CUMULATIVE_ARREARS_WORD.test(normalized);
 }
@@ -1391,7 +1395,7 @@ function detectAssistantIntent(normalized, hasResident) {
         if (/(?:تحصيل|تحصيلات|مدفوع|مدفوعات|دفع|دفعات|دخل|ايراد)/.test(normalized)) return 'income';
     }
     if (/(تقرير|تقارير|طباعه|تصدير|كشف)/.test(normalized) && /(?:مصروف|مصاريف|صرف|مالك|فتره|فترة|اعفاء|تخفيض|تسويه|كشف حساب|تحصيل|ايراد|متاخر|مديون|مستحق)/.test(normalized)) return 'reports';
-    if (/(?:ملخص اليوم|ملخص النهارده|ملخص الصباح|بريف|ابدا يومي|اخبار النهارده|ايه الجديد النهارده)/.test(normalized)) return 'morning_brief';
+    if (ASSISTANT_MORNING_BRIEF_WORD.test(normalized)) return 'morning_brief';
     if (assistantCanWrite() && /(?:الاستحقاقات القادمه|الاستحقاق القادم|اللي هيستحق|مين هيستحق|هتستحق|هيستحقوا|قرب ميعاده|قرب موعد|استحقاق الاسبوع|استحقاقات الاسبوع|استحقاقات قريبه)/.test(normalized)) return 'upcoming_dues';
     if (hasResident) {
         if (/(السلام عليكم|سلام|صباح|مساء|ازيك|عامل ايه|اهلا)/.test(normalized)) return 'greeting';
