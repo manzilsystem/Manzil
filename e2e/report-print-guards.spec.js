@@ -58,3 +58,25 @@ test('كشف الحساب: الزر بيفتح بعد اختيار المالك 
     await page.evaluate(() => { document.getElementById('statementResidentSelect').value = 'r1'; generateResidentStatement(); });
     await expect(page.locator('#statementPrintBtn')).toBeEnabled();
 });
+
+test('المتأخرات: CSV وExcel بيرفضوا بنفس الرسالة لما مفيش متأخرات، ومفيش ملف بينزل', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'export guards do not depend on the viewport');
+    await boot(page, { paid: true });
+    await page.evaluate(() => switchReportTab('arrears'));
+    const downloads = [];
+    page.on('download', download => downloads.push(download.suggestedFilename()));
+    const messages = await page.evaluate(() => {
+        const seen = [];
+        const original = window.toast;
+        window.toast = function (text, kind) { seen.push({ text: text, kind: kind }); return original.apply(this, arguments); };
+        window.exportArrearsCSV();
+        window.exportArrearsExcel();
+        window.toast = original;
+        return seen;
+    });
+    expect(messages).toHaveLength(2);
+    expect(messages.map(item => item.text)).toEqual(['لا توجد متأخرات للتصدير', 'لا توجد متأخرات للتصدير']);
+    expect(messages.every(item => item.kind === 'error')).toBe(true);
+    await page.waitForTimeout(500);
+    expect(downloads).toEqual([]);
+});
