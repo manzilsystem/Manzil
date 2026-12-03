@@ -523,6 +523,22 @@ function renderExpenseBreakdown(period = getDashboardPeriod(), periodMonths = nu
     }).join('');
 }
 
+/**
+ * An expense is counted in its due month, not on the day it was paid. When the two fall in different
+ * months the row says so, so a manager does not read the month as the payment date.
+ * @param {{ month?: string, date?: string }} expense
+ * @returns {string} an escaped note, or '' when both fall in the same month
+ */
+function expenseDueMonthNote(expense) {
+    const dueKey = String(monthLabelToKey(expense?.month || '') || '').slice(0, 7);
+    const paidAt = expense?.date ? new Date(expense.date) : null;
+    if (!dueKey || !paidAt || Number.isNaN(paidAt.getTime())) return '';
+    const paidKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit' })
+        .format(paidAt).slice(0, 7);
+    if (paidKey === dueKey) return '';
+    return `<p class="text-xs text-amber-300">شهر الاستحقاق ${esc(displayMonth(expense.month))} ≠ تاريخ الصرف ${esc(formatDate(expense.date))}</p>`;
+}
+
 function renderRecent() {
     const ri = [...state.income].sort((a,b) => new Date(b.date).getTime()-new Date(a.date).getTime()).slice(0,4);
     const re = [...state.expenses].sort((a,b) => new Date(b.date).getTime()-new Date(a.date).getTime()).slice(0,4);
@@ -791,7 +807,7 @@ function renderExpenseTable(options) {
         <div class="app-card p-3 rounded-2xl border flex justify-between items-center gap-2">
             <div class="flex items-center gap-2 min-w-0">
                 <div class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-receipt"></i></div>
-                <div class="min-w-0"><p class="text-xs font-bold break-words">${esc(e.title)}</p><p class="text-xs text-slate-500">${esc(e.category||'')} • ${esc(displayMonth(e.month||''))}</p><p class="text-xs text-indigo-300">${esc(renderCashAccountLabel(e.cashAccountCode))}</p></div>
+                <div class="min-w-0"><p class="text-xs font-bold break-words">${esc(e.title)}</p><p class="text-xs text-slate-500">${esc(e.category||'')} • ${esc(displayMonth(e.month||''))}</p><p class="text-xs text-indigo-300">${esc(renderCashAccountLabel(e.cashAccountCode))}</p>${expenseDueMonthNote(e)}</div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
                 <span class="text-sm font-black text-rose-400">${fmtNum(e.amount)}</span>
@@ -912,6 +928,23 @@ function renderResidentsGrid(options) {
         const overdueCount = all.filter(item => item.status.key === 'overdue' || item.status.key === 'partial').length;
         const expected = all.reduce((sum, item) => sum + (item.status.key === 'suspended' ? 0 : (Number(getMonthOutstanding(item.r, cur)) + Number(getMonthlyDuePaidAmount(item.r.id, cur))) || 0), 0);
         const collected = all.reduce((sum, item) => sum + (Number(getMonthlyDuePaidAmount(item.r.id, cur)) || 0), 0);
+        // سطر يفكّ الفرق بين «الاشتراك الشهري» في الترويسة و«المستحق» هنا: إعفاء/تخفيض/تسوية، أو رصيد سابق.
+        const relief = all.reduce((sum, item) => {
+            if (item.status.key === 'suspended') return sum;
+            const gross = typeof getCurrentSubscriptionAmount === 'function' ? Number(getCurrentSubscriptionAmount(item.r)) || 0 : 0;
+            const net = Number(getMonthlyDueAmountForMonth(item.r, cur)) || 0;
+            return sum + Math.max(0, gross - net);
+        }, 0);
+        const priorPaid = all.reduce((sum, item) => sum + (typeof getPriorBalanceAmountForMonth === 'function'
+            ? Number(getPriorBalanceAmountForMonth(item.r.id, cur)) || 0 : 0), 0);
+        const summaryNote = document.getElementById('residentsSummaryNote');
+        if (summaryNote) {
+            const parts = [];
+            if (relief > 0) parts.push(`المستحق بعد إعفاء/تخفيض/تسوية ${fmtNum(relief)} ج.م`);
+            if (priorPaid > 0) parts.push(`المسدد شامل رصيد سابق ${fmtNum(priorPaid)} ج.م`);
+            summaryNote.textContent = parts.join(' · ');
+            if (summaryNote.classList) summaryNote.classList[parts.length ? 'remove' : 'add']('hidden');
+        }
         // The shared rule (each apartment capped at its own due), so this card agrees with the dashboard and the reports.
         const ratio = typeof getMonthCollectionStats === 'function'
             ? (getMonthCollectionStats(cur).rate ?? 0)
@@ -1060,6 +1093,10 @@ function openApartmentSheet(residentId) {
             : outstanding <= 0 ? { key: 'paid', label: 'مسدد' }
                 : paidNow > 0 ? { key: 'partial', label: 'جزئي' }
                     : { key: 'due', label: 'مستحق' };
+    // نفس سعر الاشتراك اللي بتحسبه الترويسة: الساري في الشهر الحالي، مش monthlyAmount الخام.
+    const sheetSubscription = typeof getCurrentSubscriptionAmount === 'function'
+        ? getCurrentSubscriptionAmount(resident)
+        : (resident.monthlyAmount ?? state.defaultSubscription);
     const last = residentLastPayment(resident.id);
     const lastMonthWord = last ? String(displayMonth(last.month || '')).split(' ')[0] : '';
     const lastLabel = last ? `${fmtNum(last.amount)} ج.م` : 'مفيش دفعة';
@@ -1073,10 +1110,11 @@ function openApartmentSheet(residentId) {
         ${suspended && typeof residentBillingStatusNote === 'function' && residentBillingStatusNote(resident) ? `<p class="sheet-note-line">${esc(residentBillingStatusNote(resident))}</p>` : ''}
         ${suspended && typeof normalizeBillingStatus === 'function' && normalizeBillingStatus(resident.billingStatus)?.note ? `<p class="sheet-note-line sheet-note-line--quiet">${esc(normalizeBillingStatus(resident.billingStatus).note)}</p>` : ''}
         <div class="sheet-figures">
-            <div class="sheet-figure"><span>الاشتراك</span><strong>${fmtNum(resident.monthlyAmount ?? state.defaultSubscription)}</strong></div>
-            <div class="sheet-figure"><span>المتأخرات</span><strong class="${debt.totalDebt > 0 ? 'is-danger' : ''}">${fmtNum(debt.totalDebt)}</strong></div>
+            <div class="sheet-figure"><span>الاشتراك</span><strong>${fmtNum(sheetSubscription)}\u00a0ج.م</strong></div>
+            <div class="sheet-figure"><span>المتأخرات</span><strong class="${debt.totalDebt > 0 ? 'is-danger' : ''}">${fmtNum(debt.totalDebt)}\u00a0ج.م</strong></div>
             <div class="sheet-figure"><span>آخر دفعة${lastMonthWord ? ` · ${esc(lastMonthWord)}` : ''}</span><strong>${esc(lastLabel)}</strong></div>
         </div>
+        ${suspended ? `<p class="sheet-note-line">الشقة معلّقة: مش محسوب عليها اشتراك هذا الشهر.</p>` : ''}
         ${debt.count > 0 ? `<p class="sheet-note-line">متأخر ${esc(arabicCount(debt.count, ARREARS_MONTH_FORMS))} · المستحق هذا الشهر ${fmtNum(outstanding)} ج.م</p>` : ''}
         <div class="sheet-actions">
             ${resident.phone && debt.count > 0 ? `<button type="button" class="sheet-action" data-on="click" data-action="sendWhatsAppReminder" data-args='${args}' aria-label="إرسال تذكير واتساب إلى ${esc(resident.name)}"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i><span>تذكير</span></button>` : ''}

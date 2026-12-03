@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=e4de00877b">
-    <link rel="stylesheet" href="css/style.css?v=45707ff5cb">
+    <link rel="stylesheet" href="css/style.css?v=1330480bbb">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -298,10 +298,9 @@
                             <div id="collectionRateBar" class="dashboard-progress-fill h-full rounded-full transition-all" data-tone="danger" style="width:0%"></div>
                         </div>
                     </div>
-                    <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">المسدد</p><p id="currentMonthPaidDisplay" class="text-xs font-black">0 ج.م</p></div>
+                    <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">المدفوع</p><p id="currentMonthPaidDisplay" class="text-xs font-black">0 ج.م</p></div>
                     <div class="app-input border rounded-2xl p-2 col-span-2 sm:col-span-1"><p class="text-xs text-slate-500">دفع جزئي</p><p id="partialPaymentsDisplay" class="text-xs font-black text-amber-400">0</p></div>
                 </div>
-                <p class="text-xs text-slate-500 leading-relaxed">نسبة التحصيل = المسدد (نقدي + رصيد سابق) ÷ صافي المستحق، وكل شقة بحد أقصى مستحقها؛ دفعة زائدة من شقة لا تغطي نقص شقة أخرى.</p>
             </section>
 
             <details class="app-card rounded-3xl border overflow-hidden dashboard-arrears">
@@ -431,6 +430,7 @@
                     <button type="button" data-on="click" data-action="openResidentModal" data-args='["add"]' class="residents-add" aria-label="إضافة شقة جديدة"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>شقة جديدة</span></button>
                 </div>
                 <div id="residentsSummary" class="hidden residents-summary" aria-live="polite"></div>
+                <p id="residentsSummaryNote" class="hidden text-xs text-slate-500 leading-relaxed"></p>
             </div>
             <div class="residents-sticky no-print">
             <div class="residents-tools">
@@ -3060,11 +3060,11 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-0804286825" defer></script>
-    <script src="js/state.js?v=0fff356f58" defer></script>
-    <script src="js/access.js?v=680547bd91" defer></script>
-    <script src="js/render.js?v=3a9da88285" defer></script>
-    <script src="js/crud.js?v=704b36d16f" defer></script>
+    <script src="js/telemetry.js?v=manzil-dbc7903aaa" defer></script>
+    <script src="js/state.js?v=288412fea1" defer></script>
+    <script src="js/access.js?v=8395d7c8bd" defer></script>
+    <script src="js/render.js?v=680b65a6aa" defer></script>
+    <script src="js/crud.js?v=c1e587eb9c" defer></script>
     <script src="js/notices.js?v=9d6cbef827" defer></script>
     <script src="js/push.js?v=39a0e20ae4" defer></script>
     <!-- Chart.js for report visualizations (bundled locally) -->
@@ -3079,18 +3079,18 @@
     <script src="js/reports/shared/excel-exporter.js?v=d1182dbceb" defer></script>
     <script src="js/reports/shared/performance.js?v=c569867b58" defer></script>
     <!-- Reports Main -->
-    <script src="js/reports.js?v=e276ac596f" defer></script>
+    <script src="js/reports.js?v=5ad12442f3" defer></script>
     <!-- Extended reports (cash flow and apartment performance) -->
-    <script src="js/reports/extended/reports-extended.js?v=80a69f4468" defer></script>
+    <script src="js/reports/extended/reports-extended.js?v=da8cc36917" defer></script>
     <!-- Insight reports (payer behavior, expense variance, payment methods) -->
     <script src="js/reports/extended/reports-insights.js?v=c8b90c3cf0" defer></script>
     <!-- Collection curve report -->
-    <script src="js/reports/extended/reports-collection-curve.js?v=8222b42163" defer></script>
+    <script src="js/reports/extended/reports-collection-curve.js?v=eaffc0ff8a" defer></script>
     <!-- Annual summary report -->
-    <script src="js/reports/extended/reports-annual-summary.js?v=541402141b" defer></script>
+    <script src="js/reports/extended/reports-annual-summary.js?v=5ea8e6b49c" defer></script>
     <!-- Owner statements report -->
-    <script src="js/reports/extended/reports-owner-statements.js?v=bb6fe4b340" defer></script>
-    <script src="js/reports/extended/reports-cashbox-forecast.js?v=3a106bfa32" defer></script>
+    <script src="js/reports/extended/reports-owner-statements.js?v=e159913795" defer></script>
+    <script src="js/reports/extended/reports-cashbox-forecast.js?v=7ba173467c" defer></script>
     <script src="js/settings.js?v=4899e7ef73" defer></script>
     <script src="vendor/supabase.js" defer></script>
     <script src="js/supabase.js?v=544d25c559" defer></script>
@@ -3100,7 +3100,7 @@
     <script src="js/monthly-close.js?v=3a257426d4" defer></script>
     <script src="js/owner-reports.js?v=d9a4699996" defer></script>
     <script src="js/backup.js?v=b4d7953ec9" defer></script>
-    <script src="js/assistant.js?v=81a8dd46b7" defer></script>
+    <script src="js/assistant.js?v=61a13ee89c" defer></script>
     <script src="js/assistant-voice.js?v=5700c22048" defer></script>
     <script src="js/assistant-fab.js?v=9ef655d618" defer></script>
     <script src="js/assistant-groq.js?v=1e2f9be9dc" defer></script>
