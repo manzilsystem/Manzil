@@ -7102,6 +7102,16 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     body.owner-mode .ow-chip { flex: 1 1 auto; text-align: start; padding-inline-start: var(--space-none); }
 }
 @media (min-width: 720px) { .ow-strip-note { display: inline; } }
+/* Owner desktop: the notifications strip had its own full-width band above the month card, so the
+   card started 301px down on a 900px screen while the header row was half empty. The strip now
+   shares the header row (title on one side, notifications and the install chip on the other) and
+   the card follows immediately. Phones keep the stacked layout below. */
+@media screen and (min-width: 1024px) {
+    body.owner-mode #printableArea > #ownerPortal { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; column-gap: var(--ow-3); }
+    body.owner-mode #ownerPortal > * { grid-column: 1 / -1; margin-top: var(--space-none); }
+    body.owner-mode #ownerPortal > header { grid-column: 2; grid-row: 1; }
+    body.owner-mode #ownerPortal > .ow-strip { grid-column: 1; grid-row: 1; align-self: center; padding-block: var(--space-none); border-bottom: 0; }
+}
 @media (min-width: 1024px) {
     .ow-sheet { position: absolute; inset-inline-start: 0; top: 100%; width: min(30rem, 100%); max-height: 24rem; overflow-y: auto; z-index: var(--z-dropdown); background: var(--bg-card); border: 1px solid var(--ow-hair); border-radius: var(--ow-r) var(--ow-r-notch) var(--ow-r) var(--ow-r); box-shadow: var(--ow-shadow-lift); padding: var(--ow-2) var(--ow-3); animation: ow-rise var(--motion-260) both; }
 }
