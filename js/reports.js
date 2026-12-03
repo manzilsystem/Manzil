@@ -5044,8 +5044,33 @@ function paginateReportRoot(root, pagePx) {
             return;
         }
     });
+    return trimTrailingBlankReportPage(root, pagePx);
+}
+
+/**
+ * html2pdf بيقطّع الشيت على ceil(height / pagePx) صفحة. لو الكسر طلع بادنج أو هامش أو
+ * تدوير بكسلات، الصفحة الأخيرة بتطلع فاضية. بنقص الشيت عند آخر محتوى حقيقي قبل التقطيع.
+ * @param {HTMLElement} root
+ * @param {number} pagePx
+ * @returns {number} عدد الصفحات
+ */
+function trimTrailingBlankReportPage(root, pagePx) {
     const total = root.scrollHeight;
-    return Math.max(1, Math.ceil((total - SAFETY) / pagePx));
+    const sliced = Math.max(1, Math.ceil(total / pagePx));
+    if (sliced < 2) return sliced;
+    const top = root.getBoundingClientRect().top;
+    let contentBottom = 0;
+    Array.from(root.querySelectorAll('*')).forEach(function (element) {
+        if (element.hasAttribute('data-pdf-spacer')) return;
+        const rect = element.getBoundingClientRect();
+        if (rect.height > 0 && rect.width > 0 && rect.bottom - top > contentBottom) contentBottom = rect.bottom - top;
+    });
+    const needed = Math.max(1, Math.ceil(contentBottom / pagePx));
+    if (needed >= sliced) return sliced;
+    root.style.height = (needed * pagePx) + 'px';
+    root.style.minHeight = '0';
+    root.style.overflow = 'hidden';
+    return needed;
 }
 
 /** Draw "building · page n of m" into the bottom margin of every page. Canvas text shapes Arabic with the bundled Cairo font. */
@@ -5162,36 +5187,8 @@ async function renderReportRootToPdfBlob(root, filename, paperOverride) {
         jsPDF: reportExportJsPdfOptions(paper),
         pagebreak: { mode: ['css'] }
     }).from(root).toPdf().get('pdf').then(function (pdf) {
-        trimTrailingBlankPdfPages(pdf);
         drawReportPdfPageNumbers(pdf, paper, buildingName);
     }).outputPdf('blob');
-}
-
-/** طول محتوى صفحة في ملف PDF (بدون مسافات): صفحة فاضية بتبقى أقصر بكتير من صفحة فيها جداول. */
-function reportPdfPageInkLength(pdf, pageNumber) {
-    const contents = pdf.internal && pdf.internal.pages ? pdf.internal.pages[pageNumber] : null;
-    if (!contents) return 0;
-    const stream = Array.isArray(contents) ? contents.join('') : String(contents);
-    return stream.replace(/\s+/g, '').length;
-}
-
-/**
- * آخر صفحة بتبقى فاضية لما المحتوى بيقف على حد الصفحة بالظبط (فيها الفوتر وشرطة الهيدر بس).
- * بنقارن حبرها بمتوسط صفحات المحتوى ونشيل اللي أقل من ١٥٪، قبل ترقيم الصفحات عشان الترقيم يبقى على الصفحات الباقية.
- */
-function trimTrailingBlankPdfPages(pdf) {
-    let count = pdf.getNumberOfPages();
-    if (count < 2) return 0;
-    const lengths = [];
-    for (let page = 1; page <= count; page += 1) lengths.push(reportPdfPageInkLength(pdf, page));
-    const body = lengths.slice(0, count - 1).slice().sort((a, b) => a - b);
-    const reference = body[Math.floor(body.length / 2)] || 0;
-    let removed = 0;
-    while (count - removed > 1 && lengths[count - removed - 1] < reference * 0.15) {
-        pdf.deletePage(count - removed);
-        removed += 1;
-    }
-    return removed;
 }
 
 function reportExportJsPdfOptions(paperArg) {
