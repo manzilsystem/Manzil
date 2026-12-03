@@ -1452,6 +1452,14 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     input, select, textarea { font-size: var(--font-input-mobile) !important; }
     /* Phones paint cards flat: --c-surface is a solid colour, so the blur only cost frames. */
     .app-card { backdrop-filter: none; -webkit-backdrop-filter: none; }
+    /* Owner portal on a phone: a sticky header that also carries a backdrop blur can freeze the
+       scroll on Chromium for Android (the header repaints its blur every frame). Owner mode keeps
+       the same surface colour as a solid fill and drops the blur. */
+    body.owner-mode header.app-card {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background-color: var(--bg-card);
+    }
     #landlordReportPreview { overflow-wrap: anywhere; }
     .quick-action { min-height: 68px; padding-inline: var(--space-35); }
     [role="dialog"] { padding: var(--space-75); }
@@ -6956,6 +6964,10 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-switch[aria-checked="true"] { background: var(--accent-color); }
 .ow-switch[aria-checked="true"] span { inset-inline-start: calc(100% - 1.53rem); background: #fff; }
 .ow-switch:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+/* The phone tap-target floor (button:not(.tab-btn) { min-height: 44px }) is right for a button and
+   wrong for a switch: it stretched the 3rem x 1.75rem pill into a 51x44 blue circle. The switch keeps
+   its own height and gets its 44px target from the row instead. */
+.ow-strip .ow-switch { width: 3rem; height: 1.75rem; min-height: 1.75rem; }
 .ow-strip-note + .ow-switch { margin-inline-start: var(--ow-2); }
 .ow-install { display: inline-flex; align-items: center; gap: var(--space-35); }
 .ow-chip { min-height: 2.75rem; padding: var(--space-none) var(--space-60); font-size: var(--ow-fs-micro); font-weight: var(--weight-700); color: var(--text-muted); text-decoration: underline; text-underline-offset: .3em; }
@@ -6990,12 +7002,16 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
    second line with its caption hidden. Below 561 the row is two lines instead:
    the title and the unread count, then the switch with its own caption beside it. */
 @media (max-width: 560px) {
+    /* Owner strip reads as a card on a phone: it had no border, no padding and no surface, so the
+       switch, its caption and the install chip looked scattered instead of belonging to one card. */
+    body.owner-mode .ow-strip { border: 1px solid var(--ow-hair); border-radius: var(--ow-r); padding: var(--ow-2); background: var(--bg-card); }
     body.owner-mode .ow-strip-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--ow-2); row-gap: var(--space-40); }
     body.owner-mode .ow-strip-title { grid-column: 1; grid-row: 1; }
     body.owner-mode .ow-strip-count { grid-column: 2; grid-row: 1; justify-self: end; }
     body.owner-mode .ow-strip-note { grid-column: 1; grid-row: 2; display: inline; margin-inline-start: var(--space-none); }
     body.owner-mode .ow-switch { grid-column: 2; grid-row: 2; justify-self: end; margin-inline-start: var(--space-none); }
-    body.owner-mode .ow-install, body.owner-mode .ow-install-steps { grid-column: 1 / -1; }
+    body.owner-mode .ow-install, body.owner-mode .ow-install-steps { grid-column: 1 / -1; justify-content: space-between; }
+    body.owner-mode .ow-chip { flex: 1 1 auto; text-align: start; padding-inline-start: var(--space-none); }
 }
 @media (min-width: 720px) { .ow-strip-note { display: inline; } }
 @media (min-width: 1024px) {
