@@ -719,6 +719,15 @@ function renderDashboardRemindersCard() {
         if (noPhone && late.length) parts.push(fmtNum(noPhone) + ' بلا رقم هاتف');
         text.textContent = parts.join(' · ');
     }
+    // When no late apartment has a phone number there is nothing to open: send the manager to add
+    // the numbers instead of to an empty reminder list.
+    const reminderAction = card.querySelector('button[data-action]');
+    if (reminderAction) {
+        const needsNumbers = everyone.length > 0 && late.length === 0;
+        reminderAction.textContent = needsNumbers ? 'ضيف أرقام الملاك' : 'افتح القائمة';
+        reminderAction.setAttribute('data-action', needsNumbers ? 'switchTab' : 'openArrearsRemindersList');
+        reminderAction.setAttribute('data-args', needsNumbers ? '["residents"]' : '[""]');
+    }
     card.classList.remove('hidden');
 }
 
