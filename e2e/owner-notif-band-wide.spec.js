@@ -1,12 +1,9 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
-const fs = require('fs');
-const path = require('path');
+const { loadShell, shotDir } = require('./helpers');
 
 test.use({ deviceScaleFactor: 2 });
 
-const SHOTS = path.join('test-results', 'c3-owner-notif-band');
-fs.mkdirSync(SHOTS, { recursive: true });
+const SHOTS = shotDir('c3-owner-notif-band');
 
 // على الشاشات الواسعة مفيش باندر إشعارات فوق كارت الشهر: نفس زر الإشعارات
 // (بنفس الكلاس والـid) في هيدر المالك، والبانل بيفتح تحته. على الموبايل الشريط زي ما هو.
@@ -58,7 +55,7 @@ test('the wide owner header carries the notification button and the band is gone
     expect(wide.stripHeight).toBeLessThan(24);
     // الكارت الرئيسي طلع لفوق: كان ٣٠١px قبل التغيير.
     expect(wide.cardTop).toBeLessThan(285);
-    await page.screenshot({ path: path.join(SHOTS, '1440.png'), fullPage: false });
+    await page.screenshot({ path: `${SHOTS}/1440.png`, fullPage: false });
 
     // البانل لسه بيفتح من نفس الزر وبيتحاذى مع الشريط.
     const sheet = page.locator('#ow-panel-notifs');
@@ -79,7 +76,7 @@ test('the phone keeps the notification strip exactly as it was', async ({ page }
     expect(phone.triggerInHeader).toBe(false);
     expect(phone.stripHeight).toBeGreaterThan(100);
     expect(phone.cardTop).toBeGreaterThan(400);
-    await page.screenshot({ path: path.join(SHOTS, '360.png'), fullPage: false });
+    await page.screenshot({ path: `${SHOTS}/360.png`, fullPage: false });
     await expect(page.locator('#ownerPortal .ow-strip')).toBeVisible();
     await page.locator('#ownerPortal .ow-strip-count').click();
     await expect(page.locator('#ow-panel-notifs')).toBeVisible();
@@ -94,7 +91,7 @@ test('the owner portal stays inside every width, with the band only on the phone
         expect(overflow, `horizontal overflow at ${width}`).toBeLessThanOrEqual(0);
         expect(g.triggerHeight, `trigger is tappable at ${width}`).toBeGreaterThanOrEqual(44);
         report.push({ width, ...g, overflow });
-        await page.screenshot({ path: path.join(SHOTS, `${width}.png`) });
+        await page.screenshot({ path: `${SHOTS}/${width}.png` });
     }
     console.log(JSON.stringify(report));
 });
