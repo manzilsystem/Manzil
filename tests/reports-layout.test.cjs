@@ -296,7 +296,7 @@ test('period report rolls the monthly landlord figures across a range with gated
         assert.match(reportTab, new RegExp('id="' + id + '"[^>]*disabled'));
     }
     assert.match(reports, /function buildPeriodReport\(fromMonth, toMonth, purposeFilter = '', cashAccountFilter = '', residentFilter = ''\)/);
-    assert.match(reports, /const \{ expectedCents, outstandingCents, adjustmentCents \} = showDues\s*\? getMonthlyBillingTotals\(month, normalizedResident\)/);
+    assert.match(reports, /const \{ expectedCents, outstandingCents, adjustmentCents, priorBalanceCents = 0 \} = showDues\s*\? getMonthlyBillingTotals\(month, normalizedResident\)/);
     assert.match(reports, /function getPeriodReportSignature\(fromMonth, toMonth, purposeFilter = '', cashAccountFilter = '', residentFilter = ''\)/);
     assert.match(reports, /periodReportSnapshot = normalized;\s*periodReportSignature = getPeriodReportSignature\(from, to, purposeFilter, cashAccountFilter, residentFilter\);/);
     assert.match(reports, /function invalidatePeriodReportIfStale\(\)/);
