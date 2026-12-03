@@ -533,8 +533,9 @@ function placeToastBelowHeader(container) {
     // lands on there is either the sheet's own title bar or a line of its text, so it goes to the
     // empty strip at the very top instead of over the header it used to cover.
     const dialog = document.querySelector('[role="dialog"][aria-modal="true"]:not(.hidden)');
-    if (dialog) { container.style.top = '12px'; return; }
-    if (bodyClasses && bodyClasses.contains('owner-mode')) { container.style.top = '12px'; return; }
+    if (dialog) { container.style.top = ''; return; }
+    // بند ٢٥: توست المالك مكانه تحت (قاعدة الـCSS)، والـinline top كان بيغلبها ويغطي الهيدر.
+    if (bodyClasses && bodyClasses.contains('owner-mode')) { container.style.top = ''; return; }
     const header = document.querySelector('header.sticky');
     const bottom = header ? Math.ceil(header.getBoundingClientRect().bottom) : 0;
     container.style.top = Math.max(12, bottom + 8) + 'px';
