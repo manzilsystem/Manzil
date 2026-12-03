@@ -448,7 +448,9 @@ function renderDashboard() {
             ? getMonthlyDueAmountForMonth(resident, currentMonth) : getSubscriptionAmountForMonth(resident, currentMonth);
         return paid > 0 && paid < due;
     }).length;
-    const collectionRate = currentMonthDue > 0 ? Math.min(100, Math.round((currentMonthPaid / currentMonthDue) * 100)) : 0;
+    const collectionRate = typeof getMonthCollectionStats === 'function'
+        ? (getMonthCollectionStats(currentMonth).rate ?? 0)
+        : (currentMonthDue > 0 ? Math.min(100, Math.round((currentMonthPaid / currentMonthDue) * 100)) : 0);
     const rateEl = document.getElementById('collectionRateDisplay');
     const paidEl = document.getElementById('currentMonthPaidDisplay');
     const partialEl = document.getElementById('partialPaymentsDisplay');
@@ -951,7 +953,10 @@ function renderResidentsGrid(options) {
             summaryNote.textContent = parts.join(' · ');
             if (summaryNote.classList) summaryNote.classList[parts.length ? 'remove' : 'add']('hidden');
         }
-        const ratio = expected > 0 ? Math.min(100, Math.round((collected / expected) * 100)) : 0;
+        // The shared rule (each apartment capped at its own due), so this card agrees with the dashboard and the reports.
+        const ratio = typeof getMonthCollectionStats === 'function'
+            ? (getMonthCollectionStats(cur).rate ?? 0)
+            : (expected > 0 ? Math.min(100, Math.round((collected / expected) * 100)) : 0);
         summaryBox.classList.toggle('hidden', false);
         summaryBox.innerHTML = `
             <div class="map-figure"><span>المتأخرات</span><strong class="${arrearsTotal > 0 ? 'is-danger' : ''}">${fmtNum(arrearsTotal)}</strong><em>ج.م</em></div>
