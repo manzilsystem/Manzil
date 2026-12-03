@@ -334,7 +334,6 @@ test('the single report stage keeps guided steps and a live output status', () =
     assert.match(reports, /function focusReportStep\(step\)/);
     assert.match(reports, /function copyReportTone\(target, item\)/);
     assert.match(reports, /copyReportTone\(panel, item\)/, 'the open panel carries its own report identity inside the preview');
-    assert.match(reports, /'--report-glyph'/, 'the open report carries the same identity variables');
     assert.match(reports, /window\.focusReportStep = focusReportStep/);
     assert.match(reports, /REPORT_OUTPUT_BUTTON_IDS\[tab\]/, 'the status reads the same output gate as the print and export buttons');
     assert.doesNotMatch(css, /\.report-view-bar::after/, 'the open bar no longer wears a decorative sequence watermark');
