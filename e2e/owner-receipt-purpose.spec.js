@@ -1,11 +1,7 @@
-const fs = require('fs');
-const path = require('path');
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, shotDir } = require('./helpers');
 
-// الصور بتتحفظ تحت test-results مش في مجلد خارجي، والمجلد بيتعمل لو مش موجود.
-const SHOT_DIR = process.env.RECEIPT_PURPOSE_SHOTS || path.join(__dirname, '..', 'test-results', 'b3-receipt');
-fs.mkdirSync(SHOT_DIR, { recursive: true });
+const SHOT_DIR = process.env.RECEIPT_PURPOSE_SHOTS || shotDir('b3-receipt');
 
 async function seedOwnerWithTwoReceipts(page) {
     await loadShell(page);
