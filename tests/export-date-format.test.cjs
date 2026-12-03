@@ -33,6 +33,10 @@ ${extract(stateSource, 'toLatinDigits')}
 ${extract(stateSource, 'formatDate')}
 ${extract(excelSource, 'exportCellDate')}
 ${extract(excelSource, 'normalizeExportRows')}
+${extract(excelSource, 'isExcelDateValue')}
+${extract(excelSource, 'coerceExcelDate')}
+${extract(excelSource, 'latinizeExcelTextCells')}
+const EXCEL_DATE_FORMAT = 'yyyy-mm-dd';
 ${extract(reportsSource, 'escapeCsvCell')}
 ${extract(reportsSource, 'buildCsv')}
 `, sandbox);
@@ -74,8 +78,37 @@ test('buildCsv writes the converted date and leaves the rest of the row alone', 
 });
 
 test('every export path goes through the one normalizer', () => {
-    assert.match(excelSource, /sanitizeExcelRows\(normalizeExportRows\(/, 'Excel sheets are normalized');
+    // الإكسل بيكتب أنواع الأعمدة الأول (عشان التاريخ يبقى خلية تاريخ حقيقية)، وبعدها بيلاتن كل نص
+    // بنفس exportCellDate. CSV بيفضل على normalizeExportRows.
+    assert.match(excelSource, /latinizeExcelTextCells\(sheet\);/, 'Excel sheets are latinized after typing');
+    assert.match(excelSource, /toLatinDigits\(exportCellDate\(cell\.v\)\)/, 'Excel text cells reuse the same date normalizer');
     assert.match(reportsSource, /normalizeExportRows\(rows\)/, 'CSV rows are normalized');
+});
+
+test('Excel writes a raw ISO cell as a real date and leaves no Arabic-Indic digits', () => {
+    // شبكة مصغّرة بنفس شكل ورقة الإكسل: خلية ISO، خلية تاريخ عربي، ونص عادي.
+    sandbox.XLSX = {
+        utils: {
+            decode_range: () => ({ s: { r: 0, c: 0 }, e: { r: 2, c: 1 } }),
+            encode_cell: ({ r, c }) => String.fromCharCode(65 + c) + (r + 1)
+        }
+    };
+    const sheet = {
+        '!ref': 'A1:B3',
+        A1: { t: 's', v: '2026-09-10T00:00:00.000Z' },
+        B1: { t: 's', v: '١٠ سبتمبر ٢٠٢٦' },
+        A2: { t: 's', v: '4 نوفمبر 2026' },
+        B2: { t: 'n', v: 460, z: '#,##0.00' },
+        A3: { t: 's', v: 'سبتمبر 2026' }
+    };
+    sandbox.latinizeExcelTextCells(sheet);
+    assert.equal(sheet.A1.t, 'd', 'ISO becomes a real date cell');
+    assert.equal(sheet.A1.z, 'yyyy-mm-dd');
+    assert.equal(sheet.A1.v.getUTCFullYear(), 2026);
+    assert.equal(sheet.B1.v, '10 سبتمبر 2026', 'Arabic-Indic digits become Latin');
+    assert.equal(sheet.A2.v, '4 نوفمبر 2026', 'already-Latin text is untouched');
+    assert.equal(sheet.B2.t, 'n', 'numbers are not touched');
+    assert.equal(sheet.A3.v, 'سبتمبر 2026', 'month labels stay text');
 });
 
 test('normalizing twice changes nothing, so a second pass cannot damage a fixed date', () => {
