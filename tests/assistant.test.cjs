@@ -69,6 +69,7 @@ function createStorageStub() {
 function createHarness(seed = true, identity = {}, options = {}) {
     const sessionStorage = createStorageStub();
     const sandbox = {
+        toArabicDigits: value => String(value ?? '').replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]),
         console,
         Date,
         setTimeout,
@@ -156,6 +157,8 @@ function createHarness(seed = true, identity = {}, options = {}) {
         getAssistantNowLabel,
         getAssistantResidentSnapshot,
         buildAssistantResidentAnswer,
+        buildAssistantMultiResidentAnswer,
+        assistantMonthDisplay,
         buildAssistantNoticesAnswer,
         buildAssistantOwnerNotificationsAnswer,
         normalizeAssistantArabic,
@@ -3822,4 +3825,13 @@ test('two named apartments are both answered: «شقة 3 وشقة 7 كام عل�
     assert.equal(sections, 2);
     assert.match(answer.html, /شقة 3/);
     assert.match(answer.html, /شقة 7/);
+});
+
+test('a card month label carries Arabic-Indic digits while the stored month key stays Latin', () => {
+    const { api } = createHarness();
+    assert.equal(api.assistantMonthDisplay('نوفمبر 2026'), 'نوفمبر ٢٠٢٦');
+    assert.equal(api.assistantMonthDisplay(''), '');
+    // Both resident cards go through the helper, so the two-apartment card can never disagree with the single one.
+    const source = fs.readFileSync(path.join(root, 'js', 'assistant.js'), 'utf8');
+    assert.equal((source.match(/assistantMonthDisplay\(/g) || []).length, 3, 'helper definition + two card titles');
 });
