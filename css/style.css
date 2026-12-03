@@ -5205,6 +5205,12 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     .assistant-fab.is-compact { transform: scale(.66); }
     .assistant-fab-greeting { display: none; }
     .assistant-fab::after { display: none; }
+    /* حارة فاضية على ناحية الشخصية بعرضها زي التابلت: الكروت ما بتوصلش تحتها، فمفيش
+       نص بيتغطى في أي سكرول (كان بيغطي «١٢٥ ج.م» في التحصيلات و«سلوك السداد» في التقارير).
+       على الشاشة بس: لو دخلت الطباعة بتضيّق عرض الورقة. */
+    @media screen {
+        body:not(.owner-mode) main#printableArea { padding-inline-start: calc(var(--space-300) + var(--space-150)); }
+    }
 }
 /* Tablets: the tab bar sits at the foot of the screen, so the figure shrinks and keeps a
    gap above it; the page keeps a matching gutter so no card ever ends underneath it. */
