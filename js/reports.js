@@ -361,7 +361,7 @@ const REPORT_FILTER_DESCRIPTORS = {
     ],
     arrears: [
         { id: 'arrearsApartmentFilter', label: 'الشقة', text: reportResidentFilterLabel },
-        { id: 'arrearsStatusFilter', label: 'حالة التأخير', text: value => ({ one: 'شهر واحد', two_three: '2–3 أشهر', four_plus: '4 أشهر فأكثر' })[value] || '' },
+        { id: 'arrearsStatusFilter', label: 'حالة التأخير', text: value => ({ one: 'شهر واحد', two_three: '٢–٣ أشهر', four_plus: '٤ أشهر فأكثر' })[value] || '' },
         { id: 'arrearsFromMonth', label: 'من شهر', text: reportFilterMonthInputLabel },
         { id: 'arrearsToMonth', label: 'إلى شهر', text: reportFilterMonthInputLabel }
     ],
