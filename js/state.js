@@ -1746,6 +1746,11 @@ function getArrearsBucket(monthCount) {
     return '4 أشهر فأكثر';
 }
 
+/** نفس تصنيف التأخر لكن بصيغة القراءة على الشاشة والورق؛ مفاتيح التصنيف نفسها تفضل لاتينية للتصدير. */
+function arrearsBucketLabelDisplay(bucket) {
+    return toArabicDigits(String(bucket || ''));
+}
+
 function buildArrearsReport(filters = {}, now = appNow()) {
     const residentId = String(filters.residentId || '');
     const fromKey = filters.fromMonth ? `${filters.fromMonth}-01` : '';
