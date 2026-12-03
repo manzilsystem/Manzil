@@ -1393,6 +1393,7 @@ function renderPdfSummaryRows(items) {
 
 function getResidentStatementSummaryItems(statement) {
     const showDues = statement.showDues !== false;
+    const statementPriorCents = (statement.months || []).reduce((sum, row) => sum + (row.priorBalanceCents || 0), 0);
     const averageCents = statement.payments.length
         ? Math.round(statement.totals.filteredPaidCents / statement.payments.length)
         : 0;
@@ -1402,7 +1403,8 @@ function getResidentStatementSummaryItems(statement) {
             ...(statement.totals.adjustmentCents > 0
                 ? [{ label: 'إعفاء/تخفيض/تسوية', cents: statement.totals.adjustmentCents, tone: 'amber' }]
                 : []),
-            { label: 'مدفوع الاشتراكات والتسويات', cents: statement.totals.paidCents, tone: 'emerald' },
+            ...(statementPriorCents > 0 ? [{ label: 'رصيد سابق محتسب', cents: statementPriorCents, tone: 'amber' }] : []),
+            { label: 'مدفوع الاشتراكات والتسويات', cents: statement.totals.paidCents - statementPriorCents, tone: 'emerald' },
             ...(statement.totals.settlementAgreedCents > 0
                 ? [
                     { label: 'إجمالي اتفاقات التسوية', cents: statement.totals.settlementAgreedCents, tone: 'amber' },
@@ -4168,10 +4170,14 @@ function renderResidentStatementHtml(statement) {
     const money = cents => fmtMoney(cents / 100);
     const paid = cents => '<span class="sheet-positive">' + money(cents) + '</span>';
     const due = cents => '<span class="sheet-negative">' + money(cents) + '</span>';
+    // الرصيد السابق بيقفل المستحق من غير كاش، فله عمود لوحده و«المدفوع» يفضل كاش صافي.
+    const statementPriorCents = statement.months.reduce((sum, row) => sum + (row.priorBalanceCents || 0), 0);
+    const withPriorColumn = statementPriorCents > 0;
     const monthRows = statement.months.map(row => [
         esc(displayMonth(row.month)), money(row.dueCents),
         row.adjustmentCents ? '<span class="sheet-amber">' + money(row.adjustmentCents) + '</span>' : '—',
-        money(row.netDueCents), paid(row.paidCents),
+        ...(withPriorColumn ? [row.priorBalanceCents ? '<span class="sheet-amber">' + money(row.priorBalanceCents) + '</span>' : '—'] : []),
+        money(row.netDueCents), paid(row.paidCents - (row.priorBalanceCents || 0)),
         row.remainingCents ? due(row.remainingCents) : money(0),
         esc(row.status.label)
     ]);
@@ -4186,12 +4192,14 @@ function renderResidentStatementHtml(statement) {
     const statsHtml = renderReportStatTiles(getResidentStatementSummaryItems(statement), true);
     const totals = statement.totals;
     const monthsBlock = showDues
-        ? renderSheetBlock('كشف المستحق شهرًا بشهر', ['الشهر', 'المستحق', 'إعفاء/تخفيض', 'الصافي', 'المدفوع', 'المتبقي', 'الحالة'], monthRows, {
+        ? renderSheetBlock('كشف المستحق شهرًا بشهر',
+            ['الشهر', 'المستحق', 'إعفاء/تخفيض', ...(withPriorColumn ? ['رصيد سابق'] : []), 'الصافي', 'المدفوع', 'المتبقي', 'الحالة'], monthRows, {
             empty: 'لا توجد أشهر في الفترة المحددة.', numeric: [1, 2, 3, 4, 5], tableClass: 'statement-table',
             foot: ['الإجمالي', money(totals.dueCents),
                 totals.adjustmentCents ? '<span class="sheet-amber">' + money(totals.adjustmentCents) + '</span>' : '—',
+                ...(withPriorColumn ? ['<span class="sheet-amber">' + money(statementPriorCents) + '</span>'] : []),
                 money(totals.netDueCents !== undefined ? totals.netDueCents : totals.dueCents - totals.adjustmentCents),
-                paid(totals.paidCents), due(totals.remainingCents), fmtNum(totals.arrearsMonths) + ' شهر']
+                paid(totals.paidCents - statementPriorCents), due(totals.remainingCents), fmtNum(totals.arrearsMonths) + ' شهر']
         })
         : '';
     const adjustmentsTitle = statement.adjustments.some(adjustment => adjustment.kind === 'settlement')
@@ -4511,13 +4519,15 @@ function statementPriorBalancePdfSection(statement) {
 }
 
 function renderStatementMonthsPdfBody(statement) {
+    const withPriorColumn = statement.months.some(row => (row.priorBalanceCents || 0) > 0);
     return statement.months.map(row => [
         '<tr>',
         statementPdfHeadCell(esc(displayMonth(row.month))),
         statementPdfCell(fmtMoney(row.dueCents / 100)),
         statementPdfCell(row.adjustmentCents ? fmtMoney(row.adjustmentCents / 100) : '—', 'color:#b45309'),
+        ...(withPriorColumn ? [statementPdfCell(row.priorBalanceCents ? fmtMoney(row.priorBalanceCents / 100) : '—', 'color:#b45309')] : []),
         statementPdfCell(fmtMoney(row.netDueCents / 100)),
-        statementPdfCell(fmtMoney(row.paidCents / 100)),
+        statementPdfCell(fmtMoney((row.paidCents - (row.priorBalanceCents || 0)) / 100)),
         statementPdfCell(fmtMoney(row.remainingCents / 100), row.remainingCents ? 'color:#be123c;font-weight:700' : ''),
         statementPdfCell(esc(row.status.label)),
         '</tr>'
@@ -4555,7 +4565,9 @@ function renderResidentStatementPdfHtmlBody(statement) {
             '<section style="margin-bottom:18px"><h3 style="font-size:14px;margin:0 0 8px">حساب الشهور</h3>',
             '<table style="width:100%;border-collapse:collapse;font-size:10px"><thead><tr style="' + REPORT_PDF_TABLE_HEAD_STYLE + '">',
             '<th style="' + REPORT_PDF_CELL_STYLE + '">الشهر</th><th style="' + REPORT_PDF_CELL_STYLE + '">المستحق</th>',
-            '<th style="' + REPORT_PDF_CELL_STYLE + '">إعفاء/تخفيض</th><th style="' + REPORT_PDF_CELL_STYLE + '">الصافي</th>',
+            '<th style="' + REPORT_PDF_CELL_STYLE + '">إعفاء/تخفيض</th>',
+            (statement.months.some(row => (row.priorBalanceCents || 0) > 0) ? '<th style="' + REPORT_PDF_CELL_STYLE + '">رصيد سابق</th>' : ''),
+            '<th style="' + REPORT_PDF_CELL_STYLE + '">الصافي</th>',
             '<th style="' + REPORT_PDF_CELL_STYLE + '">المدفوع</th><th style="' + REPORT_PDF_CELL_STYLE + '">المتبقي</th>',
             '<th style="' + REPORT_PDF_CELL_STYLE + '">الحالة</th></tr></thead><tbody>', monthRows, '</tbody></table></section>',
             statement.adjustments.length
@@ -4679,7 +4691,9 @@ function renderUnitReportPdfHtmlBody(statement) {
         '<section style="margin-bottom:18px"><h3 style="font-size:14px;margin:0 0 8px">حساب الشهور</h3>',
         '<table style="width:100%;border-collapse:collapse;font-size:10px"><thead><tr style="' + REPORT_PDF_TABLE_HEAD_STYLE + '">',
         '<th style="' + REPORT_PDF_CELL_STYLE + '">الشهر</th><th style="' + REPORT_PDF_CELL_STYLE + '">المستحق</th>',
-        '<th style="' + REPORT_PDF_CELL_STYLE + '">إعفاء/تخفيض</th><th style="' + REPORT_PDF_CELL_STYLE + '">الصافي</th>',
+        '<th style="' + REPORT_PDF_CELL_STYLE + '">إعفاء/تخفيض</th>',
+        (statement.months.some(row => (row.priorBalanceCents || 0) > 0) ? '<th style="' + REPORT_PDF_CELL_STYLE + '">رصيد سابق</th>' : ''),
+        '<th style="' + REPORT_PDF_CELL_STYLE + '">الصافي</th>',
         '<th style="' + REPORT_PDF_CELL_STYLE + '">المدفوع</th><th style="' + REPORT_PDF_CELL_STYLE + '">المتبقي</th>',
         '<th style="' + REPORT_PDF_CELL_STYLE + '">الحالة</th></tr></thead><tbody>', renderStatementMonthsPdfBody(statement), '</tbody></table></section>',
         '<section style="margin-bottom:18px"><h3 style="font-size:14px;margin:0 0 8px">حركات المالك</h3>',
@@ -5614,10 +5628,13 @@ function exportResidentStatementCsv() {
     const statement = getResidentStatementSnapshot();
     if (!statement) return;
     const showDues = statement.showDues !== false;
-    const rows = showDues ? [['الشهر','المستحق','إعفاء/تخفيض','الصافي','المدفوع','المتبقي','الحالة']] : [];
+    const withPriorColumn = (statement.months || []).some(row => (row.priorBalanceCents || 0) > 0);
+    const rows = showDues ? [['الشهر','المستحق','إعفاء/تخفيض',...(withPriorColumn ? ['رصيد سابق'] : []),'الصافي','المدفوع','المتبقي','الحالة']] : [];
     if (showDues) {
         statement.months.forEach(row => {
-            rows.push([row.month, row.dueCents / 100, row.adjustmentCents / 100, row.netDueCents / 100, row.paidCents / 100, row.remainingCents / 100, row.status.label]);
+            rows.push([row.month, row.dueCents / 100, row.adjustmentCents / 100,
+                ...(withPriorColumn ? [(row.priorBalanceCents || 0) / 100] : []),
+                row.netDueCents / 100, (row.paidCents - (row.priorBalanceCents || 0)) / 100, row.remainingCents / 100, row.status.label]);
         });
         rows.push([]);
         if (statement.adjustments.length) {
