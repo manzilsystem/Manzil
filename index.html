@@ -397,6 +397,10 @@
                     <select id="filterIncomePurpose" aria-label="تصفية التحصيلات حسب الغرض" data-on="change" data-action="renderIncomeTable" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold"><option value="">كل الأغراض</option></select>
                     <select id="filterIncomeCashbox" aria-label="تصفية التحصيلات حسب الصندوق" data-on="change" data-action="renderIncomeTable" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold"><option value="">كل الصناديق</option></select>
                     <select id="filterIncomePaymentMethod" aria-label="تصفية التحصيلات حسب طريقة الدفع" data-on="change" data-action="renderIncomeTable" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold"><option value="">كل طرق الدفع</option></select>
+                    <select id="filterIncomeSort" aria-label="ترتيب التحصيلات" data-on="change" data-action="renderIncomeTable" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold">
+                        <option value="">ترتيب: بالشقة</option>
+                        <option value="newest">الأحدث أولًا</option>
+                    </select>
                 </div>
             </div>
             <div id="incomeResultsSummary" class="hidden app-card p-3 rounded-2xl border text-xs grid grid-cols-2 gap-2 no-print" aria-live="polite"></div>
@@ -3065,10 +3069,10 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-7df79fdce0" defer></script>
+    <script src="js/telemetry.js?v=manzil-3d529feaad" defer></script>
     <script src="js/state.js?v=17a3647fd2" defer></script>
     <script src="js/access.js?v=8e2e38825a" defer></script>
-    <script src="js/render.js?v=840e735258" defer></script>
+    <script src="js/render.js?v=39a7e72cfd" defer></script>
     <script src="js/crud.js?v=2dad8bfd4c" defer></script>
     <script src="js/notices.js?v=b54f398c6a" defer></script>
     <script src="js/push.js?v=39a0e20ae4" defer></script>
@@ -3084,7 +3088,7 @@
     <script src="js/reports/shared/excel-exporter.js?v=68cce22e32" defer></script>
     <script src="js/reports/shared/performance.js?v=c569867b58" defer></script>
     <!-- Reports Main -->
-    <script src="js/reports.js?v=fc74d40809" defer></script>
+    <script src="js/reports.js?v=c732cbdb0f" defer></script>
     <!-- Extended reports (cash flow and apartment performance) -->
     <script src="js/reports/extended/reports-extended.js?v=ed3e40d0e0" defer></script>
     <!-- Insight reports (payer behavior, expense variance, payment methods) -->

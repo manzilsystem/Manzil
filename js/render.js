@@ -692,7 +692,16 @@ function renderIncomeTable(options) {
     const purpose = /** @type {HTMLSelectElement} */ (document.getElementById('filterIncomePurpose'))?.value || '';
     const cashbox = /** @type {HTMLSelectElement} */ (document.getElementById('filterIncomeCashbox'))?.value || '';
     const paymentMethod = /** @type {HTMLSelectElement} */ (document.getElementById('filterIncomePaymentMethod'))?.value || '';
+    // بند د٤: خيار ترتيب «الأحدث أولًا» جنب الفلاتر — الافتراضي لسه بالشقة.
+    const sortMode = /** @type {HTMLSelectElement} */ (document.getElementById('filterIncomeSort'))?.value || '';
     let items = sortIncomeListByApartment(state.income || [], state.residents || []);
+    if (sortMode === 'newest') {
+        items = (state.income || []).slice().sort((a, b) => {
+            const byDate = String(b.date || '').localeCompare(String(a.date || ''));
+            if (byDate !== 0) return byDate;
+            return String(b.id || '').localeCompare(String(a.id || ''));
+        });
+    }
     if (month) items = items.filter(item => item.month === month);
     if (purpose) items = items.filter(item => (item.purposeCode || 'subscription') === purpose);
     if (cashbox) items = items.filter(item => (item.cashAccountCode || 'main') === cashbox);

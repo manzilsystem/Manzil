@@ -106,3 +106,14 @@ test('income selects collapse behind a filters toggle while search stays visible
     assert.match(render, /aria-expanded/);
     assert.match(render, /function updateIncomeFiltersToggleBadge\(\)/);
 });
+
+// بند د٤: التحصيلات كانت مرتبة بالشقة بس. خيار «الأحدث أولًا» بيترتب بالتاريخ (وبعدين المعرّف
+// كفاصل ثابت) والافتراضي لسه بالشقة.
+test('the income list offers a newest-first order next to the filters', () => {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'partials', 'main-tabs.html'), 'utf8');
+    assert.match(html, /id="filterIncomeSort"[^>]*data-action="renderIncomeTable"/);
+    assert.match(html, /<option value="newest">الأحدث أولًا<\/option>/);
+    assert.match(render, /const sortMode = \/\*\* @type \{HTMLSelectElement\} \*\/ \(document\.getElementById\('filterIncomeSort'\)\)\?\.value \|\| '';/);
+    assert.match(render, /if \(sortMode === 'newest'\) \{/);
+    assert.match(render, /String\(b\.date \|\| ''\)\.localeCompare\(String\(a\.date \|\| ''\)\)/);
+});
