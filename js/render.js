@@ -1014,21 +1014,16 @@ function residentLastPayment(residentId) {
 }
 
 /**
- * A flat whose subscription is 0 for the month and who paid nothing for it owes nothing: it is
- * «لا مستحق», not «مسدد». «مسدد» stays for a flat that paid, or whose month was covered by a
- * balance or a waiver (its due is above 0).
+ * A flat whose own subscription for the month is 0 and that paid, was forgiven and was settled
+ * nothing for it is «لا مستحق». A month that was covered or forgiven in full stays «مسدد»
+ * (isMonthNoDue in state.js holds the rule).
  * @param {any} resident
- * @param {number} paid
+ * @param {number} _paid
  * @returns {boolean}
  */
-function isResidentNoDueThisMonth(resident, paid) {
-    if (typeof getCurrentMonth !== 'function') return false;
-    const month = getCurrentMonth();
-    const due = typeof getMonthlyDueAmountForMonth === 'function'
-        ? getMonthlyDueAmountForMonth(resident, month)
-        : (typeof getSubscriptionAmountForMonth === 'function' ? getSubscriptionAmountForMonth(resident, month) : NaN);
-    // An unknown due is never reported as «nothing due».
-    return Number.isFinite(Number(due)) && !(Number(due) > 0) && !(Number(paid) > 0);
+function isResidentNoDueThisMonth(resident, _paid) {
+    if (typeof getCurrentMonth !== 'function' || typeof isMonthNoDue !== 'function') return false;
+    return isMonthNoDue(resident, getCurrentMonth());
 }
 
 /**
