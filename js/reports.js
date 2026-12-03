@@ -924,7 +924,7 @@ function _buildLandlordReportModel(month, purposeFilter = '', cashAccountFilter 
     const { expectedCents, outstandingCents, adjustmentCents } = showDues
         ? getMonthlyBillingTotals(month, residentFilter)
         : { expectedCents: 0, outstandingCents: 0, adjustmentCents: 0 };
-    const collectionRate = showDues && expectedCents > 0 ? Math.round((subscriptionIncCents / expectedCents) * 100) : null;
+    const collectionRate = showDues ? reportMonthCollection(month, residentFilter, expectedCents, subscriptionIncCents).rate : null;
     const advanceCents = showDues && expectedCents > 0 ? Math.max(0, subscriptionIncCents - expectedCents) : 0;
     const paymentMethodTotals = new Map();
     inc.forEach(payment => {
@@ -2081,6 +2081,23 @@ function formatPeriodRate(rate) {
     return fmtNum(Math.min(100, Number(rate))) + '%';
 }
 
+/**
+ * The collection figures of one month from the shared rule (getMonthCollectionStats in state.js); a harness that
+ * loads this file alone falls back to the cash-over-expected rate.
+ * @param {string} month
+ * @param {string} residentId
+ * @param {number} expectedCents
+ * @param {number} collectedCents
+ * @returns {{ countedCents: number, rate: number | null }}
+ */
+function reportMonthCollection(month, residentId, expectedCents, collectedCents) {
+    if (typeof getMonthCollectionStats === 'function') {
+        const stats = getMonthCollectionStats(month, { residentId });
+        return { countedCents: stats.countedCents, rate: stats.rate };
+    }
+    return { countedCents: collectedCents, rate: expectedCents > 0 ? Math.round((collectedCents / expectedCents) * 100) : null };
+}
+
 function getPeriodCollectionRate(expectedCents, collectedCents) {
     return expectedCents > 0 ? Math.round((collectedCents / expectedCents) * 100) : null;
 }
@@ -2131,13 +2148,15 @@ function _buildPeriodReport(fromMonth, toMonth, purposeFilter = '', cashAccountF
             emptyExpenseCount,
             advanceCents: showDues && expectedCents > 0 ? Math.max(0, collectedCents - expectedCents) : 0,
             netCents: totalIncomeCents - expenseCents,
-            rate: showDues ? getPeriodCollectionRate(expectedCents, collectedCents) : null
+            countedCents: showDues ? reportMonthCollection(month, normalizedResident, expectedCents, collectedCents).countedCents : 0,
+            rate: showDues ? reportMonthCollection(month, normalizedResident, expectedCents, collectedCents).rate : null
         };
     });
     const totals = months.reduce((acc, row) => {
         acc.expectedCents += row.expectedCents;
         acc.adjustmentCents += row.adjustmentCents;
         acc.priorBalanceCents += row.priorBalanceCents || 0;
+        acc.countedCents += row.countedCents || 0;
         acc.totalIncomeCents += row.totalIncomeCents;
         acc.movementCount += row.movementCount;
         acc.collectedCents += row.collectedCents;
@@ -2149,9 +2168,9 @@ function _buildPeriodReport(fromMonth, toMonth, purposeFilter = '', cashAccountF
         acc.expenseCents += row.expenseCents;
         if (row.outstandingCents > 0) acc.unpaidMonths += 1;
         return acc;
-    }, { expectedCents: 0, adjustmentCents: 0, priorBalanceCents: 0, totalIncomeCents: 0, movementCount: 0, collectedCents: 0, otherIncomeCents: 0, negativePaymentCount: 0, emptyExpenseCount: 0, advanceCents: 0, outstandingCents: 0, expenseCents: 0, unpaidMonths: 0, netCents: 0, rate: null });
+    }, { expectedCents: 0, adjustmentCents: 0, priorBalanceCents: 0, countedCents: 0, totalIncomeCents: 0, movementCount: 0, collectedCents: 0, otherIncomeCents: 0, negativePaymentCount: 0, emptyExpenseCount: 0, advanceCents: 0, outstandingCents: 0, expenseCents: 0, unpaidMonths: 0, netCents: 0, rate: null });
     totals.netCents = totals.totalIncomeCents - totals.expenseCents;
-    totals.rate = showDues ? getPeriodCollectionRate(totals.expectedCents, totals.collectedCents) : null;
+    totals.rate = showDues ? getPeriodCollectionRate(totals.expectedCents, totals.countedCents) : null;
     const rangeLabels = new Set(months.map(row => row.month));
     const rangeIncome = filterReportIncome(
         (state.income || []).filter(item => rangeLabels.has(item.month)),
@@ -2223,9 +2242,6 @@ function normalizeServerPeriodReport(serverReport, localReport) {
         const month = getStatementMonthLabel(key);
         if (!/^\d{4}-\d{2}-01$/.test(key) || !month) return null;
         const cents = value => Number.isFinite(Number(value)) ? Math.round(Number(value)) : 0;
-        const rate = row.rate === null || row.rate === undefined || row.rate === ''
-            ? null
-            : (Number.isFinite(Number(row.rate)) ? Math.round(Number(row.rate)) : null);
         return {
             key,
             month,
@@ -2240,7 +2256,9 @@ function normalizeServerPeriodReport(serverReport, localReport) {
             outstandingCents: showDues ? cents(row.outstandingCents) : 0,
             expenseCents: cents(row.expenseCents),
             netCents: cents(row.netCents),
-            rate: showDues ? rate : null
+            // The collection rate has one definition (getMonthCollectionStats); the local model owns it.
+            countedCents: showDues ? ((localReport.months.find(item => item.key === key) || {}).countedCents || 0) : 0,
+            rate: showDues ? ((localReport.months.find(item => item.key === key) || {}).rate ?? null) : null
         };
     });
     const expectedKeys = localReport.months.map(row => row.key).join('|');
@@ -2249,6 +2267,7 @@ function normalizeServerPeriodReport(serverReport, localReport) {
         acc.expectedCents += row.expectedCents;
         acc.adjustmentCents += row.adjustmentCents;
         acc.priorBalanceCents += row.priorBalanceCents || 0;
+        acc.countedCents += row.countedCents || 0;
         acc.totalIncomeCents += row.totalIncomeCents;
         acc.movementCount += row.movementCount;
         acc.collectedCents += row.collectedCents;
@@ -2260,9 +2279,9 @@ function normalizeServerPeriodReport(serverReport, localReport) {
         acc.expenseCents += row.expenseCents;
         if (row.outstandingCents > 0) acc.unpaidMonths += 1;
         return acc;
-    }, { expectedCents: 0, adjustmentCents: 0, priorBalanceCents: 0, totalIncomeCents: 0, movementCount: 0, collectedCents: 0, otherIncomeCents: 0, negativePaymentCount: 0, emptyExpenseCount: 0, advanceCents: 0, outstandingCents: 0, expenseCents: 0, unpaidMonths: 0, netCents: 0, rate: null });
+    }, { expectedCents: 0, adjustmentCents: 0, priorBalanceCents: 0, countedCents: 0, totalIncomeCents: 0, movementCount: 0, collectedCents: 0, otherIncomeCents: 0, negativePaymentCount: 0, emptyExpenseCount: 0, advanceCents: 0, outstandingCents: 0, expenseCents: 0, unpaidMonths: 0, netCents: 0, rate: null });
     totals.netCents = totals.totalIncomeCents - totals.expenseCents;
-    totals.rate = localReport.showDues ? getPeriodCollectionRate(totals.expectedCents, totals.collectedCents) : null;
+    totals.rate = localReport.showDues ? getPeriodCollectionRate(totals.expectedCents, totals.countedCents) : null;
     const methods = (Array.isArray(serverReport.methods) ? serverReport.methods : []).map(item => ({
         label: item.code === 'unknown' ? 'غير محدد' : getIncomePaymentMethodLabel(item.code),
         count: Math.max(0, Math.round(Number(item.count) || 0)),

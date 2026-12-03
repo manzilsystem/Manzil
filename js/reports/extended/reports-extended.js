@@ -686,12 +686,15 @@ function buildApartmentPerformanceReport(fromMonth, toMonth, residentFilter = ''
                 month,
                 dueCents,
                 paidCents,
+                countedCents: Math.min(paidCents, dueCents),
                 remainingCents: Math.max(0, dueCents - paidCents),
-                rate: dueCents > 0 ? Math.round((paidCents / dueCents) * 100) : null
+                rate: dueCents > 0 ? Math.round((Math.min(paidCents, dueCents) / dueCents) * 100) : null
             });
         });
         const dueCents = months.reduce((sum, item) => sum + item.dueCents, 0);
         const paidCents = months.reduce((sum, item) => sum + item.paidCents, 0);
+        // Same collection rule as every report: each month counts at most its own due.
+        const countedCents = months.reduce((sum, item) => sum + item.countedCents, 0);
         // المتبقي يجمع متبقي كل شهر على حدة (قاعدة المتأخرات): الدفع المقدم
         // لشهر لا يلغي استحقاق شهر آخر، تمامًا كما في تقرير الفترة.
         const remainingCents = months.reduce((sum, item) => sum + item.remainingCents, 0);
@@ -701,18 +704,20 @@ function buildApartmentPerformanceReport(fromMonth, toMonth, residentFilter = ''
             months,
             dueCents,
             paidCents,
+            countedCents,
             otherIncomeCents,
             remainingCents,
-            rate: dueCents > 0 ? Math.round((paidCents / dueCents) * 100) : null,
+            rate: dueCents > 0 ? Math.round((countedCents / dueCents) * 100) : null,
             lastPaymentDate
         };
     });
     const totals = rows.reduce((sum, row) => ({
         dueCents: sum.dueCents + row.dueCents,
         paidCents: sum.paidCents + row.paidCents,
+        countedCents: sum.countedCents + row.countedCents,
         remainingCents: sum.remainingCents + row.remainingCents,
         otherIncomeCents: sum.otherIncomeCents + row.otherIncomeCents
-    }), { dueCents: 0, paidCents: 0, remainingCents: 0, otherIncomeCents: 0 });
+    }), { dueCents: 0, paidCents: 0, countedCents: 0, remainingCents: 0, otherIncomeCents: 0 });
     return {
         fromMonth,
         toMonth,
@@ -724,7 +729,7 @@ function buildApartmentPerformanceReport(fromMonth, toMonth, residentFilter = ''
             unitCount: rows.length,
             activeUnitCount: rows.filter(row => row.months.length > 0).length,
             monthCount: keys.length,
-            rate: getPeriodCollectionRate(totals.dueCents, totals.paidCents)
+            rate: getPeriodCollectionRate(totals.dueCents, totals.countedCents)
         }
     };
 }

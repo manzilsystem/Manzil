@@ -1036,8 +1036,10 @@ function getAssistantMonthSummary(period, now = appNow()) {
         if (residentOutstanding > 0) unpaid.push({ resident, outstanding: residentOutstanding / 100 });
     });
     unpaid.sort((a, b) => b.outstanding - a.outstanding);
+    const collection = typeof getCollectionStatsForMonths === 'function' ? getCollectionStatsForMonths(monthLabels) : null;
     return {
         month,
+        collectionRate: collection ? collection.rate : null,
         income,
         expenses,
         net: (income.cents - expenses.cents) / 100,
@@ -3514,7 +3516,7 @@ function buildAssistantCollectionStatusAnswer(period, now = appNow()) {
         return { id: 'collection_status', title, html: assistantNote('مفيش اشتراكات مستحقة مسجلة للفترة دي يا باشا.') };
     }
     const collectable = summary.paidDueTotal + summary.outstandingTotal;
-    const rate = collectable > 0 ? Math.round((summary.paidDueTotal / collectable) * 100) : 100;
+    const rate = summary.collectionRate ?? (collectable > 0 ? Math.round((summary.paidDueTotal / collectable) * 100) : 100);
     let html = assistantRow('نسبة التحصيل', `${assistantNumber(rate)}٪`, rate >= 90 ? 'good' : rate >= 60 ? 'warn' : 'bad');
     html += assistantRow('اتدفع من المستحق', assistantMoney(summary.paidDueTotal), 'good');
     if (summary.paidPriorBalanceTotal > 0) html += assistantRow('منه تسوية رصيد سابق', assistantMoney(summary.paidPriorBalanceTotal));
@@ -3530,7 +3532,7 @@ function buildAssistantCollectionStatusAnswer(period, now = appNow()) {
     } else {
         html += assistantNote('تمام يا باشا، كل الشقق سددت المستحق عليها.');
     }
-    html += assistantNote('النسبة = المدفوع ÷ (المدفوع + المتبقي) بعد الإعفاءات. مش بتحسب الأغراض التانية زي التطوير.');
+    html += assistantNote('النسبة = المسدد (نقدي + رصيد سابق) ÷ صافي المستحق بعد الإعفاءات، وكل شقة بحد أقصى مستحقها. مش بتحسب الأغراض التانية زي التطوير.');
     return { id: 'collection_status', title, html };
 }
 

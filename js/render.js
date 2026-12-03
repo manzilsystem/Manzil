@@ -440,7 +440,9 @@ function renderDashboard() {
             ? getMonthlyDueAmountForMonth(resident, currentMonth) : getSubscriptionAmountForMonth(resident, currentMonth);
         return paid > 0 && paid < due;
     }).length;
-    const collectionRate = currentMonthDue > 0 ? Math.min(100, Math.round((currentMonthPaid / currentMonthDue) * 100)) : 0;
+    const collectionRate = typeof getMonthCollectionStats === 'function'
+        ? (getMonthCollectionStats(currentMonth).rate ?? 0)
+        : (currentMonthDue > 0 ? Math.min(100, Math.round((currentMonthPaid / currentMonthDue) * 100)) : 0);
     const rateEl = document.getElementById('collectionRateDisplay');
     const paidEl = document.getElementById('currentMonthPaidDisplay');
     const partialEl = document.getElementById('partialPaymentsDisplay');
