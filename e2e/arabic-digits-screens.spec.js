@@ -100,3 +100,45 @@ test('the apartment filter label reads Arabic-Indic on screen and stays Latin fo
     expect(labels.screen).toBe('شقة ٤ · ساكن د');
     expect(labels.exported).toBe('شقة 4 · ساكن د');
 });
+
+test('report filters, forecast horizons and settings copy read Arabic-Indic digits', async ({ page }) => {
+    test.setTimeout(120000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await loadShell(page);
+    await page.waitForFunction(() => typeof window.switchTab === 'function' && typeof getCurrentMonth === 'function');
+    await seedManager(page, await page.evaluate(() => getCurrentMonth()));
+
+    // فلاتر الشقق في تقرير الفترة وأداء الشقق وسلوك السداد (وأي فلتر شقة تاني في التقارير)
+    const optionTexts = await page.evaluate(() => ['periodReportResident', 'apartmentsReportResident', 'paymentBehaviorResident', 'landlordReportResident']
+        .map(id => Array.from(document.getElementById(id)?.options || []).map(option => option.textContent.trim())));
+    for (const options of optionTexts) {
+        expect(options.some(text => /شقة [٠-٩]/.test(text))).toBe(true);
+        for (const text of options) expect(text).not.toMatch(/[0-9]/);
+    }
+
+    const labels = await page.evaluate(() => ({
+        starter: document.getElementById('dashboardStarterTitle')?.textContent.trim() || '',
+        forecast: Array.from(document.getElementById('cashForecastHorizon')?.options || []).map(option => option.textContent.trim()),
+        arrearsStatus: Array.from(document.getElementById('arrearsStatusFilter')?.options || []).map(option => option.textContent.trim()),
+        printMeta: document.getElementById('printBuildingMeta')?.textContent.trim() || ''
+    }));
+    expect(labels.starter).toBe('ابدأ في ٣ خطوات');
+    expect(labels.forecast).toEqual(['٣ أشهر', '٦ أشهر']);
+    expect(labels.arrearsStatus).toContain('٢–٣ أشهر');
+    expect(labels.arrearsStatus).toContain('٤ أشهر فأكثر');
+    expect(labels.printMeta).toContain('نوفمبر ٢٠٢٦');
+    expect(labels.printMeta).not.toMatch(/[0-9]/);
+
+    // نصوص الإعدادات والنسخ الاحتياطي: الأمثلة والأرقام كلها عربية على الشاشة
+    const settingsText = await page.evaluate(() => {
+        if (typeof switchTab === 'function') switchTab('settings');
+        return document.getElementById('settingsModal')?.innerText || '';
+    });
+    expect(settingsText).toContain('من ١ إلى ٢٨');
+    expect(settingsText).toContain('١١ دورًا × شقتين = ٢٢ شقة');
+    expect(settingsText).toContain('٠٢:٢٣ UTC');
+    expect(settingsText).toContain('آخر ٣٠ نسخة');
+    expect(settingsText).toContain('٣٠ نسخة');
+    expect(settingsText).toContain('(٣ شهور، ٢٢ شهر ودفعة جزئية)');
+    expect(settingsText).toContain('٠ / ١٨٠ حرف');
+});

@@ -296,7 +296,7 @@ function populateReportResidentFilters() {
     const options = residents
         .slice()
         .sort((a, b) => String(a.apartmentNumber || '').localeCompare(String(b.apartmentNumber || ''), 'ar', { numeric: true }))
-        .map(resident => `<option value="${esc(resident.id)}">شقة ${esc(resident.apartmentNumber)} · ${esc(resident.name)}</option>`)
+        .map(resident => `<option value="${esc(resident.id)}">شقة ${esc(toArabicDigits(resident.apartmentNumber))} · ${esc(resident.name)}</option>`)
         .join('');
     REPORT_RESIDENT_FILTER_IDS.forEach(id => {
         const select = /** @type {HTMLSelectElement | null} */ (document.getElementById(id));

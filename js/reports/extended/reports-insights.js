@@ -149,7 +149,7 @@ function populateInsightsReportFilters(months, current = getCurrentMonth()) {
         .slice()
         .sort((a, b) => String(a.apartmentNumber || '').localeCompare(String(b.apartmentNumber || ''), 'ar', { numeric: true }))
         .map(resident => '<option value="' + esc(resident.id) + '">' +
-            esc(typeof formatApartmentLabel === 'function' ? formatApartmentLabel(resident.apartmentNumber) : 'شقة ' + String(resident.apartmentNumber || '')) +
+            esc(typeof formatApartmentLabelArabic === 'function' ? formatApartmentLabelArabic(resident.apartmentNumber) : 'شقة ' + String(resident.apartmentNumber || '')) +
             ' · ' + esc(resident.name || '') + '</option>').join('');
     const residentSelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('paymentBehaviorResident'));
     if (residentSelect) {

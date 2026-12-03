@@ -87,7 +87,7 @@ function renderAuditLog(options) {
 function renderAll() {
     document.getElementById('headerBuildingTitle').textContent = state.buildingName || 'Manzil';
     document.getElementById('printBuildingTitle').textContent = `كشف حساب مالي - ${state.buildingName || 'Manzil'}`;
-    document.getElementById('printBuildingMeta').textContent = `${resolveManagerName()} • ${getCurrentMonth()}`;
+    document.getElementById('printBuildingMeta').textContent = `${resolveManagerName()} • ${displayMonth(getCurrentMonth())}`;
     renderDashboard(); renderIncomeTable(); renderExpenseTable(); renderResidentsGrid();
     renderNotices(); renderAuditLog(); renderArrearsReport(); populateSelects();
     invalidateLandlordReportIfStale();

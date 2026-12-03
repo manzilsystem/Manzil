@@ -197,7 +197,7 @@
                                         <label class="settings-field"><span>عدد الأدوار</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsFloorCount" min="1" max="100" step="1" inputmode="numeric" placeholder="11" class="app-input border rounded-xl px-3 py-2.5"><b>دور</b></span></label>
                                         <label class="settings-field"><span>عدد الشقق في كل دور</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsApartmentsPerFloor" min="1" max="100" step="1" inputmode="numeric" placeholder="2" class="app-input border rounded-xl px-3 py-2.5"><b>شقة</b></span></label>
                                     </div>
-                                    <p class="settings-help">مثال: 11 دورًا × شقتين = 22 شقة؛ الشقتان 1 و2 في الدور الأول، و3 و4 في الثاني، حتى 21 و22 في الدور الأخير.</p>
+                                    <p class="settings-help">مثال: ١١ دورًا × شقتين = ٢٢ شقة؛ الشقتان ١ و٢ في الدور الأول، و٣ و٤ في الثاني، حتى ٢١ و٢٢ في الدور الأخير.</p>
                                 </section>
 
                                 <section class="settings-subsection" aria-labelledby="settingsBuildingFinanceTitle">
@@ -355,7 +355,7 @@
                                         </div>
                                     </div>
                                     <div class="settings-fields-grid">
-                                        <label class="settings-field"><span>يوم استحقاق الاشتراك</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsSubscriptionDueDay" min="1" max="28" step="1" inputmode="numeric" placeholder="5" class="app-input border rounded-xl px-3 py-2.5"><b>من الشهر</b></span><small class="settings-field-hint">من 1 إلى 28 لضمان وجوده في كل الشهور.</small></label>
+                                        <label class="settings-field"><span>يوم استحقاق الاشتراك</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsSubscriptionDueDay" min="1" max="28" step="1" inputmode="numeric" placeholder="5" class="app-input border rounded-xl px-3 py-2.5"><b>من الشهر</b></span><small class="settings-field-hint">من ١ إلى ٢٨ لضمان وجوده في كل الشهور.</small></label>
                                         <label class="settings-field"><span>فترة السماح بعد الاستحقاق</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsSubscriptionGraceDays" min="0" max="31" step="1" inputmode="numeric" placeholder="3" class="app-input border rounded-xl px-3 py-2.5"><b>يوم</b></span><small class="settings-field-hint">صفر يعني اعتبار الشهر متأخرًا فور انتهاء يوم الاستحقاق.</small></label>
                                     </div>
                                 </section>
@@ -485,11 +485,11 @@
                             <span class="settings-backup-hero-icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
                             <div>
                                 <h5>نسخ احتياطي تلقائي يومي</h5>
-                                <p>موعد التشغيل اليومي 02:23 UTC (04:23 شتاءً و05:23 صيفًا بتوقيت القاهرة). يُفحص الأرشيف وتُحفظ آخر 30 نسخة.</p>
+                                <p>موعد التشغيل اليومي ٠٢:٢٣ UTC (٠٤:٢٣ شتاءً و٠٥:٢٣ صيفًا بتوقيت القاهرة). يُفحص الأرشيف وتُحفظ آخر ٣٠ نسخة.</p>
                             </div>
                             <div class="settings-backup-stats" aria-label="تفاصيل الجدولة">
                                 <div><span>التكرار</span><b>يوميًا</b></div>
-                                <div><span>المحفوظ</span><b>30 نسخة</b></div>
+                                <div><span>المحفوظ</span><b>٣٠ نسخة</b></div>
                                 <div><span>التحقق</span><b>SHA-256</b></div>
                             </div>
                         </div>
@@ -540,7 +540,7 @@
                                             <p>تظهر بعد تفاصيل الدفعة مباشرة. اتركها فارغة لاستخدام الصياغة الافتراضية.</p>
                                         </div>
                                     </div>
-                                    <label class="settings-field" for="settingsReceiptThankYou"><span>نص الرسالة</span><textarea id="settingsReceiptThankYou" rows="4" maxlength="180" class="app-input border rounded-xl px-3 py-2.5 resize-y" placeholder="شكراً لالتزامكم، ونسعد دائماً بخدمتكم."></textarea><span id="settingsReceiptCharacterCount" class="settings-character-count" aria-live="polite">0 / 180 حرف</span></label>
+                                    <label class="settings-field" for="settingsReceiptThankYou"><span>نص الرسالة</span><textarea id="settingsReceiptThankYou" rows="4" maxlength="180" class="app-input border rounded-xl px-3 py-2.5 resize-y" placeholder="شكراً لالتزامكم، ونسعد دائماً بخدمتكم."></textarea><span id="settingsReceiptCharacterCount" class="settings-character-count" aria-live="polite">٠ / ١٨٠ حرف</span></label>
                                     <div class="settings-editor-toolbar">
                                         <button type="button" data-on="click" data-action="resetReceiptTemplate" class="settings-mini-button"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> استعادة الافتراضي</button>
                                         <span class="settings-toolbar-hint"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> تُحفظ مع إعدادات العمارة</span>
@@ -597,7 +597,7 @@
                                         <span>تفعيل تنبيه تذكيرات المتأخرات</span>
                                         <input type="checkbox" id="settingsArrearsRemindersEnabled" checked>
                                     </label>
-                                    <label class="settings-field"><span>يوم التنبيه</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsArrearsReminderDay" min="1" max="28" step="1" inputmode="numeric" placeholder="5" class="app-input border rounded-xl px-3 py-2.5"><b>من الشهر</b></span><small class="settings-field-hint">من 1 إلى 28. التنبيه يوصل الساعة 9 صباحًا في اليوم ده، ومش قبل ما يعدّي ميعاد الاستحقاق وفترة السماح.</small></label>
+                                    <label class="settings-field"><span>يوم التنبيه</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsArrearsReminderDay" min="1" max="28" step="1" inputmode="numeric" placeholder="5" class="app-input border rounded-xl px-3 py-2.5"><b>من الشهر</b></span><small class="settings-field-hint">من ١ إلى ٢٨. التنبيه يوصل الساعة ٩ صباحًا في اليوم ده، ومش قبل ما يعدّي ميعاد الاستحقاق وفترة السماح.</small></label>
                                     <p class="settings-help">التنبيه موجّه إليك بصفتك مديرًا فقط، ولا تُرسل أي رسالة إلى الملاك تلقائيًا. هذا الإعداد خاص بكل عمارة على حدة.</p>
                                 </section>
 
@@ -609,7 +609,7 @@
                                             <p>اضغط على أي متغير لإضافته إلى موضع المؤشر داخل الرسالة.</p>
                                         </div>
                                     </div>
-                                    <label class="settings-field" for="settingsReminderTemplate"><span>الرسالة</span><textarea id="settingsReminderTemplate" rows="6" maxlength="500" class="app-input border rounded-xl px-3 py-2.5 resize-y" placeholder="اكتب رسالة التذكير"></textarea><span id="settingsReminderCharacterCount" class="settings-character-count" aria-live="polite">0 / 500 حرف</span></label>
+                                    <label class="settings-field" for="settingsReminderTemplate"><span>الرسالة</span><textarea id="settingsReminderTemplate" rows="6" maxlength="500" class="app-input border rounded-xl px-3 py-2.5 resize-y" placeholder="اكتب رسالة التذكير"></textarea><span id="settingsReminderCharacterCount" class="settings-character-count" aria-live="polite">٠ / ٥٠٠ حرف</span></label>
                                     <div class="settings-variable-chips" dir="ltr" aria-label="المتغيرات المتاحة">
                                         <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{name}"]' title="اسم المالك">{name}</button>
                                         <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{building}"]' title="اسم العمارة">{building}</button>
@@ -635,7 +635,7 @@
                                         <li><code>{name}</code> اسم المالك</li>
                                         <li><code>{apartment}</code> رقم الشقة و<b>{building}</b> اسم العمارة</li>
                                         <li><code>{amount}</code> إجمالي المتأخرات و<b>{count}</b> عدد الشهور كرقم</li>
-                                        <li><code>{count_label}</code> العدد بصيغة الكلام (3 شهور، 22 شهر ودفعة جزئية)</li>
+                                        <li><code>{count_label}</code> العدد بصيغة الكلام (٣ شهور، ٢٢ شهر ودفعة جزئية)</li>
                                         <li><code>{month}</code> الشهر الحالي و<b>{months}</b> قائمة الشهور المتأخرة</li>
                                         <li><code>{duration}</code> مدة التأخر و<b>{days}</b> عدد أيامه</li>
                                     </ul>
@@ -731,7 +731,7 @@
             <div class="p-5 space-y-4">
                 <section class="rounded-2xl border border-emerald-500/30 p-4 space-y-2">
                     <div class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> حماية البيانات</div>
-                    <p class="text-xs text-slate-400 leading-6">موعد النسخ اليومي 02:23 UTC (04:23 شتاءً و05:23 صيفًا بتوقيت القاهرة)، مع فحص SHA-256 وصلاحية أرشيف PostgreSQL، والاحتفاظ بآخر 30 نسخة.</p>
+                    <p class="text-xs text-slate-400 leading-6">موعد النسخ اليومي ٠٢:٢٣ UTC (٠٤:٢٣ شتاءً و٠٥:٢٣ صيفًا بتوقيت القاهرة)، مع فحص SHA-256 وصلاحية أرشيف PostgreSQL، والاحتفاظ بآخر ٣٠ نسخة.</p>
                     <div id="backupLastStatus" class="text-xs text-slate-400">جارٍ تحميل سجل النسخ...</div>
                     <div id="backupStaleNotice" role="alert" class="hidden rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-300">هذه البيانات محفوظة محليًا من زيارة سابقة. لا يمكن إنشاء نسخة أو استعادة حتى يتم التحقق من الحالة من الخادم.</div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1152,7 +1152,7 @@
                         <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["arrears"]' class="min-h-9 rounded-full border border-amber-500/40 px-3 text-xs font-bold text-amber-300">المتأخرات</button>
                         <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["current"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-300">الشهر الحالي</button>
                         <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["two"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-300">شهرين</button>
-                        <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["three"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-300">3 أشهر</button>
+                        <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["three"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-300">٣ أشهر</button>
                         <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["clear"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-400">مسح</button>
                     </div>
                     <div id="incomeMonthsGrid" role="group" aria-label="شهور السداد" class="max-h-72 overflow-y-auto overflow-x-hidden space-y-1.5"></div>
