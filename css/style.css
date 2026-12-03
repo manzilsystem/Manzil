@@ -7166,6 +7166,22 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-manager-actions { display: flex; flex-wrap: wrap; gap: var(--ow-1); }
 .ow-foot { color: var(--text-muted); font-size: var(--ow-fs-micro); line-height: var(--leading-170); text-align: start; max-width: 38rem; margin: var(--space-none); }
 
+/* ---- the doorman on the owner portal ---- */
+/* The statement card reaches both edges on a phone, so the figure moves into the
+   card's outer gutter (its margin plus its padding) and shrinks to fit it. It
+   still docks in the same corner and opens the same assistant; it just never
+   lands on a figure again, at any scroll position. */
+@media (max-width: 560px) {
+    body.owner-mode .assistant-fab { width: 2.4rem; height: 3rem; inset-inline-start: var(--space-none); bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); transform: none; }
+    body.owner-mode .assistant-fab.is-compact { transform: scale(.9); }
+    body.owner-mode .assistant-fab-avatar { width: 2.4rem; height: 3rem; }
+}
+/* Tablets keep the app's own lane: the portal stops before the doorman's column
+   instead of running under him, so he never rests on a card at any scroll. */
+@media screen and (min-width: 561px) and (max-width: 1023.98px) {
+    body.owner-mode main#printableArea { padding-inline-start: var(--space-600); }
+}
+
 /* ---- one motion for every fold ---- */
 @keyframes ow-rise {
     from { opacity: var(--opacity-0); transform: translateY(-.35rem); }
@@ -7195,6 +7211,15 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .ow-figures { grid-column: 2; grid-row: 2; }
     .ow-cta { grid-column: 2; grid-row: 3; }
     .ow-month .ow-fold { grid-column: 1 / -1; }
+    /* Without a report button (no manager phone on file) the ring column used to
+       leave a dead band under the figures. The ring becomes a tall side panel
+       beside the figures and the two folds, so the sheet ends where its content
+       ends and the space is used instead of left empty. */
+    .ow-month:not(:has(.ow-cta)) .ow-ring-wrap { grid-column: 1; grid-row: 2 / span 3; align-self: stretch; align-content: center; }
+    .ow-month:not(:has(.ow-cta)) .ow-figures { grid-column: 2; grid-row: 2; align-self: start; }
+    .ow-month:not(:has(.ow-cta)) > .ow-fold { grid-column: 2; }
+    .ow-month:not(:has(.ow-cta)) > .ow-fold.ow-pay { grid-row: 3; }
+    .ow-month:not(:has(.ow-cta)) > .ow-fold:not(.ow-pay) { grid-row: 4; }
     .ow-pay .ow-pm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .ow-sec-btn { min-height: 4.75rem; }
 }
@@ -7212,7 +7237,8 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .ow-sec-receipts { grid-column: 1; grid-row: 2; }
     .ow-sec-notices { grid-column: 2; grid-row: 2; }
     .ow-sec-manager { grid-column: 3; grid-row: 2; }
-    .ow-month { grid-template-columns: 13rem minmax(0, 1fr); column-gap: var(--ow-5); padding: var(--ow-4) var(--ow-5); }
+    .ow-month { grid-template-columns: 13rem minmax(0, 1fr); column-gap: var(--ow-5); padding: var(--ow-4) var(--ow-5) var(--ow-3); }
+    .ow-ring-wrap { padding: var(--ow-1) var(--space-none); }
     .ow-ring { width: 10rem; }
     .ow-ring-number { font-size: clamp(2.3rem, 2.2vw, 2.3rem); }
     .ow-figures { gap: var(--ow-3); padding-block: var(--ow-1); }
