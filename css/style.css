@@ -2619,8 +2619,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 #settingsModal .settings-close-button {
     display: grid;
     place-items: center;
-    width: 2.7rem;
-    height: 2.7rem;
+    /* ٤٤×٤٤ حد لمس على كل المقاسات (كان ٤٣٫٢px). */
+    width: 2.75rem;
+    height: 2.75rem;
     border: 1px solid var(--settings-veil-18);
     border-radius: var(--radius-90);
     color: var(--settings-ink-close);
@@ -4131,9 +4132,10 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     #settingsModal .settings-brand-copy small { display: none; }
     #settingsModal .settings-topbar-title h3 { font-size: var(--font-90); }
     #settingsModal .settings-topbar-title p { display: none; }
+    /* ٤٤×٤٤ حد لمس: كان ٤٠×٤٤ على الموبايل. */
     #settingsModal .settings-close-button {
-        width: 2.35rem;
-        height: 2.35rem;
+        width: 2.75rem;
+        height: 2.75rem;
     }
     #settingsModal .settings-overview {
         gap: var(--space-80);
@@ -5224,6 +5226,16 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
            فوق ٣٩٠ الحارة كانت بتضيّق الصفوف ٣٤px وتفيض صف الشيبس ٨px عند ٤١٤. */
         body:not(.owner-mode) main#printableArea { padding-inline-start: var(--space-300); }
     }
+    /* ٣٩١–٤٨٠: الحارة على خريطة الشقق بس (مش الصفحة كلها عشان صف الشيبس يفضل مرتّب)،
+       فمبالغ المتأخرات ما بتوصلش تحت الشخصية (كانت بتغطي «متأخرات ١٣٬٨٠٠ ج.م» على ٤١٢). */
+    @media screen and (min-width: 391px) and (max-width: 480px) {
+        #tab-residents .building-map { padding-inline-start: var(--space-300); }
+    }
+    /* التقارير على الموبايل: الشاشة دي أرقام بتتقرأ، فالشخصية بتقف على جنب زي التابلت —
+       بس وهي فاتحة تقرير، مش في فهرس التقارير. */
+    @media screen and (max-width: 480px) {
+        body:has(#tab-reports[data-report-view="panel"]:not(.hidden)) .assistant-fab { display: none; }
+    }
 }
 /* Tablets: the tab bar sits at the foot of the screen, so the figure shrinks and keeps a
    gap above it; the page keeps a matching gutter so no card ever ends underneath it. */
@@ -6267,6 +6279,28 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     .floor-band-flag { align-self: stretch; }
     .floor-band-chevron { margin-inline-start: var(--space-none); justify-self: end; }
 }
+/* ≤٤١٩px: «متأخرات» بقت «متأخر» بصريًا (الـ«ات» بتختفي) فالمبلغ بيدخل سطر واحد والليبل
+   فضل في نص الكارت. النص في الـDOM زي ما هو عشان التستات والتصدير ما يتلمسوش. */
+/* ≤٤١٩px: «متأخرات» بقت «متأخر» بصريًا (الـ«ات» بتختفي) والفلاج بيدخل سطر واحد،
+   والعمود بقى بعرض محتواه (flex + auto) بدل نص المساحة. الليبل فضل متوسّط بـabsolute
+   على الكارت نفسه، فالـoffset على `resident-display` بيفضل ≤١px. */
+@media screen and (max-width: 419.98px) {
+    .floor-band-flag .floor-flag-ta { display: none; }
+    /* حشو الكارت ٤px بدل ٦px: بيدّي الفلاج والليبل المسافة اللي بينهم (كانوا بيتلاقوا ١٫٧px). */
+    .floor-band { padding-inline: var(--space-40); }
+    .floor-band-head { display: flex; gap: var(--space-40); }
+    .floor-band-side { flex-direction: column; align-items: flex-start; gap: var(--space-20); max-width: none; }
+    .floor-band-label { position: absolute; inset-inline: 0; text-align: center; letter-spacing: var(--tracking-8); }
+    .floor-band-flag { white-space: nowrap; }
+    .floor-band-chevron { margin-inline-start: auto; }
+}
+/* أضيق من ٣٤١px: المبلغ الطويل بيلتف بدل ما يزحم الليبل — سلوكه القديم بالعمودين. */
+@media screen and (max-width: 340px) {
+    .floor-band-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--space-40); align-items: center; }
+    .floor-band-label { position: static; inset-inline: auto; }
+    .floor-band-flag { white-space: normal; align-self: stretch; }
+    .floor-band-chevron { margin-inline-start: var(--space-none); justify-self: end; }
+}
 /* خط الفلاج بيرسم فوق وتحت صندوق السطر بحوالي ٢px، فلما يلتف على تلات سطور على ٣٢٠
    الرقم كان بيطلع بره الهيدر. line-height أوسع شوية بيدّي الخط مساحته من غير ما يكبّر
    السطر الواحد فوق حد العشرين. */
@@ -7222,9 +7256,9 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     /* Standing in the page flow he is a flex item, so his old floating layer would still
        put him above the fixed header. He drops to the lowest raised layer: under the
        header, the dropdowns and the sheets, and still clickable everywhere else. */
-    body.owner-mode .assistant-fab { position: static; inset: auto; align-self: flex-start; width: 2.4rem; height: 3rem; margin-inline-start: var(--space-400); margin-block: var(--space-100) var(--space-none); transform: none; z-index: var(--z-raised); }
+    body.owner-mode .assistant-fab { position: static; inset: auto; align-self: flex-start; width: 2.75rem; height: 2.75rem; margin-inline-start: var(--space-400); margin-block: var(--space-100) var(--space-none); transform: none; z-index: var(--z-raised); }
     body.owner-mode .assistant-fab.is-compact { transform: scale(.9); }
-    body.owner-mode .assistant-fab-avatar { width: 2.4rem; height: 3rem; }
+    body.owner-mode .assistant-fab-avatar { width: 2.75rem; height: 2.75rem; }
     /* The figure no longer floats over the portal, so the space that was kept clear for him goes. */
     body.owner-mode #ownerPortal { padding-bottom: var(--space-400); }
     /* Standing at the foot of the page, he must not vanish while the page scrolls down to him. */
