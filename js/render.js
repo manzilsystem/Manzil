@@ -862,6 +862,7 @@ function renderResidentsGrid(options) {
         if (previousArrears.totalDebt > 0) {
             return { key: 'overdue', label: 'متأخر', className: 'text-rose-400 bg-rose-500/10 border-rose-500/20' };
         }
+        if (isResidentNoDueThisMonth(resident, paid)) return { key: 'nodue', label: 'لا مستحق', className: 'text-slate-300 bg-slate-500/10 border-slate-500/25' };
         if (outstanding <= 0) return { key: 'paid', label: 'مسدد', className: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' };
         if (paid > 0) return { key: 'partial', label: 'جزئي', className: 'text-amber-400 bg-amber-500/10 border-amber-500/20' };
         if (!isSubscriptionMonthOverdue(getCurrentMonth())) {
@@ -897,6 +898,7 @@ function renderResidentsGrid(options) {
             { key: 'arrears', label: 'متأخر', count: countOf(['overdue', 'partial']) },
             { key: 'due', label: 'مستحق', count: countOf(['due']) },
             { key: 'paid', label: 'مسدد', count: countOf(['paid']) },
+            ...(countOf(['nodue']) ? [{ key: 'nodue', label: 'لا مستحق', count: countOf(['nodue']) }] : []),
             { key: 'suspended', label: 'معلّقة', count: countOf(['suspended']) }
         ];
         chipsBox.innerHTML = chips.map(chip => `<button type="button" class="residents-chip${statusFilter === chip.key ? ' is-active' : ''}" data-on="click" data-action="setResidentStatusFilter" data-args='${esc(JSON.stringify([chip.key]))}' aria-pressed="${statusFilter === chip.key ? 'true' : 'false'}"><span>${esc(chip.label)}</span><b>${fmtNum(chip.count)}</b></button>`).join('');
@@ -1012,6 +1014,24 @@ function residentLastPayment(residentId) {
 }
 
 /**
+ * A flat whose subscription is 0 for the month and who paid nothing for it owes nothing: it is
+ * «لا مستحق», not «مسدد». «مسدد» stays for a flat that paid, or whose month was covered by a
+ * balance or a waiver (its due is above 0).
+ * @param {any} resident
+ * @param {number} paid
+ * @returns {boolean}
+ */
+function isResidentNoDueThisMonth(resident, paid) {
+    if (typeof getCurrentMonth !== 'function') return false;
+    const month = getCurrentMonth();
+    const due = typeof getMonthlyDueAmountForMonth === 'function'
+        ? getMonthlyDueAmountForMonth(resident, month)
+        : (typeof getSubscriptionAmountForMonth === 'function' ? getSubscriptionAmountForMonth(resident, month) : NaN);
+    // An unknown due is never reported as «nothing due».
+    return Number.isFinite(Number(due)) && !(Number(due) > 0) && !(Number(paid) > 0);
+}
+
+/**
  * Opens the apartment sheet for one tile: its figures and the actions the
  * apartment has. Payments are recorded from the collections screen, and delete
  * stays in the apartment's own ملف الشقة, where it is harder to reach by mistake.
@@ -1036,6 +1056,7 @@ function openApartmentSheet(residentId) {
     const status = suspended
         ? { key: 'suspended', label: 'معلّقة' }
         : debt.totalDebt > 0 ? { key: 'overdue', label: 'متأخر' }
+            : isResidentNoDueThisMonth(resident, paidNow) ? { key: 'nodue', label: 'لا مستحق' }
             : outstanding <= 0 ? { key: 'paid', label: 'مسدد' }
                 : paidNow > 0 ? { key: 'partial', label: 'جزئي' }
                     : { key: 'due', label: 'مستحق' };
