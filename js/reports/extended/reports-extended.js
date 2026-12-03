@@ -985,7 +985,7 @@ function apartmentsExportLastPayment(value) {
     return typeof toLatinDigits === 'function' ? toLatinDigits(text) : text;
 }
 
-function apartmentsCsvRows(report) {
+function apartmentsCsvRows(report, options = {}) {
     const hasAdvance = (report.totals.advanceCents || 0) > 0;
     const money2 = cents => (cents / 100).toFixed(2);
     const head = ['الشقة', 'المستحق', 'المسدد']
@@ -993,7 +993,9 @@ function apartmentsCsvRows(report) {
         .concat(['المتبقٍ', 'نسبة التحصيل (المسدد على المستحق ÷ صافي المستحق)', 'آخر تحصيل']);
     const rowCells = row => [apartmentsExportLabel(row.label), money2(row.dueCents), money2(row.paidCents)]
         .concat(hasAdvance ? [money2(row.advanceCents || 0)] : [])
-        .concat([money2(row.remainingCents), row.rate === null ? '—' : row.rate + '%', apartmentsExportLastPayment(row.lastPaymentDate)]);
+        // في الإكسل التاريخ الخام (ISO) بيتكتب خلية تاريخ حقيقية؛ في CSV يفضل نص مقروء.
+        .concat([money2(row.remainingCents), row.rate === null ? '—' : row.rate + '%',
+            options.isoDates ? (row.lastPaymentDate || '—') : apartmentsExportLastPayment(row.lastPaymentDate)]);
     return [
         ['تقرير أداء الشقق'],
         ['الفترة', report.rangeLabel],
@@ -1025,7 +1027,7 @@ function exportApartmentsExcel() {
     const toKey = monthLabelToKey(report.toMonth) || String(Date.now());
     const suffix = report.residentFilter ? '_' + report.residentFilter : '';
     exportReportExcel('manzil_apartments_' + fromKey.slice(0, 7) + '_' + toKey.slice(0, 7) + suffix, [
-        { name: 'الشقق', rows: apartmentsCsvRows(report), options: { autoFilter: true, freezeHeader: true, columnWidths: [26, 16, 16, 16, 16, 22, 18] } },
+        { name: 'الشقق', rows: apartmentsCsvRows(report, { isoDates: true }), options: { autoFilter: true, freezeHeader: true, columnWidths: [26, 16, 16, 16, 16, 22, 18] } },
         { name: 'الملخص', rows: [['البند', 'القيمة'], ['عدد الشقق', report.totals.unitCount], ['المستحق', report.totals.dueCents / 100], ['المسدد', report.totals.paidCents / 100],
             ['منه على المستحق', report.totals.countedCents / 100],
             ...((report.totals.advanceCents || 0) > 0 ? [['منه زيادة غير مخصصة', report.totals.advanceCents / 100]] : []),

@@ -63,7 +63,7 @@ const EXCEL_MONEY_HEADERS = new Set([
 ]);
 const EXCEL_PERCENT_HEADERS = new Set(['نسبة التحصيل %', 'نسبة التحصيل']);
 const EXCEL_INTEGER_HEADERS = new Set(['عدد الحركات', 'الحركات', 'أيام التأخر']);
-const EXCEL_DATE_HEADERS = new Set(['آخر تحصيل']);
+const EXCEL_DATE_HEADERS = new Set(['آخر تحصيل', 'التاريخ']);
 const EXCEL_APARTMENT_HEADERS = new Set(['الشقة']);
 /** كلمات رؤوس غير رقمية تساعد على اكتشاف صف العنوان فقط. */
 const EXCEL_TEXT_HEADERS = new Set([
@@ -554,6 +554,32 @@ function normalizeExportRows(rows) {
   return (rows || []).map(row => (Array.isArray(row) ? row.map(exportCellDate) : row));
 }
 
+/**
+ * كل خلية نصية في الورقة تطلع بأرقام لاتينية، وأي ISO متبقي يتحول لنفس تاريخ الشاشة.
+ * بيشتغل بعد تحديد أنواع الأعمدة، عشان أعمدة التاريخ الحقيقية ما تتحولش لنص قبل التنسيق.
+ * @param {Object} sheet
+ */
+function latinizeExcelTextCells(sheet) {
+  if (!sheet || !sheet['!ref'] || typeof toLatinDigits !== 'function') return;
+  const range = XLSX.utils.decode_range(sheet['!ref']);
+  for (let r = range.s.r; r <= range.e.r; r += 1) {
+    for (let c = range.s.c; c <= range.e.c; c += 1) {
+      const cell = sheet[XLSX.utils.encode_cell({ r, c })];
+      if (!cell || cell.t !== 's' || typeof cell.v !== 'string') continue;
+      // ISO خام = خلية تاريخ حقيقية بتنسيق yyyy-mm-dd، حتى في ورقة فيها أكتر من جدول
+      // (اكتشاف صف العنوان بيشوف أول جدول بس، فالتنسيق من الرأس مش كفاية).
+      if (/^\d{4}-\d{2}-\d{2}/.test(cell.v.trim())) {
+        const date = coerceExcelDate(cell.v.trim());
+        if (isExcelDateValue(date)) {
+          sheet[XLSX.utils.encode_cell({ r, c })] = { t: 'd', v: date, z: EXCEL_DATE_FORMAT };
+          continue;
+        }
+      }
+      cell.v = toLatinDigits(exportCellDate(cell.v));
+    }
+  }
+}
+
 function buildExcelWorkbook(sheets) {
   if (!isXlsxAvailable()) return null;
   const workbook = XLSX.utils.book_new();
@@ -561,12 +587,14 @@ function buildExcelWorkbook(sheets) {
   const patches = [];
 
   (sheets || []).forEach(sheetDef => {
-    const rows = sanitizeExcelRows(normalizeExportRows(sheetDef.rows));
+    // الأنواع الأول (عشان أعمدة التاريخ تبقى خلايا تاريخ حقيقية)، وبعدها تعريب الأرقام لكل نص.
+    const rows = sanitizeExcelRows(sheetDef.rows);
     const sheet = rowsToSheet(rows);
     if (!sheet) return;
     const options = sheetDef.options || {};
     const headerRow = detectExcelHeaderRow(rows);
     applyExcelTyping(sheet, rows, headerRow);
+    latinizeExcelTextCells(sheet);
     normalizeExcelTwoDecimalCells(sheet);
     styleWorksheet(sheet, options, headerRow);
     const name = sanitizeSheetName(sheetDef.name, usedNames);

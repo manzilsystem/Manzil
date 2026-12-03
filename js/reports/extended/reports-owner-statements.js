@@ -535,7 +535,8 @@ function ownerStatementsExcelSheets(report) {
             ownerStatementsCents(owner.totals.priorCents || 0), ownerStatementsCents(owner.totals.paidCents - (owner.totals.priorCents || 0)),
             ownerStatementsCents(owner.totals.remainingCents), '']);
         rows.push([], ['كل الحركات المالية'], OWNER_STATEMENTS_MOVEMENT_HEADERS);
-        owner.movements.forEach(movement => rows.push([movement.month, formatDate(movement.date) || '', movement.type,
+        // التاريخ الخام (ISO) بيدخل الإكسل كخلية تاريخ حقيقية، مش نص.
+        owner.movements.forEach(movement => rows.push([movement.month, movement.date || '', movement.type,
             movement.apartment, movement.detail, ownerStatementsCents(movement.amountCents)]));
         sheets.push({ name: ownerStatementsSheetName(owner, taken), rows });
     });
