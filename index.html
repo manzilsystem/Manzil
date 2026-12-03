@@ -301,7 +301,10 @@
                     <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">المسدد</p><p id="currentMonthPaidDisplay" class="text-xs font-black">0 ج.م</p></div>
                     <div class="app-input border rounded-2xl p-2 col-span-2 sm:col-span-1"><p class="text-xs text-slate-500">دفع جزئي</p><p id="partialPaymentsDisplay" class="text-xs font-black text-amber-400">0</p></div>
                 </div>
-                <p class="text-xs text-slate-500 leading-relaxed">نسبة التحصيل = المسدد (نقدي + رصيد سابق) ÷ صافي المستحق، وكل شقة بحد أقصى مستحقها؛ دفعة زائدة من شقة لا تغطي نقص شقة أخرى.</p>
+                <details class="dashboard-rate-help">
+                    <summary class="text-xs text-slate-500"><span aria-hidden="true">؟</span> إزاي بنحسب نسبة التحصيل</summary>
+                    <p class="text-xs text-slate-500 leading-relaxed">نسبة التحصيل = المسدد (نقدي + رصيد سابق) ÷ صافي المستحق، وكل شقة بحد أقصى مستحقها؛ دفعة زائدة من شقة لا تغطي نقص شقة أخرى.</p>
+                </details>
             </section>
 
             <details class="app-card rounded-3xl border overflow-hidden dashboard-arrears">

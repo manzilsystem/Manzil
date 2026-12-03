@@ -9,8 +9,9 @@ test('collection progress bar lives inside the collection-rate card, not as a fu
     const html = read('src/partials/main-tabs.html');
     const summary = html.slice(html.indexOf('aria-labelledby="monthSummaryTitle"'), html.indexOf('dashboard-arrears'));
     assert.match(summary, /id="collectionRateDisplay"[\s\S]*?role="progressbar"[\s\S]*?id="collectionRateBar"[\s\S]*?id="currentMonthPaidDisplay"/);
-    // the three cards, then one short line explaining the rate, then the section closes
-    assert.match(summary, /id="partialPaymentsDisplay"[^\n]*<\/div>\s*<\/div>\s*<p[^>]*>[^<]*المسدد[^<]*<\/p>\s*<\/section>/);
+    // the three cards, then the rate explanation folded behind «؟», then the section closes.
+    // بند د٨: الشرح الطويل على الرئيسية بقى مطوي ورا «؟» بدل ما ياخد سطرين تحت الأرقام.
+    assert.match(summary, /id="partialPaymentsDisplay"[^\n]*<\/div>\s*<\/div>\s*<details class="dashboard-rate-help">[\s\S]*?<p[^>]*>[^<]*المسدد[^<]*<\/p>\s*<\/details>\s*<\/section>/);
 });
 
 test('progress bar is hidden at 0% and shown above it', () => {
