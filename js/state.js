@@ -288,8 +288,7 @@ function arabicValidationMessage(field) {
 }
 
 /** Range wording with the field's own min/max, so the number in the message is the real bound. */
-function arabicRangeMessage(field) {
-    const validity = field && field.validity;
+function arabicRangeMessage(field, validity = field && field.validity) {
     const min = field && field.getAttribute ? field.getAttribute('min') : null;
     const max = field && field.getAttribute ? field.getAttribute('max') : null;
     if (validity && validity.rangeUnderflow && min != null && min !== '') return `القيمة لازم تكون ${toArabicDigits(min)} أو أكثر.`;
@@ -361,7 +360,7 @@ function refreshNumberFieldValidity(field) {
     }
     // The mirror's own message comes in the browser's language; the range is known here,
     // so the field gets the Arabic wording with the real bound in it.
-    if (!valid) { field.setCustomValidity(arabicRangeMessage(field)); return; }
+    if (!valid) { field.setCustomValidity(arabicRangeMessage(field, mirror.validity)); return; }
     // Only a value the field's own min/max/step already accepts reaches this note, so the
     // browser's messages keep priority over it.
     if (field.matches(MONEY_FIELD_SELECTOR) && field.getClientRects().length && exceedsMoneyCeiling(raw)) {
