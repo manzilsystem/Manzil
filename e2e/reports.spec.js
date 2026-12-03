@@ -531,7 +531,10 @@ test('opacity transparency tokens resolve consistently across themes and print',
     await check();
 });
 
-test('backdrop blur tokens resolve consistently across themes and print', async ({ page }) => {
+test('backdrop blur tokens resolve on desktop and print, and phones paint flat', async ({ page }) => {
+    // The tokens are a desktop and paper concern. Phones paint these surfaces flat on purpose:
+    // a blur on every card and every open layer is what dropped frames in the settings window.
+    await page.setViewportSize({ width: 1280, height: 900 });
     await openReports(page);
     const samples = [
         ['#settingsModal .settings-hero-stats > div', 'blur(6px)'],
@@ -550,6 +553,11 @@ test('backdrop blur tokens resolve consistently across themes and print', async 
     await page.emulateMedia({ media: 'print' });
     for (const [selector, expected] of samples) {
         expect(await readBlur(selector)).toBe(expected);
+    }
+    await page.emulateMedia({ media: 'screen' });
+    await page.setViewportSize({ width: 390, height: 820 });
+    for (const [selector] of samples) {
+        expect(await readBlur(selector), `${selector} on a phone`).toBe('none');
     }
 });
 
@@ -820,7 +828,8 @@ test('period report CSV downloads the range with a totals row', async ({ page })
     for await (const chunk of stream) chunks.push(chunk);
     const csv = Buffer.concat(chunks).toString('utf8');
     expect(csv).toContain('"يناير 2024","100","100","0","100","0","0","100"');
-    expect(csv).toContain('"الإجمالي","200","1000","0","500","0","0","1000"');
+    // النسبة الموحّدة: كل شقة بحد أقصى مستحقها، فالسقف 100% حتى لو الدفع 1000 على مستحق 200.
+    expect(csv).toContain('"الإجمالي","200","1000","0","100","0","0","1000"');
     expect(csv).toContain('"طريقة التحصيل","عدد الحركات","المبلغ","نسبته من المحصّل %"');
     expect(csv).toContain('"نقدًا","2","1000","100"');
 });
@@ -1755,7 +1764,7 @@ test('clear landlord preview: question, three answers, collapsible details that 
     await expect(preview.locator('.report-section-rail')).toHaveCount(0);
     await expect(preview.locator('.report-question')).toHaveCount(1);
     await expect(preview.locator('.report-answer-item')).toHaveCount(3);
-    await expect(preview.locator('.report-answer-detail')).toContainText('منها اشتراكات وتسويات');
+    await expect(preview.locator('.report-answer-detail').first()).toContainText('منه نقدي للاشتراكات');
     const blocks = preview.locator('.report-block');
     const toggle = blocks.nth(0).locator('[data-report-block-toggle]');
     // Phones start every block collapsed; wider screens start it open.
@@ -1865,7 +1874,7 @@ test('apartment performance previews dues, applies the apartment filter and expo
     await expect(preview).toContainText('تقرير أداء الشقق');
     await expect(preview).toContainText(arDigits('شقة 3 · أحمد'));
     await expectKpi(preview, 'المستحق', '200 ج.م');
-    await expectKpi(preview, 'المحصّل', '1,000 ج.م');
+    await expectKpi(preview, 'المسدد', '1,000 ج.م');
     await expectKpi(preview, 'المتبقٍ', '0 ج.م');
     const chartFold = preview.locator('.report-chart-fold');
     await chartFold.evaluate(element => { element.open = true; });

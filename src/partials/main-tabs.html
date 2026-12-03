@@ -84,9 +84,10 @@
                             <div id="collectionRateBar" class="dashboard-progress-fill h-full rounded-full transition-all" data-tone="danger" style="width:0%"></div>
                         </div>
                     </div>
-                    <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">المدفوع</p><p id="currentMonthPaidDisplay" class="text-xs font-black">0 ج.م</p></div>
+                    <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">المسدد</p><p id="currentMonthPaidDisplay" class="text-xs font-black">0 ج.م</p></div>
                     <div class="app-input border rounded-2xl p-2 col-span-2 sm:col-span-1"><p class="text-xs text-slate-500">دفع جزئي</p><p id="partialPaymentsDisplay" class="text-xs font-black text-amber-400">0</p></div>
                 </div>
+                <p class="text-xs text-slate-500 leading-relaxed">نسبة التحصيل = المسدد (نقدي + رصيد سابق) ÷ صافي المستحق، وكل شقة بحد أقصى مستحقها؛ دفعة زائدة من شقة لا تغطي نقص شقة أخرى.</p>
             </section>
 
             <details class="app-card rounded-3xl border overflow-hidden dashboard-arrears">
@@ -216,6 +217,7 @@
                     <button type="button" data-on="click" data-action="openResidentModal" data-args='["add"]' class="residents-add" aria-label="إضافة شقة جديدة"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>شقة جديدة</span></button>
                 </div>
                 <div id="residentsSummary" class="hidden residents-summary" aria-live="polite"></div>
+                <p id="residentsSummaryNote" class="hidden text-xs text-slate-500 leading-relaxed"></p>
             </div>
             <div class="residents-sticky no-print">
             <div class="residents-tools">
@@ -232,6 +234,7 @@
                     <option value="partial">دفع جزئي</option>
                     <option value="due">لم يتأخر بعد</option>
                     <option value="overdue">متأخر</option>
+                    <option value="nodue">لا مستحق</option>
                     <option value="suspended">معلّقة</option>
                 </select>
                 <select id="residentSort" aria-label="ترتيب قائمة الشقق" data-on="change" data-action="renderResidentsGrid">
@@ -738,7 +741,7 @@
                 <div class="report-toolbar report-toolbar-compact no-print">
                     <label class="report-field" for="cashFlowPreset">
                         <span class="report-field-label">الفترة السريعة</span>
-                        <select id="cashFlowPreset" aria-label="الفترة السريعة" data-on="change" data-action="applyCashFlowPreset" class="report-control app-input border focus:outline-none"><option value="1">الشهر الحالي</option><option value="3">آخر 3 أشهر</option><option value="6" selected>آخر 6 أشهر</option><option value="12">آخر ١٢ شهرًا (سنة)</option><option value="ytd">من بداية السنة</option><option value="custom">فترة أحددها (من شهر لشهر)</option></select>
+                        <select id="cashFlowPreset" aria-label="الفترة السريعة" data-on="change" data-action="applyCashFlowPreset" class="report-control app-input border focus:outline-none"><option value="1">الشهر الحالي</option><option value="3">آخر ٣ أشهر</option><option value="6" selected>آخر ٦ أشهر</option><option value="12">آخر ١٢ شهرًا (سنة)</option><option value="ytd">من بداية السنة</option><option value="custom">فترة أحددها (من شهر لشهر)</option></select>
                     </label>
                     <button type="button" class="report-filters-toggle no-print" data-report-filters-toggle aria-expanded="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i> <span>فلاتر أكتر</span> <b class="report-filters-count" data-report-filters-count hidden></b> <i class="fa-solid fa-chevron-down report-filters-chevron" aria-hidden="true"></i></button>
                     <label class="report-field" data-report-fold for="cashFlowFrom">
@@ -937,7 +940,7 @@
                 <div class="report-toolbar no-print">
                     <label class="report-field" for="apartmentsReportPreset">
                         <span class="report-field-label">الفترة السريعة</span>
-                        <select id="apartmentsReportPreset" aria-label="الفترة السريعة" data-on="change" data-action="applyApartmentsPreset" class="report-control app-input border focus:outline-none"><option value="3">آخر 3 أشهر</option><option value="6" selected>آخر 6 أشهر</option><option value="12">آخر 12 شهرًا</option><option value="ytd">من بداية السنة</option><option value="custom">تخصيص</option></select>
+                        <select id="apartmentsReportPreset" aria-label="الفترة السريعة" data-on="change" data-action="applyApartmentsPreset" class="report-control app-input border focus:outline-none"><option value="3">آخر ٣ أشهر</option><option value="6" selected>آخر ٦ أشهر</option><option value="12">آخر ١٢ شهرًا</option><option value="ytd">من بداية السنة</option><option value="custom">تخصيص</option></select>
                     </label>
                     <label class="report-field" for="apartmentsReportFrom">
                         <span class="report-field-label">من شهر</span>
@@ -1345,6 +1348,7 @@
                             <button type="button" data-on="click" data-action="printArrearsReport" id="arrearsPrintBtn" disabled class="report-action report-action-compact report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
                             <button type="button" data-on="click" data-action="exportArrearsCSV" class="report-action report-action-compact report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
                             <button type="button" data-on="click" data-action="exportArrearsExcel" class="report-action report-action-compact report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                            <button type="button" data-on="click" data-action="exportArrearsPdf" id="arrearsPdfBtn" disabled class="report-action report-action-compact report-tone-indigo"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
                         </div>
                     </div>
                     <p class="report-note" id="arrearsPrintHint">مفيش متأخرات مطابقة — ظبط الفلاتر الأول عشان تطبع.</p>

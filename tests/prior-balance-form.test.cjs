@@ -32,6 +32,7 @@ function load({ enabled = true, adjustments = [], cash = 0, monthly = 200 } = {}
         getIncomeBillingStartKey: r => r.billingStartMonth.slice(0, 7),
         adjustmentMonthKeyToLabel: key => (key === '2026-11' ? 'نوفمبر 2026' : 'ديسمبر 2026'),
         getMonthlyDueAmountForMonth: due,
+        getSubscriptionAmountForMonth: due,
         getMonthlyCashPaidAmount: () => cash,
         getPriorBalanceMaxAmount: (id, label, exclude) => Math.max(0, due(resident, label) - cash),
         formatSubscriptionAmount: String,
@@ -74,4 +75,26 @@ test('delete confirmation, audit reason and Amm Abdo labels are wired', () => {
     assert.match(crud, /السبب: \$\{adjustment\.reason/);
     assert.match(read('assistant.js'), /منه \$\{assistantMoney\(summary\.paidPriorBalanceTotal\)\} تسوية رصيد سابق/);
     assert.match(read('reports.js'), /prior_balance: 'تسوية رصيد سابق'/);
+});
+
+const settlement = (id, month, amount) => ({ id, residentId: 'r1', effectiveMonth: `${month}-01`, kind: 'settlement', amount, reason: 'x' });
+
+test('rate change guard blocks a rate below a settlement, with the month and amount, even with prior balance off', () => {
+    const adjustments = [settlement('s1', '2026-12', 200)];
+    for (const enabled of [true, false]) {
+        const app = load({ enabled, adjustments });
+        const conflict = app.getPriorBalanceRateConflict(app.resident, '2026-12', 100);
+        assert.equal(conflict.kind, 'settlement');
+        assert.equal(conflict.label, 'ديسمبر 2026');
+        const message = app.priorBalanceRateConflictMessage(conflict);
+        assert.match(message, /تسوية بمبلغ 200 ج\.م في ديسمبر 2026/);
+        assert.match(message, /الاشتراك الجديد \(100 ج\.م\)/);
+        assert.equal(app.getPriorBalanceRateConflict(app.resident, '2026-12', 200), null);
+        assert.equal(app.getPriorBalanceRateConflict(app.resident, '2026-12', 250), null);
+        // A change that starts after the settled month does not touch it.
+        assert.equal(app.getPriorBalanceRateConflict(app.resident, '2027-01', 100), null);
+    }
+    // A discount larger than the rate is left alone (it counts as zero, not a conflict).
+    const discount = load({ adjustments: [{ ...settlement('d1', '2026-12', 500), kind: 'discount' }] });
+    assert.equal(discount.getPriorBalanceRateConflict(discount.resident, '2026-12', 100), null);
 });

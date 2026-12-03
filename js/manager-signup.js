@@ -162,7 +162,9 @@ let buildingManagersBusy = false;
 function managerDisplay(row) {
     const building = typeof state !== 'undefined' ? state : {};
     const own = field => String(field || '').trim();
-    const name = own(row.full_name) || (row.is_primary ? own(building.managerName) : '') || 'مدير العمارة';
+    // The building record can still hold the system default name; never show it as a person.
+    const realName = field => (typeof storableManagerName === 'function' ? storableManagerName(field) : own(field));
+    const name = realName(row.full_name) || (row.is_primary ? realName(building.managerName) : '') || 'مدير العمارة';
     const phone = own(row.phone) || (row.is_primary ? own(building.managerPhone) : '');
     return { name, phone };
 }

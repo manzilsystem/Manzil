@@ -228,6 +228,9 @@ const ARREARS_MONTH_FORMS = { zero: 'لا أشهر', one: 'شهر واحد', two
 function setArrearsPrintEnabled(enabled) {
     const button = /** @type {HTMLButtonElement} */ (document.getElementById('arrearsPrintBtn'));
     if (button) button.disabled = !enabled;
+    // زرار الـPDF بيقفل مع الطباعة: مفيش ورقة من غير متأخرات.
+    const pdfButton = /** @type {HTMLButtonElement | null} */ (document.getElementById('arrearsPdfBtn'));
+    if (pdfButton) pdfButton.disabled = !enabled;
     const hint = document.getElementById('arrearsPrintHint');
     if (hint) hint.hidden = Boolean(enabled);
 }
@@ -251,6 +254,12 @@ function renderArrearsReport() {
         c.innerHTML = `<p class="report-preview-empty">${message}</p>`;
         return;
     }
+    c.innerHTML = renderArrearsReportHtml(report, filters);
+    drawArrearsChart(report).catch(() => {});
+}
+
+/** نفس معاينة الشاشة كنص HTML، عشان تصدير الـPDF والصورة يبني منها ورقة مطابقة. */
+function renderArrearsReportHtml(report, filters) {
     const money = value => '<span class="sheet-negative">' + fmtNum(value) + ' ج.م</span>';
     const arrearsChart = getArrearsChart(report);
     const duration = days => days ? esc(formatOverdueDuration(days)) : '—';
@@ -265,7 +274,7 @@ function renderArrearsReport() {
         'شقة ' + esc(toArabicDigits(item.resident.apartmentNumber || '—')) + ' · ' + esc(item.resident.name),
         esc(displayMonth(month.month)) + (month.priorBalance > 0 ? ' · منها تسوية رصيد سابق ' + fmtNum(month.priorBalance) + ' ج.م' : ''), duration(month.daysOverdue), money(month.amount)
     ]));
-    c.innerHTML = [
+    return [
         '<div class="report-preview-flow report-flow-clear" dir="rtl">',
         renderReportHeader('تقرير المتأخرات · ' + (state.buildingName || 'العمارة'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('arrears') : ''),
@@ -298,7 +307,6 @@ function renderArrearsReport() {
         }),
         '</div>'
     ].join('');
-    drawArrearsChart(report).catch(() => {});
 }
 
 function populateSelects() {
@@ -440,7 +448,9 @@ function renderDashboard() {
             ? getMonthlyDueAmountForMonth(resident, currentMonth) : getSubscriptionAmountForMonth(resident, currentMonth);
         return paid > 0 && paid < due;
     }).length;
-    const collectionRate = currentMonthDue > 0 ? Math.min(100, Math.round((currentMonthPaid / currentMonthDue) * 100)) : 0;
+    const collectionRate = typeof getMonthCollectionStats === 'function'
+        ? (getMonthCollectionStats(currentMonth).rate ?? 0)
+        : (currentMonthDue > 0 ? Math.min(100, Math.round((currentMonthPaid / currentMonthDue) * 100)) : 0);
     const rateEl = document.getElementById('collectionRateDisplay');
     const paidEl = document.getElementById('currentMonthPaidDisplay');
     const partialEl = document.getElementById('partialPaymentsDisplay');
@@ -519,6 +529,22 @@ function renderExpenseBreakdown(period = getDashboardPeriod(), periodMonths = nu
         return `<div><div class="flex justify-between text-xs mb-1"><span class="font-bold">${esc(k)}</span><span class="text-slate-400">${fmtNum(v)} ج.م (${fmtNum(pct.toFixed(0))}%)</span></div>
         <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-rose-500 to-amber-500 rounded-full" style="width:${pct}%"></div></div></div>`;
     }).join('');
+}
+
+/**
+ * An expense is counted in its due month, not on the day it was paid. When the two fall in different
+ * months the row says so, so a manager does not read the month as the payment date.
+ * @param {{ month?: string, date?: string }} expense
+ * @returns {string} an escaped note, or '' when both fall in the same month
+ */
+function expenseDueMonthNote(expense) {
+    const dueKey = String(monthLabelToKey(expense?.month || '') || '').slice(0, 7);
+    const paidAt = expense?.date ? new Date(expense.date) : null;
+    if (!dueKey || !paidAt || Number.isNaN(paidAt.getTime())) return '';
+    const paidKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit' })
+        .format(paidAt).slice(0, 7);
+    if (paidKey === dueKey) return '';
+    return `<p class="text-xs text-amber-300">شهر الاستحقاق ${esc(displayMonth(expense.month))} ≠ تاريخ الصرف ${esc(formatDate(expense.date))}</p>`;
 }
 
 function renderRecent() {
@@ -713,7 +739,7 @@ function renderIncomeTable(options) {
         if (group.length === 1) return `<div class="app-card p-3 rounded-2xl border">${renderIncomeListRow(first, resident, String(entryNumber))}</div>`;
         const batchTotal = group.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
         const batchReference = typeof getIncomeBatchReference === 'function' ? getIncomeBatchReference(first) : '';
-        const batchMeta = [`${entryNumber}. دفعة مجمعة`];
+        const batchMeta = [`${typeof toArabicDigits === 'function' ? toArabicDigits(entryNumber) : String(entryNumber).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)])}. دفعة مجمعة`];
         if (batchReference) batchMeta.push(batchReference);
         batchMeta.push(formatDate(first.date));
         batchMeta.push(`${fmtNum(group.length)} بنود`);
@@ -789,7 +815,7 @@ function renderExpenseTable(options) {
         <div class="app-card p-3 rounded-2xl border flex justify-between items-center gap-2">
             <div class="flex items-center gap-2 min-w-0">
                 <div class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-receipt"></i></div>
-                <div class="min-w-0"><p class="text-xs font-bold break-words">${esc(e.title)}</p><p class="text-xs text-slate-500">${esc(e.category||'')} • ${esc(displayMonth(e.month||''))}</p><p class="text-xs text-indigo-300">${esc(renderCashAccountLabel(e.cashAccountCode))}</p></div>
+                <div class="min-w-0"><p class="text-xs font-bold break-words">${esc(e.title)}</p><p class="text-xs text-slate-500">${esc(e.category||'')} • ${esc(displayMonth(e.month||''))}</p><p class="text-xs text-indigo-300">${esc(renderCashAccountLabel(e.cashAccountCode))}</p>${expenseDueMonthNote(e)}</div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
                 <span class="text-sm font-black text-rose-400">${fmtNum(e.amount)}</span>
@@ -862,6 +888,7 @@ function renderResidentsGrid(options) {
         if (previousArrears.totalDebt > 0) {
             return { key: 'overdue', label: 'متأخر', className: 'text-rose-400 bg-rose-500/10 border-rose-500/20' };
         }
+        if (isResidentNoDueThisMonth(resident, paid)) return { key: 'nodue', label: 'لا مستحق', className: 'text-slate-300 bg-slate-500/10 border-slate-500/25' };
         if (outstanding <= 0) return { key: 'paid', label: 'مسدد', className: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' };
         if (paid > 0) return { key: 'partial', label: 'جزئي', className: 'text-amber-400 bg-amber-500/10 border-amber-500/20' };
         if (!isSubscriptionMonthOverdue(getCurrentMonth())) {
@@ -897,6 +924,7 @@ function renderResidentsGrid(options) {
             { key: 'arrears', label: 'متأخر', count: countOf(['overdue', 'partial']) },
             { key: 'due', label: 'مستحق', count: countOf(['due']) },
             { key: 'paid', label: 'مسدد', count: countOf(['paid']) },
+            ...(countOf(['nodue']) ? [{ key: 'nodue', label: 'لا مستحق', count: countOf(['nodue']) }] : []),
             { key: 'suspended', label: 'معلّقة', count: countOf(['suspended']) }
         ];
         chipsBox.innerHTML = chips.map(chip => `<button type="button" class="residents-chip${statusFilter === chip.key ? ' is-active' : ''}" data-on="click" data-action="setResidentStatusFilter" data-args='${esc(JSON.stringify([chip.key]))}' aria-pressed="${statusFilter === chip.key ? 'true' : 'false'}"><span>${esc(chip.label)}</span><b>${fmtNum(chip.count)}</b></button>`).join('');
@@ -908,7 +936,27 @@ function renderResidentsGrid(options) {
         const overdueCount = all.filter(item => item.status.key === 'overdue' || item.status.key === 'partial').length;
         const expected = all.reduce((sum, item) => sum + (item.status.key === 'suspended' ? 0 : (Number(getMonthOutstanding(item.r, cur)) + Number(getMonthlyDuePaidAmount(item.r.id, cur))) || 0), 0);
         const collected = all.reduce((sum, item) => sum + (Number(getMonthlyDuePaidAmount(item.r.id, cur)) || 0), 0);
-        const ratio = expected > 0 ? Math.min(100, Math.round((collected / expected) * 100)) : 0;
+        // سطر يفكّ الفرق بين «الاشتراك الشهري» في الترويسة و«المستحق» هنا: إعفاء/تخفيض/تسوية، أو رصيد سابق.
+        const relief = all.reduce((sum, item) => {
+            if (item.status.key === 'suspended') return sum;
+            const gross = typeof getCurrentSubscriptionAmount === 'function' ? Number(getCurrentSubscriptionAmount(item.r)) || 0 : 0;
+            const net = Number(getMonthlyDueAmountForMonth(item.r, cur)) || 0;
+            return sum + Math.max(0, gross - net);
+        }, 0);
+        const priorPaid = all.reduce((sum, item) => sum + (typeof getPriorBalanceAmountForMonth === 'function'
+            ? Number(getPriorBalanceAmountForMonth(item.r.id, cur)) || 0 : 0), 0);
+        const summaryNote = document.getElementById('residentsSummaryNote');
+        if (summaryNote) {
+            const parts = [];
+            if (relief > 0) parts.push(`المستحق بعد إعفاء/تخفيض/تسوية ${fmtNum(relief)} ج.م`);
+            if (priorPaid > 0) parts.push(`المسدد شامل رصيد سابق ${fmtNum(priorPaid)} ج.م`);
+            summaryNote.textContent = parts.join(' · ');
+            if (summaryNote.classList) summaryNote.classList[parts.length ? 'remove' : 'add']('hidden');
+        }
+        // The shared rule (each apartment capped at its own due), so this card agrees with the dashboard and the reports.
+        const ratio = typeof getMonthCollectionStats === 'function'
+            ? (getMonthCollectionStats(cur).rate ?? 0)
+            : (expected > 0 ? Math.min(100, Math.round((collected / expected) * 100)) : 0);
         summaryBox.classList.toggle('hidden', false);
         summaryBox.innerHTML = `
             <div class="map-figure"><span>المتأخرات</span><strong class="${arrearsTotal > 0 ? 'is-danger' : ''}">${fmtNum(arrearsTotal)}</strong><em>ج.م</em></div>
@@ -1012,6 +1060,19 @@ function residentLastPayment(residentId) {
 }
 
 /**
+ * A flat whose own subscription for the month is 0 and that paid, was forgiven and was settled
+ * nothing for it is «لا مستحق». A month that was covered or forgiven in full stays «مسدد»
+ * (isMonthNoDue in state.js holds the rule).
+ * @param {any} resident
+ * @param {number} _paid
+ * @returns {boolean}
+ */
+function isResidentNoDueThisMonth(resident, _paid) {
+    if (typeof getCurrentMonth !== 'function' || typeof isMonthNoDue !== 'function') return false;
+    return isMonthNoDue(resident, getCurrentMonth());
+}
+
+/**
  * Opens the apartment sheet for one tile: its figures and the actions the
  * apartment has. Payments are recorded from the collections screen, and delete
  * stays in the apartment's own ملف الشقة, where it is harder to reach by mistake.
@@ -1036,9 +1097,14 @@ function openApartmentSheet(residentId) {
     const status = suspended
         ? { key: 'suspended', label: 'معلّقة' }
         : debt.totalDebt > 0 ? { key: 'overdue', label: 'متأخر' }
+            : isResidentNoDueThisMonth(resident, paidNow) ? { key: 'nodue', label: 'لا مستحق' }
             : outstanding <= 0 ? { key: 'paid', label: 'مسدد' }
                 : paidNow > 0 ? { key: 'partial', label: 'جزئي' }
                     : { key: 'due', label: 'مستحق' };
+    // نفس سعر الاشتراك اللي بتحسبه الترويسة: الساري في الشهر الحالي، مش monthlyAmount الخام.
+    const sheetSubscription = typeof getCurrentSubscriptionAmount === 'function'
+        ? getCurrentSubscriptionAmount(resident)
+        : (resident.monthlyAmount ?? state.defaultSubscription);
     const last = residentLastPayment(resident.id);
     const lastMonthWord = last ? String(displayMonth(last.month || '')).split(' ')[0] : '';
     const lastLabel = last ? `${fmtNum(last.amount)} ج.م` : 'مفيش دفعة';
@@ -1052,10 +1118,11 @@ function openApartmentSheet(residentId) {
         ${suspended && typeof residentBillingStatusNote === 'function' && residentBillingStatusNote(resident) ? `<p class="sheet-note-line">${esc(residentBillingStatusNote(resident))}</p>` : ''}
         ${suspended && typeof normalizeBillingStatus === 'function' && normalizeBillingStatus(resident.billingStatus)?.note ? `<p class="sheet-note-line sheet-note-line--quiet">${esc(normalizeBillingStatus(resident.billingStatus).note)}</p>` : ''}
         <div class="sheet-figures">
-            <div class="sheet-figure"><span>الاشتراك</span><strong>${fmtNum(resident.monthlyAmount ?? state.defaultSubscription)}</strong></div>
-            <div class="sheet-figure"><span>المتأخرات</span><strong class="${debt.totalDebt > 0 ? 'is-danger' : ''}">${fmtNum(debt.totalDebt)}</strong></div>
+            <div class="sheet-figure"><span>الاشتراك</span><strong>${fmtNum(sheetSubscription)}\u00a0ج.م</strong></div>
+            <div class="sheet-figure"><span>المتأخرات</span><strong class="${debt.totalDebt > 0 ? 'is-danger' : ''}">${fmtNum(debt.totalDebt)}\u00a0ج.م</strong></div>
             <div class="sheet-figure"><span>آخر دفعة${lastMonthWord ? ` · ${esc(lastMonthWord)}` : ''}</span><strong>${esc(lastLabel)}</strong></div>
         </div>
+        ${suspended ? `<p class="sheet-note-line">الشقة معلّقة: مش محسوب عليها اشتراك هذا الشهر.</p>` : ''}
         ${debt.count > 0 ? `<p class="sheet-note-line">متأخر ${esc(arabicCount(debt.count, ARREARS_MONTH_FORMS))} · المستحق هذا الشهر ${fmtNum(outstanding)} ج.م</p>` : ''}
         <div class="sheet-actions">
             ${resident.phone && debt.count > 0 ? `<button type="button" class="sheet-action" data-on="click" data-action="sendWhatsAppReminder" data-args='${args}' aria-label="إرسال تذكير واتساب إلى ${esc(resident.name)}"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i><span>تذكير</span></button>` : ''}

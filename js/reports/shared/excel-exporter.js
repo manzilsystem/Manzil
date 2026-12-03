@@ -48,6 +48,8 @@ function loadXlsxLibrary() {
 // تنسيقات الخلايا وأنواع الأعمدة
 // ============================================
 
+/** Amount cells that arrive as text like "220.00" (CSV-style rows) become real numbers with two decimals. */
+const EXCEL_TWO_DECIMAL_FORMAT = '#,##0.00';
 const EXCEL_MONEY_FORMAT = '#,##0 "ج.م"';
 const EXCEL_PERCENT_FORMAT = '0"%"';
 const EXCEL_INTEGER_FORMAT = '#,##0';
@@ -57,11 +59,11 @@ const EXCEL_DATE_FORMAT = 'yyyy-mm-dd';
 const EXCEL_MONEY_HEADERS = new Set([
   'المستحق', 'المحصّل', 'غير المحصّل', 'المتبقٍ', 'المصروف', 'المصروفات', 'الصافي',
   'التحصيل', 'تحصيل', 'مصروفات', 'المبلغ', 'المبلغ المستحق', 'إيرادات أخرى', 'متوسط التحصيل',
-  'الاشتراكات المسدّدة', 'اشتراكات − مصروفات', 'رصيد سابق محتسب', 'إجمالي المسدّد', 'المسدّد − مصروفات'
+  'الاشتراكات المسدّدة', 'اشتراكات − مصروفات', 'رصيد سابق محتسب', 'رصيد سابق مسدد', 'إجمالي المسدّد', 'المسدّد − مصروفات'
 ]);
 const EXCEL_PERCENT_HEADERS = new Set(['نسبة التحصيل %', 'نسبة التحصيل']);
 const EXCEL_INTEGER_HEADERS = new Set(['عدد الحركات', 'الحركات', 'أيام التأخر']);
-const EXCEL_DATE_HEADERS = new Set(['آخر تحصيل']);
+const EXCEL_DATE_HEADERS = new Set(['آخر تحصيل', 'التاريخ']);
 const EXCEL_APARTMENT_HEADERS = new Set(['الشقة']);
 /** كلمات رؤوس غير رقمية تساعد على اكتشاف صف العنوان فقط. */
 const EXCEL_TEXT_HEADERS = new Set([
@@ -72,7 +74,7 @@ const EXCEL_TEXT_HEADERS = new Set([
 const EXCEL_MONEY_LABELS = new Set([
   'المستحق', 'المحصّل', 'غير المحصّل', 'المصروف', 'المصروفات', 'الصافي',
   'إجمالي المصروف', 'متوسط الشهر', 'إجمالي المبلغ', 'إجمالي المتأخرات',
-  'تحصيل الصندوق', 'تحصيل الغرض', 'إيرادات أخرى', 'التحصيل', 'متوسط التحصيل'
+  'تحصيل الصندوق', 'تحصيل الغرض', 'إيرادات أخرى', 'التحصيل', 'متوسط التحصيل', 'رصيد سابق مسدد'
 ]);
 const EXCEL_PERCENT_LABELS = new Set(['نسبة التحصيل %', 'نسبة التحصيل']);
 const EXCEL_INTEGER_LABELS = new Set([
@@ -209,6 +211,29 @@ function applyExcelCellType(sheet, r, c, type) {
     cell.v = number;
     cell.t = 'n';
     cell.z = type === 'money' ? EXCEL_MONEY_FORMAT : type === 'percent' ? EXCEL_PERCENT_FORMAT : EXCEL_INTEGER_FORMAT;
+  }
+}
+
+/**
+ * أي خلية نصها مبلغ بخانتين عشريتين («220.00») تتحول لرقم حقيقي بتنسيق خانتين،
+ * وأي رقم كسري بلا تنسيق يأخذ نفس التنسيق. لا نلمس الأرقام الصحيحة ولا النصوص الأخرى.
+ * @param {Object} sheet
+ */
+function normalizeExcelTwoDecimalCells(sheet) {
+  if (!sheet || !sheet['!ref']) return;
+  const range = XLSX.utils.decode_range(sheet['!ref']);
+  for (let r = range.s.r; r <= range.e.r; r += 1) {
+    for (let c = range.s.c; c <= range.e.c; c += 1) {
+      const cell = sheet[XLSX.utils.encode_cell({ r, c })];
+      if (!cell) continue;
+      if (cell.t === 's' && typeof cell.v === 'string' && /^-?\d+\.\d{2}$/.test(cell.v.trim())) {
+        cell.v = Number(cell.v.trim());
+        cell.t = 'n';
+        cell.z = EXCEL_TWO_DECIMAL_FORMAT;
+      } else if (cell.t === 'n' && !cell.z && typeof cell.v === 'number' && !Number.isInteger(cell.v)) {
+        cell.z = EXCEL_TWO_DECIMAL_FORMAT;
+      }
+    }
   }
 }
 
@@ -529,6 +554,32 @@ function normalizeExportRows(rows) {
   return (rows || []).map(row => (Array.isArray(row) ? row.map(exportCellDate) : row));
 }
 
+/**
+ * كل خلية نصية في الورقة تطلع بأرقام لاتينية، وأي ISO متبقي يتحول لنفس تاريخ الشاشة.
+ * بيشتغل بعد تحديد أنواع الأعمدة، عشان أعمدة التاريخ الحقيقية ما تتحولش لنص قبل التنسيق.
+ * @param {Object} sheet
+ */
+function latinizeExcelTextCells(sheet) {
+  if (!sheet || !sheet['!ref'] || typeof toLatinDigits !== 'function') return;
+  const range = XLSX.utils.decode_range(sheet['!ref']);
+  for (let r = range.s.r; r <= range.e.r; r += 1) {
+    for (let c = range.s.c; c <= range.e.c; c += 1) {
+      const cell = sheet[XLSX.utils.encode_cell({ r, c })];
+      if (!cell || cell.t !== 's' || typeof cell.v !== 'string') continue;
+      // ISO خام = خلية تاريخ حقيقية بتنسيق yyyy-mm-dd، حتى في ورقة فيها أكتر من جدول
+      // (اكتشاف صف العنوان بيشوف أول جدول بس، فالتنسيق من الرأس مش كفاية).
+      if (/^\d{4}-\d{2}-\d{2}/.test(cell.v.trim())) {
+        const date = coerceExcelDate(cell.v.trim());
+        if (isExcelDateValue(date)) {
+          sheet[XLSX.utils.encode_cell({ r, c })] = { t: 'd', v: date, z: EXCEL_DATE_FORMAT };
+          continue;
+        }
+      }
+      cell.v = toLatinDigits(exportCellDate(cell.v));
+    }
+  }
+}
+
 function buildExcelWorkbook(sheets) {
   if (!isXlsxAvailable()) return null;
   const workbook = XLSX.utils.book_new();
@@ -536,12 +587,15 @@ function buildExcelWorkbook(sheets) {
   const patches = [];
 
   (sheets || []).forEach(sheetDef => {
-    const rows = sanitizeExcelRows(normalizeExportRows(sheetDef.rows));
+    // الأنواع الأول (عشان أعمدة التاريخ تبقى خلايا تاريخ حقيقية)، وبعدها تعريب الأرقام لكل نص.
+    const rows = sanitizeExcelRows(sheetDef.rows);
     const sheet = rowsToSheet(rows);
     if (!sheet) return;
     const options = sheetDef.options || {};
     const headerRow = detectExcelHeaderRow(rows);
     applyExcelTyping(sheet, rows, headerRow);
+    latinizeExcelTextCells(sheet);
+    normalizeExcelTwoDecimalCells(sheet);
     styleWorksheet(sheet, options, headerRow);
     const name = sanitizeSheetName(sheetDef.name, usedNames);
     XLSX.utils.book_append_sheet(workbook, sheet, name);
@@ -671,6 +725,7 @@ function exportReportWithDetailExcel(filename, title, summaryRows, detailRows, m
 function periodReportToExcelRows(report) {
   const showDues = report.showDues !== false;
   const totals = report.totals || {};
+  const withPrior = showDues && (totals.priorBalanceCents || 0) > 0;
 
   const summary = showDues
     ? [
@@ -678,6 +733,7 @@ function periodReportToExcelRows(report) {
         ['الفترة', report.rangeLabel],
         ['المستحق', totals.expectedCents / 100],
         ['المحصّل', totals.collectedCents / 100],
+        ...((totals.priorBalanceCents || 0) > 0 ? [['رصيد سابق مسدد', totals.priorBalanceCents / 100]] : []),
         ['غير المحصّل', totals.outstandingCents / 100],
         ['نسبة التحصيل %', totals.rate ?? ''],
         ['إيرادات أخرى', (totals.otherIncomeCents || 0) / 100],
@@ -695,8 +751,9 @@ function periodReportToExcelRows(report) {
 
   const details = showDues
     ? [
-        ['الشهر', 'المستحق', 'المحصّل', 'غير المحصّل', 'نسبة التحصيل %', 'إيرادات أخرى', 'المصروف', 'الصافي'],
+        ['الشهر', 'المستحق', 'المحصّل', ...(withPrior ? ['رصيد سابق مسدد'] : []), 'غير المحصّل', 'نسبة التحصيل %', 'إيرادات أخرى', 'المصروف', 'الصافي'],
         ...report.months.map(m => [m.month, m.expectedCents / 100, m.collectedCents / 100,
+          ...(withPrior ? [(m.priorBalanceCents || 0) / 100] : []),
           m.outstandingCents / 100, m.rate ?? '', (m.otherIncomeCents || 0) / 100, m.expenseCents / 100, m.netCents / 100])
       ]
     : [

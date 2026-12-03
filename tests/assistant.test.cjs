@@ -69,6 +69,7 @@ function createStorageStub() {
 function createHarness(seed = true, identity = {}, options = {}) {
     const sessionStorage = createStorageStub();
     const sandbox = {
+        toArabicDigits: value => String(value ?? '').replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]),
         console,
         Date,
         setTimeout,
@@ -156,6 +157,8 @@ function createHarness(seed = true, identity = {}, options = {}) {
         getAssistantNowLabel,
         getAssistantResidentSnapshot,
         buildAssistantResidentAnswer,
+        buildAssistantMultiResidentAnswer,
+        assistantMonthDisplay,
         buildAssistantNoticesAnswer,
         buildAssistantOwnerNotificationsAnswer,
         normalizeAssistantArabic,
@@ -3018,6 +3021,28 @@ test('the morning brief greets by the clock, not always "صباح الخير"', 
     }
 });
 
+test('the morning brief is pinned to the month named in the question', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const now = new Date(2026, 10, 15, 12, 0, 0);
+    const current = api.buildAssistantMorningBriefAnswer(now);
+    assert.equal(current.title, 'ملخص اليوم');
+    assert.match(current.html, /نوفمبر 2026/, 'بدون شهر في السؤال، الملخص للشهر الحالي وبيقول كده');
+    const asked = api.buildAssistantMorningBriefAnswer(now, { type: 'month', label: 'أكتوبر 2026', months: ['أكتوبر 2026'] });
+    assert.equal(asked.title, 'ملخص أكتوبر 2026', 'الشهر المذكور في السؤال لازم يبان في العنوان');
+    assert.match(asked.html, /أكتوبر 2026/);
+    assert.doesNotMatch(asked.html, /نوفمبر 2026/, 'مينفعش يرد بأرقام الشهر الحالي على سؤال عن شهر تاني');
+});
+
+test('a month named in one question does not follow the next one', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const first = api.answerAssistantQuery('بريف سبتمبر', NOW);
+    assert.equal(first.title, 'ملخص سبتمبر 2026');
+    const second = api.answerAssistantQuery('ملخص اليوم', NOW);
+    assert.equal(second.title, 'ملخص اليوم', 'الشهر اللي اتقال في سؤال سابق مينفعش يحدد ملخص اليوم');
+    assert.match(second.html, /نوفمبر 2026/, 'ملخص اليوم للشهر الحالي');
+    assert.doesNotMatch(second.html, /سبتمبر 2026/, 'مفيش أثر لشهر السؤال السابق');
+});
+
 test('every money question is understood, including "المدفوعات" as collections', () => {
     const { api } = createHarness(true, { role: 'manager' });
     const cases = [
@@ -3104,9 +3129,15 @@ test('"مستحق الآن" and "هتستحق خلال ٧ أيام" are two diff
 });
 
 test('the phone-only page padding never leaks into print, where A5 is narrower than 640px', () => {
-    assert.match(css, /@media screen and \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-600\) \+ env\(safe-area-inset-bottom\)\)/, 'the mobile page padding block must be screen-only so an A5 print (≈559px) does not get it');
-    assert.match(css, /@media screen and \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-600\) \+ env\(safe-area-inset-bottom\)\);\s*\}[\s\S]*?body:not\(\.owner-mode\) main#printableArea \{ padding-bottom: calc\(var\(--space-600\) \+ var\(--space-200\)\)/, 'the clearance under the last card sits inside that screen-only block');
-    assert.doesNotMatch(css, /@media \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-600\)/, 'no unscoped mobile block may carry the page padding');
+    assert.match(css, /@media screen and \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-350\) \+ var\(--space-150\) \+ env\(safe-area-inset-bottom\)\)/, 'the mobile page padding block must be screen-only so an A5 print (≈559px) does not get it');
+    assert.doesNotMatch(css, /@media \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-350\)/, 'no unscoped mobile block may carry the page padding');
+});
+
+test('below the desktop rail the page ends at the bottom bar clearance only: one body padding, none on main', () => {
+    const below = css.split('@media screen and (min-width: 641px) and (max-width: 1023.98px)')[1].split('\n}\n')[0];
+    assert.doesNotMatch(below, /main#printableArea \{ padding-bottom/);
+    assert.doesNotMatch(css, /\n    main#printableArea \{ padding-bottom: var\(--space-600\)/);
+    assert.doesNotMatch(css, /main#printableArea \{ padding-inline: var\(--space-100\); padding-bottom/);
 });
 
 test('the once-a-day brief is per building and per account, not once per browser session', () => {
@@ -3734,4 +3765,73 @@ test('garage, cameras, bulbs, air conditioning and licences each answer their ow
         assert.match(answer.title, title, `${phrase} opens its own category`);
         assert.match(answer.html, money, `${phrase} shows its own total`);
     }
+});
+
+test('the assistant never shows «مدير النظام» as the manager name', () => {
+    const { context } = createAuditHarness();
+    const run = (name, source) => vm.runInContext(`state.managerName = ${JSON.stringify(name)}; ${source}`, context);
+    assert.equal(run('أ. محمد', 'assistantManagerName()'), 'أ. محمد');
+    assert.equal(run('مدير النظام', 'assistantManagerName()'), '');
+    assert.equal(run('مدير العمارة', 'assistantManagerName()'), '');
+    assert.equal(run('', 'assistantManagerName()'), '');
+});
+
+test('settings and the sidebar read the manager name through the same cleaner', () => {
+    const settingsSource = fs.readFileSync(path.join(__dirname, '..', 'js/settings.js'), 'utf8');
+    assert.doesNotMatch(settingsSource, /\.value = state\.managerName/);
+    assert.doesNotMatch(settingsSource, /\|\| String\(state\.managerName/);
+    assert.equal((settingsSource.match(/storableManagerName\(state\.managerName\)/g) || []).length, 3);
+});
+
+test('«مين متأخر اكتر من شهر» يعني شهرين فأكتر مش شهر، والصياغة سليمة', () => {
+    const { api } = createHarness(true);
+    const answer = api.answerAssistantQuery('مين متأخر اكتر من شهر', NOW);
+    assert.equal(answer.id, 'arrears_aged');
+    assert.match(answer.title, /شهرين فأكتر/);
+    assert.doesNotMatch(answer.title, /١ شهور|1 شهور/);
+    assert.doesNotMatch(String(answer.html), /١ شهور|1 شهور/);
+    // الصيغة الشاملة ما اتغيرتش: «٣ شهور فأكتر» فاضلة ٣.
+    const inclusive = api.answerAssistantQuery('متأخرين ٣ شهور فأكتر', NOW);
+    assert.match(inclusive.title, /[٣3] شهور فأكتر/);
+});
+
+test('«المتأخرات وقارنه بالشهر اللي فات» بيجاوب الاتنين، ومفيش تنبيه «جزء واحد بس»', () => {
+    const { api } = createHarness(true);
+    const answer = api.answerAssistantQuery('المتأخرات وقارنه بالشهر اللي فات', NOW);
+    assert.equal(answer.id, 'compound');
+    const text = String(answer.html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    assert.match(text, /المتأخرات/);
+    assert.match(text, /المقارنة|مقارنة/);
+    assert.doesNotMatch(text, /جاوبت على جزء واحد بس/);
+});
+
+test('a named month decides the unpaid answer: «مين مدفعش أكتوبر» answers October, not the current month', () => {
+    const { api } = createHarness(true);
+    const october = api.answerAssistantQuery('مين مدفعش أكتوبر', NOW);
+    assert.equal(october.id, 'month_unpaid');
+    assert.match(october.title, /أكتوبر/);
+    assert.doesNotMatch(october.title, /نوفمبر/);
+    const september = api.answerAssistantQuery('مين لسه ما دفعش في سبتمبر', NOW);
+    assert.match(september.title, /سبتمبر/);
+    assert.doesNotMatch(september.title, /نوفمبر/);
+});
+
+test('two named apartments are both answered: «شقة 3 وشقة 7 كام عليهم»', () => {
+    const { api } = createHarness(true);
+    const answer = api.answerAssistantQuery('شقة 3 وشقة 7 كام عليهم', NOW);
+    assert.equal(answer.id, 'resident');
+    assert.doesNotMatch(answer.title, /في أكتر من مالك مطابق/);
+    const sections = (answer.html.match(/assistant-compound-section/g) || []).length;
+    assert.equal(sections, 2);
+    assert.match(answer.html, /شقة 3/);
+    assert.match(answer.html, /شقة 7/);
+});
+
+test('a card month label carries Arabic-Indic digits while the stored month key stays Latin', () => {
+    const { api } = createHarness();
+    assert.equal(api.assistantMonthDisplay('نوفمبر 2026'), 'نوفمبر ٢٠٢٦');
+    assert.equal(api.assistantMonthDisplay(''), '');
+    // Both resident cards go through the helper, so the two-apartment card can never disagree with the single one.
+    const source = fs.readFileSync(path.join(root, 'js', 'assistant.js'), 'utf8');
+    assert.equal((source.match(/assistantMonthDisplay\(/g) || []).length, 3, 'helper definition + two card titles');
 });

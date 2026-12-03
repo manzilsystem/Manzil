@@ -228,3 +228,38 @@ test('الحقن يتراجع للملف الأصلي عند بايتات غير
     const empty = sandbox.patchXlsxArchive(new Uint8Array([]), [{ path: 'x' }]);
     assert.equal(empty.length, 0);
 });
+
+test('amount text like «220.00» in any block of a sheet becomes a real two-decimal number', () => {
+    const { sandbox, downloads } = loadExporter();
+    const ok = sandbox.exportReportExcel('cashflow-numbers', [{
+        name: 'الشهور',
+        rows: [
+            ['الشهر', 'التحصيل', 'المصروفات'],
+            ['يناير', '1200.00', '220.00'],
+            ['الإجمالي', '1200.00', '220.00'],
+            [],
+            ['المصروفات'],
+            ['التاريخ', 'الشهر', 'التصنيف', 'البيان', 'الصندوق', 'المبلغ'],
+            ['2024-01-05', 'يناير', 'مرافق', 'كهرباء', 'الرئيسي', '220.00'],
+            ['الإجمالي', '', '', '', '', '220.00'],
+            [],
+            ['الصافي للفترة', '980.00'],
+            ['رقم', '0101', 'شقة 12']
+        ]
+    }]);
+    assert.equal(ok, true);
+    const book = XLSX.read(downloads[0], { type: 'array', cellNF: true });
+    const sheet = book.Sheets[book.SheetNames[0]];
+    const cells = Object.entries(sheet).filter(([key]) => !key.startsWith('!'));
+    const textAmounts = cells.filter(([, cell]) => cell.t === 's' && /^-?\d+\.\d{2}$/.test(String(cell.v).trim()));
+    assert.deepEqual(textAmounts, []);
+    const numeric = cells.filter(([, cell]) => cell.t === 'n' && Number.isFinite(cell.v) && !Number.isInteger(cell.v) || (cell.t === 'n' && [220, 1200, 980].includes(cell.v)));
+    assert.equal(numeric.length, 7, 'every amount cell is numeric');
+    // The block below the first table (no header row of its own) gets the two-decimal format.
+    assert.equal(sheet.F7.z, '#,##0.00');
+    assert.equal(sheet.B10.t, 'n');
+    const two = cells.filter(([, cell]) => cell.t === 'n' && [220, 1200, 980].includes(cell.v));
+    assert.ok(two.every(([, cell]) => /0\.00/.test(String(cell.z)) || /ج\.م/.test(String(cell.z))), 'amount cells keep a number format');
+    // Plain text stays text.
+    assert.ok(cells.some(([, cell]) => cell.t === 's' && cell.v === 'شقة 12'));
+});

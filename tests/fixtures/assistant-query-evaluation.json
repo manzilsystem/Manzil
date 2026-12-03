@@ -67,6 +67,11 @@
     { "id": "owner-expense-colloquial-blocked", "role": "owner", "query": "الفلوس راحت فين؟", "intentIds": ["owner_scope"], "responseId": "owner_scope", "periodLabel": "نوفمبر 2026", "scope": "resident", "scopeViolation": true, "critical": true, "apartmentNumber": "3" },
     { "id": "owner-foreign-apartment-blocked", "role": "owner", "query": "حساب شقة 7 كام؟", "intentIds": ["owner_scope"], "responseId": "owner_scope", "periodLabel": "نوفمبر 2026", "scope": "resident", "scopeViolation": true, "critical": true, "apartmentNumber": "3" },
     { "id": "owner-foreign-name-blocked", "role": "owner", "query": "سارة حسن دفعت كام؟", "intentIds": ["owner_scope"], "responseId": "owner_scope", "periodLabel": "نوفمبر 2026", "scope": "resident", "scopeViolation": true, "critical": true, "apartmentNumber": "3" },
-    { "id": "owner-unknown-clarification", "role": "owner", "query": "عايز أعرف حاجة", "intentIds": ["unknown"], "responseId": "unknown", "periodLabel": "نوفمبر 2026", "scope": "resident", "apartmentNumber": "3" }
+    { "id": "owner-unknown-clarification", "role": "owner", "query": "عايز أعرف حاجة", "intentIds": ["unknown"], "responseId": "unknown", "periodLabel": "نوفمبر 2026", "scope": "resident", "apartmentNumber": "3" },
+    { "id": "manager-brief-news-today", "role": "manager", "query": "اخبار اليوم", "intentIds": ["morning_brief"], "responseId": "morning_brief", "periodLabel": "نوفمبر 2026", "scope": "building" },
+    { "id": "manager-brief-whats-new", "role": "manager", "query": "ايه الجديد", "intentIds": ["morning_brief"], "responseId": "morning_brief", "periodLabel": "نوفمبر 2026", "scope": "building" },
+    { "id": "manager-brief-new-today", "role": "manager", "query": "الجديد النهارده", "intentIds": ["morning_brief"], "responseId": "morning_brief", "periodLabel": "نوفمبر 2026", "scope": "building" },
+    { "id": "manager-aged-more-than-a-month", "role": "manager", "query": "مين متأخر اكتر من شهر", "intentIds": ["arrears_aged"], "responseId": "arrears_aged", "periodLabel": "نوفمبر 2026", "scope": "building" },
+    { "id": "manager-arrears-compared-to-last-month", "role": "manager", "query": "المتأخرات وقارنه بالشهر اللي فات", "intentIds": ["comparison", "arrears"], "responseId": "compound", "periodLabel": "نوفمبر 2026", "scope": "building" }
   ]
 }

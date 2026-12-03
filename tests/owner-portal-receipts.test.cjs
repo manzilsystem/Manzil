@@ -55,7 +55,7 @@ function createOwnerAccess(role = 'owner', phone = '01012345678', extra = {}) {
         ...extra
     };
     const api = vm.runInNewContext(
-        access + String.fromCharCode(10) + '({ groupOwnerPaymentsIntoReceipts, getOwnerManagerWhatsAppPhone, contactOwnerManager, reportOwnerPayment, printOwnerReceipt, receiptMonthStatus, buildReceiptDocument })',
+        access + String.fromCharCode(10) + '({ groupOwnerPaymentsIntoReceipts, getOwnerManagerWhatsAppPhone, contactOwnerManager, reportOwnerPayment, ownerPortalDate, printOwnerReceipt, receiptMonthStatus, buildReceiptDocument })',
         sandbox,
         { filename: 'js/access.js' }
     );
@@ -86,8 +86,8 @@ test('owner receipts combine distributed collections into one receipt and remain
 test('owner portal includes receipts, monthly arrears detail and direct manager contact', () => {
     assert.match(access, /function groupOwnerPaymentsIntoReceipts\(residentId\)/);
     assert.match(access, /aria-labelledby="ownerReceiptsTitle"/);
-    assert.match(access, /إيصالات السداد/);
-    assert.match(access, /تفصيل الشهور المتأخرة/);
+    assert.match(access, /إيصالات دفعاتك/);
+    assert.match(access, /الشهور المتأخرة/);
     assert.match(access, /function contactOwnerManager\(\)/);
     assert.match(access, /href="tel:\$\{esc\(managerPhoneTel\)\}"/);
     assert.match(access, /data-action="contactOwnerManager"/);
@@ -137,6 +137,36 @@ test('owner can report a payment to the manager on WhatsApp with amount and mont
     assert.equal(manager.opened.length, 0);
 });
 
+test('the report button names the arrears months when this month is already paid', () => {
+    const text = (...args) => {
+        const { api, opened } = createOwnerAccess();
+        api.reportOwnerPayment(...args);
+        return new URL(opened[0]).searchParams.get('text');
+    };
+    const one = text('300', '', 'أكتوبر 2026');
+    assert.match(one, /دفعت 300 ج\.م عن متأخرات شهر أكتوبر 2026\./);
+    assert.doesNotMatch(one, /ديسمبر/);
+    assert.match(text('300', '', 'أكتوبر 2026|نوفمبر 2026'), /عن متأخرات شهور أكتوبر 2026 ونوفمبر 2026\./);
+    assert.match(text('900', '', 'يناير 2026|فبراير 2026|مارس 2026|أبريل 2026'), /عن متأخرات من يناير 2026 إلى أبريل 2026 \(4 أشهر\)\./);
+    const months = n => Array.from({ length: n }, (_, i) => 'شهر' + (i + 1)).join('|');
+    assert.match(text('900', '', months(10)), /\(10 أشهر\)/);
+    assert.match(text('900', '', months(11)), /\(11 شهرًا\)/);
+    // With something left this month the message still names that month.
+    assert.match(text('100', 'ديسمبر 2026', ''), /دفعت 100 ج\.م عن شهر ديسمبر 2026\./);
+    // The report carries the total due now: this month's remainder and the earlier arrears together.
+    assert.match(text('13800', 'نوفمبر 2026', 'يناير 2026|فبراير 2026'), /دفعت 13,800 ج\.م عن شهر نوفمبر 2026 ومتأخرات شهور يناير 2026 وفبراير 2026\./);
+    // The button hands over the earlier arrears months; the month itself only when it has something left or no arrears exist.
+    assert.match(access, /data-arrears="\$\{esc\(previousArrears > 0 \? reportArrearsMonths : ''\)\}"/);
+});
+
+test('the owner portal date is the Cairo date whatever the device time zone', () => {
+    const { api } = createOwnerAccess();
+    // 22:30 UTC on 31 Dec is already 1 Jan in Cairo (UTC+2).
+    assert.match(api.ownerPortalDate('2026-12-31T22:30:00Z'), /٢٠٢٧/);
+    assert.match(api.ownerPortalDate('2026-12-31T20:30:00Z'), /٢٠٢٦/);
+    assert.equal(api.ownerPortalDate(''), '');
+});
+
 test('owner can print a unit-scoped receipt with all distributed months and save it as PDF', () => {
     const { api, opened, printDocument, printWindow } = createOwnerAccess();
     const receipt = api.groupOwnerPaymentsIntoReceipts('unit-1').find(item => item.reference === 'ABC123');
@@ -175,14 +205,14 @@ test('owner portal feature refreshes the installed application cache', () => {
     assert.match(sw, /CACHE_NAME = 'manzil-[0-9a-f]{10}'/);
 });
 
-test('owner portal keeps one numeral style, lists receipts before payment methods and folds the payment details', () => {
+test('owner portal keeps one numeral style and folds the payment details inside the month sheet', () => {
     assert.match(access, /toLocaleDateString\('ar-EG'/);
     assert.doesNotMatch(access.slice(access.indexOf('function renderOwnerPortal'), access.indexOf('portal.classList.remove', access.indexOf('portal.innerHTML = `'))), /\$\{(?:esc\()?formatDate\(/, 'portal cards use the Latin-digit date helper');
     const portal = access.slice(access.indexOf('portal.innerHTML = `'));
-    assert.ok(portal.indexOf('ownerReceiptsTitle') < portal.indexOf('ownerPaymentMethodsTitle'), 'receipts come before payment methods');
     assert.ok(portal.indexOf('ownerNotificationsTitle') < portal.indexOf('ownerPaymentMethodsTitle'), 'notifications come before payment methods');
-    assert.match(portal, /<details class="owner-payment-methods"/);
-    assert.ok(portal.indexOf('</details>') < portal.indexOf('reportOwnerPaymentFromButton'), 'the report button stays outside the fold');
+    assert.match(portal, /<details class="ow-fold ow-pay"/);
+    assert.ok(portal.indexOf('reportOwnerPaymentFromButton') < portal.indexOf('ow-fold ow-pay'), 'the report button stays outside the fold');
+    assert.ok(portal.indexOf('ow-fold ow-pay') < portal.indexOf('ownerReceiptsTitle'), 'the month sheet leads, receipts follow');
 });
 
 test('a receipt shows, per month, what was paid before it and what is left after it', () => {

@@ -799,7 +799,7 @@ test.describe('assistant inside the owner portal', () => {
         await page.locator('#assistantInput').fill('عليّا كام الشهر ده؟');
         await page.locator('#assistantInput').press('Enter');
         await expect(botMessages.last()).toContainText('حسابك');
-        await expect(botMessages.last()).toContainText('شقة 3');
+        await expect(botMessages.last()).toContainText('شقة ٣');
         await expect(botMessages.last()).toContainText('١٠٠ ج.م');
         await expect(botMessages.last()).toContainText('ميعاد المستحق');
 

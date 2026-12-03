@@ -23,9 +23,9 @@ const money = (() => {
     const source = [
         slice(stateSource, 'function toLatinDigits', 'function fmtNum'),
         slice(stateSource, 'function sanitizeNumberFieldValue', 'let numberFieldMirror'),
-        slice(stateSource, 'function exceedsTwoDecimals', 'let numberFieldMirror')
+        slice(stateSource, 'const MONEY_FIELD_CEILING', 'let numberFieldMirror')
     ].join('\n');
-    return vm.runInNewContext(`${source}\n({ exceedsTwoDecimals, sanitizeNumberFieldValue })`, {});
+    return vm.runInNewContext(`${source}\n({ exceedsTwoDecimals, exceedsMoneyCeiling, sanitizeNumberFieldValue })`, {});
 })();
 
 test('a third decimal is refused, two decimals pass', () => {
@@ -76,5 +76,14 @@ test('the storage columns keep the same two decimals', () => {
         const block = migrations.match(new RegExp(`create table public\\.${table} \\(([\\s\\S]*?)\\n\\);`));
         assert.ok(block, `missing create table public.${table}`);
         assert.match(block[1], /amount numeric\(12,2\)/);
+    }
+});
+
+test('the money ceiling is numeric(12,2): 9,999,999,999.99 passes, one cent more does not', () => {
+    for (const ok of ['0', '12.35', '9999999999', '9999999999.99', '9999999999.990', '٩٩٩٩٩٩٩٩٩٩٫٩٩', '', 'abc']) {
+        assert.equal(money.exceedsMoneyCeiling(ok), false, ok);
+    }
+    for (const bad of ['10000000000', '9999999999.995', '10000000000.00', '123456789012', '-10000000000', '١٠٠٠٠٠٠٠٠٠٠']) {
+        assert.equal(money.exceedsMoneyCeiling(bad), true, bad);
     }
 });

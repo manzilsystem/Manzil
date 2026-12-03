@@ -74,7 +74,8 @@ test('apartment choices are sorted, labelled and summarized before collecting', 
     await page.evaluate(() => openNewIncomeModal());
 
     const options = await page.locator('#incomeResident option').allTextContents();
-    expect(options).toEqual(['اختر الشقة', 'شقة 1 · أحمد', 'شقة 2 · منى', 'شقة 10 · سامي']);
+    // On screen the apartment number uses Arabic-Indic digits.
+    expect(options).toEqual(['اختر الشقة', 'شقة ١ · أحمد', 'شقة ٢ · منى', 'شقة ١٠ · سامي']);
 
     await page.locator('#incomeResident').selectOption('r1');
     const summary = page.locator('#incomeResidentSummary');

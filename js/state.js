@@ -151,6 +151,59 @@ const NUMBER_FIELD_SELECTOR = 'input[data-number-field]';
 /** Money fields carry step="0.01": a third decimal is a typo, not an amount. */
 const MONEY_FIELD_SELECTOR = 'input[data-number-field][step="0.01"]';
 
+/** numeric(12,2): ten integer digits and two decimals. */
+const MONEY_FIELD_CEILING = 9999999999.99;
+const MONEY_CEILING_MESSAGE_TEXT = 'المبلغ كبير جدًا: الحد الأقصى ';
+/** The ceiling note as it reads on screen: Arabic-Indic digits like the rest of the app. */
+function moneyCeilingMessage() { return MONEY_CEILING_MESSAGE_TEXT + fmtNum(MONEY_FIELD_CEILING) + ' ج.م.'; }
+const MONEY_TWO_DECIMALS_MESSAGE = 'المبلغ بخانتين عشريتين كحد أقصى (مثال: 12.35).';
+
+/**
+ * The amount a form preview may use: the typed number, or NaN when the field holds a value
+ * the save would refuse (past numeric(12,2) or with a third decimal). NaN keeps every preview
+ * empty instead of computing a balance from a rejected figure.
+ * @param {string} fieldId
+ * @returns {number}
+ */
+function acceptedMoneyFieldAmount(fieldId) {
+    const field = typeof document !== 'undefined' ? document.getElementById(fieldId) : null;
+    const raw = field ? /** @type {HTMLInputElement} */ (field).value : '';
+    if (exceedsMoneyCeiling(raw) || exceedsTwoDecimals(raw)) return NaN;
+    return Number(raw);
+}
+
+/** Show or clear the inline note under a money field; it pushes the content below it down. */
+function syncMoneyFieldInlineError(field) {
+    if (!field || typeof field.insertAdjacentElement !== 'function') return;
+    const message = field.validationMessage === MONEY_TWO_DECIMALS_MESSAGE || field.validationMessage === moneyCeilingMessage() ? field.validationMessage : '';
+    const key = (field.id || 'money') + '-inline-error';
+    const existing = document.getElementById(key);
+    if (!message || !field.getClientRects().length) { if (existing) existing.remove(); field.removeAttribute('aria-describedby'); return; }
+    let note = existing;
+    if (!note) {
+        note = document.createElement('span');
+        note.id = key;
+        note.className = 'money-field-error';
+        note.setAttribute('role', 'alert');
+        const parent = field.parentElement;
+        const host = parent && /flex|grid/.test(getComputedStyle(parent).display) ? parent : field;
+        host.insertAdjacentElement('afterend', note);
+    }
+    note.textContent = message;
+    field.setAttribute('aria-describedby', key);
+}
+
+/**
+ * True when the number is past what a money column can hold (numeric(12,2)).
+ * @param {string} value
+ * @returns {boolean}
+ */
+function exceedsMoneyCeiling(value) {
+    const text = toLatinDigits(String(value == null ? '' : value)).replace(/,/g, '').trim();
+    if (!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return false;
+    return Math.abs(Number(text)) > MONEY_FIELD_CEILING;
+}
+
 /**
  * True when the value carries more than two decimal places. The app stores money in
  * numeric(12,2), so 12.345 would be shown as typed and saved as 12.35.
@@ -209,6 +262,72 @@ function getNumberFieldMirror() {
 }
 
 /**
+ * One Arabic wording for every native validity state. The browser fills its own bubble from
+ * validationMessage, which follows the browser's language: on an English-locale browser the
+ * manager was reading an English sentence on an Arabic screen.
+ */
+const ARABIC_VALIDATION_MESSAGES = {
+    valueMissing: 'الحقل ده مطلوب.',
+    badInput: 'اكتب رقمًا صحيحًا.',
+    email: 'اكتب بريدًا صحيحًا.',
+    pattern: 'الصيغة غير صحيحة.',
+    invalid: 'القيمة غير صحيحة.'
+};
+
+/** The Arabic message for a field's current validity, bounds included. */
+function arabicValidationMessage(field) {
+    const validity = field && field.validity;
+    if (!validity) return ARABIC_VALIDATION_MESSAGES.invalid;
+    if (validity.valueMissing) return ARABIC_VALIDATION_MESSAGES.valueMissing;
+    if (validity.typeMismatch) return field.type === 'email' ? ARABIC_VALIDATION_MESSAGES.email : ARABIC_VALIDATION_MESSAGES.pattern;
+    if (validity.badInput) return ARABIC_VALIDATION_MESSAGES.badInput;
+    if (validity.patternMismatch) return ARABIC_VALIDATION_MESSAGES.pattern;
+    if (validity.tooShort && field.minLength > 0) return `لازم ${toArabicDigits(field.minLength)} حرف على الأقل.`;
+    if (validity.tooLong && field.maxLength > 0) return `الحد الأقصى ${toArabicDigits(field.maxLength)} حرف.`;
+    return arabicRangeMessage(field);
+}
+
+/** Range wording with the field's own min/max, so the number in the message is the real bound. */
+function arabicRangeMessage(field, validity = field && field.validity) {
+    const min = field && field.getAttribute ? field.getAttribute('min') : null;
+    const max = field && field.getAttribute ? field.getAttribute('max') : null;
+    if (validity && validity.rangeUnderflow && min != null && min !== '') return `القيمة لازم تكون ${toArabicDigits(min)} أو أكثر.`;
+    if (validity && validity.rangeOverflow && max != null && max !== '') return `القيمة لازم تكون ${toArabicDigits(max)} أو أقل.`;
+    if (validity && validity.stepMismatch) return 'القيمة مش على الخطوات المسموحة.';
+    return ARABIC_VALIDATION_MESSAGES.invalid;
+}
+
+/**
+ * Put the Arabic wording on every field the browser would otherwise complain about in its own
+ * language: `required` on the login, recovery and PIN screens had no custom message at all.
+ * The message is cleared as soon as the field is edited, so the bubble is never stale, and only
+ * messages this hook set are cleared — a money field keeps its own note.
+ */
+function installArabicValidationMessages(doc) {
+    if (!doc || typeof doc.addEventListener !== 'function' || doc.__arabicValidationReady) return;
+    doc.__arabicValidationReady = true;
+    doc.addEventListener('invalid', event => {
+        const field = /** @type {any} */ (event.target);
+        if (!field || typeof field.setCustomValidity !== 'function' || !field.validity) return;
+        // A field that already carries a note (a money field's own, or ours from this same
+        // check) keeps it; the input/change hook clears ours the moment the value changes.
+        if (field.validity.customError) return;
+        field.setCustomValidity(arabicValidationMessage(field));
+        field.dataset.arabicValidity = '1';
+    }, true);
+    const clear = event => {
+        const field = /** @type {any} */ (event.target);
+        if (!field || typeof field.setCustomValidity !== 'function' || field.dataset?.arabicValidity !== '1') return;
+        field.setCustomValidity('');
+        delete field.dataset.arabicValidity;
+    };
+    doc.addEventListener('input', clear, true);
+    doc.addEventListener('change', clear, true);
+}
+
+if (typeof document !== 'undefined' && document && typeof document.addEventListener === 'function') installArabicValidationMessages(document);
+
+/**
  * Refresh a number field's custom validity from its current value. Empty stays native
  * (required reports valueMissing on its own); an unparseable remnant reports badInput;
  * anything else is handed to the native mirror so min/max/step messages match verbatim.
@@ -219,9 +338,9 @@ function refreshNumberFieldValidity(field) {
     const raw = field.value;
     if (raw === '') { field.setCustomValidity(''); return; }
     if (!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw) || !Number.isFinite(Number(raw))) {
-        // A native number field reports badInput here; its message is not reachable
-        // programmatically, so the browser's English wording is used.
-        field.setCustomValidity('Please enter a number.');
+        // A native number field reports badInput here and its message is not reachable
+        // programmatically, so the field gets the Arabic one instead of the browser's.
+        field.setCustomValidity(ARABIC_VALIDATION_MESSAGES.badInput);
         return;
     }
     const mirror = getNumberFieldMirror();
@@ -235,11 +354,22 @@ function refreshNumberFieldValidity(field) {
     // (a third decimal on a money field) gets the clearer two-decimal note when the field shows.
     const onlyStep = !valid && stepMismatch && !rangeUnderflow && !rangeOverflow;
     if (onlyStep && field.getClientRects().length && exceedsTwoDecimals(raw)) {
-        field.setCustomValidity('المبلغ بخانتين عشريتين كحد أقصى (مثال: 12.35).');
+        field.setCustomValidity(MONEY_TWO_DECIMALS_MESSAGE);
+        syncMoneyFieldInlineError(field);
         return;
     }
-    if (!valid) { field.setCustomValidity(mirror.validationMessage); return; }
+    // The mirror's own message comes in the browser's language; the range is known here,
+    // so the field gets the Arabic wording with the real bound in it.
+    if (!valid) { field.setCustomValidity(arabicRangeMessage(field, mirror.validity)); return; }
+    // Only a value the field's own min/max/step already accepts reaches this note, so the
+    // browser's messages keep priority over it.
+    if (field.matches(MONEY_FIELD_SELECTOR) && field.getClientRects().length && exceedsMoneyCeiling(raw)) {
+        field.setCustomValidity(moneyCeilingMessage());
+        syncMoneyFieldInlineError(field);
+        return;
+    }
     field.setCustomValidity('');
+    syncMoneyFieldInlineError(field);
 }
 
 /** Canonicalise a trailing decimal on a complete number, without clearing invalid input. */
@@ -305,13 +435,23 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
             // A field nobody can see (a hidden tenant rent box, a collapsed section) must never
             // block the save silently: its leftover value is not what the manager is submitting.
             if (!field.getClientRects().length) continue;
-            if (!exceedsTwoDecimals(field.value)) continue;
+            if (!exceedsTwoDecimals(field.value) && !exceedsMoneyCeiling(field.value)) continue;
             refreshNumberFieldValidity(field);
-            field.reportValidity();
+            // The note sits under the field (inline); a floating bubble would cover the field below it.
+            if (typeof field.focus === 'function') field.focus();
             return true;
         }
         return false;
     };
+    // The browser's bubble for our two money notes would float over the next field; the inline note replaces it.
+    document.addEventListener('invalid', event => {
+        const field = /** @type {HTMLInputElement} */ (event.target);
+        if (!field || typeof field.matches !== 'function' || !field.matches(MONEY_FIELD_SELECTOR)) return;
+        if (field.validationMessage === MONEY_TWO_DECIMALS_MESSAGE || field.validationMessage === moneyCeilingMessage()) {
+            event.preventDefault();
+            syncMoneyFieldInlineError(field);
+        }
+    }, true);
     document.addEventListener('submit', event => {
         if (rejectExtraDecimals(event.target) || rejectInvalidSyntax(event.target)) {
             event.preventDefault();
@@ -834,6 +974,17 @@ function normalizeThemeName(value) {
     الورق الرسمي لازم يطلع باسم صاحبه، مش باسم النظام. */
 const MANZIL_DEFAULT_MANAGER_NAMES = ['مدير النظام', 'مدير العمارة'];
 
+/** الاسم اللي يتخزّن في buildings.manager_name: الاسم الحقيقي فقط. الاسمان الافتراضيان يتحوّلان لفاضي. */
+function storableManagerName(value) {
+    const name = String(value || '').trim();
+    return MANZIL_DEFAULT_MANAGER_NAMES.includes(name) ? '' : name;
+}
+
+/** اسم المدير للمالك: الاسم الحقيقي المخزّن فقط (ماينفعش اسم حساب المالك نفسه)، وإلا «مدير العمارة». */
+function ownerFacingManagerName() {
+    return storableManagerName(typeof state !== 'undefined' && state && state.managerName) || 'مدير العمارة';
+}
+
 /** اسم المدير للعرض والطباعة: الاسم الحقيقي، وإلا اسم الحساب، وإلا القيمة الافتراضية. */
 function managerDisplayName(fallback = '—') {
     const name = String((typeof state !== 'undefined' && state && state.managerName) || '').trim();
@@ -1147,7 +1298,18 @@ function isResidentBillingSuspendedNow(resident, now = appNow()) {
 function getSubscriptionAmountForMonth(resident, month) {
     if (!resident) return 0;
     const monthKey = monthLabelToKey(month);
-    if (monthKey && isResidentSuspendedInMonth(resident, monthKey)) return 0;
+    // A suspended month is free, unless it already carries a payment: then it keeps its charge so the
+    // money stays bound to the month it paid for. One rule for every screen (statement, cards, reports).
+    if (monthKey && isResidentSuspendedInMonth(resident, monthKey)
+        && Math.round(getPaidAmountForMonth(resident.id, month) * 100) <= 0) return 0;
+    return getSubscriptionRateForMonth(resident, month);
+}
+
+// The rate history alone, ignoring suspension: a suspended month that already carries a payment keeps its
+// due, so the payment stays bound to the month it paid for.
+function getSubscriptionRateForMonth(resident, month) {
+    if (!resident) return 0;
+    const monthKey = monthLabelToKey(month);
     const rates = Array.isArray(resident.subscriptionRates) ? resident.subscriptionRates : [];
     if (!monthKey || !rates.length) return Number(resident.monthlyAmount ?? state.defaultSubscription) || 0;
     const applicable = rates
@@ -1156,6 +1318,30 @@ function getSubscriptionAmountForMonth(resident, month) {
     return applicable.length
         ? Math.max(0, Number(applicable[applicable.length - 1].monthlyAmount) || 0)
         : 0;
+}
+
+/**
+ * Months inside a suspension window that already carry a recorded payment. Suspending such a flat keeps
+ * those payments bound to their months, so the manager sees them before saving instead of losing the money.
+ * @param {any} resident
+ * @param {any} [status]
+ * @returns {string[]} month labels, oldest first
+ */
+function getSuspendedMonthsWithPayments(resident, status = normalizeBillingStatus(resident && resident.billingStatus)) {
+    if (!resident || !status) return [];
+    const since = String(status.sinceMonth || '').slice(0, 7);
+    const review = String(status.reviewMonth || '').slice(0, 7);
+    if (!since || !review) return [];
+    const labels = new Set();
+    (Array.isArray(state.income) ? state.income : []).forEach(payment => {
+        if (payment.residentId !== resident.id) return;
+        if (typeof isSubscriptionIncome === 'function' && !isSubscriptionIncome(payment)) return;
+        if (!(Number(payment.amount) > 0)) return;
+        const key = monthLabelToKey(payment.month);
+        if (!key || key.slice(0, 7) < since || key.slice(0, 7) >= review) return;
+        labels.add(payment.month);
+    });
+    return Array.from(labels).sort((a, b) => String(monthLabelToKey(a)).localeCompare(String(monthLabelToKey(b))));
 }
 
 function getSettlementAdjustmentForMonth(residentId, month) {
@@ -1243,12 +1429,15 @@ function getSettlementRemainingAmount(adjustment, excludeIncomeId = '') {
 
 function getMonthlyDueAmountForMonth(resident, month) {
     if (!resident) return 0;
-    // A suspended month owes nothing, even when a settlement exists for it: suspension is checked first.
+    // A suspended month owes nothing, even when a settlement exists for it — unless a payment is already
+    // recorded on that month. Then the month keeps its due so the money stays bound to the month it paid
+    // for instead of vanishing from every report; the suspension applies to the next due month.
     const suspendedKey = monthLabelToKey(month);
-    if (suspendedKey && isResidentSuspendedInMonth(resident, suspendedKey)) return 0;
+    const suspended = Boolean(suspendedKey && isResidentSuspendedInMonth(resident, suspendedKey));
+    if (suspended && Math.round(getPaidAmountForMonth(resident.id, month) * 100) <= 0) return 0;
     const settlement = getSettlementAdjustmentForMonth(resident.id, month);
     if (settlement) return Math.max(0, Number(settlement.amount) || 0);
-    const due = Number(getSubscriptionAmountForMonth(resident, month)) || 0;
+    const due = Number(suspended ? getSubscriptionRateForMonth(resident, month) : getSubscriptionAmountForMonth(resident, month)) || 0;
     const adjusted = Number(getAdjustmentAmountForMonth(resident.id, month)) || 0;
     return Math.max(0, Math.round((due - adjusted) * 100)) / 100;
 }
@@ -1281,11 +1470,66 @@ function getAdjustmentAmountForMonth(residentId, month) {
     return adjustedCents / 100;
 }
 
+/**
+ * The one collection figure every screen reads (dashboard, period report, apartments, Amm Abdo).
+ * Rate = sum over apartments of min(paid, due) / sum of due: an apartment that paid more than its
+ * due (an advance or an earlier balance) never lifts another apartment's shortfall.
+ * «المسدد» = cash + prior balance settled; the cash part and the prior balance part stay visible.
+ * @param {string[]} months month labels
+ * @param {{ residentId?: string }} [options]
+ * @returns {{ dueCents: number, paidCents: number, cashCents: number, priorBalanceCents: number, countedCents: number, outstandingCents: number, rate: number | null }}
+ */
+function getCollectionStatsForMonths(months, options = {}) {
+    const stats = { dueCents: 0, paidCents: 0, cashCents: 0, priorBalanceCents: 0, countedCents: 0, outstandingCents: 0, rate: null };
+    const residents = (Array.isArray(state.residents) ? state.residents : [])
+        .filter(resident => !options.residentId || resident.id === options.residentId);
+    (Array.isArray(months) ? months : []).forEach(month => {
+        const monthKey = monthLabelToKey(month);
+        residents.forEach(resident => {
+            if (typeof isResidentActiveInMonth === 'function' && !isResidentActiveInMonth(resident, monthKey)) return;
+            const dueCents = Math.round(getMonthlyDueAmountForMonth(resident, month) * 100);
+            const paidCents = Math.round(getMonthlyDuePaidAmount(resident.id, month) * 100);
+            const priorCents = Math.round(getPriorBalanceAmountForMonth(resident.id, month) * 100);
+            stats.dueCents += dueCents;
+            stats.paidCents += paidCents;
+            stats.priorBalanceCents += priorCents;
+            stats.cashCents += paidCents - priorCents;
+            stats.countedCents += Math.min(paidCents, dueCents);
+            stats.outstandingCents += Math.max(0, dueCents - paidCents);
+        });
+    });
+    stats.rate = stats.dueCents > 0 ? Math.round((stats.countedCents / stats.dueCents) * 100) : null;
+    return stats;
+}
+
+function getMonthCollectionStats(month, options = {}) {
+    return getCollectionStatsForMonths([month], options);
+}
+
 function getMonthOutstanding(resident, month) {
     if (!resident) return 0;
     const dueCents = Math.round(getMonthlyDueAmountForMonth(resident, month) * 100);
     const paidCents = Math.round(getMonthlyDuePaidAmount(resident.id, month) * 100);
     return Math.max(0, dueCents - paidCents) / 100;
+}
+
+/**
+ * «لا مستحق»: the month's own subscription is 0 and nothing touches it: no payment, no waiver or
+ * discount, no settlement, no prior balance, and the flat is not suspended. A month that was
+ * forgiven or covered in full stays «مسدد»: it had a due and was settled.
+ * @param {any} resident
+ * @param {string} month
+ * @returns {boolean}
+ */
+function isMonthNoDue(resident, month) {
+    if (!resident || !month) return false;
+    const key = monthLabelToKey(month);
+    if (!key || isResidentSuspendedInMonth(resident, key)) return false;
+    if (getSettlementAdjustmentForMonth(resident.id, month) || getPriorBalanceAdjustmentForMonth(resident.id, month)) return false;
+    if (Number(getAdjustmentAmountForMonth(resident.id, month)) > 0) return false;
+    if (Number(getMonthlyDuePaidAmount(resident.id, month)) > 0) return false;
+    const original = Number(getSubscriptionAmountForMonth(resident, month));
+    return Number.isFinite(original) && original <= 0;
 }
 
 function calculateCumulativeDebt(residentId, now = appNow()) {
@@ -1648,7 +1892,7 @@ function getIncomeCollectionMonthLabels(resident, futureMonths = 12, includeMont
 function getIncomeMonthOptionLabel(resident, month) {
     if (!resident || !month) return month || '';
     const outstanding = getMonthOutstanding(resident, month);
-    if (outstanding <= 0) return `${displayMonth(month)} · مسدد`;
+    if (outstanding <= 0) return `${displayMonth(month)} · ${isMonthNoDue(resident, month) ? 'لا مستحق' : 'مسدد'}`;
     const key = monthLabelToKey(month);
     const currentKey = monthLabelToKey(getCurrentMonth());
     const overdue = isSubscriptionMonthOverdue(month) || Boolean(key && currentKey && key < currentKey);

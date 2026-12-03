@@ -171,8 +171,6 @@
        touching the rule, and deliberately unlike the gear: warm amber sun, cool slate moon. */
     --mode-icon-sun: #e6a23c;
     --mode-icon-moon: #A09585;
-    /* Fallback preview accent for an owner swatch without a theme variant. */
-    --owner-swatch-fallback-accent: #6366f1;
     /* Canonical per-theme accent tokens — the single source for the accent color
        of each of the six selectable themes. The theme blocks below route their
        --accent-color through these tokens, and both the settings theme previews
@@ -197,12 +195,11 @@
     --assistant-ink-on-accent-emerald: #06251c;
     --assistant-border-shade: #000;
     /* Canonical theme-preview palette — the single source for the miniature theme
-       swatches shown in the settings modal and the owner theme picker. Each of the
-       six themes has a preview surface (--preview-bg), a muted bar color
-       (--preview-muted) and a card tint (--preview-card); the fallbacks used when
-       no theme class is present reuse the dark entries. Values match the literals
-       they replaced exactly, so routing the rules through them introduces no
-       visual change. Theme-independent at the :root level. */
+       swatches shown in the settings modal. Each of the six themes has a preview
+       surface (--preview-bg) and a muted bar color (--preview-muted); the fallbacks
+       used when no theme class is present reuse the dark entries. Values match the
+       literals they replaced exactly, so routing the rules through them introduces
+       no visual change. Theme-independent at the :root level. */
     --preview-bg-dark: #12100D;
     --preview-bg-light: #f3f6fc;
     --preview-bg-emerald: #071c18;
@@ -215,12 +212,6 @@
     --preview-muted-ocean: #37617c;
     --preview-muted-sand: #6b5643;
     --preview-muted-turquoise: #386a72;
-    --preview-card-dark: #1e293b;
-    --preview-card-light: #cbd5e1;
-    --preview-card-emerald: #065f46;
-    --preview-card-ocean: #075985;
-    --preview-card-sand: #78350f;
-    --preview-card-turquoise: #0b5260;
     /* Canonical print palette — the single source for the fixed colors used by the
        print stylesheet. Print output is intentionally theme-independent (always a
        light "paper" page), so these live in :root and never remap per theme. Each
@@ -323,15 +314,6 @@
     --fab-avatar-w: 6.4rem;
     --assistant-fab-shadow: rgba(2, 6, 23, .38);
     --assistant-fab-shadow-compact: rgba(2, 6, 23, .32);
-    /* Canonical Manzil identity-mark frame — the single source for the base
-       .header-brand-mark hairline, surface and drop shadow. The frame is
-       intentionally theme-invariant (the later "Transparent Manzil identity"
-       rules repaint it transparent with !important across every theme), so these
-       live in :root and never remap. Values match the literals they replaced
-       exactly, so routing the rule through them introduces no visual change. */
-    --header-brand-line: rgba(15, 23, 42, .12);
-    --header-brand-surface: #f8fbfd;
-    --header-brand-shadow: rgba(2, 20, 35, .12);
     --radius-lg: 1rem;
     --radius-pill: 999px;
     --radius-circle: 50%;
@@ -358,7 +340,6 @@
     --radius-16: .16rem;
     --radius-25: .25rem;
     --radius-30: .3rem;
-    --radius-32: .32rem;
     --radius-35: .35rem;
     --radius-45: .45rem;
     --radius-50: .5rem;
@@ -420,7 +401,6 @@
     --space-150: 1.5rem;
     --space-160: 1.6rem;
     --space-175: 1.75rem;
-    --space-190: 1.9rem;
     --space-200: 2rem;
     --space-210: 2.1rem;
     --space-225: 2.25rem;
@@ -433,29 +413,22 @@
        كل لون في التطبيق يقرأ من --c-*؛ لا hex ولا rgb خارج هذا البلوك
        وبلوك الوضع الفاتح. القيم هنا هي الوضع الغامق (الافتراضي). */
     --c-bg:#12100D; --c-surface:#1A1713; --c-surface-2:#221E19; --c-surface-3:#2B261F;
-    --c-line:#342E26; --c-line-strong:#6E6353; --c-overlay:rgba(0,0,0,.62);
+    --c-line:#342E26; --c-line-strong:#6E6353;
     --c-text:#F3EEE5; --c-text-2:#C3B9A8; --c-text-3:#A09585;
-    --c-primary:#2A56C9; --c-primary-hover:#3563DC; --c-primary-press:#22479F;
-    --c-primary-soft:#2A2318; --c-primary-soft-line:#43371F; --c-primary-ink:#8FB0FF;
-    --c-on-primary:#FFFFFF; --c-focus:#8FB0FF;
-    --c-accent:#E0B862; --c-accent-soft:#2A2316; --c-accent-line:#4A3C22;
-    --c-accent-ink:#E0B862; --c-on-accent:#17140F;
+    --c-primary:#2A56C9;
+    --c-primary-soft:#2A2318; --c-primary-ink:#8FB0FF;
+    --c-on-primary:#FFFFFF;
+    --c-accent:#E0B862;
     --c-money:#4FC79C; --c-money-soft:#12291F; --c-money-line:#265741;
     --c-money-ink:#63D4AB; --c-on-money:#12100D;
     --c-due:#E5A94A; --c-due-soft:#2A2113; --c-due-line:#5C4720;
-    --c-due-ink:#EFB85F; --c-on-due:#12100D;
+    --c-due-ink:#EFB85F;
     --c-danger:#F58C86; --c-danger-soft:#2C1717; --c-danger-line:#5E2A28;
-    --c-danger-ink:#F8A29D; --c-on-danger:#12100D;
     /* Dark keeps one warm family: the info surfaces were the last blue-grey
        left in the palette (#122430 fill / #22505F hairline on the cashbox sky
        chip). They are warm neutrals now; info keeps its cyan ink, the same way
        money keeps green on a warm card. */
-    --c-info:#6FC3DE; --c-info-soft:#2C261D; --c-info-line:#544A38; --c-info-ink:#8AD1E7;
-    --c-chart-1:#6E93F5; --c-chart-2:#4FC79C; --c-chart-3:#E0B862;
-    --c-chart-4:#6FC3DE; --c-chart-5:#F58C86; --c-chart-6:#A79C8B;
-    --c-shadow-1:0 1px 2px rgba(0,0,0,.50);
-    --c-shadow-2:0 2px 4px rgba(0,0,0,.45),0 14px 32px -16px rgba(0,0,0,.80);
-    --c-shadow-3:0 30px 60px -26px rgba(0,0,0,.85);
+    --c-info:#6FC3DE; --c-info-soft:#2C261D; --c-info-line:#544A38;
     color-scheme:dark;}
 
 /* Header icon row: every action icon uses the same ink as its neighbours;
@@ -507,6 +480,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .app-input { background-color: var(--bg-input); color: var(--text-main); border-color: var(--border-color); }
 .app-input:user-invalid:not(:focus) { border-color: var(--state-danger); box-shadow: 0 0 0 1px color-mix(in srgb, var(--state-danger) 18%, transparent); }
+.money-field-error { display: block; margin-top: var(--space-25); font-size: var(--font-75); line-height: var(--leading-160); font-weight: var(--weight-700); color: var(--state-danger); overflow-wrap: anywhere; }
 .app-input.is-field-error, input.is-field-error, select.is-field-error, textarea.is-field-error { border-color: var(--state-danger) !important; box-shadow: 0 0 0 3px var(--state-danger-soft), 0 0 0 1px var(--state-danger-line); }
 .cash-account-tag {
     display: inline-flex;
@@ -1044,7 +1018,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .sheet-negative, .sheet-rose { color: var(--state-danger); font-weight: var(--weight-800); }
 .sheet-amber { color: var(--state-warning); font-weight: var(--weight-800); }
 .sheet-sky { color: var(--state-info); font-weight: var(--weight-800); }
-.sheet-muted { color: var(--text-muted); }
 /* شريط الإجماليات: جدول من صفين (عناوين + قيم) بدل بطاقات متلاصقة. */
 .sheet-kpi thead th { text-align: center; font-size: var(--font-70); }
 .sheet-kpi .report-stat { display: table-cell; padding: var(--space-85) var(--space-70); border: 0; border-inline-start: 1px solid var(--border-color); background: transparent; text-align: center; }
@@ -1202,9 +1175,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* ٦٤١–١٠٢٣ بكسل: شريط التنقل لسه بار سفلي ثابت، فالصفحة محتاجة نفس المساحة
    السفلية اللي الموبايل بياخدها عشان آخر كارت ما يتقطعش تحته. */
 @media screen and (min-width: 641px) and (max-width: 1023.98px) {
-    body { padding-bottom: calc(var(--space-600) + env(safe-area-inset-bottom)); }
+    body { padding-bottom: calc(var(--space-350) + var(--space-150) + env(safe-area-inset-bottom)); }
     body.owner-mode { padding-bottom: var(--space-100); }
-    body:not(.owner-mode) main#printableArea { padding-bottom: calc(var(--space-600) + var(--space-200)); }
     /* عم عبده العائم يقف على جنب على التقارير: الشاشة دي قراءة أرقام مش محادثة. */
     body:has(#tab-reports:not(.hidden)) .assistant-fab { display: none; }
 }
@@ -1268,23 +1240,23 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     .report-section-jump { flex: 1 1 8rem; }
 }
 
-[data-report-nav="landlord"] { --report-tone: var(--indigo-bright); --report-tone-soft: var(--indigo-soft); --report-tone-line: var(--indigo-line); --report-glyph: '01'; }
-[data-report-nav="period"] { --report-tone: var(--state-info); --report-tone-soft: var(--state-info-soft); --report-tone-line: var(--state-info-line); --report-glyph: '02'; }
-[data-report-nav="cashflow"] { --report-tone: var(--state-success); --report-tone-soft: var(--state-success-soft); --report-tone-line: var(--state-success-line); --report-glyph: '03'; }
-[data-report-nav="expenses"] { --report-tone: var(--state-danger); --report-tone-soft: var(--state-danger-soft); --report-tone-line: var(--state-danger-line); --report-glyph: '04'; }
-[data-report-nav="adjustments"] { --report-tone: var(--state-warning); --report-tone-soft: var(--state-warning-soft); --report-tone-line: var(--state-warning-line); --report-glyph: '05'; }
-[data-report-nav="statement"] { --report-tone: var(--theme-accent-turquoise); --report-tone-soft: color-mix(in srgb, var(--theme-accent-turquoise) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--theme-accent-turquoise) 42%, transparent); --report-glyph: '06'; }
-[data-report-nav="apartments"] { --report-tone: var(--theme-accent-ocean); --report-tone-soft: color-mix(in srgb, var(--theme-accent-ocean) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--theme-accent-ocean) 42%, transparent); --report-glyph: '07'; }
-[data-report-nav="monthlyClose"] { --report-tone: var(--theme-accent-amber); --report-tone-soft: color-mix(in srgb, var(--theme-accent-amber) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--theme-accent-amber) 42%, transparent); --report-glyph: '08'; }
-[data-report-nav="arrears"] { --report-tone: var(--theme-accent-light); --report-tone-soft: color-mix(in srgb, var(--theme-accent-light) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--theme-accent-light) 42%, transparent); --report-glyph: '09'; }
-[data-report-nav="audit"] { --report-tone-source: color-mix(in srgb, var(--state-info) 55%, var(--indigo-bright)); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); --report-glyph: '10'; }
-[data-report-nav="paymentBehavior"] { --report-tone-source: color-mix(in srgb, var(--state-danger) 60%, var(--theme-accent-amber)); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); --report-glyph: '11'; }
-[data-report-nav="expenseVariance"] { --report-tone-source: color-mix(in srgb, var(--state-warning) 65%, var(--theme-accent-amber)); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); --report-glyph: '12'; }
-[data-report-nav="paymentMethods"] { --report-tone-source: color-mix(in srgb, var(--indigo-bright) 70%, var(--state-info)); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); --report-glyph: '13'; }
-[data-report-nav="collectionCurve"] { --report-tone-source: var(--state-info); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); --report-glyph: '14'; }
-[data-report-nav="annualSummary"] { --report-tone-source: var(--state-warning); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); --report-glyph: '15'; }
-[data-report-nav="cashForecast"] { --report-tone-source: var(--state-danger); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); --report-glyph: '16'; }
-[data-report-nav="ownerStatements"] { --report-tone-source: var(--state-success); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); --report-glyph: '17'; }
+[data-report-nav="landlord"] { --report-tone: var(--indigo-bright); --report-tone-soft: var(--indigo-soft); --report-tone-line: var(--indigo-line); }
+[data-report-nav="period"] { --report-tone: var(--state-info); --report-tone-soft: var(--state-info-soft); --report-tone-line: var(--state-info-line); }
+[data-report-nav="cashflow"] { --report-tone: var(--state-success); --report-tone-soft: var(--state-success-soft); --report-tone-line: var(--state-success-line); }
+[data-report-nav="expenses"] { --report-tone: var(--state-danger); --report-tone-soft: var(--state-danger-soft); --report-tone-line: var(--state-danger-line); }
+[data-report-nav="adjustments"] { --report-tone: var(--state-warning); --report-tone-soft: var(--state-warning-soft); --report-tone-line: var(--state-warning-line); }
+[data-report-nav="statement"] { --report-tone: var(--theme-accent-turquoise); --report-tone-soft: color-mix(in srgb, var(--theme-accent-turquoise) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--theme-accent-turquoise) 42%, transparent); }
+[data-report-nav="apartments"] { --report-tone: var(--theme-accent-ocean); --report-tone-soft: color-mix(in srgb, var(--theme-accent-ocean) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--theme-accent-ocean) 42%, transparent); }
+[data-report-nav="monthlyClose"] { --report-tone: var(--theme-accent-amber); --report-tone-soft: color-mix(in srgb, var(--theme-accent-amber) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--theme-accent-amber) 42%, transparent); }
+[data-report-nav="arrears"] { --report-tone: var(--theme-accent-light); --report-tone-soft: color-mix(in srgb, var(--theme-accent-light) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--theme-accent-light) 42%, transparent); }
+[data-report-nav="audit"] { --report-tone-source: color-mix(in srgb, var(--state-info) 55%, var(--indigo-bright)); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); }
+[data-report-nav="paymentBehavior"] { --report-tone-source: color-mix(in srgb, var(--state-danger) 60%, var(--theme-accent-amber)); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); }
+[data-report-nav="expenseVariance"] { --report-tone-source: color-mix(in srgb, var(--state-warning) 65%, var(--theme-accent-amber)); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); }
+[data-report-nav="paymentMethods"] { --report-tone-source: color-mix(in srgb, var(--indigo-bright) 70%, var(--state-info)); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); }
+[data-report-nav="collectionCurve"] { --report-tone-source: var(--state-info); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); }
+[data-report-nav="annualSummary"] { --report-tone-source: var(--state-warning); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); }
+[data-report-nav="cashForecast"] { --report-tone-source: var(--state-danger); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); }
+[data-report-nav="ownerStatements"] { --report-tone-source: var(--state-success); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); }
 /* Owner statements: one card per owner on screen, one page per owner in print and export */
 .owner-statement-page { display: flex; flex-direction: column; gap: var(--space-85); padding: var(--space-85); border: 1px solid var(--border-color); border-radius: var(--radius-lg); min-width: 0; }
 .owner-statement-page > .report-preview-header { text-align: start; }
@@ -1327,17 +1299,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .report-focus-flash { animation: report-focus-flash var(--motion-300) var(--ease-standard); }
 @keyframes report-focus-flash { from { box-shadow: 0 0 0 var(--space-15) color-mix(in srgb, var(--report-tone, var(--accent-color)) 28%, transparent); } to { box-shadow: 0 0 0 var(--space-none) transparent; } }
 
-.arrears-card, .report-surface { overflow: hidden; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--bg-input) 78%, transparent); }
-.arrears-summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-75); padding: var(--space-70) var(--space-85); cursor: pointer; list-style: none; }
-.arrears-summary::-webkit-details-marker { display: none; }
-.arrears-identity { display: flex; align-items: center; gap: var(--space-55); min-width: 0; }
-.arrears-badge { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 1.9rem; height: 1.9rem; border-radius: var(--radius-60); background: color-mix(in srgb, var(--accent-color) 16%, transparent); color: var(--text-main); font-size: var(--font-62); font-weight: var(--weight-900); }
-.arrears-name { min-width: 0; font-size: var(--font-74); font-weight: var(--weight-800); overflow-wrap: anywhere; }
-.arrears-sub { display: block; color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-600); }
-.arrears-amount { flex: 0 0 auto; color: var(--state-danger); font-size: var(--font-78); font-weight: var(--weight-900); }
-.arrears-body { display: flex; flex-direction: column; gap: var(--space-40); padding: var(--space-60) var(--space-85) var(--space-70); border-top: 1px solid var(--border-color); }
-.audit-log-row { position: relative; padding: var(--space-55) var(--space-80); padding-inline-start: var(--space-190); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 55%, transparent); }
-.audit-log-row::before { content: ''; position: absolute; inset-inline-start: .72rem; top: .95rem; width: .45rem; height: .45rem; border-radius: var(--radius-pill); background: var(--accent-color); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 22%, transparent); }
 .audit-log-footer { padding-top: var(--space-50); color: var(--text-muted); font-size: var(--font-60); text-align: center; }
 .audit-log-more { margin-inline-start: var(--space-40); color: var(--c-primary-ink); font-weight: var(--weight-800); text-decoration: underline; }
 .tab-btn { min-width: 52px; min-height: 44px; justify-content: center; }
@@ -1351,7 +1312,7 @@ nav[aria-label="التنقل الرئيسي"] .tab-btn.active { color: var(--c-p
 .tab-btn:hover { background: color-mix(in srgb, var(--c-primary) 8%, transparent); }
 .tab-btn.active i { transform: scale(1.15); transition: transform var(--motion-200); }
 #headerBuildingTitle { max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; }
-header .container > div:last-child button:not(.owner-theme-btn) { min-width: 40px; }
+header .container > div:last-child button { min-width: 40px; }
 #cashFlowChartContainer > div { min-width: 0; }
 .quick-action {
     min-height: 72px;
@@ -1462,11 +1423,13 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 @keyframes fadeIn { from { opacity: var(--opacity-0); transform: scale(.95); } to { opacity: var(--opacity-100); transform: scale(1); } }
 .animate-fadeIn { animation: fadeIn .2s ease; }
 
+/* The floating doorman rests at the page's inline-start edge; footer text keeps clear of it. */
+@media screen and (max-width: 1023.98px) {
+    body:not(.owner-mode) #appCopyright { padding-inline: calc(var(--space-250) + var(--space-150)); }
+}
 @media screen and (max-width: 640px) {
-    body { padding-bottom: calc(var(--space-600) + env(safe-area-inset-bottom)); }
+    body { padding-bottom: calc(var(--space-350) + var(--space-150) + env(safe-area-inset-bottom)); }
     body.owner-mode { padding-bottom: var(--space-100); }
-    /* Room under the last card so the doorman's figure never rests on top of it at the end of the page */
-    body:not(.owner-mode) main#printableArea { padding-bottom: calc(var(--space-600) + var(--space-200)); }
     button:not(.tab-btn) { min-height: 44px; }
     header .container { gap: var(--space-50); }
     header .container > div:last-child { gap: var(--space-25); }
@@ -1487,7 +1450,16 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
         padding-right: max(var(--space-25), env(safe-area-inset-right));
     }
     input, select, textarea { font-size: var(--font-input-mobile) !important; }
-    .app-card { backdrop-filter: blur(var(--blur-120)); -webkit-backdrop-filter: blur(var(--blur-120)); }
+    /* Phones paint cards flat: --c-surface is a solid colour, so the blur only cost frames. */
+    .app-card { backdrop-filter: none; -webkit-backdrop-filter: none; }
+    /* Owner portal on a phone: a sticky header that also carries a backdrop blur can freeze the
+       scroll on Chromium for Android (the header repaints its blur every frame). Owner mode keeps
+       the same surface colour as a solid fill and drops the blur. */
+    body.owner-mode header.app-card {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background-color: var(--bg-card);
+    }
     #landlordReportPreview { overflow-wrap: anywhere; }
     .quick-action { min-height: 68px; padding-inline: var(--space-35); }
     [role="dialog"] { padding: var(--space-75); }
@@ -1620,16 +1592,16 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     #printableArea .report-answer-label, #printableArea .report-answer-detail,
     #printableArea .report-stat-label, #printableArea .report-note, #printableArea .report-note p,
     #printableArea .report-list-meta, #printableArea .report-block-title, #printableArea .report-block-count,
-    #printableArea .report-preview-meta, #printableArea .report-hint, #printableArea .sheet-muted,
+    #printableArea .report-preview-meta, #printableArea .report-hint,
     #printableArea .report-chart-summary { color: var(--c-print-text-2) !important; }
     #printableArea .report-answer-detail b, #printableArea .report-answer-value, #printableArea .report-stat-value { color: var(--c-print-text-1) !important; }
     #printableArea .report-answer-item.tone-emerald .report-answer-value { color: var(--print-success) !important; }
     /* The totals row: white-on-light-blue was invisible on paper. */
     /* Money colours on paper: the screen's 400-level tints are for a dark card, not white paper. */
     #printableArea .sheet-positive, #printableArea .sheet-emerald, #printableArea .text-emerald-400, #printableArea .text-emerald-500 { color: var(--print-success) !important; }
-    #printableArea .sheet-negative, #printableArea .sheet-rose, #printableArea .text-rose-400, #printableArea .text-rose-500 { color: var(--print-danger) !important; }
+    #printableArea .sheet-negative, #printableArea .sheet-rose, #printableArea .text-rose-400 { color: var(--print-danger) !important; }
     #printableArea .sheet-amber, #printableArea .text-amber-400, #printableArea .text-amber-500 { color: var(--print-warning) !important; }
-    #printableArea .sheet-sky, #printableArea .text-sky-400, #printableArea .text-sky-500 { color: var(--print-info) !important; }
+    #printableArea .sheet-sky, #printableArea .text-sky-400 { color: var(--print-info) !important; }
     #printableArea .sheet-table tfoot td, #printableArea .statement-table tfoot td { background: var(--print-bg) !important; color: var(--c-print-text-1) !important; }
     #printableArea .sheet-table tfoot td:first-child, #printableArea .statement-table tfoot td:first-child { color: var(--c-print-text-2) !important; }
     /* A stat card grows with its content: the "منها اشتراكات وتسويات" line sat on the border. */
@@ -1773,31 +1745,24 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 
 
 /* Settings workspace and theme system */
-:root { --surface-raised: color-mix(in srgb, var(--bg-card) 88%, var(--bg-main)); --surface-soft: color-mix(in srgb, var(--accent-color) 7%, var(--bg-card)); --shadow-soft: 0 16px 40px rgba(0,0,0,.16); --shadow-dropdown: 0 18px 40px rgba(2, 6, 23, .34); }
+:root { --surface-raised: color-mix(in srgb, var(--bg-card) 88%, var(--bg-main)); --shadow-dropdown: 0 18px 40px rgba(2, 6, 23, .34); }
 [data-theme="dark"] { /* the literal stays: pwa-manifest.test.cjs matches --bg-main's hex against manifest.background_color for the install splash, and it must equal --c-bg */
     --bg-main:#12100D; --bg-card:var(--c-surface); --bg-input:var(--c-surface-2); --text-main:var(--c-text); --text-muted:var(--c-text-3); --border-color:var(--c-line); --accent-color:var(--theme-accent-dark); --surface-raised:var(--c-surface-3); }
 [data-theme="light"] { --bg-main:var(--c-bg); --bg-card:var(--c-surface); --bg-input:var(--c-surface-2); --text-main:var(--c-text); --text-muted:var(--c-text-3); --border-color:var(--c-line); --accent-color:var(--theme-accent-light); --surface-raised:var(--c-surface-2); --state-success:var(--c-money); --state-success-soft:var(--c-money-soft); --state-success-line:var(--c-money-line); --state-warning:var(--c-due); --state-warning-soft:var(--c-due-soft); --state-warning-line:var(--c-due-line); --state-danger:var(--c-danger); --state-danger-soft:var(--c-danger-soft); --state-danger-line:var(--c-danger-line); --focus-ring:#0B3FB8; --state-info:var(--c-info); --state-info-soft:var(--c-info-soft); --state-info-line:var(--c-info-line); --indigo-bright:#4338ca; --indigo-soft:#eef2ff; --indigo-line:#c7d2fe;
     /* ===== Manzil palette — الوضع الفاتح ===== */
     --c-bg:#F4F2ED; --c-surface:#FFFFFF; --c-surface-2:#FAF8F3; --c-surface-3:#EFEBE3;
-    --c-line:#E1DCD2; --c-line-strong:#948A78; --c-overlay:rgba(23,20,15,.48);
+    --c-line:#E1DCD2; --c-line-strong:#948A78;
     --c-text:#17140F; --c-text-2:#4A4336; --c-text-3:#625A4C;
-    --c-primary:#0B3FB8; --c-primary-hover:#09339A; --c-primary-press:#072A7E;
-    --c-primary-soft:#E8EDFB; --c-primary-soft-line:#C2D0F2; --c-primary-ink:#0B3FB8;
-    --c-on-primary:#FFFFFF; --c-focus:#0B3FB8;
-    --c-accent:#C9A24B; --c-accent-soft:#F8F1DE; --c-accent-line:#E4CE9C;
-    --c-accent-ink:#7A5A16; --c-on-accent:#17140F;
+    --c-primary:#0B3FB8;
+    --c-primary-soft:#E8EDFB; --c-primary-ink:#0B3FB8;
+    --c-on-primary:#FFFFFF;
+    --c-accent:#C9A24B;
     --c-money:#0F6B4F; --c-money-soft:#E6F3EC; --c-money-line:#AFD6C3;
     --c-money-ink:#0C5A42; --c-on-money:#FFFFFF;
     --c-due:#9A5508; --c-due-soft:#FBF1DF; --c-due-line:#E8C99A;
-    --c-due-ink:#84490A; --c-on-due:#FFFFFF;
+    --c-due-ink:#84490A;
     --c-danger:#A61B2B; --c-danger-soft:#FAEAEB; --c-danger-line:#EBB6BA;
-    --c-danger-ink:#8C1424; --c-on-danger:#FFFFFF;
-    --c-info:#0C5C78; --c-info-soft:#E7F2F6; --c-info-line:#ADD0DC; --c-info-ink:#0A4E66;
-    --c-chart-1:#0B3FB8; --c-chart-2:#0F6B4F; --c-chart-3:#B8842F;
-    --c-chart-4:#0C5C78; --c-chart-5:#A61B2B; --c-chart-6:#6B6152;
-    --c-shadow-1:0 1px 2px rgba(23,20,15,.06);
-    --c-shadow-2:0 2px 4px rgba(23,20,15,.05),0 12px 28px -14px rgba(23,20,15,.30);
-    --c-shadow-3:0 28px 56px -24px rgba(23,20,15,.38);
+    --c-info:#0C5C78; --c-info-soft:#E7F2F6; --c-info-line:#ADD0DC;
     color-scheme:light; }
 [data-theme="emerald"] { --bg-main:#071c18; --bg-card:#102b24; --bg-input:#0a211b; --text-main:#e9fff5; --text-muted:#a0c9b8; --border-color:#285446; --accent-color:var(--theme-accent-emerald); --surface-raised:#15382e; }
 [data-theme="ocean"] { --bg-main:#071827; --bg-card:#10283b; --bg-input:#0a2032; --text-main:#edf8ff; --text-muted:#9ab8ce; --border-color:#28485f; --accent-color:var(--theme-accent-ocean); --surface-raised:#15334a; }
@@ -1830,7 +1795,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 [data-theme="light"] .bg-slate-900\/50,[data-theme="light"] .bg-slate-900\/40,[data-theme="light"] .bg-slate-800\/50 { background-color:var(--c-surface-3) !important; }
 [data-theme="light"] .border-slate-700,[data-theme="light"] .border-slate-700\/70,[data-theme="light"] .border-slate-800 { border-color:var(--c-line) !important; }
 [data-theme="light"] .dashboard-balance { background-image:none !important; background-color:var(--indigo-soft) !important; border-color:var(--indigo-line); }
-[data-theme="light"] .bg-indigo-950\/20,[data-theme="light"] .via-slate-900\/20 { background-color:color-mix(in srgb,var(--theme-accent-light) 5%,white) !important; }
+[data-theme="light"] .via-slate-900\/20 { background-color:color-mix(in srgb,var(--theme-accent-light) 5%,white) !important; }
 [data-theme="light"] .settings-section-heading p,[data-theme="light"] .settings-help { color:#64748b; }
 [data-theme="dark"] .settings-content,[data-theme="emerald"] .settings-content,[data-theme="ocean"] .settings-content,[data-theme="sand"] .settings-content { color:var(--text-main); }
 
@@ -1905,8 +1870,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
         border-radius:var(--radius-125);
     }
 }
-.audit-log-row { display:flex; padding:var(--space-65) var(--space-20); border-bottom:1px solid var(--border-color); }
-.audit-log-row:last-child { border-bottom:0; }
 @media(max-width:420px) { .settings-owner-row { align-items:flex-start; flex-direction:column; } .settings-owner-actions { width:100%; flex-direction:row; flex-wrap:wrap; } .settings-owner-action { flex:1 1 auto; } }
 
 
@@ -2105,6 +2068,13 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     var(--auth-page-veil);
   backdrop-filter:blur(var(--blur-160));
 }
+/* The login shell is a dark surface in both themes, so the accent ink inside it must be the light one.
+   The light theme's primary ink only reaches 2.15:1 on this surface; the dark theme already uses #8FB0FF
+   at 8.2:1, so pointing the token here changes nothing for it. */
+#pinLockModal > .auth-shell, #managerSignupModal { --c-primary-ink: #8FB0FF; }
+/* The light theme deepens amber for pale surfaces, which leaves the key icon at 3:1 on this dark shell;
+   inside it the icon keeps a light amber (10:1). */
+#pinLockModal > .auth-shell .text-amber-300, #managerSignupModal .text-amber-300 { color: #F3D08A; }
 #pinLockModal > .auth-shell {
   display:grid;
   width:min(100%,72rem);
@@ -5231,15 +5201,11 @@ body.owner-mode .assistant-fab { bottom: calc(1.6rem + env(safe-area-inset-botto
 /* Owner mode has no tab bar: leave room under the last card so the docked figure never rests on text. */
 body.owner-mode #ownerPortal { padding-bottom: calc(var(--space-600) + var(--space-100) + env(safe-area-inset-bottom, 0px)); }
 #ownerPortal .tabular-nums, #ownerPortal strong { white-space: nowrap; }
-.owner-payment-methods > summary::-webkit-details-marker { display: none; }
-.owner-payment-methods[open] > summary > i { transform: rotate(180deg); }
 /* Owner toasts sit at the bottom so they never cover the welcome card. */
 body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); }
-/* Owner portal on desktop: hero and footnote span the width, the cards flow in two balanced columns with one gap. */
+/* Owner portal on desktop: the redesigned portal lays out its own grid; the old balanced-columns flow is gone. */
 @media (min-width: 1024px) {
-    body.owner-mode #printableArea > #ownerPortal { display: block !important; column-count: 2; column-gap: 1rem; }
-    body.owner-mode #ownerPortal > * { margin: var(--space-none) var(--space-none) var(--space-100); break-inside: avoid; }
-    body.owner-mode #ownerPortal > .owner-portal-hero, body.owner-mode #ownerPortal > p { column-span: all; }
+    body.owner-mode #printableArea > #ownerPortal { display: block !important; }
 }
 #residentForm [aria-invalid="true"] { border-color: var(--state-danger); box-shadow: 0 0 0 var(--space-20) var(--state-danger-soft); }
 @media (max-width: 560px) {
@@ -5259,7 +5225,6 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     /* لا يوجد مكان فاضي جنب الشخصية على التابلت: الفقاعة كانت بتقع فوق آخر كارت
        وتغطي سهمه، فبتختفي هنا زي الموبايل. */
     .assistant-fab-greeting { display: none; }
-    #printableArea { padding-bottom: calc(var(--space-600) + var(--space-100)); }
     /* حارة فاضية على ناحية الشخصية بعرضها: الكروت ما بتوصلش تحتها خالص، لا سهم ولا نص،
        في أي سكرول — من غير padding سفلي كبير يزوّد طول الصفحة. الحارة على الشاشة بس:
        لو دخلت الطباعة بتضيّق عرض الورقة ٩٦ بكسل وجداول التقارير بتتزق لصفحة تانية. */
@@ -5483,14 +5448,6 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
 .assistant-action-confirm:hover { filter: brightness(1.08); }
 .assistant-action-cancel { background: transparent; color: var(--text-muted); }
 .assistant-action-cancel:hover { border-color: var(--state-danger); color: var(--state-danger); }
-.assistant-followups {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-35);
-    margin-top: var(--space-55);
-    padding-top: var(--space-50);
-    border-top: 1px dashed color-mix(in srgb, var(--accent-color) 26%, var(--border-color));
-}
 .assistant-msg.is-typing .assistant-bubble {
     display: inline-flex;
     align-items: center;
@@ -5841,83 +5798,6 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     .assistant-msg { transform: none; }
 }
 
-/* Owner portal theme picker */
-.owner-theme-control { display: none; }
-body.owner-mode .owner-theme-control {
-    position: relative;
-    display: inline-flex;
-}
-.owner-theme-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-35);
-    min-height: 2.6rem;
-    padding: var(--space-40) var(--space-60);
-    border-radius: var(--radius-90);
-    color: var(--text-main);
-    font-size: var(--font-70);
-    font-weight: var(--weight-800);
-    transition: border-color var(--motion-160) var(--ease-standard), box-shadow var(--motion-160) var(--ease-standard);
-}
-.owner-theme-btn:hover,
-.owner-theme-btn[aria-expanded="true"] {
-    border-color: var(--accent-color);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-color) 24%, transparent);
-}
-.owner-theme-btn .owner-theme-swatch { width: 1.6rem; height: 1.15rem; border-radius: var(--radius-32); }
-.owner-theme-menu {
-    position: absolute;
-    inset-inline-end: 0;
-    top: calc(100% + .45rem);
-    z-index: var(--z-dropdown);
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-40);
-    width: 14rem;
-    padding: var(--space-50);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-dropdown);
-}
-.owner-theme-menu .owner-theme-option { min-height: 2.7rem; padding: var(--space-35) var(--space-30); gap: var(--space-25); border-radius: var(--radius-70); font-size: var(--font-60); }
-.owner-theme-menu .owner-theme-swatch { height: .7rem; }
-.owner-theme-option {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-35);
-    min-height: 3.4rem;
-    padding: var(--space-45) var(--space-40);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-90);
-    color: var(--text-main);
-    background: var(--bg-input, var(--bg-card));
-    font-size: var(--font-68);
-    font-weight: var(--weight-800);
-    transition: border-color var(--motion-160) var(--ease-standard), box-shadow var(--motion-160) var(--ease-standard), transform var(--motion-160) var(--ease-standard);
-}
-.owner-theme-option:hover {
-    transform: translateY(-1px);
-    border-color: color-mix(in srgb, var(--accent-color) 45%, var(--border-color));
-}
-.owner-theme-option.active {
-    border-color: var(--accent-color);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-color) 28%, transparent);
-}
-.owner-theme-swatch {
-    display: block;
-    width: 100%;
-    height: .95rem;
-    border-radius: var(--radius-35);
-    background-image: linear-gradient(90deg, var(--preview-accent, var(--owner-swatch-fallback-accent)), var(--preview-card, var(--preview-card-dark)));
-}
-
-.owner-theme-swatch.theme-preview-dark { --preview-accent:var(--theme-accent-dark); --preview-card:var(--preview-card-dark); }
-.owner-theme-swatch.theme-preview-light { --preview-accent:var(--theme-accent-light); --preview-card:var(--preview-card-light); }
-.owner-theme-swatch.theme-preview-emerald { --preview-accent:var(--theme-accent-emerald); --preview-card:var(--preview-card-emerald); }
-.owner-theme-swatch.theme-preview-ocean { --preview-accent:var(--theme-accent-ocean); --preview-card:var(--preview-card-ocean); }
-.owner-theme-swatch.theme-preview-sand { --preview-accent:var(--theme-accent-amber); --preview-card:var(--preview-card-sand); }
-.owner-theme-swatch.theme-preview-turquoise { --preview-accent:var(--theme-accent-turquoise); --preview-card:var(--preview-card-turquoise); }
-
 /* Manager notification bell */
 .manager-notifications-control {
     position: relative;
@@ -5981,7 +5861,6 @@ body.owner-mode .owner-theme-control {
         main#printableArea.max-w-4xl { max-width: 72rem; }
         body > nav.max-w-4xl, nav[aria-label="التنقل الرئيسي"].max-w-4xl { max-width: 72rem; }
     }
-    main#printableArea { padding-bottom: var(--space-600); }
     /* Index: even grid, quiet cards, one status dot */
     .report-index-group { gap: var(--space-70); }
     .report-index-group-head { padding-bottom: var(--space-40); border-bottom: 1px solid var(--border-color); }
@@ -6099,7 +5978,7 @@ body.owner-mode .owner-theme-control {
 @media screen and (max-width: 639.98px) {
     /* Bigger base size: every rem-based text, padding and control scales with it */
     html { font-size: 106.25%; }
-    main#printableArea { padding-inline: var(--space-100); padding-bottom: var(--space-600); row-gap: var(--space-100); }
+    main#printableArea { padding-inline: var(--space-100); row-gap: var(--space-100); }
     /* Chips and section jumps wrap on two lines instead of cutting the text */
     .report-section-jump { white-space: normal; text-overflow: clip; overflow: visible; line-height: var(--leading-140); padding-block: var(--space-55); flex: 1 1 100%; text-align: center; }
     .report-view-copy b, .report-view-copy small { white-space: normal; text-overflow: clip; }
@@ -6143,8 +6022,8 @@ body.owner-mode .owner-theme-control {
     /* The doorman used to sit on the rail's bottom edge, over the footer and the last card. On
        desktop the rail now carries a named entry point and the floating figure stays off the page. */
     body:not(.owner-mode) .assistant-fab { display: none; }
-    body nav[aria-label="التنقل الرئيسي"] .rail-assistant-btn { display: flex; }
     body main#printableArea { padding-bottom: var(--space-300); }
+    body nav[aria-label="التنقل الرئيسي"] .rail-assistant-btn { display: flex; }
 }
 /* Draggable avatar: user-placed position wins over the default corner */
 .assistant-fab.is-dragged { inset-inline-start: auto; right: auto; touch-action: none; }
@@ -6199,6 +6078,13 @@ body.owner-mode .owner-theme-control {
 @media screen and (max-width: 639.98px) {
     .report-block-body .sheet-wrap:not(:has(> .sheet-kpi)) { max-height: 22rem; overflow-y: auto; overscroll-behavior: contain; }
     .report-block-body .sheet-wrap tbody td:first-child { white-space: nowrap; }
+}
+
+/* Phones: a report sheet scrolls with the page, never inside its own 22rem box — a nested scroll hid
+   months from the manager. Labels reserve two lines so every value in a card row sits on the same line. */
+@media screen and (max-width: 767.98px) {
+    #tab-reports .report-block-body .sheet-wrap:not(:has(> .sheet-kpi)) { max-height: none; overflow-y: visible; overscroll-behavior: auto; }
+    #tab-reports .sheet-cards td::before { min-height: 3.1em; }
 }
 
 /* Expenses list: same compact pattern as collections */
@@ -6390,6 +6276,8 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .apt-tile--paid { border-color: var(--state-success-line); background: var(--state-success-soft); }
 .apt-tile--paid .apt-tile-badge { color: var(--state-success); border-color: var(--state-success-line); }
 .apt-tile--paid .apt-tile-amount { color: var(--state-success); }
+.apt-tile--nodue { border-color: var(--border-color); background: var(--surface-raised); }
+.apt-tile--nodue .apt-tile-badge { color: var(--text-muted); border-color: var(--border-color); }
 .apt-tile--suspended { opacity: var(--opacity-65); border-style: dashed; }
 .apt-tile--suspended .apt-tile-badge { color: var(--text-muted); border-color: var(--border-color); }
 
@@ -6442,6 +6330,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .sheet-status--overdue span { color: var(--state-danger); border-color: var(--state-danger-line); background: var(--state-danger-soft); }
 .sheet-status--partial span { color: var(--state-warning); border-color: var(--state-warning-line); background: var(--state-warning-soft); }
 .sheet-status--paid span { color: var(--state-success); border-color: var(--state-success-line); background: var(--state-success-soft); }
+.sheet-status--nodue span { color: var(--text-muted); border-color: var(--border-color); background: var(--surface-raised); }
 .sheet-status--due span { color: var(--state-info); border-color: var(--state-info-line); background: var(--state-info-soft); }
 .sheet-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-40); }
 .sheet-figure { display: flex; flex-direction: column; gap: var(--space-10); padding: var(--space-50); border: 1px solid var(--border-color); border-radius: var(--radius-75); background: color-mix(in srgb, var(--bg-input) 70%, transparent); min-width: 0; }
@@ -6506,6 +6395,67 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td:first-child::before { display: none; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td.sheet-empty { grid-column: 1 / -1; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards tfoot tr { border-color: var(--accent-color); }
+}
+
+/* Phones up to 480px: the owner summary becomes one card per owner with the three money figures
+   labelled, so a long amount never breaks across two lines or collides with its neighbour's header.
+   Screen only — the export sheet and the printed page keep the real table. */
+@media screen and (max-width: 480px) {
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards { overflow-x: visible; border: 0; background: transparent; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards table,
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards tbody,
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards tfoot { display: block; width: 100%; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards thead { display: none; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-30) var(--space-40); padding: var(--space-50); margin-bottom: var(--space-40); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 40%, transparent); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards td { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-none); border: 0; font-size: var(--font-72); white-space: normal; min-width: 0; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards td::before { content: attr(data-label); color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-500); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards td:first-child { grid-column: 1 / -1; font-size: var(--font-80); font-weight: var(--weight-700); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards td:first-child::before { display: none; }
+    /* The shared sheet grid draws a border on every cell; a card carries its own frame instead. */
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-wrap.owner-summary-cards > .sheet-table:not(.sheet-kpi) td { border: 0; background: transparent; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards td.sheet-empty { grid-column: 1 / -1; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards tfoot tr { border-color: var(--accent-color); }
+}
+
+/* Narrow laptops: a report sheet with 5+ columns keeps the same phone card layout instead of hiding a
+   horizontal scroll, so no column is ever cut off on a 1024–1149 screen. The export sheet keeps the real table. */
+@media screen and (min-width: 768px) and (max-width: 1149.98px) {
+    #tab-reports .sheet-cards { overflow-x: visible; border: 0; background: transparent; }
+    #tab-reports .sheet-cards table, #tab-reports .sheet-cards tbody, #tab-reports .sheet-cards tfoot { display: block; width: 100%; }
+    #tab-reports .sheet-cards thead { display: none; }
+    #tab-reports .sheet-cards tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-30) var(--space-40); padding: var(--space-50); margin-bottom: var(--space-40); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 40%, transparent); }
+    #tab-reports .sheet-cards td { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-none); border: 0; font-size: var(--font-72); white-space: normal; min-width: 0; }
+    #tab-reports .sheet-cards td::before { content: attr(data-label); color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-500); }
+    #tab-reports .sheet-cards td:first-child { grid-column: 1 / -1; font-size: var(--font-80); font-weight: var(--weight-700); }
+    #tab-reports .sheet-cards td:first-child::before { display: none; }
+    #tab-reports .sheet-cards td.sheet-empty { grid-column: 1 / -1; }
+    #tab-reports .sheet-cards tfoot tr { border-color: var(--accent-color); }
+}
+
+/* Reports up to 1365: headers wrap and cell padding tightens so the sheet fits its column with room to spare.
+   Screen only — the printed sheet and its A4 page keep the original table. */
+@media screen and (min-width: 768px) and (max-width: 1399.98px) {
+    #tab-reports .sheet-cards thead th { white-space: normal; }
+    #tab-reports .sheet-cards th, #tab-reports .sheet-cards td { padding: var(--space-55) var(--space-40); }
+}
+
+/* Narrow laptops: the totals strip becomes a wrapping grid of tiles (label above the value) instead of a
+   two-row table that has to hide a horizontal scroll. Screen only — the printed sheet keeps the real table. */
+/* Above the grid: the totals strip may still be wider than its column when the values grow, so its
+   labels and values wrap instead of forcing a hidden scroll. */
+@media screen and (min-width: 768px) {
+    #tab-reports .report-stats .sheet-kpi thead th,
+    #tab-reports .report-stats .sheet-kpi tbody td { white-space: normal; }
+}
+
+@media screen and (min-width: 768px) and (max-width: 1279.98px) {
+    #tab-reports .report-stats .sheet-wrap { overflow-x: visible; border: 0; background: transparent; }
+    #tab-reports .report-stats .sheet-kpi { display: block; width: 100%; }
+    #tab-reports .report-stats .sheet-kpi thead { display: none; }
+    #tab-reports .report-stats .sheet-kpi tbody { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: var(--space-50); width: 100%; }
+    #tab-reports .report-stats .sheet-kpi tbody tr { display: contents; }
+    #tab-reports .report-stats .sheet-kpi td.report-stat { display: flex; flex-direction: column; gap: var(--space-30); padding: var(--space-65) var(--space-50); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 40%, transparent); font-size: var(--font-90); white-space: normal; text-align: center; }
+    #tab-reports .report-stats .sheet-kpi td.report-stat::before { content: attr(data-label); color: var(--text-muted); font-size: var(--font-65); font-weight: var(--weight-600); }
 }
 
 /* Phones: an open report panel is full of figures, so the doorman launcher steps aside until the manager returns to the report index. */
@@ -6944,4 +6894,391 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
         padding-bottom: var(--space-none) !important;
         border-bottom: 0 !important;
     }
+}
+
+/* ===== Owner portal (بوابة المالك) =====
+   A statement, not a dashboard: one sheet of paper carrying the month, then
+   three ledger cards. One palette — ink, paper, a single blue for the action,
+   amber for what is owed, green for what is paid — and one 8px rhythm behind
+   every gap, so nothing sits at an arbitrary distance. Depth comes from two
+   shadows only: the sheet sits above the cards, the cards above the page.
+   Every interactive row answers hover, focus and open the same way, and every
+   fold animates with the same curve. */
+#ownerPortal {
+    /* 8px rhythm: every gap and padding below is a multiple of --ow-1 */
+    --ow-1: .5rem;
+    --ow-2: 1rem;
+    --ow-3: 1.5rem;
+    --ow-4: 2rem;
+    --ow-5: 2.5rem;
+    --ow-gap: var(--ow-3);
+    --ow-line: var(--c-line);
+    --ow-line-strong: var(--c-line-strong);
+    --ow-hair: color-mix(in srgb, var(--c-line) 78%, transparent);
+    --ow-wash: color-mix(in srgb, var(--c-text) 4%, transparent);
+    --ow-tint: color-mix(in srgb, var(--c-accent) 7%, transparent);
+    --ow-tint-2: color-mix(in srgb, var(--c-accent) 15%, transparent);
+    /* The card corner: one tight corner at the top-start edge, so a card reads
+       as a sheet of paper laid on the page rather than a rounded box. */
+    --ow-r: 1.35rem;
+    --ow-r-notch: .5rem;
+    --ow-r-in: .8rem;
+    --ow-shadow: var(--c-shadow-1);
+    --ow-shadow-lift: var(--c-shadow-2);
+    --ow-fs-micro: .74rem;
+    --ow-fs-label: .78rem;
+    --ow-fs-body: .9rem;
+    --ow-fs-name: 1.05rem;
+}
+#ownerPortal > * + * { margin-top: var(--ow-gap); }
+
+.ow-muted { color: var(--text-muted); font-size: var(--ow-fs-label); line-height: var(--leading-160); margin: var(--space-none); }
+.ow-money { color: var(--state-success); font-variant-numeric: tabular-nums; }
+.ow-owed { color: var(--c-due-ink); font-variant-numeric: tabular-nums; }
+.ow-empty { padding: var(--ow-3) var(--space-none); margin: var(--space-none); font-size: var(--ow-fs-body); }
+
+/* ---- page head: the greeting, then where this account sits ---- */
+.ow-head { display: flex; flex-direction: column; gap: var(--ow-1); padding-bottom: var(--ow-2); border-bottom: 1px solid var(--ow-hair); }
+.ow-head-main { display: flex; flex-direction: column; gap: var(--space-35); min-width: 0; }
+.ow-greeting { font-size: var(--font-150); font-weight: var(--weight-900); line-height: var(--leading-120); margin: var(--space-none); }
+.ow-where { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ow-1); margin: var(--space-none); font-size: var(--ow-fs-label); font-weight: var(--weight-600); color: var(--text-muted); }
+.ow-where-chip { display: inline-flex; align-items: center; gap: var(--space-35); padding: var(--space-15) var(--space-55); border: 1px solid var(--ow-hair); border-radius: var(--radius-pill); background: var(--ow-wash); font-weight: var(--weight-800); color: var(--text-main); }
+.ow-where-chip i { font-size: var(--font-68); color: var(--c-accent-ink); }
+.ow-where-building { font-weight: var(--weight-700); }
+.ow-where-sep { color: var(--text-muted); font-weight: var(--weight-600); }
+.ow-readonly { display: inline-flex; align-items: center; gap: var(--space-40); align-self: flex-start; margin: var(--space-none); padding: var(--space-30) var(--space-60); border: 1px solid var(--ow-hair); border-radius: var(--radius-pill); font-size: var(--ow-fs-micro); font-weight: var(--weight-700); color: var(--text-muted); }
+.ow-readonly i { font-size: var(--font-70); opacity: var(--opacity-75); }
+
+/* ---- notifications strip: a single quiet row, its list behind it ---- */
+.ow-strip { position: relative; display: grid; gap: var(--ow-1); padding: var(--ow-2) var(--space-none); border-bottom: 1px solid var(--ow-hair); }
+.ow-strip-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ow-1) var(--ow-2); min-height: 2.75rem; }
+.ow-strip-title { margin: var(--space-none); font-size: var(--ow-fs-name); font-weight: var(--weight-900); }
+.ow-strip-count { display: inline-flex; align-items: center; gap: var(--space-40); min-height: 2.75rem; padding: var(--space-none) var(--space-70); border: 1px solid var(--ow-hair); border-radius: var(--radius-pill); font-size: var(--font-80); font-weight: var(--weight-700); color: var(--text-muted); background: transparent; transition: border-color var(--motion-200), background-color var(--motion-200), color var(--motion-200); }
+.ow-strip-count::before { content: ""; width: .42rem; height: .42rem; border-radius: var(--radius-circle); background: currentColor; opacity: var(--opacity-55); flex: none; }
+.ow-strip-count:hover { border-color: var(--ow-line-strong); background: var(--ow-wash); }
+.ow-strip-count.has-unread { color: var(--c-accent-ink); border-color: color-mix(in srgb, var(--c-accent) 45%, transparent); background: var(--ow-tint); }
+.ow-strip-count.has-unread::before { opacity: var(--opacity-100); }
+.ow-strip-note { display: none; font-size: var(--ow-fs-micro); color: var(--text-muted); margin-inline-start: auto; }
+.ow-switch { margin-inline-start: auto; position: relative; width: 3rem; height: 1.75rem; flex: none; border-radius: var(--radius-pill); background: var(--c-line); transition: background var(--motion-200); }
+.ow-switch span { position: absolute; top: .22rem; inset-inline-start: .22rem; width: 1.31rem; height: 1.31rem; border-radius: var(--radius-circle); background: var(--bg-card); box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: inset-inline-start var(--motion-200); }
+.ow-switch[aria-checked="true"] { background: var(--accent-color); }
+.ow-switch[aria-checked="true"] span { inset-inline-start: calc(100% - 1.53rem); background: #fff; }
+.ow-switch:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+/* The phone tap-target floor (button:not(.tab-btn) { min-height: 44px }) is right for a button and
+   wrong for a switch: it stretched the 3rem x 1.75rem pill into a 51x44 blue circle. The switch keeps
+   its own height and gets its 44px target from the row instead. */
+.ow-strip .ow-switch { width: 3rem; height: 1.75rem; min-height: 1.75rem; }
+.ow-strip-note + .ow-switch { margin-inline-start: var(--ow-2); }
+.ow-install { display: inline-flex; align-items: center; gap: var(--space-35); }
+.ow-chip { min-height: 2.75rem; padding: var(--space-none) var(--space-60); font-size: var(--ow-fs-micro); font-weight: var(--weight-700); color: var(--text-muted); text-decoration: underline; text-underline-offset: .3em; }
+.ow-chip-x { min-width: 2.75rem; min-height: 2.75rem; color: var(--text-muted); font-size: var(--font-120); }
+.ow-install-steps { flex-basis: 100%; font-size: var(--ow-fs-micro); color: var(--text-muted); line-height: var(--leading-160); justify-content: space-between; }
+
+/* ---- the notification list ---- */
+.ow-scrim, .ow-sheet-close { display: none; }
+.ow-sheet.is-closed { display: none; }
+.ow-panel.is-closed { display: none; }
+.ow-sheet-head { display: flex; align-items: center; gap: var(--ow-2); justify-content: space-between; padding-bottom: var(--ow-2); border-bottom: 1px solid var(--ow-hair); }
+.ow-sheet-title { font-weight: var(--weight-900); font-size: var(--ow-fs-name); margin: var(--space-none); margin-inline-end: auto; }
+.ow-sheet-body { display: grid; gap: var(--space-none); }
+.ow-notif { padding: var(--ow-2) var(--space-none); border-top: 1px dashed var(--ow-hair); display: grid; gap: var(--ow-1); }
+.ow-notif:first-child { border-top: 0; }
+.ow-notif.owner-notification-read { opacity: var(--opacity-75); }
+.ow-notif-head, .ow-notif-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--ow-2); }
+.ow-notif-title { font-weight: var(--weight-800); font-size: var(--ow-fs-body); margin: var(--space-none); }
+.ow-notif-body { font-size: var(--ow-fs-label); line-height: var(--leading-170); white-space: pre-line; margin: var(--space-none); }
+/* the notification actions are tap targets before they are text: keep them
+   clear of the 44px floor even when the row is tight */
+#ownerPortal .owner-notice-btn { min-height: 2.875rem; }
+.ow-new { display: inline-flex; align-items: center; gap: var(--space-30); font-size: var(--ow-fs-micro); font-weight: var(--weight-800); color: var(--c-accent-ink); }
+.ow-new::before { content: ""; width: .4rem; height: .4rem; border-radius: var(--radius-circle); background: currentColor; }
+@media (max-width: 1023.98px) {
+    .ow-sheet { position: fixed; inset-inline: 0; bottom: 0; z-index: var(--z-floating); max-height: 78vh; overflow-y: auto; padding: var(--ow-3) var(--ow-3) calc(var(--ow-3) + env(safe-area-inset-bottom, 0px)); background: var(--bg-card); border-radius: var(--ow-r) var(--ow-r) var(--radius-none) var(--radius-none); box-shadow: 0 -18px 50px rgba(0,0,0,.35); animation: ow-rise var(--motion-260) both; }
+    .ow-sheet::before { content: ""; display: block; width: 2.5rem; height: 4px; margin: var(--space-none) auto var(--ow-2); border-radius: var(--radius-16); background: var(--c-line); }
+    .ow-strip.is-open .ow-scrim { display: block; position: fixed; inset: 0; z-index: var(--z-dropdown); background: var(--c-overlay); }
+    .ow-sheet-close { display: inline-flex; align-items: center; min-height: 2.75rem; padding: var(--space-none) var(--ow-2); font-weight: var(--weight-700); font-size: var(--ow-fs-label); color: var(--text-muted); }
+}
+/* Phones: the strip wraps, so the notifications switch used to end up alone on a
+   second line with its caption hidden. Below 561 the row is two lines instead:
+   the title and the unread count, then the switch with its own caption beside it. */
+@media (max-width: 560px) {
+    /* Owner strip reads as a card on a phone: it had no border, no padding and no surface, so the
+       switch, its caption and the install chip looked scattered instead of belonging to one card. */
+    body.owner-mode .ow-strip { border: 1px solid var(--ow-hair); border-radius: var(--ow-r); padding: var(--ow-2); background: var(--bg-card); }
+    body.owner-mode .ow-strip-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--ow-2); row-gap: var(--space-40); }
+    body.owner-mode .ow-strip-title { grid-column: 1; grid-row: 1; }
+    body.owner-mode .ow-strip-count { grid-column: 2; grid-row: 1; justify-self: end; }
+    body.owner-mode .ow-strip-note { grid-column: 1; grid-row: 2; display: inline; margin-inline-start: var(--space-none); }
+    body.owner-mode .ow-switch { grid-column: 2; grid-row: 2; justify-self: end; margin-inline-start: var(--space-none); }
+    body.owner-mode .ow-install, body.owner-mode .ow-install-steps { grid-column: 1 / -1; justify-content: space-between; }
+    body.owner-mode .ow-chip { flex: 1 1 auto; text-align: start; padding-inline-start: var(--space-none); }
+}
+@media (min-width: 720px) { .ow-strip-note { display: inline; } }
+@media (min-width: 1024px) {
+    .ow-sheet { position: absolute; inset-inline-start: 0; top: 100%; width: min(30rem, 100%); max-height: 24rem; overflow-y: auto; z-index: var(--z-dropdown); background: var(--bg-card); border: 1px solid var(--ow-hair); border-radius: var(--ow-r) var(--ow-r-notch) var(--ow-r) var(--ow-r); box-shadow: var(--ow-shadow-lift); padding: var(--ow-2) var(--ow-3); animation: ow-rise var(--motion-260) both; }
+}
+
+/* ---- the month sheet: the one element allowed to sit above the page ---- */
+.ow-month {
+    position: relative;
+    display: grid;
+    gap: var(--ow-3);
+    min-width: 0;
+    padding: var(--ow-3);
+    background: var(--bg-card);
+    border: 1px solid var(--ow-hair);
+    border-radius: var(--ow-r) var(--ow-r-notch) var(--ow-r) var(--ow-r);
+    box-shadow: var(--ow-shadow-lift);
+    /* the sheen is a decoration, never a reason for the page to scroll sideways */
+    overflow: hidden;
+}
+/* the amber rule marks the sheet's corner the way a statement is flagged */
+.ow-month::before { content: ""; position: absolute; top: 0; inset-inline-start: var(--ow-3); width: 3.25rem; height: 3px; border-radius: var(--radius-none) var(--radius-none) var(--radius-30) var(--radius-30); background: var(--c-accent); }
+/* one soft sheen for depth; it never carries meaning */
+.ow-month::after { content: ""; position: absolute; top: -12rem; inset-inline-end: -6rem; width: 24rem; height: 24rem; border-radius: var(--radius-circle); background: radial-gradient(circle, var(--ow-tint-2), transparent 68%); opacity: var(--opacity-60); pointer-events: none; }
+.ow-month > * { position: relative; z-index: var(--z-raised); }
+.ow-month-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ow-1) var(--ow-2); flex-wrap: wrap; padding-bottom: var(--ow-2); border-bottom: 1px dashed var(--ow-hair); }
+.ow-month-title { margin: var(--space-none); font-size: var(--ow-fs-label); font-weight: var(--weight-700); color: var(--text-muted); line-height: var(--leading-140); }
+.ow-month-title b { display: inline-block; margin-inline-start: var(--space-25); font-size: var(--font-102); font-weight: var(--weight-900); color: var(--text-main); }
+/* the state reads as a stamp, not as loose text */
+.ow-state { display: inline-flex; align-items: center; gap: var(--space-40); padding: var(--space-30) var(--space-65); border: 1px solid transparent; border-radius: var(--radius-pill); font-size: var(--ow-fs-micro); font-weight: var(--weight-800); line-height: var(--leading-150); white-space: nowrap; }
+.ow-state-dot { width: .42rem; height: .42rem; border-radius: var(--radius-circle); background: currentColor; flex: none; }
+.ow-state.is-due { color: var(--c-due-ink); background: var(--c-due-soft); border-color: var(--c-due-line); }
+.ow-state.is-paid { color: var(--c-money-ink); background: var(--c-money-soft); border-color: var(--c-money-line); }
+/* The paid-month-plus-arrears line is long: it wraps instead of widening the card. */
+.ow-state.is-nodue { color: var(--text-muted); background: var(--surface-raised); border-color: var(--border-color); }
+.ow-state.is-arrears { color: var(--c-due-ink); background: var(--c-due-soft); border-color: var(--c-due-line); white-space: normal; text-align: start; }
+.ow-ring-wrap { display: grid; justify-items: center; gap: var(--ow-1); }
+.ow-ring { position: relative; width: min(12rem, 58vw); aspect-ratio: 1; }
+.ow-ring svg { width: 100%; height: 100%; display: block; }
+.ow-ring circle { fill: none; }
+.ow-ring-ticks { stroke: var(--ow-hair); stroke-width: 3; stroke-dasharray: 1.4 9.05; opacity: var(--opacity-40); }
+.ow-ring-track { stroke: var(--bg-input); stroke-width: 14; }
+.ow-ring-fill { stroke: url(#owRingFill); stroke-width: 14; stroke-linecap: round; }
+.ow-ring-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: var(--space-none); padding: var(--space-none) var(--space-120); }
+.ow-ring-label { font-size: var(--ow-fs-micro); font-weight: var(--weight-700); color: var(--text-muted); line-height: var(--leading-140); text-wrap: balance; }
+.ow-ring-number { font-size: clamp(2.2rem, 10.5vw, 3.1rem); font-weight: var(--weight-900); line-height: var(--leading-120); color: var(--c-due-ink); font-variant-numeric: tabular-nums; }
+.ow-ring-number.is-clear { color: var(--c-money-ink); font-size: clamp(1.8rem, 8.5vw, 2.6rem); }
+.ow-ring-unit { font-size: var(--ow-fs-label); font-weight: var(--weight-700); color: var(--text-muted); }
+.ow-ring-caption { margin: var(--space-none); font-size: var(--ow-fs-micro); font-weight: var(--weight-700); color: var(--text-muted); text-align: center; }
+/* three figures on one ledger line: a rule above each, the number carrying the weight */
+.ow-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ow-2); margin: var(--space-none); }
+.ow-figures > div { min-width: 0; border-top: 2px solid var(--c-text); padding-top: var(--ow-1); }
+.ow-figures dt { font-size: var(--ow-fs-micro); font-weight: var(--weight-700); color: var(--text-muted); line-height: var(--leading-135); min-height: 2.4em; }
+.ow-figures dd { margin: var(--space-25) var(--space-none) var(--space-none); font-size: var(--font-112); font-weight: var(--weight-900); line-height: var(--leading-120); font-variant-numeric: tabular-nums; }
+.ow-figures dd small { font-size: var(--font-70); font-weight: var(--weight-600); color: var(--text-muted); }
+.ow-figures .ow-figure-note { font-size: var(--font-68); font-weight: var(--weight-600); color: var(--text-muted); line-height: var(--leading-140); margin-top: var(--space-15); }
+.ow-cta { display: grid; gap: var(--ow-1); justify-items: start; }
+.ow-cta .ow-muted { text-align: start; }
+
+/* ---- buttons ---- */
+.ow-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-50); min-height: 2.75rem; max-width: 100%; padding: var(--space-none) var(--space-110); font-weight: var(--weight-800); font-size: var(--ow-fs-body); border-radius: var(--ow-r-in) var(--radius-30) var(--ow-r-in) var(--ow-r-in); text-decoration: none; color: var(--text-main); transition: transform var(--motion-160), box-shadow var(--motion-200), background-color var(--motion-200), border-color var(--motion-200); }
+.ow-btn:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.ow-btn-main { min-height: 3.25rem; padding: var(--space-none) var(--space-150); font-size: var(--font-100); font-weight: var(--weight-900); background: var(--accent-color); color: #fff; box-shadow: 0 10px 22px -14px color-mix(in srgb, var(--accent-color) 80%, transparent); }
+.ow-btn-main:hover { transform: translateY(-1px); box-shadow: 0 16px 28px -14px color-mix(in srgb, var(--accent-color) 85%, transparent); }
+.ow-btn-main:active { transform: translateY(0); box-shadow: 0 8px 18px -14px color-mix(in srgb, var(--accent-color) 80%, transparent); }
+.ow-btn-quiet { border: 1px solid var(--ow-hair); background: transparent; }
+.ow-btn-quiet:hover { background: var(--ow-wash); border-color: var(--ow-line-strong); }
+.ow-btn-wa { border: 1px solid var(--state-success-line); background: var(--state-success-soft); color: var(--state-success); }
+.ow-btn-wa:hover { border-color: var(--state-success); }
+
+/* ---- folds inside the sheet (كيف أدفع؟ / الشهور المتأخرة) ---- */
+.ow-fold { border-top: 1px dashed var(--ow-hair); }
+.ow-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: var(--space-60); min-height: 3rem; padding: var(--ow-1) var(--space-none); font-weight: var(--weight-800); font-size: var(--ow-fs-body); border-radius: var(--ow-r-in); transition: color var(--motion-200); }
+.ow-fold > summary:hover { color: var(--c-accent-ink); }
+.ow-fold > summary:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.ow-fold > summary::-webkit-details-marker { display: none; }
+.ow-fold-ic { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; flex: none; border-radius: var(--radius-50) var(--radius-16) var(--radius-50) var(--radius-50); background: var(--ow-tint); color: var(--c-accent-ink); font-size: var(--font-70); }
+.ow-fold-title { margin-inline-end: auto; }
+.ow-fold-note { font-size: var(--ow-fs-micro); font-weight: var(--weight-800); color: var(--c-due-ink); }
+.ow-fold-chev, .ow-sec-chev { position: relative; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; flex: none; border: 1px solid var(--ow-hair); border-radius: var(--radius-circle); color: var(--text-muted); transition: transform var(--motion-260), background-color var(--motion-200), border-color var(--motion-200), color var(--motion-200); }
+.ow-fold-chev::after, .ow-sec-chev::after { content: ""; width: .42rem; height: .42rem; border-inline-end: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translate(-1px, -1px); }
+.ow-fold[open] > summary .ow-fold-chev, .ow-sec-btn[aria-expanded="true"] .ow-sec-chev { transform: rotate(180deg); background: var(--ow-tint-2); border-color: transparent; color: var(--c-accent-ink); }
+.ow-fold-body { display: grid; gap: var(--ow-2); padding: var(--ow-1) var(--space-none) var(--ow-3); }
+.ow-line { display: flex; justify-content: space-between; align-items: baseline; gap: var(--ow-2); font-size: var(--ow-fs-body); padding: var(--ow-1) var(--space-none); border-bottom: 1px dashed var(--ow-hair); }
+.ow-line:last-child { border-bottom: 0; }
+.ow-pm-grid { display: grid; gap: var(--ow-2); }
+.ow-pm { padding: var(--ow-2); border: 1px solid var(--ow-hair); border-inline-start: 3px solid var(--c-accent); border-radius: var(--ow-r-in); background: var(--ow-wash); min-width: 0; }
+.ow-pm-name { font-weight: var(--weight-800); font-size: var(--ow-fs-body); margin: var(--space-none) var(--space-none) var(--space-35); }
+.ow-pm-line { font-size: var(--ow-fs-label); color: var(--text-muted); overflow-wrap: anywhere; line-height: var(--leading-170); margin: var(--space-none); }
+@media (min-width: 420px) { .ow-pm-grid { grid-template-columns: 1fr 1fr; } }
+
+/* ---- the ledger: three cards, one behaviour ---- */
+.ow-layout { display: grid; gap: var(--ow-3); align-items: start; }
+.ow-sec { min-width: 0; padding: var(--space-none) var(--ow-3); background: var(--bg-card); border: 1px solid var(--ow-hair); border-radius: var(--ow-r) var(--ow-r-notch) var(--ow-r) var(--ow-r); box-shadow: var(--ow-shadow); transition: border-color var(--motion-200), box-shadow var(--motion-200); }
+.ow-sec:hover { border-color: var(--ow-line-strong); box-shadow: var(--ow-shadow-lift); }
+.ow-sec.is-open { border-color: color-mix(in srgb, var(--c-accent) 40%, var(--c-line)); box-shadow: var(--ow-shadow-lift); }
+.ow-sec-title { margin: var(--space-none); }
+.ow-sec-btn { width: 100%; display: flex; align-items: center; gap: var(--ow-2); min-height: 4.5rem; padding: var(--ow-2) var(--space-none); text-align: start; border-radius: var(--ow-r-in); }
+.ow-sec-btn:focus-visible { outline: 2px solid var(--c-focus); outline-offset: -2px; }
+.ow-sec-ic { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; flex: none; border-radius: var(--ow-r-in) var(--radius-30) var(--ow-r-in) var(--ow-r-in); background: var(--ow-tint); color: var(--c-accent-ink); font-size: var(--font-95); transition: background-color var(--motion-200), transform var(--motion-200); }
+.ow-sec-btn:hover .ow-sec-ic { background: var(--ow-tint-2); transform: translateY(-1px); }
+.ow-sec-text { display: grid; gap: var(--space-20); flex: 1; min-width: 0; }
+.ow-sec-name { font-size: var(--ow-fs-name); font-weight: var(--weight-900); white-space: nowrap; }
+.ow-sec-sum { font-size: var(--ow-fs-label); font-weight: var(--weight-600); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* one line each keeps the three folded cards the same height; the full line is
+   in the panel the card opens. */
+.ow-sec-text { align-content: center; }
+.ow-sum-sep::before { content: ""; display: inline-block; width: 1px; height: .85em; margin-inline: .55em; background: currentColor; opacity: var(--opacity-55); vertical-align: -.1em; }
+.ow-panel { padding: var(--ow-2) var(--space-none) var(--ow-3); border-top: 1px dashed var(--ow-hair); }
+
+/* the receipts keep their timeline: a rule with a tick per receipt */
+.ow-sec-receipts .ow-panel { position: relative; padding-inline-start: var(--ow-4); }
+.ow-sec-receipts .ow-panel::before { content: ""; position: absolute; inset-block: var(--ow-2); inset-inline-start: calc(var(--ow-1) + .25rem); width: 2px; background: var(--ow-hair); }
+.ow-rcpt { position: relative; border-top: 1px dashed var(--ow-hair); }
+.ow-rcpt:first-child { border-top: 0; }
+.ow-rcpt::before { content: ""; position: absolute; inset-inline-start: -1.6rem; top: 1.3rem; width: .85rem; height: .85rem; border-radius: var(--radius-circle); background: var(--c-money); border: 3px solid var(--bg-card); box-shadow: 0 0 0 1.5px var(--c-money); }
+.ow-rcpt > summary { list-style: none; cursor: pointer; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ow-2); padding: var(--ow-2) var(--space-none); min-height: 3.25rem; border-radius: var(--ow-r-in); transition: color var(--motion-200); }
+.ow-rcpt > summary:hover strong { color: var(--c-accent-ink); }
+.ow-rcpt > summary:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.ow-rcpt > summary::-webkit-details-marker { display: none; }
+.ow-rcpt-main { display: grid; gap: var(--space-20); min-width: 0; }
+.ow-rcpt-main strong { font-size: var(--ow-fs-body); transition: color var(--motion-200); }
+.ow-rcpt-amount { color: var(--c-money-ink); font-size: var(--font-112); font-weight: var(--weight-900); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ow-rcpt-body { display: grid; gap: var(--ow-2); padding: var(--space-none) var(--space-none) var(--ow-3); }
+.ow-facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ow-2); margin: var(--space-none); font-size: var(--ow-fs-label); }
+.ow-facts dt { color: var(--text-muted); font-weight: var(--weight-600); }
+.ow-facts dd { margin: var(--space-15) var(--space-none) var(--space-none); font-weight: var(--weight-800); overflow-wrap: anywhere; }
+.ow-allocs { border-top: 1px dashed var(--ow-hair); }
+.ow-allocs-title { padding-top: var(--ow-1); font-weight: var(--weight-800); }
+.ow-alloc { display: flex; align-items: center; justify-content: space-between; gap: var(--ow-2); padding: var(--space-60) var(--space-none); font-size: var(--ow-fs-label); border-top: 1px dashed var(--ow-hair); }
+.ow-alloc:first-of-type { border-top: 0; }
+.ow-alloc-what { display: grid; min-width: 0; gap: var(--space-15); }
+.ow-more > summary { cursor: pointer; list-style: none; min-height: 2.75rem; display: flex; align-items: center; font-weight: var(--weight-800); font-size: var(--ow-fs-label); color: var(--accent-color); text-decoration: underline; text-underline-offset: .3em; }
+.ow-more > summary::-webkit-details-marker { display: none; }
+.ow-more > summary:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+
+/* notices: a dated entry, one rule each */
+.ow-note { padding: var(--ow-2) var(--space-none); border-bottom: 1px dashed var(--ow-hair); }
+.ow-note:last-child { border-bottom: 0; }
+.ow-note p { margin: var(--space-none); font-size: var(--ow-fs-body); line-height: var(--leading-175); white-space: pre-line; }
+.ow-note time { display: block; margin-top: var(--ow-1); font-size: var(--ow-fs-micro); font-variant-numeric: tabular-nums; }
+
+/* manager: one identity row, then the two ways to reach him */
+.ow-manager { display: grid; gap: var(--ow-2); padding-top: var(--ow-1); }
+.ow-manager-who { display: flex; align-items: center; gap: var(--ow-2); min-width: 0; }
+.ow-manager-initial { display: grid; place-items: center; width: 3rem; height: 3rem; flex: none; font-weight: var(--weight-900); font-size: var(--font-120); color: var(--c-accent-ink); background: var(--ow-tint); border: 1px solid var(--ow-hair); border-radius: var(--ow-r-in) var(--radius-30) var(--ow-r-in) var(--ow-r-in); }
+.ow-manager-name { margin: var(--space-none); font-weight: var(--weight-900); font-size: var(--ow-fs-body); overflow-wrap: anywhere; }
+.ow-manager-actions { display: flex; flex-wrap: wrap; gap: var(--ow-1); }
+.ow-foot { color: var(--text-muted); font-size: var(--ow-fs-micro); line-height: var(--leading-170); text-align: start; max-width: 38rem; margin: var(--space-none); }
+
+/* ---- the doorman on the owner portal ---- */
+/* On a phone the statement card reaches both edges, so a floating figure always
+   lands on it somewhere. Below 561 he leaves the floating layer and stands at the
+   foot of the page under the footer: no card can sit under him at any scroll, and
+   the cards keep the full width instead of giving up a lane for him. */
+@media (max-width: 560px) {
+    /* Standing in the page flow he is a flex item, so his old floating layer would still
+       put him above the fixed header. He drops to the lowest raised layer: under the
+       header, the dropdowns and the sheets, and still clickable everywhere else. */
+    body.owner-mode .assistant-fab { position: static; inset: auto; align-self: flex-start; width: 2.4rem; height: 3rem; margin-inline-start: var(--space-400); margin-block: var(--space-100) var(--space-none); transform: none; z-index: var(--z-raised); }
+    body.owner-mode .assistant-fab.is-compact { transform: scale(.9); }
+    body.owner-mode .assistant-fab-avatar { width: 2.4rem; height: 3rem; }
+    /* The figure no longer floats over the portal, so the space that was kept clear for him goes. */
+    body.owner-mode #ownerPortal { padding-bottom: var(--space-400); }
+    /* Standing at the foot of the page, he must not vanish while the page scrolls down to him. */
+    body.owner-mode .assistant-fab.is-hidden { opacity: var(--opacity-100); visibility: visible; transform: none; pointer-events: auto; }
+}
+/* Tablets keep the app's own lane: the portal stops before the doorman's column
+   instead of running under him, so he never rests on a card at any scroll. */
+@media screen and (min-width: 561px) and (max-width: 1023.98px) {
+    body.owner-mode main#printableArea { padding-inline-start: var(--space-600); }
+}
+
+/* ---- one motion for every fold ---- */
+@keyframes ow-rise {
+    from { opacity: var(--opacity-0); transform: translateY(-.35rem); }
+    to { opacity: var(--opacity-100); transform: none; }
+}
+.ow-panel:not(.is-closed), .ow-fold-body, .ow-rcpt-body { animation: ow-rise var(--motion-260) both; }
+@media (prefers-reduced-motion: reduce) {
+    .ow-panel:not(.is-closed), .ow-fold-body, .ow-rcpt-body, .ow-sheet, .ow-btn, .ow-sec, .ow-sec-ic, .ow-fold-chev, .ow-sec-chev { animation: none !important; transition: none; }
+    .ow-btn-main:hover { transform: none; }
+}
+
+/* ---- tablet: the sheet turns into ring + figures side by side, ledger in two ---- */
+@media (min-width: 720px) {
+    #ownerPortal { --ow-gap: var(--ow-4); }
+    .ow-head { flex-direction: row; align-items: flex-end; justify-content: space-between; }
+    .ow-greeting { font-size: clamp(1.8rem, 2.2vw, 1.8rem); }
+    .ow-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* the sheet leads the page and spans the ledger's full width */
+    .ow-month { grid-column: 1 / -1; grid-row: 1; grid-template-columns: 12.5rem minmax(0, 1fr); column-gap: var(--ow-4); align-items: start; }
+    .ow-month-head { grid-column: 1 / -1; }
+    .ow-sec-receipts { grid-column: 1; grid-row: 2; }
+    .ow-sec-notices { grid-column: 2; grid-row: 2; }
+    .ow-sec-manager { grid-column: 1 / -1; grid-row: 3; }
+    .ow-ring-wrap { grid-column: 1; grid-row: 2 / span 2; align-self: center; padding: var(--ow-2) var(--space-none); border-radius: var(--ow-r); background: var(--ow-tint); }
+    .ow-ring { width: 11.5rem; }
+    .ow-ring-number { font-size: clamp(2rem, 2.2vw, 2rem); }
+    .ow-ring-number.is-clear { font-size: clamp(1.8rem, 1.8vw, 2rem); }
+    .ow-figures { grid-column: 2; grid-row: 2; }
+    .ow-cta { grid-column: 2; grid-row: 3; }
+    .ow-month .ow-fold { grid-column: 1 / -1; }
+    /* Without a report button (no manager phone on file) the ring column used to
+       leave a dead band under the figures. The ring becomes a tall side panel
+       beside the figures and the two folds, so the sheet ends where its content
+       ends and the space is used instead of left empty. */
+    .ow-month:not(:has(.ow-cta)) .ow-ring-wrap { grid-column: 1; grid-row: 2 / span 3; align-self: stretch; align-content: center; }
+    .ow-month:not(:has(.ow-cta)) .ow-figures { grid-column: 2; grid-row: 2; align-self: start; }
+    .ow-month:not(:has(.ow-cta)) > .ow-fold { grid-column: 2; }
+    .ow-month:not(:has(.ow-cta)) > .ow-fold.ow-pay { grid-row: 3; }
+    .ow-month:not(:has(.ow-cta)) > .ow-fold:not(.ow-pay) { grid-row: 4; }
+    .ow-pay .ow-pm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ow-sec-btn { min-height: 4.75rem; }
+}
+
+/* ---- desktop: a wide statement over three equal ledger cards ---- */
+@media (min-width: 1024px) {
+    /* the page opens on the statement: the head and the notification row stay
+       tight so the month sheet starts high on the first screen */
+    #ownerPortal { --ow-gap: var(--ow-4); }
+    .ow-head { padding-bottom: var(--ow-1); }
+    .ow-strip { padding: var(--ow-1) var(--space-none); }
+    .ow-greeting { font-size: clamp(2.05rem, 2.2vw, 2.05rem); }
+    .ow-layout { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--ow-3); row-gap: var(--ow-3); }
+    /* RTL: column 1 is the reading start, so the receipts ledger opens on the right. */
+    .ow-sec-receipts { grid-column: 1; grid-row: 2; }
+    .ow-sec-notices { grid-column: 2; grid-row: 2; }
+    .ow-sec-manager { grid-column: 3; grid-row: 2; }
+    .ow-month { grid-template-columns: 13rem minmax(0, 1fr); column-gap: var(--ow-5); padding: var(--ow-4) var(--ow-5) var(--ow-3); }
+    .ow-ring-wrap { padding: var(--ow-1) var(--space-none); }
+    .ow-ring { width: 12rem; }
+    .ow-ring-number { font-size: clamp(2.3rem, 2.2vw, 2.3rem); }
+    .ow-ring-number.is-clear { font-size: clamp(1.9rem, 1.8vw, 1.9rem); }
+    .ow-figures { gap: var(--ow-3); padding-block: var(--ow-1); }
+    .ow-figures dd { font-size: var(--font-150); }
+    .ow-figures > div + div { border-inline-start: 1px dashed var(--ow-hair); padding-inline-start: var(--ow-3); }
+    .ow-cta { display: flex; align-items: center; gap: var(--ow-3); }
+    .ow-cta .ow-btn-main { min-width: 17rem; }
+    .ow-sec-name { font-size: var(--font-112); }
+    .ow-pay .ow-pm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ow-2); }
+}
+
+/* سطور تفاصيل كروت التقارير: الرقم وعملته في سطر واحد، وعلى الموبايل تخرج
+   التفاصيل تحت الكارت بعرض كامل بدل ما تتقطّع جوه خلية ضيقة. */
+.report-answer-detail-label-short { display: none; }
+.report-answer-detail-value { white-space: nowrap; }
+.report-stat-details { display: none; }
+@media (max-width: 639.98px) {
+    .sheet-kpi .report-answer-detail { display: none; }
+    .report-stat-details { display: block; margin: var(--space-60) var(--space-none) var(--space-none); padding: var(--space-none); list-style: none; }
+    .report-stat-details li { font-size: var(--font-70); line-height: var(--leading-135); color: var(--text-muted); font-weight: var(--weight-700); }
+    .report-stat-details li + li { margin-top: var(--space-30); }
+    .report-stat-details li b { color: var(--text-main); font-variant-numeric: tabular-nums; white-space: nowrap; }
+}
+
+/* الموبايل: كل كارت وكل طبقة مفتوحة كانت شايلة backdrop-filter لوحدها — يعنى blur على
+   الشاشة كلها ورا النافذة + blur على كل كارت تحتها، والكومبوزيتور بيوقّع فريمات وأنت
+   بتسكرول الإعدادات. الأسطح مصمتة أصلاً (--c-surface لون صريح، و--settings-surface ٩٤٪)،
+   فالتليفون بيرسمها مسطّحة زي ما هي بالظبط من غير ما الشكل يتغيّر. */
+@media screen and (max-width: 640px) {
+    [role="dialog"],
+    [role="alertdialog"],
+    #settingsModal,
+    #settingsModal .settings-hero-stats > div,
+    #settingsModal .settings-section-toolbar,
+    #settingsModal .settings-footer { backdrop-filter: none; -webkit-backdrop-filter: none; }
+    #settingsModal .settings-section-toolbar,
+    #settingsModal .settings-footer { background: var(--settings-surface); }
 }

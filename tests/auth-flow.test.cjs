@@ -131,6 +131,6 @@ test('owner portal uses the effective subscription rate for the current month', 
 
     assert.equal(requestedRate.item, resident);
     assert.equal(requestedRate.month, 'نوفمبر 2026');
-    assert.match(portal.innerHTML, /اشتراكك الشهري 125 ج\.م/);
-    assert.match(portal.innerHTML, /المتبقي لهذا الشهر[\s\S]*?100 ج\.م/);
+    assert.match(portal.innerHTML, /اشتراك الشهر[\s\S]{0,80}?125 <small>ج\.م<\/small>/);
+    assert.match(portal.innerHTML, /المطلوب سداده الآن[\s\S]{0,120}?>100<\/strong>/);
 });

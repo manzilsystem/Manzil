@@ -101,7 +101,7 @@ function renderSettingsWorkspaceSummary() {
         if (node) node.textContent = value;
     };
     setText('settingsSidebarBuilding', String(state.buildingName || '').trim() || 'عمارة بدون اسم');
-    setText('settingsSidebarManager', String(state.managerName || '').trim() || 'لم يُحدَّد المدير');
+    setText('settingsSidebarManager', (typeof storableManagerName === 'function' ? storableManagerName(state.managerName) : String(state.managerName || '').trim()) || 'لم يُحدَّد المدير');
     setText('settingsSidebarFloors', floors ? arabicCount(floors, FLOOR_FORMS) : '—');
     setText('settingsSidebarApartments', apartments ? arabicCount(apartments, APARTMENT_FORMS) : '—');
     setText('settingsOverviewFloors', floors || '—');
@@ -344,6 +344,20 @@ function renderSubscriptionReviewList() {
     if (card) card.setAttribute('data-needs-review', html ? 'true' : 'false');
 }
 
+/**
+ * نص بداية التأخير لازم يطابق الحساب الحقيقي: المحرك بيبدأ التأخير في اليوم
+ * (يوم الاستحقاق + السماح + 1) من نفس الشهر، ولو الشهر ملهوش اليوم ده التاريخ
+ * بيتدحرج لأول الشهر التالي. فـ«مطلع الشهر التالي» مش دقيق غير لما اليوم > 31.
+ * @param {number} overdueDay
+ * @returns {string}
+ */
+function subscriptionOverdueStartLabel(overdueDay) {
+    if (!overdueDay) return '—';
+    if (overdueDay <= 28) return `من يوم ${overdueDay} من الشهر`;
+    if (overdueDay > 31) return 'من مطلع الشهر التالي أو الذي بعده';
+    return `من يوم ${overdueDay} من الشهر (أو من مطلع الشهر التالي في الشهور الأقصر)`;
+}
+
 function renderSubscriptionRulePreview() {
     const preview = /** @type {HTMLElement | null} */ (document.getElementById('settingsSubscriptionRulePreview'));
     if (!preview) return;
@@ -377,13 +391,11 @@ function renderSubscriptionRulePreview() {
     setText('settingsRuleGraceValue', validGrace
         ? (graceDays === 0 ? 'لا توجد مهلة إضافية' : `${graceDays} يوم بعد الاستحقاق`)
         : '—');
-    setText('settingsRuleOverdueValue', overdueDay
-        ? (overdueDay > 30 ? 'مطلع الشهر التالي' : `من يوم ${overdueDay} من الشهر`)
-        : '—');
+    setText('settingsRuleOverdueValue', subscriptionOverdueStartLabel(overdueDay));
     const example = document.getElementById('settingsRuleExample');
     if (example) {
         example.textContent = validDue && validGrace
-            ? `مثال: اشتراك مستحق يوم ${dueDay} وفترة سماح ${graceDays} يوم يعني أن التأخير يُحتسب ${overdueDay > 30 ? 'من مطلع الشهر التالي' : `من يوم ${overdueDay} من الشهر`}.`
+            ? `مثال: اشتراك مستحق يوم ${dueDay} وفترة سماح ${graceDays} يوم يعني أن التأخير يُحتسب ${subscriptionOverdueStartLabel(overdueDay)}.`
             : 'سيظهر مثال محسوب عند إدخال المواعيد.';
     }
 }
@@ -506,7 +518,7 @@ function renderSettingsBuildingLive() {
         return `${formatted} ج.م`;
     };
     setText('settingsLiveBuildingName', value('settingsBuildingName') || String(state.buildingName || '').trim() || 'عمارة بدون اسم');
-    setText('settingsLiveManagerName', value('settingsManagerName') || String(state.managerName || '').trim() || 'لم يُحدَّد المدير');
+    setText('settingsLiveManagerName', value('settingsManagerName') || (typeof storableManagerName === 'function' ? storableManagerName(state.managerName) : String(state.managerName || '').trim()) || 'لم يُحدَّد المدير');
     setText('settingsLiveFloors', floors > 0 ? floors : '—');
     setText('settingsLiveApartments', total > 0 ? total : '—');
     setText('settingsLiveSubscription', money(value('settingsDefaultSub') || state.defaultSubscription));
@@ -618,7 +630,7 @@ function openSettingsModal() {
     renderAppVersionLine();
     const idVal = (id) => /** @type {HTMLInputElement | null} */ (document.getElementById(id));
     idVal('settingsBuildingName').value = state.buildingName||'';
-    idVal('settingsManagerName').value = state.managerName||'';
+    idVal('settingsManagerName').value = (typeof storableManagerName === 'function' ? storableManagerName(state.managerName) : String(state.managerName || '').trim());
     idVal('settingsManagerPhone').value = state.managerPhone||'';
     idVal('settingsDefaultSub').value = String(state.defaultSubscription||'');
     idVal('settingsStartingBalance').value = String(state.startingBalance ?? '');
@@ -887,7 +899,7 @@ async function saveSettings() {
     const buildingNameInput = /** @type {HTMLInputElement | null} */ (document.getElementById('settingsBuildingName'));
     if (buildingNameInput) state.buildingName = buildingNameInput.value.trim();
     const managerNameInput = /** @type {HTMLInputElement | null} */ (document.getElementById('settingsManagerName'));
-    if (managerNameInput) state.managerName = managerNameInput.value.trim();
+    if (managerNameInput) state.managerName = typeof storableManagerName === 'function' ? storableManagerName(managerNameInput.value) : managerNameInput.value.trim();
     if (managerPhoneInput) state.managerPhone = normalizeManagerPhone(managerPhone);
     state.defaultSubscription = defaultSubscription;
     state.startingBalance = startingBalance;

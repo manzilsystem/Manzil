@@ -31,8 +31,8 @@ test('payments appear once, in the receipts, with their month on the closed line
     await expect(page.locator('#ownerPaymentHistoryTitle')).toHaveCount(0);
     const receipts = page.locator('#ownerReceiptsTitle').locator('xpath=ancestor::section').locator('details', { has: page.locator('summary strong', { hasText: 'إيصال رقم' }) });
     await expect(receipts).toHaveCount(2);
-    await expect(receipts.nth(0)).toContainText('عن شهر 2026-10');
-    await expect(receipts.nth(1)).toContainText('عن شهر 2026-09');
+    await expect(receipts.nth(0)).toContainText('عن شهر ٢٠٢٦-١٠');
+    await expect(receipts.nth(1)).toContainText('عن شهر ٢٠٢٦-٠٩');
     await expect(receipts.nth(0)).toContainText('٣٠٠');
 });
 
@@ -44,5 +44,5 @@ test('a receipt that covers several months lists them on the closed line', async
     await renderOwner(page, split);
     const receipt = page.locator('#ownerReceiptsTitle').locator('xpath=ancestor::section').locator('details', { has: page.locator('summary strong', { hasText: 'إيصال رقم' }) });
     await expect(receipt).toHaveCount(1);
-    await expect(receipt).toContainText('عن شهور 2026-01، 2026-02، 2026-03 +1');
+    await expect(receipt).toContainText('عن شهور ٢٠٢٦-٠١، ٢٠٢٦-٠٢، ٢٠٢٦-٠٣ +١');
 });

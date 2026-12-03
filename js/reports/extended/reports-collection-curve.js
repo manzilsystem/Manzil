@@ -165,6 +165,14 @@ function buildCollectionCurveReport(fromMonth = '', toMonth = '', now = null) {
             return sum + toCents(getMonthlyDueAmountForMonth(resident, monthLabel));
         }, 0);
         if (dueCents <= 0) return;
+        // «المتبقي» بيتحسب لكل شقة على حدة زي كشوف الحساب وتقرير الفترة، مش على إجمالي الشهر:
+        // زيادة شقة على شهر معفي ما تقاصّش نقص شقة تانية، وإلا الرقم يختلف بين التقارير.
+        const monthOutstandingCents = residents.reduce((sum, resident) => {
+            if (typeof isResidentActiveInMonth === 'function' && !isResidentActiveInMonth(resident, key)) return sum;
+            const residentDueCents = toCents(getMonthlyDueAmountForMonth(resident, monthLabel));
+            const residentPaidCents = toCents(getMonthlyDuePaidAmount(resident.id, monthLabel));
+            return sum + Math.max(0, residentDueCents - residentPaidCents);
+        }, 0);
         // المنحنى يقيس تحصيل مستحق الشهر بنفس قاعدة كشف الحساب: موجب فقط
         // (عكس القيد لا ينقص المحصل)، ومدفوعات التسوية تُنسب لشهر تسويتها
         // مهما كان شهر تسجيلها، وتُوزع على المنحنى بتاريخها الفعلي.
@@ -216,7 +224,7 @@ function buildCollectionCurveReport(fromMonth = '', toMonth = '', now = null) {
             undatedCents,
             paidCents,
             paidPct: Math.min(100, Math.round((paidCents / dueCents) * 100)),
-            outstandingCents: Math.max(0, dueCents - paidCents)
+            outstandingCents: monthOutstandingCents
         });
     });
     const totals = rows.reduce((acc, row) => {
@@ -244,6 +252,9 @@ function buildCollectionCurveReport(fromMonth = '', toMonth = '', now = null) {
         averageCurve,
         avgEndPct,
         undatedCount,
+        // فرق بين «المتبقي» (لكل شقة) وبين (المستحق − المحصّل) الشهري: بيحصل لما شقة تدفع زيادة
+        // أو لما رصيد سابق مسدد يتحسب سدادًا لشهره. بنشرحه بس لما يظهر فعلاً.
+        outstandingDiffersFromNet: rows.some(row => row.outstandingCents !== Math.max(0, row.dueCents - row.paidCents)),
         totals
     };
 }
@@ -252,7 +263,7 @@ function collectionCurveStatItems(report) {
     const money = cents => fmtMoney(cents / 100);
     return [
         { label: 'إجمالي المستحق', text: money(report.totals.dueCents) },
-        { label: 'إجمالي المحصّل', text: money(report.totals.paidCents) },
+        { label: 'إجمالي المحصّل نقدًا', text: money(report.totals.paidCents) },
         { label: 'متوسط التحصيل بنهاية الشهر', text: fmtNum(report.avgEndPct) + '%', tone: 'sky' },
         { label: 'المتبقي', text: money(report.totals.outstandingCents) }
     ];
@@ -296,12 +307,15 @@ function renderCollectionCurveHtml(report) {
             numeric: [1, 2, 3, 4, 5, 6, 7], tableClass: 'statement-table',
             foot: totalsRow
         }),
+        report.outstandingDiffersFromNet
+            ? '<p class="owner-basis-line">«المتبقي» هنا بنفس قاعدة كشوف الحساب وتقرير الفترة: يُحسب لكل شقة على حدة، والرصيد السابق المسدد يُحسب سدادًا لشهره. عشان كده ممكن يزيد عن الفرق بين المستحق والمحصّل نقدًا.</p>'
+            : '',
         renderChartFoldContainer('collectionCurveChartContainer', 'التصور البياني - متوسط المنحنى التراكمي عبر أشهر الفترة', {
             hasData: hasChartData,
             empty: 'لا توجد أشهر محسوبة لعرض الرسم.',
             summary: hasChartData ? [
                 { label: 'متوسط التحصيل بنهاية الشهر', text: fmtNum(report.avgEndPct) + '%', tone: 'sky' },
-                { label: 'إجمالي المحصّل', cents: report.totals.paidCents }
+                { label: 'إجمالي المحصّل نقدًا', cents: report.totals.paidCents }
             ] : []
         }),
         renderReportNotes(notes)

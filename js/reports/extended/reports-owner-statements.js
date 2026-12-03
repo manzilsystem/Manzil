@@ -204,7 +204,7 @@ function buildOwnerStatementsReport(selection = {}) {
     if (!fromKey || !toKey || fromKey > toKey) return null;
     const mode = selection.group === 'apartment' ? 'apartment' : 'owner';
     const inRange = key => Boolean(key) && key >= fromKey && key <= toKey;
-    const blank = () => ({ dueCents: 0, adjustmentCents: 0, paidCents: 0, remainingCents: 0, openingCents: 0, collectedCents: 0 });
+    const blank = () => ({ dueCents: 0, adjustmentCents: 0, paidCents: 0, priorCents: 0, remainingCents: 0, openingCents: 0, collectedCents: 0 });
 
     const owners = groupOwnerStatementsResidents(residents, mode).map(group => {
         const totals = blank();
@@ -220,6 +220,7 @@ function buildOwnerStatementsReport(selection = {}) {
                 apartmentTotals.dueCents += row.dueCents;
                 apartmentTotals.adjustmentCents += row.adjustmentCents;
                 apartmentTotals.paidCents += row.paidCents;
+                apartmentTotals.priorCents += row.priorBalanceCents || 0;
                 apartmentTotals.remainingCents += row.remainingCents;
             });
             apartmentTotals.openingCents = earlier.reduce((sum, row) => sum + row.remainingCents, 0);
@@ -235,12 +236,13 @@ function buildOwnerStatementsReport(selection = {}) {
                     detail: [payment.method === 'غير محدد' ? '' : payment.method, payment.cashAccount, ownerStatementsCleanNote(payment.notes)].filter(Boolean).join(' · ')
                 });
             });
-            statement.adjustments.forEach(adjustment => {
+            [...statement.adjustments, ...(statement.priorBalanceSettlements || [])].forEach(adjustment => {
                 if (!inRange(adjustment.key)) return;
                 movements.push({
                     sortKey: adjustment.key + '|~',
                     month: adjustment.month, date: '', apartment: apartmentLabel,
                     type: adjustment.kindLabel, kind: 'adjustment', amountCents: adjustment.amountCents,
+                    priorCents: adjustment.kind === 'prior_balance' ? adjustment.amountCents : 0,
                     detail: adjustment.reason || ''
                 });
             });
@@ -281,13 +283,22 @@ function ownerStatementsPeriodLabel(report) {
     return from === to ? from : '\u2067' + from + ' – ' + to + '\u2069';
 }
 
+function ownerStatementsPaidSplit(totals) {
+    const prior = Number(totals.priorCents) || 0;
+    const cash = (Number(totals.paidCents) || 0) - prior;
+    // «المسدد» بقى كاش صافي، فالرصيد السابق ليه كارت لوحده ومش جزء من الرقم ده.
+    return prior > 0 ? 'نقدي · الرصيد السابق في كارت لوحده' : 'نقدي بالكامل';
+}
+
 function ownerStatementsStatItems(report) {
     const money = cents => fmtMoney(cents / 100);
     return [
         { label: 'عدد الملاك', text: fmtNum(report.totals.ownerCount), sub: fmtNum(report.totals.apartmentCount) + ' شقة' },
         { label: 'إجمالي المستحق', text: money(report.totals.dueCents) },
-        { label: 'إجمالي المدفوع', text: money(report.totals.paidCents), tone: 'emerald' },
-        { label: 'إجمالي المتبقي', text: money(report.totals.remainingCents), tone: report.totals.remainingCents ? 'rose' : 'emerald', sub: 'المستحق − المدفوع عن الفترة' }
+        ...(report.totals.adjustmentCents > 0 ? [{ label: 'إعفاء/تخفيض/تسوية', text: money(report.totals.adjustmentCents), tone: 'amber' }] : []),
+        ...(report.totals.priorCents > 0 ? [{ label: 'رصيد سابق محتسب', text: money(report.totals.priorCents), tone: 'amber' }] : []),
+        { label: 'إجمالي المسدد', text: money(report.totals.paidCents - (report.totals.priorCents || 0)), tone: 'emerald', sub: ownerStatementsPaidSplit(report.totals) },
+        { label: 'إجمالي المتبقي', text: money(report.totals.remainingCents), tone: report.totals.remainingCents ? 'rose' : 'emerald', sub: 'المستحق − الإعفاء − رصيد سابق − المدفوع نقدًا' }
     ];
 }
 
@@ -304,8 +315,9 @@ function ownerStatementsOwnerStatItems(owner) {
     return [
         { label: 'المستحق', text: money(totals.dueCents) },
         ...(totals.adjustmentCents > 0 ? [{ label: 'إعفاء/تخفيض/تسوية', text: money(totals.adjustmentCents), tone: 'amber' }] : []),
-        { label: 'المدفوع (اشتراكات)', text: money(totals.paidCents), tone: 'emerald' },
-        { label: 'المتبقي', text: money(totals.remainingCents), tone: totals.remainingCents ? 'rose' : 'emerald', sub: 'المستحق − المدفوع عن الفترة' },
+        ...(totals.priorCents > 0 ? [{ label: 'رصيد سابق محتسب', text: money(totals.priorCents), tone: 'amber' }] : []),
+        { label: 'المسدد', text: money(totals.paidCents - (totals.priorCents || 0)), tone: 'emerald', sub: ownerStatementsPaidSplit(totals) },
+        { label: 'المتبقي', text: money(totals.remainingCents), tone: totals.remainingCents ? 'rose' : 'emerald', sub: 'المستحق − الإعفاء − رصيد سابق − المدفوع نقدًا' },
         ...(totals.openingCents > 0 ? [{ label: 'متأخرات قبل الفترة', text: money(totals.openingCents), tone: 'rose' }] : []),
         { label: 'إجمالي ما دفعه', text: money(totals.collectedCents), sub: 'كل الأغراض: اشتراكات + تطوير' }
     ];
@@ -315,12 +327,18 @@ function ownerStatementsApartmentsText(owner) {
     return owner.apartments.map(apartment => 'شقة ' + apartment.apartmentNumber + (apartment.floor ? ' (الدور ' + apartment.floor + ')' : '')).join(' · ');
 }
 
-function ownerStatementsMonthRows(apartment) {
+/** عمود «رصيد سابق» يظهر بس لما الفترة فيها رصيد سابق، و«المدفوع» يفضل كاش صافي. */
+function ownerStatementsMonthHeaders(withPrior) {
+    return ['الشهر', 'المستحق', 'إعفاء/تخفيض', ...(withPrior ? ['رصيد سابق'] : []), 'المدفوع', 'المتبقي', 'الحالة'];
+}
+
+function ownerStatementsMonthRows(apartment, withPrior = false) {
     const money = cents => fmtMoney(cents / 100);
     return apartment.months.map(row => [
         esc(displayMonth(row.month)), money(row.dueCents),
         row.adjustmentCents ? '<span class="sheet-amber">' + money(row.adjustmentCents) + '</span>' : '—',
-        '<span class="sheet-positive">' + money(row.paidCents) + '</span>',
+        ...(withPrior ? [row.priorBalanceCents ? '<span class="sheet-amber">' + money(row.priorBalanceCents) + '</span>' : '—'] : []),
+        '<span class="sheet-positive">' + money(row.paidCents - (row.priorBalanceCents || 0)) + '</span>',
         row.remainingCents ? '<span class="sheet-negative">' + money(row.remainingCents) + '</span>' : money(0),
         esc(row.status.label)
     ]);
@@ -343,23 +361,32 @@ function ownerStatementsMovementRows(owner) {
 function renderOwnerStatementPage(owner, report) {
     const money = cents => fmtMoney(cents / 100);
     const multi = owner.apartments.length > 1;
+    const withPrior = (report.totals.priorCents || 0) > 0;
     const monthBlocks = owner.apartments.map(apartment => renderSheetBlock(
         multi ? 'شقة ' + apartment.apartmentNumber + ' · المستحق شهرًا بشهر' : 'المستحق شهرًا بشهر',
-        ['الشهر', 'المستحق', 'إعفاء/تخفيض', 'المدفوع', 'المتبقي', 'الحالة'],
-        ownerStatementsMonthRows(apartment),
+        ownerStatementsMonthHeaders(withPrior),
+        ownerStatementsMonthRows(apartment, withPrior),
         {
-            empty: 'لا توجد أشهر في الفترة.', numeric: [1, 2, 3, 4], tableClass: 'statement-table',
+            empty: 'لا توجد أشهر في الفترة.', numeric: [1, 2, 3, 4, 5], tableClass: 'statement-table',
             foot: ['الإجمالي', money(apartment.totals.dueCents),
                 apartment.totals.adjustmentCents ? '<span class="sheet-amber">' + money(apartment.totals.adjustmentCents) + '</span>' : '—',
-                '<span class="sheet-positive">' + money(apartment.totals.paidCents) + '</span>',
+                ...(withPrior ? ['<span class="sheet-amber">' + money(apartment.totals.priorCents || 0) + '</span>'] : []),
+                '<span class="sheet-positive">' + money(apartment.totals.paidCents - (apartment.totals.priorCents || 0)) + '</span>',
                 apartment.totals.remainingCents ? '<span class="sheet-negative">' + money(apartment.totals.remainingCents) + '</span>' : money(0), '']
         }
     )).join('');
     const collected = owner.movements.filter(item => item.kind === 'payment').reduce((sum, item) => sum + item.amountCents, 0);
+    // الرصيد السابق بيقفل المستحق من غير كاش، فبيتكتب سطر لوحده بدل ما يتدس في التحصيلات.
+    const priorSettledCents = owner.movements
+        .filter(item => item.kind === 'adjustment' && item.priorCents)
+        .reduce((sum, item) => sum + item.priorCents, 0);
     const movementsBlock = renderSheetBlock('كل الحركات المالية', ['الشهر', 'التاريخ', 'النوع', 'البيان', 'المبلغ'], ownerStatementsMovementRows(owner), {
         empty: 'لا توجد حركات في الفترة.', numeric: [4], tableClass: 'statement-table',
-        foot: ['الإجمالي', '', fmtNum(owner.movements.length) + ' حركة', 'تحصيلات', '<span class="sheet-positive">' + money(collected) + '</span>']
+        foot: ['الإجمالي', '', fmtNum(owner.movements.length) + ' حركة', 'تحصيلات نقدية', '<span class="sheet-positive">' + money(collected) + '</span>']
     });
+    const priorNote = priorSettledCents > 0
+        ? '<p class="owner-statement-flag">رصيد سابق محتسب في الفترة: ' + money(priorSettledCents) + ' — بيقفل المستحق من غير كاش، ومش داخل في التحصيلات.</p>'
+        : '';
     const flags = [
         owner.mergedByName ? '<p class="owner-statement-flag">جُمعت شقق هذا المالك لأن الاسم ورقم الموبايل متطابقان.</p>' : '',
         owner.apartments.some(apartment => !apartment.isActive) ? '<p class="owner-statement-flag">إحدى الشقق غير نشطة في آخر الفترة.</p>' : ''
@@ -370,7 +397,7 @@ function renderOwnerStatementPage(owner, report) {
             'الفترة: ' + esc(ownerStatementsPeriodLabel(report))
         ]) +
         renderOwnerKpis(ownerStatementsOwnerStatItems(owner)) +
-        monthBlocks + movementsBlock + flags + '</section>';
+        monthBlocks + movementsBlock + priorNote + flags + '</section>';
 }
 
 function renderOwnerStatementsHtml(report) {
@@ -381,8 +408,8 @@ function renderOwnerStatementsHtml(report) {
         '<span class="sheet-positive">' + money(owner.totals.paidCents) + '</span>',
         owner.totals.remainingCents ? '<span class="sheet-negative">' + money(owner.totals.remainingCents) + '</span>' : money(0)
     ]);
-    const summary = renderSheetBlock('ملخص الملاك', ['المالك', 'المستحق', 'المدفوع', 'المتبقي'], summaryRows, {
-        empty: 'لا يوجد ملاك.', numeric: [1, 2, 3], tableClass: 'statement-table',
+    const summary = renderSheetBlock('ملخص الملاك', ['المالك', 'المستحق', 'المسدد', 'المتبقي'], summaryRows, {
+        empty: 'لا يوجد ملاك.', numeric: [1, 2, 3], tableClass: 'statement-table', wrapClass: 'owner-summary-cards',
         foot: [fmtNum(report.totals.ownerCount) + ' مالك', money(report.totals.dueCents),
             '<span class="sheet-positive">' + money(report.totals.paidCents) + '</span>',
             report.totals.remainingCents ? '<span class="sheet-negative">' + money(report.totals.remainingCents) + '</span>' : money(0)]
@@ -446,7 +473,7 @@ function ownerStatementsFileSlug(report) {
     return 'manzil_owner_statements_' + report.fromKey.slice(0, 7) + '_' + report.toKey.slice(0, 7);
 }
 
-const OWNER_STATEMENTS_MONTH_HEADERS = ['الشهر', 'المستحق', 'إعفاء/تخفيض', 'المدفوع', 'المتبقي', 'الحالة'];
+const OWNER_STATEMENTS_MONTH_HEADERS = ['الشهر', 'المستحق', 'إعفاء/تخفيض', 'رصيد سابق', 'المدفوع', 'المتبقي', 'الحالة'];
 const OWNER_STATEMENTS_MOVEMENT_HEADERS = ['الشهر', 'التاريخ', 'النوع', 'الشقة', 'البيان', 'المبلغ'];
 
 function ownerStatementsCents(cents) { return (cents / 100).toFixed(2); }
@@ -458,13 +485,15 @@ function ownerStatementsCsvRows(report) {
         owner.apartments.forEach(apartment => {
             apartment.months.forEach(row => {
                 rows.push([owner.name, apartment.apartmentNumber, row.month, ownerStatementsCents(row.dueCents),
-                    ownerStatementsCents(row.adjustmentCents), ownerStatementsCents(row.paidCents),
+                    ownerStatementsCents(row.adjustmentCents), ownerStatementsCents(row.priorBalanceCents || 0),
+                    ownerStatementsCents(row.paidCents - (row.priorBalanceCents || 0)),
                     ownerStatementsCents(row.remainingCents), row.status.label]);
             });
         });
     });
     rows.push(['الإجمالي', '', '', ownerStatementsCents(report.totals.dueCents), ownerStatementsCents(report.totals.adjustmentCents),
-        ownerStatementsCents(report.totals.paidCents), ownerStatementsCents(report.totals.remainingCents), '']);
+        ownerStatementsCents(report.totals.priorCents || 0), ownerStatementsCents(report.totals.paidCents - (report.totals.priorCents || 0)),
+        ownerStatementsCents(report.totals.remainingCents), '']);
     return exportRows(rows);
 }
 
@@ -481,15 +510,17 @@ function ownerStatementsSheetName(owner, taken) {
 /** Excel: ورقة ملخص ثم ورقة لكل مالك (المستحق شهريًا ثم كل الحركات). */
 function ownerStatementsExcelSheets(report) {
     const taken = new Set(['ملخص الملاك']);
-    const summary = [['المالك', 'الشقق', 'المستحق', 'إعفاء/تخفيض', 'المدفوع', 'المتبقي', 'متأخرات قبل الفترة', 'إجمالي التحصيلات']];
+    const summary = [['المالك', 'الشقق', 'المستحق', 'إعفاء/تخفيض', 'رصيد سابق', 'المدفوع', 'المتبقي', 'متأخرات قبل الفترة', 'إجمالي التحصيلات']];
     report.owners.forEach(owner => {
         summary.push([owner.name, owner.apartments.map(apartment => apartment.apartmentNumber).join(' + '),
             ownerStatementsCents(owner.totals.dueCents), ownerStatementsCents(owner.totals.adjustmentCents),
-            ownerStatementsCents(owner.totals.paidCents), ownerStatementsCents(owner.totals.remainingCents),
+            ownerStatementsCents(owner.totals.priorCents || 0), ownerStatementsCents(owner.totals.paidCents - (owner.totals.priorCents || 0)),
+            ownerStatementsCents(owner.totals.remainingCents),
             ownerStatementsCents(owner.totals.openingCents), ownerStatementsCents(owner.totals.collectedCents)]);
     });
     summary.push(['الإجمالي', '', ownerStatementsCents(report.totals.dueCents), ownerStatementsCents(report.totals.adjustmentCents),
-        ownerStatementsCents(report.totals.paidCents), ownerStatementsCents(report.totals.remainingCents),
+        ownerStatementsCents(report.totals.priorCents || 0), ownerStatementsCents(report.totals.paidCents - (report.totals.priorCents || 0)),
+        ownerStatementsCents(report.totals.remainingCents),
         ownerStatementsCents(report.totals.openingCents), ownerStatementsCents(report.totals.collectedCents)]);
     const sheets = [{ name: 'ملخص الملاك', rows: summary }];
     report.owners.forEach(owner => {
@@ -497,12 +528,15 @@ function ownerStatementsExcelSheets(report) {
             ['الشقة', ...OWNER_STATEMENTS_MONTH_HEADERS]];
         owner.apartments.forEach(apartment => {
             apartment.months.forEach(row => rows.push([apartment.apartmentNumber, row.month, ownerStatementsCents(row.dueCents),
-                ownerStatementsCents(row.adjustmentCents), ownerStatementsCents(row.paidCents), ownerStatementsCents(row.remainingCents), row.status.label]));
+                ownerStatementsCents(row.adjustmentCents), ownerStatementsCents(row.priorBalanceCents || 0),
+                ownerStatementsCents(row.paidCents - (row.priorBalanceCents || 0)), ownerStatementsCents(row.remainingCents), row.status.label]));
         });
         rows.push(['الإجمالي', '', ownerStatementsCents(owner.totals.dueCents), ownerStatementsCents(owner.totals.adjustmentCents),
-            ownerStatementsCents(owner.totals.paidCents), ownerStatementsCents(owner.totals.remainingCents), '']);
+            ownerStatementsCents(owner.totals.priorCents || 0), ownerStatementsCents(owner.totals.paidCents - (owner.totals.priorCents || 0)),
+            ownerStatementsCents(owner.totals.remainingCents), '']);
         rows.push([], ['كل الحركات المالية'], OWNER_STATEMENTS_MOVEMENT_HEADERS);
-        owner.movements.forEach(movement => rows.push([movement.month, formatDate(movement.date) || '', movement.type,
+        // التاريخ الخام (ISO) بيدخل الإكسل كخلية تاريخ حقيقية، مش نص.
+        owner.movements.forEach(movement => rows.push([movement.month, movement.date || '', movement.type,
             movement.apartment, movement.detail, ownerStatementsCents(movement.amountCents)]));
         sheets.push({ name: ownerStatementsSheetName(owner, taken), rows });
     });

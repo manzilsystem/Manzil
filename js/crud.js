@@ -504,7 +504,10 @@ function buildResidentProfileHtml(resident) {
     const currentPaid = getMonthlyDuePaidAmount(resident.id, currentMonth);
     const currentOutstanding = getMonthOutstanding(resident, currentMonth);
     const isOverdue = currentOutstanding > 0 && isSubscriptionMonthOverdue(currentMonth);
-    const paymentStatus = currentOutstanding <= 0
+    const currentNoDue = typeof isMonthNoDue === 'function' && isMonthNoDue(resident, currentMonth);
+    const paymentStatus = currentNoDue
+        ? { label: 'لا مستحق', className: 'text-slate-300 bg-slate-500/10 border-slate-500/25' }
+        : currentOutstanding <= 0
         ? { label: 'مسدد بالكامل', className: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' }
         : isOverdue
             ? { label: 'متأخر عن السداد', className: 'text-rose-400 bg-rose-500/10 border-rose-500/20' }
@@ -601,9 +604,16 @@ function buildResidentProfileHtml(resident) {
             if (billingStart && `${key}-01` < billingStart) continue;
             const label = monthKeyToLabel(key);
             if (!label) continue;
-            const due = getSubscriptionAmountForMonth(resident, label);
+            // The due is the net due (after a waiver or discount), so a forgiven month never shows a remainder.
+            const grossDue = getSubscriptionAmountForMonth(resident, label);
+            const due = typeof getMonthlyDueAmountForMonth === 'function' ? getMonthlyDueAmountForMonth(resident, label) : grossDue;
+            // Three different things, three different notes: a waiver or discount, an agreed settlement, a prior balance.
+            const waived = typeof getAdjustmentAmountForMonth === 'function' ? getAdjustmentAmountForMonth(resident.id, label) : 0;
+            const settled = typeof getSettlementAdjustmentForMonth === 'function' && getSettlementAdjustmentForMonth(resident.id, label)
+                ? Math.max(0, Math.round((grossDue - due) * 100) / 100) : 0;
+            const prior = typeof getPriorBalanceAmountForMonth === 'function' ? getPriorBalanceAmountForMonth(resident.id, label) : 0;
             const paid = getMonthlyDuePaidAmount(resident.id, label);
-            rows.push({ label: displayMonth(label), due, paid, outstanding: Math.max(0, due - paid) });
+            rows.push({ label: displayMonth(label), due, waived, settled, prior, paid, outstanding: Math.max(0, due - paid), adjusted: !(typeof isMonthNoDue === 'function' ? isMonthNoDue(resident, label) : due <= 0 && paid <= 0) });
         }
         return rows.reverse();
     })();
@@ -611,10 +621,10 @@ function buildResidentProfileHtml(resident) {
         const settled = row.outstanding <= 0;
         return `<tr>
             <td>${esc(row.label)}</td>
-            <td class="num">${fmtNum(row.due)} ج.م</td>
-            <td class="num">${fmtNum(row.paid)} ج.م</td>
+            <td class="num">${fmtNum(row.due)} ج.م${row.waived > 0 ? `<br><small class="text-slate-500">بعد إعفاء/تخفيض ${fmtNum(row.waived)} ج.م</small>` : ''}${row.settled > 0 ? `<br><small class="text-slate-500">بعد تسوية متفق عليها ${fmtNum(row.settled)} ج.م</small>` : ''}</td>
+            <td class="num">${fmtNum(row.paid)} ج.م${row.prior > 0 ? `<br><small class="text-slate-500">منه تسوية رصيد سابق ${fmtNum(row.prior)} ج.م</small>` : ''}</td>
             <td>${settled
-                ? '<span class="apt-file-pill is-ok">مسدد</span>'
+                ? (row.due <= 0 && row.paid <= 0 && !row.adjusted ? '<span class="apt-file-pill">لا مستحق</span>' : '<span class="apt-file-pill is-ok">مسدد</span>')
                 : `<span class="apt-file-pill is-danger">متبقي ${fmtNum(row.outstanding)} ج.م</span>`}</td>
         </tr>`;
     }).join('');
@@ -854,28 +864,46 @@ function validatePriorBalanceInput(resident, monthKey, amount, excludeId = '') {
     return { ok: true, message: '', maxAmount };
 }
 
-/** A new subscription rate may not make a month cost less than its prior balance plus cash. */
+/**
+ * A new subscription rate may not make a month cost less than a settlement in it, or less than a
+ * prior balance plus cash. A discount or waiver larger than the rate counts as zero and is left alone.
+ */
 function getPriorBalanceRateConflict(resident, effectiveMonthKey, monthlyAmount) {
-    if (!isPriorBalanceEnabled() || !resident) return null;
+    if (!resident) return null;
     const effectiveDate = `${effectiveMonthKey}-01`;
     const rates = (Array.isArray(resident.subscriptionRates) ? resident.subscriptionRates : [])
         .filter(rate => rate.effectiveMonth !== effectiveDate)
         .concat([{ effectiveMonth: effectiveDate, monthlyAmount }])
         .sort((a, b) => a.effectiveMonth.localeCompare(b.effectiveMonth));
     const simulated = { ...resident, subscriptionRates: rates };
-    for (const adjustment of (Array.isArray(state.adjustments) ? state.adjustments : [])) {
-        if (adjustment.residentId !== resident.id || adjustment.kind !== 'prior_balance') continue;
+    const priorBalanceOn = isPriorBalanceEnabled();
+    const ordered = (Array.isArray(state.adjustments) ? state.adjustments : [])
+        .filter(adjustment => adjustment.residentId === resident.id)
+        .sort((a, b) => String(a.effectiveMonth || '').localeCompare(String(b.effectiveMonth || '')));
+    for (const adjustment of ordered) {
         const monthKey = String(adjustment.effectiveMonth).slice(0, 7);
         if (monthKey < effectiveMonthKey) continue;
         const label = adjustmentMonthKeyToLabel(monthKey);
-        const dueCents = Math.round(getMonthlyDueAmountForMonth(simulated, label) * 100);
-        const paidCents = Math.round((Number(adjustment.amount) + getMonthlyCashPaidAmount(resident.id, label)) * 100);
-        if (paidCents > dueCents) return { label, due: dueCents / 100 };
+        if (adjustment.kind === 'settlement') {
+            // A settled month's due IS the settlement, so compare with the plain rate instead,
+            // the same rule the backup check applies.
+            const rateCents = Math.round((Number(getSubscriptionAmountForMonth(simulated, label)) || 0) * 100);
+            if (Math.round(Number(adjustment.amount) * 100) > rateCents) {
+                return { kind: 'settlement', label, due: rateCents / 100, amount: Number(adjustment.amount) };
+            }
+        } else if (adjustment.kind === 'prior_balance' && priorBalanceOn) {
+            const dueCents = Math.round(getMonthlyDueAmountForMonth(simulated, label) * 100);
+            const paidCents = Math.round((Number(adjustment.amount) + getMonthlyCashPaidAmount(resident.id, label)) * 100);
+            if (paidCents > dueCents) return { kind: 'prior_balance', label, due: dueCents / 100, amount: Number(adjustment.amount) };
+        }
     }
     return null;
 }
 
 function priorBalanceRateConflictMessage(conflict) {
+    if (conflict.kind === 'settlement') {
+        return `لا يمكن تغيير الاشتراك: يوجد تسوية بمبلغ ${formatSubscriptionAmount(conflict.amount)} ج.م في ${conflict.label} وهي أكبر من الاشتراك الجديد (${formatSubscriptionAmount(conflict.due)} ج.م). عدّل أو احذف التسوية أولًا.`;
+    }
     return `التسوية أكبر من مستحق الشهر الجديد (${conflict.label}: ${formatSubscriptionAmount(conflict.due)} ج.م). عدّل أو احذف الرصيد السابق أولًا.`;
 }
 
@@ -1664,6 +1692,15 @@ async function saveResidentSuspend(event) {
     if (note.length > 500) { toast('الملاحظات أطول من 500 حرف.', 'error'); return; }
     const next = normalizeBillingStatus({ status: 'suspended', sinceMonth: `${since}-01`, reviewMonth: `${review}-01`, reason, note });
     if (!next) { toast('بيانات التعليق غير صحيحة.', 'error'); return; }
+    // A month that already carries a payment keeps it: say so before saving instead of letting the money
+    // drop out of the month's due without a word.
+    const paidMonths = typeof getSuspendedMonthsWithPayments === 'function'
+        ? getSuspendedMonthsWithPayments(resident, next)
+        : [];
+    if (paidMonths.length) {
+        const message = `فيه دفعة مسجّلة على ${paidMonths.join('، ')}. الدفعة هتفضل محسوبة على الشهر ده، والتعليق هيسري على المستحق الجاي. تحب تكمل؟`;
+        if (typeof confirm === 'function' && !confirm(message)) return;
+    }
     if (await applyResidentBillingStatusChange(resident.id, next)) {
         closeModal('residentSuspendModal');
         renderAll();
@@ -2770,6 +2807,18 @@ function validateIncomeWizardStep(step) {
         if (purpose !== 'subscription' && !value('incomeMonth')) {
             showIncomeFieldError('incomeMonth', 'اختر شهر تسجيل التحصيل.', 2); return false;
         }
+        // A refused amount (past numeric(12,2) or a third decimal) stops here with the inline note,
+        // not three steps later as a failed distribution.
+        if (typeof exceedsMoneyCeiling === 'function') {
+            const panel = document.getElementById('incomeWizardStep2');
+            const fields = panel ? Array.from(panel.querySelectorAll('input[data-number-field][step="0.01"]')) : [];
+            const refused = fields.find(field => /** @type {HTMLInputElement} */ (field).value !== '' && (exceedsMoneyCeiling(/** @type {HTMLInputElement} */ (field).value) || exceedsTwoDecimals(/** @type {HTMLInputElement} */ (field).value)));
+            if (refused) {
+                refreshNumberFieldValidity(/** @type {HTMLInputElement} */ (refused));
+                /** @type {HTMLInputElement} */ (refused).focus();
+                return false;
+            }
+        }
         if (!Number.isFinite(amount) || amount <= 0) { showIncomeFieldError('incomeAmount', 'أدخل المبلغ المدفوع (أكبر من صفر).', 2); return false; }
         const validation = validateIncomeExtraLines(getIncomeExtraLines());
         if (!validation.valid) { toast(validation.message, 'error'); return false; }
@@ -2880,7 +2929,7 @@ function previewIncomeAllocation() {
     if (!preview || !summary || !rows) return;
 
     const residentId = /** @type {any} */ (document.getElementById('incomeResident'))?.value || '';
-    const amount = Number(/** @type {any} */ (document.getElementById('incomeAmount'))?.value);
+    const amount = (typeof acceptedMoneyFieldAmount === 'function' ? acceptedMoneyFieldAmount('incomeAmount') : Number(/** @type {any} */ (document.getElementById('incomeAmount'))?.value));
     const selectedMonths = isSubscription ? getSelectedIncomeMonths() : [];
     const registrationMonth = /** @type {any} */ (monthSelect)?.value || '';
     const month = isSubscription ? (selectedMonths[0] || registrationMonth || getCurrentMonth()) : registrationMonth;
@@ -3065,7 +3114,7 @@ function previewIncomeAllocation() {
         ? `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>منها دفعة مقدمة</span><strong class="text-sky-300">${fmtNum(prepaidCents / 100)} ج.م</strong></div>`
         : '';
     summary.textContent = allocation.remainingCents > 0
-        ? `تم توزيع ${fmtNum(allocation.totalAllocated)} من ${fmtNum(amount)} ج.م. المتبقي ${fmtNum(allocation.remainingAmount)} ج.م أكبر من المستحق في الشهور المختارة والشهور الـ12 التالية؛ قلّل المبلغ أو أضف شهورًا.`
+        ? `تم توزيع ${fmtNum(allocation.totalAllocated)} من ${fmtNum(amount)} ج.م. المتبقي ${fmtNum(allocation.remainingAmount)} ج.م أكبر من المستحق في الشهور المختارة والشهور الـ١٢ التالية؛ قلّل المبلغ أو أضف شهورًا.`
         : `سيتم توزيع ${fmtNum(allocation.totalAllocated)} ج.م على ${fmtNum(allocation.allocations.length)} شهر${prepaidCents > 0 ? '، منها دفعة مقدمة' : ''}.`
             + (selectedMonthLate ? ' الدفعة تشمل شهورًا متأخرة.' : '')
             + (hasExtras ? ` إجمالي الدفعة ${fmtNum(collectedCents / 100)} ج.م.` : '');
@@ -3196,7 +3245,7 @@ async function submitIncomePayment(input, options = {}) {
     }
     if (isSubscription && getIncomeFutureMonthsAhead(allocation) > 12) {
         const ahead = getIncomeFutureMonthsAhead(allocation);
-        if (!confirm(`المبلغ ${fmtNum(amount)} ج.م يغطي حتى ${allocation.allocations[allocation.allocations.length - 1].month} (بعد ${ahead} شهرًا من الآن، أكثر من 12 شهرًا مقدمًا).\nهل أنت متأكد أنه ليس خطأ في المبلغ؟`)) {
+        if (!confirm(`المبلغ ${fmtNum(amount)} ج.م يغطي حتى ${allocation.allocations[allocation.allocations.length - 1].month} (بعد ${ahead} شهرًا من الآن، أكثر من ١٢ شهرًا مقدمًا).\nهل أنت متأكد أنه ليس خطأ في المبلغ؟`)) {
             showIncomeFieldError('incomeAmount', 'راجع المبلغ المدفوع.', 2);
             return;
         }
@@ -3551,7 +3600,7 @@ function previewExpense() {
     if (!preview || !summary || !details) return;
 
     const title = /** @type {any} */ (document.getElementById('expenseTitle'))?.value.trim() || '';
-    const amount = Number(/** @type {any} */ (document.getElementById('expenseAmount'))?.value);
+    const amount = (typeof acceptedMoneyFieldAmount === 'function' ? acceptedMoneyFieldAmount('expenseAmount') : Number(/** @type {any} */ (document.getElementById('expenseAmount'))?.value));
     const category = /** @type {any} */ (document.getElementById('expenseCategory'))?.value || '';
     const month = /** @type {any} */ (document.getElementById('expenseMonth'))?.value || '';
     const notes = /** @type {any} */ (document.getElementById('expenseNotes'))?.value.trim() || '';

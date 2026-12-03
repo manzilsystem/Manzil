@@ -496,7 +496,7 @@ function copyReportTone(target, item) {
     const computed = typeof window !== 'undefined' && typeof window.getComputedStyle === 'function'
         ? window.getComputedStyle(item)
         : null;
-    ['--report-tone', '--report-tone-soft', '--report-tone-line', '--report-glyph'].forEach(name => {
+    ['--report-tone', '--report-tone-soft', '--report-tone-line'].forEach(name => {
         const value = computed?.getPropertyValue?.(name)?.trim();
         if (value) target.style.setProperty(name, value);
         else target.style.removeProperty(name);
@@ -863,24 +863,68 @@ function isResidentActiveInMonth(resident, monthKey) {
     return startKey <= monthKey;
 }
 
+/**
+ * The month's billing row, read through the same definition as every other screen:
+ * «المستحق» = getMonthlyDueAmountForMonth (the subscription after a waiver or a discount, or the
+ * settlement amount when one exists) and «المتبقي» = that due minus what was paid.
+ *
+ * A suspended month is skipped, exactly like the other reports — unless a payment is already recorded
+ * on it. Then the month keeps its due (the rule in getMonthlyDueAmountForMonth) and it must appear here
+ * too, otherwise the statement and the period report show two different numbers for the same month.
+ *
+ * The adjustments stay visible line by line instead of one folded figure: waiver/discount, settlement,
+ * and money paid above the due (unallocated).
+ */
 function getMonthlyBillingTotals(month, residentFilter = '') {
     const monthKey = monthLabelToKey(month);
-    const totals = { grossExpectedCents: 0, adjustmentCents: 0, expectedCents: 0, outstandingCents: 0 };
+    const totals = {
+        grossExpectedCents: 0,
+        adjustmentCents: 0,
+        waiverDiscountCents: 0,
+        settlementCents: 0,
+        unallocatedCents: 0,
+        expectedCents: 0,
+        outstandingCents: 0,
+        priorBalanceCents: 0
+    };
     (state.residents || []).forEach(resident => {
         if (residentFilter && resident.id !== residentFilter) return;
-        if (!isResidentActiveInMonth(resident, monthKey)) return;
+        const active = isResidentActiveInMonth(resident, monthKey);
+        const subscriptionPaidCents = typeof getMonthlyDuePaidAmount === 'function'
+            ? toCents(getMonthlyDuePaidAmount(resident.id, month)) : 0;
+        const suspendedWithPayment = !active
+            && monthKey
+            && typeof isResidentSuspendedInMonth === 'function'
+            && isResidentSuspendedInMonth(resident, monthKey)
+            && subscriptionPaidCents > 0;
+        if (!active && !suspendedWithPayment) return;
         const grossCents = toCents(getSubscriptionAmountForMonth(resident, month));
-        totals.grossExpectedCents += grossCents;
         const settlement = typeof getSettlementAdjustmentForMonth === 'function'
             ? getSettlementAdjustmentForMonth(resident.id, month) : null;
-        if (settlement) {
-            totals.adjustmentCents += Math.max(0, grossCents - toCents(settlement.amount));
-        } else if (typeof getAdjustmentAmountForMonth === 'function') {
-            totals.adjustmentCents += toCents(getAdjustmentAmountForMonth(resident.id, month));
-        }
-        totals.outstandingCents += toCents(getMonthOutstanding(resident, month));
+        const waiverDiscountCents = settlement || typeof getAdjustmentAmountForMonth !== 'function'
+            ? 0
+            : toCents(getAdjustmentAmountForMonth(resident.id, month));
+        const settlementCents = settlement ? Math.max(0, grossCents - toCents(settlement.amount)) : 0;
+        // The one definition of the month's due, when the state layer is present; otherwise the same
+        // figure built here from the subscription and the adjustments.
+        const dueCents = typeof getMonthlyDueAmountForMonth === 'function'
+            ? toCents(getMonthlyDueAmountForMonth(resident, month))
+            : Math.max(0, grossCents - waiverDiscountCents - settlementCents);
+        // getMonthlyDuePaidAmount already counts a prior balance settled in the month; adding it again
+        // here would double the month's payment. Without the state layer the split stays at zero.
+        const paidCents = typeof getMonthlyDuePaidAmount === 'function' ? subscriptionPaidCents : 0;
+        totals.grossExpectedCents += grossCents;
+        totals.waiverDiscountCents += waiverDiscountCents;
+        totals.settlementCents += settlementCents;
+        totals.adjustmentCents += waiverDiscountCents + settlementCents;
+        totals.unallocatedCents += Math.max(0, paidCents - dueCents);
+        totals.expectedCents += dueCents;
+        totals.outstandingCents += typeof getMonthOutstanding === 'function'
+            ? toCents(getMonthOutstanding(resident, month))
+            : Math.max(0, dueCents - paidCents);
+        // Prior balance settled in this month: it closes the month's row, it is not cash collected for the month.
+        if (typeof getPriorBalanceAmountForMonth === 'function') totals.priorBalanceCents += toCents(getPriorBalanceAmountForMonth(resident.id, month));
     });
-    totals.expectedCents = Math.max(0, totals.grossExpectedCents - totals.adjustmentCents);
     return totals;
 }
 
@@ -919,10 +963,10 @@ function _buildLandlordReportModel(month, purposeFilter = '', cashAccountFilter 
     const negativePaymentCount = inc.filter(item => toCents(item.amount) < 0).length;
     const totalExpCents = exp.reduce((sum, e) => sum + toCents(e.amount), 0);
     const netCents = totalIncCents - totalExpCents;
-    const { expectedCents, outstandingCents, adjustmentCents } = showDues
+    const { expectedCents, outstandingCents, adjustmentCents, priorBalanceCents = 0 } = showDues
         ? getMonthlyBillingTotals(month, residentFilter)
-        : { expectedCents: 0, outstandingCents: 0, adjustmentCents: 0 };
-    const collectionRate = showDues && expectedCents > 0 ? Math.round((subscriptionIncCents / expectedCents) * 100) : null;
+        : { expectedCents: 0, outstandingCents: 0, adjustmentCents: 0, priorBalanceCents: 0 };
+    const collectionRate = showDues ? reportMonthCollection(month, residentFilter, expectedCents, subscriptionIncCents).rate : null;
     const advanceCents = showDues && expectedCents > 0 ? Math.max(0, subscriptionIncCents - expectedCents) : 0;
     const paymentMethodTotals = new Map();
     inc.forEach(payment => {
@@ -962,6 +1006,7 @@ function _buildLandlordReportModel(month, purposeFilter = '', cashAccountFilter 
         expectedCents,
         outstandingCents,
         adjustmentCents,
+        priorBalanceCents,
         collectionRate,
         advanceCents,
         expenseCategories: getExpenseCategoryTotals(exp),
@@ -973,10 +1018,13 @@ function _buildLandlordReportModel(month, purposeFilter = '', cashAccountFilter 
 function getLandlordSummaryItems(model) {
     if (model.showDues) {
         return [
-            { label: 'تحصيل', cents: model.totalIncCents, tone: 'emerald', detail: { label: 'منها اشتراكات وتسويات', cents: model.subscriptionIncCents } },
+            { label: 'تحصيل', cents: model.totalIncCents, tone: 'emerald', details: [
+                { label: 'منه نقدي للاشتراكات', cents: model.subscriptionIncCents },
+                ...(model.priorBalanceCents > 0 ? [{ label: 'منه رصيد سابق مسدد', cents: model.priorBalanceCents }] : [])
+            ] },
             { label: 'مصروف', cents: model.totalExpCents, tone: 'rose' },
             { label: 'صافي', cents: model.netCents, tone: model.netCents >= 0 ? 'emerald' : 'rose' },
-            { label: 'المستحق', cents: model.expectedCents },
+            { label: model.adjustmentCents > 0 ? 'صافي المستحق' : 'المستحق', cents: model.expectedCents },
             ...(model.adjustmentCents > 0
                 ? [{ label: 'إعفاء/تخفيض/تسوية', cents: model.adjustmentCents, tone: 'amber' }]
                 : []),
@@ -1035,7 +1083,7 @@ function renderSheetTable(headers, rows, options = {}) {
         : '';
     const tableClass = options.tableClass ? ' sheet-table ' + options.tableClass : ' sheet-table';
     return (caption ? '<p class="sheet-caption">' + esc(caption) + '</p>' : '') +
-        '<div class="sheet-wrap' + (headers.length >= 5 || options.cards ? ' sheet-cards' : '') + '"><table class="' + tableClass.trim() + '"><thead><tr>' + head +
+        '<div class="sheet-wrap' + (headers.length >= 5 || options.cards ? ' sheet-cards' : '') + (options.wrapClass ? ' ' + options.wrapClass : '') + '"><table class="' + tableClass.trim() + '"><thead><tr>' + head +
         '</tr></thead><tbody>' + body + '</tbody>' + footHtml + '</table></div>';
 }
 
@@ -1076,7 +1124,7 @@ function renderReportAnswer(items, more = []) {
     const tiles = list.map(item => '<div class="report-answer-item' + (item.tone ? ' tone-' + esc(item.tone) : '') + '">' +
         '<span class="report-answer-label">' + esc(item.label) + '</span>' +
         '<strong class="report-answer-value">' + valueOf(item) + '</strong>' +
-        (item.detail ? '<small class="report-answer-detail">' + esc(item.detail.label) + ' <b class="report-answer-detail-value">' + valueOf(item.detail) + '</b></small>' : '') +
+        renderStatDetailLines(item) +
         '</div>').join('');
     const line = extra.length
         ? '<p class="report-answer-more">' + extra.map(item => '<span>' + esc(item.label) + ' <b>' + valueOf(item) + '</b></span>').join('') + '</p>'
@@ -1187,18 +1235,55 @@ function renderChartFoldContainer(containerId, label, options = {}) {
         '<div class="report-chart-body">' + summaryHtml + visualHtml + '</div></details>';
 }
 
+// سطر صغير تحت الرقم يفكّ مكوّناته («منه نقدي» و«منه رصيد سابق») من غير ما يغيّر الرقم نفسه.
+function getStatDetailValue(detail) {
+    const value = detail.text !== undefined ? esc(detail.text) : fmtMoney(detail.cents / 100);
+    // الرقم وعملته ما يتفصلوش على سطرين لو الخلية ضيقة.
+    return value.replace(/ ج\.م/g, '\u00a0ج.م');
+}
+
+function renderStatDetailLines(item) {
+    const details = Array.isArray(item.details) ? item.details : (item.detail ? [item.detail] : []);
+    return details.filter(Boolean).map(detail => {
+        const short = detail.shortLabel && detail.shortLabel !== detail.label
+            ? '<span class="report-answer-detail-label-short">' + esc(detail.shortLabel) + '</span>'
+            : '';
+        return '<small class="report-answer-detail"><span class="report-answer-detail-label">' + esc(detail.label) + '</span>' + short +
+            ' <b class="report-answer-detail-value">' + getStatDetailValue(detail) + '</b></small>';
+    // سطر لكل تفصيلة: الجمع بدون فاصل كان بيلزقهم في سطر واحد على الشاشة العريضة.
+    }).join('<br>');
+}
+
+/** On a phone the KPI cell is too narrow for a label and an amount; the same lines print full width under the card. */
+function renderStatDetailList(items) {
+    const groups = items.map(item => ({
+        label: item.label,
+        details: (Array.isArray(item.details) ? item.details : (item.detail ? [item.detail] : [])).filter(Boolean)
+    })).filter(group => group.details.length);
+    if (!groups.length) return '';
+    // اسم الكارت بيتكتب في أول سطر بس؛ لو أكتر من كارت عنده تفاصيل، كل سطر بياخد اسمه.
+    const rows = groups.flatMap((group, index) => group.details.map((detail, detailIndex) => {
+        const prefix = groups.length > 1 || (index === 0 && detailIndex === 0) ? '<b>' + esc(group.label) + ':</b> ' : '';
+        return '<li>' + prefix + esc(detail.shortLabel || detail.label) +
+            ' <b>' + getStatDetailValue(detail) + '</b></li>';
+    }));
+    // نفس النص اللي جوه الكارت، فمخفي عن قارئ الشاشة عشان ما يتقراش مرتين.
+    return '<ul class="report-stat-details" aria-hidden="true">' + rows.join('') + '</ul>';
+}
+
 function renderReportStatTiles(items, compact = false) {
     const head = items.map(item => '<th class="report-stat"><span class="report-stat-label">' +
         esc(item.label) + '</span></th>').join('');
     const body = items.map(item => {
         const value = item.text !== undefined ? esc(item.text) : fmtMoney(item.cents / 100);
         const tone = item.tone ? ' sheet-' + item.tone : '';
-        return '<td class="report-stat" data-label="' + esc(item.label) + '"><span class="report-stat-value' + tone + '">' + value + '</span></td>';
+        return '<td class="report-stat" data-label="' + esc(item.label) + '"><span class="report-stat-value' + tone + '">' + value + '</span>' +
+            renderStatDetailLines(item) + '</td>';
     }).join('');
     // عدد الأعمدة موحّد في كل المعاينات؛ الجدول نفسه يتوسّط داخل غلاف واحد.
     return '<div class="report-stats report-stats-4">' +
         '<div class="sheet-wrap"><table class="sheet-table sheet-kpi"><thead><tr>' + head +
-        '</tr></thead><tbody><tr>' + body + '</tr></tbody></table></div></div>';
+        '</tr></thead><tbody><tr>' + body + '</tr></tbody></table></div>' + renderStatDetailList(items) + '</div>';
 }
 
 // الرسوم مطوية افتراضيًا كي يظهر الجدول أولًا؛ عند فتح الطيّ نعيد قياس المخطط.
@@ -1339,26 +1424,38 @@ function renderPdfSummaryRows(items) {
         const value = item.text !== undefined ? esc(item.text) : fmtMoney(item.cents / 100);
         let row = '<tr>' + statementPdfHeadCell(esc(item.label)) +
             statementPdfCell(value, PDF_SUMMARY_TONE_STYLES[item.tone] || '') + '</tr>';
-        if (item.detail) {
-            row += '<tr>' + statementPdfHeadCell(esc(item.detail.label)) +
-                statementPdfCell(fmtMoney(item.detail.cents / 100)) + '</tr>';
-        }
+        const details = Array.isArray(item.details) ? item.details : (item.detail ? [item.detail] : []);
+        details.filter(Boolean).forEach(detail => {
+            row += '<tr>' + statementPdfHeadCell(esc(detail.label)) +
+                statementPdfCell(detail.text !== undefined ? esc(detail.text) : fmtMoney(detail.cents / 100)) + '</tr>';
+        });
         return row;
     }).join('');
 }
 
 function getResidentStatementSummaryItems(statement) {
     const showDues = statement.showDues !== false;
+    const statementPriorCents = (statement.months || []).reduce((sum, row) => sum + (row.priorBalanceCents || 0), 0);
     const averageCents = statement.payments.length
         ? Math.round(statement.totals.filteredPaidCents / statement.payments.length)
         : 0;
     if (showDues) {
         return [
             { label: 'إجمالي المستحق', cents: statement.totals.dueCents },
-            ...(statement.totals.adjustmentCents > 0
+            ...(statement.totals.waiverDiscountCents > 0
+                ? [{ label: 'إعفاء/تخفيض', cents: statement.totals.waiverDiscountCents, tone: 'amber' }]
+                : []),
+            ...(statement.totals.settlementAdjustmentCents > 0
+                ? [{ label: 'تسوية', cents: statement.totals.settlementAdjustmentCents, tone: 'amber' }]
+                : []),
+            ...(statement.totals.waiverDiscountCents === undefined && statement.totals.adjustmentCents > 0
                 ? [{ label: 'إعفاء/تخفيض/تسوية', cents: statement.totals.adjustmentCents, tone: 'amber' }]
                 : []),
-            { label: 'مدفوع الاشتراكات والتسويات', cents: statement.totals.paidCents, tone: 'emerald' },
+            ...(statement.totals.unallocatedCents > 0
+                ? [{ label: 'زيادة غير مخصصة', cents: statement.totals.unallocatedCents, tone: 'amber' }]
+                : []),
+            ...(statementPriorCents > 0 ? [{ label: 'رصيد سابق محتسب', cents: statementPriorCents, tone: 'amber' }] : []),
+            { label: 'مدفوع الاشتراكات والتسويات', cents: statement.totals.paidCents - statementPriorCents, tone: 'emerald' },
             ...(statement.totals.settlementAgreedCents > 0
                 ? [
                     { label: 'إجمالي اتفاقات التسوية', cents: statement.totals.settlementAgreedCents, tone: 'amber' },
@@ -2079,6 +2176,23 @@ function formatPeriodRate(rate) {
     return fmtNum(Math.min(100, Number(rate))) + '%';
 }
 
+/**
+ * The collection figures of one month from the shared rule (getMonthCollectionStats in state.js); a harness that
+ * loads this file alone falls back to the cash-over-expected rate.
+ * @param {string} month
+ * @param {string} residentId
+ * @param {number} expectedCents
+ * @param {number} collectedCents
+ * @returns {{ countedCents: number, rate: number | null }}
+ */
+function reportMonthCollection(month, residentId, expectedCents, collectedCents) {
+    if (typeof getMonthCollectionStats === 'function') {
+        const stats = getMonthCollectionStats(month, { residentId });
+        return { countedCents: stats.countedCents, rate: stats.rate };
+    }
+    return { countedCents: collectedCents, rate: expectedCents > 0 ? Math.round((collectedCents / expectedCents) * 100) : null };
+}
+
 function getPeriodCollectionRate(expectedCents, collectedCents) {
     return expectedCents > 0 ? Math.round((collectedCents / expectedCents) * 100) : null;
 }
@@ -2110,12 +2224,13 @@ function _buildPeriodReport(fromMonth, toMonth, purposeFilter = '', cashAccountF
         );
         const emptyExpenseCount = monthExpenses.filter(item => item.amount === null || item.amount === undefined || String(item.amount).trim() === '').length;
         const expenseCents = monthExpenses.reduce((sum, item) => sum + toCents(item.amount), 0);
-        const { expectedCents, outstandingCents, adjustmentCents } = showDues
+        const { expectedCents, outstandingCents, adjustmentCents, priorBalanceCents = 0 } = showDues
             ? getMonthlyBillingTotals(month, normalizedResident)
-            : { expectedCents: 0, outstandingCents: 0, adjustmentCents: 0 };
+            : { expectedCents: 0, outstandingCents: 0, adjustmentCents: 0, priorBalanceCents: 0 };
         return {
             key,
             month,
+            priorBalanceCents,
             expectedCents,
             adjustmentCents,
             totalIncomeCents,
@@ -2128,12 +2243,15 @@ function _buildPeriodReport(fromMonth, toMonth, purposeFilter = '', cashAccountF
             emptyExpenseCount,
             advanceCents: showDues && expectedCents > 0 ? Math.max(0, collectedCents - expectedCents) : 0,
             netCents: totalIncomeCents - expenseCents,
-            rate: showDues ? getPeriodCollectionRate(expectedCents, collectedCents) : null
+            countedCents: showDues ? reportMonthCollection(month, normalizedResident, expectedCents, collectedCents).countedCents : 0,
+            rate: showDues ? reportMonthCollection(month, normalizedResident, expectedCents, collectedCents).rate : null
         };
     });
     const totals = months.reduce((acc, row) => {
         acc.expectedCents += row.expectedCents;
         acc.adjustmentCents += row.adjustmentCents;
+        acc.priorBalanceCents += row.priorBalanceCents || 0;
+        acc.countedCents += row.countedCents || 0;
         acc.totalIncomeCents += row.totalIncomeCents;
         acc.movementCount += row.movementCount;
         acc.collectedCents += row.collectedCents;
@@ -2145,9 +2263,9 @@ function _buildPeriodReport(fromMonth, toMonth, purposeFilter = '', cashAccountF
         acc.expenseCents += row.expenseCents;
         if (row.outstandingCents > 0) acc.unpaidMonths += 1;
         return acc;
-    }, { expectedCents: 0, adjustmentCents: 0, totalIncomeCents: 0, movementCount: 0, collectedCents: 0, otherIncomeCents: 0, negativePaymentCount: 0, emptyExpenseCount: 0, advanceCents: 0, outstandingCents: 0, expenseCents: 0, unpaidMonths: 0, netCents: 0, rate: null });
+    }, { expectedCents: 0, adjustmentCents: 0, priorBalanceCents: 0, countedCents: 0, totalIncomeCents: 0, movementCount: 0, collectedCents: 0, otherIncomeCents: 0, negativePaymentCount: 0, emptyExpenseCount: 0, advanceCents: 0, outstandingCents: 0, expenseCents: 0, unpaidMonths: 0, netCents: 0, rate: null });
     totals.netCents = totals.totalIncomeCents - totals.expenseCents;
-    totals.rate = showDues ? getPeriodCollectionRate(totals.expectedCents, totals.collectedCents) : null;
+    totals.rate = showDues ? getPeriodCollectionRate(totals.expectedCents, totals.countedCents) : null;
     const rangeLabels = new Set(months.map(row => row.month));
     const rangeIncome = filterReportIncome(
         (state.income || []).filter(item => rangeLabels.has(item.month)),
@@ -2219,14 +2337,13 @@ function normalizeServerPeriodReport(serverReport, localReport) {
         const month = getStatementMonthLabel(key);
         if (!/^\d{4}-\d{2}-01$/.test(key) || !month) return null;
         const cents = value => Number.isFinite(Number(value)) ? Math.round(Number(value)) : 0;
-        const rate = row.rate === null || row.rate === undefined || row.rate === ''
-            ? null
-            : (Number.isFinite(Number(row.rate)) ? Math.round(Number(row.rate)) : null);
         return {
             key,
             month,
             expectedCents: showDues ? cents(row.expectedCents) : 0,
             adjustmentCents: showDues ? cents(row.adjustmentCents) : 0,
+            // The server report has no prior balance figure; the local model owns it.
+            priorBalanceCents: showDues ? ((localReport.months.find(item => item.key === key) || {}).priorBalanceCents || 0) : 0,
             totalIncomeCents: cents(row.totalIncomeCents),
             movementCount: Math.max(0, Math.round(Number(row.movementCount) || 0)),
             collectedCents: cents(row.collectedCents),
@@ -2234,7 +2351,9 @@ function normalizeServerPeriodReport(serverReport, localReport) {
             outstandingCents: showDues ? cents(row.outstandingCents) : 0,
             expenseCents: cents(row.expenseCents),
             netCents: cents(row.netCents),
-            rate: showDues ? rate : null
+            // The collection rate has one definition (getMonthCollectionStats); the local model owns it.
+            countedCents: showDues ? ((localReport.months.find(item => item.key === key) || {}).countedCents || 0) : 0,
+            rate: showDues ? ((localReport.months.find(item => item.key === key) || {}).rate ?? null) : null
         };
     });
     const expectedKeys = localReport.months.map(row => row.key).join('|');
@@ -2242,6 +2361,8 @@ function normalizeServerPeriodReport(serverReport, localReport) {
     const totals = months.reduce((acc, row) => {
         acc.expectedCents += row.expectedCents;
         acc.adjustmentCents += row.adjustmentCents;
+        acc.priorBalanceCents += row.priorBalanceCents || 0;
+        acc.countedCents += row.countedCents || 0;
         acc.totalIncomeCents += row.totalIncomeCents;
         acc.movementCount += row.movementCount;
         acc.collectedCents += row.collectedCents;
@@ -2253,9 +2374,9 @@ function normalizeServerPeriodReport(serverReport, localReport) {
         acc.expenseCents += row.expenseCents;
         if (row.outstandingCents > 0) acc.unpaidMonths += 1;
         return acc;
-    }, { expectedCents: 0, adjustmentCents: 0, totalIncomeCents: 0, movementCount: 0, collectedCents: 0, otherIncomeCents: 0, negativePaymentCount: 0, emptyExpenseCount: 0, advanceCents: 0, outstandingCents: 0, expenseCents: 0, unpaidMonths: 0, netCents: 0, rate: null });
+    }, { expectedCents: 0, adjustmentCents: 0, priorBalanceCents: 0, countedCents: 0, totalIncomeCents: 0, movementCount: 0, collectedCents: 0, otherIncomeCents: 0, negativePaymentCount: 0, emptyExpenseCount: 0, advanceCents: 0, outstandingCents: 0, expenseCents: 0, unpaidMonths: 0, netCents: 0, rate: null });
     totals.netCents = totals.totalIncomeCents - totals.expenseCents;
-    totals.rate = localReport.showDues ? getPeriodCollectionRate(totals.expectedCents, totals.collectedCents) : null;
+    totals.rate = localReport.showDues ? getPeriodCollectionRate(totals.expectedCents, totals.countedCents) : null;
     const methods = (Array.isArray(serverReport.methods) ? serverReport.methods : []).map(item => ({
         label: item.code === 'unknown' ? 'غير محدد' : getIncomePaymentMethodLabel(item.code),
         count: Math.max(0, Math.round(Number(item.count) || 0)),
@@ -2387,6 +2508,7 @@ function renderPeriodReportHtml(report) {
     const monthRows = showDues
         ? report.months.map(row => [
             esc(displayMonth(row.month)), money(row.expectedCents), tone(row.collectedCents, true),
+            ...(report.totals.priorBalanceCents > 0 && report.showDues !== false ? [money(row.priorBalanceCents || 0)] : []),
             row.outstandingCents ? tone(row.outstandingCents, false) : money(0),
             formatPeriodRate(row.rate),
             row.otherIncomeCents ? tone(row.otherIncomeCents, true) : money(0),
@@ -2399,6 +2521,7 @@ function renderPeriodReportHtml(report) {
             tone(row.netCents, row.netCents >= 0)
         ]);
     const totals = report.totals;
+    const hasPrior = showDues && totals.priorBalanceCents > 0;
     const periodPrimaryValue = row => showDues ? row.collectedCents : row.totalIncomeCents;
     const periodSecondaryValue = row => showDues ? row.expectedCents : row.expenseCents;
     const periodChartHasData = reportPreviewChartHasData(report.months.flatMap(row => [
@@ -2422,6 +2545,9 @@ function renderPeriodReportHtml(report) {
         ? `<p>تنبيه: ${fmtNum(totals.negativePaymentCount)} حركة تحصيل بقيمة سالبة، لم تُحسب ضمن المحصّل.</p>` : '')
         + (totals.emptyExpenseCount > 0
             ? `<p>تنبيه: ${fmtNum(totals.emptyExpenseCount)} مصروف بلا مبلغ، راجعه.</p>` : '');
+    const rateNote = showDues && totals.rate !== null
+        ? '<p>نسبة التحصيل = المسدد (نقدي + رصيد سابق) ÷ صافي المستحق، وكل شقة بحد أقصى مستحقها: دفعة زائدة من شقة لا تغطي نقص شقة أخرى.</p>'
+        : '';
     const adjustmentNote = showDues && totals.adjustmentCents > 0
         ? `<p>المستحق بعد إعفاءات وتخفيضات بقيمة ${fmtMoney(totals.adjustmentCents / 100)}.</p>`
         : '';
@@ -2437,9 +2563,12 @@ function renderPeriodReportHtml(report) {
     const incomeStatLabel = report.cashAccountFilter ? 'تحصيل الصندوق' : report.residentFilter ? 'تحصيل الشقة' : 'تحصيل الغرض';
     const statsHtml = showDues
         ? renderReportStatTiles([
-            { label: 'المستحق', cents: totals.expectedCents },
+            { label: totals.adjustmentCents > 0 ? 'صافي المستحق' : 'المستحق', cents: totals.expectedCents },
             ...(totals.adjustmentCents > 0 ? [{ label: 'إعفاء/تخفيض', cents: totals.adjustmentCents, tone: 'amber' }] : []),
-            { label: 'المحصّل', cents: totals.collectedCents, tone: 'emerald' },
+            { label: 'المسدد', cents: totals.collectedCents + (totals.priorBalanceCents || 0), tone: 'emerald', details: [
+                { label: 'منه نقدي', cents: totals.collectedCents },
+                ...(totals.priorBalanceCents > 0 ? [{ label: 'منه رصيد سابق', cents: totals.priorBalanceCents }] : [])
+            ] },
             { label: 'غير المحصّل', cents: totals.outstandingCents, tone: totals.outstandingCents > 0 ? 'amber' : 'emerald' },
             { label: 'نسبة التحصيل', text: formatPeriodRate(totals.rate) },
             ...(totals.advanceCents > 0 ? [{ label: 'مدفوع مقدمًا', cents: totals.advanceCents, tone: 'sky' }] : []),
@@ -2454,9 +2583,10 @@ function renderPeriodReportHtml(report) {
             { label: 'الصافي', cents: totals.netCents, tone: totals.netCents >= 0 ? 'emerald' : 'rose' }
         ], true);
     const tableHtml = showDues
-        ? renderSheetBlock('الحركة شهرًا بشهر', ['الشهر', 'المستحق', 'المحصّل', 'غير المحصّل', 'نسبة التحصيل', 'إيرادات أخرى', 'المصروف', 'الصافي'], monthRows, {
-            empty: 'لا توجد حركات في الفترة المحددة.', numeric: [1, 2, 3, 4, 5, 6, 7], tableClass: 'statement-table',
+        ? renderSheetBlock('الحركة شهرًا بشهر', ['الشهر', 'المستحق', 'المحصّل نقدًا', ...(hasPrior ? ['رصيد سابق مسدد'] : []), 'غير المحصّل', 'نسبة التحصيل', 'إيرادات أخرى', 'المصروف', 'الصافي'], monthRows, {
+            empty: 'لا توجد حركات في الفترة المحددة.', numeric: hasPrior ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7], tableClass: 'statement-table',
             foot: ['الإجمالي', money(totals.expectedCents), tone(totals.collectedCents, true),
+                ...(hasPrior ? [money(totals.priorBalanceCents)] : []),
                 tone(totals.outstandingCents, false), formatPeriodRate(totals.rate),
                 totals.otherIncomeCents ? tone(totals.otherIncomeCents, true) : money(0),
                 tone(totals.expenseCents, false), tone(totals.netCents, totals.netCents >= 0)]
@@ -2493,7 +2623,7 @@ function renderPeriodReportHtml(report) {
                 ariaLabel: 'مخطط خطي للحركة شهرًا بشهر؛ البيانات نفسها متاحة في الجدول.',
                 summary: periodChartHasData ? [
                     {
-                        label: showDues ? 'إجمالي المحصّل' : 'إجمالي التحصيل',
+                        label: showDues ? 'إجمالي المحصّل نقدًا' : 'إجمالي التحصيل',
                         cents: showDues ? totals.collectedCents : totals.totalIncomeCents,
                         tone: 'emerald'
                     },
@@ -2516,12 +2646,12 @@ function renderPeriodReportHtml(report) {
                     : report.cashAccountFilter
                     ? '<p>المستحق ونسبة التحصيل يخصان العمارة كلها لذلك لا يظهران عند تصفية الصندوق، والمصروفات معروضة لهذا الصندوق فقط.</p>'
                     : showDues
-                        ? '<p>عمود «المحصّل» يحتسب الاشتراكات فقط؛ أما الإيرادات الأخرى فتُعرض في بند مستقل وتُضاف إلى الصافي.</p>'
+                        ? '<p>عمود «المحصّل نقدًا» يحتسب الاشتراكات والتسويات المدفوعة نقدًا فقط؛ رصيد الشقة السابق له عموده، والإيرادات الأخرى في بند مستقل تُضاف إلى الصافي.</p>'
                         : '<p>المستحق ونسبة التحصيل يخصان الاشتراكات الشهرية لذلك لا يظهران عند تصفية غرض آخر. المصروفات معروضة كاملة لأنها غير مرتبطة بأغراض التحصيل.</p>',
                 '<p>كل شهر محسوب بسعر الاشتراك السارية فيه وحصيلته من حركات الشهر نفسه، مثل تقرير الملاك الشهري.</p>',
                 '<p>نسبة تزيد على 100% تعني تحصيلًا أعلى من مستحق الشهر (مقدمة أو متأخرات مسددة).</p>',
                 '<p>توزيع الطرق يغطي كل تحصيلات أشهر الفترة، ومجموعه يساوي إجمالي التحصيل.</p>',
-                filterNote, cashFilterNote, residentFilterNote, unpaidNote, flagNote, adjustmentNote
+                filterNote, cashFilterNote, residentFilterNote, unpaidNote, flagNote, adjustmentNote, rateNote
             ])}
          </div>`;
 }
@@ -2691,18 +2821,18 @@ function exportPeriodReportCsv() {
     const totals = report.totals;
     const showDues = report.showDues !== false;
     const rows = showDues
-        ? [['الشهر','المستحق','المحصّل','غير المحصّل','نسبة التحصيل %','إيرادات أخرى','المصروف','الصافي']]
+        ? [['الشهر','المستحق','المحصّل',...(totals.priorBalanceCents > 0 ? ['رصيد سابق مسدد'] : []),'غير المحصّل','نسبة التحصيل %','إيرادات أخرى','المصروف','الصافي']]
         : [['الشهر', report.cashAccountFilter ? 'تحصيل الصندوق' : report.residentFilter ? 'تحصيل الشقة' : 'تحصيل الغرض','عدد الحركات','المصروف','الصافي']];
     report.months.forEach(row => {
         if (showDues) {
-            rows.push([row.month, row.expectedCents / 100, row.collectedCents / 100, row.outstandingCents / 100,
+            rows.push([row.month, row.expectedCents / 100, row.collectedCents / 100, ...(totals.priorBalanceCents > 0 ? [(row.priorBalanceCents || 0) / 100] : []), row.outstandingCents / 100,
                 row.rate ?? '', row.otherIncomeCents / 100, row.expenseCents / 100, row.netCents / 100]);
         } else {
             rows.push([row.month, row.totalIncomeCents / 100, row.movementCount, row.expenseCents / 100, row.netCents / 100]);
         }
     });
     if (showDues) {
-        rows.push(['الإجمالي', totals.expectedCents / 100, totals.collectedCents / 100, totals.outstandingCents / 100,
+        rows.push(['الإجمالي', totals.expectedCents / 100, totals.collectedCents / 100, ...(totals.priorBalanceCents > 0 ? [totals.priorBalanceCents / 100] : []), totals.outstandingCents / 100,
             totals.rate ?? '', totals.otherIncomeCents / 100, totals.expenseCents / 100, totals.netCents / 100]);
     } else {
         rows.push(['الإجمالي', totals.totalIncomeCents / 100, totals.movementCount, totals.expenseCents / 100, totals.netCents / 100]);
@@ -3263,6 +3393,8 @@ function _buildAdjustmentsReport(fromMonth, toMonth, residentFilter = '', kindFi
             const key = `${monthKey}-01`;
             if (!keySet.has(key)) return null;
             if (normalizedResident && adjustment.residentId !== normalizedResident) return null;
+            // A prior balance settlement is not a waiver or a discount: it has its own line in the statements.
+            if (adjustment.kind === 'prior_balance') return null;
             if (normalizedKind && adjustment.kind !== normalizedKind) return null;
             const resident = residentIndex.get(adjustment.residentId) || null;
             return {
@@ -3624,9 +3756,101 @@ function exportArrearsExcel() {
     });
 }
 
+/** ورقة المتأخرات: نفس أرقام المعاينة بترويسة وجداول ورقية، بأرقام لاتينية على الورق. */
+function renderArrearsPdfHtml(report) { return withRawDigits(() => renderArrearsPdfHtmlBody(report)); }
+function renderArrearsPdfHtmlBody(report) {
+    const filters = getArrearsReportFilters();
+    // «ج.م» مربوطة بالرقم بـnbsp عشان ما تنزلش سطر لوحدها في خلية ضيقة على الورق.
+    const money = value => fmtMoney(Number(value) || 0).replace(' ج.م', '\u00a0ج.م');
+    const monthText = key => displayMonth(getStatementMonthLabel(key + '-01') || key);
+    const period = filters.fromMonth && filters.toMonth
+        ? 'من ' + monthText(filters.fromMonth) + ' إلى ' + monthText(filters.toMonth)
+        : filters.fromMonth ? 'من ' + monthText(filters.fromMonth)
+        : filters.toMonth ? 'حتى ' + monthText(filters.toMonth)
+        : 'كل الأشهر غير المسددة';
+    // على الورق: «70 يوم» بدل «70 يومًا» (علامة التنوين بتضيع في الخط الصغير) وعدد الأشهر بصيغته العربية.
+    const duration = days => {
+        const value = Math.max(0, Math.round(Number(days) || 0));
+        if (!value) return '—';
+        if (value === 1) return 'يوم واحد';
+        if (value === 2) return 'يومان';
+        // 3-10 «أيام»، و11+ «يوم» — علامة التنوين بتضيع في خط الورق الصغير.
+        return value <= 10 ? value + ' أيام' : value + ' يوم';
+    };
+    const monthsText = count => arabicCount(count, ARREARS_MONTH_FORMS);
+    const summaryRows = report.residents.map(item => [
+        '<tr>',
+        statementPdfCell(esc('شقة ' + toLatinDigits(String(item.resident.apartmentNumber || '—')) + ' · ' + item.resident.name)),
+        statementPdfCell(esc(item.bucket)),
+        statementPdfCell(esc(monthsText(item.count)) + (item.daysOverdue ? ' · ' + esc(duration(item.daysOverdue)) : '')),
+        statementPdfCell(money(item.totalDebt), 'color:#be123c;font-weight:700'),
+        '</tr>'
+    ].join('')).join('');
+    const detailRows = report.residents.flatMap(item => item.unpaidMonths.map(month => [
+        '<tr>',
+        statementPdfCell(esc('شقة ' + toLatinDigits(String(item.resident.apartmentNumber || '—')) + ' · ' + item.resident.name)),
+        statementPdfCell(esc(displayMonth(month.month)) + (month.priorBalance > 0 ? ' · منها تسوية رصيد سابق ' + fmtNum(month.priorBalance) : '')),
+        statementPdfCell(esc(duration(month.daysOverdue))),
+        statementPdfCell(money(month.amount), 'color:#be123c;font-weight:700'),
+        '</tr>'
+    ].join(''))).join('');
+    const summaryItems = [
+        { label: 'إجمالي المتأخرات', text: money(report.totalDebt), tone: 'rose' },
+        { label: 'شقق متأخرة', text: fmtNum(report.overdueResidents) },
+        { label: 'أشهر غير مسددة', text: fmtNum(report.overdueMonths) },
+        { label: 'شقق متأخرة 4 أشهر أو أكتر', text: fmtNum(report.buckets['4 أشهر فأكثر']) }
+    ];
+    const generatedAtLabel = reportPdfDate(new Date().toISOString());
+    return [
+        reportPdfDocumentOpen(),
+        reportPdfHeader(['تقرير المتأخرات'], [
+            esc(period),
+            filters.status !== 'all' ? ' • التصنيف: ' + esc(filters.status) : ''
+        ]),
+        reportPdfSection('الملخص', reportPdfSummaryTable(summaryItems)),
+        reportPdfSection('الشقق المتأخرة', reportPdfTable(
+            ['الشقة', 'التصنيف', 'متأخرة من', 'عليها'],
+            summaryRows || reportPdfEmptyRow(4, 'لا توجد متأخرات مطابقة للفلاتر.'),
+            [arabicCount(report.overdueResidents, APARTMENT_FORMS), '', monthsText(report.overdueMonths), money(report.totalDebt)]
+        )),
+        reportPdfSection('تفاصيل الأشهر غير المسددة', reportPdfTable(
+            ['الشقة والمالك', 'الشهر', 'مدة التأخير', 'المبلغ'],
+            detailRows || reportPdfEmptyRow(4, 'لا توجد أشهر غير مسددة.'),
+            ['الإجمالي', monthsText(report.overdueMonths), '—', money(report.totalDebt)]
+        )),
+        '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">',
+        'المتأخرات محسوبة شهرًا بشهر على سعر الاشتراك الساري في كل شهر، ولا تُخصم منها أي دفعة مسجلة لشهر آخر.',
+        '</p>',
+        reportPdfFooter(generatedAtLabel),
+        '</div>'
+    ].join('');
+}
+
+async function exportArrearsPdf() {
+    if (!requireManager()) return;
+    const report = buildArrearsReport(getArrearsReportFilters());
+    if (!report.residents.length) {
+        toast('لا توجد متأخرات للتصدير', 'error');
+        return;
+    }
+    await downloadStatementPdf(
+        renderArrearsPdfHtml(report),
+        `manzil_arrears_${Date.now()}.pdf`,
+        'arrearsPdfBtn',
+        'تم إنشاء تقرير المتأخرات PDF.',
+        'Arrears report PDF export failed:',
+        () => buildArrearsReport(getArrearsReportFilters()).residents.length > 0
+    );
+}
+
 function exportArrearsCSV() {
     if (!requireManager()) return;
     const report = buildArrearsReport(getArrearsReportFilters());
+    // نفس سلوك Excel: ملف بالعناوين بس مش تقرير، فبنرفض برسالة واضحة.
+    if (!report.residents.length) {
+        toast('لا توجد متأخرات للتصدير', 'error');
+        return;
+    }
     const rows = [['الشقة','اسم المالك','التصنيف','الشهر غير المسدد','المبلغ المستحق']];
     const hasPrior = report.residents.some(item => item.unpaidMonths.some(month => month.priorBalance > 0));
     if (hasPrior) rows[0].push('منها تسوية رصيد سابق');
@@ -3715,6 +3939,9 @@ function _buildResidentStatement(residentId, purposeFilter = '') {
     const months = [];
     let dueCents = 0;
     let adjustmentCents = 0;
+    let waiverDiscountCents = 0;
+    let settlementAdjustmentCents = 0;
+    let unallocatedCents = 0;
     let paidCents = 0;
     let remainingCents = 0;
     for (let key = startKey; key <= endKey; key = shiftStatementMonthKey(key, 1)) {
@@ -3745,8 +3972,16 @@ function _buildResidentStatement(residentId, purposeFilter = '') {
             ? toCents(getPriorBalanceAmountForMonth(resident.id, month)) : 0;
         const rowPaidCents = (settlement ? subscriptionPaidCents + settlementPaidCents : subscriptionPaidCents) + priorBalanceCents;
         const rowRemainingCents = Math.max(0, rowNetDueCents - rowPaidCents);
+        // A waiver or a discount and a settlement are two different things, and money paid above the due
+        // is a third. They stay on separate lines instead of one folded «إعفاء/تخفيض/تسوية» figure.
+        const rowWaiverCents = settlement ? 0 : rowAdjustmentCents;
+        const rowSettlementAdjustmentCents = settlement ? rowAdjustmentCents : 0;
+        const rowUnallocatedCents = Math.max(0, rowPaidCents - rowNetDueCents);
         dueCents += rowDueCents;
         adjustmentCents += rowAdjustmentCents;
+        waiverDiscountCents += rowWaiverCents;
+        settlementAdjustmentCents += rowSettlementAdjustmentCents;
+        unallocatedCents += rowUnallocatedCents;
         paidCents += rowPaidCents;
         remainingCents += rowRemainingCents;
         months.push({
@@ -3789,7 +4024,7 @@ function _buildResidentStatement(residentId, purposeFilter = '') {
         purposeTotals.set(label, bucket);
     });
 
-    const adjustments = (showDues || normalizedPurpose === 'settlement')
+    const allAdjustments = (showDues || normalizedPurpose === 'settlement')
         ? (Array.isArray(state.adjustments) ? state.adjustments : [])
             .filter(adjustment => adjustment.residentId === resident.id
                 && (normalizedPurpose !== 'settlement' || adjustment.kind === 'settlement'))
@@ -3809,11 +4044,15 @@ function _buildResidentStatement(residentId, purposeFilter = '') {
             }))
             .sort((a, b) => b.key.localeCompare(a.key))
         : [];
+    // A prior balance settlement is not a waiver or a discount: it gets its own list and total.
+    const adjustments = allAdjustments.filter(adjustment => adjustment.kind !== 'prior_balance');
+    const priorBalanceSettlements = allAdjustments.filter(adjustment => adjustment.kind === 'prior_balance');
 
     return {
         resident,
         months,
         adjustments,
+        priorBalanceSettlements,
         payments: paymentRows,
         purposes: Array.from(purposeTotals.values()).sort((a, b) => b.cents - a.cents),
         showDues,
@@ -3823,6 +4062,9 @@ function _buildResidentStatement(residentId, purposeFilter = '') {
         totals: {
             dueCents,
             adjustmentCents,
+            waiverDiscountCents,
+            settlementAdjustmentCents,
+            unallocatedCents,
             paidCents,
             settlementAgreedCents: months.reduce((sum, row) => sum + row.settlementAmountCents, 0),
             settlementPaidCents: months.reduce((sum, row) => sum + row.settlementPaidCents, 0),
@@ -3993,10 +4235,14 @@ function renderResidentStatementHtml(statement) {
     const money = cents => fmtMoney(cents / 100);
     const paid = cents => '<span class="sheet-positive">' + money(cents) + '</span>';
     const due = cents => '<span class="sheet-negative">' + money(cents) + '</span>';
+    // الرصيد السابق بيقفل المستحق من غير كاش، فله عمود لوحده و«المدفوع» يفضل كاش صافي.
+    const statementPriorCents = statement.months.reduce((sum, row) => sum + (row.priorBalanceCents || 0), 0);
+    const withPriorColumn = statementPriorCents > 0;
     const monthRows = statement.months.map(row => [
         esc(displayMonth(row.month)), money(row.dueCents),
         row.adjustmentCents ? '<span class="sheet-amber">' + money(row.adjustmentCents) + '</span>' : '—',
-        money(row.netDueCents), paid(row.paidCents),
+        ...(withPriorColumn ? [row.priorBalanceCents ? '<span class="sheet-amber">' + money(row.priorBalanceCents) + '</span>' : '—'] : []),
+        money(row.netDueCents), paid(row.paidCents - (row.priorBalanceCents || 0)),
         row.remainingCents ? due(row.remainingCents) : money(0),
         esc(row.status.label)
     ]);
@@ -4011,12 +4257,14 @@ function renderResidentStatementHtml(statement) {
     const statsHtml = renderReportStatTiles(getResidentStatementSummaryItems(statement), true);
     const totals = statement.totals;
     const monthsBlock = showDues
-        ? renderSheetBlock('كشف المستحق شهرًا بشهر', ['الشهر', 'المستحق', 'إعفاء/تخفيض', 'الصافي', 'المدفوع', 'المتبقي', 'الحالة'], monthRows, {
+        ? renderSheetBlock('كشف المستحق شهرًا بشهر',
+            ['الشهر', 'المستحق', 'إعفاء/تخفيض', ...(withPriorColumn ? ['رصيد سابق'] : []), 'الصافي', 'المدفوع', 'المتبقي', 'الحالة'], monthRows, {
             empty: 'لا توجد أشهر في الفترة المحددة.', numeric: [1, 2, 3, 4, 5], tableClass: 'statement-table',
             foot: ['الإجمالي', money(totals.dueCents),
                 totals.adjustmentCents ? '<span class="sheet-amber">' + money(totals.adjustmentCents) + '</span>' : '—',
+                ...(withPriorColumn ? ['<span class="sheet-amber">' + money(statementPriorCents) + '</span>'] : []),
                 money(totals.netDueCents !== undefined ? totals.netDueCents : totals.dueCents - totals.adjustmentCents),
-                paid(totals.paidCents), due(totals.remainingCents), fmtNum(totals.arrearsMonths) + ' شهر']
+                paid(totals.paidCents - statementPriorCents), due(totals.remainingCents), fmtNum(totals.arrearsMonths) + ' شهر']
         })
         : '';
     const adjustmentsTitle = statement.adjustments.some(adjustment => adjustment.kind === 'settlement')
@@ -4026,6 +4274,18 @@ function renderResidentStatementHtml(statement) {
         esc(displayMonth(adjustment.month)), esc(adjustment.kindLabel), esc(adjustment.reason || '—'),
         '<span class="sheet-amber">' + money(adjustment.amountCents) + '</span>'
     ]);
+    const priorBalanceRows = (statement.priorBalanceSettlements || []).map(adjustment => [
+        esc(displayMonth(adjustment.month)), esc(adjustment.reason || '—'),
+        '<span class="sheet-amber">' + money(adjustment.amountCents) + '</span>'
+    ]);
+    const priorBalanceTotalCents = (statement.priorBalanceSettlements || []).reduce((sum, adjustment) => sum + adjustment.amountCents, 0);
+    const priorBalanceBlock = showDues && priorBalanceRows.length
+        ? renderSheetBlock('تسويات رصيد سابق', ['الشهر', 'السبب', 'المبلغ'], priorBalanceRows, {
+            empty: 'لا توجد تسويات رصيد سابق.', numeric: [2],
+            foot: ['الإجمالي', fmtNum(priorBalanceRows.length) + ' تسجيل',
+                '<span class="sheet-amber">' + money(priorBalanceTotalCents) + '</span>']
+        })
+        : '';
     const adjustmentsBlock = showDues && statement.adjustments.length
         ? renderSheetBlock(adjustmentsTitle, ['الشهر', 'النوع', 'السبب', 'المبلغ'], adjustmentRows, {
             empty: 'لا توجد إعفاءات مسجلة.', numeric: [3],
@@ -4046,6 +4306,7 @@ function renderResidentStatementHtml(statement) {
             ${statsHtml}
             ${monthsBlock}
             ${adjustmentsBlock}
+            ${priorBalanceBlock}
             ${renderSheetBlock('حركات المالك', ['الشهر', 'الغرض', 'الطريقة', 'الصندوق', 'التاريخ', 'ملاحظات', 'المبلغ'], paymentRows, {
                 empty: 'لا توجد حركات مسجلة.', numeric: [6],
                 foot: ['الإجمالي', '', '', '', '', fmtNum(statement.payments.length) + ' حركة', paid(totals.filteredPaidCents)]
@@ -4300,14 +4561,38 @@ function statementPdfHeadCell(value) {
     return '<th style="padding:6px;border:1px solid ' + REPORT_PDF_PALETTE.line + ';text-align:right;font-weight:600">' + value + '</th>';
 }
 
+/** The prior balance settlements table of a resident statement PDF: its own list, never mixed into the waivers. */
+function statementPriorBalancePdfSection(statement) {
+    const list = statement.priorBalanceSettlements || [];
+    if (!list.length) return '';
+    const total = list.reduce((sum, adjustment) => sum + adjustment.amountCents, 0);
+    return [
+        '<section style="margin-bottom:18px"><h3 style="font-size:14px;margin:0 0 8px">تسويات رصيد سابق</h3>',
+        '<table style="width:100%;border-collapse:collapse;font-size:10px"><thead><tr style="' + REPORT_PDF_TABLE_HEAD_STYLE + '">',
+        '<th style="' + REPORT_PDF_CELL_STYLE + '">الشهر</th><th style="' + REPORT_PDF_CELL_STYLE + '">المبلغ</th>',
+        '<th style="' + REPORT_PDF_CELL_STYLE + '">السبب</th></tr></thead><tbody>',
+        list.map(adjustment => [
+            '<tr>',
+            statementPdfCell(esc(displayMonth(adjustment.month))),
+            statementPdfCell(fmtMoney(adjustment.amountCents / 100), 'color:#b45309;font-weight:700'),
+            statementPdfCell(esc(adjustment.reason || '—')),
+            '</tr>'
+        ].join('')).join(''),
+        '<tr>', statementPdfCell('الإجمالي', 'font-weight:700'), statementPdfCell(fmtMoney(total / 100), 'color:#b45309;font-weight:700'), statementPdfCell(''), '</tr>',
+        '</tbody></table></section>'
+    ].join('');
+}
+
 function renderStatementMonthsPdfBody(statement) {
+    const withPriorColumn = statement.months.some(row => (row.priorBalanceCents || 0) > 0);
     return statement.months.map(row => [
         '<tr>',
         statementPdfHeadCell(esc(displayMonth(row.month))),
         statementPdfCell(fmtMoney(row.dueCents / 100)),
         statementPdfCell(row.adjustmentCents ? fmtMoney(row.adjustmentCents / 100) : '—', 'color:#b45309'),
+        ...(withPriorColumn ? [statementPdfCell(row.priorBalanceCents ? fmtMoney(row.priorBalanceCents / 100) : '—', 'color:#b45309')] : []),
         statementPdfCell(fmtMoney(row.netDueCents / 100)),
-        statementPdfCell(fmtMoney(row.paidCents / 100)),
+        statementPdfCell(fmtMoney((row.paidCents - (row.priorBalanceCents || 0)) / 100)),
         statementPdfCell(fmtMoney(row.remainingCents / 100), row.remainingCents ? 'color:#be123c;font-weight:700' : ''),
         statementPdfCell(esc(row.status.label)),
         '</tr>'
@@ -4345,7 +4630,9 @@ function renderResidentStatementPdfHtmlBody(statement) {
             '<section style="margin-bottom:18px"><h3 style="font-size:14px;margin:0 0 8px">حساب الشهور</h3>',
             '<table style="width:100%;border-collapse:collapse;font-size:10px"><thead><tr style="' + REPORT_PDF_TABLE_HEAD_STYLE + '">',
             '<th style="' + REPORT_PDF_CELL_STYLE + '">الشهر</th><th style="' + REPORT_PDF_CELL_STYLE + '">المستحق</th>',
-            '<th style="' + REPORT_PDF_CELL_STYLE + '">إعفاء/تخفيض</th><th style="' + REPORT_PDF_CELL_STYLE + '">الصافي</th>',
+            '<th style="' + REPORT_PDF_CELL_STYLE + '">إعفاء/تخفيض</th>',
+            (statement.months.some(row => (row.priorBalanceCents || 0) > 0) ? '<th style="' + REPORT_PDF_CELL_STYLE + '">رصيد سابق</th>' : ''),
+            '<th style="' + REPORT_PDF_CELL_STYLE + '">الصافي</th>',
             '<th style="' + REPORT_PDF_CELL_STYLE + '">المدفوع</th><th style="' + REPORT_PDF_CELL_STYLE + '">المتبقي</th>',
             '<th style="' + REPORT_PDF_CELL_STYLE + '">الحالة</th></tr></thead><tbody>', monthRows, '</tbody></table></section>',
             statement.adjustments.length
@@ -4365,7 +4652,8 @@ function renderResidentStatementPdfHtmlBody(statement) {
                     ].join('')).join(''),
                     '</tbody></table></section>'
                 ].join('')
-                : ''
+                : '',
+            statementPriorBalancePdfSection(statement)
         ]
         : [];
 
@@ -4464,10 +4752,13 @@ function renderUnitReportPdfHtmlBody(statement) {
                 '</tbody></table></section>'
             ].join('')
             : '',
+        statementPriorBalancePdfSection(statement),
         '<section style="margin-bottom:18px"><h3 style="font-size:14px;margin:0 0 8px">حساب الشهور</h3>',
         '<table style="width:100%;border-collapse:collapse;font-size:10px"><thead><tr style="' + REPORT_PDF_TABLE_HEAD_STYLE + '">',
         '<th style="' + REPORT_PDF_CELL_STYLE + '">الشهر</th><th style="' + REPORT_PDF_CELL_STYLE + '">المستحق</th>',
-        '<th style="' + REPORT_PDF_CELL_STYLE + '">إعفاء/تخفيض</th><th style="' + REPORT_PDF_CELL_STYLE + '">الصافي</th>',
+        '<th style="' + REPORT_PDF_CELL_STYLE + '">إعفاء/تخفيض</th>',
+        (statement.months.some(row => (row.priorBalanceCents || 0) > 0) ? '<th style="' + REPORT_PDF_CELL_STYLE + '">رصيد سابق</th>' : ''),
+        '<th style="' + REPORT_PDF_CELL_STYLE + '">الصافي</th>',
         '<th style="' + REPORT_PDF_CELL_STYLE + '">المدفوع</th><th style="' + REPORT_PDF_CELL_STYLE + '">المتبقي</th>',
         '<th style="' + REPORT_PDF_CELL_STYLE + '">الحالة</th></tr></thead><tbody>', renderStatementMonthsPdfBody(statement), '</tbody></table></section>',
         '<section style="margin-bottom:18px"><h3 style="font-size:14px;margin:0 0 8px">حركات المالك</h3>',
@@ -4512,16 +4803,19 @@ function renderPeriodReportPdfHtmlBody(report) {
             '</tr>'
         ].join('')).join('');
     const headers = showDues
-        ? ['الشهر', 'المستحق', 'المحصّل', 'غير المحصّل', 'نسبة التحصيل', 'إيرادات أخرى', 'المصروف', 'الصافي']
+        ? ['الشهر', 'المستحق', 'المحصّل', ...(totals.priorBalanceCents > 0 ? ['رصيد سابق مسدد'] : []), 'غير المحصّل', 'نسبة التحصيل', 'إيرادات أخرى', 'المصروف', 'الصافي']
         : ['الشهر', incomeStatLabel, 'عدد الحركات', 'المصروف', 'الصافي'];
     const footRow = showDues
-        ? ['الإجمالي', money(totals.expectedCents), money(totals.collectedCents), money(totals.outstandingCents), formatPeriodRate(totals.rate), money(totals.otherIncomeCents), money(totals.expenseCents), money(totals.netCents)]
+        ? ['الإجمالي', money(totals.expectedCents), money(totals.collectedCents), ...(totals.priorBalanceCents > 0 ? [money(totals.priorBalanceCents)] : []), money(totals.outstandingCents), formatPeriodRate(totals.rate), money(totals.otherIncomeCents), money(totals.expenseCents), money(totals.netCents)]
         : ['الإجمالي', money(totals.totalIncomeCents), fmtNum(totals.movementCount), money(totals.expenseCents), money(totals.netCents)];
     const summaryItems = showDues
         ? [
-            { label: 'إجمالي المستحق', cents: totals.expectedCents },
+            { label: totals.adjustmentCents > 0 ? 'صافي المستحق' : 'إجمالي المستحق', cents: totals.expectedCents },
             ...(totals.adjustmentCents > 0 ? [{ label: 'إعفاء/تخفيض', cents: totals.adjustmentCents, tone: 'amber' }] : []),
-            { label: 'المحصّل', cents: totals.collectedCents, tone: 'emerald' },
+            { label: 'المسدد', cents: totals.collectedCents + (totals.priorBalanceCents || 0), tone: 'emerald', details: [
+                { label: 'منه نقدي', cents: totals.collectedCents },
+                ...(totals.priorBalanceCents > 0 ? [{ label: 'منه رصيد سابق', cents: totals.priorBalanceCents }] : [])
+            ] },
             { label: 'غير المحصّل', cents: totals.outstandingCents, tone: totals.outstandingCents ? 'rose' : 'emerald' },
             { label: 'نسبة التحصيل', text: formatPeriodRate(totals.rate) },
             ...(totals.advanceCents > 0 ? [{ label: 'مدفوع مقدمًا', cents: totals.advanceCents, tone: 'sky' }] : []),
@@ -4558,7 +4852,7 @@ function renderPeriodReportPdfHtmlBody(report) {
         reportPdfSection('التحصيل حسب الغرض', reportPdfTable(['الغرض', 'عدد الحركات', 'المبلغ'], purposeRows)),
         reportPdfSection('التحصيل حسب الطريقة', reportPdfTable(['الطريقة', 'عدد الحركات', 'المبلغ', 'النسبة'], methodRows)),
         '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">',
-        'كل شهر محسوب بسعر الاشتراك السارية فيه وحصيلته من حركات الشهر نفسه. نسبة تزيد على 100% تعني تحصيلًا أعلى من مستحق الشهر. هذا التقرير للقراءة فقط ولا يعدل أي بيانات.',
+        'كل شهر محسوب بسعر الاشتراك السارية فيه وحصيلته من حركات الشهر نفسه. نسبة تزيد على 100% تعني تحصيلًا أعلى من مستحق الشهر. نسبة التحصيل = المسدد على المستحق ÷ صافي المستحق. هذا التقرير للقراءة فقط ولا يعدل أي بيانات.',
         '</p>',
         reportPdfFooter(generatedAtLabel),
         '</div>'
@@ -4810,6 +5104,15 @@ async function loadReportPdfFonts() {
  * Height of one PDF page in CSS pixels, exactly as html2pdf slices it: the capture is
  * (inner page width in px + 1) wide at scale 2 and each page is floor(width * inner ratio) tall.
  */
+/**
+ * ارتفاع الصفحة بالبكسل. مقاس على html2pdf نفسه (ماركرات على إحداثيات معروفة في الشيت،
+ * قراءة مكانها في PDF مرسوم على 96dpi): A4 = 1063.09 بكسل، مرتين بنفس الرقم (شيت 740 بكسل
+ * عرضًا، ماركر عند y=300 في صفحة 1 وy=1400 في صفحة 2). القيمة المحسوبة من الورقة 1063 —
+ * فرق أقل من بكسل، فالحساب مظبوط والقص كان جاي من شريط الترقيم مش من الرقم.
+ * @param {HTMLElement} root
+ * @param {{key: string, w: number, h: number}} paper
+ * @returns {number}
+ */
 function reportPdfPagePx(root, paper) {
     const innerWidthMm = paper.w - 2 * REPORT_EXPORT_MARGIN_MM;
     const innerHeightMm = paper.h - 2 * REPORT_EXPORT_MARGIN_MM;
@@ -4897,15 +5200,103 @@ function paginateReportRoot(root, pagePx) {
             return;
         }
     });
+    return trimTrailingBlankReportPage(root, pagePx);
+}
+
+/**
+ * html2pdf بيقطّع الشيت على ceil(height / pagePx) صفحة. آخر محتوى حقيقي (صف جدول أو سطر
+ * ملاحظة) هو اللي بيحدد الصفحات المطلوبة — مش الفوتر ولا هامش الصفحة. لو الفوتر لوحده
+ * طلع على صفحة زيادة، بنقص الشيت عند آخر محتوى قبل التقطيع، وبنجرّد الفوتر لو ماكانش
+ * بيسع جوه الشيت المقطوع عشان ما يتقطعش في نص السطر.
+ * @param {HTMLElement} root
+ * @param {number} pagePx
+ * @returns {number} عدد الصفحات
+ */
+function trimTrailingBlankReportPage(root, pagePx) {
     const total = root.scrollHeight;
-    return Math.max(1, Math.ceil((total - SAFETY) / pagePx));
+    const sliced = Math.max(1, Math.ceil(total / pagePx));
+    if (sliced < 2) return sliced;
+    const top = root.getBoundingClientRect().top;
+    let contentBottom = 0;
+    Array.from(root.querySelectorAll('*')).forEach(function (element) {
+        if (element.hasAttribute('data-pdf-spacer')) return;
+        if (element.closest('footer')) return;
+        if (element.children.length) return;
+        const rect = element.getBoundingClientRect();
+        if (rect.height > 0 && rect.width > 0 && rect.bottom - top > contentBottom) contentBottom = rect.bottom - top;
+    });
+    if (!(contentBottom > 0)) return sliced;
+    const needed = Math.max(1, Math.ceil(contentBottom / pagePx));
+    if (needed >= sliced) return sliced;
+    const limit = needed * pagePx;
+    const FOOTER_GAP = 8;
+    const BOTTOM_GUARD = 40;
+    if (contentBottom > limit - BOTTOM_GUARD) {
+        // آخر صفحة مليانة لآخر بكسل: آخر صف جدول + الملاحظة + الفوتر بينزلوا صفحة جديدة مع بعض،
+        // فآخر صفحة فيها صف حقيقي وسطر ملاحظة وسطر فوتر، ومفيش سطر مقصوص تحت شريط الترقيم.
+        const rows = Array.from(root.querySelectorAll('tbody tr')).filter(function (row) {
+            return row.getBoundingClientRect().height > 0;
+        });
+        const anchor = rows.length > 1 ? rows[rows.length - 1] : null;
+        const table = anchor && anchor.closest('table');
+        const body = table && table.tBodies[0];
+        if (anchor && table && body && anchor.parentElement === body && anchor !== body.firstElementChild) {
+            // الجدول بيتقسم زي ما paginateReportRoot بيعمل، والفاصل بيتحط بين الجدولين —
+            // مش جوه tbody، عشان المتصفح ما يعملش صف فاضي مكانه.
+            const next = document.createElement('table');
+            Array.from(table.attributes).forEach(function (attr) { next.setAttribute(attr.name, attr.value); });
+            Array.from(table.children).forEach(function (child) {
+                if (child.tagName === 'COLGROUP' || child.tagName === 'THEAD') next.appendChild(child.cloneNode(true));
+            });
+            const nextBody = document.createElement('tbody');
+            for (let row = anchor; row;) { const after = row.nextElementSibling; nextBody.appendChild(row); row = after; }
+            next.appendChild(nextBody);
+            if (table.tFoot) next.appendChild(table.tFoot);
+            table.insertAdjacentElement('afterend', next);
+            const nextTop = next.getBoundingClientRect().top - top;
+            const spacer = document.createElement('div');
+            spacer.setAttribute('data-pdf-spacer', '1');
+            spacer.style.cssText = 'height:' + Math.max(0, limit - nextTop) + 'px;margin:0;padding:0;border:0';
+            next.parentNode.insertBefore(spacer, next);
+            const pages = needed + 1;
+            root.style.height = (pages * pagePx) + 'px';
+            root.style.minHeight = '0';
+            root.style.overflow = 'hidden';
+            return pages;
+        }
+    }
+    Array.from(root.querySelectorAll('footer')).forEach(function (footer) {
+        const spacer = footer.previousElementSibling;
+        if (spacer && spacer.hasAttribute('data-pdf-spacer')) spacer.remove();
+        const before = footer.getBoundingClientRect().bottom - top;
+        footer.style.marginTop = '0px';
+        footer.style.marginBottom = '0px';
+        if (before <= limit) return;
+        const rect = footer.getBoundingClientRect();
+        const room = limit - contentBottom - rect.height - FOOTER_GAP;
+        if (room >= 0) {
+            footer.style.marginTop = Math.floor(room) + 'px';
+            return;
+        }
+        root.setAttribute('data-pdf-footer-text', (footer.textContent || '').replace(/\s+/g, ' ').trim());
+        footer.style.display = 'none';
+    });
+    root.style.height = limit + 'px';
+    root.style.minHeight = '0';
+    root.style.overflow = 'hidden';
+    return needed;
 }
 
 /** Draw "building · page n of m" into the bottom margin of every page. Canvas text shapes Arabic with the bundled Cairo font. */
-function drawReportPdfPageNumbers(pdf, paper, buildingName) {
+function drawReportPdfPageNumbers(pdf, paper, buildingName, extraFooterLine) {
     const total = pdf.internal.getNumberOfPages();
     const widthMm = paper.w - 2 * REPORT_EXPORT_MARGIN_MM;
     const heightMm = 6;
+    // الشريط لازم يبدأ من قاع مساحة المحتوى بالظبط. قبل كده كان بيبدأ 0.5مم جوه المحتوى،
+    // فكان بيغطي آخر سطر في آخر صفحة (سطر الملاحظة) ويخفي سطر الفوتر اللي تحته.
+    const pageHeightMm = pdf.internal && pdf.internal.pageSize && typeof pdf.internal.pageSize.getHeight === 'function'
+        ? pdf.internal.pageSize.getHeight()
+        : paper.h;
     const pxPerMm = 12;
     for (let page = 1; page <= total; page += 1) {
         const canvas = document.createElement('canvas');
@@ -4920,9 +5311,10 @@ function drawReportPdfPageNumbers(pdf, paper, buildingName) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         const name = String(buildingName || 'Manzil');
-        ctx.fillText(name + '  •  صفحة ' + page + ' من ' + total, canvas.width / 2, canvas.height / 2);
+        const extra = extraFooterLine ? '  •  ' + extraFooterLine : '';
+        ctx.fillText(name + '  •  صفحة ' + page + ' من ' + total + extra, canvas.width / 2, canvas.height / 2);
         pdf.setPage(page);
-        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', REPORT_EXPORT_MARGIN_MM, paper.h - REPORT_EXPORT_MARGIN_MM - 0.5, widthMm, heightMm);
+        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', REPORT_EXPORT_MARGIN_MM, pageHeightMm - REPORT_EXPORT_MARGIN_MM, widthMm, heightMm);
     }
 }
 
@@ -5001,8 +5393,23 @@ function flattenReportCloneColors(cloned) {
     if (holder) flattenReportPdfColors(/** @type {HTMLElement} */ (holder));
 }
 
+/** الورق كله لاتيني: أي تاريخ أو رقم اتنسّق عربي قبل كده بيتحوّل هنا قبل الرسم. */
+const REPORT_ARABIC_DIGITS = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9' };
+function latinizeReportDigits(root) {
+    if (!root || typeof document === 'undefined' || typeof document.createTreeWalker !== 'function') return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (node) {
+        const value = node.nodeValue || '';
+        const next = value.replace(/[٠-٩]/g, digit => REPORT_ARABIC_DIGITS[digit]);
+        if (next !== value) node.nodeValue = next;
+    });
+}
+
 async function renderReportRootToPdfBlob(root, filename, paperOverride) {
     const paper = paperOverride || reportPaperForRoot(root);
+    latinizeReportDigits(root);
     flattenReportPdfColors(root);
     await loadReportPdfFonts();
     paginateReportRoot(root, reportPdfPagePx(root, paper));
@@ -5015,7 +5422,7 @@ async function renderReportRootToPdfBlob(root, filename, paperOverride) {
         jsPDF: reportExportJsPdfOptions(paper),
         pagebreak: { mode: ['css'] }
     }).from(root).toPdf().get('pdf').then(function (pdf) {
-        drawReportPdfPageNumbers(pdf, paper, buildingName);
+        drawReportPdfPageNumbers(pdf, paper, buildingName, root.getAttribute('data-pdf-footer-text') || '');
     }).outputPdf('blob');
 }
 
@@ -5082,6 +5489,7 @@ function downloadReportImageBlob(blob, filename) {
  * @returns {Promise<number>} number of images saved
  */
 async function saveReportRootAsImages(root, pdfFilename) {
+    latinizeReportDigits(root);
     flattenReportPdfColors(root);
     const paper = reportPaperForRoot(root);
     const widthPx = root.getBoundingClientRect().width;
@@ -5139,7 +5547,7 @@ async function saveReportRootAsImages(root, pdfFilename) {
 /** Add an image button beside every PDF button and keep its enabled state in sync. */
 /** Phone card view of wide tables: copy each column title onto its cells so CSS can show it above the value. */
 function labelSheetCards(scope) {
-    scope.querySelectorAll('.sheet-cards:not([data-labelled])').forEach(function (wrap) {
+    scope.querySelectorAll('.sheet-cards:not([data-labelled]), .owner-summary-cards:not([data-labelled])').forEach(function (wrap) {
         const titles = Array.from(wrap.querySelectorAll('thead th')).map(function (th) { return (th.textContent || '').trim(); });
         if (!titles.length) return;
         wrap.querySelectorAll('tr').forEach(function (row) {
@@ -5285,10 +5693,13 @@ function exportResidentStatementCsv() {
     const statement = getResidentStatementSnapshot();
     if (!statement) return;
     const showDues = statement.showDues !== false;
-    const rows = showDues ? [['الشهر','المستحق','إعفاء/تخفيض','الصافي','المدفوع','المتبقي','الحالة']] : [];
+    const withPriorColumn = (statement.months || []).some(row => (row.priorBalanceCents || 0) > 0);
+    const rows = showDues ? [['الشهر','المستحق','إعفاء/تخفيض',...(withPriorColumn ? ['رصيد سابق'] : []),'الصافي','المدفوع','المتبقي','الحالة']] : [];
     if (showDues) {
         statement.months.forEach(row => {
-            rows.push([row.month, row.dueCents / 100, row.adjustmentCents / 100, row.netDueCents / 100, row.paidCents / 100, row.remainingCents / 100, row.status.label]);
+            rows.push([row.month, row.dueCents / 100, row.adjustmentCents / 100,
+                ...(withPriorColumn ? [(row.priorBalanceCents || 0) / 100] : []),
+                row.netDueCents / 100, (row.paidCents - (row.priorBalanceCents || 0)) / 100, row.remainingCents / 100, row.status.label]);
         });
         rows.push([]);
         if (statement.adjustments.length) {
@@ -5299,6 +5710,17 @@ function exportResidentStatementCsv() {
             statement.adjustments.forEach(adjustment => {
                 rows.push(['تسوية', adjustment.month, adjustment.kindLabel, adjustment.amountCents / 100, adjustment.reason]);
             });
+            rows.push([]);
+        }
+        if ((statement.priorBalanceSettlements || []).length) {
+            rows.push(['تسويات رصيد سابق','الشهر','السبب','المبلغ']);
+            statement.priorBalanceSettlements.forEach(adjustment => {
+                rows.push(['تسوية رصيد سابق', adjustment.month, adjustment.reason, adjustment.amountCents / 100]);
+            });
+            /** @type {number} */
+            let priorBalanceTotalCents = 0;
+            statement.priorBalanceSettlements.forEach(adjustment => { priorBalanceTotalCents += adjustment.amountCents; });
+            rows.push(['الإجمالي', '', '', /** @type {any} */ (priorBalanceTotalCents / 100)]);
             rows.push([]);
         }
     } else {
@@ -5502,6 +5924,7 @@ if (typeof window !== 'undefined') {
     window.exportAdjustmentsReportCsv = exportAdjustmentsReportCsv;
     window.exportAdjustmentsReportExcel = exportAdjustmentsReportExcel;
     window.exportArrearsExcel = exportArrearsExcel;
+    window.exportArrearsPdf = exportArrearsPdf;
     window.printArrearsReport = printArrearsReport;
     window.exportAdjustmentsReportPdf = exportAdjustmentsReportPdf;
     window.generateResidentStatement = generateResidentStatement;

@@ -41,8 +41,9 @@ test('resident card and owner profile show Arabic digits without empty separator
     const meta = page.locator('#apartmentSheetMeta');
     await expect(meta).toContainText('الدور ٢');
     await expect(meta).not.toContainText('٢ ·');
-    await expect(sheet.locator('.sheet-figure').filter({ hasText: 'الاشتراك' }).locator('strong')).toHaveText('١٠٠');
-    await expect(sheet.locator('.sheet-figure').filter({ hasText: 'المتأخرات' }).locator('strong')).toHaveText('٠');
+    // نفس سعر الاشتراك الساري اللي في الترويسة، وبـ«ج.م» زي باقي الأرقام.
+    await expect(sheet.locator('.sheet-figure').filter({ hasText: 'الاشتراك' }).locator('strong')).toHaveText('١٠٠ ج.م');
+    await expect(sheet.locator('.sheet-figure').filter({ hasText: 'المتأخرات' }).locator('strong')).toHaveText('٠ ج.م');
     await sheet.screenshot({ path: test.info().outputPath('manzil-apartment-sheet-after.png') });
     await page.evaluate(() => closeModal('apartmentSheet'));
     await expect(sheet).toBeHidden();
@@ -55,7 +56,8 @@ test('resident card and owner profile show Arabic digits without empty separator
     });
     const ownerPortal = page.locator('#ownerPortal');
     await expect(ownerPortal).toContainText('الشقة ٨ • برج الاختبار');
-    await expect(ownerPortal).toContainText('اشتراكك الشهري ١٠٠');
+    await expect(ownerPortal).toContainText('اشتراك الشهر');
+    await expect(ownerPortal).toContainText('١٠٠');
     await expect(ownerPortal).toContainText('٠ ج.م');
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(4500);
@@ -113,4 +115,40 @@ test('floors run from the first floor up, are named in order, and the label sits
     expect(geometry.chevronOnEnd).toBeLessThanOrEqual(2);
     // The arrears flag stays on one line, so it never grows into the label.
     expect(geometry.flagHeight).toBeLessThanOrEqual(20);
+});
+
+test('the residents summary explains a waiver and a prior balance in one small line', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await loadShell(page);
+    await page.waitForFunction(() => typeof window.renderResidentsGrid === 'function');
+    await page.evaluate(() => {
+        document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
+        document.getElementById('pinLockModal').classList.add('hidden');
+        window.currentUserRole = 'manager';
+        state.buildingName = 'برج الاختبار';
+        state.defaultSubscription = 200;
+        state.floorCount = 1;
+        state.apartmentsPerFloor = 2;
+        state.residents = [
+            { id: 'waived', name: 'شقة معفاة جزئيًا', apartmentNumber: '1', floor: '1', monthlyAmount: 200, subscriptionRates: [], billingStartMonth: '2026-11-01', createdAt: '2025-01-01T00:00:00Z' },
+            { id: 'prior', name: 'شقة برصيد سابق', apartmentNumber: '2', floor: '1', monthlyAmount: 200, subscriptionRates: [], billingStartMonth: '2026-11-01', createdAt: '2025-01-01T00:00:00Z' }
+        ];
+        state.income = [];
+        state.expenses = [];
+        state.adjustments = [
+            { id: 'w1', residentId: 'waived', kind: 'waiver', effectiveMonth: '2026-11-01', amount: 50, reason: 'إعفاء' },
+            { id: 'p1', residentId: 'prior', kind: 'prior_balance', effectiveMonth: '2026-11-01', amount: 40, reason: 'رصيد' }
+        ];
+        state.priorBalanceEnabled = true;
+        state.notices = []; state.ownerNotifications = [];
+        renderAll();
+        switchTab('residents');
+        renderResidentsGrid();
+    });
+    const note = page.locator('#residentsSummaryNote');
+    await expect(note).toBeVisible();
+    // الفرق بين «الاشتراك الشهري» ٤٠٠ في الترويسة و«المستحق» هنا بقى مكتوب تحته.
+    await expect(note).toContainText('المستحق بعد إعفاء/تخفيض/تسوية');
+    await expect(note).toContainText('المسدد شامل رصيد سابق');
+    await expect(page.locator('#residentsMonthlyTotal')).toContainText('٤٠٠');
 });
