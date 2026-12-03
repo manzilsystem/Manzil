@@ -5219,15 +5219,23 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     /* حارة فاضية على ناحية الشخصية بعرضها زي التابلت: الكروت ما بتوصلش تحتها، فمفيش
        نص بيتغطى في أي سكرول (كان بيغطي «١٢٥ ج.م» في التحصيلات و«سلوك السداد» في التقارير).
        على الشاشة بس: لو دخلت الطباعة بتضيّق عرض الورقة. */
-    @media screen and (max-width: 480px) {
-        /* الحارة على الموبايل كله (≤٤٨٠): الشخصية ظاهرة في التقارير كمان على ≤٦٤٠ (قاعدة
+    @media screen and (max-width: 390px) {
+        /* الحارة على أضيق الشاشات بس (≤٣٩٠): الشخصية ظاهرة في التقارير كمان على ≤٦٤٠ (قاعدة
            الإخفاء في style.css:1181 للتابلت ٦٤١–١٠٢٣ بس)، وبتكبر من ناحية اليمين
            (transform-origin: bottom right) فحرفها بيفضل بره حرف المحتوى.
-           كانت ≤٣٩٠ بس، وعلى ٤١٢ غطّت «متأخرات ١٣٬٨٠٠ ج.م» في الشقق. */
+           فوق ٣٩٠ الحارة كانت بتضيّق الصفوف ٣٤px وتفيض صف الشيبس ٨px عند ٤١٤. */
         body:not(.owner-mode) main#printableArea { padding-inline-start: var(--space-300); }
     }
-    /* التقارير على الموبايل: الشاشة دي أرقام بتتقرأ، فالشخصية بتقف على جنب زي التابلت. */
-    body:has(#tab-reports:not(.hidden)) .assistant-fab { display: none; }
+    /* ٣٩١–٤٨٠: الحارة على خريطة الشقق بس (مش الصفحة كلها عشان صف الشيبس يفضل مرتّب)،
+       فمبالغ المتأخرات ما بتوصلش تحت الشخصية (كانت بتغطي «متأخرات ١٣٬٨٠٠ ج.م» على ٤١٢). */
+    @media screen and (min-width: 391px) and (max-width: 480px) {
+        #tab-residents .building-map { padding-inline-start: var(--space-300); }
+    }
+    /* التقارير على الموبايل: الشاشة دي أرقام بتتقرأ، فالشخصية بتقف على جنب زي التابلت —
+       بس وهي فاتحة تقرير، مش في فهرس التقارير. */
+    @media screen and (max-width: 480px) {
+        body:has(#tab-reports[data-report-view="panel"]:not(.hidden)) .assistant-fab { display: none; }
+    }
 }
 /* Tablets: the tab bar sits at the foot of the screen, so the figure shrinks and keeps a
    gap above it; the page keeps a matching gutter so no card ever ends underneath it. */
@@ -6265,14 +6273,17 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
    (‏−٧٫٣px على ٣٦٠). هنا الليبل بيدخل الـflow في العمود النص، والعدّاد بيقف فوق
    الفلاج فمش بياكل من عرضه، والفلاج بيلتف جوّه عموده. */
 @media screen and (max-width: 419.98px) {
-    /* عمود الفلاج بياخد عرض محتواه (max-content) بدل نص المساحة: على ٣٦٠ كان بياخد
-       (٣٢٠ − الليبل) ÷ ٢ ≈ ٨٠px فـ«متأخرات ١٣٬٢٠٠ ج.م» كانت بتلتف سطرين والارتفاع
-       يطلع ٤١px بدل ٢٠. الليبل بيفضل في النص في العمود اللي فاضل. */
-    .floor-band-head { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; gap: var(--space-40); align-items: center; }
+    .floor-band-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--space-40); align-items: center; }
     .floor-band-side { flex-direction: column; align-items: flex-start; gap: var(--space-20); max-width: none; }
-    .floor-band-label { position: static; inset-inline: auto; justify-self: center; letter-spacing: var(--tracking-8); }
-    .floor-band-flag { align-self: stretch; white-space: nowrap; line-height: var(--leading-140); }
+    .floor-band-label { position: static; inset-inline: auto; letter-spacing: var(--tracking-8); }
+    .floor-band-flag { align-self: stretch; }
     .floor-band-chevron { margin-inline-start: var(--space-none); justify-self: end; }
+}
+/* خط الفلاج بيرسم فوق وتحت صندوق السطر بحوالي ٢px، فلما يلتف على تلات سطور على ٣٢٠
+   الرقم كان بيطلع بره الهيدر. line-height أوسع شوية بيدّي الخط مساحته من غير ما يكبّر
+   السطر الواحد فوق حد العشرين. */
+@media screen and (max-width: 419.98px) {
+    .floor-band-flag { line-height: var(--leading-160); }
 }
 .floor-band-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-50); }
 .floor-band-tiles[data-collapsed="true"] { display: none; }
