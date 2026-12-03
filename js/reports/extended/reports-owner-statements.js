@@ -584,7 +584,8 @@ function ownerStatementsPdfStyle() {
         '</style>';
 }
 function renderOwnerStatementsPdfHtml(report) {
-    return withRawDigits(() => '<div class="owner-pdf" dir="rtl">' + ownerStatementsPdfStyle() + renderOwnerStatementsHtml(report) + '</div>');
+    // الورق عربي-هندي زي الشاشة؛ الفاصل اللاتيني جاي من ownerStatementMoney نفسه.
+    return '<div class="owner-pdf" dir="rtl">' + ownerStatementsPdfStyle() + renderOwnerStatementsHtml(report) + '</div>';
 }
 
 async function exportOwnerStatementsPdf() {
