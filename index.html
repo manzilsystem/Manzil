@@ -468,6 +468,9 @@
                 <p class="cashbox-eyebrow">إدارة النقدية</p>
                 <h2 class="cashbox-title"><i class="fa-solid fa-vault" aria-hidden="true"></i> الخزنة والصناديق</h2>
                 <p class="cashbox-subtitle">رصيد كل صندوق مستقل. اختر الصندوق وقت التحصيل ليصل المبلغ إليه مباشرة، والتحويلات الداخلية لا تُحسب إيرادًا أو مصروفًا.</p>
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                    <button type="button" id="cashboxExcelBtn" data-on="click" data-action="exportCashboxExcel" class="report-action report-action-compact report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                </div>
             </header>
 
             <div class="cashbox-stats">
@@ -3062,7 +3065,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-bd2aa777e3" defer></script>
+    <script src="js/telemetry.js?v=manzil-36ab41c0d8" defer></script>
     <script src="js/state.js?v=47c02aa307" defer></script>
     <script src="js/access.js?v=880df3897e" defer></script>
     <script src="js/render.js?v=c31551d4c9" defer></script>
@@ -3098,7 +3101,7 @@
     <script src="js/supabase.js?v=544d25c559" defer></script>
     <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
     <script src="js/manager-signup.js?v=da6cf75611" defer></script>
-    <script src="js/cashbox.js?v=a3c8c8a0b5" defer></script>
+    <script src="js/cashbox.js?v=3ea97323be" defer></script>
     <script src="js/monthly-close.js?v=3a257426d4" defer></script>
     <script src="js/owner-reports.js?v=d9a4699996" defer></script>
     <script src="js/backup.js?v=fc11c412f1" defer></script>
@@ -3110,6 +3113,6 @@
                 <span class="text-sm leading-snug">فيه تحديث جاهز — اضغط للتحديث</span>
                 <button type="button" id="releaseUpdateButton" class="rounded-xl bg-white/15 px-3 py-1.5 text-sm font-bold">تحديث</button>
             </div>
-                <script src="js/app.js?v=a9a51170e2" defer></script>
+                <script src="js/app.js?v=d2500b67bd" defer></script>
 </body>
 </html>

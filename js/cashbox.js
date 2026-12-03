@@ -388,6 +388,54 @@ function renderCashboxRecentMovements() {
     syncCashboxMore('cashboxRecentMovements', 'cashboxRecentMore');
 }
 
+// Excel export of the cashbox screen: the chosen month's fund movement plus that month's internal transfers.
+// Numbers stay Latin in a spreadsheet (data, not paper), matching every other report export.
+function exportCashboxExcel() {
+    if (typeof requireManager === 'function' && !requireManager()) return;
+    const month = getCashboxSummaryMonth();
+    const opening = calculateFundOpening(month);
+    const movement = calculateFundMovement(month);
+    const pounds = cents => Math.round(Number(cents) || 0) / 100;
+    /** @type {(string | number)[][]} */
+    const rows = [['الصندوق', 'رصيد أول الشهر', 'التحصيلات', 'المصروفات', 'تحويلات واردة', 'تحويلات صادرة', 'صافي الحركة', 'رصيد آخر الشهر']];
+    const totals = [0, 0, 0, 0, 0, 0];
+    Object.keys(CASH_ACCOUNTS).forEach(function (code) {
+        const bucket = movement[code] || { income: 0, expenses: 0, transfersIn: 0, transfersOut: 0 };
+        const net = bucket.income + bucket.transfersIn - bucket.expenses - bucket.transfersOut;
+        const start = opening[code] || 0;
+        rows.push([
+            getCashAccountLabel(code), pounds(start), pounds(bucket.income), pounds(bucket.expenses),
+            pounds(bucket.transfersIn), pounds(bucket.transfersOut), pounds(net), pounds(start + net)
+        ]);
+        totals[0] += start;
+        totals[1] += bucket.income;
+        totals[2] += bucket.expenses;
+        totals[3] += bucket.transfersIn;
+        totals[4] += bucket.transfersOut;
+        totals[5] += net;
+    });
+    rows.push(['الإجمالي', pounds(totals[0]), pounds(totals[1]), pounds(totals[2]), pounds(totals[3]), pounds(totals[4]), pounds(totals[5]), pounds(totals[0] + totals[5])]);
+
+    /** @type {(string | number)[][]} */
+    const transferRows = [['التاريخ', 'من صندوق', 'إلى صندوق', 'المبلغ', 'السبب']];
+    (Array.isArray(state.cashTransfers) ? state.cashTransfers : []).forEach(function (transfer) {
+        if (cashMonthLabelFromIso(transfer.transferredAt) !== month) return;
+        transferRows.push([
+            String(transfer.transferredAt || '').slice(0, 10),
+            getCashAccountLabel(transfer.fromAccountCode), getCashAccountLabel(transfer.toAccountCode),
+            pounds(Math.round((Number(transfer.amount) || 0) * 100)), transfer.notes || ''
+        ]);
+    });
+
+    const key = cashMonthKey(month);
+    const stamp = Number.isFinite(key) ? `${Math.floor(key / 12)}-${String(key % 12 + 1).padStart(2, '0')}` : 'current';
+    exportReportExcel('manzil_cashbox_' + stamp, [
+        { name: 'أرصدة الصناديق', rows: rows, options: { autoFilter: true, freezeHeader: true, columnWidths: [22, 16, 16, 16, 16, 16, 16, 18] } },
+        { name: 'التحويلات الداخلية', rows: transferRows, options: { autoFilter: true, freezeHeader: true, columnWidths: [14, 20, 20, 14, 40] } }
+    ]);
+    toast('تم تصدير تقرير الخزنة كـ Excel.', 'success');
+}
+
 function renderCashbox() {
     if (currentUserRole !== 'manager') return;
 
