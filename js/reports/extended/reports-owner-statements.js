@@ -510,15 +510,17 @@ function ownerStatementsSheetName(owner, taken) {
 /** Excel: ورقة ملخص ثم ورقة لكل مالك (المستحق شهريًا ثم كل الحركات). */
 function ownerStatementsExcelSheets(report) {
     const taken = new Set(['ملخص الملاك']);
-    const summary = [['المالك', 'الشقق', 'المستحق', 'إعفاء/تخفيض', 'المدفوع', 'المتبقي', 'متأخرات قبل الفترة', 'إجمالي التحصيلات']];
+    const summary = [['المالك', 'الشقق', 'المستحق', 'إعفاء/تخفيض', 'رصيد سابق', 'المدفوع', 'المتبقي', 'متأخرات قبل الفترة', 'إجمالي التحصيلات']];
     report.owners.forEach(owner => {
         summary.push([owner.name, owner.apartments.map(apartment => apartment.apartmentNumber).join(' + '),
             ownerStatementsCents(owner.totals.dueCents), ownerStatementsCents(owner.totals.adjustmentCents),
-            ownerStatementsCents(owner.totals.paidCents), ownerStatementsCents(owner.totals.remainingCents),
+            ownerStatementsCents(owner.totals.priorCents || 0), ownerStatementsCents(owner.totals.paidCents - (owner.totals.priorCents || 0)),
+            ownerStatementsCents(owner.totals.remainingCents),
             ownerStatementsCents(owner.totals.openingCents), ownerStatementsCents(owner.totals.collectedCents)]);
     });
     summary.push(['الإجمالي', '', ownerStatementsCents(report.totals.dueCents), ownerStatementsCents(report.totals.adjustmentCents),
-        ownerStatementsCents(report.totals.paidCents), ownerStatementsCents(report.totals.remainingCents),
+        ownerStatementsCents(report.totals.priorCents || 0), ownerStatementsCents(report.totals.paidCents - (report.totals.priorCents || 0)),
+        ownerStatementsCents(report.totals.remainingCents),
         ownerStatementsCents(report.totals.openingCents), ownerStatementsCents(report.totals.collectedCents)]);
     const sheets = [{ name: 'ملخص الملاك', rows: summary }];
     report.owners.forEach(owner => {
