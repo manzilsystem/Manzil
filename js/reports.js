@@ -1041,7 +1041,7 @@ function renderSheetTable(headers, rows, options = {}) {
         : '';
     const tableClass = options.tableClass ? ' sheet-table ' + options.tableClass : ' sheet-table';
     return (caption ? '<p class="sheet-caption">' + esc(caption) + '</p>' : '') +
-        '<div class="sheet-wrap' + (headers.length >= 5 || options.cards ? ' sheet-cards' : '') + '"><table class="' + tableClass.trim() + '"><thead><tr>' + head +
+        '<div class="sheet-wrap' + (headers.length >= 5 || options.cards ? ' sheet-cards' : '') + (options.wrapClass ? ' ' + options.wrapClass : '') + '"><table class="' + tableClass.trim() + '"><thead><tr>' + head +
         '</tr></thead><tbody>' + body + '</tbody>' + footHtml + '</table></div>';
 }
 
@@ -5488,7 +5488,7 @@ async function saveReportRootAsImages(root, pdfFilename) {
 /** Add an image button beside every PDF button and keep its enabled state in sync. */
 /** Phone card view of wide tables: copy each column title onto its cells so CSS can show it above the value. */
 function labelSheetCards(scope) {
-    scope.querySelectorAll('.sheet-cards:not([data-labelled])').forEach(function (wrap) {
+    scope.querySelectorAll('.sheet-cards:not([data-labelled]), .owner-summary-cards:not([data-labelled])').forEach(function (wrap) {
         const titles = Array.from(wrap.querySelectorAll('thead th')).map(function (th) { return (th.textContent || '').trim(); });
         if (!titles.length) return;
         wrap.querySelectorAll('tr').forEach(function (row) {
