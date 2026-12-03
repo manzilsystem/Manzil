@@ -63,8 +63,10 @@ test('a money field refuses a third decimal and keeps Arabic input normalised', 
         field.remove();
         return out;
     });
-    expect(native.got).toBe(native.want);
-    expect(native.got).not.toBe('');
+    // The field's wording is the app's Arabic one now; the native probe only proves the value is
+    // genuinely out of range, not that the two sentences have to match letter for letter.
+    expect(native.want).not.toBe('');
+    expect(native.got).toBe('القيمة لازم تكون ٠.٠١ أو أكثر.');
 });
 
 // A money field nobody can see must not block the save: the tenant rent box keeps its value
