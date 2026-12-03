@@ -47,7 +47,8 @@ test('a month forgiven by an amount says «معفى», not «دفعت ١٠٠٪»
     await expect(portal.locator('.ow-state')).toContainText('معفى هذا الشهر');
     await expect(portal.locator('.ow-ring-caption')).toContainText('معفى من اشتراك هذا الشهر');
     await expect(portal.locator('.ow-ring-caption')).not.toContainText('دفعت');
-    await expect(portal.locator('.ow-ring-number')).toHaveText('٠');
+    // The engineer's decision: a zero in the ring reads as a stray dot, so the clear state says «مفيش».
+    await expect(portal.locator('.ow-ring-number')).toHaveText('مفيش');
     await expect(portal.locator('.ow-figures')).toContainText('منه إعفاء/تخفيض');
     await expect(portal.locator('.ow-ring')).toHaveAttribute('aria-label', 'اشتراك الشهر معفى');
     await expect(portal).not.toContainText('تم السداد');
