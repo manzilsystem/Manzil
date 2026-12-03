@@ -1062,6 +1062,9 @@ function renderApartmentsPdfHtmlBody(report) {
             rows || reportPdfEmptyRow(head.length, 'لا توجد شقق مطابقة للفلاتر.'),
             foot
         )),
+        '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">',
+        'نسبة التحصيل = المسدد على المستحق ÷ صافي المستحق.',
+        '</p>',
         reportPdfFooter(generatedLabel),
         '</div>'
     ]).join('');
