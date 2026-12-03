@@ -3703,9 +3703,101 @@ function exportArrearsExcel() {
     });
 }
 
+/** ورقة المتأخرات: نفس أرقام المعاينة بترويسة وجداول ورقية، بأرقام لاتينية على الورق. */
+function renderArrearsPdfHtml(report) { return withRawDigits(() => renderArrearsPdfHtmlBody(report)); }
+function renderArrearsPdfHtmlBody(report) {
+    const filters = getArrearsReportFilters();
+    // «ج.م» مربوطة بالرقم بـnbsp عشان ما تنزلش سطر لوحدها في خلية ضيقة على الورق.
+    const money = value => fmtMoney(Number(value) || 0).replace(' ج.م', '\u00a0ج.م');
+    const monthText = key => displayMonth(getStatementMonthLabel(key + '-01') || key);
+    const period = filters.fromMonth && filters.toMonth
+        ? 'من ' + monthText(filters.fromMonth) + ' إلى ' + monthText(filters.toMonth)
+        : filters.fromMonth ? 'من ' + monthText(filters.fromMonth)
+        : filters.toMonth ? 'حتى ' + monthText(filters.toMonth)
+        : 'كل الأشهر غير المسددة';
+    // على الورق: «70 يوم» بدل «70 يومًا» (علامة التنوين بتضيع في الخط الصغير) وعدد الأشهر بصيغته العربية.
+    const duration = days => {
+        const value = Math.max(0, Math.round(Number(days) || 0));
+        if (!value) return '—';
+        if (value === 1) return 'يوم واحد';
+        if (value === 2) return 'يومان';
+        // 3-10 «أيام»، و11+ «يوم» — علامة التنوين بتضيع في خط الورق الصغير.
+        return value <= 10 ? value + ' أيام' : value + ' يوم';
+    };
+    const monthsText = count => arabicCount(count, ARREARS_MONTH_FORMS);
+    const summaryRows = report.residents.map(item => [
+        '<tr>',
+        statementPdfCell(esc('شقة ' + toLatinDigits(String(item.resident.apartmentNumber || '—')) + ' · ' + item.resident.name)),
+        statementPdfCell(esc(item.bucket)),
+        statementPdfCell(esc(monthsText(item.count)) + (item.daysOverdue ? ' · ' + esc(duration(item.daysOverdue)) : '')),
+        statementPdfCell(money(item.totalDebt), 'color:#be123c;font-weight:700'),
+        '</tr>'
+    ].join('')).join('');
+    const detailRows = report.residents.flatMap(item => item.unpaidMonths.map(month => [
+        '<tr>',
+        statementPdfCell(esc('شقة ' + toLatinDigits(String(item.resident.apartmentNumber || '—')) + ' · ' + item.resident.name)),
+        statementPdfCell(esc(displayMonth(month.month)) + (month.priorBalance > 0 ? ' · منها تسوية رصيد سابق ' + fmtNum(month.priorBalance) : '')),
+        statementPdfCell(esc(duration(month.daysOverdue))),
+        statementPdfCell(money(month.amount), 'color:#be123c;font-weight:700'),
+        '</tr>'
+    ].join(''))).join('');
+    const summaryItems = [
+        { label: 'إجمالي المتأخرات', text: money(report.totalDebt), tone: 'rose' },
+        { label: 'شقق متأخرة', text: fmtNum(report.overdueResidents) },
+        { label: 'أشهر غير مسددة', text: fmtNum(report.overdueMonths) },
+        { label: 'شقق متأخرة 4 أشهر أو أكتر', text: fmtNum(report.buckets['4 أشهر فأكثر']) }
+    ];
+    const generatedAtLabel = reportPdfDate(new Date().toISOString());
+    return [
+        reportPdfDocumentOpen(),
+        reportPdfHeader(['تقرير المتأخرات'], [
+            esc(period),
+            filters.status !== 'all' ? ' • التصنيف: ' + esc(filters.status) : ''
+        ]),
+        reportPdfSection('الملخص', reportPdfSummaryTable(summaryItems)),
+        reportPdfSection('الشقق المتأخرة', reportPdfTable(
+            ['الشقة', 'التصنيف', 'متأخرة من', 'عليها'],
+            summaryRows || reportPdfEmptyRow(4, 'لا توجد متأخرات مطابقة للفلاتر.'),
+            [arabicCount(report.overdueResidents, APARTMENT_FORMS), '', monthsText(report.overdueMonths), money(report.totalDebt)]
+        )),
+        reportPdfSection('تفاصيل الأشهر غير المسددة', reportPdfTable(
+            ['الشقة والمالك', 'الشهر', 'مدة التأخير', 'المبلغ'],
+            detailRows || reportPdfEmptyRow(4, 'لا توجد أشهر غير مسددة.'),
+            ['الإجمالي', monthsText(report.overdueMonths), '—', money(report.totalDebt)]
+        )),
+        '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">',
+        'المتأخرات محسوبة شهرًا بشهر على سعر الاشتراك الساري في كل شهر، ولا تُخصم منها أي دفعة مسجلة لشهر آخر.',
+        '</p>',
+        reportPdfFooter(generatedAtLabel),
+        '</div>'
+    ].join('');
+}
+
+async function exportArrearsPdf() {
+    if (!requireManager()) return;
+    const report = buildArrearsReport(getArrearsReportFilters());
+    if (!report.residents.length) {
+        toast('لا توجد متأخرات للتصدير', 'error');
+        return;
+    }
+    await downloadStatementPdf(
+        renderArrearsPdfHtml(report),
+        `manzil_arrears_${Date.now()}.pdf`,
+        'arrearsPdfBtn',
+        'تم إنشاء تقرير المتأخرات PDF.',
+        'Arrears report PDF export failed:',
+        () => buildArrearsReport(getArrearsReportFilters()).residents.length > 0
+    );
+}
+
 function exportArrearsCSV() {
     if (!requireManager()) return;
     const report = buildArrearsReport(getArrearsReportFilters());
+    // نفس سلوك Excel: ملف بالعناوين بس مش تقرير، فبنرفض برسالة واضحة.
+    if (!report.residents.length) {
+        toast('لا توجد متأخرات للتصدير', 'error');
+        return;
+    }
     const rows = [['الشقة','اسم المالك','التصنيف','الشهر غير المسدد','المبلغ المستحق']];
     const hasPrior = report.residents.some(item => item.unpaidMonths.some(month => month.priorBalance > 0));
     if (hasPrior) rows[0].push('منها تسوية رصيد سابق');
@@ -4681,7 +4773,7 @@ function renderPeriodReportPdfHtmlBody(report) {
         reportPdfSection('التحصيل حسب الغرض', reportPdfTable(['الغرض', 'عدد الحركات', 'المبلغ'], purposeRows)),
         reportPdfSection('التحصيل حسب الطريقة', reportPdfTable(['الطريقة', 'عدد الحركات', 'المبلغ', 'النسبة'], methodRows)),
         '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">',
-        'كل شهر محسوب بسعر الاشتراك السارية فيه وحصيلته من حركات الشهر نفسه. نسبة تزيد على 100% تعني تحصيلًا أعلى من مستحق الشهر. هذا التقرير للقراءة فقط ولا يعدل أي بيانات.',
+        'كل شهر محسوب بسعر الاشتراك السارية فيه وحصيلته من حركات الشهر نفسه. نسبة تزيد على 100% تعني تحصيلًا أعلى من مستحق الشهر. نسبة التحصيل = المسدد على المستحق ÷ صافي المستحق. هذا التقرير للقراءة فقط ولا يعدل أي بيانات.',
         '</p>',
         reportPdfFooter(generatedAtLabel),
         '</div>'
@@ -4933,6 +5025,15 @@ async function loadReportPdfFonts() {
  * Height of one PDF page in CSS pixels, exactly as html2pdf slices it: the capture is
  * (inner page width in px + 1) wide at scale 2 and each page is floor(width * inner ratio) tall.
  */
+/**
+ * ارتفاع الصفحة بالبكسل. مقاس على html2pdf نفسه (ماركرات على إحداثيات معروفة في الشيت،
+ * قراءة مكانها في PDF مرسوم على 96dpi): A4 = 1063.09 بكسل، مرتين بنفس الرقم (شيت 740 بكسل
+ * عرضًا، ماركر عند y=300 في صفحة 1 وy=1400 في صفحة 2). القيمة المحسوبة من الورقة 1063 —
+ * فرق أقل من بكسل، فالحساب مظبوط والقص كان جاي من شريط الترقيم مش من الرقم.
+ * @param {HTMLElement} root
+ * @param {{key: string, w: number, h: number}} paper
+ * @returns {number}
+ */
 function reportPdfPagePx(root, paper) {
     const innerWidthMm = paper.w - 2 * REPORT_EXPORT_MARGIN_MM;
     const innerHeightMm = paper.h - 2 * REPORT_EXPORT_MARGIN_MM;
@@ -5020,15 +5121,103 @@ function paginateReportRoot(root, pagePx) {
             return;
         }
     });
+    return trimTrailingBlankReportPage(root, pagePx);
+}
+
+/**
+ * html2pdf بيقطّع الشيت على ceil(height / pagePx) صفحة. آخر محتوى حقيقي (صف جدول أو سطر
+ * ملاحظة) هو اللي بيحدد الصفحات المطلوبة — مش الفوتر ولا هامش الصفحة. لو الفوتر لوحده
+ * طلع على صفحة زيادة، بنقص الشيت عند آخر محتوى قبل التقطيع، وبنجرّد الفوتر لو ماكانش
+ * بيسع جوه الشيت المقطوع عشان ما يتقطعش في نص السطر.
+ * @param {HTMLElement} root
+ * @param {number} pagePx
+ * @returns {number} عدد الصفحات
+ */
+function trimTrailingBlankReportPage(root, pagePx) {
     const total = root.scrollHeight;
-    return Math.max(1, Math.ceil((total - SAFETY) / pagePx));
+    const sliced = Math.max(1, Math.ceil(total / pagePx));
+    if (sliced < 2) return sliced;
+    const top = root.getBoundingClientRect().top;
+    let contentBottom = 0;
+    Array.from(root.querySelectorAll('*')).forEach(function (element) {
+        if (element.hasAttribute('data-pdf-spacer')) return;
+        if (element.closest('footer')) return;
+        if (element.children.length) return;
+        const rect = element.getBoundingClientRect();
+        if (rect.height > 0 && rect.width > 0 && rect.bottom - top > contentBottom) contentBottom = rect.bottom - top;
+    });
+    if (!(contentBottom > 0)) return sliced;
+    const needed = Math.max(1, Math.ceil(contentBottom / pagePx));
+    if (needed >= sliced) return sliced;
+    const limit = needed * pagePx;
+    const FOOTER_GAP = 8;
+    const BOTTOM_GUARD = 40;
+    if (contentBottom > limit - BOTTOM_GUARD) {
+        // آخر صفحة مليانة لآخر بكسل: آخر صف جدول + الملاحظة + الفوتر بينزلوا صفحة جديدة مع بعض،
+        // فآخر صفحة فيها صف حقيقي وسطر ملاحظة وسطر فوتر، ومفيش سطر مقصوص تحت شريط الترقيم.
+        const rows = Array.from(root.querySelectorAll('tbody tr')).filter(function (row) {
+            return row.getBoundingClientRect().height > 0;
+        });
+        const anchor = rows.length > 1 ? rows[rows.length - 1] : null;
+        const table = anchor && anchor.closest('table');
+        const body = table && table.tBodies[0];
+        if (anchor && table && body && anchor.parentElement === body && anchor !== body.firstElementChild) {
+            // الجدول بيتقسم زي ما paginateReportRoot بيعمل، والفاصل بيتحط بين الجدولين —
+            // مش جوه tbody، عشان المتصفح ما يعملش صف فاضي مكانه.
+            const next = document.createElement('table');
+            Array.from(table.attributes).forEach(function (attr) { next.setAttribute(attr.name, attr.value); });
+            Array.from(table.children).forEach(function (child) {
+                if (child.tagName === 'COLGROUP' || child.tagName === 'THEAD') next.appendChild(child.cloneNode(true));
+            });
+            const nextBody = document.createElement('tbody');
+            for (let row = anchor; row;) { const after = row.nextElementSibling; nextBody.appendChild(row); row = after; }
+            next.appendChild(nextBody);
+            if (table.tFoot) next.appendChild(table.tFoot);
+            table.insertAdjacentElement('afterend', next);
+            const nextTop = next.getBoundingClientRect().top - top;
+            const spacer = document.createElement('div');
+            spacer.setAttribute('data-pdf-spacer', '1');
+            spacer.style.cssText = 'height:' + Math.max(0, limit - nextTop) + 'px;margin:0;padding:0;border:0';
+            next.parentNode.insertBefore(spacer, next);
+            const pages = needed + 1;
+            root.style.height = (pages * pagePx) + 'px';
+            root.style.minHeight = '0';
+            root.style.overflow = 'hidden';
+            return pages;
+        }
+    }
+    Array.from(root.querySelectorAll('footer')).forEach(function (footer) {
+        const spacer = footer.previousElementSibling;
+        if (spacer && spacer.hasAttribute('data-pdf-spacer')) spacer.remove();
+        const before = footer.getBoundingClientRect().bottom - top;
+        footer.style.marginTop = '0px';
+        footer.style.marginBottom = '0px';
+        if (before <= limit) return;
+        const rect = footer.getBoundingClientRect();
+        const room = limit - contentBottom - rect.height - FOOTER_GAP;
+        if (room >= 0) {
+            footer.style.marginTop = Math.floor(room) + 'px';
+            return;
+        }
+        root.setAttribute('data-pdf-footer-text', (footer.textContent || '').replace(/\s+/g, ' ').trim());
+        footer.style.display = 'none';
+    });
+    root.style.height = limit + 'px';
+    root.style.minHeight = '0';
+    root.style.overflow = 'hidden';
+    return needed;
 }
 
 /** Draw "building · page n of m" into the bottom margin of every page. Canvas text shapes Arabic with the bundled Cairo font. */
-function drawReportPdfPageNumbers(pdf, paper, buildingName) {
+function drawReportPdfPageNumbers(pdf, paper, buildingName, extraFooterLine) {
     const total = pdf.internal.getNumberOfPages();
     const widthMm = paper.w - 2 * REPORT_EXPORT_MARGIN_MM;
     const heightMm = 6;
+    // الشريط لازم يبدأ من قاع مساحة المحتوى بالظبط. قبل كده كان بيبدأ 0.5مم جوه المحتوى،
+    // فكان بيغطي آخر سطر في آخر صفحة (سطر الملاحظة) ويخفي سطر الفوتر اللي تحته.
+    const pageHeightMm = pdf.internal && pdf.internal.pageSize && typeof pdf.internal.pageSize.getHeight === 'function'
+        ? pdf.internal.pageSize.getHeight()
+        : paper.h;
     const pxPerMm = 12;
     for (let page = 1; page <= total; page += 1) {
         const canvas = document.createElement('canvas');
@@ -5043,9 +5232,10 @@ function drawReportPdfPageNumbers(pdf, paper, buildingName) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         const name = String(buildingName || 'Manzil');
-        ctx.fillText(name + '  •  صفحة ' + page + ' من ' + total, canvas.width / 2, canvas.height / 2);
+        const extra = extraFooterLine ? '  •  ' + extraFooterLine : '';
+        ctx.fillText(name + '  •  صفحة ' + page + ' من ' + total + extra, canvas.width / 2, canvas.height / 2);
         pdf.setPage(page);
-        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', REPORT_EXPORT_MARGIN_MM, paper.h - REPORT_EXPORT_MARGIN_MM - 0.5, widthMm, heightMm);
+        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', REPORT_EXPORT_MARGIN_MM, pageHeightMm - REPORT_EXPORT_MARGIN_MM, widthMm, heightMm);
     }
 }
 
@@ -5124,8 +5314,23 @@ function flattenReportCloneColors(cloned) {
     if (holder) flattenReportPdfColors(/** @type {HTMLElement} */ (holder));
 }
 
+/** الورق كله لاتيني: أي تاريخ أو رقم اتنسّق عربي قبل كده بيتحوّل هنا قبل الرسم. */
+const REPORT_ARABIC_DIGITS = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9' };
+function latinizeReportDigits(root) {
+    if (!root || typeof document === 'undefined' || typeof document.createTreeWalker !== 'function') return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (node) {
+        const value = node.nodeValue || '';
+        const next = value.replace(/[٠-٩]/g, digit => REPORT_ARABIC_DIGITS[digit]);
+        if (next !== value) node.nodeValue = next;
+    });
+}
+
 async function renderReportRootToPdfBlob(root, filename, paperOverride) {
     const paper = paperOverride || reportPaperForRoot(root);
+    latinizeReportDigits(root);
     flattenReportPdfColors(root);
     await loadReportPdfFonts();
     paginateReportRoot(root, reportPdfPagePx(root, paper));
@@ -5138,7 +5343,7 @@ async function renderReportRootToPdfBlob(root, filename, paperOverride) {
         jsPDF: reportExportJsPdfOptions(paper),
         pagebreak: { mode: ['css'] }
     }).from(root).toPdf().get('pdf').then(function (pdf) {
-        drawReportPdfPageNumbers(pdf, paper, buildingName);
+        drawReportPdfPageNumbers(pdf, paper, buildingName, root.getAttribute('data-pdf-footer-text') || '');
     }).outputPdf('blob');
 }
 
@@ -5205,6 +5410,7 @@ function downloadReportImageBlob(blob, filename) {
  * @returns {Promise<number>} number of images saved
  */
 async function saveReportRootAsImages(root, pdfFilename) {
+    latinizeReportDigits(root);
     flattenReportPdfColors(root);
     const paper = reportPaperForRoot(root);
     const widthPx = root.getBoundingClientRect().width;
@@ -5636,6 +5842,7 @@ if (typeof window !== 'undefined') {
     window.exportAdjustmentsReportCsv = exportAdjustmentsReportCsv;
     window.exportAdjustmentsReportExcel = exportAdjustmentsReportExcel;
     window.exportArrearsExcel = exportArrearsExcel;
+    window.exportArrearsPdf = exportArrearsPdf;
     window.printArrearsReport = printArrearsReport;
     window.exportAdjustmentsReportPdf = exportAdjustmentsReportPdf;
     window.generateResidentStatement = generateResidentStatement;
