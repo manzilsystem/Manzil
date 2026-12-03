@@ -1,4 +1,4 @@
-const CACHE_NAME = 'manzil-3715b88e01';
+const CACHE_NAME = 'manzil-deaefb9f91';
 const APP_CACHE_PREFIX = 'manzil-';
 const APP_SHELL = [
     './',
@@ -18,14 +18,14 @@ const APP_SHELL = [
     './vendor/supabase.js?v=8816af04d9',
     './css/style.css?v=608767acf8',
     './js/sw-register.js?v=e21c16c4b8',
-    './js/telemetry.js?v=manzil-3715b88e01',
+    './js/telemetry.js?v=manzil-deaefb9f91',
     './js/state.js?v=34028af375',
     './js/access.js?v=880df3897e',
     './js/push.js?v=39a0e20ae4',
     './js/render.js?v=bd3e49c09d',
     './js/crud.js?v=0cd5c15823',
     './js/notices.js?v=9d6cbef827',
-    './js/reports.js?v=4f2f1a2c2d',
+    './js/reports.js?v=34c30b7866',
     './js/settings.js?v=753ab4c9bb',
     './js/supabase.js?v=544d25c559',
     './js/cashbox.js?v=0d7cc312e2',

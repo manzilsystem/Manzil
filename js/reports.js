@@ -3804,7 +3804,7 @@ function renderArrearsPdfHtmlBody(report) {
     const summaryRows = report.residents.map(item => [
         '<tr>',
         statementPdfCell(esc('شقة ' + toLatinDigits(String(item.resident.apartmentNumber || '—')) + ' · ' + item.resident.name)),
-        statementPdfCell(esc(item.bucket)),
+        statementPdfCell(esc(typeof arrearsBucketLabelDisplay === 'function' ? arrearsBucketLabelDisplay(item.bucket) : toArabicDigits(item.bucket))),
         statementPdfCell(esc(monthsText(item.count)) + (item.daysOverdue ? ' · ' + esc(duration(item.daysOverdue)) : '')),
         statementPdfCell(money(item.totalDebt), 'color:#be123c;font-weight:700'),
         '</tr>'
@@ -3821,7 +3821,7 @@ function renderArrearsPdfHtmlBody(report) {
         { label: 'إجمالي المتأخرات', text: money(report.totalDebt), tone: 'rose' },
         { label: 'شقق متأخرة', text: fmtNum(report.overdueResidents) },
         { label: 'أشهر غير مسددة', text: fmtNum(report.overdueMonths) },
-        { label: 'شقق متأخرة 4 أشهر أو أكتر', text: fmtNum(report.buckets['4 أشهر فأكثر']) }
+        { label: 'شقق متأخرة ٤ أشهر أو أكتر', text: fmtNum(report.buckets['4 أشهر فأكثر']) }
     ];
     const generatedAtLabel = reportPdfDate(new Date().toISOString());
     return [
