@@ -1371,6 +1371,25 @@ function getMonthOutstanding(resident, month) {
     return Math.max(0, dueCents - paidCents) / 100;
 }
 
+/**
+ * «لا مستحق»: the month's own subscription is 0 and nothing touches it: no payment, no waiver or
+ * discount, no settlement, no prior balance, and the flat is not suspended. A month that was
+ * forgiven or covered in full stays «مسدد»: it had a due and was settled.
+ * @param {any} resident
+ * @param {string} month
+ * @returns {boolean}
+ */
+function isMonthNoDue(resident, month) {
+    if (!resident || !month) return false;
+    const key = monthLabelToKey(month);
+    if (!key || isResidentSuspendedInMonth(resident, key)) return false;
+    if (getSettlementAdjustmentForMonth(resident.id, month) || getPriorBalanceAdjustmentForMonth(resident.id, month)) return false;
+    if (Number(getAdjustmentAmountForMonth(resident.id, month)) > 0) return false;
+    if (Number(getMonthlyDuePaidAmount(resident.id, month)) > 0) return false;
+    const original = Number(getSubscriptionAmountForMonth(resident, month));
+    return Number.isFinite(original) && original <= 0;
+}
+
 function calculateCumulativeDebt(residentId, now = appNow()) {
     const resident = state.residents.find(r => r.id === residentId);
     if (!resident) return { count: 0, totalDebt: 0, unpaidMonths: [], unpaidMonthDetails: [], daysOverdue: 0, oldestMonth: null };
@@ -1731,7 +1750,7 @@ function getIncomeCollectionMonthLabels(resident, futureMonths = 12, includeMont
 function getIncomeMonthOptionLabel(resident, month) {
     if (!resident || !month) return month || '';
     const outstanding = getMonthOutstanding(resident, month);
-    if (outstanding <= 0) return `${displayMonth(month)} · مسدد`;
+    if (outstanding <= 0) return `${displayMonth(month)} · ${isMonthNoDue(resident, month) ? 'لا مستحق' : 'مسدد'}`;
     const key = monthLabelToKey(month);
     const currentKey = monthLabelToKey(getCurrentMonth());
     const overdue = isSubscriptionMonthOverdue(month) || Boolean(key && currentKey && key < currentKey);

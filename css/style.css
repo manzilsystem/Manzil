@@ -6361,6 +6361,8 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .apt-tile--paid { border-color: var(--state-success-line); background: var(--state-success-soft); }
 .apt-tile--paid .apt-tile-badge { color: var(--state-success); border-color: var(--state-success-line); }
 .apt-tile--paid .apt-tile-amount { color: var(--state-success); }
+.apt-tile--nodue { border-color: var(--border-color); background: var(--surface-raised); }
+.apt-tile--nodue .apt-tile-badge { color: var(--text-muted); border-color: var(--border-color); }
 .apt-tile--suspended { opacity: var(--opacity-65); border-style: dashed; }
 .apt-tile--suspended .apt-tile-badge { color: var(--text-muted); border-color: var(--border-color); }
 
@@ -6413,6 +6415,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .sheet-status--overdue span { color: var(--state-danger); border-color: var(--state-danger-line); background: var(--state-danger-soft); }
 .sheet-status--partial span { color: var(--state-warning); border-color: var(--state-warning-line); background: var(--state-warning-soft); }
 .sheet-status--paid span { color: var(--state-success); border-color: var(--state-success-line); background: var(--state-success-soft); }
+.sheet-status--nodue span { color: var(--text-muted); border-color: var(--border-color); background: var(--surface-raised); }
 .sheet-status--due span { color: var(--state-info); border-color: var(--state-info-line); background: var(--state-info-soft); }
 .sheet-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-40); }
 .sheet-figure { display: flex; flex-direction: column; gap: var(--space-10); padding: var(--space-50); border: 1px solid var(--border-color); border-radius: var(--radius-75); background: color-mix(in srgb, var(--bg-input) 70%, transparent); min-width: 0; }
@@ -7051,6 +7054,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-state.is-due { color: var(--c-due-ink); background: var(--c-due-soft); border-color: var(--c-due-line); }
 .ow-state.is-paid { color: var(--c-money-ink); background: var(--c-money-soft); border-color: var(--c-money-line); }
 /* The paid-month-plus-arrears line is long: it wraps instead of widening the card. */
+.ow-state.is-nodue { color: var(--text-muted); background: var(--surface-raised); border-color: var(--border-color); }
 .ow-state.is-arrears { color: var(--c-due-ink); background: var(--c-due-soft); border-color: var(--c-due-line); white-space: normal; text-align: start; }
 .ow-ring-wrap { display: grid; justify-items: center; gap: var(--ow-1); }
 .ow-ring { position: relative; width: min(12rem, 58vw); aspect-ratio: 1; }
