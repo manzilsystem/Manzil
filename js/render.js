@@ -739,7 +739,7 @@ function renderIncomeTable(options) {
         if (group.length === 1) return `<div class="app-card p-3 rounded-2xl border">${renderIncomeListRow(first, resident, String(entryNumber))}</div>`;
         const batchTotal = group.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
         const batchReference = typeof getIncomeBatchReference === 'function' ? getIncomeBatchReference(first) : '';
-        const batchMeta = [`${entryNumber}. دفعة مجمعة`];
+        const batchMeta = [`${typeof toArabicDigits === 'function' ? toArabicDigits(entryNumber) : String(entryNumber).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)])}. دفعة مجمعة`];
         if (batchReference) batchMeta.push(batchReference);
         batchMeta.push(formatDate(first.date));
         batchMeta.push(`${fmtNum(group.length)} بنود`);
