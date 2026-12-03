@@ -13,6 +13,13 @@ test('the annual summary table starts collapsed on phones so the first screen st
     assert.match(summary, /renderSheetBlock\('السنة شهرًا بشهر'/);
 });
 
+test('the purpose and cashbox chips share one line on a 360 phone without shrinking the font', () => {
+    const css = read('css/style.css');
+    // ١٠٠px + ١٢١px في ٢٢٣px متاحة: حشو أفقي أضيق بيخليهم سطر واحد، والخط فضل على أرضية ١٢px.
+    assert.match(css, /#incomeCardsList \.cash-account-tag \{ padding: var\(--space-8\) var\(--space-35\); \}/);
+    assert.doesNotMatch(css, /#incomeCardsList \.cash-account-tag \{[^}]*font-size/);
+});
+
 test('a collection row labels its apartment number instead of showing two bare numbers', () => {
     const render = read('js/render.js');
     assert.match(render, /class="income-entry-apt[^"]*" title="شقة \$\{esc\(toArabicDigits\(resident\?\.apartmentNumber \|\| '\?'\)\)\}"/);
