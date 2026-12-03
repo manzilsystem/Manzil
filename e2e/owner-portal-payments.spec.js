@@ -22,6 +22,11 @@ async function renderOwner(page, paymentSettings) {
         window.renderOwnerPortal();
     }, paymentSettings);
     await expect(page.locator('#ownerPortal')).toBeVisible();
+    // «كيف أدفع؟» starts folded like every other section, so these specs open it first.
+    await page.evaluate(() => {
+        const fold = document.querySelector('#ownerPortal details.ow-pay');
+        if (fold && !fold.open) fold.open = true;
+    });
 }
 
 test('owner payment methods list only methods that have details', async ({ page }) => {
