@@ -531,7 +531,10 @@ test('opacity transparency tokens resolve consistently across themes and print',
     await check();
 });
 
-test('backdrop blur tokens resolve consistently across themes and print', async ({ page }) => {
+test('backdrop blur tokens resolve on desktop and print, and phones paint flat', async ({ page }) => {
+    // The tokens are a desktop and paper concern. Phones paint these surfaces flat on purpose:
+    // a blur on every card and every open layer is what dropped frames in the settings window.
+    await page.setViewportSize({ width: 1280, height: 900 });
     await openReports(page);
     const samples = [
         ['#settingsModal .settings-hero-stats > div', 'blur(6px)'],
@@ -550,6 +553,11 @@ test('backdrop blur tokens resolve consistently across themes and print', async 
     await page.emulateMedia({ media: 'print' });
     for (const [selector, expected] of samples) {
         expect(await readBlur(selector)).toBe(expected);
+    }
+    await page.emulateMedia({ media: 'screen' });
+    await page.setViewportSize({ width: 390, height: 820 });
+    for (const [selector] of samples) {
+        expect(await readBlur(selector), `${selector} on a phone`).toBe('none');
     }
 });
 
