@@ -504,7 +504,10 @@ function buildResidentProfileHtml(resident) {
     const currentPaid = getMonthlyDuePaidAmount(resident.id, currentMonth);
     const currentOutstanding = getMonthOutstanding(resident, currentMonth);
     const isOverdue = currentOutstanding > 0 && isSubscriptionMonthOverdue(currentMonth);
-    const paymentStatus = currentOutstanding <= 0
+    const currentNoDue = typeof isMonthNoDue === 'function' && isMonthNoDue(resident, currentMonth);
+    const paymentStatus = currentNoDue
+        ? { label: 'لا مستحق', className: 'text-slate-300 bg-slate-500/10 border-slate-500/25' }
+        : currentOutstanding <= 0
         ? { label: 'مسدد بالكامل', className: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' }
         : isOverdue
             ? { label: 'متأخر عن السداد', className: 'text-rose-400 bg-rose-500/10 border-rose-500/20' }
@@ -603,7 +606,7 @@ function buildResidentProfileHtml(resident) {
             if (!label) continue;
             const due = getSubscriptionAmountForMonth(resident, label);
             const paid = getMonthlyDuePaidAmount(resident.id, label);
-            rows.push({ label: displayMonth(label), due, paid, outstanding: Math.max(0, due - paid) });
+            rows.push({ label: displayMonth(label), due, paid, outstanding: Math.max(0, due - paid), adjusted: !(typeof isMonthNoDue === 'function' ? isMonthNoDue(resident, label) : due <= 0 && paid <= 0) });
         }
         return rows.reverse();
     })();
@@ -614,7 +617,7 @@ function buildResidentProfileHtml(resident) {
             <td class="num">${fmtNum(row.due)} ج.م</td>
             <td class="num">${fmtNum(row.paid)} ج.م</td>
             <td>${settled
-                ? '<span class="apt-file-pill is-ok">مسدد</span>'
+                ? (row.due <= 0 && row.paid <= 0 && !row.adjusted ? '<span class="apt-file-pill">لا مستحق</span>' : '<span class="apt-file-pill is-ok">مسدد</span>')
                 : `<span class="apt-file-pill is-danger">متبقي ${fmtNum(row.outstanding)} ج.م</span>`}</td>
         </tr>`;
     }).join('');
