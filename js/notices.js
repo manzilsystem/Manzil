@@ -701,7 +701,21 @@ function renderDashboardRemindersCard() {
     const text = document.getElementById('dashboardRemindersText');
     const report = currentUserRole === 'manager' ? getAutomaticArrearsReminderReport() : { residents: [] };
     const everyone = report.residents || [];
-    if (!everyone.length) { card.classList.add('hidden'); return; }
+    const noResidentsYet = !(Array.isArray(state?.residents) ? state.residents.length : 0);
+    if (!everyone.length) {
+        if (!noResidentsYet) { card.classList.add('hidden'); return; }
+        // بند د٢: مفيش شقق ولا أرقام ملاك لسه — الكارت بيطلب الرقم وبياخد المدير على تبويب
+        // الشقق بدل ما يختفي ويسيبه من غير أي طريق.
+        if (text) text.textContent = 'لسه مفيش شقق ولا أرقام ملاك مسجلة — ضيف الأرقام عشان التذكيرات تشتغل.';
+        card.classList.remove('hidden');
+        const emptyBtn = document.getElementById('dashboardRemindersBtn');
+        if (emptyBtn) {
+            emptyBtn.textContent = 'ضيف أرقام الملاك';
+            emptyBtn.dataset.action = 'switchTab';
+            emptyBtn.dataset.args = JSON.stringify(['residents']);
+        }
+        return;
+    }
     const late = everyone.filter(item => cleanPhone(item.resident?.phone));
     const noPhone = everyone.length - late.length;
     const sent = readArrearsReminderSent();
