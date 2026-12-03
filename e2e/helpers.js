@@ -1,3 +1,5 @@
+const path = require('path');
+const fs = require('fs');
 const { expect } = require('@playwright/test');
 
 // The shell reloads itself once when the service worker first takes control.
@@ -104,6 +106,15 @@ async function openAssistant(page) {
     await page.locator('#assistantFab').click();
 }
 
+// مجلد صور آمن للـspecs: تحت test-results ومضمون إنه موجود على أي runner
+// (عشان الـCI ميفشلش بـENOENT لما الـspec بيحفظ screenshot).
+function shotDir(name) {
+    const dir = path.join(__dirname, '..', 'test-results', name);
+    fs.mkdirSync(dir, { recursive: true });
+    return dir;
+}
+
 module.exports = {
+    shotDir,
     setArDate,
     arDateValue, fixtureNow, freezeClock, loadShell, advanceIncomeStep, openReportFilters, trackDownloadNames, clickExportButton, lastDownloadName, openAssistant };
