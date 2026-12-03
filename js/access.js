@@ -1471,15 +1471,19 @@ function managerNotificationRoute(actionPath) {
 }
 
 /**
- * طلب الرقم السري على واتساب: يروح لرقم مدير العمارة المسجّل في بيانات المبنى.
- * مفيش رقم شخصي ثابت هنا: لو العمارة ملهاش رقم مدير، الرسالة تقول «تواصل مع مدير المبنى» بدون رقم.
+ * طلب الرقم السري على واتساب.
+ * داخل البوابة (بعد ما العمارة تتحمّل): الرقم هو رقم مدير العمارة من `state.managerPhone`،
+ * ولو العمارة ملهاش رقم مدير تظهر رسالة «تواصل مع مدير المبنى» بدون رقم.
+ * على شاشة الدخول (قبل أي عمارة): الرقم الثابت بتاع الدعم، زي ما كان.
  */
 function requestOwnerPinOnWhatsApp() {
-    const managerPhone = typeof state !== 'undefined' && state ? String(state.managerPhone || '').trim() : '';
-    const supportNumber = managerPhone && typeof getOwnerManagerWhatsAppPhone === 'function'
-        ? String(getOwnerManagerWhatsAppPhone() || '').replace(/\D/g, '')
-        : '';
     const notice = document.getElementById('pinRequestNotice');
+    const managerPhone = typeof state !== 'undefined' && state ? String(state.managerPhone || '').trim() : '';
+    const insidePortal = typeof activeSession !== 'undefined' && Boolean(activeSession);
+    const digitsOnly = value => String(value || '').replace(/\D/g, '');
+    const supportNumber = managerPhone
+        ? digitsOnly(typeof getOwnerManagerWhatsAppPhone === 'function' ? getOwnerManagerWhatsAppPhone() : managerPhone)
+        : (insidePortal ? '' : '201027767039');
     if (!supportNumber || supportNumber.length < 10) {
         if (notice) {
             notice.textContent = 'تواصل مع مدير المبنى للحصول على الرقم السري.';
