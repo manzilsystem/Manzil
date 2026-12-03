@@ -619,6 +619,12 @@ function getIncomeListBatchKey(item) {
     return reference ? `${item.residentId}:${item.date}:${reference}` : `income:${item.id}`;
 }
 
+/* «٠» جوه رقم كبير بيطلع نقطة صغيرة مش صفر مقروء؛ بنلفّه في span أوضح (نفس .fig-zero).
+   الرقم نفسه ما بيتغيّرش، والورق والتصدير بيفضلوا زي ما هما. */
+function figureZero(text) {
+    return text === '٠' ? '<span class="fig-zero">٠</span>' : text;
+}
+
 function renderIncomeListRow(i, resident, rowIndexLabel = '') {
     const displayNotes = stripIncomeBatchNote(i.notes);
     const indexBadge = rowIndexLabel
@@ -727,8 +733,8 @@ function renderIncomeTable(options) {
         const total = items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
         summary.classList.toggle('hidden', false);
         summary.innerHTML = `
-            <div class="income-stat"><p class="income-stat-label">عدد الحركات</p><p class="income-stat-value">${fmtNum(items.length)}</p></div>
-            <div class="income-stat income-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value">${fmtNum(total)} ج.م</p></div>`;
+            <div class="income-stat"><p class="income-stat-label">عدد الحركات</p><p class="income-stat-value">${figureZero(fmtNum(items.length))}</p></div>
+            <div class="income-stat income-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value">${figureZero(fmtNum(total))} ج.م</p></div>`;
     }
     if (!items.length) {
         c.innerHTML = '<div class="app-card p-8 rounded-3xl border text-center space-y-3"><div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mx-auto"><i class="fa-solid fa-hand-holding-dollar"></i></div><div><p class="text-sm font-bold">لا توجد تحصيلات مطابقة</p><p class="text-xs text-slate-500 mt-1">سجّل أول تحصيل أو غيّر الفلاتر الحالية.</p></div><button data-on="click" data-action="openNewIncomeModal" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold transition"><i class="fa-solid fa-plus"></i> تسجيل تحصيل</button></div>';
@@ -814,8 +820,8 @@ function renderExpenseTable(options) {
         const total = items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
         summary.classList.toggle('hidden', !state.expenses.length);
         summary.innerHTML = `
-            <div class="income-stat"><p class="income-stat-label">عدد المصروفات</p><p class="income-stat-value">${fmtNum(items.length)}</p></div>
-            <div class="income-stat income-stat-total expense-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value">${fmtNum(total)} ج.م</p></div>`;
+            <div class="income-stat"><p class="income-stat-label">عدد المصروفات</p><p class="income-stat-value">${figureZero(fmtNum(items.length))}</p></div>
+            <div class="income-stat income-stat-total expense-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value">${figureZero(fmtNum(total))} ج.م</p></div>`;
     }
     if (!items.length) {
         c.innerHTML = '<div class="app-card p-8 rounded-3xl border text-center space-y-3"><div class="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center mx-auto"><i class="fa-solid fa-receipt"></i></div><div><p class="text-sm font-bold">لا توجد مصروفات مطابقة</p><p class="text-xs text-slate-500 mt-1">سجّل أول مصروف أو غيّر الفلاتر الحالية.</p></div><button data-on="click" data-action="openModal" data-args=\'["expenseModal"]\' class="inline-flex items-center gap-2 bg-rose-600 hover:bg-rose-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold transition"><i class="fa-solid fa-plus"></i> تسجيل مصروف</button></div>';
@@ -975,8 +981,8 @@ function renderResidentsGrid(options) {
         summaryBox.classList.toggle('hidden', false);
         summaryBox.innerHTML = `
             <div class="map-figure"><span>المتأخرات</span><strong class="${arrearsTotal > 0 ? 'is-danger' : ''}">${fmtNum(arrearsTotal) === '٠' ? '<span class="fig-zero">٠</span>' : fmtNum(arrearsTotal)}</strong><em>ج.م</em></div>
-            <div class="map-figure"><span>محصّل الشهر</span><strong class="is-ok">${fmtNum(collected)}</strong><em>من ${fmtNum(expected)}</em></div>
-            <div class="map-figure"><span>شقق متأخرة</span><strong class="${overdueCount > 0 ? 'is-danger' : ''}">${fmtNum(overdueCount)}</strong><em>من ${fmtNum(all.length)}</em></div>
+            <div class="map-figure"><span>محصّل الشهر</span><strong class="is-ok">${figureZero(fmtNum(collected))}</strong><em>من ${fmtNum(expected)}</em></div>
+            <div class="map-figure"><span>شقق متأخرة</span><strong class="${overdueCount > 0 ? 'is-danger' : ''}">${figureZero(fmtNum(overdueCount))}</strong><em>من ${fmtNum(all.length)}</em></div>
             <div class="map-progress" role="img" aria-label="نسبة التحصيل ${fmtNum(ratio)} بالمئة"><i style="width:${ratio}%"></i></div>`;
     }
 
