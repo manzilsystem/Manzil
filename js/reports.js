@@ -1200,7 +1200,8 @@ function renderStatDetailLines(item) {
         const value = detail.text !== undefined ? esc(detail.text) : fmtMoney(detail.cents / 100);
         return '<small class="report-answer-detail">' + esc(detail.label) +
             ' <b class="report-answer-detail-value">' + value + '</b></small>';
-    }).join('');
+    // سطر لكل تفصيلة: الجمع بدون فاصل كان بيلزقهم في سطر واحد على الشاشة العريضة.
+    }).join('<br>');
 }
 
 function renderReportStatTiles(items, compact = false) {

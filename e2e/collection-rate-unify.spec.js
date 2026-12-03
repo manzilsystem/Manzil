@@ -106,7 +106,10 @@ test('every collection figure is named «المسدد» with its cash and prior-
         return {
             dashboardHasNote: dashboard.includes('المسدد') && dashboard.includes('رصيد سابق'),
             periodTile: tile(period),
-            apartmentsHasSplit: apartments.includes('منه نقدي') && apartments.includes('منه رصيد سابق'),
+            // The apartments card splits «المسدد» by the collection rule: counted against due + the unallocated excess.
+            apartmentsHasSplit: apartments.includes('منه على المستحق') && apartments.includes('منه زيادة غير مخصصة')
+                && apartments.includes('منه رصيد سابق'),
+            apartmentsHasCashLine: apartments.includes('منه نقدي'),
             periodCashColumn: period.includes('المحصّل نقدًا'),
             periodPriorColumn: period.includes('رصيد سابق مسدد')
         };
@@ -116,6 +119,7 @@ test('every collection figure is named «المسدد» with its cash and prior-
     expect(out.periodTile).toContain('منه نقدي');
     expect(out.periodTile).toContain('منه رصيد سابق');
     expect(out.apartmentsHasSplit).toBe(true);
+    expect(out.apartmentsHasCashLine).toBe(false);
     expect(out.periodCashColumn).toBe(true);
     expect(out.periodPriorColumn).toBe(true);
 });
