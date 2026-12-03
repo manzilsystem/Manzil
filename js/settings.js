@@ -344,6 +344,20 @@ function renderSubscriptionReviewList() {
     if (card) card.setAttribute('data-needs-review', html ? 'true' : 'false');
 }
 
+/**
+ * نص بداية التأخير لازم يطابق الحساب الحقيقي: المحرك بيبدأ التأخير في اليوم
+ * (يوم الاستحقاق + السماح + 1) من نفس الشهر، ولو الشهر ملهوش اليوم ده التاريخ
+ * بيتدحرج لأول الشهر التالي. فـ«مطلع الشهر التالي» مش دقيق غير لما اليوم > 31.
+ * @param {number} overdueDay
+ * @returns {string}
+ */
+function subscriptionOverdueStartLabel(overdueDay) {
+    if (!overdueDay) return '—';
+    if (overdueDay <= 28) return `من يوم ${overdueDay} من الشهر`;
+    if (overdueDay > 31) return 'من مطلع الشهر التالي أو الذي بعده';
+    return `من يوم ${overdueDay} من الشهر (أو من مطلع الشهر التالي في الشهور الأقصر)`;
+}
+
 function renderSubscriptionRulePreview() {
     const preview = /** @type {HTMLElement | null} */ (document.getElementById('settingsSubscriptionRulePreview'));
     if (!preview) return;
@@ -377,13 +391,11 @@ function renderSubscriptionRulePreview() {
     setText('settingsRuleGraceValue', validGrace
         ? (graceDays === 0 ? 'لا توجد مهلة إضافية' : `${graceDays} يوم بعد الاستحقاق`)
         : '—');
-    setText('settingsRuleOverdueValue', overdueDay
-        ? (overdueDay > 30 ? 'مطلع الشهر التالي' : `من يوم ${overdueDay} من الشهر`)
-        : '—');
+    setText('settingsRuleOverdueValue', subscriptionOverdueStartLabel(overdueDay));
     const example = document.getElementById('settingsRuleExample');
     if (example) {
         example.textContent = validDue && validGrace
-            ? `مثال: اشتراك مستحق يوم ${dueDay} وفترة سماح ${graceDays} يوم يعني أن التأخير يُحتسب ${overdueDay > 30 ? 'من مطلع الشهر التالي' : `من يوم ${overdueDay} من الشهر`}.`
+            ? `مثال: اشتراك مستحق يوم ${dueDay} وفترة سماح ${graceDays} يوم يعني أن التأخير يُحتسب ${subscriptionOverdueStartLabel(overdueDay)}.`
             : 'سيظهر مثال محسوب عند إدخال المواعيد.';
     }
 }

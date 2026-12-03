@@ -982,6 +982,13 @@ function renderOwnerPortal() {
         ? `منه ${fmtNum(remainingThisMonth)} اشتراك ${esc(monthName)} + ${fmtNum(previousArrears)} متأخرات`
         : '';
     const reportArrearsMonths = previousArrearsMonths.map(item => item.month).join('|');
+    // «لا مستحق هذا الشهر» بتتقال مرة واحدة في شارة الحالة فوق؛ الكابشن تحت الحلقة
+    // مكانه يشرح الرقم، فلو مفيش مستحق أصلًا ما بيتكتبش ومابنكررش نفس الجملة تحته.
+    const ringCaption = noDueThisMonth
+        ? ''
+        : waivedThisMonth
+            ? (previousArrears > 0 ? `معفى من اشتراك ${esc(monthName)} · عليك متأخرات سابقة ${fmtNum(previousArrears)} ج.م` : 'معفى من اشتراك هذا الشهر')
+            : `${!remainingThisMonth && !debt.totalDebt ? 'تم السداد · ' : ''}دفعت ${toArabicDigits(monthPercent)}٪ من اشتراك ${esc(monthName)}`;
     // الشهر المعفى: الكابشن بيقول «معفى» مش «دفعت ١٠٠٪»، والرقم الكبير هو totalDueNow (المتأخرات لو موجودة).
     const ringLabel = waivedThisMonth
         ? (previousArrears > 0 ? 'اشتراك الشهر معفى، وعليك متأخرات سابقة' : 'اشتراك الشهر معفى')
@@ -1051,9 +1058,7 @@ function renderOwnerPortal() {
                             <span class="ow-ring-unit">ج.م</span>
                         </div>
                     </div>
-                    <p class="ow-ring-caption">${waivedThisMonth
-                        ? (previousArrears > 0 ? `معفى من اشتراك ${esc(monthName)} · عليك متأخرات سابقة ${fmtNum(previousArrears)} ج.م` : 'معفى من اشتراك هذا الشهر')
-                        : noDueThisMonth ? 'لا اشتراك مستحق عليك هذا الشهر' : `${!remainingThisMonth && !debt.totalDebt ? 'تم السداد · ' : ''}دفعت ${toArabicDigits(monthPercent)}٪ من اشتراك ${esc(monthName)}`}</p>${dueBreakdown ? `
+                    ${ringCaption ? `<p class="ow-ring-caption">${ringCaption}</p>` : ''}${dueBreakdown ? `
                     <p class="ow-ring-caption ow-ring-breakdown">${dueBreakdown}</p>` : ''}
                 </div>
                 <dl class="ow-figures">
