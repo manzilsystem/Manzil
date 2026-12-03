@@ -1018,7 +1018,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .sheet-negative, .sheet-rose { color: var(--state-danger); font-weight: var(--weight-800); }
 .sheet-amber { color: var(--state-warning); font-weight: var(--weight-800); }
 .sheet-sky { color: var(--state-info); font-weight: var(--weight-800); }
-.sheet-muted { color: var(--text-muted); }
 /* شريط الإجماليات: جدول من صفين (عناوين + قيم) بدل بطاقات متلاصقة. */
 .sheet-kpi thead th { text-align: center; font-size: var(--font-70); }
 .sheet-kpi .report-stat { display: table-cell; padding: var(--space-85) var(--space-70); border: 0; border-inline-start: 1px solid var(--border-color); background: transparent; text-align: center; }
@@ -1241,23 +1240,23 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     .report-section-jump { flex: 1 1 8rem; }
 }
 
-[data-report-nav="landlord"] { --report-tone: var(--indigo-bright); --report-tone-soft: var(--indigo-soft); --report-tone-line: var(--indigo-line); --report-glyph: '01'; }
-[data-report-nav="period"] { --report-tone: var(--state-info); --report-tone-soft: var(--state-info-soft); --report-tone-line: var(--state-info-line); --report-glyph: '02'; }
-[data-report-nav="cashflow"] { --report-tone: var(--state-success); --report-tone-soft: var(--state-success-soft); --report-tone-line: var(--state-success-line); --report-glyph: '03'; }
-[data-report-nav="expenses"] { --report-tone: var(--state-danger); --report-tone-soft: var(--state-danger-soft); --report-tone-line: var(--state-danger-line); --report-glyph: '04'; }
-[data-report-nav="adjustments"] { --report-tone: var(--state-warning); --report-tone-soft: var(--state-warning-soft); --report-tone-line: var(--state-warning-line); --report-glyph: '05'; }
-[data-report-nav="statement"] { --report-tone: var(--theme-accent-turquoise); --report-tone-soft: color-mix(in srgb, var(--theme-accent-turquoise) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--theme-accent-turquoise) 42%, transparent); --report-glyph: '06'; }
-[data-report-nav="apartments"] { --report-tone: var(--theme-accent-ocean); --report-tone-soft: color-mix(in srgb, var(--theme-accent-ocean) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--theme-accent-ocean) 42%, transparent); --report-glyph: '07'; }
-[data-report-nav="monthlyClose"] { --report-tone: var(--theme-accent-amber); --report-tone-soft: color-mix(in srgb, var(--theme-accent-amber) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--theme-accent-amber) 42%, transparent); --report-glyph: '08'; }
-[data-report-nav="arrears"] { --report-tone: var(--theme-accent-light); --report-tone-soft: color-mix(in srgb, var(--theme-accent-light) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--theme-accent-light) 42%, transparent); --report-glyph: '09'; }
-[data-report-nav="audit"] { --report-tone-source: color-mix(in srgb, var(--state-info) 55%, var(--indigo-bright)); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); --report-glyph: '10'; }
-[data-report-nav="paymentBehavior"] { --report-tone-source: color-mix(in srgb, var(--state-danger) 60%, var(--theme-accent-amber)); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); --report-glyph: '11'; }
-[data-report-nav="expenseVariance"] { --report-tone-source: color-mix(in srgb, var(--state-warning) 65%, var(--theme-accent-amber)); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); --report-glyph: '12'; }
-[data-report-nav="paymentMethods"] { --report-tone-source: color-mix(in srgb, var(--indigo-bright) 70%, var(--state-info)); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); --report-glyph: '13'; }
-[data-report-nav="collectionCurve"] { --report-tone-source: var(--state-info); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); --report-glyph: '14'; }
-[data-report-nav="annualSummary"] { --report-tone-source: var(--state-warning); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); --report-glyph: '15'; }
-[data-report-nav="cashForecast"] { --report-tone-source: var(--state-danger); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); --report-glyph: '16'; }
-[data-report-nav="ownerStatements"] { --report-tone-source: var(--state-success); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); --report-glyph: '17'; }
+[data-report-nav="landlord"] { --report-tone: var(--indigo-bright); --report-tone-soft: var(--indigo-soft); --report-tone-line: var(--indigo-line); }
+[data-report-nav="period"] { --report-tone: var(--state-info); --report-tone-soft: var(--state-info-soft); --report-tone-line: var(--state-info-line); }
+[data-report-nav="cashflow"] { --report-tone: var(--state-success); --report-tone-soft: var(--state-success-soft); --report-tone-line: var(--state-success-line); }
+[data-report-nav="expenses"] { --report-tone: var(--state-danger); --report-tone-soft: var(--state-danger-soft); --report-tone-line: var(--state-danger-line); }
+[data-report-nav="adjustments"] { --report-tone: var(--state-warning); --report-tone-soft: var(--state-warning-soft); --report-tone-line: var(--state-warning-line); }
+[data-report-nav="statement"] { --report-tone: var(--theme-accent-turquoise); --report-tone-soft: color-mix(in srgb, var(--theme-accent-turquoise) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--theme-accent-turquoise) 42%, transparent); }
+[data-report-nav="apartments"] { --report-tone: var(--theme-accent-ocean); --report-tone-soft: color-mix(in srgb, var(--theme-accent-ocean) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--theme-accent-ocean) 42%, transparent); }
+[data-report-nav="monthlyClose"] { --report-tone: var(--theme-accent-amber); --report-tone-soft: color-mix(in srgb, var(--theme-accent-amber) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--theme-accent-amber) 42%, transparent); }
+[data-report-nav="arrears"] { --report-tone: var(--theme-accent-light); --report-tone-soft: color-mix(in srgb, var(--theme-accent-light) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--theme-accent-light) 42%, transparent); }
+[data-report-nav="audit"] { --report-tone-source: color-mix(in srgb, var(--state-info) 55%, var(--indigo-bright)); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); }
+[data-report-nav="paymentBehavior"] { --report-tone-source: color-mix(in srgb, var(--state-danger) 60%, var(--theme-accent-amber)); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); }
+[data-report-nav="expenseVariance"] { --report-tone-source: color-mix(in srgb, var(--state-warning) 65%, var(--theme-accent-amber)); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); }
+[data-report-nav="paymentMethods"] { --report-tone-source: color-mix(in srgb, var(--indigo-bright) 70%, var(--state-info)); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); }
+[data-report-nav="collectionCurve"] { --report-tone-source: var(--state-info); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); }
+[data-report-nav="annualSummary"] { --report-tone-source: var(--state-warning); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); }
+[data-report-nav="cashForecast"] { --report-tone-source: var(--state-danger); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); }
+[data-report-nav="ownerStatements"] { --report-tone-source: var(--state-success); --report-tone: var(--report-tone-source); --report-tone-soft: color-mix(in srgb, var(--report-tone-source) 16%, transparent); --report-tone-line: color-mix(in srgb, var(--report-tone-source) 42%, transparent); }
 /* Owner statements: one card per owner on screen, one page per owner in print and export */
 .owner-statement-page { display: flex; flex-direction: column; gap: var(--space-85); padding: var(--space-85); border: 1px solid var(--border-color); border-radius: var(--radius-lg); min-width: 0; }
 .owner-statement-page > .report-preview-header { text-align: start; }
@@ -1584,16 +1583,16 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     #printableArea .report-answer-label, #printableArea .report-answer-detail,
     #printableArea .report-stat-label, #printableArea .report-note, #printableArea .report-note p,
     #printableArea .report-list-meta, #printableArea .report-block-title, #printableArea .report-block-count,
-    #printableArea .report-preview-meta, #printableArea .report-hint, #printableArea .sheet-muted,
+    #printableArea .report-preview-meta, #printableArea .report-hint,
     #printableArea .report-chart-summary { color: var(--c-print-text-2) !important; }
     #printableArea .report-answer-detail b, #printableArea .report-answer-value, #printableArea .report-stat-value { color: var(--c-print-text-1) !important; }
     #printableArea .report-answer-item.tone-emerald .report-answer-value { color: var(--print-success) !important; }
     /* The totals row: white-on-light-blue was invisible on paper. */
     /* Money colours on paper: the screen's 400-level tints are for a dark card, not white paper. */
     #printableArea .sheet-positive, #printableArea .sheet-emerald, #printableArea .text-emerald-400, #printableArea .text-emerald-500 { color: var(--print-success) !important; }
-    #printableArea .sheet-negative, #printableArea .sheet-rose, #printableArea .text-rose-400, #printableArea .text-rose-500 { color: var(--print-danger) !important; }
+    #printableArea .sheet-negative, #printableArea .sheet-rose, #printableArea .text-rose-400 { color: var(--print-danger) !important; }
     #printableArea .sheet-amber, #printableArea .text-amber-400, #printableArea .text-amber-500 { color: var(--print-warning) !important; }
-    #printableArea .sheet-sky, #printableArea .text-sky-400, #printableArea .text-sky-500 { color: var(--print-info) !important; }
+    #printableArea .sheet-sky, #printableArea .text-sky-400 { color: var(--print-info) !important; }
     #printableArea .sheet-table tfoot td, #printableArea .statement-table tfoot td { background: var(--print-bg) !important; color: var(--c-print-text-1) !important; }
     #printableArea .sheet-table tfoot td:first-child, #printableArea .statement-table tfoot td:first-child { color: var(--c-print-text-2) !important; }
     /* A stat card grows with its content: the "منها اشتراكات وتسويات" line sat on the border. */
@@ -1737,7 +1736,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 
 
 /* Settings workspace and theme system */
-:root { --surface-raised: color-mix(in srgb, var(--bg-card) 88%, var(--bg-main)); --surface-soft: color-mix(in srgb, var(--accent-color) 7%, var(--bg-card)); --shadow-soft: 0 16px 40px rgba(0,0,0,.16); --shadow-dropdown: 0 18px 40px rgba(2, 6, 23, .34); }
+:root { --surface-raised: color-mix(in srgb, var(--bg-card) 88%, var(--bg-main)); --shadow-dropdown: 0 18px 40px rgba(2, 6, 23, .34); }
 [data-theme="dark"] { /* the literal stays: pwa-manifest.test.cjs matches --bg-main's hex against manifest.background_color for the install splash, and it must equal --c-bg */
     --bg-main:#12100D; --bg-card:var(--c-surface); --bg-input:var(--c-surface-2); --text-main:var(--c-text); --text-muted:var(--c-text-3); --border-color:var(--c-line); --accent-color:var(--theme-accent-dark); --surface-raised:var(--c-surface-3); }
 [data-theme="light"] { --bg-main:var(--c-bg); --bg-card:var(--c-surface); --bg-input:var(--c-surface-2); --text-main:var(--c-text); --text-muted:var(--c-text-3); --border-color:var(--c-line); --accent-color:var(--theme-accent-light); --surface-raised:var(--c-surface-2); --state-success:var(--c-money); --state-success-soft:var(--c-money-soft); --state-success-line:var(--c-money-line); --state-warning:var(--c-due); --state-warning-soft:var(--c-due-soft); --state-warning-line:var(--c-due-line); --state-danger:var(--c-danger); --state-danger-soft:var(--c-danger-soft); --state-danger-line:var(--c-danger-line); --focus-ring:#0B3FB8; --state-info:var(--c-info); --state-info-soft:var(--c-info-soft); --state-info-line:var(--c-info-line); --indigo-bright:#4338ca; --indigo-soft:#eef2ff; --indigo-line:#c7d2fe;
@@ -1787,7 +1786,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 [data-theme="light"] .bg-slate-900\/50,[data-theme="light"] .bg-slate-900\/40,[data-theme="light"] .bg-slate-800\/50 { background-color:var(--c-surface-3) !important; }
 [data-theme="light"] .border-slate-700,[data-theme="light"] .border-slate-700\/70,[data-theme="light"] .border-slate-800 { border-color:var(--c-line) !important; }
 [data-theme="light"] .dashboard-balance { background-image:none !important; background-color:var(--indigo-soft) !important; border-color:var(--indigo-line); }
-[data-theme="light"] .bg-indigo-950\/20,[data-theme="light"] .via-slate-900\/20 { background-color:color-mix(in srgb,var(--theme-accent-light) 5%,white) !important; }
+[data-theme="light"] .via-slate-900\/20 { background-color:color-mix(in srgb,var(--theme-accent-light) 5%,white) !important; }
 [data-theme="light"] .settings-section-heading p,[data-theme="light"] .settings-help { color:#64748b; }
 [data-theme="dark"] .settings-content,[data-theme="emerald"] .settings-content,[data-theme="ocean"] .settings-content,[data-theme="sand"] .settings-content { color:var(--text-main); }
 
@@ -6828,8 +6827,6 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     --ow-3: 1.5rem;
     --ow-4: 2rem;
     --ow-5: 2.5rem;
-    --ow-6: 3rem;
-    --ow-8: 4rem;
     --ow-gap: var(--ow-3);
     --ow-line: var(--c-line);
     --ow-line-strong: var(--c-line-strong);
@@ -6842,7 +6839,6 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     --ow-r: 1.35rem;
     --ow-r-notch: .5rem;
     --ow-r-in: .8rem;
-    --ow-ease: cubic-bezier(.22, .61, .36, 1);
     --ow-shadow: var(--c-shadow-1);
     --ow-shadow-lift: var(--c-shadow-2);
     --ow-fs-micro: .74rem;
