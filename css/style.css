@@ -6996,6 +6996,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-where-chip { display: inline-flex; align-items: center; gap: var(--space-35); padding: var(--space-15) var(--space-55); border: 1px solid var(--ow-hair); border-radius: var(--radius-pill); background: var(--ow-wash); font-weight: var(--weight-800); color: var(--text-main); }
 .ow-where-chip i { font-size: var(--font-68); color: var(--c-accent-ink); }
 .ow-where-building { font-weight: var(--weight-700); }
+.ow-where-sep { color: var(--text-muted); font-weight: var(--weight-600); }
 .ow-readonly { display: inline-flex; align-items: center; gap: var(--space-40); align-self: flex-start; margin: var(--space-none); padding: var(--space-30) var(--space-60); border: 1px solid var(--ow-hair); border-radius: var(--radius-pill); font-size: var(--ow-fs-micro); font-weight: var(--weight-700); color: var(--text-muted); }
 .ow-readonly i { font-size: var(--font-70); opacity: var(--opacity-75); }
 

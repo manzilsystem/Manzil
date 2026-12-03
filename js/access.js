@@ -983,7 +983,10 @@ function renderOwnerPortal() {
                 <p class="ow-where">${[
                     resident.apartmentNumber ? `<span class="ow-where-chip"><i class="fa-solid fa-door-open" aria-hidden="true"></i>الشقة ${toArabicDigits(resident.apartmentNumber)}</span>` : '',
                     state.buildingName ? `<span class="ow-where-building">${esc(state.buildingName)}</span>` : ''
-                ].filter(Boolean).join('')}</p>
+                    // The chips are separate elements, so the line needs a real
+                    // separator in its text: without it the DOM reads
+                    // «الشقة ٨برج الاختبار» to a screen reader.
+                ].filter(Boolean).join(' <span class="ow-where-sep">•</span> ')}</p>
             </div>
             <p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>حسابك كمالك (للاطلاع فقط)</p>
         </header>
