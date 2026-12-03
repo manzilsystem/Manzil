@@ -4565,7 +4565,9 @@ function renderResidentStatementPdfHtmlBody(statement) {
             '<section style="margin-bottom:18px"><h3 style="font-size:14px;margin:0 0 8px">حساب الشهور</h3>',
             '<table style="width:100%;border-collapse:collapse;font-size:10px"><thead><tr style="' + REPORT_PDF_TABLE_HEAD_STYLE + '">',
             '<th style="' + REPORT_PDF_CELL_STYLE + '">الشهر</th><th style="' + REPORT_PDF_CELL_STYLE + '">المستحق</th>',
-            '<th style="' + REPORT_PDF_CELL_STYLE + '">إعفاء/تخفيض</th><th style="' + REPORT_PDF_CELL_STYLE + '">الصافي</th>',
+            '<th style="' + REPORT_PDF_CELL_STYLE + '">إعفاء/تخفيض</th>',
+            (statement.months.some(row => (row.priorBalanceCents || 0) > 0) ? '<th style="' + REPORT_PDF_CELL_STYLE + '">رصيد سابق</th>' : ''),
+            '<th style="' + REPORT_PDF_CELL_STYLE + '">الصافي</th>',
             '<th style="' + REPORT_PDF_CELL_STYLE + '">المدفوع</th><th style="' + REPORT_PDF_CELL_STYLE + '">المتبقي</th>',
             '<th style="' + REPORT_PDF_CELL_STYLE + '">الحالة</th></tr></thead><tbody>', monthRows, '</tbody></table></section>',
             statement.adjustments.length
@@ -5626,10 +5628,13 @@ function exportResidentStatementCsv() {
     const statement = getResidentStatementSnapshot();
     if (!statement) return;
     const showDues = statement.showDues !== false;
-    const rows = showDues ? [['الشهر','المستحق','إعفاء/تخفيض','الصافي','المدفوع','المتبقي','الحالة']] : [];
+    const withPriorColumn = (statement.months || []).some(row => (row.priorBalanceCents || 0) > 0);
+    const rows = showDues ? [['الشهر','المستحق','إعفاء/تخفيض',...(withPriorColumn ? ['رصيد سابق'] : []),'الصافي','المدفوع','المتبقي','الحالة']] : [];
     if (showDues) {
         statement.months.forEach(row => {
-            rows.push([row.month, row.dueCents / 100, row.adjustmentCents / 100, row.netDueCents / 100, row.paidCents / 100, row.remainingCents / 100, row.status.label]);
+            rows.push([row.month, row.dueCents / 100, row.adjustmentCents / 100,
+                ...(withPriorColumn ? [(row.priorBalanceCents || 0) / 100] : []),
+                row.netDueCents / 100, (row.paidCents - (row.priorBalanceCents || 0)) / 100, row.remainingCents / 100, row.status.label]);
         });
         rows.push([]);
         if (statement.adjustments.length) {
