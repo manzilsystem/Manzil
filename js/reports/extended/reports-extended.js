@@ -522,6 +522,19 @@ function formatDateIso(value) {
     }
 }
 
+/** Excel/CSV date column: a readable day-first date in Latin digits (05/11/2026), not the
+ *  bare 2026-11-05 the ISO helper produced — 43 cells of machine-looking dates in the cash
+ *  report's payment and expense sheets. Export files carry Latin digits by owner decision. */
+function formatDateDmy(value) {
+    const time = Date.parse(value || '');
+    if (!Number.isFinite(time)) return '';
+    try {
+        return new Date(time).toLocaleDateString('en-GB', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: masterCairoZone() });
+    } catch (error) {
+        return '';
+    }
+}
+
 function cashFlowCsvRows(report) {
     return exportRows([
         ['تقرير الخزنة الرئيسي'],
@@ -538,12 +551,12 @@ function cashFlowCsvRows(report) {
         [],
         ['المدفوعات'],
         ['التاريخ', 'الشهر', 'الدافع', 'النوع', 'الصندوق', 'الطريقة', 'المبلغ'],
-        ...(report.incomeRows || []).map(row => [formatDateIso(row.date), row.month, row.payer, row.purpose, row.fund, row.method, (row.cents / 100).toFixed(2)]),
+        ...(report.incomeRows || []).map(row => [formatDateDmy(row.date), row.month, row.payer, row.purpose, row.fund, row.method, (row.cents / 100).toFixed(2)]),
         ['الإجمالي', '', '', '', '', '', (report.totals.incomeCents / 100).toFixed(2)],
         [],
         ['المصروفات'],
         ['التاريخ', 'الشهر', 'التصنيف', 'البيان', 'الصندوق', 'المبلغ'],
-        ...(report.expenseRows || []).map(row => [formatDateIso(row.date), row.month, row.category, row.title, row.fund, (row.cents / 100).toFixed(2)]),
+        ...(report.expenseRows || []).map(row => [formatDateDmy(row.date), row.month, row.category, row.title, row.fund, (row.cents / 100).toFixed(2)]),
         ['الإجمالي', '', '', '', '', (report.totals.expenseCents / 100).toFixed(2)],
         [],
         ['الدخل', (report.totals.incomeCents / 100).toFixed(2)],
@@ -573,8 +586,8 @@ function exportCashFlowExcel() {
     exportReportExcel('manzil_cashflow_' + fromKey.slice(0, 7) + '_' + toKey.slice(0, 7) + suffix, [
         { name: 'الشهور', rows: cashFlowCsvRows(report), options: { autoFilter: true, freezeHeader: true, columnWidths: [18, 16, 16, 16, 14] } },
         { name: 'الصناديق', rows: [['الصندوق', 'تحصيل', 'مصروفات', 'الحركات'], ...report.funds.map(fund => [fund.label, fund.incomeCents / 100, fund.expenseCents / 100, fund.count])] },
-        { name: 'المدفوعات', rows: [['التاريخ', 'الشهر', 'الدافع', 'النوع', 'الصندوق', 'الطريقة', 'المبلغ'], ...(report.incomeRows || []).map(row => [formatDateIso(row.date), row.month, row.payer, row.purpose, row.fund, row.method, row.cents / 100]), ['الإجمالي', '', '', '', '', '', report.totals.incomeCents / 100]], options: { autoFilter: true, freezeHeader: true, columnWidths: [14, 16, 28, 16, 20, 16, 14] } },
-        { name: 'المصروفات', rows: [['التاريخ', 'الشهر', 'التصنيف', 'البيان', 'الصندوق', 'المبلغ'], ...(report.expenseRows || []).map(row => [formatDateIso(row.date), row.month, row.category, row.title, row.fund, row.cents / 100]), ['الإجمالي', '', '', '', '', report.totals.expenseCents / 100]], options: { autoFilter: true, freezeHeader: true, columnWidths: [14, 16, 20, 30, 20, 14] } },
+        { name: 'المدفوعات', rows: [['التاريخ', 'الشهر', 'الدافع', 'النوع', 'الصندوق', 'الطريقة', 'المبلغ'], ...(report.incomeRows || []).map(row => [formatDateDmy(row.date), row.month, row.payer, row.purpose, row.fund, row.method, row.cents / 100]), ['الإجمالي', '', '', '', '', '', report.totals.incomeCents / 100]], options: { autoFilter: true, freezeHeader: true, columnWidths: [14, 16, 28, 16, 20, 16, 14] } },
+        { name: 'المصروفات', rows: [['التاريخ', 'الشهر', 'التصنيف', 'البيان', 'الصندوق', 'المبلغ'], ...(report.expenseRows || []).map(row => [formatDateDmy(row.date), row.month, row.category, row.title, row.fund, row.cents / 100]), ['الإجمالي', '', '', '', '', report.totals.expenseCents / 100]], options: { autoFilter: true, freezeHeader: true, columnWidths: [14, 16, 20, 30, 20, 14] } },
         { name: 'الملخص', rows: [['البند', 'القيمة'], ['التحصيل', report.totals.incomeCents / 100], ['المصروفات', report.totals.expenseCents / 100], ['الصافي', report.totals.netCents / 100], ['متوسط التحصيل', report.totals.averageIncomeCents / 100], ...(report.balances || []).map(item => ['رصيد ' + item.label + ' الآن', item.cents / 100])] }
     ]);
 }
