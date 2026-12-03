@@ -16,6 +16,8 @@ function runRequest(phone = '', apartmentNumber = '') {
         pinRequestNotice: { classList: { remove: name => noticeClasses.delete(name) } },
     };
     const sandbox = {
+        // The request reads the building manager's number; these tests use the building's own number.
+        state: { managerPhone: '01027767039' },
         ...require('./helpers/digits.cjs'),
         document: {
             getElementById: id => elements[id] || null,
@@ -40,7 +42,7 @@ test('login screen offers a manual WhatsApp PIN request and explains the send st
     assert.match(html, /اضغط «إرسال» لإبلاغ مدير المبنى/);
 });
 
-test('WhatsApp request opens the configured support number with Arabic text and no secret', () => {
+test('WhatsApp request opens the building manager number with Arabic text and no secret', () => {
     const { opened, noticeClasses } = runRequest('01098765432', '12B');
     assert.equal(opened.length, 1);
     assert.equal(opened[0][1], '_blank');

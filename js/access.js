@@ -1470,8 +1470,23 @@ function managerNotificationRoute(actionPath) {
     return { tab, report, focus: report === 'arrears' ? 'ownerReports' : '' };
 }
 
+/**
+ * طلب الرقم السري على واتساب: يروح لرقم مدير العمارة المسجّل في بيانات المبنى.
+ * مفيش رقم شخصي ثابت هنا: لو العمارة ملهاش رقم مدير، الرسالة تقول «تواصل مع مدير المبنى» بدون رقم.
+ */
 function requestOwnerPinOnWhatsApp() {
-    const supportNumber = '201027767039';
+    const managerPhone = typeof state !== 'undefined' && state ? String(state.managerPhone || '').trim() : '';
+    const supportNumber = managerPhone && typeof getOwnerManagerWhatsAppPhone === 'function'
+        ? String(getOwnerManagerWhatsAppPhone() || '').replace(/\D/g, '')
+        : '';
+    const notice = document.getElementById('pinRequestNotice');
+    if (!supportNumber || supportNumber.length < 10) {
+        if (notice) {
+            notice.textContent = 'تواصل مع مدير المبنى للحصول على الرقم السري.';
+            notice.classList.remove('hidden');
+        }
+        return;
+    }
     const phone = /** @type {HTMLInputElement} */ (document.getElementById('authIdentifier'))?.value.trim() || '';
     const apartmentNumber = /** @type {HTMLInputElement} */ (document.getElementById('ownerApartmentRequestNumber'))?.value.trim() || '';
     const message = [
@@ -1481,8 +1496,10 @@ function requestOwnerPinOnWhatsApp() {
     ].filter(Boolean).join('\n');
     const url = `https://wa.me/${supportNumber}?text=${encodeURIComponent(message)}`;
     openOwnerWhatsApp({ kind: 'pin_request', phone: supportNumber, url, log: false });
-    const notice = document.getElementById('pinRequestNotice');
-    if (notice) notice.classList.remove('hidden');
+    if (notice) {
+        notice.textContent = 'تم تجهيز طلبك في واتساب. اضغط «إرسال» لإبلاغ مدير المبنى، وسيُراجع طلبك ويرسل لك الرقم السري في أقرب وقت.';
+        notice.classList.remove('hidden');
+    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
