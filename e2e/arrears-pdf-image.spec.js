@@ -88,3 +88,48 @@ test('no arrears means no file: CSV and Excel both refuse with the same message'
     await page.waitForTimeout(1200);
     expect(downloads).toEqual([]);
 });
+
+// تقرير طويل: ٨ شقق × ٣٨ شهر. آخر صفحة كانت بتطلع فاضية (فوتر + شرطة هيدر مقطوعة) قبل القطع.
+test('a long arrears report ends on a content page, not a blank one', async ({ page }) => {
+    test.setTimeout(180_000);
+    await loadShell(page);
+    await page.waitForFunction(() => typeof window.switchTab === 'function' && typeof renderAll === 'function');
+    const out = await page.evaluate(async () => {
+        window.currentUserRole = 'manager';
+        state.buildingName = 'عمارة النور'; state.managerName = 'محمد عادل';
+        const start = new Date(2023, 9, 1);
+        state.residents = Array.from({ length: 8 }, (_, i) => ({
+            id: 'r' + i, name: 'مالك ' + (i + 1), apartmentNumber: String(i + 1), monthlyAmount: 500, createdAt: start.toISOString()
+        }));
+        state.income = []; state.expenses = []; state.adjustments = [];
+        renderAll();
+        switchTab('reports'); switchReportTab('arrears'); renderArrearsReport();
+        const report = buildArrearsReport(getArrearsReportFilters());
+        const html = renderArrearsPdfHtml(report);
+        await ensurePdfLibrary();
+        await loadReportPdfFonts();
+        const root = document.createElement('section');
+        root.dir = 'rtl'; root.lang = 'ar';
+        applyReportExportSheet(root, html);
+        root.innerHTML = html;
+        mountReportExportRoot(root);
+        const blob = await renderReportRootToPdfBlob(root, 'arrears-long.pdf');
+        removeReportExportRoot(root);
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+        return { total: report.totalDebt, months: report.overdueMonths, data: btoa(binary), gluedCurrency: html.includes('\u00a0ج.م') };
+    });
+    expect(out.months).toBeGreaterThanOrEqual(38);
+    expect(out.gluedCurrency).toBe(true);
+    const fs = require('node:fs');
+    const { execFileSync } = require('node:child_process');
+    const file = '/tmp/arrears-long.pdf';
+    fs.writeFileSync(file, Buffer.from(out.data, 'base64'));
+    const info = execFileSync('pdfinfo', [file]).toString();
+    const pages = Number((info.match(/Pages:\s+(\d+)/) || [])[1] || 0);
+    expect(pages).toBeGreaterThan(1);
+    const lastText = execFileSync('pdftotext', ['-f', String(pages), '-l', String(pages), file, '-']).toString().trim();
+    // صفحة فاضية نصّها = الفوتر بس؛ صفحة محتوى فيها أرقام الجدول.
+    expect(lastText.replace(/\s+/g, ' ')).not.toMatch(/^صفحة \d+ من \d+ · .*$/);
+});
