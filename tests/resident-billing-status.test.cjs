@@ -24,7 +24,7 @@ class FixedDate extends Date {
 function loadState() {
     return vm.runInNewContext(
         `${stateSource}\n({ state, normalizeBillingStatus, isResidentSuspendedInMonth, getResidentCurrentBillingState,
-            getSubscriptionAmountForMonth, getMonthlyDueAmountForMonth, calculateCumulativeDebt, residentBillingStatusNote, monthKeyToLabel,
+            getSubscriptionAmountForMonth, getMonthlyDueAmountForMonth, calculateCumulativeDebt, residentBillingStatusNote, monthKeyToLabel, getSuspendedMonthsWithPayments,
             setRole: role => { currentUserRole = role; } })`,
         { Date: FixedDate },
         { filename: 'resident-billing-status.js' }
@@ -200,4 +200,40 @@ test('the migration drops reason and note from the owner-readable table before t
     const drop = migration.indexOf('ALTER TABLE public.resident_billing_status DROP COLUMN IF EXISTS reason;');
     assert.ok(drop > 0 && migration.indexOf('DROP COLUMN IF EXISTS note;') > drop);
     assert.ok(drop < migration.indexOf('CREATE TABLE IF NOT EXISTS public.resident_billing_status_details ('));
+});
+
+test('a payment recorded on a suspended month keeps that month\'s due, so the money never vanishes', () => {
+    const app = loadState();
+    const apt = resident({ billingStatus: suspended('2024-02-01', '2024-08-01') });
+    app.state.residents = [apt];
+    app.state.income = [{ id: 'i1', residentId: 'r1', month: 'مارس 2024', amount: 100, purposeCode: 'subscription', date: '2024-03-05' }];
+    // مارس عليه دفعة → مستحقه بيفضل ١٠٠ عشان الدفعة تفضل مربوطة بالشهر.
+    assert.equal(app.getMonthlyDueAmountForMonth(apt, 'مارس 2024'), 100);
+    // أبريل مفيش عليه دفعة → لسه صفر زي ما كان.
+    assert.equal(app.getMonthlyDueAmountForMonth(apt, 'أبريل 2024'), 0);
+    // والشهور قبل التعليق زي ما هي.
+    assert.equal(app.getMonthlyDueAmountForMonth(apt, 'يناير 2024'), 100);
+});
+
+test('the suspension warning lists every suspended month that already carries a payment', () => {
+    const app = loadState();
+    const apt = resident({ billingStatus: suspended('2024-02-01', '2024-08-01') });
+    app.state.residents = [apt];
+    app.state.income = [
+        { id: 'i1', residentId: 'r1', month: 'مارس 2024', amount: 100, purposeCode: 'subscription', date: '2024-03-05' },
+        { id: 'i2', residentId: 'r1', month: 'مايو 2024', amount: 100, purposeCode: 'subscription', date: '2024-05-05' },
+        // خارج نافذة التعليق، ومش اشتراك، وصفر → ما يظهروش.
+        { id: 'i3', residentId: 'r1', month: 'يناير 2024', amount: 100, purposeCode: 'subscription', date: '2024-01-05' },
+        { id: 'i4', residentId: 'r1', month: 'أبريل 2024', amount: 100, purposeCode: 'other', date: '2024-04-05' },
+        { id: 'i5', residentId: 'r1', month: 'يونيو 2024', amount: 0, purposeCode: 'subscription', date: '2024-06-05' }
+    ];
+    const months = Array.from(app.getSuspendedMonthsWithPayments(apt));
+    assert.deepEqual(months, ['مارس 2024', 'مايو 2024']);
+    assert.deepEqual(Array.from(app.getSuspendedMonthsWithPayments(resident())), [], 'شقة مش موقوفة مفيش تحذير');
+});
+
+test('saving a suspension warns first when a suspended month already carries a payment', () => {
+    assert.match(crudSource, /getSuspendedMonthsWithPayments\(resident, next\)/);
+    assert.match(crudSource, /الدفعة هتفضل محسوبة على الشهر ده/);
+    assert.match(crudSource, /if \(typeof confirm === 'function' && !confirm\(message\)\) return;/);
 });
