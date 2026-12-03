@@ -6396,6 +6396,25 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     #tab-reports .sheet-cards th, #tab-reports .sheet-cards td { padding: var(--space-55) var(--space-40); }
 }
 
+/* Narrow laptops: the totals strip becomes a wrapping grid of tiles (label above the value) instead of a
+   two-row table that has to hide a horizontal scroll. Screen only — the printed sheet keeps the real table. */
+/* Above the grid: the totals strip may still be wider than its column when the values grow, so its
+   labels and values wrap instead of forcing a hidden scroll. */
+@media screen and (min-width: 768px) {
+    #tab-reports .report-stats .sheet-kpi thead th,
+    #tab-reports .report-stats .sheet-kpi tbody td { white-space: normal; }
+}
+
+@media screen and (min-width: 768px) and (max-width: 1279.98px) {
+    #tab-reports .report-stats .sheet-wrap { overflow-x: visible; border: 0; background: transparent; }
+    #tab-reports .report-stats .sheet-kpi { display: block; width: 100%; }
+    #tab-reports .report-stats .sheet-kpi thead { display: none; }
+    #tab-reports .report-stats .sheet-kpi tbody { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: var(--space-50); width: 100%; }
+    #tab-reports .report-stats .sheet-kpi tbody tr { display: contents; }
+    #tab-reports .report-stats .sheet-kpi td.report-stat { display: flex; flex-direction: column; gap: var(--space-30); padding: var(--space-65) var(--space-50); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 40%, transparent); font-size: var(--font-90); white-space: normal; text-align: center; }
+    #tab-reports .report-stats .sheet-kpi td.report-stat::before { content: attr(data-label); color: var(--text-muted); font-size: var(--font-65); font-weight: var(--weight-600); }
+}
+
 /* Phones: an open report panel is full of figures, so the doorman launcher steps aside until the manager returns to the report index. */
 @media screen and (max-width: 639.98px) {
     body:has(#tab-reports[data-report-view="panel"]:not(.hidden)) .assistant-fab { display: none; }
