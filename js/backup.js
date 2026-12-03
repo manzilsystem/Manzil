@@ -459,8 +459,18 @@ function isValidBackup(data) {
             && !Number.isNaN(Date.parse(value + 'T00:00:00Z'))
             && new Date(value + 'T00:00:00Z').toISOString().slice(0, 10) === value);
     if (!data.residents.every(r => r && typeof r === 'object' && validId(r.id) && typeof r.name === 'string' && typeof r.apartmentNumber === 'string' && (r.phone === undefined || typeof r.phone === 'string') && (r.floor === undefined || r.floor === null || typeof r.floor === 'string') && (r.notes === undefined || typeof r.notes === 'string') && validAmount(r.monthlyAmount ?? 0))) return false;
+    // A suspension is stored in its own table, but the exported file still carries it on the resident.
+    const validBillingStatus = value => value === undefined || value === null || (
+        typeof value === 'object' && !Array.isArray(value)
+        && value.status === 'suspended'
+        && /^\d{4}-(0[1-9]|1[0-2])(-01)?$/.test(String(value.sinceMonth))
+        && /^\d{4}-(0[1-9]|1[0-2])(-01)?$/.test(String(value.reviewMonth))
+        && String(value.reviewMonth).slice(0, 7) > String(value.sinceMonth).slice(0, 7)
+        && (value.reason === undefined || (typeof value.reason === 'string' && value.reason.length <= 40))
+        && (value.note === undefined || value.note === null || (typeof value.note === 'string' && value.note.length <= 500)));
     if (!data.residents.every(r =>
         (r.isRented === undefined || typeof r.isRented === 'boolean')
+        && validBillingStatus(r.billingStatus)
         && (r.tenantName === undefined || r.tenantName === null || typeof r.tenantName === 'string' && r.tenantName.length <= 200)
         && (r.tenantPhone === undefined || r.tenantPhone === null || typeof r.tenantPhone === 'string' && r.tenantPhone.length <= 60)
         && validOptionalDate(r.leaseStart)
@@ -607,6 +617,30 @@ function isValidBackup(data) {
     return true;
 }
 
+// A suspension is written through its own RPC, never through the building snapshot, so an import has to
+// carry it across by hand. Without this a suspended apartment comes back active on the next load.
+async function restoreImportedBillingStatuses(previousState) {
+    if (typeof setResidentBillingStatusRemote !== 'function') return [];
+    const normalize = value => typeof normalizeBillingStatus === 'function' ? normalizeBillingStatus(value) : null;
+    const before = new Map(((previousState && previousState.residents) || []).map(resident => [resident.id, normalize(resident.billingStatus)]));
+    const failures = [];
+    for (const resident of state.residents || []) {
+        const next = normalize(resident.billingStatus);
+        const current = before.get(resident.id) || null;
+        if (JSON.stringify(next) === JSON.stringify(current)) continue;
+        try {
+            await setResidentBillingStatusRemote(resident.id, next);
+            resident.billingStatus = next;
+        } catch (error) {
+            console.error('Could not restore apartment billing status:', error);
+            // Keep the screen on what the server actually holds instead of a suspension that is not saved.
+            resident.billingStatus = current;
+            failures.push(`${resident.name} - شقة ${resident.apartmentNumber}`);
+        }
+    }
+    return failures;
+}
+
 function importJSON(ev) {
     if (!requireManager()) return;
     if (typeof requireOnlineForWrite === 'function' && !requireOnlineForWrite()) return;
@@ -661,11 +695,16 @@ function importJSON(ev) {
                 });
                 throw new Error('تعذر حفظ النسخة');
             }
+            const statusFailures = await restoreImportedBillingStatuses(previousState);
             // Theme colours have a single source of truth in state.js, so reuse its
             // applier instead of duplicating the palette map here.
             applyThemeToDocument(state.currentTheme);
             renderAll();
             toast('تم الاستيراد','success'); closeModal('backupModal');
+            // The success toast must not paint over a suspension that did not save.
+            if (statusFailures.length) {
+                toast('البيانات اتحفظت، لكن تعليق الشقق دي ما اتحفظش: ' + statusFailures.join(' · '), 'error');
+            }
         } catch (e) {
             if (previousState) state = previousState;
             console.error('تعذر استيراد النسخة:', e);
