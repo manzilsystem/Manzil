@@ -5116,8 +5116,10 @@ function paginateReportRoot(root, pagePx) {
 }
 
 /**
- * html2pdf بيقطّع الشيت على ceil(height / pagePx) صفحة. لو الكسر طلع بادنج أو هامش أو
- * تدوير بكسلات، الصفحة الأخيرة بتطلع فاضية. بنقص الشيت عند آخر محتوى حقيقي قبل التقطيع.
+ * html2pdf بيقطّع الشيت على ceil(height / pagePx) صفحة. آخر محتوى حقيقي (صف جدول أو سطر
+ * ملاحظة) هو اللي بيحدد الصفحات المطلوبة — مش الفوتر ولا هامش الصفحة. لو الفوتر لوحده
+ * طلع على صفحة زيادة، بنقص الشيت عند آخر محتوى قبل التقطيع، وبنجرّد الفوتر لو ماكانش
+ * بيسع جوه الشيت المقطوع عشان ما يتقطعش في نص السطر.
  * @param {HTMLElement} root
  * @param {number} pagePx
  * @returns {number} عدد الصفحات
@@ -5130,12 +5132,19 @@ function trimTrailingBlankReportPage(root, pagePx) {
     let contentBottom = 0;
     Array.from(root.querySelectorAll('*')).forEach(function (element) {
         if (element.hasAttribute('data-pdf-spacer')) return;
+        if (element.closest('footer')) return;
+        if (element.children.length) return;
         const rect = element.getBoundingClientRect();
         if (rect.height > 0 && rect.width > 0 && rect.bottom - top > contentBottom) contentBottom = rect.bottom - top;
     });
+    if (!(contentBottom > 0)) return sliced;
     const needed = Math.max(1, Math.ceil(contentBottom / pagePx));
     if (needed >= sliced) return sliced;
-    root.style.height = (needed * pagePx) + 'px';
+    const limit = needed * pagePx;
+    Array.from(root.querySelectorAll('footer')).forEach(function (footer) {
+        if (footer.getBoundingClientRect().bottom - top > limit) footer.style.display = 'none';
+    });
+    root.style.height = limit + 'px';
     root.style.minHeight = '0';
     root.style.overflow = 'hidden';
     return needed;
