@@ -6376,6 +6376,13 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 
 /* Narrow laptops: the totals strip becomes a wrapping grid of tiles (label above the value) instead of a
    two-row table that has to hide a horizontal scroll. Screen only — the printed sheet keeps the real table. */
+/* Above the grid: the totals strip may still be wider than its column when the values grow, so its
+   labels and values wrap instead of forcing a hidden scroll. */
+@media screen and (min-width: 768px) {
+    #tab-reports .report-stats .sheet-kpi thead th,
+    #tab-reports .report-stats .sheet-kpi tbody td { white-space: normal; }
+}
+
 @media screen and (min-width: 768px) and (max-width: 1279.98px) {
     #tab-reports .report-stats .sheet-wrap { overflow-x: visible; border: 0; background: transparent; }
     #tab-reports .report-stats .sheet-kpi { display: block; width: 100%; }
