@@ -3798,7 +3798,7 @@ function renderArrearsPdfHtmlBody(report) {
         { label: 'إجمالي المتأخرات', text: money(report.totalDebt), tone: 'rose' },
         { label: 'شقق متأخرة', text: fmtNum(report.overdueResidents) },
         { label: 'أشهر غير مسددة', text: fmtNum(report.overdueMonths) },
-        { label: 'شقق متأخرة ٤ أشهر أو أكتر', text: fmtNum(report.buckets['4 أشهر فأكثر']) }
+        { label: 'شقق متأخرة 4 أشهر أو أكتر', text: fmtNum(report.buckets['4 أشهر فأكثر']) }
     ];
     const generatedAtLabel = reportPdfDate(new Date().toISOString());
     return [

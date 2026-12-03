@@ -28,6 +28,10 @@ function collectFiles(dir, out = []) {
 }
 
 // الجُمل اللي المستخدم بيقراها: كل نمط لازم يطلع بأرقام عربية-هندية.
+// ورقة الـPDF والطباعة لاتينية بقرار صاحب المشروع (ملف تصدير = أرقام لاتينية)، فالسطر اللي
+// بيبني ليبل الـPDF في reports.js مسموح له بالرقم اللاتيني. الشاشة (render.js) عربية-هندية.
+const PDF_LATIN_LABEL = /شقق متأخرة 4 أشهر أو أكتر/;
+
 const FORBIDDEN = [
     // شرائح التأخير ('2–3 أشهر'، '4 أشهر فأكثر') مفاتيح بيانات بتتصدّر في Excel، مش نص ثابت،
     // فمش داخلة الفحص: تصدير الملفات بأرقام لاتينية بقرار صاحب المشروع.
@@ -45,6 +49,7 @@ test('fixed on-screen texts carry Arabic-Indic digits, never Latin ones', () => 
     for (const file of files) {
         const source = stripComments(fs.readFileSync(file, 'utf8'));
         source.split('\n').forEach((line, index) => {
+            if (PDF_LATIN_LABEL.test(line)) return;
             for (const rule of FORBIDDEN) {
                 if (rule.pattern.test(line)) offences.push(`${path.relative(ROOT, file)}:${index + 1} — ${rule.name}: ${line.trim().slice(0, 120)}`);
             }
@@ -59,4 +64,6 @@ test('the dashboard period label and the arrears buckets read in Arabic digits',
     assert.ok(source.includes('شقق متأخرة ٤ أشهر أو أكتر'), 'شرائح التأخير بأرقام عربية');
     const reports = stripComments(fs.readFileSync(path.join(ROOT, 'js', 'reports.js'), 'utf8'));
     assert.ok(reports.includes("two_three: '٢–٣ أشهر'"), 'فلتر حالة التأخير بأرقام عربية');
+    // ليبل الـPDF تحديدًا لاتيني: الورقة المطبوعة أرقامها لاتينية.
+    assert.ok(reports.includes('شقق متأخرة 4 أشهر أو أكتر'), 'ليبل ورقة المتأخرات لاتيني');
 });
