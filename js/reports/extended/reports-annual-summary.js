@@ -142,6 +142,8 @@ function buildAnnualSummaryReport(year = '', now = null) {
         let paidCents = 0;
         let priorCents = 0;
         let outstandingCents = 0;
+        // Same rule as every collection rate: each apartment counts at most its own due.
+        let countedCents = 0;
         residents.forEach(resident => {
             if (typeof isResidentActiveInMonth === 'function' && !isResidentActiveInMonth(resident, key)) return;
             const residentDueCents = toCents(getMonthlyDueAmountForMonth(resident, monthLabel));
@@ -162,6 +164,7 @@ function buildAnnualSummaryReport(year = '', now = null) {
             }
             dueCents += residentDueCents;
             paidCents += residentPaidCents;
+            countedCents += Math.min(residentPaidCents, residentDueCents);
             outstandingCents += Math.max(0, residentDueCents - residentPaidCents);
         });
         const expenseCents = expenses
@@ -177,7 +180,7 @@ function buildAnnualSummaryReport(year = '', now = null) {
             paidCents,
             priorCents,
             subscriptionCents: paidCents - priorCents,
-            pct: dueCents > 0 ? Math.min(100, Math.round((paidCents / dueCents) * 100)) : null,
+            pct: dueCents > 0 ? Math.round((countedCents / dueCents) * 100) : null,
             expenseCents,
             netCents: paidCents - expenseCents,
             outstandingCents
@@ -209,7 +212,7 @@ function annualSummaryStatItems(report) {
         { label: 'رصيد سابق محتسب', text: money(report.totals.priorCents) },
         { label: 'مصروفات السنة', text: money(report.totals.expenseCents) },
         { label: 'المسدّد − مصروفات (مش صافي الخزنة)', text: money(report.totals.netCents), tone: report.totals.netCents < 0 ? 'rose' : 'emerald' },
-        { label: 'متوسط نسبة التحصيل', text: report.avgPct === null ? '—' : fmtNum(report.avgPct) + '%', tone: 'amber' },
+        { label: 'متوسط نسبة التحصيل (المسدد ÷ المستحق)', text: report.avgPct === null ? '—' : fmtNum(report.avgPct) + '%', tone: 'amber' },
         { label: 'المتبقي من المستحق', text: money(report.totals.outstandingCents) }
     ];
 }

@@ -204,7 +204,7 @@ function buildOwnerStatementsReport(selection = {}) {
     if (!fromKey || !toKey || fromKey > toKey) return null;
     const mode = selection.group === 'apartment' ? 'apartment' : 'owner';
     const inRange = key => Boolean(key) && key >= fromKey && key <= toKey;
-    const blank = () => ({ dueCents: 0, adjustmentCents: 0, paidCents: 0, remainingCents: 0, openingCents: 0, collectedCents: 0 });
+    const blank = () => ({ dueCents: 0, adjustmentCents: 0, paidCents: 0, priorCents: 0, remainingCents: 0, openingCents: 0, collectedCents: 0 });
 
     const owners = groupOwnerStatementsResidents(residents, mode).map(group => {
         const totals = blank();
@@ -220,6 +220,7 @@ function buildOwnerStatementsReport(selection = {}) {
                 apartmentTotals.dueCents += row.dueCents;
                 apartmentTotals.adjustmentCents += row.adjustmentCents;
                 apartmentTotals.paidCents += row.paidCents;
+                apartmentTotals.priorCents += row.priorBalanceCents || 0;
                 apartmentTotals.remainingCents += row.remainingCents;
             });
             apartmentTotals.openingCents = earlier.reduce((sum, row) => sum + row.remainingCents, 0);
@@ -281,12 +282,18 @@ function ownerStatementsPeriodLabel(report) {
     return from === to ? from : '\u2067' + from + ' – ' + to + '\u2069';
 }
 
+function ownerStatementsPaidSplit(totals) {
+    const prior = Number(totals.priorCents) || 0;
+    const cash = (Number(totals.paidCents) || 0) - prior;
+    return 'منه نقدي ' + fmtMoney(cash / 100) + (prior > 0 ? ' · منه رصيد سابق ' + fmtMoney(prior / 100) : '');
+}
+
 function ownerStatementsStatItems(report) {
     const money = cents => fmtMoney(cents / 100);
     return [
         { label: 'عدد الملاك', text: fmtNum(report.totals.ownerCount), sub: fmtNum(report.totals.apartmentCount) + ' شقة' },
         { label: 'إجمالي المستحق', text: money(report.totals.dueCents) },
-        { label: 'إجمالي المدفوع', text: money(report.totals.paidCents), tone: 'emerald' },
+        { label: 'إجمالي المسدد', text: money(report.totals.paidCents), tone: 'emerald', sub: ownerStatementsPaidSplit(report.totals) },
         { label: 'إجمالي المتبقي', text: money(report.totals.remainingCents), tone: report.totals.remainingCents ? 'rose' : 'emerald', sub: 'المستحق − المدفوع عن الفترة' }
     ];
 }
@@ -304,7 +311,7 @@ function ownerStatementsOwnerStatItems(owner) {
     return [
         { label: 'المستحق', text: money(totals.dueCents) },
         ...(totals.adjustmentCents > 0 ? [{ label: 'إعفاء/تخفيض/تسوية', text: money(totals.adjustmentCents), tone: 'amber' }] : []),
-        { label: 'المدفوع (اشتراكات)', text: money(totals.paidCents), tone: 'emerald' },
+        { label: 'المسدد', text: money(totals.paidCents), tone: 'emerald', sub: ownerStatementsPaidSplit(totals) },
         { label: 'المتبقي', text: money(totals.remainingCents), tone: totals.remainingCents ? 'rose' : 'emerald', sub: 'المستحق − المدفوع عن الفترة' },
         ...(totals.openingCents > 0 ? [{ label: 'متأخرات قبل الفترة', text: money(totals.openingCents), tone: 'rose' }] : []),
         { label: 'إجمالي ما دفعه', text: money(totals.collectedCents), sub: 'كل الأغراض: اشتراكات + تطوير' }
@@ -381,7 +388,7 @@ function renderOwnerStatementsHtml(report) {
         '<span class="sheet-positive">' + money(owner.totals.paidCents) + '</span>',
         owner.totals.remainingCents ? '<span class="sheet-negative">' + money(owner.totals.remainingCents) + '</span>' : money(0)
     ]);
-    const summary = renderSheetBlock('ملخص الملاك', ['المالك', 'المستحق', 'المدفوع', 'المتبقي'], summaryRows, {
+    const summary = renderSheetBlock('ملخص الملاك', ['المالك', 'المستحق', 'المسدد', 'المتبقي'], summaryRows, {
         empty: 'لا يوجد ملاك.', numeric: [1, 2, 3], tableClass: 'statement-table',
         foot: [fmtNum(report.totals.ownerCount) + ' مالك', money(report.totals.dueCents),
             '<span class="sheet-positive">' + money(report.totals.paidCents) + '</span>',

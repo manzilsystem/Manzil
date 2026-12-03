@@ -1364,6 +1364,42 @@ function getAdjustmentAmountForMonth(residentId, month) {
     return adjustedCents / 100;
 }
 
+/**
+ * The one collection figure every screen reads (dashboard, period report, apartments, Amm Abdo).
+ * Rate = sum over apartments of min(paid, due) / sum of due: an apartment that paid more than its
+ * due (an advance or an earlier balance) never lifts another apartment's shortfall.
+ * «المسدد» = cash + prior balance settled; the cash part and the prior balance part stay visible.
+ * @param {string[]} months month labels
+ * @param {{ residentId?: string }} [options]
+ * @returns {{ dueCents: number, paidCents: number, cashCents: number, priorBalanceCents: number, countedCents: number, outstandingCents: number, rate: number | null }}
+ */
+function getCollectionStatsForMonths(months, options = {}) {
+    const stats = { dueCents: 0, paidCents: 0, cashCents: 0, priorBalanceCents: 0, countedCents: 0, outstandingCents: 0, rate: null };
+    const residents = (Array.isArray(state.residents) ? state.residents : [])
+        .filter(resident => !options.residentId || resident.id === options.residentId);
+    (Array.isArray(months) ? months : []).forEach(month => {
+        const monthKey = monthLabelToKey(month);
+        residents.forEach(resident => {
+            if (typeof isResidentActiveInMonth === 'function' && !isResidentActiveInMonth(resident, monthKey)) return;
+            const dueCents = Math.round(getMonthlyDueAmountForMonth(resident, month) * 100);
+            const paidCents = Math.round(getMonthlyDuePaidAmount(resident.id, month) * 100);
+            const priorCents = Math.round(getPriorBalanceAmountForMonth(resident.id, month) * 100);
+            stats.dueCents += dueCents;
+            stats.paidCents += paidCents;
+            stats.priorBalanceCents += priorCents;
+            stats.cashCents += paidCents - priorCents;
+            stats.countedCents += Math.min(paidCents, dueCents);
+            stats.outstandingCents += Math.max(0, dueCents - paidCents);
+        });
+    });
+    stats.rate = stats.dueCents > 0 ? Math.round((stats.countedCents / stats.dueCents) * 100) : null;
+    return stats;
+}
+
+function getMonthCollectionStats(month, options = {}) {
+    return getCollectionStatsForMonths([month], options);
+}
+
 function getMonthOutstanding(resident, month) {
     if (!resident) return 0;
     const dueCents = Math.round(getMonthlyDueAmountForMonth(resident, month) * 100);

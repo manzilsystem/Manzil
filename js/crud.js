@@ -604,9 +604,16 @@ function buildResidentProfileHtml(resident) {
             if (billingStart && `${key}-01` < billingStart) continue;
             const label = monthKeyToLabel(key);
             if (!label) continue;
-            const due = getSubscriptionAmountForMonth(resident, label);
+            // The due is the net due (after a waiver or discount), so a forgiven month never shows a remainder.
+            const grossDue = getSubscriptionAmountForMonth(resident, label);
+            const due = typeof getMonthlyDueAmountForMonth === 'function' ? getMonthlyDueAmountForMonth(resident, label) : grossDue;
+            // Three different things, three different notes: a waiver or discount, an agreed settlement, a prior balance.
+            const waived = typeof getAdjustmentAmountForMonth === 'function' ? getAdjustmentAmountForMonth(resident.id, label) : 0;
+            const settled = typeof getSettlementAdjustmentForMonth === 'function' && getSettlementAdjustmentForMonth(resident.id, label)
+                ? Math.max(0, Math.round((grossDue - due) * 100) / 100) : 0;
+            const prior = typeof getPriorBalanceAmountForMonth === 'function' ? getPriorBalanceAmountForMonth(resident.id, label) : 0;
             const paid = getMonthlyDuePaidAmount(resident.id, label);
-            rows.push({ label: displayMonth(label), due, paid, outstanding: Math.max(0, due - paid), adjusted: !(typeof isMonthNoDue === 'function' ? isMonthNoDue(resident, label) : due <= 0 && paid <= 0) });
+            rows.push({ label: displayMonth(label), due, waived, settled, prior, paid, outstanding: Math.max(0, due - paid), adjusted: !(typeof isMonthNoDue === 'function' ? isMonthNoDue(resident, label) : due <= 0 && paid <= 0) });
         }
         return rows.reverse();
     })();
@@ -614,8 +621,8 @@ function buildResidentProfileHtml(resident) {
         const settled = row.outstanding <= 0;
         return `<tr>
             <td>${esc(row.label)}</td>
-            <td class="num">${fmtNum(row.due)} ج.م</td>
-            <td class="num">${fmtNum(row.paid)} ج.م</td>
+            <td class="num">${fmtNum(row.due)} ج.م${row.waived > 0 ? `<br><small class="text-slate-500">بعد إعفاء/تخفيض ${fmtNum(row.waived)} ج.م</small>` : ''}${row.settled > 0 ? `<br><small class="text-slate-500">بعد تسوية متفق عليها ${fmtNum(row.settled)} ج.م</small>` : ''}</td>
+            <td class="num">${fmtNum(row.paid)} ج.م${row.prior > 0 ? `<br><small class="text-slate-500">منه تسوية رصيد سابق ${fmtNum(row.prior)} ج.م</small>` : ''}</td>
             <td>${settled
                 ? (row.due <= 0 && row.paid <= 0 && !row.adjusted ? '<span class="apt-file-pill">لا مستحق</span>' : '<span class="apt-file-pill is-ok">مسدد</span>')
                 : `<span class="apt-file-pill is-danger">متبقي ${fmtNum(row.outstanding)} ج.م</span>`}</td>

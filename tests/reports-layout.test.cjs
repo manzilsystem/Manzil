@@ -229,7 +229,7 @@ test('landlord report compares expected dues with collections', () => {
     assert.match(reports, /function getMonthlyBillingTotals\(month, residentFilter = ''\)/);
     assert.match(reports, /getSubscriptionAmountForMonth\(resident, month\)/);
     assert.match(reports, /getMonthOutstanding\(resident, month\)/);
-    assert.match(reports, /const \{ expectedCents, outstandingCents, adjustmentCents \} = showDues\s*\? getMonthlyBillingTotals\(month, residentFilter\)/);
+    assert.match(reports, /const \{ expectedCents, outstandingCents, adjustmentCents, priorBalanceCents = 0 \} = showDues\s*\? getMonthlyBillingTotals\(month, residentFilter\)/);
     assert.match(reports, /collectionRate/);
     assert.match(reports, /isResidentActiveInMonth/);
     assert.match(reports, /function getExpenseCategoryTotals\(expenses\)/);
