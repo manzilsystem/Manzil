@@ -252,7 +252,7 @@ function collectionCurveStatItems(report) {
     const money = cents => fmtMoney(cents / 100);
     return [
         { label: 'إجمالي المستحق', text: money(report.totals.dueCents) },
-        { label: 'إجمالي المحصّل', text: money(report.totals.paidCents) },
+        { label: 'إجمالي المحصّل نقدًا', text: money(report.totals.paidCents) },
         { label: 'متوسط التحصيل بنهاية الشهر', text: fmtNum(report.avgEndPct) + '%', tone: 'sky' },
         { label: 'المتبقي', text: money(report.totals.outstandingCents) }
     ];
@@ -301,7 +301,7 @@ function renderCollectionCurveHtml(report) {
             empty: 'لا توجد أشهر محسوبة لعرض الرسم.',
             summary: hasChartData ? [
                 { label: 'متوسط التحصيل بنهاية الشهر', text: fmtNum(report.avgEndPct) + '%', tone: 'sky' },
-                { label: 'إجمالي المحصّل', cents: report.totals.paidCents }
+                { label: 'إجمالي المحصّل نقدًا', cents: report.totals.paidCents }
             ] : []
         }),
         renderReportNotes(notes)

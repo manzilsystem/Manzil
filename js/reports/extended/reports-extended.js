@@ -686,6 +686,9 @@ function buildApartmentPerformanceReport(fromMonth, toMonth, residentFilter = ''
                 month,
                 dueCents,
                 paidCents,
+                // Display split only: the carried prior balance is already inside paidCents.
+                priorCents: typeof getPriorBalanceAmountForMonth === 'function'
+                    ? Math.round((Number(getPriorBalanceAmountForMonth(resident.id, month)) || 0) * 100) : 0,
                 countedCents: Math.min(paidCents, dueCents),
                 remainingCents: Math.max(0, dueCents - paidCents),
                 rate: dueCents > 0 ? Math.round((Math.min(paidCents, dueCents) / dueCents) * 100) : null
@@ -693,6 +696,7 @@ function buildApartmentPerformanceReport(fromMonth, toMonth, residentFilter = ''
         });
         const dueCents = months.reduce((sum, item) => sum + item.dueCents, 0);
         const paidCents = months.reduce((sum, item) => sum + item.paidCents, 0);
+        const priorCents = months.reduce((sum, item) => sum + (item.priorCents || 0), 0);
         // Same collection rule as every report: each month counts at most its own due.
         const countedCents = months.reduce((sum, item) => sum + item.countedCents, 0);
         // المتبقي يجمع متبقي كل شهر على حدة (قاعدة المتأخرات): الدفع المقدم
@@ -704,6 +708,7 @@ function buildApartmentPerformanceReport(fromMonth, toMonth, residentFilter = ''
             months,
             dueCents,
             paidCents,
+            priorCents,
             countedCents,
             otherIncomeCents,
             remainingCents,
@@ -714,10 +719,11 @@ function buildApartmentPerformanceReport(fromMonth, toMonth, residentFilter = ''
     const totals = rows.reduce((sum, row) => ({
         dueCents: sum.dueCents + row.dueCents,
         paidCents: sum.paidCents + row.paidCents,
+        priorCents: sum.priorCents + row.priorCents,
         countedCents: sum.countedCents + row.countedCents,
         remainingCents: sum.remainingCents + row.remainingCents,
         otherIncomeCents: sum.otherIncomeCents + row.otherIncomeCents
-    }), { dueCents: 0, paidCents: 0, countedCents: 0, remainingCents: 0, otherIncomeCents: 0 });
+    }), { dueCents: 0, paidCents: 0, priorCents: 0, countedCents: 0, remainingCents: 0, otherIncomeCents: 0 });
     return {
         fromMonth,
         toMonth,
@@ -785,7 +791,10 @@ function apartmentsStatItems(report) {
     return [
         { label: 'عدد الشقق', text: fmtNum(report.totals.unitCount) },
         { label: 'المستحق', cents: report.totals.dueCents },
-        { label: 'المحصّل', cents: report.totals.paidCents, tone: 'emerald' },
+        { label: 'المسدد', cents: report.totals.paidCents, tone: 'emerald', details: [
+            { label: 'منه نقدي', cents: report.totals.paidCents - (report.totals.priorCents || 0) },
+            ...(report.totals.priorCents > 0 ? [{ label: 'منه رصيد سابق', cents: report.totals.priorCents }] : [])
+        ] },
         { label: 'المتبقٍ', cents: report.totals.remainingCents, tone: 'rose' }
     ];
 }
@@ -819,7 +828,7 @@ function renderApartmentsHtml(report) {
                 (report.totals.rate === null ? '—' : fmtNum(report.totals.rate) + '%')
         ]),
         stats,
-        renderSheetBlock('تفاصيل كل شقة', ['الشقة', 'المستحق', 'المحصّل', 'المتبقٍ', 'النسبة', 'آخر تحصيل'], rows, {
+        renderSheetBlock('تفاصيل كل شقة', ['الشقة', 'المستحق', 'المسدد', 'المتبقٍ', 'النسبة', 'آخر تحصيل'], rows, {
             empty: 'لا توجد شقق مطابقة للفلاتر.',
             numeric: [1, 2, 3, 4], tableClass: 'statement-table',
             foot: ['الإجمالي', money(report.totals.dueCents),
@@ -954,7 +963,7 @@ function apartmentsCsvRows(report) {
         ['تقرير أداء الشقق'],
         ['الفترة', report.rangeLabel],
         [],
-        ['الشقة', 'المستحق', 'المحصّل', 'المتبقٍ', 'نسبة التحصيل', 'آخر تحصيل'],
+        ['الشقة', 'المستحق', 'المسدد', 'المتبقٍ', 'نسبة التحصيل', 'آخر تحصيل'],
         ...report.rows.map(row => [apartmentsExportLabel(row.label), (row.dueCents / 100).toFixed(2), (row.paidCents / 100).toFixed(2),
             (row.remainingCents / 100).toFixed(2), row.rate === null ? '—' : row.rate + '%', apartmentsExportLastPayment(row.lastPaymentDate)]),
         [],
@@ -983,7 +992,7 @@ function exportApartmentsExcel() {
     const suffix = report.residentFilter ? '_' + report.residentFilter : '';
     exportReportExcel('manzil_apartments_' + fromKey.slice(0, 7) + '_' + toKey.slice(0, 7) + suffix, [
         { name: 'الشقق', rows: apartmentsCsvRows(report), options: { autoFilter: true, freezeHeader: true, columnWidths: [26, 16, 16, 16, 14, 18] } },
-        { name: 'الملخص', rows: [['البند', 'القيمة'], ['عدد الشقق', report.totals.unitCount], ['المستحق', report.totals.dueCents / 100], ['المحصّل', report.totals.paidCents / 100], ['المتبقٍ', report.totals.remainingCents / 100], ['نسبة التحصيل', report.totals.rate]] }
+        { name: 'الملخص', rows: [['البند', 'القيمة'], ['عدد الشقق', report.totals.unitCount], ['المستحق', report.totals.dueCents / 100], ['المسدد', report.totals.paidCents / 100], ['المتبقٍ', report.totals.remainingCents / 100], ['نسبة التحصيل', report.totals.rate]] }
     ]);
 }
 
@@ -1004,7 +1013,7 @@ function renderApartmentsPdfHtmlBody(report) {
         reportPdfHeader(['تقرير أداء الشقق'], [esc(report.rangeLabel)]),
         reportPdfSection('الملخص', reportPdfSummaryTable(apartmentsStatItems(report))),
         reportPdfSection('تفاصيل الشقق', reportPdfTable(
-            ['الشقة', 'المستحق', 'المحصّل', 'المتبقٍ', 'النسبة'],
+            ['الشقة', 'المستحق', 'المسدد', 'المتبقٍ', 'النسبة'],
             rows || reportPdfEmptyRow(5, 'لا توجد شقق مطابقة للفلاتر.'),
             ['الإجمالي', fmtMoney(report.totals.dueCents / 100), fmtMoney(report.totals.paidCents / 100), fmtMoney(report.totals.remainingCents / 100), '']
         )),
