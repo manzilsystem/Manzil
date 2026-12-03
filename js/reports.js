@@ -1799,11 +1799,31 @@ function installPrintableReportHooks() {
     });
 }
 
+/**
+ * صفحة الطباعة (Ctrl+P) بتطبع الـDOM الحي، ففواصلها لازم تتحوّل زي ورقة التصدير بالحرف،
+ * وبعد الطباعة ترجع زي ما كانت عشان الشاشة تفضل على «٬».
+ */
+let paperPrintRestore = null;
+function normalizePaperSeparatorsForPrint() {
+    if (paperPrintRestore) restorePaperSeparatorsAfterPrint();
+    paperPrintRestore = normalizeReportPaperSeparators(document.body);
+}
+function restorePaperSeparatorsAfterPrint() {
+    const changed = paperPrintRestore;
+    paperPrintRestore = null;
+    if (!changed) return;
+    changed.forEach(entry => { entry.node.nodeValue = entry.value; });
+}
+
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     const install = () => installPrintableReportHooks();
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install);
     else install();
     if (typeof window.addEventListener === 'function') window.addEventListener('beforeprint', tidyPrintDocument);
+    if (typeof window.addEventListener === 'function') {
+        window.addEventListener('beforeprint', normalizePaperSeparatorsForPrint);
+        window.addEventListener('afterprint', restorePaperSeparatorsAfterPrint);
+    }
     window.tidyPrintDocument = tidyPrintDocument;
     window.markPrintableReport = markPrintableReport;
     window.clearPrintableReport = clearPrintableReport;
@@ -5396,23 +5416,33 @@ function flattenReportCloneColors(cloned) {
     if (holder) flattenReportPdfColors(/** @type {HTMLElement} */ (holder));
 }
 
-/** الورق كله لاتيني: أي تاريخ أو رقم اتنسّق عربي قبل كده بيتحوّل هنا قبل الرسم. */
-const REPORT_ARABIC_DIGITS = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9' };
-function latinizeReportDigits(root) {
-    if (!root || typeof document === 'undefined' || typeof document.createTreeWalker !== 'function') return;
+/**
+ * الورق عربي-هندي زي الشاشة، والفاصل بس هو اللي بيتغيّر: «٬» رفيع لدرجة إن «٢٬٦٠٠» بتتقري
+ * «٢٦٠٠» على A4، فكل ورقة (تصدير PDF وصفحة الطباعة) بتطلع بفاصلة لاتينية «,».
+ * الأرقام نفسها بتفضل عربي-هندي — الحاجة الوحيدة اللي بتتحوّل هي الفواصل.
+ */
+const PAPER_SEPARATORS = { '٬': ',', '٫': '.' };
+function paperSeparatorText(value) {
+    return String(value ?? '').replace(/[٬٫]/g, separator => PAPER_SEPARATORS[separator]);
+}
+/** @returns {{node: Text, value: string}[]} النصوص اللي اتغيّرت، عشان الطباعة ترجّعها زي ما كانت. */
+function normalizeReportPaperSeparators(root) {
+    if (!root || typeof document === 'undefined' || typeof document.createTreeWalker !== 'function') return [];
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
+    const changed = [];
     nodes.forEach(function (node) {
         const value = node.nodeValue || '';
-        const next = value.replace(/[٠-٩]/g, digit => REPORT_ARABIC_DIGITS[digit]);
-        if (next !== value) node.nodeValue = next;
+        const next = paperSeparatorText(value);
+        if (next !== value) { changed.push({ node, value }); node.nodeValue = next; }
     });
+    return changed;
 }
 
 async function renderReportRootToPdfBlob(root, filename, paperOverride) {
     const paper = paperOverride || reportPaperForRoot(root);
-    latinizeReportDigits(root);
+    normalizeReportPaperSeparators(root);
     flattenReportPdfColors(root);
     await loadReportPdfFonts();
     paginateReportRoot(root, reportPdfPagePx(root, paper));
@@ -5492,7 +5522,7 @@ function downloadReportImageBlob(blob, filename) {
  * @returns {Promise<number>} number of images saved
  */
 async function saveReportRootAsImages(root, pdfFilename) {
-    latinizeReportDigits(root);
+    normalizeReportPaperSeparators(root);
     flattenReportPdfColors(root);
     const paper = reportPaperForRoot(root);
     const widthPx = root.getBoundingClientRect().width;
