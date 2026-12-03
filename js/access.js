@@ -1476,8 +1476,27 @@ function managerNotificationRoute(actionPath) {
     return { tab, report, focus: report === 'arrears' ? 'ownerReports' : '' };
 }
 
+/**
+ * طلب الرقم السري على واتساب.
+ * داخل البوابة (بعد ما العمارة تتحمّل): الرقم هو رقم مدير العمارة من `state.managerPhone`،
+ * ولو العمارة ملهاش رقم مدير تظهر رسالة «تواصل مع مدير المبنى» بدون رقم.
+ * على شاشة الدخول (قبل أي عمارة): الرقم الثابت بتاع الدعم، زي ما كان.
+ */
 function requestOwnerPinOnWhatsApp() {
-    const supportNumber = '201027767039';
+    const notice = document.getElementById('pinRequestNotice');
+    const managerPhone = typeof state !== 'undefined' && state ? String(state.managerPhone || '').trim() : '';
+    const insidePortal = typeof activeSession !== 'undefined' && Boolean(activeSession);
+    const digitsOnly = value => String(value || '').replace(/\D/g, '');
+    const supportNumber = managerPhone
+        ? digitsOnly(typeof getOwnerManagerWhatsAppPhone === 'function' ? getOwnerManagerWhatsAppPhone() : managerPhone)
+        : (insidePortal ? '' : '201027767039');
+    if (!supportNumber || supportNumber.length < 10) {
+        if (notice) {
+            notice.textContent = 'تواصل مع مدير المبنى للحصول على الرقم السري.';
+            notice.classList.remove('hidden');
+        }
+        return;
+    }
     const phone = /** @type {HTMLInputElement} */ (document.getElementById('authIdentifier'))?.value.trim() || '';
     const apartmentNumber = /** @type {HTMLInputElement} */ (document.getElementById('ownerApartmentRequestNumber'))?.value.trim() || '';
     const message = [
@@ -1487,8 +1506,10 @@ function requestOwnerPinOnWhatsApp() {
     ].filter(Boolean).join('\n');
     const url = `https://wa.me/${supportNumber}?text=${encodeURIComponent(message)}`;
     openOwnerWhatsApp({ kind: 'pin_request', phone: supportNumber, url, log: false });
-    const notice = document.getElementById('pinRequestNotice');
-    if (notice) notice.classList.remove('hidden');
+    if (notice) {
+        notice.textContent = 'تم تجهيز طلبك في واتساب. اضغط «إرسال» لإبلاغ مدير المبنى، وسيُراجع طلبك ويرسل لك الرقم السري في أقرب وقت.';
+        notice.classList.remove('hidden');
+    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
