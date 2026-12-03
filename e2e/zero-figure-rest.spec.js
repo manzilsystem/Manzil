@@ -1,14 +1,16 @@
+const fs = require('node:fs');
 const { test, expect } = require('@playwright/test');
 const { loadShell } = require('./helpers');
 
 // The same «٠» problem the dashboard had shows up in the cashbox balances, the income/expense
 // result totals and the two remaining apartment-map figures. Only a lone zero is wrapped.
 
-const SHOT_DIR = process.env.ZERO_FIGURE_REST_SHOTS || '/downloads/c9';
+const SHOT_DIR = process.env.ZERO_FIGURE_REST_SHOTS || 'test-results/zero-figure-rest';
 
 test.use({ viewport: { width: 390, height: 1400 }, deviceScaleFactor: 2 });
 
 async function seed(page) {
+    fs.mkdirSync(SHOT_DIR, { recursive: true });
     await loadShell(page);
     await page.waitForFunction(() => typeof renderAll === 'function');
     await page.evaluate(() => {
