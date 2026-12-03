@@ -5141,8 +5141,42 @@ function trimTrailingBlankReportPage(root, pagePx) {
     const needed = Math.max(1, Math.ceil(contentBottom / pagePx));
     if (needed >= sliced) return sliced;
     const limit = needed * pagePx;
+    const FOOTER_GAP = 8;
+    const BOTTOM_GUARD = 40;
+    if (contentBottom > limit - BOTTOM_GUARD) {
+        // آخر صفحة مليانة لآخرها: الملاحظة والفوتر بينزلوا صفحة جديدة مع بعض — صفحة فيها
+        // محتوى مقروء، بدل ما الملاحظة تتقطع تحت شريط الترقيم والفوتر يختفي.
+        const note = Array.from(root.querySelectorAll('p')).filter(function (element) {
+            return !element.closest('footer') && !element.children.length && (element.textContent || '').trim();
+        }).pop();
+        if (note) {
+            const noteTop = note.getBoundingClientRect().top - top;
+            const spacer = document.createElement('div');
+            spacer.setAttribute('data-pdf-spacer', '1');
+            spacer.style.cssText = 'height:' + Math.max(0, limit - noteTop) + 'px;margin:0;padding:0;border:0';
+            note.parentNode.insertBefore(spacer, note);
+            const pages = needed + 1;
+            root.style.height = (pages * pagePx) + 'px';
+            root.style.minHeight = '0';
+            root.style.overflow = 'hidden';
+            return pages;
+        }
+    }
     Array.from(root.querySelectorAll('footer')).forEach(function (footer) {
-        if (footer.getBoundingClientRect().bottom - top > limit) footer.style.display = 'none';
+        const spacer = footer.previousElementSibling;
+        if (spacer && spacer.hasAttribute('data-pdf-spacer')) spacer.remove();
+        const before = footer.getBoundingClientRect().bottom - top;
+        footer.style.marginTop = '0px';
+        footer.style.marginBottom = '0px';
+        if (before <= limit) return;
+        const rect = footer.getBoundingClientRect();
+        const room = limit - contentBottom - rect.height - FOOTER_GAP;
+        if (room >= 0) {
+            footer.style.marginTop = Math.floor(room) + 'px';
+            return;
+        }
+        root.setAttribute('data-pdf-footer-text', (footer.textContent || '').replace(/\s+/g, ' ').trim());
+        footer.style.display = 'none';
     });
     root.style.height = limit + 'px';
     root.style.minHeight = '0';
@@ -5151,7 +5185,7 @@ function trimTrailingBlankReportPage(root, pagePx) {
 }
 
 /** Draw "building · page n of m" into the bottom margin of every page. Canvas text shapes Arabic with the bundled Cairo font. */
-function drawReportPdfPageNumbers(pdf, paper, buildingName) {
+function drawReportPdfPageNumbers(pdf, paper, buildingName, extraFooterLine) {
     const total = pdf.internal.getNumberOfPages();
     const widthMm = paper.w - 2 * REPORT_EXPORT_MARGIN_MM;
     const heightMm = 6;
@@ -5169,7 +5203,8 @@ function drawReportPdfPageNumbers(pdf, paper, buildingName) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         const name = String(buildingName || 'Manzil');
-        ctx.fillText(name + '  •  صفحة ' + page + ' من ' + total, canvas.width / 2, canvas.height / 2);
+        const extra = extraFooterLine ? '  •  ' + extraFooterLine : '';
+        ctx.fillText(name + '  •  صفحة ' + page + ' من ' + total + extra, canvas.width / 2, canvas.height / 2);
         pdf.setPage(page);
         pdf.addImage(canvas.toDataURL('image/png'), 'PNG', REPORT_EXPORT_MARGIN_MM, paper.h - REPORT_EXPORT_MARGIN_MM - 0.5, widthMm, heightMm);
     }
@@ -5279,7 +5314,7 @@ async function renderReportRootToPdfBlob(root, filename, paperOverride) {
         jsPDF: reportExportJsPdfOptions(paper),
         pagebreak: { mode: ['css'] }
     }).from(root).toPdf().get('pdf').then(function (pdf) {
-        drawReportPdfPageNumbers(pdf, paper, buildingName);
+        drawReportPdfPageNumbers(pdf, paper, buildingName, root.getAttribute('data-pdf-footer-text') || '');
     }).outputPdf('blob');
 }
 

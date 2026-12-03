@@ -30,7 +30,7 @@ test('Cairo is bundled locally in every weight and cached by the service worker'
 test('PDF export loads the fonts, paginates on rows and stamps page numbers', () => {
     assert.match(reports, /document\.fonts\.load\(weight \+ ' 16px Cairo'/);
     assert.match(reports, /await loadReportPdfFonts\(\);\s*\n\s*paginateReportRoot\(/);
-    assert.match(reports, /drawReportPdfPageNumbers\(pdf, paper, buildingName\)/);
+    assert.match(reports, /drawReportPdfPageNumbers\(pdf, paper, buildingName(?:, [^)]+)?\)/);
     assert.match(reports, /' • {0,2}صفحة '|صفحة ' \+ page \+ ' من ' \+ total/);
     assert.match(monthlyClose, /renderReportRootToPdfBlob\(root, /);
     assert.doesNotMatch(reports, /pagebreak: \{ mode: \['avoid-all'/);
