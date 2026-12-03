@@ -5145,6 +5145,10 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     border-radius: var(--radius-85) var(--radius-85) var(--radius-25) var(--radius-85);
     background: var(--bg-card);
     color: var(--text-main);
+    /* The bubble is absolutely positioned inside the launcher, so without an explicit width
+       it shrink-to-fits the figure's own column (102px on desktop) and the greeting wraps to
+       four lines. max-content lets it use the whole max-width and stay on one or two lines. */
+    width: max-content;
     max-width: min(13rem, 52vw);
     font-size: var(--font-62);
     font-weight: var(--weight-700);
