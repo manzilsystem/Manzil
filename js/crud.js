@@ -1685,6 +1685,15 @@ async function saveResidentSuspend(event) {
     if (note.length > 500) { toast('الملاحظات أطول من 500 حرف.', 'error'); return; }
     const next = normalizeBillingStatus({ status: 'suspended', sinceMonth: `${since}-01`, reviewMonth: `${review}-01`, reason, note });
     if (!next) { toast('بيانات التعليق غير صحيحة.', 'error'); return; }
+    // A month that already carries a payment keeps it: say so before saving instead of letting the money
+    // drop out of the month's due without a word.
+    const paidMonths = typeof getSuspendedMonthsWithPayments === 'function'
+        ? getSuspendedMonthsWithPayments(resident, next)
+        : [];
+    if (paidMonths.length) {
+        const message = `فيه دفعة مسجّلة على ${paidMonths.join('، ')}. الدفعة هتفضل محسوبة على الشهر ده، والتعليق هيسري على المستحق الجاي. تحب تكمل؟`;
+        if (typeof confirm === 'function' && !confirm(message)) return;
+    }
     if (await applyResidentBillingStatusChange(resident.id, next)) {
         closeModal('residentSuspendModal');
         renderAll();
