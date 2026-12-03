@@ -3779,3 +3779,25 @@ test('«المتأخرات وقارنه بالشهر اللي فات» بيجا�
     assert.match(text, /المقارنة|مقارنة/);
     assert.doesNotMatch(text, /جاوبت على جزء واحد بس/);
 });
+
+test('a named month decides the unpaid answer: «مين مدفعش أكتوبر» answers October, not the current month', () => {
+    const { api } = createHarness(true);
+    const october = api.answerAssistantQuery('مين مدفعش أكتوبر', NOW);
+    assert.equal(october.id, 'month_unpaid');
+    assert.match(october.title, /أكتوبر/);
+    assert.doesNotMatch(october.title, /نوفمبر/);
+    const september = api.answerAssistantQuery('مين لسه ما دفعش في سبتمبر', NOW);
+    assert.match(september.title, /سبتمبر/);
+    assert.doesNotMatch(september.title, /نوفمبر/);
+});
+
+test('two named apartments are both answered: «شقة 3 وشقة 7 كام عليهم»', () => {
+    const { api } = createHarness(true);
+    const answer = api.answerAssistantQuery('شقة 3 وشقة 7 كام عليهم', NOW);
+    assert.equal(answer.id, 'resident');
+    assert.doesNotMatch(answer.title, /في أكتر من مالك مطابق/);
+    const sections = (answer.html.match(/assistant-compound-section/g) || []).length;
+    assert.equal(sections, 2);
+    assert.match(answer.html, /شقة 3/);
+    assert.match(answer.html, /شقة 7/);
+});
