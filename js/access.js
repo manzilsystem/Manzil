@@ -61,12 +61,10 @@ function groupOwnerPaymentsIntoReceipts(residentId) {
 
 // Stored number first (zero-padded), then the reference code that has always identified it.
 function receiptDisplayRef(receipt) {
-    const reference = String(receipt?.reference || '');
     const number = Number(receipt?.receiptNo);
-    // Only the number is a display digit; the reference is a code and stays exactly as stored.
-    return Number.isInteger(number) && number > 0
-        ? `${toArabicDigits(String(number).padStart(4, '0'))} · ${reference}`
-        : reference;
+    // رقم الإيصال كود بيتراجع بالعين والسمع، فبيتعرض لاتيني زي باقي الأكواد.
+    // المعرّف الداخلي (reference) مالوش لازمة على الشاشة ولا على الورق.
+    return Number.isInteger(number) && number > 0 ? String(number).padStart(4, '0') : '';
 }
 
 // Months a receipt covers, shown on its closed summary line so the owner can
@@ -228,7 +226,7 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>إيصال ${esc(receiptDisplayRef(receipt))} - Manzil</title>
+    <title>إيصال ${esc(receiptDisplayRef(receipt) || '')} - Manzil</title>
     <style>
         :root {
             --receipt-doc-canvas: #f1f5f9;
@@ -281,7 +279,7 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
 <body>
     <main class="receipt">
         <header>
-            <div><div class="brand">${esc(state.buildingName || 'Manzil')}</div><p class="number">رقم الإيصال: ${esc(receiptDisplayRef(receipt))}</p></div>
+            <div><div class="brand">${esc(state.buildingName || 'Manzil')}</div><p class="number">رقم الإيصال: ${esc(receiptDisplayRef(receipt) || '—')}</p></div>
             <h1>إيصال استلام</h1>
         </header>
         <section class="grid">
@@ -446,7 +444,7 @@ function buildManagerReceiptPreview(receipt, resident) {
     const field = (label, value) => `<div class="app-input border rounded-xl p-2"><p class="text-xs text-slate-500">${esc(label)}</p><p class="mt-1 text-xs font-bold">${esc(value)}</p></div>`;
     return `
         <div class="flex items-start justify-between gap-3 border-b border-slate-700/60 pb-3">
-            <div><p class="text-sm font-bold">${esc(state.buildingName || 'Manzil')}</p><p class="text-xs text-slate-400 mt-1">رقم الإيصال: ${esc(receiptDisplayRef(receipt))}</p></div>
+            <div><p class="text-sm font-bold">${esc(state.buildingName || 'Manzil')}</p><p class="text-xs text-slate-400 mt-1">رقم الإيصال: ${esc(receiptDisplayRef(receipt) || '—')}</p></div>
             <span class="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-1 text-xs font-bold text-emerald-300">إيصال استلام</span>
         </div>
         <div class="grid grid-cols-2 gap-2">
@@ -472,7 +470,7 @@ function openIncomeReceiptModal(incomeId) {
     }
     activeManagerReceipt = { residentId: found.resident.id, receiptId: found.receipt.id, incomeId };
     const subtitle = document.getElementById('incomeReceiptSubtitle');
-    if (subtitle) subtitle.textContent = `${receiptDisplayRef(found.receipt)} · ${found.resident.name}`;
+    if (subtitle) subtitle.textContent = [receiptDisplayRef(found.receipt), found.resident.name].filter(Boolean).join(' · ');
     const content = document.getElementById('incomeReceiptContent');
     if (content) content.innerHTML = buildManagerReceiptPreview(found.receipt, found.resident);
     openModal('incomeReceiptModal');
@@ -848,7 +846,7 @@ function renderOwnerPortal() {
             <details class="ow-rcpt">
                 <summary>
                     <span class="ow-rcpt-main">
-                        <strong>إيصال رقم ${esc(receiptDisplayRef(receipt))}</strong>
+                        <strong>${receiptDisplayRef(receipt) ? 'إيصال رقم ' + esc(receiptDisplayRef(receipt)) : 'إيصال'}</strong>
                         <span class="ow-muted">${esc(ownerPortalDate(receipt.date) || '—')} · ${esc(getIncomePaymentMethodLabel(receipt.paymentMethod))}</span>
                         <span class="ow-muted">${esc(ownerReceiptMonthsLabel(receipt))}</span>
                     </span>
