@@ -3757,3 +3757,25 @@ test('settings and the sidebar read the manager name through the same cleaner', 
     assert.doesNotMatch(settingsSource, /\|\| String\(state\.managerName/);
     assert.equal((settingsSource.match(/storableManagerName\(state\.managerName\)/g) || []).length, 3);
 });
+
+test('«مين متأخر اكتر من شهر» يعني شهرين فأكتر مش شهر، والصياغة سليمة', () => {
+    const { api } = createHarness(true);
+    const answer = api.answerAssistantQuery('مين متأخر اكتر من شهر', NOW);
+    assert.equal(answer.id, 'arrears_aged');
+    assert.match(answer.title, /شهرين فأكتر/);
+    assert.doesNotMatch(answer.title, /١ شهور|1 شهور/);
+    assert.doesNotMatch(String(answer.html), /١ شهور|1 شهور/);
+    // الصيغة الشاملة ما اتغيرتش: «٣ شهور فأكتر» فاضلة ٣.
+    const inclusive = api.answerAssistantQuery('متأخرين ٣ شهور فأكتر', NOW);
+    assert.match(inclusive.title, /[٣3] شهور فأكتر/);
+});
+
+test('«المتأخرات وقارنه بالشهر اللي فات» بيجاوب الاتنين، ومفيش تنبيه «جزء واحد بس»', () => {
+    const { api } = createHarness(true);
+    const answer = api.answerAssistantQuery('المتأخرات وقارنه بالشهر اللي فات', NOW);
+    assert.equal(answer.id, 'compound');
+    const text = String(answer.html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    assert.match(text, /المتأخرات/);
+    assert.match(text, /المقارنة|مقارنة/);
+    assert.doesNotMatch(text, /جاوبت على جزء واحد بس/);
+});

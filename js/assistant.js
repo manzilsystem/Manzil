@@ -3286,27 +3286,40 @@ function parseAssistantAgedMonths(normalized) {
     if (!/(?:متاخر|متاخرين|متاخرات|مديون|مش دافع|مدفعش|ما دفعش|مدفعوش)/.test(text)) return null;
     if (!/(?:اكتر من|اكثر من|فوق|يزيد عن|زياده عن|من)\s*(?:\d+|شهر|شهرين|تلات|ثلاث|اربع|خمس|ست)/.test(text) && !/(?:\d+|شهرين|تلات|ثلاث|اربع|خمس|ست)\s*(?:شهور|اشهر|شهر)?\s*(?:او اكتر|فاكتر|فاكثر|واكتر)/.test(text)) return null;
     const words = { شهرين: 2, تلات: 3, ثلاث: 3, اربع: 4, خمس: 5, ست: 6 };
+    // «أكتر من شهر» يعني شهرين فأكتر، مش شهر فأكتر: الصيغة الحصرية بتزود واحد على
+    // الرقم اللي بعدها. «٣ شهور فأكتر» صيغة شاملة فبتفضل ٣.
+    const exclusive = /(?:(?:اكتر|اكثر)\s*من|فوق|يزيد عن|زياده عن)/.test(text);
+    const bump = exclusive ? 1 : 0;
     // السنين (2024) أو أرقام الشقق مش عدد شهور: الرقم لازم يلاصق كلمة شهر
     // أو يكون رقم صغير مستقل مش جزء من رقم أطول.
     const digits = text.match(/(\d+)\s*(?:شهور|اشهر|شهر)/) || text.match(/(?<!\d)(\d{1,2})(?!\d)/);
-    if (digits) return Math.min(Math.max(Number(digits[1]), 1), 36);
-    for (const [word, value] of Object.entries(words)) if (text.includes(word)) return value;
-    if (/شهر/.test(text)) return 1;
+    if (digits) return Math.min(Math.max(Number(digits[1]) + bump, 1), 36);
+    for (const [word, value] of Object.entries(words)) if (text.includes(word)) return Math.min(value + bump, 36);
+    if (/شهر/.test(text)) return 1 + bump;
     return null;
+}
+
+/** «شهر» / «شهرين» / «٣ شهور» — الصياغة الصح لعدد الشهور في العنوان والصفوف. */
+function assistantAgedMonthsLabel(count) {
+    const value = Math.max(1, Math.floor(Number(count) || 1));
+    if (value === 1) return 'شهر';
+    if (value === 2) return 'شهرين';
+    return `${assistantNumber(value)} شهور`;
 }
 
 function buildAssistantAgedArrearsAnswer(minMonths, now = appNow()) {
     const snapshot = getAssistantArrearsSnapshot(now);
-    const title = `متأخرين ${assistantNumber(minMonths)} شهور فأكتر`;
+    const agedLabel = assistantAgedMonthsLabel(minMonths);
+    const title = `متأخرين ${agedLabel} فأكتر`;
     const aged = snapshot.residents.filter(item => (Number(item.count) || 0) >= minMonths)
         .sort((a, b) => (b.count - a.count) || (b.totalDebt - a.totalDebt));
     if (!aged.length) {
         return { id: 'arrears_aged', title, html: assistantNote(snapshot.overdueResidents
-            ? `مفيش حد متأخر ${assistantNumber(minMonths)} شهور فأكتر يا باشا. المتأخرين دلوقتي ${assistantApartmentCount(snapshot.overdueResidents)}، بس أقل من كده.`
+            ? `مفيش حد متأخر ${agedLabel} فأكتر يا باشا. المتأخرين دلوقتي ${assistantApartmentCount(snapshot.overdueResidents)}، بس أقل من كده.`
             : 'مفيش أي متأخرات مسجلة دلوقتي يا باشا.') };
     }
     const total = aged.reduce((sum, item) => sum + Math.round((Number(item.totalDebt) || 0) * 100), 0) / 100;
-    let html = assistantRow('شقق متأخرة ' + assistantNumber(minMonths) + ' شهور فأكتر', assistantNumber(aged.length), 'bad');
+    let html = assistantRow('شقق متأخرة ' + agedLabel + ' فأكتر', assistantNumber(aged.length), 'bad');
     html += assistantRow('إجمالي مديونيتهم', assistantMoney(total), 'bad');
     html += assistantList(aged.slice(0, 6).map(item =>
         `${assistantEscape(assistantApartmentLabel(item.resident))} · ${assistantEscape(assistantResidentName(item.resident))} — متأخر ${assistantMonthsCount(item.count)}، عليه <strong>${assistantEscape(assistantMoney(item.totalDebt))}</strong>`));
@@ -4587,8 +4600,22 @@ function buildAssistantQueryPlan(text, now = appNow()) {
     const compoundIntents = wantsComparison || resident || residentMatches.length > 1 || answersFully
         ? []
         : refineAssistantCompoundIntents(detectAssistantCompoundIntents(normalized), normalized);
+    // «المتأخرات وقارنه بالشهر اللي فات»: المقارنة جزء من السؤال مش كل السؤال. أي جزء
+    // تاني في الجملة بيسمّي موضوع (متأخرات/مصروفات/تحصيل) بيتجاوب معاها، بدل ما يتساب.
+    // المقارنة مع فترة («قارنه بالشهر اللي فات») مش مقارنة بين موضوعين: الموضوع اللي
+    // اتسمى في أول السؤال بيفضل من غير إجابة لو ردينا بالمقارنة بس. إنما «قارن التحصيل
+    // والمصروفات» فالاتنين هما المقارنة نفسها، ومفيش جزء تاني يتساب.
+    const comparisonParts = wantsComparison ? splitAssistantQuestionParts(normalized) : [];
+    const comparesToPeriod = comparisonParts.some(part => ASSISTANT_COMPARISON_REQUEST.test(part)
+        && /(?:بالشهر|باللي|بالسنه|باليوم|بالاسبوع|بالفتره|مع الشهر|عن الشهر اللي فات|عن اللي فات)/.test(part));
+    const comparisonSideIntents = comparesToPeriod
+        ? comparisonParts
+            .filter(part => !ASSISTANT_COMPARISON_REQUEST.test(part))
+            .map(part => detectAssistantIntent(part, false))
+            .filter(id => Boolean(id) && id !== 'unknown' && id !== 'comparison' && id !== 'morning_brief' && id !== 'greeting' && id !== 'thanks')
+        : [];
     let intentIds = wantsComparison
-        ? ['comparison']
+        ? ['comparison', ...new Set(comparisonSideIntents)]
         : compoundIntents.length > 1
             ? compoundIntents
             : [detectAssistantIntent(normalized, Boolean(resident))];
