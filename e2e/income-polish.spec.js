@@ -123,7 +123,7 @@ test('quick month actions select arrears, the current month, two or three months
     await expect(page.locator(`#incomeMonthsGrid input[data-income-month="${months.current}"]`)).toBeChecked();
     await expect(page.locator('#incomeAmount')).toHaveValue('100');
 
-    await page.getByRole('button', { name: '3 أشهر' }).click();
+    await page.getByRole('button', { name: '٣ أشهر' }).click();
     await expect(page.locator('#incomeMonthsGrid input[data-income-month]:checked')).toHaveCount(3);
     await expect(page.locator('#incomeAmount')).toHaveValue('300');
 

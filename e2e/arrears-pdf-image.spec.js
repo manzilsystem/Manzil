@@ -49,12 +49,13 @@ test('arrears report exports a paper sheet and an image button, and refuses an e
     expect(out.hasImageButton).toBe(true);
     expect(out.pdfEnabled).toBe(true);
     expect(out.total).toBeGreaterThan(0);
-    // ورقة، مش معاينة: ترويسة وعنوان ونفس الأرقام، بأرقام لاتينية على الورق.
+    // ورقة، مش معاينة: ترويسة وعنوان ونفس الأرقام. القاعدة: الورق أرقام عربية-هندية زي الشاشة،
+    // والفاصل بيتحوّل لـ«,» عند الطباعة. أرقام الشقق بس هي اللي تفضل لاتينية على الورق.
     expect(out.html).toContain('تقرير المتأخرات');
     expect(out.html).toContain('عمارة النور');
     expect(out.html).toContain('إجمالي المتأخرات');
-    expect(out.html).toMatch(/[0-9]/);
-    expect(out.html).not.toMatch(/[٠-٩]/);
+    expect(out.html).toMatch(/[٠-٩]/);
+    expect(out.html).not.toMatch(/[0-9][0-9,.]*\s*ج\.م/);
 });
 
 test('no arrears means no file: CSV and Excel both refuse with the same message', async ({ page }) => {
