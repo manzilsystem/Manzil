@@ -1037,7 +1037,6 @@ function renderOwnerPortal() {
                 ${switchHtml}
                 ${installHtml}
             </div>
-            <button type="button" class="ow-scrim" tabindex="-1" aria-hidden="true" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'></button>
             <div id="ow-panel-notifs" class="ow-sheet${sectionOpen('notifs') ? '' : ' is-closed'}">
                 <div class="ow-sheet-head">
                     <p class="ow-sheet-title">إشعارات حسابك</p>
@@ -1289,7 +1288,12 @@ function bindOwnerNotificationsMenu() {
         if (!control || !menu || menu.classList.contains('hidden')) return;
         if (!control.contains(/** @type {Node} */ (event?.target))) closeOwnerNotificationsMenu();
     });
-    document.addEventListener('keydown', event => { if (event?.key === 'Escape') closeOwnerNotificationsMenu(); });
+    document.addEventListener('keydown', event => {
+        if (event?.key !== 'Escape') return;
+        closeOwnerNotificationsMenu();
+        // Escape يقفل شيت الإشعارات كمان، مش بس قائمة الجرس.
+        if (isOwnerSectionOpen('notifs')) setOwnerSectionOpen('notifs', false);
+    });
 }
 
 function focusOwnerNotifications() {

@@ -7058,7 +7058,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-install-steps { flex-basis: 100%; font-size: var(--ow-fs-micro); color: var(--text-muted); line-height: var(--leading-160); justify-content: space-between; }
 
 /* ---- the notification list ---- */
-.ow-scrim, .ow-sheet-close { display: none; }
+.ow-sheet-close { display: none; }
 .ow-sheet.is-closed { display: none; }
 .ow-panel.is-closed { display: none; }
 .ow-sheet-head { display: flex; align-items: center; gap: var(--ow-2); justify-content: space-between; padding-bottom: var(--ow-2); border-bottom: 1px solid var(--ow-hair); }
@@ -7078,7 +7078,6 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 @media (max-width: 1023.98px) {
     .ow-sheet { position: fixed; inset-inline: 0; bottom: 0; z-index: var(--z-floating); max-height: 78vh; overflow-y: auto; padding: var(--ow-3) var(--ow-3) calc(var(--ow-3) + env(safe-area-inset-bottom, 0px)); background: var(--bg-card); border-radius: var(--ow-r) var(--ow-r) var(--radius-none) var(--radius-none); box-shadow: 0 -18px 50px rgba(0,0,0,.35); animation: ow-rise var(--motion-260) both; }
     .ow-sheet::before { content: ""; display: block; width: 2.5rem; height: 4px; margin: var(--space-none) auto var(--ow-2); border-radius: var(--radius-16); background: var(--c-line); }
-    .ow-strip.is-open .ow-scrim { display: block; position: fixed; inset: 0; z-index: var(--z-dropdown); background: var(--c-overlay); }
     .ow-sheet-close { display: inline-flex; align-items: center; min-height: 2.75rem; padding: var(--space-none) var(--ow-2); font-weight: var(--weight-700); font-size: var(--ow-fs-label); color: var(--text-muted); }
 }
 /* Phones: the strip wraps, so the notifications switch used to end up alone on a
