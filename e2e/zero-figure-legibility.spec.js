@@ -1,7 +1,11 @@
+const fs = require('fs');
+const path = require('path');
 const { test, expect } = require('@playwright/test');
 const { loadShell } = require('./helpers');
 
-const SHOT_DIR = process.env.ZERO_FIGURE_SHOTS || '/downloads/b2-zero';
+// الصور بتتحفظ تحت test-results مش في مجلد خارجي، والمجلد بيتعمل لو مش موجود.
+const SHOT_DIR = process.env.ZERO_FIGURE_SHOTS || path.join(__dirname, '..', 'test-results', 'b2-zero');
+fs.mkdirSync(SHOT_DIR, { recursive: true });
 
 test.use({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2 });
 
