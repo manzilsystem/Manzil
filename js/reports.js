@@ -3641,7 +3641,8 @@ function exportArrearsExcel() {
 function renderArrearsPdfHtml(report) { return withRawDigits(() => renderArrearsPdfHtmlBody(report)); }
 function renderArrearsPdfHtmlBody(report) {
     const filters = getArrearsReportFilters();
-    const money = value => fmtMoney(Number(value) || 0);
+    // «ج.م» مربوطة بالرقم بـnbsp عشان ما تنزلش سطر لوحدها في خلية ضيقة على الورق.
+    const money = value => fmtMoney(Number(value) || 0).replace(' ج.م', '\u00a0ج.م');
     const monthText = key => displayMonth(getStatementMonthLabel(key + '-01') || key);
     const period = filters.fromMonth && filters.toMonth
         ? 'من ' + monthText(filters.fromMonth) + ' إلى ' + monthText(filters.toMonth)
@@ -5161,8 +5162,36 @@ async function renderReportRootToPdfBlob(root, filename, paperOverride) {
         jsPDF: reportExportJsPdfOptions(paper),
         pagebreak: { mode: ['css'] }
     }).from(root).toPdf().get('pdf').then(function (pdf) {
+        trimTrailingBlankPdfPages(pdf);
         drawReportPdfPageNumbers(pdf, paper, buildingName);
     }).outputPdf('blob');
+}
+
+/** طول محتوى صفحة في ملف PDF (بدون مسافات): صفحة فاضية بتبقى أقصر بكتير من صفحة فيها جداول. */
+function reportPdfPageInkLength(pdf, pageNumber) {
+    const contents = pdf.internal && pdf.internal.pages ? pdf.internal.pages[pageNumber] : null;
+    if (!contents) return 0;
+    const stream = Array.isArray(contents) ? contents.join('') : String(contents);
+    return stream.replace(/\s+/g, '').length;
+}
+
+/**
+ * آخر صفحة بتبقى فاضية لما المحتوى بيقف على حد الصفحة بالظبط (فيها الفوتر وشرطة الهيدر بس).
+ * بنقارن حبرها بمتوسط صفحات المحتوى ونشيل اللي أقل من ١٥٪، قبل ترقيم الصفحات عشان الترقيم يبقى على الصفحات الباقية.
+ */
+function trimTrailingBlankPdfPages(pdf) {
+    let count = pdf.getNumberOfPages();
+    if (count < 2) return 0;
+    const lengths = [];
+    for (let page = 1; page <= count; page += 1) lengths.push(reportPdfPageInkLength(pdf, page));
+    const body = lengths.slice(0, count - 1).slice().sort((a, b) => a - b);
+    const reference = body[Math.floor(body.length / 2)] || 0;
+    let removed = 0;
+    while (count - removed > 1 && lengths[count - removed - 1] < reference * 0.15) {
+        pdf.deletePage(count - removed);
+        removed += 1;
+    }
+    return removed;
 }
 
 function reportExportJsPdfOptions(paperArg) {
