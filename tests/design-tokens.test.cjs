@@ -83,10 +83,16 @@ const FONT_SIZES = {
     65: '.75rem',
     66: '.75rem',
     67: '.75rem',
-    68: '.68rem',
-    70: '.7rem',
-    72: '.72rem',
-    74: '.74rem',
+    // Floor: the :root scale documents that nothing renders below 12px on
+    // screen, and every step under .75rem carries the floor value. These four
+    // steps were left at their old sizes (.68/.7/.72/.74rem) while the rest of
+    // the scale took the floor, so text in cashbox labels, report subtitles and
+    // apartment tiles rendered at 11.2–11.5px on tablet and desktop. They now
+    // carry the floor like their neighbours; no other step changed.
+    68: '.75rem',
+    70: '.75rem',
+    72: '.75rem',
+    74: '.75rem',
     75: '.75rem',
     76: '.76rem',
     78: '.78rem',

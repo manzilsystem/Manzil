@@ -108,10 +108,10 @@
     --font-65: .75rem;
     --font-66: .75rem;
     --font-67: .75rem;
-    --font-68: .68rem;
-    --font-70: .7rem;
-    --font-72: .72rem;
-    --font-74: .74rem;
+    --font-68: .75rem;
+    --font-70: .75rem;
+    --font-72: .75rem;
+    --font-74: .75rem;
     --font-75: .75rem;
     --font-76: .76rem;
     --font-78: .78rem;
@@ -6218,6 +6218,10 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 }
 .residents-chip b { font-size: var(--font-65); font-weight: var(--weight-800); opacity: var(--opacity-75); }
 .residents-chip.is-active { border-color: var(--accent-color); color: var(--text-main); background: color-mix(in srgb, var(--accent-color) 16%, transparent); }
+@media screen and (max-width: 560px) {
+    /* أهداف اللمس: قائمة حجم الورق في التقارير كانت ٣٩×٤٦ — العرض تحت حد الـ٤٤. */
+    select.app-input { min-width: 44px; }
+}
 @media screen and (max-width: 400px) {
     /* شريط فلاتر الشقق على ٣٦٠: يلتفّ على سطرين بدل السكرول الأفقي اللي كان بيقصّ
        شريحة «معلّقة» بره حرف الشاشة (left −١١px). */
@@ -6242,6 +6246,23 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .floor-band-flag { min-width: 0; color: var(--state-danger); font-size: var(--font-70); font-weight: var(--weight-800); white-space: normal; line-height: var(--leading-140); }
 .floor-band-chevron { margin-inline-start: auto; color: var(--text-muted); font-size: var(--font-70); transition: transform var(--motion-200) var(--ease-standard); }
 .floor-band-head[aria-expanded="true"] .floor-band-chevron { transform: rotate(180deg); }
+
+/* على ≤٤٠٠px الليبل المتوسّط بـabsolute كان بيلمس فلاج المتأخرات لما الخط يترفع
+   (‏−٧٫٣px على ٣٦٠). هنا الليبل بيدخل الـflow في العمود النص، والعدّاد بيقف فوق
+   الفلاج فمش بياكل من عرضه، والفلاج بيلتف جوّه عموده. */
+@media screen and (max-width: 419.98px) {
+    .floor-band-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--space-40); align-items: center; }
+    .floor-band-side { flex-direction: column; align-items: flex-start; gap: var(--space-20); max-width: none; }
+    .floor-band-label { position: static; inset-inline: auto; letter-spacing: var(--tracking-8); }
+    .floor-band-flag { align-self: stretch; }
+    .floor-band-chevron { margin-inline-start: var(--space-none); justify-self: end; }
+}
+/* خط الفلاج بيرسم فوق وتحت صندوق السطر بحوالي ٢px، فلما يلتف على تلات سطور على ٣٢٠
+   الرقم كان بيطلع بره الهيدر. line-height أوسع شوية بيدّي الخط مساحته من غير ما يكبّر
+   السطر الواحد فوق حد العشرين. */
+@media screen and (max-width: 419.98px) {
+    .floor-band-flag { line-height: var(--leading-160); }
+}
 .floor-band-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-50); }
 .floor-band-tiles[data-collapsed="true"] { display: none; }
 
