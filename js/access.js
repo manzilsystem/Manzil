@@ -981,7 +981,7 @@ function renderOwnerPortal() {
             <div class="ow-head-main">
                 <h2 id="ownerPortalTitle" class="ow-greeting">أهلاً ${esc(resident.name)}</h2>
                 <p class="ow-where">${[
-                    resident.apartmentNumber ? `<span class="ow-where-chip"><i class="fa-solid fa-door-open" aria-hidden="true"></i>الشقة ${toArabicDigits(resident.apartmentNumber)}</span>` : '',
+                    resident.apartmentNumber ? `<span class="ow-where-chip"><i class="fa-solid fa-door-open" aria-hidden="true"></i>الشقة ${esc(toArabicDigits(resident.apartmentNumber))}</span>` : '',
                     state.buildingName ? `<span class="ow-where-building">${esc(state.buildingName)}</span>` : ''
                     // The chips are separate elements, so the line needs a real
                     // separator in its text: without it the DOM reads
