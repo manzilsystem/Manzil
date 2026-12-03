@@ -3168,20 +3168,26 @@ function buildAssistantCashAnswer() {
  * @param {Date} now
  * @param {object|null} period
  */
+/** Month labels reach a card as text, so they follow the screen digit rule even though the stored month key stays Latin. */
+function assistantMonthDisplay(label) {
+    if (!label) return '';
+    return String(label).replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
+}
+
 function buildAssistantMultiResidentAnswer(residents, now = appNow(), period = null) {
     const parts = residents.map(function (resident) {
         const single = buildAssistantResidentAnswer(resident, now, period);
         return `<section class="assistant-compound-section" data-assistant-intent="resident"><h4>${assistantEscape(single.title)}</h4>${single.html}</section>`;
     });
-    const monthLabel = period && period.type === 'month' && period.label ? period.label : '';
+    const monthLabel = assistantMonthDisplay(period && period.type === 'month' && period.label ? period.label : '');
     const title = `${assistantApartmentCount(residents.length)}${monthLabel ? ` · ${monthLabel}` : ''}`;
     return { id: 'resident', title, html: parts.join('') };
 }
 
 function buildAssistantResidentAnswer(resident, now = appNow(), period = null) {
-    const monthLabel = period && period.type === 'month' && period.label
+    const monthLabel = assistantMonthDisplay(period && period.type === 'month' && period.label
         ? period.label
-        : (period && Array.isArray(period.months) && period.months.length === 1 ? period.months[0] : '');
+        : (period && Array.isArray(period.months) && period.months.length === 1 ? period.months[0] : ''));
     const snapshot = getAssistantResidentSnapshot(resident, now, monthLabel);
     const title = `${assistantApartmentLabel(resident)} · ${assistantResidentName(resident)}${monthLabel ? ` · ${monthLabel}` : ''}`;
     let html = '';
