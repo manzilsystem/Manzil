@@ -543,3 +543,15 @@ test('statement signature changes when the current month changes', () => {
     sandbox.setCurrentMonth('أبريل 2024');
     assert.notEqual(app.getResidentStatementSignature('r1'), initial);
 });
+
+test('the printed statement says when it was printed, not when the cached model was built', () => {
+    const harness = loadStatement();
+    const statement = harness.app.buildResidentStatement('r1');
+    // The model can sit in the cache for hours; its own timestamp must not decide what a printed sheet says.
+    statement.generatedAt = '2024-01-01T00:00:00.000Z';
+    harness.sandbox.formatDate = iso => String(iso).slice(0, 10);
+    const html = harness.app.renderResidentStatementHtml(statement);
+    const today = new Date().toISOString().slice(0, 10);
+    assert.ok(html.includes(today), 'printed date must be today: ' + today);
+    assert.ok(!html.includes('2024-01-01'), 'the cached model timestamp must not reach the sheet');
+});
