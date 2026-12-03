@@ -78,6 +78,14 @@ function loadCurve(overrides = {}) {
             return key && key.slice(0, 7) >= start ? Number(resident.monthlyAmount) || 0 : 0;
         },
         isResidentActiveInMonth: (resident, key) => key.slice(0, 7) >= String(resident.createdAt || '').slice(0, 7),
+        // السداد المنسوب لشهر الشقة (اشتراك موجب فقط) — نفس قاعدة getMonthlyDuePaidAmount في js/state.js.
+        getMonthlyDuePaidAmount: (residentId, month) => {
+            const key = monthLabelToKey(month);
+            return (Array.isArray(state.income) ? state.income : [])
+                .filter(payment => payment.residentId === residentId && monthLabelToKey(payment.month) === key)
+                .filter(payment => (payment.purposeCode || 'subscription') === 'subscription' && Number(payment.amount) > 0)
+                .reduce((sum, payment) => sum + Number(payment.amount), 0);
+        },
         getIncomePurposeFormCode: purpose => (purpose === 'subscription' ? 'subscription' : 'other'),
         formatApartmentLabel: value => `شقة ${String(value ?? '').trim()}`,
         requireManager: () => true,
@@ -262,6 +270,29 @@ test('collection curve invalidates when data changes underneath', () => {
     state.income.push({ id: 'i9', residentId: 'r1', month: 'مارس 2024', amount: 100, purposeCode: 'subscription', date: '2024-03-01T12:00:00' });
     api.invalidateCollectionCurveIfStale();
     assert.match(elements.collectionCurvePreview.innerHTML, /غيّرت الفلاتر المعاينة|اضغط «معاينة»/, 'data change invalidates the preview');
+});
+
+test('collection curve computes «المتبقي» per flat, so one flat overpaying never hides another flat short', () => {
+    // سبتمبر 2024: أحمد 700 سدد 900 (زيادة 200)، سارة 700 سدد 500 (نقص 200).
+    // إجمالي الشهر متساوٍ (مستحق 1400 = محصّل 1400) لكن المتبقي الحقيقي 200 زي كشوف الحساب.
+    const { api } = loadCurve({
+        residents: [
+            { id: 'r1', apartmentNumber: '3', name: 'أحمد', monthlyAmount: 700, createdAt: '2024-01-01T00:00:00.000Z' },
+            { id: 'r2', apartmentNumber: '5', name: 'سارة', monthlyAmount: 700, createdAt: '2024-01-01T00:00:00.000Z' }
+        ],
+        income: [
+            { id: 'p1', residentId: 'r1', month: 'سبتمبر 2024', amount: 900, purposeCode: 'subscription', date: '2024-09-06T12:00:00' },
+            { id: 'p2', residentId: 'r2', month: 'سبتمبر 2024', amount: 500, purposeCode: 'subscription', date: '2024-09-07T12:00:00' }
+        ]
+    });
+    const report = api.buildCollectionCurveReport('سبتمبر 2024', 'سبتمبر 2024', new Date('2024-09-30T12:00:00'));
+    assert.ok(report, 'report builds');
+    const sep = report.rows.find(row => row.key === '2024-09-01');
+    assert.equal(sep.dueCents, 140000);
+    assert.equal(sep.paidCents, 140000, 'المحصّل الشهري 1400');
+    assert.equal(sep.outstandingCents, 20000, 'المتبقي 200 مش صفر: زيادة أحمد ما بتغطيش نقص سارة');
+    assert.equal(report.totals.outstandingCents, 20000);
+    assert.match(api.renderCollectionCurveHtml(report), /لكل شقة على حدة/, 'التقرير يفكّ سبب اختلاف المتبقي عن (المستحق − المحصّل)');
 });
 
 test('collection curve empty state is explicit', () => {
