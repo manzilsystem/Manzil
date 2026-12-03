@@ -5210,10 +5210,19 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
 #residentForm [aria-invalid="true"] { border-color: var(--state-danger); box-shadow: 0 0 0 var(--space-20) var(--state-danger-soft); }
 @media (max-width: 560px) {
     /* Phones: dock the figure low over the tab bar edge and a little smaller so it stays off the action buttons. */
-    .assistant-fab { inset-inline-start: .4rem; bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); transform: scale(.78); }
-    .assistant-fab.is-compact { transform: scale(.66); }
+    .assistant-fab { inset-inline-start: .1rem; bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); transform: scale(.72); transform-origin: bottom right; }
+    .assistant-fab.is-compact { transform: scale(.62); }
     .assistant-fab-greeting { display: none; }
     .assistant-fab::after { display: none; }
+    /* حارة فاضية على ناحية الشخصية بعرضها زي التابلت: الكروت ما بتوصلش تحتها، فمفيش
+       نص بيتغطى في أي سكرول (كان بيغطي «١٢٥ ج.م» في التحصيلات و«سلوك السداد» في التقارير).
+       على الشاشة بس: لو دخلت الطباعة بتضيّق عرض الورقة. */
+    @media screen {
+        /* الحارة على كل شاشات الموبايل: الشخصية ظاهرة في التقارير كمان على ≤٦٤٠ (قاعدة
+           الإخفاء في style.css:1181 للتابلت ٦٤١–١٠٢٣ بس). الشخصية بتكبر من ناحية اليمين
+           (transform-origin: bottom right) فحرفها بيفضل بره حرف المحتوى على كل عرض. */
+        body:not(.owner-mode) main#printableArea { padding-inline-start: var(--space-300); }
+    }
 }
 /* Tablets: the tab bar sits at the foot of the screen, so the figure shrinks and keeps a
    gap above it; the page keeps a matching gutter so no card ever ends underneath it. */
@@ -5952,7 +5961,7 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     @media (max-width: 560px) {
         /* Smaller full-body doorman (never cropped), tucked just above the tab bar so it covers less */
         /* Fully inside the screen with a margin, and big enough to tap: no peeking off the edge */
-        .assistant-fab { width: 3.6rem; height: 4.5rem; inset-inline-start: .55rem; bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
+        .assistant-fab { width: 3.6rem; height: 4.5rem; inset-inline-start: .1rem; bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
         .assistant-fab-avatar { width: 3.6rem; height: 4.5rem; }
         .assistant-fab-avatar img { width: 100%; height: 100%; object-fit: contain; }
     }
