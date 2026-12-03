@@ -2795,8 +2795,14 @@ function buildAssistantSummaryAnswer(period) {
     html += assistantRow('التحصيل المسجل', assistantMoney(summary.income.total), summary.income.total > 0 ? 'good' : '');
     html += assistantRow('المصروفات المسجلة', assistantMoney(summary.expenses.total), summary.expenses.total > 0 ? 'bad' : '');
     html += assistantRow('الصافي', assistantMoney(summary.net), summary.net >= 0 ? 'good' : 'bad');
-    html += assistantRow(`مستحق ${summary.month}`, assistantMoney(summary.dueTotal));
-    html += assistantRow(`غير محصل ${summary.month}`, assistantMoney(summary.outstandingTotal), summary.outstandingTotal > 0 ? 'warn' : 'good');
+    // شهر مفيهوش أي مستحق (كل الشقق اشتراكها صفر) مش «مستحق ٠» — السطر ما يظهرش أصلًا.
+    if (summary.dueTotal > 0) {
+        html += assistantRow(`مستحق ${summary.month}`, assistantMoney(summary.dueTotal));
+        // والشهر اللي اتسدد بالكامل خبره «تم السداد» مش «غير محصل ٠ ج.م».
+        html += summary.outstandingTotal > 0
+            ? assistantRow(`غير محصل ${summary.month}`, assistantMoney(summary.outstandingTotal), 'warn')
+            : assistantRow(`متبقي ${summary.month}`, 'تم السداد', 'good');
+    }
     html += assistantRow('وحدات متأخرة هذا الشهر', `${assistantNumber(summary.unpaidUnits)} من ${assistantNumber(Array.isArray(state.residents) ? state.residents.length : 0)}`);
     if (summary.unpaid.length) {
         html += assistantList(summary.unpaid.slice(0, 5).map(item =>
