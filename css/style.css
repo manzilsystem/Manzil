@@ -5209,7 +5209,11 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
        نص بيتغطى في أي سكرول (كان بيغطي «١٢٥ ج.م» في التحصيلات و«سلوك السداد» في التقارير).
        على الشاشة بس: لو دخلت الطباعة بتضيّق عرض الورقة. */
     @media screen {
-        body:not(.owner-mode) main#printableArea { padding-inline-start: calc(var(--space-300) + var(--space-150)); }
+        /* التقارير عندها الحارة دي مش محتاجة: الشخصية نفسها مخفية هناك
+           (body:has(#tab-reports:not(.hidden)) .assistant-fab { display: none }), وضيّق
+           العمود بيعمل overflow في جداول التقارير (٣٩٠ ← ٤٠٨). فالحارة على الشاشات اللي
+           الشخصية ظاهرة فيها بس. */
+        body:not(.owner-mode):has(#tab-reports.hidden) main#printableArea { padding-inline-start: calc(var(--space-300) + var(--space-150)); }
     }
 }
 /* Tablets: the tab bar sits at the foot of the screen, so the figure shrinks and keeps a
