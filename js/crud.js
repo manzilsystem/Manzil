@@ -3107,7 +3107,7 @@ function previewIncomeAllocation() {
         ? `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>منها دفعة مقدمة</span><strong class="text-sky-300">${fmtNum(prepaidCents / 100)} ج.م</strong></div>`
         : '';
     summary.textContent = allocation.remainingCents > 0
-        ? `تم توزيع ${fmtNum(allocation.totalAllocated)} من ${fmtNum(amount)} ج.م. المتبقي ${fmtNum(allocation.remainingAmount)} ج.م أكبر من المستحق في الشهور المختارة والشهور الـ12 التالية؛ قلّل المبلغ أو أضف شهورًا.`
+        ? `تم توزيع ${fmtNum(allocation.totalAllocated)} من ${fmtNum(amount)} ج.م. المتبقي ${fmtNum(allocation.remainingAmount)} ج.م أكبر من المستحق في الشهور المختارة والشهور الـ١٢ التالية؛ قلّل المبلغ أو أضف شهورًا.`
         : `سيتم توزيع ${fmtNum(allocation.totalAllocated)} ج.م على ${fmtNum(allocation.allocations.length)} شهر${prepaidCents > 0 ? '، منها دفعة مقدمة' : ''}.`
             + (selectedMonthLate ? ' الدفعة تشمل شهورًا متأخرة.' : '')
             + (hasExtras ? ` إجمالي الدفعة ${fmtNum(collectedCents / 100)} ج.م.` : '');
@@ -3238,7 +3238,7 @@ async function submitIncomePayment(input, options = {}) {
     }
     if (isSubscription && getIncomeFutureMonthsAhead(allocation) > 12) {
         const ahead = getIncomeFutureMonthsAhead(allocation);
-        if (!confirm(`المبلغ ${fmtNum(amount)} ج.م يغطي حتى ${allocation.allocations[allocation.allocations.length - 1].month} (بعد ${ahead} شهرًا من الآن، أكثر من 12 شهرًا مقدمًا).\nهل أنت متأكد أنه ليس خطأ في المبلغ؟`)) {
+        if (!confirm(`المبلغ ${fmtNum(amount)} ج.م يغطي حتى ${allocation.allocations[allocation.allocations.length - 1].month} (بعد ${ahead} شهرًا من الآن، أكثر من ١٢ شهرًا مقدمًا).\nهل أنت متأكد أنه ليس خطأ في المبلغ؟`)) {
             showIncomeFieldError('incomeAmount', 'راجع المبلغ المدفوع.', 2);
             return;
         }
