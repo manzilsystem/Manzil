@@ -993,6 +993,12 @@ function renderOwnerPortal() {
     const ringLabel = waivedThisMonth
         ? (previousArrears > 0 ? 'اشتراك الشهر معفى، وعليك متأخرات سابقة' : 'اشتراك الشهر معفى')
         : `دفعت ${monthPercent}٪ من اشتراك ${monthName}`;
+    // Nothing due at all: the Arabic zero is a single dot, which reads as a stray mark in the
+    // middle of the ring, so the ring says «مفيش» at the same weight instead. Any amount above
+    // zero stays an Arabic-Indic figure.
+    const ringNumberHtml = (!totalDueNow && !debt.totalDebt)
+        ? '<strong class="ow-ring-number is-clear">مفيش</strong>'
+        : `<strong class="ow-ring-number">${fmtNum(totalDueNow)}</strong><span class="ow-ring-unit">ج.م</span>`;
     const sectionOpen = key => typeof isOwnerSectionOpen === 'function' && isOwnerSectionOpen(key);
     // Every ledger section is the same object: an icon chip, a name over its
     // one-line summary, and a round chevron that turns as the section opens.
@@ -1054,8 +1060,7 @@ function renderOwnerPortal() {
                         </svg>
                         <div class="ow-ring-center">
                             <span class="ow-ring-label">المطلوب سداده الآن</span>
-                            <strong class="ow-ring-number ${!totalDueNow && !debt.totalDebt ? 'is-clear' : ''}">${fmtNum(totalDueNow)}</strong>
-                            <span class="ow-ring-unit">ج.م</span>
+                            ${ringNumberHtml}
                         </div>
                     </div>
                     ${ringCaption ? `<p class="ow-ring-caption">${ringCaption}</p>` : ''}${dueBreakdown ? `
