@@ -3648,12 +3648,14 @@ function renderArrearsPdfHtmlBody(report) {
         : filters.fromMonth ? 'من ' + monthText(filters.fromMonth)
         : filters.toMonth ? 'حتى ' + monthText(filters.toMonth)
         : 'كل الأشهر غير المسددة';
-    const duration = days => days ? formatOverdueDuration(days) : '—';
+    // على الورق: «70 يوم» بدل «70 يومًا» (علامة التنوين بتضيع في الخط الصغير) وعدد الأشهر بصيغته العربية.
+    const duration = days => days ? toLatinDigits(String(Math.round(Number(days) || 0))) + ' يوم' : '—';
+    const monthsText = count => arabicCount(count, ARREARS_MONTH_FORMS);
     const summaryRows = report.residents.map(item => [
         '<tr>',
         statementPdfCell(esc('شقة ' + toLatinDigits(String(item.resident.apartmentNumber || '—')) + ' · ' + item.resident.name)),
         statementPdfCell(esc(item.bucket)),
-        statementPdfCell(esc(arabicCount(item.count, ARREARS_MONTH_FORMS)) + (item.daysOverdue ? ' · ' + esc(duration(item.daysOverdue)) : '')),
+        statementPdfCell(esc(monthsText(item.count)) + (item.daysOverdue ? ' · ' + esc(duration(item.daysOverdue)) : '')),
         statementPdfCell(money(item.totalDebt), 'color:#be123c;font-weight:700'),
         '</tr>'
     ].join('')).join('');
@@ -3682,12 +3684,12 @@ function renderArrearsPdfHtmlBody(report) {
         reportPdfSection('الشقق المتأخرة', reportPdfTable(
             ['الشقة', 'التصنيف', 'متأخرة من', 'عليها'],
             summaryRows || reportPdfEmptyRow(4, 'لا توجد متأخرات مطابقة للفلاتر.'),
-            [arabicCount(report.overdueResidents, APARTMENT_FORMS), '', fmtNum(report.overdueMonths) + ' شهر', money(report.totalDebt)]
+            [arabicCount(report.overdueResidents, APARTMENT_FORMS), '', monthsText(report.overdueMonths), money(report.totalDebt)]
         )),
         reportPdfSection('تفاصيل الأشهر غير المسددة', reportPdfTable(
             ['الشقة والمالك', 'الشهر', 'مدة التأخير', 'المبلغ'],
             detailRows || reportPdfEmptyRow(4, 'لا توجد أشهر غير مسددة.'),
-            ['الإجمالي', fmtNum(report.overdueMonths) + ' شهر', '—', money(report.totalDebt)]
+            ['الإجمالي', monthsText(report.overdueMonths), '—', money(report.totalDebt)]
         )),
         '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">',
         'المتأخرات محسوبة شهرًا بشهر على سعر الاشتراك الساري في كل شهر، ولا تُخصم منها أي دفعة مسجلة لشهر آخر.',
