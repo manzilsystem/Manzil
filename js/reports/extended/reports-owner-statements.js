@@ -409,7 +409,7 @@ function renderOwnerStatementsHtml(report) {
         owner.totals.remainingCents ? '<span class="sheet-negative">' + money(owner.totals.remainingCents) + '</span>' : money(0)
     ]);
     const summary = renderSheetBlock('ملخص الملاك', ['المالك', 'المستحق', 'المسدد', 'المتبقي'], summaryRows, {
-        empty: 'لا يوجد ملاك.', numeric: [1, 2, 3], tableClass: 'statement-table',
+        empty: 'لا يوجد ملاك.', numeric: [1, 2, 3], tableClass: 'statement-table', wrapClass: 'owner-summary-cards',
         foot: [fmtNum(report.totals.ownerCount) + ' مالك', money(report.totals.dueCents),
             '<span class="sheet-positive">' + money(report.totals.paidCents) + '</span>',
             report.totals.remainingCents ? '<span class="sheet-negative">' + money(report.totals.remainingCents) + '</span>' : money(0)]
