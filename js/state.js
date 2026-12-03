@@ -1934,13 +1934,26 @@ function getResidentCollectionSummary(resident) {
 async function setTheme(theme) {
     if (currentUserRole !== 'manager') { toast('تغيير الإعدادات متاح للمدير فقط','error'); return; }
     const next = normalizeThemeName(theme) || 'dark';
-    const previousState = cloneStateSnapshot();
+    const previous = normalizeThemeName(state.currentTheme) || 'dark';
+    if (next === previous) return;
     state.currentTheme = next;
     applyThemeToDocument(next);
     updateThemeSelection();
-    if (!await saveWithRollback(previousState)) {
-        applyThemeToDocument(state.currentTheme);
+    // الثيم تفضيل عرض: بيتحفظ بـRPC صغير بيلمس buildings.current_theme بس. الحفظ الكامل
+    // كان بيربطه بنسخة البيانات، فأي جهاز بنسخة قديمة كان بياخد «البيانات اتغيّرت من جهاز تاني».
+    try {
+        if (typeof supabaseClient === 'undefined' || !activeBuildingId) throw new Error('no building');
+        const { error } = await supabaseClient.rpc('set_building_theme', {
+            p_building_id: activeBuildingId,
+            p_theme: next
+        });
+        if (error) throw error;
+    } catch (error) {
+        state.currentTheme = previous;
+        applyThemeToDocument(previous);
         updateThemeSelection();
+        toast('تعذر حفظ المظهر. حاول مرة أخرى.', 'error');
+        console.error('Theme save error:', error);
     }
 }
 
