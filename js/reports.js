@@ -1718,7 +1718,10 @@ const PRINT_BODY_TARGETS = {
     'print-monthly-close': 'monthlyClosePanel',
     'print-annual-summary': 'annualSummaryPanel',
     'print-collection-curve': 'collectionCurvePanel',
-    'print-cash-forecast': 'cashForecastPanel'
+    'print-cash-forecast': 'cashForecastPanel',
+    // كشوف الملاك كانت بتطبع صفحة الـplaceholder («مفيش تقرير متولّد») لأن الـbody class بتاعها
+    // مكانش في الخريطة، فمفيش بلوك اتعلّم للطباعة.
+    'print-owner-statements': 'ownerStatementsPanel'
 };
 
 function printTargetForBodyClass(bodyClass) {
@@ -1734,7 +1737,7 @@ const PRINTABLE_REPORT_TARGETS = {
     generateAdjustmentsReport: 'adjustmentsReportCard',
     generateResidentStatement: 'residentStatementCard',
     printResidentStatement: 'residentStatementCard',
-    generateOwnerStatements: 'ownerStatementsPanel',
+    generateOwnerStatementsReport: 'ownerStatementsPanel',
     generateCashFlowReport: 'cashFlowPanel',
     generateApartmentsReport: 'apartmentsPanel',
     generatePayerBehaviorReport: 'paymentBehaviorPanel',
