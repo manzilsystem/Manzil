@@ -6218,6 +6218,11 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 }
 .residents-chip b { font-size: var(--font-65); font-weight: var(--weight-800); opacity: var(--opacity-75); }
 .residents-chip.is-active { border-color: var(--accent-color); color: var(--text-main); background: color-mix(in srgb, var(--accent-color) 16%, transparent); }
+@media screen and (max-width: 400px) {
+    /* شريط فلاتر الشقق على ٣٦٠: يلتفّ على سطرين بدل السكرول الأفقي اللي كان بيقصّ
+       شريحة «معلّقة» بره حرف الشاشة (left −١١px). */
+    .residents-chips { flex-wrap: wrap; overflow-x: visible; row-gap: var(--space-40); padding-bottom: var(--space-none); }
+}
 
 .building-map { display: flex; flex-direction: column; gap: var(--space-65); }
 .floor-band { display: flex; flex-direction: column; gap: var(--space-50); padding: var(--space-50) var(--space-60); border: 1px solid var(--border-color); border-radius: var(--radius-95); background: color-mix(in srgb, var(--bg-card) 70%, transparent); }
