@@ -521,6 +521,22 @@ function renderExpenseBreakdown(period = getDashboardPeriod(), periodMonths = nu
     }).join('');
 }
 
+/**
+ * An expense is counted in its due month, not on the day it was paid. When the two fall in different
+ * months the row says so, so a manager does not read the month as the payment date.
+ * @param {{ month?: string, date?: string }} expense
+ * @returns {string} an escaped note, or '' when both fall in the same month
+ */
+function expenseDueMonthNote(expense) {
+    const dueKey = String(monthLabelToKey(expense?.month || '') || '').slice(0, 7);
+    const paidAt = expense?.date ? new Date(expense.date) : null;
+    if (!dueKey || !paidAt || Number.isNaN(paidAt.getTime())) return '';
+    const paidKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit' })
+        .format(paidAt).slice(0, 7);
+    if (paidKey === dueKey) return '';
+    return `<p class="text-xs text-amber-300">شهر الاستحقاق ${esc(displayMonth(expense.month))} ≠ تاريخ الصرف ${esc(formatDate(expense.date))}</p>`;
+}
+
 function renderRecent() {
     const ri = [...state.income].sort((a,b) => new Date(b.date).getTime()-new Date(a.date).getTime()).slice(0,4);
     const re = [...state.expenses].sort((a,b) => new Date(b.date).getTime()-new Date(a.date).getTime()).slice(0,4);
@@ -789,7 +805,7 @@ function renderExpenseTable(options) {
         <div class="app-card p-3 rounded-2xl border flex justify-between items-center gap-2">
             <div class="flex items-center gap-2 min-w-0">
                 <div class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-receipt"></i></div>
-                <div class="min-w-0"><p class="text-xs font-bold break-words">${esc(e.title)}</p><p class="text-xs text-slate-500">${esc(e.category||'')} • ${esc(displayMonth(e.month||''))}</p><p class="text-xs text-indigo-300">${esc(renderCashAccountLabel(e.cashAccountCode))}</p></div>
+                <div class="min-w-0"><p class="text-xs font-bold break-words">${esc(e.title)}</p><p class="text-xs text-slate-500">${esc(e.category||'')} • ${esc(displayMonth(e.month||''))}</p><p class="text-xs text-indigo-300">${esc(renderCashAccountLabel(e.cashAccountCode))}</p>${expenseDueMonthNote(e)}</div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
                 <span class="text-sm font-black text-rose-400">${fmtNum(e.amount)}</span>
