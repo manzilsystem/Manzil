@@ -6970,7 +6970,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-ring-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: var(--space-none); padding: var(--space-none) var(--space-120); }
 .ow-ring-label { font-size: var(--ow-fs-micro); font-weight: var(--weight-700); color: var(--text-muted); line-height: var(--leading-140); text-wrap: balance; }
 .ow-ring-number { font-size: clamp(2.2rem, 10.5vw, 3.1rem); font-weight: var(--weight-900); line-height: var(--leading-120); color: var(--c-due-ink); font-variant-numeric: tabular-nums; }
-.ow-ring-number.is-clear { color: var(--c-money-ink); }
+.ow-ring-number.is-clear { color: var(--c-money-ink); font-size: clamp(1.8rem, 8.5vw, 2.6rem); }
 .ow-ring-unit { font-size: var(--ow-fs-label); font-weight: var(--weight-700); color: var(--text-muted); }
 .ow-ring-caption { margin: var(--space-none); font-size: var(--ow-fs-micro); font-weight: var(--weight-700); color: var(--text-muted); text-align: center; }
 /* three figures on one ledger line: a rule above each, the number carrying the weight */
@@ -7123,6 +7123,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .ow-ring-wrap { grid-column: 1; grid-row: 2 / span 2; align-self: center; padding: var(--ow-2) var(--space-none); border-radius: var(--ow-r); background: var(--ow-tint); }
     .ow-ring { width: 11.5rem; }
     .ow-ring-number { font-size: clamp(2rem, 2.2vw, 2rem); }
+    .ow-ring-number.is-clear { font-size: clamp(1.8rem, 1.8vw, 2rem); }
     .ow-figures { grid-column: 2; grid-row: 2; }
     .ow-cta { grid-column: 2; grid-row: 3; }
     .ow-month .ow-fold { grid-column: 1 / -1; }
@@ -7156,6 +7157,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .ow-ring-wrap { padding: var(--ow-1) var(--space-none); }
     .ow-ring { width: 12rem; }
     .ow-ring-number { font-size: clamp(2.3rem, 2.2vw, 2.3rem); }
+    .ow-ring-number.is-clear { font-size: clamp(1.9rem, 1.8vw, 1.9rem); }
     .ow-figures { gap: var(--ow-3); padding-block: var(--ow-1); }
     .ow-figures dd { font-size: var(--font-150); }
     .ow-figures > div + div { border-inline-start: 1px dashed var(--ow-hair); padding-inline-start: var(--ow-3); }
