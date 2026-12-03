@@ -457,8 +457,9 @@ function renderDashboard() {
     const monthLabel = document.getElementById('currentMonthSummaryLabel');
     const rateBar = document.getElementById('collectionRateBar');
     const progress = rateBar?.parentElement;
-    if (rateEl) rateEl.textContent = `${fmtNum(collectionRate)}%`;
-    if (paidEl) paidEl.textContent = `${fmtNum(currentMonthPaid)} ج.م`;
+    if (rateEl) rateEl.textContent = currentMonthDue > 0 ? `${fmtNum(collectionRate)}%` : '—';
+    // بند د٦: صفر صغير في كارت الشهر مايتقريش كرقم — «—» أوضح من «٠ ج.م».
+    if (paidEl) paidEl.textContent = currentMonthPaid > 0 ? `${fmtNum(currentMonthPaid)} ج.م` : '—';
     if (partialEl) partialEl.textContent = fmtNum(partialPayments);
     if (monthLabel) monthLabel.textContent = displayMonth(currentMonth);
     if (rateBar) rateBar.style.width = `${collectionRate}%`;
@@ -606,9 +607,8 @@ function getIncomeListBatchKey(item) {
 
 function renderIncomeListRow(i, resident, rowIndexLabel = '') {
     const displayNotes = stripIncomeBatchNote(i.notes);
-    const indexBadge = rowIndexLabel
-        ? `<span class="text-xs font-bold text-slate-500 min-w-[1.75rem] text-center shrink-0" aria-hidden="true">${esc(displayMonth(rowIndexLabel))}</span>`
-        : '';
+    // بند د٥: الرقم التسلسلي جنب رقم الشقة اتشال — رقم الشقة لوحده كفاية للتعريف.
+    const indexBadge = '';
     return `
         <div class="flex justify-between items-center gap-2 py-2 border-t border-slate-500/10 first:border-t-0">
             <div class="flex items-center gap-2 min-w-0">

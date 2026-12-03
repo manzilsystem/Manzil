@@ -63,8 +63,11 @@ test('distributed batch header exposes whole-batch receipt actions', () => {
     assert.match(render, /عرض إيصال الدفعة كاملًا/);
 });
 
-test('income entry numbering renders inside the row so it stays RTL-aligned with the apartment badge', () => {
-    assert.match(render, /min-w-\[1\.75rem\] text-center shrink-0/);
+// بند د٥ من مراجعة صاحب المشروع: الرقم التسلسلي جنب رقم الشقة اتشال من صف التحصيلات —
+// رقم الشقة لوحده بيعرّف الصف. التست بقى يقفل الغياب بدل الوجود.
+test('the income row carries no serial number beside the apartment badge', () => {
+    assert.doesNotMatch(render, /min-w-\[1\.75rem\] text-center shrink-0/);
+    assert.match(render, /const indexBadge = '';/);
 });
 
 test('income results summary renders as KPI tiles and row amounts carry the currency unit', () => {
