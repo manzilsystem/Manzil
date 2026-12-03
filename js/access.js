@@ -1071,10 +1071,12 @@ function renderOwnerPortal() {
                     <div><dt>اشتراك الشهر</dt><dd>${fmtNum(dueThisMonth)} <small>ج.م</small></dd>${forgivenThisMonth > 0 ? `<dd class="ow-figure-note">منه إعفاء/تخفيض ${fmtNum(forgivenThisMonth)} ج.م</dd>` : ''}</div>
                     <div><dt>متأخرات سابقة</dt><dd class="${previousArrears ? 'ow-owed' : 'ow-money'}">${fmtNum(previousArrears)} <small>ج.م</small></dd>${previousArrears ? `<dd class="ow-figure-note">${previousArrearsCountLabel}${previousArrearsDays ? ` · متأخر ${esc(formatOverdueDuration(previousArrearsDays))}` : ''}</dd>` : ''}</div>
                 </dl>
-                ${managerPhoneTel ? `<div class="ow-cta">
+                ${managerPhoneTel ? (totalDueNow > 0 ? `<div class="ow-cta">
                     <button type="button" data-on="click" data-action="reportOwnerPaymentFromButton" data-pass="element" data-amount="${esc(String(reportAmount))}" data-month="${esc(remainingThisMonth > 0 ? month : (previousArrears > 0 ? '' : month))}" data-arrears="${esc(previousArrears > 0 ? reportArrearsMonths : '')}" class="ow-btn ow-btn-main"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> بلّغ المدير بدفعة دفعتها</button>
                     <p class="ow-muted">هيفتح واتساب برسالة جاهزة ترسلها للمدير بعد الدفع</p>
-                </div>` : ''}
+                </div>` : `<div class="ow-cta">
+                    <p class="ow-muted">مفيش مبلغ مستحق عليك دلوقتي، فمش محتاج تبلّغ بدفعة. لو دفعت مقدمًا، المدير هيسجّلها في حساباتك.</p>
+                </div>`) : ''}
                 <details class="ow-fold ow-pay">
                     <summary><span class="ow-fold-ic" aria-hidden="true"><i class="fa-solid fa-wallet"></i></span><span id="ownerPaymentMethodsTitle" class="ow-fold-title">كيف أدفع؟</span><span class="ow-fold-chev" aria-hidden="true"></span></summary>
                     <div class="ow-fold-body">
