@@ -788,6 +788,11 @@ function renderOwnerPortal() {
     const debt = calculateCumulativeDebt(resident.id);
     // Nothing is due this month and nothing was paid, forgiven or settled: say so instead of «تم السداد».
     const noDueThisMonth = !debt.totalDebt && typeof isMonthNoDue === 'function' && isMonthNoDue(resident, month);
+    // إعفاء/تخفيض بمبلغ على الشهر ده: الشهر بيتقفل من غير أي دفع، فالكلام «معفى» مش «دفعت ١٠٠٪».
+    // عرض فقط: isMonthNoDue نفسه ما بيتغيّرش عشان الشبكة والشيت.
+    const forgivenThisMonth = typeof getAdjustmentAmountForMonth === 'function'
+        ? Math.max(0, Number(getAdjustmentAmountForMonth(resident.id, month)) || 0) : 0;
+    const waivedThisMonth = forgivenThisMonth > 0 && !paidThisMonth && !remainingThisMonth;
     const paymentMethodLabels = typeof INCOME_PAYMENT_METHOD_LABELS !== 'undefined'
         ? INCOME_PAYMENT_METHOD_LABELS
         : { cash: 'نقدًا', wallet: 'محفظة إلكترونية', instapay: 'InstaPay', bank_transfer: 'تحويل بنكي' };
@@ -977,6 +982,10 @@ function renderOwnerPortal() {
         ? `منه ${fmtNum(remainingThisMonth)} اشتراك ${esc(monthName)} + ${fmtNum(previousArrears)} متأخرات`
         : '';
     const reportArrearsMonths = previousArrearsMonths.map(item => item.month).join('|');
+    // الشهر المعفى: الكابشن بيقول «معفى» مش «دفعت ١٠٠٪»، والرقم الكبير هو totalDueNow (المتأخرات لو موجودة).
+    const ringLabel = waivedThisMonth
+        ? (previousArrears > 0 ? 'اشتراك الشهر معفى، وعليك متأخرات سابقة' : 'اشتراك الشهر معفى')
+        : `دفعت ${monthPercent}٪ من اشتراك ${monthName}`;
     const sectionOpen = key => typeof isOwnerSectionOpen === 'function' && isOwnerSectionOpen(key);
     // Every ledger section is the same object: an icon chip, a name over its
     // one-line summary, and a round chevron that turns as the section opens.
@@ -1021,10 +1030,10 @@ function renderOwnerPortal() {
             <section class="ow-month" aria-label="ملخص حساب الشقة">
                 <div class="ow-month-head">
                     <h3 class="ow-month-title">حسابك عن <b>${esc(displayMonth(month))}</b></h3>
-                    <span class="ow-state ${noDueThisMonth ? 'is-nodue' : remainingThisMonth ? 'is-due' : (debt.totalDebt ? 'is-arrears' : 'is-paid')}"><span class="ow-state-dot" aria-hidden="true"></span>${noDueThisMonth ? 'لا مستحق هذا الشهر' : remainingThisMonth ? 'باقي عليك مبلغ' : (debt.totalDebt ? 'الشهر الحالي مسدد، وعليك متأخرات سابقة' : 'تم السداد')}</span>
+                    <span class="ow-state ${waivedThisMonth ? (debt.totalDebt ? 'is-arrears' : 'is-nodue') : noDueThisMonth ? 'is-nodue' : remainingThisMonth ? 'is-due' : (debt.totalDebt ? 'is-arrears' : 'is-paid')}"><span class="ow-state-dot" aria-hidden="true"></span>${waivedThisMonth ? (debt.totalDebt ? 'معفى هذا الشهر، وعليك متأخرات سابقة' : 'معفى هذا الشهر') : noDueThisMonth ? 'لا مستحق هذا الشهر' : remainingThisMonth ? 'باقي عليك مبلغ' : (debt.totalDebt ? 'الشهر الحالي مسدد، وعليك متأخرات سابقة' : 'تم السداد')}</span>
                 </div>
                 <div class="ow-ring-wrap">
-                    <div class="ow-ring" role="img" aria-label="${esc(`دفعت ${monthPercent}٪ من اشتراك الشهر`.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]))}">
+                    <div class="ow-ring" role="img" aria-label="${esc(ringLabel.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]))}">
                         <svg viewBox="0 0 220 220" aria-hidden="true" focusable="false">
                             <defs>
                                 <linearGradient id="owRingFill" x1="0" y1="1" x2="1" y2="0">
@@ -1042,12 +1051,14 @@ function renderOwnerPortal() {
                             <span class="ow-ring-unit">ج.م</span>
                         </div>
                     </div>
-                    <p class="ow-ring-caption">${noDueThisMonth ? 'لا اشتراك مستحق عليك هذا الشهر' : `${!remainingThisMonth && !debt.totalDebt ? 'تم السداد · ' : ''}دفعت ${toArabicDigits(monthPercent)}٪ من اشتراك ${esc(monthName)}`}</p>${dueBreakdown ? `
+                    <p class="ow-ring-caption">${waivedThisMonth
+                        ? (previousArrears > 0 ? `معفى من اشتراك ${esc(monthName)} · عليك متأخرات سابقة ${fmtNum(previousArrears)} ج.م` : 'معفى من اشتراك هذا الشهر')
+                        : noDueThisMonth ? 'لا اشتراك مستحق عليك هذا الشهر' : `${!remainingThisMonth && !debt.totalDebt ? 'تم السداد · ' : ''}دفعت ${toArabicDigits(monthPercent)}٪ من اشتراك ${esc(monthName)}`}</p>${dueBreakdown ? `
                     <p class="ow-ring-caption ow-ring-breakdown">${dueBreakdown}</p>` : ''}
                 </div>
                 <dl class="ow-figures">
                     <div><dt>ما دفعته</dt><dd class="ow-money">${fmtNum(paidThisMonth)} <small>ج.م</small></dd>${priorThisMonth > 0 ? `<dd class="ow-figure-note">منه تسوية رصيد سابق ${fmtNum(priorThisMonth)} ج.م</dd>` : ''}</div>
-                    <div><dt>اشتراك الشهر</dt><dd>${fmtNum(dueThisMonth)} <small>ج.م</small></dd></div>
+                    <div><dt>اشتراك الشهر</dt><dd>${fmtNum(dueThisMonth)} <small>ج.م</small></dd>${forgivenThisMonth > 0 ? `<dd class="ow-figure-note">منه إعفاء/تخفيض ${fmtNum(forgivenThisMonth)} ج.م</dd>` : ''}</div>
                     <div><dt>متأخرات سابقة</dt><dd class="${previousArrears ? 'ow-owed' : 'ow-money'}">${fmtNum(previousArrears)} <small>ج.م</small></dd>${previousArrears ? `<dd class="ow-figure-note">${previousArrearsCountLabel}${previousArrearsDays ? ` · متأخر ${esc(formatOverdueDuration(previousArrearsDays))}` : ''}</dd>` : ''}</div>
                 </dl>
                 ${managerPhoneTel ? `<div class="ow-cta">
