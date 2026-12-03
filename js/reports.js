@@ -890,26 +890,38 @@ function getMonthlyBillingTotals(month, residentFilter = '') {
     (state.residents || []).forEach(resident => {
         if (residentFilter && resident.id !== residentFilter) return;
         const active = isResidentActiveInMonth(resident, monthKey);
+        const subscriptionPaidCents = typeof getMonthlyDuePaidAmount === 'function'
+            ? toCents(getMonthlyDuePaidAmount(resident.id, month)) : 0;
         const suspendedWithPayment = !active
             && monthKey
             && typeof isResidentSuspendedInMonth === 'function'
             && isResidentSuspendedInMonth(resident, monthKey)
-            && Math.round(getPaidAmountForMonth(resident.id, month) * 100) > 0;
+            && subscriptionPaidCents > 0;
         if (!active && !suspendedWithPayment) return;
         const grossCents = toCents(getSubscriptionAmountForMonth(resident, month));
-        const dueCents = toCents(getMonthlyDueAmountForMonth(resident, month));
-        const paidCents = toCents(getMonthlyDuePaidAmount(resident.id, month));
         const settlement = typeof getSettlementAdjustmentForMonth === 'function'
             ? getSettlementAdjustmentForMonth(resident.id, month) : null;
-        const waiverDiscountCents = settlement ? 0 : toCents(getAdjustmentAmountForMonth(resident.id, month));
-        const settlementCents = settlement ? Math.max(0, grossCents - dueCents) : 0;
+        const waiverDiscountCents = settlement || typeof getAdjustmentAmountForMonth !== 'function'
+            ? 0
+            : toCents(getAdjustmentAmountForMonth(resident.id, month));
+        const settlementCents = settlement ? Math.max(0, grossCents - toCents(settlement.amount)) : 0;
+        // The one definition of the month's due, when the state layer is present; otherwise the same
+        // figure built here from the subscription and the adjustments.
+        const dueCents = typeof getMonthlyDueAmountForMonth === 'function'
+            ? toCents(getMonthlyDueAmountForMonth(resident, month))
+            : Math.max(0, grossCents - waiverDiscountCents - settlementCents);
+        // getMonthlyDuePaidAmount already counts a prior balance settled in the month; adding it again
+        // here would double the month's payment. Without the state layer the split stays at zero.
+        const paidCents = typeof getMonthlyDuePaidAmount === 'function' ? subscriptionPaidCents : 0;
         totals.grossExpectedCents += grossCents;
         totals.waiverDiscountCents += waiverDiscountCents;
         totals.settlementCents += settlementCents;
         totals.adjustmentCents += waiverDiscountCents + settlementCents;
         totals.unallocatedCents += Math.max(0, paidCents - dueCents);
         totals.expectedCents += dueCents;
-        totals.outstandingCents += Math.max(0, dueCents - paidCents);
+        totals.outstandingCents += typeof getMonthOutstanding === 'function'
+            ? toCents(getMonthOutstanding(resident, month))
+            : Math.max(0, dueCents - paidCents);
         // Prior balance settled in this month: it closes the month's row, it is not cash collected for the month.
         if (typeof getPriorBalanceAmountForMonth === 'function') totals.priorBalanceCents += toCents(getPriorBalanceAmountForMonth(resident.id, month));
     });
@@ -1430,8 +1442,17 @@ function getResidentStatementSummaryItems(statement) {
     if (showDues) {
         return [
             { label: 'إجمالي المستحق', cents: statement.totals.dueCents },
-            ...(statement.totals.adjustmentCents > 0
+            ...(statement.totals.waiverDiscountCents > 0
+                ? [{ label: 'إعفاء/تخفيض', cents: statement.totals.waiverDiscountCents, tone: 'amber' }]
+                : []),
+            ...(statement.totals.settlementAdjustmentCents > 0
+                ? [{ label: 'تسوية', cents: statement.totals.settlementAdjustmentCents, tone: 'amber' }]
+                : []),
+            ...(statement.totals.waiverDiscountCents === undefined && statement.totals.adjustmentCents > 0
                 ? [{ label: 'إعفاء/تخفيض/تسوية', cents: statement.totals.adjustmentCents, tone: 'amber' }]
+                : []),
+            ...(statement.totals.unallocatedCents > 0
+                ? [{ label: 'زيادة غير مخصصة', cents: statement.totals.unallocatedCents, tone: 'amber' }]
                 : []),
             ...(statementPriorCents > 0 ? [{ label: 'رصيد سابق محتسب', cents: statementPriorCents, tone: 'amber' }] : []),
             { label: 'مدفوع الاشتراكات والتسويات', cents: statement.totals.paidCents - statementPriorCents, tone: 'emerald' },
@@ -3918,6 +3939,9 @@ function _buildResidentStatement(residentId, purposeFilter = '') {
     const months = [];
     let dueCents = 0;
     let adjustmentCents = 0;
+    let waiverDiscountCents = 0;
+    let settlementAdjustmentCents = 0;
+    let unallocatedCents = 0;
     let paidCents = 0;
     let remainingCents = 0;
     for (let key = startKey; key <= endKey; key = shiftStatementMonthKey(key, 1)) {
@@ -3948,8 +3972,16 @@ function _buildResidentStatement(residentId, purposeFilter = '') {
             ? toCents(getPriorBalanceAmountForMonth(resident.id, month)) : 0;
         const rowPaidCents = (settlement ? subscriptionPaidCents + settlementPaidCents : subscriptionPaidCents) + priorBalanceCents;
         const rowRemainingCents = Math.max(0, rowNetDueCents - rowPaidCents);
+        // A waiver or a discount and a settlement are two different things, and money paid above the due
+        // is a third. They stay on separate lines instead of one folded «إعفاء/تخفيض/تسوية» figure.
+        const rowWaiverCents = settlement ? 0 : rowAdjustmentCents;
+        const rowSettlementAdjustmentCents = settlement ? rowAdjustmentCents : 0;
+        const rowUnallocatedCents = Math.max(0, rowPaidCents - rowNetDueCents);
         dueCents += rowDueCents;
         adjustmentCents += rowAdjustmentCents;
+        waiverDiscountCents += rowWaiverCents;
+        settlementAdjustmentCents += rowSettlementAdjustmentCents;
+        unallocatedCents += rowUnallocatedCents;
         paidCents += rowPaidCents;
         remainingCents += rowRemainingCents;
         months.push({
@@ -4030,6 +4062,9 @@ function _buildResidentStatement(residentId, purposeFilter = '') {
         totals: {
             dueCents,
             adjustmentCents,
+            waiverDiscountCents,
+            settlementAdjustmentCents,
+            unallocatedCents,
             paidCents,
             settlementAgreedCents: months.reduce((sum, row) => sum + row.settlementAmountCents, 0),
             settlementPaidCents: months.reduce((sum, row) => sum + row.settlementPaidCents, 0),
