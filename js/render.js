@@ -228,6 +228,9 @@ const ARREARS_MONTH_FORMS = { zero: 'لا أشهر', one: 'شهر واحد', two
 function setArrearsPrintEnabled(enabled) {
     const button = /** @type {HTMLButtonElement} */ (document.getElementById('arrearsPrintBtn'));
     if (button) button.disabled = !enabled;
+    // زرار الـPDF بيقفل مع الطباعة: مفيش ورقة من غير متأخرات.
+    const pdfButton = /** @type {HTMLButtonElement | null} */ (document.getElementById('arrearsPdfBtn'));
+    if (pdfButton) pdfButton.disabled = !enabled;
     const hint = document.getElementById('arrearsPrintHint');
     if (hint) hint.hidden = Boolean(enabled);
 }
@@ -251,6 +254,12 @@ function renderArrearsReport() {
         c.innerHTML = `<p class="report-preview-empty">${message}</p>`;
         return;
     }
+    c.innerHTML = renderArrearsReportHtml(report, filters);
+    drawArrearsChart(report).catch(() => {});
+}
+
+/** نفس معاينة الشاشة كنص HTML، عشان تصدير الـPDF والصورة يبني منها ورقة مطابقة. */
+function renderArrearsReportHtml(report, filters) {
     const money = value => '<span class="sheet-negative">' + fmtNum(value) + ' ج.م</span>';
     const arrearsChart = getArrearsChart(report);
     const duration = days => days ? esc(formatOverdueDuration(days)) : '—';
@@ -265,7 +274,7 @@ function renderArrearsReport() {
         'شقة ' + esc(toArabicDigits(item.resident.apartmentNumber || '—')) + ' · ' + esc(item.resident.name),
         esc(displayMonth(month.month)) + (month.priorBalance > 0 ? ' · منها تسوية رصيد سابق ' + fmtNum(month.priorBalance) + ' ج.م' : ''), duration(month.daysOverdue), money(month.amount)
     ]));
-    c.innerHTML = [
+    return [
         '<div class="report-preview-flow report-flow-clear" dir="rtl">',
         renderReportHeader('تقرير المتأخرات · ' + (state.buildingName || 'العمارة'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('arrears') : ''),
@@ -298,7 +307,6 @@ function renderArrearsReport() {
         }),
         '</div>'
     ].join('');
-    drawArrearsChart(report).catch(() => {});
 }
 
 function populateSelects() {
