@@ -7223,6 +7223,8 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-rcpt > summary::-webkit-details-marker { display: none; }
 .ow-rcpt-main { display: grid; gap: var(--space-20); min-width: 0; }
 .ow-rcpt-main strong { font-size: var(--ow-fs-body); transition: color var(--motion-200); }
+/* نوع الإيصال (اشتراك / تطوير / مختلطة) على سطر التاريخ عشان إيصالين لنفس الشهر يتفرّقوا. */
+.ow-rcpt-kind { font-weight: var(--weight-800); color: var(--text-main); }
 .ow-rcpt-amount { color: var(--c-money-ink); font-size: var(--font-112); font-weight: var(--weight-900); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ow-rcpt-body { display: grid; gap: var(--ow-2); padding: var(--space-none) var(--space-none) var(--ow-3); }
 .ow-facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ow-2); margin: var(--space-none); font-size: var(--ow-fs-label); }

@@ -16,6 +16,11 @@ async function renderOwner(page, income) {
         state.income = rows;
         state.adjustments = []; state.notices = []; state.ownerNotifications = [];
         sessionStorage.setItem('manzil.ownerSections', JSON.stringify({ rcpt: true }));
+        // أرقام الإيصالات بتيجي من receiptNumberMap (js/supabase.js) بمفتاح معرّف الدفعة.
+        if (typeof receiptNumberMap !== 'undefined') {
+            receiptNumberMap.set('pay-aaa1', 1);
+            receiptNumberMap.set('pay-bbb2', 2);
+        }
         window.renderAll();
         window.renderOwnerPortal();
     }, income);
