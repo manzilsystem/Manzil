@@ -49,6 +49,7 @@ function exportAuditLogCsv() {
     toast('تم تصدير سجل العمليات', 'success');
 }
 
+
 function renderAuditLog(options) {
     const container = document.getElementById('auditLogContainer');
     if (!container) return;
@@ -419,8 +420,16 @@ function renderDashboard() {
     const lifetimeIncome = state.income.reduce((s,i) => s + (parseFloat(i.amount)||0), 0);
     const lifetimeExpense = state.expenses.reduce((s,e) => s + (parseFloat(e.amount)||0), 0);
     const net = (state.startingBalance||0) + lifetimeIncome - lifetimeExpense;
-    document.getElementById('totalIncomeDisplay').textContent = fmtNum(lifetimeIncome)+' ج.م';
-    document.getElementById('totalExpenseDisplay').textContent = fmtNum(lifetimeExpense)+' ج.م';
+    // الصفر العربي «٠» بيطلع نقطة صغيرة في مقاس الأرقام الكبيرة؛ بنلفّه في span أوضح.
+    // النص العادي بيتكتب زي الأول، والـspan بيجي فوقه في حالة الصفر بس.
+    const setFigure = (el, value, suffix = ' ج.م') => {
+        if (!el) return;
+        const text = fmtNum(value);
+        el.textContent = text + suffix;
+        if (text === '٠') el.innerHTML = `<span class="fig-zero">٠</span>${suffix}`;
+    };
+    setFigure(document.getElementById('totalIncomeDisplay'), lifetimeIncome);
+    setFigure(document.getElementById('totalExpenseDisplay'), lifetimeExpense);
     // سطر تفصيل تحت رقم التحصيلات: الرقم نفسه لا يتغير، فقط يوضح منه اشتراكات وتطوير.
     const developmentIncome = state.income.reduce((s,i) => s + (normalizeIncomePurpose(i.purposeCode) === 'development' ? (parseFloat(i.amount)||0) : 0), 0);
     const subscriptionIncome = state.income.reduce((s,i) => s + (isSubscriptionIncome(i) ? (parseFloat(i.amount)||0) : 0), 0);
@@ -436,7 +445,7 @@ function renderDashboard() {
     const breakdownPeriodLabel = document.getElementById('expenseBreakdownPeriodLabel');
     if (breakdownPeriodLabel) breakdownPeriodLabel.textContent = periodLabel;
     const netEl = document.getElementById('netBalanceDisplay');
-    netEl.textContent = fmtNum(net)+' ج.م';
+    setFigure(netEl, net);
     netEl.className = `text-2xl sm:text-3xl font-black mt-0.5 ${net >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
     const currentMonth = getCurrentMonth();
     const currentMonthDue = state.residents.reduce((sum, resident) => sum + (typeof getMonthlyDueAmountForMonth === 'function'
@@ -458,7 +467,7 @@ function renderDashboard() {
     const rateBar = document.getElementById('collectionRateBar');
     const progress = rateBar?.parentElement;
     if (rateEl) rateEl.textContent = `${fmtNum(collectionRate)}%`;
-    if (paidEl) paidEl.textContent = `${fmtNum(currentMonthPaid)} ج.م`;
+    setFigure(paidEl, currentMonthPaid);
     if (partialEl) partialEl.textContent = fmtNum(partialPayments);
     if (monthLabel) monthLabel.textContent = displayMonth(currentMonth);
     if (rateBar) rateBar.style.width = `${collectionRate}%`;
@@ -959,7 +968,7 @@ function renderResidentsGrid(options) {
             : (expected > 0 ? Math.min(100, Math.round((collected / expected) * 100)) : 0);
         summaryBox.classList.toggle('hidden', false);
         summaryBox.innerHTML = `
-            <div class="map-figure"><span>المتأخرات</span><strong class="${arrearsTotal > 0 ? 'is-danger' : ''}">${fmtNum(arrearsTotal)}</strong><em>ج.م</em></div>
+            <div class="map-figure"><span>المتأخرات</span><strong class="${arrearsTotal > 0 ? 'is-danger' : ''}">${fmtNum(arrearsTotal) === '٠' ? '<span class="fig-zero">٠</span>' : fmtNum(arrearsTotal)}</strong><em>ج.م</em></div>
             <div class="map-figure"><span>محصّل الشهر</span><strong class="is-ok">${fmtNum(collected)}</strong><em>من ${fmtNum(expected)}</em></div>
             <div class="map-figure"><span>شقق متأخرة</span><strong class="${overdueCount > 0 ? 'is-danger' : ''}">${fmtNum(overdueCount)}</strong><em>من ${fmtNum(all.length)}</em></div>
             <div class="map-progress" role="img" aria-label="نسبة التحصيل ${fmtNum(ratio)} بالمئة"><i style="width:${ratio}%"></i></div>`;
@@ -1119,7 +1128,7 @@ function openApartmentSheet(residentId) {
         ${suspended && typeof normalizeBillingStatus === 'function' && normalizeBillingStatus(resident.billingStatus)?.note ? `<p class="sheet-note-line sheet-note-line--quiet">${esc(normalizeBillingStatus(resident.billingStatus).note)}</p>` : ''}
         <div class="sheet-figures">
             <div class="sheet-figure"><span>الاشتراك</span><strong>${fmtNum(sheetSubscription)}\u00a0ج.م</strong></div>
-            <div class="sheet-figure"><span>المتأخرات</span><strong class="${debt.totalDebt > 0 ? 'is-danger' : ''}">${fmtNum(debt.totalDebt)}\u00a0ج.م</strong></div>
+            <div class="sheet-figure"><span>المتأخرات</span><strong class="${debt.totalDebt > 0 ? 'is-danger' : ''}">${fmtNum(debt.totalDebt) === '٠' ? '<span class="fig-zero">٠</span>' : fmtNum(debt.totalDebt)}\u00a0ج.م</strong></div>
             <div class="sheet-figure"><span>آخر دفعة${lastMonthWord ? ` · ${esc(lastMonthWord)}` : ''}</span><strong>${esc(lastLabel)}</strong></div>
         </div>
         ${suspended ? `<p class="sheet-note-line">الشقة معلّقة: مش محسوب عليها اشتراك هذا الشهر.</p>` : ''}

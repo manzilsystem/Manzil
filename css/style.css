@@ -7017,6 +7017,8 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 
 .ow-muted { color: var(--text-muted); font-size: var(--ow-fs-label); line-height: var(--leading-160); margin: var(--space-none); }
 .ow-money { color: var(--state-success); font-variant-numeric: tabular-nums; }
+/* الصفر العربي «٠» نقطة صغيرة في مقاس الأرقام الكبيرة؛ بنكبّره شوية عشان يتقري صفر. */
+.fig-zero { font-size: 1.45em; line-height: var(--leading-120); vertical-align: -0.06em; }
 .ow-owed { color: var(--c-due-ink); font-variant-numeric: tabular-nums; }
 .ow-empty { padding: var(--ow-3) var(--space-none); margin: var(--space-none); font-size: var(--ow-fs-body); }
 
