@@ -35,3 +35,24 @@ test('the dashboard cards and the apartment sheet wrap only the zero', () => {
     assert.match(render, /\$\{fmtNum\(arrearsTotal\) === '٠' \? '<span class="fig-zero">٠<\/span>' : fmtNum\(arrearsTotal\)\}/);
     assert.match(render, /\$\{fmtNum\(debt\.totalDebt\) === '٠' \? '<span class="fig-zero">٠<\/span>' : fmtNum\(debt\.totalDebt\)\}/);
 });
+
+test('the headline figures on the other screens wrap a lone zero too', () => {
+    const render = read('js/render.js');
+    assert.match(render, /function figureZero\(text\) \{\s+return text === '٠' \? '<span class="fig-zero">٠<\/span>' : text;/);
+    // إجمالي النتائج وعدد الحركات في التحصيلات والمصروفات
+    assert.match(render, /<p class="income-stat-label">عدد الحركات<\/p><p class="income-stat-value">\$\{figureZero\(fmtNum\(items\.length\)\)\}<\/p>/);
+    assert.match(render, /<p class="income-stat-label">عدد المصروفات<\/p><p class="income-stat-value">\$\{figureZero\(fmtNum\(items\.length\)\)\}<\/p>/);
+    assert.equal((render.match(/income-stat-value">\$\{figureZero\(fmtNum\(total\)\)\} ج\.م/g) || []).length, 2);
+    // أرقام خريطة الشقق: محصّل الشهر وشقق متأخرة
+    assert.match(render, /<span>محصّل الشهر<\/span><strong class="is-ok">\$\{figureZero\(fmtNum\(collected\)\)\}<\/strong>/);
+    assert.match(render, /<span>شقق متأخرة<\/span><strong class="\$\{overdueCount > 0 \? 'is-danger' : ''\}">\$\{figureZero\(fmtNum\(overdueCount\)\)\}<\/strong>/);
+    // مبالغ الجداول والصفوف ما اتلمستش: لسه fmtNum على طول.
+    assert.match(render, /<span class="text-sm font-black text-emerald-400 whitespace-nowrap">\$\{fmtNum\(i\.amount\)\}/);
+});
+
+test('the cashbox balances wrap a lone zero and keep every other balance as text', () => {
+    const cashbox = read('js/cashbox.js');
+    assert.match(cashbox, /function setCashboxBalanceFigure\(element, value\) \{\s+const text = fmtCashMoney\(value\);\s+if \(text === '٠'\) element\.innerHTML = '<span class="fig-zero">٠<\/span> ج\.م';\s+else element\.textContent = `\$\{text\} ج\.م`;/);
+    assert.match(cashbox, /setCashboxBalanceFigure\(element, getCashAccountBalance\(code\)\)/);
+    assert.match(cashbox, /setCashboxBalanceFigure\(totalElement, totalBalance\)/);
+});
