@@ -126,3 +126,13 @@ test('backup validation rejects a settlement above the month rate and accepts on
     const kept = { ...resident, subscriptionRates: [{ effectiveMonth: '2026-01-01', monthlyAmount: 200 }] };
     assert.equal(isValidBackup(validBackup({ residents: [kept], adjustments: [settlement] })), true);
 });
+
+test('backup validation accepts a real suspension and rejects a broken one', () => {
+    const resident = { id: 'resident-1', name: 'ساكن', apartmentNumber: '1', monthlyAmount: 100 };
+    const withStatus = billingStatus => validBackup({ residents: [{ ...resident, billingStatus }] });
+    assert.equal(isValidBackup(withStatus(undefined)), true);
+    assert.equal(isValidBackup(withStatus({ status: 'suspended', sinceMonth: '2026-02-01', reviewMonth: '2026-08-01', reason: 'vacant', note: '' })), true);
+    assert.equal(isValidBackup(withStatus({ status: 'active' })), false);
+    assert.equal(isValidBackup(withStatus({ status: 'suspended', sinceMonth: '2026-08-01', reviewMonth: '2026-02-01' })), false);
+    assert.equal(isValidBackup(withStatus({ status: 'suspended', sinceMonth: 'فبراير', reviewMonth: '2026-08-01' })), false);
+});
