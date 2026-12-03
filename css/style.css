@@ -6064,6 +6064,13 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     .report-block-body .sheet-wrap tbody td:first-child { white-space: nowrap; }
 }
 
+/* Phones: a report sheet scrolls with the page, never inside its own 22rem box — a nested scroll hid
+   months from the manager. Labels reserve two lines so every value in a card row sits on the same line. */
+@media screen and (max-width: 767.98px) {
+    #tab-reports .report-block-body .sheet-wrap:not(:has(> .sheet-kpi)) { max-height: none; overflow-y: visible; overscroll-behavior: auto; }
+    #tab-reports .sheet-cards td::before { min-height: 3.1em; }
+}
+
 /* Expenses list: same compact pattern as collections */
 #expenseResultsSummary .income-stat { display: flex; flex-direction: column; gap: var(--space-20); padding: var(--space-65); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 55%, transparent); }
 #expenseResultsSummary .income-stat-label { color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-700); }
