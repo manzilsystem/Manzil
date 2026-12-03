@@ -262,6 +262,73 @@ function getNumberFieldMirror() {
 }
 
 /**
+ * One Arabic wording for every native validity state. The browser fills its own bubble from
+ * validationMessage, which follows the browser's language: on an English-locale browser the
+ * manager was reading an English sentence on an Arabic screen.
+ */
+const ARABIC_VALIDATION_MESSAGES = {
+    valueMissing: 'الحقل ده مطلوب.',
+    badInput: 'اكتب رقمًا صحيحًا.',
+    email: 'اكتب بريدًا صحيحًا.',
+    pattern: 'الصيغة غير صحيحة.',
+    invalid: 'القيمة غير صحيحة.'
+};
+
+/** The Arabic message for a field's current validity, bounds included. */
+function arabicValidationMessage(field) {
+    const validity = field && field.validity;
+    if (!validity) return ARABIC_VALIDATION_MESSAGES.invalid;
+    if (validity.valueMissing) return ARABIC_VALIDATION_MESSAGES.valueMissing;
+    if (validity.typeMismatch) return field.type === 'email' ? ARABIC_VALIDATION_MESSAGES.email : ARABIC_VALIDATION_MESSAGES.pattern;
+    if (validity.badInput) return ARABIC_VALIDATION_MESSAGES.badInput;
+    if (validity.patternMismatch) return ARABIC_VALIDATION_MESSAGES.pattern;
+    if (validity.tooShort && field.minLength > 0) return `لازم ${toArabicDigits(field.minLength)} حرف على الأقل.`;
+    if (validity.tooLong && field.maxLength > 0) return `الحد الأقصى ${toArabicDigits(field.maxLength)} حرف.`;
+    return arabicRangeMessage(field);
+}
+
+/** Range wording with the field's own min/max, so the number in the message is the real bound. */
+function arabicRangeMessage(field) {
+    const validity = field && field.validity;
+    const min = field && field.getAttribute ? field.getAttribute('min') : null;
+    const max = field && field.getAttribute ? field.getAttribute('max') : null;
+    if (validity && validity.rangeUnderflow && min != null && min !== '') return `القيمة لازم تكون ${toArabicDigits(min)} أو أكثر.`;
+    if (validity && validity.rangeOverflow && max != null && max !== '') return `القيمة لازم تكون ${toArabicDigits(max)} أو أقل.`;
+    if (validity && validity.stepMismatch) return 'القيمة مش على الخطوات المسموحة.';
+    return ARABIC_VALIDATION_MESSAGES.invalid;
+}
+
+/**
+ * Put the Arabic wording on every field the browser would otherwise complain about in its own
+ * language: `required` on the login, recovery and PIN screens had no custom message at all.
+ * The message is cleared as soon as the field is edited, so the bubble is never stale, and only
+ * messages this hook set are cleared — a money field keeps its own note.
+ */
+function installArabicValidationMessages(doc) {
+    if (!doc || typeof doc.addEventListener !== 'function' || doc.__arabicValidationReady) return;
+    doc.__arabicValidationReady = true;
+    doc.addEventListener('invalid', event => {
+        const field = /** @type {any} */ (event.target);
+        if (!field || typeof field.setCustomValidity !== 'function' || !field.validity) return;
+        // A field that already carries a note (a money field's own, or ours from this same
+        // check) keeps it; the input/change hook clears ours the moment the value changes.
+        if (field.validity.customError) return;
+        field.setCustomValidity(arabicValidationMessage(field));
+        field.dataset.arabicValidity = '1';
+    }, true);
+    const clear = event => {
+        const field = /** @type {any} */ (event.target);
+        if (!field || typeof field.setCustomValidity !== 'function' || field.dataset?.arabicValidity !== '1') return;
+        field.setCustomValidity('');
+        delete field.dataset.arabicValidity;
+    };
+    doc.addEventListener('input', clear, true);
+    doc.addEventListener('change', clear, true);
+}
+
+if (typeof document !== 'undefined' && document && typeof document.addEventListener === 'function') installArabicValidationMessages(document);
+
+/**
  * Refresh a number field's custom validity from its current value. Empty stays native
  * (required reports valueMissing on its own); an unparseable remnant reports badInput;
  * anything else is handed to the native mirror so min/max/step messages match verbatim.
@@ -272,9 +339,9 @@ function refreshNumberFieldValidity(field) {
     const raw = field.value;
     if (raw === '') { field.setCustomValidity(''); return; }
     if (!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw) || !Number.isFinite(Number(raw))) {
-        // A native number field reports badInput here; its message is not reachable
-        // programmatically, so the browser's English wording is used.
-        field.setCustomValidity('Please enter a number.');
+        // A native number field reports badInput here and its message is not reachable
+        // programmatically, so the field gets the Arabic one instead of the browser's.
+        field.setCustomValidity(ARABIC_VALIDATION_MESSAGES.badInput);
         return;
     }
     const mirror = getNumberFieldMirror();
@@ -292,7 +359,9 @@ function refreshNumberFieldValidity(field) {
         syncMoneyFieldInlineError(field);
         return;
     }
-    if (!valid) { field.setCustomValidity(mirror.validationMessage); return; }
+    // The mirror's own message comes in the browser's language; the range is known here,
+    // so the field gets the Arabic wording with the real bound in it.
+    if (!valid) { field.setCustomValidity(arabicRangeMessage(field)); return; }
     // Only a value the field's own min/max/step already accepts reaches this note, so the
     // browser's messages keep priority over it.
     if (field.matches(MONEY_FIELD_SELECTOR) && field.getClientRects().length && exceedsMoneyCeiling(raw)) {

@@ -222,10 +222,18 @@ test('all former number fields retain native range, step, empty and required mes
     expect(results).toHaveLength(180);
     for (const result of results) {
         expect(result.valid, `${result.id}: ${result.value}`).toBe(result.expected);
-        // Min, max and required keep the browser's message. A value that only breaks the step
-        // with a third decimal (0.001 on a min-0 field) gets the two-decimal note instead.
+        // Every message is the app's Arabic one now: the browser's own bubble follows the browser's
+        // language, and a manager on an English-locale browser read English on an Arabic screen.
+        // A value that only breaks the step with a third decimal (0.001 on a min-0 field) gets the
+        // two-decimal note instead.
         const twoDecimalNote = result.id === 'income-line-amount' && result.value === '0.001' && !result.expected && !/greater than|less than/.test(result.expectedMessage);
-        expect(result.message, `${result.id}: ${result.value}`).toBe(twoDecimalNote ? 'المبلغ بخانتين عشريتين كحد أقصى (مثال: 12.35).' : result.expectedMessage);
+        if (twoDecimalNote) {
+            expect(result.message, `${result.id}: ${result.value}`).toBe('المبلغ بخانتين عشريتين كحد أقصى (مثال: 12.35).');
+            continue;
+        }
+        if (!result.valid) {
+            expect(result.message, `${result.id}: ${result.value}`).not.toMatch(/[A-Za-z]{4,}/);
+        }
     }
 });
 
@@ -280,7 +288,7 @@ test('scientific notation stays visibly invalid, typed or pasted, without becomi
             else await page.keyboard.insertText(value);
             await expect(amount).toHaveValue(value);
             expect(await amount.evaluate(input => input.checkValidity())).toBe(false);
-            expect(await amount.evaluate(input => input.validationMessage)).toBe('Please enter a number.');
+            expect(await amount.evaluate(input => input.validationMessage)).toBe('اكتب رقمًا صحيحًا.');
             await amount.press('Enter');
             expect(await page.evaluate(() => state.residents.length)).toBe(0);
         }
