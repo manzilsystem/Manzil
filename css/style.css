@@ -433,29 +433,24 @@
        كل لون في التطبيق يقرأ من --c-*؛ لا hex ولا rgb خارج هذا البلوك
        وبلوك الوضع الفاتح. القيم هنا هي الوضع الغامق (الافتراضي). */
     --c-bg:#12100D; --c-surface:#1A1713; --c-surface-2:#221E19; --c-surface-3:#2B261F;
-    --c-line:#342E26; --c-line-strong:#6E6353; --c-overlay:rgba(0,0,0,.62);
+    --c-line:#342E26; --c-line-strong:#6E6353;
     --c-text:#F3EEE5; --c-text-2:#C3B9A8; --c-text-3:#A09585;
-    --c-primary:#2A56C9; --c-primary-hover:#3563DC; --c-primary-press:#22479F;
-    --c-primary-soft:#2A2318; --c-primary-soft-line:#43371F; --c-primary-ink:#8FB0FF;
+    --c-primary:#2A56C9;
+    --c-primary-soft:#2A2318; --c-primary-ink:#8FB0FF;
     --c-on-primary:#FFFFFF; --c-focus:#8FB0FF;
-    --c-accent:#E0B862; --c-accent-soft:#2A2316; --c-accent-line:#4A3C22;
-    --c-accent-ink:#E0B862; --c-on-accent:#17140F;
+    --c-accent:#E0B862;
     --c-money:#4FC79C; --c-money-soft:#12291F; --c-money-line:#265741;
     --c-money-ink:#63D4AB; --c-on-money:#12100D;
     --c-due:#E5A94A; --c-due-soft:#2A2113; --c-due-line:#5C4720;
-    --c-due-ink:#EFB85F; --c-on-due:#12100D;
+    --c-due-ink:#EFB85F;
     --c-danger:#F58C86; --c-danger-soft:#2C1717; --c-danger-line:#5E2A28;
-    --c-danger-ink:#F8A29D; --c-on-danger:#12100D;
     /* Dark keeps one warm family: the info surfaces were the last blue-grey
        left in the palette (#122430 fill / #22505F hairline on the cashbox sky
        chip). They are warm neutrals now; info keeps its cyan ink, the same way
        money keeps green on a warm card. */
-    --c-info:#6FC3DE; --c-info-soft:#2C261D; --c-info-line:#544A38; --c-info-ink:#8AD1E7;
+    --c-info:#6FC3DE; --c-info-soft:#2C261D; --c-info-line:#544A38;
     --c-chart-1:#6E93F5; --c-chart-2:#4FC79C; --c-chart-3:#E0B862;
     --c-chart-4:#6FC3DE; --c-chart-5:#F58C86; --c-chart-6:#A79C8B;
-    --c-shadow-1:0 1px 2px rgba(0,0,0,.50);
-    --c-shadow-2:0 2px 4px rgba(0,0,0,.45),0 14px 32px -16px rgba(0,0,0,.80);
-    --c-shadow-3:0 30px 60px -26px rgba(0,0,0,.85);
     color-scheme:dark;}
 
 /* Header icon row: every action icon uses the same ink as its neighbours;
@@ -1774,25 +1769,20 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 [data-theme="light"] { --bg-main:var(--c-bg); --bg-card:var(--c-surface); --bg-input:var(--c-surface-2); --text-main:var(--c-text); --text-muted:var(--c-text-3); --border-color:var(--c-line); --accent-color:var(--theme-accent-light); --surface-raised:var(--c-surface-2); --state-success:var(--c-money); --state-success-soft:var(--c-money-soft); --state-success-line:var(--c-money-line); --state-warning:var(--c-due); --state-warning-soft:var(--c-due-soft); --state-warning-line:var(--c-due-line); --state-danger:var(--c-danger); --state-danger-soft:var(--c-danger-soft); --state-danger-line:var(--c-danger-line); --focus-ring:#0B3FB8; --state-info:var(--c-info); --state-info-soft:var(--c-info-soft); --state-info-line:var(--c-info-line); --indigo-bright:#4338ca; --indigo-soft:#eef2ff; --indigo-line:#c7d2fe;
     /* ===== Manzil palette — الوضع الفاتح ===== */
     --c-bg:#F4F2ED; --c-surface:#FFFFFF; --c-surface-2:#FAF8F3; --c-surface-3:#EFEBE3;
-    --c-line:#E1DCD2; --c-line-strong:#948A78; --c-overlay:rgba(23,20,15,.48);
+    --c-line:#E1DCD2; --c-line-strong:#948A78;
     --c-text:#17140F; --c-text-2:#4A4336; --c-text-3:#625A4C;
-    --c-primary:#0B3FB8; --c-primary-hover:#09339A; --c-primary-press:#072A7E;
-    --c-primary-soft:#E8EDFB; --c-primary-soft-line:#C2D0F2; --c-primary-ink:#0B3FB8;
+    --c-primary:#0B3FB8;
+    --c-primary-soft:#E8EDFB; --c-primary-ink:#0B3FB8;
     --c-on-primary:#FFFFFF; --c-focus:#0B3FB8;
-    --c-accent:#C9A24B; --c-accent-soft:#F8F1DE; --c-accent-line:#E4CE9C;
-    --c-accent-ink:#7A5A16; --c-on-accent:#17140F;
+    --c-accent:#C9A24B;
     --c-money:#0F6B4F; --c-money-soft:#E6F3EC; --c-money-line:#AFD6C3;
     --c-money-ink:#0C5A42; --c-on-money:#FFFFFF;
     --c-due:#9A5508; --c-due-soft:#FBF1DF; --c-due-line:#E8C99A;
-    --c-due-ink:#84490A; --c-on-due:#FFFFFF;
+    --c-due-ink:#84490A;
     --c-danger:#A61B2B; --c-danger-soft:#FAEAEB; --c-danger-line:#EBB6BA;
-    --c-danger-ink:#8C1424; --c-on-danger:#FFFFFF;
-    --c-info:#0C5C78; --c-info-soft:#E7F2F6; --c-info-line:#ADD0DC; --c-info-ink:#0A4E66;
+    --c-info:#0C5C78; --c-info-soft:#E7F2F6; --c-info-line:#ADD0DC;
     --c-chart-1:#0B3FB8; --c-chart-2:#0F6B4F; --c-chart-3:#B8842F;
     --c-chart-4:#0C5C78; --c-chart-5:#A61B2B; --c-chart-6:#6B6152;
-    --c-shadow-1:0 1px 2px rgba(23,20,15,.06);
-    --c-shadow-2:0 2px 4px rgba(23,20,15,.05),0 12px 28px -14px rgba(23,20,15,.30);
-    --c-shadow-3:0 28px 56px -24px rgba(23,20,15,.38);
     color-scheme:light; }
 [data-theme="emerald"] { --bg-main:#071c18; --bg-card:#102b24; --bg-input:#0a211b; --text-main:#e9fff5; --text-muted:#a0c9b8; --border-color:#285446; --accent-color:var(--theme-accent-emerald); --surface-raised:#15382e; }
 [data-theme="ocean"] { --bg-main:#071827; --bg-card:#10283b; --bg-input:#0a2032; --text-main:#edf8ff; --text-muted:#9ab8ce; --border-color:#28485f; --accent-color:var(--theme-accent-ocean); --surface-raised:#15334a; }
@@ -5473,14 +5463,6 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
 .assistant-action-confirm:hover { filter: brightness(1.08); }
 .assistant-action-cancel { background: transparent; color: var(--text-muted); }
 .assistant-action-cancel:hover { border-color: var(--state-danger); color: var(--state-danger); }
-.assistant-followups {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-35);
-    margin-top: var(--space-55);
-    padding-top: var(--space-50);
-    border-top: 1px dashed color-mix(in srgb, var(--accent-color) 26%, var(--border-color));
-}
 .assistant-msg.is-typing .assistant-bubble {
     display: inline-flex;
     align-items: center;
