@@ -3624,10 +3624,64 @@ function exportArrearsExcel() {
     });
 }
 
-/** ورقة المتأخرات للطباعة والتصدير: نفس معاينة الشاشة محوّلة لورقة، بأرقام لاتينية على الورق. */
-function renderArrearsPdfHtml(report) {
+/** ورقة المتأخرات: نفس أرقام المعاينة بترويسة وجداول ورقية، بأرقام لاتينية على الورق. */
+function renderArrearsPdfHtml(report) { return withRawDigits(() => renderArrearsPdfHtmlBody(report)); }
+function renderArrearsPdfHtmlBody(report) {
     const filters = getArrearsReportFilters();
-    return withRawDigits(() => reportPdfPaperFromPreview(renderArrearsReportHtml(report, filters)));
+    const money = value => fmtMoney(Number(value) || 0);
+    const monthText = key => displayMonth(getStatementMonthLabel(key + '-01') || key);
+    const period = filters.fromMonth && filters.toMonth
+        ? 'من ' + monthText(filters.fromMonth) + ' إلى ' + monthText(filters.toMonth)
+        : filters.fromMonth ? 'من ' + monthText(filters.fromMonth)
+        : filters.toMonth ? 'حتى ' + monthText(filters.toMonth)
+        : 'كل الأشهر غير المسددة';
+    const duration = days => days ? formatOverdueDuration(days) : '—';
+    const summaryRows = report.residents.map(item => [
+        '<tr>',
+        statementPdfCell(esc('شقة ' + toLatinDigits(String(item.resident.apartmentNumber || '—')) + ' · ' + item.resident.name)),
+        statementPdfCell(esc(item.bucket)),
+        statementPdfCell(esc(arabicCount(item.count, ARREARS_MONTH_FORMS)) + (item.daysOverdue ? ' · ' + esc(duration(item.daysOverdue)) : '')),
+        statementPdfCell(money(item.totalDebt), 'color:#be123c;font-weight:700'),
+        '</tr>'
+    ].join('')).join('');
+    const detailRows = report.residents.flatMap(item => item.unpaidMonths.map(month => [
+        '<tr>',
+        statementPdfCell(esc('شقة ' + toLatinDigits(String(item.resident.apartmentNumber || '—')) + ' · ' + item.resident.name)),
+        statementPdfCell(esc(displayMonth(month.month)) + (month.priorBalance > 0 ? ' · منها تسوية رصيد سابق ' + fmtNum(month.priorBalance) : '')),
+        statementPdfCell(esc(duration(month.daysOverdue))),
+        statementPdfCell(money(month.amount), 'color:#be123c;font-weight:700'),
+        '</tr>'
+    ].join(''))).join('');
+    const summaryItems = [
+        { label: 'إجمالي المتأخرات', text: money(report.totalDebt), tone: 'rose' },
+        { label: 'شقق متأخرة', text: fmtNum(report.overdueResidents) },
+        { label: 'أشهر غير مسددة', text: fmtNum(report.overdueMonths) },
+        { label: 'شقق متأخرة 4 أشهر أو أكتر', text: fmtNum(report.buckets['4 أشهر فأكثر']) }
+    ];
+    const generatedAtLabel = reportPdfDate(new Date().toISOString());
+    return [
+        reportPdfDocumentOpen(),
+        reportPdfHeader(['تقرير المتأخرات'], [
+            esc(period),
+            filters.status !== 'all' ? ' • التصنيف: ' + esc(filters.status) : ''
+        ]),
+        reportPdfSection('الملخص', reportPdfSummaryTable(summaryItems)),
+        reportPdfSection('الشقق المتأخرة', reportPdfTable(
+            ['الشقة', 'التصنيف', 'متأخرة من', 'عليها'],
+            summaryRows || reportPdfEmptyRow(4, 'لا توجد متأخرات مطابقة للفلاتر.'),
+            [arabicCount(report.overdueResidents, APARTMENT_FORMS), '', fmtNum(report.overdueMonths) + ' شهر', money(report.totalDebt)]
+        )),
+        reportPdfSection('تفاصيل الأشهر غير المسددة', reportPdfTable(
+            ['الشقة والمالك', 'الشهر', 'مدة التأخير', 'المبلغ'],
+            detailRows || reportPdfEmptyRow(4, 'لا توجد أشهر غير مسددة.'),
+            ['الإجمالي', fmtNum(report.overdueMonths) + ' شهر', '—', money(report.totalDebt)]
+        )),
+        '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">',
+        'المتأخرات محسوبة شهرًا بشهر على سعر الاشتراك الساري في كل شهر، ولا تُخصم منها أي دفعة مسجلة لشهر آخر.',
+        '</p>',
+        reportPdfFooter(generatedAtLabel),
+        '</div>'
+    ].join('');
 }
 
 async function exportArrearsPdf() {
