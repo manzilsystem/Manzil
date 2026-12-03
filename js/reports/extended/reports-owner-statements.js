@@ -400,11 +400,12 @@ function renderOwnerStatementPage(owner, report) {
         monthBlocks + movementsBlock + priorNote + flags + '</section>';
 }
 
-// فاصل الألف في الكشوف: فاصلة لاتينية مع أرقام عربية-هندية. الفاصل العربي (٬) رفيع
-// لدرجة إن «٢٬٦٠٠» بتتقري «٢٦٠٠» على ورق A4 — اتقاس على PDF حقيقي من مسار الطباعة
-// بدقة ٦٠٠dpi. الأرقام فضلت عربية-هندية زي باقي الشاشة.
+// الشاشة: أرقام عربي-هندي + فاصل «٬» زي باقي البرنامج. الورق بس هو اللي بيتحوّل لـ«,»
+// في normalizeReportPaperSeparators. الكسر دايمًا بخانتين (٠٫٥٠ مش ٠٫٥) زي fmtCashMoney.
 function ownerStatementMoney(cents) {
-    return toArabicDigits(fmtNumRaw(cents / 100)) + ' ج.م';
+    const amount = (Number(cents) || 0) / 100;
+    const text = typeof fmtCashMoney === 'function' ? fmtCashMoney(amount) : fmtNum(amount);
+    return text + ' ج.م';
 }
 
 function renderOwnerStatementsHtml(report) {
