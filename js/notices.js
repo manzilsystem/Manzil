@@ -733,6 +733,13 @@ function renderDashboardRemindersCard() {
         if (noPhone && late.length) parts.push(fmtNum(noPhone) + ' بلا رقم هاتف');
         text.textContent = parts.join(' · ');
     }
+    // الزر ثابت في الـDOM، فحالته لازم ترجع لحالتها العادية بعد ما تكون اتغيّرت في الحالة الفاضية.
+    const actionBtn = document.getElementById('dashboardRemindersBtn');
+    if (actionBtn) {
+        actionBtn.textContent = 'افتح القائمة';
+        actionBtn.dataset.action = 'openArrearsRemindersList';
+        actionBtn.dataset.args = JSON.stringify(['']);
+    }
     card.classList.remove('hidden');
 }
 
