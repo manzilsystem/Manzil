@@ -2619,8 +2619,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 #settingsModal .settings-close-button {
     display: grid;
     place-items: center;
-    width: 2.7rem;
-    height: 2.7rem;
+    /* ٤٤×٤٤ حد لمس على كل المقاسات (كان ٤٣٫٢px). */
+    width: 2.75rem;
+    height: 2.75rem;
     border: 1px solid var(--settings-veil-18);
     border-radius: var(--radius-90);
     color: var(--settings-ink-close);
@@ -4131,9 +4132,10 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     #settingsModal .settings-brand-copy small { display: none; }
     #settingsModal .settings-topbar-title h3 { font-size: var(--font-90); }
     #settingsModal .settings-topbar-title p { display: none; }
+    /* ٤٤×٤٤ حد لمس: كان ٤٠×٤٤ على الموبايل. */
     #settingsModal .settings-close-button {
-        width: 2.35rem;
-        height: 2.35rem;
+        width: 2.75rem;
+        height: 2.75rem;
     }
     #settingsModal .settings-overview {
         gap: var(--space-80);
@@ -5210,10 +5212,30 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
 #residentForm [aria-invalid="true"] { border-color: var(--state-danger); box-shadow: 0 0 0 var(--space-20) var(--state-danger-soft); }
 @media (max-width: 560px) {
     /* Phones: dock the figure low over the tab bar edge and a little smaller so it stays off the action buttons. */
-    .assistant-fab { inset-inline-start: .4rem; bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); transform: scale(.78); }
-    .assistant-fab.is-compact { transform: scale(.66); }
+    .assistant-fab { inset-inline-start: .1rem; bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); transform: scale(.72); transform-origin: bottom right; }
+    .assistant-fab.is-compact { transform: scale(.62); }
     .assistant-fab-greeting { display: none; }
     .assistant-fab::after { display: none; }
+    /* حارة فاضية على ناحية الشخصية بعرضها زي التابلت: الكروت ما بتوصلش تحتها، فمفيش
+       نص بيتغطى في أي سكرول (كان بيغطي «١٢٥ ج.م» في التحصيلات و«سلوك السداد» في التقارير).
+       على الشاشة بس: لو دخلت الطباعة بتضيّق عرض الورقة. */
+    @media screen and (max-width: 390px) {
+        /* الحارة على أضيق الشاشات بس (≤٣٩٠): الشخصية ظاهرة في التقارير كمان على ≤٦٤٠ (قاعدة
+           الإخفاء في style.css:1181 للتابلت ٦٤١–١٠٢٣ بس)، وبتكبر من ناحية اليمين
+           (transform-origin: bottom right) فحرفها بيفضل بره حرف المحتوى.
+           فوق ٣٩٠ الحارة كانت بتضيّق الصفوف ٣٤px وتفيض صف الشيبس ٨px عند ٤١٤. */
+        body:not(.owner-mode) main#printableArea { padding-inline-start: var(--space-300); }
+    }
+    /* ٣٩١–٤٨٠: الحارة على خريطة الشقق بس (مش الصفحة كلها عشان صف الشيبس يفضل مرتّب)،
+       فمبالغ المتأخرات ما بتوصلش تحت الشخصية (كانت بتغطي «متأخرات ١٣٬٨٠٠ ج.م» على ٤١٢). */
+    @media screen and (min-width: 391px) and (max-width: 480px) {
+        #tab-residents .building-map { padding-inline-start: var(--space-300); }
+    }
+    /* التقارير على الموبايل: الشاشة دي أرقام بتتقرأ، فالشخصية بتقف على جنب زي التابلت —
+       بس وهي فاتحة تقرير، مش في فهرس التقارير. */
+    @media screen and (max-width: 480px) {
+        body:has(#tab-reports[data-report-view="panel"]:not(.hidden)) .assistant-fab { display: none; }
+    }
 }
 /* Tablets: the tab bar sits at the foot of the screen, so the figure shrinks and keeps a
    gap above it; the page keeps a matching gutter so no card ever ends underneath it. */
@@ -5952,7 +5974,7 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     @media (max-width: 560px) {
         /* Smaller full-body doorman (never cropped), tucked just above the tab bar so it covers less */
         /* Fully inside the screen with a margin, and big enough to tap: no peeking off the edge */
-        .assistant-fab { width: 3.6rem; height: 4.5rem; inset-inline-start: .55rem; bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
+        .assistant-fab { width: 3.6rem; height: 4.5rem; inset-inline-start: .1rem; bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
         .assistant-fab-avatar { width: 3.6rem; height: 4.5rem; }
         .assistant-fab-avatar img { width: 100%; height: 100%; object-fit: contain; }
     }
@@ -6257,6 +6279,28 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     .floor-band-flag { align-self: stretch; }
     .floor-band-chevron { margin-inline-start: var(--space-none); justify-self: end; }
 }
+/* ≤٤١٩px: «متأخرات» بقت «متأخر» بصريًا (الـ«ات» بتختفي) فالمبلغ بيدخل سطر واحد والليبل
+   فضل في نص الكارت. النص في الـDOM زي ما هو عشان التستات والتصدير ما يتلمسوش. */
+/* ≤٤١٩px: «متأخرات» بقت «متأخر» بصريًا (الـ«ات» بتختفي) والفلاج بيدخل سطر واحد،
+   والعمود بقى بعرض محتواه (flex + auto) بدل نص المساحة. الليبل فضل متوسّط بـabsolute
+   على الكارت نفسه، فالـoffset على `resident-display` بيفضل ≤١px. */
+@media screen and (max-width: 419.98px) {
+    .floor-band-flag .floor-flag-ta { display: none; }
+    /* حشو الكارت ٤px بدل ٦px: بيدّي الفلاج والليبل المسافة اللي بينهم (كانوا بيتلاقوا ١٫٧px). */
+    .floor-band { padding-inline: var(--space-40); }
+    .floor-band-head { display: flex; gap: var(--space-40); }
+    .floor-band-side { flex-direction: column; align-items: flex-start; gap: var(--space-20); max-width: none; }
+    .floor-band-label { position: absolute; inset-inline: 0; text-align: center; letter-spacing: var(--tracking-8); }
+    .floor-band-flag { white-space: nowrap; }
+    .floor-band-chevron { margin-inline-start: auto; }
+}
+/* أضيق من ٣٤١px: المبلغ الطويل بيلتف بدل ما يزحم الليبل — سلوكه القديم بالعمودين. */
+@media screen and (max-width: 340px) {
+    .floor-band-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--space-40); align-items: center; }
+    .floor-band-label { position: static; inset-inline: auto; }
+    .floor-band-flag { white-space: normal; align-self: stretch; }
+    .floor-band-chevron { margin-inline-start: var(--space-none); justify-self: end; }
+}
 /* خط الفلاج بيرسم فوق وتحت صندوق السطر بحوالي ٢px، فلما يلتف على تلات سطور على ٣٢٠
    الرقم كان بيطلع بره الهيدر. line-height أوسع شوية بيدّي الخط مساحته من غير ما يكبّر
    السطر الواحد فوق حد العشرين. */
@@ -6433,7 +6477,12 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards tfoot { display: block; width: 100%; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards thead { display: none; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-30) var(--space-40); padding: var(--space-50); margin-bottom: var(--space-40); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 40%, transparent); }
-    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards td { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-none); border: 0; font-size: var(--font-72); white-space: normal; min-width: 0; }
+    /* block مش flex-column: العمود كان بيحط «ج.م» على سطر لوحدها تحت المبلغ. بالـblock
+       القيمة وأجزاؤها بتفضل سطر واحد، واللابل فوقيها بـblock. */
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards td { display: block; padding: var(--space-none); border: 0; font-size: var(--font-72); white-space: nowrap; min-width: 0; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards td::before { display: block; margin-bottom: var(--space-5); white-space: nowrap; }
+    /* .sheet-table .sheet-num بتحط white-space: normal، والمبلغ لازم يفضل سطر واحد. */
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards td.sheet-num { white-space: nowrap; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards td::before { content: attr(data-label); color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-500); }
     body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards td:first-child { grid-column: 1 / -1; font-size: var(--font-80); font-weight: var(--weight-700); }
     body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards td:first-child::before { display: none; }
@@ -6441,6 +6490,11 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-wrap.owner-summary-cards > .sheet-table:not(.sheet-kpi) td { border: 0; background: transparent; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards td.sheet-empty { grid-column: 1 / -1; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards tfoot tr { border-color: var(--accent-color); }
+    /* أضيق من ٤٠٠: تلات أعمدة بتسيب ٥٩px للعمود ومبلغ من ٦ أرقام مش بيدخل. عمودين + الاسم
+       على سطر كامل، فالمبلغ بيفضل سطر واحد. */
+    @media screen and (max-width: 400px) {
+        body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
 }
 
 /* Narrow laptops: a report sheet with 5+ columns keeps the same phone card layout instead of hiding a
@@ -7146,6 +7200,11 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
    in the panel the card opens. */
 .ow-sec-text { align-content: center; }
 .ow-sum-sep::before { content: ""; display: inline-block; width: 1px; height: .85em; margin-inline: .55em; background: currentColor; opacity: var(--opacity-55); vertical-align: -.1em; }
+/* على الموبايل الضيق سطر الملخص كان بيتقص بنقط («إيصال واحد · إجمالي كل إيصا…»). السطر بيلف
+   سطرين بدل ما يتقص: العنوان اللي مش بيبان كامل ما بيفيدش المالك. */
+@media (max-width: 400px) {
+    .ow-sec-sum { white-space: normal; overflow: visible; text-overflow: clip; line-height: var(--leading-150); }
+}
 .ow-panel { padding: var(--ow-2) var(--space-none) var(--ow-3); border-top: 1px dashed var(--ow-hair); }
 
 /* the receipts keep their timeline: a rule with a tick per receipt */
@@ -7197,9 +7256,9 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     /* Standing in the page flow he is a flex item, so his old floating layer would still
        put him above the fixed header. He drops to the lowest raised layer: under the
        header, the dropdowns and the sheets, and still clickable everywhere else. */
-    body.owner-mode .assistant-fab { position: static; inset: auto; align-self: flex-start; width: 2.4rem; height: 3rem; margin-inline-start: var(--space-400); margin-block: var(--space-100) var(--space-none); transform: none; z-index: var(--z-raised); }
+    body.owner-mode .assistant-fab { position: static; inset: auto; align-self: flex-start; width: 2.75rem; height: 2.75rem; margin-inline-start: var(--space-400); margin-block: var(--space-100) var(--space-none); transform: none; z-index: var(--z-raised); }
     body.owner-mode .assistant-fab.is-compact { transform: scale(.9); }
-    body.owner-mode .assistant-fab-avatar { width: 2.4rem; height: 3rem; }
+    body.owner-mode .assistant-fab-avatar { width: 2.75rem; height: 2.75rem; }
     /* The figure no longer floats over the portal, so the space that was kept clear for him goes. */
     body.owner-mode #ownerPortal { padding-bottom: var(--space-400); }
     /* Standing at the foot of the page, he must not vanish while the page scrolls down to him. */

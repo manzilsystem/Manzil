@@ -18,7 +18,10 @@ const REPORTS = [
     { nav: 'apartments', card: '#apartmentsPanel', gen: 'generateApartmentsReport()', print: 'printApartmentsReport()', btn: 'apartmentsPrintBtn' },
     { nav: 'paymentBehavior', card: '#paymentBehaviorPanel', gen: 'generatePayerBehaviorReport()', print: 'printPayerBehaviorReport()', btn: 'paymentBehaviorPrintBtn' },
     { nav: 'expenseVariance', card: '#expenseVariancePanel', gen: 'generateExpenseVarianceReport()', print: 'printExpenseVarianceReport()', btn: 'expenseVariancePrintBtn' },
-    { nav: 'paymentMethods', card: '#paymentMethodsPanel', gen: 'generatePaymentMethodsReport()', print: 'printPaymentMethodsReport()', btn: 'paymentMethodsPrintBtn' }
+    { nav: 'paymentMethods', card: '#paymentMethodsPanel', gen: 'generatePaymentMethodsReport()', print: 'printPaymentMethodsReport()', btn: 'paymentMethodsPrintBtn' },
+    // كشوف الملاك: محتاجة مالك مربوط بالشقق، وإلا التقرير بيطلع فاضي. الصلاحية كانت بتطبع صفحة
+    // «مفيش تقرير متولّد» لأن الـbody class بتاعها مكانش معلّم أي بلوك.
+    { nav: 'ownerStatements', card: '#ownerStatementsPanel', gen: "state.owners = [{ id: 'o1', name: 'مالك أول', phone: '01000000000' }]; state.residents.forEach(r => { r.ownerId = 'o1'; }); generateOwnerStatementsReport()", print: 'printOwnerStatementsReport()', btn: 'ownerStatementsPrintBtn' }
 ];
 
 // Numbers and labels the seeded data fixes, taken from the body of each report. They never appear in the
@@ -123,6 +126,9 @@ for (const paper of ['A4', 'A5']) {
                 // window.print is stubbed so the print classes stay on while Playwright prints.
                 await page.evaluate(code => { window.print = () => {}; (0, eval)(code); }, r.print);
                 await page.emulateMedia({ media: 'print' });
+                // الورقة لازم تكون التقرير نفسه: بلوك واحد معلّم، وصفحة «مفيش تقرير متولّد» مخفية.
+                expect(await page.evaluate(() => document.querySelectorAll('#printableArea [data-print-target]').length)).toBe(1);
+                expect(await page.evaluate(() => getComputedStyle(document.getElementById('printNoReport')).display)).toBe('none');
                 await page.setViewportSize({ width: Math.round(((paper === 'A4' ? 210 : 148) - 28) * 96 / 25.4), height: 1000 });
                 await page.waitForTimeout(120);
                 const pdf = await page.pdf({ preferCSSPageSize: true });

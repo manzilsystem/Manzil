@@ -33,7 +33,7 @@ function renderReminderPreview() {
     preview.textContent = renderReminderTemplate(template, {
         name: 'أحمد', building: state.buildingName || 'عمارة النور',
         apartment: '12', month: 'نوفمبر 2026', amount: '1,250',
-        count: 3, count_label: '3 شهور', days: '45', duration: '45 يومًا',
+        count: 3, count_label: '٣ شهور', days: '45', duration: '45 يومًا',
         months: 'سبتمبر 2026، أكتوبر 2026، نوفمبر 2026'
     });
 }

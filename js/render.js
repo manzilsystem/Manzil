@@ -202,7 +202,7 @@ function getArrearsChart(report) {
                 text: top ? 'شقة ' + toArabicDigits(String(top.resident.apartmentNumber || '—')) : '—',
                 note: top ? fmtNum(top.totalDebt) + ' ج.م' : ''
             },
-            { label: '4+ أشهر', text: fmtNum(report.buckets['4 أشهر فأكثر']), tone: 'amber' }
+            { label: '٤+ أشهر', text: fmtNum(report.buckets['4 أشهر فأكثر']), tone: 'amber' }
         ] : []
     };
 }
@@ -288,7 +288,7 @@ function renderArrearsReportHtml(report, filters) {
             { label: 'شقق متأخرة', text: fmtNum(report.overdueResidents) }
         ], [
             { label: 'أشهر غير مسددة', text: fmtNum(report.overdueMonths) },
-            { label: 'شقق متأخرة 4 أشهر أو أكتر', text: fmtNum(report.buckets['4 أشهر فأكثر']) }
+            { label: 'شقق متأخرة ٤ أشهر أو أكتر', text: fmtNum(report.buckets['4 أشهر فأكثر']) }
         ]),
         renderSheetBlock('الشقق المتأخرة', ['الشقة', 'التصنيف', 'متأخرة من', 'عليها'], summaryRows, {
             empty: 'لا توجد متأخرات مطابقة للفلاتر.', numeric: [2, 3],
@@ -475,7 +475,7 @@ function renderCashFlowChart(period = getDashboardPeriod()) {
         ? (typeof getRecentMonthLabels === 'function' ? getRecentMonthLabels(6) : getActiveBuildingMonths().slice(-6))
         : getDashboardPeriodMonths(period);
     const periodLabel = document.getElementById('cashFlowPeriodLabel');
-    if (periodLabel) periodLabel.textContent = displayMonth(period === 'all' ? 'عرض آخر 6 أشهر' : getDashboardPeriodLabel(period));
+    if (periodLabel) periodLabel.textContent = displayMonth(period === 'all' ? 'عرض آخر ٦ أشهر' : getDashboardPeriodLabel(period));
     c.setAttribute('role', 'img');
     c.setAttribute('aria-label', `مخطط مقارنة التحصيلات والمصروفات — ${periodLabel?.textContent || 'آخر ستة أشهر'}`);
     if (!months.length) { c.innerHTML = '<p class="text-slate-500 text-xs text-center w-full py-6">لا توجد بيانات</p>'; return; }
@@ -1026,7 +1026,7 @@ function renderResidentsGrid(options) {
             <button type="button" class="floor-band-head" data-on="click" data-action="toggleResidentFloor" data-args='${esc(JSON.stringify([floor]))}' aria-expanded="${isOpen ? 'true' : 'false'}" aria-controls="${esc(bandId)}">
                 <span class="floor-band-side">
                     <span class="floor-band-count">${fmtNum(items.length)}</span>
-                    ${floorArrears > 0 ? `<span class="floor-band-flag">متأخرات ${fmtNum(floorArrears)} ج.م</span>` : ''}
+                    ${floorArrears > 0 ? `<span class="floor-band-flag">متأخر<span class="floor-flag-ta">ات</span> ${fmtNum(floorArrears)} ج.م</span>` : ''}
                 </span>
                 <span class="floor-band-label">${floorLabel}</span>
                 <i class="fa-solid fa-chevron-down floor-band-chevron" aria-hidden="true"></i>
