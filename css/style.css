@@ -6409,7 +6409,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .sheet-status--due span { color: var(--state-info); border-color: var(--state-info-line); background: var(--state-info-soft); }
 .sheet-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-40); }
 .sheet-figure { display: flex; flex-direction: column; gap: var(--space-10); padding: var(--space-50); border: 1px solid var(--border-color); border-radius: var(--radius-75); background: color-mix(in srgb, var(--bg-input) 70%, transparent); min-width: 0; }
-.sheet-figure span { color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-700); line-height: var(--leading-135); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet-figure span { color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-700); line-height: var(--leading-135); white-space: normal; overflow-wrap: anywhere; }
 .sheet-figure strong { font-size: var(--font-80); font-weight: var(--weight-800); line-height: var(--leading-135); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sheet-figure strong.is-danger { color: var(--state-danger); }
 .sheet-note-line { color: var(--text-muted); font-size: var(--font-70); }
