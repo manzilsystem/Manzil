@@ -1230,7 +1230,10 @@ function isResidentBillingSuspendedNow(resident, now = appNow()) {
 function getSubscriptionAmountForMonth(resident, month) {
     if (!resident) return 0;
     const monthKey = monthLabelToKey(month);
-    if (monthKey && isResidentSuspendedInMonth(resident, monthKey)) return 0;
+    // A suspended month is free, unless it already carries a payment: then it keeps its charge so the
+    // money stays bound to the month it paid for. One rule for every screen (statement, cards, reports).
+    if (monthKey && isResidentSuspendedInMonth(resident, monthKey)
+        && Math.round(getPaidAmountForMonth(resident.id, month) * 100) <= 0) return 0;
     return getSubscriptionRateForMonth(resident, month);
 }
 

@@ -237,3 +237,15 @@ test('saving a suspension warns first when a suspended month already carries a p
     assert.match(crudSource, /الدفعة هتفضل محسوبة على الشهر ده/);
     assert.match(crudSource, /if \(typeof confirm === 'function' && !confirm\(message\)\) return;/);
 });
+
+test('the month charge itself follows the payment rule, so the statement agrees with the cards', () => {
+    const app = loadState();
+    const apt = resident({ billingStatus: suspended('2024-02-01', '2024-08-01') });
+    app.state.residents = [apt];
+    app.state.income = [{ id: 'i1', residentId: 'r1', month: 'مارس 2024', amount: 100, purposeCode: 'subscription', date: '2024-03-05' }];
+    // كشف الحساب بياخد المستحق من getSubscriptionAmountForMonth، فلازم يقول ١٠٠ على مارس زي الكروت.
+    assert.equal(app.getSubscriptionAmountForMonth(apt, 'مارس 2024'), 100);
+    assert.equal(app.getSubscriptionAmountForMonth(apt, 'أبريل 2024'), 0);
+    assert.equal(app.getMonthlyDueAmountForMonth(apt, 'مارس 2024'), 100);
+    assert.equal(app.getMonthlyDueAmountForMonth(apt, 'أبريل 2024'), 0);
+});
