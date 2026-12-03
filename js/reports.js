@@ -1599,7 +1599,7 @@ async function generateLandlordReport() {
                 : 'المستحق محسوب بقيمة الاشتراك السارية في شهر التقرير، ونسبة التحصيل تعتمد على تحصيلات الاشتراك فقط.';
     document.getElementById('landlordReportPreview').innerHTML = `
         <div class="report-preview-flow report-flow-clear">
-            ${renderReportHeader('تقرير الملاك · ' + (state.buildingName || 'العمارة'), [
+            ${renderReportHeader('الملخص المالي الشهري · ' + (state.buildingName || 'العمارة'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('landlord') : ''),
                 'تقرير ' + esc(displayMonth(m)) +
                     (purposeFilter ? ' • الغرض: ' + esc(filterLabel) : '') +
