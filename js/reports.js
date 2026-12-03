@@ -5025,6 +5025,15 @@ async function loadReportPdfFonts() {
  * Height of one PDF page in CSS pixels, exactly as html2pdf slices it: the capture is
  * (inner page width in px + 1) wide at scale 2 and each page is floor(width * inner ratio) tall.
  */
+/**
+ * ارتفاع الصفحة بالبكسل. مقاس على html2pdf نفسه (ماركرات على إحداثيات معروفة في الشيت،
+ * قراءة مكانها في PDF مرسوم على 96dpi): A4 = 1063.09 بكسل، مرتين بنفس الرقم (شيت 740 بكسل
+ * عرضًا، ماركر عند y=300 في صفحة 1 وy=1400 في صفحة 2). القيمة المحسوبة من الورقة 1063 —
+ * فرق أقل من بكسل، فالحساب مظبوط والقص كان جاي من شريط الترقيم مش من الرقم.
+ * @param {HTMLElement} root
+ * @param {{key: string, w: number, h: number}} paper
+ * @returns {number}
+ */
 function reportPdfPagePx(root, paper) {
     const innerWidthMm = paper.w - 2 * REPORT_EXPORT_MARGIN_MM;
     const innerHeightMm = paper.h - 2 * REPORT_EXPORT_MARGIN_MM;
@@ -5144,17 +5153,18 @@ function trimTrailingBlankReportPage(root, pagePx) {
     const FOOTER_GAP = 8;
     const BOTTOM_GUARD = 40;
     if (contentBottom > limit - BOTTOM_GUARD) {
-        // آخر صفحة مليانة لآخرها: الملاحظة والفوتر بينزلوا صفحة جديدة مع بعض — صفحة فيها
-        // محتوى مقروء، بدل ما الملاحظة تتقطع تحت شريط الترقيم والفوتر يختفي.
-        const note = Array.from(root.querySelectorAll('p')).filter(function (element) {
-            return !element.closest('footer') && !element.children.length && (element.textContent || '').trim();
-        }).pop();
-        if (note) {
-            const noteTop = note.getBoundingClientRect().top - top;
+        // آخر صفحة مليانة لآخر بكسل: آخر صف جدول + الملاحظة + الفوتر بينزلوا صفحة جديدة مع بعض،
+        // فآخر صفحة فيها صف حقيقي وسطر ملاحظة وسطر فوتر، ومفيش سطر مقصوص تحت شريط الترقيم.
+        const rows = Array.from(root.querySelectorAll('tbody tr')).filter(function (row) {
+            return row.getBoundingClientRect().height > 0;
+        });
+        const anchor = rows.length > 1 ? rows[rows.length - 1] : null;
+        if (anchor) {
+            const anchorTop = anchor.getBoundingClientRect().top - top;
             const spacer = document.createElement('div');
             spacer.setAttribute('data-pdf-spacer', '1');
-            spacer.style.cssText = 'height:' + Math.max(0, limit - noteTop) + 'px;margin:0;padding:0;border:0';
-            note.parentNode.insertBefore(spacer, note);
+            spacer.style.cssText = 'height:' + Math.max(0, limit - anchorTop) + 'px;margin:0;padding:0;border:0';
+            anchor.parentNode.insertBefore(spacer, anchor);
             const pages = needed + 1;
             root.style.height = (pages * pagePx) + 'px';
             root.style.minHeight = '0';
@@ -5189,6 +5199,11 @@ function drawReportPdfPageNumbers(pdf, paper, buildingName, extraFooterLine) {
     const total = pdf.internal.getNumberOfPages();
     const widthMm = paper.w - 2 * REPORT_EXPORT_MARGIN_MM;
     const heightMm = 6;
+    // الشريط لازم يبدأ من قاع مساحة المحتوى بالظبط. قبل كده كان بيبدأ 0.5مم جوه المحتوى،
+    // فكان بيغطي آخر سطر في آخر صفحة (سطر الملاحظة) ويخفي سطر الفوتر اللي تحته.
+    const pageHeightMm = pdf.internal && pdf.internal.pageSize && typeof pdf.internal.pageSize.getHeight === 'function'
+        ? pdf.internal.pageSize.getHeight()
+        : paper.h;
     const pxPerMm = 12;
     for (let page = 1; page <= total; page += 1) {
         const canvas = document.createElement('canvas');
@@ -5206,7 +5221,7 @@ function drawReportPdfPageNumbers(pdf, paper, buildingName, extraFooterLine) {
         const extra = extraFooterLine ? '  •  ' + extraFooterLine : '';
         ctx.fillText(name + '  •  صفحة ' + page + ' من ' + total + extra, canvas.width / 2, canvas.height / 2);
         pdf.setPage(page);
-        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', REPORT_EXPORT_MARGIN_MM, paper.h - REPORT_EXPORT_MARGIN_MM - 0.5, widthMm, heightMm);
+        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', REPORT_EXPORT_MARGIN_MM, pageHeightMm - REPORT_EXPORT_MARGIN_MM, widthMm, heightMm);
     }
 }
 
