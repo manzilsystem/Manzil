@@ -6388,6 +6388,26 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards tfoot tr { border-color: var(--accent-color); }
 }
 
+/* Phones up to 480px: the owner summary becomes one card per owner with the three money figures
+   labelled, so a long amount never breaks across two lines or collides with its neighbour's header.
+   Screen only — the export sheet and the printed page keep the real table. */
+@media screen and (max-width: 480px) {
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards { overflow-x: visible; border: 0; background: transparent; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards table,
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards tbody,
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards tfoot { display: block; width: 100%; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards thead { display: none; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-30) var(--space-40); padding: var(--space-50); margin-bottom: var(--space-40); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 40%, transparent); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards td { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-none); border: 0; font-size: var(--font-72); white-space: normal; min-width: 0; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards td::before { content: attr(data-label); color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-500); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards td:first-child { grid-column: 1 / -1; font-size: var(--font-80); font-weight: var(--weight-700); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards td:first-child::before { display: none; }
+    /* The shared sheet grid draws a border on every cell; a card carries its own frame instead. */
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-wrap.owner-summary-cards > .sheet-table:not(.sheet-kpi) td { border: 0; background: transparent; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards td.sheet-empty { grid-column: 1 / -1; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .owner-summary-cards tfoot tr { border-color: var(--accent-color); }
+}
+
 /* Narrow laptops: a report sheet with 5+ columns keeps the same phone card layout instead of hiding a
    horizontal scroll, so no column is ever cut off on a 1024–1149 screen. The export sheet keeps the real table. */
 @media screen and (min-width: 768px) and (max-width: 1149.98px) {

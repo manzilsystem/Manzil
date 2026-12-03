@@ -1231,6 +1231,14 @@ function getSubscriptionAmountForMonth(resident, month) {
     if (!resident) return 0;
     const monthKey = monthLabelToKey(month);
     if (monthKey && isResidentSuspendedInMonth(resident, monthKey)) return 0;
+    return getSubscriptionRateForMonth(resident, month);
+}
+
+// The rate history alone, ignoring suspension: a suspended month that already carries a payment keeps its
+// due, so the payment stays bound to the month it paid for.
+function getSubscriptionRateForMonth(resident, month) {
+    if (!resident) return 0;
+    const monthKey = monthLabelToKey(month);
     const rates = Array.isArray(resident.subscriptionRates) ? resident.subscriptionRates : [];
     if (!monthKey || !rates.length) return Number(resident.monthlyAmount ?? state.defaultSubscription) || 0;
     const applicable = rates
@@ -1239,6 +1247,30 @@ function getSubscriptionAmountForMonth(resident, month) {
     return applicable.length
         ? Math.max(0, Number(applicable[applicable.length - 1].monthlyAmount) || 0)
         : 0;
+}
+
+/**
+ * Months inside a suspension window that already carry a recorded payment. Suspending such a flat keeps
+ * those payments bound to their months, so the manager sees them before saving instead of losing the money.
+ * @param {any} resident
+ * @param {any} [status]
+ * @returns {string[]} month labels, oldest first
+ */
+function getSuspendedMonthsWithPayments(resident, status = normalizeBillingStatus(resident && resident.billingStatus)) {
+    if (!resident || !status) return [];
+    const since = String(status.sinceMonth || '').slice(0, 7);
+    const review = String(status.reviewMonth || '').slice(0, 7);
+    if (!since || !review) return [];
+    const labels = new Set();
+    (Array.isArray(state.income) ? state.income : []).forEach(payment => {
+        if (payment.residentId !== resident.id) return;
+        if (typeof isSubscriptionIncome === 'function' && !isSubscriptionIncome(payment)) return;
+        if (!(Number(payment.amount) > 0)) return;
+        const key = monthLabelToKey(payment.month);
+        if (!key || key.slice(0, 7) < since || key.slice(0, 7) >= review) return;
+        labels.add(payment.month);
+    });
+    return Array.from(labels).sort((a, b) => String(monthLabelToKey(a)).localeCompare(String(monthLabelToKey(b))));
 }
 
 function getSettlementAdjustmentForMonth(residentId, month) {
@@ -1326,12 +1358,15 @@ function getSettlementRemainingAmount(adjustment, excludeIncomeId = '') {
 
 function getMonthlyDueAmountForMonth(resident, month) {
     if (!resident) return 0;
-    // A suspended month owes nothing, even when a settlement exists for it: suspension is checked first.
+    // A suspended month owes nothing, even when a settlement exists for it — unless a payment is already
+    // recorded on that month. Then the month keeps its due so the money stays bound to the month it paid
+    // for instead of vanishing from every report; the suspension applies to the next due month.
     const suspendedKey = monthLabelToKey(month);
-    if (suspendedKey && isResidentSuspendedInMonth(resident, suspendedKey)) return 0;
+    const suspended = Boolean(suspendedKey && isResidentSuspendedInMonth(resident, suspendedKey));
+    if (suspended && Math.round(getPaidAmountForMonth(resident.id, month) * 100) <= 0) return 0;
     const settlement = getSettlementAdjustmentForMonth(resident.id, month);
     if (settlement) return Math.max(0, Number(settlement.amount) || 0);
-    const due = Number(getSubscriptionAmountForMonth(resident, month)) || 0;
+    const due = Number(suspended ? getSubscriptionRateForMonth(resident, month) : getSubscriptionAmountForMonth(resident, month)) || 0;
     const adjusted = Number(getAdjustmentAmountForMonth(resident.id, month)) || 0;
     return Math.max(0, Math.round((due - adjusted) * 100)) / 100;
 }
