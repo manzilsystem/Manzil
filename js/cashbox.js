@@ -388,18 +388,26 @@ function renderCashboxRecentMovements() {
     syncCashboxMore('cashboxRecentMovements', 'cashboxRecentMore');
 }
 
+/* «٠» في مقاس رقم الصندوق الكبير بيطلع نقطة صغيرة مش صفر مقروء؛ بنلفّه في span أوضح
+   (نفس .fig-zero بتاع الشاشة). أي رقم تاني بيتكتب زي الأول. */
+function setCashboxBalanceFigure(element, value) {
+    const text = fmtCashMoney(value);
+    if (text === '٠') element.innerHTML = '<span class="fig-zero">٠</span> ج.م';
+    else element.textContent = `${text} ج.م`;
+}
+
 function renderCashbox() {
     if (currentUserRole !== 'manager') return;
 
     for (const code of Object.keys(CASH_ACCOUNTS)) {
         const element = document.getElementById(`cashBalance-${code}`);
-        if (element) element.textContent = `${fmtCashMoney(getCashAccountBalance(code))} ج.م`;
+        if (element) setCashboxBalanceFigure(element, getCashAccountBalance(code));
     }
 
     const totalBalance = Object.keys(CASH_ACCOUNTS)
         .reduce((sum, code) => sum + getCashAccountBalance(code), 0);
     const totalElement = document.getElementById('cashBalance-total');
-    if (totalElement) totalElement.textContent = `${fmtCashMoney(totalBalance)} ج.م`;
+    if (totalElement) setCashboxBalanceFigure(totalElement, totalBalance);
 
     renderCashboxMovementSummary();
     renderCashboxRecentMovements();
