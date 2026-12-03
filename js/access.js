@@ -921,7 +921,7 @@ function renderOwnerPortal() {
                         <span>${esc(displayMonth(item.month))}${item.daysOverdue ? ` <span class="ow-muted">· متأخر ${esc(formatOverdueDuration(item.daysOverdue))}</span>` : ''}</span>
                         <strong class="ow-owed">${fmtNum(item.amount)} ج.م</strong>
                     </div>`).join('')}
-                ${previousArrearsMonths.length > 12 ? `<p class="ow-muted">تم عرض أقدم 12 شهرًا من أصل ${fmtNum(previousArrearsMonths.length)} شهرًا.</p>` : ''}
+                ${previousArrearsMonths.length > 12 ? `<p class="ow-muted">تم عرض أقدم ١٢ شهرًا من أصل ${fmtNum(previousArrearsMonths.length)} شهرًا.</p>` : ''}
             </div>
         </details>`
         // The summary row above already shows a zero total, so a second
