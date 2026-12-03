@@ -6353,7 +6353,8 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
    The partial chip stays an outline and paid stays green, so the three stay
    apart. Light keeps its cool info accent: the warm-family rule is a dark rule. */
 [data-theme="dark"] .apt-tile--due .apt-tile-badge,
-[data-theme="dark"] .sheet-status--due span {
+[data-theme="dark"] .sheet-status--nodue span { color: var(--text-muted); border-color: var(--border-color); background: var(--surface-raised); }
+.sheet-status--due span {
     color: var(--c-due-ink);
     border-color: var(--c-due-line);
     background: var(--c-due-soft);
@@ -6361,6 +6362,8 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .apt-tile--paid { border-color: var(--state-success-line); background: var(--state-success-soft); }
 .apt-tile--paid .apt-tile-badge { color: var(--state-success); border-color: var(--state-success-line); }
 .apt-tile--paid .apt-tile-amount { color: var(--state-success); }
+.apt-tile--nodue { border-color: var(--border-color); background: var(--surface-raised); }
+.apt-tile--nodue .apt-tile-badge { color: var(--text-muted); border-color: var(--border-color); }
 .apt-tile--suspended { opacity: var(--opacity-65); border-style: dashed; }
 .apt-tile--suspended .apt-tile-badge { color: var(--text-muted); border-color: var(--border-color); }
 
@@ -6982,6 +6985,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-state { font-size: var(--font-78); font-weight: var(--weight-800); white-space: nowrap; }
 .ow-state.is-due { color: var(--state-warning); }
 .ow-state.is-paid { color: var(--state-success); }
+.ow-state.is-nodue { color: var(--text-muted); }
 /* The paid-month-plus-arrears line is long: it wraps instead of widening the card. */
 .ow-state.is-arrears { color: var(--state-warning); white-space: normal; text-align: end; }
 .ow-ring-wrap { display: grid; justify-items: center; gap: var(--space-75); }

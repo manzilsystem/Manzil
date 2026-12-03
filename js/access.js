@@ -786,6 +786,8 @@ function renderOwnerPortal() {
         ? getMonthlyDueAmountForMonth(resident, month) : getSubscriptionAmountForMonth(resident, month);
     const remainingThisMonth = getMonthOutstanding(resident, month);
     const debt = calculateCumulativeDebt(resident.id);
+    // Nothing is due this month and nothing was paid, forgiven or settled: say so instead of «تم السداد».
+    const noDueThisMonth = !debt.totalDebt && typeof isMonthNoDue === 'function' && isMonthNoDue(resident, month);
     const paymentMethodLabels = typeof INCOME_PAYMENT_METHOD_LABELS !== 'undefined'
         ? INCOME_PAYMENT_METHOD_LABELS
         : { cash: 'نقدًا', wallet: 'محفظة إلكترونية', instapay: 'InstaPay', bank_transfer: 'تحويل بنكي' };
@@ -1004,7 +1006,7 @@ function renderOwnerPortal() {
             <section class="ow-month" aria-label="ملخص حساب الشقة">
                 <div class="ow-month-head">
                     <h3 class="ow-month-title">حسابك عن <b>${esc(displayMonth(month))}</b></h3>
-                    <span class="ow-state ${remainingThisMonth ? 'is-due' : (debt.totalDebt ? 'is-arrears' : 'is-paid')}">${remainingThisMonth ? 'باقي عليك مبلغ' : (debt.totalDebt ? 'الشهر الحالي مسدد، وعليك متأخرات سابقة' : 'تم السداد')}</span>
+                    <span class="ow-state ${noDueThisMonth ? 'is-nodue' : remainingThisMonth ? 'is-due' : (debt.totalDebt ? 'is-arrears' : 'is-paid')}">${noDueThisMonth ? 'لا مستحق هذا الشهر' : remainingThisMonth ? 'باقي عليك مبلغ' : (debt.totalDebt ? 'الشهر الحالي مسدد، وعليك متأخرات سابقة' : 'تم السداد')}</span>
                 </div>
                 <div class="ow-ring-wrap">
                     <div class="ow-ring" role="img" aria-label="${esc(`دفعت ${monthPercent}٪ من اشتراك الشهر`.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]))}">
@@ -1019,7 +1021,7 @@ function renderOwnerPortal() {
                             <span class="ow-ring-unit">ج.م</span>
                         </div>
                     </div>
-                    <p class="ow-ring-caption">${!remainingThisMonth && !debt.totalDebt ? 'تم السداد · ' : ''}دفعت ${toArabicDigits(monthPercent)}٪ من اشتراك الشهر</p>
+                    <p class="ow-ring-caption">${noDueThisMonth ? 'لا اشتراك مستحق عليك هذا الشهر' : `${!remainingThisMonth && !debt.totalDebt ? 'تم السداد · ' : ''}دفعت ${toArabicDigits(monthPercent)}٪ من اشتراك الشهر`}</p>
                 </div>
                 <dl class="ow-figures">
                     <div><dt>ما دفعته</dt><dd class="ow-money">${fmtNum(paidThisMonth)} <small>ج.م</small></dd>${priorThisMonth > 0 ? `<dd class="ow-figure-note">منه تسوية رصيد سابق ${fmtNum(priorThisMonth)} ج.م</dd>` : ''}</div>
