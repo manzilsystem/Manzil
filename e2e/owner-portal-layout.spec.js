@@ -204,3 +204,41 @@ test.describe('owner portal at 1440px', () => {
         expect(Math.abs(reportRight - figuresRight)).toBeLessThan(12);
     });
 });
+
+// شقة مفيش عليها اشتراك الشهر ده: «لا مستحق» بتتقال مرة واحدة في شارة الحالة،
+// والكابشن تحت الحلقة مكانه يشرح رقم مش يكرر نفس الجملة تاني تحته.
+async function renderNoDue(page) {
+    await loadShell(page);
+    await page.waitForFunction(() => typeof window.renderOwnerPortal === 'function');
+    await page.evaluate(() => {
+        sessionStorage.clear();
+        window.currentUserRole = 'owner';
+        window.currentResidentId = 'owner-nodue-test';
+        document.body.classList.remove('session-locked', 'modal-open');
+        document.body.classList.add('owner-mode');
+        const pinLock = document.getElementById('pinLockModal');
+        pinLock.classList.add('hidden');
+        pinLock.classList.remove('flex');
+        state.buildingName = 'برج الاختبار';
+        state.managerName = 'م. مدير الاختبار';
+        state.managerPhone = '01012345678';
+        state.residents = [{ id: 'owner-nodue-test', name: 'مالك تجريبي', apartmentNumber: '12', floor: 1, monthlyAmount: 0, subscriptionRates: [], createdAt: '2025-01-01T00:00:00Z' }];
+        state.income = [];
+        state.adjustments = [];
+        state.notices = [];
+        state.ownerNotifications = [];
+        window.renderAll();
+        window.renderOwnerPortal();
+    });
+    await expect(page.locator('#ownerPortal')).toBeVisible();
+}
+
+test.describe('owner portal · a month with nothing due', () => {
+    test('says «لا مستحق هذا الشهر» once and leaves the ring caption to explain numbers', async ({ page }) => {
+        await renderNoDue(page);
+        await expect(page.locator('#ownerPortal .ow-month-head .ow-state')).toHaveText('لا مستحق هذا الشهر');
+        const text = await page.locator('#ownerPortal .ow-month').innerText();
+        expect(text.match(/لا مستحق/g) || []).toHaveLength(1);
+        await expect(page.locator('#ownerPortal .ow-ring-caption')).toHaveCount(0);
+    });
+});
