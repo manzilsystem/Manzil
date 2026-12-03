@@ -5159,12 +5159,26 @@ function trimTrailingBlankReportPage(root, pagePx) {
             return row.getBoundingClientRect().height > 0;
         });
         const anchor = rows.length > 1 ? rows[rows.length - 1] : null;
-        if (anchor) {
-            const anchorTop = anchor.getBoundingClientRect().top - top;
+        const table = anchor && anchor.closest('table');
+        const body = table && table.tBodies[0];
+        if (anchor && table && body && anchor.parentElement === body && anchor !== body.firstElementChild) {
+            // الجدول بيتقسم زي ما paginateReportRoot بيعمل، والفاصل بيتحط بين الجدولين —
+            // مش جوه tbody، عشان المتصفح ما يعملش صف فاضي مكانه.
+            const next = document.createElement('table');
+            Array.from(table.attributes).forEach(function (attr) { next.setAttribute(attr.name, attr.value); });
+            Array.from(table.children).forEach(function (child) {
+                if (child.tagName === 'COLGROUP' || child.tagName === 'THEAD') next.appendChild(child.cloneNode(true));
+            });
+            const nextBody = document.createElement('tbody');
+            for (let row = anchor; row;) { const after = row.nextElementSibling; nextBody.appendChild(row); row = after; }
+            next.appendChild(nextBody);
+            if (table.tFoot) next.appendChild(table.tFoot);
+            table.insertAdjacentElement('afterend', next);
+            const nextTop = next.getBoundingClientRect().top - top;
             const spacer = document.createElement('div');
             spacer.setAttribute('data-pdf-spacer', '1');
-            spacer.style.cssText = 'height:' + Math.max(0, limit - anchorTop) + 'px;margin:0;padding:0;border:0';
-            anchor.parentNode.insertBefore(spacer, anchor);
+            spacer.style.cssText = 'height:' + Math.max(0, limit - nextTop) + 'px;margin:0;padding:0;border:0';
+            next.parentNode.insertBefore(spacer, next);
             const pages = needed + 1;
             root.style.height = (pages * pagePx) + 'px';
             root.style.minHeight = '0';
