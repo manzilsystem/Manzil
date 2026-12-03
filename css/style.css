@@ -450,7 +450,7 @@ header .quick-theme-btn i[class] { color: inherit; }
    overridden by those canonical blocks and have been removed. */
 
 * { box-sizing: border-box; }
-html { min-width: 320px; scroll-behavior: smooth; }
+html { min-width: 180px; scroll-behavior: smooth; }
 body {
     min-height: 100vh;
     overflow-x: hidden;
@@ -7265,4 +7265,10 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .report-stat-details li { font-size: var(--font-70); line-height: var(--leading-135); color: var(--text-muted); font-weight: var(--weight-700); }
     .report-stat-details li + li { margin-top: var(--space-30); }
     .report-stat-details li b { color: var(--text-main); font-variant-numeric: tabular-nums; white-space: nowrap; }
+}
+
+@media screen and (max-width: 240px) {
+    /* تكبير المتصفح ٢٠٠٪ على ٣٦٠: شريط التنقل بستة عناصر كان أعرض من الشاشة بـ٦px.
+       التسميات بتنزل خطوة واحدة (١١px = ٢٢px على الشاشة عند التكبير)، فمفيش سكرول أفقي. */
+    nav[aria-label="التنقل الرئيسي"] .tab-btn span { font-size: 11px; }
 }
