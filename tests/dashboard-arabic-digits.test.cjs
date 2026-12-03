@@ -8,7 +8,8 @@ const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 test('audit log, notice board and notifications render stored text with Arabic-Indic digits', () => {
     const render = read('js/render.js');
     const access = read('js/access.js');
-    assert.match(render, /esc\(toArabicDigits\(entry\.details \|\| '—'\)\)/);
+    // التفاصيل بتتحوّل لعربي بعد شيل كود الدفعة الداخلي (tests/batch-code-display.test.cjs).
+    assert.match(render, /esc\(auditDetailsForDisplay\(entry\.details\)\)/);
     assert.match(render, /esc\(toArabicDigits\(entry\.action\)\)/);
     assert.match(render, /esc\(toArabicDigits\(n\.text\)\)/);
     assert.equal((access.match(/esc\(toArabicDigits\(notification\.(title|body)\)\)/g) || []).length, 4);
