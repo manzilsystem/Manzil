@@ -3624,9 +3624,37 @@ function exportArrearsExcel() {
     });
 }
 
+/** ورقة المتأخرات للطباعة والتصدير: نفس معاينة الشاشة محوّلة لورقة، بأرقام لاتينية على الورق. */
+function renderArrearsPdfHtml(report) {
+    const filters = getArrearsReportFilters();
+    return withRawDigits(() => reportPdfPaperFromPreview(renderArrearsReportHtml(report, filters)));
+}
+
+async function exportArrearsPdf() {
+    if (!requireManager()) return;
+    const report = buildArrearsReport(getArrearsReportFilters());
+    if (!report.residents.length) {
+        toast('لا توجد متأخرات للتصدير', 'error');
+        return;
+    }
+    await downloadStatementPdf(
+        renderArrearsPdfHtml(report),
+        `manzil_arrears_${Date.now()}.pdf`,
+        'arrearsPdfBtn',
+        'تم إنشاء تقرير المتأخرات PDF.',
+        'Arrears report PDF export failed:',
+        () => buildArrearsReport(getArrearsReportFilters()).residents.length > 0
+    );
+}
+
 function exportArrearsCSV() {
     if (!requireManager()) return;
     const report = buildArrearsReport(getArrearsReportFilters());
+    // نفس سلوك Excel: ملف بالعناوين بس مش تقرير، فبنرفض برسالة واضحة.
+    if (!report.residents.length) {
+        toast('لا توجد متأخرات للتصدير', 'error');
+        return;
+    }
     const rows = [['الشقة','اسم المالك','التصنيف','الشهر غير المسدد','المبلغ المستحق']];
     const hasPrior = report.residents.some(item => item.unpaidMonths.some(month => month.priorBalance > 0));
     if (hasPrior) rows[0].push('منها تسوية رصيد سابق');
@@ -5502,6 +5530,7 @@ if (typeof window !== 'undefined') {
     window.exportAdjustmentsReportCsv = exportAdjustmentsReportCsv;
     window.exportAdjustmentsReportExcel = exportAdjustmentsReportExcel;
     window.exportArrearsExcel = exportArrearsExcel;
+    window.exportArrearsPdf = exportArrearsPdf;
     window.printArrearsReport = printArrearsReport;
     window.exportAdjustmentsReportPdf = exportAdjustmentsReportPdf;
     window.generateResidentStatement = generateResidentStatement;
