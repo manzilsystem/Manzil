@@ -534,7 +534,10 @@ function placeToastBelowHeader(container) {
     // empty strip at the very top instead of over the header it used to cover.
     const dialog = document.querySelector('[role="dialog"][aria-modal="true"]:not(.hidden)');
     if (dialog) { container.style.top = '12px'; return; }
-    if (bodyClasses && bodyClasses.contains('owner-mode')) { container.style.top = '12px'; return; }
+    // Owner mode has no tab bar, so the toast docks at the bottom of the screen instead
+    // (body.owner-mode #toastContainer in style.css). Setting an inline top here beat that
+    // rule and parked the toast on the owner header, clipped off the top edge at 360–412.
+    if (bodyClasses && bodyClasses.contains('owner-mode')) { container.style.top = 'auto'; return; }
     const header = document.querySelector('header.sticky');
     const bottom = header ? Math.ceil(header.getBoundingClientRect().bottom) : 0;
     container.style.top = Math.max(12, bottom + 8) + 'px';
