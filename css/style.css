@@ -7203,6 +7203,8 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 /* one line each keeps the three folded cards the same height; the full line is
    in the panel the card opens. */
 .ow-sec-text { align-content: center; }
+.ow-sum-sep { white-space: nowrap; }
+/* الإجمالي وحدة واحدة: الرقم و«ج.م» ما يتفصلوش على سطرين؛ اللف يحصل قبل الجزء ده. */
 .ow-sum-sep::before { content: ""; display: inline-block; width: 1px; height: .85em; margin-inline: .55em; background: currentColor; opacity: var(--opacity-55); vertical-align: -.1em; }
 /* على الموبايل الضيق سطر الملخص كان بيتقص بنقط («إيصال واحد · إجمالي كل إيصا…»). السطر بيلف
    سطرين بدل ما يتقص: العنوان اللي مش بيبان كامل ما بيفيدش المالك. */
