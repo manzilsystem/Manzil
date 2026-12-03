@@ -270,6 +270,10 @@ function renderCashboxMovementSummary() {
 function buildCashboxMovements() {
     const movements = [];
     const accountOf = code => (CASH_ACCOUNTS[code] ? code : 'main');
+    // الملاحظة الداخلية «دفعة موزعة <كود> (١/٣)» بتتخزن للمجموعة؛ الخزنة بتعرض ملاحظة المدير بس.
+    const displayNote = typeof stripIncomeBatchNote === 'function'
+        ? stripIncomeBatchNote
+        : notes => String(notes || '');
     (Array.isArray(state.income) ? state.income : []).forEach(item => {
         movements.push({
             id: `income:${item.id}`,
@@ -279,7 +283,7 @@ function buildCashboxMovements() {
             amount: Number(item.amount) || 0,
             direction: 1,
             at: item.date,
-            notes: item.notes || ''
+            notes: displayNote(item.notes)
         });
     });
     (Array.isArray(state.expenses) ? state.expenses : []).forEach(item => {

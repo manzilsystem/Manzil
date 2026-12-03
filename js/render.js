@@ -49,6 +49,13 @@ function exportAuditLogCsv() {
     toast('تم تصدير سجل العمليات', 'success');
 }
 
+/* السجلات القديمة كانت بتحفظ كود الدفعة الداخلي (مثال C9D417AC1AD1) في آخر التفاصيل،
+   وتحويل الأرقام لعربي كان بيخلط الأرقام جوه الكود. المدير بيقرأ كلام، فبنشيل الكود. */
+function auditDetailsForDisplay(details) {
+    const text = String(details || '').replace(/\s*-\s*(?=[A-F0-9]*[A-F])[A-F0-9]{6,}\s*$/, '').trim();
+    return toArabicDigits(text || '—');
+}
+
 function renderAuditLog(options) {
     const container = document.getElementById('auditLogContainer');
     if (!container) return;
@@ -72,7 +79,7 @@ function renderAuditLog(options) {
     const rows = visible.map(entry => [
         esc(formatDate(entry.date)), esc(entry.actorName || 'المدير'),
         '<strong class="sheet-label">' + esc(toArabicDigits(entry.action)) + '</strong>',
-        esc(toArabicDigits(entry.details || '—'))
+        esc(auditDetailsForDisplay(entry.details))
     ]);
     container.innerHTML = renderSheetTable(headers, rows, {
         empty: 'لا يوجد سجل بعد.',
