@@ -904,6 +904,12 @@ function renderOwnerPortal() {
         one: 'شهر واحد', two: 'شهران', few: 'شهور', many: 'شهرًا'
     });
     const previousArrearsDays = previousArrearsMonths.reduce((max, item) => Math.max(max, Number(item.daysOverdue) || 0), 0);
+    // بند م٣: «٣ شهور · متأخر ١٠١ يومًا» مش بيقول العدّ من أنهي شهر. أقدم شهر متأخر هو المرجع.
+    const previousArrearsFirstMonth = previousArrearsMonths.reduce((oldest, item) => {
+        const key = typeof monthLabelToKey === 'function' ? monthLabelToKey(item.month) : '';
+        if (!key) return oldest;
+        return !oldest || key < oldest.key ? { key, month: item.month } : oldest;
+    }, null);
     const ownerArrearsHtml = previousArrearsMonths.length
         ? `<details class="ow-fold">
             <summary><span class="ow-fold-ic" aria-hidden="true"><i class="fa-solid fa-calendar-xmark"></i></span><span class="ow-fold-title">الشهور المتأخرة</span><span class="ow-fold-note">${previousArrearsCountLabel}</span><span class="ow-fold-chev" aria-hidden="true"></span></summary>
@@ -1069,7 +1075,7 @@ function renderOwnerPortal() {
                 <dl class="ow-figures">
                     <div><dt>دفعت في ${esc(month)}</dt><dd class="ow-money">${fmtNum(paidThisMonth)} <small>ج.م</small></dd>${priorThisMonth > 0 ? `<dd class="ow-figure-note">منه تسوية رصيد سابق ${fmtNum(priorThisMonth)} ج.م</dd>` : ''}</div>
                     <div><dt>اشتراك الشهر</dt><dd>${fmtNum(dueThisMonth)} <small>ج.م</small></dd>${forgivenThisMonth > 0 ? `<dd class="ow-figure-note">منه إعفاء/تخفيض ${fmtNum(forgivenThisMonth)} ج.م</dd>` : ''}</div>
-                    <div><dt>متأخرات سابقة</dt><dd class="${previousArrears ? 'ow-owed' : 'ow-money'}">${fmtNum(previousArrears)} <small>ج.م</small></dd>${previousArrears ? `<dd class="ow-figure-note">${previousArrearsCountLabel}${previousArrearsDays ? ` · متأخر ${esc(formatOverdueDuration(previousArrearsDays))}` : ''}</dd>` : ''}</div>
+                    <div><dt>متأخرات سابقة</dt><dd class="${previousArrears ? 'ow-owed' : 'ow-money'}">${fmtNum(previousArrears)} <small>ج.م</small></dd>${previousArrears ? `<dd class="ow-figure-note">${previousArrearsDays && previousArrearsFirstMonth ? `متأخر ${esc(formatOverdueDuration(previousArrearsDays))} من ${esc(displayMonth(previousArrearsFirstMonth.month))}` : previousArrearsCountLabel}</dd>` : ''}</div>
                 </dl>
                 <details class="ow-fold ow-pay">
                     <summary><span class="ow-fold-ic" aria-hidden="true"><i class="fa-solid fa-wallet"></i></span><span id="ownerPaymentMethodsTitle" class="ow-fold-title">كيف أدفع؟</span><span class="ow-fold-chev" aria-hidden="true"></span></summary>
@@ -1080,7 +1086,7 @@ function renderOwnerPortal() {
                 </details>
                 ${managerPhoneTel ? `<div class="ow-cta">
                     <button type="button" data-on="click" data-action="reportOwnerPaymentFromButton" data-pass="element" data-amount="${esc(String(reportAmount))}" data-month="${esc(remainingThisMonth > 0 ? month : (previousArrears > 0 ? '' : month))}" data-arrears="${esc(previousArrears > 0 ? reportArrearsMonths : '')}" class="ow-btn ow-btn-main"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> بلّغ المدير بدفعة دفعتها</button>
-                    <p class="ow-muted">هيفتح واتساب برسالة جاهزة ترسلها للمدير بعد الدفع</p>
+                    <p class="ow-muted">هيفتح واتساب برسالة جاهزة ترسلها للمدير بعد الدفع · المدير هيأكد ويسجّلها</p>
                 </div>` : ''}
                 ${ownerArrearsHtml}
             </section>
