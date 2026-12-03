@@ -723,6 +723,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .report-index-item.is-ready .report-index-state::before { background: var(--state-success); }
 .report-index-item.is-stale .report-index-state { color: var(--state-warning); }
 .report-index-item.is-stale .report-index-state::before { background: var(--state-warning); }
+/* فهرس التقارير على الموبايل: ١٧ كارت بإجمالي ٢٢١٦px كانوا أطول من اللازم — حشو أضيق،
+   أيقونة أصغر، وشيل سطر «افتح التقرير» (الكارت كله زرار، فالسطر تكرار). مفيش بيانات اتشالت:
+   العنوان والشارة والوصف وحالة العرض كلهم زي ما هما. */
+@media (max-width: 430px) {
+    #tab-reports .report-index-item { padding: var(--space-65); gap: var(--space-15) var(--space-55); }
+    #tab-reports .report-index-icon { inline-size: 2rem; block-size: 2rem; font-size: var(--font-90); }
+    #tab-reports .report-index-open { display: none; }
+}
+@media (max-width: 430px) {
+    #incomeCardsList .income-entry-index { display: none; }
 
 /* Phones: index cards become compact rows (title + one-line hint, status on the side) so the list scrolls far less. */
 @media (max-width: 639.98px) {
