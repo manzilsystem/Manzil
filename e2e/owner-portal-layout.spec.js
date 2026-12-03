@@ -242,3 +242,18 @@ test.describe('owner portal · a month with nothing due', () => {
         await expect(page.locator('#ownerPortal .ow-ring-caption')).toHaveCount(0);
     });
 });
+
+// البوابة بتبدأ بـ«كيف أدفع؟» قبل زر الإبلاغ: المالك بيدور على طريقة الدفع الأول،
+// والإبلاغ عن دفعة دفعها هو الخطوة اللي بعدها.
+test('payment instructions come before the report-a-payment button', async ({ page }) => {
+    await renderOwner(page);
+    const order = await page.evaluate(() => {
+        const portal = document.getElementById('ownerPortal');
+        const pay = portal.querySelector('.ow-fold.ow-pay');
+        const cta = portal.querySelector('.ow-cta');
+        if (!pay || !cta) return { pay: !!pay, cta: !!cta };
+        return { payBeforeCta: !!(pay.compareDocumentPosition(cta) & Node.DOCUMENT_POSITION_FOLLOWING) };
+    });
+    expect(order.payBeforeCta).toBe(true);
+    await expect(page.locator('#ownerPortal .ow-fold.ow-pay')).toContainText('كيف أدفع؟');
+});
