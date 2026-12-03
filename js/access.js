@@ -905,11 +905,13 @@ function renderOwnerPortal() {
     });
     const previousArrearsDays = previousArrearsMonths.reduce((max, item) => Math.max(max, Number(item.daysOverdue) || 0), 0);
     // بند م٣: «٣ شهور · متأخر ١٠١ يومًا» مش بيقول العدّ من أنهي شهر. أقدم شهر متأخر هو المرجع.
-    const previousArrearsFirstMonth = previousArrearsMonths.reduce((oldest, item) => {
+    /** @type {{ key: string, month: string } | null} */
+    let previousArrearsFirstMonth = null;
+    previousArrearsMonths.forEach(item => {
         const key = typeof monthLabelToKey === 'function' ? monthLabelToKey(item.month) : '';
-        if (!key) return oldest;
-        return !oldest || key < oldest.key ? { key, month: item.month } : oldest;
-    }, null);
+        if (!key) return;
+        if (!previousArrearsFirstMonth || key < previousArrearsFirstMonth.key) previousArrearsFirstMonth = { key, month: item.month };
+    });
     const ownerArrearsHtml = previousArrearsMonths.length
         ? `<details class="ow-fold">
             <summary><span class="ow-fold-ic" aria-hidden="true"><i class="fa-solid fa-calendar-xmark"></i></span><span class="ow-fold-title">الشهور المتأخرة</span><span class="ow-fold-note">${previousArrearsCountLabel}</span><span class="ow-fold-chev" aria-hidden="true"></span></summary>
