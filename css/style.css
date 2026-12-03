@@ -7156,6 +7156,11 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
    in the panel the card opens. */
 .ow-sec-text { align-content: center; }
 .ow-sum-sep::before { content: ""; display: inline-block; width: 1px; height: .85em; margin-inline: .55em; background: currentColor; opacity: var(--opacity-55); vertical-align: -.1em; }
+/* على الموبايل الضيق سطر الملخص كان بيتقص بنقط («إيصال واحد · إجمالي كل إيصا…»). السطر بيلف
+   سطرين بدل ما يتقص: العنوان اللي مش بيبان كامل ما بيفيدش المالك. */
+@media (max-width: 400px) {
+    .ow-sec-sum { white-space: normal; overflow: visible; text-overflow: clip; line-height: var(--leading-150); }
+}
 .ow-panel { padding: var(--ow-2) var(--space-none) var(--ow-3); border-top: 1px dashed var(--ow-hair); }
 
 /* the receipts keep their timeline: a rule with a tick per receipt */

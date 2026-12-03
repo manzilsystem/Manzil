@@ -211,7 +211,10 @@ test('owner portal keeps one numeral style and folds the payment details inside 
     const portal = access.slice(access.indexOf('portal.innerHTML = `'));
     assert.ok(portal.indexOf('ownerNotificationsTitle') < portal.indexOf('ownerPaymentMethodsTitle'), 'notifications come before payment methods');
     assert.match(portal, /<details class="ow-fold ow-pay"/);
-    assert.ok(portal.indexOf('reportOwnerPaymentFromButton') < portal.indexOf('ow-fold ow-pay'), 'the report button stays outside the fold');
+    // بند م٢ من مراجعة صاحب المشروع: «كيف أدفع؟» قبل زر الإبلاغ — المالك بيدور على طريقة
+    // الدفع الأول، والإبلاغ عن دفعة دفعها هو الخطوة اللي بعدها. الزر لسه بره الطية.
+    assert.ok(portal.indexOf('ow-fold ow-pay') < portal.indexOf('reportOwnerPaymentFromButton'), 'payment instructions come before the report button');
+    assert.ok(portal.indexOf('</details>') < portal.indexOf('reportOwnerPaymentFromButton'), 'the report button stays outside the fold');
     assert.ok(portal.indexOf('ow-fold ow-pay') < portal.indexOf('ownerReceiptsTitle'), 'the month sheet leads, receipts follow');
 });
 
