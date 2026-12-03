@@ -7371,18 +7371,15 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     #settingsModal .settings-footer { background: var(--settings-surface); }
 }
 
-/* كشوف الملاك على الموبايل كانت بتاخد ١٧٧px من ٣٦٠: ٦٨px حارة الشخصية (وهي مخفية أصلاً على
+/* كشوف الملاك على ٣٦٠px كانت بتاخد ١٧٧px من ٣٦٠: ٦٨px حارة الشخصية (وهي مخفية أصلاً على
    بانل التقارير) و١١٤px حشو متداخل في تلات حاويات (البانل + المعاينة + صفحة الكشف).
-   العرض رجع للكارت، والمبلغ مايتقسمش على سطور. */
-@media screen and (max-width: 430px) {
+   تحت ٣٧٠px بس: العرض بيرجع للكارت، والكارت ٢×٣، والمبلغ مايتقسمش على سطور.
+   فوق ٣٧٠px كل حاجة زي ما هي. */
+@media screen and (max-width: 370px) {
     body:has(#tab-reports[data-report-view="panel"]) main#printableArea { padding-inline-start: var(--space-none); }
-    #ownerStatementsPanel { padding-inline: var(--space-40); }
+    #ownerStatementsPanel { padding-inline: var(--space-30); }
     #ownerStatementsPreview { padding-inline: var(--space-40); }
     #ownerStatementsPreview .owner-statement-page { padding-inline: var(--space-40); }
-    #tab-reports .sheet-cards td { white-space: nowrap; }
-}
-
-/* وتحت ٣٧٠px الكارت نفسه ٢×٣ بدل ٣×٢ عشان كل قيمة تاخد عرض كافي. */
-@media screen and (max-width: 370px) {
     #tab-reports .sheet-cards tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #tab-reports .sheet-cards td { white-space: nowrap; }
 }
