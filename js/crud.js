@@ -550,7 +550,7 @@ function buildResidentProfileHtml(resident) {
                 <span class="text-xs">${esc(displayMonth(item.month))}</span>
                 <strong class="text-xs text-rose-400 shrink-0">${fmtNum(item.amount)} ج.م</strong>
             </div>`).join('') + (unpaidMonths.length > 12
-                ? `<p class="text-xs text-slate-500 pt-2">تم عرض أقدم 12 شهرًا من أصل ${fmtNum(unpaidMonths.length)} شهر.</p>`
+                ? `<p class="text-xs text-slate-500 pt-2">تم عرض أقدم ١٢ شهرًا من أصل ${fmtNum(unpaidMonths.length)} شهر.</p>`
                 : '')
         : '<p class="text-xs text-emerald-400 text-center py-3">لا توجد متأخرات مستحقة.</p>';
     const paymentsHtml = recentPayments.length

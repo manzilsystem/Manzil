@@ -1,0 +1,62 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+
+// النصوص الثابتة على الشاشة بأرقام عربية-هندية. الأرقام اللاتينية مسموحة في الملفات المصدَّرة
+// (CSV/Excel/PDF) وفي الأكواد والمعرّفات، فالتست بيقفل على الجُمل دي بس: بعد شيل التعليقات،
+// أي رقم لاتيني جوّه جملة عربية زي «آخر 6 أشهر» أو «أقدم 12 شهرًا» يفشل.
+const ROOT = path.resolve(__dirname, '..');
+
+function stripComments(source) {
+    return source
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        // مفاتيح البيانات زي buckets['4 أشهر فأكثر'] مش نص على الشاشة، فبتتشال قبل الفحص.
+        .replace(/\[\s*['"][^'"]*['"]\s*\]/g, '[]')
+        .split('\n')
+        .map(line => line.replace(/(^|[^:])\/\/.*$/, '$1'))
+        .join('\n');
+}
+
+function collectFiles(dir, out = []) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) collectFiles(full, out);
+        else if (entry.name.endsWith('.js')) out.push(full);
+    }
+    return out;
+}
+
+// الجُمل اللي المستخدم بيقراها: كل نمط لازم يطلع بأرقام عربية-هندية.
+const FORBIDDEN = [
+    // شرائح التأخير ('2–3 أشهر'، '4 أشهر فأكثر') مفاتيح بيانات بتتصدّر في Excel، مش نص ثابت،
+    // فمش داخلة الفحص: تصدير الملفات بأرقام لاتينية بقرار صاحب المشروع.
+    { name: 'آخر <رقم> أشهر', pattern: /آخر\s+[0-9]+\s*(?:أشهر|شهور)/ },
+    { name: 'أقدم <رقم> شهرًا', pattern: /أقدم\s+[0-9]+\s*شهر/ },
+    { name: '<رقم>+ أشهر', pattern: /[0-9]+\+\s*أشهر/ },
+    { name: 'متأخرة <رقم> أشهر', pattern: /متأخرة\s+[0-9]+\s*أشهر/ },
+    { name: 'الشهور الـ<رقم> التالية', pattern: /الشهور\s+الـ[0-9]+/ },
+    { name: 'أكثر من <رقم> شهرًا مقدمًا', pattern: /أكثر\s+من\s+[0-9]+\s*شهرًا/ }
+];
+
+test('fixed on-screen texts carry Arabic-Indic digits, never Latin ones', () => {
+    const files = [...collectFiles(path.join(ROOT, 'js')), ...collectFiles(path.join(ROOT, 'src'))];
+    const offences = [];
+    for (const file of files) {
+        const source = stripComments(fs.readFileSync(file, 'utf8'));
+        source.split('\n').forEach((line, index) => {
+            for (const rule of FORBIDDEN) {
+                if (rule.pattern.test(line)) offences.push(`${path.relative(ROOT, file)}:${index + 1} — ${rule.name}: ${line.trim().slice(0, 120)}`);
+            }
+        });
+    }
+    assert.deepEqual(offences, [], 'نصوص ثابتة بأرقام لاتينية:\n' + offences.join('\n'));
+});
+
+test('the dashboard period label and the arrears buckets read in Arabic digits', () => {
+    const source = stripComments(fs.readFileSync(path.join(ROOT, 'js', 'render.js'), 'utf8'));
+    assert.ok(source.includes('عرض آخر ٦ أشهر'), 'لوحة التحكم بتقول «آخر ٦ أشهر»');
+    assert.ok(source.includes('شقق متأخرة ٤ أشهر أو أكتر'), 'شرائح التأخير بأرقام عربية');
+    const reports = stripComments(fs.readFileSync(path.join(ROOT, 'js', 'reports.js'), 'utf8'));
+    assert.ok(reports.includes("two_three: '٢–٣ أشهر'"), 'فلتر حالة التأخير بأرقام عربية');
+});
