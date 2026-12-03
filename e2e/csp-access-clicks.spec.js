@@ -55,10 +55,13 @@ test('owner portal controls dispatch the right action with the right arguments',
     for (const action of ['contactOwnerManager', 'markOwnerNotificationRead', 'markAllOwnerNotificationsRead', 'printOwnerReceipt', 'reportOwnerPaymentFromButton', 'openOwnerNotificationsFromBell']) {
         expect(result.seen[action], action + ' must be rendered and clickable').toBeGreaterThan(0);
     }
-    // amount, month, arrears months (empty while this month still has a balance)
+    // amount, month, arrears months: the total due now, this month, and every unpaid month behind it
     expect(result.report).toHaveLength(3);
-    expect(result.report[1]).toBeTruthy();
-    expect(result.report[2]).toBe('');
+    expect(result.report[0]).toBe('13500');
+    expect(result.report[1]).toBe('نوفمبر 2026');
+    expect(result.report[2]).toContain('يناير 2025');
+    expect(result.report[2]).toContain('أكتوبر 2026');
+    expect(result.report[2]).not.toContain('نوفمبر 2026');
 });
 
 test('the receipt print window prints from its button without an inline handler', async ({ page, context }) => {
