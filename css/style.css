@@ -6279,6 +6279,28 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     .floor-band-flag { align-self: stretch; }
     .floor-band-chevron { margin-inline-start: var(--space-none); justify-self: end; }
 }
+/* ≤٤١٩px: «متأخرات» بقت «متأخر» بصريًا (الـ«ات» بتختفي) فالمبلغ بيدخل سطر واحد والليبل
+   فضل في نص الكارت. النص في الـDOM زي ما هو عشان التستات والتصدير ما يتلمسوش. */
+/* ≤٤١٩px: «متأخرات» بقت «متأخر» بصريًا (الـ«ات» بتختفي) والفلاج بيدخل سطر واحد،
+   والعمود بقى بعرض محتواه (flex + auto) بدل نص المساحة. الليبل فضل متوسّط بـabsolute
+   على الكارت نفسه، فالـoffset على `resident-display` بيفضل ≤١px. */
+@media screen and (max-width: 419.98px) {
+    .floor-band-flag .floor-flag-ta { display: none; }
+    /* حشو الكارت ٤px بدل ٦px: بيدّي الفلاج والليبل المسافة اللي بينهم (كانوا بيتلاقوا ١٫٧px). */
+    .floor-band { padding-inline: var(--space-40); }
+    .floor-band-head { display: flex; gap: var(--space-40); }
+    .floor-band-side { flex-direction: column; align-items: flex-start; gap: var(--space-20); max-width: none; }
+    .floor-band-label { position: absolute; inset-inline: 0; text-align: center; letter-spacing: var(--tracking-8); }
+    .floor-band-flag { white-space: nowrap; }
+    .floor-band-chevron { margin-inline-start: auto; }
+}
+/* أضيق من ٣٤١px: المبلغ الطويل بيلتف بدل ما يزحم الليبل — سلوكه القديم بالعمودين. */
+@media screen and (max-width: 340px) {
+    .floor-band-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--space-40); align-items: center; }
+    .floor-band-label { position: static; inset-inline: auto; }
+    .floor-band-flag { white-space: normal; align-self: stretch; }
+    .floor-band-chevron { margin-inline-start: var(--space-none); justify-self: end; }
+}
 /* خط الفلاج بيرسم فوق وتحت صندوق السطر بحوالي ٢px، فلما يلتف على تلات سطور على ٣٢٠
    الرقم كان بيطلع بره الهيدر. line-height أوسع شوية بيدّي الخط مساحته من غير ما يكبّر
    السطر الواحد فوق حد العشرين. */
