@@ -899,7 +899,7 @@ function renderOwnerPortal() {
     const previousArrearsDays = previousArrearsMonths.reduce((max, item) => Math.max(max, Number(item.daysOverdue) || 0), 0);
     const ownerArrearsHtml = previousArrearsMonths.length
         ? `<details class="ow-fold">
-            <summary><span>الشهور المتأخرة</span><span class="ow-fold-note">${previousArrearsCountLabel}</span></summary>
+            <summary><span class="ow-fold-ic" aria-hidden="true"><i class="fa-solid fa-calendar-xmark"></i></span><span class="ow-fold-title">الشهور المتأخرة</span><span class="ow-fold-note">${previousArrearsCountLabel}</span><span class="ow-fold-chev" aria-hidden="true"></span></summary>
             <div class="ow-fold-body">
                 ${previousArrearsMonths.slice(0, 12).map(item => `
                     <div class="ow-line">
@@ -968,7 +968,9 @@ function renderOwnerPortal() {
     const monthPercent = Math.round(monthShare * 100);
     const reportAmount = remainingThisMonth > 0 ? remainingThisMonth : (debt.totalDebt > 0 ? debt.totalDebt : 0);
     const sectionOpen = key => typeof isOwnerSectionOpen === 'function' && isOwnerSectionOpen(key);
-    const sectionHead = (key, id, title, summary) => `<h3 class="ow-sec-title"><button type="button" class="ow-sec-btn" id="${id}" aria-expanded="${sectionOpen(key)}" aria-controls="ow-panel-${key}" data-on="click" data-action="toggleOwnerSection" data-args='["${key}"]'><span class="ow-sec-name">${title}</span><span class="ow-sec-sum">${summary}</span><span class="ow-sec-arrow" aria-hidden="true"></span></button></h3>`;
+    // Every ledger section is the same object: an icon chip, a name over its
+    // one-line summary, and a round chevron that turns as the section opens.
+    const sectionHead = (key, id, title, summary, icon) => `<h3 class="ow-sec-title"><button type="button" class="ow-sec-btn" id="${id}" aria-expanded="${sectionOpen(key)}" aria-controls="ow-panel-${key}" data-on="click" data-action="toggleOwnerSection" data-args='["${key}"]'><span class="ow-sec-ic" aria-hidden="true"><i class="fa-solid ${icon}"></i></span><span class="ow-sec-text"><span class="ow-sec-name">${title}</span><span class="ow-sec-sum">${summary}</span></span><span class="ow-sec-chev" aria-hidden="true"></span></button></h3>`;
     const panelAttrs = key => `id="ow-panel-${key}" class="ow-panel${sectionOpen(key) ? '' : ' is-closed'}"`;
     const installHtml = typeof installChipHtml === 'function' ? installChipHtml() : '';
     const switchHtml = typeof pushSwitchHtml === 'function' ? pushSwitchHtml() : '';
@@ -976,11 +978,14 @@ function renderOwnerPortal() {
     renderOwnerNotificationsBell();
     portal.innerHTML = `
         <header class="ow-head">
-            <div>
+            <div class="ow-head-main">
                 <h2 id="ownerPortalTitle" class="ow-greeting">أهلاً ${esc(resident.name)}</h2>
-                <p class="ow-where">${[resident.apartmentNumber ? 'الشقة ' + toArabicDigits(resident.apartmentNumber) : '', state.buildingName || ''].filter(Boolean).map(esc).join(' • ')}</p>
+                <p class="ow-where">${[
+                    resident.apartmentNumber ? `<span class="ow-where-chip"><i class="fa-solid fa-door-open" aria-hidden="true"></i>الشقة ${toArabicDigits(resident.apartmentNumber)}</span>` : '',
+                    state.buildingName ? `<span class="ow-where-building">${esc(state.buildingName)}</span>` : ''
+                ].filter(Boolean).join('')}</p>
             </div>
-            <p class="ow-readonly">حسابك كمالك (للاطلاع فقط)</p>
+            <p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>حسابك كمالك (للاطلاع فقط)</p>
         </header>
         <section class="ow-strip${sectionOpen('notifs') ? ' is-open' : ''}" data-sec="notifs" aria-labelledby="ownerNotificationsTitle">
             <div class="ow-strip-row">
@@ -1003,11 +1008,17 @@ function renderOwnerPortal() {
             <section class="ow-month" aria-label="ملخص حساب الشقة">
                 <div class="ow-month-head">
                     <h3 class="ow-month-title">حسابك عن <b>${esc(displayMonth(month))}</b></h3>
-                    <span class="ow-state ${remainingThisMonth ? 'is-due' : (debt.totalDebt ? 'is-arrears' : 'is-paid')}">${remainingThisMonth ? 'باقي عليك مبلغ' : (debt.totalDebt ? 'الشهر الحالي مسدد، وعليك متأخرات سابقة' : 'تم السداد')}</span>
+                    <span class="ow-state ${remainingThisMonth ? 'is-due' : (debt.totalDebt ? 'is-arrears' : 'is-paid')}"><span class="ow-state-dot" aria-hidden="true"></span>${remainingThisMonth ? 'باقي عليك مبلغ' : (debt.totalDebt ? 'الشهر الحالي مسدد، وعليك متأخرات سابقة' : 'تم السداد')}</span>
                 </div>
                 <div class="ow-ring-wrap">
                     <div class="ow-ring" role="img" aria-label="${esc(`دفعت ${monthPercent}٪ من اشتراك الشهر`.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]))}">
                         <svg viewBox="0 0 220 220" aria-hidden="true" focusable="false">
+                            <defs>
+                                <linearGradient id="owRingFill" x1="0" y1="1" x2="1" y2="0">
+                                    <stop offset="0%" stop-color="var(--c-money)"></stop>
+                                    <stop offset="100%" stop-color="var(--c-money-ink)"></stop>
+                                </linearGradient>
+                            </defs>
                             <circle class="ow-ring-ticks" cx="110" cy="110" r="104"></circle>
                             <circle class="ow-ring-track" cx="110" cy="110" r="94"></circle>
                             <circle class="ow-ring-fill" cx="110" cy="110" r="94" stroke-dasharray="${ringDash} ${RING_LENGTH}" transform="rotate(-90 110 110)"></circle>
@@ -1030,7 +1041,7 @@ function renderOwnerPortal() {
                     <p class="ow-muted">هيفتح واتساب برسالة جاهزة ترسلها للمدير بعد الدفع</p>
                 </div>` : ''}
                 <details class="ow-fold ow-pay">
-                    <summary><span id="ownerPaymentMethodsTitle">كيف أدفع؟</span></summary>
+                    <summary><span class="ow-fold-ic" aria-hidden="true"><i class="fa-solid fa-wallet"></i></span><span id="ownerPaymentMethodsTitle" class="ow-fold-title">كيف أدفع؟</span><span class="ow-fold-chev" aria-hidden="true"></span></summary>
                     <div class="ow-fold-body">
                         <p class="ow-muted">آخر موعد للدفع يوم ${toArabicDigits(subscriptionDueDay)} من كل شهر · ${subscriptionGraceDays ? `يُسمح بتأخير ${esc(formatOverdueDuration(subscriptionGraceDays))}` : 'بدون فترة سماح'}</p>
                         <div class="ow-pm-grid">${paymentInstructionsHtml}</div>
@@ -1038,16 +1049,16 @@ function renderOwnerPortal() {
                 </details>
                 ${ownerArrearsHtml}
             </section>
-            <section class="ow-sec ow-sec-receipts" aria-labelledby="ownerReceiptsTitle">
-                ${sectionHead('rcpt', 'ownerReceiptsTitle', 'إيصالات دفعاتك', ownerReceipts.length ? `<bdi>${ownerCountLabel(ownerReceipts.length, { one: 'إيصال واحد', two: 'إيصالان', few: 'إيصالات', many: 'إيصالًا' })}</bdi><bdi class="ow-sum-sep">مجموعها ${fmtNum(ownerReceiptsTotal)} ج.م</bdi>` : 'لا توجد إيصالات بعد')}
+            <section class="ow-sec ow-sec-receipts${sectionOpen('rcpt') ? ' is-open' : ''}" aria-labelledby="ownerReceiptsTitle">
+                ${sectionHead('rcpt', 'ownerReceiptsTitle', 'إيصالات دفعاتك', ownerReceipts.length ? `<bdi>${ownerCountLabel(ownerReceipts.length, { one: 'إيصال واحد', two: 'إيصالان', few: 'إيصالات', many: 'إيصالًا' })}</bdi><bdi class="ow-sum-sep">مجموعها ${fmtNum(ownerReceiptsTotal)} ج.م</bdi>` : 'لا توجد إيصالات بعد', 'fa-receipt')}
                 <div ${panelAttrs('rcpt')}>${ownerReceiptRows}</div>
             </section>
-            <section class="ow-sec ow-sec-notices" aria-labelledby="ownerNoticesTitle">
-                ${sectionHead('notes', 'ownerNoticesTitle', 'إعلانات العمارة', noticeList.length ? esc(ownerCountLabel(noticeList.length, { one: 'إعلان واحد', two: 'إعلانان', few: 'إعلانات', many: 'إعلانًا' })) : 'لا إعلانات')}
+            <section class="ow-sec ow-sec-notices${sectionOpen('notes') ? ' is-open' : ''}" aria-labelledby="ownerNoticesTitle">
+                ${sectionHead('notes', 'ownerNoticesTitle', 'إعلانات العمارة', noticeList.length ? esc(ownerCountLabel(noticeList.length, { one: 'إعلان واحد', two: 'إعلانان', few: 'إعلانات', many: 'إعلانًا' })) : 'لا إعلانات', 'fa-bullhorn')}
                 <div ${panelAttrs('notes')}>${notices}</div>
             </section>
-            <section class="ow-sec ow-sec-manager" aria-labelledby="ownerManagerTitle">
-                ${sectionHead('mgr', 'ownerManagerTitle', 'تواصل مع المدير', esc(managerLabel) + (managerPhoneTel ? '، اتصال أو واتساب' : ''))}
+            <section class="ow-sec ow-sec-manager${sectionOpen('mgr') ? ' is-open' : ''}" aria-labelledby="ownerManagerTitle">
+                ${sectionHead('mgr', 'ownerManagerTitle', 'تواصل مع المدير', esc(managerLabel), 'fa-headset')}
                 <div ${panelAttrs('mgr')}>${managerContact}</div>
             </section>
         </div>
@@ -1083,6 +1094,7 @@ function setOwnerSectionOpen(key, open) {
         // The portal hides its panels with .is-closed, so the class has to move too:
         // the bell (focusOwnerNotifications) and the push notice open the sheet here.
         panel.classList.toggle('is-closed', !open);
+        panel.closest('.ow-sec')?.classList.toggle('is-open', Boolean(open));
     }
     document.querySelectorAll('[aria-controls="ow-panel-' + key + '"]').forEach(button => button.setAttribute('aria-expanded', String(Boolean(open))));
     document.querySelector('.ow-strip[data-sec="' + key + '"]')?.classList.toggle('is-open', Boolean(open));
@@ -1097,7 +1109,10 @@ function toggleOwnerSection(key) {
         control.setAttribute('aria-expanded', String(open));
     }
     const panel = document.getElementById(`ow-panel-${safeKey}`);
-    if (panel) panel.classList.toggle('is-closed', !open);
+    if (panel) {
+        panel.classList.toggle('is-closed', !open);
+        panel.closest('.ow-sec')?.classList.toggle('is-open', open);
+    }
     if (safeKey === 'notifs') {
         const strip = document.querySelector('#ownerPortal .ow-strip');
         if (strip) strip.classList.toggle('is-open', open);
