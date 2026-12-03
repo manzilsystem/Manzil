@@ -323,15 +323,6 @@
     --fab-avatar-w: 6.4rem;
     --assistant-fab-shadow: rgba(2, 6, 23, .38);
     --assistant-fab-shadow-compact: rgba(2, 6, 23, .32);
-    /* Canonical Manzil identity-mark frame — the single source for the base
-       .header-brand-mark hairline, surface and drop shadow. The frame is
-       intentionally theme-invariant (the later "Transparent Manzil identity"
-       rules repaint it transparent with !important across every theme), so these
-       live in :root and never remap. Values match the literals they replaced
-       exactly, so routing the rule through them introduces no visual change. */
-    --header-brand-line: rgba(15, 23, 42, .12);
-    --header-brand-surface: #f8fbfd;
-    --header-brand-shadow: rgba(2, 20, 35, .12);
     --radius-lg: 1rem;
     --radius-pill: 999px;
     --radius-circle: 50%;
@@ -436,7 +427,7 @@
     --c-text:#F3EEE5; --c-text-2:#C3B9A8; --c-text-3:#A09585;
     --c-primary:#2A56C9;
     --c-primary-soft:#2A2318; --c-primary-ink:#8FB0FF;
-    --c-on-primary:#FFFFFF; --c-focus:#8FB0FF;
+    --c-on-primary:#FFFFFF;
     --c-accent:#E0B862;
     --c-money:#4FC79C; --c-money-soft:#12291F; --c-money-line:#265741;
     --c-money-ink:#63D4AB; --c-on-money:#12100D;
@@ -448,8 +439,6 @@
        chip). They are warm neutrals now; info keeps its cyan ink, the same way
        money keeps green on a warm card. */
     --c-info:#6FC3DE; --c-info-soft:#2C261D; --c-info-line:#544A38;
-    --c-chart-1:#6E93F5; --c-chart-2:#4FC79C; --c-chart-3:#E0B862;
-    --c-chart-4:#6FC3DE; --c-chart-5:#F58C86; --c-chart-6:#A79C8B;
     color-scheme:dark;}
 
 /* Header icon row: every action icon uses the same ink as its neighbours;
@@ -1768,7 +1757,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     --c-text:#17140F; --c-text-2:#4A4336; --c-text-3:#625A4C;
     --c-primary:#0B3FB8;
     --c-primary-soft:#E8EDFB; --c-primary-ink:#0B3FB8;
-    --c-on-primary:#FFFFFF; --c-focus:#0B3FB8;
+    --c-on-primary:#FFFFFF;
     --c-accent:#C9A24B;
     --c-money:#0F6B4F; --c-money-soft:#E6F3EC; --c-money-line:#AFD6C3;
     --c-money-ink:#0C5A42; --c-on-money:#FFFFFF;
@@ -1776,8 +1765,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     --c-due-ink:#84490A;
     --c-danger:#A61B2B; --c-danger-soft:#FAEAEB; --c-danger-line:#EBB6BA;
     --c-info:#0C5C78; --c-info-soft:#E7F2F6; --c-info-line:#ADD0DC;
-    --c-chart-1:#0B3FB8; --c-chart-2:#0F6B4F; --c-chart-3:#B8842F;
-    --c-chart-4:#0C5C78; --c-chart-5:#A61B2B; --c-chart-6:#6B6152;
     color-scheme:light; }
 [data-theme="emerald"] { --bg-main:#071c18; --bg-card:#102b24; --bg-input:#0a211b; --text-main:#e9fff5; --text-muted:#a0c9b8; --border-color:#285446; --accent-color:var(--theme-accent-emerald); --surface-raised:#15382e; }
 [data-theme="ocean"] { --bg-main:#071827; --bg-card:#10283b; --bg-input:#0a2032; --text-main:#edf8ff; --text-muted:#9ab8ce; --border-color:#28485f; --accent-color:var(--theme-accent-ocean); --surface-raised:#15334a; }
