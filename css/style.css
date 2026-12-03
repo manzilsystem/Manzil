@@ -420,7 +420,6 @@
     --space-150: 1.5rem;
     --space-160: 1.6rem;
     --space-175: 1.75rem;
-    --space-190: 1.9rem;
     --space-200: 2rem;
     --space-210: 2.1rem;
     --space-225: 2.25rem;
@@ -1322,10 +1321,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .report-focus-flash { animation: report-focus-flash var(--motion-300) var(--ease-standard); }
 @keyframes report-focus-flash { from { box-shadow: 0 0 0 var(--space-15) color-mix(in srgb, var(--report-tone, var(--accent-color)) 28%, transparent); } to { box-shadow: 0 0 0 var(--space-none) transparent; } }
 
-.arrears-card, .report-surface { overflow: hidden; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--bg-input) 78%, transparent); }
-.arrears-amount { flex: 0 0 auto; color: var(--state-danger); font-size: var(--font-78); font-weight: var(--weight-900); }
-.audit-log-row { position: relative; padding: var(--space-55) var(--space-80); padding-inline-start: var(--space-190); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 55%, transparent); }
-.audit-log-row::before { content: ''; position: absolute; inset-inline-start: .72rem; top: .95rem; width: .45rem; height: .45rem; border-radius: var(--radius-pill); background: var(--accent-color); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 22%, transparent); }
 .audit-log-footer { padding-top: var(--space-50); color: var(--text-muted); font-size: var(--font-60); text-align: center; }
 .audit-log-more { margin-inline-start: var(--space-40); color: var(--c-primary-ink); font-weight: var(--weight-800); text-decoration: underline; }
 .tab-btn { min-width: 52px; min-height: 44px; justify-content: center; }
@@ -1890,8 +1885,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
         border-radius:var(--radius-125);
     }
 }
-.audit-log-row { display:flex; padding:var(--space-65) var(--space-20); border-bottom:1px solid var(--border-color); }
-.audit-log-row:last-child { border-bottom:0; }
 @media(max-width:420px) { .settings-owner-row { align-items:flex-start; flex-direction:column; } .settings-owner-actions { width:100%; flex-direction:row; flex-wrap:wrap; } .settings-owner-action { flex:1 1 auto; } }
 
 
@@ -6361,6 +6354,8 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .apt-tile--paid { border-color: var(--state-success-line); background: var(--state-success-soft); }
 .apt-tile--paid .apt-tile-badge { color: var(--state-success); border-color: var(--state-success-line); }
 .apt-tile--paid .apt-tile-amount { color: var(--state-success); }
+.apt-tile--nodue { border-color: var(--border-color); background: var(--surface-raised); }
+.apt-tile--nodue .apt-tile-badge { color: var(--text-muted); border-color: var(--border-color); }
 .apt-tile--suspended { opacity: var(--opacity-65); border-style: dashed; }
 .apt-tile--suspended .apt-tile-badge { color: var(--text-muted); border-color: var(--border-color); }
 
@@ -6413,6 +6408,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .sheet-status--overdue span { color: var(--state-danger); border-color: var(--state-danger-line); background: var(--state-danger-soft); }
 .sheet-status--partial span { color: var(--state-warning); border-color: var(--state-warning-line); background: var(--state-warning-soft); }
 .sheet-status--paid span { color: var(--state-success); border-color: var(--state-success-line); background: var(--state-success-soft); }
+.sheet-status--nodue span { color: var(--text-muted); border-color: var(--border-color); background: var(--surface-raised); }
 .sheet-status--due span { color: var(--state-info); border-color: var(--state-info-line); background: var(--state-info-soft); }
 .sheet-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-40); }
 .sheet-figure { display: flex; flex-direction: column; gap: var(--space-10); padding: var(--space-50); border: 1px solid var(--border-color); border-radius: var(--radius-75); background: color-mix(in srgb, var(--bg-input) 70%, transparent); min-width: 0; }
@@ -7051,6 +7047,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-state.is-due { color: var(--c-due-ink); background: var(--c-due-soft); border-color: var(--c-due-line); }
 .ow-state.is-paid { color: var(--c-money-ink); background: var(--c-money-soft); border-color: var(--c-money-line); }
 /* The paid-month-plus-arrears line is long: it wraps instead of widening the card. */
+.ow-state.is-nodue { color: var(--text-muted); background: var(--surface-raised); border-color: var(--border-color); }
 .ow-state.is-arrears { color: var(--c-due-ink); background: var(--c-due-soft); border-color: var(--c-due-line); white-space: normal; text-align: start; }
 .ow-ring-wrap { display: grid; justify-items: center; gap: var(--ow-1); }
 .ow-ring { position: relative; width: min(12rem, 58vw); aspect-ratio: 1; }

@@ -143,8 +143,6 @@ test('reports section has a calm card index with search, categories and unified 
     assert.match(css, /\.report-action-primary \{/);
     assert.match(css, /\.report-preview:has\(> \.report-preview-empty:only-child\) \{/);
     assert.match(css, /\.report-list-row \{/);
-    assert.match(css, /\.arrears-card, \.report-surface \{/);
-    assert.match(css, /\.audit-log-row::before/);
 });
 
 test('tapping an index row opens one report stage and back returns to the index', () => {
