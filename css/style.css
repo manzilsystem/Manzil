@@ -6247,18 +6247,21 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .floor-band-chevron { margin-inline-start: auto; color: var(--text-muted); font-size: var(--font-70); transition: transform var(--motion-200) var(--ease-standard); }
 .floor-band-head[aria-expanded="true"] .floor-band-chevron { transform: rotate(180deg); }
 
-/* على الموبايل الليبل متوسّط بـabsolute، فلما الخط يترفع الليبل بيعرض ويدخل على الفلاج:
-   الرقم كان بيقرب من اسم الدور لحد ما يلمسه (‏−٦٫٣px على ٣٦٠). هنا الهيدر بقى شبكة
-   تلات أعمدة — الفلاج في عموده والليبل في العمود النص — فالتراكب مستحيل مهما كان الخط
-   أو طول اسم الدور، والفلاج بيلتف جوّه عموده بدل ما يزحف على الليبل. */
-@media screen and (max-width: 639.98px) {
-    .floor-band-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--space-40); }
-    .floor-band-side { max-width: none; }
+/* على ≤٤٠٠px الليبل المتوسّط بـabsolute كان بيلمس فلاج المتأخرات لما الخط يترفع
+   (‏−٧٫٣px على ٣٦٠). هنا الليبل بيدخل الـflow في العمود النص، والعدّاد بيقف فوق
+   الفلاج فمش بياكل من عرضه، والفلاج بيلتف جوّه عموده. */
+@media screen and (max-width: 419.98px) {
+    .floor-band-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--space-40); align-items: center; }
+    .floor-band-side { flex-direction: column; align-items: flex-start; gap: var(--space-20); max-width: none; }
     .floor-band-label { position: static; inset-inline: auto; letter-spacing: var(--tracking-8); }
+    .floor-band-flag { align-self: stretch; }
     .floor-band-chevron { margin-inline-start: var(--space-none); justify-self: end; }
-    /* خط الفلاج بيرسم فوق صندوق السطر بحوالي ٤px لما بيلتف على تلات سطور، فكان بيطلع
-       بره الهيدر على ٣٢٠. الحشو بيكبّر الهيدر مع المحتوى بدل ما الرقم يتقصّ من فوق. */
-    .floor-band-flag { padding-block: var(--space-30); }
+}
+/* خط الفلاج بيرسم فوق وتحت صندوق السطر بحوالي ٢px، فلما يلتف على تلات سطور على ٣٢٠
+   الرقم كان بيطلع بره الهيدر. line-height أوسع شوية بيدّي الخط مساحته من غير ما يكبّر
+   السطر الواحد فوق حد العشرين. */
+@media screen and (max-width: 419.98px) {
+    .floor-band-flag { line-height: var(--leading-160); }
 }
 .floor-band-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-50); }
 .floor-band-tiles[data-collapsed="true"] { display: none; }
