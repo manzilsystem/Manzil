@@ -108,10 +108,10 @@
     --font-65: .75rem;
     --font-66: .75rem;
     --font-67: .75rem;
-    --font-68: .68rem;
-    --font-70: .7rem;
-    --font-72: .72rem;
-    --font-74: .74rem;
+    --font-68: .75rem;
+    --font-70: .75rem;
+    --font-72: .75rem;
+    --font-74: .75rem;
     --font-75: .75rem;
     --font-76: .76rem;
     --font-78: .78rem;
@@ -6217,6 +6217,10 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 }
 .residents-chip b { font-size: var(--font-65); font-weight: var(--weight-800); opacity: var(--opacity-75); }
 .residents-chip.is-active { border-color: var(--accent-color); color: var(--text-main); background: color-mix(in srgb, var(--accent-color) 16%, transparent); }
+@media screen and (max-width: 560px) {
+    /* أهداف اللمس: قائمة حجم الورق في التقارير كانت ٣٩×٤٦ — العرض تحت حد الـ٤٤. */
+    select.app-input { min-width: 44px; }
+}
 
 .building-map { display: flex; flex-direction: column; gap: var(--space-65); }
 .floor-band { display: flex; flex-direction: column; gap: var(--space-50); padding: var(--space-50) var(--space-60); border: 1px solid var(--border-color); border-radius: var(--radius-95); background: color-mix(in srgb, var(--bg-card) 70%, transparent); }
