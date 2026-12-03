@@ -3835,3 +3835,27 @@ test('a card month label carries Arabic-Indic digits while the stored month key 
     const source = fs.readFileSync(path.join(root, 'js', 'assistant.js'), 'utf8');
     assert.equal((source.match(/assistantMonthDisplay\(/g) || []).length, 3, 'helper definition + two card titles');
 });
+
+test('a month that is fully paid says «تم السداد» instead of an outstanding zero', () => {
+    const { api, context } = createHarness(true);
+    // سارة عليها ١٢٠ في نوفمبر (٢٠٠ اشتراك − ٣٠ إعفاء − ٥٠ مدفوعة): بتسدد الباقي فيبقى الشهر مسدد بالكامل.
+    vm.runInContext("state.income.push({ id: 'i-paid', residentId: 'r2', month: 'نوفمبر 2026', amount: 120, purposeCode: 'subscription', cashAccountCode: 'main', paymentMethod: 'cash', date: '2026-11-10T10:00:00.000Z' })", context);
+    const answer = api.answerAssistantQuery('ملخص نوفمبر 2026', NOW);
+    assert.equal(answer.id, 'summary');
+    assert.match(answer.html, /تم السداد/);
+    assert.match(answer.html, /متبقي نوفمبر 2026/);
+    // الصفر ما يتقالش: لا «غير محصل ٠» ولا «مستحق ٠».
+    assert.doesNotMatch(answer.html, /غير محصل نوفمبر 2026/);
+    assert.doesNotMatch(answer.html, /مستحق نوفمبر 2026<\/span><strong>٠/);
+});
+
+test('a month with no subscription due shows no due row at all', () => {
+    const { api, context } = createHarness(true);
+    // كل الشقق اشتراكها صفر: مفيش مستحق أصلًا، فالسطر ما يظهرش بدل «مستحق ٠ ج.م».
+    vm.runInContext("state.residents.forEach(resident => { resident.monthlyAmount = 0; }); state.adjustments = [];", context);
+    const answer = api.answerAssistantQuery('ملخص نوفمبر 2026', NOW);
+    assert.equal(answer.id, 'summary');
+    assert.doesNotMatch(answer.html, /مستحق نوفمبر 2026/);
+    assert.doesNotMatch(answer.html, /غير محصل نوفمبر 2026/);
+    assert.match(answer.html, /التحصيل المسجل/);
+});
