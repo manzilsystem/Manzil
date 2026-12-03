@@ -1012,7 +1012,7 @@ function renderResidentsGrid(options) {
             <button type="button" class="floor-band-head" data-on="click" data-action="toggleResidentFloor" data-args='${esc(JSON.stringify([floor]))}' aria-expanded="${isOpen ? 'true' : 'false'}" aria-controls="${esc(bandId)}">
                 <span class="floor-band-side">
                     <span class="floor-band-count">${fmtNum(items.length)}</span>
-                    ${floorArrears > 0 ? `<span class="floor-band-flag">متأخرات ${fmtNum(floorArrears)} ج.م</span>` : ''}
+                    ${floorArrears > 0 ? `<span class="floor-band-flag">متأخر<span class="floor-flag-ta">ات</span> ${fmtNum(floorArrears)} ج.م</span>` : ''}
                 </span>
                 <span class="floor-band-label">${floorLabel}</span>
                 <i class="fa-solid fa-chevron-down floor-band-chevron" aria-hidden="true"></i>
