@@ -3018,6 +3018,18 @@ test('the morning brief greets by the clock, not always "صباح الخير"', 
     }
 });
 
+test('the morning brief is pinned to the month named in the question', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const now = new Date(2026, 10, 15, 12, 0, 0);
+    const current = api.buildAssistantMorningBriefAnswer(now);
+    assert.equal(current.title, 'ملخص اليوم');
+    assert.match(current.html, /نوفمبر 2026/, 'بدون شهر في السؤال، الملخص للشهر الحالي وبيقول كده');
+    const asked = api.buildAssistantMorningBriefAnswer(now, { type: 'month', label: 'أكتوبر 2026', months: ['أكتوبر 2026'] });
+    assert.equal(asked.title, 'ملخص أكتوبر 2026', 'الشهر المذكور في السؤال لازم يبان في العنوان');
+    assert.match(asked.html, /أكتوبر 2026/);
+    assert.doesNotMatch(asked.html, /نوفمبر 2026/, 'مينفعش يرد بأرقام الشهر الحالي على سؤال عن شهر تاني');
+});
+
 test('every money question is understood, including "المدفوعات" as collections', () => {
     const { api } = createHarness(true, { role: 'manager' });
     const cases = [
