@@ -59,7 +59,7 @@ const EXCEL_DATE_FORMAT = 'yyyy-mm-dd';
 const EXCEL_MONEY_HEADERS = new Set([
   'المستحق', 'المحصّل', 'غير المحصّل', 'المتبقٍ', 'المصروف', 'المصروفات', 'الصافي',
   'التحصيل', 'تحصيل', 'مصروفات', 'المبلغ', 'المبلغ المستحق', 'إيرادات أخرى', 'متوسط التحصيل',
-  'الاشتراكات المسدّدة', 'اشتراكات − مصروفات', 'رصيد سابق محتسب', 'إجمالي المسدّد', 'المسدّد − مصروفات'
+  'الاشتراكات المسدّدة', 'اشتراكات − مصروفات', 'رصيد سابق محتسب', 'رصيد سابق مسدد', 'إجمالي المسدّد', 'المسدّد − مصروفات'
 ]);
 const EXCEL_PERCENT_HEADERS = new Set(['نسبة التحصيل %', 'نسبة التحصيل']);
 const EXCEL_INTEGER_HEADERS = new Set(['عدد الحركات', 'الحركات', 'أيام التأخر']);
@@ -74,7 +74,7 @@ const EXCEL_TEXT_HEADERS = new Set([
 const EXCEL_MONEY_LABELS = new Set([
   'المستحق', 'المحصّل', 'غير المحصّل', 'المصروف', 'المصروفات', 'الصافي',
   'إجمالي المصروف', 'متوسط الشهر', 'إجمالي المبلغ', 'إجمالي المتأخرات',
-  'تحصيل الصندوق', 'تحصيل الغرض', 'إيرادات أخرى', 'التحصيل', 'متوسط التحصيل'
+  'تحصيل الصندوق', 'تحصيل الغرض', 'إيرادات أخرى', 'التحصيل', 'متوسط التحصيل', 'رصيد سابق مسدد'
 ]);
 const EXCEL_PERCENT_LABELS = new Set(['نسبة التحصيل %', 'نسبة التحصيل']);
 const EXCEL_INTEGER_LABELS = new Set([
@@ -697,6 +697,7 @@ function exportReportWithDetailExcel(filename, title, summaryRows, detailRows, m
 function periodReportToExcelRows(report) {
   const showDues = report.showDues !== false;
   const totals = report.totals || {};
+  const withPrior = showDues && (totals.priorBalanceCents || 0) > 0;
 
   const summary = showDues
     ? [
@@ -704,6 +705,7 @@ function periodReportToExcelRows(report) {
         ['الفترة', report.rangeLabel],
         ['المستحق', totals.expectedCents / 100],
         ['المحصّل', totals.collectedCents / 100],
+        ...((totals.priorBalanceCents || 0) > 0 ? [['رصيد سابق مسدد', totals.priorBalanceCents / 100]] : []),
         ['غير المحصّل', totals.outstandingCents / 100],
         ['نسبة التحصيل %', totals.rate ?? ''],
         ['إيرادات أخرى', (totals.otherIncomeCents || 0) / 100],
@@ -721,8 +723,9 @@ function periodReportToExcelRows(report) {
 
   const details = showDues
     ? [
-        ['الشهر', 'المستحق', 'المحصّل', 'غير المحصّل', 'نسبة التحصيل %', 'إيرادات أخرى', 'المصروف', 'الصافي'],
+        ['الشهر', 'المستحق', 'المحصّل', ...(withPrior ? ['رصيد سابق مسدد'] : []), 'غير المحصّل', 'نسبة التحصيل %', 'إيرادات أخرى', 'المصروف', 'الصافي'],
         ...report.months.map(m => [m.month, m.expectedCents / 100, m.collectedCents / 100,
+          ...(withPrior ? [(m.priorBalanceCents || 0) / 100] : []),
           m.outstandingCents / 100, m.rate ?? '', (m.otherIncomeCents || 0) / 100, m.expenseCents / 100, m.netCents / 100])
       ]
     : [
