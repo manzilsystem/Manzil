@@ -1,7 +1,11 @@
+const fs = require('fs');
+const path = require('path');
 const { test, expect } = require('@playwright/test');
 const { loadShell } = require('./helpers');
 
-const SHOT_DIR = process.env.BATCH_CODE_SHOTS || '/downloads/b1-batch-code';
+// الصور بتتحفظ تحت test-results مش في مجلد خارجي، والمجلد بيتعمل لو مش موجود.
+const SHOT_DIR = process.env.BATCH_CODE_SHOTS || path.join(__dirname, '..', 'test-results', 'b1-batch-code');
+fs.mkdirSync(SHOT_DIR, { recursive: true });
 const CODE = 'C9D417AC1AD1';
 
 async function seedBatchSession(page) {
