@@ -626,8 +626,13 @@ function renderIncomeListRow(i, resident, rowIndexLabel = '') {
                 <span class="text-sm font-black text-emerald-400 whitespace-nowrap">${fmtNum(i.amount)} <span class="text-xs font-bold">ج.م</span></span>
                 <button data-on="click" data-action="openIncomeReceiptModal" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="عرض إيصال ${esc(resident?.name || '')}" title="عرض الإيصال وطباعته" class="text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-print text-sm"></i></button>
                 <button data-on="click" data-action="sendIncomeReceiptOnWhatsApp" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="إرسال إيصال واتساب إلى ${esc(resident?.name || '')}" title="إرسال إيصال واتساب" class="text-emerald-400 hover:text-emerald-300 p-1"><i class="fa-brands fa-whatsapp text-sm"></i></button>
-                <button data-on="click" data-action="openIncomeEditModal" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="تعديل التحصيل ${esc(displayMonth(i.month || ''))}" class="icon-action text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-pen text-xs"></i></button>
-                <button data-on="click" data-action="deleteIncome" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="حذف التحصيل ${esc(displayMonth(i.month || ''))}" class="icon-action text-rose-400 hover:text-rose-300 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
+                <details class="income-row-more no-print">
+                    <summary aria-label="خيارات أكتر" title="خيارات أكتر"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></summary>
+                    <div class="income-row-more-list">
+                        <button data-on="click" data-action="openIncomeEditModal" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="تعديل التحصيل ${esc(displayMonth(i.month || ''))}" class="income-row-more-item text-indigo-300"><i class="fa-solid fa-pen text-xs" aria-hidden="true"></i> تعديل</button>
+                        <button data-on="click" data-action="deleteIncome" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="حذف التحصيل ${esc(displayMonth(i.month || ''))}" class="income-row-more-item text-rose-300"><i class="fa-solid fa-trash text-xs" aria-hidden="true"></i> حذف</button>
+                    </div>
+                </details>
             </div>
         </div>`;
 }

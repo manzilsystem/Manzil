@@ -661,9 +661,6 @@
   .min-w-11 {
     min-width: calc(var(--spacing) * 11);
   }
-  .min-w-\[1\.75rem\] {
-    min-width: 1.75rem;
-  }
   .min-w-\[2\.75rem\] {
     min-width: 2.75rem;
   }

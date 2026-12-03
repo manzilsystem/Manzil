@@ -39,9 +39,12 @@ test('footer contact link keeps a usable touch height', () => {
     assert.match(css, /#appCopyright a \{ display: inline-flex; align-items: center; min-height: 24px; padding-inline: var\(--space-20\); \}/);
 });
 
-test('financial list icon actions keep a usable touch width', () => {
+test('financial list row actions keep a usable touch width', () => {
     assert.match(css, /\.icon-action \{ display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; \}/);
-    assert.equal((render.match(/class="icon-action /g) || []).length, 4);
+    // بند د٣: التعديل والحذف انتقلوا لقائمة «⋯» بتسميات (الحذف مش جنب التعديل)، فبقى فيه
+    // اتنين icon-action ظاهرين، وبنود القائمة نفسها بحد لمس 44px.
+    assert.equal((render.match(/class="icon-action /g) || []).length, 2);
+    assert.match(css, /\.income-row-more-item \{[^}]*min-height: 44px/);
 });
 
 test('form controls expose accessible names for assistive technology', () => {

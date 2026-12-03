@@ -7308,3 +7308,17 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     #settingsModal .settings-section-toolbar,
     #settingsModal .settings-footer { background: var(--settings-surface); }
 }
+
+/* بند د٣: أيقونات صف التحصيل من غير تسميات، والحذف كان جنب التعديل مباشرة. التعديل والحذف
+   اتنقلوا لقائمة «⋯» بتسميات، والحذف بقى بعيد عن التعديل. */
+.income-row-more { position: relative; }
+.income-row-more > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width: var(--space-250); height: var(--space-250); border-radius: var(--radius-100); color: var(--text-muted); }
+.income-row-more > summary::-webkit-details-marker { display: none; }
+.income-row-more[open] > summary { background: var(--surface-2); color: var(--text-main); }
+.income-row-more-list { position: absolute; inset-inline-end: 0; top: calc(100% + var(--space-25)); z-index: var(--z-dropdown); display: flex; flex-direction: column; gap: var(--space-20); padding: var(--space-40); min-width: 8rem; border-radius: var(--radius-150); border: 1px solid var(--border-1); background: var(--surface-1); box-shadow: var(--shadow-200); }
+.income-row-more-item { display: inline-flex; align-items: center; gap: var(--space-40); min-height: 44px; padding-inline: var(--space-50); border-radius: var(--radius-100); font-size: var(--font-80); font-weight: var(--weight-600); text-align: start; }
+.income-row-more-item:hover { background: var(--surface-2); }
+/* على الموبايل القايمة بتفتح جوّه الصف (مش فوق الكارت اللي بعده) عشان ما تتقصّش. */
+@media (max-width: 639.98px) {
+    .income-row-more-list { position: static; margin-top: var(--space-25); box-shadow: none; width: 100%; }
+}
