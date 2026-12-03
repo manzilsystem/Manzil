@@ -766,6 +766,9 @@ async function exportActiveIncomeReceiptImage() {
     }
 }
 
+// نفس نقطة تحوّل بوابة المالك في CSS (تصميم الديسكتوب).
+const OWNER_WIDE_QUERY = '(min-width: 1024px)';
+
 function renderOwnerPortal() {
     const portal = document.getElementById('ownerPortal');
     if (!portal) return;
@@ -1012,6 +1015,12 @@ function renderOwnerPortal() {
     const panelAttrs = key => `id="ow-panel-${key}" class="ow-panel${sectionOpen(key) ? '' : ' is-closed'}"`;
     const installHtml = typeof installChipHtml === 'function' ? installChipHtml() : '';
     const switchHtml = typeof pushSwitchHtml === 'function' ? pushSwitchHtml() : '';
+    // على الشاشات الواسعة مفيش باندر إشعارات فوق الكارت الرئيسي: نفس زر الإشعارات
+    // (بنفس الكلاس والـid) بيقعد في الهيدر جنب «حسابك كمالك»، والبانل بيفتح تحته.
+    const widePortal = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        && window.matchMedia(OWNER_WIDE_QUERY).matches;
+    const notificationTrigger = `<h3 id="ownerNotificationsTitle" class="ow-strip-title">الإشعارات</h3>
+                <button type="button" class="ow-strip-count${unreadNotifications.length ? ' has-unread' : ''}" aria-expanded="${sectionOpen('notifs')}" aria-controls="ow-panel-notifs" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'>${unreadSummary}</button>`;
 
     renderOwnerNotificationsBell();
     portal.innerHTML = `
@@ -1025,16 +1034,18 @@ function renderOwnerPortal() {
                     // separator in its text: without it the DOM reads
                     // «الشقة ٨برج الاختبار» to a screen reader.
                 ].filter(Boolean).join(' <span class="ow-where-sep">•</span> ')}</p>
+                ${widePortal ? '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>حسابك كمالك (للاطلاع فقط)</p>' : ''}
             </div>
-            <p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>حسابك كمالك (للاطلاع فقط)</p>
+            <div class="ow-head-side">
+                ${widePortal ? `<div class="ow-head-notifs">${notificationTrigger}</div>` : ''}
+                ${widePortal ? `<div class="ow-head-controls">${switchHtml}${installHtml}</div>` : ''}
+                ${widePortal ? '' : '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>حسابك كمالك (للاطلاع فقط)</p>'}
+            </div>
         </header>
         <section class="ow-strip${sectionOpen('notifs') ? ' is-open' : ''}" data-sec="notifs" aria-labelledby="ownerNotificationsTitle">
-            <div class="ow-strip-row">
-                <h3 id="ownerNotificationsTitle" class="ow-strip-title">الإشعارات</h3>
-                <button type="button" class="ow-strip-count${unreadNotifications.length ? ' has-unread' : ''}" aria-expanded="${sectionOpen('notifs')}" aria-controls="ow-panel-notifs" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'>${unreadSummary}</button>
+            <div class="ow-strip-row">${widePortal ? '' : `${notificationTrigger}
                 ${switchHtml}
-                ${installHtml}
-            </div>
+                ${installHtml}`}</div>
             <div id="ow-panel-notifs" class="ow-sheet${sectionOpen('notifs') ? '' : ' is-closed'}">
                 <div class="ow-sheet-head">
                     <p class="ow-sheet-title">إشعارات حسابك</p>
