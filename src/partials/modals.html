@@ -95,7 +95,7 @@
                     </nav>
                     <div class="settings-nav-note">
                         <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-                        <span>بياناتك محمية بسياسات RLS على Supabase</span>
+                        <span>بياناتك محمية: كل مبنى بيشوف بياناته هو بس</span>
                     </div>
                 </aside>
                 <div class="settings-main">
@@ -490,7 +490,7 @@
                             <div class="settings-backup-stats" aria-label="تفاصيل الجدولة">
                                 <div><span>التكرار</span><b>يوميًا</b></div>
                                 <div><span>المحفوظ</span><b>30 نسخة</b></div>
-                                <div><span>التحقق</span><b>SHA-256</b></div>
+                                <div><span>التحقق</span><b>بصمة الملف</b></div>
                             </div>
                         </div>
 
@@ -664,7 +664,7 @@
                                 <p>راجع جلسة المدير، وأدر حسابات الملاك المرتبطة بالشقق، وتحقّق من حالة الوصول قبل مشاركة بوابة المالك.</p>
                             </div>
                             <div class="settings-heading-meta" aria-label="حالة القسم">
-                                <span class="settings-chip"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> حماية RLS</span>
+                                <span class="settings-chip"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> حماية البيانات</span>
                             </div>
                         </div>
 
@@ -731,7 +731,7 @@
             <div class="p-5 space-y-4">
                 <section class="rounded-2xl border border-emerald-500/30 p-4 space-y-2">
                     <div class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> حماية البيانات</div>
-                    <p class="text-xs text-slate-400 leading-6">موعد النسخ اليومي 02:23 UTC (04:23 شتاءً و05:23 صيفًا بتوقيت القاهرة)، مع فحص SHA-256 وصلاحية أرشيف PostgreSQL، والاحتفاظ بآخر 30 نسخة.</p>
+                    <p class="text-xs text-slate-400 leading-6">موعد النسخ اليومي 02:23 UTC (04:23 شتاءً و05:23 صيفًا بتوقيت القاهرة)، مع فحص سلامة الملف وصلاحية الأرشيف، والاحتفاظ بآخر 30 نسخة.</p>
                     <div id="backupLastStatus" class="text-xs text-slate-400">جارٍ تحميل سجل النسخ...</div>
                     <div id="backupStaleNotice" role="alert" class="hidden rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-300">هذه البيانات محفوظة محليًا من زيارة سابقة. لا يمكن إنشاء نسخة أو استعادة حتى يتم التحقق من الحالة من الخادم.</div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -757,14 +757,14 @@
                         <div class="flex justify-between gap-3"><span>الحجم</span><strong id="backupDetailSize" class="text-slate-200">—</strong></div>
                         <div class="flex justify-between gap-3"><span>معرّف النسخة</span><code id="backupDetailTag" dir="ltr" class="text-slate-200">—</code></div>
                         <div class="space-y-1">
-                            <span>بصمة SHA-256 لملف النسخة</span>
+                            <span>بصمة الملف (للتحقق من سلامته)</span>
                             <code id="backupDetailSha" dir="ltr" class="block break-all rounded-lg bg-slate-950/50 px-2 py-1 text-xs text-slate-300">—</code>
                         </div>
                         <div class="flex justify-between gap-3"><span>آخر استعادة ناجحة لهذه النسخة</span><strong id="backupDetailRestored" class="text-slate-200">—</strong></div>
                     </div>
                     <button id="backupDownloadButton" type="button" data-on="click" data-action="downloadDatabaseBackup" class="w-full bg-indigo-700 hover:bg-indigo-600 disabled:opacity-50 text-white py-2.5 rounded-xl text-xs font-bold" disabled><i class="fa-solid fa-download ml-2"></i> تنزيل النسخة الكاملة</button>
                     <div id="backupDownloadStatus" role="status" aria-live="polite" class="text-xs text-slate-400"></div>
-                    <p class="text-xs text-slate-500">التنزيل الكامل متاح فقط للمدير الذي يدير جميع المباني، ويتم التحقق من SHA-256 قبل حفظ الملف.</p>
+                    <p class="text-xs text-slate-500">التنزيل الكامل متاح فقط للمدير الذي يدير جميع المباني، ويتم التحقق من سلامة الملف قبل حفظه.</p>
                     <button id="backupRestoreButton" data-on="click" data-action="requestDatabaseRestore" class="w-full bg-rose-700 hover:bg-rose-600 disabled:opacity-50 text-white py-3 rounded-xl font-bold" disabled>استعادة النسخة المختارة</button>
                     <p class="text-xs text-slate-500">الاستعادة متاحة فقط للمدير الذي يدير جميع المباني، وتتطلب كتابة RESTORE في نافذة تأكيد منفصلة.</p>
                     <div id="backupRestoreStatus" role="status" aria-live="polite" class="text-xs text-slate-400"></div>
@@ -851,7 +851,7 @@
                     <p>من أيقونة السحابة افتح إدارة النسخ. زر «إنشاء نسخة احتياطية الآن» ينشئ نسخة كاملة من قاعدة البيانات على الخادم؛ أما «تصدير JSON» فيحفظ نسخة محلية من بيانات التطبيق. النسخ التلقائي يعمل يوميًا، والاستعادة تستبدل قاعدة الإنتاج بالكامل وتتطلب تأكيدًا صريحًا.</p>
                 </section>
                 <div class="app-input border rounded-2xl p-3 text-xs text-amber-300">
-                    <i class="fa-solid fa-shield-halved ml-1"></i> المصادقة والبيانات محفوظة في Supabase ومحمية بسياسات RLS. لا تضع مفاتيح إدارية أو كلمات مرور في ملفات الواجهة.
+                    <i class="fa-solid fa-shield-halved ml-1"></i> المصادقة والبيانات محفوظة في Supabase، وكل مبنى معزول عن التاني. لا تضع مفاتيح إدارية أو كلمات مرور في ملفات الواجهة.
                 </div>
                 <button data-on="click" data-action="closeModal" data-args='["guideModal"]' class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-2xl font-bold transition">فهمت</button>
             </div>
