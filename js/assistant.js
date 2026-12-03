@@ -2882,8 +2882,13 @@ function assistantTimeGreetingLine(now = appNow()) {
 }
 
 /** Morning brief for the manager: this month's collection, late apartments, reminders ready and the cash total. Read-only, computed locally. */
-function buildAssistantMorningBriefAnswer(now = appNow()) {
-    const monthLabel = getAssistantNowLabel(now);
+function buildAssistantMorningBriefAnswer(now = appNow(), period = null) {
+    // الشهر لازم يتثبت في الطلب: لو المدير قال شهر بالاسم في السؤال، الملخص بيتحسب عليه
+    // ويتكتب في العنوان؛ ولو ماقالش، الشهر الحالي هو المقصود وبيتكتب برضه صريح.
+    const askedMonth = period && period.type === 'month' && period.label ? period.label : '';
+    const nowLabel = getAssistantNowLabel(now);
+    const monthLabel = askedMonth || nowLabel;
+    const askedOtherMonth = Boolean(askedMonth) && askedMonth !== nowLabel;
     const summary = getAssistantMonthSummary({ type: 'month', label: monthLabel, months: [monthLabel] }, now);
     const cash = getAssistantCashSnapshot();
     const arrears = getAssistantArrearsSnapshot(now);
@@ -2908,7 +2913,7 @@ function buildAssistantMorningBriefAnswer(now = appNow()) {
             ? `${assistantNumber(lateWithPhone)} من المتأخرين عندهم رقم تليفون. اكتب «ذكّر المتأخرين» وأفتحلك قائمة التذكيرات.`
             : 'المتأخرين ملهمش أرقام تليفون مسجلة. ضيف الأرقام في بيانات الشقق عشان التذكير يشتغل.');
     }
-    return { id: 'morning_brief', title: 'ملخص اليوم', html };
+    return { id: 'morning_brief', title: askedOtherMonth ? `ملخص ${monthLabel}` : 'ملخص اليوم', html };
 }
 
 let assistantMorningBriefDay = { key: '', day: '' };
@@ -4833,8 +4838,13 @@ function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
             return buildAssistantCashAnswer();
         case 'summary':
             return buildAssistantSummaryAnswer(period);
-        case 'morning_brief':
-            return buildAssistantMorningBriefAnswer(now);
+        case 'morning_brief': {
+            // «ملخص اليوم» مالوش شهر إلا لو الشهر مكتوب في السؤال نفسه. الشهر المحفوظ من سؤال
+            // سابق (assistantContext.period) مينفعش يسري على ملخص اليوم — كان بيرد بشهر قديم.
+            const spokenBrief = normalizeAssistantArabic(rawText);
+            const namedPeriod = assistantNamesExplicitMonth(spokenBrief) ? resolveAssistantPeriod(rawText, now) : null;
+            return buildAssistantMorningBriefAnswer(now, namedPeriod);
+        }
         case 'upcoming_dues':
             return buildAssistantUpcomingDuesAnswer(now);
         case 'executive':
