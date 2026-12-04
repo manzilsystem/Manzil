@@ -7032,6 +7032,11 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 /* ---- page head: the greeting, then where this account sits ---- */
 .ow-head { display: flex; flex-direction: column; gap: var(--ow-1); padding-bottom: var(--ow-2); border-bottom: 1px solid var(--ow-hair); }
 .ow-head-main { display: flex; flex-direction: column; gap: var(--space-35); min-width: 0; }
+/* الشاشات الواسعة: زر الإشعارات ومفتاح الإشعارات وزر التثبيت في الهيدر، ومفيش باندر فوق الكارت. */
+.ow-head-side { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-40); min-width: 0; }
+.ow-head-notifs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-40); }
+.ow-head-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-40); }
+.ow-strip-row:empty { display: none; }
 .ow-greeting { font-size: var(--font-150); font-weight: var(--weight-900); line-height: var(--leading-120); margin: var(--space-none); }
 .ow-where { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ow-1); margin: var(--space-none); font-size: var(--ow-fs-label); font-weight: var(--weight-600); color: var(--text-muted); }
 .ow-where-chip { display: inline-flex; align-items: center; gap: var(--space-35); padding: var(--space-15) var(--space-55); border: 1px solid var(--ow-hair); border-radius: var(--radius-pill); background: var(--ow-wash); font-weight: var(--weight-800); color: var(--text-main); }
@@ -7308,6 +7313,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 @media (min-width: 720px) {
     #ownerPortal { --ow-gap: var(--ow-4); }
     .ow-head { flex-direction: row; align-items: flex-end; justify-content: space-between; }
+    .ow-head-main { flex: 1 1 auto; flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: var(--space-60) var(--space-70); }
     .ow-greeting { font-size: clamp(1.8rem, 2.2vw, 1.8rem); }
     .ow-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     /* the sheet leads the page and spans the ledger's full width */
@@ -7343,6 +7349,9 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     #ownerPortal { --ow-gap: var(--ow-4); }
     .ow-head { padding-bottom: var(--ow-1); }
     .ow-strip { padding: var(--ow-1) var(--space-none); }
+    .ow-head-side { flex: 0 0 auto; flex-direction: row; align-items: center; justify-content: flex-end; gap: var(--space-70); flex-wrap: wrap; }
+    .ow-head-notifs { justify-content: flex-end; }
+    .ow-strip { padding: var(--space-none); border-bottom: 0; }
     .ow-greeting { font-size: clamp(2.05rem, 2.2vw, 2.05rem); }
     .ow-layout { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--ow-3); row-gap: var(--ow-3); }
     /* RTL: column 1 is the reading start, so the receipts ledger opens on the right. */
