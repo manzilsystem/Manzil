@@ -1087,10 +1087,9 @@ function renderOwnerPortal() {
         ? (previousArrears > 0 ? 'اشتراك الشهر معفى، وعليك متأخرات سابقة' : 'اشتراك الشهر معفى')
         : `دفعت ${monthPercent}٪ من اشتراك ${monthName}`;
     // Nothing due at all: the Arabic zero is a single dot, which reads as a stray mark in the
-    // middle of the ring, so the ring says «لا مستحق» at the same weight instead (same words as
-    // the status label). Any amount above zero stays an Arabic-Indic figure.
+    // middle of the ring, so the ring says «مفيش» at the same weight instead. Any amount above zero stays an Arabic-Indic figure.
     const ringNumberHtml = (!totalDueNow && !debt.totalDebt)
-        ? '<strong class="ow-ring-number is-clear">لا مستحق</strong>'
+        ? '<strong class="ow-ring-number is-clear">مفيش</strong>'
         : `<strong class="ow-ring-number">${fmtNum(totalDueNow)}</strong><span class="ow-ring-unit">ج.م</span>`;
     const sectionOpen = key => typeof isOwnerSectionOpen === 'function' && isOwnerSectionOpen(key);
     // Every ledger section is the same object: an icon chip, a name over its

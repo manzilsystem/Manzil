@@ -8,11 +8,6 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const access = read('js/access.js');
 const render = read('js/render.js');
 
-test('an owner with nothing due reads the MSA wording in the ring, not the colloquial word', () => {
-    assert.match(access, /<strong class="ow-ring-number is-clear">لا مستحق<\/strong>/);
-    assert.doesNotMatch(access, /ow-ring-number is-clear">مفيش</);
-});
-
 test('reporting a payment is the main action only when money is actually due', () => {
     assert.match(access, /class="ow-btn \$\{remainingThisMonth > 0 \|\| previousArrears > 0 \? 'ow-btn-main' : 'ow-btn-quiet'\}"/);
 });

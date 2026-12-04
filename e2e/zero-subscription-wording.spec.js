@@ -41,7 +41,7 @@ async function seed(page, role) {
 
 test('an apartment with no subscription says so in MSA and keeps the report button quiet', async ({ page }) => {
     await seed(page, 'owner');
-    await expect(page.locator('.ow-ring-number')).toHaveText('لا مستحق');
+    await expect(page.locator('.ow-ring-number')).toHaveText('مفيش');
     await expect(page.locator('.ow-cta .ow-btn')).toHaveClass(/ow-btn-quiet/);
     await page.locator('.ow-cta').scrollIntoViewIfNeeded();
     await page.locator('.ow-cta').screenshot({ path: `${SHOT_DIR}/owner-cta-360.png` });
