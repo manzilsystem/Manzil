@@ -1339,7 +1339,11 @@
                         <option value="emergency">صندوق الصيانة الطارئة</option>
                     </select>
                 </label>
-                <select id="expenseMonth" aria-label="شهر المصروف" data-on="change" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></select>
+                <label class="block text-xs space-y-1">
+                    <span class="text-slate-400">شهر استحقاق المصروف (للتنظيم والتقارير)</span>
+                    <select id="expenseMonth" aria-label="شهر استحقاق المصروف" data-on="change" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></select>
+                </label>
+                <p class="text-xs text-slate-500 -mt-1">المصروف بيتحسب في الخزنة بتاريخ حفظه (لحظة الصرف)، والشهر هنا لتنظيم التقارير بس.</p>
                 <textarea id="expenseNotes" aria-label="ملاحظات المصروف" rows="2" placeholder="ملاحظات المصروف" data-on="input" data-action="previewExpense" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></textarea>
                 <div id="expensePreview" aria-live="polite" class="hidden app-input border border-rose-500/30 rounded-2xl p-3 space-y-2">
                     <p id="expensePreviewSummary" class="text-xs font-bold text-rose-300"></p>
