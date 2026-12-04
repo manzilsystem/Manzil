@@ -170,26 +170,13 @@ export async function handleRequest(request: Request): Promise<Response> {
   }
 
   if (outcome.kind === 'legacy_no_pepper') {
-    // No server-side credentials configured: the pre-M5 behavior (Auth password = PIN).
-    let passwordError: { status?: number; message?: string } | null = null
-    try {
-      passwordError = (await admin.auth.admin.updateUserById(callerData.user.id, { password: newPin })).error
-    } catch (error) {
-      console.error('Auth credential update request failed without a confirmed outcome:', error)
-      return json(503, { error: 'pin_update_status_unknown' })
-    }
-    if (passwordError) {
-      const status = Number(passwordError.status || 0)
-      if ([400, 401, 403, 422, 429].includes(status)) return json(400, { error: 'pin_update_failed' })
-      console.error('Auth credential update outcome is unknown:', passwordError)
-      return json(503, { error: 'pin_update_status_unknown' })
-    }
-    const { data: updatedProfile, error: updateError } = await admin
-      .from('profiles').update({ must_change_pin: false })
-      .eq('id', callerData.user.id).eq('must_change_pin', true).select('id').maybeSingle()
-    if (updateError || !updatedProfile) return json(500, { error: 'pin_updated_retry_required' })
-    const legacyTokens = await mintSession(supabaseUrl, serviceRoleKey, publishableKey, authEmailForPhone(profile.phone), newPin)
-    return json(200, legacyTokens ? { ok: true, session: legacyTokens } : { ok: true, reauth_required: true })
+    // Audit F2: never write the PIN as the Auth password. Without a pepper the
+    // legacy behavior left accounts guessable through /auth/v1/token, bypassing
+    // the owner_login_rate_limit. Fail closed instead; the owner can retry once
+    // OWNER_AUTH_PEPPER is configured.
+    console.error('owner_pin_change_refused_without_pepper')
+    await releaseAttempt()
+    return json(503, { error: 'login_unavailable' })
   }
 
   const pepper = getPepper()

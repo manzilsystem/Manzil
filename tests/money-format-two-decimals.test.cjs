@@ -28,7 +28,7 @@ test('fmtMoney uses the two-decimal helper and fmtMoneyRaw keeps Latin digits wi
 test('every money amount built from cents on the collection and settlement paths uses the two-decimal helper', () => {
     const crud = read('js/crud.js');
     assert.equal(/fmtNum\([^)]*Cents \/ 100\)/.test(crud), false, 'cents must not reach fmtNum directly');
-    for (const line of [2945, 2954, 2964, 2993, 3018, 3057, 3107, 3113, 3495]) {
+    for (const line of [2988, 2997, 3007, 3036, 3061, 3100, 3150, 3156, 3538]) {
         const text = crud.split('\n')[line - 1] || '';
         assert.match(text, /fmtMoneyExact\(/, `js/crud.js:${line} must use fmtMoneyExact`);
     }

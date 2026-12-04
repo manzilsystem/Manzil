@@ -160,19 +160,22 @@ function buildCollectionCurveReport(fromMonth = '', toMonth = '', now = null) {
     let undatedCount = 0;
     monthKeys.forEach(key => {
         const monthLabel = monthKeyToLabel(key);
-        const dueCents = residents.reduce((sum, resident) => {
-            if (typeof isResidentActiveInMonth === 'function' && !isResidentActiveInMonth(resident, key)) return sum;
-            return sum + toCents(getMonthlyDueAmountForMonth(resident, monthLabel));
-        }, 0);
-        if (dueCents <= 0) return;
-        // «المتبقي» بيتحسب لكل شقة على حدة زي كشوف الحساب وتقرير الفترة، مش على إجمالي الشهر:
-        // زيادة شقة على شهر معفي ما تقاصّش نقص شقة تانية، وإلا الرقم يختلف بين التقارير.
-        const monthOutstandingCents = residents.reduce((sum, resident) => {
-            if (typeof isResidentActiveInMonth === 'function' && !isResidentActiveInMonth(resident, key)) return sum;
+        // المستحق والمتبقي و«المسدد» بيتحسبوا لكل شقة على حدة زي كشوف الحساب وتقرير الفترة،
+        // مش على إجمالي الشهر: زيادة شقة على شهر معفي ما تقاصّش نقص شقة تانية.
+        const dueByResident = new Map();
+        let dueCents = 0;
+        let monthOutstandingCents = 0;
+        let monthSettledCents = 0;
+        residents.forEach(resident => {
+            if (typeof isResidentActiveInMonth === 'function' && !isResidentActiveInMonth(resident, key)) return;
             const residentDueCents = toCents(getMonthlyDueAmountForMonth(resident, monthLabel));
             const residentPaidCents = toCents(getMonthlyDuePaidAmount(resident.id, monthLabel));
-            return sum + Math.max(0, residentDueCents - residentPaidCents);
-        }, 0);
+            dueByResident.set(String(resident.id), residentDueCents);
+            dueCents += residentDueCents;
+            monthOutstandingCents += Math.max(0, residentDueCents - residentPaidCents);
+            monthSettledCents += Math.min(residentPaidCents, residentDueCents);
+        });
+        if (dueCents <= 0) return;
         // المنحنى يقيس تحصيل مستحق الشهر بنفس قاعدة كشف الحساب: موجب فقط
         // (عكس القيد لا ينقص المحصل)، ومدفوعات التسوية تُنسب لشهر تسويتها
         // مهما كان شهر تسجيلها، وتُوزع على المنحنى بتاريخها الفعلي.
@@ -187,6 +190,9 @@ function buildCollectionCurveReport(fromMonth = '', toMonth = '', now = null) {
         });
         const monthPrefix = key.slice(0, 7);
         const within = [];
+        // نقاط المنحنى بتتجمع لكل شقة لوحدها وتُقصّ عند مستحقها، فالزيادة في شقة
+        // ما بترفعش نسبة شقة تانية ناقصة في نفس الشهر.
+        const withinByResident = new Map();
         let afterCents = 0;
         let undatedCents = 0;
         payments.forEach(payment => {
@@ -197,19 +203,31 @@ function buildCollectionCurveReport(fromMonth = '', toMonth = '', now = null) {
                 undatedCount += 1;
                 return;
             }
+            let day = 0;
             if (date.slice(0, 7) < monthPrefix) {
                 // سداد مبكر قبل بداية شهر الاستحقاق: محسوب من أول نقطة في المنحنى.
-                within.push({ day: 1, cents });
+                day = 1;
             } else if (date.slice(0, 7) === monthPrefix) {
-                within.push({ day: Math.min(28, Math.max(1, Number(date.slice(8, 10)) || 1)), cents });
+                day = Math.min(28, Math.max(1, Number(date.slice(8, 10)) || 1));
             } else {
                 afterCents += cents;
+                return;
             }
+            within.push({ day, cents });
+            const ownerId = String(payment.residentId || '');
+            const bucket = withinByResident.get(ownerId) || [];
+            bucket.push({ day, cents });
+            withinByResident.set(ownerId, bucket);
         });
         const cumulative = milestones.map(milestone => {
-            const cents = within
-                .filter(payment => payment.day <= milestone.day)
-                .reduce((sum, payment) => sum + payment.cents, 0);
+            let cents = 0;
+            withinByResident.forEach((bucket, ownerId) => {
+                const collected = bucket
+                    .filter(payment => payment.day <= milestone.day)
+                    .reduce((sum, payment) => sum + payment.cents, 0);
+                const cap = dueByResident.get(ownerId);
+                cents += typeof cap === 'number' ? Math.min(collected, cap) : collected;
+            });
             return { id: milestone.id, label: milestone.label, day: milestone.day, cents, pct: Math.min(100, Math.round((cents / dueCents) * 100)) };
         });
         const withinCents = within.reduce((sum, payment) => sum + payment.cents, 0);
@@ -224,15 +242,18 @@ function buildCollectionCurveReport(fromMonth = '', toMonth = '', now = null) {
             undatedCents,
             paidCents,
             paidPct: Math.min(100, Math.round((paidCents / dueCents) * 100)),
+            settledCents: monthSettledCents,
+            settledPct: Math.min(100, Math.round((monthSettledCents / dueCents) * 100)),
             outstandingCents: monthOutstandingCents
         });
     });
     const totals = rows.reduce((acc, row) => {
         acc.dueCents += row.dueCents;
         acc.paidCents += row.paidCents;
+        acc.settledCents += row.settledCents;
         acc.outstandingCents += row.outstandingCents;
         return acc;
-    }, { dueCents: 0, paidCents: 0, outstandingCents: 0 });
+    }, { dueCents: 0, paidCents: 0, settledCents: 0, outstandingCents: 0 });
     const averageCurve = milestones.map((milestone, index) => ({
         label: milestone.label,
         pct: rows.length ? Math.round(rows.reduce((sum, row) => sum + row.milestones[index].pct, 0) / rows.length) : 0
@@ -240,6 +261,10 @@ function buildCollectionCurveReport(fromMonth = '', toMonth = '', now = null) {
     const avgEndPct = rows.length
         ? Math.round(rows.reduce((sum, row) => sum + row.milestones[row.milestones.length - 1].pct, 0) / rows.length)
         : 0;
+    // «نسبة التحصيل» بنفس قاعدة getMonthCollectionStats في باقي التقارير:
+    // مجموع min(المسدد، المستحق) ÷ مجموع المستحق، فالسداد المتأخر والرصيد السابق المسدد داخلين،
+    // والزيادة في شقة ما بتغطيش نقص شقة تانية.
+    const settledRate = totals.dueCents > 0 ? Math.min(100, Math.round((totals.settledCents / totals.dueCents) * 100)) : null;
     return {
         fromKey,
         toKey,
@@ -251,6 +276,7 @@ function buildCollectionCurveReport(fromMonth = '', toMonth = '', now = null) {
         periodMonths: monthKeys.length,
         averageCurve,
         avgEndPct,
+        settledRate,
         undatedCount,
         // فرق بين «المتبقي» (لكل شقة) وبين (المستحق − المحصّل) الشهري: بيحصل لما شقة تدفع زيادة
         // أو لما رصيد سابق مسدد يتحسب سدادًا لشهره. بنشرحه بس لما يظهر فعلاً.
@@ -261,10 +287,11 @@ function buildCollectionCurveReport(fromMonth = '', toMonth = '', now = null) {
 
 function collectionCurveStatItems(report) {
     const money = cents => fmtMoney(cents / 100);
+    const pctText = value => (value === null || value === undefined ? '—' : fmtNum(value) + '%');
     return [
         { label: 'إجمالي المستحق', text: money(report.totals.dueCents) },
-        { label: 'إجمالي المحصّل نقدًا', text: money(report.totals.paidCents) },
-        { label: 'متوسط التحصيل بنهاية الشهر', text: fmtNum(report.avgEndPct) + '%', tone: 'sky' },
+        { label: 'نسبة التحصيل', text: pctText(report.settledRate), tone: 'sky' },
+        { label: 'متوسط المحصّل بنهاية شهر الاستحقاق', text: pctText(report.avgEndPct), tone: 'sky' },
         { label: 'المتبقي', text: money(report.totals.outstandingCents) }
     ];
 }
@@ -280,18 +307,22 @@ function renderCollectionCurveHtml(report) {
         pct(row.milestones[1].pct),
         pct(row.milestones[2].pct),
         pct(row.milestones[3].pct),
-        pct(row.paidPct),
+        pct(row.settledPct),
         money(row.outstandingCents)
     ]);
     const totalsRow = ['الإجمالي', money(report.totals.dueCents), '—', '—', '—', '—',
-        report.totals.dueCents ? fmtNum(Math.min(100, Math.round((report.totals.paidCents / report.totals.dueCents) * 100))) + '%' : '—',
+        report.settledRate === null ? '—' : fmtNum(report.settledRate) + '%',
         money(report.totals.outstandingCents)];
     const hasChartData = report.rows.length > 0;
     const notes = [
-        '<p>النقاط تقيس النسبة التراكمية من مستحق الشهر المحصّلة حتى كل موعد، من تاريخ التحصيل الفعلي. يوم الاستحقاق ' +
+        '<p>النقاط تقيس النسبة التراكمية من مستحق الشهر المحصّلة حتى كل موعد، من تاريخ التحصيل الفعلي، وبحد أقصى مستحق كل شقة. يوم الاستحقاق ' +
             fmtNum(report.rule.dueDay) + ' وفترة السماح ' + fmtNum(report.rule.graceDays) + ' يوم من إعدادات الاشتراك.</p>',
-        '<p>التحصيل المؤرخ بعد نهاية شهر الاستحقاق يدخل «المحصّل حتى الآن» دون نقاط المنحنى.</p>'
+        '<p>«نسبة التحصيل» = المسدد على مستحق الفترة ÷ المستحق، بنفس قاعدة باقي التقارير. «متوسط المحصّل بنهاية شهر الاستحقاق» يقيس الالتزام بالسداد قبل نهاية الشهر، فأي سداد مؤرخ بعد نهاية الشهر يدخل النسبة ولا يدخل نقاط المنحنى.</p>'
     ];
+    if (report.rows.length && report.settledRate !== null && report.settledRate !== report.avgEndPct) {
+        notes.push('<p>الفرق بين الرقمين ' + fmtNum(Math.abs(report.settledRate - report.avgEndPct)) +
+            ' نقطة، وسببه سداد مسجّل على مستحق الفترة خارج نقاط المنحنى: مؤرخ بعد نهاية شهر الاستحقاق، أو رصيد سابق مسدد، أو بلا تاريخ موثق.</p>');
+    }
     if (report.undatedCount > 0) {
         notes.push('<p>' + fmtNum(report.undatedCount) + ' تحصيل بلا تاريخ موثق دخل الإجمالي فقط ولم يدخل المنحنى.</p>');
     }
@@ -302,7 +333,7 @@ function renderCollectionCurveHtml(report) {
             'الفترة ' + esc(report.fromLabel) + ' — ' + esc(report.toLabel) + ' • ' + fmtNum(report.periodMonths) + ' شهر' + (report.rows.length < report.periodMonths ? ' • ' + fmtNum(report.rows.length) + ' منها فيها مستحقات' : '')
         ]),
         stats,
-        renderSheetBlock('المنحنى التراكمي لكل شهر', ['الشهر', 'المستحق', 'يوم الاستحقاق', 'نهاية السماح', 'منتصف الشهر', 'نهاية الشهر', 'المحصّل حتى الآن', 'المتبقي'], rows, {
+        renderSheetBlock('المنحنى التراكمي لكل شهر', ['الشهر', 'المستحق', 'يوم الاستحقاق', 'نهاية السماح', 'منتصف الشهر', 'نهاية الشهر', 'المسدد', 'المتبقي'], rows, {
             empty: 'لا توجد مستحقات في هذه الفترة.',
             numeric: [1, 2, 3, 4, 5, 6, 7], tableClass: 'statement-table',
             foot: totalsRow
@@ -314,8 +345,9 @@ function renderCollectionCurveHtml(report) {
             hasData: hasChartData,
             empty: 'لا توجد أشهر محسوبة لعرض الرسم.',
             summary: hasChartData ? [
-                { label: 'متوسط التحصيل بنهاية الشهر', text: fmtNum(report.avgEndPct) + '%', tone: 'sky' },
-                { label: 'إجمالي المحصّل نقدًا', cents: report.totals.paidCents }
+                { label: 'متوسط المحصّل بنهاية شهر الاستحقاق', text: fmtNum(report.avgEndPct) + '%', tone: 'sky' },
+                { label: 'نسبة التحصيل', text: report.settledRate === null ? '—' : fmtNum(report.settledRate) + '%', tone: 'sky' },
+                { label: 'المحصّل نقدًا', cents: report.totals.paidCents }
             ] : []
         }),
         renderReportNotes(notes)
@@ -337,7 +369,7 @@ function drawCollectionCurveChart(report) {
     renderBarValues('collectionCurveChart',
         report.averageCurve.map(point => point.label.replace('حتى ', '')),
         report.averageCurve.map(point => point.pct),
-        color, 'متوسط المحصّل %');
+        color, 'متوسط المحصّل حتى الموعد %');
 }
 
 function generateCollectionCurveReport() {
@@ -376,7 +408,7 @@ function printCollectionCurveReport() {
 }
 
 function collectionCurveCsvRows(report) {
-    const rows = [['الشهر', 'المستحق', 'حتى يوم الاستحقاق %', 'حتى نهاية السماح %', 'حتى منتصف الشهر %', 'حتى نهاية الشهر %', 'المحصل حتى الآن %', 'المتبقي']];
+    const rows = [['الشهر', 'المستحق', 'حتى يوم الاستحقاق %', 'حتى نهاية السماح %', 'حتى منتصف الشهر %', 'حتى نهاية الشهر %', 'المسدد %', 'المتبقي']];
     const money = cents => (cents / 100).toFixed(2);
     report.rows.forEach(row => {
         rows.push([
@@ -386,12 +418,12 @@ function collectionCurveCsvRows(report) {
             String(row.milestones[1].pct),
             String(row.milestones[2].pct),
             String(row.milestones[3].pct),
-            String(row.paidPct),
+            String(row.settledPct),
             money(row.outstandingCents)
         ]);
     });
     rows.push(['الإجمالي', money(report.totals.dueCents), '', '', '', '',
-        report.totals.dueCents ? String(Math.min(100, Math.round((report.totals.paidCents / report.totals.dueCents) * 100))) : '',
+        report.settledRate === null ? '' : String(report.settledRate),
         money(report.totals.outstandingCents)]);
     return exportRows(rows);
 }

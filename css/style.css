@@ -450,7 +450,7 @@ header .quick-theme-btn i[class] { color: inherit; }
    overridden by those canonical blocks and have been removed. */
 
 * { box-sizing: border-box; }
-html { min-width: 320px; scroll-behavior: smooth; }
+html { min-width: 180px; scroll-behavior: smooth; }
 body {
     min-height: 100vh;
     overflow-x: hidden;
@@ -723,6 +723,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .report-index-item.is-ready .report-index-state::before { background: var(--state-success); }
 .report-index-item.is-stale .report-index-state { color: var(--state-warning); }
 .report-index-item.is-stale .report-index-state::before { background: var(--state-warning); }
+/* فهرس التقارير على الموبايل: ١٧ كارت بإجمالي ٢٢١٦px كانوا أطول من اللازم — حشو أضيق،
+   أيقونة أصغر، وشيل سطر «افتح التقرير» (الكارت كله زرار، فالسطر تكرار). مفيش بيانات اتشالت:
+   العنوان والشارة والوصف وحالة العرض كلهم زي ما هما. */
+@media (max-width: 430px) {
+    #tab-reports .report-index-item { padding: var(--space-65); gap: var(--space-15) var(--space-55); }
+    #tab-reports .report-index-icon { inline-size: 2rem; block-size: 2rem; font-size: var(--font-90); }
+    #tab-reports .report-index-open { display: none; }
+}
 
 /* Phones: index cards become compact rows (title + one-line hint, status on the side) so the list scrolls far less. */
 @media (max-width: 639.98px) {
@@ -1940,6 +1948,11 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 .auth-field { display:grid; gap:var(--space-45); min-width:0; }
 .auth-field label { color:var(--text-main); font-size:var(--font-74); font-weight:var(--weight-800); }
 .auth-field input { min-height:3.15rem; border-radius:var(--radius-90); }
+/* The password field carries its own reveal control: the eye sits inside the field, never a second row. */
+.auth-password-wrap { position: relative; display: flex; }
+.auth-password-toggle { position: absolute; inset-inline-start: var(--space-40); top: 50%; transform: translateY(-50%); width: var(--space-150); height: var(--space-150); display: flex; align-items: center; justify-content: center; border: 0; background: none; color: var(--text-muted); cursor: pointer; border-radius: var(--radius-75); }
+.auth-password-toggle:hover, .auth-password-toggle:focus-visible { color: var(--text-main); background: var(--bg-input); }
+.auth-password-wrap input { padding-inline-start: calc(var(--space-150) + var(--space-40)); }
 .auth-field input:focus { outline:2px solid color-mix(in srgb,var(--accent-color) 50%,transparent); outline-offset:1px; border-color:var(--accent-color); }
 .auth-submit { width:100%; min-height:3.2rem; margin-top:var(--space-20); border:1px solid color-mix(in srgb,var(--accent-color) 75%,var(--auth-ink-strong)); border-radius:var(--radius-95); background:var(--accent-color); color:var(--auth-ink-on-accent); font-size:var(--font-90); font-weight:var(--weight-900); box-shadow:0 10px 24px color-mix(in srgb,var(--accent-color) 20%,transparent); transition:filter var(--motion-180),transform var(--motion-180); }
 .auth-submit:hover { filter:brightness(1.07); }
@@ -5873,6 +5886,13 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
 .manager-notifications-earlier-toggle { display:flex; width:100%; align-items:center; justify-content:space-between; min-height:2.75rem; padding: var(--space-none) var(--space-30); font-size: var(--font-70); font-weight: var(--weight-800); color: var(--text-muted, #94a3b8); border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); }
 .owner-notifications-btn { position: relative; min-width:2.75rem; min-height:2.75rem; }
 .push-control { display:flex; align-items:center; justify-content:space-between; gap: var(--space-60); padding: var(--space-60) var(--space-30); border-bottom: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); }
+@media screen and (max-width: 260px) {
+    /* كارت «تثبيت التطبيق» عند تكبير المتصفح ١٥٠–٢٠٠٪: النص + زر التثبيت + زر الإخفاء
+       ما بيسعوش في سطر واحد، فزر الإخفاء كان بيطلع بره حرف الشاشة (left −٧px على ٢٤٠).
+       فوق ٢٦٠px الكارت بيسع في سطر واحد زي ما هو، فمفيش لفّ زيادة. */
+    .push-control { flex-wrap: wrap; row-gap: var(--space-40); }
+    .push-control > .min-w-11 { margin-inline-start: auto; }
+}
 .push-control[data-push-state] { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-50) var(--space-60); padding: var(--space-60); border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--indigo-soft); }
 .push-control[data-push-state] p { line-height: var(--leading-160); }
 .push-control-icon { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: var(--radius-pill); }
@@ -5968,6 +5988,15 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     #incomeCardsList .py-2 { padding-block: var(--space-50); }
 }
 /* Entry meta (apartment, month, date, method) wraps cleanly on narrow screens */
+/* Row actions sit behind one «⋯»: every action carries a label, and delete is never beside edit. */
+.income-row-menu { position: relative; }
+.income-row-menu > summary { list-style: none; display: flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; border-radius: var(--radius-lg); color: var(--text-muted); cursor: pointer; }
+.income-row-menu > summary::-webkit-details-marker { display: none; }
+.income-row-menu[open] > summary, .income-row-menu > summary:hover, .income-row-menu > summary:focus-visible { color: var(--text-main); background: var(--bg-input); }
+.income-row-menu-list { position: absolute; inset-inline-end: 0; top: calc(100% + .35rem); z-index: var(--z-dropdown); min-width: 11rem; display: grid; gap: 2px; padding: var(--space-40); border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-card); box-shadow: var(--shadow-dropdown); }
+.income-row-menu-list button { display: flex; align-items: center; gap: var(--space-50); width: 100%; min-height: 2.75rem; padding: var(--space-none) var(--space-50); border-radius: var(--radius-75); font-size: var(--font-70); font-weight: var(--weight-700); color: var(--text-main); text-align: start; }
+.income-row-menu-list button:hover, .income-row-menu-list button:focus-visible { background: var(--bg-input); }
+.income-row-menu-list button.is-danger { margin-top: var(--space-40); border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); border-radius: var(--radius-none) var(--radius-none) var(--radius-75) var(--radius-75); color: var(--state-danger); }
 #incomeCardsList .income-entry-meta { overflow-wrap: anywhere; }
 
 /* ===== Visual cleanup, part 2 (screen only, no logic changes) ===== */
@@ -6057,7 +6086,7 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     body nav[aria-label="التنقل الرئيسي"] .rail-assistant-btn { display: flex; }
 }
 /* Draggable avatar: user-placed position wins over the default corner */
-.assistant-fab.is-dragged { inset-inline-start: auto; right: auto; touch-action: none; }
+.assistant-fab.is-dragged { inset-inline-start: auto; right: auto; }
 .assistant-fab.is-dragging { transition: none; cursor: grabbing; }
 /* Phones and tablets: scrolling down tucks the doorman half behind the screen edge, scrolling up brings him back */
 @media screen and (max-width: 1023.98px) {
@@ -6118,6 +6147,15 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     #tab-reports .sheet-cards td::before { min-height: 3.1em; }
 }
 
+/* سجل التحصيلات على الموبايل: شارة رقم الصف زخرفية (aria-hidden) ورقم الشقة جنبها، فبيبقى
+   فيه رقمين متجاورين بلا تسمية. الشارة بتختفي تحت ٤٣٠px، ورقم الشقة بيبقى وحده وبعنوان واضح. */
+@media (max-width: 430px) {
+    #incomeCardsList .income-entry-index { display: none; }
+    /* شارتي «اشتراك شهري» و«الخزنة الرئيسية» كانوا بينزلوا سطرين على ٣٦٠ (١٠٠px + ١٢١px
+       في ٢٢٣px متاحة): حشو أفقي أضيق بـ٤.٨px لكل شارة بيخليهم سطر واحد، والخط فضل ١٢px
+       (أرضية القراية في المشروع، مفيش تصغير خط). */
+    #incomeCardsList .cash-account-tag { padding: var(--space-8) var(--space-35); }
+}
 /* Expenses list: same compact pattern as collections */
 #expenseResultsSummary .income-stat { display: flex; flex-direction: column; gap: var(--space-20); padding: var(--space-65); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 55%, transparent); }
 #expenseResultsSummary .income-stat-label { color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-700); }
@@ -6257,6 +6295,13 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     /* شريط فلاتر الشقق على ٣٦٠: يلتفّ على سطرين بدل السكرول الأفقي اللي كان بيقصّ
        شريحة «معلّقة» بره حرف الشاشة (left −١١px). */
     .residents-chips { flex-wrap: wrap; overflow-x: visible; row-gap: var(--space-40); padding-bottom: var(--space-none); }
+}
+/* شاشة الشقق على الموبايل: الشريط الثابت كان ١٦٤px (بحث ٤٧ + شرائح الحالة ٩٥) وبيقعد تحت
+   الهيدر ٨٦px، ولوحة الفلاتر بتفتح بصفوف مفتوحة توصل ٣٠٣px. الشرائح بقت أقصر (٣٢px بدل ٣٦)
+   بحشو أضيق فبتاخد سطرين، واللوحة بقت بسكرول داخلي محدود بدل ما تاكل الشاشة. مفيش بيانات اتشالت. */
+@media (max-width: 430px) {
+    .residents-sticky { gap: var(--space-40); padding-block: var(--space-25); }
+    #residentFiltersMore { max-height: 9rem; overflow-y: auto; overscroll-behavior: contain; }
 }
 
 .building-map { display: flex; flex-direction: column; gap: var(--space-65); }
@@ -6413,7 +6458,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .sheet-status--due span { color: var(--state-info); border-color: var(--state-info-line); background: var(--state-info-soft); }
 .sheet-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-40); }
 .sheet-figure { display: flex; flex-direction: column; gap: var(--space-10); padding: var(--space-50); border: 1px solid var(--border-color); border-radius: var(--radius-75); background: color-mix(in srgb, var(--bg-input) 70%, transparent); min-width: 0; }
-.sheet-figure span { color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-700); line-height: var(--leading-135); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet-figure span { color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-700); line-height: var(--leading-135); white-space: normal; overflow-wrap: anywhere; }
 .sheet-figure strong { font-size: var(--font-80); font-weight: var(--weight-800); line-height: var(--leading-135); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sheet-figure strong.is-danger { color: var(--state-danger); }
 .sheet-note-line { color: var(--text-muted); font-size: var(--font-70); }
@@ -7023,12 +7068,19 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 
 .ow-muted { color: var(--text-muted); font-size: var(--ow-fs-label); line-height: var(--leading-160); margin: var(--space-none); }
 .ow-money { color: var(--state-success); font-variant-numeric: tabular-nums; }
+/* الصفر العربي «٠» نقطة صغيرة في مقاس الأرقام الكبيرة؛ بنكبّره شوية عشان يتقري صفر. */
+.fig-zero { font-size: 1.45em; line-height: var(--leading-120); vertical-align: -0.06em; }
 .ow-owed { color: var(--c-due-ink); font-variant-numeric: tabular-nums; }
 .ow-empty { padding: var(--ow-3) var(--space-none); margin: var(--space-none); font-size: var(--ow-fs-body); }
 
 /* ---- page head: the greeting, then where this account sits ---- */
 .ow-head { display: flex; flex-direction: column; gap: var(--ow-1); padding-bottom: var(--ow-2); border-bottom: 1px solid var(--ow-hair); }
 .ow-head-main { display: flex; flex-direction: column; gap: var(--space-35); min-width: 0; }
+/* الشاشات الواسعة: زر الإشعارات ومفتاح الإشعارات وزر التثبيت في الهيدر، ومفيش باندر فوق الكارت. */
+.ow-head-side { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-40); min-width: 0; }
+.ow-head-notifs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-40); }
+.ow-head-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-40); }
+.ow-strip-row:empty { display: none; }
 .ow-greeting { font-size: var(--font-150); font-weight: var(--weight-900); line-height: var(--leading-120); margin: var(--space-none); }
 .ow-where { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ow-1); margin: var(--space-none); font-size: var(--ow-fs-label); font-weight: var(--weight-600); color: var(--text-muted); }
 .ow-where-chip { display: inline-flex; align-items: center; gap: var(--space-35); padding: var(--space-15) var(--space-55); border: 1px solid var(--ow-hair); border-radius: var(--radius-pill); background: var(--ow-wash); font-weight: var(--weight-800); color: var(--text-main); }
@@ -7082,8 +7134,13 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-new { display: inline-flex; align-items: center; gap: var(--space-30); font-size: var(--ow-fs-micro); font-weight: var(--weight-800); color: var(--c-accent-ink); }
 .ow-new::before { content: ""; width: .4rem; height: .4rem; border-radius: var(--radius-circle); background: currentColor; }
 @media (max-width: 1023.98px) {
-    .ow-sheet { position: fixed; inset-inline: 0; bottom: 0; z-index: var(--z-floating); max-height: 78vh; overflow-y: auto; padding: var(--ow-3) var(--ow-3) calc(var(--ow-3) + env(safe-area-inset-bottom, 0px)); background: var(--bg-card); border-radius: var(--ow-r) var(--ow-r) var(--radius-none) var(--radius-none); box-shadow: 0 -18px 50px rgba(0,0,0,.35); animation: ow-rise var(--motion-260) both; }
-    .ow-sheet::before { content: ""; display: block; width: 2.5rem; height: 4px; margin: var(--space-none) auto var(--ow-2); border-radius: var(--radius-16); background: var(--c-line); }
+    /* بوابة المالك على الموبايل: لوحة الإشعارات كانت .ow-sheet مثبتة في أسفل الشاشة
+       (position: fixed، 78vh). الطبقة دي بتاخد اللمس، فالسحب عليها مابيسكرولش الصفحة
+       والضغط على اللي تحتها مايوصلش — البوابة كلها كانت بتتجمد بمجرد فتح الإشعارات.
+       على الشاشات الصغيرة بقت جزء من تدفق الصفحة: تتفتح تحت شريط الإشعارات، الصفحة
+       بتسكرول عادي، والضغط بيوصل لكل حاجة. الديسكتوب لسه دروب-داون (قاعدة 1024 فوق). */
+    .ow-sheet { position: static; inset: auto; max-height: none; overflow: visible; margin-top: var(--ow-2); padding: var(--ow-2) var(--ow-3); background: var(--bg-card); border: 1px solid var(--ow-hair); border-radius: var(--ow-r); box-shadow: var(--ow-shadow); animation: ow-rise var(--motion-260) both; }
+    .ow-sheet::before { content: none; }
     .ow-sheet-close { display: inline-flex; align-items: center; min-height: 2.75rem; padding: var(--space-none) var(--ow-2); font-weight: var(--weight-700); font-size: var(--ow-fs-label); color: var(--text-muted); }
 }
 /* Phones: the strip wraps, so the notifications switch used to end up alone on a
@@ -7207,6 +7264,8 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 /* one line each keeps the three folded cards the same height; the full line is
    in the panel the card opens. */
 .ow-sec-text { align-content: center; }
+.ow-sum-sep { white-space: nowrap; }
+/* الإجمالي وحدة واحدة: الرقم و«ج.م» ما يتفصلوش على سطرين؛ اللف يحصل قبل الجزء ده. */
 .ow-sum-sep::before { content: ""; display: inline-block; width: 1px; height: .85em; margin-inline: .55em; background: currentColor; opacity: var(--opacity-55); vertical-align: -.1em; }
 /* على الموبايل الضيق سطر الملخص كان بيتقص بنقط («إيصال واحد · إجمالي كل إيصا…»). السطر بيلف
    سطرين بدل ما يتقص: العنوان اللي مش بيبان كامل ما بيفيدش المالك. */
@@ -7227,6 +7286,8 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-rcpt > summary::-webkit-details-marker { display: none; }
 .ow-rcpt-main { display: grid; gap: var(--space-20); min-width: 0; }
 .ow-rcpt-main strong { font-size: var(--ow-fs-body); transition: color var(--motion-200); }
+/* نوع الإيصال (اشتراك / تطوير / مختلطة) على سطر التاريخ عشان إيصالين لنفس الشهر يتفرّقوا. */
+.ow-rcpt-kind { font-weight: var(--weight-800); color: var(--text-main); }
 .ow-rcpt-amount { color: var(--c-money-ink); font-size: var(--font-112); font-weight: var(--weight-900); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ow-rcpt-body { display: grid; gap: var(--ow-2); padding: var(--space-none) var(--space-none) var(--ow-3); }
 .ow-facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ow-2); margin: var(--space-none); font-size: var(--ow-fs-label); }
@@ -7261,10 +7322,13 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
    foot of the page under the footer: no card can sit under him at any scroll, and
    the cards keep the full width instead of giving up a lane for him. */
 @media (max-width: 560px) {
+    /* relative, not static: his ::before hit area is absolute, and with no positioned parent it
+       stretched over the whole page, so every touch landed on him and the first finger move
+       turned into a drag (is-dragged: touch-action none) that froze the page scroll. */
     /* Standing in the page flow he is a flex item, so his old floating layer would still
        put him above the fixed header. He drops to the lowest raised layer: under the
        header, the dropdowns and the sheets, and still clickable everywhere else. */
-    body.owner-mode .assistant-fab { position: static; inset: auto; align-self: flex-start; width: 2.75rem; height: 2.75rem; margin-inline-start: var(--space-400); margin-block: var(--space-100) var(--space-none); transform: none; z-index: var(--z-raised); }
+    body.owner-mode .assistant-fab { position: relative; inset: auto; align-self: flex-start; width: 2.75rem; height: 2.75rem; margin-inline-start: var(--space-400); margin-block: var(--space-100) var(--space-none); transform: none; z-index: var(--z-raised); }
     body.owner-mode .assistant-fab.is-compact { transform: scale(.9); }
     body.owner-mode .assistant-fab-avatar { width: 2.75rem; height: 2.75rem; }
     /* The figure no longer floats over the portal, so the space that was kept clear for him goes. */
@@ -7293,6 +7357,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 @media (min-width: 720px) {
     #ownerPortal { --ow-gap: var(--ow-4); }
     .ow-head { flex-direction: row; align-items: flex-end; justify-content: space-between; }
+    .ow-head-main { flex: 1 1 auto; flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: var(--space-60) var(--space-70); }
     .ow-greeting { font-size: clamp(1.8rem, 2.2vw, 1.8rem); }
     .ow-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     /* the sheet leads the page and spans the ledger's full width */
@@ -7328,6 +7393,9 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     #ownerPortal { --ow-gap: var(--ow-4); }
     .ow-head { padding-bottom: var(--ow-1); }
     .ow-strip { padding: var(--ow-1) var(--space-none); }
+    .ow-head-side { flex: 0 0 auto; flex-direction: row; align-items: center; justify-content: flex-end; gap: var(--space-70); flex-wrap: wrap; }
+    .ow-head-notifs { justify-content: flex-end; }
+    .ow-strip { padding: var(--space-none); border-bottom: 0; }
     .ow-greeting { font-size: clamp(2.05rem, 2.2vw, 2.05rem); }
     .ow-layout { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--ow-3); row-gap: var(--ow-3); }
     /* RTL: column 1 is the reading start, so the receipts ledger opens on the right. */
@@ -7388,3 +7456,10 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     #tab-reports .sheet-cards tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #tab-reports .sheet-cards td { white-space: nowrap; }
 }
+
+@media screen and (max-width: 240px) {
+    /* تكبير المتصفح ٢٠٠٪ على ٣٦٠: شريط التنقل بستة عناصر كان أعرض من الشاشة بـ٦px.
+       التسميات بتنزل خطوة واحدة (١١px = ٢٢px على الشاشة عند التكبير)، فمفيش سكرول أفقي. */
+    nav[aria-label="التنقل الرئيسي"] .tab-btn span { font-size: 11px; }
+}
+

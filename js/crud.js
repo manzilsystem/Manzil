@@ -1484,6 +1484,13 @@ function renderSubscriptionRateHistory(resident) {
     const body = /** @type {any} */ (document.getElementById('subscriptionRateHistoryBody'));
     if (!body) return;
     const history = Array.isArray(resident.subscriptionRateHistory) ? resident.subscriptionRateHistory : [];
+    // The table keeps its 680px width only while it has columns of data to show. The empty message
+    // would otherwise sit in the middle of a scrolled-off table and be cut at 390px.
+    const historyTable = body.closest('table');
+    if (historyTable) {
+        historyTable.classList.toggle('min-w-[680px]', history.length > 0);
+        if (historyTable.tHead) historyTable.tHead.hidden = history.length === 0;
+    }
     if (!history.length) {
         body.innerHTML = '<tr><td colspan="5" class="px-3 py-5 text-center text-xs text-slate-500">لا يوجد سجل تاريخي بعد.</td></tr>';
         return;
@@ -1791,6 +1798,7 @@ async function handleResidentSubmit(e) {
     const assistantRequestId = crudBeginAssistantOperationCommit('resident');
     if (assistantRequestId === false) return;
     let targetResidentId;
+    let ownerChangeRequested = false;
     if (editingResidentId) {
         const r = state.residents.find(x => x.id === editingResidentId);
         if (r) {
@@ -1807,7 +1815,14 @@ async function handleResidentSubmit(e) {
                 toast(priorBalanceRateConflictMessage(rateConflict), 'error');
                 return;
             }
+            const previousOwnerPhone = String(r.phone || '').trim();
+            const previousOwnerUserId = r.userId || null;
             Object.assign(r, { name, apartmentNumber, floor, phone, notes, billingStartMonth, ...tenantDetails });
+            if (previousOwnerUserId && previousOwnerPhone && previousOwnerPhone !== String(phone || '').trim()) {
+                // Same apartment, different number: the old account must not be reused, or the
+                // new person inherits the previous owner's notifications and push subscriptions.
+                ownerChangeRequested = confirm('الشقة دي كانت مربوطة بحساب مالك بالرقم القديم. لو المالك اتغيّر، هنفصل الحساب القديم عن الشقة وننشئ حساب لصاحب الرقم الجديد. نغيّر المالك؟');
+            }
             if (nextBillingStart !== previousBillingStart) {
                 const backfilled = ensureSubscriptionRateFromBillingStart(r);
                 let details = `${name} - شقة ${apartmentNumber}: ${billingStartMonth ? monthKeyToLabel(billingStartMonth) : 'من تاريخ الإضافة'}`;
@@ -1854,7 +1869,7 @@ async function handleResidentSubmit(e) {
     closeModal('residentModal'); renderAll();
     toast(editingResidentId ? 'تم التعديل' : 'تمت الإضافة', 'success');
     phoneSaveWarnings.forEach(message => toast(message, 'info'));
-    if (shouldProvisionOwner && targetResidentId) await provisionOwnerAccess(targetResidentId);
+    if (shouldProvisionOwner && targetResidentId) await provisionOwnerAccess(targetResidentId, { changeOwner: ownerChangeRequested });
 }
 
 async function getOwnerProvisioningErrorCode(error, data) {
@@ -1869,7 +1884,7 @@ async function getOwnerProvisioningErrorCode(error, data) {
     }
 }
 
-async function provisionOwnerAccess(residentId) {
+async function provisionOwnerAccess(residentId, options = {}) {
     if (!requireManager()) return;
     if (typeof requireOnlineForWrite === 'function' && !requireOnlineForWrite()) return;
     const messages = {
@@ -1890,11 +1905,17 @@ async function provisionOwnerAccess(residentId) {
         profile_save_failed: 'تعذر حفظ ملف حساب المالك في Supabase. لم يُعرض أي كود.',
         membership_save_failed: 'تعذر ربط حساب المالك بالمبنى. لم يُعرض أي كود.',
         resident_link_failed: 'تعذر ربط الحساب بالشقة. لم يُعرض أي كود.',
-        auth_update_failed: 'تعذر تحديث بيانات دخول المالك. راجع المدير قبل إعادة المحاولة.'
+        auth_update_failed: 'تعذر تحديث بيانات دخول المالك. راجع المدير قبل إعادة المحاولة.',
+        previous_owner_release_failed: 'تعذر فصل حساب المالك السابق عن الشقة، فلم يتم تغيير المالك. أعد المحاولة أو راجع الإعدادات.',
+        account_release_failed: 'اتحذفت الشقة، لكن حساب المالك المرتبط بيها لم يُحذف. راجع الإعدادات لحذفه.',
+        account_still_linked: 'حساب المالك ده لسه مرتبط بشقة تانية، فمش هيتحذف. احذف الشقق الباقية الأول.',
+        account_not_owner_login: 'الحساب ده مش حساب مالك شقة، فمش هيتحذف من هنا.'
     };
     let data;
     try {
-        const result = await supabaseClient.functions.invoke('manage-owner-access', { body: { resident_id: residentId } });
+        const body = { resident_id: residentId };
+        if (options && options.changeOwner) body.action = 'change_owner';
+        const result = await supabaseClient.functions.invoke('manage-owner-access', { body });
         data = result.data;
         if (result.error || !data?.temporary_pin) {
             const errorCode = await getOwnerProvisioningErrorCode(result.error, data);
@@ -2047,6 +2068,28 @@ async function deleteResident(id, requestId = null) {
     }
     if (assistantRequestId) completeAssistantOperation(assistantRequestId);
     toast('تم حذف الشقة بنجاح', 'success');
+    if (r.userId) await releaseOwnerAccountAfterApartmentDeletion(r.userId);
+}
+
+/* حذف الشقة مش بيمسح حساب المالك، فالحساب يفضل موجود والرقم يفضل محجوز.
+   بنطلب من الوظيفة تمسحه، وهي بترفض لو الحساب لسه مرتبط بشقة تانية. */
+async function releaseOwnerAccountAfterApartmentDeletion(userId) {
+    if (!userId) return;
+    try {
+        const result = await supabaseClient.functions.invoke('manage-owner-access', {
+            body: { action: 'release_owner_account', user_id: String(userId) }
+        });
+        if (result.error) {
+            const errorCode = await getOwnerProvisioningErrorCode(result.error, result.data);
+            console.error('Owner account release failed:', errorCode || result.error?.message || 'unknown error');
+            if (errorCode !== 'account_still_linked') {
+                toast('اتحذفت الشقة، لكن حساب المالك المرتبط بيها لم يُحذف تلقائيًا. تقدر تحذفه من الإعدادات.', 'info');
+            }
+        }
+    } catch (error) {
+        console.error('Owner account release failed:', error);
+        toast('اتحذفت الشقة، لكن حساب المالك المرتبط بيها لم يُحذف تلقائيًا. تقدر تحذفه من الإعدادات.', 'info');
+    }
 }
 
 function quickPayResident(residentId) {
@@ -3567,10 +3610,11 @@ async function deleteIncome(id, requestId = null) {
     if (!payment) { toast('تعذر العثور على التحصيل. حدّث السجل ثم أعد المحاولة.', 'error'); return; }
     const assistantRequestId = requestId ? crudBeginAssistantDelete('income_delete', requestId) : null;
     if (requestId && assistantRequestId !== requestId) return;
-    if (!requestId && !confirmRecordDeletion('هذا التحصيل')) return;
+    const deleteReason = requestId ? '' : promptRecordDeletionReason('هذا التحصيل');
+    if (!requestId && !deleteReason) return;
     const previousState = cloneStateSnapshot();
     state.income = state.income.filter(i => i.id !== id);
-    const details = `${payment.id} · ${fmtNumRaw(payment.amount)} · ${payment.month || ''}`;
+    const details = `${payment.id} · ${fmtNumRaw(payment.amount)} · ${payment.month || ''}${deleteReason ? ' · السبب: ' + deleteReason : ''}`;
     logAction('حذف تحصيل', assistantRequestId ? crudAssistantAuditDetails(details) : details);
     if (!await saveWithRollback(previousState, assistantRequestId)) {
         if (assistantRequestId) markAssistantOperationSaveUncertain(assistantRequestId);
@@ -3795,10 +3839,11 @@ async function deleteExpense(id, requestId = null) {
     if (!expense) { toast('تعذر العثور على المصروف. حدّث السجل ثم أعد المحاولة.', 'error'); return; }
     const assistantRequestId = requestId ? crudBeginAssistantDelete('expense_delete', requestId) : null;
     if (requestId && assistantRequestId !== requestId) return;
-    if (!requestId && !confirmRecordDeletion('هذا المصروف')) return;
+    const deleteReason = requestId ? '' : promptRecordDeletionReason('هذا المصروف');
+    if (!requestId && !deleteReason) return;
     const previousState = cloneStateSnapshot();
     state.expenses = state.expenses.filter(e => e.id !== id);
-    const details = `${expense.title} · ${fmtNumRaw(expense.amount)} · ${expense.month || ''}`;
+    const details = `${expense.title} · ${fmtNumRaw(expense.amount)} · ${expense.month || ''}${deleteReason ? ' · السبب: ' + deleteReason : ''}`;
     logAction('حذف مصروف', assistantRequestId ? crudAssistantAuditDetails(details) : details);
     if (!await saveWithRollback(previousState, assistantRequestId)) {
         if (assistantRequestId) markAssistantOperationSaveUncertain(assistantRequestId);

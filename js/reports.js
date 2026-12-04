@@ -87,7 +87,7 @@ const REPORT_BASIS = Object.freeze({
     expenses: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
     expenseVariance: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
     paymentMethods: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
-    monthlyClose: { kind: 'cash-date', note: 'يحسب بتاريخ الدفع والصرف الفعلي بتوقيت القاهرة، مش بشهر الاستحقاق، فممكن يختلف عن تقرير الخزنة الرئيسي لنفس الشهر' },
+    monthlyClose: { kind: 'cash-date', note: 'يحسب بتاريخ الدفع والصرف الفعلي بتوقيت القاهرة، مش بشهر الاستحقاق — نفس أساس حركة الصناديق في شاشة الخزنة' },
     annualSummary: { kind: 'non-cash', reason: 'dues against subscriptions paid (includes carried prior balance), not total cash', note: 'تقرير مستحقات: يقيس المسدّد من الاشتراكات (والرصيد السابق المحتسب في سطر منفصل) مقابل المستحق، ولا يحسب باقي المدفوعات. صافي الخزنة الحقيقي في «تقرير الخزنة الرئيسي»' },
     cashForecast: { kind: 'non-cash', reason: 'projection of the main cashbox from averages, not a recorded total', note: 'توقّع للخزنة الرئيسية فقط، مبني على متوسط تحصيل الاشتراكات ومصروفات الخزنة الرئيسية، مش أرقام فعلية' },
     collectionCurve: { kind: 'non-cash', reason: 'speed of paying subscription dues, not totals', note: 'يقيس سرعة سداد الاشتراكات المستحقة، مش إجمالي الخزنة' },
@@ -296,7 +296,7 @@ function populateReportResidentFilters() {
     const options = residents
         .slice()
         .sort((a, b) => String(a.apartmentNumber || '').localeCompare(String(b.apartmentNumber || ''), 'ar', { numeric: true }))
-        .map(resident => `<option value="${esc(resident.id)}">شقة ${esc(resident.apartmentNumber)} · ${esc(resident.name)}</option>`)
+        .map(resident => `<option value="${esc(resident.id)}">شقة ${esc(toArabicDigits(resident.apartmentNumber))} · ${esc(resident.name)}</option>`)
         .join('');
     REPORT_RESIDENT_FILTER_IDS.forEach(id => {
         const select = /** @type {HTMLSelectElement | null} */ (document.getElementById(id));
@@ -1087,6 +1087,12 @@ function renderSheetTable(headers, rows, options = {}) {
         '</tr></thead><tbody>' + body + '</tbody>' + footHtml + '</table></div>';
 }
 
+// A document says when it was printed, not when the cached model behind it was built: the report model
+// lives in a cache whose validator always says fresh, so its timestamp can be hours old on a printed sheet.
+function reportPrintedAtLabel() {
+    return formatDate(new Date().toISOString());
+}
+
 function renderSheetBlock(title, headers, rows, options = {}) {
     const label = esc(title);
     const collapsed = Boolean(options.collapsed);
@@ -1599,7 +1605,7 @@ async function generateLandlordReport() {
                 : 'المستحق محسوب بقيمة الاشتراك السارية في شهر التقرير، ونسبة التحصيل تعتمد على تحصيلات الاشتراك فقط.';
     document.getElementById('landlordReportPreview').innerHTML = `
         <div class="report-preview-flow report-flow-clear">
-            ${renderReportHeader('تقرير الملاك · ' + (state.buildingName || 'العمارة'), [
+            ${renderReportHeader('الملخص المالي الشهري · ' + (state.buildingName || 'العمارة'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('landlord') : ''),
                 'تقرير ' + esc(displayMonth(m)) +
                     (purposeFilter ? ' • الغرض: ' + esc(filterLabel) : '') +
@@ -2627,7 +2633,7 @@ function renderPeriodReportHtml(report) {
                     (report.purposeFilter ? ' • الغرض: ' + esc(report.purposeLabel) : '') +
                     (report.cashAccountFilter ? ' • الصندوق: ' + esc(report.cashAccountLabel) : '') +
                     (report.residentFilter ? ' • الشقة: ' + esc(report.residentLabel) : ''),
-                'تم الإنشاء ' + esc(formatDate(report.generatedAt)),
+                'تم الإنشاء ' + esc(reportPrintedAtLabel()),
                 report.dataSource === 'database' ? 'مصدر الحساب: قاعدة البيانات بعد التحقق من صلاحية مدير المبنى' : ''
             ])}
             ${statsHtml}
@@ -3153,7 +3159,7 @@ function renderExpensesReportHtml(report) {
                 'تقرير المصروفات ' + esc(displayMonth(report.rangeLabel)) +
                     (report.cashAccountFilter ? ' • الصندوق: ' + esc(report.cashAccountLabel) : '') +
                     (report.categoryFilter ? ' • التصنيف: ' + esc(report.categoryLabel) : ''),
-                'تم الإنشاء ' + esc(formatDate(report.generatedAt))
+                'تم الإنشاء ' + esc(reportPrintedAtLabel())
             ])}
             ${renderReportStatTiles([
                 { label: 'إجمالي المصروف', cents: totals.expenseCents, tone: 'rose' },
@@ -3540,7 +3546,7 @@ function renderAdjustmentsReportHtml(report) {
                 'تقرير الإعفاءات والتخفيضات ' + esc(displayMonth(report.rangeLabel)) +
                     (report.residentFilter ? ' • الشقة: ' + esc(report.residentLabel) : '') +
                     (report.kindFilter ? ' • النوع: ' + esc(report.kindLabel) : ''),
-                'تم الإنشاء ' + esc(formatDate(report.generatedAt))
+                'تم الإنشاء ' + esc(reportPrintedAtLabel())
             ])}
             ${renderReportStatTiles([
                 { label: 'إجمالي الإعفاءات والتخفيضات', cents: totals.amountCents, tone: 'amber' },
@@ -3780,7 +3786,10 @@ function exportArrearsExcel() {
 }
 
 /** ورقة المتأخرات: نفس أرقام المعاينة بترويسة وجداول ورقية، بأرقام لاتينية على الورق. */
-function renderArrearsPdfHtml(report) { return withRawDigits(() => renderArrearsPdfHtmlBody(report)); }
+// ورقة المتأخرات عربي-هندي زي الشاشة: الأرقام عربية-هندية والفاصل بيتحوّل لـ«,» على الورق
+// (normalizeReportPaperSeparators). كانت متغلفة بـwithRawDigits (لاتيني) وكانت بتطلع ليبل عربي
+// جنب مبالغ لاتينية، وده اللي كسر عقد «ورقة بأرقام لاتينية» القديم — العقد اتحدّث مع القاعدة.
+function renderArrearsPdfHtml(report) { return renderArrearsPdfHtmlBody(report); }
 function renderArrearsPdfHtmlBody(report) {
     const filters = getArrearsReportFilters();
     // «ج.م» مربوطة بالرقم بـnbsp عشان ما تنزلش سطر لوحدها في خلية ضيقة على الورق.
@@ -3804,7 +3813,7 @@ function renderArrearsPdfHtmlBody(report) {
     const summaryRows = report.residents.map(item => [
         '<tr>',
         statementPdfCell(esc('شقة ' + toLatinDigits(String(item.resident.apartmentNumber || '—')) + ' · ' + item.resident.name)),
-        statementPdfCell(esc(item.bucket)),
+        statementPdfCell(esc(typeof arrearsBucketLabelDisplay === 'function' ? arrearsBucketLabelDisplay(item.bucket) : toArabicDigits(item.bucket))),
         statementPdfCell(esc(monthsText(item.count)) + (item.daysOverdue ? ' · ' + esc(duration(item.daysOverdue)) : '')),
         statementPdfCell(money(item.totalDebt), 'color:#be123c;font-weight:700'),
         '</tr>'
@@ -3821,7 +3830,7 @@ function renderArrearsPdfHtmlBody(report) {
         { label: 'إجمالي المتأخرات', text: money(report.totalDebt), tone: 'rose' },
         { label: 'شقق متأخرة', text: fmtNum(report.overdueResidents) },
         { label: 'أشهر غير مسددة', text: fmtNum(report.overdueMonths) },
-        { label: 'شقق متأخرة 4 أشهر أو أكتر', text: fmtNum(report.buckets['4 أشهر فأكثر']) }
+        { label: 'شقق متأخرة ٤ أشهر أو أكتر', text: fmtNum(report.buckets['4 أشهر فأكثر']) }
     ];
     const generatedAtLabel = reportPdfDate(new Date().toISOString());
     return [
@@ -4324,7 +4333,7 @@ function renderResidentStatementHtml(statement) {
                     (resident.floor ? ' · الدور ' + esc(resident.floor) : ''),
                 'الفترة: ' + esc(displayMonth(statement.rangeLabel)) +
                     (statement.purposeFilter ? ' · الغرض: ' + esc(statement.purposeLabel) : ''),
-                'تم الإنشاء ' + esc(formatDate(statement.generatedAt))
+                'تم الإنشاء ' + esc(reportPrintedAtLabel())
             ])}
             ${statsHtml}
             ${monthsBlock}

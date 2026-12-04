@@ -604,6 +604,19 @@ function confirmRecordDeletion(label) {
     return confirm(`سيتم حذف ${label} نهائيًا من السجلات والتقارير، ولا يمكن التراجع عن هذا الإجراء. متابعة؟`);
 }
 
+/* حذف تحصيل أو مصروف بيغيّر الخزنة والتقارير، فبنسأل عن سبب مكتوب ونسجّله في سجل التدقيق
+   مع تفاصيل السجل. الإلغاء أو سبب فاضي = مفيش حذف. */
+function promptRecordDeletionReason(label) {
+    const reason = prompt(`سبب حذف ${label} (إلزامي، هيتسجل في سجل التدقيق):`);
+    if (reason === null) return null;
+    const trimmed = String(reason).trim();
+    if (trimmed.length < 3) {
+        toast('لازم تكتب سبب الحذف (٣ حروف على الأقل).', 'error');
+        return null;
+    }
+    return trimmed;
+}
+
 function formatDate(iso) { if (!iso) return ''; try { const d = new Date(iso); const tz = (typeof APP_TIME_ZONE === 'string' && APP_TIME_ZONE) ? APP_TIME_ZONE : 'Africa/Cairo'; return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('ar-EG',{timeZone: tz, year:'numeric',month:'short',day:'numeric'}); } catch(e){ return ''; } }
 /* Current time for every month, arrears and due-date calculation. The device clock is not trusted:
    the date is read in Africa/Cairo whatever the device timezone is, and when the device clock is
@@ -1746,6 +1759,11 @@ function getArrearsBucket(monthCount) {
     return '4 أشهر فأكثر';
 }
 
+/** نفس تصنيف التأخر لكن بصيغة القراءة على الشاشة والورق؛ مفاتيح التصنيف نفسها تفضل لاتينية للتصدير. */
+function arrearsBucketLabelDisplay(bucket) {
+    return toArabicDigits(String(bucket || ''));
+}
+
 function buildArrearsReport(filters = {}, now = appNow()) {
     const residentId = String(filters.residentId || '');
     const fromKey = filters.fromMonth ? `${filters.fromMonth}-01` : '';
@@ -1934,13 +1952,26 @@ function getResidentCollectionSummary(resident) {
 async function setTheme(theme) {
     if (currentUserRole !== 'manager') { toast('تغيير الإعدادات متاح للمدير فقط','error'); return; }
     const next = normalizeThemeName(theme) || 'dark';
-    const previousState = cloneStateSnapshot();
+    const previous = normalizeThemeName(state.currentTheme) || 'dark';
+    if (next === previous) return;
     state.currentTheme = next;
     applyThemeToDocument(next);
     updateThemeSelection();
-    if (!await saveWithRollback(previousState)) {
-        applyThemeToDocument(state.currentTheme);
+    // الثيم تفضيل عرض: بيتحفظ بـRPC صغير بيلمس buildings.current_theme بس. الحفظ الكامل
+    // كان بيربطه بنسخة البيانات، فأي جهاز بنسخة قديمة كان بياخد «البيانات اتغيّرت من جهاز تاني».
+    try {
+        if (typeof supabaseClient === 'undefined' || !activeBuildingId) throw new Error('no building');
+        const { error } = await supabaseClient.rpc('set_building_theme', {
+            p_building_id: activeBuildingId,
+            p_theme: next
+        });
+        if (error) throw error;
+    } catch (error) {
+        state.currentTheme = previous;
+        applyThemeToDocument(previous);
         updateThemeSelection();
+        toast('تعذر حفظ المظهر. حاول مرة أخرى.', 'error');
+        console.error('Theme save error:', error);
     }
 }
 

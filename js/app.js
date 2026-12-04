@@ -22,6 +22,49 @@ function switchTab(tab) {
 }
 
 const modalReturnFocus = new Map();
+// The order the modals were actually opened in. DOM order is not stacking order: «ملف الشقة»
+// sits earlier in the markup than «شيت الشقة» that opens it, so Escape and focus must follow
+// what the user sees on top rather than the last dialog in the document.
+const modalOpenOrder = [];
+
+// ONE owner for page scroll locks. Nothing else may add or remove body.modal-open, or set
+// overflow / position / touch-action on html or body. The state is derived from what is on the
+// screen (the open dialogs), never toggled by a pair of add/remove calls that one failed path
+// can leave unbalanced. It runs after every modal change, on every DOM class change that could
+// matter, when the app comes back to the foreground, and after every touch, so a lock that
+// somehow stays behind is released by the next touch instead of freezing the page.
+const STRAY_LOCK_PROPS = ['overflow', 'overflow-x', 'overflow-y', 'position', 'touch-action', 'overscroll-behavior', 'top', 'padding-right', 'width', 'height'];
+function syncScrollLocks() {
+    if (typeof document === 'undefined' || !document.body) return;
+    const anyOpen = getOpenModals().length > 0;
+    if (document.body.classList.contains('modal-open') !== anyOpen) document.body.classList.toggle('modal-open', anyOpen);
+    for (const root of [document.documentElement, document.body]) {
+        if (!root.style || !root.getAttribute('style')) continue;
+        for (const prop of STRAY_LOCK_PROPS) if (root.style.getPropertyValue(prop)) root.style.removeProperty(prop);
+    }
+}
+let scrollLockSyncQueued = false;
+function queueScrollLockSync() {
+    if (scrollLockSyncQueued) return;
+    scrollLockSyncQueued = true;
+    requestAnimationFrame(() => { scrollLockSyncQueued = false; syncScrollLocks(); });
+}
+if (typeof document !== 'undefined' && typeof MutationObserver === 'function' && document.body) {
+    // Only the lock-bearing nodes are watched: the body's own class and the dialogs. Watching the
+    // whole subtree queued a frame on every class change the app makes, which slowed rendering.
+    const observer = new MutationObserver(queueScrollLockSync);
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    const watchDialogs = () => document.querySelectorAll('[role="dialog"], [role="alertdialog"]').forEach(dialog => {
+        if (dialog.hasAttribute('data-scroll-lock-watched')) return;
+        dialog.setAttribute('data-scroll-lock-watched', '1');
+        observer.observe(dialog, { attributes: true, attributeFilter: ['class', 'hidden', 'aria-hidden'] });
+    });
+    watchDialogs();
+    document.addEventListener('DOMContentLoaded', watchDialogs);
+    document.addEventListener('touchend', queueScrollLockSync, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', queueScrollLockSync);
+    window.addEventListener('pageshow', queueScrollLockSync);
+}
 
 function getOpenModals() {
     return Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"]'))
@@ -33,7 +76,13 @@ function getTopmostOpenModal() {
     // A blocking alert (e.g. the save-conflict dialog) always wins over forms,
     // whatever their DOM order is.
     const alerts = openModals.filter(modal => modal.getAttribute('role') === 'alertdialog');
-    const pool = alerts.length ? alerts : openModals;
+    const candidates = alerts.length ? alerts : openModals;
+    // Modals opened through setModalVisibility are ordered by the moment they opened; any
+    // dialog shown by other means keeps its DOM position at the end of the list.
+    const pool = candidates
+        .filter(modal => modalOpenOrder.includes(modal.id))
+        .sort((a, b) => modalOpenOrder.indexOf(a.id) - modalOpenOrder.indexOf(b.id))
+        .concat(candidates.filter(modal => !modalOpenOrder.includes(modal.id)));
     return pool[pool.length - 1] || null;
 }
 
@@ -63,13 +112,16 @@ function setModalVisibility(modal, visible) {
     if (visible) {
         const wasHidden = modal.classList.contains('hidden');
         if (wasHidden) modalReturnFocus.set(id, document.activeElement);
+        const openIndex = modalOpenOrder.indexOf(id);
+        if (openIndex >= 0) modalOpenOrder.splice(openIndex, 1);
+        modalOpenOrder.push(id);
         modal.classList.remove('hidden');
         modal.classList.add('flex');
         modal.removeAttribute('inert');
         modal.setAttribute('aria-hidden', 'false');
         if (modal.getAttribute('role') !== 'alertdialog') modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
-        document.body.classList.add('modal-open');
+        syncScrollLocks();
         requestAnimationFrame(() => {
             if (!modal.classList.contains('hidden') && getTopmostOpenModal() === modal) focusModal(modal);
         });
@@ -79,11 +131,13 @@ function setModalVisibility(modal, visible) {
     modal.classList.remove('flex');
     modal.setAttribute('aria-hidden', 'true');
     modal.setAttribute('inert', '');
+    const closeIndex = modalOpenOrder.indexOf(id);
+    if (closeIndex >= 0) modalOpenOrder.splice(closeIndex, 1);
     const returnFocus = modalReturnFocus.get(id);
     modalReturnFocus.delete(id);
     const topmostModal = getTopmostOpenModal();
+    syncScrollLocks();
     if (!topmostModal) {
-        document.body.classList.remove('modal-open');
         if (returnFocus?.isConnected && typeof returnFocus.focus === 'function') returnFocus.focus();
     } else if (returnFocus?.isConnected && topmostModal.contains(returnFocus)) {
         returnFocus.focus();
@@ -278,6 +332,8 @@ const DELEGATED_ACTIONS = new Set([
     'exportJSON',
     'exportLandlordReportPdf',
     'exportMonthlyClosePdf',
+    'exportMonthlyCloseExcel',
+    'exportCashboxExcel',
     'exportOwnerStatementsCsv',
     'exportOwnerStatementsExcel',
     'exportOwnerStatementsPdf',
@@ -453,6 +509,7 @@ const DELEGATED_ACTIONS = new Set([
     'setIncomeNoteSuggestion',
     'setResidentStatusFilter',
     'setLoginMode',
+    'toggleAuthPasswordVisibility',
     'setPrintPaper',
     'setTheme',
     'shareNoticeToWhatsApp',

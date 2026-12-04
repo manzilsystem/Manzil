@@ -185,9 +185,9 @@ test('apartment selects sit in both report toolbars and are populated centrally'
     const { api, elements } = loadReports();
     api.populateReportResidentFilters();
     assert.match(elements.landlordReportResident.innerHTML, /<option value="">كل الشقق<\/option>/);
-    assert.match(elements.periodReportResident.innerHTML, /<option value="r1">شقة 3 · أحمد<\/option>/);
+    assert.match(elements.periodReportResident.innerHTML, /<option value="r1">شقة ٣ · أحمد<\/option>/);
     const landlordOptions = elements.landlordReportResident.innerHTML;
-    assert.ok(landlordOptions.indexOf('شقة 3 · أحمد') < landlordOptions.indexOf('شقة 10 · سعيد'));
+    assert.ok(landlordOptions.indexOf('شقة ٣ · أحمد') < landlordOptions.indexOf('شقة ١٠ · سعيد'));
 });
 
 test('apartment values normalize and expose a label and filename slug', () => {

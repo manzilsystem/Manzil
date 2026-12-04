@@ -94,7 +94,7 @@ function renderAuditLog(options) {
 function renderAll() {
     document.getElementById('headerBuildingTitle').textContent = state.buildingName || 'Manzil';
     document.getElementById('printBuildingTitle').textContent = `كشف حساب مالي - ${state.buildingName || 'Manzil'}`;
-    document.getElementById('printBuildingMeta').textContent = `${resolveManagerName()} • ${getCurrentMonth()}`;
+    document.getElementById('printBuildingMeta').textContent = `${resolveManagerName()} • ${displayMonth(getCurrentMonth())}`;
     renderDashboard(); renderIncomeTable(); renderExpenseTable(); renderResidentsGrid();
     renderNotices(); renderAuditLog(); renderArrearsReport(); populateSelects();
     invalidateLandlordReportIfStale();
@@ -238,6 +238,9 @@ function setArrearsPrintEnabled(enabled) {
     // زرار الـPDF بيقفل مع الطباعة: مفيش ورقة من غير متأخرات.
     const pdfButton = /** @type {HTMLButtonElement | null} */ (document.getElementById('arrearsPdfBtn'));
     if (pdfButton) pdfButton.disabled = !enabled;
+    // «مراسلة المتأخرين» بيقفل معاهم: مفيش حد يتبعتله رسالة وهو مش متأخر.
+    const remindersButton = /** @type {HTMLButtonElement | null} */ (document.getElementById('arrearsRemindersBtn'));
+    if (remindersButton) remindersButton.disabled = !enabled;
     const hint = document.getElementById('arrearsPrintHint');
     if (hint) hint.hidden = Boolean(enabled);
 }
@@ -272,7 +275,7 @@ function renderArrearsReportHtml(report, filters) {
     const duration = days => days ? esc(formatOverdueDuration(days)) : '—';
     const summaryRows = report.residents.map(item => [
         '<span class="cell-main">' + 'شقة ' + esc(toArabicDigits(item.resident.apartmentNumber || '—')) + '</span><small class="cell-sub">' + esc(item.resident.name) + '</small>',
-        esc(item.bucket),
+        esc(typeof arrearsBucketLabelDisplay === 'function' ? arrearsBucketLabelDisplay(item.bucket) : toArabicDigits(item.bucket)),
         '<span class="cell-main">' + arabicCount(item.count, ARREARS_MONTH_FORMS) + '</span>' +
             '<small class="cell-sub">' + (item.daysOverdue ? 'من ' + esc(formatOverdueDuration(item.daysOverdue)) : '') + '</small>',
         money(item.totalDebt)
@@ -426,8 +429,16 @@ function renderDashboard() {
     const lifetimeIncome = state.income.reduce((s,i) => s + (parseFloat(i.amount)||0), 0);
     const lifetimeExpense = state.expenses.reduce((s,e) => s + (parseFloat(e.amount)||0), 0);
     const net = (state.startingBalance||0) + lifetimeIncome - lifetimeExpense;
-    document.getElementById('totalIncomeDisplay').textContent = fmtNum(lifetimeIncome)+' ج.م';
-    document.getElementById('totalExpenseDisplay').textContent = fmtNum(lifetimeExpense)+' ج.م';
+    // الصفر العربي «٠» بيطلع نقطة صغيرة في مقاس الأرقام الكبيرة؛ بنلفّه في span أوضح.
+    // النص العادي بيتكتب زي الأول، والـspan بيجي فوقه في حالة الصفر بس.
+    const setFigure = (el, value, suffix = ' ج.م') => {
+        if (!el) return;
+        const text = fmtNum(value);
+        el.textContent = text + suffix;
+        if (text === '٠') el.innerHTML = `<span class="fig-zero">٠</span>${suffix}`;
+    };
+    setFigure(document.getElementById('totalIncomeDisplay'), lifetimeIncome);
+    setFigure(document.getElementById('totalExpenseDisplay'), lifetimeExpense);
     // سطر تفصيل تحت رقم التحصيلات: الرقم نفسه لا يتغير، فقط يوضح منه اشتراكات وتطوير.
     const developmentIncome = state.income.reduce((s,i) => s + (normalizeIncomePurpose(i.purposeCode) === 'development' ? (parseFloat(i.amount)||0) : 0), 0);
     const subscriptionIncome = state.income.reduce((s,i) => s + (isSubscriptionIncome(i) ? (parseFloat(i.amount)||0) : 0), 0);
@@ -442,9 +453,23 @@ function renderDashboard() {
     if (expenseLabel) expenseLabel.textContent = 'إجمالي المصروفات المسجلة منذ بدء التسجيل';
     const breakdownPeriodLabel = document.getElementById('expenseBreakdownPeriodLabel');
     if (breakdownPeriodLabel) breakdownPeriodLabel.textContent = periodLabel;
+    // كارت الخزنة يعرض رصيد الخزنة الرئيسية فقط (مطابق لتقرير الخزنة والإقفال)،
+    // مع سطر ثانٍ لباقي الصناديق حتى لا يبدو مجموعها نقدًا متاحًا للصرف.
+    const balances = state.cashAccountBalances;
+    const mainBalance = balances && Number.isFinite(Number(balances.main)) ? Number(balances.main) : net;
     const netEl = document.getElementById('netBalanceDisplay');
-    netEl.textContent = fmtNum(net)+' ج.م';
-    netEl.className = `text-2xl sm:text-3xl font-black mt-0.5 ${net >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+    setFigure(netEl, mainBalance);
+    netEl.className = `text-2xl sm:text-3xl font-black mt-0.5 ${mainBalance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+    const otherFundsEl = document.getElementById('otherFundsLabel');
+    if (otherFundsEl) {
+        const devBalance = balances && Number.isFinite(Number(balances.development)) ? Number(balances.development) : 0;
+        const emgBalance = balances && Number.isFinite(Number(balances.emergency)) ? Number(balances.emergency) : 0;
+        const parts = [];
+        if (devBalance > 0) parts.push(`التطوير: ${fmtNum(devBalance)} ج.م`);
+        if (emgBalance > 0) parts.push(`الطوارئ: ${fmtNum(emgBalance)} ج.م`);
+        otherFundsEl.textContent = parts.length ? `صناديق أخرى — ${parts.join(' · ')}` : '';
+        otherFundsEl.classList[parts.length ? 'remove' : 'add']('hidden');
+    }
     const currentMonth = getCurrentMonth();
     const currentMonthDue = state.residents.reduce((sum, resident) => sum + (typeof getMonthlyDueAmountForMonth === 'function'
         ? getMonthlyDueAmountForMonth(resident, currentMonth) : getSubscriptionAmountForMonth(resident, currentMonth)), 0);
@@ -465,7 +490,7 @@ function renderDashboard() {
     const rateBar = document.getElementById('collectionRateBar');
     const progress = rateBar?.parentElement;
     if (rateEl) rateEl.textContent = `${fmtNum(collectionRate)}%`;
-    if (paidEl) paidEl.textContent = `${fmtNum(currentMonthPaid)} ج.م`;
+    setFigure(paidEl, currentMonthPaid);
     if (partialEl) partialEl.textContent = fmtNum(partialPayments);
     if (monthLabel) monthLabel.textContent = displayMonth(currentMonth);
     if (rateBar) rateBar.style.width = `${collectionRate}%`;
@@ -497,7 +522,7 @@ function renderCashFlowChart(period = getDashboardPeriod()) {
                 <div class="bg-emerald-500 rounded-t w-2 sm:w-3" style="height:${Math.max(2,ih)}%;" title="تحصيل ${fmtNum(inc[m])}"></div>
                 <div class="bg-rose-500 rounded-t w-2 sm:w-3" style="height:${Math.max(2,eh)}%;" title="مصروف ${fmtNum(exp[m])}"></div>
             </div>
-            <span class="text-xs text-slate-500 truncate w-full text-center">${esc(m.split(' ')[0].substring(0,4))}</span>
+            <span class="text-xs text-slate-500 w-full text-center whitespace-nowrap">${esc(m.split(' ')[0].substring(0,4))}</span>
         </div>`;
     }).join('');
 }
@@ -611,16 +636,24 @@ function getIncomeListBatchKey(item) {
     return reference ? `${item.residentId}:${item.date}:${reference}` : `income:${item.id}`;
 }
 
+/* «٠» جوه رقم كبير بيطلع نقطة صغيرة مش صفر مقروء؛ بنلفّه في span أوضح (نفس .fig-zero).
+   الرقم نفسه ما بيتغيّرش، والورق والتصدير بيفضلوا زي ما هما. */
+function figureZero(text) {
+    return text === '٠' ? '<span class="fig-zero">٠</span>' : text;
+}
+
 function renderIncomeListRow(i, resident, rowIndexLabel = '') {
     const displayNotes = stripIncomeBatchNote(i.notes);
-    const indexBadge = rowIndexLabel
-        ? `<span class="text-xs font-bold text-slate-500 min-w-[1.75rem] text-center shrink-0" aria-hidden="true">${esc(displayMonth(rowIndexLabel))}</span>`
+    // A batch position ("٢/٣") is information; a plain row number is not, and it used to sit next
+    // to the apartment number as if it were one.
+    const indexBadge = String(rowIndexLabel || '').includes('/')
+        ? `<span class="income-entry-index text-xs font-bold text-slate-500 min-w-[1.75rem] text-center shrink-0" aria-hidden="true">${esc(displayMonth(rowIndexLabel))}</span>`
         : '';
     return `
         <div class="flex justify-between items-center gap-2 py-2 border-t border-slate-500/10 first:border-t-0">
             <div class="flex items-center gap-2 min-w-0">
                 ${indexBadge}
-                <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center text-xs font-bold shrink-0">${esc(toArabicDigits(resident?.apartmentNumber || '?'))}</div>
+                <div class="income-entry-apt w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center text-xs font-bold shrink-0" title="شقة ${esc(toArabicDigits(resident?.apartmentNumber || '?'))}" aria-label="شقة ${esc(toArabicDigits(resident?.apartmentNumber || '?'))}">${esc(toArabicDigits(resident?.apartmentNumber || '?'))}</div>
                 <div class="min-w-0">
                     <p class="text-xs font-bold truncate">${esc(resident?.name || 'محذوف')}</p>
                     <p class="text-xs text-slate-500 income-entry-meta">${esc(formatApartmentLabelArabic(resident?.apartmentNumber))} • ${esc(displayMonth(i.month || ''))} • ${formatDate(i.date)} • ${esc(getIncomePaymentMethodLabel(i.paymentMethod))}</p>
@@ -631,10 +664,15 @@ function renderIncomeListRow(i, resident, rowIndexLabel = '') {
             </div>
             <div class="flex items-center gap-2 shrink-0">
                 <span class="text-sm font-black text-emerald-400 whitespace-nowrap">${fmtNum(i.amount)} <span class="text-xs font-bold">ج.م</span></span>
-                <button data-on="click" data-action="openIncomeReceiptModal" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="عرض إيصال ${esc(resident?.name || '')}" title="عرض الإيصال وطباعته" class="text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-print text-sm"></i></button>
-                <button data-on="click" data-action="sendIncomeReceiptOnWhatsApp" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="إرسال إيصال واتساب إلى ${esc(resident?.name || '')}" title="إرسال إيصال واتساب" class="text-emerald-400 hover:text-emerald-300 p-1"><i class="fa-brands fa-whatsapp text-sm"></i></button>
-                <button data-on="click" data-action="openIncomeEditModal" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="تعديل التحصيل ${esc(displayMonth(i.month || ''))}" class="icon-action text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-pen text-xs"></i></button>
-                <button data-on="click" data-action="deleteIncome" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="حذف التحصيل ${esc(displayMonth(i.month || ''))}" class="icon-action text-rose-400 hover:text-rose-300 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
+                <details class="income-row-menu">
+                    <summary class="income-row-menu-toggle" aria-label="إجراءات التحصيل"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></summary>
+                    <div class="income-row-menu-list">
+                        <button type="button" data-on="click" data-action="openIncomeReceiptModal" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="عرض إيصال ${esc(resident?.name || 'محذوف')}"><i class="fa-solid fa-print" aria-hidden="true"></i><span>عرض الإيصال</span></button>
+                        <button type="button" data-on="click" data-action="sendIncomeReceiptOnWhatsApp" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="إرسال إيصال واتساب ${esc(resident?.name || 'محذوف')}"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i><span>إرسال إيصال واتساب</span></button>
+                        <button type="button" data-on="click" data-action="openIncomeEditModal" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="تعديل تحصيل ${esc(resident?.name || 'محذوف')}"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>تعديل</span></button>
+                        <button type="button" class="is-danger" data-on="click" data-action="deleteIncome" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="حذف التحصيل ${esc(resident?.name || 'محذوف')}"><i class="fa-solid fa-trash" aria-hidden="true"></i><span>حذف</span></button>
+                    </div>
+                </details>
             </div>
         </div>`;
 }
@@ -699,7 +737,11 @@ function renderIncomeTable(options) {
     const purpose = /** @type {HTMLSelectElement} */ (document.getElementById('filterIncomePurpose'))?.value || '';
     const cashbox = /** @type {HTMLSelectElement} */ (document.getElementById('filterIncomeCashbox'))?.value || '';
     const paymentMethod = /** @type {HTMLSelectElement} */ (document.getElementById('filterIncomePaymentMethod'))?.value || '';
-    let items = sortIncomeListByApartment(state.income || [], state.residents || []);
+    const sortMode = /** @type {HTMLSelectElement | null} */ (document.getElementById('sortIncomeList'))?.value || 'apartment';
+    // «الأحدث أولًا» is opt-in: the apartment order stays the default the manager is used to.
+    let items = sortMode === 'recent'
+        ? [...(state.income || [])].sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())
+        : sortIncomeListByApartment(state.income || [], state.residents || []);
     if (month) items = items.filter(item => item.month === month);
     if (purpose) items = items.filter(item => (item.purposeCode || 'subscription') === purpose);
     if (cashbox) items = items.filter(item => (item.cashAccountCode || 'main') === cashbox);
@@ -713,14 +755,22 @@ function renderIncomeTable(options) {
             renderCashAccountLabel(item.cashAccountCode)]
             .some(value => String(value ?? '').toLocaleLowerCase('ar-EG').includes(search));
     });
+    if (search) {
+        // An exact apartment number answers the search first ("4" is apartment 4 before the rows that
+        // only carry a 4 in an amount, a month or a longer number). Everything else keeps its order.
+        const normalize = value => typeof toLatinDigits === 'function' ? toLatinDigits(String(value ?? '')) : String(value ?? '');
+        const query = normalize(search).trim();
+        const apartmentOf = item => normalize(state.residents.find(person => person.id === item.residentId)?.apartmentNumber).trim();
+        items = items.slice().sort((a, b) => Number(apartmentOf(b) === query) - Number(apartmentOf(a) === query));
+    }
 
     const summary = document.getElementById('incomeResultsSummary');
     if (summary) {
         const total = items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
         summary.classList.toggle('hidden', false);
         summary.innerHTML = `
-            <div class="income-stat"><p class="income-stat-label">عدد الحركات</p><p class="income-stat-value">${fmtNum(items.length)}</p></div>
-            <div class="income-stat income-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value">${fmtNum(total)} ج.م</p></div>`;
+            <div class="income-stat"><p class="income-stat-label">عدد الحركات</p><p class="income-stat-value">${figureZero(fmtNum(items.length))}</p></div>
+            <div class="income-stat income-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value">${figureZero(fmtNum(total))} ج.م</p></div>`;
     }
     if (!items.length) {
         c.innerHTML = '<div class="app-card p-8 rounded-3xl border text-center space-y-3"><div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mx-auto"><i class="fa-solid fa-hand-holding-dollar"></i></div><div><p class="text-sm font-bold">لا توجد تحصيلات مطابقة</p><p class="text-xs text-slate-500 mt-1">سجّل أول تحصيل أو غيّر الفلاتر الحالية.</p></div><button data-on="click" data-action="openNewIncomeModal" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold transition"><i class="fa-solid fa-plus"></i> تسجيل تحصيل</button></div>';
@@ -806,8 +856,8 @@ function renderExpenseTable(options) {
         const total = items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
         summary.classList.toggle('hidden', !state.expenses.length);
         summary.innerHTML = `
-            <div class="income-stat"><p class="income-stat-label">عدد المصروفات</p><p class="income-stat-value">${fmtNum(items.length)}</p></div>
-            <div class="income-stat income-stat-total expense-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value">${fmtNum(total)} ج.م</p></div>`;
+            <div class="income-stat"><p class="income-stat-label">عدد المصروفات</p><p class="income-stat-value">${figureZero(fmtNum(items.length))}</p></div>
+            <div class="income-stat income-stat-total expense-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value">${figureZero(fmtNum(total))} ج.م</p></div>`;
     }
     if (!items.length) {
         c.innerHTML = '<div class="app-card p-8 rounded-3xl border text-center space-y-3"><div class="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center mx-auto"><i class="fa-solid fa-receipt"></i></div><div><p class="text-sm font-bold">لا توجد مصروفات مطابقة</p><p class="text-xs text-slate-500 mt-1">سجّل أول مصروف أو غيّر الفلاتر الحالية.</p></div><button data-on="click" data-action="openModal" data-args=\'["expenseModal"]\' class="inline-flex items-center gap-2 bg-rose-600 hover:bg-rose-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold transition"><i class="fa-solid fa-plus"></i> تسجيل مصروف</button></div>';
@@ -966,9 +1016,9 @@ function renderResidentsGrid(options) {
             : (expected > 0 ? Math.min(100, Math.round((collected / expected) * 100)) : 0);
         summaryBox.classList.toggle('hidden', false);
         summaryBox.innerHTML = `
-            <div class="map-figure"><span>المتأخرات</span><strong class="${arrearsTotal > 0 ? 'is-danger' : ''}">${fmtNum(arrearsTotal)}</strong><em>ج.م</em></div>
-            <div class="map-figure"><span>محصّل الشهر</span><strong class="is-ok">${fmtNum(collected)}</strong><em>من ${fmtNum(expected)}</em></div>
-            <div class="map-figure"><span>شقق متأخرة</span><strong class="${overdueCount > 0 ? 'is-danger' : ''}">${fmtNum(overdueCount)}</strong><em>من ${fmtNum(all.length)}</em></div>
+            <div class="map-figure"><span>المتأخرات</span><strong class="${arrearsTotal > 0 ? 'is-danger' : ''}">${fmtNum(arrearsTotal) === '٠' ? '<span class="fig-zero">٠</span>' : fmtNum(arrearsTotal)}</strong><em>ج.م</em></div>
+            <div class="map-figure"><span>محصّل الشهر</span><strong class="is-ok">${figureZero(fmtNum(collected))}</strong><em>من ${fmtNum(expected)}</em></div>
+            <div class="map-figure"><span>شقق متأخرة</span><strong class="${overdueCount > 0 ? 'is-danger' : ''}">${figureZero(fmtNum(overdueCount))}</strong><em>من ${fmtNum(all.length)}</em></div>
             <div class="map-progress" role="img" aria-label="نسبة التحصيل ${fmtNum(ratio)} بالمئة"><i style="width:${ratio}%"></i></div>`;
     }
 
@@ -1126,7 +1176,7 @@ function openApartmentSheet(residentId) {
         ${suspended && typeof normalizeBillingStatus === 'function' && normalizeBillingStatus(resident.billingStatus)?.note ? `<p class="sheet-note-line sheet-note-line--quiet">${esc(normalizeBillingStatus(resident.billingStatus).note)}</p>` : ''}
         <div class="sheet-figures">
             <div class="sheet-figure"><span>الاشتراك</span><strong>${fmtNum(sheetSubscription)}\u00a0ج.م</strong></div>
-            <div class="sheet-figure"><span>المتأخرات</span><strong class="${debt.totalDebt > 0 ? 'is-danger' : ''}">${fmtNum(debt.totalDebt)}\u00a0ج.م</strong></div>
+            <div class="sheet-figure"><span>المتأخرات</span><strong class="${debt.totalDebt > 0 ? 'is-danger' : ''}">${fmtNum(debt.totalDebt) === '٠' ? '<span class="fig-zero">٠</span>' : fmtNum(debt.totalDebt)}\u00a0ج.م</strong></div>
             <div class="sheet-figure"><span>آخر دفعة${lastMonthWord ? ` · ${esc(lastMonthWord)}` : ''}</span><strong>${esc(lastLabel)}</strong></div>
         </div>
         ${suspended ? `<p class="sheet-note-line">الشقة معلّقة: مش محسوب عليها اشتراك هذا الشهر.</p>` : ''}

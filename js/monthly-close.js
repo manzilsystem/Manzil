@@ -20,6 +20,8 @@ function invalidateMonthlyClosePreview() {
     monthlyCloseLastReport = null;
     const exportButton = /** @type {HTMLButtonElement} */ (document.getElementById('monthlyClosePdfButton'));
     if (exportButton) exportButton.disabled = true;
+    const excelButton = /** @type {HTMLButtonElement} */ (document.getElementById('monthlyCloseExcelBtn'));
+    if (excelButton) excelButton.disabled = true;
     const printButton = /** @type {HTMLButtonElement} */ (document.getElementById('monthlyClosePrintButton'));
     if (printButton) printButton.disabled = true;
     const status = document.getElementById('monthlyCloseReportStatus');
@@ -166,6 +168,8 @@ async function loadMonthlyCloseReport() {
 
     monthlyCloseLastReport = null;
     if (exportButton) exportButton.disabled = true;
+    const excelButton = /** @type {HTMLButtonElement | null} */ (document.getElementById('monthlyCloseExcelBtn'));
+    if (excelButton) excelButton.disabled = true;
     if (reviewButton) reviewButton.disabled = true;
     status.textContent = 'جارٍ حساب الأرصدة والحركات من قاعدة البيانات...';
     destroyMonthlyCloseChart();
@@ -197,6 +201,7 @@ async function loadMonthlyCloseReport() {
             ? 'اكتملت المراجعة والمطابقة النقدية.'
             : 'اكتملت المراجعة مع وجود فرق يحتاج إلى مراجعة.';
         if (exportButton) exportButton.disabled = false;
+        if (excelButton) excelButton.disabled = false;
         const printButton = /** @type {HTMLButtonElement} */ (document.getElementById('monthlyClosePrintButton'));
         if (printButton) printButton.disabled = false;
         markReportPreviewStale('monthlyClosePreview', false);
@@ -267,6 +272,60 @@ function renderMonthlyClosePdfHtmlBody(report) {
         reportPdfFooter(generatedAtLabel),
         '</div>'
     ].join('');
+}
+
+// Excel export of the same review: one sheet per fund movement, one summary sheet.
+// Numbers stay Latin in a spreadsheet (data, not paper), matching every other report export.
+function exportMonthlyCloseExcel() {
+    if (!requireManager()) return;
+    const report = monthlyCloseLastReport;
+    if (!report || report.buildingId !== activeBuildingId) {
+        toast('أنشئ مراجعة جديدة قبل تصدير Excel.', 'error');
+        return;
+    }
+    const data = report.data;
+    const totals = data.totals || {};
+    const amount = value => {
+        const parsed = Number(value);
+        return Number.isFinite(parsed) ? Math.round(parsed * 100) / 100 : 0;
+    };
+    const accountRows = monthlyCloseAccounts.map(function (account) {
+        const row = data.accounts[account.code] || {};
+        return [
+            account.label, amount(row.opening_balance), amount(row.income), amount(row.expenses),
+            amount(row.transfers_in), amount(row.transfers_out), amount(row.net_movement), amount(row.closing_balance)
+        ];
+    });
+    accountRows.push([
+        'الإجمالي', amount(totals.opening_balance), amount(totals.income), amount(totals.expenses),
+        amount(totals.transfers_in), amount(totals.transfers_out), amount(totals.net_movement), amount(totals.closing_balance)
+    ]);
+    exportReportExcel('manzil_monthly_close_' + report.monthKey.slice(0, 7), [
+        {
+            name: 'أرصدة الصناديق',
+            rows: [
+                ['الصندوق', 'رصيد أول الشهر', 'التحصيلات', 'المصروفات', 'تحويلات واردة', 'تحويلات صادرة', 'صافي الحركة', 'رصيد آخر الشهر'],
+                ...accountRows
+            ],
+            options: { autoFilter: true, freezeHeader: true, columnWidths: [22, 16, 16, 16, 16, 16, 16, 18] }
+        },
+        {
+            name: 'الملخص',
+            rows: [
+                ['البند', 'القيمة'],
+                ['الشهر', data.month || ''],
+                ['رصيد أول الشهر', amount(totals.opening_balance)],
+                ['التحصيلات', amount(totals.income)],
+                ['المصروفات', amount(totals.expenses)],
+                ['تحويلات واردة', amount(totals.transfers_in)],
+                ['تحويلات صادرة', amount(totals.transfers_out)],
+                ['صافي الحركة', amount(totals.net_movement)],
+                ['رصيد آخر الشهر', amount(totals.closing_balance)],
+                ['المطابقة', data.reconciled ? 'مطابق' : 'فرق يحتاج مراجعة']
+            ]
+        }
+    ]);
+    toast('تم تصدير مراجعة الإقفال كـ Excel.', 'success');
 }
 
 async function exportMonthlyClosePdf() {

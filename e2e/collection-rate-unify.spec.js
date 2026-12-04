@@ -30,7 +30,9 @@ test('dashboard, period report, apartments performance and Amm Abdo give the sam
         const period = buildPeriodReport(month, month);
         const apartments = buildApartmentPerformanceReport(month, month);
         const assistant = getAssistantMonthSummary({ type: 'month', label: month, months: [month] });
+        const curve = window.MANZIL_COLLECTION_CURVE_REPORT.buildCollectionCurveReport(month, month);
         return {
+            curveRate: curve.settledRate,
             stats: { due: stats.dueCents, paid: stats.paidCents, cash: stats.cashCents, prior: stats.priorBalanceCents, counted: stats.countedCents, rate: stats.rate },
             dashboard,
             periodRow: period.months[0].rate,
@@ -46,6 +48,8 @@ test('dashboard, period report, apartments performance and Amm Abdo give the sam
     expect(out.periodTotal).toBe(64);
     expect(out.apartments).toBe(64);
     expect(out.assistant).toBe(64);
+    // The collection curve report reads the same rate: the advance of A does not lift B or C, and B's prior balance counts.
+    expect(out.curveRate).toBe(64);
     // The month row closes: net due = counted paid + still unpaid, with the prior balance in its own column.
     expect(out.periodPrior).toBe(20000);
 });
@@ -71,12 +75,14 @@ test('the apartments summary card and the annual summary read the same rate as t
         const bar = document.querySelector('#residentsSummary .map-progress');
         const annual = buildAnnualSummaryReport(2026);
         const row = annual.rows.find(item => item.key === '2026-11-01');
-        return { card: digits(bar?.getAttribute('aria-label')), annual: row.pct, stats: getMonthCollectionStats(month).rate };
+        const curve = window.MANZIL_COLLECTION_CURVE_REPORT.buildCollectionCurveReport(month, month);
+        return { card: digits(bar?.getAttribute('aria-label')), annual: row.pct, stats: getMonthCollectionStats(month).rate, curve: curve.settledRate };
     });
     // (1000 + 600 + 0) / 3000 = 53%; the advance of A (400 over) must not lift B or C.
     expect(out.stats).toBe(53);
     expect(out.card).toContain('53');
     expect(out.annual).toBe(53);
+    expect(out.curve).toBe(53);
 });
 
 test('every collection figure is named «المسدد» with its cash and prior-balance parts', async ({ page }) => {

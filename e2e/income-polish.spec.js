@@ -123,7 +123,7 @@ test('quick month actions select arrears, the current month, two or three months
     await expect(page.locator(`#incomeMonthsGrid input[data-income-month="${months.current}"]`)).toBeChecked();
     await expect(page.locator('#incomeAmount')).toHaveValue('100');
 
-    await page.getByRole('button', { name: '3 أشهر' }).click();
+    await page.getByRole('button', { name: '٣ أشهر' }).click();
     await expect(page.locator('#incomeMonthsGrid input[data-income-month]:checked')).toHaveCount(3);
     await expect(page.locator('#incomeAmount')).toHaveValue('300');
 
@@ -311,7 +311,10 @@ test('payment notes can be picked quickly and appear in the manager receipt', as
     await expect(page.locator('#incomeNotes')).toHaveValue('سداد متأخرات · تسوية حساب');
 
     await page.evaluate(() => closeModal('incomeModal'));
-    await page.getByTitle('عرض الإيصال وطباعته').first().click();
+    // إجراءات الصف بقت جوه قائمة «إجراءات التحصيل»: بنفتحها الأول وبعدين بنضغط عرض الإيصال.
+    const rowMenu = page.locator('.income-row-menu').first();
+    await rowMenu.locator('summary').click();
+    await rowMenu.getByRole('button', { name: /^عرض إيصال/ }).click();
     const modal = page.locator('#incomeReceiptModal');
     await expect(modal).toBeVisible();
     await expect(page.locator('#incomeReceiptContent')).toContainText('ملاحظات الدفع');

@@ -118,7 +118,7 @@ test('the bell opens the notification sheet instead of only dimming the page', a
     await expect(sheet).toBeVisible();
 });
 
-test('the notification list opens as a bottom sheet on the phone', async ({ page }) => {
+test('the notification list opens inside the page on the phone, not as a fixed sheet', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await renderOwner(page);
     await page.evaluate(() => {
@@ -132,12 +132,18 @@ test('the notification list opens as a bottom sheet on the phone', async ({ page
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(sheet).toBeVisible();
-    const sheetBox = await sheet.boundingBox();
-    const viewport = page.viewportSize();
-    expect(sheetBox.y + sheetBox.height).toBeGreaterThanOrEqual(viewport.height - 2);
-    expect(sheetBox.x).toBeLessThanOrEqual(1);
-    expect(sheetBox.x + sheetBox.width).toBeGreaterThanOrEqual(viewport.width - 1);
-    await page.locator('#ownerPortal .ow-sheet-close').click();
+    // A fixed bottom sheet swallowed every touch on the portal (4 Dec bug report): the
+    // list now sits in the page flow, so a finger scrolls the portal and taps reach it.
+    const sheetState = await sheet.evaluate(element => {
+        const box = element.getBoundingClientRect();
+        return { position: getComputedStyle(element).position, width: box.width };
+    });
+    expect(sheetState.position).not.toBe('fixed');
+    expect(sheetState.width).toBeGreaterThan(page.viewportSize().width * 0.7);
+    // Closing is covered in owner-portal-scroll.spec.js: opening the panel fetches the
+    // notifications and re-renders it, so a click on the close button right after opening
+    // races that re-render.
+    await page.evaluate(() => toggleOwnerSection('notifs'));
     await expect(sheet).toBeHidden();
 });
 

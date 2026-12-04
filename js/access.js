@@ -39,6 +39,39 @@ function groupOwnerPaymentsIntoReceipts(residentId) {
         });
 
     return Array.from(groups.values()).map(receipt => {
+        /* F9: الإيصال اللي اتطبع له رقم، السيرفر بيحفظ نسخة من بياناته لحظة الإصدار.
+           بنعرض النسخة المحفوظة لو موجودة، فلو الساكن غيّر اسمه أو اتحذفت دفعة بعد كده
+           الإيصال القديم مايتغيّرش. الإيصالات اللي قبل الهجرة مالهاش نسخة، فبتكمل من البيانات الحالية. */
+        const frozen = typeof receiptPayloadFor === 'function' ? receiptPayloadFor(receipt.id) : null;
+        const frozenLines = frozen && Array.isArray(frozen.lines) ? frozen.lines : null;
+        if (frozen && frozenLines && frozenLines.length) {
+            const frozenPayments = frozenLines.map((line, index) => ({
+                id: `${receipt.id}:frozen:${index}`,
+                residentId,
+                date: frozen.paid_at || receipt.date || '',
+                month: line?.month || '',
+                amount: Number(line?.amount) || 0,
+                purposeCode: line?.purpose || '',
+                cashAccountCode: line?.cash || 'main',
+                paymentMethod: frozen.payment_method || receipt.paymentMethod || '',
+                notes: '',
+                frozen: true
+            }));
+            const frozenTotal = Number(frozen.amount);
+            const frozenCashLabels = Array.from(new Set(frozenPayments.map(ownerPaymentCashLabel))).filter(Boolean);
+            return {
+                ...receipt,
+                payments: frozenPayments,
+                date: frozen.paid_at || receipt.date || '',
+                paymentMethod: frozen.payment_method || receipt.paymentMethod || '',
+                frozenName: frozen.resident_name || '',
+                frozenApartment: frozen.apartment_number || '',
+                frozen: true,
+                totalAmount: Number.isFinite(frozenTotal) ? frozenTotal : frozenPayments.reduce((sum, item) => sum + item.amount, 0),
+                purposeSummary: frozen.purpose || 'دفعة مختلطة',
+                cashboxSummary: frozenCashLabels.join('، ')
+            };
+        }
         const payments = receipt.payments.slice().sort((a, b) => {
             const order = item => Number(String(item.notes || '').match(/\((\d+)\//)?.[1] || 0);
             return order(a) - order(b);
@@ -60,13 +93,18 @@ function groupOwnerPaymentsIntoReceipts(residentId) {
 }
 
 // Stored number first (zero-padded), then the reference code that has always identified it.
+/* الصفر العربي «٠» بيطلع نقطة صغيرة جوه مقاس الأرقام الكبيرة؛ بنلفّه في span أوضح على الشاشة
+   (الورق والتصدير بيفضلوا أرقام عادية). */
+function figureMoney(value) {
+    const text = fmtNum(value);
+    return text === '٠' ? '<span class="fig-zero">٠</span>' : text;
+}
+
 function receiptDisplayRef(receipt) {
-    const reference = String(receipt?.reference || '');
     const number = Number(receipt?.receiptNo);
-    // Only the number is a display digit; the reference is a code and stays exactly as stored.
-    return Number.isInteger(number) && number > 0
-        ? `${toArabicDigits(String(number).padStart(4, '0'))} · ${reference}`
-        : reference;
+    // رقم الإيصال كود بيتراجع بالعين والسمع، فبيتعرض لاتيني زي باقي الأكواد.
+    // المعرّف الداخلي (reference) مالوش لازمة على الشاشة ولا على الورق.
+    return Number.isInteger(number) && number > 0 ? String(number).padStart(4, '0') : '';
 }
 
 // Months a receipt covers, shown on its closed summary line so the owner can
@@ -115,6 +153,19 @@ function receiptApartmentLabel(resident) {
     const raw = String(resident?.apartmentNumber ?? '').trim();
     if (!raw) return 'شقة —';
     return /^شقة(?:\s|$)/.test(raw) ? raw : `شقة ${raw}`;
+}
+
+/* إيصال اتطبع مرة لازم يفضل زي ما اتطبع: الاسم والشقة بناخدهم من نسخة الإصدار لو موجودة،
+   وإلا من بيانات الساكن الحالية (إيصالات قديمة قبل تدقيق F9). */
+function receiptResidentName(receipt, resident) {
+    const frozen = String(receipt?.frozenName || '').trim();
+    return frozen || String(resident?.name || '');
+}
+
+function receiptApartmentText(receipt, resident) {
+    const frozen = String(receipt?.frozenApartment || '').trim();
+    if (frozen) return typeof formatApartmentLabel === 'function' ? formatApartmentLabel(frozen) : `شقة ${frozen}`;
+    return receiptApartmentLabel(resident);
 }
 
 /** Cash subscription cents already received for a month before this receipt. */
@@ -228,7 +279,7 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>إيصال ${esc(receiptDisplayRef(receipt))} - Manzil</title>
+    <title>إيصال ${esc(receiptDisplayRef(receipt) || '')} - Manzil</title>
     <style>
         :root {
             --receipt-doc-canvas: #f1f5f9;
@@ -281,12 +332,12 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
 <body>
     <main class="receipt">
         <header>
-            <div><div class="brand">${esc(state.buildingName || 'Manzil')}</div><p class="number">رقم الإيصال: ${esc(receiptDisplayRef(receipt))}</p></div>
+            <div><div class="brand">${esc(state.buildingName || 'Manzil')}</div><p class="number">رقم الإيصال: ${esc(receiptDisplayRef(receipt) || '—')}</p></div>
             <h1>إيصال استلام</h1>
         </header>
         <section class="grid">
-            <div class="field"><div class="label">اسم المالك</div><div class="value">${esc(resident.name || '—')}</div></div>
-            <div class="field"><div class="label">الشقة</div><div class="value">${esc(receiptApartmentLabel(resident))}</div></div>
+            <div class="field"><div class="label">اسم المالك</div><div class="value">${esc(receiptResidentName(receipt, resident) || '—')}</div></div>
+            <div class="field"><div class="label">الشقة</div><div class="value">${esc(receiptApartmentText(receipt, resident))}</div></div>
             <div class="field"><div class="label">تاريخ الاستلام</div><div class="value">${esc(formatDate(receipt.date) || '—')}</div></div>
             <div class="field"><div class="label">طريقة الدفع</div><div class="value">${esc(getIncomePaymentMethodLabel(receipt.paymentMethod))}</div></div>
             <div class="field"><div class="label">الغرض</div><div class="value">${esc(receipt.purposeSummary)}</div></div>
@@ -406,6 +457,37 @@ function reportOwnerPayment(amountValue, monthValue, arrearsValue) {
     ];
     // بلاغ الدفعة أخطر مسار: تابين = بلاغين للمدير على نفس التحويل.
     openOwnerWhatsApp({ kind: 'owner_payment_report', phone, url: `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`, log: false });
+    recordOwnerPaymentReportForOwner({ resident, amount, month });
+}
+
+/* F14: واتساب لوحده مش بلاغ. بنسجّل البلاغ في القاعدة كمان، فيظهر في طابور
+   «بلاغات دفعات الملاك» عند المدير حتى لو المالك مكمّلش المحادثة.
+   فتح واتساب بيحصل الأول (جوه ضغطة المستخدم) والسجل بعديه، عشان مانكسرش المتصفح. */
+function recordOwnerPaymentReportForOwner({ resident, amount, month }) {
+    if (typeof recordOwnerPaymentReport !== 'function') return;
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value <= 0) return;
+    const monthKey = typeof monthLabelToKey === 'function' ? String(monthLabelToKey(month) || '').slice(0, 7) : '';
+    Promise.resolve(recordOwnerPaymentReport({
+        buildingId: activeBuildingId,
+        residentId: resident.id,
+        amount: value,
+        monthKey: /^\d{4}-\d{2}$/.test(monthKey) ? monthKey : null,
+        // الطريقة بتتحدد وقت القبول؛ المالك مش بالضرورة عارف إزاي المدير سجّلها.
+        method: null,
+        note: null
+    })).then(result => {
+        if (result && result.ok) {
+            if (typeof refreshOwnerReportsQueue === 'function') refreshOwnerReportsQueue();
+            return;
+        }
+        const reason = String(result?.reason || '');
+        if (reason.includes('too_many_pending')) {
+            toast('عندك ٣ بلاغات لسه بانتظار المدير. البلاغ ده اتبعت على واتساب بس.', 'info');
+            return;
+        }
+        toast('البلاغ اتبعت على واتساب لكن مااتسجلش في التطبيق. جرّب تاني من الشاشة.', 'error');
+    }).catch(() => {});
 }
 
 
@@ -446,12 +528,12 @@ function buildManagerReceiptPreview(receipt, resident) {
     const field = (label, value) => `<div class="app-input border rounded-xl p-2"><p class="text-xs text-slate-500">${esc(label)}</p><p class="mt-1 text-xs font-bold">${esc(value)}</p></div>`;
     return `
         <div class="flex items-start justify-between gap-3 border-b border-slate-700/60 pb-3">
-            <div><p class="text-sm font-bold">${esc(state.buildingName || 'Manzil')}</p><p class="text-xs text-slate-400 mt-1">رقم الإيصال: ${esc(receiptDisplayRef(receipt))}</p></div>
+            <div><p class="text-sm font-bold">${esc(state.buildingName || 'Manzil')}</p><p class="text-xs text-slate-400 mt-1">رقم الإيصال: ${esc(receiptDisplayRef(receipt) || '—')}</p></div>
             <span class="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-1 text-xs font-bold text-emerald-300">إيصال استلام</span>
         </div>
         <div class="grid grid-cols-2 gap-2">
-            ${field('الشقة', receiptApartmentLabel(resident))}
-            ${field('اسم المالك', resident.name || '—')}
+            ${field('الشقة', receiptApartmentText(receipt, resident))}
+            ${field('اسم المالك', receiptResidentName(receipt, resident) || '—')}
             ${field('تاريخ الاستلام', formatDate(receipt.date) || '—')}
             ${field('طريقة الدفع', getIncomePaymentMethodLabel(receipt.paymentMethod))}
             ${field('الغرض', receipt.purposeSummary)}
@@ -472,7 +554,7 @@ function openIncomeReceiptModal(incomeId) {
     }
     activeManagerReceipt = { residentId: found.resident.id, receiptId: found.receipt.id, incomeId };
     const subtitle = document.getElementById('incomeReceiptSubtitle');
-    if (subtitle) subtitle.textContent = `${receiptDisplayRef(found.receipt)} · ${found.resident.name}`;
+    if (subtitle) subtitle.textContent = [receiptDisplayRef(found.receipt), found.resident.name].filter(Boolean).join(' · ');
     const content = document.getElementById('incomeReceiptContent');
     if (content) content.innerHTML = buildManagerReceiptPreview(found.receipt, found.resident);
     openModal('incomeReceiptModal');
@@ -538,8 +620,8 @@ function receiptImageFilename(receipt) {
 
 function receiptImageFields(receipt, resident) {
     return [
-        ['اسم المالك', resident?.name || '—'],
-        ['الشقة', receiptApartmentLabel(resident)],
+        ['اسم المالك', receiptResidentName(receipt, resident) || '—'],
+        ['الشقة', receiptApartmentText(receipt, resident)],
         ['تاريخ الاستلام', formatDate(receipt?.date) || '—'],
         ['طريقة الدفع', getIncomePaymentMethodLabel(receipt?.paymentMethod)],
         ['الغرض', receipt?.purposeSummary || '—'],
@@ -768,6 +850,9 @@ async function exportActiveIncomeReceiptImage() {
     }
 }
 
+// نفس نقطة تحوّل بوابة المالك في CSS (تصميم الديسكتوب).
+const OWNER_WIDE_QUERY = '(min-width: 1024px)';
+
 function renderOwnerPortal() {
     const portal = document.getElementById('ownerPortal');
     if (!portal) return;
@@ -848,8 +933,8 @@ function renderOwnerPortal() {
             <details class="ow-rcpt">
                 <summary>
                     <span class="ow-rcpt-main">
-                        <strong>إيصال رقم ${esc(receiptDisplayRef(receipt))}</strong>
-                        <span class="ow-muted">${esc(ownerPortalDate(receipt.date) || '—')} · ${esc(getIncomePaymentMethodLabel(receipt.paymentMethod))}</span>
+                        <strong>${receiptDisplayRef(receipt) ? 'إيصال رقم ' + esc(receiptDisplayRef(receipt)) : 'إيصال'}</strong>
+                        <span class="ow-muted">${esc(ownerPortalDate(receipt.date) || '—')} · ${esc(getIncomePaymentMethodLabel(receipt.paymentMethod))} · <bdi class="ow-rcpt-kind">${esc(receipt.purposeSummary)}</bdi></span>
                         <span class="ow-muted">${esc(ownerReceiptMonthsLabel(receipt))}</span>
                     </span>
                     <strong class="ow-rcpt-amount">${fmtNum(receipt.totalAmount)} ج.م</strong>
@@ -857,8 +942,8 @@ function renderOwnerPortal() {
                 <div class="ow-rcpt-body">
                     <dl class="ow-facts">
                         <div><dt>العمارة</dt><dd>${esc(state.buildingName || '—')}</dd></div>
-                        <div><dt>الشقة</dt><dd>${esc(resident.apartmentNumber ? toArabicDigits(resident.apartmentNumber) : '—')}</dd></div>
-                        <div><dt>صاحب الإيصال</dt><dd>${esc(resident.name || '—')}</dd></div>
+                        <div><dt>الشقة</dt><dd>${esc((receipt.frozenApartment || resident.apartmentNumber) ? toArabicDigits(receipt.frozenApartment || resident.apartmentNumber) : '—')}</dd></div>
+                        <div><dt>صاحب الإيصال</dt><dd>${esc(receiptResidentName(receipt, resident) || '—')}</dd></div>
                         <div><dt>طريقة الدفع</dt><dd>${esc(getIncomePaymentMethodLabel(receipt.paymentMethod))}</dd></div>
                         <div><dt>الغرض</dt><dd>${esc(receipt.purposeSummary)}</dd></div>
                         <div><dt>الصندوق</dt><dd>${esc(receipt.cashboxSummary || '—')}</dd></div>
@@ -1002,8 +1087,7 @@ function renderOwnerPortal() {
         ? (previousArrears > 0 ? 'اشتراك الشهر معفى، وعليك متأخرات سابقة' : 'اشتراك الشهر معفى')
         : `دفعت ${monthPercent}٪ من اشتراك ${monthName}`;
     // Nothing due at all: the Arabic zero is a single dot, which reads as a stray mark in the
-    // middle of the ring, so the ring says «مفيش» at the same weight instead. Any amount above
-    // zero stays an Arabic-Indic figure.
+    // middle of the ring, so the ring says «مفيش» at the same weight instead. Any amount above zero stays an Arabic-Indic figure.
     const ringNumberHtml = (!totalDueNow && !debt.totalDebt)
         ? '<strong class="ow-ring-number is-clear">مفيش</strong>'
         : `<strong class="ow-ring-number">${fmtNum(totalDueNow)}</strong><span class="ow-ring-unit">ج.م</span>`;
@@ -1014,6 +1098,12 @@ function renderOwnerPortal() {
     const panelAttrs = key => `id="ow-panel-${key}" class="ow-panel${sectionOpen(key) ? '' : ' is-closed'}"`;
     const installHtml = typeof installChipHtml === 'function' ? installChipHtml() : '';
     const switchHtml = typeof pushSwitchHtml === 'function' ? pushSwitchHtml() : '';
+    // على الشاشات الواسعة مفيش باندر إشعارات فوق الكارت الرئيسي: نفس زر الإشعارات
+    // (بنفس الكلاس والـid) بيقعد في الهيدر جنب «حسابك كمالك»، والبانل بيفتح تحته.
+    const widePortal = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        && window.matchMedia(OWNER_WIDE_QUERY).matches;
+    const notificationTrigger = `<h3 id="ownerNotificationsTitle" class="ow-strip-title">الإشعارات</h3>
+                <button type="button" class="ow-strip-count${unreadNotifications.length ? ' has-unread' : ''}" aria-expanded="${sectionOpen('notifs')}" aria-controls="ow-panel-notifs" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'>${unreadSummary}</button>`;
 
     renderOwnerNotificationsBell();
     portal.innerHTML = `
@@ -1027,16 +1117,18 @@ function renderOwnerPortal() {
                     // separator in its text: without it the DOM reads
                     // «الشقة ٨برج الاختبار» to a screen reader.
                 ].filter(Boolean).join(' <span class="ow-where-sep">•</span> ')}</p>
+                ${widePortal ? '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>حسابك كمالك (للاطلاع فقط)</p>' : ''}
             </div>
-            <p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>حسابك كمالك (للاطلاع فقط)</p>
+            <div class="ow-head-side">
+                ${widePortal ? `<div class="ow-head-notifs">${notificationTrigger}</div>` : ''}
+                ${widePortal ? `<div class="ow-head-controls">${switchHtml}${installHtml}</div>` : ''}
+                ${widePortal ? '' : '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>حسابك كمالك (للاطلاع فقط)</p>'}
+            </div>
         </header>
         <section class="ow-strip${sectionOpen('notifs') ? ' is-open' : ''}" data-sec="notifs" aria-labelledby="ownerNotificationsTitle">
-            <div class="ow-strip-row">
-                <h3 id="ownerNotificationsTitle" class="ow-strip-title">الإشعارات</h3>
-                <button type="button" class="ow-strip-count${unreadNotifications.length ? ' has-unread' : ''}" aria-expanded="${sectionOpen('notifs')}" aria-controls="ow-panel-notifs" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'>${unreadSummary}</button>
+            <div class="ow-strip-row">${widePortal ? '' : `${notificationTrigger}
                 ${switchHtml}
-                ${installHtml}
-            </div>
+                ${installHtml}`}</div>
             <div id="ow-panel-notifs" class="ow-sheet${sectionOpen('notifs') ? '' : ' is-closed'}">
                 <div class="ow-sheet-head">
                     <p class="ow-sheet-title">إشعارات حسابك</p>
@@ -1074,9 +1166,9 @@ function renderOwnerPortal() {
                     <p class="ow-ring-caption ow-ring-breakdown">${dueBreakdown}</p>` : ''}
                 </div>
                 <dl class="ow-figures">
-                    <div><dt>دفعت في ${esc(toArabicDigits(month))}</dt><dd class="ow-money">${fmtNum(paidThisMonth)} <small>ج.م</small></dd>${priorThisMonth > 0 ? `<dd class="ow-figure-note">منه تسوية رصيد سابق ${fmtNum(priorThisMonth)} ج.م</dd>` : ''}</div>
-                    <div><dt>اشتراك الشهر</dt><dd>${fmtNum(dueThisMonth)} <small>ج.م</small></dd>${forgivenThisMonth > 0 ? `<dd class="ow-figure-note">منه إعفاء/تخفيض ${fmtNum(forgivenThisMonth)} ج.م</dd>` : ''}</div>
-                    <div><dt>متأخرات سابقة</dt><dd class="${previousArrears ? 'ow-owed' : 'ow-money'}">${fmtNum(previousArrears)} <small>ج.م</small></dd>${previousArrears ? `<dd class="ow-figure-note">${previousArrearsDays && previousArrearsFirstMonth ? `متأخر ${esc(formatOverdueDuration(previousArrearsDays))} من ${esc(toArabicDigits(displayMonth(previousArrearsFirstMonth.month)))}` : previousArrearsCountLabel}</dd>` : ''}</div>
+                    <div><dt>دفعت في ${esc(toArabicDigits(month))}</dt><dd class="ow-money">${figureMoney(paidThisMonth)} <small>ج.م</small></dd>${priorThisMonth > 0 ? `<dd class="ow-figure-note">منه تسوية رصيد سابق ${fmtNum(priorThisMonth)} ج.م</dd>` : ''}</div>
+                    <div><dt>اشتراك الشهر</dt><dd>${figureMoney(dueThisMonth)} <small>ج.م</small></dd>${forgivenThisMonth > 0 ? `<dd class="ow-figure-note">منه إعفاء/تخفيض ${fmtNum(forgivenThisMonth)} ج.م</dd>` : ''}</div>
+                    <div><dt>متأخرات سابقة</dt><dd class="${previousArrears ? 'ow-owed' : 'ow-money'}">${figureMoney(previousArrears)} <small>ج.م</small></dd>${previousArrears ? `<dd class="ow-figure-note">${previousArrearsDays && previousArrearsFirstMonth ? `متأخر ${esc(formatOverdueDuration(previousArrearsDays))} من ${esc(toArabicDigits(displayMonth(previousArrearsFirstMonth.month)))}` : previousArrearsCountLabel}</dd>` : ''}</div>
                 </dl>
                 <details class="ow-fold ow-pay">
                     <summary><span class="ow-fold-ic" aria-hidden="true"><i class="fa-solid fa-wallet"></i></span><span id="ownerPaymentMethodsTitle" class="ow-fold-title">كيف أدفع؟</span><span class="ow-fold-chev" aria-hidden="true"></span></summary>
@@ -1086,7 +1178,7 @@ function renderOwnerPortal() {
                     </div>
                 </details>
                 ${managerPhoneTel ? `<div class="ow-cta">
-                    <button type="button" data-on="click" data-action="reportOwnerPaymentFromButton" data-pass="element" data-amount="${esc(String(reportAmount))}" data-month="${esc(remainingThisMonth > 0 ? month : (previousArrears > 0 ? '' : month))}" data-arrears="${esc(previousArrears > 0 ? reportArrearsMonths : '')}" class="ow-btn ow-btn-main"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> بلّغ المدير بدفعة دفعتها</button>
+                    <button type="button" data-on="click" data-action="reportOwnerPaymentFromButton" data-pass="element" data-amount="${esc(String(reportAmount))}" data-month="${esc(remainingThisMonth > 0 ? month : (previousArrears > 0 ? '' : month))}" data-arrears="${esc(previousArrears > 0 ? reportArrearsMonths : '')}" class="ow-btn ${remainingThisMonth > 0 || previousArrears > 0 ? 'ow-btn-main' : 'ow-btn-quiet'}"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> بلّغ المدير بدفعة دفعتها</button>
                     <p class="ow-muted">هيفتح واتساب برسالة جاهزة ترسلها للمدير بعد الدفع · المدير هيأكد ويسجّلها</p>
                 </div>` : ''}
                 ${ownerArrearsHtml}

@@ -2599,7 +2599,8 @@ test('resident statements use the requested month instead of the current month',
     const period = api.resolveAssistantPeriod('كشف حساب شقة 7 عن أكتوبر 2026', NOW);
     const answer = api.buildAssistantResidentAnswer(resident, NOW, period);
     assert.match(answer.title, /أكتوبر 2026/);
-    assert.match(answer.html, /مدفوع هذا الشهر/);
+    // The row names the month it answers for instead of calling a past month «هذا الشهر».
+    assert.match(answer.html, /مدفوع أكتوبر/);
 
     const report = api.answerAssistantQuery('كشف حساب شقة 7 عن أكتوبر 2026', NOW);
     assert.equal(report.id, 'reports');
@@ -3858,4 +3859,18 @@ test('a month with no subscription due shows no due row at all', () => {
     assert.doesNotMatch(answer.html, /مستحق نوفمبر 2026/);
     assert.doesNotMatch(answer.html, /غير محصل نوفمبر 2026/);
     assert.match(answer.html, /التحصيل المسجل/);
+});
+
+test('a resident answer that inherited another month names it in the rows, not only in the title', () => {
+    const { context, api } = createHarness();
+    const resident = vm.runInContext(`state.residents.find(item => item.apartmentNumber === '7')`, context);
+    const october = api.resolveAssistantPeriod('كشف حساب شقة 7 عن أكتوبر 2026', NOW);
+    const past = api.buildAssistantResidentAnswer(resident, NOW, october);
+    assert.match(past.html, /مدفوع أكتوبر/);
+    assert.match(past.html, /المتبقي أكتوبر/);
+    assert.ok(!/المتبقي هذا الشهر/.test(past.html), 'a past month must not be called this month');
+
+    const current = api.resolveAssistantPeriod('شقة 7 كام عليها', NOW);
+    const nowAnswer = api.buildAssistantResidentAnswer(resident, NOW, current);
+    assert.match(nowAnswer.html, /المتبقي نوفمبر/); // main labels the current month by name too
 });
