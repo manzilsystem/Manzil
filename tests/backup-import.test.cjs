@@ -219,7 +219,34 @@ test('a successful import applies the imported theme through the canonical appli
     harness.api.importJSON(harness.event);
     await harness.sandbox.reader.done;
 
-    assert.deepEqual(harness.calls.themes, ['emerald']);
+    assert.deepEqual(harness.calls.themes, ['dark'],
+        'the retired emerald palette must restore as dark');
+});
+
+test('backups written before the palette cleanup still restore and land on dark', async () => {
+    // Regression guard: emerald/ocean/sand/turquoise were live themes once, so
+    // real backup files still carry them. None of them may make an import fail.
+    for (const legacy of ['ocean', 'sand', 'turquoise']) {
+        const harness = createImportHarness(JSON.stringify({
+            buildingName: `Imported from ${legacy}`,
+            currentTheme: legacy,
+            residents: [],
+            income: [],
+            expenses: [],
+            notices: []
+        }));
+
+        harness.api.importJSON(harness.event);
+        await harness.sandbox.reader.done;
+
+        assert.equal(harness.calls.saves, 1, `a ${legacy} backup must still be saved`);
+        assert.equal(harness.sandbox.state.buildingName, `Imported from ${legacy}`,
+            `a ${legacy} backup must restore its data`);
+        assert.equal(harness.calls.toasts.at(-1).type, 'success',
+            `a ${legacy} backup must not be rejected`);
+        assert.deepEqual(harness.calls.themes, ['dark'],
+            `the retired ${legacy} palette must restore as dark`);
+    }
 });
 
 test('the theme colour palette is declared once and reused on import', () => {

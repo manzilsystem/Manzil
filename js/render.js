@@ -489,9 +489,9 @@ function renderDashboard() {
     const monthLabel = document.getElementById('currentMonthSummaryLabel');
     const rateBar = document.getElementById('collectionRateBar');
     const progress = rateBar?.parentElement;
-    if (rateEl) rateEl.textContent = `${fmtNum(collectionRate)}%`;
+    if (rateEl) { rateEl.textContent = `${fmtNum(collectionRate)}%`; rateEl.setAttribute('data-tone', collectionRate >= 80 ? 'success' : collectionRate >= 50 ? 'warning' : 'danger'); }
     setFigure(paidEl, currentMonthPaid);
-    if (partialEl) partialEl.textContent = fmtNum(partialPayments);
+    if (partialEl) { partialEl.textContent = fmtNum(partialPayments); partialEl.setAttribute('data-tone', partialPayments > 0 ? 'warning' : 'neutral'); }
     if (monthLabel) monthLabel.textContent = displayMonth(currentMonth);
     if (rateBar) rateBar.style.width = `${collectionRate}%`;
     if (rateBar) rateBar.setAttribute('data-tone', collectionRate >= 80 ? 'success' : collectionRate >= 50 ? 'warning' : 'danger');

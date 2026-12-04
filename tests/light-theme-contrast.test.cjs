@@ -12,7 +12,7 @@ test('light theme maps dark-theme indigo and emerald utilities to semantic token
 });
 
 test('notice modal header is deepened on dark-family themes and its cancel button has a light variant', () => {
-    assert.match(css, /\[data-theme="dark"\] \.settings-modal-header,\[data-theme="emerald"\] \.settings-modal-header,\[data-theme="ocean"\] \.settings-modal-header \{ background:color-mix\(in srgb, var\(--accent-color\) 52%, #0b1020\); \}/);
+    assert.match(css, /\[data-theme="dark"\] \.settings-modal-header \{ background:color-mix\(in srgb, var\(--accent-color\) 52%, #0b1020\); \}/);
     assert.match(css, /\[data-theme="light"\] #noticeModal \.bg-slate-800 \{/);
 });
 

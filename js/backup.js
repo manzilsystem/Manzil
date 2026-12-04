@@ -606,7 +606,9 @@ function isValidBackup(data) {
         if (!adjustment || cents > Math.round(Number(adjustment.amount) * 100)) return false;
     }
     if (data.auditLogs !== undefined && !Array.isArray(data.auditLogs)) return false;
-    if (data.currentTheme !== undefined && !['dark','light','emerald','ocean','sand','turquoise'].includes(data.currentTheme)) return false;
+    // Retired palettes (emerald/ocean/sand/turquoise) must not invalidate an old backup:
+    // any theme outside the live pair restores as dark, matching normalizeThemeName().
+    if (data.currentTheme !== undefined && !['dark','light'].includes(data.currentTheme)) data.currentTheme = 'dark';
     if (data.defaultSubscription !== undefined && !validAmount(data.defaultSubscription)) return false;
     if (data.startingBalance !== undefined && !validNumber(data.startingBalance)) return false;
     const floorCount = data.floorCount ?? 0;
