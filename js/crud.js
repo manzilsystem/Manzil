@@ -3567,10 +3567,11 @@ async function deleteIncome(id, requestId = null) {
     if (!payment) { toast('تعذر العثور على التحصيل. حدّث السجل ثم أعد المحاولة.', 'error'); return; }
     const assistantRequestId = requestId ? crudBeginAssistantDelete('income_delete', requestId) : null;
     if (requestId && assistantRequestId !== requestId) return;
-    if (!requestId && !confirmRecordDeletion('هذا التحصيل')) return;
+    const deleteReason = requestId ? '' : promptRecordDeletionReason('هذا التحصيل');
+    if (!requestId && !deleteReason) return;
     const previousState = cloneStateSnapshot();
     state.income = state.income.filter(i => i.id !== id);
-    const details = `${payment.id} · ${fmtNumRaw(payment.amount)} · ${payment.month || ''}`;
+    const details = `${payment.id} · ${fmtNumRaw(payment.amount)} · ${payment.month || ''}${deleteReason ? ' · السبب: ' + deleteReason : ''}`;
     logAction('حذف تحصيل', assistantRequestId ? crudAssistantAuditDetails(details) : details);
     if (!await saveWithRollback(previousState, assistantRequestId)) {
         if (assistantRequestId) markAssistantOperationSaveUncertain(assistantRequestId);
@@ -3795,10 +3796,11 @@ async function deleteExpense(id, requestId = null) {
     if (!expense) { toast('تعذر العثور على المصروف. حدّث السجل ثم أعد المحاولة.', 'error'); return; }
     const assistantRequestId = requestId ? crudBeginAssistantDelete('expense_delete', requestId) : null;
     if (requestId && assistantRequestId !== requestId) return;
-    if (!requestId && !confirmRecordDeletion('هذا المصروف')) return;
+    const deleteReason = requestId ? '' : promptRecordDeletionReason('هذا المصروف');
+    if (!requestId && !deleteReason) return;
     const previousState = cloneStateSnapshot();
     state.expenses = state.expenses.filter(e => e.id !== id);
-    const details = `${expense.title} · ${fmtNumRaw(expense.amount)} · ${expense.month || ''}`;
+    const details = `${expense.title} · ${fmtNumRaw(expense.amount)} · ${expense.month || ''}${deleteReason ? ' · السبب: ' + deleteReason : ''}`;
     logAction('حذف مصروف', assistantRequestId ? crudAssistantAuditDetails(details) : details);
     if (!await saveWithRollback(previousState, assistantRequestId)) {
         if (assistantRequestId) markAssistantOperationSaveUncertain(assistantRequestId);

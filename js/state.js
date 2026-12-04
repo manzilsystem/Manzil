@@ -604,6 +604,19 @@ function confirmRecordDeletion(label) {
     return confirm(`سيتم حذف ${label} نهائيًا من السجلات والتقارير، ولا يمكن التراجع عن هذا الإجراء. متابعة؟`);
 }
 
+/* حذف تحصيل أو مصروف بيغيّر الخزنة والتقارير، فبنسأل عن سبب مكتوب ونسجّله في سجل التدقيق
+   مع تفاصيل السجل. الإلغاء أو سبب فاضي = مفيش حذف. */
+function promptRecordDeletionReason(label) {
+    const reason = prompt(`سبب حذف ${label} (إلزامي، هيتسجل في سجل التدقيق):`);
+    if (reason === null) return null;
+    const trimmed = String(reason).trim();
+    if (trimmed.length < 3) {
+        toast('لازم تكتب سبب الحذف (٣ حروف على الأقل).', 'error');
+        return null;
+    }
+    return trimmed;
+}
+
 function formatDate(iso) { if (!iso) return ''; try { const d = new Date(iso); const tz = (typeof APP_TIME_ZONE === 'string' && APP_TIME_ZONE) ? APP_TIME_ZONE : 'Africa/Cairo'; return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('ar-EG',{timeZone: tz, year:'numeric',month:'short',day:'numeric'}); } catch(e){ return ''; } }
 /* Current time for every month, arrears and due-date calculation. The device clock is not trusted:
    the date is read in Africa/Cairo whatever the device timezone is, and when the device clock is
