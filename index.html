@@ -22,8 +22,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=c705893f36">
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
-    <link rel="stylesheet" href="css/tailwind.css?v=e4de00877b">
-    <link rel="stylesheet" href="css/style.css?v=388b36e8c8">
+    <link rel="stylesheet" href="css/tailwind.css?v=276b504ffe">
+    <link rel="stylesheet" href="css/style.css?v=b5c1388756">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -398,6 +398,7 @@
                     <select id="filterIncomePurpose" aria-label="تصفية التحصيلات حسب الغرض" data-on="change" data-action="renderIncomeTable" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold"><option value="">كل الأغراض</option></select>
                     <select id="filterIncomeCashbox" aria-label="تصفية التحصيلات حسب الصندوق" data-on="change" data-action="renderIncomeTable" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold"><option value="">كل الصناديق</option></select>
                     <select id="filterIncomePaymentMethod" aria-label="تصفية التحصيلات حسب طريقة الدفع" data-on="change" data-action="renderIncomeTable" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold"><option value="">كل طرق الدفع</option></select>
+                    <select id="sortIncomeList" aria-label="ترتيب التحصيلات" data-on="change" data-action="renderIncomeTable" class="app-input border rounded-2xl px-3 py-2 text-xs focus:outline-none font-semibold col-span-2 md:col-span-1"><option value="apartment">ترتيب: الشقة</option><option value="recent">ترتيب: الأحدث أولًا</option></select>
                 </div>
             </div>
             <div id="incomeResultsSummary" class="hidden app-card p-3 rounded-2xl border text-xs grid grid-cols-2 gap-2 no-print" aria-live="polite"></div>
@@ -3070,10 +3071,10 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-7caf3ed1e6" defer></script>
+    <script src="js/telemetry.js?v=manzil-033ee00407" defer></script>
     <script src="js/state.js?v=1477e63c64" defer></script>
     <script src="js/access.js?v=4b616964f0" defer></script>
-    <script src="js/render.js?v=041a1232c5" defer></script>
+    <script src="js/render.js?v=6ab618d11a" defer></script>
     <script src="js/crud.js?v=3bc740a646" defer></script>
     <script src="js/notices.js?v=9d6cbef827" defer></script>
     <script src="js/push.js?v=39a0e20ae4" defer></script>
