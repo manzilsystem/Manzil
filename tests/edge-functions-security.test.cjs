@@ -50,13 +50,14 @@ test('complete-owner-pin-change requires a verified owner session and the first-
     assert.match(fs.readFileSync(path.join(root, 'supabase/functions/_shared/owner-credentials.ts'), 'utf8'), /check\.userId !== undefined && check\.userId !== userId/);
 });
 
-test('complete-owner-pin-change updates Auth before clearing the gate and handles partial failure', () => {
-    const passwordUpdateIndex = pinChange.indexOf('admin.auth.admin.updateUserById');
-    const flagClearIndex = pinChange.indexOf(".update({ must_change_pin: false })");
-    assert.ok(passwordUpdateIndex > 0 && flagClearIndex > passwordUpdateIndex, 'Auth password must change before the gate clears');
-    assert.match(pinChange, /\.eq\('must_change_pin', true\)/);
-    assert.match(pinChange, /pin_updated_retry_required/);
-    assert.match(pinChange, /pin_update_status_unknown/);
+test('complete-owner-pin-change commits the credential change atomically and never stores the PIN as the Auth password', () => {
+    // The shared credential layer commits hash + gate in one RPC, then PUTs the derived password.
+    assert.match(pinChange, /changeOwnerPin\(/);
+    assert.doesNotMatch(pinChange, /password:\s*newPin/);
+    assert.doesNotMatch(pinChange, /updateUserById/);
+    // Without a pepper the change fails closed (503) instead of storing the PIN as password.
+    assert.match(pinChange, /outcome\.kind === 'legacy_no_pepper'[\s\S]*?503/);
+    assert.match(pinChange, /owner_pin_change_refused_without_pepper/);
 });
 
 test('manage-owner-access is manager-only and scoped to the caller building', () => {

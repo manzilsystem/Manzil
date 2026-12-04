@@ -362,3 +362,21 @@ Deno.test('a credential-row change signs in with the new derived password and re
   // The last sign-in must use the version-2 derived password, never the PIN.
   assertEquals(seen[seen.length - 1], await deriveAuthPassword(pepper, userId, 2))
 })
+
+Deno.test('a credential-row change without a pepper fails closed (503), never storing the PIN as password', async () => {
+  const row = await hashPin('123456')
+  await withSupabaseStub(
+    {
+      profile: validProfile,
+      membership: { user_id: userId },
+      credential: { ...row, version: 1 },
+      changeVersion: 2,
+      env: { OWNER_AUTH_PEPPER: undefined as unknown as string },
+    },
+    async () => {
+      const response = await handleRequest(changePin({ current_pin: '123456', new_pin: '654321' }))
+      assertEquals(response.status, 503)
+      assertEquals(await response.json(), { error: 'login_unavailable' })
+    },
+  )
+})
