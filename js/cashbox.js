@@ -179,8 +179,9 @@ function calculateFundMovement(month) {
     state.income.forEach(item => {
         if ((cashMonthLabelFromIso(item.date) || item.month) === month) add(item.cashAccountCode, 'income', item.amount);
     });
+    // Expense money leaves on the day it is paid (spent_at), matching the month close.
     state.expenses.forEach(item => {
-        if (item.month === month) add(item.cashAccountCode, 'expenses', item.amount);
+        if ((cashMonthLabelFromIso(item.date) || item.month) === month) add(item.cashAccountCode, 'expenses', item.amount);
     });
     (Array.isArray(state.cashTransfers) ? state.cashTransfers : []).forEach(item => {
         if (cashMonthLabelFromIso(item.transferredAt) !== month) return;
@@ -219,7 +220,7 @@ function calculateFundOpening(month) {
         if (cashMonthKey(cashMonthLabelFromIso(item.date) || item.month) < limit) add(item.cashAccountCode, 1, item.amount);
     });
     state.expenses.forEach(item => {
-        if (cashMonthKey(item.month) < limit) add(item.cashAccountCode, -1, item.amount);
+        if (cashMonthKey(cashMonthLabelFromIso(item.date) || item.month) < limit) add(item.cashAccountCode, -1, item.amount);
     });
     (Array.isArray(state.cashTransfers) ? state.cashTransfers : []).forEach(item => {
         if (!(cashMonthKey(cashMonthLabelFromIso(item.transferredAt)) < limit)) return;
