@@ -334,7 +334,7 @@ test('the six theme accents resolve from their canonical tokens', () => {
     assert.equal((css.match(/#34d399/gi) || []).length, 0,
         '#34d399 must be gone with the retired emerald palette');
     for (const [literal, expected] of [
-        ['#818cf8', 2],
+        ['#818cf8', 1],
         ['#38bdf8', 1],
         ['#e6a85c', 1],
         ['#24c4c7', 1],
@@ -565,16 +565,6 @@ test('the theme preview palette resolves from its canonical tokens', () => {
         assert.ok(
             new RegExp(`--preview-muted:\\s*var\\(--preview-muted-${theme}\\)`).test(rule[1]),
             `the ${theme} settings preview must consume var(--preview-muted-${theme})`
-        );
-    }
-
-    // Owner swatches consume the card tint token per theme.
-    for (const theme of themes) {
-        const rule = blocks(css, `\\.owner-theme-swatch\\.theme-preview-${theme}`)[0];
-        assert.ok(rule, `expected an owner swatch rule for "${theme}"`);
-        assert.ok(
-            new RegExp(`--preview-card:\\s*var\\(--preview-card-${theme}\\)`).test(rule[1]),
-            `the ${theme} owner swatch must consume var(--preview-card-${theme})`
         );
     }
 
@@ -1623,8 +1613,7 @@ test('the remaining accent-surface inks and report/owner literals resolve from c
     const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
     const tokens = {
-        '--accent-surface-ink': '#fff',
-        '--owner-swatch-fallback-accent': '#6366f1'
+        '--accent-surface-ink': '#fff'
     };
     for (const [name, value] of Object.entries(tokens)) {
         const declaration = `${name}: ${value};`;

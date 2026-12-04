@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=dd19fb13b7">
-    <link rel="stylesheet" href="css/style.css?v=1f586f6533">
+    <link rel="stylesheet" href="css/style.css?v=753b5218f4">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -297,13 +297,13 @@
                     <span id="currentMonthSummaryLabel" class="text-xs text-slate-500"></span>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-center">
-                    <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">نسبة التحصيل</p><p id="collectionRateDisplay" class="text-base font-black text-emerald-400">0%</p>
+                    <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">نسبة التحصيل</p><p id="collectionRateDisplay" class="text-base font-black month-stat-value" data-tone="neutral">0%</p>
                         <div class="dashboard-progress-track hidden h-1.5 rounded-full overflow-hidden mt-1.5 mx-1" role="progressbar" aria-label="نسبة تحصيل الشهر الحالي" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                             <div id="collectionRateBar" class="dashboard-progress-fill h-full rounded-full transition-all" data-tone="danger" style="width:0%"></div>
                         </div>
                     </div>
                     <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">المسدد</p><p id="currentMonthPaidDisplay" class="text-xs font-black">0 ج.م</p></div>
-                    <div class="app-input border rounded-2xl p-2 col-span-2 sm:col-span-1"><p class="text-xs text-slate-500">دفع جزئي</p><p id="partialPaymentsDisplay" class="text-xs font-black text-amber-400">0</p></div>
+                    <div class="app-input border rounded-2xl p-2 col-span-2 sm:col-span-1"><p class="text-xs text-slate-500">دفع جزئي</p><p id="partialPaymentsDisplay" class="text-xs font-black month-stat-value" data-tone="neutral">0</p></div>
                 </div>
                 <p class="text-xs text-slate-500 leading-relaxed">نسبة التحصيل = المسدد ÷ صافي المستحق. <details class="inline-block align-middle"><summary class="inline cursor-pointer font-bold text-indigo-400" aria-label="تفاصيل حساب نسبة التحصيل">؟</summary><span class="block mt-1">المسدد = نقدي + رصيد سابق، وكل شقة بحد أقصى مستحقها؛ دفعة زائدة من شقة لا تغطي نقص شقة أخرى.</span></details></p>
             </section>
@@ -3075,10 +3075,10 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-94b201dd0b" defer></script>
+    <script src="js/telemetry.js?v=manzil-de01a9b36e" defer></script>
     <script src="js/state.js?v=e2c02c09f9" defer></script>
     <script src="js/access.js?v=fdb2a531d1" defer></script>
-    <script src="js/render.js?v=b61c067ecd" defer></script>
+    <script src="js/render.js?v=1a1c49f3a9" defer></script>
     <script src="js/crud.js?v=fefe5b1030" defer></script>
     <script src="js/notices.js?v=311d2f7450" defer></script>
     <script src="js/push.js?v=39a0e20ae4" defer></script>
@@ -3113,7 +3113,7 @@
     <script src="js/cashbox.js?v=43895e564f" defer></script>
     <script src="js/monthly-close.js?v=286df646fb" defer></script>
     <script src="js/owner-reports.js?v=d9a4699996" defer></script>
-    <script src="js/backup.js?v=01e7add142" defer></script>
+    <script src="js/backup.js?v=3965d2c5dd" defer></script>
     <script src="js/assistant.js?v=33668ede35" defer></script>
     <script src="js/assistant-voice.js?v=5700c22048" defer></script>
     <script src="js/assistant-fab.js?v=852fdb5657" defer></script>
