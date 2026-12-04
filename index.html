@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#071f27">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://musvcrkljccubwbcrtjs.supabase.co wss://musvcrkljccubwbcrtjs.supabase.co; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
-    <script src="js/sw-register.js?v=a3dc247ffd"></script>
+    <script src="js/sw-register.js?v=e21c16c4b8"></script>
     <link rel="preload" href="fonts/cairo-v400.woff2?v=01db63ea49" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/cairo-v700.woff2?v=d74379269b" as="font" type="font/woff2" crossorigin>
     <link rel="manifest" href="manifest.json?v=9e25a5b308">
@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=e4de00877b">
-    <link rel="stylesheet" href="css/style.css?v=a09e4c6179">
+    <link rel="stylesheet" href="css/style.css?v=b902f1ab12">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -253,8 +253,7 @@
                     <div>
                         <p class="text-xs text-slate-400 font-medium">الرصيد الحالي بالخزنة</p>
                         <h3 class="text-2xl sm:text-3xl font-black mt-0.5" id="netBalanceDisplay">0 ج.م</h3>
-                        <p id="otherFundsLabel" class="hidden text-xs text-slate-400 mt-1 font-bold"></p>
-                        <p class="hidden sm:block text-xs text-slate-500 mt-1">الخزنة الرئيسية: الرصيد الافتتاحي + التحصيلات − المصروفات المسجلة منذ بدء التسجيل</p>
+                        <p class="hidden sm:block text-xs text-slate-500 mt-1">الرصيد الافتتاحي + التحصيلات − المصروفات المسجلة منذ بدء التسجيل</p>
                     </div>
                     <i class="fa-solid fa-wallet dashboard-balance-icon" aria-hidden="true"></i>
                 </div>
@@ -404,7 +403,7 @@
         <!-- EXPENSES -->
         <section id="tab-expenses" class="hidden space-y-4">
             <div class="section-toolbar flex justify-between items-center app-card p-4 rounded-3xl border no-print">
-                <div><h2 class="font-bold text-base">مصروفات العمارة</h2><p class="text-xs text-slate-400">فواتير وصيانة · كل مصروف هنا نقد خرج من الخزنة في تاريخ حفظه</p></div>
+                <div><h2 class="font-bold text-base">مصروفات العمارة</h2><p class="text-xs text-slate-400">فواتير وصيانة</p></div>
                 <button data-on="click" data-action="openExpenseModal" class="bg-rose-600 hover:bg-rose-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold shadow-lg shadow-rose-600/20 transition flex items-center gap-2"><i class="fa-solid fa-plus text-sm"></i> مصروف جديد</button>
             </div>
             <div class="list-filters app-card p-3 rounded-3xl border grid grid-cols-2 md:grid-cols-4 gap-2 no-print">
@@ -2968,11 +2967,7 @@
                         <option value="emergency">صندوق الصيانة الطارئة</option>
                     </select>
                 </label>
-                <label class="block text-xs space-y-1">
-                    <span class="text-slate-400">شهر استحقاق المصروف (للتنظيم والتقارير)</span>
-                    <select id="expenseMonth" aria-label="شهر استحقاق المصروف" data-on="change" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></select>
-                </label>
-                <p class="text-xs text-slate-500 -mt-1">المصروف بيتحسب في الخزنة بتاريخ حفظه (لحظة الصرف)، والشهر هنا لتنظيم التقارير بس.</p>
+                <select id="expenseMonth" aria-label="شهر المصروف" data-on="change" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></select>
                 <textarea id="expenseNotes" aria-label="ملاحظات المصروف" rows="2" placeholder="ملاحظات المصروف" data-on="input" data-action="previewExpense" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></textarea>
                 <div id="expensePreview" aria-live="polite" class="hidden app-input border border-rose-500/30 rounded-2xl p-3 space-y-2">
                     <p id="expensePreviewSummary" class="text-xs font-bold text-rose-300"></p>
@@ -3067,11 +3062,11 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-fc3f53d2f1" defer></script>
-    <script src="js/state.js?v=1477e63c64" defer></script>
-    <script src="js/access.js?v=a15716470d" defer></script>
-    <script src="js/render.js?v=041a1232c5" defer></script>
-    <script src="js/crud.js?v=3bc740a646" defer></script>
+    <script src="js/telemetry.js?v=manzil-367b635410" defer></script>
+    <script src="js/state.js?v=77d385bdc8" defer></script>
+    <script src="js/access.js?v=53bdcdeea5" defer></script>
+    <script src="js/render.js?v=c31551d4c9" defer></script>
+    <script src="js/crud.js?v=0cd5c15823" defer></script>
     <script src="js/notices.js?v=9d6cbef827" defer></script>
     <script src="js/push.js?v=39a0e20ae4" defer></script>
     <!-- Chart.js for report visualizations (bundled locally) -->
@@ -3086,7 +3081,7 @@
     <script src="js/reports/shared/excel-exporter.js?v=68cce22e32" defer></script>
     <script src="js/reports/shared/performance.js?v=c569867b58" defer></script>
     <!-- Reports Main -->
-    <script src="js/reports.js?v=0abb9cb126" defer></script>
+    <script src="js/reports.js?v=993ea76815" defer></script>
     <!-- Extended reports (cash flow and apartment performance) -->
     <script src="js/reports/extended/reports-extended.js?v=bd9aba90ce" defer></script>
     <!-- Insight reports (payer behavior, expense variance, payment methods) -->
@@ -3100,21 +3095,21 @@
     <script src="js/reports/extended/reports-cashbox-forecast.js?v=3a106bfa32" defer></script>
     <script src="js/settings.js?v=193964501f" defer></script>
     <script src="vendor/supabase.js?v=8816af04d9" defer></script>
-    <script src="js/supabase.js?v=f78e57fd62" defer></script>
+    <script src="js/supabase.js?v=544d25c559" defer></script>
     <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
-    <script src="js/manager-signup.js?v=7362516e3b" defer></script>
-    <script src="js/cashbox.js?v=4e4ceaedc1" defer></script>
+    <script src="js/manager-signup.js?v=da6cf75611" defer></script>
+    <script src="js/cashbox.js?v=a3c8c8a0b5" defer></script>
     <script src="js/monthly-close.js?v=3a257426d4" defer></script>
     <script src="js/owner-reports.js?v=d9a4699996" defer></script>
     <script src="js/backup.js?v=fc11c412f1" defer></script>
     <script src="js/assistant.js?v=9968bd976b" defer></script>
     <script src="js/assistant-voice.js?v=5700c22048" defer></script>
-    <script src="js/assistant-fab.js?v=852fdb5657" defer></script>
+    <script src="js/assistant-fab.js?v=9ef655d618" defer></script>
     <script src="js/assistant-groq.js?v=1e2f9be9dc" defer></script>
-<div id="releaseUpdateBar" role="status" aria-live="polite" class="hidden fixed inset-x-4 bottom-20 z-[60] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-slate-900/95 px-4 py-3 text-white shadow-xl md:bottom-6">
-                <span id="releaseUpdateBarText" class="text-sm leading-snug">فيه نسخة جديدة من التطبيق</span>
+<div id="releaseUpdateBar" class="hidden fixed inset-x-4 bottom-20 z-[60] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-slate-900/95 px-4 py-3 text-white shadow-xl md:bottom-6">
+                <span class="text-sm leading-snug">فيه تحديث جاهز — اضغط للتحديث</span>
                 <button type="button" id="releaseUpdateButton" class="rounded-xl bg-white/15 px-3 py-1.5 text-sm font-bold">تحديث</button>
             </div>
-                <script src="js/app.js?v=08d1c3392e" defer></script>
+                <script src="js/app.js?v=a9a51170e2" defer></script>
 </body>
 </html>
