@@ -96,6 +96,58 @@ BEGIN
         RAISE EXCEPTION 'manager_only' USING ERRCODE = '42501';
     END IF;
 
+    -- Audit F3: reject unknown keys at every level of the payload. Allowed
+    -- keys are exactly what the current client sends (older clients send
+    -- subsets, which remain valid).
+    IF EXISTS (
+        SELECT 1 FROM jsonb_object_keys(p_payload) AS k
+        WHERE k NOT IN ('building', 'residents', 'income', 'expenses', 'notices',
+                        'audit_logs', 'subscription_rates', 'resident_adjustments')
+    ) OR EXISTS (
+        SELECT 1 FROM jsonb_object_keys(p_payload->'building') AS k
+        WHERE k NOT IN ('name', 'manager_name', 'manager_phone', 'default_subscription',
+                        'starting_balance', 'current_theme', 'payment_settings',
+                        'subscription_due_day', 'subscription_grace_days',
+                        'payment_allocation_policy')
+    ) OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(p_payload->'residents') AS r(value)
+        CROSS JOIN LATERAL jsonb_object_keys(r.value) AS k
+        WHERE k NOT IN ('id', 'user_id', 'name', 'apartment_number', 'floor', 'phone',
+                        'monthly_amount', 'notes', 'created_at', 'billing_start_month',
+                        'is_rented', 'tenant_name', 'tenant_phone', 'lease_start',
+                        'lease_end', 'rent_amount', 'deposit_amount')
+    ) OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(p_payload->'income') AS r(value)
+        CROSS JOIN LATERAL jsonb_object_keys(r.value) AS k
+        WHERE k NOT IN ('id', 'resident_id', 'amount', 'month', 'notes', 'paid_at',
+                        'payment_method', 'cash_account_code', 'purpose_code',
+                        'settlement_adjustment_id')
+    ) OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(p_payload->'expenses') AS r(value)
+        CROSS JOIN LATERAL jsonb_object_keys(r.value) AS k
+        WHERE k NOT IN ('id', 'title', 'amount', 'category', 'month', 'notes',
+                        'spent_at', 'cash_account_code')
+    ) OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(p_payload->'notices') AS r(value)
+        CROSS JOIN LATERAL jsonb_object_keys(r.value) AS k
+        WHERE k NOT IN ('id', 'text', 'created_at')
+    ) OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(p_payload->'audit_logs') AS r(value)
+        CROSS JOIN LATERAL jsonb_object_keys(r.value) AS k
+        WHERE k NOT IN ('id', 'action', 'details', 'created_at')
+    ) OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(COALESCE(p_payload->'subscription_rates', '[]'::jsonb)) AS r(value)
+        CROSS JOIN LATERAL jsonb_object_keys(r.value) AS k
+        WHERE k NOT IN ('resident_id', 'effective_month', 'monthly_amount')
+    ) OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(COALESCE(p_payload->'resident_adjustments', '[]'::jsonb)) AS r(value)
+        CROSS JOIN LATERAL jsonb_object_keys(r.value) AS k
+        WHERE k NOT IN ('id', 'resident_id', 'effective_month', 'kind', 'amount',
+                        'reason', 'created_at')
+    ) THEN
+        RAISE EXCEPTION 'invalid_snapshot_payload' USING ERRCODE = '22023';
+    END IF;
+
     -- Audit F1: a snapshot may only reference owner-login accounts, and never
     -- an account that holds a non-owner role in any building. Without this a
     -- manager could point residents.user_id at another person's account and
