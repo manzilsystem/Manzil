@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#071f27">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://musvcrkljccubwbcrtjs.supabase.co wss://musvcrkljccubwbcrtjs.supabase.co; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
-    <script src="js/sw-register.js?v=e21c16c4b8"></script>
+    <script src="js/sw-register.js?v=a3dc247ffd"></script>
     <link rel="preload" href="fonts/cairo-v400.woff2?v=01db63ea49" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/cairo-v700.woff2?v=d74379269b" as="font" type="font/woff2" crossorigin>
     <link rel="manifest" href="manifest.json?v=9e25a5b308">
@@ -3067,7 +3067,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-c734a0cec6" defer></script>
+    <script src="js/telemetry.js?v=manzil-af7d45736b" defer></script>
     <script src="js/state.js?v=1477e63c64" defer></script>
     <script src="js/access.js?v=a15716470d" defer></script>
     <script src="js/render.js?v=041a1232c5" defer></script>
@@ -3111,8 +3111,8 @@
     <script src="js/assistant-voice.js?v=5700c22048" defer></script>
     <script src="js/assistant-fab.js?v=9ef655d618" defer></script>
     <script src="js/assistant-groq.js?v=1e2f9be9dc" defer></script>
-<div id="releaseUpdateBar" class="hidden fixed inset-x-4 bottom-20 z-[60] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-slate-900/95 px-4 py-3 text-white shadow-xl md:bottom-6">
-                <span class="text-sm leading-snug">فيه تحديث جاهز — اضغط للتحديث</span>
+<div id="releaseUpdateBar" role="status" aria-live="polite" class="hidden fixed inset-x-4 bottom-20 z-[60] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-slate-900/95 px-4 py-3 text-white shadow-xl md:bottom-6">
+                <span id="releaseUpdateBarText" class="text-sm leading-snug">فيه نسخة جديدة من التطبيق</span>
                 <button type="button" id="releaseUpdateButton" class="rounded-xl bg-white/15 px-3 py-1.5 text-sm font-bold">تحديث</button>
             </div>
                 <script src="js/app.js?v=a9a51170e2" defer></script>
