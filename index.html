@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=dd19fb13b7">
-    <link rel="stylesheet" href="css/style.css?v=b5c1388756">
+    <link rel="stylesheet" href="css/style.css?v=ab6757ffe6">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -241,7 +241,7 @@
                         <div class="w-8 h-8 bg-emerald-500/10 text-emerald-400 rounded-xl flex items-center justify-center text-xs border border-emerald-500/20"><i class="fa-solid fa-arrow-trend-up"></i></div>
                     </div>
                     <h3 class="text-xl sm:text-2xl font-black text-emerald-400" id="totalIncomeDisplay">0 ج.م</h3>
-                    <p id="incomePeriodLabel" class="hidden sm:block text-xs text-slate-500 mt-1">إجمالي التحصيلات المسجلة منذ بدء التسجيل</p>
+                    <p id="incomePeriodLabel" class="block text-xs text-slate-500 mt-1">إجمالي التحصيلات المسجلة منذ بدء التسجيل</p>
                     <p id="incomeBreakdownLabel" class="hidden text-xs text-slate-500 mt-1 leading-5 break-words [text-wrap:balance]"></p>
                 </div>
                 <div class="app-card p-4 rounded-3xl border flex flex-col justify-between">
@@ -250,7 +250,7 @@
                         <div class="w-8 h-8 bg-rose-500/10 text-rose-400 rounded-xl flex items-center justify-center text-xs border border-rose-500/20"><i class="fa-solid fa-arrow-trend-down"></i></div>
                     </div>
                     <h3 class="text-xl sm:text-2xl font-black text-rose-400" id="totalExpenseDisplay">0 ج.م</h3>
-                    <p id="expensePeriodLabel" class="hidden sm:block text-xs text-slate-500 mt-1">إجمالي المصروفات المسجلة منذ بدء التسجيل</p>
+                    <p id="expensePeriodLabel" class="block text-xs text-slate-500 mt-1">إجمالي المصروفات المسجلة منذ بدء التسجيل</p>
                 </div>
                 <div class="app-card dashboard-balance col-span-2 lg:col-span-1 p-5 rounded-3xl border flex items-center justify-between gap-3">
                     <div>
@@ -1498,6 +1498,7 @@
                     <div class="report-actions report-actions-2 no-print">
                         <button type="button" id="monthlyClosePrintButton" title="نص قابل للنسخ" data-on="click" data-action="printMonthlyClose" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة PDF</button>
                         <button type="button" id="monthlyClosePdfButton" data-on="click" data-action="exportMonthlyClosePdf" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
+                        <button type="button" id="monthlyCloseExcelBtn" data-on="click" data-action="exportMonthlyCloseExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                     </div>
                 </section>
             </div>
@@ -1563,7 +1564,7 @@
                     <div class="report-actions report-actions-2 no-print">
                         <p class="report-note">صفِّ النتائج ثم صدّرها كما هي معروضة.</p>
                         <div class="flex flex-wrap items-center gap-2">
-                            <button type="button" data-on="click" data-action="sendBulkArrearsReminders" class="report-action report-action-compact report-tone-emerald"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> مراسلة المتأخرين</button>
+                            <button type="button" id="arrearsRemindersBtn" data-on="click" data-action="sendBulkArrearsReminders" class="report-action report-action-compact report-tone-emerald"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> مراسلة المتأخرين</button>
                             <button type="button" data-on="click" data-action="printArrearsReport" id="arrearsPrintBtn" disabled class="report-action report-action-compact report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
                             <button type="button" id="arrearsCsvBtn" data-on="click" data-action="exportArrearsCSV" class="report-action report-action-compact report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
                             <button type="button" id="arrearsExcelBtn" data-on="click" data-action="exportArrearsExcel" class="report-action report-action-compact report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
@@ -1728,7 +1729,7 @@
                     </nav>
                     <div class="settings-nav-note">
                         <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-                        <span>بياناتك محمية بسياسات RLS على Supabase</span>
+                        <span>بياناتك محمية: كل مبنى بيشوف بياناته هو بس</span>
                     </div>
                 </aside>
                 <div class="settings-main">
@@ -2123,7 +2124,7 @@
                             <div class="settings-backup-stats" aria-label="تفاصيل الجدولة">
                                 <div><span>التكرار</span><b>يوميًا</b></div>
                                 <div><span>المحفوظ</span><b>30 نسخة</b></div>
-                                <div><span>التحقق</span><b>SHA-256</b></div>
+                                <div><span>التحقق</span><b>بصمة الملف</b></div>
                             </div>
                         </div>
 
@@ -2297,7 +2298,7 @@
                                 <p>راجع جلسة المدير، وأدر حسابات الملاك المرتبطة بالشقق، وتحقّق من حالة الوصول قبل مشاركة بوابة المالك.</p>
                             </div>
                             <div class="settings-heading-meta" aria-label="حالة القسم">
-                                <span class="settings-chip"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> حماية RLS</span>
+                                <span class="settings-chip"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> حماية البيانات</span>
                             </div>
                         </div>
 
@@ -2364,7 +2365,7 @@
             <div class="p-5 space-y-4">
                 <section class="rounded-2xl border border-emerald-500/30 p-4 space-y-2">
                     <div class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> حماية البيانات</div>
-                    <p class="text-xs text-slate-400 leading-6">موعد النسخ اليومي 02:23 UTC (04:23 شتاءً و05:23 صيفًا بتوقيت القاهرة)، مع فحص SHA-256 وصلاحية أرشيف PostgreSQL، والاحتفاظ بآخر 30 نسخة.</p>
+                    <p class="text-xs text-slate-400 leading-6">موعد النسخ اليومي 02:23 UTC (04:23 شتاءً و05:23 صيفًا بتوقيت القاهرة)، مع فحص سلامة الملف وصلاحية الأرشيف، والاحتفاظ بآخر 30 نسخة.</p>
                     <div id="backupLastStatus" class="text-xs text-slate-400">جارٍ تحميل سجل النسخ...</div>
                     <div id="backupStaleNotice" role="alert" class="hidden rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-300">هذه البيانات محفوظة محليًا من زيارة سابقة. لا يمكن إنشاء نسخة أو استعادة حتى يتم التحقق من الحالة من الخادم.</div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2390,14 +2391,14 @@
                         <div class="flex justify-between gap-3"><span>الحجم</span><strong id="backupDetailSize" class="text-slate-200">—</strong></div>
                         <div class="flex justify-between gap-3"><span>معرّف النسخة</span><code id="backupDetailTag" dir="ltr" class="text-slate-200">—</code></div>
                         <div class="space-y-1">
-                            <span>بصمة SHA-256 لملف النسخة</span>
+                            <span>بصمة الملف (للتحقق من سلامته)</span>
                             <code id="backupDetailSha" dir="ltr" class="block break-all rounded-lg bg-slate-950/50 px-2 py-1 text-xs text-slate-300">—</code>
                         </div>
                         <div class="flex justify-between gap-3"><span>آخر استعادة ناجحة لهذه النسخة</span><strong id="backupDetailRestored" class="text-slate-200">—</strong></div>
                     </div>
                     <button id="backupDownloadButton" type="button" data-on="click" data-action="downloadDatabaseBackup" class="w-full bg-indigo-700 hover:bg-indigo-600 disabled:opacity-50 text-white py-2.5 rounded-xl text-xs font-bold" disabled><i class="fa-solid fa-download ml-2"></i> تنزيل النسخة الكاملة</button>
                     <div id="backupDownloadStatus" role="status" aria-live="polite" class="text-xs text-slate-400"></div>
-                    <p class="text-xs text-slate-500">التنزيل الكامل متاح فقط للمدير الذي يدير جميع المباني، ويتم التحقق من SHA-256 قبل حفظ الملف.</p>
+                    <p class="text-xs text-slate-500">التنزيل الكامل متاح فقط للمدير الذي يدير جميع المباني، ويتم التحقق من سلامة الملف قبل حفظه.</p>
                     <button id="backupRestoreButton" data-on="click" data-action="requestDatabaseRestore" class="w-full bg-rose-700 hover:bg-rose-600 disabled:opacity-50 text-white py-3 rounded-xl font-bold" disabled>استعادة النسخة المختارة</button>
                     <p class="text-xs text-slate-500">الاستعادة متاحة فقط للمدير الذي يدير جميع المباني، وتتطلب كتابة RESTORE في نافذة تأكيد منفصلة.</p>
                     <div id="backupRestoreStatus" role="status" aria-live="polite" class="text-xs text-slate-400"></div>
@@ -2484,7 +2485,7 @@
                     <p>من أيقونة السحابة افتح إدارة النسخ. زر «إنشاء نسخة احتياطية الآن» ينشئ نسخة كاملة من قاعدة البيانات على الخادم؛ أما «تصدير JSON» فيحفظ نسخة محلية من بيانات التطبيق. النسخ التلقائي يعمل يوميًا، والاستعادة تستبدل قاعدة الإنتاج بالكامل وتتطلب تأكيدًا صريحًا.</p>
                 </section>
                 <div class="app-input border rounded-2xl p-3 text-xs text-amber-300">
-                    <i class="fa-solid fa-shield-halved ml-1"></i> المصادقة والبيانات محفوظة في Supabase ومحمية بسياسات RLS. لا تضع مفاتيح إدارية أو كلمات مرور في ملفات الواجهة.
+                    <i class="fa-solid fa-shield-halved ml-1"></i> المصادقة والبيانات محفوظة في Supabase، وكل مبنى معزول عن التاني. لا تضع مفاتيح إدارية أو كلمات مرور في ملفات الواجهة.
                 </div>
                 <button data-on="click" data-action="closeModal" data-args='["guideModal"]' class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-2xl font-bold transition">فهمت</button>
             </div>
@@ -3071,12 +3072,12 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-259c924072" defer></script>
+    <script src="js/telemetry.js?v=manzil-9b891edb7f" defer></script>
     <script src="js/state.js?v=1477e63c64" defer></script>
-    <script src="js/access.js?v=4b616964f0" defer></script>
-    <script src="js/render.js?v=7842d39791" defer></script>
-    <script src="js/crud.js?v=3bc740a646" defer></script>
-    <script src="js/notices.js?v=9d6cbef827" defer></script>
+    <script src="js/access.js?v=a01893ebd7" defer></script>
+    <script src="js/render.js?v=c7fb0463b0" defer></script>
+    <script src="js/crud.js?v=fefe5b1030" defer></script>
+    <script src="js/notices.js?v=311d2f7450" defer></script>
     <script src="js/push.js?v=39a0e20ae4" defer></script>
     <!-- Chart.js (vendor/chart.umd.js) is fetched by ensureChartJs() the first time a report chart draws -->
     <!-- SheetJS (vendor/xlsx.full.min.js) is loaded on demand by excel-exporter.js when Excel export is requested -->
@@ -3089,27 +3090,27 @@
     <script src="js/reports/shared/excel-exporter.js?v=68cce22e32" defer></script>
     <script src="js/reports/shared/performance.js?v=c569867b58" defer></script>
     <!-- Reports Main -->
-    <script src="js/reports.js?v=0abb9cb126" defer></script>
+    <script src="js/reports.js?v=17e318328e" defer></script>
     <!-- Extended reports (cash flow and apartment performance) -->
     <script src="js/reports/extended/reports-extended.js?v=bd9aba90ce" defer></script>
     <!-- Insight reports (payer behavior, expense variance, payment methods) -->
     <script src="js/reports/extended/reports-insights.js?v=c8b90c3cf0" defer></script>
     <!-- Collection curve report -->
-    <script src="js/reports/extended/reports-collection-curve.js?v=0add6803ea" defer></script>
+    <script src="js/reports/extended/reports-collection-curve.js?v=fc43824fb7" defer></script>
     <!-- Annual summary report -->
     <script src="js/reports/extended/reports-annual-summary.js?v=541402141b" defer></script>
     <!-- Owner statements report -->
     <script src="js/reports/extended/reports-owner-statements.js?v=a6ed41862b" defer></script>
     <script src="js/reports/extended/reports-cashbox-forecast.js?v=3a106bfa32" defer></script>
-    <script src="js/settings.js?v=193964501f" defer></script>
+    <script src="js/settings.js?v=ab9adfb6ba" defer></script>
     <script src="vendor/supabase.js?v=8816af04d9" defer></script>
     <script src="js/supabase.js?v=d96615e1d8" defer></script>
     <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
     <script src="js/manager-signup.js?v=7362516e3b" defer></script>
     <script src="js/cashbox.js?v=4e4ceaedc1" defer></script>
-    <script src="js/monthly-close.js?v=3a257426d4" defer></script>
+    <script src="js/monthly-close.js?v=286df646fb" defer></script>
     <script src="js/owner-reports.js?v=d9a4699996" defer></script>
-    <script src="js/backup.js?v=fc11c412f1" defer></script>
+    <script src="js/backup.js?v=01e7add142" defer></script>
     <script src="js/assistant.js?v=9968bd976b" defer></script>
     <script src="js/assistant-voice.js?v=5700c22048" defer></script>
     <script src="js/assistant-fab.js?v=852fdb5657" defer></script>
@@ -3118,6 +3119,6 @@
                 <span id="releaseUpdateBarText" class="text-sm leading-snug">فيه نسخة جديدة من التطبيق</span>
                 <button type="button" id="releaseUpdateButton" class="rounded-xl bg-white/15 px-3 py-1.5 text-sm font-bold">تحديث</button>
             </div>
-                <script src="js/app.js?v=4a8de67fbd" defer></script>
+                <script src="js/app.js?v=d5ae3a4e94" defer></script>
 </body>
 </html>
