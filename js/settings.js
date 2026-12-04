@@ -511,9 +511,11 @@ function renderSettingsBuildingLive() {
         const node = document.getElementById(id);
         if (node) node.textContent = text;
     };
+    // Zero is a real value here (a building with no default subscription, or no starting balance),
+    // so only a missing or unreadable amount falls back to the dash.
     const money = amount => {
         const number = Number(amount);
-        if (!Number.isFinite(number) || number <= 0) return '—';
+        if (!Number.isFinite(number) || number < 0) return '—';
         const formatted = typeof fmtNum === 'function' ? fmtNum(number) : String(number);
         return `${formatted} ج.م`;
     };

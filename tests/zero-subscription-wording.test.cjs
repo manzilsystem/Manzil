@@ -1,0 +1,14 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+
+const root = path.join(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const access = read('js/access.js');
+const render = read('js/render.js');
+
+test('reporting a payment is the main action only when money is actually due', () => {
+    assert.match(access, /class="ow-btn \$\{remainingThisMonth > 0 \|\| previousArrears > 0 \? 'ow-btn-main' : 'ow-btn-quiet'\}"/);
+});
+

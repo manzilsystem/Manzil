@@ -45,12 +45,13 @@ async function collectOutputs(page) {
             pdfHtml.length = 0;
             await run('pdf-' + name, async () => { await window[name](); cap.push(['html', pdfHtml.join('\n#####\n')]); });
         }
-        const mcRow = (n) => ({ opening_balance: 1000 * n, income: 1234.5 * n, expenses: 321 * n, transfers_in: 50 * n, transfers_out: 25 * n, closing_balance: 1938.5 * n });
+        const mcRow = (n) => ({ opening_balance: 1000 * n, income: 1234.5 * n, expenses: 321 * n, transfers_in: 50 * n, transfers_out: 25 * n, net_movement: 938.5 * n, closing_balance: 1938.5 * n });
         const mcData = { month: '2026-11', time_zone: 'Africa/Cairo', reconciled: true, accounts: { main: mcRow(1), development: mcRow(2), emergency: mcRow(3) },
-            totals: { opening_balance: 6000, income: 7407, expenses: 1926, net_movement: 5481, closing_balance: 11631 } };
+            totals: { opening_balance: 6000, income: 7407, expenses: 1926, transfers_in: 300, transfers_out: 150, net_movement: 5481, closing_balance: 11631 } };
         monthlyCloseLastReport = { data: mcData, buildingId: activeBuildingId, monthKey: '2026-11-01' };
         pdfHtml.length = 0;
         await run('pdf-monthlyClose', async () => { await exportMonthlyClosePdf(); cap.push(['html', pdfHtml.join('\n#####\n')]); });
+        await run('xlsx-monthlyClose', async () => { await exportMonthlyCloseExcel(); });
         await run('receipt-document', async () => {
             const payments = state.income.filter(item => item.residentId === 'r0').slice(0, 2);
             cap.push(['html', buildReceiptDocument({ id: 'rc1', payments }, state.residents[0], 'manager')]);

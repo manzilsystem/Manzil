@@ -1484,6 +1484,13 @@ function renderSubscriptionRateHistory(resident) {
     const body = /** @type {any} */ (document.getElementById('subscriptionRateHistoryBody'));
     if (!body) return;
     const history = Array.isArray(resident.subscriptionRateHistory) ? resident.subscriptionRateHistory : [];
+    // The table keeps its 680px width only while it has columns of data to show. The empty message
+    // would otherwise sit in the middle of a scrolled-off table and be cut at 390px.
+    const historyTable = body.closest('table');
+    if (historyTable) {
+        historyTable.classList.toggle('min-w-[680px]', history.length > 0);
+        if (historyTable.tHead) historyTable.tHead.hidden = history.length === 0;
+    }
     if (!history.length) {
         body.innerHTML = '<tr><td colspan="5" class="px-3 py-5 text-center text-xs text-slate-500">لا يوجد سجل تاريخي بعد.</td></tr>';
         return;

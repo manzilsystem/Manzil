@@ -723,6 +723,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .report-index-item.is-ready .report-index-state::before { background: var(--state-success); }
 .report-index-item.is-stale .report-index-state { color: var(--state-warning); }
 .report-index-item.is-stale .report-index-state::before { background: var(--state-warning); }
+/* فهرس التقارير على الموبايل: ١٧ كارت بإجمالي ٢٢١٦px كانوا أطول من اللازم — حشو أضيق،
+   أيقونة أصغر، وشيل سطر «افتح التقرير» (الكارت كله زرار، فالسطر تكرار). مفيش بيانات اتشالت:
+   العنوان والشارة والوصف وحالة العرض كلهم زي ما هما. */
+@media (max-width: 430px) {
+    #tab-reports .report-index-item { padding: var(--space-65); gap: var(--space-15) var(--space-55); }
+    #tab-reports .report-index-icon { inline-size: 2rem; block-size: 2rem; font-size: var(--font-90); }
+    #tab-reports .report-index-open { display: none; }
+}
 
 /* Phones: index cards become compact rows (title + one-line hint, status on the side) so the list scrolls far less. */
 @media (max-width: 639.98px) {
@@ -6268,6 +6276,13 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
        شريحة «معلّقة» بره حرف الشاشة (left −١١px). */
     .residents-chips { flex-wrap: wrap; overflow-x: visible; row-gap: var(--space-40); padding-bottom: var(--space-none); }
 }
+/* شاشة الشقق على الموبايل: الشريط الثابت كان ١٦٤px (بحث ٤٧ + شرائح الحالة ٩٥) وبيقعد تحت
+   الهيدر ٨٦px، ولوحة الفلاتر بتفتح بصفوف مفتوحة توصل ٣٠٣px. الشرائح بقت أقصر (٣٢px بدل ٣٦)
+   بحشو أضيق فبتاخد سطرين، واللوحة بقت بسكرول داخلي محدود بدل ما تاكل الشاشة. مفيش بيانات اتشالت. */
+@media (max-width: 430px) {
+    .residents-sticky { gap: var(--space-40); padding-block: var(--space-25); }
+    #residentFiltersMore { max-height: 9rem; overflow-y: auto; overscroll-behavior: contain; }
+}
 
 .building-map { display: flex; flex-direction: column; gap: var(--space-65); }
 .floor-band { display: flex; flex-direction: column; gap: var(--space-50); padding: var(--space-50) var(--space-60); border: 1px solid var(--border-color); border-radius: var(--radius-95); background: color-mix(in srgb, var(--bg-card) 70%, transparent); }
@@ -6423,7 +6438,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .sheet-status--due span { color: var(--state-info); border-color: var(--state-info-line); background: var(--state-info-soft); }
 .sheet-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-40); }
 .sheet-figure { display: flex; flex-direction: column; gap: var(--space-10); padding: var(--space-50); border: 1px solid var(--border-color); border-radius: var(--radius-75); background: color-mix(in srgb, var(--bg-input) 70%, transparent); min-width: 0; }
-.sheet-figure span { color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-700); line-height: var(--leading-135); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet-figure span { color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-700); line-height: var(--leading-135); white-space: normal; overflow-wrap: anywhere; }
 .sheet-figure strong { font-size: var(--font-80); font-weight: var(--weight-800); line-height: var(--leading-135); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sheet-figure strong.is-danger { color: var(--state-danger); }
 .sheet-note-line { color: var(--text-muted); font-size: var(--font-70); }

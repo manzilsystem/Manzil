@@ -238,6 +238,9 @@ function setArrearsPrintEnabled(enabled) {
     // زرار الـPDF بيقفل مع الطباعة: مفيش ورقة من غير متأخرات.
     const pdfButton = /** @type {HTMLButtonElement | null} */ (document.getElementById('arrearsPdfBtn'));
     if (pdfButton) pdfButton.disabled = !enabled;
+    // «مراسلة المتأخرين» بيقفل معاهم: مفيش حد يتبعتله رسالة وهو مش متأخر.
+    const remindersButton = /** @type {HTMLButtonElement | null} */ (document.getElementById('arrearsRemindersBtn'));
+    if (remindersButton) remindersButton.disabled = !enabled;
     const hint = document.getElementById('arrearsPrintHint');
     if (hint) hint.hidden = Boolean(enabled);
 }
@@ -519,7 +522,7 @@ function renderCashFlowChart(period = getDashboardPeriod()) {
                 <div class="bg-emerald-500 rounded-t w-2 sm:w-3" style="height:${Math.max(2,ih)}%;" title="تحصيل ${fmtNum(inc[m])}"></div>
                 <div class="bg-rose-500 rounded-t w-2 sm:w-3" style="height:${Math.max(2,eh)}%;" title="مصروف ${fmtNum(exp[m])}"></div>
             </div>
-            <span class="text-xs text-slate-500 truncate w-full text-center">${esc(m.split(' ')[0].substring(0,4))}</span>
+            <span class="text-xs text-slate-500 w-full text-center whitespace-nowrap">${esc(m.split(' ')[0].substring(0,4))}</span>
         </div>`;
     }).join('');
 }
@@ -752,6 +755,14 @@ function renderIncomeTable(options) {
             renderCashAccountLabel(item.cashAccountCode)]
             .some(value => String(value ?? '').toLocaleLowerCase('ar-EG').includes(search));
     });
+    if (search) {
+        // An exact apartment number answers the search first ("4" is apartment 4 before the rows that
+        // only carry a 4 in an amount, a month or a longer number). Everything else keeps its order.
+        const normalize = value => typeof toLatinDigits === 'function' ? toLatinDigits(String(value ?? '')) : String(value ?? '');
+        const query = normalize(search).trim();
+        const apartmentOf = item => normalize(state.residents.find(person => person.id === item.residentId)?.apartmentNumber).trim();
+        items = items.slice().sort((a, b) => Number(apartmentOf(b) === query) - Number(apartmentOf(a) === query));
+    }
 
     const summary = document.getElementById('incomeResultsSummary');
     if (summary) {

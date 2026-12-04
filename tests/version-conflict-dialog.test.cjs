@@ -136,10 +136,14 @@ test('a blocking alertdialog is the topmost modal whatever the DOM order is', ()
     const form = { id: 'residentModal', getAttribute: () => 'dialog' };
     const alert = { id: 'versionConflictModal', getAttribute: () => 'alertdialog' };
     const later = { id: 'incomeModal', getAttribute: () => 'dialog' };
-    const pick = list => vm.runInNewContext(`${fn}; getTopmostOpenModal()`, { getOpenModals: () => list });
+    const pick = (list, order = []) => vm.runInNewContext(`${fn}; getTopmostOpenModal()`, { getOpenModals: () => list, modalOpenOrder: order });
     assert.equal(pick([alert, form, later]).id, 'versionConflictModal');
     assert.equal(pick([form, later]).id, 'incomeModal');
     assert.equal(pick([]), null);
+    // Open order beats DOM order: Escape closes the dialog the user sees on top, even when
+    // an earlier dialog in the markup opened after it (ملف الشقة over شيت الشقة).
+    assert.equal(pick([form, later], ['incomeModal', 'residentModal']).id, 'residentModal');
+    assert.equal(pick([alert, form, later], ['versionConflictModal', 'incomeModal', 'residentModal']).id, 'versionConflictModal');
     // Escape closes only the topmost, so the form stays while the dialog is the one to close.
     assert.match(appSource, /function handleModalKeyboard[\s\S]*closeModal\(modal\.id\)/);
 });
