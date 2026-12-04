@@ -75,7 +75,7 @@ test('uncertain restore outcome after worker interruption forces a fresh authent
 
 
 test('backup schedule copy matches the UTC workflow and Cairo seasonal time', () => {
-    assert.match(html, /موعد النسخ اليومي 02:23 UTC \(04:23 شتاءً و05:23 صيفًا بتوقيت القاهرة\)/);
+    assert.match(html, /موعد النسخ اليومي ٠٢:٢٣ UTC \(٠٤:٢٣ شتاءً و٠٥:٢٣ صيفًا بتوقيت القاهرة\)/);
     assert.doesNotMatch(html, /نسخة يومية 04:23 صباحًا بتوقيت مصر/);
 });
 

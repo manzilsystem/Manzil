@@ -90,7 +90,7 @@ test('receipt template character counter updates live and marks the limit', () =
         state: { buildingName: 'عمارة الاختبار' }
     });
     api.renderReceiptPreview();
-    assert.equal(elements.settingsReceiptCharacterCount.textContent, '5 / 180 حرف');
+    assert.equal(elements.settingsReceiptCharacterCount.textContent, '٥ / ١٨٠ حرف');
     elements.settingsReceiptThankYou.value = 'أ'.repeat(180);
     let nearLimit = false, atLimit = false;
     elements.settingsReceiptCharacterCount.classList.toggle = (name, enabled) => {
@@ -98,7 +98,7 @@ test('receipt template character counter updates live and marks the limit', () =
         if (name === 'is-at-limit') atLimit = enabled;
     };
     api.renderReceiptPreview();
-    assert.equal(elements.settingsReceiptCharacterCount.textContent, '180 / 180 حرف');
+    assert.equal(elements.settingsReceiptCharacterCount.textContent, '١٨٠ / ١٨٠ حرف');
     assert.equal(nearLimit, true);
     assert.equal(atLimit, true);
 });

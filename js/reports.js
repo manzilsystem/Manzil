@@ -296,7 +296,7 @@ function populateReportResidentFilters() {
     const options = residents
         .slice()
         .sort((a, b) => String(a.apartmentNumber || '').localeCompare(String(b.apartmentNumber || ''), 'ar', { numeric: true }))
-        .map(resident => `<option value="${esc(resident.id)}">شقة ${esc(resident.apartmentNumber)} · ${esc(resident.name)}</option>`)
+        .map(resident => `<option value="${esc(resident.id)}">شقة ${esc(toArabicDigits(resident.apartmentNumber))} · ${esc(resident.name)}</option>`)
         .join('');
     REPORT_RESIDENT_FILTER_IDS.forEach(id => {
         const select = /** @type {HTMLSelectElement | null} */ (document.getElementById(id));
@@ -3786,7 +3786,10 @@ function exportArrearsExcel() {
 }
 
 /** ورقة المتأخرات: نفس أرقام المعاينة بترويسة وجداول ورقية، بأرقام لاتينية على الورق. */
-function renderArrearsPdfHtml(report) { return withRawDigits(() => renderArrearsPdfHtmlBody(report)); }
+// ورقة المتأخرات عربي-هندي زي الشاشة: الأرقام عربية-هندية والفاصل بيتحوّل لـ«,» على الورق
+// (normalizeReportPaperSeparators). كانت متغلفة بـwithRawDigits (لاتيني) وكانت بتطلع ليبل عربي
+// جنب مبالغ لاتينية، وده اللي كسر عقد «ورقة بأرقام لاتينية» القديم — العقد اتحدّث مع القاعدة.
+function renderArrearsPdfHtml(report) { return renderArrearsPdfHtmlBody(report); }
 function renderArrearsPdfHtmlBody(report) {
     const filters = getArrearsReportFilters();
     // «ج.م» مربوطة بالرقم بـnbsp عشان ما تنزلش سطر لوحدها في خلية ضيقة على الورق.
@@ -3810,7 +3813,7 @@ function renderArrearsPdfHtmlBody(report) {
     const summaryRows = report.residents.map(item => [
         '<tr>',
         statementPdfCell(esc('شقة ' + toLatinDigits(String(item.resident.apartmentNumber || '—')) + ' · ' + item.resident.name)),
-        statementPdfCell(esc(item.bucket)),
+        statementPdfCell(esc(typeof arrearsBucketLabelDisplay === 'function' ? arrearsBucketLabelDisplay(item.bucket) : toArabicDigits(item.bucket))),
         statementPdfCell(esc(monthsText(item.count)) + (item.daysOverdue ? ' · ' + esc(duration(item.daysOverdue)) : '')),
         statementPdfCell(money(item.totalDebt), 'color:#be123c;font-weight:700'),
         '</tr>'
@@ -3827,7 +3830,7 @@ function renderArrearsPdfHtmlBody(report) {
         { label: 'إجمالي المتأخرات', text: money(report.totalDebt), tone: 'rose' },
         { label: 'شقق متأخرة', text: fmtNum(report.overdueResidents) },
         { label: 'أشهر غير مسددة', text: fmtNum(report.overdueMonths) },
-        { label: 'شقق متأخرة 4 أشهر أو أكتر', text: fmtNum(report.buckets['4 أشهر فأكثر']) }
+        { label: 'شقق متأخرة ٤ أشهر أو أكتر', text: fmtNum(report.buckets['4 أشهر فأكثر']) }
     ];
     const generatedAtLabel = reportPdfDate(new Date().toISOString());
     return [

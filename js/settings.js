@@ -5,7 +5,7 @@ function updateSettingsMessageCounter(inputId, counterId, maxLength) {
     const counter = /** @type {HTMLElement | null} */ (document.getElementById(counterId));
     if (!input || !counter) return;
     const length = String(input.value || '').length;
-    counter.textContent = `${length} / ${maxLength} حرف`;
+    counter.textContent = `${typeof fmtNum === 'function' ? fmtNum(length) : length} / ${typeof fmtNum === 'function' ? fmtNum(maxLength) : maxLength} حرف`;
     counter.classList.toggle('is-near-limit', length >= Math.ceil(maxLength * 0.9));
     counter.classList.toggle('is-at-limit', length >= maxLength);
 }
@@ -540,7 +540,7 @@ function renderBuildingLayoutPreview() {
     }
     if (!Number.isInteger(floors) || !Number.isInteger(apartmentsPerFloor)
         || floors < 1 || floors > 100 || apartmentsPerFloor < 1 || apartmentsPerFloor > 100) {
-        preview.textContent = 'أدخل عدد الأدوار وعدد الشقق معًا، من 1 إلى 100 لكل قيمة.';
+        preview.textContent = 'أدخل عدد الأدوار وعدد الشقق معًا، من ١ إلى ١٠٠ لكل قيمة.';
         renderSettingsFloorStack(0, 0, 0);
         return;
     }
@@ -849,7 +849,7 @@ async function saveSettings() {
         return;
     }
     if (!validLayout) {
-        flagSettingsFieldError('settingsFloorCount', 'building', 'عدد الأدوار والشقق في كل دور يجب أن يكون عددًا صحيحًا من 1 إلى 100.');
+        flagSettingsFieldError('settingsFloorCount', 'building', 'عدد الأدوار والشقق في كل دور يجب أن يكون عددًا صحيحًا من ١ إلى ١٠٠.');
         return;
     }
     if (!isValidManagerPhone(managerPhone) && !isUnchangedStoredPhone(managerPhone, state.managerPhone)) {
