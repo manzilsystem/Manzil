@@ -37,7 +37,7 @@ test('the install card shows when the browser offers install, and installs on ta
     });
     const card = page.locator('[data-install-card]');
     await expect(card).toBeVisible();
-    await card.getByRole('button', { name: 'تثبيت التطبيق' }).click();
+    await card.getByRole('button', { name: 'ثبّته على هاتفك' }).click();
     await expect.poll(() => page.evaluate(() => window.__installPrompted)).toBe(1);
     await expect(card).toHaveCount(0);
 });
@@ -64,7 +64,7 @@ test('iPhone Safari gets the Share-sheet steps instead of a button', async ({ br
     await renderOwner(page);
     const card = page.locator('[data-install-card]');
     await expect(card).toContainText('إضافة إلى الشاشة الرئيسية');
-    await expect(card.getByRole('button', { name: 'تثبيت التطبيق' })).toHaveCount(0);
+    await expect(card.getByRole('button', { name: 'ثبّته على هاتفك' })).toHaveCount(0);
     const box = await card.boundingBox();
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(390);

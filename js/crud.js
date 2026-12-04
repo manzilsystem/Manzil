@@ -288,8 +288,10 @@ function normalizeApartmentNumberKey(value) {
         : normalized.toLocaleLowerCase('ar-EG');
 }
 
+// نفس أسماء الأدوار اللي في خريطة العمارة (الدور الأول..العاشر) عشان الشاشتين يتكلموا بنفس اللغة.
+// عرض بس: القيمة المخزنة على الشقة هي الرقم.
 function getFloorLabel(floorNumber) {
-    return 'الدور ' + Number(floorNumber).toLocaleString('ar-EG');
+    return floorBandLabel(floorNumber);
 }
 
 function updateResidentApartmentOptions(preferredApartment = '') {
@@ -502,7 +504,10 @@ function buildResidentProfileHtml(resident) {
     const currentPaid = getMonthlyDuePaidAmount(resident.id, currentMonth);
     const currentOutstanding = getMonthOutstanding(resident, currentMonth);
     const isOverdue = currentOutstanding > 0 && isSubscriptionMonthOverdue(currentMonth);
-    const paymentStatus = currentOutstanding <= 0
+    const currentNoDue = typeof isMonthNoDue === 'function' && isMonthNoDue(resident, currentMonth);
+    const paymentStatus = currentNoDue
+        ? { label: 'لا مستحق', className: 'text-slate-300 bg-slate-500/10 border-slate-500/25' }
+        : currentOutstanding <= 0
         ? { label: 'مسدد بالكامل', className: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' }
         : isOverdue
             ? { label: 'متأخر عن السداد', className: 'text-rose-400 bg-rose-500/10 border-rose-500/20' }
@@ -545,7 +550,7 @@ function buildResidentProfileHtml(resident) {
                 <span class="text-xs">${esc(displayMonth(item.month))}</span>
                 <strong class="text-xs text-rose-400 shrink-0">${fmtNum(item.amount)} ج.م</strong>
             </div>`).join('') + (unpaidMonths.length > 12
-                ? `<p class="text-xs text-slate-500 pt-2">تم عرض أقدم 12 شهرًا من أصل ${fmtNum(unpaidMonths.length)} شهر.</p>`
+                ? `<p class="text-xs text-slate-500 pt-2">تم عرض أقدم ١٢ شهرًا من أصل ${fmtNum(unpaidMonths.length)} شهر.</p>`
                 : '')
         : '<p class="text-xs text-emerald-400 text-center py-3">لا توجد متأخرات مستحقة.</p>';
     const paymentsHtml = recentPayments.length
@@ -588,7 +593,8 @@ function buildResidentProfileHtml(resident) {
     // A months table for the last six months, so the file shows the running
     // balance the way a manager reads it, not one figure at a time.
     const monthRows = (() => {
-        const now = new Date();
+        // Cairo months, like every other month key in the app; the device clock could be a day behind.
+        const now = appNow();
         const rows = [];
         for (let back = 5; back >= 0; back--) {
             const date = new Date(now.getFullYear(), now.getMonth() - back, 1);
@@ -598,9 +604,16 @@ function buildResidentProfileHtml(resident) {
             if (billingStart && `${key}-01` < billingStart) continue;
             const label = monthKeyToLabel(key);
             if (!label) continue;
-            const due = getSubscriptionAmountForMonth(resident, label);
+            // The due is the net due (after a waiver or discount), so a forgiven month never shows a remainder.
+            const grossDue = getSubscriptionAmountForMonth(resident, label);
+            const due = typeof getMonthlyDueAmountForMonth === 'function' ? getMonthlyDueAmountForMonth(resident, label) : grossDue;
+            // Three different things, three different notes: a waiver or discount, an agreed settlement, a prior balance.
+            const waived = typeof getAdjustmentAmountForMonth === 'function' ? getAdjustmentAmountForMonth(resident.id, label) : 0;
+            const settled = typeof getSettlementAdjustmentForMonth === 'function' && getSettlementAdjustmentForMonth(resident.id, label)
+                ? Math.max(0, Math.round((grossDue - due) * 100) / 100) : 0;
+            const prior = typeof getPriorBalanceAmountForMonth === 'function' ? getPriorBalanceAmountForMonth(resident.id, label) : 0;
             const paid = getMonthlyDuePaidAmount(resident.id, label);
-            rows.push({ label: displayMonth(label), due, paid, outstanding: Math.max(0, due - paid) });
+            rows.push({ label: displayMonth(label), due, waived, settled, prior, paid, outstanding: Math.max(0, due - paid), adjusted: !(typeof isMonthNoDue === 'function' ? isMonthNoDue(resident, label) : due <= 0 && paid <= 0) });
         }
         return rows.reverse();
     })();
@@ -608,10 +621,10 @@ function buildResidentProfileHtml(resident) {
         const settled = row.outstanding <= 0;
         return `<tr>
             <td>${esc(row.label)}</td>
-            <td class="num">${fmtNum(row.due)} ج.م</td>
-            <td class="num">${fmtNum(row.paid)} ج.م</td>
+            <td class="num">${fmtNum(row.due)} ج.م${row.waived > 0 ? `<br><small class="text-slate-500">بعد إعفاء/تخفيض ${fmtNum(row.waived)} ج.م</small>` : ''}${row.settled > 0 ? `<br><small class="text-slate-500">بعد تسوية متفق عليها ${fmtNum(row.settled)} ج.م</small>` : ''}</td>
+            <td class="num">${fmtNum(row.paid)} ج.م${row.prior > 0 ? `<br><small class="text-slate-500">منه تسوية رصيد سابق ${fmtNum(row.prior)} ج.م</small>` : ''}</td>
             <td>${settled
-                ? '<span class="apt-file-pill is-ok">مسدد</span>'
+                ? (row.due <= 0 && row.paid <= 0 && !row.adjusted ? '<span class="apt-file-pill">لا مستحق</span>' : '<span class="apt-file-pill is-ok">مسدد</span>')
                 : `<span class="apt-file-pill is-danger">متبقي ${fmtNum(row.outstanding)} ج.م</span>`}</td>
         </tr>`;
     }).join('');
@@ -851,28 +864,46 @@ function validatePriorBalanceInput(resident, monthKey, amount, excludeId = '') {
     return { ok: true, message: '', maxAmount };
 }
 
-/** A new subscription rate may not make a month cost less than its prior balance plus cash. */
+/**
+ * A new subscription rate may not make a month cost less than a settlement in it, or less than a
+ * prior balance plus cash. A discount or waiver larger than the rate counts as zero and is left alone.
+ */
 function getPriorBalanceRateConflict(resident, effectiveMonthKey, monthlyAmount) {
-    if (!isPriorBalanceEnabled() || !resident) return null;
+    if (!resident) return null;
     const effectiveDate = `${effectiveMonthKey}-01`;
     const rates = (Array.isArray(resident.subscriptionRates) ? resident.subscriptionRates : [])
         .filter(rate => rate.effectiveMonth !== effectiveDate)
         .concat([{ effectiveMonth: effectiveDate, monthlyAmount }])
         .sort((a, b) => a.effectiveMonth.localeCompare(b.effectiveMonth));
     const simulated = { ...resident, subscriptionRates: rates };
-    for (const adjustment of (Array.isArray(state.adjustments) ? state.adjustments : [])) {
-        if (adjustment.residentId !== resident.id || adjustment.kind !== 'prior_balance') continue;
+    const priorBalanceOn = isPriorBalanceEnabled();
+    const ordered = (Array.isArray(state.adjustments) ? state.adjustments : [])
+        .filter(adjustment => adjustment.residentId === resident.id)
+        .sort((a, b) => String(a.effectiveMonth || '').localeCompare(String(b.effectiveMonth || '')));
+    for (const adjustment of ordered) {
         const monthKey = String(adjustment.effectiveMonth).slice(0, 7);
         if (monthKey < effectiveMonthKey) continue;
         const label = adjustmentMonthKeyToLabel(monthKey);
-        const dueCents = Math.round(getMonthlyDueAmountForMonth(simulated, label) * 100);
-        const paidCents = Math.round((Number(adjustment.amount) + getMonthlyCashPaidAmount(resident.id, label)) * 100);
-        if (paidCents > dueCents) return { label, due: dueCents / 100 };
+        if (adjustment.kind === 'settlement') {
+            // A settled month's due IS the settlement, so compare with the plain rate instead,
+            // the same rule the backup check applies.
+            const rateCents = Math.round((Number(getSubscriptionAmountForMonth(simulated, label)) || 0) * 100);
+            if (Math.round(Number(adjustment.amount) * 100) > rateCents) {
+                return { kind: 'settlement', label, due: rateCents / 100, amount: Number(adjustment.amount) };
+            }
+        } else if (adjustment.kind === 'prior_balance' && priorBalanceOn) {
+            const dueCents = Math.round(getMonthlyDueAmountForMonth(simulated, label) * 100);
+            const paidCents = Math.round((Number(adjustment.amount) + getMonthlyCashPaidAmount(resident.id, label)) * 100);
+            if (paidCents > dueCents) return { kind: 'prior_balance', label, due: dueCents / 100, amount: Number(adjustment.amount) };
+        }
     }
     return null;
 }
 
 function priorBalanceRateConflictMessage(conflict) {
+    if (conflict.kind === 'settlement') {
+        return `لا يمكن تغيير الاشتراك: يوجد تسوية بمبلغ ${formatSubscriptionAmount(conflict.amount)} ج.م في ${conflict.label} وهي أكبر من الاشتراك الجديد (${formatSubscriptionAmount(conflict.due)} ج.م). عدّل أو احذف التسوية أولًا.`;
+    }
     return `التسوية أكبر من مستحق الشهر الجديد (${conflict.label}: ${formatSubscriptionAmount(conflict.due)} ج.م). عدّل أو احذف الرصيد السابق أولًا.`;
 }
 
@@ -950,7 +981,9 @@ function updateAdjustmentDueHint() {
         const subscriptionPaidCents = Math.round(getPaidAmountForMonth(resident.id, adjustmentMonthKeyToLabel(monthKey)) * 100);
         const settlementPaidCents = editingAdjustmentId && typeof getSettlementPaidAmount === 'function'
             ? Math.round(getSettlementPaidAmount(editingAdjustmentId) * 100) : 0;
-        // Product rule (approved 2026-11-26): subscription payments no longer block a
+        // Product rule: user approved 2026-11-26 02:22 EET ("ما نحسبلوش مرتين")
+        // and 02:38 EET ("موافقك يابطل").
+        // Subscription payments no longer block a
         // settlement; they count toward it, so the agreement must at least cover them.
         const priorBalanceCents = Math.round(getPriorBalanceAmountForMonth(resident.id, adjustmentMonthKeyToLabel(monthKey)) * 100);
         const collectedCents = settlementPaidCents + subscriptionPaidCents + priorBalanceCents;
@@ -1068,7 +1101,7 @@ function openAdjustmentModal(residentId, options = {}) {
     }
     const summary = document.getElementById('adjustmentResidentSummary');
     if (summary) {
-        summary.textContent = `${resident.name} · شقة ${resident.apartmentNumber} · الاشتراك الحالي ${formatSubscriptionAmount(getCurrentSubscriptionAmount(resident))} ج.م`;
+        summary.textContent = `${resident.name} · ${formatApartmentLabelArabic(resident.apartmentNumber)} · الاشتراك الحالي ${formatSubscriptionAmount(getCurrentSubscriptionAmount(resident))} ج.م`;
     }
     renderAdjustmentList(resident);
     updateAdjustmentFormState();
@@ -1451,6 +1484,13 @@ function renderSubscriptionRateHistory(resident) {
     const body = /** @type {any} */ (document.getElementById('subscriptionRateHistoryBody'));
     if (!body) return;
     const history = Array.isArray(resident.subscriptionRateHistory) ? resident.subscriptionRateHistory : [];
+    // The table keeps its 680px width only while it has columns of data to show. The empty message
+    // would otherwise sit in the middle of a scrolled-off table and be cut at 390px.
+    const historyTable = body.closest('table');
+    if (historyTable) {
+        historyTable.classList.toggle('min-w-[680px]', history.length > 0);
+        if (historyTable.tHead) historyTable.tHead.hidden = history.length === 0;
+    }
     if (!history.length) {
         body.innerHTML = '<tr><td colspan="5" class="px-3 py-5 text-center text-xs text-slate-500">لا يوجد سجل تاريخي بعد.</td></tr>';
         return;
@@ -1486,7 +1526,7 @@ function openSubscriptionRateModal(residentId) {
     if (!resident) return;
     subscriptionRateResidentId = resident.id;
     /** @type {any} */ (document.getElementById('subscriptionRateResidentSummary')).textContent =
-        `${resident.name} · شقة ${resident.apartmentNumber} · القيمة الحالية ${formatSubscriptionAmount(getCurrentSubscriptionAmount(resident))}`;
+        `${resident.name} · ${formatApartmentLabelArabic(resident.apartmentNumber)} · القيمة الحالية ${formatSubscriptionAmount(getCurrentSubscriptionAmount(resident))}`;
     const monthInput = /** @type {any} */ (document.getElementById('subscriptionRateEffectiveMonth'));
     monthInput.value = getLocalMonthKey();
     const createdMonth = getIncomeBillingStartKey(resident);
@@ -1579,7 +1619,7 @@ async function addSubscriptionRateChange(event) {
     if (amountInput && editingResidentId === resident.id) amountInput.value = resident.monthlyAmount;
     const summary = /** @type {any} */ (document.getElementById('subscriptionRateResidentSummary'));
     if (summary) {
-        summary.textContent = `${resident.name} · شقة ${resident.apartmentNumber} · القيمة الحالية ${formatSubscriptionAmount(getCurrentSubscriptionAmount(resident))}`;
+        summary.textContent = `${resident.name} · ${formatApartmentLabelArabic(resident.apartmentNumber)} · القيمة الحالية ${formatSubscriptionAmount(getCurrentSubscriptionAmount(resident))}`;
     }
     toast('تم حفظ تغيير الاشتراك وإضافته إلى السجل التاريخي.', 'success');
 }
@@ -1599,7 +1639,7 @@ function openResidentSuspendModal(residentId) {
     const noteInput = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('residentSuspendNote'));
     const summary = document.getElementById('residentSuspendSummary');
     const resume = document.getElementById('residentSuspendResume');
-    if (summary) summary.textContent = `${resident.name || '—'} · شقة ${resident.apartmentNumber || '—'}`;
+    if (summary) summary.textContent = `${resident.name || '—'} · ${formatApartmentLabelArabic(resident.apartmentNumber)}`;
     if (sinceInput) sinceInput.value = current ? current.sinceMonth.slice(0, 7) : getLocalMonthKey();
     if (reviewInput) {
         reviewInput.value = current ? current.reviewMonth.slice(0, 7) : '';
@@ -1652,6 +1692,15 @@ async function saveResidentSuspend(event) {
     if (note.length > 500) { toast('الملاحظات أطول من 500 حرف.', 'error'); return; }
     const next = normalizeBillingStatus({ status: 'suspended', sinceMonth: `${since}-01`, reviewMonth: `${review}-01`, reason, note });
     if (!next) { toast('بيانات التعليق غير صحيحة.', 'error'); return; }
+    // A month that already carries a payment keeps it: say so before saving instead of letting the money
+    // drop out of the month's due without a word.
+    const paidMonths = typeof getSuspendedMonthsWithPayments === 'function'
+        ? getSuspendedMonthsWithPayments(resident, next)
+        : [];
+    if (paidMonths.length) {
+        const message = `فيه دفعة مسجّلة على ${paidMonths.join('، ')}. الدفعة هتفضل محسوبة على الشهر ده، والتعليق هيسري على المستحق الجاي. تحب تكمل؟`;
+        if (typeof confirm === 'function' && !confirm(message)) return;
+    }
     if (await applyResidentBillingStatusChange(resident.id, next)) {
         closeModal('residentSuspendModal');
         renderAll();
@@ -1749,6 +1798,7 @@ async function handleResidentSubmit(e) {
     const assistantRequestId = crudBeginAssistantOperationCommit('resident');
     if (assistantRequestId === false) return;
     let targetResidentId;
+    let ownerChangeRequested = false;
     if (editingResidentId) {
         const r = state.residents.find(x => x.id === editingResidentId);
         if (r) {
@@ -1765,7 +1815,14 @@ async function handleResidentSubmit(e) {
                 toast(priorBalanceRateConflictMessage(rateConflict), 'error');
                 return;
             }
+            const previousOwnerPhone = String(r.phone || '').trim();
+            const previousOwnerUserId = r.userId || null;
             Object.assign(r, { name, apartmentNumber, floor, phone, notes, billingStartMonth, ...tenantDetails });
+            if (previousOwnerUserId && previousOwnerPhone && previousOwnerPhone !== String(phone || '').trim()) {
+                // Same apartment, different number: the old account must not be reused, or the
+                // new person inherits the previous owner's notifications and push subscriptions.
+                ownerChangeRequested = confirm('الشقة دي كانت مربوطة بحساب مالك بالرقم القديم. لو المالك اتغيّر، هنفصل الحساب القديم عن الشقة وننشئ حساب لصاحب الرقم الجديد. نغيّر المالك؟');
+            }
             if (nextBillingStart !== previousBillingStart) {
                 const backfilled = ensureSubscriptionRateFromBillingStart(r);
                 let details = `${name} - شقة ${apartmentNumber}: ${billingStartMonth ? monthKeyToLabel(billingStartMonth) : 'من تاريخ الإضافة'}`;
@@ -1791,8 +1848,9 @@ async function handleResidentSubmit(e) {
         }
     } else {
         const createdAt = new Date();
-        const createdMonthKey = getLocalMonthKey(createdAt) + '-01';
-        const rateMonthKey = billingStartMonth && billingStartMonth < createdMonthKey ? billingStartMonth : createdMonthKey;
+        // The stored timestamp stays the real instant; the month the price starts from is read
+        // on the Cairo clock, so a device in another timezone cannot start it a month early.
+        const rateMonthKey = residentFirstRateMonthKey(billingStartMonth);
         const resident = {
             id: generateId(), name, apartmentNumber, floor, phone, monthlyAmount, notes, ...tenantDetails,
             createdAt: createdAt.toISOString(),
@@ -1811,7 +1869,7 @@ async function handleResidentSubmit(e) {
     closeModal('residentModal'); renderAll();
     toast(editingResidentId ? 'تم التعديل' : 'تمت الإضافة', 'success');
     phoneSaveWarnings.forEach(message => toast(message, 'info'));
-    if (shouldProvisionOwner && targetResidentId) await provisionOwnerAccess(targetResidentId);
+    if (shouldProvisionOwner && targetResidentId) await provisionOwnerAccess(targetResidentId, { changeOwner: ownerChangeRequested });
 }
 
 async function getOwnerProvisioningErrorCode(error, data) {
@@ -1826,7 +1884,7 @@ async function getOwnerProvisioningErrorCode(error, data) {
     }
 }
 
-async function provisionOwnerAccess(residentId) {
+async function provisionOwnerAccess(residentId, options = {}) {
     if (!requireManager()) return;
     if (typeof requireOnlineForWrite === 'function' && !requireOnlineForWrite()) return;
     const messages = {
@@ -1847,11 +1905,17 @@ async function provisionOwnerAccess(residentId) {
         profile_save_failed: 'تعذر حفظ ملف حساب المالك في Supabase. لم يُعرض أي كود.',
         membership_save_failed: 'تعذر ربط حساب المالك بالمبنى. لم يُعرض أي كود.',
         resident_link_failed: 'تعذر ربط الحساب بالشقة. لم يُعرض أي كود.',
-        auth_update_failed: 'تعذر تحديث بيانات دخول المالك. راجع المدير قبل إعادة المحاولة.'
+        auth_update_failed: 'تعذر تحديث بيانات دخول المالك. راجع المدير قبل إعادة المحاولة.',
+        previous_owner_release_failed: 'تعذر فصل حساب المالك السابق عن الشقة، فلم يتم تغيير المالك. أعد المحاولة أو راجع الإعدادات.',
+        account_release_failed: 'اتحذفت الشقة، لكن حساب المالك المرتبط بيها لم يُحذف. راجع الإعدادات لحذفه.',
+        account_still_linked: 'حساب المالك ده لسه مرتبط بشقة تانية، فمش هيتحذف. احذف الشقق الباقية الأول.',
+        account_not_owner_login: 'الحساب ده مش حساب مالك شقة، فمش هيتحذف من هنا.'
     };
     let data;
     try {
-        const result = await supabaseClient.functions.invoke('manage-owner-access', { body: { resident_id: residentId } });
+        const body = { resident_id: residentId };
+        if (options && options.changeOwner) body.action = 'change_owner';
+        const result = await supabaseClient.functions.invoke('manage-owner-access', { body });
         data = result.data;
         if (result.error || !data?.temporary_pin) {
             const errorCode = await getOwnerProvisioningErrorCode(result.error, data);
@@ -1948,6 +2012,14 @@ function sendOwnerTempPinOnWhatsApp() {
     }
     const message = buildOwnerTempPinMessage(pin, apartmentNumber, ownerName, buildingName);
     const url = `https://wa.me/${phoneDigits}?text=${encodeURIComponent(message)}`;
+    // نفس الجارد بتاع التذاكر والإيصالات: ضغطتين بسرعة ما بيفتحوش تابين وما بيبعتوش الرمز مرتين.
+    if (typeof openWhatsAppWithLog === 'function') {
+        openWhatsAppWithLog({
+            kind: 'temp_pin', phone: phoneDigits, url, apartment: apartmentNumber,
+            ownerName, label: 'رمز الدخول'
+        });
+        return;
+    }
     window.open(url, '_blank', 'noopener,noreferrer');
     toast('فتحنا واتساب على رقم المالك المسجل. راجع الرسالة واضغط «إرسال».', 'success');
 }
@@ -1985,7 +2057,7 @@ async function deleteResident(id, requestId = null) {
     }
     const assistantRequestId = requestId ? crudBeginAssistantDelete('resident_delete', requestId) : null;
     if (requestId && assistantRequestId !== requestId) return;
-    if (!requestId && !confirmRecordDeletion(`شقة ${r.name} (رقم ${r.apartmentNumber})`)) return;
+    if (!requestId && !confirmRecordDeletion(`شقة ${r.name} (رقم ${toArabicDigits(r.apartmentNumber)})`)) return;
     const previousState = cloneStateSnapshot();
     state.residents = state.residents.filter(x => x.id !== id);
     const details = `${r.name} - شقة ${r.apartmentNumber}`;
@@ -1996,6 +2068,28 @@ async function deleteResident(id, requestId = null) {
     }
     if (assistantRequestId) completeAssistantOperation(assistantRequestId);
     toast('تم حذف الشقة بنجاح', 'success');
+    if (r.userId) await releaseOwnerAccountAfterApartmentDeletion(r.userId);
+}
+
+/* حذف الشقة مش بيمسح حساب المالك، فالحساب يفضل موجود والرقم يفضل محجوز.
+   بنطلب من الوظيفة تمسحه، وهي بترفض لو الحساب لسه مرتبط بشقة تانية. */
+async function releaseOwnerAccountAfterApartmentDeletion(userId) {
+    if (!userId) return;
+    try {
+        const result = await supabaseClient.functions.invoke('manage-owner-access', {
+            body: { action: 'release_owner_account', user_id: String(userId) }
+        });
+        if (result.error) {
+            const errorCode = await getOwnerProvisioningErrorCode(result.error, result.data);
+            console.error('Owner account release failed:', errorCode || result.error?.message || 'unknown error');
+            if (errorCode !== 'account_still_linked') {
+                toast('اتحذفت الشقة، لكن حساب المالك المرتبط بيها لم يُحذف تلقائيًا. تقدر تحذفه من الإعدادات.', 'info');
+            }
+        }
+    } catch (error) {
+        console.error('Owner account release failed:', error);
+        toast('اتحذفت الشقة، لكن حساب المالك المرتبط بيها لم يُحذف تلقائيًا. تقدر تحذفه من الإعدادات.', 'info');
+    }
 }
 
 function quickPayResident(residentId) {
@@ -2459,10 +2553,12 @@ function renderIncomeMonthsGrid(resident) {
         const settlement = typeof getSettlementAdjustmentForMonth === 'function'
             ? getSettlementAdjustmentForMonth(resident.id, month) : null;
         const due = settlement ? Number(settlement.amount) || 0 : getSubscriptionAmountForMonth(resident, month);
-        // Product rule (approved 2026-11-26): earlier subscription payments count too.
+        // Product rule: user approved 2026-11-26 02:22 EET ("ما نحسبلوش مرتين")
+        // and 02:38 EET ("موافقك يابطل").
+        // Earlier subscription payments count too.
         const paid = getMonthlyDuePaidAmount(resident.id, month);
         return `<label class="income-month-row flex items-start gap-2 rounded-xl border px-2.5 py-2 text-xs ${info.disabled ? 'border-slate-800/60 opacity-60' : 'border-slate-700/60'}">
-            <input type="checkbox" data-income-month="${crudHtmlEscape(month)}" ${checked ? 'checked' : ''} ${info.disabled ? 'disabled' : ''} data-on="change" data-action="handleIncomeMonthToggle" data-pass="element" aria-label="${crudHtmlEscape(`${month} ${info.status}`)}" class="mt-0.5 h-4 w-4 accent-emerald-500">
+            <input type="checkbox" data-income-month="${crudHtmlEscape(month)}" ${checked ? 'checked' : ''} ${info.disabled ? 'disabled' : ''} data-on="change" data-action="handleIncomeMonthToggle" data-pass="element" aria-label="${crudHtmlEscape(`${displayMonth(month)} ${info.status}`)}" class="mt-0.5 h-4 w-4 accent-emerald-500">
             <span class="flex-1 min-w-0">
                 <span class="font-bold">${crudHtmlEscape(displayMonth(month))}</span>
                 <span class="mx-1 rounded-full border px-1.5 py-0.5 text-xs ${badgeClass}">${info.status}</span>
@@ -2747,6 +2843,18 @@ function validateIncomeWizardStep(step) {
         if (purpose !== 'subscription' && !value('incomeMonth')) {
             showIncomeFieldError('incomeMonth', 'اختر شهر تسجيل التحصيل.', 2); return false;
         }
+        // A refused amount (past numeric(12,2) or a third decimal) stops here with the inline note,
+        // not three steps later as a failed distribution.
+        if (typeof exceedsMoneyCeiling === 'function') {
+            const panel = document.getElementById('incomeWizardStep2');
+            const fields = panel ? Array.from(panel.querySelectorAll('input[data-number-field][step="0.01"]')) : [];
+            const refused = fields.find(field => /** @type {HTMLInputElement} */ (field).value !== '' && (exceedsMoneyCeiling(/** @type {HTMLInputElement} */ (field).value) || exceedsTwoDecimals(/** @type {HTMLInputElement} */ (field).value)));
+            if (refused) {
+                refreshNumberFieldValidity(/** @type {HTMLInputElement} */ (refused));
+                /** @type {HTMLInputElement} */ (refused).focus();
+                return false;
+            }
+        }
         if (!Number.isFinite(amount) || amount <= 0) { showIncomeFieldError('incomeAmount', 'أدخل المبلغ المدفوع (أكبر من صفر).', 2); return false; }
         const validation = validateIncomeExtraLines(getIncomeExtraLines());
         if (!validation.valid) { toast(validation.message, 'error'); return false; }
@@ -2765,7 +2873,7 @@ function setIncomeWizardStep(step, moveFocus = false) {
     const back = document.getElementById('incomeWizardBack');
     const next = document.getElementById('incomeWizardNext');
     const submit = document.getElementById('incomeSubmitButton');
-    if (progress) progress.textContent = 'الخطوة ' + incomeWizardStep + ' من 3 · ' + INCOME_WIZARD_LABELS[incomeWizardStep - 1];
+    if (progress) progress.textContent = 'الخطوة ' + toArabicDigits(incomeWizardStep) + ' من ٣ · ' + INCOME_WIZARD_LABELS[incomeWizardStep - 1];
     if (dots) dots.textContent = [1, 2, 3].map(index => index <= incomeWizardStep ? '●' : '○').join(' ');
     if (back?.classList && typeof back.classList.toggle === 'function') back.classList.toggle('hidden', incomeWizardStep === 1);
     if (next?.classList && typeof next.classList.toggle === 'function') next.classList.toggle('hidden', incomeWizardStep === 3);
@@ -2857,7 +2965,7 @@ function previewIncomeAllocation() {
     if (!preview || !summary || !rows) return;
 
     const residentId = /** @type {any} */ (document.getElementById('incomeResident'))?.value || '';
-    const amount = Number(/** @type {any} */ (document.getElementById('incomeAmount'))?.value);
+    const amount = (typeof acceptedMoneyFieldAmount === 'function' ? acceptedMoneyFieldAmount('incomeAmount') : Number(/** @type {any} */ (document.getElementById('incomeAmount'))?.value));
     const selectedMonths = isSubscription ? getSelectedIncomeMonths() : [];
     const registrationMonth = /** @type {any} */ (monthSelect)?.value || '';
     const month = isSubscription ? (selectedMonths[0] || registrationMonth || getCurrentMonth()) : registrationMonth;
@@ -2877,7 +2985,7 @@ function previewIncomeAllocation() {
     const monthsSummary = document.getElementById('incomeMonthsSummary');
     if (monthsSummary) {
         monthsSummary.textContent = selectedMonths.length
-            ? `${fmtNum(selectedMonths.length)} شهر · مستحق ${fmtNum(selectedTotalCents / 100)} ج.م`
+            ? `${fmtNum(selectedMonths.length)} شهر · مستحق ${fmtMoneyExact(selectedTotalCents / 100)} ج.م`
             : '';
     }
     if (selectionHint) {
@@ -2886,7 +2994,7 @@ function previewIncomeAllocation() {
         } else if (!selectedMonths.length) {
             selectionHint.textContent = 'اختر شهرًا واحدًا على الأقل من قائمة شهور السداد.';
         } else {
-            selectionHint.textContent = `المحدد: ${fmtNum(selectedMonths.length)} شهر · المستحق ${fmtNum(selectedTotalCents / 100)} ج.م · المدفوع الآن ${Number.isFinite(amount) ? fmtNum(amount) : 0} ج.م`;
+            selectionHint.textContent = `المحدد: ${fmtNum(selectedMonths.length)} شهر · المستحق ${fmtMoneyExact(selectedTotalCents / 100)} ج.م · المدفوع الآن ${Number.isFinite(amount) ? fmtNum(amount) : 0} ج.م`;
         }
     }
     if (outstandingHint) {
@@ -2896,7 +3004,7 @@ function previewIncomeAllocation() {
             const debt = typeof calculateCumulativeDebt === 'function' ? calculateCumulativeDebt(resident.id) : { count: 0, totalDebt: 0 };
             const parts = [];
             if (selectedMonths.length) {
-                parts.push(`${selectedMonthLate ? 'ضمن المحدد شهور متأخرة — ' : ''}مستحق الشهور المحددة: ${fmtNum(selectedTotalCents / 100)} ج.م`);
+                parts.push(`${selectedMonthLate ? 'ضمن المحدد شهور متأخرة — ' : ''}مستحق الشهور المحددة: ${fmtMoneyExact(selectedTotalCents / 100)} ج.م`);
             }
             if (debt.count > 0) parts.push(`متأخرات حالية: ${fmtNum(debt.totalDebt)} ج.م (${fmtNum(debt.count)} شهر)`);
             outstandingHint.textContent = parts.join(' · ');
@@ -2925,7 +3033,7 @@ function previewIncomeAllocation() {
     if (mixedTotal) {
         if (ready && hasExtras) {
             mixedTotal.textContent = extraValidation.valid
-                ? `إجمالي الدفعة: ${fmtNum(collectedCents / 100)} ج.م`
+                ? `إجمالي الدفعة: ${fmtMoneyExact(collectedCents / 100)} ج.م`
                 : extraValidation.message;
             mixedTotal.classList.remove('hidden');
         } else {
@@ -2950,7 +3058,7 @@ function previewIncomeAllocation() {
         return `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>${esc(label)} · ${esc(crudCashAccountLabel(line.cashAccountCode))}</span><strong class="${validAmount ? 'text-emerald-400' : 'text-rose-400'}">${fmtNum(line.amount)} ج.م</strong></div>`;
     }).join('');
     const totalRowsHtml = hasExtras && extraValidation.valid
-        ? `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/60 pt-1.5"><span>إجمالي الدفعة</span><strong>${fmtNum(collectedCents / 100)} ج.م</strong></div>`
+        ? `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/60 pt-1.5"><span>إجمالي الدفعة</span><strong>${fmtMoneyExact(collectedCents / 100)} ج.م</strong></div>`
         : '';
 
     const cashAccountCode = /** @type {any} */ (document.getElementById('incomeCashAccount'))?.value || 'main';
@@ -2989,7 +3097,7 @@ function previewIncomeAllocation() {
     if (!isSubscription) {
         preview.classList.remove('hidden');
         summary.textContent = hasExtras
-            ? `بند أساسي «${crudIncomePurposeLabel(purpose)}» بمبلغ ${fmtNum(amount)} ج.م في ${crudCashAccountLabel(cashAccountCode)}، مع ${extraLines.length} بند إضافي. إجمالي الدفعة ${fmtNum(collectedCents / 100)} ج.م.`
+            ? `بند أساسي «${crudIncomePurposeLabel(purpose)}» بمبلغ ${fmtMoneyExact(amount)} ج.م في ${crudCashAccountLabel(cashAccountCode)}، مع ${extraLines.length} بند إضافي. إجمالي الدفعة ${fmtMoneyExact(collectedCents / 100)} ج.م.`
             : `سيُسجل تحصيل «${crudIncomePurposeLabel(purpose)}» بمبلغ ${fmtNum(amount)} ج.م في ${crudCashAccountLabel(cashAccountCode)} دون توزيعه على أشهر الاشتراك.`;
         rows.innerHTML = `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>الغرض</span><strong>${esc(crudIncomePurposeLabel(purpose))}</strong></div>`
             + `<div class="flex justify-between items-center gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>الصندوق المستلم</span><strong class="cash-account-tag">${esc(crudCashAccountLabel(cashAccountCode))}</strong></div>`
@@ -3039,13 +3147,13 @@ function previewIncomeAllocation() {
     }
 
     const prepaidRowsHtml = prepaidCents > 0
-        ? `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>منها دفعة مقدمة</span><strong class="text-sky-300">${fmtNum(prepaidCents / 100)} ج.م</strong></div>`
+        ? `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>منها دفعة مقدمة</span><strong class="text-sky-300">${fmtMoneyExact(prepaidCents / 100)} ج.م</strong></div>`
         : '';
     summary.textContent = allocation.remainingCents > 0
-        ? `تم توزيع ${fmtNum(allocation.totalAllocated)} من ${fmtNum(amount)} ج.م. المتبقي ${fmtNum(allocation.remainingAmount)} ج.م أكبر من المستحق في الشهور المختارة والشهور الـ12 التالية؛ قلّل المبلغ أو أضف شهورًا.`
+        ? `تم توزيع ${fmtNum(allocation.totalAllocated)} من ${fmtNum(amount)} ج.م. المتبقي ${fmtNum(allocation.remainingAmount)} ج.م أكبر من المستحق في الشهور المختارة والشهور الـ١٢ التالية؛ قلّل المبلغ أو أضف شهورًا.`
         : `سيتم توزيع ${fmtNum(allocation.totalAllocated)} ج.م على ${fmtNum(allocation.allocations.length)} شهر${prepaidCents > 0 ? '، منها دفعة مقدمة' : ''}.`
             + (selectedMonthLate ? ' الدفعة تشمل شهورًا متأخرة.' : '')
-            + (hasExtras ? ` إجمالي الدفعة ${fmtNum(collectedCents / 100)} ج.م.` : '');
+            + (hasExtras ? ` إجمالي الدفعة ${fmtMoneyExact(collectedCents / 100)} ج.م.` : '');
     rows.innerHTML = allocation.allocations.map(item => {
         const key = monthKeyOf(item.month);
         const late = Boolean(key && currentKey && key < currentKey);
@@ -3067,21 +3175,49 @@ async function handleIncomeSubmit(e) {
     e.preventDefault();
     if (!crudAssistantOperationReady('income')) return;
     if (!validateIncomeWizardStep(1) || !validateIncomeWizardStep(2)) return;
-    const residentId = /** @type {any} */ (document.getElementById('incomeResident')).value;
-    const amount = Number(/** @type {any} */ (document.getElementById('incomeAmount')).value);
-    const notes = /** @type {any} */ (document.getElementById('incomeNotes')).value.trim();
-    const paymentMethod = /** @type {any} */ (document.getElementById('incomePaymentMethod')).value;
     const purpose = syncIncomePurposeCashAccount('incomePurpose', 'incomeCashAccount', {
         hintId: 'incomePurposeCashHint'
     });
     const isSubscription = purpose === 'subscription';
-    const settlementAdjustment = purpose === 'settlement' ? getIncomeSettlementFromForm() : null;
-    const settlementAdjustmentId = settlementAdjustment?.id || null;
     const selectedMonths = isSubscription ? getSelectedIncomeMonths() : [];
     const registrationMonth = /** @type {any} */ (document.getElementById('incomeMonth'))?.value || '';
-    let month = isSubscription ? (selectedMonths[0] || registrationMonth || getCurrentMonth()) : registrationMonth;
+    const paymentMethod = /** @type {any} */ (document.getElementById('incomePaymentMethod')).value;
+    return submitIncomePayment({
+        residentId: /** @type {any} */ (document.getElementById('incomeResident')).value,
+        amount: Number(/** @type {any} */ (document.getElementById('incomeAmount')).value),
+        notes: /** @type {any} */ (document.getElementById('incomeNotes')).value,
+        paymentMethod,
+        purpose,
+        settlementAdjustment: purpose === 'settlement' ? getIncomeSettlementFromForm() : null,
+        selectedMonths,
+        month: isSubscription ? (selectedMonths[0] || registrationMonth || getCurrentMonth()) : registrationMonth,
+        cashAccountCode: /** @type {any} */ (document.getElementById('incomeCashAccount'))?.value || 'main',
+        extraLines: getIncomeExtraLines()
+    }, { assistantFromChat: e?.assistantFromChat === true });
+}
+
+/**
+ * نواة تسجيل التحصيل: بتاخد القيم جاهزة، ومابتقراش من الفورم.
+ * مسارين بيندهوا عليها: `handleIncomeSubmit` (المدير بيسجل من الشاشة) وقبول بلاغ
+ * المالك (القيم جاية من البلاغ). الفحوصات والحفظ والخزنة كلها هنا — مفيش كود موازي.
+ */
+async function submitIncomePayment(input, options = {}) {
+    const residentId = input.residentId;
+    const amount = Number(input.amount);
+    const notes = String(input.notes || '').trim();
+    const paymentMethod = input.paymentMethod;
+    const purpose = input.purpose;
+    const settlementAdjustment = input.settlementAdjustment || null;
+    const settlementAdjustmentId = settlementAdjustment?.id || null;
+    const selectedMonths = Array.isArray(input.selectedMonths) ? input.selectedMonths : [];
+    const isSubscription = purpose === 'subscription';
+    let month = input.month || '';
     if (settlementAdjustment) month = monthKeyToLabel(String(settlementAdjustment.effectiveMonth || '').slice(0, 7));
-    const cashAccountCode = /** @type {any} */ (document.getElementById('incomeCashAccount'))?.value || 'main';
+    const cashAccountCode = input.cashAccountCode || 'main';
+    const extraLines = Array.isArray(input.extraLines) ? input.extraLines : [];
+    const assistantFromChat = options.assistantFromChat === true;
+    // قبول بلاغ المالك بيسجل الدفعة من غير ما يفتح إيصال في وش المدير.
+    const openReceipt = options.openReceipt !== false;
     const paymentMethodEnabled = typeof isIncomePaymentMethodEnabled === 'function'
         ? isIncomePaymentMethodEnabled(paymentMethod)
         : Object.prototype.hasOwnProperty.call(INCOME_PAYMENT_METHOD_LABELS, paymentMethod);
@@ -3129,14 +3265,27 @@ async function handleIncomeSubmit(e) {
         toast('تعذر توزيع كامل المبلغ على الشهور المختارة. راجع المعاينة أو عدّل المبلغ والشهور.', 'error');
         return;
     }
-    if (isSubscription && getIncomeFutureMonthsAhead(allocation) > 12) {
-        const ahead = getIncomeFutureMonthsAhead(allocation);
-        if (!confirm(`المبلغ ${fmtNum(amount)} ج.م يغطي حتى ${allocation.allocations[allocation.allocations.length - 1].month} (بعد ${ahead} شهرًا من الآن، أكثر من 12 شهرًا مقدمًا).\nهل أنت متأكد أنه ليس خطأ في المبلغ؟`)) {
+    // نفس الدفعة مرتين: نفس الشقة والشهر والمبلغ في آخر ١٠ دقايق — تحذير، مش منع.
+    const duplicatePayment = typeof getIncomePaymentWarning === 'function'
+        ? getIncomePaymentWarning(residentId, month, amount).duplicate
+        : null;
+    if (duplicatePayment) {
+        const minutesAgo = Math.max(1, Math.round((Date.now() - Date.parse(duplicatePayment.date)) / 60000));
+        const duplicateText = typeof buildIncomeDuplicateWarningText === 'function'
+            ? buildIncomeDuplicateWarningText(amount, month, minutesAgo)
+            : `فيه دفعة ${fmtNum(amount)} على ${displayMonth(month)} مسجلة قبل ${minutesAgo} دقيقة — متأكد إنها مش تكرار؟`;
+        if (!confirm(duplicateText)) {
             showIncomeFieldError('incomeAmount', 'راجع المبلغ المدفوع.', 2);
             return;
         }
     }
-    const extraLines = getIncomeExtraLines();
+    if (isSubscription && getIncomeFutureMonthsAhead(allocation) > 12) {
+        const ahead = getIncomeFutureMonthsAhead(allocation);
+        if (!confirm(`المبلغ ${fmtNum(amount)} ج.م يغطي حتى ${allocation.allocations[allocation.allocations.length - 1].month} (بعد ${ahead} شهرًا من الآن، أكثر من ١٢ شهرًا مقدمًا).\nهل أنت متأكد أنه ليس خطأ في المبلغ؟`)) {
+            showIncomeFieldError('incomeAmount', 'راجع المبلغ المدفوع.', 2);
+            return;
+        }
+    }
     if (purpose === 'settlement' && extraLines.length) {
         toast('سداد التسوية يُسجل كبند مستقل؛ احذف البنود الإضافية ثم أعد المحاولة.', 'error');
         return;
@@ -3221,7 +3370,7 @@ async function handleIncomeSubmit(e) {
                     : 'تم تسجيل التحصيل',
             'success'
         );
-        if (!e?.assistantFromChat && typeof openIncomeReceiptModal === 'function' && rows.length) openIncomeReceiptModal(rows[0].id);
+        if (openReceipt && !assistantFromChat && typeof openIncomeReceiptModal === 'function' && rows.length) openIncomeReceiptModal(rows[0].id);
     } finally {
         incomeSaving = false;
         if (submit) {
@@ -3229,6 +3378,8 @@ async function handleIncomeSubmit(e) {
             submit.textContent = crudAssistantOperationSubmitLabel('income', hasExtras ? 'حفظ الدفعة المختلطة' : purpose === 'settlement' ? 'تسجيل دفعة التسوية' : 'حفظ التحصيل وتوزيعه');
         }
     }
+    // صفوف الدفعة اللي اتسجلت فعلاً — قبول بلاغ المالك بيربطها بالبلاغ.
+    return rows;
 }
 
 
@@ -3384,7 +3535,7 @@ async function handleIncomeEditSubmit(event) {
             : 0;
         const availableCents = Math.max(0, dueCents - adjustmentCents - paidByOthersCents);
         if (amountCents > availableCents) {
-            toast('المبلغ أكبر من المتبقي لهذا الشهر (' + fmtNum(availableCents / 100) + ' ج.م).', 'error');
+            toast('المبلغ أكبر من المتبقي لهذا الشهر (' + fmtMoneyExact(availableCents / 100) + ' ج.م).', 'error');
             return;
         }
     }
@@ -3459,10 +3610,11 @@ async function deleteIncome(id, requestId = null) {
     if (!payment) { toast('تعذر العثور على التحصيل. حدّث السجل ثم أعد المحاولة.', 'error'); return; }
     const assistantRequestId = requestId ? crudBeginAssistantDelete('income_delete', requestId) : null;
     if (requestId && assistantRequestId !== requestId) return;
-    if (!requestId && !confirmRecordDeletion('هذا التحصيل')) return;
+    const deleteReason = requestId ? '' : promptRecordDeletionReason('هذا التحصيل');
+    if (!requestId && !deleteReason) return;
     const previousState = cloneStateSnapshot();
     state.income = state.income.filter(i => i.id !== id);
-    const details = `${payment.id} · ${fmtNumRaw(payment.amount)} · ${payment.month || ''}`;
+    const details = `${payment.id} · ${fmtNumRaw(payment.amount)} · ${payment.month || ''}${deleteReason ? ' · السبب: ' + deleteReason : ''}`;
     logAction('حذف تحصيل', assistantRequestId ? crudAssistantAuditDetails(details) : details);
     if (!await saveWithRollback(previousState, assistantRequestId)) {
         if (assistantRequestId) markAssistantOperationSaveUncertain(assistantRequestId);
@@ -3485,7 +3637,7 @@ function previewExpense() {
     if (!preview || !summary || !details) return;
 
     const title = /** @type {any} */ (document.getElementById('expenseTitle'))?.value.trim() || '';
-    const amount = Number(/** @type {any} */ (document.getElementById('expenseAmount'))?.value);
+    const amount = (typeof acceptedMoneyFieldAmount === 'function' ? acceptedMoneyFieldAmount('expenseAmount') : Number(/** @type {any} */ (document.getElementById('expenseAmount'))?.value));
     const category = /** @type {any} */ (document.getElementById('expenseCategory'))?.value || '';
     const month = /** @type {any} */ (document.getElementById('expenseMonth'))?.value || '';
     const notes = /** @type {any} */ (document.getElementById('expenseNotes'))?.value.trim() || '';
@@ -3687,10 +3839,11 @@ async function deleteExpense(id, requestId = null) {
     if (!expense) { toast('تعذر العثور على المصروف. حدّث السجل ثم أعد المحاولة.', 'error'); return; }
     const assistantRequestId = requestId ? crudBeginAssistantDelete('expense_delete', requestId) : null;
     if (requestId && assistantRequestId !== requestId) return;
-    if (!requestId && !confirmRecordDeletion('هذا المصروف')) return;
+    const deleteReason = requestId ? '' : promptRecordDeletionReason('هذا المصروف');
+    if (!requestId && !deleteReason) return;
     const previousState = cloneStateSnapshot();
     state.expenses = state.expenses.filter(e => e.id !== id);
-    const details = `${expense.title} · ${fmtNumRaw(expense.amount)} · ${expense.month || ''}`;
+    const details = `${expense.title} · ${fmtNumRaw(expense.amount)} · ${expense.month || ''}${deleteReason ? ' · السبب: ' + deleteReason : ''}`;
     logAction('حذف مصروف', assistantRequestId ? crudAssistantAuditDetails(details) : details);
     if (!await saveWithRollback(previousState, assistantRequestId)) {
         if (assistantRequestId) markAssistantOperationSaveUncertain(assistantRequestId);

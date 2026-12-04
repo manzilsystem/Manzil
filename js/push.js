@@ -210,6 +210,36 @@ function installCardHtml() {
     return `<div class="push-control" data-install-card="true">${body}<button type="button" class="inline-flex items-center justify-center min-h-11 min-w-11 text-xs text-slate-500" aria-label="إخفاء" data-on="click" data-action="dismissInstallCard"><i class="fa-solid fa-xmark"></i></button></div>`;
 }
 
+// One-line owner strip: a real switch (state from getPushState) with a short
+// caption. Same togglePush action as pushControlHtml, which the manager menu keeps.
+function pushSwitchHtml() {
+    const state = getPushState();
+    if (state === 'unconfigured') return '';
+    if (state === 'enabled' || state === 'disabled') {
+        const on = state === 'enabled';
+        return `<span class="ow-strip-note">${on ? 'تصلك على هاتفك حتى والتطبيق مغلق' : 'فعّلها لتصلك على هاتفك'}</span>`
+            + `<button type="button" role="switch" aria-checked="${on}" aria-label="الإشعارات على هذا الجهاز" class="ow-switch" data-push-state="${state}" data-on="click" data-action="togglePush"><span aria-hidden="true"></span></button>`;
+    }
+    const text = state === 'denied'
+        ? 'الإشعارات محظورة لهذا الموقع. فعّلها من إعدادات المتصفح.'
+        : 'الإشعارات خارج التطبيق غير متاحة في هذا المتصفح. على الآيفون ثبّت التطبيق على الشاشة الرئيسية.';
+    return `<span class="ow-strip-note" data-push-state="${state}">${text}</span>`;
+}
+
+// Compact install prompt for the owner strip. Keeps data-install-card, the
+// install and dismiss actions, and the 14-day dismissal of installCardHtml.
+function installChipHtml() {
+    if (appIsInstalled() || installCardDismissed()) return '';
+    const dismiss = '<button type="button" class="ow-chip-x" aria-label="إخفاء" data-on="click" data-action="dismissInstallCard"><span aria-hidden="true">×</span></button>';
+    if (deferredInstallPrompt) {
+        return `<span class="ow-install" data-install-card="true"><button type="button" class="ow-chip" data-on="click" data-action="installManzilApp">ثبّته على هاتفك</button>${dismiss}</span>`;
+    }
+    if (installIsAppleMobile()) {
+        return `<p class="ow-install ow-install-steps" data-install-card="true"><span>لتثبيت التطبيق: اضغط زر المشاركة في سفاري، ثم «إضافة إلى الشاشة الرئيسية».</span>${dismiss}</p>`;
+    }
+    return '';
+}
+
 async function installManzilApp() {
     const promptEvent = deferredInstallPrompt;
     if (!promptEvent) return;

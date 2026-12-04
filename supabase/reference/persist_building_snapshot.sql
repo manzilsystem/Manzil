@@ -96,6 +96,89 @@ BEGIN
         RAISE EXCEPTION 'manager_only' USING ERRCODE = '42501';
     END IF;
 
+    -- Audit F3: reject unknown keys at every level of the payload. Allowed
+    -- keys are exactly what the current client sends (older clients send
+    -- subsets, which remain valid).
+    IF EXISTS (
+        SELECT 1 FROM jsonb_object_keys(p_payload) AS k
+        WHERE k NOT IN ('building', 'residents', 'income', 'expenses', 'notices',
+                        'audit_logs', 'subscription_rates', 'resident_adjustments')
+    ) OR EXISTS (
+        SELECT 1 FROM jsonb_object_keys(p_payload->'building') AS k
+        WHERE k NOT IN ('name', 'manager_name', 'manager_phone', 'default_subscription',
+                        'starting_balance', 'current_theme', 'payment_settings',
+                        'subscription_due_day', 'subscription_grace_days',
+                        'payment_allocation_policy')
+    ) OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(p_payload->'residents') AS r(value)
+        CROSS JOIN LATERAL jsonb_object_keys(r.value) AS k
+        WHERE k NOT IN ('id', 'user_id', 'name', 'apartment_number', 'floor', 'phone',
+                        'monthly_amount', 'notes', 'created_at', 'billing_start_month',
+                        'is_rented', 'tenant_name', 'tenant_phone', 'lease_start',
+                        'lease_end', 'rent_amount', 'deposit_amount')
+    ) OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(p_payload->'income') AS r(value)
+        CROSS JOIN LATERAL jsonb_object_keys(r.value) AS k
+        WHERE k NOT IN ('id', 'resident_id', 'amount', 'month', 'notes', 'paid_at',
+                        'payment_method', 'cash_account_code', 'purpose_code',
+                        'settlement_adjustment_id')
+    ) OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(p_payload->'expenses') AS r(value)
+        CROSS JOIN LATERAL jsonb_object_keys(r.value) AS k
+        WHERE k NOT IN ('id', 'title', 'amount', 'category', 'month', 'notes',
+                        'spent_at', 'cash_account_code')
+    ) OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(p_payload->'notices') AS r(value)
+        CROSS JOIN LATERAL jsonb_object_keys(r.value) AS k
+        WHERE k NOT IN ('id', 'text', 'created_at')
+    ) OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(p_payload->'audit_logs') AS r(value)
+        CROSS JOIN LATERAL jsonb_object_keys(r.value) AS k
+        WHERE k NOT IN ('id', 'action', 'details', 'created_at')
+    ) OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(COALESCE(p_payload->'subscription_rates', '[]'::jsonb)) AS r(value)
+        CROSS JOIN LATERAL jsonb_object_keys(r.value) AS k
+        WHERE k NOT IN ('resident_id', 'effective_month', 'monthly_amount')
+    ) OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(COALESCE(p_payload->'resident_adjustments', '[]'::jsonb)) AS r(value)
+        CROSS JOIN LATERAL jsonb_object_keys(r.value) AS k
+        WHERE k NOT IN ('id', 'resident_id', 'effective_month', 'kind', 'amount',
+                        'reason', 'created_at')
+    ) THEN
+        RAISE EXCEPTION 'invalid_snapshot_payload' USING ERRCODE = '22023';
+    END IF;
+
+    -- Audit F1: a snapshot may only reference owner-login accounts, and never
+    -- an account that holds a non-owner role in any building. Without this a
+    -- manager could point residents.user_id at another person's account and
+    -- then reset its credentials via manage-owner-access.
+    IF EXISTS (
+        SELECT 1
+        FROM jsonb_to_recordset(p_payload->'residents') AS x(user_id uuid)
+        JOIN auth.users au ON au.id = x.user_id
+        WHERE x.user_id IS NOT NULL
+          AND (
+              au.email IS NULL
+              OR au.email NOT LIKE '%@phone-login.manzil.invalid'
+              OR EXISTS (
+                  SELECT 1 FROM public.building_members bm2
+                  WHERE bm2.user_id = x.user_id AND bm2.role <> 'owner'
+              )
+          )
+    ) THEN
+        RAISE EXCEPTION 'invalid_resident_user_link' USING ERRCODE = '42501';
+    END IF;
+
+    -- Any user_id not present in auth.users at all is rejected too.
+    IF EXISTS (
+        SELECT 1
+        FROM jsonb_to_recordset(p_payload->'residents') AS x(user_id uuid)
+        WHERE x.user_id IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM auth.users au WHERE au.id = x.user_id)
+    ) THEN
+        RAISE EXCEPTION 'invalid_resident_user_link' USING ERRCODE = '42501';
+    END IF;
+
     SELECT b.state_version INTO v_version
     FROM public.buildings b
     WHERE b.id = p_building_id
@@ -380,7 +463,8 @@ BEGIN
         monthly_amount numeric, notes text, created_at timestamptz, billing_start_month date
     )
     ON CONFLICT (id) DO UPDATE SET
-        user_id = EXCLUDED.user_id, name = EXCLUDED.name,
+        -- Audit F1: never let a snapshot replace an existing account link.
+        user_id = COALESCE(current_resident.user_id, EXCLUDED.user_id), name = EXCLUDED.name,
         apartment_number = EXCLUDED.apartment_number,
         floor = CASE
             WHEN EXISTS (

@@ -49,12 +49,14 @@ function shareNoticeToWhatsApp() {
     if (!state.notices.length) { toast('لا يوجد إعلان','error'); return; }
     const n = state.notices[state.notices.length - 1];
     const text = `📢 ${state.buildingName || 'العمارة'}\n\n${n.text}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    shareTextToWhatsApp(text);
 }
 
-/** Opens WhatsApp with the text ready; the manager chooses the chat and presses send. */
+/** Opens WhatsApp with the text ready; the manager chooses the chat and presses send.
+    بث من غير رقم، فالمفتاح هو النص نفسه: ضغطتين على نفس الإعلان مش بيفتحوا تابين. */
 function shareTextToWhatsApp(text) {
-    window.open(`https://wa.me/?text=${encodeURIComponent(String(text || ''))}`, '_blank', 'noopener,noreferrer');
+    const url = `https://wa.me/?text=${encodeURIComponent(String(text || ''))}`;
+    openWhatsAppWithLog({ kind: 'share', phone: '', url, label: 'الإعلان' });
 }
 
 function copyNoticeToClipboard() {
@@ -143,6 +145,25 @@ async function pushWhatsAppLogResult(id, result) {
     } catch { /* the local copy already has the answer */ }
 }
 
+/**
+ * The log could not reach the server, so it lives on this device only. Inside the reminders sheet
+ * the note belongs in the sheet's own flow: a bar over the sheet would sit on its title, and on a
+ * phone the sheet covers the whole screen. Everywhere else it stays a toast.
+ */
+function showWhatsAppLogNotice() {
+    const text = 'سجل الواتساب محفوظ على الجهاز ده، ومفيش واصل للسيرفر.';
+    const host = typeof document !== 'undefined' && document.getElementById ? document.getElementById('arrearsReminderNotice') : null;
+    const sheet = typeof document !== 'undefined' && document.getElementById ? document.getElementById('arrearsRemindersModal') : null;
+    // The notice starts hidden inside the sheet, so its own visibility says nothing; the sheet does.
+    const sheetOpen = !!(host && sheet && sheet.classList && !sheet.classList.contains('hidden'));
+    if (!sheetOpen) {
+        if (typeof toast === 'function') toast(text, 'error');
+        return;
+    }
+    host.textContent = text;
+    host.className = 'rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-200 text-xs font-bold p-3 leading-relaxed';
+}
+
 /** Writes the "opened" row. Returns its id. */
 function logWhatsAppOpened(entry) {
     const buildingId = typeof activeBuildingId === 'undefined' ? null : activeBuildingId;
@@ -157,9 +178,9 @@ function logWhatsAppOpened(entry) {
     whatsAppLogInserts[row.id] = pushWhatsAppLogRow(row, buildingId);
     whatsAppLogInserts[row.id].then(saved => {
         // Say so when the server copy failed: the record is then on this device only.
-        if (saved || whatsAppLogWarned || typeof toast !== 'function') return;
+        if (saved || whatsAppLogWarned) return;
         whatsAppLogWarned = true;
-        toast('سجل الواتساب اتحفظ على الجهاز ده بس، ومش واصل للسيرفر.', 'error');
+        showWhatsAppLogNotice();
     });
     return row.id;
 }
@@ -175,73 +196,116 @@ function setWhatsAppLogResult(id, result) {
 /**
  * Asks "was it really sent?" in the app once the manager is back from WhatsApp.
  * "Later" or closing the box records nothing more: the log keeps "opened" and the reminder stays "not yet".
- * @param {{kind: string, ownerName?: string, apartment?: string}} entry
+ * @param {{kind: string, ownerName?: string, apartment?: string, label?: string}} entry
  * @param {(answer: 'confirmed' | 'failed') => void} onAnswer
  */
 function askWhatsAppSent(entry, onAnswer) {
     if (typeof document === 'undefined' || typeof document.createElement !== 'function' || !document.body) return false;
-    const old = document.getElementById ? document.getElementById('whatsappSentConfirm') : null;
-    if (old && typeof old.remove === 'function') old.remove();
-    const what = entry.kind === 'receipt' ? 'الإيصال' : 'التذكير';
+    // One bar per send: a manager who messages three owners in a row must still be able to answer
+    // for the first two. Bars stack instead of the newest one wiping the earlier questions.
+    // Inside the reminders sheet they belong to its flow, so they push the list down rather than
+    // floating over the rows the manager still has to read.
+    const stackId = 'whatsappSentStack';
+    const inlineHost = document.getElementById ? document.getElementById('whatsappSentInline') : null;
+    const sheet = document.getElementById ? document.getElementById('arrearsRemindersModal') : null;
+    const inline = !!(inlineHost && sheet && sheet.classList && !sheet.classList.contains('hidden'));
+    let stack = inline ? inlineHost : (document.getElementById ? document.getElementById(stackId) : null);
+    if (!inline && (!stack || typeof stack.append !== 'function')) {
+        stack = document.createElement('div');
+        stack.id = stackId;
+        stack.className = 'fixed inset-x-0 bottom-4 z-[90] flex flex-col items-center gap-2 px-4 pointer-events-none';
+        document.body.append(stack);
+    }
+    const what = entry.label || (entry.kind === 'receipt' ? 'الإيصال' : entry.kind === 'report_decision' ? 'رسالة القرار' : 'التذكير');
     const who = [entry.ownerName, entry.apartment].filter(Boolean).join(' · ');
     const overlay = document.createElement('div');
     overlay.id = 'whatsappSentConfirm';
     // Not a blocking modal: a bar at the bottom. Everything behind it stays usable if the manager ignores it.
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-labelledby', 'whatsappSentConfirmTitle');
-    overlay.className = 'fixed inset-x-0 bottom-4 z-[90] flex justify-center px-4 pointer-events-none';
+    overlay.className = inline ? 'flex justify-center w-full' : 'flex justify-center w-full pointer-events-none';
     const box = document.createElement('div');
-    box.className = 'app-input border rounded-2xl p-4 w-full max-w-sm space-y-3 shadow-2xl pointer-events-auto';
+    box.className = 'app-input border rounded-2xl p-3 w-full max-w-sm space-y-2 shadow-2xl pointer-events-auto';
     const title = document.createElement('p');
     title.id = 'whatsappSentConfirmTitle';
-    title.className = 'text-sm font-bold';
-    title.textContent = what + ' اتبعت فعلًا في واتساب؟';
+    title.className = 'text-xs font-bold leading-snug';
+    title.textContent = (who ? who + ' — ' : '') + what + ' اتبعت في واتساب؟';
+    // The explanation is worth its space once. Three of these bars on a phone would bury the screen.
     const hint = document.createElement('p');
-    hint.className = 'text-xs text-slate-400';
-    hint.textContent = (who ? who + '. ' : '') + 'التطبيق مش بيعرف لو ضغطت «إرسال» جوه واتساب، فبنسجّل على إجابتك.';
+    hint.className = 'text-xs leading-snug text-slate-400';
+    hint.textContent = stack.children.length ? '' : 'التطبيق مش بيعرف لو ضغطت «إرسال» جوه واتساب، فبنسجّل على إجابتك.';
+    if (!hint.textContent) hint.hidden = true;
     const row = document.createElement('div');
-    row.className = 'grid grid-cols-2 gap-2';
+    row.className = 'grid grid-cols-3 gap-2';
     const onKey = event => { if (event.key === 'Escape') close(null); };
     const close = answer => {
         if (typeof document.removeEventListener === 'function') document.removeEventListener('keydown', onKey);
         overlay.remove();
+        if (!inline && (!stack.children || !stack.children.length)) stack.remove();
         if (answer) onAnswer(answer);
     };
     const yes = document.createElement('button');
     yes.type = 'button';
     yes.className = 'min-h-11 rounded-xl bg-emerald-600 text-white text-xs font-bold';
-    yes.textContent = 'أيوه، اتبعت';
+    yes.textContent = 'أيوه';
+    yes.setAttribute('aria-label', 'أيوه، اتبعت');
     yes.addEventListener('click', () => close('confirmed'));
     const no = document.createElement('button');
     no.type = 'button';
     no.className = 'min-h-11 rounded-xl app-input border text-xs font-bold';
-    no.textContent = 'لا، ما اتبعتش';
+    no.textContent = 'لا';
+    no.setAttribute('aria-label', 'لا، ما اتبعتش');
     no.addEventListener('click', () => close('failed'));
     const later = document.createElement('button');
     later.type = 'button';
-    later.className = 'min-h-11 w-full rounded-xl text-xs text-slate-400';
+    later.className = 'min-h-11 rounded-xl text-xs text-slate-400';
     later.textContent = 'بعدين';
     later.addEventListener('click', () => close(null));
-    row.append(yes, no);
-    box.append(title, hint, row, later);
+    row.append(yes, no, later);
+    box.append(title, hint, row);
     overlay.append(box);
-    document.body.append(overlay);
+    stack.append(overlay);
     if (typeof document.addEventListener === 'function') document.addEventListener('keydown', onKey);
     return true;
 }
 
 /**
  * Opens WhatsApp, logs it as opened, and records the outcome only after the manager answers.
- * @param {{kind: 'receipt' | 'reminder', url: string, phone: string, residentId?: string, incomeId?: string, receiptRef?: string, apartment?: string, ownerName?: string, onResult?: (answer: 'confirmed' | 'failed') => void}} entry
+ * @param {{kind: 'receipt' | 'reminder' | 'report_decision', url: string, phone: string, residentId?: string, incomeId?: string, receiptRef?: string, apartment?: string, ownerName?: string, label?: string, log?: boolean, onResult?: (answer: 'confirmed' | 'failed') => void}} entry
  */
+/** The same message opened twice within a moment is a double tap, not a second message. */
+const WHATSAPP_REPEAT_WINDOW_MS = 2500;
+let whatsAppLastOpen = { key: '', at: 0 };
+
+/** مفتاح ثابت الحجم: نص الإعلان الطويل بيدخل الـurl، فبصمة قصيرة بدل النص كله في كل مقارنة. */
+function whatsAppGuardKey(value) {
+    const text = String(value || '');
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < text.length; i += 1) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    return text.length + ':' + hash.toString(36);
+}
+
 function openWhatsAppWithLog(entry) {
+    const key = [entry.kind, entry.residentId || '', entry.phone || '', whatsAppGuardKey(entry.url)].join('|');
+    const now = Date.now();
+    if (whatsAppLastOpen.key === key && now - whatsAppLastOpen.at < WHATSAPP_REPEAT_WINDOW_MS) {
+        if (typeof toast === 'function') toast('الرسالة دي اتفتحت في واتساب دلوقتي — ما اتفتحتش تاني عشان ما تتبعتش مرتين.', 'info');
+        return;
+    }
+    whatsAppLastOpen = { key, at: now };
     window.open(entry.url, '_blank', 'noopener,noreferrer');
+    // مسارات المالك (تواصل/بلاغ دفعة/طلب رمز) بتحتاج الجارد بس: سجل الواتساب أداة مدير،
+    // وكتابة صف منه من جلسة مالك بتفشل على RLS وتطلع تحذير ماله لازمة.
+    if (entry.log === false) return;
     const id = logWhatsAppOpened(entry);
     askWhatsAppSent(entry, answer => {
         setWhatsAppLogResult(id, answer);
         if (typeof entry.onResult === 'function') entry.onResult(answer);
         if (typeof toast === 'function') {
-            const label = entry.kind === 'receipt' ? 'الإيصال' : 'التذكير';
+            const label = entry.label || (entry.kind === 'receipt' ? 'الإيصال' : 'التذكير');
             if (answer === 'confirmed') toast('اتسجّل إن ' + label + ' اتبعت.', 'success');
             else toast('ما اتسجلش إن ' + label + ' اتبعت. تقدر تفتح واتساب تاني.', 'info');
         }
@@ -271,7 +335,7 @@ function sendWhatsAppReminder(residentId) {
         count: debt.count,
         count_label: arrearsMessageCountLabel(resident, debt.unpaidMonthDetails, debt.count),
         days: debt.daysOverdue ? String(debt.daysOverdue) : '',
-        duration: typeof formatOverdueDuration === 'function' ? formatOverdueDuration(debt.daysOverdue) : '',
+        duration: typeof formatOverdueDurationLatin === 'function' ? formatOverdueDurationLatin(debt.daysOverdue) : '',
         months: arrearsMonthsMessageLabel(debt.unpaidMonths)
     });
     openWhatsAppWithLog({
@@ -354,7 +418,7 @@ function buildArrearsReminderMessage(item) {
         count: item.count,
         count_label: arrearsMessageCountLabel(resident, item.unpaidMonths, item.count),
         days: item.daysOverdue ? String(item.daysOverdue) : '',
-        duration: typeof formatOverdueDuration === 'function' ? formatOverdueDuration(item.daysOverdue) : '',
+        duration: typeof formatOverdueDurationLatin === 'function' ? formatOverdueDurationLatin(item.daysOverdue) : '',
         months
     });
     const status = typeof getArrearsReminderStatus === 'function' ? getArrearsReminderStatus(resident.id) : { kind: 'none' };
@@ -510,10 +574,10 @@ function renderArrearsReminderTonePicker() {
         const active = !custom && key === current;
         return '<button type="button" role="radio" aria-checked="' + (active ? 'true' : 'false') + '" data-reminder-tone="' + key + '"' + (custom ? ' disabled' : '')
             + ' data-on="click" data-action="setArrearsReminderTone" data-args=\'' + esc(JSON.stringify([String(key)])) + '\' class="min-h-11 rounded-xl border text-xs font-bold px-2 ' + (active ? 'bg-emerald-600 text-white border-emerald-500' : 'app-input') + (custom ? ' opacity-50' : '') + '">'
-            + esc(tone.label) + '<span class="block text-[11px] font-normal opacity-90">' + esc(tone.hint) + '</span></button>';
+            + esc(tone.label) + '<span class="block text-xs font-normal opacity-90">' + esc(tone.hint) + '</span></button>';
     }).join('');
     host.innerHTML = '<p class="text-xs font-bold mb-1">نبرة الرسالة</p><div role="radiogroup" aria-label="نبرة الرسالة" class="grid grid-cols-3 gap-2">' + buttons + '</div>'
-        + (custom ? '<p class="text-[11px] text-amber-400 mt-1">عندك رسالة مخصصة في الإعدادات، وهي اللي بتتبعت. امسحها عشان تختار نبرة.</p>' : '');
+        + (custom ? '<p class="text-xs text-amber-400 mt-1">عندك رسالة مخصصة في الإعدادات، وهي اللي بتتبعت. امسحها عشان تختار نبرة.</p>' : '');
 }
 
 function setArrearsReminderTone(tone) {
@@ -596,7 +660,7 @@ function renderArrearsReminderRows() {
         const built = buildArrearsReminderMessage(item);
         const resident = item.resident || {};
         const id = esc(String(resident.id || ''));
-        const title = esc(resident.name || 'مالك') + ' · شقة ' + esc(String(resident.apartmentNumber || '—'));
+        const title = esc(resident.name || 'مالك') + ' · شقة ' + esc(toArabicDigits(String(resident.apartmentNumber || '—')));
         const meta = fmtNum(item.totalDebt) + ' ج.م · ' + displayMonth(arrearsMonthsCountLabel(item.count));
         const doneToday = sent[resident.id] === today;
         const reminded = statusOf(item);
@@ -655,6 +719,15 @@ function renderDashboardRemindersCard() {
         if (noPhone && late.length) parts.push(fmtNum(noPhone) + ' بلا رقم هاتف');
         text.textContent = parts.join(' · ');
     }
+    // When no late apartment has a phone number there is nothing to open: send the manager to add
+    // the numbers instead of to an empty reminder list.
+    const reminderAction = card.querySelector('button[data-action]');
+    if (reminderAction) {
+        const needsNumbers = everyone.length > 0 && late.length === 0;
+        reminderAction.textContent = needsNumbers ? 'ضيف أرقام الملاك' : 'افتح القائمة';
+        reminderAction.setAttribute('data-action', needsNumbers ? 'switchTab' : 'openArrearsRemindersList');
+        reminderAction.setAttribute('data-args', needsNumbers ? '["residents"]' : '[""]');
+    }
     card.classList.remove('hidden');
 }
 
@@ -699,6 +772,8 @@ function openArrearsRemindersList(residentId = '') {
     arrearsReminderFilter = 'all';
     arrearsReminderLimit = ARREARS_REMINDER_PAGE_SIZE;
     renderArrearsReminderRows();
+    const notice = typeof document !== 'undefined' && document.getElementById ? document.getElementById('arrearsReminderNotice') : null;
+    if (notice) { notice.className = 'hidden'; notice.textContent = ''; whatsAppLogWarned = false; }
     openModal('arrearsRemindersModal');
     return true;
 }

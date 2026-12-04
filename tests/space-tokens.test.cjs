@@ -69,7 +69,6 @@ const PADDING_SPACE_TOKENS = {
     'space-130': '1.3rem',
     'space-135': '1.35rem',
     'space-175': '1.75rem',
-    'space-190': '1.9rem',
     'space-210': '2.1rem',
     'space-225': '2.25rem',
     'space-250': '2.5rem',

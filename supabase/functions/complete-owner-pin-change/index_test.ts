@@ -292,7 +292,12 @@ Deno.test('Auth outage during PIN verification returns 503', async () => {
 
 Deno.test('successful change clears the first-login gate', async () => {
   await withSupabaseStub(
-    { profile: validProfile, membership: { user_id: userId }, profileUpdateMatches: true },
+    {
+      profile: validProfile,
+      membership: { user_id: userId },
+      profileUpdateMatches: true,
+      env: { OWNER_AUTH_PEPPER: 'p'.repeat(40) },
+    },
     async () => {
       const response = await handleRequest(changePin({ current_pin: '123456', new_pin: '654321' }))
       assertEquals(response.status, 200)
@@ -304,31 +309,34 @@ Deno.test('successful change clears the first-login gate', async () => {
   )
 })
 
-Deno.test('profile update miss reports retry required', async () => {
+Deno.test('a failed Auth password PUT still completes the change (the next login repairs it)', async () => {
   await withSupabaseStub(
-    { profile: validProfile, membership: { user_id: userId }, profileUpdateMatches: false },
-    async () => {
-      const response = await handleRequest(changePin({ current_pin: '123456', new_pin: '654321' }))
-      assertEquals(response.status, 500)
-      assertEquals(await response.json(), { error: 'pin_updated_retry_required' })
+    {
+      profile: validProfile,
+      membership: { user_id: userId },
+      updateStatus: 422,
+      env: { OWNER_AUTH_PEPPER: 'p'.repeat(40) },
     },
-  )
-})
-
-Deno.test('rejected Auth credential update returns 400', async () => {
-  await withSupabaseStub(
-    { profile: validProfile, membership: { user_id: userId }, updateStatus: 422 },
     async () => {
       const response = await handleRequest(changePin({ current_pin: '123456', new_pin: '654321' }))
-      assertEquals(response.status, 400)
-      assertEquals(await response.json(), { error: 'pin_update_failed' })
+      assertEquals(response.status, 200)
+      assertEquals(await response.json(), {
+        ok: true,
+        session: { access_token: 'verified-access', refresh_token: 'verified-refresh' },
+      })
     },
   )
 })
 
 Deno.test('a session that cannot be minted asks the client to sign in again', async () => {
   await withSupabaseStub(
-    { profile: validProfile, membership: { user_id: userId }, profileUpdateMatches: true, failTokenCallFrom: 2 },
+    {
+      profile: validProfile,
+      membership: { user_id: userId },
+      profileUpdateMatches: true,
+      failTokenCallFrom: 2,
+      env: { OWNER_AUTH_PEPPER: 'p'.repeat(40) },
+    },
     async () => {
       const response = await handleRequest(changePin({ current_pin: '123456', new_pin: '654321' }))
       assertEquals(response.status, 200)
@@ -361,4 +369,22 @@ Deno.test('a credential-row change signs in with the new derived password and re
   )
   // The last sign-in must use the version-2 derived password, never the PIN.
   assertEquals(seen[seen.length - 1], await deriveAuthPassword(pepper, userId, 2))
+})
+
+Deno.test('a credential-row change without a pepper fails closed (503), never storing the PIN as password', async () => {
+  const row = await hashPin('123456')
+  await withSupabaseStub(
+    {
+      profile: validProfile,
+      membership: { user_id: userId },
+      credential: { ...row, version: 1 },
+      changeVersion: 2,
+      env: { OWNER_AUTH_PEPPER: undefined as unknown as string },
+    },
+    async () => {
+      const response = await handleRequest(changePin({ current_pin: '123456', new_pin: '654321' }))
+      assertEquals(response.status, 503)
+      assertEquals(await response.json(), { error: 'login_unavailable' })
+    },
+  )
 })

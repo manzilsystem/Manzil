@@ -40,10 +40,10 @@ INSERT INTO public.profiles (id) VALUES
 ('10000000-0000-4000-8000-000000000002'),
 ('10000000-0000-4000-8000-000000000003');
 
-INSERT INTO auth.users (id) VALUES
-('10000000-0000-4000-8000-000000000001'),
-('10000000-0000-4000-8000-000000000002'),
-('10000000-0000-4000-8000-000000000003');
+INSERT INTO auth.users (id, email) VALUES
+('10000000-0000-4000-8000-000000000001', 'fixture-manager@example.invalid'),
+('10000000-0000-4000-8000-000000000002', '201000000002@phone-login.manzil.invalid'),
+('10000000-0000-4000-8000-000000000003', '201000000003@phone-login.manzil.invalid');
 
 INSERT INTO public.buildings (id, name) VALUES
 ('20000000-0000-4000-8000-000000000001', 'Before'),
@@ -881,11 +881,13 @@ $income_notification_sync$;
 \ir ../supabase/migrations/20261120090000_period_report_method_share_fix.sql
 \ir ../supabase/migrations/20261126010000_settlement_counts_subscription_payments.sql
 \ir ../supabase/migrations/20261130150000_prior_balance_adjustment.sql
+\ir ../supabase/migrations/20261204010000_snapshot_resident_user_link_guard.sql
+\ir ../supabase/migrations/20261204020000_snapshot_payload_whitelist.sql
 
 -- Tenant details are persisted atomically but remain invisible to unit owners.
 RESET ROLE;
-INSERT INTO auth.users (id)
-VALUES ('10000000-0000-4000-8000-000000000004');
+INSERT INTO auth.users (id, email)
+VALUES ('10000000-0000-4000-8000-000000000004', '201000000004@phone-login.manzil.invalid');
 INSERT INTO public.profiles (id)
 VALUES ('10000000-0000-4000-8000-000000000004');
 INSERT INTO public.buildings (id, name)

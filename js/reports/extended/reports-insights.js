@@ -94,11 +94,16 @@ function printInsightsReport(bodyClass, title, meta) {
     const previousTitle = titleEl ? titleEl.textContent : '';
     const previousMeta = metaEl ? metaEl.textContent : '';
     if (titleEl) titleEl.textContent = title + ' - ' + (state.buildingName || 'Manzil');
-    if (metaEl) metaEl.textContent = meta + ' · ' + (state.managerName || '—');
+    if (metaEl) metaEl.textContent = meta + ' · ' + (typeof managerDisplayName === 'function' ? managerDisplayName('—') : String((typeof state !== 'undefined' && state && state.managerName) || '').trim() || '—');
     ['print-landlord', 'print-statement', 'print-period', 'print-expenses', 'print-adjustments',
         'print-cashflow', 'print-apartments', 'print-payment-behavior', 'print-expense-variance',
         'print-payment-methods'].forEach(name => document.body.classList.remove(name));
     document.body.classList.add(bodyClass);
+    // The print rules keep only the marked block on the sheet: an unmarked card prints a blank page.
+    if (typeof markPrintableReport === 'function') {
+        const target = printTargetForBodyClass(bodyClass);
+        if (target) markPrintableReport(target);
+    }
     const restore = () => {
         document.body.classList.remove(bodyClass);
         if (titleEl) titleEl.textContent = previousTitle;
@@ -144,7 +149,7 @@ function populateInsightsReportFilters(months, current = getCurrentMonth()) {
         .slice()
         .sort((a, b) => String(a.apartmentNumber || '').localeCompare(String(b.apartmentNumber || ''), 'ar', { numeric: true }))
         .map(resident => '<option value="' + esc(resident.id) + '">' +
-            esc(typeof formatApartmentLabel === 'function' ? formatApartmentLabel(resident.apartmentNumber) : 'شقة ' + String(resident.apartmentNumber || '')) +
+            esc(typeof formatApartmentLabelArabic === 'function' ? formatApartmentLabelArabic(resident.apartmentNumber) : 'شقة ' + String(resident.apartmentNumber || '')) +
             ' · ' + esc(resident.name || '') + '</option>').join('');
     const residentSelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('paymentBehaviorResident'));
     if (residentSelect) {

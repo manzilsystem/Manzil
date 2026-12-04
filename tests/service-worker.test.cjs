@@ -123,20 +123,24 @@ test('a new deployment reloads the app automatically instead of offering a card'
     // not work the user would lose.
     assert.match(swRegister, /const appIsBusy = \(\) => hasUnsavedFieldValue\(\);/);
     assert.match(swRegister, /updatePending = true;\s*applyPendingUpdate\(\);/);
-    assert.match(swRegister, /if \(appIsBusy\(\)\) return;/);
+    // A busy app announces the update instead of silently waiting.
+    assert.match(swRegister, /if \(appIsBusy\(\)\) \{\s*setUpdateBar\(/);
     assert.match(swRegister, /reloading = true;[\s\S]*?location\.replace\(url\.toString\(\)\);/);
     assert.match(swRegister, /setInterval\(\(\) => \{ if \(updatePending\) applyPendingUpdate\(\); \}, 5000\)/);
 });
 
-test('a held-back update never strands the user on an old release', () => {
-    // After five minutes of a busy app the reload is offered in a small bar
-    // instead of waiting forever behind the idle guard.
-    assert.match(swRegister, /const UPDATE_BAR_DELAY = 5 \* 60 \* 1000;/);
+test('a pending update is announced immediately and applies itself', () => {
+    // No silent wait and no delayed bar: the user hears about every update the
+    // moment it is known, and the update lands without any tap.
+    assert.ok(!swRegister.includes('UPDATE_BAR_DELAY'), 'no delayed bar: pending updates are announced immediately');
+    assert.match(swRegister, /const UPDATE_NOTICE_DELAY = 1500;/);
     assert.match(swRegister, /document\.getElementById\('releaseUpdateBar'\)/);
     assert.match(swRegister, /bar\.classList\.remove\('hidden'\)/);
     assert.match(swRegister, /closest\('#releaseUpdateButton'\)/);
-    assert.match(html, /id="releaseUpdateBar"/);
-    assert.match(html, /فيه تحديث جاهز — اضغط للتحديث/);
+    assert.match(swRegister, /setUpdateBar\('فيه تحديث جديد/);
+    assert.match(swRegister, /setUpdateBar\('بنحدّث التطبيق…'\)/);
+    assert.match(html, /id="releaseUpdateBar" role="status"/);
+    assert.match(html, /id="releaseUpdateBarText"/);
     assert.match(html, /id="releaseUpdateButton"/);
 });
 
@@ -156,4 +160,14 @@ test('an unsaved visible field blocks auto-reload even after focus moves away', 
     assert.match(swRegister, /field\.disabled \|\| field\.readOnly \|\| field\.closest\('\.hidden, \[hidden\]'\)/);
     assert.match(swRegister, /element\.tagName === 'INPUT' && !TEXT_INPUT_TYPES\.includes\(element\.type\)/);
     assert.match(swRegister, /const appIsBusy = \(\) => hasUnsavedFieldValue\(\);/);
+});
+
+test('a value the app prefilled by itself never holds an update back', () => {
+    // Settings names, month pickers and amounts are filled programmatically;
+    // only a trusted input event (real typing) marks a field as unsaved work.
+    assert.match(swRegister, /const DIRTY_FLAG = 'manzilDirty';/);
+    assert.match(swRegister, /addEventListener\('input', event => \{/);
+    assert.match(swRegister, /if \(!event\.isTrusted\) return;/);
+    assert.match(swRegister, /field\.dataset\[DIRTY_FLAG\] = '1';/);
+    assert.match(swRegister, /if \(element\.dataset\[DIRTY_FLAG\] !== '1'\) return false;/);
 });

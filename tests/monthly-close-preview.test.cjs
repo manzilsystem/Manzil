@@ -77,3 +77,40 @@ test('the chart fold is empty when every fund closes at zero, and the top fund i
     const html = run(`renderMonthlyClosePreview(${JSON.stringify(zeroReport)})`);
     assert.match(html, /لا توجد أرصدة كافية لعرض الرسم/);
 });
+
+test('the monthly close Excel export carries the fund table, the totals row and the summary', () => {
+    const run = loadModule();
+    run(`var captured = null;
+        exportReportExcel = (name, sheets) => { captured = { name, sheets }; };
+        requireManager = () => true;
+        toast = () => {};
+        activeBuildingId = 'b1';
+        monthlyCloseLastReport = { data: ${JSON.stringify({ ...fixtureReport, month: '2026-11' })}, buildingId: 'b1', monthKey: '2026-11-01' };
+        exportMonthlyCloseExcel();`);
+    const captured = run('captured');
+    assert.equal(captured.name, 'manzil_monthly_close_2026-11');
+    assert.equal(captured.sheets.length, 2);
+    const funds = captured.sheets[0].rows;
+    // Rows come out of the vm realm, so compare them as JSON rather than by prototype.
+    assert.equal(JSON.stringify(funds[0]), JSON.stringify(['الصندوق', 'رصيد أول الشهر', 'التحصيلات', 'المصروفات', 'تحويلات واردة', 'تحويلات صادرة', 'صافي الحركة', 'رصيد آخر الشهر']));
+    assert.equal(funds.length, 5, 'header, three funds and the totals row');
+    assert.equal(JSON.stringify(funds[1]), JSON.stringify(['الخزنة الرئيسية', 700, 500, 200, 0, 0, 300, 1000]));
+    assert.equal(JSON.stringify(funds[4]), JSON.stringify(['الإجمالي', 1000, 500, 200, 0, 0, 300, 1300]));
+    const summary = captured.sheets[1].rows;
+    assert.equal(JSON.stringify(summary[0]), JSON.stringify(['البند', 'القيمة']));
+    assert.equal(JSON.stringify(summary[summary.length - 1]), JSON.stringify(['المطابقة', 'مطابق']));
+});
+
+test('the monthly close Excel export refuses to run without a fresh review', () => {
+    const run = loadModule();
+    run(`var messages = [];
+        exportReportExcel = () => { throw new Error('must not export'); };
+        requireManager = () => true;
+        toast = (message, type) => messages.push(type + ':' + message);
+        activeBuildingId = 'b1';
+        monthlyCloseLastReport = null;
+        exportMonthlyCloseExcel();`);
+    const messages = run('messages');
+    assert.equal(messages.length, 1);
+    assert.match(messages[0], /^error:/);
+});

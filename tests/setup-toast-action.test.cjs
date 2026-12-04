@@ -35,3 +35,25 @@ test('toast can carry an action button that runs and dismisses', () => {
 test('new apartment without floors offers an open-settings action', () => {
     assert.match(crudSource, /حدد عدد الأدوار وعدد الشقق[^\n]*label: 'افتح الإعدادات', onClick: \(\) => openSettingsModal\(\)/);
 });
+
+// بند ٢٥: توست المالك بيقع تحت (قاعدة الـCSS)، فلازم الـinline top يتشال في owner-mode —
+// أي قيمة inline كانت بتغلب القاعدة وتغطي هيدر البوابة.
+test('owner mode clears the inline top so the CSS keeps the toast at the bottom', () => {
+    const state = fs.readFileSync(path.join(__dirname, '..', 'js', 'state.js'), 'utf8');
+    assert.match(state, /bodyClasses\.contains\('owner-mode'\)\) \{ container\.style\.top = ''; return; \}/);
+    assert.doesNotMatch(state, /bodyClasses\.contains\('owner-mode'\)\) \{ container\.style\.top = '12px'; return; \}/);
+    // وسلوكيًا: في owner-mode الدالة مابتكتبش أي top inline على الكونتينر.
+    const container = fakeEl();
+    const sandbox = {
+        document: {
+            body: { classList: { contains: name => name === 'owner-mode' } },
+            querySelector: () => null,
+            getElementById: () => null,
+            createElement: fakeEl
+        },
+        window: {}, setTimeout: () => 1, getComputedStyle: () => ({ getPropertyValue: () => '' }), Date
+    };
+    const place = vm.runInNewContext(stateSource + '\nplaceToastBelowHeader', sandbox, { filename: 'js/state.js' });
+    place(container);
+    assert.equal(container.style.top, '');
+});

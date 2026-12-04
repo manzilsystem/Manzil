@@ -49,11 +49,25 @@
     // Only text-like fields can hold unsaved typing. Checkboxes, radios and
     // buttons always carry a value and must not block an idle update forever.
     const TEXT_INPUT_TYPES = ['text', 'search', 'email', 'url', 'tel', 'password', 'number', 'date', 'month', 'week', 'time', 'datetime-local'];
+    // A field only counts as unsaved work when the user typed into it during
+    // this session. The app prefills plenty of fields itself (settings names,
+    // month pickers, amounts), and a value it set programmatically must never
+    // hold an update back. Programmatic `.value =` sets fire no input event,
+    // so a trusted input event is the line between the two.
+    const DIRTY_FLAG = 'manzilDirty';
+    document.addEventListener('input', event => {
+        if (!event.isTrusted) return;
+        const field = event.target;
+        if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+            field.dataset[DIRTY_FLAG] = '1';
+        }
+    }, true);
     const hasUnsavedFieldValue = () =>
         [...document.querySelectorAll('input, textarea')].some(field => {
             if (field.disabled || field.readOnly || field.closest('.hidden, [hidden]')) return false;
             const element = /** @type {HTMLInputElement} */ (field);
             if (element.tagName === 'INPUT' && !TEXT_INPUT_TYPES.includes(element.type)) return false;
+            if (element.dataset[DIRTY_FLAG] !== '1') return false;
             return String(element.value || '').trim() !== '';
         });
 
@@ -61,18 +75,17 @@
     // fields — the PIN lock, a confirm sheet — is not work the user would lose.
     const appIsBusy = () => hasUnsavedFieldValue();
 
-    const UPDATE_BAR_DELAY = 5 * 60 * 1000;
-    let updateBarTimer = null;
-    const showUpdateBar = () => {
+    // Every pending update is announced the moment it is known. When the app is
+    // idle the reload follows after a short notice so it never reads as a
+    // crash; while the user is typing, the bar says the update is coming and it
+    // applies itself at the first idle moment. Nothing ever waits for a tap.
+    const UPDATE_NOTICE_DELAY = 1500;
+    const setUpdateBar = message => {
         const bar = document.getElementById('releaseUpdateBar');
-        if (!bar || !updatePending || reloading) return;
+        if (!bar || reloading) return;
+        const label = bar.querySelector('#releaseUpdateBarText');
+        if (label && message) label.textContent = message;
         bar.classList.remove('hidden');
-    };
-    const armUpdateBar = () => {
-        if (updateBarTimer || !updatePending) return;
-        // The idle guard must never strand the user on an old release: after five
-        // minutes of held-back updates the bar offers the reload.
-        updateBarTimer = setTimeout(showUpdateBar, UPDATE_BAR_DELAY);
     };
     const reloadForUpdate = () => {
         reloading = true;
@@ -88,14 +101,27 @@
         location.replace(url.toString());
     };
 
+    let applyScheduled = false;
     const applyPendingUpdate = () => {
-        if (reloading || !updatePending) return;
-        armUpdateBar();
-        // Reloading while a dialog or a filled field is open would discard data
-        // the user is still entering. The update applies itself at the first
-        // idle moment instead, so nothing the user typed is ever lost.
-        if (appIsBusy()) return;
-        reloadForUpdate();
+        if (reloading || !updatePending || applyScheduled) return;
+        // Reloading over a field the user is typing in would discard their
+        // work. Announce the waiting update and let the retry apply it at the
+        // first idle moment, so nothing typed is ever lost.
+        if (appIsBusy()) {
+            setUpdateBar('فيه تحديث جديد — هيتطبق لوحده أول ما تخلّص اللي بتكتبه');
+            return;
+        }
+        applyScheduled = true;
+        setUpdateBar('بنحدّث التطبيق…');
+        setTimeout(() => {
+            applyScheduled = false;
+            if (reloading || !updatePending) return;
+            if (appIsBusy()) {
+                setUpdateBar('فيه تحديث جديد — هيتطبق لوحده أول ما تخلّص اللي بتكتبه');
+                return;
+            }
+            reloadForUpdate();
+        }, UPDATE_NOTICE_DELAY);
     };
 
     // Delegated so the bar works without waiting for the markup to parse.

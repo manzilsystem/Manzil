@@ -78,6 +78,14 @@ function loadCurve(overrides = {}) {
             return key && key.slice(0, 7) >= start ? Number(resident.monthlyAmount) || 0 : 0;
         },
         isResidentActiveInMonth: (resident, key) => key.slice(0, 7) >= String(resident.createdAt || '').slice(0, 7),
+        // السداد المنسوب لشهر الشقة (اشتراك موجب فقط) — نفس قاعدة getMonthlyDuePaidAmount في js/state.js.
+        getMonthlyDuePaidAmount: (residentId, month) => {
+            const key = monthLabelToKey(month);
+            return (Array.isArray(state.income) ? state.income : [])
+                .filter(payment => payment.residentId === residentId && monthLabelToKey(payment.month) === key)
+                .filter(payment => (payment.purposeCode || 'subscription') === 'subscription' && Number(payment.amount) > 0)
+                .reduce((sum, payment) => sum + Number(payment.amount), 0);
+        },
         getIncomePurposeFormCode: purpose => (purpose === 'subscription' ? 'subscription' : 'other'),
         formatApartmentLabel: value => `شقة ${String(value ?? '').trim()}`,
         requireManager: () => true,
@@ -167,14 +175,19 @@ test('collection curve measures cumulative collection against each milestone', (
     assert.equal(jan.milestones[0].pct, 33, 'يوم الاستحقاق: السداد المبكر فقط');
     assert.equal(jan.milestones[1].pct, 100, 'نهاية السماح (يوم 15): سداد سارة يوم 10 دخل');
     assert.equal(jan.paidPct, 100);
+    assert.equal(jan.settledPct, 100, 'المسدد بنفس قاعدة getMonthCollectionStats');
     assert.equal(jan.outstandingCents, 0);
     const feb = report.rows.find(row => row.key === '2024-02-01');
     // فبراير: سداد أحمد جاء في مارس (خارج المنحنى) وسارة بلا تاريخ.
     assert.equal(feb.milestones[3].pct, 0, 'لا تحصيل داخل الشهر نفسه');
-    assert.equal(feb.paidPct, 100, 'المحصّل حتى الآن يشمل المتأخر وبلا تاريخ');
+    assert.equal(feb.paidPct, 100, 'المحصّل النقدي يشمل المتأخر وبلا تاريخ');
+    assert.equal(feb.settledPct, 100, 'المسدد على الشهر يشمل المتأخر');
     assert.equal(report.undatedCount, 1);
     assert.equal(report.totals.dueCents, 60000);
     assert.equal(report.totals.paidCents, 60000);
+    assert.equal(report.totals.settledCents, 60000);
+    assert.equal(report.settledRate, 100);
+    assert.equal(report.avgEndPct, 50);
 });
 
 test('collection curve counts settlement payments and ignores reversals', () => {
@@ -221,13 +234,16 @@ test('collection curve renders header, milestones, cards table and totals', () =
     assert.match(htmlOut, /تقرير منحنى التحصيل · عمارة النور/);
     assert.match(htmlOut, /يوم الاستحقاق/);
     assert.match(htmlOut, /نهاية السماح/);
-    assert.match(htmlOut, /المحصّل حتى الآن/);
+    assert.match(htmlOut, /نسبة التحصيل/);
+    assert.match(htmlOut, /متوسط المحصّل بنهاية شهر الاستحقاق/);
+    assert.match(htmlOut, /الفرق بين الرقمين/);
     assert.match(htmlOut, /sheet-cards/, 'الجدول ذو الأعمدة الثمانية يتحول لبطاقات على الهاتف');
     assert.match(htmlOut, /الإجمالي/);
     assert.match(htmlOut, /تحصيل بلا تاريخ موثق/);
     const csv = api.collectionCurveCsvRows(report);
     assert.equal(csv.length, 4, 'صف لكل شهر + ترويسة + إجمالي');
-    assert.equal(JSON.stringify(csv[0]), JSON.stringify(['الشهر', 'المستحق', 'حتى يوم الاستحقاق %', 'حتى نهاية السماح %', 'حتى منتصف الشهر %', 'حتى نهاية الشهر %', 'المحصل حتى الآن %', 'المتبقي']));
+    assert.equal(JSON.stringify(csv[0]), JSON.stringify(['الشهر', 'المستحق', 'حتى يوم الاستحقاق %', 'حتى نهاية السماح %', 'حتى منتصف الشهر %', 'حتى نهاية الشهر %', 'المسدد %', 'المتبقي']));
+    assert.equal(csv[csv.length - 1][6], '100', 'صف الإجمالي بيطبع نسبة التحصيل نفسها اللي في البلاطة');
 });
 
 test('collection curve preview lifecycle: generate, invalidate, export parity', async () => {
@@ -264,12 +280,78 @@ test('collection curve invalidates when data changes underneath', () => {
     assert.match(elements.collectionCurvePreview.innerHTML, /غيّرت الفلاتر المعاينة|اضغط «معاينة»/, 'data change invalidates the preview');
 });
 
+test('collection curve computes «المتبقي» per flat, so one flat overpaying never hides another flat short', () => {
+    // سبتمبر 2024: أحمد 700 سدد 900 (زيادة 200)، سارة 700 سدد 500 (نقص 200).
+    // إجمالي الشهر متساوٍ (مستحق 1400 = محصّل 1400) لكن المتبقي الحقيقي 200 زي كشوف الحساب.
+    const { api } = loadCurve({
+        residents: [
+            { id: 'r1', apartmentNumber: '3', name: 'أحمد', monthlyAmount: 700, createdAt: '2024-01-01T00:00:00.000Z' },
+            { id: 'r2', apartmentNumber: '5', name: 'سارة', monthlyAmount: 700, createdAt: '2024-01-01T00:00:00.000Z' }
+        ],
+        income: [
+            { id: 'p1', residentId: 'r1', month: 'سبتمبر 2024', amount: 900, purposeCode: 'subscription', date: '2024-09-06T12:00:00' },
+            { id: 'p2', residentId: 'r2', month: 'سبتمبر 2024', amount: 500, purposeCode: 'subscription', date: '2024-09-07T12:00:00' }
+        ]
+    });
+    const report = api.buildCollectionCurveReport('سبتمبر 2024', 'سبتمبر 2024', new Date('2024-09-30T12:00:00'));
+    assert.ok(report, 'report builds');
+    const sep = report.rows.find(row => row.key === '2024-09-01');
+    assert.equal(sep.dueCents, 140000);
+    assert.equal(sep.paidCents, 140000, 'المحصّل الشهري 1400');
+    assert.equal(sep.outstandingCents, 20000, 'المتبقي 200 مش صفر: زيادة أحمد ما بتغطيش نقص سارة');
+    assert.equal(report.totals.outstandingCents, 20000);
+    assert.match(api.renderCollectionCurveHtml(report), /لكل شقة على حدة/, 'التقرير يفكّ سبب اختلاف المتبقي عن (المستحق − المحصّل)');
+});
+
 test('collection curve empty state is explicit', () => {
     const { api } = loadCurve({ residents: [], income: [] });
     const report = api.buildCollectionCurveReport('يناير 2024', 'فبراير 2024', new Date('2024-03-10T12:00:00'));
     assert.equal(report.rows.length, 0);
     const htmlOut = api.renderCollectionCurveHtml(report);
     assert.match(htmlOut, /لا توجد مستحقات في هذه الفترة/);
+});
+
+test('collection curve rate matches the app collection rule and the curve stays a punctuality measure', () => {
+    // شهران بنفس المستحق: في كل شهر شقة سددت 1000 في ميعادها وشقة سددت 630 بعد نهاية الشهر.
+    // المنحنى (حتى نهاية الشهر) = 1000/3000 = 33٪، لكن نسبة التحصيل زي باقي التقارير = 1630/3000 = 54٪.
+    const { api } = loadCurve({
+        residents: ['A', 'B', 'C'].map((name, i) => ({ id: 'r' + i, apartmentNumber: String(i + 1), name, monthlyAmount: 1000, createdAt: '2024-01-01T00:00:00.000Z' })),
+        income: [
+            { id: 'j1', residentId: 'r0', month: 'يناير 2024', amount: 1000, purposeCode: 'subscription', date: '2024-01-05T12:00:00' },
+            { id: 'j2', residentId: 'r1', month: 'يناير 2024', amount: 630, purposeCode: 'subscription', date: '2024-02-08T12:00:00' },
+            { id: 'f1', residentId: 'r0', month: 'فبراير 2024', amount: 1000, purposeCode: 'subscription', date: '2024-02-05T12:00:00' },
+            { id: 'f2', residentId: 'r1', month: 'فبراير 2024', amount: 630, purposeCode: 'subscription', date: '2024-03-08T12:00:00' }
+        ]
+    });
+    const report = api.buildCollectionCurveReport('يناير 2024', 'فبراير 2024', new Date('2024-03-20T12:00:00'));
+    assert.equal(report.rows[0].milestones[3].pct, 33);
+    assert.equal(report.rows[0].settledPct, 54);
+    assert.equal(report.avgEndPct, 33);
+    assert.equal(report.settledRate, 54, 'نسبة التحصيل = مجموع min(المسدد، المستحق) ÷ المستحق');
+    const tiles = api.collectionCurveStatItems(report);
+    assert.equal(tiles.find(tile => tile.label === 'نسبة التحصيل').text, '54%');
+    assert.equal(tiles.find(tile => tile.label === 'متوسط المحصّل بنهاية شهر الاستحقاق').text, '33%');
+    assert.match(api.renderCollectionCurveHtml(report), /الفرق بين الرقمين 21 نقطة/);
+});
+
+test('collection curve milestone points cap each flat at its own due', () => {
+    // أحمد سدد 900 على مستحق 700، سارة سددت 500 على مستحق 700: المنحنى 1200/1400 = 86٪
+    // مش 100٪، لأن زيادة أحمد ما بتغطيش نقص سارة.
+    const { api } = loadCurve({
+        residents: [
+            { id: 'r1', apartmentNumber: '3', name: 'أحمد', monthlyAmount: 700, createdAt: '2024-01-01T00:00:00.000Z' },
+            { id: 'r2', apartmentNumber: '5', name: 'سارة', monthlyAmount: 700, createdAt: '2024-01-01T00:00:00.000Z' }
+        ],
+        income: [
+            { id: 'p1', residentId: 'r1', month: 'سبتمبر 2024', amount: 900, purposeCode: 'subscription', date: '2024-09-06T12:00:00' },
+            { id: 'p2', residentId: 'r2', month: 'سبتمبر 2024', amount: 500, purposeCode: 'subscription', date: '2024-09-07T12:00:00' }
+        ]
+    });
+    const report = api.buildCollectionCurveReport('سبتمبر 2024', 'سبتمبر 2024', new Date('2024-09-30T12:00:00'));
+    const sep = report.rows.find(row => row.key === '2024-09-01');
+    assert.equal(sep.milestones[3].cents, 120000, 'المحتسب 1200 بعد قص كل شقة عند مستحقها');
+    assert.equal(sep.milestones[3].pct, 86);
+    assert.equal(sep.settledPct, 86, 'ونفس القاعدة لنسبة التحصيل');
 });
 
 test('collection curve uses owner terminology only', () => {

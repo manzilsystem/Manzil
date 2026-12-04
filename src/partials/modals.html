@@ -95,7 +95,7 @@
                     </nav>
                     <div class="settings-nav-note">
                         <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-                        <span>بياناتك محمية بسياسات RLS على Supabase</span>
+                        <span>بياناتك محمية: كل مبنى بيشوف بياناته هو بس</span>
                     </div>
                 </aside>
                 <div class="settings-main">
@@ -197,7 +197,7 @@
                                         <label class="settings-field"><span>عدد الأدوار</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsFloorCount" min="1" max="100" step="1" inputmode="numeric" placeholder="11" class="app-input border rounded-xl px-3 py-2.5"><b>دور</b></span></label>
                                         <label class="settings-field"><span>عدد الشقق في كل دور</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsApartmentsPerFloor" min="1" max="100" step="1" inputmode="numeric" placeholder="2" class="app-input border rounded-xl px-3 py-2.5"><b>شقة</b></span></label>
                                     </div>
-                                    <p class="settings-help">مثال: 11 دورًا × شقتين = 22 شقة؛ الشقتان 1 و2 في الدور الأول، و3 و4 في الثاني، حتى 21 و22 في الدور الأخير.</p>
+                                    <p class="settings-help">مثال: ١١ دورًا × شقتين = ٢٢ شقة؛ الشقتان ١ و٢ في الدور الأول، و٣ و٤ في الثاني، حتى ٢١ و٢٢ في الدور الأخير.</p>
                                 </section>
 
                                 <section class="settings-subsection" aria-labelledby="settingsBuildingFinanceTitle">
@@ -355,7 +355,7 @@
                                         </div>
                                     </div>
                                     <div class="settings-fields-grid">
-                                        <label class="settings-field"><span>يوم استحقاق الاشتراك</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsSubscriptionDueDay" min="1" max="28" step="1" inputmode="numeric" placeholder="5" class="app-input border rounded-xl px-3 py-2.5"><b>من الشهر</b></span><small class="settings-field-hint">من 1 إلى 28 لضمان وجوده في كل الشهور.</small></label>
+                                        <label class="settings-field"><span>يوم استحقاق الاشتراك</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsSubscriptionDueDay" min="1" max="28" step="1" inputmode="numeric" placeholder="5" class="app-input border rounded-xl px-3 py-2.5"><b>من الشهر</b></span><small class="settings-field-hint">من ١ إلى ٢٨ لضمان وجوده في كل الشهور.</small></label>
                                         <label class="settings-field"><span>فترة السماح بعد الاستحقاق</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsSubscriptionGraceDays" min="0" max="31" step="1" inputmode="numeric" placeholder="3" class="app-input border rounded-xl px-3 py-2.5"><b>يوم</b></span><small class="settings-field-hint">صفر يعني اعتبار الشهر متأخرًا فور انتهاء يوم الاستحقاق.</small></label>
                                     </div>
                                 </section>
@@ -485,12 +485,12 @@
                             <span class="settings-backup-hero-icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
                             <div>
                                 <h5>نسخ احتياطي تلقائي يومي</h5>
-                                <p>موعد التشغيل اليومي 02:23 UTC (04:23 شتاءً و05:23 صيفًا بتوقيت القاهرة). يُفحص الأرشيف وتُحفظ آخر 30 نسخة.</p>
+                                <p>موعد التشغيل اليومي ٠٢:٢٣ UTC (٠٤:٢٣ شتاءً و٠٥:٢٣ صيفًا بتوقيت القاهرة). يُفحص الأرشيف وتُحفظ آخر ٣٠ نسخة.</p>
                             </div>
                             <div class="settings-backup-stats" aria-label="تفاصيل الجدولة">
                                 <div><span>التكرار</span><b>يوميًا</b></div>
-                                <div><span>المحفوظ</span><b>30 نسخة</b></div>
-                                <div><span>التحقق</span><b>SHA-256</b></div>
+                                <div><span>المحفوظ</span><b>٣٠ نسخة</b></div>
+                                <div><span>التحقق</span><b>بصمة الملف</b></div>
                             </div>
                         </div>
 
@@ -540,7 +540,7 @@
                                             <p>تظهر بعد تفاصيل الدفعة مباشرة. اتركها فارغة لاستخدام الصياغة الافتراضية.</p>
                                         </div>
                                     </div>
-                                    <label class="settings-field" for="settingsReceiptThankYou"><span>نص الرسالة</span><textarea id="settingsReceiptThankYou" rows="4" maxlength="180" class="app-input border rounded-xl px-3 py-2.5 resize-y" placeholder="شكراً لالتزامكم، ونسعد دائماً بخدمتكم."></textarea><span id="settingsReceiptCharacterCount" class="settings-character-count" aria-live="polite">0 / 180 حرف</span></label>
+                                    <label class="settings-field" for="settingsReceiptThankYou"><span>نص الرسالة</span><textarea id="settingsReceiptThankYou" rows="4" maxlength="180" class="app-input border rounded-xl px-3 py-2.5 resize-y" placeholder="شكراً لالتزامكم، ونسعد دائماً بخدمتكم."></textarea><span id="settingsReceiptCharacterCount" class="settings-character-count" aria-live="polite">٠ / ١٨٠ حرف</span></label>
                                     <div class="settings-editor-toolbar">
                                         <button type="button" data-on="click" data-action="resetReceiptTemplate" class="settings-mini-button"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> استعادة الافتراضي</button>
                                         <span class="settings-toolbar-hint"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> تُحفظ مع إعدادات العمارة</span>
@@ -597,7 +597,7 @@
                                         <span>تفعيل تنبيه تذكيرات المتأخرات</span>
                                         <input type="checkbox" id="settingsArrearsRemindersEnabled" checked>
                                     </label>
-                                    <label class="settings-field"><span>يوم التنبيه</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsArrearsReminderDay" min="1" max="28" step="1" inputmode="numeric" placeholder="5" class="app-input border rounded-xl px-3 py-2.5"><b>من الشهر</b></span><small class="settings-field-hint">من 1 إلى 28. التنبيه يوصل الساعة 9 صباحًا في اليوم ده، ومش قبل ما يعدّي ميعاد الاستحقاق وفترة السماح.</small></label>
+                                    <label class="settings-field"><span>يوم التنبيه</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsArrearsReminderDay" min="1" max="28" step="1" inputmode="numeric" placeholder="5" class="app-input border rounded-xl px-3 py-2.5"><b>من الشهر</b></span><small class="settings-field-hint">من ١ إلى ٢٨. التنبيه يوصل الساعة ٩ صباحًا في اليوم ده، ومش قبل ما يعدّي ميعاد الاستحقاق وفترة السماح.</small></label>
                                     <p class="settings-help">التنبيه موجّه إليك بصفتك مديرًا فقط، ولا تُرسل أي رسالة إلى الملاك تلقائيًا. هذا الإعداد خاص بكل عمارة على حدة.</p>
                                 </section>
 
@@ -609,7 +609,7 @@
                                             <p>اضغط على أي متغير لإضافته إلى موضع المؤشر داخل الرسالة.</p>
                                         </div>
                                     </div>
-                                    <label class="settings-field" for="settingsReminderTemplate"><span>الرسالة</span><textarea id="settingsReminderTemplate" rows="6" maxlength="500" class="app-input border rounded-xl px-3 py-2.5 resize-y" placeholder="اكتب رسالة التذكير"></textarea><span id="settingsReminderCharacterCount" class="settings-character-count" aria-live="polite">0 / 500 حرف</span></label>
+                                    <label class="settings-field" for="settingsReminderTemplate"><span>الرسالة</span><textarea id="settingsReminderTemplate" rows="6" maxlength="500" class="app-input border rounded-xl px-3 py-2.5 resize-y" placeholder="اكتب رسالة التذكير"></textarea><span id="settingsReminderCharacterCount" class="settings-character-count" aria-live="polite">٠ / ٥٠٠ حرف</span></label>
                                     <div class="settings-variable-chips" dir="ltr" aria-label="المتغيرات المتاحة">
                                         <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{name}"]' title="اسم المالك">{name}</button>
                                         <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{building}"]' title="اسم العمارة">{building}</button>
@@ -635,7 +635,7 @@
                                         <li><code>{name}</code> اسم المالك</li>
                                         <li><code>{apartment}</code> رقم الشقة و<b>{building}</b> اسم العمارة</li>
                                         <li><code>{amount}</code> إجمالي المتأخرات و<b>{count}</b> عدد الشهور كرقم</li>
-                                        <li><code>{count_label}</code> العدد بصيغة الكلام (3 شهور، 22 شهر ودفعة جزئية)</li>
+                                        <li><code>{count_label}</code> العدد بصيغة الكلام (٣ شهور، ٢٢ شهر ودفعة جزئية)</li>
                                         <li><code>{month}</code> الشهر الحالي و<b>{months}</b> قائمة الشهور المتأخرة</li>
                                         <li><code>{duration}</code> مدة التأخر و<b>{days}</b> عدد أيامه</li>
                                     </ul>
@@ -664,7 +664,7 @@
                                 <p>راجع جلسة المدير، وأدر حسابات الملاك المرتبطة بالشقق، وتحقّق من حالة الوصول قبل مشاركة بوابة المالك.</p>
                             </div>
                             <div class="settings-heading-meta" aria-label="حالة القسم">
-                                <span class="settings-chip"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> حماية RLS</span>
+                                <span class="settings-chip"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> حماية البيانات</span>
                             </div>
                         </div>
 
@@ -731,7 +731,7 @@
             <div class="p-5 space-y-4">
                 <section class="rounded-2xl border border-emerald-500/30 p-4 space-y-2">
                     <div class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> حماية البيانات</div>
-                    <p class="text-xs text-slate-400 leading-6">موعد النسخ اليومي 02:23 UTC (04:23 شتاءً و05:23 صيفًا بتوقيت القاهرة)، مع فحص SHA-256 وصلاحية أرشيف PostgreSQL، والاحتفاظ بآخر 30 نسخة.</p>
+                    <p class="text-xs text-slate-400 leading-6">موعد النسخ اليومي ٠٢:٢٣ UTC (٠٤:٢٣ شتاءً و٠٥:٢٣ صيفًا بتوقيت القاهرة)، مع فحص سلامة الملف وصلاحية الأرشيف، والاحتفاظ بآخر ٣٠ نسخة.</p>
                     <div id="backupLastStatus" class="text-xs text-slate-400">جارٍ تحميل سجل النسخ...</div>
                     <div id="backupStaleNotice" role="alert" class="hidden rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-300">هذه البيانات محفوظة محليًا من زيارة سابقة. لا يمكن إنشاء نسخة أو استعادة حتى يتم التحقق من الحالة من الخادم.</div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -757,14 +757,14 @@
                         <div class="flex justify-between gap-3"><span>الحجم</span><strong id="backupDetailSize" class="text-slate-200">—</strong></div>
                         <div class="flex justify-between gap-3"><span>معرّف النسخة</span><code id="backupDetailTag" dir="ltr" class="text-slate-200">—</code></div>
                         <div class="space-y-1">
-                            <span>بصمة SHA-256 لملف النسخة</span>
+                            <span>بصمة الملف (للتحقق من سلامته)</span>
                             <code id="backupDetailSha" dir="ltr" class="block break-all rounded-lg bg-slate-950/50 px-2 py-1 text-xs text-slate-300">—</code>
                         </div>
                         <div class="flex justify-between gap-3"><span>آخر استعادة ناجحة لهذه النسخة</span><strong id="backupDetailRestored" class="text-slate-200">—</strong></div>
                     </div>
                     <button id="backupDownloadButton" type="button" data-on="click" data-action="downloadDatabaseBackup" class="w-full bg-indigo-700 hover:bg-indigo-600 disabled:opacity-50 text-white py-2.5 rounded-xl text-xs font-bold" disabled><i class="fa-solid fa-download ml-2"></i> تنزيل النسخة الكاملة</button>
                     <div id="backupDownloadStatus" role="status" aria-live="polite" class="text-xs text-slate-400"></div>
-                    <p class="text-xs text-slate-500">التنزيل الكامل متاح فقط للمدير الذي يدير جميع المباني، ويتم التحقق من SHA-256 قبل حفظ الملف.</p>
+                    <p class="text-xs text-slate-500">التنزيل الكامل متاح فقط للمدير الذي يدير جميع المباني، ويتم التحقق من سلامة الملف قبل حفظه.</p>
                     <button id="backupRestoreButton" data-on="click" data-action="requestDatabaseRestore" class="w-full bg-rose-700 hover:bg-rose-600 disabled:opacity-50 text-white py-3 rounded-xl font-bold" disabled>استعادة النسخة المختارة</button>
                     <p class="text-xs text-slate-500">الاستعادة متاحة فقط للمدير الذي يدير جميع المباني، وتتطلب كتابة RESTORE في نافذة تأكيد منفصلة.</p>
                     <div id="backupRestoreStatus" role="status" aria-live="polite" class="text-xs text-slate-400"></div>
@@ -851,7 +851,7 @@
                     <p>من أيقونة السحابة افتح إدارة النسخ. زر «إنشاء نسخة احتياطية الآن» ينشئ نسخة كاملة من قاعدة البيانات على الخادم؛ أما «تصدير JSON» فيحفظ نسخة محلية من بيانات التطبيق. النسخ التلقائي يعمل يوميًا، والاستعادة تستبدل قاعدة الإنتاج بالكامل وتتطلب تأكيدًا صريحًا.</p>
                 </section>
                 <div class="app-input border rounded-2xl p-3 text-xs text-amber-300">
-                    <i class="fa-solid fa-shield-halved ml-1"></i> المصادقة والبيانات محفوظة في Supabase ومحمية بسياسات RLS. لا تضع مفاتيح إدارية أو كلمات مرور في ملفات الواجهة.
+                    <i class="fa-solid fa-shield-halved ml-1"></i> المصادقة والبيانات محفوظة في Supabase، وكل مبنى معزول عن التاني. لا تضع مفاتيح إدارية أو كلمات مرور في ملفات الواجهة.
                 </div>
                 <button data-on="click" data-action="closeModal" data-args='["guideModal"]' class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-2xl font-bold transition">فهمت</button>
             </div>
@@ -874,9 +874,9 @@
                     <label class="block text-xs space-y-1"><span class="text-slate-400">الاشتراك الشهري الحالي (جنيه)</span><input type="text" data-number-field id="residentAmount" min="0" step="0.01" inputmode="decimal" aria-label="الاشتراك الشهري للشقة" placeholder="الاشتراك الشهري" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
                 </div>
                 <p id="residentAmountHelp" class="hidden text-xs text-slate-500 -mt-1"></p>
-                <label class="block text-xs space-y-1"><span class="text-slate-400">بداية المحاسبة (مطلوب للشقة الجديدة)</span><input type="month" id="residentBillingStart" aria-label="بداية محاسبة الشقة" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
+                <label class="block text-xs space-y-1"><span class="text-slate-400">بداية المحاسبة (مطلوب للشقة الجديدة)</span><span class="ar-date" data-kind="month" role="group" id="residentBillingStart" aria-label="بداية محاسبة الشقة"></span></label>
                 <p class="text-xs text-slate-500 -mt-1">الشهر الحالي مختار تلقائيًا؛ اختر شهرًا أقدم لتحصيل متأخرات سابقة.</p>
-                <section class="app-input border rounded-2xl p-3 space-y-3">
+                <section class="app-input border rounded-2xl p-3 flex flex-col gap-3">
                     <label class="flex items-center gap-2 text-xs font-bold cursor-pointer min-h-[2.75rem]">
                         <input type="checkbox" id="residentIsRented" data-on="change" data-action="toggleResidentTenantFields" class="w-4 h-4">
                         الشقة مؤجرة
@@ -886,8 +886,8 @@
                         <input type="text" id="residentTenantName" maxlength="200" aria-label="اسم المستأجر" placeholder="اسم المستأجر" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
                         <input type="tel" id="residentTenantPhone" maxlength="60" aria-label="هاتف المستأجر" placeholder="هاتف المستأجر" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
                         <div class="grid grid-cols-2 gap-2">
-                            <label class="block text-xs text-slate-500 space-y-1">بداية الإيجار<input type="date" id="residentLeaseStart" aria-label="بداية الإيجار" class="w-full app-input border rounded-xl px-2 py-2 text-xs"></label>
-                            <label class="block text-xs text-slate-500 space-y-1">نهاية الإيجار<input type="date" id="residentLeaseEnd" aria-label="نهاية الإيجار" class="w-full app-input border rounded-xl px-2 py-2 text-xs"></label>
+                            <label class="block text-xs text-slate-500 space-y-1">بداية الإيجار<span class="ar-date" data-kind="date" role="group" id="residentLeaseStart" aria-label="بداية الإيجار"></span></label>
+                            <label class="block text-xs text-slate-500 space-y-1">نهاية الإيجار<span class="ar-date" data-kind="date" role="group" id="residentLeaseEnd" aria-label="نهاية الإيجار"></span></label>
                             <label class="block text-xs text-slate-500 space-y-1">قيمة الإيجار<input type="text" data-number-field id="residentRentAmount" min="0" step="0.01" inputmode="decimal" aria-label="قيمة الإيجار" class="w-full app-input border rounded-xl px-2 py-2 text-xs"></label>
                             <label class="block text-xs text-slate-500 space-y-1">التأمين<input type="text" data-number-field id="residentDepositAmount" min="0" step="0.01" inputmode="decimal" aria-label="مبلغ التأمين" class="w-full app-input border rounded-xl px-2 py-2 text-xs"></label>
                         </div>
@@ -970,7 +970,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <label class="text-xs space-y-1">
                             <span class="text-slate-400">شهر بدء التطبيق</span>
-                            <input type="month" id="subscriptionRateEffectiveMonth" required class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
+                            <span class="ar-date" data-kind="month" role="group" id="subscriptionRateEffectiveMonth" required aria-label="التاريخ"></span>
                         </label>
                         <label class="text-xs space-y-1">
                             <span class="text-slate-400">قيمة الاشتراك الشهرية</span>
@@ -979,7 +979,7 @@
                     </div>
                     <label id="subscriptionRateBillingStartWrap" class="hidden text-xs space-y-1">
                         <span class="text-slate-400">الحساب يبدأ من شهر كام؟ (مطلوب قبل حفظ السعر)</span>
-                        <input type="month" id="subscriptionRateBillingStart" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
+                        <span class="ar-date" data-kind="month" role="group" id="subscriptionRateBillingStart" aria-label="التاريخ"></span>
                         <span class="block text-slate-500">من غير شهر بدء، النظام بيحسب من تاريخ إضافة الشقة وممكن يطلّع متأخرات قديمة غلط.</span>
                     </label>
                     <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-xl text-xs font-bold">حفظ التغيير وإضافته للسجل</button>
@@ -1039,7 +1039,7 @@
                         </label>
                         <label class="text-xs space-y-1">
                             <span class="text-slate-400">شهر الاستحقاق</span>
-                            <input type="month" id="adjustmentMonth" required data-on="change" data-action="updateAdjustmentDueHint" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
+                            <span class="ar-date" data-kind="month" role="group" id="adjustmentMonth" required data-on="change" data-action="updateAdjustmentDueHint" aria-label="التاريخ"></span>
                         </label>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1081,8 +1081,8 @@
                     </select>
                 </label>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label class="block text-xs space-y-1"><span class="text-slate-400">معلّقة من شهر</span><input type="month" id="residentSuspendSince" required data-on="change" data-action="syncResidentSuspendReviewMin" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
-                    <label class="block text-xs space-y-1"><span class="text-slate-400">تاريخ المراجعة (ترجع نشطة فيه)</span><input type="month" id="residentSuspendReview" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
+                    <label class="block text-xs space-y-1"><span class="text-slate-400">معلّقة من شهر</span><span class="ar-date" data-kind="month" role="group" id="residentSuspendSince" required data-on="change" data-action="syncResidentSuspendReviewMin" aria-label="التاريخ"></span></label>
+                    <label class="block text-xs space-y-1"><span class="text-slate-400">تاريخ المراجعة (ترجع نشطة فيه)</span><span class="ar-date" data-kind="month" role="group" id="residentSuspendReview" required aria-label="التاريخ"></span></label>
                 </div>
                 <label class="block text-xs space-y-1"><span class="text-slate-400">ملاحظات (اختياري)</span><textarea id="residentSuspendNote" rows="3" maxlength="500" placeholder="مثال: المالك مسافر لحد يناير" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none resize-none"></textarea></label>
                 <div class="flex flex-col sm:flex-row gap-2 pt-1">
@@ -1101,12 +1101,12 @@
                 <button data-on="click" data-action="closeModal" data-args='["incomeModal"]' aria-label="إغلاق نافذة التحصيل" class="text-white/80 hover:text-white inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem] -m-2"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form id="incomeForm" novalidate data-on="submit" data-action="handleIncomeSubmit" data-pass="event" class="sticky-modal-form">
-                <div id="incomeWizardBody" class="sticky-modal-body space-y-3">
+                <div id="incomeWizardBody" class="sticky-modal-body flex flex-col gap-3">
                 <div class="flex items-center justify-between gap-3" aria-label="تقدم التحصيل">
-                    <p id="incomeWizardProgress" aria-live="polite" class="text-xs font-bold text-emerald-300">الخطوة 1 من 3 · الشقة والغرض</p>
+                    <p id="incomeWizardProgress" aria-live="polite" class="text-xs font-bold text-emerald-300">الخطوة ١ من ٣ · الشقة والغرض</p>
                     <span id="incomeWizardStepDots" class="text-xs text-slate-500">● ○ ○</span>
                 </div>
-                <section id="incomeWizardStep1" data-income-step="1" class="space-y-3">
+                <section id="incomeWizardStep1" data-income-step="1" class="flex flex-col gap-3">
 
                 <select id="incomeResident" aria-label="الشقة" data-on="change" data-action="handleIncomeResidentChange" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"><option value="">اختر الشقة</option></select>
                 <div id="incomeResidentSummary" class="hidden rounded-2xl border border-slate-700/60 p-3 space-y-1 text-xs" role="status" aria-live="polite"></div>
@@ -1144,7 +1144,7 @@
                     <div id="incomeOtherMonthBox" class="hidden app-input border rounded-xl p-2.5 space-y-1">
                         <label class="block text-xs space-y-1">
                             <span class="text-slate-400">شهر التحصيل من الكلندر</span>
-                            <input type="month" id="incomeMonthPicker" lang="ar" aria-label="اختيار شهر التحصيل من الكلندر" data-on="change" data-action="handleIncomeMonthPickerChange" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
+                            <span class="ar-date" data-kind="month" role="group" id="incomeMonthPicker" data-on="change" data-action="handleIncomeMonthPickerChange" aria-label="اختيار شهر التحصيل من الكلندر"></span>
                         </label>
                         <p id="incomeMonthPickerHint" role="status" aria-live="polite" class="text-xs text-slate-500"></p>
                     </div>
@@ -1152,7 +1152,7 @@
                         <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["arrears"]' class="min-h-9 rounded-full border border-amber-500/40 px-3 text-xs font-bold text-amber-300">المتأخرات</button>
                         <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["current"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-300">الشهر الحالي</button>
                         <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["two"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-300">شهرين</button>
-                        <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["three"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-300">3 أشهر</button>
+                        <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["three"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-300">٣ أشهر</button>
                         <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["clear"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-400">مسح</button>
                     </div>
                     <div id="incomeMonthsGrid" role="group" aria-label="شهور السداد" class="max-h-72 overflow-y-auto overflow-x-hidden space-y-1.5"></div>
@@ -1169,7 +1169,7 @@
                     <input type="text" data-number-field id="incomeAmount" min="0.01" step="0.01" inputmode="decimal" aria-label="المبلغ المدفوع الآن" placeholder="المبلغ المدفوع الآن" data-on="input" data-action="handleIncomeAmountInput" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none">
                 </label>
                 <p id="incomeSelectionHint" class="text-xs text-slate-500"></p>
-                <div class="rounded-2xl border border-slate-700/60 p-3 space-y-2">
+                <div class="rounded-2xl border border-slate-700/60 p-3 flex flex-col gap-2">
                     <div class="flex items-start justify-between gap-3">
                         <div>
                             <p class="text-xs font-bold">بنود الدفعة</p>
@@ -1227,7 +1227,7 @@
                     <div class="rounded-xl border border-slate-700/60 p-2.5">
                         <p id="incomeWizardSummary" class="text-xs font-bold" aria-live="polite">اختر المالك والغرض والمبلغ لعرض ملخص التحصيل.</p>
                     </div>
-                    <div class="flex gap-2">
+                    <div class="flex flex-wrap gap-2">
                         <button type="button" id="incomeWizardBack" data-on="click" data-action="changeIncomeWizardStep" data-args='[-1]' class="hidden min-h-11 shrink-0 rounded-xl border border-slate-700/60 px-4 text-sm font-bold">رجوع</button>
                         <button type="button" id="incomeWizardNext" data-on="click" data-action="changeIncomeWizardStep" data-args='[1]' class="min-h-11 flex-1 rounded-xl bg-emerald-700 px-3 text-sm font-bold text-white">التالي</button>
                         <button type="submit" id="incomeSubmitButton" class="min-h-11 flex-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-3 text-sm font-bold transition">حفظ التحصيل وتوزيعه</button>
@@ -1320,7 +1320,7 @@
                 <button data-on="click" data-action="closeModal" data-args='["expenseModal"]' aria-label="إغلاق نافذة المصروف" class="text-white/80 hover:text-white inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem] -m-2"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form id="expenseForm" novalidate data-on="submit" data-action="handleExpenseSubmit" data-pass="event" class="sticky-modal-form">
-                <div class="sticky-modal-body space-y-3">
+                <div class="sticky-modal-body flex flex-col gap-3">
                 <label class="block text-xs space-y-1"><span class="text-slate-400">وصف المصروف</span><input type="text" id="expenseTitle" aria-label="وصف المصروف" placeholder="وصف المصروف" data-on="input" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
                 <label class="block text-xs space-y-1"><span class="text-slate-400">المبلغ (ج.م)</span><input type="text" data-number-field id="expenseAmount" min="0.01" step="0.01" inputmode="decimal" aria-label="مبلغ المصروف" placeholder="مبلغ المصروف" data-on="input" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
                 <label class="block text-xs space-y-1"><span class="text-slate-400">الفئة <span class="text-rose-400">*</span></span><select id="expenseCategory" aria-label="فئة المصروف" data-on="change" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none">
@@ -1339,7 +1339,11 @@
                         <option value="emergency">صندوق الصيانة الطارئة</option>
                     </select>
                 </label>
-                <select id="expenseMonth" aria-label="شهر المصروف" data-on="change" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></select>
+                <label class="block text-xs space-y-1">
+                    <span class="text-slate-400">شهر استحقاق المصروف (للتنظيم والتقارير)</span>
+                    <select id="expenseMonth" aria-label="شهر استحقاق المصروف" data-on="change" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></select>
+                </label>
+                <p class="text-xs text-slate-500 -mt-1">المصروف بيتحسب في الخزنة بتاريخ حفظه (لحظة الصرف)، والشهر هنا لتنظيم التقارير بس.</p>
                 <textarea id="expenseNotes" aria-label="ملاحظات المصروف" rows="2" placeholder="ملاحظات المصروف" data-on="input" data-action="previewExpense" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></textarea>
                 <div id="expensePreview" aria-live="polite" class="hidden app-input border border-rose-500/30 rounded-2xl p-3 space-y-2">
                     <p id="expensePreviewSummary" class="text-xs font-bold text-rose-300"></p>
@@ -1389,7 +1393,7 @@
                     <span class="assistant-send-spinner" aria-hidden="true"></span>
                 </button>
             </form>
-            <p class="assistant-footnote"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> المحادثة والبيانات محلية · التعريف الصوتي بمحرك متصفحك · لا يُحفظ أي إدخال إلا بعد مراجعتك وكتابة «أكد التسجيل».</p>
+            <p class="assistant-footnote"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> التعرّف الصوتي بيشتغل على جهازك، والتسجيل مش بيتحفظ غير بعد ما تراجعه.</p>
         </div>
     </div>
 
@@ -1404,9 +1408,11 @@
                 <button type="button" data-on="click" data-action="closeModal" data-args='["arrearsRemindersModal"]' aria-label="إغلاق تذكيرات المتأخرات" class="text-white/80 hover:text-white min-w-11 min-h-11 rounded-xl"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
             <div class="p-4 space-y-2 overflow-y-auto">
+                <div id="arrearsReminderNotice" class="hidden" role="status" aria-live="polite"></div>
                 <p class="text-xs text-slate-500">لما تدوس «إرسال» واتساب بيفتح بالرسالة جاهزة، ومفيش حاجة بتتبعت غير لما تدوس إرسال جوه واتساب. نص الرسالة حسب النبرة اللي تختارها، أو رسالتك المخصصة من الإعدادات.</p>
                 <div id="arrearsReminderTone"></div>
                 <div id="arrearsReminderFilters"></div>
+                <div id="whatsappSentInline" class="space-y-2"></div>
                 <div id="arrearsRemindersList" class="space-y-2"></div>
             </div>
         </div>

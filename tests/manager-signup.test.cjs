@@ -182,8 +182,21 @@ test('co-manager removal: migration guards and UI wiring', () => {
 
 test('manager rows never show a dash: profile, then building contact for the primary, then a plain label', () => {
     assert.match(source, /function managerDisplay\(row\)/);
-    assert.match(source, /row\.is_primary \? own\(building\.managerName\)/);
+    assert.match(source, /row\.is_primary \? realName\(building\.managerName\)/);
     assert.match(source, /'مدير العمارة'/);
     const block = source.slice(source.indexOf('function renderBuildingManagers'), source.indexOf('async function loadBuildingManagers'));
     assert.doesNotMatch(block, /'—'/);
+});
+
+test('the manager list never shows the default building name as a person', () => {
+    const start = source.indexOf('function managerDisplay(row)');
+    const end = source.indexOf('function renderBuildingManagers', start);
+    const sandbox = { state: { managerName: 'مدير النظام', managerPhone: '' }, String, storableManagerName: v => (['مدير النظام', 'مدير العمارة'].includes(String(v || '').trim()) ? '' : String(v || '').trim()) };
+    const fn = vm.runInNewContext(source.slice(start, end) + '\nmanagerDisplay', sandbox);
+    assert.equal(fn({ is_primary: true, full_name: '' }).name, 'مدير العمارة');
+    assert.equal(fn({ is_primary: true, full_name: 'مدير النظام' }).name, 'مدير العمارة');
+    sandbox.state.managerName = 'محمد عادل';
+    assert.equal(fn({ is_primary: true, full_name: '' }).name, 'محمد عادل');
+    assert.equal(fn({ is_primary: false, full_name: '' }).name, 'مدير العمارة');
+    assert.equal(fn({ is_primary: false, full_name: 'سمير' }).name, 'سمير');
 });

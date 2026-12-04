@@ -44,7 +44,7 @@ test('existing-owner reissue remains distinct from new-user creation', () => {
 });
 
 test('an orphan phone profile is reused only when it has no resident or building links', () => {
-    const guardStart = position('if (existingProfile && existingProfile.id !== resident.user_id) {');
+    const guardStart = position('if (existingProfile && existingProfile.id !== effectiveResidentUserId) {');
     const guardEnd = position('const temporaryPin = generateTemporaryPin()');
     const guard = source.slice(guardStart, guardEnd);
 
@@ -57,7 +57,7 @@ test('an orphan phone profile is reused only when it has no resident or building
 });
 
 test('failure to verify orphan-account links fails closed without adopting the profile', () => {
-    const guardStart = position('if (existingProfile && existingProfile.id !== resident.user_id) {');
+    const guardStart = position('if (existingProfile && existingProfile.id !== effectiveResidentUserId) {');
     const guardEnd = position('const temporaryPin = generateTemporaryPin()');
     const guard = source.slice(guardStart, guardEnd);
 
@@ -114,4 +114,19 @@ test('uncertain Auth credential updates do not roll back committed owner linkage
     const branch = source.slice(authUpdate, source.indexOf('return json(200', authUpdate));
     assert.match(branch, /return json\(503, \{ error: 'auth_update_status_unknown' \}\)/);
     assert.doesNotMatch(branch, /failWithCompensation/);
+});
+
+test('audit F1: reset rejects accounts that are not phone-login owner accounts', () => {
+    assert.match(source, /getUserById\(ownerUserId\)/);
+    assert.match(source, /@phone-login\.manzil\.invalid/);
+    assert.match(source, /account_not_owner_login/);
+
+    const lookup = position('admin.auth.admin.getUserById');
+    const authUpdate = position('admin.auth.admin.updateUserById');
+    assert.ok(lookup < authUpdate, 'the account kind must be verified before any credential reset');
+});
+
+test('audit F1: reset rejects accounts holding a non-owner role in any building', () => {
+    assert.match(source, /\.neq\('role', 'owner'\)/);
+    assert.match(source, /account_has_conflicting_role/);
 });

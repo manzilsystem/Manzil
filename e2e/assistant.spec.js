@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell, openAssistant } = require('./helpers');
+const { loadShell, openAssistant, arDateValue } = require('./helpers');
 
 async function seedAndOpenAssistant(page) {
     await loadShell(page);
@@ -226,6 +226,27 @@ test('compound colloquial manager questions return ordered sections without extr
     await expect(botMessages.last()).toContainText('سؤال متابعة طبيعي');
 });
 
+test('a compound money question answers both parts or says plainly which part it answered', async ({ page }) => {
+    await seedAndOpenAssistant(page);
+    const botMessages = page.locator('#assistantLog .assistant-msg.is-bot:not(.is-typing) .assistant-bubble');
+
+    // التحصيل والمدفوعات بيرجعوا لنفس الرقم، فالإجابة تقول ده بدل ما تسيب جزء من غير رد.
+    await page.locator('#assistantInput').fill('كام إجمالي التحصيلات وكام المدفوعات؟');
+    await page.locator('#assistantInput').press('Enter');
+    await expect(botMessages.last()).toContainText('إجمالي التحصيل');
+    await expect(botMessages.last()).toContainText('جزئين');
+    await expect(botMessages.last()).toContainText('نفس الرقم');
+
+    await page.locator('#assistantInput').fill('كام التحصيلات وكام المصروفات الشهر ده؟');
+    await page.locator('#assistantInput').press('Enter');
+    await expect(botMessages.last()).toContainText('إجابة مجمعة');
+    await expect(botMessages.last()).toContainText('إجمالي المصروفات');
+
+    await page.locator('#assistantInput').fill('كام التحصيلات وكام عدد الأسانسير؟');
+    await page.locator('#assistantInput').press('Enter');
+    await expect(botMessages.last()).toContainText('جاوبت على جزء واحد بس');
+});
+
 test('owner compound questions never reveal building-wide amounts or other residents', async ({ page }) => {
     await seedAndOpenAssistant(page);
     await page.evaluate(() => {
@@ -431,7 +452,7 @@ test('assistant opens resident edit with tenant phone in its own field and prese
     await expect(page.locator('#residentPhone')).toHaveValue('01011112222');
     await expect(page.locator('#residentTenantPhone')).toHaveValue('01099998888');
     await expect(page.locator('#residentTenantName')).toHaveValue('يوسف');
-    await expect(page.locator('#residentBillingStart')).toHaveValue(existingBillingStart.slice(0, 7));
+    expect(await arDateValue(page, '#residentBillingStart')).toBe(existingBillingStart.slice(0, 7));
     await expect(page.locator('#residentIsRented')).toBeChecked();
 });
 
@@ -469,12 +490,12 @@ test('assistant opens resident edit with lease dates in their official fields wi
     await page.locator('#assistantInput').fill('افتح النموذج');
     await page.locator('#assistantInput').press('Enter');
     await expect(page.locator('#residentModal')).toBeVisible();
-    await expect(page.locator('#residentLeaseStart')).toHaveValue('2027-01-01');
-    await expect(page.locator('#residentLeaseEnd')).toHaveValue('2027-12-31');
+    expect(await arDateValue(page, '#residentLeaseStart')).toBe('2027-01-01');
+    expect(await arDateValue(page, '#residentLeaseEnd')).toBe('2027-12-31');
     await expect(page.locator('#residentTenantName')).toHaveValue('يوسف');
     await expect(page.locator('#residentTenantPhone')).toHaveValue(existing.tenantPhone);
     await expect(page.locator('#residentPhone')).toHaveValue(existing.ownerPhone);
-    await expect(page.locator('#residentBillingStart')).toHaveValue(existing.billingStartMonth.slice(0, 7));
+    expect(await arDateValue(page, '#residentBillingStart')).toBe(existing.billingStartMonth.slice(0, 7));
     await expect(page.locator('#residentRentAmount')).toHaveValue(String(existing.rentAmount));
     await expect(page.locator('#residentDepositAmount')).toHaveValue(String(existing.depositAmount));
     await expect(page.locator('#residentIsRented')).toBeChecked();
@@ -778,7 +799,7 @@ test.describe('assistant inside the owner portal', () => {
         await page.locator('#assistantInput').fill('عليّا كام الشهر ده؟');
         await page.locator('#assistantInput').press('Enter');
         await expect(botMessages.last()).toContainText('حسابك');
-        await expect(botMessages.last()).toContainText('شقة 3');
+        await expect(botMessages.last()).toContainText('شقة ٣');
         await expect(botMessages.last()).toContainText('١٠٠ ج.م');
         await expect(botMessages.last()).toContainText('ميعاد المستحق');
 

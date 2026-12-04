@@ -143,8 +143,6 @@ test('reports section has a calm card index with search, categories and unified 
     assert.match(css, /\.report-action-primary \{/);
     assert.match(css, /\.report-preview:has\(> \.report-preview-empty:only-child\) \{/);
     assert.match(css, /\.report-list-row \{/);
-    assert.match(css, /\.arrears-card, \.report-surface \{/);
-    assert.match(css, /\.audit-log-row::before/);
 });
 
 test('tapping an index row opens one report stage and back returns to the index', () => {
@@ -231,7 +229,7 @@ test('landlord report compares expected dues with collections', () => {
     assert.match(reports, /function getMonthlyBillingTotals\(month, residentFilter = ''\)/);
     assert.match(reports, /getSubscriptionAmountForMonth\(resident, month\)/);
     assert.match(reports, /getMonthOutstanding\(resident, month\)/);
-    assert.match(reports, /const \{ expectedCents, outstandingCents, adjustmentCents \} = showDues\s*\? getMonthlyBillingTotals\(month, residentFilter\)/);
+    assert.match(reports, /const \{ expectedCents, outstandingCents, adjustmentCents, priorBalanceCents = 0 \} = showDues\s*\? getMonthlyBillingTotals\(month, residentFilter\)/);
     assert.match(reports, /collectionRate/);
     assert.match(reports, /isResidentActiveInMonth/);
     assert.match(reports, /function getExpenseCategoryTotals\(expenses\)/);
@@ -296,7 +294,7 @@ test('period report rolls the monthly landlord figures across a range with gated
         assert.match(reportTab, new RegExp('id="' + id + '"[^>]*disabled'));
     }
     assert.match(reports, /function buildPeriodReport\(fromMonth, toMonth, purposeFilter = '', cashAccountFilter = '', residentFilter = ''\)/);
-    assert.match(reports, /const \{ expectedCents, outstandingCents, adjustmentCents \} = showDues\s*\? getMonthlyBillingTotals\(month, normalizedResident\)/);
+    assert.match(reports, /const \{ expectedCents, outstandingCents, adjustmentCents, priorBalanceCents = 0 \} = showDues\s*\? getMonthlyBillingTotals\(month, normalizedResident\)/);
     assert.match(reports, /function getPeriodReportSignature\(fromMonth, toMonth, purposeFilter = '', cashAccountFilter = '', residentFilter = ''\)/);
     assert.match(reports, /periodReportSnapshot = normalized;\s*periodReportSignature = getPeriodReportSignature\(from, to, purposeFilter, cashAccountFilter, residentFilter\);/);
     assert.match(reports, /function invalidatePeriodReportIfStale\(\)/);
@@ -336,7 +334,6 @@ test('the single report stage keeps guided steps and a live output status', () =
     assert.match(reports, /function focusReportStep\(step\)/);
     assert.match(reports, /function copyReportTone\(target, item\)/);
     assert.match(reports, /copyReportTone\(panel, item\)/, 'the open panel carries its own report identity inside the preview');
-    assert.match(reports, /'--report-glyph'/, 'the open report carries the same identity variables');
     assert.match(reports, /window\.focusReportStep = focusReportStep/);
     assert.match(reports, /REPORT_OUTPUT_BUTTON_IDS\[tab\]/, 'the status reads the same output gate as the print and export buttons');
     assert.doesNotMatch(css, /\.report-view-bar::after/, 'the open bar no longer wears a decorative sequence watermark');

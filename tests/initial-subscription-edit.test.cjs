@@ -7,6 +7,9 @@ const digitHelpers = require('./helpers/digits.cjs');
 
 const root = path.join(__dirname, '..');
 const crudSource = fs.readFileSync(path.join(root, 'js', 'crud.js'), 'utf8');
+// crud.js names floors with the shared helper from state.js.
+const stateSource = fs.readFileSync(path.join(root, 'js', 'state.js'), 'utf8');
+const floorLabelHelper = stateSource.slice(stateSource.indexOf('const AR_FLOOR_ORDINALS'), stateSource.indexOf('function toLatinDigits'));
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
 function createApp() {
@@ -50,7 +53,7 @@ function createApp() {
         INCOME_PAYMENT_METHOD_LABELS: {},
         esc: value => String(value ?? '')
     };
-    const app = vm.runInNewContext(crudSource + '\n({ openResidentModal, handleResidentSubmit })', sandbox);
+    const app = vm.runInNewContext(floorLabelHelper + crudSource + '\n({ openResidentModal, handleResidentSubmit })', sandbox);
     return { app, sandbox, elements, month };
 }
 

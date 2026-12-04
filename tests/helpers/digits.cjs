@@ -9,7 +9,7 @@ const end = source.indexOf('function arabicCount');
 const raw = source.slice(start, end);
 const block = raw.slice(0, raw.lastIndexOf('/**'));
 const ctx = vm.createContext({});
-vm.runInContext(block + '\nthis.toArabicDigits = toArabicDigits; this.toLatinDigits = toLatinDigits; this.fmtNumRaw = fmtNumRaw; this.fmtNum = fmtNum; this.displayMonth = displayMonth; this.latinIdentifierDigits = latinIdentifierDigits; this.analyzePhone = analyzePhone; this.phoneProblemText = phoneProblemText; this.findPhoneDuplicates = findPhoneDuplicates;', ctx);
+vm.runInContext(block + '\nthis.toArabicDigits = toArabicDigits; this.toLatinDigits = toLatinDigits; this.fmtNumRaw = fmtNumRaw; this.fmtNum = fmtNum; this.fmtMoneyExact = fmtMoneyExact; this.displayMonth = displayMonth; this.latinIdentifierDigits = latinIdentifierDigits; this.analyzePhone = analyzePhone; this.phoneProblemText = phoneProblemText; this.findPhoneDuplicates = findPhoneDuplicates;', ctx);
 
 module.exports = {
     toArabicDigits: ctx.toArabicDigits,
@@ -21,6 +21,7 @@ module.exports = {
     phoneProblemText: ctx.phoneProblemText,
     findPhoneDuplicates: ctx.findPhoneDuplicates,
     fmtNumDisplay: ctx.fmtNum,
+    fmtMoneyExact: ctx.fmtMoneyExact,
     // Sandboxes only need the current time; the Cairo/server clock logic has its own tests.
     appNow: () => new Date(),
     // The sandboxes stub fmtNum, so the document wrapper only needs to run the builder.

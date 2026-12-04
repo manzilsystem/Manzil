@@ -34,7 +34,7 @@ test('owner portal controls dispatch the right action with the right arguments',
     await seedOwner(page);
     const result = await page.evaluate(() => {
         const calls = [];
-        const names = ['contactOwnerManager', 'markOwnerNotificationRead', 'markAllOwnerNotificationsRead', 'openOwnerNotificationsFromBell', 'printOwnerReceipt', 'reportOwnerPayment'];
+        const names = ['contactOwnerManager', 'markOwnerNotificationRead', 'markAllOwnerNotificationsRead', 'openOwnerNotificationsFromBell', 'printOwnerReceipt', 'reportOwnerPayment', 'toggleOwnerSection'];
         for (const name of names) window[name] = (...args) => { calls.push({ name, args }); };
         const out = { mismatches: [], seen: {}, report: null };
         for (const el of document.querySelectorAll('#ownerPortal [data-action], #ownerNotificationsMenu [data-action]')) {
@@ -55,8 +55,13 @@ test('owner portal controls dispatch the right action with the right arguments',
     for (const action of ['contactOwnerManager', 'markOwnerNotificationRead', 'markAllOwnerNotificationsRead', 'printOwnerReceipt', 'reportOwnerPaymentFromButton', 'openOwnerNotificationsFromBell']) {
         expect(result.seen[action], action + ' must be rendered and clickable').toBeGreaterThan(0);
     }
-    expect(result.report).toHaveLength(2);
-    expect(result.report[1]).toBeTruthy();
+    // amount, month, arrears months: the total due now, this month, and every unpaid month behind it
+    expect(result.report).toHaveLength(3);
+    expect(result.report[0]).toBe('13500');
+    expect(result.report[1]).toBe('نوفمبر 2026');
+    expect(result.report[2]).toContain('يناير 2025');
+    expect(result.report[2]).toContain('أكتوبر 2026');
+    expect(result.report[2]).not.toContain('نوفمبر 2026');
 });
 
 test('the receipt print window prints from its button without an inline handler', async ({ page, context }) => {

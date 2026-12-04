@@ -83,7 +83,7 @@ function stampIndex() {
         })
         .join('\n');
 
-    return template.replace(/(src|href)="((?:css|js|icons|fonts)\/[^"?]+|manifest\.json)"/g, (whole, attribute, url) => {
+    return template.replace(/(src|href)="((?:css|js|icons|fonts|vendor)\/[^"?]+|manifest\.json)"/g, (whole, attribute, url) => {
         const version = versionFor(url);
         return version ? `${attribute}="${url}?v=${version}"` : whole;
     });

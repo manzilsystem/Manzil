@@ -55,7 +55,6 @@ test('shared semantic consumers reference the tokens instead of raw literals', (
         ['.assistant-row.is-good strong', 'state-success'],
         ['.assistant-row.is-bad strong', 'state-danger'],
         ['.assistant-row.is-warn strong', 'state-warning'],
-        ['.arrears-amount', 'state-danger'],
         ['.app-input:user-invalid:not(:focus)', 'state-danger'],
         ['.assistant-fab::after', 'state-success'],
         ['.assistant-online-dot', 'state-success'],
@@ -107,8 +106,7 @@ test('per-selector light overrides are gone; semantic colors resolve from tokens
         '\\[data-theme="light"\\] \\.report-tone-sky',
         '\\[data-theme="light"\\] \\.assistant-row\\.is-good strong',
         '\\[data-theme="light"\\] \\.assistant-row\\.is-bad strong',
-        '\\[data-theme="light"\\] \\.assistant-row\\.is-warn strong',
-        '\\[data-theme="light"\\] \\.arrears-amount'
+        '\\[data-theme="light"\\] \\.assistant-row\\.is-warn strong'
     ]) {
         assert.doesNotMatch(
             css,
@@ -275,9 +273,13 @@ test('the six theme accents resolve from their canonical tokens', () => {
     // Every theme accent must be declared exactly once, in the :root token layer,
     // so the theme remaps, the settings preview chips and the owner swatches all
     // share one source — a preview can never drift from the theme it represents.
+    // The sand palette is retired, so its accent token is named for the colour it
+    // carries (amber) while it keeps serving the monthly-close report tone.
+    const tokenName = theme => theme === 'sand' ? 'amber' : theme;
+
     const rootBlock = blocks(css, ':root')[0][1];
     for (const [theme, value] of Object.entries(themeAccents)) {
-        const declaration = `--theme-accent-${theme}: ${value}`;
+        const declaration = `--theme-accent-${tokenName(theme)}: ${value}`;
         assert.match(rootBlock, new RegExp(`${declaration.replace(/[.$*+?^${}()|[\]\\]/g, '\\$&')}`),
             `:root must declare ${declaration}`);
         assert.equal(
@@ -292,33 +294,32 @@ test('the six theme accents resolve from their canonical tokens', () => {
     for (const theme of Object.keys(themeAccents)) {
         for (const [selector, property] of [
             [`[data-theme="${theme}"]`, '--accent-color'],
-            [`#settingsModal .theme-preview-${theme}`, '--preview-accent'],
-            [`.owner-theme-swatch.theme-preview-${theme}`, '--preview-accent']
+            [`#settingsModal .theme-preview-${theme}`, '--preview-accent']
         ]) {
             const rules = blocks(css, escape(selector));
             assert.ok(rules.length, `expected a rule for "${selector}"`);
             assert.ok(
-                rules.some(rule => new RegExp(`${property}\\s*:\\s*var\\(--theme-accent-${theme}\\)`).test(rule[1])),
-                `"${selector}" must set ${property} to var(--theme-accent-${theme})`
+                rules.some(rule => new RegExp(`${property}\\s*:\\s*var\\(--theme-accent-${tokenName(theme)}\\)`).test(rule[1])),
+                `"${selector}" must set ${property} to var(--theme-accent-${tokenName(theme)})`
             );
         }
     }
 
     // Outside the canonical :root definitions the raw accent literals may only
     // survive where they are unrelated to the theme family. Since the palette
-    // landed, #818cf8 survives as the canonical indigo token, the focus-ring
-    // literal (pinned by focus-ring.test.cjs) and one comment, #4f46e5 only in
+    // landed, #818cf8 survives only as the focus-ring literal (pinned by
+    // focus-ring.test.cjs) - the dark indigo group is warm sand now -, #4f46e5 only in
     // the light indigo tint, and #34d399/#38bdf8 now seed the emerald/ocean theme
     // accents alone (the success/info states resolve from --c-money / --c-info).
     // The royal blue is shared by the two live theme accents and --c-primary.
     for (const [literal, expected] of [
-        ['#818cf8', 2],
+        ['#818cf8', 1],
         ['#34d399', 1],
         ['#38bdf8', 1],
         ['#e6a85c', 1],
         ['#24c4c7', 1],
         ['#2A56C9', 2],
-        ['#0B3FB8', 7]
+        ['#0B3FB8', 5]
     ]) {
         const found = css.match(new RegExp(literal, 'g')) || [];
         assert.equal(
@@ -373,7 +374,7 @@ test('dropdown menus share their canonical shadow token', () => {
     );
 
     const escape = selector => selector.replace(/[.$*+?^${}()|[\]\\]/g, '\\$&');
-    for (const selector of ['.owner-theme-menu', '.manager-notifications-menu']) {
+    for (const selector of ['.manager-notifications-menu']) {
         const rules = blocks(css, escape(selector));
         assert.ok(rules.length, `expected a rule for "${selector}"`);
         assert.ok(
@@ -518,7 +519,7 @@ test('the theme preview palette resolves from its canonical tokens', () => {
     // theme it represents.
     const themes = ['dark', 'light', 'emerald', 'ocean', 'sand', 'turquoise'];
     const tokens = {
-        '--preview-bg-dark': '#0b1020',
+        '--preview-bg-dark': '#12100D',
         '--preview-bg-light': '#f3f6fc',
         '--preview-bg-emerald': '#071c18',
         '--preview-bg-ocean': '#071827',
@@ -529,13 +530,7 @@ test('the theme preview palette resolves from its canonical tokens', () => {
         '--preview-muted-emerald': '#3d6b5c',
         '--preview-muted-ocean': '#37617c',
         '--preview-muted-sand': '#6b5643',
-        '--preview-muted-turquoise': '#386a72',
-        '--preview-card-dark': '#1e293b',
-        '--preview-card-light': '#cbd5e1',
-        '--preview-card-emerald': '#065f46',
-        '--preview-card-ocean': '#075985',
-        '--preview-card-sand': '#78350f',
-        '--preview-card-turquoise': '#0b5260'
+        '--preview-muted-turquoise': '#386a72'
     };
     const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -562,16 +557,6 @@ test('the theme preview palette resolves from its canonical tokens', () => {
         );
     }
 
-    // Owner swatches consume the card tint token per theme.
-    for (const theme of themes) {
-        const rule = blocks(css, `\\.owner-theme-swatch\\.theme-preview-${theme}`)[0];
-        assert.ok(rule, `expected an owner swatch rule for "${theme}"`);
-        assert.ok(
-            new RegExp(`--preview-card:\\s*var\\(--preview-card-${theme}\\)`).test(rule[1]),
-            `the ${theme} owner swatch must consume var(--preview-card-${theme})`
-        );
-    }
-
     // The shared fallbacks reuse the dark entries instead of raw literals.
     const settingsBase = blocks(css, '#settingsModal \\.theme-preview')[0][1];
     assert.match(settingsBase, /var\(--preview-bg,\s*var\(--preview-bg-dark\)\)/,
@@ -579,19 +564,10 @@ test('the theme preview palette resolves from its canonical tokens', () => {
     const settingsBars = blocks(css, '#settingsModal \\.theme-preview i')[0][1];
     assert.match(settingsBars, /var\(--preview-muted,\s*var\(--preview-muted-dark\)\)/,
         'the settings preview bars must fall back to var(--preview-muted-dark)');
-    const swatchBase = blocks(css, '\\.owner-theme-swatch')
-        .map(rule => rule[1])
-        .find(body => body.includes('background-image'));
-    assert.ok(swatchBase, 'expected an owner swatch base rule carrying the gradient');
-    assert.match(swatchBase, /var\(--preview-card,\s*var\(--preview-card-dark\)\)/,
-        'the owner swatch base must fall back to var(--preview-card-dark)');
-
     // No raw literal from the palette may survive in the preview rules.
     const previewRules = [
         ...themes.map(theme => blocks(css, `#settingsModal \\.theme-preview-${theme}`)[0][0]),
-        ...themes.map(theme => blocks(css, `\\.owner-theme-swatch\\.theme-preview-${theme}`)[0][0]),
-        ...blocks(css, '#settingsModal \\.theme-preview').map(rule => rule[0]),
-        ...blocks(css, '\\.owner-theme-swatch').map(rule => rule[0])
+        ...blocks(css, '#settingsModal \\.theme-preview').map(rule => rule[0])
     ].join('\n');
     for (const value of new Set(Object.values(tokens))) {
         assert.ok(!previewRules.includes(value),
@@ -1239,9 +1215,12 @@ test('the indigo accent palette resolves from its canonical tokens', () => {
 
     // 1. All six tokens are defined in :root.
     const rootTokens = {
-        '--indigo-bright': '#818cf8',
-        '--indigo-soft': 'rgba(99, 102, 241, .16)',
-        '--indigo-line': 'rgba(99, 102, 241, .42)',
+        // The dark aggregate/records group is warm sand now: indigo was the last
+        // cool group in the dark palette, and the total card had to stay apart
+        // from the emerald/sky/amber fund tones without going cool again.
+        '--indigo-bright': '#D8C3A0',
+        '--indigo-soft': 'rgba(216, 195, 160, .16)',
+        '--indigo-line': 'rgba(216, 195, 160, .42)',
         '--indigo-tint-22': 'rgba(99, 102, 241, .22)',
         '--indigo-tint-32': 'rgba(129, 140, 248, .32)',
         '--indigo-link': '#c7d2fe'
@@ -1250,6 +1229,18 @@ test('the indigo accent palette resolves from its canonical tokens', () => {
         assert.match(rootBlock, new RegExp(`${name}\\s*:\\s*${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
             `expected :root to declare ${name}: ${value}`);
     }
+
+    // The dark indigo group must not carry a cool blue any more: no blue channel
+    // above the red one in the solid tone, and none in the two tints either.
+    const channel = (value, i) => parseInt(value.slice(1 + i * 2, 3 + i * 2), 16);
+    assert.ok(channel(rootTokens['--indigo-bright'], 0) > channel(rootTokens['--indigo-bright'], 2),
+        '--indigo-bright must stay warm (red above blue)');
+    for (const name of ['--indigo-soft', '--indigo-line']) {
+        const rgb = (rootTokens[name].match(/[\d.]+/g) || []).map(Number);
+        assert.ok(rgb[0] > rgb[2], `${name} must stay warm (red above blue)`);
+    }
+    assert.equal(css.split('--indigo-bright: #D8C3A0').length - 1, 1,
+        '--indigo-bright: #D8C3A0 must be declared exactly once');
 
     // 2. Light-theme remaps bright/soft/line.
     const lightThemeBlock = blocks(css, '\\[data-theme="light"\\]')[0][1];
@@ -1567,23 +1558,11 @@ test('the settings preview-panel inks and hairline resolve from canonical tokens
 test('the header brand mark frame resolves from canonical tokens', () => {
     // Part 62: the base .header-brand-mark frame kept raw rgba(15, 23, 42, .12),
     // #f8fbfd and rgba(2, 20, 35, .12) literals for its hairline, surface and drop
-    // shadow. They now resolve from canonical tokens declared once in :root. Every
-    // token matches the literal it replaced and the frame is theme-invariant, so no
-    // visual change is introduced.
+    // shadow. The mark is transparent now, so neither the literals nor the frame
+    // tokens they fed survive.
     const css = read('css/style.css');
     const rootBlock = blocks(css, ':root')[0][1];
     const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-    const tokens = {
-        '--header-brand-line': 'rgba(15, 23, 42, .12)',
-        '--header-brand-surface': '#f8fbfd',
-        '--header-brand-shadow': 'rgba(2, 20, 35, .12)'
-    };
-    for (const [name, value] of Object.entries(tokens)) {
-        const declaration = `${name}: ${value};`;
-        assert.match(rootBlock, new RegExp(escape(declaration)), `:root must declare ${declaration}`);
-        assert.equal(css.split(declaration).length - 1, 1, `${declaration} must be declared exactly once`);
-    }
 
     const mark = blocks(css, '\\.header-brand-mark')[0];
     assert.ok(mark, 'expected a rule for the header brand mark');
@@ -1593,26 +1572,25 @@ test('the header brand mark frame resolves from canonical tokens', () => {
     assert.ok(!/#f8fbfd|rgba\(15,\s*23,\s*42|rgba\(2,\s*20,\s*35/.test(mark[1]),
         'the header brand mark must not keep a raw frame color literal');
 
-    // Each literal was unique to this rule; it may only survive in its token definition.
+    // The frame literals and the tokens they fed are gone for good.
     for (const literal of ['rgba(15, 23, 42, .12)', '#f8fbfd', 'rgba(2, 20, 35, .12)']) {
         const found = css.match(new RegExp(escape(literal), 'g')) || [];
-        assert.equal(found.length, 1, `${literal} must only appear in the canonical token definition`);
+        assert.equal(found.length, 0, `${literal} must not appear anywhere; the mark paints transparent`);
     }
 });
 
 test('the remaining accent-surface inks and report/owner literals resolve from canonical tokens', () => {
     // Part 63: the last raw colors outside the excluded settings/login scopes —
     // the settings/notice header and save-button ink (#fff, sand override #211b16),
-    // the reports navigation hover surface and the owner theme swatch fallback
-    // accent #6366f1 now resolve from canonical tokens declared once in :root.
+    // and the reports navigation hover surface now resolve from canonical tokens
+    // declared once in :root.
     const css = read('css/style.css');
     const rootBlock = blocks(css, ':root')[0][1];
     const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
     const tokens = {
         '--accent-surface-ink': '#fff',
-        '--accent-surface-ink-sand': '#211b16',
-        '--owner-swatch-fallback-accent': '#6366f1'
+        '--accent-surface-ink-sand': '#211b16'
     };
     for (const [name, value] of Object.entries(tokens)) {
         const declaration = `${name}: ${value};`;
@@ -1646,18 +1624,6 @@ test('the remaining accent-surface inks and report/owner literals resolve from c
         'the reports index hover must mix its surface via var(--bg-input)');
     assert.ok(!/rgba\(2, 8, 23/.test(nav[1]),
         'the reports index hover must not keep a raw rgba(2, 8, 23, …) tint');
-
-    const swatch = blocks(css, '\\.owner-theme-swatch').map(match => match[1])
-        .find(body => /background-image/.test(body));
-    assert.ok(swatch, 'expected the owner theme swatch gradient rule');
-    assert.ok(/var\(--preview-accent, var\(--owner-swatch-fallback-accent\)\)/.test(swatch),
-        'the owner theme swatch must fall back to var(--owner-swatch-fallback-accent)');
-    assert.ok(!/#6366f1/.test(swatch), 'the owner theme swatch must not keep a raw #6366f1 fallback');
-
-    // The retired default accent literal now survives only in the fallback token:
-    // --accent-color resolves from --theme-accent-dark, which carries the royal blue.
-    assert.equal((css.match(/#6366f1/g) || []).length, 1,
-        '#6366f1 must only appear in the owner-swatch fallback token');
 });
 
 test('the generated receipt document palette resolves from canonical tokens', () => {

@@ -82,6 +82,10 @@ async function readJson(response: Response): Promise<JsonRecord | null> {
 // Plain PostgREST calls keep the eszip bundle small enough for Supabase
 // Branching. supabase-js pulled several MB into every function upload and made
 // the platform reject the deploy with HTTP 413.
+// Every upstream call is bounded: a stalled request used to hold the owner on a spinner with no
+// answer at all. The attempt counter stays fail-closed, everything else degrades to a clear message.
+const UPSTREAM_TIMEOUT_MS = 6000;
+
 async function callRateLimit(
   supabaseUrl: string,
   serviceRoleKey: string,
@@ -91,6 +95,7 @@ async function callRateLimit(
     method: 'POST',
     headers: serviceHeaders(serviceRoleKey),
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   })
   if (!response.ok) throw new Error(`owner_login_rate_limit failed: ${response.status}`)
   return readJson(response)
@@ -119,6 +124,7 @@ async function selectRows(
 ): Promise<JsonRecord[]> {
   const response = await fetch(`${supabaseUrl}/rest/v1/${path}`, {
     headers: serviceHeaders(serviceRoleKey),
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   })
   if (!response.ok) throw new Error(`${path.split('?')[0]} query failed: ${response.status}`)
   const body: unknown = await response.json()
@@ -208,14 +214,16 @@ export async function handleRequest(request: Request): Promise<Response> {
   const accessToken = outcome.tokens.access_token
   const refreshToken = outcome.tokens.refresh_token
 
+  // The owner already proved the PIN, so the counter reset is housekeeping: if it fails the login
+  // still succeeds. Before, a limiter hiccup told a correct owner "login unavailable" and they had
+  // to retype a PIN that was right all along. A stale counter only costs a wait, never access.
   try {
     await callRateLimit(supabaseUrl, serviceRoleKey, {
       p_phone_hash: phoneHash,
       p_action: 'success',
     })
   } catch (err) {
-    console.error('Owner login rate limiter reset failed:', err)
-    return json(503, { error: 'login_unavailable' })
+    console.error('Owner login rate limiter reset failed (login continues):', err)
   }
 
   return json(200, {

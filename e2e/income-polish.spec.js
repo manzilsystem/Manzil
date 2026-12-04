@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const arDigits = value => String(value).replace(/\d/g, digit => '٠١٢٣٤٥٦٧٨٩'[digit]);
 const fs = require('node:fs');
-const { loadShell, advanceIncomeStep } = require('./helpers');
+const { loadShell, advanceIncomeStep, setArDate } = require('./helpers');
 
 async function seedManager(page) {
     await loadShell(page);
@@ -74,7 +74,8 @@ test('apartment choices are sorted, labelled and summarized before collecting', 
     await page.evaluate(() => openNewIncomeModal());
 
     const options = await page.locator('#incomeResident option').allTextContents();
-    expect(options).toEqual(['اختر الشقة', 'شقة 1 · أحمد', 'شقة 2 · منى', 'شقة 10 · سامي']);
+    // On screen the apartment number uses Arabic-Indic digits.
+    expect(options).toEqual(['اختر الشقة', 'شقة ١ · أحمد', 'شقة ٢ · منى', 'شقة ١٠ · سامي']);
 
     await page.locator('#incomeResident').selectOption('r1');
     const summary = page.locator('#incomeResidentSummary');
@@ -122,7 +123,7 @@ test('quick month actions select arrears, the current month, two or three months
     await expect(page.locator(`#incomeMonthsGrid input[data-income-month="${months.current}"]`)).toBeChecked();
     await expect(page.locator('#incomeAmount')).toHaveValue('100');
 
-    await page.getByRole('button', { name: '3 أشهر' }).click();
+    await page.getByRole('button', { name: '٣ أشهر' }).click();
     await expect(page.locator('#incomeMonthsGrid input[data-income-month]:checked')).toHaveCount(3);
     await expect(page.locator('#incomeAmount')).toHaveValue('300');
 
@@ -203,8 +204,7 @@ test('the calendar picker settles an older unpaid month even after the month has
     await advanceIncomeStep(page, 2);
 
     await page.locator('#incomeOtherMonthLink').click();
-    await page.locator('#incomeMonthPicker').fill(pickerKey);
-    await page.locator('#incomeMonthPicker').dispatchEvent('change');
+    await setArDate(page, '#incomeMonthPicker', pickerKey);
 
     await expect(page.locator('#incomeMonthsGrid input[data-income-month]:checked')).toHaveCount(1);
     await expect(page.locator(`#incomeMonthsGrid input[data-income-month="${months.previous}"]`)).toBeChecked();
@@ -242,14 +242,14 @@ test('the calendar picker refuses a fully paid month and confirms a month before
     await advanceIncomeStep(page, 2);
 
     await page.locator('#incomeOtherMonthLink').click();
-    await page.locator('#incomeMonthPicker').fill(previousKey);
+    await setArDate(page, '#incomeMonthPicker', previousKey);
     await page.locator('#incomeMonthPicker').dispatchEvent('change');
     await expect(page.locator('#incomeMonthsGrid input[data-income-month]:checked')).toHaveCount(0);
     await expect(page.locator('#toastContainer')).toContainText('مسدد بالكامل');
 
     let confirmText = '';
     page.once('dialog', dialog => { confirmText = dialog.message(); dialog.dismiss(); });
-    await page.locator('#incomeMonthPicker').fill(beforeStartKey);
+    await setArDate(page, '#incomeMonthPicker', beforeStartKey);
     await page.locator('#incomeMonthPicker').dispatchEvent('change');
     await expect(page.locator('#incomeMonthsGrid input[data-income-month]:checked')).toHaveCount(0);
     await expect(page.locator('#incomeMonthPickerHint')).toContainText('قبل بداية محاسبة الشقة');
@@ -285,7 +285,7 @@ test('the apartment form stores a billing start that predates creation and backf
         const target = new Date(date.getFullYear(), date.getMonth() - 5, 1);
         return `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}`;
     });
-    await page.locator('#residentBillingStart').fill(olderKey);
+    await setArDate(page, '#residentBillingStart', olderKey);
     await page.locator('#residentModal').getByRole('button', { name: 'حفظ الشقة', exact: true }).click();
     await expect(page.locator('#residentModal')).toBeHidden();
 
@@ -311,7 +311,10 @@ test('payment notes can be picked quickly and appear in the manager receipt', as
     await expect(page.locator('#incomeNotes')).toHaveValue('سداد متأخرات · تسوية حساب');
 
     await page.evaluate(() => closeModal('incomeModal'));
-    await page.getByTitle('عرض الإيصال وطباعته').first().click();
+    // إجراءات الصف بقت جوه قائمة «إجراءات التحصيل»: بنفتحها الأول وبعدين بنضغط عرض الإيصال.
+    const rowMenu = page.locator('.income-row-menu').first();
+    await rowMenu.locator('summary').click();
+    await rowMenu.getByRole('button', { name: /^عرض إيصال/ }).click();
     const modal = page.locator('#incomeReceiptModal');
     await expect(modal).toBeVisible();
     await expect(page.locator('#incomeReceiptContent')).toContainText('ملاحظات الدفع');
