@@ -3861,7 +3861,7 @@ test('a month with no subscription due shows no due row at all', () => {
     assert.doesNotMatch(answer.html, /مستحق نوفمبر 2026/);
     assert.doesNotMatch(answer.html, /غير محصل نوفمبر 2026/);
     assert.match(answer.html, /التحصيل المسجل/);
-}
+});
 
 test('a resident answer that inherited another month names it in the rows, not only in the title', () => {
     const { context, api } = createHarness();
@@ -3874,5 +3874,5 @@ test('a resident answer that inherited another month names it in the rows, not o
 
     const current = api.resolveAssistantPeriod('شقة 7 كام عليها', NOW);
     const nowAnswer = api.buildAssistantResidentAnswer(resident, NOW, current);
-    assert.match(nowAnswer.html, /المتبقي هذا الشهر/);
+    assert.match(nowAnswer.html, /المتبقي نوفمبر/); // main labels the current month by name too
 });
