@@ -3203,10 +3203,16 @@ function buildAssistantResidentAnswer(resident, now = appNow(), period = null) {
         html += assistantRow('المسدد من التسوية', assistantMoney(snapshot.settlementPaid), snapshot.settlementPaid > 0 ? 'good' : '');
         html += assistantRow('المتبقي من التسوية', assistantMoney(snapshot.settlementRemaining), snapshot.settlementRemaining > 0 ? 'warn' : 'good');
     } else {
-        html += assistantRow('اشتراك الشهر', assistantMoney(snapshot.subscription));
-        html += assistantRow('مدفوع هذا الشهر', assistantMoney(snapshot.paid), snapshot.paid > 0 ? 'good' : '');
-        if (snapshot.adjusted > 0) html += assistantRow('إعفاء / تخفيض الشهر', assistantMoney(snapshot.adjusted), 'warn');
-        html += assistantRow('المتبقي هذا الشهر', assistantMoney(snapshot.outstanding), snapshot.outstanding > 0 ? 'bad' : 'good');
+        // «هذا الشهر» is a lie when the answer inherited another month from the conversation («شقة 9» بعد
+        // «التحصيل الشهر اللي فات»), so the row itself names the month it is talking about.
+        const monthWord = monthLabel ? String(monthLabel).split(' ')[0] : '';
+        const currentWord = `${getAssistantMonthNames()[now.getMonth()]} ${now.getFullYear()}`;
+        const otherMonth = Boolean(monthWord) && String(monthLabel) !== currentWord;
+        const thisMonth = otherMonth ? ` ${monthWord}` : ' هذا الشهر';
+        html += assistantRow(`اشتراك${otherMonth ? ' ' + monthWord : ' الشهر'}`, assistantMoney(snapshot.subscription));
+        html += assistantRow(`مدفوع${thisMonth}`, assistantMoney(snapshot.paid), snapshot.paid > 0 ? 'good' : '');
+        if (snapshot.adjusted > 0) html += assistantRow(`إعفاء / تخفيض${otherMonth ? ' ' + monthWord : ' الشهر'}`, assistantMoney(snapshot.adjusted), 'warn');
+        html += assistantRow(`المتبقي${thisMonth}`, assistantMoney(snapshot.outstanding), snapshot.outstanding > 0 ? 'bad' : 'good');
     }
     html += assistantRow('إجمالي المتأخرات', assistantMoney(snapshot.debt.totalDebt), snapshot.debt.totalDebt > 0 ? 'bad' : 'good');
     html += assistantRow('شهور متأخرة', assistantNumber(snapshot.debt.count));
