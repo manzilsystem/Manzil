@@ -976,16 +976,15 @@ function renderResidentsGrid(options) {
     const chipsBox = document.getElementById('residentStatusChips');
     if (chipsBox) {
         const countOf = keys => all.filter(item => keys.includes(item.status.key)).length;
-        // فلتر بعدد صفر مش بيظهر خالص: «معلّقة (٠)» كانت بتتقري كأنها اسم فلتر مش عدّاد.
         const chips = [
             { key: 'all', label: 'الكل', count: all.length },
             { key: 'arrears', label: 'متأخر', count: countOf(['overdue', 'partial']) },
             { key: 'due', label: 'مستحق', count: countOf(['due']) },
             { key: 'paid', label: 'مسدد', count: countOf(['paid']) },
-            { key: 'nodue', label: 'لا مستحق', count: countOf(['nodue']) },
+            ...(countOf(['nodue']) ? [{ key: 'nodue', label: 'لا مستحق', count: countOf(['nodue']) }] : []),
             { key: 'suspended', label: 'معلّقة', count: countOf(['suspended']) }
         ];
-        chipsBox.innerHTML = chips.map(chip => `<button type="button" class="residents-chip${statusFilter === chip.key ? ' is-active' : ''}" data-on="click" data-action="setResidentStatusFilter" data-args='${esc(JSON.stringify([chip.key]))}' aria-pressed="${statusFilter === chip.key ? 'true' : 'false'}"><span>${esc(chip.label)}</span><b aria-hidden="true">(${fmtNum(chip.count)})</b></button>`).join('');
+        chipsBox.innerHTML = chips.map(chip => `<button type="button" class="residents-chip${statusFilter === chip.key ? ' is-active' : ''}" data-on="click" data-action="setResidentStatusFilter" data-args='${esc(JSON.stringify([chip.key]))}' aria-pressed="${statusFilter === chip.key ? 'true' : 'false'}"><span>${esc(chip.label)}</span><b>${fmtNum(chip.count)}</b></button>`).join('');
     }
 
     const summaryBox = document.getElementById('residentsSummary');

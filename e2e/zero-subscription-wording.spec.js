@@ -48,10 +48,3 @@ test('an apartment with no subscription says so in MSA and keeps the report butt
     await page.locator('.ow-cta').screenshot({ path: `${SHOT_DIR}/owner-cta-360.png` });
 });
 
-test('the status chips show their counts in brackets', async ({ page }) => {
-    await seed(page, 'manager');
-    await page.evaluate(() => switchTab('residents'));
-    const texts = await page.locator('#residentStatusChips button').allTextContents();
-    expect(texts.every(text => text.includes('('))).toBe(true);
-    await page.locator('#residentStatusChips').screenshot({ path: `${SHOT_DIR}/chips-360.png` });
-});
