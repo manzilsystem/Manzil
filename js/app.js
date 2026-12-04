@@ -46,7 +46,17 @@ function queueScrollLockSync() {
     requestAnimationFrame(() => { scrollLockSyncQueued = false; syncScrollLocks(); });
 }
 if (typeof document !== 'undefined' && typeof MutationObserver === 'function' && document.body) {
-    new MutationObserver(queueScrollLockSync).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'aria-hidden', 'style'] });
+    // Only the lock-bearing nodes are watched: the body's own class and the dialogs. Watching the
+    // whole subtree queued a frame on every class change the app makes, which slowed rendering.
+    const observer = new MutationObserver(queueScrollLockSync);
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    const watchDialogs = () => document.querySelectorAll('[role="dialog"], [role="alertdialog"]').forEach(dialog => {
+        if (dialog.hasAttribute('data-scroll-lock-watched')) return;
+        dialog.setAttribute('data-scroll-lock-watched', '1');
+        observer.observe(dialog, { attributes: true, attributeFilter: ['class', 'hidden', 'aria-hidden'] });
+    });
+    watchDialogs();
+    document.addEventListener('DOMContentLoaded', watchDialogs);
     document.addEventListener('touchend', queueScrollLockSync, { capture: true, passive: true });
     document.addEventListener('visibilitychange', queueScrollLockSync);
     window.addEventListener('pageshow', queueScrollLockSync);

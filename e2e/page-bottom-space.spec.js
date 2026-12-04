@@ -21,9 +21,18 @@ for (const theme of ['dark', 'light']) {
                     document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
                     document.getElementById('pinLockModal')?.classList.add('hidden');
                     switchTab(tab);
-                    await new Promise(resolve => setTimeout(resolve, 250));
+                    // Reports render asynchronously: wait for the page height to settle instead of
+                    // trusting one fixed delay, which measured mid-render and blamed the layout.
+                    let lastHeight = -1;
+                    for (let i = 0; i < 40; i++) {
+                        await new Promise(resolve => requestAnimationFrame(resolve));
+                        const height = document.documentElement.scrollHeight;
+                        if (height === lastHeight) break;
+                        lastHeight = height;
+                        await new Promise(resolve => setTimeout(resolve, 50));
+                    }
                     window.scrollTo({ top: 99999, behavior: 'instant' });
-                    await new Promise(resolve => setTimeout(resolve, 100));
+                    await new Promise(resolve => setTimeout(resolve, 150));
                     const de = document.documentElement;
                     const nav = document.querySelector('nav[aria-label="التنقل الرئيسي"]');
                     const bar = nav && getComputedStyle(nav).position === 'fixed' && nav.getBoundingClientRect().top > 0 ? nav.getBoundingClientRect() : null;
