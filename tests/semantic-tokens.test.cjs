@@ -261,10 +261,12 @@ test('the settings accent family resolves from its canonical tokens', () => {
 test('the six theme accents resolve from their canonical tokens', () => {
     const css = read('css/style.css');
     const escape = selector => selector.replace(/[.$*+?^${}()|[\]\\]/g, '\\$&');
+    // Only the two live palettes remap the document. The ocean/sand/turquoise
+    // accents survive as report tones (data-report-nav); emerald had no consumer
+    // left once its theme went, so it is gone.
     const themeAccents = {
         dark: '#2A56C9',
         light: '#0B3FB8',
-        emerald: '#34d399',
         ocean: '#38bdf8',
         sand: '#e6a85c',
         turquoise: '#24c4c7'
@@ -289,9 +291,9 @@ test('the six theme accents resolve from their canonical tokens', () => {
         );
     }
 
-    // Each theme block, settings preview chip and owner swatch consumes the token
-    // instead of keeping the raw accent literal.
-    for (const theme of Object.keys(themeAccents)) {
+    // Each live theme block, settings preview chip and owner swatch consumes the
+    // token instead of keeping the raw accent literal.
+    for (const theme of ['dark', 'light']) {
         for (const [selector, property] of [
             [`[data-theme="${theme}"]`, '--accent-color'],
             [`#settingsModal .theme-preview-${theme}`, '--preview-accent']
@@ -305,6 +307,21 @@ test('the six theme accents resolve from their canonical tokens', () => {
         }
     }
 
+    // The four retired palettes keep their accent tokens (report tones read them)
+    // but must never come back as themes, preview chips or owner swatches.
+    assert.ok(!css.includes('--theme-accent-emerald'),
+        'the emerald accent token must be gone with its palette');
+    for (const retired of ['emerald', 'ocean', 'sand', 'turquoise']) {
+        for (const selector of [
+            `[data-theme="${retired}"]`,
+            `#settingsModal .theme-preview-${retired}`,
+            `.owner-theme-swatch.theme-preview-${retired}`
+        ]) {
+            assert.equal(blocks(css, escape(selector)).length, 0,
+                `the retired palette must not keep a rule for "${selector}"`);
+        }
+    }
+
     // Outside the canonical :root definitions the raw accent literals may only
     // survive where they are unrelated to the theme family. Since the palette
     // landed, #818cf8 survives only as the focus-ring literal (pinned by
@@ -312,9 +329,12 @@ test('the six theme accents resolve from their canonical tokens', () => {
     // the light indigo tint, and #34d399/#38bdf8 now seed the emerald/ocean theme
     // accents alone (the success/info states resolve from --c-money / --c-info).
     // The royal blue is shared by the two live theme accents and --c-primary.
+    // #34d399 was the emerald accent literal; with the palette retired it must be
+    // gone entirely rather than surviving in a dead token.
+    assert.equal((css.match(/#34d399/gi) || []).length, 0,
+        '#34d399 must be gone with the retired emerald palette');
     for (const [literal, expected] of [
         ['#818cf8', 1],
-        ['#34d399', 1],
         ['#38bdf8', 1],
         ['#e6a85c', 1],
         ['#24c4c7', 1],
@@ -342,18 +362,15 @@ test('assistant accent ink resolves from one canonical token', () => {
     );
 
     const escape = selector => selector.replace(/[.$*+?^${}()|[\]\\]/g, '\\$&');
-    const consumers = [
-        '[data-theme="sand"] .assistant-msg.is-user .assistant-bubble',
-        '[data-theme="emerald"] .assistant-send-button,\n[data-theme="sand"] .assistant-send-button'
-    ];
-    for (const selector of consumers) {
-        const rules = blocks(css, escape(selector));
-        assert.ok(rules.length, `expected a rule for "${selector}"`);
-        assert.ok(
-            rules.some(rule => rule[1].includes('color: var(--assistant-ink-on-accent)')),
-            `"${selector}" must consume var(--assistant-ink-on-accent)`
-        );
+
+    // The retired palettes were the only consumers of the tinted ink. They must not
+    // come back, and no rule may paint with the tinted ink any more.
+    for (const retired of ['emerald', 'ocean', 'sand', 'turquoise']) {
+        assert.equal(blocks(css, escape(`[data-theme="${retired}"]`)).length, 0,
+            `the retired "${retired}" palette must not come back`);
     }
+    assert.equal((css.match(/color:\s*var\(--assistant-ink-on-accent\)/g) || []).length, 0,
+        'no rule may paint with the retired tinted assistant ink');
 
     const raw = css.match(/#241a10/gi) || [];
     assert.equal(raw.length, 1, '#241a10 must only appear in the canonical token definition');
@@ -517,20 +534,14 @@ test('the theme preview palette resolves from its canonical tokens', () => {
     // owner theme picker. Every one of those colors shares a single palette that
     // lives once in the :root token layer, so a preview can never drift from the
     // theme it represents.
-    const themes = ['dark', 'light', 'emerald', 'ocean', 'sand', 'turquoise'];
+    const themes = ['dark', 'light'];
     const tokens = {
         '--preview-bg-dark': '#12100D',
         '--preview-bg-light': '#f3f6fc',
-        '--preview-bg-emerald': '#071c18',
-        '--preview-bg-ocean': '#071827',
-        '--preview-bg-sand': '#211b16',
-        '--preview-bg-turquoise': '#082a34',
         '--preview-muted-dark': '#4a5878',
         '--preview-muted-light': '#c7d2e5',
-        '--preview-muted-emerald': '#3d6b5c',
-        '--preview-muted-ocean': '#37617c',
-        '--preview-muted-sand': '#6b5643',
-        '--preview-muted-turquoise': '#386a72'
+        '--preview-card-dark': '#1e293b',
+        '--preview-card-light': '#cbd5e1'
     };
     const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -555,6 +566,19 @@ test('the theme preview palette resolves from its canonical tokens', () => {
             new RegExp(`--preview-muted:\\s*var\\(--preview-muted-${theme}\\)`).test(rule[1]),
             `the ${theme} settings preview must consume var(--preview-muted-${theme})`
         );
+    }
+
+    // The four retired palettes must not keep preview tokens, chips or swatches:
+    // a preview of a palette the app no longer paints would be a lie in settings.
+    for (const retired of ['emerald', 'ocean', 'sand', 'turquoise']) {
+        for (const prefix of ['--preview-bg-', '--preview-muted-', '--preview-card-']) {
+            assert.ok(!css.includes(prefix + retired),
+                `the retired ${retired} palette must not keep ${prefix}${retired}`);
+        }
+        assert.equal(blocks(css, '#settingsModal \\.theme-preview-' + retired).length, 0,
+            `the retired ${retired} palette must not keep a settings preview chip`);
+        assert.equal(blocks(css, '\\.owner-theme-swatch\\.theme-preview-' + retired).length, 0,
+            `the retired ${retired} palette must not keep an owner swatch`);
     }
 
     // The shared fallbacks reuse the dark entries instead of raw literals.
@@ -1304,7 +1328,6 @@ test('the assistant bubble and send-button inks resolve from canonical tokens', 
 
     const tokens = {
         '--assistant-ink-on-accent-default': '#fff',
-        '--assistant-ink-on-accent-emerald': '#06251c',
         '--assistant-border-shade': '#000'
     };
     for (const [name, value] of Object.entries(tokens)) {
@@ -1329,13 +1352,11 @@ test('the assistant bubble and send-button inks resolve from canonical tokens', 
         'the assistant user bubble must not keep a raw #fff ink literal'
     );
 
-    // The emerald theme overrides only the ink.
-    const emeraldBubble = blocks(css, '\\[data-theme="emerald"\\] \\.assistant-msg\\.is-user \\.assistant-bubble')[0];
-    assert.ok(emeraldBubble, 'expected the emerald user-bubble rule');
-    assert.ok(
-        /color:\s*var\(--assistant-ink-on-accent-emerald\)/.test(emeraldBubble[1]),
-        'the emerald user bubble must consume var(--assistant-ink-on-accent-emerald)'
-    );
+    // The emerald palette is retired, so its ink override and token are gone too.
+    assert.doesNotMatch(css, /\[data-theme="(?:emerald|ocean|sand|turquoise)"\]/,
+        'retired palettes must not keep any data-theme selector');
+    assert.doesNotMatch(css, /--assistant-ink-on-accent-emerald\s*:/,
+        'the emerald-only ink token must be retired with its palette');
 
     // The send button shares the default ink and the border shade.
     const send = blocks(css, '\\.assistant-send-button');
@@ -1355,10 +1376,13 @@ test('the assistant bubble and send-button inks resolve from canonical tokens', 
 
     // The replaced literals that are unique to this palette may only survive in
     // their token definitions (#fff is shared with other palettes).
-    for (const literal of ['#000', '#06251c']) {
+    for (const literal of ['#000']) {
         const found = css.match(new RegExp(literal, 'g')) || [];
         assert.equal(found.length, 1, `${literal} must only appear in the canonical token definition`);
     }
+    // #06251c only ever seeded the emerald ink token, which left with the palette.
+    assert.equal((css.match(/#06251c/gi) || []).length, 0,
+        '#06251c must be gone with the retired emerald palette');
 });
 
 test('the report primary action keeps AA contrast for its white label, resting and on hover', () => {
@@ -1589,8 +1613,7 @@ test('the remaining accent-surface inks and report/owner literals resolve from c
     const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
     const tokens = {
-        '--accent-surface-ink': '#fff',
-        '--accent-surface-ink-sand': '#211b16'
+        '--accent-surface-ink': '#fff'
     };
     for (const [name, value] of Object.entries(tokens)) {
         const declaration = `${name}: ${value};`;
@@ -1610,11 +1633,9 @@ test('the remaining accent-surface inks and report/owner literals resolve from c
         'the settings save button must paint its ink via var(--accent-surface-ink)');
     assert.ok(!/#fff\b/.test(save[1]), 'the settings save button must not keep a raw #fff ink');
 
-    const sand = css.match(/\n\[data-theme="sand"\] \.settings-modal-header,\[data-theme="sand"\] \.settings-save-button \{([^}]*)\}/);
-    assert.ok(sand, 'expected the sand-theme ink override');
-    assert.ok(/color:\s*var\(--accent-surface-ink-sand\)/.test(sand[1]),
-        'the sand-theme override must paint its ink via var(--accent-surface-ink-sand)');
-    assert.ok(!/#211b16/.test(sand[1]), 'the sand-theme override must not keep a raw #211b16 ink');
+    // The sand palette is retired, so its ink override and token are gone too.
+    assert.doesNotMatch(css, /\[data-theme="sand"\]/, 'the retired sand palette must not keep selectors');
+    assert.doesNotMatch(css, /--accent-surface-ink-sand\s*:/, 'the sand-only ink token must be retired with its palette');
 
     const nav = css.match(/\n\.report-index-item:hover \{([^}]*)\}/);
     assert.ok(nav, 'expected a rule for the reports index hover');

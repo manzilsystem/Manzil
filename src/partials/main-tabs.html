@@ -80,13 +80,13 @@
                     <span id="currentMonthSummaryLabel" class="text-xs text-slate-500"></span>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-center">
-                    <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">نسبة التحصيل</p><p id="collectionRateDisplay" class="text-base font-black text-emerald-400">0%</p>
+                    <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">نسبة التحصيل</p><p id="collectionRateDisplay" class="text-base font-black month-stat-value" data-tone="neutral">0%</p>
                         <div class="dashboard-progress-track hidden h-1.5 rounded-full overflow-hidden mt-1.5 mx-1" role="progressbar" aria-label="نسبة تحصيل الشهر الحالي" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                             <div id="collectionRateBar" class="dashboard-progress-fill h-full rounded-full transition-all" data-tone="danger" style="width:0%"></div>
                         </div>
                     </div>
                     <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">المسدد</p><p id="currentMonthPaidDisplay" class="text-xs font-black">0 ج.م</p></div>
-                    <div class="app-input border rounded-2xl p-2 col-span-2 sm:col-span-1"><p class="text-xs text-slate-500">دفع جزئي</p><p id="partialPaymentsDisplay" class="text-xs font-black text-amber-400">0</p></div>
+                    <div class="app-input border rounded-2xl p-2 col-span-2 sm:col-span-1"><p class="text-xs text-slate-500">دفع جزئي</p><p id="partialPaymentsDisplay" class="text-xs font-black month-stat-value" data-tone="neutral">0</p></div>
                 </div>
                 <p class="text-xs text-slate-500 leading-relaxed">نسبة التحصيل = المسدد ÷ صافي المستحق. <details class="inline-block align-middle"><summary class="inline cursor-pointer font-bold text-indigo-400" aria-label="تفاصيل حساب نسبة التحصيل">؟</summary><span class="block mt-1">المسدد = نقدي + رصيد سابق، وكل شقة بحد أقصى مستحقها؛ دفعة زائدة من شقة لا تغطي نقص شقة أخرى.</span></details></p>
             </section>

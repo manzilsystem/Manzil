@@ -6,7 +6,7 @@ const test = require('node:test');
 const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
-const THEMES = ['dark', 'light', 'emerald', 'ocean', 'sand', 'turquoise'];
+const THEMES = ['dark', 'light'];
 const TOKENS = ['bg-main', 'bg-card', 'bg-input', 'text-main', 'text-muted', 'border-color', 'accent-color', 'surface-raised'];
 const FONT_WEIGHTS = [400, 500, 600, 700, 800, 900];
 const TRACKING_STEPS = {
