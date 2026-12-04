@@ -1,7 +1,8 @@
 const { test, expect } = require('@playwright/test');
 const { loadShell } = require('./helpers');
 
-const SHOT_DIR = process.env.ZERO_FIGURE_SHOTS || '/downloads/b2-zero';
+const SHOT_DIR = process.env.ZERO_FIGURE_SHOTS || 'test-results/zero-figure';
+require('node:fs').mkdirSync(SHOT_DIR, { recursive: true });
 
 test.use({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2 });
 
