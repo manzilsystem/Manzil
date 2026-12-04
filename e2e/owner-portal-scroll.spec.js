@@ -63,3 +63,53 @@ test('the notifications sheet still closes with its button and with Escape', asy
     await page.keyboard.press('Escape');
     await expect(page.locator('#ow-panel-notifs')).toBeHidden();
 });
+
+// البلاغ اللي وصل ٤ ديسمبر ١٢:٢٠: البوابة على الموبايل «مش بتستجيب للمس ولا بتسكرول».
+// السبب: لوحة الإشعارات كانت مثبتة في أسفل الشاشة (position: fixed; max-height: 78vh)،
+// فاللمس عليها بيتاكل والضغط على اللي تحتها مايوصلش. التست ده بيسحب بلمس حقيقي
+// (Input.dispatchTouchEvent) لأن page.mouse.wheel كان بيسكرول الصفحة رغم الطبقة،
+// فالتست القديم كان بيعدّي والعيب موجود على الموبايل.
+async function touchSwipe(page, x, fromY, toY, steps = 14) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: fromY }] });
+    for (let step = 1; step <= steps; step += 1) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: fromY + ((toY - fromY) * step) / steps }] });
+        await new Promise(resolve => setTimeout(resolve, 16));
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(400);
+}
+
+for (const width of [360, 390, 412]) {
+    test(`a finger scrolls the owner portal with the notifications open at ${width}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        await renderOwnerWithNotifications(page);
+        await expect(page.locator('#ow-panel-notifs')).toBeVisible();
+        const sheetPosition = await page.evaluate(() => getComputedStyle(document.getElementById('ow-panel-notifs')).position);
+        expect(sheetPosition).not.toBe('fixed');
+        await touchSwipe(page, width / 2, 760, 240);
+        expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+    });
+}
+
+test('a finger closes the notifications from the count button', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await renderOwnerWithNotifications(page);
+    await expect(page.locator('#ow-panel-notifs')).toBeVisible();
+    const toggle = await page.locator('.ow-strip-count').boundingBox();
+    expect(toggle).not.toBeNull();
+    const cdp = await page.context().newCDPSession(page);
+    const point = { x: toggle.x + toggle.width / 2, y: toggle.y + toggle.height / 2 };
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(300);
+    await expect(page.locator('#ow-panel-notifs')).toBeHidden();
+});
+
+test('a finger scrolls the owner portal after opening a section', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await renderOwnerWithNotifications(page);
+    await page.evaluate(() => { toggleOwnerSection('notifs'); toggleOwnerSection('rcpt'); });
+    await touchSwipe(page, 195, 780, 200);
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+});
