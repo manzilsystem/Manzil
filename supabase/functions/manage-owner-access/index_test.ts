@@ -56,6 +56,8 @@ async function withEnv(
 
 type StubOptions = {
   callerStatus?: number
+  ownerEmail?: string
+  conflictingMembership?: { building_id: string } | null
   managerMembership?: { building_id: string } | null
   managerMembershipStatus?: number
   resident?: typeof resident | null
@@ -100,7 +102,10 @@ async function withSupabaseStub(
         return Response.json({ id: ownerId, aud: 'authenticated' })
       }
       if (url.pathname.startsWith('/auth/v1/admin/users/') && request.method === 'GET') {
-        return Response.json({ id: url.pathname.split('/').pop() })
+        return Response.json({
+          id: url.pathname.split('/').pop(),
+          email: options.ownerEmail ?? '201000000000@phone-login.manzil.invalid',
+        })
       }
       if (url.pathname.startsWith('/auth/v1/admin/users/') && request.method === 'DELETE') {
         log.deletedUsers.push(url.pathname.split('/').pop() ?? '')
@@ -118,6 +123,9 @@ async function withSupabaseStub(
               return Response.json({ message: 'stub failure' }, { status: options.managerMembershipStatus })
             }
             return Response.json(options.managerMembership ? [options.managerMembership] : [])
+          }
+          if (search.includes('role=neq.owner')) {
+            return Response.json(options.conflictingMembership ? [options.conflictingMembership] : [])
           }
           if (search.includes('building_id=eq.')) {
             return Response.json(options.previousMembership ? [options.previousMembership] : [])
@@ -314,6 +322,38 @@ Deno.test('reuses the account already linked to the resident', async () => {
       const response = await handleRequest(request())
       assertEquals(response.status, 200)
       assertEquals(log.paths.includes('POST /auth/v1/admin/users'), false)
+    },
+  )
+})
+
+Deno.test('a linked account that is not an owner-login account is refused', async () => {
+  await withSupabaseStub(
+    {
+      ...manager,
+      resident: { ...resident, user_id: ownerId },
+      profileSnapshot: { id: ownerId },
+      ownerEmail: 'someone@gmail.com',
+    },
+    async () => {
+      const response = await handleRequest(request())
+      assertEquals(response.status, 409)
+      assertEquals(await response.json(), { error: 'account_not_owner_login' })
+    },
+  )
+})
+
+Deno.test('a linked account with a non-owner role elsewhere is refused', async () => {
+  await withSupabaseStub(
+    {
+      ...manager,
+      resident: { ...resident, user_id: ownerId },
+      profileSnapshot: { id: ownerId },
+      conflictingMembership: { building_id: '99999999-9999-4999-8999-999999999999' },
+    },
+    async () => {
+      const response = await handleRequest(request())
+      assertEquals(response.status, 409)
+      assertEquals(await response.json(), { error: 'account_has_conflicting_role' })
     },
   )
 })

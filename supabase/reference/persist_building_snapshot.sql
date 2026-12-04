@@ -96,6 +96,37 @@ BEGIN
         RAISE EXCEPTION 'manager_only' USING ERRCODE = '42501';
     END IF;
 
+    -- Audit F1: a snapshot may only reference owner-login accounts, and never
+    -- an account that holds a non-owner role in any building. Without this a
+    -- manager could point residents.user_id at another person's account and
+    -- then reset its credentials via manage-owner-access.
+    IF EXISTS (
+        SELECT 1
+        FROM jsonb_to_recordset(p_payload->'residents') AS x(user_id uuid)
+        JOIN auth.users au ON au.id = x.user_id
+        WHERE x.user_id IS NOT NULL
+          AND (
+              au.email IS NULL
+              OR au.email NOT LIKE '%@phone-login.manzil.invalid'
+              OR EXISTS (
+                  SELECT 1 FROM public.building_members bm2
+                  WHERE bm2.user_id = x.user_id AND bm2.role <> 'owner'
+              )
+          )
+    ) THEN
+        RAISE EXCEPTION 'invalid_resident_user_link' USING ERRCODE = '42501';
+    END IF;
+
+    -- Any user_id not present in auth.users at all is rejected too.
+    IF EXISTS (
+        SELECT 1
+        FROM jsonb_to_recordset(p_payload->'residents') AS x(user_id uuid)
+        WHERE x.user_id IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM auth.users au WHERE au.id = x.user_id)
+    ) THEN
+        RAISE EXCEPTION 'invalid_resident_user_link' USING ERRCODE = '42501';
+    END IF;
+
     SELECT b.state_version INTO v_version
     FROM public.buildings b
     WHERE b.id = p_building_id
@@ -380,7 +411,8 @@ BEGIN
         monthly_amount numeric, notes text, created_at timestamptz, billing_start_month date
     )
     ON CONFLICT (id) DO UPDATE SET
-        user_id = EXCLUDED.user_id, name = EXCLUDED.name,
+        -- Audit F1: never let a snapshot replace an existing account link.
+        user_id = COALESCE(current_resident.user_id, EXCLUDED.user_id), name = EXCLUDED.name,
         apartment_number = EXCLUDED.apartment_number,
         floor = CASE
             WHEN EXISTS (
