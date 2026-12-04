@@ -1177,12 +1177,10 @@ function renderOwnerPortal() {
                         <div class="ow-pm-grid">${paymentInstructionsHtml}</div>
                     </div>
                 </details>
-                ${managerPhoneTel ? (totalDueNow > 0 ? `<div class="ow-cta">
+                ${managerPhoneTel ? `<div class="ow-cta">
                     <button type="button" data-on="click" data-action="reportOwnerPaymentFromButton" data-pass="element" data-amount="${esc(String(reportAmount))}" data-month="${esc(remainingThisMonth > 0 ? month : (previousArrears > 0 ? '' : month))}" data-arrears="${esc(previousArrears > 0 ? reportArrearsMonths : '')}" class="ow-btn ${remainingThisMonth > 0 || previousArrears > 0 ? 'ow-btn-main' : 'ow-btn-quiet'}"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> بلّغ المدير بدفعة دفعتها</button>
                     <p class="ow-muted">هيفتح واتساب برسالة جاهزة ترسلها للمدير بعد الدفع · المدير هيأكد ويسجّلها</p>
-                </div>` : `<div class="ow-cta">
-                    <p class="ow-muted">مفيش مبلغ مستحق عليك دلوقتي، فمش محتاج تبلّغ بدفعة. لو دفعت مقدمًا، المدير هيسجّلها في حساباتك.</p>
-                </div>`) : ''}
+                </div>` : ''}
                 ${ownerArrearsHtml}
             </section>
             <section class="ow-sec ow-sec-receipts${sectionOpen('rcpt') ? ' is-open' : ''}" aria-labelledby="ownerReceiptsTitle">
