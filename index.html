@@ -22,7 +22,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=c705893f36">
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
-    <link rel="stylesheet" href="css/tailwind.css?v=276b504ffe">
+    <link rel="stylesheet" href="css/tailwind.css?v=dd19fb13b7">
     <link rel="stylesheet" href="css/style.css?v=b5c1388756">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
@@ -305,7 +305,7 @@
                     <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">المسدد</p><p id="currentMonthPaidDisplay" class="text-xs font-black">0 ج.م</p></div>
                     <div class="app-input border rounded-2xl p-2 col-span-2 sm:col-span-1"><p class="text-xs text-slate-500">دفع جزئي</p><p id="partialPaymentsDisplay" class="text-xs font-black text-amber-400">0</p></div>
                 </div>
-                <p class="text-xs text-slate-500 leading-relaxed">نسبة التحصيل = المسدد (نقدي + رصيد سابق) ÷ صافي المستحق، وكل شقة بحد أقصى مستحقها؛ دفعة زائدة من شقة لا تغطي نقص شقة أخرى.</p>
+                <p class="text-xs text-slate-500 leading-relaxed">نسبة التحصيل = المسدد ÷ صافي المستحق. <details class="inline-block align-middle"><summary class="inline cursor-pointer font-bold text-indigo-400" aria-label="تفاصيل حساب نسبة التحصيل">؟</summary><span class="block mt-1">المسدد = نقدي + رصيد سابق، وكل شقة بحد أقصى مستحقها؛ دفعة زائدة من شقة لا تغطي نقص شقة أخرى.</span></details></p>
             </section>
 
             <details class="app-card rounded-3xl border overflow-hidden dashboard-arrears">
@@ -3071,10 +3071,10 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-033ee00407" defer></script>
+    <script src="js/telemetry.js?v=manzil-259c924072" defer></script>
     <script src="js/state.js?v=1477e63c64" defer></script>
     <script src="js/access.js?v=4b616964f0" defer></script>
-    <script src="js/render.js?v=6ab618d11a" defer></script>
+    <script src="js/render.js?v=7842d39791" defer></script>
     <script src="js/crud.js?v=3bc740a646" defer></script>
     <script src="js/notices.js?v=9d6cbef827" defer></script>
     <script src="js/push.js?v=39a0e20ae4" defer></script>
