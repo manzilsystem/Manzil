@@ -450,9 +450,23 @@ function renderDashboard() {
     if (expenseLabel) expenseLabel.textContent = 'إجمالي المصروفات المسجلة منذ بدء التسجيل';
     const breakdownPeriodLabel = document.getElementById('expenseBreakdownPeriodLabel');
     if (breakdownPeriodLabel) breakdownPeriodLabel.textContent = periodLabel;
+    // كارت الخزنة يعرض رصيد الخزنة الرئيسية فقط (مطابق لتقرير الخزنة والإقفال)،
+    // مع سطر ثانٍ لباقي الصناديق حتى لا يبدو مجموعها نقدًا متاحًا للصرف.
+    const balances = state.cashAccountBalances;
+    const mainBalance = balances && Number.isFinite(Number(balances.main)) ? Number(balances.main) : net;
     const netEl = document.getElementById('netBalanceDisplay');
-    setFigure(netEl, net);
-    netEl.className = `text-2xl sm:text-3xl font-black mt-0.5 ${net >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+    setFigure(netEl, mainBalance);
+    netEl.className = `text-2xl sm:text-3xl font-black mt-0.5 ${mainBalance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+    const otherFundsEl = document.getElementById('otherFundsLabel');
+    if (otherFundsEl) {
+        const devBalance = balances && Number.isFinite(Number(balances.development)) ? Number(balances.development) : 0;
+        const emgBalance = balances && Number.isFinite(Number(balances.emergency)) ? Number(balances.emergency) : 0;
+        const parts = [];
+        if (devBalance > 0) parts.push(`التطوير: ${fmtNum(devBalance)} ج.م`);
+        if (emgBalance > 0) parts.push(`الطوارئ: ${fmtNum(emgBalance)} ج.م`);
+        otherFundsEl.textContent = parts.length ? `صناديق أخرى — ${parts.join(' · ')}` : '';
+        otherFundsEl.classList[parts.length ? 'remove' : 'add']('hidden');
+    }
     const currentMonth = getCurrentMonth();
     const currentMonthDue = state.residents.reduce((sum, resident) => sum + (typeof getMonthlyDueAmountForMonth === 'function'
         ? getMonthlyDueAmountForMonth(resident, currentMonth) : getSubscriptionAmountForMonth(resident, currentMonth)), 0);
