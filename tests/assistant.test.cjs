@@ -3130,9 +3130,7 @@ test('"مستحق الآن" and "هتستحق خلال ٧ أيام" are two diff
 });
 
 test('the phone-only page padding never leaks into print, where A5 is narrower than 640px', () => {
-    // The value is the bottom-bar clearance plus the 16px of visible space the owner asked for
-    // under the footer (item 31); what this test guards is that the block stays screen-only.
-    assert.match(css, /@media screen and \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-350\) \+ var\(--space-200\) \+ env\(safe-area-inset-bottom\)\)/, 'the mobile page padding block must be screen-only so an A5 print (≈559px) does not get it');
+    assert.match(css, /@media screen and \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-350\) \+ var\(--space-150\) \+ env\(safe-area-inset-bottom\)\)/, 'the mobile page padding block must be screen-only so an A5 print (≈559px) does not get it');
     assert.doesNotMatch(css, /@media \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-350\)/, 'no unscoped mobile block may carry the page padding');
 });
 

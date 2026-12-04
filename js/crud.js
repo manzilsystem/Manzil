@@ -1487,6 +1487,7 @@ function renderSubscriptionRateHistory(resident) {
     // The table keeps its 680px width only while it has columns of data to show. The empty message
     // would otherwise sit in the middle of a scrolled-off table and be cut at 390px.
     const historyTable = body.closest('table');
+    const historyWrap = historyTable ? historyTable.parentElement : null;
     if (historyTable) {
         historyTable.classList.toggle('min-w-[680px]', history.length > 0);
         if (historyTable.tHead) historyTable.tHead.hidden = history.length === 0;
