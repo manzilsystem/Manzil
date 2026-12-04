@@ -641,7 +641,9 @@ function figureZero(text) {
 
 function renderIncomeListRow(i, resident, rowIndexLabel = '') {
     const displayNotes = stripIncomeBatchNote(i.notes);
-    const indexBadge = rowIndexLabel
+    // A batch position ("٢/٣") is information; a plain row number is not, and it used to sit next
+    // to the apartment number as if it were one.
+    const indexBadge = String(rowIndexLabel || '').includes('/')
         ? `<span class="text-xs font-bold text-slate-500 min-w-[1.75rem] text-center shrink-0" aria-hidden="true">${esc(displayMonth(rowIndexLabel))}</span>`
         : '';
     return `
