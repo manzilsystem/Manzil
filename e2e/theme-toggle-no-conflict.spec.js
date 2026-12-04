@@ -32,7 +32,7 @@ test('the manager theme toggle saves through the small RPC and never opens the c
     expect(result.calls[0].args.p_building_id).toBe('b1');
 });
 
-test('a failed save puts the previous theme back', async ({ page }) => {
+test('a failed save keeps the theme on this device and says it will sync later', async ({ page }) => {
     await loadShell(page);
     await page.waitForFunction(() => typeof setTheme === 'function');
     await page.evaluate(() => {
@@ -45,6 +45,7 @@ test('a failed save puts the previous theme back', async ({ page }) => {
         applyThemeToDocument('dark');
     });
     await page.evaluate(() => setTheme('light'));
-    await expect(page.locator('body')).toHaveAttribute('data-theme', 'dark');
-    expect(await page.evaluate(() => state.currentTheme)).toBe('dark');
+    await expect(page.locator('body')).toHaveAttribute('data-theme', 'light');
+    expect(await page.evaluate(() => state.currentTheme)).toBe('light');
+    await expect(page.locator('#toastContainer')).toContainText('محفوظ على الجهاز');
 });

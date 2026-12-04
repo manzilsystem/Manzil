@@ -1098,6 +1098,17 @@ async function loadState() {
         : { balances: { main: 0, development: 0, emergency: 0 }, transfers: [] };
     // إعادة تحميل البيانات من السيرفر تستبدل الحالة بالكامل.
     if (typeof clearReportModelCache === 'function') clearReportModelCache();
+    /* تفضيل الواجهة على الجهاز بيحسم مع السيرفر بقاعدة الأحدث-يكسب قبل ما الحالة تتبني. */
+    const serverTheme = resolveUserTheme(building.current_theme, profile?.theme_preference, currentUserRole);
+    const uiPrefs = typeof window !== 'undefined' ? /** @type {any} */ (window).ManzilUiPrefs : null;
+    const themeOnLoad = uiPrefs && typeof uiPrefs.resolveTheme === 'function'
+        ? uiPrefs.resolveTheme(serverTheme)
+        : { theme: serverTheme, source: 'server', needsSync: false };
+    if (uiPrefs && typeof uiPrefs.write === 'function') {
+        const patch = { theme: themeOnLoad.theme, needsSync: themeOnLoad.needsSync === true };
+        if (themeOnLoad.source === 'server') patch.syncedFrom = themeOnLoad.theme;
+        uiPrefs.write(patch);
+    }
     state = {
         ...state,
         buildingName: building.name || 'Manzil',
@@ -1105,7 +1116,7 @@ async function loadState() {
         managerPhone: building.manager_phone || '',
         defaultSubscription: Number(building.default_subscription) || 0,
         startingBalance: Number(building.starting_balance) || 0,
-        currentTheme: resolveUserTheme(building.current_theme, profile?.theme_preference, currentUserRole),
+        currentTheme: themeOnLoad.theme,
         paymentSettings: applyNewBuildingPaymentDefaults(building.payment_settings, !Number(building.floor_count) && !Number(building.apartments_per_floor) && residents.length === 0 && income.length === 0),
         subscriptionDueDay: Math.min(28, Math.max(1, Number(building.subscription_due_day) || 1)),
         subscriptionGraceDays: Math.min(31, Math.max(0, Number(building.subscription_grace_days) || 0)),
@@ -1821,6 +1832,9 @@ async function openAuthenticatedApp() {
     document.body.classList.remove('owner-mode');
     applyThemeToDocument(state.currentTheme);
     renderAll();
+    /* لو الجهاز شايل تفضيل لسه ما اتزامنش، بنحاول مرة عند الإقلاع؛ وحدث online بيكمّل بعد كده. */
+    const bootPrefs = typeof window !== 'undefined' ? /** @type {any} */ (window).ManzilUiPrefs : null;
+    if (bootPrefs && typeof bootPrefs.sync === 'function') bootPrefs.sync();
     if (currentUserRole === 'owner') {
         document.body.classList.add('owner-mode');
         renderOwnerPortal();

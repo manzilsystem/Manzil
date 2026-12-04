@@ -1,0 +1,95 @@
+/* تفضيلات الواجهة الخاصة بالجهاز: الثيم اليوم، وأي تفضيل عرض لاحقًا.
+   الملف بيتحمّل في <head> من غير defer، فبيطبّق الثيم على <html> قبل أول رسم — بما فيهم شاشة
+   قفل الـPIN — عشان الجهاز ما يبدأش بثيم ويقلب على التاني بعد ثانية.
+   بيانات الشغل مش هنا خالص: دي بتتحفظ في Supabase عن طريق saveState. */
+const MANZIL_UI_PREFS_KEY = 'manzilUiPrefs'
+const MANZIL_UI_THEME_COLORS = { dark: '#0b1020', light: '#f3f6fc' }
+
+function readUiPrefs() {
+    try {
+        const raw = localStorage.getItem(MANZIL_UI_PREFS_KEY)
+        const parsed = raw ? JSON.parse(raw) : null
+        return parsed && typeof parsed === 'object' ? parsed : {}
+    } catch (error) {
+        return {}
+    }
+}
+
+function writeUiPrefs(patch) {
+    const next = Object.assign({}, readUiPrefs(), patch || {})
+    next.updatedAt = Date.now()
+    try {
+        localStorage.setItem(MANZIL_UI_PREFS_KEY, JSON.stringify(next))
+    } catch (error) {
+        /* التخزين ممتلئ أو ممنوع (تصفح خاص): التفضيل بيتطبق للجلسة الحالية بس */
+    }
+    return next
+}
+
+function normalizeUiTheme(value) {
+    if (value === 'light') return 'light'
+    if (value === 'dark') return 'dark'
+    return null
+}
+
+/** بيطبّق الثيم على <html>: كل توكنز الألوان معرّفة على [data-theme] فبتورث للصفحة كلها. */
+function applyLocalTheme(theme) {
+    const next = normalizeUiTheme(theme) || 'dark'
+    document.documentElement.setAttribute('data-theme', next)
+    const meta = document.querySelector('meta[name="theme-color"]')
+    if (meta) meta.setAttribute('content', MANZIL_UI_THEME_COLORS[next])
+    return next
+}
+
+const initialUiTheme = normalizeUiTheme(readUiPrefs().theme)
+if (initialUiTheme) applyLocalTheme(initialUiTheme)
+
+/** قرار الثيم عند التحميل: الأحدث يكسب.
+    - مفيش تفضيل محلي → السيرفر (جهاز جديد أو مستخدم جديد).
+    - السيرفر اتغيّر من آخر مزامنة (serverTheme ≠ syncedFrom) → السيرفر، ويتكتب محليًا.
+    - السيرفر زي آخر مزامنة أو أقدم → المحلي، ومحتاج مزامنة لفوق.
+    - أوفلاين أو الجلسة مش محمّلة → المحلي زي ما هو، من غير أي رسالة فشل. */
+function resolveThemeOnLoad(serverTheme, prefs) {
+    const server = normalizeUiTheme(serverTheme) || 'dark'
+    const stored = prefs && typeof prefs === 'object' ? prefs : readUiPrefs()
+    const localTheme = normalizeUiTheme(stored.theme)
+    if (!localTheme) return { theme: server, source: 'server', needsSync: false }
+    const syncedFrom = normalizeUiTheme(stored.syncedFrom)
+    if (syncedFrom && server !== syncedFrom) return { theme: server, source: 'server', needsSync: localTheme !== server }
+    /* مفيش حاجة تترفع لو الجهاز أصلاً على نفس قيمة السيرفر — كل إقلاع مايعملش حفظ على الفاضي */
+    return { theme: localTheme, source: 'local', needsSync: localTheme !== server }
+}
+
+/** بيتنادى بعد أي مزامنة ناجحة: بيسجّل قيمة السيرفر اللي التفضيل المحلي اتبنى عليها. */
+function markThemeSynced(serverTheme) {
+    return writeUiPrefs({ syncedFrom: normalizeUiTheme(serverTheme) || 'dark', needsSync: false })
+}
+
+/** مزامنة تفضيل الجهاز مع السحابة: عند الإقلاع لو أونلاين، وعند حدث online.
+    saveState نفسها ما اتلمستش — هي بتحمل current_theme زي أي حفظ تاني. */
+async function syncThemePreference() {
+    const prefs = readUiPrefs()
+    if (prefs.needsSync !== true) return false
+    /* مفيش فرق بين اللي على الجهاز واللي اتزامن آخر مرة: مفيش داعي لأي كتابة */
+    if (normalizeUiTheme(prefs.theme) === normalizeUiTheme(prefs.syncedFrom)) return false
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return false
+    if (typeof supabaseStateLoaded === 'undefined' || !supabaseStateLoaded) return false
+    if (typeof currentUserRole === 'undefined' || currentUserRole !== 'manager') return false
+    if (typeof saveState !== 'function') return false
+    const theme = normalizeUiTheme(prefs.theme) || 'dark'
+    if (typeof state !== 'undefined' && state) state.currentTheme = theme
+    let saved = false
+    try {
+        saved = await saveState()
+    } catch (error) {
+        saved = false
+    }
+    if (saved) markThemeSynced(theme)
+    return Boolean(saved)
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('online', () => { syncThemePreference() })
+}
+
+window.ManzilUiPrefs = { read: readUiPrefs, write: writeUiPrefs, theme: () => normalizeUiTheme(readUiPrefs().theme), apply: applyLocalTheme, resolveTheme: resolveThemeOnLoad, markSynced: markThemeSynced, sync: syncThemePreference }

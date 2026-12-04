@@ -25,7 +25,9 @@ test('setTheme applies the theme locally and persists it through the RPC', () =>
     assert.match(body, /p_theme: next/);
     assert.doesNotMatch(body, /saveWithRollback/);
     assert.doesNotMatch(body, /cloneStateSnapshot/);
-    assert.match(body, /state\.currentTheme = previous;/);
+    assert.match(body, /rememberLocalTheme\(next\)/);
+    // القرار: local-first — فشل المزامنة مايرجّعش الثيم، التفضيل بيفضل على الجهاز.
+    assert.doesNotMatch(body, /state\.currentTheme = previous;/);
 });
 
 test('the RPC accepts only values the buildings column can store, and stays additive', () => {

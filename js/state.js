@@ -1033,6 +1033,8 @@ function resolveUserTheme(buildingTheme, profileTheme, role) {
 
 function applyThemeToDocument(theme) {
     const next = normalizeThemeName(theme) || 'dark';
+    /* <html> كمان: ui-prefs.js بيحط الثيم عليه قبل أول رسم، فلازم الاتنين يتغيروا مع بعض */
+    document.documentElement.setAttribute('data-theme', next);
     document.body.setAttribute('data-theme', next);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', MANZIL_THEME_COLORS[next]);
     updateQuickThemeButton(next);
@@ -1056,7 +1058,11 @@ function updateQuickThemeButton(theme) {
 }
 
 function toggleQuickTheme() {
-    const next = document.body.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    /* <html> هو مصدر الحقيقة: ui-prefs.js بيكتبه قبل أول رسم، و<body> مبقاش مصدر لأي حاجة */
+    const current = normalizeThemeName(document.documentElement.getAttribute('data-theme'))
+        || normalizeThemeName(typeof state !== 'undefined' && state ? state.currentTheme : null)
+        || 'dark';
+    const next = current === 'light' ? 'dark' : 'light';
     if (currentUserRole === 'owner' && typeof setOwnerTheme === 'function') return setOwnerTheme(next);
     return setTheme(next);
 }
@@ -1949,6 +1955,8 @@ function getResidentCollectionSummary(resident) {
     };
 }
 
+/* تفضيل الواجهة بيفضل على الجهاز ده مهما حصل للسحابة: بنطبّقه ونحفظه محليًا الأول، وبعدين
+   بنحاول نزامنه. فشل المزامنة مايرجّعش الثيم — بيقول للمستخدم إنه على الجهاز ده بس. */
 async function setTheme(theme) {
     if (currentUserRole !== 'manager') { toast('تغيير الإعدادات متاح للمدير فقط','error'); return; }
     const next = normalizeThemeName(theme) || 'dark';
@@ -1957,8 +1965,10 @@ async function setTheme(theme) {
     state.currentTheme = next;
     applyThemeToDocument(next);
     updateThemeSelection();
-    // الثيم تفضيل عرض: بيتحفظ بـRPC صغير بيلمس buildings.current_theme بس. الحفظ الكامل
-    // كان بيربطه بنسخة البيانات، فأي جهاز بنسخة قديمة كان بياخد «البيانات اتغيّرت من جهاز تاني».
+    rememberLocalTheme(next);
+    // المزامنة بـRPC صغير بيلمس buildings.current_theme بس، مش حفظ كامل — الحفظ الكامل كان
+    // بيربط التفضيل بنسخة البيانات ويسبب «البيانات اتغيّرت من جهاز تاني». فشل المزامنة مايرجّعش
+    // الثيم: التفضيل محفوظ على الجهاز وهيتزامن أول ما يكون فيه اتصال.
     try {
         if (typeof supabaseClient === 'undefined' || !activeBuildingId) throw new Error('no building');
         const { error } = await supabaseClient.rpc('set_building_theme', {
@@ -1966,14 +1976,30 @@ async function setTheme(theme) {
             p_theme: next
         });
         if (error) throw error;
+        rememberThemeSynced(next);
     } catch (error) {
-        state.currentTheme = previous;
-        applyThemeToDocument(previous);
-        updateThemeSelection();
-        toast('تعذر حفظ المظهر. حاول مرة أخرى.', 'error');
-        console.error('Theme save error:', error);
+        toast('المظهر محفوظ على الجهاز ده بس، وهيتزامن أول ما يكون فيه اتصال', 'error');
+        console.error('Theme sync error:', error);
     }
 }
+
+
+/** بعد مزامنة ناجحة: بنسجّل إن تفضيل الجهاز بقى مطابق للسيرفر. */
+function rememberThemeSynced(theme) {
+    const prefs = typeof window !== 'undefined' ? /** @type {any} */ (window).ManzilUiPrefs : null;
+    if (prefs && typeof prefs.markSynced === 'function') return prefs.markSynced(theme);
+    return null;
+}
+
+/** بيكتب الثيم في تفضيلات الجهاز (localStorage) عن طريق ui-prefs.js. */
+function rememberLocalTheme(theme) {
+    const next = normalizeThemeName(theme);
+    if (!next) return null;
+    const prefs = typeof window !== 'undefined' ? /** @type {any} */ (window).ManzilUiPrefs : null;
+    if (prefs && typeof prefs.write === 'function') return prefs.write({ theme: next, needsSync: true });
+    return null;
+}
+
 
 /* حقل الشهر/التاريخ: عنصر عربي واحد (`.ar-date`) مبني من قوائم يوم/شهر/سنة. مفيش input تاريخ أصلي.
    القيمة دايمًا نص ISO ("2026-11" أو "2026-11-30") عبر `.value`، والحقل الفاضي أو الناقص قيمته "". */

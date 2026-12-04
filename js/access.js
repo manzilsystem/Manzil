@@ -1270,13 +1270,16 @@ async function setOwnerTheme(theme) {
     if (next === previous) return;
     state.currentTheme = next;
     applyThemeToDocument(next);
+    /* تفضيل واجهة: بيفضل على الجهاز ده حتى لو الحساب ما اتزامنش */
+    if (typeof rememberLocalTheme === 'function') rememberLocalTheme(next);
     try {
         await persistOwnerTheme(next);
+        if (typeof rememberThemeSynced === 'function') rememberThemeSynced(next);
         toast('تم حفظ المظهر لحسابك.', 'success');
     } catch (error) {
-        state.currentTheme = previous;
-        applyThemeToDocument(previous);
-        toast('تعذر حفظ المظهر. حاول مرة أخرى.', 'error');
+        state.currentTheme = next;
+        applyThemeToDocument(next);
+        toast('المظهر محفوظ على الجهاز ده بس، وهيتزامن أول ما يكون فيه اتصال.', 'error');
         console.error('Owner theme error:', error);
     }
 }

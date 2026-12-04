@@ -10,12 +10,14 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 test('header mode button is one icon: moon in dark, sun in light, and flips through the right save path', async () => {
     const stateSource = read('js/state.js');
     const attrs = {};
+    const htmlAttrs = {};
     const btnAttrs = {};
     const icon = { className: '' };
     const button = { setAttribute(k, v) { btnAttrs[k] = v; } };
     const sandbox = {
         document: {
             body: { setAttribute: (k, v) => { attrs[k] = v; }, getAttribute: k => attrs[k] },
+            documentElement: { getAttribute: k => htmlAttrs[k] || null, setAttribute: (k, v) => { htmlAttrs[k] = v; } },
             querySelector: () => null,
             getElementById: id => (id === 'quickThemeIcon' ? icon : id === 'quickThemeBtn' ? button : null)
         }
@@ -25,6 +27,7 @@ test('header mode button is one icon: moon in dark, sun in light, and flips thro
     sandbox.setTheme = async theme => { calls.push(theme); api.applyThemeToDocument(theme); };
     sandbox.setOwnerTheme = async theme => { calls.push('owner:' + theme); api.applyThemeToDocument(theme); };
     api.applyThemeToDocument('dark');
+    assert.equal(htmlAttrs['data-theme'], 'dark');
     assert.match(icon.className, /is-moon/);
     assert.equal(btnAttrs['aria-label'], 'التبديل إلى الوضع النهاري');
     assert.equal(btnAttrs.title, 'التبديل إلى الوضع النهاري');
@@ -40,6 +43,29 @@ test('header mode button is one icon: moon in dark, sun in light, and flips thro
     vm.runInNewContext("currentUserRole = 'owner'", sandbox);
     await sandbox.toggleQuickTheme();
     assert.deepEqual(calls, ['light', 'dark', 'owner:light']);
+});
+
+test('the toggle reads <html>, never the leftover attribute on <body>', async () => {
+    const stateSource = read('js/state.js');
+    const htmlAttrs = { 'data-theme': 'dark' };
+    const bodyAttrs = { 'data-theme': 'light' };
+    const calls = [];
+    const sandbox = {
+        document: {
+            documentElement: { getAttribute: k => htmlAttrs[k] || null, setAttribute: (k, v) => { htmlAttrs[k] = v; } },
+            body: { getAttribute: k => bodyAttrs[k] || null, setAttribute: (k, v) => { bodyAttrs[k] = v; } },
+            querySelector: () => null,
+            getElementById: () => null
+        }
+    };
+    vm.runInNewContext(stateSource + '\n({ applyThemeToDocument, toggleQuickTheme })', sandbox, { filename: 'js/state.js' });
+    const api = vm.runInNewContext('({ applyThemeToDocument, toggleQuickTheme })', sandbox);
+    sandbox.setTheme = async theme => { calls.push(theme); api.applyThemeToDocument(theme); };
+    sandbox.currentUserRole = 'manager';
+    // <body> still says light, <html> is the truth: one tap must go to light, not be swallowed
+    await api.toggleQuickTheme();
+    assert.deepEqual(calls, ['light'], 'a light device must not swallow the first tap');
+    assert.equal(htmlAttrs['data-theme'], 'light');
 });
 
 test('button is in the header, owners see it too, and light mode fixes the dashboard balance card', () => {

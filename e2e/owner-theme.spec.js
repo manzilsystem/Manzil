@@ -52,11 +52,11 @@ test('owners get the sun/moon button and it flips day and night and saves per ac
     expect(box.height).toBeGreaterThanOrEqual(40);
 });
 
-test('a failed theme save restores the previous theme and shows an Arabic error', async ({ page }) => {
+test('a failed theme save keeps the chosen theme on this device and says it will sync later', async ({ page }) => {
     await renderOwnerPortalWithTheme(page);
     await page.evaluate(() => { window.persistOwnerTheme = async () => { throw new Error('offline'); }; });
     await page.locator('#quickThemeBtn').click();
-    await expect(page.locator('body')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.locator('#quickThemeBtn')).toHaveAttribute('data-mode', 'dark');
-    await expect(page.locator('#toastContainer')).toContainText('تعذر حفظ المظهر');
+    await expect(page.locator('body')).toHaveAttribute('data-theme', 'light');
+    await expect(page.locator('#quickThemeBtn')).toHaveAttribute('data-mode', 'light');
+    await expect(page.locator('#toastContainer')).toContainText('محفوظ على الجهاز');
 });
