@@ -94,7 +94,7 @@ function renderAuditLog(options) {
 function renderAll() {
     document.getElementById('headerBuildingTitle').textContent = state.buildingName || 'Manzil';
     document.getElementById('printBuildingTitle').textContent = `كشف حساب مالي - ${state.buildingName || 'Manzil'}`;
-    document.getElementById('printBuildingMeta').textContent = `${resolveManagerName()} • ${getCurrentMonth()}`;
+    document.getElementById('printBuildingMeta').textContent = `${resolveManagerName()} • ${displayMonth(getCurrentMonth())}`;
     renderDashboard(); renderIncomeTable(); renderExpenseTable(); renderResidentsGrid();
     renderNotices(); renderAuditLog(); renderArrearsReport(); populateSelects();
     invalidateLandlordReportIfStale();
@@ -275,7 +275,7 @@ function renderArrearsReportHtml(report, filters) {
     const duration = days => days ? esc(formatOverdueDuration(days)) : '—';
     const summaryRows = report.residents.map(item => [
         '<span class="cell-main">' + 'شقة ' + esc(toArabicDigits(item.resident.apartmentNumber || '—')) + '</span><small class="cell-sub">' + esc(item.resident.name) + '</small>',
-        esc(item.bucket),
+        esc(typeof arrearsBucketLabelDisplay === 'function' ? arrearsBucketLabelDisplay(item.bucket) : toArabicDigits(item.bucket)),
         '<span class="cell-main">' + arabicCount(item.count, ARREARS_MONTH_FORMS) + '</span>' +
             '<small class="cell-sub">' + (item.daysOverdue ? 'من ' + esc(formatOverdueDuration(item.daysOverdue)) : '') + '</small>',
         money(item.totalDebt)
@@ -647,13 +647,13 @@ function renderIncomeListRow(i, resident, rowIndexLabel = '') {
     // A batch position ("٢/٣") is information; a plain row number is not, and it used to sit next
     // to the apartment number as if it were one.
     const indexBadge = String(rowIndexLabel || '').includes('/')
-        ? `<span class="text-xs font-bold text-slate-500 min-w-[1.75rem] text-center shrink-0" aria-hidden="true">${esc(displayMonth(rowIndexLabel))}</span>`
+        ? `<span class="income-entry-index text-xs font-bold text-slate-500 min-w-[1.75rem] text-center shrink-0" aria-hidden="true">${esc(displayMonth(rowIndexLabel))}</span>`
         : '';
     return `
         <div class="flex justify-between items-center gap-2 py-2 border-t border-slate-500/10 first:border-t-0">
             <div class="flex items-center gap-2 min-w-0">
                 ${indexBadge}
-                <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center text-xs font-bold shrink-0">${esc(toArabicDigits(resident?.apartmentNumber || '?'))}</div>
+                <div class="income-entry-apt w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center text-xs font-bold shrink-0" title="شقة ${esc(toArabicDigits(resident?.apartmentNumber || '?'))}" aria-label="شقة ${esc(toArabicDigits(resident?.apartmentNumber || '?'))}">${esc(toArabicDigits(resident?.apartmentNumber || '?'))}</div>
                 <div class="min-w-0">
                     <p class="text-xs font-bold truncate">${esc(resident?.name || 'محذوف')}</p>
                     <p class="text-xs text-slate-500 income-entry-meta">${esc(formatApartmentLabelArabic(resident?.apartmentNumber))} • ${esc(displayMonth(i.month || ''))} • ${formatDate(i.date)} • ${esc(getIncomePaymentMethodLabel(i.paymentMethod))}</p>

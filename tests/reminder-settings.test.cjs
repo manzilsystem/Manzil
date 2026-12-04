@@ -125,13 +125,13 @@ test('reminder template character counter updates live and warns near the limit'
         document: { getElementById: id => elements[id] || null }
     });
     api.renderReminderPreview();
-    assert.equal(elements.settingsReminderCharacterCount.textContent, '13 / 500 حرف');
+    assert.equal(elements.settingsReminderCharacterCount.textContent, '١٣ / ٥٠٠ حرف');
     elements.settingsReminderTemplate.value = 'أ'.repeat(450);
     let nearLimit = false;
     elements.settingsReminderCharacterCount.classList.toggle = (name, enabled) => {
         if (name === 'is-near-limit') nearLimit = enabled;
     };
     api.renderReminderPreview();
-    assert.equal(elements.settingsReminderCharacterCount.textContent, '450 / 500 حرف');
+    assert.equal(elements.settingsReminderCharacterCount.textContent, '٤٥٠ / ٥٠٠ حرف');
     assert.equal(nearLimit, true);
 });

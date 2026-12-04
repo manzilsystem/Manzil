@@ -941,7 +941,7 @@ function buildAssistantResidentOrMoneyAnswer(candidates) {
     const title = 'تقصد مين؟';
     let html = assistantNote('الاسم ده لوحده مش كفاية عندي، ومش هخمّن وأقولك رقم غلط.');
     if (lines.length) html += assistantList(lines);
-    html += assistantNote('اكتب رقم الشقة («شقة 11 دفع كام؟») أو الاسم بالكامل، أو قول «مصروف» / «تحصيل» لو السؤال عن العمارة.');
+    html += assistantNote('اكتب رقم الشقة («شقة ١١ دفع كام؟») أو الاسم بالكامل، أو قول «مصروف» / «تحصيل» لو السؤال عن العمارة.');
     return { id: 'resident-or-money', title, html };
 }
 
@@ -1511,7 +1511,7 @@ function buildAssistantReminderAnswer(request) {
         return {
             id: 'reminder-choice',
             title: 'أي مالك؟',
-            html: assistantNote('في أكتر من مالك مطابق. حدد رقم الشقة، مثال: «ذكّر شقة 3».')
+            html: assistantNote('في أكتر من مالك مطابق. حدد رقم الشقة، مثال: «ذكّر شقة ٣».')
         };
     }
     const resident = request.residentId ? (state.residents || []).find(item => item.id === request.residentId) : null;
@@ -3203,10 +3203,16 @@ function buildAssistantResidentAnswer(resident, now = appNow(), period = null) {
         html += assistantRow('المسدد من التسوية', assistantMoney(snapshot.settlementPaid), snapshot.settlementPaid > 0 ? 'good' : '');
         html += assistantRow('المتبقي من التسوية', assistantMoney(snapshot.settlementRemaining), snapshot.settlementRemaining > 0 ? 'warn' : 'good');
     } else {
-        html += assistantRow('اشتراك الشهر', assistantMoney(snapshot.subscription));
-        html += assistantRow('مدفوع هذا الشهر', assistantMoney(snapshot.paid), snapshot.paid > 0 ? 'good' : '');
-        if (snapshot.adjusted > 0) html += assistantRow('إعفاء / تخفيض الشهر', assistantMoney(snapshot.adjusted), 'warn');
-        html += assistantRow('المتبقي هذا الشهر', assistantMoney(snapshot.outstanding), snapshot.outstanding > 0 ? 'bad' : 'good');
+        // «هذا الشهر» is a lie when the answer inherited another month from the conversation («شقة 9» بعد
+        // «التحصيل الشهر اللي فات»), so the row itself names the month it is talking about.
+        const monthWord = monthLabel ? String(monthLabel).split(' ')[0] : '';
+        const currentWord = `${getAssistantMonthNames()[now.getMonth()]} ${now.getFullYear()}`;
+        const otherMonth = Boolean(monthWord) && String(monthLabel) !== currentWord;
+        const thisMonth = otherMonth ? ` ${monthWord}` : ' هذا الشهر';
+        html += assistantRow(`اشتراك${otherMonth ? ' ' + monthWord : ' الشهر'}`, assistantMoney(snapshot.subscription));
+        html += assistantRow(`مدفوع${thisMonth}`, assistantMoney(snapshot.paid), snapshot.paid > 0 ? 'good' : '');
+        if (snapshot.adjusted > 0) html += assistantRow(`إعفاء / تخفيض${otherMonth ? ' ' + monthWord : ' الشهر'}`, assistantMoney(snapshot.adjusted), 'warn');
+        html += assistantRow(`المتبقي${thisMonth}`, assistantMoney(snapshot.outstanding), snapshot.outstanding > 0 ? 'bad' : 'good');
     }
     html += assistantRow('إجمالي المتأخرات', assistantMoney(snapshot.debt.totalDebt), snapshot.debt.totalDebt > 0 ? 'bad' : 'good');
     html += assistantRow('شهور متأخرة', assistantNumber(snapshot.debt.count));
@@ -3262,7 +3268,7 @@ function parseAssistantDayWindow(rawText, now = appNow()) {
     const normalized = normalizeAssistantArabic(rawText || '');
     const startOfDay = (offset = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset).getTime();
     if (/امبارح|امس|البارحه/.test(normalized)) return { key: 'yesterday', word: 'امبارح', start: startOfDay(-1), end: startOfDay(0) };
-    if (/(?:الاسبوع (?:ده|دا|الحالي)|اخر (?:7|سبعه) ايام)/.test(normalized)) return { key: 'week', word: 'آخر 7 أيام', start: startOfDay(-6), end: startOfDay(1) };
+    if (/(?:الاسبوع (?:ده|دا|الحالي)|اخر (?:7|سبعه) ايام)/.test(normalized)) return { key: 'week', word: 'آخر ٧ أيام', start: startOfDay(-6), end: startOfDay(1) };
     return { key: 'today', word: 'النهارده', start: startOfDay(0), end: startOfDay(1) };
 }
 
@@ -3274,7 +3280,7 @@ function buildAssistantTodayIncomeAnswer(now = appNow(), rawText = '') {
     };
     const rows = (Array.isArray(state.income) ? state.income : []).filter(payment => inWindow(payment.date));
     const title = `تحصيل ${window.word}`;
-    if (!rows.length) return { id: 'today_income', title, html: assistantNote(window.key === 'today' ? 'لسه مفيش تحصيل متسجل النهارده.' : `مفيش تحصيل متسجل ${window.key === 'week' ? 'في آخر 7 أيام' : window.word}.`) };
+    if (!rows.length) return { id: 'today_income', title, html: assistantNote(window.key === 'today' ? 'لسه مفيش تحصيل متسجل النهارده.' : `مفيش تحصيل متسجل ${window.key === 'week' ? 'في آخر ٧ أيام' : window.word}.`) };
     const totalCents = rows.reduce((sum, payment) => sum + assistantCents(payment.amount), 0);
     let html = assistantRow(`إجمالي ${window.word}`, assistantMoney(totalCents / 100), 'good');
     html += assistantRow('عدد الدفعات', assistantNumber(rows.length));
@@ -3290,7 +3296,7 @@ function buildAssistantWindowExpensesAnswer(now = appNow(), rawText = '') {
         return time >= window.start && time < window.end;
     });
     const title = `مصروفات ${window.word}`;
-    if (!rows.length) return { id: 'window_expenses', title, html: assistantNote(`مفيش مصروفات متسجلة ${window.key === 'week' ? 'في آخر 7 أيام' : window.word}.`) };
+    if (!rows.length) return { id: 'window_expenses', title, html: assistantNote(`مفيش مصروفات متسجلة ${window.key === 'week' ? 'في آخر ٧ أيام' : window.word}.`) };
     const totalCents = rows.reduce((sum, row) => sum + assistantCents(row.amount), 0);
     let html = assistantRow(`إجمالي ${window.word}`, assistantMoney(totalCents / 100), 'bad');
     html += assistantRow('عدد المصروفات', assistantNumber(rows.length));
@@ -3705,7 +3711,7 @@ function buildAssistantHelpAnswer() {
         'آخر الحركات وبيانات العمارة والإعدادات والنسخ الاحتياطي.',
         'التقارير التفصيلية: الملاك، الفترة، المصروفات، الإعفاءات، الإقفال، المتأخرات وسجل التدقيق.',
         'أماكن التقارير وكيف تطبع أو تصدّر CSV.'
-    ])}${assistantNote('اكتب سؤالك كما تتكلم: «الفلوس راحت فين؟»، «مين متأخر؟»، «عايز كشف حساب شقة 7»، أو «أضف شقة جديدة باسم أحمد، شقة 8، الدور 2». سيعرض عم عبده معاينة لأي إدخال، ولن يحفظه إلا بعد مراجعتك وتأكيدك الصريح.')}`;
+    ])}${assistantNote('اكتب سؤالك كما تتكلم: «الفلوس راحت فين؟»، «مين متأخر؟»، «عايز كشف حساب شقة ٧»، أو «أضف شقة جديدة باسم أحمد، شقة ٨، الدور ٢». سيعرض عم عبده معاينة لأي إدخال، ولن يحفظه إلا بعد مراجعتك وتأكيدك الصريح.')}`;
     return { id: 'help', title, html };
 }
 
@@ -3723,7 +3729,7 @@ function buildAssistantAppGuideAnswer() {
     return {
         id: 'app_guide',
         title: 'خريطة التطبيق',
-        html: `${assistantList(sections)}${assistantNote('قل لي اسم القسم أو هدفك، وليس لازم تحفظ اسم الزر. مثال: «عايز أعرف مين ما دفعش»، «سجل كهرباء 800»، «فين نسخة احتياطية؟»، أو «وريني تقرير التدقيق».')}`
+        html: `${assistantList(sections)}${assistantNote('قل لي اسم القسم أو هدفك، وليس لازم تحفظ اسم الزر. مثال: «عايز أعرف مين ما دفعش»، «سجل كهرباء ٨٠٠»، «فين نسخة احتياطية؟»، أو «وريني تقرير التدقيق».')}`
     };
 }
 
@@ -4425,7 +4431,7 @@ function buildAssistantGreetingHtml(now = appNow()) {
     html += assistantRow('تحصيل الشهر', assistantMoney(summary.income.total));
     html += assistantRow('غير محصل الشهر', assistantMoney(summary.outstandingTotal), summary.outstandingTotal > 0 ? 'warn' : 'good');
     html += assistantRow('إجمالي المتأخرات', assistantMoney(arrears.totalDebt), arrears.totalDebt > 0 ? 'bad' : 'good');
-    html += assistantNote('اكتب اللي عايزه زي ما بتتكلم، مثلًا «قيد مصروف كهرباء 300 جنيه» أو «تقرير التحصيل لشهر نوفمبر».');
+    html += assistantNote('اكتب اللي عايزه زي ما بتتكلم، مثلًا «قيد مصروف كهرباء ٣٠٠ جنيه» أو «تقرير التحصيل لشهر نوفمبر».');
     return html;
 }
 
@@ -4780,7 +4786,7 @@ function answerAssistantQuery(text, now = appNow()) {
             title: 'في أكتر من مالك مطابق',
             html: `${assistantList(plan.residentMatches.map(resident =>
                 `${assistantEscape(assistantApartmentLabel(resident))} · ${assistantEscape(assistantResidentName(resident))}`
-            ))}${assistantNote('حدد رقم الشقة في سؤالك، مثال: «شقة 3 دفع كام؟».')}`
+            ))}${assistantNote('حدد رقم الشقة في سؤالك، مثال: «شقة ٣ دفع كام؟».')}`
         };
         return withAssistantAnswerMeta(answer, plan.period, null, text);
     }

@@ -52,6 +52,7 @@ async function collectOutputs(page) {
         pdfHtml.length = 0;
         await run('pdf-monthlyClose', async () => { await exportMonthlyClosePdf(); cap.push(['html', pdfHtml.join('\n#####\n')]); });
         await run('xlsx-monthlyClose', async () => { await exportMonthlyCloseExcel(); });
+        await run('xlsx-cashbox', async () => { const sel = document.getElementById('cashboxSummaryMonth'); if (sel) sel.value = 'نوفمبر 2026'; exportCashboxExcel(); });
         await run('receipt-document', async () => {
             const payments = state.income.filter(item => item.residentId === 'r0').slice(0, 2);
             cap.push(['html', buildReceiptDocument({ id: 'rc1', payments }, state.residents[0], 'manager')]);

@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=dd19fb13b7">
-    <link rel="stylesheet" href="css/style.css?v=c64568dd62">
+    <link rel="stylesheet" href="css/style.css?v=a87144fe6b">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -226,7 +226,7 @@
         <!-- DASHBOARD -->
         <section id="tab-dashboard" class="space-y-4">
             <section id="dashboardStarterCard" class="hidden app-card rounded-3xl border p-4 space-y-3" aria-labelledby="dashboardStarterTitle">
-                <h3 id="dashboardStarterTitle" class="text-sm font-black">ابدأ في 3 خطوات</h3>
+                <h3 id="dashboardStarterTitle" class="text-sm font-black">ابدأ في ٣ خطوات</h3>
                 <ol class="space-y-2 text-xs">
                     <li><button type="button" data-on="click" data-action="openSettingsModal" class="w-full min-h-11 flex items-center gap-3 rounded-2xl border border-slate-700/60 px-3 text-right font-bold"><span class="w-6 h-6 shrink-0 rounded-full bg-indigo-600 text-white flex items-center justify-center">1</span><span>إعدادات المبنى</span></button></li>
                     <li><button type="button" data-on="click" data-action="openResidentModal" data-args='["add"]' class="w-full min-h-11 flex items-center gap-3 rounded-2xl border border-slate-700/60 px-3 text-right font-bold"><span class="w-6 h-6 shrink-0 rounded-full bg-indigo-600 text-white flex items-center justify-center">2</span><span>إضافة الشقق</span></button></li>
@@ -473,6 +473,9 @@
                 <p class="cashbox-eyebrow">إدارة النقدية</p>
                 <h2 class="cashbox-title"><i class="fa-solid fa-vault" aria-hidden="true"></i> الخزنة والصناديق</h2>
                 <p class="cashbox-subtitle">رصيد كل صندوق مستقل. اختر الصندوق وقت التحصيل ليصل المبلغ إليه مباشرة، والتحويلات الداخلية لا تُحسب إيرادًا أو مصروفًا.</p>
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                    <button type="button" id="cashboxExcelBtn" data-on="click" data-action="exportCashboxExcel" class="report-action report-action-compact report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                </div>
             </header>
 
             <div class="cashbox-stats">
@@ -678,7 +681,7 @@
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-arrow-trend-up"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>انحراف المصروفات</b><span class="report-index-badge">تحليل</span></span>
-                                <small>مصروف الشهر مقابل متوسط 6 أشهر لكل تصنيف.</small>
+                                <small>مصروف الشهر مقابل متوسط ٦ أشهر لكل تصنيف.</small>
                                 <span class="report-index-open">افتح التقرير <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
                             </span>
                             <span class="report-index-state" data-report-freshness="expenseVariance">لم تُعرض</span>
@@ -1261,7 +1264,7 @@
                     </div>
                 </div>
                 <div id="expenseVariancePreview" aria-live="polite" class="report-preview text-xs leading-relaxed">
-                    <p class="report-preview-empty">اضغط «معاينة» لعرض انحراف المصروفات عن متوسط 6 أشهر.</p>
+                    <p class="report-preview-empty">اضغط «معاينة» لعرض انحراف المصروفات عن متوسط ٦ أشهر.</p>
                 </div>
                 <div class="report-actions report-actions-4 no-print">
                     <button type="button" id="expenseVariancePrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printExpenseVarianceReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
@@ -1436,7 +1439,7 @@
                         <span class="report-card-icon report-tone-rose" aria-hidden="true"><i class="fa-solid fa-vault"></i></span>
                         <div class="min-w-0">
                             <h2 class="report-card-title">توقعات الخزنة</h2>
-                            <p class="report-card-subtitle">توقع رصيد الخزنة الرئيسية للشهور القادمة من متوسط نسبة التحصيل ومتوسط المصروفات في آخر 6 أشهر مغلقة، مع أول شهر عجز متوقع.</p>
+                            <p class="report-card-subtitle">توقع رصيد الخزنة الرئيسية للشهور القادمة من متوسط نسبة التحصيل ومتوسط المصروفات في آخر ٦ أشهر مغلقة، مع أول شهر عجز متوقع.</p>
                         </div>
                     </div>
                     <span class="report-card-badge report-tone-rose">تحليل</span>
@@ -1445,8 +1448,8 @@
                     <label class="report-field report-field-narrow" for="cashForecastHorizon">
                         <span class="report-field-label">أفق التوقع</span>
                         <select id="cashForecastHorizon" aria-label="أفق التوقع" data-on="change" data-action="invalidateCashForecastPreview" class="report-control app-input border focus:outline-none">
-                            <option value="3">3 أشهر</option>
-                            <option value="6">6 أشهر</option>
+                            <option value="3">٣ أشهر</option>
+                            <option value="6">٦ أشهر</option>
                         </select>
                     </label>
                     <button type="button" data-on="click" data-action="generateCashForecastReport" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
@@ -1465,7 +1468,7 @@
                     <button type="button" id="cashForecastCsvBtn" data-on="click" data-action="exportCashForecastCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
                     <button type="button" id="cashForecastExcelBtn" data-on="click" data-action="exportCashForecastExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
-                <p class="report-hint no-print">التوقع تقدير من متوسطات آخر 6 أشهر مغلقة وليس التزامًا محاسبيًا. بلا أشهر مغلقة فيها مستحقات تظهر حالة فارغة ولا يخمن التقرير نسبة. تغيير الأفق يعطّل التصدير حتى معاينة جديدة.</p>
+                <p class="report-hint no-print">التوقع تقدير من متوسطات آخر ٦ أشهر مغلقة وليس التزامًا محاسبيًا. بلا أشهر مغلقة فيها مستحقات تظهر حالة فارغة ولا يخمن التقرير نسبة. تغيير الأفق يعطّل التصدير حتى معاينة جديدة.</p>
             </div>
             <div id="monthlyClosePanel" class="report-panel app-card p-5 rounded-3xl border space-y-4 hidden">
                 <div class="report-card-head no-print">
@@ -1539,8 +1542,8 @@
                                     <select id="arrearsStatusFilter" data-on="change" data-action="renderArrearsReport" class="report-control app-input border">
                                         <option value="all">كل الحالات</option>
                                         <option value="one">شهر واحد</option>
-                                        <option value="two_three">2–3 أشهر</option>
-                                        <option value="four_plus">4 أشهر فأكثر</option>
+                                        <option value="two_three">٢–٣ أشهر</option>
+                                        <option value="four_plus">٤ أشهر فأكثر</option>
                                     </select>
                                 </label>
                                 <button type="button" class="report-filters-toggle no-print" data-report-filters-toggle aria-expanded="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i> <span>الفترة</span> <b class="report-filters-count" data-report-filters-count hidden></b> <i class="fa-solid fa-chevron-down report-filters-chevron" aria-hidden="true"></i></button>
@@ -1831,7 +1834,7 @@
                                         <label class="settings-field"><span>عدد الأدوار</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsFloorCount" min="1" max="100" step="1" inputmode="numeric" placeholder="11" class="app-input border rounded-xl px-3 py-2.5"><b>دور</b></span></label>
                                         <label class="settings-field"><span>عدد الشقق في كل دور</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsApartmentsPerFloor" min="1" max="100" step="1" inputmode="numeric" placeholder="2" class="app-input border rounded-xl px-3 py-2.5"><b>شقة</b></span></label>
                                     </div>
-                                    <p class="settings-help">مثال: 11 دورًا × شقتين = 22 شقة؛ الشقتان 1 و2 في الدور الأول، و3 و4 في الثاني، حتى 21 و22 في الدور الأخير.</p>
+                                    <p class="settings-help">مثال: ١١ دورًا × شقتين = ٢٢ شقة؛ الشقتان ١ و٢ في الدور الأول، و٣ و٤ في الثاني، حتى ٢١ و٢٢ في الدور الأخير.</p>
                                 </section>
 
                                 <section class="settings-subsection" aria-labelledby="settingsBuildingFinanceTitle">
@@ -1989,7 +1992,7 @@
                                         </div>
                                     </div>
                                     <div class="settings-fields-grid">
-                                        <label class="settings-field"><span>يوم استحقاق الاشتراك</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsSubscriptionDueDay" min="1" max="28" step="1" inputmode="numeric" placeholder="5" class="app-input border rounded-xl px-3 py-2.5"><b>من الشهر</b></span><small class="settings-field-hint">من 1 إلى 28 لضمان وجوده في كل الشهور.</small></label>
+                                        <label class="settings-field"><span>يوم استحقاق الاشتراك</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsSubscriptionDueDay" min="1" max="28" step="1" inputmode="numeric" placeholder="5" class="app-input border rounded-xl px-3 py-2.5"><b>من الشهر</b></span><small class="settings-field-hint">من ١ إلى ٢٨ لضمان وجوده في كل الشهور.</small></label>
                                         <label class="settings-field"><span>فترة السماح بعد الاستحقاق</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsSubscriptionGraceDays" min="0" max="31" step="1" inputmode="numeric" placeholder="3" class="app-input border rounded-xl px-3 py-2.5"><b>يوم</b></span><small class="settings-field-hint">صفر يعني اعتبار الشهر متأخرًا فور انتهاء يوم الاستحقاق.</small></label>
                                     </div>
                                 </section>
@@ -2119,11 +2122,11 @@
                             <span class="settings-backup-hero-icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
                             <div>
                                 <h5>نسخ احتياطي تلقائي يومي</h5>
-                                <p>موعد التشغيل اليومي 02:23 UTC (04:23 شتاءً و05:23 صيفًا بتوقيت القاهرة). يُفحص الأرشيف وتُحفظ آخر 30 نسخة.</p>
+                                <p>موعد التشغيل اليومي ٠٢:٢٣ UTC (٠٤:٢٣ شتاءً و٠٥:٢٣ صيفًا بتوقيت القاهرة). يُفحص الأرشيف وتُحفظ آخر ٣٠ نسخة.</p>
                             </div>
                             <div class="settings-backup-stats" aria-label="تفاصيل الجدولة">
                                 <div><span>التكرار</span><b>يوميًا</b></div>
-                                <div><span>المحفوظ</span><b>30 نسخة</b></div>
+                                <div><span>المحفوظ</span><b>٣٠ نسخة</b></div>
                                 <div><span>التحقق</span><b>بصمة الملف</b></div>
                             </div>
                         </div>
@@ -2174,7 +2177,7 @@
                                             <p>تظهر بعد تفاصيل الدفعة مباشرة. اتركها فارغة لاستخدام الصياغة الافتراضية.</p>
                                         </div>
                                     </div>
-                                    <label class="settings-field" for="settingsReceiptThankYou"><span>نص الرسالة</span><textarea id="settingsReceiptThankYou" rows="4" maxlength="180" class="app-input border rounded-xl px-3 py-2.5 resize-y" placeholder="شكراً لالتزامكم، ونسعد دائماً بخدمتكم."></textarea><span id="settingsReceiptCharacterCount" class="settings-character-count" aria-live="polite">0 / 180 حرف</span></label>
+                                    <label class="settings-field" for="settingsReceiptThankYou"><span>نص الرسالة</span><textarea id="settingsReceiptThankYou" rows="4" maxlength="180" class="app-input border rounded-xl px-3 py-2.5 resize-y" placeholder="شكراً لالتزامكم، ونسعد دائماً بخدمتكم."></textarea><span id="settingsReceiptCharacterCount" class="settings-character-count" aria-live="polite">٠ / ١٨٠ حرف</span></label>
                                     <div class="settings-editor-toolbar">
                                         <button type="button" data-on="click" data-action="resetReceiptTemplate" class="settings-mini-button"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> استعادة الافتراضي</button>
                                         <span class="settings-toolbar-hint"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> تُحفظ مع إعدادات العمارة</span>
@@ -2231,7 +2234,7 @@
                                         <span>تفعيل تنبيه تذكيرات المتأخرات</span>
                                         <input type="checkbox" id="settingsArrearsRemindersEnabled" checked>
                                     </label>
-                                    <label class="settings-field"><span>يوم التنبيه</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsArrearsReminderDay" min="1" max="28" step="1" inputmode="numeric" placeholder="5" class="app-input border rounded-xl px-3 py-2.5"><b>من الشهر</b></span><small class="settings-field-hint">من 1 إلى 28. التنبيه يوصل الساعة 9 صباحًا في اليوم ده، ومش قبل ما يعدّي ميعاد الاستحقاق وفترة السماح.</small></label>
+                                    <label class="settings-field"><span>يوم التنبيه</span><span class="settings-input-unit"><input type="text" data-number-field id="settingsArrearsReminderDay" min="1" max="28" step="1" inputmode="numeric" placeholder="5" class="app-input border rounded-xl px-3 py-2.5"><b>من الشهر</b></span><small class="settings-field-hint">من ١ إلى ٢٨. التنبيه يوصل الساعة ٩ صباحًا في اليوم ده، ومش قبل ما يعدّي ميعاد الاستحقاق وفترة السماح.</small></label>
                                     <p class="settings-help">التنبيه موجّه إليك بصفتك مديرًا فقط، ولا تُرسل أي رسالة إلى الملاك تلقائيًا. هذا الإعداد خاص بكل عمارة على حدة.</p>
                                 </section>
 
@@ -2243,7 +2246,7 @@
                                             <p>اضغط على أي متغير لإضافته إلى موضع المؤشر داخل الرسالة.</p>
                                         </div>
                                     </div>
-                                    <label class="settings-field" for="settingsReminderTemplate"><span>الرسالة</span><textarea id="settingsReminderTemplate" rows="6" maxlength="500" class="app-input border rounded-xl px-3 py-2.5 resize-y" placeholder="اكتب رسالة التذكير"></textarea><span id="settingsReminderCharacterCount" class="settings-character-count" aria-live="polite">0 / 500 حرف</span></label>
+                                    <label class="settings-field" for="settingsReminderTemplate"><span>الرسالة</span><textarea id="settingsReminderTemplate" rows="6" maxlength="500" class="app-input border rounded-xl px-3 py-2.5 resize-y" placeholder="اكتب رسالة التذكير"></textarea><span id="settingsReminderCharacterCount" class="settings-character-count" aria-live="polite">٠ / ٥٠٠ حرف</span></label>
                                     <div class="settings-variable-chips" dir="ltr" aria-label="المتغيرات المتاحة">
                                         <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{name}"]' title="اسم المالك">{name}</button>
                                         <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{building}"]' title="اسم العمارة">{building}</button>
@@ -2269,7 +2272,7 @@
                                         <li><code>{name}</code> اسم المالك</li>
                                         <li><code>{apartment}</code> رقم الشقة و<b>{building}</b> اسم العمارة</li>
                                         <li><code>{amount}</code> إجمالي المتأخرات و<b>{count}</b> عدد الشهور كرقم</li>
-                                        <li><code>{count_label}</code> العدد بصيغة الكلام (3 شهور، 22 شهر ودفعة جزئية)</li>
+                                        <li><code>{count_label}</code> العدد بصيغة الكلام (٣ شهور، ٢٢ شهر ودفعة جزئية)</li>
                                         <li><code>{month}</code> الشهر الحالي و<b>{months}</b> قائمة الشهور المتأخرة</li>
                                         <li><code>{duration}</code> مدة التأخر و<b>{days}</b> عدد أيامه</li>
                                     </ul>
@@ -2365,7 +2368,7 @@
             <div class="p-5 space-y-4">
                 <section class="rounded-2xl border border-emerald-500/30 p-4 space-y-2">
                     <div class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> حماية البيانات</div>
-                    <p class="text-xs text-slate-400 leading-6">موعد النسخ اليومي 02:23 UTC (04:23 شتاءً و05:23 صيفًا بتوقيت القاهرة)، مع فحص سلامة الملف وصلاحية الأرشيف، والاحتفاظ بآخر 30 نسخة.</p>
+                    <p class="text-xs text-slate-400 leading-6">موعد النسخ اليومي ٠٢:٢٣ UTC (٠٤:٢٣ شتاءً و٠٥:٢٣ صيفًا بتوقيت القاهرة)، مع فحص سلامة الملف وصلاحية الأرشيف، والاحتفاظ بآخر ٣٠ نسخة.</p>
                     <div id="backupLastStatus" class="text-xs text-slate-400">جارٍ تحميل سجل النسخ...</div>
                     <div id="backupStaleNotice" role="alert" class="hidden rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-300">هذه البيانات محفوظة محليًا من زيارة سابقة. لا يمكن إنشاء نسخة أو استعادة حتى يتم التحقق من الحالة من الخادم.</div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2786,7 +2789,7 @@
                         <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["arrears"]' class="min-h-9 rounded-full border border-amber-500/40 px-3 text-xs font-bold text-amber-300">المتأخرات</button>
                         <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["current"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-300">الشهر الحالي</button>
                         <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["two"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-300">شهرين</button>
-                        <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["three"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-300">3 أشهر</button>
+                        <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["three"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-300">٣ أشهر</button>
                         <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["clear"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-400">مسح</button>
                     </div>
                     <div id="incomeMonthsGrid" role="group" aria-label="شهور السداد" class="max-h-72 overflow-y-auto overflow-x-hidden space-y-1.5"></div>
@@ -3072,10 +3075,10 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-38bfdf2c32" defer></script>
-    <script src="js/state.js?v=1477e63c64" defer></script>
+    <script src="js/telemetry.js?v=manzil-b68432610f" defer></script>
+    <script src="js/state.js?v=e2c02c09f9" defer></script>
     <script src="js/access.js?v=fdb2a531d1" defer></script>
-    <script src="js/render.js?v=5e87a4a2fb" defer></script>
+    <script src="js/render.js?v=b61c067ecd" defer></script>
     <script src="js/crud.js?v=fefe5b1030" defer></script>
     <script src="js/notices.js?v=311d2f7450" defer></script>
     <script src="js/push.js?v=39a0e20ae4" defer></script>
@@ -3090,28 +3093,28 @@
     <script src="js/reports/shared/excel-exporter.js?v=68cce22e32" defer></script>
     <script src="js/reports/shared/performance.js?v=c569867b58" defer></script>
     <!-- Reports Main -->
-    <script src="js/reports.js?v=17e318328e" defer></script>
+    <script src="js/reports.js?v=f7b239ab2c" defer></script>
     <!-- Extended reports (cash flow and apartment performance) -->
-    <script src="js/reports/extended/reports-extended.js?v=bd9aba90ce" defer></script>
+    <script src="js/reports/extended/reports-extended.js?v=201adb214c" defer></script>
     <!-- Insight reports (payer behavior, expense variance, payment methods) -->
-    <script src="js/reports/extended/reports-insights.js?v=c8b90c3cf0" defer></script>
+    <script src="js/reports/extended/reports-insights.js?v=d835770bcc" defer></script>
     <!-- Collection curve report -->
     <script src="js/reports/extended/reports-collection-curve.js?v=fc43824fb7" defer></script>
     <!-- Annual summary report -->
-    <script src="js/reports/extended/reports-annual-summary.js?v=541402141b" defer></script>
+    <script src="js/reports/extended/reports-annual-summary.js?v=f291b126f3" defer></script>
     <!-- Owner statements report -->
     <script src="js/reports/extended/reports-owner-statements.js?v=a6ed41862b" defer></script>
     <script src="js/reports/extended/reports-cashbox-forecast.js?v=3a106bfa32" defer></script>
-    <script src="js/settings.js?v=ab9adfb6ba" defer></script>
+    <script src="js/settings.js?v=db286ea261" defer></script>
     <script src="vendor/supabase.js?v=8816af04d9" defer></script>
     <script src="js/supabase.js?v=d96615e1d8" defer></script>
     <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
     <script src="js/manager-signup.js?v=7362516e3b" defer></script>
-    <script src="js/cashbox.js?v=4e4ceaedc1" defer></script>
+    <script src="js/cashbox.js?v=43895e564f" defer></script>
     <script src="js/monthly-close.js?v=286df646fb" defer></script>
     <script src="js/owner-reports.js?v=d9a4699996" defer></script>
     <script src="js/backup.js?v=01e7add142" defer></script>
-    <script src="js/assistant.js?v=9968bd976b" defer></script>
+    <script src="js/assistant.js?v=33668ede35" defer></script>
     <script src="js/assistant-voice.js?v=5700c22048" defer></script>
     <script src="js/assistant-fab.js?v=852fdb5657" defer></script>
     <script src="js/assistant-groq.js?v=1e2f9be9dc" defer></script>
@@ -3119,6 +3122,6 @@
                 <span id="releaseUpdateBarText" class="text-sm leading-snug">فيه نسخة جديدة من التطبيق</span>
                 <button type="button" id="releaseUpdateButton" class="rounded-xl bg-white/15 px-3 py-1.5 text-sm font-bold">تحديث</button>
             </div>
-                <script src="js/app.js?v=d5ae3a4e94" defer></script>
+                <script src="js/app.js?v=b2dadaf698" defer></script>
 </body>
 </html>

@@ -1139,7 +1139,7 @@ function populateExtendedReportFilters(months, current = getCurrentMonth()) {
             .slice()
             .sort((a, b) => String(a.apartmentNumber || '').localeCompare(String(b.apartmentNumber || ''), 'ar', { numeric: true }))
             .map(resident => '<option value="' + esc(resident.id) + '">' +
-                esc(typeof formatApartmentLabel === 'function' ? formatApartmentLabel(resident.apartmentNumber) : 'شقة ' + String(resident.apartmentNumber || '')) +
+                esc(typeof formatApartmentLabelArabic === 'function' ? formatApartmentLabelArabic(resident.apartmentNumber) : 'شقة ' + String(resident.apartmentNumber || '')) +
                 ' · ' + esc(resident.name || '') + '</option>').join('');
         residentSelect.innerHTML = '<option value="">كل الشقق</option>' + residents;
         residentSelect.value = (Array.isArray(state.residents) ? state.residents : []).some(resident => resident.id === selected) ? selected : '';
