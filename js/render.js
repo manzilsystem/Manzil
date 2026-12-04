@@ -984,7 +984,7 @@ function renderResidentsGrid(options) {
             { key: 'paid', label: 'مسدد', count: countOf(['paid']) },
             { key: 'nodue', label: 'لا مستحق', count: countOf(['nodue']) },
             { key: 'suspended', label: 'معلّقة', count: countOf(['suspended']) }
-        ].filter(chip => chip.key === 'all' || chip.count > 0);
+        ];
         chipsBox.innerHTML = chips.map(chip => `<button type="button" class="residents-chip${statusFilter === chip.key ? ' is-active' : ''}" data-on="click" data-action="setResidentStatusFilter" data-args='${esc(JSON.stringify([chip.key]))}' aria-pressed="${statusFilter === chip.key ? 'true' : 'false'}"><span>${esc(chip.label)}</span><b aria-hidden="true">(${fmtNum(chip.count)})</b></button>`).join('');
     }
 

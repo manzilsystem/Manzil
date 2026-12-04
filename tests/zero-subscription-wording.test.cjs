@@ -12,7 +12,6 @@ test('reporting a payment is the main action only when money is actually due', (
     assert.match(access, /class="ow-btn \$\{remainingThisMonth > 0 \|\| previousArrears > 0 \? 'ow-btn-main' : 'ow-btn-quiet'\}"/);
 });
 
-test('status chips count in brackets and zero-count chips stay out of the row', () => {
+test('status chips count in brackets', () => {
     assert.match(render, /<span>\$\{esc\(chip\.label\)\}<\/span><b aria-hidden="true">\(\$\{fmtNum\(chip\.count\)\}\)<\/b><\/button>/);
-    assert.match(render, /\]\.filter\(chip => chip\.key === 'all' \|\| chip\.count > 0\)/);
 });

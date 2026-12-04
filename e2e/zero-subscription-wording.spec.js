@@ -1,7 +1,8 @@
 const { test, expect } = require('@playwright/test');
 const { loadShell } = require('./helpers');
 
-const SHOT_DIR = process.env.ZERO_SUB_SHOTS || '/downloads/b4-zero-sub';
+const SHOT_DIR = process.env.ZERO_SUB_SHOTS || 'test-results/zero-subscription';
+require('node:fs').mkdirSync(SHOT_DIR, { recursive: true });
 
 test.use({ viewport: { width: 360, height: 900 }, deviceScaleFactor: 2 });
 
@@ -47,11 +48,10 @@ test('an apartment with no subscription says so in MSA and keeps the report butt
     await page.locator('.ow-cta').screenshot({ path: `${SHOT_DIR}/owner-cta-360.png` });
 });
 
-test('the status chips show counts in brackets and hide the zero ones', async ({ page }) => {
+test('the status chips show their counts in brackets', async ({ page }) => {
     await seed(page, 'manager');
     await page.evaluate(() => switchTab('residents'));
     const texts = await page.locator('#residentStatusChips button').allTextContents();
-    expect(texts.some(text => text.includes('معلّقة'))).toBe(false);
     expect(texts.every(text => text.includes('('))).toBe(true);
     await page.locator('#residentStatusChips').screenshot({ path: `${SHOT_DIR}/chips-360.png` });
 });
