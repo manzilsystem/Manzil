@@ -73,6 +73,10 @@ type StubOptions = {
   upsertMembershipStatus?: number
   residentUpdateStatus?: number
   auditStatus?: number
+  previousOwnerOtherApartments?: { id: string } | null
+  targetMemberships?: { building_id: string; role: string }[] | null
+  pushDeleteStatus?: number
+  previousMembershipDeleteStatus?: number
 }
 
 type StubLog = { paths: string[]; deletedUsers: string[] }
@@ -117,6 +121,12 @@ async function withSupabaseStub(
       if (url.pathname === '/rest/v1/rpc/owner_pin_credential_get') return Response.json(null)
       if (url.pathname === '/rest/v1/building_members') {
         const search = url.search
+        if (request.method === 'DELETE') {
+          if (search.includes('role=eq.owner') && (options.previousMembershipDeleteStatus ?? 204) >= 400) {
+            return Response.json({ message: 'stub delete failure' }, { status: options.previousMembershipDeleteStatus })
+          }
+          return new Response(null, { status: 204 })
+        }
         if (request.method === 'GET') {
           if (search.includes('role=eq.manager')) {
             if (options.managerMembershipStatus) {
@@ -126,6 +136,9 @@ async function withSupabaseStub(
           }
           if (search.includes('role=neq.owner')) {
             return Response.json(options.conflictingMembership ? [options.conflictingMembership] : [])
+          }
+          if (decodeURIComponent(search).includes('select=building_id,role')) {
+            return Response.json(options.targetMemberships ?? [])
           }
           if (search.includes('building_id=eq.')) {
             return Response.json(options.previousMembership ? [options.previousMembership] : [])
@@ -142,6 +155,9 @@ async function withSupabaseStub(
           if (options.residentStatus) {
             return Response.json({ message: 'stub failure' }, { status: options.residentStatus })
           }
+          if (url.search.includes('id=neq.')) {
+            return Response.json(options.previousOwnerOtherApartments ? [options.previousOwnerOtherApartments] : [])
+          }
           if (url.search.includes('user_id=eq.')) {
             return Response.json(options.linkedResident ? [options.linkedResident] : [])
           }
@@ -152,6 +168,18 @@ async function withSupabaseStub(
           return Response.json({ message: 'stub update failure' }, { status: options.residentUpdateStatus })
         }
         return Response.json([{ id: residentId }])
+      }
+      if (url.pathname === '/rest/v1/push_subscriptions') {
+        if (request.method === 'DELETE') {
+          if ((options.pushDeleteStatus ?? 204) >= 400) {
+            return Response.json({ message: 'stub push delete failure' }, { status: options.pushDeleteStatus })
+          }
+          return new Response(null, { status: 204 })
+        }
+        return new Response(null, { status: 204 })
+      }
+      if (url.pathname === '/rest/v1/profiles' && request.method === 'DELETE') {
+        return new Response(null, { status: 204 })
       }
       if (url.pathname === '/rest/v1/profiles') {
         if (request.method === 'GET') {
@@ -450,6 +478,132 @@ Deno.test('audit failure rolls back all writes', async () => {
       assertEquals(response.status, 500)
       assertEquals(await response.json(), { error: 'audit_log_save_failed' })
       assertEquals(log.deletedUsers, [ownerId])
+    },
+  )
+})
+
+const previousOwnerId = '66666666-6666-4666-8666-666666666666'
+const releaseTargetId = '77777777-7777-4777-8777-777777777777'
+
+Deno.test('change_owner detaches the previous owner and creates a fresh account', async () => {
+  await withSupabaseStub(
+    {
+      ...manager,
+      resident: { ...resident, user_id: previousOwnerId },
+      profileSnapshot: { id: ownerId },
+    },
+    async (log) => {
+      const response = await handleRequest(request({ resident_id: residentId, action: 'change_owner' }))
+      const body = await response.json()
+
+      assertEquals(response.status, 200)
+      assertEquals(body.previous_owner_detached, true)
+      assertEquals(log.paths.filter(path => path === 'POST /auth/v1/admin/users').length, 1)
+      assertEquals(log.paths.includes('DELETE /rest/v1/push_subscriptions'), true)
+      assertEquals(log.paths.includes('DELETE /rest/v1/building_members'), true)
+    },
+  )
+})
+
+Deno.test('change_owner keeps the previous account when it still owns another apartment', async () => {
+  await withSupabaseStub(
+    {
+      ...manager,
+      resident: { ...resident, user_id: previousOwnerId },
+      profileSnapshot: { id: ownerId },
+      previousOwnerOtherApartments: { id: '88888888-8888-4888-8888-888888888888' },
+    },
+    async (log) => {
+      const response = await handleRequest(request({ resident_id: residentId, action: 'change_owner' }))
+      const body = await response.json()
+
+      assertEquals(response.status, 200)
+      assertEquals(body.previous_owner_detached, false)
+      assertEquals(log.paths.includes('DELETE /rest/v1/push_subscriptions'), false)
+      assertEquals(log.paths.includes('DELETE /rest/v1/building_members'), false)
+    },
+  )
+})
+
+Deno.test('change_owner rolls back when the previous owner cannot be detached', async () => {
+  await withSupabaseStub(
+    {
+      ...manager,
+      resident: { ...resident, user_id: previousOwnerId },
+      profileSnapshot: { id: ownerId },
+      pushDeleteStatus: 500,
+    },
+    async (log) => {
+      const response = await handleRequest(request({ resident_id: residentId, action: 'change_owner' }))
+
+      assertEquals(response.status, 500)
+      assertEquals(await response.json(), { error: 'previous_owner_release_failed' })
+      assertEquals(log.deletedUsers, [ownerId])
+      assertEquals(log.paths.includes('POST /rest/v1/building_members'), true)
+    },
+  )
+})
+
+Deno.test('release_owner_account deletes an owner account with no apartment', async () => {
+  await withSupabaseStub(
+    {
+      ...manager,
+      linkedResident: null,
+      targetMemberships: [{ building_id: buildingId, role: 'owner' }],
+    },
+    async (log) => {
+      const response = await handleRequest(request({ action: 'release_owner_account', user_id: releaseTargetId }))
+
+      assertEquals(response.status, 200)
+      assertEquals(await response.json(), { ok: true, released: true })
+      assertEquals(log.deletedUsers, [releaseTargetId])
+      assertEquals(log.paths.includes('DELETE /rest/v1/push_subscriptions'), true)
+      assertEquals(log.paths.includes('DELETE /rest/v1/profiles'), true)
+      assertEquals(log.paths.includes('DELETE /rest/v1/building_members'), true)
+    },
+  )
+})
+
+Deno.test('release_owner_account refuses an account that still owns an apartment', async () => {
+  await withSupabaseStub(
+    { ...manager, linkedResident: { id: residentId } },
+    async (log) => {
+      const response = await handleRequest(request({ action: 'release_owner_account', user_id: releaseTargetId }))
+
+      assertEquals(response.status, 409)
+      assertEquals(await response.json(), { error: 'account_still_linked' })
+      assertEquals(log.deletedUsers, [])
+      assertEquals(log.paths.includes('DELETE /rest/v1/push_subscriptions'), false)
+    },
+  )
+})
+
+Deno.test('release_owner_account refuses an account with another building role', async () => {
+  await withSupabaseStub(
+    {
+      ...manager,
+      linkedResident: null,
+      targetMemberships: [{ building_id: '99999999-9999-4999-8999-999999999999', role: 'manager' }],
+    },
+    async (log) => {
+      const response = await handleRequest(request({ action: 'release_owner_account', user_id: releaseTargetId }))
+
+      assertEquals(response.status, 409)
+      assertEquals(await response.json(), { error: 'account_still_linked' })
+      assertEquals(log.deletedUsers, [])
+    },
+  )
+})
+
+Deno.test('release_owner_account refuses a non owner-login account', async () => {
+  await withSupabaseStub(
+    { ...manager, ownerEmail: 'manager@example.com' },
+    async (log) => {
+      const response = await handleRequest(request({ action: 'release_owner_account', user_id: releaseTargetId }))
+
+      assertEquals(response.status, 409)
+      assertEquals(await response.json(), { error: 'account_not_owner_login' })
+      assertEquals(log.deletedUsers, [])
     },
   )
 })
