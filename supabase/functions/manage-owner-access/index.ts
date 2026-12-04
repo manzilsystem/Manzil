@@ -200,6 +200,27 @@ export async function handleRequest(request: Request): Promise<Response> {
     return json(409, { error: 'account_has_conflicting_role' })
   }
 
+  // Audit F1: an account this function may reset must be an owner-login
+  // account and nothing else. A manager who managed to link another
+  // person's account to a resident must not gain control of it here.
+  if (!createdNewUser && ownerUserId) {
+    const { data: authUser, error: authUserError } = await admin.auth.admin.getUserById(ownerUserId)
+    if (authUserError || !authUser?.user) return json(500, { error: 'account_lookup_failed' })
+    if (!authUser.user.email?.endsWith('@phone-login.manzil.invalid')) {
+      return json(409, { error: 'account_not_owner_login' })
+    }
+    const { data: otherRoles, error: otherRolesError } = await admin
+      .from('building_members')
+      .select('building_id')
+      .eq('user_id', ownerUserId)
+      .neq('role', 'owner')
+      .limit(1)
+    if (otherRolesError) return json(500, { error: 'membership_lookup_failed' })
+    if (otherRoles && otherRoles.length > 0) {
+      return json(409, { error: 'account_has_conflicting_role' })
+    }
+  }
+
   const { data: profileSnapshot, error: profileSnapshotError } = await admin
     .from('profiles')
     .select('*')
