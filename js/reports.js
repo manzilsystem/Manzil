@@ -1087,6 +1087,12 @@ function renderSheetTable(headers, rows, options = {}) {
         '</tr></thead><tbody>' + body + '</tbody>' + footHtml + '</table></div>';
 }
 
+// A document says when it was printed, not when the cached model behind it was built: the report model
+// lives in a cache whose validator always says fresh, so its timestamp can be hours old on a printed sheet.
+function reportPrintedAtLabel() {
+    return formatDate(new Date().toISOString());
+}
+
 function renderSheetBlock(title, headers, rows, options = {}) {
     const label = esc(title);
     const collapsed = Boolean(options.collapsed);
@@ -2627,7 +2633,7 @@ function renderPeriodReportHtml(report) {
                     (report.purposeFilter ? ' • الغرض: ' + esc(report.purposeLabel) : '') +
                     (report.cashAccountFilter ? ' • الصندوق: ' + esc(report.cashAccountLabel) : '') +
                     (report.residentFilter ? ' • الشقة: ' + esc(report.residentLabel) : ''),
-                'تم الإنشاء ' + esc(formatDate(report.generatedAt)),
+                'تم الإنشاء ' + esc(reportPrintedAtLabel()),
                 report.dataSource === 'database' ? 'مصدر الحساب: قاعدة البيانات بعد التحقق من صلاحية مدير المبنى' : ''
             ])}
             ${statsHtml}
@@ -3153,7 +3159,7 @@ function renderExpensesReportHtml(report) {
                 'تقرير المصروفات ' + esc(displayMonth(report.rangeLabel)) +
                     (report.cashAccountFilter ? ' • الصندوق: ' + esc(report.cashAccountLabel) : '') +
                     (report.categoryFilter ? ' • التصنيف: ' + esc(report.categoryLabel) : ''),
-                'تم الإنشاء ' + esc(formatDate(report.generatedAt))
+                'تم الإنشاء ' + esc(reportPrintedAtLabel())
             ])}
             ${renderReportStatTiles([
                 { label: 'إجمالي المصروف', cents: totals.expenseCents, tone: 'rose' },
@@ -3540,7 +3546,7 @@ function renderAdjustmentsReportHtml(report) {
                 'تقرير الإعفاءات والتخفيضات ' + esc(displayMonth(report.rangeLabel)) +
                     (report.residentFilter ? ' • الشقة: ' + esc(report.residentLabel) : '') +
                     (report.kindFilter ? ' • النوع: ' + esc(report.kindLabel) : ''),
-                'تم الإنشاء ' + esc(formatDate(report.generatedAt))
+                'تم الإنشاء ' + esc(reportPrintedAtLabel())
             ])}
             ${renderReportStatTiles([
                 { label: 'إجمالي الإعفاءات والتخفيضات', cents: totals.amountCents, tone: 'amber' },
@@ -4324,7 +4330,7 @@ function renderResidentStatementHtml(statement) {
                     (resident.floor ? ' · الدور ' + esc(resident.floor) : ''),
                 'الفترة: ' + esc(displayMonth(statement.rangeLabel)) +
                     (statement.purposeFilter ? ' · الغرض: ' + esc(statement.purposeLabel) : ''),
-                'تم الإنشاء ' + esc(formatDate(statement.generatedAt))
+                'تم الإنشاء ' + esc(reportPrintedAtLabel())
             ])}
             ${statsHtml}
             ${monthsBlock}
