@@ -74,10 +74,8 @@ function setAuthModal(visible, message = '') {
     const modal = document.getElementById('pinLockModal');
     if (!modal) return;
     document.body.classList.toggle('session-locked', visible);
-    document.body.classList.toggle('modal-open', visible);
+    // setModalVisibility derives modal-open (syncScrollLocks in app.js owns it) from the open dialogs.
     setModalVisibility(modal, visible);
-    // setModalVisibility derives modal-open from the open dialogs; the lock screen owns it while locked.
-    document.body.classList.toggle('modal-open', visible);
     const error = document.getElementById('pinErrorMsg');
     if (error) {
         error.textContent = message;
@@ -1458,7 +1456,6 @@ function showPasswordRecoveryModal() {
     setAuthModal(false);
     document.body.classList.add('session-locked');
     setModalVisibility(modal, true);
-    document.body.classList.add('modal-open');
     setTimeout(() => document.getElementById('recoveryNewPassword')?.focus(), 100);
 }
 
@@ -1466,7 +1463,6 @@ function hidePasswordRecoveryModal() {
     const modal = document.getElementById('passwordRecoveryModal');
     if (!modal) return;
     setModalVisibility(modal, false);
-    document.body.classList.remove('modal-open');
 }
 
 async function cancelPasswordRecovery() {
