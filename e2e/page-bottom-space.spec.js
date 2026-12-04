@@ -21,18 +21,20 @@ for (const theme of ['dark', 'light']) {
                     document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
                     document.getElementById('pinLockModal')?.classList.add('hidden');
                     switchTab(tab);
-                    // Reports render asynchronously: wait for the page height to settle instead of
-                    // trusting one fixed delay, which measured mid-render and blamed the layout.
-                    let lastHeight = -1;
-                    for (let i = 0; i < 40; i++) {
+                    // The page renders in stages (reports especially), so keep pinning it to the bottom
+                    // until the height holds still for several samples. A single fixed delay measured
+                    // mid-render and blamed the layout for a footer that had not been laid out yet.
+                    let stable = 0;
+                    let previous = -1;
+                    for (let i = 0; i < 80; i++) {
+                        window.scrollTo({ top: 99999, behavior: 'instant' });
                         await new Promise(resolve => requestAnimationFrame(resolve));
                         const height = document.documentElement.scrollHeight;
-                        if (height === lastHeight) break;
-                        lastHeight = height;
+                        stable = height === previous ? stable + 1 : 0;
+                        previous = height;
+                        if (stable >= 5) break;
                         await new Promise(resolve => setTimeout(resolve, 50));
                     }
-                    window.scrollTo({ top: 99999, behavior: 'instant' });
-                    await new Promise(resolve => setTimeout(resolve, 150));
                     const de = document.documentElement;
                     const nav = document.querySelector('nav[aria-label="التنقل الرئيسي"]');
                     const bar = nav && getComputedStyle(nav).position === 'fixed' && nav.getBoundingClientRect().top > 0 ? nav.getBoundingClientRect() : null;
