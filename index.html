@@ -18,7 +18,7 @@
     <link rel="icon" href="favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=e5158aac56">
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=08f7588d14">
-    <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png?v=6f81b225e9">
+    <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png?v=03dba442ff">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=c705893f36">
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
@@ -28,7 +28,7 @@
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
     <div id="appSplash" aria-hidden="true">
-        <img class="app-splash-logo" src="icons/icon-512.png?v=6f81b225e9" alt="" width="144" height="144" decoding="async" fetchpriority="high">
+        <img class="app-splash-logo" src="icons/icon-288.png?v=3d0503dfdf" alt="" width="144" height="144" decoding="async" fetchpriority="high">
         <p class="app-splash-name">Manzil</p>
         <div class="app-splash-bar"><span></span></div>
     </div>
@@ -3067,20 +3067,19 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-b560617f4f" defer></script>
+    <script src="js/telemetry.js?v=manzil-ca35a9639a" defer></script>
     <script src="js/state.js?v=1477e63c64" defer></script>
     <script src="js/access.js?v=4b616964f0" defer></script>
     <script src="js/render.js?v=6d54574b92" defer></script>
     <script src="js/crud.js?v=3bc740a646" defer></script>
     <script src="js/notices.js?v=9d6cbef827" defer></script>
     <script src="js/push.js?v=39a0e20ae4" defer></script>
-    <!-- Chart.js for report visualizations (bundled locally) -->
-    <script src="vendor/chart.umd.js?v=c6d8bdd707" defer></script>
+    <!-- Chart.js (vendor/chart.umd.js) is fetched by ensureChartJs() the first time a report chart draws -->
     <!-- SheetJS (vendor/xlsx.full.min.js) is loaded on demand by excel-exporter.js when Excel export is requested -->
     <!-- Reports Core Modules -->
     <script src="js/reports/core/types.js?v=672d5e58f5" defer></script>
     <script src="js/reports/core/filters.js?v=d291ee16a5" defer></script>
-    <script src="js/reports/shared/charts.js?v=474cb03158" defer></script>
+    <script src="js/reports/shared/charts.js?v=a30d3b047b" defer></script>
     <script src="js/reports/shared/templates.js?v=304e1ed79c" defer></script>
     <script src="js/reports/shared/comparison.js?v=257ed588a2" defer></script>
     <script src="js/reports/shared/excel-exporter.js?v=68cce22e32" defer></script>
