@@ -143,7 +143,8 @@ function renderSignupRequests(rows) {
 async function openSignupRequests() {
     if (typeof requireManager === 'function' && !requireManager()) return;
     openModal('signupRequestsModal');
-    await Promise.all([loadBuildingManagers(), loadSignupRequests()]);
+    // أي فشل في تحميل أحد القسمين ما يسيبش الشاشة عالقة على «جاري التحميل...».
+    await Promise.allSettled([loadBuildingManagers(), loadSignupRequests()]);
 }
 
 // ---- مديرو العمارة: مدير أساسي (محمي) ومدير مساعد (ممكن يتشال) ----
@@ -192,10 +193,16 @@ async function loadBuildingManagers() {
     const list = document.getElementById('buildingManagersList');
     if (!list) return;
     list.innerHTML = '<p class="text-xs text-slate-500 text-center py-2">جاري التحميل...</p>';
-    const { data, error } = await supabaseClient.rpc('list_building_managers', { p_building_id: activeBuildingId });
-    if (error) { list.innerHTML = '<p class="text-xs text-rose-400 text-center py-2">تعذر تحميل المديرين.</p>'; return; }
-    buildingManagersCache = Array.isArray(data) ? data : [];
-    renderBuildingManagers(buildingManagersCache);
+    const failure = '<p class="text-xs text-rose-400 text-center py-2">تعذر تحميل المديرين.</p>';
+    if (!activeBuildingId) { list.innerHTML = failure; return; }
+    try {
+        const { data, error } = await supabaseClient.rpc('list_building_managers', { p_building_id: activeBuildingId });
+        if (error) { list.innerHTML = failure; return; }
+        buildingManagersCache = Array.isArray(data) ? data : [];
+        renderBuildingManagers(buildingManagersCache);
+    } catch (error) {
+        list.innerHTML = failure;
+    }
 }
 let buildingManagersCache = [];
 
@@ -230,9 +237,14 @@ async function removeBuildingManager(userId) {
 async function loadSignupRequests() {
     const list = document.getElementById('signupRequestsList');
     if (list) list.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">جاري التحميل...</p>';
-    const { data, error } = await supabaseClient.rpc('pending_manager_activations');
-    if (error) { if (list) list.innerHTML = '<p class="text-xs text-rose-400 text-center py-4">تعذر تحميل الطلبات.</p>'; return; }
-    renderSignupRequests(Array.isArray(data) ? data : []);
+    const failure = '<p class="text-xs text-rose-400 text-center py-4">تعذر تحميل الطلبات.</p>';
+    try {
+        const { data, error } = await supabaseClient.rpc('pending_manager_activations');
+        if (error) { if (list) list.innerHTML = failure; return; }
+        renderSignupRequests(Array.isArray(data) ? data : []);
+    } catch (error) {
+        if (list) list.innerHTML = failure;
+    }
 }
 
 async function decideSignupRequest(requestId, action) {
