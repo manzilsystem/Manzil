@@ -13,7 +13,7 @@ function monthLabel(date) {
     return `${monthsNames[date.getMonth()]} ${date.getFullYear()}`;
 }
 
-function makeDashboard(period, extraIncome = []) {
+function makeDashboard(period, extraIncome = [], balances = { main: 400, development: 32000, emergency: 0 }) {
     const elements = new Map();
     const getElement = id => {
         if (!elements.has(id)) elements.set(id, {
@@ -43,6 +43,7 @@ function makeDashboard(period, extraIncome = []) {
             { month: older, amount: 500, category: 'ترميم' },
         ],
         residents: [], defaultSubscription: 0, startingBalance: 100,
+        cashAccountBalances: balances,
     };
     const app = vm.runInNewContext(
         `${renderSource}\nrenderCashFlowChart = period => { document.getElementById('cashFlowPeriodLabel').textContent = period; }; renderUnpaidResidents = () => {}; renderRecent = () => {};\n({ renderDashboard, getDashboardPeriodLabel })`,
@@ -73,17 +74,37 @@ test('dashboard exposes a unified period filter and states the range of affected
     assert.match(html, /id="expenseBreakdownPeriodLabel"/);
 });
 
-test('period filter scopes the chart and category breakdown while income, expenses and cash balance stay lifetime', () => {
+test('period filter scopes the chart and category breakdown while income, expenses and the main cash balance stay unscoped', () => {
     const { app, elements } = makeDashboard('current');
     app.renderDashboard();
     assert.equal(elements.get('totalIncomeDisplay').textContent, '1045 ج.م');
     assert.equal(elements.get('totalExpenseDisplay').textContent, '512 ج.م');
     assert.equal(elements.get('incomePeriodLabel').textContent, 'إجمالي التحصيلات المسجلة منذ بدء التسجيل');
     assert.equal(elements.get('expensePeriodLabel').textContent, 'إجمالي المصروفات المسجلة منذ بدء التسجيل');
-    assert.equal(elements.get('netBalanceDisplay').textContent, '633 ج.م');
+    assert.equal(elements.get('netBalanceDisplay').textContent, '400 ج.م');
     assert.equal(elements.get('cashFlowPeriodLabel').textContent, 'current');
     assert.match(elements.get('expenseCategoriesBreakdown').innerHTML, /صيانة/);
     assert.doesNotMatch(elements.get('expenseCategoriesBreakdown').innerHTML, /نظافة|ترميم/);
+});
+
+test('the cash balance card shows the main cashbox only, with other funds on a secondary line', () => {
+    const { app, elements } = makeDashboard('all');
+    app.renderDashboard();
+    // 400 من الخزنة الرئيسية، و٣٢٬٠٠٠ صندوق التطوير ما يظهرش كرصيد متاح للصرف.
+    assert.equal(elements.get('netBalanceDisplay').textContent, '400 ج.م');
+    const otherFunds = elements.get('otherFundsLabel');
+    assert.match(otherFunds.textContent, /صناديق أخرى/);
+    assert.match(otherFunds.textContent, /التطوير: 32000 ج\.م/);
+    assert.doesNotMatch(otherFunds.textContent, /الطوارئ/);
+    assert.equal(otherFunds.classList.hidden, false);
+});
+
+test('the cash balance card hides the other-funds line when no other fund holds money', () => {
+    const { app, elements } = makeDashboard('all', [], { main: 400, development: 0, emergency: 0 });
+    app.renderDashboard();
+    assert.equal(elements.get('netBalanceDisplay').textContent, '400 ج.م');
+    assert.equal(elements.get('otherFundsLabel').textContent, '');
+    assert.equal(elements.get('otherFundsLabel').classList.hidden, true);
 });
 
 test('all-records filter preserves lifetime totals', () => {
@@ -91,15 +112,15 @@ test('all-records filter preserves lifetime totals', () => {
     app.renderDashboard();
     assert.equal(elements.get('totalIncomeDisplay').textContent, '1045 ج.م');
     assert.equal(elements.get('totalExpenseDisplay').textContent, '512 ج.م');
-    assert.equal(elements.get('netBalanceDisplay').textContent, '633 ج.م');
+    assert.equal(elements.get('netBalanceDisplay').textContent, '400 ج.م');
 });
 
-test('last-six-month filter scopes the breakdown while income, expenses and cash balance stay lifetime', () => {
+test('last-six-month filter scopes the breakdown while income, expenses and the main cash balance stay unscoped', () => {
     const { app, elements, current } = makeDashboard('last6');
     app.renderDashboard();
     assert.equal(elements.get('totalIncomeDisplay').textContent, '1045 ج.م');
     assert.equal(elements.get('totalExpenseDisplay').textContent, '512 ج.م');
-    assert.equal(elements.get('netBalanceDisplay').textContent, '633 ج.م');
+    assert.equal(elements.get('netBalanceDisplay').textContent, '400 ج.م');
     assert.equal(elements.get('cashFlowPeriodLabel').textContent, 'last6');
     assert.equal(app.getDashboardPeriodLabel('last6').split(' – ').at(-1), current);
     assert.match(elements.get('expenseBreakdownPeriodLabel').textContent, / – /);

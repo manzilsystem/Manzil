@@ -30,7 +30,7 @@ test('the dashboard cards and the apartment sheet wrap only the zero', () => {
     assert.match(render, /if \(text === '٠'\) el\.innerHTML = /);
     assert.match(render, /setFigure\(document\.getElementById\('totalIncomeDisplay'\), lifetimeIncome\)/);
     assert.match(render, /setFigure\(document\.getElementById\('totalExpenseDisplay'\), lifetimeExpense\)/);
-    assert.match(render, /setFigure\(netEl, net\)/);
+    assert.match(render, /setFigure\(netEl, mainBalance\)/);
     assert.match(render, /setFigure\(paidEl, currentMonthPaid\)/);
     assert.match(render, /\$\{fmtNum\(arrearsTotal\) === '٠' \? '<span class="fig-zero">٠<\/span>' : fmtNum\(arrearsTotal\)\}/);
     assert.match(render, /\$\{fmtNum\(debt\.totalDebt\) === '٠' \? '<span class="fig-zero">٠<\/span>' : fmtNum\(debt\.totalDebt\)\}/);
