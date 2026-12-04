@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=276b504ffe">
-    <link rel="stylesheet" href="css/style.css?v=44964c7998">
+    <link rel="stylesheet" href="css/style.css?v=b5c1388756">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked" data-theme="dark">
 
@@ -80,7 +80,10 @@
                     </div>
                     <div class="auth-field">
                         <label id="authPasswordLabel" for="authPassword">كلمة مرور المدير</label>
-                        <input type="password" id="authPassword" autocomplete="current-password" required placeholder="أدخل كلمة مرور المدير" aria-label="كلمة مرور المدير" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
+                        <div class="auth-password-wrap">
+                            <input type="password" id="authPassword" autocomplete="current-password" required placeholder="أدخل كلمة مرور المدير" aria-label="كلمة مرور المدير" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
+                            <button type="button" id="authPasswordToggle" data-on="click" data-action="toggleAuthPasswordVisibility" aria-label="إظهار كلمة المرور" aria-pressed="false" class="auth-password-toggle"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+                        </div>
                     </div>
                     <button type="submit" class="auth-submit">تسجيل الدخول</button>
                 </form>
@@ -3068,7 +3071,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-507fe96da1" defer></script>
+    <script src="js/telemetry.js?v=manzil-033ee00407" defer></script>
     <script src="js/state.js?v=1477e63c64" defer></script>
     <script src="js/access.js?v=4b616964f0" defer></script>
     <script src="js/render.js?v=6ab618d11a" defer></script>
@@ -3100,7 +3103,7 @@
     <script src="js/reports/extended/reports-cashbox-forecast.js?v=3a106bfa32" defer></script>
     <script src="js/settings.js?v=193964501f" defer></script>
     <script src="vendor/supabase.js?v=8816af04d9" defer></script>
-    <script src="js/supabase.js?v=f78e57fd62" defer></script>
+    <script src="js/supabase.js?v=d96615e1d8" defer></script>
     <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
     <script src="js/manager-signup.js?v=7362516e3b" defer></script>
     <script src="js/cashbox.js?v=4e4ceaedc1" defer></script>
@@ -3115,6 +3118,6 @@
                 <span id="releaseUpdateBarText" class="text-sm leading-snug">فيه نسخة جديدة من التطبيق</span>
                 <button type="button" id="releaseUpdateButton" class="rounded-xl bg-white/15 px-3 py-1.5 text-sm font-bold">تحديث</button>
             </div>
-                <script src="js/app.js?v=08d1c3392e" defer></script>
+                <script src="js/app.js?v=4a8de67fbd" defer></script>
 </body>
 </html>
