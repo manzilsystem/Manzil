@@ -39,6 +39,39 @@ function groupOwnerPaymentsIntoReceipts(residentId) {
         });
 
     return Array.from(groups.values()).map(receipt => {
+        /* F9: الإيصال اللي اتطبع له رقم، السيرفر بيحفظ نسخة من بياناته لحظة الإصدار.
+           بنعرض النسخة المحفوظة لو موجودة، فلو الساكن غيّر اسمه أو اتحذفت دفعة بعد كده
+           الإيصال القديم مايتغيّرش. الإيصالات اللي قبل الهجرة مالهاش نسخة، فبتكمل من البيانات الحالية. */
+        const frozen = typeof receiptPayloadFor === 'function' ? receiptPayloadFor(receipt.id) : null;
+        const frozenLines = frozen && Array.isArray(frozen.lines) ? frozen.lines : null;
+        if (frozen && frozenLines && frozenLines.length) {
+            const frozenPayments = frozenLines.map((line, index) => ({
+                id: `${receipt.id}:frozen:${index}`,
+                residentId,
+                date: frozen.paid_at || receipt.date || '',
+                month: line?.month || '',
+                amount: Number(line?.amount) || 0,
+                purposeCode: line?.purpose || '',
+                cashAccountCode: line?.cash || 'main',
+                paymentMethod: frozen.payment_method || receipt.paymentMethod || '',
+                notes: '',
+                frozen: true
+            }));
+            const frozenTotal = Number(frozen.amount);
+            const frozenCashLabels = Array.from(new Set(frozenPayments.map(ownerPaymentCashLabel))).filter(Boolean);
+            return {
+                ...receipt,
+                payments: frozenPayments,
+                date: frozen.paid_at || receipt.date || '',
+                paymentMethod: frozen.payment_method || receipt.paymentMethod || '',
+                frozenName: frozen.resident_name || '',
+                frozenApartment: frozen.apartment_number || '',
+                frozen: true,
+                totalAmount: Number.isFinite(frozenTotal) ? frozenTotal : frozenPayments.reduce((sum, item) => sum + item.amount, 0),
+                purposeSummary: frozen.purpose || 'دفعة مختلطة',
+                cashboxSummary: frozenCashLabels.join('، ')
+            };
+        }
         const payments = receipt.payments.slice().sort((a, b) => {
             const order = item => Number(String(item.notes || '').match(/\((\d+)\//)?.[1] || 0);
             return order(a) - order(b);
@@ -120,6 +153,19 @@ function receiptApartmentLabel(resident) {
     const raw = String(resident?.apartmentNumber ?? '').trim();
     if (!raw) return 'شقة —';
     return /^شقة(?:\s|$)/.test(raw) ? raw : `شقة ${raw}`;
+}
+
+/* إيصال اتطبع مرة لازم يفضل زي ما اتطبع: الاسم والشقة بناخدهم من نسخة الإصدار لو موجودة،
+   وإلا من بيانات الساكن الحالية (إيصالات قديمة قبل تدقيق F9). */
+function receiptResidentName(receipt, resident) {
+    const frozen = String(receipt?.frozenName || '').trim();
+    return frozen || String(resident?.name || '');
+}
+
+function receiptApartmentText(receipt, resident) {
+    const frozen = String(receipt?.frozenApartment || '').trim();
+    if (frozen) return typeof formatApartmentLabel === 'function' ? formatApartmentLabel(frozen) : `شقة ${frozen}`;
+    return receiptApartmentLabel(resident);
 }
 
 /** Cash subscription cents already received for a month before this receipt. */
@@ -290,8 +336,8 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
             <h1>إيصال استلام</h1>
         </header>
         <section class="grid">
-            <div class="field"><div class="label">اسم المالك</div><div class="value">${esc(resident.name || '—')}</div></div>
-            <div class="field"><div class="label">الشقة</div><div class="value">${esc(receiptApartmentLabel(resident))}</div></div>
+            <div class="field"><div class="label">اسم المالك</div><div class="value">${esc(receiptResidentName(receipt, resident) || '—')}</div></div>
+            <div class="field"><div class="label">الشقة</div><div class="value">${esc(receiptApartmentText(receipt, resident))}</div></div>
             <div class="field"><div class="label">تاريخ الاستلام</div><div class="value">${esc(formatDate(receipt.date) || '—')}</div></div>
             <div class="field"><div class="label">طريقة الدفع</div><div class="value">${esc(getIncomePaymentMethodLabel(receipt.paymentMethod))}</div></div>
             <div class="field"><div class="label">الغرض</div><div class="value">${esc(receipt.purposeSummary)}</div></div>
@@ -455,8 +501,8 @@ function buildManagerReceiptPreview(receipt, resident) {
             <span class="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-1 text-xs font-bold text-emerald-300">إيصال استلام</span>
         </div>
         <div class="grid grid-cols-2 gap-2">
-            ${field('الشقة', receiptApartmentLabel(resident))}
-            ${field('اسم المالك', resident.name || '—')}
+            ${field('الشقة', receiptApartmentText(receipt, resident))}
+            ${field('اسم المالك', receiptResidentName(receipt, resident) || '—')}
             ${field('تاريخ الاستلام', formatDate(receipt.date) || '—')}
             ${field('طريقة الدفع', getIncomePaymentMethodLabel(receipt.paymentMethod))}
             ${field('الغرض', receipt.purposeSummary)}
@@ -543,8 +589,8 @@ function receiptImageFilename(receipt) {
 
 function receiptImageFields(receipt, resident) {
     return [
-        ['اسم المالك', resident?.name || '—'],
-        ['الشقة', receiptApartmentLabel(resident)],
+        ['اسم المالك', receiptResidentName(receipt, resident) || '—'],
+        ['الشقة', receiptApartmentText(receipt, resident)],
         ['تاريخ الاستلام', formatDate(receipt?.date) || '—'],
         ['طريقة الدفع', getIncomePaymentMethodLabel(receipt?.paymentMethod)],
         ['الغرض', receipt?.purposeSummary || '—'],
@@ -862,8 +908,8 @@ function renderOwnerPortal() {
                 <div class="ow-rcpt-body">
                     <dl class="ow-facts">
                         <div><dt>العمارة</dt><dd>${esc(state.buildingName || '—')}</dd></div>
-                        <div><dt>الشقة</dt><dd>${esc(resident.apartmentNumber ? toArabicDigits(resident.apartmentNumber) : '—')}</dd></div>
-                        <div><dt>صاحب الإيصال</dt><dd>${esc(resident.name || '—')}</dd></div>
+                        <div><dt>الشقة</dt><dd>${esc((receipt.frozenApartment || resident.apartmentNumber) ? toArabicDigits(receipt.frozenApartment || resident.apartmentNumber) : '—')}</dd></div>
+                        <div><dt>صاحب الإيصال</dt><dd>${esc(receiptResidentName(receipt, resident) || '—')}</dd></div>
                         <div><dt>طريقة الدفع</dt><dd>${esc(getIncomePaymentMethodLabel(receipt.paymentMethod))}</dd></div>
                         <div><dt>الغرض</dt><dd>${esc(receipt.purposeSummary)}</dd></div>
                         <div><dt>الصندوق</dt><dd>${esc(receipt.cashboxSummary || '—')}</dd></div>
