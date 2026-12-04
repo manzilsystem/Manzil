@@ -6053,7 +6053,7 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     body nav[aria-label="التنقل الرئيسي"] .rail-assistant-btn { display: flex; }
 }
 /* Draggable avatar: user-placed position wins over the default corner */
-.assistant-fab.is-dragged { inset-inline-start: auto; right: auto; touch-action: none; }
+.assistant-fab.is-dragged { inset-inline-start: auto; right: auto; }
 .assistant-fab.is-dragging { transition: none; cursor: grabbing; }
 /* Phones and tablets: scrolling down tucks the doorman half behind the screen edge, scrolling up brings him back */
 @media screen and (max-width: 1023.98px) {

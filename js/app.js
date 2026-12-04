@@ -23,6 +23,35 @@ function switchTab(tab) {
 
 const modalReturnFocus = new Map();
 
+// ONE owner for page scroll locks. Nothing else may add or remove body.modal-open, or set
+// overflow / position / touch-action on html or body. The state is derived from what is on the
+// screen (the open dialogs), never toggled by a pair of add/remove calls that one failed path
+// can leave unbalanced. It runs after every modal change, on every DOM class change that could
+// matter, when the app comes back to the foreground, and after every touch, so a lock that
+// somehow stays behind is released by the next touch instead of freezing the page.
+const STRAY_LOCK_PROPS = ['overflow', 'overflow-x', 'overflow-y', 'position', 'touch-action', 'overscroll-behavior', 'top', 'padding-right', 'width', 'height'];
+function syncScrollLocks() {
+    if (typeof document === 'undefined' || !document.body) return;
+    const anyOpen = getOpenModals().length > 0;
+    if (document.body.classList.contains('modal-open') !== anyOpen) document.body.classList.toggle('modal-open', anyOpen);
+    for (const root of [document.documentElement, document.body]) {
+        if (!root.style || !root.getAttribute('style')) continue;
+        for (const prop of STRAY_LOCK_PROPS) if (root.style.getPropertyValue(prop)) root.style.removeProperty(prop);
+    }
+}
+let scrollLockSyncQueued = false;
+function queueScrollLockSync() {
+    if (scrollLockSyncQueued) return;
+    scrollLockSyncQueued = true;
+    requestAnimationFrame(() => { scrollLockSyncQueued = false; syncScrollLocks(); });
+}
+if (typeof document !== 'undefined' && typeof MutationObserver === 'function' && document.body) {
+    new MutationObserver(queueScrollLockSync).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'aria-hidden', 'style'] });
+    document.addEventListener('touchend', queueScrollLockSync, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', queueScrollLockSync);
+    window.addEventListener('pageshow', queueScrollLockSync);
+}
+
 function getOpenModals() {
     return Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"]'))
         .filter(modal => !modal.classList.contains('hidden'));
@@ -69,7 +98,7 @@ function setModalVisibility(modal, visible) {
         modal.setAttribute('aria-hidden', 'false');
         if (modal.getAttribute('role') !== 'alertdialog') modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
-        document.body.classList.add('modal-open');
+        syncScrollLocks();
         requestAnimationFrame(() => {
             if (!modal.classList.contains('hidden') && getTopmostOpenModal() === modal) focusModal(modal);
         });
@@ -82,8 +111,8 @@ function setModalVisibility(modal, visible) {
     const returnFocus = modalReturnFocus.get(id);
     modalReturnFocus.delete(id);
     const topmostModal = getTopmostOpenModal();
+    syncScrollLocks();
     if (!topmostModal) {
-        document.body.classList.remove('modal-open');
         if (returnFocus?.isConnected && typeof returnFocus.focus === 'function') returnFocus.focus();
     } else if (returnFocus?.isConnected && topmostModal.contains(returnFocus)) {
         returnFocus.focus();
