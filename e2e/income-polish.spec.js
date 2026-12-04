@@ -311,7 +311,10 @@ test('payment notes can be picked quickly and appear in the manager receipt', as
     await expect(page.locator('#incomeNotes')).toHaveValue('سداد متأخرات · تسوية حساب');
 
     await page.evaluate(() => closeModal('incomeModal'));
-    await page.getByTitle('عرض الإيصال وطباعته').first().click();
+    // إجراءات الصف بقت جوه قائمة «إجراءات التحصيل»: بنفتحها الأول وبعدين بنضغط عرض الإيصال.
+    const rowMenu = page.locator('.income-row-menu').first();
+    await rowMenu.locator('summary').click();
+    await rowMenu.getByRole('button', { name: /^عرض إيصال/ }).click();
     const modal = page.locator('#incomeReceiptModal');
     await expect(modal).toBeVisible();
     await expect(page.locator('#incomeReceiptContent')).toContainText('ملاحظات الدفع');
