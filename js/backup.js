@@ -283,7 +283,7 @@ async function downloadDatabaseBackup() {
 
         // Compatibility fallback for providers that do not expose an asset digest
         // or do not issue a short-lived redirect.
-        if (status) status.textContent = 'التنزيل المباشر غير متاح لهذه النسخة؛ جارٍ التنزيل عبر الخادم والتحقق من SHA-256...';
+        if (status) status.textContent = 'التنزيل المباشر غير متاح لهذه النسخة؛ جارٍ التنزيل عبر الخادم والتحقق من سلامة الملف...';
         const { data, error, response } = await supabaseClient.functions.invoke('backup-console', {
             body: { action: 'download_backup', backup_tag: tag }
         });
@@ -310,7 +310,7 @@ async function downloadDatabaseBackup() {
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
-        if (status) status.textContent = 'تم التحقق من SHA-256 وبدء تنزيل النسخة بنجاح.';
+        if (status) status.textContent = 'تم التحقق من سلامة الملف وبدء تنزيل النسخة بنجاح.';
     } catch (error) {
         if (status) {
             status.textContent = error.message === 'backup_download_not_configured'
