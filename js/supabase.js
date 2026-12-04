@@ -460,6 +460,28 @@ async function loadReceiptNumbers() {
     }
 }
 
+/* F14: بلاغ الدفعة لازم يتسجل في القاعدة قبل أي حاجة، مش رسالة واتساب وخلاص.
+   السيرفر بيمنع التكرار (نفس الشقة/الشهر/المبلغ/اليوم) وبيبعت إشعار لكل مديري العمارة. */
+async function recordOwnerPaymentReport({ buildingId, residentId, amount, monthKey, method, note }) {
+    if (!buildingId || !residentId) return { ok: false, reason: 'missing' };
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value <= 0) return { ok: false, reason: 'invalid_amount' };
+    try {
+        const { data, error } = await supabaseClient.rpc('owner_report_payment', {
+            p_building_id: buildingId,
+            p_resident_id: residentId,
+            p_amount: Math.round(value * 100) / 100,
+            p_month: monthKey || null,
+            p_method: method || null,
+            p_note: note || null
+        });
+        if (error) return { ok: false, reason: String(error.message || error.code || 'rpc_failed') };
+        return { ok: true, id: data };
+    } catch (error) {
+        return { ok: false, reason: String(error?.message || 'rpc_failed') };
+    }
+}
+
 async function supabaseQueryAllById(table, columns = '*', pageSize = 1000) {
     const rows = [];
     for (let offset = 0; ; offset += pageSize) {

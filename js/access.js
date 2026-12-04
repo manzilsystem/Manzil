@@ -457,6 +457,37 @@ function reportOwnerPayment(amountValue, monthValue, arrearsValue) {
     ];
     // بلاغ الدفعة أخطر مسار: تابين = بلاغين للمدير على نفس التحويل.
     openOwnerWhatsApp({ kind: 'owner_payment_report', phone, url: `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`, log: false });
+    recordOwnerPaymentReportForOwner({ resident, amount, month });
+}
+
+/* F14: واتساب لوحده مش بلاغ. بنسجّل البلاغ في القاعدة كمان، فيظهر في طابور
+   «بلاغات دفعات الملاك» عند المدير حتى لو المالك مكمّلش المحادثة.
+   فتح واتساب بيحصل الأول (جوه ضغطة المستخدم) والسجل بعديه، عشان مانكسرش المتصفح. */
+function recordOwnerPaymentReportForOwner({ resident, amount, month }) {
+    if (typeof recordOwnerPaymentReport !== 'function') return;
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value <= 0) return;
+    const monthKey = typeof monthLabelToKey === 'function' ? String(monthLabelToKey(month) || '').slice(0, 7) : '';
+    Promise.resolve(recordOwnerPaymentReport({
+        buildingId: activeBuildingId,
+        residentId: resident.id,
+        amount: value,
+        monthKey: /^\d{4}-\d{2}$/.test(monthKey) ? monthKey : null,
+        // الطريقة بتتحدد وقت القبول؛ المالك مش بالضرورة عارف إزاي المدير سجّلها.
+        method: null,
+        note: null
+    })).then(result => {
+        if (result && result.ok) {
+            if (typeof refreshOwnerReportsQueue === 'function') refreshOwnerReportsQueue();
+            return;
+        }
+        const reason = String(result?.reason || '');
+        if (reason.includes('too_many_pending')) {
+            toast('عندك ٣ بلاغات لسه بانتظار المدير. البلاغ ده اتبعت على واتساب بس.', 'info');
+            return;
+        }
+        toast('البلاغ اتبعت على واتساب لكن مااتسجلش في التطبيق. جرّب تاني من الشاشة.', 'error');
+    }).catch(() => {});
 }
 
 
