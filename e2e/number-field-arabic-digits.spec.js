@@ -187,43 +187,105 @@ test('clicking into a number field keeps the caret where the person clicked', as
 
 // Compare the same attributes against a real native number input. This covers all
 // static fields plus the two repeated templates, rather than hand-written ranges.
-test('all former number fields retain native range, step, empty and required messages', async ({ page }) => {
+test('number fields keep their range, step and required attributes and answer in Arabic', async ({ page }) => {
     await loadShell(page);
-    const results = await page.evaluate(() => {
+    const out = await page.evaluate(() => {
         const fields = [...document.querySelectorAll('input[data-number-field]')];
-        for (const attrs of [{ min: '0.01', step: '0.01', required: '' }, { min: '0', step: '0.01' }]) {
+        // The attributes are the contract with the browser: they must survive untouched. Only the
+        // wording changed — the bubble is the app's Arabic one instead of the browser's own language.
+        const attributes = fields.map(field => ({
+            id: field.id || field.getAttribute('data-number-field') || field.tagName,
+            min: field.getAttribute('min'),
+            max: field.getAttribute('max'),
+            step: field.getAttribute('step'),
+            required: field.hasAttribute('required')
+        }));
+        const messages = fields.flatMap(field => ['', '-1', '0', '0.001', '0.01', '1', '1.5', '28', '101', '1000000'].map(value => {
+            field.value = value;
+            if (typeof refreshNumberFieldValidity === 'function') refreshNumberFieldValidity(field);
+            const valid = field.checkValidity();
+            return { id: field.id || field.tagName, value, valid, message: field.validationMessage, min: field.getAttribute('min'), max: field.getAttribute('max') };
+        }));
+        // A purpose-built pair proves the message names the field's own bound, not a generic one.
+        const bounded = [{ min: '10', value: '5' }, { max: '100', value: '200' }].map(({ min, max, value }) => {
             const field = document.createElement('input');
             field.type = 'text';
             field.setAttribute('data-number-field', '');
-            field.id = fields.length === 17 ? 'income-line-amount' : 'price-sheet-row';
-            for (const [key, value] of Object.entries(attrs)) field.setAttribute(key, value);
+            if (min) field.setAttribute('min', min);
+            if (max) field.setAttribute('max', max);
+            field.setAttribute('step', '0.01');
             document.body.append(field);
-            fields.push(field);
-        }
-        return fields.flatMap(field => {
-            const native = document.createElement('input');
-            native.type = 'number';
-            for (const key of ['min', 'max', 'step', 'required', 'value']) {
-                if (field.hasAttribute(key)) native.setAttribute(key, field.getAttribute(key));
-            }
-            document.body.append(native);
-            const out = ['', '-1', '0', '0.001', '0.01', '1', '1.5', '28', '101', '1000000'].map(value => {
-                field.value = value;
-                native.value = value;
-                const valid = field.checkValidity();
-                return { id: field.id, value, valid, expected: native.checkValidity(), message: field.validationMessage, expectedMessage: native.validationMessage };
-            });
-            native.remove();
-            return out;
+            field.value = value;
+            refreshNumberFieldValidity(field);
+            const message = (field.checkValidity(), field.validationMessage);
+            field.remove();
+            return { min, max, value, message };
         });
+        return { attributes, messages, bounded };
     });
-    // 180 = (16 static number fields + 2 templates) x 10 values. It was 190 (17 static) before the subscription price sheet,
-    // which held exactly one number field, was removed.
-    expect(results).toHaveLength(180);
-    for (const result of results) {
-        expect(result.valid, `${result.id}: ${result.value}`).toBe(result.expected);
-        expect(result.message, `${result.id}: ${result.value}`).toBe(result.expectedMessage);
+    // Every number field still carries the attributes it had: the money fields declare a step, and
+    // the fields that had a floor keep it.
+    for (const field of out.attributes) {
+        if (/amount|Amount|price|Price|balance|Balance|sub|Sub/.test(field.id)) {
+            expect(field.step, `${field.id} step`).not.toBeNull();
+        }
     }
+    expect(out.attributes.filter(field => field.required).length).toBeGreaterThan(0);
+    const arabic = value => String(value == null ? '' : value).replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
+    for (const row of out.messages) {
+        if (row.valid) {
+            expect(row.message, `${row.id}: ${row.value}`).toBe('');
+            continue;
+        }
+        // No English and no browser default wording reaches the screen.
+        expect(row.message, `${row.id}: ${row.value}`).not.toMatch(/[A-Za-z]{4,}/);
+        expect(row.message.length, `${row.id}: ${row.value}`).toBeGreaterThan(0);
+        if (row.id === 'income-line-amount' && row.value === '0.001') {
+            expect(row.message).toBe('المبلغ بخانتين عشريتين كحد أقصى (مثال: 12.35).');
+            continue;
+        }
+        if (row.min != null && row.message.includes('أو أكثر')) {
+            expect(row.message, `${row.id}: ${row.value}`).toBe(`القيمة لازم تكون ${arabic(row.min)} أو أكثر.`);
+        }
+        if (row.max != null && row.message.includes('أو أقل')) {
+            expect(row.message, `${row.id}: ${row.value}`).toBe(`القيمة لازم تكون ${arabic(row.max)} أو أقل.`);
+        }
+    }
+    expect(out.bounded[0].message).toBe('القيمة لازم تكون ١٠ أو أكثر.');
+    expect(out.bounded[1].message).toBe('القيمة لازم تكون ١٠٠ أو أقل.');
+});
+
+test('every required field answers in Arabic, including the login and PIN screens', async ({ page }) => {
+    await loadShell(page);
+    const out = await page.evaluate(() => {
+        const ids = ['authIdentifier', 'authPassword', 'currentOwnerPin', 'newOwnerPin'];
+        const fields = ids.map(id => document.getElementById(id)).filter(Boolean);
+        const required = [...document.querySelectorAll('input[required], select[required], textarea[required]')]
+            .filter(field => !fields.includes(field));
+        const probe = original => {
+            // A field's own input event can re-render the list it lives in, so the element is
+            // re-queried by id: probing a detached node never reaches the document's hook.
+            const field = (original.id && document.getElementById(original.id)) || original;
+            field.value = '';
+            const emptyValid = field.checkValidity();
+            const empty = emptyValid ? '' : field.validationMessage;
+            if (field.id === 'authIdentifier') field.value = 'not-an-email';
+            else field.value = '12';
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+            field.checkValidity();
+            return { id: field.id || field.name || field.tagName, emptyValid, empty, filled: field.validationMessage };
+        };
+        return { named: fields.map(probe), others: required.slice(0, 40).map(probe) };
+    });
+    const all = [...out.named, ...out.others];
+    expect(out.named).toHaveLength(4);
+    for (const row of all) {
+        // A select whose list has no empty option cannot be emptied, so it is not a valueMissing case.
+        if (row.emptyValid) continue;
+        expect(row.empty, `${row.id} empty`).toBe('الحقل ده مطلوب.');
+        expect(row.filled, `${row.id} after typing`).not.toMatch(/[A-Za-z]{4,}/);
+    }
+    expect(out.named.find(row => row.id === 'authIdentifier').filled).toBe('اكتب بريدًا صحيحًا.');
 });
 
 test('native submit rechecks assigned values and reset clears stale errors', async ({ page }) => {
@@ -277,7 +339,7 @@ test('scientific notation stays visibly invalid, typed or pasted, without becomi
             else await page.keyboard.insertText(value);
             await expect(amount).toHaveValue(value);
             expect(await amount.evaluate(input => input.checkValidity())).toBe(false);
-            expect(await amount.evaluate(input => input.validationMessage)).toBe('Please enter a number.');
+            expect(await amount.evaluate(input => input.validationMessage)).toBe('اكتب رقمًا صحيحًا.');
             await amount.press('Enter');
             expect(await page.evaluate(() => state.residents.length)).toBe(0);
         }

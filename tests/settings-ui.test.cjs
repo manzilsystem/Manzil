@@ -65,8 +65,8 @@ test('only light and dark are selectable, persisted and restored after authentic
 });
 
 test('settings redesign is included in the service worker cache version', () => {
-    assert.match(html, /02:23 UTC/);
-    assert.match(html, /04:23 شتاءً و05:23 صيفًا بتوقيت القاهرة/);
+    assert.match(html, /٠٢:٢٣ UTC/);
+    assert.match(html, /٠٤:٢٣ شتاءً و٠٥:٢٣ صيفًا بتوقيت القاهرة/);
     assert.doesNotMatch(html, /نسخة يومية الساعة 04:23 صباحًا بتوقيت مصر/);
     assert.match(sw, /CACHE_NAME = 'manzil-[0-9a-f]{10}'/);
     assert.match(css, /#settingsModal > \.settings-shell \{\s*width: min\(100%, 86rem\);[\s\S]*?height: min\(94dvh, 61rem\);/, 'settings workspace uses a generous centered shell');

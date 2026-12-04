@@ -1,0 +1,515 @@
+// @ts-check
+/**
+ * بلاغات دفعات المالك — طابور قرار المدير داخل تقرير المتأخرات.
+ *
+ * البلاغ نفسه مايسجلش دفعة: القبول بيسجّل الدفعة بنفس نواة التحصيل
+ * (`submitIncomePayment`) فبتمر بنفس الفحوصات والتوزيع والخزنة، وبعدها بيربط
+ * البلاغ بصفوف الدفعة اللي اتسجلت فعلاً عبر `accept_owner_payment_report`.
+ * الرفض قرار بس، صفر أثر مالي.
+ *
+ * لو الدفعة اتسجلت والربط فشل (شبكة/سباق مع مدير تاني)، بنسيب معرّفات الصفوف
+ * في الذاكرة وبنعرض «إعادة الربط» — من غير ما نسجل دفعة تانية بالغلط.
+ */
+
+const OWNER_REPORT_COLUMNS = 'id,building_id,resident_id,month,amount,method,note,photo_path,status,reported_by,decided_by,decided_at,decision_reason,created_at';
+const OWNER_REPORTS_LIMIT = 40;
+const OWNER_REPORT_STATUS_LABELS = Object.freeze({ pending: 'معلّق', accepted: 'مقبول', rejected: 'مرفوض' });
+const OWNER_REPORT_STATUS_TONES = Object.freeze({ pending: 'amber', accepted: 'emerald', rejected: 'rose' });
+const OWNER_REPORT_ERROR_MESSAGES = Object.freeze({
+    not_found: 'البلاغ مش موجود.',
+    not_manager: 'حسم البلاغ متاح لمدير العمارة بس.',
+    self_decision: 'مينفعش تحسم بلاغ أنت اللي أبلغت عنه.',
+    not_pending: 'البلاغ اتحسم قبل كده.',
+    income_required: 'القبول محتاج دفعة مسجلة.',
+    income_mismatch: 'الدفعة المسجلة مش على نفس الشقة.',
+    amount_mismatch: 'مبلغ الدفعة المسجلة مش مطابق لمبلغ البلاغ.',
+    income_already_linked: 'الدفعة دي مربوطة ببلاغ تاني.',
+    income_duplicate: 'نفس الدفعة مكررة في الطلب.',
+    income_null: 'فيه معرّف دفعة غير صالح.',
+    too_many_incomes: 'عدد الدفعات أكبر من المسموح.'
+});
+
+/** @type {any[]} */
+let ownerReportsCache = [];
+/** @type {Map<string, string[]>} reportId → income ids المقروءة من السيرفر */
+let ownerReportsLinks = new Map();
+/** @type {Map<string, string[]>} reportId → income ids اتسجلت والربط لسه ما تمّش */
+const ownerReportsRecorded = new Map();
+/** البلاغ اللي فاتح عليه خانة سبب الرفض. */
+let ownerReportsRejecting = '';
+let ownerReportsBusy = false;
+/** @type {Promise<void> | null} */
+let ownerReportsLoading = null;
+
+function ownerReportStatusLabel(status) {
+    return OWNER_REPORT_STATUS_LABELS[String(status || '')] || 'غير معروف';
+}
+
+/** رسالة عربية من كود الخطأ اللي RPC بيرفعه، بدل نص إنجليزي خام في وش المدير. */
+function ownerReportErrorMessage(error) {
+    const raw = String(error?.message || error?.details || '').trim();
+    const code = raw.split(/[\s:]+/).find(part => Object.prototype.hasOwnProperty.call(OWNER_REPORT_ERROR_MESSAGES, part));
+    return code ? OWNER_REPORT_ERROR_MESSAGES[code] : 'تعذر تنفيذ القرار؛ جرّب تاني.';
+}
+
+function ownerReportsCurrentUserId() {
+    return typeof activeSession !== 'undefined' && typeof activeSession?.user?.id === 'string'
+        ? activeSession.user.id
+        : '';
+}
+
+function ownerReportResident(report) {
+    return state.residents.find(item => item.id === report?.resident_id) || null;
+}
+
+function ownerReportApartmentLabel(report) {
+    const resident = ownerReportResident(report);
+    if (!resident) return 'شقة —';
+    const apartment = String(resident.apartmentNumber || '—');
+    return 'شقة ' + apartment + (resident.name ? ' · ' + String(resident.name) : '');
+}
+
+/** البلاغ بيخزّن الشهر كـYYYY-MM؛ الشاشة بتتعامل بلافتة الشهر. */
+function ownerReportMonthLabel(report) {
+    const key = String(report?.month || '').trim();
+    return key ? (monthKeyToLabel(key) || key) : '';
+}
+
+function ownerReportMethodLabel(report) {
+    const method = String(report?.method || '');
+    return Object.prototype.hasOwnProperty.call(INCOME_PAYMENT_METHOD_LABELS, method)
+        ? INCOME_PAYMENT_METHOD_LABELS[method]
+        : '';
+}
+
+/** بصمة البلاغ في ملاحظة الدفعة: أول ٨ حروف من المعرّف. */
+function ownerReportIncomeMarker(report) {
+    return 'بلاغ ' + String(report?.id || '').slice(0, 8);
+}
+
+/**
+ * الدفعة اللي اتسجلت قبل كده لنفس البلاغ. المصدر الحقيقي `state.income`
+ * (ملاحظة الدفعة فيها «بلاغ <id8>»)، مش الذاكرة: اللي في الذاكرة بيضيع مع أي
+ * reload، والاعتماد عليه لوحده كان بيسمح بتسجيل دفعة تانية لنفس البلاغ.
+ */
+function ownerReportRecordedIds(report) {
+    const key = String(report?.id || '');
+    const known = ownerReportsRecorded.get(key) || [];
+    if (known.length) return known;
+    const marker = ownerReportIncomeMarker(report);
+    const ids = (Array.isArray(state.income) ? state.income : [])
+        .filter(row => String(row?.notes || '').includes(marker))
+        .map(row => String(row.id));
+    if (ids.length) ownerReportsRecorded.set(key, ids);
+    return ids;
+}
+
+/** ملاحظة الدفعة اللي بتتحفظ مع صف التحصيل: بتقول منين جاءت ومن إيه. */
+/**
+ * ملاحظة الدفعة اللي بتتحفظ مع صف التحصيل. **بتبدأ ببصمة البلاغ «بلاغ <id8>»**
+ * عشان فحص الدفعة المكررة يلاقيها مهما كان طول ملاحظة المالك: القص بياخد من
+ * آخر النص، فلو البصمة في الآخر كانت بتضيع مع ملاحظة طويلة.
+ * تنبيه: لو حد عدّل ملاحظة الدفعة يدويًا وشال البصمة، الحماية دي بتسقط.
+ */
+function ownerReportIncomeNote(report) {
+    const marker = ownerReportIncomeMarker(report);
+    const head = [marker, 'قبول بلاغ دفعة المالك'];
+    const month = ownerReportMonthLabel(report);
+    if (month) head.push('شهر ' + month);
+    if (report?.photo_path) head.push('مع البلاغ صورة');
+    const prefix = head.join(' — ');
+    const ownerNote = String(report?.note || '').trim();
+    const label = ' — ملاحظة المالك: ';
+    const room = 500 - prefix.length - label.length;
+    if (!ownerNote || room <= 0) return prefix.slice(0, 500);
+    return prefix + label + ownerNote.slice(0, room);
+}
+
+/**
+ * القيم اللي بتدخل نواة التحصيل لما المدير يقبل البلاغ.
+ * purpose = 'subscription' لما الشهر معروف والمبلغ مطابق، وإلا 'other' (دفعة بنفس المبلغ).
+ */
+function ownerReportIncomeInput(report, purpose) {
+    const month = ownerReportMonthLabel(report);
+    const method = String(report?.method || '');
+    const subscription = purpose === 'subscription' && Boolean(month);
+    return {
+        residentId: String(report?.resident_id || ''),
+        amount: Number(report?.amount),
+        notes: ownerReportIncomeNote(report),
+        paymentMethod: Object.prototype.hasOwnProperty.call(INCOME_PAYMENT_METHOD_LABELS, method) ? method : 'cash',
+        purpose: subscription ? 'subscription' : 'other',
+        settlementAdjustment: null,
+        selectedMonths: subscription ? [month] : [],
+        month: month || getCurrentMonth(),
+        cashAccountCode: 'main',
+        extraLines: []
+    };
+}
+
+/** بطاقة بلاغ واحدة. بلاغ مقبول من غير روابط بيتعرض عادي — الحالة مش شرط للربط. */
+function ownerReportCardHtml(report) {
+    const status = String(report?.status || 'pending');
+    const tone = OWNER_REPORT_STATUS_TONES[status] || 'amber';
+    const links = ownerReportsLinks.get(report.id) || [];
+    const recorded = ownerReportRecordedIds(report);
+    const pending = status === 'pending';
+    const args = esc(JSON.stringify([String(report.id)]));
+    const month = ownerReportMonthLabel(report);
+    const method = ownerReportMethodLabel(report);
+    const meta = [
+        month ? 'شهر ' + month : 'من غير شهر محدد',
+        method,
+        'بلّغ ' + formatDate(report.created_at)
+    ].filter(Boolean).join(' · ');
+    const note = String(report?.note || '').trim();
+    const decided = String(report?.decided_at || '')
+        ? 'حُسم ' + formatDate(report.decided_at) + (String(report?.decision_reason || '').trim() ? ' · ' + String(report.decision_reason).trim() : '')
+        : '';
+    const linkLine = status === 'accepted'
+        ? (links.length
+            ? 'مربوط بـ' + arabicCount(links.length, { zero: '', one: 'دفعة واحدة', two: 'دفعتين', few: 'دفعات', many: 'دفعة' })
+            : 'مقبول من غير روابط دفعات')
+        : '';
+    const retry = pending && recorded.length
+        ? `<button type="button" class="owner-report-btn owner-report-btn-retry" data-on="click" data-action="retryOwnerReportLink" data-args='${args}'>إعادة ربط الدفعة</button>`
+        : '';
+    const rejecting = pending && ownerReportsRejecting === String(report.id);
+    const actions = pending
+        ? (rejecting
+            ? ownerReportRejectFormHtml(args)
+            : `<div class="owner-report-actions">
+                <button type="button" class="owner-report-btn owner-report-btn-accept" data-on="click" data-action="acceptOwnerPaymentReport" data-args='${args}'>قبول وتسجيل الدفعة</button>
+                <button type="button" class="owner-report-btn owner-report-btn-reject" data-on="click" data-action="rejectOwnerPaymentReport" data-args='${args}'>رفض</button>
+                ${retry}
+            </div>`)
+        : `<div class="owner-report-actions">
+                <button type="button" class="owner-report-btn owner-report-btn-notify" data-on="click" data-action="notifyOwnerOfReportDecision" data-args='${args}'>إبلاغ المالك بالنتيجة</button>
+            </div>`;
+    return `<article class="owner-report-card" data-owner-report="${esc(String(report.id))}">
+            <div class="owner-report-main">
+                <div class="owner-report-head">
+                    <span class="owner-report-apt">${esc(ownerReportApartmentLabel(report))}</span>
+                    <span class="owner-report-amount">${fmtNum(report.amount)} ج.م</span>
+                </div>
+                <p class="owner-report-meta">${esc(meta)}</p>
+                ${note ? `<p class="owner-report-note">${esc(note)}</p>` : ''}
+                <p class="owner-report-status-line">
+                    <span class="owner-report-badge owner-report-badge-${tone}">${esc(ownerReportStatusLabel(status))}</span>
+                    ${decided ? `<span>${esc(decided)}</span>` : ''}
+                    ${linkLine ? `<span>${esc(linkLine)}</span>` : ''}
+                </p>
+            </div>
+            ${actions}
+        </article>`;
+}
+
+/** خانة سبب الرفض: اختيارية، وجوه الكارت بدل نافذة تأكيد عشان السبب يوصل للمالك. */
+function ownerReportRejectFormHtml(args) {
+    return `<div class="owner-report-reject">
+                <label class="owner-report-reject-field">
+                    <span>سبب الرفض (اختياري)</span>
+                    <input type="text" id="ownerReportReason" maxlength="200" placeholder="مثال: مفيش تحويل بالمبلغ ده" class="owner-report-reject-input" />
+                </label>
+                <div class="owner-report-actions">
+                    <button type="button" class="owner-report-btn owner-report-btn-reject" data-on="click" data-action="confirmOwnerReportReject" data-args='${args}'>تأكيد الرفض</button>
+                    <button type="button" class="owner-report-btn" data-on="click" data-action="cancelOwnerReportReject">إلغاء</button>
+                </div>
+            </div>`;
+}
+
+function renderOwnerReportsQueue() {
+    const list = document.getElementById('ownerReportsList');
+    if (!list) return;
+    const pendingCount = ownerReportsCache.filter(report => String(report.status) === 'pending').length;
+    const count = document.getElementById('ownerReportsQueueCount');
+    if (count) {
+        count.hidden = pendingCount === 0;
+        count.textContent = pendingCount
+            ? arabicCount(pendingCount, { zero: '', one: 'بلاغ واحد معلّق', two: 'بلاغين معلّقين', few: 'بلاغات معلّقة', many: 'بلاغًا معلّقًا' })
+            : '';
+    }
+    if (!ownerReportsCache.length) {
+        list.innerHTML = '<p class="report-preview-empty">مفيش بلاغات دفعات من الملاك.</p>';
+        return;
+    }
+    list.innerHTML = ownerReportsCache.map(ownerReportCardHtml).join('');
+}
+
+function ownerReportSetBusy(reportId, busy) {
+    const card = document.querySelector(`[data-owner-report="${String(reportId).replace(/["\\]/g, '')}"]`);
+    if (!card) return;
+    card.classList.toggle('is-busy', busy);
+    card.querySelectorAll('button').forEach(button => {
+        /** @type {HTMLButtonElement} */ (button).disabled = busy;
+    });
+}
+
+async function fetchOwnerPaymentReports() {
+    if (typeof supabaseClient === 'undefined' || !supabaseClient || !activeBuildingId) return null;
+    const { data, error } = await supabaseClient
+        .from('owner_payment_reports')
+        .select(OWNER_REPORT_COLUMNS)
+        .eq('building_id', activeBuildingId)
+        .order('created_at', { ascending: false })
+        .limit(OWNER_REPORTS_LIMIT);
+    if (error) return null;
+    return Array.isArray(data) ? data : [];
+}
+
+async function fetchOwnerReportLinks(reportIds) {
+    const map = new Map();
+    if (!reportIds.length || typeof supabaseClient === 'undefined' || !supabaseClient) return map;
+    const { data, error } = await supabaseClient
+        .from('owner_payment_report_income')
+        .select('report_id,income_id')
+        .in('report_id', reportIds);
+    if (error) return map;
+    (Array.isArray(data) ? data : []).forEach(row => {
+        const list = map.get(row.report_id) || [];
+        list.push(row.income_id);
+        map.set(row.report_id, list);
+    });
+    return map;
+}
+
+/** تحميل الطابور من السيرفر ورسمه. بيتنادى عند فتح تقرير المتأخرات وبعد كل قرار. */
+async function refreshOwnerReportsQueue() {
+    const list = document.getElementById('ownerReportsList');
+    if (!list) return;
+    if (ownerReportsLoading) return ownerReportsLoading;
+    if (!ownerReportsCache.length) list.innerHTML = '<p class="report-preview-empty">جارٍ تحميل بلاغات الملاك…</p>';
+    ownerReportsLoading = (async () => {
+        try {
+            const reports = await fetchOwnerPaymentReports();
+            if (reports === null) {
+                if (!ownerReportsCache.length) {
+                    list.innerHTML = '<p class="report-preview-empty">تعذر تحميل بلاغات الملاك. اضغط التحديث وجرّب تاني.</p>';
+                }
+                return;
+            }
+            ownerReportsCache = reports;
+            ownerReportsLinks = await fetchOwnerReportLinks(
+                reports.filter(report => String(report.status) === 'accepted').map(report => report.id)
+            );
+            renderOwnerReportsQueue();
+        } finally {
+            ownerReportsLoading = null;
+        }
+    })();
+    return ownerReportsLoading;
+}
+
+async function linkOwnerReportIncome(reportId, incomeIds) {
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) {
+        return { ok: false, message: 'مفيش اتصال بالسيرفر.' };
+    }
+    const { error } = await supabaseClient.rpc('accept_owner_payment_report', {
+        p_report_id: reportId,
+        p_income_ids: incomeIds
+    });
+    if (error) return { ok: false, message: ownerReportErrorMessage(error) };
+    return { ok: true, message: '' };
+}
+
+/**
+ * قبول البلاغ: تسجيل الدفعة بنواة التحصيل ثم ربط البلاغ بالصفوف اللي اتسجلت.
+ * أي فشل قبل الحفظ مابيسيبش أثر؛ وفشل الربط بعده بيظهر زر «إعادة الربط».
+ */
+async function acceptOwnerPaymentReport(reportId) {
+    if (!requireManager() || ownerReportsBusy) return;
+    const report = ownerReportsCache.find(item => item.id === reportId);
+    if (!report) { toast('البلاغ مش موجود؛ حدّث القائمة.', 'error'); return; }
+    if (String(report.status) !== 'pending') { toast('البلاغ اتحسم قبل كده.', 'error'); return; }
+    if (report.reported_by && report.reported_by === ownerReportsCurrentUserId()) {
+        toast('مينفعش تحسم بلاغ أنت اللي أبلغت عنه.', 'error');
+        return;
+    }
+    if (!ownerReportResident(report)) {
+        toast('الشقة مش في القائمة الحالية؛ حدّث البيانات وجرّب تاني.', 'error');
+        return;
+    }
+    // دفعة اتسجلت قبل كده لنفس البلاغ (مثلًا reload بعد الحفظ وقبل نجاح الربط):
+    // ممنوع تسجيل دفعة تانية — إعادة ربط بس.
+    if (ownerReportRecordedIds(report).length) {
+        toast('الدفعة اتسجلت قبل كده — اضغط «إعادة الربط» بدل تسجيل دفعة تانية.', 'info');
+        renderOwnerReportsQueue();
+        return;
+    }
+    const month = ownerReportMonthLabel(report);
+    let purpose = month ? 'subscription' : 'other';
+    if (purpose === 'subscription') {
+        const preview = calculateIncomeAllocationPreview(report.resident_id, Number(report.amount), month, 120, '', [month]);
+        const fits = Boolean(preview) && !preview.invalid && !preview.invalidStart
+            && Array.isArray(preview.allocations) && preview.allocations.length > 0
+            && preview.remainingCents === 0;
+        if (!fits) {
+            // تحذير وتأكيد، مش منع: المبلغ مش مطابق لاشتراك الشهر، والقرار للمدير.
+            const asOther = confirm(
+                `مبلغ البلاغ ${fmtNum(report.amount)} ج.م مش مطابق لاشتراك ${displayMonth(month)} بالظبط.\n`
+                + 'أسجله كدفعة «أخرى» بنفس المبلغ وأقبل البلاغ؟'
+            );
+            if (!asOther) {
+                toast('البلاغ لسه معلّق. سجّل الدفعة من شاشة التحصيل لو محتاجة توزيع على أكتر من شهر.', 'error');
+                return;
+            }
+            purpose = 'other';
+        }
+    }
+    ownerReportsBusy = true;
+    ownerReportSetBusy(report.id, true);
+    try {
+        const rows = await submitIncomePayment(ownerReportIncomeInput(report, purpose), { openReceipt: false });
+        if (!Array.isArray(rows) || !rows.length) {
+            toast('البلاغ لسه معلّق — الدفعة مااتسجلتش.', 'error');
+            return;
+        }
+        const incomeIds = rows.map(row => String(row.id));
+        ownerReportsRecorded.set(report.id, incomeIds);
+        const linked = await linkOwnerReportIncome(report.id, incomeIds);
+        if (!linked.ok) {
+            toast('الدفعة اتسجلت لكن ربط البلاغ فشل: ' + linked.message + ' اضغط «إعادة الربط».', 'error');
+            renderOwnerReportsQueue();
+            return;
+        }
+        ownerReportsRecorded.delete(report.id);
+        toast('تم قبول البلاغ وتسجيل الدفعة', 'success');
+        await refreshOwnerReportsQueue();
+    } finally {
+        ownerReportsBusy = false;
+        ownerReportSetBusy(report.id, false);
+    }
+}
+
+/** إعادة الربط فقط: مابتسجلش دفعة تانية، بتستخدم صفوف الدفعة اللي اتسجلت قبل كده. */
+async function retryOwnerReportLink(reportId) {
+    if (!requireManager() || ownerReportsBusy) return;
+    const incomeIds = ownerReportRecordedIds(ownerReportsCache.find(item => item.id === reportId) || { id: reportId });
+    if (!incomeIds.length) { toast('مفيش دفعة مسجلة محفوظة للربط.', 'error'); return; }
+    ownerReportsBusy = true;
+    ownerReportSetBusy(reportId, true);
+    try {
+        const linked = await linkOwnerReportIncome(reportId, incomeIds);
+        if (!linked.ok) { toast('لسه فشل الربط: ' + linked.message, 'error'); return; }
+        ownerReportsRecorded.delete(reportId);
+        toast('تم ربط البلاغ بالدفعة المسجلة', 'success');
+        await refreshOwnerReportsQueue();
+    } finally {
+        ownerReportsBusy = false;
+        ownerReportSetBusy(reportId, false);
+    }
+}
+
+/** رفض البلاغ: قرار بس، صفر أثر مالي. */
+/** خطوة أولى للرفض: بتفتح خانة السبب جوه الكارت — مفيش نافذة ومفيش إرسال لسه. */
+function rejectOwnerPaymentReport(reportId) {
+    if (!requireManager() || ownerReportsBusy) return;
+    const report = ownerReportsCache.find(item => item.id === reportId);
+    if (!report) { toast('البلاغ مش موجود؛ حدّث القائمة.', 'error'); return; }
+    if (String(report.status) !== 'pending') { toast('البلاغ اتحسم قبل كده.', 'error'); return; }
+    if (report.reported_by && report.reported_by === ownerReportsCurrentUserId()) {
+        toast('مينفعش تحسم بلاغ أنت اللي أبلغت عنه.', 'error');
+        return;
+    }
+    ownerReportsRejecting = String(report.id);
+    renderOwnerReportsQueue();
+    const input = /** @type {HTMLInputElement | null} */ (document.getElementById('ownerReportReason'));
+    if (input && typeof input.focus === 'function') input.focus();
+}
+
+function cancelOwnerReportReject() {
+    if (!ownerReportsRejecting) return;
+    ownerReportsRejecting = '';
+    renderOwnerReportsQueue();
+}
+
+/** الرفض النهائي: قرار بس، صفر أثر مالي. السبب اختياري، ولو فاضي المالك بياخد رسالة محايدة. */
+async function confirmOwnerReportReject(reportId) {
+    if (!requireManager() || ownerReportsBusy) return;
+    const report = ownerReportsCache.find(item => item.id === reportId);
+    if (!report) { toast('البلاغ مش موجود؛ حدّث القائمة.', 'error'); return; }
+    if (String(report.status) !== 'pending') { toast('البلاغ اتحسم قبل كده.', 'error'); return; }
+    if (report.reported_by && report.reported_by === ownerReportsCurrentUserId()) {
+        toast('مينفعش تحسم بلاغ أنت اللي أبلغت عنه.', 'error');
+        return;
+    }
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) { toast('مفيش اتصال بالسيرفر.', 'error'); return; }
+    const reasonInput = /** @type {HTMLInputElement | null} */ (document.getElementById('ownerReportReason'));
+    const reason = String(reasonInput?.value || '').trim().slice(0, 200);
+    ownerReportsBusy = true;
+    ownerReportSetBusy(report.id, true);
+    try {
+        const { error } = await supabaseClient.rpc('reject_owner_payment_report', {
+            p_report_id: report.id,
+            p_reason: reason || null
+        });
+        if (error) { toast(ownerReportErrorMessage(error), 'error'); return; }
+        ownerReportsRejecting = '';
+        toast(reason ? 'تم رفض البلاغ بالسبب' : 'تم رفض البلاغ', 'success');
+        await refreshOwnerReportsQueue();
+    } finally {
+        ownerReportsBusy = false;
+        ownerReportSetBusy(report.id, false);
+    }
+}
+
+/** نص رسالة واتساب للمالك: القبول أو الرفض، والسبب لو المدير كتبه. */
+function ownerReportDecisionMessage(report) {
+    const resident = ownerReportResident(report);
+    const name = String(resident?.name || '').trim();
+    const apartment = String(resident?.apartmentNumber || '').trim();
+    const month = ownerReportMonthLabel(report);
+    const amount = fmtNumRaw(report?.amount) + ' ج.م';
+    const building = String(state.buildingName || '').trim();
+    const accepted = String(report?.status) === 'accepted';
+    const reason = String(report?.decision_reason || '').trim();
+    return [
+        'مرحبًا' + (name ? ' ' + name : '') + '،',
+        accepted
+            ? 'تم قبول بلاغ الدفعة' + (month ? ' عن ' + month : '') + ' بمبلغ ' + amount + '، واتسجلت في تحصيلات العمارة. شكرًا لالتزامكم.'
+            : 'بلاغ الدفعة' + (month ? ' عن ' + month : '') + ' بمبلغ ' + amount + ' مااتقبلش'
+                + (reason ? ': ' + reason : '') + '. برجاء التواصل مع إدارة العمارة.',
+        apartment ? 'شقة ' + apartment : '',
+        building
+    ].filter(Boolean).join('\n');
+}
+
+/**
+ * إبلاغ المالك بالنتيجة: نفس مسار واتساب المستخدم في الإيصالات والتذكيرات
+ * (`wa.me` + سجل whatsapp_message_log بند report_decision). مفيش إرسال من السيرفر.
+ */
+function notifyOwnerOfReportDecision(reportId) {
+    if (!requireManager()) return;
+    const report = ownerReportsCache.find(item => item.id === reportId);
+    if (!report) { toast('البلاغ مش موجود؛ حدّث القائمة.', 'error'); return; }
+    if (String(report.status) === 'pending') { toast('البلاغ لسه معلّق — احسمه الأول.', 'error'); return; }
+    const resident = ownerReportResident(report);
+    const phone = typeof cleanPhone === 'function'
+        ? cleanPhone(resident?.phone)
+        : String(resident?.phone || '').replace(/\D/g, '');
+    if (!phone || phone.length < 10) {
+        toast('مفيش رقم واتساب صحيح لصاحب الشقة. أضفه من بيانات الشقة الأول.', 'error');
+        return;
+    }
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(ownerReportDecisionMessage(report))}`;
+    const entry = {
+        kind: 'report_decision',
+        residentId: report.resident_id,
+        phone,
+        url,
+        label: 'رسالة القرار',
+        apartment: resident?.apartmentNumber ? 'شقة ' + resident.apartmentNumber : '',
+        ownerName: resident?.name || ''
+    };
+    if (typeof openWhatsAppWithLog === 'function') openWhatsAppWithLog(entry);
+    else window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+/** إشعار «بلاغ دفعة من مالك» بيودّي على المتأخرات؛ الطابور بيتظلل عشان يبان. */
+function focusOwnerReportsQueue() {
+    const queue = document.getElementById('ownerReportsQueue');
+    if (!queue) return;
+    queue.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    queue.classList.add('is-highlight');
+    setTimeout(() => queue.classList.remove('is-highlight'), 2400);
+}

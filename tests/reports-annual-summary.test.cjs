@@ -191,7 +191,8 @@ test('annual summary computes each month and totals in cents', () => {
     assert.equal(jan.outstandingCents, 0);
     const feb = report.rows.find(row => row.key === '2024-02-01');
     assert.equal(feb.paidCents, 15000);
-    assert.equal(feb.pct, 50);
+    // النسبة الموحّدة: لكل شقة بحد أقصى مستحقها، فزيادة أحمد 50 لا تغطي نقص سارة
+    assert.equal(feb.pct, 33, '100 من 300 بعد سقف الشقة');
     // أحمد دفع 150 (زيادة 50 عن مستحقه) وسارة لم تدفع شيئًا: المتبقي متأخرات سارة 200 كاملة،
     // لأن زيادة مقيم لا تغطي متأخرات مقيم آخر.
     assert.equal(feb.outstandingCents, 20000);
@@ -204,8 +205,8 @@ test('annual summary computes each month and totals in cents', () => {
     assert.equal(report.totals.expenseCents, 5000);
     assert.equal(report.totals.netCents, 40000);
     assert.equal(report.totals.outstandingCents, 140000);
-    // متوسط النسبة على الأشهر ذات المستحق: (100+50+0+0+0+0)/6
-    assert.equal(report.avgPct, 25);
+    // متوسط النسبة على الأشهر ذات المستحق: (100+33+0+0+0+0)/6
+    assert.equal(report.avgPct, 22);
 });
 
 test('annual summary counts settlements and positive payments only, per resident', () => {

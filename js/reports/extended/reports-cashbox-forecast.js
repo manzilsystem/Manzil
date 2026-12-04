@@ -258,7 +258,7 @@ function cashForecastStatItems(report) {
     const money = cents => fmtMoney(cents / 100);
     return [
         { label: 'رصيد الخزنة الآن', text: money(report.startBalanceCents), tone: report.startBalanceCents < 0 ? 'rose' : 'emerald' },
-        { label: 'متوسط نسبة التحصيل', text: report.avgRate === null ? '—' : fmtNum(Math.round(report.avgRate * 100)) + '%', tone: 'amber' },
+        { label: 'متوسط نسبة التحصيل النقدي', text: report.avgRate === null ? '—' : fmtNum(Math.round(report.avgRate * 100)) + '%', tone: 'amber' },
         { label: cashForecastExpenseBasisLabel(report), text: money(report.avgExpenseCents) },
         { label: 'إجمالي مصروفات النافذة', text: money(report.baselineExpenseTotalCents) },
         { label: 'الرصيد المتوقع بعد ' + fmtNum(report.horizon) + ' أشهر', text: money(report.endBalanceCents), tone: report.endBalanceCents < 0 ? 'rose' : 'emerald' },

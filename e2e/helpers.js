@@ -1,3 +1,5 @@
+const path = require('path');
+const fs = require('fs');
 const { expect } = require('@playwright/test');
 
 // The shell reloads itself once when the service worker first takes control.
@@ -20,6 +22,20 @@ async function loadShell(page) {
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), undefined, { timeout: 15_000 })
         .catch(() => {});
     await page.waitForLoadState('load');
+}
+
+// Month/date fields are one Arabic control made of day/month/year lists. A user picks each part, so a
+// test does the same; `.value` on the control is the ISO string the app reads.
+async function setArDate(page, selector, iso) {
+    const [year, month, day] = iso.split('-');
+    const field = page.locator(selector);
+    await field.locator('select[data-part="year"]').selectOption(String(Number(year)));
+    await field.locator('select[data-part="month"]').selectOption(String(Number(month)));
+    if (day) await field.locator('select[data-part="day"]').selectOption(String(Number(day)));
+    await field.dispatchEvent('change');
+}
+async function arDateValue(page, selector) {
+    return page.locator(selector).evaluate(el => /** @type {any} */ (el).value);
 }
 
 // The new collection dialog is a three-step wizard. Advancing runs the same
@@ -90,4 +106,15 @@ async function openAssistant(page) {
     await page.locator('#assistantFab').click();
 }
 
-module.exports = { fixtureNow, freezeClock, loadShell, advanceIncomeStep, openReportFilters, trackDownloadNames, clickExportButton, lastDownloadName, openAssistant };
+// مجلد صور آمن للـspecs: تحت test-results ومضمون إنه موجود على أي runner
+// (عشان الـCI ميفشلش بـENOENT لما الـspec بيحفظ screenshot).
+function shotDir(name) {
+    const dir = path.join(__dirname, '..', 'test-results', name);
+    fs.mkdirSync(dir, { recursive: true });
+    return dir;
+}
+
+module.exports = {
+    shotDir,
+    setArDate,
+    arDateValue, fixtureNow, freezeClock, loadShell, advanceIncomeStep, openReportFilters, trackDownloadNames, clickExportButton, lastDownloadName, openAssistant };

@@ -20,8 +20,10 @@ test('record deletions share one explicit Arabic confirmation helper', () => {
         assert.doesNotMatch(source, /confirm\('حذف /);
     }
     assert.match(crud, /confirmRecordDeletion\(`شقة \$\{r\.name\}/);
-    assert.match(crud, /confirmRecordDeletion\('هذا التحصيل'\)/);
-    assert.match(crud, /confirmRecordDeletion\('هذا المصروف'\)/);
+    // التحصيل والمصروف بقوا بيسألوا عن سبب الحذف ويسجلوه في التدقيق (تدقيق F8).
+    assert.match(crud, /promptRecordDeletionReason\('هذا التحصيل'\)/);
+    assert.match(crud, /promptRecordDeletionReason\('هذا المصروف'\)/);
+    assert.match(crud, /· السبب: ' \+ deleteReason/);
     assert.match(notices, /confirmRecordDeletion\('هذا الإعلان'\)/);
 });
 

@@ -9,7 +9,11 @@ const ASSISTANT_FAB_POS_KEY = 'manzilAssistantFabPos';
 function initAssistantFabDrag() {
     const fab = document.getElementById('assistantFab');
     if (!fab || typeof fab.addEventListener !== 'function') return;
-    const dragEnabled = () => !(window.matchMedia && window.matchMedia('(min-width: 1024px)').matches);
+    const dragEnabled = () => {
+        if (window.matchMedia && window.matchMedia('(min-width: 1024px)').matches) return false;
+        // On the owner portal phone layout he stands in the page flow: nothing to drag.
+        return getComputedStyle(fab).position === 'fixed';
+    };
     const place = (x, y) => {
         const w = fab.offsetWidth || 102;
         const h = fab.offsetHeight || 118;
@@ -31,16 +35,34 @@ function initAssistantFabDrag() {
     let moved = false;
     // The picture must not start the browser's own image drag, which would cancel ours
     fab.addEventListener('dragstart', event => event.preventDefault());
+    // A finger that lands on the doorman must still be able to scroll the page. So a touch only
+    // becomes a drag after a short press-and-hold; a swipe that starts on him is a normal scroll.
+    // (Before, any finger move turned into a drag and left touch-action: none behind for good.)
+    const HOLD_MS = 350;
+    let holdTimer = 0;
     fab.addEventListener('pointerdown', event => {
         if (!dragEnabled() || event.button > 0) return;
         const rect = fab.getBoundingClientRect();
-        start = { px: event.clientX, py: event.clientY, left: rect.left, top: rect.top };
+        start = { px: event.clientX, py: event.clientY, left: rect.left, top: rect.top, touch: event.pointerType === 'touch', armed: event.pointerType !== 'touch' };
         moved = false;
+        clearTimeout(holdTimer);
+        if (start.touch) {
+            const current = start;
+            holdTimer = window.setTimeout(() => { if (start === current) current.armed = true; }, HOLD_MS);
+        }
     });
+    window.addEventListener('touchmove', event => {
+        if (start && start.touch && start.armed && moved) event.preventDefault();
+    }, { passive: false });
     window.addEventListener('pointermove', event => {
         if (!start) return;
         const dx = event.clientX - start.px;
         const dy = event.clientY - start.py;
+        if (!start.armed) {
+            // moved before the hold finished: that is a scroll, not a drag
+            if (Math.hypot(dx, dy) >= 8) { clearTimeout(holdTimer); start = null; }
+            return;
+        }
         if (!moved && Math.hypot(dx, dy) < 8) return;
         if (!moved) {
             moved = true;
@@ -49,6 +71,7 @@ function initAssistantFabDrag() {
         place(start.left + dx, start.top + dy);
     });
     const finish = () => {
+        clearTimeout(holdTimer);
         if (!start) return;
         start = null;
         fab.classList.remove('is-dragging');

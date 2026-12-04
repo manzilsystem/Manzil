@@ -14,8 +14,15 @@ function fakeEl() {
   const el = { children: [], listeners: {}, attrs: {}, removed: false };
   el.setAttribute = (k, v) => { el.attrs[k] = v; };
   el.addEventListener = (type, fn) => { el.listeners[type] = fn; };
-  el.append = (...kids) => { el.children.push(...kids); };
-  el.remove = () => { el.removed = true; };
+  el.append = (...kids) => { kids.forEach(kid => { kid.parent = el; el.children.push(kid); }); };
+  el.remove = () => {
+    el.removed = true;
+    const parent = el.parent;
+    if (parent && Array.isArray(parent.children)) {
+      const at = parent.children.indexOf(el);
+      if (at >= 0) parent.children.splice(at, 1);
+    }
+  };
   return el;
 }
 
@@ -102,15 +109,16 @@ test('a missing table or no network keeps the local log working', async () => {
   t.ctx.open(entry());
   t.buttons[0].listeners.click();
   await new Promise(r => setTimeout(r, 0));
-  assert.equal(t.ctx.read()[0].result, 'confirmed');  assert.equal(t.toasts.filter(x => /الجهاز ده بس/.test(x.m)).length, 1, 'the manager is told the server copy is missing');
+  assert.equal(t.ctx.read()[0].result, 'confirmed');  assert.equal(t.toasts.filter(x => /محفوظ على الجهاز ده/.test(x.m)).length, 1, 'the manager is told the server copy is missing');
   t.ctx.open(entry());
   await new Promise(r => setTimeout(r, 0));
-  assert.equal(t.toasts.filter(x => /الجهاز ده بس/.test(x.m)).length, 1, 'told once per session, not on every tap');
+  assert.equal(t.toasts.filter(x => /محفوظ على الجهاز ده/.test(x.m)).length, 1, 'told once per session, not on every tap');
 });
 
 test('the local log is capped', () => {
   const t = load();
-  for (let i = 0; i < 320; i += 1) t.ctx.open(entry());
+  // distinct messages, so the double-tap guard does not collapse them
+  for (let i = 0; i < 320; i += 1) t.ctx.open(entry({ phone: '2012' + String(i).padStart(8, '0'), url: 'https://wa.me/2012' + String(i).padStart(8, '0') + '?text=x' }));
   assert.equal(t.ctx.read().length, 300);
 });
 
@@ -135,4 +143,48 @@ test('whatsapp_message_log migration is additive, manager-only and holds no mone
   assert.equal((sql.match(/private\.is_building_manager\(building_id\)/g) || []).length >= 3, true);
   assert.match(sql, /created_by = \(SELECT auth\.uid\(\)\)/);
   assert.match(sql, /result IN \('opened', 'confirmed', 'failed'\)/);
+});
+
+test('a second message keeps the first question on screen instead of replacing it', () => {
+  const els = new Map();
+  const bars = [];
+  const t = load({
+    document: {
+      body: { append: el => { els.set(el.id, el); } },
+      getElementById: id => els.get(id) || null,
+      createElement: tag => {
+        const el = fakeEl(); el.tag = tag;
+        if (tag !== 'button') bars.push(el);
+        return el;
+      }
+    }
+  });
+  let firstAnswer = null;
+  t.ctx.open(entry({ residentId: UUID, onResult: a => { firstAnswer = a; } }));
+  t.ctx.open(entry({ residentId: '22222222-2222-4222-8222-222222222222', phone: '201111111111', url: 'https://wa.me/201111111111?text=y' }));
+  const stack = els.get('whatsappSentStack');
+  assert.ok(stack, 'the bars live in one stack');
+  assert.equal(stack.children.length, 2, 'both questions stay open');
+  assert.equal(bars.filter(b => b.id === 'whatsappSentConfirm').length, 2);
+  // answering the older question still records its own send
+  const firstOverlay = stack.children[0];
+  const yes = firstOverlay.children[0].children[2].children[0];
+  yes.listeners.click();
+  assert.equal(firstAnswer, 'confirmed');
+  assert.equal(stack.children.length, 1, 'the answered bar goes, the newer one stays');
+});
+
+test('a double tap opens WhatsApp once for the same message', () => {
+  const t = load();
+  t.ctx.open(entry());
+  t.ctx.open(entry());
+  assert.equal(t.opened.length, 1, 'one tab for one message');
+  assert.equal(t.toasts.filter(x => /اتفتحت/.test(x.m)).length, 1);
+});
+
+test('a different apartment a moment later still opens', () => {
+  const t = load();
+  t.ctx.open(entry());
+  t.ctx.open(entry({ residentId: '33333333-3333-4333-8333-333333333333', phone: '201222222222', url: 'https://wa.me/201222222222?text=z' }));
+  assert.equal(t.opened.length, 2);
 });

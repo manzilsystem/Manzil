@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const backupSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'backup.js'), 'utf8');
 
 function createImportHarness(fileContent, options = {}) {
-    const calls = { saves: 0, layoutUpdates: 0, layoutArgs: [], renders: 0, closes: 0, toasts: [], themes: [] };
+    const calls = { saves: 0, layoutUpdates: 0, layoutArgs: [], renders: 0, closes: 0, toasts: [], themes: [], billingWrites: [] };
     const sandbox = {
         state: {
             buildingName: 'Current building',
@@ -30,6 +30,23 @@ function createImportHarness(fileContent, options = {}) {
                 calls.layoutArgs.push({ name, args });
                 return { data: { ok: true }, error: null };
             }
+        },
+        // Same shape as the app's own helpers: a suspension normalizes to month keys, and the write goes
+        // through the RPC that owns the billing status table.
+        normalizeBillingStatus: value => {
+            if (!value || typeof value !== 'object' || value.status !== 'suspended') return null;
+            const month = raw => {
+                const match = String(raw || '').trim().match(/^(\d{4})-(0[1-9]|1[0-2])(?:-01)?$/);
+                return match ? `${match[1]}-${match[2]}-01` : null;
+            };
+            const sinceMonth = month(value.sinceMonth);
+            const reviewMonth = month(value.reviewMonth);
+            if (!sinceMonth || !reviewMonth || reviewMonth <= sinceMonth) return null;
+            return { status: 'suspended', sinceMonth, reviewMonth, reason: value.reason || 'other', note: String(value.note || '').trim() };
+        },
+        setResidentBillingStatusRemote: async (id, status) => {
+            calls.billingWrites.push({ id, status });
+            if (options.billingWriteFails) throw new Error('billing_status_not_saved');
         },
         confirm: () => options.confirm ?? true,
         cloneStateSnapshot: () => JSON.parse(JSON.stringify(sandbox.state)),
@@ -237,4 +254,68 @@ test('the theme colour palette is declared once and reused on import', () => {
         'backup.js must not redeclare the theme colour palette');
     assert.match(backupSource, /applyThemeToDocument\(/,
         'backup.js must apply the imported theme through the canonical applier');
+});
+
+const suspendedStatus = { status: 'suspended', sinceMonth: '2026-02-01', reviewMonth: '2026-08-01', reason: 'vacant', note: '' };
+
+function importFileWithResident(resident) {
+    return JSON.stringify({
+        buildingName: 'Imported building',
+        residents: [resident],
+        income: [],
+        expenses: [],
+        notices: []
+    });
+}
+
+test('an imported suspension is written through its own RPC, not lost with the snapshot', async () => {
+    const resident = { id: 'resident-1', name: 'ساكن', apartmentNumber: '1', monthlyAmount: 100, billingStatus: suspendedStatus };
+    const harness = createImportHarness(importFileWithResident(resident));
+
+    harness.api.importJSON(harness.event);
+    await harness.sandbox.reader.done;
+
+    assert.equal(harness.calls.billingWrites.length, 1);
+    assert.equal(harness.calls.billingWrites[0].id, 'resident-1');
+    assert.equal(harness.calls.billingWrites[0].status.status, 'suspended');
+    assert.equal(harness.calls.billingWrites[0].status.sinceMonth, '2026-02-01');
+    assert.equal(harness.calls.toasts.at(-1).type, 'success');
+});
+
+test('an unchanged suspension is not written again', async () => {
+    const resident = { id: 'resident-1', name: 'ساكن', apartmentNumber: '1', monthlyAmount: 100, billingStatus: suspendedStatus };
+    const harness = createImportHarness(importFileWithResident(resident));
+    harness.sandbox.state.residents = [{ ...resident, billingStatus: { ...suspendedStatus } }];
+
+    harness.api.importJSON(harness.event);
+    await harness.sandbox.reader.done;
+
+    assert.equal(harness.calls.billingWrites.length, 0);
+});
+
+test('an apartment that was suspended before the import is released when the file says active', async () => {
+    const resident = { id: 'resident-1', name: 'ساكن', apartmentNumber: '1', monthlyAmount: 100 };
+    const harness = createImportHarness(importFileWithResident(resident));
+    harness.sandbox.state.residents = [{ ...resident, billingStatus: suspendedStatus }];
+
+    harness.api.importJSON(harness.event);
+    await harness.sandbox.reader.done;
+
+    assert.equal(harness.calls.billingWrites.length, 1);
+    assert.equal(harness.calls.billingWrites[0].status, null);
+    assert.equal(harness.sandbox.state.residents[0].billingStatus, null);
+});
+
+test('a failed suspension write is reported and the screen keeps what the server holds', async () => {
+    const resident = { id: 'resident-1', name: 'ساكن', apartmentNumber: '1', monthlyAmount: 100, billingStatus: suspendedStatus };
+    const harness = createImportHarness(importFileWithResident(resident), { billingWriteFails: true });
+
+    harness.api.importJSON(harness.event);
+    await harness.sandbox.reader.done;
+
+    assert.equal(harness.calls.billingWrites.length, 1);
+    assert.equal(harness.calls.toasts.at(-1).type, 'error');
+    assert.match(harness.calls.toasts.at(-1).message, /ساكن - شقة 1/);
+    assert.equal(harness.sandbox.state.residents[0].billingStatus, null);
+    assert.equal(harness.calls.renders, 1, 'the import itself still completes');
 });

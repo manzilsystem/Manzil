@@ -69,6 +69,7 @@ function createStorageStub() {
 function createHarness(seed = true, identity = {}, options = {}) {
     const sessionStorage = createStorageStub();
     const sandbox = {
+        toArabicDigits: value => String(value ?? '').replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]),
         console,
         Date,
         setTimeout,
@@ -156,6 +157,8 @@ function createHarness(seed = true, identity = {}, options = {}) {
         getAssistantNowLabel,
         getAssistantResidentSnapshot,
         buildAssistantResidentAnswer,
+        buildAssistantMultiResidentAnswer,
+        assistantMonthDisplay,
         buildAssistantNoticesAnswer,
         buildAssistantOwnerNotificationsAnswer,
         normalizeAssistantArabic,
@@ -2596,7 +2599,8 @@ test('resident statements use the requested month instead of the current month',
     const period = api.resolveAssistantPeriod('كشف حساب شقة 7 عن أكتوبر 2026', NOW);
     const answer = api.buildAssistantResidentAnswer(resident, NOW, period);
     assert.match(answer.title, /أكتوبر 2026/);
-    assert.match(answer.html, /مدفوع هذا الشهر/);
+    // The row names the month it answers for instead of calling a past month «هذا الشهر».
+    assert.match(answer.html, /مدفوع أكتوبر/);
 
     const report = api.answerAssistantQuery('كشف حساب شقة 7 عن أكتوبر 2026', NOW);
     assert.equal(report.id, 'reports');
@@ -3018,6 +3022,28 @@ test('the morning brief greets by the clock, not always "صباح الخير"', 
     }
 });
 
+test('the morning brief is pinned to the month named in the question', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const now = new Date(2026, 10, 15, 12, 0, 0);
+    const current = api.buildAssistantMorningBriefAnswer(now);
+    assert.equal(current.title, 'ملخص اليوم');
+    assert.match(current.html, /نوفمبر 2026/, 'بدون شهر في السؤال، الملخص للشهر الحالي وبيقول كده');
+    const asked = api.buildAssistantMorningBriefAnswer(now, { type: 'month', label: 'أكتوبر 2026', months: ['أكتوبر 2026'] });
+    assert.equal(asked.title, 'ملخص أكتوبر 2026', 'الشهر المذكور في السؤال لازم يبان في العنوان');
+    assert.match(asked.html, /أكتوبر 2026/);
+    assert.doesNotMatch(asked.html, /نوفمبر 2026/, 'مينفعش يرد بأرقام الشهر الحالي على سؤال عن شهر تاني');
+});
+
+test('a month named in one question does not follow the next one', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const first = api.answerAssistantQuery('بريف سبتمبر', NOW);
+    assert.equal(first.title, 'ملخص سبتمبر 2026');
+    const second = api.answerAssistantQuery('ملخص اليوم', NOW);
+    assert.equal(second.title, 'ملخص اليوم', 'الشهر اللي اتقال في سؤال سابق مينفعش يحدد ملخص اليوم');
+    assert.match(second.html, /نوفمبر 2026/, 'ملخص اليوم للشهر الحالي');
+    assert.doesNotMatch(second.html, /سبتمبر 2026/, 'مفيش أثر لشهر السؤال السابق');
+});
+
 test('every money question is understood, including "المدفوعات" as collections', () => {
     const { api } = createHarness(true, { role: 'manager' });
     const cases = [
@@ -3034,6 +3060,41 @@ test('every money question is understood, including "المدفوعات" as coll
         const answer = api.answerAssistantQuery(query, NOW);
         assert.notEqual(answer.id, 'unknown', query);
         assert.ok(expected.includes(answer.id), query + ' => ' + answer.id);
+    }
+});
+
+test('a compound money question answers both parts, and says so when the two parts share one figure', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    // «المدفوعات» و«التحصيلات» بيرجعوا لنفس الرقم في التطبيق، فالإجابة لازم تقول ده صريح
+    // بدل ما تسيب المستخدم فاكر إن جزء من سؤاله اتساب.
+    const sameFigure = api.answerAssistantQuery('كام إجمالي التحصيلات وكام المدفوعات؟', NOW);
+    assert.notEqual(sameFigure.id, 'unknown');
+    assert.match(sameFigure.html, /جزئين/, 'the answer names both parts');
+    assert.match(sameFigure.html, /نفس الرقم/, 'the answer says the two parts share one figure');
+    assert.match(sameFigure.html, /المصروفات/, 'and points to the expenses question when that is what was meant');
+
+    // جزءين مختلفين فعلًا: لازم يتجاوبوا الاتنين في نفس الإجابة.
+    const twoParts = api.answerAssistantQuery('كام التحصيلات وكام المصروفات الشهر ده؟', NOW);
+    assert.equal(twoParts.id, 'compound');
+    assert.match(twoParts.html, /data-assistant-intent="income"/);
+    assert.match(twoParts.html, /data-assistant-intent="expenses"/);
+
+    const buildingPart = api.answerAssistantQuery('كام التحصيلات وكام عدد الشقق؟', NOW);
+    assert.equal(buildingPart.id, 'compound', 'the apartments part is answered too');
+    assert.match(buildingPart.html, /شقق مسجلة/);
+});
+
+test('a compound question that leaves a part out says plainly which part it answered', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const answer = api.answerAssistantQuery('كام التحصيلات وكام عدد الأسانسير؟', NOW);
+    assert.notEqual(answer.id, 'unknown');
+    assert.match(answer.html, /جاوبت على جزء واحد بس من سؤالك/, 'the gap is stated instead of hidden');
+    assert.match(answer.html, /كام التحصيلات/, 'the uncovered part is named');
+    // سؤال من جزء واحد ما ينفعش ياخد الملاحظة دي.
+    for (const single of ['كام المدفوعات؟', 'مين لسه مدفعش؟', 'كام المصروفات الشهر ده؟']) {
+        const singleAnswer = api.answerAssistantQuery(single, NOW);
+        assert.doesNotMatch(singleAnswer.html, /جاوبت على جزء واحد/, single);
+        assert.doesNotMatch(singleAnswer.html, /جزئين/, single);
     }
 });
 
@@ -3069,9 +3130,15 @@ test('"مستحق الآن" and "هتستحق خلال ٧ أيام" are two diff
 });
 
 test('the phone-only page padding never leaks into print, where A5 is narrower than 640px', () => {
-    assert.match(css, /@media screen and \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-600\) \+ env\(safe-area-inset-bottom\)\)/, 'the mobile page padding block must be screen-only so an A5 print (≈559px) does not get it');
-    assert.match(css, /@media screen and \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-600\) \+ env\(safe-area-inset-bottom\)\);\s*\}[\s\S]*?body:not\(\.owner-mode\) main#printableArea \{ padding-bottom: calc\(var\(--space-600\) \+ var\(--space-200\)\)/, 'the clearance under the last card sits inside that screen-only block');
-    assert.doesNotMatch(css, /@media \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-600\)/, 'no unscoped mobile block may carry the page padding');
+    assert.match(css, /@media screen and \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-350\) \+ var\(--space-150\) \+ env\(safe-area-inset-bottom\)\)/, 'the mobile page padding block must be screen-only so an A5 print (≈559px) does not get it');
+    assert.doesNotMatch(css, /@media \(max-width: 640px\) \{\s*body \{ padding-bottom: calc\(var\(--space-350\)/, 'no unscoped mobile block may carry the page padding');
+});
+
+test('below the desktop rail the page ends at the bottom bar clearance only: one body padding, none on main', () => {
+    const below = css.split('@media screen and (min-width: 641px) and (max-width: 1023.98px)')[1].split('\n}\n')[0];
+    assert.doesNotMatch(below, /main#printableArea \{ padding-bottom/);
+    assert.doesNotMatch(css, /\n    main#printableArea \{ padding-bottom: var\(--space-600\)/);
+    assert.doesNotMatch(css, /main#printableArea \{ padding-inline: var\(--space-100\); padding-bottom/);
 });
 
 test('the once-a-day brief is per building and per account, not once per browser session', () => {
@@ -3157,4 +3224,653 @@ test('when every apartment paid this month the unpaid answer says so instead of 
     assert.equal(answer.id, 'month_unpaid');
     assert.match(answer.html, /كل الشقق سدّدت/);
     assert.doesNotMatch(answer.html, /المتبقي عليهم/);
+});
+
+// ── عم عبده: النية والفترة قبل الأرقام ────────────────────────────────────────
+// كل تست هنا بيسأل بالسؤال اللي المدير هيكتبه بالعامية، وبيمسك رد غلط كان بيطلع قبل الإصلاح:
+// سؤال مصروف بيرجع كارت ساكن، مصروف بيرجع صفر، «الشهر اللي فات» بيقارن شهرين متزحزحين،
+// «أكتر من ١٠٠٠» بيدخل مقارنة، و«امبارح» بيرد بموقف الشهر.
+const AUDIT_RESIDENTS = [
+    { id: 'r1', name: 'أحمد علي', apartmentNumber: '3', monthlyAmount: 100, billingStartMonth: '2026-01-01', createdAt: '2026-01-01T00:00:00.000Z' },
+    { id: 'r2', name: 'سارة حسن', apartmentNumber: '7', monthlyAmount: 200, billingStartMonth: '2026-01-01', createdAt: '2026-01-01T00:00:00.000Z' },
+    { id: 'r3', name: 'كريم سمير', apartmentNumber: '9', monthlyAmount: 100, billingStartMonth: '2026-10-01', createdAt: '2026-10-01T00:00:00.000Z' }
+];
+
+const AUDIT_INCOME = [
+    { id: 'ai1', residentId: 'r1', month: 'نوفمبر 2026', amount: 100, purposeCode: 'subscription', cashAccountCode: 'main', paymentMethod: 'cash', date: '2026-11-14T10:00:00.000Z' },
+    { id: 'ai2', residentId: 'r2', month: 'نوفمبر 2026', amount: 50, purposeCode: 'subscription', cashAccountCode: 'main', paymentMethod: 'cash', date: '2026-11-03T10:00:00.000Z' },
+    { id: 'ai3', residentId: 'r2', month: 'أكتوبر 2026', amount: 200, purposeCode: 'subscription', cashAccountCode: 'main', paymentMethod: 'cash', date: '2026-10-04T10:00:00.000Z' }
+];
+
+const AUDIT_EXPENSES = [
+    { id: 'ae1', month: 'نوفمبر 2026', title: 'نظافة', amount: 60, category: 'نظافة', cashAccountCode: 'main', date: '2026-11-04T10:00:00.000Z' },
+    { id: 'ae2', month: 'نوفمبر 2026', title: 'كهرباء', amount: 40, category: 'كهرباء', cashAccountCode: 'main', date: '2026-11-05T10:00:00.000Z' },
+    { id: 'ae3', month: 'نوفمبر 2026', title: 'صيانة أسانسير', amount: 2500, category: 'صيانة أسانسير', cashAccountCode: 'main', date: '2026-11-10T10:00:00.000Z' },
+    { id: 'ae4', month: 'أكتوبر 2026', title: 'صيانة أسانسير', amount: 1800, category: 'صيانة أسانسير', cashAccountCode: 'main', date: '2026-10-05T10:00:00.000Z' },
+    { id: 'ae5', month: 'أكتوبر 2026', title: 'كهرباء', amount: 90, category: 'كهرباء', cashAccountCode: 'main', date: '2026-10-06T10:00:00.000Z' }
+];
+
+function createAuditHarness() {
+    const { context, api } = createHarness(false);
+    vm.runInContext(`
+        state.buildingName = 'برج الهدي';
+        state.managerName = 'أ. محمد';
+        state.defaultSubscription = 100;
+        state.residents = ${JSON.stringify(AUDIT_RESIDENTS)};
+        state.income = ${JSON.stringify(AUDIT_INCOME)};
+        state.expenses = ${JSON.stringify(AUDIT_EXPENSES)};
+        state.adjustments = [];
+        state.cashAccountBalances = { main: 1000, development: 0, emergency: 0 };
+    `, context);
+    return { context, api };
+}
+
+test('a spending question that contains «على» answers about money, not about a resident named علي', () => {
+    const { api } = createAuditHarness();
+    const spending = ['صرفنا كام على الصيانة السنة دي؟', 'المصروف على النظافة في آخر ٣ شهور'];
+    for (const phrase of spending) {
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.equal(answer.id, 'expenses', `${phrase} answers about spending`);
+        assert.doesNotMatch(answer.html, /اشتراك الشهر/, `${phrase} must not answer with the resident card`);
+    }
+    const totals = api.answerAssistantQuery('إجمالي المتأخرات على عدد الشقق', NOW);
+    assert.equal(totals.id, 'arrears', 'a totals question stays on arrears');
+    assert.doesNotMatch(totals.html, /اشتراك الشهر/, 'the arrears answer is not a resident card');
+    const elevator = api.answerAssistantQuery('صرفنا كام على الصيانة السنة دي؟', NOW);
+    assert.match(elevator.html, /4,300/, 'the year total for صيانة is 2,500 + 1,800');
+});
+
+test('a spending question with no month answers the year instead of a bare zero', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('الأسانسير اتصرف عليه كام؟', NOW);
+    assert.equal(answer.id, 'expenses');
+    assert.match(answer.title, /سنة 2026/);
+    assert.match(answer.html, /4,300/);
+    assert.doesNotMatch(answer.html, /مفيش مصروفات مسجلة/);
+});
+
+test('a named category with no month is summed over the year and the scope is stated', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('فلوس الصيانة راحت فين', NOW);
+    assert.equal(answer.id, 'expenses');
+    assert.match(answer.title, /صيانة/);
+    assert.match(answer.html, /سنة 2026/);
+    assert.match(answer.html, /4,300/);
+});
+
+test('"الشهر اللي فات" compares this month with the one before it', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('التحصيل أقل من الشهر اللي فات ليه؟', NOW);
+    assert.equal(answer.id, 'comparison');
+    assert.match(answer.title, /نوفمبر 2026 وأكتوبر 2026/);
+});
+
+test('an arrears threshold is a filter, not a month comparison', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('الشقق اللي عليها متأخرات أكتر من ١٥٠٠', NOW);
+    assert.equal(answer.id, 'arrears');
+    assert.match(answer.title, /أكتر من/);
+    assert.match(answer.html, /سارة حسن/, 'the apartment above the threshold is listed');
+    assert.doesNotMatch(answer.html, /كريم سمير/, 'the apartment below the threshold is not listed');
+});
+
+test('"مين أكتر شقة عليها فلوس" asks about arrears, not about the cash box', () => {
+    const { api } = createAuditHarness();
+    assert.equal(api.answerAssistantQuery('مين أكتر شقة عليها فلوس؟', NOW).id, 'arrears');
+});
+
+test('"مين دفع أمبارح" answers yesterday by name, not this month\'s collection status', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('مين دفع أمبارح؟', NOW);
+    assert.equal(answer.id, 'today_income');
+    assert.match(answer.title, /امبارح/);
+    assert.match(answer.html, /أحمد علي/, 'the resident who paid on 2026-11-14 is named');
+    assert.doesNotMatch(answer.html, /نسبة التحصيل/);
+});
+
+test('"إيه أكبر بند مصروف" ranks the year, not one month', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('إيه أكبر بند مصروف؟', NOW);
+    assert.equal(answer.id, 'top_expenses');
+    assert.match(answer.title, /سنة 2026/);
+    assert.match(answer.html, /صيانة/);
+});
+
+test('"مصروف الكهرباء زاد ليه" compares electricity, not the whole building', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('مصروف الكهرباء زاد ليه؟', NOW);
+    assert.equal(answer.id, 'comparison');
+    assert.match(answer.title, /كهرباء/);
+    assert.doesNotMatch(answer.html, /الصافي/, 'the building net is not the answer to an electricity question');
+});
+
+test('a resident question that opens with the name still answers that resident', () => {
+    const { api } = createAuditHarness();
+    for (const phrase of ['أحمد دفع كام؟', 'سارة حسن دفعت كام؟', 'مين ساكن في شقة ٧؟']) {
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.equal(answer.id, 'resident', `${phrase} stays on the resident card`);
+    }
+});
+
+test('an arrears threshold said in words («ألف») is still a number', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('الشقق اللي عليها أكتر من ألف جنيه', NOW);
+    assert.equal(answer.id, 'arrears');
+    assert.match(answer.title, /أكتر من/);
+});
+
+test('a threshold on payments lists who paid that much instead of comparing months', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('مين دفع أكتر من ٥٠؟', NOW);
+    assert.equal(answer.id, 'payments_above');
+    assert.match(answer.html, /أحمد علي/, 'the 100 payment is above the threshold');
+    assert.doesNotMatch(answer.html, /سارة حسن/, 'the 50 payment is not above 50');
+});
+
+test('«امس» is yesterday, not this month collection status', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('مين دفع امس؟', NOW);
+    assert.equal(answer.id, 'today_income');
+    assert.match(answer.title, /امبارح/);
+});
+
+test('«نزل» asks for a comparison like «قل» does', () => {
+    const { api } = createAuditHarness();
+    assert.equal(api.answerAssistantQuery('التحصيل نزل ليه؟', NOW).id, 'comparison');
+});
+
+test('«اللفت» is the elevator in the expense category', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('كام صرفنا على اللفت؟', NOW);
+    assert.equal(answer.id, 'expenses');
+    assert.match(answer.title, /صيانة/);
+    assert.match(answer.html, /4,300/);
+});
+
+test('an explicit month with no expenses stays that month and does not widen to the year', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('مصاريف نوفمبر كام؟', NOW);
+    assert.equal(answer.id, 'expenses');
+    assert.match(answer.title, /نوفمبر 2026/);
+    assert.doesNotMatch(answer.title, /سنة/);
+});
+
+// ── عم عبده: أسماء السكان اللي بتتقري غلط ────────────────────────────────────
+// الفيكستشر ده عدائي عن قصد: ساكن اسمه «علي» لوحده، و«حسن» لوحده، و«عبد الرحمن محسن»،
+// و«كريم» لوحده. كل واحد فيهم كلمة عادية في العربي، فمطابقة الاسم بالجزء كانت بتخلي
+// أي سؤال فلوس يرجّع كارت ساكن، و«محسن» كانت بتقرا «حسن». التستات دي لازم تفشل قبل الإصلاح.
+const HOSTILE_RESIDENTS = [
+    { id: 'h1', name: 'علي', apartmentNumber: '11', monthlyAmount: 100, billingStartMonth: '2026-01-01', createdAt: '2026-01-01T00:00:00.000Z' },
+    { id: 'h2', name: 'حسن', apartmentNumber: '5', monthlyAmount: 100, billingStartMonth: '2026-01-01', createdAt: '2026-01-01T00:00:00.000Z' },
+    { id: 'h3', name: 'عبد الرحمن محسن', apartmentNumber: '14', monthlyAmount: 100, billingStartMonth: '2026-01-01', createdAt: '2026-01-01T00:00:00.000Z' },
+    { id: 'h4', name: 'كريم', apartmentNumber: '3', monthlyAmount: 100, billingStartMonth: '2026-01-01', createdAt: '2026-01-01T00:00:00.000Z' },
+    { id: 'h5', name: 'سارة حسن', apartmentNumber: '7', monthlyAmount: 200, billingStartMonth: '2026-01-01', createdAt: '2026-01-01T00:00:00.000Z' }
+];
+
+const HOSTILE_INCOME = [
+    { id: 'hi1', residentId: 'h1', month: 'نوفمبر 2026', amount: 100, purposeCode: 'subscription', cashAccountCode: 'main', paymentMethod: 'cash', date: '2026-11-14T10:00:00.000Z' },
+    { id: 'hi2', residentId: 'h2', month: 'نوفمبر 2026', amount: 500, purposeCode: 'subscription', cashAccountCode: 'main', paymentMethod: 'cash', date: '2026-11-02T10:00:00.000Z' },
+    { id: 'hi3', residentId: 'h3', month: 'نوفمبر 2026', amount: 100, purposeCode: 'subscription', cashAccountCode: 'main', paymentMethod: 'cash', date: '2026-11-06T10:00:00.000Z' }
+];
+
+function createHostileHarness() {
+    const { context, api } = createHarness(false);
+    vm.runInContext(`
+        state.buildingName = 'برج الهدي';
+        state.managerName = 'أ. محمد';
+        state.defaultSubscription = 100;
+        state.residents = ${JSON.stringify(HOSTILE_RESIDENTS)};
+        state.income = ${JSON.stringify(HOSTILE_INCOME)};
+        state.expenses = ${JSON.stringify(AUDIT_EXPENSES)};
+        state.adjustments = [];
+        state.cashAccountBalances = { main: 1000, development: 0, emergency: 0 };
+    `, context);
+    return { context, api };
+}
+
+test('building money questions stay money questions even with a resident named «علي»', () => {
+    const { api } = createHostileHarness();
+    const cases = [
+        ['صرفنا كام على الصيانة السنة دي؟', 'expenses', /4,300/],
+        ['المصروف على النظافة', 'expenses', /60 ج\.م/],
+        ['الأسانسير اتصرف عليه كام؟', 'expenses', /4,300/]
+    ];
+    for (const [phrase, id, money] of cases) {
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.equal(answer.id, id, `${phrase} -> ${id}`);
+        assert.match(answer.html, money, `${phrase} shows the money actually spent`);
+        assert.doesNotMatch(answer.html, /شقة 11/, `${phrase} is not a resident card`);
+        assert.doesNotMatch(answer.html, /علي/, `${phrase} does not name a resident`);
+    }
+});
+
+test('a threshold question is not hijacked by a resident whose name is an ordinary word', () => {
+    const { api } = createHostileHarness();
+    const answer = api.answerAssistantQuery('مين عليه أكتر من ٥٠٠؟', NOW);
+    assert.equal(answer.id, 'arrears');
+    assert.match(answer.title, /أكتر من/);
+    assert.match(answer.html, /إجمالي متأخراتهم/, 'it is the aggregate threshold answer, not one resident card');
+});
+
+test('«محسن» is not «حسن»: a whole-word name match does not fall back to a substring', () => {
+    const { api } = createHostileHarness();
+    const answer = api.answerAssistantQuery('محسن دفع كام؟', NOW);
+    assert.equal(answer.id, 'resident');
+    assert.match(answer.title, /شقة 14/, 'محسن is عبد الرحمن محسن in شقة 14');
+    assert.doesNotMatch(answer.title, /شقة 5/, 'حسن in شقة 5 is a different resident');
+});
+
+test('a full name still answers that resident even when one of its words is an ordinary word', () => {
+    const { api } = createHostileHarness();
+    const answer = api.answerAssistantQuery('عبد الرحمن محسن دفع كام؟', NOW);
+    assert.equal(answer.id, 'resident');
+    assert.match(answer.title, /شقة 14/);
+    assert.match(answer.title, /عبد الرحمن محسن/);
+    const byApartment = api.answerAssistantQuery('شقة 11 دفع كام؟', NOW);
+    assert.equal(byApartment.id, 'resident', 'the apartment number is still the strongest address');
+    assert.match(byApartment.title, /شقة 11/);
+});
+
+test('a lone name that is an ordinary word asks which resident instead of guessing', () => {
+    const { api } = createHostileHarness();
+    for (const [phrase, name] of [['علي دفع كام؟', /علي/], ['حسن دفع كام؟', /حسن/], ['كريم عليه كام؟', /كريم/]]) {
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.equal(answer.id, 'resident-or-money', `${phrase} asks instead of answering`);
+        assert.match(answer.title, /تقصد مين/);
+        assert.match(answer.html, name, `${phrase} lists the resident it could mean`);
+        assert.match(answer.html, /شقة \d+/, `${phrase} gives the apartment so the manager can pick`);
+    }
+});
+
+test('a compound name nobody registered asks instead of answering about another resident', () => {
+    const { api } = createHostileHarness();
+    // «عبد» is a name particle inside «عبد الرحمن محسن»، و«حسن» اسم ساكن تاني. السؤال ده عن
+    // شخص مش مسجّل، فمينفعش يتحوّل لكارت حد تاني برقمه.
+    const answer = api.answerAssistantQuery('حسن عبد الله اشتراكه كام؟', NOW);
+    assert.equal(answer.id, 'resident-or-money', 'half a name is a question, not a card');
+    assert.match(answer.title, /تقصد مين/);
+    assert.doesNotMatch(answer.html, /1,000 ج\.م/, 'no confident number for a person we could not identify');
+});
+
+// ── عم عبده: أسئلة الشغل اليومي (المرحلة ب) ──────────────────────────────────
+// كل سؤال هنا المدير بيسأله كل يوم، والرقم اللي بيرد بيه موجود في الداتا أصلاً.
+test('«مين محتاج تذكير؟» lists the units with arrears instead of saying it did not understand', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('مين محتاج تذكير؟', NOW);
+    assert.equal(answer.id, 'reminder_needed');
+    assert.match(answer.title, /محتاجين تذكير/);
+    assert.match(answer.html, /سارة حسن/, 'the unit with arrears is named');
+    assert.match(answer.html, /كريم سمير/, 'the unit that never paid is named');
+    assert.match(answer.html, /3 من 3/, 'every unit with arrears is counted');
+});
+
+test('«مين الشقق اللي محتاجة تذكير النهارده؟» reaches the same reminder list', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('مين الشقق اللي محتاجة تذكير النهارده؟', NOW);
+    assert.equal(answer.id, 'reminder_needed');
+    assert.match(answer.html, /سارة حسن/);
+});
+
+test('«كام المفروض نحصل الشهر ده؟» answers with the month due, not zero and not the year', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('كام المفروض نحصل الشهر ده؟', NOW);
+    assert.equal(answer.id, 'expected_collection');
+    assert.match(answer.title, /نوفمبر 2026/);
+    assert.match(answer.html, /400 ج\.م/, 'the month due is the three subscriptions');
+    assert.match(answer.html, /150 ج\.م/, 'what was actually collected this month');
+    assert.match(answer.html, /250 ج\.م/, 'what is still missing');
+});
+
+test('«لو كل الناس دفعت هنحصل كام؟» is the same expected collection', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('لو كل الناس دفعت هنحصل كام؟', NOW);
+    assert.equal(answer.id, 'expected_collection');
+    assert.match(answer.html, /400 ج\.م/);
+});
+
+test('«مين آخر واحد دفع؟» names the last payer instead of the month total', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('مين آخر واحد دفع؟', NOW);
+    assert.equal(answer.id, 'last_payment');
+    assert.match(answer.html, /أحمد علي/, 'the 14 November payment is the latest');
+    assert.match(answer.html, /100 ج\.م/);
+    assert.doesNotMatch(answer.html, /إجمالي التحصيل/);
+});
+
+test('«الشقق اللي دفعت بالكامل» lists who settled the month and leaves out partial payers', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('الشقق اللي دفعت بالكامل', NOW);
+    assert.equal(answer.id, 'fully_paid');
+    assert.match(answer.html, /أحمد علي/, 'paid the full 100');
+    assert.doesNotMatch(answer.html, /سارة حسن/, 'paid 50 of 200 so not complete');
+});
+
+test('«كام واحد دفع نقدي وكام تحويل؟» counts the payments by method', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('كام واحد دفع نقدي وكام تحويل؟', NOW);
+    assert.equal(answer.id, 'payment_breakdown');
+    assert.match(answer.html, /نقد/);
+    assert.match(answer.html, /2 دفعة/, 'the two November payments are counted');
+    assert.doesNotMatch(answer.html, /جاوبت على جزء واحد/, 'the whole question is answered here');
+});
+
+test('«مين دفع بالفيزا؟» stays on the payment method answer and says when nobody did', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('مين دفع بالفيزا؟', NOW);
+    assert.equal(answer.id, 'payment_breakdown');
+    assert.match(answer.html, /مفيش دفعات/, 'the seed has no card payments, so it says so');
+});
+
+test('a payment with no method recorded shows up as «غير محدد» instead of disappearing', () => {
+    const { context, api } = createAuditHarness();
+    vm.runInContext(`state.income.push({ id: 'ai4', residentId: 'r3', month: 'نوفمبر 2026', amount: 30, purposeCode: 'subscription', cashAccountCode: 'main', date: '2026-11-09T10:00:00.000Z' });`, context);
+    const answer = api.answerAssistantQuery('كام واحد دفع نقدي وكام تحويل؟', NOW);
+    assert.equal(answer.id, 'payment_breakdown');
+    assert.match(answer.html, /غير محدد/, 'the unlabelled payment is still counted and named');
+    assert.match(answer.html, /30 ج\.م/, 'its amount is not dropped');
+});
+
+test('«المفروض يدخل كام الشهر ده» is the expected collection, not what came in', () => {
+    const { api } = createAuditHarness();
+    for (const phrase of ['المفروض يدخل كام الشهر ده', 'الشهر ده المفروض يدخل كام']) {
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.equal(answer.id, 'expected_collection', `${phrase} -> expected_collection`);
+        assert.match(answer.html, /400 ج\.م/, `${phrase} shows the month due`);
+        assert.match(answer.html, /150 ج\.م/, `${phrase} shows what was collected`);
+    }
+});
+
+test('«كام لسه متبقي الشهر ده» is the same expected collection', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('كام لسه متبقي الشهر ده', NOW);
+    assert.equal(answer.id, 'expected_collection');
+    assert.match(answer.html, /250 ج\.م/);
+});
+
+test('«مين آخر واحد سدّد» is a question, not a payment entry that needs data', () => {
+    const { api } = createAuditHarness();
+    for (const phrase of ['مين آخر واحد سدّد؟', 'مين اخر واحد سدد']) {
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.equal(answer.id, 'last_payment', `${phrase} -> last_payment`);
+        assert.match(answer.html, /أحمد علي/);
+        assert.doesNotMatch(answer.html, /بيانات تحصيل ناقصة/);
+    }
+});
+
+test('«توزيع طرق الدفع» reaches the payment method breakdown by its own name', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('توزيع طرق الدفع', NOW);
+    assert.equal(answer.id, 'payment_breakdown');
+    assert.match(answer.html, /نقد/);
+});
+
+test('a zero amount payment is not counted in the payment count', () => {
+    const { context, api } = createAuditHarness();
+    vm.runInContext(`state.income.push({ id: 'ai0', residentId: 'r3', month: 'نوفمبر 2026', amount: 0, purposeCode: 'subscription', cashAccountCode: 'main', paymentMethod: 'cash', date: '2026-11-11T10:00:00.000Z' });`, context);
+    const answer = api.answerAssistantQuery('توزيع طرق الدفع', NOW);
+    assert.equal(answer.id, 'payment_breakdown');
+    assert.match(answer.html, /عدد الدفعات<\/span><strong>2</, 'the count matches the method rows, not the zero row');
+    assert.match(answer.html, /2 دفعة/);
+});
+
+test('«مين أرن عليه» and «مين أتصل بيه» give the reminder list', () => {
+    const { api } = createAuditHarness();
+    for (const phrase of ['مين أرن عليه؟', 'مين أتصل بيه؟']) {
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.equal(answer.id, 'reminder_needed', `${phrase} -> reminder_needed`);
+        assert.match(answer.html, /سارة حسن/);
+    }
+});
+
+test('«مين عنده إيصال» lists this month receipts with names', () => {
+    const { api } = createAuditHarness();
+    const answer = api.answerAssistantQuery('مين عنده إيصال', NOW);
+    assert.equal(answer.id, 'month_receipts');
+    assert.match(answer.title, /نوفمبر 2026/);
+    assert.match(answer.html, /أحمد علي/);
+    assert.match(answer.html, /150 ج\.م/);
+});
+
+test('«مين متأخر شهرين» filters by number of months, not by the cumulative total', () => {
+    const { api } = createAuditHarness();
+    for (const phrase of ['مين متأخر شهرين؟', 'الشقق اللي عليها أكتر من شهرين']) {
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.equal(answer.id, 'arrears_months', `${phrase} -> arrears_months`);
+        assert.match(answer.title, /2 شهور/);
+        assert.doesNotMatch(answer.html, /مقارنة/, `${phrase} is not a month comparison`);
+    }
+});
+
+test('the receipt count and the payment method count agree when a zero row exists', () => {
+    const { context, api } = createAuditHarness();
+    vm.runInContext(`state.income.push({ id: 'ai0', residentId: 'r3', month: 'نوفمبر 2026', amount: 0, purposeCode: 'subscription', cashAccountCode: 'main', paymentMethod: 'cash', date: '2026-11-11T10:00:00.000Z' });`, context);
+    const receipts = api.answerAssistantQuery('ايصالات الشهر ده', NOW);
+    const methods = api.answerAssistantQuery('توزيع طرق الدفع', NOW);
+    assert.equal(receipts.id, 'income');
+    assert.equal(methods.id, 'payment_breakdown');
+    assert.match(receipts.html, /عدد الدفعات<\/span><strong>2</, 'a zero amount row is not a payment');
+    assert.match(methods.html, /عدد الدفعات<\/span><strong>2</);
+});
+
+// ── عم عبده: كلمات العمارة اللي المدير بيقولها فعلاً
+const VOCAB_EXPENSES = [
+    { id: 've1', month: 'نوفمبر 2026', title: 'أنبوبة غاز', amount: 120, category: 'غاز', cashAccountCode: 'main', date: '2026-11-02T10:00:00.000Z' },
+    { id: 've2', month: 'نوفمبر 2026', title: 'موتور المياه', amount: 800, category: 'موتور', cashAccountCode: 'main', date: '2026-11-03T10:00:00.000Z' },
+    { id: 've3', month: 'نوفمبر 2026', title: 'صيانة الجراج', amount: 300, category: 'جراج', cashAccountCode: 'main', date: '2026-11-04T10:00:00.000Z' },
+    { id: 've4', month: 'نوفمبر 2026', title: 'كاميرات المراقبة', amount: 450, category: 'كاميرات', cashAccountCode: 'main', date: '2026-11-05T10:00:00.000Z' },
+    { id: 've5', month: 'نوفمبر 2026', title: 'لمبات السلم', amount: 70, category: 'لمبات', cashAccountCode: 'main', date: '2026-11-06T10:00:00.000Z' },
+    { id: 've6', month: 'نوفمبر 2026', title: 'صيانة تكييف', amount: 900, category: 'تكييف', cashAccountCode: 'main', date: '2026-11-07T10:00:00.000Z' },
+    { id: 've7', month: 'نوفمبر 2026', title: 'تراخيص المبنى', amount: 200, category: 'تراخيص', cashAccountCode: 'main', date: '2026-11-08T10:00:00.000Z' },
+    { id: 've8', month: 'نوفمبر 2026', title: 'دهان السلم', amount: 500, category: 'دهان', cashAccountCode: 'main', date: '2026-11-09T10:00:00.000Z' },
+    { id: 've9', month: 'أكتوبر 2026', title: 'موتور المياه', amount: 150, category: 'موتور', cashAccountCode: 'main', date: '2026-10-12T10:00:00.000Z' },
+    { id: 've10', month: 'أكتوبر 2026', title: 'دهان السلم', amount: 350, category: 'دهان', cashAccountCode: 'main', date: '2026-10-15T10:00:00.000Z' },
+    { id: 've11', month: 'أكتوبر 2026', title: 'لمبات السلم', amount: 90, category: 'لمبات', cashAccountCode: 'main', date: '2026-10-10T10:00:00.000Z' },
+    { id: 've12', month: 'نوفمبر 2026', title: 'تشطيب مدخل العمارة', amount: 250, category: 'مدخل', cashAccountCode: 'main', date: '2026-11-10T10:00:00.000Z' },
+    { id: 've13', month: 'أكتوبر 2026', title: 'تصليح باب المدخل', amount: 400, category: 'مدخل', cashAccountCode: 'main', date: '2026-10-08T10:00:00.000Z' },
+    { id: 've14', month: 'نوفمبر 2026', title: 'مقاولة الحاج مسلم', amount: 600, category: 'مقاولات', cashAccountCode: 'main', date: '2026-11-11T10:00:00.000Z' }
+];
+
+function createVocabularyHarness() {
+    const { context, api } = createHarness(false);
+    vm.runInContext(`
+        state.buildingName = 'برج الهدي';
+        state.managerName = 'أ. محمد';
+        state.defaultSubscription = 100;
+        state.residents = ${JSON.stringify(AUDIT_RESIDENTS)};
+        state.income = ${JSON.stringify(AUDIT_INCOME)};
+        state.expenses = ${JSON.stringify(VOCAB_EXPENSES)};
+        state.adjustments = [];
+        state.cashAccountBalances = { main: 1000, development: 0, emergency: 0 };
+    `, context);
+    return { context, api };
+}
+
+test('«صرفنا كام على الغاز» opens the gas items, not the whole building spending', () => {
+    const { api } = createVocabularyHarness();
+    const answer = api.answerAssistantQuery('صرفنا كام على الغاز السنة دي؟', NOW);
+    assert.equal(answer.id, 'expenses');
+    assert.match(answer.title, /غاز/);
+    assert.match(answer.html, /120 ج\.م/);
+});
+
+test('«الموتور» and «الدهان» are maintenance words the manager actually writes', () => {
+    const { api } = createVocabularyHarness();
+    const motor = api.answerAssistantQuery('صرفنا كام على الموتور؟', NOW);
+    assert.equal(motor.id, 'expenses');
+    assert.match(motor.title, /صيانة/);
+    assert.match(motor.html, /800 ج\.م/);
+
+    const paint = api.answerAssistantQuery('صرفنا كام على الدهان؟', NOW);
+    assert.equal(paint.id, 'expenses');
+    assert.match(paint.html, /500 ج\.م/);
+});
+
+test('«قارن مصروف الموتور نوفمبر بأكتوبر» compares the spoken item only, not the whole label', () => {
+    const cases = [
+        ['قارن مصروف الموتور نوفمبر بأكتوبر', /صيانة/, /800 ج\.م مقابل 150 ج\.م/],
+        ['قارن مصروف الدهان نوفمبر بأكتوبر', /صيانة/, /500 ج\.م مقابل 350 ج\.م/],
+        ['قارن مصروف اللمبات نوفمبر بأكتوبر', /لمبات ومفاتيح/, /70 ج\.م مقابل 90 ج\.م/],
+        ['قارن مصروف المدخل نوفمبر بأكتوبر', /مدخل وواجهة/, /250 ج\.م مقابل 400 ج\.م/]
+    ];
+    for (const [phrase, title, money] of cases) {
+        const { api } = createVocabularyHarness();
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.equal(answer.id, 'comparison', `${phrase} -> comparison`);
+        assert.match(answer.title, title, `${phrase} keeps its category name`);
+        assert.match(answer.html, money, `${phrase} compares the actual item amounts`);
+        assert.doesNotMatch(answer.html, /1,200/, `${phrase} must not sum label-twin rows`);
+        assert.doesNotMatch(answer.html, /2,500/, `${phrase} must not swallow the whole category`);
+    }
+});
+
+test('«قارن مصروف الصيانة» itself still opens the whole maintenance category', () => {
+    const { api } = createVocabularyHarness();
+    const answer = api.answerAssistantQuery('قارن مصروف الصيانة نوفمبر بأكتوبر', NOW);
+    assert.equal(answer.id, 'comparison');
+    assert.match(answer.title, /صيانة/);
+    assert.match(answer.html, /2,500 ج\.م مقابل 900 ج\.م/);
+});
+
+test('«ارخص» is not a licence and «مسلم» is not a staircase: short roots match whole words only', () => {
+    const { api: cheapestApi } = createVocabularyHarness();
+    const cheapest = cheapestApi.answerAssistantQuery('ايه ارخص بند اتصرف الشهر ده؟', NOW);
+    assert.equal(cheapest.id, 'expenses');
+    assert.doesNotMatch(cheapest.title, /تراخيص/);
+    assert.doesNotMatch(cheapest.html, /تراخيص المبنى/);
+
+    const { api: stairsApi } = createVocabularyHarness();
+    const stairs = stairsApi.answerAssistantQuery('صرفنا كام على السلم؟', NOW);
+    assert.equal(stairs.id, 'expenses');
+    assert.match(stairs.title, /مدخل وواجهة/);
+    assert.match(stairs.html, /1,010 ج\.م/);
+    assert.doesNotMatch(stairs.html, /مسلم/);
+
+    const { api: lightApi } = createVocabularyHarness();
+    const light = lightApi.answerAssistantQuery('فلوس النور كام؟', NOW);
+    assert.equal(light.id, 'expenses');
+    assert.match(light.title, /كهرباء/);
+});
+
+test('garage, cameras, bulbs, air conditioning and licences each answer their own items', () => {
+    const { api } = createVocabularyHarness();
+    const cases = [
+        ['صرفنا كام على الجراج؟', /جراج/, /300 ج\.م/],
+        ['الكاميرات صرفنا عليها كام؟', /كاميرات/, /450 ج\.م/],
+        ['صرفنا كام على اللمبات؟', /لمبات/, /70 ج\.م/],
+        ['مصاريف التكييف', /تكييف/, /900 ج\.م/],
+        ['التراخيص صرفنا عليها كام؟', /تراخيص/, /200 ج\.م/]
+    ];
+    for (const [phrase, title, money] of cases) {
+        const answer = api.answerAssistantQuery(phrase, NOW);
+        assert.equal(answer.id, 'expenses', `${phrase} -> expenses`);
+        assert.match(answer.title, title, `${phrase} opens its own category`);
+        assert.match(answer.html, money, `${phrase} shows its own total`);
+    }
+});
+
+test('the assistant never shows «مدير النظام» as the manager name', () => {
+    const { context } = createAuditHarness();
+    const run = (name, source) => vm.runInContext(`state.managerName = ${JSON.stringify(name)}; ${source}`, context);
+    assert.equal(run('أ. محمد', 'assistantManagerName()'), 'أ. محمد');
+    assert.equal(run('مدير النظام', 'assistantManagerName()'), '');
+    assert.equal(run('مدير العمارة', 'assistantManagerName()'), '');
+    assert.equal(run('', 'assistantManagerName()'), '');
+});
+
+test('settings and the sidebar read the manager name through the same cleaner', () => {
+    const settingsSource = fs.readFileSync(path.join(__dirname, '..', 'js/settings.js'), 'utf8');
+    assert.doesNotMatch(settingsSource, /\.value = state\.managerName/);
+    assert.doesNotMatch(settingsSource, /\|\| String\(state\.managerName/);
+    assert.equal((settingsSource.match(/storableManagerName\(state\.managerName\)/g) || []).length, 3);
+});
+
+test('«مين متأخر اكتر من شهر» يعني شهرين فأكتر مش شهر، والصياغة سليمة', () => {
+    const { api } = createHarness(true);
+    const answer = api.answerAssistantQuery('مين متأخر اكتر من شهر', NOW);
+    assert.equal(answer.id, 'arrears_aged');
+    assert.match(answer.title, /شهرين فأكتر/);
+    assert.doesNotMatch(answer.title, /١ شهور|1 شهور/);
+    assert.doesNotMatch(String(answer.html), /١ شهور|1 شهور/);
+    // الصيغة الشاملة ما اتغيرتش: «٣ شهور فأكتر» فاضلة ٣.
+    const inclusive = api.answerAssistantQuery('متأخرين ٣ شهور فأكتر', NOW);
+    assert.match(inclusive.title, /[٣3] شهور فأكتر/);
+});
+
+test('«المتأخرات وقارنه بالشهر اللي فات» بيجاوب الاتنين، ومفيش تنبيه «جزء واحد بس»', () => {
+    const { api } = createHarness(true);
+    const answer = api.answerAssistantQuery('المتأخرات وقارنه بالشهر اللي فات', NOW);
+    assert.equal(answer.id, 'compound');
+    const text = String(answer.html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    assert.match(text, /المتأخرات/);
+    assert.match(text, /المقارنة|مقارنة/);
+    assert.doesNotMatch(text, /جاوبت على جزء واحد بس/);
+});
+
+test('a named month decides the unpaid answer: «مين مدفعش أكتوبر» answers October, not the current month', () => {
+    const { api } = createHarness(true);
+    const october = api.answerAssistantQuery('مين مدفعش أكتوبر', NOW);
+    assert.equal(october.id, 'month_unpaid');
+    assert.match(october.title, /أكتوبر/);
+    assert.doesNotMatch(october.title, /نوفمبر/);
+    const september = api.answerAssistantQuery('مين لسه ما دفعش في سبتمبر', NOW);
+    assert.match(september.title, /سبتمبر/);
+    assert.doesNotMatch(september.title, /نوفمبر/);
+});
+
+test('two named apartments are both answered: «شقة 3 وشقة 7 كام عليهم»', () => {
+    const { api } = createHarness(true);
+    const answer = api.answerAssistantQuery('شقة 3 وشقة 7 كام عليهم', NOW);
+    assert.equal(answer.id, 'resident');
+    assert.doesNotMatch(answer.title, /في أكتر من مالك مطابق/);
+    const sections = (answer.html.match(/assistant-compound-section/g) || []).length;
+    assert.equal(sections, 2);
+    assert.match(answer.html, /شقة 3/);
+    assert.match(answer.html, /شقة 7/);
+});
+
+test('a card month label carries Arabic-Indic digits while the stored month key stays Latin', () => {
+    const { api } = createHarness();
+    assert.equal(api.assistantMonthDisplay('نوفمبر 2026'), 'نوفمبر ٢٠٢٦');
+    assert.equal(api.assistantMonthDisplay(''), '');
+    // Both resident cards go through the helper, so the two-apartment card can never disagree with the single one.
+    const source = fs.readFileSync(path.join(root, 'js', 'assistant.js'), 'utf8');
+    assert.equal((source.match(/assistantMonthDisplay\(/g) || []).length, 3, 'helper definition + two card titles');
+});
+
+test('a month that is fully paid says «تم السداد» instead of an outstanding zero', () => {
+    const { api, context } = createHarness(true);
+    // سارة عليها ١٢٠ في نوفمبر (٢٠٠ اشتراك − ٣٠ إعفاء − ٥٠ مدفوعة): بتسدد الباقي فيبقى الشهر مسدد بالكامل.
+    vm.runInContext("state.income.push({ id: 'i-paid', residentId: 'r2', month: 'نوفمبر 2026', amount: 120, purposeCode: 'subscription', cashAccountCode: 'main', paymentMethod: 'cash', date: '2026-11-10T10:00:00.000Z' })", context);
+    const answer = api.answerAssistantQuery('ملخص نوفمبر 2026', NOW);
+    assert.equal(answer.id, 'summary');
+    assert.match(answer.html, /تم السداد/);
+    assert.match(answer.html, /متبقي نوفمبر 2026/);
+    // الصفر ما يتقالش: لا «غير محصل ٠» ولا «مستحق ٠».
+    assert.doesNotMatch(answer.html, /غير محصل نوفمبر 2026/);
+    assert.doesNotMatch(answer.html, /مستحق نوفمبر 2026<\/span><strong>٠/);
+});
+
+test('a month with no subscription due shows no due row at all', () => {
+    const { api, context } = createHarness(true);
+    // كل الشقق اشتراكها صفر: مفيش مستحق أصلًا، فالسطر ما يظهرش بدل «مستحق ٠ ج.م».
+    vm.runInContext("state.residents.forEach(resident => { resident.monthlyAmount = 0; }); state.adjustments = [];", context);
+    const answer = api.answerAssistantQuery('ملخص نوفمبر 2026', NOW);
+    assert.equal(answer.id, 'summary');
+    assert.doesNotMatch(answer.html, /مستحق نوفمبر 2026/);
+    assert.doesNotMatch(answer.html, /غير محصل نوفمبر 2026/);
+    assert.match(answer.html, /التحصيل المسجل/);
+});
+
+test('a resident answer that inherited another month names it in the rows, not only in the title', () => {
+    const { context, api } = createHarness();
+    const resident = vm.runInContext(`state.residents.find(item => item.apartmentNumber === '7')`, context);
+    const october = api.resolveAssistantPeriod('كشف حساب شقة 7 عن أكتوبر 2026', NOW);
+    const past = api.buildAssistantResidentAnswer(resident, NOW, october);
+    assert.match(past.html, /مدفوع أكتوبر/);
+    assert.match(past.html, /المتبقي أكتوبر/);
+    assert.ok(!/المتبقي هذا الشهر/.test(past.html), 'a past month must not be called this month');
+
+    const current = api.resolveAssistantPeriod('شقة 7 كام عليها', NOW);
+    const nowAnswer = api.buildAssistantResidentAnswer(resident, NOW, current);
+    assert.match(nowAnswer.html, /المتبقي نوفمبر/); // main labels the current month by name too
 });

@@ -51,10 +51,37 @@ test('an unsaved inline field holds the automatic reload back', async ({ page })
     await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new Event('controllerchange')));
     await expect(page.getByRole('status').filter({ hasText: CARD_TEXT })).toHaveCount(0);
 
+    // The waiting update is announced immediately, not after a silent delay.
+    await expect(page.locator('#releaseUpdateBar')).toBeVisible();
+
     // The 5-second retry in sw-register.js must not discard the unsaved amount.
     await page.waitForTimeout(6000);
     expect(await page.evaluate(() => window.__manzilUnsavedMarker)).toBe(true);
     await expect(page.locator('#cashTransferAmount')).toHaveValue('123');
+});
+
+test('a field the app filled by itself never holds the update back', async ({ page }) => {
+    await loadShell(page);
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+    await page.evaluate(() => {
+        window.currentUserRole = 'manager';
+        document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
+        document.getElementById('pinLockModal').classList.add('hidden');
+        switchTab('cashbox');
+        window.__manzilPrefillMarker = true;
+    });
+
+    // Exactly how the settings form and dialogs prefill: a programmatic set
+    // fires no input event, so the field is not unsaved work.
+    await page.evaluate(() => {
+        document.getElementById('cashTransferAmount').value = '450';
+    });
+    await expect(page.locator('#cashTransferAmount')).toHaveValue('450');
+
+    await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new Event('controllerchange')));
+    // The update announces itself and the page moves on without any tap.
+    await expect(page.locator('#releaseUpdateBar')).toBeVisible();
+    await page.waitForFunction(() => window.__manzilPrefillMarker === undefined, undefined, { timeout: 15_000 });
 });
 
 test('the held-back reload applies once the app goes idle', async ({ page }) => {

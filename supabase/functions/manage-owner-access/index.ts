@@ -82,14 +82,23 @@ export async function handleRequest(request: Request): Promise<Response> {
     auth: { persistSession: false, autoRefreshToken: false },
   })
 
-  let payload: { resident_id?: unknown }
+  let payload: { resident_id?: unknown; action?: unknown; user_id?: unknown }
   try {
     payload = await request.json()
   } catch {
     return json(400, { error: 'invalid_request' })
   }
+  const action = typeof payload.action === 'string' ? payload.action.trim() : ''
+  // Explicit opt-in: the apartment moved to a different person, so the previous
+  // owner account must be detached instead of reused for the new phone.
+  const changeOwner = action === 'change_owner'
+
+  // The resident id is validated before any lookup so a malformed request never
+  // costs a query; the release action has no resident id at all.
   const residentId = typeof payload.resident_id === 'string' ? payload.resident_id : ''
-  if (!isUuid(residentId)) return json(400, { error: 'invalid_resident' })
+  if (action !== 'release_owner_account' && !isUuid(residentId)) {
+    return json(400, { error: 'invalid_resident' })
+  }
 
   const { data: membership, error: membershipError } = await admin
     .from('building_members')
@@ -99,6 +108,73 @@ export async function handleRequest(request: Request): Promise<Response> {
     .limit(1)
     .maybeSingle()
   if (membershipError || !membership) return json(403, { error: 'manager_only' })
+
+  // Deleting an apartment used to leave its owner account behind: the phone stayed
+  // taken and the account kept a live login. This action removes that account, but
+  // only while it owns nothing else, so it can never touch a working owner.
+  const releaseOwnerAccount = async (targetUserId: string): Promise<Response> => {
+    if (!isUuid(targetUserId)) return json(400, { error: 'invalid_user' })
+
+    const { data: authUser, error: authUserError } = await admin.auth.admin.getUserById(targetUserId)
+    if (authUserError || !authUser?.user) return json(404, { error: 'account_not_found' })
+    if (!authUser.user.email?.endsWith('@phone-login.manzil.invalid')) {
+      return json(409, { error: 'account_not_owner_login' })
+    }
+
+    const { data: residentLinks, error: residentLinkError } = await admin
+      .from('residents')
+      .select('id')
+      .eq('user_id', targetUserId)
+      .limit(1)
+    if (residentLinkError) return json(500, { error: 'account_link_lookup_failed' })
+    if (residentLinks && residentLinks.length > 0) return json(409, { error: 'account_still_linked' })
+
+    const { data: memberships, error: membershipLookupError } = await admin
+      .from('building_members')
+      .select('building_id, role')
+      .eq('user_id', targetUserId)
+    if (membershipLookupError) return json(500, { error: 'account_link_lookup_failed' })
+    const otherMemberships = (memberships || []).filter(row =>
+      row.building_id !== membership.building_id || row.role !== 'owner'
+    )
+    if (otherMemberships.length > 0) return json(409, { error: 'account_still_linked' })
+
+    const { error: pushError } = await admin.from('push_subscriptions').delete().eq('user_id', targetUserId)
+    if (pushError) {
+      console.error('owner_access_release_push_failed', pushError)
+      return json(500, { error: 'account_release_failed' })
+    }
+    const { error: membershipDeleteError } = await admin.from('building_members').delete()
+      .eq('building_id', membership.building_id)
+      .eq('user_id', targetUserId)
+      .eq('role', 'owner')
+    if (membershipDeleteError) {
+      console.error('owner_access_release_membership_failed', membershipDeleteError)
+      return json(500, { error: 'account_release_failed' })
+    }
+
+    const { error: deleteError } = await admin.auth.admin.deleteUser(targetUserId)
+    if (deleteError) {
+      console.error('owner_access_release_auth_delete_failed', deleteError)
+      return json(500, { error: 'account_release_failed' })
+    }
+    const { error: profileDeleteError } = await admin.from('profiles').delete().eq('id', targetUserId)
+    if (profileDeleteError) console.error('owner_access_release_profile_delete_failed', profileDeleteError)
+
+    const { error: auditError } = await admin.from('audit_logs').insert({
+      building_id: membership.building_id,
+      action: 'حذف حساب مالك',
+      details: 'حساب مالك بلا شقة بعد حذف الشقة',
+      actor_id: callerData.user.id,
+    })
+    if (auditError) console.error('owner_access_release_audit_failed', auditError)
+
+    return json(200, { ok: true, released: true })
+  }
+
+  if (action === 'release_owner_account') {
+    return await releaseOwnerAccount(typeof payload.user_id === 'string' ? payload.user_id : '')
+  }
 
   const { data: resident, error: residentError } = await admin
     .from('residents')
@@ -120,9 +196,13 @@ export async function handleRequest(request: Request): Promise<Response> {
     .maybeSingle()
   if (profileLookupError) return json(500, { error: 'profile_lookup_failed' })
 
-  let ownerUserId = resident.user_id as string | null
+  // A change of owner must never reuse the previous owner's account: that account
+  // carries the old person's notifications, push subscriptions and history.
+  const previousOwnerUserId = changeOwner ? (resident.user_id as string | null) : null
+  const effectiveResidentUserId = changeOwner ? null : (resident.user_id as string | null)
+  let ownerUserId = effectiveResidentUserId
   let createdNewUser = false
-  if (existingProfile && existingProfile.id !== resident.user_id) {
+  if (existingProfile && existingProfile.id !== effectiveResidentUserId) {
     // Never replace an account already linked to this apartment.
     if (ownerUserId) return json(409, { error: 'phone_already_linked' })
 
@@ -200,6 +280,27 @@ export async function handleRequest(request: Request): Promise<Response> {
     return json(409, { error: 'account_has_conflicting_role' })
   }
 
+  // Audit F1: an account this function may reset must be an owner-login
+  // account and nothing else. A manager who managed to link another
+  // person's account to a resident must not gain control of it here.
+  if (!createdNewUser && ownerUserId) {
+    const { data: authUser, error: authUserError } = await admin.auth.admin.getUserById(ownerUserId)
+    if (authUserError || !authUser?.user) return json(500, { error: 'account_lookup_failed' })
+    if (!authUser.user.email?.endsWith('@phone-login.manzil.invalid')) {
+      return json(409, { error: 'account_not_owner_login' })
+    }
+    const { data: otherRoles, error: otherRolesError } = await admin
+      .from('building_members')
+      .select('building_id')
+      .eq('user_id', ownerUserId)
+      .neq('role', 'owner')
+      .limit(1)
+    if (otherRolesError) return json(500, { error: 'membership_lookup_failed' })
+    if (otherRoles && otherRoles.length > 0) {
+      return json(409, { error: 'account_has_conflicting_role' })
+    }
+  }
+
   const { data: profileSnapshot, error: profileSnapshotError } = await admin
     .from('profiles')
     .select('*')
@@ -220,6 +321,7 @@ export async function handleRequest(request: Request): Promise<Response> {
   let profileWriteAttempted = false
   let membershipWriteAttempted = false
   let residentLinkAttempted = false
+  let previousOwnerReleased = false
   let auditId: string | null = null
 
   async function compensateProvisioning(): Promise<boolean> {
@@ -280,6 +382,20 @@ export async function handleRequest(request: Request): Promise<Response> {
       }
     }
 
+    if (previousOwnerReleased && previousOwnerUserId) {
+      // The previous owner's push subscriptions cannot be restored; they come back
+      // the next time that owner opens the portal. The membership row must not stay lost.
+      const { error } = await admin.from('building_members').upsert({
+        building_id: linkedBuildingId,
+        user_id: previousOwnerUserId,
+        role: 'owner',
+      })
+      if (error) {
+        restored = false
+        console.error('owner_access_compensation_previous_owner_failed', error)
+      }
+    }
+
     if (profileWriteAttempted) {
       const { error } = await admin.from('profiles').upsert(profileSnapshot)
       if (error) {
@@ -330,11 +446,44 @@ export async function handleRequest(request: Request): Promise<Response> {
   const { data: auditEntry, error: auditError } = await admin.from('audit_logs').insert({
     building_id: membership.building_id,
     action: 'إصدار PIN مالك',
-    details: `${resident.name} - شقة ${resident.apartment_number}`,
+    details: `${resident.name} - شقة ${resident.apartment_number}${changeOwner ? ' · تغيير مالك' : ''}`,
     actor_id: callerData.user.id,
   }).select('id').single()
   if (auditError || !auditEntry) return await failWithCompensation('audit_log_save_failed')
   auditId = auditEntry.id
+
+  if (previousOwnerUserId) {
+    // Detach the previous owner from this apartment: drop its push subscriptions and
+    // its membership here, so nothing about the new owner reaches the old person.
+    // The account itself is kept when it still owns another apartment in this building.
+    const { data: otherApartments, error: otherApartmentsError } = await admin
+      .from('residents')
+      .select('id')
+      .eq('user_id', previousOwnerUserId)
+      .eq('building_id', membership.building_id)
+      .neq('id', resident.id)
+      .limit(1)
+    if (otherApartmentsError) {
+      console.error('owner_access_previous_owner_lookup_failed', otherApartmentsError)
+      return await failWithCompensation('previous_owner_release_failed')
+    }
+    if (!otherApartments || otherApartments.length === 0) {
+      previousOwnerReleased = true
+      const { error: pushError } = await admin.from('push_subscriptions').delete().eq('user_id', previousOwnerUserId)
+      if (pushError) {
+        console.error('owner_access_previous_owner_push_failed', pushError)
+        return await failWithCompensation('previous_owner_release_failed')
+      }
+      const { error: previousMembershipDeleteError } = await admin.from('building_members').delete()
+        .eq('building_id', membership.building_id)
+        .eq('user_id', previousOwnerUserId)
+        .eq('role', 'owner')
+      if (previousMembershipDeleteError) {
+        console.error('owner_access_previous_owner_membership_failed', previousMembershipDeleteError)
+        return await failWithCompensation('previous_owner_release_failed')
+      }
+    }
+  }
 
   // Server-side PIN: one atomic commit writes the new hash (version + 1) and closes
   // the first-login gate. That commit is the success boundary. The Auth password
@@ -351,6 +500,9 @@ export async function handleRequest(request: Request): Promise<Response> {
     }
     if (!reset.authSynced) console.error('owner_access_auth_password_sync_pending (login will heal)')
   }
+  // Owner login resolves the account by the phone number on the apartment, so a phone
+  // change is only real once the Auth email follows it. That failure must be reported.
+  const phoneChanged = normalizePhone(residentSnapshot.phone) !== phone
   if ((!createdNewUser || pepper) && ownerUserId) {
     const { error } = await admin.auth.admin.updateUserById(ownerUserId, {
       email: loginEmail,
@@ -360,9 +512,9 @@ export async function handleRequest(request: Request): Promise<Response> {
     })
     if (error) {
       console.error('owner_access_auth_update_status_unknown', error)
-      // Without the pepper the Auth password is the temporary PIN, so this is a real
-      // failure. With it the credential is already committed and login heals the rest.
-      if (!pepper) return json(503, { error: 'auth_update_status_unknown' })
+      // Without the pepper the Auth password is the temporary PIN. With it the credential
+      // is committed and login heals the hash, but the login email still has to move.
+      if (!pepper || phoneChanged) return json(503, { error: 'auth_update_status_unknown' })
     }
   }
 
@@ -371,6 +523,7 @@ export async function handleRequest(request: Request): Promise<Response> {
     phone,
     temporary_pin: temporaryPin,
     first_login_pin_change_required: true,
+    previous_owner_detached: previousOwnerReleased,
   })
 }
 

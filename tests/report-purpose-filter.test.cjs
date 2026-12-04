@@ -286,7 +286,7 @@ test('period subscription filtering keeps the monthly dues ledger', () => {
     assert.equal(report.purposes.map(item => item.label).join('|'), 'اشتراك شهري');
     const preview = api.renderPeriodReportHtml(report);
     assert.match(preview, /<th[^>]*>المستحق<\/th>/);
-    assert.match(preview, /الاشتراكات فقط/);
+    assert.match(preview, /الاشتراكات والتسويات المدفوعة نقدًا فقط/);
 });
 
 test('period signature and snapshot guard include the purpose filter', () => {

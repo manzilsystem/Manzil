@@ -184,10 +184,10 @@ test('settings UI persists method details and monthly collection rules per build
 });
 
 test('enabled payment details are rendered in the read-only owner portal', () => {
-    assert.match(accessSource, /طرق سداد الاشتراك/);
+    assert.match(accessSource, /كيف أدفع؟/);
     assert.match(accessSource, /method === 'bank_transfer'/);
     assert.match(accessSource, /settings\.iban/);
-    assert.match(accessSource, /موعد الاستحقاق يوم/);
+    assert.match(accessSource, /آخر موعد للدفع يوم/);
     assert.match(accessSource, /esc\(item\)/);
 });
 

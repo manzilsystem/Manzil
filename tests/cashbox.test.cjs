@@ -437,6 +437,26 @@ test('cash transfer idempotency keys cannot be reused with a different payload',
     assert.match(integration, /cash_transfer_idempotency_key_reused/);
 });
 
+test('month movement counts an expense on the day it was paid, matching the month close', () => {
+    const clockStart = state.indexOf('const APP_TIME_ZONE');
+    const clockEnd = state.indexOf('/** Reads the server time');
+    const fnStart = cashbox.indexOf('/** Month label of a moment as it was in Cairo');
+    const fnEnd = cashbox.indexOf('function getCashboxSummaryMonth()');
+    const movementStart = cashbox.indexOf('function calculateFundMovement(month)');
+    const movementEnd = cashbox.indexOf('/** مبلغ بصيغة موحّدة');
+    const monthsNames = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    const run = (expenses, month) => vm.runInNewContext(
+        `${state.slice(clockStart, clockEnd)}\n${cashbox.slice(fnStart, fnEnd)}\n${cashbox.slice(movementStart, movementEnd)}\ncalculateFundMovement(month)`,
+        { state: { income: [], expenses, cashTransfers: [] }, CASH_ACCOUNTS: { main: {} }, monthsNames, month, fmtNum: String, document: undefined }
+    );
+    // فاتورة نوفمبر اتسددت في ٢ ديسمبر: تخص ديسمبر في تقرير الإقفال، وكذلك في ملخص الصندوق.
+    const late = [{ id: 'x', amount: 100, month: 'نوفمبر 2026', date: '2026-12-02T10:00:00.000Z', cashAccountCode: 'main' }];
+    assert.equal(run(late, 'ديسمبر 2026').main.expenses, 10000);
+    assert.equal(run(late, 'نوفمبر 2026').main.expenses, 0);
+    // مصروف بلا تاريخ صالح يفضل على شهر إدخاله.
+    assert.equal(run([{ id: 'y', amount: 40, month: 'نوفمبر 2026', cashAccountCode: 'main' }], 'نوفمبر 2026').main.expenses, 4000);
+});
+
 test('month movement counts income on the day it was received in Cairo, not for the month it pays', () => {
     const clockStart = state.indexOf('const APP_TIME_ZONE');
     const clockEnd = state.indexOf('/** Reads the server time');

@@ -94,6 +94,8 @@ Deno.test('missing server configuration returns 503', async () => {
 type StubOptions = {
   rateLimitAttempt?: Record<string, unknown>
   rateLimitFails?: boolean
+  /** fails only the counter reset after a correct PIN (p_action: 'success') */
+  rateLimitResetFails?: boolean
   profile?: { id: string } | null
   membership?: { user_id: string } | null
   tokenStatus?: number
@@ -103,11 +105,12 @@ type StubOptions = {
 async function withSupabaseStub(options: StubOptions, fn: () => Promise<void>) {
   const server = Deno.serve(
     { port: 0, hostname: '127.0.0.1', onListen: () => {} },
-    (request) => {
+    async (request) => {
       const url = new URL(request.url)
       if (url.pathname === '/rest/v1/rpc/owner_pin_credential_get') return Response.json(null)
       if (url.pathname === '/rest/v1/rpc/owner_login_rate_limit') {
-        if (options.rateLimitFails) {
+        const sent = await request.clone().json().catch(() => ({})) as Record<string, unknown>
+        if (options.rateLimitFails || (options.rateLimitResetFails && sent.p_action === 'success')) {
           return Response.json({ code: 'XX000', message: 'stub rpc failure' }, { status: 500 })
         }
         return Response.json(options.rateLimitAttempt ?? { allowed: true })
@@ -160,6 +163,27 @@ Deno.test('rate limiter failure returns 503', async () => {
     assertEquals(response.status, 503)
     assertEquals(await response.json(), { error: 'login_unavailable' })
   })
+})
+
+Deno.test('a correct PIN still signs in when the counter reset fails', async () => {
+  // The reset is housekeeping: a limiter hiccup after a good PIN must never tell the owner
+  // "login unavailable" and send them to retype a PIN that was right.
+  await withSupabaseStub(
+    {
+      profile: { id: 'user-1' },
+      membership: { user_id: 'user-1' },
+      tokenStatus: 200,
+      tokenBody: { access_token: 'access-token', refresh_token: 'refresh-token' },
+      rateLimitResetFails: true,
+    },
+    async () => {
+      const response = await handleRequest(login({ phone, pin }))
+      assertEquals(response.status, 200)
+      assertEquals(await response.json(), {
+        session: { access_token: 'access-token', refresh_token: 'refresh-token' },
+      })
+    },
+  )
 })
 
 Deno.test('unknown phone returns 401 without revealing registration', async () => {

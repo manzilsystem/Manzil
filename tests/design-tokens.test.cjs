@@ -68,25 +68,31 @@ const BLURS = {
     160: '16px'
 };
 const FONT_SIZES = {
-    52: '.52rem',
-    53: '.53rem',
-    55: '.55rem',
-    56: '.56rem',
-    57: '.57rem',
-    58: '.58rem',
-    59: '.59rem',
-    60: '.6rem',
-    61: '.61rem',
-    62: '.62rem',
-    63: '.63rem',
-    64: '.64rem',
-    65: '.65rem',
-    66: '.66rem',
-    67: '.67rem',
-    68: '.68rem',
-    70: '.7rem',
-    72: '.72rem',
-    74: '.74rem',
+    52: '.75rem',
+    53: '.75rem',
+    55: '.75rem',
+    56: '.75rem',
+    57: '.75rem',
+    58: '.75rem',
+    59: '.75rem',
+    60: '.75rem',
+    61: '.75rem',
+    62: '.75rem',
+    63: '.75rem',
+    64: '.75rem',
+    65: '.75rem',
+    66: '.75rem',
+    67: '.75rem',
+    // Floor: the :root scale documents that nothing renders below 12px on
+    // screen, and every step under .75rem carries the floor value. These four
+    // steps were left at their old sizes (.68/.7/.72/.74rem) while the rest of
+    // the scale took the floor, so text in cashbox labels, report subtitles and
+    // apartment tiles rendered at 11.2–11.5px on tablet and desktop. They now
+    // carry the floor like their neighbours; no other step changed.
+    68: '.75rem',
+    70: '.75rem',
+    72: '.75rem',
+    74: '.75rem',
     75: '.75rem',
     76: '.76rem',
     78: '.78rem',
@@ -115,8 +121,8 @@ const FONT_SIZES = {
     175: '1.75rem'
 };
 const FLUID_FONT_SIZES = {
-    'tab-label': 'clamp(8px, 2.7vw, 10px)',
-    'tab-label-narrow': 'clamp(8px, 2.7vw, 9px)',
+    'tab-label': 'var(--font-min)',
+    'tab-label-narrow': 'var(--font-min)',
     'input-mobile': '16px',
     'print-title': '20px',
     'auth-title': 'clamp(1.8rem, 4vw, 2.35rem)',
@@ -397,8 +403,20 @@ test('settings accent text and the copyright dot use deep tones in light and bri
     const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'css', 'style.css'), 'utf8');
     for (const line of [
         '[data-theme="light"] #settingsModal :is(.settings-info-card-title, .settings-back-button, .settings-theme-current-pill b) { color: var(--settings-accent-deep); }',
-        '[data-theme="light"] #settingsModal .settings-method-status:not(.is-off) { color: #0a7a52; }',
+        '[data-theme="light"] #settingsModal .settings-method-status:not(.is-off) { color: var(--settings-light-success-ink); }',
         '[data-theme="dark"] #settingsModal :is(.settings-info-card-title, .settings-back-button, .settings-theme-current-pill b) { color: var(--settings-accent-bright); }',
         '[data-theme="light"] #appCopyright .copyright-dot { color: #7a5a0b; }'
     ]) assert.ok(css.includes(line), line);
+
+    // The live-method status ink is a token, not a literal: each shell declares
+    // its own once and the rules paint from them.
+    assert.match(css, /\[data-theme="light"\] #settingsModal \{\s*[^}]*--settings-light-success-ink: #0a7a52;/,
+        'the light settings token layer must declare --settings-light-success-ink: #0a7a52');
+    assert.match(css, /--settings-success-ink: #4fcf9b;/,
+        'the settings token layer must declare the dark status ink as #4fcf9b');
+    assert.doesNotMatch(
+        css,
+        /#settingsModal \.settings-method-status:not\(\.is-off\) \{ color: #/,
+        'the live-method status must not keep a raw status literal'
+    );
 });

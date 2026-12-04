@@ -14,6 +14,18 @@ function withRawDigits(build) {
     try { return build(); } finally { rawDigitsDepth -= 1; }
 }
 function toArabicDigits(value) { if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return String(value ?? ''); return String(value ?? '').replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]); }
+// أسماء الأدوار بالترتيب (الأول..العاشر)؛ اللي بعد كده بيرجع لرقمه. العرض بس:
+// القيمة المخزنة في data-floor والبحث والفلتر بيفضلوا على الرقم زي ما هما.
+const AR_FLOOR_ORDINALS = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
+
+/** @param {string|number} floor */
+function floorBandLabel(floor) {
+    const value = floor == null ? '' : String(floor).trim();
+    if (!value) return 'بدون دور';
+    const number = Number(value);
+    if (Number.isInteger(number) && number >= 1 && number <= AR_FLOOR_ORDINALS.length) return `الدور ${AR_FLOOR_ORDINALS[number - 1]}`;
+    return `الدور ${toArabicDigits(value)}`;
+}
 function toLatinDigits(value) {
     return String(value ?? '')
         .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632))
@@ -111,6 +123,17 @@ function findPhoneDuplicates(input, residents, excludeId) {
 function fmtNumRaw(n) { return (Number(n) || 0).toLocaleString('en-US'); }
 function fmtNum(n) { if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return fmtNumRaw(n); return toArabicDigits(fmtNumRaw(n)).replace(/,/g, '٬').replace(/\./g, '٫'); }
 /**
+ * مبلغ بالجنيه: الصحيح من غير كسور، والكسر بخانتين بالظبط (٠٫٥٠ و١٢٬٣٤٥٫٥٠ مش ٠٫٥ و١٢٬٣٤٥٫٥).
+ * نفس قاعدة fmtCashMoney في الخزنة، ومرجعها الوحيد هنا.
+ */
+function fmtMoneyExact(value) {
+    const amount = Number(value) || 0;
+    const whole = Math.round(amount * 100) % 100 === 0;
+    const raw = () => amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return whole ? fmtNumRaw(amount) : raw();
+    return whole ? fmtNum(amount) : toArabicDigits(raw()).replace(/,/g, '٬').replace(/\./g, '٫');
+}
+/**
  * Number + noun with correct Arabic agreement: 0, 1, 2, 3-10 (plural), 11+ (singular).
  * forms = { zero, one, two, few, many }; `few` and `many` take the number as a prefix.
  */
@@ -124,8 +147,6 @@ function arabicCount(n, forms, fmt = fmtNum) {
 /** Same wording with Latin digits, for audit text and anything that is stored or sent. */
 function arabicCountRaw(n, forms) { return arabicCount(n, forms, fmtNumRaw); }
 const APARTMENT_FORMS = { zero: 'لا توجد شقق', one: 'شقة واحدة', two: 'شقتان', few: 'شقق', many: 'شقة' };
-/** After a verb or preposition Arabic takes شقتين, not شقتان. */
-const APARTMENT_FORMS_OBLIQUE = { ...APARTMENT_FORMS, two: 'شقتين' };
 const FLOOR_FORMS = { zero: 'لا أدوار', one: 'دور واحد', two: 'دوران', few: 'أدوار', many: 'دورًا' };
 
 /* ===== Number fields =====
@@ -138,6 +159,78 @@ const FLOOR_FORMS = { zero: 'لا أدوار', one: 'دور واحد', two: 'د�
    max and step are mirrored onto a detached native number input so the exact localised
    validation message is reused verbatim. */
 const NUMBER_FIELD_SELECTOR = 'input[data-number-field]';
+/** Money fields carry step="0.01": a third decimal is a typo, not an amount. */
+const MONEY_FIELD_SELECTOR = 'input[data-number-field][step="0.01"]';
+
+/** numeric(12,2): ten integer digits and two decimals. */
+const MONEY_FIELD_CEILING = 9999999999.99;
+const MONEY_CEILING_MESSAGE_TEXT = 'المبلغ كبير جدًا: الحد الأقصى ';
+/** The ceiling note as it reads on screen: Arabic-Indic digits like the rest of the app. */
+function moneyCeilingMessage() { return MONEY_CEILING_MESSAGE_TEXT + fmtNum(MONEY_FIELD_CEILING) + ' ج.م.'; }
+const MONEY_TWO_DECIMALS_MESSAGE = 'المبلغ بخانتين عشريتين كحد أقصى (مثال: 12.35).';
+
+/**
+ * The amount a form preview may use: the typed number, or NaN when the field holds a value
+ * the save would refuse (past numeric(12,2) or with a third decimal). NaN keeps every preview
+ * empty instead of computing a balance from a rejected figure.
+ * @param {string} fieldId
+ * @returns {number}
+ */
+function acceptedMoneyFieldAmount(fieldId) {
+    const field = typeof document !== 'undefined' ? document.getElementById(fieldId) : null;
+    const raw = field ? /** @type {HTMLInputElement} */ (field).value : '';
+    if (exceedsMoneyCeiling(raw) || exceedsTwoDecimals(raw)) return NaN;
+    return Number(raw);
+}
+
+/** Show or clear the inline note under a money field; it pushes the content below it down. */
+function syncMoneyFieldInlineError(field) {
+    if (!field || typeof field.insertAdjacentElement !== 'function') return;
+    const message = field.validationMessage === MONEY_TWO_DECIMALS_MESSAGE || field.validationMessage === moneyCeilingMessage() ? field.validationMessage : '';
+    const key = (field.id || 'money') + '-inline-error';
+    const existing = document.getElementById(key);
+    if (!message || !field.getClientRects().length) { if (existing) existing.remove(); field.removeAttribute('aria-describedby'); return; }
+    let note = existing;
+    if (!note) {
+        note = document.createElement('span');
+        note.id = key;
+        note.className = 'money-field-error';
+        note.setAttribute('role', 'alert');
+        const parent = field.parentElement;
+        const host = parent && /flex|grid/.test(getComputedStyle(parent).display) ? parent : field;
+        host.insertAdjacentElement('afterend', note);
+    }
+    note.textContent = message;
+    field.setAttribute('aria-describedby', key);
+}
+
+/**
+ * True when the number is past what a money column can hold (numeric(12,2)).
+ * @param {string} value
+ * @returns {boolean}
+ */
+function exceedsMoneyCeiling(value) {
+    const text = toLatinDigits(String(value == null ? '' : value)).replace(/,/g, '').trim();
+    if (!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return false;
+    return Math.abs(Number(text)) > MONEY_FIELD_CEILING;
+}
+
+/**
+ * True when the value carries more than two decimal places. The app stores money in
+ * numeric(12,2), so 12.345 would be shown as typed and saved as 12.35.
+ * @param {string} value
+ * @returns {boolean}
+ */
+function exceedsTwoDecimals(value) {
+    // Read the digits ourselves: the rule must hold even when the value arrives without an
+    // input event (a restored draft, a programmatic fill), so Arabic-Indic digits and the
+    // Arabic decimal mark are converted here rather than assumed already normalised.
+    const text = toLatinDigits(String(value == null ? '' : value)).replace(/,/g, '').trim();
+    const match = /^-?\d*\.(\d+)$/.exec(text);
+    if (!match) return false;
+    // Trailing zeros are not extra precision: 1.500 is one and a half, 1.505 is not.
+    return match[1].replace(/0+$/, '').length > 2;
+}
 
 /**
  * Normalise text for a number field and map the caret onto the result.
@@ -180,6 +273,72 @@ function getNumberFieldMirror() {
 }
 
 /**
+ * One Arabic wording for every native validity state. The browser fills its own bubble from
+ * validationMessage, which follows the browser's language: on an English-locale browser the
+ * manager was reading an English sentence on an Arabic screen.
+ */
+const ARABIC_VALIDATION_MESSAGES = {
+    valueMissing: 'الحقل ده مطلوب.',
+    badInput: 'اكتب رقمًا صحيحًا.',
+    email: 'اكتب بريدًا صحيحًا.',
+    pattern: 'الصيغة غير صحيحة.',
+    invalid: 'القيمة غير صحيحة.'
+};
+
+/** The Arabic message for a field's current validity, bounds included. */
+function arabicValidationMessage(field) {
+    const validity = field && field.validity;
+    if (!validity) return ARABIC_VALIDATION_MESSAGES.invalid;
+    if (validity.valueMissing) return ARABIC_VALIDATION_MESSAGES.valueMissing;
+    if (validity.typeMismatch) return field.type === 'email' ? ARABIC_VALIDATION_MESSAGES.email : ARABIC_VALIDATION_MESSAGES.pattern;
+    if (validity.badInput) return ARABIC_VALIDATION_MESSAGES.badInput;
+    if (validity.patternMismatch) return ARABIC_VALIDATION_MESSAGES.pattern;
+    if (validity.tooShort && field.minLength > 0) return `لازم ${toArabicDigits(field.minLength)} حرف على الأقل.`;
+    if (validity.tooLong && field.maxLength > 0) return `الحد الأقصى ${toArabicDigits(field.maxLength)} حرف.`;
+    return arabicRangeMessage(field);
+}
+
+/** Range wording with the field's own min/max, so the number in the message is the real bound. */
+function arabicRangeMessage(field, validity = field && field.validity) {
+    const min = field && field.getAttribute ? field.getAttribute('min') : null;
+    const max = field && field.getAttribute ? field.getAttribute('max') : null;
+    if (validity && validity.rangeUnderflow && min != null && min !== '') return `القيمة لازم تكون ${toArabicDigits(min)} أو أكثر.`;
+    if (validity && validity.rangeOverflow && max != null && max !== '') return `القيمة لازم تكون ${toArabicDigits(max)} أو أقل.`;
+    if (validity && validity.stepMismatch) return 'القيمة مش على الخطوات المسموحة.';
+    return ARABIC_VALIDATION_MESSAGES.invalid;
+}
+
+/**
+ * Put the Arabic wording on every field the browser would otherwise complain about in its own
+ * language: `required` on the login, recovery and PIN screens had no custom message at all.
+ * The message is cleared as soon as the field is edited, so the bubble is never stale, and only
+ * messages this hook set are cleared — a money field keeps its own note.
+ */
+function installArabicValidationMessages(doc) {
+    if (!doc || typeof doc.addEventListener !== 'function' || doc.__arabicValidationReady) return;
+    doc.__arabicValidationReady = true;
+    doc.addEventListener('invalid', event => {
+        const field = /** @type {any} */ (event.target);
+        if (!field || typeof field.setCustomValidity !== 'function' || !field.validity) return;
+        // A field that already carries a note (a money field's own, or ours from this same
+        // check) keeps it; the input/change hook clears ours the moment the value changes.
+        if (field.validity.customError) return;
+        field.setCustomValidity(arabicValidationMessage(field));
+        field.dataset.arabicValidity = '1';
+    }, true);
+    const clear = event => {
+        const field = /** @type {any} */ (event.target);
+        if (!field || typeof field.setCustomValidity !== 'function' || field.dataset?.arabicValidity !== '1') return;
+        field.setCustomValidity('');
+        delete field.dataset.arabicValidity;
+    };
+    doc.addEventListener('input', clear, true);
+    doc.addEventListener('change', clear, true);
+}
+
+if (typeof document !== 'undefined' && document && typeof document.addEventListener === 'function') installArabicValidationMessages(document);
+
+/**
  * Refresh a number field's custom validity from its current value. Empty stays native
  * (required reports valueMissing on its own); an unparseable remnant reports badInput;
  * anything else is handed to the native mirror so min/max/step messages match verbatim.
@@ -190,9 +349,9 @@ function refreshNumberFieldValidity(field) {
     const raw = field.value;
     if (raw === '') { field.setCustomValidity(''); return; }
     if (!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw) || !Number.isFinite(Number(raw))) {
-        // A native number field reports badInput here; its message is not reachable
-        // programmatically, so the browser's English wording is used.
-        field.setCustomValidity('Please enter a number.');
+        // A native number field reports badInput here and its message is not reachable
+        // programmatically, so the field gets the Arabic one instead of the browser's.
+        field.setCustomValidity(ARABIC_VALIDATION_MESSAGES.badInput);
         return;
     }
     const mirror = getNumberFieldMirror();
@@ -201,7 +360,27 @@ function refreshNumberFieldValidity(field) {
         if (value == null) mirror.removeAttribute(attr); else mirror.setAttribute(attr, value);
     }
     mirror.value = raw;
-    field.setCustomValidity(mirror.validity.valid ? '' : mirror.validationMessage);
+    const { valid, stepMismatch, rangeUnderflow, rangeOverflow } = mirror.validity;
+    // Min, max and required keep the browser's own message. A value that only breaks the step
+    // (a third decimal on a money field) gets the clearer two-decimal note when the field shows.
+    const onlyStep = !valid && stepMismatch && !rangeUnderflow && !rangeOverflow;
+    if (onlyStep && field.getClientRects().length && exceedsTwoDecimals(raw)) {
+        field.setCustomValidity(MONEY_TWO_DECIMALS_MESSAGE);
+        syncMoneyFieldInlineError(field);
+        return;
+    }
+    // The mirror's own message comes in the browser's language; the range is known here,
+    // so the field gets the Arabic wording with the real bound in it.
+    if (!valid) { field.setCustomValidity(arabicRangeMessage(field, mirror.validity)); return; }
+    // Only a value the field's own min/max/step already accepts reaches this note, so the
+    // browser's messages keep priority over it.
+    if (field.matches(MONEY_FIELD_SELECTOR) && field.getClientRects().length && exceedsMoneyCeiling(raw)) {
+        field.setCustomValidity(moneyCeilingMessage());
+        syncMoneyFieldInlineError(field);
+        return;
+    }
+    field.setCustomValidity('');
+    syncMoneyFieldInlineError(field);
 }
 
 /** Canonicalise a trailing decimal on a complete number, without clearing invalid input. */
@@ -260,8 +439,32 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     };
     // novalidate forms keep their existing business validation, but must never
     // let Number('1e3') turn unsupported exponent entry into a saved amount.
+    const rejectExtraDecimals = root => {
+        if (!root || typeof root.querySelectorAll !== 'function') return false;
+        for (const field of root.querySelectorAll(MONEY_FIELD_SELECTOR)) {
+            if (field.disabled || field.value === '') continue;
+            // A field nobody can see (a hidden tenant rent box, a collapsed section) must never
+            // block the save silently: its leftover value is not what the manager is submitting.
+            if (!field.getClientRects().length) continue;
+            if (!exceedsTwoDecimals(field.value) && !exceedsMoneyCeiling(field.value)) continue;
+            refreshNumberFieldValidity(field);
+            // The note sits under the field (inline); a floating bubble would cover the field below it.
+            if (typeof field.focus === 'function') field.focus();
+            return true;
+        }
+        return false;
+    };
+    // The browser's bubble for our two money notes would float over the next field; the inline note replaces it.
+    document.addEventListener('invalid', event => {
+        const field = /** @type {HTMLInputElement} */ (event.target);
+        if (!field || typeof field.matches !== 'function' || !field.matches(MONEY_FIELD_SELECTOR)) return;
+        if (field.validationMessage === MONEY_TWO_DECIMALS_MESSAGE || field.validationMessage === moneyCeilingMessage()) {
+            event.preventDefault();
+            syncMoneyFieldInlineError(field);
+        }
+    }, true);
     document.addEventListener('submit', event => {
-        if (rejectInvalidSyntax(event.target)) {
+        if (rejectExtraDecimals(event.target) || rejectInvalidSyntax(event.target)) {
             event.preventDefault();
             event.stopImmediatePropagation();
         }
@@ -309,8 +512,12 @@ function toCents(value) {
     return Number.isFinite(amount) ? Math.round(amount * 100) : 0;
 }
 
-function fmtMoney(value) { return `${fmtNum(value)} ج.م`; }
-function fmtMoneyRaw(value) { return `${fmtNumRaw(value)} ج.م`; }
+function fmtMoney(value) { return `${fmtMoneyExact(value)} ج.م`; }
+function fmtMoneyRaw(value) {
+    const amount = Number(value) || 0;
+    const whole = Math.round(amount * 100) % 100 === 0;
+    return `${whole ? fmtNumRaw(amount) : amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م`;
+}
 
 function esc(s) {
     if (s === null || s === undefined) return '';
@@ -337,10 +544,16 @@ const recentToasts = new Map();
 function placeToastBelowHeader(container) {
     if (!container || !container.style || typeof document.querySelector !== 'function') return;
     const bodyClasses = document.body && document.body.classList;
-    if (bodyClasses && (bodyClasses.contains('owner-mode') || bodyClasses.contains('modal-open'))) { container.style.top = ''; return; }
+    // A sheet sits in the middle of the screen with the dimmed page above it. Anything the toast
+    // lands on there is either the sheet's own title bar or a line of its text, so it goes to the
+    // empty strip at the very top instead of over the header it used to cover.
+    const dialog = document.querySelector('[role="dialog"][aria-modal="true"]:not(.hidden)');
+    if (dialog) { container.style.top = ''; return; }
+    // بند ٢٥: توست المالك مكانه تحت (قاعدة الـCSS)، والـinline top كان بيغلبها ويغطي الهيدر.
+    if (bodyClasses && bodyClasses.contains('owner-mode')) { container.style.top = ''; return; }
     const header = document.querySelector('header.sticky');
     const bottom = header ? Math.ceil(header.getBoundingClientRect().bottom) : 0;
-    container.style.top = Math.max(80, bottom + 8) + 'px';
+    container.style.top = Math.max(12, bottom + 8) + 'px';
 }
 
 function toast(msg, type = 'success', action) {
@@ -391,6 +604,19 @@ function confirmRecordDeletion(label) {
     return confirm(`سيتم حذف ${label} نهائيًا من السجلات والتقارير، ولا يمكن التراجع عن هذا الإجراء. متابعة؟`);
 }
 
+/* حذف تحصيل أو مصروف بيغيّر الخزنة والتقارير، فبنسأل عن سبب مكتوب ونسجّله في سجل التدقيق
+   مع تفاصيل السجل. الإلغاء أو سبب فاضي = مفيش حذف. */
+function promptRecordDeletionReason(label) {
+    const reason = prompt(`سبب حذف ${label} (إلزامي، هيتسجل في سجل التدقيق):`);
+    if (reason === null) return null;
+    const trimmed = String(reason).trim();
+    if (trimmed.length < 3) {
+        toast('لازم تكتب سبب الحذف (٣ حروف على الأقل).', 'error');
+        return null;
+    }
+    return trimmed;
+}
+
 function formatDate(iso) { if (!iso) return ''; try { const d = new Date(iso); const tz = (typeof APP_TIME_ZONE === 'string' && APP_TIME_ZONE) ? APP_TIME_ZONE : 'Africa/Cairo'; return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('ar-EG',{timeZone: tz, year:'numeric',month:'short',day:'numeric'}); } catch(e){ return ''; } }
 /* Current time for every month, arrears and due-date calculation. The device clock is not trusted:
    the date is read in Africa/Cairo whatever the device timezone is, and when the device clock is
@@ -415,6 +641,22 @@ function appNow(instantMs) {
     wall clock, never from toISOString(): that converts through the device timezone and flips the day early or late. */
 function appDayKey(now = appNow()) {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+/** Month key (YYYY-MM) in Cairo, read from the local fields of appNow(). */
+function appMonthKey(now = appNow()) {
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/**
+ * The month a new apartment's first subscription rate starts from, read on the Cairo clock.
+ * A device in another timezone used to start the price a month early when the apartment was
+ * created just after Cairo midnight.
+ */
+function residentFirstRateMonthKey(billingStartMonth, now = appNow()) {
+    const createdMonthKey = `${appMonthKey(now)}-01`;
+    const start = normalizeBillingStartMonth(billingStartMonth);
+    return start && start < createdMonthKey ? start : createdMonthKey;
 }
 
 /** Sets the offset between the server and the device. Differences under the limit are ignored. */
@@ -476,6 +718,32 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncServerClock(); });
 }
 
+/* الشهر الحالي والنسبة والمتأخرات كلها تُحسب لحظة الرسم. تطبيق مفتوح على جهاز الكمبيوتر ليلة رأس الشهر
+   كان يفضل شايف «نوفمبر» في ملخص الشهر الحالي بينما عم عبده، اللي بيحسب لحظة السؤال، يقول «ديسمبر».
+   نقارن يوم القاهرة عند كل مزامنة ساعة وعند الرجوع للتطبيق وكل دقيقة، ونعيد الرسم بس لما اليوم يتغير فعلاً. */
+let lastRenderedDayKey = null;
+function refreshOnCairoDayChange() {
+    if (typeof document === 'undefined' || typeof appDayKey !== 'function') return false;
+    const day = appDayKey();
+    if (lastRenderedDayKey === null) { lastRenderedDayKey = day; return false; }
+    if (day === lastRenderedDayKey) return false;
+    // نموذج مفتوح يملك الشاشة: ما نرسمش تحته. نحاول تاني في الدورة اللي بعدها.
+    const openDialogs = typeof document.querySelectorAll === 'function'
+        ? Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"]'))
+        : [];
+    if (openDialogs.some(dialog => !dialog.classList.contains('hidden'))) return false;
+    lastRenderedDayKey = day;
+    if (typeof renderAll === 'function') renderAll();
+    return true;
+}
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('DOMContentLoaded', () => {
+        refreshOnCairoDayChange();
+        setInterval(refreshOnCairoDayChange, 60 * 1000);
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshOnCairoDayChange(); });
+    });
+}
+
 function getCurrentMonth() { const d = appNow(); return `${monthsNames[d.getMonth()]} ${d.getFullYear()}`; }
 
 function formatApartmentLabel(value) {
@@ -483,6 +751,12 @@ function formatApartmentLabel(value) {
     if (!raw) return 'شقة —';
     // Apartment numbers stay as stored, in Latin digits, exactly as the lists and receipts showed them before.
     return /^شقة(?:\s|$)/.test(raw) ? raw : `شقة ${raw}`;
+}
+
+/** The same label on screen, where every displayed number uses Arabic-Indic digits. Receipts and
+    stored records keep formatApartmentLabel and stay Latin. */
+function formatApartmentLabelArabic(value) {
+    return toArabicDigits(formatApartmentLabel(value));
 }
 
 function stripIncomeBatchNote(notes) {
@@ -699,6 +973,18 @@ function formatOverdueDuration(days) {
     if (value <= 0) return '';
     if (value === 1) return 'يوم واحد';
     if (value === 2) return 'يومان';
+    const arabic = toArabicDigits(value);
+    if (value <= 10) return `${arabic} أيام`;
+    return `${arabic} يومًا`;
+}
+
+/** The same duration for text that leaves the app: a WhatsApp reminder to a resident keeps the
+    Latin digits it was written with, so the message a person receives never changes shape. */
+function formatOverdueDurationLatin(days) {
+    const value = Math.max(0, Math.round(Number(days) || 0));
+    if (value <= 0) return '';
+    if (value === 1) return 'يوم واحد';
+    if (value === 2) return 'يومان';
     if (value <= 10) return `${value} أيام`;
     return `${value} يومًا`;
 }
@@ -711,6 +997,30 @@ const MANZIL_THEME_COLORS = { dark:'#0b1020', light:'#f3f6fc' };
 function normalizeThemeName(value) {
     if (value === null || value === undefined || value === '') return null;
     return value === 'light' ? 'light' : 'dark';
+}
+
+/** الأسماء الافتراضية اللي بتتكتب في buildings.manager_name لما المدير مايكتبش اسمه.
+    الورق الرسمي لازم يطلع باسم صاحبه، مش باسم النظام. */
+const MANZIL_DEFAULT_MANAGER_NAMES = ['مدير النظام', 'مدير العمارة'];
+
+/** الاسم اللي يتخزّن في buildings.manager_name: الاسم الحقيقي فقط. الاسمان الافتراضيان يتحوّلان لفاضي. */
+function storableManagerName(value) {
+    const name = String(value || '').trim();
+    return MANZIL_DEFAULT_MANAGER_NAMES.includes(name) ? '' : name;
+}
+
+/** اسم المدير للمالك: الاسم الحقيقي المخزّن فقط (ماينفعش اسم حساب المالك نفسه)، وإلا «مدير العمارة». */
+function ownerFacingManagerName() {
+    return storableManagerName(typeof state !== 'undefined' && state && state.managerName) || 'مدير العمارة';
+}
+
+/** اسم المدير للعرض والطباعة: الاسم الحقيقي، وإلا اسم الحساب، وإلا القيمة الافتراضية. */
+function managerDisplayName(fallback = '—') {
+    const name = String((typeof state !== 'undefined' && state && state.managerName) || '').trim();
+    const account = typeof currentProfileName === 'string' ? currentProfileName.trim() : '';
+    if (name && !MANZIL_DEFAULT_MANAGER_NAMES.includes(name)) return name;
+    if (account && !MANZIL_DEFAULT_MANAGER_NAMES.includes(account)) return account;
+    return name || fallback;
 }
 
 function resolveUserTheme(buildingTheme, profileTheme, role) {
@@ -961,8 +1271,12 @@ function resolveResidentBillingStart(value, isNew, now = appNow()) {
 function getResidentBillingStartKey(resident) {
     const stored = normalizeBillingStartMonth(resident?.billingStartMonth);
     if (stored) return stored;
-    const created = new Date(resident?.createdAt || Date.now());
-    if (Number.isNaN(created.getTime())) return null;
+    // The creation month is read on the Cairo wall clock like every other date in the app.
+    // Reading it off the device clock moved a resident created just after Cairo midnight back a
+    // month on any device west of Cairo, which invented a whole month of arrears.
+    const parsed = new Date(resident?.createdAt || Date.now());
+    if (Number.isNaN(parsed.getTime())) return null;
+    const created = typeof appNow === 'function' ? appNow(parsed.getTime()) : parsed;
     return `${created.getFullYear()}-${String(created.getMonth() + 1).padStart(2, '0')}-01`;
 }
 
@@ -1013,7 +1327,18 @@ function isResidentBillingSuspendedNow(resident, now = appNow()) {
 function getSubscriptionAmountForMonth(resident, month) {
     if (!resident) return 0;
     const monthKey = monthLabelToKey(month);
-    if (monthKey && isResidentSuspendedInMonth(resident, monthKey)) return 0;
+    // A suspended month is free, unless it already carries a payment: then it keeps its charge so the
+    // money stays bound to the month it paid for. One rule for every screen (statement, cards, reports).
+    if (monthKey && isResidentSuspendedInMonth(resident, monthKey)
+        && Math.round(getPaidAmountForMonth(resident.id, month) * 100) <= 0) return 0;
+    return getSubscriptionRateForMonth(resident, month);
+}
+
+// The rate history alone, ignoring suspension: a suspended month that already carries a payment keeps its
+// due, so the payment stays bound to the month it paid for.
+function getSubscriptionRateForMonth(resident, month) {
+    if (!resident) return 0;
+    const monthKey = monthLabelToKey(month);
     const rates = Array.isArray(resident.subscriptionRates) ? resident.subscriptionRates : [];
     if (!monthKey || !rates.length) return Number(resident.monthlyAmount ?? state.defaultSubscription) || 0;
     const applicable = rates
@@ -1022,6 +1347,30 @@ function getSubscriptionAmountForMonth(resident, month) {
     return applicable.length
         ? Math.max(0, Number(applicable[applicable.length - 1].monthlyAmount) || 0)
         : 0;
+}
+
+/**
+ * Months inside a suspension window that already carry a recorded payment. Suspending such a flat keeps
+ * those payments bound to their months, so the manager sees them before saving instead of losing the money.
+ * @param {any} resident
+ * @param {any} [status]
+ * @returns {string[]} month labels, oldest first
+ */
+function getSuspendedMonthsWithPayments(resident, status = normalizeBillingStatus(resident && resident.billingStatus)) {
+    if (!resident || !status) return [];
+    const since = String(status.sinceMonth || '').slice(0, 7);
+    const review = String(status.reviewMonth || '').slice(0, 7);
+    if (!since || !review) return [];
+    const labels = new Set();
+    (Array.isArray(state.income) ? state.income : []).forEach(payment => {
+        if (payment.residentId !== resident.id) return;
+        if (typeof isSubscriptionIncome === 'function' && !isSubscriptionIncome(payment)) return;
+        if (!(Number(payment.amount) > 0)) return;
+        const key = monthLabelToKey(payment.month);
+        if (!key || key.slice(0, 7) < since || key.slice(0, 7) >= review) return;
+        labels.add(payment.month);
+    });
+    return Array.from(labels).sort((a, b) => String(monthLabelToKey(a)).localeCompare(String(monthLabelToKey(b))));
 }
 
 function getSettlementAdjustmentForMonth(residentId, month) {
@@ -1095,7 +1444,9 @@ function getSettlementPaidAmount(adjustmentId, excludeIncomeId = '') {
 function getSettlementRemainingAmount(adjustment, excludeIncomeId = '') {
     if (!adjustment || adjustment.kind !== 'settlement') return 0;
     const totalCents = Math.max(0, Math.round((Number(adjustment.amount) || 0) * 100));
-    // Product rule (approved 2026-11-26): subscription payments recorded for the
+    // Product rule: user approved 2026-11-26 02:22 EET ("ما نحسبلوش مرتين")
+    // and 02:38 EET ("موافقك يابطل").
+    // Subscription payments recorded for the
     // settlement's month count against the agreed amount, so a resident who paid
     // part of the subscription before the agreement only owes the difference.
     const month = monthKeyToLabel(String(adjustment.effectiveMonth || '').slice(0, 7));
@@ -1107,12 +1458,15 @@ function getSettlementRemainingAmount(adjustment, excludeIncomeId = '') {
 
 function getMonthlyDueAmountForMonth(resident, month) {
     if (!resident) return 0;
-    // A suspended month owes nothing, even when a settlement exists for it: suspension is checked first.
+    // A suspended month owes nothing, even when a settlement exists for it — unless a payment is already
+    // recorded on that month. Then the month keeps its due so the money stays bound to the month it paid
+    // for instead of vanishing from every report; the suspension applies to the next due month.
     const suspendedKey = monthLabelToKey(month);
-    if (suspendedKey && isResidentSuspendedInMonth(resident, suspendedKey)) return 0;
+    const suspended = Boolean(suspendedKey && isResidentSuspendedInMonth(resident, suspendedKey));
+    if (suspended && Math.round(getPaidAmountForMonth(resident.id, month) * 100) <= 0) return 0;
     const settlement = getSettlementAdjustmentForMonth(resident.id, month);
     if (settlement) return Math.max(0, Number(settlement.amount) || 0);
-    const due = Number(getSubscriptionAmountForMonth(resident, month)) || 0;
+    const due = Number(suspended ? getSubscriptionRateForMonth(resident, month) : getSubscriptionAmountForMonth(resident, month)) || 0;
     const adjusted = Number(getAdjustmentAmountForMonth(resident.id, month)) || 0;
     return Math.max(0, Math.round((due - adjusted) * 100)) / 100;
 }
@@ -1122,7 +1476,9 @@ function getMonthlyDuePaidAmount(residentId, month) {
     const priorCents = Math.round(getPriorBalanceAmountForMonth(residentId, month) * 100);
     const settlement = getSettlementAdjustmentForMonth(residentId, month);
     if (!settlement) return (Math.round(getPaidAmountForMonth(residentId, month) * 100) + priorCents) / 100;
-    // Product rule (approved 2026-11-26): earlier subscription payments for the
+    // Product rule: user approved 2026-11-26 02:22 EET ("ما نحسبلوش مرتين")
+    // and 02:38 EET ("موافقك يابطل").
+    // Earlier subscription payments for the
     // month still count against the settled due; settlement payments add on top.
     const paidCents = Math.round(getPaidAmountForMonth(residentId, month) * 100)
         + Math.round(getSettlementPaidAmount(settlement.id) * 100)
@@ -1143,11 +1499,66 @@ function getAdjustmentAmountForMonth(residentId, month) {
     return adjustedCents / 100;
 }
 
+/**
+ * The one collection figure every screen reads (dashboard, period report, apartments, Amm Abdo).
+ * Rate = sum over apartments of min(paid, due) / sum of due: an apartment that paid more than its
+ * due (an advance or an earlier balance) never lifts another apartment's shortfall.
+ * «المسدد» = cash + prior balance settled; the cash part and the prior balance part stay visible.
+ * @param {string[]} months month labels
+ * @param {{ residentId?: string }} [options]
+ * @returns {{ dueCents: number, paidCents: number, cashCents: number, priorBalanceCents: number, countedCents: number, outstandingCents: number, rate: number | null }}
+ */
+function getCollectionStatsForMonths(months, options = {}) {
+    const stats = { dueCents: 0, paidCents: 0, cashCents: 0, priorBalanceCents: 0, countedCents: 0, outstandingCents: 0, rate: null };
+    const residents = (Array.isArray(state.residents) ? state.residents : [])
+        .filter(resident => !options.residentId || resident.id === options.residentId);
+    (Array.isArray(months) ? months : []).forEach(month => {
+        const monthKey = monthLabelToKey(month);
+        residents.forEach(resident => {
+            if (typeof isResidentActiveInMonth === 'function' && !isResidentActiveInMonth(resident, monthKey)) return;
+            const dueCents = Math.round(getMonthlyDueAmountForMonth(resident, month) * 100);
+            const paidCents = Math.round(getMonthlyDuePaidAmount(resident.id, month) * 100);
+            const priorCents = Math.round(getPriorBalanceAmountForMonth(resident.id, month) * 100);
+            stats.dueCents += dueCents;
+            stats.paidCents += paidCents;
+            stats.priorBalanceCents += priorCents;
+            stats.cashCents += paidCents - priorCents;
+            stats.countedCents += Math.min(paidCents, dueCents);
+            stats.outstandingCents += Math.max(0, dueCents - paidCents);
+        });
+    });
+    stats.rate = stats.dueCents > 0 ? Math.round((stats.countedCents / stats.dueCents) * 100) : null;
+    return stats;
+}
+
+function getMonthCollectionStats(month, options = {}) {
+    return getCollectionStatsForMonths([month], options);
+}
+
 function getMonthOutstanding(resident, month) {
     if (!resident) return 0;
     const dueCents = Math.round(getMonthlyDueAmountForMonth(resident, month) * 100);
     const paidCents = Math.round(getMonthlyDuePaidAmount(resident.id, month) * 100);
     return Math.max(0, dueCents - paidCents) / 100;
+}
+
+/**
+ * «لا مستحق»: the month's own subscription is 0 and nothing touches it: no payment, no waiver or
+ * discount, no settlement, no prior balance, and the flat is not suspended. A month that was
+ * forgiven or covered in full stays «مسدد»: it had a due and was settled.
+ * @param {any} resident
+ * @param {string} month
+ * @returns {boolean}
+ */
+function isMonthNoDue(resident, month) {
+    if (!resident || !month) return false;
+    const key = monthLabelToKey(month);
+    if (!key || isResidentSuspendedInMonth(resident, key)) return false;
+    if (getSettlementAdjustmentForMonth(resident.id, month) || getPriorBalanceAdjustmentForMonth(resident.id, month)) return false;
+    if (Number(getAdjustmentAmountForMonth(resident.id, month)) > 0) return false;
+    if (Number(getMonthlyDuePaidAmount(resident.id, month)) > 0) return false;
+    const original = Number(getSubscriptionAmountForMonth(resident, month));
+    return Number.isFinite(original) && original <= 0;
 }
 
 function calculateCumulativeDebt(residentId, now = appNow()) {
@@ -1246,6 +1657,31 @@ function calculateSelectedMonthsAllocation(residentId, selectedMonths, amount, f
     };
 }
 
+/**
+ * تحذيرات الدفعة قبل الحفظ. مش منع: الزيادة بترحّل لشهر جاي، والمدير هو اللي يقرر.
+ * spillCents: قد إيه من المبلغ رايح على شهر تاني. duplicate: صف مطابق في آخر ١٠ دقايق.
+ */
+/**
+ * تحذير الدفعة المكررة فقط: نفس الشقة والشهر والمبلغ في آخر ١٠ دقايق.
+ * توزيع المبلغ على شهور عليها مستحقات هو السلوك الصح، ومفيش تحذير عليه —
+ * التحذير الوحيد التاني في المسار هو منع الحفظ لما جزء من المبلغ ما يتوزّعش (شوف handleIncomeSubmit).
+ */
+function getIncomePaymentWarning(residentId, month, amount) {
+    const amountCents = Math.round((Number(amount) || 0) * 100);
+    const windowStart = Date.now() - 10 * 60 * 1000;
+    const duplicate = (state.income || []).find(row => row.residentId === residentId && row.month === month
+        && Math.round((Number(row.amount) || 0) * 100) === amountCents
+        && Date.parse(row.date || '') >= windowStart) || null;
+    return { duplicate };
+}
+
+/** «قبل دقيقة» / «قبل دقيقتين» / «قبل ٥ دقايق» / «قبل ١٥ دقيقة». */
+function buildIncomeDuplicateWarningText(amount, monthLabel, minutes) {
+    const count = Math.max(1, Math.round(Number(minutes) || 0));
+    const ago = arabicCount(count, { zero: 'أقل من دقيقة', one: 'دقيقة', two: 'دقيقتين', few: 'دقايق', many: 'دقيقة' });
+    return `فيه دفعة ${fmtNum(amount)} على ${monthLabel} مسجلة قبل ${ago} — متأكد إنها مش تكرار؟`;
+}
+
 function calculateIncomeAllocationPreview(residentId, amount, selectedMonth, maxMonths = 120, policyOverride = '', selectedMonths = null) {
     if (Array.isArray(selectedMonths) && selectedMonths.length) {
         return calculateSelectedMonthsAllocation(residentId, selectedMonths, amount, 12);
@@ -1321,6 +1757,11 @@ function getArrearsBucket(monthCount) {
     if (monthCount <= 1) return 'شهر واحد';
     if (monthCount <= 3) return '2–3 أشهر';
     return '4 أشهر فأكثر';
+}
+
+/** نفس تصنيف التأخر لكن بصيغة القراءة على الشاشة والورق؛ مفاتيح التصنيف نفسها تفضل لاتينية للتصدير. */
+function arrearsBucketLabelDisplay(bucket) {
+    return toArabicDigits(String(bucket || ''));
 }
 
 function buildArrearsReport(filters = {}, now = appNow()) {
@@ -1485,11 +1926,11 @@ function getIncomeCollectionMonthLabels(resident, futureMonths = 12, includeMont
 function getIncomeMonthOptionLabel(resident, month) {
     if (!resident || !month) return month || '';
     const outstanding = getMonthOutstanding(resident, month);
-    if (outstanding <= 0) return `${month} · مسدد`;
+    if (outstanding <= 0) return `${displayMonth(month)} · ${isMonthNoDue(resident, month) ? 'لا مستحق' : 'مسدد'}`;
     const key = monthLabelToKey(month);
     const currentKey = monthLabelToKey(getCurrentMonth());
     const overdue = isSubscriptionMonthOverdue(month) || Boolean(key && currentKey && key < currentKey);
-    return `${month} · ${overdue ? 'متأخر' : 'مستحق'} ${fmtNum(outstanding)} ج.م`;
+    return `${displayMonth(month)} · ${overdue ? 'متأخر' : 'مستحق'} ${fmtNum(outstanding)} ج.م`;
 }
 
 function getResidentCollectionSummary(resident) {
@@ -1511,72 +1952,188 @@ function getResidentCollectionSummary(resident) {
 async function setTheme(theme) {
     if (currentUserRole !== 'manager') { toast('تغيير الإعدادات متاح للمدير فقط','error'); return; }
     const next = normalizeThemeName(theme) || 'dark';
-    const previousState = cloneStateSnapshot();
+    const previous = normalizeThemeName(state.currentTheme) || 'dark';
+    if (next === previous) return;
     state.currentTheme = next;
     applyThemeToDocument(next);
     updateThemeSelection();
-    if (!await saveWithRollback(previousState)) {
-        applyThemeToDocument(state.currentTheme);
-        updateThemeSelection();
-    }
-}
-
-/* حقول الشهر والتاريخ الأصلية تعرض لغة المتصفح (November 2026). نعرض فوقها نصًا عربيًا
-   بالأرقام الهندية، والحقل الأصلي يبقى هو المصدر ويفتح منتقيه كما هو. */
-const ARABIC_DATE_FORMATS = {
-    month: new Intl.DateTimeFormat('ar-EG-u-ca-gregory', { month: 'long', year: 'numeric', timeZone: 'UTC' }),
-    date: new Intl.DateTimeFormat('ar-EG-u-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
-};
-
-/** @param {string} type @param {string} value */
-function arabicDateInputText(type, value) {
-    const kind = type === 'month' ? 'month' : 'date';
-    const match = kind === 'month' ? /^(\d{4})-(\d{2})$/.exec(value) : /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-    if (!match) return '';
-    const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, kind === 'month' ? 1 : Number(match[3])));
-    return Number.isNaN(date.getTime()) ? '' : ARABIC_DATE_FORMATS[kind].format(date);
-}
-
-/** @param {HTMLInputElement} input */
-function enhanceArabicDateInput(input) {
-    if (input.dataset.arDate || !input.parentNode) return;
-    input.dataset.arDate = '1';
-    const wrap = document.createElement('span');
-    wrap.className = 'ar-date-field';
-    const label = document.createElement('span');
-    label.className = 'ar-date-label';
-    label.setAttribute('aria-hidden', 'true');
-    input.parentNode.insertBefore(wrap, input);
-    wrap.appendChild(input);
-    wrap.appendChild(label);
-    input.classList.add('ar-date-native');
-    const refresh = () => {
-        const cs = getComputedStyle(input);
-        label.style.fontSize = cs.fontSize;
-        label.style.paddingLeft = cs.paddingLeft;
-        label.style.paddingRight = cs.paddingRight;
-        label.style.paddingRight = 'calc(' + cs.paddingRight + ' + 1.75rem)';
-        const text = arabicDateInputText(input.type, input.value);
-        label.textContent = text || (input.type === 'month' ? 'اختر الشهر' : 'اختر التاريخ');
-        label.classList.toggle('is-empty', !text);
-    };
-    const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
-    if (proto && proto.get && proto.set) {
-        Object.defineProperty(input, 'value', {
-            configurable: true,
-            get() { return proto.get.call(this); },
-            set(next) { proto.set.call(this, next); refresh(); }
+    // الثيم تفضيل عرض: بيتحفظ بـRPC صغير بيلمس buildings.current_theme بس. الحفظ الكامل
+    // كان بيربطه بنسخة البيانات، فأي جهاز بنسخة قديمة كان بياخد «البيانات اتغيّرت من جهاز تاني».
+    try {
+        if (typeof supabaseClient === 'undefined' || !activeBuildingId) throw new Error('no building');
+        const { error } = await supabaseClient.rpc('set_building_theme', {
+            p_building_id: activeBuildingId,
+            p_theme: next
         });
+        if (error) throw error;
+    } catch (error) {
+        state.currentTheme = previous;
+        applyThemeToDocument(previous);
+        updateThemeSelection();
+        toast('تعذر حفظ المظهر. حاول مرة أخرى.', 'error');
+        console.error('Theme save error:', error);
     }
-    input.addEventListener('input', refresh);
-    input.addEventListener('change', refresh);
-    input.form?.addEventListener('reset', () => setTimeout(refresh, 0));
-    refresh();
 }
 
-function enhanceArabicDateInputs(root) {
-    (root || document).querySelectorAll('input[type="month"], input[type="date"]').forEach(enhanceArabicDateInput);
+/* حقل الشهر/التاريخ: عنصر عربي واحد (`.ar-date`) مبني من قوائم يوم/شهر/سنة. مفيش input تاريخ أصلي.
+   القيمة دايمًا نص ISO ("2026-11" أو "2026-11-30") عبر `.value`، والحقل الفاضي أو الناقص قيمته "". */
+const AR_MONTH_NAMES = Array.from({ length: 12 }, (_, index) =>
+    new Intl.DateTimeFormat('ar-EG-u-ca-gregory', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, index, 1))));
+const AR_NUMBER = new Intl.NumberFormat('ar-EG', { useGrouping: false });
+const AR_DATE_PARTS = { day: 'اليوم', month: 'الشهر', year: 'السنة' };
+
+/** @param {number} year @param {number} month 1-12 */
+function arDateDaysInMonth(year, month) { return new Date(Date.UTC(year, month, 0)).getUTCDate(); }
+
+/** @param {string} value @param {boolean} withDay */
+function parseArDateValue(value, withDay) {
+    const match = (withDay ? /^(\d{4})-(\d{2})-(\d{2})$/ : /^(\d{4})-(\d{2})$/).exec(String(value || ''));
+    if (!match) return null;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = withDay ? Number(match[3]) : 1;
+    if (month < 1 || month > 12 || day < 1 || day > arDateDaysInMonth(year, month)) return null;
+    return { year, month, day };
+}
+
+/** @param {HTMLElement} el */
+function buildArDate(el) {
+    if (el.dataset.arReady) return;
+    el.dataset.arReady = '1';
+    const withDay = el.dataset.kind === 'date';
+    const label = el.getAttribute('aria-label') || '';
+    const required = el.hasAttribute('required');
+    /** @type {Record<string, HTMLSelectElement>} */
+    const selects = {};
+    (withDay ? ['day', 'month', 'year'] : ['month', 'year']).forEach(part => {
+        const select = document.createElement('select');
+        select.className = 'app-input border rounded-xl px-2 py-2.5 text-sm';
+        select.dataset.part = part;
+        select.required = required;
+        select.setAttribute('aria-label', `${label} - ${AR_DATE_PARTS[part]}`);
+        selects[part] = select;
+        el.appendChild(select);
+    });
+    const bounds = () => ({
+        min: parseArDateValue(el.getAttribute('min') || '', withDay) || parseArDateValue((el.getAttribute('min') || '').slice(0, withDay ? 10 : 7), withDay),
+        max: parseArDateValue(el.getAttribute('max') || '', withDay)
+    });
+    const fill = (select, items, placeholder, selected) => {
+        select.textContent = '';
+        const empty = document.createElement('option');
+        empty.value = '';
+        empty.textContent = placeholder;
+        select.appendChild(empty);
+        items.forEach(item => {
+            const option = document.createElement('option');
+            option.value = String(item.value);
+            option.textContent = item.text;
+            if (item.disabled) option.disabled = true;
+            select.appendChild(option);
+        });
+        select.value = selected && items.some(item => String(item.value) === selected) ? selected : '';
+    };
+    const render = (/** @type {{year?: string, month?: string, day?: string}} */ keep) => {
+        el.removeAttribute('aria-invalid');
+        delete el.dataset.arInvalid;
+        const { min, max } = bounds();
+        const thisYear = new Date().getFullYear();
+        const picked = {
+            year: keep.year ?? selects.year.value,
+            month: keep.month ?? selects.month.value,
+            day: keep.day ?? (selects.day ? selects.day.value : '')
+        };
+        const from = Math.min(min ? min.year : thisYear - 5, picked.year ? Number(picked.year) : thisYear);
+        const to = Math.max(max ? max.year : thisYear + 10, picked.year ? Number(picked.year) : thisYear);
+        const years = [];
+        for (let y = from; y <= to; y += 1) years.push({ value: y, text: AR_NUMBER.format(y), disabled: (min && y < min.year) || (max && y > max.year) });
+        fill(selects.year, years, 'السنة', picked.year);
+        const year = Number(selects.year.value) || 0;
+        const months = AR_MONTH_NAMES.map((name, index) => ({
+            value: index + 1, text: name,
+            disabled: Boolean(year && ((min && (year < min.year || (year === min.year && index + 1 < min.month))) || (max && (year > max.year || (year === max.year && index + 1 > max.month)))))
+        }));
+        fill(selects.month, months, 'الشهر', picked.month);
+        if (selects.day) {
+            const month = Number(selects.month.value) || 0;
+            const count = year && month ? arDateDaysInMonth(year, month) : 31;
+            // يوم مش موجود في الشهر الجديد (31 ثم فبراير) بيتظبط لآخر يوم في الشهر بدل ما الحقل يفضى:
+            // الفاضي كان بيتحفظ null، يعني المستخدم يشوف التاريخ اختفى من غير ما يعرف.
+            let day = Number(picked.day) || 0;
+            if (day > count) day = count;
+            if (day) {
+                if (min && year === min.year && month === min.month && day < min.day) day = min.day;
+                if (max && year === max.year && month === max.month && day > max.day) day = max.day;
+            }
+            const days = [];
+            for (let d = 1; d <= count; d += 1) {
+                const before = min && year === min.year && month === min.month && d < min.day;
+                const after = max && year === max.year && month === max.month && d > max.day;
+                days.push({ value: d, text: AR_NUMBER.format(d), disabled: Boolean(before || after) });
+            }
+            fill(selects.day, days, 'اليوم', day ? String(day) : '');
+        }
+    };
+    Object.defineProperty(el, 'value', {
+        configurable: true,
+        get() {
+            // قيمة مرفوضة = فاضي: من غير كده الحفظ كان بياخد القيمة الصالحة القديمة بصمت
+            // والمستخدم فاكر إنه كتب تاريخ تاني.
+            if (el.dataset.arInvalid) return '';
+            const year = selects.year.value;
+            const month = selects.month.value;
+            const day = selects.day ? selects.day.value : '01';
+            if (!year || !month || !day) return '';
+            const pad = n => String(n).padStart(2, '0');
+            return withDay ? `${year}-${pad(month)}-${pad(day)}` : `${year}-${pad(month)}`;
+        },
+        set(next) {
+            const raw = String(next ?? '').trim();
+            // بنقبل التاريخ الكامل اللي جاي من الـDB كمان (YYYY-MM-DDTHH:mm...) بالجزء الأول منه.
+            const parsed = parseArDateValue(raw, withDay)
+                || (raw.length > (withDay ? 10 : 7) ? parseArDateValue(raw.slice(0, withDay ? 10 : 7), withDay) : null);
+            if (!parsed && raw) {
+                // قيمة مش مفهومة ما بتتحولش بصمت لفاضي من غير أثر: بنعلّم الحقل إن قيمته غلط،
+                // والقوائم بتفضى عشان اللي شايفه يطابق اللي هيتحفظ ('' مش تاريخ قديم).
+                el.setAttribute('aria-invalid', 'true');
+                el.dataset.arInvalid = raw;
+                Object.values(selects).forEach(select => { select.value = ''; });
+                return;
+            }
+            el.removeAttribute('aria-invalid');
+            delete el.dataset.arInvalid;
+            render(parsed ? { year: String(parsed.year), month: String(parsed.month), day: String(parsed.day) } : { year: '', month: '', day: '' });
+        }
+    });
+    // العنصر نفسه span، فـfocus() عليه مبيعملش حاجة: بنحوّلها لأول قائمة جوه الخانة.
+    Object.defineProperty(el, 'focus', {
+        configurable: true,
+        value(options) {
+            const first = selects.day || selects.month;
+            if (first && typeof first.focus === 'function') first.focus(options);
+        }
+    });
+    Object.defineProperty(el, 'blur', {
+        configurable: true,
+        value() { Object.values(selects).forEach(select => { if (typeof select.blur === 'function') select.blur(); }); }
+    });
+    Object.defineProperty(el, 'min', { configurable: true, get() { return el.getAttribute('min') || ''; }, set(next) { if (next) el.setAttribute('min', String(next)); else el.removeAttribute('min'); } });
+    Object.defineProperty(el, 'max', { configurable: true, get() { return el.getAttribute('max') || ''; }, set(next) { if (next) el.setAttribute('max', String(next)); else el.removeAttribute('max'); } });
+    Object.defineProperty(el, 'disabled', { configurable: true, get() { return el.hasAttribute('disabled'); }, set(next) { el.toggleAttribute('disabled', Boolean(next)); } });
+    const sync = () => Object.values(selects).forEach(select => { select.disabled = el.hasAttribute('disabled'); });
+    new MutationObserver(records => {
+        if (records.some(record => record.attributeName === 'disabled')) sync();
+        if (records.some(record => record.attributeName === 'min' || record.attributeName === 'max')) render({});
+    }).observe(el, { attributes: true, attributeFilter: ['min', 'max', 'disabled'] });
+    selects.year.addEventListener('change', () => render({}));
+    selects.month.addEventListener('change', () => render({}));
+    render({ year: '', month: '', day: '' });
+    sync();
+}
+
+function buildArDates(root) {
+    (root || document).querySelectorAll('.ar-date').forEach(buildArDate);
 }
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-    document.addEventListener('DOMContentLoaded', () => enhanceArabicDateInputs());
+    document.addEventListener('DOMContentLoaded', () => buildArDates());
 }

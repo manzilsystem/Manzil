@@ -74,10 +74,8 @@ function setAuthModal(visible, message = '') {
     const modal = document.getElementById('pinLockModal');
     if (!modal) return;
     document.body.classList.toggle('session-locked', visible);
-    document.body.classList.toggle('modal-open', visible);
+    // setModalVisibility derives modal-open (syncScrollLocks in app.js owns it) from the open dialogs.
     setModalVisibility(modal, visible);
-    // setModalVisibility derives modal-open from the open dialogs; the lock screen owns it while locked.
-    document.body.classList.toggle('modal-open', visible);
     const error = document.getElementById('pinErrorMsg');
     if (error) {
         error.textContent = message;
@@ -88,17 +86,46 @@ function setAuthModal(visible, message = '') {
         error.classList.toggle('text-indigo-300', informational);
         error.setAttribute('role', informational ? 'status' : 'alert');
     }
-    if (visible) setTimeout(() => document.getElementById('authIdentifier')?.focus(), 100);
+    if (visible) {
+        const savedMode = readSavedLoginMode();
+        if (savedMode && savedMode !== authLoginMode) setLoginMode(savedMode);
+        setTimeout(() => document.getElementById('authIdentifier')?.focus(), 100);
+    }
+}
+
+/**
+ * True when the owner-login call never got an answer from the server (offline, DNS, timeout),
+ * as opposed to the server answering "wrong PIN". supabase-js reports that as FunctionsFetchError,
+ * with no HTTP response attached.
+ */
+function isOwnerLoginNetworkFailure(error, details) {
+    if (!error) return false;
+    if (error.name === 'FunctionsFetchError') return true;
+    if (error.name === 'FunctionsHttpError' || error.name === 'FunctionsRelayError') return false;
+    const status = Number(error.context?.status);
+    return !(status > 0) && !details?.error;
 }
 
 function showSupabaseError(message) {
     setAuthModal(true, message);
 }
 
+// The lock screen opens on the account type this device used last; the manager stays the fallback.
+const LOGIN_MODE_STORAGE_KEY = 'manzilLoginMode';
+function readSavedLoginMode() {
+    try {
+        const saved = localStorage.getItem(LOGIN_MODE_STORAGE_KEY);
+        return saved === 'owner' || saved === 'manager' ? saved : '';
+    } catch (error) {
+        return '';
+    }
+}
+
 function setLoginMode(mode) {
     const nextMode = mode === 'owner' ? 'owner' : 'manager';
     const changed = nextMode !== authLoginMode;
     authLoginMode = nextMode;
+    try { localStorage.setItem(LOGIN_MODE_STORAGE_KEY, nextMode); } catch (error) { /* private mode: the screen still works */ }
     const isOwner = authLoginMode === 'owner';
     const identifierLabel = document.getElementById('authIdentifierLabel');
     const passwordLabel = document.getElementById('authPasswordLabel');
@@ -151,6 +178,21 @@ function setLoginMode(mode) {
         }
     }
     return authLoginMode;
+}
+
+// The manager may check what they typed before submitting; the value itself never leaves the field.
+function toggleAuthPasswordVisibility() {
+    const password = /** @type {HTMLInputElement | null} */ (document.getElementById('authPassword'));
+    const toggle = document.getElementById('authPasswordToggle');
+    if (!password) return;
+    const show = password.type === 'password';
+    password.type = show ? 'text' : 'password';
+    if (toggle) {
+        toggle.setAttribute('aria-pressed', String(show));
+        toggle.setAttribute('aria-label', show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور');
+        const icon = toggle.querySelector('i');
+        if (icon) icon.className = show ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+    }
 }
 
 async function requestManagerPasswordReset() {
@@ -397,9 +439,15 @@ async function supabaseQuery(table, columns = '*') {
 // Stored sequential receipt numbers (audit H2). A missing table or a failed read keeps the
 // last known numbers and receipts fall back to their reference code.
 let receiptNumberMap = new Map();
+// F9: نسخة بيانات الإيصال لحظة إصداره (payload)، عشان الإيصال المطبوع مايتغيّرش بعد كده.
+let receiptPayloadMap = new Map();
 
 function receiptNumberFor(groupKey) {
     return receiptNumberMap.get(String(groupKey || '')) || null;
+}
+
+function receiptPayloadFor(groupKey) {
+    return receiptPayloadMap.get(String(groupKey || '')) || null;
 }
 
 async function loadReceiptNumbers() {
@@ -407,20 +455,59 @@ async function loadReceiptNumbers() {
     const buildingId = activeBuildingId;
     try {
         const next = new Map();
+        const nextPayloads = new Map();
+        // عمود payload بيتضاف بالهجرة؛ لو السيرفر لسه ماعندهوش بنقرا الأرقام بس.
+        let columns = 'group_key,receipt_no,payload';
         for (let offset = 0; ; offset += 1000) {
-            const { data, error } = await supabaseClient.from('receipts')
-                .select('group_key,receipt_no')
+            let { data, error } = await supabaseClient.from('receipts')
+                .select(columns)
                 .eq('building_id', buildingId)
                 .order('receipt_no', { ascending: true })
                 .range(offset, offset + 999);
+            if (error && columns.includes('payload')) {
+                columns = 'group_key,receipt_no';
+                offset = -1000;
+                next.clear();
+                nextPayloads.clear();
+                continue;
+            }
             if (error) throw error;
             const page = data || [];
-            page.forEach(row => next.set(String(row.group_key), Number(row.receipt_no)));
+            page.forEach(row => {
+                const key = String(row.group_key);
+                next.set(key, Number(row.receipt_no));
+                if (row.payload && typeof row.payload === 'object') nextPayloads.set(key, row.payload);
+            });
             if (page.length < 1000) break;
         }
-        if (activeBuildingId === buildingId) receiptNumberMap = next;
+        if (activeBuildingId === buildingId) {
+            receiptNumberMap = next;
+            receiptPayloadMap = nextPayloads;
+        }
     } catch (error) {
         // Numbers are a display extra; never block loading or saving.
+    }
+}
+
+/* F14: بلاغ الدفعة لازم يتسجل في القاعدة قبل أي حاجة، مش رسالة واتساب وخلاص.
+   السيرفر بيمنع التكرار (نفس الشقة/الشهر/المبلغ/اليوم) وبيبعت إشعار لكل مديري العمارة. */
+async function recordOwnerPaymentReport({ buildingId, residentId, amount, monthKey, method, note }) {
+    if (!buildingId || !residentId) return { ok: false, reason: 'missing' };
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value <= 0) return { ok: false, reason: 'invalid_amount' };
+    try {
+        const { data, error } = await supabaseClient.rpc('owner_report_payment', {
+            p_building_id: buildingId,
+            p_resident_id: residentId,
+            p_amount: Math.round(value * 100) / 100,
+            p_month: monthKey || null,
+            p_method: method || null,
+            p_note: note || null
+        });
+        if (error) return { ok: false, reason: String(error.message || error.code || 'rpc_failed') };
+        return { ok: true, id: data };
+    } catch (error) {
+        return { ok: false, reason: String(error?.message || 'rpc_failed') };
     }
 }
 
@@ -1138,7 +1225,7 @@ async function saveState() {
         payload = {
         building: {
             name: state.buildingName || 'Manzil',
-            manager_name: state.managerName || '',
+            manager_name: (typeof storableManagerName === 'function' ? storableManagerName(state.managerName) : String(state.managerName || '').trim()),
             manager_phone: state.managerPhone || null,
             default_subscription: Number(state.defaultSubscription) || 0,
             starting_balance: Number(state.startingBalance) || 0,
@@ -1367,7 +1454,8 @@ function clearAuthenticatedState() {
         const input = /** @type {HTMLInputElement | null} */ (document.getElementById(id));
         if (input) input.value = '';
     }
-    setLoginMode('manager');
+    // Signing out keeps the account type this device last used; the manager stays the fallback.
+    setLoginMode(readSavedLoginMode() || 'manager');
     try { renderAll(); } catch (error) { console.error('Could not clear rendered session data:', error); }
     const status = document.getElementById('syncStatus');
     if (status) status.textContent = 'الجلسة مقفلة';
@@ -1400,7 +1488,6 @@ function showPasswordRecoveryModal() {
     setAuthModal(false);
     document.body.classList.add('session-locked');
     setModalVisibility(modal, true);
-    document.body.classList.add('modal-open');
     setTimeout(() => document.getElementById('recoveryNewPassword')?.focus(), 100);
 }
 
@@ -1408,7 +1495,6 @@ function hidePasswordRecoveryModal() {
     const modal = document.getElementById('passwordRecoveryModal');
     if (!modal) return;
     setModalVisibility(modal, false);
-    document.body.classList.remove('modal-open');
 }
 
 async function cancelPasswordRecovery() {
@@ -1520,8 +1606,15 @@ async function submitSupabaseLogin(event) {
                     showSupabaseError(`تم إيقاف محاولات الدخول مؤقتًا بسبب تكرار PIN غير صحيح. حاول بعد ${retryMinutes} دقيقة.`);
                 } else if (details?.error === 'login_unavailable') {
                     showSupabaseError('خدمة دخول المالك غير متاحة مؤقتًا. حاول لاحقًا.');
-                } else {
+                } else if (isOwnerLoginNetworkFailure(error, details)) {
+                    // No answer from the server is not a wrong PIN: the owner would keep retyping a good one.
+                    showSupabaseError('تعذر الاتصال، تأكد من الإنترنت وحاول مرة أخرى.');
+                } else if (details?.error === 'invalid_credentials' || Number(error.context?.status) === 401) {
                     showSupabaseError('رقم الجوال أو PIN غير صحيح.');
+                } else {
+                    // A 5xx, a proxy page, an empty 404: the server failed, not the PIN. Telling the
+                    // owner the PIN is wrong would send them to ask for a new one for nothing.
+                    showSupabaseError('خدمة دخول المالك غير متاحة مؤقتًا. حاول لاحقًا.');
                 }
                 return;
             }

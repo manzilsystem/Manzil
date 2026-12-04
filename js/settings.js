@@ -5,7 +5,7 @@ function updateSettingsMessageCounter(inputId, counterId, maxLength) {
     const counter = /** @type {HTMLElement | null} */ (document.getElementById(counterId));
     if (!input || !counter) return;
     const length = String(input.value || '').length;
-    counter.textContent = `${length} / ${maxLength} حرف`;
+    counter.textContent = `${typeof fmtNum === 'function' ? fmtNum(length) : length} / ${typeof fmtNum === 'function' ? fmtNum(maxLength) : maxLength} حرف`;
     counter.classList.toggle('is-near-limit', length >= Math.ceil(maxLength * 0.9));
     counter.classList.toggle('is-at-limit', length >= maxLength);
 }
@@ -33,7 +33,7 @@ function renderReminderPreview() {
     preview.textContent = renderReminderTemplate(template, {
         name: 'أحمد', building: state.buildingName || 'عمارة النور',
         apartment: '12', month: 'نوفمبر 2026', amount: '1,250',
-        count: 3, count_label: '3 شهور', days: '45', duration: '45 يومًا',
+        count: 3, count_label: '٣ شهور', days: '45', duration: '45 يومًا',
         months: 'سبتمبر 2026، أكتوبر 2026، نوفمبر 2026'
     });
 }
@@ -101,7 +101,7 @@ function renderSettingsWorkspaceSummary() {
         if (node) node.textContent = value;
     };
     setText('settingsSidebarBuilding', String(state.buildingName || '').trim() || 'عمارة بدون اسم');
-    setText('settingsSidebarManager', String(state.managerName || '').trim() || 'لم يُحدَّد المدير');
+    setText('settingsSidebarManager', (typeof storableManagerName === 'function' ? storableManagerName(state.managerName) : String(state.managerName || '').trim()) || 'لم يُحدَّد المدير');
     setText('settingsSidebarFloors', floors ? arabicCount(floors, FLOOR_FORMS) : '—');
     setText('settingsSidebarApartments', apartments ? arabicCount(apartments, APARTMENT_FORMS) : '—');
     setText('settingsOverviewFloors', floors || '—');
@@ -344,6 +344,20 @@ function renderSubscriptionReviewList() {
     if (card) card.setAttribute('data-needs-review', html ? 'true' : 'false');
 }
 
+/**
+ * نص بداية التأخير لازم يطابق الحساب الحقيقي: المحرك بيبدأ التأخير في اليوم
+ * (يوم الاستحقاق + السماح + 1) من نفس الشهر، ولو الشهر ملهوش اليوم ده التاريخ
+ * بيتدحرج لأول الشهر التالي. فـ«مطلع الشهر التالي» مش دقيق غير لما اليوم > 31.
+ * @param {number} overdueDay
+ * @returns {string}
+ */
+function subscriptionOverdueStartLabel(overdueDay) {
+    if (!overdueDay) return '—';
+    if (overdueDay <= 28) return `من يوم ${overdueDay} من الشهر`;
+    if (overdueDay > 31) return 'من مطلع الشهر التالي أو الذي بعده';
+    return `من يوم ${overdueDay} من الشهر (أو من مطلع الشهر التالي في الشهور الأقصر)`;
+}
+
 function renderSubscriptionRulePreview() {
     const preview = /** @type {HTMLElement | null} */ (document.getElementById('settingsSubscriptionRulePreview'));
     if (!preview) return;
@@ -377,13 +391,11 @@ function renderSubscriptionRulePreview() {
     setText('settingsRuleGraceValue', validGrace
         ? (graceDays === 0 ? 'لا توجد مهلة إضافية' : `${graceDays} يوم بعد الاستحقاق`)
         : '—');
-    setText('settingsRuleOverdueValue', overdueDay
-        ? (overdueDay > 30 ? 'مطلع الشهر التالي' : `من يوم ${overdueDay} من الشهر`)
-        : '—');
+    setText('settingsRuleOverdueValue', subscriptionOverdueStartLabel(overdueDay));
     const example = document.getElementById('settingsRuleExample');
     if (example) {
         example.textContent = validDue && validGrace
-            ? `مثال: اشتراك مستحق يوم ${dueDay} وفترة سماح ${graceDays} يوم يعني أن التأخير يُحتسب ${overdueDay > 30 ? 'من مطلع الشهر التالي' : `من يوم ${overdueDay} من الشهر`}.`
+            ? `مثال: اشتراك مستحق يوم ${dueDay} وفترة سماح ${graceDays} يوم يعني أن التأخير يُحتسب ${subscriptionOverdueStartLabel(overdueDay)}.`
             : 'سيظهر مثال محسوب عند إدخال المواعيد.';
     }
 }
@@ -499,14 +511,16 @@ function renderSettingsBuildingLive() {
         const node = document.getElementById(id);
         if (node) node.textContent = text;
     };
+    // Zero is a real value here (a building with no default subscription, or no starting balance),
+    // so only a missing or unreadable amount falls back to the dash.
     const money = amount => {
         const number = Number(amount);
-        if (!Number.isFinite(number) || number <= 0) return '—';
+        if (!Number.isFinite(number) || number < 0) return '—';
         const formatted = typeof fmtNum === 'function' ? fmtNum(number) : String(number);
         return `${formatted} ج.م`;
     };
     setText('settingsLiveBuildingName', value('settingsBuildingName') || String(state.buildingName || '').trim() || 'عمارة بدون اسم');
-    setText('settingsLiveManagerName', value('settingsManagerName') || String(state.managerName || '').trim() || 'لم يُحدَّد المدير');
+    setText('settingsLiveManagerName', value('settingsManagerName') || (typeof storableManagerName === 'function' ? storableManagerName(state.managerName) : String(state.managerName || '').trim()) || 'لم يُحدَّد المدير');
     setText('settingsLiveFloors', floors > 0 ? floors : '—');
     setText('settingsLiveApartments', total > 0 ? total : '—');
     setText('settingsLiveSubscription', money(value('settingsDefaultSub') || state.defaultSubscription));
@@ -526,7 +540,7 @@ function renderBuildingLayoutPreview() {
     }
     if (!Number.isInteger(floors) || !Number.isInteger(apartmentsPerFloor)
         || floors < 1 || floors > 100 || apartmentsPerFloor < 1 || apartmentsPerFloor > 100) {
-        preview.textContent = 'أدخل عدد الأدوار وعدد الشقق معًا، من 1 إلى 100 لكل قيمة.';
+        preview.textContent = 'أدخل عدد الأدوار وعدد الشقق معًا، من ١ إلى ١٠٠ لكل قيمة.';
         renderSettingsFloorStack(0, 0, 0);
         return;
     }
@@ -618,7 +632,7 @@ function openSettingsModal() {
     renderAppVersionLine();
     const idVal = (id) => /** @type {HTMLInputElement | null} */ (document.getElementById(id));
     idVal('settingsBuildingName').value = state.buildingName||'';
-    idVal('settingsManagerName').value = state.managerName||'';
+    idVal('settingsManagerName').value = (typeof storableManagerName === 'function' ? storableManagerName(state.managerName) : String(state.managerName || '').trim());
     idVal('settingsManagerPhone').value = state.managerPhone||'';
     idVal('settingsDefaultSub').value = String(state.defaultSubscription||'');
     idVal('settingsStartingBalance').value = String(state.startingBalance ?? '');
@@ -835,7 +849,7 @@ async function saveSettings() {
         return;
     }
     if (!validLayout) {
-        flagSettingsFieldError('settingsFloorCount', 'building', 'عدد الأدوار والشقق في كل دور يجب أن يكون عددًا صحيحًا من 1 إلى 100.');
+        flagSettingsFieldError('settingsFloorCount', 'building', 'عدد الأدوار والشقق في كل دور يجب أن يكون عددًا صحيحًا من ١ إلى ١٠٠.');
         return;
     }
     if (!isValidManagerPhone(managerPhone) && !isUnchangedStoredPhone(managerPhone, state.managerPhone)) {
@@ -887,7 +901,7 @@ async function saveSettings() {
     const buildingNameInput = /** @type {HTMLInputElement | null} */ (document.getElementById('settingsBuildingName'));
     if (buildingNameInput) state.buildingName = buildingNameInput.value.trim();
     const managerNameInput = /** @type {HTMLInputElement | null} */ (document.getElementById('settingsManagerName'));
-    if (managerNameInput) state.managerName = managerNameInput.value.trim();
+    if (managerNameInput) state.managerName = typeof storableManagerName === 'function' ? storableManagerName(managerNameInput.value) : managerNameInput.value.trim();
     if (managerPhoneInput) state.managerPhone = normalizeManagerPhone(managerPhone);
     state.defaultSubscription = defaultSubscription;
     state.startingBalance = startingBalance;

@@ -18,16 +18,19 @@ const REPORTS = [
     { nav: 'apartments', card: '#apartmentsPanel', gen: 'generateApartmentsReport()', print: 'printApartmentsReport()', btn: 'apartmentsPrintBtn' },
     { nav: 'paymentBehavior', card: '#paymentBehaviorPanel', gen: 'generatePayerBehaviorReport()', print: 'printPayerBehaviorReport()', btn: 'paymentBehaviorPrintBtn' },
     { nav: 'expenseVariance', card: '#expenseVariancePanel', gen: 'generateExpenseVarianceReport()', print: 'printExpenseVarianceReport()', btn: 'expenseVariancePrintBtn' },
-    { nav: 'paymentMethods', card: '#paymentMethodsPanel', gen: 'generatePaymentMethodsReport()', print: 'printPaymentMethodsReport()', btn: 'paymentMethodsPrintBtn' }
+    { nav: 'paymentMethods', card: '#paymentMethodsPanel', gen: 'generatePaymentMethodsReport()', print: 'printPaymentMethodsReport()', btn: 'paymentMethodsPrintBtn' },
+    // كشوف الملاك: محتاجة مالك مربوط بالشقق، وإلا التقرير بيطلع فاضي. الصلاحية كانت بتطبع صفحة
+    // «مفيش تقرير متولّد» لأن الـbody class بتاعها مكانش معلّم أي بلوك.
+    { nav: 'ownerStatements', card: '#ownerStatementsPanel', gen: "state.owners = [{ id: 'o1', name: 'مالك أول', phone: '01000000000' }]; state.residents.forEach(r => { r.ownerId = 'o1'; }); generateOwnerStatementsReport()", print: 'printOwnerStatementsReport()', btn: 'ownerStatementsPrintBtn' }
 ];
 
 // Numbers and labels the seeded data fixes, taken from the body of each report. They never appear in the
 // page header (title + period), so finding them on the sheet means the report itself printed.
 // Arabic names are left out on purpose: pdftotext reorders and clips them, which would test the extractor.
 const BODY_VALUES = {
-    cashflow: ['٢٬٤٠٠', '٢٬٠٢٠', '٣٨٠'],
-    arrears: ['٢٩٬١٠٠', '٤٬٩٥٠', '١٩٤'],
-    apartments: ['٣٬٥٠٠', '٢٬٤٠٠', '١٬٢٠٠', '٪٦٩'],
+    cashflow: ['٢,٤٠٠', '٢,٠٢٠', '٣٨٠'],
+    arrears: ['٢٩,١٠٠', '٤,٩٥٠', '١٩٤'],
+    apartments: ['٣,٥٠٠', '٢,٤٠٠', '١,٢٠٠', '٪٦٦'],
     paymentBehavior: ['٣٩٣', '١٥٢', '٪٠'],
     expenseVariance: ['٩٠٠', '٤١٠', '٤٩٠'],
     paymentMethods: ['٦٠٠', '٪١٠٠', 'InstaPay']
@@ -72,6 +75,39 @@ async function pickRange(page) {
     });
 }
 
+// النموذج الشهري: الزيادة فوق مستحق شهر ما بتسدّش شهر تاني. الصف لازم يتقفل من الاتجاهين:
+// مستحق = المسدد على المستحق + المتبقي، والمسدد = المسدد على المستحق + الزيادة غير المخصصة.
+test('apartments report keeps the monthly model and shows the excess as unallocated', async ({ page }) => {
+    test.setTimeout(90_000);
+    await seedFresh(page);
+    const out = await page.evaluate(() => {
+        const report = buildApartmentPerformanceReport('يناير 2024', 'أبريل 2024');
+        const r1 = report.rows.find(row => row.resident.id === 'r1');
+        const pick = row => ({ due: row.dueCents, paid: row.paidCents, counted: row.countedCents, advance: row.advanceCents, remaining: row.remainingCents, rate: row.rate });
+        return {
+            r1: pick(r1),
+            totals: {
+                due: report.totals.dueCents, paid: report.totals.paidCents, counted: report.totals.countedCents,
+                advance: report.totals.advanceCents, remaining: report.totals.remainingCents, rate: report.totals.rate
+            },
+            html: renderApartmentsHtml(report)
+        };
+    });
+    // سعيد علي: مستحق ٥٠٠ · مسدد ٤٥٠ · منه ٣٥٠ على المستحق · منه ١٠٠ زيادة غير مخصصة · متبقي ١٥٠ (مارس).
+    expect(out.r1).toEqual({ due: 50000, paid: 45000, counted: 35000, advance: 10000, remaining: 15000, rate: 70 });
+    expect(out.totals).toEqual({ due: 350000, paid: 240000, counted: 230000, advance: 10000, remaining: 120000, rate: 66 });
+    // ٥٠٠ = ٣٥٠ + ١٥٠ و ٤٥٠ = ٣٥٠ + ١٠٠
+    expect(out.r1.counted + out.r1.remaining).toBe(out.r1.due);
+    expect(out.r1.counted + out.r1.advance).toBe(out.r1.paid);
+    expect(out.totals.counted + out.totals.remaining).toBe(out.totals.due);
+    expect(out.totals.counted + out.totals.advance).toBe(out.totals.paid);
+    // النسبة بتتسمى صريحة، والزيادة بتظهر في الصف والإجمالي زي ما ظهرت في الكارت.
+    expect(out.html).toContain('نسبة التحصيل (المسدد على المستحق ÷ صافي المستحق)');
+    expect(out.html).toContain('منه على المستحق');
+    expect(out.html).toContain('منه زيادة غير مخصصة');
+    expect(out.html).toContain('منه زيادة');
+});
+
 for (const paper of ['A4', 'A5']) {
     test.describe(`every report prints its content on ${paper}`, () => {
         for (const r of REPORTS) {
@@ -90,6 +126,9 @@ for (const paper of ['A4', 'A5']) {
                 // window.print is stubbed so the print classes stay on while Playwright prints.
                 await page.evaluate(code => { window.print = () => {}; (0, eval)(code); }, r.print);
                 await page.emulateMedia({ media: 'print' });
+                // الورقة لازم تكون التقرير نفسه: بلوك واحد معلّم، وصفحة «مفيش تقرير متولّد» مخفية.
+                expect(await page.evaluate(() => document.querySelectorAll('#printableArea [data-print-target]').length)).toBe(1);
+                expect(await page.evaluate(() => getComputedStyle(document.getElementById('printNoReport')).display)).toBe('none');
                 await page.setViewportSize({ width: Math.round(((paper === 'A4' ? 210 : 148) - 28) * 96 / 25.4), height: 1000 });
                 await page.waitForTimeout(120);
                 const pdf = await page.pdf({ preferCSSPageSize: true });

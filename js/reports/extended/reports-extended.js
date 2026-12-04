@@ -298,14 +298,16 @@ function renderCashFlowHtml(report) {
     // سطرين في الخلية: الاسم ثم التاريخ، والنوع ثم الصندوق والطريقة (نفس البيانات، أعمدة أقل).
     const twoLine = (main, sub, subClass = '') => '<span class="cell-main">' + main + '</span>' + (sub ? '<small class="cell-sub' + (subClass ? ' ' + subClass : '') + '">' + sub + '</small>' : '');
     const paymentRows = (report.incomeRows || []).map(row => [
-        twoLine(esc(row.payer), esc(masterShortDate(row.date))),
+        '<span class="cell-date">' + esc(masterExportDate(row.date) || '—') + '</span>',
+        '<span class="cell-main">' + esc(row.payer) + '</span>',
         // Type and fund are separate columns on wide screens; phones fold the fund into a small grey line under the type.
         twoLine(esc(row.purpose), esc(row.fund) + (row.method ? ' · ' + esc(row.method) : ''), 'cell-sub-phone'),
         twoLine(esc(row.fund), row.method ? esc(row.method) : ''),
         '<span class="sheet-positive">' + money(row.cents) + '</span>'
     ]);
     const spendRows = (report.expenseRows || []).map(row => [
-        twoLine(esc(row.title || row.category), esc(masterShortDate(row.date))),
+        '<span class="cell-date">' + esc(masterExportDate(row.date) || '—') + '</span>',
+        '<span class="cell-main">' + esc(row.title || row.category) + '</span>',
         twoLine(esc(row.category), esc(row.fund), 'cell-sub-phone'),
         twoLine(esc(row.fund), ''),
         '<span class="sheet-negative">' + money(row.cents) + '</span>'
@@ -325,13 +327,13 @@ function renderCashFlowHtml(report) {
                 ' • ' + fmtNum(report.totals.monthCount) + ' شهرًا • ' + fmtNum(report.totals.count) + ' حركة'
         ], { question: 'الفلوس دخلت كام وخرجت كام في الفترة دي؟' }),
         stats,
-        renderSheetBlock('منين دفع وكام؟', ['الدافع', 'النوع', 'الخزنة', 'المبلغ'], paymentRows, {
-            empty: 'لا توجد مدفوعات في الفترة المحددة.', numeric: [3], tableClass: 'statement-table master-table master-table-fund',
-            foot: ['الإجمالي', '', '', '<span class="sheet-positive">' + money(report.totals.incomeCents) + '</span>']
+        renderSheetBlock('منين دفع وكام؟', ['التاريخ', 'الدافع', 'النوع', 'الخزنة', 'المبلغ'], paymentRows, {
+            empty: 'لا توجد مدفوعات في الفترة المحددة.', numeric: [4], tableClass: 'statement-table master-table master-table-fund',
+            foot: ['الإجمالي', '', '', '', '<span class="sheet-positive">' + money(report.totals.incomeCents) + '</span>']
         }),
-        renderSheetBlock('اتصرف إيه وكام', ['البيان', 'التصنيف', 'الخزنة', 'المبلغ'], spendRows, {
-            empty: 'لا توجد مصروفات في الفترة المحددة.', numeric: [3], tableClass: 'statement-table master-table master-table-fund',
-            foot: ['الإجمالي', '', '', '<span class="sheet-negative">' + money(report.totals.expenseCents) + '</span>']
+        renderSheetBlock('اتصرف إيه وكام', ['التاريخ', 'البيان', 'التصنيف', 'الخزنة', 'المبلغ'], spendRows, {
+            empty: 'لا توجد مصروفات في الفترة المحددة.', numeric: [4], tableClass: 'statement-table master-table master-table-fund',
+            foot: ['الإجمالي', '', '', '', '<span class="sheet-negative">' + money(report.totals.expenseCents) + '</span>']
         }),
         report.months.length >= 1 ? renderSheetBlock('شهرًا بشهر', ['الشهر', 'دخل', 'خرج', 'الصافي', 'الحركات'], monthRows, {
             empty: 'لا توجد حركات في الفترة المحددة.',
@@ -465,7 +467,7 @@ function printExtendedReport(report, bodyClass, title, meta) {
     const previousTitle = titleEl ? titleEl.textContent : '';
     const previousMeta = metaEl ? metaEl.textContent : '';
     if (titleEl) titleEl.textContent = title + ' - ' + (state.buildingName || 'Manzil');
-    if (metaEl) metaEl.textContent = meta + ' · ' + (state.managerName || '—');
+    if (metaEl) metaEl.textContent = meta + ' · ' + (typeof managerDisplayName === 'function' ? managerDisplayName('—') : String((typeof state !== 'undefined' && state && state.managerName) || '').trim() || '—');
     ['print-landlord', 'print-statement', 'print-period', 'print-expenses', 'print-adjustments',
         'print-cashflow', 'print-apartments', 'print-arrears'].forEach(name => document.body.classList.remove(name));
     document.body.classList.add(bodyClass);
@@ -505,11 +507,29 @@ function masterShortDate(value) {
     }
 }
 
+/** Date column of the master report on screen: the full Cairo day (٤ نوفمبر ٢٠٢٦), never a bare ١١/٤. */
+function masterExportDate(value) {
+    return typeof formatDate === 'function' ? (formatDate(value) || '') : formatDateIso(value);
+}
+
 function formatDateIso(value) {
     const time = Date.parse(value || '');
     if (!Number.isFinite(time)) return '';
     try {
         return new Date(time).toLocaleDateString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: masterCairoZone() });
+    } catch (error) {
+        return '';
+    }
+}
+
+/** Excel/CSV date column: a readable day-first date in Latin digits (05/11/2026), not the
+ *  bare 2026-11-05 the ISO helper produced — 43 cells of machine-looking dates in the cash
+ *  report's payment and expense sheets. Export files carry Latin digits by owner decision. */
+function formatDateDmy(value) {
+    const time = Date.parse(value || '');
+    if (!Number.isFinite(time)) return '';
+    try {
+        return new Date(time).toLocaleDateString('en-GB', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: masterCairoZone() });
     } catch (error) {
         return '';
     }
@@ -531,12 +551,12 @@ function cashFlowCsvRows(report) {
         [],
         ['المدفوعات'],
         ['التاريخ', 'الشهر', 'الدافع', 'النوع', 'الصندوق', 'الطريقة', 'المبلغ'],
-        ...(report.incomeRows || []).map(row => [formatDateIso(row.date), row.month, row.payer, row.purpose, row.fund, row.method, (row.cents / 100).toFixed(2)]),
+        ...(report.incomeRows || []).map(row => [formatDateDmy(row.date), row.month, row.payer, row.purpose, row.fund, row.method, (row.cents / 100).toFixed(2)]),
         ['الإجمالي', '', '', '', '', '', (report.totals.incomeCents / 100).toFixed(2)],
         [],
         ['المصروفات'],
         ['التاريخ', 'الشهر', 'التصنيف', 'البيان', 'الصندوق', 'المبلغ'],
-        ...(report.expenseRows || []).map(row => [formatDateIso(row.date), row.month, row.category, row.title, row.fund, (row.cents / 100).toFixed(2)]),
+        ...(report.expenseRows || []).map(row => [formatDateDmy(row.date), row.month, row.category, row.title, row.fund, (row.cents / 100).toFixed(2)]),
         ['الإجمالي', '', '', '', '', (report.totals.expenseCents / 100).toFixed(2)],
         [],
         ['الدخل', (report.totals.incomeCents / 100).toFixed(2)],
@@ -566,8 +586,8 @@ function exportCashFlowExcel() {
     exportReportExcel('manzil_cashflow_' + fromKey.slice(0, 7) + '_' + toKey.slice(0, 7) + suffix, [
         { name: 'الشهور', rows: cashFlowCsvRows(report), options: { autoFilter: true, freezeHeader: true, columnWidths: [18, 16, 16, 16, 14] } },
         { name: 'الصناديق', rows: [['الصندوق', 'تحصيل', 'مصروفات', 'الحركات'], ...report.funds.map(fund => [fund.label, fund.incomeCents / 100, fund.expenseCents / 100, fund.count])] },
-        { name: 'المدفوعات', rows: [['التاريخ', 'الشهر', 'الدافع', 'النوع', 'الصندوق', 'الطريقة', 'المبلغ'], ...(report.incomeRows || []).map(row => [formatDateIso(row.date), row.month, row.payer, row.purpose, row.fund, row.method, row.cents / 100]), ['الإجمالي', '', '', '', '', '', report.totals.incomeCents / 100]], options: { autoFilter: true, freezeHeader: true, columnWidths: [14, 16, 28, 16, 20, 16, 14] } },
-        { name: 'المصروفات', rows: [['التاريخ', 'الشهر', 'التصنيف', 'البيان', 'الصندوق', 'المبلغ'], ...(report.expenseRows || []).map(row => [formatDateIso(row.date), row.month, row.category, row.title, row.fund, row.cents / 100]), ['الإجمالي', '', '', '', '', report.totals.expenseCents / 100]], options: { autoFilter: true, freezeHeader: true, columnWidths: [14, 16, 20, 30, 20, 14] } },
+        { name: 'المدفوعات', rows: [['التاريخ', 'الشهر', 'الدافع', 'النوع', 'الصندوق', 'الطريقة', 'المبلغ'], ...(report.incomeRows || []).map(row => [formatDateDmy(row.date), row.month, row.payer, row.purpose, row.fund, row.method, row.cents / 100]), ['الإجمالي', '', '', '', '', '', report.totals.incomeCents / 100]], options: { autoFilter: true, freezeHeader: true, columnWidths: [14, 16, 28, 16, 20, 16, 14] } },
+        { name: 'المصروفات', rows: [['التاريخ', 'الشهر', 'التصنيف', 'البيان', 'الصندوق', 'المبلغ'], ...(report.expenseRows || []).map(row => [formatDateDmy(row.date), row.month, row.category, row.title, row.fund, row.cents / 100]), ['الإجمالي', '', '', '', '', report.totals.expenseCents / 100]], options: { autoFilter: true, freezeHeader: true, columnWidths: [14, 16, 20, 30, 20, 14] } },
         { name: 'الملخص', rows: [['البند', 'القيمة'], ['التحصيل', report.totals.incomeCents / 100], ['المصروفات', report.totals.expenseCents / 100], ['الصافي', report.totals.netCents / 100], ['متوسط التحصيل', report.totals.averageIncomeCents / 100], ...(report.balances || []).map(item => ['رصيد ' + item.label + ' الآن', item.cents / 100])] }
     ]);
 }
@@ -679,12 +699,22 @@ function buildApartmentPerformanceReport(fromMonth, toMonth, residentFilter = ''
                 month,
                 dueCents,
                 paidCents,
+                // Display split only: the carried prior balance is already inside paidCents.
+                priorCents: typeof getPriorBalanceAmountForMonth === 'function'
+                    ? Math.round((Number(getPriorBalanceAmountForMonth(resident.id, month)) || 0) * 100) : 0,
+                countedCents: Math.min(paidCents, dueCents),
+                // الزيادة فوق مستحق الشهر: تُعرض فقط ولا تُرحَّل لشهر آخر.
+                advanceCents: Math.max(0, paidCents - dueCents),
                 remainingCents: Math.max(0, dueCents - paidCents),
-                rate: dueCents > 0 ? Math.round((paidCents / dueCents) * 100) : null
+                rate: dueCents > 0 ? Math.round((Math.min(paidCents, dueCents) / dueCents) * 100) : null
             });
         });
         const dueCents = months.reduce((sum, item) => sum + item.dueCents, 0);
         const paidCents = months.reduce((sum, item) => sum + item.paidCents, 0);
+        const priorCents = months.reduce((sum, item) => sum + (item.priorCents || 0), 0);
+        // Same collection rule as every report: each month counts at most its own due.
+        const countedCents = months.reduce((sum, item) => sum + item.countedCents, 0);
+        const advanceCents = months.reduce((sum, item) => sum + (item.advanceCents || 0), 0);
         // المتبقي يجمع متبقي كل شهر على حدة (قاعدة المتأخرات): الدفع المقدم
         // لشهر لا يلغي استحقاق شهر آخر، تمامًا كما في تقرير الفترة.
         const remainingCents = months.reduce((sum, item) => sum + item.remainingCents, 0);
@@ -694,18 +724,24 @@ function buildApartmentPerformanceReport(fromMonth, toMonth, residentFilter = ''
             months,
             dueCents,
             paidCents,
+            priorCents,
+            countedCents,
+            advanceCents,
             otherIncomeCents,
             remainingCents,
-            rate: dueCents > 0 ? Math.round((paidCents / dueCents) * 100) : null,
+            rate: dueCents > 0 ? Math.round((countedCents / dueCents) * 100) : null,
             lastPaymentDate
         };
     });
     const totals = rows.reduce((sum, row) => ({
         dueCents: sum.dueCents + row.dueCents,
         paidCents: sum.paidCents + row.paidCents,
+        priorCents: sum.priorCents + row.priorCents,
+        countedCents: sum.countedCents + row.countedCents,
+        advanceCents: sum.advanceCents + (row.advanceCents || 0),
         remainingCents: sum.remainingCents + row.remainingCents,
         otherIncomeCents: sum.otherIncomeCents + row.otherIncomeCents
-    }), { dueCents: 0, paidCents: 0, remainingCents: 0, otherIncomeCents: 0 });
+    }), { dueCents: 0, paidCents: 0, priorCents: 0, countedCents: 0, advanceCents: 0, remainingCents: 0, otherIncomeCents: 0 });
     return {
         fromMonth,
         toMonth,
@@ -717,7 +753,7 @@ function buildApartmentPerformanceReport(fromMonth, toMonth, residentFilter = ''
             unitCount: rows.length,
             activeUnitCount: rows.filter(row => row.months.length > 0).length,
             monthCount: keys.length,
-            rate: getPeriodCollectionRate(totals.dueCents, totals.paidCents)
+            rate: getPeriodCollectionRate(totals.dueCents, totals.countedCents)
         }
     };
 }
@@ -773,7 +809,11 @@ function apartmentsStatItems(report) {
     return [
         { label: 'عدد الشقق', text: fmtNum(report.totals.unitCount) },
         { label: 'المستحق', cents: report.totals.dueCents },
-        { label: 'المحصّل', cents: report.totals.paidCents, tone: 'emerald' },
+        { label: 'المسدد', cents: report.totals.paidCents, tone: 'emerald', details: [
+            { label: 'منه على المستحق', shortLabel: 'على المستحق', cents: report.totals.countedCents },
+            ...((report.totals.advanceCents || 0) > 0 ? [{ label: 'منه زيادة غير مخصصة', shortLabel: 'زيادة غير مخصصة', cents: report.totals.advanceCents }] : []),
+            ...(report.totals.priorCents > 0 ? [{ label: 'منه رصيد سابق', shortLabel: 'رصيد سابق', cents: report.totals.priorCents }] : [])
+        ] },
         { label: 'المتبقٍ', cents: report.totals.remainingCents, tone: 'rose' }
     ];
 }
@@ -790,30 +830,46 @@ function renderApartmentsHtml(report) {
     const apartmentsChartRows = getApartmentsChartRows(report);
     const apartmentsChartHasData = extendedChartHasData(apartmentsChartRows.map(row => row.remainingCents));
     const topApartment = apartmentsChartRows[0] || null;
-    const rows = report.rows.map(row => [
-        esc(row.label),
-        money(row.dueCents),
-        '<span class="sheet-positive">' + money(row.paidCents) + '</span>',
-        row.remainingCents ? '<span class="sheet-negative">' + money(row.remainingCents) + '</span>' : money(0),
-        row.rate === null ? '—' : fmtNum(row.rate) + '%',
-        esc(row.lastPaymentDate ? formatDate(row.lastPaymentDate) : '—')
-    ]);
+    // عمود الزيادة يظهر بس لما فيه زيادة فعلية فوق المستحق.
+    const hasAdvance = (report.totals.advanceCents || 0) > 0;
+    const rows = report.rows.map(row => {
+        const cells = [
+            esc(row.label),
+            money(row.dueCents),
+            '<span class="sheet-positive">' + money(row.paidCents) + '</span>'
+        ];
+        if (hasAdvance) cells.push(money(row.advanceCents || 0));
+        cells.push(
+            row.remainingCents ? '<span class="sheet-negative">' + money(row.remainingCents) + '</span>' : money(0),
+            row.rate === null ? '—' : fmtNum(row.rate) + '%',
+            esc(row.lastPaymentDate ? formatDate(row.lastPaymentDate) : '—')
+        );
+        return cells;
+    });
+    const tableHead = ['الشقة', 'المستحق', 'المسدد']
+        .concat(hasAdvance ? ['منه زيادة'] : [])
+        .concat(['المتبقٍ', 'النسبة', 'آخر تحصيل']);
+    const tableNumeric = hasAdvance ? [1, 2, 3, 4, 5] : [1, 2, 3, 4];
+    const footCells = ['الإجمالي', money(report.totals.dueCents),
+        '<span class="sheet-positive">' + money(report.totals.paidCents) + '</span>']
+        .concat(hasAdvance ? [money(report.totals.advanceCents || 0)] : [])
+        .concat([
+            '<span class="sheet-negative">' + money(report.totals.remainingCents) + '</span>',
+            report.totals.rate === null ? '—' : fmtNum(report.totals.rate) + '%', '—'
+        ]);
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('تقرير أداء الشقق · ' + (state.buildingName || 'العمارة'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('apartments') : ''),
             esc(displayMonth(report.rangeLabel)) + ' • ' + fmtNum(report.totals.unitCount) + ' شقة • ' +
-                fmtNum(report.totals.monthCount) + ' شهرًا • نسبة التحصيل ' +
+                fmtNum(report.totals.monthCount) + ' شهرًا • نسبة التحصيل (المسدد على المستحق ÷ صافي المستحق) ' +
                 (report.totals.rate === null ? '—' : fmtNum(report.totals.rate) + '%')
         ]),
         stats,
-        renderSheetBlock('تفاصيل كل شقة', ['الشقة', 'المستحق', 'المحصّل', 'المتبقٍ', 'النسبة', 'آخر تحصيل'], rows, {
+        renderSheetBlock('تفاصيل كل شقة', tableHead, rows, {
             empty: 'لا توجد شقق مطابقة للفلاتر.',
-            numeric: [1, 2, 3, 4], tableClass: 'statement-table',
-            foot: ['الإجمالي', money(report.totals.dueCents),
-                '<span class="sheet-positive">' + money(report.totals.paidCents) + '</span>',
-                '<span class="sheet-negative">' + money(report.totals.remainingCents) + '</span>',
-                report.totals.rate === null ? '—' : fmtNum(report.totals.rate) + '%', '—']
+            numeric: tableNumeric, tableClass: 'statement-table',
+            foot: footCells
         }),
         renderChartFoldContainer('extendedApartmentsChartContainer', 'التصور البياني - أعلى الشقق متبقٍّ', {
             hasData: apartmentsChartHasData,
@@ -833,6 +889,11 @@ function renderApartmentsHtml(report) {
             ] : []
         }),
         renderReportNotes([
+            hasAdvance
+                ? '<p>المسدد ' + money(report.totals.paidCents) + ' منه ' + money(report.totals.countedCents) +
+                    ' على المستحق و' + money(report.totals.advanceCents || 0) +
+                    ' زيادة غير مخصصة (دفع فوق مستحق شهوره؛ لا تُخصم من المتبقي ولا تُسدّد شهرًا آخر).</p>'
+                : '',
             report.totals.otherIncomeCents ? '<p>تحصيلات أخرى غير الاشتراك في الفترة: ' + money(report.totals.otherIncomeCents) + ' (لا تُخصم من المستحق).</p>' : '',
             '<p>المستحق يحترم تاريخ إضافة الشقة وسعر الاشتراك الساري في كل شهر، والمتبقٍ لا يقل عن صفر. تغيير أي فلتر يحدّث التقرير في مكانه، والتصدير شغّال على طول.</p>'
         ]),
@@ -937,18 +998,27 @@ function apartmentsExportLastPayment(value) {
     return typeof toLatinDigits === 'function' ? toLatinDigits(text) : text;
 }
 
-function apartmentsCsvRows(report) {
+function apartmentsCsvRows(report, options = {}) {
+    const hasAdvance = (report.totals.advanceCents || 0) > 0;
+    const money2 = cents => (cents / 100).toFixed(2);
+    const head = ['الشقة', 'المستحق', 'المسدد']
+        .concat(hasAdvance ? ['منه زيادة غير مخصصة'] : [])
+        .concat(['المتبقٍ', 'نسبة التحصيل (المسدد على المستحق ÷ صافي المستحق)', 'آخر تحصيل']);
+    const rowCells = row => [apartmentsExportLabel(row.label), money2(row.dueCents), money2(row.paidCents)]
+        .concat(hasAdvance ? [money2(row.advanceCents || 0)] : [])
+        // في الإكسل التاريخ الخام (ISO) بيتكتب خلية تاريخ حقيقية؛ في CSV يفضل نص مقروء.
+        .concat([money2(row.remainingCents), row.rate === null ? '—' : row.rate + '%',
+            options.isoDates ? (row.lastPaymentDate || '—') : apartmentsExportLastPayment(row.lastPaymentDate)]);
     return [
         ['تقرير أداء الشقق'],
         ['الفترة', report.rangeLabel],
         [],
-        ['الشقة', 'المستحق', 'المحصّل', 'المتبقٍ', 'نسبة التحصيل', 'آخر تحصيل'],
-        ...report.rows.map(row => [apartmentsExportLabel(row.label), (row.dueCents / 100).toFixed(2), (row.paidCents / 100).toFixed(2),
-            (row.remainingCents / 100).toFixed(2), row.rate === null ? '—' : row.rate + '%', apartmentsExportLastPayment(row.lastPaymentDate)]),
+        head,
+        ...report.rows.map(rowCells),
         [],
-        ['الإجمالي', (report.totals.dueCents / 100).toFixed(2), (report.totals.paidCents / 100).toFixed(2),
-            (report.totals.remainingCents / 100).toFixed(2),
-            report.totals.rate === null ? '—' : report.totals.rate + '%', '']
+        ['الإجمالي', money2(report.totals.dueCents), money2(report.totals.paidCents)]
+            .concat(hasAdvance ? [money2(report.totals.advanceCents || 0)] : [])
+            .concat([money2(report.totals.remainingCents), report.totals.rate === null ? '—' : report.totals.rate + '%', ''])
     ];
 }
 
@@ -970,32 +1040,46 @@ function exportApartmentsExcel() {
     const toKey = monthLabelToKey(report.toMonth) || String(Date.now());
     const suffix = report.residentFilter ? '_' + report.residentFilter : '';
     exportReportExcel('manzil_apartments_' + fromKey.slice(0, 7) + '_' + toKey.slice(0, 7) + suffix, [
-        { name: 'الشقق', rows: apartmentsCsvRows(report), options: { autoFilter: true, freezeHeader: true, columnWidths: [26, 16, 16, 16, 14, 18] } },
-        { name: 'الملخص', rows: [['البند', 'القيمة'], ['عدد الشقق', report.totals.unitCount], ['المستحق', report.totals.dueCents / 100], ['المحصّل', report.totals.paidCents / 100], ['المتبقٍ', report.totals.remainingCents / 100], ['نسبة التحصيل', report.totals.rate]] }
+        { name: 'الشقق', rows: apartmentsCsvRows(report, { isoDates: true }), options: { autoFilter: true, freezeHeader: true, columnWidths: [26, 16, 16, 16, 16, 22, 18] } },
+        { name: 'الملخص', rows: [['البند', 'القيمة'], ['عدد الشقق', report.totals.unitCount], ['المستحق', report.totals.dueCents / 100], ['المسدد', report.totals.paidCents / 100],
+            ['منه على المستحق', report.totals.countedCents / 100],
+            ...((report.totals.advanceCents || 0) > 0 ? [['منه زيادة غير مخصصة', report.totals.advanceCents / 100]] : []),
+            ['المتبقٍ', report.totals.remainingCents / 100], ['نسبة التحصيل (المسدد على المستحق ÷ صافي المستحق)', report.totals.rate]] }
     ]);
 }
 
 function renderApartmentsPdfHtml(report) { return withRawDigits(() => renderApartmentsPdfHtmlBody(report)); }
 function renderApartmentsPdfHtmlBody(report) {
     const generatedLabel = formatDate(new Date().toISOString());
+    const hasAdvance = (report.totals.advanceCents || 0) > 0;
     const rows = report.rows.map(row => [
         '<tr>',
         statementPdfHeadCell(esc(pdfExportText(row.label))),
         statementPdfCell(fmtMoney(row.dueCents / 100)),
         statementPdfCell(fmtMoney(row.paidCents / 100)),
+        hasAdvance ? statementPdfCell(fmtMoney((row.advanceCents || 0) / 100)) : '',
         statementPdfCell(fmtMoney(row.remainingCents / 100)),
         statementPdfCell(row.rate === null ? '—' : fmtNum(row.rate) + '%'),
         '</tr>'
     ].join('')).join('');
+    const head = ['الشقة', 'المستحق', 'المسدد']
+        .concat(hasAdvance ? ['منه زيادة غير مخصصة'] : [])
+        .concat(['المتبقٍ', 'نسبة التحصيل']);
+    const foot = ['الإجمالي', fmtMoney(report.totals.dueCents / 100), fmtMoney(report.totals.paidCents / 100)]
+        .concat(hasAdvance ? [fmtMoney((report.totals.advanceCents || 0) / 100)] : [])
+        .concat([fmtMoney(report.totals.remainingCents / 100), '']);
     return exportRows([
         reportPdfDocumentOpen(),
         reportPdfHeader(['تقرير أداء الشقق'], [esc(report.rangeLabel)]),
         reportPdfSection('الملخص', reportPdfSummaryTable(apartmentsStatItems(report))),
         reportPdfSection('تفاصيل الشقق', reportPdfTable(
-            ['الشقة', 'المستحق', 'المحصّل', 'المتبقٍ', 'النسبة'],
-            rows || reportPdfEmptyRow(5, 'لا توجد شقق مطابقة للفلاتر.'),
-            ['الإجمالي', fmtMoney(report.totals.dueCents / 100), fmtMoney(report.totals.paidCents / 100), fmtMoney(report.totals.remainingCents / 100), '']
+            head,
+            rows || reportPdfEmptyRow(head.length, 'لا توجد شقق مطابقة للفلاتر.'),
+            foot
         )),
+        '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">',
+        'نسبة التحصيل = المسدد على المستحق ÷ صافي المستحق.',
+        '</p>',
         reportPdfFooter(generatedLabel),
         '</div>'
     ]).join('');
@@ -1055,7 +1139,7 @@ function populateExtendedReportFilters(months, current = getCurrentMonth()) {
             .slice()
             .sort((a, b) => String(a.apartmentNumber || '').localeCompare(String(b.apartmentNumber || ''), 'ar', { numeric: true }))
             .map(resident => '<option value="' + esc(resident.id) + '">' +
-                esc(typeof formatApartmentLabel === 'function' ? formatApartmentLabel(resident.apartmentNumber) : 'شقة ' + String(resident.apartmentNumber || '')) +
+                esc(typeof formatApartmentLabelArabic === 'function' ? formatApartmentLabelArabic(resident.apartmentNumber) : 'شقة ' + String(resident.apartmentNumber || '')) +
                 ' · ' + esc(resident.name || '') + '</option>').join('');
         residentSelect.innerHTML = '<option value="">كل الشقق</option>' + residents;
         residentSelect.value = (Array.isArray(state.residents) ? state.residents : []).some(resident => resident.id === selected) ? selected : '';

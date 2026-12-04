@@ -13,6 +13,14 @@ const edgeFunction = fs.readFileSync(
     path.join(root, 'supabase/functions/complete-owner-pin-change/index.ts'),
     'utf8'
 );
+const credentialLayer = fs.readFileSync(
+    path.join(root, 'supabase/functions/_shared/owner-credentials.ts'),
+    'utf8'
+);
+const credentialMigration = fs.readFileSync(
+    path.join(root, 'supabase/migrations/20261201040000_owner_pin_credentials.sql'),
+    'utf8'
+);
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
 test('authenticated clients cannot update profile rows or the first-login flag directly', () => {
@@ -65,21 +73,17 @@ test('first PIN change requires the current PIN and goes through the protected s
     assert.match(client, /showFirstOwnerPinChange\(.*retryMinutes/);
     assert.match(edgeFunction, /p_action: 'attempt'/);
     assert.match(edgeFunction, /p_action: 'success'/);
-    assert.match(edgeFunction, /admin\.auth\.admin\.updateUserById/);
-    assert.match(edgeFunction, /must_change_pin:\s*false/);
-    assert.ok(
-        edgeFunction.indexOf('admin.auth.admin.updateUserById') <
-            edgeFunction.indexOf('must_change_pin: false'),
-        'the server must change the Auth password before opening the first-login data gate'
-    );
-    assert.match(edgeFunction, /if \(passwordError\) \{/);
-    assert.match(edgeFunction, /\[400, 401, 403, 422, 429\]\.includes\(status\)/);
-    assert.match(edgeFunction, /error: 'pin_update_failed'/);
-    assert.match(edgeFunction, /error: 'pin_update_status_unknown'/);
-    assert.match(edgeFunction, /catch \(error\) \{[\s\S]*?pin_update_status_unknown/);
-    assert.match(edgeFunction, /Auth credential update request failed without a confirmed outcome/);
-    assert.match(edgeFunction, /Auth credential update outcome is unknown/);
-    assert.match(edgeFunction, /pin_updated_retry_required/);
+    // The credential layer (supabase/functions/_shared/owner-credentials.ts) commits the
+    // hash change and must_change_pin = false in one RPC, then PUTs the derived Auth
+    // password (best-effort; a failed PUT is repaired at the next login).
+    assert.match(credentialMigration, /owner_pin_credential_change[\s\S]*?must_change_pin = false/);
+    assert.match(credentialLayer, /auth\/v1\/admin\/users/);
+    // The PIN itself must never become the Auth password.
+    assert.doesNotMatch(edgeFunction, /password:\s*newPin/);
+    assert.doesNotMatch(edgeFunction, /updateUserById/);
+    // Without a pepper the change fails closed instead of falling back to PIN-as-password.
+    assert.match(edgeFunction, /outcome\.kind === 'legacy_no_pepper'[\s\S]*?503/);
+    // The client tolerates the legacy uncertain-completion codes from older deployments.
     assert.match(client, /errorCode === 'pin_update_status_unknown'/);
     assert.match(client, /errorCode === 'pin_update_failed'/);
     const retryStart = client.indexOf("if (errorCode === 'pin_updated_retry_required')");

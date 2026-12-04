@@ -43,14 +43,17 @@
                     </div>
                     <div class="auth-field">
                         <label id="authPasswordLabel" for="authPassword">كلمة مرور المدير</label>
-                        <input type="password" id="authPassword" autocomplete="current-password" required placeholder="أدخل كلمة مرور المدير" aria-label="كلمة مرور المدير" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
+                        <div class="auth-password-wrap">
+                            <input type="password" id="authPassword" autocomplete="current-password" required placeholder="أدخل كلمة مرور المدير" aria-label="كلمة مرور المدير" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
+                            <button type="button" id="authPasswordToggle" data-on="click" data-action="toggleAuthPasswordVisibility" aria-label="إظهار كلمة المرور" aria-pressed="false" class="auth-password-toggle"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+                        </div>
                     </div>
                     <button type="submit" class="auth-submit">تسجيل الدخول</button>
                 </form>
                 <button id="managerRecoveryBtn" type="button" data-on="click" data-action="requestManagerPasswordReset" class="auth-link-button mt-3 hidden">نسيت كلمة مرور المدير؟ أرسل رابط استعادة إلى البريد</button>
                 <button id="managerSignupLink" type="button" data-on="click" data-action="openManagerSignup" class="auth-link-button mt-3">مدير جديد؟ سجّل مبناك</button>
                 <details id="ownerLoginHelp" class="auth-owner-help hidden mt-5 p-4 rounded-2xl border" aria-labelledby="ownerPinHelpTitle">
-                    <summary id="ownerPinHelpTitle" class="cursor-pointer list-none text-sm font-black"><i class="fa-solid fa-key ml-1 text-amber-300" aria-hidden="true"></i> مالك الشقة ولا تملك PIN؟ <i class="fa-solid fa-chevron-down mr-1 text-[10px] text-slate-400" aria-hidden="true"></i></summary>
+                    <summary id="ownerPinHelpTitle" class="cursor-pointer list-none text-sm font-black"><i class="fa-solid fa-key ml-1 text-amber-300" aria-hidden="true"></i> مالك الشقة ولا تملك PIN؟ <i class="fa-solid fa-chevron-down mr-1 text-xs text-slate-400" aria-hidden="true"></i></summary>
                     <p class="text-xs leading-6 mt-3">حساب المالك لا يُنشأ من شاشة الدخول؛ يجب أن يرتبط بالشقة الصحيحة. اطلب من مدير المبنى تسجيل رقم جوالك في بيانات الشقة ثم اختيار «حفظ الشقة وإنشاء / إعادة ضبط PIN المالك».</p>
                     <p class="text-xs leading-6 mt-2">الرمز المؤقت 8 أرقام. بعد أول دخول، اختر PIN دائمًا من 6 أرقام. إذا لم يصلك الرمز، تواصل مع مدير المبنى.</p>
                     <label for="ownerApartmentRequestNumber" class="block text-xs font-bold mt-3">رقم الشقة (لرسالة واتساب فقط)</label>

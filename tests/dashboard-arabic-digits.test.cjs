@@ -8,7 +8,8 @@ const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 test('audit log, notice board and notifications render stored text with Arabic-Indic digits', () => {
     const render = read('js/render.js');
     const access = read('js/access.js');
-    assert.match(render, /esc\(toArabicDigits\(entry\.details \|\| '—'\)\)/);
+    // التفاصيل بتتحوّل لعربي بعد شيل كود الدفعة الداخلي (tests/batch-code-display.test.cjs).
+    assert.match(render, /esc\(auditDetailsForDisplay\(entry\.details\)\)/);
     assert.match(render, /esc\(toArabicDigits\(entry\.action\)\)/);
     assert.match(render, /esc\(toArabicDigits\(n\.text\)\)/);
     assert.equal((access.match(/esc\(toArabicDigits\(notification\.(title|body)\)\)/g) || []).length, 4);
@@ -17,7 +18,9 @@ test('audit log, notice board and notifications render stored text with Arabic-I
 test('an apartment tile and its sheet show their figures with Arabic-Indic digits', () => {
     const render = read('js/render.js');
     assert.match(render, /<span class="apt-tile-amount">\$\{amount > 0 \? fmtNum\(amount\) \+ ' ج\.م'/);
-    assert.match(render, /<div class="sheet-figure"><span>المتأخرات<\/span><strong class="\$\{debt\.totalDebt > 0 \? 'is-danger' : ''\}">\$\{fmtNum\(debt\.totalDebt\)\}<\/strong>/);
+    assert.match(render, /<div class="sheet-figure"><span>المتأخرات<\/span><strong class="\$\{debt\.totalDebt > 0 \? 'is-danger' : ''\}">\$\{fmtNum\(debt\.totalDebt\) === '٠' \? '<span class="fig-zero">٠<\/span>' : fmtNum\(debt\.totalDebt\)\}\\u00a0ج\.م<\/strong>/);
+    // «الاشتراك» في الشيت نفس سعر الترويسة: الساري في الشهر الحالي، وبـ«ج.م».
+    assert.match(render, /<span>الاشتراك<\/span><strong>\$\{fmtNum\(sheetSubscription\)\}\\u00a0ج\.م<\/strong>/);
 });
 
 test('collection progress track follows the theme and the fill takes the status colour', () => {

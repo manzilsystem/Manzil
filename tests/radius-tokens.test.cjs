@@ -41,7 +41,6 @@ const TAIL_RADIUS_TOKENS = {
     'radius-16': '.16rem',
     'radius-25': '.25rem',
     'radius-30': '.3rem',
-    'radius-32': '.32rem',
     'radius-35': '.35rem',
     'radius-45': '.45rem',
     'radius-50': '.5rem',

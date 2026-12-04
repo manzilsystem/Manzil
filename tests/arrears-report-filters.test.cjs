@@ -13,7 +13,7 @@ class FixedDate extends Date {
 }
 function load() {
     return vm.runInNewContext(
-        `${source}\n({ state, buildArrearsReport })`,
+        `${source}\n({ state, buildArrearsReport, arrearsBucketLabelDisplay, getArrearsBucket })`,
         { Date: FixedDate },
         { filename: 'js/state.js' }
     );
@@ -84,4 +84,13 @@ test('arrears UI exposes apartment, period, and status filters and exports the f
     assert.match(render, /function populateArrearsMonthSelects/);
     assert.match(render, /function getArrearsReportFilters/);
     assert.match(reports, /buildArrearsReport\(getArrearsReportFilters\(\)\)/);
+});
+
+
+test('the arrears bucket reads Arabic-Indic on screen while the stored key and exports stay Latin', () => {
+    const app = load();
+    assert.equal(app.getArrearsBucket(2), '2–3 أشهر');
+    assert.equal(app.arrearsBucketLabelDisplay('2–3 أشهر'), '٢–٣ أشهر');
+    assert.equal(app.arrearsBucketLabelDisplay('4 أشهر فأكثر'), '٤ أشهر فأكثر');
+    assert.equal(app.arrearsBucketLabelDisplay('شهر واحد'), 'شهر واحد');
 });

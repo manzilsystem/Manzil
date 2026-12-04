@@ -34,22 +34,25 @@ test('native scrollbars follow the theme via color-scheme', () => {
 test('owner portal contrast and wrapping rules stay in place', () => {
     const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
     const access = fs.readFileSync(path.join(root, 'js', 'access.js'), 'utf8');
-    assert.match(css, /\[data-theme="light"\] #ownerPortal \[class\*="bg-emerald-600\/20"\]\s*\{\s*color:\s*#065f46/);
+    assert.match(css, /\[data-theme="light"\] #ownerPortal \[class\*="bg-emerald-600\/20"\]\s*\{\s*color:\s*var\(--c-money-ink\)/);
     assert.match(css, /#pinLockModal \.auth-owner-help summary\s*\{\s*color:\s*var\(--auth-ink-help\)/);
     assert.match(access, /td:first-child, td:last-child \{\s*white-space:\s*nowrap/);
     assert.doesNotMatch(css, /#headerBuildingTitle[^}]*text-overflow:\s*ellipsis[^}]*\}\s*\n?\s*\/\* owner-wrap/);
 });
 
-test('month and date inputs show Arabic text over the native field', () => {
+test('month and date fields are one Arabic control with no native date input', () => {
     const src = fs.readFileSync(path.join(root, 'js', 'state.js'), 'utf8');
     const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
+    const partials = fs.readFileSync(path.join(root, 'src', 'partials', 'modals.html'), 'utf8');
+    const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    for (const markup of [partials, html]) {
+        assert.doesNotMatch(markup, /type="(?:date|month|datetime-local|week|time)"/);
+        assert.equal((markup.match(/class="ar-date" data-kind="(?:month|date)"/g) || []).length, 9);
+    }
     assert.match(src, /Intl\.DateTimeFormat\('ar-EG-u-ca-gregory'/);
-    assert.match(src, /querySelectorAll\('input\[type="month"\], input\[type="date"\]'\)/);
-    assert.match(css, /\.ar-date-label\s*\{[^}]*pointer-events:\s*none/);
-    const native = css.match(/(?<![-\w])\.ar-date-native\s*\{([^}]*)\}/);
-    assert.ok(native, 'the native month/date text is hidden by a plain rule, not only inside @supports');
-    assert.match(native[1], /color:\s*transparent/);
-    assert.match(native[1], /-webkit-text-fill-color:\s*transparent/);
+    assert.match(src, /querySelectorAll\('\.ar-date'\)/);
+    assert.doesNotMatch(src, /type = 'date'|type = 'month'/);
+    assert.doesNotMatch(css, /ar-date-(?:native|label)|color:\s*transparent;[^}]*datetime-edit/);
 });
 
 test('batch B: tap targets, wrapped report descriptions and start-aligned amounts', () => {
@@ -64,7 +67,11 @@ test('batch B: tap targets, wrapped report descriptions and start-aligned amount
 test('login errors use a fixed light rose and apartment counts go through arabicCount', () => {
     const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
     const read = f => fs.readFileSync(path.join(root, 'js', f), 'utf8');
-    assert.match(css, /#pinLockModal #pinErrorMsg\.text-rose-400 \{ color: #ffd5da; \}/);
+    assert.match(css, /#pinLockModal #pinErrorMsg\.text-rose-400 \{ color: var\(--auth-error-ink\); \}/);
+    assert.match(css, /--auth-error-ink: #ffd5da;/,
+        'the auth token layer must declare the fixed light rose');
+    assert.doesNotMatch(css, /#pinErrorMsg[^{]*\{[^}]*#ffd5da/,
+        'the sign-in error line must not keep a raw rose literal');
     assert.match(read('render.js'), /arabicCount\(residents\.length, APARTMENT_FORMS\)\} · الاشتراك الشهري/);
     assert.match(read('notices.js'), /arabicCount\(n, OVERDUE_APARTMENT_FORMS\)/);
     assert.doesNotMatch(read('crud.js'), /\$\{changes\.length\} شقة/);
@@ -81,4 +88,91 @@ test('assistant apartment counts use grammatical forms', () => {
     assert.equal(api.assistantApartmentCount(12), '12 شقة');
     assert.equal(api.assistantApartmentCount(12, api.ASSISTANT_OTHER_APARTMENT_FORMS), '12 شقة تانية');
     assert.doesNotMatch(src, /assistantNumber\([^)]*\)\}? شق/);
+});
+
+test('a day the new month does not have is clamped, and an unusable value is never silently cleared', () => {
+    const vm = require('node:vm');
+    const src = state.slice(state.indexOf('/* حقل الشهر/التاريخ'), state.indexOf('function buildArDates'));
+    class Node {
+        constructor(tag) { this.tagName = tag; this.children = []; this.options = []; this.dataset = {}; this.attrs = {}; this.listeners = {}; }
+        set className(value) { this._className = value; }
+        get className() { return this._className; }
+        set textContent(value) { this._text = value; if (value === '') { this.children = []; this.options = []; } }
+        get textContent() { return this._text; }
+        appendChild(child) { this.children.push(child); this.options.push(child); return child; }
+        setAttribute(name, value) { this.attrs[name] = String(value); }
+        getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null; }
+        removeAttribute(name) { delete this.attrs[name]; }
+        hasAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attrs, name); }
+        toggleAttribute(name, force) {
+            const on = force === undefined ? !this.hasAttribute(name) : Boolean(force);
+            if (on) this.setAttribute(name, ''); else this.removeAttribute(name);
+            return on;
+        }
+        addEventListener(type, handler) { (this.listeners[type] = this.listeners[type] || []).push(handler); }
+        fire(type) { (this.listeners[type] || []).forEach(handler => handler({ target: this })); }
+        focus() { this.isFocused = true; }
+        blur() { this.isFocused = false; }
+        get value() {
+            if (this.tagName === 'option') return this._value === undefined ? '' : this._value;
+            return this.options.some(option => String(option.value) === this._value) ? this._value : '';
+        }
+        set value(next) { this._value = String(next); }
+    }
+    class MutationObserverStub { constructor(callback) { this.callback = callback; } observe() {} }
+    const { buildArDate } = vm.runInNewContext(`${src}\n({ buildArDate })`, {
+        document: { createElement: tag => new Node(tag) },
+        MutationObserver: MutationObserverStub
+    });
+    const make = kind => {
+        const el = new Node('span');
+        el.dataset.kind = kind;
+        el.setAttribute('aria-label', 'التاريخ');
+        buildArDate(el);
+        return el;
+    };
+
+    const date = make('date');
+    const [daySelect, monthSelect] = date.children;
+    date.value = '2026-01-31';
+    assert.equal(date.value, '2026-01-31', 'a full date is read back as ISO');
+    monthSelect.value = '2';
+    monthSelect.fire('change');
+    assert.equal(date.value, '2026-02-28', '31 January becomes 28 February instead of emptying the field');
+
+    date.value = '2028-01-31';
+    monthSelect.value = '2';
+    monthSelect.fire('change');
+    assert.equal(date.value, '2028-02-29', 'a leap February keeps 29');
+
+    date.value = '2026-03-31';
+    monthSelect.value = '4';
+    monthSelect.fire('change');
+    assert.equal(date.value, '2026-04-30', 'a 30-day month clamps to 30');
+
+    date.value = '2026-05-20';
+    date.value = '2026-02-30';
+    assert.equal(date.value, '', 'a valid date followed by an impossible one leaves no stale date behind');
+    assert.equal(date.getAttribute('aria-invalid'), 'true', 'the field says it is invalid');
+    assert.equal(date.dataset.arInvalid, '2026-02-30', 'the rejected value is kept for whoever wrote it');
+
+    monthSelect.value = '7';
+    monthSelect.fire('change');
+    assert.equal(date.getAttribute('aria-invalid'), null, 'picking from the lists clears the invalid mark');
+
+    date.value = '2026-05-20';
+    assert.equal(date.value, '2026-05-20', 'a valid value after a rejection works again');
+
+    date.value = '2026-11-30T00:00:00.000Z';
+    assert.equal(date.value, '2026-11-30', 'a database timestamp keeps its day');
+    assert.equal(date.getAttribute('aria-invalid'), null, 'a valid value clears the invalid mark');
+
+    date.value = '';
+    assert.equal(date.value, '', 'an explicit empty value still clears the field');
+
+    date.focus();
+    assert.equal(daySelect.isFocused, true, 'focus() lands on the first list, not on the dead span');
+    const month = make('month');
+    month.focus();
+    assert.equal(month.children[0].isFocused, true, 'a month field focuses its month list');
 });

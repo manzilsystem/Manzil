@@ -19,17 +19,15 @@ function pick(source, name) {
   throw new Error('unterminated ' + name);
 }
 
-test('receiptDisplayRef shows the zero-padded number first and falls back to the reference', () => {
+test('receiptDisplayRef shows only the zero-padded number, in Latin digits', () => {
   const context = { toArabicDigits: v => String(v).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) };
   vm.runInNewContext(pick(access, 'receiptDisplayRef') + '\nthis.f = receiptDisplayRef', context);
-  // In-app display uses Arabic-Indic digits like every other number.
-  assert.equal(context.f({ reference: 'AB12CD34EF56', receiptNo: 12 }), '٠٠١٢ · AB12CD34EF56');
-  assert.equal(context.f({ reference: 'AB12CD34EF56', receiptNo: null }), 'AB12CD34EF56');
-  assert.equal(context.f({ reference: 'AB12', receiptNo: 0 }), 'AB12');
+  // رقم الإيصال كود بيتراجع بالعين والسمع: لاتيني، ومن غير أي معرّف داخلي.
+  assert.equal(context.f({ reference: 'AB12CD34EF56', receiptNo: 12 }), '0012');
+  assert.equal(context.f({ reference: 'AB12CD34EF56', receiptNo: null }), '');
+  assert.equal(context.f({ reference: 'AB12', receiptNo: 0 }), '');
   assert.equal(context.f({}), '');
-  const latin = { toArabicDigits: v => String(v) };
-  vm.runInNewContext(pick(access, 'receiptDisplayRef') + '\nthis.f = receiptDisplayRef', latin);
-  assert.equal(latin.f({ reference: 'AB12', receiptNo: 12 }), '0012 · AB12');
+  assert.doesNotMatch(pick(access, 'receiptDisplayRef'), /receipt\?\.reference/);
 });
 
 test('every receipt surface uses the stored number, none prints the bare reference', () => {
