@@ -238,6 +238,9 @@ function setArrearsPrintEnabled(enabled) {
     // زرار الـPDF بيقفل مع الطباعة: مفيش ورقة من غير متأخرات.
     const pdfButton = /** @type {HTMLButtonElement | null} */ (document.getElementById('arrearsPdfBtn'));
     if (pdfButton) pdfButton.disabled = !enabled;
+    // «مراسلة المتأخرين» بيقفل معاهم: مفيش حد يتبعتله رسالة وهو مش متأخر.
+    const remindersButton = /** @type {HTMLButtonElement | null} */ (document.getElementById('arrearsRemindersBtn'));
+    if (remindersButton) remindersButton.disabled = !enabled;
     const hint = document.getElementById('arrearsPrintHint');
     if (hint) hint.hidden = Boolean(enabled);
 }

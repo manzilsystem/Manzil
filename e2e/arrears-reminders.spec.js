@@ -56,3 +56,32 @@ test('arrears reminders list and Amm Abdo command', async ({ page }, info) => {
     const nov = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     expect(nov).toBe(false);
 });
+
+test('the arrears reminder button follows the report: disabled with nothing to chase', async ({ page }) => {
+    await loadShell(page);
+    await page.waitForFunction(() => typeof window.switchTab === 'function' && typeof renderAll === 'function');
+    await page.evaluate(() => {
+        window.currentUserRole = 'manager';
+        document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
+        document.getElementById('pinLockModal').classList.add('hidden');
+        state.buildingName = 'عمارة الاختبار'; state.managerName = 'مدير الاختبار';
+        state.residents = [{ id: 'p1', name: 'ساكن مسدد', apartmentNumber: '1', monthlyAmount: 150, phone: '01000000001', billingStartMonth: '2026-01-01', createdAt: '2026-01-01T00:00:00.000Z' }];
+        const months = ['يناير 2026', 'فبراير 2026', 'مارس 2026', 'أبريل 2026', 'مايو 2026', 'يونيو 2026', 'يوليو 2026', 'أغسطس 2026', 'سبتمبر 2026', 'أكتوبر 2026', 'نوفمبر 2026', 'ديسمبر 2026'];
+        state.income = months.map((month, index) => ({ id: 'pi' + index, residentId: 'p1', month, amount: 150, purposeCode: 'subscription', cashAccountCode: 'main', paymentMethod: 'cash', date: '2026-01-05T09:00:00.000Z' }));
+        state.expenses = []; state.adjustments = [];
+        renderAll();
+        switchTab('reports');
+        switchReportTab('arrears');
+    });
+    await expect(page.locator('#arrearsRemindersBtn')).toBeDisabled();
+    await expect(page.locator('#arrearsPrintBtn')).toBeDisabled();
+
+    await page.evaluate(() => {
+        state.income = [];
+        renderAll();
+        switchTab('reports');
+        switchReportTab('arrears');
+    });
+    await expect(page.locator('#arrearsRemindersBtn')).toBeEnabled();
+    await expect(page.locator('#arrearsPrintBtn')).toBeEnabled();
+});
