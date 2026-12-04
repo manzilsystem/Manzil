@@ -410,9 +410,15 @@ async function supabaseQuery(table, columns = '*') {
 // Stored sequential receipt numbers (audit H2). A missing table or a failed read keeps the
 // last known numbers and receipts fall back to their reference code.
 let receiptNumberMap = new Map();
+// F9: نسخة بيانات الإيصال لحظة إصداره (payload)، عشان الإيصال المطبوع مايتغيّرش بعد كده.
+let receiptPayloadMap = new Map();
 
 function receiptNumberFor(groupKey) {
     return receiptNumberMap.get(String(groupKey || '')) || null;
+}
+
+function receiptPayloadFor(groupKey) {
+    return receiptPayloadMap.get(String(groupKey || '')) || null;
 }
 
 async function loadReceiptNumbers() {
@@ -420,18 +426,35 @@ async function loadReceiptNumbers() {
     const buildingId = activeBuildingId;
     try {
         const next = new Map();
+        const nextPayloads = new Map();
+        // عمود payload بيتضاف بالهجرة؛ لو السيرفر لسه ماعندهوش بنقرا الأرقام بس.
+        let columns = 'group_key,receipt_no,payload';
         for (let offset = 0; ; offset += 1000) {
-            const { data, error } = await supabaseClient.from('receipts')
-                .select('group_key,receipt_no')
+            let { data, error } = await supabaseClient.from('receipts')
+                .select(columns)
                 .eq('building_id', buildingId)
                 .order('receipt_no', { ascending: true })
                 .range(offset, offset + 999);
+            if (error && columns.includes('payload')) {
+                columns = 'group_key,receipt_no';
+                offset = -1000;
+                next.clear();
+                nextPayloads.clear();
+                continue;
+            }
             if (error) throw error;
             const page = data || [];
-            page.forEach(row => next.set(String(row.group_key), Number(row.receipt_no)));
+            page.forEach(row => {
+                const key = String(row.group_key);
+                next.set(key, Number(row.receipt_no));
+                if (row.payload && typeof row.payload === 'object') nextPayloads.set(key, row.payload);
+            });
             if (page.length < 1000) break;
         }
-        if (activeBuildingId === buildingId) receiptNumberMap = next;
+        if (activeBuildingId === buildingId) {
+            receiptNumberMap = next;
+            receiptPayloadMap = nextPayloads;
+        }
     } catch (error) {
         // Numbers are a display extra; never block loading or saving.
     }
