@@ -44,7 +44,7 @@ test('existing-owner reissue remains distinct from new-user creation', () => {
 });
 
 test('an orphan phone profile is reused only when it has no resident or building links', () => {
-    const guardStart = position('if (existingProfile && existingProfile.id !== resident.user_id) {');
+    const guardStart = position('if (existingProfile && existingProfile.id !== effectiveResidentUserId) {');
     const guardEnd = position('const temporaryPin = generateTemporaryPin()');
     const guard = source.slice(guardStart, guardEnd);
 
@@ -57,7 +57,7 @@ test('an orphan phone profile is reused only when it has no resident or building
 });
 
 test('failure to verify orphan-account links fails closed without adopting the profile', () => {
-    const guardStart = position('if (existingProfile && existingProfile.id !== resident.user_id) {');
+    const guardStart = position('if (existingProfile && existingProfile.id !== effectiveResidentUserId) {');
     const guardEnd = position('const temporaryPin = generateTemporaryPin()');
     const guard = source.slice(guardStart, guardEnd);
 

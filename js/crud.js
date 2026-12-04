@@ -1791,6 +1791,7 @@ async function handleResidentSubmit(e) {
     const assistantRequestId = crudBeginAssistantOperationCommit('resident');
     if (assistantRequestId === false) return;
     let targetResidentId;
+    let ownerChangeRequested = false;
     if (editingResidentId) {
         const r = state.residents.find(x => x.id === editingResidentId);
         if (r) {
@@ -1807,7 +1808,14 @@ async function handleResidentSubmit(e) {
                 toast(priorBalanceRateConflictMessage(rateConflict), 'error');
                 return;
             }
+            const previousOwnerPhone = String(r.phone || '').trim();
+            const previousOwnerUserId = r.userId || null;
             Object.assign(r, { name, apartmentNumber, floor, phone, notes, billingStartMonth, ...tenantDetails });
+            if (previousOwnerUserId && previousOwnerPhone && previousOwnerPhone !== String(phone || '').trim()) {
+                // Same apartment, different number: the old account must not be reused, or the
+                // new person inherits the previous owner's notifications and push subscriptions.
+                ownerChangeRequested = confirm('الشقة دي كانت مربوطة بحساب مالك بالرقم القديم. لو المالك اتغيّر، هنفصل الحساب القديم عن الشقة وننشئ حساب لصاحب الرقم الجديد. نغيّر المالك؟');
+            }
             if (nextBillingStart !== previousBillingStart) {
                 const backfilled = ensureSubscriptionRateFromBillingStart(r);
                 let details = `${name} - شقة ${apartmentNumber}: ${billingStartMonth ? monthKeyToLabel(billingStartMonth) : 'من تاريخ الإضافة'}`;
@@ -1854,7 +1862,7 @@ async function handleResidentSubmit(e) {
     closeModal('residentModal'); renderAll();
     toast(editingResidentId ? 'تم التعديل' : 'تمت الإضافة', 'success');
     phoneSaveWarnings.forEach(message => toast(message, 'info'));
-    if (shouldProvisionOwner && targetResidentId) await provisionOwnerAccess(targetResidentId);
+    if (shouldProvisionOwner && targetResidentId) await provisionOwnerAccess(targetResidentId, { changeOwner: ownerChangeRequested });
 }
 
 async function getOwnerProvisioningErrorCode(error, data) {
@@ -1869,7 +1877,7 @@ async function getOwnerProvisioningErrorCode(error, data) {
     }
 }
 
-async function provisionOwnerAccess(residentId) {
+async function provisionOwnerAccess(residentId, options = {}) {
     if (!requireManager()) return;
     if (typeof requireOnlineForWrite === 'function' && !requireOnlineForWrite()) return;
     const messages = {
@@ -1890,11 +1898,17 @@ async function provisionOwnerAccess(residentId) {
         profile_save_failed: 'تعذر حفظ ملف حساب المالك في Supabase. لم يُعرض أي كود.',
         membership_save_failed: 'تعذر ربط حساب المالك بالمبنى. لم يُعرض أي كود.',
         resident_link_failed: 'تعذر ربط الحساب بالشقة. لم يُعرض أي كود.',
-        auth_update_failed: 'تعذر تحديث بيانات دخول المالك. راجع المدير قبل إعادة المحاولة.'
+        auth_update_failed: 'تعذر تحديث بيانات دخول المالك. راجع المدير قبل إعادة المحاولة.',
+        previous_owner_release_failed: 'تعذر فصل حساب المالك السابق عن الشقة، فلم يتم تغيير المالك. أعد المحاولة أو راجع الإعدادات.',
+        account_release_failed: 'اتحذفت الشقة، لكن حساب المالك المرتبط بيها لم يُحذف. راجع الإعدادات لحذفه.',
+        account_still_linked: 'حساب المالك ده لسه مرتبط بشقة تانية، فمش هيتحذف. احذف الشقق الباقية الأول.',
+        account_not_owner_login: 'الحساب ده مش حساب مالك شقة، فمش هيتحذف من هنا.'
     };
     let data;
     try {
-        const result = await supabaseClient.functions.invoke('manage-owner-access', { body: { resident_id: residentId } });
+        const body = { resident_id: residentId };
+        if (options && options.changeOwner) body.action = 'change_owner';
+        const result = await supabaseClient.functions.invoke('manage-owner-access', { body });
         data = result.data;
         if (result.error || !data?.temporary_pin) {
             const errorCode = await getOwnerProvisioningErrorCode(result.error, data);
@@ -2047,6 +2061,28 @@ async function deleteResident(id, requestId = null) {
     }
     if (assistantRequestId) completeAssistantOperation(assistantRequestId);
     toast('تم حذف الشقة بنجاح', 'success');
+    if (r.userId) await releaseOwnerAccountAfterApartmentDeletion(r.userId);
+}
+
+/* حذف الشقة مش بيمسح حساب المالك، فالحساب يفضل موجود والرقم يفضل محجوز.
+   بنطلب من الوظيفة تمسحه، وهي بترفض لو الحساب لسه مرتبط بشقة تانية. */
+async function releaseOwnerAccountAfterApartmentDeletion(userId) {
+    if (!userId) return;
+    try {
+        const result = await supabaseClient.functions.invoke('manage-owner-access', {
+            body: { action: 'release_owner_account', user_id: String(userId) }
+        });
+        if (result.error) {
+            const errorCode = await getOwnerProvisioningErrorCode(result.error, result.data);
+            console.error('Owner account release failed:', errorCode || result.error?.message || 'unknown error');
+            if (errorCode !== 'account_still_linked') {
+                toast('اتحذفت الشقة، لكن حساب المالك المرتبط بيها لم يُحذف تلقائيًا. تقدر تحذفه من الإعدادات.', 'info');
+            }
+        }
+    } catch (error) {
+        console.error('Owner account release failed:', error);
+        toast('اتحذفت الشقة، لكن حساب المالك المرتبط بيها لم يُحذف تلقائيًا. تقدر تحذفه من الإعدادات.', 'info');
+    }
 }
 
 function quickPayResident(residentId) {
