@@ -1,4 +1,4 @@
-const CACHE_NAME = 'manzil-58ab635bf4';
+const CACHE_NAME = 'manzil-cb9f1b8aff';
 const APP_CACHE_PREFIX = 'manzil-';
 const APP_SHELL = [
     './',
@@ -18,14 +18,14 @@ const APP_SHELL = [
     './vendor/supabase.js?v=8816af04d9',
     './css/style.css?v=44964c7998',
     './js/sw-register.js?v=a3dc247ffd',
-    './js/telemetry.js?v=manzil-58ab635bf4',
+    './js/telemetry.js?v=manzil-cb9f1b8aff',
     './js/state.js?v=1477e63c64',
     './js/access.js?v=4b616964f0',
     './js/push.js?v=39a0e20ae4',
     './js/render.js?v=1e593eb97e',
     './js/crud.js?v=3bc740a646',
     './js/notices.js?v=9d6cbef827',
-    './js/reports/shared/charts.js?v=474cb03158',
+    './js/reports/shared/charts.js?v=a30d3b047b',
     './js/reports/shared/excel-exporter.js?v=68cce22e32',
     './js/reports/shared/performance.js?v=c569867b58',
     './js/manager-signup.js?v=7362516e3b',
@@ -47,7 +47,7 @@ const APP_SHELL = [
     './icons/assistant-abbah.webp?v=e5776ac0e6',
     './icons/assistant-abbah-full.webp?v=d4803161ea',
     './icons/icon-192.png?v=08f7588d14',
-    './icons/icon-512.png?v=6f81b225e9'
+    './icons/icon-512.png?v=03dba442ff'
 ];
 
 self.addEventListener('install', event => {

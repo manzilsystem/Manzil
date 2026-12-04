@@ -100,6 +100,8 @@ async function ensureChartLoaded() {
  */
 function prepareChartCanvas(canvas) {
   if (!canvas) return null;
+  // لو Chart.js لسه ما اتحمّلش (بيتحمّل lazy)، مفيش رسم قديم ندمّره.
+  if (typeof Chart === 'undefined') return canvas.getContext('2d');
   const existingChart = Chart.getChart(canvas);
   if (existingChart) existingChart.destroy();
   return canvas.getContext('2d');
@@ -405,6 +407,8 @@ function destroyChartsInContainer(containerId) {
   const container = document.getElementById(containerId);
   if (!container) return;
   const canvases = container.querySelectorAll('canvas');
+  // Chart.js بيتحمّل عند أول رسم؛ قبل كده مفيش رسوم مدمّرة أصلًا.
+  if (typeof Chart === 'undefined') return;
   canvases.forEach(canvas => {
     const chart = Chart.getChart(canvas);
     if (chart) chart.destroy();
