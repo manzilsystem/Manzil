@@ -22,6 +22,10 @@ function switchTab(tab) {
 }
 
 const modalReturnFocus = new Map();
+// The order the modals were actually opened in. DOM order is not stacking order: «ملف الشقة»
+// sits earlier in the markup than «شيت الشقة» that opens it, so Escape and focus must follow
+// what the user sees on top rather than the last dialog in the document.
+const modalOpenOrder = [];
 
 // ONE owner for page scroll locks. Nothing else may add or remove body.modal-open, or set
 // overflow / position / touch-action on html or body. The state is derived from what is on the
@@ -72,7 +76,13 @@ function getTopmostOpenModal() {
     // A blocking alert (e.g. the save-conflict dialog) always wins over forms,
     // whatever their DOM order is.
     const alerts = openModals.filter(modal => modal.getAttribute('role') === 'alertdialog');
-    const pool = alerts.length ? alerts : openModals;
+    const candidates = alerts.length ? alerts : openModals;
+    // Modals opened through setModalVisibility are ordered by the moment they opened; any
+    // dialog shown by other means keeps its DOM position at the end of the list.
+    const pool = candidates
+        .filter(modal => modalOpenOrder.includes(modal.id))
+        .sort((a, b) => modalOpenOrder.indexOf(a.id) - modalOpenOrder.indexOf(b.id))
+        .concat(candidates.filter(modal => !modalOpenOrder.includes(modal.id)));
     return pool[pool.length - 1] || null;
 }
 
@@ -102,6 +112,9 @@ function setModalVisibility(modal, visible) {
     if (visible) {
         const wasHidden = modal.classList.contains('hidden');
         if (wasHidden) modalReturnFocus.set(id, document.activeElement);
+        const openIndex = modalOpenOrder.indexOf(id);
+        if (openIndex >= 0) modalOpenOrder.splice(openIndex, 1);
+        modalOpenOrder.push(id);
         modal.classList.remove('hidden');
         modal.classList.add('flex');
         modal.removeAttribute('inert');
@@ -118,6 +131,8 @@ function setModalVisibility(modal, visible) {
     modal.classList.remove('flex');
     modal.setAttribute('aria-hidden', 'true');
     modal.setAttribute('inert', '');
+    const closeIndex = modalOpenOrder.indexOf(id);
+    if (closeIndex >= 0) modalOpenOrder.splice(closeIndex, 1);
     const returnFocus = modalReturnFocus.get(id);
     modalReturnFocus.delete(id);
     const topmostModal = getTopmostOpenModal();
