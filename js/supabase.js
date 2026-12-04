@@ -86,7 +86,11 @@ function setAuthModal(visible, message = '') {
         error.classList.toggle('text-indigo-300', informational);
         error.setAttribute('role', informational ? 'status' : 'alert');
     }
-    if (visible) setTimeout(() => document.getElementById('authIdentifier')?.focus(), 100);
+    if (visible) {
+        const savedMode = readSavedLoginMode();
+        if (savedMode && savedMode !== authLoginMode) setLoginMode(savedMode);
+        setTimeout(() => document.getElementById('authIdentifier')?.focus(), 100);
+    }
 }
 
 /**
@@ -106,10 +110,22 @@ function showSupabaseError(message) {
     setAuthModal(true, message);
 }
 
+// The lock screen opens on the account type this device used last; the manager stays the fallback.
+const LOGIN_MODE_STORAGE_KEY = 'manzilLoginMode';
+function readSavedLoginMode() {
+    try {
+        const saved = localStorage.getItem(LOGIN_MODE_STORAGE_KEY);
+        return saved === 'owner' || saved === 'manager' ? saved : '';
+    } catch (error) {
+        return '';
+    }
+}
+
 function setLoginMode(mode) {
     const nextMode = mode === 'owner' ? 'owner' : 'manager';
     const changed = nextMode !== authLoginMode;
     authLoginMode = nextMode;
+    try { localStorage.setItem(LOGIN_MODE_STORAGE_KEY, nextMode); } catch (error) { /* private mode: the screen still works */ }
     const isOwner = authLoginMode === 'owner';
     const identifierLabel = document.getElementById('authIdentifierLabel');
     const passwordLabel = document.getElementById('authPasswordLabel');
@@ -162,6 +178,21 @@ function setLoginMode(mode) {
         }
     }
     return authLoginMode;
+}
+
+// The manager may check what they typed before submitting; the value itself never leaves the field.
+function toggleAuthPasswordVisibility() {
+    const password = /** @type {HTMLInputElement | null} */ (document.getElementById('authPassword'));
+    const toggle = document.getElementById('authPasswordToggle');
+    if (!password) return;
+    const show = password.type === 'password';
+    password.type = show ? 'text' : 'password';
+    if (toggle) {
+        toggle.setAttribute('aria-pressed', String(show));
+        toggle.setAttribute('aria-label', show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور');
+        const icon = toggle.querySelector('i');
+        if (icon) icon.className = show ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+    }
 }
 
 async function requestManagerPasswordReset() {
@@ -1423,7 +1454,8 @@ function clearAuthenticatedState() {
         const input = /** @type {HTMLInputElement | null} */ (document.getElementById(id));
         if (input) input.value = '';
     }
-    setLoginMode('manager');
+    // Signing out keeps the account type this device last used; the manager stays the fallback.
+    setLoginMode(readSavedLoginMode() || 'manager');
     try { renderAll(); } catch (error) { console.error('Could not clear rendered session data:', error); }
     const status = document.getElementById('syncStatus');
     if (status) status.textContent = 'الجلسة مقفلة';

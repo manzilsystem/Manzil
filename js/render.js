@@ -661,10 +661,15 @@ function renderIncomeListRow(i, resident, rowIndexLabel = '') {
             </div>
             <div class="flex items-center gap-2 shrink-0">
                 <span class="text-sm font-black text-emerald-400 whitespace-nowrap">${fmtNum(i.amount)} <span class="text-xs font-bold">ج.م</span></span>
-                <button data-on="click" data-action="openIncomeReceiptModal" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="عرض إيصال ${esc(resident?.name || '')}" title="عرض الإيصال وطباعته" class="text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-print text-sm"></i></button>
-                <button data-on="click" data-action="sendIncomeReceiptOnWhatsApp" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="إرسال إيصال واتساب إلى ${esc(resident?.name || '')}" title="إرسال إيصال واتساب" class="text-emerald-400 hover:text-emerald-300 p-1"><i class="fa-brands fa-whatsapp text-sm"></i></button>
-                <button data-on="click" data-action="openIncomeEditModal" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="تعديل التحصيل ${esc(displayMonth(i.month || ''))}" class="icon-action text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-pen text-xs"></i></button>
-                <button data-on="click" data-action="deleteIncome" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="حذف التحصيل ${esc(displayMonth(i.month || ''))}" class="icon-action text-rose-400 hover:text-rose-300 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
+                <details class="income-row-menu">
+                    <summary class="income-row-menu-toggle" aria-label="إجراءات التحصيل"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></summary>
+                    <div class="income-row-menu-list">
+                        <button type="button" data-on="click" data-action="openIncomeReceiptModal" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="عرض إيصال ${esc(resident?.name || 'محذوف')}"><i class="fa-solid fa-print" aria-hidden="true"></i><span>عرض الإيصال</span></button>
+                        <button type="button" data-on="click" data-action="sendIncomeReceiptOnWhatsApp" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="إرسال إيصال واتساب ${esc(resident?.name || 'محذوف')}"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i><span>إرسال إيصال واتساب</span></button>
+                        <button type="button" data-on="click" data-action="openIncomeEditModal" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="تعديل تحصيل ${esc(resident?.name || 'محذوف')}"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>تعديل</span></button>
+                        <button type="button" class="is-danger" data-on="click" data-action="deleteIncome" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="حذف التحصيل ${esc(resident?.name || 'محذوف')}"><i class="fa-solid fa-trash" aria-hidden="true"></i><span>حذف</span></button>
+                    </div>
+                </details>
             </div>
         </div>`;
 }
@@ -729,7 +734,11 @@ function renderIncomeTable(options) {
     const purpose = /** @type {HTMLSelectElement} */ (document.getElementById('filterIncomePurpose'))?.value || '';
     const cashbox = /** @type {HTMLSelectElement} */ (document.getElementById('filterIncomeCashbox'))?.value || '';
     const paymentMethod = /** @type {HTMLSelectElement} */ (document.getElementById('filterIncomePaymentMethod'))?.value || '';
-    let items = sortIncomeListByApartment(state.income || [], state.residents || []);
+    const sortMode = /** @type {HTMLSelectElement | null} */ (document.getElementById('sortIncomeList'))?.value || 'apartment';
+    // «الأحدث أولًا» is opt-in: the apartment order stays the default the manager is used to.
+    let items = sortMode === 'recent'
+        ? [...(state.income || [])].sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())
+        : sortIncomeListByApartment(state.income || [], state.residents || []);
     if (month) items = items.filter(item => item.month === month);
     if (purpose) items = items.filter(item => (item.purposeCode || 'subscription') === purpose);
     if (cashbox) items = items.filter(item => (item.cashAccountCode || 'main') === cashbox);

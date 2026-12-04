@@ -492,6 +492,7 @@ const DELEGATED_ACTIONS = new Set([
     'setIncomeNoteSuggestion',
     'setResidentStatusFilter',
     'setLoginMode',
+    'toggleAuthPasswordVisibility',
     'setPrintPaper',
     'setTheme',
     'shareNoticeToWhatsApp',

@@ -1940,6 +1940,11 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 .auth-field { display:grid; gap:var(--space-45); min-width:0; }
 .auth-field label { color:var(--text-main); font-size:var(--font-74); font-weight:var(--weight-800); }
 .auth-field input { min-height:3.15rem; border-radius:var(--radius-90); }
+/* The password field carries its own reveal control: the eye sits inside the field, never a second row. */
+.auth-password-wrap { position: relative; display: flex; }
+.auth-password-toggle { position: absolute; inset-inline-start: var(--space-40); top: 50%; transform: translateY(-50%); width: var(--space-150); height: var(--space-150); display: flex; align-items: center; justify-content: center; border: 0; background: none; color: var(--text-muted); cursor: pointer; border-radius: var(--radius-75); }
+.auth-password-toggle:hover, .auth-password-toggle:focus-visible { color: var(--text-main); background: var(--bg-input); }
+.auth-password-wrap input { padding-inline-start: calc(var(--space-150) + var(--space-40)); }
 .auth-field input:focus { outline:2px solid color-mix(in srgb,var(--accent-color) 50%,transparent); outline-offset:1px; border-color:var(--accent-color); }
 .auth-submit { width:100%; min-height:3.2rem; margin-top:var(--space-20); border:1px solid color-mix(in srgb,var(--accent-color) 75%,var(--auth-ink-strong)); border-radius:var(--radius-95); background:var(--accent-color); color:var(--auth-ink-on-accent); font-size:var(--font-90); font-weight:var(--weight-900); box-shadow:0 10px 24px color-mix(in srgb,var(--accent-color) 20%,transparent); transition:filter var(--motion-180),transform var(--motion-180); }
 .auth-submit:hover { filter:brightness(1.07); }
@@ -5964,6 +5969,15 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     #incomeCardsList .py-2 { padding-block: var(--space-50); }
 }
 /* Entry meta (apartment, month, date, method) wraps cleanly on narrow screens */
+/* Row actions sit behind one «⋯»: every action carries a label, and delete is never beside edit. */
+.income-row-menu { position: relative; }
+.income-row-menu > summary { list-style: none; display: flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; border-radius: var(--radius-lg); color: var(--text-muted); cursor: pointer; }
+.income-row-menu > summary::-webkit-details-marker { display: none; }
+.income-row-menu[open] > summary, .income-row-menu > summary:hover, .income-row-menu > summary:focus-visible { color: var(--text-main); background: var(--bg-input); }
+.income-row-menu-list { position: absolute; inset-inline-end: 0; top: calc(100% + .35rem); z-index: var(--z-dropdown); min-width: 11rem; display: grid; gap: 2px; padding: var(--space-40); border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-card); box-shadow: var(--shadow-dropdown); }
+.income-row-menu-list button { display: flex; align-items: center; gap: var(--space-50); width: 100%; min-height: 2.75rem; padding: var(--space-none) var(--space-50); border-radius: var(--radius-75); font-size: var(--font-70); font-weight: var(--weight-700); color: var(--text-main); text-align: start; }
+.income-row-menu-list button:hover, .income-row-menu-list button:focus-visible { background: var(--bg-input); }
+.income-row-menu-list button.is-danger { margin-top: var(--space-40); border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); border-radius: var(--radius-none) var(--radius-none) var(--radius-75) var(--radius-75); color: var(--state-danger); }
 #incomeCardsList .income-entry-meta { overflow-wrap: anywhere; }
 
 /* ===== Visual cleanup, part 2 (screen only, no logic changes) ===== */
