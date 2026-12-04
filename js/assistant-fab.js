@@ -9,7 +9,11 @@ const ASSISTANT_FAB_POS_KEY = 'manzilAssistantFabPos';
 function initAssistantFabDrag() {
     const fab = document.getElementById('assistantFab');
     if (!fab || typeof fab.addEventListener !== 'function') return;
-    const dragEnabled = () => !(window.matchMedia && window.matchMedia('(min-width: 1024px)').matches);
+    const dragEnabled = () => {
+        if (window.matchMedia && window.matchMedia('(min-width: 1024px)').matches) return false;
+        // On the owner portal phone layout he stands in the page flow: nothing to drag.
+        return getComputedStyle(fab).position === 'fixed';
+    };
     const place = (x, y) => {
         const w = fab.offsetWidth || 102;
         const h = fab.offsetHeight || 118;

@@ -7268,10 +7268,13 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
    foot of the page under the footer: no card can sit under him at any scroll, and
    the cards keep the full width instead of giving up a lane for him. */
 @media (max-width: 560px) {
+    /* relative, not static: his ::before hit area is absolute, and with no positioned parent it
+       stretched over the whole page, so every touch landed on him and the first finger move
+       turned into a drag (is-dragged: touch-action none) that froze the page scroll. */
     /* Standing in the page flow he is a flex item, so his old floating layer would still
        put him above the fixed header. He drops to the lowest raised layer: under the
        header, the dropdowns and the sheets, and still clickable everywhere else. */
-    body.owner-mode .assistant-fab { position: static; inset: auto; align-self: flex-start; width: 2.75rem; height: 2.75rem; margin-inline-start: var(--space-400); margin-block: var(--space-100) var(--space-none); transform: none; z-index: var(--z-raised); }
+    body.owner-mode .assistant-fab { position: relative; inset: auto; align-self: flex-start; width: 2.75rem; height: 2.75rem; margin-inline-start: var(--space-400); margin-block: var(--space-100) var(--space-none); transform: none; z-index: var(--z-raised); }
     body.owner-mode .assistant-fab.is-compact { transform: scale(.9); }
     body.owner-mode .assistant-fab-avatar { width: 2.75rem; height: 2.75rem; }
     /* The figure no longer floats over the portal, so the space that was kept clear for him goes. */
