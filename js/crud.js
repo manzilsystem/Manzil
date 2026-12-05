@@ -1954,42 +1954,36 @@ async function provisionOwnerAccess(residentId, options = {}) {
 const MANZIL_APP_URL = 'https://manzilsystem.github.io/Manzil/';
 
 // رسالة واتساب للمالك عند إنشاء رمز دخول مؤقت: خطوات الدخول الأول وما يظهر في البوابة فعلًا.
-function buildOwnerTempPinMessage(pin, apartmentNumber, ownerName, buildingName) {
-    const name = String(ownerName || '').trim();
+// No title and no gender: the message never guesses who is reading it, and the name is left out
+// entirely so nothing has to be assumed about the owner.
+function buildOwnerTempPinMessage(pin, apartmentNumber, buildingName) {
     const building = String(buildingName || '').trim();
     const apartment = String(apartmentNumber || '').trim();
-    const greeting = name ? `🏢 أهلًا بحضرتك أستاذ/ة ${name} 👋` : '🏢 أهلًا بحضرتك 👋';
-    const placeParts = [building ? `عمارة ${building}` : '', apartment ? `شقة ${apartment}` : ''].filter(Boolean);
-    const apartmentLabel = placeParts.length ? ` في ${placeParts.join('، ')}` : '';
+    const apartmentLabel = apartment && typeof toArabicDigits === 'function' ? toArabicDigits(apartment) : apartment;
+    const place = [building, apartmentLabel ? `شقة ${apartmentLabel}` : ''].filter(Boolean).join('، ');
     return [
-        greeting,
-        `تم تجهيز دخولك لتطبيق منزل (Manzil)${apartmentLabel}.`,
+        'أهلًا بحضرتك 👋',
+        `تم تجهيز دخولك لتطبيق منزل${place ? ` — ${place}` : ''}.`,
         '',
         '🔑 رمز الدخول المؤقت:',
         pin,
-        '⚠️ (لا تشاركه مع أي شخص)',
+        '⚠️ متشاركهوش مع أي حد.',
         '',
-        '📲 أول مرة هتدخل كده:',
-        '',
-        `1️⃣ افتح الرابط ده: ${MANZIL_APP_URL}`,
-        '',
+        '📲 أول مرة تدخل، اتبع الخطوات دي بالترتيب:',
+        `1️⃣ افتح الرابط: ${MANZIL_APP_URL}`,
         '2️⃣ اختار «مالك الشقة».',
-        '',
-        '3️⃣ اكتب رقم الجوال المسجل للشقة (نفس الرقم اللي جاتلك عليه الرسالة دي).',
-        '',
-        '4️⃣ في خانة الرقم السري اكتب الرمز المؤقت اللي فوق (8 أرقام) واضغط دخول.',
-        '',
-        '5️⃣ هيطلب منك تختار رقم سري جديد من 6 أرقام. اختاره وافتكره، وده اللي هتدخل بيه بعد كده.',
+        '3️⃣ اكتب رقم الموبايل المسجل للشقة (نفس الرقم اللي وصلتك عليه الرسالة دي).',
+        '4️⃣ في خانة الرقم السري اكتب الرمز المؤقت اللي فوق.',
+        '5️⃣ هيطلب منك رقم سري جديد من ٦ أرقام — اختاره وافتكره، وده اللي هتدخل بيه بعد كده.',
         '',
         'هتلاقي في التطبيق (للعرض فقط):',
-        '',
-        '💰 المدفوع والمتبقي من اشتراكك الشهري، وأي متأخرات',
+        '💰 المدفوع والمتبقي من اشتراكك وأي متأخرات',
         '🧾 طرق السداد وموعد الاستحقاق',
         '📜 إيصالات السداد وسجل الدفعات',
         '🔔 إشعارات حسابك',
         '📢 إعلانات العمارة',
         '',
-        '📞 لو الرمز مادخلش أو حصلت أي مشكلة، كلم مدير العمارة.'
+        '📞 لو الرمز مشتغلش أو حصلت أي مشكلة، كلم مدير العمارة.'
     ].join('\n');
 }
 
@@ -2010,7 +2004,7 @@ function sendOwnerTempPinOnWhatsApp() {
         toast('لا يوجد PIN مؤقت صالح من 8 أرقام لإرساله.', 'error');
         return;
     }
-    const message = buildOwnerTempPinMessage(pin, apartmentNumber, ownerName, buildingName);
+    const message = buildOwnerTempPinMessage(pin, apartmentNumber, buildingName);
     const url = `https://wa.me/${phoneDigits}?text=${encodeURIComponent(message)}`;
     // نفس الجارد بتاع التذاكر والإيصالات: ضغطتين بسرعة ما بيفتحوش تابين وما بيبعتوش الرمز مرتين.
     if (typeof openWhatsAppWithLog === 'function') {
