@@ -6584,6 +6584,10 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .abdo-home-title { font-size: var(--font-100); font-weight: var(--weight-900); line-height: var(--leading-135); }
 .abdo-home-sub { color: var(--text-muted); font-size: var(--font-80); line-height: var(--leading-135); }
 .abdo-home-cta { flex: none; display: inline-flex; align-items: center; gap: var(--space-30); padding: var(--space-30) var(--space-75); border-radius: var(--radius-pill); font-size: var(--font-80); font-weight: var(--weight-700); background: color-mix(in srgb, var(--accent-color) 16%, transparent); color: var(--text-main); }
+.abdo-home--chip { width: auto; min-height: 2.75rem; padding: var(--space-20) var(--space-70); gap: var(--space-50); border-radius: var(--radius-pill); }
+.abdo-home--chip .abdo-home-figure { width: 1.9rem; height: 2.3rem; }
+.abdo-home--chip .abdo-home-figure::after { display: none; }
+.abdo-home--chip .abdo-home-title { font-size: var(--font-80); }
 @media (max-width: 380px) { .abdo-home-cta span { display: none; } .abdo-home-cta { padding: var(--space-40); } }
 @media (prefers-reduced-motion: reduce) { .abdo-home { transition: none; } }
 @media print { .abdo-home { display: none !important; } }

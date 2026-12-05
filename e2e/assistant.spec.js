@@ -722,7 +722,7 @@ test.describe('assistant inside the owner portal', () => {
             renderAll();
             renderOwnerPortal();
         });
-        const card = page.locator('#ownerPortal .abdo-home');
+        const card = page.locator('#ownerPortal .abdo-home--chip');
         await expect(card).toBeVisible();
         await card.click();
         await expect(page.locator('#assistantModal')).toBeVisible();
@@ -736,7 +736,7 @@ test.describe('assistant inside the owner portal', () => {
         await expect(page.locator('#assistantInput')).toHaveAttribute('placeholder', 'اسألني عن حسابك، إيصالاتك، ميعاد الدفع…');
 
         await expect(page.locator('#assistantFab, .assistant-fab')).toHaveCount(0);
-        expect(await page.locator('#ownerPortal .abdo-home').evaluate(el => getComputedStyle(el).position)).toBe('static');
+        expect(await page.locator('#ownerPortal .abdo-home--chip').evaluate(el => getComputedStyle(el).position)).toBe('static');
     });
 
     test('the owner gets their own bill, receipts and due window', async ({ page }) => {
