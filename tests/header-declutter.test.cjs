@@ -14,13 +14,13 @@ test('backup is available in settings without a duplicate header shortcut', () =
     assert.match(serviceWorker, /const CACHE_NAME = 'manzil-[0-9a-f]{10}';/);
 });
 
-test('header keeps settings and session controls while the assistant floats above the nav', () => {
+test('header keeps settings and session controls while the assistant sits in the page', () => {
     assert.doesNotMatch(html, /aria-label="فتح دليل الاستخدام"/);
     assert.doesNotMatch(html, /aria-label="طباعة التقرير"/);
     assert.doesNotMatch(html, /assistant-header-button/);
     const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
     assert.doesNotMatch(header, /openAssistantModal\(\)/, 'the assistant launcher is not a header button anymore');
-    assert.match(html, /id="assistantFab"[^>]*data-on="click" data-action="openAssistantModal"/);
+    assert.match(html, /id="assistantHomeCard"[^>]*data-on="click" data-action="openAssistantModal"/);
     assert.match(html, /class="settings-card"[^>]*data-on="click" data-action="openModal" data-args='\["guideModal"\]'/);
     assert.match(html, /id="settingsBrandPreviewTitle">الشعار والأيقونة</);
     assert.doesNotMatch(html, /هوية منزل/);

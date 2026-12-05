@@ -305,50 +305,33 @@ test('assistant modal, launcher, script and styles are wired into the app', () =
     assert.ok(assistantControls.every(button => /type="button"/i.test(button) && /assistant-action-(?:confirm|cancel)/i.test(button)),
         'in-chat controls are limited to explicit review confirmation and cancellation');
     assert.match(html, /data-on="submit" data-action="sendAssistantMessage" data-pass="event"/);
-    assert.match(html, /<button type="button" id="assistantFab"[^>]*data-on="click" data-action="openAssistantModal"/);
+    assert.match(html, /<button type="button" id="assistantHomeCard" class="abdo-home"[^>]*data-on="click" data-action="openAssistantModal"/, 'the doorman is a card on the home screen');
+    assert.match(html, /class="abdo-home-figure"[^>]*><img src="icons\/assistant-abbah-full\.webp\?v=/, 'the home card shows the full-body doorman');
+    assert.doesNotMatch(html, /assistantFab|assistant-fab/, 'no floating launcher is left in the page');
+    assert.match(css, /\.abdo-home \{/);
+    assert.doesNotMatch(css, /assistant-fab/, 'no floating launcher styles are left');
+    assert.doesNotMatch(css.match(/\n\.abdo-home \{[^}]*\}/)[0], /position:\s*(?:fixed|absolute|sticky)/, 'the card stays in the page flow');
     assert.match(html, /aria-label="اسأل عم عبده البواب"/);
-    assert.match(html, /class="assistant-avatar-frame assistant-fab-avatar"><img src="icons\/assistant-abbah-full\.webp\?v=/, 'the launcher shows the full-body doorman');
     assert.match(html, /id="assistantHeadAvatar" class="assistant-avatar"><img src="icons\/assistant-abbah\.webp\?v=/, 'the chat avatar uses the clear profile portrait');
     // The greeting is UI chrome, so it carries no emoji: the words alone have to
     // do the greeting. The assertion still requires the bubble to exist in the
     // shell, before any click.
-    assert.match(html, /class="assistant-fab-greeting"[^>]*>نورت يا بيه! عم عبده في خدمتك</, 'the doorman greets before the first click');
     assert.ok(!/👋/.test(html), 'no emoji in the launcher greeting');
-    assert.doesNotMatch(html, /class="assistant-fab-copy"/, 'the launcher is now a bare full-body character, not a labelled chip');
-    assert.match(css, /\.assistant-avatar-frame img \{[\s\S]*filter: drop-shadow\(0 14px 34px var\(--assistant-fab-shadow\)\)/, 'the portrait casts a realistic drop shadow');
-    assert.match(css, /@keyframes assistant-fab-greet/, 'the greeting is a timed animation, not permanent chrome');
-    assert.match(css, /\.assistant-fab\.is-greeting \.assistant-fab-greeting \{[\s\S]*animation: assistant-fab-greet/, 'the script replays the greeting by toggling is-greeting');
-    assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.assistant-fab\.is-greeting \.assistant-fab-greeting \{ animation: none; \}/, 'reduced motion cancels the greeting animation');
     assert.doesNotMatch(html, /assistant-header-button/, 'the launcher left the header for the floating button');
     assert.ok(html.indexOf('js/assistant.js') > -1, 'assistant script is included');
     assert.ok(html.indexOf('js/assistant.js') < html.indexOf('js/app.js'), 'assistant loads before app bootstrap');
-    assert.match(css, /\.assistant-fab \{/);
-    assert.match(css, /\.assistant-fab\.is-hidden \{/);
-    assert.match(css, /\.assistant-fab\.is-compact \{/);
-    assert.match(css, /\.assistant-fab\.is-compact \.assistant-fab-avatar img \{[\s\S]*var\(--assistant-fab-shadow-compact\)/, 'scrolling only softens the portrait shadow');
-    assert.match(css, /\.assistant-avatar-frame img \{[\s\S]*object-position: bottom center;[\s\S]*transform-origin: bottom center;/, 'the full-body art stays pinned to the floor while it animates');
-    assert.match(css, /@keyframes assistant-fab-idle/, 'the idle breathing keeps the doorman alive');
-    assert.match(css, /@keyframes assistant-fab-wave/, 'hovering waves the doorman');
-    assert.match(assistantSource, /applyAssistantFabState\(false, assistantFabCompactByScroll\)/, 'scroll state only compacts the launcher');
-    assert.doesNotMatch(assistantSource, /assistantFabHiddenByScroll/, 'scrolling must never hide the launcher again');
-    assert.match(css, /body\.owner-mode \.assistant-fab/);
-    assert.match(css, /@media print \{ \.assistant-fab \{ display: none !important; \} \}/);
-    assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.assistant-fab/);
     assert.match(css, /\.assistant-avatar \{[\s\S]*width: 3\.25rem;[\s\S]*height: 3\.25rem;[\s\S]*border-radius: var\(--radius-pill\);/, 'the chat avatar is a larger circular profile frame');
     assert.match(css, /\.assistant-avatar img \{[\s\S]*object-fit: cover;[\s\S]*object-position: center;[\s\S]*transform: none;[\s\S]*transform-origin: center;/, 'the circular frame keeps the profile portrait clear');
     assert.match(css, /\.assistant-hero \{/);
     assert.match(assistantSource, /icons\/assistant-abbah-full\.webp/, 'the greeting shows the full-body avatar');
     assert.match(serviceWorker, /\.\/icons\/assistant-abbah\.webp/);
     assert.match(serviceWorker, /\.\/icons\/assistant-abbah-full\.webp/);
-    assert.match(assistantSource, /ASSISTANT_FAB_SCROLL_DEADZONE/, 'scroll direction drives the launcher');
     assert.match(assistantSource, /ASSISTANT_FOLLOWUPS/, 'follow-up knowledge remains available to the response logic');
     assert.match(assistantSource, /isSafeAssistantHtml/, 'a stored chat log is re-checked before it renders');
     assert.match(assistantSource, /sessionStorage\.setItem\(keys\.chat/, 'the chat survives reopening the assistant');
     assert.match(css, /\.assistant-typing-dot \{/);
     assert.match(css, /@keyframes assistant-typing-bounce/);
     assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.assistant-typing-dot \{ animation: none; \}/);
-    assert.match(assistantSource, /window\.addEventListener\('scroll', handleAssistantFabScroll, \{ passive: true \}\)/);
-    assert.match(assistantSource, /new MutationObserver\(\(\) => syncAssistantFab\(\)\)\.observe\(modal/);
     assert.doesNotMatch(assistantSource, /addEventListener\('focus'/, 'a visibility-hidden launcher is not focusable, so no focus handler is needed');
     assert.match(css, /\.assistant-msg\.is-user \.assistant-bubble/);
     assert.match(css, /\.assistant-message-meta \{/);
@@ -2115,17 +2098,13 @@ test('a late remote history load cannot replace the newly authenticated manager 
     assert.doesNotMatch(JSON.stringify(api.chatSnapshot()), /سجل المدير الأول/);
 });
 
-test('owners keep the launcher and can open the assistant without manager rights', () => {
-    assert.match(assistantSource, /function isAssistantFabAllowed\(\) \{[\s\S]{0,220}currentUserRole !== 'manager' && currentUserRole !== 'owner'/);
+test('owners can open the assistant without manager rights', () => {
     assert.match(assistantSource, /function openAssistantModal\(\) \{[\s\S]{0,240}currentUserRole !== 'manager' && currentUserRole !== 'owner'/);
     assert.doesNotMatch(assistantSource, /function openAssistantModal\(\) \{[\s\S]{0,80}requireManager/, 'the assistant is no longer manager-only');
-    assert.doesNotMatch(css, /body\.owner-mode \.assistant-fab\s*[,{][^}]*display:\s*none/, 'the launcher must stay visible in the owner portal');
-    assert.match(css, /body\.owner-mode \.assistant-fab \{ bottom:/, 'and sit lower while the bottom nav is hidden');
     assert.doesNotMatch(assistantSource, /ASSISTANT_SUGGESTIONS/);
     assert.match(assistantSource, /const map = assistantIsOwner\(\) \? ASSISTANT_FOLLOWUPS_OWNER : ASSISTANT_FOLLOWUPS;/);
     assert.match(supabaseSource, /\.select\('must_change_pin,theme_preference,full_name'\)/, 'the display name rides in with the profile');
     assert.match(supabaseSource, /currentProfileName = typeof profile\?\.full_name/);
-    assert.match(supabaseSource, /if \(typeof syncAssistantFab === 'function'\) syncAssistantFab\(\)/, 'the launcher syncs once the session is known');
     assert.match(stateSource, /var currentProfileName = null;/);
     assert.match(appSource, /if \(id !== 'pinLockModal' && !OWNER_ALLOWED_MODALS\.has\(id\) && !requireManager\(\)\) return;/);
     assert.match(appSource, /const OWNER_ALLOWED_MODALS = new Set\(\['assistantModal'\]\);/, 'owners may open only the assistant and its speech-download dialog');

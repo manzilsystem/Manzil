@@ -3866,6 +3866,10 @@ function openAssistantReportsRequest(tab = 'landlord', month = '', residentId = 
     }, 0);
     return true;
 }
+function assistantModalIsOpen() {
+    const modal = document.getElementById('assistantModal');
+    return Boolean(modal && !modal.classList.contains('hidden'));
+}
 function closeAssistantForNavigation() {
     if (!assistantModalIsOpen()) return true;
     if (typeof closeModal !== 'function') return false;
@@ -5148,7 +5152,6 @@ function openAssistantModal() {
     if (typeof openModal === 'function') openModal('assistantModal');
     bindAssistantMobileViewport();
     syncAssistantMobileViewport();
-    syncAssistantFab();
     const log = document.getElementById('assistantLog');
     if (log && !log.children.length) {
         const identity = assistantCurrentAuthIdentity();
@@ -5295,98 +5298,3 @@ function resetAssistantChat() {
     });
 }
 
-const ASSISTANT_FAB_SCROLL_DEADZONE = 8;
-const ASSISTANT_FAB_TOP_REVEAL = 48;
-let assistantFabLastScrollY = 0;
-let assistantFabCompactByScroll = false;
-let assistantFabGreetingPending = false;
-
-function assistantModalIsOpen() {
-    const modal = document.getElementById('assistantModal');
-    return Boolean(modal && !modal.classList.contains('hidden'));
-}
-
-function isAssistantFabAllowed() {
-    if (typeof currentUserRole !== 'undefined' && currentUserRole !== 'manager' && currentUserRole !== 'owner') return false;
-    if (document.body.classList.contains('session-locked')) return false;
-    return !assistantModalIsOpen();
-}
-
-function applyAssistantFabState(hidden, compact) {
-    const fab = document.getElementById('assistantFab');
-    if (!fab) return;
-    fab.classList.toggle('is-hidden', hidden);
-    fab.classList.toggle('is-compact', compact && !hidden);
-}
-
-const ASSISTANT_GREETING_KEY = 'manzilAssistantGreetingSeen';
-
-/** True when the manager is on a screen where the bubble would sit over dense figures. */
-function assistantGreetingIsIntrusive() {
-    const reports = document.getElementById('tab-reports');
-    return Boolean(reports && !reports.classList.contains('hidden'));
-}
-
-function showAssistantGreeting() {
-    const fab = document.getElementById('assistantFab');
-    if (!fab || !fab.classList) return;
-    // Once per browser session, and never over the report screens: the bubble
-    // floats above the figure and there is no free corner there.
-    try {
-        if (sessionStorage.getItem(ASSISTANT_GREETING_KEY)) return;
-        sessionStorage.setItem(ASSISTANT_GREETING_KEY, '1');
-    } catch (error) { /* private mode: show it, the class is harmless */ }
-    if (assistantGreetingIsIntrusive()) return;
-    // Drop and re-add the class so the CSS greeting animation replays after a
-    // chat session closes instead of staying faded out.
-    fab.classList.remove('is-greeting');
-    const arm = () => fab.classList.add('is-greeting');
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(arm);
-    else arm();
-}
-
-function syncAssistantFab() {
-    if (!isAssistantFabAllowed()) {
-        if (assistantModalIsOpen()) assistantFabGreetingPending = true;
-        applyAssistantFabState(true, false);
-        return;
-    }
-    applyAssistantFabState(false, assistantFabCompactByScroll);
-    if (assistantFabGreetingPending) {
-        assistantFabGreetingPending = false;
-        showAssistantGreeting();
-    }
-}
-
-let assistantFabScrollTimer = 0;
-function markAssistantFabScrolling() {
-    const fab = document.getElementById('assistantFab');
-    if (!fab || !fab.classList) return;
-    fab.classList.add('is-scrolling');
-    clearTimeout(assistantFabScrollTimer);
-    assistantFabScrollTimer = setTimeout(() => fab.classList.remove('is-scrolling'), 650);
-}
-
-function handleAssistantFabScroll() {
-    markAssistantFabScrolling();
-    const y = window.scrollY || document.documentElement.scrollTop || 0;
-    const delta = y - assistantFabLastScrollY;
-    if (Math.abs(delta) < ASSISTANT_FAB_SCROLL_DEADZONE) return;
-    assistantFabLastScrollY = y;
-    assistantFabCompactByScroll = delta > 0 && y > ASSISTANT_FAB_TOP_REVEAL;
-    syncAssistantFab();
-}
-
-function initAssistantFab() {
-    assistantFabLastScrollY = window.scrollY || document.documentElement.scrollTop || 0;
-    const modal = document.getElementById('assistantModal');
-    if (modal && typeof MutationObserver === 'function') {
-        new MutationObserver(() => syncAssistantFab()).observe(modal, { attributes: true, attributeFilter: ['class'] });
-    }
-    window.addEventListener('scroll', handleAssistantFabScroll, { passive: true });
-    window.addEventListener('resize', syncAssistantFab);
-    syncAssistantFab();
-    showAssistantGreeting();
-}
-
-document.addEventListener('DOMContentLoaded', initAssistantFab);

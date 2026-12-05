@@ -1293,6 +1293,7 @@ function renderOwnerPortal() {
     // (بنفس الكلاس والـid) بيقعد في الهيدر جنب «حسابك كمالك»، والبانل بيفتح تحته.
     const widePortal = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
         && window.matchMedia(OWNER_WIDE_QUERY).matches;
+    const assistantChip = `<button type="button" class="abdo-home abdo-home--chip" data-on="click" data-action="openAssistantModal" aria-label="اسأل عم عبده البواب"><span class="abdo-home-figure" aria-hidden="true"><img src="icons/assistant-abbah-full.webp" alt="" width="102" height="118" decoding="async"></span><span class="abdo-home-title">اسأل عم عبده</span></button>`;
     const notificationTrigger = `<h3 id="ownerNotificationsTitle" class="ow-strip-title">الإشعارات</h3>
                 <button type="button" class="ow-strip-count${unreadNotifications.length ? ' has-unread' : ''}" aria-expanded="${sectionOpen('notifs')}" aria-controls="ow-panel-notifs" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'>${unreadSummary}</button>`;
 
@@ -1312,7 +1313,7 @@ function renderOwnerPortal() {
             </div>
             <div class="ow-head-side">
                 ${widePortal ? `<div class="ow-head-notifs">${notificationTrigger}</div>` : ''}
-                ${widePortal ? `<div class="ow-head-controls">${switchHtml}${installHtml}</div>` : ''}
+                ${widePortal ? `<div class="ow-head-controls">${assistantChip}${switchHtml}${installHtml}</div>` : assistantChip}
                 ${widePortal ? '' : '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>حسابك كمالك (للاطلاع فقط)</p>'}
             </div>
         </header>

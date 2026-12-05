@@ -40,16 +40,7 @@ for (const theme of ['dark', 'light']) {
                     const bar = nav && getComputedStyle(nav).position === 'fixed' && nav.getBoundingClientRect().top > 0 ? nav.getBoundingClientRect() : null;
                     const footer = document.getElementById('appCopyright');
                     const footerBottom = footer ? footer.getBoundingClientRect().bottom : 0;
-                    const fab = document.getElementById('assistantFab');
-                    const fabRect = fab && getComputedStyle(fab).display !== 'none' ? fab.getBoundingClientRect() : null;
-                    let fabOverlap = false;
-                    if (fabRect && footer) {
-                        const range = document.createRange();
-                        range.selectNodeContents(footer);
-                        fabOverlap = Array.from(range.getClientRects()).some(r => r.width > 0 && r.height > 0 && r.left < fabRect.right && r.right > fabRect.left && r.top < fabRect.bottom && r.bottom > fabRect.top);
-                    }
                     return {
-                        fabOverlap,
                         scrolls: de.scrollHeight > innerHeight + 1,
                         below: Math.round(de.scrollHeight - (footerBottom + scrollY)),
                         barHeight: bar ? Math.round(bar.height) : 0,
@@ -60,7 +51,6 @@ for (const theme of ['dark', 'light']) {
                 }, { tab, theme });
                 const label = `${width}px ${tab}`;
                 expect(m.sideways, `${label} scrolls sideways`).toBe(false);
-                expect(m.fabOverlap, `${label} the doorman covers footer text`).toBe(false);
                 if (!m.scrolls) continue;
                 // Room under the last element: the bar plus at most 40px of air; on the desktop rail about 72px as designed.
                 expect(m.below, `${label} has ${m.below}px under the footer`).toBeLessThanOrEqual(m.barHeight ? m.barHeight + 40 : 80);

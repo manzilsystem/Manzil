@@ -417,8 +417,7 @@ test('transition motion tokens resolve consistently across themes and print', as
         ['.report-action', '0.2s, 0.2s, 0.2s, 0.2s', 'ease, ease, ease, ease'],
         ['.report-index-item', '0.16s, 0.16s, 0.16s', 'ease, ease, ease'],
         ['#settingsModal .settings-close-button', '0.18s, 0.18s, 0.18s', 'ease, ease, ease'],
-        ['#settingsModal .settings-field input', '0.15s, 0.15s', 'ease, ease'],
-        ['.assistant-fab', '0.26s, 0.2s, 0.26s', 'ease, ease, ease']
+        ['#settingsModal .settings-field input', '0.15s, 0.15s', 'ease, ease']
     ];
     const readMotion = (selector) => page.locator(selector).first().evaluate(element => {
         const style = getComputedStyle(element);
@@ -480,8 +479,7 @@ test('z-index layering tokens resolve consistently across themes and print', asy
         ['#settingsModal .settings-hero-copy', undefined, '1'],
         ['#settingsModal .settings-hero-stats', undefined, '1'],
         ['#settingsModal .settings-section-toolbar', undefined, '6'],
-        ['#managerNotificationsMenu', undefined, '40'],
-        ['.assistant-fab', undefined, '45']
+        ['#managerNotificationsMenu', undefined, '40']
     ];
     const readZ = (selector, pseudo) => page.locator(selector).first().evaluate(
         (element, arg) => getComputedStyle(element, arg).zIndex,

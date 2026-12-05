@@ -28,13 +28,14 @@ test('no script sets overflow, position or touch-action on html or body', () => 
     }
 });
 
-test('the doorman can never leave touch-action: none behind, and his hit area is bounded by him', () => {
+test('the doorman is a card in the page flow: nothing floats, nothing can leave touch-action: none behind', () => {
     const css = read('css/style.css');
-    assert.doesNotMatch(css, /\.assistant-fab[^{]*\{[^}]*touch-action:\s*none/, 'a finger on the doorman must scroll the page');
-    assert.match(css, /body\.owner-mode \.assistant-fab \{ position: relative;/, 'in the page flow he is relative so his ::before cannot cover the page');
-    assert.doesNotMatch(css, /body\.owner-mode \.assistant-fab \{ position: static;/);
-    const fabJs = read('js/assistant-fab.js');
-    assert.match(fabJs, /HOLD_MS/, 'touch drags need a press-and-hold');
+    const js = ['assistant.js', 'app.js'].map(file => read('js/' + file)).join('\n');
+    assert.doesNotMatch(css, /assistant-fab/, 'no floating doorman styles remain');
+    assert.doesNotMatch(css, /\.abdo-home[^{]*\{[^}]*touch-action:\s*none/, 'a finger on the doorman card must scroll the page');
+    const card = css.match(/\n\.abdo-home \{([^}]*)\}/);
+    assert.ok(card && !/position:\s*(?:fixed|absolute|sticky)/.test(card[1]), 'the card stays in the page flow');
+    assert.doesNotMatch(js, /assistantFab|manzilAssistantFabPos/, 'no launcher drag or scroll code remains');
 });
 
 test('syncScrollLocks derives modal-open from open dialogs and strips stray inline locks', () => {

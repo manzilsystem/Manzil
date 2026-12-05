@@ -113,7 +113,6 @@ function renderAll() {
     if (typeof runReportQualityCheck === 'function') runReportQualityCheck();
     renderCashbox();
     if (typeof renderManagerNotifications === 'function') renderManagerNotifications();
-    if (typeof syncAssistantFab === 'function') syncAssistantFab();
 }
 
 function getArrearsReportFilters() {
