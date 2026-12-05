@@ -86,6 +86,94 @@ test('the bridge only runs on localhost and only rewrites read-only data answers
     assert.equal(api.assistantGroqCanRewrite({ id: 'cashbox', html: '   ' }), false);
 });
 
+test('every read-only answer the engine can produce is rephrased, and no action ever is', () => {
+    const { api } = bareModule(clientSource);
+    const readOnly = [
+        'summary', 'arrears', 'cashbox', 'resident', 'my_bill', 'month_unpaid',
+        'collection_status', 'expected_collection', 'fully_paid', 'arrears_months',
+        'last_payment', 'month_receipts', 'morning_brief', 'manager_tasks',
+        'app_guide', 'knowledge', 'help', 'greeting', 'contact', 'backup',
+        'today_income', 'upcoming_dues', 'window_expenses', 'payments_above',
+        'resident_receipts', 'settings', 'owner_scope', 'thanks', 'who_are_you'
+    ];
+    readOnly.forEach(id => {
+        assert.equal(api.assistantGroqCanRewrite({ id, html: '<p>رد</p>' }), true, `${id} should be rephrased`);
+    });
+    const never = [
+        'operation-confirm-request', 'operation-preview', 'operation-pending',
+        'notice-confirm-request', 'notice-preview', 'reminder-open-request',
+        'reminder-choice', 'reports-open-request', 'mutation-pending',
+        'mutation-needs-clarification', 'resident-entry-preview', 'pending-save',
+        'access-denied', 'unknown'
+    ];
+    never.forEach(id => {
+        assert.equal(api.assistantGroqCanRewrite({ id, html: '<p>رد</p>' }), false, `${id} must keep the engine's words`);
+    });
+});
+
+test('the client and the function rewrite the same answers', () => {
+    const functionSource = fs.readFileSync(path.join(root, 'supabase', 'functions', 'assistant-groq', 'index.ts'), 'utf8');
+    const ids = source => {
+        const block = source.slice(source.indexOf('REWRITABLE_IDS') >= 0 ? source.indexOf('REWRITABLE_IDS') : source.indexOf('ASSISTANT_GROQ_ALLOWED_IDS'));
+        const body = block.slice(block.indexOf('['), block.indexOf(']'));
+        return new Set(body.match(/'[a-z_0-9-]+'/g).map(item => item.replace(/'/g, '')));
+    };
+    const clientIds = ids(clientSource);
+    const serverIds = ids(functionSource);
+    assert.deepEqual([...clientIds].sort(), [...serverIds].sort(),
+        'an id the client rewrites must also pass the server filter, and the reverse');
+});
+
+test('the rewriter is told which turn it is so the opening line can rotate', async () => {
+    const sent = [];
+    const fetch = async (url, options) => {
+        if (String(url).includes('/functions/v1/assistant-groq')) {
+            sent.push(JSON.parse(options.body));
+            return { ok: true, json: async () => ({ content: 'تم.' }) };
+        }
+        throw new Error(`unexpected fetch: ${url}`);
+    };
+    const { sandbox } = bareModule(clientSource, {
+        fetch,
+        document: fakeDocument(),
+        location: { hostname: 'manzilsystem.github.io' },
+        manzilSupabaseConfig: { url: 'https://proj.supabase.co/' },
+        supabaseClient: { auth: { getSession: async () => ({ data: { session: { access_token: 'fake-jwt' } } }) } }
+    });
+    await sandbox.assistantGroqHealth;
+    const answer = { id: 'arrears', title: 'المتأخرات', html: '<p>إجمالي المتأخرات: ١٢٬٠٠٠ ج.م</p>' };
+    await sandbox.assistantGroqAnswer('المتأخرات كام؟', answer);
+    await sandbox.assistantGroqAnswer('شقة ٢ عليها كام؟', { ...answer, id: 'resident' });
+    assert.equal(sent[0].styleTurn, 0);
+    assert.equal(sent[1].styleTurn, 1, 'the turn counter moves with every answer, not with every reload');
+    assert.equal(sent[1].answerId, 'resident');
+});
+
+test('the function rotates openings and gives each kind of answer its own shape', () => {
+    const functionSource = fs.readFileSync(path.join(root, 'supabase', 'functions', 'assistant-groq', 'index.ts'), 'utf8');
+    assert.match(functionSource, /const OPENINGS = \[/);
+    ['بص يا فندم', 'تمام يا باشا', 'أبشر يا فندم'].forEach(opening => {
+        assert.ok(functionSource.includes(opening), `${opening} should be in the opening bank`);
+    });
+    assert.match(functionSource, /OPENINGS\[turn % OPENINGS\.length\]/, 'the opening is chosen by the turn counter');
+    assert.match(functionSource, /const SHAPES: Record<string, string>/);
+    assert.match(functionSource, /SINGLE_IDS\.has\(answerId\)/);
+    assert.match(functionSource, /شكل الرد المناسب للسؤال ده/);
+    assert.match(functionSource, /متسمّيش المتبقي متأخرات/, 'the prompt keeps the current month and the arrears apart');
+    assert.match(functionSource, /مش عندك، وقترح أقرب حاجة/, 'an out-of-scope question gets a plain, kind answer');
+});
+
+test('the engine answer is delivered at once and the rephrasing swaps it in place', () => {
+    const send = assistantSource.slice(assistantSource.indexOf('function sendAssistantMessage'));
+    const groq = send.slice(send.indexOf("assistantGlobalFunction('assistantGroqAnswer')"));
+    assert.match(groq, /const botMessage = deliver\(localAnswer\);/, 'the approved answer shows immediately');
+    assert.ok(groq.indexOf('const botMessage = deliver(localAnswer);') < groq.indexOf('.then(() => groqAnswer('),
+        'the local answer is rendered before the rewrite is awaited');
+    assert.doesNotMatch(groq, /setAssistantBusy\(true, 'جارٍ تجهيز الرد…'\)/, 'no spinner while a complete answer is ready');
+    assert.match(groq, /assistantChat\[assistantChat\.length - 1\]/, 'the stored copy keeps the words that are on screen');
+    assert.match(groq, /assistant-voice-replay/, 'the voice replay control survives the swap');
+});
+
 test('facts are extracted from rendered local text and model output is escaped', () => {
     const { api } = bareModule(clientSource);
     const doc = fakeDocument();

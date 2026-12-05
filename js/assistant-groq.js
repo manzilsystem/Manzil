@@ -5,13 +5,28 @@
 // The key lives in a Supabase Edge Function (production) or the local dev
 // proxy (localhost). The browser never sees the Groq host or the key.
 
+// Every read-only answer the engine can produce is rephrased. Anything that asks for a
+// confirmation or performs a change stays out: those words must stay exactly as the engine
+// wrote them. Missing an intent here means the manager gets the raw card, which reads stiff.
 const ASSISTANT_GROQ_ALLOWED_IDS = new Set([
     'summary', 'executive', 'change_alerts', 'income', 'expenses', 'cashbox',
     'arrears', 'adjustments', 'recent', 'resident', 'building', 'reports',
     'comparison', 'payment_breakdown', 'top_expenses', 'compound',
     'my_bill', 'my_receipts', 'my_due_date', 'payment_methods',
-    'my_notifications', 'notices', 'my_adjustments', 'my_apartment'
+    'my_notifications', 'notices', 'my_adjustments', 'my_apartment',
+    // Informational answers that used to fall back to the raw card.
+    'app_guide', 'help', 'greeting', 'knowledge', 'backup', 'manager_tasks',
+    'morning_brief', 'last_payment', 'month_unpaid', 'month_receipts',
+    'collection_status', 'expected_collection', 'fully_paid',
+    'arrears_aged', 'arrears_months', 'complaint', 'contact',
+    'thanks', 'who_are_you', 'today_income', 'upcoming_dues',
+    'window_expenses', 'payments_above', 'resident_receipts', 'settings',
+    'owner_scope'
 ]);
+
+// Each answer is rephrased on its own, so the model cannot know what it said last time.
+// The turn counter lets the function rotate openings and shapes instead of guessing.
+let assistantGroqStyleTurn = 0;
 
 const ASSISTANT_GROQ_FUNCTION_PATH = '/functions/v1/assistant-groq';
 
@@ -146,7 +161,8 @@ if (assistantGroqConfiguredEndpoint) {
                 answerId: localAnswer.id,
                 question: assistantGroqExpandAbbreviations(text).slice(0, 1000),
                 facts,
-                role
+                role,
+                styleTurn: assistantGroqStyleTurn++
             }, '/api/groq/chat').catch(() => null);
             if (!data) return null;
             const content = typeof data.content === 'string'

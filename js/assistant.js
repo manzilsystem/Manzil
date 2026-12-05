@@ -5233,22 +5233,35 @@ function sendAssistantMessage(event, options = {}) {
             const request = answer.reportRequest || {};
             openAssistantReportsRequest(request.tab || 'landlord', request.month || '', request.residentId || '');
         }
+        return botMessage;
     };
     // The optional Groq bridge only rephrases an approved answer. It never
     // computes numbers or permissions; when absent, delivery stays synchronous.
     const groqAnswer = assistantGlobalFunction('assistantGroqAnswer');
     if (typeof groqAnswer === 'function') {
-        setAssistantBusy(true, 'جارٍ تجهيز الرد…');
+        // The engine's answer is already complete, so the manager reads it now instead of
+        // watching a spinner. The rephrasing swaps the words in place when it lands, and its
+        // controls (voice replay, stored meta) stay where they are.
+        const botMessage = deliver(localAnswer);
         void Promise.resolve()
             .then(() => groqAnswer(text, localAnswer))
             .then(remote => {
-                setAssistantBusy(false);
-                deliver(remote && typeof remote.html === 'string' ? remote : localAnswer);
+                if (!remote || typeof remote.html !== 'string' || revision !== assistantChatRevision) return;
+                const bubble = botMessage && botMessage.querySelector('.assistant-bubble');
+                if (!bubble) return;
+                const keep = ['assistant-message-meta', 'assistant-voice-replay', 'assistant-voice-note', 'assistant-voice-transcript'];
+                Array.from(bubble.children).forEach(child => {
+                    if (!keep.some(name => child.classList.contains(name))) child.remove();
+                });
+                const html = assistantAnswerHtml(remote);
+                bubble.insertAdjacentHTML('afterbegin', html);
+                const stored = assistantChat[assistantChat.length - 1];
+                if (stored && stored.role === 'bot') {
+                    stored.html = assistantStorableHtml(html, 'bot');
+                    persistAssistantChat();
+                }
             })
-            .catch(() => {
-                setAssistantBusy(false);
-                deliver(localAnswer);
-            });
+            .catch(() => {});
     } else if (typeof setTimeout === 'function' && ASSISTANT_TYPING_DELAY_MS > 0) {
         setTimeout(() => deliver(localAnswer), ASSISTANT_TYPING_DELAY_MS);
     } else {
