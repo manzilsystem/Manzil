@@ -583,34 +583,38 @@ function sendActiveIncomeReceiptOnWhatsApp() {
     }
 }
 
-const RECEIPT_IMAGE_WIDTH = 720;   // logical CSS pixels before the device scale
-const RECEIPT_IMAGE_SCALE = 2.5;   // 2×–3× keeps the exported PNG crisp
-const RECEIPT_IMAGE_PADDING = 24;
-const RECEIPT_IMAGE_FIELD_HEIGHT = 48;
-const RECEIPT_IMAGE_FIELD_GAP = 8;
-const RECEIPT_IMAGE_TABLE_HEAD = 34;
-const RECEIPT_IMAGE_TABLE_ROW = 38;
+// The exported receipt image is opened on a phone, and WhatsApp shows it at screen
+// width, so what makes it readable is the type size relative to the image, not the
+// pixel count alone. The canvas is laid out at a phone screen's width (1080) and the
+// device scale doubles it, so the same layout stays sharp when it is zoomed or printed.
+// The layout follows the shape people already read on a payment receipt: one card, a
+// confirmation mark, the amount as the biggest thing on the sheet, then a few short
+// labelled rows. The union's own name carries the identity, not a payment brand.
+const RECEIPT_IMAGE_WIDTH = 1080;
+const RECEIPT_IMAGE_SCALE = 2;
+const RECEIPT_IMAGE_PADDING = 44;
+const RECEIPT_IMAGE_ROW_HEIGHT = 74;
+const RECEIPT_IMAGE_TABLE_HEAD = 54;
+const RECEIPT_IMAGE_TABLE_ROW = 60;
 
 // Canonical palette for the exported Canvas receipt image. A canvas has no access to
 // the CSS custom properties of the app, so the receipt colors live here as the single
-// source of truth and every draw call references them. Each value matches the raw
-// literal it replaced, so the exported PNG is unchanged.
+// source of truth and every draw call references them.
 const RECEIPT_IMAGE_PALETTE = Object.freeze({
     surface: '#ffffff',        // sheet background
-    accentInk: '#ffffff',      // ink drawn on the emerald header band
+    accentInk: '#ffffff',      // ink drawn on the emerald confirmation mark
     ink: '#0f172a',            // primary text
     rule: '#334155',           // secondary text, table rows and notes body
-    muted: '#475569',          // table head labels and footer text
-    faint: '#64748b',          // identity field labels
-    source: '#94a3b8',         // provenance line under the footer
-    hairline: '#e2e8f0',       // field, table and footer separators
+    muted: '#475569',          // row labels and footer text
+    faint: '#64748b',          // quiet helper text
+    source: '#64748b',         // provenance line under the footer
+    hairline: '#e2e8f0',       // row, table and footer separators
     line: '#cbd5e1',           // dashed notes border
     accent: '#4f46e5',         // notes heading
-    headerSurface: '#047857',  // emerald header band
-    headerMutedInk: '#d1fae5', // reference line on the header band
+    headerSurface: '#047857',  // emerald confirmation mark
     headSurface: '#f8fafc',    // payment table head band
-    totalSurface: '#ecfdf5',   // total band
-    totalInk: '#065f46'        // total band labels and amount cells
+    totalSurface: '#ecfdf5',   // amount panel
+    totalInk: '#065f46'        // amount and confirmation ink
 });
 
 function receiptImageFilename(receipt) {
@@ -629,19 +633,250 @@ function receiptImageFields(receipt, resident) {
     ];
 }
 
+/* Reading order on the image: who paid, for what, how and when. The receipt number and
+   the building live in the header, so they are not repeated as rows. */
+function receiptImageRows(fields) {
+    const byLabel = new Map(fields.map(field => [field[0], field[1]]));
+    return [
+        ['اسم المالك', byLabel.get('اسم المالك') || '—'],
+        ['الوحدة', byLabel.get('الشقة') || '—'],
+        ['البيان', byLabel.get('الغرض') || '—'],
+        ['طريقة الدفع', byLabel.get('طريقة الدفع') || '—'],
+        ['التاريخ', byLabel.get('تاريخ الاستلام') || '—'],
+        ['الصندوق', byLabel.get('الصندوق') || '—']
+    ];
+}
+
+function receiptImageFont(size, weight = 400) {
+    return `${weight} ${size}px Tahoma, "Segoe UI", Arial, sans-serif`;
+}
+
+let receiptImageMeasureContext = null;
+
+// One measuring canvas is enough for every receipt: the layout pass and the paint pass
+// share it. A runtime without a 2d context (a test sandbox) falls back to an estimate.
+function receiptImageTextContext() {
+    if (receiptImageMeasureContext !== null) return receiptImageMeasureContext;
+    try {
+        const canvas = document.createElement('canvas');
+        receiptImageMeasureContext = canvas && typeof canvas.getContext === 'function' ? canvas.getContext('2d') : false;
+    } catch {
+        receiptImageMeasureContext = false;
+    }
+    return receiptImageMeasureContext;
+}
+
+function receiptImageTextWidth(ctx, value, size, weight = 400) {
+    const text = String(value ?? '');
+    if (ctx) {
+        ctx.font = receiptImageFont(size, weight);
+        return ctx.measureText(text).width;
+    }
+    return text.length * size * 0.56;
+}
+
+// Largest size from the ladder whose text still fits. Keeps a long owner name or a long
+// purpose inside its space instead of running past the edge of the image.
+function receiptImageFitSize(ctx, value, maxWidth, sizes, weight = 700) {
+    for (const size of sizes) {
+        if (receiptImageTextWidth(ctx, value, size, weight) <= maxWidth) return size;
+    }
+    return sizes[sizes.length - 1];
+}
+
+// Wraps a free-text line (notes, footer) to the available width.
+function receiptImageLines(ctx, value, maxWidth, size, weight = 400) {
+    const text = String(value ?? '').replace(/\s+/g, ' ').trim();
+    if (!text) return [];
+    const words = text.split(' ');
+    const lines = [];
+    let current = '';
+    words.forEach(word => {
+        const next = current ? `${current} ${word}` : word;
+        if (!current || receiptImageTextWidth(ctx, next, size, weight) <= maxWidth) { current = next; return; }
+        lines.push(current);
+        current = word;
+    });
+    if (current) lines.push(current);
+    return lines;
+}
+
+/* The whole receipt is laid out once and painted once. With `draw` false the same pass
+   only walks the layout and returns its height, so the canvas is never sized by a
+   hand-written estimate that drifts from what is actually painted. */
+function paintReceiptImage(plan, ctx, draw) {
+    const width = plan.width;
+    // Only the paint pass needs the sheet height (for the background fill); asking for
+    // it during the layout walk would recurse into receiptImageHeight.
+    const height = draw ? (plan.height || receiptImageHeight(plan)) : 0;
+    const inner = RECEIPT_IMAGE_PADDING;
+    const left = inner;
+    const right = width - inner;
+    const center = width / 2;
+    const contentWidth = width - inner * 2;
+    const fill = (x, y, w, h, radius, color) => {
+        if (!draw) return;
+        ctx.fillStyle = color;
+        receiptRoundRect(ctx, x, y, w, h, radius);
+        ctx.fill();
+    };
+    const frame = (x, y, w, h, radius, color, dash) => {
+        if (!draw) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        if (dash) ctx.setLineDash(dash);
+        receiptRoundRect(ctx, x, y, w, h, radius);
+        ctx.stroke();
+        ctx.restore();
+    };
+    const rule = (x1, y1, x2, y2, color) => {
+        if (!draw) return;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+    };
+    const text = (value, x, y, { size = 26, weight = 400, color = RECEIPT_IMAGE_PALETTE.ink, align = 'right' } = {}) => {
+        if (!draw) return;
+        ctx.font = receiptImageFont(size, weight);
+        ctx.fillStyle = color;
+        ctx.textAlign = align;
+        ctx.fillText(String(value ?? ''), x, y);
+    };
+    // ✓ inside the emerald disc: the confirmation mark a payment receipt opens with.
+    const checkMark = (cx, cy, radius) => {
+        if (!draw) return;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = RECEIPT_IMAGE_PALETTE.headerSurface;
+        ctx.fill();
+        ctx.save();
+        ctx.strokeStyle = RECEIPT_IMAGE_PALETTE.accentInk;
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx - radius * 0.44, cy + radius * 0.04);
+        ctx.lineTo(cx - radius * 0.13, cy + radius * 0.36);
+        ctx.lineTo(cx + radius * 0.46, cy - radius * 0.34);
+        ctx.stroke();
+        ctx.restore();
+    };
+
+    if (draw) {
+        ctx.fillStyle = RECEIPT_IMAGE_PALETTE.surface;
+        ctx.fillRect(0, 0, width, height);
+    }
+    let y = inner;
+
+    // header: the union's own name, then what this sheet is
+    const buildingSize = receiptImageFitSize(ctx, plan.buildingName, contentWidth - 40, [36, 33, 30, 27], 700);
+    text(plan.buildingName, center, y + buildingSize, { size: buildingSize, weight: 700, color: RECEIPT_IMAGE_PALETTE.totalInk, align: 'center' });
+    y += buildingSize + 16;
+    text(plan.title ? `${plan.title} نقدية` : 'إيصال استلام نقدية', center, y + 24, { size: 26, color: RECEIPT_IMAGE_PALETTE.faint, align: 'center' });
+    y += 24 + 20;
+    rule(inner, y, right, y, RECEIPT_IMAGE_PALETTE.hairline);
+    y += 34;
+
+    // confirmation mark
+    const markRadius = 52;
+    checkMark(center, y + markRadius, markRadius);
+    y += markRadius * 2 + 26;
+    text('تم استلام المبلغ', center, y + 34, { size: 36, weight: 700, color: RECEIPT_IMAGE_PALETTE.totalInk, align: 'center' });
+    y += 34 + 30;
+
+    // the amount: the biggest thing on the sheet
+    const amountText = String(plan.total || '');
+    const amountSize = receiptImageFitSize(ctx, amountText, contentWidth - 60, [96, 84, 72, 60], 700);
+    const amountHeight = Math.round(amountSize * 1.5);
+    fill(inner, y, contentWidth, amountHeight, 28, RECEIPT_IMAGE_PALETTE.totalSurface);
+    text(amountText, center, y + Math.round(amountHeight / 2 + amountSize * 0.36), { size: amountSize, weight: 700, color: RECEIPT_IMAGE_PALETTE.totalInk, align: 'center' });
+    y += amountHeight + 12;
+    text(plan.totalLabel || 'إجمالي المبلغ المستلم', center, y + 26, { size: 24, color: RECEIPT_IMAGE_PALETTE.faint, align: 'center' });
+    y += 26 + 30;
+
+    // short labelled rows, one fact per line
+    const rows = plan.rows && plan.rows.length ? plan.rows : receiptImageRows(plan.fields || []);
+    rows.forEach(([label, value], index) => {
+        if (index > 0) rule(inner, y, right, y, RECEIPT_IMAGE_PALETTE.hairline);
+        text(label, right, y + 46, { size: 25, color: RECEIPT_IMAGE_PALETTE.muted });
+        const valueSize = receiptImageFitSize(ctx, value, contentWidth - 200, [30, 27, 24, 21], 700);
+        text(value, left, y + 46, { size: valueSize, weight: 700, align: 'left' });
+        y += RECEIPT_IMAGE_ROW_HEIGHT;
+    });
+
+    // more than one payment on the same receipt: list the lines under the rows
+    if (plan.items.length > 1) {
+        y += 26;
+        text('تفاصيل السداد', right, y + 6, { size: 26, weight: 700 });
+        y += 20;
+        const amountColumn = 220;
+        const monthColumn = 268;
+        const columns = [
+            { label: 'الغرض', width: contentWidth - amountColumn - monthColumn, source: 'purpose', color: RECEIPT_IMAGE_PALETTE.ink, weight: 700 },
+            { label: 'شهر / بند', width: monthColumn, source: 'month', color: RECEIPT_IMAGE_PALETTE.rule, weight: 400 },
+            { label: 'المبلغ', width: amountColumn, source: 'amount', color: RECEIPT_IMAGE_PALETTE.totalInk, weight: 700 }
+        ];
+        let columnRight = right;
+        const columnEdges = columns.map(column => {
+            const edge = { ...column, right: columnRight };
+            columnRight -= column.width;
+            return edge;
+        });
+        fill(inner, y, contentWidth, RECEIPT_IMAGE_TABLE_HEAD, 12, RECEIPT_IMAGE_PALETTE.headSurface);
+        columnEdges.forEach(edge => text(edge.label, edge.right - 16, y + 35, { size: 24, weight: 700, color: RECEIPT_IMAGE_PALETTE.muted }));
+        y += RECEIPT_IMAGE_TABLE_HEAD;
+        plan.items.forEach(item => {
+            columnEdges.forEach(edge => {
+                const size = receiptImageFitSize(ctx, item[edge.source], edge.width - 32, [29, 26, 23], edge.weight);
+                text(item[edge.source], edge.right - 16, y + 39, { size, weight: edge.weight, color: edge.color });
+            });
+            rule(inner, y + RECEIPT_IMAGE_TABLE_ROW, right, y + RECEIPT_IMAGE_TABLE_ROW, RECEIPT_IMAGE_PALETTE.hairline);
+            y += RECEIPT_IMAGE_TABLE_ROW;
+        });
+    }
+
+    // payment notes
+    if (plan.notes.length) {
+        const noteLines = plan.notes.map(note => receiptImageLines(ctx, note, contentWidth - 44, 26));
+        const notesHeight = 40 + noteLines.reduce((sum, lines) => sum + lines.length * 38, 0) + 16;
+        y += 24;
+        frame(inner, y, contentWidth, notesHeight, 16, RECEIPT_IMAGE_PALETTE.line, [8, 6]);
+        text('ملاحظات الدفع', right - 22, y + 38, { size: 22, weight: 700, color: RECEIPT_IMAGE_PALETTE.accent });
+        let noteY = y + 76;
+        noteLines.forEach(lines => lines.forEach(noteLine => {
+            text(noteLine, right - 22, noteY, { size: 26, color: RECEIPT_IMAGE_PALETTE.rule });
+            noteY += 38;
+        }));
+        y += notesHeight;
+    }
+
+    // prior-balance lines
+    (plan.priorLines || []).forEach(priorLine => {
+        y += 36;
+        text(priorLine, right, y, { size: 25, color: RECEIPT_IMAGE_PALETTE.muted });
+    });
+
+    // footer
+    y += 34;
+    rule(inner, y, right, y, RECEIPT_IMAGE_PALETTE.hairline);
+    text(plan.footer, center, y + 44, { size: 26, color: RECEIPT_IMAGE_PALETTE.muted, align: 'center' });
+    text(plan.sourceText, center, y + 84, { size: 21, color: RECEIPT_IMAGE_PALETTE.source, align: 'center' });
+    return y + 84 + inner;
+}
+
 function receiptImageHeight(plan) {
-    let height = RECEIPT_IMAGE_PADDING + 84 + 20;
-    height += Math.ceil(plan.fields.length / 2) * (RECEIPT_IMAGE_FIELD_HEIGHT + RECEIPT_IMAGE_FIELD_GAP);
-    height += 30 + RECEIPT_IMAGE_TABLE_HEAD + plan.items.length * RECEIPT_IMAGE_TABLE_ROW;
-    if (plan.notes.length) height += 16 + 26 + plan.notes.length * 22;
-    height += (plan.priorLines || []).length * 22;
-    height += 18 + 54;
-    height += 22 + 58 + RECEIPT_IMAGE_PADDING;
-    return Math.round(height);
+    const ctx = receiptImageTextContext() || null;
+    return Math.round(paintReceiptImage(plan, ctx, false));
 }
 
 function buildReceiptImagePlan(receipt, resident) {
     const priorRows = receiptPriorBalanceRows(receipt || { payments: [] }, resident);
+    const fields = receiptImageFields(receipt, resident);
+    const reference = toLatinDigits(withRawDigits(() => receiptDisplayRef(receipt)));
     const plan = {
         priorLines: priorRows.map(row => receiptPriorBalanceMonthLine(row)),
         totalLabel: priorRows.length ? 'المستلم نقداً' : 'إجمالي المبلغ المستلم',
@@ -651,7 +886,8 @@ function buildReceiptImagePlan(receipt, resident) {
         buildingName: String(state.buildingName || 'Manzil'),
         title: 'إيصال استلام',
         reference: toLatinDigits(withRawDigits(() => receiptDisplayRef(receipt))) || '—',
-        fields: receiptImageFields(receipt, resident),
+        fields,
+        rows: receiptImageRows(fields).concat(reference ? [['رقم الإيصال', reference]] : []),
         items: (receipt?.payments || []).map(payment => ({
             purpose: ownerPaymentPurposeLabel(payment),
             month: payment.month || '—',
@@ -690,121 +926,16 @@ function receiptRoundRect(ctx, x, y, width, height, radius) {
 }
 
 function drawReceiptImage(plan) {
+    const height = plan.height || receiptImageHeight(plan);
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(plan.width * plan.scale);
-    canvas.height = Math.round(plan.height * plan.scale);
+    canvas.height = Math.round(height * plan.scale);
     const ctx = canvas.getContext('2d');
     if (!ctx) return canvas;
     ctx.scale(plan.scale, plan.scale);
     try { ctx.direction = 'rtl'; } catch { /* engines without rtl canvas text fall back to bidi order */ }
     ctx.textBaseline = 'alphabetic';
-    const inner = RECEIPT_IMAGE_PADDING;
-    const right = plan.width - inner;
-    const font = (size, weight = 400) => `${weight} ${size}px Tahoma, Arial, sans-serif`;
-    const text = (value, x, y, { size = 12, weight = 400, color = /** @type {string} */ (RECEIPT_IMAGE_PALETTE.ink), align = 'right' } = {}) => {
-        ctx.font = font(size, weight);
-        ctx.fillStyle = color;
-        ctx.textAlign = /** @type {CanvasTextAlign} */ (align);
-        ctx.fillText(String(value ?? ''), x, y);
-    };
-
-    ctx.fillStyle = RECEIPT_IMAGE_PALETTE.surface;
-    ctx.fillRect(0, 0, plan.width, plan.height);
-
-    // header
-    ctx.fillStyle = RECEIPT_IMAGE_PALETTE.headerSurface;
-    receiptRoundRect(ctx, inner, inner, plan.width - inner * 2, 84, 14);
-    ctx.fill();
-    text(plan.buildingName, right - 20, inner + 36, { size: 20, weight: 700, color: RECEIPT_IMAGE_PALETTE.accentInk });
-    text(`رقم الإيصال: ${plan.reference}`, right - 20, inner + 60, { size: 12, color: RECEIPT_IMAGE_PALETTE.headerMutedInk });
-    text(plan.title, inner + 20, inner + 48, { size: 18, weight: 700, color: RECEIPT_IMAGE_PALETTE.accentInk, align: 'left' });
-
-    // body: identity grid
-    let y = inner + 84 + 20;
-    const gridLeft = inner + 16;
-    const gridRight = right - 16;
-    const columnWidth = (gridRight - gridLeft - 12) / 2;
-    plan.fields.forEach((field, index) => {
-        const row = Math.floor(index / 2);
-        const boxX = index % 2 === 0 ? gridRight - columnWidth : gridLeft;
-        const boxY = y + row * (RECEIPT_IMAGE_FIELD_HEIGHT + RECEIPT_IMAGE_FIELD_GAP);
-        ctx.strokeStyle = RECEIPT_IMAGE_PALETTE.hairline;
-        ctx.lineWidth = 1;
-        receiptRoundRect(ctx, boxX, boxY, columnWidth, RECEIPT_IMAGE_FIELD_HEIGHT, 10);
-        ctx.stroke();
-        text(field[0], boxX + columnWidth - 12, boxY + 18, { size: 10, color: RECEIPT_IMAGE_PALETTE.faint });
-        text(field[1], boxX + columnWidth - 12, boxY + 36, { size: 12, weight: 700 });
-    });
-    y += Math.ceil(plan.fields.length / 2) * (RECEIPT_IMAGE_FIELD_HEIGHT + RECEIPT_IMAGE_FIELD_GAP) + 30;
-
-    // body: payment details table
-    text('تفاصيل السداد', right - 2, y, { size: 13, weight: 700 });
-    y += 10;
-    const columns = [
-        { label: 'الغرض', width: 250, source: 'purpose', color: RECEIPT_IMAGE_PALETTE.ink, weight: 400 },
-        { label: 'شهر / بند', width: 120, source: 'month', color: RECEIPT_IMAGE_PALETTE.rule, weight: 400 },
-        { label: 'الصندوق', width: 160, source: 'cashbox', color: RECEIPT_IMAGE_PALETTE.rule, weight: 400 },
-        { label: 'المبلغ', width: 142, source: 'amount', color: RECEIPT_IMAGE_PALETTE.totalInk, weight: 700 }
-    ];
-    let columnRight = right;
-    const columnEdges = columns.map(column => {
-        const edge = { ...column, right: columnRight };
-        columnRight -= column.width;
-        return edge;
-    });
-    ctx.fillStyle = RECEIPT_IMAGE_PALETTE.headSurface;
-    ctx.fillRect(inner, y, plan.width - inner * 2, RECEIPT_IMAGE_TABLE_HEAD);
-    columnEdges.forEach(edge => text(edge.label, edge.right - 10, y + 22, { size: 11, color: RECEIPT_IMAGE_PALETTE.muted }));
-    y += RECEIPT_IMAGE_TABLE_HEAD;
-    plan.items.forEach(item => {
-        columnEdges.forEach(edge => text(item[edge.source], edge.right - 10, y + 25, { size: 12, weight: edge.weight, color: edge.color }));
-        ctx.strokeStyle = RECEIPT_IMAGE_PALETTE.hairline;
-        ctx.beginPath();
-        ctx.moveTo(inner, y + RECEIPT_IMAGE_TABLE_ROW);
-        ctx.lineTo(plan.width - inner, y + RECEIPT_IMAGE_TABLE_ROW);
-        ctx.stroke();
-        y += RECEIPT_IMAGE_TABLE_ROW;
-    });
-
-    // body: notes
-    if (plan.notes.length) {
-        y += 16;
-        const notesHeight = 26 + plan.notes.length * 22;
-        ctx.setLineDash([6, 5]);
-        ctx.strokeStyle = RECEIPT_IMAGE_PALETTE.line;
-        receiptRoundRect(ctx, inner, y, plan.width - inner * 2, notesHeight, 10);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        text('ملاحظات الدفع', right - 12, y + 18, { size: 10, weight: 700, color: RECEIPT_IMAGE_PALETTE.accent });
-        plan.notes.forEach((note, index) => text(note, right - 12, y + 38 + index * 22, { size: 11, color: RECEIPT_IMAGE_PALETTE.rule }));
-        y += notesHeight;
-    }
-
-    (plan.priorLines || []).forEach(line => {
-        y += 22;
-        text(line, right - 2, y, { size: 11, color: RECEIPT_IMAGE_PALETTE.muted });
-    });
-
-    // body: total band
-    y += 18;
-    ctx.fillStyle = RECEIPT_IMAGE_PALETTE.totalSurface;
-    receiptRoundRect(ctx, inner, y, plan.width - inner * 2, 54, 12);
-    ctx.fill();
-    text(plan.totalLabel || 'إجمالي المبلغ المستلم', right - 18, y + 33, { size: 14, weight: 700, color: RECEIPT_IMAGE_PALETTE.totalInk });
-    text(plan.total, inner + 18, y + 33, { size: 16, weight: 700, color: RECEIPT_IMAGE_PALETTE.totalInk, align: 'left' });
-    y += 54;
-
-    // footer
-    y += 22;
-    ctx.strokeStyle = RECEIPT_IMAGE_PALETTE.hairline;
-    ctx.beginPath();
-    ctx.moveTo(inner, y - 10);
-    ctx.lineTo(plan.width - inner, y - 10);
-    ctx.stroke();
-    const center = plan.width / 2;
-    text(plan.footer, center, y + 10, { size: 11, color: RECEIPT_IMAGE_PALETTE.muted, align: 'center' });
-    text(plan.sourceText, center, y + 30, { size: 10, color: RECEIPT_IMAGE_PALETTE.source, align: 'center' });
-
+    paintReceiptImage(plan, ctx, true);
     return canvas;
 }
 
