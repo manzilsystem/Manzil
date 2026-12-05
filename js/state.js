@@ -773,6 +773,12 @@ function sortMonthLabels(labels) {
     });
 }
 
+// Filters read newest first: a month list is scanned from the month you are in
+// backwards, never alphabetically.
+function sortMonthLabelsDesc(labels) {
+    return sortMonthLabels(labels).reverse();
+}
+
 const INCOME_PAYMENT_METHOD_LABELS = Object.freeze({
     cash: 'نقدًا',
     wallet: 'محفظة إلكترونية',

@@ -610,7 +610,7 @@ function renderNotices() {
 
 function populateIncomeListFilters() {
     const definitions = [
-        { id: 'filterIncomeMonth', label: 'كل الشهور', values: [...new Set((state.income || []).map(item => item.month).filter(Boolean))], format: displayMonth },
+        { id: 'filterIncomeMonth', label: 'كل الشهور', values: sortMonthLabelsDesc([...new Set((state.income || []).map(item => item.month).filter(Boolean))]), format: displayMonth, sorted: true },
         { id: 'filterIncomePurpose', label: 'كل الأغراض', values: [...new Set((state.income || []).map(item => item.purposeCode || 'subscription'))], format: renderPurposeLabel },
         { id: 'filterIncomeCashbox', label: 'كل الصناديق', values: [...new Set((state.income || []).map(item => item.cashAccountCode || 'main'))], format: renderCashAccountLabel },
         { id: 'filterIncomePaymentMethod', label: 'كل طرق الدفع', values: [...new Set((state.income || []).map(item => item.paymentMethod || '__unspecified__'))], format: value => value === '__unspecified__' ? 'غير محدد' : getIncomePaymentMethodLabel(value) }
@@ -619,8 +619,8 @@ function populateIncomeListFilters() {
         const select = /** @type {HTMLSelectElement} */ (document.getElementById(definition.id));
         if (!select) return;
         const selected = select.value;
-        const options = definition.values
-            .sort((a, b) => String(definition.format(a)).localeCompare(String(definition.format(b)), 'ar-EG'))
+        const options = (definition.sorted ? definition.values : definition.values
+            .sort((a, b) => String(definition.format(a)).localeCompare(String(definition.format(b)), 'ar-EG')))
             .map(value => `<option value="${esc(value)}">${esc(definition.format(value))}</option>`)
             .join('');
         select.innerHTML = `<option value="">${definition.label}</option>` + options;
@@ -839,7 +839,7 @@ function renderExpenseTable(options) {
     const fc = /** @type {HTMLSelectElement} */ (document.getElementById('filterExpenseCategory'))?.value||'';
     const fm = /** @type {HTMLSelectElement} */ (document.getElementById('filterExpenseMonth'))?.value||'';
     const filterSel = /** @type {HTMLSelectElement} */ (document.getElementById('filterExpenseMonth'));
-    if (filterSel) { const v = filterSel.value; filterSel.innerHTML = '<option value="">كل الشهور</option>' + getActiveBuildingMonths().map(m => `<option value="${esc(m)}">${esc(displayMonth(m))}</option>`).join(''); filterSel.value = v; }
+    if (filterSel) { const v = filterSel.value; filterSel.innerHTML = '<option value="">كل الشهور</option>' + sortMonthLabelsDesc(getActiveBuildingMonths()).map(m => `<option value="${esc(m)}">${esc(displayMonth(m))}</option>`).join(''); filterSel.value = v; }
     let items = [...state.expenses].sort((a,b) => new Date(b.date).getTime()-new Date(a.date).getTime());
     if (fc) items = items.filter(e => e.category === fc);
     if (fm) items = items.filter(e => e.month === fm);

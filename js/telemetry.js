@@ -1,5 +1,5 @@
 (() => {
-    const RELEASE = 'manzil-541493c432';
+    const RELEASE = 'manzil-873cae8e42';
     // Modules that are loaded on demand read the release from here so their URL
     // matches the pre-cached entry instead of missing the cache and re-downloading.
     window.MANZIL_RELEASE = RELEASE;
