@@ -16,6 +16,9 @@ test('dashboard collection rate uses the effective subscription rate for the cur
     const document = {
         getElementById(id) {
             if (!elements.has(id)) elements.set(id, {
+                // the dashboard writes figures as markup (number + unit spans); textContent is what a reader sees
+                set innerHTML(html) { this._html = html; this.textContent = html.replace(/<[^>]*>/g, ''); },
+                get innerHTML() { return this._html || ''; },
                 textContent: '',
                 className: '',
                 style: {},

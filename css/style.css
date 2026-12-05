@@ -298,6 +298,9 @@
     --radius-lg: 1rem;
     --radius-pill: 999px;
     --radius-circle: 50%;
+    /* الرئيسية: نصف قطر واحد للكارت (20px) وواحد للبلاط الداخلي (14px). */
+    --radius-card: 1.25rem;
+    --radius-tile: .875rem;
     /* Canonical fine radius scale — the shared steps for the small corner radii
        used by chips, controls, inputs and inner surfaces. The token suffix is the
        value in hundredths of a rem (--radius-55 = .55rem). Values match the
@@ -6600,12 +6603,6 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .abdo-home--chip .abdo-home-figure { width: 1.9rem; height: 2.3rem; }
 .abdo-home--chip .abdo-home-figure::after { display: none; }
 .abdo-home--chip .abdo-home-title { font-size: var(--font-80); }
-/* Wide screens: the card hugs its own text and button instead of stretching them to
-   opposite ends of a full-width row with an empty gulf in the middle. */
-@media screen and (min-width: 640px) {
-    .abdo-home { width: auto; justify-self: start; max-width: 100%; }
-    .abdo-home-text { flex: 0 1 auto; }
-}
 @media (max-width: 380px) { .abdo-home-cta span { display: none; } .abdo-home-cta { padding: var(--space-40); } }
 @media (prefers-reduced-motion: reduce) { .abdo-home { transition: none; } }
 @media print { .abdo-home { display: none !important; } }
@@ -7217,3 +7214,53 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     nav[aria-label="التنقل الرئيسي"] .tab-btn span { font-size: 11px; }
 }
 
+
+/* ===== الرئيسية: تصحيحات التصميم (ثمانية بنود) ===== */
+/* 5) النص المساعد خطوة أفتح داخل الرئيسية فقط، عبر نفس التوكن (--text-muted). */
+#tab-dashboard { --text-muted: var(--c-text-2); }
+
+/* 6) نصف قطر واحد للكروت وواحد للبلاط الداخلي. */
+#tab-dashboard .app-card, #tab-dashboard .abdo-home, #tab-dashboard .dashboard-quick { border-radius: var(--radius-card); }
+#tab-dashboard .app-input, #tab-dashboard .quick-action, #tab-dashboard .dashboard-kpi-icon { border-radius: var(--radius-tile); }
+
+/* 1) كارت عم عبده جزء من شبكة الأرقام: عمود واحد على الديسكتوب، سطر واحد على الموبايل. */
+.dashboard-kpis > .abdo-home { grid-column: 1 / -1; width: 100%; }
+.abdo-sub-more { display: none; }
+.abdo-home-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media screen and (min-width: 640px) { .abdo-sub-more { display: inline; } }
+@media screen and (min-width: 1024px) {
+    .dashboard-kpis > .abdo-home { grid-column: auto; flex-direction: column; justify-content: center; text-align: center; gap: var(--space-45); padding: var(--space-85); }
+    .dashboard-kpis > .abdo-home .abdo-home-text { flex: 0 1 auto; align-items: center; }
+    .dashboard-kpis > .abdo-home .abdo-home-sub { white-space: normal; }
+}
+
+/* 2) كروت الأرقام: الأيقونة أعلى اليمين في الثلاثة، والرصيد بلون التمييز المحايد (الأخضر للتحصيل فقط). */
+.dashboard-balance .dashboard-balance-icon { color: var(--c-primary-ink); background: var(--c-primary-soft); border-color: color-mix(in srgb, var(--c-primary-ink) 30%, transparent); }
+.dashboard-balance-figure { color: var(--c-primary-ink); }
+.dashboard-kpis .dashboard-balance { padding: var(--space-85); }
+
+/* 3) شكل رقم واحد: خط واحد، أرقام بعرض ثابت، والوحدة 60% على نفس خط الأساس. */
+.dashboard-fig { font-family: inherit; font-variant-numeric: tabular-nums lining-nums; line-height: var(--leading-135); }
+.dashboard-fig .fig-unit { font-size: .6em; font-weight: inherit; vertical-align: baseline; }
+
+/* 4) علامة «؟» جنب عنوان الملخص، وشرحها يطلع فوق الكارت. */
+.month-help summary { list-style: none; display: inline-grid; place-items: center; min-width: 1.5rem; min-height: 1.5rem; }
+.month-help summary::-webkit-details-marker { display: none; }
+.month-help-pop { position: absolute; inset-inline-start: 0; top: calc(100% + .4rem); z-index: var(--z-lifted); width: min(18rem, 80vw); padding: var(--space-75); border: 1px solid var(--border-color); border-radius: var(--radius-tile); background: var(--bg-card); color: var(--text-main); font-size: var(--font-72); line-height: var(--leading-160); text-align: start; box-shadow: 0 12px 28px rgba(2, 6, 23, .3); }
+@media screen and (min-width: 640px) { .dashboard-month-grid.dashboard-month-grid { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); } }
+
+/* 7) أزرار الهيدر الدائرية لا تقل عن 44px، وأسماء إجراءات الوصول السريع بهامش 4px. */
+header .container > div:last-child button { min-width: 44px; min-height: 44px; }
+.quick-action span { padding-inline: 4px; }
+
+/* 8) كبسولة التبويب النشط في القائمة الجانبية بنفس هامش 8px للباقي. */
+@media screen and (min-width: 1024px) {
+    body nav[aria-label="التنقل الرئيسي"] { padding-inline: var(--space-50); }
+    body nav[aria-label="التنقل الرئيسي"] .tab-btn { padding-inline: calc(var(--space-85) + var(--space-85) - var(--space-50)); }
+}
+.dashboard-kpis > .app-card:not(.abdo-home) { justify-content: flex-start; }
+@media screen and (max-width: 479.98px) {
+    .dashboard-kpis > .abdo-home { gap: var(--space-60); padding-inline: var(--space-75); }
+    .dashboard-kpis > .abdo-home .abdo-home-cta span { display: none; }
+    .dashboard-kpis > .abdo-home .abdo-home-cta { padding: var(--space-45); }
+}

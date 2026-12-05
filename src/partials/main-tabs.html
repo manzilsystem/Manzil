@@ -8,14 +8,6 @@
 
         <!-- DASHBOARD -->
         <section id="tab-dashboard" class="space-y-4">
-            <button type="button" id="assistantHomeCard" class="abdo-home" data-on="click" data-action="openAssistantModal" aria-label="اسأل عم عبده البواب">
-                <span class="abdo-home-figure" aria-hidden="true"><img src="icons/assistant-abbah-full.webp" alt="" width="102" height="118" decoding="async"></span>
-                <span class="abdo-home-text">
-                    <span class="abdo-home-title">عم عبده البواب</span>
-                    <span class="abdo-home-sub">اسألني عن التحصيلات والمتأخرات وملخص اليوم</span>
-                </span>
-                <span class="abdo-home-cta"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span>اسأل</span></span>
-            </button>
             <section id="dashboardStarterCard" class="hidden app-card rounded-3xl border p-4 space-y-3" aria-labelledby="dashboardStarterTitle">
                 <h3 id="dashboardStarterTitle" class="text-sm font-black">ابدأ في ٣ خطوات</h3>
                 <ol class="space-y-2 text-xs">
@@ -25,32 +17,40 @@
                 </ol>
                 <p class="text-xs text-slate-500">لو احترت في حاجة، اسأل عم عبده من بطاقته أعلى الصفحة.</p>
             </section>
-            <div class="dashboard-kpis grid grid-cols-2 lg:grid-cols-3 gap-3">
+            <div class="dashboard-kpis grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <button type="button" id="assistantHomeCard" class="abdo-home" data-on="click" data-action="openAssistantModal" aria-label="اسأل عم عبده البواب">
+                    <span class="abdo-home-figure" aria-hidden="true"><img src="icons/assistant-abbah-full.webp" alt="" width="102" height="118" decoding="async"></span>
+                    <span class="abdo-home-text">
+                        <span class="abdo-home-title">عم عبده البواب</span>
+                        <span class="abdo-home-sub">اسألني عن التحصيلات والمتأخرات<span class="abdo-sub-more"> وملخص اليوم</span></span>
+                    </span>
+                    <span class="abdo-home-cta"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span>اسأل</span></span>
+                </button>
                 <div class="app-card p-4 rounded-3xl border flex flex-col justify-between">
-                    <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="dashboard-kpi-icon w-8 h-8 bg-emerald-500/10 text-emerald-400 rounded-xl flex items-center justify-center text-xs border border-emerald-500/20"><i class="fa-solid fa-arrow-trend-up"></i></div>
                         <span class="text-xs text-slate-400 font-bold">التحصيلات</span>
-                        <div class="w-8 h-8 bg-emerald-500/10 text-emerald-400 rounded-xl flex items-center justify-center text-xs border border-emerald-500/20"><i class="fa-solid fa-arrow-trend-up"></i></div>
                     </div>
-                    <h3 class="text-xl sm:text-2xl font-black text-emerald-400" id="totalIncomeDisplay">0 ج.م</h3>
+                    <h3 class="dashboard-fig text-xl sm:text-2xl font-black text-emerald-400" id="totalIncomeDisplay">0 ج.م</h3>
                     <p id="incomePeriodLabel" class="block text-xs text-slate-500 mt-1">إجمالي التحصيلات المسجلة منذ بدء التسجيل</p>
                     <p id="incomeBreakdownLabel" class="hidden text-xs text-slate-500 mt-1 leading-5 break-words [text-wrap:balance]"></p>
                 </div>
                 <div class="app-card p-4 rounded-3xl border flex flex-col justify-between">
-                    <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="dashboard-kpi-icon w-8 h-8 bg-rose-500/10 text-rose-400 rounded-xl flex items-center justify-center text-xs border border-rose-500/20"><i class="fa-solid fa-arrow-trend-down"></i></div>
                         <span class="text-xs text-slate-400 font-bold">المصروفات</span>
-                        <div class="w-8 h-8 bg-rose-500/10 text-rose-400 rounded-xl flex items-center justify-center text-xs border border-rose-500/20"><i class="fa-solid fa-arrow-trend-down"></i></div>
                     </div>
-                    <h3 class="text-xl sm:text-2xl font-black text-rose-400" id="totalExpenseDisplay">0 ج.م</h3>
+                    <h3 class="dashboard-fig text-xl sm:text-2xl font-black text-rose-400" id="totalExpenseDisplay">0 ج.م</h3>
                     <p id="expensePeriodLabel" class="block text-xs text-slate-500 mt-1">إجمالي المصروفات المسجلة منذ بدء التسجيل</p>
                 </div>
-                <div class="app-card dashboard-balance col-span-2 lg:col-span-1 p-5 rounded-3xl border flex items-center justify-between gap-3">
-                    <div>
-                        <p class="text-xs text-slate-400 font-medium">الرصيد الحالي بالخزنة</p>
-                        <h3 class="text-2xl sm:text-3xl font-black mt-0.5" id="netBalanceDisplay">0 ج.م</h3>
-                        <p id="otherFundsLabel" class="hidden text-xs text-slate-400 mt-1 font-bold"></p>
-                        <p class="hidden sm:block text-xs text-slate-500 mt-1">الخزنة الرئيسية: الرصيد الافتتاحي + التحصيلات − المصروفات المسجلة منذ بدء التسجيل</p>
+                <div class="app-card dashboard-balance col-span-2 lg:col-span-1 p-4 rounded-3xl border flex flex-col justify-between">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="dashboard-kpi-icon dashboard-balance-icon w-8 h-8 rounded-xl flex items-center justify-center text-xs border"><i class="fa-solid fa-wallet" aria-hidden="true"></i></div>
+                        <span class="text-xs text-slate-400 font-bold">الرصيد الحالي بالخزنة</span>
                     </div>
-                    <i class="fa-solid fa-wallet dashboard-balance-icon" aria-hidden="true"></i>
+                    <h3 class="dashboard-fig text-xl sm:text-2xl font-black dashboard-balance-figure" id="netBalanceDisplay">0 ج.م</h3>
+                    <p id="otherFundsLabel" class="hidden text-xs text-slate-400 mt-1 font-bold"></p>
+                    <p class="hidden sm:block text-xs text-slate-500 mt-1">الخزنة الرئيسية: الرصيد الافتتاحي + التحصيلات − المصروفات المسجلة منذ بدء التسجيل</p>
                 </div>
             </div>
 
@@ -84,19 +84,22 @@
 
             <section class="app-card p-4 sm:p-5 rounded-3xl border space-y-3" aria-labelledby="monthSummaryTitle">
                 <div class="flex items-center justify-between gap-2">
-                    <h2 id="monthSummaryTitle" class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-calendar-check text-emerald-400"></i> ملخص الشهر الحالي</h2>
+                    <div class="relative flex items-center gap-2 min-w-0">
+                        <h2 id="monthSummaryTitle" class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-calendar-check text-emerald-400"></i> ملخص الشهر الحالي</h2>
+                        <details class="month-help"><summary class="cursor-pointer font-bold text-indigo-400" aria-label="تفاصيل حساب نسبة التحصيل">؟</summary><span class="month-help-pop">المسدد = نقدي + رصيد سابق، وكل شقة بحد أقصى مستحقها؛ دفعة زائدة من شقة لا تغطي نقص شقة أخرى.</span></details>
+                    </div>
                     <span id="currentMonthSummaryLabel" class="text-xs text-slate-500"></span>
                 </div>
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-center">
-                    <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">نسبة التحصيل</p><p id="collectionRateDisplay" class="text-base font-black month-stat-value" data-tone="neutral">0%</p>
+                <div class="dashboard-month-grid grid grid-cols-2 sm:grid-cols-3 gap-2 text-center">
+                    <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">نسبة التحصيل</p><p id="collectionRateDisplay" class="dashboard-fig text-base font-black month-stat-value" data-tone="neutral">0%</p>
                         <div class="dashboard-progress-track hidden h-1.5 rounded-full overflow-hidden mt-1.5 mx-1" role="progressbar" aria-label="نسبة تحصيل الشهر الحالي" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                             <div id="collectionRateBar" class="dashboard-progress-fill h-full rounded-full transition-all" data-tone="danger" style="width:0%"></div>
                         </div>
                     </div>
-                    <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">المسدد</p><p id="currentMonthPaidDisplay" class="text-xs font-black">0 ج.م</p></div>
-                    <div class="app-input border rounded-2xl p-2 col-span-2 sm:col-span-1"><p class="text-xs text-slate-500">دفع جزئي</p><p id="partialPaymentsDisplay" class="text-xs font-black month-stat-value" data-tone="neutral">0</p></div>
+                    <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">المسدد</p><p id="currentMonthPaidDisplay" class="dashboard-fig text-base font-black">0 ج.م</p></div>
+                    <div id="partialPaymentsTile" class="hidden app-input border rounded-2xl p-2 col-span-2 sm:col-span-1"><p class="text-xs text-slate-500">دفع جزئي</p><p id="partialPaymentsDisplay" class="dashboard-fig text-base font-black month-stat-value" data-tone="neutral">0</p></div>
                 </div>
-                <p class="text-xs text-slate-500 leading-relaxed">نسبة التحصيل = المسدد ÷ صافي المستحق. <details class="inline-block align-middle"><summary class="inline cursor-pointer font-bold text-indigo-400" aria-label="تفاصيل حساب نسبة التحصيل">؟</summary><span class="block mt-1">المسدد = نقدي + رصيد سابق، وكل شقة بحد أقصى مستحقها؛ دفعة زائدة من شقة لا تغطي نقص شقة أخرى.</span></details></p>
+                <p class="text-xs text-slate-500 leading-relaxed">نسبة التحصيل = المسدد ÷ صافي المستحق.</p>
             </section>
 
             <details class="app-card rounded-3xl border overflow-hidden dashboard-arrears">

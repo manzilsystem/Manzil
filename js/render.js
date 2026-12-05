@@ -433,8 +433,8 @@ function renderDashboard() {
     const setFigure = (el, value, suffix = ' ج.م') => {
         if (!el) return;
         const text = fmtNum(value);
-        el.textContent = text + suffix;
-        if (text === '٠') el.innerHTML = `<span class="fig-zero">٠</span>${suffix}`;
+        // رقم واحد بنفس الشكل في كل كروت الرئيسية: الرقم بخط كبير والوحدة (ج.م أو %) أصغر على نفس الخط.
+        el.innerHTML = `<span class="fig-num">${text === '٠' ? '<span class="fig-zero">٠</span>' : text}</span><span class="fig-unit">${suffix}</span>`;
     };
     setFigure(document.getElementById('totalIncomeDisplay'), lifetimeIncome);
     setFigure(document.getElementById('totalExpenseDisplay'), lifetimeExpense);
@@ -458,7 +458,7 @@ function renderDashboard() {
     const mainBalance = balances && Number.isFinite(Number(balances.main)) ? Number(balances.main) : net;
     const netEl = document.getElementById('netBalanceDisplay');
     setFigure(netEl, mainBalance);
-    netEl.className = `text-2xl sm:text-3xl font-black mt-0.5 ${mainBalance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+    netEl.className = `dashboard-fig text-xl sm:text-2xl font-black ${mainBalance >= 0 ? 'dashboard-balance-figure' : 'text-rose-400'}`;
     const otherFundsEl = document.getElementById('otherFundsLabel');
     if (otherFundsEl) {
         const devBalance = balances && Number.isFinite(Number(balances.development)) ? Number(balances.development) : 0;
@@ -488,9 +488,11 @@ function renderDashboard() {
     const monthLabel = document.getElementById('currentMonthSummaryLabel');
     const rateBar = document.getElementById('collectionRateBar');
     const progress = rateBar?.parentElement;
-    if (rateEl) { rateEl.textContent = `${fmtNum(collectionRate)}%`; rateEl.setAttribute('data-tone', collectionRate >= 80 ? 'success' : collectionRate >= 50 ? 'warning' : 'danger'); }
+    if (rateEl) { setFigure(rateEl, collectionRate, '%'); rateEl.setAttribute('data-tone', collectionRate >= 80 ? 'success' : collectionRate >= 50 ? 'warning' : 'danger'); }
     setFigure(paidEl, currentMonthPaid);
     if (partialEl) { partialEl.textContent = fmtNum(partialPayments); partialEl.setAttribute('data-tone', partialPayments > 0 ? 'warning' : 'neutral'); }
+    // خلية «دفع جزئي» بتظهر بس لما يكون فيه دفع جزئي فعلي؛ الصفر مش معلومة.
+    document.getElementById('partialPaymentsTile')?.classList[partialPayments > 0 ? 'remove' : 'add']('hidden');
     if (monthLabel) monthLabel.textContent = displayMonth(currentMonth);
     if (rateBar) rateBar.style.width = `${collectionRate}%`;
     if (rateBar) rateBar.setAttribute('data-tone', collectionRate >= 80 ? 'success' : collectionRate >= 50 ? 'warning' : 'danger');

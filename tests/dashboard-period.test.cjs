@@ -17,7 +17,10 @@ function makeDashboard(period, extraIncome = [], balances = { main: 400, develop
     const elements = new Map();
     const getElement = id => {
         if (!elements.has(id)) elements.set(id, {
-            id, value: '', textContent: '', className: '', innerHTML: '', attributes: {}, style: {},
+            id, value: '', textContent: '', className: '', attributes: {}, style: {},
+            // figures are written as markup (number + unit spans); textContent is what a reader sees
+            set innerHTML(html) { this._html = html; this.textContent = html.replace(/<[^>]*>/g, ''); },
+            get innerHTML() { return this._html || ''; },
             setAttribute(name, value) { this.attributes[name] = value; },
             classList: { hidden: false, add(c) { if (c === 'hidden') this.hidden = true; }, remove(c) { if (c === 'hidden') this.hidden = false; } },
         });
