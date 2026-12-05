@@ -8,6 +8,8 @@ const corsHeaders = {
 }
 
 const groqApiBase = (Deno.env.get('GROQ_API_BASE') || 'https://api.groq.com/openai/v1').replace(/\/+$/, '')
+const geminiApiBase = (Deno.env.get('GEMINI_API_BASE') || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '')
+const geminiModel = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash'
 const chatModel = Deno.env.get('GROQ_MODEL') || 'qwen/qwen3.8-27b'
 const transcribeModel = Deno.env.get('GROQ_TRANSCRIBE_MODEL') || 'whisper-large-v3-turbo'
 const maxSpeechChars = 180
@@ -27,7 +29,7 @@ const REWRITABLE_IDS = new Set([
   'arrears_aged', 'arrears_months', 'complaint', 'contact',
   'thanks', 'who_are_you', 'today_income', 'upcoming_dues',
   'window_expenses', 'payments_above', 'resident_receipts', 'settings',
-  'owner_scope',
+  'owner_scope', 'why',
 ])
 
 // Every answer is rewritten on its own, so the model cannot remember how the last one opened.
@@ -42,6 +44,7 @@ const SHAPES: Record<string, string> = {
   list: 'السؤال عن قائمة (مصروفات، حركات، إشعارات، إعفاءات): اذكر أهم بندين أو تلاتة بالاسم والرقم، ومتقراش القائمة كلها.',
   guide: 'السؤال عن طريقة الاستخدام: جاوب في جملة عملية واحدة، وبعدها مثال قصير لسؤال يقدر يكتبه.',
   compound: 'السؤال فيه أكتر من حاجة أو مقارنة: جاوب على كل جزء في جملة قصيرة، والأرقام جنب بعضها، وخلّي المقارنة واضحة (زيادة ولا نقصان).',
+  why: 'السؤال «ليه؟» عايز السبب مش الأرقام تاني: اشرح من البيانات (شهور لسه ما اتحسبتش، آخر دفعة، متبقي الشهر الحالي) في جملتين، ولو البيانات أرقام بس من غير سبب مسجل قول كده بصراحة.',
 }
 
 const SINGLE_IDS = new Set([
@@ -56,6 +59,7 @@ const GUIDE_IDS = new Set(['app_guide', 'help', 'knowledge', 'backup', 'contact'
 const COMPOUND_IDS = new Set(['compound', 'comparison', 'payment_breakdown', 'manager_tasks', 'morning_brief'])
 
 function shapeFor(answerId: string): string {
+  if (answerId === 'why') return SHAPES.why
   if (SINGLE_IDS.has(answerId)) return SHAPES.single
   if (LIST_IDS.has(answerId)) return SHAPES.list
   if (GUIDE_IDS.has(answerId)) return SHAPES.guide
@@ -87,6 +91,8 @@ const SYSTEM_PROMPT = [
   '- جمل قصيرة زي الكلام: «يعني»، «خلاص»، «على فكرة». مفيش فصحى، مفيش عناوين، مفيش نقاط مرقمة، مفيش جُمل إدارية.',
   '- ممنوع تقرا أسماء الحقول سطر ورا سطر. متقولش «إجمالي المتأخرات: كذا، عدد الشقق: كذا». اختار أهم رقم أو رقمين وقولهم في كلام طبيعي.',
   '- الرد كله ٣ سطور قصيرة على الأكثر، أو ٤ لو فيه اسم شقة وتاريخ لازم يبانوا.',
+  '- اكتب عربي سليم. ممنوع تراكيب مكسورة زي «٣٥ شهر قدامه» أو «عليه ٣٥ شهر متأخرين»؛ قول «متأخر ٣٥ شهر» أو «عليه اشتراك ٣٥ شهر». راجع الجملة قبل ما تكتبها.',
+  '- متختمش الرد بنفس ختام الرد اللي قبله؛ غيّر الختام أو اسكت من غير ختام.',
   '- لو البيانات فيها «مفيش» أو صفر، قولها في جملة واحدة واضحة من غير لخبطة.',
   '- متستخدمش نفس الترتيب ولا نفس أول جملة في كل رد؛ الكلام يتغير زي ما البوّاب بيتكلم كل مرة بطريقة.',
   '- لو فيه مكان لتعليق قصير طبيعي (زي: «الله ينور»، «تمام، الحساب باين»، «خلاص، الدنيا ماشية»)، حطه في نص جملة، مش سطر لوحده. مفيش هزار زيادة، ومفيش تنكيت على حد، وممنوع نفس التعليق يتكرر مرتين ورا بعض.',
@@ -94,7 +100,7 @@ const SYSTEM_PROMPT = [
   '',
   'الأمانة:',
   '- البيانات اللي في رسالة المستخدم هي المصدر الوحيد للمعلومات.',
-  '- انسخ كل الأرقام والتواريخ وأسماء الشقق والسكان زي ما هي بالحرف، ولا تحسبها ولا تجمعها ولا تقرّبها.',
+  '- انسخ كل الأرقام والتواريخ وأسماء الشقق والسكان زي ما هي بالحرف، ولا تحسبها ولا تجمعها ولا تقرّبها. أي رقم مش في البيانات بيترفض الرد كله.',
   '- لو البيانات فيها «المتبقي الشهر ده» و«إجمالي المتأخرات»، دول حاجتين مختلفين: «المتبقي» هو اللي لسه على الشقة الشهر الحالي، و«المتأخرات» هي القديم اللي عدّى. متسمّيش المتبقي متأخرات.',
   '- لو سؤال المستخدم عن حاجة مش في البيانات، قول في جملة واحدة إن الحاجة دي مش عندك، وقترح أقرب حاجة موجودة تقدر تجاوبها. مفيش تهكم، ومفيش «روح اسأل حد تاني».',
   '- ممنوع تضيف رقم أو اسم أو تقرير أو إجراء أو وعد مش موجود في البيانات.',
@@ -212,6 +218,104 @@ export function stripPhones(text: string): string {
   })
 }
 
+// ختام الرد بيتكرر بسهولة («الحساب باين»، «الدنيا ماشية»). القاعدة في البرومبت مش ضمان، فالختام
+// اللي بيتكرر بيتشال هنا بالكود: آخر جملة في الرد الجديد لو هي نفس آخر جملة في الرد اللي قبله.
+const CLOSING_SPLIT = /(?<=[.!؟])\s+|\n+/
+
+export function closingPhrase(text: string): string {
+  const parts = String(text || '').split(CLOSING_SPLIT).map(part => part.trim()).filter(Boolean)
+  return parts.length ? parts[parts.length - 1] : ''
+}
+
+function closingWords(text: string): string[] {
+  return String(text || '')
+    .replace(/[.,!؟?…"'«»ـ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean)
+}
+
+// «الحساب باين» و«الدنيا ماشية» بيرجعوا بأشكال مختلفة («يعني الحساب باين، بس…»)، فالمقارنة على
+// توأم الكلمات مش على آخر كلمة: أي جملتين بيتشاركوا كلمتين ورا بعض بيتحسبوا نفس الختام.
+function closingKey(text: string): string {
+  return closingWords(text).slice(-3).join(' ')
+}
+
+function sharesPhrase(left: string, right: string): boolean {
+  const leftWords = closingWords(left)
+  const rightWords = closingWords(right)
+  for (let i = 0; i < leftWords.length - 1; i += 1) {
+    for (let j = 0; j < rightWords.length - 1; j += 1) {
+      if (leftWords[i] === rightWords[j] && leftWords[i + 1] === rightWords[j + 1]) return true
+    }
+  }
+  return false
+}
+
+// الأرقام اللي مش في البيانات بتبان زي غلطة في السنة (٢٢٠٢٦ بدل ٢٠٢٦). أي رقم في الرد مش موجود
+// حرفيًا في البيانات بيترفض، والتطبيق بيعرض إجابة المحرك الأصلية بدل رقم مخترع.
+function latinDigits(text: string): string {
+  return String(text || '')
+    .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632))
+    .replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 1776))
+    .replace(/[٬,\s]/g, '')
+}
+
+export function numbersMatchFacts(content: string, facts: string): boolean {
+  const haystack = latinDigits(facts)
+  // Three digits and up: a fabricated total or a wrong year is the dangerous case, while small
+  // counts («٣ دفعات») are ordinary paraphrase and stay allowed.
+  const numbers = latinDigits(content).match(/\d{3,}/g) || []
+  return numbers.every(number => haystack.includes(number))
+}
+
+export function stripRepeatedClosing(content: string, lastReply: string): string {
+  const previous = closingKey(closingPhrase(lastReply))
+  if (!previous) return content
+  const parts = String(content || '').split(CLOSING_SPLIT).map(part => part.trim()).filter(Boolean)
+  if (parts.length < 2) return content
+  const closing = parts[parts.length - 1]
+  if (closingKey(closing) !== previous && !sharesPhrase(closing, closingPhrase(lastReply))) return content
+  const kept = parts.slice(0, -1).join(' ').trim()
+  return kept.length >= 30 ? kept : content
+}
+
+// الصياغة اختيارية: لو أي مزوّد وقع أو رجع رقم مش في البيانات، المحرك بيجاوب بكلامه هو.
+function guarded(rawContent: string, facts: string, lastReply: string): Response {
+  if (!numbersMatchFacts(rawContent, facts)) return json(502, { error: 'rewriter_number_mismatch' })
+  return json(200, { content: stripRepeatedClosing(rawContent, lastReply), model: 'polish' })
+}
+
+async function rewriteWithGemini(apiKey: string, userPrompt: string): Promise<string> {
+  try {
+    const upstream = await fetch(`${geminiApiBase}/models/${geminiModel}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        generationConfig: { temperature: 0.45, maxOutputTokens: 500 },
+      }),
+      signal: AbortSignal.timeout(15000),
+    })
+    if (!upstream.ok) return ''
+    const data: unknown = await upstream.json()
+    const record = data && typeof data === 'object' ? data as JsonRecord : null
+    const candidates = Array.isArray(record?.candidates) ? record.candidates : []
+    const first = candidates[0] && typeof candidates[0] === 'object' ? candidates[0] as JsonRecord : null
+    const content = first?.content && typeof first.content === 'object' ? first.content as JsonRecord : null
+    const parts = Array.isArray(content?.parts) ? content.parts : []
+    const text = parts
+      .map(part => (part && typeof part === 'object' && typeof (part as JsonRecord).text === 'string' ? String((part as JsonRecord).text) : ''))
+      .join('')
+      .trim()
+    return text && text.length <= 4000 ? text : ''
+  } catch {
+    return ''
+  }
+}
+
 async function rewriteAnswer(body: JsonRecord): Promise<Response> {
   const answerId = cleanText(body.answerId, 80)
   const question = cleanText(body.question, 1000)
@@ -220,9 +324,6 @@ async function rewriteAnswer(body: JsonRecord): Promise<Response> {
   if (!answerId || !REWRITABLE_IDS.has(answerId) || !question || !facts) {
     return json(400, { error: 'invalid_request' })
   }
-  const apiKey = Deno.env.get('GROQ_API_KEY')
-  if (!apiKey) return json(503, { error: 'groq_not_configured' })
-
   const role = body.role === 'owner' ? 'مالك شقة (حقوقه فقط)' : 'مدير المبنى'
   const turn = Math.abs(Math.trunc(Number(body.styleTurn) || 0))
   const opening = OPENINGS[turn % OPENINGS.length]
@@ -236,6 +337,16 @@ async function rewriteAnswer(body: JsonRecord): Promise<Response> {
     + `شكل الرد المناسب للسؤال ده: ${shapeFor(answerId)}\n`
     + 'اكتب الرد زي ما عم عبده هيقوله بالعامية المصرية: التحية الأول، وبعدها الإجابة، وبعدها أهم تفصيلة، '
     + 'في ٣ سطور على الأكثر، وبنفس الأرقام والتواريخ والأسماء بالحرف.'
+
+  const geminiKey = Deno.env.get('GEMINI_API_KEY')
+  if (geminiKey) {
+    const polished = await rewriteWithGemini(geminiKey, userPrompt)
+    if (polished) return guarded(polished, facts, lastReply || '')
+    // A refused or empty Gemini answer falls through to Groq, and then to the engine's own words.
+  }
+
+  const apiKey = Deno.env.get('GROQ_API_KEY')
+  if (!apiKey) return json(503, { error: 'rewriter_not_configured' })
 
   try {
     const upstream = await fetch(`${groqApiBase}/chat/completions`, {
@@ -259,9 +370,9 @@ async function rewriteAnswer(body: JsonRecord): Promise<Response> {
     const choices = Array.isArray(record?.choices) ? record.choices : []
     const first = choices[0] && typeof choices[0] === 'object' ? choices[0] as JsonRecord : null
     const message = first?.message && typeof first.message === 'object' ? first.message as JsonRecord : null
-    const content = typeof message?.content === 'string' ? message.content.trim() : ''
-    if (!content || content.length > 4000) return json(502, { error: 'groq_empty_answer' })
-    return json(200, { content, model: chatModel })
+    const rawContent = typeof message?.content === 'string' ? message.content.trim() : ''
+    if (!rawContent || rawContent.length > 4000) return json(502, { error: 'groq_empty_answer' })
+    return guarded(rawContent, facts, lastReply || '')
   } catch (error) {
     const reason = error instanceof Error && error.name === 'TimeoutError' ? 'groq_timeout' : 'groq_unreachable'
     return json(502, { error: reason })
@@ -324,8 +435,8 @@ export async function handleRequest(request: Request): Promise<Response> {
   const body = await readJson(request).catch(() => null)
   if (body?.action === 'health') {
     return json(200, {
-      enabled: Boolean(Deno.env.get('GROQ_API_KEY')),
-      model: chatModel,
+      enabled: Boolean(Deno.env.get('GEMINI_API_KEY') || Deno.env.get('GROQ_API_KEY')),
+      model: Deno.env.get('GEMINI_API_KEY') ? geminiModel : chatModel,
     })
   }
 

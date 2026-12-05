@@ -3190,6 +3190,48 @@ function buildAssistantMultiResidentAnswer(residents, now = appNow(), period = n
     return { id: 'resident', title, html: parts.join('') };
 }
 
+// «ليه؟» بعد كارت شقة مش عايز الأرقام تاني، عايز السبب. السبب كله من السجل: شهور مش متسددة،
+// آخر دفعة، والمتبقي من الشهر الحالي (وده مش متأخرات). لو مفيش سبب مسجل بنقول كده بصراحة.
+const ASSISTANT_WHY_QUESTION = /^(?:و|طيب|طب|امال|أمال)?\s*(?:ليه|لماذا|ليه كده|ليه كدا|ازاي|ازاى|ليه يعنى|ليه يعني|وليه|منين جت|جايه منين)\s*[؟?!.]*$/;
+
+function buildAssistantWhyAnswer(resident, now = appNow(), period = null) {
+    const monthLabel = assistantMonthDisplay(period && period.type === 'month' && period.label
+        ? period.label
+        : (period && Array.isArray(period.months) && period.months.length === 1 ? period.months[0] : ''));
+    const snapshot = getAssistantResidentSnapshot(resident, now, monthLabel);
+    const apartment = assistantApartmentLabel(resident);
+    const name = assistantResidentName(resident);
+    const title = `ليه ${apartment} عليها متأخرات؟`;
+    const debt = snapshot.debt || { totalDebt: 0, count: 0 };
+    if (!(Number(debt.totalDebt) > 0) && !(Number(debt.count) > 0)) {
+        return {
+            id: 'why',
+            title,
+            html: assistantNote(`مفيش متأخرات على ${apartment} (${name}) في السجل، فمفيش سبب أشرحه. اللي عندي أرقام بس: مدفوع ${assistantMoney(snapshot.paid)} من اشتراك ${assistantMoney(snapshot.subscription)}.`)
+        };
+    }
+    const reasons = [
+        `فيه ${assistantNumber(debt.count)} شهر اشتراك لسه ما اتحسبوش كمسددين.`,
+        `مجموعهم ${assistantMoney(debt.totalDebt)}.`
+    ];
+    if (snapshot.lastPayment) {
+        const last = snapshot.lastPayment;
+        const purpose = typeof getIncomePurposeLabel === 'function' ? getIncomePurposeLabel(last.purposeCode) : (last.purposeCode || 'تحصيل');
+        const dateLabel = typeof formatDate === 'function' ? formatDate(last.date) : String(last.date || '');
+        reasons.push(`آخر دفعة كانت ${assistantMoney(last.amount)} · ${purpose}${dateLabel ? ` · ${dateLabel}` : ''}.`);
+    } else {
+        reasons.push('مفيش أي دفعة مسجلة على الشقة من الأول.');
+    }
+    if (Number(snapshot.outstanding) > 0) {
+        reasons.push(`وكمان متبقي ${assistantMoney(snapshot.outstanding)} من اشتراك ${monthLabel || 'الشهر الحالي'}، ودي مش متأخرات، دي الشهر اللي إحنا فيه.`);
+    }
+    return {
+        id: 'why',
+        title,
+        html: assistantList(reasons) + assistantNote('دي الأسباب الموجودة في السجل. مفيش اتفاق أو إعفاء مسجل يفسّر الباقي.')
+    };
+}
+
 function buildAssistantResidentAnswer(resident, now = appNow(), period = null) {
     const monthLabel = assistantMonthDisplay(period && period.type === 'month' && period.label
         ? period.label
@@ -4715,6 +4757,18 @@ function answerAssistantQuery(text, now = appNow()) {
     }
     if (!normalized) return withAssistantAnswerMeta(buildAssistantHelpAnswer(), resolveAssistantPeriod(text, now), null);
     text = expandAssistantPeriodFollowUp(text);
+    // «ليه؟» لوحدها بتتكلم عن آخر شقة اتكلمنا عنها؛ من غير سياق مفيش حد تشرح عنه.
+    if (ASSISTANT_WHY_QUESTION.test(normalized)) {
+        const remembered = assistantRememberedResident();
+        if (remembered) {
+            return withAssistantAnswerMeta(
+                buildAssistantWhyAnswer(remembered, now, resolveAssistantPeriodWithContext(text, now)),
+                resolveAssistantPeriod(text, now),
+                remembered,
+                text
+            );
+        }
+    }
     if (assistantOperationContext?.status === 'uncertain' && ASSISTANT_RECONCILE_WORDS.test(normalized)) {
         completeAssistantOperation(assistantOperationContext.requestId);
         assistantOperationDraft = null;
@@ -5085,8 +5139,93 @@ function appendAssistantMessage(role, html, plainText = null, metadata = {}) {
     return renderAssistantMessage(role, html);
 }
 
+// الرد من غير أي خدمة خارجية لازم يبان كلام بوّاب مش صفوف كارت. الافتتاح والختام بيتغيروا بالدور،
+// ونفس الافتتاح أو الختام مايتكررش ورا بعضه، والصفوف نفسها بتفضل تحت الكلام عشان الأرقام تبان.
+const ASSISTANT_PROSE_OPENINGS = ['بص يا فندم', 'تمام يا باشا', 'خلاص يا فندم', 'أبشر يا فندم', 'تحت أمرك يا فندم'];
+const ASSISTANT_PROSE_CLOSINGS = ['الحساب باين.', 'كده الحساب واضح.', 'الدنيا ماشية.', 'لو عايز تفصيلة زيادة قولي.'];
+/** @type {Array<[RegExp, (value: string) => string]>} */
+const ASSISTANT_PROSE_LABELS = [
+    [/^إجمالي المتأخرات$/, value => `المتأخرات كلها ${value}`],
+    [/^إجمالي التحصيل$/, value => `التحصيل ${value}`],
+    [/^إجمالي المصروفات$/, value => `المصروفات ${value}`],
+    [/^إجمالي النتائج$/, value => `الإجمالي ${value}`],
+    [/^صافي/, value => `الصافي ${value}`],
+    [/^شقق عليها متأخرات$/, value => `وعلى ${value} شقة`],
+    [/^شقق لم تسدد هذا الشهر$/, value => `ولسه ${value} شقة مدفعوش`],
+    [/^المتبقي/, value => `والمتبقي ${value}`],
+    [/^مدفوع/, value => `والمدفوع ${value}`],
+    [/^اشتراك/, value => `والاشتراك ${value}`],
+    [/^شهور متأخرة$/, value => `وشهور متأخرة ${value}`],
+    [/^عدد الدفعات$/, value => `وعدد الدفعات ${value}`],
+    [/^عدد الشقق$/, value => `وعدد الشقق ${value}`],
+    [/^عدد المصروفات$/, value => `وعدد المصروفات ${value}`]
+];
+// نفس قايمة إجابات القراءة اللي بتتصاغ: أي إجابة فيها تأكيد أو تنفيذ بتفضل بكلام المحرك بالحرف.
+const ASSISTANT_PROSE_IDS = new Set([
+    'summary', 'executive', 'change_alerts', 'income', 'expenses', 'cashbox',
+    'arrears', 'adjustments', 'recent', 'resident', 'building', 'reports',
+    'comparison', 'payment_breakdown', 'top_expenses', 'compound',
+    'my_bill', 'my_receipts', 'my_due_date', 'payment_methods',
+    'my_notifications', 'notices', 'my_adjustments', 'my_apartment',
+    'app_guide', 'help', 'greeting', 'knowledge', 'backup', 'manager_tasks',
+    'morning_brief', 'last_payment', 'month_unpaid', 'month_receipts',
+    'collection_status', 'expected_collection', 'fully_paid',
+    'arrears_aged', 'arrears_months', 'complaint', 'contact', 'why',
+    'thanks', 'who_are_you', 'today_income', 'upcoming_dues',
+    'window_expenses', 'payments_above', 'resident_receipts', 'settings',
+    'owner_scope'
+]);
+let assistantProseTurn = 0;
+let assistantProseLastOpening = '';
+let assistantProseLastClosing = '';
+
+function assistantProsePick(list, last) {
+    for (let index = 0; index < list.length; index += 1) {
+        const candidate = list[(assistantProseTurn + index) % list.length];
+        if (candidate !== last) return candidate;
+    }
+    return list[0];
+}
+
+function assistantProseParts(html) {
+    const parts = [];
+    const rowPattern = /<div class="assistant-row[^"]*"><span>([\s\S]*?)<\/span><strong>([\s\S]*?)<\/strong><\/div>/g;
+    let match = rowPattern.exec(html);
+    while (match && parts.length < 3) {
+        const label = match[1];
+        const value = match[2];
+        const mapped = ASSISTANT_PROSE_LABELS.find(([pattern]) => pattern.test(label));
+        parts.push(mapped ? mapped[1](value) : `${label} ${value}`);
+        match = rowPattern.exec(html);
+    }
+    if (parts.length) return parts;
+    // إجابات «ليه» و«اللي فات» بتتكتب قايمة أسباب، فالكلام بيتبني من أول سببين.
+    const itemPattern = /<li>([\s\S]*?)<\/li>/g;
+    let item = itemPattern.exec(html);
+    while (item && parts.length < 2) {
+        parts.push(item[1].replace(/\.$/, ''));
+        item = itemPattern.exec(html);
+    }
+    return parts;
+}
+
+function assistantProseFromHtml(html) {
+    const parts = assistantProseParts(html);
+    if (!parts.length) return '';
+    const opening = assistantProsePick(ASSISTANT_PROSE_OPENINGS, assistantProseLastOpening);
+    const closing = assistantProsePick(ASSISTANT_PROSE_CLOSINGS, assistantProseLastClosing);
+    assistantProseTurn += 1;
+    assistantProseLastOpening = opening;
+    assistantProseLastClosing = closing;
+    const joined = parts
+        .map((part, index) => (index === 0 ? part.replace(/^و/, '') : (/^و/.test(part) ? part : `و${part}`)))
+        .join('، ');
+    return `<p class="assistant-prose">${opening}، ${joined}. ${closing}</p>`;
+}
+
 function assistantAnswerHtml(answer) {
-    return `<p class="assistant-answer-title">${assistantEscape(displayMonth(answer.title))}</p>${answer.html}`;
+    const prose = ASSISTANT_PROSE_IDS.has(answer.id) ? assistantProseFromHtml(String(answer.html || '')) : '';
+    return `<p class="assistant-answer-title">${assistantEscape(displayMonth(answer.title))}</p>${prose}${answer.html}`;
 }
 
 function showAssistantTyping() {

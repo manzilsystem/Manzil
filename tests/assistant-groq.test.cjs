@@ -94,7 +94,7 @@ test('every read-only answer the engine can produce is rephrased, and no action 
         'last_payment', 'month_receipts', 'morning_brief', 'manager_tasks',
         'app_guide', 'knowledge', 'help', 'greeting', 'contact', 'backup',
         'today_income', 'upcoming_dues', 'window_expenses', 'payments_above',
-        'resident_receipts', 'settings', 'owner_scope', 'thanks', 'who_are_you'
+        'resident_receipts', 'settings', 'owner_scope', 'thanks', 'who_are_you', 'why'
     ];
     readOnly.forEach(id => {
         assert.equal(api.assistantGroqCanRewrite({ id, html: '<p>رد</p>' }), true, `${id} should be rephrased`);
