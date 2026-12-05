@@ -225,14 +225,30 @@ export function closingPhrase(text: string): string {
   return parts.length ? parts[parts.length - 1] : ''
 }
 
-function closingKey(text: string): string {
-  const words = String(text || '')
+function closingWords(text: string): string[] {
+  return String(text || '')
     .replace(/[.,!؟?…"'«»ـ]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .split(' ')
     .filter(Boolean)
-  return words.slice(-3).join(' ')
+}
+
+// «الحساب باين» و«الدنيا ماشية» بيرجعوا بأشكال مختلفة («يعني الحساب باين، بس…»)، فالمقارنة على
+// توأم الكلمات مش على آخر كلمة: أي جملتين بيتشاركوا كلمتين ورا بعض بيتحسبوا نفس الختام.
+function closingKey(text: string): string {
+  return closingWords(text).slice(-3).join(' ')
+}
+
+function sharesPhrase(left: string, right: string): boolean {
+  const leftWords = closingWords(left)
+  const rightWords = closingWords(right)
+  for (let i = 0; i < leftWords.length - 1; i += 1) {
+    for (let j = 0; j < rightWords.length - 1; j += 1) {
+      if (leftWords[i] === rightWords[j] && leftWords[i + 1] === rightWords[j + 1]) return true
+    }
+  }
+  return false
 }
 
 // الأرقام اللي مش في البيانات بتبان زي غلطة في السنة (٢٢٠٢٦ بدل ٢٠٢٦). أي رقم في الرد مش موجود
@@ -258,7 +274,7 @@ export function stripRepeatedClosing(content: string, lastReply: string): string
   const parts = String(content || '').split(CLOSING_SPLIT).map(part => part.trim()).filter(Boolean)
   if (parts.length < 2) return content
   const closing = parts[parts.length - 1]
-  if (closingKey(closing) !== previous) return content
+  if (closingKey(closing) !== previous && !sharesPhrase(closing, closingPhrase(lastReply))) return content
   const kept = parts.slice(0, -1).join(' ').trim()
   return kept.length >= 30 ? kept : content
 }

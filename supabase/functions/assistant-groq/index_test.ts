@@ -90,6 +90,11 @@ Deno.test('a closing that repeats the previous one is removed by code, not by th
     'an answer with a different closing is left alone')
   assertEquals(stripRepeatedClosing('أيوه. الحساب باين.', 'شقة ١ عليها ٥٬١٠٠. الحساب باين.'), 'أيوه. الحساب باين.',
     'a short answer keeps its closing rather than becoming a fragment')
+  const samePhrase = stripRepeatedClosing(
+    'شقة ٢ عليها ٦٬٩٠٠ ج.م متأخرات، يعني ٣٥ شهر مش مسددين. يعني الحساب باين، بس مفيش ملاحظة.',
+    'شقة ١ عليها ٥٬١٠٠ ج.م متأخرات، يعني ٣٤ شهر. يعني الحساب باين.')
+  assertEquals(samePhrase, 'شقة ٢ عليها ٦٬٩٠٠ ج.م متأخرات، يعني ٣٥ شهر مش مسددين.',
+    'the same closing phrase in another wording is still a repeat')
 })
 
 Deno.test('a number that is not in the facts is rejected, so a wrong year never reaches the manager', () => {
