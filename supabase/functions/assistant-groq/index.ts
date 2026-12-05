@@ -8,6 +8,8 @@ const corsHeaders = {
 }
 
 const groqApiBase = (Deno.env.get('GROQ_API_BASE') || 'https://api.groq.com/openai/v1').replace(/\/+$/, '')
+const geminiApiBase = (Deno.env.get('GEMINI_API_BASE') || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '')
+const geminiModel = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash'
 const chatModel = Deno.env.get('GROQ_MODEL') || 'qwen/qwen3.8-27b'
 const transcribeModel = Deno.env.get('GROQ_TRANSCRIBE_MODEL') || 'whisper-large-v3-turbo'
 const maxSpeechChars = 180
@@ -279,6 +281,41 @@ export function stripRepeatedClosing(content: string, lastReply: string): string
   return kept.length >= 30 ? kept : content
 }
 
+// الصياغة اختيارية: لو أي مزوّد وقع أو رجع رقم مش في البيانات، المحرك بيجاوب بكلامه هو.
+function guarded(rawContent: string, facts: string, lastReply: string): Response {
+  if (!numbersMatchFacts(rawContent, facts)) return json(502, { error: 'rewriter_number_mismatch' })
+  return json(200, { content: stripRepeatedClosing(rawContent, lastReply), model: 'polish' })
+}
+
+async function rewriteWithGemini(apiKey: string, userPrompt: string): Promise<string> {
+  try {
+    const upstream = await fetch(`${geminiApiBase}/models/${geminiModel}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        generationConfig: { temperature: 0.45, maxOutputTokens: 500 },
+      }),
+      signal: AbortSignal.timeout(15000),
+    })
+    if (!upstream.ok) return ''
+    const data: unknown = await upstream.json()
+    const record = data && typeof data === 'object' ? data as JsonRecord : null
+    const candidates = Array.isArray(record?.candidates) ? record.candidates : []
+    const first = candidates[0] && typeof candidates[0] === 'object' ? candidates[0] as JsonRecord : null
+    const content = first?.content && typeof first.content === 'object' ? first.content as JsonRecord : null
+    const parts = Array.isArray(content?.parts) ? content.parts : []
+    const text = parts
+      .map(part => (part && typeof part === 'object' && typeof (part as JsonRecord).text === 'string' ? String((part as JsonRecord).text) : ''))
+      .join('')
+      .trim()
+    return text && text.length <= 4000 ? text : ''
+  } catch {
+    return ''
+  }
+}
+
 async function rewriteAnswer(body: JsonRecord): Promise<Response> {
   const answerId = cleanText(body.answerId, 80)
   const question = cleanText(body.question, 1000)
@@ -287,9 +324,6 @@ async function rewriteAnswer(body: JsonRecord): Promise<Response> {
   if (!answerId || !REWRITABLE_IDS.has(answerId) || !question || !facts) {
     return json(400, { error: 'invalid_request' })
   }
-  const apiKey = Deno.env.get('GROQ_API_KEY')
-  if (!apiKey) return json(503, { error: 'groq_not_configured' })
-
   const role = body.role === 'owner' ? 'مالك شقة (حقوقه فقط)' : 'مدير المبنى'
   const turn = Math.abs(Math.trunc(Number(body.styleTurn) || 0))
   const opening = OPENINGS[turn % OPENINGS.length]
@@ -303,6 +337,16 @@ async function rewriteAnswer(body: JsonRecord): Promise<Response> {
     + `شكل الرد المناسب للسؤال ده: ${shapeFor(answerId)}\n`
     + 'اكتب الرد زي ما عم عبده هيقوله بالعامية المصرية: التحية الأول، وبعدها الإجابة، وبعدها أهم تفصيلة، '
     + 'في ٣ سطور على الأكثر، وبنفس الأرقام والتواريخ والأسماء بالحرف.'
+
+  const geminiKey = Deno.env.get('GEMINI_API_KEY')
+  if (geminiKey) {
+    const polished = await rewriteWithGemini(geminiKey, userPrompt)
+    if (polished) return guarded(polished, facts, lastReply || '')
+    // A refused or empty Gemini answer falls through to Groq, and then to the engine's own words.
+  }
+
+  const apiKey = Deno.env.get('GROQ_API_KEY')
+  if (!apiKey) return json(503, { error: 'rewriter_not_configured' })
 
   try {
     const upstream = await fetch(`${groqApiBase}/chat/completions`, {
@@ -328,9 +372,7 @@ async function rewriteAnswer(body: JsonRecord): Promise<Response> {
     const message = first?.message && typeof first.message === 'object' ? first.message as JsonRecord : null
     const rawContent = typeof message?.content === 'string' ? message.content.trim() : ''
     if (!rawContent || rawContent.length > 4000) return json(502, { error: 'groq_empty_answer' })
-    if (!numbersMatchFacts(rawContent, facts)) return json(502, { error: 'groq_number_mismatch' })
-    const content = stripRepeatedClosing(rawContent, lastReply || '')
-    return json(200, { content, model: chatModel })
+    return guarded(rawContent, facts, lastReply || '')
   } catch (error) {
     const reason = error instanceof Error && error.name === 'TimeoutError' ? 'groq_timeout' : 'groq_unreachable'
     return json(502, { error: reason })
@@ -393,8 +435,8 @@ export async function handleRequest(request: Request): Promise<Response> {
   const body = await readJson(request).catch(() => null)
   if (body?.action === 'health') {
     return json(200, {
-      enabled: Boolean(Deno.env.get('GROQ_API_KEY')),
-      model: chatModel,
+      enabled: Boolean(Deno.env.get('GEMINI_API_KEY') || Deno.env.get('GROQ_API_KEY')),
+      model: Deno.env.get('GEMINI_API_KEY') ? geminiModel : chatModel,
     })
   }
 

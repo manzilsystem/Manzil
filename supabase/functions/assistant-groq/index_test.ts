@@ -31,7 +31,7 @@ Deno.test('health is public and never reveals a key', async () => {
   assertEquals(response.status, 200)
   const text = await response.text()
   const body = JSON.parse(text)
-  assertEquals(body.enabled, Boolean(Deno.env.get('GROQ_API_KEY')))
+  assertEquals(body.enabled, Boolean(Deno.env.get('GEMINI_API_KEY') || Deno.env.get('GROQ_API_KEY')))
   assertEquals(/gsk_|secret|password|token/i.test(text), false)
 })
 
