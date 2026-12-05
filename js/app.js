@@ -15,6 +15,8 @@ function switchTab(tab) {
             else button.removeAttribute('aria-current');
         }
     });
+    // an open row menu belongs to the tab that was showing: leaving it behind would float it over the next one
+    if (typeof closeRowMenus === 'function') closeRowMenus();
     if (tab === 'reports' && !reportsOpen && typeof resetReportView === 'function') resetReportView();
     if (tab === 'reports' && typeof initReportTemplatesUI === 'function') initReportTemplatesUI();
     if (tab === 'reports' && typeof runReportQualityCheck === 'function') runReportQualityCheck();

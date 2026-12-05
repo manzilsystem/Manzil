@@ -696,6 +696,105 @@ function updateIncomeFiltersToggleBadge() {
     badge.classList.toggle('hidden', !active);
 }
 
+// ── Row menu (⋯) on a collection row ────────────────────────────────────────
+/*
+ * The menu is a native <details>: it opened, but nothing ever closed it. It stayed on screen
+ * after a choice ran, after a tap elsewhere, after the list scrolled and after the tab changed,
+ * and it always dropped downward, so on the last rows «حذف» landed behind the bottom nav and
+ * over the card below. These four rules have one owner here.
+ */
+const ROW_MENU_SELECTOR = '.income-row-menu';
+const ROW_MENU_LIST_SELECTOR = '.income-row-menu-list';
+const ROW_MENU_GAP = 8;
+const ROW_MENU_SCROLL_KEYS = new Set(['PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'Home', 'End', ' ']);
+
+/** The lowest point a menu may reach: the bottom nav covers the page there. */
+function rowMenuBottomLimit() {
+    const nav = document.querySelector('nav[class*="bottom-0"]');
+    const navTop = nav ? nav.getBoundingClientRect().top : window.innerHeight;
+    return Math.min(navTop, window.innerHeight);
+}
+
+/** Close every open row menu, optionally keeping one. */
+function closeRowMenus(keepOpen) {
+    document.querySelectorAll(ROW_MENU_SELECTOR + '[open]').forEach(node => {
+        const menu = /** @type {HTMLDetailsElement} */ (node);
+        if (menu === keepOpen) return;
+        menu.open = false;
+        menu.classList.remove('opens-up');
+        menu.style.removeProperty('--row-menu-max-height');
+    });
+}
+
+/** Fit an open menu into the space above or below its row, whichever has more room. */
+function placeRowMenu(node) {
+    const menu = /** @type {HTMLDetailsElement} */ (node);
+    const list = /** @type {HTMLElement|null} */ (menu.querySelector(ROW_MENU_LIST_SELECTOR));
+    const toggle = /** @type {HTMLElement|null} */ (menu.querySelector('summary'));
+    if (!list || !toggle) return;
+    menu.classList.remove('opens-up');
+    menu.style.removeProperty('--row-menu-max-height');
+    const wanted = list.scrollHeight;
+    const toggleRect = toggle.getBoundingClientRect();
+    const below = rowMenuBottomLimit() - toggleRect.bottom - ROW_MENU_GAP;
+    const above = toggleRect.top - ROW_MENU_GAP;
+    const openUp = below < wanted && above > below;
+    const room = openUp ? above : below;
+    menu.classList.toggle('opens-up', openUp);
+    menu.style.setProperty('--row-menu-max-height', Math.max(88, Math.min(wanted, room)) + 'px');
+}
+
+let rowMenuWired = false;
+function initRowMenuBehaviour() {
+    if (rowMenuWired || typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+    rowMenuWired = true;
+    // one menu at a time, measured the moment it opens
+    document.addEventListener('toggle', event => {
+        const menu = event.target;
+        if (!(menu instanceof Element) || !menu.matches(ROW_MENU_SELECTOR)) return;
+        if (/** @type {HTMLDetailsElement} */ (menu).open) {
+            closeRowMenus(menu);
+            placeRowMenu(menu);
+        } else {
+            /** @type {HTMLElement} */ (menu).style.removeProperty('--row-menu-max-height');
+            menu.classList.remove('opens-up');
+        }
+    }, true);
+    // a chosen item closes the menu before its action runs
+    document.addEventListener('click', event => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        if (target.closest(ROW_MENU_LIST_SELECTOR + ' button')) closeRowMenus();
+    }, true);
+    // a tap anywhere else closes it
+    document.addEventListener('pointerdown', event => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        if (target.closest(ROW_MENU_SELECTOR)) return;
+        closeRowMenus();
+    }, true);
+    // Scrolling closes it. These listen for the gesture, not the scroll event: the page scrolls
+    // smoothly, so opening a row near an edge emits scroll events of its own that would close the
+    // menu the moment it appeared. A gesture is always the user's.
+    const closeOnScrollGesture = event => {
+        const target = event.target;
+        if (target instanceof Element && target.closest(ROW_MENU_SELECTOR)) return;
+        closeRowMenus();
+    };
+    document.addEventListener('wheel', closeOnScrollGesture, { capture: true, passive: true });
+    document.addEventListener('touchmove', closeOnScrollGesture, { capture: true, passive: true });
+    document.addEventListener('keydown', event => {
+        if (!ROW_MENU_SCROLL_KEYS.has(event.key)) return;
+        closeOnScrollGesture(event);
+    }, true);
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('resize', () => closeRowMenus());
+}
+
+if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initRowMenuBehaviour);
+    else initRowMenuBehaviour();
+}
+
 const INCOME_APARTMENT_COLLATOR = new Intl.Collator('ar', { numeric: true });
 
 function normalizeApartmentSortKey(value) {

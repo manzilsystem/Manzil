@@ -5777,7 +5777,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 .income-row-menu > summary { list-style: none; display: flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; border-radius: var(--radius-lg); color: var(--text-muted); cursor: pointer; }
 .income-row-menu > summary::-webkit-details-marker { display: none; }
 .income-row-menu[open] > summary, .income-row-menu > summary:hover, .income-row-menu > summary:focus-visible { color: var(--text-main); background: var(--bg-input); }
-.income-row-menu-list { position: absolute; inset-inline-end: 0; top: calc(100% + .35rem); z-index: var(--z-dropdown); min-width: 11rem; display: grid; gap: 2px; padding: var(--space-40); border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-card); box-shadow: var(--shadow-dropdown); }
+.income-row-menu-list { position: absolute; inset-inline-end: 0; top: calc(100% + .35rem); z-index: var(--z-dropdown); min-width: 11rem; display: grid; gap: 2px; padding: var(--space-40); border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-card); box-shadow: var(--shadow-dropdown); max-height: var(--row-menu-max-height, 60vh); overflow-y: auto; overscroll-behavior: contain; }
+/* A row near the bottom of the screen opens its menu upward: «حذف» used to land behind the bottom nav. */
+.income-row-menu.opens-up .income-row-menu-list { top: auto; bottom: calc(100% + .35rem); }
 .income-row-menu-list button { display: flex; align-items: center; gap: var(--space-50); width: 100%; min-height: 2.75rem; padding: var(--space-none) var(--space-50); border-radius: var(--radius-75); font-size: var(--font-70); font-weight: var(--weight-700); color: var(--text-main); text-align: start; }
 .income-row-menu-list button:hover, .income-row-menu-list button:focus-visible { background: var(--bg-input); }
 .income-row-menu-list button.is-danger { margin-top: var(--space-40); border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); border-radius: var(--radius-none) var(--radius-none) var(--radius-75) var(--radius-75); color: var(--state-danger); }
