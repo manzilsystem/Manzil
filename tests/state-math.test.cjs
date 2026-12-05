@@ -30,6 +30,13 @@ test('sortMonthLabels orders by calendar month, drops blanks and duplicates', ()
     assert.deepEqual([...c.sortMonthLabels(null)], []);
 });
 
+test('sortMonthLabelsDesc puts the newest month first', () => {
+    const c = load();
+    const out = c.sortMonthLabelsDesc(['أكتوبر 2026', 'ديسمبر 2026', 'نوفمبر 2026', 'يناير 2027']);
+    assert.deepEqual([...out], ['يناير 2027', 'ديسمبر 2026', 'نوفمبر 2026', 'أكتوبر 2026']);
+    assert.deepEqual([...c.sortMonthLabelsDesc([])], []);
+});
+
 test('getRecentMonthLabels returns oldest first and crosses the year boundary', () => {
     const c = load();
     const labels = c.getRecentMonthLabels(12);

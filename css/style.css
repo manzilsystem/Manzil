@@ -42,6 +42,7 @@
     --z-topbar: 3;
     --z-toolbar: 6;
     --z-dropdown: 40;
+    --z-lifted: 42;
     --z-floating: 45;
     --z-splash: 9999;
     /* Canonical leading (line-height) scale — the single source for the shared
@@ -1331,7 +1332,11 @@ header .container > div:last-child button { min-width: 40px; }
 .section-toolbar > div:first-child { min-width: 0; }
 .section-toolbar h2 { overflow-wrap: anywhere; }
 .section-toolbar > button { flex-shrink: 0; white-space: nowrap; }
-.list-filters { align-items: stretch; flex-wrap: wrap; }
+.list-filters { align-items: stretch; flex-wrap: wrap; overflow: visible; }
+/* A filter row must never widen the card it sits in: every track and every field
+   shrinks to the column it is given, and nothing in the panel clips a dropdown
+   that opens out of it. */
+.list-filters > *, .list-filters select { min-width: 0; max-width: 100%; }
 .list-filters input { min-width: 10rem; flex: 1 1 12rem; }
 .list-filters select { min-width: 0; flex: 1 1 9rem; }
 .resident-filters-grid select { min-width: 0; width: 100%; }
@@ -5764,6 +5769,8 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 /* Entry meta (apartment, month, date, method) wraps cleanly on narrow screens */
 /* Row actions sit behind one «⋯»: every action carries a label, and delete is never beside edit. */
 .income-row-menu { position: relative; }
+/* An open menu lifts the card that owns it above its neighbours: each card is its own stacking layer, so the list would otherwise open behind the next card. */
+#incomeCardsList > :has(.income-row-menu[open]) { position: relative; z-index: var(--z-lifted); }
 .income-row-menu > summary { list-style: none; display: flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; border-radius: var(--radius-lg); color: var(--text-muted); cursor: pointer; }
 .income-row-menu > summary::-webkit-details-marker { display: none; }
 .income-row-menu[open] > summary, .income-row-menu > summary:hover, .income-row-menu > summary:focus-visible { color: var(--text-main); background: var(--bg-input); }
@@ -6573,6 +6580,11 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .rail-assistant-btn { display: none; align-items: center; gap: var(--space-55); width: 100%; padding: var(--space-50) var(--space-65); border-radius: var(--radius-85); border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-main); font-size: var(--font-90); font-weight: var(--weight-700); }
 .rail-assistant-btn:hover, .rail-assistant-btn:focus-visible { border-color: var(--accent-color); color: var(--c-primary-ink); }
 .rail-assistant-btn img { width: 1.6rem; height: 1.9rem; object-fit: contain; object-position: bottom center; }
+/* On the home screen the doorman already has his own card, so the rail entry would
+   be a second door to the same room. Every other tab keeps it. */
+@media screen and (min-width: 1024px) {
+    body:has(#tab-dashboard:not(.hidden)) nav[aria-label="التنقل الرئيسي"] .rail-assistant-btn { display: none; }
+}
 
 /* عم عبده on the home screen: a normal card in the page flow, never a floating layer. */
 .abdo-home { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-75); width: 100%; min-height: 4.5rem; padding: var(--space-50) var(--space-85); text-align: start; color: var(--text-main); border: 1px solid var(--border-color); border-radius: var(--radius-95); background: var(--bg-card); transition: border-color var(--motion-200) var(--ease-standard); -webkit-tap-highlight-color: transparent; }
@@ -6588,6 +6600,12 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .abdo-home--chip .abdo-home-figure { width: 1.9rem; height: 2.3rem; }
 .abdo-home--chip .abdo-home-figure::after { display: none; }
 .abdo-home--chip .abdo-home-title { font-size: var(--font-80); }
+/* Wide screens: the card hugs its own text and button instead of stretching them to
+   opposite ends of a full-width row with an empty gulf in the middle. */
+@media screen and (min-width: 640px) {
+    .abdo-home { width: auto; justify-self: start; max-width: 100%; }
+    .abdo-home-text { flex: 0 1 auto; }
+}
 @media (max-width: 380px) { .abdo-home-cta span { display: none; } .abdo-home-cta { padding: var(--space-40); } }
 @media (prefers-reduced-motion: reduce) { .abdo-home { transition: none; } }
 @media print { .abdo-home { display: none !important; } }

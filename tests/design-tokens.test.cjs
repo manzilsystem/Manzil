@@ -35,6 +35,7 @@ const Z_LAYERS = {
     topbar: '3',
     toolbar: '6',
     dropdown: '40',
+    lifted: '42',
     floating: '45',
     splash: '9999'
 };
