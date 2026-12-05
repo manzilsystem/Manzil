@@ -136,12 +136,15 @@ test('a pending update is announced immediately and applies itself', () => {
     assert.match(swRegister, /const UPDATE_NOTICE_DELAY = 1500;/);
     assert.match(swRegister, /document\.getElementById\('releaseUpdateBar'\)/);
     assert.match(swRegister, /bar\.classList\.remove\('hidden'\)/);
-    assert.match(swRegister, /closest\('#releaseUpdateButton'\)/);
-    assert.match(swRegister, /setUpdateBar\('فيه تحديث جديد/);
-    assert.match(swRegister, /setUpdateBar\('بنحدّث التطبيق…'\)/);
+    // one quiet line, no button: nothing to tap, nothing floating over the content
+    assert.doesNotMatch(swRegister, /releaseUpdateButton/);
+    assert.doesNotMatch(html, /releaseUpdateButton/);
+    assert.match(swRegister, /const UPDATE_TEXT_PENDING = 'فيه تحديث جديد — بنجهزه';/);
+    assert.match(swRegister, /const UPDATE_TEXT_DONE = 'تم التحديث';/);
     assert.match(html, /id="releaseUpdateBar" role="status"/);
     assert.match(html, /id="releaseUpdateBarText"/);
-    assert.match(html, /id="releaseUpdateButton"/);
+    assert.doesNotMatch(html, /id="releaseUpdateBar"[^>]*fixed/);
+    assert.doesNotMatch(html, /id="releaseUpdateBar"[^>]*bg-slate-900/);
 });
 
 test('the in-app update banner is gone for good', () => {

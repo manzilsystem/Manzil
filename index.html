@@ -12,7 +12,7 @@
     <meta name="theme-color" content="#071f27">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://musvcrkljccubwbcrtjs.supabase.co wss://musvcrkljccubwbcrtjs.supabase.co; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
     <script src="js/ui-prefs.js?v=23a5f26a51"></script>
-    <script src="js/sw-register.js?v=a3dc247ffd"></script>
+    <script src="js/sw-register.js?v=d8be2f883f"></script>
     <link rel="preload" href="fonts/cairo-v400.woff2?v=01db63ea49" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/cairo-v700.woff2?v=d74379269b" as="font" type="font/woff2" crossorigin>
     <link rel="manifest" href="manifest.json?v=9e25a5b308">
@@ -23,10 +23,17 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=c705893f36">
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114"> <link rel="stylesheet" href="fonts/noto-kufi-arabic.css?v=6085c0b48e">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
-    <link rel="stylesheet" href="css/tailwind.css?v=b17d1065ca">
-    <link rel="stylesheet" href="css/style.css?v=37f8d4bf4c">
+    <link rel="stylesheet" href="css/tailwind.css?v=2aff334d90">
+    <link rel="stylesheet" href="css/style.css?v=f6d002a6de">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
+
+    <!-- One quiet line at the top of the page when a new release is on its way: in flow, so it
+         pushes the content down instead of covering it, and no button to tap. -->
+    <div id="releaseUpdateBar" role="status" aria-live="polite" class="release-update-bar hidden">
+        <span id="releaseUpdateBarText">فيه تحديث جديد — بنجهزه</span>
+        <span class="release-update-bar-progress" aria-hidden="true"></span>
+    </div>
 
     <div id="appSplash" aria-hidden="true">
         <img class="app-splash-logo" src="icons/icon-288.png?v=3d0503dfdf" alt="" width="144" height="144" decoding="async" fetchpriority="high">
@@ -3081,7 +3088,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-1567fcff35" defer></script>
+    <script src="js/telemetry.js?v=manzil-0b88b383f2" defer></script>
     <script src="js/state.js?v=e220a3b65c" defer></script>
     <script src="js/access.js?v=638fc9682f" defer></script>
     <script src="js/render.js?v=8d3f849b2e" defer></script>
@@ -3123,10 +3130,6 @@
     <script src="js/assistant.js?v=2deb5b212b" defer></script>
     <script src="js/assistant-voice.js?v=5700c22048" defer></script>
     <script src="js/assistant-groq.js?v=ec30f8eef8" defer></script>
-<div id="releaseUpdateBar" role="status" aria-live="polite" class="hidden fixed inset-x-4 bottom-20 z-[60] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-slate-900/95 px-4 py-3 text-white shadow-xl md:bottom-6">
-                <span id="releaseUpdateBarText" class="text-sm leading-snug">فيه نسخة جديدة من التطبيق</span>
-                <button type="button" id="releaseUpdateButton" class="rounded-xl bg-white/15 px-3 py-1.5 text-sm font-bold">تحديث</button>
-            </div>
                 <script src="js/app.js?v=12d35ffc37" defer></script>
 </body>
 </html>

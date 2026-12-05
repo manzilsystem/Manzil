@@ -12,6 +12,7 @@
     // is fetched from the network on every load and the page reloads itself once
     // when the two differ.
     const RELOAD_GUARD_KEY = 'manzil-release-reload';
+    const RELOAD_DONE_KEY = 'manzil-release-done';
     const readReloadGuard = () => {
         try { return sessionStorage.getItem(RELOAD_GUARD_KEY) || ''; } catch (error) { return ''; }
     };
@@ -80,18 +81,31 @@
     // crash; while the user is typing, the bar says the update is coming and it
     // applies itself at the first idle moment. Nothing ever waits for a tap.
     const UPDATE_NOTICE_DELAY = 1500;
-    const setUpdateBar = message => {
+    const UPDATE_TEXT_PENDING = 'فيه تحديث جديد — بنجهزه';
+    const UPDATE_TEXT_DONE = 'تم التحديث';
+    // The line sits in the page flow at the top: it never floats over the content and carries no
+    // button, so the update is something the user notices rather than something they must dismiss.
+    const setUpdateBar = (message, done) => {
         const bar = document.getElementById('releaseUpdateBar');
         if (!bar || reloading) return;
         const label = bar.querySelector('#releaseUpdateBarText');
         if (label && message) label.textContent = message;
+        bar.classList.toggle('is-done', Boolean(done));
         bar.classList.remove('hidden');
+    };
+    const hideUpdateBar = () => {
+        const bar = document.getElementById('releaseUpdateBar');
+        if (bar) bar.classList.add('hidden');
     };
     const reloadForUpdate = () => {
         reloading = true;
         // A release reload carries the release id, which is a URL the browser has
         // never cached, so the fresh shell cannot come from the HTTP cache.
         const url = new URL(location.href);
+        // A worker-driven update has no release id of its own; the confirmation after the
+        // reload only needs to know that this session reloaded on purpose.
+        const reloadedInto = pendingRelease || runningRelease();
+        try { sessionStorage.setItem(RELOAD_DONE_KEY, reloadedInto); } catch (error) {}
         if (pendingRelease) {
             // One reload per release per session: a stale or mismatched
             // version.json must never trap the user in a reload loop.
@@ -108,28 +122,22 @@
         // work. Announce the waiting update and let the retry apply it at the
         // first idle moment, so nothing typed is ever lost.
         if (appIsBusy()) {
-            setUpdateBar('فيه تحديث جديد — هيتطبق لوحده أول ما تخلّص اللي بتكتبه');
+            setUpdateBar(UPDATE_TEXT_PENDING);
             return;
         }
         applyScheduled = true;
-        setUpdateBar('بنحدّث التطبيق…');
+        setUpdateBar(UPDATE_TEXT_PENDING);
         setTimeout(() => {
             applyScheduled = false;
             if (reloading || !updatePending) return;
             if (appIsBusy()) {
-                setUpdateBar('فيه تحديث جديد — هيتطبق لوحده أول ما تخلّص اللي بتكتبه');
+                setUpdateBar(UPDATE_TEXT_PENDING);
                 return;
             }
             reloadForUpdate();
         }, UPDATE_NOTICE_DELAY);
     };
 
-    // Delegated so the bar works without waiting for the markup to parse.
-    document.addEventListener('click', event => {
-        const target = event.target instanceof Element ? event.target.closest('#releaseUpdateButton') : null;
-        if (!target || !updatePending || reloading) return;
-        reloadForUpdate();
-    });
     navigator.serviceWorker.addEventListener('controllerchange', () => {
         controllerChanges += 1;
         // The first install has no controller and already served this page
@@ -161,8 +169,24 @@
     const refreshWorker = () => navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
         .then(registration => registration.update().catch(() => {}))
         .catch(error => console.warn('تعذر تحديث التطبيق تلقائيًا:', error));
+    // After the reload the user gets one short line confirming it, then nothing.
+    const announceCompletedUpdate = () => {
+        let done = '';
+        try { done = sessionStorage.getItem(RELOAD_DONE_KEY) || ''; } catch (error) {}
+        if (!done) return;
+        const current = runningRelease();
+        if (!current) {
+            setTimeout(announceCompletedUpdate, 200);
+            return;
+        }
+        try { sessionStorage.removeItem(RELOAD_DONE_KEY); } catch (error) {}
+        if (done !== current) return;
+        setUpdateBar(UPDATE_TEXT_DONE, true);
+        setTimeout(hideUpdateBar, 2600);
+    };
     refreshWorker();
     checkRelease();
+    announceCompletedUpdate();
     window.addEventListener('pageshow', () => { refreshWorker(); checkRelease(); applyPendingUpdate(); });
     window.addEventListener('focus', () => { refreshWorker(); checkRelease(); applyPendingUpdate(); });
     document.addEventListener('visibilitychange', () => {
