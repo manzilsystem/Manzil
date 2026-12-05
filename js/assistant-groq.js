@@ -28,6 +28,20 @@ const ASSISTANT_GROQ_ALLOWED_IDS = new Set([
 // The turn counter lets the function rotate openings and shapes instead of guessing.
 let assistantGroqStyleTurn = 0;
 
+// «وكمان شقة ١؟» و«ليه؟» و«طب الشهر اللي فات؟» مش بتتفهم لوحدها. آخر تلات أسئلة بتروح مع
+// السؤال الجديد، ومعاها آخر رد، عشان الصياغة تكمّل الكلام بدل ما تبدأ من الأول.
+const assistantGroqRecentTurns = [];
+let assistantGroqLastReply = '';
+
+function assistantGroqRememberTurn(question, answerId) {
+    assistantGroqRecentTurns.push({ question: String(question || '').slice(0, 200), answerId: String(answerId || '') });
+    while (assistantGroqRecentTurns.length > 3) assistantGroqRecentTurns.shift();
+}
+
+function assistantGroqHistory() {
+    return assistantGroqRecentTurns.map(turn => ({ question: turn.question, answerId: turn.answerId }));
+}
+
 const ASSISTANT_GROQ_FUNCTION_PATH = '/functions/v1/assistant-groq';
 
 function assistantGroqIsLocalHost(hostname) {
@@ -162,12 +176,18 @@ if (assistantGroqConfiguredEndpoint) {
                 question: assistantGroqExpandAbbreviations(text).slice(0, 1000),
                 facts,
                 role,
-                styleTurn: assistantGroqStyleTurn++
+                styleTurn: assistantGroqStyleTurn++,
+                history: assistantGroqHistory(),
+                lastReply: assistantGroqLastReply.slice(0, 160)
             }, '/api/groq/chat').catch(() => null);
             if (!data) return null;
             const content = typeof data.content === 'string'
                 ? assistantGroqExpandAbbreviations(data.content) : '';
             if (!content || content.length > 4000) return null;
+            // Only an answered turn becomes context: a failed rewrite must not teach the next
+            // reply that a question was already handled.
+            assistantGroqRememberTurn(text, localAnswer.id);
+            assistantGroqLastReply = content;
             return {
                 id: localAnswer.id,
                 title: localAnswer.title,

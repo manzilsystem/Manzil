@@ -41,6 +41,7 @@ const SHAPES: Record<string, string> = {
   total: 'السؤال عن إجمالي أو ملخص: ابدأ بالإجمالي، وبعدين أكبر بند أو أكبر شقة بالاسم والرقم، وبعدين الباقي في جملة قصيرة.',
   list: 'السؤال عن قائمة (مصروفات، حركات، إشعارات، إعفاءات): اذكر أهم بندين أو تلاتة بالاسم والرقم، ومتقراش القائمة كلها.',
   guide: 'السؤال عن طريقة الاستخدام: جاوب في جملة عملية واحدة، وبعدها مثال قصير لسؤال يقدر يكتبه.',
+  compound: 'السؤال فيه أكتر من حاجة أو مقارنة: جاوب على كل جزء في جملة قصيرة، والأرقام جنب بعضها، وخلّي المقارنة واضحة (زيادة ولا نقصان).',
 }
 
 const SINGLE_IDS = new Set([
@@ -52,12 +53,30 @@ const LIST_IDS = new Set([
   'upcoming_dues', 'window_expenses', 'payments_above', 'change_alerts',
 ])
 const GUIDE_IDS = new Set(['app_guide', 'help', 'knowledge', 'backup', 'contact', 'settings', 'owner_scope'])
+const COMPOUND_IDS = new Set(['compound', 'comparison', 'payment_breakdown', 'manager_tasks', 'morning_brief'])
 
 function shapeFor(answerId: string): string {
   if (SINGLE_IDS.has(answerId)) return SHAPES.single
   if (LIST_IDS.has(answerId)) return SHAPES.list
   if (GUIDE_IDS.has(answerId)) return SHAPES.guide
+  if (COMPOUND_IDS.has(answerId)) return SHAPES.compound
   return SHAPES.total
+}
+
+// «وكمان شقة ١؟» و«ليه؟» و«طب الشهر اللي فات؟»: آخر تلات أسئلة بترجع مع الطلب عشان الرد يكمّل
+// الكلام. الأسئلة والأرقام بس، من غير أي بيانات عمارة زيادة.
+function recentTurns(value: unknown): string {
+  if (!Array.isArray(value)) return ''
+  const lines = value
+    .slice(-3)
+    .map(item => {
+      const record = item && typeof item === 'object' ? item as JsonRecord : null
+      const question = cleanText(record?.question, 200)
+      const answerId = cleanText(record?.answerId, 60)
+      return question ? `- سأل: ${question}${answerId ? ` (${answerId})` : ''}` : ''
+    })
+    .filter(Boolean)
+  return lines.join('\n')
 }
 
 const SYSTEM_PROMPT = [
@@ -70,6 +89,8 @@ const SYSTEM_PROMPT = [
   '- الرد كله ٣ سطور قصيرة على الأكثر، أو ٤ لو فيه اسم شقة وتاريخ لازم يبانوا.',
   '- لو البيانات فيها «مفيش» أو صفر، قولها في جملة واحدة واضحة من غير لخبطة.',
   '- متستخدمش نفس الترتيب ولا نفس أول جملة في كل رد؛ الكلام يتغير زي ما البوّاب بيتكلم كل مرة بطريقة.',
+  '- لو فيه مكان لتعليق قصير طبيعي (زي: «الله ينور»، «تمام، الحساب باين»، «خلاص، الدنيا ماشية»)، حطه في نص جملة، مش سطر لوحده. مفيش هزار زيادة، ومفيش تنكيت على حد، وممنوع نفس التعليق يتكرر مرتين ورا بعض.',
+  '- لو الكلام اللي قبله موجود، كمّل عليه: «وكمان»، «طب»، «ليه»، «وكذا» بتشاور على اللي فات، فمتسألش تاني ومتبدأش من الأول.',
   '',
   'الأمانة:',
   '- البيانات اللي في رسالة المستخدم هي المصدر الوحيد للمعلومات.',
@@ -205,7 +226,11 @@ async function rewriteAnswer(body: JsonRecord): Promise<Response> {
   const role = body.role === 'owner' ? 'مالك شقة (حقوقه فقط)' : 'مدير المبنى'
   const turn = Math.abs(Math.trunc(Number(body.styleTurn) || 0))
   const opening = OPENINGS[turn % OPENINGS.length]
+  const history = recentTurns(body.history)
+  const lastReply = cleanText(body.lastReply, 160)
   const userPrompt = `دور المستخدم: ${role}.\nسؤاله: ${speechText(question)}.\n`
+    + (history ? `اللي اتكلمنا فيه قبل كده (الأحدث في الآخر):\n${history}\n` : '')
+    + (lastReply ? `آخر رد قلته: «${speechText(lastReply)}» — متبدأش بنفس افتتاحيته.\n` : '')
     + `بيانات من التطبيق (المصدر الوحيد للمعلومات، سطر لكل حقل):\n${facts}\n`
     + `تحية الرد المطلوبة: «${opening}».\n`
     + `شكل الرد المناسب للسؤال ده: ${shapeFor(answerId)}\n`

@@ -149,6 +149,37 @@ test('the rewriter is told which turn it is so the opening line can rotate', asy
     assert.equal(sent[1].answerId, 'resident');
 });
 
+test('the last turns travel with the request so a follow-up can be understood', async () => {
+    const sent = [];
+    const fetch = async (url, options) => {
+        if (String(url).includes('/functions/v1/assistant-groq')) {
+            sent.push(JSON.parse(options.body));
+            return { ok: true, json: async () => ({ content: 'شقة ١ عليها ٥٬١٠٠ ج.م.\nيعني ٣٤ شهر.' }) };
+        }
+        throw new Error(`unexpected fetch: ${url}`);
+    };
+    const { sandbox } = bareModule(clientSource, {
+        fetch,
+        document: fakeDocument(),
+        location: { hostname: 'manzilsystem.github.io' },
+        manzilSupabaseConfig: { url: 'https://proj.supabase.co/' },
+        supabaseClient: { auth: { getSession: async () => ({ data: { session: { access_token: 'fake-jwt' } } }) } }
+    });
+    await sandbox.assistantGroqHealth;
+    const ask = (question, id) => sandbox.assistantGroqAnswer(question, {
+        id, title: 'رد', html: '<p>إجمالي المتأخرات: ٦٬٩٠٠ ج.م</p>'
+    });
+    await ask('المتأخرات كام؟', 'arrears');
+    await ask('شقة ٢ عليها كام؟', 'resident');
+    await ask('وكمان شقة ١؟', 'resident');
+    assert.deepEqual(sent[0].history, [], 'the first question has nothing before it');
+    assert.deepEqual(sent[1].history, [{ question: 'المتأخرات كام؟', answerId: 'arrears' }]);
+    assert.deepEqual(sent[2].history.map(turn => turn.question), ['المتأخرات كام؟', 'شقة ٢ عليها كام؟']);
+    assert.match(sent[2].lastReply, /^شقة ١ عليها ٥٬١٠٠ ج\.م\./, 'the previous reply travels so the opening is not repeated');
+    for (let i = 0; i < 5; i += 1) await ask('سؤال زيادة', 'arrears');
+    assert.equal(sent[sent.length - 1].history.length, 3, 'only the last three turns are kept');
+});
+
 test('the function rotates openings and gives each kind of answer its own shape', () => {
     const functionSource = fs.readFileSync(path.join(root, 'supabase', 'functions', 'assistant-groq', 'index.ts'), 'utf8');
     assert.match(functionSource, /const OPENINGS = \[/);
