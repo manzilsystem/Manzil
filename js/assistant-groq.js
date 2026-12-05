@@ -21,7 +21,7 @@ const ASSISTANT_GROQ_ALLOWED_IDS = new Set([
     'arrears_aged', 'arrears_months', 'complaint', 'contact',
     'thanks', 'who_are_you', 'today_income', 'upcoming_dues',
     'window_expenses', 'payments_above', 'resident_receipts', 'settings',
-    'owner_scope'
+    'owner_scope', 'why'
 ]);
 
 // Each answer is rephrased on its own, so the model cannot know what it said last time.

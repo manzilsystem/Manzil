@@ -224,6 +224,23 @@ function createHarness(seed = true, identity = {}, options = {}) {
     return { context, api, storage: sandbox.sessionStorage };
 }
 
+test('a bare «ليه؟» explains the arrears from the record instead of repeating the numbers', () => {
+    const { api } = createHarness(true);
+    const flat = api.answerAssistantQuery('شقة 3 عليها كام؟', NOW);
+    assert.equal(flat.id, 'resident');
+    const why = api.answerAssistantQuery('ليه؟', NOW);
+    assert.equal(why.id, 'why', 'a why-question after a flat is a reason, not the same card again');
+    assert.match(why.html, /شهر اشتراك/);
+    assert.match(why.html, /مجموعهم/);
+    assert.match(why.html, /آخر دفعة|مفيش أي دفعة/);
+    assert.match(why.html, /مفيش اتفاق أو إعفاء مسجل/, 'the answer says plainly when the record holds no other reason');
+    api.answerAssistantQuery('شقة 7 عليها كام؟', NOW);
+    const second = api.answerAssistantQuery('ليه؟', NOW);
+    assert.equal(second.id, 'why');
+    assert.match(second.title, /7/);
+    assert.doesNotMatch(second.title, /3/);
+});
+
 test('assistant resident summary uses the agreed settlement amount and linked payments', () => {
     const { context, api } = createHarness(false);
     vm.runInContext(`
@@ -3811,9 +3828,9 @@ test('a card month label carries Arabic-Indic digits while the stored month key 
     const { api } = createHarness();
     assert.equal(api.assistantMonthDisplay('نوفمبر 2026'), 'نوفمبر ٢٠٢٦');
     assert.equal(api.assistantMonthDisplay(''), '');
-    // Both resident cards go through the helper, so the two-apartment card can never disagree with the single one.
+    // Every resident card goes through the helper, so the reason card can never disagree with the flat card.
     const source = fs.readFileSync(path.join(root, 'js', 'assistant.js'), 'utf8');
-    assert.equal((source.match(/assistantMonthDisplay\(/g) || []).length, 3, 'helper definition + two card titles');
+    assert.equal((source.match(/assistantMonthDisplay\(/g) || []).length, 4, 'helper definition + three card titles');
 });
 
 test('a month that is fully paid says «تم السداد» instead of an outstanding zero', () => {

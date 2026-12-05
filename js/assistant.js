@@ -3190,6 +3190,48 @@ function buildAssistantMultiResidentAnswer(residents, now = appNow(), period = n
     return { id: 'resident', title, html: parts.join('') };
 }
 
+// «ليه؟» بعد كارت شقة مش عايز الأرقام تاني، عايز السبب. السبب كله من السجل: شهور مش متسددة،
+// آخر دفعة، والمتبقي من الشهر الحالي (وده مش متأخرات). لو مفيش سبب مسجل بنقول كده بصراحة.
+const ASSISTANT_WHY_QUESTION = /^(?:و|طيب|طب|امال|أمال)?\s*(?:ليه|لماذا|ليه كده|ليه كدا|ازاي|ازاى|ليه يعنى|ليه يعني|وليه|منين جت|جايه منين)\s*[؟?!.]*$/;
+
+function buildAssistantWhyAnswer(resident, now = appNow(), period = null) {
+    const monthLabel = assistantMonthDisplay(period && period.type === 'month' && period.label
+        ? period.label
+        : (period && Array.isArray(period.months) && period.months.length === 1 ? period.months[0] : ''));
+    const snapshot = getAssistantResidentSnapshot(resident, now, monthLabel);
+    const apartment = assistantApartmentLabel(resident);
+    const name = assistantResidentName(resident);
+    const title = `ليه ${apartment} عليها متأخرات؟`;
+    const debt = snapshot.debt || { totalDebt: 0, count: 0 };
+    if (!(Number(debt.totalDebt) > 0) && !(Number(debt.count) > 0)) {
+        return {
+            id: 'why',
+            title,
+            html: assistantNote(`مفيش متأخرات على ${apartment} (${name}) في السجل، فمفيش سبب أشرحه. اللي عندي أرقام بس: مدفوع ${assistantMoney(snapshot.paid)} من اشتراك ${assistantMoney(snapshot.subscription)}.`)
+        };
+    }
+    const reasons = [
+        `فيه ${assistantNumber(debt.count)} شهر اشتراك لسه ما اتحسبوش كمسددين.`,
+        `مجموعهم ${assistantMoney(debt.totalDebt)}.`
+    ];
+    if (snapshot.lastPayment) {
+        const last = snapshot.lastPayment;
+        const purpose = typeof getIncomePurposeLabel === 'function' ? getIncomePurposeLabel(last.purposeCode) : (last.purposeCode || 'تحصيل');
+        const dateLabel = typeof formatDate === 'function' ? formatDate(last.date) : String(last.date || '');
+        reasons.push(`آخر دفعة كانت ${assistantMoney(last.amount)} · ${purpose}${dateLabel ? ` · ${dateLabel}` : ''}.`);
+    } else {
+        reasons.push('مفيش أي دفعة مسجلة على الشقة من الأول.');
+    }
+    if (Number(snapshot.outstanding) > 0) {
+        reasons.push(`وكمان متبقي ${assistantMoney(snapshot.outstanding)} من اشتراك ${monthLabel || 'الشهر الحالي'}، ودي مش متأخرات، دي الشهر اللي إحنا فيه.`);
+    }
+    return {
+        id: 'why',
+        title,
+        html: assistantList(reasons) + assistantNote('دي الأسباب الموجودة في السجل. مفيش اتفاق أو إعفاء مسجل يفسّر الباقي.')
+    };
+}
+
 function buildAssistantResidentAnswer(resident, now = appNow(), period = null) {
     const monthLabel = assistantMonthDisplay(period && period.type === 'month' && period.label
         ? period.label
@@ -4715,6 +4757,18 @@ function answerAssistantQuery(text, now = appNow()) {
     }
     if (!normalized) return withAssistantAnswerMeta(buildAssistantHelpAnswer(), resolveAssistantPeriod(text, now), null);
     text = expandAssistantPeriodFollowUp(text);
+    // «ليه؟» لوحدها بتتكلم عن آخر شقة اتكلمنا عنها؛ من غير سياق مفيش حد تشرح عنه.
+    if (ASSISTANT_WHY_QUESTION.test(normalized)) {
+        const remembered = assistantRememberedResident();
+        if (remembered) {
+            return withAssistantAnswerMeta(
+                buildAssistantWhyAnswer(remembered, now, resolveAssistantPeriodWithContext(text, now)),
+                resolveAssistantPeriod(text, now),
+                remembered,
+                text
+            );
+        }
+    }
     if (assistantOperationContext?.status === 'uncertain' && ASSISTANT_RECONCILE_WORDS.test(normalized)) {
         completeAssistantOperation(assistantOperationContext.requestId);
         assistantOperationDraft = null;

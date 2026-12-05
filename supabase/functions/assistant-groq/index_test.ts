@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1'
-import { handleRequest } from './index.ts'
+import { closingPhrase, handleRequest, stripRepeatedClosing } from './index.ts'
 
 const endpoint = 'https://example.test/functions/v1/assistant-groq'
 const appOrigin = Deno.env.get('APP_ORIGIN') || 'https://manzilsystem.github.io'
@@ -80,3 +80,14 @@ Deno.test('Egyptian numbers are stripped in every common written form', async ()
   assertEquals(stripPhones('دفع 310000 و 150000 جنيه في 2026-11-30 شقة 12'), 'دفع 310000 و 150000 جنيه في 2026-11-30 شقة 12')
   assertEquals(stripPhones('المتبقي 1,250,000 و 2500'), 'المتبقي 1,250,000 و 2500')
 }) 
+
+Deno.test('a closing that repeats the previous one is removed by code, not by the prompt', () => {
+  assertEquals(closingPhrase('بص يا فندم، المتأخرات ١٢٬٠٠٠. الحساب باين.'), 'الحساب باين.')
+  const repeated = 'شقة ٢ عليها ٦٬٩٠٠ ج.م متأخرات. يعني ٣٥ شهر. الحساب باين.'
+  const stripped = stripRepeatedClosing(repeated, 'شقة ١ عليها ٥٬١٠٠ ج.م متأخرات. الحساب باين.')
+  assertEquals(stripped, 'شقة ٢ عليها ٦٬٩٠٠ ج.م متأخرات. يعني ٣٥ شهر.')
+  assertEquals(stripRepeatedClosing(stripped, 'شقة ١ عليها ٥٬١٠٠ ج.م متأخرات. الحساب باين.'), stripped,
+    'an answer with a different closing is left alone')
+  assertEquals(stripRepeatedClosing('أيوه. الحساب باين.', 'شقة ١ عليها ٥٬١٠٠. الحساب باين.'), 'أيوه. الحساب باين.',
+    'a short answer keeps its closing rather than becoming a fragment')
+})

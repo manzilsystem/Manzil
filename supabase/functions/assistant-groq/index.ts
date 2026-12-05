@@ -27,7 +27,7 @@ const REWRITABLE_IDS = new Set([
   'arrears_aged', 'arrears_months', 'complaint', 'contact',
   'thanks', 'who_are_you', 'today_income', 'upcoming_dues',
   'window_expenses', 'payments_above', 'resident_receipts', 'settings',
-  'owner_scope',
+  'owner_scope', 'why',
 ])
 
 // Every answer is rewritten on its own, so the model cannot remember how the last one opened.
@@ -42,6 +42,7 @@ const SHAPES: Record<string, string> = {
   list: 'السؤال عن قائمة (مصروفات، حركات، إشعارات، إعفاءات): اذكر أهم بندين أو تلاتة بالاسم والرقم، ومتقراش القائمة كلها.',
   guide: 'السؤال عن طريقة الاستخدام: جاوب في جملة عملية واحدة، وبعدها مثال قصير لسؤال يقدر يكتبه.',
   compound: 'السؤال فيه أكتر من حاجة أو مقارنة: جاوب على كل جزء في جملة قصيرة، والأرقام جنب بعضها، وخلّي المقارنة واضحة (زيادة ولا نقصان).',
+  why: 'السؤال «ليه؟» عايز السبب مش الأرقام تاني: اشرح من البيانات (شهور لسه ما اتحسبتش، آخر دفعة، متبقي الشهر الحالي) في جملتين، ولو البيانات أرقام بس من غير سبب مسجل قول كده بصراحة.',
 }
 
 const SINGLE_IDS = new Set([
@@ -56,6 +57,7 @@ const GUIDE_IDS = new Set(['app_guide', 'help', 'knowledge', 'backup', 'contact'
 const COMPOUND_IDS = new Set(['compound', 'comparison', 'payment_breakdown', 'manager_tasks', 'morning_brief'])
 
 function shapeFor(answerId: string): string {
+  if (answerId === 'why') return SHAPES.why
   if (SINGLE_IDS.has(answerId)) return SHAPES.single
   if (LIST_IDS.has(answerId)) return SHAPES.list
   if (GUIDE_IDS.has(answerId)) return SHAPES.guide
@@ -87,6 +89,8 @@ const SYSTEM_PROMPT = [
   '- جمل قصيرة زي الكلام: «يعني»، «خلاص»، «على فكرة». مفيش فصحى، مفيش عناوين، مفيش نقاط مرقمة، مفيش جُمل إدارية.',
   '- ممنوع تقرا أسماء الحقول سطر ورا سطر. متقولش «إجمالي المتأخرات: كذا، عدد الشقق: كذا». اختار أهم رقم أو رقمين وقولهم في كلام طبيعي.',
   '- الرد كله ٣ سطور قصيرة على الأكثر، أو ٤ لو فيه اسم شقة وتاريخ لازم يبانوا.',
+  '- اكتب عربي سليم. ممنوع تراكيب مكسورة زي «٣٥ شهر قدامه» أو «عليه ٣٥ شهر متأخرين»؛ قول «متأخر ٣٥ شهر» أو «عليه اشتراك ٣٥ شهر». راجع الجملة قبل ما تكتبها.',
+  '- متختمش الرد بنفس ختام الرد اللي قبله؛ غيّر الختام أو اسكت من غير ختام.',
   '- لو البيانات فيها «مفيش» أو صفر، قولها في جملة واحدة واضحة من غير لخبطة.',
   '- متستخدمش نفس الترتيب ولا نفس أول جملة في كل رد؛ الكلام يتغير زي ما البوّاب بيتكلم كل مرة بطريقة.',
   '- لو فيه مكان لتعليق قصير طبيعي (زي: «الله ينور»، «تمام، الحساب باين»، «خلاص، الدنيا ماشية»)، حطه في نص جملة، مش سطر لوحده. مفيش هزار زيادة، ومفيش تنكيت على حد، وممنوع نفس التعليق يتكرر مرتين ورا بعض.',
@@ -212,6 +216,36 @@ export function stripPhones(text: string): string {
   })
 }
 
+// ختام الرد بيتكرر بسهولة («الحساب باين»، «الدنيا ماشية»). القاعدة في البرومبت مش ضمان، فالختام
+// اللي بيتكرر بيتشال هنا بالكود: آخر جملة في الرد الجديد لو هي نفس آخر جملة في الرد اللي قبله.
+const CLOSING_SPLIT = /(?<=[.!؟])\s+|\n+/
+
+export function closingPhrase(text: string): string {
+  const parts = String(text || '').split(CLOSING_SPLIT).map(part => part.trim()).filter(Boolean)
+  return parts.length ? parts[parts.length - 1] : ''
+}
+
+function closingKey(text: string): string {
+  const words = String(text || '')
+    .replace(/[.,!؟?…"'«»ـ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean)
+  return words.slice(-3).join(' ')
+}
+
+export function stripRepeatedClosing(content: string, lastReply: string): string {
+  const previous = closingKey(closingPhrase(lastReply))
+  if (!previous) return content
+  const parts = String(content || '').split(CLOSING_SPLIT).map(part => part.trim()).filter(Boolean)
+  if (parts.length < 2) return content
+  const closing = parts[parts.length - 1]
+  if (closingKey(closing) !== previous) return content
+  const kept = parts.slice(0, -1).join(' ').trim()
+  return kept.length >= 30 ? kept : content
+}
+
 async function rewriteAnswer(body: JsonRecord): Promise<Response> {
   const answerId = cleanText(body.answerId, 80)
   const question = cleanText(body.question, 1000)
@@ -259,8 +293,9 @@ async function rewriteAnswer(body: JsonRecord): Promise<Response> {
     const choices = Array.isArray(record?.choices) ? record.choices : []
     const first = choices[0] && typeof choices[0] === 'object' ? choices[0] as JsonRecord : null
     const message = first?.message && typeof first.message === 'object' ? first.message as JsonRecord : null
-    const content = typeof message?.content === 'string' ? message.content.trim() : ''
-    if (!content || content.length > 4000) return json(502, { error: 'groq_empty_answer' })
+    const rawContent = typeof message?.content === 'string' ? message.content.trim() : ''
+    if (!rawContent || rawContent.length > 4000) return json(502, { error: 'groq_empty_answer' })
+    const content = stripRepeatedClosing(rawContent, lastReply || '')
     return json(200, { content, model: chatModel })
   } catch (error) {
     const reason = error instanceof Error && error.name === 'TimeoutError' ? 'groq_timeout' : 'groq_unreachable'
