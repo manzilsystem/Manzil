@@ -98,7 +98,7 @@ const SYSTEM_PROMPT = [
   '',
   'الأمانة:',
   '- البيانات اللي في رسالة المستخدم هي المصدر الوحيد للمعلومات.',
-  '- انسخ كل الأرقام والتواريخ وأسماء الشقق والسكان زي ما هي بالحرف، ولا تحسبها ولا تجمعها ولا تقرّبها.',
+  '- انسخ كل الأرقام والتواريخ وأسماء الشقق والسكان زي ما هي بالحرف، ولا تحسبها ولا تجمعها ولا تقرّبها. أي رقم مش في البيانات بيترفض الرد كله.',
   '- لو البيانات فيها «المتبقي الشهر ده» و«إجمالي المتأخرات»، دول حاجتين مختلفين: «المتبقي» هو اللي لسه على الشقة الشهر الحالي، و«المتأخرات» هي القديم اللي عدّى. متسمّيش المتبقي متأخرات.',
   '- لو سؤال المستخدم عن حاجة مش في البيانات، قول في جملة واحدة إن الحاجة دي مش عندك، وقترح أقرب حاجة موجودة تقدر تجاوبها. مفيش تهكم، ومفيش «روح اسأل حد تاني».',
   '- ممنوع تضيف رقم أو اسم أو تقرير أو إجراء أو وعد مش موجود في البيانات.',
@@ -235,6 +235,23 @@ function closingKey(text: string): string {
   return words.slice(-3).join(' ')
 }
 
+// الأرقام اللي مش في البيانات بتبان زي غلطة في السنة (٢٢٠٢٦ بدل ٢٠٢٦). أي رقم في الرد مش موجود
+// حرفيًا في البيانات بيترفض، والتطبيق بيعرض إجابة المحرك الأصلية بدل رقم مخترع.
+function latinDigits(text: string): string {
+  return String(text || '')
+    .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632))
+    .replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 1776))
+    .replace(/[٬,\s]/g, '')
+}
+
+export function numbersMatchFacts(content: string, facts: string): boolean {
+  const haystack = latinDigits(facts)
+  // Three digits and up: a fabricated total or a wrong year is the dangerous case, while small
+  // counts («٣ دفعات») are ordinary paraphrase and stay allowed.
+  const numbers = latinDigits(content).match(/\d{3,}/g) || []
+  return numbers.every(number => haystack.includes(number))
+}
+
 export function stripRepeatedClosing(content: string, lastReply: string): string {
   const previous = closingKey(closingPhrase(lastReply))
   if (!previous) return content
@@ -295,6 +312,7 @@ async function rewriteAnswer(body: JsonRecord): Promise<Response> {
     const message = first?.message && typeof first.message === 'object' ? first.message as JsonRecord : null
     const rawContent = typeof message?.content === 'string' ? message.content.trim() : ''
     if (!rawContent || rawContent.length > 4000) return json(502, { error: 'groq_empty_answer' })
+    if (!numbersMatchFacts(rawContent, facts)) return json(502, { error: 'groq_number_mismatch' })
     const content = stripRepeatedClosing(rawContent, lastReply || '')
     return json(200, { content, model: chatModel })
   } catch (error) {

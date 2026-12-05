@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1'
-import { closingPhrase, handleRequest, stripRepeatedClosing } from './index.ts'
+import { closingPhrase, handleRequest, numbersMatchFacts, stripRepeatedClosing } from './index.ts'
 
 const endpoint = 'https://example.test/functions/v1/assistant-groq'
 const appOrigin = Deno.env.get('APP_ORIGIN') || 'https://manzilsystem.github.io'
@@ -90,4 +90,14 @@ Deno.test('a closing that repeats the previous one is removed by code, not by th
     'an answer with a different closing is left alone')
   assertEquals(stripRepeatedClosing('أيوه. الحساب باين.', 'شقة ١ عليها ٥٬١٠٠. الحساب باين.'), 'أيوه. الحساب باين.',
     'a short answer keeps its closing rather than becoming a fragment')
+})
+
+Deno.test('a number that is not in the facts is rejected, so a wrong year never reaches the manager', () => {
+  const facts = 'آخر دفعة: ١٠٠ ج.م · اشتراك شهري · ٦ نوفمبر ٢٠٢٦\nإجمالي المتأخرات: ٦٬٩٠٠ ج.م'
+  assertEquals(numbersMatchFacts('آخر دفعة ١٠٠ ج.م في ٦ نوفمبر ٢٠٢٦، وعليه ٦٩٠٠ ج.م.', facts), true)
+  assertEquals(numbersMatchFacts('آخر دفعة ١٠٠ ج.م في ٦ نوفمبر ٢٢٠٢٦.', facts), false)
+  assertEquals(numbersMatchFacts('عليه ٧٠٠٠ ج.م في ٦ نوفمبر ٢٠٢٦.', facts), false,
+    'a total the facts never carried is a rejection even when it sounds plausible')
+  assertEquals(numbersMatchFacts('عليه ٦٩٠٠ ج.م، يعني ٣٥ شهر.', facts), true,
+    'small counts stay allowed so ordinary paraphrase is not thrown away')
 })
