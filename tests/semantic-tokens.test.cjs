@@ -1704,10 +1704,10 @@ test('the generated receipt document palette resolves from canonical tokens', ()
 });
 
 test('the receipt image canvas palette resolves from canonical tokens', () => {
-    // Part 65: drawReceiptImage in js/access.js paints the exported PNG receipt with
+    // Part 65: paintReceiptImage in js/access.js paints the exported PNG receipt with
     // raw hex literals. A canvas cannot read the app CSS custom properties, so the
     // palette is now declared once as a frozen token map and referenced from every
-    // draw call. Each value matches the literal it replaced, so the PNG is unchanged.
+    // draw call.
     const source = read('js/access.js');
     const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -1722,12 +1722,11 @@ test('the receipt image canvas palette resolves from canonical tokens', () => {
         rule: '#334155',
         muted: '#475569',
         faint: '#64748b',
-        source: '#94a3b8',
+        source: '#64748b',
         hairline: '#e2e8f0',
         line: '#cbd5e1',
         accent: '#4f46e5',
         headerSurface: '#047857',
-        headerMutedInk: '#d1fae5',
         headSurface: '#f8fafc',
         totalSurface: '#ecfdf5',
         totalInk: '#065f46'
@@ -1741,8 +1740,8 @@ test('the receipt image canvas palette resolves from canonical tokens', () => {
     }
 
     // The canvas drawing must reference the canonical tokens, not raw colors.
-    const drawMatch = source.match(/function drawReceiptImage\(plan\) \{([\s\S]*?)\n\}\n/);
-    assert.ok(drawMatch, 'expected the drawReceiptImage function body');
+    const drawMatch = source.match(/function paintReceiptImage\(plan, ctx, draw\) \{([\s\S]*?)\n\}\n/);
+    assert.ok(drawMatch, 'expected the paintReceiptImage function body');
     const body = drawMatch[1];
     assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(body),
         'the receipt image canvas must not keep a raw hex color');
@@ -1752,8 +1751,8 @@ test('the receipt image canvas palette resolves from canonical tokens', () => {
     }
 
     // The raw literals only survive inside the canonical palette map.
-    assert.equal((palette.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length, 15,
-        'all 15 receipt image colors must be declared once in the palette map');
+    assert.equal((palette.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length, 14,
+        'all 14 receipt image colors must be declared once in the palette map');
 });
 
 test('the browser theme colour palette has a single source of truth', () => {

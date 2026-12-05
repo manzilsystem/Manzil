@@ -190,7 +190,7 @@ test('manager receipt modal exposes a guarded high-quality image export button',
 });
 
 test('receipt image renders on a 2x-3x canvas and exports a PNG', () => {
-    assert.match(accessSource, /RECEIPT_IMAGE_SCALE = 2\.5/);
+    assert.match(accessSource, /RECEIPT_IMAGE_SCALE = 2;/);
     assert.match(accessSource, /ctx\.scale\(plan\.scale, plan\.scale\)/);
     assert.match(accessSource, /toBlob\(blob => resolve\(blob\), 'image\/png'\)/);
     assert.match(accessSource, /canvas\.width = Math\.round\(plan\.width \* plan\.scale\)/);
@@ -213,7 +213,7 @@ test('receipt image plan exposes header, body and footer with the receipt totals
     };
     const plan = app.buildReceiptImagePlan(receipt, resident());
     assert.equal(plan.sections.join(','), 'header,body,footer');
-    assert.equal(plan.width, 720);
+    assert.equal(plan.width, 1080);
     assert.ok(plan.scale >= 2 && plan.scale <= 3);
     assert.ok(plan.height > 400);
     assert.equal(plan.items.length, 2);

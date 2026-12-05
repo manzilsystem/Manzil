@@ -331,7 +331,7 @@ test('payment notes can be picked quickly and appear in the manager receipt', as
     expect(download.suggestedFilename()).toMatch(/^manzil_receipt_.*\.png$/);
     const buffer = fs.readFileSync(await download.path());
     expect(buffer.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
-    expect(buffer.readUInt32BE(16)).toBe(1800);
+    expect(buffer.readUInt32BE(16)).toBe(2160);
     expect(buffer.readUInt32BE(20)).toBeGreaterThan(400);
     expect(buffer.length).toBeGreaterThan(8000);
 });
