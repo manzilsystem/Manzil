@@ -38,7 +38,7 @@ test('temporary PIN modal offers WhatsApp to the registered owner number and req
     assert.match(html, /راجع الرقم والرسالة ثم اضغط «إرسال»/);
 });
 
-test('WhatsApp opens to the registered number with the temporary PIN and apartment number', () => {
+test('WhatsApp opens to the registered number with the temporary PIN and the place', () => {
     const { opened, toasts } = runSend({
         phone: '+201068004792',
         pin: '25637901',
@@ -54,25 +54,28 @@ test('WhatsApp opens to the registered number with the temporary PIN and apartme
     assert.equal(url.hostname, 'wa.me');
     assert.equal(url.pathname, '/201068004792');
     const message = url.searchParams.get('text');
-    assert.match(message, /رمز الدخول المؤقت/);
-    assert.match(message, /أهلًا بحضرتك أستاذ\/ة محمد علي/);
-    assert.match(message, /في عمارة النور، شقة 12\./);
-    assert.match(message, /25637901/);
-    assert.match(message, /لا تشاركه مع أي شخص/);
-    assert.match(message, /https:\/\/manzilsystem\.github\.io\/Manzil\//);
-    assert.match(message, /مالك الشقة/);
-    assert.match(message, /رقم الجوال المسجل/);
-    assert.match(message, /رقم سري جديد من 6 أرقام/);
-    assert.match(message, /إيصالات السداد/);
-    assert.match(message, /إعلانات العمارة/);
-    assert.equal(message.split('\n').filter(line => line.trim() === '25637901').length, 1);
-    ['🏢', '🔑', '⚠️', '1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '💰', '🧾', '📜', '🔔', '📢', '📞'].forEach(emoji => {
+    const lines = message.split('\n');
+
+    // no title and no gender: the message never guesses who is reading it
+    assert.doesNotMatch(message, /أستاذ/);
+    assert.doesNotMatch(message, /\/ة/);
+    assert.equal(lines[0], 'أهلًا بحضرتك 👋');
+    assert.equal(lines[1], 'تم تجهيز دخولك لتطبيق منزل — النور، شقة ١٢.');
+    // the code sits alone on its own line, exactly once
+    assert.equal(lines.filter(line => line.trim() === '25637901').length, 1);
+    assert.equal(lines[lines.indexOf('🔑 رمز الدخول المؤقت:') + 1], '25637901');
+    assert.ok(message.includes('⚠️ متشاركهوش مع أي حد.'));
+    // one step per line, in order, with no blank line between them
+    assert.match(message, /📲 أول مرة تدخل، اتبع الخطوات دي بالترتيب:\n1️⃣ افتح الرابط: https:\/\/manzilsystem\.github\.io\/Manzil\/\n2️⃣ اختار «مالك الشقة».\n3️⃣ اكتب رقم الموبايل المسجل للشقة[^\n]*\n4️⃣ في خانة الرقم السري اكتب الرمز المؤقت اللي فوق\.\n5️⃣ هيطلب منك رقم سري جديد من ٦ أرقام/);
+    assert.ok(message.includes('هتلاقي في التطبيق (للعرض فقط):'));
+    ['👋', '🔑', '⚠️', '📲', '1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '💰', '🧾', '📜', '🔔', '📢', '📞'].forEach(emoji => {
         assert.ok(message.includes(emoji), `message must contain ${emoji}`);
     });
     assert.doesNotMatch(message, /^\d\) /m);
     assert.doesNotMatch(message, /^- /m);
-    // Each numbered step sits in its own paragraph.
-    assert.match(message, /1️⃣ [^\n]+\n\n2️⃣ [^\n]+\n\n3️⃣ [^\n]+\n\n4️⃣ [^\n]+\n\n5️⃣ /);
+    // blank lines only between sections
+    const gaps = lines.map((line, index) => (line === '' ? index : -1)).filter(index => index >= 0);
+    assert.equal(gaps.length, 4);
     assert.equal(toasts[0].type, 'success');
 });
 
@@ -90,21 +93,18 @@ test('a six-digit PIN is not treated as a newly issued temporary PIN', () => {
     assert.equal(toasts[0].type, 'error');
 });
 
-test('greeting and place fall back gracefully when the name or building name is missing', () => {
+test('the place line falls back gracefully when the building or the apartment is missing', () => {
     const text = options => new URL(runSend({ phone: '+201068004792', pin: '25637901', ...options }).opened[0][0]).searchParams.get('text');
 
-    const noName = text({ apartmentNumber: '12', buildingName: 'النور' });
-    assert.match(noName, /^🏢 أهلًا بحضرتك 👋\n/);
-    assert.doesNotMatch(noName, /أستاذ/);
-    assert.match(noName, /في عمارة النور، شقة 12\./);
+    const noBuilding = text({ apartmentNumber: '12' });
+    assert.equal(noBuilding.split('\n')[1], 'تم تجهيز دخولك لتطبيق منزل — شقة ١٢.');
 
-    const noBuilding = text({ apartmentNumber: '12', ownerName: 'سارة' });
-    assert.match(noBuilding, /أستاذ\/ة سارة/);
-    assert.match(noBuilding, /\(Manzil\) في شقة 12\./);
-    assert.doesNotMatch(noBuilding, /في عمارة/);
+    const noApartment = text({ buildingName: 'النور' });
+    assert.equal(noApartment.split('\n')[1], 'تم تجهيز دخولك لتطبيق منزل — النور.');
 
     const bare = text({});
-    assert.match(bare, /\(Manzil\)\.\n/);
+    assert.equal(bare.split('\n')[1], 'تم تجهيز دخولك لتطبيق منزل.');
+    assert.doesNotMatch(bare, /أستاذ/);
 });
 
 test('WhatsApp link normalizes a stored Egyptian 01 number to 20 and keeps international numbers', () => {
