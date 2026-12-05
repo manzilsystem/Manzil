@@ -41,10 +41,34 @@ function assistantGroqExpandAbbreviations(value) {
     return String(value || '').replace(/أ\s*\/\s*/g, 'أستاذ ').replace(/\s+/g, ' ').trim();
 }
 
+// The answer is a card of label/value rows. Reading it with textContent ran the labels and
+// numbers together ("ج.مشقق", "٢عدد"), so the rewriter had to guess where a value ended.
+// Each row goes on its own line, lists and notes keep their own shape, and the share
+// buttons (actions, not facts) stay out.
 function assistantGroqPlainText(html, doc) {
     const holder = doc.createElement('div');
     holder.innerHTML = String(html || '');
-    return assistantGroqExpandAbbreviations(holder.textContent).slice(0, 5000);
+    const all = selector => (typeof holder.querySelectorAll === 'function'
+        ? Array.from(holder.querySelectorAll(selector))
+        : []);
+    const text = node => (node && typeof node.textContent === 'string' ? node.textContent : '');
+    const lines = [];
+    all('.assistant-row').forEach(row => {
+        const label = text(row.querySelector ? row.querySelector('span') : null).replace(/\s+/g, ' ').trim();
+        const value = text(row.querySelector ? row.querySelector('strong') : null).replace(/\s+/g, ' ').trim();
+        const line = label && value ? `${label}: ${value}` : (label || value);
+        if (line) lines.push(line);
+    });
+    all('li').forEach(item => {
+        const line = text(item).replace(/\s+/g, ' ').trim();
+        if (line) lines.push(`- ${line}`);
+    });
+    all('.assistant-note').forEach(note => {
+        const line = text(note).replace(/\s+/g, ' ').trim();
+        if (line) lines.push(`ملاحظة: ${line}`);
+    });
+    if (!lines.length) return assistantGroqExpandAbbreviations(holder.textContent).slice(0, 5000);
+    return lines.map(line => assistantGroqExpandAbbreviations(line)).filter(Boolean).join('\n').slice(0, 5000);
 }
 
 function assistantGroqEscape(value) {
