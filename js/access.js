@@ -739,11 +739,11 @@ function paintReceiptImage(plan, ctx, draw) {
         ctx.lineTo(x2, y2);
         ctx.stroke();
     };
-    const text = (value, x, y, { size = 26, weight = 400, color = RECEIPT_IMAGE_PALETTE.ink, align = 'right' } = {}) => {
+    const text = (value, x, y, { size = 26, weight = 400, color = /** @type {string} */ (RECEIPT_IMAGE_PALETTE.ink), align = 'right' } = {}) => {
         if (!draw) return;
         ctx.font = receiptImageFont(size, weight);
         ctx.fillStyle = color;
-        ctx.textAlign = align;
+        ctx.textAlign = /** @type {CanvasTextAlign} */ (align);
         ctx.fillText(String(value ?? ''), x, y);
     };
     // ✓ inside the emerald disc: the confirmation mark a payment receipt opens with.
