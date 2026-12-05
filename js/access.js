@@ -1316,6 +1316,14 @@ function renderOwnerPortal() {
                 ${widePortal ? '' : '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>حسابك كمالك (للاطلاع فقط)</p>'}
             </div>
         </header>
+        <button type="button" class="abdo-home" data-on="click" data-action="openAssistantModal" aria-label="اسأل عم عبده البواب">
+                    <span class="abdo-home-figure" aria-hidden="true"><img src="icons/assistant-abbah-full.webp" alt="" width="102" height="118" decoding="async"></span>
+                    <span class="abdo-home-text">
+                        <span class="abdo-home-title">عم عبده البواب</span>
+                        <span class="abdo-home-sub">اسألني عن التحصيلات والمتأخرات وملخص اليوم</span>
+                    </span>
+                    <span class="abdo-home-cta"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span>اسأل</span></span>
+                </button>
         <section class="ow-strip${sectionOpen('notifs') ? ' is-open' : ''}" data-sec="notifs" aria-labelledby="ownerNotificationsTitle">
             <div class="ow-strip-row">${widePortal ? '' : `${notificationTrigger}
                 ${switchHtml}

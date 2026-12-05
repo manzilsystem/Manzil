@@ -571,12 +571,12 @@ test('mobile assistant keeps the composer visible as the keyboard reduces the vi
     expect(buttonBox.height).toBeGreaterThanOrEqual(44);
 });
 
-test.describe('assistant floating launcher', () => {
-    // The floating figure is the phone and tablet affordance; on desktop the rail carries the entry.
+test.describe('assistant home card', () => {
+    // The card is a normal part of the home screen on phones and tablets; on desktop the rail also carries an entry on every tab.
     test.use({ viewport: { width: 390, height: 844 } });
     test.beforeEach(async ({ page }) => {
         await loadShell(page);
-        await page.waitForFunction(() => typeof window.syncAssistantFab === 'function' && typeof renderAll === 'function');
+        await page.waitForFunction(() => typeof renderAll === 'function');
         await page.evaluate(() => {
             window.currentUserRole = 'manager';
             document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
@@ -602,86 +602,33 @@ test.describe('assistant floating launcher', () => {
         });
     });
 
-    test('clears the bottom nav, shrinks on scroll down and widens on scroll up', async ({ page }) => {
-        const fab = page.locator('#assistantFab');
-        await expect(fab).toBeVisible();
-        await expect(fab.locator('.assistant-avatar-frame img')).toHaveAttribute('src', /^icons\/assistant-abbah-full\.webp\?v=[0-9a-f]{10}$/);
-        await expect(fab).not.toHaveClass(/is-hidden|is-compact/);
+    test('stands in the page flow on the home screen, never floating', async ({ page }) => {
+        await page.evaluate(() => switchTab('dashboard'));
+        const card = page.locator('#assistantHomeCard');
+        await expect(card).toBeVisible();
+        await expect(page.locator('#assistantFab, .assistant-fab')).toHaveCount(0);
+        await expect(card.locator('.abdo-home-figure img')).toHaveAttribute('src', /^icons\/assistant-abbah-full\.webp\?v=[0-9a-f]{10}$/);
+        expect(await card.evaluate(el => getComputedStyle(el).position)).toBe('static');
+        const first = await page.evaluate(() => document.getElementById('tab-dashboard').firstElementChild.id);
+        expect(first, 'the card is the first thing on the home screen').toBe('assistantHomeCard');
 
-        const box = await fab.boundingBox();
-        const navBox = await page.locator('nav[aria-label="التنقل الرئيسي"]').boundingBox();
-        if (page.viewportSize().width >= 1024) {
-            // desktop: the navigation is a side rail and the doorman lives inside it, below the last tab
-            expect(box.x).toBeGreaterThanOrEqual(navBox.x - 1);
-            expect(box.x + box.width).toBeLessThanOrEqual(navBox.x + navBox.width + 1);
-            const lastTab = await page.locator('nav[aria-label="التنقل الرئيسي"] .tab-btn').last().boundingBox();
-            expect(box.y).toBeGreaterThanOrEqual(lastTab.y + lastTab.height - 1);
-        } else {
-            expect(box.y + box.height).toBeLessThanOrEqual(navBox.y + 1);
-        }
+        const before = await card.boundingBox();
+        await page.mouse.wheel(0, 400);
+        await page.waitForTimeout(150);
+        const after = await card.boundingBox();
+        const scrolled = await page.evaluate(() => window.scrollY);
+        expect(Math.round(before.y - after.y), 'it scrolls away with the page like any other card').toBe(Math.round(scrolled));
 
-        if (page.viewportSize().width >= 1024) {
-            // The map now fits one desktop screen (open floors, two-line summary), so there is
-            // no scroll to shrink against: assert the doorman never sits over an apartment tile.
-            const overTiles = await page.evaluate(() => {
-                const fab = document.getElementById('assistantFab').getBoundingClientRect();
-                return [...document.querySelectorAll('.apt-tile')].filter(el => {
-                    const r = el.getBoundingClientRect();
-                    return r.width > 0 && r.height > 0 && !(r.right < fab.left || r.left > fab.right || r.bottom < fab.top || r.top > fab.bottom);
-                }).length;
-            });
-            expect(overTiles).toBe(0);
-            return;
-        }
-
-        // Phones keep a long page: the doorman shrinks on the way down and comes back on the way up.
-        const scrollRoom = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
-        expect(scrollRoom).toBeGreaterThan(400);
-
-        await page.mouse.wheel(0, 500);
-        await expect(fab).toHaveClass(/is-compact/);
-        await expect(fab).not.toHaveClass(/is-hidden/);
-        await expect(fab).toBeVisible();
-        const compactBox = await fab.boundingBox();
-        if (page.viewportSize().width > 560) {
-            await expect.poll(async () => (await fab.boundingBox()).width, { timeout: 5_000 })
-                .toBeLessThan(box.width - 20);
-        }
-        expect(compactBox.height).toBeGreaterThan(40);
-
-        await page.mouse.wheel(0, -300);
-        await expect(fab).not.toHaveClass(/is-compact/);
-        await expect(fab).toBeVisible();
+        await page.evaluate(() => { window.scrollTo(0, 0); switchTab('income'); });
+        await expect(card).toBeHidden();
     });
 
-    test('stays out of the way while the assistant modal is open', async ({ page }) => {
-        const fab = page.locator('#assistantFab');
-        await fab.click();
+    test('opens the chat when the card is tapped', async ({ page }) => {
+        await page.evaluate(() => switchTab('dashboard'));
+        await page.locator('#assistantHomeCard').click();
         await expect(page.locator('#assistantModal')).toBeVisible();
-        await expect(fab).toHaveClass(/is-hidden/);
-
         await page.keyboard.press('Escape');
         await expect(page.locator('#assistantModal')).toBeHidden();
-        await expect(fab).not.toHaveClass(/is-hidden/);
-    });
-
-    test('stays in the owner portal and hides only for locked sessions', async ({ page }) => {
-        const fab = page.locator('#assistantFab');
-        await page.evaluate(() => {
-            document.body.classList.add('owner-mode');
-            window.syncAssistantFab();
-        });
-        await expect(fab).toBeVisible();
-        await expect(page.locator('nav[aria-label="التنقل الرئيسي"]')).toBeHidden();
-        const ownerBox = await fab.boundingBox();
-        expect(ownerBox.y + ownerBox.height).toBeLessThanOrEqual(page.viewportSize().height);
-
-        await page.evaluate(() => {
-            document.body.classList.remove('owner-mode');
-            document.body.classList.add('session-locked');
-            window.syncAssistantFab();
-        });
-        await expect(fab).toBeHidden();
     });
 });
 
@@ -773,24 +720,23 @@ test.describe('assistant inside the owner portal', () => {
             state.ownerNotifications = [{ id: 'on1', title: 'تذكير بالاشتراك', body: 'الموعد آخر الشهر', readAt: null, createdAt: new Date().toISOString() }];
             state.cashAccountBalances = { main: 0, development: 0, emergency: 0 };
             renderAll();
-            window.syncAssistantFab();
+            renderOwnerPortal();
         });
-        const fab = page.locator('#assistantFab');
-        await expect(fab).toBeVisible();
-        await fab.click();
+        const card = page.locator('#ownerPortal .abdo-home');
+        await expect(card).toBeVisible();
+        await card.click();
         await expect(page.locator('#assistantModal')).toBeVisible();
         return page.locator('#assistantLog .assistant-msg.is-bot:not(.is-typing) .assistant-bubble');
     }
 
-    test('the launcher stays in the owner portal and greets the owner by name', async ({ page }) => {
+    test('the doorman card sits in the owner portal and the chat greets the owner by name', async ({ page }) => {
         const botMessages = await seedOwnerAssistant(page);
         await expect(botMessages.first()).toContainText(/(?:صباح الخير|مساء الخير|سهرة سعيدة) يا أحمد علي/);
         await expect(page.locator('#assistantTools, #assistantQuickActions, #assistantSuggestions')).toHaveCount(0);
         await expect(page.locator('#assistantInput')).toHaveAttribute('placeholder', 'اسألني عن حسابك، إيصالاتك، ميعاد الدفع…');
 
-        const fabBox = await page.locator('#assistantFab').boundingBox();
-        const viewport = page.viewportSize();
-        expect(fabBox.y + fabBox.height).toBeLessThanOrEqual(viewport.height);
+        await expect(page.locator('#assistantFab, .assistant-fab')).toHaveCount(0);
+        expect(await page.locator('#ownerPortal .abdo-home').evaluate(el => getComputedStyle(el).position)).toBe('static');
     });
 
     test('the owner gets their own bill, receipts and due window', async ({ page }) => {
@@ -870,7 +816,6 @@ test.describe('assistant inside the owner portal', () => {
 
 test('the doorman art stays transparent and the launcher shows the full body uncropped', async ({ page }) => {
     await loadShell(page);
-    await page.waitForFunction(() => typeof window.syncAssistantFab === 'function');
 
     const measure = (src) => page.evaluate(async (url) => {
         const img = new Image();
@@ -902,7 +847,7 @@ test('the doorman art stays transparent and the launcher shows the full body unc
     }, src);
 
     const launcher = await page.evaluate(() => {
-        const img = document.querySelector('#assistantFab .assistant-avatar-frame img');
+        const img = document.querySelector('#assistantHomeCard .abdo-home-figure img');
         return { source: img.getAttribute('src'), objectFit: getComputedStyle(img).objectFit };
     });
     expect(launcher.source, 'the launcher shows the full-body portrait, not the cropped bust').toContain('assistant-abbah-full.webp');

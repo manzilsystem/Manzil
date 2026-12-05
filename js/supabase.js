@@ -1840,7 +1840,6 @@ async function openAuthenticatedApp() {
         renderOwnerPortal();
     }
     updateAccessSwitchButton();
-    if (typeof syncAssistantFab === 'function') syncAssistantFab();
     if (typeof refreshSignupAdminEntry === 'function') refreshSignupAdminEntry();
     const status = document.getElementById('syncStatus');
     if (status) status.textContent = currentUserRole === 'manager' ? 'Supabase — مدير' : 'Supabase — مالك للعرض فقط';

@@ -23,8 +23,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=c705893f36">
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
-    <link rel="stylesheet" href="css/tailwind.css?v=dd19fb13b7">
-    <link rel="stylesheet" href="css/style.css?v=753b5218f4">
+    <link rel="stylesheet" href="css/tailwind.css?v=3e3648927a">
+    <link rel="stylesheet" href="css/style.css?v=729589b784">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
 
@@ -226,6 +226,14 @@
 
         <!-- DASHBOARD -->
         <section id="tab-dashboard" class="space-y-4">
+            <button type="button" id="assistantHomeCard" class="abdo-home" data-on="click" data-action="openAssistantModal" aria-label="اسأل عم عبده البواب">
+                <span class="abdo-home-figure" aria-hidden="true"><img src="icons/assistant-abbah-full.webp?v=d4803161ea" alt="" width="102" height="118" decoding="async"></span>
+                <span class="abdo-home-text">
+                    <span class="abdo-home-title">عم عبده البواب</span>
+                    <span class="abdo-home-sub">اسألني عن التحصيلات والمتأخرات وملخص اليوم</span>
+                </span>
+                <span class="abdo-home-cta"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span>اسأل</span></span>
+            </button>
             <section id="dashboardStarterCard" class="hidden app-card rounded-3xl border p-4 space-y-3" aria-labelledby="dashboardStarterTitle">
                 <h3 id="dashboardStarterTitle" class="text-sm font-black">ابدأ في ٣ خطوات</h3>
                 <ol class="space-y-2 text-xs">
@@ -233,7 +241,7 @@
                     <li><button type="button" data-on="click" data-action="openResidentModal" data-args='["add"]' class="w-full min-h-11 flex items-center gap-3 rounded-2xl border border-slate-700/60 px-3 text-right font-bold"><span class="w-6 h-6 shrink-0 rounded-full bg-indigo-600 text-white flex items-center justify-center">2</span><span>إضافة الشقق</span></button></li>
                     <li class="min-h-11 flex items-center gap-3 rounded-2xl border border-slate-700/60 px-3 font-bold"><span class="w-6 h-6 shrink-0 rounded-full bg-indigo-600 text-white flex items-center justify-center">3</span><span>تسجيل أول تحصيل</span></li>
                 </ol>
-                <p class="text-xs text-slate-500">لو احترت في حاجة، اسأل عم عبده من الزر العائم.</p>
+                <p class="text-xs text-slate-500">لو احترت في حاجة، اسأل عم عبده من بطاقته أعلى الصفحة.</p>
             </section>
             <div class="dashboard-kpis grid grid-cols-2 lg:grid-cols-3 gap-3">
                 <div class="app-card p-4 rounded-3xl border flex flex-col justify-between">
@@ -1629,12 +1637,6 @@
             <span>اسأل عم عبده</span>
         </button>
     </nav>
-
-    <!-- Assistant launcher — a full-body doorman that stays on screen: it greets before the first click, breathes while idle, waves on hover, glows while talking and compacts while scrolling down -->
-    <button type="button" id="assistantFab" class="assistant-fab" data-on="click" data-action="openAssistantModal" aria-label="اسأل عم عبده البواب" title="اسأل عم عبده البواب">
-        <span class="assistant-fab-greeting" aria-hidden="true">نورت يا بيه! عم عبده في خدمتك</span>
-        <span class="assistant-avatar-frame assistant-fab-avatar"><img src="icons/assistant-abbah-full.webp?v=d4803161ea" alt="" width="102" height="118" decoding="async"></span>
-    </button>
 
     <!-- Notice Modal -->
     <div id="noticeModal" role="dialog" aria-modal="true" aria-labelledby="noticeModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
@@ -3076,10 +3078,10 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-ceda3957b1" defer></script>
+    <script src="js/telemetry.js?v=manzil-0ca2a9fb14" defer></script>
     <script src="js/state.js?v=114c5080b5" defer></script>
-    <script src="js/access.js?v=94549ee2e8" defer></script>
-    <script src="js/render.js?v=1a1c49f3a9" defer></script>
+    <script src="js/access.js?v=19ea3dd4be" defer></script>
+    <script src="js/render.js?v=2ad4ae2237" defer></script>
     <script src="js/crud.js?v=fefe5b1030" defer></script>
     <script src="js/notices.js?v=311d2f7450" defer></script>
     <script src="js/push.js?v=39a0e20ae4" defer></script>
@@ -3108,16 +3110,15 @@
     <script src="js/reports/extended/reports-cashbox-forecast.js?v=3a106bfa32" defer></script>
     <script src="js/settings.js?v=db286ea261" defer></script>
     <script src="vendor/supabase.js?v=8816af04d9" defer></script>
-    <script src="js/supabase.js?v=d48e992af8" defer></script>
+    <script src="js/supabase.js?v=6b4aebbca4" defer></script>
     <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
     <script src="js/manager-signup.js?v=7362516e3b" defer></script>
     <script src="js/cashbox.js?v=43895e564f" defer></script>
     <script src="js/monthly-close.js?v=286df646fb" defer></script>
     <script src="js/owner-reports.js?v=d9a4699996" defer></script>
     <script src="js/backup.js?v=3965d2c5dd" defer></script>
-    <script src="js/assistant.js?v=33668ede35" defer></script>
+    <script src="js/assistant.js?v=372ffa1e85" defer></script>
     <script src="js/assistant-voice.js?v=5700c22048" defer></script>
-    <script src="js/assistant-fab.js?v=852fdb5657" defer></script>
     <script src="js/assistant-groq.js?v=1e2f9be9dc" defer></script>
 <div id="releaseUpdateBar" role="status" aria-live="polite" class="hidden fixed inset-x-4 bottom-20 z-[60] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-slate-900/95 px-4 py-3 text-white shadow-xl md:bottom-6">
                 <span id="releaseUpdateBarText" class="text-sm leading-snug">فيه نسخة جديدة من التطبيق</span>

@@ -95,15 +95,15 @@ async function clickExportButton(page, buttonId) {
 }
 
 
-// The doorman is a floating figure on phones and tablets and a named entry in the side rail on
-// desktop, so a spec opens the assistant through whichever one the current layout offers.
+// The doorman is a card on the home screen (and in the owner portal) and a named entry in the side
+// rail on desktop, so a spec opens the assistant through whichever one the current layout offers.
 async function openAssistant(page) {
     const rail = page.locator('#railAssistantBtn');
     if (await rail.isVisible()) {
         await rail.click();
         return;
     }
-    await page.locator('#assistantFab').click();
+    await page.locator('.abdo-home:visible').first().click();
 }
 
 // مجلد صور آمن للـspecs: تحت test-results ومضمون إنه موجود على أي runner

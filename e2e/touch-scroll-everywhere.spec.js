@@ -86,8 +86,6 @@ async function expectNoLockOrCoveringLayer(page, label) {
                 if (root.style.getPropertyValue(prop)) problems.push(`inline ${prop} on ${root.tagName}`);
             }
         }
-        const fab = document.getElementById('assistantFab');
-        if (fab && getComputedStyle(fab).touchAction === 'none') problems.push('doorman has touch-action: none');
         if (!open.length) {
             const w = innerWidth, h = innerHeight;
             for (const x of [12, Math.round(w / 2), w - 12]) {

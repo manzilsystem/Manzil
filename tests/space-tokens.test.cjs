@@ -73,8 +73,7 @@ const PADDING_SPACE_TOKENS = {
     'space-225': '2.25rem',
     'space-250': '2.5rem',
     'space-300': '3rem',
-    'space-350': '3.5rem',
-    'space-600': '6rem'
+    'space-350': '3.5rem'
 };
 
 // Spacing steps introduced so every margin declaration resolves from the same

@@ -294,17 +294,6 @@
        routing the rule through them introduces no visual change. */
     --manager-badge-surface: #e11d48;
     --manager-badge-ink: #fff;
-    /* Canonical عم عبده floating-button shadow palette — the single source for the
-       drop shadows under the assistant floating action button (.assistant-fab) and
-       its compact state. Both shadows are cast from one near-black slate ink
-       (rgb(2, 6, 23)) and are intentionally theme-invariant, so these live in :root
-       and never remap. Values match the literals they replaced exactly, so routing
-       the rules through them introduces no visual change. */
-    /* Desktop size of the doorman; the rail centres him with this width, so the
-       two can never drift apart. */
-    --fab-avatar-w: 6.4rem;
-    --assistant-fab-shadow: rgba(2, 6, 23, .38);
-    --assistant-fab-shadow-compact: rgba(2, 6, 23, .32);
     --radius-lg: 1rem;
     --radius-pill: 999px;
     --radius-circle: 50%;
@@ -398,7 +387,6 @@
     --space-250: 2.5rem;
     --space-300: 3rem;
     --space-350: 3.5rem;
-    --space-600: 6rem;
 
     /* ===== Manzil palette — المصدر الوحيد لألوان الواجهة =====
        كل لون في التطبيق يقرأ من --c-*؛ لا hex ولا rgb خارج هذا البلوك
@@ -740,7 +728,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 .report-stage-home {
     grid-area: stage; display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
-    gap: var(--space-40); min-height: calc(var(--space-600) * 3); padding: var(--space-150);
+    gap: var(--space-40); min-height: 18rem; padding: var(--space-150);
     border-top: 1px solid var(--border-color); text-align: start;
 }
 .report-stage-home b { color: var(--text-main); font-size: var(--font-90); font-weight: var(--weight-800); }
@@ -1182,8 +1170,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media screen and (min-width: 641px) and (max-width: 1023.98px) {
     body { padding-bottom: calc(var(--space-350) + var(--space-150) + env(safe-area-inset-bottom)); }
     body.owner-mode { padding-bottom: var(--space-100); }
-    /* عم عبده العائم يقف على جنب على التقارير: الشاشة دي قراءة أرقام مش محادثة. */
-    body:has(#tab-reports:not(.hidden)) .assistant-fab { display: none; }
 }
 
 @media screen and (min-width: 1024px) {
@@ -1427,10 +1413,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 @keyframes fadeIn { from { opacity: var(--opacity-0); transform: scale(.95); } to { opacity: var(--opacity-100); transform: scale(1); } }
 .animate-fadeIn { animation: fadeIn .2s ease; }
 
-/* The floating doorman rests at the page's inline-start edge; footer text keeps clear of it. */
-@media screen and (max-width: 1023.98px) {
-    body:not(.owner-mode) #appCopyright { padding-inline: calc(var(--space-250) + var(--space-150)); }
-}
 @media screen and (max-width: 640px) {
     body { padding-bottom: calc(var(--space-350) + var(--space-150) + env(safe-area-inset-bottom)); }
     body.owner-mode { padding-bottom: var(--space-100); }
@@ -5078,186 +5060,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     }
 }
 
-/* عم عبده البواب — local assistant launcher */
-/* A full-body doorman pinned above the bottom nav: it breathes while idle,
-   waves on hover, glows while talking, greets before the first click and
-   compacts while the visitor scrolls down. */
-.assistant-fab {
-    position: fixed;
-    inset-inline-start: .85rem;
-    bottom: calc(5.4rem + env(safe-area-inset-bottom, 0px));
-    z-index: var(--z-floating);
-    display: inline-flex;
-    align-items: flex-end;
-    justify-content: center;
-    width: var(--fab-avatar-w);
-    height: 7.4rem;
-    padding: var(--space-none);
-    border: none;
-    background: none;
-    transform-origin: bottom center;
-    transition: transform var(--motion-260) var(--ease-standard), opacity var(--motion-200) var(--ease-standard), visibility var(--motion-260) var(--ease-standard);
-    -webkit-tap-highlight-color: transparent;
-}
-.assistant-fab:hover:not(.is-hidden) {
-    transform: translateY(var(--space-8));
-}
-.assistant-avatar-frame {
-    display: block;
-    flex: 0 0 auto;
-}
-.assistant-avatar-frame img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    object-position: bottom center;
-    transform-origin: bottom center;
-    filter: drop-shadow(0 14px 34px var(--assistant-fab-shadow));
-    animation: assistant-fab-idle 4.8s var(--ease-standard) infinite;
-}
-.assistant-fab-avatar {
-    position: relative;
-    width: var(--fab-avatar-w);
-    height: 7.4rem;
-}
-.assistant-fab:hover:not(.is-hidden) .assistant-fab-avatar img {
-    animation: assistant-fab-wave 1.05s var(--ease-standard) both;
-}
-
-.assistant-fab-greeting {
-    position: absolute;
-    bottom: calc(100% + var(--space-20));
-    inset-inline-start: var(--space-none);
-    padding: var(--space-30) var(--space-70);
-    border: 1px solid color-mix(in srgb, var(--accent-color) 35%, var(--border-color));
-    border-radius: var(--radius-85) var(--radius-85) var(--radius-25) var(--radius-85);
-    background: var(--bg-card);
-    color: var(--text-main);
-    /* The bubble is absolutely positioned inside the launcher, so without an explicit width
-       it shrink-to-fits the figure's own column (102px on desktop) and the greeting wraps to
-       four lines. max-content lets it use the whole max-width and stay on one or two lines. */
-    width: max-content;
-    max-width: min(13rem, 52vw);
-    font-size: var(--font-62);
-    font-weight: var(--weight-700);
-    line-height: var(--leading-135);
-    white-space: normal;
-    box-shadow: 0 8px 20px var(--assistant-fab-shadow);
-    opacity: var(--opacity-0);
-    transform-origin: 100% 100%;
-    pointer-events: none;
-}
-/* The greeting is a timed animation the script replays: it shows on load, is
-   suppressed while the chat is open, and comes back once the chat closes. */
-.assistant-fab.is-greeting .assistant-fab-greeting {
-    animation: assistant-fab-greet 6.5s var(--ease-standard) 1.2s both;
-}
-@keyframes assistant-fab-greet {
-    0% { opacity: var(--opacity-0); transform: translateY(var(--space-10)) scale(.94); }
-    10%, 80% { opacity: var(--opacity-100); transform: none; }
-    100% { opacity: var(--opacity-0); transform: translateY(calc(-1 * var(--space-15))); }
-}
-@keyframes assistant-fab-idle {
-    0%, 100% { transform: translateY(var(--space-none)) scale(1); }
-    50% { transform: translateY(calc(-1 * var(--space-10))) scale(1.015); }
-}
-@keyframes assistant-fab-wave {
-    0%, 100% { transform: rotate(0deg); }
-    20% { transform: rotate(-5deg); }
-    45% { transform: rotate(4deg); }
-    70% { transform: rotate(-3deg); }
-}
-
-.assistant-fab::after {
-    content: '';
-    position: absolute;
-    top: 1.05rem;
-    inset-inline-start: .55rem;
-    width: .46rem;
-    height: .46rem;
-    border-radius: var(--radius-pill);
-    background: var(--state-success);
-    box-shadow: 0 0 0 2px var(--bg-card);
-}
-.assistant-fab.is-hidden {
-    opacity: var(--opacity-0);
-    visibility: hidden;
-    transform: translateY(1.2rem) scale(.9);
-    pointer-events: none;
-}
-.assistant-fab.is-compact {
-    transform: scale(.74);
-}
-.assistant-fab.is-compact .assistant-fab-avatar img {
-    filter: drop-shadow(0 9px 22px var(--assistant-fab-shadow-compact));
-}
-.assistant-fab.is-compact .assistant-fab-greeting { display: none; }
-/* While the page scrolls the figure fades so it never hides what is underneath; it returns when scrolling stops. */
-.assistant-fab.is-scrolling { opacity: var(--opacity-40); }
-.assistant-fab.is-compact::after { display: none; }
-body.session-locked .assistant-fab { display: none; }
-body.owner-mode .assistant-fab { bottom: calc(1.6rem + env(safe-area-inset-bottom, 0px)); }
-/* Owner mode has no tab bar: leave room under the last card so the docked figure never rests on text. */
-body.owner-mode #ownerPortal { padding-bottom: calc(var(--space-600) + var(--space-100) + env(safe-area-inset-bottom, 0px)); }
-#ownerPortal .tabular-nums, #ownerPortal strong { white-space: nowrap; }
-/* Owner toasts sit at the bottom so they never cover the welcome card. */
-body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); }
-/* Owner portal on desktop: the redesigned portal lays out its own grid; the old balanced-columns flow is gone. */
-@media (min-width: 1024px) {
-    body.owner-mode #printableArea > #ownerPortal { display: block !important; }
-}
-#residentForm [aria-invalid="true"] { border-color: var(--state-danger); box-shadow: 0 0 0 var(--space-20) var(--state-danger-soft); }
-@media (max-width: 560px) {
-    /* Phones: dock the figure low over the tab bar edge and a little smaller so it stays off the action buttons. */
-    .assistant-fab { inset-inline-start: .1rem; bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); transform: scale(.72); transform-origin: bottom right; }
-    .assistant-fab.is-compact { transform: scale(.62); }
-    .assistant-fab-greeting { display: none; }
-    .assistant-fab::after { display: none; }
-    /* حارة فاضية على ناحية الشخصية بعرضها زي التابلت: الكروت ما بتوصلش تحتها، فمفيش
-       نص بيتغطى في أي سكرول (كان بيغطي «١٢٥ ج.م» في التحصيلات و«سلوك السداد» في التقارير).
-       على الشاشة بس: لو دخلت الطباعة بتضيّق عرض الورقة. */
-    @media screen and (max-width: 390px) {
-        /* الحارة على أضيق الشاشات بس (≤٣٩٠): الشخصية ظاهرة في التقارير كمان على ≤٦٤٠ (قاعدة
-           الإخفاء في style.css:1181 للتابلت ٦٤١–١٠٢٣ بس)، وبتكبر من ناحية اليمين
-           (transform-origin: bottom right) فحرفها بيفضل بره حرف المحتوى.
-           فوق ٣٩٠ الحارة كانت بتضيّق الصفوف ٣٤px وتفيض صف الشيبس ٨px عند ٤١٤. */
-        body:not(.owner-mode) main#printableArea { padding-inline-start: var(--space-300); }
-    }
-    /* ٣٩١–٤٨٠: الحارة على خريطة الشقق بس (مش الصفحة كلها عشان صف الشيبس يفضل مرتّب)،
-       فمبالغ المتأخرات ما بتوصلش تحت الشخصية (كانت بتغطي «متأخرات ١٣٬٨٠٠ ج.م» على ٤١٢). */
-    @media screen and (min-width: 391px) and (max-width: 480px) {
-        #tab-residents .building-map { padding-inline-start: var(--space-300); }
-    }
-    /* التقارير على الموبايل: الشاشة دي أرقام بتتقرأ، فالشخصية بتقف على جنب زي التابلت —
-       بس وهي فاتحة تقرير، مش في فهرس التقارير. */
-    @media screen and (max-width: 480px) {
-        body:has(#tab-reports[data-report-view="panel"]:not(.hidden)) .assistant-fab { display: none; }
-    }
-}
-/* Tablets: the tab bar sits at the foot of the screen, so the figure shrinks and keeps a
-   gap above it; the page keeps a matching gutter so no card ever ends underneath it. */
-@media (min-width: 561px) and (max-width: 1023px) {
-    /* نفس كورنر الموبايل: يمين فوق الشريط السفلي. كان على الشمال فوق رؤوس الأكورديونات
-       فكان بيغطي سهم كنترول بيتضغط. */
-    .assistant-fab { inset-inline-start: .5rem; inset-inline-end: auto; bottom: calc(6.2rem + env(safe-area-inset-bottom, 0px)); transform: scale(.72); }
-    .assistant-fab.is-compact { transform: scale(.6); }
-    /* لا يوجد مكان فاضي جنب الشخصية على التابلت: الفقاعة كانت بتقع فوق آخر كارت
-       وتغطي سهمه، فبتختفي هنا زي الموبايل. */
-    .assistant-fab-greeting { display: none; }
-    /* حارة فاضية على ناحية الشخصية بعرضها: الكروت ما بتوصلش تحتها خالص، لا سهم ولا نص،
-       في أي سكرول — من غير padding سفلي كبير يزوّد طول الصفحة. الحارة على الشاشة بس:
-       لو دخلت الطباعة بتضيّق عرض الورقة ٩٦ بكسل وجداول التقارير بتتزق لصفحة تانية. */
-    @media screen {
-        body:not(.owner-mode) main#printableArea { padding-inline-start: var(--space-600); }
-    }
-}
-@media (prefers-reduced-motion: reduce) {
-    .assistant-fab { transition: none; }
-    .assistant-fab-avatar img { animation: none; }
-    .assistant-fab.is-greeting .assistant-fab-greeting { animation: none; }
-}
-@media print { .assistant-fab { display: none !important; } }
 
 #assistantModal > .assistant-shell {
     display: flex;
@@ -5302,7 +5104,7 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     transform: none;
     transform-origin: center;
 }
-/* While the doorman speaks, the profile portrait nods and the medallion glows. */
+/* While عم عبده speaks, the profile portrait nods and the medallion glows. */
 
 
 
@@ -5980,14 +5782,6 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
         #incomeCardsList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-65); align-items: start; }
         #incomeCardsList > * { margin: var(--space-none); }
     }
-    /* Assistant avatar: smaller on phones so it covers less content */
-    @media (max-width: 560px) {
-        /* Smaller full-body doorman (never cropped), tucked just above the tab bar so it covers less */
-        /* Fully inside the screen with a margin, and big enough to tap: no peeking off the edge */
-        .assistant-fab { width: 3.6rem; height: 4.5rem; inset-inline-start: .1rem; bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
-        .assistant-fab-avatar { width: 3.6rem; height: 4.5rem; }
-        .assistant-fab-avatar img { width: 100%; height: 100%; object-fit: contain; }
-    }
 }
 
 /* KPI strip on phones: tiles in a grid instead of a sideways-scrolling table */
@@ -6024,9 +5818,6 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     .report-index-grid { gap: var(--space-85); }
     .report-block { gap: var(--space-75); }
     .report-toolbar { gap: var(--space-85); }
-    /* Assistant: smaller and see-through enough not to hide controls under it */
-    .assistant-fab { opacity: var(--opacity-75); }
-    .assistant-fab:hover, .assistant-fab:focus-visible { opacity: var(--opacity-100); }
 }
 
 /* ===== Responsive prototype: tablet grid, desktop side navigation, avatar behaviours ===== */
@@ -6050,21 +5841,9 @@ body.owner-mode #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-are
     body nav[aria-label="التنقل الرئيسي"] .tab-btn span { font-size: var(--font-90); }
     body nav[aria-label="التنقل الرئيسي"] .tab-btn i { width: 1.5rem; text-align: center; }
     body nav[aria-label="التنقل الرئيسي"] .tab-btn.active { background: color-mix(in srgb, var(--accent-color) 18%, transparent); }
-    /* The doorman lives at the foot of the side navigation: never over content */
-    /* The doorman used to sit on the rail's bottom edge, over the footer and the last card. On
-       desktop the rail now carries a named entry point and the floating figure stays off the page. */
-    body:not(.owner-mode) .assistant-fab { display: none; }
     body main#printableArea { padding-bottom: var(--space-300); }
     body nav[aria-label="التنقل الرئيسي"] .rail-assistant-btn { display: flex; }
 }
-/* Draggable avatar: user-placed position wins over the default corner */
-.assistant-fab.is-dragged { inset-inline-start: auto; right: auto; }
-.assistant-fab.is-dragging { transition: none; cursor: grabbing; }
-/* Phones and tablets: scrolling down tucks the doorman half behind the screen edge, scrolling up brings him back */
-@media screen and (max-width: 1023.98px) {
-    .assistant-fab.is-compact:not(.is-dragged) { transform: translateX(55%) scale(.8); opacity: var(--opacity-60); }
-}
-@media (prefers-reduced-motion: reduce) { .assistant-fab.is-compact { transition: none; } }
 
 /* Phones: four-column report tables fit the card without cutting digits */
 @media screen and (max-width: 480px) {
@@ -6564,11 +6343,6 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     #tab-reports .report-stats .sheet-kpi td.report-stat::before { content: attr(data-label); color: var(--text-muted); font-size: var(--font-65); font-weight: var(--weight-600); }
 }
 
-/* Phones: an open report panel is full of figures, so the doorman launcher steps aside until the manager returns to the report index. */
-@media screen and (max-width: 639.98px) {
-    body:has(#tab-reports[data-report-view="panel"]:not(.hidden)) .assistant-fab { display: none; }
-}
-
 /* Very narrow phones (360px): report tables tighten padding and type so 4-column tables never clip. Not applied to the export stage. */
 @media screen and (max-width: 380px) {
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-table th, body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-table td { padding-inline: var(--space-30); font-size: var(--font-70); white-space: normal; }
@@ -6602,7 +6376,7 @@ body.modal-open #toastContainer { top: .5rem; }
     display: inline-flex; align-items: center; justify-content: center;
     min-width: 44px; min-height: 44px;
   }
-  .cash-account-tag, .assistant-fab-greeting, nav[aria-label="التنقل الرئيسي"] .tab-btn span { font-size: 12px; }
+  .cash-account-tag, nav[aria-label="التنقل الرئيسي"] .tab-btn span { font-size: 12px; }
 }
 
 /* Pending-activation notice sits on the always-dark login panel: fixed light tone, not remapped. */
@@ -6637,12 +6411,6 @@ html:has(> body[data-theme="light"]) { color-scheme: light; }
 .ar-date > select[data-part="day"] { flex:0 0 4.25rem; }
 .ar-date > select[data-part="year"] { flex:0 0 5.75rem; }
 .ar-date > select[data-part="month"] { flex:1 1 6rem; }
-
-/* The doorman peeks from the screen edge on phones. His hit area grows only toward the
-   off-screen edge and vertically, never inward over page content. */
-@media (max-width: 560px) {
-    .assistant-fab::before { content: ""; position: absolute; inset-block: calc(var(--space-60) * -1); inset-inline-start: -2rem; inset-inline-end: 0; }
-}
 
 /* Warning shown when the device clock is far from the server clock */
 #clockSkewWarning { position:sticky; top:0; z-index:var(--z-dropdown); display:flex; align-items:flex-start; gap:var(--space-75); justify-content:space-between; padding:var(--space-60) var(--space-90); font-size:var(--font-80); line-height:var(--leading-160); color:var(--text-main); background:var(--bg-card); border-bottom:2px solid var(--state-warning); box-shadow:0 .25rem 1rem var(--state-warning-soft); }
@@ -6801,11 +6569,24 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .month-stat-value[data-tone="warning"] { color: var(--state-warning); }
 .month-stat-value[data-tone="danger"] { color: var(--state-danger); }
 
-/* Rail-only assistant entry point: the floating doorman is a phone and tablet affordance, so on
-   desktop he lives in the navigation instead of over the page. */
+/* Rail-only assistant entry point: on desktop the side navigation keeps a named shortcut to عم عبده on every tab. */
 .rail-assistant-btn { display: none; align-items: center; gap: var(--space-55); width: 100%; padding: var(--space-50) var(--space-65); border-radius: var(--radius-85); border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-main); font-size: var(--font-90); font-weight: var(--weight-700); }
 .rail-assistant-btn:hover, .rail-assistant-btn:focus-visible { border-color: var(--accent-color); color: var(--c-primary-ink); }
 .rail-assistant-btn img { width: 1.6rem; height: 1.9rem; object-fit: contain; object-position: bottom center; }
+
+/* عم عبده on the home screen: a normal card in the page flow, never a floating layer. */
+.abdo-home { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-75); width: 100%; min-height: 4.5rem; padding: var(--space-50) var(--space-85); text-align: start; color: var(--text-main); border: 1px solid var(--border-color); border-radius: var(--radius-95); background: var(--bg-card); transition: border-color var(--motion-200) var(--ease-standard); -webkit-tap-highlight-color: transparent; }
+.abdo-home:hover, .abdo-home:focus-visible { border-color: var(--accent-color); }
+.abdo-home-figure { position: relative; flex: none; width: 3.2rem; height: 3.7rem; }
+.abdo-home-figure img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: bottom center; }
+.abdo-home-figure::after { content: ''; position: absolute; top: .15rem; inset-inline-end: .1rem; width: .5rem; height: .5rem; border-radius: var(--radius-pill); background: var(--state-success); box-shadow: 0 0 0 2px var(--bg-card); }
+.abdo-home-text { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-10); min-width: 0; }
+.abdo-home-title { font-size: var(--font-100); font-weight: var(--weight-900); line-height: var(--leading-135); }
+.abdo-home-sub { color: var(--text-muted); font-size: var(--font-80); line-height: var(--leading-135); }
+.abdo-home-cta { flex: none; display: inline-flex; align-items: center; gap: var(--space-30); padding: var(--space-30) var(--space-75); border-radius: var(--radius-pill); font-size: var(--font-80); font-weight: var(--weight-700); background: color-mix(in srgb, var(--accent-color) 16%, transparent); color: var(--text-main); }
+@media (max-width: 380px) { .abdo-home-cta span { display: none; } .abdo-home-cta { padding: var(--space-40); } }
+@media (prefers-reduced-motion: reduce) { .abdo-home { transition: none; } }
+@media print { .abdo-home { display: none !important; } }
 
 /* رأس الملف: سطر عنوان رفيع بدل شريط ملوّن، عشان الملف يبان ورقة مش لوحة. */
 .apt-file-modal-head {
@@ -7295,32 +7076,6 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-manager-actions { display: flex; flex-wrap: wrap; gap: var(--ow-1); }
 .ow-foot { color: var(--text-muted); font-size: var(--ow-fs-micro); line-height: var(--leading-170); text-align: start; max-width: 38rem; margin: var(--space-none); }
 
-/* ---- the doorman on the owner portal ---- */
-/* On a phone the statement card reaches both edges, so a floating figure always
-   lands on it somewhere. Below 561 he leaves the floating layer and stands at the
-   foot of the page under the footer: no card can sit under him at any scroll, and
-   the cards keep the full width instead of giving up a lane for him. */
-@media (max-width: 560px) {
-    /* relative, not static: his ::before hit area is absolute, and with no positioned parent it
-       stretched over the whole page, so every touch landed on him and the first finger move
-       turned into a drag (is-dragged: touch-action none) that froze the page scroll. */
-    /* Standing in the page flow he is a flex item, so his old floating layer would still
-       put him above the fixed header. He drops to the lowest raised layer: under the
-       header, the dropdowns and the sheets, and still clickable everywhere else. */
-    body.owner-mode .assistant-fab { position: relative; inset: auto; align-self: flex-start; width: 2.75rem; height: 2.75rem; margin-inline-start: var(--space-400); margin-block: var(--space-100) var(--space-none); transform: none; z-index: var(--z-raised); }
-    body.owner-mode .assistant-fab.is-compact { transform: scale(.9); }
-    body.owner-mode .assistant-fab-avatar { width: 2.75rem; height: 2.75rem; }
-    /* The figure no longer floats over the portal, so the space that was kept clear for him goes. */
-    body.owner-mode #ownerPortal { padding-bottom: var(--space-400); }
-    /* Standing at the foot of the page, he must not vanish while the page scrolls down to him. */
-    body.owner-mode .assistant-fab.is-hidden { opacity: var(--opacity-100); visibility: visible; transform: none; pointer-events: auto; }
-}
-/* Tablets keep the app's own lane: the portal stops before the doorman's column
-   instead of running under him, so he never rests on a card at any scroll. */
-@media screen and (min-width: 561px) and (max-width: 1023.98px) {
-    body.owner-mode main#printableArea { padding-inline-start: var(--space-600); }
-}
-
 /* ---- one motion for every fold ---- */
 @keyframes ow-rise {
     from { opacity: var(--opacity-0); transform: translateY(-.35rem); }
@@ -7423,12 +7178,10 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     #settingsModal .settings-footer { background: var(--settings-surface); }
 }
 
-/* كشوف الملاك على ٣٦٠px كانت بتاخد ١٧٧px من ٣٦٠: ٦٨px حارة الشخصية (وهي مخفية أصلاً على
-   بانل التقارير) و١١٤px حشو متداخل في تلات حاويات (البانل + المعاينة + صفحة الكشف).
+/* كشوف الملاك على ٣٦٠px كانت بتاخد ١٧٧px من ٣٦٠: ١١٤px حشو متداخل في تلات حاويات (البانل + المعاينة + صفحة الكشف).
    تحت ٣٧٠px بس: العرض بيرجع للكارت، والكارت ٢×٣، والمبلغ مايتقسمش على سطور.
    فوق ٣٧٠px كل حاجة زي ما هي. */
 @media screen and (max-width: 370px) {
-    body:has(#tab-reports[data-report-view="panel"]) main#printableArea { padding-inline-start: var(--space-none); }
     #ownerStatementsPanel { padding-inline: var(--space-30); }
     #ownerStatementsPreview { padding-inline: var(--space-40); }
     #ownerStatementsPreview .owner-statement-page { padding-inline: var(--space-40); }
