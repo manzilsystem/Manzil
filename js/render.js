@@ -665,7 +665,7 @@ function renderIncomeListRow(i, resident, rowIndexLabel = '') {
             </div>
             <div class="flex items-center gap-2 shrink-0">
                 <span class="text-sm font-black text-emerald-400 whitespace-nowrap">${fmtNum(i.amount)} <span class="text-xs font-bold">ج.م</span></span>
-                <details class="income-row-menu">
+                <details class="income-row-menu income-row-menu-inline">
                     <summary class="income-row-menu-toggle" aria-label="إجراءات التحصيل"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></summary>
                     <div class="income-row-menu-list">
                         <button type="button" data-on="click" data-action="openIncomeReceiptModal" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="عرض إيصال ${esc(resident?.name || 'محذوف')}"><i class="fa-solid fa-print" aria-hidden="true"></i><span>عرض الإيصال</span></button>
@@ -729,6 +729,8 @@ function closeRowMenus(keepOpen) {
 /** Fit an open menu into the space above or below its row, whichever has more room. */
 function placeRowMenu(node) {
     const menu = /** @type {HTMLDetailsElement} */ (node);
+    // DEMO ONLY: an inline menu takes its room in the row, so there is nothing to fit
+    if (menu.classList.contains('income-row-menu-inline')) return;
     const list = /** @type {HTMLElement|null} */ (menu.querySelector(ROW_MENU_LIST_SELECTOR));
     const toggle = /** @type {HTMLElement|null} */ (menu.querySelector('summary'));
     if (!list || !toggle) return;

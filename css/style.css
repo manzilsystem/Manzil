@@ -5785,6 +5785,14 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 .income-row-menu-list button.is-danger { margin-top: var(--space-40); border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); border-radius: var(--radius-none) var(--radius-none) var(--radius-75) var(--radius-75); color: var(--state-danger); }
 #incomeCardsList .income-entry-meta { overflow-wrap: anywhere; }
 
+/* DEMO ONLY (not merged): the row menu rendered inline. Opening it grows the row and pushes the
+   rows below down instead of floating over them. Nothing is covered, nothing is capped. */
+#incomeCardsList .flex.justify-between.items-center.gap-2.py-2 { flex-wrap: wrap; }
+#incomeCardsList .flex.justify-between.items-center.gap-2.py-2 > .flex.items-center.gap-2.shrink-0:has(.income-row-menu) { display: contents; }
+.income-row-menu-inline { position: static; flex-basis: 100%; }
+.income-row-menu-inline .income-row-menu-list { position: static; width: 100%; max-height: none; overflow: visible; margin-top: var(--space-40); }
+
+
 /* ===== Visual cleanup, part 2 (screen only, no logic changes) ===== */
 @media screen {
     /* Empty report tables: one quiet line instead of a header, an empty row and a zero total */
