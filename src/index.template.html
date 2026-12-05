@@ -28,6 +28,8 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
 
+    <!-- @include update-line.html -->
+
     <div id="appSplash" aria-hidden="true">
         <img class="app-splash-logo" src="icons/icon-288.png" alt="" width="144" height="144" decoding="async" fetchpriority="high">
         <p class="app-splash-name">Manzil</p>
@@ -88,10 +90,6 @@
     <script src="js/assistant.js" defer></script>
     <script src="js/assistant-voice.js" defer></script>
     <script src="js/assistant-groq.js" defer></script>
-<div id="releaseUpdateBar" role="status" aria-live="polite" class="hidden fixed inset-x-4 bottom-20 z-[60] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-slate-900/95 px-4 py-3 text-white shadow-xl md:bottom-6">
-                <span id="releaseUpdateBarText" class="text-sm leading-snug">فيه نسخة جديدة من التطبيق</span>
-                <button type="button" id="releaseUpdateButton" class="rounded-xl bg-white/15 px-3 py-1.5 text-sm font-bold">تحديث</button>
-            </div>
                 <script src="js/app.js" defer></script>
 </body>
 </html>
