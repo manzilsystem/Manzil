@@ -646,8 +646,41 @@ function receiptImageRows(fields) {
     ];
 }
 
+// The receipt image is part of the union's identity, so it is drawn in the same Kufi
+// face as the app's brand moments. The font is self-hosted (fonts/noto-kufi-arabic.css),
+// and Tahoma stays as the fallback for the rare case the face cannot load.
+const RECEIPT_IMAGE_FONT_FAMILY = 'Noto Kufi Arabic';
+
 function receiptImageFont(size, weight = 400) {
-    return `${weight} ${size}px Tahoma, "Segoe UI", Arial, sans-serif`;
+    return `${weight} ${size}px "${RECEIPT_IMAGE_FONT_FAMILY}", Tahoma, "Segoe UI", Arial, sans-serif`;
+}
+
+let receiptImageFontPromise = null;
+
+/* The canvas can only paint a webfont that finished loading, and the layout pass measures
+   with it, so the face is registered and loaded before any receipt is planned or drawn.
+   A slow network gets one bounded wait; on timeout the next export tries again. */
+function ensureReceiptImageFont() {
+    if (receiptImageFontPromise) return receiptImageFontPromise;
+    receiptImageFontPromise = (async () => {
+        try {
+            if (typeof FontFace !== 'function' || typeof document === 'undefined' || !document.fonts) return;
+            const face = new FontFace(
+                RECEIPT_IMAGE_FONT_FAMILY,
+                "url('fonts/noto-kufi-arabic.woff2') format('woff2')",
+                { weight: '100 900' }
+            );
+            document.fonts.add(face);
+            const loaded = await Promise.race([
+                face.load().then(() => true, () => false),
+                new Promise(resolve => setTimeout(() => resolve(false), 4000))
+            ]);
+            if (!loaded) receiptImageFontPromise = null;
+        } catch {
+            receiptImageFontPromise = null;
+        }
+    })();
+    return receiptImageFontPromise;
 }
 
 let receiptImageMeasureContext = null;
@@ -1022,6 +1055,7 @@ async function exportActiveIncomeReceiptImage() {
     const button = /** @type {HTMLButtonElement | null} */ (document.getElementById('incomeReceiptImageBtn'));
     if (button) button.disabled = true;
     try {
+        await ensureReceiptImageFont();
         const blob = await receiptCanvasPngBlob(drawReceiptImage(buildReceiptImagePlan(receipt, resident)));
         if (!(blob instanceof Blob) || blob.type !== 'image/png' || blob.size < 100) {
             throw new Error('receipt_image_generation_failed');
