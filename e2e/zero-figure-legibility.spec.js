@@ -42,7 +42,7 @@ test('a zero figure is wrapped so it reads as a zero, not a dot', async ({ page 
         state.income = [{ id: 'i1', residentId: 'r1', month: getCurrentMonth(), amount: 100, purposeCode: 'subscription', cashAccountCode: 'main', paymentMethod: 'cash', date: new Date().toISOString() }];
         renderAll();
     });
-    expect(await income.innerHTML()).toBe('١٠٠ ج.م');
+    expect(await income.innerHTML()).toBe('<span class="fig-num">١٠٠</span><span class="fig-unit"> ج.م</span>');
 });
 
 test('the owner figure for a month with nothing paid is wrapped too', async ({ page }) => {

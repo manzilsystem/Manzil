@@ -609,8 +609,8 @@ test.describe('assistant home card', () => {
         await expect(page.locator('#assistantFab, .assistant-fab')).toHaveCount(0);
         await expect(card.locator('.abdo-home-figure img')).toHaveAttribute('src', /^icons\/assistant-abbah-full\.webp\?v=[0-9a-f]{10}$/);
         expect(await card.evaluate(el => getComputedStyle(el).position)).toBe('static');
-        const first = await page.evaluate(() => document.getElementById('tab-dashboard').firstElementChild.id);
-        expect(first, 'the card is the first thing on the home screen').toBe('assistantHomeCard');
+        const first = await page.evaluate(() => document.querySelector('#tab-dashboard .dashboard-kpis').firstElementChild.id);
+        expect(first, 'the card is the first cell of the home figures grid').toBe('assistantHomeCard');
 
         const before = await card.boundingBox();
         await page.mouse.wheel(0, 400);
