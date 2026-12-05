@@ -46,8 +46,9 @@ test('the row actions live behind one labelled menu with delete apart from edit'
     await page.screenshot({ path: `${SHOT_DIR}/row-menu-360.png`, scale: 'device' });
 });
 
-// The menu of one row used to open behind the next card: every button must be the thing under the finger.
-test('an open row menu paints above the next cards and every action is reachable', async ({ page }) => {
+// The menu renders inside the row: opening it grows the row and pushes the rows below down, so no
+// action is ever covered and nothing lands behind the bottom nav.
+test('an open row menu takes its room in the row and every action is reachable', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 900 });
     await loadShell(page);
     await page.waitForFunction(() => typeof window.renderAll === 'function');
@@ -55,6 +56,7 @@ test('an open row menu paints above the next cards and every action is reachable
         window.currentUserRole = 'manager';
         document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
         document.getElementById('pinLockModal').classList.add('hidden');
+        document.documentElement.style.scrollBehavior = 'auto';
         state.residents = ['1', '2', '3', '4'].map(n => ({ id: 'r' + n, name: 'ساكن ' + n, apartmentNumber: n, monthlyAmount: 150, createdAt: '2024-01-01T00:00:00.000Z' }));
         state.income = state.residents.map((r, i) => ({ id: 'i' + i, residentId: r.id, month: 'نوفمبر ٢٠٢٦', amount: 150, paymentMethod: 'cash', date: '2026-11-05T10:00:00.000Z' }));
         state.expenses = [];
@@ -62,19 +64,42 @@ test('an open row menu paints above the next cards and every action is reachable
         switchTab('income');
     });
     for (const index of [0, 1]) {
+        const before = await page.evaluate(() => {
+            const cards = [...document.querySelectorAll('#incomeCardsList > *')];
+            return cards.map(card => Math.round(card.getBoundingClientRect().top + window.scrollY));
+        });
         await page.locator('#incomeCardsList .income-row-menu > summary').nth(index).click();
-        const covered = await page.evaluate(i => {
+        const state = await page.evaluate(i => {
             const menu = document.querySelectorAll('#incomeCardsList .income-row-menu')[i];
-            return [...menu.querySelectorAll('.income-row-menu-list button')].map(button => {
-                button.scrollIntoView({ block: 'center' });
+            const list = menu.querySelector('.income-row-menu-list');
+            const row = menu.closest('.income-row');
+            const card = menu.closest('#incomeCardsList > *');
+            list.scrollIntoView({ block: 'center' });
+            const covered = [...list.querySelectorAll('button')].map(button => {
                 const r = button.getBoundingClientRect();
                 const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-                return hit && button.contains(hit) ? '' : button.getAttribute('data-action') + ' under ' + (hit ? hit.tagName + '.' + hit.className + ' y=' + Math.round(r.top) + '/' + innerHeight : 'none');
+                return hit && button.contains(hit) ? '' : button.getAttribute('data-action') + ' under ' + (hit ? hit.tagName + '.' + hit.className : 'none');
             }).filter(Boolean);
+            const cards = [...document.querySelectorAll('#incomeCardsList > *')];
+            const tops = cards.map(c => Math.round(c.getBoundingClientRect().top + window.scrollY));
+            return {
+                position: getComputedStyle(list).position,
+                listWidth: Math.round(list.getBoundingClientRect().width),
+                rowWidth: Math.round(row.getBoundingClientRect().width),
+                insideCard: list.getBoundingClientRect().bottom <= card.getBoundingClientRect().bottom + 2,
+                covered,
+                tops,
+                open: document.querySelectorAll('#incomeCardsList .income-row-menu[open]').length
+            };
         }, index);
-        expect(covered, `menu ${index} has actions hidden behind other content`).toEqual([]);
-        const lift = await page.evaluate(i => { const card = document.querySelectorAll('#incomeCardsList .income-row-menu')[i].closest('#incomeCardsList > *'); const c = getComputedStyle(card); return { position: c.position, z: Number(c.zIndex) }; }, index);
-        expect(lift, 'the card that owns the open menu is lifted above its neighbours').toEqual({ position: 'relative', z: 42 });
+        expect(state.open, 'only one menu is open').toBe(1);
+        expect(state.position, 'the menu list is in the row, not floating').toBe('static');
+        expect(state.listWidth, 'the menu spans the row').toBe(state.rowWidth);
+        expect(state.insideCard, 'the menu stays inside its own card').toBe(true);
+        expect(state.covered, `menu ${index} has actions hidden behind other content`).toEqual([]);
+        // the rows below move down by the menu's height
+        const pushed = state.tops.slice(index + 1).every((top, i) => top > before[index + 1 + i]);
+        expect(pushed, 'the rows below moved down').toBe(true);
         await page.locator('#incomeCardsList .income-row-menu > summary').nth(index).click();
     }
 });
