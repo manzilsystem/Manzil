@@ -224,6 +224,28 @@ function createHarness(seed = true, identity = {}, options = {}) {
     return { context, api, storage: sandbox.sessionStorage };
 }
 
+test('with no model at all the engine answers in the doorman voice and never repeats the opening twice', () => {
+    const { context } = createHarness(true);
+    const ask = question => vm.runInContext(
+        `assistantAnswerHtml(answerAssistantQuery(${JSON.stringify(question)}, new Date(2026, 10, 15, 12, 0, 0)))`, context);
+    const proseOf = html => {
+        const match = html.match(/class="assistant-prose">([^<]*)</);
+        return match ? match[1] : '';
+    };
+    const replies = ['المتأخرات كام؟', 'شقة 3 عليها كام؟', 'المصروفات كام الشهر ده؟'].map(question => proseOf(ask(question)));
+    replies.forEach(text => {
+        assert.match(text, /^(بص يا فندم|تمام يا باشا|خلاص يا فندم|أبشر يا فندم|تحت أمرك يا فندم)، /, 'a doorman opening');
+        assert.match(text, /\. (الحساب باين|كده الحساب واضح|الدنيا ماشية|لو عايز تفصيلة زيادة قولي)\.$/, 'a closing');
+        assert.doesNotMatch(text, /\s:\s/, 'no «label: value» card reading');
+    });
+    const opening = text => text.split('،')[0];
+    const closing = text => text.split('. ').pop();
+    assert.notEqual(opening(replies[0]), opening(replies[1]));
+    assert.notEqual(opening(replies[1]), opening(replies[2]));
+    assert.notEqual(closing(replies[0]), closing(replies[1]));
+    assert.notEqual(closing(replies[1]), closing(replies[2]));
+});
+
 test('a bare «ليه؟» explains the arrears from the record instead of repeating the numbers', () => {
     const { api } = createHarness(true);
     const flat = api.answerAssistantQuery('شقة 3 عليها كام؟', NOW);
