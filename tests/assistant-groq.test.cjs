@@ -94,6 +94,26 @@ test('facts are extracted from rendered local text and model output is escaped',
     assert.doesNotMatch(api.assistantGroqEscape('<img src=x onerror="alert(1)">'), /<img/);
 });
 
+test('each answer row reaches the rewriter on its own line', () => {
+    const row = (label, value) => ({
+        querySelector(sel) { return { textContent: sel === 'span' ? label : value }; }
+    });
+    const rows = [row('إجمالي المتأخرات', '١٢٬٢٥٠ ج.م'), row('شقق عليها متأخرات', '٢')];
+    const note = { textContent: 'المتأخرات محسوبة من الاشتراكات المستحقة.' };
+    const doc = {
+        createElement() {
+            const holder = { innerHTML: '', textContent: '' };
+            holder.querySelectorAll = sel => (sel === '.assistant-row' ? rows : sel === '.assistant-note' ? [note] : []);
+            return holder;
+        }
+    };
+    const { api } = bareModule(clientSource, { document: undefined });
+    const facts = api.assistantGroqPlainText('<div></div>', doc);
+    assert.equal(facts.split('\n')[0], 'إجمالي المتأخرات: ١٢٬٢٥٠ ج.م');
+    assert.equal(facts.split('\n')[1], 'شقق عليها متأخرات: ٢');
+    assert.match(facts, /ملاحظة: المتأخرات محسوبة/);
+});
+
 test('أ/ is expanded to أستاذ in rendered facts and questions', () => {
     const { api } = bareModule(clientSource);
     assert.equal(api.assistantGroqExpandAbbreviations('أ/سمير الشافعي'), 'أستاذ سمير الشافعي');
