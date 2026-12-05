@@ -1718,18 +1718,16 @@ test('the receipt image canvas palette resolves from canonical tokens', () => {
     const tokens = {
         surface: '#ffffff',
         accentInk: '#ffffff',
-        ink: '#0f172a',
-        rule: '#334155',
-        muted: '#475569',
-        faint: '#64748b',
-        source: '#64748b',
-        hairline: '#e2e8f0',
-        line: '#cbd5e1',
-        accent: '#4f46e5',
-        headerSurface: '#047857',
-        headSurface: '#f8fafc',
-        totalSurface: '#ecfdf5',
-        totalInk: '#065f46'
+        ink: '#16221d',
+        headerMid: '#0a6b4f',
+        headerDeep: '#044e39',
+        headerMutedInk: '#bfe3d5',
+        pillSurface: '#e8f5ef',
+        muted: '#8aa097',
+        faint: '#5d6f68',
+        source: '#a9b5b0',
+        hairline: '#e3eae7',
+        cardLine: '#e5efeb'
     };
     for (const [name, value] of Object.entries(tokens)) {
         const declaration = `${name}: '${value}'`;
@@ -1751,8 +1749,8 @@ test('the receipt image canvas palette resolves from canonical tokens', () => {
     }
 
     // The raw literals only survive inside the canonical palette map.
-    assert.equal((palette.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length, 14,
-        'all 14 receipt image colors must be declared once in the palette map');
+    assert.equal((palette.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length, 12,
+        'all 12 receipt image colors must be declared once in the palette map');
 });
 
 test('the browser theme colour palette has a single source of truth', () => {
