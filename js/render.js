@@ -651,7 +651,7 @@ function renderIncomeListRow(i, resident, rowIndexLabel = '') {
         ? `<span class="income-entry-index text-xs font-bold text-slate-500 min-w-[1.75rem] text-center shrink-0" aria-hidden="true">${esc(displayMonth(rowIndexLabel))}</span>`
         : '';
     return `
-        <div class="flex justify-between items-center gap-2 py-2 border-t border-slate-500/10 first:border-t-0">
+        <div class="income-row flex justify-between items-center gap-2 py-2 border-t border-slate-500/10 first:border-t-0">
             <div class="flex items-center gap-2 min-w-0">
                 ${indexBadge}
                 <div class="income-entry-apt w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center text-xs font-bold shrink-0" title="شقة ${esc(toArabicDigits(resident?.apartmentNumber || '?'))}" aria-label="شقة ${esc(toArabicDigits(resident?.apartmentNumber || '?'))}">${esc(toArabicDigits(resident?.apartmentNumber || '?'))}</div>
@@ -663,9 +663,9 @@ function renderIncomeListRow(i, resident, rowIndexLabel = '') {
                     ${displayNotes ? `<p class="mt-1 text-xs text-slate-400 income-note"><i class="fa-solid fa-note-sticky ml-1" aria-hidden="true"></i>${esc(displayNotes)}</p>` : ''}
                 </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
+            <div class="income-row-actions flex items-center gap-2 shrink-0">
                 <span class="text-sm font-black text-emerald-400 whitespace-nowrap">${fmtNum(i.amount)} <span class="text-xs font-bold">ج.م</span></span>
-                <details class="income-row-menu income-row-menu-inline">
+                <details class="income-row-menu">
                     <summary class="income-row-menu-toggle" aria-label="إجراءات التحصيل"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></summary>
                     <div class="income-row-menu-list">
                         <button type="button" data-on="click" data-action="openIncomeReceiptModal" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="عرض إيصال ${esc(resident?.name || 'محذوف')}"><i class="fa-solid fa-print" aria-hidden="true"></i><span>عرض الإيصال</span></button>
@@ -698,22 +698,15 @@ function updateIncomeFiltersToggleBadge() {
 
 // ── Row menu (⋯) on a collection row ────────────────────────────────────────
 /*
- * The menu is a native <details>: it opened, but nothing ever closed it. It stayed on screen
- * after a choice ran, after a tap elsewhere, after the list scrolled and after the tab changed,
- * and it always dropped downward, so on the last rows «حذف» landed behind the bottom nav and
- * over the card below. These four rules have one owner here.
+ * The menu is a native <details> that renders inside its row: opening it grows the row and pushes
+ * the rows below down, so no action is ever covered and «حذف» never lands behind the bottom nav.
+ * It opened before but nothing ever closed it — it stayed on screen after a choice ran, after a
+ * tap elsewhere, after the list scrolled and after the tab changed. Those closing rules have one
+ * owner here.
  */
 const ROW_MENU_SELECTOR = '.income-row-menu';
 const ROW_MENU_LIST_SELECTOR = '.income-row-menu-list';
-const ROW_MENU_GAP = 8;
 const ROW_MENU_SCROLL_KEYS = new Set(['PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'Home', 'End', ' ']);
-
-/** The lowest point a menu may reach: the bottom nav covers the page there. */
-function rowMenuBottomLimit() {
-    const nav = document.querySelector('nav[class*="bottom-0"]');
-    const navTop = nav ? nav.getBoundingClientRect().top : window.innerHeight;
-    return Math.min(navTop, window.innerHeight);
-}
 
 /** Close every open row menu, optionally keeping one. */
 function closeRowMenus(keepOpen) {
@@ -721,46 +714,18 @@ function closeRowMenus(keepOpen) {
         const menu = /** @type {HTMLDetailsElement} */ (node);
         if (menu === keepOpen) return;
         menu.open = false;
-        menu.classList.remove('opens-up');
-        menu.style.removeProperty('--row-menu-max-height');
     });
-}
-
-/** Fit an open menu into the space above or below its row, whichever has more room. */
-function placeRowMenu(node) {
-    const menu = /** @type {HTMLDetailsElement} */ (node);
-    // DEMO ONLY: an inline menu takes its room in the row, so there is nothing to fit
-    if (menu.classList.contains('income-row-menu-inline')) return;
-    const list = /** @type {HTMLElement|null} */ (menu.querySelector(ROW_MENU_LIST_SELECTOR));
-    const toggle = /** @type {HTMLElement|null} */ (menu.querySelector('summary'));
-    if (!list || !toggle) return;
-    menu.classList.remove('opens-up');
-    menu.style.removeProperty('--row-menu-max-height');
-    const wanted = list.scrollHeight;
-    const toggleRect = toggle.getBoundingClientRect();
-    const below = rowMenuBottomLimit() - toggleRect.bottom - ROW_MENU_GAP;
-    const above = toggleRect.top - ROW_MENU_GAP;
-    const openUp = below < wanted && above > below;
-    const room = openUp ? above : below;
-    menu.classList.toggle('opens-up', openUp);
-    menu.style.setProperty('--row-menu-max-height', Math.max(88, Math.min(wanted, room)) + 'px');
 }
 
 let rowMenuWired = false;
 function initRowMenuBehaviour() {
     if (rowMenuWired || typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
     rowMenuWired = true;
-    // one menu at a time, measured the moment it opens
+    // one menu at a time
     document.addEventListener('toggle', event => {
         const menu = event.target;
         if (!(menu instanceof Element) || !menu.matches(ROW_MENU_SELECTOR)) return;
-        if (/** @type {HTMLDetailsElement} */ (menu).open) {
-            closeRowMenus(menu);
-            placeRowMenu(menu);
-        } else {
-            /** @type {HTMLElement} */ (menu).style.removeProperty('--row-menu-max-height');
-            menu.classList.remove('opens-up');
-        }
+        if (/** @type {HTMLDetailsElement} */ (menu).open) closeRowMenus(menu);
     }, true);
     // a chosen item closes the menu before its action runs
     document.addEventListener('click', event => {
