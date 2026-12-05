@@ -776,7 +776,15 @@ function sortMonthLabels(labels) {
 // Filters read newest first: a month list is scanned from the month you are in
 // backwards, never alphabetically.
 function sortMonthLabelsDesc(labels) {
-    return sortMonthLabels(labels).reverse();
+    // Two labels can name the same month with different digits («نوفمبر ٢٠٢٦» vs «نوفمبر 2026»);
+    // the filter must offer that month once.
+    const seen = new Set();
+    return sortMonthLabels(labels).reverse().filter(label => {
+        const key = monthLabelToKey(label) || label;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
 }
 
 const INCOME_PAYMENT_METHOD_LABELS = Object.freeze({

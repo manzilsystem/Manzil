@@ -35,6 +35,10 @@ test('sortMonthLabelsDesc puts the newest month first', () => {
     const out = c.sortMonthLabelsDesc(['أكتوبر 2026', 'ديسمبر 2026', 'نوفمبر 2026', 'يناير 2027']);
     assert.deepEqual([...out], ['يناير 2027', 'ديسمبر 2026', 'نوفمبر 2026', 'أكتوبر 2026']);
     assert.deepEqual([...c.sortMonthLabelsDesc([])], []);
+    // The same month written with Arabic-Indic and Latin digits is one month, offered once.
+    const deduped = c.sortMonthLabelsDesc(['نوفمبر ٢٠٢٦', 'نوفمبر 2026', 'أكتوبر ٢٠٢٦']);
+    assert.equal(deduped.length, 2);
+    assert.equal(deduped[0].includes('٢٠٢٦') || deduped[0].includes('2026'), true);
 });
 
 test('getRecentMonthLabels returns oldest first and crosses the year boundary', () => {
