@@ -375,37 +375,81 @@ async function rewriteAnswer(body: JsonRecord): Promise<Response> {
     // A refused or empty Gemini answer falls through to Groq, and then to the engine's own words.
   }
 
-  const apiKey = Deno.env.get('GROQ_API_KEY')
-  if (!apiKey) return json(503, { error: 'rewriter_not_configured' })
+  const messages = [
+    { role: 'system', content: systemPromptFor(isOwner) },
+    { role: 'user', content: userPrompt },
+  ]
 
+  // Groq first, Cloudflare Workers AI as the fallback: the manager should still get a
+  // written answer when the first provider is down or out of quota.
+  const groqKey = Deno.env.get('GROQ_API_KEY')
+  let failure = 'rewriter_not_configured'
+  if (groqKey) {
+    const groq = await askGroqChat(messages, groqKey)
+    if (groq.content) return guarded(groq.content, facts, lastReply || '')
+    failure = groq.error
+  }
+  const cloudflare = await askCloudflareChat(messages)
+  if (cloudflare.content) return guarded(cloudflare.content, facts, lastReply || '')
+  return json(502, { error: cloudflare.error || failure })
+}
+
+type ChatMessage = { role: string; content: string }
+
+type ChatAnswer = { content: string; error: string }
+
+async function askGroqChat(messages: ChatMessage[], apiKey: string): Promise<ChatAnswer> {
   try {
     const upstream = await fetch(`${groqApiBase}/chat/completions`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: chatModel,
-        messages: [
-          { role: 'system', content: systemPromptFor(isOwner) },
-          { role: 'user', content: userPrompt },
-        ],
+        messages,
         temperature: 0.45,
         max_tokens: 500,
         stream: false,
       }),
       signal: AbortSignal.timeout(20000),
     })
-    if (!upstream.ok) return json(502, { error: 'groq_upstream_failed', status: upstream.status })
+    if (!upstream.ok) return { content: '', error: 'groq_upstream_failed' }
     const data: unknown = await upstream.json()
     const record = data && typeof data === 'object' ? data as JsonRecord : null
     const choices = Array.isArray(record?.choices) ? record.choices : []
     const first = choices[0] && typeof choices[0] === 'object' ? choices[0] as JsonRecord : null
     const message = first?.message && typeof first.message === 'object' ? first.message as JsonRecord : null
     const rawContent = typeof message?.content === 'string' ? message.content.trim() : ''
-    if (!rawContent || rawContent.length > 4000) return json(502, { error: 'groq_empty_answer' })
-    return guarded(rawContent, facts, lastReply || '')
+    if (!rawContent || rawContent.length > 4000) return { content: '', error: 'groq_empty_answer' }
+    return { content: rawContent, error: '' }
   } catch (error) {
     const reason = error instanceof Error && error.name === 'TimeoutError' ? 'groq_timeout' : 'groq_unreachable'
-    return json(502, { error: reason })
+    return { content: '', error: reason }
+  }
+}
+
+const cloudflareAccountId = Deno.env.get('CLOUDFLARE_ACCOUNT_ID') || '04e69653ff0f16eabb4e043cc9089730'
+const cloudflareModel = Deno.env.get('CLOUDFLARE_AI_MODEL') || '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
+
+async function askCloudflareChat(messages: ChatMessage[]): Promise<ChatAnswer> {
+  const token = Deno.env.get('CLOUDFLARE_API_TOKEN')
+  if (!token) return { content: '', error: 'cloudflare_not_configured' }
+  try {
+    const upstream = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cloudflareAccountId}/ai/run/${cloudflareModel}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages, temperature: 0.45, max_tokens: 500 }),
+      signal: AbortSignal.timeout(20000),
+    })
+    if (!upstream.ok) return { content: '', error: 'cloudflare_upstream_failed' }
+    const data: unknown = await upstream.json()
+    const record = data && typeof data === 'object' ? data as JsonRecord : null
+    const result = record?.result && typeof record.result === 'object' ? record.result as JsonRecord : null
+    const rawContent = typeof result?.response === 'string' ? result.response.trim() : ''
+    if (!rawContent || rawContent.length > 4000) return { content: '', error: 'cloudflare_empty_answer' }
+    return { content: rawContent, error: '' }
+  } catch (error) {
+    const reason = error instanceof Error && error.name === 'TimeoutError' ? 'cloudflare_timeout' : 'cloudflare_unreachable'
+    return { content: '', error: reason }
   }
 }
 
