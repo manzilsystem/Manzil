@@ -490,7 +490,7 @@ function renderDashboard() {
     const monthLabel = document.getElementById('currentMonthSummaryLabel');
     const rateBar = document.getElementById('collectionRateBar');
     const progress = rateBar?.parentElement;
-    if (rateEl) { setFigure(rateEl, collectionRate, '%'); rateEl.setAttribute('data-tone', collectionRate >= 80 ? 'success' : collectionRate >= 50 ? 'warning' : 'danger'); }
+    if (rateEl) { setFigure(rateEl, collectionRate, '٪'); rateEl.setAttribute('data-tone', collectionRate >= 80 ? 'success' : collectionRate >= 50 ? 'warning' : 'danger'); }
     setFigure(paidEl, currentMonthPaid);
     if (partialEl) { partialEl.textContent = fmtNum(partialPayments); partialEl.setAttribute('data-tone', partialPayments > 0 ? 'warning' : 'neutral'); }
     // خلية «دفع جزئي» بتظهر بس لما يكون فيه دفع جزئي فعلي؛ الصفر مش معلومة.
@@ -561,7 +561,7 @@ function renderExpenseBreakdown(period = getDashboardPeriod(), periodMonths = nu
     const total = entries.reduce((s,[,v]) => s+v, 0);
     c.innerHTML = entries.map(([k,v]) => {
         const pct = (v/total)*100;
-        return `<div><div class="flex justify-between text-xs mb-1"><span class="font-bold">${esc(k)}</span><span class="text-slate-400">${fmtNum(v)} ج.م (${fmtNum(pct.toFixed(0))}%)</span></div>
+        return `<div><div class="flex justify-between text-xs mb-1"><span class="font-bold">${esc(k)}</span><span class="text-slate-400">${fmtNum(v)} ج.م (${fmtNum(pct.toFixed(0)) + '٪'})</span></div>
         <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-rose-500 to-amber-500 rounded-full" style="width:${pct}%"></div></div></div>`;
     }).join('');
 }
@@ -1099,7 +1099,7 @@ function renderResidentsGrid(options) {
             <div class="map-figure"><span>شقق متأخرة</span><strong class="${overdueCount > 0 ? 'is-danger' : ''}">${figureZero(fmtNum(overdueCount))}</strong><em>من ${fmtNum(all.length)}</em></div>
             <div class="map-progress-wrap">
                 <div class="map-progress" role="img" aria-label="نسبة التحصيل ${fmtNum(ratio)} بالمئة"><i style="width:${ratio}%"></i></div>
-                <span class="map-progress-rate">٪${fmtNum(ratio)} محصّل</span>
+                <span class="map-progress-rate">${fmtNum(ratio) + '٪'} محصّل</span>
             </div>`;
     }
 

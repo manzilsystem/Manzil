@@ -59,7 +59,7 @@ test('dashboard collection rate uses the effective subscription rate for the cur
     };
     vm.runInNewContext(dashboardSource + '\nrenderDashboard();', sandbox, { filename: 'js/render.js' });
 
-    assert.equal(elements.get('collectionRateDisplay').textContent, '50%');
+    assert.equal(elements.get('collectionRateDisplay').textContent, '50٪');
     assert.equal(elements.get('currentMonthPaidDisplay').textContent, '75 ج.م');
     assert.equal(elements.get('collectionRateBar').style.width, '50%');
 });
