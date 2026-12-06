@@ -113,6 +113,8 @@ function renderAll() {
     if (typeof runReportQualityCheck === 'function') runReportQualityCheck();
     renderCashbox();
     if (typeof renderManagerNotifications === 'function') renderManagerNotifications();
+    // النافذة المفتوحة قبل وصول البيانات بتفضل على القيم الافتراضية، فبنعيد رسمها بعد التحميل.
+    if (typeof refreshOpenSettingsSurfaces === 'function') refreshOpenSettingsSurfaces();
 }
 
 function getArrearsReportFilters() {
