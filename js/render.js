@@ -1136,7 +1136,7 @@ function renderResidentsGrid(options) {
         const items = floors.get(floor);
         const floorArrears = items.reduce((sum, item) => sum + (Number(item.debt.totalDebt) || 0), 0);
         const needsAction = items.some(item => item.status.key === 'overdue' || item.status.key === 'partial');
-        const isOpen = residentFloorOverrides.has(floor) ? residentFloorOverrides.get(floor) : needsAction;
+        const isOpen = residentFloorOverrides.has(floor) ? residentFloorOverrides.get(floor) : (needsAction || floor === floorKeys[0]);
         // A floor is free text on an old record: the id and aria-controls stay ASCII-safe
         // so no stored value can break out of the attribute it is written into.
         const bandId = `floor-tiles-${String(floor || 'none').replace(/[^0-9A-Za-z_-]/g, '_') || 'none'}`;
@@ -1175,6 +1175,14 @@ function toggleResidentFloor(floor) {
         .find(node => node instanceof HTMLElement && node.dataset.floor === key);
     const openNow = band ? band.querySelector('.floor-band-head')?.getAttribute('aria-expanded') === 'true' : false;
     residentFloorOverrides.set(key, !openNow);
+    renderResidentsGrid();
+}
+
+/** Opens or closes every floor band at once. */
+function toggleAllResidentFloors() {
+    const bands = Array.from(document.querySelectorAll('.floor-band'));
+    const allOpen = bands.length > 0 && bands.every(band => band.querySelector('.floor-band-head')?.getAttribute('aria-expanded') === 'true');
+    bands.forEach(band => residentFloorOverrides.set(String(band.dataset.floor ?? ''), !allOpen));
     renderResidentsGrid();
 }
 

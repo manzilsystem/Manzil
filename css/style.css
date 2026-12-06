@@ -7387,3 +7387,13 @@ header .container > div:last-child button { min-width: 44px; min-height: 44px; }
 #assistantModal .assistant-send-button:disabled { background: var(--wa-green); border-color: var(--wa-green); color: var(--wa-green-ink); opacity: var(--opacity-55); }
 #assistantModal .assistant-tick { color: #667781; font-size: 11px; }
 #assistantModal .assistant-send-button:hover { background: color-mix(in srgb, var(--wa-green) 88%, black); }
+
+/* معاينة مقترحة: التقارير في عمودين على الموبايل، وكارت الإعدادات أقصر وبيوصف نفسه. */
+@media (max-width: 640px) {
+    .report-index-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-45); }
+    .report-index-item { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-35); min-height: 7rem; padding: var(--space-50); }
+    .report-index-copy b { font-size: var(--font-75); }
+    .report-index-copy small, .report-index-copy .report-index-open, .report-index-state { display: none; }
+    #settingsModal .settings-card { min-height: 7.5rem; padding: var(--space-50); }
+    #settingsModal .settings-card-copy small { display: block; }
+}
