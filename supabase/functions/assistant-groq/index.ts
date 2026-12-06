@@ -427,12 +427,31 @@ async function askGroqChat(messages: ChatMessage[], apiKey: string): Promise<Cha
   }
 }
 
-const cloudflareAccountId = Deno.env.get('CLOUDFLARE_ACCOUNT_ID') || '04e69653ff0f16eabb4e043cc9089730'
-const cloudflareModel = Deno.env.get('CLOUDFLARE_AI_MODEL') || '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
+// Cloudflare's smaller model drifts: it breaks lines into a list and pushes the user to
+// someone else. These rules are stated for it alone, and its answer is checked against them.
+const CLOUDFLARE_RULES = [
+  'تعليمات إضافية صارمة:',
+  '- اكتب الرد في سطر واحد متصل. ممنوع أي كسر سطر، وممنوع نقاط أو شرطات أو شكل ليستة.',
+  '- جملة واحدة أو جملتين على الأكثر.',
+  '- ممنوع تحوّل المستخدم لأي حد تاني: ممنوع «دور على حد تاني» أو «اسأل حد تاني» أو «مش مسؤوليتي».',
+  '- لو المعلومة مش في البيانات اكتب بالحرف: معنديش المعلومة دي، هسأل الإدارة وأرد على حضرتك.',
+].join('\n')
 
-async function askCloudflareChat(messages: ChatMessage[]): Promise<ChatAnswer> {
-  const token = Deno.env.get('CLOUDFLARE_API_TOKEN')
-  if (!token) return { content: '', error: 'cloudflare_not_configured' }
+const CLOUDFLARE_RETRY_NOTE = 'الرد اللي فات خالف التعليمات. اكتبه تاني في سطر واحد متصل، بدون أي كسر سطر، وبدون تحويل المستخدم لأي حد تاني.'
+
+const CLOUDFLARE_FIXED_REPLY = 'معنديش المعلومة دي، هسأل الإدارة وأرد على حضرتك.'
+
+const CLOUDFLARE_REDIRECT = /(دور على حد|اسأل حد|إسأل حد|كلم حد|روح لحد|مش مسؤوليتي|مش من اختصاصي|مش اختصاصي|مش شغلي|حد تاني)/
+
+function tidyCloudflareText(text: string): string {
+  return text.replace(/\s*\n+\s*/g, ' ').replace(/\s{2,}/g, ' ').trim()
+}
+
+function violatesCloudflareRules(text: string): boolean {
+  return CLOUDFLARE_REDIRECT.test(text)
+}
+
+async function runCloudflare(messages: ChatMessage[], token: string): Promise<ChatAnswer> {
   try {
     const upstream = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cloudflareAccountId}/ai/run/${cloudflareModel}`, {
       method: 'POST',
@@ -451,6 +470,26 @@ async function askCloudflareChat(messages: ChatMessage[]): Promise<ChatAnswer> {
     const reason = error instanceof Error && error.name === 'TimeoutError' ? 'cloudflare_timeout' : 'cloudflare_unreachable'
     return { content: '', error: reason }
   }
+}
+
+const cloudflareAccountId = Deno.env.get('CLOUDFLARE_ACCOUNT_ID') || '04e69653ff0f16eabb4e043cc9089730'
+const cloudflareModel = Deno.env.get('CLOUDFLARE_AI_MODEL') || '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
+
+async function askCloudflareChat(messages: ChatMessage[]): Promise<ChatAnswer> {
+  const token = Deno.env.get('CLOUDFLARE_API_TOKEN')
+  if (!token) return { content: '', error: 'cloudflare_not_configured' }
+  const guardedMessages = messages.map((message, index) => index === 0
+    ? { role: message.role, content: `${message.content}\n\n${CLOUDFLARE_RULES}` }
+    : message)
+  const first = await runCloudflare(guardedMessages, token)
+  const firstText = first.content ? tidyCloudflareText(first.content) : ''
+  if (firstText && !violatesCloudflareRules(firstText)) return { content: firstText, error: '' }
+  const retried = await runCloudflare(guardedMessages.map((message, index) => index === 0
+    ? { role: message.role, content: `${message.content}\n\n${CLOUDFLARE_RETRY_NOTE}` }
+    : message), token)
+  const retriedText = retried.content ? tidyCloudflareText(retried.content) : ''
+  if (retriedText && !violatesCloudflareRules(retriedText)) return { content: retriedText, error: '' }
+  return { content: CLOUDFLARE_FIXED_REPLY, error: '' }
 }
 
 async function transcribeAudio(request: Request): Promise<Response> {
