@@ -7728,6 +7728,20 @@ button.bg-teal-600:hover, button.bg-violet-600:hover, button.bg-rose-600:hover,
 button.bg-red-600:hover, button.bg-amber-600:hover {
     background-color: var(--c-primary-hover) !important;
 }
+/* No button may keep a hue from an old shadow utility, whichever one it was
+   written with: the glow is the governing colour or nothing. */
+button[class*="shadow-emerald-"], button[class*="shadow-rose-"], button[class*="shadow-red-"],
+button[class*="shadow-indigo-"], button[class*="shadow-sky-"], button[class*="shadow-teal-"],
+button[class*="shadow-amber-"], button[class*="shadow-violet-"] {
+    box-shadow: 0 10px 15px -3px color-mix(in srgb, var(--c-primary) 22%, transparent) !important;
+}
+/* The coloured glow utilities (shadow-emerald-600/20, shadow-rose-600/20) would
+   halo a governing-colour button with the meaning colour, so the glow follows the
+   button instead. */
+button.bg-indigo-600, button.bg-emerald-600, button.bg-sky-600, button.bg-teal-600,
+button.bg-violet-600, button.bg-rose-600, button.bg-red-600, button.bg-amber-600 {
+    box-shadow: 0 10px 15px -3px color-mix(in srgb, var(--c-primary) 22%, transparent);
+}
 /* A destructive action keeps the expense red: it deletes, it does not create. */
 button[data-action*="elete"].bg-rose-600, button[data-action*="elete"].bg-red-600,
 button[data-action*="emove"].bg-rose-600, button[data-action*="emove"].bg-red-600,
