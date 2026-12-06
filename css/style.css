@@ -6830,6 +6830,13 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-head-side { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-40); min-width: 0; }
 .ow-head-notifs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-40); }
 .ow-head-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-40); }
+/* مدخل «إعدادات» في هيدر بوابة المالك: ترس + اسم، وحد لمس 44px. الزر بيفتح
+   نفس سكشن إعدادات حسابي اللي بقى تحت الهيدر على طول بدل آخر الصفحة. */
+.ow-head-settings { display: inline-flex; align-items: center; gap: var(--space-40); min-height: 2.75rem; padding: var(--space-none) var(--space-70); border: 1px solid var(--ow-hair); border-radius: var(--radius-pill); background: var(--ow-wash); color: var(--text-main); font-size: var(--ow-fs-label); font-weight: var(--weight-800); transition: border-color var(--motion-200), background-color var(--motion-200); }
+.ow-head-settings i { color: var(--c-accent); font-size: var(--font-80); }
+.ow-head-settings:hover { border-color: var(--ow-line-strong); background: var(--ow-tint); }
+.ow-head-settings[aria-expanded="true"] { border-color: color-mix(in srgb, var(--c-accent) 45%, transparent); background: var(--ow-tint); }
+.ow-head-settings:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
 .ow-strip-row:empty { display: none; }
 .ow-greeting { font-size: var(--font-150); font-weight: var(--weight-900); line-height: var(--leading-120); margin: var(--space-none); }
 .ow-where { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ow-1); margin: var(--space-none); font-size: var(--ow-fs-label); font-weight: var(--weight-600); color: var(--text-muted); }

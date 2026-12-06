@@ -1330,6 +1330,9 @@ function renderOwnerPortal() {
     const widePortal = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
         && window.matchMedia(OWNER_WIDE_QUERY).matches;
     const assistantChip = `<button type="button" class="abdo-home abdo-home--chip" data-on="click" data-action="openAssistantModal" aria-label="اسأل عم عبده البواب"><span class="abdo-home-figure" aria-hidden="true"><img src="icons/assistant-abbah-full.webp" alt="" width="102" height="118" decoding="async"></span><span class="abdo-home-title">اسأل عم عبده</span></button>`;
+    // إعدادات الحساب مدخلها من الهيدر (ترس + «إعدادات»)، وبتفتح نفس محتوى
+    // بياناتي وتغيير الرقم السري تحت الهيدر على طول بدل آخر الصفحة.
+    const settingsTrigger = `<button type="button" class="ow-head-settings${sectionOpen('acct') ? ' is-open' : ''}" aria-expanded="${sectionOpen('acct')}" aria-controls="ow-panel-acct" data-on="click" data-action="toggleOwnerSection" data-args='["acct"]'><i class="fa-solid fa-gear" aria-hidden="true"></i><span>إعدادات</span></button>`;
     const notificationTrigger = `<h3 id="ownerNotificationsTitle" class="ow-strip-title">الإشعارات</h3>
                 <button type="button" class="ow-strip-count${unreadNotifications.length ? ' has-unread' : ''}" aria-expanded="${sectionOpen('notifs')}" aria-controls="ow-panel-notifs" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'>${unreadSummary}</button>`;
 
@@ -1348,11 +1351,25 @@ function renderOwnerPortal() {
                 ${widePortal ? '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>حسابك كمالك (للاطلاع فقط)</p>' : ''}
             </div>
             <div class="ow-head-side">
-                ${widePortal ? `<div class="ow-head-notifs">${notificationTrigger}</div>` : ''}
+                ${widePortal ? `<div class="ow-head-notifs">${settingsTrigger}${notificationTrigger}</div>` : settingsTrigger}
                 ${widePortal ? `<div class="ow-head-controls">${assistantChip}${switchHtml}${installHtml}</div>` : assistantChip}
                 ${widePortal ? '' : '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>حسابك كمالك (للاطلاع فقط)</p>'}
             </div>
         </header>
+        <section class="ow-sec ow-sec-account ow-sec-account-head${sectionOpen('acct') ? ' is-open' : ''}" aria-labelledby="ownerAccountTitle">
+            ${sectionHead('acct', 'ownerAccountTitle', 'إعدادات حسابي', 'بياناتي · تغيير الرقم السري', 'fa-user-gear')}
+            <div ${panelAttrs('acct')}>
+                <dl class="ow-account-rows">
+                    <div><dt>الاسم</dt><dd>${esc(resident.name)}</dd></div>
+                    <div><dt>الموبايل</dt><dd dir="ltr">${esc(ownerPhone)}</dd></div>
+                    <div><dt>الشقة</dt><dd>${resident.apartmentNumber ? esc(toArabicDigits(resident.apartmentNumber)) : '—'}</dd></div>
+                </dl>
+                <div class="ow-account-cta">
+                    <button type="button" class="ow-btn ow-btn-main" data-on="click" data-action="openOwnerPinChange"><i class="fa-solid fa-key" aria-hidden="true"></i> تغيير الرقم السري</button>
+                    <p class="ow-muted">الرقم السري ٦ أرقام بتختارها إنت، ومفيش حد يقدر يقراه. لو نسيته، المدير بيعمل إعادة تعيين ويطلع لك رقم مؤقت، وأول ما تدخل تحدد رقم جديد.</p>
+                </div>
+            </div>
+        </section>
         <section class="ow-strip${sectionOpen('notifs') ? ' is-open' : ''}" data-sec="notifs" aria-labelledby="ownerNotificationsTitle">
             <div class="ow-strip-row">${widePortal ? '' : `${notificationTrigger}
                 ${switchHtml}
@@ -1423,20 +1440,6 @@ function renderOwnerPortal() {
                 ${sectionHead('mgr', 'ownerManagerTitle', 'تواصل مع المدير', esc(managerLabel), 'fa-headset')}
                 <div ${panelAttrs('mgr')}>${managerContact}</div>
             </section>
-        <section class="ow-sec ow-sec-account${sectionOpen('acct') ? ' is-open' : ''}" aria-labelledby="ownerAccountTitle">
-            ${sectionHead('acct', 'ownerAccountTitle', 'إعدادات حسابي', 'بياناتي · تغيير الرقم السري', 'fa-user-gear')}
-            <div ${panelAttrs('acct')}>
-                <dl class="ow-account-rows">
-                    <div><dt>الاسم</dt><dd>${esc(resident.name)}</dd></div>
-                    <div><dt>الموبايل</dt><dd dir="ltr">${esc(ownerPhone)}</dd></div>
-                    <div><dt>الشقة</dt><dd>${resident.apartmentNumber ? esc(toArabicDigits(resident.apartmentNumber)) : '—'}</dd></div>
-                </dl>
-                <div class="ow-account-cta">
-                    <button type="button" class="ow-btn ow-btn-main" data-on="click" data-action="openOwnerPinChange"><i class="fa-solid fa-key" aria-hidden="true"></i> تغيير الرقم السري</button>
-                    <p class="ow-muted">الرقم السري ٦ أرقام بتختارها إنت، ومفيش حد يقدر يقراه. لو نسيته، المدير بيعمل إعادة تعيين ويطلع لك رقم مؤقت، وأول ما تدخل تحدد رقم جديد.</p>
-                </div>
-            </div>
-        </section>
         </div>
         <p class="ow-foot">هنا بيانات شقتك فقط. لو لاحظت خطأ أو عندك استفسار، كلّم المدير.</p>`;
     portal.classList.remove('hidden');
