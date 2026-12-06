@@ -24,20 +24,34 @@ async function openSettings(page) {
     await expect(page.locator('#settingsModal')).toBeVisible();
 }
 
-test('settings overview offers every section plus the usage guide', async ({ page }) => {
+test('settings opens on the first section and every section is reachable from the sidebar', async ({ page }) => {
+    test.skip(page.viewportSize().width < 901, 'سلوك الديسكتوب: الموبايل بيفضل على شبكة الأقسام.');
+    await openSettings(page);
+
+    // سطح المكتب: الشريط الجانبي هو التنقل الوحيد، والإعدادات بتفتح على «بيانات العمارة» مباشرة.
+    await expect(page.locator('#settingsOverview')).toBeHidden();
+    await expect(page.locator('#settings-panel-building')).toBeVisible();
+    await expect(page.locator('.settings-nav-item[data-settings-nav="overview"]')).toBeHidden();
+    await expect(page.locator('.settings-nav-item[data-action="openModal"][data-args=\'["guideModal"]\']')).toHaveCount(1);
+
+    for (const [tab, title] of SECTIONS) {
+        await page.locator(`.settings-nav-item[data-settings-nav="${tab}"]`).click();
+        await expect(page.locator(`#settings-panel-${tab}`)).toBeVisible();
+        await expect(page.locator('#settingsCurrentSectionTitle')).toHaveText(title);
+        await expect(page.locator('[data-settings-view]')).toHaveAttribute('data-settings-view', 'section');
+    }
+});
+
+test('phone settings keeps the section grid as its navigation', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await openSettings(page);
 
     await expect(page.locator('.settings-card')).toHaveCount(9);
     await expect(page.locator('.settings-card[data-action="openModal"][data-args=\'["guideModal"]\']')).toHaveCount(1);
-    for (const [tab, title] of SECTIONS) {
-        await page.locator(`#settings-tab-${tab}`).click();
-        await expect(page.locator(`#settings-panel-${tab}`)).toBeVisible();
-        await expect(page.locator('#settingsCurrentSectionTitle')).toHaveText(title);
-        await expect(page.locator('[data-settings-view]')).toHaveAttribute('data-settings-view', 'section');
-
-        await page.locator('.settings-back-button').click();
-        await expect(page.locator('#settingsOverview')).toBeVisible();
-    }
+    await page.locator('#settings-tab-payments').click();
+    await expect(page.locator('#settings-panel-payments')).toBeVisible();
+    await page.locator('.settings-back-button').click();
+    await expect(page.locator('#settingsOverview')).toBeVisible();
 });
 
 test('settings stay inside the viewport and keep their sections usable', async ({ page }) => {
