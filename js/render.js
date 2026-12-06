@@ -1095,7 +1095,8 @@ function renderResidentsGrid(options) {
             <div class="map-figure"><span>المتأخرات</span><strong class="${arrearsTotal > 0 ? 'is-danger' : ''}">${fmtNum(arrearsTotal) === '٠' ? '<span class="fig-zero">٠</span>' : fmtNum(arrearsTotal)}</strong><em>ج.م</em></div>
             <div class="map-figure"><span>محصّل الشهر</span><strong class="is-ok">${figureZero(fmtNum(collected))}</strong><em>من ${fmtNum(expected)}</em></div>
             <div class="map-figure"><span>شقق متأخرة</span><strong class="${overdueCount > 0 ? 'is-danger' : ''}">${figureZero(fmtNum(overdueCount))}</strong><em>من ${fmtNum(all.length)}</em></div>
-            <div class="map-progress" role="img" aria-label="نسبة التحصيل ${fmtNum(ratio)} بالمئة"><i style="width:${ratio}%"></i></div>`;
+            <div class="map-progress" role="img" aria-label="نسبة التحصيل ${fmtNum(ratio)} بالمئة"><i style="width:${ratio}%"></i></div>
+            <span class="map-progress-rate">٪${fmtNum(ratio)} محصّل</span>`;
     }
 
     if (!list.length) {
@@ -1154,11 +1155,15 @@ function renderResidentsGrid(options) {
                 const r = item.r;
                 const outstanding = getMonthOutstanding(r, cur);
                 const amount = item.debt.totalDebt > 0 ? item.debt.totalDebt : Math.max(0, outstanding);
-                const amountLabel = amount > 0 ? `${fmtNum(amount)} ج.م` : '';
+                const paidNow = Number(getMonthlyDuePaidAmount(r.id, cur)) || 0;
+                const shownAmount = amount > 0 ? amount : paidNow;
+                const amountLabel = shownAmount > 0 ? `${fmtNum(shownAmount)} ج.م` : '';
                 return `<button type="button" class="apt-tile apt-tile--${esc(item.status.key)}" data-on="click" data-action="openApartmentSheet" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-haspopup="dialog" aria-label="${esc([`شقة ${toArabicDigits(r.apartmentNumber || '?')}`, r.name, item.status.label, amountLabel].filter(Boolean).join('، '))}">
                     <span class="apt-tile-top"><span class="apt-tile-num">${esc(r.apartmentNumber ? toArabicDigits(r.apartmentNumber) : '?')}</span><span class="apt-tile-badge">${esc(item.status.label)}</span></span>
                     <span class="apt-tile-name">${esc(r.name)}</span>
-                    <span class="apt-tile-amount">${amount > 0 ? fmtNum(amount) + ' ج.م' : '<i class="fa-solid fa-check" aria-hidden="true"></i>'}</span>
+                    <span class="apt-tile-amount${amount > 0 ? '' : ' is-paid'}">${shownAmount > 0
+                        ? `${fmtNum(shownAmount)} ج.م${amount > 0 ? '' : '<i class="fa-solid fa-check" aria-hidden="true"></i>'}`
+                        : '<i class="fa-solid fa-check" aria-hidden="true"></i>'}</span>
                 </button>`;
             }).join('')}</div>
         </section>`;

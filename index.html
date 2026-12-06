@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114"> <link rel="stylesheet" href="fonts/noto-kufi-arabic.css?v=6085c0b48e">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=424b325cb3">
-    <link rel="stylesheet" href="css/style.css?v=613f57723b">
+    <link rel="stylesheet" href="css/style.css?v=0242951331">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
 
@@ -637,6 +637,8 @@
                         </label>
                         <button type="button" id="reportIndexClear" class="report-index-clear" data-on="click" data-action="clearReportIndexSearch" hidden>مسح</button>
                     </div>
+                    <button type="button" class="report-print-toggle no-print" data-on="click" data-action="toggleReportPrintTools" aria-expanded="false" aria-controls="reportPrintTools"><i class="fa-solid fa-print" aria-hidden="true"></i><span>طباعة</span></button>
+                    <div class="report-print-tools" id="reportPrintTools">
                     <label class="report-paper-pick" for="printPaperSelect">
                         <span>حجم الورق</span>
                         <select id="printPaperSelect" class="app-input" aria-label="حجم الورق للطباعة والتصدير" data-on="change" data-action="setPrintPaper" data-pass="value">
@@ -648,6 +650,7 @@
                         <span id="reportQualityNote">فحص سريع قبل الطباعة: يتأكد أن لكل حركة شهرًا ومبلغًا صحيحًا ومالكًا معروفًا، وأي نسبة أقل من 100% تعني سجلات تحتاج مراجعة.</span>
                         <button type="button" class="report-quality-check" data-on="click" data-action="runReportQualityCheck">فحص الدقة</button>
                         <span id="reportQualityMeter" class="report-quality-meter" role="img" aria-label="نسبة سلامة السجلات" aria-live="polite">—</span>
+                    </div>
                     </div>
                 </div>
             </div>
@@ -3085,10 +3088,10 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-2794ff2e38" defer></script>
+    <script src="js/telemetry.js?v=manzil-3fcdbf8fb7" defer></script>
     <script src="js/state.js?v=e220a3b65c" defer></script>
     <script src="js/access.js?v=638fc9682f" defer></script>
-    <script src="js/render.js?v=4591d2ea3a" defer></script>
+    <script src="js/render.js?v=c76af513c8" defer></script>
     <script src="js/crud.js?v=353cdf727a" defer></script>
     <script src="js/notices.js?v=311d2f7450" defer></script>
     <script src="js/push.js?v=39a0e20ae4" defer></script>
@@ -3103,7 +3106,7 @@
     <script src="js/reports/shared/excel-exporter.js?v=68cce22e32" defer></script>
     <script src="js/reports/shared/performance.js?v=c569867b58" defer></script>
     <!-- Reports Main -->
-    <script src="js/reports.js?v=f7b239ab2c" defer></script>
+    <script src="js/reports.js?v=a02bb10791" defer></script>
     <!-- Extended reports (cash flow and apartment performance) -->
     <script src="js/reports/extended/reports-extended.js?v=201adb214c" defer></script>
     <!-- Insight reports (payer behavior, expense variance, payment methods) -->

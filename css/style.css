@@ -4164,7 +4164,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     }
     #settingsModal .settings-card-copy b { font-size: var(--font-74); }
     #settingsModal .settings-card-copy small { display: none; }
-    #settingsModal .settings-card-arrow { display: none; }
     #settingsModal .settings-section-toolbar {
         flex-wrap: wrap;
         gap: var(--space-55);
@@ -5984,7 +5983,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .residents-chips::-webkit-scrollbar { display: none; }
 .residents-chip {
     display: inline-flex; align-items: center; gap: var(--space-35); flex-shrink: 0;
-    min-height: 2.25rem; padding-inline: var(--space-55);
+    min-height: 2.5rem; padding-inline: var(--space-55);
     border: 1px solid var(--border-color); border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--bg-input) 60%, transparent);
     color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-700);
@@ -5998,7 +5997,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 @media screen and (max-width: 400px) {
     /* شريط فلاتر الشقق على ٣٦٠: يلتفّ على سطرين بدل السكرول الأفقي اللي كان بيقصّ
        شريحة «معلّقة» بره حرف الشاشة (left −١١px). */
-    .residents-chips { flex-wrap: wrap; overflow-x: visible; row-gap: var(--space-40); padding-bottom: var(--space-none); }
+    .residents-chips { flex-wrap: nowrap; overflow-x: auto; row-gap: var(--space-none); padding-bottom: var(--space-15); }
 }
 /* شاشة الشقق على الموبايل: الشريط الثابت كان ١٦٤px (بحث ٤٧ + شرائح الحالة ٩٥) وبيقعد تحت
    الهيدر ٨٦px، ولوحة الفلاتر بتفتح بصفوف مفتوحة توصل ٣٠٣px. الشرائح بقت أقصر (٣٢px بدل ٣٦)
@@ -7387,3 +7386,35 @@ header .container > div:last-child button { min-width: 44px; min-height: 44px; }
 #assistantModal .assistant-send-button:disabled { background: var(--wa-green); border-color: var(--wa-green); color: var(--wa-green-ink); opacity: var(--opacity-55); }
 #assistantModal .assistant-tick { color: #667781; font-size: 11px; }
 #assistantModal .assistant-send-button:hover { background: color-mix(in srgb, var(--wa-green) 88%, black); }
+
+/* الطباعة على الموبايل: شريط الطباعة كله بيتلم في زرار واحد ٤٤px، وبيفتح بنفس الأدوات. */
+.report-print-toggle { display: none; }
+.report-print-tools { display: flex; align-items: center; gap: var(--space-50); flex-wrap: wrap; }
+@media (max-width: 640px) {
+    .report-print-toggle {
+        display: inline-flex; align-items: center; justify-content: center; gap: var(--space-35);
+        min-height: 2.75rem; padding-inline: var(--space-70);
+        border: 1px solid var(--border-color); border-radius: var(--radius-pill);
+        background: var(--bg-input); color: var(--text-main);
+        font-size: var(--font-75); font-weight: var(--weight-700);
+    }
+    .report-print-tools { display: none; }
+    .report-print-tools.is-open { display: flex; flex-direction: column; align-items: stretch; }
+}
+
+/* نسبة التحصيل مكتوبة جنب الشريط الأخضر، مش مخبية في aria-label. */
+.map-progress-rate {
+    grid-column: 1 / -1; margin-top: var(--space-25);
+    color: var(--text-muted); font-size: var(--font-67); font-weight: var(--weight-700);
+}
+
+/* الشقة المسددة بتعرض مبلغها بلون أهدى جنب علامة الصح. */
+.apt-tile-amount.is-paid { color: var(--text-muted); }
+.apt-tile-amount.is-paid i { margin-inline-start: var(--space-20); color: var(--state-success); font-size: var(--font-60); }
+
+/* كارت الإعدادات بيرد على الضغط عشان يبان إنه بيتفتح. */
+#settingsModal .settings-card:active { transform: scale(0.98); }
+
+@media (min-width: 1024px) {
+    .residents-sticky { padding-top: var(--space-25); }
+}

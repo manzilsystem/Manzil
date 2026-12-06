@@ -17,7 +17,8 @@ test('audit log, notice board and notifications render stored text with Arabic-I
 
 test('an apartment tile and its sheet show their figures with Arabic-Indic digits', () => {
     const render = read('js/render.js');
-    assert.match(render, /<span class="apt-tile-amount">\$\{amount > 0 \? fmtNum\(amount\) \+ ' ج\.م'/);
+    assert.match(render, /<span class="apt-tile-amount\$\{amount > 0 \? '' : ' is-paid'\}">\$\{shownAmount > 0/);
+    assert.match(render, /\$\{fmtNum\(shownAmount\)\} ج\.م/, 'a paid tile shows its amount in Arabic-Indic digits too');
     assert.match(render, /<div class="sheet-figure"><span>المتأخرات<\/span><strong class="\$\{debt\.totalDebt > 0 \? 'is-danger' : ''\}">\$\{fmtNum\(debt\.totalDebt\) === '٠' \? '<span class="fig-zero">٠<\/span>' : fmtNum\(debt\.totalDebt\)\}\\u00a0ج\.م<\/strong>/);
     // «الاشتراك» في الشيت نفس سعر الترويسة: الساري في الشهر الحالي، وبـ«ج.م».
     assert.match(render, /<span>الاشتراك<\/span><strong>\$\{fmtNum\(sheetSubscription\)\}\\u00a0ج\.م<\/strong>/);

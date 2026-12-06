@@ -17,7 +17,7 @@ test('every control on the building map keeps a 44px tap target', () => {
     // Search, the filter button and the status chips clear the same floor.
     assert.match(css, /\.residents-search \{[^}]*min-height: 2\.75rem;/);
     assert.match(css, /\.residents-filter-btn \{[^}]*min-height: 2\.75rem;/);
-    assert.match(css, /\.residents-chip \{[^}]*min-height: 2\.25rem;/);
+    assert.match(css, /\.residents-chip \{[^}]*min-height: 2\.5rem;/);
     // The sheet's actions too.
     assert.match(css, /\.sheet-action \{[^}]*min-height: 3\.25rem;/);
 });
