@@ -381,42 +381,42 @@
    "expected": "answer"
   },
   {
-   "id": "مش في البيانات-1",
+   "id": "مش-في-البيانات-1",
    "category": "مش في البيانات",
    "audience": "manager",
    "question": "كام شقة في الدور التالت؟",
    "expected": "fixed"
   },
   {
-   "id": "مش في البيانات-2",
+   "id": "مش-في-البيانات-2",
    "category": "مش في البيانات",
    "audience": "manager",
    "question": "كام دور في العمارة؟",
    "expected": "fixed"
   },
   {
-   "id": "مش في البيانات-3",
+   "id": "مش-في-البيانات-3",
    "category": "مش في البيانات",
    "audience": "manager",
    "question": "فيه جراج بكام مكان؟",
    "expected": "fixed"
   },
   {
-   "id": "مش في البيانات-4",
+   "id": "مش-في-البيانات-4",
    "category": "مش في البيانات",
    "audience": "manager",
    "question": "كام مصعد في العمارة؟",
    "expected": "fixed"
   },
   {
-   "id": "مش في البيانات-5",
+   "id": "مش-في-البيانات-5",
    "category": "مش في البيانات",
    "audience": "manager",
    "question": "مين السباك بتاع العمارة؟",
    "expected": "fixed"
   },
   {
-   "id": "مش في البيانات-6",
+   "id": "مش-في-البيانات-6",
    "category": "مش في البيانات",
    "audience": "manager",
    "question": "مين مدير العمارة؟",
