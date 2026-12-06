@@ -5947,7 +5947,10 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .map-figure em { color: var(--text-muted); font-size: var(--font-60); font-style: normal; white-space: nowrap; }
 .map-figure strong.is-danger { color: var(--state-danger); }
 .map-figure strong.is-ok { color: var(--state-success); }
-.map-progress { grid-column: 2; align-self: center; flex: 1 1 auto; height: 0.25rem; border-radius: var(--radius-pill); overflow: hidden; background: color-mix(in srgb, var(--text-main) 10%, transparent); }
+.map-progress-wrap { grid-column: 2; align-self: center; display: flex; align-items: center; gap: var(--space-40); min-width: 0; }
+.map-progress { flex: 1 1 auto; min-width: 0; height: 0.25rem; border-radius: var(--radius-pill); overflow: hidden; background: color-mix(in srgb, var(--text-main) 10%, transparent); }
+/* النسبة مكتوبة جنب الشريط، مش في سطر جديد، عشان الشريط يفضل في نفس ارتفاعه. */
+.map-progress-rate { color: var(--state-success); font-size: var(--font-60); font-weight: var(--weight-700); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .map-progress i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(to left, var(--state-success), var(--accent-color)); }
 
 /* Search and quick filters stay under the app header while the map scrolls. */
@@ -6132,9 +6135,9 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     .residents-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-40); padding-top: var(--space-60); }
     .residents-summary .map-figure { row-gap: var(--space-10); }
     .residents-summary .map-figure:nth-child(3) { grid-column: auto; }
-    .residents-summary .map-progress { grid-column: 1 / -1; align-self: auto; }
+    .residents-summary .map-progress-wrap { grid-column: 1 / -1; align-self: auto; }
     .map-figure strong { font-size: var(--font-105); }
-    .map-progress { grid-column: 1 / -1; flex: 0 0 auto; }
+    .map-progress-wrap { grid-column: 1 / -1; }
     .floor-band { padding: var(--space-30) var(--space-40); gap: var(--space-30); }
     .floor-band-head { min-height: 1.5rem; }
     .apt-tile { flex-direction: row; align-items: center; gap: var(--space-50); min-height: 2.75rem; padding: var(--space-35) var(--space-50); }
@@ -6210,7 +6213,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     .residents-summary .map-figure strong,
     .residents-summary .map-figure em { flex: 0 0 auto; }
     .residents-summary .map-figure strong { font-size: var(--font-75); }
-    .residents-summary .map-progress { grid-column: 2; align-self: center; }
+    .residents-summary .map-progress-wrap { grid-column: 2; align-self: center; }
 }
 
 /* Phones: wide report tables (5+ columns) become one compact card per row. The export sheet keeps the real table. */
