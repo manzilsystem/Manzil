@@ -872,7 +872,7 @@
                 <div class="grid grid-cols-2 resident-pair-grid gap-2">
                     <select id="residentFloor" aria-label="الدور" data-on="change" data-action="updateResidentApartmentOptions" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"><option value="">اختر الدور</option></select>
                     <select id="residentApartment" aria-label="رقم الشقة" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"><option value="">اختر رقم الشقة</option></select>
-                    <input type="tel" id="residentPhone" aria-label="هاتف المالك" placeholder="هاتف المالك" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none">
+                    <label class="block text-xs space-y-1"><span class="text-slate-400">هاتف المالك</span><input type="tel" id="residentPhone" aria-label="هاتف المالك" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
                     <label class="block text-xs space-y-1"><span class="text-slate-400">الاشتراك الشهري الحالي (جنيه)</span><input type="text" data-number-field id="residentAmount" min="0" step="0.01" inputmode="decimal" aria-label="الاشتراك الشهري للشقة" placeholder="الاشتراك الشهري" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
                 </div>
                 <p id="residentAmountHelp" class="hidden text-xs text-slate-500 -mt-1"></p>
@@ -1106,7 +1106,7 @@
                 <div id="incomeWizardBody" class="sticky-modal-body flex flex-col gap-3">
                 <div class="flex items-center justify-between gap-3" aria-label="تقدم التحصيل">
                     <p id="incomeWizardProgress" aria-live="polite" class="text-xs font-bold text-emerald-300">الخطوة ١ من ٣ · الشقة والغرض</p>
-                    <span id="incomeWizardStepDots" class="text-xs text-slate-500">● ○ ○</span>
+                    <span id="incomeWizardStepDots" class="text-xs text-slate-500" aria-hidden="true"><span class="income-step-dot is-on"></span><span class="income-step-dot"></span><span class="income-step-dot"></span></span>
                 </div>
                 <section id="incomeWizardStep1" data-income-step="1" class="flex flex-col gap-3">
 
@@ -1226,13 +1226,13 @@
                 </section>
                 </div>
                 <div class="sticky-modal-footer space-y-2">
-                    <div class="rounded-xl border border-slate-700/60 p-2.5">
+                    <div class="px-1">
                         <p id="incomeWizardSummary" class="text-xs font-bold" aria-live="polite">اختر المالك والغرض والمبلغ لعرض ملخص التحصيل.</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button type="button" id="incomeWizardBack" data-on="click" data-action="changeIncomeWizardStep" data-args='[-1]' class="hidden min-h-11 shrink-0 rounded-xl border border-slate-700/60 px-4 text-sm font-bold">رجوع</button>
                         <button type="button" id="incomeWizardNext" data-on="click" data-action="changeIncomeWizardStep" data-args='[1]' class="min-h-11 flex-1 rounded-xl bg-emerald-700 px-3 text-sm font-bold text-white">التالي</button>
-                        <button type="submit" id="incomeSubmitButton" class="min-h-11 flex-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-3 text-sm font-bold transition">حفظ التحصيل وتوزيعه</button>
+                        <button type="submit" id="incomeSubmitButton" class="hidden min-h-11 flex-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-3 text-sm font-bold transition">حفظ التحصيل وتوزيعه</button>
                     </div>
                 </div>
             </form>
@@ -1323,7 +1323,7 @@
             </div>
             <form id="expenseForm" novalidate data-on="submit" data-action="handleExpenseSubmit" data-pass="event" class="sticky-modal-form">
                 <div class="sticky-modal-body flex flex-col gap-3">
-                <label class="block text-xs space-y-1"><span class="text-slate-400">وصف المصروف</span><input type="text" id="expenseTitle" aria-label="وصف المصروف" placeholder="وصف المصروف" data-on="input" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
+                <label class="block text-xs space-y-1"><span class="text-slate-400">وصف المصروف</span><input type="text" id="expenseTitle" aria-label="وصف المصروف" placeholder="مثال: صيانة أسانسير" data-on="input" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
                 <label class="block text-xs space-y-1"><span class="text-slate-400">المبلغ (ج.م)</span><input type="text" data-number-field id="expenseAmount" min="0.01" step="0.01" inputmode="decimal" aria-label="مبلغ المصروف" placeholder="مبلغ المصروف" data-on="input" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
                 <label class="block text-xs space-y-1"><span class="text-slate-400">الفئة <span class="text-rose-400">*</span></span><select id="expenseCategory" aria-label="فئة المصروف" data-on="change" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none">
                     <option value="" disabled selected>اختر فئة المصروف</option>
