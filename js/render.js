@@ -448,8 +448,8 @@ function renderDashboard() {
     }
     const incomeLabel = document.getElementById('incomePeriodLabel');
     const expenseLabel = document.getElementById('expensePeriodLabel');
-    if (incomeLabel) incomeLabel.textContent = 'إجمالي التحصيلات المسجلة منذ بدء التسجيل';
-    if (expenseLabel) expenseLabel.textContent = 'إجمالي المصروفات المسجلة منذ بدء التسجيل';
+    if (incomeLabel) incomeLabel.textContent = 'إجمالي التحصيلات منذ بدء التسجيل';
+    if (expenseLabel) expenseLabel.textContent = 'إجمالي المصروفات منذ بدء التسجيل';
     const breakdownPeriodLabel = document.getElementById('expenseBreakdownPeriodLabel');
     if (breakdownPeriodLabel) breakdownPeriodLabel.textContent = periodLabel;
     // كارت الخزنة يعرض رصيد الخزنة الرئيسية فقط (مطابق لتقرير الخزنة والإقفال)،
@@ -466,7 +466,7 @@ function renderDashboard() {
         const parts = [];
         if (devBalance > 0) parts.push(`التطوير: ${fmtNum(devBalance)} ج.م`);
         if (emgBalance > 0) parts.push(`الطوارئ: ${fmtNum(emgBalance)} ج.م`);
-        otherFundsEl.textContent = parts.length ? `صناديق أخرى — ${parts.join(' · ')}` : '';
+        otherFundsEl.textContent = parts.length ? `أرصدة الصناديق — ${parts.join(' · ')}` : '';
         otherFundsEl.classList[parts.length ? 'remove' : 'add']('hidden');
     }
     const currentMonth = getCurrentMonth();

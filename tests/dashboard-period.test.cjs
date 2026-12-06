@@ -82,8 +82,8 @@ test('period filter scopes the chart and category breakdown while income, expens
     app.renderDashboard();
     assert.equal(elements.get('totalIncomeDisplay').textContent, '1045 ج.م');
     assert.equal(elements.get('totalExpenseDisplay').textContent, '512 ج.م');
-    assert.equal(elements.get('incomePeriodLabel').textContent, 'إجمالي التحصيلات المسجلة منذ بدء التسجيل');
-    assert.equal(elements.get('expensePeriodLabel').textContent, 'إجمالي المصروفات المسجلة منذ بدء التسجيل');
+    assert.equal(elements.get('incomePeriodLabel').textContent, 'إجمالي التحصيلات منذ بدء التسجيل');
+    assert.equal(elements.get('expensePeriodLabel').textContent, 'إجمالي المصروفات منذ بدء التسجيل');
     assert.equal(elements.get('netBalanceDisplay').textContent, '400 ج.م');
     assert.equal(elements.get('cashFlowPeriodLabel').textContent, 'current');
     assert.match(elements.get('expenseCategoriesBreakdown').innerHTML, /صيانة/);
@@ -96,7 +96,7 @@ test('the cash balance card shows the main cashbox only, with other funds on a s
     // 400 من الخزنة الرئيسية، و٣٢٬٠٠٠ صندوق التطوير ما يظهرش كرصيد متاح للصرف.
     assert.equal(elements.get('netBalanceDisplay').textContent, '400 ج.م');
     const otherFunds = elements.get('otherFundsLabel');
-    assert.match(otherFunds.textContent, /صناديق أخرى/);
+    assert.match(otherFunds.textContent, /أرصدة الصناديق/);
     assert.match(otherFunds.textContent, /التطوير: 32000 ج\.م/);
     assert.doesNotMatch(otherFunds.textContent, /الطوارئ/);
     assert.equal(otherFunds.classList.hidden, false);
