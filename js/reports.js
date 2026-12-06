@@ -1122,8 +1122,18 @@ function renderReportHeader(title, metaLines = [], options = {}) {
     // The basis note (what the report measures) is shown on its own line under the period and filters.
     const basisNotes = new Set(Object.values(REPORT_BASIS).map(entry => entry.note).filter(Boolean));
     const lines = (Array.isArray(metaLines) ? metaLines : [metaLines]).filter(Boolean);
-    const meta = lines.filter(line => !basisNotes.has(line)).join(' • ');
-    const basis = lines.filter(line => basisNotes.has(line)).join(' • ');
+    // سطر الوصف بيفتح ساعات باسم التقرير نفسه، والعنوان فوقه بيقوله خلاص — بنشيل التكرار.
+    const titleHead = String(title).split('·')[0].trim();
+    const withoutTitle = lines.map(line => {
+        const parts = String(line).split('•').map(part => part.trim()).filter(Boolean);
+        if (parts.length && titleHead && parts[0].startsWith(titleHead)) {
+            parts[0] = parts[0].slice(titleHead.length).trim();
+            if (!parts[0]) parts.shift();
+        }
+        return parts.join(' • ');
+    }).filter(Boolean);
+    const meta = withoutTitle.filter(line => !basisNotes.has(line)).join(' • ');
+    const basis = withoutTitle.filter(line => basisNotes.has(line)).join(' • ');
     // Clear layout: one plain sentence saying which question the report answers sits right under the title.
     const question = options && options.question ? String(options.question) : '';
     return '<header class="report-preview-header' + (question ? ' report-clear-header' : '') + '"><h3 class="report-preview-title">' + esc(title) + '</h3>' +
