@@ -1366,20 +1366,6 @@ function renderOwnerPortal() {
                 <div class="ow-sheet-body">${notificationRows}</div>
             </div>
         </section>
-        <section class="ow-sec ow-sec-account${sectionOpen('acct') ? ' is-open' : ''}" aria-labelledby="ownerAccountTitle">
-            ${sectionHead('acct', 'ownerAccountTitle', 'إعدادات حسابي', 'بياناتي · تغيير الرقم السري', 'fa-user-gear')}
-            <div ${panelAttrs('acct')}>
-                <dl class="ow-account-rows">
-                    <div><dt>الاسم</dt><dd>${esc(resident.name)}</dd></div>
-                    <div><dt>الموبايل</dt><dd dir="ltr">${esc(ownerPhone)}</dd></div>
-                    <div><dt>الشقة</dt><dd>${resident.apartmentNumber ? esc(toArabicDigits(resident.apartmentNumber)) : '—'}</dd></div>
-                </dl>
-                <div class="ow-cta">
-                    <button type="button" class="ow-btn ow-btn-main" data-on="click" data-action="openOwnerPinChange"><i class="fa-solid fa-key" aria-hidden="true"></i> تغيير الرقم السري</button>
-                    <p class="ow-muted">الرقم السري ٦ أرقام بتختارها إنت، ومفيش حد يقدر يقراه. لو نسيته، المدير بيعمل إعادة تعيين ويطلع لك رقم مؤقت، وأول ما تدخل تحدد رقم جديد.</p>
-                </div>
-            </div>
-        </section>
         <div class="ow-layout">
             <section class="ow-month" aria-label="ملخص حساب الشقة">
                 <div class="ow-month-head">
@@ -1437,6 +1423,20 @@ function renderOwnerPortal() {
                 ${sectionHead('mgr', 'ownerManagerTitle', 'تواصل مع المدير', esc(managerLabel), 'fa-headset')}
                 <div ${panelAttrs('mgr')}>${managerContact}</div>
             </section>
+        <section class="ow-sec ow-sec-account${sectionOpen('acct') ? ' is-open' : ''}" aria-labelledby="ownerAccountTitle">
+            ${sectionHead('acct', 'ownerAccountTitle', 'إعدادات حسابي', 'بياناتي · تغيير الرقم السري', 'fa-user-gear')}
+            <div ${panelAttrs('acct')}>
+                <dl class="ow-account-rows">
+                    <div><dt>الاسم</dt><dd>${esc(resident.name)}</dd></div>
+                    <div><dt>الموبايل</dt><dd dir="ltr">${esc(ownerPhone)}</dd></div>
+                    <div><dt>الشقة</dt><dd>${resident.apartmentNumber ? esc(toArabicDigits(resident.apartmentNumber)) : '—'}</dd></div>
+                </dl>
+                <div class="ow-cta">
+                    <button type="button" class="ow-btn ow-btn-main" data-on="click" data-action="openOwnerPinChange"><i class="fa-solid fa-key" aria-hidden="true"></i> تغيير الرقم السري</button>
+                    <p class="ow-muted">الرقم السري ٦ أرقام بتختارها إنت، ومفيش حد يقدر يقراه. لو نسيته، المدير بيعمل إعادة تعيين ويطلع لك رقم مؤقت، وأول ما تدخل تحدد رقم جديد.</p>
+                </div>
+            </div>
+        </section>
         </div>
         <p class="ow-foot">هنا بيانات شقتك فقط. لو لاحظت خطأ أو عندك استفسار، كلّم المدير.</p>`;
     portal.classList.remove('hidden');
