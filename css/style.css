@@ -7750,3 +7750,23 @@ button[data-action*="Delete"].bg-rose-600, button[data-action*="Delete"].bg-red-
     border-color: var(--c-expense) !important;
     color: var(--c-on-primary) !important;
 }
+
+/* ===== المؤشر — كل عنصر بيتضغط بيحس بالماوس قبل ما تدوس =====
+   الأزرار والتابات والكروت القابلة للفتح والعناصر اللي عليها data-action
+   كلها pointer، والمعطّل not-allowed، والحقول text. */
+button, [role="button"], [data-action], [data-on], summary, a[href],
+label[for], select, .quick-action, .report-card, .report-index-item,
+[class*="-tab"], [class*="chip"], input[type="checkbox"], input[type="radio"],
+input[type="file"], input[type="submit"], input[type="button"] { cursor: pointer; }
+button:disabled, button[disabled], [aria-disabled="true"], [disabled],
+button:disabled *, [aria-disabled="true"] * { cursor: not-allowed; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]),
+textarea { cursor: text; }
+/* العناصر القابلة للسحب بتحتفظ بمؤشرها */
+[draggable="true"], .resizable, [data-resizable] { cursor: grab; }
+
+/* ===== جهة زر الإغلاق X في المودالات =====
+   المتغير الواحد اللي بيحدد الجهة: كلاس close-side-end على <html>.
+   من غيره الـX في الشمال (الحالة الحالية). */
+button[class*="text-white/80"][aria-label] { order: 0; }
+html.close-side-end button[class*="text-white/80"][aria-label] { order: -1; }
