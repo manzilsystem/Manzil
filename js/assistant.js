@@ -1408,11 +1408,40 @@ function rewriteAssistantPhrasing(normalized) {
     return text;
 }
 
+// الجو: النية دي مالهاش أي قراءة من بيانات العمارة. المكان اللي في السؤال بيتحوّل
+// لإحداثيات، ولو مفيش مكان بنسأل عن طنطا (العمارة). الأرقام جايه من مصدر الطقس نفسه.
+const ASSISTANT_WEATHER_WORD = /(?:الجو|الطقس|حراره|حرارة|مطره|مطرة|مطر|رطوبه|رطوبة)/;
+const ASSISTANT_WEATHER_PLACE_STOP = /^(?:النهارده|النهاردة|اليوم|بكره|بكرة|غدا|عامل|عامله|ايه|إيه|كام|درجه|درجة|دلوقتي|حاليا|حالا)$/;
+
+function assistantWeatherPlace(normalized) {
+    const match = normalized.match(/(?:في|ف|ب)\s+([\u0600-\u06FF]{3,}(?:\s+[\u0600-\u06FF]{3,})?)/);
+    if (!match) return '';
+    const words = match[1].split(/\s+/).filter(word => word && !ASSISTANT_WEATHER_PLACE_STOP.test(word));
+    return words.slice(0, 2).join(' ');
+}
+
+function assistantWeatherPeriod(normalized) {
+    return /(?:بكره|بكرة|غدا|غداً|بكره الصبح|المستقبل)/.test(normalized) ? 'tomorrow' : 'today';
+}
+
+/** كارت مؤقت: الأرقام بتيجي من مصدر الطقس بعد لحظة، ومفيش أي رقم مخترع هنا. */
+function buildAssistantWeatherAnswer(rawText, normalized) {
+    const place = assistantWeatherPlace(normalized);
+    return {
+        id: 'weather',
+        title: place ? `الجو · ${place}` : 'الجو',
+        html: '<p class="assistant-note">لحظة، بجيب الجو من مصدر الطقس…</p>',
+        weatherPlace: place,
+        weatherPeriod: assistantWeatherPeriod(normalized)
+    };
+}
+
 function detectAssistantIntent(normalized, hasResident) {
     normalized = rewriteAssistantPhrasing(normalized);
     // سؤال بره بيانات العمارة (جو، كورة، أسعار، فن): الرد الثابت وبس، قبل أي فرع تاني،
     // لأن المحرّك المحلي مش عنده البيانات دي والموتور ممنوع يخترع.
-    if (/(?:الجو|الطقس|حراره|حرارة|مطره|مطرة|مطر|الرطوبه|الرطوبة|مباراه|مباراة|ماتش|كوره|كورة|نتيجه|الدولار|الذهب|سعر الدولار|سعر الذهب|فيلم|اغنيه|اغنية)/.test(normalized)) return 'no_info';
+    if (ASSISTANT_WEATHER_WORD.test(normalized)) return 'weather';
+    if (/(?:مباراه|مباراة|ماتش|كوره|كورة|نتيجه|الدولار|الذهب|سعر الدولار|سعر الذهب|فيلم|اغنيه|اغنية)/.test(normalized)) return 'no_info';
     const smallTalk = detectAssistantSmallTalk(normalized);
     if (smallTalk) return smallTalk;
     const responseMode = detectAssistantResponseMode(normalized);
@@ -5010,6 +5039,8 @@ function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
             return buildAssistantTodayIncomeAnswer(now, rawText);
         case 'no_info':
             return buildAssistantNoInfoAnswer();
+        case 'weather':
+            return buildAssistantWeatherAnswer(rawText, normalizeAssistantArabic(rawText));
         case 'window_expenses':
             return buildAssistantWindowExpensesAnswer(now, rawText);
         case 'resident':
@@ -5392,6 +5423,30 @@ function sendAssistantMessage(event, options = {}) {
     };
     // The optional Groq bridge only rephrases an approved answer. It never
     // computes numbers or permissions; when absent, delivery stays synchronous.
+    const weatherAnswer = assistantGlobalFunction('assistantWeatherAnswer');
+    if (localAnswer && localAnswer.id === 'weather' && typeof weatherAnswer === 'function') {
+        const botMessage = deliver(localAnswer);
+        void Promise.resolve()
+            .then(() => weatherAnswer(localAnswer))
+            .then(remote => {
+                if (!remote || typeof remote.html !== 'string' || revision !== assistantChatRevision) return;
+                const bubble = botMessage && botMessage.querySelector('.assistant-bubble');
+                if (!bubble) return;
+                const keep = ['assistant-message-meta'];
+                Array.from(bubble.children).forEach(child => {
+                    if (!keep.some(name => child.classList.contains(name))) child.remove();
+                });
+                const html = assistantAnswerHtml(remote);
+                bubble.insertAdjacentHTML('afterbegin', html);
+                const stored = assistantChat[assistantChat.length - 1];
+                if (stored && stored.role === 'bot') {
+                    stored.html = assistantStorableHtml(html, 'bot');
+                    persistAssistantChat();
+                }
+            })
+            .catch(() => {});
+        return;
+    }
     const groqAnswer = assistantGlobalFunction('assistantGroqAnswer');
     if (typeof groqAnswer === 'function') {
         // The engine's answer is already complete, so the manager reads it now instead of
