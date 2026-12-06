@@ -71,7 +71,7 @@ test('the toggle reads <html>, never the leftover attribute on <body>', async ()
 test('button is in the header, owners see it too, and light mode fixes the dashboard balance card', () => {
     assert.match(read('src/partials/header.html'), /id="quickThemeBtn"[^>]*data-action="toggleQuickTheme"/);
     assert.match(read('css/style.css'), /body\.owner-mode header \.container > div:last-child > button:not\(#accessSwitchBtn\)[^{]*:not\(#quickThemeBtn\)/);
-    assert.match(read('css/style.css'), /\[data-theme="light"\] \.dashboard-balance \{ background-image:none !important; background-color:var\(--indigo-soft\)/);
+    assert.match(read('css/style.css'), /\[data-theme="light"\] \.dashboard-balance \{ background-image:none !important; background-color:var\(--c-surface\)/);
 });
 
 

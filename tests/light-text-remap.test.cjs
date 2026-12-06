@@ -13,9 +13,10 @@ const tint = (hex, alpha) => rgb(hex).map(v => v * alpha + 255 * (1 - alpha));
 // Read a token's value out of the light theme block, so the contrast checks below
 // run on the colour the browser resolves instead of on a copy pasted into the test.
 function lightToken(name) {
-    const block = css.match(/\[data-theme="light"\] \{[^}]*\}/)[0];
-    const found = block.match(new RegExp(`--${name}\\s*:\\s*(#[0-9a-fA-F]{6})`));
-    assert.ok(found, `the light theme block must define --${name}`);
+    // The light block routes --c-* through the palette layer, so the resolved
+    // light value is the matching --p-light-* entry.
+    const found = css.match(new RegExp(`--p-light-${name.replace(/^c-/, '')}\\s*:\\s*(#[0-9a-fA-F]{6})`));
+    assert.ok(found, `the palette layer must define --p-light-${name.replace(/^c-/, '')}`);
     return found[1];
 }
 

@@ -12,11 +12,12 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
 test('light theme renders disabled solid buttons as neutral, not faded brand color', () => {
     assert.match(css, /\[data-theme="light"\] button\[class\*="disabled:opacity"\]:disabled \{ background-color:var\(--c-surface-3\) !important; color:var\(--c-text-2\) !important; opacity:var\(--opacity-100\) !important;/);
     // The label has to stay readable on the neutral fill it now sits on.
-    const block = css.match(/\[data-theme="light"\] \{[^}]*\}/)[0];
+    // The light block routes --c-* through the palette layer, so the resolved
+    // light value lives on --p-light-*.
     const value = name => {
-        const found = block.match(new RegExp(`--${name}\\s*:\\s*(#[0-9a-fA-F]{6})`));
-        assert.ok(found, `the light theme block must define --${name}`);
+        const found = css.match(new RegExp(`--p-light-${name}\\s*:\\s*(#[0-9a-fA-F]{6})`));
+        assert.ok(found, `the palette layer must define --p-light-${name}`);
         return found[1];
     };
-    assert.ok(ratio(rgb(value('c-text-2')), rgb(value('c-surface-3'))) >= 4.5);
+    assert.ok(ratio(rgb(value('text-2')), rgb(value('surface-3'))) >= 4.5);
 });

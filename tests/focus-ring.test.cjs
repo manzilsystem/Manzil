@@ -18,7 +18,7 @@ test(':root defines the canonical --focus-ring token exactly once', () => {
 
 test('the light theme remaps --focus-ring for light surfaces', () => {
     const lightBlock = blocks(css, '\\[data-theme="light"\\]')[0][1];
-    assert.match(lightBlock, /--focus-ring\s*:\s*#0B3FB8\s*;/);
+    assert.match(lightBlock, /--focus-ring\s*:\s*var\(--c-primary\)\s*;/);
 });
 
 test('the focus ring sits off the element so it never lands on a filled primary button', () => {

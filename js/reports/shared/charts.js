@@ -14,13 +14,22 @@
 /**
  * الألوان الافتراضية للرسوم
  */
+// Chart colours are the interface tokens, read once at load: income green,
+// expense red, due amber, info sky, and the governing colour for everything
+// neutral. A palette switch moves the charts with the UI.
+const chartToken = (name, fallback) => {
+  if (typeof document === 'undefined' || !document.documentElement) return fallback;
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || fallback;
+};
+
 const REPORT_CHART_COLORS = Object.freeze({
-  emerald: '#10b981',
-  rose: '#f43f5e',
-  amber: '#f59e0b',
-  sky: '#0ea5e9',
-  indigo: '#6366f1',
-  slate: '#64748b'
+  emerald: chartToken('--c-income', '#10b981'),
+  rose: chartToken('--c-expense', '#f43f5e'),
+  amber: chartToken('--c-due', '#f59e0b'),
+  sky: chartToken('--c-info', '#0ea5e9'),
+  indigo: chartToken('--c-primary', '#6366f1'),
+  slate: chartToken('--c-text-3', '#64748b')
 });
 
 const REPORT_CHART_PALETTE = Object.freeze([
