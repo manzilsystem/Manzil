@@ -89,6 +89,25 @@ function syncSettingsWorkspace(tab) {
     if (toolbarIcon) toolbarIcon.innerHTML = `<i class="fa-solid ${SETTINGS_SECTION_ICONS[activeTab] || 'fa-sliders'}" aria-hidden="true"></i>`;
 }
 
+/** بعد ما بيانات المبنى توصل والنافذة مفتوحة: نملأ الحقول اللي فضلت فاضية ونعيد رسم
+    اسم العمارة والأرقام، عشان ما تفضلش على «عمارة بدون اسم» والهيدر بيقول الاسم الصحيح. */
+function refreshOpenSettingsSurfaces() {
+    const modal = document.getElementById('settingsModal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    const fillIfEmpty = (id, value) => {
+        const field = /** @type {HTMLInputElement | null} */ (document.getElementById(id));
+        if (!field || String(field.value || '').trim() !== '') return;
+        if (value === '' || value === null || typeof value === 'undefined') return;
+        field.value = String(value);
+    };
+    fillIfEmpty('settingsBuildingName', state.buildingName);
+    fillIfEmpty('settingsManagerPhone', state.managerPhone);
+    fillIfEmpty('settingsDefaultSub', state.defaultSubscription || '');
+    fillIfEmpty('settingsStartingBalance', state.startingBalance ?? '');
+    renderSettingsWorkspaceSummary();
+    renderSettingsBuildingLive();
+}
+
 function renderSettingsWorkspaceSummary() {
     const residents = Array.isArray(state.residents) ? state.residents : [];
     const floors = Math.max(0, Number(state.floorCount) || 0);
