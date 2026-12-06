@@ -5622,21 +5622,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     .report-index-badge { display: none; }
     .report-index-item:hover { border-color: var(--report-tone-line, var(--accent-color)); transform: translateY(-1px); }
     .report-index-item:not(.is-ready):not(.is-stale) .report-index-state { visibility: hidden; }
-    /* Phones: the index becomes two columns of icon + name. الوصف وحالة العرض و«افتح التقرير»
-       اتشالوا من الكارت المضغوط — الكارت كله زرار والاسم تحت الأيقونة كفاية،
-       فـ١٧ كارت بقوا في نص الطول بدل صف طويل لكل تقرير. */
-    @media (max-width: 639.98px) {
-        .report-index-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-45); }
-        .report-index-item {
-            display: flex; flex-direction: column; align-items: flex-start;
-            gap: var(--space-15) var(--space-55); min-height: 7rem; padding: var(--space-65);
-        }
-        .report-index-icon { inline-size: 2rem; block-size: 2rem; font-size: var(--font-90); }
-        .report-index-copy { gap: var(--space-15); }
-        .report-index-copy b { font-size: var(--font-75); }
-        .report-index-copy small, .report-index-state { display: none; }
-        .report-index-group { gap: var(--space-45); }
-    }
     /* Filters: one aligned grid, preview as primary */
     .report-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-65); align-items: end; }
     @media (min-width: 900px) { .report-toolbar { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -5667,6 +5652,22 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     .report-action:not(.report-action-primary) { background: transparent; border-color: var(--border-color); color: var(--text-main); }
     .report-action:not(.report-action-primary):hover:not(:disabled) { border-color: var(--accent-color); }
     .report-actions .report-action { min-height: 2.6rem; }
+}
+
+/* Phones: فهرس التقارير عمودين، الكارت أيقونة فوق والاسم تحتها. الوصف وحالة العرض
+   و«افتح التقرير» مش موجودين في الوضع المضغوط — الكارت كله زرار، والاسم كفاية.
+   (بره طبقة @media screen عن قصد: الفونت لازم يفضل زي ما هو في الطباعة كمان.) */
+@media (max-width: 639.98px) {
+    .report-index-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-45); }
+    .report-index-item {
+        display: flex; flex-direction: column; align-items: flex-start;
+        gap: var(--space-15) var(--space-55); min-height: 7rem; padding: var(--space-65);
+    }
+    .report-index-icon { inline-size: 2rem; block-size: 2rem; font-size: var(--font-90); }
+    .report-index-copy { gap: var(--space-15); }
+    .report-index-copy b { font-size: var(--font-75); }
+    .report-index-copy small, .report-index-state { display: none; }
+    .report-index-group { gap: var(--space-45); }
 }
 
 /* ===== Income section polish (screen only, no logic changes) ===== */

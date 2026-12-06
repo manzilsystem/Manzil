@@ -6,7 +6,7 @@ const test = require('node:test');
 const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
 
 test('report index cards sit two per row on phones, icon over the name', () => {
-    const start = css.indexOf('Phones: the index becomes two columns');
+    const start = css.indexOf('Phones: فهرس التقارير عمودين');
     assert.ok(start > 0, 'the phone rule for the report index is missing');
     const block = css.slice(start, start + 1200);
     assert.match(block, /@media \(max-width: 639\.98px\)/);
