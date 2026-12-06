@@ -11,6 +11,7 @@ function clearOwnerPortal() {
     portal.innerHTML = '';
     portal.classList.add('hidden');
     portal.setAttribute('aria-hidden', 'true');
+    document.getElementById('ownerHeaderSettingsBtn')?.classList.add('hidden');
 }
 
 
@@ -1353,6 +1354,20 @@ function renderOwnerPortal() {
                 ${widePortal ? '' : '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>حسابك كمالك (للاطلاع فقط)</p>'}
             </div>
         </header>
+        <section class="ow-sec ow-sec-account${sectionOpen('acct') ? ' is-open' : ''}" aria-labelledby="ownerAccountTitle">
+            ${sectionHead('acct', 'ownerAccountTitle', 'إعدادات حسابي', 'بياناتي · تغيير الرقم السري', 'fa-user-gear')}
+            <div ${panelAttrs('acct')}>
+                <dl class="ow-account-rows">
+                    <div><dt>الاسم</dt><dd>${esc(resident.name)}</dd></div>
+                    <div><dt>الموبايل</dt><dd dir="ltr">${esc(ownerPhone)}</dd></div>
+                    <div><dt>الشقة</dt><dd>${resident.apartmentNumber ? esc(toArabicDigits(resident.apartmentNumber)) : '—'}</dd></div>
+                </dl>
+                <div class="ow-account-cta">
+                    <button type="button" class="ow-btn ow-btn-main" data-on="click" data-action="openOwnerPinChange"><i class="fa-solid fa-key" aria-hidden="true"></i> تغيير الرقم السري</button>
+                    <p class="ow-muted">الرقم السري ٦ أرقام بتختارها إنت، ومفيش حد يقدر يقراه. لو نسيته، المدير بيعمل إعادة تعيين ويطلع لك رقم مؤقت، وأول ما تدخل تحدد رقم جديد.</p>
+                </div>
+            </div>
+        </section>
         <section class="ow-strip${sectionOpen('notifs') ? ' is-open' : ''}" data-sec="notifs" aria-labelledby="ownerNotificationsTitle">
             <div class="ow-strip-row">${widePortal ? '' : `${notificationTrigger}
                 ${switchHtml}
@@ -1423,24 +1438,16 @@ function renderOwnerPortal() {
                 ${sectionHead('mgr', 'ownerManagerTitle', 'تواصل مع المدير', esc(managerLabel), 'fa-headset')}
                 <div ${panelAttrs('mgr')}>${managerContact}</div>
             </section>
-        <section class="ow-sec ow-sec-account${sectionOpen('acct') ? ' is-open' : ''}" aria-labelledby="ownerAccountTitle">
-            ${sectionHead('acct', 'ownerAccountTitle', 'إعدادات حسابي', 'بياناتي · تغيير الرقم السري', 'fa-user-gear')}
-            <div ${panelAttrs('acct')}>
-                <dl class="ow-account-rows">
-                    <div><dt>الاسم</dt><dd>${esc(resident.name)}</dd></div>
-                    <div><dt>الموبايل</dt><dd dir="ltr">${esc(ownerPhone)}</dd></div>
-                    <div><dt>الشقة</dt><dd>${resident.apartmentNumber ? esc(toArabicDigits(resident.apartmentNumber)) : '—'}</dd></div>
-                </dl>
-                <div class="ow-account-cta">
-                    <button type="button" class="ow-btn ow-btn-main" data-on="click" data-action="openOwnerPinChange"><i class="fa-solid fa-key" aria-hidden="true"></i> تغيير الرقم السري</button>
-                    <p class="ow-muted">الرقم السري ٦ أرقام بتختارها إنت، ومفيش حد يقدر يقراه. لو نسيته، المدير بيعمل إعادة تعيين ويطلع لك رقم مؤقت، وأول ما تدخل تحدد رقم جديد.</p>
-                </div>
-            </div>
-        </section>
         </div>
         <p class="ow-foot">هنا بيانات شقتك فقط. لو لاحظت خطأ أو عندك استفسار، كلّم المدير.</p>`;
     portal.classList.remove('hidden');
     portal.setAttribute('aria-hidden', 'false');
+    // مدخل إعدادات الحساب ترس في هيدر التطبيق نفسه، وبيبان في وضع المالك بس.
+    const headerSettings = document.getElementById('ownerHeaderSettingsBtn');
+    if (headerSettings) {
+        headerSettings.classList.remove('hidden');
+        headerSettings.setAttribute('aria-expanded', String(sectionOpen('acct')));
+    }
     document.getElementById('headerBuildingTitle').textContent = state.buildingName || 'Manzil';
     document.getElementById('syncStatus').textContent = 'حساب المالك';
     updateAccessSwitchButton();
@@ -1489,6 +1496,8 @@ function toggleOwnerSection(key) {
         panel.classList.toggle('is-closed', !open);
         panel.closest('.ow-sec')?.classList.toggle('is-open', open);
     }
+    const headerSettings = document.getElementById('ownerHeaderSettingsBtn');
+    if (headerSettings && safeKey === 'acct') headerSettings.setAttribute('aria-expanded', String(open));
     if (safeKey === 'notifs') {
         const strip = document.querySelector('#ownerPortal .ow-strip');
         if (strip) strip.classList.toggle('is-open', open);

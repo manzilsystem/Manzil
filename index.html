@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114"> <link rel="stylesheet" href="fonts/noto-kufi-arabic.css?v=6085c0b48e">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=c738961d0f">
-    <link rel="stylesheet" href="css/style.css?v=8e2bea001e">
+    <link rel="stylesheet" href="css/style.css?v=d5096d6b88">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
 
@@ -218,6 +218,7 @@
                 </div>
                 <button id="signupAdminBtn" type="button" data-on="click" data-action="openSignupRequests" aria-label="طلبات التسجيل" class="app-card border p-2.5 rounded-xl text-xs transition hidden" title="طلبات التسجيل"><i class="fa-solid fa-user-clock text-sm"></i></button>
                 <button id="quickThemeBtn" type="button" data-on="click" data-action="toggleQuickTheme" aria-label="التبديل إلى الوضع النهاري" title="التبديل إلى الوضع النهاري" data-mode="dark" class="quick-theme-btn app-card border p-2.5 rounded-xl text-xs transition"><span id="quickThemeIcon" class="quick-theme-icon is-moon" aria-hidden="true"><svg class="quick-theme-sun" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.4v2.5M12 19.1v2.5M2.4 12h2.5M19.1 12h2.5M5.2 5.2l1.8 1.8M17 17l1.8 1.8M18.8 5.2 17 7M7 17l-1.8 1.8"/></svg><svg class="quick-theme-moon" viewBox="0 0 24 24" focusable="false"><path d="M20.4 14.7A8.7 8.7 0 0 1 9.3 3.6a8.7 8.7 0 1 0 11.1 11.1Z"/></svg></span></button>
+                <button id="ownerHeaderSettingsBtn" type="button" data-on="click" data-action="toggleOwnerSection" data-args='["acct"]' aria-label="إعدادات" title="إعدادات" aria-controls="ow-panel-acct" aria-expanded="false" class="app-card border p-2.5 rounded-xl text-xs transition hidden"><i class="fa-solid fa-gear text-sm" aria-hidden="true"></i></button>
                 <button data-on="click" data-action="openSettingsModal" aria-label="فتح الإعدادات" class="app-card border p-2.5 rounded-xl text-xs transition" title="الإعدادات"><i class="fa-solid fa-gear text-sm"></i></button>
                 <button id="accessSwitchBtn" data-on="click" data-action="lockCurrentSession" aria-label="تبديل المستخدم أو قفل التطبيق" class="app-card border p-2.5 rounded-xl text-xs transition hidden" title="خروج / تبديل المستخدم"><i class="fa-solid fa-right-from-bracket text-sm"></i></button>
             </div>
@@ -3090,9 +3091,9 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-aef15aac0f" defer></script>
+    <script src="js/telemetry.js?v=manzil-81be3d1b88" defer></script>
     <script src="js/state.js?v=b4d99be76d" defer></script>
-    <script src="js/access.js?v=2152ad091c" defer></script>
+    <script src="js/access.js?v=d8805acc00" defer></script>
     <script src="js/render.js?v=af36a55469" defer></script>
     <script src="js/crud.js?v=353cdf727a" defer></script>
     <script src="js/notices.js?v=311d2f7450" defer></script>
