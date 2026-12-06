@@ -2919,9 +2919,8 @@ function buildAssistantMorningBriefAnswer(now = appNow(), period = null) {
     const cash = getAssistantCashSnapshot();
     const arrears = getAssistantArrearsSnapshot(now);
     const lateWithPhone = arrears.residents.filter(item => String(item.resident?.phone || '').replace(/\D/g, '')).length;
-    const name = assistantManagerName();
     const greeting = assistantTimeGreeting(now);
-    let html = `<p class="assistant-answer-subtitle"><span class="assistant-brief-greeting">${assistantEscape(name ? greeting + ' ' + assistantGreetingNameRaw(name) : greeting)}</span> · ${assistantEscape(monthLabel)}</p>`;
+    let html = `<p class="assistant-answer-subtitle"><span class="assistant-brief-greeting">${assistantEscape(greeting + ' ' + assistantGreetingAddressRaw())}</span> · ${assistantEscape(monthLabel)}</p>`;
     html += assistantRow('محصّل من المستحق هذا الشهر', `${assistantMoney(summary.paidDueTotal)} من ${assistantMoney(summary.dueTotal)}${summary.paidPriorBalanceTotal > 0 ? ` · منه ${assistantMoney(summary.paidPriorBalanceTotal)} تسوية رصيد سابق` : ''}`, summary.unpaidUnits > 0 ? 'warn' : 'good');
     html += assistantRow('شقق لم تسدد هذا الشهر', assistantNumber(summary.unpaidUnits), summary.unpaidUnits > 0 ? 'warn' : 'good');
     html += assistantRow('المتأخرات (بعد فترة السماح)', arrears.overdueResidents > 0 ? `${assistantMoney(arrears.totalDebt)} · ${assistantApartmentCount(arrears.overdueResidents)}` : 'لا يوجد', arrears.overdueResidents > 0 ? 'bad' : 'good');
@@ -4003,58 +4002,25 @@ function assistantOwnerResident() {
     return residents.find(resident => resident.id === currentResidentId) || null;
 }
 
-function assistantUserDisplayName() {
-    if (assistantIsOwner()) return String(assistantOwnerResident()?.name || '').trim();
-    return String(typeof currentProfileName === 'string' ? currentProfileName : '').trim();
+// الألقاب بتتشال من الاسم قبل الكلام: «أ/ سمير محمد» و«أستاذ سمير» و«م. أحمد» يبقوا «سمير» و«أحمد».
+const ASSISTANT_NAME_TITLE = /^\s*(?:أستاذة|استاذة|أستاذ|استاذ|مهندسة|مهندس|دكتورة|دكتور|حاجة|حاج|أ|ا|إ|م|د)\s*[\/\\.\-]?\s+/;
+
+function assistantFirstName(rawName) {
+    const cleaned = String(rawName || '').replace(/[«»"'()]/g, ' ').trim();
+    const plain = cleaned.replace(ASSISTANT_NAME_TITLE, '').trim();
+    return (plain.split(/\s+/)[0] || '').trim();
 }
 
-const ASSISTANT_TITLE_ABBREVIATION = /^\s*(أ|ا|إ|م|د)\s*(?:[\/\\.\-]\s*|\s+)(\S.*)$/;
-const ASSISTANT_TITLE_WORD = /^\s*(أستاذ|استاذ|أستاذة|استاذة|مهندس|مهندسة|دكتور|دكتورة|حاج|حاجة)\s+(\S+)/;
-const ASSISTANT_MASCULINE_TA_MARBUTA = /^(?:حمزة|اسامة|أسامة|معاوية|طلحة|قتيبة|عكاشة|ابو بكر)$/;
-
-function assistantLooksFeminine(firstName) {
-    const name = String(firstName || '').trim();
-    if (!name || ASSISTANT_MASCULINE_TA_MARBUTA.test(name)) return false;
-    return /(?:ة|ى|اء)$/.test(name);
-}
-
-// "أ/ سمير" -> أستاذ سمير, "م. أحمد" -> مهندس أحمد, "د/ منى" -> دكتورة منى.
-// The feminine form is used only when the first name clearly ends like one (ة، ى، اء); otherwise masculine.
-function assistantTitledName(rawName) {
-    const raw = String(rawName || '').trim();
-    if (!raw) return null;
-    const word = ASSISTANT_TITLE_WORD.exec(raw);
-    if (word) return { title: word[1].replace('استاذ', 'أستاذ'), first: word[2], plain: false };
-    const abbreviation = ASSISTANT_TITLE_ABBREVIATION.exec(raw);
-    if (!abbreviation) return null;
-    const first = abbreviation[2].trim().split(/\s+/)[0];
-    if (!first || /^[\/\\.\-]+$/.test(first)) return null;
-    const feminine = assistantLooksFeminine(first);
-    const titles = {
-        'أ': feminine ? 'أستاذة' : 'أستاذ', 'ا': feminine ? 'أستاذة' : 'أستاذ', 'إ': feminine ? 'أستاذة' : 'أستاذ',
-        'م': feminine ? 'مهندسة' : 'مهندس',
-        'د': feminine ? 'دكتورة' : 'دكتور'
-    };
-    return { title: titles[abbreviation[1]], first, plain: false };
-}
-
-// How to call the user inside a sentence: "يا أستاذ سمير", "يا سمير محمد" or "يا باشا".
+// How to call the user inside a sentence: the manager is «يا باشا», an owner is called by first
+// name with no title, and an owner with no saved name is «يا حضرتك».
 function assistantAddressRaw() {
-    const name = assistantUserDisplayName();
-    if (!name) return 'يا باشا';
-    const titled = assistantTitledName(name);
-    return titled ? `يا ${titled.title} ${titled.first}` : `يا ${name}`;
-}
-
-// Greeting form: "أهلاً أستاذ سمير" (no "يا" before a title), otherwise the normal address.
-function assistantGreetingNameRaw(name) {
-    const titled = name ? assistantTitledName(name) : null;
-    return titled ? `${titled.title} ${titled.first}` : `يا ${name}`;
+    if (!assistantIsOwner()) return 'يا باشا';
+    const first = assistantFirstName(assistantOwnerResident()?.name);
+    return first ? `يا ${first}` : 'يا حضرتك';
 }
 
 function assistantGreetingAddressRaw() {
-    const name = assistantUserDisplayName();
-    return name ? assistantGreetingNameRaw(name) : 'يا باشا';
+    return assistantAddressRaw();
 }
 
 function assistantAddress() {
@@ -5174,7 +5140,17 @@ function appendAssistantMessage(role, html, plainText = null, metadata = {}) {
 
 // الرد من غير أي خدمة خارجية لازم يبان كلام بوّاب مش صفوف كارت. الافتتاح والختام بيتغيروا بالدور،
 // ونفس الافتتاح أو الختام مايتكررش ورا بعضه، والصفوف نفسها بتفضل تحت الكلام عشان الأرقام تبان.
-const ASSISTANT_PROSE_OPENINGS = ['بص يا فندم', 'تمام يا باشا', 'خلاص يا فندم', 'أبشر يا فندم', 'تحت أمرك يا فندم'];
+// الافتتاح بيتغير بالدور زي الدالة: المدير «يا باشا» دايمًا، والمالك باسمه الأول،
+// و«يا حضرتك» لو الاسم مش متسجل. مفيش «يا فندم» ولا ألقاب في كلام المحرك.
+const ASSISTANT_PROSE_OPENINGS_MANAGER = ['بص يا باشا', 'تمام يا باشا', 'خلاص يا باشا', 'أبشر يا باشا', 'تحت أمرك يا باشا'];
+const ASSISTANT_PROSE_OPENINGS_OWNER = ['أهلاً يا حضرتك', 'تمام يا حضرتك', 'تحت أمرك يا حضرتك', 'بص يا حضرتك', 'من عينيا يا حضرتك'];
+function assistantProseOpenings() {
+    if (!assistantIsOwner()) return ASSISTANT_PROSE_OPENINGS_MANAGER;
+    const first = assistantFirstName(assistantOwnerResident()?.name);
+    return first
+        ? [`أهلاً يا ${first}`, `تمام يا ${first}`, `تحت أمرك يا ${first}`, `بص يا ${first}`, `من عينيا يا ${first}`]
+        : ASSISTANT_PROSE_OPENINGS_OWNER;
+}
 const ASSISTANT_PROSE_CLOSINGS = ['الحساب باين.', 'كده الحساب واضح.', 'الدنيا ماشية.', 'لو عايز تفصيلة زيادة قولي.'];
 /** @type {Array<[RegExp, (value: string) => string]>} */
 const ASSISTANT_PROSE_LABELS = [
@@ -5245,7 +5221,7 @@ function assistantProseParts(html) {
 function assistantProseFromHtml(html) {
     const parts = assistantProseParts(html);
     if (!parts.length) return '';
-    const opening = assistantProsePick(ASSISTANT_PROSE_OPENINGS, assistantProseLastOpening);
+    const opening = assistantProsePick(assistantProseOpenings(), assistantProseLastOpening);
     const closing = assistantProsePick(ASSISTANT_PROSE_CLOSINGS, assistantProseLastClosing);
     assistantProseTurn += 1;
     assistantProseLastOpening = opening;

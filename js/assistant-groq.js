@@ -191,8 +191,7 @@ if (assistantGroqConfiguredEndpoint) {
             return {
                 id: localAnswer.id,
                 title: localAnswer.title,
-                html: `<p class="assistant-groq-text">${assistantGroqEscape(content).replace(/\n/g, '<br>')}</p>`
-                    + '<p class="assistant-note">صياغة ذكية باللهجة المصرية · الأرقام من بيانات التطبيق.</p>',
+                html: `<p class="assistant-groq-text">${assistantGroqEscape(content).replace(/\n/g, '<br>')}</p>`,
                 followUps: localAnswer.followUps,
                 source: 'groq'
             };

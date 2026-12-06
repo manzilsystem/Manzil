@@ -183,7 +183,7 @@ test('the last turns travel with the request so a follow-up can be understood', 
 test('the function rotates openings and gives each kind of answer its own shape', () => {
     const functionSource = fs.readFileSync(path.join(root, 'supabase', 'functions', 'assistant-groq', 'index.ts'), 'utf8');
     assert.match(functionSource, /const OPENINGS = \[/);
-    ['بص يا فندم', 'تمام يا باشا', 'أبشر يا فندم'].forEach(opening => {
+    ['بص يا باشا', 'تمام يا باشا', 'أبشر يا باشا'].forEach(opening => {
         assert.ok(functionSource.includes(opening), `${opening} should be in the opening bank`);
     });
     assert.match(functionSource, /OPENINGS\[turn % OPENINGS\.length\]/, 'the opening is chosen by the turn counter');
@@ -264,7 +264,7 @@ test('the browser hook sends only approved facts through the same-origin proxy',
     assert.equal(answer.id, 'cashbox');
     assert.deepEqual(answer.followUps, ['ملخص الشهر']);
     assert.match(answer.html, /الخزنة فيها 100 جنيه/);
-    assert.match(answer.html, /صياغة ذكية/);
+    assert.doesNotMatch(answer.html, /صياغة ذكية|assistant-note/, 'the bubble carries the reply only, no internal meta line');
     assert.equal(calls[0].url, '/api/groq/health');
     assert.equal(calls[1].url, '/api/groq/chat');
     const sent = JSON.parse(calls[1].options.body);

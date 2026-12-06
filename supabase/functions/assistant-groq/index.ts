@@ -31,7 +31,7 @@ const REWRITABLE_IDS = new Set([
 
 // Every answer is rewritten on its own, so the model cannot remember how the last one opened.
 // The turn counter rotates the opening line instead of leaving it to chance.
-const OPENINGS = ['بص يا فندم', 'تمام يا باشا', 'خلاص يا فندم', 'أبشر يا فندم', 'تحت أمرك يا فندم']
+const OPENINGS = ['بص يا باشا', 'تمام يا باشا', 'خلاص يا باشا', 'أبشر يا باشا', 'تحت أمرك يا باشا']
 
 // Each kind of question wants a different shape: a single flat's arrears is not a total, and a
 // list of expenses is not a number. The client sends the answer id, so the shape is chosen here.
@@ -109,7 +109,7 @@ const SYSTEM_PROMPT = [
   'مثال على الأسلوب:',
   'بيانات: إجمالي المتأخرات: ١٢٬٢٥٠ ج.م / شقق عليها متأخرات: ٢ / شقة ٢ · سمير الشافعي — ٧٬٠٠٠ ج.م (٣٥ شهر · أقدم: يناير ٢٠٢٤)',
   'رد وحش: إجمالي المتأخرات ١٢٬٢٥٠ ج.م. شقق عليها متأخرات ٢. عدد الشهور المتأخرة ٧٠. أقدم شهر غير مسدد يناير ٢٠٢٤.',
-  'رد كويس: بص يا فندم، المتأخرات كلها ١٢٬٢٥٠ ج.م على شقتين. أكبرها شقة ٢، سمير الشافعي، عليه ٧٬٠٠٠ ج.م من يناير ٢٠٢٤.',
+  'رد كويس: بص يا باشا، المتأخرات كلها ١٢٬٢٥٠ ج.م على شقتين. أكبرها شقة ٢، سمير الشافعي، عليه ٧٬٠٠٠ ج.م من يناير ٢٠٢٤.',
 ].join('\n')
 
 type JsonRecord = Record<string, unknown>
