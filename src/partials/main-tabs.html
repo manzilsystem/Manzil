@@ -238,6 +238,7 @@
                     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                     <input type="search" id="searchResidentsInput" aria-label="البحث بالاسم أو رقم الشقة أو الدور" data-on="input" data-action="renderResidentsGrid" placeholder="ابحث باسم أو رقم الشقة">
                 </label>
+                <button type="button" id="residentFloorsToggle" data-on="click" data-action="toggleAllResidentFloors" class="residents-filter-btn" aria-label="فتح كل الأدوار"><i class="fa-solid fa-angles-down" aria-hidden="true"></i><span>فتح الكل</span></button>
                 <button type="button" id="residentFiltersToggle" data-on="click" data-action="toggleResidentFilters" aria-expanded="false" aria-controls="residentFiltersMore" class="residents-filter-btn" aria-label="الفلاتر والترتيب"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span id="residentFiltersActiveCount" class="income-filters-count hidden"></span></button>
             </div>
             <div id="residentFiltersMore" class="resident-filters-grid hidden">

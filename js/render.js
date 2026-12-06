@@ -1136,7 +1136,8 @@ function renderResidentsGrid(options) {
         const items = floors.get(floor);
         const floorArrears = items.reduce((sum, item) => sum + (Number(item.debt.totalDebt) || 0), 0);
         const needsAction = items.some(item => item.status.key === 'overdue' || item.status.key === 'partial');
-        const isOpen = residentFloorOverrides.has(floor) ? residentFloorOverrides.get(floor) : needsAction;
+        // الدور الأول مفتوح افتراضيًا، والباقي بيفتح لو فيه متأخرات — أو حسب آخر فتح/غلق من المستخدم.
+        const isOpen = residentFloorOverrides.has(floor) ? residentFloorOverrides.get(floor) : (needsAction || floor === floorKeys[0]);
         // A floor is free text on an old record: the id and aria-controls stay ASCII-safe
         // so no stored value can break out of the attribute it is written into.
         const bandId = `floor-tiles-${String(floor || 'none').replace(/[^0-9A-Za-z_-]/g, '_') || 'none'}`;
@@ -1169,6 +1170,7 @@ function renderResidentsGrid(options) {
     }).join('') + (remainingList > 0
         ? `<button type="button" data-on="click" data-action="renderResidentsGrid" data-args='[{"more":true}]' class="income-more-btn no-print map-more">عرض باقي الشقق (${fmtNum(remainingList)})</button>`
         : '');
+    syncFloorToggleLabel();
     syncResidentsStickyTop();
 }
 
@@ -1180,6 +1182,25 @@ function toggleResidentFloor(floor) {
     const openNow = band ? band.querySelector('.floor-band-head')?.getAttribute('aria-expanded') === 'true' : false;
     residentFloorOverrides.set(key, !openNow);
     renderResidentsGrid();
+}
+
+/** Opens or closes every floor band at once. */
+function toggleAllResidentFloors() {
+    const bands = Array.from(document.querySelectorAll('.floor-band')).filter(band => band instanceof HTMLElement);
+    const allOpen = bands.length > 0 && bands.every(band => band.querySelector('.floor-band-head')?.getAttribute('aria-expanded') === 'true');
+    bands.forEach(band => residentFloorOverrides.set(String(band.dataset.floor ?? ''), !allOpen));
+    renderResidentsGrid();
+}
+
+/** Keeps «فتح الكل / غلق الكل» telling the truth about the next tap. */
+function syncFloorToggleLabel() {
+    const button = document.getElementById('residentFloorsToggle');
+    if (!button) return;
+    const bands = Array.from(document.querySelectorAll('.floor-band'));
+    const allOpen = bands.length > 0 && bands.every(band => band.querySelector('.floor-band-head')?.getAttribute('aria-expanded') === 'true');
+    const label = button.querySelector('span');
+    if (label) label.textContent = allOpen ? 'غلق الكل' : 'فتح الكل';
+    button.setAttribute('aria-label', allOpen ? 'غلق كل الأدوار' : 'فتح كل الأدوار');
 }
 
 /** Sets the apartment status filter from a chip and redraws the map. */
