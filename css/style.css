@@ -708,29 +708,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .report-index-item.is-ready .report-index-state::before { background: var(--state-success); }
 .report-index-item.is-stale .report-index-state { color: var(--state-warning); }
 .report-index-item.is-stale .report-index-state::before { background: var(--state-warning); }
-/* فهرس التقارير على الموبايل: ١٧ كارت بإجمالي ٢٢١٦px كانوا أطول من اللازم — حشو أضيق،
-   أيقونة أصغر، وشيل سطر «افتح التقرير» (الكارت كله زرار، فالسطر تكرار). مفيش بيانات اتشالت:
-   العنوان والشارة والوصف وحالة العرض كلهم زي ما هما. */
-@media (max-width: 430px) {
-    #tab-reports .report-index-item { padding: var(--space-65); gap: var(--space-15) var(--space-55); }
-    #tab-reports .report-index-icon { inline-size: 2rem; block-size: 2rem; font-size: var(--font-90); }
-    #tab-reports .report-index-open { display: none; }
-}
 
-/* Phones: index cards become compact rows (title + one-line hint, status on the side) so the list scrolls far less. */
-@media (max-width: 639.98px) {
-    .report-index-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-45); }
-    .report-index-item {
-        grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "icon copy state";
-        align-items: center; padding: var(--space-65) var(--space-80); gap: var(--space-65);
-    }
-    .report-index-icon { inline-size: 2rem; block-size: 2rem; font-size: var(--font-85); }
-    .report-index-copy { gap: var(--space-15); }
-    .report-index-copy small { line-height: var(--leading-140); }
-    .report-index-open, .report-index-badge { display: none; }
-    .report-index-state { justify-self: end; }
-    .report-index-group { gap: var(--space-45); }
-}
 
 .report-stage-home {
     grid-area: stage; display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
@@ -5636,12 +5614,29 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     .report-index-group-head { padding-bottom: var(--space-40); border-bottom: 1px solid var(--border-color); }
     .report-index-group-head h3 { font-size: var(--font-100); }
     .report-index-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-70); }
+    /* Wide screens: three columns keep the rows even (٤ أعمدة كانت تسيب كارت وحيد في آخر المجموعة). */
+    @media (min-width: 1280px) { .report-index-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     .report-index-item { padding: var(--space-85); border-radius: var(--radius-95); box-shadow: none; }
     .report-index-item .report-index-open { display: none; }
     .report-index-copy { gap: var(--space-30); }
     .report-index-badge { display: none; }
     .report-index-item:hover { border-color: var(--report-tone-line, var(--accent-color)); transform: translateY(-1px); }
     .report-index-item:not(.is-ready):not(.is-stale) .report-index-state { visibility: hidden; }
+    /* Phones: the index becomes two columns of icon + name. الوصف وحالة العرض و«افتح التقرير»
+       اتشالوا من الكارت المضغوط — الكارت كله زرار والاسم تحت الأيقونة كفاية،
+       فـ١٧ كارت بقوا في نص الطول بدل صف طويل لكل تقرير. */
+    @media (max-width: 639.98px) {
+        .report-index-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-45); }
+        .report-index-item {
+            display: flex; flex-direction: column; align-items: flex-start;
+            gap: var(--space-15) var(--space-55); min-height: 7rem; padding: var(--space-65);
+        }
+        .report-index-icon { inline-size: 2rem; block-size: 2rem; font-size: var(--font-90); }
+        .report-index-copy { gap: var(--space-15); }
+        .report-index-copy b { font-size: var(--font-75); }
+        .report-index-copy small, .report-index-state { display: none; }
+        .report-index-group { gap: var(--space-45); }
+    }
     /* Filters: one aligned grid, preview as primary */
     .report-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-65); align-items: end; }
     @media (min-width: 900px) { .report-toolbar { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
