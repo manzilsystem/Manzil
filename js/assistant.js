@@ -1363,6 +1363,13 @@ function assistantClosestQuestions(rawText, role = 'manager', count = 3) {
     return ranked.slice(0, count).map(item => item.question);
 }
 
+const ASSISTANT_NO_INFO_LINE = 'معنديش المعلومة دي، هسأل الإدارة وأرد على حضرتك.';
+
+/** سؤال بره البيانات: الجملة الثابتة وبس، من غير عنوان ولا أي زيادة. */
+function buildAssistantNoInfoAnswer() {
+    return { id: 'no_info', title: '', html: `<p class="assistant-note">${ASSISTANT_NO_INFO_LINE}</p>`, followUpQueries: [] };
+}
+
 function buildAssistantNotUnderstoodAnswer(rawText, role) {
     const questions = assistantClosestQuestions(rawText, role);
     return {
@@ -1403,6 +1410,9 @@ function rewriteAssistantPhrasing(normalized) {
 
 function detectAssistantIntent(normalized, hasResident) {
     normalized = rewriteAssistantPhrasing(normalized);
+    // سؤال بره بيانات العمارة (جو، كورة، أسعار، فن): الرد الثابت وبس، قبل أي فرع تاني،
+    // لأن المحرّك المحلي مش عنده البيانات دي والموتور ممنوع يخترع.
+    if (/(?:الجو|الطقس|حراره|حرارة|مطره|مطرة|مطر|الرطوبه|الرطوبة|مباراه|مباراة|ماتش|كوره|كورة|نتيجه|الدولار|الذهب|سعر الدولار|سعر الذهب|فيلم|اغنيه|اغنية)/.test(normalized)) return 'no_info';
     const smallTalk = detectAssistantSmallTalk(normalized);
     if (smallTalk) return smallTalk;
     const responseMode = detectAssistantResponseMode(normalized);
@@ -1454,7 +1464,7 @@ function detectAssistantIntent(normalized, hasResident) {
     if (ASSISTANT_DAY_WORD.test(normalized) && /(مصروف|مصاريف|صرف|منصرف|اتصرف)/.test(normalized) && !/ملخص|متاخر/.test(normalized)) return 'window_expenses';
     if (/(مصروف|مصاريف|صرف|منصرف|اتصرف|اللي اتدفع من الخزنه)/.test(normalized)) return 'expenses';
     if (/(كهرب|نور|عداد كهرب|ميه|مياه|عداد ميه|نضافه|نظافة|نظف|صيانه|صيانة|تصليح|اسانسير|أسانسير|لفت|حراسه|حراسة|بواب|امن|أمن)/.test(normalized)) return 'expenses';
-    if (ASSISTANT_DAY_WORD.test(normalized) && /(?:اتحصل|اتجمع|حصلنا|دفع|دفعوا|دخل|ايصالات|تحصيل)/.test(normalized) && !/ملخص|متاخر|مدفعش|مسددش/.test(normalized)) return 'today_income';
+    if (ASSISTANT_DAY_WORD.test(normalized) && /(?:اتحصل|اتجمع|حصلنا|دفع|دفعوا|دخل|ايصالات|تحصيل|جبت|جاب|جبنا|كسبت)/.test(normalized) && !/ملخص|متاخر|مدفعش|مسددش/.test(normalized)) return 'today_income';
     if (/(طرق التحصيل|اتدفعت بايه|دفعوا ازاي|وسيله الدفع|وسائل التحصيل|حسب طريقه الدفع)/.test(normalized)) return 'payment_breakdown';
     if (/(تحصيل|تحصيلات|ايراد|دخل|وارد|دفع|مدفوع|متحصل|المتحصلات|اللي اتجمع|اتحصل|اتجمع|حصلنا|ايصالات)/.test(normalized)) return 'income';
     if (/(خزنه|صندوق|رصيد|كاش|فلوس|سيوله|الموجود في الخزنه)/.test(normalized)) return 'cashbox';
@@ -4998,6 +5008,8 @@ function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
             return resident ? buildAssistantResidentReceiptsAnswer(resident, hasAssistantTimeHint(rawText) ? period : null) : buildAssistantResidentAnswer(resident, now, period);
         case 'today_income':
             return buildAssistantTodayIncomeAnswer(now, rawText);
+        case 'no_info':
+            return buildAssistantNoInfoAnswer();
         case 'window_expenses':
             return buildAssistantWindowExpensesAnswer(now, rawText);
         case 'resident':
