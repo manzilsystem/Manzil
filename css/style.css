@@ -7797,11 +7797,11 @@ button[class*="bg-rose-700"]:hover, button[class*="bg-rose-600"]:hover {
 button[class*="bg-emerald-7"]::before, button[class*="bg-emerald-6"]::before,
 button[class*="bg-rose-7"]::before, button[class*="bg-rose-6"]::before {
     content: "";
-    inline-size: 1.5rem; block-size: 1.5rem;
+    inline-size: 1.6rem; block-size: 1.6rem;
     display: inline-grid; place-items: center;
     border-radius: var(--radius-circle);
     background: #FFFFFF;
-    font-size: var(--font-95); font-weight: var(--weight-900); line-height: var(--leading-120);
+    font-size: var(--font-110); font-weight: var(--weight-900); line-height: var(--leading-120);
     flex: 0 0 auto;
 }
 button[class*="bg-emerald-7"]::before, button[class*="bg-emerald-6"]::before { content: "↓"; color: var(--c-income); }
