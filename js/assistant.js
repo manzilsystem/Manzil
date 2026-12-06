@@ -5333,7 +5333,7 @@ function appendAssistantMessage(role, html, plainText = null, metadata = {}) {
 // ونفس الافتتاح أو الختام مايتكررش ورا بعضه، والصفوف نفسها بتفضل تحت الكلام عشان الأرقام تبان.
 // الافتتاح بيتغير بالدور زي الدالة: المدير «يا باشا» دايمًا، والمالك باسمه الأول،
 // و«يا حضرتك» لو الاسم مش متسجل. مفيش «يا فندم» ولا ألقاب في كلام المحرك.
-const ASSISTANT_PROSE_OPENINGS_MANAGER = ['بص يا باشا', 'تمام يا باشا', 'خلاص يا باشا', 'أبشر يا باشا', 'تحت أمرك يا باشا'];
+const ASSISTANT_PROSE_OPENINGS_MANAGER = ['بص يا باشا', 'تمام يا باشا', 'خلاص يا باشا', 'أبشر يا باشا', 'تحت أمرك يا باشا', 'حاضر يا باشا', 'ماشي يا باشا', 'اتفضل يا باشا', 'عندك يا باشا', 'من عينيا يا باشا'];
 const ASSISTANT_PROSE_OPENINGS_OWNER = ['أهلاً يا حضرتك', 'تمام يا حضرتك', 'تحت أمرك يا حضرتك', 'بص يا حضرتك', 'من عينيا يا حضرتك'];
 function assistantProseOpenings() {
     if (!assistantIsOwner()) return ASSISTANT_PROSE_OPENINGS_MANAGER;
@@ -5342,7 +5342,14 @@ function assistantProseOpenings() {
         ? [`أهلاً يا ${first}`, `تمام يا ${first}`, `تحت أمرك يا ${first}`, `بص يا ${first}`, `من عينيا يا ${first}`]
         : ASSISTANT_PROSE_OPENINGS_OWNER;
 }
-const ASSISTANT_PROSE_CLOSINGS = ['الحساب باين.', 'كده الحساب واضح.', 'الدنيا ماشية.', 'لو عايز تفصيلة زيادة قولي.'];
+const ASSISTANT_PROSE_CLOSINGS = ['الحساب باين.', 'كده الحساب واضح.', 'الدنيا ماشية.', 'لو عايز تفصيلة زيادة قولي.', 'ده اللي عندي لحد دلوقتي.', 'وأنا تحت أمرك في أي تفصيلة.', '', 'تحب أفصّلها؟'];
+// الهيكل نفسه بيتغير مش الكلمات بس: افتتاح في الأول، أو الرقم الأول وبعده الافتتاح، أو من غير افتتاح خالص.
+const ASSISTANT_PROSE_SHAPES = [
+    (opening, joined, closing) => `${opening}، ${joined}. ${closing}`,
+    (opening, joined, closing) => `${joined}. ${opening}. ${closing}`,
+    (opening, joined, closing) => `${opening}: ${joined}. ${closing}`,
+    (opening, joined, closing) => `${joined}. ${closing}`
+];
 /** @type {Array<[RegExp, (value: string) => string]>} */
 const ASSISTANT_PROSE_LABELS = [
     [/^إجمالي المتأخرات$/, value => `المتأخرات كلها ${value}`],
@@ -5420,7 +5427,8 @@ function assistantProseFromHtml(html) {
     const joined = parts
         .map((part, index) => (index === 0 ? part.replace(/^و/, '') : (/^و/.test(part) ? part : `و${part}`)))
         .join('، ');
-    return `<p class="assistant-prose">${opening}، ${joined}. ${closing}</p>`;
+    const shape = ASSISTANT_PROSE_SHAPES[(assistantProseTurn + (assistantProseTurn >> 2)) % ASSISTANT_PROSE_SHAPES.length];
+    return `<p class="assistant-prose">${shape(opening, joined, closing).replace(/\s+\./g, '.').replace(/\s{2,}/g, ' ').trim()}</p>`;
 }
 
 function assistantAnswerHtml(answer) {
