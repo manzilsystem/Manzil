@@ -7882,7 +7882,6 @@ html.save-chip-arrow #expenseSubmitButton::before { content: "\2191"; font-famil
 #settingsModal .settings-hero-stats > div {
     border-color: var(--settings-line);
     background: var(--settings-surface);
-    backdrop-filter: none;
 }
 #settingsModal .settings-hero-stats span { color: var(--settings-muted); }
 #settingsModal .settings-hero-stats b { color: var(--c-primary-ink); }
