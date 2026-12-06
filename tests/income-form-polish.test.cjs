@@ -141,7 +141,7 @@ test('the income form exposes sorted apartment choices, a resident summary and a
     assert.match(crudSource, /calculateIncomeAllocationPreview\(residentId, amount, month, 120, '', selectedMonths\)/);
     assert.match(renderSource, /localeCompare\(String\(b\.apartmentNumber \|\| ''\), 'ar', \{ numeric: true \}\)/);
     assert.match(renderSource, /formatApartmentLabelArabic\(r\.apartmentNumber\)/);
-    assert.match(renderSource, /data-action="openIncomeReceiptModal" data-args='\$\{esc\(JSON\.stringify\(\[String\(i\.id\)\]\)\)\}'/);
+    assert.match(renderSource, /action: 'openIncomeReceiptModal', args: \[String\(i\.id\)\]/);
 });
 
 test('the income wizard announces step changes and moves focus into the visible step', () => {

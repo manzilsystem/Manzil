@@ -5,7 +5,7 @@ const { loadShell } = require('./helpers');
 // The collection row keeps one «⋯» control whose menu labels every action and keeps delete away
 // from edit, instead of four unlabelled icons in a row.
 
-const SHOT_DIR = 'test-results/income-row-menu';
+const SHOT_DIR = 'test-results/row-menu';
 
 const SEED = () => {
     window.currentUserRole = 'manager';
@@ -27,17 +27,17 @@ test('the row actions live behind one labelled menu with delete apart from edit'
     await page.waitForFunction(() => typeof window.renderAll === 'function');
     await page.evaluate(SEED);
     await page.evaluate(() => switchTab('income'));
-    const row = page.locator('#incomeCardsList .income-row-menu').first();
+    const row = page.locator('#incomeCardsList .row-menu').first();
     const toggle = row.locator('summary');
     await expect(toggle).toHaveAttribute('aria-label', 'إجراءات التحصيل');
-    await expect(row.locator('.income-row-menu-list')).toBeHidden();
+    await expect(row.locator('.row-menu-list')).toBeHidden();
     await toggle.click();
-    const labels = await row.locator('.income-row-menu-list button span').allInnerTexts();
+    const labels = await row.locator('.row-menu-list button span').allInnerTexts();
     expect(labels).toEqual(['عرض الإيصال', 'إرسال إيصال واتساب', 'تعديل', 'حذف']);
-    const danger = row.locator('.income-row-menu-list button.is-danger');
+    const danger = row.locator('.row-menu-list button.is-danger');
     await expect(danger).toHaveText('حذف');
     const box = await page.evaluate(() => {
-        const menu = document.querySelector('#incomeCardsList .income-row-menu-list');
+        const menu = document.querySelector('#incomeCardsList .row-menu-list');
         const rect = menu.getBoundingClientRect();
         return { width: rect.width, height: rect.height, right: rect.right, viewport: window.innerWidth };
     });
@@ -68,10 +68,10 @@ test('an open row menu takes its room in the row and every action is reachable',
             const cards = [...document.querySelectorAll('#incomeCardsList > *')];
             return cards.map(card => Math.round(card.getBoundingClientRect().top + window.scrollY));
         });
-        await page.locator('#incomeCardsList .income-row-menu > summary').nth(index).click();
+        await page.locator('#incomeCardsList .row-menu > summary').nth(index).click();
         const state = await page.evaluate(i => {
-            const menu = document.querySelectorAll('#incomeCardsList .income-row-menu')[i];
-            const list = menu.querySelector('.income-row-menu-list');
+            const menu = document.querySelectorAll('#incomeCardsList .row-menu')[i];
+            const list = menu.querySelector('.row-menu-list');
             const row = menu.closest('.income-row');
             const card = menu.closest('#incomeCardsList > *');
             list.scrollIntoView({ block: 'center' });
@@ -89,7 +89,7 @@ test('an open row menu takes its room in the row and every action is reachable',
                 insideCard: list.getBoundingClientRect().bottom <= card.getBoundingClientRect().bottom + 2,
                 covered,
                 tops,
-                open: document.querySelectorAll('#incomeCardsList .income-row-menu[open]').length
+                open: document.querySelectorAll('#incomeCardsList .row-menu[open]').length
             };
         }, index);
         expect(state.open, 'only one menu is open').toBe(1);
@@ -100,6 +100,6 @@ test('an open row menu takes its room in the row and every action is reachable',
         // the rows below move down by the menu's height
         const pushed = state.tops.slice(index + 1).every((top, i) => top > before[index + 1 + i]);
         expect(pushed, 'the rows below moved down').toBe(true);
-        await page.locator('#incomeCardsList .income-row-menu > summary').nth(index).click();
+        await page.locator('#incomeCardsList .row-menu > summary').nth(index).click();
     }
 });

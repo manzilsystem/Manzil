@@ -34,9 +34,9 @@ test('distributed payment batches are grouped without losing per-line receipt an
     assert.match(render, /function getIncomeListBatchKey\(item\)/);
     assert.match(render, /دفعة مجمعة/);
     assert.match(render, /renderIncomeListRow\(item, resident/);
-    assert.match(render, /data-action="openIncomeReceiptModal" data-args='\$\{esc\(JSON\.stringify\(\[String\(i\.id\)\]\)\)\}'/);
-    assert.match(render, /data-action="sendIncomeReceiptOnWhatsApp" data-args='\$\{esc\(JSON\.stringify\(\[String\(i\.id\)\]\)\)\}'/);
-    assert.match(render, /data-action="openIncomeEditModal" data-args='\$\{esc\(JSON\.stringify\(\[String\(i\.id\)\]\)\)\}'/);
+    assert.match(render, /action: 'openIncomeReceiptModal', args: \[String\(i\.id\)\]/);
+    assert.match(render, /action: 'sendIncomeReceiptOnWhatsApp', args: \[String\(i\.id\)\]/);
+    assert.match(render, /action: 'openIncomeEditModal', args: \[String\(i\.id\)\]/);
 });
 
 test('income list numbers every entry and numbers the lines inside a distributed batch', () => {

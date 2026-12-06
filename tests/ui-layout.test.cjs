@@ -41,9 +41,9 @@ test('footer contact link keeps a usable touch height', () => {
 
 test('financial list icon actions keep a usable touch width', () => {
     assert.match(css, /\.icon-action \{ display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; \}/);
-    // Collection rows moved their actions into one labelled «⋯» menu (e2e/income-row-menu.spec.js),
-    // so the expense row is the only place still using bare icon actions.
-    assert.equal((render.match(/class="icon-action /g) || []).length, 2);
+    // Both lists moved their actions into one labelled «⋯» menu (e2e/row-menu.spec.js), so a
+    // collection row no longer carries bare icon buttons; the month-adjustment rows still do.
+    assert.equal((render.match(/class="icon-action /g) || []).length, 0);
 });
 
 test('form controls expose accessible names for assistive technology', () => {

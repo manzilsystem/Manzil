@@ -26,19 +26,40 @@ test('the row menu closes on an outside tap, on scroll and on a tab change', () 
 test('the row menu opens inside its row and pushes the rows below down', () => {
     assert.match(render, /<div class="income-row flex justify-between/);
     assert.match(render, /<div class="income-row-actions flex items-center gap-2 shrink-0">/);
-    assert.match(css, /\.income-row \{ flex-wrap: wrap; \}/);
-    assert.match(css, /\.income-row > \.income-row-actions \{ display: contents; \}/);
-    assert.match(css, /\.income-row-menu \{ flex-basis: 100%; \}/);
-    assert.match(css, /\.income-row-menu-list \{ position: static; width: 100%;/);
+    assert.match(css, /\.income-row, \.expense-row \{ flex-wrap: wrap; \}/);
+    assert.match(css, /\.income-row > \.income-row-actions, \.expense-row > \.expense-row-actions \{ display: contents; \}/);
+    assert.match(css, /\.row-menu\[open\] \{ flex-basis: 100%; \}/);
+    assert.match(css, /\.row-menu-list \{ position: static; width: 100%;/);
 });
 
 test('nothing is left of the floating menu', () => {
     assert.doesNotMatch(render, /placeRowMenu/);
     assert.doesNotMatch(css, /opens-up/);
     assert.doesNotMatch(css, /row-menu-max-height/);
-    assert.doesNotMatch(css, /\.income-row-menu \{ position: relative; \}/);
+    assert.doesNotMatch(css, /\.row-menu \{ position: relative; \}/);
 });
 
 test('only one row menu is open at a time', () => {
     assert.match(render, /if \(\/\*\* @type \{HTMLDetailsElement\} \*\/ \(menu\)\.open\) closeRowMenus\(menu\);/);
+});
+
+test('the expenses row uses the same «⋯» menu as the collections row', () => {
+    // one menu per expense row, and the bare pencil / trash / receipt icons are gone
+    assert.match(render, /<div class="expense-row app-card p-3 rounded-2xl border flex justify-between items-center gap-2">/);
+    assert.match(render, /<div class="expense-row-actions flex items-center gap-2 shrink-0">/);
+    assert.match(render, /renderRowMenu\('إجراءات المصروف', \[/);
+    assert.doesNotMatch(render, /data-action="deleteExpense"[^>]*class="icon-action/);
+    assert.doesNotMatch(render, /data-action="openExpenseEditModal"[^>]*class="icon-action/);
+    assert.match(css, /\.income-row, \.expense-row \{ flex-wrap: wrap; \}/);
+    assert.match(css, /\.income-row > \.income-row-actions, \.expense-row > \.expense-row-actions \{ display: contents; \}/);
+});
+
+test('a row action is 32px tall with a 44px touch area', () => {
+    assert.match(css, /\.row-menu > summary \{ position: relative; list-style: none; display: flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; margin-inline-start: auto;/);
+    assert.match(css, /\.row-menu > summary::after \{ content: ''; position: absolute; inset: -0\.375rem; \}/);
+});
+
+test('both lists share one button scale', () => {
+    assert.match(css, /#tab-income \.section-toolbar > button, #tab-expenses \.section-toolbar > button \{ min-height: 2\.75rem; border-radius: var\(--radius-lg\); font-weight: var\(--weight-700\); \}/);
+    assert.match(css, /#incomeCardsList \.list-empty-btn, #expenseCardsList \.list-empty-btn \{ min-height: 2\.75rem; border-radius: var\(--radius-lg\); \}/);
 });

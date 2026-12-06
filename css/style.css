@@ -5772,17 +5772,27 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 /* Entry meta (apartment, month, date, method) wraps cleanly on narrow screens */
 /* Row actions sit behind one «⋯»: every action carries a label, and delete is never beside edit.
    The menu opens inside the row and pushes the rows below down, so it never covers a card and
-   «حذف» never lands behind the bottom nav. */
-.income-row { flex-wrap: wrap; }
-.income-row > .income-row-actions { display: contents; }
-.income-row-menu { flex-basis: 100%; }
-.income-row-menu > summary { list-style: none; display: flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; border-radius: var(--radius-lg); color: var(--text-muted); cursor: pointer; }
-.income-row-menu > summary::-webkit-details-marker { display: none; }
-.income-row-menu[open] > summary, .income-row-menu > summary:hover, .income-row-menu > summary:focus-visible { color: var(--text-main); background: var(--bg-input); }
-.income-row-menu-list { position: static; width: 100%; margin-top: var(--space-40); display: grid; gap: 2px; padding: var(--space-40); border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-card); box-shadow: var(--shadow-dropdown); }
-.income-row-menu-list button { display: flex; align-items: center; gap: var(--space-50); width: 100%; min-height: 2.75rem; padding: var(--space-none) var(--space-50); border-radius: var(--radius-75); font-size: var(--font-70); font-weight: var(--weight-700); color: var(--text-main); text-align: start; }
-.income-row-menu-list button:hover, .income-row-menu-list button:focus-visible { background: var(--bg-input); }
-.income-row-menu-list button.is-danger { margin-top: var(--space-40); border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); border-radius: var(--radius-none) var(--radius-none) var(--radius-75) var(--radius-75); color: var(--state-danger); }
+   «حذف» never lands behind the bottom nav. التحصيلات والمصروفات share this one component. */
+.income-row, .expense-row { flex-wrap: wrap; }
+.income-row > .income-row-actions, .expense-row > .expense-row-actions { display: contents; }
+/* Closed, the «⋯» is a 32px square at the end of the row; opened, it takes the whole line so the
+   list can drop under the row and push the rows below down. */
+.row-menu { flex-basis: auto; }
+.row-menu[open] { flex-basis: 100%; }
+/* 32px row action with a 44px touch area: the ring is invisible, the target is thumb-sized. */
+.row-menu > summary { position: relative; list-style: none; display: flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; margin-inline-start: auto; border-radius: var(--radius-lg); color: var(--text-muted); cursor: pointer; }
+.row-menu > summary::after { content: ''; position: absolute; inset: -0.375rem; }
+.row-menu > summary::-webkit-details-marker { display: none; }
+.row-menu[open] > summary, .row-menu > summary:hover, .row-menu > summary:focus-visible { color: var(--text-main); background: var(--bg-input); }
+.row-menu-list { position: static; width: 100%; margin-top: var(--space-40); display: grid; gap: 2px; padding: var(--space-40); border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-card); box-shadow: var(--shadow-dropdown); }
+.row-menu-list button { display: flex; align-items: center; gap: var(--space-50); width: 100%; min-height: 2.75rem; padding: var(--space-none) var(--space-50); border-radius: var(--radius-75); font-size: var(--font-70); font-weight: var(--weight-700); color: var(--text-main); text-align: start; }
+.row-menu-list button:hover, .row-menu-list button:focus-visible { background: var(--bg-input); }
+.row-menu-list button.is-danger { margin-top: var(--space-40); border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); border-radius: var(--radius-none) var(--radius-none) var(--radius-75) var(--radius-75); color: var(--state-danger); }
+/* One button scale for both lists: a real button is never under 44px tall, and the two section
+   primaries («تحصيل جديد» / «مصروف جديد») keep one radius, one weight and one height. */
+#tab-income .section-toolbar > button, #tab-expenses .section-toolbar > button { min-height: 2.75rem; border-radius: var(--radius-lg); font-weight: var(--weight-700); }
+#tab-income .income-filters-toggle, #tab-expenses .income-filters-toggle { min-height: 2.75rem; border-radius: var(--radius-lg); }
+#incomeCardsList .list-empty-btn, #expenseCardsList .list-empty-btn { min-height: 2.75rem; border-radius: var(--radius-lg); }
 #incomeCardsList .income-entry-meta { overflow-wrap: anywhere; }
 
 /* ===== Visual cleanup, part 2 (screen only, no logic changes) ===== */
