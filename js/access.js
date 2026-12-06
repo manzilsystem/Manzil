@@ -1431,7 +1431,7 @@ function renderOwnerPortal() {
                     <div><dt>الموبايل</dt><dd dir="ltr">${esc(ownerPhone)}</dd></div>
                     <div><dt>الشقة</dt><dd>${resident.apartmentNumber ? esc(toArabicDigits(resident.apartmentNumber)) : '—'}</dd></div>
                 </dl>
-                <div class="ow-cta">
+                <div class="ow-account-cta">
                     <button type="button" class="ow-btn ow-btn-main" data-on="click" data-action="openOwnerPinChange"><i class="fa-solid fa-key" aria-hidden="true"></i> تغيير الرقم السري</button>
                     <p class="ow-muted">الرقم السري ٦ أرقام بتختارها إنت، ومفيش حد يقدر يقراه. لو نسيته، المدير بيعمل إعادة تعيين ويطلع لك رقم مؤقت، وأول ما تدخل تحدد رقم جديد.</p>
                 </div>
