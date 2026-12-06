@@ -1414,7 +1414,9 @@ const ASSISTANT_WEATHER_WORD = /(?:الجو|الطقس|حراره|حرارة|م�
 const ASSISTANT_WEATHER_PLACE_STOP = /^(?:النهارده|النهاردة|اليوم|بكره|بكرة|غدا|عامل|عامله|ايه|إيه|كام|درجه|درجة|دلوقتي|حاليا|حالا)$/;
 
 function assistantWeatherPlace(normalized) {
-    const match = normalized.match(/(?:في|ف|ب)\s+([\u0600-\u06FF]{3,}(?:\s+[\u0600-\u06FF]{3,})?)/);
+    // حروف عربية بس: علامة الاستفهام «؟» (U+061F) جوه نطاق \u0600-\u06FF، وكانت
+    // بتلزق في اسم المكان فيرفضه الـgeocoder («طنطا؟»).
+    const match = normalized.match(/(?:في|ف|ب)\s+([\u0621-\u064A]{3,}(?:\s+[\u0621-\u064A]{3,})?)/);
     if (!match) return '';
     const words = match[1].split(/\s+/).filter(word => word && !ASSISTANT_WEATHER_PLACE_STOP.test(word));
     return words.slice(0, 2).join(' ');
