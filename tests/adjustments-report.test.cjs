@@ -164,7 +164,10 @@ test('adjustments preview shows filters, totals, breakdowns and details', () => 
     const { api, elements } = loadReports({ resident: 'r2', kind: 'waiver' });
     api.generateAdjustmentsReport();
     const preview = elements.adjustmentsReportPreview.innerHTML;
-    assert.match(preview, /تقرير الإعفاءات والتخفيضات يناير ٢٠٢٤ – مارس ٢٠٢٤/);
+    // العنوان بيقول اسم التقرير مرة واحدة، والفترة بتبدأ سطر الوصف من غير تكرار للاسم.
+    assert.match(preview, /report-preview-title">تقرير الإعفاءات والتخفيضات/);
+    assert.match(preview, /report-preview-meta">يناير ٢٠٢٤ – مارس ٢٠٢٤/);
+    assert.equal(preview.split('تقرير الإعفاءات والتخفيضات').length - 1, 1);
     assert.match(preview, /الشقة: شقة 10 · سعيد/);
     assert.match(preview, /النوع: إعفاء/);
     assert.match(preview, /إجمالي الإعفاءات والتخفيضات/);

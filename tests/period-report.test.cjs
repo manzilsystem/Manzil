@@ -208,7 +208,10 @@ test('period preview re-enables local actions when the database returns an unusa
     await new Promise(resolve => setImmediate(resolve));
 
     assert.equal(elements.periodReportPreview.innerHTML.includes('مصدر الحساب: قاعدة البيانات'), false);
-    assert.match(elements.periodReportPreview.innerHTML, /تقرير الفترة يناير ٢٠٢٤ – مارس ٢٠٢٤/);
+    // العنوان بيقول اسم التقرير مرة واحدة، والفترة بتبدأ سطر الوصف من غير تكرار للاسم.
+    assert.match(elements.periodReportPreview.innerHTML, /report-preview-title">تقرير الفترة/);
+    assert.match(elements.periodReportPreview.innerHTML, /report-preview-meta">يناير ٢٠٢٤ – مارس ٢٠٢٤/);
+    assert.equal(elements.periodReportPreview.innerHTML.split('تقرير الفترة').length - 1, 1);
     assert.equal(elements.periodReportPrintBtn.disabled, false);
     assert.equal(elements.periodReportExportBtn.disabled, false);
 });
@@ -397,7 +400,10 @@ test('a rejected long range keeps its signature tied to the selected endpoints o
 test('period preview gates print and csv until a fresh preview exists', () => {
     const { app, elements, calls, sandbox } = loadReport();
     app.generatePeriodReport();
-    assert.match(elements.periodReportPreview.innerHTML, /تقرير الفترة يناير ٢٠٢٤ – مارس ٢٠٢٤/);
+    // العنوان بيقول اسم التقرير مرة واحدة، والفترة بتبدأ سطر الوصف من غير تكرار للاسم.
+    assert.match(elements.periodReportPreview.innerHTML, /report-preview-title">تقرير الفترة/);
+    assert.match(elements.periodReportPreview.innerHTML, /report-preview-meta">يناير ٢٠٢٤ – مارس ٢٠٢٤/);
+    assert.equal(elements.periodReportPreview.innerHTML.split('تقرير الفترة').length - 1, 1);
     assert.match(elements.periodReportPreview.innerHTML, /<tfoot>/);
     assert.equal(elements.periodReportPrintBtn.disabled, false);
     assert.equal(elements.periodReportExportBtn.disabled, false);

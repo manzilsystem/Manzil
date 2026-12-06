@@ -169,7 +169,10 @@ test('expenses preview shows filters, totals, breakdowns and details', () => {
     const { api, elements } = loadReports({ cashAccount: 'development', category: 'تطوير' });
     api.generateExpensesReport();
     const preview = elements.expensesReportPreview.innerHTML;
-    assert.match(preview, /تقرير المصروفات يناير ٢٠٢٤ – مارس ٢٠٢٤/);
+    // العنوان بيقول اسم التقرير مرة واحدة، والفترة بتبدأ سطر الوصف من غير تكرار للاسم.
+    assert.match(preview, /report-preview-title">تقرير المصروفات/);
+    assert.match(preview, /report-preview-meta">يناير ٢٠٢٤ – مارس ٢٠٢٤/);
+    assert.equal(preview.split('تقرير المصروفات').length - 1, 1);
     assert.match(preview, /الصندوق: صندوق التطوير/);
     assert.match(preview, /التصنيف: تطوير/);
     assert.match(preview, /إجمالي المصروف/);
