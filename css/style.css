@@ -7766,10 +7766,10 @@ textarea { cursor: text; }
 [draggable="true"], .resizable, [data-resizable] { cursor: grab; }
 
 /* ===== جهة زر الإغلاق X في المودالات =====
-   المتغير الواحد اللي بيحدد الجهة: كلاس close-side-end على <html>.
-   من غيره الـX في الشمال (الحالة الحالية). */
-button[class*="text-white/80"][aria-label] { order: 0; }
-html.close-side-end button[class*="text-white/80"][aria-label] { order: -1; }
+   الافتراضي: الـX في الركن الأعلى اليمين. المتغير الواحد اللي بيقلبها هو
+   كلاس close-side-start على <html> — مش محتاج أي تعديل في الشاشات. */
+button[class*="text-white/80"][aria-label] { order: -1; }
+html.close-side-start button[class*="text-white/80"][aria-label] { order: 0; }
 
 /* ===== (7) أزرار الحفظ/التأكيد في المودالات — البديل ٣ (هجين) =====
    الزر نفسه بلون الهيكل، وجواه شريحة أيقونة صغيرة بلون المعنى: سهم داخل
