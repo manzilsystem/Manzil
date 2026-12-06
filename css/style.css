@@ -4153,17 +4153,24 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
         flex-direction: column;
         align-items: flex-start;
         justify-content: center;
-        gap: var(--space-45);
-        min-height: 6.6rem;
-        padding: var(--space-70);
+        gap: var(--space-35);
+        min-height: 6.4rem;
+        padding: var(--space-65) var(--space-55);
     }
     #settingsModal .settings-card-icon {
-        width: 2.5rem;
-        height: 2.5rem;
-        font-size: var(--font-100);
+        width: 2.1rem;
+        height: 2.1rem;
+        font-size: var(--font-90);
     }
+    #settingsModal .settings-card-copy { gap: var(--space-10); width: 100%; }
     #settingsModal .settings-card-copy b { font-size: var(--font-74); }
-    #settingsModal .settings-card-copy small { display: none; }
+    /* الكارت بقى بيوصف نفسه في سطر واحد صغير تحت العنوان، من غير ما يطول. */
+    #settingsModal .settings-card-copy small {
+        display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+        font-size: var(--font-60); line-height: var(--leading-135);
+    }
+    /* السهم مش محتاجينه على الموبايل: الكارت كله زرار، والسهم كان بيطول الكارت بس. */
+    #settingsModal .settings-card-arrow { display: none; }
     #settingsModal .settings-section-toolbar {
         flex-wrap: wrap;
         gap: var(--space-55);
