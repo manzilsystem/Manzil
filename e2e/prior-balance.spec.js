@@ -199,12 +199,13 @@ test('Samir: 140 prior balance + 60 cash is paid, cash moves by 60 only, every s
     numbers.backup = check;
 
     // 10. Deleting the prior balance brings 140 back as arrears.
-    const dialogs = [];
-    page.removeAllListeners('dialog');
-    page.on('dialog', dialog => { dialogs.push(dialog.message()); dialog.accept(); });
     const id = await page.evaluate(() => state.adjustments.find(item => item.residentId === 'r1').id);
-    await page.evaluate(adjustmentId => { openAdjustmentModal('r1'); return deleteAdjustment(adjustmentId); }, id);
-    expect(dialogs.join(' ')).toContain('هيرجع المتبقي');
+    // نافذة التأكيد بقت جوه التطبيق: الرسالة في #appConfirmMessage والتأكيد بزر «حذف نهائي».
+    await page.evaluate(adjustmentId => { openAdjustmentModal('r1'); deleteAdjustment(adjustmentId); }, id);
+    await expect(page.locator('#appConfirmModal')).toBeVisible();
+    expect(await page.locator('#appConfirmMessage').innerText()).toContain('هيرجع المتبقي');
+    await page.locator('#appConfirmModal').getByRole('button', { name: 'حذف نهائي' }).click();
+    await expect(page.locator('#appConfirmModal')).toBeHidden();
     const after = await page.evaluate(month => ({
         outstanding: getMonthOutstanding(state.residents[0], month),
         paid: getMonthlyDuePaidAmount('r1', month),

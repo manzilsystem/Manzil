@@ -59,6 +59,8 @@ test('manager adds, edits and deletes a waiver from the unit profile', async ({ 
     await expect(page.locator('#adjustmentListBody tr').first()).toContainText('إعفاء');
 
     await page.getByRole('button', { name: /حذف إعفاء/ }).click();
+    // الحذف بقى بيمر على نافذة تأكيد داخل التطبيق بدل confirm() بتاعة المتصفح.
+    await page.locator('#appConfirmModal').getByRole('button', { name: 'حذف نهائي' }).click();
     await expect(page.locator('#adjustmentListBody')).toContainText('لا توجد إعفاءات أو تخفيضات أو تسويات مسجلة');
     expect(await page.evaluate(() => state.adjustments.length)).toBe(0);
 });

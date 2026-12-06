@@ -23,8 +23,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=c705893f36">
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114"> <link rel="stylesheet" href="fonts/noto-kufi-arabic.css?v=6085c0b48e">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
-    <link rel="stylesheet" href="css/tailwind.css?v=c738961d0f">
-    <link rel="stylesheet" href="css/style.css?v=ba6d1b20ec">
+    <link rel="stylesheet" href="css/tailwind.css?v=ba7a4e69b7">
+    <link rel="stylesheet" href="css/style.css?v=4f632ce1de">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
 
@@ -2480,6 +2480,25 @@
         </div>
     </div>
 
+    <!-- نافذة التأكيد الموحّدة: بديل confirm()/prompt() بتاعة المتصفح في كل عمليات الحذف -->
+    <div id="appConfirmModal" role="dialog" aria-modal="true" aria-labelledby="appConfirmTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center z-[75] p-4" inert>
+        <div class="app-card app-confirm-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
+            <div class="app-confirm-head px-5 py-4 flex justify-between items-center gap-3">
+                <button type="button" data-on="click" data-action="closeModal" data-args='["appConfirmModal"]' aria-label="إغلاق نافذة التأكيد" class="app-confirm-close"><i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i></button>
+                <h3 id="appConfirmTitle" class="font-bold text-sm">تأكيد الحذف</h3>
+            </div>
+            <div class="p-5 space-y-4">
+                <p id="appConfirmMessage" class="app-confirm-message text-xs leading-6"></p>
+                <label id="appConfirmReasonWrap" class="hidden block">
+                    <textarea id="appConfirmReason" rows="2" maxlength="200" dir="auto" aria-label="سبب الحذف (إلزامي، هيتسجل في سجل التدقيق)" placeholder="سبب الحذف (إلزامي، هيتسجل في سجل التدقيق)" data-on="input" data-action="appConfirmReasonInput" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm"></textarea>
+                </label>
+                <div class="app-confirm-actions flex justify-end">
+                    <button type="button" id="appConfirmSubmit" data-on="click" data-action="appConfirmAccept" class="app-confirm-submit">حذف نهائي</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Usage Guide Modal -->
     <div id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn max-h-[90vh] overflow-y-auto">
@@ -3093,12 +3112,12 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-f82e36b6e6" defer></script>
-    <script src="js/state.js?v=b4d99be76d" defer></script>
+    <script src="js/telemetry.js?v=manzil-fbba1c35eb" defer></script>
+    <script src="js/state.js?v=421e281ef1" defer></script>
     <script src="js/access.js?v=d8805acc00" defer></script>
     <script src="js/render.js?v=02ca8d2a7d" defer></script>
-    <script src="js/crud.js?v=e4b4b5e1f4" defer></script>
-    <script src="js/notices.js?v=311d2f7450" defer></script>
+    <script src="js/crud.js?v=620c764858" defer></script>
+    <script src="js/notices.js?v=5dfe86568a" defer></script>
     <script src="js/push.js?v=39a0e20ae4" defer></script>
     <!-- Chart.js (vendor/chart.umd.js) is fetched by ensureChartJs() the first time a report chart draws -->
     <!-- SheetJS (vendor/xlsx.full.min.js) is loaded on demand by excel-exporter.js when Excel export is requested -->
@@ -3134,6 +3153,6 @@
     <script src="js/backup.js?v=3965d2c5dd" defer></script>
     <script src="js/assistant.js?v=2b0e6fbfbe" defer></script>
     <script src="js/assistant-groq.js?v=d09abfbec7" defer></script>
-                <script src="js/app.js?v=efa1433e34" defer></script>
+                <script src="js/app.js?v=7df8bec1eb" defer></script>
 </body>
 </html>

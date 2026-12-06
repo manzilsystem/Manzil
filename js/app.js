@@ -162,6 +162,7 @@ function closeModal(id) {
         && typeof clearAssistantOperationContext === 'function') {
         clearAssistantOperationContext();
     }
+    if (id === 'appConfirmModal' && typeof appConfirmModalClosed === 'function') appConfirmModalClosed();
     setModalVisibility(document.getElementById(id), false);
 }
 
@@ -262,6 +263,8 @@ document.addEventListener('DOMContentLoaded', initApp);
 // anything else is ignored, so injected markup cannot reach an arbitrary global.
 const DELEGATED_ACTIONS = new Set([
     'acceptOwnerPaymentReport',
+    'appConfirmAccept',
+    'appConfirmReasonInput',
     'addIncomeLine',
     'addSubscriptionRateChange',
     'applyApartmentsPreset',

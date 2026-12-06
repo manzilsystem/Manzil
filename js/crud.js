@@ -1332,8 +1332,8 @@ async function deleteAdjustment(id, requestId = null) {
     const assistantRequestId = requestId ? crudBeginAssistantDelete('adjustment_delete', requestId) : null;
     if (requestId && assistantRequestId !== requestId) return;
     if (!requestId && adjustment.kind === 'prior_balance') {
-        if (!confirm(`حذف تسوية الرصيد السابق لشهر ${monthLabel}؟ هيرجع المتبقي ${formatSubscriptionAmount(adjustment.amount)} ج.م كمتأخرات.`)) return;
-    } else if (!requestId && !confirmRecordDeletion(`${getAdjustmentKindLabel(adjustment.kind)} شهر ${monthLabel} بقيمة ${formatSubscriptionAmount(adjustment.amount)} ج.م`)) return;
+        if ((await confirmRecordDeletion(`تسوية الرصيد السابق لشهر ${monthLabel} — هيرجع المتبقي ${formatSubscriptionAmount(adjustment.amount)} ج.م كمتأخرات`)) !== true) return;
+    } else if (!requestId && (await confirmRecordDeletion(`${getAdjustmentKindLabel(adjustment.kind)} شهر ${monthLabel} بقيمة ${formatSubscriptionAmount(adjustment.amount)} ج.م`)) !== true) return;
     const previousState = cloneStateSnapshot();
     state.adjustments = (Array.isArray(state.adjustments) ? state.adjustments : []).filter(item => item.id !== id);
     const resident = state.residents.find(item => item.id === adjustment.residentId);
@@ -2051,7 +2051,7 @@ async function deleteResident(id, requestId = null) {
     }
     const assistantRequestId = requestId ? crudBeginAssistantDelete('resident_delete', requestId) : null;
     if (requestId && assistantRequestId !== requestId) return;
-    if (!requestId && !confirmRecordDeletion(`شقة ${r.name} (رقم ${toArabicDigits(r.apartmentNumber)})`)) return;
+    if (!requestId && (await confirmRecordDeletion(`شقة ${r.name} (رقم ${toArabicDigits(r.apartmentNumber)})`)) !== true) return;
     const previousState = cloneStateSnapshot();
     state.residents = state.residents.filter(x => x.id !== id);
     const details = `${r.name} - شقة ${r.apartmentNumber}`;
@@ -3606,8 +3606,8 @@ async function deleteIncome(id, requestId = null) {
     if (!payment) { toast('تعذر العثور على التحصيل. حدّث السجل ثم أعد المحاولة.', 'error'); return; }
     const assistantRequestId = requestId ? crudBeginAssistantDelete('income_delete', requestId) : null;
     if (requestId && assistantRequestId !== requestId) return;
-    const deleteReason = requestId ? '' : promptRecordDeletionReason('هذا التحصيل');
-    if (!requestId && !deleteReason) return;
+    const deleteReason = requestId ? '' : await promptRecordDeletionReason('هذا التحصيل');
+    if (!requestId && !isValidDeletionReason(deleteReason)) return;
     const previousState = cloneStateSnapshot();
     state.income = state.income.filter(i => i.id !== id);
     const details = `${payment.id} · ${fmtNumRaw(payment.amount)} · ${payment.month || ''}${deleteReason ? ' · السبب: ' + deleteReason : ''}`;
@@ -3835,8 +3835,8 @@ async function deleteExpense(id, requestId = null) {
     if (!expense) { toast('تعذر العثور على المصروف. حدّث السجل ثم أعد المحاولة.', 'error'); return; }
     const assistantRequestId = requestId ? crudBeginAssistantDelete('expense_delete', requestId) : null;
     if (requestId && assistantRequestId !== requestId) return;
-    const deleteReason = requestId ? '' : promptRecordDeletionReason('هذا المصروف');
-    if (!requestId && !deleteReason) return;
+    const deleteReason = requestId ? '' : await promptRecordDeletionReason('هذا المصروف');
+    if (!requestId && !isValidDeletionReason(deleteReason)) return;
     const previousState = cloneStateSnapshot();
     state.expenses = state.expenses.filter(e => e.id !== id);
     const details = `${expense.title} · ${fmtNumRaw(expense.amount)} · ${expense.month || ''}${deleteReason ? ' · السبب: ' + deleteReason : ''}`;
