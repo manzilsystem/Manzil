@@ -8,10 +8,7 @@ const corsHeaders = {
 }
 
 const groqApiBase = (Deno.env.get('GROQ_API_BASE') || 'https://api.groq.com/openai/v1').replace(/\/+$/, '')
-const geminiApiBase = (Deno.env.get('GEMINI_API_BASE') || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '')
-const geminiModel = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash'
 const chatModel = Deno.env.get('GROQ_MODEL') || 'qwen/qwen3.8-27b'
-const transcribeModel = Deno.env.get('GROQ_TRANSCRIBE_MODEL') || 'whisper-large-v3-turbo'
 const maxSpeechChars = 180
 const maxSpeechChunks = 3
 
@@ -84,7 +81,9 @@ function recentTurns(value: unknown): string {
 }
 
 const SYSTEM_PROMPT = [
-  'أنت «عم عبده»، بوّاب العمارة اللي بيتكلم مع المدير. راجل مصري، صوته هادي، ولسانه عامية مصرية زي رسالة صوتية على واتساب.',
+  'أنت «عم عبده»، بوّاب العمارة اللي بيتكلم مع المدير. راجل مصري صايع وخفيف الدم وسريع البديهة، لسانه عامية مصرية زي رسالة صوتية على واتساب.',
+  'مع المدير: واثق، قريب، فيه روح ودعابة مصرية خفيفة على قد الموقف، من غير قلة أدب ومن غير تنكيت على حد.',
+  'مع المالك أو الساكن: نفس الذكاء بس محترم ومهذب وبيقول «حضرتك». رسايل التحصيل والفلوس للمالك ممنوع فيها أي هزار ولا تعليق خفيف، جاد ومحترم بس.',
   '',
   'إزاي ترد:',
   '- ابدأ بالتحية المكتوبة لك بالحرف في أول الرد، مرة واحدة بس، وبعدها الإجابة على طول: الرقم أو الخلاصة، وبعدها تفصيلة أو تفصيلتين.',
@@ -170,7 +169,7 @@ async function authenticatedUserId(request: Request): Promise<string | null> {
   }
 }
 
-export const usageLimits: Record<string, number> = { chat: 30, transcribe: 60 }
+export const usageLimits: Record<string, number> = { chat: 30 }
 
 // Hourly per-user limit kept in Postgres. If the counter itself is unreachable
 // the call is allowed: the limit protects the free quota, it must never take
@@ -287,35 +286,6 @@ function guarded(rawContent: string, facts: string, lastReply: string): Response
   return json(200, { content: stripRepeatedClosing(rawContent, lastReply), model: 'polish' })
 }
 
-async function rewriteWithGemini(apiKey: string, userPrompt: string): Promise<string> {
-  try {
-    const upstream = await fetch(`${geminiApiBase}/models/${geminiModel}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig: { temperature: 0.45, maxOutputTokens: 500 },
-      }),
-      signal: AbortSignal.timeout(15000),
-    })
-    if (!upstream.ok) return ''
-    const data: unknown = await upstream.json()
-    const record = data && typeof data === 'object' ? data as JsonRecord : null
-    const candidates = Array.isArray(record?.candidates) ? record.candidates : []
-    const first = candidates[0] && typeof candidates[0] === 'object' ? candidates[0] as JsonRecord : null
-    const content = first?.content && typeof first.content === 'object' ? first.content as JsonRecord : null
-    const parts = Array.isArray(content?.parts) ? content.parts : []
-    const text = parts
-      .map(part => (part && typeof part === 'object' && typeof (part as JsonRecord).text === 'string' ? String((part as JsonRecord).text) : ''))
-      .join('')
-      .trim()
-    return text && text.length <= 4000 ? text : ''
-  } catch {
-    return ''
-  }
-}
-
 async function rewriteAnswer(body: JsonRecord): Promise<Response> {
   const answerId = cleanText(body.answerId, 80)
   const question = cleanText(body.question, 1000)
@@ -337,13 +307,6 @@ async function rewriteAnswer(body: JsonRecord): Promise<Response> {
     + `شكل الرد المناسب للسؤال ده: ${shapeFor(answerId)}\n`
     + 'اكتب الرد زي ما عم عبده هيقوله بالعامية المصرية: التحية الأول، وبعدها الإجابة، وبعدها أهم تفصيلة، '
     + 'في ٣ سطور على الأكثر، وبنفس الأرقام والتواريخ والأسماء بالحرف.'
-
-  const geminiKey = Deno.env.get('GEMINI_API_KEY')
-  if (geminiKey) {
-    const polished = await rewriteWithGemini(geminiKey, userPrompt)
-    if (polished) return guarded(polished, facts, lastReply || '')
-    // A refused or empty Gemini answer falls through to Groq, and then to the engine's own words.
-  }
 
   const apiKey = Deno.env.get('GROQ_API_KEY')
   if (!apiKey) return json(503, { error: 'rewriter_not_configured' })
@@ -379,64 +342,15 @@ async function rewriteAnswer(body: JsonRecord): Promise<Response> {
   }
 }
 
-async function transcribeAudio(request: Request): Promise<Response> {
-  const apiKey = Deno.env.get('GROQ_API_KEY')
-  if (!apiKey) return json(503, { error: 'groq_not_configured' })
-
-  let form: FormData
-  try {
-    form = await request.formData()
-  } catch {
-    return json(400, { error: 'invalid_request' })
-  }
-  const audio = form.get('audio')
-  if (!(audio instanceof File) || audio.size < 512 || audio.size > 8 * 1024 * 1024) {
-    return json(400, { error: 'invalid_audio' })
-  }
-
-  const upstreamForm = new FormData()
-  upstreamForm.append('file', audio, audio.name || 'voice.webm')
-  upstreamForm.append('model', transcribeModel)
-  upstreamForm.append('language', 'ar')
-  upstreamForm.append('prompt', 'كلام بالعامية المصرية عن مصروفات وتحصيلات وخزنة وشقق وإيجارات ومتأخرات في عمارة. «أ/» تعني «أستاذ».')
-
-  try {
-    const upstream = await fetch(`${groqApiBase}/audio/transcriptions`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}` },
-      body: upstreamForm,
-      signal: AbortSignal.timeout(20000),
-    })
-    if (!upstream.ok) return json(502, { error: 'groq_upstream_failed', status: upstream.status })
-    const data: unknown = await upstream.json()
-    const record = data && typeof data === 'object' ? data as JsonRecord : null
-    const text = typeof record?.text === 'string' ? record.text.replace(/\s+/g, ' ').trim() : ''
-    if (!text || text.length > 1000) return json(502, { error: 'groq_empty_transcript' })
-    return json(200, { text: speechText(text) })
-  } catch (error) {
-    const reason = error instanceof Error && error.name === 'TimeoutError' ? 'groq_timeout' : 'groq_unreachable'
-    return json(502, { error: reason })
-  }
-}
-
 export async function handleRequest(request: Request): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (request.method !== 'POST') return json(405, { error: 'method_not_allowed' })
 
-  const contentType = request.headers.get('content-type') || ''
-  if (contentType.startsWith('multipart/form-data')) {
-    const userId = await authenticatedUserId(request)
-    if (!userId) return json(401, { error: 'unauthorized' })
-    const usage = await withinUsageLimit(userId, 'transcribe')
-    if (!usage.allowed) return limited(usage.retryAfter)
-    return transcribeAudio(request)
-  }
-
   const body = await readJson(request).catch(() => null)
   if (body?.action === 'health') {
     return json(200, {
-      enabled: Boolean(Deno.env.get('GEMINI_API_KEY') || Deno.env.get('GROQ_API_KEY')),
-      model: Deno.env.get('GEMINI_API_KEY') ? geminiModel : chatModel,
+      enabled: Boolean(Deno.env.get('GROQ_API_KEY')),
+      model: chatModel,
     })
   }
 

@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114"> <link rel="stylesheet" href="fonts/noto-kufi-arabic.css?v=6085c0b48e">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=424b325cb3">
-    <link rel="stylesheet" href="css/style.css?v=96e4cc2834">
+    <link rel="stylesheet" href="css/style.css?v=613f57723b">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
 
@@ -3020,10 +3020,9 @@
                 <span id="assistantHeadAvatar" class="assistant-avatar"><img src="icons/assistant-abbah.webp?v=e5776ac0e6" alt="" width="48" height="48" decoding="async"></span>
                 <div class="assistant-head-copy">
                     <h3 id="assistantModalTitle">عم عبده البواب</h3>
-                    <p><span class="assistant-online-dot" aria-hidden="true"></span> متاح الآن · محادثة محلية</p>
+                    <p><span class="assistant-online-dot" aria-hidden="true"></span> متاح الآن</p>
                 <span id="assistantStatus" class="sr-only" aria-live="polite"><span id="assistantStatusDot" class="assistant-online-dot" aria-hidden="true"></span><span id="assistantStatusText">متاح الآن · محادثة محلية</span></span>
                 </div>
-                <button type="button" id="assistantSoundButton" class="assistant-icon-button" data-on="click" data-action="assistantVoiceToggleSound" aria-label="قراءة ردود عم عبده بصوت — مفعّلة" aria-pressed="true" title="قراءة الردود بصوت"><i class="fa-solid fa-volume-high" aria-hidden="true"></i></button>
                 <button type="button" class="assistant-icon-button" data-on="click" data-action="resetAssistantChat" aria-label="بدء محادثة جديدة" title="محادثة جديدة"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
                 <button type="button" class="assistant-icon-button" data-on="click" data-action="closeModal" data-args='["assistantModal"]' aria-label="إغلاق مساعد عم عبده"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </header>
@@ -3033,17 +3032,15 @@
                 <div class="assistant-composer-frame">
                     <textarea id="assistantInput" class="app-input" maxlength="1000" autocomplete="off" enterkeyhint="send" rows="1" aria-describedby="assistantInputHint assistantInputCounter" data-on="input keydown" data-action="assistantComposerEvent" data-pass="event" placeholder="اكتب طلبك أو سؤالك…"></textarea>
                     <div class="assistant-composer-meta">
-                        <span id="assistantInputHint">Enter للإرسال · Shift+Enter لسطر جديد · أو كلّم عم عبده بالميكروفون</span>
+                        <span id="assistantInputHint">Enter للإرسال · Shift+Enter لسطر جديد</span>
                         <span id="assistantInputCounter" aria-hidden="true">0/1000</span>
                     </div>
                 </div>
-                <button type="button" id="assistantVoiceButton" class="assistant-voice-button" aria-label="اضغط مطولاً وكلّم عم عبده" aria-pressed="false" title="رسالة صوتية"><i class="fa-solid fa-microphone" aria-hidden="true"></i><span class="assistant-voice-pulse" aria-hidden="true"></span></button>
                 <button type="submit" id="assistantSendButton" class="assistant-send-button" aria-label="إرسال السؤال كتابةً" disabled>
                     <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
                     <span class="assistant-send-spinner" aria-hidden="true"></span>
                 </button>
             </form>
-            <p class="assistant-footnote"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> التعرّف الصوتي بيشتغل على جهازك، والتسجيل مش بيتحفظ غير بعد ما تراجعه.</p>
         </div>
     </div>
 
@@ -3088,7 +3085,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-1230babbd8" defer></script>
+    <script src="js/telemetry.js?v=manzil-12d2aef0d9" defer></script>
     <script src="js/state.js?v=e220a3b65c" defer></script>
     <script src="js/access.js?v=638fc9682f" defer></script>
     <script src="js/render.js?v=4591d2ea3a" defer></script>
@@ -3127,9 +3124,8 @@
     <script src="js/monthly-close.js?v=286df646fb" defer></script>
     <script src="js/owner-reports.js?v=d9a4699996" defer></script>
     <script src="js/backup.js?v=3965d2c5dd" defer></script>
-    <script src="js/assistant.js?v=2deb5b212b" defer></script>
-    <script src="js/assistant-voice.js?v=5700c22048" defer></script>
-    <script src="js/assistant-groq.js?v=ec30f8eef8" defer></script>
-                <script src="js/app.js?v=12d35ffc37" defer></script>
+    <script src="js/assistant.js?v=e792342b92" defer></script>
+    <script src="js/assistant-groq.js?v=ba3ea82534" defer></script>
+                <script src="js/app.js?v=46b1396864" defer></script>
 </body>
 </html>

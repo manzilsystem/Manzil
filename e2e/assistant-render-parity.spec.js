@@ -79,7 +79,7 @@ test('assistant formatting survives the stored-history round trip', async ({ pag
         add('arrears', assistantAnswerHtml(answerAssistantQuery('المتأخرات', now)));
         add('expenses', assistantAnswerHtml(answerAssistantQuery('مصروفات نوفمبر', now)));
         add('compound', assistantAnswerHtml(answerAssistantQuery('المتأخرات والمصروفات', now)));
-        add('voice-note', assistantVoiceNoteHtml('الكهرباء 120 جنيه والنظافة 80 جنيه.', 7400, 'blob:demo'));
+        add('plain-note', '<p>الكهرباء 120 جنيه والنظافة 80 جنيه.</p>');
         const mutation = parseAssistantMutationCommand('احذف مصروف نوفمبر 2026 بمبلغ 80 جنيه', now);
         if (mutation && !mutation.error) add('mutation-preview', buildAssistantMutationPreview(mutation).html);
         const entry = parseAssistantResidentEntryCommand('أضف شقة باسم عمر سالم، شقة 8، الدور 2، اشتراك 120 جنيه', now);
@@ -176,7 +176,7 @@ test('an over-tightened allowlist makes the parity assertions fail', async ({ pa
     expect(out.wrongArgs).toBe(false);
 });
 
-test('the note buttons and voice controls render in the panel and click through the dispatcher', async ({ page }) => {
+test('the note buttons render in the panel and click through the dispatcher', async ({ page }) => {
     await loadShell(page);
     await page.waitForFunction(() => typeof window.appendAssistantMessage === 'function');
     await page.evaluate((seedSource) => {
@@ -187,22 +187,18 @@ test('the note buttons and voice controls render in the panel and click through 
         log.replaceChildren();
         openModal('assistantModal');
         window.__calls = [];
-        for (const name of ['assistantVoicePlayNote', 'assistantVoiceSpeakLast', 'assistantShareArrearsWhatsApp', 'confirmAssistantMutationDelete', 'cancelAssistantMutation']) {
+        for (const name of ['assistantShareArrearsWhatsApp', 'confirmAssistantMutationDelete', 'cancelAssistantMutation']) {
             window[name] = (...args) => window.__calls.push({ name, args });
         }
         // Build the review preview first: a second preview in the same session is refused while a draft is open.
         const mutation = parseAssistantMutationCommand('احذف مصروف نوفمبر 2026 بمبلغ 80 جنيه', now);
         window.__reviewHtml = buildAssistantMutationPreview(mutation).html;
         appendAssistantMessage('bot', assistantAnswerHtml(answerAssistantQuery('المتأخرات', now)));
-        appendAssistantMessage('bot', assistantVoiceNoteHtml('نص تجريبي', 3000, 'blob:x'));
+        appendAssistantMessage('bot', '<p>نص تجريبي</p>');
         appendAssistantMessage('bot', window.__reviewHtml);
     }, SEED.toString());
 
     // Every control is a real button in the panel, reachable by a real click.
-    const playButton = page.locator('#assistantLog [data-action="assistantVoicePlayNote"]').first();
-    await expect(playButton).toBeVisible();
-    await expect(playButton).toHaveAttribute('data-args', /^\["note-\d+"\]$/);
-    await playButton.click();
     await expect(page.locator('#assistantLog [data-action="assistantShareArrearsWhatsApp"]').first()).toBeVisible();
     await page.locator('#assistantLog [data-action="assistantShareArrearsWhatsApp"]').first().click();
     await expect(page.locator('#assistantLog [data-action="confirmAssistantMutationDelete"]').first()).toBeVisible();
@@ -210,16 +206,14 @@ test('the note buttons and voice controls render in the panel and click through 
     await expect(page.locator('#assistantLog [data-action="cancelAssistantMutation"]').first()).toBeVisible();
     await page.locator('#assistantLog [data-action="cancelAssistantMutation"]').first().click();
     const calls = await page.evaluate(() => window.__calls.map(call => call.name));
-    expect(calls).toEqual(['assistantVoicePlayNote', 'assistantShareArrearsWhatsApp', 'confirmAssistantMutationDelete', 'cancelAssistantMutation']);
-    const noteArgs = await page.evaluate(() => window.__calls[0].args);
-    expect(noteArgs).toEqual([expect.stringMatching(/^note-\d+$/)]);
+    expect(calls).toEqual(['assistantShareArrearsWhatsApp', 'confirmAssistantMutationDelete', 'cancelAssistantMutation']);
     // No inline handler was needed to get there.
     expect(await page.evaluate(() => document.querySelectorAll('#assistantLog [onclick]').length)).toBe(0);
 
     // Stored history keeps the voice control and replaces the review buttons with an explanation, not silence.
     // Saved history is text and formatting only: controls live on the page, never in the record.
     const stored = await page.evaluate(() => {
-        const voice = assistantStorableHtml(assistantVoiceNoteHtml('نص تجريبي', 3000, 'blob:y'), 'bot');
+        const voice = assistantStorableHtml('<p>نص تجريبي</p>', 'bot');
         const review = assistantStorableHtml(window.__reviewHtml, 'bot');
         const host = document.createElement('div');
         host.innerHTML = voice + review;

@@ -298,6 +298,8 @@
     --radius-lg: 1rem;
     --radius-pill: 999px;
     --radius-circle: 50%;
+    /* WhatsApp bubble corner (7.5px): one token so the look is adjustable in one place. */
+    --radius-bubble: 7.5px;
     /* الرئيسية: نصف قطر واحد للكارت (20px) وواحد للبلاط الداخلي (14px). */
     --radius-card: 1.25rem;
     --radius-tile: .875rem;
@@ -5496,74 +5498,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 }
 .assistant-shell[aria-busy="true"] .assistant-send-spinner { display: block; }
 @keyframes assistant-send-spin { to { transform: rotate(360deg); } }
-.assistant-voice-button {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 3rem;
-    height: 3rem;
-    flex: 0 0 auto;
-    border: 1px solid color-mix(in srgb, var(--accent-color) 35%, var(--border-color));
-    border-radius: var(--radius-80);
-    background: color-mix(in srgb, var(--bg-card) 70%, var(--accent-color) 8%);
-    color: var(--c-primary-ink);
-    cursor: pointer;
-    touch-action: none;
-    user-select: none;
-    transition: transform var(--motion-150) var(--ease-standard), background var(--motion-180) var(--ease-standard);
-}
-.assistant-voice-button:not(.is-recording):hover { background: color-mix(in srgb, var(--accent-color) 16%, var(--bg-card)); }
-.assistant-voice-button.is-recording { background: var(--state-danger); border-color: var(--state-danger); color: #fff; transform: scale(1.06); }
-.assistant-voice-pulse {
-    display: none;
-    position: absolute;
-    inset: -4px;
-    border: 2px solid currentColor;
-    border-radius: var(--radius-80);
-    opacity: var(--opacity-0);
-}
-.assistant-voice-button.is-recording .assistant-voice-pulse { display: block; animation: assistant-voice-pulse 1.2s ease-out infinite; }
-@keyframes assistant-voice-pulse {
-    from { transform: scale(.9); opacity: var(--opacity-75); }
-    to { transform: scale(1.35); opacity: var(--opacity-0); }
-}
-.assistant-voice-live .assistant-bubble { opacity: var(--opacity-75); font-style: italic; }
-.assistant-voice-live-dot { display: inline-block; width: .45rem; height: .45rem; margin-inline-end: var(--space-40); border-radius: var(--radius-circle); background: var(--state-danger); animation: assistant-typing-bounce 1s ease-in-out infinite; }
-.assistant-voice-note { display: flex; align-items: center; gap: var(--space-55); min-width: 12rem; direction: ltr; }
-.assistant-voice-play {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    flex: 0 0 auto;
-    border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
-    border-radius: var(--radius-circle);
-    background: color-mix(in srgb, currentColor 18%, transparent);
-    color: inherit;
-    cursor: pointer;
-}
-.assistant-voice-note.is-playing .assistant-voice-play { background: color-mix(in srgb, currentColor 35%, transparent); }
-.assistant-voice-wave { display: inline-flex; align-items: center; gap: 2px; height: 1.75rem; flex: 1 1 auto; color: inherit; }
-.assistant-voice-wave i { width: 3px; min-height: 4px; border-radius: var(--radius-30); background: currentColor; opacity: var(--opacity-75); }
-.assistant-voice-duration { font-size: var(--font-55); font-variant-numeric: tabular-nums; opacity: var(--opacity-75); }
-.assistant-voice-restored-label { font-size: var(--font-55); opacity: var(--opacity-75); white-space: nowrap; }
-.assistant-voice-transcript { margin-top: var(--space-30); font-size: var(--font-65); font-weight: var(--weight-500); opacity: var(--opacity-75); }
-.assistant-voice-replay {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    margin-inline-end: var(--space-45);
-    padding: var(--space-20) var(--space-40);
-    border: 1px solid color-mix(in srgb, var(--accent-color) 35%, var(--border-color));
-    border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--accent-color) 8%, transparent);
-    color: var(--c-primary-ink);
-    cursor: pointer;
-    font-size: var(--font-60);
-    min-width: 2.5rem;
-}
 .assistant-icon-button.is-off { color: var(--text-muted); opacity: var(--opacity-55); }
 .assistant-footnote { padding-inline: var(--space-90); padding-bottom: var(--space-65); }
 @keyframes assistant-message-arrive {
@@ -5598,7 +5532,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     .assistant-form .assistant-composer-frame textarea { min-height: 2.75rem; font-size: var(--font-input-mobile); }
     .assistant-form .assistant-composer-frame textarea::placeholder { font-size: var(--font-80); }
     .assistant-send-button { min-width: 44px; min-height: 44px; }
-    .assistant-voice-button { min-width: 44px; min-height: 44px; }
     .assistant-footnote {
         padding-inline: var(--space-70);
         padding-bottom: calc(var(--space-65) + env(safe-area-inset-bottom, 0px));
@@ -5619,8 +5552,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     .assistant-msg,
     .assistant-online-dot.is-working,
     .assistant-send-spinner { animation: none !important; }
-    .assistant-voice-button.is-recording .assistant-voice-pulse,
-    .assistant-voice-live-dot { animation: none !important; }
     .assistant-msg { transform: none; }
 }
 
@@ -7285,3 +7216,174 @@ header .container > div:last-child button { min-width: 44px; min-height: 44px; }
     .dashboard-kpis > .abdo-home .abdo-home-cta span { display: none; }
     .dashboard-kpis > .abdo-home .abdo-home-cta { padding: var(--space-45); }
 }
+
+/* ===== Abdo chat: WhatsApp look ===== */
+/* WhatsApp palette, scoped to the chat so nothing else picks it up. */
+#assistantModal {
+    /* The success token is the app's green, so the send button is green like
+       WhatsApp without introducing a second brand green. */
+    --wa-green: var(--state-success);
+    --wa-green-ink: #ffffff;
+    --wa-user: #dcf8c6;
+    --wa-panel: #efeae2;
+    --wa-composer: #f0f2f5;
+}
+/* Background: WhatsApp's light doodle pattern, a small inline SVG, not an image. */
+#assistantModal .assistant-log {
+    background-color: #efeae2;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cg fill='none' stroke='%23d3c2a4' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.35'%3E%3Cpath d='M28 40h16v12a8 8 0 0 1-8 8h-1a7 7 0 0 1-7-7z'/%3E%3Cpath d='M44 44h4a4 4 0 0 1 0 8h-4'/%3E%3Cpath d='M96 26c6-8 18-8 24 0'/%3E%3Cpath d='M108 26v10'/%3E%3Cpath d='M170 34l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2z'/%3E%3Cpath d='M214 96c0-8 12-8 12 0 0 7-12 14-12 14s-12-7-12-14c0-8 12-8 12 0z'/%3E%3Cpath d='M40 110c8-6 18 2 12 10-4 6-14 10-14 10s-10-4-14-10c-6-8 4-16 12-10z'/%3E%3Cpath d='M96 96h18v14H96z'/%3E%3Cpath d='M99 96v-6h12v6'/%3E%3Cpath d='M150 110c0 8 10 14 10 14s10-6 10-14'/%3E%3Cpath d='M160 100v10'/%3E%3Cpath d='M30 170c10-10 26-4 26 8'/%3E%3Cpath d='M104 176l8 8 16-16'/%3E%3Cpath d='M170 168h20v16h-20z'/%3E%3Cpath d='M176 168v-6h8v6'/%3E%3Cpath d='M226 166c6 0 6 8 0 8s-6 8 0 8'/%3E%3Cpath d='M44 226c8 0 14 6 14 14H30c0-8 6-14 14-14z'/%3E%3Cpath d='M104 226h18v14h-18z'/%3E%3Cpath d='M160 222l4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1z'/%3E%3Cpath d='M212 222c8-6 18 2 12 10-4 6-12 9-12 9s-8-3-12-9c-6-8 4-16 12-10z'/%3E%3C/g%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-size: 96px 96px;
+    padding: var(--space-70) var(--space-70) var(--space-80);
+    gap: var(--space-30);
+}
+/* Bubbles with a tail: the user green on the right, Abdo white on the left. */
+#assistantModal .assistant-log { direction: ltr; }
+#assistantModal .assistant-bubble {
+    position: relative;
+    direction: rtl;
+    text-align: start;
+    width: fit-content;
+    max-width: min(85%, 30rem);
+    padding: 8px 10px 6px;
+    border: 0;
+    border-radius: var(--radius-bubble);
+    box-shadow: 0 1px .5px rgba(11, 20, 26, .13);
+    font-size: var(--font-76);
+    line-height: var(--leading-160);
+}
+#assistantModal .assistant-msg.is-bot .assistant-bubble {
+    background: #ffffff;
+    color: #111b21;
+    border-end-start-radius: var(--radius-none);
+}
+#assistantModal .assistant-msg.is-user .assistant-bubble {
+    background: var(--wa-user);
+    color: #111b21;
+    font-weight: var(--weight-500);
+    box-shadow: 0 1px .5px rgba(11, 20, 26, .13);
+    border-end-end-radius: var(--radius-none);
+}
+#assistantModal .assistant-msg.is-bot .assistant-bubble::before,
+#assistantModal .assistant-msg.is-user .assistant-bubble::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    width: 10px;
+    height: 14px;
+}
+#assistantModal .assistant-msg.is-bot .assistant-bubble::before {
+    left: -10px;
+    background: #ffffff;
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+#assistantModal .assistant-msg.is-user .assistant-bubble::after {
+    right: -10px;
+    background: var(--wa-user);
+    clip-path: polygon(0 0, 0 100%, 100% 100%);
+}
+/* Grey day separator pill, centered like WhatsApp. */
+#assistantModal .assistant-day {
+    display: flex;
+    justify-content: center;
+}
+#assistantModal .assistant-day > span {
+    background: #e9edef;
+    color: #54656f;
+    font-size: 11.5px;
+    line-height: var(--leading-135);
+    padding: 4px 11px;
+    border-radius: var(--radius-bubble);
+    box-shadow: 0 1px .5px rgba(11, 20, 26, .13);
+}
+/* Time and delivery ticks inside the bubble, 11px grey like WhatsApp. */
+#assistantModal .assistant-message-meta {
+    margin-top: 2px;
+    color: #667781;
+    font-size: 11px;
+    line-height: var(--leading-120);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+}
+#assistantModal .assistant-msg.is-user .assistant-message-meta { color: #667781; }
+/* The data card inside the white bubble stays clean. */
+#assistantModal .assistant-bubble .assistant-row { border-color: rgba(17, 27, 33, .1); }
+#assistantModal .assistant-bubble .assistant-answer-title { color: #075e54; }
+#assistantModal .assistant-bubble .assistant-answer-subtitle { color: #667781; }
+/* Header like WhatsApp: flat surface, round avatar, small grey icons with no boxes. */
+#assistantModal .assistant-head {
+    gap: var(--space-50);
+    padding: var(--space-40) var(--space-55);
+    background: #f7f5f2;
+    border-bottom: 1px solid rgba(17, 27, 33, .08);
+    box-shadow: none;
+}
+#assistantModal .assistant-avatar {
+    width: 40px;
+    height: 40px;
+    box-shadow: none;
+}
+#assistantModal .assistant-avatar img { width: 100%; height: 100%; }
+#assistantModal .assistant-head-copy h3 {
+    font-size: var(--font-100);
+    font-weight: var(--weight-700);
+    color: #111b21;
+}
+#assistantModal .assistant-head-copy p {
+    margin-top: 1px;
+    font-size: var(--font-75);
+    color: #667781;
+}
+#assistantModal .assistant-icon-button {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: #54656f;
+    font-size: 24px;
+}
+#assistantModal .assistant-icon-button:hover {
+    background: transparent;
+    color: #111b21;
+    transform: none;
+}
+/* Composer like WhatsApp: a rounded field and a green circular send button. */
+#assistantModal .assistant-form {
+    gap: var(--space-40);
+    align-items: center;
+    padding: var(--space-45) var(--space-55) var(--space-60);
+    border-top: 0;
+    background: var(--wa-composer);
+}
+#assistantModal .assistant-composer-frame {
+    padding: var(--space-45) var(--space-70);
+    border: 0;
+    border-radius: var(--radius-150);
+    background: #ffffff;
+    box-shadow: 0 1px .5px rgba(11, 20, 26, .13);
+}
+#assistantModal .assistant-composer-frame:focus-within {
+    border: 0;
+    background: #ffffff;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--wa-green) 45%, transparent);
+}
+#assistantModal .assistant-composer-meta { margin-top: var(--space-20); }
+#assistantModal .assistant-send-button {
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border-radius: var(--radius-circle);
+    background: var(--wa-green);
+    color: var(--wa-green-ink);
+    border-color: var(--wa-green);
+    box-shadow: 0 1px 1px rgba(11, 20, 26, .16);
+}
+#assistantModal .assistant-send-button:disabled { background: var(--wa-green); border-color: var(--wa-green); color: var(--wa-green-ink); opacity: var(--opacity-55); }
+#assistantModal .assistant-tick { color: #667781; font-size: 11px; }
+#assistantModal .assistant-send-button:hover { background: color-mix(in srgb, var(--wa-green) 88%, black); }

@@ -216,10 +216,8 @@ if (assistantGroqConfiguredEndpoint) {
             }
         };
 
-        // Voice replies are browser speechSynthesis only: Mohamed's standing
-        // decision is that nothing paid is ever used, so the client never
-        // requests Groq TTS (Orpheus). The edge function has no speak action any
-        // more and assistant-voice.js speaks replies with the free browser voice.
+        // The assistant is text only: no speech synthesis, no recording, no
+        // transcription. This client sends text and reads text back.
     };
 
     if (endpoint.local) {
