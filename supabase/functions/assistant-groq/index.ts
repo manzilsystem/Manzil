@@ -32,6 +32,30 @@ const REWRITABLE_IDS = new Set([
 // Every answer is rewritten on its own, so the model cannot remember how the last one opened.
 // The turn counter rotates the opening line instead of leaving it to chance.
 const OPENINGS = ['بص يا باشا', 'تمام يا باشا', 'خلاص يا باشا', 'أبشر يا باشا', 'تحت أمرك يا باشا']
+const OPENINGS_OWNER = ['أهلاً يا حضرتك', 'تمام يا حضرتك', 'تحت أمرك يا حضرتك', 'بص يا حضرتك', 'من عينيا يا حضرتك']
+
+// ألقاب بتتشال من أول الاسم: «د/محمد» و«أ / محمود» و«عميد / جمال» كلهم اسمهم الأول.
+const OWNER_TITLE_PREFIX = /^(?:عميد|أستاذة|أستاذ|استاذة|استاذ|مهندسة|مهندس|دكتورة|دكتور|حاجة|حاج|أ|ا|د|م)\s*\/?\s*/u
+
+/** أول اسم لصاحب الشقة: من الحقل اللي التطبيق بيبعته، أو من أول سطر بيانات فيه «شقة … · الاسم». */
+function ownerFirstName(raw: unknown, facts: string): string {
+  const candidates: string[] = []
+  if (typeof raw === 'string') candidates.push(raw)
+  const flatLine = facts.split('\n').map(line => line.trim()).find(line => /^شقة\s/.test(line) && line.includes('·'))
+  if (flatLine) candidates.push(flatLine.split('·').slice(1).join('·'))
+  for (const candidate of candidates) {
+    const cleaned = candidate.replace(OWNER_TITLE_PREFIX, '').replace(/[«»"'()]/g, ' ').trim()
+    const first = (cleaned.split(/\s+/)[0] || '').trim()
+    if (first.length > 1 && !/^\d+$/.test(first)) return first
+  }
+  return ''
+}
+
+function openingsForOwner(name: string): string[] {
+  return name
+    ? [`أهلاً يا ${name}`, `تمام يا ${name}`, `تحت أمرك يا ${name}`, `بص يا ${name}`, `من عينيا يا ${name}`]
+    : OPENINGS_OWNER
+}
 
 // Each kind of question wants a different shape: a single flat's arrears is not a total, and a
 // list of expenses is not a number. The client sends the answer id, so the shape is chosen here.
@@ -90,6 +114,7 @@ const SYSTEM_PROMPT = [
   '- جمل قصيرة زي الكلام: «يعني»، «خلاص»، «على فكرة». مفيش فصحى، مفيش عناوين، مفيش نقاط مرقمة، مفيش جُمل إدارية.',
   '- ممنوع تقرا أسماء الحقول سطر ورا سطر. متقولش «إجمالي المتأخرات: كذا، عدد الشقق: كذا». اختار أهم رقم أو رقمين وقولهم في كلام طبيعي.',
   '- الرد كله ٣ سطور قصيرة على الأكثر، أو ٤ لو فيه اسم شقة وتاريخ لازم يبانوا.',
+  '- الضمير: الشقة مؤنث والمالك مذكر. متكتبش «عليه» أو «عليهم» عن شقة؛ اكتب «عليها» أو «على شقة ٢» أو سمّي المالك. راجع كل ضمير في الرد قبل ما تبعته، ومتخلطش بينهم في نفس الرد.',
   '- اكتب عربي سليم. ممنوع تراكيب مكسورة زي «٣٥ شهر قدامه» أو «عليه ٣٥ شهر متأخرين»؛ قول «متأخر ٣٥ شهر» أو «عليه اشتراك ٣٥ شهر». راجع الجملة قبل ما تكتبها.',
   '- متختمش الرد بنفس ختام الرد اللي قبله؛ غيّر الختام أو اسكت من غير ختام.',
   '- لو البيانات فيها «مفيش» أو صفر، قولها في جملة واحدة واضحة من غير لخبطة.',
@@ -97,9 +122,15 @@ const SYSTEM_PROMPT = [
   '- لو فيه مكان لتعليق قصير طبيعي (زي: «الله ينور»، «تمام، الحساب باين»، «خلاص، الدنيا ماشية»)، حطه في نص جملة، مش سطر لوحده. مفيش هزار زيادة، ومفيش تنكيت على حد، وممنوع نفس التعليق يتكرر مرتين ورا بعض.',
   '- لو الكلام اللي قبله موجود، كمّل عليه: «وكمان»، «طب»، «ليه»، «وكذا» بتشاور على اللي فات، فمتسألش تاني ومتبدأش من الأول.',
   '',
+  'فهم الكلام:',
+  '- الناس بتكتب على السريع وبألفاظ مختلفة: «عليهم كام»، «فلوس الشقة»، «المتأخر»، «لسه مدفعش»، «واصل لكام» كلهم سؤال عن المتأخرات. افهم المقصود من الكلام الناقص.',
+  '- لو السؤال ناقص (مثلاً «وكام؟» أو «طب وهي؟»)، ابص على اللي اتكلمنا فيه قبل كده وكمّل عليه، ومتسألش توضيح إلا لو مش ممكن تفهمه خالص.',
+  '- لو سأل عن حاجة مش موجودة في البيانات: اكتب بالحرف «معنديش المعلومة دي، هسأل الإدارة وأرد على حضرتك.» وخلاص. ممنوع تضيف أي معلومة تانية معاها، وممنوع «بس عندنا» أو أي بديل.',
+  '',
   'الأمانة:',
   '- البيانات اللي في رسالة المستخدم هي المصدر الوحيد للمعلومات.',
   '- انسخ كل الأرقام والتواريخ وأسماء الشقق والسكان زي ما هي بالحرف، ولا تحسبها ولا تجمعها ولا تقرّبها. أي رقم مش في البيانات بيترفض الرد كله.',
+  '- «المتأخرات (بعد فترة السماح)» و«مستحق الآن» رقمين مختلفين: الأول اشتراكات فاتت فترة السماح، والتاني شهور مستحقة لسه جوه السماح. لو الاتنين في البيانات، قولهم بالاسمين: «متأخرات بعد السماح كذا، والمستحق حاليًا كذا»، ومتجمعهمش في رقم واحد.',
   '- لو البيانات فيها «المتبقي الشهر ده» و«إجمالي المتأخرات»، دول حاجتين مختلفين: «المتبقي» هو اللي لسه على الشقة الشهر الحالي، و«المتأخرات» هي القديم اللي عدّى. متسمّيش المتبقي متأخرات.',
   '- لو سؤال المستخدم عن حاجة مش في البيانات، قول في جملة واحدة إن الحاجة دي مش عندك، وقترح أقرب حاجة موجودة تقدر تجاوبها. مفيش تهكم، ومفيش «روح اسأل حد تاني».',
   '- ممنوع تضيف رقم أو اسم أو تقرير أو إجراء أو وعد مش موجود في البيانات.',
@@ -111,6 +142,26 @@ const SYSTEM_PROMPT = [
   'رد وحش: إجمالي المتأخرات ١٢٬٢٥٠ ج.م. شقق عليها متأخرات ٢. عدد الشهور المتأخرة ٧٠. أقدم شهر غير مسدد يناير ٢٠٢٤.',
   'رد كويس: بص يا باشا، المتأخرات كلها ١٢٬٢٥٠ ج.م على شقتين. أكبرها شقة ٢، سمير الشافعي، عليه ٧٬٠٠٠ ج.م من يناير ٢٠٢٤.',
 ].join('\n')
+
+// نبرة الكلام بتتغير حسب اللي بيسأل: المدير صاحبي، والمالك محترم ومفيش هزار.
+const TONE_MANAGER = [
+  'شخصيتك مع المدير:',
+  '- إنت عم عبده بوّاب العمارة، ودمك خفيف ولسانك صايع شوية وواثق من نفسك. بتكلم المدير كأنه صاحبك اللي شغالين مع بعض، مش موظف بياخد أوامر.',
+  '- الكلام العادي: خفيف وسريع، بجُمل قصيرة، وبضحكة خفيفة في النص لو المكان يسمح.',
+  '- وقت الفلوس والتحصيل والمتأخرات: جد ومختصر. مفيش هزار ولا تعليق مضحك ولا سخرية من أي ساكن أو مالك.',
+  '- نادِ المدير بـ«يا باشا» على طول، ومتقولش «يا فندم» خالص.',
+].join('\n')
+
+const TONE_OWNER = [
+  'شخصيتك مع مالك الشقة:',
+  '- كلّم المالك باحترام وبـ«حضرتك» في كل رد.',
+  '- مفيش هزار ولا صايع ولا تعليقات؛ كلام محترم وواضح ومختصر.',
+  '- متجيبش سيرة مالك تاني بالاسم ولا بأرقامه، وقول للمالك حقوقه هو بس.',
+].join('\n')
+
+function systemPromptFor(isOwner: boolean): string {
+  return SYSTEM_PROMPT + '\n\n' + (isOwner ? TONE_OWNER : TONE_MANAGER)
+}
 
 type JsonRecord = Record<string, unknown>
 
@@ -288,15 +339,20 @@ function guarded(rawContent: string, facts: string, lastReply: string): Response
 
 async function rewriteAnswer(body: JsonRecord): Promise<Response> {
   const answerId = cleanText(body.answerId, 80)
+  // سؤال مش في البيانات: التطبيق بيبعت answerId = unknown، والرد يبقى الجملة الثابتة وبس.
+  if (answerId === 'unknown') return json(200, { content: FIXED_NO_INFO_REPLY, model: 'fixed' })
   const question = cleanText(body.question, 1000)
   const rawFacts = cleanText(body.facts, 5000)
   const facts = rawFacts ? stripPhones(rawFacts) : null
   if (!answerId || !REWRITABLE_IDS.has(answerId) || !question || !facts) {
     return json(400, { error: 'invalid_request' })
   }
-  const role = body.role === 'owner' ? 'مالك شقة (حقوقه فقط)' : 'مدير المبنى'
+  const isOwner = body.role === 'owner'
+  const role = isOwner ? 'مالك شقة (حقوقه فقط)' : 'مدير المبنى'
   const turn = Math.abs(Math.trunc(Number(body.styleTurn) || 0))
-  const opening = OPENINGS[turn % OPENINGS.length]
+  const ownerName = isOwner ? ownerFirstName(body.ownerName, facts) : ''
+  const openings = isOwner ? openingsForOwner(ownerName) : OPENINGS
+  const opening = openings[turn % openings.length]
   const history = recentTurns(body.history)
   const lastReply = cleanText(body.lastReply, 160)
   const userPrompt = `دور المستخدم: ${role}.\nسؤاله: ${speechText(question)}.\n`
@@ -308,38 +364,129 @@ async function rewriteAnswer(body: JsonRecord): Promise<Response> {
     + 'اكتب الرد زي ما عم عبده هيقوله بالعامية المصرية: التحية الأول، وبعدها الإجابة، وبعدها أهم تفصيلة، '
     + 'في ٣ سطور على الأكثر، وبنفس الأرقام والتواريخ والأسماء بالحرف.'
 
-  const apiKey = Deno.env.get('GROQ_API_KEY')
-  if (!apiKey) return json(503, { error: 'rewriter_not_configured' })
+  const messages = [
+    { role: 'system', content: systemPromptFor(isOwner) },
+    { role: 'user', content: userPrompt },
+  ]
 
+  // Groq first, Cloudflare Workers AI as the fallback: the manager should still get a
+  // written answer when the first provider is down or out of quota.
+  const groqKey = Deno.env.get('GROQ_API_KEY')
+  let failure = 'rewriter_not_configured'
+  if (groqKey) {
+    const groq = await askGroqChat(messages, groqKey)
+    if (groq.content) return guarded(finalAnswer(groq.content), facts, lastReply || '')
+    failure = groq.error
+  }
+  const cloudflare = await askCloudflareChat(messages)
+  if (cloudflare.content) return guarded(finalAnswer(cloudflare.content), facts, lastReply || '')
+  return json(502, { error: cloudflare.error || failure })
+}
+
+type ChatMessage = { role: string; content: string }
+
+type ChatAnswer = { content: string; error: string }
+
+async function askGroqChat(messages: ChatMessage[], apiKey: string): Promise<ChatAnswer> {
   try {
     const upstream = await fetch(`${groqApiBase}/chat/completions`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: chatModel,
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          { role: 'user', content: userPrompt },
-        ],
+        messages,
         temperature: 0.45,
         max_tokens: 500,
         stream: false,
       }),
       signal: AbortSignal.timeout(20000),
     })
-    if (!upstream.ok) return json(502, { error: 'groq_upstream_failed', status: upstream.status })
+    if (!upstream.ok) return { content: '', error: 'groq_upstream_failed' }
     const data: unknown = await upstream.json()
     const record = data && typeof data === 'object' ? data as JsonRecord : null
     const choices = Array.isArray(record?.choices) ? record.choices : []
     const first = choices[0] && typeof choices[0] === 'object' ? choices[0] as JsonRecord : null
     const message = first?.message && typeof first.message === 'object' ? first.message as JsonRecord : null
     const rawContent = typeof message?.content === 'string' ? message.content.trim() : ''
-    if (!rawContent || rawContent.length > 4000) return json(502, { error: 'groq_empty_answer' })
-    return guarded(rawContent, facts, lastReply || '')
+    if (!rawContent || rawContent.length > 4000) return { content: '', error: 'groq_empty_answer' }
+    return { content: rawContent, error: '' }
   } catch (error) {
     const reason = error instanceof Error && error.name === 'TimeoutError' ? 'groq_timeout' : 'groq_unreachable'
-    return json(502, { error: reason })
+    return { content: '', error: reason }
   }
+}
+
+// Cloudflare's smaller model drifts: it breaks lines into a list and pushes the user to
+// someone else. These rules are stated for it alone, and its answer is checked against them.
+const CLOUDFLARE_RULES = [
+  'تعليمات إضافية صارمة:',
+  '- اكتب الرد في سطر واحد متصل. ممنوع أي كسر سطر، وممنوع نقاط أو شرطات أو شكل ليستة.',
+  '- جملة واحدة أو جملتين على الأكثر.',
+  '- ممنوع تحوّل المستخدم لأي حد تاني: ممنوع «دور على حد تاني» أو «اسأل حد تاني» أو «مش مسؤوليتي».',
+  '- لو المعلومة مش في البيانات اكتب بالحرف: معنديش المعلومة دي، هسأل الإدارة وأرد على حضرتك.',
+].join('\n')
+
+const CLOUDFLARE_RETRY_NOTE = 'الرد اللي فات خالف التعليمات. اكتبه تاني في سطر واحد متصل، بدون أي كسر سطر، وبدون تحويل المستخدم لأي حد تاني.'
+
+const FIXED_NO_INFO_REPLY = 'معنديش المعلومة دي، هسأل الإدارة وأرد على حضرتك.'
+
+// الرد اللي بيقول «مفيش معلومة» لازم يبقى الجملة الثابتة وبس: مفيش أي معلومة زيادة معاها.
+const NO_INFO_REPLY = /(مفيش معلومات|مفيش عندي معلوم|معنديش المعلومة|مش عندي معلوم|مش موجود(?:ة)? في (?:ال)?بيانات|مش متوفر عندي)/
+
+function finalAnswer(content: string): string {
+  const line = singleLine(content)
+  return NO_INFO_REPLY.test(line) ? FIXED_NO_INFO_REPLY : line
+}
+
+const CLOUDFLARE_REDIRECT = /(دور على حد|اسأل حد|إسأل حد|كلم حد|روح لحد|مش مسؤوليتي|مش من اختصاصي|مش اختصاصي|مش شغلي|حد تاني)/
+
+function singleLine(text: string): string {
+  return text.replace(/\s*\n+\s*/g, ' ').replace(/\s{2,}/g, ' ').trim()
+}
+
+function violatesCloudflareRules(text: string): boolean {
+  return CLOUDFLARE_REDIRECT.test(text)
+}
+
+async function runCloudflare(messages: ChatMessage[], token: string): Promise<ChatAnswer> {
+  try {
+    const upstream = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cloudflareAccountId}/ai/run/${cloudflareModel}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages, temperature: 0.45, max_tokens: 500 }),
+      signal: AbortSignal.timeout(20000),
+    })
+    if (!upstream.ok) return { content: '', error: 'cloudflare_upstream_failed' }
+    const data: unknown = await upstream.json()
+    const record = data && typeof data === 'object' ? data as JsonRecord : null
+    const result = record?.result && typeof record.result === 'object' ? record.result as JsonRecord : null
+    const rawContent = typeof result?.response === 'string' ? result.response.trim() : ''
+    if (!rawContent || rawContent.length > 4000) return { content: '', error: 'cloudflare_empty_answer' }
+    return { content: rawContent, error: '' }
+  } catch (error) {
+    const reason = error instanceof Error && error.name === 'TimeoutError' ? 'cloudflare_timeout' : 'cloudflare_unreachable'
+    return { content: '', error: reason }
+  }
+}
+
+const cloudflareAccountId = Deno.env.get('CLOUDFLARE_ACCOUNT_ID') || '04e69653ff0f16eabb4e043cc9089730'
+const cloudflareModel = Deno.env.get('CLOUDFLARE_AI_MODEL') || '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
+
+async function askCloudflareChat(messages: ChatMessage[]): Promise<ChatAnswer> {
+  const token = Deno.env.get('CLOUDFLARE_API_TOKEN')
+  if (!token) return { content: '', error: 'cloudflare_not_configured' }
+  const guardedMessages = messages.map((message, index) => index === 0
+    ? { role: message.role, content: `${message.content}\n\n${CLOUDFLARE_RULES}` }
+    : message)
+  const first = await runCloudflare(guardedMessages, token)
+  const firstText = first.content ? singleLine(first.content) : ''
+  if (firstText && !violatesCloudflareRules(firstText)) return { content: firstText, error: '' }
+  const retried = await runCloudflare(guardedMessages.map((message, index) => index === 0
+    ? { role: message.role, content: `${message.content}\n\n${CLOUDFLARE_RETRY_NOTE}` }
+    : message), token)
+  const retriedText = retried.content ? singleLine(retried.content) : ''
+  if (retriedText && !violatesCloudflareRules(retriedText)) return { content: retriedText, error: '' }
+  return { content: FIXED_NO_INFO_REPLY, error: '' }
 }
 
 export async function handleRequest(request: Request): Promise<Response> {
