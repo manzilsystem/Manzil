@@ -6129,6 +6129,8 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     .floor-band-tiles[data-collapsed="true"] { display: grid; }
     .floor-band-head { pointer-events: none; }
     .floor-band-chevron { display: none; }
+    /* الديسكتوب بيعرض كل الأدوار مفتوحة دايمًا، فزرار «فتح الكل» بلا معنى هناك. */
+    #residentFloorsToggle { display: none; }
     .residents-page { gap: var(--space-40); }
     .building-map { gap: var(--space-35); }
     .residents-head { padding: var(--space-60) var(--space-75); }

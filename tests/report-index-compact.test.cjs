@@ -22,3 +22,10 @@ test('the report index keeps three even columns on wide screens', () => {
     assert.match(block, /@media \(min-width: 1280px\)/);
     assert.match(block, /\.report-index-grid \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
 });
+
+test('the open-all floors button is phone-only, where floors actually fold', () => {
+    const marker = css.indexOf('#residentFloorsToggle { display: none; }');
+    assert.ok(marker > 0, 'the desktop rule hiding the floors toggle is missing');
+    const query = css.lastIndexOf('@media (min-width: 1024px)', marker);
+    assert.ok(query > 0 && query < marker, 'the rule must sit inside the desktop media query');
+});
