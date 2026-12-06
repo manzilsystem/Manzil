@@ -600,21 +600,110 @@ function requireOnlineForWrite() {
     return false;
 }
 
+/* نافذة تأكيد واحدة للتطبيق بدل confirm()/prompt() بتاعة المتصفح: نفس الشكل على الموبايل
+   والديسكتوب، زر إغلاق فوق، Escape والخلفية بيقفلوا (عن طريق closeModal)، وزر التأكيد بلون الخطر.
+   اللي مفتوح دلوقتي محفوظ هنا، وappConfirmAccept هو اللي بيحلّه بالقيمة اللي المتصل مستنيها. */
+let appConfirmPending = null;
+
+function appConfirmIsOpen() { return appConfirmPending !== null; }
+
+/* بترجّع Promise: true لو اتأكد، false لو اتقفلت من غير تأكيد.
+   ولما يكون السبب مطلوب (needsReason) بترجّع نص السبب أو null. */
+function appConfirmRecord(options) {
+    const opts = options || {};
+    const needsReason = opts.needsReason === true;
+    const modal = typeof document !== 'undefined' ? document.getElementById('appConfirmModal') : null;
+    if (!modal) return Promise.resolve(needsReason ? null : false);
+    // نافذة واحدة بس: لو فيه واحدة مفتوحة بتتقفل كإلغاء قبل ما الجديدة تفتح.
+    const stale = appConfirmPending;
+    if (stale) { appConfirmPending = null; stale.resolve(stale.needsReason ? null : false); }
+    const title = document.getElementById('appConfirmTitle');
+    const message = document.getElementById('appConfirmMessage');
+    const reasonWrap = document.getElementById('appConfirmReasonWrap');
+    const reason = /** @type {HTMLTextAreaElement} */ (document.getElementById('appConfirmReason'));
+    const submit = /** @type {HTMLButtonElement} */ (document.getElementById('appConfirmSubmit'));
+    if (title) title.textContent = opts.title || 'تأكيد الحذف';
+    if (message) message.textContent = opts.message || '';
+    if (reasonWrap) reasonWrap.classList.toggle('hidden', !needsReason);
+    if (reason) reason.value = '';
+    if (submit) { submit.textContent = opts.acceptLabel || 'تأكيد الحذف'; submit.disabled = needsReason; }
+    return new Promise(resolve => {
+        appConfirmPending = { needsReason, resolve };
+        if (typeof openModal === 'function') openModal('appConfirmModal');
+        else { modal.classList.remove('hidden'); modal.classList.add('flex'); modal.removeAttribute('inert'); modal.setAttribute('aria-hidden', 'false'); }
+        const focusTarget = needsReason ? reason : submit;
+        const doFocus = () => { if (focusTarget && typeof focusTarget.focus === 'function') focusTarget.focus(); };
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(doFocus); else doFocus();
+    });
+}
+
+/* بتقفل النافذة بجواب واحد بس، وبتفضّي الحالة قبل closeModal علشان مفيش حل مرتين. */
+function appConfirmResolve(value) {
+    const pending = appConfirmPending;
+    if (!pending) return false;
+    appConfirmPending = null;
+    if (typeof closeModal === 'function') closeModal('appConfirmModal');
+    pending.resolve(value);
+    return true;
+}
+
+/* الزرار بيعكس الشرط بصريًا: مقفول لحد ما السبب يبقى ٣ حروف على الأقل. */
+function appConfirmReasonInput() {
+    const pending = appConfirmPending;
+    if (!pending || !pending.needsReason) return;
+    const reason = /** @type {HTMLTextAreaElement} */ (document.getElementById('appConfirmReason'));
+    const submit = /** @type {HTMLButtonElement} */ (document.getElementById('appConfirmSubmit'));
+    const valid = reason ? String(reason.value || '').trim().length >= 3 : false;
+    if (submit) submit.disabled = !valid;
+}
+
+/* زر التأكيد: السبب المطلوب لازم ٣ حروف على الأقل، ولو أقل النافذة بتفضل مفتوحة. */
+function appConfirmAccept() {
+    const pending = appConfirmPending;
+    if (!pending) return;
+    if (!pending.needsReason) { appConfirmResolve(true); return; }
+    const reason = /** @type {HTMLTextAreaElement} */ (document.getElementById('appConfirmReason'));
+    const trimmed = reason ? String(reason.value || '').trim() : '';
+    if (trimmed.length < 3) {
+        toast('لازم تكتب سبب الحذف (٣ حروف على الأقل).', 'error');
+        if (reason && typeof reason.focus === 'function') reason.focus();
+        return;
+    }
+    appConfirmResolve(trimmed);
+}
+
+/* closeModal بينده الدالة دي لما النافذة تتقفل بالـX أو Escape أو الخلفية: يعني إلغاء. */
+function appConfirmModalClosed() {
+    const pending = appConfirmPending;
+    if (!pending) return;
+    appConfirmPending = null;
+    pending.resolve(pending.needsReason ? null : false);
+}
+
+/* حماية إجبارية: سبب الحذف لازم نص حقيقي مكتوب. أي حاجة تانية (Promise من نداء قديم من غير
+   await، أو undefined، أو كائن) معناها إن الحذف يتوقف فورًا بدل ما يعدّي بسبب مش صحيح.
+   الحادثة اللي حصلت فعلًا: كود متزامن استلم Promise واعتبره سببًا وكمّل الحذف. */
+function isValidDeletionReason(value) {
+    return typeof value === 'string' && value.trim().length >= 3;
+}
+
 function confirmRecordDeletion(label) {
-    return confirm(`سيتم حذف ${label} نهائيًا من السجلات والتقارير، ولا يمكن التراجع عن هذا الإجراء. متابعة؟`);
+    return appConfirmRecord({
+        title: 'تأكيد الحذف',
+        message: `سيتم حذف ${label} نهائيًا من السجلات والتقارير، ولا يمكن التراجع عن هذا الإجراء.`,
+        acceptLabel: 'حذف نهائي'
+    });
 }
 
 /* حذف تحصيل أو مصروف بيغيّر الخزنة والتقارير، فبنسأل عن سبب مكتوب ونسجّله في سجل التدقيق
    مع تفاصيل السجل. الإلغاء أو سبب فاضي = مفيش حذف. */
 function promptRecordDeletionReason(label) {
-    const reason = prompt(`سبب حذف ${label} (إلزامي، هيتسجل في سجل التدقيق):`);
-    if (reason === null) return null;
-    const trimmed = String(reason).trim();
-    if (trimmed.length < 3) {
-        toast('لازم تكتب سبب الحذف (٣ حروف على الأقل).', 'error');
-        return null;
-    }
-    return trimmed;
+    return appConfirmRecord({
+        title: 'سبب الحذف',
+        message: `سبب حذف ${label} إلزامي، وهيتسجل في سجل التدقيق مع تفاصيل السجل.`,
+        needsReason: true,
+        acceptLabel: 'تأكيد الحذف'
+    });
 }
 
 function formatDate(iso) { if (!iso) return ''; try { const d = new Date(iso); const tz = (typeof APP_TIME_ZONE === 'string' && APP_TIME_ZONE) ? APP_TIME_ZONE : 'Africa/Cairo'; return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('ar-EG',{timeZone: tz, year:'numeric',month:'short',day:'numeric'}); } catch(e){ return ''; } }

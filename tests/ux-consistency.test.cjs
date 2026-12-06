@@ -27,14 +27,27 @@ test('record deletions share one explicit Arabic confirmation helper', () => {
     assert.match(notices, /confirmRecordDeletion\('هذا الإعلان'\)/);
 });
 
-test('deletion confirmations are reachable in the vm sandbox used by tests', () => {
-    const sandbox = { confirm: () => true };
+test('deletion confirmations are reachable in the vm sandbox used by tests', async () => {
+    // النافذة بترجّع Promise: بيتحل بـtrue من زر التأكيد وبـfalse لو اتقفلت.
+    const nodes = new Map();
+    const stub = () => ({ textContent: '', value: '', classList: { add() {}, remove() {}, contains: () => false, toggle() {} }, focus() {}, removeAttribute() {}, setAttribute() {} });
+    const sandbox = {
+        document: { getElementById: id => { if (!nodes.has(id)) nodes.set(id, stub()); return nodes.get(id); } },
+        toast: () => {},
+        Promise,
+        requestAnimationFrame: fn => fn()
+    };
     const api = vm.runInNewContext(
-        `${state}\n({ confirmRecordDeletion })`,
+        `${state}\n({ confirmRecordDeletion, appConfirmAccept, appConfirmModalClosed })`,
         sandbox,
         { filename: 'state-ux-test.js' }
     );
-    assert.equal(api.confirmRecordDeletion('هذا التحصيل'), true);
+    const confirmed = api.confirmRecordDeletion('هذا التحصيل');
+    api.appConfirmAccept();
+    assert.equal(await confirmed, true);
+    const dismissed = api.confirmRecordDeletion('هذا التحصيل');
+    api.appConfirmModalClosed();
+    assert.equal(await dismissed, false);
 });
 
 test('financial list delete buttons expose accessible names', () => {

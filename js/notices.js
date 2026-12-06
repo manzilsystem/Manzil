@@ -35,7 +35,7 @@ async function handleNoticeSubmit() {
 async function deleteNotice(id) {
     if (!requireManager()) return;
     const notice = state.notices.find(n => n.id === id); if (!notice) return;
-    if (!confirmRecordDeletion('هذا الإعلان')) return;
+    if ((await confirmRecordDeletion('هذا الإعلان')) !== true) return;
     const previousState = cloneStateSnapshot();
     state.notices = state.notices.filter(n => n.id !== id);
     logAction('حذف إعلان', notice?.text || id);
