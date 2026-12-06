@@ -1499,7 +1499,7 @@ function detectAssistantIntent(normalized, hasResident) {
     // لأن المحرّك المحلي مش عنده البيانات دي والموتور ممنوع يخترع.
     if (ASSISTANT_WEATHER_WORD.test(normalized)) return 'weather';
     if (/(?:مباراه|مباراة|ماتش|كوره|كورة|نتيجه|الدولار|الذهب|سعر الدولار|سعر الذهب|فيلم|اغنيه|اغنية)/.test(normalized)) return 'no_info';
-    if (assistantCanWrite() && /(?:مين|منو|اي شقه|ايه شقه)?\s*(?:هو\s+)?(?:اكتر|اكبر|اعلي|اعلى|اسوا)\s+(?:واحد|شقه|مالك|حد|ساكن)?\s*(?:متاخر|عليه متاخرات|عليها متاخرات|مديون)|(?:اكتر|اكبر)\s+(?:متاخر|مديون)/.test(normalized)) return 'top_arrears';
+    if (assistantCanWrite() && /(?:مين|منو|اي شقه|ايه شقه)?\s*(?:هو\s+)?(?:اكتر|اكبر|اعلي|اعلى|اسوا)\s+(?:واحد|شقه|مالك|حد)?\s*(?:متاخر|عليه متاخرات|عليها متاخرات|مديون)|(?:اكتر|اكبر)\s+(?:متاخر|مديون)/.test(normalized)) return 'top_arrears';
     const smallTalk = detectAssistantSmallTalk(normalized);
     if (smallTalk) return smallTalk;
     const responseMode = detectAssistantResponseMode(normalized);
