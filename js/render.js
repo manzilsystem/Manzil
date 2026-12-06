@@ -1186,7 +1186,7 @@ function toggleResidentFloor(floor) {
 
 /** Opens or closes every floor band at once. */
 function toggleAllResidentFloors() {
-    const bands = Array.from(document.querySelectorAll('.floor-band'));
+    const bands = Array.from(document.querySelectorAll('.floor-band')).filter(band => band instanceof HTMLElement);
     const allOpen = bands.length > 0 && bands.every(band => band.querySelector('.floor-band-head')?.getAttribute('aria-expanded') === 'true');
     bands.forEach(band => residentFloorOverrides.set(String(band.dataset.floor ?? ''), !allOpen));
     renderResidentsGrid();
