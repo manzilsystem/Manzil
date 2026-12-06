@@ -385,25 +385,16 @@ test('assistant modal, launcher, script and styles are wired into the app', () =
     assert.match(css, /@media print \{\s*#assistantModal \{ display: none !important; \}/);
 });
 
-test('voice notes stay in a separate module and cannot by-pass explicit confirmation', () => {
-    const voiceSource = fs.readFileSync(path.join(root, 'js', 'assistant-voice.js'), 'utf8');
-    assert.match(html, /id="assistantVoiceButton"[^>]*aria-pressed="false"/);
-    assert.match(html, /id="assistantSoundButton"[^>]*data-on="click" data-action="assistantVoiceToggleSound"/);
-    assert.match(html, /<script src="js\/assistant-voice\.js\?v=[0-9a-f]+"(?: defer)?>/);
-    assert.ok(html.indexOf('js/assistant.js') < html.indexOf('js/assistant-voice.js'), 'voice module loads after the assistant core');
-    assert.ok(html.indexOf('js/assistant-voice.js') < html.indexOf('js/app.js'), 'voice module binds before app bootstrap');
-    assert.match(serviceWorker, /\.\/js\/assistant-voice\.js\?v=[0-9a-f]+/);
-    assert.match(voiceSource, /assistantIsConfirmation/);
-    assert.match(voiceSource, /assistantIsCancellation/);
-    assert.match(voiceSource, /ASSISTANT_VOICE_REVIEW/);
-    assert.match(assistantSource, /typeof assistantVoiceOnBotReply === 'function'/);
-    assert.match(appSource, /assistantVoiceStop\('cancel'\)/);
-    assert.match(css, /\.assistant-voice-note/);
-    assert.match(css, /\.assistant-voice-button\.is-recording/);
-    assert.doesNotMatch(voiceSource, /\bfetch\s*\(|XMLHttpRequest|https?:\/\//, 'voice notes never call a network service');
-    assert.doesNotMatch(voiceSource, /localStorage/, 'audio and preferences are never persisted in local storage');
-    assert.doesNotMatch(appSource, /getUserMedia|MediaRecorder|speechSynthesis|SpeechSynthesisUtterance/i);
-    assert.doesNotMatch(assistantSource, /navigator\.|getUserMedia|MediaRecorder|speechSynthesis/i);
+test('the assistant is text only: no microphone, no speech, no recording', () => {
+    assert.doesNotMatch(html, /assistantVoiceButton|assistantSoundButton/, 'no voice controls in the assistant');
+    assert.doesNotMatch(html, /assistant-voice\.js/, 'the voice module is not loaded');
+    assert.doesNotMatch(serviceWorker, /assistant-voice\.js/, 'the voice module is not pre-cached');
+    assert.ok(!fs.existsSync(path.join(root, 'js', 'assistant-voice.js')), 'the voice module is deleted, not hidden');
+    assert.doesNotMatch(appSource, /assistantVoice|getUserMedia|MediaRecorder|speechSynthesis|SpeechSynthesisUtterance/i);
+    assert.doesNotMatch(assistantSource, /assistantVoice|getUserMedia|MediaRecorder|speechSynthesis/i);
+    assert.doesNotMatch(css, /\.assistant-voice-/);
+    const edgeFunction = fs.readFileSync(path.join(root, 'supabase', 'functions', 'assistant-groq', 'index.ts'), 'utf8');
+    assert.doesNotMatch(edgeFunction, /transcribe|whisper/i, 'the edge function has no speech path');
 });
 
 test('free-form typed requests start incomplete manager drafts without quick-action menus', () => {
@@ -2476,18 +2467,15 @@ test('stored assistant html is checked against an allowlist, not a blacklist', (
     assert.equal(safe(`<img alt='>' src=x onerror="window.__xss=1">`), false);
     assert.equal(safe(`<p title=">" onclick="window.__xss=2">x</p>`), false);
     assert.equal(safe(`<img alt=">" src="./icons/assistant-abbah.webp" onerror="x()">`), false);
-    // Inline handlers never pass, and the dispatcher attributes pass only for the three assistant controls.
+    // Inline handlers never pass, and the dispatcher attributes pass only for the one assistant control.
     assert.equal(safe('<span onclick="assistantShareArrearsWhatsApp()">x</span>'), false);
     assert.equal(safe('<div><div data-on="click" data-action="assistantShareArrearsWhatsApp">x</div></div>'), true);
-    assert.equal(safe('<div data-on="click" data-action="assistantVoicePlayNote" data-args=\'["note-4"]\'>x</div>'), true);
     assert.equal(safe('<div data-on="click" data-action="deleteIncome">x</div>'), false);
-    assert.equal(safe('<div data-on="click" data-action="assistantVoicePlayNote" data-args=\'["x"]\'>x</div>'), false);
-    assert.equal(safe('<div data-on="click" data-action="assistantVoicePlayNote" data-args=\'["note-1","y"]\'>x</div>'), false);
-    assert.equal(safe('<div data-on="submit" data-action="assistantVoiceSpeakLast">x</div>'), false);
-    assert.equal(safe('<div data-on="click" data-action="assistantVoiceSpeakLast" data-pass="event">x</div>'), false);
-    const legacy = vm.runInContext(`assistantStorableHtml('<div><span onclick="assistantShareArrearsWhatsApp()">x</span><span onclick="assistantVoicePlayNote(\\'note-3\\')">y</span></div>')`, context);
+    assert.equal(safe('<div data-on="click" data-action="assistantVoicePlayNote">x</div>'), false, 'the removed voice control is not a live action');
+    assert.equal(safe('<div data-on="submit" data-action="assistantShareArrearsWhatsApp">x</div>'), false);
+    assert.equal(safe('<div data-on="click" data-action="assistantShareArrearsWhatsApp" data-pass="event">x</div>'), false);
+    const legacy = vm.runInContext(`assistantStorableHtml('<div><span onclick="assistantShareArrearsWhatsApp()">x</span></div>')`, context);
     assert.match(legacy, /data-action="assistantShareArrearsWhatsApp"/);
-    assert.match(legacy, /data-args='\["note-3"\]'/);
     assert.doesNotMatch(legacy, /onclick/);
     const hostile = vm.runInContext(`assistantStorableHtml('<div><span onclick="deleteIncome(1)">x</span></div>')`, context);
     assert.doesNotMatch(hostile, /<[^>]*onclick/);
@@ -2497,17 +2485,17 @@ test('stored assistant html is checked against an allowlist, not a blacklist', (
 
 test('the legacy handler migration only touches assistant markup, never the user words', () => {
     const { context } = createHarness();
-    const userText = 'onclick="assistantVoiceSpeakLast()" و onclick="assistantShareArrearsWhatsApp()" و onclick="assistantVoicePlayNote(\'note-3\')"';
+    const userText = 'onclick="assistantShareArrearsWhatsApp()" و onclick="assistantVoicePlayNote(\'note-3\')"';
     const userHtml = vm.runInContext(`formatAssistantUserText(${JSON.stringify(userText)})`, context);
     const storedUser = vm.runInContext(`assistantStorableHtml(${JSON.stringify(userHtml)}, 'user')`, context);
     assert.equal(storedUser, userHtml, 'a user message comes back byte for byte');
-    assert.match(storedUser, /assistantVoiceSpeakLast\(\)/, 'the words the user typed are still there');
+    assert.match(storedUser, /assistantShareArrearsWhatsApp\(\)/, 'the words the user typed are still there');
     assert.doesNotMatch(storedUser, /data-action/, 'the assistant control migration never rewrites user text');
-    const bot = vm.runInContext(`assistantStorableHtml(${JSON.stringify('<div><span onclick="assistantVoiceSpeakLast()">x</span></div>')}, 'bot')`, context);
-    assert.match(bot, /data-action="assistantVoiceSpeakLast"/, 'assistant markup still migrates to the dispatcher');
-    const singleQuoted = vm.runInContext(`assistantStorableHtml(${JSON.stringify("<div><span onclick='assistantVoiceSpeakLast()'>x</span></div>")}, 'bot')`, context);
-    assert.doesNotMatch(singleQuoted, /<[^>]*onclick/, 'a single-quoted legacy handler is not migrated');
-    assert.match(singleQuoted, /&lt;div&gt;/, 'unrecognized assistant markup is escaped, not rendered');
+    const bot = vm.runInContext(`assistantStorableHtml(${JSON.stringify('<div><span onclick="assistantShareArrearsWhatsApp()">x</span></div>')}, 'bot')`, context);
+    assert.match(bot, /data-action="assistantShareArrearsWhatsApp"/, 'assistant markup still migrates to the dispatcher');
+    const removedVoice = vm.runInContext(`assistantStorableHtml(${JSON.stringify('<div><span onclick="assistantVoiceSpeakLast()">x</span></div>')}, 'bot')`, context);
+    assert.doesNotMatch(removedVoice, /data-action="assistantVoiceSpeakLast"/, 'a removed voice control is not revived');
+    assert.match(removedVoice, /&lt;div&gt;/, 'unrecognized assistant markup is escaped, not rendered');
 });
 
 test('an in-flight save cannot be reported as a successful cancellation', () => {

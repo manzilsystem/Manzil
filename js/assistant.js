@@ -444,8 +444,7 @@ async function hydrateAssistantChatFromRemote() {
             role: message.sender_type === 'user' ? 'user' : 'bot',
             html: message.sender_type === 'user'
                 ? formatAssistantUserText(message.body)
-                : assistantStorableHtml(message.body),
-            voice: typeof assistantVoiceRecord === 'function' ? assistantVoiceRecord(message.metadata && message.metadata.voice) : null
+                : assistantStorableHtml(message.body)
         })).filter(message => message.html).slice(-ASSISTANT_HISTORY_LIMIT);
         if (history.context && typeof history.context === 'object') {
             const remoteContext = /** @type {any} */ (history.context);
@@ -487,11 +486,11 @@ function assistantAllowedHtmlAttribute(name, value) {
     if (key === 'href') return /^(?:https?:\/\/|tel:|mailto:|#)/i.test(val);
     if (key === 'src') return /^(?:\.\/)?icons\/[\w-]+\.(?:png|webp)(?:\?v=[0-9a-f]+)?$/i.test(val);
     if (key === 'style') return /^\s*height:\s*\d{1,3}px;?\s*$/.test(val);
-    // Inline handlers are never allowed. The three controls the assistant itself renders are reached through
-    // the data-action dispatcher, and only these exact action names and argument shapes pass.
+    // Inline handlers are never allowed. The one control the assistant itself renders is reached through
+    // the data-action dispatcher, and only this exact action name passes.
     if (key === 'data-on') return val === 'click';
-    if (key === 'data-action') return ['assistantVoicePlayNote', 'assistantVoiceSpeakLast', 'assistantShareArrearsWhatsApp'].includes(val);
-    if (key === 'data-args') return /^\["note-\d+"\]$/.test(val);
+    if (key === 'data-action') return val === 'assistantShareArrearsWhatsApp';
+    if (key === 'data-args') return false;
     if (key === 'data-pass') return false;
     if (key.startsWith('data-')) return /^[\w\-]*$/.test(val);
     return false;
@@ -538,9 +537,7 @@ function isSafeAssistantHtml(html) {
 // even when they happen to contain one of these exact strings.
 function assistantLegacyHandlerHtml(html) {
     return String(html || '')
-        .replace(/\sonclick="assistantShareArrearsWhatsApp\(\)"/g, ' data-on="click" data-action="assistantShareArrearsWhatsApp"')
-        .replace(/\sonclick="assistantVoiceSpeakLast\(\)"/g, ' data-on="click" data-action="assistantVoiceSpeakLast"')
-        .replace(/\sonclick="assistantVoicePlayNote\('(note-\d+)'\)"/g, ' data-on="click" data-action="assistantVoicePlayNote" data-args=\'["$1"]\'');
+        .replace(/\sonclick="assistantShareArrearsWhatsApp\(\)"/g, ' data-on="click" data-action="assistantShareArrearsWhatsApp"');
 }
 
 // Live bubbles may contain review/play buttons. Those handlers are bound to
@@ -568,8 +565,7 @@ function restoreAssistantSession() {
             && typeof item.html === 'string')
             .map(item => ({
                 role: item.role,
-                html: assistantStorableHtml(item.html, item.role),
-                voice: typeof assistantVoiceRecord === 'function' ? assistantVoiceRecord(item.voice) : null
+                html: assistantStorableHtml(item.html, item.role)
             }))
             .filter(item => item.html)
             .slice(-ASSISTANT_HISTORY_LIMIT)
@@ -5116,20 +5112,13 @@ function renderAssistantMessage(role, html) {
     return message;
 }
 
-// A stored message may carry a voice note. The stored HTML never keeps its control, so the note is rebuilt
-// from the record here, outside the sanitizer, and reads the transcript aloud.
 function renderAssistantRecord(item) {
-    const message = renderAssistantMessage(item.role, item.html);
-    if (message && item.voice && typeof assistantVoiceRestoreNote === 'function') {
-        assistantVoiceRestoreNote(message.querySelector('.assistant-bubble'), item.voice);
-    }
-    return message;
+    return renderAssistantMessage(item.role, item.html);
 }
 
 function appendAssistantMessage(role, html, plainText = null, metadata = {}) {
     const storedHtml = assistantStorableHtml(html, role);
-    const voice = typeof assistantVoiceRecord === 'function' ? assistantVoiceRecord(metadata.voice) : null;
-    assistantChat.push({ role, html: storedHtml, voice });
+    assistantChat.push({ role, html: storedHtml });
     if (role === 'user') forgetAssistantChatCleared();
     persistAssistantChat();
     if (plainText !== null || role === 'bot') {
@@ -5335,14 +5324,10 @@ function sendAssistantMessage(event, options = {}) {
     assistantRemoteHydrated = true;
     input.value = '';
     updateAssistantComposerState();
-    const voiceMeta = typeof assistantVoicePendingNoteMeta === 'function'
-        ? assistantVoicePendingNoteMeta(text) : null;
-    const reviewedVoiceNote = typeof assistantVoiceConsumeReviewNote === 'function'
-        ? assistantVoiceConsumeReviewNote(text) : null;
     const userHtml = typeof options.userHtml === 'string'
         ? options.userHtml
-        : reviewedVoiceNote || formatAssistantUserText(text);
-    appendAssistantMessage('user', userHtml, text, reviewedVoiceNote && voiceMeta ? { voice: voiceMeta } : {});
+        : formatAssistantUserText(text);
+    appendAssistantMessage('user', userHtml, text, {});
     const localAnswer = answerAssistantQuery(text);
     const typing = showAssistantTyping();
     const deliver = answer => {
@@ -5352,7 +5337,6 @@ function sendAssistantMessage(event, options = {}) {
         }
         if (typing && typing.parentNode) typing.parentNode.removeChild(typing);
         const botMessage = appendAssistantMessage('bot', assistantAnswerHtml(answer), null, { answerId: answer.id, source: answer.source || 'local' });
-        if (typeof assistantVoiceOnBotReply === 'function') assistantVoiceOnBotReply(answer, botMessage);
         if (answer.id === 'operation-confirm-request') {
             setAssistantBusy(true);
             void confirmAssistantOperation().finally(() => setAssistantBusy(false));
@@ -5380,7 +5364,7 @@ function sendAssistantMessage(event, options = {}) {
     if (typeof groqAnswer === 'function') {
         // The engine's answer is already complete, so the manager reads it now instead of
         // watching a spinner. The rephrasing swaps the words in place when it lands, and its
-        // controls (voice replay, stored meta) stay where they are.
+        // stored meta stays where it is.
         const botMessage = deliver(localAnswer);
         void Promise.resolve()
             .then(() => groqAnswer(text, localAnswer))
@@ -5388,7 +5372,7 @@ function sendAssistantMessage(event, options = {}) {
                 if (!remote || typeof remote.html !== 'string' || revision !== assistantChatRevision) return;
                 const bubble = botMessage && botMessage.querySelector('.assistant-bubble');
                 if (!bubble) return;
-                const keep = ['assistant-message-meta', 'assistant-voice-replay', 'assistant-voice-note', 'assistant-voice-transcript'];
+                const keep = ['assistant-message-meta'];
                 Array.from(bubble.children).forEach(child => {
                     if (!keep.some(name => child.classList.contains(name))) child.remove();
                 });
@@ -5422,8 +5406,6 @@ function handleAssistantComposerKeydown(event) {
 
 function resetAssistantChat() {
     if (document.getElementById('assistantModal')?.dataset.assistantBusy === 'true') return;
-    if (typeof assistantVoiceStop === 'function') assistantVoiceStop('cancel');
-    if (typeof assistantVoiceStopSpeech === 'function') assistantVoiceStopSpeech();
     assistantChatRevision += 1;
     assistantRemoteHydrated = true;
     const remoteClear = clearAssistantRemoteHistory();
