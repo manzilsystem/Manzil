@@ -197,6 +197,35 @@ if (assistantGroqConfiguredEndpoint) {
             };
         };
 
+        // الجو: الأرقام بتيجي من مصدر الطقس في الدالة، والكارت بيتبني هنا بالشكل المعتاد.
+        // لو المصدر وقع بنقول مش قادرين، ومفيش أي رقم مخترع.
+        globalThis.assistantWeatherAnswer = async function assistantWeatherAnswer(localAnswer) {
+            const place = String(localAnswer && localAnswer.weatherPlace || '').slice(0, 60);
+            const period = localAnswer && localAnswer.weatherPeriod === 'tomorrow' ? 'tomorrow' : 'today';
+            const data = await assistantGroqPost(endpoint, { action: 'weather', place, period }, '/api/groq/weather').catch(() => null);
+            const row = (label, value) => `<div class="assistant-row"><span>${assistantGroqEscape(label)}</span><strong>${assistantGroqEscape(value)}</strong></div>`;
+            const degree = value => (typeof value === 'number' ? Math.round(value) + '°' : '—');
+            if (!data || data.error) {
+                const reason = data && data.error === 'place_not_found'
+                    ? 'مش لاقي المكان ده. جرّب اسم مدينة أو بلد أقرب.'
+                    : 'مش قادر أجيب الجو دلوقتي. جرّب تاني بعد شوية.';
+                return { id: 'weather', title: localAnswer.title, html: `<p class="assistant-note">${reason}</p>` };
+            }
+            const day = period === 'tomorrow' ? data.tomorrow || {} : data.today || {};
+            const placeName = String(data.place || 'طنطا');
+            const rows = [];
+            if (period === 'today' && typeof data.now === 'number') rows.push(row('دلوقتي', degree(data.now)));
+            rows.push(row(period === 'tomorrow' ? 'بكرة: أعلى' : 'النهارده: أعلى', degree(day.max)));
+            rows.push(row(period === 'tomorrow' ? 'بكرة: أقل' : 'النهارده: أقل', degree(day.min)));
+            if (typeof day.rain === 'number') rows.push(row('احتمال المطر', Math.round(day.rain) + '٪'));
+            rows.push(row('المصدر', 'Open-Meteo'));
+            return {
+                id: 'weather',
+                title: `الجو · ${placeName}`,
+                html: `<p class="assistant-answer-subtitle">${assistantGroqEscape(period === 'tomorrow' ? 'بكرة' : 'النهارده')}</p>${rows.join('')}`
+            };
+        };
+
         globalThis.assistantGroqTranscribe = async function assistantGroqTranscribe(audio) {
             if (!audio || typeof audio.arrayBuffer !== 'function' || typeof FormData === 'undefined') return '';
             try {

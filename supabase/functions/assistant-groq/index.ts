@@ -489,6 +489,66 @@ async function askCloudflareChat(messages: ChatMessage[]): Promise<ChatAnswer> {
   return { content: FIXED_NO_INFO_REPLY, error: '' }
 }
 
+// الطقس من Open-Meteo: مجاني، بدون مفتاح، وبيتحوّل المكان لإحداثيات من geocoding.
+// مفيش أي قراءة من جداول العمارة هنا: النية دي مالهاش علاقة ببيانات الإدارة.
+const WEATHER_DEFAULT_PLACE = { latitude: 30.7885, longitude: 31.0019, name: 'طنطا' }
+
+type WeatherPlace = { latitude: number; longitude: number; name: string }
+
+async function geocodePlace(place: string): Promise<WeatherPlace | null> {
+  try {
+    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(place)}&count=1&language=ar&format=json`
+    const response = await fetch(url, { signal: AbortSignal.timeout(8000) })
+    if (!response.ok) return null
+    const data: unknown = await response.json()
+    const results = data && typeof data === 'object' ? (data as JsonRecord).results : null
+    const first = Array.isArray(results) && results.length ? results[0] as JsonRecord : null
+    const latitude = typeof first?.latitude === 'number' ? first.latitude : null
+    const longitude = typeof first?.longitude === 'number' ? first.longitude : null
+    if (latitude === null || longitude === null) return null
+    const name = typeof first?.name === 'string' && first.name.trim() ? first.name.trim() : place
+    return { latitude, longitude, name }
+  } catch {
+    return null
+  }
+}
+
+async function weatherAnswer(body: JsonRecord): Promise<Response> {
+  const asked = typeof body.place === 'string' ? body.place.trim().slice(0, 60) : ''
+  let place: WeatherPlace = WEATHER_DEFAULT_PLACE
+  if (asked) {
+    const found = await geocodePlace(asked)
+    if (!found) return json(200, { error: 'place_not_found', place: asked })
+    place = found
+  }
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}`
+      + '&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max'
+      + '&timezone=auto&forecast_days=2'
+    const response = await fetch(url, { signal: AbortSignal.timeout(8000) })
+    if (!response.ok) return json(200, { error: 'weather_unavailable' })
+    const data: unknown = await response.json()
+    const record = data && typeof data === 'object' ? data as JsonRecord : null
+    const current = record?.current && typeof record.current === 'object' ? record.current as JsonRecord : null
+    const daily = record?.daily && typeof record.daily === 'object' ? record.daily as JsonRecord : null
+    const num = (value: unknown): number | null => typeof value === 'number' && Number.isFinite(value) ? value : null
+    const list = (value: unknown): Array<number | null> => Array.isArray(value) ? value.map(num) : []
+    const maxes = list(daily?.temperature_2m_max)
+    const mins = list(daily?.temperature_2m_min)
+    const rains = list(daily?.precipitation_probability_max)
+    if (num(current?.temperature_2m) === null && maxes.length === 0) return json(200, { error: 'weather_unavailable' })
+    return json(200, {
+      place: place.name,
+      now: num(current?.temperature_2m),
+      code: num(current?.weather_code),
+      today: { max: maxes[0] ?? null, min: mins[0] ?? null, rain: rains[0] ?? null },
+      tomorrow: { max: maxes[1] ?? null, min: mins[1] ?? null, rain: rains[1] ?? null },
+    })
+  } catch {
+    return json(200, { error: 'weather_unavailable' })
+  }
+}
+
 export async function handleRequest(request: Request): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (request.method !== 'POST') return json(405, { error: 'method_not_allowed' })
@@ -508,6 +568,7 @@ export async function handleRequest(request: Request): Promise<Response> {
     if (!usage.allowed) return limited(usage.retryAfter)
     return rewriteAnswer(body)
   }
+  if (body?.action === 'weather') return weatherAnswer(body)
   return json(400, { error: 'invalid_action' })
 }
 
