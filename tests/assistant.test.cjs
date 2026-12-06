@@ -145,7 +145,6 @@ function createHarness(seed = true, identity = {}, options = {}) {
         hasPendingStateSave,
         saveWithRollback,
         assistantAddress,
-        assistantUserDisplayName,
         detectOwnerAssistantIntent,
         detectAssistantIntent,
         buildAssistantQueryPlan,
@@ -234,7 +233,7 @@ test('with no model at all the engine answers in the doorman voice and never rep
     };
     const replies = ['المتأخرات كام؟', 'شقة 3 عليها كام؟', 'المصروفات كام الشهر ده؟'].map(question => proseOf(ask(question)));
     replies.forEach(text => {
-        assert.match(text, /^(بص يا فندم|تمام يا باشا|خلاص يا فندم|أبشر يا فندم|تحت أمرك يا فندم)، /, 'a doorman opening');
+        assert.match(text, /^(بص يا باشا|تمام يا باشا|خلاص يا باشا|أبشر يا باشا|تحت أمرك يا باشا)، /, 'a doorman opening');
         assert.match(text, /\. (الحساب باين|كده الحساب واضح|الدنيا ماشية|لو عايز تفصيلة زيادة قولي)\.$/, 'a closing');
         assert.doesNotMatch(text, /\s:\s/, 'no «label: value» card reading');
     });
@@ -1902,14 +1901,13 @@ test('live action and voice buttons are kept out of stored history without losin
     assert.doesNotMatch(JSON.stringify(api.chatSnapshot()), /<button/i);
 });
 
-test('the assistant calls each signed-in user by their own name', () => {
+test('the manager is «يا باشا» and an owner is called by first name', () => {
     const named = createHarness(true, { role: 'manager', profileName: 'محمود سمير' });
-    assert.equal(named.api.assistantUserDisplayName(), 'محمود سمير');
-    assert.match(named.api.buildAssistantGreetingHtml(NOW), /(?:صباح الخير|مساء الخير|سهرة سعيدة) يا محمود سمير/);
-    assert.match(named.api.answerAssistantQuery('شكرا', NOW).html, /تحت أمرك يا محمود سمير/);
+    assert.match(named.api.buildAssistantGreetingHtml(NOW), /(?:صباح الخير|مساء الخير|سهرة سعيدة) يا باشا[،,]/);
+    assert.match(named.api.answerAssistantQuery('شكرا', NOW).html, /تحت أمرك يا باشا/);
 
     const owner = createHarness(true, { role: 'owner', ownerScoped: true, residentId: 'r1' });
-    assert.match(owner.api.buildAssistantGreetingHtml(NOW), /(?:صباح الخير|مساء الخير|سهرة سعيدة) يا أحمد علي/);
+    assert.match(owner.api.buildAssistantGreetingHtml(NOW), /(?:صباح الخير|مساء الخير|سهرة سعيدة) يا أحمد[،,]/);
 
     const anonymous = createHarness(true, { role: 'manager', profileName: null });
     assert.equal(anonymous.api.assistantAddress(), 'يا باشا', 'an unnamed account keeps the generic address');
@@ -2751,33 +2749,41 @@ test('today collection answer never invents a number', () => {
     assert.match(filled.html, /عدد الدفعات/);
 });
 
-test('title abbreviations in names become spoken titles', () => {
-    const cases = [
-        ['أ/ سمير محمد', 'أستاذ سمير', 'يا أستاذ سمير'],
-        ['أ. سمير', 'أستاذ سمير', 'يا أستاذ سمير'],
-        ['ا سمير', 'أستاذ سمير', 'يا أستاذ سمير'],
-        ['م/ أحمد علي', 'مهندس أحمد', 'يا مهندس أحمد'],
-        ['م. أحمد', 'مهندس أحمد', 'يا مهندس أحمد'],
-        ['م احمد', 'مهندس احمد', 'يا مهندس احمد'],
-        ['د/ خالد', 'دكتور خالد', 'يا دكتور خالد'],
-        ['د. منى', 'دكتورة منى', 'يا دكتورة منى'],
-        ['أ/ سارة', 'أستاذة سارة', 'يا أستاذة سارة'],
-        ['م/ هبة', 'مهندسة هبة', 'يا مهندسة هبة'],
-        ['أ/ حمزة', 'أستاذ حمزة', 'يا أستاذ حمزة'],
-        ['أستاذ كريم', 'أستاذ كريم', 'يا أستاذ كريم'],
-        ['مهندس وائل سعد', 'مهندس وائل', 'يا مهندس وائل'],
-        ['محمد علي', null, 'يا محمد علي'],
-        ['منى حسن', null, 'يا منى حسن'],
-        ['دعاء', null, 'يا دعاء'],
-        ['مصطفى', null, 'يا مصطفى'],
-        ['أحمد', null, 'يا أحمد']
+test('names are spoken by first name with no titles', () => {
+    const firsts = [
+        ['أ/ سمير محمد', 'سمير'],
+        ['أ. سمير', 'سمير'],
+        ['ا سمير', 'سمير'],
+        ['م/ أحمد علي', 'أحمد'],
+        ['م. أحمد', 'أحمد'],
+        ['م احمد', 'احمد'],
+        ['د/ خالد', 'خالد'],
+        ['د. منى', 'منى'],
+        ['أستاذ كريم', 'كريم'],
+        ['مهندس وائل سعد', 'وائل'],
+        ['محمد علي', 'محمد'],
+        ['منى حسن', 'منى'],
+        ['دعاء', 'دعاء'],
+        ['مصطفى', 'مصطفى']
     ];
-    for (const [name, greeting, address] of cases) {
-        const { api } = createHarness(true, { role: 'manager', profileName: name });
-        const html = api.buildAssistantGreetingHtml(NOW);
-        assert.match(html, new RegExp(`(?:صباح الخير|مساء الخير|سهرة سعيدة) ${greeting || 'يا ' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[،،]`), `${name} greeting`);
-        assert.match(api.answerAssistantQuery('شكرا', NOW).html, new RegExp(`تحت أمرك ${address}`), `${name} address`);
+    const { context } = createHarness(true);
+    for (const [name, first] of firsts) {
+        assert.equal(vm.runInContext(`assistantFirstName(${JSON.stringify(name)})`, context), first, `${name} -> first name`);
     }
+    // The manager is «يا باشا» whatever name is saved, and no title or «يا فندم» ever reaches the reply.
+    for (const name of ['أ/ سمير محمد', 'مهندس أحمد', 'محمد علي', '']) {
+        const manager = createHarness(true, { role: 'manager', profileName: name });
+        const html = manager.api.buildAssistantGreetingHtml(NOW);
+        assert.match(html, /(?:صباح الخير|مساء الخير|سهرة سعيدة) يا باشا[،,]/, `${name || 'no name'} greeting`);
+        assert.match(manager.api.answerAssistantQuery('شكرا', NOW).html, /تحت أمرك يا باشا/, `${name || 'no name'} address`);
+        assert.doesNotMatch(html, /أستاذ|مهندس|دكتور|حاج|يا فندم/, `${name || 'no name'} carries no title`);
+    }
+    // An owner is greeted and addressed by first name, still with no title.
+    const owner = createHarness(true, { role: 'owner', ownerScoped: true, residentId: 'r1' });
+    vm.runInContext(`state.residents = state.residents.map(r => r.id === 'r1' ? Object.assign({}, r, { name: 'أ/ سمير الشافعي' }) : r);`, owner.context);
+    const ownerHtml = owner.api.buildAssistantGreetingHtml(NOW);
+    assert.match(ownerHtml, /(?:صباح الخير|مساء الخير|سهرة سعيدة) يا سمير[،,]/, 'owner greeted by first name');
+    assert.doesNotMatch(ownerHtml, /أستاذ|مهندس|يا فندم/, 'no title for the owner');
 });
 
 test('small talk is warm, varied and answers the greeting in kind', () => {

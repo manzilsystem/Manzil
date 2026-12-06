@@ -82,7 +82,7 @@ Deno.test('Egyptian numbers are stripped in every common written form', async ()
 }) 
 
 Deno.test('a closing that repeats the previous one is removed by code, not by the prompt', () => {
-  assertEquals(closingPhrase('بص يا فندم، المتأخرات ١٢٬٠٠٠. الحساب باين.'), 'الحساب باين.')
+  assertEquals(closingPhrase('بص يا باشا، المتأخرات ١٢٬٠٠٠. الحساب باين.'), 'الحساب باين.')
   const repeated = 'شقة ٢ عليها ٦٬٩٠٠ ج.م متأخرات. يعني ٣٥ شهر. الحساب باين.'
   const stripped = stripRepeatedClosing(repeated, 'شقة ١ عليها ٥٬١٠٠ ج.م متأخرات. الحساب باين.')
   assertEquals(stripped, 'شقة ٢ عليها ٦٬٩٠٠ ج.م متأخرات. يعني ٣٥ شهر.')
