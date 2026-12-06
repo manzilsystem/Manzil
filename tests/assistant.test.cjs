@@ -3943,3 +3943,24 @@ test('عم عبده: حدود المالك — نفس الأسئلة بتجيب 
     assert.match(report[1].manager, /(?:1|١)[,٬]?(?:2|٢)(?:0|٠)(?:0|٠)/);
     assert.notEqual(report[0].manager, report[0].owner);
 });
+
+test('عم عبده: المقدمة التعريفية بتظهر مرة واحدة بس لكل جهاز وشخص', () => {
+    const prefs = {};
+    const instrument = sandbox => {
+        sandbox.readUiPrefs = () => prefs;
+        sandbox.writeUiPrefs = patch => Object.assign(prefs, patch);
+    };
+    const { api, context } = createHarness(true, {}, { instrument });
+    const first = api.buildAssistantGreetingHtml(NOW);
+    assert.match(first, /assistant-hero/, 'أول مرة: الصورة والتعريف');
+    assert.match(first, /بواب العمارة ومساعدك المحلي/);
+    assert.match(first, /اكتب اللي عايزه/);
+    const second = api.buildAssistantGreetingHtml(NOW);
+    assert.doesNotMatch(second, /assistant-hero/, 'المرة التانية من غير الصورة');
+    assert.doesNotMatch(second, /بواب العمارة ومساعدك المحلي/, 'ومن غير التعريف');
+    assert.doesNotMatch(second, /اكتب اللي عايزه/);
+    assert.match(second, /تحت أمرك/);
+    assert.match(second, /تحصيل الشهر/, 'أرقام الشهر لسه موجودة');
+    vm.runInContext('resetAssistantIntro()', context);
+    assert.match(api.buildAssistantGreetingHtml(NOW), /assistant-hero/, 'إعادة المقدمة بترجعها');
+});

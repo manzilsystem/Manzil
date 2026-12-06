@@ -4551,7 +4551,7 @@ function assistantHeroHtml() {
     return `<img class="assistant-hero" src="${ASSISTANT_HERO_SRC}" alt="" width="74" height="74" decoding="async">`;
 }
 
-function buildAssistantGreetingHtml(now = appNow()) {
+function buildAssistantFullGreetingHtml(now = appNow()) {
     if (assistantDataSavePending()) return buildAssistantPendingSaveAnswer().html;
     if (assistantIsOwner()) return buildAssistantOwnerGreetingHtml(now);
     const month = getAssistantNowLabel(now);
@@ -4570,6 +4570,47 @@ function buildAssistantGreetingHtml(now = appNow()) {
     html += assistantRow('إجمالي المتأخرات', assistantMoney(arrears.totalDebt), arrears.totalDebt > 0 ? 'bad' : 'good');
     html += assistantNote('اكتب اللي عايزه زي ما بتتكلم، مثلًا «قيد مصروف كهرباء ٣٠٠ جنيه» أو «تقرير التحصيل لشهر نوفمبر».');
     return html;
+}
+
+
+// The self-introduction (portrait, «أنا عم عبده البواب…», how to talk to him) is shown once per device and
+// person. Later empty chats open with a short greeting and the month's numbers, without repeating it.
+const ASSISTANT_INTRO_STORAGE_PREFIX = 'manzil-assistant-intro-seen';
+function assistantIntroKey() {
+    const building = typeof activeBuildingId === 'string' && activeBuildingId ? activeBuildingId : 'local';
+    return `${ASSISTANT_INTRO_STORAGE_PREFIX}:${building}:${assistantIdentityKey()}`;
+}
+// The flag is a device preference (ui-prefs.js), not chat content: the assistant itself only ever uses sessionStorage.
+function assistantIntroSeen() {
+    if (typeof readUiPrefs !== 'function') return false;
+    const seen = readUiPrefs().assistantIntroSeen;
+    return Boolean(seen && typeof seen === 'object' && seen[assistantIntroKey()] === true);
+}
+function assistantIntroPatch(value) {
+    const current = typeof readUiPrefs === 'function' ? readUiPrefs().assistantIntroSeen : null;
+    const seen = current && typeof current === 'object' ? { ...current } : {};
+    if (value) seen[assistantIntroKey()] = true;
+    else delete seen[assistantIntroKey()];
+    return { assistantIntroSeen: seen };
+}
+function assistantMarkIntroSeen() {
+    if (typeof writeUiPrefs === 'function') writeUiPrefs(assistantIntroPatch(true));
+}
+function resetAssistantIntro() {
+    if (typeof writeUiPrefs === 'function') writeUiPrefs(assistantIntroPatch(false));
+}
+
+function buildAssistantGreetingHtml(now = appNow()) {
+    const full = buildAssistantFullGreetingHtml(now);
+    if (assistantDataSavePending()) return full;
+    if (!assistantIntroSeen()) {
+        assistantMarkIntroSeen();
+        return full;
+    }
+    return full
+        .replace(/<img class="assistant-hero"[^>]*>/, '')
+        .replace(/<p class="assistant-hello">[\s\S]*?<\/p>/, `<p class="assistant-hello">${assistantEscape(assistantTimeGreetingLine(now))}، تحت أمرك.</p>`)
+        .replace(/<p class="assistant-note">اكتب اللي عايزه[\s\S]*?<\/p>/, '');
 }
 
 function buildAssistantOwnerGreetingHtml(now = appNow()) {
