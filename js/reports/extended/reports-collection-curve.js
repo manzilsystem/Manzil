@@ -287,7 +287,7 @@ function buildCollectionCurveReport(fromMonth = '', toMonth = '', now = null) {
 
 function collectionCurveStatItems(report) {
     const money = cents => fmtMoney(cents / 100);
-    const pctText = value => (value === null || value === undefined ? '—' : fmtNum(value) + '%');
+    const pctText = value => (value === null || value === undefined ? '—' : fmtNum(value) + '٪');
     return [
         { label: 'إجمالي المستحق', text: money(report.totals.dueCents) },
         { label: 'نسبة التحصيل', text: pctText(report.settledRate), tone: 'sky' },
@@ -299,7 +299,7 @@ function collectionCurveStatItems(report) {
 function renderCollectionCurveHtml(report) {
     const stats = renderReportStatTiles(collectionCurveStatItems(report), true);
     const money = cents => fmtMoney(cents / 100);
-    const pct = value => '<span class="sheet-sky">' + fmtNum(value) + '%</span>';
+    const pct = value => '<span class="sheet-sky">' + fmtNum(value) + '٪</span>';
     const rows = report.rows.map(row => [
         esc(row.label),
         money(row.dueCents),
@@ -311,7 +311,7 @@ function renderCollectionCurveHtml(report) {
         money(row.outstandingCents)
     ]);
     const totalsRow = ['الإجمالي', money(report.totals.dueCents), '—', '—', '—', '—',
-        report.settledRate === null ? '—' : fmtNum(report.settledRate) + '%',
+        report.settledRate === null ? '—' : fmtNum(report.settledRate) + '٪',
         money(report.totals.outstandingCents)];
     const hasChartData = report.rows.length > 0;
     const notes = [
@@ -345,8 +345,8 @@ function renderCollectionCurveHtml(report) {
             hasData: hasChartData,
             empty: 'لا توجد أشهر محسوبة لعرض الرسم.',
             summary: hasChartData ? [
-                { label: 'متوسط المحصّل بنهاية شهر الاستحقاق', text: fmtNum(report.avgEndPct) + '%', tone: 'sky' },
-                { label: 'نسبة التحصيل', text: report.settledRate === null ? '—' : fmtNum(report.settledRate) + '%', tone: 'sky' },
+                { label: 'متوسط المحصّل بنهاية شهر الاستحقاق', text: fmtNum(report.avgEndPct) + '٪', tone: 'sky' },
+                { label: 'نسبة التحصيل', text: report.settledRate === null ? '—' : fmtNum(report.settledRate) + '٪', tone: 'sky' },
                 { label: 'المحصّل نقدًا', cents: report.totals.paidCents }
             ] : []
         }),

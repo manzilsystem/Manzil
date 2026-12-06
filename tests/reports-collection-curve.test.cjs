@@ -329,8 +329,8 @@ test('collection curve rate matches the app collection rule and the curve stays 
     assert.equal(report.avgEndPct, 33);
     assert.equal(report.settledRate, 54, 'نسبة التحصيل = مجموع min(المسدد، المستحق) ÷ المستحق');
     const tiles = api.collectionCurveStatItems(report);
-    assert.equal(tiles.find(tile => tile.label === 'نسبة التحصيل').text, '54%');
-    assert.equal(tiles.find(tile => tile.label === 'متوسط المحصّل بنهاية شهر الاستحقاق').text, '33%');
+    assert.equal(tiles.find(tile => tile.label === 'نسبة التحصيل').text, '54٪');
+    assert.equal(tiles.find(tile => tile.label === 'متوسط المحصّل بنهاية شهر الاستحقاق').text, '33٪');
     assert.match(api.renderCollectionCurveHtml(report), /الفرق بين الرقمين 21 نقطة/);
 });
 

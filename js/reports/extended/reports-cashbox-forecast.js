@@ -258,7 +258,7 @@ function cashForecastStatItems(report) {
     const money = cents => fmtMoney(cents / 100);
     return [
         { label: 'رصيد الخزنة الآن', text: money(report.startBalanceCents), tone: report.startBalanceCents < 0 ? 'rose' : 'emerald' },
-        { label: 'متوسط نسبة التحصيل النقدي', text: report.avgRate === null ? '—' : fmtNum(Math.round(report.avgRate * 100)) + '%', tone: 'amber' },
+        { label: 'متوسط نسبة التحصيل النقدي', text: report.avgRate === null ? '—' : fmtNum(Math.round(report.avgRate * 100)) + '٪', tone: 'amber' },
         { label: cashForecastExpenseBasisLabel(report), text: money(report.avgExpenseCents) },
         { label: 'إجمالي مصروفات النافذة', text: money(report.baselineExpenseTotalCents) },
         { label: 'الرصيد المتوقع بعد ' + fmtNum(report.horizon) + ' أشهر', text: money(report.endBalanceCents), tone: report.endBalanceCents < 0 ? 'rose' : 'emerald' },
@@ -281,7 +281,7 @@ function renderCashboxForecastHtml(report) {
         esc(row.label),
         money(row.dueCents),
         money(row.paidCents),
-        row.rate === null ? '—' : fmtNum(Math.round(row.rate * 100)) + '%',
+        row.rate === null ? '—' : fmtNum(Math.round(row.rate * 100)) + '٪',
         money(row.expenseCents)
     ]);
     const hasChartData = report.projections.length > 0;
@@ -290,7 +290,7 @@ function renderCashboxForecastHtml(report) {
         renderReportHeader('توقعات الخزنة · ' + (state.buildingName || 'العمارة'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('cashForecast') : ''),
             'أفق ' + fmtNum(report.horizon) + ' أشهر • نافذة الحساب ' + esc(reportWindowLabel(report.accountingWindow)) + ' (' + fmtNum(report.baseline.length) + ' شهر)',
-            'متوسط التحصيل ' + (report.avgRate === null ? '—' : fmtNum(Math.round(report.avgRate * 100)) + '%') + ' على ' + fmtNum(report.baselineMonths) +
+            'متوسط التحصيل ' + (report.avgRate === null ? '—' : fmtNum(Math.round(report.avgRate * 100)) + '٪') + ' على ' + fmtNum(report.baselineMonths) +
                 ' شهر فيها مستحقات • ' + cashForecastExpenseBasisLabel(report) + ' ' + fmtMoney(report.avgExpenseCents / 100) + ' في الشهر من إجمالي ' + fmtMoney(report.baselineExpenseTotalCents / 100)
         ]),
         report.lumpyExpense
@@ -334,7 +334,7 @@ function renderCashboxForecastEmptyHtml(report) {
                 esc(row.label),
                 fmtMoney(row.dueCents / 100),
                 fmtMoney(row.paidCents / 100),
-                row.rate === null ? '—' : fmtNum(Math.round(row.rate * 100)) + '%',
+                row.rate === null ? '—' : fmtNum(Math.round(row.rate * 100)) + '٪',
                 fmtMoney(row.expenseCents / 100)
             ]), {
                 empty: 'لا توجد أشهر مغلقة بعد.',

@@ -128,7 +128,7 @@ test('monthly report compares expected, collected, and uncollected amounts', () 
     assert.match(html, /المستحق/);
     assert.match(html, /200 ج\.م/);
     assert.match(html, /60 ج\.م/);
-    assert.match(html, /70%/);
+    assert.match(html, /70٪/);
     assert.match(html, /لسه ما اتحصّلش/);
 });
 

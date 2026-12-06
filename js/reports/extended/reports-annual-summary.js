@@ -212,7 +212,7 @@ function annualSummaryStatItems(report) {
         { label: 'رصيد سابق محتسب', text: money(report.totals.priorCents) },
         { label: 'مصروفات السنة', text: money(report.totals.expenseCents) },
         { label: 'المسدّد − مصروفات (مش صافي الخزنة)', text: money(report.totals.netCents), tone: report.totals.netCents < 0 ? 'rose' : 'emerald' },
-        { label: 'متوسط نسبة التحصيل (المسدد ÷ المستحق)', text: report.avgPct === null ? '—' : fmtNum(report.avgPct) + '%', tone: 'amber' },
+        { label: 'متوسط نسبة التحصيل (المسدد ÷ المستحق)', text: report.avgPct === null ? '—' : fmtNum(report.avgPct) + '٪', tone: 'amber' },
         { label: 'المتبقي من المستحق', text: money(report.totals.outstandingCents) }
     ];
 }
@@ -228,21 +228,21 @@ function renderAnnualSummaryHtml(report) {
             money(row.subscriptionCents),
             money(row.priorCents),
             money(row.paidCents),
-            row.pct === null ? '—' : '<span class="sheet-amber">' + fmtNum(row.pct) + '%</span>',
+            row.pct === null ? '—' : '<span class="sheet-amber">' + fmtNum(row.pct) + '٪</span>',
             money(row.expenseCents),
             '<span class="' + (row.netCents < 0 ? 'sheet-negative' : 'sheet-positive') + '">' + money(row.netCents) + '</span>',
             money(row.outstandingCents)
         ]);
     const foot = ['إجمالي ' + esc(displayMonth(report.year)), money(report.totals.dueCents),
         money(report.totals.subscriptionCents), money(report.totals.priorCents), money(report.totals.paidCents),
-        report.avgPct === null ? '—' : fmtNum(report.avgPct) + '%',
+        report.avgPct === null ? '—' : fmtNum(report.avgPct) + '٪',
         money(report.totals.expenseCents), money(report.totals.netCents), money(report.totals.outstandingCents)];
     const hasChartData = report.rows.some(row => !row.future && row.paidCents > 0);
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('الملخص السنوي ' + esc(displayMonth(report.year)) + ' · ' + (state.buildingName || 'العمارة'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('annualSummary') : ''),
-            fmtNum(report.monthCount) + ' شهر محسوب' + (report.idleCount ? ' • ' + fmtNum(report.idleCount) + ' شهر بلا حركة (بشرطات)' : '') + ' • متوسط التحصيل ' + (report.avgPct === null ? '—' : fmtNum(report.avgPct) + '%')
+            fmtNum(report.monthCount) + ' شهر محسوب' + (report.idleCount ? ' • ' + fmtNum(report.idleCount) + ' شهر بلا حركة (بشرطات)' : '') + ' • متوسط التحصيل ' + (report.avgPct === null ? '—' : fmtNum(report.avgPct) + '٪')
         ]),
         stats,
         renderSheetBlock('السنة شهرًا بشهر', ['الشهر', 'المستحق', 'الاشتراكات المسدّدة', 'رصيد سابق محتسب', 'إجمالي المسدّد', 'نسبة التحصيل', 'المصروفات', 'المسدّد − مصروفات', 'المتبقي'], rows, {

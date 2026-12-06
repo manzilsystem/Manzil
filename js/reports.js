@@ -807,7 +807,7 @@ function runReportQualityCheck() {
             : 'فحص الدقة: راجعنا ' + fmtNum(records.length) + ' حركة و' + fmtNum(residents.length) + ' مالك، وكلها سليمة.';
     }
     if (meter) {
-        meter.textContent = nothingReviewed ? '—' : fmtNum(score) + '%';
+        meter.textContent = nothingReviewed ? '—' : fmtNum(score) + '٪';
         meter.classList.toggle('is-warn', issues.length > 0);
     }
     return issues.length === 0;
@@ -1658,7 +1658,7 @@ async function generateLandlordReport() {
                     {
                         label: 'حصة الأعلى',
                         text: model.totalIncCents > 0
-                            ? fmtNum(Math.round((topPaymentMethod.cents / model.totalIncCents) * 100)) + '%'
+                            ? fmtNum(Math.round((topPaymentMethod.cents / model.totalIncCents) * 100)) + '٪'
                             : '—'
                     }
                 ] : []
@@ -2213,7 +2213,7 @@ function buildPeriodMonthKeys(fromMonth, toMonth) {
 function formatPeriodRate(rate) {
     if (rate === null || rate === undefined || rate === '') return '—';
     // Shown rate never passes 100%; the excess is shown separately as an advance amount.
-    return fmtNum(Math.min(100, Number(rate))) + '%';
+    return fmtNum(Math.min(100, Number(rate))) + '٪';
 }
 
 /**
@@ -2573,7 +2573,7 @@ function renderPeriodReportHtml(report) {
     }, null);
     const methodRows = report.methods.map(item => [
         esc(item.label), fmtNum(item.count),
-        item.share === null ? '—' : fmtNum(item.share) + '%', tone(item.cents, true)
+        item.share === null ? '—' : fmtNum(item.share) + '٪', tone(item.cents, true)
     ]);
     const purposeRows = (report.purposes || []).map(item => [
         esc(item.label), fmtNum(item.count), tone(item.cents, true)
@@ -2655,7 +2655,7 @@ function renderPeriodReportHtml(report) {
             })}
             ${renderSheetBlock('التحصيل حسب الطريقة', ['الطريقة', 'الحركات', 'النسبة', 'المبلغ'], methodRows, {
                 empty: 'لا تحصيلات في هذه الفترة.', numeric: [1, 2, 3],
-                foot: ['الإجمالي', fmtNum(totals.movementCount), totals.totalIncomeCents > 0 ? fmtNum(100) + '%' : '—', tone(totals.totalIncomeCents, true)]
+                foot: ['الإجمالي', fmtNum(totals.movementCount), totals.totalIncomeCents > 0 ? fmtNum(100) + '٪' : '—', tone(totals.totalIncomeCents, true)]
             })}
             ${renderChartFold('periodReportChart', 'التصور البياني - الحركة عبر الأشهر', {
                 hasData: periodChartHasData,
@@ -3144,7 +3144,7 @@ function renderExpensesReportHtml(report) {
     const money = cents => '<span class="sheet-negative">' + fmtMoney(cents / 100) + '</span>';
     const shareRows = items => items.map(item => [
         esc(item.label), fmtNum(item.count),
-        item.share === null ? '—' : fmtNum(item.share) + '%', money(item.cents)
+        item.share === null ? '—' : fmtNum(item.share) + '٪', money(item.cents)
     ]);
     const detailRows = report.list.map(expense => [
         esc(expense.title), esc(displayMonth(expense.month)),
@@ -3153,7 +3153,7 @@ function renderExpensesReportHtml(report) {
     ]);
     const monthRows = report.months.map(row => [
         esc(displayMonth(row.month)), fmtNum(row.count), money(row.expenseCents),
-        totals.expenseCents > 0 ? fmtNum(Math.round((row.expenseCents / totals.expenseCents) * 100)) + '%' : '—'
+        totals.expenseCents > 0 ? fmtNum(Math.round((row.expenseCents / totals.expenseCents) * 100)) + '٪' : '—'
     ]);
     const expensesChartHasData = reportPreviewChartHasData(report.categories.map(item => item.cents));
     const topExpenseCategory = report.categories[0] || null;
@@ -3180,15 +3180,15 @@ function renderExpensesReportHtml(report) {
             ], true)}
             ${renderSheetBlock('المصروف حسب التصنيف', ['التصنيف', 'الحركات', 'النسبة', 'المبلغ'], shareRows(report.categories), {
                 empty: 'لا توجد مصروفات مطابقة.', numeric: [1, 2, 3],
-                foot: ['الإجمالي', fmtNum(totals.count), totals.expenseCents > 0 ? fmtNum(100) + '%' : '—', money(totals.expenseCents)]
+                foot: ['الإجمالي', fmtNum(totals.count), totals.expenseCents > 0 ? fmtNum(100) + '٪' : '—', money(totals.expenseCents)]
             })}
             ${renderSheetBlock('المصروف حسب الصندوق', ['الصندوق', 'الحركات', 'النسبة', 'المبلغ'], shareRows(report.funds), {
                 empty: 'لا توجد مصروفات مطابقة.', numeric: [1, 2, 3],
-                foot: ['الإجمالي', fmtNum(totals.count), totals.expenseCents > 0 ? fmtNum(100) + '%' : '—', money(totals.expenseCents)]
+                foot: ['الإجمالي', fmtNum(totals.count), totals.expenseCents > 0 ? fmtNum(100) + '٪' : '—', money(totals.expenseCents)]
             })}
             ${renderSheetBlock('المصروف شهرًا بشهر', ['الشهر', 'الحركات', 'المصروف', 'نسبته من الفترة'], monthRows, {
                 empty: 'لا توجد مصروفات مطابقة.', numeric: [1, 2, 3], tableClass: 'statement-table',
-                foot: ['الإجمالي', fmtNum(totals.count), money(totals.expenseCents), totals.expenseCents > 0 ? fmtNum(100) + '%' : '—']
+                foot: ['الإجمالي', fmtNum(totals.count), money(totals.expenseCents), totals.expenseCents > 0 ? fmtNum(100) + '٪' : '—']
             })}
             ${renderSheetBlock('تفاصيل المصروفات', ['المصروف', 'الشهر', 'التصنيف', 'الصندوق', 'المبلغ'], detailRows, {
                 empty: 'لا توجد مصروفات مطابقة.', numeric: [4],
@@ -3530,11 +3530,11 @@ function renderAdjustmentsReportHtml(report) {
     const money = cents => '<span class="sheet-amber">' + fmtMoney(cents / 100) + '</span>';
     const kindRows = report.kinds.map(item => [
         esc(item.label), fmtNum(item.count),
-        item.share === null ? '—' : fmtNum(item.share) + '%', money(item.cents)
+        item.share === null ? '—' : fmtNum(item.share) + '٪', money(item.cents)
     ]);
     const monthRows = report.months.map(row => [
         esc(displayMonth(row.month)), fmtNum(row.count), money(row.amountCents),
-        totals.amountCents > 0 ? fmtNum(Math.round((row.amountCents / totals.amountCents) * 100)) + '%' : '—'
+        totals.amountCents > 0 ? fmtNum(Math.round((row.amountCents / totals.amountCents) * 100)) + '٪' : '—'
     ]);
     const adjustmentsChartHasData = reportPreviewChartHasData(report.months.map(row => row.amountCents));
     const adjustmentsPeakMonth = report.months.reduce((best, row) => {
@@ -3567,11 +3567,11 @@ function renderAdjustmentsReportHtml(report) {
             ], true)}
             ${renderSheetBlock('التوزيع حسب النوع', ['النوع', 'التسجيلات', 'النسبة', 'المبلغ'], kindRows, {
                 empty: 'لا توجد إعفاءات أو تخفيضات مطابقة.', numeric: [1, 2, 3],
-                foot: ['الإجمالي', fmtNum(totals.count), totals.amountCents > 0 ? fmtNum(100) + '%' : '—', money(totals.amountCents)]
+                foot: ['الإجمالي', fmtNum(totals.count), totals.amountCents > 0 ? fmtNum(100) + '٪' : '—', money(totals.amountCents)]
             })}
             ${renderSheetBlock('الإعفاءات شهرًا بشهر', ['الشهر', 'التسجيلات', 'المبلغ', 'نسبته من الفترة'], monthRows, {
                 empty: 'لا توجد إعفاءات أو تخفيضات مطابقة.', numeric: [1, 2, 3], tableClass: 'statement-table',
-                foot: ['الإجمالي', fmtNum(totals.count), money(totals.amountCents), totals.amountCents > 0 ? fmtNum(100) + '%' : '—']
+                foot: ['الإجمالي', fmtNum(totals.count), money(totals.amountCents), totals.amountCents > 0 ? fmtNum(100) + '٪' : '—']
             })}
             ${renderSheetBlock('تفاصيل الإعفاءات والتخفيضات', ['الشقة والمالك', 'النوع', 'الشهر', 'السبب', 'المبلغ'], detailRows, {
                 empty: 'لا توجد إعفاءات مطابقة.', numeric: [4],
@@ -4873,7 +4873,7 @@ function renderPeriodReportPdfHtmlBody(report) {
             { label: 'الصافي', cents: totals.netCents, tone: totals.netCents >= 0 ? 'emerald' : 'rose' }
         ];
     const methodRows = report.methods.length
-        ? report.methods.map(item => '<tr>' + statementPdfCell(esc(item.label)) + statementPdfCell(fmtNum(item.count)) + statementPdfCell(fmtMoney(item.cents / 100), 'color:#047857;font-weight:700') + statementPdfCell(item.share === null ? '—' : fmtNum(item.share) + '%') + '</tr>').join('')
+        ? report.methods.map(item => '<tr>' + statementPdfCell(esc(item.label)) + statementPdfCell(fmtNum(item.count)) + statementPdfCell(fmtMoney(item.cents / 100), 'color:#047857;font-weight:700') + statementPdfCell(item.share === null ? '—' : fmtNum(item.share) + '٪') + '</tr>').join('')
         : reportPdfEmptyRow(4, 'لا تحصيلات في هذه الفترة.');
     const purposeRows = (report.purposes || []).length
         ? report.purposes.map(item => '<tr>' + statementPdfCell(esc(item.label)) + statementPdfCell(fmtNum(item.count)) + statementPdfCell(fmtMoney(item.cents / 100), 'color:#047857;font-weight:700') + '</tr>').join('')
@@ -4906,7 +4906,7 @@ function renderExpensesReportPdfHtml(report) { return withRawDigits(() => render
 function renderExpensesReportPdfHtmlBody(report) {
     const totals = report.totals;
     const money = value => fmtMoney(value / 100);
-    const shareOf = (cents, total) => total > 0 ? fmtNum(Math.round((cents / total) * 100)) + '%' : '—';
+    const shareOf = (cents, total) => total > 0 ? fmtNum(Math.round((cents / total) * 100)) + '٪' : '—';
     const monthRows = report.months.map(row => [
         '<tr>',
         statementPdfCell(esc(displayMonth(row.month))),
@@ -4916,10 +4916,10 @@ function renderExpensesReportPdfHtmlBody(report) {
         '</tr>'
     ].join('')).join('');
     const categoryRows = report.categories.length
-        ? report.categories.map(item => '<tr>' + statementPdfCell(esc(item.label)) + statementPdfCell(fmtNum(item.count)) + statementPdfCell(money(item.cents), 'color:#be123c;font-weight:700') + statementPdfCell(item.share === null ? '—' : fmtNum(item.share) + '%') + '</tr>').join('')
+        ? report.categories.map(item => '<tr>' + statementPdfCell(esc(item.label)) + statementPdfCell(fmtNum(item.count)) + statementPdfCell(money(item.cents), 'color:#be123c;font-weight:700') + statementPdfCell(item.share === null ? '—' : fmtNum(item.share) + '٪') + '</tr>').join('')
         : reportPdfEmptyRow(4, 'لا يوجد');
     const fundRows = report.funds.length
-        ? report.funds.map(item => '<tr>' + statementPdfCell(esc(item.label)) + statementPdfCell(fmtNum(item.count)) + statementPdfCell(money(item.cents), 'color:#be123c;font-weight:700') + statementPdfCell(item.share === null ? '—' : fmtNum(item.share) + '%') + '</tr>').join('')
+        ? report.funds.map(item => '<tr>' + statementPdfCell(esc(item.label)) + statementPdfCell(fmtNum(item.count)) + statementPdfCell(money(item.cents), 'color:#be123c;font-weight:700') + statementPdfCell(item.share === null ? '—' : fmtNum(item.share) + '٪') + '</tr>').join('')
         : reportPdfEmptyRow(4, 'لا يوجد');
     const detailRows = report.list.length
         ? report.list.map(expense => '<tr>' + statementPdfCell(esc(displayMonth(expense.month))) + statementPdfCell(esc(expense.title)) + statementPdfCell(esc(getExpenseCategoryValue(expense))) + statementPdfCell(esc(reportCashAccountLabel(expense.cashAccountCode))) + statementPdfCell(money(toCents(expense.amount)), 'color:#be123c;font-weight:700') + statementPdfCell(esc(expense.notes || '—')) + '</tr>').join('')
@@ -4958,7 +4958,7 @@ function renderAdjustmentsReportPdfHtml(report) { return withRawDigits(() => ren
 function renderAdjustmentsReportPdfHtmlBody(report) {
     const totals = report.totals;
     const money = value => fmtMoney(value / 100);
-    const shareOf = (cents, total) => total > 0 ? fmtNum(Math.round((cents / total) * 100)) + '%' : '—';
+    const shareOf = (cents, total) => total > 0 ? fmtNum(Math.round((cents / total) * 100)) + '٪' : '—';
     const monthRows = report.months.map(row => [
         '<tr>',
         statementPdfCell(esc(displayMonth(row.month))),
@@ -4968,7 +4968,7 @@ function renderAdjustmentsReportPdfHtmlBody(report) {
         '</tr>'
     ].join('')).join('');
     const kindRows = report.kinds.length
-        ? report.kinds.map(item => '<tr>' + statementPdfCell(esc(item.label)) + statementPdfCell(fmtNum(item.count)) + statementPdfCell(money(item.cents), 'color:#b45309;font-weight:700') + statementPdfCell(item.share === null ? '—' : fmtNum(item.share) + '%') + '</tr>').join('')
+        ? report.kinds.map(item => '<tr>' + statementPdfCell(esc(item.label)) + statementPdfCell(fmtNum(item.count)) + statementPdfCell(money(item.cents), 'color:#b45309;font-weight:700') + statementPdfCell(item.share === null ? '—' : fmtNum(item.share) + '٪') + '</tr>').join('')
         : reportPdfEmptyRow(4, 'لا يوجد');
     const detailRows = report.list.length
         ? report.list.map(item => '<tr>' + statementPdfCell(esc(item.apartmentNumber)) + statementPdfCell(esc(item.residentName)) + statementPdfCell(esc(item.kindLabel)) + statementPdfCell(esc(displayMonth(item.month))) + statementPdfCell(money(item.amountCents), 'color:#b45309;font-weight:700') + statementPdfCell(esc(item.reason || '—')) + '</tr>').join('')
