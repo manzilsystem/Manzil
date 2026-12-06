@@ -1385,7 +1385,23 @@ function isAssistantMonthUnpaidQuestion(normalized) {
     return ASSISTANT_MONTH_UNPAID_WORD.test(normalized) && !ASSISTANT_CUMULATIVE_ARREARS_WORD.test(normalized);
 }
 
+// نص الكلام مش دايماً بالمصطلح: «عليهم كام» و«فلوس الشقة» و«المتأخر» كلهم نفس السؤال.
+// بنحوّلهم للمصطلح اللي المحرك بيفهمه قبل ما نبدأ نطابق، عشان أي صياغة توصل لأقرب نية.
+const ASSISTANT_PHRASING_REWRITES = [
+    [/(?:فلوس|قروش|مبلغ)\s*(?:ال)?(?:شقه|شقة|شقق|عماره|عمارة)/g, 'متأخرات'],
+    [/(?:عليهم|عليه|عليها|عليا|علينا)\s+كام/g, 'متأخرات كام'],
+    [/(?:المتأخر|المتاخر|المتأخرين|المتاخرين)(?![\u0600-\u06FF])/g, 'متأخرات'],
+    [/(?:لسه\s+)?(?:مدفعش|مدفعتش|مسددش|مسددتش)(?:\s+(?:حاجه|حاجة))?/g, 'مش دفع'],
+    [/(?:واصل|وصلت|وصل)\s+(?:ل|إلى)\s+كام/g, 'اجمالي'],
+];
+function rewriteAssistantPhrasing(normalized) {
+    let text = String(normalized || '');
+    for (const [pattern, replacement] of ASSISTANT_PHRASING_REWRITES) text = text.replace(pattern, replacement);
+    return text;
+}
+
 function detectAssistantIntent(normalized, hasResident) {
+    normalized = rewriteAssistantPhrasing(normalized);
     const smallTalk = detectAssistantSmallTalk(normalized);
     if (smallTalk) return smallTalk;
     const responseMode = detectAssistantResponseMode(normalized);
