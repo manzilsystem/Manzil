@@ -1387,6 +1387,7 @@ function isAssistantMonthUnpaidQuestion(normalized) {
 
 // نص الكلام مش دايماً بالمصطلح: «عليهم كام» و«فلوس الشقة» و«المتأخر» كلهم نفس السؤال.
 // بنحوّلهم للمصطلح اللي المحرك بيفهمه قبل ما نبدأ نطابق، عشان أي صياغة توصل لأقرب نية.
+/** @type {Array<[RegExp, string]>} */
 const ASSISTANT_PHRASING_REWRITES = [
     [/(?:فلوس|قروش|مبلغ)\s*(?:ال)?(?:شقه|شقة|شقق|عماره|عمارة)/g, 'متأخرات'],
     [/(?:عليهم|عليه|عليها|عليا|علينا)\s+كام/g, 'متأخرات كام'],
@@ -5117,9 +5118,36 @@ function setAssistantBusy(isBusy, message = 'جارٍ التحقق والحفظ�
     updateAssistantComposerState();
 }
 
-function renderAssistantMessage(role, html) {
+function assistantDayKey(ts) {
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function assistantDayLabel(ts) {
+    const now = Date.now();
+    const key = assistantDayKey(ts);
+    if (key === assistantDayKey(now)) return 'اليوم';
+    if (key === assistantDayKey(now - 86400000)) return 'أمس';
+    return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(ts));
+}
+
+function renderAssistantDay(ts) {
+    const log = document.getElementById('assistantLog');
+    if (!log) return;
+    const dayKey = assistantDayKey(ts);
+    const hasMessages = log.querySelector('.assistant-msg') !== null;
+    if (hasMessages && log.dataset.lastDay === dayKey) return;
+    const day = document.createElement('div');
+    day.className = 'assistant-day';
+    day.innerHTML = `<span>${assistantDayLabel(ts)}</span>`;
+    log.appendChild(day);
+    log.dataset.lastDay = dayKey;
+}
+
+function renderAssistantMessage(role, html, ts = Date.now()) {
     const log = document.getElementById('assistantLog');
     if (!log) return null;
+    renderAssistantDay(ts);
     const message = document.createElement('div');
     message.className = `assistant-msg is-${role}`;
     message.innerHTML = `<div class="assistant-bubble">${html}<span class="assistant-message-meta">${assistantMessageTime()} <span class="assistant-tick" aria-hidden="true">✓✓</span></span></div>`;
@@ -5129,12 +5157,12 @@ function renderAssistantMessage(role, html) {
 }
 
 function renderAssistantRecord(item) {
-    return renderAssistantMessage(item.role, item.html);
+    return renderAssistantMessage(item.role, item.html, item.ts || Date.now());
 }
 
 function appendAssistantMessage(role, html, plainText = null, metadata = {}) {
     const storedHtml = assistantStorableHtml(html, role);
-    assistantChat.push({ role, html: storedHtml });
+    assistantChat.push({ role, html: storedHtml, ts: Date.now() });
     if (role === 'user') forgetAssistantChatCleared();
     persistAssistantChat();
     if (plainText !== null || role === 'bot') {
