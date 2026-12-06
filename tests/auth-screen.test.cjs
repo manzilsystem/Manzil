@@ -72,7 +72,7 @@ test('sign-in copy no longer carries superseded fallback rules', () => {
 test('Manzil branding uses the supplied logo on sign-in and app header with responsive styling', () => {
     assert.ok(html.includes('class="auth-logo-frame manzil-full-logo" role="img" aria-label="شعار منزل | Manzil"'));
     assert.ok(html.includes('icons/manzil-brand.webp'));
-    assert.ok(html.includes('class="header-brand-mark" aria-hidden="true"><img src="icons/manzil-logo.png?v='));
+    assert.ok(html.includes('class="header-brand-mark" aria-hidden="true"><img src="icons/manzil-logo.webp?v='));
     assert.doesNotMatch(html, /<svg class="w-6 h-6" viewBox="0 0 24 24"/);
     assert.ok(css.includes('background:transparent !important'));
     assert.ok(css.includes('grid-template-columns:minmax(16rem,.72fr) minmax(0,1.28fr)'));
@@ -165,11 +165,19 @@ test('brand icons are transparent images and the manifest has real maskable icon
         const b = fs.readFileSync(path.join(root, file));
         return { w: b.readUInt32BE(16), h: b.readUInt32BE(20), colorType: b[25] };
     };
-    for (const file of ['icons/manzil-logo.png', 'icons/icon-192.png', 'icons/icon-512.png']) {
+    for (const file of ['icons/icon-192.png', 'icons/icon-512.png']) {
         const info = pngInfo(file);
         assert.equal(info.colorType, 6, `${file} must be RGBA`);
         assert.equal(info.w, info.h);
     }
+    // The in-app logo ships as WebP: square, real alpha, and the PNG is retired.
+    const logo = fs.readFileSync(path.join(root, 'icons/manzil-logo.webp'));
+    assert.equal(logo.subarray(0, 4).toString('ascii'), 'RIFF', 'icons/manzil-logo.webp is a RIFF file');
+    assert.equal(logo.subarray(8, 12).toString('ascii'), 'WEBP', 'icons/manzil-logo.webp is a WebP');
+    assert.equal(logo.subarray(12, 16).toString('ascii'), 'VP8X', 'icons/manzil-logo.webp uses the extended header');
+    assert.equal(logo.readUInt8(20) & 0x10, 0x10, 'icons/manzil-logo.webp carries a real alpha channel');
+    assert.equal(1 + logo.readUIntLE(24, 3), 1 + logo.readUIntLE(27, 3), 'icons/manzil-logo.webp stays square');
+    assert.equal(fs.existsSync(path.join(root, 'icons/manzil-logo.png')), false, 'the retired logo PNG is gone');
     // The full brand logo ships as WebP (#855): it must stay square and keep real transparency.
     const brand = fs.readFileSync(path.join(root, 'icons/manzil-brand.webp'));
     assert.equal(brand.subarray(0, 4).toString('ascii'), 'RIFF', 'icons/manzil-brand.webp is a RIFF file');

@@ -201,7 +201,7 @@ test('service worker refreshes cached assets from network and checks for updates
 test('settings header uses the original Manzil app identity and unified visual system', () => {
     assert.match(html, /class="settings-topbar"/);
     assert.match(html, /class="settings-brand-lockup"/);
-    assert.match(html, /src="icons\/manzil-logo\.png\?v=/);
+    assert.match(html, /src="icons\/manzil-logo\.webp\?v=/);
     assert.match(html, /منزل/);
     assert.match(html, /MANZIL/);
     assert.ok(css.includes('#settingsModal .settings-topbar'));
@@ -216,7 +216,7 @@ test('appearance settings preview the original Manzil wordmark and app icon', ()
     const appearance = html.slice(html.indexOf('id="settings-panel-appearance"'), html.indexOf('id="settings-panel-backup"'));
     assert.match(appearance, /settings-brand-preview/);
     assert.match(appearance, /src="icons\/manzil-brand\.webp\?v=/);
-    assert.match(appearance, /src="icons\/manzil-logo\.png\?v=/);
+    assert.match(appearance, /src="icons\/manzil-logo\.webp\?v=/);
     assert.match(appearance, /الشعار الرئيسي/);
     assert.match(appearance, /أيقونة التطبيق/);
     assert.ok(css.includes('#settingsModal .settings-brand-preview-grid'));
