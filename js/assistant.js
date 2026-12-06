@@ -5122,7 +5122,7 @@ function renderAssistantMessage(role, html) {
     if (!log) return null;
     const message = document.createElement('div');
     message.className = `assistant-msg is-${role}`;
-    message.innerHTML = `<div class="assistant-bubble">${html}<span class="assistant-message-meta">${assistantMessageTime()} <span aria-hidden="true">✓</span></span></div>`;
+    message.innerHTML = `<div class="assistant-bubble">${html}<span class="assistant-message-meta">${assistantMessageTime()} <span class="assistant-tick" aria-hidden="true">✓✓</span></span></div>`;
     log.appendChild(message);
     log.scrollTop = log.scrollHeight;
     return message;

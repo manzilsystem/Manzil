@@ -298,6 +298,8 @@
     --radius-lg: 1rem;
     --radius-pill: 999px;
     --radius-circle: 50%;
+    /* WhatsApp bubble corner (7.5px): one token so the look is adjustable in one place. */
+    --radius-bubble: 7.5px;
     /* الرئيسية: نصف قطر واحد للكارت (20px) وواحد للبلاط الداخلي (14px). */
     --radius-card: 1.25rem;
     --radius-tile: .875rem;
@@ -7214,3 +7216,114 @@ header .container > div:last-child button { min-width: 44px; min-height: 44px; }
     .dashboard-kpis > .abdo-home .abdo-home-cta span { display: none; }
     .dashboard-kpis > .abdo-home .abdo-home-cta { padding: var(--space-45); }
 }
+
+/* ===== Abdo chat: WhatsApp look ===== */
+/* WhatsApp palette, scoped to the chat so nothing else picks it up. */
+#assistantModal {
+    /* The success token is the app's green, so the send button is green like
+       WhatsApp without introducing a second brand green. */
+    --wa-green: var(--state-success);
+    --wa-green-ink: #ffffff;
+    --wa-user: #dcf8c6;
+    --wa-panel: #efeae2;
+    --wa-composer: #f0f2f5;
+}
+/* Background: WhatsApp's light doodle pattern, a small inline SVG, not an image. */
+#assistantModal .assistant-log {
+    background-color: #efeae2;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cg fill='none' stroke='%23cbbfa9' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' opacity='0.5'%3E%3Cpath d='M28 40h16v12a8 8 0 0 1-8 8h-1a7 7 0 0 1-7-7z'/%3E%3Cpath d='M44 44h4a4 4 0 0 1 0 8h-4'/%3E%3Cpath d='M96 26c6-8 18-8 24 0'/%3E%3Cpath d='M108 26v10'/%3E%3Cpath d='M170 34l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2z'/%3E%3Cpath d='M214 96c0-8 12-8 12 0 0 7-12 14-12 14s-12-7-12-14c0-8 12-8 12 0z'/%3E%3Cpath d='M40 110c8-6 18 2 12 10-4 6-14 10-14 10s-10-4-14-10c-6-8 4-16 12-10z'/%3E%3Cpath d='M96 96h18v14H96z'/%3E%3Cpath d='M99 96v-6h12v6'/%3E%3Cpath d='M150 110c0 8 10 14 10 14s10-6 10-14'/%3E%3Cpath d='M160 100v10'/%3E%3Cpath d='M30 170c10-10 26-4 26 8'/%3E%3Cpath d='M104 176l8 8 16-16'/%3E%3Cpath d='M170 168h20v16h-20z'/%3E%3Cpath d='M176 168v-6h8v6'/%3E%3Cpath d='M226 166c6 0 6 8 0 8s-6 8 0 8'/%3E%3Cpath d='M44 226c8 0 14 6 14 14H30c0-8 6-14 14-14z'/%3E%3Cpath d='M104 226h18v14h-18z'/%3E%3Cpath d='M160 222l4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1z'/%3E%3Cpath d='M212 222c8-6 18 2 12 10-4 6-12 9-12 9s-8-3-12-9c-6-8 4-16 12-10z'/%3E%3C/g%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-size: 260px 260px;
+    padding: var(--space-70) var(--space-70) var(--space-80);
+    gap: var(--space-30);
+}
+/* Bubbles with a tail: the user green on the right, Abdo white on the left. */
+#assistantModal .assistant-bubble {
+    position: relative;
+    max-width: min(86%, 34rem);
+    padding: var(--space-45) var(--space-65) var(--space-25);
+    border: 0;
+    border-radius: var(--radius-bubble);
+    box-shadow: 0 1px .5px rgba(11, 20, 26, .13);
+    font-size: var(--font-76);
+    line-height: var(--leading-160);
+}
+#assistantModal .assistant-msg.is-bot .assistant-bubble {
+    background: #ffffff;
+    color: #111b21;
+}
+#assistantModal .assistant-msg.is-user .assistant-bubble {
+    background: var(--wa-user);
+    color: #111b21;
+    font-weight: var(--weight-500);
+    box-shadow: 0 1px .5px rgba(11, 20, 26, .13);
+}
+#assistantModal .assistant-msg.is-bot .assistant-bubble::before,
+#assistantModal .assistant-msg.is-user .assistant-bubble::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: 8px;
+    height: 13px;
+}
+#assistantModal .assistant-msg.is-bot .assistant-bubble::before {
+    inset-inline-start: -8px;
+    background: #ffffff;
+    clip-path: polygon(100% 0, 100% 100%, 0 0);
+}
+#assistantModal .assistant-msg.is-user .assistant-bubble::after {
+    inset-inline-end: -8px;
+    background: var(--wa-user);
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+/* Time and delivery ticks inside the bubble, 11px grey like WhatsApp. */
+#assistantModal .assistant-message-meta {
+    margin-top: var(--space-15);
+    color: #667781;
+    font-size: 11px;
+    line-height: var(--leading-120);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+}
+#assistantModal .assistant-msg.is-user .assistant-message-meta { color: #667781; }
+/* The data card inside the white bubble stays clean. */
+#assistantModal .assistant-bubble .assistant-row { border-color: rgba(17, 27, 33, .1); }
+#assistantModal .assistant-bubble .assistant-answer-title { color: #075e54; }
+#assistantModal .assistant-bubble .assistant-answer-subtitle { color: #667781; }
+/* Composer like WhatsApp: a rounded field and a green circular send button. */
+#assistantModal .assistant-form {
+    gap: var(--space-40);
+    align-items: center;
+    padding: var(--space-45) var(--space-55) var(--space-60);
+    border-top: 0;
+    background: var(--wa-composer);
+}
+#assistantModal .assistant-composer-frame {
+    padding: var(--space-45) var(--space-70);
+    border: 0;
+    border-radius: var(--radius-150);
+    background: #ffffff;
+    box-shadow: 0 1px .5px rgba(11, 20, 26, .13);
+}
+#assistantModal .assistant-composer-frame:focus-within {
+    border: 0;
+    background: #ffffff;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--wa-green) 45%, transparent);
+}
+#assistantModal .assistant-composer-meta { margin-top: var(--space-20); }
+#assistantModal .assistant-send-button {
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border-radius: var(--radius-circle);
+    background: var(--wa-green);
+    color: var(--wa-green-ink);
+    border-color: var(--wa-green);
+    box-shadow: 0 1px 1px rgba(11, 20, 26, .16);
+}
+#assistantModal .assistant-send-button:disabled { background: var(--wa-green); border-color: var(--wa-green); color: var(--wa-green-ink); opacity: var(--opacity-55); }
+#assistantModal .assistant-tick { color: #667781; font-size: 11px; }
+#assistantModal .assistant-send-button:hover { background: color-mix(in srgb, var(--wa-green) 88%, black); }
