@@ -643,6 +643,19 @@ function figureZero(text) {
     return text === '٠' ? '<span class="fig-zero">٠</span>' : text;
 }
 
+/* One «⋯» row menu for every collection row: the same trigger, the same item layout and the same
+   closing rules. It is a native <details> that opens inside its row, so it pushes the rows below
+   down instead of floating over a card or behind the bottom nav. */
+function renderRowMenu(label, items) {
+    const buttons = items.map(item => `
+                        <button type="button"${item.danger ? ' class="is-danger"' : ''} data-on="click" data-action="${esc(item.action)}" data-args='${esc(JSON.stringify(item.args))}' aria-label="${esc(item.ariaLabel)}"><i class="fa-solid ${esc(item.icon)}" aria-hidden="true"></i><span>${esc(item.text)}</span></button>`).join('');
+    return `<details class="row-menu">
+                    <summary class="row-menu-toggle" aria-label="${esc(label)}"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></summary>
+                    <div class="row-menu-list">${buttons}
+                    </div>
+                </details>`;
+}
+
 function renderIncomeListRow(i, resident, rowIndexLabel = '') {
     const displayNotes = stripIncomeBatchNote(i.notes);
     // A batch position ("٢/٣") is information; a plain row number is not, and it used to sit next
@@ -665,15 +678,12 @@ function renderIncomeListRow(i, resident, rowIndexLabel = '') {
             </div>
             <div class="income-row-actions flex items-center gap-2 shrink-0">
                 <span class="text-sm font-black text-emerald-400 whitespace-nowrap">${fmtNum(i.amount)} <span class="text-xs font-bold">ج.م</span></span>
-                <details class="income-row-menu">
-                    <summary class="income-row-menu-toggle" aria-label="إجراءات التحصيل"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></summary>
-                    <div class="income-row-menu-list">
-                        <button type="button" data-on="click" data-action="openIncomeReceiptModal" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="عرض إيصال ${esc(resident?.name || 'محذوف')}"><i class="fa-solid fa-print" aria-hidden="true"></i><span>عرض الإيصال</span></button>
-                        <button type="button" data-on="click" data-action="sendIncomeReceiptOnWhatsApp" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="إرسال إيصال واتساب ${esc(resident?.name || 'محذوف')}"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i><span>إرسال إيصال واتساب</span></button>
-                        <button type="button" data-on="click" data-action="openIncomeEditModal" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="تعديل تحصيل ${esc(resident?.name || 'محذوف')}"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>تعديل</span></button>
-                        <button type="button" class="is-danger" data-on="click" data-action="deleteIncome" data-args='${esc(JSON.stringify([String(i.id)]))}' aria-label="حذف التحصيل ${esc(resident?.name || 'محذوف')}"><i class="fa-solid fa-trash" aria-hidden="true"></i><span>حذف</span></button>
-                    </div>
-                </details>
+                ${renderRowMenu('إجراءات التحصيل', [
+                    { action: 'openIncomeReceiptModal', args: [String(i.id)], icon: 'fa-print', text: 'عرض الإيصال', ariaLabel: `عرض إيصال ${resident?.name || 'محذوف'}` },
+                    { action: 'sendIncomeReceiptOnWhatsApp', args: [String(i.id)], icon: 'fa-whatsapp', text: 'إرسال إيصال واتساب', ariaLabel: `إرسال إيصال واتساب ${resident?.name || 'محذوف'}` },
+                    { action: 'openIncomeEditModal', args: [String(i.id)], icon: 'fa-pen', text: 'تعديل', ariaLabel: `تعديل تحصيل ${resident?.name || 'محذوف'}` },
+                    { action: 'deleteIncome', args: [String(i.id)], icon: 'fa-trash', text: 'حذف', ariaLabel: `حذف التحصيل ${resident?.name || 'محذوف'}`, danger: true },
+                ])}
             </div>
         </div>`;
 }
@@ -704,8 +714,8 @@ function updateIncomeFiltersToggleBadge() {
  * tap elsewhere, after the list scrolled and after the tab changed. Those closing rules have one
  * owner here.
  */
-const ROW_MENU_SELECTOR = '.income-row-menu';
-const ROW_MENU_LIST_SELECTOR = '.income-row-menu-list';
+const ROW_MENU_SELECTOR = '.row-menu';
+const ROW_MENU_LIST_SELECTOR = '.row-menu-list';
 const ROW_MENU_SCROLL_KEYS = new Set(['PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'Home', 'End', ' ']);
 
 /** Close every open row menu, optionally keeping one. */
@@ -840,7 +850,7 @@ function renderIncomeTable(options) {
             <div class="income-stat income-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value">${figureZero(fmtNum(total))} ج.م</p></div>`;
     }
     if (!items.length) {
-        c.innerHTML = '<div class="app-card p-8 rounded-3xl border text-center space-y-3"><div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mx-auto"><i class="fa-solid fa-hand-holding-dollar"></i></div><div><p class="text-sm font-bold">لا توجد تحصيلات مطابقة</p><p class="text-xs text-slate-500 mt-1">سجّل أول تحصيل أو غيّر الفلاتر الحالية.</p></div><button data-on="click" data-action="openNewIncomeModal" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold transition"><i class="fa-solid fa-plus"></i> تسجيل تحصيل</button></div>';
+        c.innerHTML = '<div class="app-card p-8 rounded-3xl border text-center space-y-3"><div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mx-auto"><i class="fa-solid fa-hand-holding-dollar"></i></div><div><p class="text-sm font-bold">لا توجد تحصيلات مطابقة</p><p class="text-xs text-slate-500 mt-1">سجّل أول تحصيل أو غيّر الفلاتر الحالية.</p></div><button data-on="click" data-action="openNewIncomeModal" class="list-empty-btn inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold transition"><i class="fa-solid fa-plus"></i> تسجيل تحصيل</button></div>';
         return;
     }
 
@@ -927,7 +937,7 @@ function renderExpenseTable(options) {
             <div class="income-stat income-stat-total expense-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value">${figureZero(fmtNum(total))} ج.م</p></div>`;
     }
     if (!items.length) {
-        c.innerHTML = '<div class="app-card p-8 rounded-3xl border text-center space-y-3"><div class="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center mx-auto"><i class="fa-solid fa-receipt"></i></div><div><p class="text-sm font-bold">لا توجد مصروفات مطابقة</p><p class="text-xs text-slate-500 mt-1">سجّل أول مصروف أو غيّر الفلاتر الحالية.</p></div><button data-on="click" data-action="openModal" data-args=\'["expenseModal"]\' class="inline-flex items-center gap-2 bg-rose-600 hover:bg-rose-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold transition"><i class="fa-solid fa-plus"></i> تسجيل مصروف</button></div>';
+        c.innerHTML = '<div class="app-card p-8 rounded-3xl border text-center space-y-3"><div class="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center mx-auto"><i class="fa-solid fa-receipt"></i></div><div><p class="text-sm font-bold">لا توجد مصروفات مطابقة</p><p class="text-xs text-slate-500 mt-1">سجّل أول مصروف أو غيّر الفلاتر الحالية.</p></div><button data-on="click" data-action="openModal" data-args=\'["expenseModal"]\' class="list-empty-btn inline-flex items-center gap-2 bg-rose-600 hover:bg-rose-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold transition"><i class="fa-solid fa-plus"></i> تسجيل مصروف</button></div>';
         return;
     }
     const visibleItems = items.slice(0, expenseListVisibleItems);
@@ -936,15 +946,14 @@ function renderExpenseTable(options) {
         ? `<button type="button" data-on="click" data-action="renderExpenseTable" data-args='[{"more":true}]' class="income-more-btn no-print">عرض المزيد (${fmtNum(remainingItems)})</button>`
         : '';
     c.innerHTML = visibleItems.map(e => `
-        <div class="app-card p-3 rounded-2xl border flex justify-between items-center gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-                <div class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-receipt"></i></div>
-                <div class="min-w-0"><p class="text-xs font-bold break-words">${esc(e.title)}</p><p class="text-xs text-slate-500">${esc(e.category||'')} • ${esc(displayMonth(e.month||''))}</p><p class="text-xs text-indigo-300">${esc(renderCashAccountLabel(e.cashAccountCode))}</p>${expenseDueMonthNote(e)}</div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
+        <div class="expense-row app-card p-3 rounded-2xl border flex justify-between items-center gap-2">
+            <div class="min-w-0"><p class="text-xs font-bold break-words">${esc(e.title)}</p><p class="text-xs text-slate-500">${esc(e.category||'')} • ${esc(displayMonth(e.month||''))}</p><p class="text-xs text-indigo-300">${esc(renderCashAccountLabel(e.cashAccountCode))}</p>${expenseDueMonthNote(e)}</div>
+            <div class="expense-row-actions flex items-center gap-2 shrink-0">
                 <span class="text-sm font-black text-rose-400">${fmtNum(e.amount)}</span>
-                <button data-on="click" data-action="openExpenseEditModal" data-args='${esc(JSON.stringify([String(e.id)]))}' aria-label="تعديل المصروف ${esc(e.title)}" class="icon-action text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-pen text-xs"></i></button>
-                <button data-on="click" data-action="deleteExpense" data-args='${esc(JSON.stringify([String(e.id)]))}' aria-label="حذف المصروف ${esc(e.title)}" class="icon-action text-rose-400 hover:text-rose-300 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
+                ${renderRowMenu('إجراءات المصروف', [
+                    { action: 'openExpenseEditModal', args: [String(e.id)], icon: 'fa-pen', text: 'تعديل', ariaLabel: `تعديل المصروف ${e.title}` },
+                    { action: 'deleteExpense', args: [String(e.id)], icon: 'fa-trash', text: 'حذف', ariaLabel: `حذف المصروف ${e.title}`, danger: true },
+                ])}
             </div>
         </div>`).join('') + moreButton;
 }

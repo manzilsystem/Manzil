@@ -67,7 +67,7 @@ test('WhatsApp receipt requires a resident phone number', () => {
 });
 
 test('income cards expose a WhatsApp receipt action for each payment', () => {
-    assert.match(render, /data-action="sendIncomeReceiptOnWhatsApp" data-args='\$\{esc\(JSON\.stringify\(\[String\(i\.id\)\]\)\)\}'/);
+    assert.match(render, /action: 'sendIncomeReceiptOnWhatsApp', args: \[String\(i\.id\)\]/);
     assert.match(render, /إرسال إيصال واتساب/);
 });
 
