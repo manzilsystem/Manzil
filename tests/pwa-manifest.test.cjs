@@ -27,10 +27,10 @@ test('the manifest keeps the required install fields and icon sizes', () => {
 
 test('the install splash color matches the default dark theme background', () => {
     const css = read('css/style.css');
-    const darkTheme = css.match(/\[data-theme="dark"\] \{[^}]*\}/);
-    assert.ok(darkTheme, 'expected the dark theme token block');
-    const background = darkTheme[0].match(/--bg-main:\s*(#[0-9a-fA-F]{6})/);
-    assert.ok(background, 'expected --bg-main in the dark theme token block');
+    // The dark theme background comes from the palette layer (--p-dark-bg), which
+    // --bg-main now points at.
+    const background = css.match(/--p-dark-bg:\s*(#[0-9a-fA-F]{6})/);
+    assert.ok(background, 'expected --p-dark-bg in the palette layer');
     assert.equal(manifest.background_color.toLowerCase(), background[1].toLowerCase(),
         'a light splash over the default dark app flashes on install');
 });

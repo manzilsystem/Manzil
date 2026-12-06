@@ -2,6 +2,227 @@
    below set `display` on hidden-capable elements, so keep the utility winning. */
 .hidden { display: none !important; }
 
+/* ===== Manzil palette layer — المصدر الوحيد للون =====
+   كل --c-* في التطبيق بيقرأ من هنا. تغيير الاتجاه = data-palette على <html>،
+   ومفيش أي شاشة تتعدل. d1 هو الافتراضي. */
+:root, [data-palette="d1"] { /* d1 — أزرق مؤسسي */
+    --p-dark-bg:#0A101C;
+    --p-dark-surface:#111A2A;
+    --p-dark-surface-2:#162232;
+    --p-dark-surface-3:#1C2B3E;
+    --p-dark-line:#25344A;
+    --p-dark-line-strong:#5B7699;
+    --p-dark-text:#EEF3FB;
+    --p-dark-text-2:#C4D0E2;
+    --p-dark-text-3:#93A4BA;
+    --p-dark-primary:#2563EB;
+    --p-dark-primary-soft:#2157CE;
+    --p-dark-primary-line:#1A4094;
+    --p-dark-primary-ink:#93B4FF;
+    --p-dark-on-primary:#FFFFFF;
+    --p-dark-accent:#8FB4FF;
+    --p-dark-gold:#E8B865;
+    --p-dark-gold-soft:#CDA45C;
+    --p-dark-gold-line:#846C44;
+    --p-dark-money:#45C99A;
+    --p-dark-money-soft:#3EB38B;
+    --p-dark-money-line:#2A7661;
+    --p-dark-money-ink:#5FD6AC;
+    --p-dark-on-money:#04120C;
+    --p-dark-money-solid:#1F8F63;
+    --p-dark-due:#E0A44A;
+    --p-dark-due-soft:#C69244;
+    --p-dark-due-line:#806135;
+    --p-dark-due-ink:#F0B85F;
+    --p-dark-due-solid:#8A5A12;
+    --p-dark-danger:#F58883;
+    --p-dark-danger-soft:#D97A77;
+    --p-dark-danger-line:#8B5255;
+    --p-dark-info:#67C6E3;
+    --p-dark-info-soft:#5CB0CB;
+    --p-dark-info-line:#3D7489;
+    --p-light-bg:#F4F7FC;
+    --p-light-surface:#FFFFFF;
+    --p-light-surface-2:#F0F4FA;
+    --p-light-surface-3:#E7EDF6;
+    --p-light-line:#DCE4F0;
+    --p-light-line-strong:#7E90A8;
+    --p-light-text:#101A2B;
+    --p-light-text-2:#3E4C61;
+    --p-light-text-3:#5A6B82;
+    --p-light-primary:#1D4ED8;
+    --p-light-primary-soft:#DFE6FA;
+    --p-light-primary-line:#A0B5EF;
+    --p-light-primary-ink:#1D4ED8;
+    --p-light-on-primary:#FFFFFF;
+    --p-light-accent:#1E56C8;
+    --p-light-gold:#94620F;
+    --p-light-gold-soft:#F2ECE2;
+    --p-light-gold-line:#CFB893;
+    --p-light-money:#0B6B4F;
+    --p-light-money-soft:#E2EDEA;
+    --p-light-money-line:#91BCB0;
+    --p-light-money-ink:#0A5B43;
+    --p-light-on-money:#FFFFFF;
+    --p-light-money-solid:#0B6B4F;
+    --p-light-due:#8A4B06;
+    --p-light-due-soft:#F1E9E1;
+    --p-light-due-line:#CAAE8F;
+    --p-light-due-ink:#7A4205;
+    --p-light-due-solid:#8A4B06;
+    --p-light-danger:#A61B2B;
+    --p-light-danger-soft:#F4E4E6;
+    --p-light-danger-line:#D798A0;
+    --p-light-info:#0B5C78;
+    --p-light-info-soft:#E2EBEF;
+    --p-light-info-line:#91B6C2;
+}
+[data-palette="d2"] { /* d2 — تركواز هادي */
+    --p-dark-bg:#06110F;
+    --p-dark-surface:#0B1A17;
+    --p-dark-surface-2:#10221E;
+    --p-dark-surface-3:#16302A;
+    --p-dark-line:#1E3A33;
+    --p-dark-line-strong:#4E7A70;
+    --p-dark-text:#E9F6F1;
+    --p-dark-text-2:#BCD3CB;
+    --p-dark-text-3:#8DA9A1;
+    --p-dark-primary:#2DD4BF;
+    --p-dark-primary-soft:#28B9A6;
+    --p-dark-primary-line:#1D8275;
+    --p-dark-primary-ink:#7FE9DB;
+    --p-dark-on-primary:#04211D;
+    --p-dark-accent:#7FE9DB;
+    --p-dark-gold:#E8B865;
+    --p-dark-gold-soft:#CDA45B;
+    --p-dark-gold-line:#826D3E;
+    --p-dark-money:#8CE39A;
+    --p-dark-money-soft:#7CCA89;
+    --p-dark-money-line:#50855B;
+    --p-dark-money-ink:#9BEBA8;
+    --p-dark-on-money:#04120C;
+    --p-dark-money-solid:#2F7D45;
+    --p-dark-due:#F0B45C;
+    --p-dark-due-soft:#D4A053;
+    --p-dark-due-line:#876B39;
+    --p-dark-due-ink:#F7C577;
+    --p-dark-due-solid:#8A5A12;
+    --p-dark-danger:#F98A8A;
+    --p-dark-danger-soft:#DC7B7B;
+    --p-dark-danger-line:#8C5453;
+    --p-dark-info:#7FD8E8;
+    --p-dark-info-soft:#70C0CE;
+    --p-dark-info-line:#497E86;
+    --p-light-bg:#F2F7F5;
+    --p-light-surface:#FFFFFF;
+    --p-light-surface-2:#EDF4F1;
+    --p-light-surface-3:#E3EEEA;
+    --p-light-line:#D5E4DF;
+    --p-light-line-strong:#6F8A83;
+    --p-light-text:#08211C;
+    --p-light-text-2:#33544C;
+    --p-light-text-3:#4E6E66;
+    --p-light-primary:#0F766E;
+    --p-light-primary-soft:#DDECEB;
+    --p-light-primary-line:#9AC5C2;
+    --p-light-primary-ink:#0B5F58;
+    --p-light-on-primary:#FFFFFF;
+    --p-light-accent:#0B5F58;
+    --p-light-gold:#94620F;
+    --p-light-gold-soft:#F2ECE2;
+    --p-light-gold-line:#CFB893;
+    --p-light-money:#0B6B4F;
+    --p-light-money-soft:#E2EDEA;
+    --p-light-money-line:#91BCB0;
+    --p-light-money-ink:#0A5B43;
+    --p-light-on-money:#FFFFFF;
+    --p-light-money-solid:#0B6B4F;
+    --p-light-due:#8A4B06;
+    --p-light-due-soft:#F1E9E1;
+    --p-light-due-line:#CAAE8F;
+    --p-light-due-ink:#7A4205;
+    --p-light-due-solid:#8A4B06;
+    --p-light-danger:#A61B2B;
+    --p-light-danger-soft:#F4E4E6;
+    --p-light-danger-line:#D798A0;
+    --p-light-info:#0B5C78;
+    --p-light-info-soft:#E2EBEF;
+    --p-light-info-line:#91B6C2;
+}
+[data-palette="d3"] { /* d3 — نيلي بنفسجي */
+    --p-dark-bg:#0C0A16;
+    --p-dark-surface:#14101F;
+    --p-dark-surface-2:#1A1528;
+    --p-dark-surface-3:#221B33;
+    --p-dark-line:#2C2440;
+    --p-dark-line-strong:#6B5C8C;
+    --p-dark-text:#F0ECFA;
+    --p-dark-text-2:#C9C0DE;
+    --p-dark-text-3:#9C93B4;
+    --p-dark-primary:#8250F0;
+    --p-dark-primary-soft:#7146D1;
+    --p-dark-primary-line:#503394;
+    --p-dark-primary-ink:#C4B0FF;
+    --p-dark-on-primary:#FFFFFF;
+    --p-dark-accent:#C4B0FF;
+    --p-dark-gold:#E8B865;
+    --p-dark-gold-soft:#CEA35C;
+    --p-dark-gold-line:#856A41;
+    --p-dark-money:#45C99A;
+    --p-dark-money-soft:#3EB28A;
+    --p-dark-money-line:#2B735F;
+    --p-dark-money-ink:#5FD6AC;
+    --p-dark-on-money:#04120C;
+    --p-dark-money-solid:#1F8F63;
+    --p-dark-due:#E0A44A;
+    --p-dark-due-soft:#C79244;
+    --p-dark-due-line:#815F33;
+    --p-dark-due-ink:#F0B85F;
+    --p-dark-due-solid:#8A5A12;
+    --p-dark-danger:#F58883;
+    --p-dark-danger-soft:#D97976;
+    --p-dark-danger-line:#8C4F52;
+    --p-dark-info:#67C6E3;
+    --p-dark-info-soft:#5CAFCA;
+    --p-dark-info-line:#3E7187;
+    --p-light-bg:#F7F4FD;
+    --p-light-surface:#FFFFFF;
+    --p-light-surface-2:#F3EFFB;
+    --p-light-surface-3:#EAE4F6;
+    --p-light-line:#E0D8F0;
+    --p-light-line-strong:#8574A8;
+    --p-light-text:#150F24;
+    --p-light-text-2:#463A63;
+    --p-light-text-3:#62567E;
+    --p-light-primary:#6D28D9;
+    --p-light-primary-soft:#EBE1FA;
+    --p-light-primary-line:#C2A5EF;
+    --p-light-primary-ink:#5B21B6;
+    --p-light-on-primary:#FFFFFF;
+    --p-light-accent:#5B21B6;
+    --p-light-gold:#94620F;
+    --p-light-gold-soft:#F2ECE2;
+    --p-light-gold-line:#CFB893;
+    --p-light-money:#0B6B4F;
+    --p-light-money-soft:#E2EDEA;
+    --p-light-money-line:#91BCB0;
+    --p-light-money-ink:#0A5B43;
+    --p-light-on-money:#FFFFFF;
+    --p-light-money-solid:#0B6B4F;
+    --p-light-due:#8A4B06;
+    --p-light-due-soft:#F1E9E1;
+    --p-light-due-line:#CAAE8F;
+    --p-light-due-ink:#7A4205;
+    --p-light-due-solid:#8A4B06;
+    --p-light-danger:#A61B2B;
+    --p-light-danger-soft:#F4E4E6;
+    --p-light-danger-line:#D798A0;
+    --p-light-info:#0B5C78;
+    --p-light-info-soft:#E2EBEF;
+    --p-light-info-line:#91B6C2;
+}
+
+
 :root {
     --weight-400: 400;
     --weight-500: 500;
@@ -178,11 +399,11 @@
        drift from the theme it represents. Values match the literals they replaced
        exactly, so routing them introduces no visual change. Theme-independent at
        the :root level (the active theme only remaps --accent-color). */
-    --theme-accent-dark: #2A56C9;
-    --theme-accent-light: #0B3FB8;
-    --theme-accent-ocean: #38bdf8;
-    --theme-accent-amber: #e6a85c;
-    --theme-accent-turquoise: #24c4c7;
+    --theme-accent-dark: var(--c-primary);
+    --theme-accent-light: var(--c-primary);
+    --theme-accent-ocean: var(--c-primary);
+    --theme-accent-amber: var(--c-primary);
+    --theme-accent-turquoise: var(--c-primary);
     --assistant-ink-on-accent: #241a10;
     /* Canonical assistant ink/edge palette — the single source for the user bubble
        and the send button that paint the accent surface. The ink depends on the
@@ -259,12 +480,15 @@
        warm sand now - lighter and less saturated than the three fund tones, so
        "total" reads as a neutral sum rather than a fourth fund, and it stays
        clear of the amber that means "emergency". Light keeps its own indigo. */
-    --indigo-bright: #D8C3A0;
-    --indigo-soft: rgba(216, 195, 160, .16);
-    --indigo-line: rgba(216, 195, 160, .42);
-    --indigo-tint-22: rgba(99, 102, 241, .22);
-    --indigo-tint-32: rgba(129, 140, 248, .32);
-    --indigo-link: #c7d2fe;
+    /* The indigo family is the governing colour: every one of these six reads
+       from --c-primary-*, so the report tones, the guide step number, the
+       copyright link and the push control all move with the palette. */
+    --indigo-bright: var(--c-primary-ink);
+    --indigo-soft: var(--c-primary-soft);
+    --indigo-line: var(--c-primary-line);
+    --indigo-tint-22: color-mix(in srgb, var(--c-primary) 22%, transparent);
+    --indigo-tint-32: color-mix(in srgb, var(--c-primary) 32%, transparent);
+    --indigo-link: var(--c-primary-ink);
     /* Canonical solid action fills — the single source for the emerald and amber
        solid utility buttons (.bg-emerald-600 / .bg-amber-600 and their
        .hover:bg-*-500 states). A solid fill carries a white label, so the shade
@@ -397,24 +621,30 @@
     /* ===== Manzil palette — المصدر الوحيد لألوان الواجهة =====
        كل لون في التطبيق يقرأ من --c-*؛ لا hex ولا rgb خارج هذا البلوك
        وبلوك الوضع الفاتح. القيم هنا هي الوضع الغامق (الافتراضي). */
-    --c-bg:#12100D; --c-surface:#1A1713; --c-surface-2:#221E19; --c-surface-3:#2B261F;
-    --c-line:#342E26; --c-line-strong:#6E6353;
-    --c-text:#F3EEE5; --c-text-2:#C3B9A8; --c-text-3:#A09585;
-    --c-primary:#2A56C9;
-    --c-primary-soft:#2A2318; --c-primary-ink:#8FB0FF;
-    --c-on-primary:#FFFFFF;
-    --c-accent:#E0B862;
-    --c-money:#4FC79C; --c-money-soft:#12291F; --c-money-line:#265741;
-    --c-money-ink:#63D4AB; --c-on-money:#12100D;
-    --c-due:#E5A94A; --c-due-soft:#2A2113; --c-due-line:#5C4720;
-    --c-due-ink:#EFB85F;
-    --c-danger:#F58C86; --c-danger-soft:#2C1717; --c-danger-line:#5E2A28;
-    /* Dark keeps one warm family: the info surfaces were the last blue-grey
-       left in the palette (#122430 fill / #22505F hairline on the cashbox sky
-       chip). They are warm neutrals now; info keeps its cyan ink, the same way
-       money keeps green on a warm card. */
-    --c-info:#6FC3DE; --c-info-soft:#2C261D; --c-info-line:#544A38;
+    --c-bg:var(--p-dark-bg); --c-surface:var(--p-dark-surface); --c-surface-2:var(--p-dark-surface-2); --c-surface-3:var(--p-dark-surface-3); --c-line:var(--p-dark-line); --c-line-strong:var(--p-dark-line-strong); --c-text:var(--p-dark-text); --c-text-2:var(--p-dark-text-2); --c-text-3:var(--p-dark-text-3);
+    --c-primary:var(--p-dark-primary); --c-primary-soft:var(--p-dark-primary-soft);
+    --c-primary-ink:var(--p-dark-primary-ink); --c-primary-line:var(--p-dark-primary-line);
+    --c-on-primary:var(--p-dark-on-primary); --c-accent:var(--p-dark-accent);
+    --c-gold:var(--p-dark-gold); --c-gold-soft:var(--p-dark-gold-soft); --c-gold-line:var(--p-dark-gold-line);
+    --c-money:var(--p-dark-money); --c-money-soft:var(--p-dark-money-soft); --c-money-line:var(--p-dark-money-line);
+    --c-money-ink:var(--p-dark-money-ink); --c-on-money:var(--p-dark-on-money);
+    --c-money-solid:var(--p-dark-money-solid);
+    --c-money-solid-hover:color-mix(in srgb, var(--c-money-solid) 86%, black);
+    --c-due:var(--p-dark-due); --c-due-soft:var(--p-dark-due-soft); --c-due-line:var(--p-dark-due-line);
+    --c-due-ink:var(--p-dark-due-ink); --c-due-solid:var(--p-dark-due-solid);
+    --c-due-solid-hover:color-mix(in srgb, var(--c-due-solid) 86%, black);
+    --c-danger:var(--p-dark-danger); --c-danger-soft:var(--p-dark-danger-soft); --c-danger-line:var(--p-dark-danger-line);
+    --c-info:var(--p-dark-info); --c-info-soft:var(--p-dark-info-soft); --c-info-line:var(--p-dark-info-line);
     color-scheme:dark;}
+/* ===== ألوان المعنى — ثابتة في كل الاتجاهات =====
+   دخل أخضر، مصروف أحمر، خزنة ذهبي. كل شاشة تقرأ --c-income/--c-expense/--c-cash
+   بدل ما تختار لون؛ والمعنى ما يتغيرش لو الاتجاه اتغير. */
+:root {
+    --c-income: var(--c-money); --c-income-soft: var(--c-money-soft); --c-income-line: var(--c-money-line);
+    --c-expense: var(--c-danger); --c-expense-soft: var(--c-danger-soft); --c-expense-line: var(--c-danger-line);
+    --c-cash: var(--c-gold); --c-cash-soft: var(--c-gold-soft); --c-cash-line: var(--c-gold-line);
+}
+
 
 /* Header icon row: every action icon uses the same ink as its neighbours;
    the theme toggle's glyph (sun/moon) carries the state, not a stray tint.
@@ -1721,22 +1951,23 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 /* Settings workspace and theme system */
 :root { --surface-raised: color-mix(in srgb, var(--bg-card) 88%, var(--bg-main)); --shadow-dropdown: 0 18px 40px rgba(2, 6, 23, .34); }
 [data-theme="dark"] { /* the literal stays: pwa-manifest.test.cjs matches --bg-main's hex against manifest.background_color for the install splash, and it must equal --c-bg */
-    --bg-main:#12100D; --bg-card:var(--c-surface); --bg-input:var(--c-surface-2); --text-main:var(--c-text); --text-muted:var(--c-text-3); --border-color:var(--c-line); --accent-color:var(--theme-accent-dark); --surface-raised:var(--c-surface-3); }
-[data-theme="light"] { --bg-main:var(--c-bg); --bg-card:var(--c-surface); --bg-input:var(--c-surface-2); --text-main:var(--c-text); --text-muted:var(--c-text-3); --border-color:var(--c-line); --accent-color:var(--theme-accent-light); --surface-raised:var(--c-surface-2); --state-success:var(--c-money); --state-success-soft:var(--c-money-soft); --state-success-line:var(--c-money-line); --state-warning:var(--c-due); --state-warning-soft:var(--c-due-soft); --state-warning-line:var(--c-due-line); --state-danger:var(--c-danger); --state-danger-soft:var(--c-danger-soft); --state-danger-line:var(--c-danger-line); --focus-ring:#0B3FB8; --state-info:var(--c-info); --state-info-soft:var(--c-info-soft); --state-info-line:var(--c-info-line); --indigo-bright:#4338ca; --indigo-soft:#eef2ff; --indigo-line:#c7d2fe;
-    /* ===== Manzil palette — الوضع الفاتح ===== */
-    --c-bg:#F4F2ED; --c-surface:#FFFFFF; --c-surface-2:#FAF8F3; --c-surface-3:#EFEBE3;
-    --c-line:#E1DCD2; --c-line-strong:#948A78;
-    --c-text:#17140F; --c-text-2:#4A4336; --c-text-3:#625A4C;
-    --c-primary:#0B3FB8;
-    --c-primary-soft:#E8EDFB; --c-primary-ink:#0B3FB8;
-    --c-on-primary:#FFFFFF;
-    --c-accent:#C9A24B;
-    --c-money:#0F6B4F; --c-money-soft:#E6F3EC; --c-money-line:#AFD6C3;
-    --c-money-ink:#0C5A42; --c-on-money:#FFFFFF;
-    --c-due:#9A5508; --c-due-soft:#FBF1DF; --c-due-line:#E8C99A;
-    --c-due-ink:#84490A;
-    --c-danger:#A61B2B; --c-danger-soft:#FAEAEB; --c-danger-line:#EBB6BA;
-    --c-info:#0C5C78; --c-info-soft:#E7F2F6; --c-info-line:#ADD0DC;
+    --bg-main:var(--c-bg); --bg-card:var(--c-surface); --bg-input:var(--c-surface-2); --text-main:var(--c-text); --text-muted:var(--c-text-3); --border-color:var(--c-line); --accent-color:var(--theme-accent-dark); --surface-raised:var(--c-surface-3); }
+[data-theme="light"] { --bg-main:var(--c-bg); --bg-card:var(--c-surface); --bg-input:var(--c-surface-2); --text-main:var(--c-text); --text-muted:var(--c-text-3); --border-color:var(--c-line); --accent-color:var(--theme-accent-light); --surface-raised:var(--c-surface-2); --state-success:var(--c-money); --state-success-soft:var(--c-money-soft); --state-success-line:var(--c-money-line); --state-warning:var(--c-due); --state-warning-soft:var(--c-due-soft); --state-warning-line:var(--c-due-line); --state-danger:var(--c-danger); --state-danger-soft:var(--c-danger-soft); --state-danger-line:var(--c-danger-line); --focus-ring:var(--c-primary); --state-info:var(--c-info); --state-info-soft:var(--c-info-soft); --state-info-line:var(--c-info-line);
+    /* ===== Manzil palette — الوضع الفاتح (يقرأ من نفس طبقة الاتجاه) ===== */
+    --c-bg:var(--p-light-bg); --c-surface:var(--p-light-surface); --c-surface-2:var(--p-light-surface-2); --c-surface-3:var(--p-light-surface-3); --c-line:var(--p-light-line); --c-line-strong:var(--p-light-line-strong); --c-text:var(--p-light-text); --c-text-2:var(--p-light-text-2); --c-text-3:var(--p-light-text-3);
+    --c-primary:var(--p-light-primary); --c-primary-soft:var(--p-light-primary-soft);
+    --c-primary-ink:var(--p-light-primary-ink); --c-primary-line:var(--p-light-primary-line);
+    --c-on-primary:var(--p-light-on-primary); --c-accent:var(--p-light-accent);
+    --c-gold:var(--p-light-gold); --c-gold-soft:var(--p-light-gold-soft); --c-gold-line:var(--p-light-gold-line);
+    --c-money:var(--p-light-money); --c-money-soft:var(--p-light-money-soft); --c-money-line:var(--p-light-money-line);
+    --c-money-ink:var(--p-light-money-ink); --c-on-money:var(--p-light-on-money);
+    --c-money-solid:var(--p-light-money-solid);
+    --c-money-solid-hover:color-mix(in srgb, var(--c-money-solid) 86%, black);
+    --c-due:var(--p-light-due); --c-due-soft:var(--p-light-due-soft); --c-due-line:var(--p-light-due-line);
+    --c-due-ink:var(--p-light-due-ink); --c-due-solid:var(--p-light-due-solid);
+    --c-due-solid-hover:color-mix(in srgb, var(--c-due-solid) 86%, black);
+    --c-danger:var(--p-light-danger); --c-danger-soft:var(--p-light-danger-soft); --c-danger-line:var(--p-light-danger-line);
+    --c-info:var(--p-light-info); --c-info-soft:var(--p-light-info-soft); --c-info-line:var(--p-light-info-line);
     color-scheme:light; }
 [data-theme] .app-card { background-color:var(--bg-card); border-color:var(--border-color); }
 [data-theme] .app-input { background-color:var(--bg-input); color:var(--text-main); border-color:var(--border-color); }
@@ -1765,7 +1996,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 [data-theme="light"] .bg-slate-950\/95,[data-theme="light"] .bg-slate-950\/80 { background-color:color-mix(in srgb, var(--c-surface-3) 96%, transparent) !important; }
 [data-theme="light"] .bg-slate-900\/50,[data-theme="light"] .bg-slate-900\/40,[data-theme="light"] .bg-slate-800\/50 { background-color:var(--c-surface-3) !important; }
 [data-theme="light"] .border-slate-700,[data-theme="light"] .border-slate-700\/70,[data-theme="light"] .border-slate-800 { border-color:var(--c-line) !important; }
-[data-theme="light"] .dashboard-balance { background-image:none !important; background-color:var(--indigo-soft) !important; border-color:var(--indigo-line); }
+[data-theme="light"] .dashboard-balance { background-image:none !important; background-color:var(--c-surface) !important; border-color:var(--c-cash-line); }
 [data-theme="light"] .via-slate-900\/20 { background-color:color-mix(in srgb,var(--theme-accent-light) 5%,white) !important; }
 [data-theme="light"] .settings-section-heading p,[data-theme="light"] .settings-help { color:#64748b; }
 [data-theme="dark"] .settings-content { color:var(--text-main); }
@@ -7437,3 +7668,46 @@ header .container > div:last-child button { min-width: 44px; min-height: 44px; }
 @media (min-width: 1024px) {
     .residents-sticky { padding-top: var(--space-25); }
 }
+
+/* ===== Colour rules — لون واحد حاكم + ألوان معنى ثابتة =====
+   (1) Governing colour: one hue owns the shell — background, cards, header,
+       the primary button and the four action buttons. What tells the four
+       actions apart is the icon, not the hue.
+   (2) Meaning colours never move: income green, expense red, cash gold. They
+       appear as the figure, a thin bar, a small icon circle or a badge —
+       never as a whole card background.
+   (3) Intensity instead of new hues: one colour at several strengths. */
+
+/* (1) Action buttons take the governing colour */
+.quick-action { background: var(--c-primary-soft); border-color: var(--c-primary-line); }
+.quick-action i { color: var(--c-primary-ink); }
+.quick-action:hover, .quick-action:focus-visible { background: color-mix(in srgb, var(--c-primary) 24%, var(--c-surface)); border-color: var(--c-primary); }
+.quick-action:hover i, .quick-action:focus-visible i { color: var(--c-primary-ink); }
+.quick-action:active { background: var(--c-primary-line); }
+.quick-action:disabled, .quick-action[disabled] { background: var(--c-surface-2); border-color: var(--c-line); }
+.quick-action:disabled i, .quick-action[disabled] i { color: var(--c-text-3); }
+
+/* (2) Meaning colours on the money surfaces */
+.app-card:has(#totalIncomeDisplay) { border-top: 3px solid var(--c-income); }
+.app-card:has(#totalExpenseDisplay) { border-top: 3px solid var(--c-expense); }
+.app-card:has(#totalIncomeDisplay) .dashboard-kpi-icon { color: var(--c-income); background: var(--c-income-soft); border-color: var(--c-income-line); }
+.app-card:has(#totalExpenseDisplay) .dashboard-kpi-icon { color: var(--c-expense); background: var(--c-expense-soft); border-color: var(--c-expense-line); }
+#totalIncomeDisplay { color: var(--c-income); }
+#totalExpenseDisplay { color: var(--c-expense); }
+.dashboard-balance { border-top: 3px solid var(--c-cash); background: var(--c-surface); }
+.dashboard-balance-icon { color: var(--c-cash); background: var(--c-cash-soft); border-color: var(--c-cash-line); }
+.dashboard-balance-figure { color: var(--c-text); }
+
+/* (3) Money utilities carry meaning, not decoration */
+.text-emerald-300, .text-emerald-400, .text-emerald-500, .text-green-400 { color: var(--c-income) !important; }
+.text-rose-300, .text-rose-400, .text-rose-500, .text-red-400 { color: var(--c-expense) !important; }
+.text-amber-300, .text-amber-400 { color: var(--c-due) !important; }
+.bg-emerald-600 { background-color: var(--c-income) !important; }
+
+/* (4) Tables: the header takes the governing tint, alternate rows a light band,
+   and money columns keep their meaning ink */
+.statement-table thead th, .report-table thead th { background: var(--c-primary-soft); color: var(--c-text); }
+.statement-table tbody tr:nth-child(even), .report-table tbody tr:nth-child(even) { background: var(--c-surface-2); }
+
+/* (5) Report navigation: one governing colour; the icon says which report */
+[data-report-nav] { --report-tone: var(--c-primary); --report-tone-soft: var(--c-primary-soft); --report-tone-line: var(--c-primary-line); }

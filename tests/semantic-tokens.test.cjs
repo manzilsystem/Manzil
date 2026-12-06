@@ -76,25 +76,25 @@ test('shared semantic consumers reference the tokens instead of raw literals', (
         );
     }
 
-    // The four quick actions are one neutral family: they share a surface and an
-    // icon colour, and the accent only arrives on hover/focus. None of them may
-    // paint a colour of its own, so no per-button colour rule may exist at all.
+    // The four quick actions carry the governing colour: one surface and one ink
+    // for all four, and the icon is what tells them apart. None of them may paint
+    // a hue of its own, so no per-button colour rule may exist at all.
     for (const selector of ['.quick-action-income', '.quick-action-expense', '.quick-action-resident', '.quick-action-report']) {
         const rules = blocks(css, selector.replace(/[.$*+?^${}()|[\]\\]/g, '\\$&'));
         for (const rule of rules) {
             assert.doesNotMatch(
                 rule[1],
                 /(?:^|;)\s*(?:color|background(?:-color)?)\s*:/,
-                `"${selector}" must not paint its own colour; the quick actions share one neutral surface`
+                `"${selector}" must not paint its own colour; the four actions share the governing surface`
             );
         }
     }
-    assert.match(css, /\.quick-action i \{ color: var\(--c-text-2\)/,
-        'the quick actions must take one shared icon colour from --c-text-2');
-    assert.match(css, /\.quick-action:hover[^{]*\{[^}]*background:\s*var\(--c-primary-soft\)/,
-        'the quick action hover must paint the accent-soft surface');
-    assert.match(css, /\.quick-action:hover i[^{]*\{[^}]*color:\s*var\(--c-primary\)/,
-        'the quick action hover must paint the icon with --c-primary');
+    assert.match(css, /\.quick-action \{[^}]*background:\s*var\(--c-primary-soft\)/,
+        'the quick actions must take the governing soft surface');
+    assert.match(css, /\.quick-action i \{ color: var\(--c-primary-ink\)/,
+        'the quick actions must take one shared icon ink from the governing colour');
+    assert.match(css, /\.quick-action:hover[^{]*\{[^}]*border-color:\s*var\(--c-primary\)/,
+        'the quick action hover must paint the governing border');
 });
 
 test('per-selector light overrides are gone; semantic colors resolve from tokens', () => {
@@ -258,41 +258,21 @@ test('the settings accent family resolves from its canonical tokens', () => {
     }
 });
 
-test('the six theme accents resolve from their canonical tokens', () => {
+test('the theme accents all resolve from the governing colour', () => {
     const css = read('css/style.css');
     const escape = selector => selector.replace(/[.$*+?^${}()|[\]\\]/g, '\\$&');
-    // Only the two live palettes remap the document. The ocean/sand/turquoise
-    // accents survive as report tones (data-report-nav); emerald had no consumer
-    // left once its theme went, so it is gone.
-    const themeAccents = {
-        dark: '#2A56C9',
-        light: '#0B3FB8',
-        ocean: '#38bdf8',
-        sand: '#e6a85c',
-        turquoise: '#24c4c7'
-    };
-
-    // Every theme accent must be declared exactly once, in the :root token layer,
-    // so the theme remaps, the settings preview chips and the owner swatches all
-    // share one source — a preview can never drift from the theme it represents.
-    // The sand palette is retired, so its accent token is named for the colour it
-    // carries (amber) while it keeps serving the monthly-close report tone.
-    const tokenName = theme => theme === 'sand' ? 'amber' : theme;
-
+    // One governing colour owns the shell. The accent tokens that used to carry a
+    // hue of their own (the live dark/light pair and the three report accents) now
+    // read --c-primary, so a palette switch moves every one of them together.
     const rootBlock = blocks(css, ':root')[0][1];
-    for (const [theme, value] of Object.entries(themeAccents)) {
-        const declaration = `--theme-accent-${tokenName(theme)}: ${value}`;
-        assert.match(rootBlock, new RegExp(`${declaration.replace(/[.$*+?^${}()|[\]\\]/g, '\\$&')}`),
-            `:root must declare ${declaration}`);
-        assert.equal(
-            css.split(declaration).length - 1,
-            1,
-            `${declaration} must be declared exactly once`
-        );
+    for (const theme of ['dark', 'light', 'ocean', 'amber', 'turquoise']) {
+        const declaration = `--theme-accent-${theme}: var(--c-primary);`;
+        assert.ok(rootBlock.includes(declaration), `:root must declare ${declaration}`);
+        assert.equal(css.split(declaration).length - 1, 1, `${declaration} must be declared exactly once`);
     }
 
     // Each live theme block, settings preview chip and owner swatch consumes the
-    // token instead of keeping the raw accent literal.
+    // token instead of keeping a raw accent literal.
     for (const theme of ['dark', 'light']) {
         for (const [selector, property] of [
             [`[data-theme="${theme}"]`, '--accent-color'],
@@ -301,14 +281,13 @@ test('the six theme accents resolve from their canonical tokens', () => {
             const rules = blocks(css, escape(selector));
             assert.ok(rules.length, `expected a rule for "${selector}"`);
             assert.ok(
-                rules.some(rule => new RegExp(`${property}\\s*:\\s*var\\(--theme-accent-${tokenName(theme)}\\)`).test(rule[1])),
-                `"${selector}" must set ${property} to var(--theme-accent-${tokenName(theme)})`
+                rules.some(rule => new RegExp(`${property}\\s*:\\s*var\\(--theme-accent-${theme}\\)`).test(rule[1])),
+                `"${selector}" must set ${property} to var(--theme-accent-${theme})`
             );
         }
     }
 
-    // The four retired palettes keep their accent tokens (report tones read them)
-    // but must never come back as themes, preview chips or owner swatches.
+    // The retired palettes keep no theme, preview chip or owner swatch rule.
     assert.ok(!css.includes('--theme-accent-emerald'),
         'the emerald accent token must be gone with its palette');
     for (const retired of ['emerald', 'ocean', 'sand', 'turquoise']) {
@@ -320,33 +299,6 @@ test('the six theme accents resolve from their canonical tokens', () => {
             assert.equal(blocks(css, escape(selector)).length, 0,
                 `the retired palette must not keep a rule for "${selector}"`);
         }
-    }
-
-    // Outside the canonical :root definitions the raw accent literals may only
-    // survive where they are unrelated to the theme family. Since the palette
-    // landed, #818cf8 survives only as the focus-ring literal (pinned by
-    // focus-ring.test.cjs) - the dark indigo group is warm sand now -, #4f46e5 only in
-    // the light indigo tint, and #34d399/#38bdf8 now seed the emerald/ocean theme
-    // accents alone (the success/info states resolve from --c-money / --c-info).
-    // The royal blue is shared by the two live theme accents and --c-primary.
-    // #34d399 was the emerald accent literal; with the palette retired it must be
-    // gone entirely rather than surviving in a dead token.
-    assert.equal((css.match(/#34d399/gi) || []).length, 0,
-        '#34d399 must be gone with the retired emerald palette');
-    for (const [literal, expected] of [
-        ['#818cf8', 1],
-        ['#38bdf8', 1],
-        ['#e6a85c', 1],
-        ['#24c4c7', 1],
-        ['#2A56C9', 2],
-        ['#0B3FB8', 5]
-    ]) {
-        const found = css.match(new RegExp(literal, 'g')) || [];
-        assert.equal(
-            found.length,
-            expected,
-            `${literal} must only appear in the canonical token definition and its known unrelated uses`
-        );
     }
 });
 
@@ -1225,55 +1177,32 @@ test('the settings dark-green surface stops resolve from canonical tokens', () =
     }
 });
 
-test('the indigo accent palette resolves from its canonical tokens', () => {
-    // Part 56: the five indigo/violet literals used by report-tone-indigo,
-    // guide-step-number and #appCopyright a are now routed through a canonical
-    // six-token palette defined once in :root with per-theme overrides in
-    // [data-theme="light"]. Each token matches the literal it replaced, so no
-    // visual change is introduced. The resident quick action no longer consumes
-    // --indigo-bright: the four quick actions are one neutral family now, and
-    // their shared rule is asserted in the semantic-consumers test above.
-    const assert = require('node:assert/strict');
+test('the indigo accent palette resolves from the governing colour', () => {
     const css = read('css/style.css');
     const rootBlock = blocks(css, ':root')[0][1];
 
-    // 1. All six tokens are defined in :root.
+    // 1. All six tokens are declared once in :root and read the governing family.
     const rootTokens = {
-        // The dark aggregate/records group is warm sand now: indigo was the last
-        // cool group in the dark palette, and the total card had to stay apart
-        // from the emerald/sky/amber fund tones without going cool again.
-        '--indigo-bright': '#D8C3A0',
-        '--indigo-soft': 'rgba(216, 195, 160, .16)',
-        '--indigo-line': 'rgba(216, 195, 160, .42)',
-        '--indigo-tint-22': 'rgba(99, 102, 241, .22)',
-        '--indigo-tint-32': 'rgba(129, 140, 248, .32)',
-        '--indigo-link': '#c7d2fe'
+        '--indigo-bright': 'var(--c-primary-ink)',
+        '--indigo-soft': 'var(--c-primary-soft)',
+        '--indigo-line': 'var(--c-primary-line)',
+        '--indigo-tint-22': 'color-mix(in srgb, var(--c-primary) 22%, transparent)',
+        '--indigo-tint-32': 'color-mix(in srgb, var(--c-primary) 32%, transparent)',
+        '--indigo-link': 'var(--c-primary-ink)'
     };
     for (const [name, value] of Object.entries(rootTokens)) {
-        assert.match(rootBlock, new RegExp(`${name}\\s*:\\s*${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
-            `expected :root to declare ${name}: ${value}`);
+        const declaration = `${name}: ${value};`;
+        assert.ok(rootBlock.includes(declaration), `:root must declare ${declaration}`);
+        assert.equal(css.split(declaration).length - 1, 1, `${declaration} must be declared exactly once`);
     }
 
-    // The dark indigo group must not carry a cool blue any more: no blue channel
-    // above the red one in the solid tone, and none in the two tints either.
-    const channel = (value, i) => parseInt(value.slice(1 + i * 2, 3 + i * 2), 16);
-    assert.ok(channel(rootTokens['--indigo-bright'], 0) > channel(rootTokens['--indigo-bright'], 2),
-        '--indigo-bright must stay warm (red above blue)');
-    for (const name of ['--indigo-soft', '--indigo-line']) {
-        const rgb = (rootTokens[name].match(/[\d.]+/g) || []).map(Number);
-        assert.ok(rgb[0] > rgb[2], `${name} must stay warm (red above blue)`);
-    }
-    assert.equal(css.split('--indigo-bright: #D8C3A0').length - 1, 1,
-        '--indigo-bright: #D8C3A0 must be declared exactly once');
-
-    // 2. Light-theme remaps bright/soft/line.
+    // 2. No per-theme override: the indigo family follows the palette by
+    //    indirection, so a second copy could only drift.
     const lightThemeBlock = blocks(css, '\\[data-theme="light"\\]')[0][1];
-    assert.match(lightThemeBlock, /--indigo-bright\s*:\s*#4338ca/,
-        'light theme must remap --indigo-bright to #4338ca');
-    assert.match(lightThemeBlock, /--indigo-soft\s*:\s*#eef2ff/,
-        'light theme must remap --indigo-soft to #eef2ff');
-    assert.match(lightThemeBlock, /--indigo-line\s*:\s*#c7d2fe/,
-        'light theme must remap --indigo-line to #c7d2fe');
+    for (const name of Object.keys(rootTokens)) {
+        assert.ok(!lightThemeBlock.includes(`${name}:`),
+            `the light theme must not re-declare ${name}; it resolves from --c-primary`);
+    }
 
     // 3. Each consumer uses a token, not a raw literal.
     const consumers = [
@@ -1282,6 +1211,7 @@ test('the indigo accent palette resolves from its canonical tokens', () => {
         ['.report-tone-indigo', '--report-tone-line', '--indigo-line'],
         ['.guide-step-number', 'color', '--indigo-link'],
         ['.guide-step-number', 'background', '--indigo-tint-22'],
+        ['#appCopyright a', 'color', '--indigo-link']
     ];
     for (const [selector, prop, token] of consumers) {
         const escapedSel = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -1291,30 +1221,11 @@ test('the indigo accent palette resolves from its canonical tokens', () => {
             `"${selector}" ${prop} must consume var(${token})`);
     }
 
-    // 4. #appCopyright a uses --indigo-link.
-    assert.match(css, /#appCopyright a \{ color: var\(--indigo-link\)/,
-        '#appCopyright a must use var(--indigo-link)');
-
-    // 5. The five dark-theme raw literals must not appear in any consumer rule
-    //    (they are allowed only in token definition lines).
-    // 5. Verify each consumer rule directly (no raw literals in consumer declarations).
-    // We check each consumer rule individually instead of stripping the whole CSS,
-    // which avoids false positives from comment lines and cross-token definitions.
-    const consumerSelectors = [
-        { sel: '.report-tone-indigo', badLiterals: ['#818cf8', 'rgba(99, 102, 241', 'rgba(129, 140, 248'] },
-        { sel: '.guide-step-number', badLiterals: ['#c7d2fe', 'rgba(99, 102, 241', 'rgba(129, 140, 248'] },
-    ];
-    for (const { sel, badLiterals } of consumerSelectors) {
-        const escapedSel = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const rule = blocks(css, escapedSel)[0];
-        assert.ok(rule, `expected a rule for "${sel}"`);
-        for (const lit of badLiterals) {
-            assert.ok(!rule[1].includes(lit),
-                `"${sel}" must not contain raw literal "${lit}" — route through token instead`);
-        }
+    // 4. The consumer rules carry no raw hex literal.
+    for (const sel of ['.report-tone-indigo', '.guide-step-number']) {
+        const rule = blocks(css, sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))[0];
+        assert.ok(!/#[0-9a-fA-F]{6}/.test(rule[1]), `"${sel}" must not keep a raw hex literal`);
     }
-    // #appCopyright a is checked in assertion 4 above (uses var(--indigo-link))
-    // and the auth-screen test verifies no raw #c7d2fe in that rule.
 });
 
 test('the assistant bubble and send-button inks resolve from canonical tokens', () => {
