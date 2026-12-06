@@ -7770,3 +7770,50 @@ textarea { cursor: text; }
    من غيره الـX في الشمال (الحالة الحالية). */
 button[class*="text-white/80"][aria-label] { order: 0; }
 html.close-side-end button[class*="text-white/80"][aria-label] { order: -1; }
+
+/* ===== (7) أزرار الحفظ/التأكيد في المودالات — البديل ٣ (هجين) =====
+   الزر نفسه بلون الهيكل، وجواه شريحة أيقونة صغيرة بلون المعنى: سهم داخل
+   أخضر للتحصيل وسهم خارج أحمر للمصروف. الشريحة بيضا عشان السهم يبان واضح
+   على الأزرق، وعند الهوفر الزر بيرتفع ١px والظل يزيد. */
+button[class*="bg-emerald-700"], button[class*="bg-emerald-600"],
+button[class*="bg-rose-700"], button[class*="bg-rose-600"] {
+    background-color: var(--c-primary) !important;
+    border-color: var(--c-primary) !important;
+    color: var(--c-on-primary) !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-45);
+    box-shadow: 0 10px 18px -8px color-mix(in srgb, var(--c-primary) 55%, transparent);
+    transition: transform var(--motion-150) var(--ease-standard), box-shadow var(--motion-150) var(--ease-standard), background-color var(--motion-150) var(--ease-standard);
+}
+button[class*="bg-emerald-700"]:hover, button[class*="bg-emerald-600"]:hover,
+button[class*="bg-rose-700"]:hover, button[class*="bg-rose-600"]:hover {
+    background-color: var(--c-primary-hover) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 14px 24px -10px color-mix(in srgb, var(--c-primary) 65%, transparent);
+}
+/* الشريحة: دايرة صغيرة بيضا وسهم بلون المعنى — أخضر داخل للتحصيل، أحمر خارج للمصروف */
+button[class*="bg-emerald-7"]::before, button[class*="bg-emerald-6"]::before,
+button[class*="bg-rose-7"]::before, button[class*="bg-rose-6"]::before {
+    content: "";
+    inline-size: 1.5rem; block-size: 1.5rem;
+    display: inline-grid; place-items: center;
+    border-radius: var(--radius-circle);
+    background: #FFFFFF;
+    font-size: var(--font-95); font-weight: var(--weight-900); line-height: var(--leading-120);
+    flex: 0 0 auto;
+}
+button[class*="bg-emerald-7"]::before, button[class*="bg-emerald-6"]::before { content: "↓"; color: var(--c-income); }
+button[class*="bg-rose-7"]::before, button[class*="bg-rose-6"]::before { content: "↑"; color: var(--c-expense); }
+/* الحذف الحقيقي بيفضل أحمر وشريحته بيضا من غير سهم داخل/خارج */
+button[data-action*="elete"][class*="bg-rose-7"], button[data-action*="elete"][class*="bg-rose-6"],
+button[data-action*="emove"][class*="bg-rose-7"], button[data-action*="emove"][class*="bg-rose-6"] {
+    background-color: var(--c-expense) !important;
+    border-color: var(--c-expense) !important;
+}
+
+/* هيدر المودال: لون الهيكل مش لون المعنى — الشكل الداخلي هو اللي بيفرّق */
+[id$="Modal"] [class*="bg-emerald-7"], [id$="Modal"] [class*="bg-rose-7"],
+[id$="Modal"] [class*="bg-indigo-7"], [id$="Modal"] [class*="bg-sky-7"],
+[id$="Modal"] [class*="bg-teal-7"] { background-color: var(--c-primary) !important; }
