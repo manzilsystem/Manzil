@@ -730,7 +730,7 @@ test.describe('assistant inside the owner portal', () => {
 
     test('the doorman card sits in the owner portal and the chat greets the owner by name', async ({ page }) => {
         const botMessages = await seedOwnerAssistant(page);
-        await expect(botMessages.first()).toContainText(/(?:صباح الخير|مساء الخير|سهرة سعيدة) يا أحمد علي/);
+        await expect(botMessages.first()).toContainText(/(?:صباح الخير|مساء الخير|سهرة سعيدة) يا أحمد[،,]/);
         await expect(page.locator('#assistantTools, #assistantQuickActions, #assistantSuggestions')).toHaveCount(0);
         await expect(page.locator('#assistantInput')).toHaveAttribute('placeholder', 'اسألني عن حسابك، إيصالاتك، ميعاد الدفع…');
 
