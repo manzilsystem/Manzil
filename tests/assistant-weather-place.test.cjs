@@ -1,0 +1,33 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+
+const root = path.join(__dirname, '..');
+const assistant = fs.readFileSync(path.join(root, 'js/assistant.js'), 'utf8');
+const fn = fs.readFileSync(path.join(root, 'supabase/functions/assistant-groq/index.ts'), 'utf8');
+
+function loadWeatherPlace() {
+    const stop = assistant.match(/const ASSISTANT_WEATHER_PLACE_STOP = (\/.*?\/);/);
+    const body = assistant.match(/function assistantWeatherPlace\(normalized\) \{[\s\S]*?\n\}/);
+    assert.ok(stop && body, 'assistantWeatherPlace must stay a named function in js/assistant.js');
+    const factory = new Function(`const ASSISTANT_WEATHER_PLACE_STOP = ${stop[1]};${body[0]};return assistantWeatherPlace;`);
+    return factory();
+}
+
+test('the weather place never swallows Arabic punctuation', () => {
+    const place = loadWeatherPlace();
+    // «؟» is U+061F, inside \u0600-\u06FF: it used to be captured as part of the name,
+    // and the geocoder answered place_not_found for every Arabic city.
+    assert.equal(place('هوا الجو بكره عامل ايه في طنطا؟'), 'طنطا');
+    assert.equal(place('الجو النهارده في القاهره؟'), 'القاهره');
+    assert.equal(place('الطقس في اسكندريه بكره'), 'اسكندريه');
+    assert.equal(place('الجو عامل ايه'), '');
+    assert.match(assistant, /normalized\.match\([^\n]*\\u0621-\\u064A/);
+    assert.doesNotMatch(assistant, /normalized\.match\([^\n]*\\u0600-\\u06FF/);
+});
+
+test('the weather function strips punctuation before it geocodes', () => {
+    assert.match(fn, /\\u061F/);
+    assert.match(fn, /body\.place[\s\S]{0,200}\.replace\(/);
+});

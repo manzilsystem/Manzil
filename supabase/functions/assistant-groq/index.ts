@@ -514,7 +514,13 @@ async function geocodePlace(place: string): Promise<WeatherPlace | null> {
 }
 
 async function weatherAnswer(body: JsonRecord): Promise<Response> {
-  const asked = typeof body.place === 'string' ? body.place.trim().slice(0, 60) : ''
+  // The client sends the place exactly as it appeared in the question. A trailing «؟»
+  // (U+061F) used to reach the geocoder, so every Arabic place came back not found.
+  const asked = (typeof body.place === 'string' ? body.place : '')
+    .replace(/[\u060C\u061B\u061F\u066A-\u066D.!?،؛]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 60)
   let place: WeatherPlace = WEATHER_DEFAULT_PLACE
   if (asked) {
     const found = await geocodePlace(asked)
