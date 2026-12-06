@@ -542,6 +542,7 @@ const DELEGATED_ACTIONS = new Set([
     'updateBackupDownloadButton',
     'updateResidentApartmentOptions',
     'updateRestoreConfirmButton',
+    'toggleReportPrintTools',
 ]);
 
 function delegatedActionArgs(el) {

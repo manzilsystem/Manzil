@@ -767,6 +767,17 @@ function hasReportMetricHelpers() {
         .every(name => typeof /** @type {any} */ (globalThis)[name] === 'function');
 }
 
+/** On a phone the print controls fold behind one «طباعة» button; on a wide screen they stay open. */
+function toggleReportPrintTools() {
+    const box = document.getElementById('reportPrintTools');
+    if (!box) return;
+    const open = !box.classList.contains('is-open');
+    box.classList.toggle('is-open', open);
+    document.querySelectorAll('.report-print-toggle').forEach(button => {
+        button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+}
+
 function runReportQualityCheck() {
     if (!hasReportMetricHelpers()) return false;
     const note = document.getElementById('reportQualityNote');
