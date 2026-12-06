@@ -6607,7 +6607,7 @@ html:has(> body[data-theme="light"]) { color-scheme: light; }
 .ar-date { display:flex; gap:var(--space-40); align-items:stretch; width:100%; }
 .ar-date > select { min-width:0; flex:1 1 0; }
 .ar-date > select[data-part="day"] { flex:0 0 4.25rem; }
-.ar-date > select[data-part="year"] { flex:0 0 5.75rem; }
+.ar-date > select[data-part="year"] { flex:0 0 6.6rem; }
 .ar-date > select[data-part="month"] { flex:1 1 6rem; }
 
 /* Warning shown when the device clock is far from the server clock */
@@ -7862,6 +7862,7 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
 html.save-chip-arrow #incomeSubmitButton::before { content: "\2193"; font-family: inherit; color: var(--c-income); }
 html.save-chip-arrow #expenseSubmitButton::before { content: "\2191"; font-family: inherit; color: var(--c-expense); }
 
+<<<<<<< HEAD
 /* ===== (10) جولة الإعدادات — كروت ولافتة محايدة، وعنوان واحد =====
    لون واحد للهيكل: الكروت سطح محايد وأيقوناتها وسهمها بلون الهيكل،
    واللافتة (settings-hero) بقت سطح عادي بدل التدرج الداكن. */
@@ -7916,3 +7917,40 @@ html.save-chip-arrow #expenseSubmitButton::before { content: "\2191"; font-famil
     #settingsModal .settings-nav-item[data-settings-nav="overview"] { display: none; }
     #settingsModal .settings-back-button { display: none; }
 }
+
+/* ===== (11) المودالات على الديسكتوب =====
+   المودال على ١٢٨٠ كان ٤٤٨px في نص الشاشة، والحقول سطر واحد تحت التاني.
+   بقى ٧٠٤px وجوه خطوة التحصيل الأولى عمودين (الشقة | الغرض). */
+@media (min-width: 901px) {
+    #incomeModal .sticky-modal-card,
+    #expenseModal .sticky-modal-card { max-width: 44rem; }
+    #incomeModal #incomeWizardStep1 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        column-gap: var(--space-85);
+        row-gap: var(--space-75);
+    }
+    #incomeModal #incomeWizardStep1 > * { grid-column: 1 / -1; }
+    #incomeModal #incomeWizardStep1 > #incomeResident { grid-column: 1; }
+    #incomeModal #incomeWizardStep1 > label:has(#incomePurpose) { grid-column: 2; }
+    /* صفوف مودال الشقة: الحقل اللي فوقه عنوان بيتحاذى مع اللي جنبه */
+    [role="dialog"] .grid.resident-pair-grid { align-items: end; }
+}
+
+/* نقاط خطوات التحصيل: نقط حقيقية بتبدأ من اليمين في RTL */
+#incomeWizardStepDots { display: inline-flex; align-items: center; gap: var(--space-30); }
+#incomeWizardStepDots .income-step-dot {
+    width: .45rem;
+    height: .45rem;
+    border-radius: var(--radius-pill);
+    background: currentColor;
+    opacity: var(--opacity-40);
+}
+#incomeWizardStepDots .income-step-dot.is-on { background: var(--c-primary); opacity: var(--opacity-100); }
+
+/* «دخول المالك بالجوال» سطر بيتفتح: سهم واضح بيلف لما يتفتح */
+#residentOwnerAccess > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-50); list-style: none; }
+#residentOwnerAccess > summary::-webkit-details-marker { display: none; }
+#residentOwnerAccess > summary::after { content: "\f078"; font-family: "Font Awesome 6 Free"; font-weight: var(--weight-900); font-size: var(--font-60); color: var(--c-primary-ink); transition: transform var(--motion-180) var(--ease-standard); }
+#residentOwnerAccess[open] > summary::after { transform: rotate(180deg); }
