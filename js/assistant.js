@@ -1370,7 +1370,60 @@ function buildAssistantNoInfoAnswer() {
     return { id: 'no_info', title: '', html: `<p class="assistant-note">${ASSISTANT_NO_INFO_LINE}</p>`, followUpQueries: [] };
 }
 
+
+// Places and off-topic requests are not accounting questions, and one stock sentence for all of
+// them reads like a wall. Each kind gets its own useful answer, rotated so it never repeats twice.
+const ASSISTANT_PLACES_WORD = /(?:اقرب|قريب مني|قريبه مني|فين (?:اقدر|الاقي|فيه)|عنوان|صيدليه|مستشفي|مستشفى|مطعم|بنزينه|بنزينة|سوبر ماركت|سوبرماركت|ماركت|بنك|صراف|اتم|atm|محطه|كافيه|مخبز|عياده|دكتور|ورشه|سباك|كهربائي|نجار)/;
+const ASSISTANT_OFFTOPIC_WORDS = [
+    ['code', /(?:كود|برمجه|بايثون|python|javascript|جافا|برنامج|سكريبت|اكسل معادله|معادله)/i],
+    ['translate', /(?:ترجم|ترجمه|بالانجليزي|بالانجليزيه|بالفرنساوي)/],
+    ['fun', /(?:نكته|نكت|قصيده|شعر|حدوته|لغز|احجيه|اغنيه)/],
+    ['advice', /(?:علاج|دوا|مرض|اعراض|محامي|قانون|قضيه|ضريبه|استثمار|اسهم)/]
+];
+const assistantFallbackTurns = {};
+function assistantFallbackPick(list, key = 'default') {
+    const turn = assistantFallbackTurns[key] || 0;
+    assistantFallbackTurns[key] = turn + 1;
+    return list[turn % list.length];
+}
+function assistantPlaceSearchTerm(normalized) {
+    const m = normalized.match(/(صيدليه|مستشفي|مستشفى|مطعم|بنزينه|بنزينة|سوبر ?ماركت|ماركت|بنك|صراف|اتم|محطه|كافيه|مخبز|عياده|ورشه|سباك|كهربائي|نجار)/);
+    return m ? m[1] : '';
+}
+function buildAssistantPlacesAnswer(rawText) {
+    const normalizedTerm = assistantPlaceSearchTerm(normalizeAssistantArabic(rawText));
+    const typedTerm = normalizedTerm && String(rawText).split(/\s+/).map(w => w.replace(/[؟?!،.]/g, '')).find(w => normalizeAssistantArabic(w).includes(normalizedTerm.replace(/ /g, '')));
+    const term = typedTerm || normalizedTerm;
+    const what = term ? `«${assistantEscape(term)}»` : 'المكان اللي عايزه';
+    const lines = [
+        `مفيش عندي خريطة ولا موقعك ${assistantAddress()}، فمش هقولك مكان وأطلع غلطان. افتح خرائط جوجل واكتب ${what} من موقعك الحالي، هتلاقي الأقرب مع المسافة وساعات الشغل.`,
+        `الأماكن مش من شغلي ${assistantAddress()}، أنا حافظ حسابات العمارة بس. أسرع حاجة تدوّر ${what} على الخرائط من تليفونك، وهيطلعلك الأقرب ليك دلوقتي.`,
+        `ده برّه بيانات برج العمارة ${assistantAddress()}. جرّب خرائط جوجل أو اسأل حد من الجيران عن ${what}، وأنا جاهز لو عايز حساب أو تحصيل.`
+    ];
+    return { id: 'places', title: 'أماكن قريبة', html: `<p class="assistant-note">${assistantFallbackPick(lines, 'places')}</p>`, followUpQueries: ['ملخص الشهر', 'رصيد الخزنة كام؟'] };
+}
+function buildAssistantOffTopicAnswer(kind) {
+    const byKind = {
+        code: [`الكود مش تخصصي ${assistantAddress()}، أنا بوّاب العمارة وبفهم في التحصيل والمصروفات. اسألني عن حساب وأنا معاك.`, `برمجة لأ ${assistantAddress()}! أنا بحسب إيجار وتحصيل مش أكواد. تحب أطلعلك ملخص الشهر؟`],
+        translate: [`الترجمة مش شغلتي ${assistantAddress()}، أنا في حسابات العمارة بس.`, `ترجمة؟ دي برّه اختصاصي ${assistantAddress()}. اسألني عن المتأخرات أو الخزنة.`],
+        fun: [`النكت حلوة بس شغلي الأرقام ${assistantAddress()}. ممكن أقولك مين دفع النهارده بدالها؟`, `ده مش من اختصاصي ${assistantAddress()}، أنا جيد في الحسابات بس. اسألني عن العمارة.`],
+        advice: [`ده سؤال محتاج متخصص ${assistantAddress()}، ومش هجاوب فيه وأغلطك. أنا معاك في حسابات العمارة.`, `الموضوع ده محتاج أهل الاختصاص ${assistantAddress()}. لو عايز حاجة في الحسابات أنا موجود.`]
+    };
+    const lines = byKind[kind] || byKind.fun;
+    return { id: 'off_topic', title: 'برّه النطاق', html: `<p class="assistant-note">${assistantFallbackPick(lines, kind)}</p>`, followUpQueries: ['ملخص الشهر', 'مين عليه متأخرات؟'] };
+}
+function detectAssistantOffTopicKind(normalized) {
+    for (const [kind, pattern] of ASSISTANT_OFFTOPIC_WORDS) if (pattern.test(normalized)) return kind;
+    return '';
+}
+
 function buildAssistantNotUnderstoodAnswer(rawText, role) {
+    if (role === 'manager') {
+        const normalizedRaw = normalizeAssistantArabic(rawText);
+        const offKind = detectAssistantOffTopicKind(normalizedRaw);
+        if (offKind) return buildAssistantOffTopicAnswer(offKind);
+        if (ASSISTANT_PLACES_WORD.test(normalizedRaw)) return buildAssistantPlacesAnswer(rawText);
+    }
     const questions = assistantClosestQuestions(rawText, role);
     return {
         id: 'unknown',
@@ -3908,8 +3961,10 @@ function parseAssistantReportRequest(raw, now = appNow()) {
     const requestsExpenses = /(?:مصروف|مصاريف|صرف)/.test(normalized);
     const requestsOtherReport = /(?:اعفاء|تخفيض|تسويه|خصم|متاخر|مديون|مستحق|كشف حساب|حساب مالك|كشف مالك)/.test(normalized);
     let tab = 'landlord';
+    const requestsCashbox = /(?:خزنه|خزينه|صندوق)/.test(normalized);
     // The period report is the existing combined destination for collection and expenses.
-    if (requestsIncome && requestsExpenses && !requestsOtherReport) tab = 'period';
+    if (requestsCashbox && !requestsOtherReport) tab = 'cashflow';
+    else if (requestsIncome && requestsExpenses && !requestsOtherReport) tab = 'period';
     else if (requestsExpenses) tab = 'expenses';
     else if (/(اعفاء|تخفيض|تسويه|خصم)/.test(normalized)) tab = 'adjustments';
     else if (/(متاخر|مديون|مستحق)/.test(normalized)) tab = 'arrears';
@@ -3928,7 +3983,7 @@ function parseAssistantReportRequest(raw, now = appNow()) {
 function openAssistantReportsRequest(tab = 'landlord', month = '', residentId = '') {
     if (currentUserRole !== 'manager') return false;
     const targetTab = tab === 'income' ? 'landlord' : tab;
-    const reportTabs = new Set(['landlord', 'period', 'expenses', 'adjustments', 'statement', 'monthlyClose', 'arrears', 'audit']);
+    const reportTabs = new Set(['landlord', 'period', 'cashflow', 'expenses', 'adjustments', 'statement', 'monthlyClose', 'arrears', 'audit']);
     if (!reportTabs.has(targetTab) || !openAssistantReports(targetTab)) return false;
     setTimeout(() => {
         const selectMonth = id => {
@@ -4837,11 +4892,12 @@ function answerAssistantQuery(text, now = appNow()) {
     if (assistantOperationDraft && /^(?:افتح النموذج|افتح شاشة الادخال|كمل في النموذج)$/.test(normalized)) {
         return withAssistantAnswerMeta({ id: 'operation-open-form-request', title: 'فتح نموذج المراجعة', html: assistantNote('حاضر يا باشا، هفتحلك الشاشة تراجع البيانات وتكمّلها.') }, resolveAssistantPeriod(text, now), assistantOperationDraft.resident || null, text);
     }
-    if (/^(?:افتح|روح|اذهب الى|وديني الى)\s+(?:(?:شاشه|صفحه)\s+)?(?:التقارير|تقارير|التقرير|تقرير|كشف حساب|المتاخرات)(?:\s|$)/.test(normalized)) {
+    if (/^(?:افتح|روح|اذهب الى|وديني الى)\s+(?:(?:شاشه|صفحه)\s+)?(?:التقارير|تقارير|التقرير|تقرير|كشف حساب|المتاخرات)(?:\s|$)/.test(normalized)
+        || /^(?:طب\s+)?(?:فين|وين|اين|ازاي (?:افتح|اوصل ل|اطلع))\s+(?:ال)?(?:التقارير|تقارير|تقرير|كشف حساب)(?:\s|$)/.test(normalized)) {
         const reportRequest = parseAssistantReportRequest(text, now);
         const reportLabel = {
             landlord: 'الملاك', income: 'التحصيل', period: 'الفترة', expenses: 'المصروفات',
-            adjustments: 'الإعفاءات والتخفيضات', statement: 'كشف الحساب', arrears: 'المتأخرات'
+            adjustments: 'الإعفاءات والتخفيضات', statement: 'كشف الحساب', arrears: 'المتأخرات', cashflow: 'الخزنة'
         }[reportRequest?.tab] || 'الملاك';
         const periodLabel = reportRequest?.month ? ` لشهر ${assistantEscape(reportRequest.month)}` : '';
         return withAssistantAnswerMeta({
@@ -4903,6 +4959,11 @@ function answerAssistantQuery(text, now = appNow()) {
             ? assistantUncoveredPartsNote(uncovered, parts.length)
             : assistantCollapsedPartsNote(parts, plan.intentIds);
         if (coverageNote) answer = { ...answer, html: answer.html + coverageNote };
+    }
+    // A question with no period means the current month. Saying so keeps the reader from taking it for all time.
+    if (answer && typeof answer.html === 'string' && ['income', 'expenses', 'arrears', 'summary'].includes(answer.id)
+        && !hasAssistantTimeHint(text) && !assistantContext.period && plan.period && plan.period.label) {
+        answer = { ...answer, html: answer.html + assistantNote(`الأرقام دي حسب الشهر الحالي (${assistantEscape(plan.period.label)}). قولي «من البداية» لو عايز الإجمالي كله.`) };
     }
     return withAssistantAnswerMeta(answer, plan.period, plan.resident, text);
 }

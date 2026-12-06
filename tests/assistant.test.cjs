@@ -3887,3 +3887,32 @@ test('a resident answer that inherited another month names it in the rows, not o
     const nowAnswer = api.buildAssistantResidentAnswer(resident, NOW, current);
     assert.match(nowAnswer.html, /المتبقي نوفمبر/); // main labels the current month by name too
 });
+
+test('عم عبده: أسئلة الأماكن وبره النطاق ليها ردود مختلفة ومفيدة مش قالب واحد', () => {
+    const { api } = createHarness();
+    const places = api.answerAssistantQuery('فين أقرب صيدلية؟', NOW);
+    const code = api.answerAssistantQuery('اكتبلي كود بايثون يرتب قايمة', NOW);
+    const joke = api.answerAssistantQuery('قولي نكتة', NOW);
+    assert.equal(places.id, 'places');
+    assert.equal(code.id, 'off_topic');
+    assert.notEqual(places.html, code.html);
+    assert.ok(places.html.includes('صيدلية'));
+    for (const answer of [places, code, joke]) assert.ok(!answer.html.includes('ماوصلتش للمقصود'));
+    const again = api.answerAssistantQuery('فين أقرب صيدلية؟', NOW);
+    assert.notEqual(again.html, places.html, 'نفس السؤال مرتين بصياغتين مختلفتين');
+});
+
+test('عم عبده: «فين تقرير الخزنة؟» يفتح تقرير الخزنة مش يعرض الأرصدة', () => {
+    const { api } = createHarness();
+    const answer = api.answerAssistantQuery('فين تقرير الخزنة؟', NOW);
+    assert.equal(answer.id, 'reports-open-request');
+    assert.equal(answer.reportRequest.tab, 'cashflow');
+});
+
+test('عم عبده: سؤال من غير فترة بيقول صراحة إنه حسب الشهر الحالي', () => {
+    const { api } = createHarness();
+    const answer = api.answerAssistantQuery('كام إجمالي التحصيلات؟', NOW);
+    assert.match(answer.html, /حسب الشهر الحالي/);
+    const explicit = api.answerAssistantQuery('كام إجمالي التحصيلات في أكتوبر؟', NOW);
+    assert.doesNotMatch(explicit.html, /حسب الشهر الحالي/);
+});
