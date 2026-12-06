@@ -2132,7 +2132,7 @@ test('owners can open the assistant without manager rights', () => {
     assert.doesNotMatch(assistantSource, /function openAssistantModal\(\) \{[\s\S]{0,80}requireManager/, 'the assistant is no longer manager-only');
     assert.doesNotMatch(assistantSource, /ASSISTANT_SUGGESTIONS/);
     assert.match(assistantSource, /const map = assistantIsOwner\(\) \? ASSISTANT_FOLLOWUPS_OWNER : ASSISTANT_FOLLOWUPS;/);
-    assert.match(supabaseSource, /\.select\('must_change_pin,theme_preference,full_name'\)/, 'the display name rides in with the profile');
+    assert.match(supabaseSource, /\.select\('must_change_pin,theme_preference,full_name,phone'\)/, 'the display name and phone ride in with the profile');
     assert.match(supabaseSource, /currentProfileName = typeof profile\?\.full_name/);
     assert.match(stateSource, /var currentProfileName = null;/);
     assert.match(appSource, /if \(id !== 'pinLockModal' && !OWNER_ALLOWED_MODALS\.has\(id\) && !requireManager\(\)\) return;/);

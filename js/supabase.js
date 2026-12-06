@@ -29,6 +29,9 @@ let activeBuildingId = null;
 let supabaseStateLoaded = false;
 let authLoading = false;
 let ownerMustChangePin = false;
+// 'first' = the forced change after the PIN migration; 'voluntary' = the owner asked for it from
+// their own settings. Same modal and same server function, different words and a different exit.
+let ownerPinChangeMode = 'first';
 let authLoginMode = 'manager';
 let authGeneration = 0;
 let passwordRecoveryPending = false;
@@ -935,7 +938,7 @@ async function loadState() {
     // Owners wait for their profile first (must_change_pin blocks every data read). Managers have no
     // such gate, so the profile, building and data queries below all go out in one parallel round.
     const profileRequest = () => supabaseClient.from('profiles')
-        .select('must_change_pin,theme_preference,full_name').eq('id', session.user.id).maybeSingle();
+        .select('must_change_pin,theme_preference,full_name,phone').eq('id', session.user.id).maybeSingle();
     let ownerProfileResult = null;
     if (currentUserRole === 'owner') {
         ownerProfileResult = await profileRequest();
@@ -947,6 +950,7 @@ async function loadState() {
     if (typeof clearReportModelCache === 'function') clearReportModelCache();
     ownerMustChangePin = currentUserRole === 'owner' && gateProfile?.must_change_pin === true;
     currentProfileName = typeof gateProfile?.full_name === 'string' ? gateProfile.full_name.trim() || null : null;
+    currentProfilePhone = typeof gateProfile?.phone === 'string' ? gateProfile.phone.trim() || null : null;
     if (ownerMustChangePin) {
         stopOwnerNotificationsRealtime();
         stopManagerNotificationsRealtime();
@@ -1683,10 +1687,50 @@ async function submitSupabaseLogin(event) {
     }
 }
 
+// The same dialog serves two jobs: the forced change after the PIN migration and the owner's own
+// change from their settings. The words and the cancel button follow the mode; the fields, the
+// validation and the server call are identical, so a voluntary change is held to the same rules.
+function applyOwnerPinChangeMode(mode) {
+    ownerPinChangeMode = mode === 'voluntary' ? 'voluntary' : 'first';
+    const first = ownerPinChangeMode === 'first';
+    const title = document.getElementById('ownerPinChangeTitle');
+    const intro = document.getElementById('ownerPinChangeIntro');
+    const submit = document.getElementById('ownerPinChangeSubmit');
+    const cancel = document.getElementById('ownerPinChangeCancel');
+    if (title) title.textContent = first ? 'غيّر الرمز المؤقت' : 'تغيير الرقم السري';
+    if (intro) intro.textContent = first
+        ? 'أدخل PIN الحالي (6 أرقام للحسابات الحالية أو 8 أرقام إذا كان مؤقتًا)، ثم اختر PIN جديدًا من 6 أرقام ولا تشاركه مع أحد.'
+        : 'أدخل رقمك السري الحالي، ثم اختر رقمًا جديدًا من 6 أرقام. الرقم القديم يبطل فورًا وكل جهاز داخل بحسابك يحتاج الرقم الجديد.';
+    if (submit) submit.textContent = first ? 'حفظ الرمز والدخول' : 'حفظ الرقم الجديد';
+    if (cancel) cancel.classList.toggle('hidden', first);
+}
+
+function openOwnerPinChange() {
+    const modal = document.getElementById('ownerPinChangeModal');
+    if (!modal) return;
+    const form = modal.querySelector('form');
+    if (form) form.reset();
+    const error = document.getElementById('ownerPinChangeError');
+    if (error) { error.textContent = ''; error.classList.add('hidden'); }
+    applyOwnerPinChangeMode('voluntary');
+    setModalVisibility(modal, true);
+    setTimeout(() => document.getElementById('currentOwnerPin')?.focus(), 100);
+}
+
+function closeOwnerPinChange() {
+    const modal = document.getElementById('ownerPinChangeModal');
+    if (!modal) return;
+    setModalVisibility(modal, false);
+    const form = modal.querySelector('form');
+    if (form) form.reset();
+    applyOwnerPinChangeMode('first');
+}
+
 function showFirstOwnerPinChange(message = '') {
     const modal = document.getElementById('ownerPinChangeModal');
     const error = document.getElementById('ownerPinChangeError');
     if (!modal) return;
+    if (ownerPinChangeMode !== 'voluntary') applyOwnerPinChangeMode('first');
     setModalVisibility(modal, true);
     if (error) {
         error.textContent = message;
@@ -1818,8 +1862,10 @@ async function submitFirstOwnerPinChange(event) {
         return;
     }
     ownerMustChangePin = false;
+    if (ownerPinChangeMode === 'voluntary') toast('تم تغيير الرقم السري. أي جهاز تاني كان داخل بحسابك محتاج الرقم الجديد.');
     setModalVisibility(document.getElementById('ownerPinChangeModal'), false);
     event.target.reset();
+    applyOwnerPinChangeMode('first');
     await openAuthenticatedApp();
 }
 

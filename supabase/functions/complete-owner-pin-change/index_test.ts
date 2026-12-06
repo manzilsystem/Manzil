@@ -1,4 +1,4 @@
-import { assertEquals } from 'jsr:@std/assert@1'
+import { assertEquals, assertNotEquals } from 'jsr:@std/assert@1'
 import { handleRequest } from './index.ts'
 import { deriveAuthPassword, hashPin } from '../_shared/owner-credentials.ts'
 
@@ -210,10 +210,9 @@ Deno.test('invalid or unchanged PIN is rejected with 400', async () => {
   })
 })
 
-Deno.test('profile without the first-login gate returns 403', async () => {
+Deno.test('a missing profile or an unusable phone is refused as not-an-owner', async () => {
   const cases: Array<{ profile: StubOptions['profile']; membership?: StubOptions['membership'] }> = [
     { profile: null },
-    { profile: { phone: '+201012345678', must_change_pin: false } },
     { profile: { phone: 'not-a-phone', must_change_pin: true } },
   ]
 
@@ -221,9 +220,21 @@ Deno.test('profile without the first-login gate returns 403', async () => {
     await withSupabaseStub({ profile, membership }, async () => {
       const response = await handleRequest(changePin({ current_pin: '123456', new_pin: '654321' }))
       assertEquals(response.status, 403)
-      assertEquals(await response.json(), { error: 'pin_change_not_required' })
+      assertEquals(await response.json(), { error: 'owner_only' })
     })
   }
+})
+
+Deno.test('an owner who already changed their PIN may change it again from their settings', async () => {
+  // must_change_pin = false is the normal state after the first change. The owner asked for
+  // «تغيير الرقم السري» in their own settings, so this is a legitimate call, not an error.
+  await withSupabaseStub(
+    { profile: { phone: '+201012345678', must_change_pin: false }, membership: { user_id: userId } },
+    async () => {
+      const response = await handleRequest(changePin({ current_pin: '123456', new_pin: '654321' }))
+      assertNotEquals(response.status, 403)
+    },
+  )
 })
 
 Deno.test('caller without owner membership returns 403', async () => {

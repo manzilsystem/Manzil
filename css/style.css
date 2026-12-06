@@ -6811,6 +6811,14 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-owed { color: var(--c-due-ink); font-variant-numeric: tabular-nums; }
 .ow-empty { padding: var(--ow-3) var(--space-none); margin: var(--space-none); font-size: var(--ow-fs-body); }
 
+/* بيانات المالك: صفوف نص للقراءة فقط. مش أرقام مالية، فمش شبكة أرقام كبيرة:
+   الاسم الطويل كان بيدخل تحت زرار تغيير الرقم السري على ٣٩٠. */
+.ow-account-rows { display: grid; gap: var(--space-none); margin: var(--space-none); }
+.ow-account-rows > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ow-2); padding: var(--ow-2) var(--space-none); border-top: 1px dashed var(--ow-hair); }
+.ow-account-rows > div:first-child { border-top: 0; }
+.ow-account-rows dt { flex: none; font-size: var(--ow-fs-label); font-weight: var(--weight-700); color: var(--text-muted); }
+.ow-account-rows dd { margin: var(--space-none); font-size: var(--ow-fs-body); font-weight: var(--weight-800); text-align: end; overflow-wrap: anywhere; }
+
 /* ---- page head: the greeting, then where this account sits ---- */
 .ow-head { display: flex; flex-direction: column; gap: var(--ow-1); padding-bottom: var(--ow-2); border-bottom: 1px solid var(--ow-hair); }
 .ow-head-main { display: flex; flex-direction: column; gap: var(--space-35); min-width: 0; }

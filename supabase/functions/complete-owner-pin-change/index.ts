@@ -107,8 +107,12 @@ export async function handleRequest(request: Request): Promise<Response> {
     .eq('id', callerData.user.id)
     .maybeSingle()
   if (profileError) return json(500, { error: 'profile_lookup_failed' })
-  if (!profile || profile.must_change_pin !== true || !isE164Phone(profile.phone)) {
-    return json(403, { error: 'pin_change_not_required' })
+  // Two callers reach this function: the owner finishing the forced change after the PIN migration,
+  // and an owner changing their PIN from their own settings whenever they want. Both must prove the
+  // current PIN (changeOwnerPin verifies it) and both sit behind the per-phone limiter, so the gate
+  // here is ownership and a usable phone, not the must_change_pin flag.
+  if (!profile || !isE164Phone(profile.phone)) {
+    return json(403, { error: 'owner_only' })
   }
 
   const { data: membership, error: membershipError } = await admin
