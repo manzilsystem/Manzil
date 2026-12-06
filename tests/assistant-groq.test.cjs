@@ -202,7 +202,7 @@ test('the engine answer is delivered at once and the rephrasing swaps it in plac
         'the local answer is rendered before the rewrite is awaited');
     assert.doesNotMatch(groq, /setAssistantBusy\(true, 'جارٍ تجهيز الرد…'\)/, 'no spinner while a complete answer is ready');
     assert.match(groq, /assistantChat\[assistantChat\.length - 1\]/, 'the stored copy keeps the words that are on screen');
-    assert.match(groq, /assistant-voice-replay/, 'the voice replay control survives the swap');
+    assert.match(groq, /assistant-message-meta/, 'the message meta survives the swap');
 });
 
 test('facts are extracted from rendered local text and model output is escaped', () => {

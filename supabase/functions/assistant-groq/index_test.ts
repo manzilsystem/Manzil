@@ -65,7 +65,7 @@ Deno.test('usage limits are defined for every data action', async () => {
   const { usageLimits } = await import('./index.ts')
   assertEquals(usageLimits.chat, 30)
   assertEquals(usageLimits.speak, undefined)
-  assertEquals(typeof usageLimits.transcribe, 'number')
+  assertEquals(usageLimits.transcribe, undefined)
 })
 
 Deno.test('Egyptian numbers are stripped in every common written form', async () => {
