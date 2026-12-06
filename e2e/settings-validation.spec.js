@@ -1,5 +1,15 @@
 const { test, expect } = require('@playwright/test');
 const { loadShell } = require('./helpers');
+// سطح المكتب بيفتح على الشريط الجانبي من غير شبكة أقسام؛ الموبايل لسه بيستخدم الشبكة.
+async function openSection(page, tab) {
+    const card = page.locator(`#settings-tab-${tab}`);
+    if (await card.isVisible()) {
+        await card.click();
+        return;
+    }
+    await page.locator(`.settings-nav-item[data-settings-nav="${tab}"]`).click();
+}
+
 
 async function openSettings(page) {
     await loadShell(page);
@@ -24,7 +34,7 @@ async function openSettings(page) {
 test('invalid subscription due day marks the field, opens its tab, and focuses it', async ({ page }) => {
     await openSettings(page);
 
-    await page.locator('#settings-tab-subscriptions').click();
+    await openSection(page, 'subscriptions');
     await page.locator('#settingsSubscriptionDueDay').fill('40');
     await page.locator('#settingsSaveButton').click();
 
@@ -42,7 +52,7 @@ test('invalid subscription due day marks the field, opens its tab, and focuses i
 test('junk manager phone is rejected; Egyptian and +20 forms pass validation', async ({ page }) => {
     await openSettings(page);
 
-    await page.locator('#settings-tab-building').click();
+    await openSection(page, 'building');
     await page.locator('#settingsManagerPhone').fill('123');
     await page.locator('#settingsSaveButton').click();
 
@@ -77,7 +87,7 @@ async function unfoldCard(card) {
 test('enabling wallet without its number is blocked with a clear message', async ({ page }) => {
     await openSettings(page);
 
-    await page.locator('#settings-tab-payments').click();
+    await openSection(page, 'payments');
     await unfoldCard(paymentCard(page, 'settingsPaymentWalletEnabled'));
     const walletToggle = page.locator('#settingsPaymentWalletEnabled');
     if (!(await walletToggle.isChecked())) await walletToggle.check();
@@ -94,7 +104,7 @@ test('enabling wallet without its number is blocked with a clear message', async
 test('enabling bank transfer without account or IBAN is blocked', async ({ page }) => {
     await openSettings(page);
 
-    await page.locator('#settings-tab-payments').click();
+    await openSection(page, 'payments');
     await unfoldCard(paymentCard(page, 'settingsPaymentBankEnabled'));
     const bankToggle = page.locator('#settingsPaymentBankEnabled');
     if (!(await bankToggle.isChecked())) await bankToggle.check();
@@ -115,7 +125,7 @@ test('mobile: a flagged field inside a folded card unfolds it', async ({ page },
     test.skip(testInfo.project.name !== 'mobile', 'accordion folds on phones only');
     await openSettings(page);
 
-    await page.locator('#settings-tab-payments').click();
+    await openSection(page, 'payments');
     const walletCard = paymentCard(page, 'settingsPaymentWalletEnabled');
     await expect(walletCard).toHaveClass(/is-folded/);
 

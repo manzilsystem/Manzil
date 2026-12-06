@@ -4329,6 +4329,11 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     #settingsModal .settings-brand-copy small { display: none; }
     #settingsModal .settings-topbar-title h3 { font-size: var(--font-90); }
     #settingsModal .settings-topbar-title p { display: none; }
+/* الموبايل: اللافتة ملخص أرقام بس، من غير عنوان تاني تحت عنوان الهيدر */
+@media (max-width: 900px) {
+    #settingsModal .settings-hero-copy h4 { display: none; }
+    #settingsModal .settings-hero { gap: var(--space-85); }
+}
     /* ٤٤×٤٤ حد لمس: كان ٤٠×٤٤ على الموبايل. */
     #settingsModal .settings-close-button {
         width: 2.75rem;
@@ -7856,3 +7861,58 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
 }
 html.save-chip-arrow #incomeSubmitButton::before { content: "\2193"; font-family: inherit; color: var(--c-income); }
 html.save-chip-arrow #expenseSubmitButton::before { content: "\2191"; font-family: inherit; color: var(--c-expense); }
+
+/* ===== (10) جولة الإعدادات — كروت ولافتة محايدة، وعنوان واحد =====
+   لون واحد للهيكل: الكروت سطح محايد وأيقوناتها وسهمها بلون الهيكل،
+   واللافتة (settings-hero) بقت سطح عادي بدل التدرج الداكن. */
+#settingsModal .settings-hero {
+    color: var(--settings-text);
+    border-color: var(--settings-line);
+    background: var(--settings-surface-raised);
+    box-shadow: none;
+}
+#settingsModal .settings-hero::before { content: none; }
+#settingsModal .settings-hero-kicker {
+    color: var(--c-primary-ink);
+    border-color: var(--c-primary-line);
+    background: var(--c-primary-soft);
+}
+#settingsModal .settings-hero-copy h4 { color: var(--settings-text); }
+#settingsModal .settings-hero-copy p { color: var(--settings-muted); }
+#settingsModal .settings-hero-stats > div {
+    border-color: var(--settings-line);
+    background: var(--settings-surface);
+}
+#settingsModal .settings-hero-stats span { color: var(--settings-muted); }
+#settingsModal .settings-hero-stats b { color: var(--c-primary-ink); }
+
+/* الكروت: كل الألوان المتنوعة اتشالت، والأيقونة والسهم بلون الهيكل */
+#settingsModal .settings-card,
+#settingsModal .settings-card[data-tone] { --card-accent: var(--c-primary); }
+#settingsModal .settings-card {
+    border-color: var(--settings-line);
+    background: var(--settings-surface-raised);
+}
+#settingsModal .settings-card::before { content: none; }
+#settingsModal .settings-card-icon {
+    color: var(--c-primary-ink);
+    border-color: var(--c-primary-line);
+    background: var(--c-primary-soft);
+}
+#settingsModal .settings-card:hover { border-color: var(--c-primary-line); }
+[data-theme="light"] #settingsModal .settings-card {
+    border-color: var(--settings-light-line);
+    background: var(--settings-light-surface);
+}
+
+/* عنوان واحد في هيدر الإعدادات: «الإعدادات» بس، والسطر التحتي اتشال */
+#settingsModal .settings-topbar-title p { display: none; }
+
+/* سطح المكتب: الشريط الجانبي هو التنقل الوحيد — شبكة الأقسام المكررة
+   وكارت «نظرة عامة» وزر «كل الإعدادات» مش ليهم لازمة هناك. */
+@media (min-width: 901px) {
+    #settingsModal .settings-card-grid,
+    #settingsModal .settings-overview-heading { display: none; }
+    #settingsModal .settings-nav-item[data-settings-nav="overview"] { display: none; }
+    #settingsModal .settings-back-button { display: none; }
+}
