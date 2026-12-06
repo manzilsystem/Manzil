@@ -31,3 +31,14 @@ test('the weather function strips punctuation before it geocodes', () => {
     assert.match(fn, /\\u061F/);
     assert.match(fn, /body\.place[\s\S]{0,200}\.replace\(/);
 });
+
+test('the weather answer shows the figures only, with no source credit line', () => {
+    // The card is the answer, not a citation: «المصدر Open-Meteo» read as clutter on a
+    // phone and the owner asked for it gone. The numbers themselves are unchanged.
+    const groq = fs.readFileSync(path.join(root, 'js/assistant-groq.js'), 'utf8');
+    const card = groq.match(/globalThis\.assistantWeatherAnswer = async function[\s\S]*?\n        \};/);
+    assert.ok(card, 'the weather card builder must stay in js/assistant-groq.js');
+    assert.doesNotMatch(card[0], /Open-Meteo/);
+    assert.doesNotMatch(card[0], /المصدر/);
+    assert.match(card[0], /احتمال المطر/);
+});
