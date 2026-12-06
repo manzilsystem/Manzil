@@ -7451,7 +7451,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .dashboard-fig .fig-unit { font-size: .6em; font-weight: inherit; vertical-align: baseline; }
 
 /* 4) علامة «؟» جنب عنوان الملخص، وشرحها يطلع فوق الكارت. */
-.month-help summary { list-style: none; display: inline-grid; place-items: center; min-width: 1.5rem; min-height: 1.5rem; }
+.month-help summary { list-style: none; display: inline-grid; place-items: center; inline-size: 1.5rem; block-size: 1.5rem; border: 1px solid var(--c-line); border-radius: var(--radius-circle); background: var(--c-surface-2); color: var(--c-text-2); font-size: var(--font-70); }
 .month-help summary::-webkit-details-marker { display: none; }
 .month-help-pop { position: absolute; inset-inline-start: 0; top: calc(100% + .4rem); z-index: var(--z-lifted); width: min(18rem, 80vw); padding: var(--space-75); border: 1px solid var(--border-color); border-radius: var(--radius-tile); background: var(--bg-card); color: var(--text-main); font-size: var(--font-72); line-height: var(--leading-160); text-align: start; box-shadow: 0 12px 28px rgba(2, 6, 23, .3); }
 @media screen and (min-width: 640px) { .dashboard-month-grid.dashboard-month-grid { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); } }
