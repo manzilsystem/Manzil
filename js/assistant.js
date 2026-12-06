@@ -4964,7 +4964,7 @@ function answerAssistantQuery(text, now = appNow()) {
     // A question with no period means the current month. Saying so keeps the reader from taking it for all time.
     if (answer && typeof answer.html === 'string' && ['income', 'expenses', 'arrears', 'summary'].includes(answer.id)
         && !hasAssistantTimeHint(text) && !assistantContext.period && plan.period && plan.period.label) {
-        answer = { ...answer, html: answer.html + assistantNote(`الأرقام دي حسب الشهر الحالي (${assistantEscape(plan.period.label)}). قولي «من البداية» لو عايز الإجمالي كله.`) };
+        answer = { ...answer, html: answer.html + assistantNote(`الأرقام دي حسب الشهر الحالي (${assistantEscape(typeof toArabicDigits === "function" ? toArabicDigits(plan.period.label) : plan.period.label)}). قولي «من البداية» لو عايز الإجمالي كله.`) };
     }
     return withAssistantAnswerMeta(answer, plan.period, plan.resident, text);
 }
