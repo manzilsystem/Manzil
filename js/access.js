@@ -1317,6 +1317,8 @@ function renderOwnerPortal() {
         ? '<strong class="ow-ring-number is-clear">مفيش</strong>'
         : `<strong class="ow-ring-number">${fmtNum(totalDueNow)}</strong><span class="ow-ring-unit">ج.م</span>`;
     const sectionOpen = key => typeof isOwnerSectionOpen === 'function' && isOwnerSectionOpen(key);
+    // The owner's own phone, read from their profile row. Never a password, never another owner's data.
+    const ownerPhone = typeof currentProfilePhone === 'string' && currentProfilePhone.trim() ? currentProfilePhone.trim() : '—';
     // Every ledger section is the same object: an icon chip, a name over its
     // one-line summary, and a round chevron that turns as the section opens.
     const sectionHead = (key, id, title, summary, icon) => `<h3 class="ow-sec-title"><button type="button" class="ow-sec-btn" id="${id}" aria-expanded="${sectionOpen(key)}" aria-controls="ow-panel-${key}" data-on="click" data-action="toggleOwnerSection" data-args='["${key}"]'><span class="ow-sec-ic" aria-hidden="true"><i class="fa-solid ${icon}"></i></span><span class="ow-sec-text"><span class="ow-sec-name">${title}</span><span class="ow-sec-sum">${summary}</span></span><span class="ow-sec-chev" aria-hidden="true"></span></button></h3>`;
@@ -1421,6 +1423,20 @@ function renderOwnerPortal() {
                 ${sectionHead('mgr', 'ownerManagerTitle', 'تواصل مع المدير', esc(managerLabel), 'fa-headset')}
                 <div ${panelAttrs('mgr')}>${managerContact}</div>
             </section>
+        <section class="ow-sec ow-sec-account${sectionOpen('acct') ? ' is-open' : ''}" aria-labelledby="ownerAccountTitle">
+            ${sectionHead('acct', 'ownerAccountTitle', 'إعدادات حسابي', 'بياناتي · تغيير الرقم السري', 'fa-user-gear')}
+            <div ${panelAttrs('acct')}>
+                <dl class="ow-account-rows">
+                    <div><dt>الاسم</dt><dd>${esc(resident.name)}</dd></div>
+                    <div><dt>الموبايل</dt><dd dir="ltr">${esc(ownerPhone)}</dd></div>
+                    <div><dt>الشقة</dt><dd>${resident.apartmentNumber ? esc(toArabicDigits(resident.apartmentNumber)) : '—'}</dd></div>
+                </dl>
+                <div class="ow-account-cta">
+                    <button type="button" class="ow-btn ow-btn-main" data-on="click" data-action="openOwnerPinChange"><i class="fa-solid fa-key" aria-hidden="true"></i> تغيير الرقم السري</button>
+                    <p class="ow-muted">الرقم السري ٦ أرقام بتختارها إنت، ومفيش حد يقدر يقراه. لو نسيته، المدير بيعمل إعادة تعيين ويطلع لك رقم مؤقت، وأول ما تدخل تحدد رقم جديد.</p>
+                </div>
+            </div>
+        </section>
         </div>
         <p class="ow-foot">هنا بيانات شقتك فقط. لو لاحظت خطأ أو عندك استفسار، كلّم المدير.</p>`;
     portal.classList.remove('hidden');

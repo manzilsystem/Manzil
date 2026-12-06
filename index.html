@@ -23,8 +23,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=c705893f36">
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114"> <link rel="stylesheet" href="fonts/noto-kufi-arabic.css?v=6085c0b48e">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
-    <link rel="stylesheet" href="css/tailwind.css?v=424b325cb3">
-    <link rel="stylesheet" href="css/style.css?v=fac71f107f">
+    <link rel="stylesheet" href="css/tailwind.css?v=c738961d0f">
+    <link rel="stylesheet" href="css/style.css?v=8e2bea001e">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
 
@@ -131,12 +131,13 @@
         <form data-on="submit" data-action="submitFirstOwnerPinChange" data-pass="event" class="app-card w-full max-w-sm rounded-3xl shadow-2xl p-6 text-center space-y-4 border">
             <div class="w-14 h-14 bg-amber-500/20 text-amber-400 rounded-2xl mx-auto flex items-center justify-center text-xl"><i class="fa-solid fa-key"></i></div>
             <h3 id="ownerPinChangeTitle" class="text-lg font-black">غيّر الرمز المؤقت</h3>
-            <p class="text-xs text-slate-400">أدخل PIN الحالي (6 أرقام للحسابات الحالية أو 8 أرقام إذا كان مؤقتًا)، ثم اختر PIN جديدًا من 6 أرقام ولا تشاركه مع أحد.</p>
+            <p id="ownerPinChangeIntro" class="text-xs text-slate-400">أدخل PIN الحالي (6 أرقام للحسابات الحالية أو 8 أرقام إذا كان مؤقتًا)، ثم اختر PIN جديدًا من 6 أرقام ولا تشاركه مع أحد.</p>
             <input type="password" id="currentOwnerPin" inputmode="numeric" minlength="6" maxlength="8" autocomplete="current-password" required placeholder="PIN الحالي — 6 أو 8 أرقام" aria-label="PIN الحالي من 6 أو 8 أرقام" class="w-full app-input border rounded-2xl px-3 py-3 text-center text-lg tracking-[0.5em] focus:outline-none focus:border-indigo-500" dir="rtl">
             <input type="password" id="newOwnerPin" inputmode="numeric" minlength="6" maxlength="6" autocomplete="new-password" required placeholder="PIN جديد — 6 أرقام" aria-label="PIN جديد من 6 أرقام" class="w-full app-input border rounded-2xl px-3 py-3 text-center text-lg tracking-[0.5em] focus:outline-none focus:border-indigo-500" dir="rtl">
             <input type="password" id="confirmOwnerPin" inputmode="numeric" minlength="6" maxlength="6" autocomplete="new-password" required placeholder="أعد كتابة PIN" aria-label="تأكيد PIN الجديد" class="w-full app-input border rounded-2xl px-3 py-3 text-center text-lg tracking-[0.5em] focus:outline-none focus:border-indigo-500" dir="rtl">
             <p id="ownerPinChangeError" class="text-xs text-rose-400 hidden" role="alert"></p>
-            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-2xl">حفظ الرمز والدخول</button>
+            <button type="button" id="ownerPinChangeCancel" data-on="click" data-action="closeOwnerPinChange" class="hidden w-full py-2 text-sm font-bold text-slate-400 hover:text-slate-200 underline underline-offset-4">إلغاء</button>
+            <button type="submit" id="ownerPinChangeSubmit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-2xl">حفظ الرمز والدخول</button>
         </form>
     </div>
 
@@ -3089,9 +3090,9 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-aa1316dbdf" defer></script>
-    <script src="js/state.js?v=e220a3b65c" defer></script>
-    <script src="js/access.js?v=638fc9682f" defer></script>
+    <script src="js/telemetry.js?v=manzil-aef15aac0f" defer></script>
+    <script src="js/state.js?v=b4d99be76d" defer></script>
+    <script src="js/access.js?v=2152ad091c" defer></script>
     <script src="js/render.js?v=af36a55469" defer></script>
     <script src="js/crud.js?v=353cdf727a" defer></script>
     <script src="js/notices.js?v=311d2f7450" defer></script>
@@ -3121,7 +3122,7 @@
     <script src="js/reports/extended/reports-cashbox-forecast.js?v=3a106bfa32" defer></script>
     <script src="js/settings.js?v=db286ea261" defer></script>
     <script src="vendor/supabase.js?v=8816af04d9" defer></script>
-    <script src="js/supabase.js?v=6b4aebbca4" defer></script>
+    <script src="js/supabase.js?v=5b22e2e4b1" defer></script>
     <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
     <script src="js/manager-signup.js?v=7362516e3b" defer></script>
     <script src="js/cashbox.js?v=43895e564f" defer></script>
@@ -3130,6 +3131,6 @@
     <script src="js/backup.js?v=3965d2c5dd" defer></script>
     <script src="js/assistant.js?v=994086e802" defer></script>
     <script src="js/assistant-groq.js?v=d09abfbec7" defer></script>
-                <script src="js/app.js?v=dac4ac69bd" defer></script>
+                <script src="js/app.js?v=59072682a1" defer></script>
 </body>
 </html>

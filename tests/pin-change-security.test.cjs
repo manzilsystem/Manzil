@@ -60,7 +60,10 @@ test('first PIN change requires the current PIN and goes through the protected s
     assert.match(html, /id="currentOwnerPin"[^>]*maxlength="8"/);
     assert.match(client, /functions\.invoke\(['"]complete-owner-pin-change['"]/);
     assert.match(client, /current_pin:\s*currentPin/);
-    assert.match(edgeFunction, /profile\.must_change_pin !== true/);
+    // Both the forced first-login change and a voluntary change from the owner's settings go
+    // through this function; ownership and a usable phone are the gate, not must_change_pin.
+    assert.match(edgeFunction, /if \(!profile \|\| !isE164Phone\(profile\.phone\)\)/);
+    assert.doesNotMatch(edgeFunction, /pin_change_not_required/);
     assert.match(edgeFunction, /normalizePin\(payload\.current_pin, true\)/);
     assert.match(edgeFunction, /normalizePin\(payload\.new_pin\)/);
     assert.match(edgeFunction, /\.eq\(['"]role['"],\s*['"]owner['"]\)/);

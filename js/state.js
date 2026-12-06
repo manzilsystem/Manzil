@@ -1174,6 +1174,7 @@ let editingResidentId = null;
 var currentUserRole = null;
 var currentResidentId = null;
 var currentProfileName = null;
+var currentProfilePhone = null;
 
 function logAction(action, details) {
     const auditDetails = typeof assistantAuditDetails === 'function' ? assistantAuditDetails(details) : details;

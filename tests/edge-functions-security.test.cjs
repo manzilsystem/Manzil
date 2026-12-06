@@ -39,11 +39,15 @@ test('owner-login does not log credentials or PIN material', () => {
     assert.doesNotMatch(ownerLogin, /console\.(?:log|error|warn)\([^)]*payload/i);
 });
 
-test('complete-owner-pin-change requires a verified owner session and the first-login gate', () => {
+test('complete-owner-pin-change requires a verified owner session and an owner profile', () => {
     const unauthorizedIndex = pinChange.indexOf("return json(401, { error: 'unauthorized' })");
     const getUserIndex = pinChange.indexOf('auth.getUser(token)');
     assert.ok(unauthorizedIndex > 0 && getUserIndex > unauthorizedIndex, 'Bearer token must be verified before use');
-    assert.match(pinChange, /profile\.must_change_pin !== true[\s\S]*?pin_change_not_required/);
+    // The gate is ownership plus a usable phone: the forced first-login change and a voluntary
+    // change from the owner's own settings both come through here, and both must prove the
+    // current PIN. The must_change_pin flag no longer decides access.
+    assert.match(pinChange, /if \(!profile \|\| !isE164Phone\(profile\.phone\)\)[\s\S]*?owner_only/);
+    assert.doesNotMatch(pinChange, /pin_change_not_required/);
     assert.match(pinChange, /\.eq\('role', 'owner'\)/);
     assert.match(pinChange, /owner_login_rate_limit/);
     assert.match(pinChange, /changeOwnerPin\(/);
