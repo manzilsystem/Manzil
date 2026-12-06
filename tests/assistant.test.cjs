@@ -3963,6 +3963,8 @@ test('عم عبده: المقدمة التعريفية بتظهر مرة واح�
     assert.match(second, /تحصيل الشهر/, 'أرقام الشهر لسه موجودة');
     vm.runInContext('resetAssistantIntro()', context);
     assert.match(api.buildAssistantGreetingHtml(NOW), /assistant-hero/, 'إعادة المقدمة بترجعها');
+});
+
 test('عم عبده: سؤال متابعة بعد سؤال المتأخرات بيكمل الموضوع ببيانات فيها متأخرين', () => {
     const { api } = createHarness(true);
     const strip = html => String(html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
