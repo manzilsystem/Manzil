@@ -1095,8 +1095,7 @@ function renderResidentsGrid(options) {
             <div class="map-figure"><span>المتأخرات</span><strong class="${arrearsTotal > 0 ? 'is-danger' : ''}">${fmtNum(arrearsTotal) === '٠' ? '<span class="fig-zero">٠</span>' : fmtNum(arrearsTotal)}</strong><em>ج.م</em></div>
             <div class="map-figure"><span>محصّل الشهر</span><strong class="is-ok">${figureZero(fmtNum(collected))}</strong><em>من ${fmtNum(expected)}</em></div>
             <div class="map-figure"><span>شقق متأخرة</span><strong class="${overdueCount > 0 ? 'is-danger' : ''}">${figureZero(fmtNum(overdueCount))}</strong><em>من ${fmtNum(all.length)}</em></div>
-            <div class="map-progress" role="img" aria-label="نسبة التحصيل ${fmtNum(ratio)} بالمئة"><i style="width:${ratio}%"></i></div>
-            <span class="map-progress-rate">٪${fmtNum(ratio)} محصّل</span>`;
+            <div class="map-progress" role="img" aria-label="نسبة التحصيل ${fmtNum(ratio)} بالمئة"><i style="width:${ratio}%"></i></div>`;
     }
 
     if (!list.length) {

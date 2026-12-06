@@ -7402,11 +7402,7 @@ header .container > div:last-child button { min-width: 44px; min-height: 44px; }
     .report-print-tools.is-open { display: flex; flex-direction: column; align-items: stretch; }
 }
 
-/* نسبة التحصيل مكتوبة جنب الشريط الأخضر، مش مخبية في aria-label. */
-.map-progress-rate {
-    grid-column: 1 / -1; margin-top: var(--space-25);
-    color: var(--text-muted); font-size: var(--font-67); font-weight: var(--weight-700);
-}
+
 
 /* الشقة المسددة بتعرض مبلغها بلون أهدى جنب علامة الصح. */
 .apt-tile-amount.is-paid { color: var(--text-muted); }
