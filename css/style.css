@@ -1044,13 +1044,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     padding: var(--space-90); border: 1px solid var(--border-color);
     border-radius: var(--radius-95); background: color-mix(in srgb, var(--bg-card) 42%, transparent);
 }
-.report-preview-flow > /* Report export row — one shared implementation for every report card.
+/* Report export row — one shared implementation for every report card.
    The card keeps its print action as the single primary button and gains one
    «تصدير» trigger that opens the card's export options (PDF / صورة / CSV /
    Excel). The original export buttons stay in the DOM, hidden, so their
-   handlers, disabled state and labels keep working unchanged. */
+   handlers, disabled state and labels keep working unchanged.
+   الصف لازم يبقى صف واحد بعرض الكارت: الطباعة تاخد المساحة والباقي زر تصدير،
+   مش أربع خانات فاضية في نص مساحة بيضا. */
 .report-actions.report-actions-menu {
-    display: grid; grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) auto;
+    display: grid; grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-50); align-items: stretch;
 }
 .report-actions.report-actions-menu .report-action { flex-direction: row; min-height: 2.75rem; text-align: center; }
@@ -1067,6 +1069,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     background: color-mix(in srgb, var(--accent-color) 12%, transparent);
 }
 .report-action-export .fa-chevron-down { font-size: var(--font-60); opacity: var(--opacity-75); }
+/* ولحد ما تتعمل معاينة الأزرار مقفولة — بنقولها صريحة فوقها بدل ما تبان معطّلة. */
+.report-actions.report-actions-menu:not(:has(> .report-action:not([disabled])))::before {
+    content: 'الطباعة والتصدير يتفعّلوا بعد «معاينة»';
+    grid-column: 1 / -1; order: -1;
+    display: flex; align-items: center; min-height: 1.5rem;
+    color: var(--text-muted); font-size: var(--font-65); font-weight: var(--weight-700);
+}
 .report-export-sheet { position: fixed; inset: 0; z-index: var(--z-floating); display: grid; align-items: end; }
 .report-export-sheet.hidden { display: none; }
 .report-export-backdrop { position: absolute; inset: 0; background: rgba(2, 6, 23, .55); }
