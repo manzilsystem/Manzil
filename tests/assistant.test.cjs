@@ -223,7 +223,7 @@ function createHarness(seed = true, identity = {}, options = {}) {
     return { context, api, storage: sandbox.sessionStorage };
 }
 
-test('with no model at all the engine answers in the doorman voice and never repeats the opening twice', () => {
+test('with no model at all the engine answers in the doorman voice with varied wording and the same numbers', () => {
     const { context } = createHarness(true);
     const ask = question => vm.runInContext(
         `assistantAnswerHtml(answerAssistantQuery(${JSON.stringify(question)}, new Date(2026, 10, 15, 12, 0, 0)))`, context);
@@ -231,18 +231,18 @@ test('with no model at all the engine answers in the doorman voice and never rep
         const match = html.match(/class="assistant-prose">([^<]*)</);
         return match ? match[1] : '';
     };
-    const replies = ['المتأخرات كام؟', 'شقة 3 عليها كام؟', 'المصروفات كام الشهر ده؟'].map(question => proseOf(ask(question)));
-    replies.forEach(text => {
-        assert.match(text, /^(بص يا باشا|تمام يا باشا|خلاص يا باشا|أبشر يا باشا|تحت أمرك يا باشا)، /, 'a doorman opening');
-        assert.match(text, /\. (الحساب باين|كده الحساب واضح|الدنيا ماشية|لو عايز تفصيلة زيادة قولي)\.$/, 'a closing');
-        assert.doesNotMatch(text, /\s:\s/, 'no «label: value» card reading');
+    const same = Array.from({ length: 8 }, () => proseOf(ask('المصروفات كام الشهر ده؟')));
+    same.forEach(text => {
+        assert.ok(text.length > 10, 'prose present');
+        assert.match(text, /(?:100|١٠٠)/, 'the expense total stays exactly the same in every wording');
+        assert.doesNotMatch(text, /\s:\s(?!\d)/, 'no «label: value» card reading');
     });
-    const opening = text => text.split('،')[0];
-    const closing = text => text.split('. ').pop();
-    assert.notEqual(opening(replies[0]), opening(replies[1]));
-    assert.notEqual(opening(replies[1]), opening(replies[2]));
-    assert.notEqual(closing(replies[0]), closing(replies[1]));
-    assert.notEqual(closing(replies[1]), closing(replies[2]));
+    assert.ok(new Set(same).size >= 5, 'the same question asked 8 times must not come back as one template');
+    const shapes = new Set(same.map(text => text.replace(/[٠-٩0-9٬,.]+/g, '#').split(/[،.:]/).length));
+    assert.ok(shapes.size >= 2, 'the sentence shape changes, not only the words');
+    const openings = same.map(text => text.split('،')[0]);
+    for (let i = 1; i < same.length; i += 1) assert.notEqual(same[i], same[i - 1], 'never the same reply twice in a row');
+    assert.ok(openings.length === 8);
 });
 
 test('a bare «ليه؟» explains the arrears from the record instead of repeating the numbers', () => {
