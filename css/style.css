@@ -4329,6 +4329,11 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     #settingsModal .settings-brand-copy small { display: none; }
     #settingsModal .settings-topbar-title h3 { font-size: var(--font-90); }
     #settingsModal .settings-topbar-title p { display: none; }
+/* الموبايل: اللافتة ملخص أرقام بس، من غير عنوان تاني تحت عنوان الهيدر */
+@media (max-width: 900px) {
+    #settingsModal .settings-hero-copy h4 { display: none; }
+    #settingsModal .settings-hero { gap: var(--space-85); }
+}
     /* ٤٤×٤٤ حد لمس: كان ٤٠×٤٤ على الموبايل. */
     #settingsModal .settings-close-button {
         width: 2.75rem;
