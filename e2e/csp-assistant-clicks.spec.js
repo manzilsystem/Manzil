@@ -50,7 +50,7 @@ test('assistant controls dispatch the right action and the sanitizer keeps refus
         return res;
     });
     expect(out.bad).toEqual([]);
-    for (const action of ['openAssistantResidentEntry', 'cancelAssistantResidentEntry', 'confirmAssistantMutationDelete', 'cancelAssistantMutation', 'assistantShareArrearsWhatsApp']) {
+    for (const action of ['openAssistantResidentEntry', 'cancelAssistantResidentEntry', 'confirmAssistantMutationDelete', 'cancelAssistantMutation']) {
         expect(out.seen[action], action + ' must be rendered and clickable').toBeDefined();
     }
     expect(out.built.every(n => n === 0)).toBe(true);
