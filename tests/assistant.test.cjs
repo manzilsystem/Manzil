@@ -486,7 +486,8 @@ test('assistant is local-only and never touches the network', () => {
     assert.doesNotMatch(assistantSource, /https?:\/\//);
     assert.doesNotMatch(assistantSource, /supabase/i);
     assert.match(assistantSource, /ومساعدك المحلي/, 'the assistant introduces itself as a local helper');
-    assert.match(html, /<p><span class="assistant-online-dot" aria-hidden="true"><\/span> متاح الآن · محادثة محلية<\/p>/, 'the head keeps the local-chat status note');
+    assert.match(html, /<p><span class="assistant-online-dot" aria-hidden="true"><\/span> متاح الآن<\/p>/, 'the head shows the WhatsApp-style status line');
+    assert.match(html, /<span id="assistantStatusText">متاح الآن · محادثة محلية<\/span>/, 'the screen-reader status keeps the local-chat note');
 });
 
 test('assistant runtime keeps the written chat local and away from durable storage', () => {

@@ -5104,7 +5104,7 @@ function setAssistantBusy(isBusy, message = 'جارٍ التحقق والحفظ�
         ? [...visibleStatus.childNodes].find(node => node.nodeType === Node.TEXT_NODE)
         : null;
     const nextStatus = isBusy ? message : 'جاهز · محادثة محلية';
-    if (visibleStatusText) visibleStatusText.nodeValue = ` ${nextStatus}`;
+    if (visibleStatusText) visibleStatusText.nodeValue = ` ${isBusy ? message : 'متاح الآن'}`;
     if (modal) modal.dataset.assistantBusy = String(isBusy);
     if (shell) {
         shell.setAttribute('aria-busy', String(isBusy));
