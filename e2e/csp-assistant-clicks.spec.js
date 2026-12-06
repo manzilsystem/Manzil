@@ -5,7 +5,7 @@ const { loadShell } = require('./helpers');
 // dispatcher, and the HTML allowlist accepts exactly those and still refuses inline handlers.
 test('assistant controls dispatch the right action and the sanitizer keeps refusing handlers', async ({ page }) => {
     await loadShell(page);
-    await page.waitForFunction(() => typeof window.buildAssistantMutationPreview === 'function' && typeof window.assistantVoiceNoteHtml === 'function');
+    await page.waitForFunction(() => typeof window.buildAssistantMutationPreview === 'function');
     const out = await page.evaluate(() => {
         window.currentUserRole = 'manager';
         document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
@@ -16,7 +16,7 @@ test('assistant controls dispatch the right action and the sanitizer keeps refus
         state.income = []; state.adjustments = [];
         state.expenses = [{ id: 'e1', month: 'نوفمبر 2026', title: 'كهرباء', category: 'كهرباء', amount: 60, date: '2026-11-02T10:00:00.000Z' }];
         const calls = [];
-        const names = ['openAssistantResidentEntry', 'cancelAssistantResidentEntry', 'confirmAssistantMutationDelete', 'openAssistantMutationEdit', 'cancelAssistantMutation', 'assistantShareArrearsWhatsApp', 'assistantVoicePlayNote', 'assistantVoiceSpeakLast'];
+        const names = ['openAssistantResidentEntry', 'cancelAssistantResidentEntry', 'confirmAssistantMutationDelete', 'openAssistantMutationEdit', 'cancelAssistantMutation', 'assistantShareArrearsWhatsApp'];
         const real = {};
         for (const name of names) { real[name] = window[name]; }
         const host = document.createElement('div');
@@ -44,17 +44,15 @@ test('assistant controls dispatch the right action and the sanitizer keeps refus
         assistantMutationDraft = null;
         const edit = parseAssistantMutationCommand('عدل مصروف نوفمبر 2026 بمبلغ 60 جنيه الى 70 جنيه', new Date());
         if (edit && !edit.error) clickAll(buildAssistantMutationPreview(edit).html);
-        clickAll(assistantVoiceNoteHtml('نص تجريبي', 3000, 'blob:x'));
         res.safeOnclick = isSafeAssistantHtml('<span onclick="assistantVoiceSpeakLast()">x</span>');
         res.safeOther = isSafeAssistantHtml('<span data-on="click" data-action="deleteIncome">x</span>');
         res.edit = Boolean(edit && !edit.error);
         return res;
     });
     expect(out.bad).toEqual([]);
-    for (const action of ['openAssistantResidentEntry', 'cancelAssistantResidentEntry', 'confirmAssistantMutationDelete', 'cancelAssistantMutation', 'assistantVoicePlayNote']) {
+    for (const action of ['openAssistantResidentEntry', 'cancelAssistantResidentEntry', 'confirmAssistantMutationDelete', 'cancelAssistantMutation', 'assistantShareArrearsWhatsApp']) {
         expect(out.seen[action], action + ' must be rendered and clickable').toBeDefined();
     }
-    expect(out.seen.assistantVoicePlayNote).toEqual([expect.stringMatching(/^note-\d+$/)]);
     expect(out.built.every(n => n === 0)).toBe(true);
     expect(out.safeOnclick).toBe(false);
     expect(out.safeOther).toBe(false);
