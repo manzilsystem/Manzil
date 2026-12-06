@@ -37,6 +37,29 @@ const REWRITABLE_IDS = new Set([
 const OPENINGS = ['بص يا باشا', 'تمام يا باشا', 'خلاص يا باشا', 'أبشر يا باشا', 'على فكرة يا باشا']
 const OPENINGS_OWNER = ['أهلاً يا حضرتك', 'تمام يا حضرتك', 'تحت أمرك يا حضرتك', 'بص يا حضرتك', 'من عينيا يا حضرتك']
 
+// ألقاب بتتشال من أول الاسم: «د/محمد» و«أ / محمود» و«عميد / جمال» كلهم اسمهم الأول.
+const OWNER_TITLE_PREFIX = /^(?:عميد|أستاذة|أستاذ|استاذة|استاذ|مهندسة|مهندس|دكتورة|دكتور|حاجة|حاج|أ|ا|د|م)\s*\/?\s*/u
+
+/** أول اسم لصاحب الشقة: من الحقل اللي التطبيق بيبعته، أو من أول سطر بيانات فيه «شقة … · الاسم». */
+function ownerFirstName(raw: unknown, facts: string): string {
+  const candidates: string[] = []
+  if (typeof raw === 'string') candidates.push(raw)
+  const flatLine = facts.split('\n').map(line => line.trim()).find(line => /^شقة\s/.test(line) && line.includes('·'))
+  if (flatLine) candidates.push(flatLine.split('·').slice(1).join('·'))
+  for (const candidate of candidates) {
+    const cleaned = candidate.replace(OWNER_TITLE_PREFIX, '').replace(/[«»"'()]/g, ' ').trim()
+    const first = (cleaned.split(/\s+/)[0] || '').trim()
+    if (first.length > 1 && !/^\d+$/.test(first)) return first
+  }
+  return ''
+}
+
+function openingsForOwner(name: string): string[] {
+  return name
+    ? [`أهلاً يا ${name}`, `تمام يا ${name}`, `تحت أمرك يا ${name}`, `بص يا ${name}`, `من عينيا يا ${name}`]
+    : OPENINGS_OWNER
+}
+
 // Each kind of question wants a different shape: a single flat's arrears is not a total, and a
 // list of expenses is not a number. The client sends the answer id, so the shape is chosen here.
 const SHAPES: Record<string, string> = {
@@ -355,7 +378,8 @@ async function rewriteAnswer(body: JsonRecord): Promise<Response> {
   const isOwner = body.role === 'owner'
   const role = isOwner ? 'مالك شقة (حقوقه فقط)' : 'مدير المبنى'
   const turn = Math.abs(Math.trunc(Number(body.styleTurn) || 0))
-  const openings = isOwner ? OPENINGS_OWNER : OPENINGS
+  const ownerName = isOwner ? ownerFirstName(body.ownerName, facts) : ''
+  const openings = isOwner ? openingsForOwner(ownerName) : OPENINGS
   const opening = openings[turn % openings.length]
   const history = recentTurns(body.history)
   const lastReply = cleanText(body.lastReply, 160)
@@ -386,11 +410,11 @@ async function rewriteAnswer(body: JsonRecord): Promise<Response> {
   let failure = 'rewriter_not_configured'
   if (groqKey) {
     const groq = await askGroqChat(messages, groqKey)
-    if (groq.content) return guarded(groq.content, facts, lastReply || '')
+    if (groq.content) return guarded(singleLine(groq.content), facts, lastReply || '')
     failure = groq.error
   }
   const cloudflare = await askCloudflareChat(messages)
-  if (cloudflare.content) return guarded(cloudflare.content, facts, lastReply || '')
+  if (cloudflare.content) return guarded(singleLine(cloudflare.content), facts, lastReply || '')
   return json(502, { error: cloudflare.error || failure })
 }
 
@@ -443,7 +467,7 @@ const CLOUDFLARE_FIXED_REPLY = 'معنديش المعلومة دي، هسأل ا
 
 const CLOUDFLARE_REDIRECT = /(دور على حد|اسأل حد|إسأل حد|كلم حد|روح لحد|مش مسؤوليتي|مش من اختصاصي|مش اختصاصي|مش شغلي|حد تاني)/
 
-function tidyCloudflareText(text: string): string {
+function singleLine(text: string): string {
   return text.replace(/\s*\n+\s*/g, ' ').replace(/\s{2,}/g, ' ').trim()
 }
 
@@ -482,12 +506,12 @@ async function askCloudflareChat(messages: ChatMessage[]): Promise<ChatAnswer> {
     ? { role: message.role, content: `${message.content}\n\n${CLOUDFLARE_RULES}` }
     : message)
   const first = await runCloudflare(guardedMessages, token)
-  const firstText = first.content ? tidyCloudflareText(first.content) : ''
+  const firstText = first.content ? singleLine(first.content) : ''
   if (firstText && !violatesCloudflareRules(firstText)) return { content: firstText, error: '' }
   const retried = await runCloudflare(guardedMessages.map((message, index) => index === 0
     ? { role: message.role, content: `${message.content}\n\n${CLOUDFLARE_RETRY_NOTE}` }
     : message), token)
-  const retriedText = retried.content ? tidyCloudflareText(retried.content) : ''
+  const retriedText = retried.content ? singleLine(retried.content) : ''
   if (retriedText && !violatesCloudflareRules(retriedText)) return { content: retriedText, error: '' }
   return { content: CLOUDFLARE_FIXED_REPLY, error: '' }
 }
