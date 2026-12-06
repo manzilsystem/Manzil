@@ -248,7 +248,9 @@ function renderCashboxMovementSummary() {
         const transfers = bucket.transfersIn - bucket.transfersOut;
         const net = bucket.income + transfers - bucket.expenses;
         const netClass = net > 0 ? 'text-emerald-400' : net < 0 ? 'text-rose-400' : 'text-slate-300';
-        const tone = code === 'main' ? 'cashbox-tone-emerald' : code === 'development' ? 'cashbox-tone-sky' : 'cashbox-tone-amber';
+        // One governing colour for the boxes; only the main cashbox carries the gold
+        // meaning. The hue no longer separates the four boxes - the label and icon do.
+        const tone = code === 'main' ? 'cashbox-tone-gold' : 'cashbox-tone-indigo';
         return `
             <article class="cashbox-fund cashbox-fund-movement">
                 <div class="cashbox-fund-head">
