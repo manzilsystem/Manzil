@@ -91,6 +91,10 @@
                             <span class="settings-nav-icon"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span>
                             <span class="settings-nav-copy"><b>الحساب والصلاحيات</b><small>المدير ودخول الملاك</small></span>
                         </button>
+                        <button type="button" class="settings-nav-item" data-settings-nav="abdo" data-on="click" data-action="switchSettingsTab" data-args='["abdo"]'>
+                            <span class="settings-nav-icon"><i class="fa-solid fa-user-tie" aria-hidden="true"></i></span>
+                            <span class="settings-nav-copy"><b>عم عبده</b><small>اللي بيجاوب عليه والمقدمة</small></span>
+                        </button>
                         <button type="button" class="settings-nav-item" data-on="click" data-action="openModal" data-args='["guideModal"]'>
                             <span class="settings-nav-icon"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
                             <span class="settings-nav-copy"><b>دليل الاستخدام</b><small>شرح سريع للتطبيق</small></span>
@@ -143,6 +147,9 @@
                             </button>
                             <button type="button" class="settings-card" data-tone="indigo" id="settings-tab-account" aria-controls="settings-panel-account" data-on="click" data-action="switchSettingsTab" data-args='["account"]'>
                                 <span class="settings-card-icon"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span><span class="settings-card-copy"><b>الحساب والصلاحيات</b><small>حساب المدير وإدارة دخول الملاك</small></span><i class="fa-solid fa-arrow-left settings-card-arrow" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" class="settings-card" data-tone="violet" id="settings-tab-abdo" aria-controls="settings-panel-abdo" data-on="click" data-action="switchSettingsTab" data-args='["abdo"]'>
+                                <span class="settings-card-icon"><i class="fa-solid fa-user-tie" aria-hidden="true"></i></span><span class="settings-card-copy"><b>عم عبده</b><small>اللي بيجاوب عليه والمقدمة والمحادثة</small></span>
                             </button>
                             <button type="button" class="settings-card" data-tone="sky" aria-haspopup="dialog" data-on="click" data-action="openModal" data-args='["guideModal"]'>
                                 <span class="settings-card-icon"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span><span class="settings-card-copy"><b>دليل الاستخدام</b><small>شرح سريع لأقسام التطبيق والتحصيل والتقارير</small></span><i class="fa-solid fa-arrow-left settings-card-arrow" aria-hidden="true"></i>
@@ -707,6 +714,56 @@
                             <div class="settings-account-actions">
                                 <button id="settingsPasswordResetBtn" type="button" data-on="click" data-action="sendSettingsPasswordReset" class="settings-secondary-button"><i class="fa-solid fa-envelope" aria-hidden="true"></i> إرسال رابط تغيير كلمة مرور المدير</button>
                                 <button type="button" data-on="click" data-action="lockCurrentSession" class="settings-secondary-button is-danger"><i class="fa-solid fa-lock" aria-hidden="true"></i> قفل الجلسة وتبديل المستخدم</button>
+                            </div>
+                        </div>
+                    </section>
+                    <section id="settings-panel-abdo" class="settings-panel hidden" role="tabpanel" aria-labelledby="settings-tab-abdo">
+                        <div class="settings-section-heading">
+                            <span class="settings-section-icon"><i class="fa-solid fa-user-tie" aria-hidden="true"></i></span>
+                            <div class="settings-heading-copy">
+                                <h4>عم عبده</h4>
+                                <p>اعرف عم عبده بيجاوب على إيه، واظبط مقدمته أو ابدأ محادثة جديدة.</p>
+                            </div>
+                            <div class="settings-heading-meta" aria-label="حالة القسم">
+                                <span class="settings-chip"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i> محادثة نصية</span>
+                            </div>
+                        </div>
+
+                        <div class="settings-abdo-card">
+                            <img class="settings-abdo-portrait" src="icons/assistant-abbah.webp" alt="عم عبده" width="72" height="72" decoding="async">
+                            <div class="settings-abdo-copy">
+                                <b>عم عبده</b>
+                                <p>بواب العمارة اللي جوه التطبيق. بيجاوب من أرقامك انت بس، ومش بيحفظ حاجة من غير تأكيدك.</p>
+                            </div>
+                        </div>
+
+                        <section class="settings-subsection" aria-labelledby="settingsAbdoScopeTitle">
+                            <div class="settings-subsection-heading">
+                                <span class="settings-subsection-icon"><i class="fa-solid fa-list-check" aria-hidden="true"></i></span>
+                                <div class="settings-subsection-copy">
+                                    <h5 id="settingsAbdoScopeTitle">إيه اللي عم عبده يجاوب عليه</h5>
+                                    <p>اكتب سؤالك زي ما بتتكلم، ومش لازم تحفظ اسم الزر.</p>
+                                </div>
+                            </div>
+                            <ul class="settings-abdo-list">
+                                <li><i class="fa-solid fa-hand-holding-dollar" aria-hidden="true"></i><span><b>التحصيلات</b> مين دفع وكام، وإجمالي الشهر.</span></li>
+                                <li><i class="fa-solid fa-money-bill-wave" aria-hidden="true"></i><span><b>المصروفات</b> سجل مصروف، وشوف الشهر رايح فين.</span></li>
+                                <li><i class="fa-solid fa-vault" aria-hidden="true"></i><span><b>الخزنة</b> أرصدة الصناديق والتحويلات بينها.</span></li>
+                                <li><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i><span><b>المتأخرات</b> مين متأخر وكام عليه.</span></li>
+                                <li><i class="fa-solid fa-building-user" aria-hidden="true"></i><span><b>الشقق</b> حساب شقة أو مالك بالاسم أو الرقم.</span></li>
+                                <li><i class="fa-solid fa-file-lines" aria-hidden="true"></i><span><b>التقارير</b> تقارير الشهر والسنة، وفين تطبعها.</span></li>
+                                <li><i class="fa-solid fa-compass" aria-hidden="true"></i><span><b>أسئلة عامة</b> الطقس والأماكن القريبة زي أقرب صيدلية.</span></li>
+                            </ul>
+                        </section>
+
+                        <div class="settings-session-card">
+                            <div class="settings-session-copy">
+                                <span class="settings-session-icon" aria-hidden="true"><i class="fa-solid fa-comments"></i></span>
+                                <div><b>المقدمة والمحادثة</b><p>«إعادة المقدمة» تخلي عم عبده يعرّف نفسه تاني أول ما تفتح المحادثة، و«مسح المحادثة» يبدأ محادثة جديدة من غير الرسائل القديمة.</p></div>
+                            </div>
+                            <div class="settings-account-actions">
+                                <button type="button" data-on="click" data-action="resetAssistantIntroFromSettings" class="settings-secondary-button"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> إعادة المقدمة</button>
+                                <button type="button" data-on="click" data-action="resetAssistantChatFromSettings" class="settings-secondary-button is-danger"><i class="fa-solid fa-broom" aria-hidden="true"></i> مسح المحادثة</button>
                             </div>
                         </div>
                     </section>

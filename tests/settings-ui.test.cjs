@@ -15,7 +15,7 @@ const settings = read('js/settings.js');
 const sw = read('sw.js');
 
 test('settings are divided into accessible functional tabs', () => {
-    for (const tab of ['building', 'payments', 'subscriptions', 'appearance', 'backup', 'receipts', 'reminders', 'account']) {
+    for (const tab of ['building', 'payments', 'subscriptions', 'appearance', 'backup', 'receipts', 'reminders', 'account', 'abdo']) {
         assert.ok(html.includes('id="settings-tab-' + tab + '"'));
         assert.ok(html.includes('class="settings-card"'));
         assert.ok(html.includes('class="settings-card"'));
@@ -27,7 +27,7 @@ test('settings are divided into accessible functional tabs', () => {
 });
 
 test('settings use responsive cards and full-page section navigation', () => {
-    for (const tab of ['building', 'payments', 'subscriptions', 'appearance', 'backup', 'receipts', 'reminders', 'account']) {
+    for (const tab of ['building', 'payments', 'subscriptions', 'appearance', 'backup', 'receipts', 'reminders', 'account', 'abdo']) {
         assert.ok(html.includes('id="settings-tab-' + tab + '"'));
         assert.ok(html.includes('class="settings-card"'));
     }
@@ -168,7 +168,10 @@ test('settings cards open a full-page section and return to the overview', () =>
     assert.ok(html.includes('data-on="click" data-action="showSettingsOverview"'));
     assert.ok(settings.includes("document.getElementById('settingsOverview')?.classList.add('hidden')"));
     assert.ok(settings.includes("document.getElementById('settingsSectionToolbar')?.classList.remove('hidden')"));
-    assert.ok(settings.includes("document.getElementById('settingsSaveButton')?.classList.remove('hidden')"));
+    assert.ok(
+        settings.includes("document.getElementById('settingsSaveButton')?.classList.toggle('hidden', tab === 'abdo')"),
+        'the save button shows for the form tabs and stays hidden on the عم عبده tab'
+    );
 });
 
 

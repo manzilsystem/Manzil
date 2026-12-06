@@ -9,7 +9,8 @@ const SECTIONS = [
     ['backup', 'النسخ الاحتياطي'],
     ['receipts', 'الإيصالات'],
     ['reminders', 'التذكيرات'],
-    ['account', 'الحساب والصلاحيات']
+    ['account', 'الحساب والصلاحيات'],
+    ['abdo', 'عم عبده']
 ];
 
 async function openSettings(page) {

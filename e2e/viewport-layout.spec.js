@@ -69,7 +69,7 @@ for (const theme of THEMES) {
             await page.evaluate(() => openSettingsModal());
             let m = await overflow(page);
             expect(m.sw).toBe(m.cw);
-            for (const tab of ['building', 'payments', 'subscriptions', 'appearance', 'backup', 'receipts', 'reminders', 'account']) {
+            for (const tab of ['building', 'payments', 'subscriptions', 'appearance', 'backup', 'receipts', 'reminders', 'account', 'abdo']) {
                 await page.evaluate(t => switchSettingsTab(t), tab);
                 m = await overflow(page);
                 expect(m.sw, 'settings ' + tab).toBe(m.cw);
