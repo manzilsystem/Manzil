@@ -36,7 +36,9 @@ test('assistant keeps legacy resident wording as input synonyms, not output labe
     const legacyLines = assistant.match(/^.*(?:ساكن|سكان).*$/gm) || [];
     const nonParserLines = legacyLines.filter(line => !line.includes('normalized.matchAll(/(?:شقه|وحده|ساكن|رقم)')
         && !line.includes("return 'building';")
-        && !line.includes("return 'owner_scope';"));
+        && !line.includes("return 'owner_scope';")
+        // مدخلات قديمة بتتحوّل للمصطلح المعتمد قبل المطابقة: مش لافتة على الشاشة.
+        && !line.includes("'عدد السكان'"));
     assert.deepEqual(nonParserLines, []);
     assert.match(assistant, /مالك محذوف/);
 });

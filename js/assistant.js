@@ -1466,6 +1466,7 @@ function detectAssistantIntent(normalized, hasResident) {
     if (/(دليل الاستخدام|خريطة التطبيق|اقسام التطبيق|أقسام التطبيق|الشاشات|الاقسام كلها|كل اقسام|كل أقسام|اعمل ايه في التطبيق)/.test(normalized)) return 'app_guide';
     if (/(سجل التدقيق|سجل العمليات|مين عمل|مين عدل|التدقيق|audit)/i.test(normalized)) return 'reports';
     if (/(مستاجر|مستأجر|عقد|ايجار|إيجار|بيانات المستأجر)/.test(normalized)) return 'building';
+    if (/(اشتراكات|اشتراك شهري|قيمه الاشتراك|قيمة الاشتراك|القسط|اقساط|الاقساط)/.test(normalized) && !/شقه|شقة/.test(normalized)) return 'subscriptions';
     if (/(سعر الاشتراك|اسعار الاشتراك|أسعار الاشتراك|تاريخ الاشتراك|ورقه الاسعار|ورقة الأسعار)/.test(normalized)) return 'building';
     if (/(مساعده|ساعدني|بتعرف|تقدر تعمل|اوامر|خيارات|ازاي|كيف|استخدمك|ممكن تساعد)/.test(normalized)) return 'help';
     if (/(تقرير|تقارير|طباعه|تصدير|كشف)/.test(normalized) && /(?:مصروف|مصاريف|صرف|مالك|فتره|فترة|اعفاء|تخفيض|تسويه|كشف حساب|تحصيل|ايراد|متاخر|مديون|مستحق)/.test(normalized)) return 'reports';
@@ -3765,6 +3766,20 @@ function buildAssistantRecentAnswer() {
     return { id: 'recent', title: 'آخر الحركات', html };
 }
 
+/** إجمالي الاشتراكات الشهرية: نفس الأرقام اللي في شاشة الشقق، مش تقدير. */
+function buildAssistantSubscriptionsAnswer() {
+    const residents = Array.isArray(state.residents) ? state.residents : [];
+    const withSub = residents.filter(r => (Number(r.monthlyAmount) || 0) > 0);
+    const total = withSub.reduce((sum, r) => sum + (Number(r.monthlyAmount) || 0), 0);
+    const average = withSub.length ? Math.round(total / withSub.length) : 0;
+    let html = '';
+    html += assistantRow('إجمالي الاشتراكات الشهرية', assistantMoney(total));
+    html += assistantRow('شقق عليها اشتراك', `${assistantNumber(withSub.length)} من ${assistantNumber(residents.length)}`);
+    html += assistantRow('متوسط الاشتراك', assistantMoney(average));
+    html += assistantRow('الاشتراك الافتراضي', assistantMoney(state.defaultSubscription || 0));
+    return { id: 'subscriptions', title: 'الاشتراكات الشهرية', html };
+}
+
 function buildAssistantBuildingAnswer() {
     const residents = Array.isArray(state.residents) ? state.residents : [];
     let html = '';
@@ -5027,6 +5042,8 @@ function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
             return buildAssistantNoticesAnswer();
         case 'building':
             return buildAssistantBuildingAnswer();
+        case 'subscriptions':
+            return buildAssistantSubscriptionsAnswer();
         case 'reminder_followup':
             return buildAssistantReminderFollowUpAnswer(now);
         case 'arrears_aged':
