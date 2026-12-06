@@ -109,7 +109,14 @@ function renderSettingsWorkspaceSummary() {
     setText('settingsOverviewMethods', methods || '—');
 }
 
+/** سطح المكتب: الشريط الجانبي هو التنقل الوحيد، فشاشة «كل الأقسام» مكررة.
+    الإعدادات بتفتح على أول قسم (بيانات العمارة) مباشرة. */
+function settingsOpensDirectlyToSection() {
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        && window.matchMedia('(min-width: 901px)').matches;
+}
 function showSettingsOverview() {
+    if (settingsOpensDirectlyToSection()) { switchSettingsTab('building'); return; }
     document.getElementById('settingsOverview')?.classList.remove('hidden');
     document.getElementById('settingsSectionToolbar')?.classList.add('hidden');
     document.querySelectorAll('.settings-panel').forEach(panel => panel.classList.add('hidden'));
