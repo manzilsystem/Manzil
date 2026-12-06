@@ -5293,6 +5293,70 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 }
 
 
+/* ---------- عم عبده ---------- */
+#settingsModal .settings-abdo-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-100);
+    padding: var(--space-100);
+    border: 1px solid var(--settings-line);
+    border-radius: var(--radius-lg);
+    background: var(--settings-surface-raised);
+}
+#settingsModal .settings-abdo-portrait {
+    flex: 0 0 auto;
+    width: 4.4rem;
+    height: 4.4rem;
+    border-radius: var(--radius-90);
+    object-fit: cover;
+    background: color-mix(in srgb, var(--settings-accent) 12%, transparent);
+}
+#settingsModal .settings-abdo-copy {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-20);
+    min-width: 0;
+}
+#settingsModal .settings-abdo-copy b {
+    color: var(--settings-text);
+    font-size: var(--font-95);
+    font-weight: var(--weight-800);
+}
+#settingsModal .settings-abdo-copy p {
+    margin: var(--space-none);
+    color: var(--settings-muted);
+    font-size: var(--font-72);
+    line-height: var(--leading-160);
+}
+#settingsModal .settings-abdo-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--space-55) var(--space-75);
+    margin: var(--space-none);
+    padding: var(--space-none);
+    list-style: none;
+}
+#settingsModal .settings-abdo-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-40);
+    padding: var(--space-55) var(--space-75);
+    border: 1px solid var(--settings-line);
+    border-radius: var(--radius-70);
+    background: var(--settings-surface-raised);
+    color: var(--settings-text);
+    font-size: var(--font-72);
+    line-height: var(--leading-150);
+}
+#settingsModal .settings-abdo-list li i {
+    margin-top: var(--space-15);
+    color: var(--settings-accent);
+}
+#settingsModal .settings-abdo-list li b {
+    color: var(--settings-text);
+    font-weight: var(--weight-800);
+}
+
 #assistantModal > .assistant-shell {
     display: flex;
     flex-direction: column;

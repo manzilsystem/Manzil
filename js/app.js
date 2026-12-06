@@ -505,6 +505,8 @@ const DELEGATED_ACTIONS = new Set([
     'requestManagerPasswordReset',
     'requestOwnerPinOnWhatsApp',
     'resetAssistantChat',
+    'resetAssistantChatFromSettings',
+    'resetAssistantIntroFromSettings',
     'resetReceiptTemplate',
     'resetReminderTemplate',
     'runReportQualityCheck',

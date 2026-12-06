@@ -1,5 +1,5 @@
 // @ts-check
-const SETTINGS_TABS = ['building','payments','subscriptions','appearance','backup','receipts','reminders','account'];
+const SETTINGS_TABS = ['building','payments','subscriptions','appearance','backup','receipts','reminders','account','abdo'];
 function updateSettingsMessageCounter(inputId, counterId, maxLength) {
     const input = /** @type {HTMLInputElement | HTMLTextAreaElement | null} */ (document.getElementById(inputId));
     const counter = /** @type {HTMLElement | null} */ (document.getElementById(counterId));
@@ -68,7 +68,7 @@ const SETTINGS_THEME_NAMES = { dark:'ليلي', light:'نهاري' };
 const SETTINGS_SECTION_ICONS = {
     building:'fa-building', payments:'fa-wallet', subscriptions:'fa-calendar-check',
     appearance:'fa-palette', backup:'fa-cloud-arrow-up', receipts:'fa-receipt',
-    reminders:'fa-bell', account:'fa-user-shield'
+    reminders:'fa-bell', account:'fa-user-shield', abdo:'fa-user-tie'
 };
 
 function syncSettingsWorkspace(tab) {
@@ -166,12 +166,13 @@ function switchSettingsTab(tab) {
     if (!SETTINGS_TABS.includes(tab)) return;
     document.getElementById('settingsOverview')?.classList.add('hidden');
     document.getElementById('settingsSectionToolbar')?.classList.remove('hidden');
-    document.getElementById('settingsSaveButton')?.classList.remove('hidden');
+    // The «عم عبده» tab holds no form fields, so it never shows the save button.
+    document.getElementById('settingsSaveButton')?.classList.toggle('hidden', tab === 'abdo');
     document.querySelector('.settings-footer')?.classList.remove('settings-footer-overview');
     const titles = {
         building: 'بيانات العمارة', payments: 'طرق التحصيل', subscriptions: 'الاشتراكات',
         appearance: 'المظهر والثيمات', backup: 'النسخ الاحتياطي', receipts: 'الإيصالات',
-        reminders: 'التذكيرات', account: 'الحساب والصلاحيات'
+        reminders: 'التذكيرات', account: 'الحساب والصلاحيات', abdo: 'عم عبده'
     };
     if (tab === 'backup') loadSettingsBackupSummary();
     if (tab === 'account') renderSettingsOwnerAccess();
@@ -184,6 +185,20 @@ function switchSettingsTab(tab) {
     syncSettingsWorkspace(tab);
     setupSettingsAccordion(tab);
     document.getElementById('settings-content')?.scrollTo?.({ top: 0, behavior: 'auto' });
+}
+
+/** «إعادة المقدمة»: the self-introduction shows again the next time the chat opens. */
+function resetAssistantIntroFromSettings() {
+    if (typeof resetAssistantIntro !== 'function') return;
+    resetAssistantIntro();
+    if (typeof toast === 'function') toast('تمام، مقدمة عم عبده هتظهر تاني أول ما تفتح المحادثة.');
+}
+
+/** «مسح المحادثة»: the same reset the assistant's own «محادثة جديدة» button runs. */
+function resetAssistantChatFromSettings() {
+    if (typeof resetAssistantChat !== 'function') return;
+    resetAssistantChat();
+    if (typeof toast === 'function') toast('تم مسح محادثة عم عبده.');
 }
 
 function handleSettingsTabKeydown(event) {

@@ -149,7 +149,7 @@ function makeSettingsDocument(elements) {
 
 test('flagged field is marked, focused, its tab opens, and typing clears the mark', () => {
     const elements = { settingsManagerPhone: makeElementStub('settingsManagerPhone') };
-    for (const tab of ['building', 'payments', 'subscriptions', 'appearance', 'backup', 'receipts', 'reminders', 'account']) {
+    for (const tab of ['building', 'payments', 'subscriptions', 'appearance', 'backup', 'receipts', 'reminders', 'account', 'abdo']) {
         elements['settings-panel-' + tab] = makeElementStub('settings-panel-' + tab);
         elements['settings-panel-' + tab].classList.add('hidden');
     }
@@ -187,7 +187,7 @@ test('flagging a field opens its folded accordion block', () => {
     };
     field.closest = selector => (selector === '.is-folded' ? folded : null);
     const elements = { settingsWalletNumber: field };
-    for (const tab of ['building', 'payments', 'subscriptions', 'appearance', 'backup', 'receipts', 'reminders', 'account']) {
+    for (const tab of ['building', 'payments', 'subscriptions', 'appearance', 'backup', 'receipts', 'reminders', 'account', 'abdo']) {
         elements['settings-panel-' + tab] = makeElementStub('settings-panel-' + tab);
     }
     const sandbox = {

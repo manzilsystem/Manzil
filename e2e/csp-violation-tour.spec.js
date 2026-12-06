@@ -13,7 +13,7 @@ const { loadShell } = require('./helpers');
 
 const MANAGER_TABS = ['dashboard', 'income', 'expenses', 'cashbox', 'residents', 'reports'];
 const REPORT_TABS = ['collectionCurve', 'cashflow', 'arrears', 'apartments', 'expenses', 'adjustments', 'monthlyClose', 'annualSummary', 'expenseVariance', 'cashForecast', 'landlord', 'ownerStatements', 'audit'];
-const SETTINGS_TABS = ['building', 'subscriptions', 'payments', 'receipts', 'reminders', 'appearance', 'account', 'backup'];
+const SETTINGS_TABS = ['building', 'subscriptions', 'payments', 'receipts', 'reminders', 'appearance', 'account', 'backup', 'abdo'];
 const EXPECTED_MANAGER_STEPS = MANAGER_TABS.length + REPORT_TABS.length + SETTINGS_TABS.length + 7; // tabs + wizard open/next/next/close + apartment tile/sheet/apartment file
 const EXPECTED_OWNER_STEPS = 3; // portal render + assistant open + answer
 
