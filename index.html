@@ -23,8 +23,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=c705893f36">
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114"> <link rel="stylesheet" href="fonts/noto-kufi-arabic.css?v=6085c0b48e">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
-    <link rel="stylesheet" href="css/tailwind.css?v=3c9d0d9d8b">
-    <link rel="stylesheet" href="css/style.css?v=0dc29bab9e">
+    <link rel="stylesheet" href="css/tailwind.css?v=c738961d0f">
+    <link rel="stylesheet" href="css/style.css?v=f32f172fa3">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
 
@@ -1747,6 +1747,10 @@
                             <span class="settings-nav-icon"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span>
                             <span class="settings-nav-copy"><b>الحساب والصلاحيات</b><small>المدير ودخول الملاك</small></span>
                         </button>
+                        <button type="button" class="settings-nav-item" data-on="click" data-action="openModal" data-args='["guideModal"]'>
+                            <span class="settings-nav-icon"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
+                            <span class="settings-nav-copy"><b>دليل الاستخدام</b><small>شرح سريع للتطبيق</small></span>
+                        </button>
                     </nav>
                     <div class="settings-nav-note">
                         <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
@@ -3089,7 +3093,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-aaba1d1e68" defer></script>
+    <script src="js/telemetry.js?v=manzil-1d44db2cb0" defer></script>
     <script src="js/state.js?v=b4d99be76d" defer></script>
     <script src="js/access.js?v=d8805acc00" defer></script>
     <script src="js/render.js?v=02ca8d2a7d" defer></script>
@@ -3119,7 +3123,7 @@
     <!-- Owner statements report -->
     <script src="js/reports/extended/reports-owner-statements.js?v=a6ed41862b" defer></script>
     <script src="js/reports/extended/reports-cashbox-forecast.js?v=3a106bfa32" defer></script>
-    <script src="js/settings.js?v=db286ea261" defer></script>
+    <script src="js/settings.js?v=b56cf2b9f5" defer></script>
     <script src="vendor/supabase.js?v=8816af04d9" defer></script>
     <script src="js/supabase.js?v=5b22e2e4b1" defer></script>
     <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
@@ -3128,7 +3132,7 @@
     <script src="js/monthly-close.js?v=286df646fb" defer></script>
     <script src="js/owner-reports.js?v=d9a4699996" defer></script>
     <script src="js/backup.js?v=3965d2c5dd" defer></script>
-    <script src="js/assistant.js?v=994086e802" defer></script>
+    <script src="js/assistant.js?v=ce340ab31a" defer></script>
     <script src="js/assistant-groq.js?v=d09abfbec7" defer></script>
                 <script src="js/app.js?v=efa1433e34" defer></script>
 </body>
