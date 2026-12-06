@@ -171,6 +171,18 @@ if (document.readyState === 'loading') {
     document.addEventListener('keydown', handleModalKeyboard);
 }
 
+// الضغط على الخلفية (بره الكارت) بيقفل المودال، زي زر الإغلاق بالظبط.
+// شاشة قفل الـPIN مستثناة: الخلفية فيها مش بتقفل، قفل أمان.
+function handleModalBackdropClick(event) {
+    const target = /** @type {HTMLElement} */ (event.target);
+    if (!target || typeof target.id !== 'string' || !target.id.endsWith('Modal')) return;
+    if (target.id === 'pinLockModal') return;
+    if (!target.classList.contains('fixed') || target.classList.contains('hidden')) return;
+    closeModal(target.id);
+}
+
+document.addEventListener('click', handleModalBackdropClick);
+
 function handleModalKeyboard(event) {
     const modal = getTopmostOpenModal();
     if (!modal) return;
