@@ -20,7 +20,7 @@ const ASSISTANT_GROQ_ALLOWED_IDS = new Set([
     'collection_status', 'expected_collection', 'fully_paid',
     'arrears_aged', 'arrears_months', 'complaint', 'contact',
     'thanks', 'who_are_you', 'today_income', 'upcoming_dues',
-    'window_expenses', 'payments_above', 'resident_receipts', 'settings',
+    'window_expenses', 'payments_above', 'resident_receipts', 'settings', 'subscriptions',
     'owner_scope', 'why'
 ]);
 
