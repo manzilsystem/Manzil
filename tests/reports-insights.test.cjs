@@ -515,7 +515,7 @@ test('payment methods preview renders shares and monthly split, then exports csv
     assert.match(elements.paymentMethodsPreview.innerHTML, /تقرير توزيع طرق الدفع/);
     assert.match(elements.paymentMethodsPreview.innerHTML, /محفظة إلكترونية/);
     assert.match(elements.paymentMethodsPreview.innerHTML, /التوزيع الشهري/);
-    assert.match(elements.paymentMethodsPreview.innerHTML, /60%/);
+    assert.match(elements.paymentMethodsPreview.innerHTML, /60٪/);
     assert.equal(elements.paymentMethodsPrintBtn.disabled, false);
     api.exportPaymentMethodsCsv();
     assert.equal(calls.downloads.length, 1);

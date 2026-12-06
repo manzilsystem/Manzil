@@ -43,7 +43,7 @@ test('dashboard, period report, apartments performance and Amm Abdo give the sam
         };
     });
     expect(out.stats).toEqual({ due: 250000, paid: 200000, cash: 180000, prior: 20000, counted: 160000, rate: 64 });
-    expect(out.dashboard).toBe('64%')
+    expect(out.dashboard).toBe('64٪')
     expect(out.periodRow).toBe(64);
     expect(out.periodTotal).toBe(64);
     expect(out.apartments).toBe(64);

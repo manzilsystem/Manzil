@@ -413,7 +413,7 @@ function invalidatePayerBehaviorIfStale() {
 function payerBehaviorStatItems(report) {
     return [
         { label: 'عدد الشقق', text: fmtNum(report.totals.unitCount) },
-        { label: 'نسبة الالتزام', text: report.totals.onTimePct === null ? '—' : fmtNum(report.totals.onTimePct) + '%', tone: 'emerald' },
+        { label: 'نسبة الالتزام', text: report.totals.onTimePct === null ? '—' : fmtNum(report.totals.onTimePct) + '٪', tone: 'emerald' },
         { label: 'متوسط التأخير', text: report.totals.lateCount ? fmtNum(report.totals.avgDelayDays) + ' يوم' : '—', tone: report.totals.lateCount ? 'amber' : 'emerald' },
         { label: 'متأخر مزمن', text: fmtNum(report.totals.chronicCount), tone: report.totals.chronicCount ? 'rose' : 'emerald' }
     ];
@@ -432,7 +432,7 @@ function renderPayerBehaviorHtml(report) {
             fmtNum(row.judgedCount),
             '<span class="sheet-positive">' + fmtNum(row.onTimeCount) + '</span>',
             row.lateCount ? '<span class="sheet-negative">' + fmtNum(row.lateCount) + '</span>' : fmtNum(0),
-            row.onTimePct === null ? '—' : fmtNum(row.onTimePct) + '%',
+            row.onTimePct === null ? '—' : fmtNum(row.onTimePct) + '٪',
             row.lateCount ? fmtNum(row.avgDelayDays) + ' يوم' : '—',
             row.lateCount ? fmtNum(row.maxDelayDays) + ' يوم' : '—',
             '<span class="sheet-' + (status.tone || 'muted') + '">' + esc(status.text) + '</span>'
@@ -455,7 +455,7 @@ function renderPayerBehaviorHtml(report) {
             foot: ['الإجمالي', fmtNum(report.totals.judgedCount),
                 '<span class="sheet-positive">' + fmtNum(report.totals.onTimeCount) + '</span>',
                 '<span class="sheet-negative">' + fmtNum(report.totals.lateCount) + '</span>',
-                report.totals.onTimePct === null ? '—' : fmtNum(report.totals.onTimePct) + '%',
+                report.totals.onTimePct === null ? '—' : fmtNum(report.totals.onTimePct) + '٪',
                 report.totals.lateCount ? fmtNum(report.totals.avgDelayDays) + ' يوم' : '—',
                 report.totals.lateCount ? fmtNum(report.totals.maxDelayDays) + ' يوم' : '—', '—']
         }),
@@ -463,7 +463,7 @@ function renderPayerBehaviorHtml(report) {
             hasData: hasChartData,
             empty: 'لا توجد أشهر محسوبة كافية لعرض الرسم.',
             summary: hasChartData ? [
-                { label: 'نسبة الالتزام', text: report.totals.onTimePct === null ? '—' : fmtNum(report.totals.onTimePct) + '%', tone: 'emerald' },
+                { label: 'نسبة الالتزام', text: report.totals.onTimePct === null ? '—' : fmtNum(report.totals.onTimePct) + '٪', tone: 'emerald' },
                 { label: 'متأخر مزمن', text: fmtNum(report.totals.chronicCount), tone: report.totals.chronicCount ? 'rose' : 'emerald' },
                 { label: 'متأخرات قائمة', cents: report.totals.outstandingCents, tone: report.totals.outstandingCents ? 'rose' : 'emerald' }
             ] : []
@@ -587,7 +587,7 @@ function renderPayerBehaviorPdfHtmlBody(report) {
             statementPdfCell(fmtNum(row.judgedCount)),
             statementPdfCell(fmtNum(row.onTimeCount)),
             statementPdfCell(fmtNum(row.lateCount)),
-            statementPdfCell(row.onTimePct === null ? '—' : fmtNum(row.onTimePct) + '%'),
+            statementPdfCell(row.onTimePct === null ? '—' : fmtNum(row.onTimePct) + '٪'),
             statementPdfCell(row.lateCount ? fmtNum(row.avgDelayDays) + ' يوم' : '—'),
             statementPdfCell(esc(status.text)),
             '</tr>'
@@ -604,7 +604,7 @@ function renderPayerBehaviorPdfHtmlBody(report) {
             ['الشقة', 'أشهر محسوبة', 'في الموعد', 'متأخر', 'الالتزام', 'متوسط التأخير', 'الحالة'],
             rows || reportPdfEmptyRow(7, 'لا توجد شقق مطابقة للفلاتر.'),
             ['الإجمالي', fmtNum(report.totals.judgedCount), fmtNum(report.totals.onTimeCount), fmtNum(report.totals.lateCount),
-                report.totals.onTimePct === null ? '—' : fmtNum(report.totals.onTimePct) + '%',
+                report.totals.onTimePct === null ? '—' : fmtNum(report.totals.onTimePct) + '٪',
                 report.totals.lateCount ? fmtNum(report.totals.avgDelayDays) + ' يوم' : '—', '—']
         )),
         reportPdfFooter(generatedLabel),
@@ -719,8 +719,8 @@ const EXPENSE_VARIANCE_SIGNATURE_PREFIX = 'built:';
 const EXPENSE_VARIANCE_ACTION_IDS = ['expenseVariancePrintBtn', 'expenseVariancePdfBtn', 'expenseVarianceCsvBtn', 'expenseVarianceExcelBtn'];
 
 function expenseVarianceFlagLabel(row, fmt = fmtNum) {
-    if (row.flag === 'up') return { text: 'ارتفاع ' + fmt(row.variancePct) + '%', tone: 'rose' };
-    if (row.flag === 'down') return { text: 'انخفاض ' + fmt(Math.abs(row.variancePct)) + '%', tone: 'emerald' };
+    if (row.flag === 'up') return { text: 'ارتفاع ' + fmt(row.variancePct) + '٪', tone: 'rose' };
+    if (row.flag === 'down') return { text: 'انخفاض ' + fmt(Math.abs(row.variancePct)) + '٪', tone: 'emerald' };
     if (row.flag === 'new') return { text: 'تصنيف جديد', tone: 'amber' };
     return { text: 'ضمن المتوسط', tone: '' };
 }
@@ -789,7 +789,7 @@ function renderExpenseVarianceHtml(report) {
             row.varianceCents > 0
                 ? '<span class="sheet-negative">+' + money(row.varianceCents) + '</span>'
                 : (row.varianceCents < 0 ? '<span class="sheet-positive">' + money(row.varianceCents) + '</span>' : money(0)),
-            row.variancePct === null ? '—' : (row.variancePct > 0 ? '+' : '') + fmtNum(row.variancePct) + '%',
+            row.variancePct === null ? '—' : (row.variancePct > 0 ? '+' : '') + fmtNum(row.variancePct) + '٪',
             '<span class="sheet-' + (flag.tone || 'muted') + '">' + esc(flag.text) + '</span>'
         ];
     });
@@ -939,7 +939,7 @@ function renderExpenseVariancePdfHtmlBody(report) {
             statementPdfCell(money(row.currentCents)),
             statementPdfCell(money(row.baselineAvgCents)),
             statementPdfCell((row.varianceCents > 0 ? '+' : '') + money(row.varianceCents)),
-            statementPdfCell(row.variancePct === null ? '—' : (row.variancePct > 0 ? '+' : '') + fmtNum(row.variancePct) + '%'),
+            statementPdfCell(row.variancePct === null ? '—' : (row.variancePct > 0 ? '+' : '') + fmtNum(row.variancePct) + '٪'),
             statementPdfCell(esc(flag.text)),
             '</tr>'
         ].join('');
@@ -1133,7 +1133,7 @@ function paymentMethodsStatItems(report) {
     return [
         { label: 'إجمالي التحصيلات', text: money(report.totals.cents) },
         { label: 'عدد التحصيلات', text: fmtNum(report.totals.count) },
-        { label: 'الطريقة الأعلى · ' + report.totals.topMethod, text: fmtNum(report.totals.topPct) + '%', tone: 'indigo' },
+        { label: 'الطريقة الأعلى · ' + report.totals.topMethod, text: fmtNum(report.totals.topPct) + '٪', tone: 'indigo' },
         { label: 'طرق مستخدمة', text: fmtNum(report.totals.methodCount) },
         ...paymentMethodsBreakdownItems(report)
     ];
@@ -1152,7 +1152,7 @@ function renderPaymentMethodsHtml(report) {
         esc(row.label),
         fmtNum(row.count),
         money(row.cents),
-        '<span class="sheet-indigo">' + fmtNum(row.pct) + '%</span>'
+        '<span class="sheet-indigo">' + fmtNum(row.pct) + '٪</span>'
     ]);
     const monthHeaders = ['الشهر', ...report.methodKeys.map(code => paymentMethodsMethodLabel(report, code)), 'الإجمالي'];
     const monthRows = report.months.map(month => [
@@ -1176,7 +1176,7 @@ function renderPaymentMethodsHtml(report) {
             foot: ['الإجمالي', fmtNum(report.totals.count), money(report.totals.cents), report.totals.cents > 0 ? '100%' : '—']
         }),
         paymentMethodsHasMixedPurposes(report) ? renderSheetBlock('حصة كل طريقة · الاشتراكات فقط', ['طريقة الدفع', 'اشتراكات', 'الحصة من الاشتراكات'], report.subscriptionRows.map(row => [
-            esc(row.label), money(row.cents), '<span class="sheet-indigo">' + fmtNum(row.pct) + '%</span>'
+            esc(row.label), money(row.cents), '<span class="sheet-indigo">' + fmtNum(row.pct) + '٪</span>'
         ]), {
             empty: 'لا توجد اشتراكات في هذه الفترة.',
             numeric: [1, 2], tableClass: 'statement-table', cards: true,
@@ -1194,7 +1194,7 @@ function renderPaymentMethodsHtml(report) {
             hasData: hasChartData,
             empty: 'لا توجد تحصيلات لعرض الرسم.',
             summary: hasChartData ? [
-                { label: 'الطريقة الأعلى · ' + report.totals.topMethod, text: fmtNum(report.totals.topPct) + '%', tone: 'indigo' },
+                { label: 'الطريقة الأعلى · ' + report.totals.topMethod, text: fmtNum(report.totals.topPct) + '٪', tone: 'indigo' },
                 { label: 'إجمالي التحصيلات', cents: report.totals.cents }
             ] : []
         }),
@@ -1300,7 +1300,7 @@ function exportPaymentMethodsExcel() {
             ['الفترة', report.fromLabel + ' — ' + report.toLabel],
             ['إجمالي التحصيلات', report.totals.cents / 100],
             ['عدد التحصيلات', report.totals.count],
-            ['الطريقة الأعلى', report.totals.topMethod + ' · ' + report.totals.topPct + '%'],
+            ['الطريقة الأعلى', report.totals.topMethod + ' · ' + report.totals.topPct + '٪'],
             ['طرق مستخدمة', report.totals.methodCount],
             ...(paymentMethodsHasMixedPurposes(report) ? [['منها اشتراكات', report.breakdown.subscriptionCents / 100], ['منها تطوير', report.breakdown.developmentCents / 100], ['منها أخرى', report.breakdown.otherCents / 100]] : [])] }
     ]);
@@ -1315,7 +1315,7 @@ function renderPaymentMethodsPdfHtmlBody(report) {
         statementPdfHeadCell(esc(row.label)),
         statementPdfCell(fmtNum(row.count)),
         statementPdfCell(money(row.cents)),
-        statementPdfCell(fmtNum(row.pct) + '%'),
+        statementPdfCell(fmtNum(row.pct) + '٪'),
         '</tr>'
     ].join('')).join('');
     return exportRows([
@@ -1332,7 +1332,7 @@ function renderPaymentMethodsPdfHtmlBody(report) {
         )),
         paymentMethodsHasMixedPurposes(report) ? reportPdfSection('حصة كل طريقة · الاشتراكات فقط', reportPdfTable(
             ['طريقة الدفع', 'اشتراكات', 'الحصة من الاشتراكات'],
-            report.subscriptionRows.map(row => '<tr>' + statementPdfHeadCell(esc(row.label)) + statementPdfCell(money(row.cents)) + statementPdfCell(fmtNum(row.pct) + '%') + '</tr>').join('')
+            report.subscriptionRows.map(row => '<tr>' + statementPdfHeadCell(esc(row.label)) + statementPdfCell(money(row.cents)) + statementPdfCell(fmtNum(row.pct) + '٪') + '</tr>').join('')
                 || reportPdfEmptyRow(3, 'لا توجد اشتراكات في هذه الفترة.'),
             ['إجمالي الاشتراكات', money(report.breakdown.subscriptionCents), report.breakdown.subscriptionCents > 0 ? '100%' : '—']
         )) : '',

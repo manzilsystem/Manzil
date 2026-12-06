@@ -841,7 +841,7 @@ function renderApartmentsHtml(report) {
         if (hasAdvance) cells.push(money(row.advanceCents || 0));
         cells.push(
             row.remainingCents ? '<span class="sheet-negative">' + money(row.remainingCents) + '</span>' : money(0),
-            row.rate === null ? '—' : fmtNum(row.rate) + '%',
+            row.rate === null ? '—' : fmtNum(row.rate) + '٪',
             esc(row.lastPaymentDate ? formatDate(row.lastPaymentDate) : '—')
         );
         return cells;
@@ -855,7 +855,7 @@ function renderApartmentsHtml(report) {
         .concat(hasAdvance ? [money(report.totals.advanceCents || 0)] : [])
         .concat([
             '<span class="sheet-negative">' + money(report.totals.remainingCents) + '</span>',
-            report.totals.rate === null ? '—' : fmtNum(report.totals.rate) + '%', '—'
+            report.totals.rate === null ? '—' : fmtNum(report.totals.rate) + '٪', '—'
         ]);
     return [
         '<div class="report-preview-flow" dir="rtl">',
@@ -863,7 +863,7 @@ function renderApartmentsHtml(report) {
             (typeof reportBasisNote === 'function' ? reportBasisNote('apartments') : ''),
             esc(displayMonth(report.rangeLabel)) + ' • ' + fmtNum(report.totals.unitCount) + ' شقة • ' +
                 fmtNum(report.totals.monthCount) + ' شهرًا • نسبة التحصيل (المسدد على المستحق ÷ صافي المستحق) ' +
-                (report.totals.rate === null ? '—' : fmtNum(report.totals.rate) + '%')
+                (report.totals.rate === null ? '—' : fmtNum(report.totals.rate) + '٪')
         ]),
         stats,
         renderSheetBlock('تفاصيل كل شقة', tableHead, rows, {
@@ -884,7 +884,7 @@ function renderApartmentsHtml(report) {
                 },
                 {
                     label: 'نسبة التحصيل',
-                    text: report.totals.rate === null ? '—' : fmtNum(report.totals.rate) + '%'
+                    text: report.totals.rate === null ? '—' : fmtNum(report.totals.rate) + '٪'
                 }
             ] : []
         }),
@@ -1007,7 +1007,7 @@ function apartmentsCsvRows(report, options = {}) {
     const rowCells = row => [apartmentsExportLabel(row.label), money2(row.dueCents), money2(row.paidCents)]
         .concat(hasAdvance ? [money2(row.advanceCents || 0)] : [])
         // في الإكسل التاريخ الخام (ISO) بيتكتب خلية تاريخ حقيقية؛ في CSV يفضل نص مقروء.
-        .concat([money2(row.remainingCents), row.rate === null ? '—' : row.rate + '%',
+        .concat([money2(row.remainingCents), row.rate === null ? '—' : row.rate + '٪',
             options.isoDates ? (row.lastPaymentDate || '—') : apartmentsExportLastPayment(row.lastPaymentDate)]);
     return [
         ['تقرير أداء الشقق'],
@@ -1018,7 +1018,7 @@ function apartmentsCsvRows(report, options = {}) {
         [],
         ['الإجمالي', money2(report.totals.dueCents), money2(report.totals.paidCents)]
             .concat(hasAdvance ? [money2(report.totals.advanceCents || 0)] : [])
-            .concat([money2(report.totals.remainingCents), report.totals.rate === null ? '—' : report.totals.rate + '%', ''])
+            .concat([money2(report.totals.remainingCents), report.totals.rate === null ? '—' : report.totals.rate + '٪', ''])
     ];
 }
 
@@ -1059,7 +1059,7 @@ function renderApartmentsPdfHtmlBody(report) {
         statementPdfCell(fmtMoney(row.paidCents / 100)),
         hasAdvance ? statementPdfCell(fmtMoney((row.advanceCents || 0) / 100)) : '',
         statementPdfCell(fmtMoney(row.remainingCents / 100)),
-        statementPdfCell(row.rate === null ? '—' : fmtNum(row.rate) + '%'),
+        statementPdfCell(row.rate === null ? '—' : fmtNum(row.rate) + '٪'),
         '</tr>'
     ].join('')).join('');
     const head = ['الشقة', 'المستحق', 'المسدد']
