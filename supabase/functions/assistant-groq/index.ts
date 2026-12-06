@@ -364,13 +364,6 @@ async function rewriteAnswer(body: JsonRecord): Promise<Response> {
     + 'اكتب الرد زي ما عم عبده هيقوله بالعامية المصرية: التحية الأول، وبعدها الإجابة، وبعدها أهم تفصيلة، '
     + 'في ٣ سطور على الأكثر، وبنفس الأرقام والتواريخ والأسماء بالحرف.'
 
-  const geminiKey = Deno.env.get('GEMINI_API_KEY')
-  if (geminiKey) {
-    const polished = await rewriteWithGemini(geminiKey, userPrompt)
-    if (polished) return guarded(polished, facts, lastReply || '')
-    // A refused or empty Gemini answer falls through to Groq, and then to the engine's own words.
-  }
-
   const messages = [
     { role: 'system', content: systemPromptFor(isOwner) },
     { role: 'user', content: userPrompt },
