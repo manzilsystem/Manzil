@@ -8,8 +8,6 @@ const corsHeaders = {
 }
 
 const groqApiBase = (Deno.env.get('GROQ_API_BASE') || 'https://api.groq.com/openai/v1').replace(/\/+$/, '')
-const geminiApiBase = (Deno.env.get('GEMINI_API_BASE') || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '')
-const geminiModel = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash'
 const chatModel = Deno.env.get('GROQ_MODEL') || 'qwen/qwen3.8-27b'
 const transcribeModel = Deno.env.get('GROQ_TRANSCRIBE_MODEL') || 'whisper-large-v3-turbo'
 const maxSpeechChars = 180
@@ -287,35 +285,6 @@ function guarded(rawContent: string, facts: string, lastReply: string): Response
   return json(200, { content: stripRepeatedClosing(rawContent, lastReply), model: 'polish' })
 }
 
-async function rewriteWithGemini(apiKey: string, userPrompt: string): Promise<string> {
-  try {
-    const upstream = await fetch(`${geminiApiBase}/models/${geminiModel}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig: { temperature: 0.45, maxOutputTokens: 500 },
-      }),
-      signal: AbortSignal.timeout(15000),
-    })
-    if (!upstream.ok) return ''
-    const data: unknown = await upstream.json()
-    const record = data && typeof data === 'object' ? data as JsonRecord : null
-    const candidates = Array.isArray(record?.candidates) ? record.candidates : []
-    const first = candidates[0] && typeof candidates[0] === 'object' ? candidates[0] as JsonRecord : null
-    const content = first?.content && typeof first.content === 'object' ? first.content as JsonRecord : null
-    const parts = Array.isArray(content?.parts) ? content.parts : []
-    const text = parts
-      .map(part => (part && typeof part === 'object' && typeof (part as JsonRecord).text === 'string' ? String((part as JsonRecord).text) : ''))
-      .join('')
-      .trim()
-    return text && text.length <= 4000 ? text : ''
-  } catch {
-    return ''
-  }
-}
-
 async function rewriteAnswer(body: JsonRecord): Promise<Response> {
   const answerId = cleanText(body.answerId, 80)
   const question = cleanText(body.question, 1000)
@@ -337,13 +306,6 @@ async function rewriteAnswer(body: JsonRecord): Promise<Response> {
     + `شكل الرد المناسب للسؤال ده: ${shapeFor(answerId)}\n`
     + 'اكتب الرد زي ما عم عبده هيقوله بالعامية المصرية: التحية الأول، وبعدها الإجابة، وبعدها أهم تفصيلة، '
     + 'في ٣ سطور على الأكثر، وبنفس الأرقام والتواريخ والأسماء بالحرف.'
-
-  const geminiKey = Deno.env.get('GEMINI_API_KEY')
-  if (geminiKey) {
-    const polished = await rewriteWithGemini(geminiKey, userPrompt)
-    if (polished) return guarded(polished, facts, lastReply || '')
-    // A refused or empty Gemini answer falls through to Groq, and then to the engine's own words.
-  }
 
   const apiKey = Deno.env.get('GROQ_API_KEY')
   if (!apiKey) return json(503, { error: 'rewriter_not_configured' })
@@ -435,8 +397,8 @@ export async function handleRequest(request: Request): Promise<Response> {
   const body = await readJson(request).catch(() => null)
   if (body?.action === 'health') {
     return json(200, {
-      enabled: Boolean(Deno.env.get('GEMINI_API_KEY') || Deno.env.get('GROQ_API_KEY')),
-      model: Deno.env.get('GEMINI_API_KEY') ? geminiModel : chatModel,
+      enabled: Boolean(Deno.env.get('GROQ_API_KEY')),
+      model: chatModel,
     })
   }
 
