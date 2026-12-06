@@ -624,6 +624,7 @@
     --c-bg:var(--p-dark-bg); --c-surface:var(--p-dark-surface); --c-surface-2:var(--p-dark-surface-2); --c-surface-3:var(--p-dark-surface-3); --c-line:var(--p-dark-line); --c-line-strong:var(--p-dark-line-strong); --c-text:var(--p-dark-text); --c-text-2:var(--p-dark-text-2); --c-text-3:var(--p-dark-text-3);
     --c-primary:var(--p-dark-primary); --c-primary-soft:var(--p-dark-primary-soft);
     --c-primary-ink:var(--p-dark-primary-ink); --c-primary-line:var(--p-dark-primary-line);
+    --c-primary-hover:color-mix(in srgb, var(--c-primary) 86%, black);
     --c-on-primary:var(--p-dark-on-primary); --c-accent:var(--p-dark-accent);
     --c-gold:var(--p-dark-gold); --c-gold-soft:var(--p-dark-gold-soft); --c-gold-line:var(--p-dark-gold-line);
     --c-money:var(--p-dark-money); --c-money-soft:var(--p-dark-money-soft); --c-money-line:var(--p-dark-money-line);
@@ -714,6 +715,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 /* Cashbox tab: report-style head, stat cards, fund movement rows and lists.
    Scoped to #tab-cashbox so report e2e counts and other tabs stay untouched. */
+.cashbox-tone-gold { --cashbox-tone: var(--c-cash); --cashbox-tone-soft: var(--c-cash-soft); --cashbox-tone-line: var(--c-cash-line); }
 .cashbox-tone-indigo { --cashbox-tone: var(--indigo-bright); --cashbox-tone-soft: var(--indigo-soft); --cashbox-tone-line: var(--indigo-line); }
 .cashbox-tone-emerald { --cashbox-tone: var(--state-success); --cashbox-tone-soft: var(--state-success-soft); --cashbox-tone-line: var(--state-success-line); }
 .cashbox-tone-amber { --cashbox-tone: var(--state-warning); --cashbox-tone-soft: var(--state-warning-soft); --cashbox-tone-line: var(--state-warning-line); }
@@ -744,7 +746,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     color: var(--cashbox-tone, var(--accent-color)); font-size: var(--font-95);
 }
 .cashbox-stat-label { color: var(--text-muted); font-size: var(--font-72); font-weight: var(--weight-700); line-height: var(--leading-150); }
-.cashbox-stat-value { color: var(--cashbox-tone, var(--text-main)); font-size: var(--font-140); font-weight: var(--weight-900); line-height: var(--leading-135); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cashbox-stat-value { color: var(--text-main); font-size: var(--font-140); font-weight: var(--weight-900); line-height: var(--leading-135); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .cashbox-stat-note { color: var(--text-muted); font-size: var(--font-70); line-height: var(--leading-160); }
 .cashbox-card { display: flex; flex-direction: column; gap: var(--space-75); }
 .cashbox-card-head { display: flex; align-items: flex-start; flex-wrap: wrap; gap: var(--space-65); }
@@ -7711,3 +7713,26 @@ header .container > div:last-child button { min-width: 44px; min-height: 44px; }
 
 /* (5) Report navigation: one governing colour; the icon says which report */
 [data-report-nav] { --report-tone: var(--c-primary); --report-tone-soft: var(--c-primary-soft); --report-tone-line: var(--c-primary-line); }
+
+/* (6) Primary action buttons: one governing colour in every screen. The hue the
+   button was written with (indigo, emerald, sky, teal, violet, rose) no longer
+   decides its colour; only a real destructive action keeps red. */
+button.bg-indigo-600, button.bg-emerald-600, button.bg-sky-600, button.bg-teal-600,
+button.bg-violet-600, button.bg-rose-600, button.bg-red-600, button.bg-amber-600 {
+    background-color: var(--c-primary) !important;
+    border-color: var(--c-primary) !important;
+    color: var(--c-on-primary) !important;
+}
+button.bg-indigo-600:hover, button.bg-emerald-600:hover, button.bg-sky-600:hover,
+button.bg-teal-600:hover, button.bg-violet-600:hover, button.bg-rose-600:hover,
+button.bg-red-600:hover, button.bg-amber-600:hover {
+    background-color: var(--c-primary-hover) !important;
+}
+/* A destructive action keeps the expense red: it deletes, it does not create. */
+button[data-action*="elete"].bg-rose-600, button[data-action*="elete"].bg-red-600,
+button[data-action*="emove"].bg-rose-600, button[data-action*="emove"].bg-red-600,
+button[data-action*="Delete"].bg-rose-600, button[data-action*="Delete"].bg-red-600 {
+    background-color: var(--c-expense) !important;
+    border-color: var(--c-expense) !important;
+    color: var(--c-on-primary) !important;
+}
