@@ -3964,3 +3964,18 @@ test('عم عبده: المقدمة التعريفية بتظهر مرة واح�
     vm.runInContext('resetAssistantIntro()', context);
     assert.match(api.buildAssistantGreetingHtml(NOW), /assistant-hero/, 'إعادة المقدمة بترجعها');
 });
+
+test('عم عبده: سؤال متابعة بعد سؤال المتأخرات بيكمل الموضوع ببيانات فيها متأخرين', () => {
+    const { api } = createHarness(true);
+    const strip = html => String(html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const first = api.answerAssistantQuery('كام متأخرات الشهر ده؟', NOW);
+    assert.equal(first.id, 'arrears');
+    const second = api.answerAssistantQuery('ومين أكتر واحد متأخر؟', NOW);
+    assert.equal(second.id, 'top_arrears', 'سؤال المتابعة بيتجاوب باسم واحد مش بكارت المتأخرات كله');
+    const text = strip(second.html);
+    assert.match(text, /سارة حسن/, 'أكتر واحد متأخر هو صاحب أكبر مبلغ');
+    assert.match(text, /1,920|١٬٩٢٠/, 'الرقم نفس رقم كارت المتأخرات');
+    assert.ok(text.indexOf('سارة حسن') < text.indexOf('أحمد علي'), 'الترتيب من الأكبر');
+    const sameNumber = strip(first.html).match(/سارة حسن[^()]*?(1,920|١٬٩٢٠)/);
+    assert.ok(sameNumber, 'نفس الرقم موجود في الكارت الأول');
+});

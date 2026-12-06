@@ -31,6 +31,7 @@ const ASSISTANT_FOLLOWUPS = Object.freeze({
     expenses: ['تحصيل نفس الفترة', 'رصيد الخزنة كام؟', 'ملخص الشهر'],
     cashbox: ['آخر الحركات', 'ملخص الشهر', 'مين عليه متأخرات؟'],
     arrears: ['الإعفاءات والتخفيضات', 'تحصيل الشهر', 'رصيد الخزنة كام؟'],
+    top_arrears: ['مين عليه متأخرات؟', 'تحصيل الشهر', 'رصيد الخزنة كام؟'],
     adjustments: ['ملخص الشهر', 'مين عليه متأخرات؟'],
     recent: ['رصيد الخزنة كام؟', 'تحصيل الشهر'],
     resident: ['مين عليه متأخرات؟', 'ملخص الشهر'],
@@ -1498,6 +1499,7 @@ function detectAssistantIntent(normalized, hasResident) {
     // لأن المحرّك المحلي مش عنده البيانات دي والموتور ممنوع يخترع.
     if (ASSISTANT_WEATHER_WORD.test(normalized)) return 'weather';
     if (/(?:مباراه|مباراة|ماتش|كوره|كورة|نتيجه|الدولار|الذهب|سعر الدولار|سعر الذهب|فيلم|اغنيه|اغنية)/.test(normalized)) return 'no_info';
+    if (assistantCanWrite() && /(?:مين|منو|اي شقه|ايه شقه)?\s*(?:هو\s+)?(?:اكتر|اكبر|اعلي|اعلى|اسوا)\s+(?:واحد|شقه|مالك|حد)?\s*(?:متاخر|عليه متاخرات|عليها متاخرات|مديون)|(?:اكتر|اكبر)\s+(?:متاخر|مديون)/.test(normalized)) return 'top_arrears';
     const smallTalk = detectAssistantSmallTalk(normalized);
     if (smallTalk) return smallTalk;
     const responseMode = detectAssistantResponseMode(normalized);
@@ -3133,6 +3135,28 @@ function buildAssistantArrearsAnswer(now = appNow(), options = {}) {
         html += '<div class="assistant-action-buttons" role="group" aria-label="مشاركة ملخص المتأخرات"><button type="button" class="assistant-action-confirm" data-on="click" data-action="assistantShareArrearsWhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> ابعت الملخص على واتساب</button></div>';
     }
     return { id: 'arrears', title, html };
+}
+
+
+/** «مين أكتر واحد متأخر؟»: الجواب الاسم والرقم، مش كارت المتأخرات كله تاني. */
+function buildAssistantTopArrearsAnswer(now = appNow()) {
+    const snapshot = getAssistantArrearsSnapshot(now);
+    const units = /** @type {any[]} */ (snapshot.residents || []);
+    if (!units.length) {
+        return { id: 'top_arrears', title: 'أكتر شقة متأخرة', html: assistantNote('مفيش أي شقة متأخرة حاليًا، فمفيش حد أكتر من حد.') };
+    }
+    const sorted = [...units].sort((a, b) => Number(b.totalDebt) - Number(a.totalDebt));
+    const top = sorted[0];
+    const rawOldest = top.oldestMonth || (Array.isArray(top.unpaidMonths) ? top.unpaidMonths[0] : '');
+    const oldest = rawOldest && typeof rawOldest === 'object' ? rawOldest.month : rawOldest;
+    let html = assistantRow(`${assistantApartmentLabel(top.resident)} · ${assistantResidentName(top.resident)}`, assistantMoney(top.totalDebt), 'bad');
+    html += assistantRow('عدد الشهور', assistantMonthsCount(top.count));
+    if (oldest) html += assistantRow('أقدم شهر غير مسدد', oldest, 'warn');
+    if (sorted.length > 1) {
+        html += assistantList(sorted.slice(1, 4).map(item =>
+            `${assistantEscape(assistantApartmentLabel(item.resident))} · ${assistantEscape(assistantResidentName(item.resident))} — <strong>${assistantEscape(assistantMoney(item.totalDebt))}</strong>`));
+    }
+    return { id: 'top_arrears', title: 'أكتر شقة متأخرة', html };
 }
 
 /** شقق الشهر الحالي اللي لسه ما دفعتش: مين، وكام، وإيه الفرق بينها وبين المتأخرات المتراكمة. */
@@ -5089,6 +5113,8 @@ function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
                 scopeNote: scope.widened ? { reason: scope.reason, from: period?.label || '' } : null
             });
         }
+        case 'top_arrears':
+            return buildAssistantTopArrearsAnswer(now);
         case 'top_expenses': {
             const scope = resolveAssistantExpensePeriod(period, rawText, now, { alwaysYear: true });
             return buildAssistantTopExpensesAnswer(scope.period);
@@ -5338,7 +5364,7 @@ const ASSISTANT_PROSE_LABELS = [
 const ASSISTANT_PROSE_IDS = new Set([
     'summary', 'executive', 'change_alerts', 'income', 'expenses', 'cashbox',
     'arrears', 'adjustments', 'recent', 'resident', 'building', 'reports',
-    'comparison', 'payment_breakdown', 'top_expenses', 'compound',
+    'comparison', 'payment_breakdown', 'top_expenses', 'top_arrears', 'compound',
     'my_bill', 'my_receipts', 'my_due_date', 'payment_methods',
     'my_notifications', 'notices', 'my_adjustments', 'my_apartment',
     'app_guide', 'help', 'greeting', 'knowledge', 'backup', 'manager_tasks',
