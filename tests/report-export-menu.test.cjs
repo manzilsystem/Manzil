@@ -43,7 +43,11 @@ test('export menu follows the card disabled state', () => {
 });
 
 test('export row and sheet styles stay theme-driven and RTL safe', () => {
-    assert.match(css, /\.report-actions\.report-actions-menu \{[^}]*grid-template-columns: minmax\(0, 1fr\) auto/);
+    assert.match(css, /\.report-actions\.report-actions-menu \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+    // الصف نفسه مش جوه .report-preview-flow — لو القاعدة اتقيّدت بيه مش هتتطبق على أي كارت
+    assert.doesNotMatch(css, /\.report-preview-flow >[^\n{]*\.report-actions\.report-actions-menu/);
+    // ولحد المعاينة لازم يبان إن الأزرار مقفولة
+    assert.match(css, /\.report-actions\.report-actions-menu:not\(:has\(> \.report-action:not\(\[disabled\]\)\)\)::before/);
     assert.match(css, /\.report-action-original \{ display: none !important; \}/);
     assert.match(css, /\.report-export-sheet \{[^}]*z-index: var\(--z-floating\)/);
     assert.match(css, /@media \(min-width: 640px\) \{\s*\.report-export-sheet \{ align-items: center/);
