@@ -11,6 +11,7 @@ function clearOwnerPortal() {
     portal.innerHTML = '';
     portal.classList.add('hidden');
     portal.setAttribute('aria-hidden', 'true');
+    document.getElementById('ownerHeaderSettingsBtn')?.classList.add('hidden');
 }
 
 
@@ -1330,9 +1331,6 @@ function renderOwnerPortal() {
     const widePortal = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
         && window.matchMedia(OWNER_WIDE_QUERY).matches;
     const assistantChip = `<button type="button" class="abdo-home abdo-home--chip" data-on="click" data-action="openAssistantModal" aria-label="اسأل عم عبده البواب"><span class="abdo-home-figure" aria-hidden="true"><img src="icons/assistant-abbah-full.webp" alt="" width="102" height="118" decoding="async"></span><span class="abdo-home-title">اسأل عم عبده</span></button>`;
-    // إعدادات الحساب مدخلها من الهيدر (ترس + «إعدادات»)، وبتفتح نفس محتوى
-    // بياناتي وتغيير الرقم السري تحت الهيدر على طول بدل آخر الصفحة.
-    const settingsTrigger = `<button type="button" class="ow-head-settings${sectionOpen('acct') ? ' is-open' : ''}" aria-expanded="${sectionOpen('acct')}" aria-controls="ow-panel-acct" data-on="click" data-action="toggleOwnerSection" data-args='["acct"]'><i class="fa-solid fa-gear" aria-hidden="true"></i><span>إعدادات</span></button>`;
     const notificationTrigger = `<h3 id="ownerNotificationsTitle" class="ow-strip-title">الإشعارات</h3>
                 <button type="button" class="ow-strip-count${unreadNotifications.length ? ' has-unread' : ''}" aria-expanded="${sectionOpen('notifs')}" aria-controls="ow-panel-notifs" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'>${unreadSummary}</button>`;
 
@@ -1351,12 +1349,12 @@ function renderOwnerPortal() {
                 ${widePortal ? '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>حسابك كمالك (للاطلاع فقط)</p>' : ''}
             </div>
             <div class="ow-head-side">
-                ${widePortal ? `<div class="ow-head-notifs">${settingsTrigger}${notificationTrigger}</div>` : settingsTrigger}
+                ${widePortal ? `<div class="ow-head-notifs">${notificationTrigger}</div>` : ''}
                 ${widePortal ? `<div class="ow-head-controls">${assistantChip}${switchHtml}${installHtml}</div>` : assistantChip}
                 ${widePortal ? '' : '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>حسابك كمالك (للاطلاع فقط)</p>'}
             </div>
         </header>
-        <section class="ow-sec ow-sec-account ow-sec-account-head${sectionOpen('acct') ? ' is-open' : ''}" aria-labelledby="ownerAccountTitle">
+        <section class="ow-sec ow-sec-account${sectionOpen('acct') ? ' is-open' : ''}" aria-labelledby="ownerAccountTitle">
             ${sectionHead('acct', 'ownerAccountTitle', 'إعدادات حسابي', 'بياناتي · تغيير الرقم السري', 'fa-user-gear')}
             <div ${panelAttrs('acct')}>
                 <dl class="ow-account-rows">
@@ -1444,6 +1442,12 @@ function renderOwnerPortal() {
         <p class="ow-foot">هنا بيانات شقتك فقط. لو لاحظت خطأ أو عندك استفسار، كلّم المدير.</p>`;
     portal.classList.remove('hidden');
     portal.setAttribute('aria-hidden', 'false');
+    // مدخل إعدادات الحساب ترس في هيدر التطبيق نفسه، وبيبان في وضع المالك بس.
+    const headerSettings = document.getElementById('ownerHeaderSettingsBtn');
+    if (headerSettings) {
+        headerSettings.classList.remove('hidden');
+        headerSettings.setAttribute('aria-expanded', String(sectionOpen('acct')));
+    }
     document.getElementById('headerBuildingTitle').textContent = state.buildingName || 'Manzil';
     document.getElementById('syncStatus').textContent = 'حساب المالك';
     updateAccessSwitchButton();
@@ -1492,6 +1496,8 @@ function toggleOwnerSection(key) {
         panel.classList.toggle('is-closed', !open);
         panel.closest('.ow-sec')?.classList.toggle('is-open', open);
     }
+    const headerSettings = document.getElementById('ownerHeaderSettingsBtn');
+    if (headerSettings && safeKey === 'acct') headerSettings.setAttribute('aria-expanded', String(open));
     if (safeKey === 'notifs') {
         const strip = document.querySelector('#ownerPortal .ow-strip');
         if (strip) strip.classList.toggle('is-open', open);
