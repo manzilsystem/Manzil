@@ -92,3 +92,39 @@ test('first PIN change requires the current PIN and goes through the protected s
     assert.ok(retryStart >= 0 && retryEnd > retryStart, 'client must reconcile profile state after an uncertain completion response');
     assert.ok(retryBranch.indexOf('await loadState()') < retryBranch.indexOf('showFirstOwnerPinChange'));
 });
+
+const firstLoginGate = fs.readFileSync(
+    path.join(root, 'supabase/migrations/20261206141500_owner_first_login_gate.sql'),
+    'utf8'
+);
+
+test('a legacy owner is forced to choose a new PIN on their first login', () => {
+    const createFn = firstLoginGate.match(
+        /create or replace function public\.owner_pin_credential_create[\s\S]*?\$function\$;/i
+    )?.[0];
+    assert.ok(createFn, 'the migration must redefine owner_pin_credential_create');
+    assert.match(createFn, /if v_version is null then\s*return null;/i);
+    assert.match(createFn, /update public\.profiles set must_change_pin = true where id = p_user_id/i);
+    assert.ok(
+        createFn.indexOf('if v_version is null') < createFn.indexOf('must_change_pin = true'),
+        'a losing racer must not reopen the gate'
+    );
+    // The legacy branch of the login still writes the hash, so it now closes the gate too.
+    assert.match(credentialLayer, /const version = await b\.createCredential\(userId, await hashPin\(pin\)\)/);
+});
+
+test('every owner-readable table sits behind the first-login gate', () => {
+    for (const policy of ['owner_payment_reports_owner_select', 'owner_payment_report_income_read']) {
+        const start = firstLoginGate.indexOf(`alter policy ${policy}`);
+        assert.notEqual(start, -1, `migration must update ${policy}`);
+        const next = firstLoginGate.indexOf('\nalter policy ', start + 1);
+        const sql = firstLoginGate.slice(start, next === -1 ? undefined : next);
+        assert.match(sql, /owner_pin_change_complete\(\)/);
+    }
+    // The manager branch of the income policy must stay open while an owner is gated.
+    const incomeSql = firstLoginGate.slice(firstLoginGate.indexOf('alter policy owner_payment_report_income_read'));
+    assert.ok(
+        incomeSql.indexOf('is_building_manager') < incomeSql.indexOf('owner_pin_change_complete'),
+        'the manager read must not depend on the owner gate'
+    );
+});
