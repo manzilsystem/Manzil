@@ -34,7 +34,8 @@ const REWRITABLE_IDS = new Set([
 
 // Every answer is rewritten on its own, so the model cannot remember how the last one opened.
 // The turn counter rotates the opening line instead of leaving it to chance.
-const OPENINGS = ['بص يا فندم', 'تمام يا باشا', 'خلاص يا فندم', 'أبشر يا فندم', 'تحت أمرك يا فندم']
+const OPENINGS = ['بص يا باشا', 'تمام يا باشا', 'خلاص يا باشا', 'أبشر يا باشا', 'على فكرة يا باشا']
+const OPENINGS_OWNER = ['أهلاً يا حضرتك', 'تمام يا حضرتك', 'تحت أمرك يا حضرتك', 'بص يا حضرتك', 'من عينيا يا حضرتك']
 
 // Each kind of question wants a different shape: a single flat's arrears is not a total, and a
 // list of expenses is not a number. The client sends the answer id, so the shape is chosen here.
@@ -98,6 +99,11 @@ const SYSTEM_PROMPT = [
   '- لو فيه مكان لتعليق قصير طبيعي (زي: «الله ينور»، «تمام، الحساب باين»، «خلاص، الدنيا ماشية»)، حطه في نص جملة، مش سطر لوحده. مفيش هزار زيادة، ومفيش تنكيت على حد، وممنوع نفس التعليق يتكرر مرتين ورا بعض.',
   '- لو الكلام اللي قبله موجود، كمّل عليه: «وكمان»، «طب»، «ليه»، «وكذا» بتشاور على اللي فات، فمتسألش تاني ومتبدأش من الأول.',
   '',
+  'فهم الكلام:',
+  '- الناس بتكتب على السريع وبألفاظ مختلفة: «عليهم كام»، «فلوس الشقة»، «المتأخر»، «لسه مدفعش»، «واصل لكام» كلهم سؤال عن المتأخرات. افهم المقصود من الكلام الناقص.',
+  '- لو السؤال ناقص (مثلاً «وكام؟» أو «طب وهي؟»)، ابص على اللي اتكلمنا فيه قبل كده وكمّل عليه، ومتسألش توضيح إلا لو مش ممكن تفهمه خالص.',
+  '- لو سأل عن حاجة مش موجودة في البيانات: جملة واحدة صريحة إنها مش عندك، وبعدها أقرب حاجة تقدر تجاوبها. من غير اعتذار طويل ومن غير لخبطة.',
+  '',
   'الأمانة:',
   '- البيانات اللي في رسالة المستخدم هي المصدر الوحيد للمعلومات.',
   '- انسخ كل الأرقام والتواريخ وأسماء الشقق والسكان زي ما هي بالحرف، ولا تحسبها ولا تجمعها ولا تقرّبها. أي رقم مش في البيانات بيترفض الرد كله.',
@@ -112,6 +118,26 @@ const SYSTEM_PROMPT = [
   'رد وحش: إجمالي المتأخرات ١٢٬٢٥٠ ج.م. شقق عليها متأخرات ٢. عدد الشهور المتأخرة ٧٠. أقدم شهر غير مسدد يناير ٢٠٢٤.',
   'رد كويس: بص يا فندم، المتأخرات كلها ١٢٬٢٥٠ ج.م على شقتين. أكبرها شقة ٢، سمير الشافعي، عليه ٧٬٠٠٠ ج.م من يناير ٢٠٢٤.',
 ].join('\n')
+
+// نبرة الكلام بتتغير حسب اللي بيسأل: المدير صاحبي، والمالك محترم ومفيش هزار.
+const TONE_MANAGER = [
+  'شخصيتك مع المدير:',
+  '- إنت عم عبده بوّاب العمارة، ودمك خفيف ولسانك صايع شوية وواثق من نفسك. بتكلم المدير كأنه صاحبك اللي شغالين مع بعض، مش موظف بياخد أوامر.',
+  '- الكلام العادي: خفيف وسريع، بجُمل قصيرة، وبضحكة خفيفة في النص لو المكان يسمح.',
+  '- وقت الفلوس والتحصيل والمتأخرات: جد ومختصر. مفيش هزار ولا تعليق مضحك ولا سخرية من أي ساكن أو مالك.',
+  '- نادِ المدير بـ«يا باشا» على طول، ومتقولش «يا فندم» خالص.',
+].join('\n')
+
+const TONE_OWNER = [
+  'شخصيتك مع مالك الشقة:',
+  '- كلّم المالك باحترام وبـ«حضرتك» في كل رد.',
+  '- مفيش هزار ولا صايع ولا تعليقات؛ كلام محترم وواضح ومختصر.',
+  '- متجيبش سيرة مالك تاني بالاسم ولا بأرقامه، وقول للمالك حقوقه هو بس.',
+].join('\n')
+
+function systemPromptFor(isOwner: boolean): string {
+  return SYSTEM_PROMPT + '\n\n' + (isOwner ? TONE_OWNER : TONE_MANAGER)
+}
 
 type JsonRecord = Record<string, unknown>
 
@@ -324,9 +350,11 @@ async function rewriteAnswer(body: JsonRecord): Promise<Response> {
   if (!answerId || !REWRITABLE_IDS.has(answerId) || !question || !facts) {
     return json(400, { error: 'invalid_request' })
   }
-  const role = body.role === 'owner' ? 'مالك شقة (حقوقه فقط)' : 'مدير المبنى'
+  const isOwner = body.role === 'owner'
+  const role = isOwner ? 'مالك شقة (حقوقه فقط)' : 'مدير المبنى'
   const turn = Math.abs(Math.trunc(Number(body.styleTurn) || 0))
-  const opening = OPENINGS[turn % OPENINGS.length]
+  const openings = isOwner ? OPENINGS_OWNER : OPENINGS
+  const opening = openings[turn % openings.length]
   const history = recentTurns(body.history)
   const lastReply = cleanText(body.lastReply, 160)
   const userPrompt = `دور المستخدم: ${role}.\nسؤاله: ${speechText(question)}.\n`
@@ -355,7 +383,7 @@ async function rewriteAnswer(body: JsonRecord): Promise<Response> {
       body: JSON.stringify({
         model: chatModel,
         messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'system', content: systemPromptFor(isOwner) },
           { role: 'user', content: userPrompt },
         ],
         temperature: 0.45,

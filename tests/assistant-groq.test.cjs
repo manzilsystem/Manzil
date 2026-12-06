@@ -183,10 +183,17 @@ test('the last turns travel with the request so a follow-up can be understood', 
 test('the function rotates openings and gives each kind of answer its own shape', () => {
     const functionSource = fs.readFileSync(path.join(root, 'supabase', 'functions', 'assistant-groq', 'index.ts'), 'utf8');
     assert.match(functionSource, /const OPENINGS = \[/);
-    ['بص يا فندم', 'تمام يا باشا', 'أبشر يا فندم'].forEach(opening => {
+    ['بص يا باشا', 'تمام يا باشا', 'أبشر يا باشا'].forEach(opening => {
         assert.ok(functionSource.includes(opening), `${opening} should be in the opening bank`);
     });
-    assert.match(functionSource, /OPENINGS\[turn % OPENINGS\.length\]/, 'the opening is chosen by the turn counter');
+    assert.match(functionSource, /openings\[turn % openings\.length\]/, 'the opening is chosen by the turn counter');
+    assert.match(functionSource, /const OPENINGS_OWNER = \[/, 'owners get their own polite opening bank');
+    assert.ok(functionSource.includes('يا حضرتك'), 'the owner opening addresses the owner politely');
+    assert.match(functionSource, /const TONE_MANAGER = \[/, 'the manager gets his own tone block');
+    assert.match(functionSource, /صايع/, 'the manager tone is the street-smart one the user asked for');
+    assert.match(functionSource, /const TONE_OWNER = \[/, 'the owner gets his own tone block');
+    assert.match(functionSource, /function systemPromptFor\(isOwner: boolean\)/, 'the prompt is composed per audience');
+    assert.match(functionSource, /content: systemPromptFor\(isOwner\)/, 'the request sends the audience prompt');
     assert.match(functionSource, /const SHAPES: Record<string, string>/);
     assert.match(functionSource, /SINGLE_IDS\.has\(answerId\)/);
     assert.match(functionSource, /شكل الرد المناسب للسؤال ده/);
