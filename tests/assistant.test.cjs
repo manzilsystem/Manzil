@@ -3916,3 +3916,30 @@ test('عم عبده: سؤال من غير فترة بيقول صراحة إنه 
     const explicit = api.answerAssistantQuery('كام إجمالي التحصيلات في أكتوبر؟', NOW);
     assert.doesNotMatch(explicit.html, /حسب الشهر الحالي/);
 });
+
+test('عم عبده: حدود المالك — نفس الأسئلة بتجيب للمدير أرقام العمارة وللمالك شقته بس', () => {
+    const manager = createHarness(true).api;
+    // أسوأ حالة: بيانات العمارة كلها موجودة في الذاكرة ومع ذلك المالك لازم يتقيد بشقته.
+    const owner = createHarness(true, { role: 'owner', residentId: 'r1' }).api;
+    const strip = html => String(html).replace(/<[^>]+>/g, ' ');
+    const probes = [
+        'كام إجمالي التحصيلات؟',
+        'رصيد الخزنة كام؟',
+        'مين عليه متأخرات؟',
+        'سارة حسن دفعت كام؟',
+        'شقة 7 عليها كام؟',
+        'المصروفات كام؟'
+    ];
+    const report = probes.map(question => {
+        const m = strip(manager.answerAssistantQuery(question, NOW).html);
+        const o = strip(owner.answerAssistantQuery(question, NOW).html);
+        return { question, manager: m, owner: o };
+    });
+    for (const row of report) {
+        assert.ok(!row.owner.includes('سارة حسن'), `المالك شاف اسم مالك تاني في: ${row.question}`);
+        assert.ok(!/(?:1|١)[,٬]?(?:2|٢)(?:0|٠)(?:0|٠)\b/.test(row.owner), `المالك شاف رصيد الخزنة في: ${row.question}`);
+    }
+    // المدير بيشوف أرقام العمارة فعلًا، يعني الفرق حقيقي مش اختبار فاضي.
+    assert.match(report[1].manager, /(?:1|١)[,٬]?(?:2|٢)(?:0|٠)(?:0|٠)/);
+    assert.notEqual(report[0].manager, report[0].owner);
+});
