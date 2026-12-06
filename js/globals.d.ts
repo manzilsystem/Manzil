@@ -1,6 +1,8 @@
 // Ambient declarations for browser globals the app attaches at runtime.
 
 declare function paymentNoteForDisplay(note: unknown): string;
+declare function readUiPrefs(): { theme?: string; assistantIntroSeen?: Record<string, boolean>; [key: string]: unknown };
+declare function writeUiPrefs(patch: Record<string, unknown>): void;
 // Extended gradually as more modules move under TypeScript checking.
 
 interface ManzilSupabaseConfig {
