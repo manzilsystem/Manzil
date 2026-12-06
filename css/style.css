@@ -7780,8 +7780,8 @@ html.close-side-start button[class*="text-white/80"][aria-label] { order: 0; }
    الزر نفسه بلون الهيكل، وجواه شريحة أيقونة صغيرة بلون المعنى: سهم داخل
    أخضر للتحصيل وسهم خارج أحمر للمصروف. الشريحة بيضا عشان السهم يبان واضح
    على الأزرق، وعند الهوفر الزر بيرتفع ١px والظل يزيد. */
-button[class*="bg-emerald-700"], button[class*="bg-emerald-600"],
-button[class*="bg-rose-700"], button[class*="bg-rose-600"] {
+button[class*="bg-emerald-700"]:not(.hidden), button[class*="bg-emerald-600"]:not(.hidden),
+button[class*="bg-rose-700"]:not(.hidden), button[class*="bg-rose-600"]:not(.hidden) {
     background-color: var(--c-primary) !important;
     border-color: var(--c-primary) !important;
     color: var(--c-on-primary) !important;
@@ -7792,8 +7792,8 @@ button[class*="bg-rose-700"], button[class*="bg-rose-600"] {
     box-shadow: 0 10px 18px -8px color-mix(in srgb, var(--c-primary) 55%, transparent);
     transition: transform var(--motion-150) var(--ease-standard), box-shadow var(--motion-150) var(--ease-standard), background-color var(--motion-150) var(--ease-standard);
 }
-button[class*="bg-emerald-700"]:hover, button[class*="bg-emerald-600"]:hover,
-button[class*="bg-rose-700"]:hover, button[class*="bg-rose-600"]:hover {
+button[class*="bg-emerald-700"]:not(.hidden):hover, button[class*="bg-emerald-600"]:not(.hidden):hover,
+button[class*="bg-rose-700"]:not(.hidden):hover, button[class*="bg-rose-600"]:not(.hidden):hover {
     background-color: var(--c-primary-hover) !important;
     transform: translateY(-1px);
     box-shadow: 0 14px 24px -10px color-mix(in srgb, var(--c-primary) 65%, transparent);
