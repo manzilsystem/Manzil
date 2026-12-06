@@ -218,7 +218,6 @@ if (assistantGroqConfiguredEndpoint) {
             rows.push(row(period === 'tomorrow' ? 'بكرة: أعلى' : 'النهارده: أعلى', degree(day.max)));
             rows.push(row(period === 'tomorrow' ? 'بكرة: أقل' : 'النهارده: أقل', degree(day.min)));
             if (typeof day.rain === 'number') rows.push(row('احتمال المطر', Math.round(day.rain) + '٪'));
-            rows.push(row('المصدر', 'Open-Meteo'));
             return {
                 id: 'weather',
                 title: `الجو · ${placeName}`,
