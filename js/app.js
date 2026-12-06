@@ -522,6 +522,7 @@ const DELEGATED_ACTIONS = new Set([
     'switchReportTab',
     'switchSettingsTab',
     'switchTab',
+    'toggleAllResidentFloors',
     'toggleArrearsReminderPreview',
     'toggleCashboxMore',
     'toggleExpenseFilters',
