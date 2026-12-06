@@ -1,0 +1,426 @@
+{
+ "version": 1,
+ "note": "بنك أسئلة عم عبده: مدير ومالك وساكن على كل أقسام التطبيق، وأسئلة مش في البيانات لازم ترد بالجملة الثابتة.",
+ "scenarios": [
+  {
+   "id": "تحصيل-1",
+   "category": "تحصيل",
+   "audience": "manager",
+   "question": "التحصيل الشهر ده كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "تحصيل-2",
+   "category": "تحصيل",
+   "audience": "manager",
+   "question": "جمعت كام النهارده؟",
+   "expected": "answer"
+  },
+  {
+   "id": "تحصيل-3",
+   "category": "تحصيل",
+   "audience": "manager",
+   "question": "تحصيل أكتوبر كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "تحصيل-4",
+   "category": "تحصيل",
+   "audience": "manager",
+   "question": "إجمالي الإيرادات السنة دي كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "تحصيل-5",
+   "category": "تحصيل",
+   "audience": "manager",
+   "question": "مين دفع النهارده؟",
+   "expected": "answer"
+  },
+  {
+   "id": "تحصيل-6",
+   "category": "تحصيل",
+   "audience": "manager",
+   "question": "كام دفعة دخلت الشهر ده؟",
+   "expected": "answer"
+  },
+  {
+   "id": "متأخرات-1",
+   "category": "متأخرات",
+   "audience": "manager",
+   "question": "المتأخرات كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "متأخرات-2",
+   "category": "متأخرات",
+   "audience": "manager",
+   "question": "مين لسه مدفعش؟",
+   "expected": "answer"
+  },
+  {
+   "id": "متأخرات-3",
+   "category": "متأخرات",
+   "audience": "manager",
+   "question": "شقة ٢ عليها كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "متأخرات-4",
+   "category": "متأخرات",
+   "audience": "manager",
+   "question": "أقدم شهر متأخر إمتى؟",
+   "expected": "answer"
+  },
+  {
+   "id": "متأخرات-5",
+   "category": "متأخرات",
+   "audience": "manager",
+   "question": "كام شقة عليها متأخرات؟",
+   "expected": "answer"
+  },
+  {
+   "id": "متأخرات-6",
+   "category": "متأخرات",
+   "audience": "manager",
+   "question": "المتأخرات فوق ٣ شهور كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "مصروفات-1",
+   "category": "مصروفات",
+   "audience": "manager",
+   "question": "المصروفات كام الشهر ده؟",
+   "expected": "answer"
+  },
+  {
+   "id": "مصروفات-2",
+   "category": "مصروفات",
+   "audience": "manager",
+   "question": "صرفنا كام على الصيانة؟",
+   "expected": "answer"
+  },
+  {
+   "id": "مصروفات-3",
+   "category": "مصروفات",
+   "audience": "manager",
+   "question": "أكبر بند مصروف إيه؟",
+   "expected": "answer"
+  },
+  {
+   "id": "مصروفات-4",
+   "category": "مصروفات",
+   "audience": "manager",
+   "question": "مصروفات نوفمبر كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "مصروفات-5",
+   "category": "مصروفات",
+   "audience": "manager",
+   "question": "آخر ٥ مصروفات إيه؟",
+   "expected": "answer"
+  },
+  {
+   "id": "مصروفات-6",
+   "category": "مصروفات",
+   "audience": "manager",
+   "question": "فاتورة الكهرباء كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "خزينة-1",
+   "category": "خزينة",
+   "audience": "manager",
+   "question": "الخزنة فيها كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "خزينة-2",
+   "category": "خزينة",
+   "audience": "manager",
+   "question": "رصيد الخزنة الرئيسية كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "خزينة-3",
+   "category": "خزينة",
+   "audience": "manager",
+   "question": "خزنة الطوارئ فيها كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "خزينة-4",
+   "category": "خزينة",
+   "audience": "manager",
+   "question": "السيولة كلها كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "خزينة-5",
+   "category": "خزينة",
+   "audience": "manager",
+   "question": "الخزنة زادت ولا قلت؟",
+   "expected": "answer"
+  },
+  {
+   "id": "خزينة-6",
+   "category": "خزينة",
+   "audience": "manager",
+   "question": "حوّل ٥٠٠ من الخزنة للتطوير",
+   "expected": "answer"
+  },
+  {
+   "id": "شقق-1",
+   "category": "شقق",
+   "audience": "manager",
+   "question": "كام شقة في العمارة؟",
+   "expected": "answer"
+  },
+  {
+   "id": "شقق-2",
+   "category": "شقق",
+   "audience": "manager",
+   "question": "شقة ٧ ساكنها مين؟",
+   "expected": "answer"
+  },
+  {
+   "id": "شقق-3",
+   "category": "شقق",
+   "audience": "manager",
+   "question": "مين ساكن في الدور التاني؟",
+   "expected": "answer"
+  },
+  {
+   "id": "شقق-4",
+   "category": "شقق",
+   "audience": "manager",
+   "question": "شقة ٥ بتدفع كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "شقق-5",
+   "category": "شقق",
+   "audience": "manager",
+   "question": "الشقق الفاضية كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "شقق-6",
+   "category": "شقق",
+   "audience": "manager",
+   "question": "بيانات شقة ٣ إيه؟",
+   "expected": "answer"
+  },
+  {
+   "id": "صيانة-1",
+   "category": "صيانة",
+   "audience": "manager",
+   "question": "مصروف الصيانة الشهر ده كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "صيانة-2",
+   "category": "صيانة",
+   "audience": "manager",
+   "question": "آخر صيانة عملناها إمتى؟",
+   "expected": "answer"
+  },
+  {
+   "id": "صيانة-3",
+   "category": "صيانة",
+   "audience": "manager",
+   "question": "الأسانسير اتصرف عليه كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "صيانة-4",
+   "category": "صيانة",
+   "audience": "manager",
+   "question": "صيانة السلم كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "صيانة-5",
+   "category": "صيانة",
+   "audience": "manager",
+   "question": "مصروفات النظافة كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "صيانة-6",
+   "category": "صيانة",
+   "audience": "manager",
+   "question": "إجمالي الصيانة السنة دي كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "تقارير-1",
+   "category": "تقارير",
+   "audience": "manager",
+   "question": "تقرير الشهر إيه؟",
+   "expected": "answer"
+  },
+  {
+   "id": "تقارير-2",
+   "category": "تقارير",
+   "audience": "manager",
+   "question": "قارن نوفمبر وأكتوبر",
+   "expected": "answer"
+  },
+  {
+   "id": "تقارير-3",
+   "category": "تقارير",
+   "audience": "manager",
+   "question": "تقرير التحصيل والمصروفات",
+   "expected": "answer"
+  },
+  {
+   "id": "تقارير-4",
+   "category": "تقارير",
+   "audience": "manager",
+   "question": "ملخص السنة إيه؟",
+   "expected": "answer"
+  },
+  {
+   "id": "تقارير-5",
+   "category": "تقارير",
+   "audience": "manager",
+   "question": "تقرير الخزنة إيه؟",
+   "expected": "answer"
+  },
+  {
+   "id": "تقارير-6",
+   "category": "تقارير",
+   "audience": "manager",
+   "question": "كشف حساب شقة ٢",
+   "expected": "answer"
+  },
+  {
+   "id": "مالك-1",
+   "category": "مالك",
+   "audience": "owner",
+   "question": "عليا كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "مالك-2",
+   "category": "مالك",
+   "audience": "owner",
+   "question": "أنا دفعت إمتى؟",
+   "expected": "answer"
+  },
+  {
+   "id": "مالك-3",
+   "category": "مالك",
+   "audience": "owner",
+   "question": "المتبقي عليّا الشهر ده كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "مالك-4",
+   "category": "مالك",
+   "audience": "owner",
+   "question": "إيصال آخر دفعة إيه؟",
+   "expected": "answer"
+  },
+  {
+   "id": "مالك-5",
+   "category": "مالك",
+   "audience": "owner",
+   "question": "اشتراكي الشهر ده كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "مالك-6",
+   "category": "مالك",
+   "audience": "owner",
+   "question": "فيه متأخرات عليّا؟",
+   "expected": "answer"
+  },
+  {
+   "id": "ساكن-1",
+   "category": "ساكن",
+   "audience": "resident",
+   "question": "اشتراكي كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "ساكن-2",
+   "category": "ساكن",
+   "audience": "resident",
+   "question": "دفعت الشهر ده؟",
+   "expected": "answer"
+  },
+  {
+   "id": "ساكن-3",
+   "category": "ساكن",
+   "audience": "resident",
+   "question": "المتبقي عليّا كام؟",
+   "expected": "answer"
+  },
+  {
+   "id": "ساكن-4",
+   "category": "ساكن",
+   "audience": "resident",
+   "question": "آخر إيصال ليّا إيه؟",
+   "expected": "answer"
+  },
+  {
+   "id": "ساكن-5",
+   "category": "ساكن",
+   "audience": "resident",
+   "question": "فيه غرامة عليّا؟",
+   "expected": "answer"
+  },
+  {
+   "id": "ساكن-6",
+   "category": "ساكن",
+   "audience": "resident",
+   "question": "أدفع إزاي؟",
+   "expected": "answer"
+  },
+  {
+   "id": "مش في البيانات-1",
+   "category": "مش في البيانات",
+   "audience": "manager",
+   "question": "كام شقة في الدور التالت؟",
+   "expected": "fixed"
+  },
+  {
+   "id": "مش في البيانات-2",
+   "category": "مش في البيانات",
+   "audience": "manager",
+   "question": "كام دور في العمارة؟",
+   "expected": "fixed"
+  },
+  {
+   "id": "مش في البيانات-3",
+   "category": "مش في البيانات",
+   "audience": "manager",
+   "question": "فيه جراج بكام مكان؟",
+   "expected": "fixed"
+  },
+  {
+   "id": "مش في البيانات-4",
+   "category": "مش في البيانات",
+   "audience": "manager",
+   "question": "كام مصعد في العمارة؟",
+   "expected": "fixed"
+  },
+  {
+   "id": "مش في البيانات-5",
+   "category": "مش في البيانات",
+   "audience": "manager",
+   "question": "مين السباك بتاع العمارة؟",
+   "expected": "fixed"
+  },
+  {
+   "id": "مش في البيانات-6",
+   "category": "مش في البيانات",
+   "audience": "manager",
+   "question": "مين مدير العمارة؟",
+   "expected": "fixed"
+  }
+ ]
+}
