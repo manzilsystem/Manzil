@@ -191,8 +191,7 @@ if (assistantGroqConfiguredEndpoint) {
             return {
                 id: localAnswer.id,
                 title: localAnswer.title,
-                html: `<p class="assistant-groq-text">${assistantGroqEscape(content).replace(/\n/g, '<br>')}</p>`
-                    + '<p class="assistant-note">صياغة ذكية باللهجة المصرية · الأرقام من بيانات التطبيق.</p>',
+                html: `<p class="assistant-groq-text">${assistantGroqEscape(content).replace(/\n/g, '<br>')}</p>`,
                 followUps: localAnswer.followUps,
                 source: 'groq'
             };
@@ -216,10 +215,8 @@ if (assistantGroqConfiguredEndpoint) {
             }
         };
 
-        // Voice replies are browser speechSynthesis only: Mohamed's standing
-        // decision is that nothing paid is ever used, so the client never
-        // requests Groq TTS (Orpheus). The edge function has no speak action any
-        // more and assistant-voice.js speaks replies with the free browser voice.
+        // The assistant is text only: no speech synthesis, no recording, no
+        // transcription. This client sends text and reads text back.
     };
 
     if (endpoint.local) {

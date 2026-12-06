@@ -209,7 +209,7 @@ test('the engine answer is delivered at once and the rephrasing swaps it in plac
         'the local answer is rendered before the rewrite is awaited');
     assert.doesNotMatch(groq, /setAssistantBusy\(true, 'جارٍ تجهيز الرد…'\)/, 'no spinner while a complete answer is ready');
     assert.match(groq, /assistantChat\[assistantChat\.length - 1\]/, 'the stored copy keeps the words that are on screen');
-    assert.match(groq, /assistant-voice-replay/, 'the voice replay control survives the swap');
+    assert.match(groq, /assistant-message-meta/, 'the message meta survives the swap');
 });
 
 test('facts are extracted from rendered local text and model output is escaped', () => {
@@ -271,7 +271,7 @@ test('the browser hook sends only approved facts through the same-origin proxy',
     assert.equal(answer.id, 'cashbox');
     assert.deepEqual(answer.followUps, ['ملخص الشهر']);
     assert.match(answer.html, /الخزنة فيها 100 جنيه/);
-    assert.match(answer.html, /صياغة ذكية/);
+    assert.doesNotMatch(answer.html, /صياغة ذكية|assistant-note/, 'the bubble carries the reply only, no internal meta line');
     assert.equal(calls[0].url, '/api/groq/health');
     assert.equal(calls[1].url, '/api/groq/chat');
     const sent = JSON.parse(calls[1].options.body);

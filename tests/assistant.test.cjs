@@ -145,7 +145,6 @@ function createHarness(seed = true, identity = {}, options = {}) {
         hasPendingStateSave,
         saveWithRollback,
         assistantAddress,
-        assistantUserDisplayName,
         detectOwnerAssistantIntent,
         detectAssistantIntent,
         buildAssistantQueryPlan,
@@ -234,7 +233,7 @@ test('with no model at all the engine answers in the doorman voice and never rep
     };
     const replies = ['المتأخرات كام؟', 'شقة 3 عليها كام؟', 'المصروفات كام الشهر ده؟'].map(question => proseOf(ask(question)));
     replies.forEach(text => {
-        assert.match(text, /^(بص يا فندم|تمام يا باشا|خلاص يا فندم|أبشر يا فندم|تحت أمرك يا فندم)، /, 'a doorman opening');
+        assert.match(text, /^(بص يا باشا|تمام يا باشا|خلاص يا باشا|أبشر يا باشا|تحت أمرك يا باشا)، /, 'a doorman opening');
         assert.match(text, /\. (الحساب باين|كده الحساب واضح|الدنيا ماشية|لو عايز تفصيلة زيادة قولي)\.$/, 'a closing');
         assert.doesNotMatch(text, /\s:\s/, 'no «label: value» card reading');
     });
@@ -385,25 +384,16 @@ test('assistant modal, launcher, script and styles are wired into the app', () =
     assert.match(css, /@media print \{\s*#assistantModal \{ display: none !important; \}/);
 });
 
-test('voice notes stay in a separate module and cannot by-pass explicit confirmation', () => {
-    const voiceSource = fs.readFileSync(path.join(root, 'js', 'assistant-voice.js'), 'utf8');
-    assert.match(html, /id="assistantVoiceButton"[^>]*aria-pressed="false"/);
-    assert.match(html, /id="assistantSoundButton"[^>]*data-on="click" data-action="assistantVoiceToggleSound"/);
-    assert.match(html, /<script src="js\/assistant-voice\.js\?v=[0-9a-f]+"(?: defer)?>/);
-    assert.ok(html.indexOf('js/assistant.js') < html.indexOf('js/assistant-voice.js'), 'voice module loads after the assistant core');
-    assert.ok(html.indexOf('js/assistant-voice.js') < html.indexOf('js/app.js'), 'voice module binds before app bootstrap');
-    assert.match(serviceWorker, /\.\/js\/assistant-voice\.js\?v=[0-9a-f]+/);
-    assert.match(voiceSource, /assistantIsConfirmation/);
-    assert.match(voiceSource, /assistantIsCancellation/);
-    assert.match(voiceSource, /ASSISTANT_VOICE_REVIEW/);
-    assert.match(assistantSource, /typeof assistantVoiceOnBotReply === 'function'/);
-    assert.match(appSource, /assistantVoiceStop\('cancel'\)/);
-    assert.match(css, /\.assistant-voice-note/);
-    assert.match(css, /\.assistant-voice-button\.is-recording/);
-    assert.doesNotMatch(voiceSource, /\bfetch\s*\(|XMLHttpRequest|https?:\/\//, 'voice notes never call a network service');
-    assert.doesNotMatch(voiceSource, /localStorage/, 'audio and preferences are never persisted in local storage');
-    assert.doesNotMatch(appSource, /getUserMedia|MediaRecorder|speechSynthesis|SpeechSynthesisUtterance/i);
-    assert.doesNotMatch(assistantSource, /navigator\.|getUserMedia|MediaRecorder|speechSynthesis/i);
+test('the assistant is text only: no microphone, no speech, no recording', () => {
+    assert.doesNotMatch(html, /assistantVoiceButton|assistantSoundButton/, 'no voice controls in the assistant');
+    assert.doesNotMatch(html, /assistant-voice\.js/, 'the voice module is not loaded');
+    assert.doesNotMatch(serviceWorker, /assistant-voice\.js/, 'the voice module is not pre-cached');
+    assert.ok(!fs.existsSync(path.join(root, 'js', 'assistant-voice.js')), 'the voice module is deleted, not hidden');
+    assert.doesNotMatch(appSource, /assistantVoice|getUserMedia|MediaRecorder|speechSynthesis|SpeechSynthesisUtterance/i);
+    assert.doesNotMatch(assistantSource, /assistantVoice|getUserMedia|MediaRecorder|speechSynthesis/i);
+    assert.doesNotMatch(css, /\.assistant-voice-/);
+    const edgeFunction = fs.readFileSync(path.join(root, 'supabase', 'functions', 'assistant-groq', 'index.ts'), 'utf8');
+    assert.doesNotMatch(edgeFunction, /transcribe|whisper/i, 'the edge function has no speech path');
 });
 
 test('free-form typed requests start incomplete manager drafts without quick-action menus', () => {
@@ -495,7 +485,8 @@ test('assistant is local-only and never touches the network', () => {
     assert.doesNotMatch(assistantSource, /https?:\/\//);
     assert.doesNotMatch(assistantSource, /supabase/i);
     assert.match(assistantSource, /ومساعدك المحلي/, 'the assistant introduces itself as a local helper');
-    assert.match(html, /<p><span class="assistant-online-dot" aria-hidden="true"><\/span> متاح الآن · محادثة محلية<\/p>/, 'the head keeps the local-chat status note');
+    assert.match(html, /<p><span class="assistant-online-dot" aria-hidden="true"><\/span> متاح الآن<\/p>/, 'the head shows the WhatsApp-style status line');
+    assert.match(html, /<span id="assistantStatusText">متاح الآن · محادثة محلية<\/span>/, 'the screen-reader status keeps the local-chat note');
 });
 
 test('assistant runtime keeps the written chat local and away from durable storage', () => {
@@ -1910,14 +1901,13 @@ test('live action and voice buttons are kept out of stored history without losin
     assert.doesNotMatch(JSON.stringify(api.chatSnapshot()), /<button/i);
 });
 
-test('the assistant calls each signed-in user by their own name', () => {
+test('the manager is «يا باشا» and an owner is called by first name', () => {
     const named = createHarness(true, { role: 'manager', profileName: 'محمود سمير' });
-    assert.equal(named.api.assistantUserDisplayName(), 'محمود سمير');
-    assert.match(named.api.buildAssistantGreetingHtml(NOW), /(?:صباح الخير|مساء الخير|سهرة سعيدة) يا محمود سمير/);
-    assert.match(named.api.answerAssistantQuery('شكرا', NOW).html, /تحت أمرك يا محمود سمير/);
+    assert.match(named.api.buildAssistantGreetingHtml(NOW), /(?:صباح الخير|مساء الخير|سهرة سعيدة) يا باشا[،,]/);
+    assert.match(named.api.answerAssistantQuery('شكرا', NOW).html, /تحت أمرك يا باشا/);
 
     const owner = createHarness(true, { role: 'owner', ownerScoped: true, residentId: 'r1' });
-    assert.match(owner.api.buildAssistantGreetingHtml(NOW), /(?:صباح الخير|مساء الخير|سهرة سعيدة) يا أحمد علي/);
+    assert.match(owner.api.buildAssistantGreetingHtml(NOW), /(?:صباح الخير|مساء الخير|سهرة سعيدة) يا أحمد[،,]/);
 
     const anonymous = createHarness(true, { role: 'manager', profileName: null });
     assert.equal(anonymous.api.assistantAddress(), 'يا باشا', 'an unnamed account keeps the generic address');
@@ -2476,18 +2466,15 @@ test('stored assistant html is checked against an allowlist, not a blacklist', (
     assert.equal(safe(`<img alt='>' src=x onerror="window.__xss=1">`), false);
     assert.equal(safe(`<p title=">" onclick="window.__xss=2">x</p>`), false);
     assert.equal(safe(`<img alt=">" src="./icons/assistant-abbah.webp" onerror="x()">`), false);
-    // Inline handlers never pass, and the dispatcher attributes pass only for the three assistant controls.
+    // Inline handlers never pass, and the dispatcher attributes pass only for the one assistant control.
     assert.equal(safe('<span onclick="assistantShareArrearsWhatsApp()">x</span>'), false);
     assert.equal(safe('<div><div data-on="click" data-action="assistantShareArrearsWhatsApp">x</div></div>'), true);
-    assert.equal(safe('<div data-on="click" data-action="assistantVoicePlayNote" data-args=\'["note-4"]\'>x</div>'), true);
     assert.equal(safe('<div data-on="click" data-action="deleteIncome">x</div>'), false);
-    assert.equal(safe('<div data-on="click" data-action="assistantVoicePlayNote" data-args=\'["x"]\'>x</div>'), false);
-    assert.equal(safe('<div data-on="click" data-action="assistantVoicePlayNote" data-args=\'["note-1","y"]\'>x</div>'), false);
-    assert.equal(safe('<div data-on="submit" data-action="assistantVoiceSpeakLast">x</div>'), false);
-    assert.equal(safe('<div data-on="click" data-action="assistantVoiceSpeakLast" data-pass="event">x</div>'), false);
-    const legacy = vm.runInContext(`assistantStorableHtml('<div><span onclick="assistantShareArrearsWhatsApp()">x</span><span onclick="assistantVoicePlayNote(\\'note-3\\')">y</span></div>')`, context);
+    assert.equal(safe('<div data-on="click" data-action="assistantVoicePlayNote">x</div>'), false, 'the removed voice control is not a live action');
+    assert.equal(safe('<div data-on="submit" data-action="assistantShareArrearsWhatsApp">x</div>'), false);
+    assert.equal(safe('<div data-on="click" data-action="assistantShareArrearsWhatsApp" data-pass="event">x</div>'), false);
+    const legacy = vm.runInContext(`assistantStorableHtml('<div><span onclick="assistantShareArrearsWhatsApp()">x</span></div>')`, context);
     assert.match(legacy, /data-action="assistantShareArrearsWhatsApp"/);
-    assert.match(legacy, /data-args='\["note-3"\]'/);
     assert.doesNotMatch(legacy, /onclick/);
     const hostile = vm.runInContext(`assistantStorableHtml('<div><span onclick="deleteIncome(1)">x</span></div>')`, context);
     assert.doesNotMatch(hostile, /<[^>]*onclick/);
@@ -2497,17 +2484,17 @@ test('stored assistant html is checked against an allowlist, not a blacklist', (
 
 test('the legacy handler migration only touches assistant markup, never the user words', () => {
     const { context } = createHarness();
-    const userText = 'onclick="assistantVoiceSpeakLast()" و onclick="assistantShareArrearsWhatsApp()" و onclick="assistantVoicePlayNote(\'note-3\')"';
+    const userText = 'onclick="assistantShareArrearsWhatsApp()" و onclick="assistantVoicePlayNote(\'note-3\')"';
     const userHtml = vm.runInContext(`formatAssistantUserText(${JSON.stringify(userText)})`, context);
     const storedUser = vm.runInContext(`assistantStorableHtml(${JSON.stringify(userHtml)}, 'user')`, context);
     assert.equal(storedUser, userHtml, 'a user message comes back byte for byte');
-    assert.match(storedUser, /assistantVoiceSpeakLast\(\)/, 'the words the user typed are still there');
+    assert.match(storedUser, /assistantShareArrearsWhatsApp\(\)/, 'the words the user typed are still there');
     assert.doesNotMatch(storedUser, /data-action/, 'the assistant control migration never rewrites user text');
-    const bot = vm.runInContext(`assistantStorableHtml(${JSON.stringify('<div><span onclick="assistantVoiceSpeakLast()">x</span></div>')}, 'bot')`, context);
-    assert.match(bot, /data-action="assistantVoiceSpeakLast"/, 'assistant markup still migrates to the dispatcher');
-    const singleQuoted = vm.runInContext(`assistantStorableHtml(${JSON.stringify("<div><span onclick='assistantVoiceSpeakLast()'>x</span></div>")}, 'bot')`, context);
-    assert.doesNotMatch(singleQuoted, /<[^>]*onclick/, 'a single-quoted legacy handler is not migrated');
-    assert.match(singleQuoted, /&lt;div&gt;/, 'unrecognized assistant markup is escaped, not rendered');
+    const bot = vm.runInContext(`assistantStorableHtml(${JSON.stringify('<div><span onclick="assistantShareArrearsWhatsApp()">x</span></div>')}, 'bot')`, context);
+    assert.match(bot, /data-action="assistantShareArrearsWhatsApp"/, 'assistant markup still migrates to the dispatcher');
+    const removedVoice = vm.runInContext(`assistantStorableHtml(${JSON.stringify('<div><span onclick="assistantVoiceSpeakLast()">x</span></div>')}, 'bot')`, context);
+    assert.doesNotMatch(removedVoice, /data-action="assistantVoiceSpeakLast"/, 'a removed voice control is not revived');
+    assert.match(removedVoice, /&lt;div&gt;/, 'unrecognized assistant markup is escaped, not rendered');
 });
 
 test('an in-flight save cannot be reported as a successful cancellation', () => {
@@ -2762,33 +2749,41 @@ test('today collection answer never invents a number', () => {
     assert.match(filled.html, /عدد الدفعات/);
 });
 
-test('title abbreviations in names become spoken titles', () => {
-    const cases = [
-        ['أ/ سمير محمد', 'أستاذ سمير', 'يا أستاذ سمير'],
-        ['أ. سمير', 'أستاذ سمير', 'يا أستاذ سمير'],
-        ['ا سمير', 'أستاذ سمير', 'يا أستاذ سمير'],
-        ['م/ أحمد علي', 'مهندس أحمد', 'يا مهندس أحمد'],
-        ['م. أحمد', 'مهندس أحمد', 'يا مهندس أحمد'],
-        ['م احمد', 'مهندس احمد', 'يا مهندس احمد'],
-        ['د/ خالد', 'دكتور خالد', 'يا دكتور خالد'],
-        ['د. منى', 'دكتورة منى', 'يا دكتورة منى'],
-        ['أ/ سارة', 'أستاذة سارة', 'يا أستاذة سارة'],
-        ['م/ هبة', 'مهندسة هبة', 'يا مهندسة هبة'],
-        ['أ/ حمزة', 'أستاذ حمزة', 'يا أستاذ حمزة'],
-        ['أستاذ كريم', 'أستاذ كريم', 'يا أستاذ كريم'],
-        ['مهندس وائل سعد', 'مهندس وائل', 'يا مهندس وائل'],
-        ['محمد علي', null, 'يا محمد علي'],
-        ['منى حسن', null, 'يا منى حسن'],
-        ['دعاء', null, 'يا دعاء'],
-        ['مصطفى', null, 'يا مصطفى'],
-        ['أحمد', null, 'يا أحمد']
+test('names are spoken by first name with no titles', () => {
+    const firsts = [
+        ['أ/ سمير محمد', 'سمير'],
+        ['أ. سمير', 'سمير'],
+        ['ا سمير', 'سمير'],
+        ['م/ أحمد علي', 'أحمد'],
+        ['م. أحمد', 'أحمد'],
+        ['م احمد', 'احمد'],
+        ['د/ خالد', 'خالد'],
+        ['د. منى', 'منى'],
+        ['أستاذ كريم', 'كريم'],
+        ['مهندس وائل سعد', 'وائل'],
+        ['محمد علي', 'محمد'],
+        ['منى حسن', 'منى'],
+        ['دعاء', 'دعاء'],
+        ['مصطفى', 'مصطفى']
     ];
-    for (const [name, greeting, address] of cases) {
-        const { api } = createHarness(true, { role: 'manager', profileName: name });
-        const html = api.buildAssistantGreetingHtml(NOW);
-        assert.match(html, new RegExp(`(?:صباح الخير|مساء الخير|سهرة سعيدة) ${greeting || 'يا ' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[،،]`), `${name} greeting`);
-        assert.match(api.answerAssistantQuery('شكرا', NOW).html, new RegExp(`تحت أمرك ${address}`), `${name} address`);
+    const { context } = createHarness(true);
+    for (const [name, first] of firsts) {
+        assert.equal(vm.runInContext(`assistantFirstName(${JSON.stringify(name)})`, context), first, `${name} -> first name`);
     }
+    // The manager is «يا باشا» whatever name is saved, and no title or «يا فندم» ever reaches the reply.
+    for (const name of ['أ/ سمير محمد', 'مهندس أحمد', 'محمد علي', '']) {
+        const manager = createHarness(true, { role: 'manager', profileName: name });
+        const html = manager.api.buildAssistantGreetingHtml(NOW);
+        assert.match(html, /(?:صباح الخير|مساء الخير|سهرة سعيدة) يا باشا[،,]/, `${name || 'no name'} greeting`);
+        assert.match(manager.api.answerAssistantQuery('شكرا', NOW).html, /تحت أمرك يا باشا/, `${name || 'no name'} address`);
+        assert.doesNotMatch(html, /أستاذ|مهندس|دكتور|حاج|يا فندم/, `${name || 'no name'} carries no title`);
+    }
+    // An owner is greeted and addressed by first name, still with no title.
+    const owner = createHarness(true, { role: 'owner', ownerScoped: true, residentId: 'r1' });
+    vm.runInContext(`state.residents = state.residents.map(r => r.id === 'r1' ? Object.assign({}, r, { name: 'أ/ سمير الشافعي' }) : r);`, owner.context);
+    const ownerHtml = owner.api.buildAssistantGreetingHtml(NOW);
+    assert.match(ownerHtml, /(?:صباح الخير|مساء الخير|سهرة سعيدة) يا سمير[،,]/, 'owner greeted by first name');
+    assert.doesNotMatch(ownerHtml, /أستاذ|مهندس|يا فندم/, 'no title for the owner');
 });
 
 test('small talk is warm, varied and answers the greeting in kind', () => {
