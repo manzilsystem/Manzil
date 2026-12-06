@@ -1374,6 +1374,7 @@ function buildAssistantNoInfoAnswer() {
 // Places and off-topic requests are not accounting questions, and one stock sentence for all of
 // them reads like a wall. Each kind gets its own useful answer, rotated so it never repeats twice.
 const ASSISTANT_PLACES_WORD = /(?:اقرب|قريب مني|قريبه مني|فين (?:اقدر|الاقي|فيه)|عنوان|صيدليه|مستشفي|مستشفى|مطعم|بنزينه|بنزينة|سوبر ماركت|سوبرماركت|ماركت|بنك|صراف|اتم|atm|محطه|كافيه|مخبز|عياده|دكتور|ورشه|سباك|كهربائي|نجار)/;
+/** @type {Array<[string, RegExp]>} */
 const ASSISTANT_OFFTOPIC_WORDS = [
     ['code', /(?:كود|برمجه|بايثون|python|javascript|جافا|برنامج|سكريبت|اكسل معادله|معادله)/i],
     ['translate', /(?:ترجم|ترجمه|بالانجليزي|بالانجليزيه|بالفرنساوي)/],
