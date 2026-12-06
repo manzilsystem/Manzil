@@ -126,7 +126,7 @@ const SYSTEM_PROMPT = [
   'فهم الكلام:',
   '- الناس بتكتب على السريع وبألفاظ مختلفة: «عليهم كام»، «فلوس الشقة»، «المتأخر»، «لسه مدفعش»، «واصل لكام» كلهم سؤال عن المتأخرات. افهم المقصود من الكلام الناقص.',
   '- لو السؤال ناقص (مثلاً «وكام؟» أو «طب وهي؟»)، ابص على اللي اتكلمنا فيه قبل كده وكمّل عليه، ومتسألش توضيح إلا لو مش ممكن تفهمه خالص.',
-  '- لو سأل عن حاجة مش موجودة في البيانات: جملة واحدة صريحة إنها مش عندك، وبعدها أقرب حاجة تقدر تجاوبها. من غير اعتذار طويل ومن غير لخبطة.',
+  '- لو سأل عن حاجة مش موجودة في البيانات: اكتب بالحرف «معنديش المعلومة دي، هسأل الإدارة وأرد على حضرتك.» وخلاص. ممنوع تضيف أي معلومة تانية معاها، وممنوع «بس عندنا» أو أي بديل.',
   '',
   'الأمانة:',
   '- البيانات اللي في رسالة المستخدم هي المصدر الوحيد للمعلومات.',
@@ -369,6 +369,8 @@ async function rewriteWithGemini(apiKey: string, userPrompt: string): Promise<st
 
 async function rewriteAnswer(body: JsonRecord): Promise<Response> {
   const answerId = cleanText(body.answerId, 80)
+  // سؤال مش في البيانات: التطبيق بيبعت answerId = unknown، والرد يبقى الجملة الثابتة وبس.
+  if (answerId === 'unknown') return json(200, { content: FIXED_NO_INFO_REPLY, model: 'fixed' })
   const question = cleanText(body.question, 1000)
   const rawFacts = cleanText(body.facts, 5000)
   const facts = rawFacts ? stripPhones(rawFacts) : null
@@ -410,11 +412,11 @@ async function rewriteAnswer(body: JsonRecord): Promise<Response> {
   let failure = 'rewriter_not_configured'
   if (groqKey) {
     const groq = await askGroqChat(messages, groqKey)
-    if (groq.content) return guarded(singleLine(groq.content), facts, lastReply || '')
+    if (groq.content) return guarded(finalAnswer(groq.content), facts, lastReply || '')
     failure = groq.error
   }
   const cloudflare = await askCloudflareChat(messages)
-  if (cloudflare.content) return guarded(singleLine(cloudflare.content), facts, lastReply || '')
+  if (cloudflare.content) return guarded(finalAnswer(cloudflare.content), facts, lastReply || '')
   return json(502, { error: cloudflare.error || failure })
 }
 
@@ -463,7 +465,15 @@ const CLOUDFLARE_RULES = [
 
 const CLOUDFLARE_RETRY_NOTE = 'الرد اللي فات خالف التعليمات. اكتبه تاني في سطر واحد متصل، بدون أي كسر سطر، وبدون تحويل المستخدم لأي حد تاني.'
 
-const CLOUDFLARE_FIXED_REPLY = 'معنديش المعلومة دي، هسأل الإدارة وأرد على حضرتك.'
+const FIXED_NO_INFO_REPLY = 'معنديش المعلومة دي، هسأل الإدارة وأرد على حضرتك.'
+
+// الرد اللي بيقول «مفيش معلومة» لازم يبقى الجملة الثابتة وبس: مفيش أي معلومة زيادة معاها.
+const NO_INFO_REPLY = /(مفيش معلومات|مفيش عندي معلوم|معنديش المعلومة|مش عندي معلوم|مش موجود(?:ة)? في (?:ال)?بيانات|مش متوفر عندي)/
+
+function finalAnswer(content: string): string {
+  const line = singleLine(content)
+  return NO_INFO_REPLY.test(line) ? FIXED_NO_INFO_REPLY : line
+}
 
 const CLOUDFLARE_REDIRECT = /(دور على حد|اسأل حد|إسأل حد|كلم حد|روح لحد|مش مسؤوليتي|مش من اختصاصي|مش اختصاصي|مش شغلي|حد تاني)/
 
@@ -513,7 +523,7 @@ async function askCloudflareChat(messages: ChatMessage[]): Promise<ChatAnswer> {
     : message), token)
   const retriedText = retried.content ? singleLine(retried.content) : ''
   if (retriedText && !violatesCloudflareRules(retriedText)) return { content: retriedText, error: '' }
-  return { content: CLOUDFLARE_FIXED_REPLY, error: '' }
+  return { content: FIXED_NO_INFO_REPLY, error: '' }
 }
 
 async function transcribeAudio(request: Request): Promise<Response> {
