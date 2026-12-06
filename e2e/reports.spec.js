@@ -611,6 +611,9 @@ test('the grouped report cards are clickable and free of hub layers', async ({ p
     await expect(page.locator('#reportHub')).toHaveCount(0);
     await expect(page.locator('#reportScheduledCount')).toHaveCount(0);
     await expect(page.locator('.report-stage-home')).toBeHidden();
+    // On a phone the print controls sit behind one «طباعة» button.
+    const printTools = page.locator('.report-print-toggle');
+    if (await printTools.isVisible()) await printTools.click();
     await expect(page.locator('.report-quality-bar')).toBeVisible();
 
     await page.locator('.report-quality-check').click();
@@ -661,6 +664,8 @@ test('report search filters cards by name, function and category', async ({ page
 
 test('quality surfaces stay out of printed output', async ({ page }) => {
     await openReports(page);
+    const printTools = page.locator('.report-print-toggle');
+    if (await printTools.isVisible()) await printTools.click();
     await expect(page.locator('.report-quality-bar')).toBeVisible();
     await page.emulateMedia({ media: 'print' });
     await expect(page.locator('.report-quality-bar')).toBeHidden();
