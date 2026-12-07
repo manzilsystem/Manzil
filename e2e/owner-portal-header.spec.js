@@ -139,6 +139,14 @@ for (const width of [360, 375, 390, 530]) {
         });
         expect(m.text).toBe('برج الهدي');
         expect(m.need, 'the name is not truncated').toBeLessThanOrEqual(m.have + 1);
+        const label = await page.evaluate(() => {
+            const status = document.getElementById('syncStatus');
+            const row = status.parentElement;
+            return { text: status.textContent.trim(), shown: status.offsetParent !== null, need: row.scrollWidth, have: row.clientWidth };
+        });
+        expect(label.text).toBe('حساب مالك');
+        expect(label.shown, `owner label visible at ${width}`).toBe(true);
+        expect(label.need, `owner label not clipped at ${width}`).toBeLessThanOrEqual(label.have + 1);
     });
 }
 
@@ -167,39 +175,31 @@ test('at 320px the name stays whole and the status line gives way', async ({ pag
 
 // No header text may ever be clipped: under 420px the manager's live sync line is hidden outright
 // (a half-cut word reads worse than no line), while the owner's short fixed label always shows.
-test('the manager status line is hidden below 420px, never clipped', async ({ page }) => {
-    await openOwnerPortal(page, 390);
-    await page.evaluate(() => {
-        document.body.classList.remove('owner-mode');
-        document.getElementById('syncStatus').textContent = 'Supabase — مدير';
-    });
-    const m = await page.evaluate(() => {
+// 320px is the tightest row in the app, so both rules are checked there in one page load.
+test('at 320px the name and the owner label both show whole, and the manager status is hidden', async ({ page }) => {
+    await openOwnerPortal(page, 320);
+    const owner = await page.evaluate(() => {
         const status = document.getElementById('syncStatus');
         const row = status.parentElement;
-        return { shown: status.offsetParent !== null, need: row.scrollWidth, have: row.clientWidth };
+        const title = document.getElementById('headerBuildingTitle');
+        return {
+            text: status.textContent.trim(),
+            shown: status.offsetParent !== null,
+            statusNeed: row.scrollWidth,
+            statusHave: row.clientWidth,
+            titleNeed: title.scrollWidth,
+            titleHave: title.clientWidth,
+        };
     });
-    expect(m.shown).toBe(false);
-});
+    expect(owner.titleNeed, 'the building name is whole').toBeLessThanOrEqual(owner.titleHave + 1);
+    expect(owner.text).toBe('حساب مالك');
+    expect(owner.shown, 'the owner label stays visible').toBe(true);
+    expect(owner.statusNeed, 'the owner label is not clipped').toBeLessThanOrEqual(owner.statusHave + 1);
 
-test('the owner label «حساب مالك» always shows and is never clipped', async ({ page }) => {
-    for (const width of [320, 360, 375, 390]) {
-        await openOwnerPortal(page, width);
-        const m = await page.evaluate(() => {
-            const status = document.getElementById('syncStatus');
-            const row = status.parentElement;
-            const title = document.getElementById('headerBuildingTitle');
-            return {
-                text: status.textContent.trim(),
-                shown: status.offsetParent !== null,
-                need: row.scrollWidth,
-                have: row.clientWidth,
-                titleNeed: title.scrollWidth,
-                titleHave: title.clientWidth,
-            };
-        });
-        expect(m.text).toBe('حساب مالك');
-        expect(m.shown, `owner label visible at ${width}`).toBe(true);
-        expect(m.need, `owner label not clipped at ${width}`).toBeLessThanOrEqual(m.have + 1);
-        expect(m.titleNeed, `building name not clipped at ${width}`).toBeLessThanOrEqual(m.titleHave + 1);
-    }
+    const manager = await page.evaluate(() => {
+        document.body.classList.remove('owner-mode');
+        document.getElementById('syncStatus').textContent = 'Supabase — مدير';
+        return document.getElementById('syncStatus').offsetParent !== null;
+    });
+    expect(manager, 'the manager status line is hidden, not clipped').toBe(false);
 });
