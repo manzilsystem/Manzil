@@ -901,10 +901,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* على الديسكتوب بنضيّق الحشو الأفقي شوية عشان ٨ أعمدة تدخل في عرض كارت التقرير
    من غير كسر ولا سحب أفقي. */
 @media (min-width: 1024px) and (max-width: 1399.98px) {
-    /* حشو أضيق شوية عشان عناوين الأعمدة تفضل سطر واحد والجدول ما يسحبش أفقي
-       (كان فيه ١px زيادة بتطلّع شريط سحب تحت الجدول). */
+    /* حشو أضيق شوية عشان عناوين الأعمدة تفضل سطر واحد والجدول ما يسحبش أفقي:
+       عند ١٢٨٠ كان الجدول أوسع من الغلاف بـ١px فبيطلع شريط سحب رفيع تحته. */
     .report-preview .sheet-table th,
-    .report-preview .sheet-table td { padding-inline: var(--space-45); }
+    .report-preview .sheet-table td { padding-inline: var(--space-40); }
 }
 @media (min-width: 1400px) {
     .report-preview .sheet-table th,
