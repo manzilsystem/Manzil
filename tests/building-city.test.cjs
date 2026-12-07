@@ -9,7 +9,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 test('المدينة جزء من حالة العمارة وبتتحفظ وبتتحمّل مع باقي بيانات البرج', () => {
     assert.match(read('js/state.js'), /buildingName:'', managerName:'', managerPhone:'', buildingCity:'',/);
     const supabase = read('js/supabase.js');
-    assert.ok(supabase.includes('manager_phone,city,default_subscription'), 'العمود الجديد في قائمة التحميل');
+    assert.ok(supabase.includes('manager_phone,city,latitude,longitude,default_subscription'), 'الأعمدة الجديدة في قائمة التحميل');
     assert.ok(supabase.includes("buildingCity: building.city || ''"), 'بيتحمّل في الحالة');
     assert.ok(supabase.includes("city: String(state.buildingCity || '').trim(),"), 'بيتبعت مع الحفظ');
     assert.equal((supabase.match(/buildingCity: ''/g) || []).length, 2, 'أي تصفير للحالة بيمسح المدينة كمان');

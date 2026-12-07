@@ -1184,7 +1184,7 @@ function toggleQuickTheme() {
 }
 
 let state = {
-    buildingName:'', managerName:'', managerPhone:'', buildingCity:'', defaultSubscription:0, startingBalance:0,
+    buildingName:'', managerName:'', managerPhone:'', buildingCity:'', buildingLatitude:null, buildingLongitude:null, defaultSubscription:0, startingBalance:0,
     floorCount:0, apartmentsPerFloor:0,
     paymentSettings: normalizePaymentSettings(DEFAULT_PAYMENT_SETTINGS),
     subscriptionDueDay:1, subscriptionGraceDays:0, paymentAllocationPolicy:'oldest_first',

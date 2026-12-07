@@ -557,6 +557,165 @@ async function weatherAnswer(body: JsonRecord): Promise<Response> {
   }
 }
 
+// أماكن حقيقية حوالين البرج: Nominatim (OpenStreetMap) بيحوّل المدينة لإحداثيات،
+// وOverpass (OpenStreetMap) بيرجّع الأماكن القريبة بأسمائها. الاتنين مجانيين وبلا مفتاح.
+// كاش في الذاكرة (ساعة للنتائج، يوم للإحداثيات) عشان نحترم حدود الخدمات المجانية،
+// وطلب واحد لكل سؤال. أي فشل بيرجع { error } والعميل بيرجع لرابط البحث العادي،
+// من غير ما يقول للمستخدم إن فيه خطأ.
+const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search'
+const OVERPASS_MIRRORS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+]
+const OPENSTREETMAP_USER_AGENT = 'ManzilApp/1.0 (building assistant; +https://manzilsystem.github.io/Manzil/)'
+const PLACES_RADIUS_METERS = 5000
+const PLACES_MAX_RESULTS = 3
+const PLACES_CACHE_TTL_MS = 60 * 60 * 1000
+const GEOCODE_CACHE_TTL_MS = 24 * 60 * 60 * 1000
+const PLACES_TIMEOUT_MS = 8000
+
+type NearbyPlace = { name: string; distanceKm: number; latitude: number; longitude: number }
+
+const geocodeCache = new Map<string, { value: WeatherPlace; expiresAt: number }>()
+const nearbyCache = new Map<string, { value: NearbyPlace[]; expiresAt: number }>()
+
+// كلام المستخدم → وسوم OpenStreetMap. أول تطابق بيكسب، فالأخص قبل الأعم.
+const PLACE_TAG_FILTERS: Array<{ pattern: RegExp; filters: string[] }> = [
+  { pattern: /صيدل|فارماسي|pharmacy/i, filters: ['amenity=pharmacy'] },
+  { pattern: /مستشف|مستوصف|hospital/i, filters: ['amenity=hospital', 'amenity=clinic'] },
+  { pattern: /عياد|دكتور|طبيب|clinic|doctor/i, filters: ['amenity=clinic', 'amenity=doctors'] },
+  { pattern: /مطعم|اكل|أكل|restaurant/i, filters: ['amenity=restaurant', 'amenity=fast_food'] },
+  { pattern: /كافيه|قهوه|قهوة|cafe/i, filters: ['amenity=cafe'] },
+  { pattern: /بنزين|وقود|محطه|محطة|fuel/i, filters: ['amenity=fuel'] },
+  { pattern: /سوبر|ماركت|بقاله|بقالة|market/i, filters: ['shop=supermarket', 'shop=convenience'] },
+  { pattern: /صراف|اتم|atm/i, filters: ['amenity=atm', 'amenity=bank'] },
+  { pattern: /بنك|bank/i, filters: ['amenity=bank'] },
+  { pattern: /مخبز|خبز|bakery/i, filters: ['shop=bakery'] },
+]
+
+function normalizePlaceTerm(value: unknown): string {
+  return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, 60) : ''
+}
+
+function placeFiltersFor(term: string): string[] {
+  if (!term) return []
+  const hit = PLACE_TAG_FILTERS.find(entry => entry.pattern.test(term))
+  return hit ? hit.filters : []
+}
+
+function haversineKm(aLat: number, aLon: number, bLat: number, bLon: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180
+  const dLat = toRad(bLat - aLat)
+  const dLon = toRad(bLon - aLon)
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) * Math.sin(dLon / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)))
+}
+
+async function geocodeCity(city: string): Promise<WeatherPlace | null> {
+  const query = city.replace(/\s+/g, ' ').trim().slice(0, 60)
+  if (!query) return null
+  const key = query.toLowerCase()
+  const cached = geocodeCache.get(key)
+  if (cached && cached.expiresAt > Date.now()) return cached.value
+  try {
+    const url = `${NOMINATIM_SEARCH_URL}?q=${encodeURIComponent(query)}&format=json&limit=1&accept-language=ar`
+    const response = await fetch(url, {
+      headers: { 'User-Agent': OPENSTREETMAP_USER_AGENT, Accept: 'application/json' },
+      signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
+    })
+    if (!response.ok) return null
+    const data: unknown = await response.json()
+    const first = Array.isArray(data) && data.length ? data[0] as JsonRecord : null
+    const latitude = Number(first?.lat)
+    const longitude = Number(first?.lon)
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null
+    const display = typeof first?.display_name === 'string' ? first.display_name.split(',')[0].trim() : query
+    const place: WeatherPlace = { latitude, longitude, name: display || query }
+    geocodeCache.set(key, { value: place, expiresAt: Date.now() + GEOCODE_CACHE_TTL_MS })
+    return place
+  } catch {
+    return null
+  }
+}
+
+function overpassQuery(filters: string[], latitude: number, longitude: number): string {
+  const parts = filters.map(filter => {
+    const [key, value] = filter.split('=')
+    return `  nwr["${key}"="${value}"](around:${PLACES_RADIUS_METERS},${latitude},${longitude});`
+  })
+  return `[out:json][timeout:8];\n(\n${parts.join('\n')}\n);\nout center ${PLACES_MAX_RESULTS * 8};`
+}
+
+async function queryOverpass(filters: string[], latitude: number, longitude: number): Promise<NearbyPlace[]> {
+  const query = overpassQuery(filters, latitude, longitude)
+  for (const mirror of OVERPASS_MIRRORS) {
+    try {
+      const response = await fetch(mirror, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain', 'User-Agent': OPENSTREETMAP_USER_AGENT, Accept: 'application/json' },
+        body: query,
+        signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
+      })
+      if (!response.ok) continue
+      const text = await response.text()
+      if (!text.trim().startsWith('{')) continue
+      const data = JSON.parse(text) as JsonRecord
+      const elements = Array.isArray(data.elements) ? data.elements as JsonRecord[] : []
+      const places: NearbyPlace[] = []
+      for (const element of elements) {
+        const tags = element.tags && typeof element.tags === 'object' ? element.tags as JsonRecord : null
+        const name = typeof tags?.name === 'string' ? tags.name.trim() : ''
+        const center = element.center && typeof element.center === 'object' ? element.center as JsonRecord : null
+        const lat = Number(element.lat ?? center?.lat)
+        const lon = Number(element.lon ?? center?.lon)
+        if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) continue
+        places.push({
+          name,
+          latitude: lat,
+          longitude: lon,
+          distanceKm: Math.round(haversineKm(latitude, longitude, lat, lon) * 10) / 10,
+        })
+      }
+      if (places.length) return places.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, PLACES_MAX_RESULTS)
+    } catch {
+      // المرآة دي ما ردّتش؛ بنجرّب اللي بعدها
+    }
+  }
+  return []
+}
+
+async function nearbyAnswer(body: JsonRecord): Promise<Response> {
+  const term = normalizePlaceTerm(body.term)
+  const filters = placeFiltersFor(term)
+  if (!filters.length) return json(200, { error: 'unsupported_term' })
+  let cityName = normalizePlaceTerm(body.city)
+  let latitude = Number(body.latitude)
+  let longitude = Number(body.longitude)
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+    const place = await geocodeCity(cityName)
+    if (!place) return json(200, { error: 'geocode_failed' })
+    latitude = place.latitude
+    longitude = place.longitude
+    cityName = cityName || place.name
+  }
+  const cacheKey = `${filters.join('|')}@${latitude.toFixed(3)},${longitude.toFixed(3)}`
+  const cached = nearbyCache.get(cacheKey)
+  if (cached && cached.expiresAt > Date.now()) {
+    return json(200, { places: cached.value, latitude, longitude, city: cityName })
+  }
+  const places = await queryOverpass(filters, latitude, longitude)
+  if (!places.length) return json(200, { error: 'no_places' })
+  nearbyCache.set(cacheKey, { value: places, expiresAt: Date.now() + PLACES_CACHE_TTL_MS })
+  return json(200, { places, latitude, longitude, city: cityName })
+}
+
+async function geocodeAnswer(body: JsonRecord): Promise<Response> {
+  const place = await geocodeCity(normalizePlaceTerm(body.city))
+  if (!place) return json(200, { error: 'geocode_failed' })
+  return json(200, { latitude: place.latitude, longitude: place.longitude, name: place.name })
+}
+
 export async function handleRequest(request: Request): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (request.method !== 'POST') return json(405, { error: 'method_not_allowed' })
@@ -577,6 +736,8 @@ export async function handleRequest(request: Request): Promise<Response> {
     return rewriteAnswer(body)
   }
   if (body?.action === 'weather') return weatherAnswer(body)
+  if (body?.action === 'nearby') return nearbyAnswer(body)
+  if (body?.action === 'geocode') return geocodeAnswer(body)
   return json(400, { error: 'invalid_action' })
 }
 
