@@ -172,3 +172,44 @@ test('مناطق قريبة من نقطة: بيرجع بس اللي مش متح�
     assert.ok(near.some(region => region.city === 'mit-ghamr'), 'منطقة ميت غمر مش مرشحة للتحميل');
     assert.ok(near.every(region => Array.isArray(region.bbox)), 'منطقة بدون مربع');
 });
+
+test('التغطية المحلية لوحدها مش كفاية: لازم منطقة Foursquare كمان تتحمّل', async () => {
+    const sandbox = { module: { exports: {} }, console, setTimeout };
+    sandbox.window = sandbox;
+    sandbox.globalThis = sandbox;
+    const requested = [];
+    sandbox.document = {
+        createElement: () => ({
+            async: false,
+            onload: null,
+            onerror: null,
+            set src(value) { this._src = value; requested.push(value); },
+            get src() { return this._src; }
+        }),
+        head: {
+            appendChild(element) {
+                const url = String(element._src || '').split('?')[0];
+                try {
+                    vm.runInContext(fs.readFileSync(path.join(root, url), 'utf8'), sandbox);
+                } catch (error) {
+                    if (element.onerror) element.onerror(error);
+                    return;
+                }
+                if (element.onload) element.onload();
+            }
+        }
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(dataSource, sandbox);
+    vm.runInContext(indexSource, sandbox);
+    vm.runInContext(placesSource, sandbox);
+    const api = sandbox.module.exports;
+    // دليل Overture بيغطي البرج، بس منطقة Foursquare لسه مش محمّلة
+    assert.equal(api.manzilPlacesCoverage(BUILDING.latitude, BUILDING.longitude), true);
+    assert.equal(api.manzilPlacesRegionLoaded(BUILDING.latitude, BUILDING.longitude), false);
+    assert.equal(await api.manzilPlacesEnsureCoverage(BUILDING.latitude, BUILDING.longitude, { timeoutMs: 200 }), true);
+    assert.ok(requested.length >= 1, 'مفيش ملف منطقة اتحمّل');
+    assert.equal(api.manzilPlacesRegionLoaded(BUILDING.latitude, BUILDING.longitude), true);
+    const merged = api.manzilNearestPlaces('فين أقرب مستشفى؟', BUILDING.latitude, BUILDING.longitude);
+    assert.ok(merged.some(place => place.source === 'foursquare'), 'Foursquare مش داخل في النتايج بعد التحميل');
+});

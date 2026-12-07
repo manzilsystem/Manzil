@@ -101,6 +101,20 @@ function manzilPlacesBoxContains(bbox, latitude, longitude, marginKm) {
         && longitude >= minLon - lonPad && longitude <= maxLon + lonPad;
 }
 
+/** هل فيه منطقة Foursquare محمّلة بتغطي النقطة دي؟ */
+function manzilPlacesRegionLoaded(latitude, longitude) {
+    const lat = Number(latitude);
+    const lon = Number(longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return false;
+    const regions = manzilPlacesRegionData();
+    if (!regions) return false;
+    for (const id of Object.keys(regions)) {
+        const region = regions[id];
+        if (region && manzilPlacesBoxContains(region.bbox, lat, lon, 0)) return true;
+    }
+    return false;
+}
+
 /** هل عندنا بيانات أماكن للنقطة دي (مربع Overture أو منطقة Foursquare محمّلة)؟ */
 function manzilPlacesCoverage(latitude, longitude) {
     const lat = Number(latitude);
@@ -175,14 +189,16 @@ async function manzilPlacesEnsureCoverage(latitude, longitude, options) {
     const lat = Number(latitude);
     const lon = Number(longitude);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return false;
-    if (manzilPlacesCoverage(lat, lon)) return true;
+    // الدليل المحلي (Overture) بيفضل شغال، بس برضه بنجيب منطقة Foursquare لو فيه واحدة
+    // للنقطة دي، عشان البحث يجمع المصدرين بدل ما يكتفي بواحد.
+    if (manzilPlacesRegionLoaded(lat, lon)) return true;
     const radius = options && Number(options.radiusKm) > 0 ? Number(options.radiusKm) : MANZIL_PLACES_MAX_KM;
     const timeoutMs = options && Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : MANZIL_PLACES_REGION_TIMEOUT_MS;
     const pending = manzilPlacesRegionsNear(lat, lon, radius)
         .sort((a, b) => manzilPlacesBoxDistanceKm(lat, lon, a.bbox) - manzilPlacesBoxDistanceKm(lat, lon, b.bbox));
     if (!pending.length) return false;
     await Promise.all(pending.slice(0, 4).map(region => manzilPlacesLoadRegion(region.id, timeoutMs)));
-    return manzilPlacesCoverage(lat, lon);
+    return manzilPlacesRegionLoaded(lat, lon) || manzilPlacesCoverage(lat, lon);
 }
 
 /** بُعد النقطة عن مركز المربع بالكيلومتر (للترتيب بس). */
@@ -377,6 +393,7 @@ if (typeof module !== 'undefined' && module.exports) {
         manzilPlacesCoverage,
         manzilPlacesEnsureCoverage,
         manzilPlacesRegionsNear,
+        manzilPlacesRegionLoaded,
         manzilParseMapLocation,
         manzilFormatCoordinates,
         manzilMiniMapSvg,
