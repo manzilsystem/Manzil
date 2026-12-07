@@ -462,7 +462,7 @@
                     </div>
                     <div class="pf-chips">${chips}</div>
                 </div>
-                <div class="pf-tablewrap"><table class="pf-t">
+                <div class="pf-tablewrap"><table class="pf-t pf-t-acc">
                     <thead><tr><th>الحساب</th><th>العقار</th><th>الجوال</th><th>الحالة</th></tr></thead>
                     <tbody>${page.items.join('') || '<tr><td colspan="4" class="pf-empty">مفيش حسابات مطابقة</td></tr>'}</tbody>
                 </table></div>

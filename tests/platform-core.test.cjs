@@ -101,8 +101,9 @@ test('شريط التحصيل بيرسم بس لما فيه نقطتين على 
 });
 
 test('التاريخ والترحيب بالعربي', () => {
-    assert.equal(C.greeting(new Date(2026, 11, 8, 9, 0)), 'صباح الخير يا مهندس');
-    assert.equal(C.greeting(new Date(2026, 11, 8, 21, 0)), 'مساء الخير يا مهندس');
+    // التحية ثابتة: «السلام عليكم» بس، مهما كانت الساعة.
+    assert.equal(C.greeting(new Date('2026-12-08T03:00:00Z')), 'السلام عليكم');
+    assert.equal(C.greeting(new Date('2026-12-08T23:30:00Z')), 'السلام عليكم');
     assert.equal(C.dateLine(new Date(2026, 11, 7, 23, 0)), 'الاثنين ٧ ديسمبر · نظرة على المنصة');
     assert.equal(C.clockLine(new Date(2026, 11, 7, 23, 38)), '١١:٣٨ م');
 });

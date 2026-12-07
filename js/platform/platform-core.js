@@ -35,7 +35,10 @@
 
     function monthLabel(date) { return `${MONTHS[date.getMonth()]} ${date.getFullYear()}`; }
 
-    function greeting(date) { return date.getHours() < 12 ? 'صباح الخير يا مهندس' : 'مساء الخير يا مهندس'; }
+    /* تحية ثابتة زي ما طلب صاحب المنصة: تحية الإسلام، مفيش أي حساب للساعة. */
+    const GREETING = 'السلام عليكم';
+
+    function greeting() { return GREETING; }
 
     function dateLine(date) {
         return `${WEEKDAYS[date.getDay()]} ${ar(date.getDate())} ${MONTHS[date.getMonth()]} · نظرة على المنصة`;
