@@ -1888,7 +1888,7 @@ async function openAuthenticatedApp() {
     updateAccessSwitchButton();
     if (typeof refreshSignupAdminEntry === 'function') refreshSignupAdminEntry();
     const status = document.getElementById('syncStatus');
-    if (status) status.textContent = currentUserRole === 'manager' ? 'Supabase — مدير' : 'Supabase — مالك للعرض فقط';
+    if (status) status.textContent = currentUserRole === 'manager' ? 'Supabase — مدير' : 'حساب مالك';
 }
 
 let lockInFlight = null;

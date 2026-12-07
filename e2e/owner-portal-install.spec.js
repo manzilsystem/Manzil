@@ -17,8 +17,11 @@ async function renderOwner(page) {
         state.income = []; state.adjustments = []; state.notices = []; state.ownerNotifications = [];
         window.renderAll();
         window.renderOwnerPortal();
+        // زرار التثبيت اتنقل للوحة الإعدادات، فالاختبار بيفتحها الأول.
+        if (typeof toggleOwnerSection === 'function') toggleOwnerSection('acct');
     });
     await expect(page.locator('#ownerPortal')).toBeVisible();
+    await expect(page.locator('#ow-panel-acct')).toBeVisible();
 }
 
 test('no install card appears when the browser offers no install', async ({ page }) => {

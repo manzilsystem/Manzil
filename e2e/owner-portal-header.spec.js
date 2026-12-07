@@ -19,7 +19,7 @@ test('the header status stays on one line at 360 wide and the portal still says 
         window.renderOwnerPortal();
     });
     const status = page.locator('#syncStatus');
-    await expect(status).toHaveText('حساب المالك');
+    await expect(status).toHaveText('حساب مالك');
     const box = await status.boundingBox();
     expect(box.height).toBeLessThan(24);
     await expect(page.locator('#ownerPortal')).toContainText('للاطلاع فقط');

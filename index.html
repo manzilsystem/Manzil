@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114"> <link rel="stylesheet" href="fonts/noto-kufi-arabic.css?v=6085c0b48e">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=ba7a4e69b7">
-    <link rel="stylesheet" href="css/style.css?v=2ba72723a4">
+    <link rel="stylesheet" href="css/style.css?v=d6628e253f">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
 
@@ -219,7 +219,7 @@
                 <button id="signupAdminBtn" type="button" data-on="click" data-action="openSignupRequests" aria-label="طلبات التسجيل" class="app-card border p-2.5 rounded-xl text-xs transition hidden" title="طلبات التسجيل"><i class="fa-solid fa-user-clock text-sm"></i></button>
                 <button id="quickThemeBtn" type="button" data-on="click" data-action="toggleQuickTheme" aria-label="التبديل إلى الوضع النهاري" title="التبديل إلى الوضع النهاري" data-mode="dark" class="quick-theme-btn app-card border p-2.5 rounded-xl text-xs transition"><span id="quickThemeIcon" class="quick-theme-icon is-moon" aria-hidden="true"><svg class="quick-theme-sun" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.4v2.5M12 19.1v2.5M2.4 12h2.5M19.1 12h2.5M5.2 5.2l1.8 1.8M17 17l1.8 1.8M18.8 5.2 17 7M7 17l-1.8 1.8"/></svg><svg class="quick-theme-moon" viewBox="0 0 24 24" focusable="false"><path d="M20.4 14.7A8.7 8.7 0 0 1 9.3 3.6a8.7 8.7 0 1 0 11.1 11.1Z"/></svg></span></button>
                 <button id="ownerHeaderSettingsBtn" type="button" data-on="click" data-action="toggleOwnerSection" data-args='["acct"]' aria-label="إعدادات" title="إعدادات" aria-controls="ow-panel-acct" aria-expanded="false" class="app-card border p-2.5 rounded-xl text-xs transition hidden"><i class="fa-solid fa-gear text-sm" aria-hidden="true"></i></button>
-                <button data-on="click" data-action="openSettingsModal" aria-label="فتح الإعدادات" class="app-card border p-2.5 rounded-xl text-xs transition" title="الإعدادات"><i class="fa-solid fa-gear text-sm"></i></button>
+                <button id="appSettingsBtn" data-on="click" data-action="openSettingsModal" aria-label="فتح الإعدادات" class="app-card border p-2.5 rounded-xl text-xs transition" title="الإعدادات"><i class="fa-solid fa-gear text-sm"></i></button>
                 <button id="accessSwitchBtn" data-on="click" data-action="lockCurrentSession" aria-label="تبديل المستخدم أو قفل التطبيق" class="app-card border p-2.5 rounded-xl text-xs transition hidden" title="خروج / تبديل المستخدم"><i class="fa-solid fa-right-from-bracket text-sm"></i></button>
             </div>
         </div>
@@ -3169,9 +3169,9 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-096599f5f5" defer></script>
+    <script src="js/telemetry.js?v=manzil-a6dc4bb7f9" defer></script>
     <script src="js/state.js?v=421e281ef1" defer></script>
-    <script src="js/access.js?v=d8805acc00" defer></script>
+    <script src="js/access.js?v=c9e366522d" defer></script>
     <script src="js/render.js?v=153a61da4a" defer></script>
     <script src="js/crud.js?v=620c764858" defer></script>
     <script src="js/notices.js?v=5dfe86568a" defer></script>
@@ -3201,7 +3201,7 @@
     <script src="js/reports/extended/reports-cashbox-forecast.js?v=3c66ab506b" defer></script>
     <script src="js/settings.js?v=8daa80176d" defer></script>
     <script src="vendor/supabase.js?v=8816af04d9" defer></script>
-    <script src="js/supabase.js?v=5b22e2e4b1" defer></script>
+    <script src="js/supabase.js?v=8c40aec41f" defer></script>
     <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
     <script src="js/manager-signup.js?v=7362516e3b" defer></script>
     <script src="js/cashbox.js?v=79c340c33f" defer></script>

@@ -70,11 +70,27 @@ test('the wide owner header carries the notification button and the band is gone
     expect(anchor).toBeLessThan(24);
 });
 
-test('the phone keeps the notification strip exactly as it was', async ({ page }) => {
+test('the phone keeps the notification strip, and the switch moved into the settings panel', async ({ page }) => {
     await openOwner(page, 360);
     const phone = await geometry(page);
     expect(phone.triggerInHeader).toBe(false);
-    expect(phone.stripHeight).toBeGreaterThan(100);
+    // الشريط بقى عنوان + عدّاد بس: مفتاح الإشعارات وزرار التثبيت اتنقلوا للوحة الإعدادات.
+    expect(phone.stripHeight).toBeGreaterThan(40);
+    expect(phone.stripHeight).toBeLessThan(110);
+    // مفتاح الإشعارات وزرار التثبيت مش في الشريط: لو ظهروا (حسب حالة المتصفح)
+    // لازم يكونوا جوه لوحة الإعدادات.
+    const where = await page.evaluate(() => {
+        const panel = document.getElementById('ow-panel-acct');
+        const strip = document.querySelector('#ownerPortal .ow-strip-row');
+        const controls = [...document.querySelectorAll('.ow-switch, [data-install-card]')];
+        return {
+            total: controls.length,
+            inStrip: controls.filter(el => strip && strip.contains(el)).length,
+            outsidePanel: controls.filter(el => !(panel && panel.contains(el))).length
+        };
+    });
+    expect(where.inStrip).toBe(0);
+    expect(where.outsidePanel).toBe(0);
     expect(phone.cardTop).toBeGreaterThan(400);
     await page.screenshot({ path: `${SHOTS}/360.png`, fullPage: false });
     await expect(page.locator('#ownerPortal .ow-strip')).toBeVisible();
