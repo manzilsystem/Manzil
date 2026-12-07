@@ -884,6 +884,7 @@ $income_notification_sync$;
 \ir ../supabase/migrations/20261204010000_snapshot_resident_user_link_guard.sql
 \ir ../supabase/migrations/20261204020000_snapshot_payload_whitelist.sql
 \ir ../supabase/migrations/20261207180000_buildings_city.sql
+\ir ../supabase/migrations/20261207200000_buildings_coordinates.sql
 
 -- Tenant details are persisted atomically but remain invisible to unit owners.
 RESET ROLE;

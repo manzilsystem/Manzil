@@ -1484,6 +1484,8 @@ function buildAssistantPlacesAnswer(rawText) {
     return {
         id: 'places',
         title: `أقرب ${term || 'مكان'} · ${area}`,
+        placeTerm: term,
+        placeArea: area,
         html: `<p class="assistant-note">${assistantFallbackPick(lines, 'places')}</p><p class="assistant-note">${link}</p>`,
         followUpQueries: ['ملخص الشهر', 'رصيد الخزنة كام؟']
     };
@@ -5674,6 +5676,30 @@ function sendAssistantMessage(event, options = {}) {
     };
     // The optional Groq bridge only rephrases an approved answer. It never
     // computes numbers or permissions; when absent, delivery stays synchronous.
+    const placesAnswer = assistantGlobalFunction('assistantPlacesAnswer');
+    if (localAnswer && localAnswer.id === 'places' && typeof placesAnswer === 'function') {
+        const botMessage = deliver(localAnswer);
+        void Promise.resolve()
+            .then(() => placesAnswer(localAnswer))
+            .then(remote => {
+                if (!remote || typeof remote.html !== 'string' || revision !== assistantChatRevision) return;
+                const bubble = botMessage && botMessage.querySelector('.assistant-bubble');
+                if (!bubble) return;
+                const keep = ['assistant-message-meta'];
+                Array.from(bubble.children).forEach(child => {
+                    if (!keep.some(name => child.classList.contains(name))) child.remove();
+                });
+                const html = assistantAnswerHtml({ ...remote, suggestionsLine: remote.suggestionsLine || localAnswer.suggestionsLine });
+                bubble.insertAdjacentHTML('afterbegin', html);
+                const stored = assistantChat[assistantChat.length - 1];
+                if (stored && stored.role === 'bot') {
+                    stored.html = assistantStorableHtml(html, 'bot');
+                    persistAssistantChat();
+                }
+            })
+            .catch(() => {});
+        return;
+    }
     const weatherAnswer = assistantGlobalFunction('assistantWeatherAnswer');
     if (localAnswer && localAnswer.id === 'weather' && typeof weatherAnswer === 'function') {
         const botMessage = deliver(localAnswer);

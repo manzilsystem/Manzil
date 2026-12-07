@@ -226,6 +226,49 @@ if (assistantGroqConfiguredEndpoint) {
             };
         };
 
+        // إحداثيات المدينة من Nominatim، بتتنده وقت حفظ الإعدادات لما المدينة تتغير.
+        globalThis.assistantGeocodeCity = async function assistantGeocodeCity(city) {
+            const name = String(city || '').trim().slice(0, 60);
+            if (!name) return null;
+            const data = await assistantGroqPost(endpoint, { action: 'geocode', city: name }, '/api/groq/geocode').catch(() => null);
+            const latitude = Number(data && data.latitude);
+            const longitude = Number(data && data.longitude);
+            if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+            return { latitude, longitude };
+        };
+
+        // أماكن حقيقية من OpenStreetMap حوالين إحداثيات البرج (Nominatim للإحداثيات وOverpass
+        // للأماكن). لو الخدمة وقعت أو رجعت فاضية بنرجّع null، فالرد المحلي (لينك البحث) بيفضل
+        // زي ما هو من غير أي رسالة خطأ للمستخدم.
+        globalThis.assistantPlacesAnswer = async function assistantPlacesAnswer(localAnswer) {
+            const term = String(localAnswer && localAnswer.placeTerm || '').slice(0, 40);
+            const city = String(localAnswer && localAnswer.placeArea || '').slice(0, 60);
+            const hasState = typeof state !== 'undefined' && state;
+            const latitude = hasState ? Number(state.buildingLatitude) : NaN;
+            const longitude = hasState ? Number(state.buildingLongitude) : NaN;
+            const data = await assistantGroqPost(endpoint, { action: 'nearby', term, city, latitude, longitude }, '/api/groq/nearby').catch(() => null);
+            const places = data && Array.isArray(data.places) ? data.places.filter(place => place && typeof place.name === 'string' && place.name.trim()) : [];
+            if (!places.length) return null;
+            const distanceLabel = place => {
+                const km = Number(place.distanceKm);
+                if (!Number.isFinite(km)) return '';
+                return km < 1 ? `${Math.round(km * 1000)} م` : `${km.toFixed(1)} كم`;
+            };
+            const rows = places.slice(0, 3).map(place => {
+                const coords = `${Number(place.latitude)},${Number(place.longitude)}`;
+                const href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coords)}`;
+                const label = [place.name.trim(), distanceLabel(place)].filter(Boolean).join(' · ');
+                return `<p class="assistant-note"><a class="assistant-link" href="${assistantGroqEscape(href)}" target="_blank" rel="noopener">${assistantGroqEscape(label)}</a></p>`;
+            });
+            const areaName = String(data && data.city || city || '').trim();
+            const lead = `أقرب ${assistantGroqEscape(term || 'مكان')} حوالين ${assistantGroqEscape(areaName)} من خرائط OpenStreetMap:`;
+            return {
+                id: 'places',
+                title: localAnswer.title,
+                html: `<p class="assistant-note">${lead}</p>${rows.join('')}`
+            };
+        };
+
         globalThis.assistantGroqTranscribe = async function assistantGroqTranscribe(audio) {
             if (!audio || typeof audio.arrayBuffer !== 'function' || typeof FormData === 'undefined') return '';
             try {
