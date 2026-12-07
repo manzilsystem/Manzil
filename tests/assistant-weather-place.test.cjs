@@ -27,6 +27,15 @@ test('the weather place never swallows Arabic punctuation', () => {
     assert.doesNotMatch(assistant, /normalized\.match\([^\n]*\\u0600-\\u06FF/);
 });
 
+test('the weather city comes from the building settings, with no fixed city left in code', () => {
+    assert.doesNotMatch(assistant, /طنطا/, 'no hardcoded city left in the assistant');
+    const groq = fs.readFileSync(path.join(root, 'js/assistant-groq.js'), 'utf8');
+    assert.doesNotMatch(groq, /طنطا/);
+    const builder = assistant.match(/function buildAssistantWeatherAnswer\([\s\S]*?\n\}/);
+    assert.ok(builder, 'buildAssistantWeatherAnswer must stay a named function');
+    assert.match(builder[0], /assistantPlaceArea\(\)/);
+});
+
 test('the weather function strips punctuation before it geocodes', () => {
     assert.match(fn, /\\u061F/);
     assert.match(fn, /body\.place[\s\S]{0,200}\.replace\(/);

@@ -3935,6 +3935,20 @@ test('عم عبده: منطقة رابط الأماكن بتتقري من إعد
     assert.match(decodeURIComponent(blank.html), /صيدلية القاهرة/, 'خانة فاضية معناها الافتراضي');
 });
 
+test('عم عبده: الجو بياخد المدينة من إعدادات البرج والافتراضي القاهرة', () => {
+    const { context, api } = createHarness();
+    const fallback = api.answerAssistantQuery('الجو عامل ايه النهارده؟', NOW);
+    assert.equal(fallback.id, 'weather');
+    assert.equal(fallback.weatherPlace, 'القاهرة', 'من غير إعداد بيستخدم القاهرة');
+    assert.match(fallback.title, /القاهرة/);
+    vm.runInContext("state.buildingCity = 'المحلة الكبرى'", context);
+    const configured = api.answerAssistantQuery('الجو عامل ايه النهارده؟', NOW);
+    assert.equal(configured.weatherPlace, 'المحلة الكبرى', 'مدينة البرج من الإعدادات');
+    assert.match(configured.title, /المحلة الكبرى/);
+    const asked = api.answerAssistantQuery('الجو في اسكندريه بكره؟', NOW);
+    assert.equal(asked.weatherPlace, 'اسكندريه', 'المكان اللي في السؤال بيكسب');
+});
+
 test('عم عبده: سطر اقتراحات بعد كل رد، ٣ بالكتير، ومن غير تكرار', () => {
     const { context } = createHarness();
     const ask = question => vm.runInContext(
