@@ -6218,7 +6218,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 @media screen and (min-width: 640px) {
     /* الكروت في الصف الواحد بتاخد نفس الارتفاع: قبل كده كانت align-items: start فالكارت
        اللي فيه سطر «شهر الاستحقاق ≠ تاريخ الصرف» كان بيطول ويسيب فراغ تحت اللي جنبه. */
-    #expenseCardsList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-65); align-items: stretch; }
+    /* فتح قائمة صف مصروف واحدة كانت بتشد كل كروت الصف لنفس الارتفاع وتسيّب فراغ كبير.
+       الكروت بقت بتبدأ من فوق، فالكارت اللي قائمته مفتوحة هو بس اللي بيطول. */
+    #expenseCardsList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-65); align-items: start; }
     #expenseCardsList > * { margin: var(--space-none); }
 }
 @media screen and (min-width: 1280px) {
