@@ -251,23 +251,26 @@ function renderCashboxMovementSummary() {
         // One governing colour for the boxes; only the main cashbox carries the gold
         // meaning. The hue no longer separates the four boxes - the label and icon do.
         const tone = code === 'main' ? 'cashbox-tone-gold' : 'cashbox-tone-indigo';
+        // الصفر كان بيتلوّن بدرجة فاتحة جدًا (300/400) فيبان باهت؛ دلوقتي بياخد لون النص
+        // المهدّى المقروء، والقيمة الموجبة/السلبية بس هي اللي بتاخد لون الدلالة.
+        const zeroCls = value => (Number(value) === 0 ? ' is-zero' : '');
         return `
             <article class="cashbox-fund cashbox-fund-movement">
                 <div class="cashbox-fund-head">
                     <strong class="cashbox-fund-name"><span class="cashbox-fund-dot ${tone}" aria-hidden="true"></span>${esc(getCashAccountLabel(code))}<span class="cashbox-fund-chip">حركة الشهر</span></strong>
-                    <strong class="cashbox-fund-net ${netClass}">${fmtCashMoney(net / 100)} ج.م</strong>
+                    <strong class="cashbox-fund-net ${netClass}${zeroCls(net)}">${fmtCashMoney(net / 100)} ج.م</strong>
                 </div>
                 <p class="cashbox-fund-opening"><span>رصيد أول الشهر</span><strong>${fmtCashMoney(opening[code] / 100)} ج.م</strong></p>
                 <div class="cashbox-metrics">
-                    <div class="cashbox-metric"><span class="cashbox-metric-value text-emerald-400">${fmtCashMoney(bucket.income / 100)}</span><span class="cashbox-metric-label">تحصيلات</span></div>
-                    <div class="cashbox-metric"><span class="cashbox-metric-value text-rose-400">${fmtCashMoney(bucket.expenses / 100)}</span><span class="cashbox-metric-label">مصروفات</span></div>
-                    <div class="cashbox-metric"><span class="cashbox-metric-value ${transfers >= 0 ? 'text-indigo-300' : 'text-amber-300'}">${fmtCashMoney(Math.abs(transfers) / 100)}</span><span class="cashbox-metric-label">${transfers >= 0 ? 'صافي وارد' : 'صافي صادر'}</span></div>
+                    <div class="cashbox-metric"><span class="cashbox-metric-value text-emerald-400${zeroCls(bucket.income)}">${fmtCashMoney(bucket.income / 100)}</span><span class="cashbox-metric-label">تحصيلات</span></div>
+                    <div class="cashbox-metric"><span class="cashbox-metric-value text-rose-400${zeroCls(bucket.expenses)}">${fmtCashMoney(bucket.expenses / 100)}</span><span class="cashbox-metric-label">مصروفات</span></div>
+                    <div class="cashbox-metric"><span class="cashbox-metric-value ${transfers >= 0 ? 'text-indigo-300' : 'text-amber-300'}${zeroCls(transfers)}">${fmtCashMoney(Math.abs(transfers) / 100)}</span><span class="cashbox-metric-label">${transfers >= 0 ? 'صافي وارد' : 'صافي صادر'}</span></div>
                 </div>
-                <p class="cashbox-metric-gloss">${transfers >= 0 ? 'صافي وارد: يعني تحويلات دخلت الصندوق أكتر من اللي خرج منه.' : 'صافي صادر: يعني تحويلات خرجت من الصندوق أكتر من اللي دخله.'}</p>
-                <p class="cashbox-fund-transfers">تحويلات داخلة: <span class="font-bold text-indigo-300">${fmtCashMoney(bucket.transfersIn / 100)}</span> ج.م · تحويلات خارجة: <span class="font-bold text-amber-300">${fmtCashMoney(bucket.transfersOut / 100)}</span> ج.م</p>
+                <p class="cashbox-fund-transfers">تحويلات داخلة: <span class="font-bold text-indigo-300${zeroCls(bucket.transfersIn)}">${fmtCashMoney(bucket.transfersIn / 100)}</span> ج.م · تحويلات خارجة: <span class="font-bold text-amber-300${zeroCls(bucket.transfersOut)}">${fmtCashMoney(bucket.transfersOut / 100)}</span> ج.م</p>
             </article>
         `;
-    }).join('');
+    }).join('') + `
+        <p class="cashbox-metric-gloss cashbox-gloss-shared">«صافي وارد» يعني تحويلات دخلت الصندوق أكتر من اللي خرج منه، و«صافي صادر» العكس.</p>`;
 }
 
 function buildCashboxMovements() {

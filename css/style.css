@@ -781,6 +781,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .cashbox-metric-value { font-size: var(--font-85); font-weight: var(--weight-800); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .cashbox-metric-gloss { color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-400); line-height: var(--leading-140); }
+/* الأصفار كانت بتاخد درجة اللون الفاتحة (300/400) فتبان باهتة زي إن الرقم مش موجود.
+   دلوقتي الصفر بياخد لون النص المهدّى المقروء، ولون الدلالة يفضل للقيمة اللي ليها معنى. */
+.cashbox-metric-value.is-zero,
+.cashbox-fund-net.is-zero,
+.cashbox-fund-transfers .is-zero { color: var(--c-text-2) !important; }
+.cashbox-gloss-shared { margin: var(--space-none); }
 .cashbox-metric-label { color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-700); }
 .cashbox-fund-opening { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-40); color: var(--text-muted); font-size: var(--font-80); font-weight: var(--weight-700); }
 .cashbox-fund-opening strong { color: var(--text-main); font-variant-numeric: tabular-nums; }
