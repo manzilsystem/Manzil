@@ -1454,9 +1454,9 @@ function assistantPlaceSearchTerm(normalized) {
     return m ? m[1] : '';
 }
 // منطقة البحث في اللينك: مدينة/عنوان البرج من إعدادات العمارة، ولو المدير ماكتبش حاجة
-// بنرجع لافتراضي «طنطا». اللينك مجاني بالكامل: رابط بحث خرائط جوجل مباشر، من غير مفتاح
+// بنرجع لافتراضي «القاهرة». اللينك مجاني بالكامل: رابط بحث خرائط جوجل مباشر، من غير مفتاح
 // ولا حساب ولا أي خدمة مدفوعة.
-const ASSISTANT_PLACE_AREA_FALLBACK = 'طنطا';
+const ASSISTANT_PLACE_AREA_FALLBACK = 'القاهرة';
 const ASSISTANT_MAPS_SEARCH_URL = 'https://www.google.com/maps/search/?api=1&query=';
 
 function assistantPlaceArea() {

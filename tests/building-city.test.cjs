@@ -33,4 +33,5 @@ test('migration المدينة إضافية وآمنة ودالة الحفظ ب�
     assert.match(sql, /'city'/, 'المفتاح الجديد في قائمة المفاتيح المسموحة');
     assert.match(sql, /city = COALESCE\(p_payload#>>'\{building,city\}', ''\)/, 'الحفظ بيكتب المدينة');
     assert.match(sql, /CREATE OR REPLACE FUNCTION private\.persist_building_snapshot/);
+    assert.match(sql, /update public\.buildings set city = 'طنطا' where name = 'برج الهدي' and coalesce\(city, ''\) = ''/, 'برج الهدي قيمته محفوظة صراحة');
 });
