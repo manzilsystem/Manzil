@@ -15,6 +15,8 @@ test('the header stays on one row from 320px up, with one icon size and square b
     assert.doesNotMatch(css, /#headerBuildingTitle \{ max-width: 42vw/, 'the name is not capped at a fraction of the viewport');
     assert.match(css, /header \.container > div:first-child > div:last-child > p \{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; \}/);
     assert.doesNotMatch(css, /#headerBuildingTitle \{ max-width: none; overflow: visible;/, 'the name never overflows under the buttons');
+    // Under 420px the manager's live sync line is hidden outright instead of clipping; the owner label stays.
+    assert.match(css, /body:not\(\.owner-mode\) header \.container > div:first-child > div:last-child > p \{ display: none; \}/);
     assert.match(css, /header \.container > div:first-child \{ min-width: 0; flex: 1 1 0; \}/);
     // Every header button is a square with the same icon size, at every width.
     assert.match(css, /header \.container > div:last-child button \{ display: inline-flex;[^}]*width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: var\(--space-none\); \}/);
