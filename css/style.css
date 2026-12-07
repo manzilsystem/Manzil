@@ -899,6 +899,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     .report-preview .sheet-table td { padding-inline: var(--space-50); }
 }
 
+/* في مدى ١٠٢٤–١٣٩٩px قاعدة `#tab-reports .sheet-cards thead th` بترجّع الـwrap لأنها
+   بـID وأقوى من قاعدة الجداول العامة، فعناوين كشف الحساب والحركة كانت بتتكسر على سطرين.
+   القاعدة دي بترجّعها سطر واحد، والجدول بيفضل جوّه الكارت من غير سحب أفقي
+   (قياس على الحي عند ١٢٨٠: الجدول ٦٠٧px جوه غلاف ٦٠٨px). */
+@media (min-width: 1024px) and (max-width: 1399.98px) {
+    #tab-reports .report-preview .sheet-table thead th,
+    #tab-reports .report-preview .sheet-table th.sheet-num { white-space: nowrap; }
+}
+
 .report-quality-meter { margin-inline-start: auto; padding: var(--space-15) var(--space-55); border: 1px solid var(--border-color); border-radius: var(--radius-pill); background: var(--bg-input); color: var(--text-main); font-size: var(--font-80); font-weight: var(--weight-800); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .report-quality-meter.is-warn { color: var(--state-warning); }
 
