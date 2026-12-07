@@ -494,7 +494,7 @@ async function loadReceiptNumbers() {
 
 /* F14: بلاغ الدفعة لازم يتسجل في القاعدة قبل أي حاجة، مش رسالة واتساب وخلاص.
    السيرفر بيمنع التكرار (نفس الشقة/الشهر/المبلغ/اليوم) وبيبعت إشعار لكل مديري العمارة. */
-async function recordOwnerPaymentReport({ buildingId, residentId, amount, monthKey, method, note, photoPath }) {
+async function recordOwnerPaymentReport({ buildingId, residentId, amount, monthKey, method, note, photoPath = null }) {
     if (!buildingId || !residentId) return { ok: false, reason: 'missing' };
     const value = Number(amount);
     if (!Number.isFinite(value) || value <= 0) return { ok: false, reason: 'invalid_amount' };
