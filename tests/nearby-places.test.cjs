@@ -9,11 +9,13 @@ const assistant = read('js/assistant.js');
 const groq = read('js/assistant-groq.js');
 const fn = read('supabase/functions/assistant-groq/index.ts');
 
-test('الأماكن الحقيقية: الجسر بيطلب nearby ويرجّع null لما مفيش نتائج (fallback صامت)', () => {
+test('الأماكن الحقيقية: الجسر بيطلب nearby، وبيقول صريح لما مفيش مكان مسجّل', () => {
     const bridge = groq.match(/globalThis\.assistantPlacesAnswer = async function[\s\S]*?\n        \};/);
     assert.ok(bridge, 'assistantPlacesAnswer must stay in js/assistant-groq.js');
     assert.match(bridge[0], /action: 'nearby'/, 'بيطلب الإجراء nearby من الدالة');
-    assert.match(bridge[0], /if \(!places\.length\) return null/, 'من غير نتائج بيرجع null فالرد المحلي بيفضل');
+    assert.match(bridge[0], /if \(!data \|\| data\.error !== 'no_places'\) return null/, 'فشل الخدمة نفسها = fallback صامت');
+    assert.match(bridge[0], /مفيش .*مسجّل على خريطة OpenStreetMap/, 'نطاق ٢٠ كم فاضي = جملة واضحة للمستخدم');
+    assert.match(bridge[0], /localAnswer\.html/, 'ولينك البحث بيفضل معاها');
     assert.match(bridge[0], /https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/, 'لينك جوجل مابس على المكان نفسه');
     assert.match(bridge[0], /encodeURIComponent\(coords\)/, 'اللينك بالإحداثيات');
     assert.doesNotMatch(bridge[0], /toast\(/, 'ما بيقولش للمستخدم إن فيه خطأ');
@@ -37,7 +39,8 @@ test('الدالة بتستخدم OpenStreetMap المجاني: Nominatim للإ
     assert.match(fn, /AbortSignal\.timeout\(PLACES_TIMEOUT_MS\)/);
     assert.match(fn, /if \(body\?\.action === 'nearby'\) return nearbyAnswer\(body\)/);
     assert.match(fn, /if \(body\?\.action === 'geocode'\) return geocodeAnswer\(body\)/);
-    assert.match(fn, /return json\(200, \{ error: 'no_places' \}\)/, 'فاضي = error للعميل يرجّع للبحث');
+    assert.match(fn, /PLACES_RADIUS_STEPS = \[5000, 10000, 20000\]/, 'النطاق بيوسّع ٥ ثم ١٠ ثم ٢٠ كم');
+    assert.match(fn, /return json\(200, \{ error: 'no_places', radiusMeters:/, 'فاضي في كل النطاقات = error بالنطاق الأكبر');
     const nearbyBlock = fn.slice(fn.indexOf('const NOMINATIM_SEARCH_URL'), fn.indexOf('async function geocodeAnswer'));
     assert.ok(nearbyBlock.length > 500, 'block found');
     assert.doesNotMatch(nearbyBlock, /api[_-]?key|token/i, 'مفيش أي مفتاح أو حساب في مسار الأماكن');

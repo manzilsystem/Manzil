@@ -571,7 +571,7 @@ const OVERPASS_MIRRORS = [
   'https://overpass.private.coffee/api/interpreter',
 ]
 const OPENSTREETMAP_USER_AGENT = 'ManzilApp/1.0 (building assistant; +https://manzilsystem.github.io/Manzil/)'
-const PLACES_RADIUS_METERS = 5000
+const PLACES_RADIUS_STEPS = [5000, 10000, 20000]
 const PLACES_MAX_RESULTS = 3
 const PLACES_CACHE_TTL_MS = 60 * 60 * 1000
 const GEOCODE_CACHE_TTL_MS = 24 * 60 * 60 * 1000
@@ -650,15 +650,15 @@ async function geocodeCity(city: string): Promise<WeatherPlace | null> {
 
 // استعلامات متتالية بدل بلوك الاتحاد (قوسين): بعض مرايا Overpass بترفض شكل الاتحاد
 // وترجّع صفحة XML بخطأ، فالطريقة دي بتشتغل على كل المرايا.
-function overpassQuery(filters: string[], latitude: number, longitude: number): string {
+function overpassQuery(filters: string[], latitude: number, longitude: number, radiusMeters: number): string {
   const parts = filters.map(filter => {
     const [key, value] = filter.split('=')
-    return `nwr["${key}"="${value}"](around:${PLACES_RADIUS_METERS},${latitude},${longitude});`
+    return `nwr["${key}"="${value}"](around:${radiusMeters},${latitude},${longitude});`
   })
   return `[out:json][timeout:8];\n${parts.join('\n')}\nout center ${PLACES_MAX_RESULTS * 8};`
 }
 
-async function queryOverpassOnce(mirror: string, query: string): Promise<NearbyPlace[]> {
+async function queryOverpassOnce(mirror: string, query: string, latitude: number, longitude: number): Promise<NearbyPlace[]> {
   const response = await fetch(mirror, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain', 'User-Agent': OPENSTREETMAP_USER_AGENT, Accept: 'application/json' },
@@ -691,9 +691,9 @@ async function queryOverpassOnce(mirror: string, query: string): Promise<NearbyP
 
 // بنسأل كل المرايا في نفس الوقت وأول رد سليم بيكسب: المرايا المجانية بتبطأ أو تفشل
 // بشكل متقطع، والانتظار ورا واحدة ورا التانية كان بيخلي الرد يعدّي وقته.
-async function queryOverpass(filters: string[], latitude: number, longitude: number): Promise<NearbyPlace[]> {
-  const query = overpassQuery(filters, latitude, longitude)
-  const attempts = OVERPASS_MIRRORS.map(mirror => queryOverpassOnce(mirror, query))
+async function queryOverpass(filters: string[], latitude: number, longitude: number, radiusMeters: number): Promise<NearbyPlace[]> {
+  const query = overpassQuery(filters, latitude, longitude, radiusMeters)
+  const attempts = OVERPASS_MIRRORS.map(mirror => queryOverpassOnce(mirror, query, latitude, longitude))
   try {
     const places = await Promise.any(attempts)
     return places.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, PLACES_MAX_RESULTS)
@@ -716,15 +716,22 @@ async function nearbyAnswer(body: JsonRecord): Promise<Response> {
     longitude = place.longitude
     cityName = cityName || place.name
   }
-  const cacheKey = `${filters.join('|')}@${latitude.toFixed(3)},${longitude.toFixed(3)}`
-  const cached = nearbyCache.get(cacheKey)
-  if (cached && cached.expiresAt > Date.now()) {
-    return json(200, { places: cached.value, latitude, longitude, city: cityName })
+  // بنوسّع النطاق بالتدريج: ٥ كم، وبعدها ١٠، وبعدها ٢٠. أول نطاق بيرجّع نتيجة هو اللي بيتقال،
+  // والعميل بيقول للمستخدم إن النتيجة على بُعد كام. لو مفيش حاجة خالص بيرجع no_places مع النطاق
+  // الأكبر عشان الرد يقول للمستخدم بصراحة إن مفيش مكان مسجّل على الخريطة قريب.
+  for (const radiusMeters of PLACES_RADIUS_STEPS) {
+    const cacheKey = `${filters.join('|')}@${latitude.toFixed(3)},${longitude.toFixed(3)},${radiusMeters}`
+    const cached = nearbyCache.get(cacheKey)
+    if (cached && cached.expiresAt > Date.now()) {
+      return json(200, { places: cached.value, latitude, longitude, city: cityName, radiusMeters })
+    }
+    const places = await queryOverpass(filters, latitude, longitude, radiusMeters)
+    if (places.length) {
+      nearbyCache.set(cacheKey, { value: places, expiresAt: Date.now() + PLACES_CACHE_TTL_MS })
+      return json(200, { places, latitude, longitude, city: cityName, radiusMeters })
+    }
   }
-  const places = await queryOverpass(filters, latitude, longitude)
-  if (!places.length) return json(200, { error: 'no_places' })
-  nearbyCache.set(cacheKey, { value: places, expiresAt: Date.now() + PLACES_CACHE_TTL_MS })
-  return json(200, { places, latitude, longitude, city: cityName })
+  return json(200, { error: 'no_places', radiusMeters: PLACES_RADIUS_STEPS[PLACES_RADIUS_STEPS.length - 1] })
 }
 
 async function geocodeAnswer(body: JsonRecord): Promise<Response> {
