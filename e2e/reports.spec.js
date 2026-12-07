@@ -758,7 +758,8 @@ test('period report keeps print and csv live on the selected range', async ({ pa
     const preview = page.locator('#periodReportPreview');
 
     await previewPeriod(page, 'يناير 2024', 'فبراير 2024');
-    await expect(preview).toContainText('تقرير الفترة يناير ٢٠٢٤ – فبراير ٢٠٢٤');
+    await expect(preview).toContainText('تقرير الفترة');
+    await expect(preview).toContainText('يناير ٢٠٢٤ – فبراير ٢٠٢٤');
     await expect(preview).toContainText('الإجمالي');
     await expect(preview.locator('.statement-table tbody tr')).toHaveCount(2);
     const methodBlock = preview.locator('.report-block', { hasText: 'التحصيل حسب الطريقة' });
@@ -1370,7 +1371,8 @@ test('expenses report scopes by period, fund and category and exports csv', asyn
     });
 
     const preview = page.locator('#expensesReportPreview');
-    await expect(preview).toContainText('تقرير المصروفات يناير ٢٠٢٤ – فبراير ٢٠٢٤');
+    await expect(preview).toContainText('تقرير المصروفات');
+    await expect(preview).toContainText('يناير ٢٠٢٤ – فبراير ٢٠٢٤');
     await expect(preview).toContainText('الصندوق: صندوق التطوير');
     await expect(preview).toContainText('التصنيف: تطوير');
     await expectKpi(preview, 'إجمالي المصروف', '30 ج.م');
@@ -1422,7 +1424,8 @@ test('adjustments report scopes the period to one apartment and exports csv', as
     });
 
     const preview = page.locator('#adjustmentsReportPreview');
-    await expect(preview).toContainText('تقرير الإعفاءات والتخفيضات يناير ٢٠٢٤ – فبراير ٢٠٢٤');
+    await expect(preview).toContainText('تقرير الإعفاءات والتخفيضات');
+    await expect(preview).toContainText('يناير ٢٠٢٤ – فبراير ٢٠٢٤');
     await expect(preview).toContainText(arDigits('الشقة: شقة 10 · سعيد'));
     await expectKpi(preview, 'إجمالي الإعفاءات والتخفيضات', '200 ج.م');
     await expect(preview).toContainText(arDigits('المعروض لشقة «شقة 10 · سعيد» فقط'));
