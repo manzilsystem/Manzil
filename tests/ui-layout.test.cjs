@@ -6,13 +6,26 @@ const css = fs.readFileSync('css/style.css', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 const render = fs.readFileSync('js/render.js', 'utf8');
 
-test('narrow mobile header keeps its content inside the available width', () => {
-    assert.match(css, /@media \(max-width: 360px\)/);
-    assert.match(css, /header \.container > div:first-child \{ min-width: 0; flex: 1 1 9rem;/);
-    assert.match(css, /header \.container \{ flex-wrap: wrap;/, 'many header buttons wrap under the brand instead of overflowing');
-    assert.match(css, /header \.container > div:last-child \{ flex-shrink: 0;/);
-    assert.match(css, /header \.container > div:last-child button \{ min-width: 40px; min-height: 40px;/);
-    assert.match(css, /#headerBuildingTitle \{ max-width: 28vw; \}/);
+test('the header stays on one row from 320px up, with one icon size and square buttons', () => {
+    // The brand shrinks and the building name ellipsises; it never pushes the buttons to a second row.
+    assert.match(css, /header \.container > div:first-child > div:last-child \{ min-width: 0; \}/);
+    assert.match(css, /#headerBuildingTitle \{ max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; \}/);
+    assert.doesNotMatch(css, /#headerBuildingTitle \{ max-width: none; overflow: visible;/, 'the name never overflows under the buttons');
+    assert.match(css, /header \.container > div:first-child \{ min-width: 0; flex: 1 1 0; \}/);
+    // Every header button is a square with the same icon size, at every width.
+    assert.match(css, /header \.container > div:last-child button \{ display: inline-flex;[^}]*width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: var\(--space-none\); \}/);
+    assert.match(css, /header \.container > div:last-child button i \{ font-size: 18px; \}/);
+    assert.match(css, /@media screen and \(max-width: 640px\) \{\s*header \.container > div:last-child button \{ width: 40px;/);
+    assert.match(css, /@media screen and \(max-width: 360px\) \{\s*header \.container > div:last-child button \{ width: 36px;/);
+    assert.match(css, /\.header-brand-mark \{ width:44px; height:44px;/, 'the logo is the same size on phones and desktops');
+    // The header shares the page's content column, so it never sticks out past the cards.
+    assert.match(css, /body main#printableArea, body header \.container \{ max-width: 72rem; \}/);
+    assert.doesNotMatch(css, /body header \.container \{ max-width: 80rem; \}/);
+});
+
+test('the owner header drops the live sync dot, the manager header keeps it', () => {
+    assert.match(css, /body\.owner-mode \.header-sync-dot \{ display: none; \}/);
+    assert.match(html, /class="header-sync-dot w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"/);
 });
 
 test('modal cards and controls stay usable on small screens', () => {
