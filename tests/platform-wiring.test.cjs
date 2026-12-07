@@ -47,3 +47,25 @@ test('كل الاستعلامات في اللوحة محدودة بالعقار 
     assert.match(data, /\.eq\('building_id', buildingId\)/);
     assert.match(data, /from\('buildings'\)\.select/);
 });
+
+test('هيدر الموبايل: صف واحد + شريط أقسام تحته + بحث بيتفتح من أيقونة بدون ⌘K', () => {
+    const partial = read('src/partials/platform.html');
+    const css = read('css/platform.css');
+    assert.match(partial, /id="pfSearchBtn"[^>]*aria-expanded="false"/);
+    assert.ok(!/pf-right/.test(partial), 'البراند والأقسام بقوا أبناء مباشرين للهيدر');
+    assert.match(css, /#platformApp \.pf-search-toggle \{ display: none; \}/);
+    assert.match(css, /@media \(max-width: 1080px\)[\s\S]*?#platformApp \.pf-search-toggle \{ display: grid; \}/);
+    assert.match(css, /#platformApp\.pf-searching \.pf-srch \{ display: flex;/);
+    assert.match(css, /@media \(max-width: 760px\)[\s\S]*?#platformApp \.pf-srch kbd \{ display: none; \}/);
+    assert.match(css, /@media \(max-width: 760px\)[\s\S]*?#platformApp \.pf-nav \{ order: 3; flex: 1 0 100%/);
+});
+
+test('فوتر اللوحة بيقول نفس كلام فوتر التطبيق (الملكية + حقوق النشر + التواصل)', () => {
+    const partial = read('src/partials/platform.html');
+    const pages = read('js/platform/platform-pages.js');
+    assert.match(partial, /حقوق الملكية الفكرية © <span id="pfCopyYear">/);
+    assert.match(partial, /شركة سنا للبرمجيات\. جميع الحقوق محفوظة\./);
+    assert.match(partial, /href="tel:\+201027767039"/);
+    assert.ok(!/pf-ftl/.test(partial), 'مفيش لينكات تنقل في الفوتر');
+    assert.match(pages, /copyYear\.textContent = C\.ar\(now\.getFullYear\(\)\)/);
+});

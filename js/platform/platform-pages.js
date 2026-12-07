@@ -47,6 +47,7 @@
     function close() {
         app().hidden = true;
         app().setAttribute('aria-hidden', 'true');
+        setSearching(false);
         document.body.classList.remove('pf-open');
         if (location.hash.startsWith('#pf')) history.replaceState(null, '', location.pathname + location.search);
     }
@@ -84,8 +85,15 @@
         syncThemeButton(next);
     }
 
-    function syncThemeButton(theme) {
-        const btn = document.getElementById('pfThemeBtn');
+    /* البحث على الموبايل: أيقونة في الكبسولة بتفتح صف البحث وتقفله */
+    function setSearching(on) {
+        app().classList.toggle('pf-searching', Boolean(on));
+        const btn = document.getElementById('pfSearchBtn');
+        if (btn) btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+        if (on) document.getElementById('pfSearch')?.focus();
+    }
+
+    function syncThemeButton(theme) {        const btn = document.getElementById('pfThemeBtn');
         if (!btn) return;
         btn.setAttribute('aria-label', theme === 'dark' ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي');
         btn.setAttribute('title', btn.getAttribute('aria-label'));
@@ -132,6 +140,8 @@
         if (version && typeof window.MANZIL_RELEASE === 'string' && window.MANZIL_RELEASE) {
             version.textContent = `الإصدار ${window.MANZIL_RELEASE.slice(0, 7)}`;
         }
+        const copyYear = document.getElementById('pfCopyYear');
+        if (copyYear) copyYear.textContent = C.ar(now.getFullYear());
         document.querySelectorAll('#platformApp .pf-nav a').forEach(link => {
             const key = link.getAttribute('data-pf-nav');
             link.classList.toggle('on', key === ui.page || (key === 'accounts' && ui.page === 'accounts'));
@@ -406,13 +416,18 @@
         });
         document.getElementById('pfThemeBtn')?.addEventListener('click', toggleTheme);
         document.getElementById('pfBackBtn')?.addEventListener('click', close);
+        document.getElementById('pfSearchBtn')?.addEventListener('click', () => setSearching(!app().classList.contains('pf-searching')));
         document.getElementById('pfSearch')?.addEventListener('input', event => {
             ui.query = event.target.value || '';
             ui.pageNo = 1;
             render();
         });
         document.addEventListener('keydown', event => {
-            if (event.key === 'Escape' && !shell.hidden) { close(); return; }
+            if (event.key === 'Escape' && !shell.hidden) {
+                if (app().classList.contains('pf-searching')) { setSearching(false); return; }
+                close();
+                return;
+            }
             if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !shell.hidden) {
                 event.preventDefault();
                 document.getElementById('pfSearch')?.focus();

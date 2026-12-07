@@ -48,9 +48,9 @@ body.pf-open { overflow: hidden; }
 #platformApp a { color: inherit; }
 
 /* ---- الهيدر ---- */
-#platformApp .pf-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 30px; border-bottom: 1px solid var(--pf-line); background: var(--pf-card); flex: 0 0 auto; }
-#platformApp .pf-right { display: flex; align-items: center; gap: 26px; }
-#platformApp .pf-left { display: flex; align-items: center; gap: 14px; }
+#platformApp .pf-top { display: flex; align-items: center; gap: 16px; padding: 13px 30px; border-bottom: 1px solid var(--pf-line); background: var(--pf-card); flex: 0 0 auto; }
+#platformApp .pf-left { display: flex; align-items: center; gap: 14px; margin-inline-start: auto; }
+#platformApp .pf-search-toggle { display: none; }
 #platformApp .pf-brand { display: flex; align-items: center; gap: 10px; }
 #platformApp .pf-mk { width: 34px; height: 34px; border-radius: 11px; background: var(--pf-ink); color: var(--pf-bg); display: grid; place-items: center; font-weight: 800; font-size: 15px; }
 #platformApp .pf-brand b { font-size: 19px; font-weight: 800; letter-spacing: -.3px; }
@@ -217,34 +217,55 @@ body.pf-open { overflow: hidden; }
 #platformApp .pf-chart { margin-top: 10px; display: block; width: 100%; height: 46px; }
 
 /* ---- الفوتر ---- */
-#platformApp .pf-ft { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 28px; padding: 16px 0 22px; border-top: 1px solid var(--pf-line); font-size: 11.5px; color: var(--pf-mut); flex-wrap: wrap; }
-#platformApp .pf-ftl { display: flex; gap: 16px; }
-#platformApp .pf-ftl a { color: var(--pf-mut); text-decoration: none; }
-#platformApp .pf-ftl a:hover { color: var(--pf-ink); }
-#platformApp .pf-ftr { display: flex; align-items: center; gap: 14px; }
+#platformApp .pf-ft { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 28px; padding: 18px 0 24px; border-top: 1px solid var(--pf-line); font-size: 11.5px; color: var(--pf-mut); text-align: center; }
+#platformApp .pf-ft-div { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+#platformApp .pf-ft-div::before,
+#platformApp .pf-ft-div::after { content: ""; flex: 0 1 5rem; height: 1px; }
+#platformApp .pf-ft-div::before { background: linear-gradient(to left, transparent, var(--pf-line)); }
+#platformApp .pf-ft-div::after { background: linear-gradient(to right, transparent, var(--pf-line)); }
+#platformApp .pf-ft-div img { width: 18px; height: 18px; object-fit: contain; }
+#platformApp .pf-ft-line { letter-spacing: .1px; line-height: 1.7; text-wrap: balance; }
+#platformApp .pf-ft-credit { color: var(--pf-ink); font-weight: 700; }
+#platformApp .pf-ft-credit a { color: inherit; text-decoration: none; }
+#platformApp .pf-ft-dot { color: var(--pf-accent); margin-inline: 5px; font-weight: 400; }
+#platformApp .pf-ftr { display: flex; align-items: center; gap: 12px; font-size: 11px; margin-top: 2px; }
 #platformApp .pf-sync { display: inline-flex; align-items: center; gap: 6px; }
 #platformApp .pf-sync i { width: 6px; height: 6px; border-radius: 50%; background: var(--pf-pos); }
 #platformApp .pf-ver { background: var(--pf-card); border: 1px solid var(--pf-line); border-radius: 999px; padding: 3px 9px; font-weight: 700; }
 
 /* ---- الشاشات الصغيرة ---- */
 @media (max-width: 1080px) {
-    #platformApp .pf-srch { display: none; }
     #platformApp .pf-cols { grid-template-columns: 1fr; }
-    #platformApp .pf-top { padding: 12px 16px; }
+    #platformApp .pf-top { padding: 12px 16px; flex-wrap: wrap; row-gap: 8px; }
     #platformApp .pf-wrap { padding: 4px 16px 0; }
-    #platformApp .pf-right { gap: 12px; }
+    #platformApp .pf-search-toggle { display: grid; }
+    #platformApp .pf-srch { display: none; }
+    #platformApp.pf-searching .pf-srch { display: flex; order: 9; flex: 1 0 100%; max-width: none; }
 }
 @media (max-width: 760px) {
     #platformApp .pf-cards { grid-template-columns: 1fr; gap: 12px; }
     #platformApp .pf-hello { flex-direction: column; align-items: flex-start; gap: 8px; }
     #platformApp .pf-hello h1 { font-size: 22px; }
-    #platformApp .pf-nav { order: 3; width: 100%; justify-content: space-between; }
-    #platformApp .pf-top { flex-wrap: wrap; row-gap: 10px; }
-    #platformApp .pf-right { flex: 1; }
-    #platformApp .pf-me { display: none; }
+    /* هيدر الموبايل: صف واحد نضيف (البراند + شارة الحساب + كبسولة الأيقونات + الوضع)
+       وتحته شريط الأقسام كشريط مقسّم بعرض الشاشة، والبحث أيقونة بتفتح صف لوحدها. */
+    #platformApp .pf-top { flex-wrap: wrap; row-gap: 9px; gap: 9px; padding: 10px 12px; }
+    #platformApp .pf-brand { order: 1; gap: 8px; }
+    #platformApp .pf-brand b { font-size: 17px; }
+    #platformApp .pf-mk { width: 30px; height: 30px; border-radius: 9px; font-size: 13px; }
+    #platformApp .pf-left { order: 2; margin-inline-start: auto; gap: 8px; }
+    #platformApp .pf-me { order: -1; display: flex; padding: 2px; border: 1px solid var(--pf-line); border-radius: 50%; background: var(--pf-card); }
+    #platformApp .pf-metxt { display: none; }
+    #platformApp .pf-av2 { width: 30px; height: 30px; font-size: 12px; }
     #platformApp .pf-vdiv { display: none; }
+    #platformApp .pf-icbar { padding: 3px; gap: 0; }
+    #platformApp .pf-ic { width: 31px; height: 31px; }
+    #platformApp .pf-ic svg { width: 16px; height: 16px; }
+    #platformApp .pf-nav { order: 3; flex: 1 0 100%; width: 100%; justify-content: space-between; gap: 2px; padding: 4px; border-radius: 12px; }
+    #platformApp .pf-nav a { flex: 1; text-align: center; padding: 8px 4px; font-size: 12px; border-radius: 9px; }
+    #platformApp .pf-srch { order: 4; flex: 1 0 100%; max-width: none; }
+    #platformApp .pf-srch kbd { display: none; }
     #platformApp .pf-toolsrow { padding: 2px 12px 14px; }
     #platformApp .pf-tabbar { width: 100%; }
     #platformApp .pf-phead { padding: 14px 14px 10px; }
-    #platformApp .pf-ft { margin-top: 18px; }
+    #platformApp .pf-ft { margin-top: 18px; padding: 16px 0 20px; }
 }
