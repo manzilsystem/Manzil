@@ -19,7 +19,7 @@ test('master cash report: 36 payments stay two short lines each on phones, total
     await page.locator('[data-report-nav="cashflow"]').click();
     await page.evaluate(() => { document.getElementById('cashFlowFrom').value = 'يناير 2024'; });
     await page.evaluate(async () => { await generateCashFlowReport(); await new Promise(r => setTimeout(r, 300)); });
-    const block = page.locator('#cashFlowPreview .report-block', { hasText: 'منين دفع وكام؟' });
+    const block = page.locator('#cashFlowPreview .report-block', { hasText: 'المدفوعات في الفترة' });
     if (await block.evaluate(el => el.classList.contains('is-collapsed'))) await block.locator('[data-report-block-toggle]').click();
     await expect(block.locator('tbody tr')).toHaveCount(36);
     if (info.project.name === 'mobile') {
@@ -30,7 +30,7 @@ test('master cash report: 36 payments stay two short lines each on phones, total
     }
     const totalsFirst = await page.evaluate(() => {
         const answer = document.querySelector('#cashFlowPreview .report-answer');
-        const table = [...document.querySelectorAll('#cashFlowPreview .report-block')].find(b => b.textContent.includes('منين دفع وكام؟'));
+        const table = [...document.querySelectorAll('#cashFlowPreview .report-block')].find(b => b.textContent.includes('المدفوعات في الفترة'));
         return Boolean(answer && table && (answer.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING));
     });
     expect(totalsFirst).toBe(true);

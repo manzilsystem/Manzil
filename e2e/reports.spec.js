@@ -1842,7 +1842,7 @@ test('cash flow report previews months and exports csv', async ({ page }) => {
     await expectKpi(preview, 'دخل', '1,000 ج.م');
     await expect(preview).toContainText('٩٠٠ ج.م');
     await expect(preview.locator('.report-block', { hasText: 'شهرًا بشهر' }).locator('table.statement-table tbody tr')).toHaveCount(2);
-    await expect(preview.locator('.report-block', { hasText: 'منين دفع وكام؟' }).locator('tbody tr')).toHaveCount(2);
+    await expect(preview.locator('.report-block', { hasText: 'المدفوعات في الفترة' }).locator('tbody tr')).toHaveCount(2);
     await showReportChart(page, 'cashFlowChart');
     await expect(page.locator('#cashFlowExportBtn')).toBeEnabled();
     await expect(page.locator('#cashFlowPrintBtn')).toBeEnabled();

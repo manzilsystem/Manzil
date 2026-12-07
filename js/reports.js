@@ -1634,14 +1634,14 @@ async function generateLandlordReport() {
                     (paymentMethodFilter ? ' • طريقة الدفع: ' + esc(paymentMethodLabel) : '') +
                     (residentFilter ? ' • الشقة: ' + esc(residentLabel) : ''),
                 'تم الإنشاء ' + esc(formatDate(new Date().toISOString()))
-            ], { question: 'الشهر ده اتحصّل كام واتصرف كام، وفاضل كام؟' })}
+            ], { question: 'بيقيس تحصيل الشهر ومصروفه والمتبقي منه.' })}
             ${statsHtml}
             ${negativeNote}
-            ${renderSheetBlock('منين دفع؟', ['المالك', 'المبلغ'], incomeRows, {
+            ${renderSheetBlock('التحصيل حسب المالك', ['المالك', 'المبلغ'], incomeRows, {
                 empty: 'لا يوجد تحصيل في هذا التقرير.', numeric: [1],
                 foot: ['الإجمالي · ' + fmtNum(inc.length) + ' حركة', '<span class="sheet-positive">' + money(model.totalIncCents) + '</span>']
             })}
-            ${renderSheetBlock('اتصرف في إيه؟', ['المصروف', 'المبلغ'], expenseRows, {
+            ${renderSheetBlock('المصروف حسب البند', ['المصروف', 'المبلغ'], expenseRows, {
                 empty: 'لا توجد مصروفات في هذا التقرير.', numeric: [1],
                 foot: ['الإجمالي', '<span class="sheet-negative">' + money(model.totalExpCents) + '</span>']
             })}
@@ -4354,7 +4354,7 @@ function renderResidentStatementHtml(statement) {
             ${renderReportHeader('كشف حساب مالك · ' + (state.buildingName || 'العمارة'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('statement') : ''),
                 esc(resident.name) + ' · شقة ' + esc(resident.apartmentNumber || '—') +
-                    (resident.floor ? ' · الدور ' + esc(resident.floor) : ''),
+                    (resident.floor ? ' · ' + esc(floorBandLabel(resident.floor)) : ''),
                 'الفترة: ' + esc(displayMonth(statement.rangeLabel)) +
                     (statement.purposeFilter ? ' · الغرض: ' + esc(statement.purposeLabel) : ''),
                 'تم الإنشاء ' + esc(reportPrintedAtLabel())
@@ -4719,7 +4719,7 @@ function renderResidentStatementPdfHtmlBody(statement) {
         reportPdfHeader([
             'كشف حساب مالك — ', esc(resident.name)
         ], [
-            'شقة ', esc(resident.apartmentNumber || '—'), resident.floor ? ' • الدور ' + esc(resident.floor) : '',
+            'شقة ', esc(resident.apartmentNumber || '—'), resident.floor ? ' • ' + esc(floorBandLabel(resident.floor)) : '',
             ' • الفترة: ', esc(displayMonth(statement.rangeLabel)),
             statement.purposeFilter ? ' • الغرض: ' + esc(statement.purposeLabel) : ''
         ]),
@@ -4771,7 +4771,7 @@ function renderUnitReportPdfHtmlBody(statement) {
         reportPdfHeader([
             'تقرير وحدة — شقة ', esc(resident.apartmentNumber || '—')
         ], [
-            esc(resident.name || '—'), resident.floor ? ' • الدور ' + esc(resident.floor) : '',
+            esc(resident.name || '—'), resident.floor ? ' • ' + esc(floorBandLabel(resident.floor)) : '',
             ' • الفترة: ', esc(displayMonth(statement.rangeLabel))
         ]),
         '<section style="margin-bottom:18px"><h3 style="font-size:14px;margin:0 0 8px">بيانات الوحدة</h3>',

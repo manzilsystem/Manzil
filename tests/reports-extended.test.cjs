@@ -258,7 +258,7 @@ test('the cash tables carry a date column of their own instead of a date under t
     api.generateCashFlowReport();
     const report = api.getSelectedCashFlowSnapshot();
     const html = api.renderCashFlowHtml(report);
-    const blocks = ['منين دفع وكام؟', 'اتصرف إيه وكام'].map(title => {
+    const blocks = ['المدفوعات في الفترة', 'المصروفات في الفترة'].map(title => {
         const start = html.indexOf(title);
         assert.ok(start >= 0, title);
         const table = html.slice(start, html.indexOf('</table>', start));

@@ -17,13 +17,26 @@ function toArabicDigits(value) { if (typeof rawDigitsDepth !== 'undefined' && ra
 // أسماء الأدوار بالترتيب (الأول..العاشر)؛ اللي بعد كده بيرجع لرقمه. العرض بس:
 // القيمة المخزنة في data-floor والبحث والفلتر بيفضلوا على الرقم زي ما هما.
 const AR_FLOOR_ORDINALS = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
+// صيغة الوحدة في الأعداد المركّبة (الحادي عشر، الحادي والعشرون) — من غير «ال» التعريف على الجزء الأول.
+const AR_ORDINAL_UNITS = ['الحادي', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع'];
+const AR_ORDINAL_TENS = ['العشرون', 'الثلاثون', 'الأربعون', 'الخمسون', 'الستون', 'السبعون', 'الثمانون', 'التسعون'];
+
+/** اسم الدور بالحروف لأي رقم من ١ لـ٩٩: الحادي عشر، الثاني عشر، الحادي والعشرون… وفوق كده بيرجع لرقمه. */
+function arFloorOrdinal(number) {
+    if (!Number.isInteger(number) || number < 1 || number > 99) return '';
+    if (number <= 10) return AR_FLOOR_ORDINALS[number - 1];
+    if (number < 20) return AR_ORDINAL_UNITS[number - 11] + ' عشر';
+    const unit = number % 10;
+    const tens = AR_ORDINAL_TENS[Math.floor(number / 10) - 2];
+    return unit ? AR_ORDINAL_UNITS[unit - 1] + ' و' + tens : tens;
+}
 
 /** @param {string|number} floor */
 function floorBandLabel(floor) {
     const value = floor == null ? '' : String(floor).trim();
     if (!value) return 'بدون دور';
-    const number = Number(value);
-    if (Number.isInteger(number) && number >= 1 && number <= AR_FLOOR_ORDINALS.length) return `الدور ${AR_FLOOR_ORDINALS[number - 1]}`;
+    const word = arFloorOrdinal(Number(value));
+    if (word) return `الدور ${word}`;
     return `الدور ${toArabicDigits(value)}`;
 }
 function toLatinDigits(value) {

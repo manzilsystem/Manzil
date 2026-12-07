@@ -1,9 +1,9 @@
 const { test, expect } = require('@playwright/test');
 const { loadShell } = require('./helpers');
 
-// The five status chips sit in a row that scrolls sideways when it must. From 390px up the row
-// fits whole, so no chip is cut at the edge; on narrower phones it still scrolls.
-test('the residents status chips fit the row from 390px up', async ({ page }) => {
+// الشريط بيتسحب أفقيًا على الموبايل بقصد: حشو على الطرفين وسناب، فأول شريحة بتظهر كاملة
+// ومفيش شريحة طالعة بره حدود الشريط، والشريط نفسه ما بيوسّعش الصفحة.
+test('the residents status chips scroll cleanly: padding, snap, first chip whole', async ({ page }) => {
     test.setTimeout(120000);
     await page.setViewportSize({ width: 390, height: 844 });
     await loadShell(page);
@@ -21,12 +21,24 @@ test('the residents status chips fit the row from 390px up', async ({ page }) =>
         await page.setViewportSize({ width, height: 844 });
         const m = await page.evaluate(() => {
             const box = document.getElementById('residentStatusChips');
-            const left = box.getBoundingClientRect().left;
-            const first = Math.min(...[...box.children].map(c => c.getBoundingClientRect().left));
-            return { overflow: box.scrollWidth - box.clientWidth, spill: left - first, count: box.children.length };
+            const style = getComputedStyle(box);
+            const br = box.getBoundingClientRect();
+            const first = box.children[0].getBoundingClientRect();
+            return {
+                count: box.children.length,
+                padStart: parseFloat(style.paddingInlineStart) || 0,
+                padEnd: parseFloat(style.paddingInlineEnd) || 0,
+                snap: style.scrollSnapType || '',
+                firstWhole: first.left >= br.left - 0.5 && first.right <= br.right + 0.5,
+                docW: document.documentElement.scrollWidth,
+                vw: innerWidth
+            };
         });
         expect(m.count, 'chips at ' + width).toBe(5);
-        expect(m.overflow, 'row overflow at ' + width).toBeLessThanOrEqual(0);
-        expect(m.spill, 'chip past the row edge at ' + width).toBeLessThanOrEqual(0.5);
+        expect(m.padStart, 'padding on both ends at ' + width).toBeGreaterThan(0);
+        expect(m.padEnd, 'padding on both ends at ' + width).toBeGreaterThan(0);
+        expect(m.snap, 'snap on the strip at ' + width).toContain('x');
+        expect(m.firstWhole, 'first chip whole at ' + width).toBe(true);
+        expect(m.docW, 'the strip must not widen the page at ' + width).toBeLessThanOrEqual(m.vw);
     }
 });

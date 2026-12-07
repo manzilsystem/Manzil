@@ -4,6 +4,7 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 const digitHelpers = require('./helpers/digits.cjs');
+const { floorHelpers } = require('./helpers/floors.cjs');
 
 const reports = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports.js'), 'utf8');
 const monthNames = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -100,6 +101,7 @@ function loadStatement(options = {}) {
         getIncomePurposeLabel: purpose => purpose === 'settlement' ? 'سداد تسوية' : 'اشتراك شهري',
         getSubscriptionAmountForMonth: (resident, month) => getSubscriptionAmountForMonth(state, resident, month),
         requireManager: () => true,
+        ...floorHelpers,
         toast() {},
         setTimeout: () => {},
         Blob: class { constructor(parts, options) { sandbox.__blob = { parts, type: options && options.type }; } },

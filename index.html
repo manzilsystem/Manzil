@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114"> <link rel="stylesheet" href="fonts/noto-kufi-arabic.css?v=6085c0b48e">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=ba7a4e69b7">
-    <link rel="stylesheet" href="css/style.css?v=d6628e253f">
+    <link rel="stylesheet" href="css/style.css?v=ed531c11c2">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
 
@@ -697,7 +697,7 @@
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-chart-pie"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>تحليل المصروفات</b><span class="report-index-badge">تحليل</span></span>
-                                <small>توزيع المصروفات على الأشهر والصناديق.</small>
+                                <small>توزيع المصروفات على الأشهر والصناديق في الفترة المختارة.</small>
                                 <span class="report-index-open">افتح التقرير <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
                             </span>
                             <span class="report-index-state" data-report-freshness="expenses">لم تُعرض</span>
@@ -768,7 +768,7 @@
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-address-book"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>كشوف حسابات الملاك</b><span class="report-index-badge">كشف</span></span>
-                                <small>كل الملاك في تقرير واحد: صفحة لكل مالك بكل حركاته المالية.</small>
+                                <small>كل الملاك في تقرير واحد: صفحة لكل مالك بكل حركاته المالية شهرًا بشهر.</small>
                                 <span class="report-index-open">افتح التقرير <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
                             </span>
                             <span class="report-index-state" data-report-freshness="ownerStatements">لم تُعرض</span>
@@ -786,7 +786,7 @@
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>تقرير المتأخرات</b><span class="report-index-badge">متابعة</span></span>
-                                <small>الشقق المتأخرة والأشهر غير المسددة.</small>
+                                <small>الشقق المتأخرة والأشهر غير المسددة حتى الشهر الحالي.</small>
                                 <span class="report-index-open">افتح التقرير <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
                             </span>
                             <span class="report-index-state" data-report-freshness="arrears">مباشر</span>
@@ -795,7 +795,7 @@
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-user-clock"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>سلوك السداد</b><span class="report-index-badge">تحليل</span></span>
-                                <small>الالتزام بالموعد ومتوسط التأخير لكل مالك.</small>
+                                <small>الالتزام بالموعد ومتوسط التأخير لكل مالك، شهرًا بشهر.</small>
                                 <span class="report-index-open">افتح التقرير <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
                             </span>
                             <span class="report-index-state" data-report-freshness="paymentBehavior">لم تُعرض</span>
@@ -830,7 +830,7 @@
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-list-check"></i></span>
                             <span class="report-index-copy">
                                 <span class="report-card-line"><b>سجل العمليات والتدقيق</b><span class="report-index-badge">سجل</span></span>
-                                <small>سجل التغييرات والإجراءات الإدارية.</small>
+                                <small>سجل التغييرات والإجراءات الإدارية مرتبًا بالتاريخ.</small>
                                 <span class="report-index-open">افتح التقرير <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
                             </span>
                             <span class="report-index-state" data-report-freshness="audit">مباشر</span>
@@ -3169,11 +3169,11 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-a6dc4bb7f9" defer></script>
-    <script src="js/state.js?v=421e281ef1" defer></script>
+    <script src="js/telemetry.js?v=manzil-65ca52adde" defer></script>
+    <script src="js/state.js?v=05cf762951" defer></script>
     <script src="js/access.js?v=c9e366522d" defer></script>
-    <script src="js/render.js?v=153a61da4a" defer></script>
-    <script src="js/crud.js?v=620c764858" defer></script>
+    <script src="js/render.js?v=d52e211d2a" defer></script>
+    <script src="js/crud.js?v=b2fa193abc" defer></script>
     <script src="js/notices.js?v=5dfe86568a" defer></script>
     <script src="js/push.js?v=39a0e20ae4" defer></script>
     <!-- Chart.js (vendor/chart.umd.js) is fetched by ensureChartJs() the first time a report chart draws -->
@@ -3187,9 +3187,9 @@
     <script src="js/reports/shared/excel-exporter.js?v=68cce22e32" defer></script>
     <script src="js/reports/shared/performance.js?v=c569867b58" defer></script>
     <!-- Reports Main -->
-    <script src="js/reports.js?v=5e91de8918" defer></script>
+    <script src="js/reports.js?v=3eea75ccb6" defer></script>
     <!-- Extended reports (cash flow and apartment performance) -->
-    <script src="js/reports/extended/reports-extended.js?v=24cee724a9" defer></script>
+    <script src="js/reports/extended/reports-extended.js?v=33cad99d4d" defer></script>
     <!-- Insight reports (payer behavior, expense variance, payment methods) -->
     <script src="js/reports/extended/reports-insights.js?v=8b4e6c71c7" defer></script>
     <!-- Collection curve report -->
@@ -3197,9 +3197,9 @@
     <!-- Annual summary report -->
     <script src="js/reports/extended/reports-annual-summary.js?v=7dcd90fdcf" defer></script>
     <!-- Owner statements report -->
-    <script src="js/reports/extended/reports-owner-statements.js?v=a6ed41862b" defer></script>
+    <script src="js/reports/extended/reports-owner-statements.js?v=5430b94df9" defer></script>
     <script src="js/reports/extended/reports-cashbox-forecast.js?v=3c66ab506b" defer></script>
-    <script src="js/settings.js?v=8daa80176d" defer></script>
+    <script src="js/settings.js?v=5fbd6bb5f7" defer></script>
     <script src="vendor/supabase.js?v=8816af04d9" defer></script>
     <script src="js/supabase.js?v=8c40aec41f" defer></script>
     <script src="js/subscription-rates.js?v=d0576df10c" defer></script>

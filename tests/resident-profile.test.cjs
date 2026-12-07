@@ -4,6 +4,7 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 const digitHelpers = require('./helpers/digits.cjs');
+const { floorHelpers } = require('./helpers/floors.cjs');
 
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const html = read('index.html');
@@ -80,7 +81,7 @@ function createProfileHarness(isManager = true) {
         isSubscriptionMonthOverdue: () => true,
         getIncomePaymentMethodLabel: () => 'نقدًا',
         formatDate: () => 'تاريخ',
-        ...digitHelpers, fmtNum: value => String(value ?? 0),
+        ...digitHelpers, ...floorHelpers, fmtNum: value => String(value ?? 0),
         esc: escapeHtml,
         document: { getElementById: id => controls[id] || null },
         openModal: id => opened.push(id),
@@ -99,7 +100,7 @@ function createProfileHarness(isManager = true) {
 test('an apartment tile opens its sheet, and the sheet opens the apartment file', () => {
     assert.match(render, /data-action="openApartmentSheet" data-args='\$\{esc\(JSON\.stringify\(\[String\(r\.id\)\]\)\)\}'/);
     assert.match(render, /data-action="openResidentProfile" data-args='\$\{args\}'/);
-    assert.match(render, /\[resident\.name, resident\.floor \? `الدور \$\{toArabicDigits\(resident\.floor\)\}` : '', resident\.phone \|\| ''\]\.filter\(Boolean\)\.join\(' · '\)/);
+    assert.match(render, /\[resident\.name, resident\.floor \? floorBandLabel\(resident\.floor\) : '', resident\.phone \|\| ''\]\.filter\(Boolean\)\.join\(' · '\)/);
     assert.match(html, /id="residentProfileModal" role="dialog" aria-modal="true"/);
     assert.match(html, /id="residentProfileContent"/);
     assert.match(html, /aria-labelledby="residentProfileModalTitle"/);
@@ -150,7 +151,7 @@ test('profile unit label uses Arabic-Indic digits and omits separators for absen
     assert.doesNotMatch(withoutFloor, /شقة ٧ ·/);
 
     const withoutApartment = api.buildResidentProfileHtml({ ...base, apartmentNumber: '', floor: '2' });
-    assert.match(withoutApartment, /الدور ٢/);
+    assert.match(withoutApartment, /الدور الثاني/);
     assert.doesNotMatch(withoutApartment, /— ·/);
 
     const withoutEither = api.buildResidentProfileHtml({ ...base, apartmentNumber: '', floor: '' });

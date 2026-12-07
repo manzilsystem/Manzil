@@ -17,15 +17,23 @@ const { floorBandLabel } = vm.runInNewContext(
     { toArabicDigits: value => String(value).replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]) }
 );
 
-test('floors one to ten are named in order and everything above keeps its number', () => {
+test('every floor from one to ninety-nine is named in words, and anything else keeps its number', () => {
     assert.equal(floorBandLabel('1'), 'الدور الأول');
     assert.equal(floorBandLabel('2'), 'الدور الثاني');
     assert.equal(floorBandLabel('3'), 'الدور الثالث');
     assert.equal(floorBandLabel('4'), 'الدور الرابع');
     assert.equal(floorBandLabel('7'), 'الدور السابع');
     assert.equal(floorBandLabel('10'), 'الدور العاشر');
-    assert.equal(floorBandLabel('11'), 'الدور ١١');
-    assert.equal(floorBandLabel('12'), 'الدور ١٢');
+    assert.equal(floorBandLabel('11'), 'الدور الحادي عشر');
+    assert.equal(floorBandLabel('12'), 'الدور الثاني عشر');
+    assert.equal(floorBandLabel('13'), 'الدور الثالث عشر');
+    assert.equal(floorBandLabel('19'), 'الدور التاسع عشر');
+    assert.equal(floorBandLabel('20'), 'الدور العشرون');
+    assert.equal(floorBandLabel('21'), 'الدور الحادي والعشرون');
+    assert.equal(floorBandLabel('32'), 'الدور الثاني والثلاثون');
+    assert.equal(floorBandLabel('40'), 'الدور الأربعون');
+    assert.equal(floorBandLabel('99'), 'الدور التاسع والتسعون');
+    assert.equal(floorBandLabel('100'), 'الدور ١٠٠');
 });
 
 test('a floor that is not a number keeps whatever the manager stored, and no floor says so', () => {

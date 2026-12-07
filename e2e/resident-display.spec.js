@@ -39,7 +39,7 @@ test('resident card and owner profile show Arabic digits without empty separator
     const sheet = page.locator('#apartmentSheet');
     await expect(sheet).toBeVisible();
     const meta = page.locator('#apartmentSheetMeta');
-    await expect(meta).toContainText('الدور ٢');
+    await expect(meta).toContainText('الدور الثاني');
     await expect(meta).not.toContainText('٢ ·');
     // نفس سعر الاشتراك الساري اللي في الترويسة، وبـ«ج.م» زي باقي الأرقام.
     await expect(sheet.locator('.sheet-figure').filter({ hasText: 'الاشتراك' }).locator('strong')).toHaveText('١٠٠ ج.م');
