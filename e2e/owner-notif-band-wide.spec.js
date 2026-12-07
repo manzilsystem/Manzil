@@ -91,7 +91,9 @@ test('the phone keeps the notification strip, and the switch moved into the sett
     });
     expect(where.inStrip).toBe(0);
     expect(where.outsidePanel).toBe(0);
-    expect(phone.cardTop).toBeGreaterThan(400);
+    // الشريط لسه بين الهيدر وكارت الشهر: الكارت بيبدأ بعد الاتنين.
+    const headerHeight = await page.evaluate(() => Math.round(document.querySelector('header').getBoundingClientRect().height));
+    expect(phone.cardTop).toBeGreaterThan(headerHeight + 40);
     await page.screenshot({ path: `${SHOTS}/360.png`, fullPage: false });
     await expect(page.locator('#ownerPortal .ow-strip')).toBeVisible();
     await page.locator('#ownerPortal .ow-strip-count').click();
