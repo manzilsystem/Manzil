@@ -3910,7 +3910,7 @@ test('عم عبده: سؤال المكان بيرد بالمكان واللين�
     const answer = api.answerAssistantQuery('فين أقرب صيدلية؟', NOW);
     assert.equal(answer.id, 'places');
     assert.match(answer.html, /https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=/, 'رابط بحث خرائط جوجل المباشر');
-    assert.match(decodeURIComponent(answer.html), /صيدلية طنطا/, 'اللينك بيبني البحث من اسم المكان والمنطقة');
+    assert.match(decodeURIComponent(answer.html), /صيدلية القاهرة/, 'اللينك بيبني البحث من اسم المكان والمنطقة');
     assert.match(answer.html, /target="_blank"/);
     assert.match(answer.html, /rel="noopener"/);
     assert.match(answer.title, /صيدلية/, 'العنوان بيسمي المكان');
@@ -3919,6 +3919,20 @@ test('عم عبده: سؤال المكان بيرد بالمكان واللين�
     const owner = createHarness(true, { role: 'owner', ownerScoped: true, residentId: 'r1' });
     const ownerPlaces = owner.api.answerAssistantQuery('فين أقرب صيدلية؟', NOW);
     assert.equal(ownerPlaces.id, 'places', 'المالك كمان بياخد المكان واللينك');
+});
+
+test('عم عبده: منطقة رابط الأماكن بتتقري من إعدادات البرج وبترجع للقاهرة لو فاضية', () => {
+    const { context, api } = createHarness();
+    const fallback = api.answerAssistantQuery('فين أقرب صيدلية؟', NOW);
+    assert.match(decodeURIComponent(fallback.html), /صيدلية القاهرة/, 'من غير إعداد بيستخدم القاهرة');
+    vm.runInContext("state.buildingCity = 'المحلة الكبرى'", context);
+    const configured = api.answerAssistantQuery('فين أقرب صيدلية؟', NOW);
+    assert.match(decodeURIComponent(configured.html), /صيدلية المحلة الكبرى/, 'اللينك بيتبني من إعداد البرج');
+    assert.match(configured.title, /المحلة الكبرى/);
+    assert.doesNotMatch(decodeURIComponent(configured.html), /صيدلية القاهرة/);
+    vm.runInContext("state.buildingCity = '   '", context);
+    const blank = api.answerAssistantQuery('فين أقرب صيدلية؟', NOW);
+    assert.match(decodeURIComponent(blank.html), /صيدلية القاهرة/, 'خانة فاضية معناها الافتراضي');
 });
 
 test('عم عبده: سطر اقتراحات بعد كل رد، ٣ بالكتير، ومن غير تكرار', () => {
