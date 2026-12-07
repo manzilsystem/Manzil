@@ -564,12 +564,16 @@ async function weatherAnswer(body: JsonRecord): Promise<Response> {
 // من غير ما يقول للمستخدم إن فيه خطأ.
 const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search'
 const OVERPASS_MIRRORS = [
+  'https://overpass.osm.ch/api/interpreter',
+  'https://overpass.osm.jp/api/interpreter',
+  'https://overpass.openstreetmap.ru/api/interpreter',
   'https://overpass-api.de/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
 ]
 const OPENSTREETMAP_USER_AGENT = 'ManzilApp/1.0 (building assistant; +https://manzilsystem.github.io/Manzil/)'
-const PLACES_RADIUS_METERS = 5000
+const PLACES_RADIUS_STEPS = [5000, 10000, 20000]
 const PLACES_MAX_RESULTS = 3
 const PLACES_CACHE_TTL_MS = 60 * 60 * 1000
 const GEOCODE_CACHE_TTL_MS = 24 * 60 * 60 * 1000
@@ -612,12 +616,19 @@ function haversineKm(aLat: number, aLon: number, bLat: number, bLon: number): nu
   return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)))
 }
 
+// Nominatim بيرفض عناوين السيرفرات السحابية (403)، فبنبدأ بـOpen-Meteo geocoding
+// (نفس الخدمة اللي بنستخدمها في الطقس) وبنسيب Nominatim كخطة تانية.
 async function geocodeCity(city: string): Promise<WeatherPlace | null> {
   const query = city.replace(/\s+/g, ' ').trim().slice(0, 60)
   if (!query) return null
   const key = query.toLowerCase()
   const cached = geocodeCache.get(key)
   if (cached && cached.expiresAt > Date.now()) return cached.value
+  const openMeteo = await geocodePlace(query).catch(() => null)
+  if (openMeteo) {
+    geocodeCache.set(key, { value: openMeteo, expiresAt: Date.now() + GEOCODE_CACHE_TTL_MS })
+    return openMeteo
+  }
   try {
     const url = `${NOMINATIM_SEARCH_URL}?q=${encodeURIComponent(query)}&format=json&limit=1&accept-language=ar`
     const response = await fetch(url, {
@@ -639,50 +650,106 @@ async function geocodeCity(city: string): Promise<WeatherPlace | null> {
   }
 }
 
-function overpassQuery(filters: string[], latitude: number, longitude: number): string {
+// استعلامات متتالية بدل بلوك الاتحاد (قوسين): بعض مرايا Overpass بترفض شكل الاتحاد
+// وترجّع صفحة XML بخطأ، فالطريقة دي بتشتغل على كل المرايا.
+function overpassQuery(filters: string[], latitude: number, longitude: number, radiusMeters: number): string {
   const parts = filters.map(filter => {
     const [key, value] = filter.split('=')
-    return `  nwr["${key}"="${value}"](around:${PLACES_RADIUS_METERS},${latitude},${longitude});`
+    return `nwr["${key}"="${value}"](around:${radiusMeters},${latitude},${longitude});`
   })
-  return `[out:json][timeout:8];\n(\n${parts.join('\n')}\n);\nout center ${PLACES_MAX_RESULTS * 8};`
+  return `[out:json][timeout:8];\n${parts.join('\n')}\nout center ${PLACES_MAX_RESULTS * 8};`
 }
 
-async function queryOverpass(filters: string[], latitude: number, longitude: number): Promise<NearbyPlace[]> {
-  const query = overpassQuery(filters, latitude, longitude)
-  for (const mirror of OVERPASS_MIRRORS) {
+async function queryOverpassOnce(mirror: string, query: string, latitude: number, longitude: number, radiusMeters: number): Promise<NearbyPlace[]> {
+  const response = await fetch(mirror, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain', 'User-Agent': OPENSTREETMAP_USER_AGENT, Accept: 'application/json' },
+    body: query,
+    signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
+  })
+  if (!response.ok) throw new Error(`status ${response.status}`)
+  const text = await response.text()
+  if (!text.trim().startsWith('{')) throw new Error('not json')
+  const data = JSON.parse(text) as JsonRecord
+  const elements = Array.isArray(data.elements) ? data.elements as JsonRecord[] : []
+  const places: NearbyPlace[] = []
+  for (const element of elements) {
+    const tags = element.tags && typeof element.tags === 'object' ? element.tags as JsonRecord : null
+    const name = typeof tags?.name === 'string' ? tags.name.trim() : ''
+    const center = element.center && typeof element.center === 'object' ? element.center as JsonRecord : null
+    const lat = Number(element.lat ?? center?.lat)
+    const lon = Number(element.lon ?? center?.lon)
+    if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) continue
+    places.push({
+      name,
+      latitude: lat,
+      longitude: lon,
+      distanceKm: Math.round(haversineKm(latitude, longitude, lat, lon) * 10) / 10,
+    })
+  }
+  const within = places.filter(place => place.distanceKm <= radiusMeters / 1000 + 0.5)
+  if (!within.length) throw new Error('empty')
+  return within
+}
+
+// بنسأل كل المرايا في نفس الوقت وأول رد سليم بيكسب: المرايا المجانية بتبطأ أو تفشل
+// بشكل متقطع، والانتظار ورا واحدة ورا التانية كان بيخلي الرد يعدّي وقته.
+// خطة تانية لما Overpass يرفض: OSM API العادي بيرجّع بيانات الخريطة في مربع إحداثيات
+// (حد أقصى ٠٫٢٥ درجة مربعة)، وبنفلتر منها العقد اللي عليها الوسم المطلوب واسم.
+async function queryOsmApi(filters: string[], latitude: number, longitude: number, radiusMeters: number): Promise<NearbyPlace[]> {
+  const dLat = radiusMeters / 111320
+  const dLon = radiusMeters / (111320 * Math.max(0.2, Math.cos((latitude * Math.PI) / 180)))
+  const bbox = [longitude - dLon, latitude - dLat, longitude + dLon, latitude + dLat].map(value => value.toFixed(5)).join(',')
+  const response = await fetch(`https://api.openstreetmap.org/api/0.6/map?bbox=${bbox}`, {
+    headers: { 'User-Agent': OPENSTREETMAP_USER_AGENT, Accept: 'application/xml' },
+    signal: AbortSignal.timeout(PLACES_TIMEOUT_MS + 4000),
+  })
+  if (!response.ok) throw new Error(`status ${response.status}`)
+  const xml = await response.text()
+  const wanted = filters.map(filter => filter.split('='))
+  const places: NearbyPlace[] = []
+  const nodeRe = /<node[^>]*lat="(-?[\d.]+)"[^>]*lon="(-?[\d.]+)"[^>]*>([\s\S]*?)<\/node>/g
+  let match: RegExpExecArray | null
+  while ((match = nodeRe.exec(xml)) !== null) {
+    const lat = Number(match[1])
+    const lon = Number(match[2])
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue
+    const body = match[3]
+    const nameMatch = /k="name"[^>]*v="([^"]+)"/.exec(body)
+    if (!nameMatch) continue
+    const hit = wanted.some(([key, value]) => body.includes(`k="${key}" v="${value}"`))
+    if (!hit) continue
+    places.push({
+      name: nameMatch[1].trim(),
+      latitude: lat,
+      longitude: lon,
+      distanceKm: Math.round(haversineKm(latitude, longitude, lat, lon) * 10) / 10,
+    })
+  }
+  const within = places.filter(place => place.distanceKm <= radiusMeters / 1000 + 0.5)
+  if (!within.length) throw new Error('empty')
+  return within
+}
+
+async function queryOverpass(filters: string[], latitude: number, longitude: number, radiusMeters: number): Promise<NearbyPlace[]> {
+  const query = overpassQuery(filters, latitude, longitude, radiusMeters)
+  const attempts: Promise<NearbyPlace[]>[] = OVERPASS_MIRRORS.map(mirror => queryOverpassOnce(mirror, query, latitude, longitude, radiusMeters))
+  // OSM API بيشارك في نفس السباق: لو المرايا بطيئة أو رافضة بيرد هو الأول.
+  attempts.push(queryOsmApi(filters, latitude, longitude, radiusMeters))
+  try {
+    const places = await Promise.any(attempts)
+    return places.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, PLACES_MAX_RESULTS)
+  } catch {
+    // محاولة تانية بعد وقفة قصيرة: المرايا المجانية بترفض الطلبات المتلاحقة أحيانًا
+    await new Promise(resolve => setTimeout(resolve, 600))
     try {
-      const response = await fetch(mirror, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain', 'User-Agent': OPENSTREETMAP_USER_AGENT, Accept: 'application/json' },
-        body: query,
-        signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
-      })
-      if (!response.ok) continue
-      const text = await response.text()
-      if (!text.trim().startsWith('{')) continue
-      const data = JSON.parse(text) as JsonRecord
-      const elements = Array.isArray(data.elements) ? data.elements as JsonRecord[] : []
-      const places: NearbyPlace[] = []
-      for (const element of elements) {
-        const tags = element.tags && typeof element.tags === 'object' ? element.tags as JsonRecord : null
-        const name = typeof tags?.name === 'string' ? tags.name.trim() : ''
-        const center = element.center && typeof element.center === 'object' ? element.center as JsonRecord : null
-        const lat = Number(element.lat ?? center?.lat)
-        const lon = Number(element.lon ?? center?.lon)
-        if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) continue
-        places.push({
-          name,
-          latitude: lat,
-          longitude: lon,
-          distanceKm: Math.round(haversineKm(latitude, longitude, lat, lon) * 10) / 10,
-        })
-      }
-      if (places.length) return places.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, PLACES_MAX_RESULTS)
+      const retry = OVERPASS_MIRRORS.slice(0, 2).map(mirror => queryOverpassOnce(mirror, query, latitude, longitude, radiusMeters))
+      const places = await Promise.any(retry)
+      return places.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, PLACES_MAX_RESULTS)
     } catch {
-      // المرآة دي ما ردّتش؛ بنجرّب اللي بعدها
+      return []
     }
   }
-  return []
 }
 
 async function nearbyAnswer(body: JsonRecord): Promise<Response> {
@@ -699,15 +766,22 @@ async function nearbyAnswer(body: JsonRecord): Promise<Response> {
     longitude = place.longitude
     cityName = cityName || place.name
   }
-  const cacheKey = `${filters.join('|')}@${latitude.toFixed(3)},${longitude.toFixed(3)}`
-  const cached = nearbyCache.get(cacheKey)
-  if (cached && cached.expiresAt > Date.now()) {
-    return json(200, { places: cached.value, latitude, longitude, city: cityName })
+  // بنوسّع النطاق بالتدريج: ٥ كم، وبعدها ١٠، وبعدها ٢٠. أول نطاق بيرجّع نتيجة هو اللي بيتقال،
+  // والعميل بيقول للمستخدم إن النتيجة على بُعد كام. لو مفيش حاجة خالص بيرجع no_places مع النطاق
+  // الأكبر عشان الرد يقول للمستخدم بصراحة إن مفيش مكان مسجّل على الخريطة قريب.
+  for (const radiusMeters of PLACES_RADIUS_STEPS) {
+    const cacheKey = `${filters.join('|')}@${latitude.toFixed(3)},${longitude.toFixed(3)},${radiusMeters}`
+    const cached = nearbyCache.get(cacheKey)
+    if (cached && cached.expiresAt > Date.now()) {
+      return json(200, { places: cached.value, latitude, longitude, city: cityName, radiusMeters })
+    }
+    const places = await queryOverpass(filters, latitude, longitude, radiusMeters)
+    if (places.length) {
+      nearbyCache.set(cacheKey, { value: places, expiresAt: Date.now() + PLACES_CACHE_TTL_MS })
+      return json(200, { places, latitude, longitude, city: cityName, radiusMeters })
+    }
   }
-  const places = await queryOverpass(filters, latitude, longitude)
-  if (!places.length) return json(200, { error: 'no_places' })
-  nearbyCache.set(cacheKey, { value: places, expiresAt: Date.now() + PLACES_CACHE_TTL_MS })
-  return json(200, { places, latitude, longitude, city: cityName })
+  return json(200, { error: 'no_places', radiusMeters: PLACES_RADIUS_STEPS[PLACES_RADIUS_STEPS.length - 1] })
 }
 
 async function geocodeAnswer(body: JsonRecord): Promise<Response> {

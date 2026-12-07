@@ -248,7 +248,19 @@ if (assistantGroqConfiguredEndpoint) {
             const longitude = hasState ? Number(state.buildingLongitude) : NaN;
             const data = await assistantGroqPost(endpoint, { action: 'nearby', term, city, latitude, longitude }, '/api/groq/nearby').catch(() => null);
             const places = data && Array.isArray(data.places) ? data.places.filter(place => place && typeof place.name === 'string' && place.name.trim()) : [];
-            if (!places.length) return null;
+            if (!places.length) {
+                // مفيش مكان مسجّل على الخريطة في النطاق الأوسع (٢٠ كم): بنقولها للمستخدم صريحة
+                // مع لينك البحث، بدل ما الكارت القديم يرجع من غير تفسير. أي فشل تاني في الخدمة
+                // (شبكة/سيرفر) بيرجع null والكارت المحلي بيفضل زي ما هو.
+                if (!data || data.error !== 'no_places') return null;
+                const radiusKm = Math.round(Number(data.radiusMeters) / 1000) || 20;
+                const where = String(city || '').trim() || 'منطقتك';
+                return {
+                    id: 'places',
+                    title: localAnswer.title,
+                    html: `<p class="assistant-note">مفيش ${assistantGroqEscape(term || 'مكان')} مسجّل على خريطة OpenStreetMap في نطاق ${assistantGroqEscape(String(radiusKm))} كم حوالين ${assistantGroqEscape(where)}.</p>${String(localAnswer.html || '')}`
+                };
+            }
             const distanceLabel = place => {
                 const km = Number(place.distanceKm);
                 if (!Number.isFinite(km)) return '';
@@ -261,7 +273,11 @@ if (assistantGroqConfiguredEndpoint) {
                 return `<p class="assistant-note"><a class="assistant-link" href="${assistantGroqEscape(href)}" target="_blank" rel="noopener">${assistantGroqEscape(label)}</a></p>`;
             });
             const areaName = String(data && data.city || city || '').trim();
-            const lead = `أقرب ${assistantGroqEscape(term || 'مكان')} حوالين ${assistantGroqEscape(areaName)} من خرائط OpenStreetMap:`;
+            const radiusKm = Math.round(Number(data && data.radiusMeters) / 1000);
+            const widened = Number.isFinite(radiusKm) && radiusKm > 5
+                ? ` (وسّعنا البحث لحد ${assistantGroqEscape(String(radiusKm))} كم عشان نلاقي حاجة)`
+                : '';
+            const lead = `أقرب ${assistantGroqEscape(term || 'مكان')} حوالين ${assistantGroqEscape(areaName)} من خرائط OpenStreetMap${widened}:`;
             return {
                 id: 'places',
                 title: localAnswer.title,
