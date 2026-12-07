@@ -494,7 +494,7 @@ async function loadReceiptNumbers() {
 
 /* F14: بلاغ الدفعة لازم يتسجل في القاعدة قبل أي حاجة، مش رسالة واتساب وخلاص.
    السيرفر بيمنع التكرار (نفس الشقة/الشهر/المبلغ/اليوم) وبيبعت إشعار لكل مديري العمارة. */
-async function recordOwnerPaymentReport({ buildingId, residentId, amount, monthKey, method, note }) {
+async function recordOwnerPaymentReport({ buildingId, residentId, amount, monthKey, method, note, photoPath = null }) {
     if (!buildingId || !residentId) return { ok: false, reason: 'missing' };
     const value = Number(amount);
     if (!Number.isFinite(value) || value <= 0) return { ok: false, reason: 'invalid_amount' };
@@ -505,12 +505,84 @@ async function recordOwnerPaymentReport({ buildingId, residentId, amount, monthK
             p_amount: Math.round(value * 100) / 100,
             p_month: monthKey || null,
             p_method: method || null,
-            p_note: note || null
+            p_note: note || null,
+            p_photo_path: photoPath || null
         });
         if (error) return { ok: false, reason: String(error.message || error.code || 'rpc_failed') };
         return { ok: true, id: data };
     } catch (error) {
         return { ok: false, reason: String(error?.message || 'rpc_failed') };
+    }
+}
+
+/* صورة إثبات الدفع: بتترفع على Supabase Storage بتاعنا (باكيت خاص)، مش على واتساب.
+   المسار <building_id>/<resident_id>/<file> هو نفس الشكل اللي سياسات التخزين و
+   شرط الدالة على السيرفر بيتوقعوه. */
+const OWNER_PAYMENT_PROOF_BUCKET = 'owner-payment-proofs';
+const OWNER_PAYMENT_PROOF_MAX_BYTES = 5 * 1024 * 1024;
+const OWNER_PAYMENT_PROOF_MIME = Object.freeze(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']);
+
+function ownerPaymentProofExtension(file) {
+    const fromName = String(file?.name || '').split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5);
+    if (fromName === 'jpg' || fromName === 'jpeg' || fromName === 'png' || fromName === 'webp' || fromName === 'heic' || fromName === 'heif') return fromName;
+    const fromType = String(file?.type || '').toLowerCase();
+    if (fromType === 'image/png') return 'png';
+    if (fromType === 'image/webp') return 'webp';
+    if (fromType === 'image/heic') return 'heic';
+    if (fromType === 'image/heif') return 'heif';
+    return 'jpg';
+}
+
+/**
+ * رفع صورة الإثبات. بترجع مسار الملف (اللي بيتخزن في photo_path) أو سبب فشل.
+ * الفحص هنا قبل الرفع عشان المالك يشوف سبب واضح بدل خطأ من الخادم.
+ */
+async function uploadOwnerPaymentProof({ buildingId, residentId, file }) {
+    if (!buildingId || !residentId || !file) return { ok: false, reason: 'missing' };
+    const type = String(file.type || '').toLowerCase();
+    if (type && !OWNER_PAYMENT_PROOF_MIME.includes(type)) return { ok: false, reason: 'unsupported_type' };
+    if (Number(file.size) > OWNER_PAYMENT_PROOF_MAX_BYTES) return { ok: false, reason: 'too_large' };
+    if (!Number(file.size)) return { ok: false, reason: 'empty_file' };
+    const path = buildingId + '/' + residentId + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ownerPaymentProofExtension(file);
+    try {
+        const { error } = await supabaseClient.storage
+            .from(OWNER_PAYMENT_PROOF_BUCKET)
+            .upload(path, file, { contentType: type || 'image/jpeg', upsert: false, cacheControl: '3600' });
+        if (error) return { ok: false, reason: String(error.message || 'upload_failed') };
+        return { ok: true, path };
+    } catch (error) {
+        return { ok: false, reason: String(error?.message || 'upload_failed') };
+    }
+}
+
+/* بلاغات المالك لشقة واحدة، الأحدث الأول. RLS بتسمح للمالك بشقته وللمدير بعمارته. */
+async function loadOwnerPaymentReportsForResident(buildingId, residentId, limit = 20) {
+    if (!buildingId || !residentId) return null;
+    try {
+        const { data, error } = await supabaseClient
+            .from('owner_payment_reports')
+            .select('id,month,amount,note,photo_path,status,decided_at,decision_reason,created_at')
+            .eq('building_id', buildingId)
+            .eq('resident_id', residentId)
+            .order('created_at', { ascending: false })
+            .limit(limit);
+        if (error) return null;
+        return Array.isArray(data) ? data : [];
+    } catch (error) {
+        return null;
+    }
+}
+
+/* بلوب صورة الإثبات: القراءة من التخزين بتمر بالتوكن بتاع الجلسة، والصورة بتتعرض
+   من blob: (مسموح في CSP) بدل رابط عام — الباكيت خاص. */
+async function downloadOwnerPaymentProof(path) {
+    if (!path) return null;
+    try {
+        const { data, error } = await supabaseClient.storage.from(OWNER_PAYMENT_PROOF_BUCKET).download(String(path));
+        if (error || !data) return null;
+        return data;
+    } catch (error) {
+        return null;
     }
 }
 
@@ -1172,6 +1244,10 @@ async function loadState() {
     subscribeManagerNotificationsRealtime();
     if (currentUserRole === 'manager') checkBackupStaleNotification();
     if (typeof syncPushSubscription === 'function') syncPushSubscription();
+    // بلاغات دفعات المالك: بتتحمّل مع حالة المالك عشان تظهر في بوابة المالك من أول رسم.
+    if (currentUserRole === 'owner' && typeof loadOwnerPaymentReportsForOwner === 'function') {
+        await loadOwnerPaymentReportsForOwner();
+    }
     return true;
 }
 

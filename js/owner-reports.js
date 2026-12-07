@@ -163,6 +163,12 @@ function ownerReportCardHtml(report) {
         'بلّغ ' + formatDate(report.created_at)
     ].filter(Boolean).join(' · ');
     const note = String(report?.note || '').trim();
+    // صورة إثبات الدفع اللي رفعها المالك: مصغّرة في الكارت وضغطة واحدة تفتحها بالحجم الكامل.
+    const photoPath = String(report?.photo_path || '').trim();
+    const photoArgs = photoPath ? esc(JSON.stringify([photoPath])) : '';
+    const photo = photoPath
+        ? `<button type="button" class="owner-report-proof" data-on="click" data-action="openOwnerReportPhoto" data-args='${photoArgs}' aria-label="فتح صورة إثبات الدفع"><img data-owner-proof="${esc(photoPath)}" alt="إثبات الدفع" loading="lazy"><span>صورة الإثبات</span></button>`
+        : '';
     const decided = String(report?.decided_at || '')
         ? 'حُسم ' + formatDate(report.decided_at) + (String(report?.decision_reason || '').trim() ? ' · ' + String(report.decision_reason).trim() : '')
         : '';
@@ -194,6 +200,7 @@ function ownerReportCardHtml(report) {
                 </div>
                 <p class="owner-report-meta">${esc(meta)}</p>
                 ${note ? `<p class="owner-report-note">${esc(note)}</p>` : ''}
+                ${photo}
                 <p class="owner-report-status-line">
                     <span class="owner-report-badge owner-report-badge-${tone}">${esc(ownerReportStatusLabel(status))}</span>
                     ${decided ? `<span>${esc(decided)}</span>` : ''}
@@ -234,6 +241,45 @@ function renderOwnerReportsQueue() {
         return;
     }
     list.innerHTML = ownerReportsCache.map(ownerReportCardHtml).join('');
+    if (typeof hydrateOwnerProofImages === 'function') hydrateOwnerProofImages(list);
+}
+
+/** عرض صورة إثبات الدفع بالحجم الكامل — المدير والمالك بيستخدموا نفس النافذة. */
+function openOwnerReportPhoto(path) {
+    const modal = document.getElementById('ownerReportPhotoModal');
+    const body = document.getElementById('ownerReportPhotoBody');
+    if (!modal || !body) return;
+    const target = String(path || '').trim();
+    if (!target) return;
+    body.innerHTML = '<p class="ow-muted">جارٍ تحميل الصورة…</p>';
+    if (typeof setModalVisibility === 'function') setModalVisibility(modal, true);
+    const cached = typeof ownerProofThumbUrls !== 'undefined' ? ownerProofThumbUrls.get(target) : '';
+    if (cached) {
+        body.innerHTML = `<img class="ow-report-photo-full" src="${cached}" alt="إثبات الدفع">`;
+        return;
+    }
+    if (typeof downloadOwnerPaymentProof !== 'function') {
+        body.innerHTML = '<p class="ow-muted">تعذر تحميل الصورة.</p>';
+        return;
+    }
+    downloadOwnerPaymentProof(target).then(blob => {
+        if (!blob) {
+            body.innerHTML = '<p class="ow-muted">تعذر تحميل الصورة. جرّب تحديث الصفحة.</p>';
+            return;
+        }
+        const url = URL.createObjectURL(blob);
+        if (typeof ownerProofThumbUrls !== 'undefined') ownerProofThumbUrls.set(target, url);
+        body.innerHTML = `<img class="ow-report-photo-full" src="${url}" alt="إثبات الدفع">`;
+    }).catch(() => {
+        body.innerHTML = '<p class="ow-muted">تعذر تحميل الصورة.</p>';
+    });
+}
+
+function closeOwnerReportPhoto() {
+    const modal = document.getElementById('ownerReportPhotoModal');
+    const body = document.getElementById('ownerReportPhotoBody');
+    if (body) body.innerHTML = '<p class="ow-muted">جارٍ تحميل الصورة…</p>';
+    if (modal && typeof setModalVisibility === 'function') setModalVisibility(modal, false);
 }
 
 function ownerReportSetBusy(reportId, busy) {

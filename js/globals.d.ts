@@ -104,3 +104,18 @@ declare function invalidateApartmentsPreview(): void;
 declare function isPendingActivationMessage(message: string): boolean;
 declare function resolveMemberlessSignupMessage(session: any): Promise<string>;
 declare function refreshSignupAdminEntry(): Promise<void>;
+
+// js/owner-payment-report.js — بلاغ دفعة المالك من جوه التطبيق (صورة الإثبات + الحالة)
+declare function loadOwnerPaymentReportsForOwner(): Promise<void>;
+declare function refreshOwnerPaymentReportsForOwner(): Promise<void>;
+declare function hydrateOwnerProofImages(root: Element | null): void;
+declare function uploadOwnerPaymentProof(input: { buildingId: string; residentId: string; file: File }): Promise<{ ok: boolean; path?: string; reason?: string }>;
+declare function downloadOwnerPaymentProof(path: string): Promise<Blob | null>;
+declare function ownerPaymentReportsSectionHtml(helpers: { sectionHead?: Function; panelAttrs?: Function; sectionOpen?: Function }): string;
+declare function openOwnerPaymentReport(payload?: unknown): void;
+declare function closeOwnerPaymentReport(): void;
+declare function submitOwnerPaymentReport(event?: Event): Promise<void>;
+declare function ownerReportPhotoPicked(input?: HTMLInputElement | null): void;
+declare function openOwnerReportPhoto(path: string): void;
+declare function closeOwnerReportPhoto(): void;
+declare var ownerProofThumbUrls: Map<string, string>;

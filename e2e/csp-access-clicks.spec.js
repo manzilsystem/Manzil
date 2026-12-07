@@ -34,7 +34,7 @@ test('owner portal controls dispatch the right action with the right arguments',
     await seedOwner(page);
     const result = await page.evaluate(() => {
         const calls = [];
-        const names = ['openAssistantModal', 'contactOwnerManager', 'markOwnerNotificationRead', 'markAllOwnerNotificationsRead', 'openOwnerNotificationsFromBell', 'printOwnerReceipt', 'reportOwnerPayment', 'toggleOwnerSection', 'openOwnerPinChange'];
+        const names = ['openAssistantModal', 'contactOwnerManager', 'markOwnerNotificationRead', 'markAllOwnerNotificationsRead', 'openOwnerNotificationsFromBell', 'printOwnerReceipt', 'reportOwnerPayment', 'openOwnerPaymentReport', 'toggleOwnerSection', 'openOwnerPinChange'];
         for (const name of names) window[name] = (...args) => { calls.push({ name, args }); };
         const out = { mismatches: [], seen: {}, report: null };
         for (const el of document.querySelectorAll('#ownerPortal [data-action], #ownerNotificationsMenu [data-action]')) {

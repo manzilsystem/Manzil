@@ -1302,6 +1302,22 @@ function renderOwnerPortal() {
         ? `منه ${fmtNum(remainingThisMonth)} اشتراك ${esc(monthName)} + ${fmtNum(previousArrears)} متأخرات`
         : '';
     const reportArrearsMonths = previousArrearsMonths.map(item => item.month).join('|');
+    // بلاغ الدفع بقى من جوه التطبيق: النافذة بتاخد المبلغ والشهور اللي عليها مستحق.
+    const reportMonthChoices = [];
+    const currentMonthKeyForReport = typeof monthLabelToKey === 'function' ? String(monthLabelToKey(month) || '').slice(0, 7) : '';
+    if (remainingThisMonth > 0 && /^\d{4}-\d{2}$/.test(currentMonthKeyForReport)) {
+        reportMonthChoices.push({ key: currentMonthKeyForReport, label: month, amount: remainingThisMonth });
+    }
+    previousArrearsMonths.forEach(item => {
+        const key = typeof monthLabelToKey === 'function' ? String(monthLabelToKey(item.month) || '').slice(0, 7) : '';
+        if (!/^\d{4}-\d{2}$/.test(key) || reportMonthChoices.some(choice => choice.key === key)) return;
+        reportMonthChoices.push({ key, label: item.month, amount: Number(item.amount) || 0 });
+    });
+    const ownerReportPayload = JSON.stringify([{
+        amount: reportAmount,
+        monthKey: reportMonthChoices.length ? reportMonthChoices[0].key : '',
+        months: reportMonthChoices
+    }]);
     // «لا مستحق هذا الشهر» بتتقال مرة واحدة في شارة الحالة فوق؛ الكابشن تحت الحلقة
     // مكانه يشرح الرقم، فلو مفيش مستحق أصلًا ما بيتكتبش ومابنكررش نفس الجملة تحته.
     const ringCaption = noDueThisMonth
@@ -1420,16 +1436,18 @@ function renderOwnerPortal() {
                         <div class="ow-pm-grid">${paymentInstructionsHtml}</div>
                     </div>
                 </details>
-                ${managerPhoneTel ? `<div class="ow-cta">
-                    <button type="button" data-on="click" data-action="reportOwnerPaymentFromButton" data-pass="element" data-amount="${esc(String(reportAmount))}" data-month="${esc(remainingThisMonth > 0 ? month : (previousArrears > 0 ? '' : month))}" data-arrears="${esc(previousArrears > 0 ? reportArrearsMonths : '')}" class="ow-btn ${remainingThisMonth > 0 || previousArrears > 0 ? 'ow-btn-main' : 'ow-btn-quiet'}"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> بلّغ المدير بدفعة دفعتها</button>
-                    <p class="ow-muted">هيفتح واتساب برسالة جاهزة ترسلها للمدير بعد الدفع · المدير هيأكد ويسجّلها</p>
-                </div>` : ''}
+                <div class="ow-cta">
+                    <button type="button" data-on="click" data-action="openOwnerPaymentReport" data-args='${esc(ownerReportPayload)}' class="ow-btn ${remainingThisMonth > 0 || previousArrears > 0 ? 'ow-btn-main' : 'ow-btn-quiet'}"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> بلّغ المدير بدفعة دفعتها</button>
+                    <p class="ow-muted">اكتب المبلغ والشهر وارفع صورة إثبات الدفع لو معاك · المدير هيراجع البلاغ ويأكده قبل ما تتسجل دفعة</p>
+                    ${managerPhoneTel ? `<button type="button" data-on="click" data-action="reportOwnerPaymentFromButton" data-pass="element" data-amount="${esc(String(reportAmount))}" data-month="${esc(remainingThisMonth > 0 ? month : (previousArrears > 0 ? '' : month))}" data-arrears="${esc(previousArrears > 0 ? reportArrearsMonths : '')}" class="ow-btn ow-btn-quiet ow-btn-wa"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> أو ابعت رسالة واتساب للمدير</button>` : ''}
+                </div>
                 ${ownerArrearsHtml}
             </section>
             <section class="ow-sec ow-sec-receipts${sectionOpen('rcpt') ? ' is-open' : ''}" aria-labelledby="ownerReceiptsTitle">
                 ${sectionHead('rcpt', 'ownerReceiptsTitle', 'إيصالات دفعاتك', ownerReceipts.length ? `<bdi>${ownerCountLabel(ownerReceipts.length, { one: 'إيصال واحد', two: 'إيصالان', few: 'إيصالات', many: 'إيصالًا' })}</bdi><bdi class="ow-sum-sep">إجمالي كل إيصالاتك ${fmtNum(ownerReceiptsTotal)} ج.م</bdi>` : 'لا توجد إيصالات بعد', 'fa-receipt')}
                 <div ${panelAttrs('rcpt')}>${ownerReceiptRows}</div>
             </section>
+            ${typeof ownerPaymentReportsSectionHtml === 'function' ? ownerPaymentReportsSectionHtml({ sectionHead, panelAttrs, sectionOpen }) : ''}
             <section class="ow-sec ow-sec-notices${sectionOpen('notes') ? ' is-open' : ''}" aria-labelledby="ownerNoticesTitle">
                 ${sectionHead('notes', 'ownerNoticesTitle', 'إعلانات العمارة', noticeList.length ? esc(ownerCountLabel(noticeList.length, { one: 'إعلان واحد', two: 'إعلانان', few: 'إعلانات', many: 'إعلانًا' })) : 'لا إعلانات', 'fa-bullhorn')}
                 <div ${panelAttrs('notes')}>${notices}</div>
@@ -1440,6 +1458,7 @@ function renderOwnerPortal() {
             </section>
         </div>
         <p class="ow-foot">هنا بيانات شقتك فقط. لو لاحظت خطأ أو عندك استفسار، كلّم المدير.</p>`;
+    if (typeof hydrateOwnerProofImages === 'function') hydrateOwnerProofImages(portal);
     portal.classList.remove('hidden');
     portal.setAttribute('aria-hidden', 'false');
     // مدخل إعدادات الحساب ترس في هيدر التطبيق نفسه، وبيبان في وضع المالك بس.

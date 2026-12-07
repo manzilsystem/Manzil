@@ -1522,3 +1522,51 @@
             </div>
         </div>
     </div>
+
+    <!-- بلاغ دفعة من المالك: المبلغ والشهر والصورة، كله جوه التطبيق. -->
+    <div id="ownerPaymentReportModal" role="dialog" aria-modal="true" aria-labelledby="ownerPaymentReportTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[70] hidden items-center justify-center p-3" inert>
+        <form data-on="submit" data-action="submitOwnerPaymentReport" data-pass="event" class="app-card border w-full max-w-md rounded-3xl shadow-2xl p-5 space-y-3 max-h-[94vh] overflow-y-auto" novalidate>
+            <div class="text-center space-y-1">
+                <h2 id="ownerPaymentReportTitle" class="text-lg font-black">بلّغ المدير بدفعة دفعتها</h2>
+                <p class="text-xs text-slate-400 leading-6">المدير هيراجع البلاغ ويأكده. مش بيتسجل في حسابك غير لما يوافق.</p>
+            </div>
+            <div>
+                <label for="ownerReportAmount" class="block text-xs font-bold mb-1">المبلغ (ج.م)</label>
+                <input id="ownerReportAmount" type="text" inputmode="decimal" autocomplete="off" required aria-label="المبلغ بالجنيه" placeholder="مثال: 200" class="w-full app-input border rounded-2xl px-3 py-3 text-lg font-black text-center" dir="ltr">
+            </div>
+            <div>
+                <label for="ownerReportMonth" class="block text-xs font-bold mb-1">الشهر</label>
+                <select id="ownerReportMonth" aria-label="الشهر" class="w-full app-input border rounded-2xl px-3 py-3 text-sm"></select>
+            </div>
+            <div>
+                <label for="ownerReportNote" class="block text-xs font-bold mb-1">ملاحظة للمدير (اختياري)</label>
+                <input id="ownerReportNote" type="text" maxlength="200" autocomplete="off" aria-label="ملاحظة للمدير" placeholder="مثال: تحويل إنستاباي الساعة ٢" class="w-full app-input border rounded-2xl px-3 py-3 text-sm">
+            </div>
+            <div>
+                <label for="ownerReportPhoto" class="block text-xs font-bold mb-1">صورة إثبات الدفع (اختياري)</label>
+                <input id="ownerReportPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" data-on="change" data-action="ownerReportPhotoPicked" data-pass="element" aria-label="صورة إثبات الدفع" class="sr-only">
+                <label for="ownerReportPhoto" class="w-full min-h-11 app-input border rounded-2xl px-3 py-3 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-image" aria-hidden="true"></i>
+                    <span>اختار صورة من جهازك</span>
+                </label>
+                <p id="ownerReportPhotoName" class="hidden text-xs text-slate-400 mt-1" dir="auto"></p>
+                <p class="text-xs text-slate-500 mt-1">صورة واحدة لحد ٥ ميجا · بتتخزن على سيرفر منزل مش على واتساب.</p>
+            </div>
+            <p id="ownerReportFormError" class="hidden text-xs text-rose-400 leading-6" role="alert"></p>
+            <button type="submit" id="ownerReportSubmit" class="w-full min-h-11 bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-2xl">إرسال البلاغ للمدير</button>
+            <button type="button" data-on="click" data-action="closeOwnerPaymentReport" class="w-full min-h-11 app-input border font-bold py-3 rounded-2xl text-slate-300">إلغاء</button>
+        </form>
+    </div>
+
+    <!-- عرض صورة إثبات الدفع بالحجم الكامل (المدير والمالك). -->
+    <div id="ownerReportPhotoModal" role="dialog" aria-modal="true" aria-labelledby="ownerReportPhotoTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[70] hidden items-center justify-center p-3" inert>
+        <div class="app-card border w-full max-w-2xl rounded-3xl shadow-2xl p-4 space-y-3 max-h-[94vh] overflow-y-auto">
+            <div class="flex items-center justify-between gap-2">
+                <h2 id="ownerReportPhotoTitle" class="text-sm font-black">صورة إثبات الدفع</h2>
+                <button type="button" data-on="click" data-action="closeOwnerReportPhoto" class="ow-photo-close min-h-11">إغلاق</button>
+            </div>
+            <div id="ownerReportPhotoBody" class="ow-report-photo-body">
+                <p class="ow-muted">جارٍ تحميل الصورة…</p>
+            </div>
+        </div>
+    </div>
