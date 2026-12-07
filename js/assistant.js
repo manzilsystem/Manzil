@@ -485,6 +485,9 @@ function assistantAllowedHtmlAttribute(name, value) {
     if (key === 'width' || key === 'height') return /^\d{1,4}$/.test(val);
     if (key === 'decoding' || key === 'loading') return /^[a-z]+$/.test(val);
     if (key === 'href') return /^(?:https?:\/\/|tel:|mailto:|#)/i.test(val);
+    // A maps link opens outside the app; the new tab must not get a handle on it.
+    if (key === 'target') return val === '_blank';
+    if (key === 'rel') return /^(?:noopener|noreferrer|noopener noreferrer)$/.test(val);
     if (key === 'src') return /^(?:\.\/)?icons\/[\w-]+\.(?:png|webp)(?:\?v=[0-9a-f]+)?$/i.test(val);
     if (key === 'style') return /^\s*height:\s*\d{1,3}px;?\s*$/.test(val);
     // Inline handlers are never allowed. The one control the assistant itself renders is reached through
@@ -614,6 +617,64 @@ function buildAssistantFollowUps(answerId, period, customQueries = null) {
         const scoped = query.replace(/(نفس الفترة|الشهر)/, label || 'الشهر');
         return { label: scoped, query: scoped };
     });
+}
+
+// سطر الاقتراحات اللي بيجي بعد كل رد: لحد ٣ اقتراحات، كلام عادي مش أزرار، ومن غير
+// تكرار للي اتعرض في آخر كام رد. لو الدورة خلصت كل حاجة بتبدأ من الأول تاني بدل ما
+// السطر يختفي، عشان كل رد يبقى معاه اقتراحات من غير ما نفس التلاتة تتكرر ورا بعضها.
+const ASSISTANT_SUGGESTION_LIMIT = 3;
+const ASSISTANT_SUGGESTION_MEMORY = 6;
+const ASSISTANT_SUGGESTION_SKIP_IDS = /^(?:greeting)$/;
+const ASSISTANT_SUGGESTION_SKIP_SUFFIX = /(?:request|preview)$/;
+const ASSISTANT_SUGGESTION_POOL = Object.freeze([
+    'ملخص الشهر', 'رصيد الخزنة كام؟', 'مين عليه متأخرات؟', 'مصروفات الشهر',
+    'آخر الحركات', 'تحصيل الشهر', 'أكبر المصروفات'
+]);
+const ASSISTANT_SUGGESTION_POOL_OWNER = Object.freeze([
+    'عليّا كام الشهر ده؟', 'إيصالاتي', 'آخر يوم للدفع كام؟', 'إعلانات المبنى', 'رقم المدير'
+]);
+let assistantSuggestedRecent = [];
+
+function assistantSuggestionKey(value) {
+    return normalizeAssistantArabic(value).replace(/[؟?،,.:؛;!]/g, '').trim();
+}
+
+function assistantSuggestionPool() {
+    return assistantIsOwner() ? ASSISTANT_SUGGESTION_POOL_OWNER : ASSISTANT_SUGGESTION_POOL;
+}
+
+function buildAssistantSuggestionsLine(answer) {
+    if (!answer || typeof answer !== 'object') return '';
+    const id = String(answer.id || '');
+    if (!id || ASSISTANT_SUGGESTION_SKIP_IDS.test(id) || ASSISTANT_SUGGESTION_SKIP_SUFFIX.test(id)) return '';
+    const own = (Array.isArray(answer.followUps) ? answer.followUps : [])
+        .map(item => (item && typeof item === 'object' ? item.label || item.query : item))
+        .map(value => String(value || '').trim())
+        .filter(Boolean);
+    // «ملخص نوفمبر» و«ملخص الشهر» نفس الاقتراح تقريبًا، فبنقارن أول كلمة كمان مش النص بس.
+    const head = value => assistantSuggestionKey(value).split(/\s+/)[0] || '';
+    const pick = (candidates, recent) => {
+        const picked = [];
+        for (const query of candidates) {
+            const key = assistantSuggestionKey(query);
+            const first = head(query);
+            if (!key || recent.has(key) || picked.some(item => item.key === key || (first && item.head === first))) continue;
+            picked.push({ key, head: first, query });
+            if (picked.length >= ASSISTANT_SUGGESTION_LIMIT) break;
+        }
+        return picked;
+    };
+    let picked = pick(own.concat(assistantSuggestionPool()), new Set(assistantSuggestedRecent));
+    if (!picked.length) {
+        assistantSuggestedRecent = [];
+        picked = pick(own.concat(assistantSuggestionPool()), new Set());
+    }
+    if (!picked.length) return '';
+    assistantSuggestedRecent = assistantSuggestedRecent.concat(picked.map(item => item.key)).slice(-ASSISTANT_SUGGESTION_MEMORY);
+    const items = picked
+        .map(item => `<span class="assistant-suggest-item">${assistantEscape(item.query)}</span>`)
+        .join('<span class="assistant-suggest-sep" aria-hidden="true">·</span>');
+    return `<p class="assistant-suggest"><span class="assistant-suggest-lead">تقدر تسألني كمان عن:</span> ${items}</p>`;
 }
 
 function getAssistantMonthNames() {
@@ -1392,17 +1453,34 @@ function assistantPlaceSearchTerm(normalized) {
     const m = normalized.match(/(صيدليه|مستشفي|مستشفى|مطعم|بنزينه|بنزينة|سوبر ?ماركت|ماركت|بنك|صراف|اتم|محطه|كافيه|مخبز|عياده|ورشه|سباك|كهربائي|نجار)/);
     return m ? m[1] : '';
 }
+// منطقة البحث في اللينك: مدينة البرج. مفيش عنوان مخزّن للبرج في البيانات، ودالة الطقس
+// بتستخدم «طنطا» كافتراضي لنفس السبب، فالمنطقة هنا هي نفسها. اللينك مجاني بالكامل:
+// رابط بحث خرائط جوجل مباشر، من غير مفتاح ولا حساب ولا أي خدمة مدفوعة.
+const ASSISTANT_PLACE_AREA = 'طنطا';
+const ASSISTANT_MAPS_SEARCH_URL = 'https://www.google.com/maps/search/?api=1&query=';
+
+function assistantMapsSearchUrl(term) {
+    const query = [String(term || '').trim(), ASSISTANT_PLACE_AREA].filter(Boolean).join(' ');
+    return ASSISTANT_MAPS_SEARCH_URL + encodeURIComponent(query || `أماكن قريبة ${ASSISTANT_PLACE_AREA}`);
+}
+
 function buildAssistantPlacesAnswer(rawText) {
     const normalizedTerm = assistantPlaceSearchTerm(normalizeAssistantArabic(rawText));
     const typedTerm = normalizedTerm && String(rawText).split(/\s+/).map(w => w.replace(/[؟?!،.]/g, '')).find(w => normalizeAssistantArabic(w).includes(normalizedTerm.replace(/ /g, '')));
     const term = typedTerm || normalizedTerm;
-    const what = term ? `«${assistantEscape(term)}»` : 'المكان اللي عايزه';
+    const what = assistantEscape(term || 'مكان');
+    const link = `<a class="assistant-link" href="${assistantEscape(assistantMapsSearchUrl(term))}" target="_blank" rel="noopener">افتح «${what}» على خرائط جوجل</a>`;
     const lines = [
-        `مفيش عندي خريطة ولا موقعك ${assistantAddress()}، فمش هقولك مكان وأطلع غلطان. افتح خرائط جوجل واكتب ${what} من موقعك الحالي، هتلاقي الأقرب مع المسافة وساعات الشغل.`,
-        `الأماكن مش من شغلي ${assistantAddress()}، أنا حافظ حسابات العمارة بس. أسرع حاجة تدوّر ${what} على الخرائط من تليفونك، وهيطلعلك الأقرب ليك دلوقتي.`,
-        `ده برّه بيانات برج العمارة ${assistantAddress()}. جرّب خرائط جوجل أو اسأل حد من الجيران عن ${what}، وأنا جاهز لو عايز حساب أو تحصيل.`
+        `أقرب ${what} حوالين ${ASSISTANT_PLACE_AREA} على الخريطة ${assistantAddress()}: اللينك بيفتح خرائط جوجل على البحث، وبيقيس المسافة من مكانك، وبيوريك اللي فاتح دلوقتي.`,
+        `أنا بوّاب العمارة مش دليل تجاري، بس اللينك ده يوصلك لأقرب ${what} حوالين ${ASSISTANT_PLACE_AREA}: خرائط جوجل بتطلع الأقرب والمسافة وساعات العمل.`,
+        `أسرع حاجة: افتح اللينك، وهتلاقي أقرب ${what} حوالين ${ASSISTANT_PLACE_AREA} على الخريطة بمسافته، ومنه تتصل أو تمشي.`
     ];
-    return { id: 'places', title: 'أماكن قريبة', html: `<p class="assistant-note">${assistantFallbackPick(lines, 'places')}</p>`, followUpQueries: ['ملخص الشهر', 'رصيد الخزنة كام؟'] };
+    return {
+        id: 'places',
+        title: `أقرب ${term || 'مكان'} · ${ASSISTANT_PLACE_AREA}`,
+        html: `<p class="assistant-note">${assistantFallbackPick(lines, 'places')}</p><p class="assistant-note">${link}</p>`,
+        followUpQueries: ['ملخص الشهر', 'رصيد الخزنة كام؟']
+    };
 }
 function buildAssistantOffTopicAnswer(kind) {
     const byKind = {
@@ -1419,12 +1497,18 @@ function detectAssistantOffTopicKind(normalized) {
     return '';
 }
 
+// المالك بيسأل عن الأماكن برضه، بس من غير «عنوان» لوحدها: عنده أسئلة حقيقية عن عنوان البرج
+// وإحنا مش عايزين نخطفها بلينك خرائط.
+const ASSISTANT_PLACES_OWNER_WORD = /(?:اقرب|قريب مني|قريبه مني|فين (?:اقدر|الاقي|فيه)|صيدليه|مستشفي|مستشفى|مطعم|بنزينه|بنزينة|سوبر ?ماركت|ماركت|بنك|صراف|اتم|محطه|كافيه|مخبز|عياده|دكتور|ورشه|سباك|كهربائي|نجار)/;
+
 function buildAssistantNotUnderstoodAnswer(rawText, role) {
+    const normalizedRaw = normalizeAssistantArabic(rawText);
     if (role === 'manager') {
-        const normalizedRaw = normalizeAssistantArabic(rawText);
         const offKind = detectAssistantOffTopicKind(normalizedRaw);
         if (offKind) return buildAssistantOffTopicAnswer(offKind);
         if (ASSISTANT_PLACES_WORD.test(normalizedRaw)) return buildAssistantPlacesAnswer(rawText);
+    } else if (ASSISTANT_PLACES_OWNER_WORD.test(normalizedRaw)) {
+        return buildAssistantPlacesAnswer(rawText);
     }
     const questions = assistantClosestQuestions(rawText, role);
     return {
@@ -5218,6 +5302,7 @@ function expandAssistantPeriodFollowUp(text) {
 function withAssistantAnswerMeta(answer, period, resident, text = '') {
     answer.followUps = buildAssistantFollowUps(answer.id, period, answer.followUpQueries);
     delete answer.followUpQueries;
+    answer.suggestionsLine = buildAssistantSuggestionsLine(answer);
     if (text) {
         rememberAssistantContext(text, period, resident);
         assistantContext.topic = ASSISTANT_TOPIC_PHRASES[answer.id] ? answer.id : null;
@@ -5433,7 +5518,8 @@ function assistantProseFromHtml(html) {
 
 function assistantAnswerHtml(answer) {
     const prose = ASSISTANT_PROSE_IDS.has(answer.id) ? assistantProseFromHtml(String(answer.html || '')) : '';
-    return `<p class="assistant-answer-title">${assistantEscape(displayMonth(answer.title))}</p>${prose}${answer.html}`;
+    const suggestions = typeof answer.suggestionsLine === 'string' ? answer.suggestionsLine : '';
+    return `<p class="assistant-answer-title">${assistantEscape(displayMonth(answer.title))}</p>${prose}${answer.html}${suggestions}`;
 }
 
 function showAssistantTyping() {
@@ -5592,7 +5678,7 @@ function sendAssistantMessage(event, options = {}) {
                 Array.from(bubble.children).forEach(child => {
                     if (!keep.some(name => child.classList.contains(name))) child.remove();
                 });
-                const html = assistantAnswerHtml(remote);
+                const html = assistantAnswerHtml({ ...remote, suggestionsLine: remote.suggestionsLine || localAnswer.suggestionsLine });
                 bubble.insertAdjacentHTML('afterbegin', html);
                 const stored = assistantChat[assistantChat.length - 1];
                 if (stored && stored.role === 'bot') {
@@ -5619,7 +5705,7 @@ function sendAssistantMessage(event, options = {}) {
                 Array.from(bubble.children).forEach(child => {
                     if (!keep.some(name => child.classList.contains(name))) child.remove();
                 });
-                const html = assistantAnswerHtml(remote);
+                const html = assistantAnswerHtml({ ...remote, suggestionsLine: remote.suggestionsLine || localAnswer.suggestionsLine });
                 bubble.insertAdjacentHTML('afterbegin', html);
                 const stored = assistantChat[assistantChat.length - 1];
                 if (stored && stored.role === 'bot') {

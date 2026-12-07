@@ -5559,6 +5559,28 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 }
 .assistant-list li { font-size: var(--font-72); line-height: var(--leading-170); }
 .assistant-note { margin-top: var(--space-45); color: var(--text-muted); font-size: var(--font-67); line-height: var(--leading-170); }
+.assistant-link {
+    color: var(--accent-color);
+    font-weight: var(--weight-800);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.assistant-link:hover { filter: brightness(1.1); }
+.assistant-suggest {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-20);
+    margin-top: var(--space-55);
+    padding-top: var(--space-45);
+    border-top: 1px dashed color-mix(in srgb, var(--border-color) 70%, transparent);
+    color: var(--text-muted);
+    font-size: var(--font-62);
+    line-height: var(--leading-160);
+}
+.assistant-suggest-lead { font-weight: var(--weight-800); color: var(--text-main); }
+.assistant-suggest-item { color: var(--text-muted); }
+.assistant-suggest-sep { color: var(--text-muted); opacity: var(--opacity-60); }
 .assistant-operation-success {
     display: grid;
     gap: var(--space-25);

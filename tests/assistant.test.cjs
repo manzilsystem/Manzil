@@ -482,7 +482,10 @@ test('avatar art is transparent WebP so it matches every theme and stays small',
 test('assistant is local-only and never touches the network', () => {
     assert.doesNotMatch(assistantSource, /\bfetch\s*\(/);
     assert.doesNotMatch(assistantSource, /XMLHttpRequest|WebSocket|EventSource/);
-    assert.doesNotMatch(assistantSource, /https?:\/\//);
+    // اللينكات اللي المستخدم بيدوس عليها مش اتصال من المساعد: مسموح رابط واحد بس،
+    // وهو بحث خرائط جوجل المبني من اسم المكان والمنطقة، من غير مفتاح ولا حساب.
+    const urls = Array.from(new Set(assistantSource.match(/https?:\/\/[^\s'"`)]+/g) || []));
+    assert.deepEqual(urls, ['https://www.google.com/maps/search/?api=1&query=']);
     assert.doesNotMatch(assistantSource, /supabase/i);
     assert.match(assistantSource, /ومساعدك المحلي/, 'the assistant introduces itself as a local helper');
     assert.match(html, /<p><span class="assistant-online-dot" aria-hidden="true"><\/span> متاح الآن<\/p>/, 'the head shows the WhatsApp-style status line');
@@ -3902,6 +3905,47 @@ test('عم عبده: أسئلة الأماكن وبره النطاق ليها ر
     assert.notEqual(again.html, places.html, 'نفس السؤال مرتين بصياغتين مختلفتين');
 });
 
+test('عم عبده: سؤال المكان بيرد بالمكان واللينك على الخرائط من غير أي مفتاح مدفوع', () => {
+    const { api } = createHarness();
+    const answer = api.answerAssistantQuery('فين أقرب صيدلية؟', NOW);
+    assert.equal(answer.id, 'places');
+    assert.match(answer.html, /https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=/, 'رابط بحث خرائط جوجل المباشر');
+    assert.match(decodeURIComponent(answer.html), /صيدلية طنطا/, 'اللينك بيبني البحث من اسم المكان والمنطقة');
+    assert.match(answer.html, /target="_blank"/);
+    assert.match(answer.html, /rel="noopener"/);
+    assert.match(answer.title, /صيدلية/, 'العنوان بيسمي المكان');
+    assert.doesNotMatch(answer.html, /مفيش عندي خريطة/, 'مش بيقول مفيش خريطة بعد النهارده');
+    assert.equal(api.isSafeAssistantHtml(answer.html), true, 'الرد بيتخزن ويتعرض زي ما هو');
+    const owner = createHarness(true, { role: 'owner', ownerScoped: true, residentId: 'r1' });
+    const ownerPlaces = owner.api.answerAssistantQuery('فين أقرب صيدلية؟', NOW);
+    assert.equal(ownerPlaces.id, 'places', 'المالك كمان بياخد المكان واللينك');
+});
+
+test('عم عبده: سطر اقتراحات بعد كل رد، ٣ بالكتير، ومن غير تكرار', () => {
+    const { context } = createHarness();
+    const ask = question => vm.runInContext(
+        `assistantAnswerHtml(answerAssistantQuery(${JSON.stringify(question)}, new Date(2026, 10, 15, 12, 0, 0)))`, context);
+    const suggestionsOf = html => {
+        const block = html.match(/class="assistant-suggest"[\s\S]*?<\/p>/);
+        if (!block) return [];
+        return Array.from(block[0].matchAll(/class="assistant-suggest-item">([^<]+)</g), match => match[1]);
+    };
+    const offered = [];
+    for (const question of ['ملخص الشهر', 'رصيد الخزنة كام؟', 'مين عليه متأخرات؟', 'مصروفات الشهر', 'تحصيل الشهر']) {
+        const html = ask(question);
+        assert.match(html, /تقدر تسألني كمان عن:/, `سطر الاقتراحات موجود بعد «${question}»`);
+        const items = suggestionsOf(html);
+        assert.ok(items.length >= 1 && items.length <= 3, 'من اقتراح واحد لتلاتة بالكتير');
+        assert.equal(new Set(items).size, items.length, 'مفيش تكرار جوه نفس السطر');
+        assert.deepEqual(items.filter(item => offered.slice(-6).includes(item)), [], 'مفيش اقتراح اتكرر في آخر كام رد');
+        offered.push(...items);
+    }
+    const greeting = vm.runInContext('assistantAnswerHtml({ id: \'greeting\', title: \'أهلاً\', html: \'<p class="assistant-note">أهلاً بيك</p>\' })', context);
+    assert.doesNotMatch(greeting, /تقدر تسألني كمان عن:/, 'الترحيب بيفضل محايد من غير اقتراحات');
+    const confirm = vm.runInContext('assistantAnswerHtml({ id: \'operation-confirm-request\', title: \'تأكيد\', html: \'<p class="assistant-note">أكد؟</p>\' })', context);
+    assert.doesNotMatch(confirm, /تقدر تسألني كمان عن:/, 'طلبات التأكيد من غير سطر اقتراحات');
+});
+
 test('عم عبده: «فين تقرير الخزنة؟» يفتح تقرير الخزنة مش يعرض الأرصدة', () => {
     const { api } = createHarness();
     const answer = api.answerAssistantQuery('فين تقرير الخزنة؟', NOW);
@@ -3979,3 +4023,4 @@ test('عم عبده: سؤال متابعة بعد سؤال المتأخرات ب
     const sameNumber = strip(first.html).match(/سارة حسن[^()]*?(1,920|١٬٩٢٠)/);
     assert.ok(sameNumber, 'نفس الرقم موجود في الكارت الأول');
 });
+
