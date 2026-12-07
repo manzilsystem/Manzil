@@ -6730,11 +6730,24 @@ html:has(> body[data-theme="light"]) { color-scheme: light; }
 .owner-notification-read > div:first-child > p, .owner-notification-read > p { opacity: var(--opacity-65); }
 
 /* حقول الشهر والتاريخ: عنصر عربي واحد من قوائم (يوم/شهر/سنة) بدون input تاريخ أصلي */
-.ar-date { display:flex; gap:var(--space-40); align-items:stretch; width:100%; }
+/* label.space-y-1 > span sets display:block and outranks .ar-date, so the day/month/year group
+   rendered as a block: the year list shrank to 66px and «٢٠٢٦» was cramped (review item ح). */
+.ar-date,
+label.space-y-1 > span.ar-date { display:flex; gap:var(--space-40); align-items:stretch; width:100%; }
 .ar-date > select { min-width:0; flex:1 1 0; }
 .ar-date > select[data-part="day"] { flex:0 0 4.25rem; }
 .ar-date > select[data-part="year"] { flex:0 0 6.6rem; }
-.ar-date > select[data-part="month"] { flex:1 1 6rem; }
+.ar-date > select[data-part="month"] { flex:0 1 9rem; }
+
+/* Review item ط: the disclosure line was a 16px text line with a tiny marker. These are the
+   copy styles; the 44px target and the turning chevron live with the summary rule further down. */
+.resident-access-title { display:block; font-size:var(--font-85); font-weight:var(--weight-800); color:var(--text-main); }
+.resident-access-hint { display:block; margin-top:var(--space-25); font-size:var(--font-70); color:var(--text-muted); }
+.resident-access-body { display:grid; gap:var(--space-60); padding:var(--space-none) var(--space-90) var(--space-90); }
+
+/* Review item ل: the brand lock chip needs one small line saying why it is locked. */
+.settings-brand-lock-note { display:flex; align-items:flex-start; gap:var(--space-40); margin-top:var(--space-40); font-size:var(--font-70); color:var(--text-muted); }
+.settings-brand-lock-note i { margin-top:var(--space-10); color:var(--text-muted); }
 
 /* Warning shown when the device clock is far from the server clock */
 #clockSkewWarning { position:sticky; top:0; z-index:var(--z-dropdown); display:flex; align-items:flex-start; gap:var(--space-75); justify-content:space-between; padding:var(--space-60) var(--space-90); font-size:var(--font-80); line-height:var(--leading-160); color:var(--text-main); background:var(--bg-card); border-bottom:2px solid var(--state-warning); box-shadow:0 .25rem 1rem var(--state-warning-soft); }
@@ -8093,9 +8106,10 @@ html.save-chip-arrow #expenseSubmitButton::before { content: "\2191"; font-famil
 #incomeWizardStepDots .income-step-dot.is-on { background: var(--c-primary); opacity: var(--opacity-100); }
 
 /* «دخول المالك بالجوال» سطر بيتفتح: سهم واضح بيلف لما يتفتح */
-#residentOwnerAccess > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-50); list-style: none; }
+#residentOwnerAccess > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-50); list-style: none; min-height: 44px; padding: var(--space-60) var(--space-90); border-radius: var(--radius-125); cursor: pointer; }
 #residentOwnerAccess > summary::-webkit-details-marker { display: none; }
-#residentOwnerAccess > summary::after { content: "\f078"; font-family: "Font Awesome 6 Free"; font-weight: var(--weight-900); font-size: var(--font-60); color: var(--c-primary-ink); transition: transform var(--motion-180) var(--ease-standard); }
+#residentOwnerAccess > summary:hover, #residentOwnerAccess > summary:focus-visible { background: var(--indigo-tint-22); outline: none; }
+#residentOwnerAccess > summary::after { content: "\f078"; font-family: "Font Awesome 6 Free"; font-weight: var(--weight-900); font-size: var(--font-60); color: var(--c-primary-ink); flex: none; transition: transform var(--motion-180) var(--ease-standard); }
 #residentOwnerAccess[open] > summary::after { transform: rotate(180deg); }
 
 /* ---------- (12) نافذة التأكيد الموحّدة ---------- */
