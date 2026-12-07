@@ -6681,6 +6681,11 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 }
 /* While a dialog is open, toasts sit in the free strip above it so they never cover its header or the focused field */
 body.modal-open #toastContainer { top: .5rem; }
+/* A dialog owns the screen, so the page behind it must not scroll. app.js derives body.modal-open
+   from the open dialogs; without this rule the class only moved the toasts, the body kept
+   overflow-y:auto, and a wheel or swipe on the backdrop dragged the dashboard underneath it
+   (600px measured at 390). */
+body.modal-open { overflow: hidden; }
 
 /* Tablet only (640-1023px): usable touch sizes. Phone and desktop are unchanged. */
 @media (min-width: 640px) and (max-width: 1023.98px) {
