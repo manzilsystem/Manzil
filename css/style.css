@@ -7265,6 +7265,8 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 
 /* ---- the notification list ---- */
 .ow-sheet-close { display: none; }
+/* زر إغلاق مودال صورة الإثبات ظاهر على كل المقاسات (زر ورقة الإشعارات بيظهر على الواسع بس). */
+.ow-photo-close { display: inline-flex; align-items: center; min-height: 2.75rem; padding: var(--space-none) var(--ow-2); font-weight: var(--weight-700); font-size: var(--ow-fs-label); color: var(--text-muted); }
 .ow-sheet.is-closed { display: none; }
 .ow-panel.is-closed { display: none; }
 .ow-sheet-head { display: flex; align-items: center; gap: var(--ow-2); justify-content: space-between; padding-bottom: var(--ow-2); border-bottom: 1px solid var(--ow-hair); }

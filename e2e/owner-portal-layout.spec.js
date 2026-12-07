@@ -96,7 +96,7 @@ for (const width of [360, 390, 768]) {
 
         test('the report button sits at the start of the RTL row', async ({ page }) => {
             await renderOwner(page);
-            const report = page.locator('#ownerPortal [data-action="reportOwnerPaymentFromButton"]');
+            const report = page.locator('#ownerPortal [data-action="openOwnerPaymentReport"]');
             await expect(report).toBeVisible();
             const reportBox = await report.boundingBox();
             const figuresBox = await page.locator('#ownerPortal .ow-figures').boundingBox();
@@ -201,7 +201,7 @@ test.describe('owner portal at 1440px', () => {
     });
     test('the report button sits at the start of the RTL row', async ({ page }) => {
         await renderOwner(page);
-        const report = page.locator('#ownerPortal [data-action="reportOwnerPaymentFromButton"]');
+        const report = page.locator('#ownerPortal [data-action="openOwnerPaymentReport"]');
         await expect(report).toBeVisible();
         const reportBox = await report.boundingBox();
         const figuresBox = await page.locator('#ownerPortal .ow-figures').boundingBox();
