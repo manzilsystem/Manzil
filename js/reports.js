@@ -3151,7 +3151,10 @@ function getSelectedExpensesReportSnapshot() {
 
 function renderExpensesReportHtml(report) {
     const totals = report.totals;
-    const money = cents => '<span class="sheet-negative">' + fmtMoney(cents / 100) + '</span>';
+    // التقرير كله مصروفات، فلو كل خانة حمرا اللون بيفقد معناه: الأحمر لسطر الإجمالي بس،
+    // والتفاصيل بلون النص العادي.
+    const money = cents => fmtMoney(cents / 100);
+    const total = cents => '<span class="sheet-negative">' + fmtMoney(cents / 100) + '</span>';
     const shareRows = items => items.map(item => [
         esc(item.label), fmtNum(item.count),
         item.share === null ? '—' : fmtNum(item.share) + '٪', money(item.cents)
@@ -3190,19 +3193,19 @@ function renderExpensesReportHtml(report) {
             ], true)}
             ${renderSheetBlock('المصروف حسب التصنيف', ['التصنيف', 'الحركات', 'النسبة', 'المبلغ'], shareRows(report.categories), {
                 empty: 'لا توجد مصروفات مطابقة.', numeric: [1, 2, 3],
-                foot: ['الإجمالي', fmtNum(totals.count), totals.expenseCents > 0 ? fmtNum(100) + '٪' : '—', money(totals.expenseCents)]
+                foot: ['الإجمالي', fmtNum(totals.count), totals.expenseCents > 0 ? fmtNum(100) + '٪' : '—', total(totals.expenseCents)]
             })}
             ${renderSheetBlock('المصروف حسب الصندوق', ['الصندوق', 'الحركات', 'النسبة', 'المبلغ'], shareRows(report.funds), {
                 empty: 'لا توجد مصروفات مطابقة.', numeric: [1, 2, 3],
-                foot: ['الإجمالي', fmtNum(totals.count), totals.expenseCents > 0 ? fmtNum(100) + '٪' : '—', money(totals.expenseCents)]
+                foot: ['الإجمالي', fmtNum(totals.count), totals.expenseCents > 0 ? fmtNum(100) + '٪' : '—', total(totals.expenseCents)]
             })}
             ${renderSheetBlock('المصروف شهرًا بشهر', ['الشهر', 'الحركات', 'المصروف', 'نسبته من الفترة'], monthRows, {
                 empty: 'لا توجد مصروفات مطابقة.', numeric: [1, 2, 3], tableClass: 'statement-table',
-                foot: ['الإجمالي', fmtNum(totals.count), money(totals.expenseCents), totals.expenseCents > 0 ? fmtNum(100) + '٪' : '—']
+                foot: ['الإجمالي', fmtNum(totals.count), total(totals.expenseCents), totals.expenseCents > 0 ? fmtNum(100) + '٪' : '—']
             })}
             ${renderSheetBlock('تفاصيل المصروفات', ['المصروف', 'الشهر', 'التصنيف', 'الصندوق', 'المبلغ'], detailRows, {
                 empty: 'لا توجد مصروفات مطابقة.', numeric: [4],
-                foot: ['الإجمالي', '', '', fmtNum(totals.count) + ' حركة', money(totals.expenseCents)]
+                foot: ['الإجمالي', '', '', fmtNum(totals.count) + ' حركة', total(totals.expenseCents)]
             })}
             ${renderChartFold('expensesReportChart', 'التصور البياني - المصروف حسب التصنيف', {
                 hasData: expensesChartHasData,
