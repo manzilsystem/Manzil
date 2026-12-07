@@ -66,6 +66,42 @@ function manzilNormalizeArabicText(value) {
         .toLowerCase();
 }
 
+// دليل Overture (js/places-data.js، ~270KB) مش محتاجينه في التحميل الأول: بنجيبه أول مرة
+// يُسأل فيها سؤال أماكن، وبعد كده بيفضل في الصفحة. الفهرس الصغير لـFoursquare لسه جاي مع الصفحة.
+let manzilPlacesLocalDataPromise = null;
+/** يحمّل دليل Overture المحلي عند الحاجة بس. بيرجّع true لو البيانات بقت متاحة. */
+function manzilPlacesLoadLocalData(timeoutMs) {
+    const holder = typeof globalThis !== 'undefined' ? globalThis : null;
+    if (holder && holder.MANZIL_PLACES) return Promise.resolve(true);
+    if (manzilPlacesLocalDataPromise) return manzilPlacesLocalDataPromise;
+    manzilPlacesLocalDataPromise = new Promise(resolve => {
+        const doc = typeof document !== 'undefined' ? document : null;
+        if (!doc || typeof doc.createElement !== 'function') {
+            resolve(false);
+            return;
+        }
+        const script = doc.createElement('script');
+        let settled = false;
+        const finish = ok => {
+            if (settled) return;
+            settled = true;
+            script.onload = null;
+            script.onerror = null;
+            resolve(ok);
+        };
+        script.async = true;
+        script.src = 'js/places-data.js';
+        script.onload = () => finish(true);
+        script.onerror = () => finish(false);
+        const wait = Number(timeoutMs) > 0 ? Number(timeoutMs) : MANZIL_PLACES_REGION_TIMEOUT_MS;
+        if (typeof setTimeout === 'function') setTimeout(() => finish(false), wait);
+        const parent = doc.head || doc.body || doc.documentElement;
+        if (parent && typeof parent.appendChild === 'function') parent.appendChild(script);
+        else finish(false);
+    });
+    return manzilPlacesLocalDataPromise;
+}
+
 function manzilPlacesData() {
     const holder = typeof globalThis !== 'undefined' ? globalThis : null;
     const data = holder && holder.MANZIL_PLACES;
