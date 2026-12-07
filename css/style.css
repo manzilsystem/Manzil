@@ -4437,8 +4437,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
         gap: var(--space-55);
         padding: var(--space-70) var(--space-80);
     }
+    /* زر «كل الإعدادات» على الموبايل: ٤٤px ارتفاع للمس، ونفس شكل الحبّة (الحشو والحواف والخط زي ما هم). */
     #settingsModal .settings-back-button {
-        min-height: 2.3rem;
+        min-height: 44px;
         padding: var(--space-40) var(--space-70);
         font-size: var(--font-68);
     }
@@ -8226,3 +8227,26 @@ html.save-chip-arrow #expenseSubmitButton::before { content: "\2191"; font-famil
         width: 2.25rem; height: 2.25rem; min-width: 2.25rem; min-height: 2.25rem;
     }
 }
+
+/* ===== مودال مساعد عم عبده: زر الإغلاق زي المودالات الأربعة بالظبط =====
+   الإكس في الطرف اليمين (أول عنصر على المحور في RTL) زي تحصيل/مصروف/شقة/إعدادات،
+   وزرار «محادثة جديدة» جنبه على مسافة ثابتة ٨px، والاسم والحالة على الشمال.
+   الحجم نفس الأربعة: 2.75rem (≈٤٧px) على الموبايل و2.25rem (٣٦px) على الديسكتوب،
+   والأيقونة ٢٠px جوه الزرار. إطار التركيز بـ:focus-visible بس، مش بعد اللمس. */
+#assistantModal .assistant-head > [data-action="closeModal"] { order: 1; }
+#assistantModal .assistant-head > [data-action="resetAssistantChat"] { order: 2; }
+#assistantModal .assistant-head > .assistant-avatar { order: 3; }
+#assistantModal .assistant-head > .assistant-head-copy { order: 4; }
+#assistantModal .assistant-head { gap: var(--space-50); }
+#assistantModal .assistant-icon-button {
+    width: 2.75rem; height: 2.75rem; min-width: 2.75rem; min-height: 2.75rem;
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+}
+#assistantModal .assistant-icon-button i { font-size: var(--font-125); line-height: var(--leading-120); }
+@media (min-width: 1024px) {
+    #assistantModal .assistant-icon-button {
+        width: 2.25rem; height: 2.25rem; min-width: 2.25rem; min-height: 2.25rem;
+    }
+}
+#assistantModal .assistant-icon-button:focus:not(:focus-visible) { outline: none; }
+#assistantModal .assistant-icon-button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
