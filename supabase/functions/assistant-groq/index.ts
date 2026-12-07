@@ -565,6 +565,8 @@ async function weatherAnswer(body: JsonRecord): Promise<Response> {
 const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search'
 const OVERPASS_MIRRORS = [
   'https://overpass.osm.ch/api/interpreter',
+  'https://overpass.osm.jp/api/interpreter',
+  'https://overpass.openstreetmap.ru/api/interpreter',
   'https://overpass-api.de/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
@@ -658,7 +660,7 @@ function overpassQuery(filters: string[], latitude: number, longitude: number, r
   return `[out:json][timeout:8];\n${parts.join('\n')}\nout center ${PLACES_MAX_RESULTS * 8};`
 }
 
-async function queryOverpassOnce(mirror: string, query: string, latitude: number, longitude: number): Promise<NearbyPlace[]> {
+async function queryOverpassOnce(mirror: string, query: string, latitude: number, longitude: number, radiusMeters: number): Promise<NearbyPlace[]> {
   const response = await fetch(mirror, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain', 'User-Agent': OPENSTREETMAP_USER_AGENT, Accept: 'application/json' },
@@ -685,20 +687,68 @@ async function queryOverpassOnce(mirror: string, query: string, latitude: number
       distanceKm: Math.round(haversineKm(latitude, longitude, lat, lon) * 10) / 10,
     })
   }
-  if (!places.length) throw new Error('empty')
-  return places
+  const within = places.filter(place => place.distanceKm <= radiusMeters / 1000 + 0.5)
+  if (!within.length) throw new Error('empty')
+  return within
 }
 
 // بنسأل كل المرايا في نفس الوقت وأول رد سليم بيكسب: المرايا المجانية بتبطأ أو تفشل
 // بشكل متقطع، والانتظار ورا واحدة ورا التانية كان بيخلي الرد يعدّي وقته.
+// خطة تانية لما Overpass يرفض: OSM API العادي بيرجّع بيانات الخريطة في مربع إحداثيات
+// (حد أقصى ٠٫٢٥ درجة مربعة)، وبنفلتر منها العقد اللي عليها الوسم المطلوب واسم.
+async function queryOsmApi(filters: string[], latitude: number, longitude: number, radiusMeters: number): Promise<NearbyPlace[]> {
+  const dLat = radiusMeters / 111320
+  const dLon = radiusMeters / (111320 * Math.max(0.2, Math.cos((latitude * Math.PI) / 180)))
+  const bbox = [longitude - dLon, latitude - dLat, longitude + dLon, latitude + dLat].map(value => value.toFixed(5)).join(',')
+  const response = await fetch(`https://api.openstreetmap.org/api/0.6/map?bbox=${bbox}`, {
+    headers: { 'User-Agent': OPENSTREETMAP_USER_AGENT, Accept: 'application/xml' },
+    signal: AbortSignal.timeout(PLACES_TIMEOUT_MS + 4000),
+  })
+  if (!response.ok) throw new Error(`status ${response.status}`)
+  const xml = await response.text()
+  const wanted = filters.map(filter => filter.split('='))
+  const places: NearbyPlace[] = []
+  const nodeRe = /<node[^>]*lat="(-?[\d.]+)"[^>]*lon="(-?[\d.]+)"[^>]*>([\s\S]*?)<\/node>/g
+  let match: RegExpExecArray | null
+  while ((match = nodeRe.exec(xml)) !== null) {
+    const lat = Number(match[1])
+    const lon = Number(match[2])
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue
+    const body = match[3]
+    const nameMatch = /k="name"[^>]*v="([^"]+)"/.exec(body)
+    if (!nameMatch) continue
+    const hit = wanted.some(([key, value]) => body.includes(`k="${key}" v="${value}"`))
+    if (!hit) continue
+    places.push({
+      name: nameMatch[1].trim(),
+      latitude: lat,
+      longitude: lon,
+      distanceKm: Math.round(haversineKm(latitude, longitude, lat, lon) * 10) / 10,
+    })
+  }
+  const within = places.filter(place => place.distanceKm <= radiusMeters / 1000 + 0.5)
+  if (!within.length) throw new Error('empty')
+  return within
+}
+
 async function queryOverpass(filters: string[], latitude: number, longitude: number, radiusMeters: number): Promise<NearbyPlace[]> {
   const query = overpassQuery(filters, latitude, longitude, radiusMeters)
-  const attempts = OVERPASS_MIRRORS.map(mirror => queryOverpassOnce(mirror, query, latitude, longitude))
+  const attempts: Promise<NearbyPlace[]>[] = OVERPASS_MIRRORS.map(mirror => queryOverpassOnce(mirror, query, latitude, longitude, radiusMeters))
+  // OSM API بيشارك في نفس السباق: لو المرايا بطيئة أو رافضة بيرد هو الأول.
+  attempts.push(queryOsmApi(filters, latitude, longitude, radiusMeters))
   try {
     const places = await Promise.any(attempts)
     return places.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, PLACES_MAX_RESULTS)
   } catch {
-    return []
+    // محاولة تانية بعد وقفة قصيرة: المرايا المجانية بترفض الطلبات المتلاحقة أحيانًا
+    await new Promise(resolve => setTimeout(resolve, 600))
+    try {
+      const retry = OVERPASS_MIRRORS.slice(0, 2).map(mirror => queryOverpassOnce(mirror, query, latitude, longitude, radiusMeters))
+      const places = await Promise.any(retry)
+      return places.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, PLACES_MAX_RESULTS)
+    } catch {
+      return []
+    }
   }
 }
 
