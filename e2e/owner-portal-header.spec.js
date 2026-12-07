@@ -121,7 +121,8 @@ test('the owner header has no pulsing sync dot', async ({ page }) => {
 });
 
 test('the manager header keeps the live sync dot', async ({ page }) => {
-    await openOwnerPortal(page, 390);
+    // 530px: above the 420px line where the manager's live sync line is hidden on purpose.
+    await openOwnerPortal(page, 530);
     await page.evaluate(() => document.body.classList.remove('owner-mode'));
     await expect(page.locator('header .header-sync-dot')).toBeVisible();
 });
@@ -162,4 +163,43 @@ test('at 320px the name stays whole and the status line gives way', async ({ pag
     expect(m.statusOverflow, 'the status line carries the overflow').toBe('hidden');
     expect(m.statusTextOverflow).toBe('ellipsis');
     expect(m.statusWhiteSpace).toBe('nowrap');
+});
+
+// No header text may ever be clipped: under 420px the manager's live sync line is hidden outright
+// (a half-cut word reads worse than no line), while the owner's short fixed label always shows.
+test('the manager status line is hidden below 420px, never clipped', async ({ page }) => {
+    await openOwnerPortal(page, 390);
+    await page.evaluate(() => {
+        document.body.classList.remove('owner-mode');
+        document.getElementById('syncStatus').textContent = 'Supabase — مدير';
+    });
+    const m = await page.evaluate(() => {
+        const status = document.getElementById('syncStatus');
+        const row = status.parentElement;
+        return { shown: status.offsetParent !== null, need: row.scrollWidth, have: row.clientWidth };
+    });
+    expect(m.shown).toBe(false);
+});
+
+test('the owner label «حساب مالك» always shows and is never clipped', async ({ page }) => {
+    for (const width of [320, 360, 375, 390]) {
+        await openOwnerPortal(page, width);
+        const m = await page.evaluate(() => {
+            const status = document.getElementById('syncStatus');
+            const row = status.parentElement;
+            const title = document.getElementById('headerBuildingTitle');
+            return {
+                text: status.textContent.trim(),
+                shown: status.offsetParent !== null,
+                need: row.scrollWidth,
+                have: row.clientWidth,
+                titleNeed: title.scrollWidth,
+                titleHave: title.clientWidth,
+            };
+        });
+        expect(m.text).toBe('حساب مالك');
+        expect(m.shown, `owner label visible at ${width}`).toBe(true);
+        expect(m.need, `owner label not clipped at ${width}`).toBeLessThanOrEqual(m.have + 1);
+        expect(m.titleNeed, `building name not clipped at ${width}`).toBeLessThanOrEqual(m.titleHave + 1);
+    }
 });

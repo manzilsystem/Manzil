@@ -7668,11 +7668,17 @@ body.owner-mode .header-sync-dot { display: none; }
     .header-brand-mark { width: 32px; height: 32px; }
     header .container > div:last-child button { width: 40px; min-width: 40px; height: 40px; min-height: 40px; }
 }
+@media screen and (max-width: 419.98px) {
+    /* Narrow phones: a clipped status line reads worse than no status line, so the manager's live
+       sync text drops out here. The owner portal's «حساب مالك» is a short fixed label and stays. */
+    body:not(.owner-mode) header .container > div:first-child > div:last-child > p { display: none; }
+}
 @media screen and (max-width: 360px) {
-    header .container { padding-inline: var(--space-25); }
-    header .container > div:first-child { gap: var(--space-35); }
-    .header-brand-mark { width: 28px; height: 28px; }
-    header .container > div:last-child { gap: var(--space-12-5); }
+    header .container { padding-inline: var(--space-25); gap: var(--space-25); }
+    header .container > div:first-child { gap: var(--space-25); }
+    .header-brand-mark { width: 26px; height: 26px; }
+    #headerBuildingTitle { font-size: 15px; letter-spacing: var(--tracking-1); }
+    header .container > div:last-child { gap: var(--space-none); }
     header .container > div:last-child button { width: 36px; min-width: 36px; height: 36px; min-height: 36px; }
 }
 .quick-action span { padding-inline: 4px; }
