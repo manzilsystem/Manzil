@@ -77,6 +77,9 @@
         return list;
     }
 
+    /* مساحة عقار واحد؟ بعض العناوين بتتكلم بصيغة الجمع، وبتتغيّر هنا. */
+    function singleSpace() { return ui.space !== 'platform'; }
+
     function currentSpace() {
         const list = spaces();
         return list.find(space => space.id === ui.space) || list[0];
@@ -344,7 +347,7 @@
         </tr>`).join('');
         return `
         <div class="pf-chrow">
-            <h2>أهم ٣ عقارات <span>من ${C.ar(list.length)}</span></h2>
+            <h2>${singleSpace() ? 'العقار' : `أهم ٣ عقارات <span>من ${C.ar(list.length)}</span>`}</h2>
             <div class="pf-seg" role="group" aria-label="ترتيب العقارات">
                 <button type="button" class="pf-sg ${ui.mode === 'att' ? 'on' : ''}" data-pf-mode="att">يحتاج انتباه</button>
                 <button type="button" class="pf-sg ${ui.mode === 'col' ? 'on' : ''}" data-pf-mode="col">أقل تحصيل</button>
@@ -354,10 +357,10 @@
         <div class="pf-cards">${top.map(propertyCard).join('')}</div>
         <div class="pf-cols">
             <div class="pf-panel">
-                <div class="pf-phead"><h3>العقارات <span>${C.ar(list.length)}</span></h3></div>
+                <div class="pf-phead"><h3>${singleSpace() ? 'العقار' : `العقارات <span>${C.ar(list.length)}</span>`}</h3></div>
                 <div class="pf-toolsrow">
                     <div class="pf-tabbar">
-                        ${tabButton('all', 'كل العقارات', list.length, ui.tab === 'all', 'data-pf-tab')}
+                        ${tabButton('all', singleSpace() ? 'الكل' : 'كل العقارات', list.length, ui.tab === 'all', 'data-pf-tab')}
                         ${tabButton('attention', 'تحتاج متابعة', attentionList.length, ui.tab === 'attention', 'data-pf-tab')}
                     </div>
                     <div class="pf-chips">
@@ -447,7 +450,7 @@
                <div class="pf-kp"><i>بانتظار التفعيل</i><b>${C.ar(owners.filter(owner => owner.pending).length)}</b></div>
                <div class="pf-kp"><i>من غير حساب</i><b>${C.ar(without.length)}</b></div>`
             : `<div class="pf-kp"><i>إجمالي</i><b>${C.ar(managers.length)}</b></div>
-               <div class="pf-kp"><i>عقارات</i><b>${C.ar(new Set(managers.map(manager => manager.buildingId)).size)}</b></div>`;
+               <div class="pf-kp"><i>${singleSpace() ? 'العقار' : 'عقارات'}</i><b>${C.ar(new Set(managers.map(manager => manager.buildingId)).size)}</b></div>`;
         return `
         <div class="pf-cols">
             <div class="pf-panel">
