@@ -8134,3 +8134,10 @@ html.save-chip-arrow #expenseSubmitButton::before { content: "\2191"; font-famil
     #tab-reports .report-preview-flow > .report-block { padding: var(--space-55); border-radius: var(--radius-85); }
     #tab-reports .report-preview-flow > .report-preview-header { padding-inline: var(--space-25); }
 }
+
+/* نافذة الشقة على الشاشات الكبيرة: ٤٤٨px كانت بتعصر حقول الشقة في عمودين ضيقين.
+   بقت ٦٧٢px (٦٤٠–٧٢٠ المطلوب) وكل الحقول بتاخد نفس الصفوف بعمودين مريحين. */
+@media (min-width: 1024px) {
+    #residentModal .app-card { max-width: 42rem; }
+    #residentModal #residentForm { padding: var(--space-150); }
+}
