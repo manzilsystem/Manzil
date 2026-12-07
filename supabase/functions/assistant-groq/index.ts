@@ -491,7 +491,9 @@ async function askCloudflareChat(messages: ChatMessage[]): Promise<ChatAnswer> {
 
 // الطقس من Open-Meteo: مجاني، بدون مفتاح، وبيتحوّل المكان لإحداثيات من geocoding.
 // مفيش أي قراءة من جداول العمارة هنا: النية دي مالهاش علاقة ببيانات الإدارة.
-const WEATHER_DEFAULT_PLACE = { latitude: 30.7885, longitude: 31.0019, name: 'طنطا' }
+// الافتراضي هنا للطلبات القديمة اللي بتبعت مكان فاضي بس: إحداثيات القاهرة.
+// التطبيق بيبعت مدينة البرج من إعداداته في كل طلب، فالسطر ده مش بيتنفذ من التطبيق.
+const WEATHER_DEFAULT_PLACE = { latitude: 30.0444, longitude: 31.2357, name: 'القاهرة' }
 
 type WeatherPlace = { latitude: number; longitude: number; name: string }
 
