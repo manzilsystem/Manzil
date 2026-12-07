@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('node:fs');
-const { freezeClock, loadShell, advanceIncomeStep, setArDate } = require('./helpers');
+const { freezeClock, loadShell, loadAssistant, advanceIncomeStep, setArDate } = require('./helpers');
 
 // The Samir case on the real app, no mocks of the accounting: due 200, a 140 non-cash balance from
 // before the app, 60 cash through the normal payment flow. Every surface must agree with the ledger.
@@ -10,6 +10,7 @@ const OCT = 'أكتوبر 2026';
 async function seed(page) {
     await freezeClock(page, new Date(2026, 10, 30, 12, 0, 0));
     await loadShell(page);
+    await loadAssistant(page);
     await page.waitForFunction(() => typeof handleIncomeSubmit === 'function' && typeof renderAll === 'function' && typeof openAdjustmentModal === 'function');
     await page.evaluate(() => {
         window.currentUserRole = 'manager';

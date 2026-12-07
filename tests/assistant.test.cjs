@@ -356,8 +356,12 @@ test('assistant modal, launcher, script and styles are wired into the app', () =
     // shell, before any click.
     assert.ok(!/👋/.test(html), 'no emoji in the launcher greeting');
     assert.doesNotMatch(html, /assistant-header-button/, 'the launcher left the header for the floating button');
-    assert.ok(html.indexOf('js/assistant.js') > -1, 'assistant script is included');
-    assert.ok(html.indexOf('js/assistant.js') < html.indexOf('js/app.js'), 'assistant loads before app bootstrap');
+    // js/assistant.js (~380KB) مبقاش سكربت في الصفحة: التطبيق بيجيبه أول ما حد يفتح المساعد،
+    // فالـshell بيفضل خفيف. الرابط اللي بيبنيه اللودر لازم يطابق اللي sw.js مخزّنه.
+    assert.equal(html.indexOf('js/assistant.js'), -1, 'the assistant is not a boot script');
+    assert.match(stateSource, /function manzilLoadAssistant\(/, 'the assistant loads on demand');
+    assert.match(stateSource, /'js\/assistant\.js\?v=' \+ release/, 'the loader reuses the release token the shell pre-caches');
+    assert.match(appSource, /ASSISTANT_OWNED_ACTIONS\.has\(action\)/, 'an assistant button waits for the on-demand script before running');
     assert.match(css, /\.assistant-avatar \{[\s\S]*width: 3\.25rem;[\s\S]*height: 3\.25rem;[\s\S]*border-radius: var\(--radius-pill\);/, 'the chat avatar is a larger circular profile frame');
     assert.match(css, /\.assistant-avatar img \{[\s\S]*object-fit: cover;[\s\S]*object-position: center;[\s\S]*transform: none;[\s\S]*transform-origin: center;/, 'the circular frame keeps the profile portrait clear');
     assert.match(css, /\.assistant-hero \{/);

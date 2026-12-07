@@ -97,13 +97,21 @@ async function clickExportButton(page, buttonId) {
 
 // The doorman is a card on the home screen (and in the owner portal) and a named entry in the side
 // rail on desktop, so a spec opens the assistant through whichever one the current layout offers.
+// js/assistant.js بيتحمّل عند الطلب مش مع الـshell، فأي spec بيلمس دوال المساعد بيستنّاه الأول.
+async function loadAssistant(page) {
+    await page.evaluate(() => (typeof manzilLoadAssistant === 'function' ? manzilLoadAssistant() : true));
+    await page.waitForFunction(() => typeof window.openAssistantModal === 'function');
+}
+
 async function openAssistant(page) {
     const rail = page.locator('#railAssistantBtn');
     if (await rail.isVisible()) {
         await rail.click();
-        return;
+    } else {
+        await page.locator('.abdo-home:visible').first().click();
     }
-    await page.locator('.abdo-home:visible').first().click();
+    // المودال بيفتح بعد ما ملف المساعد يوصل، فالضغطة نفسها هي اللي بتحمّله.
+    await page.waitForSelector('#assistantModal:not(.hidden)', { state: 'visible', timeout: 20_000 });
 }
 
 // مجلد صور آمن للـspecs: تحت test-results ومضمون إنه موجود على أي runner
@@ -117,4 +125,4 @@ function shotDir(name) {
 module.exports = {
     shotDir,
     setArDate,
-    arDateValue, fixtureNow, freezeClock, loadShell, advanceIncomeStep, openReportFilters, trackDownloadNames, clickExportButton, lastDownloadName, openAssistant };
+    arDateValue, fixtureNow, freezeClock, loadShell, loadAssistant, advanceIncomeStep, openReportFilters, trackDownloadNames, clickExportButton, lastDownloadName, openAssistant };

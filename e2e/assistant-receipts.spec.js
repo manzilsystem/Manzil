@@ -1,11 +1,12 @@
 const { test, expect } = require('@playwright/test');
-const { freezeClock, loadShell, openAssistant } = require('./helpers');
+const { freezeClock, loadShell, loadAssistant, openAssistant } = require('./helpers');
 
 for (const width of [390, 360]) {
     test(`resident receipts answer fits a ${width}px phone`, async ({ page }, info) => {
         await freezeClock(page, new Date(2026, 10, 10, 12, 0, 0));
         await page.setViewportSize({ width, height: 800 });
         await loadShell(page);
+    await loadAssistant(page);
         await page.waitForFunction(() => typeof window.openAssistantModal === 'function' && typeof renderAll === 'function');
         await page.evaluate(() => {
             window.currentUserRole = 'manager';

@@ -1,10 +1,11 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell, openAssistant } = require('./helpers');
+const { loadShell, loadAssistant, openAssistant } = require('./helpers');
 
 for (const width of [390, 360]) {
     test(`not-understood fallback offers three questions on a ${width}px phone`, async ({ page }, info) => {
         await page.setViewportSize({ width, height: 800 });
         await loadShell(page);
+    await loadAssistant(page);
         await page.waitForFunction(() => typeof window.openAssistantModal === 'function' && typeof renderAll === 'function');
         await page.evaluate(() => {
             window.currentUserRole = 'manager';

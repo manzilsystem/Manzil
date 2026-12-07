@@ -2277,6 +2277,42 @@ function buildArDate(el) {
 function buildArDates(root) {
     (root || document).querySelectorAll('.ar-date').forEach(buildArDate);
 }
+
+// js/assistant.js (~380KB) مش لازم يتحمّل عشان التطبيق يفتح: بيتحمّل أول مرة المستخدم يفتح المساعد
+// أو يضغط زرار تبعّه، وبعد كده بيفضل في الصفحة. الـservice worker لسه بيخزّنه مع الـshell،
+// فبنبني الرابط بنفس توكن الإصدار اللي sw.js مخزّنه بيه عشان يفتح من الكاش أوفلاين.
+let manzilAssistantLoadPromise = null;
+function manzilLoadAssistant(timeoutMs) {
+    const holder = typeof window !== 'undefined' ? window : null;
+    if (!holder || typeof document === 'undefined' || !document) return Promise.resolve(false);
+    if (typeof holder.openAssistantModal === 'function') return Promise.resolve(true);
+    if (manzilAssistantLoadPromise) return manzilAssistantLoadPromise;
+    manzilAssistantLoadPromise = new Promise(resolve => {
+        const script = document.createElement('script');
+        let settled = false;
+        const finish = ok => {
+            if (settled) return;
+            settled = true;
+            script.onload = null;
+            script.onerror = null;
+            // فشل التحميل ما يتقفلش: الضغطة الجاية بتحاول تاني بدل ما الزرار يفضل ميّت.
+            if (!ok) manzilAssistantLoadPromise = null;
+            resolve(ok);
+        };
+        script.async = true;
+        const release = String(holder.MANZIL_RELEASE || '').trim();
+        script.src = release ? 'js/assistant.js?v=' + release : 'js/assistant.js';
+        script.onload = () => finish(true);
+        script.onerror = () => finish(false);
+        const wait = Number(timeoutMs) > 0 ? Number(timeoutMs) : 15000;
+        if (typeof setTimeout === 'function') setTimeout(() => finish(false), wait);
+        const parent = document.head || document.body || document.documentElement;
+        if (parent && typeof parent.appendChild === 'function') parent.appendChild(script);
+        else finish(false);
+    });
+    return manzilAssistantLoadPromise;
+}
+
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('DOMContentLoaded', () => buildArDates());
 }

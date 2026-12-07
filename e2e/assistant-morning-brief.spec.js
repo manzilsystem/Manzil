@@ -1,9 +1,10 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, loadAssistant } = require('./helpers');
 
 test('morning brief', async ({ page }, info) => {
     test.setTimeout(240_000);
     await loadShell(page);
+    await loadAssistant(page);
     await page.waitForFunction(() => typeof window.switchTab === 'function' && typeof renderAll === 'function');
     await page.evaluate(() => {
         window.currentUserRole = 'manager';

@@ -571,6 +571,24 @@ const DELEGATED_ACTIONS = new Set([
     'toggleReportPrintTools',
 ]);
 
+// الأزرار اللي دوالها في js/assistant.js، والملف ده بيتحمّل عند الطلب مش مع فتحة التطبيق.
+const ASSISTANT_OWNED_ACTIONS = new Set([
+    'assistantComposerEvent',
+    'assistantShareArrearsWhatsApp',
+    'cancelAssistantMutation',
+    'cancelAssistantResidentEntry',
+    'confirmAssistantMutationDelete',
+    'handleAssistantComposerKeydown',
+    'openAssistantModal',
+    'openAssistantMutationEdit',
+    'openAssistantResidentEntry',
+    'resetAssistantChat',
+    'sendAssistantMessage',
+    'updateAssistantComposerState',
+]);
+// نفس الضغطة بتتعاد مرة واحدة بس بعد ما الملف يتحمّل.
+const assistantRetriedEvents = new WeakSet();
+
 function delegatedActionArgs(el) {
     const raw = el.getAttribute('data-args');
     if (!raw) return [];
@@ -589,7 +607,14 @@ function delegatedActionDispatch(event) {
     const action = el.getAttribute('data-action');
     if (!DELEGATED_ACTIONS.has(action)) return;
     const fn = /** @type {(...args: any[]) => any} */ (/** @type {any} */ (window)[action]);
-    if (typeof fn !== 'function') return;
+    if (typeof fn !== 'function') {
+        // المساعد بيتحمّل عند أول ضغطة على زر تبعّه: بنستنّى الملف وبعدين بننفّذ نفس الضغطة.
+        if (ASSISTANT_OWNED_ACTIONS.has(action) && typeof manzilLoadAssistant === 'function' && !assistantRetriedEvents.has(event)) {
+            assistantRetriedEvents.add(event);
+            manzilLoadAssistant().then(loaded => { if (loaded) delegatedActionDispatch(event); });
+        }
+        return;
+    }
     const pass = el.getAttribute('data-pass');
     if (pass === 'event') {
         fn.call(el, event);

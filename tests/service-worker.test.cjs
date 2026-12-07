@@ -9,6 +9,8 @@ const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const swRegister = fs.readFileSync(path.join(root, 'js', 'sw-register.js'), 'utf8');
 const app = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8');
+// Modules loaded on demand (js/assistant.js) build their URL in state.js instead of a page tag.
+const state = fs.readFileSync(path.join(root, 'js', 'state.js'), 'utf8');
 
 test('service worker is valid JavaScript and bumps the app cache', () => {
     assert.doesNotThrow(() => new vm.Script(sw, { filename: 'sw.js' }));
@@ -30,7 +32,7 @@ test('all runtime modules are pre-cached with the application shell', () => {
         'subscription-rates.js'
     ]) {
         const referencedByHtml = html.includes('<script src="js/' + module + '?v=');
-        const loadedDynamically = app.includes('js/' + module + '?v=');
+        const loadedDynamically = app.includes('js/' + module + '?v=') || state.includes('js/' + module + '?v=');
         assert.ok(referencedByHtml || loadedDynamically, module + ' must be loaded by the application');
         assert.ok(shell[1].includes("'./js/" + module + "?v="), module + ' must be in APP_SHELL');
     }
@@ -50,10 +52,11 @@ test('shared-release shell entries carry the current release, never a stale stam
     assert.ok(cache, 'CACHE_NAME must carry the derived release id');
     const shell = sw.match(/const APP_SHELL = \[([\s\S]*?)\];/)[1];
 
-    // telemetry.js embeds the release id, so it takes the shared release rather
-    // than a per-file hash and its shell stamp must track CACHE_NAME; a stale
+    // telemetry.js embeds the release id and assistant.js is fetched on demand by a
+    // loader that builds its URL from that id, so both take the shared release rather
+    // than a per-file hash and their shell stamps must track CACHE_NAME; a stale
     // token would mean the current release is never pre-cached.
-    for (const module of ['telemetry.js']) {
+    for (const module of ['telemetry.js', 'assistant.js']) {
         const entry = shell.match(new RegExp(`'\\./js/${module.replace('.', '\\.')}\\?v=([^']+)'`));
         assert.ok(entry, module + ' must be in APP_SHELL with a version token');
         assert.equal(

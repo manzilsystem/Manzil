@@ -27,8 +27,10 @@ const CACHE_LITERAL = /const CACHE_NAME = '[^']*';/;
 const SHELL_BLOCK = /(const APP_SHELL = \[)([\s\S]*?)(\];)/;
 
 // telemetry.js embeds the release id, so its content hash would not change between releases.
-// It uses the shared release id instead.
-const SHARED_RELEASE_ASSETS = new Set(['js/telemetry.js']);
+// assistant.js is loaded on demand by js/state.js, which builds its URL from window.MANZIL_RELEASE;
+// stamping it with the shared release id keeps that URL identical to the pre-cached shell entry.
+// Both use the shared release id instead of their own content hash.
+const SHARED_RELEASE_ASSETS = new Set(['js/telemetry.js', 'js/assistant.js']);
 
 const ASSET_DIRS = ['css', 'js', 'icons', 'vendor', 'fonts'];
 const ASSET_FILES = ['manifest.json'];
