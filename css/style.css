@@ -880,11 +880,26 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .report-index-clear:hover, .report-index-empty-clear:hover { border-color: var(--accent-color); color: var(--c-primary-ink); }
 .report-index-clear[hidden], .report-index-empty[hidden], .report-index-title[hidden] { display: none; }
 
-.report-quality-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-55); padding-top: var(--space-50); border-top: 1px solid var(--border-color); }
+/* شريط فحص الدقة بياخد سطر لوحده تحت صف حجم الورق: قبل كده كان بيتقاسم نفس
+   السطر فشريحة النسبة كانت بتتزنق على حافة الكارت وتبان مقطوعة. */
+.report-quality-bar { flex: 1 1 100%; display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-55); padding: var(--space-50) var(--space-20) var(--space-10); border-top: 1px solid var(--border-color); }
 #reportQualityNote { color: var(--text-muted); font-size: var(--font-65); line-height: var(--leading-155); }
 .report-quality-check { padding: var(--space-none) var(--space-none) var(--space-15); border: 0; border-bottom: 1px solid var(--border-color); border-radius: var(--radius-none); background: transparent; color: var(--text-main); font-size: var(--font-70); font-weight: var(--weight-700); transition: color var(--motion-160) var(--ease-standard), border-color var(--motion-160) var(--ease-standard); }
 .report-quality-check:hover { border-color: var(--accent-color); color: var(--c-primary-ink); }
-.report-quality-meter { color: var(--text-main); font-size: var(--font-85); font-weight: var(--weight-800); font-variant-numeric: tabular-nums; }
+/* جداول التقارير: عناوين الأعمدة والمبالغ مش بتتكسر على سطرين. لو المساحة أضيق من
+   الجدول، الغلاف بيسحب أفقيًا بدل ما يعصر الأعمدة ويكسر «نسبة التحصيل». */
+.report-preview .sheet-table thead th,
+.report-preview .sheet-table tfoot td { white-space: nowrap; }
+.report-preview .sheet-table td.sheet-num,
+.report-preview .sheet-table th.sheet-num { white-space: nowrap; }
+/* على الديسكتوب بنضيّق الحشو الأفقي شوية عشان ٨ أعمدة تدخل في عرض كارت التقرير
+   من غير كسر ولا سحب أفقي. */
+@media (min-width: 1024px) {
+    .report-preview .sheet-table th,
+    .report-preview .sheet-table td { padding-inline: var(--space-50); }
+}
+
+.report-quality-meter { margin-inline-start: auto; padding: var(--space-15) var(--space-55); border: 1px solid var(--border-color); border-radius: var(--radius-pill); background: var(--bg-input); color: var(--text-main); font-size: var(--font-80); font-weight: var(--weight-800); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .report-quality-meter.is-warn { color: var(--state-warning); }
 
 .report-index { grid-area: index; display: flex; flex-direction: column; gap: var(--space-105); }
