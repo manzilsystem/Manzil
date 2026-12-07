@@ -7412,7 +7412,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-btn-main:active { transform: translateY(0); box-shadow: 0 8px 18px -14px color-mix(in srgb, var(--accent-color) 80%, transparent); }
 .ow-btn-quiet { border: 1px solid var(--ow-hair); background: transparent; }
 .ow-btn-quiet:hover { background: var(--ow-wash); border-color: var(--ow-line-strong); }
-.ow-btn-wa { border: 1px solid var(--state-success-line); background: var(--state-success-soft); color: var(--state-success); }
+.ow-btn-wa { border: 1px solid var(--state-success-line); background: var(--state-success-soft); color: #04120C; }
 .ow-btn-wa:hover { border-color: var(--state-success); }
 
 /* ---- folds inside the sheet (كيف أدفع؟ / الشهور المتأخرة) ---- */
