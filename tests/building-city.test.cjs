@@ -35,3 +35,15 @@ test('migration المدينة إضافية وآمنة ودالة الحفظ ب�
     assert.match(sql, /CREATE OR REPLACE FUNCTION private\.persist_building_snapshot/);
     assert.match(sql, /update public\.buildings set city = 'طنطا' where name = 'برج الهدي' and coalesce\(city, ''\) = ''/, 'برج الهدي قيمته محفوظة صراحة');
 });
+
+test('تصحيح مدينة برج الهدي لميت غمر، ومفيش إحداثيات طنطا فاضلة', () => {
+    const dir = path.join(root, 'supabase', 'migrations');
+    const file = fs.readdirSync(dir).filter(name => name.endsWith('_building_city_mit_ghamr.sql')).sort().pop();
+    assert.ok(file, 'migration تصحيح المدينة موجودة');
+    const sql = read(path.join('supabase', 'migrations', file));
+    assert.match(sql, /set city = 'ميت غمر'/);
+    assert.match(sql, /where name = 'برج الهدي' and city = 'طنطا'/, 'التصحيح محدود بالاسم والقيمة الغلط');
+    const fn = read('supabase/functions/assistant-groq/index.ts');
+    assert.doesNotMatch(fn, /30\.7885|31\.0019/, 'إحداثيات طنطا اتشالت من الدالة');
+    assert.match(fn, /name: 'القاهرة'/);
+});
