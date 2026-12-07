@@ -8252,3 +8252,26 @@ html.save-chip-arrow #expenseSubmitButton::before { content: "\2191"; font-famil
 }
 #assistantModal .assistant-icon-button:focus:not(:focus-visible) { outline: none; }
 #assistantModal .assistant-icon-button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+
+/* ---- بلاغات الدفع: صور الإثبات في طابور المدير وبوابة المالك ---- */
+.owner-report-proof,
+.ow-report-proof { display: inline-flex; align-items: center; gap: var(--space-50); max-width: 100%; min-height: 2.75rem; padding: var(--space-30); border: 1px solid var(--border-color); border-radius: var(--radius-90); background: var(--bg-input); color: var(--text-muted); font-size: var(--font-68); font-weight: var(--weight-800); text-align: start; }
+.owner-report-proof:hover,
+.ow-report-proof:hover { color: var(--text-main); border-color: var(--border-strong, var(--border-color)); }
+.owner-report-proof img,
+.ow-report-proof img { width: 2.75rem; height: 2.75rem; flex: none; object-fit: cover; border-radius: var(--radius-60); }
+.ow-report-photo-body { display: grid; place-items: center; min-height: 10rem; }
+.ow-report-photo-full { display: block; max-width: 100%; height: auto; border: 1px solid var(--border-color); border-radius: var(--radius-80); }
+.ow-report { display: grid; gap: var(--space-40); padding: var(--space-65); border: 1px solid var(--border-color); border-radius: var(--radius-90); background: color-mix(in srgb, var(--bg-input) 45%, transparent); }
+.ow-report-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-50); flex-wrap: wrap; }
+.ow-report-amount { font-size: var(--font-88); font-weight: var(--weight-900); color: var(--state-success); white-space: nowrap; }
+.ow-report-badge { padding: var(--space-none) var(--space-45); border: 1px solid var(--border-color); border-radius: var(--radius-pill); font-size: var(--font-64); font-weight: var(--weight-800); }
+.ow-report-badge-pending { border-color: var(--state-warning-line); background: var(--state-warning-soft); color: var(--state-warning); }
+.ow-report-badge-accepted { border-color: var(--state-success-line); background: var(--state-success-soft); color: var(--state-success); }
+.ow-report-badge-rejected { border-color: var(--state-danger-line); background: var(--state-danger-soft); color: var(--state-danger); }
+.ow-report-meta,
+.ow-report-line,
+.ow-report-note { font-size: var(--font-70); line-height: var(--leading-170); overflow-wrap: anywhere; }
+.ow-report-line { color: var(--text-main); }
+.ow-sec-reports .ow-panel { display: grid; gap: var(--space-50); }
+.ow-cta .ow-btn-wa { margin-top: var(--space-40); }
