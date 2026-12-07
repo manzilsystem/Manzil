@@ -240,12 +240,43 @@ if (assistantGroqConfiguredEndpoint) {
         // أماكن حقيقية من OpenStreetMap حوالين إحداثيات البرج (Nominatim للإحداثيات وOverpass
         // للأماكن). لو الخدمة وقعت أو رجعت فاضية بنرجّع null، فالرد المحلي (لينك البحث) بيفضل
         // زي ما هو من غير أي رسالة خطأ للمستخدم.
+        // بنستنى بيانات المبنى (الإحداثيات) لو السؤال جه قبل ما تتحمّل، بدل ما نرد بموقع افتراضي.
+        async function assistantWaitForBuildingLocation(timeoutMs = 4000) {
+            const startedAt = Date.now();
+            for (;;) {
+                const current = typeof state !== 'undefined' ? state : null;
+                const latitude = Number(current && current.buildingLatitude);
+                const longitude = Number(current && current.buildingLongitude);
+                if (Number.isFinite(latitude) && Number.isFinite(longitude)) return { latitude, longitude };
+                if (Date.now() - startedAt >= timeoutMs) return null;
+                await new Promise(resolve => setTimeout(resolve, 250));
+            }
+        }
+
         globalThis.assistantPlacesAnswer = async function assistantPlacesAnswer(localAnswer) {
             const term = String(localAnswer && localAnswer.placeTerm || '').slice(0, 40);
-            const city = String(localAnswer && localAnswer.placeArea || '').slice(0, 60);
+            let city = String(localAnswer && localAnswer.placeArea || '').slice(0, 60);
             const hasState = typeof state !== 'undefined' && state;
-            const latitude = hasState ? Number(state.buildingLatitude) : NaN;
-            const longitude = hasState ? Number(state.buildingLongitude) : NaN;
+            let latitude = hasState ? Number(state.buildingLatitude) : NaN;
+            let longitude = hasState ? Number(state.buildingLongitude) : NaN;
+            // سؤال في أول ثواني فتح التطبيق بيسبق تحميل بيانات المبنى، وكان الرد بيرجع لموقع
+            // افتراضي (القاهرة) وده غلط. بنستنى الحالة لحد ٤ ثواني؛ ولو لسه مش متاحة بنقول
+            // «لحظة» بدل ما ندّي مكان غلط.
+            if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+                const waited = await assistantWaitForBuildingLocation();
+                if (waited) {
+                    latitude = waited.latitude;
+                    longitude = waited.longitude;
+                    city = String((typeof state !== 'undefined' && state && state.buildingCity) || city || '').trim().slice(0, 60);
+                }
+            }
+            if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+                return {
+                    id: 'places',
+                    title: localAnswer.title,
+                    html: '<p class="assistant-note">لحظة، بجيب موقع البرج من الإعدادات… اسألني تاني بعد ثانية.</p>'
+                };
+            }
             // دليل الأماكن المحلي: Foursquare لمناطق مصر (ملف المنطقة بيتحمّل هنا عند الحاجة بس)
             // وبعده دليل Overture المحلي اللي جاي مع الصفحة. لو التحميل فشل، الدليل المحلي شغال
             // زي ما هو، وبره تغطية المصدرين بنرجع لـOverpass زي الأول.

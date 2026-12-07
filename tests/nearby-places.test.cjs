@@ -30,6 +30,18 @@ test('الأماكن الحقيقية: الرد المحلي (لينك البح�
     assert.match(assistant, /placeTerm: term,\n        placeArea: area,/, 'الرد المحلي شايل الكلمة والمنطقة للبحث');
 });
 
+test('سؤال قبل تحميل بيانات المبنى: بنستنى الإحداثيات ونقول «لحظة» بدل موقع افتراضي', () => {
+    const bridge = groq.match(/globalThis\.assistantPlacesAnswer = async function[\s\S]*?\n        \};/);
+    assert.ok(bridge, 'assistantPlacesAnswer must stay in js/assistant-groq.js');
+    assert.match(groq, /async function assistantWaitForBuildingLocation\(timeoutMs = 4000\)/, 'دالة انتظار الحالة');
+    assert.match(bridge[0], /await assistantWaitForBuildingLocation\(\)/, 'الجسر بيستنى الإحداثيات');
+    assert.match(bridge[0], /لحظة، بجيب موقع البرج/, 'لسه مش متاحة = «لحظة» مش مكان غلط');
+    const guardIndex = bridge[0].indexOf('لحظة، بجيب موقع البرج');
+    const fetchIndex = bridge[0].indexOf("action: 'nearby'");
+    assert.ok(guardIndex > 0 && fetchIndex > guardIndex, 'الحماية قبل أي طلب شبكة');
+    assert.doesNotMatch(bridge[0], /assistantPlaceArea\(\)[\s\S]*القاهرة/, 'مفيش رجوع لموقع افتراضي');
+});
+
 test('الدليل المحلي محمّل في الصفحة قبل عم عبده', () => {
     const template = read('src/index.template.html');
     const data = template.indexOf('js/places-data.js');
