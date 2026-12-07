@@ -6362,10 +6362,15 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     /* أهداف اللمس: قائمة حجم الورق في التقارير كانت ٣٩×٤٦ — العرض تحت حد الـ٤٤. */
     select.app-input { min-width: 44px; }
 }
-@media screen and (max-width: 400px) {
-    /* شريط فلاتر الشقق على ٣٦٠: يلتفّ على سطرين بدل السكرول الأفقي اللي كان بيقصّ
-       شريحة «معلّقة» بره حرف الشاشة (left −١١px). */
-    .residents-chips { flex-wrap: nowrap; overflow-x: auto; row-gap: var(--space-none); padding-bottom: var(--space-15); }
+@media screen and (max-width: 640px) {
+    /* شرائح فلتر الشقق على الموبايل: تلتفّ على سطرين زي شرائح تقرير الفترة، بدل الشريط الأفقي
+       اللي كان بيقصّ آخر شريحة على حرف الشاشة (scrollWidth ٤٩٠ مقابل ٣٤١ عند ٣٩٠).
+       المسافة بين السطرين أصغر شوية بدل ما نكسّر حجم الخط، وارتفاع الشريحة ٤٤px للمس. */
+    .residents-chips {
+        flex-wrap: wrap; overflow-x: visible; row-gap: var(--space-25);
+        padding-inline: var(--space-none); padding-bottom: var(--space-none); scroll-snap-type: none;
+    }
+    .residents-chip { min-height: 2.75rem; scroll-snap-align: none; scroll-margin-inline: 0; }
 }
 /* شاشة الشقق على الموبايل: الشريط الثابت كان ١٦٤px (بحث ٤٧ + شرائح الحالة ٩٥) وبيقعد تحت
    الهيدر ٨٦px، ولوحة الفلاتر بتفتح بصفوف مفتوحة توصل ٣٠٣px. الشرائح بقت أقصر (٣٢px بدل ٣٦)
@@ -8198,3 +8203,26 @@ html.save-chip-arrow #expenseSubmitButton::before { content: "\2191"; font-famil
 [data-theme="light"] .bg-slate-950\/80,
 [data-theme="light"] .bg-slate-950\/90,
 [data-theme="light"] .bg-slate-950\/95 { background-color: color-mix(in srgb, var(--c-surface-3) 99%, transparent) !important; }
+
+/* زر الإغلاق في المودالات الأربعة (تحصيل، مصروف، شقة، إعدادات): أيقونة ٢٠px جوه زرار
+   ٤٤×٤٤ على الموبايل و٣٦×٣٦ على الديسكتوب، في هيدر المودال بمحاذاة العنوان ونفس المكان في الأربعة. */
+#incomeModal [data-action="closeModal"],
+#expenseModal [data-action="closeModal"],
+#residentModal [data-action="closeModal"],
+#settingsModal .settings-close-button {
+    width: 2.75rem; height: 2.75rem; min-width: 2.75rem; min-height: 2.75rem;
+    display: inline-flex; align-items: center; justify-content: center;
+    flex: 0 0 auto; border-radius: var(--radius-75);
+}
+#incomeModal [data-action="closeModal"] i,
+#expenseModal [data-action="closeModal"] i,
+#residentModal [data-action="closeModal"] i,
+#settingsModal .settings-close-button i { font-size: var(--font-125); line-height: var(--leading-120); }
+@media (min-width: 1024px) {
+    #incomeModal [data-action="closeModal"],
+    #expenseModal [data-action="closeModal"],
+    #residentModal [data-action="closeModal"],
+    #settingsModal .settings-close-button {
+        width: 2.25rem; height: 2.25rem; min-width: 2.25rem; min-height: 2.25rem;
+    }
+}
