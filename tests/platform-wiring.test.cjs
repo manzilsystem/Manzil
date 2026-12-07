@@ -86,3 +86,10 @@ test('مبدّل المساحة: شارة في الهيدر وقايمة مسا�
     assert.match(pages, /name: 'منصة منزل'/, 'نفس الاسم في قايمة المساحات');
     assert.ok(!/منصة المنصة/.test(partial + pages), 'مفيش «منصة المنصة» في أي مكان');
 });
+
+test('زرار اللوحة بيظهر بعد ما الجلسة ترجع مش قبلها', () => {
+    const pages = read('js/platform/platform-pages.js');
+    assert.match(pages, /function hasSession\(\)/, 'لازم يكون فيه فحص لوجود الجلسة');
+    assert.match(pages, /tries >= ADMIN_RETRY_TRIES/, 'السؤال بيتكرر لحد ما الجلسة ترجع');
+    assert.match(pages, /if \(ok\) revealEntry\(\)/, 'الزرار بيظهر لما الصلاحية تتأكد');
+});
