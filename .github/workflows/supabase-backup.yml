@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       request_id:
-        description: "Manzil backup request ID"
+        description: "Manzil backup request ID (UUID from public.backup_requests; leave empty for a plain manual backup)"
         required: false
         type: string
   push:
@@ -84,6 +84,7 @@ jobs:
           NODE
 
       - name: Dump database
+        id: dump
         run: |
           set -euo pipefail
           test -n "$PGPASSWORD"
@@ -135,6 +136,7 @@ jobs:
           echo "BACKUP_FILE=$filename" >> "$GITHUB_ENV"
 
       - name: Upload to private backup repository
+        id: upload
         env:
           GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
         run: |
@@ -161,6 +163,7 @@ jobs:
             --notes "Automated PostgreSQL custom-format backup. Verify with the accompanying SHA-256 file."
 
       - name: Register backup in Manzil catalog
+        id: register
         run: |
           set -euo pipefail
           size="$(stat -c '%s' "$RUNNER_TEMP/$BACKUP_FILE")"
@@ -253,13 +256,24 @@ jobs:
           BACKUP_REQUEST_ID: ${{ inputs.request_id }}
         run: |
           set -euo pipefail
-          [[ "$BACKUP_REQUEST_ID" =~ ^[0-9a-f-]{36}$ ]]
+          # The app dispatches with the UUID of its backup_requests row. A manual
+          # dispatch may carry a free-form label instead, which is a note to
+          # whoever reads the run, not a request to update: it must not fail the
+          # backup after the dump, upload and catalog registration all succeeded.
+          if [[ ! "$BACKUP_REQUEST_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]; then
+            echo "::notice::request_id '$BACKUP_REQUEST_ID' is not a backup request UUID; skipping the request bookkeeping."
+            exit 0
+          fi
           docker run --rm -e PGPASSWORD -e PGHOST -e PGPORT -e PGDATABASE -e PGSSLMODE \
             postgres:17-alpine psql --no-password --host="$PGHOST" --port="$PGPORT" \
               --username="postgres.musvcrkljccubwbcrtjs" --dbname="$PGDATABASE" -v ON_ERROR_STOP=1 \
               -c "UPDATE public.backup_requests SET status='succeeded',finished_at=now(),result_message='تم إنشاء النسخة الاحتياطية وفحصها بنجاح' WHERE id='$BACKUP_REQUEST_ID' AND status='dispatched'"
 
       - name: Retain the latest 30 backups and prune catalog
+        # Pruning keeps the backup repository in step with the catalog, so it
+        # follows the backup itself (dump, upload, registration) rather than
+        # whatever happened afterwards to the run's bookkeeping.
+        if: ${{ !cancelled() && steps.dump.outcome == 'success' && steps.upload.outcome == 'success' && steps.register.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
         run: |
