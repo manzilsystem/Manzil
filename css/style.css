@@ -8144,8 +8144,8 @@ html.save-chip-arrow #expenseSubmitButton::before { content: "\2191"; font-famil
 
 /* مركز التقارير على الموبايل: الكروت كانت عمودين ١٨٨px بسطر عنوان من غير أي شرح، وحوافها
    لازقة في الشاشة. بقت عمود واحد بحواف الصفحة، والأيقونة والعنوان في صف واحد،
-   وسطر «بيقيس إيه» ظاهر (سطرين كحد أقصى). */
-@media (max-width: 430px) {
+   وسطر «بيقيس إيه» ظاهر ويلتف كامل. */
+@media (max-width: 639.98px) {
     #tab-reports .report-section-head { padding-inline: var(--space-none); }
     #tab-reports .report-index-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-50); }
     #tab-reports .report-index-item {
