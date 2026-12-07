@@ -590,15 +590,33 @@
         else header.appendChild(button);
     }
 
+    /* الجلسة بترجع من سوبابيز بعد أول رسم، والسؤال عن الصلاحية قبلها بيرجع false دايمًا.
+       فبنسأل تاني لحد ما الجلسة تبقى موجودة (ساعتها الرد نهائي) أو الوقت يخلص. */
+    const ADMIN_RETRY_MS = 400;
+    const ADMIN_RETRY_TRIES = 40;
+
+    function hasSession() {
+        return typeof activeSession !== 'undefined' && Boolean(activeSession && activeSession.user);
+    }
+
+    function applyAdmin(ok) {
+        isAdmin = ok;
+        if (ok) revealEntry();
+        if (location.hash.startsWith('#pf')) { if (ok) open(parseHash()); else if (!model) close(); }
+    }
+
     function boot() {
         bind();
         injectEntryButton();
         applyStoredTheme();
-        Data.isPlatformAdmin().then(ok => {
-            isAdmin = ok;
-            if (ok) revealEntry();
-            if (location.hash.startsWith('#pf')) { if (ok) open(parseHash()); else if (!model) close(); }
-        });
+        let tries = 0;
+        (function ask() {
+            Data.isPlatformAdmin().then(ok => {
+                if (ok || hasSession() || tries >= ADMIN_RETRY_TRIES) { applyAdmin(ok); return; }
+                tries += 1;
+                setTimeout(ask, ADMIN_RETRY_MS);
+            });
+        })();
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

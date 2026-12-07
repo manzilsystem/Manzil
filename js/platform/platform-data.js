@@ -45,14 +45,14 @@
             fetchAll(sb, 'residents', RESIDENT_COLUMNS, buildingId),
             fetchAll(sb, 'income', INCOME_COLUMNS, buildingId),
             fetchAll(sb, 'resident_adjustments', 'id,building_id,resident_id,effective_month,kind,amount,reason,created_at', buildingId),
-            fetchAll(sb, 'resident_billing_status', 'resident_id,status,since_month,review_month,reason,note', buildingId),
+            fetchAll(sb, 'resident_billing_status', 'resident_id,status,since_month,review_month', buildingId),
             fetchAll(sb, 'resident_subscription_rates', 'resident_id,effective_month,monthly_amount', buildingId)
         ]);
         const mapped = typeof attachResidentSubscriptionHistory === 'function'
             ? attachResidentSubscriptionHistory(residents.map(mapResident), rates, [])
             : residents.map(mapResident);
         const statusByResident = new Map(statuses.map(row => [row.resident_id, {
-            status: row.status, sinceMonth: row.since_month, reviewMonth: row.review_month, reason: row.reason || '', note: row.note || ''
+            status: row.status, sinceMonth: row.since_month, reviewMonth: row.review_month
         }]));
         mapped.forEach(resident => { resident.billingStatus = statusByResident.get(resident.id) || null; });
         return {

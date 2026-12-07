@@ -86,3 +86,22 @@ test('مبدّل المساحة: شارة في الهيدر وقايمة مسا�
     assert.match(pages, /name: 'منصة منزل'/, 'نفس الاسم في قايمة المساحات');
     assert.ok(!/منصة المنصة/.test(partial + pages), 'مفيش «منصة المنصة» في أي مكان');
 });
+
+test('زرار اللوحة بيظهر بعد ما الجلسة ترجع مش قبلها', () => {
+    const pages = read('js/platform/platform-pages.js');
+    assert.match(pages, /function hasSession\(\)/, 'لازم يكون فيه فحص لوجود الجلسة');
+    assert.match(pages, /tries >= ADMIN_RETRY_TRIES/, 'السؤال بيتكرر لحد ما الجلسة ترجع');
+    assert.match(pages, /if \(ok\) revealEntry\(\)/, 'الزرار بيظهر لما الصلاحية تتأكد');
+});
+
+test('استعلام حالة السداد بيقرأ أعمدة موجودة في الميجريشن (السبب والملاحظة في جدول تاني)', () => {
+    const data = read('js/platform/platform-data.js');
+    const sql = read('supabase/migrations/20261202000000_resident_billing_status.sql');
+    const match = data.match(/fetchAll\(sb, 'resident_billing_status', '([^']+)'/);
+    assert.ok(match, 'لازم يكون فيه استعلام لحالة السداد');
+    match[1].split(',').map(column => column.trim()).forEach(column => {
+        assert.match(sql, new RegExp(`\\b${column}\\b`), `العمود ${column} مش موجود في جدول حالة السداد`);
+    });
+    assert.ok(!/resident_billing_status', '[^']*reason/.test(data), 'reason في resident_billing_status_details مش في الجدول');
+});
+
