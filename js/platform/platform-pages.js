@@ -303,6 +303,14 @@
         return `<div class="pf-card2"><h4>يحتاج انتباهك</h4>${rows}</div>`;
     }
 
+    /* عنوان كروت العقارات: عقار واحد = «العقار»، منصة بعقار واحد = «أهم العقارات» بدون عدد،
+       وأكتر من عقار = «أهم ٣ عقارات من N» زي ما هو. */
+    function topTitle(count) {
+        if (singleSpace()) return 'العقار';
+        if (count <= 1) return 'أهم العقارات';
+        return `أهم ٣ عقارات <span>من ${C.ar(count)}</span>`;
+    }
+
     function paginationHtml(page) {
         if (page.total === 0) return '';
         const buttons = [];
@@ -347,7 +355,7 @@
         </tr>`).join('');
         return `
         <div class="pf-chrow">
-            <h2>${singleSpace() ? 'العقار' : `أهم ٣ عقارات <span>من ${C.ar(list.length)}</span>`}</h2>
+            <h2>${topTitle(list.length)}</h2>
             <div class="pf-seg" role="group" aria-label="ترتيب العقارات">
                 <button type="button" class="pf-sg ${ui.mode === 'att' ? 'on' : ''}" data-pf-mode="att">يحتاج انتباه</button>
                 <button type="button" class="pf-sg ${ui.mode === 'col' ? 'on' : ''}" data-pf-mode="col">أقل تحصيل</button>
