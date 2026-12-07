@@ -440,7 +440,11 @@
 
                         <section class="settings-brand-preview" aria-labelledby="settingsBrandPreviewTitle">
                             <div class="settings-brand-preview-heading">
-                                <div><h5 id="settingsBrandPreviewTitle">الشعار والأيقونة</h5><p>الشعار الكامل وأيقونة التطبيق كما تظهر في الواجهات.</p></div>
+                                <div>
+                                    <h5 id="settingsBrandPreviewTitle">الشعار والأيقونة</h5>
+                                    <p>الشعار الكامل وأيقونة التطبيق كما تظهر في الواجهات.</p>
+                                    <p class="settings-brand-lock-note"><i class="fa-solid fa-lock" aria-hidden="true"></i> مقفولة لأن الشعار والأيقونة جزء ثابت من الهوية البصرية للتطبيق، بيتغيّروا مع إصدار جديد مش من الإعدادات.</p>
+                                </div>
                                 <span class="settings-brand-approved"><i class="fa-solid fa-lock" aria-hidden="true"></i> الهوية البصرية</span>
                             </div>
                             <div class="settings-brand-preview-grid">
@@ -973,10 +977,17 @@
                 </section>
                 <button type="button" id="manageSubscriptionRatesBtn" data-on="click" data-action="openEditingSubscriptionRates" class="hidden w-full border border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10 py-2.5 rounded-xl text-xs font-bold">تحديد / تعديل الاشتراك وسجله التاريخي</button>
                 <textarea id="residentNotes" aria-label="ملاحظات الشقة" rows="2" placeholder="ملاحظات" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></textarea>
-                <details class="app-input border rounded-2xl p-3 space-y-2" id="residentOwnerAccess">
-                    <summary class="text-xs font-bold cursor-pointer">دخول المالك بالجوال</summary>
-                    <p class="text-xs text-slate-500">أدخل رقم الجوال في خانة الهاتف. بعد حفظ الشقة أنشئ PIN مؤقتًا؛ سيغيّره المالك عند أول دخول.</p>
-                    <button type="button" data-on="click" data-action="saveResidentAndProvisionOwner" class="w-full bg-emerald-700 hover:bg-emerald-600 text-white py-2.5 rounded-xl text-xs font-bold">حفظ الشقة وإنشاء / إعادة ضبط PIN المالك</button>
+                <details class="app-input border rounded-2xl overflow-hidden" id="residentOwnerAccess">
+                    <summary class="resident-access-summary">
+                        <span>
+                            <span class="resident-access-title">دخول المالك بالجوال</span>
+                            <span class="resident-access-hint">تفتح لإنشاء PIN مؤقت للمالك بعد حفظ الشقة</span>
+                        </span>
+                    </summary>
+                    <div class="resident-access-body">
+                        <p class="text-xs text-slate-500">أدخل رقم الجوال في خانة الهاتف. بعد حفظ الشقة أنشئ PIN مؤقتًا؛ سيغيّره المالك عند أول دخول.</p>
+                        <button type="button" data-on="click" data-action="saveResidentAndProvisionOwner" class="w-full bg-emerald-700 hover:bg-emerald-600 text-white py-2.5 rounded-xl text-xs font-bold">حفظ الشقة وإنشاء / إعادة ضبط PIN المالك</button>
+                    </div>
                 </details>
                 <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-2xl font-bold transition">حفظ الشقة</button>
             </form>
