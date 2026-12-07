@@ -1,10 +1,11 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, loadAssistant } = require('./helpers');
 
 // Stored assistant history is re-checked before it renders. The check parses like the browser, so quoting
 // tricks cannot hide an event handler (audit M4). Rendered for real: nothing may run.
 test('hostile stored assistant html is neutralized and never runs', async ({ page }) => {
     await loadShell(page);
+    await loadAssistant(page);
     await page.waitForFunction(() => typeof assistantStorableHtml === 'function');
     const out = await page.evaluate(async () => {
         const battery = {

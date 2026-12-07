@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, loadAssistant } = require('./helpers');
 
 // Every number a person reads is Arabic-Indic. Phones, receipt codes and stored records keep
 // Latin digits, so the check drops phone-like runs before looking for a Latin digit.
@@ -25,6 +25,7 @@ test('the collections list shows Arabic-Indic digits', async ({ page }) => {
     test.setTimeout(120000);
     await page.setViewportSize({ width: 390, height: 844 });
     await loadShell(page);
+    await loadAssistant(page);
     await page.waitForFunction(() => typeof window.switchTab === 'function' && typeof getCurrentMonth === 'function');
     await seedManager(page, await page.evaluate(() => getCurrentMonth()));
     await page.evaluate(() => switchTab('collections'));
@@ -37,6 +38,7 @@ test('the owner portal shows Arabic-Indic digits', async ({ page }) => {
     test.setTimeout(120000);
     await page.setViewportSize({ width: 390, height: 844 });
     await loadShell(page);
+    await loadAssistant(page);
     await page.waitForFunction(() => typeof window.renderOwnerPortal === 'function' && typeof getCurrentMonth === 'function');
     await page.evaluate(() => {
         window.currentUserRole = 'owner';
@@ -64,6 +66,7 @@ test('the collection wizard counts its steps in Arabic-Indic digits', async ({ p
     test.setTimeout(120000);
     await page.setViewportSize({ width: 390, height: 844 });
     await loadShell(page);
+    await loadAssistant(page);
     await page.waitForFunction(() => typeof window.switchTab === 'function' && typeof getCurrentMonth === 'function');
     await seedManager(page, await page.evaluate(() => getCurrentMonth()));
     await page.evaluate(() => switchTab('collections'));
@@ -78,6 +81,7 @@ test('assistant confirmation cards show Arabic-Indic digits', async ({ page }) =
     test.setTimeout(120000);
     await page.setViewportSize({ width: 390, height: 844 });
     await loadShell(page);
+    await loadAssistant(page);
     await page.waitForFunction(() => typeof window.assistantOperationSuccessHtml === 'function' && typeof getCurrentMonth === 'function');
     await seedManager(page, await page.evaluate(() => getCurrentMonth()));
     const rendered = await page.evaluate(() => ({
@@ -94,6 +98,7 @@ test('the apartment filter label reads Arabic-Indic on screen and stays Latin fo
     test.setTimeout(120000);
     await page.setViewportSize({ width: 390, height: 844 });
     await loadShell(page);
+    await loadAssistant(page);
     await page.waitForFunction(() => typeof window.reportResidentFilterLabelDisplay === 'function' && typeof getCurrentMonth === 'function');
     await seedManager(page, await page.evaluate(() => getCurrentMonth()));
     const labels = await page.evaluate(() => ({ screen: reportResidentFilterLabelDisplay('r4'), exported: reportResidentFilterLabel('r4') }));
@@ -105,6 +110,7 @@ test('report filters, forecast horizons and settings copy read Arabic-Indic digi
     test.setTimeout(120000);
     await page.setViewportSize({ width: 390, height: 844 });
     await loadShell(page);
+    await loadAssistant(page);
     await page.waitForFunction(() => typeof window.switchTab === 'function' && typeof getCurrentMonth === 'function');
     await seedManager(page, await page.evaluate(() => getCurrentMonth()));
 

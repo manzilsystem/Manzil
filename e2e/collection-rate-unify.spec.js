@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, loadAssistant } = require('./helpers');
 const { freezeClock } = require('./export-parity-collect');
 
 // One fixture (Nov 2026, three apartments, 1000 due each) read by every screen that shows a collection rate.
@@ -9,6 +9,7 @@ test('dashboard, period report, apartments performance and Amm Abdo give the sam
     test.setTimeout(90_000);
     await freezeClock(page);
     await loadShell(page);
+    await loadAssistant(page);
     await page.waitForFunction(() => typeof window.switchTab === 'function' && typeof renderAll === 'function');
     const out = await page.evaluate(() => {
         window.currentUserRole = 'manager';
@@ -58,6 +59,7 @@ test('the apartments summary card and the annual summary read the same rate as t
     test.setTimeout(90_000);
     await freezeClock(page);
     await loadShell(page);
+    await loadAssistant(page);
     await page.waitForFunction(() => typeof window.switchTab === 'function' && typeof renderAll === 'function');
     const out = await page.evaluate(() => {
         window.currentUserRole = 'manager';
@@ -89,6 +91,7 @@ test('every collection figure is named «المسدد» with its cash and prior-
     test.setTimeout(90_000);
     await freezeClock(page);
     await loadShell(page);
+    await loadAssistant(page);
     await page.waitForFunction(() => typeof window.switchTab === 'function' && typeof renderAll === 'function');
     const out = await page.evaluate(() => {
         window.currentUserRole = 'manager';

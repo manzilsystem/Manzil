@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, loadAssistant } = require('./helpers');
 
 // Stage 2 batch 2e, rendering parity: converting the assistant controls to the dispatcher and tightening the
 // stored-HTML allowlist must not cost the assistant any of its formatting. Every sample below is real
@@ -68,6 +68,7 @@ const SIGNATURE = () => {
 
 test('assistant formatting survives the stored-history round trip', async ({ page }) => {
     await loadShell(page);
+    await loadAssistant(page);
     await page.waitForFunction(() => typeof window.assistantStorableHtml === 'function' && typeof window.answerAssistantQuery === 'function');
     const out = await page.evaluate(([seedSource, signatureSource]) => {
         eval('(' + seedSource + ')')();
@@ -142,6 +143,7 @@ test('assistant formatting survives the stored-history round trip', async ({ pag
 
 test('an over-tightened allowlist makes the parity assertions fail', async ({ page }) => {
     await loadShell(page);
+    await loadAssistant(page);
     await page.waitForFunction(() => typeof window.assistantStorableHtml === 'function');
     const out = await page.evaluate(() => {
         const html = '<section><h4>نوفمبر 2026</h4><p><strong>عريض</strong> و<em>مائل</em></p>'
@@ -178,6 +180,7 @@ test('an over-tightened allowlist makes the parity assertions fail', async ({ pa
 
 test('the note buttons render in the panel and click through the dispatcher', async ({ page }) => {
     await loadShell(page);
+    await loadAssistant(page);
     await page.waitForFunction(() => typeof window.appendAssistantMessage === 'function');
     await page.evaluate((seedSource) => {
         eval('(' + seedSource + ')')();

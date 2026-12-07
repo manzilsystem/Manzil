@@ -1,11 +1,12 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, loadAssistant } = require('./helpers');
 
 const SEEDED = 'رسالة محفوظة على الجهاز';
 
 // Seed a transcript on this device, hand the panel a remote store with a fixed answer, and open the modal.
 async function openWithRemote(page, remote) {
     await loadShell(page);
+    await loadAssistant(page);
     await page.waitForFunction(() => typeof window.openAssistantModal === 'function'
         && typeof window.assistantStorageKeys === 'function');
     await page.evaluate(({ remote, seeded }) => {

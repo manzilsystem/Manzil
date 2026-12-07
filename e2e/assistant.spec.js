@@ -1,8 +1,9 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell, openAssistant, arDateValue } = require('./helpers');
+const { loadShell, loadAssistant, openAssistant, arDateValue } = require('./helpers');
 
 async function seedAndOpenAssistant(page) {
     await loadShell(page);
+    await loadAssistant(page);
     await page.waitForFunction(() => typeof window.openAssistantModal === 'function' && typeof renderAll === 'function');
     await page.evaluate(() => {
         window.currentUserRole = 'manager';
@@ -575,6 +576,7 @@ test.describe('assistant home card', () => {
     test.use({ viewport: { width: 390, height: 844 } });
     test.beforeEach(async ({ page }) => {
         await loadShell(page);
+    await loadAssistant(page);
         await page.waitForFunction(() => typeof renderAll === 'function');
         await page.evaluate(() => {
             window.currentUserRole = 'manager';
@@ -684,6 +686,7 @@ test.describe('assistant remembers the conversation', () => {
 test.describe('assistant inside the owner portal', () => {
     async function seedOwnerAssistant(page) {
         await loadShell(page);
+    await loadAssistant(page);
         await page.waitForFunction(() => typeof window.openAssistantModal === 'function' && typeof renderAll === 'function');
         await page.evaluate(() => {
             window.currentUserRole = 'owner';
@@ -815,6 +818,7 @@ test.describe('assistant inside the owner portal', () => {
 
 test('the doorman art stays transparent and the launcher shows the full body uncropped', async ({ page }) => {
     await loadShell(page);
+    await loadAssistant(page);
 
     const measure = (src) => page.evaluate(async (url) => {
         const img = new Image();

@@ -1,10 +1,11 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, loadAssistant } = require('./helpers');
 
 // Stage 2 batch 2 (assistant): the controls the assistant renders reach the same functions through the
 // dispatcher, and the HTML allowlist accepts exactly those and still refuses inline handlers.
 test('assistant controls dispatch the right action and the sanitizer keeps refusing handlers', async ({ page }) => {
     await loadShell(page);
+    await loadAssistant(page);
     await page.waitForFunction(() => typeof window.buildAssistantMutationPreview === 'function');
     const out = await page.evaluate(() => {
         window.currentUserRole = 'manager';

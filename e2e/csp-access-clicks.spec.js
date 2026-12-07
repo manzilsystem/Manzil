@@ -1,10 +1,11 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, loadAssistant } = require('./helpers');
 
 // Stage 2 batch 2 (access.js): owner portal, notification menus and the receipt print window are built
 // by access.js. Each control must reach the same function with the same argument through the dispatcher.
 async function seedOwner(page) {
     await loadShell(page);
+    await loadAssistant(page);
     await page.waitForFunction(() => typeof window.renderOwnerPortal === 'function');
     await page.evaluate(() => {
         window.currentUserRole = 'owner';
@@ -80,6 +81,7 @@ test('the receipt print window prints from its button without an inline handler'
 
 test('manager notification controls dispatch the right action', async ({ page }) => {
     await loadShell(page);
+    await loadAssistant(page);
     await page.waitForFunction(() => typeof window.renderManagerNotifications === 'function');
     const result = await page.evaluate(() => {
         window.currentUserRole = 'manager';
