@@ -213,7 +213,7 @@ if (assistantGroqConfiguredEndpoint) {
                 return { id: 'weather', title: localAnswer.title, html: `<p class="assistant-note">${reason}</p>` };
             }
             const day = period === 'tomorrow' ? data.tomorrow || {} : data.today || {};
-            const placeName = String(data.place || 'طنطا');
+            const placeName = String(data.place || (localAnswer && localAnswer.weatherPlace) || '');
             const rows = [];
             if (period === 'today' && typeof data.now === 'number') rows.push(row('دلوقتي', degree(data.now)));
             rows.push(row(period === 'tomorrow' ? 'بكرة: أعلى' : 'النهارده: أعلى', degree(day.max)));
@@ -221,7 +221,7 @@ if (assistantGroqConfiguredEndpoint) {
             if (typeof day.rain === 'number') rows.push(row('احتمال المطر', Math.round(day.rain) + '٪'));
             return {
                 id: 'weather',
-                title: `الجو · ${placeName}`,
+                title: placeName ? `الجو · ${placeName}` : 'الجو',
                 html: `<p class="assistant-answer-subtitle">${assistantGroqEscape(period === 'tomorrow' ? 'بكرة' : 'النهارده')}</p>${rows.join('')}`
             };
         };

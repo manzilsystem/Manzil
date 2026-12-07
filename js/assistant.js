@@ -1553,14 +1553,15 @@ function rewriteAssistantPhrasing(normalized) {
     return text;
 }
 
-// الجو: النية دي مالهاش أي قراءة من بيانات العمارة. المكان اللي في السؤال بيتحوّل
-// لإحداثيات، ولو مفيش مكان بنسأل عن طنطا (العمارة). الأرقام جايه من مصدر الطقس نفسه.
+// الجو: المكان اللي في السؤال هو اللي بيتحوّل لإحداثيات. ولو السؤال مذكرش مكان،
+// بنسأل عن مدينة البرج من نفس إعدادات العمارة (نفس منطقة روابط الأماكن)، عشان
+// يبقى مصدر واحد للحقيقة. الأرقام جايه من مصدر الطقس نفسه.
 const ASSISTANT_WEATHER_WORD = /(?:الجو|الطقس|حراره|حرارة|مطره|مطرة|مطر|رطوبه|رطوبة)/;
 const ASSISTANT_WEATHER_PLACE_STOP = /^(?:النهارده|النهاردة|اليوم|بكره|بكرة|غدا|عامل|عامله|ايه|إيه|كام|درجه|درجة|دلوقتي|حاليا|حالا)$/;
 
 function assistantWeatherPlace(normalized) {
     // حروف عربية بس: علامة الاستفهام «؟» (U+061F) جوه نطاق \u0600-\u06FF، وكانت
-    // بتلزق في اسم المكان فيرفضه الـgeocoder («طنطا؟»).
+    // بتلزق في اسم المكان فيرفضه الـgeocoder («القاهره؟»).
     const match = normalized.match(/(?:في|ف|ب)\s+([\u0621-\u064A]{3,}(?:\s+[\u0621-\u064A]{3,})?)/);
     if (!match) return '';
     const words = match[1].split(/\s+/).filter(word => word && !ASSISTANT_WEATHER_PLACE_STOP.test(word));
@@ -1573,10 +1574,12 @@ function assistantWeatherPeriod(normalized) {
 
 /** كارت مؤقت: الأرقام بتيجي من مصدر الطقس بعد لحظة، ومفيش أي رقم مخترع هنا. */
 function buildAssistantWeatherAnswer(rawText, normalized) {
-    const place = assistantWeatherPlace(normalized);
+    // مكان السؤال لو ذكره، وإلا مدينة البرج من الإعدادات (والافتراضي القاهرة).
+    const asked = assistantWeatherPlace(normalized);
+    const place = asked || assistantPlaceArea();
     return {
         id: 'weather',
-        title: place ? `الجو · ${place}` : 'الجو',
+        title: `الجو · ${place}`,
         html: '<p class="assistant-note">لحظة، بجيب الجو من مصدر الطقس…</p>',
         weatherPlace: place,
         weatherPeriod: assistantWeatherPeriod(normalized)
