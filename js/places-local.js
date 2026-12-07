@@ -1,15 +1,23 @@
 // @ts-check
-// دليل أماكن ميت غمر — بحث محلي جوه التطبيق، بلا شبكة وبلا مفتاح.
+// دليل أماكن التطبيق — بحث محلي جوه التطبيق، بلا مفتاح وبلا حساب.
 //
-// البيانات (js/places-data.js) مولّدة من Overture Maps Places (بيانات مفتوحة، مجانية، بلا حساب)
-// وشوارع OpenStreetMap، ومحصورة في مربع حوالين ميت غمر. البحث هنا بيحسب المسافة من إحداثيات
-// المبنى المحفوظة في الإعدادات، فالسؤال «فين أقرب صيدلية؟» بيترد عليه بأسماء حقيقية ومسافات
-// من غير أي طلب شبكة. لو المبنى بره المربع، الدوال بترجع فاضي والمحرك بيرجع لـOverpass زي الأول.
+// مصدرين:
+// ١) Foursquare OS Places (Apache-2.0) — دليل مصر: ملف لكل منطقة في js/places/ بيتحمّل عند
+//    الحاجة بس (الفهرس js/places/index.js صغير وجاي مع الصفحة). المولّد:
+//    scripts/places/build_foursquare_places.py
+// ٢) Overture Maps Places (CDLA-Permissive-2.0) + شوارع OpenStreetMap — js/places-data.js،
+//    محصور في مربع حوالين ميت غمر، وبيفضل شغال كاحتياطي ومن غير شبكة.
+//
+// البحث بيجمع المصدرين (Foursquare الأول)، بيشيل التكرار، وبيحسب المسافة من إحداثيات المبنى
+// المحفوظة في الإعدادات، فالسؤال «فين أقرب صيدلية؟» بيترد عليه بأسماء حقيقية ومسافات.
+// لو المبنى بره تغطية المصدرين، الدوال بترجع فاضي والمحرك بيرجع لـOverpass زي الأول.
 
-/** @typedef {{name:string, category:string, address:string, phone:string, latitude:number, longitude:number, confidence:number}} ManzilPlace */
+/** @typedef {{name:string, category:string, address:string, phone:string, latitude:number, longitude:number, confidence:number, strong?:boolean, distanceKm?:number, source?:string}} ManzilPlace */
 
 const MANZIL_PLACES_MAX_RESULTS = 3;
 const MANZIL_PLACES_MAX_KM = 6;
+// أقصى انتظار لملف منطقة Foursquare واحد قبل ما نكمّل بالمصدر المحلي التاني.
+const MANZIL_PLACES_REGION_TIMEOUT_MS = 4000;
 
 // الكلمة اللي المستخدم بيقولها → تصنيفات Overture + نمط على الاسم العربي.
 // الأخص الأول: «سوبر ماركت» قبل «ماركت»، و«عيادة» قبل «مستشفى» مالهاش علاقة.
@@ -64,16 +72,126 @@ function manzilPlacesData() {
     return data && Array.isArray(data.places) ? data : null;
 }
 
-/** هل إحداثيات المبنى جوه المربع اللي عندنا بياناته؟ */
+/** مناطق Foursquare المحمّلة في الصفحة: {regionId: {city, bbox, places}} */
+function manzilPlacesRegionData() {
+    const holder = typeof globalThis !== 'undefined' ? globalThis : null;
+    const regions = holder && holder.MANZIL_PLACES_REGIONS;
+    return regions && typeof regions === 'object' ? regions : null;
+}
+
+/** فهرس مناطق Foursquare: {regions: [[id, cityId, bbox, count], ...]} */
+function manzilPlacesIndexData() {
+    const holder = typeof globalThis !== 'undefined' ? globalThis : null;
+    const index = holder && holder.MANZIL_PLACES_INDEX;
+    return index && Array.isArray(index.regions) ? index : null;
+}
+
+/** هل النقطة جوه مربع [minLat, minLon, maxLat, maxLon]، بهامش كيلومترات حواليه؟ */
+function manzilPlacesBoxContains(bbox, latitude, longitude, marginKm) {
+    if (!Array.isArray(bbox) || bbox.length < 4) return false;
+    const minLat = Number(bbox[0]);
+    const minLon = Number(bbox[1]);
+    const maxLat = Number(bbox[2]);
+    const maxLon = Number(bbox[3]);
+    if (![minLat, minLon, maxLat, maxLon].every(value => Number.isFinite(value))) return false;
+    const margin = Number(marginKm) > 0 ? Number(marginKm) : 0;
+    const latPad = margin / 111;
+    const lonPad = margin / (111.32 * Math.max(0.2, Math.cos((latitude * Math.PI) / 180)));
+    return latitude >= minLat - latPad && latitude <= maxLat + latPad
+        && longitude >= minLon - lonPad && longitude <= maxLon + lonPad;
+}
+
+/** هل عندنا بيانات أماكن للنقطة دي (مربع Overture أو منطقة Foursquare محمّلة)؟ */
 function manzilPlacesCoverage(latitude, longitude) {
-    const data = manzilPlacesData();
-    if (!data) return false;
     const lat = Number(latitude);
     const lon = Number(longitude);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return false;
-    const [minLat, minLon, maxLat, maxLon] = data.bbox || [];
-    if (![minLat, minLon, maxLat, maxLon].every(value => Number.isFinite(Number(value)))) return false;
-    return lat >= Number(minLat) && lat <= Number(maxLat) && lon >= Number(minLon) && lon <= Number(maxLon);
+    const data = manzilPlacesData();
+    if (data && manzilPlacesBoxContains(data.bbox, lat, lon, 0)) return true;
+    const regions = manzilPlacesRegionData();
+    if (regions) {
+        for (const id of Object.keys(regions)) {
+            const region = regions[id];
+            if (region && manzilPlacesBoxContains(region.bbox, lat, lon, 0)) return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * مناطق Foursquare اللي لسه متحمّلتش وجوه نطاق النقطة أو حواليه.
+ * @returns {Array<{id:string, city:string, bbox:number[], count:number}>}
+ */
+function manzilPlacesRegionsNear(latitude, longitude, radiusKm) {
+    const index = manzilPlacesIndexData();
+    if (!index) return [];
+    const loaded = manzilPlacesRegionData() || {};
+    const radius = Number(radiusKm) > 0 ? Number(radiusKm) : MANZIL_PLACES_MAX_KM;
+    const pending = [];
+    for (const region of index.regions) {
+        if (!Array.isArray(region) || region.length < 3) continue;
+        const id = String(region[0]);
+        if (loaded[id]) continue;
+        if (!manzilPlacesBoxContains(region[2], latitude, longitude, radius)) continue;
+        pending.push({ id, city: String(region[1] || ''), bbox: region[2], count: Number(region[3]) || 0 });
+    }
+    return pending;
+}
+
+/** يحمّل ملف منطقة واحدة كـscript من نفس الأصل (سياسة المحتوى بتسمح بالمصدر الذاتي بس). */
+function manzilPlacesLoadRegion(regionId, timeoutMs) {
+    return new Promise(resolve => {
+        const doc = typeof document !== 'undefined' ? document : null;
+        if (!doc || typeof doc.createElement !== 'function') {
+            resolve(false);
+            return;
+        }
+        const script = doc.createElement('script');
+        let settled = false;
+        const finish = ok => {
+            if (settled) return;
+            settled = true;
+            script.onload = null;
+            script.onerror = null;
+            resolve(ok);
+        };
+        script.async = true;
+        script.src = `js/places/${regionId}.js`;
+        script.onload = () => finish(true);
+        script.onerror = () => finish(false);
+        const wait = Number(timeoutMs) > 0 ? Number(timeoutMs) : MANZIL_PLACES_REGION_TIMEOUT_MS;
+        if (typeof setTimeout === 'function') setTimeout(() => finish(false), wait);
+        const parent = doc.head || doc.body || doc.documentElement;
+        if (parent && typeof parent.appendChild === 'function') parent.appendChild(script);
+        else finish(false);
+    });
+}
+
+/**
+ * يتأكد إن بيانات النقطة متحمّلة، ويجيب ملفات المناطق الناقصة (أقرب أربع بحد أقصى).
+ * @returns {Promise<boolean>} true لو بقى عندنا تغطية للنقطة.
+ */
+async function manzilPlacesEnsureCoverage(latitude, longitude, options) {
+    const lat = Number(latitude);
+    const lon = Number(longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return false;
+    if (manzilPlacesCoverage(lat, lon)) return true;
+    const radius = options && Number(options.radiusKm) > 0 ? Number(options.radiusKm) : MANZIL_PLACES_MAX_KM;
+    const timeoutMs = options && Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : MANZIL_PLACES_REGION_TIMEOUT_MS;
+    const pending = manzilPlacesRegionsNear(lat, lon, radius)
+        .sort((a, b) => manzilPlacesBoxDistanceKm(lat, lon, a.bbox) - manzilPlacesBoxDistanceKm(lat, lon, b.bbox));
+    if (!pending.length) return false;
+    await Promise.all(pending.slice(0, 4).map(region => manzilPlacesLoadRegion(region.id, timeoutMs)));
+    return manzilPlacesCoverage(lat, lon);
+}
+
+/** بُعد النقطة عن مركز المربع بالكيلومتر (للترتيب بس). */
+function manzilPlacesBoxDistanceKm(latitude, longitude, bbox) {
+    if (!Array.isArray(bbox) || bbox.length < 4) return Infinity;
+    const centerLat = (Number(bbox[0]) + Number(bbox[2])) / 2;
+    const centerLon = (Number(bbox[1]) + Number(bbox[3])) / 2;
+    if (!Number.isFinite(centerLat) || !Number.isFinite(centerLon)) return Infinity;
+    return manzilDistanceKm(latitude, longitude, centerLat, centerLon);
 }
 
 function manzilDistanceKm(aLat, aLon, bLat, bLon) {
@@ -92,30 +210,37 @@ function manzilPlaceTermRule(term) {
 }
 
 /**
- * أقرب الأماكن من الدليل المحلي.
+ * أقرب الأماكن من الدليل المحلي: Foursquare الأول وبعده Overture، من غير تكرار.
  * @returns {ManzilPlace[]} الأقرب أولًا، بحد أقصى ٣، أو [] لو المبنى بره التغطية أو مفيش تطابق.
  */
 function manzilNearestPlaces(term, latitude, longitude, options) {
-    const data = manzilPlacesData();
     const lat = Number(latitude);
     const lon = Number(longitude);
-    if (!data || !Number.isFinite(lat) || !Number.isFinite(lon)) return [];
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return [];
     if (!manzilPlacesCoverage(lat, lon)) return [];
     const rule = manzilPlaceTermRule(term);
     if (!rule) return [];
     const maxKm = Number(options && options.maxKm) > 0 ? Number(options.maxKm) : MANZIL_PLACES_MAX_KM;
     const limit = Number(options && options.limit) > 0 ? Number(options.limit) : MANZIL_PLACES_MAX_RESULTS;
     const categories = new Set(rule.categories || []);
+    /** @type {Array<ManzilPlace & {normalized:string}>} */
     const matches = [];
-    for (const row of data.places) {
-        if (!Array.isArray(row) || row.length < 6) continue;
+    const consider = (row, source) => {
+        if (!Array.isArray(row) || row.length < 6) return;
         const [name, category, address, phone, placeLat, placeLon] = row;
         const byCategory = categories.size > 0 && categories.has(String(category || ''));
         const byName = rule.names ? rule.names.test(String(name || '')) : false;
-        if (!byCategory && !byName) continue;
-        const strong = rule.strong ? rule.strong.test(String(name || '')) : false;
+        if (!byCategory && !byName) return;
         const distanceKm = manzilDistanceKm(lat, lon, Number(placeLat), Number(placeLon));
-        if (!Number.isFinite(distanceKm) || distanceKm > maxKm) continue;
+        if (!Number.isFinite(distanceKm) || distanceKm > maxKm) return;
+        const normalized = manzilNormalizeArabicText(name).replace(/\s+/g, ' ');
+        // نفس المكان من المصدرين: بنسيب اللي جه الأول (Foursquare) ونكمّل بياناته الناقصة.
+        const twin = matches.find(item => item.normalized === normalized && Math.abs(item.distanceKm - distanceKm) < 0.15);
+        if (twin) {
+            if (!twin.address && address) twin.address = String(address).trim();
+            if (!twin.phone && phone) twin.phone = String(phone).trim();
+            return;
+        }
         matches.push({
             name: String(name || '').trim(),
             category: String(category || ''),
@@ -124,12 +249,35 @@ function manzilNearestPlaces(term, latitude, longitude, options) {
             latitude: Number(placeLat),
             longitude: Number(placeLon),
             confidence: Number(row[6]) || 0,
-            strong,
-            distanceKm
+            strong: rule.strong ? rule.strong.test(String(name || '')) : false,
+            distanceKm,
+            normalized,
+            source
         });
+    };
+    const regions = manzilPlacesRegionData();
+    if (regions) {
+        for (const id of Object.keys(regions)) {
+            const region = regions[id];
+            if (!region || !Array.isArray(region.places)) continue;
+            for (const row of region.places) consider(row, 'foursquare');
+        }
     }
+    const data = manzilPlacesData();
+    if (data) for (const row of data.places) consider(row, 'overture');
     matches.sort((a, b) => Number(b.strong) - Number(a.strong) || a.distanceKm - b.distanceKm || b.confidence - a.confidence);
-    return matches.slice(0, limit);
+    return matches.slice(0, limit).map(item => ({
+        name: item.name,
+        category: item.category,
+        address: item.address,
+        phone: item.phone,
+        latitude: item.latitude,
+        longitude: item.longitude,
+        confidence: item.confidence,
+        strong: item.strong,
+        distanceKm: item.distanceKm,
+        source: item.source
+    }));
 }
 
 /**
@@ -227,6 +375,8 @@ if (typeof module !== 'undefined' && module.exports) {
         manzilPlaceTermRule,
         manzilNearestPlaces,
         manzilPlacesCoverage,
+        manzilPlacesEnsureCoverage,
+        manzilPlacesRegionsNear,
         manzilParseMapLocation,
         manzilFormatCoordinates,
         manzilMiniMapSvg,

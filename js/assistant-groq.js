@@ -246,8 +246,12 @@ if (assistantGroqConfiguredEndpoint) {
             const hasState = typeof state !== 'undefined' && state;
             const latitude = hasState ? Number(state.buildingLatitude) : NaN;
             const longitude = hasState ? Number(state.buildingLongitude) : NaN;
-            // الدليل المحلي الأول: أسماء حقيقية ومسافات محسوبة من إحداثيات المبنى، بلا شبكة ولا
-            // انتظار. بيغطي ميت غمر وما حولها؛ بره المنطقة بنرجع لـOverpass زي الأول.
+            // دليل الأماكن المحلي: Foursquare لمناطق مصر (ملف المنطقة بيتحمّل هنا عند الحاجة بس)
+            // وبعده دليل Overture المحلي اللي جاي مع الصفحة. لو التحميل فشل، الدليل المحلي شغال
+            // زي ما هو، وبره تغطية المصدرين بنرجع لـOverpass زي الأول.
+            if (typeof manzilPlacesEnsureCoverage === 'function') {
+                await manzilPlacesEnsureCoverage(latitude, longitude).catch(() => false);
+            }
             const localPlaces = typeof manzilNearestPlaces === 'function'
                 ? manzilNearestPlaces(term, latitude, longitude)
                 : [];

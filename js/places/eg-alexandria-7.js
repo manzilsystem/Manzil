@@ -1,0 +1,1 @@
+window.MANZIL_PLACES_REGIONS=window.MANZIL_PLACES_REGIONS||{};window.MANZIL_PLACES_REGIONS["eg-alexandria-7"]={"city":"alexandria","bbox":[31.3101,29.9187,31.4201,30.0487],"places":[["Almond Holiday Village","lodging","","",31.41721,29.94243,1],["Erülkü Süpermarket","","","",31.41721,29.94243,1],["jamba juice","cafe","","",31.31088,30.00702,1]]};

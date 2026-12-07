@@ -120,7 +120,11 @@ declare function openOwnerReportPhoto(path: string): void;
 declare function closeOwnerReportPhoto(): void;
 declare var ownerProofThumbUrls: Map<string, string>;
 
-// js/places-local.js + js/places-data.js — دليل أماكن ميت غمر المحلي (بحث بلا شبكة)
+// js/places-local.js + js/places-data.js + js/places/*.js — دليل الأماكن المحلي
+// (Foursquare OS Places لمناطق مصر + Overture حوالين ميت غمر)
+declare var MANZIL_PLACES_INDEX: { v: number; regions: Array<[string, string, number[], number]> } | undefined;
+declare var MANZIL_PLACES_REGIONS: Record<string, { city: string; bbox: number[]; places: any[] }> | undefined;
+declare function manzilPlacesEnsureCoverage(latitude: unknown, longitude: unknown, options?: { radiusKm?: number; timeoutMs?: number }): Promise<boolean>;
 declare var MANZIL_PLACES: { v: number; center: [number, number]; bbox: [number, number, number, number]; places: any[]; streets: number[][][] } | undefined;
 declare function manzilNormalizeArabicText(value: unknown): string;
 declare function manzilPlacesCoverage(latitude: unknown, longitude: unknown): boolean;
