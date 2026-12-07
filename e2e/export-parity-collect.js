@@ -9,6 +9,8 @@ async function collectOutputs(page) {
  window.exportReportWithDetailExcel=(f,t,s,d,m)=>cap.push(['xlsx2',JSON.stringify([t,s,d,m])]);
  window.open=u=>{cap.push(['open',decodeURIComponent(String(u).split('?text=')[1]||String(u))]);return null};
  window.toast=()=>{};window.confirm=()=>true;
+ // js/assistant.js بيتحمّل عند الطلب، فبنستنّاه قبل أي إخراج بيطلع منه.
+ if(typeof manzilLoadAssistant==='function')await manzilLoadAssistant();
  state.buildingName='عمارة النور';state.managerName='محمد عادل';state.defaultSubscription=150;
  const now=new Date();const labels=[];for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);labels.push(monthsNames[d.getMonth()]+' '+d.getFullYear());}
  const keys=[];for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);keys.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-05');}
