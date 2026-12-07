@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114"> <link rel="stylesheet" href="fonts/noto-kufi-arabic.css?v=6085c0b48e">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=f8ea82433b">
-    <link rel="stylesheet" href="css/style.css?v=7a3f7f62d6">
+    <link rel="stylesheet" href="css/style.css?v=7823375848">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
 
@@ -1849,7 +1849,12 @@
                                         <label class="settings-field"><span>اسم المدير</span><input type="text" id="settingsManagerName" autocomplete="name" placeholder="الاسم الكامل" class="app-input border rounded-xl px-3 py-2.5"></label>
                                         <label class="settings-field"><span>هاتف المدير</span><input type="tel" id="settingsManagerPhone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" dir="ltr" class="app-input border rounded-xl px-3 py-2.5"><small class="settings-field-hint">رقم التواصل المعتمد في مراسلات الملاك.</small></label>
                                     </div>
-                                    <label class="settings-field"><span>المدينة / العنوان</span><input type="text" id="settingsBuildingCity" autocomplete="address-level2" placeholder="مثال: ميت غمر" class="app-input border rounded-xl px-3 py-2.5"><small class="settings-field-hint">بتتبني عليها روابط الخرائط اللي عم عبده بيبعتها (أقرب صيدلية · مستشفى · مطعم). لو فاضية بيستخدم «القاهرة».</small></label>
+                                    <label class="settings-field"><span>المدينة / العنوان</span><input type="text" id="settingsBuildingCity" autocomplete="address-level2" placeholder="مثال: ميت غمر" class="app-input border rounded-xl px-3 py-2.5"><small class="settings-field-hint">اسم المدينة اللي بيتكتب في روابط الخرائط وردود عم عبده. لو فاضية بيستخدم «القاهرة».</small></label>
+                                    <label class="settings-field"><span>موقع المبنى على خرائط جوجل</span><input type="text" id="settingsBuildingLocation" autocomplete="off" spellcheck="false" placeholder="الصق لينك خرائط جوجل أو الإحداثيات (30.71524, 31.2592)" class="app-input border rounded-xl px-3 py-2.5"><small class="settings-field-hint">افتح المكان على خرائط جوجل ← «مشاركة» ← «نسخ اللينك» والصقه هنا، أو اكتب الإحداثيات. عم عبده بيحسب منه أقرب صيدلية وسوبر ماركت ومطعم ومسافتهم من البرج.</small></label>
+                                    <div class="settings-field settings-field--wide">
+                                        <div id="settingsBuildingLocationPreview" class="settings-location-preview" aria-live="polite"></div>
+                                        <button type="button" id="settingsBuildingUseMyLocation" class="app-input border rounded-xl px-3 py-2.5 text-sm font-bold">استخدم موقعي الحالي</button>
+                                    </div>
                                 </section>
 
                                 <section class="settings-subsection" aria-labelledby="settingsBuildingLayoutTitle">
@@ -3229,7 +3234,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-d9a2ceaaa5" defer></script>
+    <script src="js/telemetry.js?v=manzil-accdd0a10d" defer></script>
     <script src="js/state.js?v=fa4564d9b9" defer></script>
     <script src="js/access.js?v=97dd98b7d5" defer></script>
     <script src="js/render.js?v=d52e211d2a" defer></script>
@@ -3259,7 +3264,7 @@
     <!-- Owner statements report -->
     <script src="js/reports/extended/reports-owner-statements.js?v=5430b94df9" defer></script>
     <script src="js/reports/extended/reports-cashbox-forecast.js?v=3c66ab506b" defer></script>
-    <script src="js/settings.js?v=62345f850b" defer></script>
+    <script src="js/settings.js?v=2a42fd6cd9" defer></script>
     <script src="vendor/supabase.js?v=8816af04d9" defer></script>
     <script src="js/supabase.js?v=9613f390b6" defer></script>
     <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
@@ -3269,8 +3274,10 @@
     <script src="js/owner-reports.js?v=cb3caf4386" defer></script>
     <script src="js/owner-payment-report.js?v=252b510162" defer></script>
     <script src="js/backup.js?v=3965d2c5dd" defer></script>
+    <script src="js/places-data.js?v=ea2416733b" defer></script>
+    <script src="js/places-local.js?v=25a388fa11" defer></script>
     <script src="js/assistant.js?v=30810d9ed4" defer></script>
-    <script src="js/assistant-groq.js?v=ee4e1e8f05" defer></script>
+    <script src="js/assistant-groq.js?v=afd5b72442" defer></script>
                 <script src="js/app.js?v=3d619da045" defer></script>
 </body>
 </html>

@@ -3460,6 +3460,42 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     gap: var(--space-40);
     min-width: 0;
 }
+#settingsModal .settings-field--wide {
+    grid-column: 1 / -1;
+}
+#settingsModal .settings-location-preview {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-40);
+    padding: var(--space-60);
+    border: 1px dashed color-mix(in srgb, var(--settings-text) 22%, transparent);
+    border-radius: var(--radius-75);
+    color: var(--settings-text);
+}
+#settingsModal .settings-location-preview svg {
+    width: 100%;
+    max-width: 340px;
+    height: auto;
+    align-self: center;
+}
+#settingsModal .settings-location-coords {
+    font-size: var(--font-72);
+    font-weight: var(--weight-800);
+    direction: ltr;
+    text-align: center;
+    letter-spacing: var(--tracking-2);
+}
+#settingsModal .settings-location-hint {
+    font-size: var(--font-64);
+    line-height: var(--leading-170);
+    opacity: var(--opacity-75);
+}
+#settingsModal .settings-location-error {
+    font-size: var(--font-72);
+    line-height: var(--leading-170);
+    font-weight: var(--weight-700);
+    color: #f87171;
+}
 #settingsModal .settings-field > span {
     color: var(--settings-text);
     font-size: var(--font-72);

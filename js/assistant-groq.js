@@ -246,6 +246,36 @@ if (assistantGroqConfiguredEndpoint) {
             const hasState = typeof state !== 'undefined' && state;
             const latitude = hasState ? Number(state.buildingLatitude) : NaN;
             const longitude = hasState ? Number(state.buildingLongitude) : NaN;
+            // الدليل المحلي الأول: أسماء حقيقية ومسافات محسوبة من إحداثيات المبنى، بلا شبكة ولا
+            // انتظار. بيغطي ميت غمر وما حولها؛ بره المنطقة بنرجع لـOverpass زي الأول.
+            const localPlaces = typeof manzilNearestPlaces === 'function'
+                ? manzilNearestPlaces(term, latitude, longitude)
+                : [];
+            if (localPlaces.length) {
+                const rule = typeof manzilPlaceTermRule === 'function' ? manzilPlaceTermRule(term) : null;
+                const label = String(rule && rule.label || term || 'مكان');
+                const localDistance = place => {
+                    const km = Number(place.distanceKm);
+                    if (!Number.isFinite(km)) return '';
+                    return km < 1 ? `${Math.round(km * 1000)} م` : `${km.toFixed(1)} كم`;
+                };
+                const localRows = localPlaces.map(place => {
+                    const coords = `${Number(place.latitude)},${Number(place.longitude)}`;
+                    const href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coords)}`;
+                    const line = [place.name, localDistance(place)].filter(Boolean).join(' · ');
+                    const where = String(place.address || '').trim();
+                    return `<p class="assistant-note"><a class="assistant-link" href="${assistantGroqEscape(href)}" target="_blank" rel="noopener">${assistantGroqEscape(line)}</a>${where ? `<br><span class="assistant-place-address">${assistantGroqEscape(where)}</span>` : ''}</p>`;
+                });
+                const localArea = String(city || '').trim();
+                const localLead = localArea
+                    ? `أقرب ${assistantGroqEscape(label)} حوالين ${assistantGroqEscape(localArea)}، والمسافة من البرج:`
+                    : `أقرب ${assistantGroqEscape(label)} والمسافة من البرج:`;
+                return {
+                    id: 'places',
+                    title: localAnswer.title,
+                    html: `<p class="assistant-note">${localLead}</p>${localRows.join('')}`
+                };
+            }
             const data = await assistantGroqPost(endpoint, { action: 'nearby', term, city, latitude, longitude }, '/api/groq/nearby').catch(() => null);
             const places = data && Array.isArray(data.places) ? data.places.filter(place => place && typeof place.name === 'string' && place.name.trim()) : [];
             if (!places.length) {
@@ -253,12 +283,11 @@ if (assistantGroqConfiguredEndpoint) {
                 // مع لينك البحث، بدل ما الكارت القديم يرجع من غير تفسير. أي فشل تاني في الخدمة
                 // (شبكة/سيرفر) بيرجع null والكارت المحلي بيفضل زي ما هو.
                 if (!data || data.error !== 'no_places') return null;
-                const radiusKm = Math.round(Number(data.radiusMeters) / 1000) || 20;
                 const where = String(city || '').trim() || 'منطقتك';
                 return {
                     id: 'places',
                     title: localAnswer.title,
-                    html: `<p class="assistant-note">مفيش ${assistantGroqEscape(term || 'مكان')} مسجّل على خريطة OpenStreetMap في نطاق ${assistantGroqEscape(String(radiusKm))} كم حوالين ${assistantGroqEscape(where)}.</p>${String(localAnswer.html || '')}`
+                    html: `<p class="assistant-note">مفيش ${assistantGroqEscape(term || 'مكان')} في دليل الأماكن القريب من ${assistantGroqEscape(where)}. اللينك ده بيفتح البحث على خرائط جوجل وبيوريك الأقرب بمسافته:</p>${String(localAnswer.html || '')}`
                 };
             }
             const distanceLabel = place => {

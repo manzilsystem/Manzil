@@ -9,12 +9,13 @@ const assistant = read('js/assistant.js');
 const groq = read('js/assistant-groq.js');
 const fn = read('supabase/functions/assistant-groq/index.ts');
 
-test('الأماكن الحقيقية: الجسر بيطلب nearby، وبيقول صريح لما مفيش مكان مسجّل', () => {
+test('الأماكن الحقيقية: الدليل المحلي الأول، وبعده nearby، وجملة واضحة لما مفيش مكان', () => {
     const bridge = groq.match(/globalThis\.assistantPlacesAnswer = async function[\s\S]*?\n        \};/);
     assert.ok(bridge, 'assistantPlacesAnswer must stay in js/assistant-groq.js');
     assert.match(bridge[0], /action: 'nearby'/, 'بيطلب الإجراء nearby من الدالة');
     assert.match(bridge[0], /if \(!data \|\| data\.error !== 'no_places'\) return null/, 'فشل الخدمة نفسها = fallback صامت');
-    assert.match(bridge[0], /مفيش .*مسجّل على خريطة OpenStreetMap/, 'نطاق ٢٠ كم فاضي = جملة واضحة للمستخدم');
+    assert.match(bridge[0], /manzilNearestPlaces\(term, latitude, longitude\)/, 'الدليل المحلي بيتسأل قبل الشبكة');
+    assert.match(bridge[0], /مفيش .* في دليل الأماكن القريب من/, 'مفيش نتيجة = جملة واضحة للمستخدم من غير لوم الخريطة');
     assert.match(bridge[0], /localAnswer\.html/, 'ولينك البحث بيفضل معاها');
     assert.match(bridge[0], /https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/, 'لينك جوجل مابس على المكان نفسه');
     assert.match(bridge[0], /encodeURIComponent\(coords\)/, 'اللينك بالإحداثيات');
@@ -27,6 +28,15 @@ test('الأماكن الحقيقية: الرد المحلي (لينك البح�
     assert.ok(block, 'places dispatch block must exist');
     assert.match(block[0], /if \(!remote \|\| typeof remote\.html !== 'string'/, 'مفيش استبدال لو الجسر رجع فاضي');
     assert.match(assistant, /placeTerm: term,\n        placeArea: area,/, 'الرد المحلي شايل الكلمة والمنطقة للبحث');
+});
+
+test('الدليل المحلي محمّل في الصفحة قبل عم عبده', () => {
+    const template = read('src/index.template.html');
+    const data = template.indexOf('js/places-data.js');
+    const local = template.indexOf('js/places-local.js');
+    const assistantTag = template.indexOf('js/assistant.js');
+    assert.ok(data > 0 && local > data && assistantTag > local, 'الترتيب: البيانات ثم البحث ثم المساعد');
+    assert.match(read('js/places-data.js'), /window\.MANZIL_PLACES = \{/);
 });
 
 test('الدالة بتستخدم OpenStreetMap المجاني: Nominatim للإحداثيات وOverpass للأماكن، بكاش ووقت حد', () => {

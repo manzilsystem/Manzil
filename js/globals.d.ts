@@ -119,3 +119,14 @@ declare function ownerReportPhotoPicked(input?: HTMLInputElement | null): void;
 declare function openOwnerReportPhoto(path: string): void;
 declare function closeOwnerReportPhoto(): void;
 declare var ownerProofThumbUrls: Map<string, string>;
+
+// js/places-local.js + js/places-data.js — دليل أماكن ميت غمر المحلي (بحث بلا شبكة)
+declare var MANZIL_PLACES: { v: number; center: [number, number]; bbox: [number, number, number, number]; places: any[]; streets: number[][][] } | undefined;
+declare function manzilNormalizeArabicText(value: unknown): string;
+declare function manzilPlacesCoverage(latitude: unknown, longitude: unknown): boolean;
+declare function manzilDistanceKm(aLat: number, aLon: number, bLat: number, bLon: number): number;
+declare function manzilPlaceTermRule(term: unknown): { pattern: RegExp; categories: string[]; names?: RegExp; strong?: RegExp; label: string } | null;
+declare function manzilNearestPlaces(term: unknown, latitude: unknown, longitude: unknown, options?: { maxKm?: number; limit?: number }): Array<{ name: string; category: string; address: string; phone: string; latitude: number; longitude: number; confidence: number; strong: boolean; distanceKm: number }>;
+declare function manzilParseMapLocation(value: unknown): { latitude: number; longitude: number } | null;
+declare function manzilFormatCoordinates(latitude: unknown, longitude: unknown): string;
+declare function manzilMiniMapSvg(latitude: unknown, longitude: unknown, options?: { width?: number; height?: number; spanMeters?: number }): string;

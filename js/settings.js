@@ -669,6 +669,76 @@ function renderAppVersionLine() {
     line.append(label, id, separator, updated);
 }
 
+function settingsEscapeHtml(value) {
+    return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/** معاينة حية تحت خانة الموقع: خريطة الشوارع حوالين النقطة + الإحداثيات، أو سبب الرفض. */
+function renderBuildingLocationPreview() {
+    const input = /** @type {HTMLInputElement | null} */ (document.getElementById('settingsBuildingLocation'));
+    const box = /** @type {HTMLElement | null} */ (document.getElementById('settingsBuildingLocationPreview'));
+    if (!input || !box) return;
+    const raw = String(input.value || '').trim();
+    if (!raw) {
+        box.innerHTML = '<p class="settings-location-hint">لسه مفيش موقع محفوظ. الصق لينك خرائط جوجل، أو اكتب الإحداثيات، أو دوس «استخدم موقعي الحالي» وانت في البرج.</p>';
+        return;
+    }
+    const parsed = typeof manzilParseMapLocation === 'function' ? manzilParseMapLocation(raw) : null;
+    if (!parsed) {
+        box.innerHTML = '<p class="settings-location-error">اللينك ده مفيهوش إحداثيات. افتح المكان على خرائط جوجل، دوس «مشاركة» ← «نسخ اللينك»، والصق اللينك الطويل. اللينك المختصر (maps.app.goo.gl) مش بيوصّل الإحداثيات.</p>';
+        return;
+    }
+    const coords = typeof manzilFormatCoordinates === 'function'
+        ? manzilFormatCoordinates(parsed.latitude, parsed.longitude)
+        : `${parsed.latitude}, ${parsed.longitude}`;
+    const map = typeof manzilMiniMapSvg === 'function' ? manzilMiniMapSvg(parsed.latitude, parsed.longitude) : '';
+    const href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coords)}`;
+    const note = map
+        ? 'دي الشوارع حوالين المكان اللي هيتسجل.'
+        : 'المكان ده بعيد عن الخريطة اللي عندنا، فمفيش رسم مصغّر — الإحداثيات هي اللي بتتحفظ.';
+    box.innerHTML = `${map}<p class="settings-location-coords">${settingsEscapeHtml(coords)}</p>`
+        + `<p class="settings-location-hint">${note} <a class="assistant-link" href="${settingsEscapeHtml(href)}" target="_blank" rel="noopener">افتح المكان على خرائط جوجل</a></p>`;
+}
+
+/** «استخدم موقعي الحالي»: بيقرأ موقع المتصفح (لازم المدير يبقى واقف في البرج). */
+function useCurrentLocationForBuilding() {
+    const input = /** @type {HTMLInputElement | null} */ (document.getElementById('settingsBuildingLocation'));
+    const button = /** @type {HTMLButtonElement | null} */ (document.getElementById('settingsBuildingUseMyLocation'));
+    const restore = () => {
+        if (button) {
+            button.disabled = false;
+            button.textContent = 'استخدم موقعي الحالي';
+        }
+    };
+    const geolocation = globalThis.navigator && globalThis.navigator.geolocation;
+    if (!geolocation || typeof geolocation.getCurrentPosition !== 'function') {
+        toast('المتصفح ده مش بيدعم تحديد الموقع. الصق لينك الخريطة بدالها.', 'error');
+        return;
+    }
+    if (button) {
+        button.disabled = true;
+        button.textContent = 'بجيب موقعك...';
+    }
+    geolocation.getCurrentPosition(
+        position => {
+            if (input) {
+                input.value = typeof manzilFormatCoordinates === 'function'
+                    ? manzilFormatCoordinates(position.coords.latitude, position.coords.longitude)
+                    : `${position.coords.latitude}, ${position.coords.longitude}`;
+            }
+            renderBuildingLocationPreview();
+            restore();
+        },
+        () => {
+            restore();
+            toast('مش قادر أجيب موقعك. اسمح للمتصفح بالوصول للموقع وانت في البرج، أو الصق لينك الخريطة.', 'error');
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+    );
+}
+
 function openSettingsModal() {
     if (!requireManager()) return;
     renderAppVersionLine();
@@ -677,6 +747,19 @@ function openSettingsModal() {
     idVal('settingsManagerName').value = (typeof storableManagerName === 'function' ? storableManagerName(state.managerName) : String(state.managerName || '').trim());
     idVal('settingsManagerPhone').value = state.managerPhone||'';
     idVal('settingsBuildingCity').value = state.buildingCity||'';
+    const buildingLocationInput = /** @type {HTMLInputElement | null} */ (document.getElementById('settingsBuildingLocation'));
+    if (buildingLocationInput) {
+        buildingLocationInput.value = state.buildingLatitude != null && state.buildingLongitude != null
+            ? (typeof manzilFormatCoordinates === 'function'
+                ? manzilFormatCoordinates(state.buildingLatitude, state.buildingLongitude)
+                : `${state.buildingLatitude}, ${state.buildingLongitude}`)
+            : '';
+        buildingLocationInput.oninput = renderBuildingLocationPreview;
+        buildingLocationInput.onchange = renderBuildingLocationPreview;
+    }
+    const useMyLocationButton = /** @type {HTMLButtonElement | null} */ (document.getElementById('settingsBuildingUseMyLocation'));
+    if (useMyLocationButton) useMyLocationButton.onclick = useCurrentLocationForBuilding;
+    renderBuildingLocationPreview();
     idVal('settingsDefaultSub').value = String(state.defaultSubscription||'');
     idVal('settingsStartingBalance').value = String(state.startingBalance ?? '');
     idVal('settingsFloorCount').value = String(state.floorCount || '');
@@ -949,15 +1032,28 @@ async function saveSettings() {
     const buildingCityInput = /** @type {HTMLInputElement | null} */ (document.getElementById('settingsBuildingCity'));
     const previousCity = String(previousState.buildingCity || '').trim();
     if (buildingCityInput) state.buildingCity = buildingCityInput.value.trim().slice(0, 120);
-    // إحداثيات البرج: بنجيبها مرة واحدة من اسم المدينة (Nominatim) وبتتحفظ مع الإعدادات،
-    // عشان البحث عن الأماكن القريبة ما يحتاجش geocoding كل سؤال. لو الخدمة ما ردّتش بنكمل
-    // من غير إحداثيات، والدالة بتحاول تجيبها وقت السؤال نفسه.
-    const needsCoordinates = state.buildingLatitude == null || state.buildingLongitude == null;
-    if (String(state.buildingCity || '').trim() !== previousCity || needsCoordinates) {
-        const geocodeBridge = typeof assistantGlobalFunction === 'function' ? assistantGlobalFunction('assistantGeocodeCity') : null;
-        const coords = typeof geocodeBridge === 'function' ? await geocodeBridge(state.buildingCity).catch(() => null) : null;
-        state.buildingLatitude = coords && Number.isFinite(Number(coords.latitude)) ? Number(coords.latitude) : null;
-        state.buildingLongitude = coords && Number.isFinite(Number(coords.longitude)) ? Number(coords.longitude) : null;
+    // موقع المبنى: المدير بيلزق لينك خرائط جوجل أو إحداثيات، وإحنا بنستخرج الإحداثيات ونحفظها.
+    // لو الخانة فاضية واسم المدينة اتغير، بنجيب الإحداثيات من اسم المدينة زي الأول.
+    const locationInput = /** @type {HTMLInputElement | null} */ (document.getElementById('settingsBuildingLocation'));
+    const locationRaw = String(locationInput?.value || '').trim();
+    const parsedLocation = locationRaw && typeof manzilParseMapLocation === 'function'
+        ? manzilParseMapLocation(locationRaw)
+        : null;
+    if (locationRaw && !parsedLocation) {
+        toast('اللينك ده مفيهوش إحداثيات. الصق لينك خرائط جوجل فيه الموقع، أو اكتب الإحداثيات زي 30.71524, 31.2592.', 'error');
+        return;
+    }
+    if (parsedLocation) {
+        state.buildingLatitude = parsedLocation.latitude;
+        state.buildingLongitude = parsedLocation.longitude;
+    } else {
+        const needsCoordinates = state.buildingLatitude == null || state.buildingLongitude == null;
+        if (String(state.buildingCity || '').trim() !== previousCity || needsCoordinates) {
+            const geocodeBridge = typeof assistantGlobalFunction === 'function' ? assistantGlobalFunction('assistantGeocodeCity') : null;
+            const coords = typeof geocodeBridge === 'function' ? await geocodeBridge(state.buildingCity).catch(() => null) : null;
+            state.buildingLatitude = coords && Number.isFinite(Number(coords.latitude)) ? Number(coords.latitude) : null;
+            state.buildingLongitude = coords && Number.isFinite(Number(coords.longitude)) ? Number(coords.longitude) : null;
+        }
     }
     state.defaultSubscription = defaultSubscription;
     state.startingBalance = startingBalance;
