@@ -8144,8 +8144,8 @@ html.save-chip-arrow #expenseSubmitButton::before { content: "\2191"; font-famil
 
 /* مركز التقارير على الموبايل: الكروت كانت عمودين ١٨٨px بسطر عنوان من غير أي شرح، وحوافها
    لازقة في الشاشة. بقت عمود واحد بحواف الصفحة، والأيقونة والعنوان في صف واحد،
-   وسطر «بيقيس إيه» ظاهر ويلتف كامل. */
-@media (max-width: 639.98px) {
+   وسطر «بيقيس إيه» ظاهر (سطرين كحد أقصى). */
+@media (max-width: 430px) {
     #tab-reports .report-section-head { padding-inline: var(--space-none); }
     #tab-reports .report-index-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-50); }
     #tab-reports .report-index-item {
@@ -8158,3 +8158,18 @@ html.save-chip-arrow #expenseSubmitButton::before { content: "\2191"; font-famil
     #tab-reports .report-index-open { display: none; }
     #tab-reports .report-card-line { flex-wrap: wrap; gap: var(--space-30); }
 }
+
+/* ١٣) صندوق «الشقة مؤجرة»: كان بوكس كبير بمربع ١٦px بعيد عن لافتته. بقى صف واحد مضبوط،
+   المربع ٢٢px وملازق للافتته، والحشو الزايد اتشال. */
+#residentModal section:has(> label > #residentIsRented) { padding: var(--space-45) var(--space-60); gap: var(--space-45); }
+#residentModal #residentIsRented { inline-size: 1.375rem; block-size: 1.375rem; margin: var(--space-none); accent-color: var(--accent-color); }
+#residentModal label:has(> #residentIsRented) { gap: var(--space-45); min-height: 2.75rem; }
+
+/* ١٤) خلفية المودالات: ٨٠٪ في الداكن و٩٦٪ في الفاتح كانت بتسيب المحتوى اللي وراها باين.
+   العتامة بقت ٩٧٪ داكن و٩٩٪ فاتح، وبنفس القيمة لكل المودالات (نفس الكلاس المشترك). */
+[data-theme="dark"] .bg-slate-950\/80,
+[data-theme="dark"] .bg-slate-950\/90,
+[data-theme="dark"] .bg-slate-950\/95 { background-color: color-mix(in srgb, #020617 97%, transparent) !important; }
+[data-theme="light"] .bg-slate-950\/80,
+[data-theme="light"] .bg-slate-950\/90,
+[data-theme="light"] .bg-slate-950\/95 { background-color: color-mix(in srgb, var(--c-surface-3) 99%, transparent) !important; }
