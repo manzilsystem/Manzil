@@ -280,6 +280,9 @@ if (assistantGroqConfiguredEndpoint) {
             // دليل الأماكن المحلي: Foursquare لمناطق مصر (ملف المنطقة بيتحمّل هنا عند الحاجة بس)
             // وبعده دليل Overture المحلي اللي جاي مع الصفحة. لو التحميل فشل، الدليل المحلي شغال
             // زي ما هو، وبره تغطية المصدرين بنرجع لـOverpass زي الأول.
+            if (typeof manzilPlacesLoadLocalData === 'function') {
+                await manzilPlacesLoadLocalData().catch(() => false);
+            }
             if (typeof manzilPlacesEnsureCoverage === 'function') {
                 await manzilPlacesEnsureCoverage(latitude, longitude).catch(() => false);
             }

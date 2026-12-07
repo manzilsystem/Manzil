@@ -42,12 +42,12 @@ test('سؤال قبل تحميل بيانات المبنى: بنستنى الإ�
     assert.doesNotMatch(bridge[0], /assistantPlaceArea\(\)[\s\S]*القاهرة/, 'مفيش رجوع لموقع افتراضي');
 });
 
-test('الدليل المحلي محمّل في الصفحة قبل عم عبده', () => {
+test('دليل Overture بيتحمّل عند الحاجة بس، مش مع الصفحة', () => {
     const template = read('src/index.template.html');
-    const data = template.indexOf('js/places-data.js');
-    const local = template.indexOf('js/places-local.js');
-    const assistantTag = template.indexOf('js/assistant.js');
-    assert.ok(data > 0 && local > data && assistantTag > local, 'الترتيب: البيانات ثم البحث ثم المساعد');
+    assert.ok(template.indexOf('js/places-local.js') > 0, 'سكربت البحث لسه مع الصفحة');
+    assert.strictEqual(template.indexOf('js/places-data.js'), -1, 'الملف الكبير مش في وسوم الصفحة');
+    assert.match(read('js/places-local.js'), /script\.src = 'js\/places-data\.js'/, 'التحميل بيتم من places-local');
+    assert.match(read('js/assistant-groq.js'), /await manzilPlacesLoadLocalData\(\)/, 'المساعد بينتظر البيانات قبل القراءة');
     assert.match(read('js/places-data.js'), /window\.MANZIL_PLACES = \{/);
 });
 
