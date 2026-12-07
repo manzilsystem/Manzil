@@ -193,6 +193,7 @@ if (assistantGroqConfiguredEndpoint) {
                 title: localAnswer.title,
                 html: `<p class="assistant-groq-text">${assistantGroqEscape(content).replace(/\n/g, '<br>')}</p>`,
                 followUps: localAnswer.followUps,
+                suggestionsLine: localAnswer.suggestionsLine,
                 source: 'groq'
             };
         };
