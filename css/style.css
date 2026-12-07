@@ -7647,10 +7647,13 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 
 /* 7) Header bar: one row from 320px up, one icon size, square buttons.
    The same partial serves the owner and manager portals, so these rules cover both.
-   The building name ellipsises instead of pushing the buttons or running under them. */
+   The building name comes first: it is never capped by a viewport percentage, and when the row
+   runs short the status line under it is what truncates. Below 360px the name may ellipsise too,
+   but only after the gutters, the gaps and the logo have given up their space. */
 header .container > div:first-child,
 header .container > div:first-child > div:last-child { min-width: 0; }
-#headerBuildingTitle { max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; }
+#headerBuildingTitle { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; }
+header .container > div:first-child > div:last-child > p { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 header .container > div:last-child button { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: var(--space-none); }
 header .container > div:last-child button i { font-size: 18px; }
 header .container > div:last-child button .quick-theme-icon,
@@ -7658,9 +7661,18 @@ header .container > div:last-child button .quick-theme-icon svg { width: 18px; h
 /* Owner portal: «حساب مالك» is a fixed label, so the live sync dot belongs to the manager portal only. */
 body.owner-mode .header-sync-dot { display: none; }
 @media screen and (max-width: 640px) {
+    /* Phone: the extra width comes out of the gutters, the gaps and the logo — not out of the name. */
+    header .container { padding-inline: var(--space-40); }
+    header .container > div:first-child { gap: var(--space-40); }
+    header .container > div:last-child { gap: var(--space-25); }
+    .header-brand-mark { width: 32px; height: 32px; }
     header .container > div:last-child button { width: 40px; min-width: 40px; height: 40px; min-height: 40px; }
 }
 @media screen and (max-width: 360px) {
+    header .container { padding-inline: var(--space-25); }
+    header .container > div:first-child { gap: var(--space-35); }
+    .header-brand-mark { width: 28px; height: 28px; }
+    header .container > div:last-child { gap: var(--space-12-5); }
     header .container > div:last-child button { width: 36px; min-width: 36px; height: 36px; min-height: 36px; }
 }
 .quick-action span { padding-inline: 4px; }

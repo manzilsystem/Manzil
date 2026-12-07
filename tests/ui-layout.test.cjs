@@ -9,14 +9,18 @@ const render = fs.readFileSync('js/render.js', 'utf8');
 test('the header stays on one row from 320px up, with one icon size and square buttons', () => {
     // The brand shrinks and the building name ellipsises; it never pushes the buttons to a second row.
     assert.match(css, /header \.container > div:first-child > div:last-child \{ min-width: 0; \}/);
-    assert.match(css, /#headerBuildingTitle \{ max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; \}/);
+    // The building name is never capped by a viewport percentage: it keeps its space and the
+    // status line under it is the part that truncates.
+    assert.match(css, /#headerBuildingTitle \{ max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; \}/);
+    assert.doesNotMatch(css, /#headerBuildingTitle \{ max-width: 42vw/, 'the name is not capped at a fraction of the viewport');
+    assert.match(css, /header \.container > div:first-child > div:last-child > p \{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; \}/);
     assert.doesNotMatch(css, /#headerBuildingTitle \{ max-width: none; overflow: visible;/, 'the name never overflows under the buttons');
     assert.match(css, /header \.container > div:first-child \{ min-width: 0; flex: 1 1 0; \}/);
     // Every header button is a square with the same icon size, at every width.
     assert.match(css, /header \.container > div:last-child button \{ display: inline-flex;[^}]*width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: var\(--space-none\); \}/);
     assert.match(css, /header \.container > div:last-child button i \{ font-size: 18px; \}/);
-    assert.match(css, /@media screen and \(max-width: 640px\) \{\s*header \.container > div:last-child button \{ width: 40px;/);
-    assert.match(css, /@media screen and \(max-width: 360px\) \{\s*header \.container > div:last-child button \{ width: 36px;/);
+    assert.match(css, /header \.container > div:last-child button \{ width: 40px; min-width: 40px; height: 40px; min-height: 40px; \}/);
+    assert.match(css, /header \.container > div:last-child button \{ width: 36px; min-width: 36px; height: 36px; min-height: 36px; \}/);
     assert.match(css, /\.header-brand-mark \{ width:44px; height:44px;/, 'the logo is the same size on phones and desktops');
     // The header shares the page's content column, so it never sticks out past the cards.
     assert.match(css, /body main#printableArea, body header \.container \{ max-width: 72rem; \}/);
