@@ -1,0 +1,1 @@
+window.MANZIL_PLACES_REGIONS=window.MANZIL_PLACES_REGIONS||{};window.MANZIL_PLACES_REGIONS["eg-cairo-15"]={"city":"cairo","bbox":[29.7444,31.3957,30.0444,31.5557],"places":[["DAR GDODNAH","restaurant","","",29.89931,31.39864,1]]};

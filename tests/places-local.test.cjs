@@ -9,18 +9,21 @@ const fs = require('node:fs');
 const root = path.join(__dirname, '..');
 const placesSource = fs.readFileSync(path.join(root, 'js', 'places-local.js'), 'utf8');
 const dataSource = fs.readFileSync(path.join(root, 'js', 'places-data.js'), 'utf8');
+const indexSource = fs.readFileSync(path.join(root, 'js', 'places', 'index.js'), 'utf8');
 
 // البرج: برج الهدي، شارع صادق، ميت غمر
 const BUILDING = { latitude: 30.71524, longitude: 31.2592 };
 
-function loadPlaces() {
+function loadPlaces(regionFiles = []) {
     const sandbox = { module: { exports: {} }, window: null, console };
     sandbox.window = sandbox;
     sandbox.globalThis = sandbox;
     vm.createContext(sandbox);
     vm.runInContext(dataSource, sandbox);
+    vm.runInContext(indexSource, sandbox);
+    for (const file of regionFiles) vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), sandbox);
     vm.runInContext(placesSource, sandbox);
-    return { api: sandbox.module.exports, data: sandbox.MANZIL_PLACES };
+    return { api: sandbox.module.exports, data: sandbox.MANZIL_PLACES, index: sandbox.MANZIL_PLACES_INDEX };
 }
 
 const loaded = loadPlaces();
@@ -33,7 +36,7 @@ test('دليل الأماكن محمّل وفيه أماكن ميت غمر', () 
     assert.ok(loaded.data.streets.length > 50, 'مفيش شوارع للخريطة المصغّرة');
 });
 
-test('إحداثيات البرج جوه تغطية الدليل، والقاهرة بره', () => {
+test('إحداثيات البرج جوه تغطية الدليل، والقاهرة بره لحد ما منطقتها تتحمّل', () => {
     assert.equal(places.manzilPlacesCoverage(BUILDING.latitude, BUILDING.longitude), true);
     assert.equal(places.manzilPlacesCoverage(30.0444, 31.2357), false);
     assert.equal(places.manzilPlacesCoverage(null, undefined), false);
@@ -108,4 +111,64 @@ test('الخريطة المصغّرة SVG: بتترسم عند البرج وبت
     assert.ok(svg.includes('polyline'), 'مفيش شوارع');
     assert.ok(svg.length < 120000, `SVG كبير: ${svg.length}`);
     assert.equal(places.manzilMiniMapSvg(30.9, 31.4), '');
+});
+
+// ---- دليل Foursquare لمصر (js/places) ----
+
+test('فهرس مناطق Foursquare: ميت غمر موجودة، وكل ملف مذكور على القرص', () => {
+    assert.ok(loaded.index && Array.isArray(loaded.index.regions), 'مفيش فهرس');
+    assert.ok(loaded.index.regions.length > 20, `مناطق قليلة: ${loaded.index.regions.length}`);
+    const cities = new Set(loaded.index.regions.map(region => region[1]));
+    assert.ok(cities.has('mit-ghamr'), 'ميت غمر مش في الفهرس');
+    for (const city of ['cairo', 'alexandria', 'mansoura', 'tanta', 'luxor', 'aswan', 'hurghada']) {
+        assert.ok(cities.has(city), `مدينة ناقصة: ${city}`);
+    }
+    let total = 0;
+    for (const region of loaded.index.regions) {
+        const [id, , bbox, count] = region;
+        assert.ok(Array.isArray(bbox) && bbox.length === 4, `مربع غلط: ${id}`);
+        assert.ok(count > 0 && count <= 4000, `${id}: ${count} مكان في ملف واحد`);
+        assert.ok(fs.existsSync(path.join(root, 'js', 'places', `${id}.js`)), `ملف ناقص: ${id}`);
+        total += count;
+    }
+    assert.ok(total > 100000, `إجمالي الأماكن قليل: ${total}`);
+});
+
+test('منطقة القاهرة: تحميلها بيغطي وسط البلد ويرجّع صيدلية حقيقية بمسافة', () => {
+    const downtown = { latitude: 30.0444, longitude: 31.2357 };
+    const region = loaded.index.regions.find(([, , bbox]) =>
+        downtown.latitude >= bbox[0] && downtown.latitude <= bbox[2] && downtown.longitude >= bbox[1] && downtown.longitude <= bbox[3]);
+    assert.ok(region, 'مفيش منطقة بتغطي وسط البلد');
+    const withRegion = loadPlaces([`js/places/${region[0]}.js`]);
+    assert.equal(withRegion.api.manzilPlacesCoverage(downtown.latitude, downtown.longitude), true);
+    const pharmacies = withRegion.api.manzilNearestPlaces('فين أقرب صيدلية؟', downtown.latitude, downtown.longitude);
+    assert.ok(pharmacies.length >= 1, 'مفيش صيدليات في وسط البلد');
+    assert.ok(pharmacies[0].distanceKm < 6, `بعيدة: ${pharmacies[0].distanceKm}`);
+    assert.ok(pharmacies.every((place, i) => i === 0 || place.distanceKm >= pharmacies[i - 1].distanceKm), 'الترتيب مش بالمسافة');
+    assert.ok(pharmacies.every(place => place.name && place.name.trim()), 'اسم فاضي');
+});
+
+test('ميت غمر: Foursquare وOverture مع بعض من غير تكرار', () => {
+    const mit = loaded.index.regions.filter(region => region[1] === 'mit-ghamr').map(region => `js/places/${region[0]}.js`);
+    const withRegion = loadPlaces(mit);
+    for (const term of ['فين أقرب صيدلية؟', 'فين أقرب سوبر ماركت؟', 'مطعم', 'كافيه', 'بنزين', 'بنك', 'مستشفى']) {
+        const result = withRegion.api.manzilNearestPlaces(term, BUILDING.latitude, BUILDING.longitude);
+        assert.ok(result.length >= 1, `مفيش نتيجة لـ${term}`);
+        const names = result.map(place => `${place.name}@${place.latitude.toFixed(3)},${place.longitude.toFixed(3)}`);
+        assert.equal(new Set(names).size, names.length, `${term}: نتايج مكررة`);
+    }
+    const pharmacies = withRegion.api.manzilNearestPlaces('صيدلية', BUILDING.latitude, BUILDING.longitude);
+    assert.ok(pharmacies.some(place => place.source === 'overture'), 'دليل Overture المحلي مش داخل في البحث');
+    assert.ok(pharmacies[0].distanceKm < 1, `أقرب صيدلية بعيدة: ${pharmacies[0].distanceKm}`);
+});
+
+test('بره تغطية المصدرين برضه بنرجع فاضي (بعدها Overpass)', () => {
+    const far = loaded.index.regions.length ? { latitude: 22.0, longitude: 25.0 } : { latitude: 0, longitude: 0 };
+    assert.equal(places.manzilNearestPlaces('صيدلية', far.latitude, far.longitude).length, 0);
+});
+
+test('مناطق قريبة من نقطة: بيرجع بس اللي مش متحمّل', () => {
+    const near = places.manzilPlacesRegionsNear(BUILDING.latitude, BUILDING.longitude, 6);
+    assert.ok(near.some(region => region.city === 'mit-ghamr'), 'منطقة ميت غمر مش مرشحة للتحميل');
+    assert.ok(near.every(region => Array.isArray(region.bbox)), 'منطقة بدون مربع');
 });
