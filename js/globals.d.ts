@@ -26,6 +26,7 @@ interface Window {
     manzilReportError?: (message: unknown) => void;
     manzilErrorLog?: () => unknown[];
     __manzilPeriodReportRequestToken?: number;
+    __manzilReportsReady?: boolean;
     MANZIL_RELEASE?: string;
     MANZIL_EXTENDED_REPORTS?: Record<string, unknown>;
     MANZIL_INSIGHTS_REPORTS?: Record<string, unknown>;

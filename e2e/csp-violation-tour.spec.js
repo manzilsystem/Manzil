@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell, loadAssistant } = require('./helpers');
+const { loadShell, loadAssistant, loadReports } = require('./helpers');
 
 // CSP stage 1: the regression net for the inline-handler migration. This tour
 // installs a securitypolicyviolation listener before any page script runs,
@@ -122,6 +122,7 @@ async function runManagerTour(page) {
 test('manager tour reports zero CSP violations', async ({ page }) => {
     await page.addInitScript(installRecorder);
     await loadShell(page);
+    await loadReports(page);
     await loadAssistant(page);
     await expectRecorderInstalled(page);
     await seedManagerState(page);

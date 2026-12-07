@@ -103,6 +103,12 @@ async function loadAssistant(page) {
     await page.waitForFunction(() => typeof window.openAssistantModal === 'function');
 }
 
+async function loadReports(page) {
+    await page.evaluate(() => (typeof manzilLoadReports === 'function' ? manzilLoadReports() : true));
+    await page.waitForFunction(() => typeof window.renderSheetTable === 'function' && typeof window.runReportQualityCheck === 'function');
+    await page.evaluate(() => (typeof manzilFinishReportsLoad === 'function' ? manzilFinishReportsLoad() : true));
+}
+
 async function openAssistant(page) {
     const rail = page.locator('#railAssistantBtn');
     if (await rail.isVisible()) {
@@ -125,4 +131,4 @@ function shotDir(name) {
 module.exports = {
     shotDir,
     setArDate,
-    arDateValue, fixtureNow, freezeClock, loadShell, loadAssistant, advanceIncomeStep, openReportFilters, trackDownloadNames, clickExportButton, lastDownloadName, openAssistant };
+    arDateValue, fixtureNow, freezeClock, loadShell, loadAssistant, loadReports, advanceIncomeStep, openReportFilters, trackDownloadNames, clickExportButton, lastDownloadName, openAssistant };

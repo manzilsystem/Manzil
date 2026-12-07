@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, loadReports } = require('./helpers');
 
 // الزيارة الأولى بتحمّل الـshell، وبعدها التطبيق لازم يفتح أوفلاين من الكاش.
 // ده بيكشف أي سكربت أساسي ناقص من APP_SHELL أو أي رابط بينده من غير نفس توكن الإصدار
@@ -21,6 +21,7 @@ test('the app boots offline from the shell after the first visit', async ({ page
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => typeof window.renderAll === 'function' && typeof window.switchTab === 'function', undefined, { timeout: 20_000 });
 
+    await loadReports(page);
     // كل الأساسيات موجودة أوفلاين، مش بس الملفات اللي حصلها حظ.
     const ready = await page.evaluate(() => ({
         supabase: typeof supabaseClient,

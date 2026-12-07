@@ -328,7 +328,6 @@ test('the report index is grouped and searchable, free of hub or schedule layers
     assert.match(css, /#tab-reports\[data-report-view="panel"\] \{[^}]*grid-template-areas: "head" "bar" "panel"/);
     assert.doesNotMatch(extended, /renderReportHub|filterReportNav|setReportGroup|recordRecentReport/);
     assert.doesNotMatch(render, /renderReportHub/);
-    assert.match(template, /<script src="js\/reports\/extended\/reports-extended\.js"(?: defer)?><\/script>/);
     assert.doesNotMatch(template, /scheduled-reports\.js/);
 });
 

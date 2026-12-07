@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const manzilLoaderSource = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'js', 'state.js'), 'utf8');
 function __readReportsBundle() {
     const fsMod = require('fs');
     const pathMod = require('path');
@@ -193,7 +194,7 @@ test('extended reports are wired into the generated shell', () => {
     assert.match(html, /data-report-nav="apartments"[^>]*aria-controls="apartmentsPanel"/);
     assert.match(html, /id="cashFlowPreview"[^>]*aria-live="polite"/);
     assert.match(html, /id="apartmentsReportPreview"[^>]*aria-live="polite"/);
-    assert.match(html, /<script src="js\/reports\/extended\/reports-extended\.js(?:\?v=[a-f0-9]+)?"(?: defer)?><\/script>/);
+    assert.ok(manzilLoaderSource.includes('js/reports/extended/reports-extended.js'), 'js/reports/extended/reports-extended.js must be in the on-demand reports loader');
     assert.match(renderSource, /populateExtendedReportFilters\(months, current\)/);
     assert.match(renderSource, /invalidateExtendedReportsIfStale\(\)/);
     const { api } = loadExtended();
