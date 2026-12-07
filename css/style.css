@@ -8237,7 +8237,9 @@ html.save-chip-arrow #expenseSubmitButton::before { content: "\2191"; font-famil
 #assistantModal .assistant-head > [data-action="resetAssistantChat"] { order: 2; }
 #assistantModal .assistant-head > .assistant-avatar { order: 3; }
 #assistantModal .assistant-head > .assistant-head-copy { order: 4; }
-#assistantModal .assistant-head { gap: var(--space-50); }
+/* حشو اليمين في هيدر المساعد بنفس حشو هيدرات المودالات التانية (var(--space-80))
+   عشان الإكس يبقى على ١٤px من حرف الهيدر على الموبايل و١٣px على الديسكتوب زي التحصيل والمصروف والشقة. */
+#assistantModal .assistant-head { gap: var(--space-50); padding-inline-start: var(--space-80); }
 #assistantModal .assistant-icon-button {
     width: 2.75rem; height: 2.75rem; min-width: 2.75rem; min-height: 2.75rem;
     display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
