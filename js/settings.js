@@ -952,7 +952,8 @@ async function saveSettings() {
     // إحداثيات البرج: بنجيبها مرة واحدة من اسم المدينة (Nominatim) وبتتحفظ مع الإعدادات،
     // عشان البحث عن الأماكن القريبة ما يحتاجش geocoding كل سؤال. لو الخدمة ما ردّتش بنكمل
     // من غير إحداثيات، والدالة بتحاول تجيبها وقت السؤال نفسه.
-    if (String(state.buildingCity || '').trim() !== previousCity) {
+    const needsCoordinates = state.buildingLatitude == null || state.buildingLongitude == null;
+    if (String(state.buildingCity || '').trim() !== previousCity || needsCoordinates) {
         const geocodeBridge = typeof assistantGlobalFunction === 'function' ? assistantGlobalFunction('assistantGeocodeCity') : null;
         const coords = typeof geocodeBridge === 'function' ? await geocodeBridge(state.buildingCity).catch(() => null) : null;
         state.buildingLatitude = coords && Number.isFinite(Number(coords.latitude)) ? Number(coords.latitude) : null;
