@@ -105,3 +105,17 @@ test('استعلام حالة السداد بيقرأ أعمدة موجودة ف
     assert.ok(!/resident_billing_status', '[^']*reason/.test(data), 'reason في resident_billing_status_details مش في الجدول');
 });
 
+test('عنوان كروت العقارات بيتكيّف مع عدد العقارات', () => {
+    const pages = read('js/platform/platform-pages.js');
+    assert.match(pages, /function topTitle\(count\)/, 'العنوان لازم يبقى دالة واحدة');
+    assert.match(pages, /if \(count <= 1\) return 'أهم العقارات'/, 'عقار واحد = أهم العقارات بدون عدد');
+    assert.match(pages, /return `أهم ٣ عقارات <span>من \$\{C\.ar\(count\)\}<\/span>`/, 'أكتر من عقار = العنوان بالعدد');
+    assert.ok(!/أهم ٣ عقارات <span>من \$\{C\.ar\(list\.length\)\}/.test(pages), 'مفيش عنوان ثابت بالعدد');
+});
+
+test('زر الصفحة النشط في الترقيم بلون التيراكوتا مش أسود', () => {
+    const css = read('css/platform.css');
+    assert.match(css, /#platformApp \.pf-pg button\.on \{[^}]*background: var\(--pf-accent\)[^}]*color: var\(--pf-bg\)/, 'النشط بتيراكوتا وحروف عاجية');
+    assert.ok(!/#platformApp \.pf-pg button\.on \{[^}]*background: var\(--pf-ink\)/.test(css), 'مفيش مربع أسود');
+});
+
