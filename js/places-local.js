@@ -216,8 +216,8 @@ function manzilMiniMapSvg(latitude, longitude, options) {
         if (points.includes(' ')) paths.push(`<polyline points="${points}" />`);
     }
     if (!paths.length) return '';
-    const marker = `<circle cx="${toX(0)}" cy="${toY(0)}" r="6" class="settings-map-pin" /><circle cx="${toX(0)}" cy="${toY(0)}" r="12" class="settings-map-halo" />`;
-    return `<svg class="settings-map" viewBox="0 0 ${width} ${height}" role="img" aria-label="خريطة مصغّرة لموقع المبنى" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="${width}" height="${height}" class="settings-map-bg" /><g class="settings-map-streets">${paths.join('')}</g>${marker}</svg>`;
+    const marker = `<circle cx="${toX(0)}" cy="${toY(0)}" r="13" fill="#6366f1" fill-opacity="0.2" /><circle cx="${toX(0)}" cy="${toY(0)}" r="5" fill="#6366f1" stroke="#ffffff" stroke-width="1.5" />`;
+    return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="خريطة مصغّرة لموقع المبنى" xmlns="http://www.w3.org/2000/svg" style="color:#94a3b8"><rect x="0" y="0" width="${width}" height="${height}" fill="currentColor" fill-opacity="0.08" rx="12" /><g fill="none" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.3" stroke-linecap="round">${paths.join('')}</g>${marker}</svg>`;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
