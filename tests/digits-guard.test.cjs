@@ -1,4 +1,11 @@
 const assert = require('node:assert/strict');
+function __readReportsBundle() {
+    const fsMod = require('fs');
+    const pathMod = require('path');
+    return ['js/reports/core/shared.js', 'js/reports.js']
+        .map(file => fsMod.readFileSync(pathMod.join(__dirname, '..', file), 'utf8'))
+        .join('\n');
+}
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -18,7 +25,7 @@ test('display digits are Arabic-Indic and the data helpers go back to Latin', ()
 });
 
 test('guard: CSV and Excel write cells exactly as given (no rewrite), so exports match main', () => {
-    const source = read('js/reports.js');
+    const source = __readReportsBundle();
     const start = source.indexOf('function escapeCsvCell');
     const end = source.indexOf('function downloadCsv');
     const api = vm.runInNewContext(`${source.slice(start, end)}\n({ buildCsv })`, {});

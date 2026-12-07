@@ -1,4 +1,11 @@
 const assert = require('node:assert/strict');
+function __readReportsBundle() {
+    const fsMod = require('fs');
+    const pathMod = require('path');
+    return ['js/reports/core/shared.js', 'js/reports.js']
+        .map(file => fsMod.readFileSync(pathMod.join(__dirname, '..', file), 'utf8'))
+        .join('\n');
+}
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -12,7 +19,7 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const ownerReports = read('owner-reports.js');
 const app = read('app.js');
 const access = read('access.js');
-const reports = read('reports.js');
+const reports = __readReportsBundle();
 const crud = read('crud.js');
 const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
 

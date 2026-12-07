@@ -1,8 +1,15 @@
 const test = require('node:test');
+function __readReportsBundle() {
+    const fsMod = require('fs');
+    const pathMod = require('path');
+    return ['js/reports/core/shared.js', 'js/reports.js']
+        .map(file => fsMod.readFileSync(pathMod.join(__dirname, '..', file), 'utf8'))
+        .join('\n');
+}
 const assert = require('node:assert');
 const fs = require('node:fs');
 
-const reports = fs.readFileSync('js/reports.js', 'utf8');
+const reports = __readReportsBundle();
 const css = fs.readFileSync('css/style.css', 'utf8');
 
 const TABS = ['landlord', 'period', 'cashflow', 'expenses', 'adjustments', 'statement', 'apartments', 'monthlyClose', 'arrears'];

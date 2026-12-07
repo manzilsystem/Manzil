@@ -1,4 +1,11 @@
 const assert = require('node:assert/strict');
+function __readReportsBundle() {
+    const fsMod = require('fs');
+    const pathMod = require('path');
+    return ['js/reports/core/shared.js', 'js/reports.js']
+        .map(file => fsMod.readFileSync(pathMod.join(__dirname, '..', file), 'utf8'))
+        .join('\n');
+}
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -62,7 +69,7 @@ test('the dashboard period label and the arrears buckets read in Arabic digits',
     const source = stripComments(fs.readFileSync(path.join(ROOT, 'js', 'render.js'), 'utf8'));
     assert.ok(source.includes('عرض آخر ٦ أشهر'), 'لوحة التحكم بتقول «آخر ٦ أشهر»');
     assert.ok(source.includes('شقق متأخرة ٤ أشهر أو أكتر'), 'شرائح التأخير بأرقام عربية');
-    const reports = stripComments(fs.readFileSync(path.join(ROOT, 'js', 'reports.js'), 'utf8'));
+    const reports = stripComments(__readReportsBundle());
     assert.ok(reports.includes("two_three: '٢–٣ أشهر'"), 'فلتر حالة التأخير بأرقام عربية');
     // الورق (طباعة المتصفح وPDF) أرقامه عربية-هندية زي الشاشة؛ Excel وCSV بس هما اللي بيفضلوا لاتيني.
     assert.ok(reports.includes('شقق متأخرة ٤ أشهر أو أكتر'), 'ليبل ورقة المتأخرات عربي');
