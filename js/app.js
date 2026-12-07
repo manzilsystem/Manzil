@@ -129,12 +129,19 @@ function setModalVisibility(modal, visible) {
         });
         return;
     }
+    const wasHidden = modal.classList.contains('hidden');
     modal.classList.add('hidden');
     modal.classList.remove('flex');
     modal.setAttribute('aria-hidden', 'true');
     modal.setAttribute('inert', '');
     const closeIndex = modalOpenOrder.indexOf(id);
     if (closeIndex >= 0) modalOpenOrder.splice(closeIndex, 1);
+    // مودال كان مقفول أصلاً: مفيش فوكس نرجّعه لمكانه، والقراءة اللي بتفرض layout كامل
+    // (~97ms عند الإقلاع) مش لازمة. syncScrollLocks بيتنادى لوحده من الـMutationObserver.
+    if (wasHidden) {
+        modalReturnFocus.delete(id);
+        return;
+    }
     const returnFocus = modalReturnFocus.get(id);
     modalReturnFocus.delete(id);
     const topmostModal = getTopmostOpenModal();
