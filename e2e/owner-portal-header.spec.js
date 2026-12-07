@@ -125,3 +125,41 @@ test('the manager header keeps the live sync dot', async ({ page }) => {
     await page.evaluate(() => document.body.classList.remove('owner-mode'));
     await expect(page.locator('header .header-sync-dot')).toBeVisible();
 });
+
+// The building name is the header's priority: from 360px up it shows whole, and the status line
+// under it is the part that truncates. A viewport-percentage cap on the title is exactly the bug
+// these two tests were written to catch.
+for (const width of [360, 375, 390, 530]) {
+    test(`the building name shows whole at ${width}px`, async ({ page }) => {
+        await openOwnerPortal(page, width);
+        const m = await page.evaluate(() => {
+            const title = document.getElementById('headerBuildingTitle');
+            return { text: title.textContent.trim(), need: title.scrollWidth, have: title.clientWidth };
+        });
+        expect(m.text).toBe('برج الهدي');
+        expect(m.need, 'the name is not truncated').toBeLessThanOrEqual(m.have + 1);
+    });
+}
+
+test('at 320px the name stays whole and the status line gives way', async ({ page }) => {
+    await openOwnerPortal(page, 320);
+    const m = await page.evaluate(() => {
+        document.getElementById('signupAdminBtn').classList.remove('hidden');
+        document.getElementById('accessSwitchBtn').classList.remove('hidden');
+        document.getElementById('syncStatus').textContent = 'Supabase — مدير';
+        const title = document.getElementById('headerBuildingTitle');
+        const status = document.getElementById('syncStatus').parentElement;
+        const css = getComputedStyle(status);
+        return {
+            titleNeed: title.scrollWidth,
+            titleHave: title.clientWidth,
+            statusOverflow: css.overflow,
+            statusTextOverflow: css.textOverflow,
+            statusWhiteSpace: css.whiteSpace,
+        };
+    });
+    expect(m.titleNeed, 'the name is not the thing that gets cut').toBeLessThanOrEqual(m.titleHave + 1);
+    expect(m.statusOverflow, 'the status line carries the overflow').toBe('hidden');
+    expect(m.statusTextOverflow).toBe('ellipsis');
+    expect(m.statusWhiteSpace).toBe('nowrap');
+});
