@@ -904,7 +904,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     /* حشو أعمدة صريح بالبكسل: عند ١٢٨٠ كارت التقرير بيسيب ~٦٠٠px للجدول، والـ٨ أعمدة
        بعناوينها سطر واحد محتاجة أقل من كده شوية — عشان كده كان بيطلع شريط سحب أفقي رفيع. */
     .report-preview .sheet-table th,
-    .report-preview .sheet-table td { padding-inline: 3px; }
+    .report-preview .sheet-table td { padding-inline: 3px !important; }
 }
 @media (min-width: 1400px) {
     .report-preview .sheet-table th,
