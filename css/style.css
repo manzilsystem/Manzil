@@ -8126,11 +8126,35 @@ html.save-chip-arrow #expenseSubmitButton::before { content: "\2191"; font-famil
    بحواف ٨px بس. على ١٢٨٠ مفيش أي تغيير: الكارت والمعاينة زي ما هما. */
 @media (max-width: 430px) {
     /* حشو الصفحة (١٧px) بيتلغي وقت ما مركز التقارير ظاهر، فالتقرير ياخد عرض الشاشة كله. */
-    body:has(#tab-reports:not(.hidden)) main#printableArea { padding-inline: var(--space-none); }
+    body:has(#tab-reports[data-report-view="panel"]:not(.hidden)) main#printableArea { padding-inline: var(--space-none); }
     #tab-reports .report-panel.app-card { padding-inline: var(--space-none); border-inline: var(--space-none); border-radius: var(--radius-none); background: transparent; }
     #tab-reports .report-panel .report-card-head,
     #tab-reports .report-panel .report-toolbar { padding-inline: var(--space-50); }
     #tab-reports .report-preview { padding: var(--space-50); border-width: var(--space-none); border-radius: var(--radius-none); background: transparent; }
     #tab-reports .report-preview-flow > .report-block { padding: var(--space-55); border-radius: var(--radius-85); }
     #tab-reports .report-preview-flow > .report-preview-header { padding-inline: var(--space-25); }
+}
+
+/* نافذة الشقة على الشاشات الكبيرة: ٤٤٨px كانت بتعصر حقول الشقة في عمودين ضيقين.
+   بقت ٦٧٢px (٦٤٠–٧٢٠ المطلوب) وكل الحقول بتاخد نفس الصفوف بعمودين مريحين. */
+@media (min-width: 1024px) {
+    #residentModal .app-card { max-width: 42rem; }
+    #residentModal #residentForm { padding: var(--space-150); }
+}
+
+/* مركز التقارير على الموبايل: الكروت كانت عمودين ١٨٨px بسطر عنوان من غير أي شرح، وحوافها
+   لازقة في الشاشة. بقت عمود واحد بحواف الصفحة، والأيقونة والعنوان في صف واحد،
+   وسطر «بيقيس إيه» ظاهر (سطرين كحد أقصى). */
+@media (max-width: 430px) {
+    #tab-reports .report-section-head { padding-inline: var(--space-none); }
+    #tab-reports .report-index-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-50); }
+    #tab-reports .report-index-item {
+        display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start;
+        gap: var(--space-55); min-height: var(--space-none); padding: var(--space-65);
+    }
+    #tab-reports .report-index-icon { inline-size: 2.25rem; block-size: 2.25rem; }
+    /* سطر الوصف بيلتف كامل زي الديسكتوب — مفيش قصّ (قرار مراجعة سابق). */
+    #tab-reports .report-index-copy small { display: block; }
+    #tab-reports .report-index-open { display: none; }
+    #tab-reports .report-card-line { flex-wrap: wrap; gap: var(--space-30); }
 }
