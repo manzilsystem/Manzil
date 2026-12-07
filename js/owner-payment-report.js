@@ -209,7 +209,8 @@ function ownerReportPhotoPicked(input) {
     if (!name) return;
     if (!file) { name.textContent = ''; name.classList.add('hidden'); return; }
     const kb = Math.round(Number(file.size) / 1024);
-    name.textContent = file.name + ' · ' + (kb > 1024 ? (Math.round(kb / 102.4) / 10) + ' ميجا' : kb + ' كيلو');
+    const sizeText = kb > 1024 ? (Math.round(kb / 102.4) / 10) + ' ميجا' : kb + ' كيلو';
+    name.textContent = file.name + ' · ' + (typeof toArabicDigits === 'function' ? toArabicDigits(sizeText) : sizeText);
     name.classList.remove('hidden');
 }
 
