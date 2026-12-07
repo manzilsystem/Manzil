@@ -1,4 +1,11 @@
 const assert = require('node:assert/strict');
+function __readReportsBundle() {
+    const fsMod = require('fs');
+    const pathMod = require('path');
+    return ['js/reports/core/shared.js', 'js/reports.js']
+        .map(file => fsMod.readFileSync(pathMod.join(__dirname, '..', file), 'utf8'))
+        .join('\n');
+}
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -12,7 +19,7 @@ const chartsSource = read('js/reports/shared/charts.js');
 const comparisonSource = read('js/reports/shared/comparison.js');
 const excelSource = read('js/reports/shared/excel-exporter.js');
 const templatesSource = read('js/reports/shared/templates.js');
-const reportsSource = read('js/reports.js');
+const reportsSource = __readReportsBundle();
 
 // ---------------------------------------------------------------------------
 // Comparison module

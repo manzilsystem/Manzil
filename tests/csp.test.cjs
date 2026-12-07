@@ -1,4 +1,11 @@
 const assert = require('node:assert/strict');
+function __readReportsBundle() {
+    const fsMod = require('fs');
+    const pathMod = require('path');
+    return ['js/reports/core/shared.js', 'js/reports.js']
+        .map(file => fsMod.readFileSync(pathMod.join(__dirname, '..', file), 'utf8'))
+        .join('\n');
+}
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -269,7 +276,7 @@ test('the scan catches every handler spelling a browser honours', () => {
 });
 
 test('the report image button is built from the delegated action and gets a listener', () => {
-    const reports = fs.readFileSync(path.join(root, 'js', 'reports.js'), 'utf8');
+    const reports = __readReportsBundle();
     assert.match(reports, /getAttribute\('data-action'\)/);
     assert.match(reports, /button\.addEventListener\('click', \(\) => \{ exportReportAsImage/);
     assert.ok(!/setAttribute\('on(?:click|change|input|submit|keydown)'/.test(reports), 'dynamic buttons must not carry inline handlers');

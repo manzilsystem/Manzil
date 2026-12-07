@@ -1,4 +1,11 @@
 const assert = require('node:assert/strict');
+function __readReportsBundle() {
+    const fsMod = require('fs');
+    const pathMod = require('path');
+    return ['js/reports/core/shared.js', 'js/reports.js']
+        .map(file => fsMod.readFileSync(pathMod.join(__dirname, '..', file), 'utf8'))
+        .join('\n');
+}
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -30,7 +37,7 @@ test('only manager sessions load tenant details and owner portal never queries t
 test('tenant details appear only in the manager apartment form and manager profile', () => {
     const crud = read('js/crud.js');
     const modal = read('src/partials/modals.html');
-    const reports = read('js/reports.js');
+    const reports = __readReportsBundle();
     const restoreVerification = read('tests/post-restore-verify.sql');
     assert.match(modal, /id="residentIsRented"/);
     assert.match(modal, /بيانات المستأجر تظهر للمدير فقط/);

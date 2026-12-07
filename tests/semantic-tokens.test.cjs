@@ -1,4 +1,11 @@
 const assert = require('node:assert/strict');
+function __readReportsBundle() {
+    const fsMod = require('fs');
+    const pathMod = require('path');
+    return ['js/reports/core/shared.js', 'js/reports.js']
+        .map(file => fsMod.readFileSync(pathMod.join(__dirname, '..', file), 'utf8'))
+        .join('\n');
+}
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -1651,7 +1658,7 @@ test('the shared report PDF shell palette resolves from canonical tokens', () =>
     // REPORT_PDF_PALETTE and the shell constants, the table head, and the cell
     // helpers reference it. Each value matches the literal it replaced, so the
     // generated PDFs are unchanged.
-    const source = read('js/reports.js');
+    const source = __readReportsBundle();
     const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
     const paletteMatch = source.match(/const REPORT_PDF_PALETTE = Object\.freeze\(\{([\s\S]*?)\}\);/);
@@ -1754,7 +1761,7 @@ test('the report PDF builders route structural literals to REPORT_PDF_PALETTE', 
     // use shared constants that consume REPORT_PDF_PALETTE, so no raw structural colour
     // survives outside the palette map. Content tone colours (emerald/rose/amber) are
     // content, not structure, and stay as literals.
-    const source = read('js/reports.js');
+    const source = __readReportsBundle();
 
     const paletteMatch = source.match(/const REPORT_PDF_PALETTE = Object\.freeze\(\{([\s\S]*?)\}\);/);
     assert.ok(paletteMatch, 'expected a frozen REPORT_PDF_PALETTE token map');
