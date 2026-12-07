@@ -1,11 +1,4 @@
 const assert = require('node:assert/strict');
-function __readReportsBundle() {
-    const fsMod = require('fs');
-    const pathMod = require('path');
-    return ['js/reports/core/shared.js', 'js/reports.js']
-        .map(file => fsMod.readFileSync(pathMod.join(__dirname, '..', file), 'utf8'))
-        .join('\n');
-}
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -82,7 +75,7 @@ test('invalid arrears date ranges return an empty report with a validation flag'
 test('arrears UI exposes apartment, period, and status filters and exports the filtered report', () => {
     const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     const render = fs.readFileSync(path.join(__dirname, '..', 'js', 'render.js'), 'utf8');
-    const reports = __readReportsBundle();
+    const reports = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports.js'), 'utf8');
     for (const id of ['arrearsApartmentFilter', 'arrearsFromMonth', 'arrearsToMonth', 'arrearsStatusFilter']) {
         assert.ok(html.includes(`id="${id}"`), id);
     }

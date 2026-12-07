@@ -1,11 +1,4 @@
 const test = require('node:test');
-function __readReportsBundle() {
-    const fsMod = require('fs');
-    const pathMod = require('path');
-    return ['js/reports/core/shared.js', 'js/reports.js']
-        .map(file => fsMod.readFileSync(pathMod.join(__dirname, '..', file), 'utf8'))
-        .join('\n');
-}
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -14,7 +7,7 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
 const chartsSource = read('js/reports/shared/charts.js');
-const reportsSource = __readReportsBundle();
+const reportsSource = read('js/reports.js');
 const extendedSource = read('js/reports/extended/reports-extended.js');
 const renderSource = read('js/render.js');
 const monthlyCloseSource = read('js/monthly-close.js');

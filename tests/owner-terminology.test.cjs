@@ -11,7 +11,6 @@ const interfaceFiles = [
     'src/partials/main-tabs.html',
     'src/partials/modals.html',
     'js/render.js',
-    'js/reports/core/shared.js',
     'js/reports.js',
     'js/notices.js',
     'js/crud.js'
