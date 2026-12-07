@@ -564,9 +564,11 @@ async function weatherAnswer(body: JsonRecord): Promise<Response> {
 // من غير ما يقول للمستخدم إن فيه خطأ.
 const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search'
 const OVERPASS_MIRRORS = [
+  'https://overpass.osm.ch/api/interpreter',
   'https://overpass-api.de/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
 ]
 const OPENSTREETMAP_USER_AGENT = 'ManzilApp/1.0 (building assistant; +https://manzilsystem.github.io/Manzil/)'
 const PLACES_RADIUS_METERS = 5000
@@ -612,12 +614,19 @@ function haversineKm(aLat: number, aLon: number, bLat: number, bLon: number): nu
   return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)))
 }
 
+// Nominatim بيرفض عناوين السيرفرات السحابية (403)، فبنبدأ بـOpen-Meteo geocoding
+// (نفس الخدمة اللي بنستخدمها في الطقس) وبنسيب Nominatim كخطة تانية.
 async function geocodeCity(city: string): Promise<WeatherPlace | null> {
   const query = city.replace(/\s+/g, ' ').trim().slice(0, 60)
   if (!query) return null
   const key = query.toLowerCase()
   const cached = geocodeCache.get(key)
   if (cached && cached.expiresAt > Date.now()) return cached.value
+  const openMeteo = await geocodePlace(query).catch(() => null)
+  if (openMeteo) {
+    geocodeCache.set(key, { value: openMeteo, expiresAt: Date.now() + GEOCODE_CACHE_TTL_MS })
+    return openMeteo
+  }
   try {
     const url = `${NOMINATIM_SEARCH_URL}?q=${encodeURIComponent(query)}&format=json&limit=1&accept-language=ar`
     const response = await fetch(url, {
@@ -639,50 +648,58 @@ async function geocodeCity(city: string): Promise<WeatherPlace | null> {
   }
 }
 
+// استعلامات متتالية بدل بلوك الاتحاد (قوسين): بعض مرايا Overpass بترفض شكل الاتحاد
+// وترجّع صفحة XML بخطأ، فالطريقة دي بتشتغل على كل المرايا.
 function overpassQuery(filters: string[], latitude: number, longitude: number): string {
   const parts = filters.map(filter => {
     const [key, value] = filter.split('=')
-    return `  nwr["${key}"="${value}"](around:${PLACES_RADIUS_METERS},${latitude},${longitude});`
+    return `nwr["${key}"="${value}"](around:${PLACES_RADIUS_METERS},${latitude},${longitude});`
   })
-  return `[out:json][timeout:8];\n(\n${parts.join('\n')}\n);\nout center ${PLACES_MAX_RESULTS * 8};`
+  return `[out:json][timeout:8];\n${parts.join('\n')}\nout center ${PLACES_MAX_RESULTS * 8};`
 }
 
+async function queryOverpassOnce(mirror: string, query: string): Promise<NearbyPlace[]> {
+  const response = await fetch(mirror, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain', 'User-Agent': OPENSTREETMAP_USER_AGENT, Accept: 'application/json' },
+    body: query,
+    signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
+  })
+  if (!response.ok) throw new Error(`status ${response.status}`)
+  const text = await response.text()
+  if (!text.trim().startsWith('{')) throw new Error('not json')
+  const data = JSON.parse(text) as JsonRecord
+  const elements = Array.isArray(data.elements) ? data.elements as JsonRecord[] : []
+  const places: NearbyPlace[] = []
+  for (const element of elements) {
+    const tags = element.tags && typeof element.tags === 'object' ? element.tags as JsonRecord : null
+    const name = typeof tags?.name === 'string' ? tags.name.trim() : ''
+    const center = element.center && typeof element.center === 'object' ? element.center as JsonRecord : null
+    const lat = Number(element.lat ?? center?.lat)
+    const lon = Number(element.lon ?? center?.lon)
+    if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) continue
+    places.push({
+      name,
+      latitude: lat,
+      longitude: lon,
+      distanceKm: Math.round(haversineKm(latitude, longitude, lat, lon) * 10) / 10,
+    })
+  }
+  if (!places.length) throw new Error('empty')
+  return places
+}
+
+// بنسأل كل المرايا في نفس الوقت وأول رد سليم بيكسب: المرايا المجانية بتبطأ أو تفشل
+// بشكل متقطع، والانتظار ورا واحدة ورا التانية كان بيخلي الرد يعدّي وقته.
 async function queryOverpass(filters: string[], latitude: number, longitude: number): Promise<NearbyPlace[]> {
   const query = overpassQuery(filters, latitude, longitude)
-  for (const mirror of OVERPASS_MIRRORS) {
-    try {
-      const response = await fetch(mirror, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain', 'User-Agent': OPENSTREETMAP_USER_AGENT, Accept: 'application/json' },
-        body: query,
-        signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
-      })
-      if (!response.ok) continue
-      const text = await response.text()
-      if (!text.trim().startsWith('{')) continue
-      const data = JSON.parse(text) as JsonRecord
-      const elements = Array.isArray(data.elements) ? data.elements as JsonRecord[] : []
-      const places: NearbyPlace[] = []
-      for (const element of elements) {
-        const tags = element.tags && typeof element.tags === 'object' ? element.tags as JsonRecord : null
-        const name = typeof tags?.name === 'string' ? tags.name.trim() : ''
-        const center = element.center && typeof element.center === 'object' ? element.center as JsonRecord : null
-        const lat = Number(element.lat ?? center?.lat)
-        const lon = Number(element.lon ?? center?.lon)
-        if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) continue
-        places.push({
-          name,
-          latitude: lat,
-          longitude: lon,
-          distanceKm: Math.round(haversineKm(latitude, longitude, lat, lon) * 10) / 10,
-        })
-      }
-      if (places.length) return places.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, PLACES_MAX_RESULTS)
-    } catch {
-      // المرآة دي ما ردّتش؛ بنجرّب اللي بعدها
-    }
+  const attempts = OVERPASS_MIRRORS.map(mirror => queryOverpassOnce(mirror, query))
+  try {
+    const places = await Promise.any(attempts)
+    return places.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, PLACES_MAX_RESULTS)
+  } catch {
+    return []
   }
-  return []
 }
 
 async function nearbyAnswer(body: JsonRecord): Promise<Response> {
