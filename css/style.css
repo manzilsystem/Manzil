@@ -718,9 +718,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .cashbox-tone-gold { --cashbox-tone: var(--c-cash); --cashbox-tone-soft: var(--c-cash-soft); --cashbox-tone-line: var(--c-cash-line); }
 .cashbox-tone-indigo { --cashbox-tone: var(--indigo-bright); --cashbox-tone-soft: var(--indigo-soft); --cashbox-tone-line: var(--indigo-line); }
 .cashbox-tone-emerald { --cashbox-tone: var(--state-success); --cashbox-tone-soft: var(--state-success-soft); --cashbox-tone-line: var(--state-success-line); }
-.cashbox-tone-amber { --cashbox-tone: var(--state-warning); --cashbox-tone-soft: var(--state-warning-soft); --cashbox-tone-line: var(--state-warning-line); }
 .cashbox-tone-rose { --cashbox-tone: var(--state-danger); --cashbox-tone-soft: var(--state-danger-soft); --cashbox-tone-line: var(--state-danger-line); }
-.cashbox-tone-sky { --cashbox-tone: var(--state-info); --cashbox-tone-soft: var(--state-info-soft); --cashbox-tone-line: var(--state-info-line); }
 .cashbox-head { display: flex; flex-direction: column; gap: var(--space-25); padding: var(--space-15) var(--space-20) var(--space-none); }
 .cashbox-eyebrow { color: var(--text-muted); font-size: var(--font-62); font-weight: var(--weight-700); letter-spacing: var(--tracking-2); }
 .cashbox-title { display: flex; align-items: center; gap: var(--space-50); font-size: var(--font-112); font-weight: var(--weight-900); line-height: var(--leading-135); }
@@ -5726,15 +5724,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     color: var(--assistant-ink-on-accent-default);
     font-size: var(--font-85);
 }
-.assistant-footnote {
-    display: flex;
-    align-items: center;
-    gap: var(--space-35);
-    padding: var(--space-none) var(--space-90) var(--space-70);
-    color: var(--text-muted);
-    font-size: var(--font-60);
-    line-height: var(--leading-160);
-}
 @media (max-width: 420px) {
     .assistant-bubble { max-width: 94%; }
     .assistant-head-copy p { display: none; }
@@ -5881,7 +5870,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 .assistant-shell[aria-busy="true"] .assistant-send-spinner { display: block; }
 @keyframes assistant-send-spin { to { transform: rotate(360deg); } }
 .assistant-icon-button.is-off { color: var(--text-muted); opacity: var(--opacity-55); }
-.assistant-footnote { padding-inline: var(--space-90); padding-bottom: var(--space-65); }
 @keyframes assistant-message-arrive {
     from { opacity: var(--opacity-0); transform: translateY(5px); }
     to { opacity: var(--opacity-100); transform: translateY(0); }
@@ -5914,11 +5902,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     .assistant-form .assistant-composer-frame textarea { min-height: 2.75rem; font-size: var(--font-input-mobile); }
     .assistant-form .assistant-composer-frame textarea::placeholder { font-size: var(--font-80); }
     .assistant-send-button { min-width: 44px; min-height: 44px; }
-    .assistant-footnote {
-        padding-inline: var(--space-70);
-        padding-bottom: calc(var(--space-65) + env(safe-area-inset-bottom, 0px));
-        font-size: var(--font-56);
-    }
 }
 @supports (height: 100dvh) {
     @media (max-width: 640px) {
@@ -7267,7 +7250,6 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 /* الشاشات الواسعة: زر الإشعارات ومفتاح الإشعارات وزر التثبيت في الهيدر، ومفيش باندر فوق الكارت. */
 .ow-head-side { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-40); min-width: 0; }
 .ow-head-notifs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-40); }
-.ow-head-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-40); }
 /* زرار «اسأل عم عبده» أول عنصر في هيدر المالك (يمين في RTL). */
 .ow-head-assist { display: flex; align-items: center; justify-content: flex-start; min-width: 0; }
 /* لوحة إعدادات المالك بقت في مسار الصفحة: بياناتي والرقم السري والإشعارات
@@ -8021,14 +8003,9 @@ button:disabled, button[disabled], [aria-disabled="true"], [disabled],
 button:disabled *, [aria-disabled="true"] * { cursor: not-allowed; }
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]),
 textarea { cursor: text; }
-/* العناصر القابلة للسحب بتحتفظ بمؤشرها */
-[draggable="true"], .resizable, [data-resizable] { cursor: grab; }
-
 /* ===== جهة زر الإغلاق X في المودالات =====
-   الافتراضي: الـX في الركن الأعلى اليمين. المتغير الواحد اللي بيقلبها هو
-   كلاس close-side-start على <html> — مش محتاج أي تعديل في الشاشات. */
+   الافتراضي: الـX في الركن الأعلى اليمين. */
 button[class*="text-white/80"][aria-label] { order: -1; }
-html.close-side-start button[class*="text-white/80"][aria-label] { order: 0; }
 
 /* ===== (7) أزرار الحفظ/التأكيد في المودالات — البديل ٣ (هجين) =====
    الزر نفسه بلون الهيكل، وجواه شريحة أيقونة صغيرة بلون المعنى: سهم داخل
@@ -8095,7 +8072,7 @@ button[data-action*="emove"][class*="bg-rose-7"], button[data-action*="emove"][c
     #settingsModal .settings-topbar { padding-block: var(--space-50); }
 }
 /* أصفار الخزنة بنفس حجم باقي الأرقام */
-.cashbox-stat-value .figure-zero, .cashbox-stat-value .is-zero { font-size: inherit; opacity: var(--opacity-100); }
+.cashbox-stat-value .is-zero { font-size: inherit; opacity: var(--opacity-100); }
 
 /* أي زر مش زر حفظ: مفيش شريحة ولا رمز جواه */
 button[class*="bg-emerald-7"]::before, button[class*="bg-emerald-6"]::before,
@@ -8113,8 +8090,6 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
     font-weight: var(--weight-900);
     color: var(--c-primary);
 }
-html.save-chip-arrow #incomeSubmitButton::before { content: "\2193"; font-family: inherit; color: var(--c-income); }
-html.save-chip-arrow #expenseSubmitButton::before { content: "\2191"; font-family: inherit; color: var(--c-expense); }
 
 /* ===== (10) جولة الإعدادات — كروت ولافتة محايدة، وعنوان واحد =====
    لون واحد للهيكل: الكروت سطح محايد وأيقوناتها وسهمها بلون الهيكل،
