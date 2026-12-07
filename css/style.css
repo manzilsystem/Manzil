@@ -1562,8 +1562,6 @@ nav[aria-label="التنقل الرئيسي"] .tab-btn i { color: inherit; }
 nav[aria-label="التنقل الرئيسي"] .tab-btn.active { color: var(--c-primary-ink); font-weight: var(--weight-800); background: color-mix(in srgb, var(--c-primary) 14%, transparent); }
 .tab-btn:hover { background: color-mix(in srgb, var(--c-primary) 8%, transparent); }
 .tab-btn.active i { transform: scale(1.15); transition: transform var(--motion-200); }
-#headerBuildingTitle { max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; }
-header .container > div:last-child button { min-width: 40px; }
 #cashFlowChartContainer > div { min-width: 0; }
 .quick-action {
     min-height: 72px;
@@ -1684,16 +1682,12 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     button:not(.tab-btn) { min-height: 44px; }
     header .container { gap: var(--space-50); }
     header .container > div:last-child { gap: var(--space-25); }
-    header .container > div:last-child button { min-width: 44px; min-height: 44px; }
-    /* Many header buttons (notifications, requests, theme, settings, exit): the brand keeps a floor width and the button row drops to its own line instead of overflowing the screen */
+    /* The header stays on one line from 320px up: the brand shrinks (the building name ellipsises)
+       and the button row keeps its own size. Wrapping is only the last-resort fallback. */
     header .container { flex-wrap: wrap; row-gap: var(--space-50); }
-    header .container > div:first-child { min-width: 0; flex: 1 1 9rem; }
-    /* Header buttons keep their real 44px size. Stretching them made two 174x49 empty slabs and a
-       mostly empty strip that cost every screen ~60px of scroll. The row now stays on the brand's
-       line and only wraps when the buttons genuinely do not fit. */
+    header .container > div:first-child { min-width: 0; flex: 1 1 0; }
     header .container > div:last-child { flex: 0 1 auto; margin-inline-start: auto; gap: var(--space-25); }
     header .container > div:last-child > * { flex: 0 0 auto; }
-    header .container > div:last-child > * > button, header .container > div:last-child > button { width: 44px; min-width: 44px; height: 44px; }
     nav[aria-label="التنقل الرئيسي"] {
         padding-top: var(--space-65);
         padding-bottom: calc(var(--space-75) + env(safe-area-inset-bottom));
@@ -1730,11 +1724,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 }
 
 @media (max-width: 360px) {
-    header .container > div:first-child { min-width: 0; flex: 1 1 9rem; gap: var(--space-50); }
+    header .container > div:first-child { min-width: 0; flex: 1 1 0; gap: var(--space-40); }
     header .container > div:first-child > div:first-child { flex-shrink: 0; }
     header .container > div:last-child { flex-shrink: 0; gap: var(--space-12-5); }
-    header .container > div:last-child button { min-width: 40px; min-height: 40px; padding: var(--space-50); }
-    #headerBuildingTitle { max-width: 28vw; }
     nav[aria-label="التنقل الرئيسي"] .tab-btn { min-width: 0; padding-inline: var(--space-10); }
     nav[aria-label="التنقل الرئيسي"] .tab-btn span { font-size: var(--font-tab-label-narrow); }
     #tab-dashboard > .grid.grid-cols-2 { gap: var(--space-50); }
@@ -2149,7 +2141,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 
 
 /* Manzil logo and responsive sign-in. The logo remains on a light plate across themes. */
-.header-brand-mark { width:3.5rem; height:3.5rem; flex:0 0 auto; display:flex; align-items:center; justify-content:center; padding:var(--space-none); overflow:hidden; border:0; border-radius:var(--radius-none); background:transparent; box-shadow:none; }
+.header-brand-mark { width:44px; height:44px; flex:0 0 auto; display:flex; align-items:center; justify-content:center; padding:var(--space-none); overflow:hidden; border:0; border-radius:var(--radius-none); background:transparent; box-shadow:none; }
 .header-brand-mark img { width:100%; height:100%; object-fit:contain; display:block; }
 #pinLockModal { background:radial-gradient(ellipse at 14% 18%,color-mix(in srgb,var(--accent-color) 15%,transparent),transparent 42%),color-mix(in srgb,var(--bg-main) 94%,var(--auth-page-tint)); }
 .auth-brand-head { display:flex; flex-direction:column; align-items:flex-start; gap:var(--space-125); }
@@ -6157,7 +6149,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 @media screen and (min-width: 1024px) {
     :root { --rail-width: 13.5rem; }
     body:not(.owner-mode) { padding-inline-start: var(--rail-width); }
-    body main#printableArea, body header .container { max-width: 80rem; }
+    /* One content column for the page and the header, so the logo and the header buttons sit on
+       the same edges as the cards below them. */
+    body main#printableArea, body header .container { max-width: 72rem; }
     body #tab-dashboard { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     body nav[aria-label="التنقل الرئيسي"] { top: 0; bottom: 0; left: auto; right: 0; width: var(--rail-width); max-width: none; transform: none; border-radius: var(--radius-none); border-width: 0 0 0 1px; flex-direction: column; justify-content: flex-start; gap: var(--space-50); padding: var(--space-150) var(--space-85); overflow-y: auto; overscroll-behavior: contain; }
     body.offline-banner-on nav[aria-label="التنقل الرئيسي"] { top: var(--offline-banner-h, 0px); }
@@ -6749,9 +6743,9 @@ body.modal-open { overflow: hidden; }
 html:has(> body[data-theme="dark"]) { color-scheme: dark; }
 html:has(> body[data-theme="light"]) { color-scheme: light; }
 
-/* Owner batch: header names wrap instead of ellipsis, readable pairs, calmer read notifications. */
+/* Owner batch: readable pairs, calmer read notifications. The header name ellipsises
+   everywhere (see the header bar block), so it never runs under the buttons. */
 @media (max-width: 480px) {
-    #headerBuildingTitle { max-width: none; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
     header .container > div:first-child > div:last-child { min-width: 0; }
     .assistant-head-copy p { overflow: visible; white-space: normal; align-items: flex-start; }
     .assistant-head-copy p > :not(.assistant-online-dot) { overflow: visible; text-overflow: clip; }
@@ -7651,8 +7645,24 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .month-help-pop { position: absolute; inset-inline-start: 0; top: calc(100% + .4rem); z-index: var(--z-lifted); width: min(18rem, 80vw); padding: var(--space-75); border: 1px solid var(--border-color); border-radius: var(--radius-tile); background: var(--bg-card); color: var(--text-main); font-size: var(--font-72); line-height: var(--leading-160); text-align: start; box-shadow: 0 12px 28px rgba(2, 6, 23, .3); }
 @media screen and (min-width: 640px) { .dashboard-month-grid.dashboard-month-grid { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); } }
 
-/* 7) أزرار الهيدر الدائرية لا تقل عن 44px، وأسماء إجراءات الوصول السريع بهامش 4px. */
-header .container > div:last-child button { min-width: 44px; min-height: 44px; }
+/* 7) Header bar: one row from 320px up, one icon size, square buttons.
+   The same partial serves the owner and manager portals, so these rules cover both.
+   The building name ellipsises instead of pushing the buttons or running under them. */
+header .container > div:first-child,
+header .container > div:first-child > div:last-child { min-width: 0; }
+#headerBuildingTitle { max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; }
+header .container > div:last-child button { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: var(--space-none); }
+header .container > div:last-child button i { font-size: 18px; }
+header .container > div:last-child button .quick-theme-icon,
+header .container > div:last-child button .quick-theme-icon svg { width: 18px; height: 18px; }
+/* Owner portal: «حساب مالك» is a fixed label, so the live sync dot belongs to the manager portal only. */
+body.owner-mode .header-sync-dot { display: none; }
+@media screen and (max-width: 640px) {
+    header .container > div:last-child button { width: 40px; min-width: 40px; height: 40px; min-height: 40px; }
+}
+@media screen and (max-width: 360px) {
+    header .container > div:last-child button { width: 36px; min-width: 36px; height: 36px; min-height: 36px; }
+}
 .quick-action span { padding-inline: 4px; }
 
 /* 8) كبسولة التبويب النشط في القائمة الجانبية بنفس هامش 8px للباقي. */
