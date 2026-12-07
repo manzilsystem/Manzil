@@ -904,7 +904,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     /* حشو أعمدة صريح بالبكسل: عند ١٢٨٠ كارت التقرير بيسيب ~٦٠٠px للجدول، والـ٨ أعمدة
        بعناوينها سطر واحد محتاجة أقل من كده شوية — عشان كده كان بيطلع شريط سحب أفقي رفيع. */
     .report-preview .sheet-table th,
-    .report-preview .sheet-table td { padding-inline: 3px !important; }
+    .report-preview .sheet-table td { padding-inline: 4px; }
 }
 @media (min-width: 1400px) {
     .report-preview .sheet-table th,
@@ -7179,6 +7179,15 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-head-side { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-40); min-width: 0; }
 .ow-head-notifs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-40); }
 .ow-head-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-40); }
+/* زرار «اسأل عم عبده» أول عنصر في هيدر المالك (يمين في RTL). */
+.ow-head-assist { display: flex; align-items: center; justify-content: flex-start; min-width: 0; }
+/* لوحة إعدادات المالك بقت في مسار الصفحة: بياناتي والرقم السري والإشعارات
+   والتطبيق في بلوك واحد، مش كنترولات مفرودة في الهيدر ولا نافذة طايرة. */
+.ow-settings-notifs { display: grid; gap: var(--ow-1); margin-top: var(--ow-2); padding-top: var(--ow-2); border-top: 1px solid var(--ow-hair); }
+.ow-settings-label { margin: var(--space-none); font-size: var(--ow-fs-label); font-weight: var(--weight-800); color: var(--text-muted); }
+.ow-settings-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ow-1) var(--ow-2); }
+.ow-settings-controls .ow-switch { margin-inline-start: var(--space-none); }
+.ow-settings-controls .ow-strip-note { display: inline; margin-inline-start: var(--space-none); }
 /* إعدادات الحساب مدخلها ترس في هيدر التطبيق، فالسكشن نفسه مش بياخد مساحة في
    الصفحة إلا لما المستخدم يفتحه. */
 .ow-sec-account:not(.is-open) { display: none; }
@@ -7252,12 +7261,16 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     /* Owner strip reads as a card on a phone: it had no border, no padding and no surface, so the
        switch, its caption and the install chip looked scattered instead of belonging to one card. */
     body.owner-mode .ow-strip { border: 1px solid var(--ow-hair); border-radius: var(--ow-r); padding: var(--ow-2); background: var(--bg-card); }
-    body.owner-mode .ow-strip-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--ow-2); row-gap: var(--space-40); }
-    body.owner-mode .ow-strip-title { grid-column: 1; grid-row: 1; }
-    body.owner-mode .ow-strip-count { grid-column: 2; grid-row: 1; justify-self: end; }
-    body.owner-mode .ow-strip-note { grid-column: 1; grid-row: 2; display: inline; margin-inline-start: var(--space-none); }
-    body.owner-mode .ow-switch { grid-column: 2; grid-row: 2; justify-self: end; margin-inline-start: var(--space-none); }
-    body.owner-mode .ow-install, body.owner-mode .ow-install-steps { grid-column: 1 / -1; justify-content: space-between; }
+    /* The switch sat at the far edge of one grid column while its caption stayed at
+       the far edge of the other, and the × was pushed away from the install chip, so
+       the row read as loose pieces. A wrapping flex row keeps every caption beside
+       the control it belongs to. */
+    body.owner-mode .ow-strip-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--ow-2); row-gap: var(--space-40); }
+    body.owner-mode .ow-strip-title { order: 1; }
+    body.owner-mode .ow-strip-count { order: 2; margin-inline-start: auto; }
+    body.owner-mode .ow-strip-note { order: 3; display: inline; margin-inline-start: var(--space-none); }
+    body.owner-mode .ow-switch { order: 4; margin-inline-start: var(--space-none); }
+    body.owner-mode .ow-install, body.owner-mode .ow-install-steps { order: 5; flex: 1 0 100%; justify-content: flex-start; gap: var(--ow-1); }
     body.owner-mode .ow-chip { flex: 1 1 auto; text-align: start; padding-inline-start: var(--space-none); }
 }
 @media (min-width: 720px) { .ow-strip-note { display: inline; } }
@@ -7442,6 +7455,10 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .ow-sec-receipts { grid-column: 1; grid-row: 2; }
     .ow-sec-notices { grid-column: 2; grid-row: 2; }
     .ow-sec-manager { grid-column: 1 / -1; grid-row: 3; }
+    /* An open ledger card takes a full row of its own: growing receipts inside a
+       one-third column left dead space under the two collapsed cards and pushed
+       the footer down. */
+    .ow-layout > .ow-sec.is-open { grid-column: 1 / -1; grid-row: 4; }
     .ow-ring-wrap { grid-column: 1; grid-row: 2 / span 2; align-self: center; padding: var(--ow-2) var(--space-none); border-radius: var(--ow-r); background: var(--ow-tint); }
     .ow-ring { width: 11.5rem; }
     .ow-ring-number { font-size: clamp(2rem, 2.2vw, 2rem); }
@@ -7478,6 +7495,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .ow-sec-receipts { grid-column: 1; grid-row: 2; }
     .ow-sec-notices { grid-column: 2; grid-row: 2; }
     .ow-sec-manager { grid-column: 3; grid-row: 2; }
+    .ow-layout > .ow-sec.is-open { grid-column: 1 / -1; grid-row: 3; }
     .ow-month { grid-template-columns: 13rem minmax(0, 1fr); column-gap: var(--ow-5); padding: var(--ow-4) var(--ow-5) var(--ow-3); }
     .ow-ring-wrap { padding: var(--ow-1) var(--space-none); }
     .ow-ring { width: 12rem; }

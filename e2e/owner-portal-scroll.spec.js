@@ -130,7 +130,10 @@ test('the finger still scrolls after enabling notifications', async ({ page }) =
         window.pushSaveSubscription = async () => true;
         window.renderOwnerPortal();
     });
-    await page.evaluate(() => window.scrollTo({ top: 120, behavior: 'instant' }));
+    // مفتاح الإشعارات بقى جوه لوحة الإعدادات.
+    await page.evaluate(() => { if (typeof toggleOwnerSection === 'function') toggleOwnerSection('acct'); });
+    await page.locator('.ow-switch').first().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(120);
     const box = await page.locator('.ow-switch').first().boundingBox();
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }] });

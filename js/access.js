@@ -12,6 +12,7 @@ function clearOwnerPortal() {
     portal.classList.add('hidden');
     portal.setAttribute('aria-hidden', 'true');
     document.getElementById('ownerHeaderSettingsBtn')?.classList.add('hidden');
+    document.getElementById('appSettingsBtn')?.classList.remove('hidden');
 }
 
 
@@ -1337,6 +1338,7 @@ function renderOwnerPortal() {
     renderOwnerNotificationsBell();
     portal.innerHTML = `
         <header class="ow-head">
+            <div class="ow-head-assist">${assistantChip}</div>
             <div class="ow-head-main">
                 <h2 id="ownerPortalTitle" class="ow-greeting">أهلاً ${esc(resident.name)}</h2>
                 <p class="ow-where">${[
@@ -1346,16 +1348,15 @@ function renderOwnerPortal() {
                     // separator in its text: without it the DOM reads
                     // «الشقة ٨برج الاختبار» to a screen reader.
                 ].filter(Boolean).join(' <span class="ow-where-sep">•</span> ')}</p>
-                ${widePortal ? '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>حسابك كمالك (للاطلاع فقط)</p>' : ''}
+                ${widePortal ? '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>للاطلاع فقط · التعديل من مكتب الإدارة</p>' : ''}
             </div>
             <div class="ow-head-side">
                 ${widePortal ? `<div class="ow-head-notifs">${notificationTrigger}</div>` : ''}
-                ${widePortal ? `<div class="ow-head-controls">${assistantChip}${switchHtml}${installHtml}</div>` : assistantChip}
-                ${widePortal ? '' : '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>حسابك كمالك (للاطلاع فقط)</p>'}
+                ${widePortal ? '' : '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>للاطلاع فقط · التعديل من مكتب الإدارة</p>'}
             </div>
         </header>
         <section class="ow-sec ow-sec-account${sectionOpen('acct') ? ' is-open' : ''}" aria-labelledby="ownerAccountTitle">
-            ${sectionHead('acct', 'ownerAccountTitle', 'إعدادات حسابي', 'بياناتي · تغيير الرقم السري', 'fa-user-gear')}
+            ${sectionHead('acct', 'ownerAccountTitle', 'الإعدادات', 'بياناتي · الرقم السري · الإشعارات والتطبيق', 'fa-user-gear')}
             <div ${panelAttrs('acct')}>
                 <dl class="ow-account-rows">
                     <div><dt>الاسم</dt><dd>${esc(resident.name)}</dd></div>
@@ -1366,12 +1367,11 @@ function renderOwnerPortal() {
                     <button type="button" class="ow-btn ow-btn-main" data-on="click" data-action="openOwnerPinChange"><i class="fa-solid fa-key" aria-hidden="true"></i> تغيير الرقم السري</button>
                     <p class="ow-muted">الرقم السري ٦ أرقام بتختارها إنت، ومفيش حد يقدر يقراه. لو نسيته، المدير بيعمل إعادة تعيين ويطلع لك رقم مؤقت، وأول ما تدخل تحدد رقم جديد.</p>
                 </div>
+                ${(switchHtml || installHtml) ? `<div class="ow-settings-notifs"><p class="ow-settings-label">الإشعارات والتطبيق</p><div class="ow-settings-controls">${switchHtml}${installHtml}</div></div>` : ''}
             </div>
         </section>
         <section class="ow-strip${sectionOpen('notifs') ? ' is-open' : ''}" data-sec="notifs" aria-labelledby="ownerNotificationsTitle">
-            <div class="ow-strip-row">${widePortal ? '' : `${notificationTrigger}
-                ${switchHtml}
-                ${installHtml}`}</div>
+            <div class="ow-strip-row">${widePortal ? '' : notificationTrigger}</div>
             <div id="ow-panel-notifs" class="ow-sheet${sectionOpen('notifs') ? '' : ' is-closed'}">
                 <div class="ow-sheet-head">
                     <p class="ow-sheet-title">إشعارات حسابك</p>
@@ -1449,8 +1449,30 @@ function renderOwnerPortal() {
         headerSettings.setAttribute('aria-expanded', String(sectionOpen('acct')));
     }
     document.getElementById('headerBuildingTitle').textContent = state.buildingName || 'Manzil';
-    document.getElementById('syncStatus').textContent = 'حساب المالك';
+    document.getElementById('syncStatus').textContent = 'حساب مالك';
+    document.getElementById('appSettingsBtn')?.classList.add('hidden');
     updateAccessSwitchButton();
+    bindOwnerPortalResize();
+}
+
+// البوابة بتتبني حسب عرض الشاشة: على الواسع زر الإشعارات في الهيدر ومفيش باندر،
+// وعلى الموبايل الباندر هو اللي شايله. من غير إعادة رسم عند تغيير المقاس، لف
+// الموبايل أو تصغير النافذة بيسيب الباندر فاضي (أو مكرر) لحد ما الصفحة تتحمّل تاني.
+let ownerPortalResizeBound = false;
+function bindOwnerPortalResize() {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    if (ownerPortalResizeBound) return;
+    ownerPortalResizeBound = true;
+    const query = window.matchMedia(OWNER_WIDE_QUERY);
+    let wasWide = query.matches;
+    const sync = () => {
+        if (typeof currentUserRole === 'undefined' || currentUserRole !== 'owner') return;
+        if (query.matches === wasWide) return;
+        wasWide = query.matches;
+        if (typeof renderOwnerPortal === 'function') renderOwnerPortal();
+    };
+    if (typeof query.addEventListener === 'function') query.addEventListener('change', sync);
+    else if (typeof window.addEventListener === 'function') window.addEventListener('resize', sync, { passive: true });
 }
 
 // Which owner sections are open survives re-renders for the session, so a
