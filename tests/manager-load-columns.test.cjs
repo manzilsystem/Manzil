@@ -13,7 +13,7 @@ test('manager load selects only fields consumed by application state', () => {
     assert.notEqual(end, -1);
 
     assert.ok(loadState.includes(
-        "const buildingColumns = 'id,name,manager_name,manager_phone,default_subscription,starting_balance,current_theme,payment_settings,subscription_due_day,subscription_grace_days,payment_allocation_policy,receipt_thank_you_template,arrears_reminder_template,floor_count,apartments_per_floor,state_version'"
+        "const buildingColumns = 'id,name,manager_name,manager_phone,city,default_subscription,starting_balance,current_theme,payment_settings,subscription_due_day,subscription_grace_days,payment_allocation_policy,receipt_thank_you_template,arrears_reminder_template,floor_count,apartments_per_floor,state_version'"
     ));
     assert.ok(loadState.includes("from('buildings').select(buildingColumns)"));
 

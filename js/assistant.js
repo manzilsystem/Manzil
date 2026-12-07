@@ -1453,31 +1453,37 @@ function assistantPlaceSearchTerm(normalized) {
     const m = normalized.match(/(صيدليه|مستشفي|مستشفى|مطعم|بنزينه|بنزينة|سوبر ?ماركت|ماركت|بنك|صراف|اتم|محطه|كافيه|مخبز|عياده|ورشه|سباك|كهربائي|نجار)/);
     return m ? m[1] : '';
 }
-// منطقة البحث في اللينك: مدينة البرج. مفيش عنوان مخزّن للبرج في البيانات، ودالة الطقس
-// بتستخدم «طنطا» كافتراضي لنفس السبب، فالمنطقة هنا هي نفسها. اللينك مجاني بالكامل:
-// رابط بحث خرائط جوجل مباشر، من غير مفتاح ولا حساب ولا أي خدمة مدفوعة.
-const ASSISTANT_PLACE_AREA = 'طنطا';
+// منطقة البحث في اللينك: مدينة/عنوان البرج من إعدادات العمارة، ولو المدير ماكتبش حاجة
+// بنرجع لافتراضي «طنطا». اللينك مجاني بالكامل: رابط بحث خرائط جوجل مباشر، من غير مفتاح
+// ولا حساب ولا أي خدمة مدفوعة.
+const ASSISTANT_PLACE_AREA_FALLBACK = 'طنطا';
 const ASSISTANT_MAPS_SEARCH_URL = 'https://www.google.com/maps/search/?api=1&query=';
 
-function assistantMapsSearchUrl(term) {
-    const query = [String(term || '').trim(), ASSISTANT_PLACE_AREA].filter(Boolean).join(' ');
-    return ASSISTANT_MAPS_SEARCH_URL + encodeURIComponent(query || `أماكن قريبة ${ASSISTANT_PLACE_AREA}`);
+function assistantPlaceArea() {
+    const configured = typeof state !== 'undefined' && state ? String(state.buildingCity || '').trim() : '';
+    return configured || ASSISTANT_PLACE_AREA_FALLBACK;
+}
+
+function assistantMapsSearchUrl(term, area = assistantPlaceArea()) {
+    const query = [String(term || '').trim(), String(area || '').trim()].filter(Boolean).join(' ');
+    return ASSISTANT_MAPS_SEARCH_URL + encodeURIComponent(query || `أماكن قريبة ${area}`);
 }
 
 function buildAssistantPlacesAnswer(rawText) {
     const normalizedTerm = assistantPlaceSearchTerm(normalizeAssistantArabic(rawText));
     const typedTerm = normalizedTerm && String(rawText).split(/\s+/).map(w => w.replace(/[؟?!،.]/g, '')).find(w => normalizeAssistantArabic(w).includes(normalizedTerm.replace(/ /g, '')));
     const term = typedTerm || normalizedTerm;
+    const area = assistantPlaceArea();
     const what = assistantEscape(term || 'مكان');
-    const link = `<a class="assistant-link" href="${assistantEscape(assistantMapsSearchUrl(term))}" target="_blank" rel="noopener">افتح «${what}» على خرائط جوجل</a>`;
+    const link = `<a class="assistant-link" href="${assistantEscape(assistantMapsSearchUrl(term, area))}" target="_blank" rel="noopener">افتح «${what}» على خرائط جوجل</a>`;
     const lines = [
-        `أقرب ${what} حوالين ${ASSISTANT_PLACE_AREA} على الخريطة ${assistantAddress()}: اللينك بيفتح خرائط جوجل على البحث، وبيقيس المسافة من مكانك، وبيوريك اللي فاتح دلوقتي.`,
-        `أنا بوّاب العمارة مش دليل تجاري، بس اللينك ده يوصلك لأقرب ${what} حوالين ${ASSISTANT_PLACE_AREA}: خرائط جوجل بتطلع الأقرب والمسافة وساعات العمل.`,
-        `أسرع حاجة: افتح اللينك، وهتلاقي أقرب ${what} حوالين ${ASSISTANT_PLACE_AREA} على الخريطة بمسافته، ومنه تتصل أو تمشي.`
+        `أقرب ${what} حوالين ${assistantEscape(area)} على الخريطة ${assistantAddress()}: اللينك بيفتح خرائط جوجل على البحث، وبيقيس المسافة من مكانك، وبيوريك اللي فاتح دلوقتي.`,
+        `أنا بوّاب العمارة مش دليل تجاري، بس اللينك ده يوصلك لأقرب ${what} حوالين ${assistantEscape(area)}: خرائط جوجل بتطلع الأقرب والمسافة وساعات العمل.`,
+        `أسرع حاجة: افتح اللينك، وهتلاقي أقرب ${what} حوالين ${assistantEscape(area)} على الخريطة بمسافته، ومنه تتصل أو تمشي.`
     ];
     return {
         id: 'places',
-        title: `أقرب ${term || 'مكان'} · ${ASSISTANT_PLACE_AREA}`,
+        title: `أقرب ${term || 'مكان'} · ${area}`,
         html: `<p class="assistant-note">${assistantFallbackPick(lines, 'places')}</p><p class="assistant-note">${link}</p>`,
         followUpQueries: ['ملخص الشهر', 'رصيد الخزنة كام؟']
     };

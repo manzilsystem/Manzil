@@ -3921,6 +3921,20 @@ test('عم عبده: سؤال المكان بيرد بالمكان واللين�
     assert.equal(ownerPlaces.id, 'places', 'المالك كمان بياخد المكان واللينك');
 });
 
+test('عم عبده: منطقة رابط الأماكن بتتقري من إعدادات البرج وبترجع لطنطا لو فاضية', () => {
+    const { context, api } = createHarness();
+    const fallback = api.answerAssistantQuery('فين أقرب صيدلية؟', NOW);
+    assert.match(decodeURIComponent(fallback.html), /صيدلية طنطا/, 'من غير إعداد بيستخدم طنطا');
+    vm.runInContext("state.buildingCity = 'المحلة الكبرى'", context);
+    const configured = api.answerAssistantQuery('فين أقرب صيدلية؟', NOW);
+    assert.match(decodeURIComponent(configured.html), /صيدلية المحلة الكبرى/, 'اللينك بيتبني من إعداد البرج');
+    assert.match(configured.title, /المحلة الكبرى/);
+    assert.doesNotMatch(decodeURIComponent(configured.html), /صيدلية طنطا/);
+    vm.runInContext("state.buildingCity = '   '", context);
+    const blank = api.answerAssistantQuery('فين أقرب صيدلية؟', NOW);
+    assert.match(decodeURIComponent(blank.html), /صيدلية طنطا/, 'خانة فاضية معناها الافتراضي');
+});
+
 test('عم عبده: سطر اقتراحات بعد كل رد، ٣ بالكتير، ومن غير تكرار', () => {
     const { context } = createHarness();
     const ask = question => vm.runInContext(

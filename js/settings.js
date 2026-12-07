@@ -102,6 +102,7 @@ function refreshOpenSettingsSurfaces() {
     };
     fillIfEmpty('settingsBuildingName', state.buildingName);
     fillIfEmpty('settingsManagerPhone', state.managerPhone);
+    fillIfEmpty('settingsBuildingCity', state.buildingCity);
     fillIfEmpty('settingsDefaultSub', state.defaultSubscription || '');
     fillIfEmpty('settingsStartingBalance', state.startingBalance ?? '');
     renderSettingsWorkspaceSummary();
@@ -675,6 +676,7 @@ function openSettingsModal() {
     idVal('settingsBuildingName').value = state.buildingName||'';
     idVal('settingsManagerName').value = (typeof storableManagerName === 'function' ? storableManagerName(state.managerName) : String(state.managerName || '').trim());
     idVal('settingsManagerPhone').value = state.managerPhone||'';
+    idVal('settingsBuildingCity').value = state.buildingCity||'';
     idVal('settingsDefaultSub').value = String(state.defaultSubscription||'');
     idVal('settingsStartingBalance').value = String(state.startingBalance ?? '');
     idVal('settingsFloorCount').value = String(state.floorCount || '');
@@ -944,6 +946,8 @@ async function saveSettings() {
     const managerNameInput = /** @type {HTMLInputElement | null} */ (document.getElementById('settingsManagerName'));
     if (managerNameInput) state.managerName = typeof storableManagerName === 'function' ? storableManagerName(managerNameInput.value) : managerNameInput.value.trim();
     if (managerPhoneInput) state.managerPhone = normalizeManagerPhone(managerPhone);
+    const buildingCityInput = /** @type {HTMLInputElement | null} */ (document.getElementById('settingsBuildingCity'));
+    if (buildingCityInput) state.buildingCity = buildingCityInput.value.trim().slice(0, 120);
     state.defaultSubscription = defaultSubscription;
     state.startingBalance = startingBalance;
     state.floorCount = floorCount;

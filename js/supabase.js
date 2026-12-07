@@ -1027,7 +1027,7 @@ async function loadState() {
         stopOwnerNotificationsRealtime();
         stopManagerNotificationsRealtime();
         state = {
-            ...state, buildingName: '', managerName: '', managerPhone: '', defaultSubscription: 0,
+            ...state, buildingName: '', managerName: '', managerPhone: '', buildingCity: '', defaultSubscription: 0,
             startingBalance: 0, floorCount: 0, apartmentsPerFloor: 0,
             residents: [], income: [], expenses: [], notices: [], ownerNotifications: [], managerNotifications: [], auditLogs: [],
             adjustments: [],
@@ -1041,7 +1041,7 @@ async function loadState() {
         renderAll();
         return true;
     }
-    const buildingColumns = 'id,name,manager_name,manager_phone,default_subscription,starting_balance,current_theme,payment_settings,subscription_due_day,subscription_grace_days,payment_allocation_policy,receipt_thank_you_template,arrears_reminder_template,floor_count,apartments_per_floor,state_version';
+    const buildingColumns = 'id,name,manager_name,manager_phone,city,default_subscription,starting_balance,current_theme,payment_settings,subscription_due_day,subscription_grace_days,payment_allocation_policy,receipt_thank_you_template,arrears_reminder_template,floor_count,apartments_per_floor,state_version';
     // The arrears reminder schedule columns ship as manual SQL that may not be applied yet; a missing
     // column (PGRST204 / 42703) must never break loading the building, so that case falls back to the
     // plain column list. Normal case: one request instead of two.
@@ -1190,6 +1190,7 @@ async function loadState() {
         buildingName: building.name || 'Manzil',
         managerName: building.manager_name || '',
         managerPhone: building.manager_phone || '',
+        buildingCity: building.city || '',
         defaultSubscription: Number(building.default_subscription) || 0,
         startingBalance: Number(building.starting_balance) || 0,
         currentTheme: themeOnLoad.theme,
@@ -1318,6 +1319,7 @@ async function saveState() {
             name: state.buildingName || 'Manzil',
             manager_name: (typeof storableManagerName === 'function' ? storableManagerName(state.managerName) : String(state.managerName || '').trim()),
             manager_phone: state.managerPhone || null,
+            city: String(state.buildingCity || '').trim(),
             default_subscription: Number(state.defaultSubscription) || 0,
             starting_balance: Number(state.startingBalance) || 0,
             current_theme: state.currentTheme || 'dark',
@@ -1524,7 +1526,7 @@ function clearAuthenticatedState() {
     persistedAuditLogIds = new Set();
     state = {
         ...state,
-        buildingName: '', managerName: '', managerPhone: '', defaultSubscription: 0,
+        buildingName: '', managerName: '', managerPhone: '', buildingCity: '', defaultSubscription: 0,
         startingBalance: 0, floorCount: 0, apartmentsPerFloor: 0,
         residents: [], income: [], expenses: [], notices: [], ownerNotifications: [], auditLogs: [],
         adjustments: [],
