@@ -8153,9 +8153,8 @@ html.save-chip-arrow #expenseSubmitButton::before { content: "\2191"; font-famil
         gap: var(--space-55); min-height: var(--space-none); padding: var(--space-65);
     }
     #tab-reports .report-index-icon { inline-size: 2.25rem; block-size: 2.25rem; }
-    #tab-reports .report-index-copy small {
-        display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
-    }
+    /* سطر الوصف بيلتف كامل زي الديسكتوب — مفيش قصّ (قرار مراجعة سابق). */
+    #tab-reports .report-index-copy small { display: block; }
     #tab-reports .report-index-open { display: none; }
     #tab-reports .report-card-line { flex-wrap: wrap; gap: var(--space-30); }
 }
