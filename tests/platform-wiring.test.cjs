@@ -82,4 +82,7 @@ test('مبدّل المساحة: شارة في الهيدر وقايمة مسا�
     assert.match(pages, /function view\(\)/);
     assert.match(pages, /data-pf-space="\$\{esc\(space\.id\)\}"/);
     assert.match(data, /spaces\.push\(\{ id: row\.buildingId, name: row\.buildingName, role: 'manager' \}\)/);
+    assert.match(partial, /<b id="pfSpaceName">منصة منزل<\/b>/, 'اسم مساحة المنصة «منصة منزل»');
+    assert.match(pages, /name: 'منصة منزل'/, 'نفس الاسم في قايمة المساحات');
+    assert.ok(!/منصة المنصة/.test(partial + pages), 'مفيش «منصة المنصة» في أي مكان');
 });
