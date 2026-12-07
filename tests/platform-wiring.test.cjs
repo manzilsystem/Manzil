@@ -69,3 +69,17 @@ test('فوتر اللوحة بيقول نفس كلام فوتر التطبيق (
     assert.ok(!/pf-ftl/.test(partial), 'مفيش لينكات تنقل في الفوتر');
     assert.match(pages, /copyYear\.textContent = C\.ar\(now\.getFullYear\(\)\)/);
 });
+
+test('مبدّل المساحة: شارة في الهيدر وقايمة مساحات من الداتا نفسها', () => {
+    const partial = read('src/partials/platform.html');
+    const pages = read('js/platform/platform-pages.js');
+    const data = read('js/platform/platform-data.js');
+    assert.match(partial, /id="pfSpaceBtn"[^>]*aria-expanded="false"[^>]*aria-controls="pfSpaceMenu"/);
+    assert.match(partial, /id="pfSpaceMenu" hidden/);
+    assert.ok(!/pf-me/.test(partial), 'بلوك الحساب القديم اتشال واستبدل بمبدّل المساحة');
+    assert.match(pages, /function spaces\(\)/);
+    assert.match(pages, /function setSpace\(id\)/);
+    assert.match(pages, /function view\(\)/);
+    assert.match(pages, /data-pf-space="\$\{esc\(space\.id\)\}"/);
+    assert.match(data, /spaces\.push\(\{ id: row\.buildingId, name: row\.buildingName, role: 'manager' \}\)/);
+});

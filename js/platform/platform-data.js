@@ -266,6 +266,17 @@
             profilesQuery.error ? [] : (profilesQuery.data || []),
             residentsResult.data || []
         );
+        // مساحات المستخدم: المنصة (لو هو صاحبها) + كل عقار هو عضو فيه كمدير أو مالك.
+        const userId = currentUserId();
+        const spaces = [];
+        if (userId) {
+            accounts.managers.filter(row => row.userId === userId).forEach(row => {
+                spaces.push({ id: row.buildingId, name: row.buildingName, role: 'manager' });
+            });
+            accounts.owners.filter(row => row.userId === userId && !spaces.some(space => space.id === row.buildingId)).forEach(row => {
+                spaces.push({ id: row.buildingId, name: row.buildingName, role: 'owner' });
+            });
+        }
         const managersByBuilding = new Map();
         accounts.managers.forEach(manager => {
             managersByBuilding.set(manager.buildingId, (managersByBuilding.get(manager.buildingId) || 0) + 1);
@@ -315,6 +326,7 @@
             month: `${typeof monthsNames !== 'undefined' ? monthsNames[now.getMonth()] : now.getMonth() + 1} ${now.getFullYear()}`,
             buildings: enriched,
             accounts,
+            spaces,
             followups,
             trend,
             totals

@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=f8ea82433b">
     <link rel="stylesheet" href="css/style.css?v=c54c9b2159">
-    <link rel="stylesheet" href="css/platform.css?v=d620705812">
+    <link rel="stylesheet" href="css/platform.css?v=6a18d5de7a">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
 
@@ -1681,7 +1681,14 @@
                     <svg class="pf-i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></svg>
                 </button>
                 <div class="pf-vdiv" aria-hidden="true"></div>
-                <div class="pf-me"><div class="pf-av2" id="pfAvatar" aria-hidden="true">م</div><div class="pf-metxt"><b id="pfMeName">مدير المنصة</b><i>صاحب المنصة</i></div></div>
+                <div class="pf-space">
+                    <button type="button" class="pf-space-btn" id="pfSpaceBtn" aria-haspopup="true" aria-expanded="false" aria-controls="pfSpaceMenu" title="تبديل المساحة">
+                        <span class="pf-sq" id="pfSpaceSq" aria-hidden="true">م</span>
+                        <span class="pf-sptxt"><b id="pfSpaceName">منصة المنصة</b><i id="pfSpaceSub">صاحب المنصة</i></span>
+                        <svg class="pf-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                    </button>
+                    <div class="pf-space-menu" id="pfSpaceMenu" hidden></div>
+                </div>
             </div>
         </header>
         <div class="pf-wrap">
@@ -3278,7 +3285,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-5d9f8a9a0c" defer></script>
+    <script src="js/telemetry.js?v=manzil-0e2608b57f" defer></script>
     <script src="js/state.js?v=9406db0328" defer></script>
     <script src="js/access.js?v=97dd98b7d5" defer></script>
     <script src="js/render.js?v=d52e211d2a" defer></script>
@@ -3321,7 +3328,7 @@
     <script src="js/places/index.js?v=9517b2134d" defer></script>
     <script src="js/places-local.js?v=9570e4d7f6" defer></script>
     <script src="js/assistant-groq.js?v=fc7e2f3d51" defer></script>
-                <script src="js/platform/platform-core.js?v=958e2186c3" defer></script><script src="js/platform/platform-data.js?v=78d36f1c61" defer></script><script src="js/platform/platform-pages.js?v=f9c7fc1be3" defer></script>
+                <script src="js/platform/platform-core.js?v=958e2186c3" defer></script><script src="js/platform/platform-data.js?v=6996b67332" defer></script><script src="js/platform/platform-pages.js?v=74f1f531d9" defer></script>
                 <script src="js/app.js?v=dfa7bf17d5" defer></script>
 </body>
 </html>

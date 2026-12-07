@@ -7,8 +7,9 @@
     const Data = root.PlatformData;
     const PAGE_SIZE = 10;
     const THEME_KEY = 'manzil:platform:theme';
+    const SPACE_KEY = 'manzil:platform:space';
 
-    const ui = { page: 'properties', mode: 'att', tab: 'all', pageNo: 1, accountsTab: 'managers', query: '' };
+    const ui = { page: 'properties', mode: 'att', tab: 'all', pageNo: 1, accountsTab: 'managers', query: '', space: 'platform' };
     let isAdmin = false;
     let model = null;
     let busy = false;
@@ -24,6 +25,110 @@
     function initial(name) {
         const clean = String(name || '').replace(/^(د|أ|م|عميد|مهندس)\s*\/\s*/, '').trim();
         return clean ? clean.charAt(0) : 'م';
+    }
+
+    /* ---------------- المساحات (منصة المنصة ↔ عقار أنت مديره) ---------------- */
+
+    /* مساحة العرض: المنصة كلها، أو عقار واحد. كل الصفحات بتقرأ من view() مش من الموديل
+       الكامل، فالتبديل بيغيّر الأرقام والجداول كلها مرة واحدة بدون تحميل تاني. */
+    function view() {
+        if (!model) return null;
+        if (ui.space === 'platform') return model;
+        const building = model.buildings.find(item => item.id === ui.space);
+        if (!building) return model;
+        return {
+            loadedAt: model.loadedAt,
+            month: model.month,
+            buildings: [building],
+            trend: building.trend || [],
+            followups: building.followups || [],
+            totals: {
+                buildings: 1,
+                apartments: building.apartments,
+                active: building.active,
+                suspended: building.suspended,
+                due: building.due,
+                paid: building.paid,
+                rate: building.rate,
+                arrearsCount: building.arrearsCount,
+                arrearsTotal: building.arrearsTotal
+            },
+            accounts: {
+                managers: model.accounts.managers.filter(row => row.buildingId === building.id),
+                owners: model.accounts.owners.filter(row => row.buildingId === building.id),
+                withoutAccount: model.accounts.withoutAccount.filter(row => row.buildingId === building.id)
+            }
+        };
+    }
+
+    /* المساحات المتاحة: المنصة + كل عقار المستخدم عضو فيه (مدير أو مالك) — من الداتا نفسها. */
+    function spaces() {
+        const list = [{ id: 'platform', name: 'منصة المنصة', sub: 'كل العقارات والحسابات' }];
+        const mine = model && Array.isArray(model.spaces) ? model.spaces : [];
+        mine.forEach(space => {
+            const building = model.buildings.find(item => item.id === space.id);
+            const city = building ? String(building.city || '').trim() : '';
+            list.push({
+                id: space.id,
+                name: space.name,
+                sub: [city, space.role === 'manager' ? 'مدير العقار' : 'مالك'].filter(Boolean).join(' · ')
+            });
+        });
+        return list;
+    }
+
+    function currentSpace() {
+        const list = spaces();
+        return list.find(space => space.id === ui.space) || list[0];
+    }
+
+    function closeSpaceMenu() {
+        const menu = document.getElementById('pfSpaceMenu');
+        if (menu) menu.hidden = true;
+        const btn = document.getElementById('pfSpaceBtn');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    function renderSpaceMenu() {
+        const menu = document.getElementById('pfSpaceMenu');
+        if (!menu) return;
+        const list = spaces();
+        const item = space => `<button type="button" class="pf-sm-item ${space.id === ui.space ? 'on' : ''}" data-pf-space="${esc(space.id)}">
+                <span class="pf-sq" aria-hidden="true">${esc(initial(space.name))}</span>
+                <span><b>${esc(space.name)}</b><i>${esc(space.sub)}</i></span>
+                ${space.id === ui.space ? '<span class="pf-sm-ck" aria-hidden="true">✓</span>' : ''}
+            </button>`;
+        const mine = list.slice(1);
+        const who = typeof currentProfileName !== 'undefined' && currentProfileName ? currentProfileName : 'صاحب المنصة';
+        menu.innerHTML = '<h6 class="pf-sm-h">المساحة الحالية</h6>' + item(list[0])
+            + (mine.length ? '<h6 class="pf-sm-h">عقارات أنت مديرها</h6>' + mine.map(item).join('') : '')
+            + `<div class="pf-space-f"><span>${esc(who)}</span><span>${C.ar(list.length)} ${list.length === 1 ? 'مساحة' : 'مساحات'}</span></div>`;
+    }
+
+    function toggleSpaceMenu() {
+        const menu = document.getElementById('pfSpaceMenu');
+        if (!menu) return;
+        const willOpen = menu.hidden;
+        if (willOpen) renderSpaceMenu();
+        menu.hidden = !willOpen;
+        document.getElementById('pfSpaceBtn')?.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    }
+
+    function setSpace(id) {
+        ui.space = spaces().some(space => space.id === id) ? id : 'platform';
+        ui.pageNo = 1;
+        try { localStorage.setItem(SPACE_KEY, ui.space); } catch (error) { /* التخزين ممنوع: المساحة للجلسة بس */ }
+        closeSpaceMenu();
+        renderChrome();
+        render();
+    }
+
+    function restoreSpace() {
+        try {
+            const saved = localStorage.getItem(SPACE_KEY);
+            if (saved) ui.space = saved;
+        } catch (error) { /* التخزين ممنوع */ }
+        if (ui.space !== 'platform' && model && !spaces().some(space => space.id === ui.space)) ui.space = 'platform';
     }
 
     /* ---------------- الفتح والقفل ---------------- */
@@ -48,6 +153,7 @@
         app().hidden = true;
         app().setAttribute('aria-hidden', 'true');
         setSearching(false);
+        closeSpaceMenu();
         document.body.classList.remove('pf-open');
         if (location.hash.startsWith('#pf')) history.replaceState(null, '', location.pathname + location.search);
     }
@@ -108,6 +214,7 @@
         if (!model) box.innerHTML = '<div class="pf-loading">بنجهّز أرقام المنصة…</div>';
         try {
             model = await Data.get({ force: Boolean(force) });
+            restoreSpace();
             renderChrome();
             render();
         } catch (error) {
@@ -123,13 +230,16 @@
         const dateLine = document.getElementById('pfDateLine');
         if (greeting) greeting.textContent = C.greeting(now);
         if (dateLine) dateLine.textContent = C.dateLine(now);
-        const nameEl = document.getElementById('pfMeName');
-        const profileName = typeof currentProfileName !== 'undefined' && currentProfileName ? currentProfileName : '';
-        if (nameEl) nameEl.textContent = profileName || 'مدير المنصة';
-        const avatar = document.getElementById('pfAvatar');
-        if (avatar) avatar.textContent = initial(profileName || 'م');
+        const space = currentSpace();
+        const sq = document.getElementById('pfSpaceSq');
+        if (sq) sq.textContent = initial(space.name);
+        const spaceName = document.getElementById('pfSpaceName');
+        if (spaceName) spaceName.textContent = space.name;
+        const spaceSub = document.getElementById('pfSpaceSub');
+        if (spaceSub) spaceSub.textContent = space.id === 'platform' ? 'صاحب المنصة' : 'مدير العقار';
+        const scoped = view();
         const badge = document.getElementById('pfBellBadge');
-        const openItems = model ? model.followups.filter(item => item.priority === 'hi').length : 0;
+        const openItems = scoped ? scoped.followups.filter(item => item.priority === 'hi').length : 0;
         if (badge) {
             badge.hidden = openItems === 0;
             badge.textContent = C.ar(openItems);
@@ -168,14 +278,15 @@
     }
 
     function collectionCard() {
-        const totals = model.totals;
-        const rates = Array.isArray(model.trend) ? model.trend.map(item => item.rate) : [];
+        const m = view();
+        const totals = m.totals;
+        const rates = Array.isArray(m.trend) ? m.trend.map(item => item.rate) : [];
         const trend = C.trendPath(rates);
         const path = trend.line
             ? `<svg class="pf-chart" viewBox="0 0 280 46" preserveAspectRatio="none" aria-hidden="true"><path d="${trend.area}" fill="rgba(76,107,79,.14)"/><path d="${trend.line}" fill="none" stroke="#4C6B4F" stroke-width="2"/></svg>`
             : '';
         return `<div class="pf-card2">
-            <h4>تحصيل ${esc(model.month)}</h4>
+            <h4>تحصيل ${esc(m.month)}</h4>
             <div class="pf-big"><b>${C.pct(totals.rate)}</b><span>تحصيل · ${C.arGrouped(totals.paid)} من ${C.arGrouped(totals.due)} ج</span></div>
             ${path}
         </div>`;
@@ -206,7 +317,8 @@
     /* ---------------- صفحة العقارات ---------------- */
 
     function propertiesPage() {
-        const list = C.filterBuildings(model.buildings, ui.query);
+        const m = view();
+        const list = C.filterBuildings(m.buildings, ui.query);
         const top = C.topBuildings(list, ui.mode, 3);
         const attentionList = list.filter(building => building.followups.length > 0);
         const filtered = ui.tab === 'attention' ? attentionList : list;
@@ -261,7 +373,7 @@
                 </table></div>
                 ${paginationHtml(page)}
             </div>
-            <div class="pf-side">${collectionCard()}${attentionCard(model.followups, 4)}</div>
+            <div class="pf-side">${collectionCard()}${attentionCard(m.followups, 4)}</div>
         </div>`;
     }
 
@@ -275,7 +387,8 @@
     ];
 
     function followupPage() {
-        const searched = model.followups.filter(item => C.matchesQuery(ui.query, [item.title, item.buildingName, item.detail]));
+        const m = view();
+        const searched = m.followups.filter(item => C.matchesQuery(ui.query, [item.title, item.buildingName, item.detail]));
         const active = FOLLOWUP_TABS.find(tab => tab.key === ui.tab) || FOLLOWUP_TABS[0];
         const list = C.sortFollowups(searched.filter(active.match));
         const page = C.paginate(list, ui.pageNo, PAGE_SIZE);
@@ -310,16 +423,17 @@
                 </table></div>
                 ${paginationHtml(page)}
             </div>
-            <div class="pf-side">${collectionCard()}${attentionCard(model.followups, 5)}</div>
+            <div class="pf-side">${collectionCard()}${attentionCard(m.followups, 5)}</div>
         </div>`;
     }
 
     /* ---------------- صفحة الحسابات ---------------- */
 
     function accountsPage() {
-        const managers = model.accounts.managers.filter(row => C.matchesQuery(ui.query, [row.name, row.phone, row.buildingName]));
-        const owners = model.accounts.owners.filter(row => C.matchesQuery(ui.query, [row.name, row.phone, row.buildingName]));
-        const without = model.accounts.withoutAccount.filter(row => C.matchesQuery(ui.query, [row.name, row.buildingName, row.apartment]));
+        const m = view();
+        const managers = m.accounts.managers.filter(row => C.matchesQuery(ui.query, [row.name, row.phone, row.buildingName]));
+        const owners = m.accounts.owners.filter(row => C.matchesQuery(ui.query, [row.name, row.phone, row.buildingName]));
+        const without = m.accounts.withoutAccount.filter(row => C.matchesQuery(ui.query, [row.name, row.buildingName, row.apartment]));
         const total = managers.length + owners.length + without.length;
         const isOwners = ui.accountsTab === 'owners';
         const rows = isOwners
@@ -351,7 +465,7 @@
                 </table></div>
                 ${paginationHtml(page)}
             </div>
-            <div class="pf-side">${collectionCard()}${attentionCard(model.followups, 4)}</div>
+            <div class="pf-side">${collectionCard()}${attentionCard(m.followups, 4)}</div>
         </div>`;
     }
 
@@ -398,8 +512,11 @@
         const shell = app();
         if (!shell) return;
         shell.addEventListener('click', event => {
-            const target = event.target.closest('[data-pf-mode],[data-pf-tab],[data-pf-accounts],[data-pf-page],[data-pf-jump],[data-pf-open-app],[data-pf-go],[data-pf-reload],[data-pf-card]');
+            if (!event.target.closest('.pf-space')) closeSpaceMenu();
+            const target = event.target.closest('[data-pf-mode],[data-pf-tab],[data-pf-accounts],[data-pf-page],[data-pf-jump],[data-pf-open-app],[data-pf-go],[data-pf-reload],[data-pf-card],#pfSpaceBtn,[data-pf-space]');
             if (!target || !shell.contains(target)) return;
+            if (target.id === 'pfSpaceBtn') { toggleSpaceMenu(); return; }
+            if (target.hasAttribute('data-pf-space')) { setSpace(target.getAttribute('data-pf-space')); return; }
             if (target.hasAttribute('data-pf-mode')) { ui.mode = target.getAttribute('data-pf-mode'); render(); return; }
             if (target.hasAttribute('data-pf-tab')) { ui.tab = target.getAttribute('data-pf-tab'); ui.pageNo = 1; render(); return; }
             if (target.hasAttribute('data-pf-accounts')) { ui.accountsTab = target.getAttribute('data-pf-accounts'); ui.pageNo = 1; location.hash = hashForPage(); renderChrome(); render(); return; }
@@ -424,6 +541,8 @@
         });
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape' && !shell.hidden) {
+                const menu = document.getElementById('pfSpaceMenu');
+                if (menu && !menu.hidden) { closeSpaceMenu(); return; }
                 if (app().classList.contains('pf-searching')) { setSearching(false); return; }
                 close();
                 return;
