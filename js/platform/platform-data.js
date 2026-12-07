@@ -1,0 +1,347 @@
+/* بيانات داشبورد صاحب المنصة: بيقرأ كل العقارات من Supabase (بصلاحية القراءة اللي
+   بيgrantها platform_admins) وبيحسب أرقام كل عقار بنفس دوال الحساب اللي التطبيق بيستخدمها،
+   عشان النسبة اللي تظهر هنا هي نفس النسبة اللي في التقارير بالظبط — مفيش تعريف تاني للتحصيل. */
+(function (root) {
+    'use strict';
+
+    const CACHE_MS = 45000;
+    const BUILDING_COLUMNS = 'id,name,city,manager_name,default_subscription,starting_balance,subscription_due_day,subscription_grace_days,payment_allocation_policy,created_at';
+    const RESIDENT_COLUMNS = 'id,user_id,name,apartment_number,floor,phone,monthly_amount,created_at,billing_start_month';
+    const INCOME_COLUMNS = 'id,resident_id,amount,month,notes,payment_method,cash_account_code,purpose_code,settlement_adjustment_id,paid_at';
+
+    let model = null;
+    let loading = null;
+
+    function client() { return typeof supabaseClient !== 'undefined' ? supabaseClient : null; }
+    function nowDate() { return typeof appNow === 'function' ? appNow() : new Date(); }
+    function currentUserId() {
+        return typeof activeSession !== 'undefined' && activeSession && activeSession.user ? activeSession.user.id : null;
+    }
+
+    /** صاحب المنصة؟ الجدول نفسه محمي بسياسة قراءة، فغياب الصلاحية = صف مش موجود. */
+    async function isPlatformAdmin() {
+        const sb = client();
+        const userId = currentUserId();
+        if (!sb || !userId) return false;
+        try {
+            const { data, error } = await sb.from('platform_admins').select('user_id').eq('user_id', userId).maybeSingle();
+            if (error) return false;
+            return Boolean(data);
+        } catch (error) {
+            return false;
+        }
+    }
+
+    async function fetchAll(sb, table, columns, buildingId) {
+        let query = sb.from(table).select(columns);
+        if (buildingId) query = query.eq('building_id', buildingId);
+        const { data, error } = await query;
+        if (error) throw error;
+        return data || [];
+    }
+
+    async function fetchBuildingRows(sb, buildingId) {
+        const [residents, income, adjustments, statuses, rates] = await Promise.all([
+            fetchAll(sb, 'residents', RESIDENT_COLUMNS, buildingId),
+            fetchAll(sb, 'income', INCOME_COLUMNS, buildingId),
+            fetchAll(sb, 'resident_adjustments', 'id,building_id,resident_id,effective_month,kind,amount,reason,created_at', buildingId),
+            fetchAll(sb, 'resident_billing_status', 'resident_id,status,since_month,review_month,reason,note', buildingId),
+            fetchAll(sb, 'resident_subscription_rates', 'resident_id,effective_month,monthly_amount', buildingId)
+        ]);
+        const mapped = typeof attachResidentSubscriptionHistory === 'function'
+            ? attachResidentSubscriptionHistory(residents.map(mapResident), rates, [])
+            : residents.map(mapResident);
+        const statusByResident = new Map(statuses.map(row => [row.resident_id, {
+            status: row.status, sinceMonth: row.since_month, reviewMonth: row.review_month, reason: row.reason || '', note: row.note || ''
+        }]));
+        mapped.forEach(resident => { resident.billingStatus = statusByResident.get(resident.id) || null; });
+        return {
+            residents: mapped,
+            income: income.map(mapIncome),
+            adjustments: adjustments.map(mapResidentAdjustment)
+        };
+    }
+
+    /* الحساب بيستخدم نفس دوال التطبيق (getMonthCollectionStats / calculateCumulativeDebt)
+       اللي بتقرأ من state. بنبدّل صفوف العقار مؤقتًا وبعدين نرجّع اللي كان — كله متزامن،
+       فمفيش أي فرصة إن حالة تانية تتأثر. */
+    const SWAPPED_KEYS = ['residents', 'income', 'expenses', 'adjustments', 'defaultSubscription', 'subscriptionDueDay', 'subscriptionGraceDays', 'paymentAllocationPolicy', 'buildingName', 'startingBalance'];
+
+    function withBuildingState(building, rows, fn) {
+        if (typeof state === 'undefined' || !state) return fn();
+        const saved = {};
+        SWAPPED_KEYS.forEach(key => { saved[key] = state[key]; });
+        state.residents = rows.residents;
+        state.income = rows.income;
+        state.expenses = [];
+        state.adjustments = rows.adjustments;
+        state.buildingName = building.name;
+        state.defaultSubscription = Number(building.default_subscription) || 0;
+        state.startingBalance = Number(building.starting_balance) || 0;
+        state.subscriptionDueDay = Math.min(28, Math.max(1, Number(building.subscription_due_day) || 1));
+        state.subscriptionGraceDays = Math.min(31, Math.max(0, Number(building.subscription_grace_days) || 0));
+        state.paymentAllocationPolicy = building.payment_allocation_policy === 'selected_month_first' ? 'selected_month_first' : 'oldest_first';
+        try {
+            return fn();
+        } finally {
+            SWAPPED_KEYS.forEach(key => { state[key] = saved[key]; });
+        }
+    }
+
+    function monthKeyOf(date) {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function lastMonths(now, count) {
+        const months = [];
+        for (let offset = count - 1; offset >= 0; offset -= 1) {
+            const cursor = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+            months.push(`${typeof monthsNames !== 'undefined' ? monthsNames[cursor.getMonth()] : cursor.getMonth() + 1} ${cursor.getFullYear()}`);
+        }
+        return months;
+    }
+
+    function statsForBuilding(building, rows, now) {
+        return withBuildingState(building, rows, () => {
+            const monthKey = monthKeyOf(now);
+            const month = `${typeof monthsNames !== 'undefined' ? monthsNames[now.getMonth()] : now.getMonth() + 1} ${now.getFullYear()}`;
+            const collection = getMonthCollectionStats(month);
+            let suspended = 0;
+            let arrearsCount = 0;
+            let arrearsTotal = 0;
+            let worstDays = 0;
+            rows.residents.forEach(resident => {
+                if (isResidentSuspendedInMonth(resident, monthKey)) suspended += 1;
+                const debt = calculateCumulativeDebt(resident.id, now);
+                if (debt.totalDebt > 0.004) {
+                    arrearsCount += 1;
+                    arrearsTotal += debt.totalDebt;
+                    worstDays = Math.max(worstDays, Number(debt.daysOverdue) || 0);
+                }
+            });
+            const trend = lastMonths(now, 6).map(label => {
+                const monthStats = getMonthCollectionStats(label);
+                return { month: label, rate: monthStats.rate, due: monthStats.dueCents / 100, paid: monthStats.countedCents / 100 };
+            });
+            const apartments = rows.residents.length;
+            return {
+                apartments,
+                suspended,
+                active: apartments - suspended,
+                rate: collection.rate,
+                due: collection.dueCents / 100,
+                paid: collection.countedCents / 100,
+                outstanding: collection.outstandingCents / 100,
+                arrearsCount,
+                arrearsTotal: Math.round(arrearsTotal * 100) / 100,
+                worstDays,
+                trend
+            };
+        });
+    }
+
+    function followupsForBuilding(building, stats) {
+        const items = [];
+        const push = (item) => items.push(Object.assign({ buildingId: building.id, buildingName: building.name }, item));
+        if (stats.apartments === 0) {
+            push({ kind: 'setup', title: 'عقار قيد التجهيز', detail: 'مفيش شقق مسجلة على العقار', value: '—', priority: 'md', weight: 10, action: 'residents', actionLabel: 'فتح الشقق' });
+        }
+        if (stats.managers === 0) {
+            push({ kind: 'manager', title: 'عقار بلا مدير', detail: 'مفيش مدير متسجل على العقار', value: '—', priority: 'hi', weight: 40, action: 'residents', actionLabel: 'فتح العقار' });
+        }
+        if (stats.arrearsCount > 0) {
+            push({
+                kind: 'arrears',
+                title: 'شقق متأخرة',
+                detail: `${stats.arrearsCount} شقة · أقدم تأخير ${stats.worstDays} يوم`,
+                value: `${stats.arrearsTotal} ج`,
+                priority: stats.worstDays >= 30 ? 'hi' : 'md',
+                weight: stats.arrearsTotal,
+                action: 'income',
+                actionLabel: 'تحصيل'
+            });
+        }
+        if (stats.suspended > 0) {
+            push({
+                kind: 'suspended',
+                title: 'شقق معلّقة',
+                detail: `${stats.suspended} من ${stats.apartments} شقة موقوفة عن التحصيل`,
+                value: '—',
+                priority: 'lo',
+                weight: stats.suspended,
+                action: 'residents',
+                actionLabel: 'فتح الشقق'
+            });
+        }
+        if (stats.ownersPending > 0) {
+            push({
+                kind: 'accounts',
+                title: 'ملاك بانتظار التفعيل',
+                detail: `${stats.ownersPending} من ${stats.ownersWithAccount} مالك لسه ما فعّلش حسابه`,
+                value: '—',
+                priority: 'md',
+                weight: 20,
+                action: 'accounts',
+                actionLabel: 'الحسابات'
+            });
+        }
+        if (stats.ownersWithout > 0) {
+            push({
+                kind: 'accounts',
+                title: 'ملاك من غير حساب',
+                detail: `${stats.ownersWithout} شقة من غير حساب مالك`,
+                value: '—',
+                priority: 'lo',
+                weight: 5,
+                action: 'accounts',
+                actionLabel: 'الحسابات'
+            });
+        }
+        return items;
+    }
+
+    function buildAccounts(buildingsById, members, profiles, residents) {
+        const profileById = new Map(profiles.map(profile => [profile.id, profile]));
+        const residentsByUser = new Map();
+        residents.forEach(resident => {
+            if (!resident.user_id) return;
+            if (!residentsByUser.has(resident.user_id)) residentsByUser.set(resident.user_id, []);
+            residentsByUser.get(resident.user_id).push(resident);
+        });
+        const managers = [];
+        const owners = [];
+        members.forEach(member => {
+            const profile = profileById.get(member.user_id) || {};
+            const building = buildingsById.get(member.building_id);
+            if (member.role === 'manager') {
+                managers.push({
+                    userId: member.user_id,
+                    name: String(profile.full_name || '').trim() || 'مدير بدون اسم',
+                    phone: profile.phone || '',
+                    buildingId: member.building_id,
+                    buildingName: building ? building.name : '—'
+                });
+                return;
+            }
+            const owned = residentsByUser.get(member.user_id) || [];
+            owners.push({
+                userId: member.user_id,
+                name: String(profile.full_name || '').trim() || 'مالك بدون اسم',
+                phone: profile.phone || '',
+                buildingId: member.building_id,
+                buildingName: building ? building.name : '—',
+                apartments: owned.length,
+                pending: profile.must_change_pin === true
+            });
+        });
+        const withoutAccount = residents
+            .filter(resident => !resident.user_id)
+            .map(resident => ({
+                name: resident.name || `شقة ${resident.apartment_number}`,
+                apartment: resident.apartment_number,
+                buildingId: resident.building_id,
+                buildingName: buildingsById.get(resident.building_id)?.name || '—'
+            }));
+        return { managers, owners, withoutAccount };
+    }
+
+    async function load(options = {}) {
+        const sb = client();
+        if (!sb) throw new Error('no_supabase_client');
+        const now = nowDate();
+        const buildingsResult = await sb.from('buildings').select(BUILDING_COLUMNS).order('created_at');
+        if (buildingsResult.error) throw buildingsResult.error;
+        const buildings = buildingsResult.data || [];
+        let profilesQuery = await sb.from('profiles').select('id,full_name,phone,must_change_pin');
+        if (profilesQuery.error) profilesQuery = await sb.from('profiles').select('id,full_name,phone');
+        const [membersResult, residentsResult] = await Promise.all([
+            sb.from('building_members').select('building_id,user_id,role'),
+            sb.from('residents').select('id,building_id,user_id,name,apartment_number')
+        ]);
+        if (membersResult.error) throw membersResult.error;
+        if (residentsResult.error) throw residentsResult.error;
+        const accounts = buildAccounts(
+            new Map(buildings.map(building => [building.id, building])),
+            membersResult.data || [],
+            profilesQuery.error ? [] : (profilesQuery.data || []),
+            residentsResult.data || []
+        );
+        // مساحات المستخدم: المنصة (لو هو صاحبها) + كل عقار هو عضو فيه كمدير أو مالك.
+        const userId = currentUserId();
+        const spaces = [];
+        if (userId) {
+            accounts.managers.filter(row => row.userId === userId).forEach(row => {
+                spaces.push({ id: row.buildingId, name: row.buildingName, role: 'manager' });
+            });
+            accounts.owners.filter(row => row.userId === userId && !spaces.some(space => space.id === row.buildingId)).forEach(row => {
+                spaces.push({ id: row.buildingId, name: row.buildingName, role: 'owner' });
+            });
+        }
+        const managersByBuilding = new Map();
+        accounts.managers.forEach(manager => {
+            managersByBuilding.set(manager.buildingId, (managersByBuilding.get(manager.buildingId) || 0) + 1);
+        });
+        const enriched = [];
+        for (const building of buildings) {
+            const rows = await fetchBuildingRows(sb, building.id);
+            const stats = statsForBuilding(building, rows, now);
+            const ownersOfBuilding = accounts.owners.filter(owner => owner.buildingId === building.id);
+            stats.managers = managersByBuilding.get(building.id) || 0;
+            stats.ownersWithAccount = ownersOfBuilding.length;
+            stats.ownersPending = ownersOfBuilding.filter(owner => owner.pending).length;
+            stats.ownersWithout = accounts.withoutAccount.filter(item => item.buildingId === building.id).length;
+            const entry = Object.assign({
+                id: building.id,
+                name: building.name,
+                city: String(building.city || '').trim(),
+                managerName: String(building.manager_name || '').trim()
+            }, stats);
+            entry.followups = followupsForBuilding(building, entry);
+            entry.status = root.PlatformCore.deriveStatus(entry);
+            enriched.push(entry);
+        }
+        const totals = enriched.reduce((acc, building) => {
+            acc.apartments += building.apartments;
+            acc.active += building.active;
+            acc.suspended += building.suspended;
+            acc.due += building.due;
+            acc.paid += building.paid;
+            acc.arrearsCount += building.arrearsCount;
+            acc.arrearsTotal += building.arrearsTotal;
+            return acc;
+        }, { apartments: 0, active: 0, suspended: 0, due: 0, paid: 0, arrearsCount: 0, arrearsTotal: 0 });
+        totals.rate = totals.due > 0 ? Math.round((totals.paid / totals.due) * 100) : null;
+        totals.buildings = enriched.length;
+        const followups = enriched.flatMap(building => building.followups);
+        // اتجاه المنصة: نفس شهور كل عقار، مجموع المستحق والمسدد بيتجمعوا وبعدين النسبة.
+        const trend = [];
+        for (let index = 0; index < 6; index += 1) {
+            const slices = enriched.map(building => building.trend[index]).filter(Boolean);
+            const due = slices.reduce((sum, slice) => sum + slice.due, 0);
+            const paid = slices.reduce((sum, slice) => sum + slice.paid, 0);
+            trend.push({ month: slices[0]?.month || '', rate: due > 0 ? Math.round((paid / due) * 100) : null, due, paid });
+        }
+        model = {
+            loadedAt: Date.now(),
+            month: `${typeof monthsNames !== 'undefined' ? monthsNames[now.getMonth()] : now.getMonth() + 1} ${now.getFullYear()}`,
+            buildings: enriched,
+            accounts,
+            spaces,
+            followups,
+            trend,
+            totals
+        };
+        return model;
+    }
+
+    async function get(options = {}) {
+        if (!options.force && model && (Date.now() - model.loadedAt) < CACHE_MS) return model;
+        if (loading) return loading;
+        loading = load(options).finally(() => { loading = null; });
+        return loading;
+    }
+
+    function current() { return model; }
+
+    root.PlatformData = { isPlatformAdmin, get, current, load };
+})(typeof window !== 'undefined' ? window : globalThis);
