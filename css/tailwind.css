@@ -1630,28 +1630,6 @@
     transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
     transition-duration: var(--tw-duration, var(--default-transition-duration));
   }
-  .file\:ml-2::file-selector-button {
-    margin-left: calc(var(--spacing) * 2);
-  }
-  .file\:rounded-xl::file-selector-button {
-    border-radius: var(--radius-xl);
-  }
-  .file\:border-0::file-selector-button {
-    border-style: var(--tw-border-style);
-    border-width: 0px;
-  }
-  .file\:bg-indigo-600::file-selector-button {
-    background-color: var(--color-indigo-600);
-  }
-  .file\:px-3::file-selector-button {
-    padding-inline: calc(var(--spacing) * 3);
-  }
-  .file\:py-2::file-selector-button {
-    padding-block: calc(var(--spacing) * 2);
-  }
-  .file\:text-white::file-selector-button {
-    color: var(--color-white);
-  }
   .first\:border-t-0:first-child {
     border-top-style: var(--tw-border-style);
     border-top-width: 0px;

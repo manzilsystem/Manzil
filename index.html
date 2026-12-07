@@ -23,7 +23,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=c705893f36">
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114"> <link rel="stylesheet" href="fonts/noto-kufi-arabic.css?v=6085c0b48e">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
-    <link rel="stylesheet" href="css/tailwind.css?v=160a928ca0">
+    <link rel="stylesheet" href="css/tailwind.css?v=f8ea82433b">
     <link rel="stylesheet" href="css/style.css?v=8dc8936300">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
@@ -3200,7 +3200,11 @@
             </div>
             <div>
                 <label for="ownerReportPhoto" class="block text-xs font-bold mb-1">صورة إثبات الدفع (اختياري)</label>
-                <input id="ownerReportPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" data-on="change" data-action="ownerReportPhotoPicked" data-pass="element" aria-label="صورة إثبات الدفع" class="w-full app-input border rounded-2xl px-3 py-3 text-xs file:ml-2 file:rounded-xl file:border-0 file:bg-indigo-600 file:px-3 file:py-2 file:text-white">
+                <input id="ownerReportPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" data-on="change" data-action="ownerReportPhotoPicked" data-pass="element" aria-label="صورة إثبات الدفع" class="sr-only">
+                <label for="ownerReportPhoto" class="w-full min-h-11 app-input border rounded-2xl px-3 py-3 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-image" aria-hidden="true"></i>
+                    <span>اختار صورة من جهازك</span>
+                </label>
                 <p id="ownerReportPhotoName" class="hidden text-xs text-slate-400 mt-1" dir="auto"></p>
                 <p class="text-xs text-slate-500 mt-1">صورة واحدة لحد ٥ ميجا · بتتخزن على سيرفر منزل مش على واتساب.</p>
             </div>
@@ -3224,7 +3228,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-413d61d185" defer></script>
+    <script src="js/telemetry.js?v=manzil-5bb61d56d8" defer></script>
     <script src="js/state.js?v=05cf762951" defer></script>
     <script src="js/access.js?v=97dd98b7d5" defer></script>
     <script src="js/render.js?v=d52e211d2a" defer></script>
