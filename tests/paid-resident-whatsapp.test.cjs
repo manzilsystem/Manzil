@@ -4,6 +4,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
 const digitHelpers = require('./helpers/digits.cjs');
+const { floorHelpers } = require('./helpers/floors.cjs');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'render.js'), 'utf8');
 const start = source.indexOf('function residentLastPayment(');
@@ -19,6 +20,7 @@ function renderSheet({ paid, priorDebt = !paid, phone = '01012345678' }) {
         ? [{ id: 'payment-1', residentId: resident.id, month: 'نوفمبر 2026', date: '2026-11-04T10:00:00.000Z', amount: 100 }]
         : [];
     const sandbox = {
+        ...floorHelpers,
         state: { residents: [resident], income, defaultSubscription: 100 },
         document: { getElementById: id => (id === 'apartmentSheetBody' ? body : { textContent: '' }) },
         getMonthOutstanding: () => (paid ? 0 : 100),

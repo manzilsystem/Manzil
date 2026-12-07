@@ -36,7 +36,7 @@ test('floor dropdown starts at floor one and uses the configured count', () => {
     const { api, elements } = createLayoutHarness();
     api.populateResidentFloorOptions();
     assert.match(elements.residentFloor.innerHTML, /value="1">الدور الأول/);
-    assert.match(elements.residentFloor.innerHTML, /value="11">الدور ١١/);
+    assert.match(elements.residentFloor.innerHTML, /value="11">الدور الحادي عشر/);
     assert.doesNotMatch(elements.residentFloor.innerHTML, /value="0"/);
 });
 

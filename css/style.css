@@ -6334,7 +6334,13 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     background: var(--bg-input); color: var(--text-main); font-size: var(--font-75); font-weight: var(--weight-700);
 }
 
-.residents-chips { display: flex; gap: var(--space-40); overflow-x: auto; padding-bottom: var(--space-15); scrollbar-width: none; }
+.residents-chips {
+    display: flex; gap: var(--space-40); overflow-x: auto;
+    padding-bottom: var(--space-15); scrollbar-width: none;
+    /* شريط بيتسحب بترتيب: حشو على الطرفين وسناب، فأول شريحة بتظهر كاملة ومفيش قصّة على الحرف. */
+    padding-inline: var(--space-40); scroll-padding-inline: var(--space-40);
+    scroll-snap-type: x proximity; overscroll-behavior-x: contain;
+}
 .residents-chips::-webkit-scrollbar { display: none; }
 .residents-chip {
     display: inline-flex; align-items: center; gap: var(--space-35); flex-shrink: 0;
@@ -6342,6 +6348,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     border: 1px solid var(--border-color); border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--bg-input) 60%, transparent);
     color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-700);
+    scroll-snap-align: start; scroll-margin-inline: var(--space-40);
 }
 .residents-chip b { font-size: var(--font-65); font-weight: var(--weight-800); opacity: var(--opacity-75); }
 .residents-chip.is-active { border-color: var(--accent-color); color: var(--text-main); background: color-mix(in srgb, var(--accent-color) 16%, transparent); }
@@ -8114,3 +8121,16 @@ html.save-chip-arrow #expenseSubmitButton::before { content: "\2191"; font-famil
 #appConfirmModal .app-confirm-submit:hover { background: var(--manager-badge-surface); border-color: var(--manager-badge-surface); }
 #appConfirmModal .app-confirm-submit:focus-visible { outline: 2px solid var(--c-primary-ink); outline-offset: 2px; }
 #appConfirmModal .app-confirm-submit:disabled { cursor: not-allowed; opacity: var(--opacity-55); }
+
+/* التقرير على الموبايل (٣٩٠): full-bleed — البرواز الداخلي بيتشال والجدول ياخد عرض الشاشة
+   بحواف ٨px بس. على ١٢٨٠ مفيش أي تغيير: الكارت والمعاينة زي ما هما. */
+@media (max-width: 430px) {
+    /* حشو الصفحة (١٧px) بيتلغي وقت ما مركز التقارير ظاهر، فالتقرير ياخد عرض الشاشة كله. */
+    body:has(#tab-reports:not(.hidden)) main#printableArea { padding-inline: var(--space-none); }
+    #tab-reports .report-panel.app-card { padding-inline: var(--space-none); border-inline: var(--space-none); border-radius: var(--radius-none); background: transparent; }
+    #tab-reports .report-panel .report-card-head,
+    #tab-reports .report-panel .report-toolbar { padding-inline: var(--space-50); }
+    #tab-reports .report-preview { padding: var(--space-50); border-width: var(--space-none); border-radius: var(--radius-none); background: transparent; }
+    #tab-reports .report-preview-flow > .report-block { padding: var(--space-55); border-radius: var(--radius-85); }
+    #tab-reports .report-preview-flow > .report-preview-header { padding-inline: var(--space-25); }
+}

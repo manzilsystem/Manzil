@@ -528,14 +528,14 @@ function renderSettingsFloorStack(floors, apartmentsPerFloor, total) {
     const rows = [];
     if (floors <= 4) {
         for (let index = 1; index <= floors; index += 1) {
-            rows.push(row(`الدور ${index}`, apartmentsPerFloor));
+            rows.push(row(floorBandLabel(index), apartmentsPerFloor));
         }
     } else {
-        rows.push(row('الدور 1', apartmentsPerFloor));
-        rows.push(row('الدور 2', apartmentsPerFloor));
+        rows.push(row(floorBandLabel(1), apartmentsPerFloor));
+        rows.push(row(floorBandLabel(2), apartmentsPerFloor));
         rows.push(`<div class="settings-floor-row"><span class="settings-floor-label">…</span><span class="settings-floor-dots"><i></i><i></i><i></i></span></div>`);
-        rows.push(row(`الدور ${floors - 1}`, apartmentsPerFloor));
-        rows.push(row(`الدور ${floors}`, apartmentsPerFloor));
+        rows.push(row(floorBandLabel(floors - 1), apartmentsPerFloor));
+        rows.push(row(floorBandLabel(floors), apartmentsPerFloor));
     }
     stack.innerHTML = rows.join('');
 }

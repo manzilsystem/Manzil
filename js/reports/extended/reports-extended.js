@@ -325,13 +325,13 @@ function renderCashFlowHtml(report) {
             (typeof reportBasisNote === 'function' ? reportBasisNote('cashflow') : ''),
             esc(displayMonth(report.rangeLabel)) + ' • ' + esc(report.cashAccountLabel) +
                 ' • ' + fmtNum(report.totals.monthCount) + ' شهرًا • ' + fmtNum(report.totals.count) + ' حركة'
-        ], { question: 'الفلوس دخلت كام وخرجت كام في الفترة دي؟' }),
+        ], { question: 'بيقيس الداخل والخارج والصافي خلال الفترة المختارة.' }),
         stats,
-        renderSheetBlock('منين دفع وكام؟', ['التاريخ', 'الدافع', 'النوع', 'الخزنة', 'المبلغ'], paymentRows, {
+        renderSheetBlock('المدفوعات في الفترة', ['التاريخ', 'الدافع', 'النوع', 'الخزنة', 'المبلغ'], paymentRows, {
             empty: 'لا توجد مدفوعات في الفترة المحددة.', numeric: [4], tableClass: 'statement-table master-table master-table-fund',
             foot: ['الإجمالي', '', '', '', '<span class="sheet-positive">' + money(report.totals.incomeCents) + '</span>']
         }),
-        renderSheetBlock('اتصرف إيه وكام', ['التاريخ', 'البيان', 'التصنيف', 'الخزنة', 'المبلغ'], spendRows, {
+        renderSheetBlock('المصروفات في الفترة', ['التاريخ', 'البيان', 'التصنيف', 'الخزنة', 'المبلغ'], spendRows, {
             empty: 'لا توجد مصروفات في الفترة المحددة.', numeric: [4], tableClass: 'statement-table master-table master-table-fund',
             foot: ['الإجمالي', '', '', '', '<span class="sheet-negative">' + money(report.totals.expenseCents) + '</span>']
         }),

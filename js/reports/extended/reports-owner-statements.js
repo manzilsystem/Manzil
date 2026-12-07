@@ -324,7 +324,7 @@ function ownerStatementsOwnerStatItems(owner) {
 }
 
 function ownerStatementsApartmentsText(owner) {
-    return owner.apartments.map(apartment => 'شقة ' + apartment.apartmentNumber + (apartment.floor ? ' (الدور ' + apartment.floor + ')' : '')).join(' · ');
+    return owner.apartments.map(apartment => 'شقة ' + apartment.apartmentNumber + (apartment.floor ? ' (' + floorBandLabel(apartment.floor) + ')' : '')).join(' · ');
 }
 
 /** عمود «رصيد سابق» يظهر بس لما الفترة فيها رصيد سابق، و«المدفوع» يفضل كاش صافي. */

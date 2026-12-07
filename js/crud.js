@@ -637,7 +637,7 @@ function buildResidentProfileHtml(resident) {
                         <h3 class="apt-file-name">${esc(resident.name || 'بدون اسم')}</h3>
                         <p class="apt-file-meta">${[
                             resident.apartmentNumber ? 'شقة ' + toArabicDigits(resident.apartmentNumber) : '',
-                            resident.floor ? 'الدور ' + toArabicDigits(resident.floor) : '',
+                            resident.floor ? floorBandLabel(resident.floor) : '',
                             resident.phone || ''
                         ].filter(Boolean).map(esc).join(' · ') || '—'}</p>
                     </div>

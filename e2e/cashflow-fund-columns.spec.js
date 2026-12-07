@@ -32,7 +32,7 @@ test('master cash report: type and fund are separate columns on desktop, a grey 
     await page.locator('[data-report-nav="cashflow"]').click();
     await page.evaluate(() => { document.getElementById('cashFlowFrom').value = 'يناير 2024'; });
     await page.evaluate(async () => { await generateCashFlowReport(); await new Promise(r => setTimeout(r, 300)); });
-    const block = page.locator('#cashFlowPreview .report-block', { hasText: 'منين دفع وكام؟' });
+    const block = page.locator('#cashFlowPreview .report-block', { hasText: 'المدفوعات في الفترة' });
     if (await block.evaluate(el => el.classList.contains('is-collapsed'))) await block.locator('[data-report-block-toggle]').click();
     const row = block.locator('tbody tr').first();
     await expect(block.locator('thead th')).toHaveText(['التاريخ', 'الدافع', 'النوع', 'الخزنة', 'المبلغ']);

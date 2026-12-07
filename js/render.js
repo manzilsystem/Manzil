@@ -293,7 +293,7 @@ function renderArrearsReportHtml(report, filters) {
                 ? 'الفترة: ' + (filters.fromMonth || 'البداية') + ' – ' + (filters.toMonth || 'النهاية')
                 : 'كل الأشهر غير المسددة',
             filters.status !== 'all' ? 'التصنيف: ' + esc(filters.status) : ''
-        ], { question: 'مين متأخر في الدفع وعليه كام؟' }),
+        ], { question: 'بيقيس المتأخرات على كل شقة وشهورها.' }),
         renderReportAnswer([
             { label: 'إجمالي المتأخرات', text: fmtNum(report.totalDebt) + ' ج.م', tone: 'rose' },
             { label: 'شقق متأخرة', text: fmtNum(report.overdueResidents) }
@@ -1274,7 +1274,7 @@ function openApartmentSheet(residentId) {
     const args = esc(JSON.stringify([String(resident.id)]));
 
     if (title) title.textContent = `شقة ${resident.apartmentNumber ? toArabicDigits(resident.apartmentNumber) : '?'}`;
-    if (meta) meta.textContent = [resident.name, resident.floor ? `الدور ${toArabicDigits(resident.floor)}` : '', resident.phone || ''].filter(Boolean).join(' · ');
+    if (meta) meta.textContent = [resident.name, resident.floor ? floorBandLabel(resident.floor) : '', resident.phone || ''].filter(Boolean).join(' · ');
 
     body.innerHTML = `
         <div class="sheet-status sheet-status--${esc(status.key)}"><span>${esc(status.label)}</span></div>
