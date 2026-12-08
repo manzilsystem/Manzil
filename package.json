@@ -1,34 +1,35 @@
 {
-  "name": "manzil-app",
-  "version": "1.4.2",
-  "private": true,
-  "description": "Manzil property management PWA",
-  "scripts": {
-    "build:css": "node scripts/build-css.mjs",
-    "build:vendor": "node scripts/build-vendor.mjs",
-    "build:index": "npm run build:css && npm run build:vendor && node scripts/build-index.mjs",
-    "check:index": "node scripts/build-css.mjs --check && node scripts/build-vendor.mjs --check && node scripts/build-index.mjs --check",
-    "check:supabase": "node scripts/check-supabase.cjs",
-    "check:conflicts": "node scripts/check-conflict-markers.cjs",
-    "check:secrets": "node scripts/check-secrets.cjs",
-    "test": "node --test tests/*.test.cjs",
-    "typecheck": "tsc -p tsconfig.json",
-    "e2e": "playwright test",
-    "e2e:install": "playwright install --with-deps chromium",
-    "dev:groq": "node scripts/groq-dev-server.mjs"
-  },
-  "devDependencies": {
-    "@playwright/test": "^1.65.1",
-    "@supabase/supabase-js": "^2.119.2",
-    "@tailwindcss/postcss": "^4.3.5",
-    "autoprefixer": "^10.7.1",
-    "chart.js": "^4.6.2",
-    "postcss": "^8.5.34",
-    "tailwindcss": "^4.3.5",
-    "typescript": "5.9.3",
-    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
-  },
-  "dependencies": {
-    "html2pdf.js": "0.14.0"
-  }
+    "name": "manzil-app",
+    "version": "1.4.2",
+    "private": true,
+    "description": "Manzil property management PWA",
+    "scripts": {
+        "build:css": "node scripts/build-css.mjs",
+        "build:vendor": "node scripts/build-vendor.mjs",
+        "build:index": "npm run build:css && npm run build:vendor && node scripts/build-index.mjs",
+        "check:index": "node scripts/build-css.mjs --check && node scripts/build-vendor.mjs --check && node scripts/build-index.mjs --check",
+        "check:supabase": "node scripts/check-supabase.cjs",
+        "check:conflicts": "node scripts/check-conflict-markers.cjs",
+        "check:secrets": "node scripts/check-secrets.cjs",
+        "test": "node --test tests/*.test.cjs",
+        "typecheck": "tsc -p tsconfig.json",
+        "e2e": "playwright test",
+        "e2e:install": "playwright install --with-deps chromium",
+        "dev:groq": "node scripts/groq-dev-server.mjs",
+        "check:contrast": "node scripts/check-dark-contrast.mjs"
+    },
+    "devDependencies": {
+        "@playwright/test": "^1.65.1",
+        "@supabase/supabase-js": "^2.119.2",
+        "@tailwindcss/postcss": "^4.3.5",
+        "autoprefixer": "^10.7.1",
+        "chart.js": "^4.6.2",
+        "postcss": "^8.5.34",
+        "tailwindcss": "^4.3.5",
+        "typescript": "5.9.3",
+        "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+    },
+    "dependencies": {
+        "html2pdf.js": "0.14.0"
+    }
 }

@@ -37,6 +37,8 @@ jobs:
         run: npm run typecheck
       - name: Verify generated index.html is current
         run: npm run check:index
+      - name: Check dark-mode state chip contrast
+        run: npm run check:contrast
       - name: Check hosted Supabase connectivity (informational)
         continue-on-error: true
         run: npm run check:supabase
