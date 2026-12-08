@@ -82,7 +82,7 @@ test('arrears report maps every unpaid month to one detail row', () => {
 
 function loadExporters({ manager = true, report = adjustmentsReport, arrears } = {}) {
     const calls = { excel: [], toasts: [] };
-    const code = ['exportAdjustmentsReportExcel', 'exportArrearsExcel'].map(name => extractFunction(reportsSource, name)).join('\n');
+    const code = ['arrearsExportFileSuffix', 'exportAdjustmentsReportExcel', 'exportArrearsExcel'].map(name => extractFunction(reportsSource, name)).join('\n');
     const sandbox = {
         state: { buildingName: 'عمارة النور' },
         requireManager: () => manager,
@@ -126,7 +126,23 @@ test('arrears Excel export warns instead of writing an empty workbook', () => {
     const filled = loadExporters({ arrears: { residents: [{ resident: {}, unpaidMonths: [] }] } });
     filled.api.exportArrearsExcel();
     assert.equal(filled.calls.excel.length, 1);
-    assert.match(filled.calls.excel[0][0], /^manzil_arrears_\d+$/);
+    assert.equal(filled.calls.excel[0][0], 'manzil_arrears_all');
+});
+
+test('the arrears file name carries the selected period instead of a timestamp', () => {
+    const suffixSource = extractFunction(reportsSource, 'arrearsExportFileSuffix');
+    const suffixFor = filters => vm.runInNewContext(
+        `${suffixSource}; arrearsExportFileSuffix`,
+        { getArrearsReportFilters: () => filters }
+    )();
+    assert.equal(suffixFor({ fromMonth: '2026-01', toMonth: '2026-11' }), '2026-01_2026-11');
+    assert.equal(suffixFor({ fromMonth: '2026-01', toMonth: '' }), 'from_2026-01');
+    assert.equal(suffixFor({ fromMonth: '', toMonth: '2026-11' }), 'to_2026-11');
+    assert.equal(suffixFor({}), 'all');
+    assert.equal(vm.runInNewContext(`${suffixSource}; arrearsExportFileSuffix`, {}) (), 'all');
+    // Excel, PDF and CSV all read the same suffix.
+    // The declaration plus the three exports (Excel, PDF, CSV) that read it.
+    assert.equal((reportsSource.match(/arrearsExportFileSuffix\(\)/g) || []).length, 4);
 });
 
 test('Excel buttons exist and the adjustments one follows the preview gate', () => {

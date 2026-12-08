@@ -2465,6 +2465,19 @@ function printArrearsReport() {
     printExtendedReport(report, 'print-arrears', 'تقرير المتأخرات', period);
 }
 
+/**
+ * لاحقة اسم ملف المتأخرات: نفس نمط باقي التقارير (الفترة) بدل رقم وقت.
+ */
+function arrearsExportFileSuffix() {
+    const filters = typeof getArrearsReportFilters === 'function' ? getArrearsReportFilters() : {};
+    const from = String(filters.fromMonth || '').trim();
+    const to = String(filters.toMonth || '').trim();
+    if (from && to) return from + '_' + to;
+    if (from) return 'from_' + from;
+    if (to) return 'to_' + to;
+    return 'all';
+}
+
 function exportArrearsExcel() {
     if (!requireManager()) return;
     if (typeof exportReportWithDetailExcel !== 'function') return;
@@ -2474,7 +2487,7 @@ function exportArrearsExcel() {
         return;
     }
     const { summary, details } = arrearsReportToExcelRows(report);
-    exportReportWithDetailExcel(`manzil_arrears_${Date.now()}`, `تقرير المتأخرات - ${state.buildingName || 'Manzil'}`, summary, details, {
+    exportReportWithDetailExcel(`manzil_arrears_${arrearsExportFileSuffix()}`, `تقرير المتأخرات - ${state.buildingName || 'Manzil'}`, summary, details, {
         'تاريخ الإنشاء': new Date()
     });
 }
@@ -2561,7 +2574,7 @@ async function exportArrearsPdf() {
     }
     await downloadStatementPdf(
         renderArrearsPdfHtml(report),
-        `manzil_arrears_${Date.now()}.pdf`,
+        `manzil_arrears_${arrearsExportFileSuffix()}.pdf`,
         'arrearsPdfBtn',
         'تم إنشاء تقرير المتأخرات PDF.',
         'Arrears report PDF export failed:',
@@ -2585,7 +2598,7 @@ function exportArrearsCSV() {
         if (hasPrior) row.push(month.priorBalance || 0);
         rows.push(row);
     }));
-    downloadCsv(`manzil_arrears_${Date.now()}.csv`, exportRows(rows));
+    downloadCsv(`manzil_arrears_${arrearsExportFileSuffix()}.csv`, exportRows(rows));
     toast('تم تصدير تقرير المتأخرات','success');
 }
 

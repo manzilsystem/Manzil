@@ -587,7 +587,26 @@ function exportCashFlowExcel() {
         { name: 'الشهور', rows: cashFlowCsvRows(report), options: { autoFilter: true, freezeHeader: true, columnWidths: [18, 16, 16, 16, 14] } },
         { name: 'الصناديق', rows: [['الصندوق', 'تحصيل', 'مصروفات', 'الحركات'], ...report.funds.map(fund => [fund.label, fund.incomeCents / 100, fund.expenseCents / 100, fund.count])] },
         { name: 'المدفوعات', rows: [['التاريخ', 'الشهر', 'الدافع', 'النوع', 'الصندوق', 'الطريقة', 'المبلغ'], ...(report.incomeRows || []).map(row => [formatDateDmy(row.date), row.month, row.payer, row.purpose, row.fund, row.method, row.cents / 100]), ['الإجمالي', '', '', '', '', '', report.totals.incomeCents / 100]], options: { autoFilter: true, freezeHeader: true, columnWidths: [14, 16, 28, 16, 20, 16, 14] } },
-        { name: 'المصروفات', rows: [['التاريخ', 'الشهر', 'التصنيف', 'البيان', 'الصندوق', 'المبلغ'], ...(report.expenseRows || []).map(row => [formatDateDmy(row.date), row.month, row.category, row.title, row.fund, row.cents / 100]), ['الإجمالي', '', '', '', '', report.totals.expenseCents / 100]], options: { autoFilter: true, freezeHeader: true, columnWidths: [14, 16, 20, 30, 20, 14] } },
+        // المصروف مالوش تاريخ في الموديل (الشهر بس)، فعمود «التاريخ» كان بيطلع فاضي في كل صف
+        // وبيتقري كأن فيه بيانات ضايعة. العمود يظهر بس لو فيه تاريخ فعلي.
+        (() => {
+            const expenseRows = report.expenseRows || [];
+            const hasDates = expenseRows.some(row => row.date);
+            const headers = hasDates
+                ? ['التاريخ', 'الشهر', 'التصنيف', 'البيان', 'الصندوق', 'المبلغ']
+                : ['الشهر', 'التصنيف', 'البيان', 'الصندوق', 'المبلغ'];
+            const body = expenseRows.map(row => (hasDates
+                ? [formatDateDmy(row.date), row.month, row.category, row.title, row.fund, row.cents / 100]
+                : [row.month, row.category, row.title, row.fund, row.cents / 100]));
+            const total = hasDates
+                ? ['الإجمالي', '', '', '', '', report.totals.expenseCents / 100]
+                : ['الإجمالي', '', '', '', report.totals.expenseCents / 100];
+            return {
+                name: 'المصروفات',
+                rows: [headers, ...body, total],
+                options: { autoFilter: true, freezeHeader: true, columnWidths: hasDates ? [14, 16, 20, 30, 20, 14] : [16, 20, 30, 20, 14] }
+            };
+        })(),
         { name: 'الملخص', rows: [['البند', 'القيمة'], ['التحصيل', report.totals.incomeCents / 100], ['المصروفات', report.totals.expenseCents / 100], ['الصافي', report.totals.netCents / 100], ['متوسط التحصيل', report.totals.averageIncomeCents / 100], ...(report.balances || []).map(item => ['رصيد ' + item.label + ' الآن', item.cents / 100])] }
     ]);
 }

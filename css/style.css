@@ -1859,6 +1859,13 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     #printableArea .report-answer-detail-value { white-space: nowrap; }
     #printableArea .sheet-table thead { display: table-header-group; }
     #printableArea .sheet-table tr { break-inside: avoid; page-break-inside: avoid; }
+    /* رأس الأعمدة بيتكرر في كل ورقة (ده مطلوب)، لكن صف «الإجمالي» كان بيتكرر معاه في آخر كل
+       ورقة بنفس رقم الإجمالي الكلي: القارئ بيحسبه إجمالي الصفحة، وكان بيتقص عند حد الورقة.
+       الإجمالي بيتطبع مرة واحدة بعد آخر صف. */
+    #printableArea .sheet-table tfoot,
+    #printableArea .statement-table tfoot { display: table-row-group; }
+    #printableArea .sheet-table tfoot tr,
+    #printableArea .statement-table tfoot tr { break-inside: avoid; page-break-inside: avoid; }
     /* No wasted strip of paper above the title. */
     @page { margin: 9mm 10mm; }
     /* A print started from the browser menu prints the report the manager last generated. */
