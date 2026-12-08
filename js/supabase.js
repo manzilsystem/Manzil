@@ -1621,7 +1621,18 @@ function showPasswordRecoveryModal() {
     }
     for (const id of ['recoveryNewPassword', 'recoveryConfirmPassword']) {
         const input = /** @type {HTMLInputElement | null} */ (document.getElementById(id));
-        if (input) input.value = '';
+        if (!input) continue;
+        input.value = '';
+        input.setCustomValidity('');
+        // الحقل عليه minlength="12"، ورسالة المتصفح الافتراضية إنجليزية ومش بتقول الحد.
+        // بنخليها بنفس كلام التحقق في الجافاسكريبت عشان المستخدم يشوف نفس الرسالة.
+        if (!input.dataset.minLengthWired) {
+            input.dataset.minLengthWired = '1';
+            input.addEventListener('invalid', () => {
+                input.setCustomValidity('يجب أن تتكون كلمة المرور من 12 حرفًا على الأقل.');
+            });
+            input.addEventListener('input', () => input.setCustomValidity(''));
+        }
     }
     const error = document.getElementById('passwordRecoveryError');
     if (error) { error.textContent = ''; error.classList.add('hidden'); }
