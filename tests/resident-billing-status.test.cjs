@@ -1,11 +1,4 @@
 const assert = require('node:assert/strict');
-function __readReportsBundle() {
-    const fsMod = require('fs');
-    const pathMod = require('path');
-    return ['js/reports/core/shared.js', 'js/reports.js']
-        .map(file => fsMod.readFileSync(pathMod.join(__dirname, '..', file), 'utf8'))
-        .join('\n');
-}
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -18,7 +11,7 @@ const stateSource = read('js/state.js');
 const crudSource = read('js/crud.js');
 const supabaseSource = read('js/supabase.js');
 const renderSource = read('js/render.js');
-const reportsSource = __readReportsBundle();
+const reportsSource = read('js/reports.js');
 const modals = read('src/partials/modals.html');
 const migration = read('supabase/migrations/20261202000000_resident_billing_status.sql');
 const fixedNow = new Date('2024-05-15T12:00:00.000Z');

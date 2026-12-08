@@ -1,11 +1,4 @@
 const assert = require('node:assert/strict');
-function __readReportsBundle() {
-    const fsMod = require('fs');
-    const pathMod = require('path');
-    return ['js/reports/core/shared.js', 'js/reports.js']
-        .map(file => fsMod.readFileSync(pathMod.join(__dirname, '..', file), 'utf8'))
-        .join('\n');
-}
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -17,7 +10,7 @@ process.env.TZ = 'UTC';
 // التحقق بحساب يدوي على بيانات بشكل حقيقي: الفترة الحالية يناير–فبراير 2024
 // مقابل الفترة السابقة نوفمبر–ديسمبر 2023 ونفس الفترة من العام الماضي.
 const stateSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'state.js'), 'utf8');
-const reportsSource = __readReportsBundle();
+const reportsSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports.js'), 'utf8');
 const comparisonSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports', 'shared', 'comparison.js'), 'utf8');
 const extendedSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports', 'extended', 'reports-extended.js'), 'utf8');
 

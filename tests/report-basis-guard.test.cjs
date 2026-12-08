@@ -11,7 +11,7 @@ process.env.TZ = 'UTC';
 const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const sources = [
-    'js/state.js', 'js/reports/core/shared.js', 'js/reports.js', 'js/reports/extended/reports-extended.js', 'js/reports/extended/reports-insights.js',
+    'js/state.js', 'js/reports.js', 'js/reports/extended/reports-extended.js', 'js/reports/extended/reports-insights.js',
     'js/reports/extended/reports-annual-summary.js', 'js/reports/extended/reports-owner-statements.js', 'js/reports/extended/reports-cashbox-forecast.js'
 ].map(read);
 

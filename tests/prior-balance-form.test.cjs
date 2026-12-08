@@ -1,11 +1,4 @@
 const assert = require('node:assert/strict');
-function __readReportsBundle() {
-    const fsMod = require('fs');
-    const pathMod = require('path');
-    return ['js/reports/core/shared.js', 'js/reports.js']
-        .map(file => fsMod.readFileSync(pathMod.join(__dirname, '..', file), 'utf8'))
-        .join('\n');
-}
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -81,7 +74,7 @@ test('delete confirmation, audit reason and Amm Abdo labels are wired', () => {
     assert.match(crud, /السبب: \$\{reason\}/);
     assert.match(crud, /السبب: \$\{adjustment\.reason/);
     assert.match(read('assistant.js'), /منه \$\{assistantMoney\(summary\.paidPriorBalanceTotal\)\} تسوية رصيد سابق/);
-    assert.match(__readReportsBundle(), /prior_balance: 'تسوية رصيد سابق'/);
+    assert.match(read('reports.js'), /prior_balance: 'تسوية رصيد سابق'/);
 });
 
 const settlement = (id, month, amount) => ({ id, residentId: 'r1', effectiveMonth: `${month}-01`, kind: 'settlement', amount, reason: 'x' });

@@ -1,11 +1,4 @@
 const assert = require('node:assert/strict');
-function __readReportsBundle() {
-    const fsMod = require('fs');
-    const pathMod = require('path');
-    return ['js/reports/core/shared.js', 'js/reports.js']
-        .map(file => fsMod.readFileSync(pathMod.join(__dirname, '..', file), 'utf8'))
-        .join('\n');
-}
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -23,7 +16,7 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const state = fs.readFileSync(path.join(root, 'js/state.js'), 'utf8');
 const crud = fs.readFileSync(path.join(root, 'js/crud.js'), 'utf8');
 const supabase = fs.readFileSync(path.join(root, 'js/supabase.js'), 'utf8');
-const reports = __readReportsBundle();
+const reports = fs.readFileSync(path.join(root, 'js/reports.js'), 'utf8');
 
 test('settlement income has a nullable FK and remains in the existing income ledger', () => {
     assert.match(migration, /ADD COLUMN IF NOT EXISTS settlement_adjustment_id uuid/);
