@@ -3854,7 +3854,7 @@ test('a card month label carries Arabic-Indic digits while the stored month key 
     assert.equal(api.assistantMonthDisplay(''), '');
     // Every resident card goes through the helper, so the reason card can never disagree with the flat card.
     const source = fs.readFileSync(path.join(root, 'js', 'assistant.js'), 'utf8');
-    assert.equal((source.match(/assistantMonthDisplay\(/g) || []).length, 4, 'helper definition + three card titles');
+    assert.equal((source.match(/assistantMonthDisplay\(/g) || []).length, 5, 'helper definition + three card titles + the arrears current-month row');
 });
 
 test('a month that is fully paid says «تم السداد» instead of an outstanding zero', () => {

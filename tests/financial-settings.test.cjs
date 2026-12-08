@@ -187,7 +187,7 @@ test('enabled payment details are rendered in the read-only owner portal', () =>
     assert.match(accessSource, /كيف أدفع؟/);
     assert.match(accessSource, /method === 'bank_transfer'/);
     assert.match(accessSource, /settings\.iban/);
-    assert.match(accessSource, /آخر موعد للدفع يوم/);
+    assert.match(accessSource, /آخر موعد للدفع \$\{lastPaymentDayLabel\}/);
     assert.match(accessSource, /esc\(item\)/);
 });
 
