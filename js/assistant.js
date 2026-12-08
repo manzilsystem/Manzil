@@ -4719,12 +4719,43 @@ function resetAssistantIntro() {
     if (typeof writeUiPrefs === 'function') writeUiPrefs(assistantIntroPatch(false));
 }
 
+// مقدمة عم عبده: بتظهر أول مرة بس لكل شخص على الجهاز، ومكتوب فيها إنها مش هتتكرر.
+// المحتوى هنا هو نفسه اللي في صفحة «عم عبده» جوه الإعدادات (وفي تست بيتأكد إن الاتنين متطابقين).
+const ASSISTANT_INTRO_CAPABILITIES_MANAGER = [
+    { icon: 'fa-hand-holding-dollar', title: 'التحصيلات', example: '«مين دفع النهاردة؟» أو «تحصيل الشهر كام؟»' },
+    { icon: 'fa-hourglass-half', title: 'المتأخرات', example: '«مين متأخر وكام عليه؟»' },
+    { icon: 'fa-money-bill-wave', title: 'المصروفات والخزنة', example: '«قيد مصروف كهرباء ٣٠٠ جنيه» أو «رصيد الخزنة كام؟»' },
+    { icon: 'fa-location-dot', title: 'الأماكن والجو', example: '«فين أقرب صيدلية؟» أو «الجو بكره؟»' }
+];
+const ASSISTANT_INTRO_CAPABILITIES_OWNER = [
+    { icon: 'fa-file-invoice-dollar', title: 'فاتورتك', example: '«عليّا كام الشهر ده؟»' },
+    { icon: 'fa-receipt', title: 'إيصالاتك', example: '«وريني إيصالاتي»' },
+    { icon: 'fa-calendar-check', title: 'ميعاد الدفع', example: '«امتى آخر ميعاد؟»' },
+    { icon: 'fa-location-dot', title: 'الأماكن والجو', example: '«فين أقرب صيدلية؟»' }
+];
+
+function buildAssistantIntroCapabilitiesHtml(owner) {
+    const items = owner ? ASSISTANT_INTRO_CAPABILITIES_OWNER : ASSISTANT_INTRO_CAPABILITIES_MANAGER;
+    const rows = items.map(item => `<li><span><b>${assistantEscape(item.title)}</b> ${assistantEscape(item.example)}</span></li>`).join('');
+    return `<div class="assistant-intro"><p class="assistant-intro-title">أنا أقدر أساعدك في:</p><ol class="assistant-intro-list">${rows}</ol></div>`;
+}
+
+function buildAssistantIntroNoticeHtml(owner) {
+    const where = owner ? '' : ' — هتلاقيه بعد كده في الإعدادات ← عم عبده';
+    const button = owner
+        ? ''
+        : '<button type="button" class="assistant-action-confirm assistant-intro-settings" data-on="click" data-action="openAbdoSettingsFromAssistant">افتح صفحة عم عبده في الإعدادات</button>';
+    return `<p class="assistant-intro-once" role="note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>التعريف ده ظاهر <b>أول مرة بس</b> ومش هيتكرر${assistantEscape(where)}.</span></p>${button}`;
+}
+
 function buildAssistantGreetingHtml(now = appNow()) {
     const full = buildAssistantFullGreetingHtml(now);
     if (assistantDataSavePending()) return full;
     if (!assistantIntroSeen()) {
         assistantMarkIntroSeen();
-        return full;
+        // أول فتحة: التعريف + اللي بيعمله بنظام مرقّم + تنبيه إنه مش هيتكرر.
+        const owner = assistantIsOwner();
+        return full + buildAssistantIntroCapabilitiesHtml(owner) + buildAssistantIntroNoticeHtml(owner);
     }
     return full
         .replace(/<img class="assistant-hero"[^>]*>/, '')

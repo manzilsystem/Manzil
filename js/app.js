@@ -522,6 +522,7 @@ const DELEGATED_ACTIONS = new Set([
     'requestOwnerPinOnWhatsApp',
     'resetAssistantChat',
     'resetAssistantChatFromSettings',
+    'openAbdoSettingsFromAssistant',
     'resetAssistantIntroFromSettings',
     'resetReceiptTemplate',
     'resetReminderTemplate',

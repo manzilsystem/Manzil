@@ -5591,6 +5591,15 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 }
 .assistant-list li { font-size: var(--font-72); line-height: var(--leading-170); }
 .assistant-note { margin-top: var(--space-45); color: var(--text-muted); font-size: var(--font-67); line-height: var(--leading-170); }
+.assistant-intro { margin-top: var(--space-50); }
+.assistant-intro-title { margin: var(--space-none); font-size: var(--font-70); font-weight: var(--weight-700); }
+.assistant-intro-list { display: grid; gap: var(--space-35); margin: var(--space-40) var(--space-none) var(--space-none); padding: var(--space-none); list-style: none; counter-reset: assistant-intro; }
+.assistant-intro-list li { display: grid; grid-template-columns: 1.4rem 1fr; align-items: start; gap: var(--space-40); font-size: var(--font-67); line-height: var(--leading-170); counter-increment: assistant-intro; }
+.assistant-intro-list li::before { content: counter(assistant-intro); display: inline-flex; align-items: center; justify-content: center; width: 1.4rem; height: 1.4rem; border-radius: var(--radius-circle); border: 1px solid currentColor; font-size: var(--font-60); font-weight: var(--weight-700); }
+.assistant-intro-once { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: var(--space-40); margin-top: var(--space-50); padding: var(--space-45); border: 1px dashed currentColor; border-radius: var(--radius-90); font-size: var(--font-64); line-height: var(--leading-170); }
+.assistant-intro-once i { margin-top: var(--space-15); }
+.assistant-intro-settings { min-height: 44px; margin-top: var(--space-40); padding: var(--space-none) var(--space-70); border-radius: var(--radius-90); }
+
 .assistant-link {
     color: var(--accent-color);
     font-weight: var(--weight-800);

@@ -19,7 +19,7 @@ for (const width of [390, 360]) {
         await page.locator('#assistantInput').press('Enter');
         const log = page.locator('#assistantLog');
         await expect(log).toContainText('ماوصلتش للمقصود', { timeout: 8000 });
-        await expect(log.locator('.assistant-bubble li')).toHaveCount(3);
+        await expect(log.locator('.assistant-msg.is-bot').last().locator('.assistant-bubble li')).toHaveCount(3);
         await page.screenshot({ path: info.outputPath(`persona-fallback-${width}.png`) });
         await page.screenshot({ path: `/tmp/persona-fallback-${width}.png` });
         const overflow = await page.evaluate(() => {

@@ -207,6 +207,13 @@ function switchSettingsTab(tab) {
     document.getElementById('settings-content')?.scrollTo?.({ top: 0, behavior: 'auto' });
 }
 
+/** من مقدمة عم عبده: يقفل المحادثة ويفتح الإعدادات على صفحة «عم عبده» اللي فيها نفس المحتوى. */
+function openAbdoSettingsFromAssistant() {
+    if (typeof closeModal === 'function') closeModal('assistantModal');
+    if (typeof openSettingsModal === 'function') openSettingsModal();
+    if (typeof switchSettingsTab === 'function') switchSettingsTab('abdo');
+}
+
 /** «إعادة المقدمة»: the self-introduction shows again the next time the chat opens. */
 function resetAssistantIntroFromSettings() {
     if (typeof resetAssistantIntro !== 'function') return;
