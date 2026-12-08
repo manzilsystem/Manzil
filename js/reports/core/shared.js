@@ -556,6 +556,39 @@ function hasReportMetricHelpers() {
         .every(name => typeof /** @type {any} */ (globalThis)[name] === 'function');
 }
 
+/**
+ * Apartments whose billing start falls after a month that already carries a subscription payment. The payment
+ * stays in the period report and the cashbox but disappears from the annual summary, the apartments report and
+ * the resident statement, so the report quality check names the apartments before the manager prints.
+ * One pass over the income, so a building with thousands of payments still renders instantly.
+ * @returns {{resident: any, paidMonthKey: string, startMonthKey: string}[]}
+ */
+function getBillingStartAfterPaymentResidents() {
+    const residents = Array.isArray(state?.residents) ? state.residents : [];
+    const income = Array.isArray(state?.income) ? state.income : [];
+    if (!residents.length || !income.length) return [];
+    const earliestPaid = new Map();
+    income.forEach(payment => {
+        if (!payment || !payment.residentId) return;
+        if (typeof isSubscriptionIncome === 'function' && !isSubscriptionIncome(payment)) return;
+        if (!(Number(payment.amount) > 0)) return;
+        const key = monthLabelToKey(payment.month);
+        if (!key) return;
+        const current = earliestPaid.get(payment.residentId);
+        if (!current || key < current) earliestPaid.set(payment.residentId, key);
+    });
+    if (!earliestPaid.size) return [];
+    const found = [];
+    residents.forEach(resident => {
+        const paidMonthKey = earliestPaid.get(resident.id);
+        if (!paidMonthKey) return;
+        const startMonthKey = typeof getResidentBillingStartKey === 'function' ? getResidentBillingStartKey(resident) : null;
+        if (!startMonthKey || paidMonthKey >= startMonthKey) return;
+        found.push({ resident, paidMonthKey, startMonthKey });
+    });
+    return found.sort((a, b) => a.startMonthKey.localeCompare(b.startMonthKey));
+}
+
 function runReportQualityCheck() {
     if (!hasReportMetricHelpers()) return false;
     const note = document.getElementById('reportQualityNote');
@@ -574,14 +607,26 @@ function runReportQualityCheck() {
     if (records.some(item => item.residentId && !residents.some(resident => resident.id === item.residentId))) {
         issues.push('سجل لمالك غير معروف');
     }
+    // Payments recorded before the apartment's billing start stay in the period report and the cashbox but
+    // vanish from the annual summary, the apartments report and the statement: name them before printing.
+    const billingStartGaps = typeof getBillingStartAfterPaymentResidents === 'function'
+        ? getBillingStartAfterPaymentResidents()
+        : [];
+    if (billingStartGaps.length) issues.push('بداية محاسبة بعد دفعة مسجلة');
     const score = Math.max(0, 100 - issues.length * 12);
     // Nothing reviewed yet (data still loading, or an empty building): never claim "all fine".
     const nothingReviewed = records.length === 0;
+    const billingStartNote = billingStartGaps.length
+        ? ' فيه بداية محاسبة بعد أول دفعة مسجلة في '
+          + billingStartGaps.slice(0, 3).map(item => 'شقة ' + (typeof toArabicDigits === 'function' ? toArabicDigits(item.resident.apartmentNumber || '—') : (item.resident.apartmentNumber || '—'))).join('، ')
+          + (billingStartGaps.length > 3 ? ' وغيرها' : '')
+          + '، والدفعة دي مش بتظهر في ملخص السنة ولا تقرير الشقق ولا كشف الحساب. صحّح بداية المحاسبة من شاشة الشقة، أو عدّل شهر الدفعة.'
+        : '';
     if (note) {
         note.textContent = nothingReviewed
             ? 'فحص الدقة: لسه مفيش حركات تتراجع. هيظهر هنا أول ما تتسجل بيانات.'
             : issues.length
-            ? 'فحص الدقة: ' + issues.join('، ') + '. راجع السجلات قبل الطباعة.'
+            ? 'فحص الدقة: ' + issues.join('، ') + '.' + billingStartNote + ' راجع السجلات قبل الطباعة.'
             : 'فحص الدقة: راجعنا ' + fmtNum(records.length) + ' حركة و' + fmtNum(residents.length) + ' مالك، وكلها سليمة.';
     }
     if (meter) {
