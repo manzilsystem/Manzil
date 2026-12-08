@@ -18,7 +18,7 @@ test('settings ends with the installed release and the moment it landed', async 
 
     const line = page.locator('#settingsAppVersion');
     await expect(line).toBeVisible();
-    await expect(line).toContainText('الإصدار manzil-');
+    await expect(line).toContainText('الإصدار v');
     await expect(line).toContainText('آخر تحديث');
     // Latin digits, like the rest of the screen.
     await expect(line).not.toContainText(/[٠-٩]/);

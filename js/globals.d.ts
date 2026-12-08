@@ -27,6 +27,8 @@ interface Window {
     manzilErrorLog?: () => unknown[];
     __manzilPeriodReportRequestToken?: number;
     MANZIL_RELEASE?: string;
+    /** الرقم المقروء اللي بيتعرض للمستخدم، زي 1.4.2 (من غير v). */
+    MANZIL_VERSION?: string;
     MANZIL_EXTENDED_REPORTS?: Record<string, unknown>;
     MANZIL_INSIGHTS_REPORTS?: Record<string, unknown>;
     MANZIL_COLLECTION_CURVE_REPORT?: Record<string, unknown>;
