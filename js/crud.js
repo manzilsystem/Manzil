@@ -1593,6 +1593,14 @@ async function addSubscriptionRateChange(event) {
         toast(priorBalanceRateConflictMessage(rateConflict), 'error');
         return;
     }
+    if (chosenBillingStart) {
+        // Moving the start past a month that already carries a payment would hide that payment from the
+        // annual summary, the apartments report and the statement. Refuse it with one shared message.
+        const startConflict = typeof getBillingStartPaymentConflict === 'function'
+            ? getBillingStartPaymentConflict(resident, `${chosenBillingStart}-01`, resident.billingStartMonth || '')
+            : null;
+        if (startConflict) { toast(billingStartPaymentConflictMessage(startConflict), 'error'); return; }
+    }
     const previousState = cloneStateSnapshot();
     resident.subscriptionRates = Array.isArray(resident.subscriptionRates) ? resident.subscriptionRates : [];
     resident.subscriptionRates = resident.subscriptionRates.filter(rate => rate.effectiveMonth !== effectiveDate);
@@ -1805,6 +1813,10 @@ async function handleResidentSubmit(e) {
             const previousAmount = getCurrentSubscriptionAmount(r);
             const previousBillingStart = r.billingStartMonth || '';
             const nextBillingStart = billingStartMonth || '';
+            const startConflict = typeof getBillingStartPaymentConflict === 'function'
+                ? getBillingStartPaymentConflict(r, nextBillingStart, previousBillingStart)
+                : null;
+            if (startConflict) { toast(billingStartPaymentConflictMessage(startConflict), 'error'); return; }
             const subscriptionChanged = Math.round(previousAmount * 100) !== Math.round(monthlyAmount * 100);
             if (!billingStartValue && residentNeedsBillingStartForPrice(r, getLocalMonthKey(), monthlyAmount)) {
                 suggestResidentBillingStart();
@@ -2425,6 +2437,10 @@ function ensureSubscriptionRateFromBillingStart(resident) {
 }
 
 async function adjustResidentBillingStart(resident, monthKey) {
+    const startConflict = typeof getBillingStartPaymentConflict === 'function'
+        ? getBillingStartPaymentConflict(resident, `${monthKey}-01`, resident.billingStartMonth || '')
+        : null;
+    if (startConflict) { toast(billingStartPaymentConflictMessage(startConflict), 'error'); return false; }
     const previousState = cloneStateSnapshot();
     resident.billingStartMonth = `${monthKey}-01`;
     const backfilled = ensureSubscriptionRateFromBillingStart(resident);
