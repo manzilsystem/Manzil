@@ -210,13 +210,11 @@
         try { stored = localStorage.getItem(THEME_KEY); } catch (error) { stored = null; }
         const appTheme = document.documentElement.getAttribute('data-theme');
         const theme = stored || (appTheme === 'light' ? 'light' : 'dark');
-        app().classList.toggle('pf-dark', theme === 'dark');
         syncThemeButton(theme);
     }
 
     function toggleTheme() {
-        const next = app().classList.contains('pf-dark') ? 'light' : 'dark';
-        app().classList.toggle('pf-dark', next === 'dark');
+        const next = (document.documentElement.getAttribute('data-theme') === 'dark') ? 'light' : 'dark';
         try { localStorage.setItem(THEME_KEY, next); } catch (error) { /* التخزين ممنوع: الثيم للجلسة بس */ }
         if (typeof applyLocalTheme === 'function') applyLocalTheme(next);
         if (typeof writeUiPrefs === 'function') writeUiPrefs({ theme: next });

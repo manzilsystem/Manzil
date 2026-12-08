@@ -8,16 +8,18 @@
    تحت #platformApp عشان مفيش أي تعارض مع تنسيقات التطبيق الأساسية.
    ========================================================================== */
 #platformApp {
-    --pf-bg: #F6F1E8;
-    --pf-card: #fff;
-    --pf-ink: #1A1713;
-    --pf-mut: #7A736A;
-    --pf-line: #E7DFD1;
-    --pf-accent: #C0563A;
-    --pf-pos: #4C6B4F;
-    --pf-warn: #C08A2E;
-    --pf-danger: #B4472F;
-    --pf-soft: #FAF6EC;
+    /* ألوان المنصة بقت من توكنز البوابة نفسها — مصدر واحد للهوية.
+       الوضع الداكن بييجي من [data-theme="dark"] على <html> ومفيش بالِت تانية. */
+    --pf-bg: var(--bg-main);
+    --pf-card: var(--bg-card);
+    --pf-ink: var(--text-main);
+    --pf-mut: var(--text-muted);
+    --pf-line: var(--border-color);
+    --pf-accent: var(--accent-color);
+    --pf-pos: var(--c-money);
+    --pf-warn: var(--c-due);
+    --pf-danger: var(--c-danger);
+    --pf-soft: var(--bg-input);
     position: fixed;
     inset: 0;
     z-index: 70;
@@ -31,18 +33,6 @@
     -webkit-font-smoothing: antialiased;
 }
 #platformApp[hidden] { display: none; }
-#platformApp.pf-dark {
-    --pf-bg: #171310;
-    --pf-card: #221C17;
-    --pf-ink: #F4EEE4;
-    --pf-mut: #A79C8E;
-    --pf-line: #332A22;
-    --pf-accent: #D97551;
-    --pf-pos: #7FA37F;
-    --pf-warn: #DDB26A;
-    --pf-danger: #E89C82;
-    --pf-soft: #241E18;
-}
 body.pf-open { overflow: hidden; }
 #platformApp *, #platformApp *::before, #platformApp *::after { box-sizing: border-box; }
 #platformApp a { color: inherit; }
@@ -73,8 +63,8 @@ body.pf-open { overflow: hidden; }
 #platformApp .pf-mode { width: 35px; height: 35px; border: 1px solid var(--pf-line); background: var(--pf-card); border-radius: 11px; opacity: .9; }
 #platformApp .pf-mode:hover { background: var(--pf-bg); opacity: 1; }
 #platformApp .pf-i-sun { display: none; }
-#platformApp.pf-dark .pf-i-moon { display: none; }
-#platformApp.pf-dark .pf-i-sun { display: block; }
+[data-theme="dark"] #platformApp .pf-i-moon { display: none; }
+[data-theme="dark"] #platformApp .pf-i-sun { display: block; }
 #platformApp .pf-vdiv { width: 1px; height: 30px; background: var(--pf-line); }
 /* مبدّل المساحة في مكان بلوك الحساب: الشارة بتقول المساحة الحالية وتفتح قايمة المساحات */
 #platformApp .pf-space { position: relative; }
@@ -103,7 +93,7 @@ body.pf-open { overflow: hidden; }
 #platformApp .pf-hello h1 { font-size: 28px; font-weight: 800; letter-spacing: -.6px; margin: 0; }
 #platformApp .pf-hello p { font-size: 13px; color: var(--pf-mut); margin: 4px 0 0; }
 #platformApp .pf-live { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 700; color: var(--pf-pos); background: #EDF1EA; border-radius: 999px; padding: 6px 12px; white-space: nowrap; }
-#platformApp.pf-dark .pf-live { background: #22301F; color: #9DBE9A; }
+[data-theme="dark"] #platformApp .pf-live { background: #22301F; color: #9DBE9A; }
 #platformApp .pf-live i { width: 7px; height: 7px; border-radius: 50%; background: var(--pf-pos); }
 #platformApp .pf-content { flex: 1; }
 #platformApp .pf-loading { padding: 40px 0; text-align: center; color: var(--pf-mut); font-size: 13px; }
@@ -120,7 +110,7 @@ body.pf-open { overflow: hidden; }
 #platformApp .pf-sg.on { background: var(--pf-card); color: var(--pf-ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 #platformApp .pf-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 26px; }
 #platformApp .pf-pc { background: var(--pf-card); border: 1px solid #EBE3D5; border-radius: 16px; padding: 18px 18px 20px; box-shadow: 0 1px 2px rgba(26,23,19,.04), 0 10px 24px rgba(26,23,19,.045); border-top: 3px solid var(--pf-pos); text-decoration: none; color: inherit; display: block; transition: transform .16s ease, box-shadow .16s ease; }
-#platformApp.pf-dark .pf-pc { border-color: #332A22; box-shadow: none; }
+[data-theme="dark"] #platformApp .pf-pc { border-color: #332A22; box-shadow: none; }
 #platformApp .pf-pc:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgba(26,23,19,.06), 0 18px 34px rgba(26,23,19,.10); }
 #platformApp .pf-pc:focus-visible { outline: 2px solid var(--pf-accent); outline-offset: 3px; }
 #platformApp .pf-pc.is-off { border-top-color: #B4472F; }
@@ -129,17 +119,17 @@ body.pf-open { overflow: hidden; }
 #platformApp .pf-ph { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 #platformApp .pf-pname { font-size: 16.5px; font-weight: 800; }
 #platformApp .pf-chip { background: var(--pf-bg); border: 1px solid #EAE0CF; border-radius: 999px; padding: 4px 10px; font-size: 11px; white-space: nowrap; }
-#platformApp.pf-dark .pf-chip { background: #2A231C; border-color: #3A3027; color: #E8DFD2; }
+[data-theme="dark"] #platformApp .pf-chip { background: #2A231C; border-color: #3A3027; color: #E8DFD2; }
 #platformApp .pf-pl { font-size: 11.5px; color: var(--pf-mut); margin-top: 5px; }
 #platformApp .pf-pstats { display: flex; margin-top: 16px; border-top: 1px solid #F1EADF; padding-top: 13px; }
-#platformApp.pf-dark .pf-pstats { border-color: #332A22; }
+[data-theme="dark"] #platformApp .pf-pstats { border-color: #332A22; }
 #platformApp .pf-pstats div { flex: 1; text-align: center; }
 #platformApp .pf-pstats div + div { border-inline-start: 1px solid #F1EADF; }
-#platformApp.pf-dark .pf-pstats div + div { border-color: #332A22; }
+[data-theme="dark"] #platformApp .pf-pstats div + div { border-color: #332A22; }
 #platformApp .pf-pstats i { font-style: normal; display: block; font-size: 10.5px; color: var(--pf-mut); margin-bottom: 3px; }
 #platformApp .pf-pstats b { font-size: 15.5px; font-weight: 800; }
 #platformApp .pf-pbar { height: 4px; background: #EFE8DB; border-radius: 99px; margin-top: 14px; overflow: hidden; }
-#platformApp.pf-dark .pf-pbar { background: #332A22; }
+[data-theme="dark"] #platformApp .pf-pbar { background: #332A22; }
 #platformApp .pf-pbar i { display: block; height: 100%; background: var(--pf-pos); border-radius: 99px; }
 #platformApp .pf-pc.is-off .pf-pbar i { background: #B4472F; }
 #platformApp .pf-pc.is-wait .pf-pbar i { background: #C08A2E; }
@@ -147,22 +137,22 @@ body.pf-open { overflow: hidden; }
 /* ---- العمودين ---- */
 #platformApp .pf-cols { display: grid; grid-template-columns: 1fr 320px; gap: 22px; align-items: start; }
 #platformApp .pf-panel { background: var(--pf-card); border-radius: 18px; box-shadow: 0 1px 2px rgba(26,23,19,.05), 0 10px 26px rgba(26,23,19,.05); overflow: hidden; }
-#platformApp.pf-dark .pf-panel { box-shadow: none; }
+[data-theme="dark"] #platformApp .pf-panel { box-shadow: none; }
 #platformApp .pf-phead { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 12px; }
 #platformApp .pf-phead h3 { font-size: 15px; font-weight: 800; margin: 0; }
 #platformApp .pf-phead h3 span { color: var(--pf-mut); font-weight: 700; font-size: 12px; margin-inline-start: 4px; }
 #platformApp .pf-phead a { font-size: 12px; font-weight: 700; color: var(--pf-accent); text-decoration: none; }
 #platformApp .pf-toolsrow { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 2px 18px 16px; flex-wrap: wrap; }
 #platformApp .pf-tabbar { display: flex; gap: 6px; background: var(--pf-bg); border: 1px solid #EDE4D4; border-radius: 999px; padding: 5px; width: max-content; max-width: 100%; overflow-x: auto; }
-#platformApp.pf-dark .pf-tabbar { border-color: #332A22; }
+[data-theme="dark"] #platformApp .pf-tabbar { border-color: #332A22; }
 #platformApp .pf-tab { font-size: 12.5px; font-weight: 800; color: var(--pf-mut); text-decoration: none; padding: 8px 16px; border-radius: 999px; display: flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer; border: 0; background: transparent; font-family: inherit; }
 #platformApp .pf-tab.on { background: var(--pf-card); color: var(--pf-ink); box-shadow: 0 1px 3px rgba(0,0,0,.09); }
 #platformApp .pf-tab span { font-size: 10.5px; font-weight: 800; background: #EAE1D1; color: #5C554B; border-radius: 999px; padding: 1px 7px; }
 #platformApp .pf-tab.on span { background: #F3E7DA; color: var(--pf-accent); }
-#platformApp.pf-dark .pf-tab span { background: #332A22; color: #C9BFB0; }
+[data-theme="dark"] #platformApp .pf-tab span { background: #332A22; color: #C9BFB0; }
 #platformApp .pf-chips { display: flex; gap: 10px; flex-wrap: wrap; }
 #platformApp .pf-kp { background: var(--pf-soft); border: 1px solid #EFE6D6; border-radius: 12px; padding: 9px 14px; min-width: 84px; }
-#platformApp.pf-dark .pf-kp { border-color: #332A22; }
+[data-theme="dark"] #platformApp .pf-kp { border-color: #332A22; }
 #platformApp .pf-kp i { display: block; font-style: normal; font-size: 10.5px; color: var(--pf-mut); margin-bottom: 2px; }
 #platformApp .pf-kp b { font-size: 16px; font-weight: 800; }
 
@@ -176,14 +166,14 @@ body.pf-open { overflow: hidden; }
 #platformApp .pf-t tbody td:first-child { border-inline-start: 0; }
 #platformApp .pf-t tbody tr:last-child td { border-bottom: 0; }
 #platformApp .pf-t tbody tr:hover td { background: #FCFAF5; }
-#platformApp.pf-dark .pf-t thead th { background: #2A231C; color: #EFE7DA; border-color: #3A3027; }
-#platformApp.pf-dark .pf-t tbody td { border-color: #2E261E; }
-#platformApp.pf-dark .pf-t tbody tr:hover td { background: #28211A; }
+[data-theme="dark"] #platformApp .pf-t thead th { background: #2A231C; color: #EFE7DA; border-color: #3A3027; }
+[data-theme="dark"] #platformApp .pf-t tbody td { border-color: #2E261E; }
+[data-theme="dark"] #platformApp .pf-t tbody tr:hover td { background: #28211A; }
 #platformApp .pf-mut { color: var(--pf-mut); font-size: 12px; }
 #platformApp .pf-act { font-size: 11.5px; color: var(--pf-accent); font-weight: 700; white-space: nowrap; text-decoration: none; cursor: pointer; background: none; border: 0; font-family: inherit; padding: 0; }
 #platformApp .pf-who { display: flex; align-items: center; gap: 10px; }
 #platformApp .pf-av { width: 30px; height: 30px; border-radius: 50%; background: #F0E7D9; color: #8A6A45; display: grid; place-items: center; font-weight: 800; font-size: 12px; flex: 0 0 auto; }
-#platformApp.pf-dark .pf-av { background: #2E261E; color: #E8DFD2; }
+[data-theme="dark"] #platformApp .pf-av { background: #2E261E; color: #E8DFD2; }
 #platformApp .pf-who b { display: block; font-size: 13px; font-weight: 800; }
 #platformApp .pf-who i { font-style: normal; font-size: 11px; color: var(--pf-mut); display: block; }
 #platformApp .pf-tag { display: inline-block; font-size: 10px; font-weight: 700; color: #8A6A45; background: #F3EADC; border-radius: 6px; padding: 1px 6px; margin-inline-start: 6px; vertical-align: middle; }
@@ -207,9 +197,9 @@ body.pf-open { overflow: hidden; }
 #platformApp .pf-pri.md i { background: #C08A2E; }
 #platformApp .pf-pri.lo { background: #EDF1EA; color: #4C6B4F; }
 #platformApp .pf-pri.lo i { background: #4C6B4F; }
-#platformApp.pf-dark .pf-pri.hi { background: #3A231C; color: #E89C82; }
-#platformApp.pf-dark .pf-pri.md { background: #332818; color: #DDB26A; }
-#platformApp.pf-dark .pf-pri.lo { background: #23301F; color: #9DBE9A; }
+[data-theme="dark"] #platformApp .pf-pri.hi { background: #3A231C; color: #E89C82; }
+[data-theme="dark"] #platformApp .pf-pri.md { background: #332818; color: #DDB26A; }
+[data-theme="dark"] #platformApp .pf-pri.lo { background: #23301F; color: #9DBE9A; }
 
 /* ---- الصفحات ---- */
 #platformApp .pf-pag { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-top: 1px solid var(--pf-line); font-size: 11.5px; color: var(--pf-mut); gap: 10px; flex-wrap: wrap; }
@@ -220,10 +210,10 @@ body.pf-open { overflow: hidden; }
 
 /* ---- العمود الجانبي ---- */
 #platformApp .pf-side .pf-card2 { background: var(--pf-card); border-radius: 18px; padding: 18px 20px; margin-bottom: 18px; box-shadow: 0 1px 2px rgba(26,23,19,.05), 0 10px 26px rgba(26,23,19,.05); }
-#platformApp.pf-dark .pf-card2 { box-shadow: none; }
+[data-theme="dark"] #platformApp .pf-card2 { box-shadow: none; }
 #platformApp .pf-side h4 { font-size: 13px; font-weight: 800; margin: 0 0 6px; }
 #platformApp .pf-side .pf-it { display: flex; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid #F2ECE2; font-size: 12.5px; }
-#platformApp.pf-dark .pf-side .pf-it { border-color: #2E261E; }
+[data-theme="dark"] #platformApp .pf-side .pf-it { border-color: #2E261E; }
 #platformApp .pf-side .pf-it:last-child { border-bottom: 0; }
 #platformApp .pf-side .pf-it b { font-weight: 800; white-space: nowrap; }
 #platformApp .pf-side .pf-it span { color: var(--pf-ink); }
