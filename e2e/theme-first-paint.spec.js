@@ -2,9 +2,9 @@ const { test, expect } = require('@playwright/test');
 const { loadShell } = require('./helpers');
 
 // The theme lives on the device now, so it must be painted before the app draws anything -
-// not a dark flash that flips to light once the session loads. The lock screen itself is a
-// fixed brand surface (css/style.css: #pinLockModal), so the first frame that matters is the
-// one right after unlocking: it must already be the chosen theme.
+// not a dark flash that flips to light once the session loads. The lock screen follows the same
+// device theme (css/style.css: [data-theme="light"] #pinLockModal), so the first frame that
+// matters is the one right after unlocking: it must already be the chosen theme.
 const measure = `(() => {
     const paint = colour => {
         const canvas = document.createElement('canvas')

@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114"> <link rel="stylesheet" href="fonts/noto-kufi-arabic.css?v=6085c0b48e">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=f8ea82433b">
-    <link rel="stylesheet" href="css/style.css?v=bb572b50ce">
+    <link rel="stylesheet" href="css/style.css?v=8fc653603a">
     <link rel="stylesheet" href="css/platform.css?v=5349571240">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
@@ -71,9 +71,6 @@
                 </div>
             </aside>
             <section class="auth-login-panel">
-                <div class="auth-hero">
-                    <img class="auth-hero-logo" src="icons/manzil-brand.webp?v=fbc5fb6cfc" alt="منزل | لإدارة شؤون العقارات" width="320" height="320" decoding="async">
-                </div>
                 <div class="auth-form-heading">
                     <p class="auth-kicker">أهلاً بيك في Manzil</p>
                     <h2 id="pinLockTitle">دخول مدير المبنى</h2>
@@ -114,8 +111,7 @@
                     <p id="pinRequestNotice" class="hidden text-xs text-emerald-300 leading-6 mt-2" role="status" aria-live="polite">تم تجهيز طلبك في واتساب. اضغط «إرسال» لإبلاغ مدير المبنى، وسيُراجع طلبك ويرسل لك الرقم السري في أقرب وقت.</p>
                 </details>
                 <p class="auth-security-note">تُعرض بيانات المبنى بعد التحقق من الحساب، وتُحدد الصلاحيات بحسب دور المستخدم.</p>
-                <div class="auth-mobile-foot">
-                    <p class="auth-foot-legal">© <span data-copyright-year>2026</span> شركة سنا للبرمجيات. جميع الحقوق محفوظة.</p>
+                <div class="auth-version-line auth-mobile-foot">
                     <p class="auth-foot-version" id="authVersionLabel" dir="ltr"></p>
                 </div>
             </section>
@@ -3298,7 +3294,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-6cb3e8c071" defer></script>
+    <script src="js/telemetry.js?v=manzil-3bb47fcc60" defer></script>
     <script src="js/state.js?v=c334cf8185" defer></script>
     <script src="js/access.js?v=bc8353871d" defer></script>
     <script src="js/render.js?v=56203382e0" defer></script>
