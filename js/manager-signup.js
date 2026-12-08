@@ -37,7 +37,7 @@ function validateManagerSignupInput(input) {
         const why = typeof phoneProblemText === 'function' ? phoneProblemText(input.rawPhone) : '';
         return ['signupPhone', 'رقم الجوال غير صحيح' + (why ? ': ' + why : '') + '. اكتب رقمًا مصريًا (01012345678) أو دوليًا يبدأ بـ +'];
     }
-    if (input.password.length < 8) return ['signupPassword', 'كلمة المرور 8 حروف على الأقل.'];
+    if (input.password.length < 12) return ['signupPassword', 'كلمة المرور 12 حرف على الأقل.'];
     if (input.password !== input.passwordConfirm) return ['signupPasswordConfirm', 'كلمتا المرور مش متطابقتين.'];
     return null;
 }

@@ -1599,6 +1599,20 @@ async function signOutLocally() {
     }
 }
 
+// الخروج اللي المستخدم بيطلبه بنفسه (قفل الجلسة / تبديل المستخدم): بيبطّل جلسات
+// الحساب كلها على السيرفر (scope: 'global')، فأي توكن اتسرق من جهاز تاني بيموت معاه.
+// مسارات التنظيف الداخلية (خطأ تحميل، استعادة كلمة مرور ملغاة) تفضل 'local' عشان
+// عطل شبكة على جهاز واحد ميعملش خروج لباقي الأجهزة.
+async function signOutEverywhere() {
+    if (typeof releasePushForSignOut === 'function') { try { await releasePushForSignOut(); } catch { /* best effort */ } }
+    try {
+        const { error } = await supabaseClient.auth.signOut({ scope: 'global' });
+        return error || null;
+    } catch (error) {
+        return error;
+    }
+}
+
 function showPasswordRecoveryModal() {
     const modal = document.getElementById('passwordRecoveryModal');
     if (!modal) {
@@ -1607,7 +1621,18 @@ function showPasswordRecoveryModal() {
     }
     for (const id of ['recoveryNewPassword', 'recoveryConfirmPassword']) {
         const input = /** @type {HTMLInputElement | null} */ (document.getElementById(id));
-        if (input) input.value = '';
+        if (!input) continue;
+        input.value = '';
+        input.setCustomValidity('');
+        // الحقل عليه minlength="12"، ورسالة المتصفح الافتراضية إنجليزية ومش بتقول الحد.
+        // بنخليها بنفس كلام التحقق في الجافاسكريبت عشان المستخدم يشوف نفس الرسالة.
+        if (!input.dataset.minLengthWired) {
+            input.dataset.minLengthWired = '1';
+            input.addEventListener('invalid', () => {
+                input.setCustomValidity('يجب أن تتكون كلمة المرور من 12 حرفًا على الأقل.');
+            });
+            input.addEventListener('input', () => input.setCustomValidity(''));
+        }
     }
     const error = document.getElementById('passwordRecoveryError');
     if (error) { error.textContent = ''; error.classList.add('hidden'); }
@@ -1645,8 +1670,8 @@ async function submitPasswordRecovery(event) {
     const showError = message => {
         if (errorElement) { errorElement.textContent = message; errorElement.classList.remove('hidden'); }
     };
-    if (password.length < 8 || password.length > 128) {
-        showError('يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.');
+    if (password.length < 12 || password.length > 128) {
+        showError('يجب أن تتكون كلمة المرور من 12 حرفًا على الأقل.');
         return;
     }
     if (password !== confirmation) {
@@ -1710,9 +1735,48 @@ async function submitSupabaseLogin(event) {
         let data;
         let error;
         if (isManagerEmail) {
+            // كلمة مرور المدير بتتحقق في دالة manager-login مش عند Auth مباشرة: القفل بعد
+            // المحاولات الفاشلة موجود هناك بس (Auth ما عندهاش قفل على مستوى الحساب)،
+            // وبعد أول دخول كلمة مرور Auth بتتحول لقيمة مشتقة محدش بيكتبها.
             authRequestFailed = true;
-            ({ data, error } = await supabaseClient.auth.signInWithPassword({ email: identifier, password }));
+            const response = await supabaseClient.functions.invoke('manager-login', {
+                body: { email: identifier, password }
+            });
             authRequestFailed = false;
+            data = response.data;
+            error = response.error;
+            if (error) {
+                let details = data || {};
+                if (error.context && typeof error.context.clone === 'function') {
+                    try { details = await error.context.clone().json(); } catch {}
+                }
+                if (details?.error === 'rate_limited') {
+                    const retrySeconds = Math.max(1, Number(details.retry_after_seconds) || 900);
+                    const retryMinutes = Math.ceil(retrySeconds / 60);
+                    showSupabaseError(`تم إيقاف محاولات الدخول مؤقتًا بسبب تكرار كلمة مرور غير صحيحة. حاول بعد ${retryMinutes} دقيقة.`);
+                } else if (details?.error === 'invalid_credentials' || Number(error.context?.status) === 401) {
+                    showSupabaseError('البريد الإلكتروني أو كلمة المرور غير صحيحة.');
+                } else if (isOwnerLoginNetworkFailure(error, details)) {
+                    showSupabaseError('تعذر الاتصال، تأكد من الإنترنت وحاول مرة أخرى.');
+                } else {
+                    showSupabaseError('خدمة الدخول غير متاحة مؤقتًا. حاول لاحقًا.');
+                }
+                return;
+            }
+            if (!data?.session?.access_token || !data?.session?.refresh_token) {
+                showSupabaseError('لم تُنشأ جلسة دخول. حاول مجددًا.');
+                return;
+            }
+            const managerSession = await supabaseClient.auth.setSession({
+                access_token: data.session.access_token,
+                refresh_token: data.session.refresh_token
+            });
+            if (managerSession.error || !managerSession.data?.session) {
+                showSupabaseError('تعذر إنشاء جلسة الدخول. تحقق من الاتصال وحاول مجددًا.');
+                return;
+            }
+            data = managerSession.data;
+            error = null;
         } else {
             authRequestFailed = true;
             const response = await supabaseClient.functions.invoke('owner-login', {
@@ -1980,9 +2044,31 @@ async function submitFirstOwnerPinChange(event) {
     await openAuthenticatedApp();
 }
 
+// عمر الجلسة على الجهاز: سوبابيز على الخطة المجانية مش بتسمح بتحديد عمر لـ refresh token
+// (sessions_timebox و inactivity_timeout على Pro بس — اتأكدنا: 402). فبنعمل نفس الحد في
+// التطبيق: أول ما الجلسة تعدّي 30 يوم بنعمل خروج كامل من الحساب على السيرفر ونطلب دخول
+// تاني. الحد ده بيتطبق لحظة فتح التطبيق؛ التوكن نفسه لسه صالح على السيرفر لو حد سرقه،
+// عشان كده بنبطّله بالخروج الكامل بدل ما نكتفي بمسحه محليًا.
+const SESSION_AGE_KEY = 'manzil.sessionStartedAt';
+const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+function sessionAgeExceeded() {
+    try {
+        const started = Number(localStorage.getItem(SESSION_AGE_KEY) || 0);
+        if (!started) { localStorage.setItem(SESSION_AGE_KEY, String(Date.now())); return false; }
+        return Date.now() - started > SESSION_MAX_AGE_MS;
+    } catch { return false; }
+}
+
 async function openAuthenticatedApp() {
     if (!activeSession) {
         setAuthModal(true);
+        return;
+    }
+    if (sessionAgeExceeded()) {
+        clearAuthenticatedState();
+        setAuthModal(true, 'انتهت مدة الجلسة على هذا الجهاز (30 يومًا). سجّل الدخول مرة أخرى.');
+        signOutEverywhere().catch(() => {});
         return;
     }
     setAuthModal(false);
@@ -2014,10 +2100,11 @@ async function lockCurrentSession() {
         setAuthModal(true, 'جاري قفل الجلسة...');
         lockSignOutPending = true;
         let error;
-        try { error = await signOutLocally(); } finally { lockSignOutPending = false; }
+        try { error = await signOutEverywhere(); } finally { lockSignOutPending = false; }
+        try { localStorage.removeItem(SESSION_AGE_KEY); } catch { /* storage unavailable */ }
         // A login submitted while the lock was finishing owns the modal now.
         if (authLoading) return;
-        setAuthModal(true, error ? 'تم قفل الواجهة، لكن تعذر إنهاء جلسة Supabase المحلية. أعد الاتصال ثم سجّل الخروج مرة أخرى.' : '');
+        setAuthModal(true, error ? 'تم قفل الواجهة، لكن تعذر إنهاء الجلسة على السيرفر. أعد الاتصال ثم سجّل الخروج مرة أخرى.' : '');
     })();
     try { await lockInFlight; } finally { lockInFlight = null; }
 }

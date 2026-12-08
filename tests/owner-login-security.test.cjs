@@ -40,7 +40,7 @@ test('owner login Edge Function does not require a pre-existing JWT', () => {
 test('functions declared for Branching stay free of heavy npm bundles', () => {
     const config = fs.readFileSync(path.join(root, 'supabase/config.toml'), 'utf8');
     const declared = Array.from(config.matchAll(/^\[functions\.([^\]]+)\]/gm), match => match[1]).sort();
-    assert.deepEqual(declared, ['assistant-groq', 'health', 'monitor-client-errors', 'owner-login']);
+    assert.deepEqual(declared, ['assistant-groq', 'health', 'manager-login', 'monitor-client-errors', 'owner-login']);
 
     for (const slug of declared) {
         const source = fs.readFileSync(path.join(root, 'supabase/functions', slug, 'index.ts'), 'utf8');
@@ -79,10 +79,13 @@ test('owner login hashes the phone, rate-limits before Auth, and never returns a
     assert.doesNotMatch(loginFunction, /serviceRoleKey.*access_token/i);
 });
 
-test('owner PIN login is routed through the protected Edge Function, while manager email login stays on Auth', () => {
+test('both owner PIN and manager password logins are routed through protected Edge Functions', () => {
+    // المالك و المدير بيدخلوا من دالتين محميتين: التحقق من السر (PIN أو كلمة المرور) بيحصل
+    // عندنا مع عدّاد محاولات، وبعد أول دخول كلمة مرور Auth بتبقى قيمة مشتقة محدش بيكتبها.
     assert.match(client, /functions\.invoke\('owner-login'/);
+    assert.match(client, /functions\.invoke\('manager-login'/);
     assert.match(client, /auth\.setSession\(/);
-    assert.match(client, /auth\.signInWithPassword\(\{ email: identifier, password \}\)/);
+    assert.doesNotMatch(client, /auth\.signInWithPassword\(/);
 });
 
 test('first PIN change shares the same account lockout policy', () => {
