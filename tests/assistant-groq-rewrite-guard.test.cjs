@@ -35,6 +35,12 @@ test('«مفيش أي متأخرات» over a card with money still owed is reje
     assert.equal(api.assistantGroqRewriteSupported('تمام يا باشا، مفيش أي متأخرات.', ARREARS_CARD), false);
 });
 
+test('«مفيش شقق عليها مستحقات» over a card with money still owed is rejected', () => {
+    const api = load();
+    assert.equal(api.assistantGroqRewriteSupported('مفيش شقق عليها مستحقات.', ARREARS_CARD), false);
+    assert.equal(api.assistantGroqRewriteSupported('مفيش مستحقات على حد.', ARREARS_CARD), false);
+});
+
 test('an invented amount is rejected even when the wording is fine', () => {
     const api = load();
     assert.equal(api.assistantGroqRewriteSupported('المتأخرات ٥٬٠٠٠ ج.م على ١٠ شقق.', ARREARS_CARD), false);
