@@ -124,10 +124,12 @@ test('the conflict dialog stays an alertdialog and is still counted as an open m
     const appSource = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8');
     assert.match(appSource, /role'\) !== 'alertdialog'\) modal\.setAttribute\('role', 'dialog'\)/);
     assert.match(appSource, /querySelectorAll\('\[role="dialog"\], \[role="alertdialog"\]'\)/);
-    // The reload guard now follows unsaved typing rather than any open dialog, so a
-    // conflict dialog only holds the update back while it actually has text in it.
+    // An open dialog only holds the update back while it holds something the user
+    // would lose: a form with a value in it. A conflict notice has no field, so it
+    // can never pin the app to an old release.
     const swRegister = fs.readFileSync(path.join(root, 'js', 'sw-register.js'), 'utf8');
-    assert.match(swRegister, /const appIsBusy = \(\) => hasUnsavedFieldValue\(\);/);
+    assert.match(swRegister, /const appIsBusy = \(\) => hasUnsavedFieldValue\(\) \|\| writesInFlight > 0 \|\| openFormHasContent\(\);/);
+    assert.match(swRegister, /querySelectorAll\('\[role="dialog"\], \[role="alertdialog"\]'\)/);
 });
 
 test('a blocking alertdialog is the topmost modal whatever the DOM order is', () => {

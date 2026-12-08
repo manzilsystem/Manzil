@@ -11,20 +11,51 @@
     // a deploy. The running release id is baked into js/telemetry.js; version.json
     // is fetched from the network on every load and the page reloads itself once
     // when the two differ.
+    //
+    // The same ten minutes also sit in GitHub's own CDN: it keys its cache on the
+    // path, ignores the query string and ignores a request's Cache-Control, so
+    // version.json, index.html and sw.js can all answer with the previous release
+    // for up to ten minutes after a deploy, whatever the page asks for. A reload
+    // that lands inside that window comes back on the old shell, which is why a
+    // release is retried instead of being given up on after one try.
     const RELOAD_GUARD_KEY = 'manzil-release-reload';
     const RELOAD_DONE_KEY = 'manzil-release-done';
+    const RELOAD_TRIES_KEY = 'manzil-release-tries';
+    const RELOAD_AT_KEY = 'manzil-release-at';
+    // Ten tries over about fifteen minutes covers the ten-minute window and still
+    // stops a broken deploy from reloading the app forever. The first retry comes
+    // quickly, later ones back off to ninety seconds.
+    const RELOAD_TRIES = 10;
+    const RELOAD_RETRY_MS = 90 * 1000;
+    const retryDelay = attempt => Math.min(RELOAD_RETRY_MS, 30 * 1000 * Math.max(1, attempt));
     const readReloadGuard = () => {
         try { return sessionStorage.getItem(RELOAD_GUARD_KEY) || ''; } catch (error) { return ''; }
     };
     const writeReloadGuard = value => {
         try { sessionStorage.setItem(RELOAD_GUARD_KEY, value); } catch (error) {}
     };
-    // The release reload leaves ?r= in the address bar; strip it so a link the
-    // user copies or shares never carries an old release id.
+    const readStoredNumber = key => {
+        try { return Number(sessionStorage.getItem(key)) || 0; } catch (error) { return 0; }
+    };
+    const writeStoredNumber = (key, value) => {
+        try { sessionStorage.setItem(key, String(value)); } catch (error) {}
+    };
+    // Once the running release matches the deployed one the retries are spent,
+    // so the next deploy starts from a clean count.
+    const clearReloadAttempts = () => {
+        try {
+            sessionStorage.removeItem(RELOAD_GUARD_KEY);
+            sessionStorage.removeItem(RELOAD_TRIES_KEY);
+            sessionStorage.removeItem(RELOAD_AT_KEY);
+        } catch (error) {}
+    };
+    // The release reload leaves ?r= (and its attempt number) in the address bar;
+    // strip both so a link the user copies never carries an old release id.
     const loadedWith = new URL(location.href).searchParams.get('r');
     if (loadedWith) {
         const clean = new URL(location.href);
         clean.searchParams.delete('r');
+        clean.searchParams.delete('n');
         history.replaceState(null, '', clean.toString());
     }
     // js/telemetry.js declares RELEASE with const, so it is a lexical global and
@@ -72,9 +103,42 @@
             return String(element.value || '').trim() !== '';
         });
 
-    // Only real unsaved typing holds the reload back. An open dialog with empty
-    // fields — the PIN lock, a confirm sheet — is not work the user would lose.
-    const appIsBusy = () => hasUnsavedFieldValue();
+    // A save in flight is work the user would lose: reloading mid-write drops the
+    // request they just made. Every write the app sends (Supabase insert/update/
+    // delete, backups, push subscription) goes through window.fetch, so counting
+    // non-GET requests is enough to hold the update back until the write lands.
+    let writesInFlight = 0;
+    const nativeFetch = typeof window.fetch === 'function' ? window.fetch.bind(window) : null;
+    if (nativeFetch) {
+        window.fetch = (...args) => {
+            const request = args[0];
+            const method = String((args[1] && args[1].method) || (request && request.method) || 'GET').toUpperCase();
+            if (method === 'GET' || method === 'HEAD') return nativeFetch(...args);
+            writesInFlight += 1;
+            return nativeFetch(...args).finally(() => { writesInFlight -= 1; });
+        };
+    }
+
+    // An open form is work one tap away from being lost, even when its fields
+    // still hold the values the app filled in: a payment sheet prefilled with the
+    // flat's amount is exactly that. A dialog with nothing to lose — a confirm
+    // sheet, the conflict notice, the PIN lock — never holds an update back, so a
+    // dialog left open can never pin the app to an old release.
+    const GATE_DIALOG_IDS = ['pinLockModal'];
+    const openFormHasContent = () => [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')]
+        .some(dialog => {
+            if (GATE_DIALOG_IDS.includes(dialog.id)) return false;
+            if (dialog.classList.contains('hidden') || dialog.closest('.hidden, [hidden]')) return false;
+            return [...dialog.querySelectorAll('input, textarea')].some(field => {
+                if (field.disabled || field.readOnly) return false;
+                if (field.tagName === 'INPUT' && !TEXT_INPUT_TYPES.includes(field.type)) return false;
+                return String(field.value || '').trim() !== '';
+            });
+        });
+
+    // Only real work holds the reload back: unsaved typing, a form with something
+    // in it, a save that has not come back yet.
+    const appIsBusy = () => hasUnsavedFieldValue() || writesInFlight > 0 || openFormHasContent();
 
     // Every pending update is announced the moment it is known. When the app is
     // idle the reload follows after a short notice so it never reads as a
@@ -100,30 +164,57 @@
     const reloadForUpdate = () => {
         reloading = true;
         // A release reload carries the release id, which is a URL the browser has
-        // never cached, so the fresh shell cannot come from the HTTP cache.
+        // never cached, so the browser's own copy of the shell cannot be reused.
+        // The host's CDN ignores the query string, so the attempt number rides
+        // along only to make every try a distinct URL and to be counted.
         const url = new URL(location.href);
         // A worker-driven update has no release id of its own; the confirmation after the
         // reload only needs to know that this session reloaded on purpose.
         const reloadedInto = pendingRelease || runningRelease();
         try { sessionStorage.setItem(RELOAD_DONE_KEY, reloadedInto); } catch (error) {}
         if (pendingRelease) {
-            // One reload per release per session: a stale or mismatched
-            // version.json must never trap the user in a reload loop.
+            // The attempt is counted, not assumed to work: a reload that lands
+            // inside the host's ten-minute cache window comes back on the old
+            // shell and has to be tried again.
+            const attempt = readStoredNumber(RELOAD_TRIES_KEY) + 1;
+            writeStoredNumber(RELOAD_TRIES_KEY, attempt);
+            writeStoredNumber(RELOAD_AT_KEY, Date.now());
             writeReloadGuard(pendingRelease);
             url.searchParams.set('r', pendingRelease);
+            url.searchParams.set('n', String(attempt));
         }
         location.replace(url.toString());
     };
 
     let applyScheduled = false;
+    let retryTimer = 0;
     const applyPendingUpdate = () => {
         if (reloading || !updatePending || applyScheduled) return;
-        // Reloading over a field the user is typing in would discard their
-        // work. Announce the waiting update and let the retry apply it at the
-        // first idle moment, so nothing typed is ever lost.
+        // Reloading over a field the user is typing in, an open form or a save
+        // that is still in flight would discard their work. Announce the waiting
+        // update and let the retry apply it at the first idle moment, so nothing
+        // the user did is ever lost.
         if (appIsBusy()) {
             setUpdateBar(UPDATE_TEXT_PENDING);
             return;
+        }
+        // A reload for this release was already tried and the page came back on
+        // the old shell: the host is still serving its cached copy. Wait out the
+        // retry interval instead of looping, and stop once the tries are spent.
+        if (pendingRelease && readReloadGuard() === pendingRelease) {
+            if (readStoredNumber(RELOAD_TRIES_KEY) >= RELOAD_TRIES) {
+                setUpdateBar(UPDATE_TEXT_PENDING);
+                return;
+            }
+            const waited = Date.now() - readStoredNumber(RELOAD_AT_KEY);
+            const delay = retryDelay(readStoredNumber(RELOAD_TRIES_KEY));
+            if (waited < delay) {
+                setUpdateBar(UPDATE_TEXT_PENDING);
+                if (!retryTimer) {
+                    retryTimer = setTimeout(() => { retryTimer = 0; applyPendingUpdate(); }, delay - waited);
+                }
+                return;
+            }
         }
         applyScheduled = true;
         setUpdateBar(UPDATE_TEXT_PENDING);
@@ -157,8 +248,12 @@
                 const deployed = data && typeof data.release === 'string' ? data.release : '';
                 // No answer (404, offline, a proxy serving junk) means "unknown":
                 // keep the app usable and never reload on a guess.
-                if (!deployed || deployed === current) return;
-                if (deployed === readReloadGuard() || loadedWith === deployed) return;
+                if (!deployed) return;
+                if (deployed === current) {
+                    // This page is on the deployed release; earlier retries are spent.
+                    clearReloadAttempts();
+                    return;
+                }
                 pendingRelease = deployed;
                 updatePending = true;
                 applyPendingUpdate();
@@ -194,11 +289,12 @@
     });
     // Installed PWAs can stay open for days without a navigation, which is
     // the only other moment the browser checks for a new worker.
-    // Two minutes: a user who keeps the app open still moves to a new release
-    // quickly, and the check is one tiny JSON request.
+    // One minute: the host's cache holds a release for up to ten minutes, so the
+    // check is what decides how long the user keeps seeing the previous one, and
+    // it is a single tiny JSON request.
     setInterval(() => {
         if (document.visibilityState === 'visible') { refreshWorker(); checkRelease(); }
-    }, 2 * 60 * 1000);
+    }, 60 * 1000);
     // A dialog can close, or a field be cleared, between the checks above;
     // retry the waiting reload without user action.
     setInterval(() => { if (updatePending) applyPendingUpdate(); }, 5000);

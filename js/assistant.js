@@ -590,7 +590,6 @@ function resetAssistantSessionForAuthChange() {
     assistantChat = [];
     assistantContext = { period: null, residentId: null };
     assistantNoticeDraft = null;
-    assistantMorningBriefDay = { key: '', day: '' };
     assistantOperationDraft = null;
     assistantMutationDraft = null;
     assistantResidentEntryDraft = null;
