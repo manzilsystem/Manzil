@@ -1115,6 +1115,14 @@ function getAssistantMonthSummary(period, now = appNow()) {
     };
 }
 
+/**
+ * «مين أكتر واحد متأخر؟» / «أكتر شقة مديونة»: سؤال واحد بيتجاوب كامل في رد واحد،
+ * فمينفعش يتقسم لأجزاء ويتقال عليه «جاوبت على جزء واحد بس».
+ */
+function isAssistantTopArrearsQuestion(normalized) {
+    return /(?:مين|منو|اي شقه|ايه شقه)?\s*(?:هو\s+)?(?:اكتر|اكبر|اعلي|اعلى|اسوا)\s+(?:واحد|شقه|مالك|حد)?\s*(?:متاخر|عليه متاخرات|عليها متاخرات|مديون)|(?:اكتر|اكبر)\s+(?:متاخر|مديون)/.test(String(normalized || ''));
+}
+
 function getAssistantArrearsSnapshot(now = appNow()) {
     // Month labels are Arabic words, so a plain lexicographic sort puts
     // "أكتوبر" before "يناير". Use the application's calendar ordering.
@@ -1594,7 +1602,7 @@ function detectAssistantIntent(normalized, hasResident) {
     // لأن المحرّك المحلي مش عنده البيانات دي والموتور ممنوع يخترع.
     if (ASSISTANT_WEATHER_WORD.test(normalized)) return 'weather';
     if (/(?:مباراه|مباراة|ماتش|كوره|كورة|نتيجه|الدولار|الذهب|سعر الدولار|سعر الذهب|فيلم|اغنيه|اغنية)/.test(normalized)) return 'no_info';
-    if (assistantCanWrite() && /(?:مين|منو|اي شقه|ايه شقه)?\s*(?:هو\s+)?(?:اكتر|اكبر|اعلي|اعلى|اسوا)\s+(?:واحد|شقه|مالك|حد)?\s*(?:متاخر|عليه متاخرات|عليها متاخرات|مديون)|(?:اكتر|اكبر)\s+(?:متاخر|مديون)/.test(normalized)) return 'top_arrears';
+    if (assistantCanWrite() && isAssistantTopArrearsQuestion(normalized)) return 'top_arrears';
     const smallTalk = detectAssistantSmallTalk(normalized);
     if (smallTalk) return smallTalk;
     const responseMode = detectAssistantResponseMode(normalized);
@@ -5090,7 +5098,8 @@ function buildAssistantQueryPlan(text, now = appNow()) {
         || isAssistantFullyPaidQuestion(normalized)
         || isAssistantPaymentMethodQuestion(normalized)
         || isAssistantArrearsMonthsQuestion(normalized)
-        || isAssistantMonthReceiptsQuestion(normalized);
+        || isAssistantMonthReceiptsQuestion(normalized)
+        || isAssistantTopArrearsQuestion(normalized);
     const compoundIntents = wantsComparison || resident || residentMatches.length > 1 || answersFully
         ? []
         : refineAssistantCompoundIntents(detectAssistantCompoundIntents(normalized), normalized);
