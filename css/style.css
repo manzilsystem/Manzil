@@ -8548,9 +8548,7 @@ body.owner-mode .app-space-bar { display: none !important; }
    لحد ١٦٨٠ لأنها هي اللي بتستفيد من العرض. أقل من ١٦٠٠ مفيش أي تغيير. */
 @media screen and (min-width: 1600px) {
     body main#printableArea,
-    body main#printableArea.max-w-4xl,
-    body header .container { max-width: 80rem; }
-    body .app-space-bar { max-width: 80rem; }
+    body main#printableArea.max-w-4xl { max-width: 80rem; }
 
     body:has(#tab-reports:not(.hidden)) main#printableArea,
     body:has(#tab-cashbox:not(.hidden)) main#printableArea,
@@ -8560,6 +8558,7 @@ body.owner-mode .app-space-bar { display: none !important; }
     body:has(#tab-cashbox:not(.hidden)) main#printableArea.max-w-4xl,
     body:has(#tab-residents:not(.hidden)) main#printableArea.max-w-4xl,
     body:has(#tab-income:not(.hidden)) main#printableArea.max-w-4xl { max-width: 105rem; }
+}
 
     body:has(#tab-reports:not(.hidden)) header .container,
     body:has(#tab-cashbox:not(.hidden)) header .container,
