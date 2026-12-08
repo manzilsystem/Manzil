@@ -120,6 +120,78 @@ function assistantGroqEndpoint() {
     return { local: false, url: base + ASSISTANT_GROQ_FUNCTION_PATH };
 }
 
+// إعادة الصياغة ما بتحقنش أرقام ولا ادعاءات سداد. المحرك هو اللي بيحسب كل رقم، فأي رد فيه
+// رقم مش موجود في كارت المحرك، أو بيقول «مفيش متأخرات» / «الكل سدد» والأرقام بتقول غير كده،
+// بيترمي ونعرض كارت المحرك زي ما هو.
+const ASSISTANT_GROQ_CLAIM_NO_ARREARS = /مفيش\s+(?:أي\s+)?متأخرات|مفيش\s+حد\s+متأخر|لا\s+توجد\s+متأخرات|مفيش\s+مديونيات/;
+const ASSISTANT_GROQ_CLAIM_ALL_PAID = /(?:^|\s)(?:ال)?كل(?:هم|ه|ها)?\s+(?:سدد|سددوا|دفعوا|دفعت)|كل\s+الشقق\s+سددت|تم\s+السداد\s+بالكامل/;
+
+function assistantGroqLatinDigits(value) {
+    return String(value ?? '')
+        .replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+        .replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)));
+}
+
+function assistantGroqNumbersIn(value) {
+    return assistantGroqLatinDigits(value).match(/\d+(?:[.,]\d+)?/g) || [];
+}
+
+/** أول مبلغ بعد كلمة معيّنة، بالأرقام اللاتينية. */
+function assistantGroqAmountAfter(text, wordPattern) {
+    const latin = assistantGroqLatinDigits(text);
+    const match = new RegExp(`(?:${wordPattern})[^\\d]{0,24}?(\\d+(?:[.,]\\d+)?)`).exec(latin);
+    if (!match) return null;
+    const amount = Number(String(match[1]).replace(/[٬,]/g, ''));
+    return Number.isFinite(amount) ? amount : null;
+}
+
+/** أول مبلغ قبل كلمة معيّنة («٢٠٠ مدفوع»). */
+function assistantGroqAmountBefore(text, wordPattern) {
+    const latin = assistantGroqLatinDigits(text);
+    const match = new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(?:ج\\.م|جنيه)?\\s*(?:${wordPattern})`).exec(latin);
+    if (!match) return null;
+    const amount = Number(String(match[1]).replace(/[٬,]/g, ''));
+    return Number.isFinite(amount) ? amount : null;
+}
+
+/** هل فيه مبلغ موجب بعد واحدة من الكلمات دي في نص المحرك؟ */
+function assistantGroqHasPositiveAfter(text, wordPattern) {
+    const latin = assistantGroqLatinDigits(text);
+    const regex = new RegExp(`(?:${wordPattern})[^\\d]{0,24}?(\\d+(?:[.,]\\d+)?)`, 'g');
+    let match;
+    while ((match = regex.exec(latin))) {
+        const amount = Number(String(match[1]).replace(/[٬,]/g, ''));
+        if (Number.isFinite(amount) && amount > 0) return true;
+    }
+    return false;
+}
+
+/** هل الصياغة الجديدة مسموحة على أرقام المحرك؟ false معناها نعرض كارت المحرك. */
+function assistantGroqRewriteSupported(content, facts) {
+    const rewrite = String(content || '');
+    const factsText = String(facts || '');
+    if (!rewrite || !factsText) return true;
+    // ١) مفيش رقم مخترع: كل رقم في الرد لازم يكون موجود في كارت المحرك.
+    const factNumbers = new Set(assistantGroqNumbersIn(factsText));
+    if (assistantGroqNumbersIn(rewrite).some(number => !factNumbers.has(number))) return false;
+    // ٢) «مدفوع ٢٠٠» والشقة ما دفعتش: الرقم مش أكبر من اللي المحرك قاله.
+    // «مدفوع ٢٠٠» و«٢٠٠ مدفوع»: الرقم ممكن ييجي قبل الكلمة أو بعدها.
+    const claimedPaidValues = [assistantGroqAmountAfter(rewrite, 'مدفوع'), assistantGroqAmountBefore(rewrite, 'مدفوع')]
+        .filter(value => value !== null);
+    if (claimedPaidValues.length) {
+        const factPaid = assistantGroqAmountAfter(factsText, 'مدفوع');
+        const claimedPaid = Math.max(...claimedPaidValues);
+        if (factPaid === null ? claimedPaid > 0 : claimedPaid > factPaid) return false;
+    }
+    // ٣) «مفيش متأخرات» والكارت فيه متأخرات موجبة.
+    if (ASSISTANT_GROQ_CLAIM_NO_ARREARS.test(rewrite)
+        && assistantGroqHasPositiveAfter(factsText, 'متأخرات|متبقي|لم تسدد')) return false;
+    // ٤) «الكل سدد» والكارت فيه متبقي.
+    if (ASSISTANT_GROQ_CLAIM_ALL_PAID.test(rewrite)
+        && assistantGroqHasPositiveAfter(factsText, 'متبقي|لم تسدد|مستحق')) return false;
+    return true;
+}
+
 async function assistantGroqAuthHeaders(endpoint) {
     const headers = { Accept: 'application/json' };
     if (endpoint.local) return headers;
@@ -184,6 +256,9 @@ if (assistantGroqConfiguredEndpoint) {
             const content = typeof data.content === 'string'
                 ? assistantGroqExpandAbbreviations(data.content) : '';
             if (!content || content.length > 4000) return null;
+            // فحص بعد الصياغة: الرد اللي بيخترع رقم أو بيدّعي سداد مش موجود في أرقام المحرك
+            // بيترمي، والكارت الأصلي هو اللي بيتعرض.
+            if (!assistantGroqRewriteSupported(content, facts)) return null;
             // Only an answered turn becomes context: a failed rewrite must not teach the next
             // reply that a question was already handled.
             assistantGroqRememberTurn(text, localAnswer.id);
@@ -408,6 +483,7 @@ if (typeof module !== 'undefined' && module.exports) {
         assistantGroqExpandAbbreviations,
         assistantGroqPlainText,
         assistantGroqEscape,
-        assistantGroqEndpoint
+        assistantGroqEndpoint,
+        assistantGroqRewriteSupported
     };
 }

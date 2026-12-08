@@ -154,7 +154,8 @@ test('the last turns travel with the request so a follow-up can be understood', 
     const fetch = async (url, options) => {
         if (String(url).includes('/functions/v1/assistant-groq')) {
             sent.push(JSON.parse(options.body));
-            return { ok: true, json: async () => ({ content: 'شقة ١ عليها ٥٬١٠٠ ج.م.\nيعني ٣٤ شهر.' }) };
+            // الصياغة لازم تحترم أرقام الكارت اللي تحت: فحص ما بعد الصياغة بيرمي أي رقم مخترع.
+            return { ok: true, json: async () => ({ content: 'إجمالي المتأخرات ٦٬٩٠٠ ج.م.' }) };
         }
         throw new Error(`unexpected fetch: ${url}`);
     };
@@ -175,7 +176,7 @@ test('the last turns travel with the request so a follow-up can be understood', 
     assert.deepEqual(sent[0].history, [], 'the first question has nothing before it');
     assert.deepEqual(sent[1].history, [{ question: 'المتأخرات كام؟', answerId: 'arrears' }]);
     assert.deepEqual(sent[2].history.map(turn => turn.question), ['المتأخرات كام؟', 'شقة ٢ عليها كام؟']);
-    assert.match(sent[2].lastReply, /^شقة ١ عليها ٥٬١٠٠ ج\.م\./, 'the previous reply travels so the opening is not repeated');
+    assert.match(sent[2].lastReply, /^إجمالي المتأخرات ٦٬٩٠٠ ج\.م\./, 'the previous reply travels so the opening is not repeated');
     for (let i = 0; i < 5; i += 1) await ask('سؤال زيادة', 'arrears');
     assert.equal(sent[sent.length - 1].history.length, 3, 'only the last three turns are kept');
 });
