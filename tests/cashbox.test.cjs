@@ -500,3 +500,15 @@ test('month movement counts income on the day it was received in Cairo, not for 
     assert.equal(open(adv, [], tr, 'غير معروف').main, 0);
     assert.equal(vm.runInNewContext(`${state.slice(clockStart, clockEnd)}\n${cashbox.slice(fnStart, fnEnd)}\n${cashbox.slice(movementStart, movementEnd)}\ncalculateFundOpening(month)`, { state: { income: [], expenses: [], cashTransfers: [], startingBalance: 500.5 }, CASH_ACCOUNTS: { main: {}, development: {} }, monthsNames, month: 'نوفمبر 2026', fmtNum: String, document: undefined }).main, 50050);
 });
+
+test('a blank expense cash account counts as the main fund in both cashbox readers', () => {
+    const fallback = read('supabase/migrations/20261208181600_cashbox_expense_account_fallback.sql');
+    assert.match(fallback, /CREATE OR REPLACE FUNCTION private\.get_cashbox_summary/);
+    for (const fund of ['main', 'development', 'emergency']) {
+        assert.match(fallback, new RegExp(`AND COALESCE\\(NULLIF\\(expense\\.cash_account_code, ''\\), 'main'\\) = '${fund}'`));
+    }
+    assert.doesNotMatch(fallback, /AND expense\.cash_account_code = '(?:main|development|emergency)'/);
+    assert.match(fallback, /CREATE OR REPLACE FUNCTION private\.get_monthly_cashbox_close/);
+    assert.match(fallback, /SELECT COALESCE\(NULLIF\(expense\.cash_account_code, ''\), 'main'\), 'expense'::text/);
+    assert.doesNotMatch(fallback, /COALESCE\(expense\.cash_account_code, 'main'\)/);
+});
