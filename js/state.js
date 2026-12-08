@@ -2416,6 +2416,10 @@ function manzilFinishReportsLoad() {
     // عنصر حد ماسكه في إيده (زي تست بيصوّر سجل النشاط).
     if (manzilReportsSettled) return;
     manzilReportsSettled = true;
+    // قوائم الشهور بتاعة التقارير المشتقة (الخزنة الرئيسي، الشقق، التحليلات…) بتتملى من
+    // populateSelects، واللي بيدور قبل ما الموديولات دي تتحمّل فمابيلاقيهاش. لازم نعيد
+    // بناء القوائم بعد التحميل، وإلا التقرير بيفتح بقوائم فاضية ورسالة «الفترة غير صحيحة».
+    if (typeof populateSelects === 'function') populateSelects();
     if (typeof renderAuditLog === 'function') renderAuditLog();
     if (typeof renderArrearsReport === 'function') renderArrearsReport();
     const panel = document.getElementById('tab-reports');
