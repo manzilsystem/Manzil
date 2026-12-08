@@ -351,7 +351,7 @@
             <td>${C.ar(building.suspended)}</td>
             <td><b>${C.pct(building.rate)}</b></td>
             <td>${statusChip(building.status)}</td>
-            <td>${building.id === activeBuilding() ? `<button type="button" class="pf-act" data-pf-open-app="residents">فتح</button>` : '<span class="pf-mut">—</span>'}</td>
+            <td>${canOpenBuilding(building.id) ? `<button type="button" class="pf-act" data-pf-open-app="residents" data-pf-open-building="${esc(building.id)}">فتح</button>` : '<span class="pf-mut">—</span>'}</td>
         </tr>`).join('');
         return `
         <div class="pf-chrow">
@@ -506,9 +506,21 @@
         return typeof activeBuildingId === 'string' ? activeBuildingId : '';
     }
 
-    function openInApp(section) {
+    /* فتح عقار في بوابة منزل: لو العقار مش النشط في التطبيق، بنبدّله الأول
+       (switchActiveBuilding) وبعدها نفتح القسم — عشان «فتح» تفتح العقار اللي في الصف. */
+    async function openInApp(section, buildingId) {
         close();
+        const target = buildingId && canOpenBuilding(buildingId) ? buildingId : null;
+        if (target && target !== activeBuilding() && typeof switchActiveBuilding === 'function') {
+            await switchActiveBuilding(target);
+        }
         if (typeof switchTab === 'function') switchTab(section);
+    }
+
+    /* العقارات اللي المستخدم عضو فيها (مدير أو مالك) هي بس اللي ليها بوابة يفتحها. */
+    function canOpenBuilding(id) {
+        const mine = model && Array.isArray(model.spaces) ? model.spaces : [];
+        return mine.some(space => space.id === id);
     }
 
     function setPage(page) {
@@ -534,8 +546,8 @@
             if (target.hasAttribute('data-pf-page')) { ui.pageNo = Number(target.getAttribute('data-pf-page')) || 1; render(); return; }
             if (target.hasAttribute('data-pf-reload')) { refresh(true); return; }
             if (target.hasAttribute('data-pf-go')) { setPage(target.getAttribute('data-pf-go')); return; }
-            if (target.hasAttribute('data-pf-card')) { event.preventDefault(); openInApp('residents'); return; }
-            if (target.hasAttribute('data-pf-open-app')) { openInApp(target.getAttribute('data-pf-open-app')); return; }
+            if (target.hasAttribute('data-pf-card')) { event.preventDefault(); openInApp('residents', target.getAttribute('data-pf-card')); return; }
+            if (target.hasAttribute('data-pf-open-app')) { openInApp(target.getAttribute('data-pf-open-app'), target.getAttribute('data-pf-open-building')); return; }
             if (target.hasAttribute('data-pf-jump')) {
                 const jump = target.getAttribute('data-pf-jump');
                 if (jump === 'accounts') { ui.page = 'accounts'; ui.accountsTab = 'owners'; ui.pageNo = 1; location.hash = hashForPage(); renderChrome(); render(); }
