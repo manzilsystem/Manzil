@@ -119,3 +119,16 @@ test('زر الصفحة النشط في الترقيم بلون التيراكو
     assert.ok(!/#platformApp \.pf-pg button\.on \{[^}]*background: var\(--pf-ink\)/.test(css), 'مفيش مربع أسود');
 });
 
+test('«فتح» بتفتح العقار اللي في الصف مش العقار النشط', () => {
+    const pages = read('js/platform/platform-pages.js');
+    const supabase = read('js/supabase.js');
+    assert.match(pages, /data-pf-open-building="\$\{esc\(building\.id\)\}"/, 'الصف بيحمل معرّف العقار');
+    assert.match(pages, /openInApp\(target\.getAttribute\('data-pf-open-app'\), target\.getAttribute\('data-pf-open-building'\)\)/, 'الزرار بيبعت العقار');
+    assert.match(pages, /openInApp\('residents', target\.getAttribute\('data-pf-card'\)\)/, 'كارت العقار بيبعت العقار');
+    assert.match(pages, /function canOpenBuilding\(id\)/, 'بس العقارات اللي المستخدم عضو فيها');
+    const openBody = pages.slice(pages.indexOf('async function openInApp'), pages.indexOf('function canOpenBuilding'));
+    assert.ok(openBody.indexOf('switchActiveBuilding') < openBody.indexOf("switchTab("), 'التبديل بيحصل قبل فتح القسم');
+    assert.match(supabase, /async function switchActiveBuilding\(buildingId\)/, 'دالة تبديل العقار موجودة');
+    assert.match(supabase, /preferredBuildingIdForReload = buildingId;/, 'بتمشي على نفس مسار الإقلاع');
+});
+

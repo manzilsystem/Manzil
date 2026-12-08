@@ -910,6 +910,35 @@ function escapeBuildingLabel(value) {
 // The building chooser must never open then: a form that is still open holds this building's data.
 let preferredBuildingIdForReload = null;
 
+/* تبديل العقار النشط في التطبيق من غير خروج ولا إعادة تحميل للصفحة.
+   بيمشي على نفس مسار الإقلاع (loadState بيقرأ preferredBuildingIdForReload)، وبيرجّع false
+   لو المستخدم مش عضو في العقار أو التحميل فشل — وساعتها بنرجّع الحالة القديمة زي ما كانت. */
+async function switchActiveBuilding(buildingId) {
+    if (!buildingId || buildingId === activeBuildingId) return false;
+    const prior = { id: activeBuildingId, version: activeBuildingVersion, role: currentUserRole, state };
+    preferredBuildingIdForReload = buildingId;
+    try {
+        const loaded = await loadState();
+        if (!loaded || activeBuildingId !== buildingId) {
+            activeBuildingId = prior.id;
+            activeBuildingVersion = prior.version;
+            currentUserRole = prior.role;
+            state = prior.state;
+            return false;
+        }
+        await openAuthenticatedApp();
+        return true;
+    } catch (error) {
+        activeBuildingId = prior.id;
+        activeBuildingVersion = prior.version;
+        currentUserRole = prior.role;
+        state = prior.state;
+        return false;
+    } finally {
+        preferredBuildingIdForReload = null;
+    }
+}
+
 async function reloadCurrentBuildingState() {
     const buildingId = activeBuildingId;
     if (!buildingId) return false;
