@@ -22,6 +22,13 @@ async function loadShell(page) {
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), undefined, { timeout: 15_000 })
         .catch(() => {});
     await page.waitForLoadState('load');
+    // التقارير بقت تتحمّل عند الطلب: أي تست بيلمس دوالها لازم يستنى التحميل الأول.
+    await page.evaluate(() => (typeof manzilLoadReports === 'function' ? manzilLoadReports() : true));
+    await page.waitForFunction(
+        () => typeof window.renderSheetTable === 'function' && typeof window.runReportQualityCheck === 'function',
+        undefined,
+        { timeout: 30_000 }
+    ).catch(() => {});
 }
 
 // Month/date fields are one Arabic control made of day/month/year lists. A user picks each part, so a
@@ -103,6 +110,12 @@ async function loadAssistant(page) {
     await page.waitForFunction(() => typeof window.openAssistantModal === 'function');
 }
 
+async function loadReports(page) {
+    await page.evaluate(() => (typeof manzilLoadReports === 'function' ? manzilLoadReports() : true));
+    await page.waitForFunction(() => typeof window.renderSheetTable === 'function' && typeof window.runReportQualityCheck === 'function');
+    await page.evaluate(() => (typeof manzilFinishReportsLoad === 'function' ? manzilFinishReportsLoad() : true));
+}
+
 async function openAssistant(page) {
     const rail = page.locator('#railAssistantBtn');
     if (await rail.isVisible()) {
@@ -125,4 +138,4 @@ function shotDir(name) {
 module.exports = {
     shotDir,
     setArDate,
-    arDateValue, fixtureNow, freezeClock, loadShell, loadAssistant, advanceIncomeStep, openReportFilters, trackDownloadNames, clickExportButton, lastDownloadName, openAssistant };
+    arDateValue, fixtureNow, freezeClock, loadShell, loadAssistant, loadReports, advanceIncomeStep, openReportFilters, trackDownloadNames, clickExportButton, lastDownloadName, openAssistant };

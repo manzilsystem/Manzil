@@ -59,6 +59,7 @@
     <!-- Chart.js (vendor/chart.umd.js) is fetched by ensureChartJs() the first time a report chart draws -->
     <!-- SheetJS (vendor/xlsx.full.min.js) is loaded on demand by excel-exporter.js when Excel export is requested -->
     <!-- Reports Core Modules -->
+    <script src="js/reports/core/shared.js" defer></script>
     <script src="js/reports/core/types.js" defer></script>
     <script src="js/reports/core/filters.js" defer></script>
     <script src="js/reports/shared/charts.js" defer></script>
@@ -67,18 +68,11 @@
     <script src="js/reports/shared/excel-exporter.js" defer></script>
     <script src="js/reports/shared/performance.js" defer></script>
     <!-- Reports Main -->
-    <script src="js/reports.js" defer></script>
     <!-- Extended reports (cash flow and apartment performance) -->
-    <script src="js/reports/extended/reports-extended.js" defer></script>
     <!-- Insight reports (payer behavior, expense variance, payment methods) -->
-    <script src="js/reports/extended/reports-insights.js" defer></script>
     <!-- Collection curve report -->
-    <script src="js/reports/extended/reports-collection-curve.js" defer></script>
     <!-- Annual summary report -->
-    <script src="js/reports/extended/reports-annual-summary.js" defer></script>
     <!-- Owner statements report -->
-    <script src="js/reports/extended/reports-owner-statements.js" defer></script>
-    <script src="js/reports/extended/reports-cashbox-forecast.js" defer></script>
     <script src="js/settings.js" defer></script>
     <script src="vendor/supabase.js" defer></script>
     <script src="js/supabase.js" defer></script>

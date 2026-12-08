@@ -2313,6 +2313,85 @@ function manzilLoadAssistant(timeoutMs) {
     return manzilAssistantLoadPromise;
 }
 
+// js/reports.js (~228KB) والستة موديولات بتوعه (~250KB) مش لازم يتحمّلوا عشان التطبيق يفتح:
+// بيتحمّلوا أول ما حد يدخل التقارير، وبعد كده بيفضلوا في الصفحة. الموديولات الستة بتضيف
+// تابات في REPORT_TABS وقت التحميل، فالترتيب مهم: reports.js الأول وبعدين الباقي زي ما هو.
+const MANZIL_REPORT_SCRIPTS = [
+    'js/reports.js',
+    'js/reports/extended/reports-extended.js',
+    'js/reports/extended/reports-insights.js',
+    'js/reports/extended/reports-collection-curve.js',
+    'js/reports/extended/reports-annual-summary.js',
+    'js/reports/extended/reports-owner-statements.js',
+    'js/reports/extended/reports-cashbox-forecast.js'
+];
+let manzilReportsLoadPromise = null;
+
+function manzilReportsReady() {
+    return typeof window !== 'undefined' && window.__manzilReportsReady === true;
+}
+
+function manzilLoadReports() {
+    const holder = typeof window !== 'undefined' ? window : null;
+    if (!holder || typeof document === 'undefined' || !document) return Promise.resolve(false);
+    if (manzilReportsReady()) return Promise.resolve(true);
+    if (manzilReportsLoadPromise) return manzilReportsLoadPromise;
+    const release = String(holder.MANZIL_RELEASE || '').trim();
+    const loadOne = file => new Promise(resolve => {
+        const script = document.createElement('script');
+        script.async = false;
+        script.src = release ? file + '?v=' + release : file;
+        script.onload = () => resolve(true);
+        script.onerror = () => resolve(false);
+        const parent = document.head || document.body || document.documentElement;
+        if (parent && typeof parent.appendChild === 'function') parent.appendChild(script);
+        else resolve(false);
+    });
+    manzilReportsLoadPromise = (async () => {
+        for (const file of MANZIL_REPORT_SCRIPTS) {
+            const ok = await loadOne(file);
+            // فشل التحميل ما يتقفلش: الضغطة الجاية بتحاول تاني بدل ما التقارير تفضل ميّتة.
+            if (!ok) { manzilReportsLoadPromise = null; return false; }
+        }
+        holder.__manzilReportsReady = true;
+        return true;
+    })();
+    return manzilReportsLoadPromise;
+}
+
+// بعد ما التقارير تتحمّل: بنعيد بناء الحاجات اللي كانت مستنية الملفات دي.
+let manzilReportsSettled = false;
+function manzilFinishReportsLoad() {
+    // مرة واحدة بس: إعادة الرسم بعد التحميل بتبدّل عناصر الصفحة، فلو اتكررت بتبوّظ أي
+    // عنصر حد ماسكه في إيده (زي تست بيصوّر سجل النشاط).
+    if (manzilReportsSettled) return;
+    manzilReportsSettled = true;
+    if (typeof renderAuditLog === 'function') renderAuditLog();
+    if (typeof renderArrearsReport === 'function') renderArrearsReport();
+    const panel = document.getElementById('tab-reports');
+    if (panel && !panel.classList.contains('hidden')) {
+        if (typeof initReportTemplatesUI === 'function') initReportTemplatesUI();
+        if (typeof runReportQualityCheck === 'function') runReportQualityCheck();
+        // نعرض نفس التاب اللي المستخدم فاتحه بدل ما نرجّع الواجهة لأول تاب.
+        const active = /** @type {HTMLElement | null} */ (document.querySelector('[data-report-nav].is-active'));
+        const tab = active && active.dataset ? active.dataset.reportNav : '';
+        if (tab && typeof switchReportTab === 'function') switchReportTab(tab);
+    }
+}
+
+// تحميل هادي بعد ما الصفحة تخلص، عشان سجل النشاط والتقارير يبقوا جاهزين قبل ما حد يحتاجهم.
+function manzilPreloadReports() {
+    // لو التقارير اتحمّلت خلاص (حد فتح التاب بدري)، مفيش داعي لتحميل ولا إعادة رسم تانية.
+    const run = () => {
+        if (manzilReportsReady()) return;
+        manzilLoadReports().then(ok => { if (ok) manzilFinishReportsLoad(); });
+    };
+    if (typeof setTimeout === 'function') setTimeout(run, 4000);
+}
+
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-    document.addEventListener('DOMContentLoaded', () => buildArDates());
+    document.addEventListener('DOMContentLoaded', () => {
+        buildArDates();
+        manzilPreloadReports();
+    });
 }

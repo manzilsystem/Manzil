@@ -26,6 +26,7 @@ interface Window {
     manzilReportError?: (message: unknown) => void;
     manzilErrorLog?: () => unknown[];
     __manzilPeriodReportRequestToken?: number;
+    __manzilReportsReady?: boolean;
     MANZIL_RELEASE?: string;
     /** الرقم المقروء اللي بيتعرض للمستخدم، زي 1.4.2 (من غير v). */
     MANZIL_VERSION?: string;

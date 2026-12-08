@@ -1,11 +1,19 @@
 const assert = require('node:assert/strict');
+const manzilLoaderSource = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'js', 'state.js'), 'utf8');
+function __readReportsBundle() {
+    const fsMod = require('fs');
+    const pathMod = require('path');
+    return ['js/reports/core/shared.js', 'js/reports.js']
+        .map(file => fsMod.readFileSync(pathMod.join(__dirname, '..', file), 'utf8'))
+        .join('\n');
+}
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 const digitHelpers = require('./helpers/digits.cjs');
 
-const reportsSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports.js'), 'utf8');
+const reportsSource = __readReportsBundle();
 const insightsSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports', 'extended', 'reports-insights.js'), 'utf8');
 const forecastSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports', 'extended', 'reports-cashbox-forecast.js'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -167,8 +175,7 @@ function makeClassList() {
 }
 
 test('cashbox forecast report is wired into the generated shell', () => {
-    assert.match(template, /<script src="js\/reports\/extended\/reports-cashbox-forecast\.js"(?: defer)?><\/script>/);
-    assert.match(html, /<script src="js\/reports\/extended\/reports-cashbox-forecast\.js\?v=[a-f0-9]+"(?: defer)?><\/script>/);
+    assert.ok(manzilLoaderSource.includes('js/reports/extended/reports-cashbox-forecast.js'), 'js/reports/extended/reports-cashbox-forecast.js must be in the on-demand reports loader');
     assert.match(html, /data-report-nav="cashForecast"[^>]*aria-controls="cashForecastPanel"[^>]*data-on="click" data-action="switchReportTab" data-args='\["cashForecast"\]'/);
     assert.match(html, /id="cashForecastPreview"[^>]*aria-live="polite"/);
     assert.match(html, /id="cashForecastPrintBtn"[^>]*data-on="click" data-action="printCashForecastReport"[^>]*disabled/);

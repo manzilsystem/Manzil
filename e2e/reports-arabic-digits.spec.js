@@ -1,9 +1,10 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell, openReportFilters } = require('./helpers');
+const { loadShell, loadReports, openReportFilters } = require('./helpers');
 
 async function prepare(page) {
     await loadShell(page);
     await page.waitForFunction(() => typeof window.switchTab === 'function' && typeof renderAll === 'function');
+    await loadReports(page);
     await page.evaluate(() => {
         window.currentUserRole = 'manager';
         document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');

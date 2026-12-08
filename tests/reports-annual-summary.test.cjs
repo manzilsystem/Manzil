@@ -1,11 +1,19 @@
 const assert = require('node:assert/strict');
+const manzilLoaderSource = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'js', 'state.js'), 'utf8');
+function __readReportsBundle() {
+    const fsMod = require('fs');
+    const pathMod = require('path');
+    return ['js/reports/core/shared.js', 'js/reports.js']
+        .map(file => fsMod.readFileSync(pathMod.join(__dirname, '..', file), 'utf8'))
+        .join('\n');
+}
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 const digitHelpers = require('./helpers/digits.cjs');
 
-const reportsSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports.js'), 'utf8');
+const reportsSource = __readReportsBundle();
 const insightsSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports', 'extended', 'reports-insights.js'), 'utf8');
 const annualSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports', 'extended', 'reports-annual-summary.js'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -159,8 +167,7 @@ function makeClassList() {
 }
 
 test('annual summary report is wired into the generated shell', () => {
-    assert.match(template, /<script src="js\/reports\/extended\/reports-annual-summary\.js"(?: defer)?><\/script>/);
-    assert.match(html, /<script src="js\/reports\/extended\/reports-annual-summary\.js\?v=[a-f0-9]+"(?: defer)?><\/script>/);
+    assert.ok(manzilLoaderSource.includes('js/reports/extended/reports-annual-summary.js'), 'js/reports/extended/reports-annual-summary.js must be in the on-demand reports loader');
     assert.match(html, /data-report-nav="annualSummary"[^>]*aria-controls="annualSummaryPanel"[^>]*data-on="click" data-action="switchReportTab" data-args='\["annualSummary"\]'/);
     assert.match(html, /id="annualSummaryPreview"[^>]*aria-live="polite"/);
     assert.match(html, /id="annualSummaryPrintBtn"[^>]*data-on="click" data-action="printAnnualSummaryReport"[^>]*disabled/);

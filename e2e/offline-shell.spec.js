@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, loadReports } = require('./helpers');
 
 // الزيارة الأولى بتحمّل الـshell، وبعدها التطبيق لازم يفتح أوفلاين من الكاش.
 // ده بيكشف أي سكربت أساسي ناقص من APP_SHELL أو أي رابط بينده من غير نفس توكن الإصدار
@@ -15,12 +15,17 @@ test('the app boots offline from the shell after the first visit', async ({ page
     await page.waitForFunction(() => typeof window.switchTab === 'function' && typeof renderAll === 'function');
     // نستنى الـshell يتخزّن كله قبل ما نفصل النت.
     await page.evaluate(() => navigator.serviceWorker.ready);
-    await page.waitForTimeout(1500);
+    // التقارير بقت تتحمّل عند الطلب: بنحمّلها في الزيارة الأولى زي ما المستخدم بيفتح التاب،
+    // عشان ملفاتها تتخزّن في الـshell قبل ما نفصل النت.
+    await page.evaluate(() => (typeof manzilLoadReports === 'function' ? manzilLoadReports() : true));
+    await page.waitForFunction(() => typeof window.manzilReportsReady === 'function' && window.manzilReportsReady(), undefined, { timeout: 20_000 });
+    await page.waitForTimeout(1000);
 
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => typeof window.renderAll === 'function' && typeof window.switchTab === 'function', undefined, { timeout: 20_000 });
 
+    await loadReports(page);
     // كل الأساسيات موجودة أوفلاين، مش بس الملفات اللي حصلها حظ.
     const ready = await page.evaluate(() => ({
         supabase: typeof supabaseClient,
