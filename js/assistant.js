@@ -3136,26 +3136,62 @@ function buildAssistantMorningBriefAnswer(now = appNow(), period = null) {
 
 let assistantMorningBriefDay = { key: '', day: '' };
 
+// أقصر مسافة بين موجزين لنفس الحساب. الحارس باليوم لوحده مكانش كفاية: كل تابات/جلسة جديدة
+// كانت بتقرا مخزن فاضي وتطبع الموجز تاني (٧ موجزات في ١٢ دقيقة). فبنسجّل وقت آخر موجز
+// في مخزن بيفضل على الجهاز، ومفيش موجز تاني قبل ما تعدي المدة دي.
+const ASSISTANT_MORNING_BRIEF_MIN_GAP_MS = 6 * 60 * 60 * 1000;
+
 /** Once-per-day memory for the brief, per building and per account, so reopening the chat or reloading does not repeat it. */
 function assistantMorningBriefDayKey() {
     return 'manzil:' + assistantCurrentAuthIdentity() + ':morning-brief-day';
 }
 
 /** The in-memory guard is kept per identity too, so switching building or account in one session does not silence the other's brief. */
-function readAssistantMorningBriefDay() {
+function readAssistantMorningBriefState() {
     const key = assistantMorningBriefDayKey();
-    if (assistantMorningBriefDay.key === key && assistantMorningBriefDay.day) return assistantMorningBriefDay.day;
-    try { return String(sessionStorage.getItem(key) || ''); } catch { return ''; }
+    if (assistantMorningBriefDay.key === key && assistantMorningBriefDay.day) return assistantMorningBriefDay;
+    // localStorage بيفضل بعد قفل التاب؛ sessionStorage بيتفضّى مع كل جلسة جديدة فبيسمح بالتكرار.
+    for (const store of [typeof localStorage !== 'undefined' ? localStorage : null, typeof sessionStorage !== 'undefined' ? sessionStorage : null]) {
+        if (!store) continue;
+        try {
+            const raw = String(store.getItem(key) || '');
+            if (!raw) continue;
+            if (raw.charAt(0) === '{') {
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.day) return { day: String(parsed.day), at: Number(parsed.at) || 0 };
+            }
+            // قيمة قديمة مكتوبة كيوم لوحده: بنحترمها كيوم من غير وقت.
+            return { day: raw, at: 0 };
+        } catch { /* storage blocked or unreadable: try the next store */ }
+    }
+    return null;
 }
 
-/** Shows the brief once per day the first time the manager opens the chat. */
+function writeAssistantMorningBriefState(day, at) {
+    const payload = JSON.stringify({ day, at });
+    assistantMorningBriefDay = { key: assistantMorningBriefDayKey(), day };
+    for (const store of [typeof localStorage !== 'undefined' ? localStorage : null, typeof sessionStorage !== 'undefined' ? sessionStorage : null]) {
+        if (!store) continue;
+        try { store.setItem(assistantMorningBriefDayKey(), payload); } catch { /* storage full or blocked: the in-memory guard still holds for this session */ }
+    }
+}
+
+/** هل الموجز مستحق دلوقتي؟ يوم جديد + عدّت المدة من آخر موجز على نفس الجهاز. */
+function assistantMorningBriefIsDue(now = appNow()) {
+    const day = appDayKey(now);
+    const last = readAssistantMorningBriefState();
+    if (!last) return true;
+    if (last.day === day) return false;
+    if (last.at > 0 && new Date(now).getTime() - last.at < ASSISTANT_MORNING_BRIEF_MIN_GAP_MS) return false;
+    return true;
+}
+
+/** Shows the brief once per day the first time the manager opens the chat, and never twice within the gap. */
 function maybeAppendAssistantMorningBrief(now = appNow()) {
     if (!assistantCanWrite()) return false;
-    const day = appDayKey(now);
-    if (readAssistantMorningBriefDay() === day) return false;
+    if (!assistantMorningBriefIsDue(now)) return false;
     if (!Array.isArray(state.residents) || !state.residents.length) return false;
-    assistantMorningBriefDay = { key: assistantMorningBriefDayKey(), day };
-    try { sessionStorage.setItem(assistantMorningBriefDayKey(), day); } catch { /* storage full or blocked: the in-memory guard still holds for this session */ }
+    writeAssistantMorningBriefState(appDayKey(now), new Date(now).getTime());
     const answer = buildAssistantMorningBriefAnswer(now);
     appendAssistantMessage('bot', assistantAnswerHtml(answer), null, { answerId: answer.id, source: 'local' });
     return true;
