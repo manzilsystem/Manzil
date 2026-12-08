@@ -8443,6 +8443,37 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
     #pinLockModal #authVersionLabel { color: var(--p-light-text-2, #3E4C61) !important; }
     [data-theme="dark"] #pinLockModal #authVersionLabel { color: #EEF3FB !important; }
     #pinLockModal .auth-password-toggle { min-height: 44px; min-width: 44px; color: var(--text-muted); }
+
+    /* حقل تسجيل الدخول — معالجة «أ» المعتمدة: إطار 1px كامل، نصف قطر 10px،
+       تعبئة surface-2، ارتفاع 52px، والعين على الشمال جوّه الحقل بهدف لمس 44px. */
+    #pinLockModal .auth-login-panel .auth-field input,
+    #pinLockModal #authIdentifier, #pinLockModal #authPassword {
+        min-height: 52px;
+        background-color: var(--bg-input) !important;
+        border: 1px solid var(--p-light-line-strong, #7E90A8) !important;
+        border-radius: 10px;
+        padding: var(--space-20) var(--space-25);
+        padding-left: 46px;
+        box-shadow: none;
+    }
+    [data-theme="dark"] #pinLockModal .auth-login-panel .auth-field input,
+    [data-theme="dark"] #pinLockModal #authIdentifier,
+    [data-theme="dark"] #pinLockModal #authPassword {
+        background-color: var(--bg-input) !important;
+        border-color: var(--p-dark-line-strong, #5B7699) !important;
+    }
+    #pinLockModal .auth-login-panel .auth-field input:focus,
+    #pinLockModal #authIdentifier:focus,
+    #pinLockModal #authPassword:focus {
+        border-color: var(--c-primary) !important;
+        box-shadow: none;
+    }
+    #pinLockModal .auth-password-toggle {
+        inset-inline-start: auto;
+        left: var(--space-40);
+        min-height: 44px;
+        min-width: 44px;
+    }
     #pinLockModal .auth-submit {
         width: 100%; min-height: 48px; margin-top: var(--space-115);
         background: var(--c-primary); color: #FFFFFF; border: 0;
