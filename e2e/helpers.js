@@ -15,13 +15,15 @@ async function freezeClock(page, when = FIXTURE_NOW) {
     await page.clock.setFixedTime(when);
 }
 
-async function loadShell(page) {
+async function loadShell(page, options = {}) {
     if (!page.__clockFrozen) await freezeClock(page);
     await page.goto('/index.html');
     await page.waitForFunction(() => navigator.serviceWorker.ready.then(() => true));
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), undefined, { timeout: 15_000 })
         .catch(() => {});
     await page.waitForLoadState('load');
+    // تست بيختبر ترتيب التحميل نفسه (بيانات قبل التقارير) بيسيب التحميل للتطبيق.
+    if (options.loadReports === false) return;
     // التقارير بقت تتحمّل عند الطلب: أي تست بيلمس دوالها لازم يستنى التحميل الأول.
     await page.evaluate(() => (typeof manzilLoadReports === 'function' ? manzilLoadReports() : true));
     await page.waitForFunction(
