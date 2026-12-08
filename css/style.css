@@ -7658,9 +7658,11 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .ow-pay .ow-pm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ow-2); }
 }
 
-/* ---- wide desktop: the four ledger cards fill one row of four ---- */
+/* ---- wide desktop: أربع كروت في شبكة ٢×٢ — أربعة في صف واحد كانت بتضيّق الكارت
+   لدرجة إن العنوان يخش تحت سهم الكارت. ٢×٢ بيمنع الكارت الوحيد في صف فاضي
+   وفي نفس الوقت بيسيب مساحة كافية للعنوان. ---- */
 @media (min-width: 1280px) {
-    .ow-layout { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .ow-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* سطور تفاصيل كروت التقارير: الرقم وعملته في سطر واحد، وعلى الموبايل تخرج
