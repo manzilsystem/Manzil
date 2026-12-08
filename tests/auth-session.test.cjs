@@ -30,7 +30,13 @@ function makeHarness() {
         textContent: '',
         disabled: false,
         attributes: {},
+        dataset: {},
+        validityMessage: '',
+        listeners: {},
         setAttribute(name, value) { this.attributes[name] = value; },
+        addEventListener(type, callback) { (this.listeners[type] = this.listeners[type] || []).push(callback); },
+        dispatch(type) { (this.listeners[type] || []).forEach(callback => callback({ type, target: this })); },
+        setCustomValidity(message) { this.validityMessage = message; },
         focus() {},
     });
     for (const id of [
@@ -544,6 +550,22 @@ test('password recovery validates confirmation, updates password, and requires a
     assert.match(h.elements.get('pinErrorMsg').textContent, /تم تغيير كلمة المرور بنجاح/);
 });
 
+
+test('password recovery fields carry the browser validation message the JS rule uses', async () => {
+    const h = makeHarness();
+    h.client.auth.getSession = async () => ({ data: { session: null }, error: null });
+    await h.app.initSupabaseApp();
+    h.getAuthListener()('PASSWORD_RECOVERY', { user: { id: 'manager-1' } });
+    await h.flushTimers();
+
+    for (const id of ['recoveryNewPassword', 'recoveryConfirmPassword']) {
+        const input = h.elements.get(id);
+        input.dispatch('invalid');
+        assert.equal(input.validityMessage, 'يجب أن تتكون كلمة المرور من 12 حرفًا على الأقل.');
+        input.dispatch('input');
+        assert.equal(input.validityMessage, '');
+    }
+});
 
 test('a recovery lock in another tab closes the active manager session before data remains visible', async () => {
     const h = makeHarness();
