@@ -24,7 +24,7 @@ test('render.js buttons dispatch the right action with the right arguments', asy
         state.auditLogs = Array.from({ length: 120 }, (_, i) => ({ id: `a${i}`, action: 'عملية', details: `d${i}`, date: new Date().toISOString() }));
         renderAll();
         const calls = [];
-        const names = ['clearResidentFilters', 'deleteExpense', 'deleteIncome', 'deleteNotice', 'deleteResident', 'editResident', 'openApartmentSheet', 'openResidentSuspendModal', 'openExpenseEditModal', 'openIncomeEditModal', 'openIncomeReceiptModal', 'openNewIncomeModal', 'openResidentProfile', 'quickPayResident', 'renderAuditLog', 'renderExpenseTable', 'renderIncomeTable', 'renderResidentsGrid', 'sendIncomeReceiptOnWhatsApp', 'sendWhatsAppReminder', 'setResidentStatusFilter', 'toggleResidentFloor'];
+        const names = ['clearResidentFilters', 'deleteExpense', 'deleteIncome', 'deleteNotice', 'deleteResident', 'editResident', 'openApartmentSheet', 'openResidentSuspendModal', 'openExpenseEditModal', 'openIncomeEditModal', 'openIncomeReceiptModal', 'openNewIncomeModal', 'openResidentProfile', 'renderAuditLog', 'renderExpenseTable', 'renderIncomeTable', 'renderResidentsGrid', 'sendIncomeReceiptOnWhatsApp', 'sendWhatsAppReminder', 'setResidentStatusFilter', 'toggleResidentFloor'];
         for (const name of names) window[name] = (...args) => { calls.push({ name, args }); };
         const out = { clicks: 0, mismatches: [], seen: {} };
         const ids = new Set([...state.residents, ...state.income, ...state.expenses, ...state.notices].map(x => x.id));
