@@ -290,11 +290,14 @@
             stats.ownersWithAccount = ownersOfBuilding.length;
             stats.ownersPending = ownersOfBuilding.filter(owner => owner.pending).length;
             stats.ownersWithout = accounts.withoutAccount.filter(item => item.buildingId === building.id).length;
+            // الاسم الحقيقي في علاقة الأعضاء (building_members بدور manager)؛ العمود على العقار احتياطي بس.
+            const linkedManager = accounts.managers.find(manager => manager.buildingId === building.id && manager.name !== 'مدير بدون اسم');
+            const storedManager = String(building.manager_name || '').trim();
             const entry = Object.assign({
                 id: building.id,
                 name: building.name,
                 city: String(building.city || '').trim(),
-                managerName: String(building.manager_name || '').trim()
+                managerName: (linkedManager ? linkedManager.name : storedManager) || 'بدون مدير'
             }, stats);
             entry.followups = followupsForBuilding(building, entry);
             entry.status = root.PlatformCore.deriveStatus(entry);
