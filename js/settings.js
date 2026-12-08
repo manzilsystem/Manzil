@@ -621,6 +621,13 @@ function currentReleaseId() {
     return String(window.MANZIL_RELEASE || '').trim();
 }
 
+// الرقم اللي بيتعرض للمستخدم: v1.4.2. بصمة البناء (manzil-xxxxxxxxxx) تفضل للكاش والتقارير بس.
+function currentVersionLabel() {
+    const readable = String(window.MANZIL_VERSION || '').trim();
+    if (readable) return 'v' + readable;
+    return currentReleaseId();
+}
+
 function readReleaseStamp() {
     try {
         const stored = JSON.parse(localStorage.getItem(RELEASE_STAMP_KEY) || 'null');
@@ -649,7 +656,6 @@ function stampCurrentRelease(now = new Date()) {
 function renderAppVersionLine() {
     const line = document.getElementById('settingsAppVersion');
     if (!line) return;
-    const release = currentReleaseId();
     const stamp = readReleaseStamp() || stampCurrentRelease();
     const installed = stamp?.installedAt ? new Date(stamp.installedAt) : null;
     const when = installed && !Number.isNaN(installed.getTime())
@@ -661,7 +667,7 @@ function renderAppVersionLine() {
     const id = document.createElement('span');
     id.className = 'settings-app-version-id';
     id.dir = 'ltr';
-    id.textContent = release || '—';
+    id.textContent = currentVersionLabel() || '—';
     const separator = document.createElement('span');
     separator.textContent = ' · ';
     const updated = document.createElement('span');

@@ -251,7 +251,8 @@
         if (updated && model) updated.textContent = `آخر تحديث ${C.clockLine(new Date(model.loadedAt))}`;
         const version = document.getElementById('pfVersion');
         if (version && typeof window.MANZIL_RELEASE === 'string' && window.MANZIL_RELEASE) {
-            version.textContent = `الإصدار ${window.MANZIL_RELEASE.slice(0, 7)}`;
+            const readable = typeof window.MANZIL_VERSION === 'string' ? window.MANZIL_VERSION.trim() : '';
+            version.textContent = `الإصدار ${readable ? 'v' + readable : window.MANZIL_RELEASE.slice(0, 7)}`;
         }
         const copyYear = document.getElementById('pfCopyYear');
         if (copyYear) copyYear.textContent = C.ar(now.getFullYear());

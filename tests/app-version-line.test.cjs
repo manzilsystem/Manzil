@@ -8,11 +8,12 @@ const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const settingsSource = read('js/settings.js');
 const RELEASE = 'manzil-302f3103cb';
+const VERSION = '1.4.2';
 
 // The settings module is a plain script of function declarations, so it can be
 // evaluated as-is and its shipped functions called directly. Nothing is copied
 // into the test: the release line runs exactly as the app ships it.
-function loadSettings({ release = RELEASE, stored = null } = {}) {
+function loadSettings({ release = RELEASE, version = VERSION, stored = null } = {}) {
     const storage = new Map();
     if (stored) storage.set('manzil-release-stamp', JSON.stringify(stored));
     const elements = new Map();
@@ -35,7 +36,7 @@ function loadSettings({ release = RELEASE, stored = null } = {}) {
         setItem: (key, value) => { storage.set(key, String(value)); }
     };
     const context = vm.createContext({
-        window: { MANZIL_RELEASE: release },
+        window: { MANZIL_RELEASE: release, MANZIL_VERSION: version },
         document,
         localStorage,
         console,
@@ -56,13 +57,19 @@ test('the release line names the installed build and the moment it landed', () =
 
     const [label, id, separator, updated] = line.children;
     assert.equal(label.textContent, 'الإصدار ');
-    assert.equal(id.textContent, RELEASE);
-    assert.equal(id.dir, 'ltr', 'the release id must not be reordered by the Arabic line');
+    assert.equal(id.textContent, 'v1.4.2', 'the line shows the short readable version, not the build hash');
+    assert.equal(id.dir, 'ltr', 'the version label must not be reordered by the Arabic line');
     assert.equal(id.className, 'settings-app-version-id');
     assert.equal(separator.textContent, ' · ');
     // Cairo is UTC+2 in December, and the digits stay Latin like the rest of the screen.
     assert.equal(updated.textContent, 'آخر تحديث 2 ديسمبر 2026 في 12:56 م');
     assert.ok(!/[\u0660-\u0669]/.test(updated.textContent), 'the line must use Latin digits');
+});
+
+test('a build without a readable version still shows something instead of a blank', () => {
+    const { context, line } = loadSettings({ version: '' });
+    context.renderAppVersionLine();
+    assert.equal(line.children[1].textContent, RELEASE, 'the build id is the fallback, never a dash');
 });
 
 test('the install stamp is written once per release, not on every open', () => {
@@ -97,6 +104,13 @@ test('the release id comes from the build, never a hand-written literal', () => 
         'the settings module must not hard-code a release id');
     // js/telemetry.js is generated with the release the build stamped into it.
     assert.match(read('js/telemetry.js'), /const RELEASE = 'manzil-[0-9a-f]{10}';/);
+    // The readable version is baked by the same build, and version.json keeps both:
+    // the short number for people, the build id for caches and reports.
+    assert.match(read('js/telemetry.js'), /const VERSION = '\d+\.\d+\.\d+';/);
+    const shipped = JSON.parse(read('version.json'));
+    assert.match(shipped.version, /^\d+\.\d+\.\d+$/);
+    assert.match(shipped.release, /^manzil-[0-9a-f]{10}$/);
+    assert.ok(!/manzil-[0-9a-f]{10}/.test(settingsSource), 'the settings module must not print the build id');
 });
 
 test('the app stamps the release at start, not when settings is opened', () => {

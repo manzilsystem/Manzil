@@ -1,5 +1,6 @@
 {
   "name": "manzil-app",
+  "version": "1.4.2",
   "private": true,
   "description": "Manzil property management PWA",
   "scripts": {

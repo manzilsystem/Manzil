@@ -23,6 +23,8 @@ const VERSION_TOKEN = '(?:manzil-)?[0-9a-f]+';
 const VERSION_QUERY = new RegExp(`\\?v=${VERSION_TOKEN}`, 'g');
 const VERSION_QUERY_SUFFIX = new RegExp(`\\?v=${VERSION_TOKEN}$`);
 const RELEASE_LITERAL = /const RELEASE = '[^']*';/;
+// الرقم المقروء اللي بيتعرض للمستخدم؛ البصمة (release) تفضل للكاش والتقارير.
+const VERSION_LITERAL = /const VERSION = '[^']*';/;
 const CACHE_LITERAL = /const CACHE_NAME = '[^']*';/;
 const SHELL_BLOCK = /(const APP_SHELL = \[)([\s\S]*?)(\];)/;
 
@@ -67,6 +69,17 @@ function shortHash(input) {
 
 const assets = relativeAssets();
 const fileHashes = new Map(assets.map(relative => [relative, shortHash(normalize(relative))]));
+const readableVersion = (() => {
+    try {
+        const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+        if (pkg && typeof pkg.version === 'string' && pkg.version.trim()) return pkg.version.trim();
+    } catch (error) { /* the build folder may not carry package.json */ }
+    try {
+        const current = JSON.parse(fs.readFileSync(versionPath, 'utf8'));
+        if (current && typeof current.version === 'string' && current.version.trim()) return current.version.trim();
+    } catch (error) { /* first build */ }
+    return '0.0.0';
+})();
 const release = `manzil-${shortHash(assets.map(relative => `${relative}:${fileHashes.get(relative)}`).join('\n'))}`;
 
 function versionFor(relative) {
@@ -102,14 +115,16 @@ function stampServiceWorker() {
 }
 
 function stampTelemetry() {
-    return fs.readFileSync(telemetryPath, 'utf8').replace(RELEASE_LITERAL, `const RELEASE = '${release}';`);
+    return fs.readFileSync(telemetryPath, 'utf8')
+        .replace(RELEASE_LITERAL, `const RELEASE = '${release}';`)
+        .replace(VERSION_LITERAL, `const VERSION = '${readableVersion}';`);
 }
 
 const outputs = [
     { file: indexPath, name: 'index.html', content: stampIndex() },
     { file: swPath, name: 'sw.js', content: stampServiceWorker() },
     { file: telemetryPath, name: 'js/telemetry.js', content: stampTelemetry() },
-    { file: versionPath, name: 'version.json', content: `{\n    "release": "${release}"\n}\n` }
+    { file: versionPath, name: 'version.json', content: `{\n    "version": "${readableVersion}",\n    "release": "${release}"\n}\n` }
 ];
 
 if (process.argv.includes('--check')) {

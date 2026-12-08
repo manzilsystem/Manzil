@@ -1,5 +1,8 @@
 (() => {
-    const RELEASE = 'manzil-5e1816b7b8';
+    const RELEASE = 'manzil-5fe7943e9e';
+    // المقروء اللي بيتعرض للمستخدم (v1.4.2). الـRELEASE هو بصمة البناء للكاش والتقارير.
+    const VERSION = '1.4.2';
+    window.MANZIL_VERSION = VERSION;
     // Modules that are loaded on demand read the release from here so their URL
     // matches the pre-cached entry instead of missing the cache and re-downloading.
     window.MANZIL_RELEASE = RELEASE;
