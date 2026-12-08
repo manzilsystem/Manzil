@@ -8482,9 +8482,25 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
     /* الكتلة كلها (لوجو → تابات → حقول → زرار → لينكات) وحدة واحدة متوسّطة عموديًا
        فوق الفوتر: الفراغ الزائد بيتقسم فوق اللوجو وتحت اللينكات، واللينكات بتلزق
        تحت الزرار بـ24px بدل ما تتشال لوحدها. */
-    #pinLockModal .auth-hero { margin-top: auto; }
+    /* الفراغ الزائد بيتوزّع على فواصل الفورم الداخلية (لوجو→تابات، تابات→أول حقل،
+       بين الحقلين، الحقول→الزرار) بدل ما يتكدس في قاع الصفحة. الزرار واللينكات
+       مجموعة واحدة (26px)، والفوتر بيلزق تحت بمسافة عادية 24px فوق الخط. */
+    #pinLockModal .auth-mode-grid,
+    #pinLockModal .auth-login-form .auth-field:first-of-type,
+    #pinLockModal .auth-login-form .auth-field + .auth-field,
+    #pinLockModal .auth-submit { margin-top: auto; }
     #pinLockModal .auth-links-row { margin-top: var(--space-150); }
-    #pinLockModal .auth-mobile-foot { margin-top: auto; }
+    #pinLockModal .auth-mobile-foot { margin-top: var(--space-150); }
+    /* سقف: على الشاشات الطويلة الفواصل بتتقفل على حدها والكتلة بتتوسّط */
+    @media (min-height: 900px) {
+        #pinLockModal .auth-login-panel { justify-content: center; }
+        #pinLockModal .auth-mode-grid,
+        #pinLockModal .auth-login-form .auth-field:first-of-type,
+        #pinLockModal .auth-login-form .auth-field + .auth-field,
+        #pinLockModal .auth-submit { margin-top: var(--space-200); }
+    }
+    /* سطر الحقوق ميتكسرش بسطر يتيم «الحقوق محفوظة.» */
+    #pinLockModal .auth-mobile-foot p { text-wrap: balance; }
     #pinLockModal .auth-submit {
         width: 100%; min-height: 48px; margin-top: var(--space-115);
         background: var(--c-primary); color: #FFFFFF; border: 0;
