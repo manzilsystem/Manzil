@@ -1,4 +1,8 @@
-const CACHE_NAME = 'manzil-3bb47fcc60';
+<<<<<<< HEAD
+const CACHE_NAME = 'manzil-1f894f3b5b';
+=======
+const CACHE_NAME = 'manzil-9b9d00ae72';
+>>>>>>> 3254cb4 (fix(dark): derive --p-dark-*-soft from the state colour)
 const APP_CACHE_PREFIX = 'manzil-';
 const APP_SHELL = [
     './',
@@ -18,12 +22,21 @@ const APP_SHELL = [
     './fonts/fontawesome/fa-v4compatibility.woff2?v=694a17c3d9',
     './vendor/chart.umd.js?v=c6d8bdd707',
     './vendor/supabase.js?v=8816af04d9',
-    './css/style.css?v=8fc653603a',
+<<<<<<< HEAD
+    './css/style.css?v=5a6f5d3182',
     './js/sw-register.js?v=912c21a55c',
     './js/reports/core/shared.js?v=46d62e50c9',
-    './js/telemetry.js?v=manzil-3bb47fcc60',
+    './js/telemetry.js?v=manzil-1f894f3b5b',
     './js/state.js?v=c334cf8185',
     './js/access.js?v=bc8353871d',
+=======
+    './css/style.css?v=5a6f5d3182',
+    './js/sw-register.js?v=912c21a55c',
+    './js/reports/core/shared.js?v=46d62e50c9',
+    './js/telemetry.js?v=manzil-1f894f3b5b',
+    './js/state.js?v=c334cf8185',
+    './js/access.js?v=bc8353871d',
+>>>>>>> 3254cb4 (fix(dark): derive --p-dark-*-soft from the state colour)
     './js/push.js?v=39a0e20ae4',
     './js/render.js?v=56203382e0',
     './js/crud.js?v=d4c44b3df5',
@@ -33,7 +46,11 @@ const APP_SHELL = [
     './js/reports/shared/performance.js?v=c569867b58',
     './js/manager-signup.js?v=7654f1ad69',
     './js/owner-reports.js?v=cb3caf4386',
-    './js/reports.js?v=manzil-3bb47fcc60',
+<<<<<<< HEAD
+    './js/reports.js?v=manzil-1f894f3b5b',
+=======
+    './js/reports.js?v=manzil-1f894f3b5b',
+>>>>>>> 3254cb4 (fix(dark): derive --p-dark-*-soft from the state colour)
     './js/settings.js?v=8f588c34a6',
     './js/supabase.js?v=4ffe8e3451',
     './js/cashbox.js?v=79c340c33f',
@@ -41,7 +58,11 @@ const APP_SHELL = [
     './js/app.js?v=ed6cf8b95f',
     './js/monthly-close.js?v=286df646fb',
     './js/backup.js?v=3965d2c5dd',
-    './js/assistant.js?v=manzil-3bb47fcc60',
+<<<<<<< HEAD
+    './js/assistant.js?v=manzil-1f894f3b5b',
+=======
+    './js/assistant.js?v=manzil-1f894f3b5b',
+>>>>>>> 3254cb4 (fix(dark): derive --p-dark-*-soft from the state colour)
     './js/assistant-groq.js?v=4e18e54e15',
     './manifest.json?v=b667089741',
     './icons/manzil-logo.webp?v=3b4621ba66',
