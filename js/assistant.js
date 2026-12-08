@@ -3407,6 +3407,15 @@ function assistantMonthDisplay(label) {
     return String(label).replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
 }
 
+/** The month a calculation runs on must be the canonical key (Latin digits) that income.month
+    stores; the Arabic-Indic form is for display only. Passing the display form to the billing
+    helpers made a paid month read as zero. */
+function assistantBillingMonthLabel(label) {
+    const text = String(label || '').trim();
+    if (!text) return '';
+    return text.replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+}
+
 function buildAssistantMultiResidentAnswer(residents, now = appNow(), period = null) {
     const parts = residents.map(function (resident) {
         const single = buildAssistantResidentAnswer(resident, now, period);
@@ -3422,10 +3431,11 @@ function buildAssistantMultiResidentAnswer(residents, now = appNow(), period = n
 const ASSISTANT_WHY_QUESTION = /^(?:و|طيب|طب|امال|أمال)?\s*(?:ليه|لماذا|ليه كده|ليه كدا|ازاي|ازاى|ليه يعنى|ليه يعني|وليه|منين جت|جايه منين)\s*[؟?!.]*$/;
 
 function buildAssistantWhyAnswer(resident, now = appNow(), period = null) {
-    const monthLabel = assistantMonthDisplay(period && period.type === 'month' && period.label
+    const billingMonth = assistantBillingMonthLabel(period && period.type === 'month' && period.label
         ? period.label
         : (period && Array.isArray(period.months) && period.months.length === 1 ? period.months[0] : ''));
-    const snapshot = getAssistantResidentSnapshot(resident, now, monthLabel);
+    const monthLabel = assistantMonthDisplay(billingMonth);
+    const snapshot = getAssistantResidentSnapshot(resident, now, billingMonth);
     const apartment = assistantApartmentLabel(resident);
     const name = assistantResidentName(resident);
     const title = `ليه ${apartment} عليها متأخرات؟`;
@@ -3460,10 +3470,11 @@ function buildAssistantWhyAnswer(resident, now = appNow(), period = null) {
 }
 
 function buildAssistantResidentAnswer(resident, now = appNow(), period = null) {
-    const monthLabel = assistantMonthDisplay(period && period.type === 'month' && period.label
+    const billingMonth = assistantBillingMonthLabel(period && period.type === 'month' && period.label
         ? period.label
         : (period && Array.isArray(period.months) && period.months.length === 1 ? period.months[0] : ''));
-    const snapshot = getAssistantResidentSnapshot(resident, now, monthLabel);
+    const monthLabel = assistantMonthDisplay(billingMonth);
+    const snapshot = getAssistantResidentSnapshot(resident, now, billingMonth);
     const title = `${assistantApartmentLabel(resident)} · ${assistantResidentName(resident)}${monthLabel ? ` · ${monthLabel}` : ''}`;
     let html = '';
     if (snapshot.settlement) {
