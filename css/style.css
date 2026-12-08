@@ -8547,9 +8547,20 @@ body.owner-mode .app-space-bar { display: none !important; }
    القرار: الصفحات العادية ١١٥٢ → ١٢٨٠، وشاشات الجداول (التقارير/الخزنة/الشقق/التحصيلات)
    لحد ١٦٨٠ لأنها هي اللي بتستفيد من العرض. أقل من ١٦٠٠ مفيش أي تغيير. */
 @media screen and (min-width: 1600px) {
+    /* الهيدر وشريط المسافة وعمود المحتوى بنفس العرض دائمًا — قاعدة واحدة، فمستحيل يختلفوا. */
+    body header .container,
+    body .app-space-bar,
     body main#printableArea,
     body main#printableArea.max-w-4xl { max-width: 80rem; }
 
+    body:has(#tab-reports:not(.hidden)) header .container,
+    body:has(#tab-cashbox:not(.hidden)) header .container,
+    body:has(#tab-residents:not(.hidden)) header .container,
+    body:has(#tab-income:not(.hidden)) header .container,
+    body:has(#tab-reports:not(.hidden)) .app-space-bar,
+    body:has(#tab-cashbox:not(.hidden)) .app-space-bar,
+    body:has(#tab-residents:not(.hidden)) .app-space-bar,
+    body:has(#tab-income:not(.hidden)) .app-space-bar,
     body:has(#tab-reports:not(.hidden)) main#printableArea,
     body:has(#tab-cashbox:not(.hidden)) main#printableArea,
     body:has(#tab-residents:not(.hidden)) main#printableArea,
@@ -8559,6 +8570,7 @@ body.owner-mode .app-space-bar { display: none !important; }
     body:has(#tab-residents:not(.hidden)) main#printableArea.max-w-4xl,
     body:has(#tab-income:not(.hidden)) main#printableArea.max-w-4xl { max-width: 105rem; }
 }
+
 
     body:has(#tab-reports:not(.hidden)) header .container,
     body:has(#tab-cashbox:not(.hidden)) header .container,
