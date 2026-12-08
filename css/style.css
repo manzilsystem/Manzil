@@ -2210,27 +2210,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 .auth-help-note,.auth-security-note { font-size:var(--font-63); line-height:var(--leading-180); }
 .auth-security-note { margin-top:var(--space-100); }
 #managerRecoveryBtn:disabled { opacity:var(--opacity-65); cursor:wait; }
-@media (max-width:700px) {
-  #pinLockModal { padding:var(--space-50); }
-  #pinLockModal > .auth-shell { grid-template-columns:minmax(0,1fr); max-width:31rem; max-height:calc(100dvh - 1rem); border-radius:var(--radius-135); }
-  .auth-brand-panel { order:1; min-height:0; padding:var(--space-90) var(--space-100); display:grid; grid-template-columns:minmax(0,1fr); gap:var(--space-55); border-inline-end:0; border-bottom:1px solid var(--border-color); }
-  .auth-brand-head { flex-direction:row; align-items:center; gap:var(--space-85); }
-  .auth-logo-frame { width:7.5rem; height:7.5rem; flex:0 0 auto; padding:var(--space-none); border-radius:var(--radius-lg); }
-  .auth-brand-overline { font-size:var(--font-61); }
-  .auth-brand-copy h1 { font-size:var(--font-145); }
-  .auth-brand-description { margin-top:var(--space-18); font-size:var(--font-67); line-height:var(--leading-150); }
-  .auth-brand-benefits,.auth-trust-note { display:none; }
-  .auth-brand-footer { display:flex; justify-content:flex-end; }
-  .auth-rights { font-size:var(--font-55); line-height:var(--leading-155); text-align:left; }
-  .auth-login-panel { order:2; padding:var(--space-100) var(--space-115) var(--space-120); }
-  .auth-form-heading { margin-bottom:var(--space-100); }
-  .auth-form-heading h2 { margin-top:var(--space-20); font-size:var(--font-135); }
-  .auth-login-form { gap:var(--space-80); margin-top:var(--space-100); }
-  .auth-field input { min-height:2.9rem; }
-  .auth-mode-button { min-height:2.9rem; font-size:var(--font-72); }
-  .auth-security-note { margin-top:var(--space-70); }
-}
-@media (max-width:360px) { .auth-mode-grid { grid-template-columns:1fr; } .auth-logo-frame { width:6rem; height:6rem; } .auth-brand-description { font-size:var(--font-62); } }
+
 @media (prefers-reduced-motion:reduce) { .auth-mode-button,.auth-submit { transition:none; } }
 
 /* Maintain button-label contrast across all six palettes. */
@@ -2325,13 +2305,88 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     var(--auth-page-veil);
   backdrop-filter:blur(var(--blur-160));
 }
-/* The login shell is a dark surface in both themes, so the accent ink inside it must be the light one.
-   The light theme's primary ink only reaches 2.15:1 on this surface; the dark theme already uses #8FB0FF
-   at 8.2:1, so pointing the token here changes nothing for it. */
+/* The dark theme's shell is a midnight surface, so the accent ink inside it must be the light one:
+   the light theme's primary ink only reaches 2.15:1 there. The light theme now has its own pale shell
+   palette (below) and gets a dark accent ink to match, so this stays scoped to the dark palette. */
 #pinLockModal > .auth-shell, #managerSignupModal { --c-primary-ink: #8FB0FF; }
+[data-theme="light"] #pinLockModal > .auth-shell { --c-primary-ink: #1D4ED8; }
 /* The light theme deepens amber for pale surfaces, which leaves the key icon at 3:1 on this dark shell;
    inside it the icon keeps a light amber (10:1). */
 #pinLockModal > .auth-shell .text-amber-300, #managerSignupModal .text-amber-300 { color: #F3D08A; }
+[data-theme="light"] #pinLockModal > .auth-shell .text-amber-300 { color: #8A5A12; }
+
+/* شاشة الدخول في الوضع النهاري: نفس الهوية، بس على أسطح فاتحة.
+   Light theme keeps the identity and lights it for the day: the midnight surfaces flip to the app's
+   own light neutrals, every ink flips to a dark tone that clears 4.5:1 on those surfaces, and the
+   brushed gold and turquoise stay the brand accents, deepened just enough to read as text.
+   Only the surface and ink tokens change here; every rule below still paints from the same tokens,
+   so the sign-in screen follows the app theme at every screen size instead of being dark in both. */
+[data-theme="light"] #pinLockModal {
+  --auth-surface-shell: #FFFFFF;
+  --auth-surface-brand-1: #F7FAFD;
+  --auth-surface-brand-2: #EFF5F9;
+  --auth-surface-brand-3: #E8F0F6;
+  --auth-surface-panel-1: #FFFFFF;
+  --auth-surface-panel-2: #F7FAFC;
+  --auth-surface-field: #F1F6FA;
+  --auth-ink-brand: #0C1B26;
+  --auth-ink-panel: #12222D;
+  --auth-ink-strong: #0A1822;
+  --auth-ink-mark: #16262F;
+  --auth-ink-soft: #40545F;
+  --auth-ink-benefit: #1E303A;
+  --auth-ink-control: #22343E;
+  --auth-ink-label: #22343E;
+  --auth-ink-help: #10222B;
+  --auth-ink-subtle: #4C6069;
+  --auth-ink-faint: #4E6169;
+  --auth-ink-dim: #54676E;
+  --auth-ink-overline: #0A6F76;
+  --auth-ink-trust-icon: #0A6F76;
+  --auth-gold-ink-title: #7A5310;
+  --auth-gold-ink-icon: #7A5310;
+  --auth-gold-ink-link: #6B4A0C;
+  --auth-gold-ink-active: #6B4A0C;
+  /* الزرار الدهبي هو هوية ثابتة في الثيمين: نفس التدرّج ونفس حبره، فبيتكرّر هنا بنفس القيم
+     عشان لوحة الثيم الفاتح تفضل كاملة وتفضل هي المصدر الوحيد لألوان الشاشة. */
+  --auth-gold-cta-start: #A97827;
+  --auth-gold-cta-mid: #F1CE7D;
+  --auth-gold-cta-end: #B78332;
+  --auth-gold-cta-ink: #17212A;
+  --auth-gold-cta-line: #B78332;
+  --auth-gold-line: rgba(151,110,29,.34);
+  --auth-gold-line-soft: rgba(151,110,29,.20);
+  --auth-gold-line-control: rgba(151,110,29,.36);
+  --auth-gold-line-control-strong: #A87C2C;
+  --auth-gold-ring: rgba(151,110,29,.16);
+  --auth-gold-veil-8: rgba(196,155,66,.10);
+  --auth-gold-veil-12: rgba(196,155,66,.14);
+  --auth-gold-veil-20: rgba(196,155,66,.18);
+  --auth-gold-wash: rgba(198,158,70,.10);
+  --auth-gold-glow: rgba(151,110,29,.16);
+  --auth-gold-glow-text: rgba(151,110,29,.10);
+  --auth-teal-line: #0F8F97;
+  --auth-teal-line-soft: rgba(15,143,151,.30);
+  --auth-teal-ring: rgba(15,143,151,.16);
+  --auth-teal-ring-outer: rgba(15,143,151,.10);
+  --auth-teal-glow: rgba(15,143,151,.12);
+  --auth-teal-wash: rgba(15,143,151,.06);
+  --auth-teal-wash-strong: rgba(15,143,151,.05);
+  --auth-teal-veil-8: rgba(15,143,151,.07);
+  --auth-teal-veil-12: rgba(15,143,151,.10);
+  --auth-page-tint: #E9F0F7;
+  --auth-page-veil: rgba(243,247,252,.96);
+  --auth-line-control: rgba(24,55,72,.22);
+  --auth-line-field: rgba(24,55,72,.26);
+  --auth-line-note: rgba(24,55,72,.14);
+  --auth-veil-4: rgba(12,32,44,.04);
+  --auth-shadow-shell: rgba(15,38,58,.16);
+  --auth-ink-on-accent: #06242B;
+  --auth-whatsapp: #0C7A54;
+  --auth-whatsapp-line: rgba(16,185,129,.42);
+  --auth-whatsapp-veil-12: rgba(16,185,129,.10);
+  --auth-error-ink: #A82118;
+}
 #pinLockModal > .auth-shell {
   display:grid;
   width:min(100%,72rem);
@@ -2480,31 +2535,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
    panel - measured 2.85:1 in the light theme. Pin it to the auth palette. */
 #pinLockModal .text-slate-400 { color:var(--auth-ink-subtle) !important; }
 #pinLockModal .auth-security-note { border-top:1px solid var(--auth-line-note);padding-top:var(--space-80); }
-@media (max-width:700px) {
-  #pinLockModal { padding:var(--space-35); }
-  #pinLockModal > .auth-shell {
-    width:100%;max-width:34rem;max-height:calc(100dvh - .7rem);
-    grid-template-columns:minmax(0,1fr);border-radius:var(--radius-120);
-    overflow-y:auto;
-  }
-  #pinLockModal .auth-brand-panel { order:1;padding:var(--space-90) var(--space-100) var(--space-80);gap:var(--space-40); }
-  #pinLockModal .auth-brand-head { flex-direction:row;justify-content:flex-start;gap:var(--space-80);text-align:right; }
-  #pinLockModal .auth-logo-frame { width:8rem;height:8rem;flex:0 0 8rem;border-radius:var(--radius-85); }
-  #pinLockModal .auth-brand-copy { min-width:0; }
-  #pinLockModal .auth-brand-copy h1 { justify-content:flex-start;font-size:var(--font-150); }
-  #pinLockModal .auth-brand-copy h1 span { font-size:var(--font-lock-mark-narrow); }
-  #pinLockModal .auth-brand-description { font-size:var(--font-68);line-height:var(--leading-150); }
-  #pinLockModal .auth-brand-benefits { display:none; }
-  #pinLockModal .auth-brand-footer { display:none; }
-  #pinLockModal .auth-login-panel { order:2;padding:var(--space-110) var(--space-115) var(--space-130); }
-  #pinLockModal .auth-form-heading { margin-bottom:var(--space-90); }
-  #pinLockModal .auth-form-heading h2 { font-size:var(--font-140); }
-  #pinLockModal .auth-login-form { gap:var(--space-80); }
-}
-@media (max-width:360px) {
-  #pinLockModal .auth-logo-frame { width:6.5rem;height:6.5rem;flex-basis:6.5rem; }
-  #pinLockModal .auth-brand-copy h1 { font-size:var(--font-125); }
-}
+
 
 
 /* Transparent Manzil identity: clear M monogram, compatible with every theme. */
@@ -8393,181 +8424,86 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
 .ow-cta .ow-btn-wa { margin-top: var(--space-40); }
 
 /* ==========================================================================
-   شاشة الدخول على هوية البوابة (موبايل): خلفية معمارية باهتة + فلات
-   نفس توكنز البوابة (--bg-main/--bg-card/--text-main/--text-muted/--border-color/--c-primary)
+   شاشة الدخول: هوية واحدة على كل المقاسات.
+   One identity on every screen size. The sign-in keeps the same title, hint,
+   account-type capsules with their icons, gold submit and identity panel
+   everywhere; at 700px and below only the arrangement changes - one column instead of
+   two - and the identity panel splits in two: its head (logo, overline,
+   description) becomes a compact strip above the form and its benefits, trust
+   line, rights and manager number become a compact identity footer under it,
+   so the form itself stays above the fold on a phone.
    ========================================================================== */
-.auth-hero, .auth-mobile-foot { display: none; }
+#pinLockModal .auth-version-line { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: var(--space-20) var(--space-55); min-width: 0; margin-top: var(--space-100); }
+#pinLockModal .auth-version-line p { color: var(--auth-ink-dim); font-size: var(--font-62); white-space: nowrap; max-width: 100%; }
 
-@media (max-width: 640px) {
+@media (max-width: 700px) {
     #pinLockModal { padding: var(--space-none); align-items: stretch; }
     #pinLockModal > .auth-shell {
         width: 100%; max-width: none; max-height: none; min-height: 100dvh;
-        display: grid; grid-template-columns: minmax(0, 1fr); overflow-y: auto;
-        border: 0; border-radius: var(--radius-none); box-shadow: none;
-        background-color: var(--bg-main);
-        background-image: url('../icons/auth-bg-light.jpg');
-        background-size: cover; background-position: center; background-repeat: no-repeat;
-        color: var(--text-main);
+        grid-template-columns: minmax(0, 1fr);
+        overflow-y: auto;
+        border: 0; border-radius: var(--radius-none);
+        box-shadow: none;
     }
-    [data-theme="dark"] #pinLockModal > .auth-shell { background-image: url('../icons/auth-bg-dark.jpg'); }
-    #pinLockModal .auth-brand-panel { display: none; }
+    /* The panel keeps every element; on a phone it is laid out around the form
+       instead of beside it. */
+    #pinLockModal .auth-brand-panel { display: contents; }
+    #pinLockModal .auth-brand-head {
+        order: 1;
+        flex-direction: row; align-items: center; justify-content: flex-start;
+        gap: var(--space-80); text-align: start;
+        padding: var(--space-85) var(--space-100);
+        border-bottom: 1px solid var(--auth-gold-line-soft);
+    }
+    #pinLockModal .auth-logo-frame { width: 3.5rem; height: 3.5rem; flex: 0 0 3.5rem; }
+    #pinLockModal .auth-brand-copy { min-width: 0; }
+    /* نفس عنوان اللوحة على المقاس الضيق، بنفس توكنز العنوان عشان ما يفضلش توكن ميت. */
+    #pinLockModal .auth-brand-copy h1 { font-size: var(--font-145); }
+    #pinLockModal .auth-brand-copy h1 span { font-size: var(--font-lock-mark-narrow); }
+    /* نفس تتبّع الحروف بتاع الكمبيوتر: الهوية واحدة، الحجم بس هو اللي بيصغر. */
+    #pinLockModal .auth-brand-overline { font-size: var(--font-61); }
+    #pinLockModal .auth-brand-description { margin-top: var(--space-18); font-size: var(--font-64); line-height: var(--leading-150); }
     #pinLockModal .auth-login-panel {
-        background: transparent; min-height: 100dvh;
-        display: flex; flex-direction: column;
-        padding: var(--space-115) var(--space-100) var(--space-90);
+        order: 2;
+        justify-content: flex-start;
+        padding: var(--space-110) var(--space-100) var(--space-130);
     }
-    #pinLockModal .auth-form-heading { display: none; }
-    #pinLockModal .auth-security-note { display: none; }
-    #pinLockModal .auth-links-row {
-        display: flex; align-items: center; justify-content: space-between;
-        gap: var(--space-70); margin-top: var(--space-35); flex-wrap: nowrap;
+    #pinLockModal .auth-form-heading { margin-bottom: var(--space-90); }
+    #pinLockModal .auth-kicker { font-size: var(--font-70); }
+    /* العنوان بيفضل بنفس التوكن المرن بتاع الكمبيوتر؛ الكثافة بس هي اللي بتتغير. */
+    #pinLockModal .auth-form-heading h2 { margin-top: var(--space-25); }
+    #pinLockModal .auth-form-heading > p:last-child { margin-top: var(--space-20); font-size: var(--font-74); }
+    #pinLockModal .auth-section-label { font-size: var(--font-70); }
+    #pinLockModal .auth-mode-button { min-height: 2.9rem; padding-inline: var(--space-40); font-size: var(--font-72); }
+    #pinLockModal .auth-login-form { gap: var(--space-85); margin-top: var(--space-100); }
+    #pinLockModal .auth-field input { min-height: 3rem; }
+    #pinLockModal .auth-submit { min-height: 3.15rem; font-size: var(--font-95); }
+    #pinLockModal .auth-links-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-70); flex-wrap: wrap; margin-top: var(--space-90); }
+    #pinLockModal .auth-links-row .auth-link-button { min-height: 44px; white-space: nowrap; }
+    #pinLockModal .auth-security-note { margin-top: var(--space-80); }
+    /* ذيل الهوية: نفس المميزات وسطر الأمان والحقوق ورقم المدير، بشكل مضغوط تحت الفورم. */
+    #pinLockModal .auth-brand-benefits {
+        order: 3;
+        gap: var(--space-50);
+        padding: var(--space-100) var(--space-100) var(--space-none);
+        border-top: 1px solid var(--auth-gold-line-soft);
     }
-    #pinLockModal .auth-links-row .auth-link-button {
-        white-space: nowrap; min-height: 44px; padding: var(--space-none); margin: var(--space-none);
-        font-size: var(--font-78); font-weight: var(--weight-800); color: var(--c-primary);
+    #pinLockModal .auth-brand-benefits p { font-size: var(--font-68); }
+    #pinLockModal .auth-brand-benefits i { width: 1.5rem; height: 1.5rem; border-radius: var(--radius-55); }
+    #pinLockModal .auth-brand-footer {
+        order: 4;
+        gap: var(--space-55);
+        padding: var(--space-85) var(--space-100) var(--space-120);
     }
-    [data-theme="dark"] #pinLockModal .auth-links-row .auth-link-button { color: var(--p-dark-primary-ink, #93B4FF); }
-    [data-theme="light"] #pinLockModal .auth-links-row .auth-link-button { color: var(--p-light-primary, #1D4ED8); }
-    #pinLockModal .auth-login-panel .auth-field input {
-        background-color: transparent !important; border: 0;
-        border-bottom: 1px solid var(--border-color); border-radius: var(--radius-none);
-        box-shadow: none;
-    }
-    #pinLockModal #authIdentifier, #pinLockModal #authPassword { background-color: transparent !important; }
-    #pinLockModal .auth-hero {
-        display: block; border-bottom: 1px solid var(--border-color);
-        padding-bottom: var(--space-55); text-align: center;
-    }
-    #pinLockModal .auth-hero-logo {
-        display: block; width: 128px; height: auto; margin-inline: auto;
-    }
-    #pinLockModal .auth-wordmark {
-        font-size: 56px; font-weight: var(--weight-900);
-        color: var(--text-main);
-    }
-    #pinLockModal .auth-hero-tag {
-        font-size: var(--font-70); font-weight: var(--weight-800);
-        color: var(--text-muted); margin-top: var(--space-35);
-    }
-    #pinLockModal .auth-form-heading { margin-top: var(--space-80); }
-    #pinLockModal .auth-kicker { display: none; }
-    #pinLockModal .auth-form-heading h2 { font-size: var(--font-135); font-weight: var(--weight-900); color: var(--text-main); }
-    #pinLockModal .auth-form-heading p { font-size: var(--font-85); color: var(--text-muted); margin-top: var(--space-20); }
-    [data-theme="light"] #pinLockModal .auth-form-heading h2 { color: var(--p-light-text, #101A2B); }
-    #pinLockModal .auth-section-label { display: none; }
-    #pinLockModal .auth-mode-grid {
-        display: flex; gap: var(--space-100); background: transparent;
-        border: 0; border-bottom: 1px solid var(--border-color);
-        border-radius: var(--radius-none); padding: var(--space-none); margin-top: var(--space-90);
-    }
-    #pinLockModal .auth-mode-button {
-        flex: 1; min-height: 44px; border: 0; background: transparent;
-        border-bottom: 2px solid transparent; border-radius: var(--radius-none);
-        color: var(--text-muted); font-size: var(--font-85); font-weight: var(--weight-800);
-        padding: var(--space-none); box-shadow: none;
-    }
-    #pinLockModal .auth-mode-button[aria-pressed="true"] {
-        background: transparent; color: var(--c-primary); border-bottom-color: var(--c-primary);
-        box-shadow: none !important; outline: none;
-    }
-    #pinLockModal .auth-mode-button:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; box-shadow: none; }
-    #pinLockModal .auth-mode-button i { display: none; }
-    #pinLockModal .auth-field { margin-top: var(--space-100); }
-    #pinLockModal .auth-field label { font-size: var(--font-70); font-weight: var(--weight-800); color: var(--text-muted); }
-    #pinLockModal .auth-login-panel .auth-field input {
-        min-height: 44px; background-color: var(--bg-card); border: 0;
-        border-bottom: 1px solid var(--border-color); border-radius: var(--radius-none);
-        padding: var(--space-20) var(--space-25); color: var(--text-main); font-size: var(--font-95);
-    }
-    #pinLockModal .auth-login-panel .auth-field input::placeholder { color: var(--text-muted); opacity: var(--opacity-100); }
-    [data-theme="dark"] #pinLockModal .auth-login-panel .auth-field input::placeholder { color: var(--p-dark-text-2, #C4D0E2); }
-    #pinLockModal #authIdentifier, #pinLockModal #authPassword { background-color: transparent !important; }
-    #pinLockModal #authIdentifier::placeholder, #pinLockModal #authPassword::placeholder { color: var(--text-muted); }
-    [data-theme="dark"] #pinLockModal #authIdentifier::placeholder, [data-theme="dark"] #pinLockModal #authPassword::placeholder { color: var(--p-dark-text-2, #C4D0E2); }
-    [data-theme="light"] #pinLockModal #authIdentifier::placeholder, [data-theme="light"] #pinLockModal #authPassword::placeholder { color: var(--p-light-text-2, #3E4C61); }
-    #pinLockModal .auth-field input:focus { outline: none; border-bottom-color: var(--c-primary); }
-    #pinLockModal .auth-field input { border-bottom-color: var(--p-light-line-strong, #7E90A8); }
-    [data-theme="dark"] #pinLockModal .auth-field input { border-bottom-color: var(--p-dark-line-strong, #5B7699); }
-    [data-theme="dark"] #pinLockModal .auth-mode-button { color: var(--p-dark-text-3, #93A4BA); }
-    [data-theme="dark"] #pinLockModal .auth-mode-button[aria-pressed="true"] { color: var(--p-dark-primary-ink, #93B4FF); border-bottom-color: var(--p-dark-primary-ink, #93B4FF); }
-    [data-theme="dark"] #pinLockModal .auth-link-button { color: var(--p-dark-primary-ink, #93B4FF); }
-    [data-theme="dark"] #pinLockModal .auth-submit { background: var(--p-dark-primary, #2563EB); color: #FFFFFF; }
-    [data-theme="dark"] #pinLockModal .auth-submit:hover { background: var(--p-dark-primary, #2563EB); }
-    #pinLockModal #authVersionLabel { color: var(--text-muted) !important; }
-    [data-theme="dark"] #pinLockModal #authVersionLabel { color: var(--text-muted) !important; }
-    #pinLockModal .auth-password-toggle { min-height: 44px; min-width: 44px; color: var(--text-muted); }
-
-    /* حقل تسجيل الدخول — معالجة «أ» المعتمدة: إطار 1px كامل، نصف قطر 10px،
-       تعبئة surface-2، ارتفاع 52px، والعين على الشمال جوّه الحقل بهدف لمس 44px. */
-    #pinLockModal .auth-login-panel .auth-field input,
-    #pinLockModal #authIdentifier, #pinLockModal #authPassword {
-        min-height: 52px;
-        background-color: var(--bg-input) !important;
-        border: 1px solid var(--p-light-line-strong, #7E90A8) !important;
-        border-radius: var(--radius-60);
-        padding: var(--space-20) var(--space-25);
-        padding-left: 46px;
-        box-shadow: none;
-    }
-    [data-theme="dark"] #pinLockModal .auth-login-panel .auth-field input,
-    [data-theme="dark"] #pinLockModal #authIdentifier,
-    [data-theme="dark"] #pinLockModal #authPassword {
-        background-color: var(--bg-input) !important;
-        border-color: var(--p-dark-line-strong, #5B7699) !important;
-    }
-    #pinLockModal .auth-login-panel .auth-field input:focus,
-    #pinLockModal #authIdentifier:focus,
-    #pinLockModal #authPassword:focus {
-        border-color: var(--c-primary) !important;
-        box-shadow: none;
-    }
-    #pinLockModal .auth-password-toggle {
-        inset-inline-start: auto;
-        left: var(--space-40);
-        min-height: 44px;
-        min-width: 44px;
-    }
-
-    /* سطر الحقوق ميتكسرش بسطر يتيم «الحقوق محفوظة.» */
-    #pinLockModal .auth-mobile-foot p { text-wrap: balance; }
-    #pinLockModal .auth-submit {
-        width: 100%; min-height: 48px; margin-top: var(--space-115);
-        background: var(--c-primary); color: #FFFFFF; border: 0;
-        border-radius: var(--radius-90); font-weight: var(--weight-900); font-size: var(--font-95);
-        box-shadow: none; filter: none;
-    }
-    #pinLockModal .auth-submit:hover { background: var(--c-primary); }
-    /* الإيقاع الرأسي بحدود ثابتة: كل فاصل داخلي بسقفه، والفراغ الزائد بيتقسم
-       بالتساوي فوق اللوجو وتحت اللينكات، وعمره ما بيتكدس في فاصل داخلي واحد. */
-    #pinLockModal .auth-login-panel { display: flex; flex-direction: column; padding-top: var(--space-235); }
-    #pinLockModal .auth-hero { margin-top: auto; }
-    #pinLockModal .auth-mode-grid { margin-top: var(--space-188); }
-    /* الفورم نفسه من غير هامش أو فاصل صفوف، عشان الفواصل اللي فوق هي الوحيدة اللي بتحدد المسافات */
-    #pinLockModal .auth-login-form { margin-top: var(--space-none); row-gap: var(--space-none); }
-    #pinLockModal .auth-login-form .auth-field:first-of-type { margin-top: var(--space-141); }
-    #pinLockModal .auth-login-form .auth-field + .auth-field { margin-top: var(--space-118); }
-    #pinLockModal .auth-submit { margin-top: var(--space-188); }
-    #pinLockModal .auth-links-row { margin-top: var(--space-153); }
-    #pinLockModal .auth-link-button {
-        min-height: 44px; background: transparent; border: 0; text-align: start;
-        color: var(--c-primary); font-size: var(--font-80); font-weight: var(--weight-800);
-        padding: var(--space-none);
-    }
-    #pinLockModal .auth-owner-help { background: transparent; border-color: var(--border-color); }
-    #pinLockModal .auth-security-note { display: none; }
-    /* فوتر اللوجين: سطر واحد هادي — الحقوق يمين والإصدار شمال، من غير خط فاصل ولا كارت ولا اسم/تليفون */
-    /* At 320 the two lines together are wider than the panel, and Firefox pushed the
-       version 2px past the screen edge. They keep one row wherever they fit and drop
-       the version under the rights when they don't, instead of leaving the screen. */
-    #pinLockModal .auth-mobile-foot {
-        display: flex; align-items: baseline; justify-content: space-between;
-        flex-wrap: wrap; gap: var(--space-20) var(--space-55); margin-top: auto;
-        padding-top: var(--space-235); border-top: 0;
-    }
-    #pinLockModal .auth-mobile-foot p {
-        font-size: 0.65rem; color: var(--text-muted);
-        line-height: var(--leading-140); white-space: nowrap;
-    }
+    #pinLockModal .auth-trust-note { font-size: var(--font-63); }
+    #pinLockModal .auth-rights { font-size: var(--font-60); line-height: var(--leading-170); text-align: start; }
+    #pinLockModal .auth-version-line { margin-top: var(--space-85); }
+}
+@media (max-width: 360px) {
+    /* الكبسولتين وأيقوناتهما جنب بعض لحد 320 بكسل. */
+    #pinLockModal .auth-mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-40); }
+    #pinLockModal .auth-mode-button { padding-inline: var(--space-25); font-size: var(--font-70); }
+    #pinLockModal .auth-form-heading h2 { font-size: var(--font-135); }
 }
 
 /* شريط «منصة منزل» تحت الهيدر: المدخل الوحيد للوحة من البوابة، لصاحب المنصة بس.

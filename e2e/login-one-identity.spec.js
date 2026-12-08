@@ -1,0 +1,164 @@
+const { test, expect } = require('@playwright/test');
+const { loadShell } = require('./helpers');
+
+// شاشة دخول واحدة على كل المقاسات: نفس العنوان والوصف، ونفس تابّات نوع الحساب بالكبسولة والأيقونة،
+// ونفس زرار الجولد، ونفس لوحة الهوية بعناصرها، ونفس الثيم اللي التطبيق ماشي عليه. اللي يتغير هو
+// الترتيب والكثافة بس.
+//
+// The spec reads one computed-style signature at 1280px and compares every other width against it, so
+// the failure it locks is exactly the one that shipped: a shared element that quietly disappears or
+// changes colour, gradient, border or shape on one size only (a hidden title on phones, a flat blue
+// button instead of the gold gradient, line tabs instead of the rounded capsules, a dark screen in the
+// light theme). Font size, padding and height are deliberately NOT compared: that is the density that
+// is allowed to change.
+
+const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1920];
+const REFERENCE = 1280;
+
+// Every element the sign-in screen carries on every size: the identity panel, the heading block,
+// the account-type capsules, the fields and the actions.
+const SHARED = {
+    brandHead: '#pinLockModal .auth-brand-head',
+    brandLogo: '#pinLockModal .auth-logo-frame img',
+    brandOverline: '#pinLockModal .auth-brand-overline',
+    brandDescription: '#pinLockModal .auth-brand-description',
+    benefitOne: '#pinLockModal .auth-brand-benefits p:nth-of-type(1)',
+    benefitTwo: '#pinLockModal .auth-brand-benefits p:nth-of-type(2)',
+    benefitThree: '#pinLockModal .auth-brand-benefits p:nth-of-type(3)',
+    trustNote: '#pinLockModal .auth-trust-note',
+    rights: '#pinLockModal .auth-rights',
+    managerPhone: '#pinLockModal .auth-rights a[href^="tel:"]',
+    kicker: '#pinLockModal .auth-kicker',
+    title: '#pinLockTitle',
+    hint: '#pinLockHint',
+    sectionLabel: '#pinLockModal .auth-section-label',
+    managerTab: '#loginModeManager',
+    managerTabIcon: '#loginModeManager i',
+    ownerTab: '#loginModeOwner',
+    ownerTabIcon: '#loginModeOwner i',
+    identifierLabel: '#authIdentifierLabel',
+    passwordLabel: '#authPasswordLabel',
+    submit: '#pinLockModal .auth-submit',
+    recoveryLink: '#managerRecoveryBtn',
+    signupLink: '#managerSignupLink',
+    securityNote: '#pinLockModal .auth-security-note',
+    versionLine: '#pinLockModal .auth-version-line'
+};
+
+// Only the properties that make up the identity: a colour, a gradient, a border, a shape, a face.
+// الاستدارة بالسنتيمتر بتتغير مع حجم الخط الجذري على الموبايل، فالاستدارة بتتقارن كنسبة منطقية
+// (مستدير فعلًا) مش كرقم ثابت؛ وعرض الحدود بيتقارن على التاب نفسه تحت.
+const IDENTITY_PROPS = ['color', 'backgroundImage', 'backgroundColor', 'borderTopColor', 'boxShadow',
+    'fontFamily', 'fontWeight'];
+
+// القراءة بتتنفّذ جوّه الصفحة زي باقي الاختبارات (سياسة الـCSP بتمنع أي سكربت محقون)، وبتوقف
+// الانتقالات الأول عشان قيمة لون في نص انتقال ما تتقراش بالغلط.
+const READ = ({ theme, shared, props }) => {
+    const freeze = document.createElement('style');
+    freeze.textContent = '*,*::before,*::after{transition:none !important;animation:none !important}';
+    document.head.appendChild(freeze);
+    document.documentElement.setAttribute('data-theme', theme);
+    document.body.setAttribute('data-theme', theme);
+    void document.body.offsetHeight;
+
+    const visible = element => {
+        const style = getComputedStyle(element);
+        const box = element.getBoundingClientRect();
+        return style.display !== 'none' && style.visibility !== 'hidden' && box.width > 0 && box.height > 0;
+    };
+    const elements = {};
+    for (const [key, selector] of Object.entries(shared)) {
+        const element = document.querySelector(selector);
+        if (!element) { elements[key] = { missing: true }; continue; }
+        const style = getComputedStyle(element);
+        const entry = { visible: visible(element) };
+        for (const prop of props) entry[prop] = style[prop];
+        elements[key] = entry;
+    }
+    const shell = document.querySelector('#pinLockModal > .auth-shell');
+    return {
+        elements,
+        shellBackground: getComputedStyle(shell).backgroundColor,
+        panelBackground: getComputedStyle(document.querySelector('#pinLockModal .auth-login-panel')).backgroundImage,
+        tabRadius: parseFloat(getComputedStyle(document.querySelector('#loginModeManager')).borderTopLeftRadius),
+        submitRadius: parseFloat(getComputedStyle(document.querySelector('#pinLockModal .auth-submit')).borderTopLeftRadius),
+        // خط تحت التاب بدل حدود كاملة = شكل مختلف. الاختبار بيثبّت حدود التاب الأربعة.
+        tabBorder: (() => {
+            const style = getComputedStyle(document.querySelector('#loginModeManager'));
+            return [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth].join(' ');
+        })(),
+        direction: getComputedStyle(shell).direction,
+        horizontalOverflow: document.documentElement.scrollWidth - window.innerWidth
+    };
+};
+
+async function signature(page, theme) {
+    return page.evaluate(READ, { theme, shared: SHARED, props: IDENTITY_PROPS });
+}
+
+function expectSameIdentity(actual, reference, label) {
+    for (const [key, expected] of Object.entries(reference.elements)) {
+        const got = actual.elements[key];
+        expect(got && got.missing, `${key} must exist at ${label}`).toBeFalsy();
+        expect(got.visible, `${key} must stay visible at ${label}`).toBe(true);
+        for (const prop of IDENTITY_PROPS) {
+            expect(got[prop], `${key} ${prop} at ${label}`).toBe(expected[prop]);
+        }
+    }
+    expect(actual.direction, `the sign-in must stay RTL at ${label}`).toBe('rtl');
+    expect(actual.horizontalOverflow, `no horizontal scroll at ${label}`).toBeLessThanOrEqual(0);
+    // الكبسولة: نفس الاستدارة المستديرة على كل مقاس، مش خط تحته زي اللي كان على الموبايل.
+    expect(actual.tabRadius, `the account-type tabs stay rounded at ${label}`).toBeGreaterThan(8);
+    expect(actual.submitRadius, `the submit stays rounded at ${label}`).toBeGreaterThan(8);
+    expect(actual.tabBorder, `the account-type tabs keep a full border, not an underline, at ${label}`)
+        .toBe(reference.tabBorder);
+}
+
+test('the sign-in keeps one identity and one set of elements at every screen size', async ({ page }) => {
+    await loadShell(page);
+    await expect(page.locator('#pinLockTitle')).toBeVisible();
+
+    const signatures = {};
+    for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        signatures[width] = await signature(page, 'dark');
+    }
+
+    const reference = signatures[REFERENCE];
+    // الزرار الدهبي المتدرّج هو أقوى إشارة إن دي نفس الشاشة: لازم يفضل متدرّج على كل مقاس.
+    expect(reference.elements.submit.backgroundImage).toContain('linear-gradient');
+    for (const width of WIDTHS) {
+        expect(signatures[width].elements.submit.backgroundImage, `the submit gradient at ${width}px`)
+            .toBe(reference.elements.submit.backgroundImage);
+        expect(signatures[width].shellBackground, `the shell surface at ${width}px`)
+            .toBe(reference.shellBackground);
+        expectSameIdentity(signatures[width], reference, `${width}px`);
+    }
+});
+
+test('the sign-in follows the app theme on every screen size', async ({ page }) => {
+    await loadShell(page);
+    await expect(page.locator('#pinLockTitle')).toBeVisible();
+
+    const measured = {};
+    for (const theme of ['dark', 'light']) {
+        for (const width of [390, 1280]) {
+            await page.setViewportSize({ width, height: 900 });
+            measured[`${theme}-${width}`] = await signature(page, theme);
+        }
+    }
+
+    // نفس الثيم على الموبايل والكمبيوتر: كل مقاس بيلبس نفس أسطح التاني.
+    expectSameIdentity(measured['light-390'], measured['light-1280'], 'the light theme at 390px');
+    expectSameIdentity(measured['dark-390'], measured['dark-1280'], 'the dark theme at 390px');
+    expect(measured['light-390'].shellBackground).toBe(measured['light-1280'].shellBackground);
+    expect(measured['light-390'].panelBackground).toBe(measured['light-1280'].panelBackground);
+
+    // والثيم بيتغيّر فعلًا: الشاشة مش غامقة في الثيمين زي ما كانت على الكمبيوتر.
+    expect(measured['light-390'].shellBackground).not.toBe(measured['dark-390'].shellBackground);
+    expect(measured['light-390'].panelBackground).not.toBe(measured['dark-390'].panelBackground);
+    expect(measured['light-390'].elements.title.color).not.toBe(measured['dark-390'].elements.title.color);
+    // والزرار الدهبي هو هوية ثابتة: نفس التدرّج في الثيمين، مش لون بيتقلب مع الثيم.
+    expect(measured['light-390'].elements.submit.backgroundImage)
+        .toBe(measured['dark-390'].elements.submit.backgroundImage);
+});
