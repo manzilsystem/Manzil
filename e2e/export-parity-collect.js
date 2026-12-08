@@ -60,7 +60,7 @@ async function collectOutputs(page) {
             // The receipt document embeds its face by absolute URL (it is written into a blank window),
             // so the origin is stripped here: the snapshot must not depend on the host it was taken on.
             cap.push(['html', buildReceiptDocument({ id: 'rc1', payments }, state.residents[0], 'manager')
-                .replace(/https?:\/\/[^'"\s)]+/g, '')]);
+                .replace(/(?:https?:)?\/\/[^/'"\s)]+/g, '')]);
         });
 
         return res;
