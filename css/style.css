@@ -7406,6 +7406,11 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 /* The paid-month-plus-arrears line is long: it wraps instead of widening the card. */
 .ow-state.is-nodue { color: var(--text-muted); background: var(--surface-raised); border-color: var(--border-color); }
 .ow-state.is-arrears { color: var(--c-due-ink); background: var(--c-due-soft); border-color: var(--c-due-line); white-space: normal; text-align: start; }
+/* الوضع الغامق: --c-*-soft قيم فاتحة (قريبة من لون الحالة نفسه)، فالنص بلون الحالة
+   فوقها كان تباينه 1.2:1 (غير مقروء). الخلفية تُشتق هنا من لون النص نفسه فوق سطح الكارت. */
+[data-theme="dark"] .ow-state.is-due,
+[data-theme="dark"] .ow-state.is-arrears,
+[data-theme="dark"] .ow-state.is-paid { background: color-mix(in srgb, currentColor 18%, var(--bg-card)); }
 .ow-ring-wrap { display: grid; justify-items: center; gap: var(--ow-1); }
 .ow-ring { position: relative; width: min(12rem, 58vw); aspect-ratio: 1; }
 .ow-ring svg { width: 100%; height: 100%; display: block; }
@@ -8357,6 +8362,10 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
 .ow-report-badge-pending { border-color: var(--state-warning-line); background: var(--state-warning-soft); color: var(--state-warning); }
 .ow-report-badge-accepted { border-color: var(--state-success-line); background: var(--state-success-soft); color: var(--state-success); }
 .ow-report-badge-rejected { border-color: var(--state-danger-line); background: var(--state-danger-soft); color: var(--state-danger); }
+/* نفس السبب في شرائح حالة بلاغات الدفع بالوضع الغامق */
+[data-theme="dark"] .ow-report-badge-pending,
+[data-theme="dark"] .ow-report-badge-accepted,
+[data-theme="dark"] .ow-report-badge-rejected { background: color-mix(in srgb, currentColor 18%, var(--bg-card)); }
 .ow-report-meta,
 .ow-report-line,
 .ow-report-note { font-size: var(--font-70); line-height: var(--leading-170); overflow-wrap: anywhere; }
