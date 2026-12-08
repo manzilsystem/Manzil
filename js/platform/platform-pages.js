@@ -210,13 +210,11 @@
         try { stored = localStorage.getItem(THEME_KEY); } catch (error) { stored = null; }
         const appTheme = document.documentElement.getAttribute('data-theme');
         const theme = stored || (appTheme === 'light' ? 'light' : 'dark');
-        app().classList.toggle('pf-dark', theme === 'dark');
         syncThemeButton(theme);
     }
 
     function toggleTheme() {
-        const next = app().classList.contains('pf-dark') ? 'light' : 'dark';
-        app().classList.toggle('pf-dark', next === 'dark');
+        const next = (document.documentElement.getAttribute('data-theme') === 'dark') ? 'light' : 'dark';
         try { localStorage.setItem(THEME_KEY, next); } catch (error) { /* التخزين ممنوع: الثيم للجلسة بس */ }
         if (typeof applyLocalTheme === 'function') applyLocalTheme(next);
         if (typeof writeUiPrefs === 'function') writeUiPrefs({ theme: next });
@@ -317,7 +315,7 @@
         const rates = Array.isArray(m.trend) ? m.trend.map(item => item.rate) : [];
         const trend = C.trendPath(rates);
         const path = trend.line
-            ? `<svg class="pf-chart" viewBox="0 0 280 46" preserveAspectRatio="none" aria-hidden="true"><path d="${trend.area}" fill="rgba(76,107,79,.14)"/><path d="${trend.line}" fill="none" stroke="#4C6B4F" stroke-width="2"/></svg>`
+            ? `<svg class="pf-chart" viewBox="0 0 280 46" preserveAspectRatio="none" aria-hidden="true"><path class="pf-chart-area" d="${trend.area}"/><path class="pf-chart-line" d="${trend.line}"/></svg>`
             : '';
         return `<div class="pf-card2">
             <h4>تحصيل ${esc(m.month)}</h4>
