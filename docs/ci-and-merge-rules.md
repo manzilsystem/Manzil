@@ -1,13 +1,14 @@
 # CI checks and merge rules
 
-Branch protection on `main` (ruleset "Protect main"): no deletion, no force push, pull request required (0 approvals), and strict required status checks.
+Branch protection on `main` (ruleset "Protect main"): no deletion, no force push, pull request required (0 approvals), and strict required status checks (a branch must be up to date with `main` before it merges).
 
-Currently required: `Node regression tests`, `Migration drift`.
+Required checks:
 
-Browser E2E (`.github/workflows/e2e.yml`) runs four Chromium shards on every pull request, with no path filter, so each shard context always reports a status:
-`Chromium smoke and settings flows (1)` to `(4)`.
+- `Node regression tests`
+- `Migration drift`
+- `Chromium smoke and settings flows (1)` to `(4)`
 
-Before the shard contexts are added as required checks, a pull request that changes only docs, migrations or edge functions must be seen emitting all four.
+Browser E2E (`.github/workflows/e2e.yml`) runs four Chromium shards on every pull request, with no path filter, so each shard context always reports a status. All four are required, including on pull requests that change only docs, migrations or edge functions.
 
 ## Notes
 
