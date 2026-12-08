@@ -11,6 +11,7 @@ on:
       - "js/**"
       - "e2e/smoke.spec.js"
       - "e2e/settings.spec.js"
+      - "e2e/auth-foot-narrow.spec.js"
       - "playwright.config.js"
       - ".github/workflows/cross-browser.yml"
   schedule:
