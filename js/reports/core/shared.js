@@ -609,7 +609,12 @@ function isResidentActiveInMonth(resident, monthKey) {
         ? getResidentBillingStartKey(resident)
         : null;
     if (!startKey) return true;
-    if (typeof isResidentSuspendedInMonth === 'function' && isResidentSuspendedInMonth(resident, monthKey)) return false;
+    if (typeof isResidentSuspendedInMonth === 'function' && isResidentSuspendedInMonth(resident, monthKey)) {
+        // A suspended month owes nothing, but a payment already recorded on it keeps the month: the money
+        // stays bound to the month it paid for instead of disappearing from one report and staying in
+        // another. This is the rule getMonthlyBillingTotals already applies (see state.js).
+        return typeof getPaidAmountForMonth === 'function' && getPaidAmountForMonth(resident.id, monthKeyToLabel(monthKey)) > 0;
+    }
     return startKey <= monthKey;
 }
 

@@ -120,8 +120,10 @@ test('an active apartment is unchanged', () => {
     assert.equal(app.getResidentCurrentBillingState(resident()), 'active');
 });
 
-test('reports skip a suspended month', () => {
-    assert.match(reportsSource, /isResidentSuspendedInMonth\(resident, monthKey\)\) return false;/);
+test('reports skip a suspended month unless a payment is already recorded on it', () => {
+    // A suspended month owes nothing. A payment already recorded on that month keeps it, so the money stays
+    // bound to the month it paid for instead of showing on one screen and vanishing from another.
+    assert.match(reportsSource, /isResidentSuspendedInMonth\(resident, monthKey\)\) \{[\s\S]{0,500}getPaidAmountForMonth\(resident\.id, monthKeyToLabel\(monthKey\)\) > 0/);
 });
 
 function loadNeedsStart() {

@@ -160,7 +160,9 @@ test('getPaidAmountForMonth is only called from js/state.js, apart from named la
     const path = require('node:path');
     // Each exception adds the settlement payments itself, so it needs the subscription-only figure.
     // Everything else uses getMonthlyDuePaidAmount (paid status) or getMonthlyCashPaidAmount (cash).
-    const allowed = { 'js/assistant.js': 1, 'js/crud.js': 2, 'js/reports/core/shared.js': 1 };
+    // js/reports/core/shared.js reads the subscription-only figure twice: isResidentActiveInMonth keeps a
+    // suspended month that already carries a payment, so every report counts that money the same way.
+    const allowed = { 'js/assistant.js': 1, 'js/crud.js': 2, 'js/reports/core/shared.js': 2 };
     const files = [];
     const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).forEach(entry => {
         const full = path.join(dir, entry.name);
