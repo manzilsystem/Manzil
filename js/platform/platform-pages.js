@@ -25,14 +25,11 @@
         const clean = String(name || '').replace(/^(د|أ|م|عميد|مهندس)\s*\/\s*/, '').trim();
         return clean ? clean.charAt(0) : 'م';
     }
-
     /* ---------------- مساحة واحدة: منصة منزل ---------------- */
 
-    /* مفيش تبديل مساحات: اللوحة بتعرض المنصة كلها دايماً. الشيب اللي فوق على الشمال
-       مخرجه الوحيد إنه يرجع للبوابة، مش مبدّل بين مساحتين. */
+    /* مفيش تبديل مساحات: اللوحة بتعرض المنصة كلها دايماً. الزرار اللي فوق على الشمال
+       («بوابة منزل») ضغطة واحدة تنزّل للبوابة، مش مبدّل بين مساحتين ومفيش قايمة. */
     function view() { return model; }
-
-    function currentSpace() { return { id: 'platform', name: 'منصة منزل', sub: 'صاحب المنصة' }; }
 
     // الجرس بيفتح درج إشعارات جوه المنصة. مش بينقّل لصفحة تانية.
     function notificationItems() {
@@ -63,29 +60,6 @@
         document.getElementById('pfBellBtn')?.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
     }
 
-    function closeSpaceMenu() {
-        const menu = document.getElementById('pfSpaceMenu');
-        if (menu) menu.hidden = true;
-        const btn = document.getElementById('pfSpaceBtn');
-        if (btn) btn.setAttribute('aria-expanded', 'false');
-    }
-
-    /* القايمة فيها اختيار واحد بس: الرجوع للبوابة. */
-    function renderSpaceMenu() {
-        const menu = document.getElementById('pfSpaceMenu');
-        if (!menu) return;
-        menu.innerHTML = '<button type="button" class="pf-sm-item" data-pf-portal="1"><span class="pf-sq" aria-hidden="true">ب</span><span><b>بوابة منزل</b><i>الرجوع للتطبيق</i></span></button>';
-    }
-
-    function toggleSpaceMenu() {
-        const menu = document.getElementById('pfSpaceMenu');
-        if (!menu) return;
-        const willOpen = menu.hidden;
-        if (willOpen) renderSpaceMenu();
-        menu.hidden = !willOpen;
-        document.getElementById('pfSpaceBtn')?.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-    }
-
 
     /* ---------------- الفتح والقفل ---------------- */
 
@@ -109,7 +83,6 @@
         app().hidden = true;
         app().setAttribute('aria-hidden', 'true');
         setSearching(false);
-        closeSpaceMenu();
         document.body.classList.remove('pf-open');
         if (location.hash.startsWith('#pf')) history.replaceState(null, '', location.pathname + location.search);
     }
@@ -183,13 +156,6 @@
         const dateLine = document.getElementById('pfDateLine');
         if (greeting) greeting.textContent = C.greeting(now);
         if (dateLine) dateLine.textContent = C.dateLine(now);
-        const space = currentSpace();
-        const sq = document.getElementById('pfSpaceSq');
-        if (sq) sq.textContent = initial(space.name);
-        const spaceName = document.getElementById('pfSpaceName');
-        if (spaceName) spaceName.textContent = space.name;
-        const spaceSub = document.getElementById('pfSpaceSub');
-        if (spaceSub) spaceSub.textContent = space.id === 'platform' ? 'صاحب المنصة' : 'مدير العقار';
         const scoped = view();
         const badge = document.getElementById('pfBellBadge');
         const openItems = scoped ? scoped.followups.filter(item => item.priority === 'hi').length : 0;
@@ -486,11 +452,9 @@
         const shell = app();
         if (!shell) return;
         shell.addEventListener('click', event => {
-            if (!event.target.closest('.pf-space')) closeSpaceMenu();
-            const target = event.target.closest('[data-pf-mode],[data-pf-tab],[data-pf-accounts],[data-pf-page],[data-pf-jump],[data-pf-open-app],[data-pf-go],[data-pf-reload],[data-pf-card],[data-pf-notif],#pfNotifClose,#pfSpaceBtn,[data-pf-portal]');
+            const target = event.target.closest('[data-pf-mode],[data-pf-tab],[data-pf-accounts],[data-pf-page],[data-pf-jump],[data-pf-open-app],[data-pf-go],[data-pf-reload],[data-pf-card],[data-pf-notif],#pfNotifClose,#pfPortalBtn');
             if (!target || !shell.contains(target)) return;
-            if (target.id === 'pfSpaceBtn') { toggleSpaceMenu(); return; }
-            if (target.hasAttribute('data-pf-portal')) { close(); return; }
+            if (target.id === 'pfPortalBtn') { close(); return; }
             if (target.hasAttribute('data-pf-mode')) { ui.mode = target.getAttribute('data-pf-mode'); render(); return; }
             if (target.hasAttribute('data-pf-tab')) { ui.tab = target.getAttribute('data-pf-tab'); ui.pageNo = 1; render(); return; }
             if (target.hasAttribute('data-pf-accounts')) { ui.accountsTab = target.getAttribute('data-pf-accounts'); ui.pageNo = 1; location.hash = hashForPage(); renderChrome(); render(); return; }
@@ -518,8 +482,6 @@
             if (event.key === 'Escape' && !shell.hidden) {
                 const drawer = document.getElementById('pfNotifDrawer');
                 if (drawer && !drawer.hidden) { toggleNotifications(false); return; }
-                const menu = document.getElementById('pfSpaceMenu');
-                if (menu && !menu.hidden) { closeSpaceMenu(); return; }
                 if (app().classList.contains('pf-searching')) { setSearching(false); return; }
                 close();
                 return;
@@ -543,25 +505,14 @@
     }
 
     function revealEntry() {
-        const button = document.getElementById('platformEntryBtn');
-        if (button) button.classList.remove('hidden');
+        const bar = document.getElementById('appSpaceBar');
+        if (bar) bar.classList.remove('hidden');
     }
 
-    /* زرار «منصة منزل» في هيدر التطبيق: المدخل الوحيد للوحة، وبيظهر لصاحب المنصة بس. */
-    function injectEntryButton() {
-        if (document.getElementById('platformEntryBtn')) return;
-        const header = document.querySelector('header .container');
-        if (!header) return;
-        const actions = header.querySelector('#appSettingsBtn')?.parentElement || header;
-        const button = document.createElement('button');
-        button.id = 'platformEntryBtn';
-        button.type = 'button';
-        button.className = 'app-card border p-2.5 rounded-xl text-xs transition hidden';
-        button.title = 'منصة منزل';
-        button.setAttribute('aria-label', 'فتح منصة منزل');
-        button.innerHTML = '<i class="fa-solid fa-building-columns text-sm" aria-hidden="true"></i>';
-        button.addEventListener('click', () => open());
-        actions.appendChild(button);
+    /* شريط «منصة منزل» تحت هيدر التطبيق: المدخل الوحيد للوحة، وبيظهر لصاحب المنصة بس.
+       الماركب بتاعه في src/partials/space-bar.html، وهنا بنوصل الضغطة بس. */
+    function bindEntry() {
+        document.getElementById('appSpaceBtn')?.addEventListener('click', () => open());
     }
 
     /* الجلسة بترجع من سوبابيز بعد أول رسم، والسؤال عن الصلاحية قبلها بيرجع false دايمًا.
@@ -581,7 +532,7 @@
 
     function boot() {
         bind();
-        injectEntryButton();
+        bindEntry();
         applyStoredTheme();
         let tries = 0;
         (function ask() {

@@ -24,8 +24,8 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114"> <link rel="stylesheet" href="fonts/noto-kufi-arabic.css?v=6085c0b48e">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=f8ea82433b">
-    <link rel="stylesheet" href="css/style.css?v=50aa6e1984">
-    <link rel="stylesheet" href="css/platform.css?v=510021f8b1">
+    <link rel="stylesheet" href="css/style.css?v=ee4fe14ec8">
+    <link rel="stylesheet" href="css/platform.css?v=5349571240">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
 
@@ -234,6 +234,16 @@
             </div>
         </div>
     </header>
+    <!-- شريط «منصة منزل» تحت الهيدر: المدخل الوحيد للوحة من البوابة، ولصاحب المنصة بس.
+         رفيع (أقل من ٤٨ بكسل) وتحت الهيدر مش لازق في المحتوى. مخفي لحد ما الصلاحية تتأكد
+         في js/platform/platform-pages.js، ومخفي خالص في وضع المالك بقاعدة في css/style.css. -->
+    <div id="appSpaceBar" class="app-space-bar hidden">
+        <button type="button" id="appSpaceBtn" class="app-space-link" title="منصة منزل">
+            <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
+            <b>منصة منزل</b>
+            <span>كل العقارات والحسابات</span>
+        </button>
+    </div>
 
     <main id="printableArea" class="container mx-auto px-3 sm:px-4 py-4 flex-grow max-w-4xl space-y-5">
         <div class="hidden print:block text-center border-b pb-4 mb-4" style="border-color:#cbd5e1;">
@@ -1664,8 +1674,8 @@
         </button>
     </nav>
     <!-- داشبورد صاحب المنصة: مساحة لوحدها فوق التطبيق، ليها هيدرها وفوترها.
-         بتتفتح من شيب «منصة منزل» في هيدر التطبيق (بيظهر لصاحب المنصة بس) أو من #pf/... في العنوان.
-         الشيب اللي فوق على الشمال جوه اللوحة مخرج واحد للبوابة — مفيش مبدّل اتجاهين ولا زرار رجوع تاني.
+         بتتفتح من شريط «منصة منزل» تحت هيدر التطبيق (بيظهر لصاحب المنصة بس) أو من #pf/... في العنوان.
+         الشيب فوق على الشمال جوه اللوحة زرار واحد «بوابة منزل» — مفيش قايمة ومفيش مبدّل اتجاهين.
          مفيش سكربت ولا onclick جوه الماركب ده — كله data-pf-* والحدث بيتمسك في js/platform/platform-pages.js -->
     <div id="platformApp" class="pf" hidden>
         <header class="pf-top">
@@ -1690,14 +1700,10 @@
                     <svg class="pf-i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></svg>
                 </button>
                 <div class="pf-vdiv" aria-hidden="true"></div>
-                <div class="pf-space">
-                    <button type="button" class="pf-space-btn" id="pfSpaceBtn" aria-haspopup="true" aria-expanded="false" aria-controls="pfSpaceMenu" title="منصة منزل">
-                        <span class="pf-sq" id="pfSpaceSq" aria-hidden="true">م</span>
-                        <span class="pf-sptxt"><b id="pfSpaceName">منصة منزل</b><i id="pfSpaceSub">صاحب المنصة</i></span>
-                        <svg class="pf-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-                    </button>
-                    <div class="pf-space-menu" id="pfSpaceMenu" hidden></div>
-                </div>
+                <button type="button" class="pf-portal-btn" id="pfPortalBtn" title="بوابة منزل">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>
+                    <span class="pf-portal-txt"><b>بوابة منزل</b><i>تشغيل العقار يوم بيوم</i></span>
+                </button>
             </div>
         </header>
         <aside class="pf-notif" id="pfNotifDrawer" hidden aria-label="الإشعارات">
@@ -3292,7 +3298,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-de2eaf17b3" defer></script>
+    <script src="js/telemetry.js?v=manzil-c5a14f2603" defer></script>
     <script src="js/state.js?v=2274d7c9f4" defer></script>
     <script src="js/access.js?v=97dd98b7d5" defer></script>
     <script src="js/render.js?v=56203382e0" defer></script>
@@ -3329,6 +3335,6 @@
     <script src="js/places/index.js?v=9517b2134d" defer></script>
     <script src="js/places-local.js?v=9570e4d7f6" defer></script>
     <script src="js/assistant-groq.js?v=fc7e2f3d51" defer></script>
-    <script src="js/platform/platform-core.js?v=e5a6cead8c" defer></script> <script src="js/platform/platform-data.js?v=0a297fb599" defer></script> <script src="js/platform/platform-pages.js?v=e4d38af9a8" defer></script> <script src="js/app.js?v=8c99d189a0" defer></script>
+    <script src="js/platform/platform-core.js?v=e5a6cead8c" defer></script> <script src="js/platform/platform-data.js?v=0a297fb599" defer></script> <script src="js/platform/platform-pages.js?v=73a0f41406" defer></script> <script src="js/app.js?v=8c99d189a0" defer></script>
 </body>
 </html>

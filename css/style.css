@@ -8528,3 +8528,26 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
         line-height: var(--leading-140); white-space: nowrap;
     }
 }
+
+/* شريط «منصة منزل» تحت الهيدر: المدخل الوحيد للوحة من البوابة، لصاحب المنصة بس.
+   رفيع (أقل من ٤٨ بكسل) وبعيد عن المحتوى بهامش سفلي، والضغطة نفسها ٤٤ بكسل على الموبايل. */
+.app-space-bar { padding: var(--space-none) var(--space-100); margin-bottom: var(--space-100); }
+.app-space-bar.hidden { display: none; }
+body.owner-mode .app-space-bar { display: none !important; }
+.app-space-link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-40);
+    width: 100%;
+    min-height: 34px;
+    padding: var(--space-20) var(--space-60);
+    border: 1px solid color-mix(in srgb, var(--accent-color) 38%, transparent);
+    background: color-mix(in srgb, var(--accent-color) 12%, transparent);
+    border-radius: var(--radius-120);
+    color: inherit;
+    font-family: inherit;
+    cursor: pointer;
+}
+.app-space-link i { font-size: 13px; }
+.app-space-link b { font-size: 12.5px; font-weight: var(--weight-700); }
+.app-space-link span { font-size: 10.5px; color: var(--text-muted); }
