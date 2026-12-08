@@ -983,6 +983,9 @@ DECLARE
 BEGIN
     SELECT (public.get_cashbox_summary(v_building)->'balances'->>'main')::numeric INTO v_before;
 
+    -- The column itself is guarded (expenses_cash_account_code_check), so a blank account cannot be
+    -- stored; the test lifts the guard to prove the reader stays right if it ever can. Restored below.
+    ALTER TABLE public.expenses DROP CONSTRAINT expenses_cash_account_code_check;
     INSERT INTO public.expenses
         (id, building_id, title, amount, category, month, spent_at, created_by, cash_account_code)
     VALUES
@@ -996,6 +999,8 @@ BEGIN
     END IF;
 
     DELETE FROM public.expenses WHERE id = '60000000-0000-4000-8000-000000000001';
+    ALTER TABLE public.expenses ADD CONSTRAINT expenses_cash_account_code_check
+        CHECK (cash_account_code IN ('main', 'development', 'emergency'));
     SELECT (public.get_cashbox_summary(v_building)->'balances'->>'main')::numeric INTO v_after;
     IF v_after <> v_before THEN
         RAISE EXCEPTION 'removing the blank-account expense did not restore the main balance: % -> %',
