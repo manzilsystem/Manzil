@@ -103,3 +103,15 @@ test('with no stored state the brief is due', () => {
     const fresh = newSession(memoryStore());
     assert.equal(fresh.assistantMorningBriefIsDue(new Date(2026, 11, 7, 9, 0, 0)), true);
 });
+
+test('the stored guard is one fixed key holding a bare timestamp', () => {
+    const device = memoryStore();
+    const session = newSession(device);
+    const at = new Date(2026, 11, 7, 9, 0, 0);
+    session.writeAssistantMorningBriefState(session.appDayKey(at), at.getTime());
+    const raw = device.getItem('manzil:assistant-brief-at');
+    assert.ok(raw, 'the guard lives under one fixed key');
+    const parsed = JSON.parse(raw);
+    assert.deepEqual(Object.keys(parsed).sort(), ['at', 'day'], 'no chat text, no names, no ids in the payload');
+    assert.equal(parsed.at, at.getTime());
+});
