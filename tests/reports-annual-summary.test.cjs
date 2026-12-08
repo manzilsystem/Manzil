@@ -262,7 +262,7 @@ test('annual summary renders grid, dashes for future months and totals row', () 
     assert.match(htmlOut, /—/, 'الأشهر القادمة تظهر بشرطات');
     const csv = api.annualSummaryCsvRows(report);
     assert.equal(csv.length, 14, 'ترويسة + 12 شهرًا + إجمالي');
-    assert.equal(JSON.stringify(csv[0]), JSON.stringify(['الشهر', 'المستحق', 'الاشتراكات المسدّدة', 'رصيد سابق محتسب', 'إجمالي المسدّد', 'نسبة التحصيل %', 'المصروفات', 'المسدّد − مصروفات', 'المتبقي']));
+    assert.equal(JSON.stringify(csv[0]), JSON.stringify(['الشهر', 'المستحق', 'الاشتراكات المسدّدة', 'رصيد سابق محتسب', 'إجمالي المسدّد', 'نسبة التحصيل %', 'المصروفات', 'فاضل من المسدد بعد المصروفات', 'المتبقي']));
     const julCsv = csv.find(row => row[0] === 'يوليو 2024');
     assert.equal(JSON.stringify(julCsv), JSON.stringify(['يوليو 2024', '', '', '', '', '', '', '', '']), 'صف الشهر القادم فارغ');
     assert.equal(JSON.stringify(csv[13][0]), JSON.stringify('إجمالي 2024'));
