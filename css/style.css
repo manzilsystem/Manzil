@@ -8349,7 +8349,7 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
     #pinLockModal { padding: var(--space-none); align-items: stretch; }
     #pinLockModal > .auth-shell {
         width: 100%; max-width: none; max-height: none; min-height: 100dvh;
-        display: block; overflow-y: auto;
+        display: grid; grid-template-columns: minmax(0, 1fr); overflow-y: auto;
         border: 0; border-radius: var(--radius-none); box-shadow: none;
         background-color: var(--bg-main);
         background-image: url('../icons/auth-bg-light.jpg');
