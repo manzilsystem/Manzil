@@ -1812,6 +1812,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     body[data-report-print] #printableArea > section:not(#tab-reports) { display: none !important; }
     body[data-report-print] #tab-reports > :not([data-print-target]) { display: none !important; }
     body[data-report-print] #tab-reports > [data-print-target] { display: block !important; padding: var(--space-none) !important; border: 0 !important; background: var(--print-bg) !important; box-shadow: none !important; }
+    /* #tab-reports is a grid: every hidden card still sat in the grid as a row, so the visible card
+       started 2 row-gaps lower than the page header and left a ~16mm blank strip under it. */
+    body[data-report-print] #tab-reports { row-gap: var(--space-none) !important; }
     /* Nothing generated yet: say so instead of handing over a blank sheet. */
     body:not([data-report-print]) #tab-reports > :not(#printNoReport) { display: none !important; }
     body:not([data-report-print]) #printNoReport { display: block !important; }
