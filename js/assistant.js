@@ -4287,7 +4287,12 @@ function assistantDueRows(monthLabel, outstanding, now = appNow()) {
     const late = Number(outstanding) > 0 && new Date(now || Date.now()).getTime() >= deadline.getTime();
     let html = assistantRow('ميعاد المستحق', `يوم ${assistantNumber(dueDay)} من كل شهر`);
     html += assistantRow('فترة السماح', `${assistantNumber(graceDays)} يوم`);
-    const deadlineLabel = assistantDateLabel(deadline);
+    // getSubscriptionDueDeadline() returns the first late day (due day + grace + 1), the same
+    // day the settings screen calls «يبدأ التأخير». The last day a resident can pay without
+    // being late is the day before it.
+    const lastPayDay = new Date(deadline.getTime());
+    lastPayDay.setDate(lastPayDay.getDate() - 1);
+    const deadlineLabel = assistantDateLabel(lastPayDay);
     if (deadlineLabel) html += assistantRow('آخر موعد للدفع', deadlineLabel, late ? 'bad' : '');
     return html;
 }
