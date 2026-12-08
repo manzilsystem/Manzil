@@ -30,7 +30,13 @@ function makeHarness() {
         textContent: '',
         disabled: false,
         attributes: {},
+        dataset: {},
+        validityMessage: '',
+        listeners: {},
         setAttribute(name, value) { this.attributes[name] = value; },
+        addEventListener(type, callback) { (this.listeners[type] = this.listeners[type] || []).push(callback); },
+        dispatch(type) { (this.listeners[type] || []).forEach(callback => callback({ type, target: this })); },
+        setCustomValidity(message) { this.validityMessage = message; },
         focus() {},
     });
     for (const id of [
@@ -135,7 +141,7 @@ test('a rejected login request restores the button and displays a recoverable co
     const h = makeHarness();
     h.elements.get('authIdentifier').value = 'manager@example.com';
     h.elements.get('authPassword').value = 'secret';
-    h.client.auth.signInWithPassword = async () => { throw new Error('network unavailable'); };
+    h.client.functions.invoke = async () => { throw new Error('network unavailable'); };
 
     await assert.doesNotReject(h.app.submitSupabaseLogin(h.makeSubmitEvent()));
 
@@ -281,7 +287,7 @@ test('a failed local sign-out does not prevent locking the interface or clearing
     h.elements.get('currentOwnerPin').value = '123456';
     h.elements.get('newOwnerPin').value = '654321';
     h.client.auth.signOut = async options => {
-        assert.deepEqual(JSON.parse(JSON.stringify(options)), { scope: 'local' });
+        assert.deepEqual(JSON.parse(JSON.stringify(options)), { scope: 'global' });
         throw new Error('offline');
     };
 
@@ -439,7 +445,8 @@ test('a same-tab login that changes accounts reloads once without a competing au
     });
     h.elements.get('authIdentifier').value = 'new-manager@example.test';
     h.elements.get('authPassword').value = 'secret';
-    h.client.auth.signInWithPassword = async () => {
+    h.client.functions.invoke = async () => ({ data: { session: { access_token: 'access-token', refresh_token: 'refresh-token' } }, error: null });
+    h.client.auth.setSession = async () => {
         const session = { user: { id: 'new-user' } };
         h.getAuthListener()('SIGNED_IN', session);
         return { data: { session }, error: null };
@@ -543,6 +550,22 @@ test('password recovery validates confirmation, updates password, and requires a
     assert.match(h.elements.get('pinErrorMsg').textContent, /تم تغيير كلمة المرور بنجاح/);
 });
 
+
+test('password recovery fields carry the browser validation message the JS rule uses', async () => {
+    const h = makeHarness();
+    h.client.auth.getSession = async () => ({ data: { session: null }, error: null });
+    await h.app.initSupabaseApp();
+    h.getAuthListener()('PASSWORD_RECOVERY', { user: { id: 'manager-1' } });
+    await h.flushTimers();
+
+    for (const id of ['recoveryNewPassword', 'recoveryConfirmPassword']) {
+        const input = h.elements.get(id);
+        input.dispatch('invalid');
+        assert.equal(input.validityMessage, 'يجب أن تتكون كلمة المرور من 12 حرفًا على الأقل.');
+        input.dispatch('input');
+        assert.equal(input.validityMessage, '');
+    }
+});
 
 test('a recovery lock in another tab closes the active manager session before data remains visible', async () => {
     const h = makeHarness();
@@ -673,7 +696,7 @@ test('lock then direct login: the late SIGNED_OUT never wipes typed fields or re
     let releaseSignOut;
     h.client.auth.signOut = () => new Promise(resolve => { releaseSignOut = () => resolve({ error: null }); });
     let signInCalls = 0;
-    h.client.auth.signInWithPassword = async () => { signInCalls += 1; return { data: { session: { user: { id: 'user-1' } } }, error: null }; };
+    h.client.functions.invoke = async () => { signInCalls += 1; return { data: { session: { access_token: 'access-token', refresh_token: 'refresh-token' } }, error: null }; };
     h.app.setLoadState(async () => true);
     h.app.setOpenAuthenticatedApp(async () => {});
 
