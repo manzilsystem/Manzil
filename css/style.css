@@ -6014,6 +6014,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     @media (min-width: 1024px) {
         main#printableArea.max-w-4xl { max-width: 72rem; }
         body > nav.max-w-4xl, nav[aria-label="التنقل الرئيسي"].max-w-4xl { max-width: 72rem; }
+        .app-space-bar { max-width: 72rem; }
     }
     /* Index: even grid, quiet cards, one status dot */
     .report-index-group { gap: var(--space-70); }
@@ -7555,13 +7556,11 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     /* the sheet leads the page and spans the ledger's full width */
     .ow-month { grid-column: 1 / -1; grid-row: 1; grid-template-columns: 12.5rem minmax(0, 1fr); column-gap: var(--ow-4); align-items: start; }
     .ow-month-head { grid-column: 1 / -1; }
-    .ow-sec-receipts { grid-column: 1; grid-row: 2; }
-    .ow-sec-notices { grid-column: 2; grid-row: 2; }
-    .ow-sec-manager { grid-column: 1 / -1; grid-row: 3; }
-    /* An open ledger card takes a full row of its own: growing receipts inside a
-       one-third column left dead space under the two collapsed cards and pushed
-       the footer down. */
-    .ow-layout > .ow-sec.is-open { grid-column: 1 / -1; grid-row: 4; }
+    /* الكروت الأربعة (الإيصالات · بلاغات الدفع · الإعلانات · المدير) بتترتب لوحدها
+       اتنين في الصف: الكارت الرابع كان بينزل لوحده في صف كامل ويسب عمودين فاضيين. */
+    .ow-sec-receipts, .ow-sec-reports, .ow-sec-notices, .ow-sec-manager { grid-column: auto; grid-row: auto; }
+    /* An open ledger card takes a full row of its own below the four cards. */
+    .ow-layout > .ow-sec.is-open { grid-column: 1 / -1; order: 9; }
     .ow-ring-wrap { grid-column: 1; grid-row: 2 / span 2; align-self: center; padding: var(--ow-2) var(--space-none); border-radius: var(--ow-r); background: var(--ow-tint); }
     .ow-ring { width: 11.5rem; }
     .ow-ring-number { font-size: clamp(2rem, 2.2vw, 2rem); }
@@ -7593,12 +7592,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .ow-head-notifs { justify-content: flex-end; }
     .ow-strip { padding: var(--space-none); border-bottom: 0; }
     .ow-greeting { font-size: clamp(2.05rem, 2.2vw, 2.05rem); }
-    .ow-layout { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--ow-3); row-gap: var(--ow-3); }
-    /* RTL: column 1 is the reading start, so the receipts ledger opens on the right. */
-    .ow-sec-receipts { grid-column: 1; grid-row: 2; }
-    .ow-sec-notices { grid-column: 2; grid-row: 2; }
-    .ow-sec-manager { grid-column: 3; grid-row: 2; }
-    .ow-layout > .ow-sec.is-open { grid-column: 1 / -1; grid-row: 3; }
+    .ow-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--ow-3); row-gap: var(--ow-3); }
     .ow-month { grid-template-columns: 13rem minmax(0, 1fr); column-gap: var(--ow-5); padding: var(--ow-4) var(--ow-5) var(--ow-3); }
     .ow-ring-wrap { padding: var(--ow-1) var(--space-none); }
     .ow-ring { width: 12rem; }
@@ -7611,6 +7605,11 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .ow-cta .ow-btn-main { min-width: 17rem; }
     .ow-sec-name { font-size: var(--font-112); }
     .ow-pay .ow-pm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ow-2); }
+}
+
+/* ---- wide desktop: the four ledger cards fill one row of four ---- */
+@media (min-width: 1280px) {
+    .ow-layout { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 /* سطور تفاصيل كروت التقارير: الرقم وعملته في سطر واحد، وعلى الموبايل تخرج
@@ -8550,7 +8549,9 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
 
 /* شريط «منصة منزل» تحت الهيدر: المدخل الوحيد للوحة من البوابة، لصاحب المنصة بس.
    رفيع (أقل من ٤٨ بكسل) وبعيد عن المحتوى بهامش سفلي، والضغطة نفسها ٤٤ بكسل على الموبايل. */
-.app-space-bar { padding: var(--space-none) var(--space-100); margin-bottom: var(--space-100); }
+/* نفس عمود المحتوى: الهيدر والرئيسية عليهم max-w-4xl (ثم 72rem على الديسكتوب)،
+   فالشريط كان بيتمدد لعرض الشاشة كله على ١٩٢٠ ويبان مش متساوي مع الكروت تحته. */
+.app-space-bar { max-width: 56rem; margin-inline: auto; padding: var(--space-none) var(--space-100); margin-bottom: var(--space-100); }
 .app-space-bar.hidden { display: none; }
 body.owner-mode .app-space-bar { display: none !important; }
 .app-space-link {
