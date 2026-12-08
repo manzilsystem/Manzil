@@ -302,3 +302,8 @@ body.pf-open { overflow: hidden; }
 #platformApp .pf-ntf i { font-size: 11.5px; font-style: normal; color: var(--pf-muted); }
 #platformApp .pf-ntf span { font-size: 11.5px; font-weight: 800; color: var(--pf-accent); }
 #platformApp .pf-ntf-empty { font-size: 12.5px; color: var(--pf-muted); line-height: 1.6; padding: 8px 2px; }
+
+/* اسم مدير العقار جوه كارت العقار: الاسم من علاقة الأعضاء، و«بدون مدير» لو مفيش. */
+#platformApp .pf-pm { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 11.5px; color: var(--pf-muted); }
+#platformApp .pf-pm i { font-style: normal; opacity: .85; }
+#platformApp .pf-pm b { font-weight: 700; color: var(--pf-ink); }

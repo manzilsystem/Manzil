@@ -301,6 +301,7 @@
         return `<a class="pf-pc is-${building.status.key}" href="${hashForPage()}" data-pf-card="${esc(building.id)}">
             <div class="pf-ph"><b class="pf-pname">${esc(building.name)}</b><span class="pf-st ${building.status.key} pf-chip"><i aria-hidden="true"></i>${esc(building.status.label)}</span></div>
             <div class="pf-pl">${esc(building.city || 'من غير منطقة')}</div>
+            <div class="pf-pm"><i>المدير</i><b>${esc(building.managerName || 'بدون مدير')}</b></div>
             <div class="pf-pstats">
                 <div><i>شقق</i><b>${C.ar(building.apartments)}</b></div>
                 <div><i>نشطة</i><b>${C.ar(building.active)}</b></div>
