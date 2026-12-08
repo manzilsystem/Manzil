@@ -3134,28 +3134,78 @@ function buildAssistantMorningBriefAnswer(now = appNow(), period = null) {
     return { id: 'morning_brief', title: askedOtherMonth ? `ملخص ${monthLabel}` : 'ملخص اليوم', html };
 }
 
-let assistantMorningBriefDay = { key: '', day: '' };
+// الذاكرة الجوّا الجلسة: مفتاح الحساب/العمارة → آخر موجز اتعرض. Map مش قيمة واحدة عشان
+// التنقل بين عمارتين في نفس التاب ما يمسحش سجل التانية.
+const assistantMorningBriefSeen = new Map();
 
-/** Once-per-day memory for the brief, per building and per account, so reopening the chat or reloading does not repeat it. */
+// أقصر مسافة بين موجزين لنفس الحساب. الحارس باليوم لوحده مكانش كفاية: كل تابات/جلسة جديدة
+// كانت بتقرا مخزن فاضي وتطبع الموجز تاني (٧ موجزات في ١٢ دقيقة). فبنسجّل وقت آخر موجز
+// في مخزن بيفضل على الجهاز، ومفيش موجز تاني قبل ما تعدي المدة دي.
+const ASSISTANT_MORNING_BRIEF_MIN_GAP_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Once-per-day memory for the brief so reopening the chat, a new tab or a new session does not repeat it.
+ * المفتاح ثابت ومفيهوش أي معرّف، والقيمة طابع زمني مجرّد (اليوم + الوقت) — مفيش أي نص من المحادثة
+ * ولا اسم ولا رقم شقة. القاعدة الأصلية زي ما هي: المحادثة نفسها مش بتتحفظ في أي مخزن دايم.
+ */
+const ASSISTANT_MORNING_BRIEF_KEY = 'manzil:assistant-brief-at';
+
 function assistantMorningBriefDayKey() {
-    return 'manzil:' + assistantCurrentAuthIdentity() + ':morning-brief-day';
+    return ASSISTANT_MORNING_BRIEF_KEY;
 }
 
 /** The in-memory guard is kept per identity too, so switching building or account in one session does not silence the other's brief. */
-function readAssistantMorningBriefDay() {
-    const key = assistantMorningBriefDayKey();
-    if (assistantMorningBriefDay.key === key && assistantMorningBriefDay.day) return assistantMorningBriefDay.day;
-    try { return String(sessionStorage.getItem(key) || ''); } catch { return ''; }
+function assistantMorningBriefMemoryKey() {
+    // الذاكرة الجوّا الجلسة بتفضل لكل حساب/عمارة لوحده؛ المفتاح المحفوظ على الجهاز ثابت ومجرّد.
+    return 'manzil:' + assistantCurrentAuthIdentity() + ':morning-brief-day';
 }
 
-/** Shows the brief once per day the first time the manager opens the chat. */
+function readAssistantMorningBriefState() {
+    const memoryKey = assistantMorningBriefMemoryKey();
+    const seen = assistantMorningBriefSeen.get(memoryKey);
+    if (seen && seen.day) return seen;
+    // localStorage بيفضل بعد قفل التاب، فجلسة جديدة مش بتكرر الموجز. لو المتصفح مانعه، الذاكرة
+    // الجوّا الجلسة لسه بتمنع التكرار في نفس التاب.
+    try {
+        const store = typeof localStorage !== 'undefined' ? localStorage : null;
+        const raw = store ? String(store.getItem(ASSISTANT_MORNING_BRIEF_KEY) || '') : '';
+        if (raw) {
+            if (raw.charAt(0) === '{') {
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.day) return { day: String(parsed.day), at: Number(parsed.at) || 0 };
+            }
+            // قيمة قديمة مكتوبة كيوم لوحده: بنحترمها كيوم من غير وقت.
+            return { day: raw, at: 0 };
+        }
+    } catch { /* storage blocked or unreadable: the in-memory guard still holds */ }
+    return null;
+}
+
+function writeAssistantMorningBriefState(day, at) {
+    // القيمة طابع زمني بس: اليوم ومتى اتعرض الموجز. مفيش أي محتوى محادثة ولا معرّفات.
+    const payload = JSON.stringify({ day, at });
+    assistantMorningBriefSeen.set(assistantMorningBriefMemoryKey(), { day, at });
+    try {
+        if (typeof localStorage !== 'undefined' && localStorage) localStorage.setItem(ASSISTANT_MORNING_BRIEF_KEY, payload);
+    } catch { /* storage full or blocked: the in-memory guard still holds for this session */ }
+}
+
+/** هل الموجز مستحق دلوقتي؟ يوم جديد + عدّت المدة من آخر موجز على نفس الجهاز. */
+function assistantMorningBriefIsDue(now = appNow()) {
+    const day = appDayKey(now);
+    const last = readAssistantMorningBriefState();
+    if (!last) return true;
+    if (last.day === day) return false;
+    if (last.at > 0 && new Date(now).getTime() - last.at < ASSISTANT_MORNING_BRIEF_MIN_GAP_MS) return false;
+    return true;
+}
+
+/** Shows the brief once per day the first time the manager opens the chat, and never twice within the gap. */
 function maybeAppendAssistantMorningBrief(now = appNow()) {
     if (!assistantCanWrite()) return false;
-    const day = appDayKey(now);
-    if (readAssistantMorningBriefDay() === day) return false;
+    if (!assistantMorningBriefIsDue(now)) return false;
     if (!Array.isArray(state.residents) || !state.residents.length) return false;
-    assistantMorningBriefDay = { key: assistantMorningBriefDayKey(), day };
-    try { sessionStorage.setItem(assistantMorningBriefDayKey(), day); } catch { /* storage full or blocked: the in-memory guard still holds for this session */ }
+    writeAssistantMorningBriefState(appDayKey(now), new Date(now).getTime());
     const answer = buildAssistantMorningBriefAnswer(now);
     appendAssistantMessage('bot', assistantAnswerHtml(answer), null, { answerId: answer.id, source: 'local' });
     return true;
