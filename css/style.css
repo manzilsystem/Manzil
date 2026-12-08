@@ -8474,6 +8474,13 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
         min-height: 44px;
         min-width: 44px;
     }
+
+    /* الإيقاع الرأسي: الفراغ الزائد بيتقسم فوق الروابط وتحتها بدل ما يتكدس
+       في خانة واحدة بين الروابط والفوتر. لو المحتوى أطول من الشاشة،
+       الهوامش التلقائية بتسقط لصفر ومفيش تمرير أفقي أو رأسي زايد. */
+    #pinLockModal .auth-login-panel { display: flex; flex-direction: column; }
+    #pinLockModal .auth-links-row { margin-top: auto; }
+    #pinLockModal .auth-mobile-foot { margin-top: auto; }
     #pinLockModal .auth-submit {
         width: 100%; min-height: 48px; margin-top: var(--space-115);
         background: var(--c-primary); color: #FFFFFF; border: 0;
