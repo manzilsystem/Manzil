@@ -85,6 +85,35 @@
         return list.find(space => space.id === ui.space) || list[0];
     }
 
+    // الجرس بيفتح درج إشعارات جوه المنصة. مش بينقّل لصفحة تانية.
+    function notificationItems() {
+        const scoped = view();
+        if (!scoped) return [];
+        return scoped.followups.filter(item => item.priority === 'hi' || item.priority === 'med').slice(0, 8);
+    }
+
+    function renderNotifications() {
+        const box = document.getElementById('pfNotifList');
+        if (!box) return;
+        const items = notificationItems();
+        box.innerHTML = items.length
+            ? items.map(item => `<button type="button" class="pf-ntf" data-pf-go="${esc(item.action || 'overview')}">
+                    <b>${esc(item.title)}</b>
+                    <i>${esc(item.detail || '')}</i>
+                    ${item.value ? `<span>${esc(item.value)}</span>` : ''}
+                </button>`).join('')
+            : '<p class="pf-ntf-empty">مفيش إشعارات جديدة. أي حاجة محتاجة انتباهك هتظهر هنا.</p>';
+    }
+
+    function toggleNotifications(open) {
+        const drawer = document.getElementById('pfNotifDrawer');
+        if (!drawer) return;
+        const willOpen = typeof open === 'boolean' ? open : drawer.hidden;
+        if (willOpen) renderNotifications();
+        drawer.hidden = !willOpen;
+        document.getElementById('pfBellBtn')?.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    }
+
     function closeSpaceMenu() {
         const menu = document.getElementById('pfSpaceMenu');
         if (menu) menu.hidden = true;
@@ -537,7 +566,7 @@
         if (!shell) return;
         shell.addEventListener('click', event => {
             if (!event.target.closest('.pf-space')) closeSpaceMenu();
-            const target = event.target.closest('[data-pf-mode],[data-pf-tab],[data-pf-accounts],[data-pf-page],[data-pf-jump],[data-pf-open-app],[data-pf-go],[data-pf-reload],[data-pf-card],#pfSpaceBtn,[data-pf-space]');
+            const target = event.target.closest('[data-pf-mode],[data-pf-tab],[data-pf-accounts],[data-pf-page],[data-pf-jump],[data-pf-open-app],[data-pf-go],[data-pf-reload],[data-pf-card],[data-pf-notif],#pfNotifClose,#pfSpaceBtn,[data-pf-space]');
             if (!target || !shell.contains(target)) return;
             if (target.id === 'pfSpaceBtn') { toggleSpaceMenu(); return; }
             if (target.hasAttribute('data-pf-space')) { setSpace(target.getAttribute('data-pf-space')); return; }
@@ -546,7 +575,9 @@
             if (target.hasAttribute('data-pf-accounts')) { ui.accountsTab = target.getAttribute('data-pf-accounts'); ui.pageNo = 1; location.hash = hashForPage(); renderChrome(); render(); return; }
             if (target.hasAttribute('data-pf-page')) { ui.pageNo = Number(target.getAttribute('data-pf-page')) || 1; render(); return; }
             if (target.hasAttribute('data-pf-reload')) { refresh(true); return; }
-            if (target.hasAttribute('data-pf-go')) { setPage(target.getAttribute('data-pf-go')); return; }
+            if (target.hasAttribute('data-pf-notif')) { toggleNotifications(); return; }
+            if (target.id === 'pfNotifClose') { toggleNotifications(false); return; }
+            if (target.hasAttribute('data-pf-go')) { toggleNotifications(false); setPage(target.getAttribute('data-pf-go')); return; }
             if (target.hasAttribute('data-pf-card')) { event.preventDefault(); openInApp('residents', target.getAttribute('data-pf-card')); return; }
             if (target.hasAttribute('data-pf-open-app')) { openInApp(target.getAttribute('data-pf-open-app'), target.getAttribute('data-pf-open-building')); return; }
             if (target.hasAttribute('data-pf-jump')) {
@@ -565,6 +596,8 @@
         });
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape' && !shell.hidden) {
+                const drawer = document.getElementById('pfNotifDrawer');
+                if (drawer && !drawer.hidden) { toggleNotifications(false); return; }
                 const menu = document.getElementById('pfSpaceMenu');
                 if (menu && !menu.hidden) { closeSpaceMenu(); return; }
                 if (app().classList.contains('pf-searching')) { setSearching(false); return; }

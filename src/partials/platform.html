@@ -17,7 +17,7 @@
             <div class="pf-left">
                 <div class="pf-icbar">
                     <button type="button" class="pf-ic pf-search-toggle" id="pfSearchBtn" title="بحث" aria-label="فتح البحث" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
-                    <button type="button" class="pf-ic" id="pfBellBtn" data-pf-go="followup" title="المتابعة" aria-label="المتابعة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.5 5.5 2 6H4c.5-.5 2-2 2-6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg><i class="pf-bdg" id="pfBellBadge" hidden></i></button>
+                    <button type="button" class="pf-ic" id="pfBellBtn" data-pf-notif="open" title="الإشعارات" aria-label="الإشعارات" aria-expanded="false" aria-controls="pfNotifDrawer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.5 5.5 2 6H4c.5-.5 2-2 2-6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg><i class="pf-bdg" id="pfBellBadge" hidden></i></button>
                     <button type="button" class="pf-ic" id="pfBackBtn" title="رجوع للتطبيق" aria-label="رجوع للتطبيق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
                 </div>
                 <button type="button" class="pf-ic pf-mode" id="pfThemeBtn" title="التبديل بين الوضعين" aria-label="التبديل بين الوضعين">
@@ -35,6 +35,15 @@
                 </div>
             </div>
         </header>
+        <aside class="pf-notif" id="pfNotifDrawer" hidden aria-label="الإشعارات">
+            <div class="pf-notif-head">
+                <h2>الإشعارات</h2>
+                <button type="button" class="pf-ic" id="pfNotifClose" aria-label="إغلاق الإشعارات">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+            </div>
+            <div class="pf-notif-list" id="pfNotifList"></div>
+        </aside>
         <div class="pf-wrap">
             <div class="pf-hello">
                 <div><h1 id="pfGreeting">السلام عليكم</h1><p id="pfDateLine">نظرة على المنصة</p></div>

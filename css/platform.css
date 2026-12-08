@@ -290,3 +290,15 @@ body.pf-open { overflow: hidden; }
     #platformApp .pf-hello h1 { font-size: 20px; line-height: 1.45; }
     #platformApp .pf-ft { margin-top: 18px; padding: 16px 0 20px; }
 }
+
+/* درج الإشعارات: بيتفتح من الجرس جوه المنصة، ومش بينقل لصفحة تانية. */
+#platformApp .pf-notif { position: fixed; top: 0; inset-inline-start: 0; height: 100%; width: min(22rem, 92vw); background: var(--pf-card); border-inline-end: 1px solid var(--pf-line); z-index: 60; display: flex; flex-direction: column; padding: 14px; gap: 10px; overflow-y: auto; }
+#platformApp .pf-notif[hidden] { display: none; }
+#platformApp .pf-notif-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#platformApp .pf-notif-head h2 { font-size: 15px; font-weight: 800; }
+#platformApp .pf-notif-list { display: grid; gap: 8px; }
+#platformApp .pf-ntf { display: grid; gap: 3px; text-align: start; padding: 10px 12px; border: 1px solid var(--pf-line); border-radius: 10px; background: var(--pf-bg); cursor: pointer; }
+#platformApp .pf-ntf b { font-size: 13px; font-weight: 800; }
+#platformApp .pf-ntf i { font-size: 11.5px; font-style: normal; color: var(--pf-muted); }
+#platformApp .pf-ntf span { font-size: 11.5px; font-weight: 800; color: var(--pf-accent); }
+#platformApp .pf-ntf-empty { font-size: 12.5px; color: var(--pf-muted); line-height: 1.6; padding: 8px 2px; }
