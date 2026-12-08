@@ -1403,6 +1403,56 @@ function getResidentBillingStartKey(resident) {
     return `${created.getFullYear()}-${String(created.getMonth() + 1).padStart(2, '0')}-01`;
 }
 
+/**
+ * The earliest month that already carries a subscription payment for this resident, when it falls before
+ * `monthKey`. A payment on a month the apartment no longer bills from disappears from the annual summary,
+ * the apartments report and the resident statement while it stays in the period report and the cashbox, so
+ * the billing start may not move past it.
+ * @param {string} residentId
+ * @param {string} monthKey 'YYYY-MM-01'
+ * @returns {string|null}
+ */
+function getFirstPaidMonthBefore(residentId, monthKey) {
+    const limit = normalizeBillingStartMonth(monthKey);
+    if (!residentId || !limit) return null;
+    let earliest = null;
+    (Array.isArray(state.income) ? state.income : []).forEach(payment => {
+        if (payment.residentId !== residentId) return;
+        if (typeof isSubscriptionIncome === 'function' && !isSubscriptionIncome(payment)) return;
+        if (!(Number(payment.amount) > 0)) return;
+        const key = monthLabelToKey(payment.month);
+        if (!key || key >= limit) return;
+        if (!earliest || key < earliest) earliest = key;
+    });
+    return earliest;
+}
+
+/**
+ * A billing-start change that would leave an existing payment behind. Returns the first paid month, or null
+ * when the change is safe. An apartment already in that state keeps its other edits: only a change that
+ * newly pushes the start past a payment is refused.
+ * @param {any} resident
+ * @param {string} nextStartKey 'YYYY-MM-01'
+ * @param {string} [previousStartKey] 'YYYY-MM-01'
+ * @returns {string|null}
+ */
+function getBillingStartPaymentConflict(resident, nextStartKey, previousStartKey = '') {
+    if (!resident) return null;
+    const next = normalizeBillingStartMonth(nextStartKey);
+    if (!next) return null;
+    const paid = getFirstPaidMonthBefore(resident.id, next);
+    if (!paid) return null;
+    const previous = normalizeBillingStartMonth(previousStartKey);
+    if (previous && paid < previous) return null;
+    return paid;
+}
+
+/** The one Arabic message for a refused billing-start change, so every form says the same thing. */
+function billingStartPaymentConflictMessage(paidMonthKey) {
+    const label = monthKeyToLabel(paidMonthKey);
+    return `بداية المحاسبة لا يمكن أن تكون بعد أول دفعة مسجلة (${label}). لو سيبتها بعد الشهر ده، الدفعة هتختفي من ملخص السنة وتقرير الشقق وكشف الحساب. صحّح الدفعة الأول (شهرها أو مبلغها)، أو خلّي بداية المحاسبة ${label} أو قبله.`;
+}
+
 // Apartment billing status: active (default) or suspended («معلّقة»). Months from the suspension
 // start up to (not including) the review month cost nothing; from the review month the apartment
 // is billed again by itself.
