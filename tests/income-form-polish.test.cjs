@@ -190,7 +190,9 @@ test('manager receipt modal exposes a guarded high-quality image export button',
 });
 
 test('receipt image renders on a 2x-3x canvas and exports a PNG', () => {
-    assert.match(accessSource, /RECEIPT_IMAGE_SCALE = 2;/);
+    // The scale is part of the receipt's locked type (docs/receipt-type-lock.md).
+    assert.match(accessSource, /RECEIPT_IMAGE_SCALE = RECEIPT_TYPE\.scale;/);
+    assert.match(accessSource, /scale: 2,/);
     assert.match(accessSource, /ctx\.scale\(plan\.scale, plan\.scale\)/);
     assert.match(accessSource, /toBlob\(blob => resolve\(blob\), 'image\/png'\)/);
     assert.match(accessSource, /canvas\.width = Math\.round\(plan\.width \* plan\.scale\)/);

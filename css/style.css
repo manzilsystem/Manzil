@@ -230,6 +230,13 @@
     --weight-700: 700;
     --weight-800: 800;
     --weight-900: 900;
+    /* The receipt face. A receipt is the union's document: it is read on screen,
+       printed or saved as PDF, and forwarded as an image. The exported image has
+       been drawn in Noto Kufi Arabic since #1196, so every receipt surface uses
+       that same family here and the receipt never changes face between paths.
+       Only the family lives in this token; sizes, weights and spacing are the
+       ones each surface already has. */
+    --font-receipt: 'Noto Kufi Arabic', 'Cairo', 'Segoe UI', Tahoma, sans-serif;
     /* Canonical letter-spacing scale; suffixes are hundredths of an em. */
     --tracking-1: .01em;
     --tracking-2: .02em;
@@ -7498,6 +7505,13 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .ow-sec-sum { white-space: normal; overflow: visible; text-overflow: clip; line-height: var(--leading-150); }
 }
 .ow-panel { padding: var(--ow-2) var(--space-none) var(--ow-3); border-top: 1px dashed var(--ow-hair); }
+
+/* Every receipt surface is drawn in the one receipt face (--font-receipt): the
+   manager's receipt sheet in its modal, the owner's receipt entries in the portal,
+   the print/PDF document and the exported image. Family only — each surface keeps
+   its own sizes, weights and spacing. */
+#incomeReceiptModal :is(#incomeReceiptTitle, #incomeReceiptSubtitle, #incomeReceiptContent),
+.ow-rcpt { font-family: var(--font-receipt); }
 
 /* the receipts keep their timeline: a rule with a tick per receipt */
 .ow-sec-receipts .ow-panel { position: relative; padding-inline-start: var(--ow-4); }
