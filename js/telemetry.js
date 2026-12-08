@@ -1,6 +1,6 @@
 (() => {
 <<<<<<< HEAD
-    const RELEASE = 'manzil-f32824f6bd';
+    const RELEASE = 'manzil-7f4bb8c1cc';
 =======
     const RELEASE = 'manzil-dc1e28aa6e';
 >>>>>>> origin/main
