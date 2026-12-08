@@ -8440,8 +8440,8 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
     [data-theme="dark"] #pinLockModal .auth-link-button { color: var(--p-dark-primary-ink, #93B4FF); }
     [data-theme="dark"] #pinLockModal .auth-submit { background: var(--p-dark-primary, #2563EB); color: #FFFFFF; }
     [data-theme="dark"] #pinLockModal .auth-submit:hover { background: var(--p-dark-primary, #2563EB); }
-    #pinLockModal #authVersionLabel { color: var(--p-light-text-2, #3E4C61) !important; }
-    [data-theme="dark"] #pinLockModal #authVersionLabel { color: #EEF3FB !important; }
+    #pinLockModal #authVersionLabel { color: var(--text-muted) !important; }
+    [data-theme="dark"] #pinLockModal #authVersionLabel { color: var(--text-muted) !important; }
     #pinLockModal .auth-password-toggle { min-height: 44px; min-width: 44px; color: var(--text-muted); }
 
     /* حقل تسجيل الدخول — معالجة «أ» المعتمدة: إطار 1px كامل، نصف قطر 10px،
@@ -8451,7 +8451,7 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
         min-height: 52px;
         background-color: var(--bg-input) !important;
         border: 1px solid var(--p-light-line-strong, #7E90A8) !important;
-        border-radius: 10px;
+        border-radius: var(--radius-60);
         padding: var(--space-20) var(--space-25);
         padding-left: 46px;
         box-shadow: none;
@@ -8490,7 +8490,6 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
     #pinLockModal .auth-login-form .auth-field + .auth-field,
     #pinLockModal .auth-submit { margin-top: auto; }
     #pinLockModal .auth-links-row { margin-top: var(--space-150); }
-    #pinLockModal .auth-mobile-foot { margin-top: var(--space-150); }
     /* سقف: على الشاشات الطويلة الفواصل بتتقفل على حدها والكتلة بتتوسّط */
     @media (min-height: 900px) {
         #pinLockModal .auth-login-panel { justify-content: center; }
@@ -8515,18 +8514,14 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
     }
     #pinLockModal .auth-owner-help { background: transparent; border-color: var(--border-color); }
     #pinLockModal .auth-security-note { display: none; }
+    /* فوتر اللوجين: سطر واحد هادي — الحقوق يمين والإصدار شمال، من غير خط فاصل ولا كارت ولا اسم/تليفون */
     #pinLockModal .auth-mobile-foot {
-        display: block; margin-top: auto; border-top: 1px solid var(--border-color);
-        padding-top: var(--space-90);
+        display: flex; align-items: baseline; justify-content: space-between;
+        gap: var(--space-55); margin-top: var(--space-200);
+        padding-top: var(--space-none); border-top: 0;
     }
-    #pinLockModal .auth-mobile-foot p { font-size: var(--font-72); color: var(--text-muted); line-height: var(--leading-170); }
-    #pinLockModal .auth-mobile-foot-row {
-        display: flex; align-items: center; justify-content: space-between;
-        gap: var(--space-55); margin-top: var(--space-20);
+    #pinLockModal .auth-mobile-foot p {
+        font-size: 0.65rem; color: var(--text-muted);
+        line-height: var(--leading-140); white-space: nowrap;
     }
-    #pinLockModal .auth-mobile-foot a {
-        color: var(--text-main); text-decoration: none;
-        display: inline-flex; align-items: center; min-height: 44px;
-    }
-    [data-theme="dark"] #pinLockModal .auth-mobile-foot p { color: var(--text-main); }
 }
