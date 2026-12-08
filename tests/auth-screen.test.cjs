@@ -275,6 +275,18 @@ test('the sign-in version line is one quiet line on every screen size', () => {
     assert.match(css, /#pinLockModal \.auth-version-line p \{[^}]*white-space: nowrap;/);
 });
 
+test('the sign-in modal focuses the email field before the phone link', () => {
+    // focusModal used to focus the first focusable element, and the identity panel's phone
+    // link comes before the form, so the number took the focus ring and Tab started there.
+    // The field is marked data-autofocus and focusModal prefers it over DOM order.
+    const fs = require('node:fs');
+    const path = require('node:path');
+    assert.match(html, /<input[^>]*id="authIdentifier"[^>]*data-autofocus/);
+    const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+    assert.match(app, /modal\.querySelector\('\[data-autofocus\]'\)/);
+    assert.match(app, /preferred\.focus\(\);/);
+});
+
 // نص القفل التاني (computed styles على كل مقاس) في e2e/login-one-identity.spec.js.
 test('the sign-in keeps one gold identity and one palette in both themes', () => {
     // الثيم النهاري لازم يعرّف كل توكنز الهوية اللي الثيم الغامق بيعرّفها، وإلا أي توكن جديد يفضل
