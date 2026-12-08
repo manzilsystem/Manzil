@@ -38,6 +38,11 @@ where u.id = p.id
 create index if not exists profiles_email_lookup_idx on public.profiles (lower(email));
 
 -- المستخدمين الجدد: الإيميل يتنسخ مع البروفايل من أول لحظة.
+-- مهم: النسخة دي مبنية على آخر تعريف موجود على الإنتاج فعلًا (migration
+-- 20261130000000_manager_self_registration_activation): كل حساب جديد بيتولد
+-- status = 'frozen' لحد ما يتفعّل، والتليفون بييجي من الميتاداتا الأول. لو
+-- استبدلناها بنسخة مبسطة بدون 'frozen'، أي حساب جديد هيتولد بلا حالة مقفولة
+-- وده هيكسر بوابة التفعيل كلها. الفرق الوحيد عن الأصل هو عمود email.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -45,9 +50,15 @@ security definer
 set search_path = public
 as $$
 begin
-  insert into public.profiles (id, full_name, phone, email)
-  values (new.id, coalesce(new.raw_user_meta_data->>'full_name', ''), new.phone, new.email)
-  on conflict (id) do update set email = coalesce(excluded.email, public.profiles.email);
+  insert into public.profiles (id, full_name, phone, email, status)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data->>'full_name', ''),
+    coalesce(nullif(new.raw_user_meta_data->>'phone', ''), new.phone),
+    new.email,
+    'frozen'
+  )
+  on conflict (id) do nothing;
   return new;
 end;
 $$;
