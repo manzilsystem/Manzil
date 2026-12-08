@@ -535,6 +535,21 @@ function formatDateDmy(value) {
     }
 }
 
+// شيت «الشهور» في إكسل الخزنة كان بيحط نفس محتوى شيتات «الصناديق» و«المدفوعات»
+// و«المصروفات» و«الملخص» تاني (٢٤٧ صف فيهم ٦ صفوف فاضية)، فالقارئ كان بيلاقي نفس
+// الأرقام مرة في الشيت ومرة في الشيت اللي جنبه. الشيت بقى فيه اللي مش موجود في غيره
+// بس: جدول الشهور وإجماليه، مع بيانات التقرير فوقه.
+function cashFlowMonthsSheetRows(report) {
+    return exportRows([
+        ['تقرير الخزنة الرئيسي'],
+        ['الفترة', report.rangeLabel],
+        ['الصندوق', report.cashAccountLabel],
+        ['الشهر', 'التحصيل', 'المصروفات', 'الصافي', 'عدد الحركات'],
+        ...report.months.map(row => [row.month, (row.incomeCents / 100).toFixed(2), (row.expenseCents / 100).toFixed(2), (row.netCents / 100).toFixed(2), row.count]),
+        ['الإجمالي', (report.totals.incomeCents / 100).toFixed(2), (report.totals.expenseCents / 100).toFixed(2), (report.totals.netCents / 100).toFixed(2), report.totals.count]
+    ]);
+}
+
 function cashFlowCsvRows(report) {
     return exportRows([
         ['تقرير الخزنة الرئيسي'],
@@ -584,7 +599,7 @@ function exportCashFlowExcel() {
     const toKey = monthLabelToKey(report.toMonth) || String(Date.now());
     const suffix = report.cashAccountFilter ? '_' + report.cashAccountFilter : '';
     exportReportExcel('manzil_cashflow_' + fromKey.slice(0, 7) + '_' + toKey.slice(0, 7) + suffix, [
-        { name: 'الشهور', rows: cashFlowCsvRows(report), options: { autoFilter: true, freezeHeader: true, columnWidths: [18, 16, 16, 16, 14] } },
+        { name: 'الشهور', rows: cashFlowMonthsSheetRows(report), options: { autoFilter: true, freezeHeader: true, columnWidths: [18, 16, 16, 16, 14] } },
         { name: 'الصناديق', rows: [['الصندوق', 'تحصيل', 'مصروفات', 'الحركات'], ...report.funds.map(fund => [fund.label, fund.incomeCents / 100, fund.expenseCents / 100, fund.count])] },
         { name: 'المدفوعات', rows: [['التاريخ', 'الشهر', 'الدافع', 'النوع', 'الصندوق', 'الطريقة', 'المبلغ'], ...(report.incomeRows || []).map(row => [formatDateDmy(row.date), row.month, row.payer, row.purpose, row.fund, row.method, row.cents / 100]), ['الإجمالي', '', '', '', '', '', report.totals.incomeCents / 100]], options: { autoFilter: true, freezeHeader: true, columnWidths: [14, 16, 28, 16, 20, 16, 14] } },
         // المصروف مالوش تاريخ في الموديل (الشهر بس)، فعمود «التاريخ» كان بيطلع فاضي في كل صف
