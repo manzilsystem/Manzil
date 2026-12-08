@@ -500,7 +500,6 @@ const DELEGATED_ACTIONS = new Set([
     'printPeriodReport',
     'printResidentStatement',
     'provisionOwnerAccess',
-    'quickPayResident',
     'refreshAfterVersionConflict',
     'refreshOwnerReportsQueue',
     'removeBuildingManager',

@@ -2098,68 +2098,6 @@ async function releaseOwnerAccountAfterApartmentDeletion(userId) {
     }
 }
 
-function quickPayResident(residentId) {
-    if (!requireManager()) return;
-    const resident = state.residents.find(item => item.id === residentId);
-    if (!resident) {
-        toast('تعذر العثور على الشقة. حدّث البيانات ثم حاول مرة أخرى.', 'error');
-        return;
-    }
-
-    const currentMonth = getCurrentMonth();
-    let month = currentMonth;
-    let amount = getMonthOutstanding(resident, currentMonth);
-    if (amount <= 0 && typeof getIncomeCollectionMonthLabels === 'function') {
-        const unpaid = getIncomeCollectionMonthLabels(resident, 12)
-            .find(item => getMonthOutstanding(resident, item) > 0);
-        if (unpaid) {
-            month = unpaid;
-            amount = getMonthOutstanding(resident, unpaid);
-        }
-    }
-    if (amount <= 0) {
-        toast('تم سداد اشتراك الشهر بالكامل.', 'info');
-        return;
-    }
-
-    if (typeof populateSelects === 'function') populateSelects();
-    const residentSelect = /** @type {any} */ (document.getElementById('incomeResident'));
-    const amountInput = /** @type {any} */ (document.getElementById('incomeAmount'));
-    const monthSelect = /** @type {any} */ (document.getElementById('incomeMonth'));
-    const paymentMethodSelect = /** @type {any} */ (document.getElementById('incomePaymentMethod'));
-    const notesInput = /** @type {any} */ (document.getElementById('incomeNotes'));
-    if (!residentSelect || !amountInput || !monthSelect || !paymentMethodSelect) {
-        toast('تعذر تجهيز نموذج التحصيل. أعد تحميل الصفحة وحاول مرة أخرى.', 'error');
-        return;
-    }
-
-    residentSelect.value = residentId;
-    refreshIncomeMonthOptions(residentId, month);
-    amountInput.value = amount.toFixed(2);
-    monthSelect.value = month;
-    applyDefaultIncomePaymentMethod();
-    const purposeSelect = /** @type {HTMLSelectElement} */ (document.getElementById('incomePurpose'));
-    if (purposeSelect) purposeSelect.value = 'subscription';
-    if (notesInput) notesInput.value = 'دفع سريع';
-    incomeSelectedMonths = new Set([month]);
-    incomeAmountManual = false;
-    syncIncomeMonthPicker(resident, month);
-    renderIncomeMonthsGrid(resident);
-    syncIncomePurposeUi();
-    if (typeof syncIncomePurposeCashAccount === 'function') {
-        syncIncomePurposeCashAccount('incomePurpose', 'incomeCashAccount', {
-            resetUnlocked: true,
-            hintId: 'incomePurposeCashHint'
-        });
-    }
-    clearIncomeExtraLines();
-    renderIncomeResidentSummary();
-
-    previewIncomeAllocation();
-    setIncomeWizardStep(1);
-    openModal('incomeModal');
-}
-
 function getIncomePurposeCashHint(purpose, forEdit) {
     const code = crudIncomePurposeFormCode(purpose);
     if (code === 'development') return 'غرض التطوير يُودع في صندوق التطوير فقط.';

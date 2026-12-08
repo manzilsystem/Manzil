@@ -52,7 +52,6 @@ test('a suspended apartment shows as «معلّقة» with no payment or reminde
     await expect(sheet).toContainText('فاضية');
     await expect(sheet).toContainText('الشقة فاضية لحد يناير');
     // Nothing on the page records a payment any more: that lives in the collections screen.
-    await expect(page.locator('[data-action="quickPayResident"]')).toHaveCount(0);
     await expect(sheet.locator('[data-action="sendWhatsAppReminder"]')).toHaveCount(0);
     const debt = await page.evaluate(() => calculateCumulativeDebt('r8').totalDebt);
     expect(debt).toBe(0);
@@ -83,7 +82,6 @@ test('the reason modal saves the suspension and can resume the apartment', async
     await page.locator('#residentSuspendResume').click();
     await expect(page.locator('#residentSuspendModal')).toBeHidden();
     expect(await page.evaluate(() => window.__remoteCalls[1].status)).toBeNull();
-    await expect(page.locator('[data-action="quickPayResident"]')).toHaveCount(0);
     await page.evaluate(() => openApartmentSheet('r1'));
     await expect(page.locator('#apartmentSheetBody')).not.toContainText('خلاف على المصاريف');
     await page.evaluate(() => closeModal('apartmentSheet'));
