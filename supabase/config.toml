@@ -16,6 +16,11 @@ verify_jwt = false
 [functions.owner-login]
 verify_jwt = false
 
+# manager-login بيستقبل كلمة المرور وبيتحقق منها بنفسه قبل أي نداء لـ Auth،
+# فمينفعش يطلب JWT (المستخدم لسه مش داخل).
+[functions.manager-login]
+verify_jwt = false
+
 [functions.assistant-groq]
 verify_jwt = false
 

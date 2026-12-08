@@ -53,7 +53,7 @@ function setup({ rpc = {}, signUp, profile, role = 'manager' } = {}) {
 }
 
 function fillForm(t, overrides = {}) {
-    const v = { signupFullName: 'محمد', signupEmail: 'A@B.co', signupPhone: '01012345678', signupPassword: 'password1', signupPasswordConfirm: 'password1', ...overrides };
+    const v = { signupFullName: 'محمد', signupEmail: 'A@B.co', signupPhone: '01012345678', signupPassword: 'password12345', signupPasswordConfirm: 'password12345', ...overrides };
     for (const [k, val] of Object.entries(v)) t.get(k).value = val;
 }
 
@@ -80,7 +80,7 @@ test('signup validates fields, then signs up without inserting anything', async 
     await t.api.submitManagerSignup({ preventDefault() {} });
     assert.equal(t.calls.signUps.length, 1);
     assert.deepEqual(JSON.parse(JSON.stringify(t.calls.signUps[0])), {
-        email: 'a@b.co', password: 'password1', options: { data: { full_name: 'محمد', phone: '01012345678' } }
+        email: 'a@b.co', password: 'password12345', options: { data: { full_name: 'محمد', phone: '01012345678' } }
     });
     assert.equal(t.calls.inserts.length, 0);
     assert.equal(t.calls.signOuts, 1);
@@ -89,7 +89,7 @@ test('signup validates fields, then signs up without inserting anything', async 
 
 test('signup rejects mismatched password confirmation', async () => {
     const t = setup();
-    fillForm(t, { signupPasswordConfirm: 'different1' });
+    fillForm(t, { signupPasswordConfirm: 'different12345' });
     await t.api.submitManagerSignup({ preventDefault() {} });
     assert.equal(t.calls.signUps.length, 0);
     assert.match(t.get('managerSignupMessage').textContent, /مش متطابقتين/);

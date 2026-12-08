@@ -4,7 +4,10 @@ const { test, expect } = require('@playwright/test');
 // Lock followed by a direct login from the same page must always send the login.
 test.use({ serviceWorkers: 'block' });
 
-const jwt = (payload) => 'x.' + Buffer.from(JSON.stringify(payload)).toString('base64url') + '.y';
+// توكن وهمي بالشكل اللي supabase-js بيتحقق منه فعلًا (header.payload.signature بترميز base64url)،
+// وإلا setSession بيرفضه قبل ما يعمل أي طلب.
+const b64url = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+const jwt = (payload) => `${b64url({ alg: 'HS256', typ: 'JWT' })}.${b64url(payload)}.${'A'.repeat(43)}`;
 const SESSION = {
     access_token: jwt({ sub: 'user-1', exp: 4102444800, role: 'authenticated' }),
     refresh_token: 'refresh',
@@ -17,6 +20,21 @@ const SESSION = {
 test.setTimeout(120_000);
 test('login, lock, direct login: one request per press and the second login is sent', async ({ page }) => {
     const calls = { token: 0, logout: 0 };
+    // دخول المدير بقى بيمر بدالة manager-login (فيها قفل المحاولات) وبعدها setSession محلي،
+    // فطلب الدخول الواحد بيتقاس على المسارين مع بعض: واحد بس لكل ضغطة.
+    await page.route('**/functions/v1/manager-login*', async route => {
+        calls.token += 1;
+        await new Promise(r => setTimeout(r, 150));
+        await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ session: { access_token: SESSION.access_token, refresh_token: SESSION.refresh_token } })
+        });
+    });
+    // setSession بيتحقق من التوكن عند Auth قبل ما يثبته، فبنرد عليه بالمستخدم الوهمي.
+    await page.route('**/auth/v1/user*', async route => {
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(SESSION.user) });
+    });
     await page.route('**/auth/v1/token*', async route => {
         calls.token += 1;
         await new Promise(r => setTimeout(r, 150));
