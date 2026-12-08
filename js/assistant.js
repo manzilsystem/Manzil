@@ -3200,6 +3200,11 @@ function buildAssistantArrearsAnswer(now = appNow(), options = {}) {
     // optional oldest month from either, so keep the array untyped here.
     const units = /** @type {any[]} */ (minDebt ? snapshot.residents.filter(item => Number(item.totalDebt) > minDebt) : snapshot.residents);
     const unitsTotal = units.reduce((sum, item) => sum + assistantCents(item.totalDebt), 0) / 100;
+    // الشهر الجاري قبل نهاية السماح: فلوس لسه على الشقق ومش متأخرات. لو ما اتقالتش، المدير
+    // بيقرا «مفيش أي متأخرات» وهو لسه محصّلش الشهر.
+    const remainder = getAssistantCurrentMonthRemainder(now);
+    const remainderMonth = assistantMonthDisplay(remainder.month);
+    const lastPayLabel = remainder.insideGrace ? assistantDateLabel(assistantLastPayDay(remainder.month)) : '';
     const title = minDebt ? `متأخرات أكتر من ${assistantMoney(minDebt)}` : 'المتأخرات المتراكمة';
     let html = '';
     if (minDebt) {
@@ -3212,6 +3217,13 @@ function buildAssistantArrearsAnswer(now = appNow(), options = {}) {
         html += assistantRow('عدد الشهور المتأخرة', assistantNumber(snapshot.overdueMonths));
         if (snapshot.oldestMonth) html += assistantRow('أقدم شهر غير مسدد', snapshot.oldestMonth, 'warn');
         if (snapshot.maxDaysOverdue > 0) html += assistantRow('أطول مدة تأخر', `${assistantNumber(snapshot.maxDaysOverdue)} يومًا`, 'warn');
+        if (remainder.total > 0) {
+            html += assistantRow(
+                `متبقي ${remainderMonth} (لسه في فترة السماح)`,
+                `${assistantMoney(remainder.total)} على ${assistantApartmentCount(remainder.residents.length)}`,
+                'warn'
+            );
+        }
     }
     if (units.length) {
         html += assistantList(units.slice(0, 6).map(item => {
@@ -3223,7 +3235,12 @@ function buildAssistantArrearsAnswer(now = appNow(), options = {}) {
     } else {
         html += assistantNote(minDebt
             ? `مفيش شقة عليها أكتر من ${assistantMoney(minDebt)}.`
-            : 'تمام! مفيش أي متأخرات مسجلة حاليًا.');
+            : remainder.total > 0
+                ? `مفيش حاجة عدّت فترة السماح${lastPayLabel ? ` (السماح لحد ${lastPayLabel})` : ''}. بس لسه فيه ${assistantMoney(remainder.total)} على ${assistantApartmentCount(remainder.residents.length)} عن ${remainderMonth}، ودي لسه في وقتها مش متأخرات.`
+                : 'تمام! مفيش أي متأخرات مسجلة حاليًا.');
+    }
+    if (!minDebt && remainder.total > 0 && snapshot.totalDebt > 0) {
+        html += assistantNote(`«إجمالي المتأخرات» هو اللي عدّى فترة السماح بس. و${assistantMoney(remainder.total)} الباقية عن ${remainderMonth} لسه في وقتها${lastPayLabel ? ` لحد ${lastPayLabel}` : ''}.`);
     }
     html += assistantNote('المتأخرات محسوبة من الاشتراكات المستحقة بعد خصم المدفوع والإعفاءات، وليس من إجمالي المصروفات.');
     if (snapshot.residents.length && assistantCanWrite()) {
@@ -4278,6 +4295,37 @@ function assistantDateLabel(value) {
     return typeof formatDate === 'function' ? String(formatDate(value) || '') : String(value);
 }
 
+// getSubscriptionDueDeadline() returns the first late day (due day + grace + 1), the same day
+// the settings screen calls «يبدأ التأخير». The last day a resident can pay without being late
+// is the day before it, and that is the day the manager and the owner must hear.
+function assistantLastPayDay(monthLabel) {
+    if (typeof getSubscriptionDueDeadline !== 'function') return null;
+    const deadline = getSubscriptionDueDeadline(monthLabel);
+    if (!deadline) return null;
+    const last = new Date(deadline.getTime());
+    last.setDate(last.getDate() - 1);
+    return last;
+}
+
+// الشهر الجاري قبل ما تنتهي فترة السماح: الفلوس لسه على الشقق بس مش متأخرات.
+// لو الشهر عدّى السماح بتبقى متأخرات وبتتحسب في مكانها، فبترجع صفر هنا.
+function getAssistantCurrentMonthRemainder(now = appNow()) {
+    const month = getAssistantNowLabel(now);
+    const overdue = typeof isSubscriptionMonthOverdue === 'function' ? isSubscriptionMonthOverdue(month, now) : false;
+    if (overdue || typeof getMonthOutstanding !== 'function') return { month, insideGrace: false, total: 0, residents: [] };
+    const residents = [];
+    (Array.isArray(state.residents) ? state.residents : []).forEach(resident => {
+        const amount = Math.round(Number(getMonthOutstanding(resident, month) || 0) * 100) / 100;
+        if (amount > 0) residents.push({ resident, amount });
+    });
+    return {
+        month,
+        insideGrace: true,
+        total: residents.reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100,
+        residents
+    };
+}
+
 function assistantDueRows(monthLabel, outstanding, now = appNow()) {
     if (typeof getSubscriptionDueDeadline !== 'function') return '';
     const deadline = getSubscriptionDueDeadline(monthLabel);
@@ -4287,12 +4335,7 @@ function assistantDueRows(monthLabel, outstanding, now = appNow()) {
     const late = Number(outstanding) > 0 && new Date(now || Date.now()).getTime() >= deadline.getTime();
     let html = assistantRow('ميعاد المستحق', `يوم ${assistantNumber(dueDay)} من كل شهر`);
     html += assistantRow('فترة السماح', `${assistantNumber(graceDays)} يوم`);
-    // getSubscriptionDueDeadline() returns the first late day (due day + grace + 1), the same
-    // day the settings screen calls «يبدأ التأخير». The last day a resident can pay without
-    // being late is the day before it.
-    const lastPayDay = new Date(deadline.getTime());
-    lastPayDay.setDate(lastPayDay.getDate() - 1);
-    const deadlineLabel = assistantDateLabel(lastPayDay);
+    const deadlineLabel = assistantDateLabel(assistantLastPayDay(monthLabel));
     if (deadlineLabel) html += assistantRow('آخر موعد للدفع', deadlineLabel, late ? 'bad' : '');
     return html;
 }

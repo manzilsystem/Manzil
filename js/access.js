@@ -1146,6 +1146,12 @@ function renderOwnerPortal() {
         || '<p class="ow-muted ow-pm-empty">لم يضف المدير طرق الدفع بعد. اسأله كيف تدفع.</p>';
     const subscriptionDueDay = Math.min(28, Math.max(1, Number(state.subscriptionDueDay) || 1));
     const subscriptionGraceDays = Math.min(31, Math.max(0, Number(state.subscriptionGraceDays) || 0));
+    // آخر يوم يدفع فيه الساكن من غير تأخير هو يوم الاستحقاق + السماح؛ التأخير يبدأ اليوم اللي بعده
+    // (نفس اليوم اللي بتسميه شاشة الإعدادات). يوم الاستحقاق لوحده مش آخر موعد للدفع.
+    const subscriptionLastPayDay = subscriptionDueDay + subscriptionGraceDays;
+    const lastPaymentDayLabel = subscriptionLastPayDay <= 28
+        ? `يوم ${toArabicDigits(subscriptionLastPayDay)} من كل شهر`
+        : `يوم ${toArabicDigits(subscriptionDueDay)} من كل شهر + ${esc(formatOverdueDuration(subscriptionGraceDays))}`;
     const ownerReceipts = groupOwnerPaymentsIntoReceipts(resident.id);
     const renderReceiptRow = receipt => {
         const allocationRows = receipt.payments.map(payment => `
@@ -1432,7 +1438,7 @@ function renderOwnerPortal() {
                 <details class="ow-fold ow-pay">
                     <summary><span class="ow-fold-ic" aria-hidden="true"><i class="fa-solid fa-wallet"></i></span><span id="ownerPaymentMethodsTitle" class="ow-fold-title">كيف أدفع؟</span><span class="ow-fold-chev" aria-hidden="true"></span></summary>
                     <div class="ow-fold-body">
-                        <p class="ow-muted">آخر موعد للدفع يوم ${toArabicDigits(subscriptionDueDay)} من كل شهر · ${subscriptionGraceDays ? `يُسمح بتأخير ${esc(formatOverdueDuration(subscriptionGraceDays))}` : 'بدون فترة سماح'}</p>
+                        <p class="ow-muted">آخر موعد للدفع ${lastPaymentDayLabel} · ${subscriptionGraceDays ? `يُسمح بتأخير ${esc(formatOverdueDuration(subscriptionGraceDays))}` : 'بدون فترة سماح'}</p>
                         <div class="ow-pm-grid">${paymentInstructionsHtml}</div>
                     </div>
                 </details>
