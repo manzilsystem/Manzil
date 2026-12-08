@@ -27,7 +27,7 @@ test('sign-in screen separates manager and owner credentials and instructions', 
     assert.match(html, /id="authPasswordLabel"[^>]*>كلمة مرور المدير/);
     assert.match(html, /id="ownerLoginHelp" class="auth-owner-help hidden/);
     assert.match(html, /id="managerRecoveryBtn"[^>]*data-on="click" data-action="requestManagerPasswordReset"/);
-    assert.match(html, /نسيت كلمة مرور المدير/);
+    assert.match(html, /نسيت كلمة المرور/);
     assert.match(supabase, /function setLoginMode\(mode\)/);
     assert.match(supabase, /PIN المالك يجب أن يتكون من 6 أرقام أو 8 أرقام للرمز المؤقت/);
     assert.match(supabase, /function requestManagerPasswordReset\(\)/);
@@ -35,9 +35,9 @@ test('sign-in screen separates manager and owner credentials and instructions', 
 
 test('company ownership and contact details appear on sign-in and in the app', () => {
     assert.equal((html.match(/id="appCopyright"/g) || []).length, 1);
-    assert.equal((html.match(/حقوق الملكية الفكرية © <span data-copyright-year>2026<\/span> شركة سنا للبرمجيات/g) || []).length, 2);
-    // 3 = شاشة الدخول + فوتر التطبيق + فوتر داشبورد صاحب المنصة (نفس السطر والترتيب)
-    assert.equal((html.match(/href="tel:\+201027767039"/g) || []).length, 3);
+    assert.equal((html.match(/حقوق الملكية الفكرية © <span data-copyright-year>2026<\/span> شركة سنا للبرمجيات/g) || []).length, 3);
+    // 4 = لوحة هوية شاشة الدخول + سطر التواصل في تذييل شاشة الدخول + فوتر التطبيق + فوتر داشبورد صاحب المنصة
+    assert.equal((html.match(/href="tel:\+201027767039"/g) || []).length, 4);
     assert.match(html, /محمد عادل/);
     assert.match(fs.readFileSync('js/app.js','utf8'), /data-copyright-year/);
     assert.match(html, /id="appSplash"/);
