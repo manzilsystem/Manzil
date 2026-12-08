@@ -7658,9 +7658,18 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .ow-pay .ow-pm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ow-2); }
 }
 
-/* ---- wide desktop: the four ledger cards fill one row of four ---- */
+/* ---- wide desktop: الكروت الأربعة في شبكة ٢×٢ — أربعة في صف واحد كانت بتضيّق الكارت
+   لـ٢٦٢px فالعنوان يدخل تحت سهم الكارت. ٢×٢ بيمنع الكارت الوحيد في صف فاضي
+   وفي نفس الوقت بيسيب مساحة كافية للعنوان.
+   الأماكن محددة بالنص عشان كشف الشهر يفضل فوق بعرض كامل،
+   والإيصالات والإعلانات يفضلوا جنب بعض في نفس الصف. ---- */
 @media (min-width: 1280px) {
-    .ow-layout { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .ow-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ow-layout > .ow-month { grid-column: 1 / -1; grid-row: 1; }
+    .ow-layout > .ow-sec-receipts { grid-column: 1; grid-row: 2; }
+    .ow-layout > .ow-sec-notices { grid-column: 2; grid-row: 2; }
+    .ow-layout > .ow-sec-reports { grid-column: 1; grid-row: 3; }
+    .ow-layout > .ow-sec-manager { grid-column: 2; grid-row: 3; }
 }
 
 /* سطور تفاصيل كروت التقارير: الرقم وعملته في سطر واحد، وعلى الموبايل تخرج
@@ -8510,7 +8519,10 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
    رفيع (أقل من ٤٨ بكسل) وبعيد عن المحتوى بهامش سفلي، والضغطة نفسها ٤٤ بكسل على الموبايل. */
 /* نفس عمود المحتوى: الهيدر والرئيسية عليهم max-w-4xl (ثم 72rem على الديسكتوب)،
    فالشريط كان بيتمدد لعرض الشاشة كله على ١٩٢٠ ويبان مش متساوي مع الكروت تحته. */
-.app-space-bar { max-width: 56rem; margin-inline: auto; padding: var(--space-none) var(--space-100); margin-bottom: var(--space-100); }
+.app-space-bar { width: 100%; max-width: 56rem; margin-inline: auto; padding: var(--space-none) var(--space-100); margin-bottom: var(--space-100); }
+@media (min-width: 1024px) {
+    .app-space-bar { max-width: 72rem; }
+}
 .app-space-bar.hidden { display: none; }
 body.owner-mode .app-space-bar { display: none !important; }
 .app-space-link {
