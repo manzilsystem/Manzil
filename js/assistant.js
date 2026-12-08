@@ -3289,7 +3289,12 @@ function buildAssistantMonthUnpaidAnswer(now = appNow(), period = null) {
         html += assistantRow('شقق لم تسدد هذا الشهر', `${assistantNumber(summary.unpaidUnits)} من ${assistantNumber(units)}`, 'warn');
         html += assistantRow('المتبقي عليهم', assistantMoney(summary.outstandingTotal), 'warn');
         html += assistantRow('المحصّل من المستحق', `${assistantMoney(summary.paidDueTotal)} من ${assistantMoney(summary.dueTotal)}`);
-        html += assistantList(summary.unpaid.slice(0, 6).map(item => `${assistantEscape(assistantApartmentLabel(item.resident))} · ${assistantEscape(assistantResidentName(item.resident))} — <strong>${assistantEscape(assistantMoney(item.outstanding))}</strong>`));
+        const shownUnpaid = summary.unpaid.slice(0, 6);
+        html += assistantList(shownUnpaid.map(item => `${assistantEscape(assistantApartmentLabel(item.resident))} · ${assistantEscape(assistantResidentName(item.resident))} — <strong>${assistantEscape(assistantMoney(item.outstanding))}</strong>`));
+        // القايمة بتتقص عند ٦ أسماء: من غير السطر ده المدير بيفتكرها كاملة ويقفل المتابعة.
+        if (summary.unpaid.length > shownUnpaid.length) {
+            html += assistantNote(`وفيه ${assistantApartmentCount(summary.unpaid.length - shownUnpaid.length)} كمان ما دفعوش.`);
+        }
     }
     html += assistantRow('المتأخرات المتراكمة (بعد فترة السماح)', arrears.totalDebt > 0 ? assistantMoney(arrears.totalDebt) : 'لا يوجد', arrears.totalDebt > 0 ? 'bad' : 'good');
     html += assistantNote(askedMonth
