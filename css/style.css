@@ -575,6 +575,12 @@
     --space-12-5: .125rem;
     --space-15: .15rem;
     --space-18: .18rem;
+    /* إيقاع شاشة الدخول: خطوات مقاسة بالبكسل على جذر 17px */
+    --space-118: 1.18rem;
+    --space-141: 1.41rem;
+    --space-153: 1.53rem;
+    --space-188: 1.88rem;
+    --space-235: 2.35rem;
     --space-20: .2rem;
     --space-22: .22rem;
     --space-25: .25rem;
@@ -8475,29 +8481,6 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
         min-width: 44px;
     }
 
-    /* الإيقاع الرأسي: الفراغ الزائد بيتقسم فوق الروابط وتحتها بدل ما يتكدس
-       في خانة واحدة بين الروابط والفوتر. لو المحتوى أطول من الشاشة،
-       الهوامش التلقائية بتسقط لصفر ومفيش تمرير أفقي أو رأسي زايد. */
-    #pinLockModal .auth-login-panel { display: flex; flex-direction: column; }
-    /* الكتلة كلها (لوجو → تابات → حقول → زرار → لينكات) وحدة واحدة متوسّطة عموديًا
-       فوق الفوتر: الفراغ الزائد بيتقسم فوق اللوجو وتحت اللينكات، واللينكات بتلزق
-       تحت الزرار بـ24px بدل ما تتشال لوحدها. */
-    /* الفراغ الزائد بيتوزّع على فواصل الفورم الداخلية (لوجو→تابات، تابات→أول حقل،
-       بين الحقلين، الحقول→الزرار) بدل ما يتكدس في قاع الصفحة. الزرار واللينكات
-       مجموعة واحدة (26px)، والفوتر بيلزق تحت بمسافة عادية 24px فوق الخط. */
-    #pinLockModal .auth-mode-grid,
-    #pinLockModal .auth-login-form .auth-field:first-of-type,
-    #pinLockModal .auth-login-form .auth-field + .auth-field,
-    #pinLockModal .auth-submit { margin-top: auto; }
-    #pinLockModal .auth-links-row { margin-top: var(--space-150); }
-    /* سقف: على الشاشات الطويلة الفواصل بتتقفل على حدها والكتلة بتتوسّط */
-    @media (min-height: 900px) {
-        #pinLockModal .auth-login-panel { justify-content: center; }
-        #pinLockModal .auth-mode-grid,
-        #pinLockModal .auth-login-form .auth-field:first-of-type,
-        #pinLockModal .auth-login-form .auth-field + .auth-field,
-        #pinLockModal .auth-submit { margin-top: var(--space-200); }
-    }
     /* سطر الحقوق ميتكسرش بسطر يتيم «الحقوق محفوظة.» */
     #pinLockModal .auth-mobile-foot p { text-wrap: balance; }
     #pinLockModal .auth-submit {
@@ -8507,6 +8490,17 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
         box-shadow: none; filter: none;
     }
     #pinLockModal .auth-submit:hover { background: var(--c-primary); }
+    /* الإيقاع الرأسي بحدود ثابتة: كل فاصل داخلي بسقفه، والفراغ الزائد بيتقسم
+       بالتساوي فوق اللوجو وتحت اللينكات، وعمره ما بيتكدس في فاصل داخلي واحد. */
+    #pinLockModal .auth-login-panel { display: flex; flex-direction: column; padding-top: var(--space-235); }
+    #pinLockModal .auth-hero { margin-top: auto; }
+    #pinLockModal .auth-mode-grid { margin-top: var(--space-188); }
+    /* الفورم نفسه من غير هامش أو فاصل صفوف، عشان الفواصل اللي فوق هي الوحيدة اللي بتحدد المسافات */
+    #pinLockModal .auth-login-form { margin-top: var(--space-none); row-gap: var(--space-none); }
+    #pinLockModal .auth-login-form .auth-field:first-of-type { margin-top: var(--space-141); }
+    #pinLockModal .auth-login-form .auth-field + .auth-field { margin-top: var(--space-118); }
+    #pinLockModal .auth-submit { margin-top: var(--space-188); }
+    #pinLockModal .auth-links-row { margin-top: var(--space-153); }
     #pinLockModal .auth-link-button {
         min-height: 44px; background: transparent; border: 0; text-align: start;
         color: var(--c-primary); font-size: var(--font-80); font-weight: var(--weight-800);
@@ -8517,8 +8511,8 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
     /* فوتر اللوجين: سطر واحد هادي — الحقوق يمين والإصدار شمال، من غير خط فاصل ولا كارت ولا اسم/تليفون */
     #pinLockModal .auth-mobile-foot {
         display: flex; align-items: baseline; justify-content: space-between;
-        gap: var(--space-55); margin-top: var(--space-200);
-        padding-top: var(--space-none); border-top: 0;
+        gap: var(--space-55); margin-top: auto;
+        padding-top: var(--space-235); border-top: 0;
     }
     #pinLockModal .auth-mobile-foot p {
         font-size: 0.65rem; color: var(--text-muted);
