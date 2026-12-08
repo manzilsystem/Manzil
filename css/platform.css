@@ -1,5 +1,5 @@
-/* داشبورد صاحب المنصة — ملف مستقل: الشاشة دي ليها توكنزها الخاصة (عاجي/تراكوتا/أخضر)
-   ومش مبنية من توكنز التطبيق الأساسية. */
+/* داشبورد صاحب المنصة — ألوانها كلها من توكنز البوابة (نفس هوية التطبيق)،
+   والوضع الداكن بييجي من [data-theme] على <html>: مفيش بالِت تانية للوحة. */
 
 /* ==========================================================================
    داشبورد صاحب المنصة (platform owner dashboard)
@@ -20,6 +20,12 @@
     --pf-warn: var(--c-due);
     --pf-danger: var(--c-danger);
     --pf-soft: var(--bg-input);
+    /* حدود عناصر التحكم: التوكن القوي من البوابة، لأن خط البوابة العادي تحت 3:1 */
+    --pf-line-ctl: color-mix(in srgb, var(--c-line-strong) 88%, var(--pf-ink));
+    /* نص بلون الأكسنت (روابط وأرقام) — حبر الأكسنت المخصص لكل وضع */
+    --pf-link: var(--c-primary-ink);
+    /* نص فوق تعبئة أكسنت (شارة الجرس) */
+    --pf-on-accent: var(--c-on-primary);
     position: fixed;
     inset: 0;
     z-index: 70;
@@ -47,20 +53,20 @@ body.pf-open { overflow: hidden; }
 #platformApp .pf-nav { display: flex; gap: 4px; background: var(--pf-soft); border-radius: 999px; padding: 4px; }
 #platformApp .pf-nav a { font-size: 12.5px; font-weight: 700; color: var(--pf-mut); text-decoration: none; padding: 7px 15px; border-radius: 999px; }
 #platformApp .pf-nav a:hover { color: var(--pf-ink); }
-#platformApp .pf-nav a.on { background: var(--pf-card); color: var(--pf-ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-#platformApp .pf-srch { flex: 1; max-width: 400px; display: flex; align-items: center; gap: 9px; background: var(--pf-bg); border: 1px solid var(--pf-line); border-radius: 12px; padding: 9px 13px; color: var(--pf-mut); font-size: 12.5px; cursor: text; }
+#platformApp .pf-nav a.on { background: var(--pf-card); color: var(--pf-ink); box-shadow: 0 1px 3px color-mix(in srgb, var(--pf-ink) 8%, transparent); }
+#platformApp .pf-srch { flex: 1; max-width: 400px; display: flex; align-items: center; gap: 9px; background: var(--pf-bg); border: 1px solid var(--pf-line-ctl); border-radius: 12px; padding: 9px 13px; color: var(--pf-mut); font-size: 12.5px; cursor: text; }
 #platformApp .pf-srch svg { width: 16px; height: 16px; flex: none; opacity: .75; }
 #platformApp .pf-srch input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--pf-ink); font: inherit; outline: none; padding: 0; }
 #platformApp .pf-srch input::placeholder { color: var(--pf-mut); }
 #platformApp .pf-srch kbd { font-family: inherit; font-size: 10.5px; font-weight: 700; color: var(--pf-mut); background: var(--pf-card); border: 1px solid var(--pf-line); border-radius: 6px; padding: 1px 6px; }
-#platformApp .pf-icbar { display: flex; align-items: center; gap: 2px; background: var(--pf-bg); border: 1px solid var(--pf-line); border-radius: 13px; padding: 4px; }
-#platformApp .pf-ic { position: relative; width: 33px; height: 33px; border: 0; background: transparent; border-radius: 9px; color: var(--pf-ink); opacity: .7; display: grid; place-items: center; cursor: pointer; }
+#platformApp .pf-icbar { display: flex; align-items: center; gap: 2px; background: var(--pf-bg); border: 1px solid var(--pf-line-ctl); border-radius: 13px; padding: 4px; }
+#platformApp .pf-ic { position: relative; width: 33px; height: 33px; border: 0; background: transparent; border-radius: 9px; color: color-mix(in srgb, var(--pf-ink) 70%, transparent); display: grid; place-items: center; cursor: pointer; }
 #platformApp .pf-ic svg { width: 17px; height: 17px; }
-#platformApp .pf-ic:hover { background: var(--pf-card); opacity: 1; }
+#platformApp .pf-ic:hover { background: var(--pf-card); color: var(--pf-ink); }
 #platformApp .pf-ic:focus-visible { outline: 2px solid var(--pf-accent); outline-offset: 2px; }
-#platformApp .pf-bdg { position: absolute; top: -1px; inset-inline-end: -1px; background: var(--pf-accent); color: var(--bg-card); font-size: 9px; font-weight: 800; border-radius: 999px; padding: 1px 5px; font-style: normal; border: 2px solid var(--pf-bg); line-height: 1.35; }
+#platformApp .pf-bdg { position: absolute; top: -1px; inset-inline-end: -1px; background: var(--pf-accent); color: var(--pf-on-accent); font-size: 9px; font-weight: 800; border-radius: 999px; padding: 1px 5px; font-style: normal; border: 2px solid var(--pf-bg); line-height: 1.35; }
 #platformApp .pf-bdg[hidden] { display: none; }
-#platformApp .pf-mode { width: 35px; height: 35px; border: 1px solid var(--pf-line); background: var(--pf-card); border-radius: 11px; opacity: .9; }
+#platformApp .pf-mode { width: 35px; height: 35px; border: 1px solid var(--pf-line-ctl); background: var(--pf-card); border-radius: 11px; opacity: .9; }
 #platformApp .pf-mode:hover { background: var(--pf-bg); opacity: 1; }
 #platformApp .pf-i-sun { display: none; }
 [data-theme="dark"] #platformApp .pf-i-moon { display: none; }
@@ -68,20 +74,20 @@ body.pf-open { overflow: hidden; }
 #platformApp .pf-vdiv { width: 1px; height: 30px; background: var(--pf-line); }
 /* مبدّل المساحة في مكان بلوك الحساب: الشارة بتقول المساحة الحالية وتفتح قايمة المساحات */
 #platformApp .pf-space { position: relative; }
-#platformApp .pf-space-btn { display: flex; align-items: center; gap: 9px; background: var(--pf-soft); border: 1px solid var(--pf-line); border-radius: 12px; padding: 5px 10px; cursor: pointer; font-family: inherit; color: var(--pf-ink); }
+#platformApp .pf-space-btn { display: flex; align-items: center; gap: 9px; background: var(--pf-card); border: 1px solid var(--pf-line-ctl); border-radius: 12px; padding: 5px 10px; cursor: pointer; font-family: inherit; color: var(--pf-ink); }
 #platformApp .pf-space-btn:hover { border-color: var(--pf-mut); }
 #platformApp .pf-space-btn:focus-visible { outline: 2px solid var(--pf-accent); outline-offset: 2px; }
-#platformApp .pf-sq { width: 28px; height: 28px; border-radius: 9px; background: var(--pf-pos); color: var(--bg-card); display: grid; place-items: center; font-weight: 800; font-size: 12px; flex: none; }
+#platformApp .pf-sq { width: 28px; height: 28px; border-radius: 9px; background: var(--pf-pos); color: var(--c-on-money); display: grid; place-items: center; font-weight: 800; font-size: 12px; flex: none; }
 #platformApp .pf-space-btn b { display: block; font-size: 12.8px; line-height: 1.35; }
 #platformApp .pf-space-btn i { font-style: normal; font-size: 11px; color: var(--pf-mut); }
 #platformApp .pf-caret { width: 14px; height: 14px; opacity: .55; flex: none; }
-#platformApp .pf-space-menu { position: absolute; top: calc(100% + 10px); inset-inline-end: 0; width: 284px; background: var(--pf-card); border: 1px solid var(--pf-line); border-radius: 14px; box-shadow: 0 18px 40px rgba(26,23,19,.16); padding: 7px; z-index: 40; }
+#platformApp .pf-space-menu { position: absolute; top: calc(100% + 10px); inset-inline-end: 0; width: 284px; background: var(--pf-card); border: 1px solid var(--pf-line-ctl); border-radius: 14px; box-shadow: 0 18px 40px color-mix(in srgb, var(--pf-ink) 16%, transparent); padding: 7px; z-index: 40; }
 #platformApp .pf-space-menu[hidden] { display: none; }
 #platformApp .pf-sm-h { margin: 6px 9px 7px; font-size: 10.5px; font-weight: 700; color: var(--pf-mut); }
 #platformApp .pf-sm-item { display: flex; align-items: center; gap: 9px; width: 100%; border: 0; background: transparent; padding: 8px 9px; border-radius: 10px; cursor: pointer; font-family: inherit; text-align: start; color: var(--pf-ink); }
 #platformApp .pf-sm-item:hover { background: var(--pf-soft); }
 #platformApp .pf-sm-item.on { background: var(--pf-soft); }
-#platformApp .pf-sm-item .pf-sq { background: var(--pf-accent); }
+#platformApp .pf-sm-item .pf-sq { background: var(--pf-accent); color: var(--pf-on-accent); }
 #platformApp .pf-sm-item b { display: block; font-size: 12.5px; font-weight: 700; line-height: 1.35; }
 #platformApp .pf-sm-item i { font-style: normal; font-size: 10.5px; color: var(--pf-mut); }
 #platformApp .pf-sm-ck { margin-inline-start: auto; color: var(--pf-pos); font-weight: 800; font-size: 13px; }
@@ -104,22 +110,22 @@ body.pf-open { overflow: hidden; }
 #platformApp .pf-chrow h2 { font-size: 15px; font-weight: 800; margin: 0; }
 #platformApp .pf-chrow h2 span { color: var(--pf-mut); font-size: 12px; font-weight: 700; margin-inline-start: 6px; }
 #platformApp .pf-chrow a { font-size: 12px; font-weight: 700; color: var(--pf-accent); text-decoration: none; }
-#platformApp .pf-seg { display: flex; gap: 4px; background: var(--pf-bg); border: 1px solid var(--pf-line); border-radius: 999px; padding: 4px; }
+#platformApp .pf-seg { display: flex; gap: 4px; background: var(--pf-bg); border: 1px solid var(--pf-line-ctl); border-radius: 999px; padding: 4px; }
 #platformApp .pf-sg { border: 0; background: transparent; font-family: inherit; font-size: 11.5px; font-weight: 800; color: var(--pf-mut); padding: 6px 13px; border-radius: 999px; cursor: pointer; }
 #platformApp .pf-sg:hover { color: var(--pf-ink); }
-#platformApp .pf-sg.on { background: var(--pf-card); color: var(--pf-ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+#platformApp .pf-sg.on { background: var(--pf-card); color: var(--pf-ink); box-shadow: 0 1px 3px color-mix(in srgb, var(--pf-ink) 8%, transparent); }
 #platformApp .pf-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 26px; }
-#platformApp .pf-pc { background: var(--pf-card); border: 1px solid var(--bg-main); border-radius: 16px; padding: 18px 18px 20px; box-shadow: 0 1px 2px rgba(26,23,19,.04), 0 10px 24px rgba(26,23,19,.045); border-top: 3px solid var(--pf-pos); text-decoration: none; color: inherit; display: block; transition: transform .16s ease, box-shadow .16s ease; }
-[data-theme="dark"] #platformApp .pf-pc { border-color: var(--border-color); box-shadow: none; }
-#platformApp .pf-pc:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgba(26,23,19,.06), 0 18px 34px rgba(26,23,19,.10); }
+#platformApp .pf-pc { background: var(--pf-card); border: 1px solid var(--pf-line-ctl); border-radius: 16px; padding: 18px 18px 20px; box-shadow: 0 1px 2px color-mix(in srgb, var(--pf-ink) 4%, transparent), 0 10px 24px color-mix(in srgb, var(--pf-ink) 4.5%, transparent); border-top: 3px solid var(--pf-pos); text-decoration: none; color: inherit; display: block; transition: transform .16s ease, box-shadow .16s ease; }
+[data-theme="dark"] #platformApp .pf-pc { box-shadow: none; }
+#platformApp .pf-pc:hover { transform: translateY(-3px); box-shadow: 0 2px 4px color-mix(in srgb, var(--pf-ink) 6%, transparent), 0 18px 34px color-mix(in srgb, var(--pf-ink) 10%, transparent); }
 #platformApp .pf-pc:focus-visible { outline: 2px solid var(--pf-accent); outline-offset: 3px; }
 #platformApp .pf-pc.is-off { border-top-color: var(--c-danger); }
 #platformApp .pf-pc.is-wait { border-top-color: var(--c-due); }
 #platformApp .pf-pc.is-idle { border-top-color: var(--text-muted); }
 #platformApp .pf-ph { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 #platformApp .pf-pname { font-size: 16.5px; font-weight: 800; }
-#platformApp .pf-chip { background: var(--pf-bg); border: 1px solid var(--bg-main); border-radius: 999px; padding: 4px 10px; font-size: 11px; white-space: nowrap; }
-[data-theme="dark"] #platformApp .pf-chip { background: var(--bg-input); border-color: var(--border-color); color: var(--text-main); }
+#platformApp .pf-chip { background: var(--pf-bg); border: 1px solid var(--pf-line-ctl); border-radius: 999px; padding: 4px 10px; font-size: 11px; white-space: nowrap; }
+[data-theme="dark"] #platformApp .pf-chip { background: var(--bg-input); color: var(--text-main); }
 #platformApp .pf-pl { font-size: 11.5px; color: var(--pf-mut); margin-top: 5px; }
 #platformApp .pf-pstats { display: flex; margin-top: 16px; border-top: 1px solid var(--bg-main); padding-top: 13px; }
 [data-theme="dark"] #platformApp .pf-pstats { border-color: var(--border-color); }
@@ -136,23 +142,24 @@ body.pf-open { overflow: hidden; }
 
 /* ---- العمودين ---- */
 #platformApp .pf-cols { display: grid; grid-template-columns: 1fr 320px; gap: 22px; align-items: start; }
-#platformApp .pf-panel { background: var(--pf-card); border-radius: 18px; box-shadow: 0 1px 2px rgba(26,23,19,.05), 0 10px 26px rgba(26,23,19,.05); overflow: hidden; }
+#platformApp .pf-panel { background: var(--pf-card); border-radius: 18px; box-shadow: 0 1px 2px color-mix(in srgb, var(--pf-ink) 5%, transparent), 0 10px 26px color-mix(in srgb, var(--pf-ink) 5%, transparent); overflow: hidden; }
 [data-theme="dark"] #platformApp .pf-panel { box-shadow: none; }
 #platformApp .pf-phead { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 12px; }
 #platformApp .pf-phead h3 { font-size: 15px; font-weight: 800; margin: 0; }
 #platformApp .pf-phead h3 span { color: var(--pf-mut); font-weight: 700; font-size: 12px; margin-inline-start: 4px; }
 #platformApp .pf-phead a { font-size: 12px; font-weight: 700; color: var(--pf-accent); text-decoration: none; }
 #platformApp .pf-toolsrow { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 2px 18px 16px; flex-wrap: wrap; }
-#platformApp .pf-tabbar { display: flex; gap: 6px; background: var(--pf-bg); border: 1px solid var(--bg-main); border-radius: 999px; padding: 5px; width: max-content; max-width: 100%; overflow-x: auto; }
-[data-theme="dark"] #platformApp .pf-tabbar { border-color: var(--border-color); }
+#platformApp .pf-tabbar { display: flex; gap: 6px; background: var(--pf-bg); border: 1px solid var(--pf-line-ctl); border-radius: 999px; padding: 5px; width: max-content; max-width: 100%; overflow-x: auto; }
+[data-theme="dark"] #platformApp .pf-tabbar { background: var(--pf-bg); }
 #platformApp .pf-tab { font-size: 12.5px; font-weight: 800; color: var(--pf-mut); text-decoration: none; padding: 8px 16px; border-radius: 999px; display: flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer; border: 0; background: transparent; font-family: inherit; }
-#platformApp .pf-tab.on { background: var(--pf-card); color: var(--pf-ink); box-shadow: 0 1px 3px rgba(0,0,0,.09); }
+#platformApp .pf-tab.on { background: var(--pf-card); color: var(--pf-ink); box-shadow: 0 1px 3px color-mix(in srgb, var(--pf-ink) 9%, transparent); }
 #platformApp .pf-tab span { font-size: 10.5px; font-weight: 800; background: var(--bg-main); color: var(--text-muted); border-radius: 999px; padding: 1px 7px; }
-#platformApp .pf-tab.on span { background: var(--bg-main); color: var(--pf-accent); }
-[data-theme="dark"] #platformApp .pf-tab span { background: var(--border-color); color: var(--text-muted); }
+#platformApp .pf-tab.on span { background: var(--bg-main); color: var(--pf-link); }
+[data-theme="dark"] #platformApp .pf-tab span { background: var(--border-color); }
+[data-theme="dark"] #platformApp .pf-tab.on span { background: var(--border-color); color: var(--pf-link); }
 #platformApp .pf-chips { display: flex; gap: 10px; flex-wrap: wrap; }
-#platformApp .pf-kp { background: var(--pf-soft); border: 1px solid var(--bg-main); border-radius: 12px; padding: 9px 14px; min-width: 84px; }
-[data-theme="dark"] #platformApp .pf-kp { border-color: var(--border-color); }
+#platformApp .pf-kp { background: var(--pf-soft); border: 1px solid var(--pf-line-ctl); border-radius: 12px; padding: 9px 14px; min-width: 84px; }
+[data-theme="dark"] #platformApp .pf-kp { background: var(--pf-soft); }
 #platformApp .pf-kp i { display: block; font-style: normal; font-size: 10.5px; color: var(--pf-mut); margin-bottom: 2px; }
 #platformApp .pf-kp b { font-size: 16px; font-weight: 800; }
 
@@ -170,7 +177,7 @@ body.pf-open { overflow: hidden; }
 [data-theme="dark"] #platformApp .pf-t tbody td { border-color: var(--border-color); }
 [data-theme="dark"] #platformApp .pf-t tbody tr:hover td { background: var(--bg-input); }
 #platformApp .pf-mut { color: var(--pf-mut); font-size: 12px; }
-#platformApp .pf-act { font-size: 11.5px; color: var(--pf-accent); font-weight: 700; white-space: nowrap; text-decoration: none; cursor: pointer; background: none; border: 0; font-family: inherit; padding: 0; }
+#platformApp .pf-act { font-size: 11.5px; color: var(--pf-link); font-weight: 700; white-space: nowrap; text-decoration: none; cursor: pointer; background: none; border: 0; font-family: inherit; padding: 0; }
 #platformApp .pf-who { display: flex; align-items: center; gap: 10px; }
 #platformApp .pf-av { width: 30px; height: 30px; border-radius: 50%; background: var(--bg-main); color: var(--text-muted); display: grid; place-items: center; font-weight: 800; font-size: 12px; flex: 0 0 auto; }
 [data-theme="dark"] #platformApp .pf-av { background: var(--border-color); color: var(--text-main); }
@@ -204,12 +211,12 @@ body.pf-open { overflow: hidden; }
 /* ---- الصفحات ---- */
 #platformApp .pf-pag { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-top: 1px solid var(--pf-line); font-size: 11.5px; color: var(--pf-mut); gap: 10px; flex-wrap: wrap; }
 #platformApp .pf-pg { display: flex; gap: 4px; }
-#platformApp .pf-pg button { min-width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--pf-line); font-size: 11.5px; font-weight: 700; color: var(--pf-mut); background: transparent; cursor: pointer; font-family: inherit; padding: 0 6px; }
-#platformApp .pf-pg button.on { background: var(--pf-accent); border-color: var(--pf-accent); color: var(--pf-bg); }
+#platformApp .pf-pg button { min-width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--pf-line-ctl); font-size: 11.5px; font-weight: 700; color: var(--pf-mut); background: transparent; cursor: pointer; font-family: inherit; padding: 0 6px; }
+#platformApp .pf-pg button.on { background: var(--pf-accent); border-color: var(--pf-accent); color: var(--pf-on-accent); }
 #platformApp .pf-pg button:disabled { opacity: .45; cursor: default; }
 
 /* ---- العمود الجانبي ---- */
-#platformApp .pf-side .pf-card2 { background: var(--pf-card); border-radius: 18px; padding: 18px 20px; margin-bottom: 18px; box-shadow: 0 1px 2px rgba(26,23,19,.05), 0 10px 26px rgba(26,23,19,.05); }
+#platformApp .pf-side .pf-card2 { background: var(--pf-card); border-radius: 18px; padding: 18px 20px; margin-bottom: 18px; box-shadow: 0 1px 2px color-mix(in srgb, var(--pf-ink) 5%, transparent), 0 10px 26px color-mix(in srgb, var(--pf-ink) 5%, transparent); }
 [data-theme="dark"] #platformApp .pf-card2 { box-shadow: none; }
 #platformApp .pf-side h4 { font-size: 13px; font-weight: 800; margin: 0 0 6px; }
 #platformApp .pf-side .pf-it { display: flex; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--bg-main); font-size: 12.5px; }
@@ -287,13 +294,17 @@ body.pf-open { overflow: hidden; }
 #platformApp .pf-notif-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 #platformApp .pf-notif-head h2 { font-size: 15px; font-weight: 800; }
 #platformApp .pf-notif-list { display: grid; gap: 8px; }
-#platformApp .pf-ntf { display: grid; gap: 3px; text-align: start; padding: 10px 12px; border: 1px solid var(--pf-line); border-radius: 10px; background: var(--pf-bg); cursor: pointer; }
+#platformApp .pf-ntf { display: grid; gap: 3px; text-align: start; padding: 10px 12px; border: 1px solid var(--pf-line-ctl); border-radius: 10px; background: var(--pf-bg); cursor: pointer; }
 #platformApp .pf-ntf b { font-size: 13px; font-weight: 800; }
 #platformApp .pf-ntf i { font-size: 11.5px; font-style: normal; color: var(--pf-muted); }
-#platformApp .pf-ntf span { font-size: 11.5px; font-weight: 800; color: var(--pf-accent); }
+#platformApp .pf-ntf span { font-size: 11.5px; font-weight: 800; color: var(--pf-link); }
 #platformApp .pf-ntf-empty { font-size: 12.5px; color: var(--pf-muted); line-height: 1.6; padding: 8px 2px; }
 
 /* اسم مدير العقار جوه كارت العقار: الاسم من علاقة الأعضاء، و«بدون مدير» لو مفيش. */
 #platformApp .pf-pm { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 11.5px; color: var(--pf-muted); }
 #platformApp .pf-pm i { font-style: normal; opacity: .85; }
 #platformApp .pf-pm b { font-weight: 700; color: var(--pf-ink); }
+
+/* رسم اتجاه التحصيل: اللون من توكنز البوابة بدل لون مكتوب جوه الـSVG */
+#platformApp .pf-chart-area { fill: color-mix(in srgb, var(--pf-pos) 16%, transparent); }
+#platformApp .pf-chart-line { fill: none; stroke: var(--pf-pos); stroke-width: 2; }

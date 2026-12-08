@@ -315,7 +315,7 @@
         const rates = Array.isArray(m.trend) ? m.trend.map(item => item.rate) : [];
         const trend = C.trendPath(rates);
         const path = trend.line
-            ? `<svg class="pf-chart" viewBox="0 0 280 46" preserveAspectRatio="none" aria-hidden="true"><path d="${trend.area}" fill="rgba(76,107,79,.14)"/><path d="${trend.line}" fill="none" stroke="#4C6B4F" stroke-width="2"/></svg>`
+            ? `<svg class="pf-chart" viewBox="0 0 280 46" preserveAspectRatio="none" aria-hidden="true"><path class="pf-chart-area" d="${trend.area}"/><path class="pf-chart-line" d="${trend.line}"/></svg>`
             : '';
         return `<div class="pf-card2">
             <h4>تحصيل ${esc(m.month)}</h4>

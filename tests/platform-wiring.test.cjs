@@ -113,9 +113,11 @@ test('عنوان كروت العقارات بيتكيّف مع عدد العقا
     assert.ok(!/أهم ٣ عقارات <span>من \$\{C\.ar\(list\.length\)\}/.test(pages), 'مفيش عنوان ثابت بالعدد');
 });
 
-test('زر الصفحة النشط في الترقيم بلون التيراكوتا مش أسود', () => {
+test('زر الصفحة النشط في الترقيم بتعبئة الأكسنت وحبر متباين مش أسود', () => {
     const css = read('css/platform.css');
-    assert.match(css, /#platformApp \.pf-pg button\.on \{[^}]*background: var\(--pf-accent\)[^}]*color: var\(--pf-bg\)/, 'النشط بتيراكوتا وحروف عاجية');
+    // الحبر بقى توكن «النص فوق الأكسنت» عشان النسبة توصل 4.5:1 في الوضعين
+    // (كان var(--pf-bg) وده كان بيدي 3.68:1 في الداكن)
+    assert.match(css, /#platformApp \.pf-pg button\.on \{[^}]*background: var\(--pf-accent\)[^}]*color: var\(--pf-on-accent\)/, 'النشط بتعبئة أكسنت وحبر متباين');
     assert.ok(!/#platformApp \.pf-pg button\.on \{[^}]*background: var\(--pf-ink\)/.test(css), 'مفيش مربع أسود');
 });
 
