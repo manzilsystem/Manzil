@@ -870,6 +870,140 @@ BEGIN
 END;
 $income_notification_sync$;
 
+-- An edit refreshes an owner notification but never creates one, and a blank cash account
+-- on an expense still counts as the main fund.
+\ir ../supabase/migrations/20261208181500_owner_notification_on_create_only.sql
+\ir ../supabase/migrations/20261208181600_cashbox_expense_account_fallback.sql
+
+-- Recording a payment notifies the owner; editing one never announces it.
+SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+DO $income_notification_on_edit$
+DECLARE
+    v_building uuid := '20000000-0000-4000-8000-000000000001';
+    v_resident uuid := '30000000-0000-4000-8000-000000000001';
+    v_manager uuid := '10000000-0000-4000-8000-000000000001';
+    v_owner uuid;
+    v_notification public.notifications%ROWTYPE;
+    v_created_at timestamptz;
+BEGIN
+    SELECT user_id INTO v_owner FROM public.residents WHERE id = v_resident;
+    IF v_owner IS NULL THEN
+        RAISE EXCEPTION 'fixture resident has no owner account';
+    END IF;
+
+    -- A recorded payment still notifies the owner.
+    INSERT INTO public.income
+        (id, building_id, resident_id, amount, month, notes, paid_at, created_by)
+    VALUES
+        ('50000000-0000-4000-8000-000000000020', v_building, v_resident, 40,
+         'مايو 2027', 'تحصيل عادي', now(), v_manager);
+
+    SELECT * INTO v_notification
+    FROM public.notifications
+    WHERE building_id = v_building
+      AND target_resident_id = v_resident
+      AND dedupe_key = 'income:50000000-0000-4000-8000-000000000020';
+    IF NOT FOUND OR v_notification.body NOT LIKE '%40%' THEN
+        RAISE EXCEPTION 'recording a payment did not notify the owner: %', v_notification;
+    END IF;
+    v_created_at := v_notification.created_at;
+    UPDATE public.notifications SET read_at = now() WHERE id = v_notification.id;
+
+    -- An edit refreshes that notification in place: same row, same creation time, still read.
+    UPDATE public.income SET amount = 55
+    WHERE id = '50000000-0000-4000-8000-000000000020';
+    SELECT * INTO v_notification
+    FROM public.notifications
+    WHERE building_id = v_building
+      AND target_resident_id = v_resident
+      AND dedupe_key = 'income:50000000-0000-4000-8000-000000000020';
+    IF v_notification.body NOT LIKE '%55%'
+       OR v_notification.created_at IS DISTINCT FROM v_created_at
+       OR v_notification.read_at IS NULL THEN
+        RAISE EXCEPTION 'editing a payment did not refresh the existing notification in place: %', v_notification;
+    END IF;
+    IF (SELECT count(*) FROM public.notifications
+        WHERE building_id = v_building
+          AND target_resident_id = v_resident
+          AND dedupe_key = 'income:50000000-0000-4000-8000-000000000020') <> 1 THEN
+        RAISE EXCEPTION 'editing a payment duplicated its notification';
+    END IF;
+
+    -- A payment recorded while the apartment had no owner account was never announced, and a
+    -- later edit must not announce it either.
+    UPDATE public.residents SET user_id = NULL WHERE id = v_resident;
+    INSERT INTO public.income
+        (id, building_id, resident_id, amount, month, notes, paid_at, created_by)
+    VALUES
+        ('50000000-0000-4000-8000-000000000021', v_building, v_resident, 60,
+         'يونيو 2027', 'تحصيل قبل ربط المالك', now(), v_manager);
+    IF EXISTS (
+        SELECT 1 FROM public.notifications
+        WHERE building_id = v_building
+          AND target_resident_id = v_resident
+          AND dedupe_key = 'income:50000000-0000-4000-8000-000000000021'
+    ) THEN
+        RAISE EXCEPTION 'a payment with no owner account produced a notification';
+    END IF;
+
+    UPDATE public.residents SET user_id = v_owner WHERE id = v_resident;
+    UPDATE public.income SET amount = 70
+    WHERE id = '50000000-0000-4000-8000-000000000021';
+    IF EXISTS (
+        SELECT 1 FROM public.notifications
+        WHERE building_id = v_building
+          AND target_resident_id = v_resident
+          AND dedupe_key = 'income:50000000-0000-4000-8000-000000000021'
+    ) THEN
+        RAISE EXCEPTION 'editing a payment created a «تم تسجيل تحصيل» notification';
+    END IF;
+
+    -- Deleting the payment still clears the notification.
+    DELETE FROM public.income WHERE id = '50000000-0000-4000-8000-000000000020';
+    IF EXISTS (
+        SELECT 1 FROM public.notifications
+        WHERE building_id = v_building
+          AND target_resident_id = v_resident
+          AND dedupe_key = 'income:50000000-0000-4000-8000-000000000020'
+    ) THEN
+        RAISE EXCEPTION 'deleting a payment left its notification behind';
+    END IF;
+    DELETE FROM public.income WHERE id = '50000000-0000-4000-8000-000000000021';
+END;
+$income_notification_on_edit$;
+
+-- An expense with a blank cash account leaves the main fund instead of vanishing from the balance.
+SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+DO $blank_expense_account$
+DECLARE
+    v_building uuid := '20000000-0000-4000-8000-000000000001';
+    v_manager uuid := '10000000-0000-4000-8000-000000000001';
+    v_before numeric;
+    v_after numeric;
+BEGIN
+    SELECT (public.get_cashbox_summary(v_building)->'balances'->>'main')::numeric INTO v_before;
+
+    INSERT INTO public.expenses
+        (id, building_id, title, amount, category, month, spent_at, created_by, cash_account_code)
+    VALUES
+        ('60000000-0000-4000-8000-000000000001', v_building, 'صندوق فاضي', 25,
+         'أخرى', 'مايو 2027', now(), v_manager, '');
+
+    SELECT (public.get_cashbox_summary(v_building)->'balances'->>'main')::numeric INTO v_after;
+    IF v_after <> v_before - 25 THEN
+        RAISE EXCEPTION 'a blank expense cash account left the main balance untouched: % -> %',
+            v_before, v_after;
+    END IF;
+
+    DELETE FROM public.expenses WHERE id = '60000000-0000-4000-8000-000000000001';
+    SELECT (public.get_cashbox_summary(v_building)->'balances'->>'main')::numeric INTO v_after;
+    IF v_after <> v_before THEN
+        RAISE EXCEPTION 'removing the blank-account expense did not restore the main balance: % -> %',
+            v_before, v_after;
+    END IF;
+END;
+$blank_expense_account$;
+
 -- Latest snapshot body and its settlement ledger, replayed for the harness guard.
 \ir ../supabase/migrations/20261106021427_resident_adjustments.sql
 \ir ../supabase/migrations/20261106022840_snapshot_resident_adjustments.sql

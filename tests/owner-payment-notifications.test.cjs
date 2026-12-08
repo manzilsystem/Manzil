@@ -74,3 +74,24 @@ test('owner payment notifications stay in sync after income updates and deletion
     assert.ok(syncMigration.includes('DELETE FROM public.notifications'));
     assert.ok(syncMigration.includes('ON CONFLICT (building_id, target_scope, dedupe_key)'));
 });
+
+test('an edit refreshes an owner payment notification and never creates one', () => {
+    const editMigration = fs.readFileSync(
+        path.join(root, 'supabase/migrations/20261208181500_owner_notification_on_create_only.sql'),
+        'utf8'
+    );
+    // The change trigger decides explicitly and always asks for a refresh only.
+    assert.match(editMigration, /p_create boolean/);
+    assert.match(editMigration, /IF p_create THEN/);
+    assert.equal((editMigration.match(/, false\s*\)/g) || []).length, 3);
+    assert.doesNotMatch(editMigration, /, true\s*\)/);
+    assert.match(editMigration, /DROP FUNCTION IF EXISTS private\.sync_owner_income_notification\(uuid, uuid, uuid, text\)/);
+    // The refresh branch updates the existing row in place, so nothing new is announced.
+    const refreshBranch = editMigration.split('ELSE\n        -- Refresh only.')[1] || '';
+    assert.ok(refreshBranch, 'refresh branch must exist');
+    assert.doesNotMatch(refreshBranch, /INSERT INTO public\.notifications/);
+    assert.match(refreshBranch, /UPDATE public\.notifications/);
+    // Creation is untouched: the insert trigger still announces the payment.
+    assert.doesNotMatch(editMigration, /CREATE OR REPLACE FUNCTION private\.notify_owner_on_income_insert/);
+    assert.ok(migration.includes('AFTER INSERT ON public.income'));
+});
