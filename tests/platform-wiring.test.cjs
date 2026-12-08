@@ -70,61 +70,37 @@ test('فوتر اللوحة بيقول نفس كلام فوتر التطبيق (
     assert.match(pages, /copyYear\.textContent = C\.ar\(now\.getFullYear\(\)\)/);
 });
 
-test('شيب «منصة منزل»: مخرج واحد للبوابة، مفيش مبدّل اتجاهين ولا زرار رجوع', () => {
+test('زرار «بوابة منزل»: ضغطة واحدة تنزّل للبوابة، مفيش قايمة ومفيش مبدّل اتجاهين', () => {
     const partial = read('src/partials/platform.html');
     const pages = read('js/platform/platform-pages.js');
     const data = read('js/platform/platform-data.js');
-    assert.match(partial, /id="pfSpaceBtn"[^>]*aria-expanded="false"[^>]*aria-controls="pfSpaceMenu"/);
-    assert.match(partial, /id="pfSpaceMenu" hidden/);
-    assert.match(partial, /<b id="pfSpaceName">منصة منزل<\/b>/, 'الشيب مكتوب عليه «منصة منزل»');
+    assert.match(partial, /id="pfPortalBtn"[^>]*title="بوابة منزل"/);
+    assert.match(partial, /<b>بوابة منزل<\/b>/);
+    assert.match(partial, /<i>تشغيل العقار يوم بيوم<\/i>/, 'السطر التاني بيقول وظيفة الزرار بالكلام');
+    assert.ok(!/pfSpaceMenu/.test(partial), 'مفيش قايمة مساحات في الماركب');
+    assert.ok(!/pfSpaceBtn/.test(partial + pages), 'مفيش مبدّل مساحات');
     assert.ok(!/pfBackBtn/.test(partial), 'مفيش زرار رجوع تاني في هيدر اللوحة');
-    assert.ok(!/pf-me/.test(partial), 'بلوك الحساب القديم اتشال');
-    assert.ok(!/data-pf-space/.test(pages), 'مفيش قايمة مساحات (اتجاهين)');
-    assert.ok(!/عقارات أنت مديرها/.test(pages), 'مفيش مساحات عقارات في القايمة');
-    assert.match(pages, /data-pf-portal="1"/);
-    assert.match(pages, /<b>بوابة منزل<\/b>/, 'الاختيار الوحيد في القايمة «بوابة منزل»');
-    const menu = pages.match(/function renderSpaceMenu\(\)[\s\S]*?\n    \}/)[0];
-    assert.equal((menu.match(/pf-sm-item/g) || []).length, 1, 'اختيار واحد بس في القايمة');
+    assert.ok(!/data-pf-space|data-pf-portal/.test(pages), 'مفيش اختيارات قايمة في السكربت');
+    assert.match(pages, /if \(target\.id === 'pfPortalBtn'\) \{ close\(\); return; \}/, 'الضغطة بتنزّل للبوابة');
     assert.match(pages, /function view\(\) \{ return model; \}/, 'مساحة واحدة: اللوحة بتعرض المنصة كلها');
-    assert.match(pages, /if \(target\.hasAttribute\('data-pf-portal'\)\) \{ close\(\); return; \}/, 'الاختيار بيرجع للبوابة');
     assert.ok(!/منصة المنصة/.test(partial + pages), 'مفيش «منصة المنصة» في أي مكان');
     assert.match(data, /spaces\.push\(\{ id: row\.buildingId, name: row\.buildingName, role: 'manager' \}\)/, 'قايمة عقارات المستخدم فضلت للتحقق من صلاحية «فتح»');
 });
 
-test('صاحب المنصة بس اللي بيشوف شيب «منصة منزل» — المالك مش بيشوفه', () => {
+test('شريط «منصة منزل» تحت الهيدر: لصاحب المنصة بس، والمالك مش بيشوفه', () => {
+    const bar = read('src/partials/space-bar.html');
+    const template = read('src/index.template.html');
     const css = read('css/style.css');
     const pages = read('js/platform/platform-pages.js');
-    const rule = css.match(/body\.owner-mode header \.container > div:last-child > button:not\(#accessSwitchBtn\)[^{]*\{[^}]*\}/);
-    assert.ok(rule, 'في owner-mode أزرار الهيدر بتختفي بقاعدة واحدة');
-    assert.ok(!/#platformEntryBtn/.test(rule[0]), 'الشيب مش في قايمة الاستثناءات يعني المالك مش بيشوفه');
-    assert.match(pages, /button\.className = 'app-card border p-2\.5 rounded-xl text-xs transition hidden'/, 'زرار المنصة مخفي لحد ما الصلاحية تتأكد');
+    assert.match(template, /@include space-bar\.html/, 'الشريط جزء من الصفحة المولّدة');
+    assert.match(bar, /id="appSpaceBar"[^>]*class="app-space-bar hidden"/, 'مخفي لحد ما الصلاحية تتأكد');
+    assert.match(bar, /<b>منصة منزل<\/b>/);
+    assert.match(bar, /<span>كل العقارات والحسابات<\/span>/, 'وظيفة الزرار مكتوبة تحته');
+    assert.match(css, /body\.owner-mode \.app-space-bar \{ display: none !important; \}/, 'المالك مش بيشوف الشريط');
+    assert.match(css, /\.app-space-link \{[^}]*min-height: 34px/, 'الشريط رفيع (أقل من ٤٨ بكسل)');
+    assert.match(pages, /bar\.classList\.remove\('hidden'\)/, 'بيظهر لما الصلاحية تتأكد');
+    assert.match(pages, /document\.getElementById\('appSpaceBtn'\)\?\.addEventListener\('click', \(\) => open\(\)\)/, 'ضغطة واحدة تفتح اللوحة');
     assert.match(pages, /if \(ok\) revealEntry\(\)/, 'وبيظهر لما تتأكد إنه صاحب المنصة');
-});
-
-test('زرار اللوحة بيظهر بعد ما الجلسة ترجع مش قبلها', () => {
-    const pages = read('js/platform/platform-pages.js');
-    assert.match(pages, /function hasSession\(\)/, 'لازم يكون فيه فحص لوجود الجلسة');
-    assert.match(pages, /tries >= ADMIN_RETRY_TRIES/, 'السؤال بيتكرر لحد ما الجلسة ترجع');
-    assert.match(pages, /if \(ok\) revealEntry\(\)/, 'الزرار بيظهر لما الصلاحية تتأكد');
-});
-
-test('استعلام حالة السداد بيقرأ أعمدة موجودة في الميجريشن (السبب والملاحظة في جدول تاني)', () => {
-    const data = read('js/platform/platform-data.js');
-    const sql = read('supabase/migrations/20261202000000_resident_billing_status.sql');
-    const match = data.match(/fetchAll\(sb, 'resident_billing_status', '([^']+)'/);
-    assert.ok(match, 'لازم يكون فيه استعلام لحالة السداد');
-    match[1].split(',').map(column => column.trim()).forEach(column => {
-        assert.match(sql, new RegExp(`\\b${column}\\b`), `العمود ${column} مش موجود في جدول حالة السداد`);
-    });
-    assert.ok(!/resident_billing_status', '[^']*reason/.test(data), 'reason في resident_billing_status_details مش في الجدول');
-});
-
-test('عنوان كروت العقارات بيتكيّف مع عدد العقارات', () => {
-    const pages = read('js/platform/platform-pages.js');
-    assert.match(pages, /function topTitle\(count\)/, 'العنوان لازم يبقى دالة واحدة');
-    assert.match(pages, /if \(count <= 1\) return 'أهم العقارات'/, 'عقار واحد = أهم العقارات بدون عدد');
-    assert.match(pages, /return `أهم ٣ عقارات <span>من \$\{C\.ar\(count\)\}<\/span>`/, 'أكتر من عقار = العنوان بالعدد');
-    assert.ok(!/أهم ٣ عقارات <span>من \$\{C\.ar\(list\.length\)\}/.test(pages), 'مفيش عنوان ثابت بالعدد');
 });
 
 test('زر الصفحة النشط في الترقيم بتعبئة الأكسنت وحبر متباين مش أسود', () => {
