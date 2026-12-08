@@ -590,7 +590,8 @@ function resetAssistantSessionForAuthChange() {
     assistantChat = [];
     assistantContext = { period: null, residentId: null };
     assistantNoticeDraft = null;
-    assistantMorningBriefDay = { key: '', day: '' };
+    // الحارس بقى Map لكل حساب/عمارة (#1339)، فالتصفير على تغيير الجلسة بيمسح الخريطة كلها.
+    assistantMorningBriefSeen.clear();
     assistantOperationDraft = null;
     assistantMutationDraft = null;
     assistantResidentEntryDraft = null;

@@ -3144,6 +3144,17 @@ test('a money question never falls back to "ماوصلتش" even when the wordin
     }
 });
 
+test('the auth reset clears the morning-brief guard instead of a deleted variable', () => {
+    // #1339 replaced the single assistantMorningBriefDay slot with a per-identity Map; the reset in
+    // resetAssistantSessionForAuthChange kept assigning to the removed variable and broke the typecheck.
+    assert.doesNotMatch(assistantSource, /assistantMorningBriefDay\s*=/, 'no assignment to the removed variable');
+    assert.match(
+        assistantSource,
+        /function resetAssistantSessionForAuthChange\(\)[\s\S]*?assistantMorningBriefSeen\.clear\(\);/,
+        'the auth reset clears the morning-brief guard'
+    );
+});
+
 test('the morning brief shows once a day, even after reopening the chat or reloading', () => {
     const { api } = createHarness(true, { role: 'manager' });
     const morning = new Date(2026, 10, 30, 9, 0, 0);
