@@ -3,10 +3,12 @@ const { defineConfig, devices } = require('@playwright/test');
 const port = 8123;
 
 // Opt-in cross-browser run (CROSS_BROWSER=1): Firefox and WebKit run only the shell and settings
-// specs. They are absent from the default config so the required Chromium shards are unchanged.
+// specs. Firefox also runs the narrow sign-in footer spec, the engine that pushed the release
+// line past a 320px screen edge. They are absent from the default config so the required Chromium
+// shards are unchanged.
 const crossBrowser = process.env.CROSS_BROWSER === '1';
 const crossBrowserProjects = crossBrowser ? [
-    { name: 'firefox', testMatch: /(smoke|settings)\.spec\.js$/, timeout: 60_000, use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } } },
+    { name: 'firefox', testMatch: /(smoke|settings|auth-foot-narrow)\.spec\.js$/, timeout: 60_000, use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } } },
     { name: 'webkit', testMatch: /(smoke|settings)\.spec\.js$/, timeout: 60_000, use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } } }
 ] : [];
 
@@ -51,6 +53,23 @@ module.exports = defineConfig({
             name: 'viewport-1280',
             testMatch: /viewport-layout\.spec\.js$/,
             use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } }
+        },
+        // Wide desktop monitors. Only the wide-viewport spec runs here, so the rest of
+        // the suite does not triple; the content column has a cap and must hold it.
+        {
+            name: 'wide-1920',
+            testMatch: /wide-viewport\.spec\.js$/,
+            use: { ...devices['Desktop Chrome'], viewport: { width: 1920, height: 1080 } }
+        },
+        {
+            name: 'wide-2560',
+            testMatch: /wide-viewport\.spec\.js$/,
+            use: { ...devices['Desktop Chrome'], viewport: { width: 2560, height: 1440 } }
+        },
+        {
+            name: 'wide-3840',
+            testMatch: /wide-viewport\.spec\.js$/,
+            use: { ...devices['Desktop Chrome'], viewport: { width: 3840, height: 2160 } }
         }
     ]
 });

@@ -102,6 +102,15 @@ test('Manzil login uses the gold and turquoise visual identity with a mobile-fir
     assert.ok(!html.includes('<h1>منزل <span lang="en">MANZIL</span></h1>'));
 });
 
+test('the branded sign-in block never bleeds into the submit button', () => {
+    // A stray comma merged '[data-theme="dark"] .auth-submit,' with the #pinLockModal token
+    // block, so the button also took the panel's padding and blur: 90px tall in the dark theme
+    // against 56px in the light one. The dangling selector is gone; the browser test measures
+    // both heights so the merge cannot come back unnoticed.
+    assert.doesNotMatch(css, /\[data-theme="dark"\] \.auth-submit\s*,/);
+    assert.doesNotMatch(css, /\.auth-submit,\s*(?:\/\*[\s\S]*?\*\/\s*)?#pinLockModal\s*\{/);
+});
+
 test('auth-rights link style is separated from appCopyright link and both resolve correctly', () => {
     // The old combined rule ".auth-rights a, #appCopyright a { color: #c7d2fe; … }" applied
     // an indigo literal to .auth-rights a which was immediately overridden by the later rule

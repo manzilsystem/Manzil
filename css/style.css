@@ -2228,8 +2228,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 
 /* Maintain button-label contrast across all six palettes. */
 .auth-submit { color:var(--auth-ink-strong); }
-[data-theme="dark"] .auth-submit,
-
 
 /* Manzil branded sign-in: midnight navy, brushed gold and turquoise. */
 #pinLockModal {
@@ -6513,7 +6511,15 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .apt-tile-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-40); }
 .apt-tile-num { font-size: var(--font-105); font-weight: var(--weight-800); line-height: var(--leading-120); font-variant-numeric: tabular-nums; }
 .apt-tile-badge { font-size: var(--font-60); font-weight: var(--weight-800); padding: var(--space-10) var(--space-40); border-radius: var(--radius-pill); border: 1px solid transparent; white-space: nowrap; }
-.apt-tile-name { color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-600); line-height: var(--leading-150); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A long apartment or owner name used to stay on one line, so the tile grew past the
+   phone edge (46px of page scroll at 320). It wraps now: two lines at most, and the
+   12px font never shrinks below the readable minimum he set for on-screen text. */
+.apt-tile-name {
+    color: var(--text-muted); font-size: max(var(--font-70), 12px);
+    font-weight: var(--weight-600); line-height: var(--leading-150);
+    align-self: stretch; min-width: 0; overflow: hidden; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+}
 .apt-tile-amount { margin-top: auto; font-size: var(--font-75); font-weight: var(--weight-800); font-variant-numeric: tabular-nums; }
 .apt-tile--overdue { border-color: var(--state-danger-line); background: var(--state-danger-soft); }
 .apt-tile--overdue .apt-tile-badge { color: var(--state-danger); border-color: var(--state-danger-line); }
@@ -8536,9 +8542,12 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
     #pinLockModal .auth-owner-help { background: transparent; border-color: var(--border-color); }
     #pinLockModal .auth-security-note { display: none; }
     /* فوتر اللوجين: سطر واحد هادي — الحقوق يمين والإصدار شمال، من غير خط فاصل ولا كارت ولا اسم/تليفون */
+    /* At 320 the two lines together are wider than the panel, and Firefox pushed the
+       version 2px past the screen edge. They keep one row wherever they fit and drop
+       the version under the rights when they don't, instead of leaving the screen. */
     #pinLockModal .auth-mobile-foot {
         display: flex; align-items: baseline; justify-content: space-between;
-        gap: var(--space-55); margin-top: auto;
+        flex-wrap: wrap; gap: var(--space-20) var(--space-55); margin-top: auto;
         padding-top: var(--space-235); border-top: 0;
     }
     #pinLockModal .auth-mobile-foot p {
