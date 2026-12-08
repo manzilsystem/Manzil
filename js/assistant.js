@@ -1257,8 +1257,10 @@ function getAssistantResidentSnapshot(resident, now = appNow(), monthLabel = '')
     const outstanding = typeof getMonthOutstanding === 'function'
         ? Number(getMonthOutstanding(resident, month)) || 0
         : Math.max(0, subscription - paid);
+    // The arrears count follows the reference date this answer was asked with, not the device
+    // clock: the owner's "how many months late" line used to move on its own after midnight.
     const debt = typeof calculateCumulativeDebt === 'function'
-        ? calculateCumulativeDebt(resident.id)
+        ? calculateCumulativeDebt(resident.id, now)
         : { count: 0, totalDebt: 0, unpaidMonths: [] };
     const payments = (Array.isArray(state.income) ? state.income : [])
         .filter(payment => payment.residentId === resident.id)

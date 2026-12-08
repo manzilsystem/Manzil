@@ -101,6 +101,15 @@ function getModalFocusableElements(modal) {
 function focusModal(modal) {
     if (!modal) return;
     const focusable = getModalFocusableElements(modal);
+    // The first focusable element is not always the right entry point. In the sign-in modal
+    // the identity panel comes before the form, so the phone link was focused first and the
+    // focus ring landed on the number instead of the email field. An element marked
+    // data-autofocus is the intended entry point and wins over DOM order.
+    const preferred = modal.querySelector('[data-autofocus]');
+    if (preferred && focusable.includes(preferred)) {
+        preferred.focus();
+        return;
+    }
     if (focusable.length) {
         focusable[0].focus();
         return;
