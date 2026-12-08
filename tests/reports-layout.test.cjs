@@ -1,4 +1,11 @@
 const assert = require('node:assert/strict');
+function __readReportsBundle() {
+    const fsMod = require('fs');
+    const pathMod = require('path');
+    return ['js/reports/core/shared.js', 'js/reports.js']
+        .map(file => fsMod.readFileSync(pathMod.join(__dirname, '..', file), 'utf8'))
+        .join('\n');
+}
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -6,7 +13,7 @@ const digitHelpers = require('./helpers/digits.cjs');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
-const reports = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports.js'), 'utf8');
+const reports = __readReportsBundle();
 const render = fs.readFileSync(path.join(__dirname, '..', 'js', 'render.js'), 'utf8');
 const stateSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'state.js'), 'utf8');
 const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
@@ -321,7 +328,6 @@ test('the report index is grouped and searchable, free of hub or schedule layers
     assert.match(css, /#tab-reports\[data-report-view="panel"\] \{[^}]*grid-template-areas: "head" "bar" "panel"/);
     assert.doesNotMatch(extended, /renderReportHub|filterReportNav|setReportGroup|recordRecentReport/);
     assert.doesNotMatch(render, /renderReportHub/);
-    assert.match(template, /<script src="js\/reports\/extended\/reports-extended\.js"(?: defer)?><\/script>/);
     assert.doesNotMatch(template, /scheduled-reports\.js/);
 });
 

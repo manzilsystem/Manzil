@@ -3,12 +3,17 @@
 // The month now comes from the Cairo clock, whatever timezone the device runs in.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 const { execFileSync } = require('node:child_process');
 
 const root = path.join(__dirname, '..');
 const stateSource = fs.readFileSync(path.join(root, 'js', 'state.js'), 'utf8');
+// المصدر بيتكتب في ملف بدل ما يتبعت كوسيط سطر أوامر: لينكس بيحدد طول الوسيط الواحد
+// بـ128 كيلوبايت، فـstate.js أول ما يعدّي الحد ده الاختبار بيفشل بـE2BIG من غير أي عيب في الكود.
+const stateSourcePath = path.join(os.tmpdir(), `manzil-state-${process.pid}.js`);
+fs.writeFileSync(stateSourcePath, stateSource);
 const crudSource = fs.readFileSync(path.join(root, 'js', 'crud.js'), 'utf8');
 
 // Cairo midnight on 1 November 2026 is still 31 October in UTC and in Los Angeles.
@@ -19,7 +24,7 @@ function rateMonthInZone(timeZone, instant, billingStartMonth) {
     const script = `
         const fs = require('node:fs');
         const vm = require('node:vm');
-        const source = ${JSON.stringify(stateSource)};
+        const source = fs.readFileSync(${JSON.stringify(stateSourcePath)}, 'utf8');
         const app = vm.runInNewContext(source + '\\n({ residentFirstRateMonthKey, appNow })', {}, { filename: 'state.js' });
         const instant = Date.parse(${JSON.stringify(instant)});
         process.stdout.write(JSON.stringify({

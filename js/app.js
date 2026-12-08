@@ -20,6 +20,10 @@ function switchTab(tab) {
     if (tab === 'reports' && !reportsOpen && typeof resetReportView === 'function') resetReportView();
     if (tab === 'reports' && typeof initReportTemplatesUI === 'function') initReportTemplatesUI();
     if (tab === 'reports' && typeof runReportQualityCheck === 'function') runReportQualityCheck();
+    // التقارير بقت تتحمّل عند الطلب: أول دخول للتاب بيجيبها وبعد كده بيكمّل رسمها.
+    if (tab === 'reports' && typeof manzilLoadReports === 'function') {
+        manzilLoadReports().then(ok => { if (ok) manzilFinishReportsLoad(); });
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 

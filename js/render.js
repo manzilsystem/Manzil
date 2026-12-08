@@ -96,7 +96,12 @@ function renderAll() {
     document.getElementById('printBuildingTitle').textContent = `كشف حساب مالي - ${state.buildingName || 'Manzil'}`;
     document.getElementById('printBuildingMeta').textContent = `${resolveManagerName()} • ${displayMonth(getCurrentMonth())}`;
     renderDashboard(); renderIncomeTable(); renderExpenseTable(); renderResidentsGrid();
-    renderNotices(); renderAuditLog(); renderArrearsReport(); populateSelects();
+    renderNotices(); populateSelects();
+    // سجل النشاط وكشف المتأخرات بيتحسبوا من js/reports.js اللي بقى بيتحمّل عند الطلب:
+    // بنرسمهم بعد التحميل (manzilFinishReportsLoad) بدل ما نستناهم على مسار الإقلاع.
+    if (typeof manzilReportsReady === 'function' && manzilReportsReady()) {
+        renderAuditLog(); renderArrearsReport();
+    }
     invalidateLandlordReportIfStale();
     invalidateResidentStatementIfStale();
     invalidatePeriodReportIfStale();

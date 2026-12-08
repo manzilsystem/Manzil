@@ -1,4 +1,11 @@
 const assert = require('node:assert/strict');
+function __readReportsBundle() {
+    const fsMod = require('fs');
+    const pathMod = require('path');
+    return ['js/reports/core/shared.js', 'js/reports.js']
+        .map(file => fsMod.readFileSync(pathMod.join(__dirname, '..', file), 'utf8'))
+        .join('\n');
+}
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -27,7 +34,7 @@ test('a readable note after the code survives, and an ordinary note is left alon
 
 test('the apartment file and every export use the readable note', () => {
     assert.match(crud, /esc\(paymentNoteForDisplay\(payment\.notes\)\)/);
-    const reports = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports.js'), 'utf8');
+    const reports = __readReportsBundle();
     assert.match(reports, /statementPdfCell\(esc\(paymentNoteLabel\(payment\.notes\) \|\| '—'\)\)/);
     assert.match(reports, /function paymentNoteLabel\(note\) \{[\s\S]{0,160}typeof paymentNoteForDisplay === 'function' \? paymentNoteForDisplay\(note\)/);
     assert.doesNotMatch(reports, /statementPdfCell\(esc\(payment\.notes \|\| '—'\)\)/);

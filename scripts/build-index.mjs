@@ -32,7 +32,14 @@ const SHELL_BLOCK = /(const APP_SHELL = \[)([\s\S]*?)(\];)/;
 // assistant.js is loaded on demand by js/state.js, which builds its URL from window.MANZIL_RELEASE;
 // stamping it with the shared release id keeps that URL identical to the pre-cached shell entry.
 // Both use the shared release id instead of their own content hash.
-const SHARED_RELEASE_ASSETS = new Set(['js/telemetry.js', 'js/assistant.js']);
+const SHARED_RELEASE_ASSETS = new Set(['js/telemetry.js', 'js/assistant.js',
+    'js/reports.js',
+    'js/reports/extended/reports-extended.js',
+    'js/reports/extended/reports-insights.js',
+    'js/reports/extended/reports-collection-curve.js',
+    'js/reports/extended/reports-annual-summary.js',
+    'js/reports/extended/reports-owner-statements.js',
+    'js/reports/extended/reports-cashbox-forecast.js']);
 
 const ASSET_DIRS = ['css', 'js', 'icons', 'vendor', 'fonts'];
 const ASSET_FILES = ['manifest.json'];
