@@ -653,7 +653,22 @@ function stampCurrentRelease(now = new Date()) {
     return stamp;
 }
 
+// authVersionLabel-early: fill the login footer version even before the settings panel mounts.
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') document.addEventListener('DOMContentLoaded', () => {
+    const el = document.getElementById('authVersionLabel');
+    if (!el) return;
+    const paint = () => { el.textContent = 'الإصدار ' + (currentVersionLabel() || '—'); };
+    paint();
+    if (!String(window.MANZIL_VERSION || '').trim()) {
+        fetch('./version.json', { cache: 'no-store' }).then(r => r.json()).then(v => {
+            if (v && v.version) { window.MANZIL_VERSION = v.version; paint(); }
+        }).catch(() => {});
+    }
+});
+
 function renderAppVersionLine() {
+    const authLine = document.getElementById('authVersionLabel');
+    if (authLine) authLine.textContent = 'الإصدار ' + (currentVersionLabel() || '—');
     const line = document.getElementById('settingsAppVersion');
     if (!line) return;
     const stamp = readReleaseStamp() || stampCurrentRelease();
