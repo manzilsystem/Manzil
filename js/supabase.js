@@ -142,14 +142,14 @@ function setLoginMode(mode) {
     if (identifierLabel) identifierLabel.textContent = isOwner ? 'رقم الجوال المسجل للشقة' : 'البريد الإلكتروني للمدير';
     if (passwordLabel) passwordLabel.textContent = isOwner ? 'PIN المالك' : 'كلمة مرور المدير';
     if (identifier) {
-        identifier.placeholder = isOwner ? 'مثال: 01012345678' : 'name@example.com';
+        identifier.removeAttribute?.('placeholder');
         identifier.setAttribute?.('aria-label', isOwner ? 'رقم الجوال المسجل للشقة' : 'البريد الإلكتروني للمدير');
         identifier.setAttribute?.('inputmode', isOwner ? 'tel' : 'email');
         identifier.setAttribute?.('autocomplete', isOwner ? 'tel' : 'username');
         identifier.setAttribute?.('type', isOwner ? 'tel' : 'email');
     }
     if (password) {
-        password.placeholder = isOwner ? '6 أرقام دائم أو 8 أرقام مؤقت' : 'أدخل كلمة مرور المدير';
+        password.removeAttribute?.('placeholder');
         password.setAttribute?.('aria-label', isOwner ? 'PIN المالك — 6 أرقام دائم أو 8 أرقام مؤقت' : 'كلمة مرور المدير');
         if (isOwner) password.setAttribute?.('inputmode', 'numeric');
         else password.removeAttribute?.('inputmode');
