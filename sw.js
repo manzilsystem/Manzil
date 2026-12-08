@@ -1,4 +1,4 @@
-const CACHE_NAME = 'manzil-e3d07e9ab2';
+const CACHE_NAME = 'manzil-6d8893000b';
 const APP_CACHE_PREFIX = 'manzil-';
 const APP_SHELL = [
     './',
@@ -19,9 +19,9 @@ const APP_SHELL = [
     './vendor/chart.umd.js?v=c6d8bdd707',
     './vendor/supabase.js?v=8816af04d9',
     './css/style.css?v=e24e9fa9d2',
-    './js/sw-register.js?v=d8be2f883f',
+    './js/sw-register.js?v=912c21a55c',
     './js/reports/core/shared.js?v=46d62e50c9',
-    './js/telemetry.js?v=manzil-e3d07e9ab2',
+    './js/telemetry.js?v=manzil-6d8893000b',
     './js/state.js?v=e02eded895',
     './js/access.js?v=183661893f',
     './js/push.js?v=39a0e20ae4',
@@ -33,7 +33,7 @@ const APP_SHELL = [
     './js/reports/shared/performance.js?v=c569867b58',
     './js/manager-signup.js?v=7654f1ad69',
     './js/owner-reports.js?v=cb3caf4386',
-    './js/reports.js?v=manzil-e3d07e9ab2',
+    './js/reports.js?v=manzil-6d8893000b',
     './js/settings.js?v=8f588c34a6',
     './js/supabase.js?v=4ffe8e3451',
     './js/cashbox.js?v=79c340c33f',
@@ -41,7 +41,7 @@ const APP_SHELL = [
     './js/app.js?v=ed6cf8b95f',
     './js/monthly-close.js?v=286df646fb',
     './js/backup.js?v=3965d2c5dd',
-    './js/assistant.js?v=manzil-e3d07e9ab2',
+    './js/assistant.js?v=manzil-6d8893000b',
     './js/assistant-groq.js?v=4e18e54e15',
     './manifest.json?v=b667089741',
     './icons/manzil-logo.webp?v=3b4621ba66',
@@ -91,10 +91,25 @@ self.addEventListener('fetch', event => {
     }
 
     if (request.mode === 'navigate') {
-        // GitHub Pages serves HTML with a short max-age; revalidate so a release
-        // is visible on the next open instead of after the HTTP cache expires.
+        // GitHub Pages serves HTML with max-age=600; revalidate so a release is
+        // visible on the next open instead of after the browser's cache expires.
+        // A navigation request cannot be cloned into a new Request — its mode is
+        // "navigate" and the constructor rejects that — so the fetch is rebuilt
+        // from the URL. Passing the navigation through unchanged left the
+        // browser's own ten-minute copy of the shell in charge.
+        const revalidated = () => {
+            try {
+                return fetch(new Request(request.url, {
+                    cache: 'reload',
+                    credentials: 'same-origin',
+                    redirect: 'follow'
+                }));
+            } catch (error) {
+                return fetch(request);
+            }
+        };
         event.respondWith(
-            fetch(new Request(request, { cache: 'no-cache' })).then(response => {
+            revalidated().then(response => {
                 if (response.ok) {
                     const copy = response.clone();
                     caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy));

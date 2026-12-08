@@ -82,7 +82,16 @@ test('pre-caching tolerates a single missing asset instead of blocking the updat
 
 test('navigations revalidate the shell so a release lands without clearing the cache', () => {
     assert.match(sw, /request\.mode === 'navigate'/);
-    assert.match(sw, /fetch\(new Request\(request, \{ cache: 'no-cache' \}\)\)/);
+    const navigateBranch = sw.slice(sw.indexOf("request.mode === 'navigate'"), sw.indexOf("url.searchParams.has('v')"));
+    assert.ok(navigateBranch.length > 100, 'the navigate branch must exist');
+    // A navigation request cannot be cloned into a new Request (its mode is
+    // "navigate"), so the revalidating fetch is rebuilt from the URL. The old
+    // `new Request(request, ...)` form threw, which handed the navigation back to
+    // the browser's own ten-minute copy of the shell.
+    assert.doesNotMatch(navigateBranch, /new Request\(request,/);
+    assert.match(navigateBranch, /fetch\(new Request\(request\.url, \{/);
+    assert.match(navigateBranch, /cache: 'reload'/);
+    assert.match(navigateBranch, /caches\.match\('\.\/index\.html'\)/);
 });
 
 test('content-hashed assets are cached immutably and served without revalidating', () => {
@@ -90,12 +99,14 @@ test('content-hashed assets are cached immutably and served without revalidating
     assert.match(sw, /caches\.match\(request\)\.then\(cached => cached \|\| fetch\(request\)/);
 });
 
-test('the page re-checks the worker and the deployed release every two minutes while it stays open', () => {
+test('the page re-checks the worker and the deployed release every minute while it stays open', () => {
     assert.match(swRegister, /updateViaCache: 'none'/);
-    // GitHub Pages caches index.html for ten minutes, so the in-page check has to be
-    // faster than that, otherwise a reopened app can keep an old shell far longer.
-    assert.match(swRegister, /setInterval\(\(\) => \{[\s\S]*?refreshWorker\(\); checkRelease\(\);[\s\S]*?\}, 2 \* 60 \* 1000\);/);
+    // The host's CDN holds index.html, sw.js and version.json for up to ten
+    // minutes, so the in-page check is what decides how long a user keeps seeing
+    // the previous release; one minute keeps that window as short as it can be.
+    assert.match(swRegister, /setInterval\(\(\) => \{[\s\S]*?refreshWorker\(\); checkRelease\(\);[\s\S]*?\}, 60 \* 1000\);/);
     assert.doesNotMatch(swRegister, /30 \* 60 \* 1000/);
+    assert.doesNotMatch(swRegister, /2 \* 60 \* 1000/);
 });
 
 test('the running release is compared with version.json on every load', () => {
@@ -105,26 +116,37 @@ test('the running release is compared with version.json on every load', () => {
     assert.match(swRegister, /typeof RELEASE === 'string' && RELEASE/);
     assert.match(swRegister, /script\[src\*="telemetry\.js"\]/);
     assert.match(swRegister, /\[?&\]v=\(manzil-\[0-9a-f\]\+\)/);
-    // The reload carries the release id, so the fresh shell is a URL the browser
-    // never cached; without it the ten-minute HTML cache could serve the old one again.
+    // The reload carries the release id, so the browser's own copy of the shell
+    // cannot answer it; the attempt number makes every retry a distinct URL.
     assert.match(swRegister, /url\.searchParams\.set\('r', pendingRelease\)/);
+    assert.match(swRegister, /url\.searchParams\.set\('n', String\(attempt\)\)/);
     assert.match(swRegister, /location\.replace\(url\.toString\(\)\)/);
-    // A page already reloaded into that release must not reload again: the
-    // sessionStorage guard and the ?r= marker both stop a reload loop.
-    assert.match(swRegister, /deployed === readReloadGuard\(\) \|\| loadedWith === deployed/);
+    // A reload that lands inside the host's ten-minute cache window comes back on
+    // the previous shell. It is retried on a fixed interval, a bounded number of
+    // times, instead of being abandoned until the tab is closed.
+    assert.match(swRegister, /const RELOAD_TRIES = 10;/);
+    assert.match(swRegister, /const RELOAD_RETRY_MS = 90 \* 1000;/);
+    assert.match(swRegister, /if \(pendingRelease && readReloadGuard\(\) === pendingRelease\)/);
+    assert.match(swRegister, /if \(readStoredNumber\(RELOAD_TRIES_KEY\) >= RELOAD_TRIES\)/);
     assert.match(swRegister, /sessionStorage\.setItem\(RELOAD_GUARD_KEY, value\)/);
-    // The release marker is stripped from the address bar after the reload.
+    // The retries are spent once the page is on the deployed release.
+    assert.match(swRegister, /if \(deployed === current\) \{[\s\S]*?clearReloadAttempts\(\);/);
+    // The release markers are stripped from the address bar after the reload.
     assert.match(swRegister, /clean\.searchParams\.delete\('r'\)/);
+    assert.match(swRegister, /clean\.searchParams\.delete\('n'\)/);
     assert.match(swRegister, /history\.replaceState\(null, '', clean\.toString\(\)\)/);
     // A failed or missing version.json is "unknown", never a reload.
-    assert.match(swRegister, /if \(!deployed \|\| deployed === current\) return;/);
+    assert.match(swRegister, /if \(!deployed\) return;/);
 });
 
 test('a new deployment reloads the app automatically instead of offering a card', () => {
     assert.match(swRegister, /let updatePending = false/);
-    // Only unsaved typing holds the reload: an open dialog with empty fields is
-    // not work the user would lose.
-    assert.match(swRegister, /const appIsBusy = \(\) => hasUnsavedFieldValue\(\);/);
+    // Nothing the user is in the middle of is cut off: unsaved typing, an open
+    // form and a save that has not come back yet all hold the reload back.
+    assert.match(swRegister, /const appIsBusy = \(\) => hasUnsavedFieldValue\(\) \|\| writesInFlight > 0 \|\| openFormHasContent\(\);/);
+    assert.match(swRegister, /let writesInFlight = 0;/);
+    assert.match(swRegister, /if \(method === 'GET' \|\| method === 'HEAD'\) return nativeFetch\(\.\.\.args\);/);
+    assert.match(swRegister, /const GATE_DIALOG_IDS = \['pinLockModal'\];/);
     assert.match(swRegister, /updatePending = true;\s*applyPendingUpdate\(\);/);
     // A busy app announces the update instead of silently waiting.
     assert.match(swRegister, /if \(appIsBusy\(\)\) \{\s*setUpdateBar\(/);
@@ -165,7 +187,18 @@ test('an unsaved visible field blocks auto-reload even after focus moves away', 
     assert.match(swRegister, /document\.querySelectorAll\('input, textarea'\)/);
     assert.match(swRegister, /field\.disabled \|\| field\.readOnly \|\| field\.closest\('\.hidden, \[hidden\]'\)/);
     assert.match(swRegister, /element\.tagName === 'INPUT' && !TEXT_INPUT_TYPES\.includes\(element\.type\)/);
-    assert.match(swRegister, /const appIsBusy = \(\) => hasUnsavedFieldValue\(\);/);
+    assert.match(swRegister, /const appIsBusy = \(\) => hasUnsavedFieldValue\(\)/);
+});
+
+test('an open form or a save in flight also holds the automatic reload back', () => {
+    // A payment sheet the app prefilled is still work one tap from being lost.
+    assert.match(swRegister, /document\.querySelectorAll\('\[role="dialog"\], \[role="alertdialog"\]'\)/);
+    assert.match(swRegister, /if \(dialog\.classList\.contains\('hidden'\) \|\| dialog\.closest\('\.hidden, \[hidden\]'\)\) return false;/);
+    // The PIN lock is the way in, not a form being filled.
+    assert.match(swRegister, /if \(GATE_DIALOG_IDS\.includes\(dialog\.id\)\) return false;/);
+    // Every write goes through window.fetch, so a request in flight is visible.
+    assert.match(swRegister, /window\.fetch = \(\.\.\.args\) => \{/);
+    assert.match(swRegister, /return nativeFetch\(\.\.\.args\)\.finally\(\(\) => \{ writesInFlight -= 1; \}\);/);
 });
 
 test('a value the app prefilled by itself never holds an update back', () => {
