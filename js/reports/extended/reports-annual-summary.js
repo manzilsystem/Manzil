@@ -211,7 +211,7 @@ function annualSummaryStatItems(report) {
         { label: 'اشتراكات مسدّدة في السنة', text: money(report.totals.subscriptionCents) },
         { label: 'رصيد سابق محتسب', text: money(report.totals.priorCents) },
         { label: 'مصروفات السنة', text: money(report.totals.expenseCents) },
-        { label: 'المسدّد − مصروفات (مش صافي الخزنة)', text: money(report.totals.netCents), tone: report.totals.netCents < 0 ? 'rose' : 'emerald' },
+        { label: 'فاضل من المسدد بعد المصروفات', text: money(report.totals.netCents), tone: report.totals.netCents < 0 ? 'rose' : 'emerald' },
         { label: 'متوسط نسبة التحصيل (المسدد ÷ المستحق)', text: report.avgPct === null ? '—' : fmtNum(report.avgPct) + '٪', tone: 'amber' },
         { label: 'المتبقي من المستحق', text: money(report.totals.outstandingCents) }
     ];
@@ -245,7 +245,7 @@ function renderAnnualSummaryHtml(report) {
             fmtNum(report.monthCount) + ' شهر محسوب' + (report.idleCount ? ' • ' + fmtNum(report.idleCount) + ' شهر بلا حركة (بشرطات)' : '') + ' • متوسط التحصيل ' + (report.avgPct === null ? '—' : fmtNum(report.avgPct) + '٪')
         ]),
         stats,
-        renderSheetBlock('السنة شهرًا بشهر', ['الشهر', 'المستحق', 'الاشتراكات المسدّدة', 'رصيد سابق محتسب', 'إجمالي المسدّد', 'نسبة التحصيل', 'المصروفات', 'المسدّد − مصروفات', 'المتبقي'], rows, {
+        renderSheetBlock('السنة شهرًا بشهر', ['الشهر', 'المستحق', 'الاشتراكات المسدّدة', 'رصيد سابق محتسب', 'إجمالي المسدّد', 'نسبة التحصيل', 'المصروفات', 'فاضل من المسدد بعد المصروفات', 'المتبقي'], rows, {
             // على الموبايل ١٢ شهرًا في جدول من ٩ أعمدة بيتحولوا كروت وبيبقى القسم أطول من الشاشة
             // عشر مرات. بيبدأ مطويًا زي أي أكورديون، والبيانات كلها مكانها وتُفتح بزرار واحد.
             collapsed: typeof isReportPhoneView === 'function' && isReportPhoneView(),
@@ -257,12 +257,13 @@ function renderAnnualSummaryHtml(report) {
             hasData: hasChartData,
             empty: 'لا توجد تحصيلات هذه السنة لعرض الرسم.',
             summary: hasChartData ? [
-                { label: 'المسدّد − مصروفات', cents: report.totals.netCents, tone: report.totals.netCents < 0 ? 'rose' : 'emerald' },
+                { label: 'فاضل من المسدد بعد المصروفات', cents: report.totals.netCents, tone: report.totals.netCents < 0 ? 'rose' : 'emerald' },
                 { label: 'اشتراكات مسدّدة في السنة', cents: report.totals.subscriptionCents },
                 { label: 'رصيد سابق محتسب', cents: report.totals.priorCents }
             ] : []
         }),
         renderReportNotes([
+            '<p>«فاضل من المسدد بعد المصروفات» مش صافي الخزنة، وصافي الخزنة في تقرير الفترة وتقرير الخزنة الرئيسي.</p>',
             '<p>المستحق من اشتراكات الشقق النشطة كل شهر، والمحصّل من التحصيلات الموجبة المسجلة على شهر الاستحقاق (اشتراكات وتسويات). المتبقي يجمع متأخرات كل شقة على حدة. «رصيد سابق محتسب» مبلغ مرحّل من قبل ويُحسب من المستحق دون أن يدخل الخزنة، و«إجمالي المسدّد» = الاشتراكات المسدّدة + الرصيد السابق. العمود الأخير = إجمالي المسدّد − المصروفات، وهو ليس صافي الخزنة (صافي الخزنة في «تقرير الخزنة الرئيسي»).</p>'
         ])
     ].join('');
@@ -323,7 +324,7 @@ function printAnnualSummaryReport() {
 }
 
 function annualSummaryCsvRows(report) {
-    const rows = [['الشهر', 'المستحق', 'الاشتراكات المسدّدة', 'رصيد سابق محتسب', 'إجمالي المسدّد', 'نسبة التحصيل %', 'المصروفات', 'المسدّد − مصروفات', 'المتبقي']];
+    const rows = [['الشهر', 'المستحق', 'الاشتراكات المسدّدة', 'رصيد سابق محتسب', 'إجمالي المسدّد', 'نسبة التحصيل %', 'المصروفات', 'فاضل من المسدد بعد المصروفات', 'المتبقي']];
     const money = cents => (cents / 100).toFixed(2);
     report.rows.forEach(row => {
         if (row.future) {

@@ -262,7 +262,7 @@ function cashFlowStatItems(report) {
     return [
         { label: 'دخل لي كام (كل المدفوعات)', cents: report.totals.incomeCents, tone: 'emerald' },
         { label: 'خرج مني كام (كل المصروفات)', cents: report.totals.expenseCents, tone: 'rose' },
-        { label: 'الصافي للفترة', cents: report.totals.netCents, tone: report.totals.netCents >= 0 ? 'emerald' : 'rose' },
+        { label: 'صافي الخزنة للفترة', cents: report.totals.netCents, tone: report.totals.netCents >= 0 ? 'emerald' : 'rose' },
         ...(report.balances && report.balances.length
             ? [{ label: 'المتبقي معي الآن في الخزنة', cents: report.balanceCents, tone: report.balanceCents >= 0 ? 'sky' : 'rose' }]
             : [])
@@ -274,7 +274,7 @@ function renderCashFlowHtml(report) {
     // الجواب: دخل وخرج وصافي، والمتبقي في الخزنة الآن سطر مستقل. نفس الأرقام من cashFlowStatItems.
     const statItems = cashFlowStatItems(report);
     const stats = renderReportAnswer(statItems.slice(0, 3).map(item => Object.assign({}, item, {
-        label: ({ 'دخل لي كام (كل المدفوعات)': 'دخل', 'خرج مني كام (كل المصروفات)': 'خرج', 'الصافي للفترة': 'الصافي' })[item.label] || item.label
+        label: ({ 'دخل لي كام (كل المدفوعات)': 'دخل', 'خرج مني كام (كل المصروفات)': 'خرج', 'صافي الخزنة للفترة': 'صافي الخزنة' })[item.label] || item.label
     })), statItems.slice(3));
     const monthRows = report.months.map(row => [
         esc(row.month),
@@ -335,7 +335,7 @@ function renderCashFlowHtml(report) {
             empty: 'لا توجد مصروفات في الفترة المحددة.', numeric: [4], tableClass: 'statement-table master-table master-table-fund',
             foot: ['الإجمالي', '', '', '', '<span class="sheet-negative">' + money(report.totals.expenseCents) + '</span>']
         }),
-        report.months.length >= 1 ? renderSheetBlock('شهرًا بشهر', ['الشهر', 'دخل', 'خرج', 'الصافي', 'الحركات'], monthRows, {
+        report.months.length >= 1 ? renderSheetBlock('شهرًا بشهر', ['الشهر', 'دخل', 'خرج', 'صافي الخزنة', 'الحركات'], monthRows, {
             empty: 'لا توجد حركات في الفترة المحددة.',
             numeric: [1, 2, 3, 4], tableClass: 'statement-table',
             foot: ['الإجمالي', '<span class="sheet-positive">' + money(report.totals.incomeCents) + '</span>',
@@ -346,7 +346,7 @@ function renderCashFlowHtml(report) {
         balanceRows.length > 1 ? renderSheetBlock('الرصيد الآن في كل صندوق', ['الصندوق', 'الرصيد'], balanceRows, {
             empty: '', numeric: [1]
         }) : '',
-        renderSheetBlock('الصناديق', ['الصندوق', 'دخل', 'خرج', 'الصافي'], fundRows, {
+        renderSheetBlock('الصناديق', ['الصندوق', 'دخل', 'خرج', 'صافي الخزنة'], fundRows, {
             empty: 'لا توجد حركات في الصناديق.', collapsed: true,
             numeric: [1, 2, 3]
         }),
@@ -544,7 +544,7 @@ function cashFlowMonthsSheetRows(report) {
         ['تقرير الخزنة الرئيسي'],
         ['الفترة', report.rangeLabel],
         ['الصندوق', report.cashAccountLabel],
-        ['الشهر', 'التحصيل', 'المصروفات', 'الصافي', 'عدد الحركات'],
+        ['الشهر', 'التحصيل', 'المصروفات', 'صافي الخزنة', 'عدد الحركات'],
         ...report.months.map(row => [row.month, (row.incomeCents / 100).toFixed(2), (row.expenseCents / 100).toFixed(2), (row.netCents / 100).toFixed(2), row.count]),
         ['الإجمالي', (report.totals.incomeCents / 100).toFixed(2), (report.totals.expenseCents / 100).toFixed(2), (report.totals.netCents / 100).toFixed(2), report.totals.count]
     ]);
@@ -556,7 +556,7 @@ function cashFlowCsvRows(report) {
         ['الفترة', report.rangeLabel],
         ['الصندوق', report.cashAccountLabel],
         [],
-        ['الشهر', 'التحصيل', 'المصروفات', 'الصافي', 'عدد الحركات'],
+        ['الشهر', 'التحصيل', 'المصروفات', 'صافي الخزنة', 'عدد الحركات'],
         ...report.months.map(row => [row.month, (row.incomeCents / 100).toFixed(2), (row.expenseCents / 100).toFixed(2), (row.netCents / 100).toFixed(2), row.count]),
         [],
         ['الإجمالي', (report.totals.incomeCents / 100).toFixed(2), (report.totals.expenseCents / 100).toFixed(2), (report.totals.netCents / 100).toFixed(2), report.totals.count],
@@ -576,7 +576,7 @@ function cashFlowCsvRows(report) {
         [],
         ['الدخل', (report.totals.incomeCents / 100).toFixed(2)],
         ['المصروف', (report.totals.expenseCents / 100).toFixed(2)],
-        ['الصافي للفترة', (report.totals.netCents / 100).toFixed(2)],
+        ['صافي الخزنة للفترة', (report.totals.netCents / 100).toFixed(2)],
         ...(report.balances || []).map(item => ['رصيد ' + item.label + ' الآن', (item.cents / 100).toFixed(2)])
     ]);
 }
@@ -622,7 +622,7 @@ function exportCashFlowExcel() {
                 options: { autoFilter: true, freezeHeader: true, columnWidths: hasDates ? [14, 16, 20, 30, 20, 14] : [16, 20, 30, 20, 14] }
             };
         })(),
-        { name: 'الملخص', rows: [['البند', 'القيمة'], ['التحصيل', report.totals.incomeCents / 100], ['المصروفات', report.totals.expenseCents / 100], ['الصافي', report.totals.netCents / 100], ['متوسط التحصيل', report.totals.averageIncomeCents / 100], ...(report.balances || []).map(item => ['رصيد ' + item.label + ' الآن', item.cents / 100])] }
+        { name: 'الملخص', rows: [['البند', 'القيمة'], ['التحصيل', report.totals.incomeCents / 100], ['المصروفات', report.totals.expenseCents / 100], ['صافي الخزنة', report.totals.netCents / 100], ['متوسط التحصيل', report.totals.averageIncomeCents / 100], ...(report.balances || []).map(item => ['رصيد ' + item.label + ' الآن', item.cents / 100])] }
     ]);
 }
 
@@ -642,7 +642,7 @@ function renderCashFlowPdfHtmlBody(report) {
         reportPdfHeader(['تقرير الخزنة الرئيسي'], [esc(report.rangeLabel), esc(report.cashAccountLabel)]),
         reportPdfSection('الملخص', reportPdfSummaryTable(cashFlowStatItems(report))),
         reportPdfSection('الحركة شهرًا بشهر', reportPdfTable(
-            ['الشهر', 'التحصيل', 'المصروفات', 'الصافي'],
+            ['الشهر', 'التحصيل', 'المصروفات', 'صافي الخزنة'],
             rows || reportPdfEmptyRow(4, 'لا توجد حركات في الفترة المحددة.'),
             ['الإجمالي', fmtMoney(report.totals.incomeCents / 100), fmtMoney(report.totals.expenseCents / 100), fmtMoney(report.totals.netCents / 100)]
         )),

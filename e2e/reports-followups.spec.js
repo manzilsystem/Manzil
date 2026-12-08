@@ -62,5 +62,5 @@ test('cash flow month table shows the movement count, even for a single month', 
     });
     const block = page.locator('#cashFlowPreview .report-block', { hasText: 'شهرًا بشهر' });
     await expect(block).toHaveCount(1);
-    await expect(block.locator('thead th')).toHaveText(['الشهر', 'دخل', 'خرج', 'الصافي', 'الحركات']);
+    await expect(block.locator('thead th')).toHaveText(['الشهر', 'دخل', 'خرج', 'صافي الخزنة', 'الحركات']);
 });
