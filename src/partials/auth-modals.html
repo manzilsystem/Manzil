@@ -25,6 +25,9 @@
                 </div>
             </aside>
             <section class="auth-login-panel">
+                <div class="auth-hero">
+                    <img class="auth-hero-logo" src="icons/manzil-brand.webp" alt="منزل | لإدارة شؤون العقارات" width="320" height="320" decoding="async">
+                </div>
                 <div class="auth-form-heading">
                     <p class="auth-kicker">أهلاً بيك في Manzil</p>
                     <h2 id="pinLockTitle">دخول مدير المبنى</h2>
@@ -39,19 +42,21 @@
                 <form data-on="submit" data-action="submitSupabaseLogin" data-pass="event" class="auth-login-form">
                     <div class="auth-field">
                         <label id="authIdentifierLabel" for="authIdentifier">البريد الإلكتروني للمدير</label>
-                        <input type="text" id="authIdentifier" autocomplete="username" required placeholder="name@example.com" aria-label="البريد الإلكتروني للمدير" inputmode="email" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
+                        <input type="text" id="authIdentifier" autocomplete="username" required aria-label="البريد الإلكتروني للمدير" inputmode="email" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
                     </div>
                     <div class="auth-field">
                         <label id="authPasswordLabel" for="authPassword">كلمة مرور المدير</label>
                         <div class="auth-password-wrap">
-                            <input type="password" id="authPassword" autocomplete="current-password" required placeholder="أدخل كلمة مرور المدير" aria-label="كلمة مرور المدير" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
+                            <input type="password" id="authPassword" autocomplete="current-password" required aria-label="كلمة مرور المدير" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
                             <button type="button" id="authPasswordToggle" data-on="click" data-action="toggleAuthPasswordVisibility" aria-label="إظهار كلمة المرور" aria-pressed="false" class="auth-password-toggle"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
                         </div>
                     </div>
                     <button type="submit" class="auth-submit">تسجيل الدخول</button>
                 </form>
-                <button id="managerRecoveryBtn" type="button" data-on="click" data-action="requestManagerPasswordReset" class="auth-link-button mt-3 hidden">نسيت كلمة مرور المدير؟ أرسل رابط استعادة إلى البريد</button>
-                <button id="managerSignupLink" type="button" data-on="click" data-action="openManagerSignup" class="auth-link-button mt-3">مدير جديد؟ سجّل مبناك</button>
+                <div class="auth-links-row">
+                <button id="managerRecoveryBtn" type="button" data-on="click" data-action="requestManagerPasswordReset" class="auth-link-button hidden">نسيت كلمة المرور؟</button>
+                <button id="managerSignupLink" type="button" data-on="click" data-action="openManagerSignup" class="auth-link-button">مدير جديد؟ سجّل مبناك</button>
+                </div>
                 <details id="ownerLoginHelp" class="auth-owner-help hidden mt-5 p-4 rounded-2xl border" aria-labelledby="ownerPinHelpTitle">
                     <summary id="ownerPinHelpTitle" class="cursor-pointer list-none text-sm font-black"><i class="fa-solid fa-key ml-1 text-amber-300" aria-hidden="true"></i> مالك الشقة ولا تملك PIN؟ <i class="fa-solid fa-chevron-down mr-1 text-xs text-slate-400" aria-hidden="true"></i></summary>
                     <p class="text-xs leading-6 mt-3">حساب المالك لا يُنشأ من شاشة الدخول؛ يجب أن يرتبط بالشقة الصحيحة. اطلب من مدير المبنى تسجيل رقم جوالك في بيانات الشقة ثم اختيار «حفظ الشقة وإنشاء / إعادة ضبط PIN المالك».</p>
@@ -63,6 +68,10 @@
                     <p id="pinRequestNotice" class="hidden text-xs text-emerald-300 leading-6 mt-2" role="status" aria-live="polite">تم تجهيز طلبك في واتساب. اضغط «إرسال» لإبلاغ مدير المبنى، وسيُراجع طلبك ويرسل لك الرقم السري في أقرب وقت.</p>
                 </details>
                 <p class="auth-security-note">تُعرض بيانات المبنى بعد التحقق من الحساب، وتُحدد الصلاحيات بحسب دور المستخدم.</p>
+                <div class="auth-mobile-foot">
+                    <p class="auth-foot-legal">© <span data-copyright-year>2026</span> شركة سنا للبرمجيات. جميع الحقوق محفوظة.</p>
+                    <p class="auth-foot-version" id="authVersionLabel" dir="ltr"></p>
+                </div>
             </section>
         </div>
     </div>

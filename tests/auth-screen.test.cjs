@@ -27,7 +27,7 @@ test('sign-in screen separates manager and owner credentials and instructions', 
     assert.match(html, /id="authPasswordLabel"[^>]*>كلمة مرور المدير/);
     assert.match(html, /id="ownerLoginHelp" class="auth-owner-help hidden/);
     assert.match(html, /id="managerRecoveryBtn"[^>]*data-on="click" data-action="requestManagerPasswordReset"/);
-    assert.match(html, /نسيت كلمة مرور المدير/);
+    assert.match(html, /نسيت كلمة المرور/);
     assert.match(supabase, /function setLoginMode\(mode\)/);
     assert.match(supabase, /PIN المالك يجب أن يتكون من 6 أرقام أو 8 أرقام للرمز المؤقت/);
     assert.match(supabase, /function requestManagerPasswordReset\(\)/);
@@ -36,7 +36,8 @@ test('sign-in screen separates manager and owner credentials and instructions', 
 test('company ownership and contact details appear on sign-in and in the app', () => {
     assert.equal((html.match(/id="appCopyright"/g) || []).length, 1);
     assert.equal((html.match(/حقوق الملكية الفكرية © <span data-copyright-year>2026<\/span> شركة سنا للبرمجيات/g) || []).length, 2);
-    // 3 = شاشة الدخول + فوتر التطبيق + فوتر داشبورد صاحب المنصة (نفس السطر والترتيب)
+    // 3 = لوحة هوية شاشة الدخول + فوتر التطبيق + فوتر داشبورد صاحب المنصة.
+    // تذييل شاشة الدخول على الموبايل بقى سطر واحد هادي: الحقوق والإصدار بس، من غير اسم ولا تليفون.
     assert.equal((html.match(/href="tel:\+201027767039"/g) || []).length, 3);
     assert.match(html, /محمد عادل/);
     assert.match(fs.readFileSync('js/app.js','utf8'), /data-copyright-year/);
@@ -207,4 +208,19 @@ test('brand logo is a vector redraw: SVG source ships next to the transparent PN
     assert.match(svg, /^<svg[^>]+viewBox="0 0 768 768"/);
     assert.ok(!/<image\b/.test(svg), 'the logo must be drawn as vectors, not an embedded raster');
     assert.match(svg, /منزل/);
+});
+
+test('the mobile sign-in footer stays one quiet line: legal + version only', () => {
+    const foot = html.match(/<div class="auth-mobile-foot">([\s\S]*?)<\/div>/);
+    assert.ok(foot, 'mobile footer must exist');
+    const body = foot[1];
+    assert.match(body, /class="auth-foot-legal"/);
+    assert.match(body, /id="authVersionLabel"/);
+    assert.match(body, /© <span data-copyright-year>2026<\/span> شركة سنا للبرمجيات\. جميع الحقوق محفوظة\./);
+    assert.doesNotMatch(body, /tel:/);
+    assert.doesNotMatch(body, /auth-mobile-foot-row/);
+    assert.doesNotMatch(body, /حقوق الملكية الفكرية/);
+    assert.match(css, /#pinLockModal \.auth-mobile-foot \{[^}]*display: flex;[^}]*justify-content: space-between;/);
+    assert.match(css, /#pinLockModal \.auth-mobile-foot p \{[^}]*font-size: 0\.65rem;[^}]*white-space: nowrap;/);
+    assert.doesNotMatch(css, /#pinLockModal \.auth-mobile-foot \{[^}]*border-top: 1px solid/);
 });

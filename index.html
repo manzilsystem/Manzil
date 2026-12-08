@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114"> <link rel="stylesheet" href="fonts/noto-kufi-arabic.css?v=6085c0b48e">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=f8ea82433b">
-    <link rel="stylesheet" href="css/style.css?v=c54c9b2159">
+    <link rel="stylesheet" href="css/style.css?v=fb1ae1de01">
     <link rel="stylesheet" href="css/platform.css?v=7633e46dcb">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
@@ -71,6 +71,9 @@
                 </div>
             </aside>
             <section class="auth-login-panel">
+                <div class="auth-hero">
+                    <img class="auth-hero-logo" src="icons/manzil-brand.webp?v=fbc5fb6cfc" alt="منزل | لإدارة شؤون العقارات" width="320" height="320" decoding="async">
+                </div>
                 <div class="auth-form-heading">
                     <p class="auth-kicker">أهلاً بيك في Manzil</p>
                     <h2 id="pinLockTitle">دخول مدير المبنى</h2>
@@ -85,19 +88,21 @@
                 <form data-on="submit" data-action="submitSupabaseLogin" data-pass="event" class="auth-login-form">
                     <div class="auth-field">
                         <label id="authIdentifierLabel" for="authIdentifier">البريد الإلكتروني للمدير</label>
-                        <input type="text" id="authIdentifier" autocomplete="username" required placeholder="name@example.com" aria-label="البريد الإلكتروني للمدير" inputmode="email" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
+                        <input type="text" id="authIdentifier" autocomplete="username" required aria-label="البريد الإلكتروني للمدير" inputmode="email" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
                     </div>
                     <div class="auth-field">
                         <label id="authPasswordLabel" for="authPassword">كلمة مرور المدير</label>
                         <div class="auth-password-wrap">
-                            <input type="password" id="authPassword" autocomplete="current-password" required placeholder="أدخل كلمة مرور المدير" aria-label="كلمة مرور المدير" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
+                            <input type="password" id="authPassword" autocomplete="current-password" required aria-label="كلمة مرور المدير" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
                             <button type="button" id="authPasswordToggle" data-on="click" data-action="toggleAuthPasswordVisibility" aria-label="إظهار كلمة المرور" aria-pressed="false" class="auth-password-toggle"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
                         </div>
                     </div>
                     <button type="submit" class="auth-submit">تسجيل الدخول</button>
                 </form>
-                <button id="managerRecoveryBtn" type="button" data-on="click" data-action="requestManagerPasswordReset" class="auth-link-button mt-3 hidden">نسيت كلمة مرور المدير؟ أرسل رابط استعادة إلى البريد</button>
-                <button id="managerSignupLink" type="button" data-on="click" data-action="openManagerSignup" class="auth-link-button mt-3">مدير جديد؟ سجّل مبناك</button>
+                <div class="auth-links-row">
+                <button id="managerRecoveryBtn" type="button" data-on="click" data-action="requestManagerPasswordReset" class="auth-link-button hidden">نسيت كلمة المرور؟</button>
+                <button id="managerSignupLink" type="button" data-on="click" data-action="openManagerSignup" class="auth-link-button">مدير جديد؟ سجّل مبناك</button>
+                </div>
                 <details id="ownerLoginHelp" class="auth-owner-help hidden mt-5 p-4 rounded-2xl border" aria-labelledby="ownerPinHelpTitle">
                     <summary id="ownerPinHelpTitle" class="cursor-pointer list-none text-sm font-black"><i class="fa-solid fa-key ml-1 text-amber-300" aria-hidden="true"></i> مالك الشقة ولا تملك PIN؟ <i class="fa-solid fa-chevron-down mr-1 text-xs text-slate-400" aria-hidden="true"></i></summary>
                     <p class="text-xs leading-6 mt-3">حساب المالك لا يُنشأ من شاشة الدخول؛ يجب أن يرتبط بالشقة الصحيحة. اطلب من مدير المبنى تسجيل رقم جوالك في بيانات الشقة ثم اختيار «حفظ الشقة وإنشاء / إعادة ضبط PIN المالك».</p>
@@ -109,6 +114,10 @@
                     <p id="pinRequestNotice" class="hidden text-xs text-emerald-300 leading-6 mt-2" role="status" aria-live="polite">تم تجهيز طلبك في واتساب. اضغط «إرسال» لإبلاغ مدير المبنى، وسيُراجع طلبك ويرسل لك الرقم السري في أقرب وقت.</p>
                 </details>
                 <p class="auth-security-note">تُعرض بيانات المبنى بعد التحقق من الحساب، وتُحدد الصلاحيات بحسب دور المستخدم.</p>
+                <div class="auth-mobile-foot">
+                    <p class="auth-foot-legal">© <span data-copyright-year>2026</span> شركة سنا للبرمجيات. جميع الحقوق محفوظة.</p>
+                    <p class="auth-foot-version" id="authVersionLabel" dir="ltr"></p>
+                </div>
             </section>
         </div>
     </div>
@@ -3294,7 +3303,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-df3f92c9ce" defer></script>
+    <script src="js/telemetry.js?v=manzil-6c1fb0fd46" defer></script>
     <script src="js/state.js?v=2274d7c9f4" defer></script>
     <script src="js/access.js?v=97dd98b7d5" defer></script>
     <script src="js/render.js?v=56203382e0" defer></script>
@@ -3318,9 +3327,9 @@
     <!-- Collection curve report -->
     <!-- Annual summary report -->
     <!-- Owner statements report -->
-    <script src="js/settings.js?v=200cb25a5d" defer></script>
+    <script src="js/settings.js?v=1c08d5c288" defer></script>
     <script src="vendor/supabase.js?v=8816af04d9" defer></script>
-    <script src="js/supabase.js?v=31b23ef4f1" defer></script>
+    <script src="js/supabase.js?v=4ffe8e3451" defer></script>
     <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
     <script src="js/manager-signup.js?v=7654f1ad69" defer></script>
     <script src="js/cashbox.js?v=79c340c33f" defer></script>
