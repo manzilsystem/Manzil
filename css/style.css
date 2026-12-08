@@ -8479,7 +8479,11 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
        في خانة واحدة بين الروابط والفوتر. لو المحتوى أطول من الشاشة،
        الهوامش التلقائية بتسقط لصفر ومفيش تمرير أفقي أو رأسي زايد. */
     #pinLockModal .auth-login-panel { display: flex; flex-direction: column; }
-    #pinLockModal .auth-links-row { margin-top: auto; }
+    /* الكتلة كلها (لوجو → تابات → حقول → زرار → لينكات) وحدة واحدة متوسّطة عموديًا
+       فوق الفوتر: الفراغ الزائد بيتقسم فوق اللوجو وتحت اللينكات، واللينكات بتلزق
+       تحت الزرار بـ24px بدل ما تتشال لوحدها. */
+    #pinLockModal .auth-hero { margin-top: auto; }
+    #pinLockModal .auth-links-row { margin-top: var(--space-150); }
     #pinLockModal .auth-mobile-foot { margin-top: auto; }
     #pinLockModal .auth-submit {
         width: 100%; min-height: 48px; margin-top: var(--space-115);
