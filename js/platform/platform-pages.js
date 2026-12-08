@@ -7,9 +7,8 @@
     const Data = root.PlatformData;
     const PAGE_SIZE = 10;
     const THEME_KEY = 'manzil:platform:theme';
-    const SPACE_KEY = 'manzil:platform:space';
 
-    const ui = { page: 'properties', mode: 'att', tab: 'all', pageNo: 1, accountsTab: 'managers', query: '', space: 'platform' };
+    const ui = { page: 'properties', mode: 'att', tab: 'all', pageNo: 1, accountsTab: 'managers', query: '' };
     let isAdmin = false;
     let model = null;
     let busy = false;
@@ -27,63 +26,13 @@
         return clean ? clean.charAt(0) : 'م';
     }
 
-    /* ---------------- المساحات (منصة منزل ↔ عقار أنت مديره) ---------------- */
+    /* ---------------- مساحة واحدة: منصة منزل ---------------- */
 
-    /* مساحة العرض: المنصة كلها، أو عقار واحد. كل الصفحات بتقرأ من view() مش من الموديل
-       الكامل، فالتبديل بيغيّر الأرقام والجداول كلها مرة واحدة بدون تحميل تاني. */
-    function view() {
-        if (!model) return null;
-        if (ui.space === 'platform') return model;
-        const building = model.buildings.find(item => item.id === ui.space);
-        if (!building) return model;
-        return {
-            loadedAt: model.loadedAt,
-            month: model.month,
-            buildings: [building],
-            trend: building.trend || [],
-            followups: building.followups || [],
-            totals: {
-                buildings: 1,
-                apartments: building.apartments,
-                active: building.active,
-                suspended: building.suspended,
-                due: building.due,
-                paid: building.paid,
-                rate: building.rate,
-                arrearsCount: building.arrearsCount,
-                arrearsTotal: building.arrearsTotal
-            },
-            accounts: {
-                managers: model.accounts.managers.filter(row => row.buildingId === building.id),
-                owners: model.accounts.owners.filter(row => row.buildingId === building.id),
-                withoutAccount: model.accounts.withoutAccount.filter(row => row.buildingId === building.id)
-            }
-        };
-    }
+    /* مفيش تبديل مساحات: اللوحة بتعرض المنصة كلها دايماً. الشيب اللي فوق على الشمال
+       مخرجه الوحيد إنه يرجع للبوابة، مش مبدّل بين مساحتين. */
+    function view() { return model; }
 
-    /* المساحات المتاحة: المنصة + كل عقار المستخدم عضو فيه (مدير أو مالك) — من الداتا نفسها. */
-    function spaces() {
-        const list = [{ id: 'platform', name: 'منصة منزل', sub: 'كل العقارات والحسابات' }];
-        const mine = model && Array.isArray(model.spaces) ? model.spaces : [];
-        mine.forEach(space => {
-            const building = model.buildings.find(item => item.id === space.id);
-            const city = building ? String(building.city || '').trim() : '';
-            list.push({
-                id: space.id,
-                name: space.name,
-                sub: [city, space.role === 'manager' ? 'مدير العقار' : 'مالك'].filter(Boolean).join(' · ')
-            });
-        });
-        return list;
-    }
-
-    /* مساحة عقار واحد؟ بعض العناوين بتتكلم بصيغة الجمع، وبتتغيّر هنا. */
-    function singleSpace() { return ui.space !== 'platform'; }
-
-    function currentSpace() {
-        const list = spaces();
-        return list.find(space => space.id === ui.space) || list[0];
-    }
+    function currentSpace() { return { id: 'platform', name: 'منصة منزل', sub: 'صاحب المنصة' }; }
 
     // الجرس بيفتح درج إشعارات جوه المنصة. مش بينقّل لصفحة تانية.
     function notificationItems() {
@@ -121,20 +70,11 @@
         if (btn) btn.setAttribute('aria-expanded', 'false');
     }
 
+    /* القايمة فيها اختيار واحد بس: الرجوع للبوابة. */
     function renderSpaceMenu() {
         const menu = document.getElementById('pfSpaceMenu');
         if (!menu) return;
-        const list = spaces();
-        const item = space => `<button type="button" class="pf-sm-item ${space.id === ui.space ? 'on' : ''}" data-pf-space="${esc(space.id)}">
-                <span class="pf-sq" aria-hidden="true">${esc(initial(space.name))}</span>
-                <span><b>${esc(space.name)}</b><i>${esc(space.sub)}</i></span>
-                ${space.id === ui.space ? '<span class="pf-sm-ck" aria-hidden="true">✓</span>' : ''}
-            </button>`;
-        const mine = list.slice(1);
-        const who = typeof currentProfileName !== 'undefined' && currentProfileName ? currentProfileName : 'صاحب المنصة';
-        menu.innerHTML = '<h6 class="pf-sm-h">المساحة الحالية</h6>' + item(list[0])
-            + (mine.length ? '<h6 class="pf-sm-h">عقارات أنت مديرها</h6>' + mine.map(item).join('') : '')
-            + `<div class="pf-space-f"><span>${esc(who)}</span><span>${C.ar(list.length)} ${list.length === 1 ? 'مساحة' : 'مساحات'}</span></div>`;
+        menu.innerHTML = '<button type="button" class="pf-sm-item" data-pf-portal="1"><span class="pf-sq" aria-hidden="true">ب</span><span><b>بوابة منزل</b><i>الرجوع للتطبيق</i></span></button>';
     }
 
     function toggleSpaceMenu() {
@@ -146,22 +86,6 @@
         document.getElementById('pfSpaceBtn')?.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
     }
 
-    function setSpace(id) {
-        ui.space = spaces().some(space => space.id === id) ? id : 'platform';
-        ui.pageNo = 1;
-        try { localStorage.setItem(SPACE_KEY, ui.space); } catch (error) { /* التخزين ممنوع: المساحة للجلسة بس */ }
-        closeSpaceMenu();
-        renderChrome();
-        render();
-    }
-
-    function restoreSpace() {
-        try {
-            const saved = localStorage.getItem(SPACE_KEY);
-            if (saved) ui.space = saved;
-        } catch (error) { /* التخزين ممنوع */ }
-        if (ui.space !== 'platform' && model && !spaces().some(space => space.id === ui.space)) ui.space = 'platform';
-    }
 
     /* ---------------- الفتح والقفل ---------------- */
 
@@ -244,7 +168,6 @@
         if (!model) box.innerHTML = '<div class="pf-loading">بنجهّز أرقام المنصة…</div>';
         try {
             model = await Data.get({ force: Boolean(force) });
-            restoreSpace();
             renderChrome();
             render();
         } catch (error) {
@@ -335,7 +258,6 @@
     /* عنوان كروت العقارات: عقار واحد = «العقار»، منصة بعقار واحد = «أهم العقارات» بدون عدد،
        وأكتر من عقار = «أهم ٣ عقارات من N» زي ما هو. */
     function topTitle(count) {
-        if (singleSpace()) return 'العقار';
         if (count <= 1) return 'أهم العقارات';
         return `أهم ٣ عقارات <span>من ${C.ar(count)}</span>`;
     }
@@ -394,10 +316,10 @@
         <div class="pf-cards">${top.map(propertyCard).join('')}</div>
         <div class="pf-cols">
             <div class="pf-panel">
-                <div class="pf-phead"><h3>${singleSpace() ? 'العقار' : `العقارات <span>${C.ar(list.length)}</span>`}</h3></div>
+                <div class="pf-phead"><h3>العقارات <span>${C.ar(list.length)}</span></h3></div>
                 <div class="pf-toolsrow">
                     <div class="pf-tabbar">
-                        ${tabButton('all', singleSpace() ? 'الكل' : 'كل العقارات', list.length, ui.tab === 'all', 'data-pf-tab')}
+                        ${tabButton('all', 'كل العقارات', list.length, ui.tab === 'all', 'data-pf-tab')}
                         ${tabButton('attention', 'تحتاج متابعة', attentionList.length, ui.tab === 'attention', 'data-pf-tab')}
                     </div>
                     <div class="pf-chips">
@@ -487,7 +409,7 @@
                <div class="pf-kp"><i>بانتظار التفعيل</i><b>${C.ar(owners.filter(owner => owner.pending).length)}</b></div>
                <div class="pf-kp"><i>من غير حساب</i><b>${C.ar(without.length)}</b></div>`
             : `<div class="pf-kp"><i>إجمالي</i><b>${C.ar(managers.length)}</b></div>
-               <div class="pf-kp"><i>${singleSpace() ? 'العقار' : 'عقارات'}</i><b>${C.ar(new Set(managers.map(manager => manager.buildingId)).size)}</b></div>`;
+               <div class="pf-kp"><i>عقارات</i><b>${C.ar(new Set(managers.map(manager => manager.buildingId)).size)}</b></div>`;
         return `
         <div class="pf-cols">
             <div class="pf-panel">
@@ -565,10 +487,10 @@
         if (!shell) return;
         shell.addEventListener('click', event => {
             if (!event.target.closest('.pf-space')) closeSpaceMenu();
-            const target = event.target.closest('[data-pf-mode],[data-pf-tab],[data-pf-accounts],[data-pf-page],[data-pf-jump],[data-pf-open-app],[data-pf-go],[data-pf-reload],[data-pf-card],[data-pf-notif],#pfNotifClose,#pfSpaceBtn,[data-pf-space]');
+            const target = event.target.closest('[data-pf-mode],[data-pf-tab],[data-pf-accounts],[data-pf-page],[data-pf-jump],[data-pf-open-app],[data-pf-go],[data-pf-reload],[data-pf-card],[data-pf-notif],#pfNotifClose,#pfSpaceBtn,[data-pf-portal]');
             if (!target || !shell.contains(target)) return;
             if (target.id === 'pfSpaceBtn') { toggleSpaceMenu(); return; }
-            if (target.hasAttribute('data-pf-space')) { setSpace(target.getAttribute('data-pf-space')); return; }
+            if (target.hasAttribute('data-pf-portal')) { close(); return; }
             if (target.hasAttribute('data-pf-mode')) { ui.mode = target.getAttribute('data-pf-mode'); render(); return; }
             if (target.hasAttribute('data-pf-tab')) { ui.tab = target.getAttribute('data-pf-tab'); ui.pageNo = 1; render(); return; }
             if (target.hasAttribute('data-pf-accounts')) { ui.accountsTab = target.getAttribute('data-pf-accounts'); ui.pageNo = 1; location.hash = hashForPage(); renderChrome(); render(); return; }
@@ -586,7 +508,6 @@
             }
         });
         document.getElementById('pfThemeBtn')?.addEventListener('click', toggleTheme);
-        document.getElementById('pfBackBtn')?.addEventListener('click', close);
         document.getElementById('pfSearchBtn')?.addEventListener('click', () => setSearching(!app().classList.contains('pf-searching')));
         document.getElementById('pfSearch')?.addEventListener('input', event => {
             ui.query = event.target.value || '';
@@ -626,21 +547,21 @@
         if (button) button.classList.remove('hidden');
     }
 
+    /* زرار «منصة منزل» في هيدر التطبيق: المدخل الوحيد للوحة، وبيظهر لصاحب المنصة بس. */
     function injectEntryButton() {
         if (document.getElementById('platformEntryBtn')) return;
         const header = document.querySelector('header .container');
         if (!header) return;
+        const actions = header.querySelector('#appSettingsBtn')?.parentElement || header;
         const button = document.createElement('button');
         button.id = 'platformEntryBtn';
         button.type = 'button';
         button.className = 'app-card border p-2.5 rounded-xl text-xs transition hidden';
-        button.title = 'لوحة المنصة';
-        button.setAttribute('aria-label', 'لوحة المنصة');
+        button.title = 'منصة منزل';
+        button.setAttribute('aria-label', 'فتح منصة منزل');
         button.innerHTML = '<i class="fa-solid fa-building-columns text-sm" aria-hidden="true"></i>';
         button.addEventListener('click', () => open());
-        const settings = header.querySelector('#appSettingsBtn');
-        if (settings && settings.parentElement) settings.parentElement.insertBefore(button, settings);
-        else header.appendChild(button);
+        actions.appendChild(button);
     }
 
     /* الجلسة بترجع من سوبابيز بعد أول رسم، والسؤال عن الصلاحية قبلها بيرجع false دايمًا.
