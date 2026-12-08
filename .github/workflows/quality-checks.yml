@@ -1,0 +1,52 @@
+name: Quality Checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  node-tests:
+    name: Node regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm ci
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Fail on leftover merge-conflict markers
+        run: npm run check:conflicts
+      - name: Scan tracked files for credentials
+        run: npm run check:secrets
+      - name: Type-check opted-in modules
+        run: npm run typecheck
+      - name: Verify generated index.html is current
+        run: npm run check:index
+      - name: Check hosted Supabase connectivity (informational)
+        continue-on-error: true
+        run: npm run check:supabase
+      - name: Run assistant evaluation gate
+        run: node --test --test-name-pattern='assistant fixed evaluation set' tests/assistant.test.cjs
+      - name: Upload assistant evaluation report
+        if: always() && hashFiles('test-results/assistant-evaluation.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assistant-evaluation-report
+          path: test-results/assistant-evaluation.json
+      - name: Run regression tests
+        run: node --test tests/*.test.cjs

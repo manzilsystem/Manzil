@@ -1,0 +1,52 @@
+name: Backup failure alert
+
+on:
+  workflow_run:
+    workflows:
+      - "Supabase database backup"
+      - "Restore Manzil database backup"
+      - "Disposable backup restore drill"
+    types: [completed]
+
+permissions:
+  issues: write
+
+jobs:
+  alert:
+    if: contains(fromJSON('["failure", "timed_out", "action_required"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open or update a tracking issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const wr = context.payload.workflow_run;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const title = `فشل ${wr.name}`;
+            const runLine = `- ${wr.created_at}: [${wr.conclusion}](${wr.html_url}) على ${wr.head_branch} (${wr.head_sha.slice(0, 7)})`;
+
+            const { data: open } = await github.rest.issues.listForRepo({
+              owner, repo, state: 'open', per_page: 100,
+            });
+            const existing = open.find(i => i.title === title && !i.pull_request);
+
+            if (existing) {
+              const { data: comments } = await github.rest.issues.listComments({
+                owner, repo, issue_number: existing.number, per_page: 100,
+              });
+              if (!comments.some(c => c.body && c.body.includes(wr.html_url))) {
+                await github.rest.issues.createComment({
+                  owner, repo, issue_number: existing.number,
+                  body: `تكرّر الفشل:\n${runLine}`,
+                });
+              }
+              core.notice(`updated existing issue #${existing.number}`);
+              return;
+            }
+
+            await github.rest.issues.create({
+              owner, repo, title,
+              body: `سير العمل «${wr.name}» فشل.\n\n${runLine}\n\nراجع سجل التشغيل، وأغلق هذه المسألة بعد إصلاح السبب. تُضاف تعليقات هنا عند تكرار الفشل بدل فتح مسائل جديدة.`,
+            });
+            core.notice('created new alert issue');

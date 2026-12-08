@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>معاينة — اللوحة</title>
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+.screen{background:#F5F2EA;color:#121820;padding:22px 20px 18px}
+.top{display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #D9D3C6}
+.top .logo{width:34px;height:34px;border-radius:8px}
+.stamp{font-size:10px;font-weight:700;color:#8C8578;letter-spacing:.08em}
+h1{font-size:40px;line-height:1.12;font-weight:900;margin-top:34px;letter-spacing:-.01em}
+h1 span{display:block}
+.modes{display:flex;gap:22px;margin-top:22px}
+.mode{background:none;border:0;padding:12px 0;font-size:13px;font-weight:700;color:#8C8578;border-bottom:2px solid transparent}
+.mode.sel{color:#121820;border-bottom-color:#121820}
+.grp{margin-top:22px}
+.grp label{display:block;font-size:10.5px;font-weight:700;color:#8C8578;letter-spacing:.1em;margin-bottom:4px}
+.grp input{width:100%;height:44px;border:0;border-bottom:1px solid #C9C2B3;background:transparent;font-size:16px;color:#121820;outline:none;padding:0}
+.grp input::placeholder{color:#A8A192}
+.cta{width:100%;height:48px;border:0;background:#14263D;color:#F7F5F0;font-size:15px;font-weight:900;margin-top:26px}
+.links{margin-top:10px}
+.links button{color:#14263D}
+.note{font-size:10.5px;color:#8C8578;margin-top:auto;padding-top:14px}
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="top"><img class="logo" src="../assets/manzil-logo.webp" alt="منزل"><span class="stamp">MANZIL</span></div>
+  <h1><span>دخول</span><span>مدير المبنى</span></h1>
+  <div class="modes">
+    <button class="mode sel" type="button">مدير المبنى</button>
+    <button class="mode" type="button">مالك الشقة</button>
+  </div>
+  <div class="grp"><label for="e">البريد الإلكتروني</label><input id="e" type="email" inputmode="email" autocomplete="username" placeholder="name@example.com"></div>
+  <div class="grp"><label for="p">كلمة المرور</label><input id="p" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+  <button class="cta" type="button">تسجيل الدخول</button>
+      <div class="links">
+        <button type="button">نسيت كلمة المرور؟</button>
+        <button type="button">مدير جديد؟ سجّل مبناك</button>
+      </div>
+  <p class="note">دخول آمن لكل حساب.</p>
+</div>
+<script>
+// معاينة واجهة فقط: مفيش أي اتصال بـSupabase ومفيش تسجيل دخول حقيقي.
+// لما الكيبورد يفتح، الحقل اللي بيتكتب فيه بيتسحب لنص الشاشة عشان ميتغطاش.
+document.addEventListener('focusin', (e) => {
+  const t = e.target;
+  if (t && t.matches && t.matches('input, .cta')) {
+    setTimeout(() => t.scrollIntoView({ block: 'center', behavior: 'smooth' }), 250);
+  }
+});
+
+</script>
+</body>
+</html>

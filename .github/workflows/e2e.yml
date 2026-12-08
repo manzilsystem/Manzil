@@ -1,0 +1,79 @@
+name: Browser E2E
+
+on:
+  # No path filter on pull_request: every PR to main emits all four shard
+  # contexts, so they can be used as required checks without leaving
+  # docs-only or migration-only PRs pending.
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "css/**"
+      - "js/**"
+      - "icons/**"
+      - "manifest.json"
+      - "sw.js"
+      - "e2e/**"
+      - "playwright.config.js"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/e2e.yml"
+  schedule:
+    - cron: "0 3 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  chromium:
+    name: Chromium smoke and settings flows (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # The full suite is split over four runners on pull requests and the
+      # nightly run; every test still runs exactly once. A failing shard does
+      # not cancel the others, so one run shows every failure.
+      fail-fast: false
+      matrix:
+        # Pushes only run smoke and settings, which one runner covers.
+        shard: ${{ fromJSON(github.event_name == 'push' && '[1]' || '[1,2,3,4]') }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      # The print specs read the real PDF text with pdftotext to prove a report reached the paper.
+      # The runner image ships no poppler, and the apt lists are already fresh from --with-deps above.
+      - name: Install poppler-utils
+        run: sudo apt-get install -y -qq poppler-utils python3-pil
+
+      # Push stays fast: smoke + settings only. Full suite still guards PRs
+      # and runs nightly so main keeps complete browser coverage.
+      - name: "Run browser tests (push: smoke and settings)"
+        if: github.event_name == 'push' && matrix.shard == 1
+        run: npx playwright test e2e/smoke.spec.js e2e/settings.spec.js
+
+      - name: "Run browser tests (pull request / schedule: full suite)"
+        if: github.event_name != 'push'
+        run: npx playwright test --shard=${{ matrix.shard }}/4
+
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-results-${{ matrix.shard }}
+          path: test-results
+          retention-days: 7

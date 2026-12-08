@@ -1,0 +1,322 @@
+name: Supabase database backup
+
+on:
+  schedule:
+    # GitHub delays or drops scheduled runs, so there are several slots a day.
+    # The gate job skips a slot when a real backup is already under 20 hours old.
+    - cron: "23 2 * * *"
+    - cron: "23 8 * * *"
+    - cron: "23 14 * * *"
+    - cron: "23 20 * * *"
+  workflow_dispatch:
+    inputs:
+      request_id:
+        description: "Manzil backup request ID (UUID from public.backup_requests; leave empty for a plain manual backup)"
+        required: false
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/supabase-backup.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: supabase-database-maintenance
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    if: github.repository == 'manzilsystem/Manzil' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.gate.outputs.skip }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Skip a scheduled slot only when a recent backup already exists
+        id: gate
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          # Manual requests and pushes always run a backup.
+          if [ "$EVENT_NAME" != "schedule" ]; then
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node scripts/backup-freshness.cjs --gate
+
+  backup:
+    needs: gate
+    if: github.repository == 'manzilsystem/Manzil' && github.ref == 'refs/heads/main' && needs.gate.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Prepare IPv4-compatible Supabase session-pooler credentials
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_DB_URL"
+
+          node <<'NODE'
+          const fs = require('node:fs');
+          const crypto = require('node:crypto');
+          const projectRef = 'musvcrkljccubwbcrtjs';
+          const url = new URL(process.env.SUPABASE_DB_URL);
+          if (!url.password) throw new Error('SUPABASE_DB_URL has no database password');
+
+          const encodedPassword = url.password.replace(/%(?![0-9a-fA-F]{2})/g, '%25');
+          const password = decodeURIComponent(encodedPassword);
+          process.stdout.write(`::add-mask::${password}\n`);
+          process.stdout.write(`::add-mask::${encodedPassword}\n`);
+          const delimiter = `GH_ENV_${crypto.randomUUID()}`;
+          fs.appendFileSync(process.env.GITHUB_ENV,
+            `PGPASSWORD<<${delimiter}\n${password}\n${delimiter}\n` +
+            `PGPASSWORD_ENCODED<<${delimiter}\n${encodedPassword}\n${delimiter}\n` +
+            `PGPORT=5432\nPGDATABASE=postgres\nPGSSLMODE=require\n`
+          );
+          NODE
+
+      - name: Dump database
+        id: dump
+        run: |
+          set -euo pipefail
+          test -n "$PGPASSWORD"
+          timestamp="$(date -u +'%Y%m%dT%H%M%SZ')"
+          filename="manzil-db-$timestamp.dump"
+
+          backup_ok=false
+          for index in 0 1 2 3 4 5; do
+            candidate="aws-$index-eu-north-1.pooler.supabase.com"
+            if ! getent ahostsv4 "$candidate" >/dev/null 2>&1; then
+              continue
+            fi
+
+            echo "Trying Supabase pooler cluster index $index"
+            for password_mode in decoded encoded; do
+              if [ "$password_mode" = decoded ]; then
+                candidate_password="$PGPASSWORD"
+              else
+                candidate_password="$PGPASSWORD_ENCODED"
+              fi
+
+              if docker run --rm \
+                -e PGPASSWORD="$candidate_password" -e PGPORT -e PGDATABASE -e PGSSLMODE \
+                -e PGHOST="$candidate" -e BACKUP_FILENAME="$filename" \
+                -v "$RUNNER_TEMP:/backup" \
+                postgres:17-alpine \
+                sh -c 'pg_dump --host="$PGHOST" --port="$PGPORT" --username="postgres.musvcrkljccubwbcrtjs" --dbname="$PGDATABASE" --no-password --format=custom --compress=9 --no-owner --no-acl --exclude-table=public.backup_catalog --exclude-table=public.restore_requests --exclude-table=public.backup_requests --file="/backup/$BACKUP_FILENAME"'
+              then
+                backup_ok=true
+                echo "PGHOST=$candidate" >> "$GITHUB_ENV"
+                break 2
+              fi
+            done
+          done
+
+          if [ "$backup_ok" != true ]; then
+            echo "Could not connect to the assigned Supabase session-pooler cluster."
+            exit 1
+          fi
+
+          test -s "$RUNNER_TEMP/$filename"
+          sha256sum "$RUNNER_TEMP/$filename" > "$RUNNER_TEMP/$filename.sha256"
+          # Validate checksum and PostgreSQL custom archive before upload.
+          (cd "$RUNNER_TEMP" && sha256sum --check "$filename.sha256")
+          docker run --rm -v "$RUNNER_TEMP:/backup" postgres:17-alpine \
+            pg_restore --list "/backup/$filename" >/dev/null
+          echo "Backup archive and SHA-256 validation passed."
+          echo "BACKUP_TAG=backup-$timestamp" >> "$GITHUB_ENV"
+          echo "BACKUP_FILE=$filename" >> "$GITHUB_ENV"
+
+      - name: Upload to private backup repository
+        id: upload
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN"
+          gh api repos/manzilsystem/manzil_backups >/dev/null || {
+            echo "::error::BACKUP_REPO_TOKEN cannot access manzilsystem/manzil_backups. Check repository selection and Contents: Read and write permission."
+            exit 1
+          }
+          # GitHub cannot create a Release in a repository with no commits.
+          # Seed the private backup repository once, then continue with Releases.
+          if ! gh api repos/manzilsystem/manzil_backups/contents/README.md >/dev/null 2>&1; then
+            printf '%s\n' '# Manzil database backups' '' 'Private repository for automated database backup releases.' > "$RUNNER_TEMP/README.md"
+            gh api --method PUT repos/manzilsystem/manzil_backups/contents/README.md \
+              -f message='Initialize private backup repository' \
+              -f content="$(base64 -w0 "$RUNNER_TEMP/README.md")" >/dev/null
+          fi
+
+          gh release create "$BACKUP_TAG" \
+            "$RUNNER_TEMP/$BACKUP_FILE" \
+            "$RUNNER_TEMP/$BACKUP_FILE.sha256" \
+            --repo manzilsystem/manzil_backups \
+            --title "Manzil database backup $BACKUP_TAG" \
+            --notes "Automated PostgreSQL custom-format backup. Verify with the accompanying SHA-256 file."
+
+      - name: Register backup in Manzil catalog
+        id: register
+        run: |
+          set -euo pipefail
+          size="$(stat -c '%s' "$RUNNER_TEMP/$BACKUP_FILE")"
+          digest="$(awk '{print $1}' "$RUNNER_TEMP/$BACKUP_FILE.sha256")"
+          export BACKUP_SIZE="$size" BACKUP_SHA="$digest"
+          docker run --rm -e PGPASSWORD -e PGHOST -e PGPORT -e PGDATABASE -e PGSSLMODE \
+            postgres:17-alpine psql --no-password --host="$PGHOST" --port="$PGPORT" \
+              --username="postgres.musvcrkljccubwbcrtjs" --dbname="$PGDATABASE" -v ON_ERROR_STOP=1 \
+              -c "INSERT INTO public.backup_catalog(tag,file_name,size_bytes,sha256) VALUES ('$BACKUP_TAG','$BACKUP_FILE',$size,'$digest') ON CONFLICT(tag) DO UPDATE SET file_name=EXCLUDED.file_name,size_bytes=EXCLUDED.size_bytes,sha256=EXCLUDED.sha256,created_at=now()"
+
+      - name: Clean up stale orphaned backup releases
+        if: ${{ success() }}
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN"
+          test -n "$PGPASSWORD"
+          registered="$RUNNER_TEMP/registered-backup-tags.txt"
+          releases="$RUNNER_TEMP/backup-releases.jsonl"
+
+          docker run --rm -e PGPASSWORD -e PGHOST -e PGPORT -e PGDATABASE -e PGSSLMODE \
+            postgres:17-alpine psql --no-password --quiet --tuples-only --no-align \
+              --host="$PGHOST" --port="$PGPORT" --username="postgres.musvcrkljccubwbcrtjs" \
+              --dbname="$PGDATABASE" -v ON_ERROR_STOP=1 \
+              -c "SELECT tag FROM public.backup_catalog" > "$registered"
+
+          gh release list --repo manzilsystem/manzil_backups --limit 1000 \
+            --json tagName | jq -r '.[].tagName' > "$releases"
+
+          now="$(date -u +%s)"
+          while IFS= read -r tag; do
+            [[ "$tag" =~ ^backup-([0-9]{8})T([0-9]{6})Z$ ]] || continue
+            grep -Fxq -- "$tag" "$registered" && continue
+
+            timestamp="${tag#backup-}"
+            backup_date="${timestamp:0:8} ${timestamp:9:2}:${timestamp:11:2}:${timestamp:13:2}"
+            created_epoch="$(date -u -d "$backup_date" +%s)"
+            age_seconds=$((now - created_epoch))
+            if (( age_seconds >= 86400 )); then
+              echo "Removing unregistered backup release older than 24 hours: $tag"
+              gh release delete "$tag" --repo manzilsystem/manzil_backups --yes --cleanup-tag
+            fi
+          done < "$releases"
+
+          # Remove stale catalog entries only after GitHub confirms the release is truly missing.
+          # A transient API failure must never delete a potentially valid backup record.
+          stale_catalog="$RUNNER_TEMP/stale-catalog-tags.txt"
+          docker run --rm -e PGPASSWORD -e PGHOST -e PGPORT -e PGDATABASE -e PGSSLMODE \
+            postgres:17-alpine psql --no-password --quiet --tuples-only --no-align \
+              --host="$PGHOST" --port="$PGPORT" --username="postgres.musvcrkljccubwbcrtjs" \
+              --dbname="$PGDATABASE" -v ON_ERROR_STOP=1 \
+              -c "SELECT tag FROM public.backup_catalog WHERE created_at < now() - interval '24 hours'" > "$stale_catalog"
+
+          while IFS= read -r tag; do
+            [[ "$tag" =~ ^backup-[0-9]{8}T[0-9]{6}Z$ ]] || continue
+            # gh may print its error line before the buffered response headers, so
+            # scan the whole response for the status line instead of only line 1.
+            # A burst of API calls can draw a transient 403/429 from GitHub, so
+            # retry with a growing pause before treating the release as unverifiable.
+            http_status=""
+            for attempt in 1 2 3 4; do
+              response="$(gh api --include "repos/manzilsystem/manzil_backups/releases/tags/$tag" 2>&1 || true)"
+              http_status="$(grep -m1 -oE '^HTTP/[0-9.]+ [0-9]{3}' <<< "$response" | grep -oE '[0-9]{3}$' || true)"
+              if [[ "$http_status" == "200" || "$http_status" == "404" ]]; then
+                break
+              fi
+              echo "Release status check for $tag returned an unexpected response (attempt $attempt); pausing before retry."
+              sleep $((attempt * 15))
+              http_status=""
+            done
+
+            if [[ "$http_status" == "404" ]]; then
+              echo "Removing stale catalog entry for confirmed missing release: $tag"
+              docker run --rm -e PGPASSWORD -e PGHOST -e PGPORT -e PGDATABASE -e PGSSLMODE \
+                postgres:17-alpine psql --no-password --quiet --host="$PGHOST" --port="$PGPORT" \
+                  --username="postgres.musvcrkljccubwbcrtjs" --dbname="$PGDATABASE" -v ON_ERROR_STOP=1 \
+                  -c "DELETE FROM public.backup_catalog WHERE tag='$tag' AND created_at < now() - interval '24 hours'"
+            elif [[ "$http_status" == "200" ]]; then
+              echo "Catalog entry still has a valid GitHub release: $tag"
+            else
+              echo "Unable to verify GitHub release status for catalog entry $tag (HTTP ${http_status:-unknown})"
+              exit 1
+            fi
+          done < "$stale_catalog"
+
+      - name: Complete manual backup request
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.request_id != '' }}
+        env:
+          BACKUP_REQUEST_ID: ${{ inputs.request_id }}
+        run: |
+          set -euo pipefail
+          # The app dispatches with the UUID of its backup_requests row. A manual
+          # dispatch may carry a free-form label instead, which is a note to
+          # whoever reads the run, not a request to update: it must not fail the
+          # backup after the dump, upload and catalog registration all succeeded.
+          if [[ ! "$BACKUP_REQUEST_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]; then
+            echo "::notice::request_id '$BACKUP_REQUEST_ID' is not a backup request UUID; skipping the request bookkeeping."
+            exit 0
+          fi
+          docker run --rm -e PGPASSWORD -e PGHOST -e PGPORT -e PGDATABASE -e PGSSLMODE \
+            postgres:17-alpine psql --no-password --host="$PGHOST" --port="$PGPORT" \
+              --username="postgres.musvcrkljccubwbcrtjs" --dbname="$PGDATABASE" -v ON_ERROR_STOP=1 \
+              -c "UPDATE public.backup_requests SET status='succeeded',finished_at=now(),result_message='تم إنشاء النسخة الاحتياطية وفحصها بنجاح' WHERE id='$BACKUP_REQUEST_ID' AND status='dispatched'"
+
+      - name: Retain the latest 30 backups and prune catalog
+        # Pruning keeps the backup repository in step with the catalog, so it
+        # follows the backup itself (dump, upload, registration) rather than
+        # whatever happened afterwards to the run's bookkeeping.
+        if: ${{ !cancelled() && steps.dump.outcome == 'success' && steps.upload.outcome == 'success' && steps.register.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          # Keep the newest 30 registered backups, regardless of extra manual backups
+          # created on the same day. Rank by the trusted database timestamp, not release metadata.
+          old_tags="$(docker run --rm -e PGPASSWORD -e PGHOST -e PGPORT -e PGDATABASE -e PGSSLMODE \
+            postgres:17-alpine psql --no-password --host="$PGHOST" --port="$PGPORT" \
+              --username="postgres.musvcrkljccubwbcrtjs" --dbname="$PGDATABASE" -v ON_ERROR_STOP=1 \
+              -At -c "SELECT tag FROM (SELECT tag, row_number() OVER (ORDER BY created_at DESC, tag DESC) AS backup_rank FROM public.backup_catalog) ranked WHERE backup_rank > 30 ORDER BY backup_rank DESC")"
+
+          while IFS= read -r tag; do
+            [ -n "$tag" ] || continue
+            [[ "$tag" =~ ^backup-[0-9]{8}T[0-9]{6}Z$ ]]
+
+            # gh may print its error line before the buffered response headers, so
+            # scan the whole response for the status line instead of only line 1.
+            # A burst of API calls can draw a transient 403/429 from GitHub, so
+            # retry with a growing pause before treating the release as unverifiable.
+            http_status=""
+            for attempt in 1 2 3 4; do
+              response="$(gh api --include "repos/manzilsystem/manzil_backups/releases/tags/$tag" 2>&1 || true)"
+              http_status="$(grep -m1 -oE '^HTTP/[0-9.]+ [0-9]{3}' <<< "$response" | grep -oE '[0-9]{3}$' || true)"
+              if [[ "$http_status" == "200" || "$http_status" == "404" ]]; then
+                break
+              fi
+              echo "Release status check for $tag returned an unexpected response (attempt $attempt); pausing before retry."
+              sleep $((attempt * 15))
+              http_status=""
+            done
+            if [[ "$http_status" == "200" ]]; then
+              gh release delete "$tag" --repo manzilsystem/manzil_backups --yes --cleanup-tag
+            elif [[ "$http_status" == "404" ]]; then
+              echo "Backup release already missing; pruning its catalog row: $tag"
+            else
+              echo "Unable to verify backup release $tag (HTTP ${http_status:-unknown}); keeping catalog intact."
+              exit 1
+            fi
+          done <<< "$old_tags"
+
+          # Prune catalog rows only after every old release was deleted or confirmed missing.
+          docker run --rm -e PGPASSWORD -e PGHOST -e PGPORT -e PGDATABASE -e PGSSLMODE \
+            postgres:17-alpine psql --no-password --host="$PGHOST" --port="$PGPORT" \
+              --username="postgres.musvcrkljccubwbcrtjs" --dbname="$PGDATABASE" -v ON_ERROR_STOP=1 \
+              -c "DELETE FROM public.backup_catalog WHERE tag IN (SELECT tag FROM (SELECT tag, row_number() OVER (ORDER BY created_at DESC, tag DESC) AS backup_rank FROM public.backup_catalog) ranked WHERE backup_rank > 30)"

@@ -1,0 +1,39 @@
+name: Backup freshness guard
+
+# Watches the result (a recent successful backup exists), not the scheduler.
+# GitHub can delay or drop scheduled runs, so this runs hourly, on every push
+# to main, and by hand. It opens one issue when the newest successful backup is
+# older than 30 hours, whatever the reason, and closes it when a fresh one lands.
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/backup-freshness-guard.yml"
+      - "scripts/backup-freshness.cjs"
+
+permissions:
+  actions: read
+  issues: write
+  contents: read
+
+concurrency:
+  group: backup-freshness-guard
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    if: github.repository == 'manzilsystem/Manzil' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Check newest successful backup
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/backup-freshness.cjs

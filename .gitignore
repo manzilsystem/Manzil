@@ -1,0 +1,25 @@
+# Local secrets and Supabase CLI state
+.env
+.env.*
+!.env.example
+supabase/.temp/
+supabase/.branches/
+
+# Tooling
+node_modules/
+coverage/
+.DS_Store
+test-results/
+playwright-report/
+
+# Local verification artifacts
+/reports/
+.screenshots/
+
+# Reports source modules (negate any broad reports/ match)
+!js/reports/
+
+# Large local model experiments stay outside the application bundle.
+js/vendor/*
+docs/assistant-local-ai-evaluation.md
+licenses/
