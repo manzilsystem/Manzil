@@ -147,7 +147,7 @@ body.pf-open { overflow: hidden; }
 [data-theme="dark"] #platformApp .pf-tabbar { border-color: var(--border-color); }
 #platformApp .pf-tab { font-size: 12.5px; font-weight: 800; color: var(--pf-mut); text-decoration: none; padding: 8px 16px; border-radius: 999px; display: flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer; border: 0; background: transparent; font-family: inherit; }
 #platformApp .pf-tab.on { background: var(--pf-card); color: var(--pf-ink); box-shadow: 0 1px 3px rgba(0,0,0,.09); }
-#platformApp .pf-tab span { font-size: 10.5px; font-weight: 800; background: var(--bg-main); color: #5C554B; border-radius: 999px; padding: 1px 7px; }
+#platformApp .pf-tab span { font-size: 10.5px; font-weight: 800; background: var(--bg-main); color: var(--text-muted); border-radius: 999px; padding: 1px 7px; }
 #platformApp .pf-tab.on span { background: var(--bg-main); color: var(--pf-accent); }
 [data-theme="dark"] #platformApp .pf-tab span { background: var(--border-color); color: var(--text-muted); }
 #platformApp .pf-chips { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -159,7 +159,7 @@ body.pf-open { overflow: hidden; }
 /* ---- الجدول (شبكة حقيقية زي إكسل) ---- */
 #platformApp .pf-tablewrap { overflow-x: auto; }
 #platformApp .pf-t { width: 100%; border-collapse: separate; border-spacing: 0; }
-#platformApp .pf-t thead th { background: var(--bg-main); color: #38322A; font-size: 12px; font-weight: 800; text-align: start; padding: 14px; border-bottom: 2px solid #D8CAB2; border-inline-start: 1px solid var(--bg-main); white-space: nowrap; }
+#platformApp .pf-t thead th { background: var(--bg-main); color: var(--text-main); font-size: 12px; font-weight: 800; text-align: start; padding: 14px; border-bottom: 2px solid var(--border-color); border-inline-start: 1px solid var(--bg-main); white-space: nowrap; }
 #platformApp .pf-t thead th:first-child { border-inline-start: 0; border-start-start-radius: 10px; }
 #platformApp .pf-t thead th:last-child { border-start-end-radius: 10px; }
 #platformApp .pf-t tbody td { padding: 12px 14px; border-bottom: 1px solid var(--bg-main); border-inline-start: 1px solid var(--bg-main); font-size: 12.8px; vertical-align: middle; }
@@ -188,12 +188,12 @@ body.pf-open { overflow: hidden; }
 #platformApp .pf-st.wait { color: var(--c-due); }
 #platformApp .pf-st.wait i { background: var(--c-due); }
 #platformApp .pf-st.idle { color: var(--pf-mut); }
-#platformApp .pf-st.idle i { background: #B3AAA0; }
+#platformApp .pf-st.idle i { background: var(--text-muted); }
 #platformApp .pf-pri { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 4px 10px; }
 #platformApp .pf-pri i { width: 7px; height: 7px; border-radius: 50%; }
-#platformApp .pf-pri.hi { background: var(--bg-main); color: #A83F27; }
+#platformApp .pf-pri.hi { background: var(--bg-main); color: var(--c-danger); }
 #platformApp .pf-pri.hi i { background: var(--c-danger); }
-#platformApp .pf-pri.md { background: var(--bg-input); color: #8F6616; }
+#platformApp .pf-pri.md { background: var(--bg-input); color: var(--c-due); }
 #platformApp .pf-pri.md i { background: var(--c-due); }
 #platformApp .pf-pri.lo { background: var(--bg-input); color: var(--c-money); }
 #platformApp .pf-pri.lo i { background: var(--c-money); }
