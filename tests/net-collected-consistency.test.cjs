@@ -1,11 +1,4 @@
 const assert = require('node:assert/strict');
-function __readReportsBundle() {
-    const fsMod = require('fs');
-    const pathMod = require('path');
-    return ['js/reports/core/shared.js', 'js/reports.js']
-        .map(file => fsMod.readFileSync(pathMod.join(__dirname, '..', file), 'utf8'))
-        .join('\n');
-}
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -17,7 +10,7 @@ process.env.TZ = 'UTC';
 // تقرير الملاك، تقرير أداء الشقق وسلوك السداد، على بيانات بشكل الإنتاج:
 // دفعة مقسّمة (اشتراك ٣٤٠٠ + إيراد آخر ٣٤٠٠٠ = ٣٧٤٠٠)، حركة سالبة، وتسوية.
 const stateSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'state.js'), 'utf8');
-const reportsSource = __readReportsBundle();
+const reportsSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports.js'), 'utf8');
 const extendedSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports', 'extended', 'reports-extended.js'), 'utf8');
 const insightsSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'reports', 'extended', 'reports-insights.js'), 'utf8');
 

@@ -1,11 +1,4 @@
 const { test } = require('node:test');
-function __readReportsBundle() {
-    const fsMod = require('fs');
-    const pathMod = require('path');
-    return ['js/reports/core/shared.js', 'js/reports.js']
-        .map(file => fsMod.readFileSync(pathMod.join(__dirname, '..', file), 'utf8'))
-        .join('\n');
-}
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -13,11 +6,11 @@ const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 
 test('the owner summary asks for the phone card hook', () => {
     assert.match(read('js/reports/extended/reports-owner-statements.js'), /wrapClass: 'owner-summary-cards'/);
-    assert.match(__readReportsBundle(), /options\.wrapClass/);
+    assert.match(read('js/reports.js'), /options\.wrapClass/);
 });
 
 test('the card hook gets its column titles as labels', () => {
-    assert.match(__readReportsBundle(), /\.owner-summary-cards:not\(\[data-labelled\]\)/);
+    assert.match(read('js/reports.js'), /\.owner-summary-cards:not\(\[data-labelled\]\)/);
 });
 
 test('the cards stop at 480px and never reach the export sheet', () => {
