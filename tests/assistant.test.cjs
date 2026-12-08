@@ -511,7 +511,17 @@ test('assistant runtime keeps the written chat local and away from durable stora
         sandbox.WebSocket = function WebSocket() { return trip('WebSocket')(); };
         sandbox.EventSource = function EventSource() { return trip('EventSource')(); };
         sandbox.navigator = { sendBeacon: trip('sendBeacon') };
-        sandbox.localStorage = { getItem: () => null, setItem: () => leaks.push('localStorage.setItem'), removeItem() {} };
+        // القاعدة الأصلية زي ما هي: المحادثة نفسها مش بتتحفظ. الاستثناء الوحيد المسموح مفتاح
+        // واحد اسمه manzil:assistant-brief-at، وقيمته طابع زمني مجرّد لآخر موجز (يوم + وقت)
+        // من غير أي نص محادثة ولا اسم ولا رقم شقة ولا معرّف. أي مفتاح تاني لسه بيفشّل الاختبار.
+        const ALLOWED_LOCAL_KEY = 'manzil:assistant-brief-at';
+        sandbox.localStorage = {
+            getItem: () => null,
+            setItem: key => {
+                if (key !== ALLOWED_LOCAL_KEY) leaks.push(`localStorage.setItem:${String(key).slice(0, 40)}`);
+            },
+            removeItem() {}
+        };
     };
 
     const manager = createHarness(true, {}, { instrument });
@@ -532,7 +542,15 @@ test('assistant runtime keeps the written chat local and away from durable stora
     assert.deepEqual(leaks, [], 'no fetch/XHR/WebSocket/EventSource/sendBeacon call and no localStorage write may ever happen');
 
     // Static guarantees that back the runtime guard.
-    assert.doesNotMatch(assistantSource, /\blocalStorage\b/, 'the assistant only ever uses sessionStorage');
+    // القاعدة زي ما هي: المساعد ما بيكتبش محادثة في أي مخزن دايم. الاستثناء الوحيد المتفق عليه
+    // طابع زمني مجرّد لآخر موجز (مفتاح واحد ثابت، مفيش فيه نص محادثة ولا اسم ولا معرّف)، فبنشيل
+    // بلوك الحارس ده ونتأكد إن مفيش localStorage في أي مكان تاني.
+    const guardStart = assistantSource.indexOf('const ASSISTANT_MORNING_BRIEF_KEY');
+    const guardEnd = assistantSource.indexOf('function maybeAppendAssistantMorningBrief');
+    const withoutBriefGuard = guardStart >= 0 && guardEnd > guardStart
+        ? assistantSource.slice(0, guardStart) + assistantSource.slice(guardEnd)
+        : assistantSource;
+    assert.doesNotMatch(withoutBriefGuard, /\blocalStorage\b/, 'the assistant only ever uses sessionStorage outside the agreed brief timestamp');
     assert.doesNotMatch(assistantSource, /navigator\s*\./, 'no beacon and no microphone access from the assistant core');
     assert.doesNotMatch(assistantSource, /supabaseClient|\.rpc\(|\.from\(\s*['"]/, 'the assistant reads `state` only — never the database directly');
 });
