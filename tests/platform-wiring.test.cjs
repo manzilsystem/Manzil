@@ -70,21 +70,35 @@ test('فوتر اللوحة بيقول نفس كلام فوتر التطبيق (
     assert.match(pages, /copyYear\.textContent = C\.ar\(now\.getFullYear\(\)\)/);
 });
 
-test('مبدّل المساحة: شارة في الهيدر وقايمة مساحات من الداتا نفسها', () => {
+test('شيب «منصة منزل»: مخرج واحد للبوابة، مفيش مبدّل اتجاهين ولا زرار رجوع', () => {
     const partial = read('src/partials/platform.html');
     const pages = read('js/platform/platform-pages.js');
     const data = read('js/platform/platform-data.js');
     assert.match(partial, /id="pfSpaceBtn"[^>]*aria-expanded="false"[^>]*aria-controls="pfSpaceMenu"/);
     assert.match(partial, /id="pfSpaceMenu" hidden/);
-    assert.ok(!/pf-me/.test(partial), 'بلوك الحساب القديم اتشال واستبدل بمبدّل المساحة');
-    assert.match(pages, /function spaces\(\)/);
-    assert.match(pages, /function setSpace\(id\)/);
-    assert.match(pages, /function view\(\)/);
-    assert.match(pages, /data-pf-space="\$\{esc\(space\.id\)\}"/);
-    assert.match(data, /spaces\.push\(\{ id: row\.buildingId, name: row\.buildingName, role: 'manager' \}\)/);
-    assert.match(partial, /<b id="pfSpaceName">منصة منزل<\/b>/, 'اسم مساحة المنصة «منصة منزل»');
-    assert.match(pages, /name: 'منصة منزل'/, 'نفس الاسم في قايمة المساحات');
+    assert.match(partial, /<b id="pfSpaceName">منصة منزل<\/b>/, 'الشيب مكتوب عليه «منصة منزل»');
+    assert.ok(!/pfBackBtn/.test(partial), 'مفيش زرار رجوع تاني في هيدر اللوحة');
+    assert.ok(!/pf-me/.test(partial), 'بلوك الحساب القديم اتشال');
+    assert.ok(!/data-pf-space/.test(pages), 'مفيش قايمة مساحات (اتجاهين)');
+    assert.ok(!/عقارات أنت مديرها/.test(pages), 'مفيش مساحات عقارات في القايمة');
+    assert.match(pages, /data-pf-portal="1"/);
+    assert.match(pages, /<b>بوابة منزل<\/b>/, 'الاختيار الوحيد في القايمة «بوابة منزل»');
+    const menu = pages.match(/function renderSpaceMenu\(\)[\s\S]*?\n    \}/)[0];
+    assert.equal((menu.match(/pf-sm-item/g) || []).length, 1, 'اختيار واحد بس في القايمة');
+    assert.match(pages, /function view\(\) \{ return model; \}/, 'مساحة واحدة: اللوحة بتعرض المنصة كلها');
+    assert.match(pages, /if \(target\.hasAttribute\('data-pf-portal'\)\) \{ close\(\); return; \}/, 'الاختيار بيرجع للبوابة');
     assert.ok(!/منصة المنصة/.test(partial + pages), 'مفيش «منصة المنصة» في أي مكان');
+    assert.match(data, /spaces\.push\(\{ id: row\.buildingId, name: row\.buildingName, role: 'manager' \}\)/, 'قايمة عقارات المستخدم فضلت للتحقق من صلاحية «فتح»');
+});
+
+test('صاحب المنصة بس اللي بيشوف شيب «منصة منزل» — المالك مش بيشوفه', () => {
+    const css = read('css/style.css');
+    const pages = read('js/platform/platform-pages.js');
+    const rule = css.match(/body\.owner-mode header \.container > div:last-child > button:not\(#accessSwitchBtn\)[^{]*\{[^}]*\}/);
+    assert.ok(rule, 'في owner-mode أزرار الهيدر بتختفي بقاعدة واحدة');
+    assert.ok(!/#platformEntryBtn/.test(rule[0]), 'الشيب مش في قايمة الاستثناءات يعني المالك مش بيشوفه');
+    assert.match(pages, /button\.className = 'app-card border p-2\.5 rounded-xl text-xs transition hidden'/, 'زرار المنصة مخفي لحد ما الصلاحية تتأكد');
+    assert.match(pages, /if \(ok\) revealEntry\(\)/, 'وبيظهر لما تتأكد إنه صاحب المنصة');
 });
 
 test('زرار اللوحة بيظهر بعد ما الجلسة ترجع مش قبلها', () => {

@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=f8ea82433b">
     <link rel="stylesheet" href="css/style.css?v=50aa6e1984">
-    <link rel="stylesheet" href="css/platform.css?v=7633e46dcb">
+    <link rel="stylesheet" href="css/platform.css?v=510021f8b1">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
 
@@ -1664,7 +1664,8 @@
         </button>
     </nav>
     <!-- داشبورد صاحب المنصة: مساحة لوحدها فوق التطبيق، ليها هيدرها وفوترها.
-         بتتفتح من زرار في الهيدر (بيظهر لصاحب المنصة بس) أو من #pf/... في العنوان.
+         بتتفتح من شيب «منصة منزل» في هيدر التطبيق (بيظهر لصاحب المنصة بس) أو من #pf/... في العنوان.
+         الشيب اللي فوق على الشمال جوه اللوحة مخرج واحد للبوابة — مفيش مبدّل اتجاهين ولا زرار رجوع تاني.
          مفيش سكربت ولا onclick جوه الماركب ده — كله data-pf-* والحدث بيتمسك في js/platform/platform-pages.js -->
     <div id="platformApp" class="pf" hidden>
         <header class="pf-top">
@@ -1683,7 +1684,6 @@
                 <div class="pf-icbar">
                     <button type="button" class="pf-ic pf-search-toggle" id="pfSearchBtn" title="بحث" aria-label="فتح البحث" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
                     <button type="button" class="pf-ic" id="pfBellBtn" data-pf-notif="open" title="الإشعارات" aria-label="الإشعارات" aria-expanded="false" aria-controls="pfNotifDrawer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.5 5.5 2 6H4c.5-.5 2-2 2-6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg><i class="pf-bdg" id="pfBellBadge" hidden></i></button>
-                    <button type="button" class="pf-ic" id="pfBackBtn" title="رجوع للتطبيق" aria-label="رجوع للتطبيق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
                 </div>
                 <button type="button" class="pf-ic pf-mode" id="pfThemeBtn" title="التبديل بين الوضعين" aria-label="التبديل بين الوضعين">
                     <svg class="pf-i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8z"/></svg>
@@ -1691,7 +1691,7 @@
                 </button>
                 <div class="pf-vdiv" aria-hidden="true"></div>
                 <div class="pf-space">
-                    <button type="button" class="pf-space-btn" id="pfSpaceBtn" aria-haspopup="true" aria-expanded="false" aria-controls="pfSpaceMenu" title="تبديل المساحة">
+                    <button type="button" class="pf-space-btn" id="pfSpaceBtn" aria-haspopup="true" aria-expanded="false" aria-controls="pfSpaceMenu" title="منصة منزل">
                         <span class="pf-sq" id="pfSpaceSq" aria-hidden="true">م</span>
                         <span class="pf-sptxt"><b id="pfSpaceName">منصة منزل</b><i id="pfSpaceSub">صاحب المنصة</i></span>
                         <svg class="pf-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
@@ -3292,7 +3292,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-099679fa64" defer></script>
+    <script src="js/telemetry.js?v=manzil-de2eaf17b3" defer></script>
     <script src="js/state.js?v=2274d7c9f4" defer></script>
     <script src="js/access.js?v=97dd98b7d5" defer></script>
     <script src="js/render.js?v=56203382e0" defer></script>
@@ -3329,6 +3329,6 @@
     <script src="js/places/index.js?v=9517b2134d" defer></script>
     <script src="js/places-local.js?v=9570e4d7f6" defer></script>
     <script src="js/assistant-groq.js?v=fc7e2f3d51" defer></script>
-    <script src="js/platform/platform-core.js?v=e5a6cead8c" defer></script> <script src="js/platform/platform-data.js?v=0a297fb599" defer></script> <script src="js/platform/platform-pages.js?v=ec61aa26ed" defer></script> <script src="js/app.js?v=8c99d189a0" defer></script>
+    <script src="js/platform/platform-core.js?v=e5a6cead8c" defer></script> <script src="js/platform/platform-data.js?v=0a297fb599" defer></script> <script src="js/platform/platform-pages.js?v=e4d38af9a8" defer></script> <script src="js/app.js?v=8c99d189a0" defer></script>
 </body>
 </html>

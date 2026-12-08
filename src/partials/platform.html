@@ -1,5 +1,6 @@
     <!-- داشبورد صاحب المنصة: مساحة لوحدها فوق التطبيق، ليها هيدرها وفوترها.
-         بتتفتح من زرار في الهيدر (بيظهر لصاحب المنصة بس) أو من #pf/... في العنوان.
+         بتتفتح من شيب «منصة منزل» في هيدر التطبيق (بيظهر لصاحب المنصة بس) أو من #pf/... في العنوان.
+         الشيب اللي فوق على الشمال جوه اللوحة مخرج واحد للبوابة — مفيش مبدّل اتجاهين ولا زرار رجوع تاني.
          مفيش سكربت ولا onclick جوه الماركب ده — كله data-pf-* والحدث بيتمسك في js/platform/platform-pages.js -->
     <div id="platformApp" class="pf" hidden>
         <header class="pf-top">
@@ -18,7 +19,6 @@
                 <div class="pf-icbar">
                     <button type="button" class="pf-ic pf-search-toggle" id="pfSearchBtn" title="بحث" aria-label="فتح البحث" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
                     <button type="button" class="pf-ic" id="pfBellBtn" data-pf-notif="open" title="الإشعارات" aria-label="الإشعارات" aria-expanded="false" aria-controls="pfNotifDrawer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.5 5.5 2 6H4c.5-.5 2-2 2-6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg><i class="pf-bdg" id="pfBellBadge" hidden></i></button>
-                    <button type="button" class="pf-ic" id="pfBackBtn" title="رجوع للتطبيق" aria-label="رجوع للتطبيق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
                 </div>
                 <button type="button" class="pf-ic pf-mode" id="pfThemeBtn" title="التبديل بين الوضعين" aria-label="التبديل بين الوضعين">
                     <svg class="pf-i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8z"/></svg>
@@ -26,7 +26,7 @@
                 </button>
                 <div class="pf-vdiv" aria-hidden="true"></div>
                 <div class="pf-space">
-                    <button type="button" class="pf-space-btn" id="pfSpaceBtn" aria-haspopup="true" aria-expanded="false" aria-controls="pfSpaceMenu" title="تبديل المساحة">
+                    <button type="button" class="pf-space-btn" id="pfSpaceBtn" aria-haspopup="true" aria-expanded="false" aria-controls="pfSpaceMenu" title="منصة منزل">
                         <span class="pf-sq" id="pfSpaceSq" aria-hidden="true">م</span>
                         <span class="pf-sptxt"><b id="pfSpaceName">منصة منزل</b><i id="pfSpaceSub">صاحب المنصة</i></span>
                         <svg class="pf-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
