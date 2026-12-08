@@ -8510,7 +8510,10 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
    رفيع (أقل من ٤٨ بكسل) وبعيد عن المحتوى بهامش سفلي، والضغطة نفسها ٤٤ بكسل على الموبايل. */
 /* نفس عمود المحتوى: الهيدر والرئيسية عليهم max-w-4xl (ثم 72rem على الديسكتوب)،
    فالشريط كان بيتمدد لعرض الشاشة كله على ١٩٢٠ ويبان مش متساوي مع الكروت تحته. */
-.app-space-bar { max-width: 56rem; margin-inline: auto; padding: var(--space-none) var(--space-100); margin-bottom: var(--space-100); }
+.app-space-bar { width: 100%; max-width: 56rem; margin-inline: auto; padding: var(--space-none) var(--space-100); margin-bottom: var(--space-100); }
+@media (min-width: 1024px) {
+    .app-space-bar { max-width: 72rem; }
+}
 .app-space-bar.hidden { display: none; }
 body.owner-mode .app-space-bar { display: none !important; }
 .app-space-link {
