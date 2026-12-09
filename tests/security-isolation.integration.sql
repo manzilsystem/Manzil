@@ -92,6 +92,7 @@ DECLARE
     v_resident_b uuid;
     v_stranger uuid;
     v_rows bigint;
+    v_name text;
 BEGIN
     -- العمارة الأولى = عمارة المدير نفسه (الفيكستشر المختصر مفيهوش مالكين لسه).
     SELECT building_id, user_id INTO v_building_a, v_manager
@@ -167,10 +168,12 @@ BEGIN
     END IF;
 
     BEGIN
+        SELECT name INTO v_name FROM public.buildings WHERE id = v_building_b;
         UPDATE public.buildings SET name = name WHERE id = v_building_b;
         GET DIAGNOSTICS v_rows = ROW_COUNT;
         IF v_rows > 0 THEN
-            RAISE EXCEPTION 'manager renamed another building';
+            RAISE EXCEPTION 'manager renamed another building [a=% b=% mgr=% rows=% visible=% current_user=% uid=%]',
+                v_building_a, v_building_b, v_manager, v_rows, v_name, current_user, auth.uid();
         END IF;
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
