@@ -4,6 +4,18 @@
 -- Apply the candidate security migration on top of the baseline fixture.
 \ir ../supabase/migrations/20261209090000_security_audit_and_member_guard.sql
 
+-- الفيكستشر المختصر بيسيب الحسابات من غير تفعيل، ودوال العضوية بتشترط حساب
+-- active؛ من غير الخطوة دي كل سياسات المدير بترجع false والفحوصات تعدي من غير
+-- ما تختبر حاجة. بنفعّل الحسابات عشان الفحص يبقى على مسار حقيقي.
+do $activate$
+begin
+    if exists (select 1 from information_schema.columns
+                where table_schema='public' and table_name='profiles' and column_name='status') then
+        execute 'update public.profiles set status = ''active'' where status is distinct from ''active''';
+    end if;
+end;
+$activate$;
+
 -- 1) عزل القراءة: أي حساب مسجل مايشوفش ولا صف من عمارة مش عضو فيها، والمالك
 --    مايشوفش ولا صف لوحدة مش بتاعته. الفحص بيدور على كل الجداول اللي فيها
 --    building_id (أو resident_id) بدل ما يثبت أسماء، فأي جدول جديد بيدخل الفحص
@@ -244,10 +256,17 @@ BEGIN
         '{"x-forwarded-for":"203.0.113.7, 10.0.0.1","user-agent":"probe/1.0"}', true);
 
     UPDATE public.buildings SET manager_name = manager_name || '' WHERE id = v_building;
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    IF v_rows = 0 THEN
+        RAISE EXCEPTION 'positive control failed: the manager could not update their own building (fixture grants or RLS)';
+    END IF;
     RESET ROLE;
 
     SELECT * INTO v_row FROM public.security_audit
      WHERE table_name='buildings' ORDER BY id DESC LIMIT 1;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'no audit row was written for the buildings update';
+    END IF;
     IF v_row.actor_id IS DISTINCT FROM v_manager THEN
         RAISE EXCEPTION 'audit actor not captured (got %)', v_row.actor_id;
     END IF;
