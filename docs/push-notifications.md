@@ -46,3 +46,32 @@ limit 50;
 ```
 
 Note: rows appear only for function versions that include the logging code; deploy `send-push` after merging the migration.
+
+## Notification actions (the bell and the push open the same place)
+
+Every notification carries `action_path`, and both entry points route it through one function:
+`routeNotificationAction(actionPath, { role })` in `js/access.js`. The bell
+(`openManagerNotification`) and the service-worker message handler in `js/push.js` call it, so a
+path can never open something in the app and do nothing from a push. There is no per-entry-point
+map any more.
+
+| `action_path` | Manager | Owner |
+| --- | --- | --- |
+| `#expense-<id>` | transaction detail sheet for that expense (`openTransactionDetail('expense', id)`) | — |
+| `#income-<id>` | transaction detail sheet for that receipt | — |
+| `#tab-<name>` | that tab (`dashboard`, `income`, `expenses`, `cashbox`, `residents`, `reports`) | — |
+| `#settings-backup`, `#settings-notifications` | settings modal on that section | — |
+| `#arrears-reminders` | arrears reminders list | — |
+| `/?tab=reports&report=<id>` | reports tab with that report open | — |
+| `#owner-receipts`, `#owner-reports` | — | that section of the owner portal |
+| anything else | the notification list itself | the notification list itself |
+
+An unknown or unusable path never does nothing: the router returns `false` and the caller opens the
+notification itself. A path that points at a row that is no longer in local state (a deleted
+expense) also falls through to the notification list.
+
+`public.notifications.kind` is a CHECK constraint. Two of its values are reserved and have no
+producer: `unpaid` and `partial`. Arrears and partial payments reach the manager through
+`collection_due` plus the reminder job, so nothing inserts these two today. They stay in the
+constraint for older rows; do not reuse them for a new producer without a migration and a matching
+`action_path`.

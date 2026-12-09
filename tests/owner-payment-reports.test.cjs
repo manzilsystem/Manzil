@@ -117,7 +117,7 @@ test('every queue control is reachable through the CSP dispatcher', () => {
 
 test('opening the arrears report loads the queue, and the notification path lands there', () => {
     assert.match(reports, /if \(tab === 'arrears' && typeof refreshOwnerReportsQueue === 'function'\) refreshOwnerReportsQueue\(\)/);
-    assert.match(access, /const route = managerNotificationRoute\(target\)/);
+    assert.match(access, /const route = managerNotificationRoute\(raw\)/);
     assert.match(access, /url\.searchParams\.get\('tab'\)/);
     assert.match(access, /url\.searchParams\.get\('report'\)/);
     assert.match(access, /focusOwnerReportsQueue/);

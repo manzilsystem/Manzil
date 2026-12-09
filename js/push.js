@@ -279,10 +279,17 @@ if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('message', event => {
         if (event.data?.type !== 'manzil-push-open') return;
         const target = String(event.data.path || '').trim();
-        if (currentUserRole === 'manager' && target.startsWith('#') && typeof switchTab === 'function') {
-            switchTab(target.slice(1).replace(/^tab-/, ''));
-        } else if (currentUserRole === 'owner' && typeof focusOwnerNotifications === 'function') {
+        // نفس توجيه الجرس بالظبط (routeNotificationAction في js/access.js): مسار واحد
+        // للاتنين، فالإشعار مايفتحش حاجة من برّه ويقف ساكت من جوه.
+        const opened = typeof routeNotificationAction === 'function'
+            ? routeNotificationAction(target, { role: currentUserRole })
+            : false;
+        if (opened) return;
+        // مسار مش معروف: نفتح الإشعار نفسه بدل ما الضغط يضيع.
+        if (currentUserRole === 'owner' && typeof focusOwnerNotifications === 'function') {
             focusOwnerNotifications();
+        } else if (currentUserRole === 'manager' && typeof toggleManagerNotifications === 'function') {
+            toggleManagerNotifications(true);
         }
     });
 }
