@@ -80,6 +80,36 @@ jobs:
           PGDATABASE: manzil_test
         run: bash tests/owner-pin-credentials.concurrent.sh
 
+  security-isolation:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: manzil_security
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d manzil_security"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Building isolation, role guard and server-side audit log
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: manzil_security
+        run: psql -v ON_ERROR_STOP=1 -f tests/security-isolation.integration.sql
+
   edge-function-check:
     runs-on: ubuntu-latest
     steps:

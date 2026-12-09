@@ -194,21 +194,27 @@ drop trigger if exists security_audit_residents on public.residents;
 create trigger security_audit_residents after update on public.residents
     for each row execute function private.log_security_audit();
 
-drop trigger if exists security_audit_owner_payment_reports on public.owner_payment_reports;
-create trigger security_audit_owner_payment_reports after insert or update on public.owner_payment_reports
-    for each row execute function private.log_security_audit();
-
-drop trigger if exists security_audit_receipts on public.receipts;
-create trigger security_audit_receipts after insert on public.receipts
-    for each row execute function private.log_security_audit();
-
-drop trigger if exists security_audit_cash_transfers on public.cash_transfers;
-create trigger security_audit_cash_transfers after insert on public.cash_transfers
-    for each row execute function private.log_security_audit();
-
-drop trigger if exists security_audit_platform_admins on public.platform_admins;
-create trigger security_audit_platform_admins after insert or update or delete on public.platform_admins
-    for each row execute function private.log_security_audit();
+-- جداول مش موجودة في كل بيئة (اختبارات التكامل بتبني سكيما أساسية مختصرة)،
+-- فبنربط الـtrigger بس لو الجدول موجود. الإنتاج فيه كل الجداول دي.
+do $$
+begin
+    if to_regclass('public.owner_payment_reports') is not null then
+        execute 'drop trigger if exists security_audit_owner_payment_reports on public.owner_payment_reports';
+        execute 'create trigger security_audit_owner_payment_reports after insert or update on public.owner_payment_reports for each row execute function private.log_security_audit()';
+    end if;
+    if to_regclass('public.receipts') is not null then
+        execute 'drop trigger if exists security_audit_receipts on public.receipts';
+        execute 'create trigger security_audit_receipts after insert on public.receipts for each row execute function private.log_security_audit()';
+    end if;
+    if to_regclass('public.cash_transfers') is not null then
+        execute 'drop trigger if exists security_audit_cash_transfers on public.cash_transfers';
+        execute 'create trigger security_audit_cash_transfers after insert on public.cash_transfers for each row execute function private.log_security_audit()';
+    end if;
+    if to_regclass('public.platform_admins') is not null then
+        execute 'drop trigger if exists security_audit_platform_admins on public.platform_admins';
+        execute 'create trigger security_audit_platform_admins after insert or update or delete on public.platform_admins for each row execute function private.log_security_audit()';
+    end if;
+end $$;
 
 -- 5) الصلاحيات: قراءة بس، وللمدير على عمارته، ولصاحب المنصة على الكل.
 alter table public.security_audit enable row level security;
@@ -216,9 +222,16 @@ revoke all on public.security_audit from anon, authenticated;
 grant select on public.security_audit to authenticated;
 
 drop policy if exists security_audit_select on public.security_audit;
-create policy security_audit_select on public.security_audit
-    for select to authenticated
-    using (public.is_platform_admin() or private.is_building_manager(building_id));
+do $$
+begin
+    -- صاحب المنصة بيشوف الكل. الدالة والجدول بيتعملوا في migration تانية، فبنفحص
+    -- وجودها عشان الملف ده يشتغل في بيئات الاختبار المختصرة كمان.
+    if to_regprocedure('public.is_platform_admin()') is not null then
+        execute 'create policy security_audit_select on public.security_audit for select to authenticated using (public.is_platform_admin() or private.is_building_manager(building_id))';
+    else
+        execute 'create policy security_audit_select on public.security_audit for select to authenticated using (private.is_building_manager(building_id))';
+    end if;
+end $$;
 
 -- 6) إغلاق ترقية الدور: المدير يضيف مالكين بس من المسار المباشر.
 drop policy if exists members_manager_insert on public.building_members;
@@ -231,4 +244,9 @@ create policy members_manager_insert on public.building_members
     );
 
 -- دالة trigger مش محتاجة تنفيذ من المتصفح.
-revoke execute on function public.touch_updated_at() from anon, authenticated;
+do $$
+begin
+    if to_regprocedure('public.touch_updated_at()') is not null then
+        execute 'revoke execute on function public.touch_updated_at() from anon, authenticated';
+    end if;
+end $$;
