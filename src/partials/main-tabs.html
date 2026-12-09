@@ -818,32 +818,32 @@
                     <span class="report-card-badge report-tone-emerald">فترة</span>
                 </div>
                 <div class="report-toolbar report-toolbar-compact no-print">
-                    <label class="report-field" for="cashFlowPreset">
-                        <span class="report-field-label">الفترة السريعة</span>
-                        <select id="cashFlowPreset" aria-label="الفترة السريعة" data-on="change" data-action="applyCashFlowPreset" class="report-control app-input border focus:outline-none"><option value="1">الشهر الحالي</option><option value="3">آخر ٣ أشهر</option><option value="6" selected>آخر ٦ أشهر</option><option value="12">آخر ١٢ شهرًا (سنة)</option><option value="ytd">من بداية السنة</option><option value="custom">فترة أحددها (من شهر لشهر)</option></select>
+                    <label class="report-field ds-field" for="cashFlowPreset">
+                        <span class="report-field-label ds-field__label">الفترة السريعة</span>
+                        <select id="cashFlowPreset" aria-label="الفترة السريعة" data-on="change" data-action="applyCashFlowPreset" class="report-control ds-control app-input border focus:outline-none"><option value="1">الشهر الحالي</option><option value="3">آخر ٣ أشهر</option><option value="6" selected>آخر ٦ أشهر</option><option value="12">آخر ١٢ شهرًا (سنة)</option><option value="ytd">من بداية السنة</option><option value="custom">فترة أحددها (من شهر لشهر)</option></select>
                     </label>
                     <button type="button" class="report-filters-toggle no-print" data-report-filters-toggle aria-expanded="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i> <span>فلاتر أكتر</span> <b class="report-filters-count" data-report-filters-count hidden></b> <i class="fa-solid fa-chevron-down report-filters-chevron" aria-hidden="true"></i></button>
-                    <label class="report-field" data-report-fold for="cashFlowFrom">
-                        <span class="report-field-label">من شهر</span>
-                        <select id="cashFlowFrom" aria-label="من شهر" data-on="change" data-action="onCashFlowRangeChange" class="report-control app-input border focus:outline-none"></select>
+                    <label class="report-field ds-field" data-report-fold for="cashFlowFrom">
+                        <span class="report-field-label ds-field__label">من شهر</span>
+                        <select id="cashFlowFrom" aria-label="من شهر" data-on="change" data-action="onCashFlowRangeChange" class="report-control ds-control app-input border focus:outline-none"></select>
                     </label>
-                    <label class="report-field" data-report-fold for="cashFlowTo">
-                        <span class="report-field-label">إلى شهر</span>
-                        <select id="cashFlowTo" aria-label="إلى شهر" data-on="change" data-action="onCashFlowRangeChange" class="report-control app-input border focus:outline-none"></select>
+                    <label class="report-field ds-field" data-report-fold for="cashFlowTo">
+                        <span class="report-field-label ds-field__label">إلى شهر</span>
+                        <select id="cashFlowTo" aria-label="إلى شهر" data-on="change" data-action="onCashFlowRangeChange" class="report-control ds-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" data-report-fold for="cashFlowCashAccount">
-                        <span class="report-field-label">الصندوق</span>
-                        <select id="cashFlowCashAccount" aria-label="فلتر الصندوق" data-on="change" data-action="invalidateCashFlowPreview" class="report-control app-input border focus:outline-none"></select>
+                        <span class="report-field-label ds-field__label">الصندوق</span>
+                        <select id="cashFlowCashAccount" aria-label="فلتر الصندوق" data-on="change" data-action="invalidateCashFlowPreview" class="report-control ds-control app-input border focus:outline-none"></select>
                     </label>
                     <label class="report-field report-field-narrow" data-report-fold for="cashFlowComparison">
-                        <span class="report-field-label">المقارنة</span>
-                        <select id="cashFlowComparison" aria-label="وضع مقارنة الفترة" data-on="change" data-action="onCashFlowComparisonChange" class="report-control app-input border focus:outline-none">
+                        <span class="report-field-label ds-field__label">المقارنة</span>
+                        <select id="cashFlowComparison" aria-label="وضع مقارنة الفترة" data-on="change" data-action="onCashFlowComparisonChange" class="report-control ds-control app-input border focus:outline-none">
                             <option value="none">بدون مقارنة</option>
                             <option value="previous">الفترة السابقة</option>
                             <option value="previous_year">نفس الفترة من العام الماضي</option>
                         </select>
                     </label>
-                    <button type="button" data-on="click" data-action="generateCashFlowReport" class="report-action report-action-primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
+                    <button type="button" data-on="click" data-action="generateCashFlowReport" class="report-action report-action-primary ds-btn ds-btn--primary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
                     <div class="report-filter-summary" data-report-filter-summary="cashflow" hidden>
                         <span class="report-filter-summary-label">الفلاتر النشطة</span>
                         <span class="report-filter-chips" data-report-filter-list></span>
@@ -851,13 +851,13 @@
                     </div>
                 </div>
                 <div id="cashFlowPreview" aria-live="polite" class="report-preview text-xs leading-relaxed">
-                    <p class="report-preview-empty">جارٍ تحضير التقرير…</p>
+                    <div class="ds-state" role="status"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i><p>جارٍ تحضير التقرير…</p></div>
                 </div>
                 <div class="report-actions report-actions-4 no-print">
-                    <button type="button" id="cashFlowPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printCashFlowReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
-                    <button type="button" id="cashFlowPdfBtn" data-on="click" data-action="exportCashFlowPdf" disabled class="report-action report-action-primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
-                    <button type="button" id="cashFlowExportBtn" data-on="click" data-action="exportCashFlowCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="cashFlowExcelBtn" data-on="click" data-action="exportCashFlowExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="cashFlowPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printCashFlowReport" disabled class="report-action report-action-primary ds-btn ds-btn--primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
+                    <button type="button" id="cashFlowPdfBtn" data-on="click" data-action="exportCashFlowPdf" disabled class="report-action report-action-primary ds-btn ds-btn--primary"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF (صورة)</button>
+                    <button type="button" id="cashFlowExportBtn" data-on="click" data-action="exportCashFlowCsv" disabled class="report-action report-tone-amber ds-btn ds-btn--secondary"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    <button type="button" id="cashFlowExcelBtn" data-on="click" data-action="exportCashFlowExcel" disabled class="report-action report-tone-emerald ds-btn ds-btn--secondary"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">كل الأرقام من نفس بيانات التحصيل والمصروفات، محسوبة بالقرش. تغيير أي فلتر يحدّث التقرير في مكانه.</p>
             </div>

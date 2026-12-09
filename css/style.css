@@ -1293,6 +1293,24 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .report-action-primary:hover:not(:disabled) { border-color: var(--report-primary-solid-hover); background: var(--report-primary-solid-hover); }
 .report-action-compact { min-height: 2.25rem; padding: var(--space-35) var(--space-65); border-radius: var(--radius-75); font-size: var(--font-65); }
 
+/* زر التقرير على مكوّن الديزاين سيستم (.ds-btn): الشكل والسلوك من المكوّن، واللون من توكنز التقرير.
+   زر التقرير الأساسي لونه ثابت في كل الثيمات (brand royal blue) زي ما هو مكتوب فوق، وزر التصدير
+   بيفضل بلون معناه (أخضر Excel / أصفر CSV). الأسبقية هنا عشان ds-components بيتحمّل بعد style.css. */
+.report-action.ds-btn.report-action-primary {
+    --ds-btn-bg: var(--report-primary-solid);
+    --ds-btn-ink: var(--report-primary-ink);
+    --ds-btn-line: var(--report-primary-solid);
+}
+.report-action.ds-btn.report-action-primary:hover {
+    --ds-btn-bg: var(--report-primary-solid-hover);
+    --ds-btn-line: var(--report-primary-solid-hover);
+}
+.report-action.ds-btn:not(.report-action-primary) {
+    --ds-btn-bg: var(--report-tone-soft, color-mix(in srgb, var(--bg-input) 65%, transparent));
+    --ds-btn-ink: var(--report-tone, var(--text-main));
+    --ds-btn-line: var(--report-tone-line, var(--border-color));
+}
+
 /* بلاغات دفعات المالك: طابور قرار في أول تقرير المتأخرات.
    الموبايل: بطاقة بعرض كامل والأزرار تحت بعضها. التابلت والديسكتوب: بطاقة أفقية
    بأزرار جنب النص — أقل سكرول ممكن قبل القرار. */
