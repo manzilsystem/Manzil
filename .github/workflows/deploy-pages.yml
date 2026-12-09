@@ -30,7 +30,18 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          required=(
+          # الـpush على main بيشغّل شارد واحد بس من Chromium (سموك + إعدادات)،
+          # فالشوارد (2) و(3) و(4) مش موجودة على sha الدمج ومستحيل تبقى خضر عليه.
+          # البوابة بتطلب:
+          #  - على sha الدمج نفسه: اللي بيشتغل فعلاً على push
+          #  - ولو الكوميت merge commit: الستة كاملة على الـparent التاني (رأس الـPR)،
+          #    لأن دي نفس الشجرة اللي بتتنشر
+          push_required=(
+            "Node regression tests"
+            "Migration drift"
+            "Chromium smoke and settings flows (1)"
+          )
+          full_required=(
             "Node regression tests"
             "Migration drift"
             "Chromium smoke and settings flows (1)"
@@ -38,12 +49,26 @@ jobs:
             "Chromium smoke and settings flows (3)"
             "Chromium smoke and settings flows (4)"
           )
+          mapfile -t parents < <(gh api "repos/$REPO/commits/$SHA" --jq '.parents[].sha')
+          targets=()
+          for name in "${push_required[@]}"; do targets+=("$SHA|$name"); done
+          if [ "${#parents[@]}" -eq 2 ]; then
+            echo "merge commit: the full six must also be green on the merged head ${parents[1]}"
+            for name in "${full_required[@]}"; do targets+=("${parents[1]}|$name"); done
+          else
+            echo "::warning::not a merge commit (${#parents[@]} parent(s)); enforcing only the checks that run on push"
+          fi
           deadline=$(( $(date +%s) + 2400 ))
           while :; do
-            json="$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100")"
+            declare -A cache=()
             pending=0
-            for name in "${required[@]}"; do
-              line="$(printf '%s' "$json" | jq -r --arg n "$name" '
+            for target in "${targets[@]}"; do
+              sha="${target%%|*}"
+              name="${target#*|}"
+              if [ -z "${cache[$sha]:-}" ]; then
+                cache[$sha]="$(gh api "repos/$REPO/commits/$sha/check-runs?per_page=100")"
+              fi
+              line="$(printf '%s' "${cache[$sha]}" | jq -r --arg n "$name" '
                 [.check_runs[] | select(.name == $n)]
                 | sort_by(.started_at // "")
                 | last
@@ -51,20 +76,20 @@ jobs:
               status="${line%%|*}"
               conclusion="${line##*|}"
               if [ "$status" = "missing" ]; then
-                echo "::warning::$name has not reported yet"
+                echo "::warning::$name has not reported yet on ${sha:0:7}"
                 pending=1
               elif [ "$status" != "completed" ]; then
-                echo "$name: $status"
+                echo "$name on ${sha:0:7}: $status"
                 pending=1
               elif [ "$conclusion" != "success" ]; then
-                echo "::error::$name finished with $conclusion"
+                echo "::error::$name on ${sha:0:7} finished with $conclusion"
                 exit 1
               else
-                echo "$name: success"
+                echo "$name on ${sha:0:7}: success"
               fi
             done
             if [ "$pending" -eq 0 ]; then
-              echo "All required checks are green on $SHA"
+              echo "All required checks are green for $SHA"
               exit 0
             fi
             if [ "$(date +%s)" -ge "$deadline" ]; then
