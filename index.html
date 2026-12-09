@@ -25,8 +25,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=c705893f36">
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114"> <link rel="stylesheet" href="fonts/tajawal.css?v=285844d652"> <link rel="stylesheet" href="fonts/noto-kufi-arabic.css?v=6085c0b48e">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
-    <link rel="stylesheet" href="css/tailwind.css?v=f8ea82433b">
-    <link rel="stylesheet" href="css/style.css?v=1b1af00010">
+    <link rel="stylesheet" href="css/tailwind.css?v=0db59d29dc">
+    <link rel="stylesheet" href="css/style.css?v=00c1f864ef">
     <link rel="stylesheet" href="css/ds-tokens.css?v=ca012f057d"> <link rel="stylesheet" href="css/ds-components.css?v=6c6a55ccf4">
     <link rel="stylesheet" href="css/login.css?v=d8fc1e5004">
     <link rel="stylesheet" href="css/platform.css?v=5349571240">
@@ -261,6 +261,8 @@
                 </ol>
                 <p class="text-xs text-slate-500">لو احترت في حاجة، اسأل عم عبده من بطاقته أعلى الصفحة.</p>
             </section>
+
+            <!-- الأرقام الثلاثة الأولى: الرصيد، تحصيلات الشهر، المتأخرات -->
             <div class="dashboard-kpis grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <button type="button" id="assistantHomeCard" class="abdo-home" data-on="click" data-action="openAssistantModal" aria-label="اسأل عم عبده البواب">
                     <span class="abdo-home-figure" aria-hidden="true"><img src="icons/assistant-abbah-full.webp?v=d4803161ea" alt="" width="102" height="118" decoding="async"></span>
@@ -270,33 +272,83 @@
                     </span>
                     <span class="abdo-home-cta"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span>اسأل</span></span>
                 </button>
-                <div class="app-card p-4 rounded-3xl border flex flex-col justify-between">
-                    <div class="flex items-center gap-2 mb-2">
-                        <div class="dashboard-kpi-icon w-8 h-8 bg-emerald-500/10 text-emerald-400 rounded-xl flex items-center justify-center text-xs border border-emerald-500/20"><i class="fa-solid fa-arrow-trend-up"></i></div>
-                        <span class="text-xs text-slate-400 font-bold">التحصيلات</span>
-                    </div>
-                    <h3 class="dashboard-fig text-xl sm:text-2xl font-black text-emerald-400" id="totalIncomeDisplay">0 ج.م</h3>
-                    <p id="incomePeriodLabel" class="block text-xs text-slate-500 mt-1">إجمالي التحصيلات المسجلة منذ بدء التسجيل</p>
-                    <p id="incomeBreakdownLabel" class="hidden text-xs text-slate-500 mt-1 leading-5 break-words [text-wrap:balance]"></p>
-                </div>
-                <div class="app-card p-4 rounded-3xl border flex flex-col justify-between">
-                    <div class="flex items-center gap-2 mb-2">
-                        <div class="dashboard-kpi-icon w-8 h-8 bg-rose-500/10 text-rose-400 rounded-xl flex items-center justify-center text-xs border border-rose-500/20"><i class="fa-solid fa-arrow-trend-down"></i></div>
-                        <span class="text-xs text-slate-400 font-bold">المصروفات</span>
-                    </div>
-                    <h3 class="dashboard-fig text-xl sm:text-2xl font-black text-rose-400" id="totalExpenseDisplay">0 ج.م</h3>
-                    <p id="expensePeriodLabel" class="block text-xs text-slate-500 mt-1">إجمالي المصروفات المسجلة منذ بدء التسجيل</p>
-                </div>
-                <div class="app-card dashboard-balance col-span-2 lg:col-span-1 p-4 rounded-3xl border flex flex-col justify-between">
-                    <div class="flex items-center gap-2 mb-2">
-                        <div class="dashboard-kpi-icon dashboard-balance-icon w-8 h-8 rounded-xl flex items-center justify-center text-xs border"><i class="fa-solid fa-wallet" aria-hidden="true"></i></div>
-                        <span class="text-xs text-slate-400 font-bold">الرصيد الحالي بالخزنة</span>
-                    </div>
-                    <h3 class="dashboard-fig text-xl sm:text-2xl font-black dashboard-balance-figure" id="netBalanceDisplay">0 ج.م</h3>
-                    <p id="otherFundsLabel" class="hidden text-xs text-slate-400 mt-1 font-bold"></p>
-                    <p class="hidden sm:block text-xs text-slate-500 mt-1">الخزنة الرئيسية: الرصيد الافتتاحي + التحصيلات − المصروفات المسجلة منذ بدء التسجيل</p>
-                </div>
+
+                <button type="button" id="dashBalanceCard" class="dash-hero dash-balance app-card rounded-3xl border col-span-2 lg:col-span-1" data-on="click" data-action="openDashboardDetail" data-args='["balance"]' aria-label="الرصيد النقدي في الخزنة والصناديق — اعرض التفاصيل">
+                    <span class="dash-hero-top">
+                        <span class="dashboard-kpi-icon dashboard-balance-icon"><i class="fa-solid fa-wallet" aria-hidden="true"></i></span>
+                        <span class="dash-hero-label">الرصيد النقدي</span>
+                        <i class="fa-solid fa-chevron-left dash-hero-go" aria-hidden="true"></i>
+                    </span>
+                    <span class="dash-hero-figure dashboard-fig dashboard-balance-figure" id="netBalanceDisplay">٠ ج.م</span>
+                    <span class="dash-hero-sub" id="otherFundsLabel"></span>
+                </button>
+
+                <button type="button" id="dashIncomeCard" class="dash-hero app-card rounded-3xl border" data-on="click" data-action="openDashboardDetail" data-args='["income"]' aria-label="تحصيلات الشهر — اعرض التفاصيل">
+                    <span class="dash-hero-top">
+                        <span class="dashboard-kpi-icon dash-icon-income"><i class="fa-solid fa-arrow-trend-up" aria-hidden="true"></i></span>
+                        <span class="dash-hero-label">تحصيلات الشهر</span>
+                        <i class="fa-solid fa-chevron-left dash-hero-go" aria-hidden="true"></i>
+                    </span>
+                    <span class="dash-hero-figure dashboard-fig dash-figure-income" id="totalIncomeDisplay">٠ ج.م</span>
+                    <span class="dash-hero-sub" id="incomePeriodLabel"></span>
+                </button>
+
+                <button type="button" id="dashArrearsCard" class="dash-hero app-card rounded-3xl border" data-on="click" data-action="openDashboardDetail" data-args='["arrears"]' aria-label="المتأخرات — اعرض التفاصيل">
+                    <span class="dash-hero-top">
+                        <span class="dashboard-kpi-icon dash-icon-arrears"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
+                        <span class="dash-hero-label">متأخرات الملاك</span>
+                        <i class="fa-solid fa-chevron-left dash-hero-go" aria-hidden="true"></i>
+                    </span>
+                    <span class="dash-hero-figure dashboard-fig dash-figure-arrears" id="totalArrearsDisplay">٠ ج.م</span>
+                    <span class="dash-hero-sub" id="arrearsSummaryLabel"></span>
+                </button>
             </div>
+
+            <!-- إجابات المدير: كل سطر رقم بيفتح تفاصيله -->
+            <section class="app-card dash-answers rounded-3xl border" aria-labelledby="dashAnswersTitle">
+                <h2 id="dashAnswersTitle" class="dash-answers-title">أسئلة المدير</h2>
+
+                <button type="button" class="dash-row" data-on="click" data-action="openDashboardDetail" data-args='["dues"]' aria-label="الاشتراكات المستحقة — اعرض التفاصيل">
+                    <span class="dash-row-icon dash-icon-due"><i class="fa-solid fa-hand-holding-dollar" aria-hidden="true"></i></span>
+                    <span class="dash-row-main">
+                        <span class="dash-row-label">الاشتراكات المستحقة</span>
+                        <span class="dash-row-sub" id="duesSummaryLabel">المسدد <b id="duesPaidDisplay">٠</b> من <b id="duesDueDisplay">٠</b> ج.م · التحصيل <b id="collectionRateDisplay" class="dash-rate">٠٪</b><span id="duesPriorNote" class="hidden"> · منه رصيد سابق <b id="duesPriorDisplay">٠</b></span></span>
+                        <span class="dash-progress-track dashboard-progress-track hidden" role="progressbar" aria-label="نسبة تحصيل الشهر الحالي" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="collectionRateBar" class="dashboard-progress-fill" data-tone="danger"></span></span>
+                    </span>
+                    <span class="dash-row-value" id="duesOutstandingDisplay">٠ ج.م</span>
+                    <i class="fa-solid fa-chevron-left dash-row-go" aria-hidden="true"></i>
+                </button>
+
+                <button type="button" class="dash-row" data-on="click" data-action="openDashboardDetail" data-args='["expenses"]' aria-label="المصروفات — اعرض التفاصيل">
+                    <span class="dash-row-icon dash-icon-expense"><i class="fa-solid fa-receipt" aria-hidden="true"></i></span>
+                    <span class="dash-row-main">
+                        <span class="dash-row-label">المصروفات</span>
+                        <span class="dash-row-sub" id="expensePeriodLabel"></span>
+                    </span>
+                    <span class="dash-row-value dash-figure-expense" id="totalExpenseDisplay">٠ ج.م</span>
+                    <i class="fa-solid fa-chevron-left dash-row-go" aria-hidden="true"></i>
+                </button>
+
+                <div class="dash-row dash-row-static">
+                    <span class="dash-row-icon dash-icon-flats"><i class="fa-solid fa-building" aria-hidden="true"></i></span>
+                    <span class="dash-row-main">
+                        <span class="dash-row-label">الشقق</span>
+                        <span class="dash-row-sub" id="dashApartmentsSub"></span>
+                    </span>
+                    <span class="dash-split">
+                        <button type="button" class="dash-chip dash-chip-ok" data-on="click" data-action="openDashboardDetail" data-args='["paid"]' aria-label="الشقق المسددة — اعرض القائمة"><b id="dashPaidCount">٠</b><span>مسددة</span></button>
+                        <button type="button" class="dash-chip dash-chip-warn" data-on="click" data-action="openDashboardDetail" data-args='["unpaid"]' aria-label="الشقق غير المسددة — اعرض القائمة"><b id="dashUnpaidCount">٠</b><span>غير مسددة</span></button>
+                    </span>
+                </div>
+
+                <div class="dash-recent">
+                    <div class="dash-recent-head">
+                        <h3 class="dash-row-label">آخر العمليات المالية</h3>
+                        <button type="button" class="dash-link" data-on="click" data-action="openDashboardDetail" data-args='["recent"]'>عرض الكل</button>
+                    </div>
+                    <div id="dashRecentList" class="dash-recent-list"></div>
+                </div>
+            </section>
 
             <section class="app-card dashboard-quick p-3 rounded-3xl border" aria-labelledby="quickActionsTitle">
                 <h2 id="quickActionsTitle" class="sr-only">إجراءات سريعة</h2>
@@ -316,45 +368,42 @@
                 </div>
             </section>
 
-            <section id="dashboardRemindersCard" class="app-card dashboard-reminders hidden p-3 rounded-3xl border" aria-labelledby="dashboardRemindersTitle">
-                <div class="flex items-center justify-between gap-3">
-                    <div class="min-w-0">
-                        <h2 id="dashboardRemindersTitle" class="font-bold text-sm flex items-center gap-2"><i class="fa-brands fa-whatsapp text-emerald-400" aria-hidden="true"></i> تذكيرات اليوم</h2>
-                        <p id="dashboardRemindersText" class="text-xs text-slate-400 mt-1"></p>
-                    </div>
-                    <button type="button" data-on="click" data-action="openArrearsRemindersList" data-args='[""]' class="min-h-11 px-4 rounded-xl bg-emerald-600 text-white text-xs font-bold shrink-0">افتح القائمة</button>
+            <!-- التنبيهات اللي محتاجة قرار المدير -->
+            <section id="dashboardAlertsCard" class="app-card dash-alerts rounded-3xl border" aria-labelledby="dashAlertsTitle">
+                <div class="dash-alerts-head">
+                    <h2 id="dashAlertsTitle" class="dash-answers-title"><i class="fa-solid fa-bell" aria-hidden="true"></i> تنبيهات تحتاج تدخلك</h2>
+                    <span id="dashboardAlertsCount" class="dash-alerts-count hidden"></span>
                 </div>
-            </section>
 
-            <section class="app-card p-4 sm:p-5 rounded-3xl border space-y-3" aria-labelledby="monthSummaryTitle">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="relative flex items-center gap-2 min-w-0">
-                        <h2 id="monthSummaryTitle" class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-calendar-check text-emerald-400"></i> ملخص الشهر الحالي</h2>
-                        <details class="month-help"><summary class="cursor-pointer font-bold text-indigo-400" aria-label="تفاصيل حساب نسبة التحصيل">؟</summary><span class="month-help-pop">المسدد = نقدي + رصيد سابق، وكل شقة بحد أقصى مستحقها؛ دفعة زائدة من شقة لا تغطي نقص شقة أخرى.</span></details>
-                    </div>
-                    <span id="currentMonthSummaryLabel" class="text-xs text-slate-500"></span>
+                <div id="dashboardRemindersCard" class="dash-alert hidden">
+                    <span class="dash-row-icon dash-icon-warn"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></span>
+                    <span class="dash-row-main">
+                        <span class="dash-row-label">تذكيرات المتأخرات</span>
+                        <span class="dash-row-sub" id="dashboardRemindersText"></span>
+                    </span>
+                    <button type="button" data-on="click" data-action="openArrearsRemindersList" data-args='[""]' class="dash-action">افتح القائمة</button>
                 </div>
-                <div class="dashboard-month-grid grid grid-cols-2 sm:grid-cols-3 gap-2 text-center">
-                    <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">نسبة التحصيل</p><p id="collectionRateDisplay" class="dashboard-fig text-base font-black month-stat-value" data-tone="neutral">0%</p>
-                        <div class="dashboard-progress-track hidden h-1.5 rounded-full overflow-hidden mt-1.5 mx-1" role="progressbar" aria-label="نسبة تحصيل الشهر الحالي" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                            <div id="collectionRateBar" class="dashboard-progress-fill h-full rounded-full transition-all" data-tone="danger" style="width:0%"></div>
-                        </div>
-                    </div>
-                    <div class="app-input border rounded-2xl p-2"><p class="text-xs text-slate-500">المسدد</p><p id="currentMonthPaidDisplay" class="dashboard-fig text-base font-black">0 ج.م</p></div>
-                    <div id="partialPaymentsTile" class="hidden app-input border rounded-2xl p-2 col-span-2 sm:col-span-1"><p class="text-xs text-slate-500">دفع جزئي</p><p id="partialPaymentsDisplay" class="dashboard-fig text-base font-black month-stat-value" data-tone="neutral">0</p></div>
-                </div>
-                <p class="text-xs text-slate-500 leading-relaxed">نسبة التحصيل = المسدد ÷ صافي المستحق.</p>
-            </section>
 
-            <details class="app-card rounded-3xl border overflow-hidden dashboard-arrears">
-                <summary class="p-4 cursor-pointer flex items-center justify-between gap-3 text-sm font-bold">
-                    <span><i id="unpaidResidentsWarning" class="hidden fa-solid fa-triangle-exclamation text-amber-400 ml-2" aria-hidden="true"></i> متأخرات الملاك</span>
-                    <i class="fa-solid fa-chevron-down text-xs text-slate-400" aria-hidden="true"></i>
-                </summary>
-                <div class="p-4 pt-0">
-                <div id="unpaidResidentsContainer" class="space-y-2"></div>
+                <div id="dashboardOwnerReportsAlert" class="dash-alert hidden">
+                    <span class="dash-row-icon dash-icon-info"><i class="fa-solid fa-file-circle-check" aria-hidden="true"></i></span>
+                    <span class="dash-row-main">
+                        <span class="dash-row-label">بلاغات دفع من الملاك</span>
+                        <span class="dash-row-sub" id="dashboardOwnerReportsText"></span>
+                    </span>
+                    <button type="button" data-on="click" data-action="openOwnerReportsQueue" class="dash-action">مراجعة</button>
                 </div>
-            </details>
+
+                <div id="dashboardNotificationsAlert" class="dash-alert hidden">
+                    <span class="dash-row-icon dash-icon-info"><i class="fa-solid fa-bell" aria-hidden="true"></i></span>
+                    <span class="dash-row-main">
+                        <span class="dash-row-label">إشعارات جديدة</span>
+                        <span class="dash-row-sub" id="dashboardNotificationsText"></span>
+                    </span>
+                    <button type="button" data-on="click" data-action="toggleManagerNotifications" data-args='[true]' class="dash-action">افتح</button>
+                </div>
+
+                <p id="dashboardAlertsEmpty" class="dash-alerts-empty">مفيش حاجة محتاجة تدخلك دلوقتي.</p>
+            </section>
 
             <details class="app-card rounded-3xl border overflow-hidden">
                 <summary class="p-4 cursor-pointer flex items-center justify-between gap-3 text-sm font-bold">
@@ -489,6 +538,7 @@
                 <select id="residentStatusFilter" aria-label="تصفية الشقق حسب حالة السداد" data-on="change" data-action="renderResidentsGrid">
                     <option value="all">كل الحالات</option>
                     <option value="paid">مسدد بالكامل</option>
+                    <option value="unpaid">غير مسددة الشهر ده</option>
                     <option value="partial">دفع جزئي</option>
                     <option value="due">لم يتأخر بعد</option>
                     <option value="overdue">متأخر</option>
@@ -2656,7 +2706,7 @@
                     <p>من أيقونة السحابة افتح إدارة النسخ. زر «إنشاء نسخة احتياطية الآن» ينشئ نسخة كاملة من قاعدة البيانات على الخادم؛ أما «تصدير JSON» فيحفظ نسخة محلية من بيانات التطبيق. النسخ التلقائي يعمل يوميًا، والاستعادة تستبدل قاعدة الإنتاج بالكامل وتتطلب تأكيدًا صريحًا.</p>
                 </section>
                 <div class="app-input border rounded-2xl p-3 text-xs text-amber-300">
-                    <i class="fa-solid fa-shield-halved ml-1"></i> المصادقة والبيانات محفوظة في Supabase، وكل مبنى معزول عن التاني. لا تضع مفاتيح إدارية أو كلمات مرور في ملفات الواجهة.
+                    <i class="fa-solid fa-shield-halved ml-1"></i> المصادقة والبيانات محفوظة في خدمة قاعدة البيانات السحابية، وكل مبنى معزول عن التاني. لا تضع مفاتيح إدارية أو كلمات مرور في ملفات الواجهة.
                 </div>
                 <button data-on="click" data-action="closeModal" data-args='["guideModal"]' class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-2xl font-bold transition">فهمت</button>
             </div>
@@ -3294,12 +3344,33 @@
         </div>
     </div>
 
+    <!-- لوحة تفاصيل أرقام الرئيسية: كل رقم بيفتح قائمته المفلترة -->
+    <div id="dashboardDetailModal" role="dialog" aria-modal="true" aria-labelledby="dashDetailTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
+        <div class="app-card border w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-fadeIn flex flex-col max-h-[85vh]">
+            <div class="dash-detail-head px-4 py-3 flex items-center justify-between gap-3">
+                <button type="button" data-on="click" data-action="closeModal" data-args='["dashboardDetailModal"]' aria-label="إغلاق التفاصيل" class="dash-detail-close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                <div class="min-w-0 text-right">
+                    <h3 id="dashDetailTitle" class="font-bold text-sm"></h3>
+                    <p id="dashDetailSub" class="text-xs dash-detail-sub"></p>
+                </div>
+            </div>
+            <div class="p-4 pt-3 space-y-2 overflow-y-auto">
+                <div id="dashDetailSummary" class="dash-detail-summary"></div>
+                <div id="dashDetailBody" class="space-y-1.5"></div>
+                <div id="unpaidResidentsContainer" class="space-y-2"></div>
+            </div>
+            <div id="dashDetailFoot" class="dash-detail-foot px-4 py-3">
+                <button type="button" id="dashDetailAction" class="dash-action" data-on="click" data-action="dashboardDetailGo" data-args='["balance"]'>افتح</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-4781a0f346" defer></script>
+    <script src="js/telemetry.js?v=manzil-3bbde2db9a" defer></script>
     <script src="js/state.js?v=c334cf8185" defer></script>
     <script src="js/ds.js?v=4662dbbc85" defer></script>
     <script src="js/access.js?v=bc8353871d" defer></script>
-    <script src="js/render.js?v=56203382e0" defer></script>
+    <script src="js/render.js?v=e73dfcc03e" defer></script>
     <script src="js/crud.js?v=d4c44b3df5" defer></script>
     <script src="js/notices.js?v=5dfe86568a" defer></script>
     <script src="js/push.js?v=39a0e20ae4" defer></script>
@@ -3322,7 +3393,7 @@
     <!-- Owner statements report -->
     <script src="js/settings.js?v=8f588c34a6" defer></script>
     <script src="vendor/supabase.js?v=8816af04d9" defer></script>
-    <script src="js/supabase.js?v=4ffe8e3451" defer></script>
+    <script src="js/supabase.js?v=79446bde27" defer></script>
     <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
     <script src="js/manager-signup.js?v=7654f1ad69" defer></script>
     <script src="js/cashbox.js?v=79c340c33f" defer></script>
@@ -3333,6 +3404,6 @@
     <script src="js/places/index.js?v=9517b2134d" defer></script>
     <script src="js/places-local.js?v=9570e4d7f6" defer></script>
     <script src="js/assistant-groq.js?v=4e18e54e15" defer></script>
-    <script src="js/platform/platform-core.js?v=e5a6cead8c" defer></script> <script src="js/platform/platform-data.js?v=0a297fb599" defer></script> <script src="js/platform/platform-pages.js?v=73a0f41406" defer></script> <script src="js/app.js?v=74da7a7a25" defer></script>
+    <script src="js/platform/platform-core.js?v=e5a6cead8c" defer></script> <script src="js/platform/platform-data.js?v=0a297fb599" defer></script> <script src="js/platform/platform-pages.js?v=73a0f41406" defer></script> <script src="js/app.js?v=33070bba43" defer></script>
 </body>
 </html>
