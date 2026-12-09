@@ -63,3 +63,14 @@ test('notification preference writes stay inside the building', () => {
     assert.match(settings, /\.eq\('building_id', activeBuildingId\)/);
     assert.match(settings, /onConflict: 'building_id,kind'/);
 });
+
+test('the notification kinds explain themselves in plain Arabic', () => {
+    assert.ok(settings.includes("hint: 'لما تتسجل دفعة، أو يوصلك بلاغ دفع من مالك.'"), 'payment hint wording is approved by the owner');
+    const hints = [...settings.matchAll(/hint: '([^']+)'/g)].map(match => match[1]);
+    assert.ok(hints.length >= 4, 'every kind carries a hint');
+    for (const hint of hints) {
+        assert.ok(hint.trim().length > 10, `hint too short: ${hint}`);
+        assert.ok(!/\s{2,}/.test(hint), `double space in hint: ${hint}`);
+        assert.ok(/[.،]$/.test(hint) || hint.endsWith('…'), `hint must end like a sentence: ${hint}`);
+    }
+});

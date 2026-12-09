@@ -1188,10 +1188,10 @@ async function sendSettingsPasswordReset() {
  * لأنه بيحدد موعد التنبيه نفسه، ومفتاحين لنفس النوع بيلخبطوا.
  */
 const NOTIFICATION_PREFERENCE_KINDS = [
-    { kind: 'payment', title: 'الدفعات وبلاغات الدفع', hint: 'لما تتسجل دفعة، أو يتقرر بلاغ دفع اتبعت من مالك.' },
+    { kind: 'payment', title: 'الدفعات وبلاغات الدفع', hint: 'لما تتسجل دفعة، أو يوصلك بلاغ دفع من مالك.' },
     { kind: 'expense', title: 'المصروفات', hint: 'لما يتسجل مصروف على العمارة.' },
-    { kind: 'backup_stale', title: 'النسخ الاحتياطي', hint: 'لما النسخة الاحتياطية تتأخر عن ميعادها.' },
-    { kind: 'announcement', title: 'تنبيهات النظام', hint: 'أخطاء التطبيق المتكررة ومشاكل التشغيل.' }
+    { kind: 'backup_stale', title: 'النسخ الاحتياطي', hint: 'لما تتأخر النسخة الاحتياطية عن ميعادها.' },
+    { kind: 'announcement', title: 'تنبيهات النظام', hint: 'لما يتكرر خطأ في التطبيق، أو تحصل مشكلة في التشغيل.' }
 ];
 
 function notificationPrefEscape(value) {
@@ -1259,10 +1259,10 @@ async function toggleNotificationPreference(kind) {
                 updated_by: (typeof activeSession !== 'undefined' && typeof activeSession?.user?.id === 'string') ? activeSession.user.id : null
             }, { onConflict: 'building_id,kind' });
         if (error) throw error;
-        if (typeof toast === 'function') toast(enabled ? 'تم تفعيل النوع' : 'تم إيقاف النوع');
+        if (typeof toast === 'function') toast(enabled ? 'هنبعتلك إشعارات النوع ده' : 'مش هتوصلك إشعارات النوع ده');
     } catch (error) {
         input.checked = !enabled;
-        if (typeof toast === 'function') toast('تعذر حفظ الاختيار، جرّب تاني', 'error');
+        if (typeof toast === 'function') toast('مقدرناش نحفظ الاختيار، جرّب تاني', 'error');
     } finally {
         input.disabled = false;
     }
