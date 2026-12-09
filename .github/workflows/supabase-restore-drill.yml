@@ -156,8 +156,12 @@ jobs:
           const problems = [];
           const expected = manifest.public || {};
           const got = restored.public || {};
+          // الجداول دي الـdump نفسه بيستثنيها (سجلات تشغيل، مش بيانات)، فمقارنتها
+          // هتطلع ناقصة دايمًا وهي مش المفروض تكون في النسخة.
+          const notDumped = new Set(['backup_catalog', 'restore_requests', 'backup_requests']);
 
           for (const [table, count] of Object.entries(expected)) {
+            if (notDumped.has(table)) continue;
             if (!(table in got)) {
               problems.push(`الجدول ${table} مش موجود في النسخة المستعادة`);
               continue;
