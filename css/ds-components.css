@@ -683,12 +683,61 @@ select.ds-control { cursor: pointer; }
 .ds-toast--danger { background: var(--ds-danger-solid); border-color: var(--ds-danger-solid); color: var(--ds-on-danger); }
 .ds-toast--info { background: var(--ds-primary); border-color: var(--ds-primary); color: var(--ds-on-primary); }
 
+/* =====================================================================
+   11) مبدّل العرض — .ds-viewswitch
+   شاشة واحدة وفيها عرضين لنفس البيانات (كروت/جدول): المستخدم بيختار،
+   واختياره بيتحفظ على الجهاز. الافتراضي دايمًا أول خيار في الترتيب.
+   ===================================================================== */
+.ds-viewswitch {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-space-1);
+    padding: var(--ds-space-1);
+    border: var(--ds-border-1) solid var(--ds-line);
+    border-radius: var(--ds-radius-chip);
+    background: var(--ds-surface-2);
+}
+.ds-viewswitch__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-space-1);
+    min-height: var(--ds-touch-min);
+    padding-inline: var(--ds-space-3);
+    border: var(--ds-border-1) solid transparent;
+    border-radius: var(--ds-radius-chip);
+    background: transparent;
+    color: var(--ds-text-2);
+    font-family: inherit;
+    font-size: var(--ds-text-caption);
+    font-weight: var(--ds-weight-bold);
+    line-height: var(--ds-leading-tight);
+    cursor: pointer;
+    transition: background var(--ds-motion-fast) var(--ds-ease), color var(--ds-motion-fast) var(--ds-ease), border-color var(--ds-motion-fast) var(--ds-ease);
+}
+.ds-viewswitch__btn:hover { background: var(--ds-hover-tint); color: var(--ds-text); }
+/* المختار: بيطلع من الأرضية كأنه الزر المضغوط — مش لون لوحده، الإطار والظل كمان */
+.ds-viewswitch__btn[aria-pressed="true"] {
+    background: var(--ds-surface);
+    border-color: var(--ds-line-strong);
+    color: var(--ds-text);
+    box-shadow: var(--ds-shadow-1);
+}
+.ds-viewswitch__btn:focus-visible {
+    outline: var(--ds-focus-width) solid var(--ds-focus-ring);
+    outline-offset: var(--ds-focus-offset);
+}
+@media (min-width: 768px) {
+    .ds-viewswitch__btn { min-height: var(--ds-control-h-sm); }
+}
+
 /* حركة أقل لمن طلب تقليل الحركة في نظامه */
 @media (prefers-reduced-motion: reduce) {
     .ds-btn,
     .ds-control,
     .ds-search__item,
     .ds-modal__close,
+    .ds-viewswitch__btn,
     .ds-icon-btn { transition: none; }
     .ds-btn:active { transform: none; }
     .ds-spinner,

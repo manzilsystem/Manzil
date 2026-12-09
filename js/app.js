@@ -558,6 +558,7 @@ const DELEGATED_ACTIONS = new Set([
     'setArrearsReminderFilter',
     'setArrearsReminderTone',
     'setIncomeNoteSuggestion',
+    'setIncomeView',
     'setLoginMode',
     'setPrintPaper',
     'setResidentStatusFilter',
