@@ -24,6 +24,8 @@ function run() {
             getItem: k => (k in store ? store[k] : null),
             setItem: (k, v) => { store[k] = String(v); },
             removeItem: k => { delete store[k]; },
+            get length() { return Object.keys(store).length; },
+            key: i => Object.keys(store)[i] ?? null,
         };
         const events = [];
         const document = {
@@ -44,6 +46,13 @@ function run() {
 
         (async () => {
             const out = {};
+            // كاش بيانات عمارة + تفضيلات جهاز، عشان نتأكد اللي بيتشال واللي بيفضل.
+            store['manzil_apartments_b1'] = '{"apartments":22}';
+            store['manzil_cashbox_b1'] = '{"total":34100}';
+            store['manzil.backup-console.v1.b1'] = '{"backups":1}';
+            store['manzil-assistant-context'] = '{"building":"b1"}';
+            store['manzil.theme'] = 'dark';
+            store['manzil_printPaper'] = 'a4';
             out.freshExpired = idleExpired();
             out.freshElapsed = idleElapsedMs();
 
@@ -68,6 +77,12 @@ function run() {
             out.lockMessage = (calls.filter(c => c.kind === 'modal').pop() || {}).message || '';
             out.activityKeyRemoved = !(IDLE_ACTIVITY_KEY in store);
             out.sessionAgeKeyRemoved = !(SESSION_AGE_KEY in store);
+
+            out.buildingCachesRemoved = !('manzil_apartments_b1' in store)
+                && !('manzil_cashbox_b1' in store)
+                && !('manzil.backup-console.v1.b1' in store)
+                && !('manzil-assistant-context' in store);
+            out.devicePrefsKept = store['manzil.theme'] === 'dark' && store['manzil_printPaper'] === 'a4';
 
             startIdleWatch();
             out.registeredPointer = events.filter(e => e === 'add:pointerdown').length;
@@ -97,6 +112,11 @@ test('الجلسة بتتقفل بعد ٣٠ دقيقة خمول', () => {
     assert.match(result.lockMessage, /30 دقيقة/);
     assert.equal(result.activityKeyRemoved, true);
     assert.equal(result.sessionAgeKeyRemoved, true);
+});
+
+test('قفل الجلسة بيمسح كاش بيانات العمارة ويسيب تفضيلات الجهاز', () => {
+    assert.equal(result.buildingCachesRemoved, true, 'كاش التقارير/الخزنة/النسخ/المساعد لازم يختفي بعد القفل');
+    assert.equal(result.devicePrefsKept, true, 'تفضيلات الجهاز (ثيم/ورق طباعة) لازم تفضل');
 });
 
 test('تحذير قبل القفل مرة واحدة بس من غير قفل', () => {
