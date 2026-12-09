@@ -1072,15 +1072,15 @@
                         <p class="text-xs font-bold">السجل التاريخي الكامل</p>
                         <p class="text-xs text-slate-500 mt-1">كل تغيير محفوظ بقيمته السابقة والجديدة وتاريخ تسجيله. السجلات السابقة لا تُحذف ولا تُستبدل.</p>
                     </div>
-                    <div class="overflow-x-auto max-h-64">
-                        <table class="w-full text-xs text-right min-w-[680px]">
-                            <thead class="text-slate-400 bg-slate-900/40">
+                    <div class="ds-table-wrap max-h-80 ds-table-wrap--cards">
+                        <table class="ds-table ds-table--wrap ds-table--cards">
+                            <thead>
                                 <tr>
-                                    <th class="px-3 py-2">شهر السريان</th>
-                                    <th class="px-3 py-2">القيمة السابقة</th>
-                                    <th class="px-3 py-2">القيمة الجديدة</th>
-                                    <th class="px-3 py-2">تاريخ التسجيل</th>
-                                    <th class="px-3 py-2">النوع</th>
+                                    <th scope="col">شهر السريان</th>
+                                    <th scope="col" class="ds-num">القيمة السابقة</th>
+                                    <th scope="col" class="ds-num">القيمة الجديدة</th>
+                                    <th scope="col">تاريخ التسجيل</th>
+                                    <th scope="col">النوع</th>
                                 </tr>
                             </thead>
                             <tbody id="subscriptionRateHistoryBody"></tbody>
@@ -1129,15 +1129,15 @@
                         </div>
                         <span id="adjustmentListCount" class="text-xs text-slate-500 shrink-0"></span>
                     </div>
-                    <div class="overflow-x-auto max-h-64">
-                        <table class="w-full text-xs text-right min-w-[640px]">
-                            <thead class="text-slate-400 bg-slate-900/40">
+                    <div class="ds-table-wrap max-h-80 ds-table-wrap--cards">
+                        <table class="ds-table ds-table--wrap ds-table--cards">
+                            <thead>
                                 <tr>
-                                    <th class="px-3 py-2 whitespace-nowrap">الشهر</th>
-                                    <th class="px-3 py-2 whitespace-nowrap">النوع</th>
-                                    <th class="px-3 py-2 whitespace-nowrap">المبلغ</th>
-                                    <th class="px-3 py-2">السبب</th>
-                                    <th class="px-3 py-2 whitespace-nowrap">إجراءات</th>
+                                    <th scope="col">الشهر</th>
+                                    <th scope="col">النوع</th>
+                                    <th scope="col" class="ds-num">المبلغ</th>
+                                    <th scope="col">السبب</th>
+                                    <th scope="col">إجراءات</th>
                                 </tr>
                             </thead>
                             <tbody id="adjustmentListBody"></tbody>
