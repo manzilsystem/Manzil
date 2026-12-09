@@ -20,10 +20,12 @@ These credentials and `.invalid` addresses are test-only. Never reuse them in a 
 
 ```sh
 npm run build:index
-npm run check:index
 ```
 
-CI fails when the committed `index.html` does not match the template, so do not edit `index.html` directly.
+The generated files (`index.html`, `sw.js`, `version.json`, `js/telemetry.js`,
+`css/tailwind.css`, `vendor/`) are not committed: git ignores them and both CI and the
+deploy workflow build them. Never edit them by hand and never commit them; a stale copy
+on your disk is replaced by `npm run build:index`.
 
 ## Run the local database
 

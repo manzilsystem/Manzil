@@ -4,6 +4,15 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const port = Number(process.env.PORT || 8123);
+
+// index.html وsw.js وversion.json مولّدين ومش متتبوعين في الريبو. لو حد شغّل
+// الاختبارات من غير build، كل صفحة بترجع 404 والسبب يبقى مش واضح من الرسالة.
+for (const required of ['index.html', 'sw.js', 'version.json']) {
+    if (!fs.existsSync(path.join(root, required))) {
+        console.error(`${required} is missing: it is generated, not committed. Run: npm run build:index`);
+        process.exit(1);
+    }
+}
 const types = {
     '.html': 'text/html; charset=utf-8',
     '.js': 'text/javascript; charset=utf-8',

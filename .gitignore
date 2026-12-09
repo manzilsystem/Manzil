@@ -24,3 +24,13 @@ js/vendor/*
 docs/assistant-local-ai-evaluation.md
 licenses/
 ds-shots/
+
+# أصول مولّدة: `npm run build:index` بيبنيها في النشر والـCI والجهاز المحلي.
+# مش متتبعة عن قصد عشان ما تعملش تعارض rebase بين كل PR وPR.
+# ملاحظة: vendor/ بيفضل متتبوع (بيتغير بس مع تحديث الاعتماديات) لأن Tailwind
+# بيكتشف مصادره من الشجرة، ولو تجاهلناه الـCSS المولّد بيتغير.
+/index.html
+/sw.js
+/version.json
+/js/telemetry.js
+/css/tailwind.css

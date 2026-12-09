@@ -42,14 +42,15 @@
 
 ### أ. الاستضافة الحالية (GitHub Pages)
 
-لا خطوة يدوية: النشر يقع على `main`، والبناء يعمل محليًا ثم يُلتزم الناتج.
+لا خطوة يدوية: النشر يقع على `main`، و`.github/workflows/deploy-pages.yml` هو اللي بيبني الأصول وينشرها.
 
 ```sh
-npm run build:index   # يحدّث index.html وsw.js وjs/telemetry.js للإصدار المشتق
-npm run check:index   # يفشل إن كان أحد الملفات المولَّدة غير مطابق
+npm run build:index   # يحدّث index.html وsw.js وversion.json وjs/telemetry.js للإصدار المشتق
 ```
 
-`npm run check:index` يعمل داخل `quality-checks.yml`، فأي `index.html` قديم يوقف الـPR. **لا تُحرّر الملفات المولَّدة يدويًا.**
+الأصول المولَّدة (`index.html` و`sw.js` و`version.json` و`js/telemetry.js` و`css/tailwind.css` و`vendor/`)
+**مش متتبعة في الريبو**، فمفيش «ملف قديم» يتوقف عليه الـPR ومفيش تعارض rebase بين الـPRs عليها.
+الـCI بيبنيها قبل الاختبارات، والنشر بيبنيها قبل الرفع. **لا تُحرّر الملفات المولَّدة يدويًا ولا تُلتزم.**
 
 ### ب. النقل إلى Netlify أو Cloudflare Pages
 
@@ -124,7 +125,7 @@ CDN بتاع GitHub Pages بيبني مفتاح الكاش على **المسار
 | العَرَض | الفحص |
 |---|---|
 | التحديث لا يظهر | افتح DevTools ← Application ← Service Workers وتأكد من التسجيل والتنشيط، ثم راجع `CACHE_NAME` في `sw.js` مقابل السابق |
-| `check:index` يفشل | شغّل `npm run build:index` والْتَزم الناتج |
+| ملف مولَّد ناقص أو قديم على جهازك | شغّل `npm run build:index` (الملفات دي مش متتبعة، فالبناء هو المصدر) |
 | الصفحة لا تعيد التحميل على إصدار جديد | تأكد من تنفيذ `sw-register.js` (يبدأ بـ`?v=`)، ومن أن الصفحة ليست أول تثبيت (`hadController`)، وأنه لا توجد نافذة مفتوحة أو حقل مملوء يُبقي التحديث منتظرًا |
 | إعادة تحميل متكررة | تحقق أن نمط أول تثبيت لم يُخفَّض: `hadController` و`controllerChanges` في `js/sw-register.js` |
 | أصول لا تُخَزَّن | راجع `APP_SHELL`؛ التخزين متسامح مع 404 عمدًا فلا يفشل التثبيت كله |

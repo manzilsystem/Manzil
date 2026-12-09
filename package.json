@@ -6,8 +6,8 @@
     "scripts": {
         "build:css": "node scripts/build-css.mjs",
         "build:vendor": "node scripts/build-vendor.mjs",
-        "build:index": "npm run build:css && npm run build:vendor && node scripts/build-index.mjs",
-        "check:index": "node scripts/build-css.mjs --check && node scripts/build-vendor.mjs --check && node scripts/build-index.mjs --check",
+        "build:index": "node scripts/build-vendor.mjs && node scripts/build-css.mjs && node scripts/build-index.mjs",
+        "check:index": "npm run build:index",
         "check:supabase": "node scripts/check-supabase.cjs",
         "check:conflicts": "node scripts/check-conflict-markers.cjs",
         "check:secrets": "node scripts/check-secrets.cjs",

@@ -17,13 +17,17 @@ function triggerSection(text, name) {
 }
 
 test('pull requests only run the app CI for changes that can affect app code or tests', () => {
+    // index.html وsw.js بقوا مولّدين ومش متتبوعين، فمش ممكن يظهروا في diff؛
+    // بدالهم المصادر اللي بتولّدهم.
     const requiredPaths = [
-        'index.html',
+        'src/**',
+        'scripts/**',
+        'package.json',
+        'package-lock.json',
         'css/**',
         'js/**',
         'icons/**',
         'manifest.json',
-        'sw.js',
         'supabase/**',
         'tests/**',
         '.github/workflows/**'

@@ -107,7 +107,14 @@ jobs:
             "Chromium smoke and settings flows (4)"
           )
 
-          mapfile -t parents < <(api "repos/$REPO/commits/$SHA" | jq -r '.parents[].sha')
+          # النداء هنا مش جوه <(...) عن قصد: process substitution بتخفي فشل النداء،
+          # فكان ممكن حارس «رأس الـPR» يتشال بهدوء من غير ما حد يعرف.
+          commit_json="$(api "repos/$REPO/commits/$SHA")"
+          mapfile -t parents < <(printf '%s' "$commit_json" | jq -r '.parents[].sha')
+          if [ "${#parents[@]}" -eq 0 ]; then
+            echo "::error::could not read the parents of $SHA from the GitHub API"
+            exit 1
+          fi
           tree_of() { api "repos/$REPO/commits/$1" | jq -r '.commit.tree.sha'; }
 
           targets=()
@@ -195,6 +202,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      # الأصول المولّدة (index.html وsw.js وversion.json وjs/telemetry.js
+      # وcss/tailwind.css وvendor/) مش متتبعة في الريبو. النشر بيبنيها هنا من
+      # المصادر، فالموقع بيطلع من نفس الكوميت بالظبط، ومفيش تعارض rebase بين
+      # الـPRs على ملفات مولّدة.
+      - name: Build the generated assets
+        run: npm ci && npm run build:index
       # الموقع المنشور = سطح التطبيق بس. القائمة دي جاية من قياس فعلي للموقع الحي
       # قبل التحويل: ٧٨٠ مسار كان بيرجع 200، منهم ١٧٠ سطح التطبيق (index.html وsw.js
       # وmanifest.json وversion.json وfavicon.ico وcss/ وjs/ وvendor/ وicons/ وfonts/).
