@@ -585,6 +585,7 @@ const DELEGATED_ACTIONS = new Set([
     'toggleIncomeFilters',
     'toggleIncomeOtherMonth',
     'toggleManagerEarlierNotifications',
+    'toggleManagerNotificationGroup',
     'toggleManagerNotifications',
     'toggleNotificationPreference',
     'saveExpenseThreshold',

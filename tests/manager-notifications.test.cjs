@@ -78,3 +78,26 @@ test('notification UI: read items are split from unread and owner has a header b
     assert.match(header, /id="ownerNotificationsBtn"/);
     assert.match(header, /id="ownerNotificationsBadge"/);
 });
+
+test('the bell and the dashboard read one shared order: money, subscriptions, reports, review', () => {
+    const state = read('js/state.js');
+    assert.ok(state.includes("const NOTIFICATION_BUCKETS = ['money', 'subscriptions', 'reports', 'review', 'other'];"),
+        'the approved order lives in one list');
+    assert.match(state, /function notificationBucket\(notification\)/);
+    assert.match(state, /function sortManagerNotifications\(list\)/);
+    assert.match(state, /function groupManagerNotifications\(list\)/);
+    assert.ok(state.includes("if (kind === 'review_needed' || kind === 'backup_stale' || kind === 'announcement') return 'review';"),
+        'review-needed kinds share the last bucket');
+    assert.match(access, /const unreadList = sortManagerNotifications\(/);
+    assert.match(access, /groupManagerNotifications\(items\)/);
+    assert.match(render, /sortManagerNotifications\(/);
+    assert.match(read('js/app.js'), /'toggleManagerNotificationGroup',/,
+        'the group expander must be a delegated action or the click does nothing');
+});
+
+test('aggregation: a group of the same kind renders one row plus a counter', () => {
+    assert.match(access, /const \[newest, \.\.\.rest\] = group\.items;/);
+    assert.match(access, /data-action="toggleManagerNotificationGroup"/);
+    assert.match(access, /إشعار كمان/);
+    assert.match(access, /function toggleManagerNotificationGroup\(bucket\)/);
+});

@@ -5529,9 +5529,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     .push-control > .min-w-11 { margin-inline-start: auto; }
 }
 .push-control[data-push-state] { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-50) var(--space-60); padding: var(--space-60); border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--indigo-soft); }
-.push-control[data-push-state] p { line-height: var(--leading-160); }
+.push-control[data-push-state] p { line-height: var(--leading-160); color: var(--text-main); }
 .push-control-icon { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: var(--radius-pill); }
-.push-control[data-push-state] .push-control-btn { grid-column: 1 / -1; justify-content: center; text-align: center; }
+.push-control[data-push-state] .push-control-btn { grid-column: 1 / -1; justify-content: center; text-align: center; width: 100%; min-height: 2.75rem; }
 .push-control-btn.push-control-btn-primary { background: var(--color-indigo-600); color: var(--color-white); border-color: transparent; }
 .push-control-btn { flex:0 0 auto; min-height:2.75rem; padding: var(--space-none) var(--space-70); border-radius: var(--radius-lg); font-size: var(--font-70); font-weight: var(--weight-800); color: var(--text-muted, #a5b4fc); border:1px solid var(--border-color); }
 .owner-notice-btn { display:inline-flex; align-items:center; min-height:2.75rem; padding: var(--space-none) var(--space-60); font-size: var(--font-70); font-weight: var(--weight-800); color: var(--text-muted, #a5b4fc); }
@@ -7259,10 +7259,14 @@ header .container > div:first-child,
 header .container > div:first-child > div:last-child { min-width: 0; }
 #headerBuildingTitle { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; }
 header .container > div:first-child > div:last-child > p { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-header .container > div:last-child button { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: var(--space-none); }
-header .container > div:last-child button i { font-size: 18px; }
-header .container > div:last-child button .quick-theme-icon,
-header .container > div:last-child button .quick-theme-icon svg { width: 18px; height: 18px; }
+/* Header icon buttons only. The bell's dropdown lives inside this div too, so a bare
+   `button` selector used to turn every notification row into a 44px icon square. */
+header .container > div:last-child > button,
+header .container > div:last-child > .manager-notifications-control > button { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: var(--space-none); }
+header .container > div:last-child > button i,
+header .container > div:last-child > .manager-notifications-control > button i { font-size: 18px; }
+header .container > div:last-child > button .quick-theme-icon,
+header .container > div:last-child > button .quick-theme-icon svg { width: 18px; height: 18px; }
 /* Owner portal: «حساب مالك» is a fixed label, so the live sync dot belongs to the manager portal only. */
 body.owner-mode .header-sync-dot { display: none; }
 @media screen and (max-width: 640px) {
@@ -7271,7 +7275,8 @@ body.owner-mode .header-sync-dot { display: none; }
     header .container > div:first-child { gap: var(--space-40); }
     header .container > div:last-child { gap: var(--space-25); }
     .header-brand-mark { width: 32px; height: 32px; }
-    header .container > div:last-child button { width: 40px; min-width: 40px; height: 40px; min-height: 40px; }
+    header .container > div:last-child > button,
+    header .container > div:last-child > .manager-notifications-control > button { width: 40px; min-width: 40px; height: 40px; min-height: 40px; }
 }
 @media screen and (max-width: 419.98px) {
     /* Narrow phones: a clipped status line reads worse than no status line, so the manager's live
@@ -7284,7 +7289,8 @@ body.owner-mode .header-sync-dot { display: none; }
     .header-brand-mark { width: 26px; height: 26px; }
     #headerBuildingTitle { font-size: 15px; letter-spacing: var(--tracking-1); }
     header .container > div:last-child { gap: var(--space-none); }
-    header .container > div:last-child button { width: 36px; min-width: 36px; height: 36px; min-height: 36px; }
+    header .container > div:last-child > button,
+    header .container > div:last-child > .manager-notifications-control > button { width: 36px; min-width: 36px; height: 36px; min-height: 36px; }
 }
 .quick-action span { padding-inline: 4px; }
 
