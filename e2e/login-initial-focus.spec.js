@@ -12,7 +12,7 @@ test('the sign-in screen focuses the email field, never the phone number', async
 
     const state = await page.evaluate(async () => {
         const modal = document.getElementById('pinLockModal');
-        const link = modal.querySelector('.auth-rights a');
+        const link = modal.querySelector('.auth-page-foot a[href^="tel:"]');
         let linkFocusCount = 0;
         link.addEventListener('focus', () => { linkFocusCount += 1; });
         const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
