@@ -5676,7 +5676,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 .row-menu-list button.is-danger { margin-top: var(--space-40); border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); border-radius: var(--radius-none) var(--radius-none) var(--radius-75) var(--radius-75); color: var(--state-danger); }
 /* One button scale for both lists: a real button is never under 44px tall, and the two section
    primaries («تحصيل جديد» / «مصروف جديد») keep one radius, one weight and one height. */
-#tab-income .section-toolbar > button, #tab-expenses .section-toolbar > button { min-height: 2.75rem; border-radius: var(--radius-lg); font-weight: var(--weight-700); }
+#tab-income .section-toolbar > button:not(.ds-btn), #tab-expenses .section-toolbar > button:not(.ds-btn) { min-height: 2.75rem; border-radius: var(--radius-lg); font-weight: var(--weight-700); }
 #tab-income .income-filters-toggle, #tab-expenses .income-filters-toggle { min-height: 2.75rem; border-radius: var(--radius-lg); }
 #incomeCardsList .list-empty-btn, #expenseCardsList .list-empty-btn { min-height: 2.75rem; border-radius: var(--radius-lg); }
 #incomeCardsList .income-entry-meta { overflow-wrap: anywhere; }
