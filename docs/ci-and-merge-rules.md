@@ -34,3 +34,7 @@ gh api -X PUT repos/manzilsystem/Manzil/pages \
 ```
 
 The site then serves `main` directly again, as it did before, without waiting for CI. Disable the workflow in the same step so two publishers never run at once.
+
+### What is published
+
+Only the app surface is published: `index.html`, any other root page, `sw.js`, `manifest.json`, `version.json`, `favicon.ico`, and the `css/`, `js/`, `vendor/`, `icons/` and `fonts/` directories, plus the few internal files the app references by path in code (`docs/receipt-type-lock.md`, `tests/receipt-type-lock.test.cjs`, `tests/report-basis-guard.test.cjs`, `scripts/places/build_foursquare_places.py`, `src/partials/space-bar.html`). `tests/`, `e2e/`, `supabase/`, `scripts/`, `src/` and `docs/` are not published. The legacy builder used to publish the whole repository.

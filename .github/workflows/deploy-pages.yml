@@ -84,12 +84,44 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      # الموقع المنشور = سطح التطبيق بس. القائمة دي جاية من قياس فعلي للموقع الحي
+      # قبل التحويل: ٧٨٠ مسار كان بيرجع 200، منهم ١٧٠ سطح التطبيق (index.html وsw.js
+      # وmanifest.json وversion.json وfavicon.ico وcss/ وjs/ وvendor/ وicons/ وfonts/).
+      # الـ٦٠٦ مسار الداخلي (tests/ وe2e/ وsupabase/ وscripts/ وsrc/ وdocs/) بيخرج من
+      # النشر، ما عدا الملفات اللي التطبيق بيشاور عليها بالنص في الكود (تحت).
+      - name: Stage the published site
+        run: |
+          set -euo pipefail
+          rm -rf _site
+          mkdir -p _site
+          # صفحات الجذر: index.html، وأي صفحة جذر تانية زي صفحة الديزاين سيستم لما تنزل
+          for f in *.html; do [ -f "$f" ] && cp -f "$f" _site/; done
+          for f in sw.js manifest.json version.json favicon.ico; do
+            [ -f "$f" ] && cp -f "$f" _site/
+          done
+          for d in css js vendor icons fonts; do
+            [ -d "$d" ] && cp -r "$d" _site/
+          done
+          # ملفات داخلية التطبيق بيشاور عليها في الكود، بتفضل منشورة بقصد
+          for p in \
+            docs/receipt-type-lock.md \
+            tests/receipt-type-lock.test.cjs \
+            tests/report-basis-guard.test.cjs \
+            scripts/places/build_foursquare_places.py \
+            src/partials/space-bar.html; do
+            if [ -f "$p" ]; then
+              mkdir -p "_site/$(dirname "$p")"
+              cp -f "$p" "_site/$p"
+            fi
+          done
+          [ -f _site/index.html ] || { echo "::error::index.html is missing from the published site"; exit 1; }
+          echo "published files: $(find _site -type f | wc -l)"
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
