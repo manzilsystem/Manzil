@@ -917,7 +917,7 @@
     <div id="appConfirmModal" role="dialog" aria-modal="true" aria-labelledby="appConfirmTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center z-[75] p-4" inert>
         <div class="app-card app-confirm-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="app-confirm-head px-5 py-4 flex justify-between items-center gap-3">
-                <button type="button" data-on="click" data-action="closeModal" data-args='["appConfirmModal"]' aria-label="إغلاق نافذة التأكيد" class="app-confirm-close"><i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i></button>
+                <button type="button" data-on="click" data-action="closeModal" data-args='["appConfirmModal"]' aria-label="إغلاق نافذة التأكيد" class="app-confirm-close ds-icon-btn"><i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i></button>
                 <h3 id="appConfirmTitle" class="font-bold text-sm">تأكيد الحذف</h3>
             </div>
             <div class="p-5 space-y-4">
@@ -926,7 +926,7 @@
                     <textarea id="appConfirmReason" rows="2" maxlength="200" dir="auto" aria-label="سبب الحذف (إلزامي، هيتسجل في سجل التدقيق)" placeholder="سبب الحذف (إلزامي، هيتسجل في سجل التدقيق)" data-on="input" data-action="appConfirmReasonInput" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm"></textarea>
                 </label>
                 <div class="app-confirm-actions flex justify-end">
-                    <button type="button" id="appConfirmSubmit" data-on="click" data-action="appConfirmAccept" class="app-confirm-submit">حذف نهائي</button>
+                    <button type="button" id="appConfirmSubmit" data-on="click" data-action="appConfirmAccept" class="app-confirm-submit ds-btn ds-btn--danger">حذف نهائي</button>
                 </div>
             </div>
         </div>

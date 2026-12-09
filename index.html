@@ -26,7 +26,7 @@
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114"> <link rel="stylesheet" href="fonts/tajawal.css?v=285844d652"> <link rel="stylesheet" href="fonts/noto-kufi-arabic.css?v=6085c0b48e">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
     <link rel="stylesheet" href="css/tailwind.css?v=273bd4e435">
-    <link rel="stylesheet" href="css/style.css?v=00c1f864ef">
+    <link rel="stylesheet" href="css/style.css?v=4b425efb2c">
     <link rel="stylesheet" href="css/ds-tokens.css?v=ca012f057d"> <link rel="stylesheet" href="css/ds-components.css?v=6c6a55ccf4">
     <link rel="stylesheet" href="css/login.css?v=b1fa5bdbb5">
     <link rel="stylesheet" href="css/platform.css?v=5349571240">
@@ -2695,7 +2695,7 @@
     <div id="appConfirmModal" role="dialog" aria-modal="true" aria-labelledby="appConfirmTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center z-[75] p-4" inert>
         <div class="app-card app-confirm-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
             <div class="app-confirm-head px-5 py-4 flex justify-between items-center gap-3">
-                <button type="button" data-on="click" data-action="closeModal" data-args='["appConfirmModal"]' aria-label="إغلاق نافذة التأكيد" class="app-confirm-close"><i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i></button>
+                <button type="button" data-on="click" data-action="closeModal" data-args='["appConfirmModal"]' aria-label="إغلاق نافذة التأكيد" class="app-confirm-close ds-icon-btn"><i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i></button>
                 <h3 id="appConfirmTitle" class="font-bold text-sm">تأكيد الحذف</h3>
             </div>
             <div class="p-5 space-y-4">
@@ -2704,7 +2704,7 @@
                     <textarea id="appConfirmReason" rows="2" maxlength="200" dir="auto" aria-label="سبب الحذف (إلزامي، هيتسجل في سجل التدقيق)" placeholder="سبب الحذف (إلزامي، هيتسجل في سجل التدقيق)" data-on="input" data-action="appConfirmReasonInput" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm"></textarea>
                 </label>
                 <div class="app-confirm-actions flex justify-end">
-                    <button type="button" id="appConfirmSubmit" data-on="click" data-action="appConfirmAccept" class="app-confirm-submit">حذف نهائي</button>
+                    <button type="button" id="appConfirmSubmit" data-on="click" data-action="appConfirmAccept" class="app-confirm-submit ds-btn ds-btn--danger">حذف نهائي</button>
                 </div>
             </div>
         </div>
@@ -3399,7 +3399,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-6e7c64f807" defer></script>
+    <script src="js/telemetry.js?v=manzil-049d1d2f64" defer></script>
     <script src="js/state.js?v=56eadb7a61" defer></script>
     <script src="js/ds.js?v=4662dbbc85" defer></script>
     <script src="js/access.js?v=70638fc5f2" defer></script>
