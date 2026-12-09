@@ -1,0 +1,192 @@
+/* =====================================================================
+   Manzil Design System — طبقة التوكنز (v1)
+   =====================================================================
+   القاعدة: الهوية واحدة. الملف ده مابيعرّفش باليت جديدة ولا لون جديد؛
+   كل قيمة هنا بتتفرّع من توكنز style.css الأصلية:
+     اللون   → --c-* / --state-*  (واللي هي نفسها --p-dark-* و --p-light-*)
+     الخط    → --font-* / --weight-* / --leading-* / --tracking-*
+     المسافة → --space-*
+     القطر   → --radius-*
+     الحركة  → --motion-* / --ease-*
+     الطبقات → --z-*
+   يعني لما الاتجاه أو الوضع (دارك/لايت) يتغير، الـ Design System بيتغير معاه
+   من غير أي سطر زيادة. أي شاشة جديدة تقرأ من هنا بس.
+
+   المقاسات المرجعية اللي كل مكوّن لازم يشتغل عليها:
+     320 (أصغر موبايل) · 390 (موبايل) · 768 (تابلت) · 1280 (لابتوب) · 1440 (ديسكتوب)
+   ===================================================================== */
+
+:root {
+    /* ------------------------------------------------------------------
+       1) اللون — أسماء دلالية فوق التوكنز، عشان المكوّن ما يعرفش "أزرق" ولا "أحمر"
+       ------------------------------------------------------------------ */
+    --ds-bg: var(--c-bg);
+    --ds-surface: var(--c-surface);
+    --ds-surface-2: var(--c-surface-2);
+    --ds-surface-3: var(--c-surface-3);
+    --ds-surface-raised: var(--surface-raised, var(--c-surface-2));
+
+    --ds-line: var(--c-line);
+    --ds-line-strong: var(--c-line-strong);
+
+    --ds-text: var(--c-text);
+    --ds-text-2: var(--c-text-2);
+    --ds-text-3: var(--c-text-3);
+    --ds-text-inverse: var(--c-on-primary);
+
+    /* لون الهيكل: هو نفس براند منزل المستخدم في كل الشاشات */
+    --ds-primary: var(--c-primary);
+    --ds-primary-ink: var(--c-primary-ink);
+    --ds-primary-soft: var(--c-primary-soft);
+    --ds-primary-line: var(--c-primary-line);
+    --ds-primary-hover: var(--c-primary-hover);
+    --ds-on-primary: var(--c-on-primary);
+
+    /* ألوان المعنى: نجاح/خطر/تحذير/معلومة/ذهبي */
+    --ds-success: var(--state-success);
+    --ds-success-soft: var(--state-success-soft);
+    --ds-success-line: var(--state-success-line);
+    --ds-success-solid: var(--c-money-solid);
+    --ds-success-solid-hover: var(--c-money-solid-hover);
+    --ds-on-success: var(--c-on-money);
+
+    --ds-danger: var(--state-danger);
+    --ds-danger-soft: var(--state-danger-soft);
+    --ds-danger-line: var(--state-danger-line);
+    --ds-danger-solid: var(--p-light-danger);
+    --ds-danger-solid-hover: var(--manager-badge-surface);
+    --ds-on-danger: var(--manager-badge-ink);
+
+    --ds-warning: var(--state-warning);
+    --ds-warning-soft: var(--state-warning-soft);
+    --ds-warning-line: var(--state-warning-line);
+    --ds-warning-solid: var(--c-due-solid);
+    --ds-warning-solid-hover: var(--c-due-solid-hover);
+
+    --ds-info: var(--state-info);
+    --ds-info-soft: var(--state-info-soft);
+    --ds-info-line: var(--state-info-line);
+
+    --ds-gold: var(--c-gold);
+    --ds-gold-soft: var(--c-gold-soft);
+    --ds-gold-line: var(--c-gold-line);
+
+    /* دخل/مصروف/خزنة: معاني ثابتة في كل الاتجاهات */
+    --ds-income: var(--c-income);
+    --ds-expense: var(--c-expense);
+    --ds-cash: var(--c-cash);
+
+    /* التركيز والاختيار */
+    --ds-focus-ring: var(--focus-ring);
+    --ds-focus-width: 3px;
+    --ds-focus-offset: 2px;
+    --ds-selection: var(--c-primary);
+
+    /* حالات عناصر التفاعل — كلها مشتقة من نفس اللون، مش ألوان جديدة */
+    --ds-hover-tint: color-mix(in srgb, var(--c-primary) 10%, transparent);
+    --ds-active-tint: color-mix(in srgb, var(--c-primary) 18%, transparent);
+    --ds-disabled-opacity: var(--opacity-55);
+    --ds-disabled-tint: color-mix(in srgb, var(--c-text) 8%, transparent);
+    --ds-overlay: color-mix(in srgb, var(--ds-bg) 82%, transparent);
+
+    /* ------------------------------------------------------------------
+       2) الخط — عائلة واحدة وأدوار واضحة بدل أرقام متفرقة
+       ------------------------------------------------------------------ */
+    --ds-font: 'Cairo', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    --ds-font-display: 'Tajawal', 'Cairo', 'Segoe UI', sans-serif;
+
+    --ds-text-caption: var(--font-min);      /* 12px — أرضية القراءة على الشاشة */
+    --ds-text-label: var(--font-80);
+    --ds-text-body: var(--font-90);
+    --ds-text-body-lg: var(--font-100);
+    --ds-text-title: var(--font-110);
+    --ds-text-heading: var(--font-125);
+    --ds-text-display: var(--font-150);
+    --ds-text-figure: var(--font-140);       /* المبالغ الكبيرة */
+
+    --ds-weight-regular: var(--weight-400);
+    --ds-weight-medium: var(--weight-500);
+    --ds-weight-semibold: var(--weight-600);
+    --ds-weight-bold: var(--weight-700);
+    --ds-weight-black: var(--weight-800);
+
+    --ds-leading-tight: var(--leading-135);
+    --ds-leading-body: var(--leading-170);
+    --ds-leading-loose: var(--leading-190);
+
+    --ds-tracking-label: var(--tracking-8);
+
+    /* ------------------------------------------------------------------
+       3) المسافات — شبكة 4px مبنية على مقياس style.css
+       ------------------------------------------------------------------ */
+    --ds-space-1: var(--space-25);   /*  4px */
+    --ds-space-2: var(--space-50);   /*  8px */
+    --ds-space-3: var(--space-75);   /* 12px */
+    --ds-space-4: var(--space-100);  /* 16px */
+    --ds-space-5: var(--space-125);  /* 20px */
+    --ds-space-6: var(--space-150);  /* 24px */
+    --ds-space-8: var(--space-200, 2rem);
+    --ds-space-10: var(--space-250, 2.5rem);
+
+    /* ------------------------------------------------------------------
+       4) نصف القطر
+       ------------------------------------------------------------------ */
+    --ds-radius-control: var(--radius-75);
+    --ds-radius-field: var(--radius-85);
+    --ds-radius-card: var(--radius-card);
+    --ds-radius-panel: var(--radius-150);
+    --ds-radius-chip: var(--radius-pill);
+    --ds-radius-circle: var(--radius-circle);
+
+    /* ------------------------------------------------------------------
+       5) الحدود والظلال
+       ------------------------------------------------------------------ */
+    --ds-border-1: 1px;
+    --ds-border-2: 2px;
+    --ds-border-3: 3px;
+    --ds-shadow-1: 0 1px 2px color-mix(in srgb, var(--ds-bg) 45%, transparent);
+    --ds-shadow-2: 0 8px 24px color-mix(in srgb, var(--ds-bg) 55%, transparent);
+    --ds-shadow-3: var(--shadow-dropdown);
+    --ds-shadow-focus: 0 0 0 var(--ds-focus-width) color-mix(in srgb, var(--ds-focus-ring) 38%, transparent);
+
+    /* ------------------------------------------------------------------
+       6) أحجام عناصر التحكم — أرضية اللمس 44px على الموبايل
+       ------------------------------------------------------------------ */
+    --ds-control-h-sm: 2rem;      /* 32px — على الديسكتوب بس */
+    --ds-control-h-md: 2.5rem;    /* 40px */
+    --ds-control-h-lg: 2.75rem;   /* 44px — الافتراضي على الموبايل */
+    --ds-control-h-xl: 3rem;      /* 48px */
+    --ds-touch-min: 2.75rem;      /* 44px — أي زر أيقونة */
+    --ds-icon-sm: 1rem;
+    --ds-icon-md: 1.25rem;
+    --ds-icon-lg: 1.5rem;
+    --ds-field-max: 42rem;        /* أقصى عرض لحقل على الديسكتوب: السطر يفضل مقروء */
+    --ds-panel-max: 34rem;        /* أقصى عرض لمودال */
+    --ds-content-max: 72rem;
+
+    /* ------------------------------------------------------------------
+       7) الحركة والطبقات
+       ------------------------------------------------------------------ */
+    --ds-motion-fast: var(--motion-160);
+    --ds-motion-base: var(--motion-200);
+    --ds-motion-slow: var(--motion-300);
+    --ds-ease: var(--ease-standard);
+    --ds-z-raised: var(--z-raised);
+    --ds-z-toolbar: var(--z-toolbar);
+    --ds-z-dropdown: var(--z-dropdown);
+    --ds-z-overlay: var(--z-floating);
+
+    /* ------------------------------------------------------------------
+       8) أرضية اللمس على الموبايل: 44px لكل عنصر تفاعلي
+          (الكمبيوتر بياخد أحجام أصغر — الحاجة اللي محمد طلبها في كل شاشة)
+       ------------------------------------------------------------------ */
+}
+
+/* الدارك هو الافتراضي؛ اللايت بيعيد توجيه --c-* في style.css فكل ما فوق يتبعه تلقائيًا.
+   الاستثناء الوحيد: أرضية الظل والتعتيم — على الخلفية الفاتحة الظل الغامق بيبان أتخن،
+   فبيخف شوية، والتعتيم بيبقى من لون النص مش من لون الخلفية. ده تباين، مش لون جديد. */
+[data-theme="light"] {
+    --ds-shadow-1: 0 1px 2px color-mix(in srgb, var(--ds-text) 8%, transparent);
+    --ds-shadow-2: 0 8px 24px color-mix(in srgb, var(--ds-text) 10%, transparent);
+    --ds-overlay: color-mix(in srgb, var(--ds-text) 45%, transparent);
+}

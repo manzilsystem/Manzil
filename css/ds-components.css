@@ -1,0 +1,697 @@
+/* =====================================================================
+   Manzil Design System — طبقة المكوّنات (v1)
+   =====================================================================
+   كل مكوّن هنا بيقرأ من css/ds-tokens.css بس. مفيش hex، ومفيش مقاس
+   عشوائي، ومفيش لون بيتكتب بالإيد جوه أي قاعدة.
+
+   الترتيب: الملف بيتحمّل بعد css/style.css، فقواعده بتكمّل الشاشات
+   الموجودة من غير ما تتشال ولا قاعدة قديمة، واللي بيتغيّر عن قصد
+   بيكون في قسم «التطبيق على الشاشات الموجودة» في آخر الملف.
+
+   كل مكوّن مكتوب على 320 → 1440، و RTL هو الأساس (inline-start/end).
+   ===================================================================== */
+
+/* =====================================================================
+   1) زر — .ds-btn
+   ===================================================================== */
+.ds-btn {
+    --ds-btn-bg: transparent;
+    --ds-btn-ink: var(--ds-text);
+    --ds-btn-line: var(--ds-line);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-space-2);
+    min-height: var(--ds-control-h-lg);
+    padding-block: var(--ds-space-2);
+    padding-inline: var(--ds-space-4);
+    border: var(--ds-border-1) solid var(--ds-btn-line);
+    border-radius: var(--ds-radius-control);
+    background: var(--ds-btn-bg);
+    color: var(--ds-btn-ink);
+    font-family: inherit;
+    font-size: var(--ds-text-body);
+    font-weight: var(--ds-weight-bold);
+    line-height: var(--ds-leading-tight);
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--ds-motion-fast) var(--ds-ease),
+        border-color var(--ds-motion-fast) var(--ds-ease),
+        color var(--ds-motion-fast) var(--ds-ease),
+        box-shadow var(--ds-motion-fast) var(--ds-ease);
+}
+.ds-btn:hover { background: var(--ds-hover-tint); }
+.ds-btn:active { background: var(--ds-active-tint); transform: translateY(1px); }
+.ds-btn:focus-visible {
+    outline: var(--ds-focus-width) solid var(--ds-focus-ring);
+    outline-offset: var(--ds-focus-offset);
+}
+.ds-btn[disabled],
+.ds-btn[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: var(--ds-disabled-opacity);
+    transform: none;
+}
+.ds-btn[disabled]:hover { background: var(--ds-btn-bg); }
+
+/* الأساسي: زر الحفظ والإجراء الرئيسي في الشاشة */
+.ds-btn--primary {
+    --ds-btn-bg: var(--ds-primary);
+    --ds-btn-ink: var(--ds-on-primary);
+    --ds-btn-line: var(--ds-primary);
+    box-shadow: var(--ds-shadow-1);
+}
+.ds-btn--primary:hover { background: var(--ds-primary-hover); border-color: var(--ds-primary-hover); }
+.ds-btn--primary:active { background: var(--ds-primary-hover); }
+
+/* الثانوي: مفرّغ بإطار — بيقف جنب الأساسي من غير ما يزاحمه */
+.ds-btn--secondary {
+    --ds-btn-bg: transparent;
+    --ds-btn-ink: var(--ds-primary-ink);
+    --ds-btn-line: var(--ds-primary-line);
+}
+.ds-btn--secondary:hover { background: var(--ds-primary-soft); }
+
+/* الهادئ: إجراء تالت مش مهم بصريًا */
+.ds-btn--ghost {
+    --ds-btn-bg: transparent;
+    --ds-btn-ink: var(--ds-text-2);
+    --ds-btn-line: transparent;
+}
+.ds-btn--ghost:hover { background: var(--ds-hover-tint); color: var(--ds-text); }
+
+/* الخطر: الحذف والإجراءات اللي مالهاش رجوع */
+.ds-btn--danger {
+    --ds-btn-bg: var(--ds-danger-solid);
+    --ds-btn-ink: var(--ds-on-danger);
+    --ds-btn-line: var(--ds-danger-solid);
+}
+.ds-btn--danger:hover { background: var(--ds-danger-solid-hover); border-color: var(--ds-danger-solid-hover); }
+
+/* الأحجام */
+.ds-btn--sm {
+    min-height: var(--ds-control-h-sm);
+    padding-inline: var(--ds-space-3);
+    font-size: var(--ds-text-caption);
+}
+.ds-btn--lg { min-height: var(--ds-control-h-xl); padding-inline: var(--ds-space-6); font-size: var(--ds-text-body-lg); }
+.ds-btn--block { display: flex; width: 100%; }
+
+/* زر أيقونة: مربع، أرضية لمس 44px على الموبايل */
+.ds-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ds-touch-min);
+    height: var(--ds-touch-min);
+    padding: 0;
+    border: var(--ds-border-1) solid var(--ds-line);
+    border-radius: var(--ds-radius-control);
+    background: transparent;
+    color: var(--ds-text);
+    font-size: var(--ds-icon-md);
+    cursor: pointer;
+    transition: color var(--ds-motion-fast) var(--ds-ease),
+        border-color var(--ds-motion-fast) var(--ds-ease),
+        background-color var(--ds-motion-fast) var(--ds-ease);
+}
+.ds-icon-btn:hover { color: var(--ds-primary-ink); border-color: var(--ds-primary-line); }
+.ds-icon-btn:focus-visible { outline: var(--ds-focus-width) solid var(--ds-focus-ring); outline-offset: var(--ds-focus-offset); }
+.ds-icon-btn[disabled] { cursor: not-allowed; opacity: var(--ds-disabled-opacity); }
+
+/* حالة التحميل: الزر بيفضل بنفس عرضه، النص بيختفي والسبينر بيقف مكانه */
+.ds-btn.is-loading { position: relative; color: transparent; pointer-events: none; }
+.ds-btn.is-loading > * { visibility: hidden; }
+.ds-btn.is-loading::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    width: var(--ds-icon-md);
+    height: var(--ds-icon-md);
+    margin-block-start: calc(var(--ds-icon-md) / -2);
+    margin-inline-start: calc(var(--ds-icon-md) / -2);
+    border: var(--ds-border-2) solid color-mix(in srgb, currentColor 35%, transparent);
+    border-block-start-color: var(--ds-btn-ink);
+    border-radius: var(--ds-radius-circle);
+    animation: ds-spin var(--ds-motion-slow) linear infinite;
+}
+.ds-btn--primary.is-loading::after,
+.ds-btn--danger.is-loading::after {
+    border-color: color-mix(in srgb, var(--ds-on-primary) 45%, transparent);
+    border-block-start-color: var(--ds-on-primary);
+}
+
+@keyframes ds-spin { to { transform: rotate(360deg); } }
+
+/* =====================================================================
+   2) الحقول — .ds-field
+   ===================================================================== */
+.ds-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-2);
+    max-width: var(--ds-field-max);
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.ds-field__label {
+    font-size: var(--ds-text-caption);
+    font-weight: var(--ds-weight-bold);
+    color: var(--ds-text-2);
+}
+.ds-field__label .ds-field__required { color: var(--ds-danger); margin-inline-start: var(--ds-space-1); }
+
+.ds-control {
+    width: 100%;
+    min-height: var(--ds-control-h-lg);
+    padding-block: var(--ds-space-2);
+    padding-inline: var(--ds-space-3);
+    border: var(--ds-border-1) solid var(--ds-line);
+    border-radius: var(--ds-radius-field);
+    background: var(--ds-surface-2);
+    color: var(--ds-text);
+    font-family: inherit;
+    font-size: var(--ds-text-body-lg);
+    line-height: var(--ds-leading-body);
+    transition: border-color var(--ds-motion-fast) var(--ds-ease),
+        box-shadow var(--ds-motion-fast) var(--ds-ease),
+        background-color var(--ds-motion-fast) var(--ds-ease);
+}
+.ds-control::placeholder { color: var(--ds-text-3); }
+.ds-control:hover:not([disabled]):not([readonly]) { border-color: var(--ds-line-strong); }
+.ds-control:focus-visible {
+    outline: none;
+    border-color: var(--ds-primary);
+    box-shadow: var(--ds-shadow-focus);
+}
+.ds-control[disabled],
+.ds-control[readonly] {
+    cursor: not-allowed;
+    color: var(--ds-text-3);
+    background: var(--ds-disabled-tint);
+    border-color: var(--ds-line);
+}
+/* الخطأ: إطار أحمر + أيقونة في الهامش، والنص تحته — مش لون لوحده */
+.ds-control[aria-invalid="true"],
+.ds-control.is-invalid {
+    border-color: var(--ds-danger);
+    background: color-mix(in srgb, var(--ds-danger-soft) 45%, var(--ds-surface-2));
+}
+.ds-control[aria-invalid="true"]:focus-visible,
+.ds-control.is-invalid:focus-visible { box-shadow: 0 0 0 var(--ds-focus-width) var(--ds-danger-soft); }
+textarea.ds-control { min-height: 5.5rem; resize: vertical; line-height: var(--ds-leading-body); }
+select.ds-control { cursor: pointer; }
+
+.ds-field__hint {
+    font-size: var(--ds-text-caption);
+    line-height: var(--ds-leading-body);
+    color: var(--ds-text-3);
+}
+.ds-field__error {
+    display: none;
+    font-size: var(--ds-text-caption);
+    font-weight: var(--ds-weight-bold);
+    line-height: var(--ds-leading-body);
+    color: var(--ds-danger);
+    overflow-wrap: anywhere;
+}
+.ds-field__error::before {
+    content: "\f071";              /* fa-triangle-exclamation */
+    font-family: "Font Awesome 6 Free", "Font Awesome 6 Pro", sans-serif;
+    font-weight: var(--ds-weight-black);
+    margin-inline-end: var(--ds-space-1);
+}
+.ds-field.is-invalid .ds-field__error { display: block; }
+.ds-field.is-invalid .ds-field__hint { display: none; }
+
+/* =====================================================================
+   3) المبالغ — .ds-amount
+   ===================================================================== */
+.ds-amount {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--ds-space-1);
+    font-family: inherit;
+    font-size: var(--ds-text-body);
+    font-weight: var(--ds-weight-black);
+    line-height: var(--ds-leading-tight);
+    color: var(--ds-text);
+    /* أرقام ثابتة العرض: الأعمدة والصفوف بتتصف تحت بعضها */
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+.ds-amount__currency { font-size: .78em; font-weight: var(--ds-weight-bold); color: var(--ds-text-3); }
+.ds-amount--figure { font-size: var(--ds-text-figure); }
+.ds-amount--lg { font-size: var(--ds-text-title); }
+.ds-amount--sm { font-size: var(--ds-text-caption); }
+.ds-amount--income { color: var(--ds-income); }
+.ds-amount--expense { color: var(--ds-expense); }
+.ds-amount--cash { color: var(--ds-cash); }
+.ds-amount--due { color: var(--ds-warning); }
+.ds-amount--muted { color: var(--ds-text-3); font-weight: var(--ds-weight-semibold); }
+.ds-amount--sign::before { content: "+"; }
+.ds-amount--sign.ds-amount--negative::before { content: "−"; }
+
+/* =====================================================================
+   4) الجداول — .ds-table
+   ===================================================================== */
+.ds-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: var(--ds-border-1) solid var(--ds-line);
+    border-radius: var(--ds-radius-field);
+    background: var(--ds-surface);
+    -webkit-overflow-scrolling: touch;
+}
+.ds-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--ds-text-caption);
+    color: var(--ds-text);
+}
+.ds-table caption {
+    padding: var(--ds-space-2) var(--ds-space-3);
+    font-size: var(--ds-text-caption);
+    font-weight: var(--ds-weight-bold);
+    color: var(--ds-text-2);
+    text-align: start;
+}
+.ds-table thead th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--ds-z-raised);
+    padding: var(--ds-space-2) var(--ds-space-3);
+    border-bottom: var(--ds-border-2) solid var(--ds-primary-line);
+    background: color-mix(in srgb, var(--ds-primary) 14%, var(--ds-surface));
+    color: var(--ds-text);
+    font-size: var(--ds-text-caption);
+    font-weight: var(--ds-weight-black);
+    text-align: start;
+    white-space: nowrap;
+}
+.ds-table tbody td,
+.ds-table tbody th {
+    padding: var(--ds-space-2) var(--ds-space-3);
+    border-bottom: var(--ds-border-1) solid var(--ds-line);
+    border-inline-start: var(--ds-border-1) solid var(--ds-line);
+    text-align: start;
+    vertical-align: middle;
+    line-height: var(--ds-leading-body);
+}
+.ds-table tbody th { font-weight: var(--ds-weight-bold); }
+.ds-table tbody tr > :first-child { border-inline-start: 0; }
+.ds-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--ds-surface-2) 55%, transparent); }
+.ds-table tbody tr:hover { background: var(--ds-hover-tint); }
+.ds-table tbody tr:last-child > * { border-bottom: 0; }
+.ds-table tfoot td,
+.ds-table tfoot th {
+    padding: var(--ds-space-2) var(--ds-space-3);
+    border-top: var(--ds-border-2) solid var(--ds-primary-line);
+    background: color-mix(in srgb, var(--ds-primary) 10%, var(--ds-surface));
+    font-weight: var(--ds-weight-black);
+}
+/* عمود رقمي: بيتصف على اليسار مع أرقام ثابتة العرض */
+.ds-table .ds-num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ds-table .ds-cell-muted { color: var(--ds-text-3); }
+
+/* =====================================================================
+   5) الشارات — .ds-badge
+   ===================================================================== */
+.ds-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-space-1);
+    padding-block: var(--ds-space-1);
+    padding-inline: var(--ds-space-2);
+    border: var(--ds-border-1) solid var(--ds-line);
+    border-radius: var(--ds-radius-chip);
+    background: var(--ds-surface-2);
+    color: var(--ds-text-2);
+    font-size: var(--ds-text-caption);
+    font-weight: var(--ds-weight-bold);
+    line-height: var(--ds-leading-tight);
+    white-space: nowrap;
+}
+.ds-badge--success { background: var(--ds-success-soft); border-color: var(--ds-success-line); color: var(--ds-success); }
+.ds-badge--danger { background: var(--ds-danger-soft); border-color: var(--ds-danger-line); color: var(--ds-danger); }
+.ds-badge--warning { background: var(--ds-warning-soft); border-color: var(--ds-warning-line); color: var(--ds-warning); }
+.ds-badge--info { background: var(--ds-info-soft); border-color: var(--ds-info-line); color: var(--ds-info); }
+.ds-badge--gold { background: var(--ds-gold-soft); border-color: var(--ds-gold-line); color: var(--ds-gold); }
+.ds-badge--primary { background: var(--ds-primary-soft); border-color: var(--ds-primary-line); color: var(--ds-primary-ink); }
+.ds-badge__dot {
+    width: .45rem;
+    height: .45rem;
+    border-radius: var(--ds-radius-circle);
+    background: currentColor;
+}
+
+/* =====================================================================
+   6) حالات التحميل والفراغ والخطأ
+   ===================================================================== */
+.ds-spinner {
+    display: inline-block;
+    width: var(--ds-icon-md);
+    height: var(--ds-icon-md);
+    border: var(--ds-border-2) solid var(--ds-line);
+    border-block-start-color: var(--ds-primary);
+    border-radius: var(--ds-radius-circle);
+    animation: ds-spin var(--ds-motion-slow) linear infinite;
+}
+.ds-skeleton {
+    display: block;
+    width: 100%;
+    height: var(--ds-control-h-md);
+    border-radius: var(--ds-radius-control);
+    background: linear-gradient(
+        90deg,
+        var(--ds-surface-3) 0%,
+        color-mix(in srgb, var(--ds-surface-3) 55%, var(--ds-line)) 50%,
+        var(--ds-surface-3) 100%
+    );
+    background-size: 200% 100%;
+    animation: ds-skeleton var(--ds-motion-slow) var(--ds-ease) infinite alternate;
+}
+@keyframes ds-skeleton { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+
+/* كارت حالة: تحميل / لا توجد بيانات / خطأ — نفس الهيكل في كل شاشة */
+.ds-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--ds-space-3);
+    padding: var(--ds-space-6) var(--ds-space-4);
+    border: var(--ds-border-1) dashed var(--ds-line);
+    border-radius: var(--ds-radius-card);
+    background: color-mix(in srgb, var(--ds-surface-2) 45%, transparent);
+    text-align: center;
+}
+.ds-state__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ds-control-h-xl);
+    height: var(--ds-control-h-xl);
+    border-radius: var(--ds-radius-control);
+    background: var(--ds-primary-soft);
+    color: var(--ds-primary-ink);
+    font-size: var(--ds-icon-md);
+}
+.ds-state__title { font-size: var(--ds-text-body-lg); font-weight: var(--ds-weight-black); color: var(--ds-text); }
+.ds-state__text { font-size: var(--ds-text-caption); line-height: var(--ds-leading-body); color: var(--ds-text-3); max-width: var(--ds-field-max); }
+.ds-state--error { border-style: solid; border-color: var(--ds-danger-line); background: var(--ds-danger-soft); }
+.ds-state--error .ds-state__icon { background: var(--ds-danger-soft); color: var(--ds-danger); }
+.ds-state--error .ds-state__title { color: var(--ds-danger); }
+
+/* =====================================================================
+   7) التنبيهات — .ds-alert
+   ===================================================================== */
+.ds-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ds-space-2);
+    padding: var(--ds-space-3) var(--ds-space-4);
+    border: var(--ds-border-1) solid var(--ds-line);
+    border-inline-start: var(--ds-border-3) solid var(--ds-text-3);
+    border-radius: var(--ds-radius-field);
+    background: var(--ds-surface-2);
+    color: var(--ds-text);
+    font-size: var(--ds-text-caption);
+    line-height: var(--ds-leading-body);
+}
+.ds-alert__icon { color: var(--ds-text-2); font-size: var(--ds-icon-sm); margin-block-start: .1rem; }
+.ds-alert--success { border-inline-start-color: var(--ds-success); background: var(--ds-success-soft); }
+.ds-alert--success .ds-alert__icon { color: var(--ds-success); }
+.ds-alert--danger { border-inline-start-color: var(--ds-danger); background: var(--ds-danger-soft); }
+.ds-alert--danger .ds-alert__icon { color: var(--ds-danger); }
+.ds-alert--warning { border-inline-start-color: var(--ds-warning); background: var(--ds-warning-soft); }
+.ds-alert--warning .ds-alert__icon { color: var(--ds-warning); }
+.ds-alert--info { border-inline-start-color: var(--ds-info); background: var(--ds-info-soft); }
+.ds-alert--info .ds-alert__icon { color: var(--ds-info); }
+
+/* =====================================================================
+   8) المودال — .ds-modal
+   ===================================================================== */
+.ds-modal {
+    position: fixed;
+    inset: 0;
+    z-index: var(--ds-z-overlay);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: var(--ds-space-3);
+    background: var(--ds-overlay);
+    backdrop-filter: blur(var(--blur-140));
+    -webkit-backdrop-filter: blur(var(--blur-140));
+}
+.ds-modal.is-open { display: flex; }
+.ds-modal__panel {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: var(--ds-panel-max);
+    max-height: 92vh;
+    overflow: hidden;
+    border: var(--ds-border-1) solid var(--ds-line);
+    border-radius: var(--ds-radius-panel);
+    background: var(--ds-surface);
+    box-shadow: var(--ds-shadow-3);
+}
+.ds-modal__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-3);
+    padding: var(--ds-space-3) var(--ds-space-4);
+    border-bottom: var(--ds-border-1) solid var(--ds-line);
+}
+.ds-modal__title { font-size: var(--ds-text-title); font-weight: var(--ds-weight-black); color: var(--ds-text); margin: 0; }
+.ds-modal__body { padding: var(--ds-space-4); overflow-y: auto; font-size: var(--ds-text-body); line-height: var(--ds-leading-body); color: var(--ds-text-2); }
+.ds-modal__foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--ds-space-2);
+    padding: var(--ds-space-3) var(--ds-space-4);
+    border-top: var(--ds-border-1) solid var(--ds-line);
+    background: var(--ds-surface-2);
+}
+/* زر الإغلاق: X فوق على اليمين — مش كلمة «إلغاء» */
+.ds-modal__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ds-touch-min);
+    height: var(--ds-touch-min);
+    border: var(--ds-border-1) solid var(--ds-line);
+    border-radius: var(--ds-radius-control);
+    background: transparent;
+    color: var(--ds-text);
+    font-size: var(--ds-icon-md);
+    cursor: pointer;
+    transition: color var(--ds-motion-fast) var(--ds-ease), border-color var(--ds-motion-fast) var(--ds-ease);
+}
+.ds-modal__close:hover { color: var(--ds-primary-ink); border-color: var(--ds-primary-line); }
+.ds-modal__close:focus-visible { outline: var(--ds-focus-width) solid var(--ds-focus-ring); outline-offset: var(--ds-focus-offset); }
+
+/* تأكيد عملية حساسة: نفس المودال + رسالة الخطر + زر تنفيذ بلون الخطر */
+.ds-confirm__message { color: var(--ds-danger); font-weight: var(--ds-weight-bold); }
+.ds-confirm__reason { display: none; margin-block-start: var(--ds-space-3); }
+.ds-confirm__reason.is-required { display: block; }
+
+/* على الموبايل: المودال ورقة من تحت بتاخد العرض كله */
+@media (max-width: 767px) {
+    .ds-modal { align-items: flex-end; padding: 0; }
+    .ds-modal__panel { max-width: 100%; max-height: 88vh; border-end-start-radius: 0; border-end-end-radius: 0; }
+}
+
+/* =====================================================================
+   9) البحث العام — .ds-search
+   ===================================================================== */
+.ds-search-trigger {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    width: 100%;
+    min-height: var(--ds-control-h-lg);
+    padding-block: var(--ds-space-2);
+    padding-inline: var(--ds-space-3);
+    border: var(--ds-border-1) solid var(--ds-line);
+    border-radius: var(--ds-radius-field);
+    background: var(--ds-surface-2);
+    color: var(--ds-text-3);
+    font-family: inherit;
+    font-size: var(--ds-text-body);
+    text-align: start;
+    cursor: pointer;
+    transition: border-color var(--ds-motion-fast) var(--ds-ease), background-color var(--ds-motion-fast) var(--ds-ease);
+}
+.ds-search-trigger:hover { border-color: var(--ds-line-strong); background: var(--ds-surface-3); }
+.ds-search-trigger:focus-visible { outline: var(--ds-focus-width) solid var(--ds-focus-ring); outline-offset: var(--ds-focus-offset); }
+.ds-search-trigger__label { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-search-trigger__kbd {
+    display: none;
+    padding-inline: var(--ds-space-1);
+    border: var(--ds-border-1) solid var(--ds-line);
+    border-radius: var(--radius-35);
+    color: var(--ds-text-3);
+    font-size: var(--ds-text-caption);
+    font-weight: var(--ds-weight-bold);
+    white-space: nowrap;
+}
+@media (min-width: 768px) { .ds-search-trigger__kbd { display: inline-block; } }
+
+.ds-search {
+    position: fixed;
+    inset: 0;
+    z-index: var(--ds-z-overlay);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding: var(--ds-space-3);
+    background: var(--ds-overlay);
+    backdrop-filter: blur(var(--blur-160));
+    -webkit-backdrop-filter: blur(var(--blur-160));
+}
+.ds-search.is-open { display: flex; }
+.ds-search__panel {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: var(--ds-panel-max);
+    max-height: min(80vh, 40rem);
+    margin-block-start: 8vh;
+    overflow: hidden;
+    border: var(--ds-border-1) solid var(--ds-line);
+    border-radius: var(--ds-radius-panel);
+    background: var(--ds-surface);
+    box-shadow: var(--ds-shadow-3);
+}
+.ds-search__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    padding: var(--ds-space-2) var(--ds-space-3);
+    border-bottom: var(--ds-border-1) solid var(--ds-line);
+    transition: background-color var(--ds-motion-fast) var(--ds-ease), border-color var(--ds-motion-fast) var(--ds-ease);
+}
+/* التركيز بيبان على الشريط كله، مش كإطار جوّه الحقل */
+.ds-search__bar:focus-within {
+    background: var(--ds-surface-2);
+    border-bottom-color: var(--ds-primary);
+}
+.ds-search .ds-search__input:focus-visible { outline: none; }
+.ds-search__icon { color: var(--ds-text-3); font-size: var(--ds-icon-md); }
+.ds-search__input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: var(--ds-control-h-md);
+    border: 0;
+    background: transparent;
+    color: var(--ds-text);
+    font-family: inherit;
+    font-size: var(--ds-text-body-lg);
+    outline: none;
+}
+.ds-search__input::placeholder { color: var(--ds-text-3); }
+/* زر المسح الأصلي في المتصفح مش جزء من التصميم: عندنا X واحد في الشريط */
+.ds-search__input::-webkit-search-cancel-button,
+.ds-search__input::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
+}
+.ds-search__results { flex: 1 1 auto; overflow-y: auto; padding: var(--ds-space-2); }
+.ds-search__group { margin-block-end: var(--ds-space-2); }
+.ds-search__group-title {
+    padding: var(--ds-space-1) var(--ds-space-2);
+    font-size: var(--ds-text-caption);
+    font-weight: var(--ds-weight-black);
+    color: var(--ds-text-3);
+}
+.ds-search__item {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    width: 100%;
+    min-height: var(--ds-touch-min);
+    padding-block: var(--ds-space-1);
+    padding-inline: var(--ds-space-2);
+    border: 0;
+    border-radius: var(--ds-radius-control);
+    background: transparent;
+    color: var(--ds-text);
+    font-family: inherit;
+    font-size: var(--ds-text-body);
+    text-align: start;
+    cursor: pointer;
+}
+.ds-search__item:hover,
+.ds-search__item[aria-selected="true"] { background: var(--ds-hover-tint); }
+.ds-search__item:focus-visible { outline: var(--ds-focus-width) solid var(--ds-focus-ring); outline-offset: -2px; }
+.ds-search__item-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ds-control-h-sm);
+    height: var(--ds-control-h-sm);
+    flex: 0 0 auto;
+    border-radius: var(--ds-radius-control);
+    background: var(--ds-surface-2);
+    color: var(--ds-text-2);
+    font-size: var(--ds-icon-sm);
+}
+.ds-search__item-text { flex: 1 1 auto; min-width: 0; }
+.ds-search__item-title { display: block; font-weight: var(--ds-weight-bold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-search__item-sub { display: block; font-size: var(--ds-text-caption); color: var(--ds-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-search__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-2);
+    padding: var(--ds-space-1) var(--ds-space-3);
+    border-top: var(--ds-border-1) solid var(--ds-line);
+    background: var(--ds-surface-2);
+    font-size: var(--ds-text-caption);
+    color: var(--ds-text-3);
+}
+.ds-search__hint { display: none; }
+@media (min-width: 768px) { .ds-search__hint { display: inline; } }
+
+/* =====================================================================
+   10) التوست — .ds-toast (ومربوط بتوست التطبيق الحالي في آخر الملف)
+   ===================================================================== */
+.ds-toast {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    padding: var(--ds-space-2) var(--ds-space-4);
+    border: var(--ds-border-1) solid var(--ds-success-solid);
+    border-radius: var(--ds-radius-control);
+    background: var(--ds-success-solid);
+    color: var(--ds-on-success);
+    font-size: var(--ds-text-caption);
+    font-weight: var(--ds-weight-bold);
+    box-shadow: var(--ds-shadow-2);
+}
+.ds-toast--danger { background: var(--ds-danger-solid); border-color: var(--ds-danger-solid); color: var(--ds-on-danger); }
+.ds-toast--info { background: var(--ds-primary); border-color: var(--ds-primary); color: var(--ds-on-primary); }
+
+/* حركة أقل لمن طلب تقليل الحركة في نظامه */
+@media (prefers-reduced-motion: reduce) {
+    .ds-btn,
+    .ds-control,
+    .ds-search__item,
+    .ds-modal__close,
+    .ds-icon-btn { transition: none; }
+    .ds-btn:active { transform: none; }
+    .ds-spinner,
+    .ds-btn.is-loading::after,
+    .ds-skeleton { animation-duration: 2.4s; }
+}
