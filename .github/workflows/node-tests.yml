@@ -13,18 +13,10 @@ on:
       - "supabase/**"
       - "tests/**"
       - ".github/workflows/**"
+  # مفيش path filter على الـpush: "Node regression tests" شيك مطلوب على كل push لـmain،
+  # ولو الوركفلو ما اشتغلش بيقعد pending ويقفل النشر.
   push:
     branches: [main]
-    paths:
-      - "index.html"
-      - "css/**"
-      - "js/**"
-      - "icons/**"
-      - "manifest.json"
-      - "sw.js"
-      - "supabase/**"
-      - "tests/**"
-      - ".github/workflows/**"
 
 permissions:
   contents: read

@@ -6,20 +6,11 @@ on:
   # docs-only or migration-only PRs pending.
   pull_request:
     branches: [main]
+  # كل push لـmain بيشغّل الشوارد الأربعة، زي الـPR بالظبط: اللي بيتنشر لازم يكون
+  # متجرب على نفس الكوميت اللي بيتنشر، مش على شجرة "نفسها". مفيش path filter هنا
+  # عشان ما يحصلش push من غير ما الشيكات الستة تتبعت.
   push:
     branches: [main]
-    paths:
-      - "index.html"
-      - "css/**"
-      - "js/**"
-      - "icons/**"
-      - "manifest.json"
-      - "sw.js"
-      - "e2e/**"
-      - "playwright.config.js"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/e2e.yml"
   schedule:
     - cron: "0 3 * * *"
 
@@ -32,13 +23,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
-      # The full suite is split over four runners on pull requests and the
-      # nightly run; every test still runs exactly once. A failing shard does
-      # not cancel the others, so one run shows every failure.
+      # The full suite is split over four runners on every trigger; every test
+      # still runs exactly once. A failing shard does not cancel the others, so
+      # one run shows every failure.
       fail-fast: false
       matrix:
-        # Pushes only run smoke and settings, which one runner covers.
-        shard: ${{ fromJSON(github.event_name == 'push' && '[1]' || '[1,2,3,4]') }}
+        shard: [1, 2, 3, 4]
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,14 +50,7 @@ jobs:
       - name: Install poppler-utils
         run: sudo apt-get install -y -qq poppler-utils python3-pil
 
-      # Push stays fast: smoke + settings only. Full suite still guards PRs
-      # and runs nightly so main keeps complete browser coverage.
-      - name: "Run browser tests (push: smoke and settings)"
-        if: github.event_name == 'push' && matrix.shard == 1
-        run: npx playwright test e2e/smoke.spec.js e2e/settings.spec.js
-
-      - name: "Run browser tests (pull request / schedule: full suite)"
-        if: github.event_name != 'push'
+      - name: "Run browser tests (shard ${{ matrix.shard }}/4)"
         run: npx playwright test --shard=${{ matrix.shard }}/4
 
       - name: Upload failure artifacts

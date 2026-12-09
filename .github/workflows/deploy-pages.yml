@@ -30,18 +30,10 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          # الـpush على main بيشغّل شارد واحد بس من Chromium (سموك + إعدادات)،
-          # فالشوارد (2) و(3) و(4) مش موجودة على sha الدمج ومستحيل تبقى خضر عليه.
-          # البوابة بتطلب:
-          #  - على sha الدمج نفسه: اللي بيشتغل فعلاً على push
-          #  - ولو الكوميت merge commit: الستة كاملة على الـparent التاني (رأس الـPR)،
-          #    لأن دي نفس الشجرة اللي بتتنشر
-          push_required=(
-            "Node regression tests"
-            "Migration drift"
-            "Chromium smoke and settings flows (1)"
-          )
-          full_required=(
+          # الستة بيشتغلوا على كل push لـmain (Browser E2E بقى بيشغّل الشوارد الأربعة
+          # على push، وNode regression tests بقى من غير path filter)، فالبوابة بسيطة:
+          # استنى الستة على نفس الكوميت اللي هيتنشر. مفيش استنتاجات.
+          required=(
             "Node regression tests"
             "Migration drift"
             "Chromium smoke and settings flows (1)"
@@ -49,26 +41,25 @@ jobs:
             "Chromium smoke and settings flows (3)"
             "Chromium smoke and settings flows (4)"
           )
+
           mapfile -t parents < <(gh api "repos/$REPO/commits/$SHA" --jq '.parents[].sha')
           tree_of() { gh api "repos/$REPO/commits/$1" --jq '.commit.tree.sha'; }
+
           targets=()
-          for name in "${push_required[@]}"; do targets+=("$SHA|$name"); done
+          for name in "${required[@]}"; do targets+=("$SHA|$name"); done
           if [ "${#parents[@]}" -eq 2 ]; then
-            # شجرة الدمج مش بالضرورة نفس شجرة رأس الـPR: لو main اتحرك بين آخر تشغيل
-            # للستة والدمج، الناتج بيختلف والستة ما بقتش بتوصف اللي هيتنشر.
+            # حماية إضافية: لو شجرة الدمج مختلفة عن شجرة رأس الـPR (main اتحرك بعد
+            # آخر تشغيل للستة)، بنطلب الستة على رأس الـPR كمان فوق اللي على الدمج.
             merge_tree="$(tree_of "$SHA")"
             head_tree="$(tree_of "${parents[1]}")"
-            echo "merge tree:      $merge_tree"
-            echo "PR head tree:    $head_tree"
+            echo "merge tree:   $merge_tree"
+            echo "PR head tree: $head_tree"
             if [ "$merge_tree" != "$head_tree" ]; then
-              echo "::error::شجرة الدمج ($SHA) مختلفة عن شجرة رأس الـPR (${parents[1]}): $merge_tree != $head_tree — الستة اتحققت على شجرة تانية، فالنشر موقوف."
-              exit 1
+              echo "::notice::main moved since the PR checks ran; requiring the six on both ${parents[1]} and $SHA"
+              for name in "${required[@]}"; do targets+=("${parents[1]}|$name"); done
             fi
-            echo "same tree: the six checks on ${parents[1]} describe exactly what will be published"
-            for name in "${full_required[@]}"; do targets+=("${parents[1]}|$name"); done
-          else
-            echo "::warning::not a merge commit (${#parents[@]} parent(s)); enforcing only the checks that run on push"
           fi
+
           deadline=$(( $(date +%s) + 2400 ))
           while :; do
             declare -A cache=()
