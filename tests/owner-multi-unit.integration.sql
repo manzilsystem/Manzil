@@ -39,6 +39,8 @@ CREATE UNIQUE INDEX profiles_phone_unique_idx ON public.profiles (phone) WHERE p
 \ir ../supabase/migrations/20261210090000_owner_multi_unit_profile.sql
 \ir ../supabase/migrations/20261210091000_owner_notification_apartment_label.sql
 \ir ../supabase/migrations/20261210092000_owner_report_decision_apartment_label.sql
+-- مسار الإدخال (اللي بيشتغل وقت تسجيل الدفعة) دالة تانية، فمحتاج ملفه هو كمان.
+\ir ../supabase/migrations/20261210093000_owner_income_insert_apartment_label.sql
 
 -- 1) القيد اتشال من residents، وفهرس البحث المركّب اتعمل.
 DO $shape$
