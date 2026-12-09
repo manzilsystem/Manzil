@@ -74,6 +74,14 @@ jobs:
           set -euo pipefail
           # check_function_bodies=off: أجسام الدوال اللي بتشير لسكيمات سوبابيز الخاصة
           # (auth/storage/vault) بتتحل وقت التشغيل، فمش مطلوب السكيمات دي عشان الاستعادة تنجح.
+          # --schema في pg_restore بيقيّد الكائنات بس ومش بيصدر CREATE SCHEMA، فأي سكيم
+          # غير public (زي private بتاع الأوديت) لازم يتعمل الأول، وإلا أول دالة فيه بتفشل.
+          docker run --rm --network host \
+            -e PGPASSWORD=postgres \
+            postgres:17-alpine \
+            psql --host=127.0.0.1 --port=5432 --username=postgres --dbname=restore_drill \
+              -v ON_ERROR_STOP=1 -c 'create schema if not exists private;'
+
           docker run --rm --network host \
             -v "$RUNNER_TEMP/backup:/backup:ro" \
             -e PGPASSWORD=postgres \
