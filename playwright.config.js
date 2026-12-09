@@ -8,7 +8,7 @@ const port = 8123;
 // shards are unchanged.
 const crossBrowser = process.env.CROSS_BROWSER === '1';
 const crossBrowserProjects = crossBrowser ? [
-    { name: 'firefox', testMatch: /(smoke|settings|auth-foot-narrow)\.spec\.js$/, timeout: 60_000, use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } } },
+    { name: 'firefox', testMatch: /(smoke|settings|auth-foot-narrow|auth-footer-flow)\.spec\.js$/, timeout: 60_000, use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } } },
     { name: 'webkit', testMatch: /(smoke|settings)\.spec\.js$/, timeout: 60_000, use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } } }
 ] : [];
 

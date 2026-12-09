@@ -117,7 +117,7 @@ test('the sign-in keeps one shell, one heading and one identity panel at every s
 test('sign-in copy no longer carries superseded fallback rules', () => {
     assert.doesNotMatch(css, /--auth-ink-secondary\s*:/);
     assert.doesNotMatch(login, /!important/, 'the sign-in stylesheet must not need !important');
-    assert.match(login, /#pinLockModal \.auth-page-foot \{[\s\S]*?position: absolute;/, 'the legal bar remains in the sign-in shell');
+    assert.match(login, /#pinLockModal \.auth-page-foot \{[\s\S]*?position: static;[\s\S]*?margin-top: auto;/, 'the legal bar stays in flex flow at the bottom of the sign-in shell');
     // Everything that carries the form or its identity stays visible on desktop;
     // only the phone layout drops the decorative rows.
     const phoneBlock = loginBlock('@media (max-width: 899px) {');
@@ -254,7 +254,7 @@ test('the sign-in prints the version once, inside the legal line', () => {
     assert.match(foot[1], /data-copyright-year/);
     assert.match(foot[1], /id="authVersionLabel"/);
     assert.match(foot[1], /tel:\+201027767039/);
-    assert.match(login, /#pinLockModal \.auth-page-foot \{[\s\S]*?position: absolute;/);
+    assert.match(login, /#pinLockModal \.auth-page-foot \{[\s\S]*?position: static;[\s\S]*?margin-top: auto;/);
 });
 
 test('the sign-in modal focuses the email field before the phone link', () => {
