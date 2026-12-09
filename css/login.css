@@ -85,7 +85,8 @@
     z-index: 0;
     pointer-events: none;
     background:
-        linear-gradient(270deg, rgba(5, 10, 20, .34) 0%, rgba(5, 10, 20, .22) 14%, rgba(5, 10, 20, .10) 26%, rgba(5, 10, 20, 0) 42%),
+        radial-gradient(ellipse 42% 80% at 86% 50%, rgba(4, 9, 18, .64) 0%, rgba(4, 9, 18, .42) 46%, rgba(4, 9, 18, .13) 72%, rgba(4, 9, 18, 0) 100%),
+        linear-gradient(270deg, rgba(5, 10, 20, .30) 0%, rgba(5, 10, 20, .16) 18%, rgba(5, 10, 20, .04) 34%, rgba(5, 10, 20, 0) 46%),
         linear-gradient(0deg, rgba(8, 24, 56, .12), rgba(8, 24, 56, .12)),
         linear-gradient(90deg, rgba(5, 10, 20, .50) 0%, rgba(5, 10, 20, .36) 20%, rgba(5, 10, 20, .14) 44%, rgba(5, 10, 20, .02) 66%, rgba(5, 10, 20, 0) 84%);
 }
