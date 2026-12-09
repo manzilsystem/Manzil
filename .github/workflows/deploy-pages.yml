@@ -1,8 +1,24 @@
 name: Deploy Pages
 
 # النشر على GitHub Pages بعد ما الـrequired checks تبقى خضر على نفس الـsha.
-# قبل كده النشر كان builder قديم (legacy) بياخد من فرع main مباشرة، فكان بينشر
-# كوميت ممكن يكون الـCI بتاعه أحمر. الـworkflow ده هو البوابة الوحيدة للنشر.
+# الـworkflow ده هو البوابة الوحيدة للنشر (Pages build_type = workflow)،
+# فمفيش dispatch يدوي ولا إعادة محاولة بشر.
+#
+# تلات أعطال حقيقية حصلت في ٩ ديسمبر ٢٠٢٦ واتعالجوا هنا من جذرهم:
+#  ١) البوابة كانت بتعمل نداء GitHub API واحد من غير حماية، فأول رد فاضي أو مش
+#     JSON كان بيقتلها بـ"unexpected end of JSON input" (run 48354229392).
+#     الحل: كل نداء بيمر من api() اللي بتعيد المحاولة بـbackoff وترفض أي رد مش JSON.
+#  ٢) الـartifact بيتسجل في قائمة الـrun بعد لحظة من خلوص الرفع، وdeploy-pages
+#     بيسأل مرة واحدة بس فيطلع "Found 0 artifact(s)" (run 48386963546: الرفع خلّص
+#     19:32:05.26 والفحص 19:32:05.78، والـartifact 16326728560 كان موجود).
+#     الحل: خطوة تستنى الـartifact يظهر في القائمة قبل النشر.
+#  ٣) cancel-in-progress كان بيلغي الـrun اللي مستني في البوابة، وكل dispatch جديد
+#     كان بيلغي اللي قبله، فبقى النشر محتاج dispatch يدوي كل مرة (runs 48383524336،
+#     48395824316). الحل: طابور (cancel-in-progress: false) + تخطي الـrun اللي main
+#     سبقه، عشان الطابور ما يقعدش ٤٠ دقيقة على كوميت قديم.
+#  وزيادة: إعادة تشغيل نفس الـrun بتخلي artifact اسمه github-pages اتنين،
+#  وdeploy-pages بيرفض ("Multiple artifacts named github-pages ... count is 2")،
+#  فبقى فيه تنظيف للـartifact القديم قبل الرفع.
 on:
   push:
     branches: [main]
@@ -10,29 +26,78 @@ on:
 
 permissions:
   contents: read
+  actions: write # قراءة الـcheck runs وقائمة الـartifacts، ومسح الـartifact القديم في إعادة التشغيل
   pages: write
   id-token: write
 
+# طابور واحد للنشر: مفيش runين بيتخانقوا، ومفيش run بيتلغي وهو مستني.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   gate:
     name: Required checks green
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      superseded: ${{ steps.wait.outputs.superseded }}
     steps:
       - name: Wait for the required checks on this commit
+        id: wait
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SHA: ${{ github.sha }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          # الستة بيشتغلوا على كل push لـmain (Browser E2E بقى بيشغّل الشوارد الأربعة
-          # على push، وNode regression tests بقى من غير path filter)، فالبوابة بسيطة:
-          # استنى الستة على نفس الكوميت اللي هيتنشر. مفيش استنتاجات.
+
+          # كل نداء لـGitHub API بيمر من هنا: ٥ محاولات، backoff، ومش بيقبل غير
+          # JSON صالح. ده اللي بيمنع رد فاضي واحد من إنه يقتل النشر.
+          api() {
+            local path="$1" attempt=1 body
+            while :; do
+              if body="$(gh api "$path" 2>/dev/null)" && [ -n "$body" ] && printf '%s' "$body" | jq -e . >/dev/null 2>&1; then
+                printf '%s' "$body"
+                return 0
+              fi
+              if [ "$attempt" -ge 5 ]; then
+                echo "::error::GitHub API $path returned nothing usable 5 times in a row"
+                return 1
+              fi
+              echo "::warning::GitHub API $path returned nothing usable (attempt $attempt); retrying in $((attempt * 5))s"
+              sleep $((attempt * 5))
+              attempt=$((attempt + 1))
+            done
+          }
+
+          # كل الـcheck runs على الكوميت، بكل صفحاتها.
+          check_runs_for() {
+            local sha="$1" page=1 body count acc='[]'
+            while :; do
+              body="$(api "repos/$REPO/commits/$sha/check-runs?per_page=100&page=$page")"
+              count="$(printf '%s' "$body" | jq '.check_runs | length')"
+              acc="$(printf '%s\n%s' "$acc" "$(printf '%s' "$body" | jq -c '.check_runs')" | jq -s 'add')"
+              if [ "$count" -lt 100 ] || [ "$page" -ge 10 ]; then
+                break
+              fi
+              page=$((page + 1))
+            done
+            printf '%s' "$acc"
+          }
+
+          # لو main اتحرك بعد الكوميت ده، الـrun الأحدث هو اللي هينشر. من غير الفحص
+          # ده، الـruns القديمة تقعد في الطابور مستنية لحد ٤٠ دقيقة على الفاضي.
+          main_sha="$(api "repos/$REPO/git/ref/heads/main" | jq -r '.object.sha')"
+          if [ "$main_sha" != "$SHA" ]; then
+            echo "::notice::main is now ${main_sha:0:7}; this run (${SHA:0:7}) is superseded, the newer run will deploy"
+            echo "superseded=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # الستة بيشتغلوا على كل push لـmain، فالبوابة بسيطة: استنى الستة على نفس
+          # الكوميت اللي هيتنشر. مفيش استنتاجات.
           required=(
             "Node regression tests"
             "Migration drift"
@@ -42,8 +107,8 @@ jobs:
             "Chromium smoke and settings flows (4)"
           )
 
-          mapfile -t parents < <(gh api "repos/$REPO/commits/$SHA" --jq '.parents[].sha')
-          tree_of() { gh api "repos/$REPO/commits/$1" --jq '.commit.tree.sha'; }
+          mapfile -t parents < <(api "repos/$REPO/commits/$SHA" | jq -r '.parents[].sha')
+          tree_of() { api "repos/$REPO/commits/$1" | jq -r '.commit.tree.sha'; }
 
           targets=()
           for name in "${required[@]}"; do targets+=("$SHA|$name"); done
@@ -61,17 +126,18 @@ jobs:
           fi
 
           deadline=$(( $(date +%s) + 2400 ))
+          declare -A cache=()
           while :; do
-            declare -A cache=()
             pending=0
+            waiting=()
             for target in "${targets[@]}"; do
               sha="${target%%|*}"
               name="${target#*|}"
               if [ -z "${cache[$sha]:-}" ]; then
-                cache[$sha]="$(gh api "repos/$REPO/commits/$sha/check-runs?per_page=100")"
+                cache[$sha]="$(check_runs_for "$sha")"
               fi
               line="$(printf '%s' "${cache[$sha]}" | jq -r --arg n "$name" '
-                [.check_runs[] | select(.name == $n)]
+                [.[] | select(.name == $n)]
                 | sort_by(.started_at // "")
                 | last
                 | "\(.status // "missing")|\(.conclusion // "")"')"
@@ -79,9 +145,11 @@ jobs:
               conclusion="${line##*|}"
               if [ "$status" = "missing" ]; then
                 echo "::warning::$name has not reported yet on ${sha:0:7}"
+                waiting+=("$name@${sha:0:7}:missing")
                 pending=1
               elif [ "$status" != "completed" ]; then
                 echo "$name on ${sha:0:7}: $status"
+                waiting+=("$name@${sha:0:7}:$status")
                 pending=1
               elif [ "$conclusion" != "success" ]; then
                 echo "::error::$name on ${sha:0:7} finished with $conclusion"
@@ -95,7 +163,7 @@ jobs:
               exit 0
             fi
             if [ "$(date +%s)" -ge "$deadline" ]; then
-              echo "::error::Timed out waiting for the required checks"
+              echo "::error::Timed out waiting for the required checks; still not green: ${waiting[*]}"
               exit 1
             fi
             sleep 30
@@ -104,10 +172,15 @@ jobs:
   deploy:
     name: Deploy
     needs: gate
+    if: github.ref == 'refs/heads/main' && needs.gate.outputs.superseded != 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.run_id }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -145,10 +218,54 @@ jobs:
           echo "published files: $(find _site -type f | wc -l)"
       - name: Configure Pages
         uses: actions/configure-pages@v5
+      # إعادة تشغيل نفس الـrun بتخلي artifact اسمه github-pages اتنين (واحد لكل
+      # محاولة)، وdeploy-pages بيرفض لما يلاقي اتنين. بنمسح القديم قبل الرفع.
+      - name: Drop the Pages artifact left by an earlier attempt of this run
+        run: |
+          set -euo pipefail
+          ids="$(gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts?per_page=100" --jq '.artifacts[] | select(.name == "github-pages") | .id' || true)"
+          for id in $ids; do
+            echo "deleting stale github-pages artifact $id"
+            gh api --method DELETE "repos/$REPO/actions/runs/$RUN_ID/artifacts/$id"
+          done
+          echo "artifacts left: $(gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts?per_page=100" --jq '.artifacts | length' || echo unknown)"
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      # الـartifact بيتسجل في قائمة الـrun بعد لحظة من خلوص الرفع. من غير الخطوة دي
+      # deploy-pages بيسأل في نفس اللحظة ويفشل بـ"Found 0 artifact(s)".
+      - name: Wait until the Pages artifact is listed for this run
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 12); do
+            body="$(gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts?per_page=100" 2>/dev/null || true)"
+            count="$(printf '%s' "$body" | jq -r '[.artifacts[]? | select(.name == "github-pages")] | length' 2>/dev/null || echo 0)"
+            case "${count:-0}" in
+              1) echo "the github-pages artifact is listed after $i attempt(s)"; exit 0 ;;
+              0) echo "attempt $i: the github-pages artifact is not listed yet" ;;
+              *)
+                echo "::error::$count artifacts named github-pages are listed for this run; deploy-pages needs exactly one"
+                exit 1
+                ;;
+            esac
+            sleep $(( i * 2 ))
+          done
+          echo "::error::the github-pages artifact never appeared in this run's artifact list"
+          exit 1
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+      # محاولة تانية واحدة بس: النداء اللي بيفشل هنا فشل شبكي عابر في الغالب،
+      # والـartifact نفسه اتأكد فوق إنه موجود في الـrun.
+      - name: Retry the Pages deployment once
+        id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Report the deploy failure with its own error
+        if: steps.deployment.outcome == 'failure' && steps.deployment_retry.outcome == 'failure'
+        run: |
+          echo "::error::deploy-pages failed twice for run $RUN_ID on $GITHUB_SHA; the API error is in the two Deploy steps above"
+          exit 1

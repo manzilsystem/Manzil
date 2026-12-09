@@ -448,7 +448,7 @@ function renderCashFlowHtml(report) {
         fundFlowRows.length ? renderSheetBlock('حركة الصناديق في الفترة', ['الصندوق', 'رصيد أول الفترة', 'تحصيل', 'مصروف', 'تحويل وارد', 'تحويل صادر', 'رصيد آخر الفترة'], fundFlowRows, {
             empty: 'لا توجد صناديق لعرضها.',
             numeric: [1, 2, 3, 4, 5, 6],
-            tableClass: 'statement-table master-table master-table-fund',
+            tableClass: 'statement-table fund-flow-table',
             foot: fundFlowFoot
         }) : '',
         balanceRows.length > 1 ? renderSheetBlock('الرصيد الآن في كل صندوق', ['الصندوق', 'الرصيد'], balanceRows, {
