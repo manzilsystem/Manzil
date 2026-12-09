@@ -117,7 +117,7 @@ test('the sign-in keeps one shell, one heading and one identity panel at every s
 test('sign-in copy no longer carries superseded fallback rules', () => {
     assert.doesNotMatch(css, /--auth-ink-secondary\s*:/);
     assert.doesNotMatch(login, /!important/, 'the sign-in stylesheet must not need !important');
-    assert.doesNotMatch(login, /\.auth-rights\b/, 'the retired rights block is gone');
+    assert.match(login, /#pinLockModal \.auth-page-foot \{[\s\S]*?position: absolute;/, 'the legal bar remains in the sign-in shell');
     // Everything that carries the form or its identity stays visible on desktop;
     // only the phone layout drops the decorative rows.
     const phoneBlock = loginBlock('@media (max-width: 899px) {');
@@ -184,10 +184,10 @@ test('the branded sign-in block never bleeds into the submit button', () => {
 });
 
 test('the legal line link style is separated from appCopyright and both resolve correctly', () => {
-    // The retired combined rule ".auth-rights a, #appCopyright a { … }" must stay gone;
+    // The retired combined rule styling removed auth-rights links with appCopyright links must stay gone;
     // the app copyright link keeps its own canonical style, and the sign-in legal line
     // inherits the footer ink instead of painting a second link colour.
-    assert.doesNotMatch(css, /\.auth-rights a,\s*#appCopyright a/);
+    assert.doesNotMatch(css, /\.auth-rights\s+a,\s*#appCopyright a/);
     assert.match(css, /#appCopyright a \{ color: var\(--indigo-link\);/);
     assert.match(css, /#appCopyright a \{ display: inline-flex; align-items: center; min-height: 24px; padding-inline: var\(--space-20\); \}/);
     assert.match(login, /#pinLockModal \.auth-foot-legal a \{\s*color: inherit;\s*text-decoration: none;\s*\}/);
