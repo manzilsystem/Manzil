@@ -56,7 +56,7 @@
     --p-light-primary-ink:#1D4ED8;
     --p-light-on-primary:#FFFFFF;
     --p-light-accent:#1E56C8;
-    --p-light-gold:#94620F;
+    --p-light-gold:#8A5A12;
     --p-light-gold-soft:#F2ECE2;
     --p-light-gold-line:#CFB893;
     --p-light-money:#0B6B4F;
@@ -128,7 +128,7 @@
     --p-light-primary-ink:#0B5F58;
     --p-light-on-primary:#FFFFFF;
     --p-light-accent:#0B5F58;
-    --p-light-gold:#94620F;
+    --p-light-gold:#8A5A12;
     --p-light-gold-soft:#F2ECE2;
     --p-light-gold-line:#CFB893;
     --p-light-money:#0B6B4F;
@@ -200,7 +200,7 @@
     --p-light-primary-ink:#5B21B6;
     --p-light-on-primary:#FFFFFF;
     --p-light-accent:#5B21B6;
-    --p-light-gold:#94620F;
+    --p-light-gold:#8A5A12;
     --p-light-gold-soft:#F2ECE2;
     --p-light-gold-line:#CFB893;
     --p-light-money:#0B6B4F;
@@ -6004,8 +6004,10 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 }
 
 .building-map { display: flex; flex-direction: column; gap: var(--space-65); }
-.floor-band { display: flex; flex-direction: column; gap: var(--space-50); padding: var(--space-50) var(--space-60); border: 1px solid var(--border-color); border-radius: var(--radius-95); background: color-mix(in srgb, var(--bg-card) 70%, transparent); }
-.floor-band.needs-action { border-color: var(--state-danger-line); }
+/* شريط الدور والكارت على توكِنات الديزاين سيستم: إطار وسطوح ونصف قطر ونغمات الحالة.
+   الحشو والمسافات والمقاسات زي ما هي عشان الشبكة والالتفاف ما يتغيّروش. */
+.floor-band { display: flex; flex-direction: column; gap: var(--space-50); padding: var(--space-50) var(--space-60); border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-card); background: var(--ds-surface); }
+.floor-band.needs-action { border-color: var(--ds-danger-line); }
 /* الليبل متوسّط على الكارت بالظبط بـabsolute، والعدّاد والمتأخرات على الطرف الأول
    والسهم على الطرف التاني. الطرف الأول محدود بـ42%، والفلاج سايح على 11.9px
    (استثناء من حد الـ12) وبيلتف بدل ما بيتقصّ، فالرقم والعملة بيظهروا كاملين ومش
@@ -6017,9 +6019,9 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 }
 .floor-band-side { display: inline-flex; align-items: center; gap: var(--space-35); min-width: 0; max-width: 42%; }
 .floor-band-label { position: absolute; inset-inline: 0; text-align: center; pointer-events: none; font-size: var(--font-70); font-weight: var(--weight-800); letter-spacing: var(--tracking-20); white-space: nowrap; }
-.floor-band-count { display: inline-flex; align-items: center; justify-content: center; min-width: 1.35rem; height: 1.35rem; padding-inline: var(--space-30); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--text-main) 10%, transparent); color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-800); }
-.floor-band-flag { min-width: 0; color: var(--state-danger); font-size: var(--font-70); font-weight: var(--weight-800); white-space: normal; line-height: var(--leading-140); }
-.floor-band-chevron { margin-inline-start: auto; color: var(--text-muted); font-size: var(--font-70); transition: transform var(--motion-200) var(--ease-standard); }
+.floor-band-count { display: inline-flex; align-items: center; justify-content: center; min-width: 1.35rem; height: 1.35rem; padding-inline: var(--space-30); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--ds-text) 10%, transparent); color: var(--ds-text-3); font-size: var(--font-60); font-weight: var(--weight-800); }
+.floor-band-flag { min-width: 0; color: var(--ds-danger); font-size: var(--font-70); font-weight: var(--weight-800); white-space: normal; line-height: var(--leading-140); }
+.floor-band-chevron { margin-inline-start: auto; color: var(--ds-text-3); font-size: var(--font-70); transition: transform var(--motion-200) var(--ease-standard); }
 .floor-band-head[aria-expanded="true"] .floor-band-chevron { transform: rotate(180deg); }
 
 /* على ≤٤٠٠px الليبل المتوسّط بـabsolute كان بيلمس فلاج المتأخرات لما الخط يترفع
@@ -6066,14 +6068,14 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .apt-tile {
     display: flex; flex-direction: column; gap: var(--space-25);
     min-height: 5.5rem; padding: var(--space-60); text-align: start;
-    border: 1px solid var(--border-color); border-radius: var(--radius-85);
-    background: color-mix(in srgb, var(--bg-input) 70%, transparent);
-    color: var(--text-main);
+    border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-field);
+    background: var(--ds-surface-2);
+    color: var(--ds-text);
 }
-.apt-tile:hover { border-color: var(--accent-color); }
+.apt-tile:hover { border-color: var(--ds-primary-line); }
 .apt-tile-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-40); }
 .apt-tile-num { font-size: var(--font-105); font-weight: var(--weight-800); line-height: var(--leading-120); font-variant-numeric: tabular-nums; }
-.apt-tile-badge { font-size: var(--font-60); font-weight: var(--weight-800); padding: var(--space-10) var(--space-40); border-radius: var(--radius-pill); border: 1px solid transparent; white-space: nowrap; }
+.apt-tile-badge { font-size: var(--font-60); font-weight: var(--weight-800); padding: var(--space-10) var(--space-40); border-radius: var(--ds-radius-chip); border: var(--ds-border-1) solid transparent; white-space: nowrap; }
 /* A long apartment or owner name used to stay on one line, so the tile grew past the
    phone edge (46px of page scroll at 320). It wraps now: two lines at most, and the
    12px font never shrinks below the readable minimum he set for on-screen text. */
@@ -6084,18 +6086,23 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
 }
 .apt-tile-amount { margin-top: auto; align-self: flex-start; font-size: var(--font-75); font-weight: var(--weight-800); font-variant-numeric: tabular-nums; }
-.apt-tile--overdue { border-color: var(--state-danger-line); background: var(--state-danger-soft); }
-.apt-tile--overdue .apt-tile-amount { color: var(--state-danger); }
-.apt-tile--partial { border-color: var(--state-warning-line); background: var(--state-warning-soft); }
+.apt-tile--overdue { border-color: var(--ds-danger-line); background: var(--ds-danger-soft); }
+.apt-tile--overdue .apt-tile-amount { color: var(--ds-danger); }
+.apt-tile--partial { border-color: var(--ds-primary-line); background: var(--ds-primary-soft); }
+/* «جزئي»: حالة، فبتاخد عيلة الأزرق (الأغمق من --info) — والمبلغ اللي دخل جزئيًا لسه مبلغ، فبياخد الذهبي. */
+.apt-tile--partial .apt-tile-amount { color: var(--ds-gold); }
 
 /* شرائح الحالة (الشقق + شيت الشقة) بقت من مكوّن الـDS: ds-badge مع ds-badge--success
    / --warning / --info / --danger. ألوانها من توكنز الـDS، فمفيش نسخة تانية هنا تتغلّب عليها. */
-.apt-tile--paid { border-color: var(--state-success-line); background: var(--state-success-soft); }
-.apt-tile--paid .apt-tile-amount { color: var(--state-success); }
-.apt-tile--nodue { border-color: var(--border-color); background: var(--surface-raised); }
-.apt-tile--nodue .apt-tile-badge { color: var(--text-muted); border-color: var(--border-color); }
+/* «مستحق»: الشارة حالة (أزرق info) والمبلغ لسه مبلغ، فبياخد الذهبي — اللون له معنى واحد. */
+.apt-tile--due { border-color: var(--ds-info-line); background: var(--ds-info-soft); }
+.apt-tile--due .apt-tile-amount { color: var(--ds-gold); }
+.apt-tile--paid { border-color: var(--ds-success-line); background: var(--ds-success-soft); }
+.apt-tile--paid .apt-tile-amount { color: var(--ds-success); }
+.apt-tile--nodue { border-color: var(--ds-line); background: var(--ds-surface-raised); }
+.apt-tile--nodue .apt-tile-badge { color: var(--ds-text-3); border-color: var(--ds-line); }
 .apt-tile--suspended { opacity: var(--opacity-65); border-style: dashed; }
-.apt-tile--suspended .apt-tile-badge { color: var(--text-muted); border-color: var(--border-color); }
+.apt-tile--suspended .apt-tile-badge { color: var(--ds-text-3); border-color: var(--ds-line); }
 
 .map-more { align-self: center; }
 .map-empty-icon { width: 3rem; height: 3rem; margin-inline: auto; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-85); background: color-mix(in srgb, var(--accent-color) 12%, transparent); color: var(--c-primary-ink); }
@@ -7541,7 +7548,7 @@ body.owner-mode .header-sync-dot { display: none; }
 }
 
 /* الشقة المسددة بتعرض مبلغها بلون أهدى جنب علامة الصح. */
-.apt-tile-amount.is-paid { color: var(--text-muted); }
+.apt-tile-amount.is-paid { color: var(--ds-text-3); }
 .apt-tile-amount.is-paid i { order: -1; margin-inline-start: var(--space-none); margin-inline-end: var(--space-20); color: var(--state-success); font-size: var(--font-60); }
 
 /* كارت الإعدادات بيرد على الضغط عشان يبان إنه بيتفتح. */

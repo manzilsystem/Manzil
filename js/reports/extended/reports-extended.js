@@ -83,6 +83,27 @@ function extendedMonthBoundsMs(fromMonth, toMonth) {
     };
 }
 
+// التأخير بقاعدة التطبيق الواحدة: يوم الاستحقاق + أيام السماح + ١ (نفس اللي شاشة الشقق
+// والتقارير التانية بتستخدمه). البديل المحلي هنا للاختبارات اللي بتحمّل التقارير بدون js/state.js.
+function extendedIsMonthOverdue(monthLabel) {
+    if (typeof isSubscriptionMonthOverdue === 'function') return isSubscriptionMonthOverdue(monthLabel);
+    const key = typeof monthLabelToKey === 'function' ? monthLabelToKey(monthLabel) : '';
+    if (!key) return false;
+    const [year, month] = String(key).split('-').map(Number);
+    const dueDay = Math.min(28, Math.max(1, Number(state.subscriptionDueDay) || 1));
+    const graceDays = Math.min(31, Math.max(0, Number(state.subscriptionGraceDays) || 0));
+    const deadline = new Date(year, month - 1, dueDay + graceDays + 1, 0, 0, 0, 0);
+    const now = typeof appNow === 'function' ? appNow() : new Date();
+    return Boolean(deadline && Number.isFinite(deadline.getTime()) && now >= deadline);
+}
+
+function extendedOverdueRuleLabel() {
+    const dueDay = Math.min(28, Math.max(1, Number(state.subscriptionDueDay) || 1));
+    const graceDays = Math.min(31, Math.max(0, Number(state.subscriptionGraceDays) || 0));
+    return 'الشهر بيتحسب متأخر بعد يوم الاستحقاق + أيام السماح (يوم ' + fmtNum(dueDay) + ' من الشهر' +
+        (graceDays ? ' + ' + fmtNum(graceDays) + ' يوم سماح' : '') + ')';
+}
+
 function extendedMonthRange(fromMonth, toMonth) {    const error = typeof getPeriodRangeError === 'function' ? getPeriodRangeError(fromMonth, toMonth) : '';
     if (error || typeof buildPeriodMonthKeys !== 'function') return null;
     return buildPeriodMonthKeys(fromMonth, toMonth);
@@ -987,6 +1008,9 @@ function buildApartmentPerformanceReport(fromMonth, toMonth, residentFilter = ''
         // المتبقي يجمع متبقي كل شهر على حدة (قاعدة المتأخرات): الدفع المقدم
         // لشهر لا يلغي استحقاق شهر آخر، تمامًا كما في تقرير الفترة.
         const remainingCents = months.reduce((sum, item) => sum + item.remainingCents, 0);
+        // شهور متأخرة: شهور عدّت خلاص (قبل الشهر الحالي) وفيها متبقي فعلي. الشهر الجاري
+        // مش متأخر لسه، عشان ما يتظلمش حد قبل ما الشهر يخلص.
+        const lateMonths = months.filter(item => item.remainingCents > 0 && extendedIsMonthOverdue(item.month)).length;
         return {
             resident,
             label: (typeof formatApartmentLabel === 'function' ? formatApartmentLabel(resident.apartmentNumber) : 'شقة ' + String(resident.apartmentNumber || '')) + ' · ' + (resident.name || '—'),
@@ -998,10 +1022,23 @@ function buildApartmentPerformanceReport(fromMonth, toMonth, residentFilter = ''
             advanceCents,
             otherIncomeCents,
             remainingCents,
+            lateMonths,
+            // رقم الترتيب بيتحدد بعد الفرز تحت.
+            rank: 0,
             rate: dueCents > 0 ? Math.round((countedCents / dueCents) * 100) : null,
             lastPaymentDate
         };
     });
+    // الترتيب بنسبة التحصيل من الأعلى للأقل، واللي مالوش مستحق (نسبة غير محسوبة) في الآخر،
+    // وبعدها الأكبر متبقيًا، وبعدها رقم الشقة — عشان الترتيب يبقى ثابت ومفهوم.
+    rows.sort((a, b) => {
+        const rateA = a.rate === null ? -1 : a.rate;
+        const rateB = b.rate === null ? -1 : b.rate;
+        if (rateB !== rateA) return rateB - rateA;
+        if (b.remainingCents !== a.remainingCents) return b.remainingCents - a.remainingCents;
+        return String(a.resident.apartmentNumber || '').localeCompare(String(b.resident.apartmentNumber || ''), 'ar', { numeric: true });
+    });
+    rows.forEach((row, index) => { row.rank = index + 1; });
     const totals = rows.reduce((sum, row) => ({
         dueCents: sum.dueCents + row.dueCents,
         paidCents: sum.paidCents + row.paidCents,
@@ -1022,7 +1059,11 @@ function buildApartmentPerformanceReport(fromMonth, toMonth, residentFilter = ''
             unitCount: rows.length,
             activeUnitCount: rows.filter(row => row.months.length > 0).length,
             monthCount: keys.length,
-            rate: getPeriodCollectionRate(totals.dueCents, totals.countedCents)
+            // متوسط العمارة: نسبة التحصيل على إجمالي المستحق، وهو نفس رقم الإجمالي في آخر الجدول
+            // (مش متوسط نسب الشقق، عشان شقة صغيرة ما توزّش على عمارة كاملة).
+            rate: getPeriodCollectionRate(totals.dueCents, totals.countedCents),
+            lateMonthTotal: rows.reduce((sum, row) => sum + (row.lateMonths || 0), 0),
+            lateUnitCount: rows.filter(row => (row.lateMonths || 0) > 0).length
         }
     };
 }
@@ -1103,7 +1144,7 @@ function renderApartmentsHtml(report) {
     const hasAdvance = (report.totals.advanceCents || 0) > 0;
     const rows = report.rows.map(row => {
         const cells = [
-            esc(row.label),
+            esc(row.rank ? fmtNum(row.rank) + '. ' + row.label : row.label),
             money(row.dueCents),
             '<span class="sheet-positive">' + money(row.paidCents) + '</span>'
         ];
@@ -1111,20 +1152,25 @@ function renderApartmentsHtml(report) {
         cells.push(
             row.remainingCents ? '<span class="sheet-negative">' + money(row.remainingCents) + '</span>' : money(0),
             row.rate === null ? '—' : fmtNum(row.rate) + '٪',
+            row.lateMonths
+                ? '<span class="sheet-negative">' + fmtNum(row.lateMonths) + ' شهر</span>'
+                : fmtNum(0) + ' شهر',
             esc(row.lastPaymentDate ? formatDate(row.lastPaymentDate) : '—')
         );
         return cells;
     });
     const tableHead = ['الشقة', 'المستحق', 'المسدد']
         .concat(hasAdvance ? ['منه زيادة'] : [])
-        .concat(['المتبقٍ', 'النسبة', 'آخر تحصيل']);
-    const tableNumeric = hasAdvance ? [1, 2, 3, 4, 5] : [1, 2, 3, 4];
-    const footCells = ['الإجمالي', money(report.totals.dueCents),
+        .concat(['المتبقٍ', 'النسبة', 'شهور متأخرة', 'آخر تحصيل']);
+    const tableNumeric = hasAdvance ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5];
+    const footCells = ['الإجمالي (متوسط العمارة)', money(report.totals.dueCents),
         '<span class="sheet-positive">' + money(report.totals.paidCents) + '</span>']
         .concat(hasAdvance ? [money(report.totals.advanceCents || 0)] : [])
         .concat([
             '<span class="sheet-negative">' + money(report.totals.remainingCents) + '</span>',
-            report.totals.rate === null ? '—' : fmtNum(report.totals.rate) + '٪', '—'
+            report.totals.rate === null ? '—' : fmtNum(report.totals.rate) + '٪',
+            fmtNum(report.totals.lateMonthTotal || 0) + ' شهر',
+            '—'
         ]);
     return [
         '<div class="report-preview-flow" dir="rtl">',
@@ -1138,6 +1184,7 @@ function renderApartmentsHtml(report) {
         renderSheetBlock('تفاصيل كل شقة', tableHead, rows, {
             empty: 'لا توجد شقق مطابقة للفلاتر.',
             numeric: tableNumeric, tableClass: 'statement-table',
+            caption: '«شهور متأخرة»: ' + extendedOverdueRuleLabel() + ' — نفس قاعدة شاشة الشقق.',
             foot: footCells
         }),
         renderChartFoldContainer('extendedApartmentsChartContainer', 'التصور البياني - أعلى الشقق متبقٍّ', {
@@ -1164,6 +1211,13 @@ function renderApartmentsHtml(report) {
                     ' زيادة غير مخصصة (دفع فوق مستحق شهوره؛ لا تُخصم من المتبقي ولا تُسدّد شهرًا آخر).</p>'
                 : '',
             report.totals.otherIncomeCents ? '<p>تحصيلات أخرى غير الاشتراك في الفترة: ' + money(report.totals.otherIncomeCents) + ' (لا تُخصم من المستحق).</p>' : '',
+            '<p>الترتيب بنسبة التحصيل من الأعلى للأقل، والشقق اللي مالها مستحق في الفترة بتظهر في الآخر بنسبة «—». ' +
+                'متوسط العمارة هو نسبة التحصيل على إجمالي المستحق (' + (report.totals.rate === null ? '—' : fmtNum(report.totals.rate) + '٪') + ')، ' +
+                'مش متوسط نسب الشقق.</p>',
+            '<p>«شهور متأخرة» = عدد الشهور اللي عليها متبقٍ وعدّى موعدها: ' + extendedOverdueRuleLabel() +
+                ' — نفس القاعدة اللي في شاشة الشقق، عشان الرقم ما يختلفش بين الشاشات. الشهر الجاري بيتحسب متأخر لو موعده عدّى فعلًا. ' +
+                'إجمالي الشهور المتأخرة في العمارة ' + fmtNum(report.totals.lateMonthTotal || 0) +
+                ' على ' + fmtNum(report.totals.lateUnitCount || 0) + ' شقة. «آخر تحصيل» هو تاريخ آخر دفعة في الفترة.</p>',
             '<p>المستحق يحترم تاريخ إضافة الشقة وسعر الاشتراك الساري في كل شهر، والمتبقٍ لا يقل عن صفر. تغيير أي فلتر يحدّث التقرير في مكانه، والتصدير شغّال على طول.</p>'
         ]),
         '</div>'
@@ -1270,13 +1324,14 @@ function apartmentsExportLastPayment(value) {
 function apartmentsCsvRows(report, options = {}) {
     const hasAdvance = (report.totals.advanceCents || 0) > 0;
     const money2 = cents => (cents / 100).toFixed(2);
-    const head = ['الشقة', 'المستحق', 'المسدد']
+    // الترتيب عمود مستقل في CSV/Excel عشان خلية اسم الشقة تفضل قابلة للفلترة والترتيب في الإكسل.
+    const head = ['ترتيب', 'الشقة', 'المستحق', 'المسدد']
         .concat(hasAdvance ? ['منه زيادة غير مخصصة'] : [])
-        .concat(['المتبقٍ', 'نسبة التحصيل (المسدد على المستحق ÷ صافي المستحق)', 'آخر تحصيل']);
-    const rowCells = row => [apartmentsExportLabel(row.label), money2(row.dueCents), money2(row.paidCents)]
+        .concat(['المتبقٍ', 'نسبة التحصيل (المسدد على المستحق ÷ صافي المستحق)', 'شهور متأخرة', 'آخر تحصيل']);
+    const rowCells = row => [row.rank ? String(row.rank) : '', apartmentsExportLabel(row.label), money2(row.dueCents), money2(row.paidCents)]
         .concat(hasAdvance ? [money2(row.advanceCents || 0)] : [])
         // في الإكسل التاريخ الخام (ISO) بيتكتب خلية تاريخ حقيقية؛ في CSV يفضل نص مقروء.
-        .concat([money2(row.remainingCents), row.rate === null ? '—' : row.rate + '٪',
+        .concat([money2(row.remainingCents), row.rate === null ? '—' : row.rate + '٪', String(row.lateMonths || 0),
             options.isoDates ? (row.lastPaymentDate || '—') : apartmentsExportLastPayment(row.lastPaymentDate)]);
     return [
         ['تقرير أداء الشقق'],
@@ -1285,9 +1340,10 @@ function apartmentsCsvRows(report, options = {}) {
         head,
         ...report.rows.map(rowCells),
         [],
-        ['الإجمالي', money2(report.totals.dueCents), money2(report.totals.paidCents)]
+        ['', 'الإجمالي', money2(report.totals.dueCents), money2(report.totals.paidCents)]
             .concat(hasAdvance ? [money2(report.totals.advanceCents || 0)] : [])
-            .concat([money2(report.totals.remainingCents), report.totals.rate === null ? '—' : report.totals.rate + '٪', ''])
+            .concat([money2(report.totals.remainingCents), report.totals.rate === null ? '—' : report.totals.rate + '٪',
+                String(report.totals.lateMonthTotal || 0), ''])
     ];
 }
 
@@ -1309,7 +1365,7 @@ function exportApartmentsExcel() {
     const toKey = monthLabelToKey(report.toMonth) || String(Date.now());
     const suffix = report.residentFilter ? '_' + report.residentFilter : '';
     exportReportExcel('manzil_apartments_' + fromKey.slice(0, 7) + '_' + toKey.slice(0, 7) + suffix, [
-        { name: 'الشقق', rows: apartmentsCsvRows(report, { isoDates: true }), options: { autoFilter: true, freezeHeader: true, columnWidths: [26, 16, 16, 16, 16, 22, 18] } },
+        { name: 'الشقق', rows: apartmentsCsvRows(report, { isoDates: true }), options: { autoFilter: true, freezeHeader: true, columnWidths: [8, 26, 16, 16, 16, 16, 22, 18] } },
         { name: 'الملخص', rows: [['البند', 'القيمة'], ['عدد الشقق', report.totals.unitCount], ['المستحق', report.totals.dueCents / 100], ['المسدد', report.totals.paidCents / 100],
             ['منه على المستحق', report.totals.countedCents / 100],
             ...((report.totals.advanceCents || 0) > 0 ? [['منه زيادة غير مخصصة', report.totals.advanceCents / 100]] : []),
@@ -1323,20 +1379,21 @@ function renderApartmentsPdfHtmlBody(report) {
     const hasAdvance = (report.totals.advanceCents || 0) > 0;
     const rows = report.rows.map(row => [
         '<tr>',
-        statementPdfHeadCell(esc(pdfExportText(row.label))),
+        statementPdfHeadCell(esc(pdfExportText(row.rank ? fmtNum(row.rank) + '. ' + row.label : row.label))),
         statementPdfCell(fmtMoney(row.dueCents / 100)),
         statementPdfCell(fmtMoney(row.paidCents / 100)),
         hasAdvance ? statementPdfCell(fmtMoney((row.advanceCents || 0) / 100)) : '',
         statementPdfCell(fmtMoney(row.remainingCents / 100)),
         statementPdfCell(row.rate === null ? '—' : fmtNum(row.rate) + '٪'),
+        statementPdfCell(fmtNum(row.lateMonths || 0) + ' شهر'),
         '</tr>'
     ].join('')).join('');
     const head = ['الشقة', 'المستحق', 'المسدد']
         .concat(hasAdvance ? ['منه زيادة غير مخصصة'] : [])
-        .concat(['المتبقٍ', 'نسبة التحصيل']);
+        .concat(['المتبقٍ', 'نسبة التحصيل', 'شهور متأخرة']);
     const foot = ['الإجمالي', fmtMoney(report.totals.dueCents / 100), fmtMoney(report.totals.paidCents / 100)]
         .concat(hasAdvance ? [fmtMoney((report.totals.advanceCents || 0) / 100)] : [])
-        .concat([fmtMoney(report.totals.remainingCents / 100), '']);
+        .concat([fmtMoney(report.totals.remainingCents / 100), '', fmtNum(report.totals.lateMonthTotal || 0) + ' شهر']);
     return exportRows([
         reportPdfDocumentOpen(),
         reportPdfHeader(['تقرير أداء الشقق'], [esc(report.rangeLabel)]),
@@ -1347,7 +1404,8 @@ function renderApartmentsPdfHtmlBody(report) {
             foot
         )),
         '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">',
-        'نسبة التحصيل = المسدد على المستحق ÷ صافي المستحق.',
+        'نسبة التحصيل = المسدد على المستحق ÷ صافي المستحق. الترتيب بنسبة التحصيل من الأعلى للأقل، ومتوسط العمارة في سطر الإجمالي. ' +
+        'شهور متأخرة: ' + extendedOverdueRuleLabel() + ' — نفس قاعدة شاشة الشقق.',
         '</p>',
         reportPdfFooter(generatedLabel),
         '</div>'

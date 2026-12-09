@@ -109,6 +109,7 @@
     --ds-weight-semibold: var(--weight-600);
     --ds-weight-bold: var(--weight-700);
     --ds-weight-black: var(--weight-800);
+    --ds-weight-heavy: var(--weight-900);
 
     --ds-leading-tight: var(--leading-135);
     --ds-leading-body: var(--leading-170);
