@@ -6398,6 +6398,12 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .master-table td:nth-child(4) { grid-area: amount; white-space: nowrap !important; text-align: left; }
     .master-table tfoot tr { grid-template-areas: "date main amount"; }
     .master-table tfoot td:nth-child(3) { display: none; }
+    /* بلوك الصناديق على الموبايل: بطاقة لكل صندوق، كل قيمة فوقها لافتها من غير خطوط جدول. */
+    #tab-reports .fund-flow-table td,
+    #tab-reports .fund-flow-table th { border: 0 !important; background: transparent !important; }
+    #tab-reports .fund-flow-table thead { display: none; }
+    #tab-reports .fund-flow-table tbody tr,
+    #tab-reports .fund-flow-table tfoot tr { border-bottom: 1px solid var(--border-color); }
 }
 
 /* Excel-style grid for every report table: a line on every column and row, and a header row that reads as a header. */
