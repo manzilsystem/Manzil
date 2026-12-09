@@ -7790,27 +7790,6 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
 #appConfirmModal .app-confirm-message { color: var(--state-danger); }
 #appConfirmModal #appConfirmReasonWrap { display: flex; flex-direction: column; gap: var(--space-50); }
 #appConfirmModal #appConfirmReason { line-height: var(--leading-180); }
-#appConfirmModal .app-confirm-close {
-    display: inline-flex; align-items: center; justify-content: center;
-    /* ٤٤×٤٤ حد لمس على كل المقاسات */
-    width: 2.75rem; height: 2.75rem;
-    border: 1px solid var(--border-color); border-radius: var(--radius-90);
-    color: var(--text-main); background: transparent; cursor: pointer;
-    transition: color var(--motion-180) var(--ease-standard), border-color var(--motion-180) var(--ease-standard);
-}
-#appConfirmModal .app-confirm-close:hover,
-#appConfirmModal .app-confirm-close:focus-visible { color: var(--c-primary-ink); border-color: var(--c-primary-ink); }
-/* نفس أحمر زر «تنفيذ الاستعادة» في مودال استعادة قاعدة البيانات: أحمر ثابت مقروء في الوضعين */
-#appConfirmModal .app-confirm-submit {
-    min-height: 2.75rem; padding: var(--space-none) var(--space-150);
-    border-radius: var(--radius-90); font-size: var(--font-70, .75rem); font-weight: var(--weight-700);
-    color: var(--manager-badge-ink, #fff); background: var(--p-light-danger); border: 1px solid var(--p-light-danger);
-    cursor: pointer; transition: background var(--motion-180) var(--ease-standard);
-}
-#appConfirmModal .app-confirm-submit:hover { background: var(--manager-badge-surface); border-color: var(--manager-badge-surface); }
-#appConfirmModal .app-confirm-submit:focus-visible { outline: 2px solid var(--c-primary-ink); outline-offset: 2px; }
-#appConfirmModal .app-confirm-submit:disabled { cursor: not-allowed; opacity: var(--opacity-55); }
-
 /* التقرير على الموبايل (٣٩٠): full-bleed — البرواز الداخلي بيتشال والجدول ياخد عرض الشاشة
    بحواف ٨px بس. على ١٢٨٠ مفيش أي تغيير: الكارت والمعاينة زي ما هما. */
 @media (max-width: 430px) {
