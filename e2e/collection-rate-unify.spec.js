@@ -107,7 +107,7 @@ test('every collection figure is named «المسدد» with its cash and prior-
         renderAll();
         const period = renderPeriodReportHtml(buildPeriodReport(month, month));
         const apartments = renderApartmentsHtml(buildApartmentPerformanceReport(month, month));
-        const dashboard = String(document.querySelector('[aria-labelledby="monthSummaryTitle"]')?.textContent || '');
+        const dashboard = String(document.getElementById('duesSummaryLabel')?.textContent || '');
         const tile = text => {
             const match = String(text).match(/data-label="المسدد"[\s\S]*?<\/td>/);
             return match ? match[0] : '';

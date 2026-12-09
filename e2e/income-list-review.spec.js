@@ -33,15 +33,12 @@ test('a single collection row shows the apartment number only, with no row numbe
     expect(apartment).toBe('١');
 });
 
-test('the dashboard collection-rate note is one line with a «؟» that opens the detail', async ({ page }) => {
+test('the dashboard collection rate links to subscriptions due details', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 2000 });
     await loadShell(page);
     await page.waitForFunction(() => typeof window.renderAll === 'function');
     await page.evaluate(SEED);
-    const note = page.locator('#tab-dashboard details summary', { hasText: '؟' });
-    await expect(note).toBeVisible();
-    const detail = page.locator('#tab-dashboard details span', { hasText: 'دفعة زائدة' });
-    await expect(detail).toBeHidden();
-    await note.click();
-    await expect(detail).toBeVisible();
+    await expect(page.locator('#duesSummaryLabel')).toContainText('التحصيل');
+    await page.locator('#duesSummaryLabel').click();
+    await expect(page.locator('#dashDetailTitle')).toHaveText('الاشتراكات المستحقة');
 });

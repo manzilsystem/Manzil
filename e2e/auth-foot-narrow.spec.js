@@ -16,7 +16,7 @@ for (const width of [320, 360]) {
 
         const m = await page.evaluate(() => {
             const version = document.getElementById('authVersionLabel');
-            const foot = version.closest('.auth-mobile-foot');
+            const foot = version.closest('.auth-page-foot');
             const vr = version.getBoundingClientRect();
             const fr = foot.getBoundingClientRect();
             return {

@@ -7990,7 +7990,6 @@ body.owner-mode .app-space-bar { display: none !important; }
     body:has(#tab-cashbox:not(.hidden)) main#printableArea.max-w-4xl,
     body:has(#tab-residents:not(.hidden)) main#printableArea.max-w-4xl,
     body:has(#tab-income:not(.hidden)) main#printableArea.max-w-4xl { max-width: 105rem; }
-}
 
     body:has(#tab-reports:not(.hidden)) header .container,
     body:has(#tab-cashbox:not(.hidden)) header .container,
@@ -8001,4 +8000,116 @@ body.owner-mode .app-space-bar { display: none !important; }
     body:has(#tab-cashbox:not(.hidden)) .app-space-bar,
     body:has(#tab-residents:not(.hidden)) .app-space-bar,
     body:has(#tab-income:not(.hidden)) .app-space-bar { max-width: 105rem; }
+}
+
+/* ===== الرئيسية: لوحة أسئلة المدير =====
+   الأرقام الثلاثة الأولى (الرصيد، تحصيلات الشهر، المتأخرات) وكروت الإجابات كلها أزرار:
+   كل رقم بيفتح لوحة تفاصيله مفلترة على نفس الرقم. */
+.dash-hero { display: flex; flex-direction: column; gap: var(--space-45); align-items: stretch; padding: var(--space-85); background: var(--bg-card); color: var(--text-main); text-align: start; cursor: pointer; transition: border-color var(--motion-200) var(--ease-standard), transform var(--motion-200) var(--ease-standard); }
+.dash-hero:hover, .dash-hero:focus-visible { border-color: var(--accent-color); }
+.dash-hero:active { transform: translateY(1px); }
+.dash-hero-top { display: flex; align-items: center; gap: var(--space-50); min-inline-size: 0; }
+.dash-hero-label { font-size: var(--font-80); font-weight: var(--weight-800); color: var(--text-muted); }
+.dash-hero-go { margin-inline-start: auto; font-size: var(--font-80); color: var(--text-muted); }
+.dash-hero-figure { font-size: var(--font-140); font-weight: var(--weight-900); line-height: var(--leading-135); }
+.dash-hero-sub { font-size: var(--font-80); color: var(--c-text-2); line-height: var(--leading-150); }
+.dash-hero .dashboard-kpi-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; inline-size: 2rem; block-size: 2rem; border: 1px solid var(--border-color); border-radius: var(--radius-tile); font-size: var(--font-80); }
+.dash-icon-income { color: var(--c-money-ink); background: var(--c-money-soft); border-color: var(--c-money-line); }
+.dash-icon-arrears, .dash-icon-expense { color: var(--c-danger); background: var(--c-danger-soft); border-color: var(--c-danger-line); }
+.dash-icon-due, .dash-icon-warn { color: var(--c-due-ink); background: var(--c-due-soft); border-color: var(--c-due-line); }
+.dash-icon-flats, .dash-icon-info { color: var(--c-primary-ink); background: var(--c-primary-soft); border-color: var(--c-primary-line); }
+.dash-figure-income { color: var(--c-money-ink); }
+.dash-figure-arrears, .dash-figure-expense, .dash-figure-danger { color: var(--c-danger); }
+
+.dash-answers, .dash-alerts { padding: var(--space-50); }
+.dash-answers-title { display: flex; align-items: center; gap: var(--space-45); padding: var(--space-35) var(--space-50) var(--space-50); font-size: var(--font-80); font-weight: var(--weight-900); color: var(--text-muted); }
+.dash-row { display: flex; align-items: center; gap: var(--space-60); inline-size: 100%; min-block-size: 3.5rem; padding: var(--space-55) var(--space-50); border: 0; border-radius: var(--radius-tile); background: transparent; color: var(--text-main); text-align: start; cursor: pointer; }
+.dash-row-static { cursor: default; }
+.dash-row + .dash-row, .dash-row + .dash-recent, .dash-recent + .dash-row { border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); }
+button.dash-row:hover, button.dash-row:focus-visible { background: var(--c-surface-2); }
+.dash-row-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; inline-size: 2.25rem; block-size: 2.25rem; border: 1px solid var(--border-color); border-radius: var(--radius-tile); font-size: var(--font-85); }
+.dash-row-main { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-inline-size: 0; }
+.dash-row-label { font-size: var(--font-85); font-weight: var(--weight-800); }
+.dash-row-sub { font-size: var(--font-75); color: var(--text-muted); line-height: var(--leading-150); }
+.dash-row-value { flex: none; font-size: var(--font-100); font-weight: var(--weight-900); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dash-row-go { flex: none; font-size: var(--font-80); color: var(--text-muted); }
+.dash-rate { color: var(--text-main); font-weight: var(--weight-900); }
+.dash-progress-track { display: block; block-size: .35rem; margin-block-start: var(--space-35); border-radius: var(--radius-pill); overflow: hidden; }
+.dash-split { display: flex; flex: none; gap: var(--space-35); }
+.dash-chip { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-inline-size: 3.5rem; min-block-size: 2.75rem; padding: var(--space-25) var(--space-45); border: 1px solid var(--border-color); border-radius: var(--radius-tile); background: var(--c-surface-2); cursor: pointer; }
+.dash-chip:hover, .dash-chip:focus-visible { border-color: var(--accent-color); }
+.dash-chip b { font-size: var(--font-100); font-weight: var(--weight-900); line-height: var(--leading-120); }
+.dash-chip span { font-size: var(--font-75); color: var(--text-muted); }
+.dash-chip-ok b { color: var(--c-money-ink); }
+.dash-chip-warn b { color: var(--c-danger); }
+
+.dash-recent { padding: var(--space-50) var(--space-50) var(--space-35); }
+.dash-recent-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-50); margin-block-end: var(--space-35); }
+.dash-link { min-block-size: 2.75rem; padding-inline: var(--space-35); border: 0; background: none; color: var(--c-primary-ink); font-size: var(--font-75); font-weight: var(--weight-800); cursor: pointer; }
+.dash-recent-list { display: flex; flex-direction: column; gap: 2px; }
+.dash-op { display: flex; align-items: center; gap: var(--space-55); inline-size: 100%; padding: var(--space-40) var(--space-35); border: 0; border-radius: var(--radius-tile); background: transparent; color: var(--text-main); text-align: start; cursor: pointer; }
+.dash-op:hover, .dash-op:focus-visible { background: var(--c-surface-2); }
+.dash-op-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; inline-size: 1.75rem; block-size: 1.75rem; border-radius: var(--radius-pill); font-size: var(--font-70); }
+.dash-op-icon.is-income { color: var(--c-money-ink); background: var(--c-money-soft); }
+.dash-op-icon.is-expense { color: var(--c-danger); background: var(--c-danger-soft); }
+.dash-op-main { display: flex; flex-direction: column; flex: 1 1 auto; min-inline-size: 0; }
+.dash-op-title { font-size: var(--font-78); font-weight: var(--weight-800); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-op-meta { font-size: var(--font-75); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-op-value { flex: none; font-size: var(--font-78); font-weight: var(--weight-900); font-variant-numeric: tabular-nums; }
+.dash-op-value.is-income { color: var(--c-money-ink); }
+.dash-op-value.is-expense { color: var(--c-danger); }
+.dash-empty { padding: var(--space-60); text-align: center; font-size: var(--font-75); color: var(--text-muted); }
+
+.dash-alerts-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-50); }
+.dash-alerts-count { display: inline-flex; align-items: center; justify-content: center; min-inline-size: 1.5rem; block-size: 1.5rem; padding-inline: var(--space-35); border-radius: var(--radius-pill); background: var(--c-danger-soft); color: var(--c-danger); font-size: var(--font-75); font-weight: var(--weight-900); }
+.dash-alert { display: flex; align-items: center; gap: var(--space-60); padding: var(--space-55) var(--space-50); border-radius: var(--radius-tile); }
+.dash-alert + .dash-alert { border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); }
+.dash-action { flex: none; min-block-size: 2.75rem; padding-inline: var(--space-75); border: 1px solid var(--c-primary-line); border-radius: var(--radius-tile); background: var(--c-primary-soft); color: var(--c-primary-ink); font-size: var(--font-75); font-weight: var(--weight-800); cursor: pointer; }
+.dash-action:hover, .dash-action:focus-visible { border-color: var(--c-primary-ink); }
+.dash-alerts-empty { padding: var(--space-60); text-align: center; font-size: var(--font-75); color: var(--text-muted); }
+
+.dash-detail-head { background: var(--c-surface-2); border-block-end: 1px solid var(--border-color); }
+.dash-detail-sub { color: var(--text-muted); margin-block-start: 2px; }
+.dash-detail-close { min-inline-size: 2.75rem; min-block-size: 2.75rem; border: 1px solid var(--border-color); border-radius: var(--radius-tile); background: var(--bg-card); color: var(--text-main); cursor: pointer; }
+.dash-detail-summary:empty { display: none; }
+.dash-detail-total { display: flex; align-items: center; justify-content: space-between; gap: var(--space-50); padding: var(--space-60) var(--space-70); border: 1px solid var(--border-color); border-radius: var(--radius-tile); background: var(--c-surface-2); font-size: var(--font-78); font-weight: var(--weight-800); }
+.dash-detail-total b { font-size: var(--font-100); font-weight: var(--weight-900); }
+.dash-detail-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-40); }
+.dash-detail-cells > div { display: flex; flex-direction: column; gap: 2px; padding: var(--space-50) var(--space-60); border: 1px solid var(--border-color); border-radius: var(--radius-tile); background: var(--c-surface-2); font-size: var(--font-75); color: var(--text-muted); }
+.dash-detail-cells b { font-size: var(--font-85); color: var(--text-main); }
+.dash-detail-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-60); padding: var(--space-50) var(--space-60); border-radius: var(--radius-tile); background: var(--c-surface-2); }
+.dash-detail-main { display: flex; flex-direction: column; min-inline-size: 0; }
+.dash-detail-title { font-size: var(--font-78); font-weight: var(--weight-800); }
+.dash-detail-meta { font-size: var(--font-75); color: var(--text-muted); }
+.dash-detail-value { flex: none; font-size: var(--font-85); font-variant-numeric: tabular-nums; }
+.dash-detail-value.is-income b { color: var(--c-money-ink); }
+.dash-detail-value.is-danger b { color: var(--c-danger); }
+.dash-detail-foot { border-block-start: 1px solid var(--border-color); background: var(--c-surface-2); }
+.dash-detail-foot .dash-action { inline-size: 100%; }
+@media screen and (min-width: 1024px) { .dash-hero-figure { font-size: 1.75rem; } }
+@media screen and (max-width: 379.98px) { .dash-hero-figure { font-size: var(--font-120); } .dash-row-value { font-size: var(--font-90); } }
+@media print { .dash-hero, .dash-answers, .dash-alerts { display: none !important; } }
+
+/* على الموبايل الصغير سطر التنبيه بيلتف لوحده: النص بياخد العرض كله والزرار بينزل تحته
+   بدل ما يتزنق في عمود ضيق ويتقص. */
+@media (max-width: 480px) {
+    .dash-alert { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-40) var(--space-60); }
+    .dash-alert > .dash-row-icon { grid-column: 1; grid-row: 1; }
+    .dash-alert > .dash-row-main { grid-column: 2; grid-row: 1; }
+    .dash-alert > .dash-action { grid-column: 1 / -1; grid-row: 2; inline-size: 100%; }
+}
+
+/* شريط نسبة التحصيل: الـspan جوه التراك لازم يكون بلوك، وإلا العرض بالنسبة بيتصفّر. */
+.dash-progress-track > #collectionRateBar { display: block; block-size: 100%; border-radius: inherit; transition: inline-size var(--motion-200) var(--ease-standard); }
+
+@media (min-width: 1024px) {
+    /* على الديسكتوب الأرقام كانت بتتباعد لآخر الكارت؛ بنحدد عرض الكروت وبنحوّل كل صف لشبكة
+       (أيقونة / نص / رقم / سهم) عشان الرقم يفضل جنب اللابل والشارات تفضل جوه صفها. */
+    .dashboard-kpis, .dash-answers, .dash-alerts { max-inline-size: 60rem; margin-inline: auto; }
+    .dash-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: var(--space-70); row-gap: 2px; align-items: center; }
+    /* صف الشقق مش زي باقي الصفوف: مفيش رقم في الآخر، فيه شرائح. فبيفضل flex عشان الشرائح
+       تقعد جنب النص «من ٢٢ شقة» جوه الصف، مش في عمود السهم على الطرف. */
+    .dash-row-static { display: flex; align-items: center; }
+    .dash-row-static .dash-row-main { flex: 0 1 auto; }
+    .dash-row-value { justify-self: end; }
 }

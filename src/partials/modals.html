@@ -928,7 +928,7 @@
                     <p>من أيقونة السحابة افتح إدارة النسخ. زر «إنشاء نسخة احتياطية الآن» ينشئ نسخة كاملة من قاعدة البيانات على الخادم؛ أما «تصدير JSON» فيحفظ نسخة محلية من بيانات التطبيق. النسخ التلقائي يعمل يوميًا، والاستعادة تستبدل قاعدة الإنتاج بالكامل وتتطلب تأكيدًا صريحًا.</p>
                 </section>
                 <div class="app-input border rounded-2xl p-3 text-xs text-amber-300">
-                    <i class="fa-solid fa-shield-halved ml-1"></i> المصادقة والبيانات محفوظة في Supabase، وكل مبنى معزول عن التاني. لا تضع مفاتيح إدارية أو كلمات مرور في ملفات الواجهة.
+                    <i class="fa-solid fa-shield-halved ml-1"></i> المصادقة والبيانات محفوظة في خدمة قاعدة البيانات السحابية، وكل مبنى معزول عن التاني. لا تضع مفاتيح إدارية أو كلمات مرور في ملفات الواجهة.
                 </div>
                 <button data-on="click" data-action="closeModal" data-args='["guideModal"]' class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-2xl font-bold transition">فهمت</button>
             </div>
@@ -1562,6 +1562,27 @@
             </div>
             <div id="ownerReportPhotoBody" class="ow-report-photo-body">
                 <p class="ow-muted">جارٍ تحميل الصورة…</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- لوحة تفاصيل أرقام الرئيسية: كل رقم بيفتح قائمته المفلترة -->
+    <div id="dashboardDetailModal" role="dialog" aria-modal="true" aria-labelledby="dashDetailTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
+        <div class="app-card border w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-fadeIn flex flex-col max-h-[85vh]">
+            <div class="dash-detail-head px-4 py-3 flex items-center justify-between gap-3">
+                <button type="button" data-on="click" data-action="closeModal" data-args='["dashboardDetailModal"]' aria-label="إغلاق التفاصيل" class="dash-detail-close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                <div class="min-w-0 text-right">
+                    <h3 id="dashDetailTitle" class="font-bold text-sm"></h3>
+                    <p id="dashDetailSub" class="text-xs dash-detail-sub"></p>
+                </div>
+            </div>
+            <div class="p-4 pt-3 space-y-2 overflow-y-auto">
+                <div id="dashDetailSummary" class="dash-detail-summary"></div>
+                <div id="dashDetailBody" class="space-y-1.5"></div>
+                <div id="unpaidResidentsContainer" class="space-y-2"></div>
+            </div>
+            <div id="dashDetailFoot" class="dash-detail-foot px-4 py-3">
+                <button type="button" id="dashDetailAction" class="dash-action" data-on="click" data-action="dashboardDetailGo" data-args='["balance"]'>افتح</button>
             </div>
         </div>
     </div>
