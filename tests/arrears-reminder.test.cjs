@@ -20,6 +20,7 @@ function loadNotices(extra = {}) {
         getCurrentMonth: () => 'نوفمبر ٢٠٢٦',
         fmtNum: n => (Number(n) || 0).toLocaleString('en-US'),
         fmtNumRaw: n => (Number(n) || 0).toLocaleString('en-US'),
+        fmtNumMessage: require('./helpers/digits.cjs').fmtNumMessage,
         renderReminderTemplate: (template, values) => String(template || '').replace(/\{([a-z_]+)\}/gi, (match, key) =>
             Object.prototype.hasOwnProperty.call(values, key.toLowerCase()) ? String(values[key.toLowerCase()] ?? '') : ''),
         getReminderMessageTemplate: () => 'مرحباً {name}، متأخرات {amount} ج.م ({count} شهر) عن {months}.',
@@ -70,8 +71,8 @@ test('arrears reminders build encoded wa.me links and skip residents without a p
     assert.match(message.url, /^https:\/\/wa\.me\/201027767039\?text=/);
     const decoded = decodeURIComponent(message.url.split('?text=')[1]);
     assert.match(decoded, /أحمد/);
-    assert.match(decoded, /500/);
-    assert.match(decoded, /2 شهر/);
+    assert.match(decoded, /٥٠٠/);
+    assert.match(decoded, /٢ شهر/);
     assert.match(decoded, /نوفمبر ٢٠٢٦، ديسمبر ٢٠٢٦/, 'unpaid months are listed together');
     assert.doesNotMatch(message.url, /\s/, 'the message must be URL-encoded');
 });
@@ -192,7 +193,7 @@ test('a month that took a part payment is named in the count while the amount st
         unpaidMonths: [{ month: 'أكتوبر ٢٠٢٦', amount: 50 }, { month: 'نوفمبر ٢٠٢٦', amount: 150 }]
     });
     const decoded = decodeURIComponent(built.url.split('?text=')[1]);
-    assert.match(decoded, /200/);
+    assert.match(decoded, /٢٠٠/);
     assert.match(decoded, /شهر ودفعة جزئية/, 'one full month plus the partial one');
     assert.doesNotMatch(decoded, /2 شهر/, 'the partial month is not counted as a full month');
 });
@@ -208,27 +209,26 @@ test('a long run with one part-paid month still reads as speech', () => {
         count: 23, totalDebt: 3350, daysOverdue: 400, unpaidMonths: months
     });
     const decoded = decodeURIComponent(built.url.split('?text=')[1]);
-    assert.match(decoded, /22 شهر ودفعة جزئية/);
-    assert.match(decoded, /3,350/);
+    assert.match(decoded, /٢٢ شهر ودفعة جزئية/);
+    assert.match(decoded, /٣٬٣٥٠/);
 });
 
-test('the reminder text that leaves to residents keeps Latin digits', () => {
+test('the reminder text that leaves to residents reads in Arabic-Indic digits', () => {
     const stateSource = read('js/state.js');
     const start = stateSource.indexOf('function formatOverdueDuration(days)');
     const end = stateSource.indexOf('const MANZIL_THEME_LIST', start);
-    const { formatOverdueDuration, formatOverdueDurationLatin } = vm.runInNewContext(
-        stateSource.slice(start, end) + '\n({ formatOverdueDuration, formatOverdueDurationLatin })',
-        { toArabicDigits: require('./helpers/digits.cjs').toArabicDigits }
+    const { formatOverdueDuration } = vm.runInNewContext(
+        stateSource.slice(start, end) + '\n({ formatOverdueDuration })',
+        { fmtNumMessage: require('./helpers/digits.cjs').fmtNumMessage }
     );
-    // The screen reads Arabic-Indic digits; the WhatsApp text keeps the digits it always had.
+    // A message that leaves the app reads like the screen: Arabic-Indic digits, «٬» for thousands.
     assert.equal(formatOverdueDuration(5), '٥ أيام');
-    assert.equal(formatOverdueDurationLatin(5), '5 أيام');
-    assert.equal(formatOverdueDurationLatin(14), '14 يومًا');
-    assert.equal(formatOverdueDurationLatin(1), 'يوم واحد');
-    assert.equal(formatOverdueDurationLatin(0), '');
-    assert.doesNotMatch(notices, /duration: [^\n]*[^n]formatOverdueDuration\(/, 'the outgoing template never uses the display formatter');
+    assert.equal(formatOverdueDuration(14), '١٤ يومًا');
+    assert.equal(formatOverdueDuration(1), 'يوم واحد');
+    assert.equal(formatOverdueDuration(0), '');
+    assert.match(notices, /duration: [^\n]*formatOverdueDuration\(/, 'the outgoing template uses the same duration wording as the screen');
     const { api } = loadNotices({
-        formatOverdueDurationLatin,
+        formatOverdueDuration,
         getReminderMessageTemplate: () => 'متأخر {duration} — {amount} ج.م'
     });
     const message = api.buildArrearsReminderMessage({
@@ -236,6 +236,7 @@ test('the reminder text that leaves to residents keeps Latin digits', () => {
         count: 1, totalDebt: 500, daysOverdue: 45, unpaidMonths: [{ month: 'نوفمبر ٢٠٢٦' }]
     });
     const decoded = decodeURIComponent(message.url.split('?text=')[1]);
-    assert.equal(decoded, 'متأخر 45 يومًا — 500 ج.م');
-    assert.doesNotMatch(decoded, /[\u0660-\u0669]/);
+    assert.equal(decoded, 'متأخر ٤٥ يومًا — ٥٠٠ ج.م');
+    // The number a person dials stays Latin so WhatsApp can open the chat.
+    assert.match(message.url, /^https:\/\/wa\.me\/201027767039\?text=/);
 });

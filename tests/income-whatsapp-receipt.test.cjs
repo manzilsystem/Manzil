@@ -50,9 +50,9 @@ test('WhatsApp receipt combines all months from one distributed payment', () => 
     assert.match(message, /إيصال استلام — عمارة النور/);
     assert.match(message, /أحمد/);
     assert.match(message, /الشقة: شقة 3/);
-    assert.match(message, /المبلغ المستلم: 150 ج.م/);
+    assert.match(message, /المبلغ المستلم: ١٥٠ ج.م/);
     assert.match(message, /طريقة الدفع: InstaPay/);
-    assert.ok(message.indexOf('أكتوبر 2026: 100 ج.م') < message.indexOf('نوفمبر 2026: 50 ج.م'));
+    assert.ok(message.indexOf('أكتوبر 2026: ١٠٠ ج.م') < message.indexOf('نوفمبر 2026: ٥٠ ج.م'));
     assert.match(message, /رقم الإيصال: ABC123/);
     assert.match(message, /شكراً لالتزامكم/);
 });
@@ -79,6 +79,6 @@ test('WhatsApp receipt excludes unrelated notes that merely contain the payment 
     const fixture = loadReceiptAppWithCollision();
     fixture.app.sendIncomeReceiptOnWhatsApp('payment-1');
     const message = new URL(fixture.opened[0]).searchParams.get('text');
-    assert.match(message, /المبلغ المستلم: 150 ج.م/);
+    assert.match(message, /المبلغ المستلم: ١٥٠ ج.م/);
     assert.doesNotMatch(message, /ملاحظة خارجية/);
 });

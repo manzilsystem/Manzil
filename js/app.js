@@ -469,6 +469,7 @@ const DELEGATED_ACTIONS = new Set([
     'openAssistantResidentEntry',
     'openBackupFromSettings',
     'openDashboardDetail',
+    'openTransactionDetail',
     'openEditingSubscriptionRates',
     'openExpenseEditModal',
     'openExpenseModal',

@@ -505,7 +505,7 @@ function ownerReportDecisionMessage(report) {
     const name = String(resident?.name || '').trim();
     const apartment = String(resident?.apartmentNumber || '').trim();
     const month = ownerReportMonthLabel(report);
-    const amount = fmtNumRaw(report?.amount) + ' ج.م';
+    const amount = fmtNumMessage(report?.amount) + ' ج.م';
     const building = String(state.buildingName || '').trim();
     const accepted = String(report?.status) === 'accepted';
     const reason = String(report?.decision_reason || '').trim();

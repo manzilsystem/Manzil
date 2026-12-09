@@ -4,7 +4,7 @@ function openNoticeModal() { if (!requireManager()) return; /** @type {HTMLInput
 function applyNoticeTemplate(type) {
     if (!requireManager()) return;
     const t = {
-        monthly_sub: `السادة ملاك العمارة،\nنذكركم بضرورة سداد اشتراك شهر ${getCurrentMonth()} وقدره ${fmtNumRaw(state.defaultSubscription)} جنيه.\nشاكرين تعاونكم.`,
+        monthly_sub: `السادة ملاك العمارة،\nنذكركم بضرورة سداد اشتراك شهر ${getCurrentMonth()} وقدره ${fmtNumMessage(state.defaultSubscription)} جنيه.\nشاكرين تعاونكم.`,
         cleaning: `إعلان هام:\nسيتم عمل حملة نظافة للعمارة يوم ____ القادم.\nنرجو التعاون وإزالة أي عوائق من أمام الأبواب.`,
         elevator: `إعلان:\nنظراً لأعمال الصيانة الدورية، سيكون الأسانسير متوقفاً يوم ____ من الساعة __ إلى __.\nنعتذر عن الإزعاج.`,
         eid: `كل عام وأنتم بخير بمناسبة ____.\nأعاده الله عليكم باليمن والبركات.\nإدارة العمارة.`
@@ -331,11 +331,11 @@ function sendWhatsAppReminder(residentId) {
         building: state.buildingName || 'العمارة',
         apartment: resident.apartmentNumber || '—',
         month: getCurrentMonth(),
-        amount: fmtNumRaw(debt.totalDebt),
-        count: debt.count,
+        amount: fmtNumMessage(debt.totalDebt),
+        count: fmtNumMessage(debt.count),
         count_label: arrearsMessageCountLabel(resident, debt.unpaidMonthDetails, debt.count),
-        days: debt.daysOverdue ? String(debt.daysOverdue) : '',
-        duration: typeof formatOverdueDurationLatin === 'function' ? formatOverdueDurationLatin(debt.daysOverdue) : '',
+        days: debt.daysOverdue ? fmtNumMessage(debt.daysOverdue) : '',
+        duration: typeof formatOverdueDuration === 'function' ? formatOverdueDuration(debt.daysOverdue) : '',
         months: arrearsMonthsMessageLabel(debt.unpaidMonths)
     });
     openWhatsAppWithLog({
@@ -353,8 +353,8 @@ function arrearsMonthsCountLabel(count) {
     const n = Math.max(0, Math.round(Number(count) || 0));
     if (n === 1) return 'شهر';
     if (n === 2) return 'شهرين';
-    if (n >= 3 && n <= 10) return fmtNumRaw(n) + ' شهور';
-    return fmtNumRaw(n) + ' شهر';
+    if (n >= 3 && n <= 10) return fmtNumMessage(n) + ' شهور';
+    return fmtNumMessage(n) + ' شهر';
 }
 
 /**
@@ -376,8 +376,8 @@ function arrearsPartialPaymentsLabel(count) {
     const n = Math.max(1, Math.round(Number(count) || 0));
     if (n === 1) return 'دفعة جزئية';
     if (n === 2) return 'دفعتين جزئيتين';
-    if (n >= 3 && n <= 10) return fmtNumRaw(n) + ' دفعات جزئية';
-    return fmtNumRaw(n) + ' دفعة جزئية';
+    if (n >= 3 && n <= 10) return fmtNumMessage(n) + ' دفعات جزئية';
+    return fmtNumMessage(n) + ' دفعة جزئية';
 }
 
 /** How many of the late months already took a part payment. */
@@ -414,11 +414,11 @@ function buildArrearsReminderMessage(item) {
         building: state.buildingName || 'العمارة',
         apartment: resident.apartmentNumber || '—',
         month: getCurrentMonth(),
-        amount: fmtNumRaw(item.totalDebt),
-        count: item.count,
+        amount: fmtNumMessage(item.totalDebt),
+        count: fmtNumMessage(item.count),
         count_label: arrearsMessageCountLabel(resident, item.unpaidMonths, item.count),
-        days: item.daysOverdue ? String(item.daysOverdue) : '',
-        duration: typeof formatOverdueDurationLatin === 'function' ? formatOverdueDurationLatin(item.daysOverdue) : '',
+        days: item.daysOverdue ? fmtNumMessage(item.daysOverdue) : '',
+        duration: typeof formatOverdueDuration === 'function' ? formatOverdueDuration(item.daysOverdue) : '',
         months
     });
     const status = typeof getArrearsReminderStatus === 'function' ? getArrearsReminderStatus(resident.id) : { kind: 'none' };
@@ -543,7 +543,7 @@ function arrearsReminderDaysLabel(days) {
     if (days <= 0) return 'النهارده';
     if (days === 1) return 'من يوم';
     if (days === 2) return 'من يومين';
-    return 'من ' + fmtNumRaw(days) + ' أيام';
+    return 'من ' + fmtNumMessage(days) + ' أيام';
 }
 
 /** Late apartments that were reminded 3+ days ago and have paid nothing since. */
@@ -801,9 +801,9 @@ function sendIncomeReceiptOnWhatsApp(incomeId) {
         return;
     }
 
-    const referenceMatch = String(payment.notes || '').match(/دفعة موزعة\s+([A-Z0-9]+)/i);
-    const reference = referenceMatch?.[1] || String(payment.id).replace(/[^a-z0-9]/gi, '').slice(0, 12).toUpperCase();
-    const relatedPayments = referenceMatch
+    const reference = incomeReceiptReference(payment);
+    const isBatch = /دفعة موزعة\s+[A-Z0-9]+/i.test(String(payment.notes || ''));
+    const relatedPayments = isBatch
         ? state.income.filter(item =>
             item.residentId === payment.residentId &&
             item.date === payment.date &&
@@ -831,10 +831,10 @@ function sendIncomeReceiptOnWhatsApp(incomeId) {
     const priorRows = typeof receiptPriorBalanceRows === 'function'
         ? receiptPriorBalanceRows({ payments: relatedPayments, date: payment.date }, resident) : [];
     const details = relatedPayments.map(item =>
-        `• ${purposeLabelFor(item)} · ${item.month}: ${fmtNumRaw(item.amount)} ج.م`
+        `• ${purposeLabelFor(item)} · ${item.month}: ${fmtNumMessage(item.amount)} ج.م`
     ).concat(priorRows.flatMap(row => [
-        `• تسوية رصيد سابق (غير نقدي) · ${row.month}: ${fmtNumRaw(row.amount)} ج.م`,
-        withRawDigits(() => receiptPriorBalanceMonthLine(row))
+        `• تسوية رصيد سابق (غير نقدي) · ${row.month}: ${fmtNumMessage(row.amount)} ج.م`,
+        receiptPriorBalanceMonthLine(row)
     ])).join('\n');
     const apartmentLabelRaw = typeof formatApartmentLabel === 'function'
         ? formatApartmentLabel(resident.apartmentNumber)
@@ -843,7 +843,8 @@ function sendIncomeReceiptOnWhatsApp(incomeId) {
             if (!raw) return 'شقة —';
             return /^شقة(?:\s|$)/.test(raw) ? raw : `شقة ${raw}`;
         })();
-    // A message leaves the app: Latin digits, exactly like every other file or text a resident receives.
+    // A message leaves the app: money, counts and dates in Arabic-Indic digits like the app, while the
+    // identifiers a person copies or dials (phone, receipt number, apartment number) stay Latin.
     const apartmentLabel = typeof toLatinDigits === 'function' ? toLatinDigits(apartmentLabelRaw) : apartmentLabelRaw;
     const notes = Array.from(new Set(relatedPayments
         .map(item => {
@@ -859,7 +860,7 @@ function sendIncomeReceiptOnWhatsApp(incomeId) {
         `مرحباً ${resident.name || 'بكم'}،`,
         `نؤكد استلام تحصيل «${purposeLabel}» بنجاح.`,
         `الشقة: ${apartmentLabel}`,
-        `${priorRows.length ? 'المستلم نقداً' : 'المبلغ المستلم'}: ${fmtNumRaw(total)} ج.م`,
+        `${priorRows.length ? 'المستلم نقداً' : 'المبلغ المستلم'}: ${fmtNumMessage(total)} ج.م`,
         `طريقة الدفع: ${getIncomePaymentMethodLabel(payment.paymentMethod)}`,
         ...(cashAccountLabels.length ? [`الصندوق: ${cashAccountLabels.join('، ')}`] : []),
         'تفاصيل التحصيل:',

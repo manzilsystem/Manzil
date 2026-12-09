@@ -259,7 +259,7 @@ test('the decision message names the month and amount, and carries a reason only
     const { fn } = loadOwnerReports([{ id: 'r1', name: 'أحمد', apartmentNumber: '3' }]);
     const accepted = fn('ownerReportDecisionMessage')({ ...PENDING_REPORT, status: 'accepted' });
     assert.match(accepted, /مرحبًا أحمد،/);
-    assert.match(accepted, /تم قبول بلاغ الدفعة عن نوفمبر 2026 بمبلغ 350 ج\.م/);
+    assert.match(accepted, /تم قبول بلاغ الدفعة عن نوفمبر 2026 بمبلغ ٣٥٠ ج\.م/);
     assert.match(accepted, /شقة 3/);
 
     const rejectedNoReason = fn('ownerReportDecisionMessage')({ ...PENDING_REPORT, status: 'rejected' });
