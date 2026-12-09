@@ -5979,6 +5979,8 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 }
 .residents-chip b { font-size: var(--font-65); font-weight: var(--weight-800); opacity: var(--opacity-75); }
 .residents-chip.is-active { border-color: var(--ds-primary-line); color: var(--ds-text); background: var(--ds-primary-soft); }
+/* «مستحق» حالة مش مبلغ: أزرق سماوي من توكِنات info، والذهبي محجوز للمبالغ. */
+.residents-chip.is-due { border-color: var(--ds-info-line); color: var(--ds-info); background: var(--ds-info-soft); }
 @media screen and (max-width: 560px) {
     /* أهداف اللمس: قائمة حجم الورق في التقارير كانت ٣٩×٤٦ — العرض تحت حد الـ٤٤. */
     select.app-input { min-width: 44px; }
