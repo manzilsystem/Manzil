@@ -84,6 +84,25 @@ body.ds-docs {
     border: 0;
 }
 
+/* ---- عزل اتجاهي ----
+   أي نص لاتيني أو رقمي في صفحة عربية لازم يتعزل LTR، وإلا الـbidi بيقلب
+   الشرطتين في أول اسم التوكن (--ds-bg تطلع ds-bg--) وبيقلب ترتيب القيم زي 44px. */
+.ds-docs code,
+.ds-docs kbd,
+.ds-docs bdi,
+.ds-docs [dir="ltr"],
+.ds-docs .ds-swatch__name,
+.ds-docs .ds-search__trigger__kbd,
+.ds-docs .ds-frame__label {
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
+/* الهيدر ثابت، فأي قفزة لقسم لازم تسيب مساحة فوقه عشان العنوان ما يختفيش تحته.
+   الارتفاع الحقيقي بيتقاس من الهيدر نفسه في js/ds-docs.js. */
+body.ds-docs { --ds-docs-bar-h: 4.5rem; }
+.ds-section { scroll-margin-top: calc(var(--ds-docs-bar-h) + var(--ds-space-3)); }
+
 /* صفحة المعاينة: نفس مكوّنات التطبيق بس على مساحة فاضية */
 body.ds-preview { padding: var(--ds-space-3); display: flex; flex-direction: column; gap: var(--ds-space-3); }
 body.ds-preview .ds-demo { background: var(--ds-surface); }

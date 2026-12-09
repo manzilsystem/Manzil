@@ -63,7 +63,16 @@ for (const theme of ['dark', 'light']) {
         const names = ['tokens', 'buttons', 'fields', 'tables', 'amounts', 'badges', 'states', 'alerts', 'modal', 'search', 'a11y', 'sizes'];
         for (let i = 0; i < names.length; i++) {
             if (theme === 'light' && ![1, 3, 6, 9].includes(i)) continue;
-            await page.locator('.ds-section').nth(i).screenshot({ path: `${OUT}/docs-${theme}-${width}-${i + 1}-${names[i]}.png` });
+            // سكرين شوت للـviewport مش للعنصر: تصوير العنصر نفسه كان بيقصّ أول سطر
+            // من غير ما يبان إن الصفحة سليمة. بننسكرول لتحت الهيدر الثابت وبنصوّر الشاشة.
+            const top = await page.evaluate(([idx]) => {
+                const sec = document.querySelectorAll('.ds-section')[idx];
+                const bar = document.querySelector('.ds-docs__bar');
+                return Math.max(0, sec.getBoundingClientRect().top + window.scrollY - (bar ? bar.offsetHeight : 0) - 12);
+            }, [i]);
+            await page.evaluate(y => window.scrollTo(0, y), top);
+            await page.waitForTimeout(150);
+            await page.screenshot({ path: `${OUT}/docs-${theme}-${width}-${i + 1}-${names[i]}.png` });
             console.log('shot', `docs-${theme}-${width}-${names[i]}`);
         }
         await context.close();

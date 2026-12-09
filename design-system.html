@@ -19,7 +19,7 @@
         <div class="ds-docs__brand">
             <img src="icons/manzil-logo.webp" alt="" width="32" height="32" decoding="async">
             <span>دليل التصميم</span>
-            <span class="ds-docs__meta">Design System v1 · منزل</span>
+            <span class="ds-docs__meta"><bdi dir="ltr">Design System v1</bdi> · منزل</span>
         </div>
         <div class="ds-docs__actions">
             <button type="button" id="dsThemeToggle" class="ds-btn ds-btn--secondary ds-btn--sm">
@@ -58,30 +58,30 @@
                 </div>
             </div>
             <div class="ds-demo">
-                <span class="ds-demo__label">أحجام الخط (أرضية ١٢px على الشاشة)</span>
-                <p style="font-size:var(--ds-text-display);margin:0">عنوان كبير — display</p>
-                <p style="font-size:var(--ds-text-heading);margin:0">عنوان قسم — heading</p>
-                <p style="font-size:var(--ds-text-title);margin:0">عنوان بطاقة — title</p>
-                <p style="font-size:var(--ds-text-body-lg);margin:0">نص الحقول والأزرار — body-lg</p>
-                <p style="font-size:var(--ds-text-body);margin:0">نص عادي — body</p>
-                <p style="font-size:var(--ds-text-caption);margin:0">تسمية صغيرة — caption (١٢px)</p>
+                <span class="ds-demo__label">أحجام الخط (أرضية <bdi dir="ltr">12px</bdi> على الشاشة)</span>
+                <p style="font-size:var(--ds-text-display);margin:0">عنوان كبير — <bdi dir="ltr">display</bdi></p>
+                <p style="font-size:var(--ds-text-heading);margin:0">عنوان قسم — <bdi dir="ltr">heading</bdi></p>
+                <p style="font-size:var(--ds-text-title);margin:0">عنوان بطاقة — <bdi dir="ltr">title</bdi></p>
+                <p style="font-size:var(--ds-text-body-lg);margin:0">نص الحقول والأزرار — <bdi dir="ltr">body-lg</bdi></p>
+                <p style="font-size:var(--ds-text-body);margin:0">نص عادي — <bdi dir="ltr">body</bdi></p>
+                <p style="font-size:var(--ds-text-caption);margin:0">تسمية صغيرة — <bdi dir="ltr">caption</bdi> (<bdi dir="ltr">12px</bdi>)</p>
             </div>
             <div class="ds-demo">
                 <span class="ds-demo__label">مقاسات اللمس والمسافات</span>
                 <table class="ds-spec">
                     <tr><th>التوكن</th><th>القيمة</th><th>الاستخدام</th></tr>
-                    <tr><td>--ds-touch-min</td><td>44px</td><td>أصغر هدف لمس على الموبايل</td></tr>
-                    <tr><td>--ds-control-h-lg</td><td>44px</td><td>ارتفاع الزر والحقل الافتراضي</td></tr>
-                    <tr><td>--ds-control-h-md</td><td>40px</td><td>أزرار ثانوية</td></tr>
-                    <tr><td>--ds-space-2 / 3 / 4</td><td>8 / 12 / 16px</td><td>إيقاع المسافات الأساسي</td></tr>
-                    <tr><td>--ds-radius-control / field / card</td><td>12 / 13.6 / 20px</td><td>نصف قطر المكوّنات</td></tr>
+                    <tr><td><code dir="ltr">--ds-touch-min</code></td><td><code dir="ltr">44px</code></td><td>أصغر هدف لمس على الموبايل</td></tr>
+                    <tr><td><code dir="ltr">--ds-control-h-lg</code></td><td><code dir="ltr">44px</code></td><td>ارتفاع الزر والحقل الافتراضي</td></tr>
+                    <tr><td><code dir="ltr">--ds-control-h-md</code></td><td><code dir="ltr">40px</code></td><td>أزرار ثانوية</td></tr>
+                    <tr><td><code dir="ltr">--ds-space-2 / 3 / 4</code></td><td><code dir="ltr">8 / 12 / 16px</code></td><td>إيقاع المسافات الأساسي</td></tr>
+                    <tr><td><code dir="ltr">--ds-radius-control / field / card</code></td><td><code dir="ltr">12 / 13.6 / 20px</code></td><td>نصف قطر المكوّنات</td></tr>
                 </table>
             </div>
         </section>
 
         <section class="ds-section">
             <h2>٢) الأزرار</h2>
-            <p>زر واحد بأربع نوايا وثلاث حالات حجم، وكل حالة تفاعل معرّفة مرة واحدة: hover و focus-visible و active و disabled و loading.</p>
+            <p>زر واحد بأربع نوايا وثلاث حالات حجم، وكل حالة تفاعل معرّفة مرة واحدة: <bdi dir="ltr">hover</bdi> و <bdi dir="ltr">focus-visible</bdi> و <bdi dir="ltr">active</bdi> و <bdi dir="ltr">disabled</bdi> و <bdi dir="ltr">loading</bdi>.</p>
             <div class="ds-demo">
                 <span class="ds-demo__label">النوايا</span>
                 <button type="button" class="ds-btn ds-btn--primary">حفظ</button>
@@ -91,11 +91,11 @@
                 <button type="button" class="ds-icon-btn" aria-label="تعديل"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
             </div>
             <div class="ds-demo">
-                <span class="ds-demo__label">الحالات (hover · active · focus · disabled · loading)</span>
-                <button type="button" class="ds-btn ds-btn--primary ds-demo-hover">hover</button>
-                <button type="button" class="ds-btn ds-btn--primary ds-demo-active">active</button>
-                <button type="button" class="ds-btn ds-btn--primary ds-demo-focus">focus</button>
-                <button type="button" class="ds-btn ds-btn--primary" disabled>disabled</button>
+                <span class="ds-demo__label">الحالات (<bdi dir="ltr">hover · active · focus · disabled · loading</bdi>)</span>
+                <button type="button" class="ds-btn ds-btn--primary ds-demo-hover"><bdi dir="ltr">hover</bdi></button>
+                <button type="button" class="ds-btn ds-btn--primary ds-demo-active"><bdi dir="ltr">active</bdi></button>
+                <button type="button" class="ds-btn ds-btn--primary ds-demo-focus"><bdi dir="ltr">focus</bdi></button>
+                <button type="button" class="ds-btn ds-btn--primary" disabled><bdi dir="ltr">disabled</bdi></button>
                 <button type="button" class="ds-btn ds-btn--primary is-loading">جاري الحفظ</button>
             </div>
             <div class="ds-demo">
@@ -143,7 +143,7 @@
 
         <section class="ds-section">
             <h2>٤) الجداول</h2>
-            <p>جدول واحد بأعمدة ظاهرة وخطوط صفوف زي Excel، ورأس ثابت عند التمرير، وأعمدة أرقام مصفوفة تحت بعضها.</p>
+            <p>جدول واحد بأعمدة ظاهرة وخطوط صفوف زي <bdi dir="ltr">Excel</bdi>، ورأس ثابت عند التمرير، وأعمدة أرقام مصفوفة تحت بعضها.</p>
             <div class="ds-table-wrap">
                 <table class="ds-table">
                     <caption>تحصيلات شهر نوفمبر ٢٠٢٦</caption>
@@ -212,7 +212,7 @@
                 </div>
             </div>
             <div class="ds-demo">
-                <span class="ds-demo__label">هيكل تحميل (skeleton)</span>
+                <span class="ds-demo__label">هيكل تحميل (<bdi dir="ltr">skeleton</bdi>)</span>
                 <div style="width:100%;display:flex;flex-direction:column;gap:var(--ds-space-2)">
                     <span class="ds-skeleton" style="height:1rem;width:60%"></span>
                     <span class="ds-skeleton"></span>
@@ -233,7 +233,7 @@
 
         <section class="ds-section">
             <h2>٩) المودال والتأكيد</h2>
-            <p>مودال واحد: X فوق على اليمين، Escape والخلفية بيقفلوا، والإجراء الرئيسي على الشمال. والتأكيد قبل العملية الحساسة بيستخدم نفس النافذة الموحّدة في التطبيق.</p>
+            <p>مودال واحد: <bdi dir="ltr">X</bdi> فوق على اليمين، و<bdi dir="ltr">Escape</bdi> والخلفية بيقفلوا، والإجراء الرئيسي على الشمال. والتأكيد قبل العملية الحساسة بيستخدم نفس النافذة الموحّدة في التطبيق.</p>
             <div class="ds-demo">
                 <button type="button" class="ds-btn ds-btn--secondary" data-ds-demo="modal">افتح مودال</button>
                 <button type="button" class="ds-btn ds-btn--danger" data-ds-demo="confirm">حذف تحصيل (تأكيد)</button>
@@ -252,7 +252,7 @@
 
         <section class="ds-section">
             <h2>١٠) البحث العام</h2>
-            <p>مدخل واحد لكل حاجة: الشاشات، الشقق والمالكين، والتحصيلات. بيتفتح بـ Ctrl/Cmd+K أو من الزر.</p>
+            <p>مدخل واحد لكل حاجة: الشاشات، الشقق والمالكين، والتحصيلات. بيتفتح بـ <bdi dir="ltr">Ctrl/Cmd+K</bdi> أو من الزر.</p>
             <div class="ds-demo">
                 <button type="button" class="ds-search-trigger" id="dsSearchTrigger" aria-label="بحث عام في التطبيق">
                     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
@@ -277,12 +277,12 @@
             <h2>١١) إمكانية الوصول</h2>
             <table class="ds-spec">
                 <tr><th>البند</th><th>القاعدة</th></tr>
-                <tr><td>التركيز</td><td>حلقة ٣px بلون الهيكل + إزاحة ٢px على كل عنصر تفاعلي (مش outline:none)</td></tr>
-                <tr><td>حد اللمس</td><td>٤٤×٤٤px على الموبايل لكل زر وأيقونة</td></tr>
+                <tr><td>التركيز</td><td>حلقة <bdi dir="ltr">3px</bdi> بلون الهيكل + إزاحة <bdi dir="ltr">2px</bdi> على كل عنصر تفاعلي (مش <code dir="ltr">outline:none</code>)</td></tr>
+                <tr><td>حد اللمس</td><td><bdi dir="ltr">44×44px</bdi> على الموبايل لكل زر وأيقونة</td></tr>
                 <tr><td>الأرقام</td><td>مبالغ وتواريخ بالأرقام العربية-الهندية، وأرقام التليفون والإيصالات لاتينية</td></tr>
-                <tr><td>الاتجاه</td><td>RTL بالكامل: كل الهوامش والحدود بـ inline-start/end</td></tr>
-                <tr><td>الحالات</td><td>الخطأ والنجاح مش لون بس: أيقونة + نص + aria</td></tr>
-                <tr><td>الحركة</td><td>prefers-reduced-motion بيوقف الانتقالات ويبطّئ الدوران</td></tr>
+                <tr><td>الاتجاه</td><td><bdi dir="ltr">RTL</bdi> بالكامل: كل الهوامش والحدود بـ <code dir="ltr">inline-start/end</code></td></tr>
+                <tr><td>الحالات</td><td>الخطأ والنجاح مش لون بس: أيقونة + نص + <code dir="ltr">aria</code></td></tr>
+                <tr><td>الحركة</td><td><code dir="ltr">prefers-reduced-motion</code> بيوقف الانتقالات ويبطّئ الدوران</td></tr>
             </table>
         </section>
 
@@ -290,16 +290,16 @@
             <h2>١٢) المقاسات المرجعية</h2>
             <p>كل مكوّن لازم يشتغل على الخمس مقاسات دي، في الوضعين. الإطارات تحت بتعرض نفس الصفحة بعرض كل مقاس.</p>
             <div class="ds-frames">
-                <div class="ds-frame"><span class="ds-frame__label">320</span><iframe src="design-system-preview.html?w=320" width="320" height="560" title="معاينة على 320 بكسل" loading="lazy"></iframe></div>
-                <div class="ds-frame"><span class="ds-frame__label">390</span><iframe src="design-system-preview.html?w=390" width="390" height="560" title="معاينة على 390 بكسل" loading="lazy"></iframe></div>
-                <div class="ds-frame"><span class="ds-frame__label">768</span><iframe src="design-system-preview.html?w=768" width="768" height="560" title="معاينة على 768 بكسل" loading="lazy"></iframe></div>
-                <div class="ds-frame"><span class="ds-frame__label">1280</span><iframe src="design-system-preview.html?w=1280" width="1280" height="560" title="معاينة على 1280 بكسل" loading="lazy"></iframe></div>
-                <div class="ds-frame"><span class="ds-frame__label">1440</span><iframe src="design-system-preview.html?w=1440" width="1440" height="560" title="معاينة على 1440 بكسل" loading="lazy"></iframe></div>
+                <div class="ds-frame"><span class="ds-frame__label"><bdi dir="ltr">320</bdi></span><iframe src="design-system-preview.html?w=320" width="320" height="560" title="معاينة على 320 بكسل" loading="lazy"></iframe></div>
+                <div class="ds-frame"><span class="ds-frame__label"><bdi dir="ltr">390</bdi></span><iframe src="design-system-preview.html?w=390" width="390" height="560" title="معاينة على 390 بكسل" loading="lazy"></iframe></div>
+                <div class="ds-frame"><span class="ds-frame__label"><bdi dir="ltr">768</bdi></span><iframe src="design-system-preview.html?w=768" width="768" height="560" title="معاينة على 768 بكسل" loading="lazy"></iframe></div>
+                <div class="ds-frame"><span class="ds-frame__label"><bdi dir="ltr">1280</bdi></span><iframe src="design-system-preview.html?w=1280" width="1280" height="560" title="معاينة على 1280 بكسل" loading="lazy"></iframe></div>
+                <div class="ds-frame"><span class="ds-frame__label"><bdi dir="ltr">1440</bdi></span><iframe src="design-system-preview.html?w=1440" width="1440" height="560" title="معاينة على 1440 بكسل" loading="lazy"></iframe></div>
             </div>
         </section>
     </main>
 
-    <footer class="ds-docs__foot">منزل — دليل التصميم الداخلي · v1 · بيتحدّث مع أي مكوّن جديد</footer>
+    <footer class="ds-docs__foot">منزل — دليل التصميم الداخلي · <bdi dir="ltr">v1</bdi> · بيتحدّث مع أي مكوّن جديد</footer>
 
     <!-- مودال تجريبي + نافذة بحث عشان المكوّنات تشتغل على الصفحة نفسها -->
     <div id="dsDemoModal" class="ds-modal" role="dialog" aria-modal="true" aria-labelledby="dsDemoModalTitle" aria-hidden="true" hidden>
@@ -334,7 +334,7 @@
             <div id="dsSearchResults" class="ds-search__results" role="listbox" aria-label="نتائج البحث"></div>
             <div class="ds-search__foot">
                 <span id="dsSearchCount" role="status" aria-live="polite">٠ نتيجة</span>
-                <span class="ds-search__hint">↑ ↓ للتنقل · Enter للفتح · Esc للإغلاق</span>
+                <span class="ds-search__hint"><bdi dir="ltr">↑ ↓</bdi> للتنقل · <bdi dir="ltr">Enter</bdi> للفتح · <bdi dir="ltr">Esc</bdi> للإغلاق</span>
             </div>
         </div>
     </div>

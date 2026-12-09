@@ -30,6 +30,15 @@
     const initial = params.get('theme') || readStored() || 'dark';
     applyTheme(initial);
 
+    /* ارتفاع الهيدر الثابت: بيتقاس مرة عند التحميل وكل مرة المقاس يتغيّر،
+       عشان scroll-margin-top بتاع الأقسام يفضل مظبوط على الموبايل واللابتوب. */
+    function syncBarHeight() {
+        const bar = doc.querySelector('.ds-docs__bar');
+        if (bar) doc.body.style.setProperty('--ds-docs-bar-h', bar.offsetHeight + 'px');
+    }
+    syncBarHeight();
+    window.addEventListener('resize', syncBarHeight);
+
     const toggle = doc.getElementById('dsThemeToggle');
     if (toggle) {
         toggle.addEventListener('click', () => {
