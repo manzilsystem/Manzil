@@ -1,0 +1,136 @@
+name: Ops apply expense notification action path
+
+on:
+  push:
+    branches:
+      - ops/apply-expense-notification-action-path
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ops-expense-notification-action-path
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Confirm a fresh backup exists before touching the schema
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          row=$(psql "$DB_URL" -tAc "select tag || ' @ ' || created_at from public.backup_catalog where created_at > now() - interval '45 minutes' order by created_at desc limit 1;")
+          if [ -z "$row" ]; then echo "no backup newer than 45 minutes"; exit 1; fi
+          echo "fresh backup: $row"
+
+      - name: Save the current function definition for rollback
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -tAc "select pg_get_functiondef('private.sync_manager_expense_notification(uuid,uuid)'::regprocedure);" > rollback-expense-notification-function.sql
+          wc -l rollback-expense-notification-function.sql
+          grep -c "action_path" rollback-expense-notification-function.sql || true
+          grep -c "tab-expenses" rollback-expense-notification-function.sql || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rollback-expense-notification-function
+          path: rollback-expense-notification-function.sql
+          retention-days: 30
+
+      - name: Snapshot counts before the migration
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c "
+            select
+              (select count(*) from public.residents) as apartments,
+              (select count(*) from public.income) as collections,
+              (select coalesce(sum(amount),0) from public.income) as income_total,
+              (select count(*) from public.expenses) as expenses,
+              (select coalesce(sum(amount),0) from public.expenses) as expense_total,
+              (select count(*) from public.notifications) as notifications,
+              (select count(*) from public.owner_payment_reports) as owner_reports,
+              (select count(*) from public.notification_preferences) as pref_rows;" | tee /tmp/before.txt
+
+      - name: Apply the migration in a single transaction
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" --single-transaction -v ON_ERROR_STOP=1 -f supabase/migrations/20261209233000_expense_notification_action_path.sql
+
+      - name: Verify after the migration
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c "
+            select
+              (select count(*) from public.residents) as apartments,
+              (select count(*) from public.income) as collections,
+              (select coalesce(sum(amount),0) from public.income) as income_total,
+              (select count(*) from public.expenses) as expenses,
+              (select coalesce(sum(amount),0) from public.expenses) as expense_total,
+              (select count(*) from public.notifications) as notifications,
+              (select count(*) from public.owner_payment_reports) as owner_reports,
+              (select count(*) from public.notification_preferences) as pref_rows;" | tee /tmp/after.txt
+          diff /tmp/before.txt /tmp/after.txt && echo "counts unchanged"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -tAc "select pg_get_functiondef('private.sync_manager_expense_notification(uuid,uuid)'::regprocedure);" > /tmp/applied.sql
+          grep -F "'#expense-' || p_expense_id::text" /tmp/applied.sql || (echo "the expense action path is not in the applied function"; exit 1)
+          if grep -F "'#tab-expenses'" /tmp/applied.sql; then echo "the old tab path is still there"; exit 1; fi
+
+      - name: Behaviour check inside a rolled-back transaction
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 <<'SQL' | tee /tmp/behaviour.txt
+          begin;
+          do $$
+          declare
+            v_building uuid;
+            v_expense uuid;
+            v_action text;
+            v_title text;
+            v_threshold numeric;
+          begin
+            select r.building_id into v_building from public.residents r limit 1;
+            if v_building is null then
+              raise notice 'probe_skipped: no building';
+              return;
+            end if;
+
+            v_threshold := private.expense_alert_threshold(v_building);
+            raise notice 'threshold=%', v_threshold;
+
+            insert into public.expenses (building_id, title, amount, date, month, cash_account_code, created_by)
+            values (v_building, 'probe expense action path', greatest(v_threshold, 300) + 100, current_date, to_char(current_date, 'YYYY-MM'), 'main', null)
+            returning id into v_expense;
+
+            perform private.sync_manager_expense_notification(v_building, v_expense);
+
+            select action_path, title into v_action, v_title
+              from public.notifications
+             where dedupe_key = 'expense:' || v_expense::text
+               and building_id = v_building;
+            raise notice 'expense_action_path=%', coalesce(v_action, '(null)');
+            raise notice 'expense_title=%', coalesce(v_title, '(null)');
+
+            if v_action is distinct from ('#expense-' || v_expense::text) then
+              raise exception 'wrong action path: %', coalesce(v_action, '(null)');
+            end if;
+            if v_title is distinct from 'تم تسجيل مصروف' then
+              raise exception 'the notification title changed: %', coalesce(v_title, '(null)');
+            end if;
+            raise notice 'probe_ok: the expense notification points at the expense itself';
+          end $$;
+          rollback;
+          SQL
+          psql "$DB_URL" -tAc "select count(*) from public.notifications where dedupe_key like 'expense:%' and body like '%probe expense action path%';" | tee /tmp/leftover.txt
