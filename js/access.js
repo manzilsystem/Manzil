@@ -1197,7 +1197,9 @@ async function selectOwnerUnit(residentId) {
     }
     renderOwnerPortal();
     const switcher = document.getElementById('ownerUnitSwitcher');
-    switcher?.querySelector(`[data-unit-id="${CSS.escape(id)}"]`)?.focus?.();
+    // querySelector بيرجّع Element، والـfocus على HTMLElement — الكاست للنوع بس.
+    const unitButton = /** @type {HTMLElement | null} */ (switcher?.querySelector(`[data-unit-id="${CSS.escape(id)}"]`) || null);
+    unitButton?.focus?.();
 }
 
 function renderOwnerPortal() {

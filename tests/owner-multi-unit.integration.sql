@@ -1,5 +1,7 @@
 \set ON_ERROR_STOP on
-\ir atomic-persistence.integration.sql
+-- الفيكستشر (tests/atomic-persistence.fixture.sql) بيتشغّل مرة واحدة في أول خطوة في نفس
+-- الداتابيز (manzil_test). إعادة تشغيله هنا بتفشل بـ role "authenticated" already exists،
+-- فبنمشي على نفس عُرف باقي ملفات tests/*.integration.sql: بنستخدم الداتابيز الجاهزة.
 
 -- مالك واحد بأكتر من شقة: القيد اللي كان بيرفض الشقة التانية بيتشال،
 -- والحسابات بتفضل منفصلة، وإشعارات المالك بقت تقول الشقة.
