@@ -128,6 +128,15 @@ jobs:
           deadline=$(( $(date +%s) + 2400 ))
           declare -A cache=()
           while :; do
+            # لو main اتحرك وإحنا لسه مستنيين، الـrun الأحدث هو اللي هينشر. الخروج
+            # هنا بيمنع run قديم من إنه يحجز طابور النشر ٤٠ دقيقة وينشر كوميت قديم
+            # بعد ما اللي بعده بقى جاهز (حصل فعلاً مع runs 48409186989 و48411245332).
+            now_main="$(api "repos/$REPO/git/ref/heads/main" | jq -r '.object.sha')"
+            if [ "$now_main" != "$SHA" ]; then
+              echo "::notice::main moved to ${now_main:0:7} while waiting; this run (${SHA:0:7}) is superseded, the newer run will deploy"
+              echo "superseded=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             pending=0
             waiting=()
             # الكاش بيتجدد كل لفة: لو اتقرأ مرة والتشيكس لسه شغالة، القيمة القديمة
