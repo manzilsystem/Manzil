@@ -749,7 +749,9 @@ test('period report keeps print and csv live on the selected range', async ({ pa
     await expect(preview).toContainText('تقرير الفترة');
     await expect(preview).toContainText('يناير ٢٠٢٤ – فبراير ٢٠٢٤');
     await expect(preview).toContainText('الإجمالي');
-    await expect(preview.locator('.statement-table tbody tr')).toHaveCount(2);
+    // بلوك الغرض شهرًا بشهر بقى جدول تاني بنفس الكلاس، فالعنّاب بيتحدد بالعنوان.
+    const monthTable = preview.locator('.report-block', { hasText: 'الحركة شهرًا بشهر' }).locator('.statement-table');
+    await expect(monthTable.locator('tbody tr')).toHaveCount(2);
     const methodBlock = preview.locator('.report-block', { hasText: 'التحصيل حسب الطريقة' });
     await expect(methodBlock.locator('.report-block-title')).toContainText('التحصيل حسب الطريقة');
     await expect(methodBlock.locator('.sheet-table tbody tr')).toHaveCount(1);
@@ -762,7 +764,7 @@ test('period report keeps print and csv live on the selected range', async ({ pa
     // تضييق الفترة يعيد رسم التقرير في مكانه، فينزل الجدول لشهر واحد والأزرار تفضل شغالة.
     await page.locator('#periodReportTo').selectOption('يناير 2024');
     await expect(preview).toContainText('يناير ٢٠٢٤ – يناير ٢٠٢٤');
-    await expect(preview.locator('.statement-table tbody tr')).toHaveCount(1);
+    await expect(monthTable.locator('tbody tr')).toHaveCount(1);
     await expectReportStaysLive(page, 'period', preview, exportButton);
     await expect(printButton).toBeEnabled();
 
@@ -819,9 +821,10 @@ test('period report CSV downloads the range with a totals row', async ({ page })
     const chunks = [];
     for await (const chunk of stream) chunks.push(chunk);
     const csv = Buffer.concat(chunks).toString('utf8');
-    expect(csv).toContain('"يناير 2024","100","100","0","100","0","0","100"');
+    // الأعمدة: الشهر، المستحق، المحصّل، غير المحصّل، شقق دفعت، شقق ما دفعتش، نسبة التحصيل %، إيرادات أخرى، المصروف، الصافي.
+    expect(csv).toContain('"يناير 2024","100","100","0","1","0","100","0","0","100"');
     // النسبة الموحّدة: كل شقة بحد أقصى مستحقها، فالسقف 100% حتى لو الدفع 1000 على مستحق 200.
-    expect(csv).toContain('"الإجمالي","200","1000","0","100","0","0","1000"');
+    expect(csv).toContain('"الإجمالي","200","1000","0","2","0","100","0","0","1000"');
     expect(csv).toContain('"طريقة التحصيل","عدد الحركات","المبلغ","نسبته من المحصّل %"');
     expect(csv).toContain('"نقدًا","2","1000","100"');
 });
