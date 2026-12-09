@@ -91,7 +91,7 @@ test('manager notification controls dispatch the right action', async ({ page })
         state.managerNotifications = Array.from({ length: 12 }, (_, i) => ({ id: i === 0 ? `m"1'x` : `m${i}`, title: `t${i}`, body: 'b', createdAt: `2026-11-${String(20 - i).padStart(2, '0')}T10:00:00Z`, readAt: i < 6 ? null : '2026-11-21T10:00:00Z' }));
         renderManagerNotifications();
         const calls = [];
-        for (const name of ['openManagerNotification', 'markAllManagerNotificationsRead', 'toggleManagerEarlierNotifications']) window[name] = (...args) => { calls.push({ name, args }); };
+        for (const name of ['openManagerNotification', 'markAllManagerNotificationsRead', 'toggleManagerEarlierNotifications', 'toggleManagerNotificationGroup']) window[name] = (...args) => { calls.push({ name, args }); };
         const out = { mismatches: [], seen: {} };
         const ids = new Set(state.managerNotifications.map(n => n.id));
         for (const el of document.querySelectorAll('#managerNotificationsMenu [data-action]')) {

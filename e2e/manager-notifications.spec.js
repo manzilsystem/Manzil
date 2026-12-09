@@ -49,6 +49,7 @@ test('the bell orders money first and groups repeats behind one counter', async 
             { id: 'p1', kind: 'payment', title: 'دفعة اتسجلت', body: 'دفعة', createdAt: new Date(now - 60000).toISOString(), readAt: null }
         ];
         renderManagerNotifications();
+        toggleManagerNotifications(true);
     });
 
     const rows = page.locator('#managerNotificationsMenu .manager-notification-row');
