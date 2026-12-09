@@ -310,7 +310,12 @@ test('apartment performance respects residency start and per-resident filter', (
     const { api } = loadExtended();
     const report = api.buildApartmentPerformanceReport('يناير 2024', 'فبراير 2024');
     assert.equal(report.rows.length, 2);
-    const first = report.rows[0];
+    // الترتيب بنسبة التحصيل من الأعلى للأقل: الشقة اللي سددت ١٠٠٪ بتيجي قبل اللي على ٨٠٪.
+    assert.equal(report.rows[0].rate, 100);
+    assert.equal(report.rows[0].rank, 1);
+    assert.equal(report.rows[1].rate, 80);
+    assert.equal(report.rows[1].rank, 2);
+    const first = report.rows[1];
     assert.equal(first.label, 'شقة 3 · أحمد');
     assert.equal(first.months.length, 2);
     assert.equal(first.dueCents, 20000);
@@ -319,7 +324,7 @@ test('apartment performance respects residency start and per-resident filter', (
     assert.equal(first.rate, 80);
     assert.equal(first.otherIncomeCents, 5000);
     assert.equal(first.lastPaymentDate, '2024-02-07');
-    const second = report.rows[1];
+    const second = report.rows[0];
     assert.equal(second.months.length, 1, 'the second apartment joined in February');
     assert.equal(second.dueCents, 20000);
     assert.equal(second.remainingCents, 0);
@@ -330,6 +335,45 @@ test('apartment performance respects residency start and per-resident filter', (
     const filtered = api.buildApartmentPerformanceReport('يناير 2024', 'فبراير 2024', 'r1');
     assert.equal(filtered.rows.length, 1);
     assert.equal(filtered.rows[0].resident.id, 'r1');
+});
+
+test('apartment performance: sorted by collection rate, building average, and late months that exclude the running month', () => {
+    const { api } = loadExtended();
+    const report = api.buildApartmentPerformanceReport('يناير 2024', 'فبراير 2024');
+    // الترتيب بنسبة التحصيل: ١٠٠٪ الأول و٨٠٪ بعده، والأرقام ثابتة مش مرتبة برقم الشقة.
+    assert.deepEqual(report.rows.map(row => row.rate), [100, 80]);
+    assert.deepEqual(report.rows.map(row => row.rank), [1, 2]);
+    // شهور متأخرة: فبراير على الشقة ٣ متبقٍ فيه ٤٠، والشقة ٥ مسددة بالكامل.
+    assert.deepEqual(report.rows.map(row => row.lateMonths), [0, 1]);
+    assert.equal(report.totals.lateMonthTotal, 1);
+    assert.equal(report.totals.lateUnitCount, 1);
+    // متوسط العمارة = نسبة التحصيل على إجمالي المستحق، مش متوسط نسب الشقق.
+    assert.equal(report.totals.rate, 90);
+    // نفس قاعدة التطبيق: الشهر بيتحسب متأخر لما يعدّي يوم الاستحقاق + أيام السماح.
+    // يناير وفبراير ٢٠٢٤ عدّوا، فمارس ٢٠٢٤ كمان متأخر لو عليه متبقٍ.
+    const withMarch = api.buildApartmentPerformanceReport('يناير 2024', 'مارس 2024');
+    const march = withMarch.rows.find(row => row.resident.id === 'r1');
+    assert.equal(march.lateMonths, 2, 'February and March are both past their due date');
+    // وشهر لسه موعده مجاش (٢٠٩٩) مش بيتحسب متأخر حتى لو عليه متبقٍ.
+    const future = api.buildApartmentPerformanceReport('يناير 2099', 'يناير 2099');
+    assert.ok(future.rows.every(row => row.lateMonths === 0), 'a month whose due date has not come is not late');
+    const html = api.renderApartmentsHtml(report);
+    assert.ok(html.includes('شهور متأخرة'), 'the late-months column is on the report');
+    assert.ok(html.includes('متوسط العمارة'), 'the building average is a reference line');
+    assert.ok(html.includes('آخر تحصيل'), 'the last payment column is still there');
+    assert.ok(html.includes('بيتحسب متأخر بعد يوم الاستحقاق + أيام السماح'), 'the report states the overdue rule in plain Arabic');
+    // الصفر بيتكتب «٠ شهر» مش خلية فاضية ولا نقطة، واللي عليه تأخير بيتكتب «١ شهر».
+    assert.ok(html.includes('٠ شهر'), 'a zero late-months cell still prints a readable zero');
+    assert.ok(html.includes('١ شهر'), 'a late apartment prints its count');
+    // التصدير (CSV/Excel) فيه نفس العمود، والترتيب عمود مستقل قبل اسم الشقة.
+    const csv = api.apartmentsCsvRows(report);
+    const lateIndex = csv[3].indexOf('شهور متأخرة');
+    assert.ok(lateIndex >= 0, 'the export has the late-months column');
+    assert.equal(csv[3][0], 'ترتيب', 'the export has its own rank column');
+    assert.equal(String(csv[4][0]), '1', 'the export carries the rank');
+    assert.ok(!String(csv[4][1]).startsWith('1. '), 'the apartment cell stays a clean label for Excel filters');
+    assert.equal(csv[4][lateIndex], '0');
+    assert.ok(csv.some(line => line[lateIndex] === '1'), 'the late apartment shows 1 in the export');
 });
 
 test('generate previews render shared blocks, draw charts and gate every output', () => {
@@ -447,6 +491,6 @@ test('apartments CSV prints the last payment like the screen and a dash when non
     assert.ok(col >= 0);
     rows.slice(1).filter(row => row.length === header.length).forEach(row => assert.ok(!/\d{4}-\d{2}-\d{2}T/.test(String(row[col])), 'no ISO timestamp'));
     assert.ok(rows.slice(1).some(row => row[col] && row[col] !== '—' || row[col] === '—'));
-    assert.ok(!rows.slice(1).filter(row => row.length === header.length && row[0] !== 'الإجمالي').some(row => row[col] === ''), 'empty cell exported as dash');
+    assert.ok(!rows.slice(1).filter(row => row.length === header.length && row[1] !== 'الإجمالي').some(row => row[col] === ''), 'empty cell exported as dash');
     assert.ok(report);
 });
