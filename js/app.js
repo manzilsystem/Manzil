@@ -452,6 +452,7 @@ const DELEGATED_ACTIONS = new Set([
     'markAllOwnerNotificationsRead',
     'markOwnerNotificationRead',
     'notifyOwnerOfReportDecision',
+    'openOwnerNotificationTarget',
     'onApartmentsComparisonChange',
     'onApartmentsRangeChange',
     'onCashFlowComparisonChange',
