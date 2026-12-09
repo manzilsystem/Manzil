@@ -1108,8 +1108,8 @@ function renderIncomeListRow(i, resident, rowIndexLabel = '') {
         ? `<span class="income-entry-index text-xs font-bold text-slate-500 min-w-[1.75rem] text-center shrink-0" aria-hidden="true">${esc(displayMonth(rowIndexLabel))}</span>`
         : '';
     return `
-        <div class="income-row flex justify-between items-center gap-2 py-2 border-t border-slate-500/10 first:border-t-0">
-            <div class="flex items-center gap-2 min-w-0">
+        <div class="income-row ds-card-row flex justify-between items-center gap-2 py-2 border-t border-slate-500/10 first:border-t-0">
+            <div class="flex items-start gap-2 min-w-0">
                 ${indexBadge}
                 <div class="income-entry-apt w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center text-xs font-bold shrink-0" title="شقة ${esc(toArabicDigits(resident?.apartmentNumber || '?'))}" aria-label="شقة ${esc(toArabicDigits(resident?.apartmentNumber || '?'))}">${esc(toArabicDigits(resident?.apartmentNumber || '?'))}</div>
                 <div class="min-w-0">
@@ -1120,7 +1120,7 @@ function renderIncomeListRow(i, resident, rowIndexLabel = '') {
                     ${displayNotes ? `<p class="mt-1 text-xs text-slate-400 income-note"><i class="fa-solid fa-note-sticky ml-1" aria-hidden="true"></i>${esc(displayNotes)}</p>` : ''}
                 </div>
             </div>
-            <div class="income-row-actions flex items-center gap-2 shrink-0">
+            <div class="income-row-actions ds-card-actions flex items-center gap-2 shrink-0">
                 <span class="text-sm font-black text-emerald-400 whitespace-nowrap">${fmtNum(i.amount)} <span class="text-xs font-bold">ج.م</span></span>
                 ${renderRowMenu('إجراءات التحصيل', [
                     { action: 'openIncomeReceiptModal', args: [String(i.id)], icon: 'fa-print', text: 'عرض الإيصال', ariaLabel: `عرض إيصال ${resident?.name || 'محذوف'}` },
@@ -1180,6 +1180,24 @@ function initRowMenuBehaviour() {
         const menu = event.target;
         if (!(menu instanceof Element) || !menu.matches(ROW_MENU_SELECTOR)) return;
         if (/** @type {HTMLDetailsElement} */ (menu).open) closeRowMenus(menu);
+    }, true);
+    // A card menu floats over its card, so it must never drop behind the bottom bar: when the
+    // panel would leave the screen it opens upward instead. The card keeps its height either way.
+    document.addEventListener('toggle', event => {
+        const menu = event.target;
+        if (!(menu instanceof Element) || !menu.matches(ROW_MENU_SELECTOR)) return;
+        menu.classList.remove('is-up');
+        if (!(/** @type {HTMLDetailsElement} */ (menu)).open) return;
+        if (!menu.closest('.ds-card-actions')) return;
+        const list = menu.querySelector(ROW_MENU_LIST_SELECTOR);
+        if (!list) return;
+        // الشريط السفلي جزء من الأرض، فالمدى المتاح هو أعلاه مش آخر الشاشة
+        const bar = document.querySelector('nav.fixed.bottom-0');
+        const floor = bar ? bar.getBoundingClientRect().top : window.innerHeight;
+        if (list.getBoundingClientRect().bottom <= floor - 8) return;
+        menu.classList.add('is-up');
+        // ولو مفيش مكان فوق كمان، تفضل نازلة وتتسكرول جوه الكارت
+        if (list.getBoundingClientRect().top < 8) menu.classList.remove('is-up');
     }, true);
     // a chosen item closes the menu before its action runs
     document.addEventListener('click', event => {
@@ -1520,9 +1538,9 @@ function renderExpenseTable(options) {
         ? `<button type="button" data-on="click" data-action="renderExpenseTable" data-args='[{"more":true}]' class="income-more-btn no-print">عرض المزيد (${fmtNum(remainingItems)})</button>`
         : '';
     c.innerHTML = visibleItems.map(e => `
-        <div class="expense-row app-card p-3 rounded-2xl border flex justify-between items-center gap-2">
+        <div class="expense-row ds-card-row app-card p-3 rounded-2xl border flex justify-between items-center gap-2">
             <div class="min-w-0"><p class="text-xs font-bold break-words">${esc(e.title)}</p><p class="text-xs text-slate-500">${esc(e.category||'')} • ${esc(displayMonth(e.month||''))}</p><p class="text-xs text-indigo-300">${esc(renderCashAccountLabel(e.cashAccountCode))}</p>${expenseDueMonthNote(e)}</div>
-            <div class="expense-row-actions flex items-center gap-2 shrink-0">
+            <div class="expense-row-actions ds-card-actions flex items-center gap-2 shrink-0">
                 <span class="text-sm font-black text-rose-400">${fmtNum(e.amount)}</span>
                 ${renderRowMenu('إجراءات المصروف', [
                     { action: 'openExpenseEditModal', args: [String(e.id)], icon: 'fa-pen', text: 'تعديل', ariaLabel: `تعديل المصروف ${e.title}` },

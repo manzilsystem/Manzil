@@ -5631,8 +5631,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     #incomeCardsList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-65); align-items: start; }
     #incomeCardsList > * { margin: var(--space-none); }
     #incomeCardsList .income-more-btn { grid-column: 1 / -1; }
-    #incomeCardsList .flex.justify-between.items-center { flex-wrap: wrap; row-gap: var(--space-60); }
-    #incomeCardsList .flex.justify-between.items-center > .shrink-0:last-child { width: 100%; justify-content: space-between; padding-top: var(--space-50); border-top: 1px solid var(--border-color); }
 }
 @media screen and (min-width: 1024px) {
     #incomeCardsList .income-more-btn { grid-column: 1 / -1; }
@@ -5643,10 +5641,26 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 }
 /* Entry meta (apartment, month, date, method) wraps cleanly on narrow screens */
 /* Row actions sit behind one «⋯»: every action carries a label, and delete is never beside edit.
-   The menu opens inside the row and pushes the rows below down, so it never covers a card and
-   «حذف» never lands behind the bottom nav. التحصيلات والمصروفات share this one component. */
-.income-row, .expense-row { flex-wrap: wrap; }
-.income-row > .income-row-actions, .expense-row > .expense-row-actions { display: contents; }
+   التحصيلات والمصروفات share this one component. الإجراءات (المبلغ + «⋯») بقت بلوك واحد
+   (ds-card-actions) في أعلى شمال الكارت، فطول الاسم أو الملاحظات ما بيحرّكهاش لتحت.
+   المنيو بتفتح فوق الكارت جوه حدوده: مش بتزوّد ارتفاعه ومش بتزحزح الصفوف اللي تحته. */
+.ds-card-actions .row-menu { flex-basis: auto; }
+.ds-card-actions .row-menu[open] { flex-basis: auto; }
+.ds-card-actions .row-menu[open] .row-menu-list {
+    position: absolute;
+    inset-block-start: calc(2rem + var(--space-40));
+    inset-inline-end: var(--space-none);
+    width: min(13rem, 100%);
+    max-height: calc(100vh - 6rem);
+    margin-top: var(--space-none);
+    overflow-y: auto;
+    z-index: var(--z-dropdown);
+}
+/* مفيش مساحة تحت؟ المنيو بتفتح لفوق بدل ما «حذف» يستخبى ورا الشريط السفلي. */
+.ds-card-actions .row-menu.is-up .row-menu-list {
+    inset-block-start: auto;
+    inset-block-end: calc(2rem + var(--space-40));
+}
 /* Closed, the «⋯» is a 32px square at the end of the row; opened, it takes the whole line so the
    list can drop under the row and push the rows below down. */
 .row-menu { flex-basis: auto; }
@@ -5657,7 +5671,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 .row-menu > summary::-webkit-details-marker { display: none; }
 .row-menu[open] > summary, .row-menu > summary:hover, .row-menu > summary:focus-visible { color: var(--text-main); background: var(--bg-input); }
 .row-menu-list { position: static; width: 100%; margin-top: var(--space-40); display: grid; gap: 2px; padding: var(--space-40); border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-card); box-shadow: var(--shadow-dropdown); }
-.row-menu-list button { display: flex; align-items: center; gap: var(--space-50); width: 100%; min-height: 2.75rem; padding: var(--space-none) var(--space-50); border-radius: var(--radius-75); font-size: var(--font-70); font-weight: var(--weight-700); color: var(--text-main); text-align: start; }
+.row-menu-list button { display: flex; align-items: center; gap: var(--space-50); width: 100%; min-height: 2.75rem; padding: var(--space-none) var(--space-50); border: 0; border-radius: var(--radius-75); background-color: transparent; font-size: var(--font-70); font-weight: var(--weight-700); color: var(--text-main); text-align: start; }
 .row-menu-list button:hover, .row-menu-list button:focus-visible { background: var(--bg-input); }
 .row-menu-list button.is-danger { margin-top: var(--space-40); border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); border-radius: var(--radius-none) var(--radius-none) var(--radius-75) var(--radius-75); color: var(--state-danger); }
 /* One button scale for both lists: a real button is never under 44px tall, and the two section
@@ -5704,9 +5718,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     .report-view-copy b, .report-view-copy small { white-space: normal; text-overflow: clip; }
     /* Tap targets: at least 44px for small icon buttons */
     .icon-action, #incomeCardsList button, #expensesList button { min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; }
-    /* Income rows: details on top, amount and actions on their own line */
-    #incomeCardsList .flex.justify-between.items-center { flex-wrap: wrap; row-gap: var(--space-25); }
-    #incomeCardsList .flex.justify-between.items-center > .shrink-0:last-child { width: 100%; justify-content: space-between; padding-top: var(--space-25); border-top: 1px solid var(--border-color); }
+    /* Income rows: المبلغ و«⋯» بلوك واحد فوق شمال الكارت (ds-card-actions)، مش سطر لوحده تحت. */
     /* Breathing room between cards and sections */
     .app-card { border-radius: var(--radius-95); }
     .report-index-grid { gap: var(--space-85); }
@@ -5816,10 +5828,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
        مقاس المنيو (٤٤px لكل بند) عشان المنيو يدخل جوه الكارت من غير سكرول داخلي. */
     #expenseCardsList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(7.25rem, auto); gap: var(--space-65); align-items: stretch; }
     #expenseCardsList > * { margin: var(--space-none); position: relative; }
-    /* `.row-menu[open]{flex-basis:100%}` (the row list's rule) made the card's flex row wrap and the
-       card grow even with an absolute panel. In the card grid the trigger keeps its 32px slot. */
-    #expenseCardsList .row-menu[open] { flex-basis: auto; }
-    #expenseCardsList .row-menu[open] .row-menu-list { position: absolute; inset-block-start: var(--space-none); inset-inline-end: var(--space-none); width: min(12rem, 100%); max-height: 100%; margin-top: var(--space-none); overflow-y: auto; z-index: var(--z-dropdown); }
+    /* منيو الكارت بقت قاعدة واحدة في ds-card-actions، فمفيش استثناء خاص بالمصروفات هنا. */
 }
 @media screen and (min-width: 1280px) {
     #expenseCardsList { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -23,13 +23,27 @@ test('the row menu closes on an outside tap, on scroll and on a tab change', () 
     assert.match(app, /function switchTab\(tab\) \{[\s\S]*?if \(typeof closeRowMenus === 'function'\) closeRowMenus\(\);/);
 });
 
-test('the row menu opens inside its row and pushes the rows below down', () => {
-    assert.match(render, /<div class="income-row flex justify-between/);
-    assert.match(render, /<div class="income-row-actions flex items-center gap-2 shrink-0">/);
-    assert.match(css, /\.income-row, \.expense-row \{ flex-wrap: wrap; \}/);
-    assert.match(css, /\.income-row > \.income-row-actions, \.expense-row > \.expense-row-actions \{ display: contents; \}/);
+test('the card «⋯» keeps one fixed place at the top of the card whatever the text length', () => {
+    // الكارت: المبلغ و«⋯» بلوك واحد مثبّت فوق شمال، والصف ما بيلفّش
+    assert.match(render, /<div class="income-row ds-card-row flex justify-between/);
+    assert.match(render, /<div class="income-row-actions ds-card-actions flex items-center gap-2 shrink-0">/);
+    assert.match(css, /\.ds-card-actions \.row-menu\[open\] \{ flex-basis: auto; \}/);
+    assert.match(css, /\.ds-card-actions \.row-menu\[open\] \.row-menu-list \{\s*position: absolute;/);
+    // صف الجدول فضل زي ما هو: المنيو بتفتح جوه الصف وبتزحزح اللي تحته
     assert.match(css, /\.row-menu\[open\] \{ flex-basis: 100%; \}/);
     assert.match(css, /\.row-menu-list \{ position: static; width: 100%;/);
+});
+
+test('a card menu with no room below opens upward instead of hiding behind the bottom bar', () => {
+    assert.match(render, /menu\.classList\.add\('is-up'\)/);
+    assert.match(render, /const floor = bar \? bar\.getBoundingClientRect\(\)\.top : window\.innerHeight;/);
+    assert.match(css, /\.ds-card-actions \.row-menu\.is-up \.row-menu-list \{[^}]*inset-block-end:/);
+});
+
+test('the design system owns the pinned card actions', () => {
+    const ds = fs.readFileSync(path.join(root, 'css', 'ds-components.css'), 'utf8');
+    assert.match(ds, /\.ds-card-row \{[^}]*flex-wrap: nowrap;[^}]*align-items: flex-start;/);
+    assert.match(ds, /\.ds-card-actions \{[^}]*align-self: flex-start;/);
 });
 
 test('nothing is left of the floating menu', () => {
@@ -45,13 +59,13 @@ test('only one row menu is open at a time', () => {
 
 test('the expenses row uses the same «⋯» menu as the collections row', () => {
     // one menu per expense row, and the bare pencil / trash / receipt icons are gone
-    assert.match(render, /<div class="expense-row app-card p-3 rounded-2xl border flex justify-between items-center gap-2">/);
-    assert.match(render, /<div class="expense-row-actions flex items-center gap-2 shrink-0">/);
+    assert.match(render, /<div class="expense-row ds-card-row app-card p-3 rounded-2xl border flex justify-between items-center gap-2">/);
+    assert.match(render, /<div class="expense-row-actions ds-card-actions flex items-center gap-2 shrink-0">/);
     assert.match(render, /renderRowMenu\('إجراءات المصروف', \[/);
     assert.doesNotMatch(render, /data-action="deleteExpense"[^>]*class="icon-action/);
     assert.doesNotMatch(render, /data-action="openExpenseEditModal"[^>]*class="icon-action/);
-    assert.match(css, /\.income-row, \.expense-row \{ flex-wrap: wrap; \}/);
-    assert.match(css, /\.income-row > \.income-row-actions, \.expense-row > \.expense-row-actions \{ display: contents; \}/);
+    // نفس القاعدة للاتنين: بلوك إجراءات واحد في أعلى الكارت
+    assert.match(css, /\.ds-card-actions \.row-menu\[open\] \.row-menu-list \{\s*position: absolute;/);
 });
 
 test('a row action is 32px tall with a 44px touch area', () => {

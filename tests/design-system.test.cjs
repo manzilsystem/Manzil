@@ -85,7 +85,8 @@ test('every core component is rendered in the documentation page', () => {
         '.ds-spinner', '.ds-skeleton', '.ds-state', '.ds-state--error', '.ds-alert', '.ds-alert--danger',
         '.ds-modal', '.ds-modal__panel', '.ds-modal__close', '.ds-confirm__message',
         '.ds-search', '.ds-search-trigger', '.ds-search__item',
-        '.ds-viewswitch', '.ds-viewswitch__btn'
+        '.ds-viewswitch', '.ds-viewswitch__btn',
+        '.ds-card-row', '.ds-card-actions'
     ]) {
         const className = selector.slice(1);
         assert.ok(
