@@ -99,12 +99,15 @@ test('the new PDF renderers build RTL, escaped, shared-shell documents without a
         categories: [{ label: 'صيانة', count: 2, cents: 50000, share: 100 }],
         funds: [{ label: 'الخزنة الرئيسية', count: 2, cents: 50000, share: 100 }],
         list: [{ month: 'يناير ٢٠٢٤', title: 'إصلاح', category: 'صيانة', cashAccountCode: 'main', amount: 500, notes: '' }],
+        categoryMonth: { labels: ['صيانة'], rows: [{ month: 'يناير ٢٠٢٤', byCategory: { 'صيانة': 50000 }, totalCents: 50000 }] },
         cashAccountFilter: '', cashAccountLabel: 'كل الصناديق',
         categoryFilter: '', categoryLabel: 'كل التصنيفات',
         generatedAt
     });
     assert.match(expenses, /^<div dir="rtl" lang="ar"/);
     assert.match(expenses, /تقرير المصروفات/);
+    assert.match(expenses, /المصروف حسب التصنيف شهرًا بشهر/);
+    assert.match(expenses, /إجمالي الشهر/);
     assert.match(expenses, /<footer style="font-size:9px;color:#64748b;margin-top:18px;text-align:center">Manzil — /);
 
     const adjustments = api.renderAdjustmentsReportPdfHtml({

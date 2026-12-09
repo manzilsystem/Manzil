@@ -277,3 +277,43 @@ test('expenses category filter populates from the expense categories and keeps t
     assert.equal(elements.expensesReportFrom.value, 'يناير 2024');
     assert.equal(elements.expensesReportTo.value, 'مارس 2024');
 });
+
+test('expenses category-by-month matrix adds up to the month rows and to the category totals', () => {
+    const { api } = loadReports();
+    const report = api.buildExpensesReport('يناير 2024', 'مارس 2024');
+    assert.equal(report.categoryMonth.labels.join('|'), 'تطوير|مرافق|صيانة|غير مصنف');
+    assert.equal(report.categoryMonth.rows.map(row => row.month).join('|'), 'يناير 2024|فبراير 2024|مارس 2024');
+    assert.equal(JSON.stringify(report.categoryMonth.rows[0].byCategory),
+        JSON.stringify({ 'تطوير': 500, 'مرافق': 1000, 'صيانة': 700, 'غير مصنف': 0 }));
+    report.categoryMonth.rows.forEach(row => {
+        const sum = report.categoryMonth.labels.reduce((total, label) => total + (row.byCategory[label] || 0), 0);
+        assert.equal(sum, row.totalCents, 'صف ' + row.month + ' لازم يساوي مصروف الشهر');
+    });
+    report.categoryMonth.labels.forEach(label => {
+        const column = report.categoryMonth.rows.reduce((total, row) => total + (row.byCategory[label] || 0), 0);
+        const category = report.categories.find(item => item.label === label);
+        assert.equal(column, category.cents, 'عمود ' + label + ' لازم يساوي إجمالي التصنيف');
+    });
+    const matrixTotal = report.categoryMonth.rows.reduce((total, row) => total + row.totalCents, 0);
+    assert.equal(matrixTotal, report.totals.expenseCents, 'مجموع المصفوفة لازم يساوي إجمالي المصروف');
+});
+
+test('expenses matrix follows the report filters and prints on screen, CSV and Excel', () => {
+    const { api, elements, calls } = loadReports({ cashAccount: 'development' });
+    api.generateExpensesReport();
+    assert.match(elements.expensesReportPreview.innerHTML, /المصروف حسب التصنيف شهرًا بشهر/);
+    assert.match(elements.expensesReportPreview.innerHTML, /إجمالي الشهر/);
+
+    api.exportExpensesReportCsv();
+    assert.match(calls.download.content, /"المصروف حسب التصنيف شهرًا بشهر"/);
+    assert.match(calls.download.content, /"الشهر","تطوير","إجمالي الشهر"/);
+    assert.match(calls.download.content, /"يناير 2024","5","5"/);
+    assert.match(calls.download.content, /"الإجمالي","50","50"/);
+    assert.doesNotMatch(calls.download.content, /مرافق/);
+
+    const report = api.buildExpensesReport('يناير 2024', 'مارس 2024', 'development');
+    assert.equal(report.categoryMonth.labels.join('|'), 'تطوير');
+    assert.equal(report.categoryMonth.rows.reduce((total, row) => total + row.totalCents, 0), 5000);
+    const empty = api.buildExpensesReport('يناير 2024', 'مارس 2024', 'emergency', 'تطوير');
+    assert.equal(empty.categoryMonth.labels.length, 0);
+});
