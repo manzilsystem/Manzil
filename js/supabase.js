@@ -2187,7 +2187,7 @@ async function lockIdleSession() {
         try { localStorage.removeItem(SESSION_AGE_KEY); } catch { /* storage unavailable */ }
         purgeBuildingCaches();
         if (authLoading) return;
-        setAuthModal(true, 'تم قفل الجلسة تلقائيًا بعد 30 دقيقة بدون استخدام. سجّل الدخول من جديد.');
+        setAuthModal(true, 'تم قفل الجلسة تلقائيًا بعد ٣٠ دقيقة بدون استخدام. سجّل الدخول من جديد.');
     } finally {
         idleLockInFlight = false;
     }
@@ -2200,7 +2200,7 @@ async function checkIdleSession() {
         if (elapsed >= IDLE_LIMIT_MS - IDLE_WARN_MS && !idleWarned) {
             idleWarned = true;
             if (typeof toast === 'function') {
-                toast('هيتم قفل الجلسة خلال 5 دقايق لو مفيش استخدام.', 'info', { label: 'أنا موجود', onClick: () => recordIdleActivity(true) });
+                toast('هيتم قفل الجلسة خلال ٥ دقايق لو مفيش استخدام.', 'info', { label: 'أنا موجود', onClick: () => recordIdleActivity(true) });
             }
         }
         return false;

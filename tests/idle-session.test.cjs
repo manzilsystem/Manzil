@@ -109,7 +109,7 @@ test('الجلسة بتتقفل بعد ٣٠ دقيقة خمول', () => {
     assert.equal(result.elapsedMinutes, 31);
     assert.equal(result.clearedState, true);
     assert.equal(result.signedOut, true, 'القفل لازم يعمل خروج كامل على السيرفر');
-    assert.match(result.lockMessage, /30 دقيقة/);
+    assert.match(result.lockMessage, /٣٠ دقيقة/);
     assert.equal(result.activityKeyRemoved, true);
     assert.equal(result.sessionAgeKeyRemoved, true);
 });
