@@ -1,0 +1,95 @@
+name: Deploy Pages
+
+# النشر على GitHub Pages بعد ما الـrequired checks تبقى خضر على نفس الـsha.
+# قبل كده النشر كان builder قديم (legacy) بياخد من فرع main مباشرة، فكان بينشر
+# كوميت ممكن يكون الـCI بتاعه أحمر. الـworkflow ده هو البوابة الوحيدة للنشر.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Required checks green
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Wait for the required checks on this commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          required=(
+            "Node regression tests"
+            "Migration drift"
+            "Chromium smoke and settings flows (1)"
+            "Chromium smoke and settings flows (2)"
+            "Chromium smoke and settings flows (3)"
+            "Chromium smoke and settings flows (4)"
+          )
+          deadline=$(( $(date +%s) + 2400 ))
+          while :; do
+            json="$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100")"
+            pending=0
+            for name in "${required[@]}"; do
+              line="$(printf '%s' "$json" | jq -r --arg n "$name" '
+                [.check_runs[] | select(.name == $n)]
+                | sort_by(.started_at // "")
+                | last
+                | "\(.status // "missing")|\(.conclusion // "")"')"
+              status="${line%%|*}"
+              conclusion="${line##*|}"
+              if [ "$status" = "missing" ]; then
+                echo "::warning::$name has not reported yet"
+                pending=1
+              elif [ "$status" != "completed" ]; then
+                echo "$name: $status"
+                pending=1
+              elif [ "$conclusion" != "success" ]; then
+                echo "::error::$name finished with $conclusion"
+                exit 1
+              else
+                echo "$name: success"
+              fi
+            done
+            if [ "$pending" -eq 0 ]; then
+              echo "All required checks are green on $SHA"
+              exit 0
+            fi
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "::error::Timed out waiting for the required checks"
+              exit 1
+            fi
+            sleep 30
+          done
+
+  deploy:
+    name: Deploy
+    needs: gate
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
