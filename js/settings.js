@@ -1209,7 +1209,7 @@ function renderNotificationPreferences(enabledMap) {
     const rows = NOTIFICATION_PREFERENCE_KINDS.map(item => {
         const enabled = notificationPreferenceEnabled(enabledMap, item.kind);
         return `<label class="settings-payment-toggle settings-payment-toggle-row">
-            <span>${notificationPrefEscape(item.title)}<small class="settings-field-hint">${notificationPrefEscape(item.hint)}</small></span>
+            <span class="settings-method-copy"><b>${notificationPrefEscape(item.title)}</b><small>${notificationPrefEscape(item.hint)}</small></span>
             <input type="checkbox" id="notifPref-${item.kind}" data-kind="${item.kind}" data-on="change" data-action="toggleNotificationPreference" data-args='${notificationPrefEscape(JSON.stringify([item.kind]))}'${enabled ? ' checked' : ''}>
         </label>`;
     }).join('');
