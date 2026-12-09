@@ -1694,14 +1694,7 @@ function ownerNotificationAction(actionPath) {
 }
 
 function openOwnerNotificationTarget(actionPath) {
-    const target = ownerNotificationAction(actionPath);
-    if (!target) return;
-    setOwnerSectionOpen(target.section, true);
-    const anchor = document.getElementById(target.anchor);
-    if (!anchor) return;
-    anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    anchor.setAttribute('tabindex', '-1');
-    anchor.focus({ preventScroll: true });
+    routeNotificationAction(actionPath, { role: 'owner' });
 }
 
 function renderOwnerNotificationsBell() {
@@ -1896,6 +1889,9 @@ function handleManagerNotificationsOutsideClick(event) {
     const control = document.getElementById('managerNotificationsControl');
     const menu = document.getElementById('managerNotificationsMenu');
     if (!control || !menu || menu.classList.contains('hidden')) return;
+    // إعادة رسم القائمة بتشيل الزرار اللي اتضغط، فالصف القديم بيبقى مش في الصفحة.
+    // ده مش ضغط برّه: من غيره القائمة كانت بتقفل في نفس الضغطة اللي فتحتها (مسار مش معروف).
+    if (event?.target?.nodeType === 1 && !event.target.isConnected) return;
     if (control.contains(event?.target)) return;
     // زرار «افتح» في تنبيهات الرئيسية بيفتح نفس القائمة، فهو مش ضغطة برّه — من غيره القائمة
     // كانت بتفتح وتقفل في نفس الضغطة.
@@ -1952,31 +1948,72 @@ async function openManagerNotification(notificationId) {
     const notification = (state.managerNotifications || []).find(item => item.id === notificationId);
     await markManagerNotificationRead(notificationId);
     closeManagerNotifications();
-    const target = String(notification?.actionPath || '').trim();
-    // إشعارات الإعدادات بتشيل مسار زي `#settings-backup` — الإعدادات مودال مش تاب، فبتتفتح بالدالة بتاعتها.
-    if ((target === '#settings-backup' || target === '#settings-notifications') && typeof openSettingsModal === 'function') {
+    // مسار مش معروف: منقفش ساكت — بنفتح الإشعارات نفسها.
+    if (!routeNotificationAction(notification?.actionPath, { role: 'manager' }) && typeof toggleManagerNotifications === 'function') {
+        toggleManagerNotifications(true);
+    }
+}
+
+/** تابات المدير المعروفة — نفس قايمة switchTab في js/app.js (فيه تست بيقارن الاتنين). */
+const NOTIFICATION_ROUTE_TABS = ['dashboard', 'income', 'expenses', 'cashbox', 'residents', 'reports'];
+
+/**
+ * توجيه فعل الإشعار — مصدر واحد للجرس جوه التطبيق وللـpush.
+ * بيفهم: أقسام بوابة المالك، أقسام الإعدادات، قائمة التذكيرات، حركة بعينها
+ * (`#expense-<id>` / `#income-<id>`)، تابات (`#tab-x`)، ومسارات التقارير
+ * (`/?tab=reports&report=arrears`). بيرجع true لو فتح وجهة، وfalse لو المسار
+ * مش معروف — واللي بينادي بيفتح الإشعار نفسه بدل ما يقف ساكت.
+ */
+function routeNotificationAction(actionPath, options = {}) {
+    const raw = String(actionPath || '').trim();
+    const role = String(options.role || currentUserRole || '');
+    if (raw === '#owner-receipts' || raw === '#owner-reports') {
+        if (role !== 'owner') return false;
+        const target = ownerNotificationAction(raw);
+        if (!target) return false;
+        setOwnerSectionOpen(target.section, true);
+        const anchor = document.getElementById(target.anchor);
+        if (!anchor) return false;
+        anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        anchor.setAttribute('tabindex', '-1');
+        anchor.focus({ preventScroll: true });
+        return true;
+    }
+    if (role !== 'manager') return false;
+    // الإعدادات مودال مش تاب، فبتتفتح بالدالة بتاعتها وبعدها القسم.
+    if (raw === '#settings-backup' || raw === '#settings-notifications') {
+        if (typeof openSettingsModal !== 'function') return false;
         openSettingsModal();
-        if (typeof switchSettingsTab === 'function') switchSettingsTab(target === '#settings-backup' ? 'backup' : 'notifications');
-        return;
+        if (typeof switchSettingsTab === 'function') switchSettingsTab(raw === '#settings-backup' ? 'backup' : 'notifications');
+        return true;
     }
-    if (target === '#arrears-reminders' && typeof openArrearsRemindersList === 'function') {
+    if (raw === '#arrears-reminders') {
+        if (typeof openArrearsRemindersList !== 'function') return false;
         openArrearsRemindersList('');
-        return;
+        return true;
     }
-    if (target.startsWith('#') && typeof switchTab === 'function') {
-        switchTab(target.slice(1).replace(/^tab-/, ''));
-        return;
+    // حركة بعينها: نفس لوحة التفاصيل اللي الرئيسية بتفتحها، مش التاب كله.
+    const movement = raw.match(/^#(expense|income)-(.+)$/);
+    if (movement) {
+        if (typeof openTransactionDetail !== 'function') return false;
+        // لو الحركة نفسها مش في الحالة المحلية، بنرجّع false عشان اللي بينادي يفتح الإشعار.
+        return openTransactionDetail(movement[1], movement[2]) === true;
     }
-    // إشعارات الإدارة بتشيل مسار زي `/?tab=reports&report=arrears` — من غيره كان الضغط مابيفتحش حاجة.
-    const route = managerNotificationRoute(target);
-    if (route && typeof switchTab === 'function') {
-        switchTab(route.tab);
-        if (route.report && typeof switchReportTab === 'function') switchReportTab(route.report);
-        if (route.focus === 'ownerReports' && typeof focusOwnerReportsQueue === 'function') {
-            // switchReportTab بتعمل scroll للشريط في rAF؛ التمرير للطابور بعدها عشان يفضل فوق.
-            requestAnimationFrame(() => requestAnimationFrame(focusOwnerReportsQueue));
-        }
+    if (raw.startsWith('#')) {
+        const tab = raw.slice(1).replace(/^tab-/, '');
+        if (!NOTIFICATION_ROUTE_TABS.includes(tab) || typeof switchTab !== 'function') return false;
+        switchTab(tab);
+        return true;
     }
+    const route = managerNotificationRoute(raw);
+    if (!route || !NOTIFICATION_ROUTE_TABS.includes(route.tab) || typeof switchTab !== 'function') return false;
+    switchTab(route.tab);
+    if (route.report && typeof switchReportTab === 'function') switchReportTab(route.report);
+    if (route.focus === 'ownerReports' && typeof focusOwnerReportsQueue === 'function') {
+        // switchReportTab بتعمل scroll للشريط في rAF؛ التمرير للطابور بعدها عشان يفضل فوق.
+        requestAnimationFrame(() => requestAnimationFrame(focusOwnerReportsQueue));
+    }
+    return true;
 }
 
 /** مسار الإشعار → التاب والتقرير اللي يتفتحوا. مسارات `#...` بتتعامل قبلها. */

@@ -865,10 +865,11 @@ function openTransactionDetail(kind, id) {
     const item = rows.find(row => String(row.id) === String(id));
     if (!item) {
         if (typeof toast === 'function') toast('الحركة مش موجودة — حدّث الصفحة وحاول تاني.', 'error');
-        return;
+        return false;
     }
     renderTransactionDetail(isIncome, item);
     if (typeof openModal === 'function') openModal('dashboardDetailModal');
+    return true;
 }
 
 function renderTransactionDetail(isIncome, item) {
