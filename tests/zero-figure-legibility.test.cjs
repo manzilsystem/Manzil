@@ -48,7 +48,7 @@ test('the headline figures on the other screens wrap a lone zero too', () => {
     assert.match(render, /<span>محصّل الشهر<\/span><strong class="is-ok">\$\{figureZero\(fmtNum\(collected\)\)\}<\/strong>/);
     assert.match(render, /<span>شقق متأخرة<\/span><strong class="\$\{overdueCount > 0 \? 'is-danger' : ''\}">\$\{figureZero\(fmtNum\(overdueCount\)\)\}<\/strong>/);
     // مبالغ الجداول والصفوف ما اتلمستش: لسه fmtNum على طول.
-    assert.match(render, /<span class="text-sm font-black text-emerald-400 whitespace-nowrap">\$\{fmtNum\(i\.amount\)\}/);
+    assert.match(render, /<span class="ds-amount ds-amount--income ds-amount--sm text-sm font-black whitespace-nowrap">\$\{fmtNum\(i\.amount\)\}/);
 });
 
 test('the cashbox balances wrap a lone zero and keep every other balance as text', () => {

@@ -433,20 +433,20 @@ const DASH_EXPENSE_FORMS = { zero: 'لا مصروفات', one: 'مصروف وا�
 /** حالة سداد شقة واحدة للشهر الحالي: نفس القاعدة في خريطة الشقق وفي لوحة الرئيسية. */
 function getResidentBillingStatus(resident) {
     if (typeof getResidentCurrentBillingState === 'function' && getResidentCurrentBillingState(resident) === 'suspended') {
-        return { key: 'suspended', label: 'معلّقة', className: 'text-slate-300 bg-slate-500/15 border-slate-500/30' };
+        return { key: 'suspended', label: 'معلّقة', badge: '' };
     }
     const month = getCurrentMonth();
     const outstanding = getMonthOutstanding(resident, month);
     const paid = getMonthlyDuePaidAmount(resident.id, month);
     const previousArrears = calculateCumulativeDebt(resident.id);
     if (previousArrears.totalDebt > 0) {
-        return { key: 'overdue', label: 'متأخر', className: 'text-rose-400 bg-rose-500/10 border-rose-500/20' };
+        return { key: 'overdue', label: 'متأخر', badge: 'ds-badge--danger' };
     }
-    if (isResidentNoDueThisMonth(resident, paid)) return { key: 'nodue', label: 'لا مستحق', className: 'text-slate-300 bg-slate-500/10 border-slate-500/25' };
-    if (outstanding <= 0) return { key: 'paid', label: 'مسدد', className: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' };
-    if (paid > 0) return { key: 'partial', label: 'جزئي', className: 'text-amber-400 bg-amber-500/10 border-amber-500/20' };
-    if (!isSubscriptionMonthOverdue(month)) return { key: 'due', label: 'مستحق', className: 'text-sky-400 bg-sky-500/10 border-sky-500/20' };
-    return { key: 'overdue', label: 'متأخر', className: 'text-rose-400 bg-rose-500/10 border-rose-500/20' };
+    if (isResidentNoDueThisMonth(resident, paid)) return { key: 'nodue', label: 'لا مستحق', badge: '' };
+    if (outstanding <= 0) return { key: 'paid', label: 'مسدد', badge: 'ds-badge--success' };
+    if (paid > 0) return { key: 'partial', label: 'جزئي', badge: 'ds-badge--warning' };
+    if (!isSubscriptionMonthOverdue(month)) return { key: 'due', label: 'مستحق', badge: 'ds-badge--info' };
+    return { key: 'overdue', label: 'متأخر', badge: 'ds-badge--danger' };
 }
 
 /** الشهر النقدي للحركة: يوم القبض لو مسجّل، وإلا شهر الاستحقاق — نفس أساس تقرير الخزنة. */
@@ -1121,7 +1121,7 @@ function renderIncomeListRow(i, resident, rowIndexLabel = '') {
                 </div>
             </div>
             <div class="income-row-actions ds-card-actions flex items-center gap-2 shrink-0">
-                <span class="text-sm font-black text-emerald-400 whitespace-nowrap">${fmtNum(i.amount)} <span class="text-xs font-bold">ج.م</span></span>
+                <span class="ds-amount ds-amount--income ds-amount--sm text-sm font-black whitespace-nowrap">${fmtNum(i.amount)} <span class="text-xs font-bold">ج.م</span></span>
                 ${renderRowMenu('إجراءات التحصيل', [
                     { action: 'openIncomeReceiptModal', args: [String(i.id)], icon: 'fa-print', text: 'عرض الإيصال', ariaLabel: `عرض إيصال ${resident?.name || 'محذوف'}` },
                     { action: 'sendIncomeReceiptOnWhatsApp', args: [String(i.id)], icon: 'fa-whatsapp', text: 'إرسال إيصال واتساب', ariaLabel: `إرسال إيصال واتساب ${resident?.name || 'محذوف'}` },
@@ -1541,7 +1541,7 @@ function renderExpenseTable(options) {
         <div class="expense-row ds-card-row app-card p-3 rounded-2xl border flex justify-between items-center gap-2">
             <div class="min-w-0"><p class="text-xs font-bold break-words">${esc(e.title)}</p><p class="text-xs text-slate-500">${esc(e.category||'')} • ${esc(displayMonth(e.month||''))}</p><p class="text-xs text-indigo-300">${esc(renderCashAccountLabel(e.cashAccountCode))}</p>${expenseDueMonthNote(e)}</div>
             <div class="expense-row-actions ds-card-actions flex items-center gap-2 shrink-0">
-                <span class="text-sm font-black text-rose-400">${fmtNum(e.amount)}</span>
+                <span class="ds-amount ds-amount--expense ds-amount--sm text-sm font-black">${fmtNum(e.amount)}</span>
                 ${renderRowMenu('إجراءات المصروف', [
                     { action: 'openExpenseEditModal', args: [String(e.id)], icon: 'fa-pen', text: 'تعديل', ariaLabel: `تعديل المصروف ${e.title}` },
                     { action: 'deleteExpense', args: [String(e.id)], icon: 'fa-trash', text: 'حذف', ariaLabel: `حذف المصروف ${e.title}`, danger: true },
@@ -1738,9 +1738,9 @@ function renderResidentsGrid(options) {
                 const shownAmount = amount > 0 ? amount : paidNow;
                 const amountLabel = shownAmount > 0 ? `${fmtNum(shownAmount)} ج.م` : '';
                 return `<button type="button" class="apt-tile apt-tile--${esc(item.status.key)}" data-on="click" data-action="openApartmentSheet" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-haspopup="dialog" aria-label="${esc([`شقة ${toArabicDigits(r.apartmentNumber || '?')}`, r.name, item.status.label, amountLabel].filter(Boolean).join('، '))}">
-                    <span class="apt-tile-top"><span class="apt-tile-num">${esc(r.apartmentNumber ? toArabicDigits(r.apartmentNumber) : '?')}</span><span class="apt-tile-badge">${esc(item.status.label)}</span></span>
+                    <span class="apt-tile-top"><span class="apt-tile-num">${esc(r.apartmentNumber ? toArabicDigits(r.apartmentNumber) : '?')}</span><span class="apt-tile-badge ds-badge ${esc(item.status.badge || '')}">${esc(item.status.label)}</span></span>
                     <span class="apt-tile-name">${esc(r.name)}</span>
-                    <span class="apt-tile-amount${amount > 0 ? '' : ' is-paid'}">${shownAmount > 0
+                    <span class="apt-tile-amount ds-amount ds-amount--sm${amount > 0 ? '' : ' is-paid'}">${shownAmount > 0
                         ? `${fmtNum(shownAmount)} ج.م${amount > 0 ? '' : '<i class="fa-solid fa-check" aria-hidden="true"></i>'}`
                         : '<i class="fa-solid fa-check" aria-hidden="true"></i>'}</span>
                 </button>`;
@@ -1831,13 +1831,16 @@ function openApartmentSheet(residentId) {
     const debt = calculateCumulativeDebt(resident.id);
     const paidNow = getMonthlyDuePaidAmount(resident.id, cur);
     const suspended = typeof getResidentCurrentBillingState === 'function' && getResidentCurrentBillingState(resident) === 'suspended';
-    const status = suspended
-        ? { key: 'suspended', label: 'معلّقة' }
-        : debt.totalDebt > 0 ? { key: 'overdue', label: 'متأخر' }
-            : isResidentNoDueThisMonth(resident, paidNow) ? { key: 'nodue', label: 'لا مستحق' }
-            : outstanding <= 0 ? { key: 'paid', label: 'مسدد' }
-                : paidNow > 0 ? { key: 'partial', label: 'جزئي' }
-                    : { key: 'due', label: 'مستحق' };
+    // نفس ألوان شريحة البلاطة (getResidentBillingStatus) عشان شريحتين لنفس الحالة ما يطلعوش بلونين.
+    const statusBadge = { suspended: '', overdue: 'ds-badge--danger', nodue: '', paid: 'ds-badge--success', partial: 'ds-badge--warning', due: 'ds-badge--info' };
+    const statusKey = suspended
+        ? 'suspended'
+        : debt.totalDebt > 0 ? 'overdue'
+            : isResidentNoDueThisMonth(resident, paidNow) ? 'nodue'
+                : outstanding <= 0 ? 'paid'
+                    : paidNow > 0 ? 'partial'
+                        : 'due';
+    const status = { key: statusKey, label: { suspended: 'معلّقة', overdue: 'متأخر', nodue: 'لا مستحق', paid: 'مسدد', partial: 'جزئي', due: 'مستحق' }[statusKey], badge: statusBadge[statusKey] || '' };
     // نفس سعر الاشتراك اللي بتحسبه الترويسة: الساري في الشهر الحالي، مش monthlyAmount الخام.
     const sheetSubscription = typeof getCurrentSubscriptionAmount === 'function'
         ? getCurrentSubscriptionAmount(resident)
@@ -1851,13 +1854,13 @@ function openApartmentSheet(residentId) {
     if (meta) meta.textContent = [resident.name, resident.floor ? floorBandLabel(resident.floor) : '', resident.phone || ''].filter(Boolean).join(' · ');
 
     body.innerHTML = `
-        <div class="sheet-status sheet-status--${esc(status.key)}"><span>${esc(status.label)}</span></div>
+        <div class="sheet-status sheet-status--${esc(status.key)}"><span class="ds-badge ${esc(status.badge || '')}">${esc(status.label)}</span></div>
         ${suspended && typeof residentBillingStatusNote === 'function' && residentBillingStatusNote(resident) ? `<p class="sheet-note-line">${esc(residentBillingStatusNote(resident))}</p>` : ''}
         ${suspended && typeof normalizeBillingStatus === 'function' && normalizeBillingStatus(resident.billingStatus)?.note ? `<p class="sheet-note-line sheet-note-line--quiet">${esc(normalizeBillingStatus(resident.billingStatus).note)}</p>` : ''}
         <div class="sheet-figures">
-            <div class="sheet-figure"><span>الاشتراك</span><strong>${fmtNum(sheetSubscription)}\u00a0ج.م</strong></div>
-            <div class="sheet-figure"><span>المتأخرات</span><strong class="${debt.totalDebt > 0 ? 'is-danger' : ''}">${fmtNum(debt.totalDebt) === '٠' ? '<span class="fig-zero">٠</span>' : fmtNum(debt.totalDebt)}\u00a0ج.م</strong></div>
-            <div class="sheet-figure"><span>آخر دفعة${lastMonthWord ? ` · ${esc(lastMonthWord)}` : ''}</span><strong>${esc(lastLabel)}</strong></div>
+            <div class="sheet-figure"><span>الاشتراك</span><strong class="ds-amount ds-amount--sm">${fmtNum(sheetSubscription)}\u00a0ج.م</strong></div>
+            <div class="sheet-figure"><span>المتأخرات</span><strong class="ds-amount ds-amount--sm ${debt.totalDebt > 0 ? 'is-danger' : ''}">${fmtNum(debt.totalDebt) === '٠' ? '<span class="fig-zero">٠</span>' : fmtNum(debt.totalDebt)}\u00a0ج.م</strong></div>
+            <div class="sheet-figure"><span>آخر دفعة${lastMonthWord ? ` · ${esc(lastMonthWord)}` : ''}</span><strong class="ds-amount ds-amount--sm">${esc(lastLabel)}</strong></div>
         </div>
         ${suspended ? `<p class="sheet-note-line">الشقة معلّقة: مش محسوب عليها اشتراك هذا الشهر.</p>` : ''}
         ${debt.count > 0 ? `<p class="sheet-note-line">متأخر ${esc(arabicCount(debt.count, ARREARS_MONTH_FORMS))} · المستحق هذا الشهر ${fmtNum(outstanding)} ج.م</p>` : ''}
