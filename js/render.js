@@ -444,7 +444,7 @@ function getResidentBillingStatus(resident) {
     }
     if (isResidentNoDueThisMonth(resident, paid)) return { key: 'nodue', label: 'لا مستحق', badge: '' };
     if (outstanding <= 0) return { key: 'paid', label: 'مسدد', badge: 'ds-badge--success' };
-    if (paid > 0) return { key: 'partial', label: 'جزئي', badge: 'ds-badge--warning' };
+    if (paid > 0) return { key: 'partial', label: 'جزئي', badge: 'ds-badge--primary-solid' };
     if (!isSubscriptionMonthOverdue(month)) return { key: 'due', label: 'مستحق', badge: 'ds-badge--info' };
     return { key: 'overdue', label: 'متأخر', badge: 'ds-badge--danger' };
 }
@@ -1843,7 +1843,7 @@ function openApartmentSheet(residentId) {
     const paidNow = getMonthlyDuePaidAmount(resident.id, cur);
     const suspended = typeof getResidentCurrentBillingState === 'function' && getResidentCurrentBillingState(resident) === 'suspended';
     // نفس ألوان شريحة البلاطة (getResidentBillingStatus) عشان شريحتين لنفس الحالة ما يطلعوش بلونين.
-    const statusBadge = { suspended: '', overdue: 'ds-badge--danger', nodue: '', paid: 'ds-badge--success', partial: 'ds-badge--warning', due: 'ds-badge--info' };
+    const statusBadge = { suspended: '', overdue: 'ds-badge--danger', nodue: '', paid: 'ds-badge--success', partial: 'ds-badge--primary-solid', due: 'ds-badge--info' };
     const statusKey = suspended
         ? 'suspended'
         : debt.totalDebt > 0 ? 'overdue'

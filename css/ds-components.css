@@ -376,6 +376,9 @@ select.ds-control { cursor: pointer; }
 .ds-badge--info { background: var(--ds-info-soft); border-color: var(--ds-info-line); color: var(--ds-info); }
 .ds-badge--gold { background: var(--ds-gold-soft); border-color: var(--ds-gold-line); color: var(--ds-gold); }
 .ds-badge--primary { background: var(--ds-primary-soft); border-color: var(--ds-primary-line); color: var(--ds-primary-ink); }
+/* الشارة المليانة: نفس عائلة --info لكن درجة أغمق ووزن أتقل وشكل مليان مش مفرّغ.
+   الفرق مقصود: الحالة لونها من عيلة الحالة، والمبلغ ذهبي بس — فالاتنين مايتلخبطوش. */
+.ds-badge--primary-solid { background: var(--ds-primary); border-color: var(--ds-primary); color: var(--ds-text-inverse); font-weight: var(--ds-weight-heavy); }
 .ds-badge__dot {
     width: .45rem;
     height: .45rem;
