@@ -170,6 +170,60 @@ function arabicCount(n, forms, fmt = fmtNum) {
 }
 /** Same wording with Latin digits, for audit text and anything that is stored or sent. */
 function arabicCountRaw(n, forms) { return arabicCount(n, forms, fmtNumRaw); }
+
+/* ===== Notification centre: one order and one grouping for every surface =====
+   الترتيب المعتمد: الفلوس، بعدها الاشتراكات، بعدها بلاغات الملاك، بعدها اللي محتاج مراجعة.
+   التجميع إلزامي: إشعارات نفس المجموعة بتظهر في صف واحد بعدّاد بدل صفوف متكررة. */
+const NOTIFICATION_BUCKETS = ['money', 'subscriptions', 'reports', 'review', 'other'];
+const NOTIFICATION_BUCKET_LABELS = {
+    money: 'الفلوس',
+    subscriptions: 'الاشتراكات',
+    reports: 'بلاغات الملاك',
+    review: 'محتاج مراجعة',
+    other: ''
+};
+
+/** مجموعة الإشعار: بلاغات الملاك بتوصل بنوع payment، فمسار الإشعار هو اللي بيفرّقها عن حركات الفلوس. */
+function notificationBucket(notification) {
+    const kind = String(notification?.kind || '');
+    const path = String(notification?.actionPath || '');
+    if (/[?&]tab=reports\b/.test(path) || /[?&]report=/.test(path)) return 'reports';
+    if (kind === 'payment' || kind === 'partial' || kind === 'unpaid' || kind === 'expense' || kind === 'collection_due') return 'money';
+    if (kind === 'subscription') return 'subscriptions';
+    if (kind === 'review_needed' || kind === 'backup_stale' || kind === 'announcement') return 'review';
+    return 'other';
+}
+
+function notificationBucketRank(bucket) {
+    const index = NOTIFICATION_BUCKETS.indexOf(String(bucket || ''));
+    return index === -1 ? NOTIFICATION_BUCKETS.length : index;
+}
+
+/** نفس القايمة بترتيب المركز: المجموعة الأول، وبعدها الأحدث الأول. */
+function sortManagerNotifications(list) {
+    return (Array.isArray(list) ? list.slice() : []).sort((a, b) => {
+        const byBucket = notificationBucketRank(notificationBucket(a)) - notificationBucketRank(notificationBucket(b));
+        if (byBucket) return byBucket;
+        return new Date(b?.createdAt || 0).getTime() - new Date(a?.createdAt || 0).getTime();
+    });
+}
+
+/** التجميع: كل مجموعة بترجع مرة واحدة بقايمة إشعاراتها، الأحدث الأول جوه كل مجموعة. */
+function groupManagerNotifications(list) {
+    const groups = [];
+    const seen = new Map();
+    for (const notification of sortManagerNotifications(list)) {
+        const bucket = notificationBucket(notification);
+        let group = seen.get(bucket);
+        if (!group) {
+            group = { bucket, label: NOTIFICATION_BUCKET_LABELS[bucket] || '', items: [] };
+            seen.set(bucket, group);
+            groups.push(group);
+        }
+        group.items.push(notification);
+    }
+    return groups;
+}
 const APARTMENT_FORMS = { zero: 'لا توجد شقق', one: 'شقة واحدة', two: 'شقتان', few: 'شقق', many: 'شقة' };
 const FLOOR_FORMS = { zero: 'لا أدوار', one: 'دور واحد', two: 'دوران', few: 'أدوار', many: 'دورًا' };
 

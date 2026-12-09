@@ -642,10 +642,16 @@ function renderDashboardAlerts() {
     }
     const notifRow = document.getElementById('dashboardNotificationsAlert');
     const notifText = document.getElementById('dashboardNotificationsText');
-    const unread = (Array.isArray(state.managerNotifications) ? state.managerNotifications : []).filter(notification => !notification.readAt).length;
+    // نفس ترتيب الجرس (فلوس ← اشتراكات ← بلاغات ← مراجعة) من نفس الهيلبر، عشان التنبيه يقول أول حاجة مستنية المدير.
+    const unreadAll = (Array.isArray(state.managerNotifications) ? state.managerNotifications : []).filter(notification => !notification.readAt);
+    const unreadNotifications = typeof sortManagerNotifications === 'function' ? sortManagerNotifications(unreadAll) : unreadAll;
+    const unread = unreadNotifications.length;
+    const topBucketLabel = unread && typeof groupManagerNotifications === 'function'
+        ? (groupManagerNotifications(unreadNotifications)[0]?.label || '')
+        : '';
     if (notifRow) notifRow.classList.toggle('hidden', unread === 0);
     if (notifText && unread) {
-        notifText.textContent = `${arabicCount(unread, { zero: '', one: 'إشعار واحد جديد', two: 'إشعارين جداد', few: 'إشعارات جداد', many: 'إشعارًا جديد' })} من إدارة العمارة`;
+        notifText.textContent = `${arabicCount(unread, { zero: '', one: 'إشعار واحد جديد', two: 'إشعارين جداد', few: 'إشعارات جداد', many: 'إشعارًا جديد' })} من إدارة العمارة${topBucketLabel ? `، أولها ${topBucketLabel}` : ''}`;
     }
     const remindersShown = Boolean(remindersRow && !remindersRow.classList.contains('hidden'));
     const items = (remindersShown ? 1 : 0) + (hasPending ? 1 : 0) + (unread ? 1 : 0);

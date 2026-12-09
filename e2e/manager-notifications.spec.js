@@ -32,3 +32,33 @@ test('the manager bell exposes its unread count in the accessible name', async (
     await expect(page.locator('#managerNotificationsBtn'))
         .toHaveAttribute('aria-label', 'إشعارات المدير');
 });
+
+test('the bell orders money first and groups repeats behind one counter', async ({ page }) => {
+    await loadShell(page);
+    await page.waitForFunction(() => typeof renderManagerNotifications === 'function');
+    await page.evaluate(() => {
+        currentUserRole = 'manager';
+        activeSession = { user: { id: 'manager-test' } };
+        document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
+        document.getElementById('pinLockModal').classList.add('hidden');
+        const now = Date.now();
+        state.managerNotifications = [
+            { id: 'r1', kind: 'backup_stale', title: 'نسخة متأخرة', body: 'النسخة اتأخرت', createdAt: new Date(now).toISOString(), readAt: null },
+            { id: 'm1', kind: 'expense', title: 'مصروف قديم', body: 'مصروف', createdAt: new Date(now - 90000).toISOString(), readAt: null },
+            { id: 'm2', kind: 'expense', title: 'مصروف جديد', body: 'مصروف', createdAt: new Date(now - 30000).toISOString(), readAt: null },
+            { id: 'p1', kind: 'payment', title: 'دفعة اتسجلت', body: 'دفعة', createdAt: new Date(now - 60000).toISOString(), readAt: null }
+        ];
+        renderManagerNotifications();
+    });
+
+    const rows = page.locator('#managerNotificationsMenu .manager-notification-row');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).toContainText('مصروف جديد');
+    await expect(rows.nth(1)).toContainText('نسخة متأخرة');
+
+    const counter = page.locator('#managerNotificationsMenu [data-action="toggleManagerNotificationGroup"]');
+    await expect(counter).toHaveCount(1);
+    await counter.click();
+    await expect(page.locator('#managerNotificationsMenu .manager-notification-row')).toHaveCount(3);
+    await expect(page.locator('#managerNotificationsMenu .manager-notification-row').nth(1)).toContainText('مصروف قديم');
+});
