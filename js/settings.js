@@ -1190,6 +1190,7 @@ async function sendSettingsPasswordReset() {
 const NOTIFICATION_PREFERENCE_KINDS = [
     { kind: 'payment', title: 'الدفعات وبلاغات الدفع', hint: 'لما تتسجل دفعة، أو يوصلك بلاغ دفع من مالك.' },
     { kind: 'expense', title: 'المصروفات', hint: 'لما يتسجل مصروف على العمارة.' },
+    { kind: 'review_needed', title: 'محتاج مراجعة', hint: 'لما يفضل بلاغ دفع معلق من غير قرار.' },
     { kind: 'backup_stale', title: 'النسخ الاحتياطي', hint: 'لما تتأخر النسخة الاحتياطية عن ميعادها.' },
     { kind: 'announcement', title: 'تنبيهات النظام', hint: 'لما يتكرر خطأ في التطبيق، أو تحصل مشكلة في التشغيل.' }
 ];

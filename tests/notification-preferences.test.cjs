@@ -45,9 +45,12 @@ test('the settings screen has a notifications section with a toggle per kind', (
 });
 
 test('every kind offered in settings is one the database accepts', () => {
-    const check = migration.match(/kind text not null check \(kind in \(([^)]*)\)\)/)
-        || read('supabase/migrations/20261102190703_create_notifications.sql')
-            .match(/kind text not null check \(kind in \(([^)]*)\)\)/);
+    // The constraint may be created inline or replaced later; the newest definition wins.
+    const migrationsDir = path.join(ROOT, 'supabase', 'migrations');
+    const definitions = fs.readdirSync(migrationsDir).filter(file => file.endsWith('.sql')).sort()
+        .flatMap(file => [...read(path.join('supabase', 'migrations', file)).matchAll(/kind in \(([^)]*)\)/g)])
+        .map(match => match[1]);
+    const check = definitions.length ? [null, definitions[definitions.length - 1]] : null;
     assert.ok(check, 'notifications.kind must keep a check constraint');
     const allowed = check[1].split(',').map(value => value.trim().replace(/'/g, '')).filter(Boolean);
     const listed = [...settings.matchAll(/\{ kind: '([a-z_]+)'/g)].map(match => match[1]);

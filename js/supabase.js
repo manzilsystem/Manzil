@@ -807,6 +807,22 @@ async function checkBackupStaleNotification() {
     }
 }
 
+// «محتاج مراجعة»: المدير بيفتح التطبيق فالسيرفر بيشوف بلاغات الدفع المعلقة اللي بقالها ١٢ ساعة
+// ويكتب إشعار واحد في اليوم. الرقم بيتحسب من الجداول مش من العميل، والاستدعاء مرة كل ٦ ساعات
+// على الأكثر عشان مايبقاش فيه طلب مع كل تنقل.
+let reviewNeededCheckedAt = 0;
+async function checkReviewNeededNotification(force) {
+    if (!force && Date.now() - reviewNeededCheckedAt < 6 * 60 * 60 * 1000) return;
+    reviewNeededCheckedAt = Date.now();
+    try {
+        const { data, error } = await supabaseClient.rpc('notify_review_needed_if_needed');
+        if (error) throw error;
+        if (Number(data) > 0) await refreshNotificationsFromServer({ force: true });
+    } catch (error) {
+        console.warn('Review-needed check failed:', error);
+    }
+}
+
 function stopOwnerNotificationsRealtime() {
     if (!ownerNotificationsChannel) return;
     const channel = ownerNotificationsChannel;
@@ -1280,6 +1296,7 @@ async function loadState() {
     subscribeOwnerNotificationsRealtime();
     subscribeManagerNotificationsRealtime();
     if (currentUserRole === 'manager') checkBackupStaleNotification();
+    if (currentUserRole === 'manager') checkReviewNeededNotification();
     if (typeof syncPushSubscription === 'function') syncPushSubscription();
     // بلاغات دفعات المالك: بتتحمّل مع حالة المالك عشان تظهر في بوابة المالك من أول رسم.
     if (currentUserRole === 'owner' && typeof loadOwnerPaymentReportsForOwner === 'function') {
