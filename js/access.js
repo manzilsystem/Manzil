@@ -435,7 +435,7 @@ function contactOwnerManager() {
     const message = [
         'مرحبًا، أحتاج الاستفسار عن حساب شقتي في تطبيق Manzil.',
         `العمارة: ${state.buildingName || '—'}`,
-        `الشقة: ${receiptApartmentLabel(resident)}`,
+        `الشقة: ${typeof formatApartmentLabelMessage === 'function' ? formatApartmentLabelMessage(resident.apartmentNumber) : receiptApartmentLabel(resident)}`,
         `الاسم: ${resident.name || '—'}`
     ].join('\n');
     openOwnerWhatsApp({ kind: 'owner_contact', phone, url: `https://wa.me/${phone}?text=${encodeURIComponent(message)}`, log: false });
@@ -453,7 +453,7 @@ function ownerArrearsPhrase(arrearsValue) {
     if (!months.length) return '';
     if (months.length === 1) return 'متأخرات شهر ' + months[0];
     if (months.length <= 3) return 'متأخرات شهور ' + months.join(' و');
-    return `متأخرات من ${months[0]} إلى ${months[months.length - 1]} (${months.length} ${months.length <= 10 ? 'أشهر' : 'شهرًا'})`;
+    return `متأخرات من ${months[0]} إلى ${months[months.length - 1]} (${fmtNumMessage(months.length)} ${months.length <= 10 ? 'أشهر' : 'شهرًا'})`;
 }
 
 function reportOwnerPayment(amountValue, monthValue, arrearsValue) {
@@ -471,9 +471,9 @@ function reportOwnerPayment(amountValue, monthValue, arrearsValue) {
     const arrears = ownerArrearsPhrase(arrearsValue);
     const scope = arrears && month ? ' عن شهر ' + month + ' و' + arrears : arrears ? ' عن ' + arrears : (month ? ' عن شهر ' + month : '');
     const lines = [
-        'مرحبًا، أبلّغكم بأنني دفعت' + (Number.isFinite(amount) && amount > 0 ? ' ' + fmtNumRaw(amount) + ' ج.م' : '') + scope + '.',
+        'مرحبًا، أبلّغكم بأنني دفعت' + (Number.isFinite(amount) && amount > 0 ? ' ' + fmtNumMessage(amount) + ' ج.م' : '') + scope + '.',
         `العمارة: ${state.buildingName || '—'}`,
-        `الشقة: ${receiptApartmentLabel(resident)}`,
+        `الشقة: ${typeof formatApartmentLabelMessage === 'function' ? formatApartmentLabelMessage(resident.apartmentNumber) : receiptApartmentLabel(resident)}`,
         `الاسم: ${resident.name || '—'}`,
         'برجاء التأكيد وتسجيل الدفعة. وسأرسل صورة التحويل لو لزم.'
     ];
@@ -1843,6 +1843,9 @@ function handleManagerNotificationsOutsideClick(event) {
     const menu = document.getElementById('managerNotificationsMenu');
     if (!control || !menu || menu.classList.contains('hidden')) return;
     if (control.contains(event?.target)) return;
+    // زرار «افتح» في تنبيهات الرئيسية بيفتح نفس القائمة، فهو مش ضغطة برّه — من غيره القائمة
+    // كانت بتفتح وتقفل في نفس الضغطة.
+    if (event?.target?.closest?.('#dashboardNotificationsAlert .dash-action')) return;
     closeManagerNotifications();
 }
 
@@ -1958,6 +1961,7 @@ function requestOwnerPinOnWhatsApp() {
     const message = [
         'مرحبًا، أنا مالك شقة وأحتاج الرقم السري للدخول إلى تطبيق المبنى. من فضلك راجع طلبي وأرسل لي طريقة الدخول.',
         phone ? `رقم الجوال الذي أحاول الدخول به: ${phone}` : '',
+        // الشقة هنا كتابة المالك بإيده في الخانة، فبتتعرض زي ما كتبها (مش رقم من البيانات).
         `رقم الشقة: ${apartmentNumber || '(اكتب رقم الشقة هنا)'}`
     ].filter(Boolean).join('\n');
     const url = `https://wa.me/${supportNumber}?text=${encodeURIComponent(message)}`;

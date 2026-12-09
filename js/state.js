@@ -135,6 +135,17 @@ function findPhoneDuplicates(input, residents, excludeId) {
 
 function fmtNumRaw(n) { return (Number(n) || 0).toLocaleString('en-US'); }
 function fmtNum(n) { if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return fmtNumRaw(n); return toArabicDigits(fmtNumRaw(n)).replace(/,/g, '٬').replace(/\./g, '٫'); }
+/** رقم في نص بيطلع لحد بره التطبيق: رسالة واتساب، إعلان للملاك، نص بيتنسخ. عربي دايمًا،
+    حتى لو النص اتبنى جوّه withRawDigits. الأرقام اللي بتتنسخ أو بتتطلب (تليفون، رقم إيصال، رمز دخول)
+    بتفضل لاتينية زي ما هي. */
+/** أي أرقام في نص بيطلع لحد بره التطبيق: عربي دايمًا، حتى جوّه withRawDigits (الأرقام اللي بتتنسخ
+    أو بتتطلب — تليفون، رقم إيصال، رمز دخول — بتفضل لاتينية بقصد). */
+function toArabicDigitsMessage(value) {
+    return String(value ?? '').replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
+}
+function fmtNumMessage(n) {
+    return toArabicDigitsMessage(fmtNumRaw(n)).replace(/,/g, '٬').replace(/\./g, '٫');
+}
 /**
  * مبلغ بالجنيه: الصحيح من غير كسور، والكسر بخانتين بالظبط (٠٫٥٠ و١٢٬٣٤٥٫٥٠ مش ٠٫٥ و١٢٬٣٤٥٫٥).
  * نفس قاعدة fmtCashMoney في الخزنة، ومرجعها الوحيد هنا.
@@ -861,6 +872,11 @@ function formatApartmentLabelArabic(value) {
     return toArabicDigits(formatApartmentLabel(value));
 }
 
+/** ليبل الشقة في رسالة بتطلع للمستأجر أو المالك: عربي دايمًا، ولو النص اتبنى جوّه withRawDigits كمان. */
+function formatApartmentLabelMessage(value) {
+    return toArabicDigitsMessage(formatApartmentLabel(value));
+}
+
 function stripIncomeBatchNote(notes) {
     const text = String(notes || '').trim();
     const match = text.match(/^دفعة موزعة\s+[A-Z0-9]+\s+\(\d+\/\d+\)(?:\s*·\s*([\s\S]*))?$/i);
@@ -947,6 +963,14 @@ function getIncomePurposeFormCode(purpose) {
 
 function isSubscriptionIncome(payment) {
     return normalizeIncomePurpose(payment?.purposeCode) === 'subscription';
+}
+
+/** رقم الإيصال اللي المستأجر شافه في رسالته: مرجع الدفعة الموزعة لو الحركة جزء منها، وإلا أول ١٢ حرف من رقم الحركة.
+    مرجع واحد للرسالة ولوحة التفاصيل، عشان الرقمين ما يختلفوش. */
+function incomeReceiptReference(item) {
+    const match = String(item?.notes || '').match(/دفعة موزعة\s+([A-Z0-9]+)/i);
+    if (match) return match[1];
+    return String(item?.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 12).toUpperCase();
 }
 
 function getIncomePurposeCashAccount(purpose) {
@@ -1089,20 +1113,9 @@ function formatOverdueDuration(days) {
     if (value <= 0) return '';
     if (value === 1) return 'يوم واحد';
     if (value === 2) return 'يومان';
-    const arabic = toArabicDigits(value);
+    const arabic = fmtNumMessage(value);
     if (value <= 10) return `${arabic} أيام`;
     return `${arabic} يومًا`;
-}
-
-/** The same duration for text that leaves the app: a WhatsApp reminder to a resident keeps the
-    Latin digits it was written with, so the message a person receives never changes shape. */
-function formatOverdueDurationLatin(days) {
-    const value = Math.max(0, Math.round(Number(days) || 0));
-    if (value <= 0) return '';
-    if (value === 1) return 'يوم واحد';
-    if (value === 2) return 'يومان';
-    if (value <= 10) return `${value} أيام`;
-    return `${value} يومًا`;
 }
 
 const MANZIL_THEME_LIST = ['dark', 'light'];

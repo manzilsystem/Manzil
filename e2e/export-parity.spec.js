@@ -4,8 +4,9 @@ const path = require('node:path');
 const { loadShell } = require('./helpers');
 const { collectOutputs, freezeClock } = require('./export-parity-collect');
 
-// Every CSV, Excel, backup, audit-free WhatsApp and notice output must equal what main produced
-// for the same data, so a display-only change can never alter what residents or files receive.
+// Every CSV, Excel, backup and PDF output stays byte-identical to the pinned snapshot, so a display
+// change can never alter a file. WhatsApp texts and the notice template are pinned too: they follow
+// the app's digits rule (Arabic-Indic for anything a person reads, Latin for phones and receipt numbers).
 test('exports and WhatsApp texts equal the snapshot taken from main', async ({ page }) => {
     test.setTimeout(120_000);
     await freezeClock(page);

@@ -1,5 +1,5 @@
 // Collects every export and WhatsApp output the app builds from one fixed data set, so a test can
-// compare them with the snapshot taken from main (e2e/fixtures/export-main-snapshot.json).
+// compare them with the pinned snapshot (e2e/fixtures/export-main-snapshot.json).
 async function collectOutputs(page) {
     const res = await page.evaluate(async () => {
  window.currentUserRole='manager';document.body.classList.remove('session-locked','modal-open','owner-mode');document.getElementById('pinLockModal')?.classList.add('hidden');document.getElementById('appSplash')?.remove();
