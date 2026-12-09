@@ -1127,12 +1127,28 @@ function formatPeriodRate(rate) {
  * @param {number} collectedCents
  * @returns {{ countedCents: number, rate: number | null }}
  */
+/**
+ * The month's collection figure plus how many flats it covers.
+ * @param {string} month
+ * @param {string} residentId
+ * @param {number} expectedCents
+ * @param {number} collectedCents
+ * @returns {{ countedCents: number, rate: number | null, dueUnits: number | null, paidUnits: number | null, partialUnits: number | null, unpaidUnits: number | null }}
+ */
 function reportMonthCollection(month, residentId, expectedCents, collectedCents) {
     if (typeof getMonthCollectionStats === 'function') {
         const stats = getMonthCollectionStats(month, { residentId });
-        return { countedCents: stats.countedCents, rate: stats.rate };
+        return {
+            countedCents: stats.countedCents,
+            rate: stats.rate,
+            dueUnits: stats.dueUnits ?? null,
+            paidUnits: stats.paidUnits ?? null,
+            partialUnits: stats.partialUnits ?? null,
+            unpaidUnits: stats.unpaidUnits ?? null
+        };
     }
-    return { countedCents: collectedCents, rate: expectedCents > 0 ? Math.round((collectedCents / expectedCents) * 100) : null };
+    return { countedCents: collectedCents, rate: expectedCents > 0 ? Math.round((collectedCents / expectedCents) * 100) : null,
+        dueUnits: null, paidUnits: null, partialUnits: null, unpaidUnits: null };
 }
 
 function getPeriodCollectionRate(expectedCents, collectedCents) {
@@ -1169,6 +1185,15 @@ function _buildPeriodReport(fromMonth, toMonth, purposeFilter = '', cashAccountF
         const { expectedCents, outstandingCents, adjustmentCents, priorBalanceCents = 0 } = showDues
             ? getMonthlyBillingTotals(month, normalizedResident)
             : { expectedCents: 0, outstandingCents: 0, adjustmentCents: 0, priorBalanceCents: 0 };
+        const collection = showDues
+            ? reportMonthCollection(month, normalizedResident, expectedCents, collectedCents)
+            : { countedCents: 0, rate: null, dueUnits: null, paidUnits: null, partialUnits: null, unpaidUnits: null };
+        // تفصيل الغرض شهرًا بشهر: نفس صف الشهر، مقسوم على الغرض بدل ما يكون إجمالي واحد للفترة.
+        const purposeCents = {};
+        monthIncome.forEach(item => {
+            const label = reportPurposeLabel(item.purposeCode);
+            purposeCents[label] = (purposeCents[label] || 0) + toCents(item.amount);
+        });
         return {
             key,
             month,
@@ -1185,8 +1210,13 @@ function _buildPeriodReport(fromMonth, toMonth, purposeFilter = '', cashAccountF
             emptyExpenseCount,
             advanceCents: showDues && expectedCents > 0 ? Math.max(0, collectedCents - expectedCents) : 0,
             netCents: totalIncomeCents - expenseCents,
-            countedCents: showDues ? reportMonthCollection(month, normalizedResident, expectedCents, collectedCents).countedCents : 0,
-            rate: showDues ? reportMonthCollection(month, normalizedResident, expectedCents, collectedCents).rate : null
+            countedCents: collection.countedCents,
+            rate: collection.rate,
+            dueUnits: collection.dueUnits,
+            paidUnits: collection.paidUnits,
+            partialUnits: collection.partialUnits,
+            unpaidUnits: collection.unpaidUnits,
+            purposeCents
         };
     });
     const totals = months.reduce((acc, row) => {
@@ -1204,8 +1234,15 @@ function _buildPeriodReport(fromMonth, toMonth, purposeFilter = '', cashAccountF
         acc.outstandingCents += row.outstandingCents;
         acc.expenseCents += row.expenseCents;
         if (row.outstandingCents > 0) acc.unpaidMonths += 1;
+        acc.dueUnits += row.dueUnits || 0;
+        acc.paidUnits += row.paidUnits || 0;
+        acc.partialUnits += row.partialUnits || 0;
+        acc.unpaidUnits += row.unpaidUnits || 0;
+        Object.keys(row.purposeCents || {}).forEach(label => {
+            acc.purposeCents[label] = (acc.purposeCents[label] || 0) + row.purposeCents[label];
+        });
         return acc;
-    }, { expectedCents: 0, adjustmentCents: 0, priorBalanceCents: 0, countedCents: 0, totalIncomeCents: 0, movementCount: 0, collectedCents: 0, otherIncomeCents: 0, negativePaymentCount: 0, emptyExpenseCount: 0, advanceCents: 0, outstandingCents: 0, expenseCents: 0, unpaidMonths: 0, netCents: 0, rate: null });
+    }, { expectedCents: 0, adjustmentCents: 0, priorBalanceCents: 0, countedCents: 0, totalIncomeCents: 0, movementCount: 0, collectedCents: 0, otherIncomeCents: 0, negativePaymentCount: 0, emptyExpenseCount: 0, advanceCents: 0, outstandingCents: 0, expenseCents: 0, unpaidMonths: 0, netCents: 0, rate: null, dueUnits: 0, paidUnits: 0, partialUnits: 0, unpaidUnits: 0, purposeCents: {} });
     totals.netCents = totals.totalIncomeCents - totals.expenseCents;
     totals.rate = showDues ? getPeriodCollectionRate(totals.expectedCents, totals.countedCents) : null;
     const rangeLabels = new Set(months.map(row => row.month));
@@ -1315,8 +1352,15 @@ function normalizeServerPeriodReport(serverReport, localReport) {
         acc.outstandingCents += row.outstandingCents;
         acc.expenseCents += row.expenseCents;
         if (row.outstandingCents > 0) acc.unpaidMonths += 1;
+        acc.dueUnits += row.dueUnits || 0;
+        acc.paidUnits += row.paidUnits || 0;
+        acc.partialUnits += row.partialUnits || 0;
+        acc.unpaidUnits += row.unpaidUnits || 0;
+        Object.keys(row.purposeCents || {}).forEach(label => {
+            acc.purposeCents[label] = (acc.purposeCents[label] || 0) + row.purposeCents[label];
+        });
         return acc;
-    }, { expectedCents: 0, adjustmentCents: 0, priorBalanceCents: 0, countedCents: 0, totalIncomeCents: 0, movementCount: 0, collectedCents: 0, otherIncomeCents: 0, negativePaymentCount: 0, emptyExpenseCount: 0, advanceCents: 0, outstandingCents: 0, expenseCents: 0, unpaidMonths: 0, netCents: 0, rate: null });
+    }, { expectedCents: 0, adjustmentCents: 0, priorBalanceCents: 0, countedCents: 0, totalIncomeCents: 0, movementCount: 0, collectedCents: 0, otherIncomeCents: 0, negativePaymentCount: 0, emptyExpenseCount: 0, advanceCents: 0, outstandingCents: 0, expenseCents: 0, unpaidMonths: 0, netCents: 0, rate: null, dueUnits: 0, paidUnits: 0, partialUnits: 0, unpaidUnits: 0, purposeCents: {} });
     totals.netCents = totals.totalIncomeCents - totals.expenseCents;
     totals.rate = localReport.showDues ? getPeriodCollectionRate(totals.expectedCents, totals.countedCents) : null;
     const methods = (Array.isArray(serverReport.methods) ? serverReport.methods : []).map(item => ({
@@ -1393,6 +1437,7 @@ function renderPeriodReportHtml(report) {
             esc(displayMonth(row.month)), money(row.expectedCents), tone(row.collectedCents, true),
             ...(report.totals.priorBalanceCents > 0 && report.showDues !== false ? [money(row.priorBalanceCents || 0)] : []),
             row.outstandingCents ? tone(row.outstandingCents, false) : money(0),
+            fmtNum(row.paidUnits || 0), fmtNum(row.unpaidUnits || 0),
             formatPeriodRate(row.rate),
             row.otherIncomeCents ? tone(row.otherIncomeCents, true) : money(0),
             row.expenseCents ? tone(row.expenseCents, false) : money(0),
@@ -1421,6 +1466,25 @@ function renderPeriodReportHtml(report) {
     const purposeRows = (report.purposes || []).map(item => [
         esc(item.label), fmtNum(item.count), tone(item.cents, true)
     ]);
+    // تفصيل الغرض شهرًا بشهر: نفس أرقام صف الشهر بس مقسومة على الغرض بدل رقم واحد للفترة.
+    const purposeMonthLabels = Object.keys(totals.purposeCents || {})
+        .sort((a, b) => (totals.purposeCents[b] || 0) - (totals.purposeCents[a] || 0));
+    const purposeMonthHtml = purposeMonthLabels.length
+        ? renderSheetBlock('التحصيل حسب الغرض شهرًا بشهر', ['الشهر', ...purposeMonthLabels.map(label => esc(label)), 'إجمالي الشهر'],
+            report.months.map(row => [
+                esc(displayMonth(row.month)),
+                ...purposeMonthLabels.map(label => {
+                    const value = (row.purposeCents || {})[label] || 0;
+                    return value ? tone(value, true) : money(0);
+                }),
+                tone(row.totalIncomeCents, true)
+            ]), {
+                empty: 'لا تحصيلات في هذه الفترة.',
+                numeric: purposeMonthLabels.map((label, index) => index + 1).concat([purposeMonthLabels.length + 1]),
+                tableClass: 'statement-table',
+                foot: ['الإجمالي', ...purposeMonthLabels.map(label => tone(totals.purposeCents[label] || 0, true)), tone(totals.totalIncomeCents, true)]
+            })
+        : '';
     const unpaidNote = showDues && totals.unpaidMonths > 0
         ? `<p>${fmtNum(totals.unpaidMonths)} شهر من الفترة فيه متبقٍّ غير محصّل.</p>`
         : '';
@@ -1466,11 +1530,11 @@ function renderPeriodReportHtml(report) {
             { label: 'الصافي', cents: totals.netCents, tone: totals.netCents >= 0 ? 'emerald' : 'rose' }
         ], true);
     const tableHtml = showDues
-        ? renderSheetBlock('الحركة شهرًا بشهر', ['الشهر', 'المستحق', 'المحصّل نقدًا', ...(hasPrior ? ['رصيد سابق مسدد'] : []), 'غير المحصّل', 'نسبة التحصيل', 'إيرادات أخرى', 'المصروف', 'الصافي'], monthRows, {
-            empty: 'لا توجد حركات في الفترة المحددة.', numeric: hasPrior ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7], tableClass: 'statement-table',
+        ? renderSheetBlock('الحركة شهرًا بشهر', ['الشهر', 'المستحق', 'المحصّل نقدًا', ...(hasPrior ? ['رصيد سابق مسدد'] : []), 'غير المحصّل', 'شقق دفعت', 'شقق ما دفعتش', 'نسبة التحصيل', 'إيرادات أخرى', 'المصروف', 'الصافي'], monthRows, {
+            empty: 'لا توجد حركات في الفترة المحددة.', numeric: hasPrior ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : [1, 2, 3, 4, 5, 6, 7, 8, 9], tableClass: 'statement-table',
             foot: ['الإجمالي', money(totals.expectedCents), tone(totals.collectedCents, true),
                 ...(hasPrior ? [money(totals.priorBalanceCents)] : []),
-                tone(totals.outstandingCents, false), formatPeriodRate(totals.rate),
+                tone(totals.outstandingCents, false), fmtNum(totals.paidUnits || 0), fmtNum(totals.unpaidUnits || 0), formatPeriodRate(totals.rate),
                 totals.otherIncomeCents ? tone(totals.otherIncomeCents, true) : money(0),
                 tone(totals.expenseCents, false), tone(totals.netCents, totals.netCents >= 0)]
         })
@@ -1492,6 +1556,7 @@ function renderPeriodReportHtml(report) {
             ])}
             ${statsHtml}
             ${tableHtml}
+            ${purposeMonthHtml}
             ${renderSheetBlock('التحصيل حسب الغرض', ['الغرض', 'الحركات', 'المبلغ'], purposeRows, {
                 empty: 'لا تحصيلات في هذه الفترة.', numeric: [1, 2],
                 foot: ['الإجمالي', fmtNum(totals.movementCount), tone(totals.totalIncomeCents, true)]
@@ -1704,19 +1769,19 @@ function exportPeriodReportCsv() {
     const totals = report.totals;
     const showDues = report.showDues !== false;
     const rows = showDues
-        ? [['الشهر','المستحق','المحصّل',...(totals.priorBalanceCents > 0 ? ['رصيد سابق مسدد'] : []),'غير المحصّل','نسبة التحصيل %','إيرادات أخرى','المصروف','الصافي']]
+        ? [['الشهر','المستحق','المحصّل',...(totals.priorBalanceCents > 0 ? ['رصيد سابق مسدد'] : []),'غير المحصّل','شقق دفعت','شقق ما دفعتش','نسبة التحصيل %','إيرادات أخرى','المصروف','الصافي']]
         : [['الشهر', report.cashAccountFilter ? 'تحصيل الصندوق' : report.residentFilter ? 'تحصيل الشقة' : 'تحصيل الغرض','عدد الحركات','المصروف','الصافي']];
     report.months.forEach(row => {
         if (showDues) {
             rows.push([row.month, row.expectedCents / 100, row.collectedCents / 100, ...(totals.priorBalanceCents > 0 ? [(row.priorBalanceCents || 0) / 100] : []), row.outstandingCents / 100,
-                row.rate ?? '', row.otherIncomeCents / 100, row.expenseCents / 100, row.netCents / 100]);
+                row.paidUnits || 0, row.unpaidUnits || 0, row.rate ?? '', row.otherIncomeCents / 100, row.expenseCents / 100, row.netCents / 100]);
         } else {
             rows.push([row.month, row.totalIncomeCents / 100, row.movementCount, row.expenseCents / 100, row.netCents / 100]);
         }
     });
     if (showDues) {
         rows.push(['الإجمالي', totals.expectedCents / 100, totals.collectedCents / 100, ...(totals.priorBalanceCents > 0 ? [totals.priorBalanceCents / 100] : []), totals.outstandingCents / 100,
-            totals.rate ?? '', totals.otherIncomeCents / 100, totals.expenseCents / 100, totals.netCents / 100]);
+            totals.paidUnits || 0, totals.unpaidUnits || 0, totals.rate ?? '', totals.otherIncomeCents / 100, totals.expenseCents / 100, totals.netCents / 100]);
     } else {
         rows.push(['الإجمالي', totals.totalIncomeCents / 100, totals.movementCount, totals.expenseCents / 100, totals.netCents / 100]);
         rows.push([]);
@@ -2999,6 +3064,8 @@ function renderPeriodReportPdfHtmlBody(report) {
             statementPdfCell(money(row.expectedCents)),
             statementPdfCell(money(row.collectedCents), 'color:#047857;font-weight:700'),
             statementPdfCell(money(row.outstandingCents), row.outstandingCents ? 'color:#be123c;font-weight:700' : ''),
+            statementPdfCell(fmtNum(row.paidUnits || 0)),
+            statementPdfCell(fmtNum(row.unpaidUnits || 0)),
             statementPdfCell(formatPeriodRate(row.rate)),
             statementPdfCell(money(row.otherIncomeCents), row.otherIncomeCents ? 'color:#047857' : ''),
             statementPdfCell(money(row.expenseCents), 'color:#be123c'),
@@ -3015,10 +3082,10 @@ function renderPeriodReportPdfHtmlBody(report) {
             '</tr>'
         ].join('')).join('');
     const headers = showDues
-        ? ['الشهر', 'المستحق', 'المحصّل', ...(totals.priorBalanceCents > 0 ? ['رصيد سابق مسدد'] : []), 'غير المحصّل', 'نسبة التحصيل', 'إيرادات أخرى', 'المصروف', 'الصافي']
+        ? ['الشهر', 'المستحق', 'المحصّل', ...(totals.priorBalanceCents > 0 ? ['رصيد سابق مسدد'] : []), 'غير المحصّل', 'شقق دفعت', 'شقق ما دفعتش', 'نسبة التحصيل', 'إيرادات أخرى', 'المصروف', 'الصافي']
         : ['الشهر', incomeStatLabel, 'عدد الحركات', 'المصروف', 'الصافي'];
     const footRow = showDues
-        ? ['الإجمالي', money(totals.expectedCents), money(totals.collectedCents), ...(totals.priorBalanceCents > 0 ? [money(totals.priorBalanceCents)] : []), money(totals.outstandingCents), formatPeriodRate(totals.rate), money(totals.otherIncomeCents), money(totals.expenseCents), money(totals.netCents)]
+        ? ['الإجمالي', money(totals.expectedCents), money(totals.collectedCents), ...(totals.priorBalanceCents > 0 ? [money(totals.priorBalanceCents)] : []), money(totals.outstandingCents), fmtNum(totals.paidUnits || 0), fmtNum(totals.unpaidUnits || 0), formatPeriodRate(totals.rate), money(totals.otherIncomeCents), money(totals.expenseCents), money(totals.netCents)]
         : ['الإجمالي', money(totals.totalIncomeCents), fmtNum(totals.movementCount), money(totals.expenseCents), money(totals.netCents)];
     const summaryItems = showDues
         ? [
@@ -3047,6 +3114,13 @@ function renderPeriodReportPdfHtmlBody(report) {
     const purposeRows = (report.purposes || []).length
         ? report.purposes.map(item => '<tr>' + statementPdfCell(esc(item.label)) + statementPdfCell(fmtNum(item.count)) + statementPdfCell(fmtMoney(item.cents / 100), 'color:#047857;font-weight:700') + '</tr>').join('')
         : reportPdfEmptyRow(3, 'لا تحصيلات في هذه الفترة.');
+    const purposeMonthLabels = Object.keys(totals.purposeCents || {})
+        .sort((a, b) => (totals.purposeCents[b] || 0) - (totals.purposeCents[a] || 0));
+    const purposeMonthRows = purposeMonthLabels.length
+        ? report.months.map(row => '<tr>' + statementPdfCell(esc(displayMonth(row.month)))
+            + purposeMonthLabels.map(label => statementPdfCell(fmtMoney(((row.purposeCents || {})[label] || 0) / 100))).join('')
+            + statementPdfCell(fmtMoney(row.totalIncomeCents / 100), 'color:#047857;font-weight:700') + '</tr>').join('')
+        : reportPdfEmptyRow(purposeMonthLabels.length + 2, 'لا تحصيلات في هذه الفترة.');
     const generatedAtLabel = reportPdfDate(report.generatedAt);
     return [
         reportPdfDocumentOpen(),
@@ -3061,6 +3135,10 @@ function renderPeriodReportPdfHtmlBody(report) {
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(summaryItems)),
         reportPdfSection('الأرقام الشهرية', reportPdfTable(headers, monthRows, footRow)),
+        purposeMonthLabels.length
+            ? reportPdfSection('التحصيل حسب الغرض شهرًا بشهر', reportPdfTable(['الشهر', ...purposeMonthLabels.map(label => esc(label)), 'إجمالي الشهر'], purposeMonthRows,
+                ['الإجمالي', ...purposeMonthLabels.map(label => fmtMoney((totals.purposeCents[label] || 0) / 100)), fmtMoney(totals.totalIncomeCents / 100)]))
+            : '',
         reportPdfSection('التحصيل حسب الغرض', reportPdfTable(['الغرض', 'عدد الحركات', 'المبلغ'], purposeRows)),
         reportPdfSection('التحصيل حسب الطريقة', reportPdfTable(['الطريقة', 'عدد الحركات', 'المبلغ', 'النسبة'], methodRows)),
         '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">',

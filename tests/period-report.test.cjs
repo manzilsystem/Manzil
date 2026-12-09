@@ -140,7 +140,7 @@ function loadReport(options = {}) {
         sandbox.currentUserRole = options.role || 'manager';
     }
     const app = vm.runInNewContext(
-        reports + '\n({\n            buildPeriodReport, buildPeriodMonthKeys, generatePeriodReport, renderPeriodReportHtml,\n            applyPeriodReportPreset, onPeriodReportRangeChange, exportPeriodReportCsv, printPeriodReport,\n            getPeriodReportSignature, invalidatePeriodReportPreview, invalidatePeriodReportIfStale, clearPeriodReportPreview,\n            getPeriodMonthSpan, getPeriodRangeError, PERIOD_REPORT_MAX_MONTHS,\n            normalizeServerPeriodReport, fetchPeriodReportFromDatabase\n        })',
+        reports + '\n({\n            buildPeriodReport, buildPeriodMonthKeys, generatePeriodReport, renderPeriodReportHtml, renderPeriodReportPdfHtml,\n            applyPeriodReportPreset, onPeriodReportRangeChange, exportPeriodReportCsv, printPeriodReport,\n            getPeriodReportSignature, invalidatePeriodReportPreview, invalidatePeriodReportIfStale, clearPeriodReportPreview,\n            getPeriodMonthSpan, getPeriodRangeError, PERIOD_REPORT_MAX_MONTHS,\n            normalizeServerPeriodReport, fetchPeriodReportFromDatabase\n        })',
         sandbox
     );
     sandbox.window = {
@@ -421,9 +421,9 @@ test('period preview gates print and csv until a fresh preview exists', () => {
     app.exportPeriodReportCsv();
     assert.equal(calls.download.filename, 'manzil_period_2024-01_2024-03.csv');
     const lines = calls.download.content.replace(/^\uFEFF/, '').split('\r\n');
-    assert.equal(lines[0], '"الشهر","المستحق","المحصّل","غير المحصّل","نسبة التحصيل %","إيرادات أخرى","المصروف","الصافي"');
-    assert.equal(lines[1], '"يناير 2024","100","100","0","100","0","0","100"');
-    assert.equal(lines[4], '"الإجمالي","300","140","160","47","0","25","115"');
+    assert.equal(lines[0], '"الشهر","المستحق","المحصّل","غير المحصّل","شقق دفعت","شقق ما دفعتش","نسبة التحصيل %","إيرادات أخرى","المصروف","الصافي"');
+    assert.equal(lines[1], '"يناير 2024","100","100","0","0","0","100","0","0","100"');
+    assert.equal(lines[4], '"الإجمالي","300","140","160","0","0","47","0","25","115"');
     assert.equal(lines[5], '');
     assert.equal(lines[6], '"طريقة التحصيل","عدد الحركات","المبلغ","نسبته من المحصّل %"');
     assert.equal(lines[7], '"نقدًا","2","140","100"');
@@ -515,4 +515,33 @@ test('switching a payment to another channel invalidates the period signature', 
     const signature = app.getPeriodReportSignature('يناير 2024', 'مارس 2024');
     state.income[0].paymentMethod = 'instapay';
     assert.notEqual(app.getPeriodReportSignature('يناير 2024', 'مارس 2024'), signature);
+});
+
+test('period report shows a flats-paid and flats-unpaid column in screen, PDF and CSV', () => {
+    const { app, calls } = loadReport();
+    const report = app.buildPeriodReport('يناير 2024', 'مارس 2024');
+    // من غير طبقة الحالة (getMonthCollectionStats) العدّادات تبقى غير معروفة، والعمود لازم يطبع صفر مش فراغ.
+    report.months.forEach(row => assert.equal(row.paidUnits ?? null, null));
+    const html = app.renderPeriodReportHtml(report);
+    assert.match(html, /شقق دفعت/);
+    assert.match(html, /شقق ما دفعتش/);
+    assert.match(html, /التحصيل حسب الغرض شهرًا بشهر/);
+    const pdf = app.renderPeriodReportPdfHtml(report);
+    assert.match(pdf, /شقق ما دفعتش/);
+    assert.match(pdf, /التحصيل حسب الغرض شهرًا بشهر/);
+    app.generatePeriodReport();
+    app.exportPeriodReportCsv();
+    assert.match(calls.download.content, /شقق دفعت/);
+    assert.match(calls.download.content, /شقق ما دفعتش/);
+});
+
+test('period purpose-by-month split adds up to each month income total', () => {
+    const { app } = loadReport();
+    const report = app.buildPeriodReport('يناير 2024', 'مارس 2024');
+    report.months.forEach(row => {
+        const split = Object.values(row.purposeCents || {}).reduce((sum, cents) => sum + cents, 0);
+        assert.equal(split, row.totalIncomeCents, 'تفصيل الغرض يساوي إجمالي الشهر');
+    });
+    const totalsSplit = Object.values(report.totals.purposeCents || {}).reduce((sum, cents) => sum + cents, 0);
+    assert.equal(totalsSplit, report.totals.totalIncomeCents);
 });
