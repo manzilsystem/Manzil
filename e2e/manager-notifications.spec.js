@@ -60,6 +60,10 @@ test('the bell orders money first and groups repeats behind one counter', async 
     const counter = page.locator('#managerNotificationsMenu [data-action="toggleManagerNotificationGroup"]');
     await expect(counter).toHaveCount(1);
     await counter.click();
-    await expect(page.locator('#managerNotificationsMenu .manager-notification-row')).toHaveCount(3);
-    await expect(page.locator('#managerNotificationsMenu .manager-notification-row').nth(1)).toContainText('مصروف قديم');
+    // money group = the two expenses + the payment, newest first, then the review row
+    const expanded = page.locator('#managerNotificationsMenu .manager-notification-row');
+    await expect(expanded).toHaveCount(4);
+    await expect(expanded.nth(1)).toContainText('دفعة اتسجلت');
+    await expect(expanded.nth(2)).toContainText('مصروف قديم');
+    await expect(expanded.nth(3)).toContainText('نسخة متأخرة');
 });
