@@ -1,0 +1,84 @@
+name: Ops probe expense notification action path
+
+on:
+  push:
+    branches:
+      - ops/probe-expense-notification-action-path
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ops-probe-expense-notification-action-path
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The applied function carries the new path
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -tAc "select pg_get_functiondef('private.sync_manager_expense_notification(uuid,uuid)'::regprocedure);" > /tmp/applied.sql
+          grep -F "'#expense-' || p_expense_id::text" /tmp/applied.sql
+          if grep -F "'#tab-expenses'" /tmp/applied.sql; then echo "the old tab path is still there"; exit 1; fi
+
+      - name: Behaviour check inside a rolled-back transaction
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 <<'SQL' | tee /tmp/behaviour.txt
+          begin;
+          do $$
+          declare
+            v_building uuid;
+            v_user uuid;
+            v_expense uuid;
+            v_action text;
+            v_title text;
+            v_body text;
+            v_threshold numeric;
+          begin
+            select r.building_id into v_building from public.residents r limit 1;
+            select p.id into v_user from public.profiles p limit 1;
+            if v_building is null or v_user is null then
+              raise exception 'probe cannot run: building=% user=%', v_building, v_user;
+            end if;
+
+            v_threshold := private.expense_alert_threshold(v_building);
+            raise notice 'threshold=%', v_threshold;
+
+            insert into public.expenses (building_id, title, amount, category, month, spent_at, created_by)
+            values (v_building, 'probe expense action path', greatest(coalesce(v_threshold, 0), 300) + 100, 'أخرى',
+                    to_char(current_date, 'YYYY-MM'), now(), v_user)
+            returning id into v_expense;
+
+            perform private.sync_manager_expense_notification(v_building, v_expense);
+
+            select action_path, title, body into v_action, v_title, v_body
+              from public.notifications
+             where dedupe_key = 'expense:' || v_expense::text
+               and building_id = v_building;
+            raise notice 'expense_id=%', v_expense;
+            raise notice 'expense_action_path=%', coalesce(v_action, '(null)');
+            raise notice 'expense_title=%', coalesce(v_title, '(null)');
+            raise notice 'expense_body=%', coalesce(v_body, '(null)');
+
+            if v_action is distinct from ('#expense-' || v_expense::text) then
+              raise exception 'wrong action path: %', coalesce(v_action, '(null)');
+            end if;
+            if v_title is distinct from 'تم تسجيل مصروف' then
+              raise exception 'the notification title changed: %', coalesce(v_title, '(null)');
+            end if;
+            raise notice 'probe_ok: the expense notification points at the expense itself';
+          end $$;
+          rollback;
+          SQL
+          left=$(psql "$DB_URL" -tAc "select count(*) from public.notifications where dedupe_key like 'expense:%' and body like '%probe expense action path%';")
+          echo "rows left behind: $left"
+          test "$left" = "0"
