@@ -3449,7 +3449,7 @@ function initReportImageButtons() {
         }
         button.disabled = pdfButton.disabled;
         button.addEventListener('click', () => { exportReportAsImage(/** @type {any} */ (window)[action]); });
-        button.innerHTML = '<i class="fa-solid fa-image" aria-hidden="true"></i> صورة';
+        button.innerHTML = '<i class="fa-solid fa-image" aria-hidden="true"></i> تنزيل صورة';
         // كل زر PDF بياخد زر صورة جنبه؛ لازم اسم مميّز عشان قائمة التصدير
         // ما تعرضش اختيارين مكتوب عليهم «صورة» مرة واحدة.
         button.setAttribute('aria-label', reportImageButtonLabel(pdfButton));
