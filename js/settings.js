@@ -1194,6 +1194,54 @@ const NOTIFICATION_PREFERENCE_KINDS = [
     { kind: 'announcement', title: 'تنبيهات النظام', hint: 'لما يتكرر خطأ في التطبيق، أو تحصل مشكلة في التشغيل.' }
 ];
 
+async function loadExpenseThreshold() {
+    const input = /** @type {HTMLInputElement|null} */ (document.getElementById('settingsExpenseThresholdInput'));
+    if (!input) return;
+    input.value = '1000';
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
+    if (typeof activeBuildingId === 'undefined' || !activeBuildingId) return;
+    try {
+        const { data, error } = await supabaseClient
+            .from('notification_settings')
+            .select('expense_alert_threshold')
+            .eq('building_id', activeBuildingId)
+            .maybeSingle();
+        if (error) throw error;
+        if (data && data.expense_alert_threshold != null) input.value = String(data.expense_alert_threshold);
+    } catch (error) {
+        // The default stays in the field; saving still works when the table answers.
+    }
+}
+
+async function saveExpenseThreshold() {
+    const input = /** @type {HTMLInputElement|null} */ (document.getElementById('settingsExpenseThresholdInput'));
+    if (!input) return;
+    const value = Number(input.value);
+    if (!Number.isFinite(value) || value < 0) {
+        if (typeof toast === 'function') toast('اكتب رقم صحيح للحد، مش أقل من صفر', 'error');
+        return;
+    }
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
+    if (typeof activeBuildingId === 'undefined' || !activeBuildingId) return;
+    input.disabled = true;
+    try {
+        const { error } = await supabaseClient
+            .from('notification_settings')
+            .upsert({
+                building_id: activeBuildingId,
+                expense_alert_threshold: value,
+                updated_at: new Date().toISOString(),
+                updated_by: (typeof activeSession !== 'undefined' && typeof activeSession?.user?.id === 'string') ? activeSession.user.id : null
+            }, { onConflict: 'building_id' });
+        if (error) throw error;
+        if (typeof toast === 'function') toast('تم حفظ حد تنبيه المصروفات');
+    } catch (error) {
+        if (typeof toast === 'function') toast('مقدرناش نحفظ الحد، جرّب تاني', 'error');
+    } finally {
+        input.disabled = false;
+    }
+}
+
 function notificationPrefEscape(value) {
     return typeof esc === 'function' ? esc(value) : String(value == null ? '' : value);
 }
@@ -1233,6 +1281,7 @@ async function loadNotificationPreferences() {
         if (error) throw error;
         const enabledMap = new Map((data || []).map(row => [String(row.kind), Boolean(row.enabled)]));
         renderNotificationPreferences(enabledMap);
+        loadExpenseThreshold();
     } catch (error) {
         box.innerHTML = '<p class="settings-help">تعذر تحميل أنواع الإشعارات. اقفل الإعدادات وافتحها تاني.</p>';
     }

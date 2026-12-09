@@ -2491,6 +2491,11 @@
                                     <div id="settingsNotificationPrefs" class="settings-notification-prefs">
                                         <p class="settings-help">جارٍ تحميل الأنواع...</p>
                                     </div>
+                                    <label class="settings-field" for="settingsExpenseThresholdInput">
+                                        <span>حد تنبيه المصروفات (ج.م)</span>
+                                        <input id="settingsExpenseThresholdInput" type="number" inputmode="numeric" min="0" step="50" dir="ltr" placeholder="1000" data-on="change" data-action="saveExpenseThreshold" class="app-input border rounded-xl px-3 py-2.5">
+                                    </label>
+                                    <p class="settings-help">المصروفات الأقل من الرقم ده مش هتوصلك في الجرس. حط ٠ لو عايز إشعار على كل مصروف.</p>
                                     <p class="settings-help">مفتاح تذكير المتأخرات في قسم «التذكيرات»، لأن من هناك بتحدد ميعاد التنبيه نفسه.</p>
                                 </section>
                             </div>
@@ -3408,7 +3413,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-1b23fe0042" defer></script>
+    <script src="js/telemetry.js?v=manzil-c03878a45d" defer></script>
     <script src="js/state.js?v=56eadb7a61" defer></script>
     <script src="js/ds.js?v=4662dbbc85" defer></script>
     <script src="js/access.js?v=6f441bd2b1" defer></script>
@@ -3433,7 +3438,7 @@
     <!-- Collection curve report -->
     <!-- Annual summary report -->
     <!-- Owner statements report -->
-    <script src="js/settings.js?v=01b60d0600" defer></script>
+    <script src="js/settings.js?v=e1407cd761" defer></script>
     <script src="vendor/supabase.js?v=8816af04d9" defer></script>
     <script src="js/supabase.js?v=f3b3aaddfc" defer></script>
     <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
