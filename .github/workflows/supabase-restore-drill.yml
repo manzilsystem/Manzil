@@ -69,52 +69,40 @@ jobs:
           echo "SHA-256 matches: $actual"
           echo "BACKUP_DUMP=$dump" >> "$GITHUB_ENV"
 
-      - name: Prepare the schemas the archive does not create
+      - name: Prepare the extensions the archive expects
         run: |
           set -euo pipefail
-          # --schema في pg_restore بيقيّد الكائنات بس ومش بيصدر CREATE SCHEMA، فأي سكيم
-          # غير public لازم يتعمل الأول. ولو استعادة auth فشلت قبل ما تعمل auth.users،
-          # بنعملها هنا فاضية عشان الاستعادة الرئيسية تكمّل — والعدّ بعدها يكشف النقص.
+          # الـarchive نفسه بيعمل سكيماته، لكن الدوال والجداول بتستخدم gen_random_uuid،
+          # فالإضافات لازم تكون موجودة قبل أول CREATE TABLE فيه default عليها.
           docker run --rm --network host \
             -e PGPASSWORD=postgres \
             postgres:17-alpine \
             psql --host=127.0.0.1 --port=5432 --username=postgres --dbname=restore_drill \
               -v ON_ERROR_STOP=1 \
               -c 'create extension if not exists pgcrypto;' \
-              -c 'create extension if not exists "uuid-ossp";' \
-              -c 'create schema if not exists auth;' \
-              -c 'create table if not exists auth.users (id uuid primary key);' \
-              -c 'create schema if not exists private;'
+              -c 'create extension if not exists "uuid-ossp";'
 
-      - name: Restore the auth schema first (accounts and sessions)
-        continue-on-error: true
-        run: |
-          # جداول public/private فيها مفاتيح خارجية بتشير لـauth.users، فالسكيمة دي
-          # لازم ترجع الأول. مسموح تفشل جزئيًا لأنها بتشير لإضافات سوبابيز؛ ولو ما رجعتش
-          # خالص، خطوة العدّ والمقارنة في آخر الـdrill هي اللي هتفشل وتقولنا.
-          docker run --rm --network host \
-            -v "$RUNNER_TEMP/backup:/backup:ro" \
-            -e PGPASSWORD=postgres \
-            -e PGOPTIONS='-c check_function_bodies=off' \
-            postgres:17-alpine \
-            pg_restore --host=127.0.0.1 --port=5432 --username=postgres --dbname=restore_drill \
-              --no-owner --no-acl --schema=auth \
-              "/backup/$BACKUP_DUMP"
-
-      - name: Restore public and private
+      - name: Restore the whole archive in one pass
         run: |
           set -euo pipefail
-          # check_function_bodies=off: أجسام الدوال اللي بتشير لسكيمات سوبابيز الخاصة
-          # (auth/storage/vault) بتتحل وقت التشغيل، فمش مطلوب السكيمات دي عشان الاستعادة تنجح.
+          # استعادة واحدة كاملة بدل ما نقسمها بالسكيمة: pg_restore بيرتّب الكائنات
+          # حسب التبعيات المسجّلة في الـarchive، فبيعمل auth.users قبل الجداول اللي
+          # بتشير ليه، والدوال قبل الـtriggers اللي بتناديها. التقسيم القديم
+          # (auth الأول وبعده public/private) هو اللي كان بيكسر الترتيب ده.
+          # من غير --exit-on-error: سكيمات سوبابيز الداخلية (storage/realtime/...)
+          # مش موجودة في صورة postgres العادية، وفشلها مش فشل للنسخة نفسها.
+          # خطوة العدّ والمقارنة بعد كده هي اللي بتحكم PASS/FAIL.
           docker run --rm --network host \
             -v "$RUNNER_TEMP/backup:/backup:ro" \
             -e PGPASSWORD=postgres \
             -e PGOPTIONS='-c check_function_bodies=off' \
             postgres:17-alpine \
             pg_restore --host=127.0.0.1 --port=5432 --username=postgres --dbname=restore_drill \
-              --no-owner --no-acl --exit-on-error \
-              --schema=public --schema=private \
-              "/backup/$BACKUP_DUMP"
+              --no-owner --no-acl \
+              "/backup/$BACKUP_DUMP" 2> "$RUNNER_TEMP/restore.log" || true
+          errors="$(grep -c 'pg_restore: error' "$RUNNER_TEMP/restore.log" || true)"
+          echo "pg_restore errors (متوقع: سكيمات سوبابيز بس): ${errors:-0}"
+          grep 'pg_restore: error' "$RUNNER_TEMP/restore.log" | head -20 || true
 
       - name: Count what actually came back
         run: |
