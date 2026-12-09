@@ -6857,6 +6857,21 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-readonly { display: inline-flex; align-items: center; gap: var(--space-40); align-self: flex-start; margin: var(--space-none); padding: var(--space-30) var(--space-60); border: 1px solid var(--ow-hair); border-radius: var(--radius-pill); font-size: var(--ow-fs-micro); font-weight: var(--weight-700); color: var(--text-muted); }
 .ow-readonly i { font-size: var(--font-70); opacity: var(--opacity-75); }
 
+/* مالك بأكتر من شقة: شريط اختيار الشقة تحت اسم المالك. الشقة المختارة بإطار الأكسنت،
+   وكل شقة بتقول حالتها في الشهر الحالي قبل ما تتفتح — نظرة واحدة على كل الوحدات.
+   التوكنز كلها موجودة، ومفيش لون جديد. */
+.ow-units { display: flex; flex-wrap: wrap; gap: var(--ow-1); margin-top: var(--space-30); }
+.ow-unit { display: inline-flex; align-items: center; gap: var(--space-40); min-height: 2.75rem; padding: var(--space-30) var(--space-70); border: 1px solid var(--ow-hair); border-radius: var(--radius-pill); background: var(--ow-wash); color: var(--text-main); font: inherit; font-size: var(--ow-fs-label); font-weight: var(--weight-800); cursor: pointer; transition: border-color var(--motion-200), background-color var(--motion-200), color var(--motion-200); }
+.ow-unit:hover { border-color: var(--ow-line-strong); }
+.ow-unit:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.ow-unit[aria-pressed="true"] { border-color: color-mix(in srgb, var(--c-accent) 55%, transparent); background: var(--ow-tint); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 22%, transparent); }
+.ow-unit-name { display: inline-flex; align-items: center; gap: var(--space-35); }
+.ow-unit-name i { font-size: var(--font-68); color: var(--c-accent-ink); }
+.ow-unit-state { font-size: var(--ow-fs-micro); font-weight: var(--weight-700); color: var(--text-muted); white-space: nowrap; }
+.ow-unit-state.is-due { color: var(--c-due-ink); }
+.ow-unit-state.is-paid { color: var(--c-money-ink); }
+.ow-where-units { font-weight: var(--weight-700); }
+
 /* ---- notifications strip: a single quiet row, its list behind it ---- */
 .ow-strip { position: relative; display: grid; gap: var(--ow-1); padding: var(--ow-2) var(--space-none); border-bottom: 1px solid var(--ow-hair); }
 .ow-strip-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ow-1) var(--ow-2); min-height: 2.75rem; }
@@ -6895,6 +6910,10 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-notif:first-child { border-top: 0; }
 .ow-notif.owner-notification-read { opacity: var(--opacity-75); }
 .ow-notif-head, .ow-notif-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--ow-2); }
+.ow-notif-head { justify-content: flex-start; }
+.ow-notif-head > .ow-muted:last-child, .ow-notif-head > .ow-new:last-child { margin-inline-start: auto; }
+/* شارة الشقة على صف الإشعار: مالك بأكتر من شقة، والإشعار بيتخص واحدة منهم. */
+.ow-notif-unit { display: inline-flex; align-items: center; padding: var(--space-20) var(--space-50); border: 1px solid var(--ow-hair); border-radius: var(--radius-pill); background: var(--ow-wash); font-size: var(--ow-fs-micro); font-weight: var(--weight-800); color: var(--text-muted); white-space: nowrap; }
 .ow-notif-title { font-weight: var(--weight-800); font-size: var(--ow-fs-body); margin: var(--space-none); }
 .ow-notif-body { font-size: var(--ow-fs-label); line-height: var(--leading-170); white-space: pre-line; margin: var(--space-none); }
 /* the notification actions are tap targets before they are text: keep them
