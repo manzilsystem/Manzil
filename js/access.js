@@ -1961,7 +1961,8 @@ function requestOwnerPinOnWhatsApp() {
     const message = [
         'مرحبًا، أنا مالك شقة وأحتاج الرقم السري للدخول إلى تطبيق المبنى. من فضلك راجع طلبي وأرسل لي طريقة الدخول.',
         phone ? `رقم الجوال الذي أحاول الدخول به: ${phone}` : '',
-        `رقم الشقة: ${toArabicDigitsMessage(apartmentNumber) || '(اكتب رقم الشقة هنا)'}`
+        // الشقة هنا كتابة المالك بإيده في الخانة، فبتتعرض زي ما كتبها (مش رقم من البيانات).
+        `رقم الشقة: ${apartmentNumber || '(اكتب رقم الشقة هنا)'}`
     ].filter(Boolean).join('\n');
     const url = `https://wa.me/${supportNumber}?text=${encodeURIComponent(message)}`;
     openOwnerWhatsApp({ kind: 'pin_request', phone: supportNumber, url, log: false });

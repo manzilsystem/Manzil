@@ -53,7 +53,7 @@ test('WhatsApp request opens the building manager number with Arabic text and no
     const message = url.searchParams.get('text');
     assert.match(message, /الرقم السري/);
     assert.match(message, /01098765432/);
-    assert.match(message, /رقم الشقة: ١٢B/);
+    assert.match(message, /رقم الشقة: 12B/);
     assert.doesNotMatch(message, /كلمة المرور|PIN الحالي|654321/);
     assert.equal(noticeClasses.has('hidden'), false);
 });
