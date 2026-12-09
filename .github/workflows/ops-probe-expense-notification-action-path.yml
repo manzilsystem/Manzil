@@ -3,7 +3,7 @@ name: Ops probe expense notification action path
 on:
   push:
     branches:
-      - ops/probe-expense-notification-action-path
+      - ops/probe2-expense-notification-action-path
 
 permissions:
   contents: read
@@ -43,6 +43,7 @@ jobs:
             v_title text;
             v_body text;
             v_threshold numeric;
+            v_month text;
           begin
             select r.building_id into v_building from public.residents r limit 1;
             select p.id into v_user from public.profiles p limit 1;
@@ -50,12 +51,16 @@ jobs:
               raise exception 'probe cannot run: building=% user=%', v_building, v_user;
             end if;
 
+            v_month := (array['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'])[extract(month from current_date)::int]
+                       || ' ' || extract(year from current_date)::int;
+            raise notice 'month=%', v_month;
+
             v_threshold := private.expense_alert_threshold(v_building);
             raise notice 'threshold=%', v_threshold;
 
             insert into public.expenses (building_id, title, amount, category, month, spent_at, created_by)
             values (v_building, 'probe expense action path', greatest(coalesce(v_threshold, 0), 300) + 100, 'أخرى',
-                    to_char(current_date, 'YYYY-MM'), now(), v_user)
+                    v_month, now(), v_user)
             returning id into v_expense;
 
             perform private.sync_manager_expense_notification(v_building, v_expense);
