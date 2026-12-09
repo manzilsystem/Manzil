@@ -1366,7 +1366,7 @@ function renderIncomeTable(options) {
             <div class="income-stat income-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value">${figureZero(fmtNum(total))} ج.م</p></div>`;
     }
     if (!items.length) {
-        const emptyState = '<div class="app-card p-8 rounded-3xl border text-center space-y-3"><div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mx-auto"><i class="fa-solid fa-hand-holding-dollar"></i></div><div><p class="text-sm font-bold">لا توجد تحصيلات مطابقة</p><p class="text-xs text-slate-500 mt-1">سجّل أول تحصيل أو غيّر الفلاتر الحالية.</p></div><button data-on="click" data-action="openNewIncomeModal" class="list-empty-btn inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold transition"><i class="fa-solid fa-plus"></i> تسجيل تحصيل</button></div>';
+        const emptyState = '<div class="ds-state"><span class="ds-state__icon"><i class="fa-solid fa-hand-holding-dollar" aria-hidden="true"></i></span><p class="ds-state__title">لا توجد تحصيلات مطابقة</p><p class="ds-state__text">سجّل أول تحصيل أو غيّر الفلاتر الحالية.</p><button data-on="click" data-action="openNewIncomeModal" class="ds-btn ds-btn--primary ds-btn--sm"><i class="fa-solid fa-plus" aria-hidden="true"></i> تسجيل تحصيل</button></div>';
         const tableWrap = document.getElementById('incomeTableWrap');
         if (view === 'table') {
             if (tableWrap) tableWrap.innerHTML = emptyState;
