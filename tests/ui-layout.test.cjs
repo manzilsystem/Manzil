@@ -19,10 +19,13 @@ test('the header stays on one row from 320px up, with one icon size and square b
     assert.match(css, /body:not\(\.owner-mode\) header \.container > div:first-child > div:last-child > p \{ display: none; \}/);
     assert.match(css, /header \.container > div:first-child \{ min-width: 0; flex: 1 1 0; \}/);
     // Every header button is a square with the same icon size, at every width.
-    assert.match(css, /header \.container > div:last-child button \{ display: inline-flex;[^}]*width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: var\(--space-none\); \}/);
-    assert.match(css, /header \.container > div:last-child button i \{ font-size: 18px; \}/);
-    assert.match(css, /header \.container > div:last-child button \{ width: 40px; min-width: 40px; height: 40px; min-height: 40px; \}/);
-    assert.match(css, /header \.container > div:last-child button \{ width: 36px; min-width: 36px; height: 36px; min-height: 36px; \}/);
+    assert.match(css, /header \.container > div:last-child > button,[\s\S]{0,120}?\{ display: inline-flex;[^}]*width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: var\(--space-none\); \}/);
+    assert.match(css, /header \.container > div:last-child > button i,[\s\S]{0,140}?\{ font-size: 18px; \}/);
+    assert.match(css, /header \.container > div:last-child > button,[\s\S]{0,140}?\{ width: 40px; min-width: 40px; height: 40px; min-height: 40px; \}/);
+    assert.match(css, /header \.container > div:last-child > button,[\s\S]{0,140}?\{ width: 36px; min-width: 36px; height: 36px; min-height: 36px; \}/);
+    // The bell's dropdown lives in the same header div: the icon-button sizing must not leak into it.
+    assert.doesNotMatch(css, /header \.container > div:last-child button \{/,
+        'a bare descendant selector turns every notification row into a 44px icon square');
     assert.match(css, /\.header-brand-mark \{ width:44px; height:44px;/, 'the logo is the same size on phones and desktops');
     // The header shares the page's content column, so it never sticks out past the cards.
     assert.match(css, /body main#printableArea, body header \.container \{ max-width: 72rem; \}/);
