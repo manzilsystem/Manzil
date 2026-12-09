@@ -124,9 +124,12 @@ jobs:
                 where n.nspname='auth' and c.relkind='r') s)
           ));
           SQL
-          docker run --rm -e PGPASSWORD -e PGHOST -e PGPORT -e PGDATABASE -e PGSSLMODE \
+          # القيم اللي بتتكتب في $GITHUB_ENV بتتطبق على الخطوات اللي بعدها بس، والخطوة دي
+          # كانت بتستخدم $PGHOST جوه نفسها فكانت بتفشل بـ"PGHOST: unbound variable" وبتوقف
+          # النسخ الاحتياطي كله. بنستخدم القيم اللي نجح بيها الاتصال في اللوب مباشرة.
+          docker run --rm -e PGPASSWORD="$candidate_password" -e PGHOST="$candidate" -e PGPORT -e PGDATABASE -e PGSSLMODE \
             -v "$RUNNER_TEMP:/work" postgres:17-alpine \
-            psql --no-password --quiet --tuples-only --no-align --host="$PGHOST" --port="$PGPORT" \
+            psql --no-password --quiet --tuples-only --no-align --host="$candidate" --port="$PGPORT" \
               --username="postgres.musvcrkljccubwbcrtjs" --dbname="$PGDATABASE" -v ON_ERROR_STOP=1 \
               -f /work/manifest.sql > "$RUNNER_TEMP/manifest.json"
           test -s "$RUNNER_TEMP/manifest.json"
