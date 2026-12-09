@@ -1,5 +1,5 @@
 // @ts-check
-const SETTINGS_TABS = ['building','payments','subscriptions','appearance','backup','receipts','reminders','account','abdo'];
+const SETTINGS_TABS = ['building','payments','subscriptions','appearance','backup','receipts','reminders','notifications','account','abdo'];
 function updateSettingsMessageCounter(inputId, counterId, maxLength) {
     const input = /** @type {HTMLInputElement | HTMLTextAreaElement | null} */ (document.getElementById(inputId));
     const counter = /** @type {HTMLElement | null} */ (document.getElementById(counterId));
@@ -192,10 +192,11 @@ function switchSettingsTab(tab) {
     const titles = {
         building: 'بيانات العمارة', payments: 'طرق التحصيل', subscriptions: 'الاشتراكات',
         appearance: 'المظهر والثيمات', backup: 'النسخ الاحتياطي', receipts: 'الإيصالات',
-        reminders: 'التذكيرات', account: 'الحساب والصلاحيات', abdo: 'عم عبده'
+        reminders: 'التذكيرات', notifications: 'الإشعارات', account: 'الحساب والصلاحيات', abdo: 'عم عبده'
     };
     if (tab === 'backup') loadSettingsBackupSummary();
     if (tab === 'account') renderSettingsOwnerAccess();
+    if (tab === 'notifications') loadNotificationPreferences();
     const title = titles[tab];
     const titleNode = document.getElementById('settingsCurrentSectionTitle');
     if (titleNode) titleNode.textContent = title;
@@ -1180,3 +1181,89 @@ async function sendSettingsPasswordReset() {
     }
 }
 
+
+/**
+ * أنواع الإشعارات اللي المدير بيتحكم فيها من الإعدادات.
+ * تذكير المتأخرات (collection_due) مش هنا عن قصد: ليه مفتاح في قسم «التذكيرات»
+ * لأنه بيحدد موعد التنبيه نفسه، ومفتاحين لنفس النوع بيلخبطوا.
+ */
+const NOTIFICATION_PREFERENCE_KINDS = [
+    { kind: 'payment', title: 'الدفعات وبلاغات الدفع', hint: 'لما تتسجل دفعة، أو يتقرر بلاغ دفع اتبعت من مالك.' },
+    { kind: 'expense', title: 'المصروفات', hint: 'لما يتسجل مصروف على العمارة.' },
+    { kind: 'backup_stale', title: 'النسخ الاحتياطي', hint: 'لما النسخة الاحتياطية تتأخر عن ميعادها.' },
+    { kind: 'announcement', title: 'تنبيهات النظام', hint: 'أخطاء التطبيق المتكررة ومشاكل التشغيل.' }
+];
+
+function notificationPrefEscape(value) {
+    return typeof esc === 'function' ? esc(value) : String(value == null ? '' : value);
+}
+
+/** النوع مفتوح إلا لو المدير قفله: أي صف مفقود معناه مفتوح. */
+function notificationPreferenceEnabled(enabledMap, kind) {
+    return enabledMap.has(kind) ? Boolean(enabledMap.get(kind)) : true;
+}
+
+function renderNotificationPreferences(enabledMap) {
+    const box = document.getElementById('settingsNotificationPrefs');
+    if (!box) return;
+    const rows = NOTIFICATION_PREFERENCE_KINDS.map(item => {
+        const enabled = notificationPreferenceEnabled(enabledMap, item.kind);
+        return `<label class="settings-payment-toggle settings-payment-toggle-row">
+            <span>${notificationPrefEscape(item.title)}<small class="settings-field-hint">${notificationPrefEscape(item.hint)}</small></span>
+            <input type="checkbox" id="notifPref-${item.kind}" data-kind="${item.kind}" data-on="change" data-action="toggleNotificationPreference" data-args='${notificationPrefEscape(JSON.stringify([item.kind]))}'${enabled ? ' checked' : ''}>
+        </label>`;
+    }).join('');
+    box.innerHTML = rows;
+    box.setAttribute('data-loaded', 'true');
+}
+
+async function loadNotificationPreferences() {
+    const box = document.getElementById('settingsNotificationPrefs');
+    if (!box) return;
+    if (typeof requireManager === 'function' && !requireManager()) return;
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
+    if (typeof activeBuildingId === 'undefined' || !activeBuildingId) return;
+    box.removeAttribute('data-loaded');
+    box.innerHTML = '<p class="settings-help">جارٍ تحميل أنواع الإشعارات...</p>';
+    try {
+        const { data, error } = await supabaseClient
+            .from('notification_preferences')
+            .select('kind,enabled')
+            .eq('building_id', activeBuildingId);
+        if (error) throw error;
+        const enabledMap = new Map((data || []).map(row => [String(row.kind), Boolean(row.enabled)]));
+        renderNotificationPreferences(enabledMap);
+    } catch (error) {
+        box.innerHTML = '<p class="settings-help">تعذر تحميل أنواع الإشعارات. اقفل الإعدادات وافتحها تاني.</p>';
+    }
+}
+
+/** القفل بيحصل في الداتابيز كمان (BEFORE INSERT)، فالنوع المقفول ما بيكتبش صف ولا بيطلع له push. */
+async function toggleNotificationPreference(kind) {
+    const key = String(kind || '').trim();
+    if (!key) return;
+    const input = /** @type {HTMLInputElement|null} */ (document.getElementById('notifPref-' + key));
+    if (!input) return;
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
+    if (typeof activeBuildingId === 'undefined' || !activeBuildingId) return;
+    const enabled = Boolean(input.checked);
+    input.disabled = true;
+    try {
+        const { error } = await supabaseClient
+            .from('notification_preferences')
+            .upsert({
+                building_id: activeBuildingId,
+                kind: key,
+                enabled,
+                updated_at: new Date().toISOString(),
+                updated_by: (typeof activeSession !== 'undefined' && typeof activeSession?.user?.id === 'string') ? activeSession.user.id : null
+            }, { onConflict: 'building_id,kind' });
+        if (error) throw error;
+        if (typeof toast === 'function') toast(enabled ? 'تم تفعيل النوع' : 'تم إيقاف النوع');
+    } catch (error) {
+        input.checked = !enabled;
+        if (typeof toast === 'function') toast('تعذر حفظ الاختيار، جرّب تاني', 'error');
+    } finally {
+        input.disabled = false;
+    }
+}
