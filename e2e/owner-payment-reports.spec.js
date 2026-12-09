@@ -205,7 +205,7 @@ test('a decided report can be sent to the owner on WhatsApp with the decision an
     expect(out.url).toContain('https://wa.me/201000000001?text=');
     expect(out.text).toContain('تم قبول بلاغ الدفعة');
     expect(out.text).toContain('عن نوفمبر 2026');
-    expect(out.text).toContain('100 ج.م');
+    expect(out.text).toContain('١٠٠ ج.م');
     expect(out.logRows).toHaveLength(1);
     expect(out.logRows[0].kind).toBe('report_decision');
     expect(out.logRows[0].phone).toBe('201000000001');
