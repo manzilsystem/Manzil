@@ -50,10 +50,21 @@ jobs:
             "Chromium smoke and settings flows (4)"
           )
           mapfile -t parents < <(gh api "repos/$REPO/commits/$SHA" --jq '.parents[].sha')
+          tree_of() { gh api "repos/$REPO/commits/$1" --jq '.commit.tree.sha'; }
           targets=()
           for name in "${push_required[@]}"; do targets+=("$SHA|$name"); done
           if [ "${#parents[@]}" -eq 2 ]; then
-            echo "merge commit: the full six must also be green on the merged head ${parents[1]}"
+            # شجرة الدمج مش بالضرورة نفس شجرة رأس الـPR: لو main اتحرك بين آخر تشغيل
+            # للستة والدمج، الناتج بيختلف والستة ما بقتش بتوصف اللي هيتنشر.
+            merge_tree="$(tree_of "$SHA")"
+            head_tree="$(tree_of "${parents[1]}")"
+            echo "merge tree:      $merge_tree"
+            echo "PR head tree:    $head_tree"
+            if [ "$merge_tree" != "$head_tree" ]; then
+              echo "::error::شجرة الدمج ($SHA) مختلفة عن شجرة رأس الـPR (${parents[1]}): $merge_tree != $head_tree — الستة اتحققت على شجرة تانية، فالنشر موقوف."
+              exit 1
+            fi
+            echo "same tree: the six checks on ${parents[1]} describe exactly what will be published"
             for name in "${full_required[@]}"; do targets+=("${parents[1]}|$name"); done
           else
             echo "::warning::not a merge commit (${#parents[@]} parent(s)); enforcing only the checks that run on push"
