@@ -9,6 +9,7 @@ const SECTIONS = [
     ['backup', 'النسخ الاحتياطي'],
     ['receipts', 'الإيصالات'],
     ['reminders', 'التذكيرات'],
+    ['notifications', 'الإشعارات'],
     ['account', 'الحساب والصلاحيات'],
     ['abdo', 'عم عبده']
 ];
@@ -47,7 +48,7 @@ test('phone settings keeps the section grid as its navigation', async ({ page })
     await page.setViewportSize({ width: 390, height: 844 });
     await openSettings(page);
 
-    await expect(page.locator('.settings-card')).toHaveCount(10);
+    await expect(page.locator('.settings-card')).toHaveCount(11);
     await expect(page.locator('.settings-card[data-action="openModal"][data-args=\'["guideModal"]\']')).toHaveCount(1);
     await page.locator('#settings-tab-payments').click();
     await expect(page.locator('#settings-panel-payments')).toBeVisible();
