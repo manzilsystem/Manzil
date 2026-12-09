@@ -6063,29 +6063,14 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     align-self: stretch; min-width: 0; overflow: hidden; overflow-wrap: anywhere;
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
 }
-.apt-tile-amount { margin-top: auto; font-size: var(--font-75); font-weight: var(--weight-800); font-variant-numeric: tabular-nums; }
+.apt-tile-amount { margin-top: auto; align-self: flex-start; font-size: var(--font-75); font-weight: var(--weight-800); font-variant-numeric: tabular-nums; }
 .apt-tile--overdue { border-color: var(--state-danger-line); background: var(--state-danger-soft); }
-.apt-tile--overdue .apt-tile-badge { color: var(--state-danger); border-color: var(--state-danger-line); }
 .apt-tile--overdue .apt-tile-amount { color: var(--state-danger); }
 .apt-tile--partial { border-color: var(--state-warning-line); background: var(--state-warning-soft); }
-.apt-tile--partial .apt-tile-badge { color: var(--state-warning); border-color: var(--state-warning-line); }
-.apt-tile--due .apt-tile-badge { color: var(--state-info); border-color: var(--state-info-line); background: var(--state-info-soft); }
 
-/* Dark keeps one warm family. The outstanding chip was the last cool surface on
-   the residents grid: a #122430 blue-grey fill and a cyan ink, both left over
-   from the retired cool palette, on the status that appears most often (19
-   chips). It paints from the warm "due" ramp now - the ramp whose own name is
-   this status - so the chip is warm ink on a warm fill and still clears AA.
-   The partial chip stays an outline and paid stays green, so the three stay
-   apart. Light keeps its cool info accent: the warm-family rule is a dark rule. */
-[data-theme="dark"] .apt-tile--due .apt-tile-badge,
-[data-theme="dark"] .sheet-status--due span {
-    color: var(--c-due-ink);
-    border-color: var(--c-due-line);
-    background: var(--c-due-soft);
-}
+/* شرائح الحالة (الشقق + شيت الشقة) بقت من مكوّن الـDS: ds-badge مع ds-badge--success
+   / --warning / --info / --danger. ألوانها من توكنز الـDS، فمفيش نسخة تانية هنا تتغلّب عليها. */
 .apt-tile--paid { border-color: var(--state-success-line); background: var(--state-success-soft); }
-.apt-tile--paid .apt-tile-badge { color: var(--state-success); border-color: var(--state-success-line); }
 .apt-tile--paid .apt-tile-amount { color: var(--state-success); }
 .apt-tile--nodue { border-color: var(--border-color); background: var(--surface-raised); }
 .apt-tile--nodue .apt-tile-badge { color: var(--text-muted); border-color: var(--border-color); }
@@ -6123,7 +6108,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     .apt-tile { flex-direction: row; align-items: center; gap: var(--space-50); min-height: 2.75rem; padding: var(--space-35) var(--space-50); }
     .apt-tile-top { flex: 0 0 auto; gap: var(--space-40); }
     .apt-tile-name { flex: 1 1 auto; }
-    .apt-tile-amount { margin-top: var(--space-none); flex: 0 0 auto; }
+    .apt-tile-amount { margin-top: var(--space-none); align-self: center; flex: 0 0 auto; }
 }
 
 /* The apartment's own file keeps the destructive action, away from the map. */
@@ -6139,12 +6124,8 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .apartment-sheet-meta { color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-600); margin-top: var(--space-10); overflow-wrap: anywhere; }
 .apartment-sheet-close { display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; flex-shrink: 0; border: 1px solid var(--border-color); border-radius: var(--radius-85); background: transparent; color: var(--text-muted); }
 .apartment-sheet-body { display: flex; flex-direction: column; gap: var(--space-60); padding: var(--space-75); }
-.sheet-status span { display: inline-flex; align-items: center; min-height: 1.75rem; padding-inline: var(--space-60); border-radius: var(--radius-pill); border: 1px solid var(--border-color); font-size: var(--font-65); font-weight: var(--weight-800); color: var(--text-muted); }
-.sheet-status--overdue span { color: var(--state-danger); border-color: var(--state-danger-line); background: var(--state-danger-soft); }
-.sheet-status--partial span { color: var(--state-warning); border-color: var(--state-warning-line); background: var(--state-warning-soft); }
-.sheet-status--paid span { color: var(--state-success); border-color: var(--state-success-line); background: var(--state-success-soft); }
+/* الشريحة جوه شيت الشقة بقت ds-badge كمان، فمفيش قواعد مقاس/لون هنا تتغلّب عليها؛ سايبين بس حالة «لا مستحق» الرمادية. */
 .sheet-status--nodue span { color: var(--text-muted); border-color: var(--border-color); background: var(--surface-raised); }
-.sheet-status--due span { color: var(--state-info); border-color: var(--state-info-line); background: var(--state-info-soft); }
 .sheet-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-40); }
 .sheet-figure { display: flex; flex-direction: column; gap: var(--space-10); padding: var(--space-50); border: 1px solid var(--border-color); border-radius: var(--radius-75); background: color-mix(in srgb, var(--bg-input) 70%, transparent); min-width: 0; }
 .sheet-figure span { color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-700); line-height: var(--leading-135); white-space: normal; overflow-wrap: anywhere; }
@@ -7507,7 +7488,7 @@ body.owner-mode .header-sync-dot { display: none; }
 
 /* الشقة المسددة بتعرض مبلغها بلون أهدى جنب علامة الصح. */
 .apt-tile-amount.is-paid { color: var(--text-muted); }
-.apt-tile-amount.is-paid i { margin-inline-start: var(--space-20); color: var(--state-success); font-size: var(--font-60); }
+.apt-tile-amount.is-paid i { order: -1; margin-inline-start: var(--space-none); margin-inline-end: var(--space-20); color: var(--state-success); font-size: var(--font-60); }
 
 /* كارت الإعدادات بيرد على الضغط عشان يبان إنه بيتفتح. */
 #settingsModal .settings-card:active { transform: scale(0.98); }
