@@ -1,0 +1,118 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const { execFileSync } = require('node:child_process');
+
+// قفل الجلسة عند الخمول: بنستخرج الدوال الحقيقية من js/supabase.js ونشغّلها في
+// عملية منفصلة بـlocalStorage ومؤقتات وهمية، عشان نتأكد إن القفل بيحصل بعد الحد
+// وإن النشاط بيرجّع العدّاد، وإن القفل بيبعت خروج كامل للسيرفر.
+const supabase = fs.readFileSync(path.join(__dirname, '..', 'js', 'supabase.js'), 'utf8');
+const start = supabase.indexOf('const IDLE_LIMIT_MS');
+const end = supabase.indexOf('async function openAuthenticatedApp()');
+assert.ok(start > 0 && end > start, 'idle-session helpers found in js/supabase.js');
+const idleSource = supabase.slice(start, end);
+
+function run() {
+    const code = `
+        let activeSession = { access_token: 'probe' };
+        let lockSignOutPending = false;
+        let authLoading = false;
+        const SESSION_AGE_KEY = 'manzil.sessionStartedAt';
+        const store = Object.create(null);
+        const localStorage = {
+            getItem: k => (k in store ? store[k] : null),
+            setItem: (k, v) => { store[k] = String(v); },
+            removeItem: k => { delete store[k]; },
+        };
+        const events = [];
+        const document = {
+            visibilityState: 'visible',
+            addEventListener: name => events.push('add:' + name),
+            removeEventListener: name => events.push('remove:' + name),
+        };
+        const timers = [];
+        function setInterval(fn, ms) { timers.push(ms); return timers.length; }
+        function clearInterval() {}
+        const calls = [];
+        function toast(msg, type, action) { calls.push({ kind: 'toast', msg, type, hasAction: Boolean(action && action.label) }); }
+        function setAuthModal(visible, message) { calls.push({ kind: 'modal', visible, message: message || '' }); }
+        function clearAuthenticatedState() { calls.push({ kind: 'clear' }); }
+        async function signOutEverywhere() { calls.push({ kind: 'signout' }); return null; }
+
+        ${idleSource}
+
+        (async () => {
+            const out = {};
+            out.freshExpired = idleExpired();
+            out.freshElapsed = idleElapsedMs();
+
+            store[IDLE_ACTIVITY_KEY] = String(Date.now() - 31 * 60 * 1000);
+            out.expired31 = idleExpired();
+            out.elapsedMinutes = Math.round(idleElapsedMs() / 60000);
+
+            store[IDLE_ACTIVITY_KEY] = String(Date.now() - 26 * 60 * 1000);
+            await checkIdleSession();
+            await checkIdleSession();
+            out.warnCount = calls.filter(c => c.kind === 'toast').length;
+            out.warnHasAction = calls.some(c => c.kind === 'toast' && c.hasAction);
+            out.lockedAfterWarn = calls.some(c => c.kind === 'clear');
+
+            recordIdleActivity(true);
+            out.elapsedAfterActivity = Math.round(idleElapsedMs() / 1000);
+
+            store[IDLE_ACTIVITY_KEY] = String(Date.now() - 31 * 60 * 1000);
+            await checkIdleSession();
+            out.clearedState = calls.some(c => c.kind === 'clear');
+            out.signedOut = calls.some(c => c.kind === 'signout');
+            out.lockMessage = (calls.filter(c => c.kind === 'modal').pop() || {}).message || '';
+            out.activityKeyRemoved = !(IDLE_ACTIVITY_KEY in store);
+            out.sessionAgeKeyRemoved = !(SESSION_AGE_KEY in store);
+
+            startIdleWatch();
+            out.registeredPointer = events.filter(e => e === 'add:pointerdown').length;
+            out.registeredVisibility = events.filter(e => e === 'add:visibilitychange').length;
+            out.intervalMs = timers[timers.length - 1];
+            stopIdleWatch();
+            out.removedPointer = events.filter(e => e === 'remove:pointerdown').length;
+            out.removedVisibility = events.filter(e => e === 'remove:visibilitychange').length;
+            console.log(JSON.stringify(out));
+        })();
+    `;
+    return JSON.parse(execFileSync(process.execPath, ['-e', code], { encoding: 'utf8' }).trim());
+}
+
+const result = run();
+
+test('جلسة جديدة مش بتتقفل', () => {
+    assert.equal(result.freshExpired, false);
+    assert.equal(result.freshElapsed, 0);
+});
+
+test('الجلسة بتتقفل بعد ٣٠ دقيقة خمول', () => {
+    assert.equal(result.expired31, true);
+    assert.equal(result.elapsedMinutes, 31);
+    assert.equal(result.clearedState, true);
+    assert.equal(result.signedOut, true, 'القفل لازم يعمل خروج كامل على السيرفر');
+    assert.match(result.lockMessage, /30 دقيقة/);
+    assert.equal(result.activityKeyRemoved, true);
+    assert.equal(result.sessionAgeKeyRemoved, true);
+});
+
+test('تحذير قبل القفل مرة واحدة بس من غير قفل', () => {
+    assert.equal(result.warnCount, 1);
+    assert.equal(result.warnHasAction, true);
+    assert.equal(result.lockedAfterWarn, false);
+});
+
+test('أي نشاط بيرجّع عدّاد الخمول', () => {
+    assert.ok(result.elapsedAfterActivity <= 1, `elapsed=${result.elapsedAfterActivity}`);
+});
+
+test('مراقب الخمول بيتسجل ويتشال', () => {
+    assert.equal(result.registeredPointer, 1);
+    assert.equal(result.registeredVisibility, 1);
+    assert.equal(result.intervalMs, 60000);
+    assert.ok(result.removedPointer >= 1, `removedPointer=${result.removedPointer}`);
+    assert.ok(result.removedVisibility >= 1, `removedVisibility=${result.removedVisibility}`);
+});
