@@ -69,18 +69,34 @@ jobs:
           echo "SHA-256 matches: $actual"
           echo "BACKUP_DUMP=$dump" >> "$GITHUB_ENV"
 
-      - name: Prepare the extensions the archive expects
+      - name: Prepare the extensions and roles the archive expects
         run: |
           set -euo pipefail
           # الـarchive نفسه بيعمل سكيماته، لكن الدوال والجداول بتستخدم gen_random_uuid،
           # فالإضافات لازم تكون موجودة قبل أول CREATE TABLE فيه default عليها.
-          docker run --rm --network host \
+          # والأدوار دي بتاعة سوبابيز ومش موجودة في صورة postgres العادية؛ من غيرها
+          # كل CREATE POLICY بيفشل (role does not exist) فالنسخة ترجع بدون سياسات.
+          cat > "$RUNNER_TEMP/prepare.sql" <<'SQL'
+          create extension if not exists pgcrypto;
+          create extension if not exists "uuid-ossp";
+          do $$
+          declare r text;
+          begin
+            for r in select unnest(array[
+              'anon', 'authenticated', 'service_role', 'supabase_admin',
+              'supabase_auth_admin', 'supabase_storage_admin', 'dashboard_user', 'pgbouncer'
+            ]) loop
+              if not exists (select 1 from pg_roles where rolname = r) then
+                execute format('create role %I nologin noinherit', r);
+              end if;
+            end loop;
+          end $$;
+          SQL
+          docker run --rm --network host -v "$RUNNER_TEMP:/work:ro" \
             -e PGPASSWORD=postgres \
             postgres:17-alpine \
             psql --host=127.0.0.1 --port=5432 --username=postgres --dbname=restore_drill \
-              -v ON_ERROR_STOP=1 \
-              -c 'create extension if not exists pgcrypto;' \
-              -c 'create extension if not exists "uuid-ossp";'
+              -v ON_ERROR_STOP=1 --no-password --quiet -f /work/prepare.sql
 
       - name: Restore the whole archive in one pass
         run: |
@@ -138,7 +154,8 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const dir = process.env.RUNNER_TEMP;
-          const manifest = JSON.parse(fs.readFileSync(`${dir}/manifest.json`, 'utf8'));
+          // الـmanifest بيتنزّل في $RUNNER_TEMP/backup مع الـdump، مش في جذر الـtemp.
+          const manifest = JSON.parse(fs.readFileSync(`${dir}/backup/manifest.json`, 'utf8'));
           const restored = JSON.parse(fs.readFileSync(`${dir}/restored.json`, 'utf8'));
 
           const problems = [];
