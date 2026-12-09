@@ -23,3 +23,4 @@ playwright-report/
 js/vendor/*
 docs/assistant-local-ai-evaluation.md
 licenses/
+ds-shots/

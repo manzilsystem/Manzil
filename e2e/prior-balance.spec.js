@@ -119,8 +119,8 @@ test('Samir: 140 prior balance + 60 cash is paid, cash moves by 60 only, every s
     expect(surfaces.r2Second).toContain('إجمالي المبلغ المستلم');
     expect(surfaces.plan.totalLabel).toBe('المستلم نقداً');
     expect(surfaces.plan.items.map(item => item.cashbox)).toEqual(['الخزنة الرئيسية', 'غير نقدي']);
-    expect(surfaces.whatsapp).toContain('المستلم نقداً: 60 ج.م');
-    expect(surfaces.whatsapp).toContain('تسوية رصيد سابق (غير نقدي) · نوفمبر 2026: 140 ج.م');
+    expect(surfaces.whatsapp).toContain('المستلم نقداً: ٦٠ ج.م');
+    expect(surfaces.whatsapp).toContain('تسوية رصيد سابق (غير نقدي) · نوفمبر 2026: ١٤٠ ج.م');
     expect(surfaces.whatsapp).not.toMatch(/استلمنا|المبلغ المستلم: 200/);
     numbers.receipt = { cashTotal: '60', priorRows: count(surfaces.doc, 'غير نقدي'), secondReceiptPriorRows: count(surfaces.r2Second, 'غير نقدي') };
     numbers.whatsapp = surfaces.whatsapp.split('\n').filter(line => /المستلم|رصيد سابق|إجمالي/.test(line));

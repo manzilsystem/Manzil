@@ -1,0 +1,20 @@
+    <!-- البحث العام السريع (Design System): بيتفتح بـ Ctrl/Cmd+K أو من زرار البحث في الشاشة الرئيسية.
+         شغّال على نفس نظام المودالات في التطبيق (focus trap، قفل تمرير، Escape). -->
+    <div id="dsSearchModal" role="dialog" aria-modal="true" aria-labelledby="dsSearchLabel" aria-hidden="true" class="ds-search hidden" inert>
+        <div class="ds-search__panel">
+            <div class="ds-search__bar">
+                <button type="button" id="dsSearchClose" class="ds-modal__close" aria-label="إغلاق البحث">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+                <i class="fa-solid fa-magnifying-glass ds-search__icon" aria-hidden="true"></i>
+                <label id="dsSearchLabel" for="dsSearchInput" class="sr-only">ابحث في التطبيق</label>
+                <input id="dsSearchInput" class="ds-search__input" type="search" autocomplete="off" spellcheck="false"
+                    placeholder="ابحث: اسم مالك، رقم شقة، مبلغ، أو شاشة…" aria-controls="dsSearchResults" aria-describedby="dsSearchCount">
+            </div>
+            <div id="dsSearchResults" class="ds-search__results" role="listbox" aria-label="نتائج البحث"></div>
+            <div class="ds-search__foot">
+                <span id="dsSearchCount" role="status" aria-live="polite">٠ نتيجة</span>
+                <span class="ds-search__hint">↑ ↓ للتنقل · Enter للفتح · Esc للإغلاق</span>
+            </div>
+        </div>
+    </div>

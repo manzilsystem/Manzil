@@ -352,10 +352,10 @@ test('WhatsApp receipts list every mixed item with its purpose and funds', () =>
 
     const message = new URL(opened[0]).searchParams.get('text');
     assert.match(message, /تحصيل «دفعة مختلطة»/);
-    assert.match(message, /المبلغ المستلم: 225 ج.م/);
+    assert.match(message, /المبلغ المستلم: ٢٢٥ ج.م/);
     assert.match(message, /الصندوق: الخزنة الرئيسية، صندوق التطوير/);
-    assert.ok(message.indexOf('اشتراك شهري · يناير 2024: 100 ج.م') < message.indexOf('أخرى · يناير 2024: 50 ج.م'));
-    assert.ok(message.indexOf('أخرى · يناير 2024: 50 ج.م') < message.indexOf('تطوير · يناير 2024: 75 ج.م'));
+    assert.ok(message.indexOf('اشتراك شهري · يناير 2024: ١٠٠ ج.م') < message.indexOf('أخرى · يناير 2024: ٥٠ ج.م'));
+    assert.ok(message.indexOf('أخرى · يناير 2024: ٥٠ ج.م') < message.indexOf('تطوير · يناير 2024: ٧٥ ج.م'));
     assert.match(message, /رقم الإيصال: AB12CD34/);
 });
 

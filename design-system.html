@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>منزل — دليل التصميم (Design System)</title>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'self'">
+    <link rel="stylesheet" href="fonts/cairo.css">
+    <link rel="stylesheet" href="fonts/tajawal.css">
+    <link rel="stylesheet" href="fonts/fontawesome/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/ds-tokens.css">
+    <link rel="stylesheet" href="css/ds-components.css">
+    <link rel="stylesheet" href="css/ds-docs.css">
+</head>
+<body class="ds-docs">
+    <header class="ds-docs__bar">
+        <div class="ds-docs__brand">
+            <img src="icons/manzil-logo.webp" alt="" width="32" height="32" decoding="async">
+            <span>دليل التصميم</span>
+            <span class="ds-docs__meta"><bdi dir="ltr">Design System v1</bdi> · منزل</span>
+        </div>
+        <div class="ds-docs__actions">
+            <button type="button" id="dsThemeToggle" class="ds-btn ds-btn--secondary ds-btn--sm">
+                <i class="fa-solid fa-moon" aria-hidden="true"></i><span id="dsThemeToggleLabel">الوضع الليلي</span>
+            </button>
+            <a class="ds-btn ds-btn--ghost ds-btn--sm" href="design-system-preview.html" target="_blank" rel="noopener">
+                <i class="fa-solid fa-up-right-and-down-left-from-center" aria-hidden="true"></i> صفحة المعاينة
+            </a>
+        </div>
+    </header>
+
+    <main class="ds-docs__main">
+        <section class="ds-section">
+            <h2>١) التوكنز</h2>
+            <p>كل القيم من <code>css/ds-tokens.css</code>، وهي نفسها بتقرأ من توكنز التطبيق الأصلية في <code>css/style.css</code>. مفيش باليت جديدة: نفس هوية منزل، ونفس ألوان شاشة الدخول، في الوضعين.</p>
+            <div class="ds-demo">
+                <span class="ds-demo__label">ألوان الهيكل</span>
+                <div class="ds-grid" style="width:100%">
+                    <div class="ds-swatch"><span class="ds-swatch__chip" style="background:var(--ds-bg)"></span><span class="ds-swatch__name">--ds-bg</span><span class="ds-swatch__value">خلفية الشاشة</span></div>
+                    <div class="ds-swatch"><span class="ds-swatch__chip" style="background:var(--ds-surface)"></span><span class="ds-swatch__name">--ds-surface</span><span class="ds-swatch__value">الكروت واللوحات</span></div>
+                    <div class="ds-swatch"><span class="ds-swatch__chip" style="background:var(--ds-surface-2)"></span><span class="ds-swatch__name">--ds-surface-2</span><span class="ds-swatch__value">الحقول والأسطح الداخلية</span></div>
+                    <div class="ds-swatch"><span class="ds-swatch__chip" style="background:var(--ds-primary)"></span><span class="ds-swatch__name">--ds-primary</span><span class="ds-swatch__value">لون الهيكل والإجراء الرئيسي</span></div>
+                    <div class="ds-swatch"><span class="ds-swatch__chip" style="background:var(--ds-line)"></span><span class="ds-swatch__name">--ds-line</span><span class="ds-swatch__value">الحدود والفواصل</span></div>
+                    <div class="ds-swatch"><span class="ds-swatch__chip" style="background:var(--ds-text)"></span><span class="ds-swatch__name">--ds-text</span><span class="ds-swatch__value">النص الأساسي</span></div>
+                </div>
+            </div>
+            <div class="ds-demo">
+                <span class="ds-demo__label">ألوان المعنى (ثابتة في الوضعين)</span>
+                <div class="ds-grid" style="width:100%">
+                    <div class="ds-swatch"><span class="ds-swatch__chip" style="background:var(--ds-success)"></span><span class="ds-swatch__name">--ds-success</span><span class="ds-swatch__value">نجاح / دخل</span></div>
+                    <div class="ds-swatch"><span class="ds-swatch__chip" style="background:var(--ds-danger)"></span><span class="ds-swatch__name">--ds-danger</span><span class="ds-swatch__value">خطر / مصروف</span></div>
+                    <div class="ds-swatch"><span class="ds-swatch__chip" style="background:var(--ds-warning)"></span><span class="ds-swatch__name">--ds-warning</span><span class="ds-swatch__value">متأخرات / تحذير</span></div>
+                    <div class="ds-swatch"><span class="ds-swatch__chip" style="background:var(--ds-info)"></span><span class="ds-swatch__name">--ds-info</span><span class="ds-swatch__value">معلومة</span></div>
+                    <div class="ds-swatch"><span class="ds-swatch__chip" style="background:var(--ds-cash)"></span><span class="ds-swatch__name">--ds-cash</span><span class="ds-swatch__value">الخزنة</span></div>
+                    <div class="ds-swatch"><span class="ds-swatch__chip" style="background:var(--ds-focus-ring)"></span><span class="ds-swatch__name">--ds-focus-ring</span><span class="ds-swatch__value">حلقة التركيز</span></div>
+                </div>
+            </div>
+            <div class="ds-demo">
+                <span class="ds-demo__label">أحجام الخط (أرضية <bdi dir="ltr">12px</bdi> على الشاشة)</span>
+                <p style="font-size:var(--ds-text-display);margin:0">عنوان كبير — <bdi dir="ltr">display</bdi></p>
+                <p style="font-size:var(--ds-text-heading);margin:0">عنوان قسم — <bdi dir="ltr">heading</bdi></p>
+                <p style="font-size:var(--ds-text-title);margin:0">عنوان بطاقة — <bdi dir="ltr">title</bdi></p>
+                <p style="font-size:var(--ds-text-body-lg);margin:0">نص الحقول والأزرار — <bdi dir="ltr">body-lg</bdi></p>
+                <p style="font-size:var(--ds-text-body);margin:0">نص عادي — <bdi dir="ltr">body</bdi></p>
+                <p style="font-size:var(--ds-text-caption);margin:0">تسمية صغيرة — <bdi dir="ltr">caption</bdi> (<bdi dir="ltr">12px</bdi>)</p>
+            </div>
+            <div class="ds-demo">
+                <span class="ds-demo__label">مقاسات اللمس والمسافات</span>
+                <table class="ds-spec">
+                    <tr><th>التوكن</th><th>القيمة</th><th>الاستخدام</th></tr>
+                    <tr><td><code dir="ltr">--ds-touch-min</code></td><td><code dir="ltr">44px</code></td><td>أصغر هدف لمس على الموبايل</td></tr>
+                    <tr><td><code dir="ltr">--ds-control-h-lg</code></td><td><code dir="ltr">44px</code></td><td>ارتفاع الزر والحقل الافتراضي</td></tr>
+                    <tr><td><code dir="ltr">--ds-control-h-md</code></td><td><code dir="ltr">40px</code></td><td>أزرار ثانوية</td></tr>
+                    <tr><td><code dir="ltr">--ds-space-2 / 3 / 4</code></td><td><code dir="ltr">8 / 12 / 16px</code></td><td>إيقاع المسافات الأساسي</td></tr>
+                    <tr><td><code dir="ltr">--ds-radius-control / field / card</code></td><td><code dir="ltr">12 / 13.6 / 20px</code></td><td>نصف قطر المكوّنات</td></tr>
+                </table>
+            </div>
+        </section>
+
+        <section class="ds-section">
+            <h2>٢) الأزرار</h2>
+            <p>زر واحد بأربع نوايا وثلاث حالات حجم، وكل حالة تفاعل معرّفة مرة واحدة:</p>
+            <p class="ds-states-line"><code dir="ltr">hover&nbsp;· focus-visible&nbsp;· active&nbsp;· disabled&nbsp;· loading</code></p>
+            <div class="ds-demo">
+                <span class="ds-demo__label">النوايا</span>
+                <button type="button" class="ds-btn ds-btn--primary">حفظ</button>
+                <button type="button" class="ds-btn ds-btn--secondary">إلغاء</button>
+                <button type="button" class="ds-btn ds-btn--ghost">تجاهل</button>
+                <button type="button" class="ds-btn ds-btn--danger">حذف نهائي</button>
+                <button type="button" class="ds-icon-btn" aria-label="تعديل"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+            </div>
+            <div class="ds-demo">
+                <span class="ds-demo__label">الحالات (<bdi dir="ltr">hover · active · focus · disabled · loading</bdi>)</span>
+                <button type="button" class="ds-btn ds-btn--primary ds-demo-hover"><bdi dir="ltr">hover</bdi></button>
+                <button type="button" class="ds-btn ds-btn--primary ds-demo-active"><bdi dir="ltr">active</bdi></button>
+                <button type="button" class="ds-btn ds-btn--primary ds-demo-focus"><bdi dir="ltr">focus</bdi></button>
+                <button type="button" class="ds-btn ds-btn--primary" disabled><bdi dir="ltr">disabled</bdi></button>
+                <button type="button" class="ds-btn ds-btn--primary is-loading">جاري الحفظ</button>
+            </div>
+            <div class="ds-demo">
+                <span class="ds-demo__label">الأحجام</span>
+                <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm">صغير</button>
+                <button type="button" class="ds-btn ds-btn--secondary">افتراضي</button>
+                <button type="button" class="ds-btn ds-btn--secondary ds-btn--lg">كبير</button>
+            </div>
+        </section>
+
+        <section class="ds-section">
+            <h2>٣) الحقول</h2>
+            <p>حقل واحد لكل أنواع الإدخال، والخطأ بيظهر كنص عربي تحت الحقل مع <code>aria-invalid</code>، مش لون لوحده.</p>
+            <div class="ds-demo" style="align-items:stretch">
+                <div class="ds-field" style="flex:1 1 16rem">
+                    <label class="ds-field__label" for="demoName">اسم المالك <span class="ds-field__required">*</span></label>
+                    <input id="demoName" class="ds-control" type="text" placeholder="مثال: أحمد محمد" value="أحمد محمد">
+                    <span class="ds-field__hint">الاسم زي ما هيظهر في الإيصالات والتقارير.</span>
+                    <span class="ds-field__error"></span>
+                </div>
+                <div class="ds-field" style="flex:1 1 16rem">
+                    <label class="ds-field__label" for="demoFocus">حقل في حالة تركيز</label>
+                    <input id="demoFocus" class="ds-control" type="text" value="قيمة" style="border-color:var(--ds-primary);box-shadow:var(--ds-shadow-focus)">
+                    <span class="ds-field__hint">التركيز = إطار بلون الهيكل + هالة خفيفة.</span>
+                    <span class="ds-field__error"></span>
+                </div>
+                <div class="ds-field is-invalid" style="flex:1 1 16rem">
+                    <label class="ds-field__label" for="demoInvalid">المبلغ</label>
+                    <input id="demoInvalid" class="ds-control" type="text" value="٠" aria-invalid="true">
+                    <span class="ds-field__hint"></span>
+                    <span class="ds-field__error">المبلغ لازم يكون أكبر من صفر.</span>
+                </div>
+                <div class="ds-field" style="flex:1 1 16rem">
+                    <label class="ds-field__label" for="demoDisabled">حقل معطّل</label>
+                    <input id="demoDisabled" class="ds-control" type="text" value="مقروء فقط" disabled>
+                    <span class="ds-field__hint">معطّل = خلفية أهدى ونص باهت، وبيبان إنه مش قابل للتعديل.</span>
+                    <span class="ds-field__error"></span>
+                </div>
+                <div class="ds-field" style="flex:1 1 16rem">
+                    <label class="ds-field__label" for="demoSelect">اختيار</label>
+                    <select id="demoSelect" class="ds-control"><option>تحصيل اشتراك</option><option>تطوير</option></select>
+                </div>
+            </div>
+        </section>
+
+        <section class="ds-section">
+            <h2>٤) الجداول</h2>
+            <p>جدول واحد بأعمدة ظاهرة وخطوط صفوف زي <bdi dir="ltr">Excel</bdi>، ورأس ثابت عند التمرير، وأعمدة أرقام مصفوفة تحت بعضها.</p>
+            <div class="ds-table-wrap">
+                <table class="ds-table">
+                    <caption>تحصيلات شهر نوفمبر ٢٠٢٦</caption>
+                    <thead>
+                        <tr><th>الشقة</th><th>المالك</th><th class="ds-num">المستحق</th><th class="ds-num">المسدد</th><th class="ds-num">المتبقي</th><th>الحالة</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>٣</td><td>أحمد محمد</td><td class="ds-num">٢٠٠٫٠٠</td><td class="ds-num">٢٠٠٫٠٠</td><td class="ds-num">٠٫٠٠</td><td><span class="ds-badge ds-badge--success"><span class="ds-badge__dot"></span>مسدد</span></td></tr>
+                        <tr><td>٤</td><td>سمير عبد الله</td><td class="ds-num">٢٠٠٫٠٠</td><td class="ds-num">٦٠٫٠٠</td><td class="ds-num">١٤٠٫٠٠</td><td><span class="ds-badge ds-badge--danger"><span class="ds-badge__dot"></span>متأخر</span></td></tr>
+                        <tr><td>٥</td><td>هدى سعيد</td><td class="ds-num">١٥٠٫٠٠</td><td class="ds-num">١٠٠٫٠٠</td><td class="ds-num">٥٠٫٠٠</td><td><span class="ds-badge ds-badge--warning"><span class="ds-badge__dot"></span>جزئي</span></td></tr>
+                    </tbody>
+                    <tfoot>
+                        <tr><td colspan="2">الإجمالي</td><td class="ds-num">٥٥٠٫٠٠</td><td class="ds-num">٣٦٠٫٠٠</td><td class="ds-num">١٩٠٫٠٠</td><td></td></tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+        <section class="ds-section">
+            <h2>٥) عرض المبالغ</h2>
+            <p>مبلغ واحد بأحجام ومعاني، بأرقام ثابتة العرض عشان الأعمدة تتصف، والعملة «ج.م» بخط أصغر.</p>
+            <div class="ds-demo">
+                <span class="ds-demo__label">المعاني</span>
+                <span class="ds-amount ds-amount--figure">١٢٬٤٥٠٫٠٠ <span class="ds-amount__currency">ج.م</span></span>
+                <span class="ds-amount ds-amount--income">+٢٠٠٫٠٠ <span class="ds-amount__currency">ج.م</span></span>
+                <span class="ds-amount ds-amount--expense">−١٤٠٫٠٠ <span class="ds-amount__currency">ج.م</span></span>
+                <span class="ds-amount ds-amount--cash">٣٬٠٠٠٫٠٠ <span class="ds-amount__currency">ج.م</span></span>
+                <span class="ds-amount ds-amount--due">٤٧٠٫٠٠ <span class="ds-amount__currency">ج.م</span></span>
+                <span class="ds-amount ds-amount--muted">٠٫٠٠ <span class="ds-amount__currency">ج.م</span></span>
+            </div>
+        </section>
+
+        <section class="ds-section">
+            <h2>٦) الشارات</h2>
+            <div class="ds-demo">
+                <span class="ds-badge ds-badge--success"><span class="ds-badge__dot"></span>مسدد</span>
+                <span class="ds-badge ds-badge--danger"><span class="ds-badge__dot"></span>متأخر</span>
+                <span class="ds-badge ds-badge--warning"><span class="ds-badge__dot"></span>جزئي</span>
+                <span class="ds-badge ds-badge--info"><span class="ds-badge__dot"></span>قيد المراجعة</span>
+                <span class="ds-badge ds-badge--gold"><span class="ds-badge__dot"></span>رصيد سابق</span>
+                <span class="ds-badge ds-badge--primary"><span class="ds-badge__dot"></span>جديد</span>
+                <span class="ds-badge">محايد</span>
+            </div>
+        </section>
+
+        <section class="ds-section">
+            <h2>٧) حالات التحميل والفراغ والخطأ</h2>
+            <p>نفس الهيكل في كل شاشة: أيقونة، عنوان، سطر شرح، وإجراء واحد.</p>
+            <div class="ds-grid">
+                <div class="ds-state">
+                    <span class="ds-spinner" aria-hidden="true"></span>
+                    <p class="ds-state__title">جاري تحميل التحصيلات…</p>
+                    <p class="ds-state__text">بنقرأ بيانات الشهر من السيرفر.</p>
+                </div>
+                <div class="ds-state">
+                    <span class="ds-state__icon"><i class="fa-solid fa-inbox" aria-hidden="true"></i></span>
+                    <p class="ds-state__title">مفيش تحصيلات الشهر ده</p>
+                    <p class="ds-state__text">سجّل أول تحصيل أو غيّر الفلاتر الحالية.</p>
+                    <button type="button" class="ds-btn ds-btn--primary ds-btn--sm">تسجيل تحصيل</button>
+                </div>
+                <div class="ds-state ds-state--error">
+                    <span class="ds-state__icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
+                    <p class="ds-state__title">تعذّر تحميل البيانات</p>
+                    <p class="ds-state__text">اتأكد من الاتصال وجرّب تاني. لو استمر الخطأ، ابعت التفاصيل للدعم.</p>
+                    <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm">إعادة المحاولة</button>
+                </div>
+            </div>
+            <div class="ds-demo">
+                <span class="ds-demo__label">هيكل تحميل (<bdi dir="ltr">skeleton</bdi>)</span>
+                <div style="width:100%;display:flex;flex-direction:column;gap:var(--ds-space-2)">
+                    <span class="ds-skeleton" style="height:1rem;width:60%"></span>
+                    <span class="ds-skeleton"></span>
+                    <span class="ds-skeleton" style="width:80%"></span>
+                </div>
+            </div>
+        </section>
+
+        <section class="ds-section">
+            <h2>٨) التنبيهات</h2>
+            <div class="ds-demo" style="flex-direction:column;align-items:stretch">
+                <div class="ds-alert ds-alert--success"><i class="fa-solid fa-circle-check ds-alert__icon" aria-hidden="true"></i><span>اتحفظ التحصيل، والإيصال جاهز للطباعة.</span></div>
+                <div class="ds-alert ds-alert--danger"><i class="fa-solid fa-circle-xmark ds-alert__icon" aria-hidden="true"></i><span>مفيش اتصال بالإنترنت. لم يُحفظ أي تغيير.</span></div>
+                <div class="ds-alert ds-alert--warning"><i class="fa-solid fa-triangle-exclamation ds-alert__icon" aria-hidden="true"></i><span>الشقة دي عليها متأخرات من ٣ شهور.</span></div>
+                <div class="ds-alert ds-alert--info"><i class="fa-solid fa-circle-info ds-alert__icon" aria-hidden="true"></i><span>التقارير بتتحسب على تاريخ التحصيل، والخزنة على تاريخ الاستلام.</span></div>
+            </div>
+        </section>
+
+        <section class="ds-section">
+            <h2>٩) المودال والتأكيد</h2>
+            <p>مودال واحد: <bdi dir="ltr">X</bdi> فوق على اليمين، و<bdi dir="ltr">Escape</bdi> والخلفية بيقفلوا، والإجراء الرئيسي على الشمال. والتأكيد قبل العملية الحساسة بيستخدم نفس النافذة الموحّدة في التطبيق.</p>
+            <div class="ds-demo">
+                <button type="button" class="ds-btn ds-btn--secondary" data-ds-demo="modal">افتح مودال</button>
+                <button type="button" class="ds-btn ds-btn--danger" data-ds-demo="confirm">حذف تحصيل (تأكيد)</button>
+            </div>
+            <div class="ds-demo" style="flex-direction:column;align-items:stretch">
+                <span class="ds-demo__label">نص التأكيد — بلون الخطر ونفس بنية النافذة</span>
+                <p class="ds-confirm__message">سيتم حذف تحصيل ٢٠٠٫٠٠ ج.م لشقة ٣ نهائيًا من السجلات والتقارير، ولا يمكن التراجع عن هذا الإجراء.</p>
+                <div class="ds-field ds-confirm__reason is-required">
+                    <label class="ds-field__label" for="dsDemoReason">سبب الحذف (إلزامي، هيتسجل في سجل التدقيق)</label>
+                    <textarea id="dsDemoReason" class="ds-control" rows="2" maxlength="200"></textarea>
+                    <span class="ds-field__hint"></span>
+                    <span class="ds-field__error"></span>
+                </div>
+            </div>
+        </section>
+
+        <section class="ds-section">
+            <h2>١٠) البحث العام</h2>
+            <p>مدخل واحد لكل حاجة: الشاشات، الشقق والمالكين، والتحصيلات. بيتفتح بـ <bdi dir="ltr">Ctrl/Cmd+K</bdi> أو من الزر.</p>
+            <div class="ds-demo">
+                <button type="button" class="ds-search-trigger" id="dsSearchTrigger" aria-label="بحث عام في التطبيق">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <span class="ds-search-trigger__label">ابحث: اسم مالك، رقم شقة، مبلغ، أو شاشة…</span>
+                    <span class="ds-search-trigger__kbd" aria-hidden="true">Ctrl K</span>
+                </button>
+            </div>
+            <div class="ds-demo" style="flex-direction:column;align-items:stretch">
+                <span class="ds-demo__label">شكل النتيجة (زي ما بتظهر جوه البحث)</span>
+                <button type="button" class="ds-search__item" aria-selected="true">
+                    <span class="ds-search__item-icon"><i class="fa-solid fa-door-open" aria-hidden="true"></i></span>
+                    <span class="ds-search__item-text"><span class="ds-search__item-title">أحمد محمد</span><span class="ds-search__item-sub">شقة ٣ · تحصيلات الشهر</span></span>
+                </button>
+                <button type="button" class="ds-search__item">
+                    <span class="ds-search__item-icon"><i class="fa-solid fa-receipt" aria-hidden="true"></i></span>
+                    <span class="ds-search__item-text"><span class="ds-search__item-title">٢٠٠٫٠٠ ج.م · سمير عبد الله</span><span class="ds-search__item-sub">تحصيل شهر 2026-11 · شقة ٤</span></span>
+                </button>
+            </div>
+        </section>
+
+        <section class="ds-section">
+            <h2>١١) إمكانية الوصول</h2>
+            <table class="ds-spec">
+                <tr><th>البند</th><th>القاعدة</th></tr>
+                <tr><td>التركيز</td><td>حلقة <bdi dir="ltr">3px</bdi> بلون الهيكل + إزاحة <bdi dir="ltr">2px</bdi> على كل عنصر تفاعلي (مش <code dir="ltr">outline:none</code>)</td></tr>
+                <tr><td>حد اللمس</td><td><bdi dir="ltr">44×44px</bdi> على الموبايل لكل زر وأيقونة</td></tr>
+                <tr><td>الأرقام</td><td>مبالغ وتواريخ بالأرقام العربية-الهندية، وأرقام التليفون والإيصالات لاتينية</td></tr>
+                <tr><td>الاتجاه</td><td><bdi dir="ltr">RTL</bdi> بالكامل: كل الهوامش والحدود بـ <code dir="ltr">inline-start/end</code></td></tr>
+                <tr><td>الحالات</td><td>الخطأ والنجاح مش لون بس: أيقونة + نص + <code dir="ltr">aria</code></td></tr>
+                <tr><td>الحركة</td><td><code dir="ltr">prefers-reduced-motion</code> بيوقف الانتقالات ويبطّئ الدوران</td></tr>
+            </table>
+        </section>
+
+        <section class="ds-section">
+            <h2>١٢) المقاسات المرجعية</h2>
+            <p>كل مكوّن لازم يشتغل على الخمس مقاسات دي، في الوضعين. الإطارات تحت بتعرض نفس الصفحة بعرض كل مقاس.</p>
+            <div class="ds-frames">
+                <div class="ds-frame"><span class="ds-frame__label"><bdi dir="ltr">320</bdi></span><iframe src="design-system-preview.html?w=320" width="320" height="560" title="معاينة على 320 بكسل" loading="lazy"></iframe></div>
+                <div class="ds-frame"><span class="ds-frame__label"><bdi dir="ltr">390</bdi></span><iframe src="design-system-preview.html?w=390" width="390" height="560" title="معاينة على 390 بكسل" loading="lazy"></iframe></div>
+                <div class="ds-frame"><span class="ds-frame__label"><bdi dir="ltr">768</bdi></span><iframe src="design-system-preview.html?w=768" width="768" height="560" title="معاينة على 768 بكسل" loading="lazy"></iframe></div>
+                <div class="ds-frame"><span class="ds-frame__label"><bdi dir="ltr">1280</bdi></span><iframe src="design-system-preview.html?w=1280" width="1280" height="560" title="معاينة على 1280 بكسل" loading="lazy"></iframe></div>
+                <div class="ds-frame"><span class="ds-frame__label"><bdi dir="ltr">1440</bdi></span><iframe src="design-system-preview.html?w=1440" width="1440" height="560" title="معاينة على 1440 بكسل" loading="lazy"></iframe></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="ds-docs__foot">منزل — دليل التصميم الداخلي · <bdi dir="ltr">v1</bdi> · بيتحدّث مع أي مكوّن جديد</footer>
+
+    <!-- مودال تجريبي + نافذة بحث عشان المكوّنات تشتغل على الصفحة نفسها -->
+    <div id="dsDemoModal" class="ds-modal" role="dialog" aria-modal="true" aria-labelledby="dsDemoModalTitle" aria-hidden="true" hidden>
+        <div class="ds-modal__panel">
+            <div class="ds-modal__head">
+                <h3 class="ds-modal__title" id="dsDemoModalTitle">إضافة تحصيل</h3>
+                <button type="button" class="ds-modal__close" data-ds-close="dsDemoModal" aria-label="إغلاق"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <div class="ds-modal__body">
+                <div class="ds-field">
+                    <label class="ds-field__label" for="dsDemoAmount">المبلغ</label>
+                    <input id="dsDemoAmount" class="ds-control" type="text" inputmode="decimal" value="٢٠٠٫٠٠">
+                    <span class="ds-field__hint">الإجمالي المستحق للشقة ٣: ٢٠٠٫٠٠ ج.م</span>
+                    <span class="ds-field__error"></span>
+                </div>
+            </div>
+            <div class="ds-modal__foot">
+                <button type="button" class="ds-btn ds-btn--ghost" data-ds-close="dsDemoModal">إلغاء</button>
+                <button type="button" class="ds-btn ds-btn--primary" id="dsDemoSave">حفظ التحصيل</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="dsSearchModal" role="dialog" aria-modal="true" aria-labelledby="dsSearchLabel" aria-hidden="true" class="ds-search" hidden>
+        <div class="ds-search__panel">
+            <div class="ds-search__bar">
+                <button type="button" id="dsSearchClose" class="ds-modal__close" aria-label="إغلاق البحث"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                <i class="fa-solid fa-magnifying-glass ds-search__icon" aria-hidden="true"></i>
+                <label id="dsSearchLabel" for="dsSearchInput" class="ds-docs__sr">ابحث في التطبيق</label>
+                <input id="dsSearchInput" class="ds-search__input" type="search" autocomplete="off" spellcheck="false" placeholder="ابحث: اسم مالك، رقم شقة، مبلغ، أو شاشة…" aria-controls="dsSearchResults" aria-describedby="dsSearchCount">
+            </div>
+            <div id="dsSearchResults" class="ds-search__results" role="listbox" aria-label="نتائج البحث"></div>
+            <div class="ds-search__foot">
+                <span id="dsSearchCount" role="status" aria-live="polite">٠ نتيجة</span>
+                <span class="ds-search__hint"><bdi dir="ltr">↑ ↓</bdi> للتنقل · <bdi dir="ltr">Enter</bdi> للفتح · <bdi dir="ltr">Esc</bdi> للإغلاق</span>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/ds.js" defer></script>
+    <script src="js/ds-docs.js" defer></script>
+</body>
+</html>

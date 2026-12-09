@@ -628,15 +628,17 @@
     --c-due-solid-hover:color-mix(in srgb, var(--c-due-solid) 86%, black);
     --c-danger:var(--p-dark-danger); --c-danger-soft:var(--p-dark-danger-soft); --c-danger-line:var(--p-dark-danger-line);
     --c-info:var(--p-dark-info); --c-info-soft:var(--p-dark-info-soft); --c-info-line:var(--p-dark-info-line);
-    color-scheme:dark;}
-/* ===== ألوان المعنى — ثابتة في كل الاتجاهات =====
-   دخل أخضر، مصروف أحمر، خزنة ذهبي. كل شاشة تقرأ --c-income/--c-expense/--c-cash
-   بدل ما تختار لون؛ والمعنى ما يتغيرش لو الاتجاه اتغير. */
-:root {
+    color-scheme:dark;
     --c-income: var(--c-money); --c-income-soft: var(--c-money-soft); --c-income-line: var(--c-money-line);
     --c-expense: var(--c-danger); --c-expense-soft: var(--c-danger-soft); --c-expense-line: var(--c-danger-line);
     --c-cash: var(--c-gold); --c-cash-soft: var(--c-gold-soft); --c-cash-line: var(--c-gold-line);
+ --surface-raised: color-mix(in srgb, var(--bg-card) 88%, var(--bg-main)); --shadow-dropdown: 0 18px 40px rgba(2, 6, 23, .34); 
+ --brand-gold: #c9a24b; --brand-gold-soft: rgba(201, 162, 75, .85); 
 }
+/* ===== ألوان المعنى — ثابتة في كل الاتجاهات =====
+   دخل أخضر، مصروف أحمر، خزنة ذهبي. كل شاشة تقرأ --c-income/--c-expense/--c-cash
+   بدل ما تختار لون؛ والمعنى ما يتغيرش لو الاتجاه اتغير. */
+
 
 /* Header icon row: every action icon uses the same ink as its neighbours;
    the theme toggle's glyph (sun/moon) carries the state, not a stray tint.
@@ -1970,7 +1972,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 }
 
 /* Settings workspace and theme system */
-:root { --surface-raised: color-mix(in srgb, var(--bg-card) 88%, var(--bg-main)); --shadow-dropdown: 0 18px 40px rgba(2, 6, 23, .34); }
+
 [data-theme="dark"] { /* the literal stays: pwa-manifest.test.cjs matches --bg-main's hex against manifest.background_color for the install splash, and it must equal --c-bg */
     --bg-main:var(--c-bg); --bg-card:var(--c-surface); --bg-input:var(--c-surface-2); --text-main:var(--c-text); --text-muted:var(--c-text-3); --border-color:var(--c-line); --accent-color:var(--theme-accent-dark); --surface-raised:var(--c-surface-3); }
 [data-theme="light"] { --bg-main:var(--c-bg); --bg-card:var(--c-surface); --bg-input:var(--c-surface-2); --text-main:var(--c-text); --text-muted:var(--c-text-3); --border-color:var(--c-line); --accent-color:var(--theme-accent-light); --surface-raised:var(--c-surface-2); --state-success:var(--c-money); --state-success-soft:var(--c-money-soft); --state-success-line:var(--c-money-line); --state-warning:var(--c-due); --state-warning-soft:var(--c-due-soft); --state-warning-line:var(--c-due-line); --state-danger:var(--c-danger); --state-danger-soft:var(--c-danger-soft); --state-danger-line:var(--c-danger-line); --focus-ring:var(--c-primary); --state-info:var(--c-info); --state-info-soft:var(--c-info-soft); --state-info-line:var(--c-info-line);
@@ -5823,7 +5825,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     #expenseCardsList { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 /* Brand chrome: copyright footer and the intro screen shown while the app opens. */
-:root { --brand-gold: #c9a24b; --brand-gold-soft: rgba(201, 162, 75, .85); }
+
 #appCopyright { margin-top: var(--space-100); padding-bottom: var(--space-50); max-width: 100%; overflow-wrap: anywhere; position: static; }
 [data-theme="light"] #appCopyright a { color: var(--indigo-bright); }
 footer#appCopyright .copyright-divider { display: flex; align-items: center; justify-content: center; gap: var(--space-75); margin-bottom: var(--space-75); }
