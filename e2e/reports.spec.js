@@ -1893,7 +1893,9 @@ test('apartment performance previews dues, applies the apartment filter and expo
     const chunks = [];
     for await (const chunk of stream) chunks.push(chunk);
     const csv = Buffer.concat(chunks).toString('utf8');
+    expect(csv).toContain('"ترتيب","الشقة"');
     expect(csv).toContain('"شقة 3 · أحمد"');
+    expect(csv).toContain('"شهور متأخرة"');
     expect(csv).not.toContain('سارة');
 });
 
