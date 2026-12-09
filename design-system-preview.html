@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>منزل — معاينة مكوّنات التصميم</title>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+    <link rel="stylesheet" href="fonts/cairo.css">
+    <link rel="stylesheet" href="fonts/fontawesome/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/ds-tokens.css">
+    <link rel="stylesheet" href="css/ds-components.css">
+    <link rel="stylesheet" href="css/ds-docs.css">
+</head>
+<body class="ds-docs ds-preview">
+    <div class="ds-demo">
+        <span class="ds-demo__label">أزرار</span>
+        <button type="button" class="ds-btn ds-btn--primary">حفظ</button>
+        <button type="button" class="ds-btn ds-btn--secondary">إلغاء</button>
+        <button type="button" class="ds-btn ds-btn--danger">حذف</button>
+        <button type="button" class="ds-btn ds-btn--primary is-loading">حفظ</button>
+        <button type="button" class="ds-btn ds-btn--primary" disabled>معطّل</button>
+    </div>
+
+    <div class="ds-demo" style="align-items:stretch">
+        <span class="ds-demo__label">حقول</span>
+        <div class="ds-field" style="flex:1 1 14rem">
+            <label class="ds-field__label" for="pName">اسم المالك</label>
+            <input id="pName" class="ds-control" type="text" value="أحمد محمد">
+            <span class="ds-field__hint">زي ما هيظهر في الإيصال.</span>
+            <span class="ds-field__error"></span>
+        </div>
+        <div class="ds-field is-invalid" style="flex:1 1 14rem">
+            <label class="ds-field__label" for="pAmount">المبلغ</label>
+            <input id="pAmount" class="ds-control" type="text" value="٠" aria-invalid="true">
+            <span class="ds-field__hint"></span>
+            <span class="ds-field__error">المبلغ لازم يكون أكبر من صفر.</span>
+        </div>
+    </div>
+
+    <div class="ds-demo">
+        <span class="ds-demo__label">مبالغ وشارات</span>
+        <span class="ds-amount ds-amount--figure">١٢٬٤٥٠٫٠٠ <span class="ds-amount__currency">ج.م</span></span>
+        <span class="ds-amount ds-amount--income">+٢٠٠٫٠٠ <span class="ds-amount__currency">ج.م</span></span>
+        <span class="ds-badge ds-badge--success"><span class="ds-badge__dot"></span>مسدد</span>
+        <span class="ds-badge ds-badge--danger"><span class="ds-badge__dot"></span>متأخر</span>
+    </div>
+
+    <div class="ds-demo" style="align-items:stretch">
+        <span class="ds-demo__label">جدول</span>
+        <div class="ds-table-wrap">
+            <table class="ds-table">
+                <thead><tr><th>الشقة</th><th>المالك</th><th class="ds-num">المتبقي</th></tr></thead>
+                <tbody>
+                    <tr><td>٣</td><td>أحمد محمد</td><td class="ds-num">٠٫٠٠</td></tr>
+                    <tr><td>٤</td><td>سمير عبد الله</td><td class="ds-num">١٤٠٫٠٠</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="ds-demo" style="flex-direction:column;align-items:stretch">
+        <span class="ds-demo__label">تنبيهات وحالات</span>
+        <div class="ds-alert ds-alert--danger"><i class="fa-solid fa-circle-xmark ds-alert__icon" aria-hidden="true"></i><span>مفيش اتصال بالإنترنت. لم يُحفظ أي تغيير.</span></div>
+        <div class="ds-state"><span class="ds-state__icon"><i class="fa-solid fa-inbox" aria-hidden="true"></i></span><p class="ds-state__title">مفيش تحصيلات الشهر ده</p><p class="ds-state__text">سجّل أول تحصيل أو غيّر الفلاتر.</p></div>
+    </div>
+
+    <div class="ds-demo">
+        <span class="ds-demo__label">بحث عام</span>
+        <button type="button" class="ds-search-trigger" id="dsSearchTrigger" aria-label="بحث عام في التطبيق">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <span class="ds-search-trigger__label">ابحث: اسم مالك، رقم شقة، مبلغ، أو شاشة…</span>
+            <span class="ds-search-trigger__kbd" aria-hidden="true">Ctrl K</span>
+        </button>
+    </div>
+
+    <div id="dsSearchModal" role="dialog" aria-modal="true" aria-labelledby="dsSearchLabel" aria-hidden="true" class="ds-search" hidden>
+        <div class="ds-search__panel">
+            <div class="ds-search__bar">
+                <button type="button" id="dsSearchClose" class="ds-modal__close" aria-label="إغلاق البحث"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                <i class="fa-solid fa-magnifying-glass ds-search__icon" aria-hidden="true"></i>
+                <label id="dsSearchLabel" for="dsSearchInput" class="ds-docs__sr">ابحث في التطبيق</label>
+                <input id="dsSearchInput" class="ds-search__input" type="search" autocomplete="off" placeholder="ابحث…" aria-controls="dsSearchResults" aria-describedby="dsSearchCount">
+            </div>
+            <div id="dsSearchResults" class="ds-search__results" role="listbox" aria-label="نتائج البحث"></div>
+            <div class="ds-search__foot"><span id="dsSearchCount" role="status" aria-live="polite">٠ نتيجة</span></div>
+        </div>
+    </div>
+
+    <script src="js/ds.js" defer></script>
+    <script src="js/ds-docs.js" defer></script>
+</body>
+</html>

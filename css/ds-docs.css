@@ -1,0 +1,89 @@
+/* صفحة توثيق الـ Design System — ستايل الصفحة نفسها بس.
+   مش جزء من التطبيق: أي قاعدة هنا مالهاش أي تأثير على أي شاشة. */
+
+body.ds-docs {
+    margin: 0;
+    padding: 0;
+    font-family: var(--ds-font);
+    background: var(--ds-bg);
+    color: var(--ds-text);
+    font-size: var(--ds-text-body);
+    line-height: var(--ds-leading-body);
+}
+
+.ds-docs__bar {
+    position: sticky;
+    top: 0;
+    z-index: var(--ds-z-toolbar);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-3);
+    padding: var(--ds-space-3) var(--ds-space-4);
+    border-bottom: var(--ds-border-1) solid var(--ds-line);
+    background: color-mix(in srgb, var(--ds-surface) 92%, transparent);
+    backdrop-filter: blur(var(--blur-140));
+    -webkit-backdrop-filter: blur(var(--blur-140));
+}
+.ds-docs__brand { display: flex; align-items: center; gap: var(--ds-space-2); font-weight: var(--ds-weight-black); font-size: var(--ds-text-title); }
+.ds-docs__brand img { width: 2rem; height: 2rem; border-radius: var(--ds-radius-control); }
+.ds-docs__meta { font-size: var(--ds-text-caption); color: var(--ds-text-3); font-weight: var(--ds-weight-semibold); }
+.ds-docs__actions { display: flex; flex-wrap: wrap; gap: var(--ds-space-2); }
+
+.ds-docs__main { max-width: var(--ds-content-max); margin: 0 auto; padding: var(--ds-space-4); display: flex; flex-direction: column; gap: var(--ds-space-6); }
+
+.ds-section { display: flex; flex-direction: column; gap: var(--ds-space-3); }
+.ds-section > h2 {
+    margin: 0;
+    padding-block-end: var(--ds-space-2);
+    border-bottom: var(--ds-border-2) solid var(--ds-primary-line);
+    font-size: var(--ds-text-heading);
+    font-weight: var(--ds-weight-black);
+}
+.ds-section > p { margin: 0; color: var(--ds-text-2); font-size: var(--ds-text-caption); }
+
+.ds-grid { display: grid; gap: var(--ds-space-3); grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.ds-swatch { display: flex; flex-direction: column; gap: var(--ds-space-1); padding: var(--ds-space-2); border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-control); background: var(--ds-surface); }
+.ds-swatch__chip { height: 2.75rem; border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-control); }
+.ds-swatch__name { font-size: var(--ds-text-caption); font-weight: var(--ds-weight-black); }
+.ds-swatch__value { font-size: var(--ds-text-caption); color: var(--ds-text-3); font-family: ui-monospace, monospace; direction: ltr; unicode-bidi: isolate; }
+
+.ds-demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2); padding: var(--ds-space-3); border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-card); background: var(--ds-surface); }
+.ds-demo__label { flex: 0 0 100%; font-size: var(--ds-text-caption); font-weight: var(--ds-weight-black); color: var(--ds-text-3); }
+
+/* عرض حالة hover/active في التوثيق من غير ما نكرر تعريفات المكوّن */
+.ds-demo-hover.ds-btn { background: var(--ds-hover-tint); }
+.ds-demo-hover.ds-btn--primary { background: var(--ds-primary-hover); border-color: var(--ds-primary-hover); }
+.ds-demo-hover.ds-btn--danger { background: var(--ds-danger-solid-hover); border-color: var(--ds-danger-solid-hover); }
+.ds-demo-active.ds-btn { background: var(--ds-active-tint); }
+.ds-demo-active.ds-btn--primary { background: var(--ds-primary-hover); }
+.ds-demo-focus.ds-btn { outline: var(--ds-focus-width) solid var(--ds-focus-ring); outline-offset: var(--ds-focus-offset); }
+
+.ds-spec { width: 100%; border-collapse: collapse; font-size: var(--ds-text-caption); }
+.ds-spec th, .ds-spec td { padding: var(--ds-space-1) var(--ds-space-2); border-bottom: var(--ds-border-1) solid var(--ds-line); text-align: start; }
+.ds-spec th { color: var(--ds-text-3); font-weight: var(--ds-weight-black); }
+
+.ds-frames { display: flex; gap: var(--ds-space-3); overflow-x: auto; padding-block-end: var(--ds-space-2); }
+.ds-frame { flex: 0 0 auto; display: flex; flex-direction: column; gap: var(--ds-space-1); }
+.ds-frame__label { font-size: var(--ds-text-caption); font-weight: var(--ds-weight-black); color: var(--ds-text-3); }
+.ds-frame iframe { border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-control); background: var(--ds-bg); display: block; }
+
+.ds-docs__foot { padding: var(--ds-space-4); text-align: center; font-size: var(--ds-text-caption); color: var(--ds-text-3); }
+
+/* مخفي بصريًا وسامعه قارئ الشاشة (الصفحة دي مابتحمّلش Tailwind) */
+.ds-docs__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* صفحة المعاينة: نفس مكوّنات التطبيق بس على مساحة فاضية */
+body.ds-preview { padding: var(--ds-space-3); display: flex; flex-direction: column; gap: var(--ds-space-3); }
+body.ds-preview .ds-demo { background: var(--ds-surface); }
