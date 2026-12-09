@@ -37,13 +37,30 @@ test('app shell loads without runtime or CSP errors', async ({ page }) => {
     // The shell reloads when the service worker takes control; wait for the final
     // stylesheet state before sampling computed layout.
     await expect.poll(() => page.evaluate(() =>
-        getComputedStyle(document.querySelector('#pinLockModal > .auth-shell')).display)).toBe('grid');
+        getComputedStyle(document.querySelector('#pinLockModal > .auth-shell')).display)).toBe('flex');
+    // The shell is one flex column; the two-column split lives on .auth-stage, where
+    // the identity column sits on the right and the form card on the left in RTL.
     const shell = await page.evaluate(() => {
-        const element = document.querySelector('#pinLockModal > .auth-shell');
-        const style = getComputedStyle(element);
-        return { display: style.display, columns: style.gridTemplateColumns.split(/\s+/).filter(Boolean).length };
+        const stage = document.querySelector('#pinLockModal .auth-stage');
+        const brand = document.querySelector('#pinLockModal .auth-brand-panel').getBoundingClientRect();
+        const card = document.querySelector('#pinLockModal .auth-login-panel').getBoundingClientRect();
+        return {
+            display: getComputedStyle(document.querySelector('#pinLockModal > .auth-shell')).display,
+            direction: getComputedStyle(stage).flexDirection,
+            brandLeft: Math.round(brand.left),
+            cardLeft: Math.round(card.left),
+            brandTop: Math.round(brand.top),
+            cardTop: Math.round(card.top)
+        };
     });
-    expect(shell.columns).toBe(page.viewportSize().width < 700 ? 1 : 2);
+    expect(shell.display).toBe('flex');
+    if (page.viewportSize().width >= 900) {
+        expect(shell.direction).toBe('row');
+        expect(shell.brandLeft).toBeGreaterThan(shell.cardLeft);
+    } else {
+        expect(shell.direction).toBe('column');
+        expect(shell.brandTop).toBeLessThan(shell.cardTop);
+    }
 
     expect(errors).toEqual([]);
 });
