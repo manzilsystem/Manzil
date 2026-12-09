@@ -423,89 +423,463 @@ function matchesDashboardPeriod(record, period = getDashboardPeriod(), periodMon
     return monthSet.has(record.month);
 }
 
+/* ===== الرئيسية: لوحة أسئلة المدير =====
+   كل رقم في اللوحة بيجاوب سؤال المدير وبيتفتح على تفاصيله المفلترة على نفس الرقم. */
+
+/** حركات/مصروفات في العدّاد العربي. */
+const DASH_MOVE_FORMS = { zero: 'لا حركات', one: 'حركة واحدة', two: 'حركتين', few: 'حركات', many: 'حركة' };
+const DASH_EXPENSE_FORMS = { zero: 'لا مصروفات', one: 'مصروف واحد', two: 'مصروفين', few: 'مصروفات', many: 'مصروف' };
+
+/** حالة سداد شقة واحدة للشهر الحالي: نفس القاعدة في خريطة الشقق وفي لوحة الرئيسية. */
+function getResidentBillingStatus(resident) {
+    if (typeof getResidentCurrentBillingState === 'function' && getResidentCurrentBillingState(resident) === 'suspended') {
+        return { key: 'suspended', label: 'معلّقة', className: 'text-slate-300 bg-slate-500/15 border-slate-500/30' };
+    }
+    const month = getCurrentMonth();
+    const outstanding = getMonthOutstanding(resident, month);
+    const paid = getMonthlyDuePaidAmount(resident.id, month);
+    const previousArrears = calculateCumulativeDebt(resident.id);
+    if (previousArrears.totalDebt > 0) {
+        return { key: 'overdue', label: 'متأخر', className: 'text-rose-400 bg-rose-500/10 border-rose-500/20' };
+    }
+    if (isResidentNoDueThisMonth(resident, paid)) return { key: 'nodue', label: 'لا مستحق', className: 'text-slate-300 bg-slate-500/10 border-slate-500/25' };
+    if (outstanding <= 0) return { key: 'paid', label: 'مسدد', className: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' };
+    if (paid > 0) return { key: 'partial', label: 'جزئي', className: 'text-amber-400 bg-amber-500/10 border-amber-500/20' };
+    if (!isSubscriptionMonthOverdue(month)) return { key: 'due', label: 'مستحق', className: 'text-sky-400 bg-sky-500/10 border-sky-500/20' };
+    return { key: 'overdue', label: 'متأخر', className: 'text-rose-400 bg-rose-500/10 border-rose-500/20' };
+}
+
+/** الشهر النقدي للحركة: يوم القبض لو مسجّل، وإلا شهر الاستحقاق — نفس أساس تقرير الخزنة. */
+function dashboardCashMonthOf(item) {
+    const label = typeof cashMonthLabelFromIso === 'function' ? cashMonthLabelFromIso(item?.date) : '';
+    return label || String(item?.month || '');
+}
+function dashboardCashMonthRows(kind, month) {
+    const rows = Array.isArray(kind === 'income' ? state.income : state.expenses) ? (kind === 'income' ? state.income : state.expenses) : [];
+    return rows.filter(item => dashboardCashMonthOf(item) === month && (Number(item.amount) || 0) > 0);
+}
+function dashboardCashMonthTotal(kind, month) {
+    return dashboardCashMonthRows(kind, month).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+}
+function dashboardSortByDateDesc(rows) {
+    return rows.slice().sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
+}
+
+/** إجمالي المتأخرات: المبلغ وعدد الشقق وأقدم شهر. */
+function dashboardArrearsSummary() {
+    const residents = Array.isArray(state.residents) ? state.residents : [];
+    let total = 0, count = 0, oldest = '', oldestKey = '';
+    residents.forEach(resident => {
+        const debt = typeof calculateCumulativeDebt === 'function' ? calculateCumulativeDebt(resident.id) : { totalDebt: 0, oldestMonth: null };
+        const amount = Number(debt.totalDebt) || 0;
+        if (amount <= 0) return;
+        total += amount;
+        count += 1;
+        const key = typeof monthLabelToKey === 'function' ? String(monthLabelToKey(debt.oldestMonth) || '') : '';
+        if (key && (!oldestKey || key < oldestKey)) { oldestKey = key; oldest = debt.oldestMonth || ''; }
+    });
+    return { total: Math.round(total * 100) / 100, count, oldestMonth: oldest };
+}
+
 function renderDashboard() {
     const starterCard = document.getElementById('dashboardStarterCard');
     if (starterCard && starterCard.classList) starterCard.classList[state.residents.length > 0 ? 'add' : 'remove']('hidden');
     if (typeof renderDashboardRemindersCard === 'function') renderDashboardRemindersCard();
-    const period = getDashboardPeriod();
-    const periodLabel = getDashboardPeriodLabel(period);
-    const periodMonths = new Set(getDashboardPeriodMonths(period));
-    // المؤشرات العليا (التحصيلات/المصروفات/رصيد الخزنة) تراكمية دائمًا منذ بدء التسجيل،
-    // وفلتر الفترة يخصّ المخطط المالي وتفصيل المصروفات فقط ليبقى النطاق موحّدًا.
-    const lifetimeIncome = state.income.reduce((s,i) => s + (parseFloat(i.amount)||0), 0);
-    const lifetimeExpense = state.expenses.reduce((s,e) => s + (parseFloat(e.amount)||0), 0);
-    const net = (state.startingBalance||0) + lifetimeIncome - lifetimeExpense;
+    const month = getCurrentMonth();
+    const monthLabel = displayMonth(month);
+    const balances = /** @type {Record<string, number>} */ (state.cashAccountBalances || {});
+    const lifetimeIncome = (state.income || []).reduce((s, i) => s + (parseFloat(i.amount) || 0), 0);
+    const lifetimeExpense = (state.expenses || []).reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+    const net = (state.startingBalance || 0) + lifetimeIncome - lifetimeExpense;
     // الصفر العربي «٠» بيطلع نقطة صغيرة في مقاس الأرقام الكبيرة؛ بنلفّه في span أوضح.
-    // النص العادي بيتكتب زي الأول، والـspan بيجي فوقه في حالة الصفر بس.
     const setFigure = (el, value, suffix = ' ج.م') => {
         if (!el) return;
         const text = fmtNum(value);
-        // رقم واحد بنفس الشكل في كل كروت الرئيسية: الرقم بخط كبير والوحدة (ج.م أو %) أصغر على نفس الخط.
         el.innerHTML = `<span class="fig-num">${text === '٠' ? '<span class="fig-zero">٠</span>' : text}</span><span class="fig-unit">${suffix}</span>`;
     };
-    setFigure(document.getElementById('totalIncomeDisplay'), lifetimeIncome);
-    setFigure(document.getElementById('totalExpenseDisplay'), lifetimeExpense);
-    // سطر تفصيل تحت رقم التحصيلات: الرقم نفسه لا يتغير، فقط يوضح منه اشتراكات وتطوير.
-    const developmentIncome = state.income.reduce((s,i) => s + (normalizeIncomePurpose(i.purposeCode) === 'development' ? (parseFloat(i.amount)||0) : 0), 0);
-    const subscriptionIncome = state.income.reduce((s,i) => s + (isSubscriptionIncome(i) ? (parseFloat(i.amount)||0) : 0), 0);
-    const incomeBreakdown = document.getElementById('incomeBreakdownLabel');
-    if (incomeBreakdown) {
-        incomeBreakdown.textContent = developmentIncome > 0 ? `منها اشتراكات ${fmtNum(subscriptionIncome)} · تطوير ${fmtNum(developmentIncome)}` : '';
-        incomeBreakdown.classList[developmentIncome > 0 ? 'remove' : 'add']('hidden');
-    }
-    const incomeLabel = document.getElementById('incomePeriodLabel');
-    const expenseLabel = document.getElementById('expensePeriodLabel');
-    if (incomeLabel) incomeLabel.textContent = 'إجمالي التحصيلات منذ بدء التسجيل';
-    if (expenseLabel) expenseLabel.textContent = 'إجمالي المصروفات منذ بدء التسجيل';
-    const breakdownPeriodLabel = document.getElementById('expenseBreakdownPeriodLabel');
-    if (breakdownPeriodLabel) breakdownPeriodLabel.textContent = periodLabel;
-    // كارت الخزنة يعرض رصيد الخزنة الرئيسية فقط (مطابق لتقرير الخزنة والإقفال)،
-    // مع سطر ثانٍ لباقي الصناديق حتى لا يبدو مجموعها نقدًا متاحًا للصرف.
-    const balances = state.cashAccountBalances;
-    const mainBalance = balances && Number.isFinite(Number(balances.main)) ? Number(balances.main) : net;
+    const fundLabel = code => typeof getCashAccountLabel === 'function' ? String(getCashAccountLabel(code)).replace('صندوق ', '') : code;
+
+    // ١) الرصيد النقدي: الخزنة الرئيسية رقم كبير، والصناديق في سطر تحته.
+    const mainBalance = Number.isFinite(Number(balances.main)) ? Number(balances.main) : net;
     const netEl = document.getElementById('netBalanceDisplay');
     setFigure(netEl, mainBalance);
-    netEl.className = `dashboard-fig text-xl sm:text-2xl font-black ${mainBalance >= 0 ? 'dashboard-balance-figure' : 'text-rose-400'}`;
-    const otherFundsEl = document.getElementById('otherFundsLabel');
-    if (otherFundsEl) {
-        const devBalance = balances && Number.isFinite(Number(balances.development)) ? Number(balances.development) : 0;
-        const emgBalance = balances && Number.isFinite(Number(balances.emergency)) ? Number(balances.emergency) : 0;
-        const parts = [];
-        if (devBalance > 0) parts.push(`التطوير: ${fmtNum(devBalance)} ج.م`);
-        if (emgBalance > 0) parts.push(`الطوارئ: ${fmtNum(emgBalance)} ج.م`);
-        otherFundsEl.textContent = parts.length ? `أرصدة الصناديق — ${parts.join(' · ')}` : '';
-        otherFundsEl.classList[parts.length ? 'remove' : 'add']('hidden');
+    if (netEl) netEl.className = `dash-hero-figure dashboard-fig ${mainBalance >= 0 ? 'dashboard-balance-figure' : 'dash-figure-danger'}`;
+    const fundsEl = document.getElementById('otherFundsLabel');
+    if (fundsEl) {
+        const funds = ['development', 'emergency']
+            .map(code => ({ code, value: Number(balances[code]) || 0 }))
+            .filter(fund => fund.value !== 0);
+        const totalFunds = ['main', 'development', 'emergency'].reduce((sum, code) => sum + (Number.isFinite(Number(balances[code])) ? Number(balances[code]) : 0), 0);
+        fundsEl.textContent = funds.length
+            ? `${funds.map(fund => `${fundLabel(fund.code)} ${fmtNum(fund.value)}`).join(' · ')} · الإجمالي ${fmtNum(totalFunds)} ج.م`
+            : 'كل الفلوس في الخزنة الرئيسية';
     }
-    const currentMonth = getCurrentMonth();
-    const currentMonthDue = state.residents.reduce((sum, resident) => sum + (typeof getMonthlyDueAmountForMonth === 'function'
-        ? getMonthlyDueAmountForMonth(resident, currentMonth) : getSubscriptionAmountForMonth(resident, currentMonth)), 0);
-    const currentMonthPaid = state.residents.reduce((sum, resident) => sum + getMonthlyDuePaidAmount(resident.id, currentMonth), 0);
-    const partialPayments = state.residents.filter(resident => {
-        const paid = getMonthlyDuePaidAmount(resident.id, currentMonth);
-        const due = typeof getMonthlyDueAmountForMonth === 'function'
-            ? getMonthlyDueAmountForMonth(resident, currentMonth) : getSubscriptionAmountForMonth(resident, currentMonth);
-        return paid > 0 && paid < due;
-    }).length;
-    const collectionRate = typeof getMonthCollectionStats === 'function'
-        ? (getMonthCollectionStats(currentMonth).rate ?? 0)
-        : (currentMonthDue > 0 ? Math.min(100, Math.round((currentMonthPaid / currentMonthDue) * 100)) : 0);
+
+    // ٢) تحصيلات الشهر: النقد اللي دخل الخزنة في الشهر (نفس أساس تقرير الخزنة).
+    setFigure(document.getElementById('totalIncomeDisplay'), dashboardCashMonthTotal('income', month));
+    const incomeLabel = document.getElementById('incomePeriodLabel');
+    if (incomeLabel) incomeLabel.textContent = `${monthLabel} · الإجمالي ${fmtNum(lifetimeIncome)} ج.م`;
+
+    // ٣) المتأخرات: إجمالي المتبقي على الشقق من كل الشهور.
+    const arrears = dashboardArrearsSummary();
+    setFigure(document.getElementById('totalArrearsDisplay'), arrears.total);
+    const arrearsLabel = document.getElementById('arrearsSummaryLabel');
+    if (arrearsLabel) {
+        arrearsLabel.textContent = arrears.count
+            ? `${arabicCount(arrears.count, APARTMENT_FORMS)}${arrears.oldestMonth ? ` · أقدمها ${displayMonth(arrears.oldestMonth)}` : ''}`
+            : 'مفيش متأخرات';
+    }
+
+    // ٤) الاشتراكات المستحقة: المستحق والمسدد والمتبقي ونسبة التحصيل للشهر الحالي.
+    const stats = typeof getMonthCollectionStats === 'function'
+        ? getMonthCollectionStats(month)
+        : { dueCents: 0, paidCents: 0, outstandingCents: 0, priorBalanceCents: 0, rate: null };
+    const dueAmount = (Number(stats.dueCents) || 0) / 100;
+    const paidAmount = (Number(stats.paidCents) || 0) / 100;
+    const outstanding = (Number(stats.outstandingCents) || 0) / 100;
+    const collectionRate = Number.isFinite(Number(stats.rate)) ? Number(stats.rate) : 0;
+    setFigure(document.getElementById('duesOutstandingDisplay'), outstanding);
+    const duesPaidEl = document.getElementById('duesPaidDisplay');
+    const duesDueEl = document.getElementById('duesDueDisplay');
+    if (duesPaidEl) duesPaidEl.textContent = fmtNum(paidAmount);
+    if (duesDueEl) duesDueEl.textContent = fmtNum(dueAmount);
     const rateEl = document.getElementById('collectionRateDisplay');
-    const paidEl = document.getElementById('currentMonthPaidDisplay');
-    const partialEl = document.getElementById('partialPaymentsDisplay');
-    const monthLabel = document.getElementById('currentMonthSummaryLabel');
+    if (rateEl) setFigure(rateEl, collectionRate, '٪');
+    // «المسدد» = نقدي + رصيد سابق، والجزء اللي مش نقدي بيتكتب صريح تحته.
+    const priorAmount = (Number(stats.priorBalanceCents) || 0) / 100;
+    const priorNote = document.getElementById('duesPriorNote');
+    const priorEl = document.getElementById('duesPriorDisplay');
+    if (priorEl) priorEl.textContent = fmtNum(priorAmount);
+    if (priorNote) priorNote.classList[priorAmount > 0 ? 'remove' : 'add']('hidden');
     const rateBar = document.getElementById('collectionRateBar');
-    const progress = rateBar?.parentElement;
-    if (rateEl) { setFigure(rateEl, collectionRate, '٪'); rateEl.setAttribute('data-tone', collectionRate >= 80 ? 'success' : collectionRate >= 50 ? 'warning' : 'danger'); }
-    setFigure(paidEl, currentMonthPaid);
-    if (partialEl) { partialEl.textContent = fmtNum(partialPayments); partialEl.setAttribute('data-tone', partialPayments > 0 ? 'warning' : 'neutral'); }
-    // خلية «دفع جزئي» بتظهر بس لما يكون فيه دفع جزئي فعلي؛ الصفر مش معلومة.
-    document.getElementById('partialPaymentsTile')?.classList[partialPayments > 0 ? 'remove' : 'add']('hidden');
-    if (monthLabel) monthLabel.textContent = displayMonth(currentMonth);
-    if (rateBar) rateBar.style.width = `${collectionRate}%`;
-    if (rateBar) rateBar.setAttribute('data-tone', collectionRate >= 80 ? 'success' : collectionRate >= 50 ? 'warning' : 'danger');
-    if (progress && progress.classList) progress.classList[collectionRate > 0 ? 'remove' : 'add']('hidden');
-    if (progress) { progress.setAttribute('aria-valuenow', String(collectionRate)); progress.setAttribute('aria-valuetext', `${fmtNum(collectionRate)}%`); }
-    renderCashFlowChart(period); renderUnpaidResidents(); renderExpenseBreakdown(period, periodMonths); renderRecent();
+    if (rateBar) {
+        rateBar.style.width = `${collectionRate}%`;
+        rateBar.setAttribute('data-tone', collectionRate >= 80 ? 'success' : collectionRate >= 50 ? 'warning' : 'danger');
+        const track = rateBar.parentElement;
+        if (track && track.classList) {
+            track.classList[collectionRate > 0 ? 'remove' : 'add']('hidden');
+            track.setAttribute('aria-valuenow', String(collectionRate));
+            track.setAttribute('aria-valuetext', `${fmtNum(collectionRate)}%`);
+        }
+    }
+
+    // ٥) المصروفات: مصروفات الشهر النقدية + الإجمالي الكلي.
+    setFigure(document.getElementById('totalExpenseDisplay'), dashboardCashMonthTotal('expenses', month));
+    const expenseLabel = document.getElementById('expensePeriodLabel');
+    if (expenseLabel) expenseLabel.textContent = `${monthLabel} · الإجمالي ${fmtNum(lifetimeExpense)} ج.م`;
+
+    // ٦) الشقق: مسددة وغير مسددة للشهر الحالي.
+    const statuses = (Array.isArray(state.residents) ? state.residents : []).map(resident => getResidentBillingStatus(resident));
+    const paidFlats = statuses.filter(status => status.key === 'paid').length;
+    const unpaidFlats = statuses.filter(status => ['due', 'partial', 'overdue'].includes(status.key)).length;
+    const otherFlats = statuses.length - paidFlats - unpaidFlats;
+    const paidCountEl = document.getElementById('dashPaidCount');
+    const unpaidCountEl = document.getElementById('dashUnpaidCount');
+    if (paidCountEl) paidCountEl.textContent = fmtNum(paidFlats);
+    if (unpaidCountEl) unpaidCountEl.textContent = fmtNum(unpaidFlats);
+    const flatsSub = document.getElementById('dashApartmentsSub');
+    if (flatsSub) {
+        flatsSub.textContent = statuses.length
+            ? `من ${fmtNum(statuses.length)} شقة${otherFlats ? ` · ${fmtNum(otherFlats)} لا مستحق أو معلّقة` : ''}`
+            : 'مفيش شقق مسجلة لسه';
+    }
+
+    renderDashboardRecent();
+    renderDashboardAlerts();
+    refreshDashboardPendingOwnerReports();
+
+    // التحليلات التفصيلية تحت «التحليلات والتفاصيل المالية» زي ما هي.
+    const period = getDashboardPeriod();
+    const breakdownPeriodLabel = document.getElementById('expenseBreakdownPeriodLabel');
+    if (breakdownPeriodLabel) breakdownPeriodLabel.textContent = getDashboardPeriodLabel(period);
+    renderCashFlowChart(period);
+    renderExpenseBreakdown(period, new Set(getDashboardPeriodMonths(period)));
+    renderRecent();
+}
+
+/** آخر العمليات: آخر ٤ حركات (تحصيل أو مصروف) بالأحدث. */
+function renderDashboardRecent() {
+    const host = document.getElementById('dashRecentList');
+    if (!host) return;
+    const rows = [
+        ...(state.income || []).map(item => ({ kind: 'income', item })),
+        ...(state.expenses || []).map(item => ({ kind: 'expense', item }))
+    ].filter(row => Number.isFinite(new Date(row.item.date || 0).getTime()))
+        .sort((a, b) => new Date(b.item.date || 0).getTime() - new Date(a.item.date || 0).getTime())
+        .slice(0, 4);
+    if (!rows.length) {
+        host.innerHTML = '<p class="dash-empty">مفيش عمليات مسجلة لسه.</p>';
+        return;
+    }
+    host.innerHTML = rows.map(row => {
+        const isIncome = row.kind === 'income';
+        const resident = isIncome ? (state.residents || []).find(item => item.id === row.item.residentId) : null;
+        const title = isIncome ? (resident?.name || 'شقة محذوفة') : (row.item.title || 'مصروف');
+        const meta = isIncome
+            ? `${resident ? `شقة ${toArabicDigits(String(resident.apartmentNumber || '—'))} · ` : ''}${formatDate(row.item.date)}`
+            : `${row.item.category || 'مصروف'} · ${formatDate(row.item.date)}`;
+        return `<button type="button" class="dash-op" data-on="click" data-action="switchTab" data-args='${esc(JSON.stringify([isIncome ? 'income' : 'expenses']))}'>
+            <span class="dash-op-icon ${isIncome ? 'is-income' : 'is-expense'}" aria-hidden="true"><i class="fa-solid ${isIncome ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down'}"></i></span>
+            <span class="dash-op-main"><span class="dash-op-title">${esc(title)}</span><span class="dash-op-meta">${esc(meta)}</span></span>
+            <span class="dash-op-value ${isIncome ? 'is-income' : 'is-expense'}">${fmtNum(row.item.amount)} ج.م</span>
+        </button>`;
+    }).join('');
+}
+
+/** التنبيهات: تذكيرات المتأخرات + بلاغات الملاك + إشعارات الإدارة. */
+function renderDashboardAlerts() {
+    const card = document.getElementById('dashboardAlertsCard');
+    if (!card) return;
+    if (typeof renderDashboardRemindersCard === 'function') renderDashboardRemindersCard();
+    const remindersRow = document.getElementById('dashboardRemindersCard');
+    const reportsRow = document.getElementById('dashboardOwnerReportsAlert');
+    const reportsText = document.getElementById('dashboardOwnerReportsText');
+    const pending = Number(dashboardPendingOwnerReports);
+    const hasPending = Number.isFinite(pending) && pending > 0;
+    if (reportsRow) reportsRow.classList.toggle('hidden', !hasPending);
+    if (reportsText && hasPending) {
+        reportsText.textContent = arabicCount(pending, { zero: '', one: 'بلاغ واحد بانتظار قرارك', two: 'بلاغين بانتظار قرارك', few: 'بلاغات بانتظار قرارك', many: 'بلاغًا بانتظار قرارك' });
+    }
+    const notifRow = document.getElementById('dashboardNotificationsAlert');
+    const notifText = document.getElementById('dashboardNotificationsText');
+    const unread = (Array.isArray(state.managerNotifications) ? state.managerNotifications : []).filter(notification => !notification.readAt).length;
+    if (notifRow) notifRow.classList.toggle('hidden', unread === 0);
+    if (notifText && unread) {
+        notifText.textContent = `${arabicCount(unread, { zero: '', one: 'إشعار واحد جديد', two: 'إشعارين جداد', few: 'إشعارات جداد', many: 'إشعارًا جديد' })} من إدارة العمارة`;
+    }
+    const remindersShown = Boolean(remindersRow && !remindersRow.classList.contains('hidden'));
+    const items = (remindersShown ? 1 : 0) + (hasPending ? 1 : 0) + (unread ? 1 : 0);
+    const empty = document.getElementById('dashboardAlertsEmpty');
+    if (empty) empty.classList.toggle('hidden', items > 0);
+    const badge = document.getElementById('dashboardAlertsCount');
+    if (badge) {
+        badge.textContent = items ? fmtNum(items) : '';
+        badge.classList.toggle('hidden', items === 0);
+    }
+}
+
+/** عدد بلاغات الدفع المنتظرة لقرار المدير — استعلام واحد خفيف، مرة كل دقيقة على الأكثر. */
+let dashboardPendingOwnerReports = 0;
+let dashboardPendingOwnerReportsAt = 0;
+let dashboardPendingOwnerReportsBusy = false;
+async function refreshDashboardPendingOwnerReports() {
+    if (dashboardPendingOwnerReportsBusy) return;
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
+    if (typeof activeBuildingId === 'undefined' || !activeBuildingId) return;
+    if (Date.now() - dashboardPendingOwnerReportsAt < 60000) return;
+    dashboardPendingOwnerReportsBusy = true;
+    dashboardPendingOwnerReportsAt = Date.now();
+    try {
+        const { count, error } = await supabaseClient.from('owner_payment_reports')
+            .select('id', { count: 'exact', head: true })
+            .eq('building_id', activeBuildingId)
+            .eq('status', 'pending');
+        if (!error && typeof count === 'number') {
+            dashboardPendingOwnerReports = count;
+            renderDashboardAlerts();
+        }
+    } catch (error) {
+        // الشبكة قطعت: نسيب التنبيه زي ما هو بدل ما نقول صفر غلط.
+    } finally {
+        dashboardPendingOwnerReportsBusy = false;
+    }
+}
+
+const DASH_DETAIL_KINDS = ['balance', 'income', 'expenses', 'dues', 'arrears', 'paid', 'unpaid', 'recent'];
+
+function openDashboardDetail(kind) {
+    if (typeof requireManager === 'function' && !requireManager()) return;
+    renderDashboardDetail(kind);
+    if (typeof openModal === 'function') openModal('dashboardDetailModal');
+}
+
+function dashDetailMoney(value) {
+    return `<b>${fmtNum(value)} ج.م</b>`;
+}
+
+function renderDashboardDetail(kind) {
+    const key = DASH_DETAIL_KINDS.includes(kind) ? kind : 'balance';
+    const month = getCurrentMonth();
+    const monthLabel = displayMonth(month);
+    const title = document.getElementById('dashDetailTitle');
+    const sub = document.getElementById('dashDetailSub');
+    const summary = document.getElementById('dashDetailSummary');
+    const body = document.getElementById('dashDetailBody');
+    const foot = document.getElementById('dashDetailAction');
+    const arrearsHost = document.getElementById('unpaidResidentsContainer');
+    if (arrearsHost) arrearsHost.replaceChildren();
+    if (body) body.innerHTML = '';
+    if (summary) summary.innerHTML = '';
+    const residents = Array.isArray(state.residents) ? state.residents : [];
+    const rowHtml = (titleText, meta, value, tone = '') => `<div class="dash-detail-row"><span class="dash-detail-main"><span class="dash-detail-title">${esc(titleText)}</span><span class="dash-detail-meta">${esc(meta)}</span></span><span class="dash-detail-value ${tone}">${value}</span></div>`;
+    const setFoot = (label, action) => {
+        if (!foot) return;
+        foot.textContent = label;
+        foot.setAttribute('data-args', JSON.stringify([action]));
+        foot.classList.remove('hidden');
+    };
+
+    if (key === 'balance') {
+        if (title) title.textContent = 'الرصيد النقدي';
+        if (sub) sub.textContent = 'الخزنة الرئيسية والصناديق — الأرصدة دلوقتي';
+        const balances = /** @type {Record<string, number>} */ (state.cashAccountBalances || {});
+        const lifetimeIncome = (state.income || []).reduce((s, i) => s + (parseFloat(i.amount) || 0), 0);
+        const lifetimeExpense = (state.expenses || []).reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+        const net = (state.startingBalance || 0) + lifetimeIncome - lifetimeExpense;
+        const codes = typeof CASH_ACCOUNTS === 'object' && CASH_ACCOUNTS ? Object.keys(CASH_ACCOUNTS) : ['main'];
+        let total = 0;
+        const rows = codes.map(code => {
+            const value = Number.isFinite(Number(balances[code])) ? Number(balances[code]) : (code === 'main' ? net : 0);
+            total += value;
+            const label = typeof getCashAccountLabel === 'function' ? getCashAccountLabel(code) : code;
+            return rowHtml(label, code === 'main' ? 'الرصيد المتاح للصرف' : 'فلوس مخصصة', dashDetailMoney(value), value < 0 ? 'is-danger' : '');
+        });
+        if (summary) summary.innerHTML = `<div class="dash-detail-total"><span>إجمالي الخزنة والصناديق</span>${dashDetailMoney(total)}</div>`;
+        if (body) body.innerHTML = rows.join('');
+        setFoot('افتح الخزنة', 'balance');
+        return;
+    }
+
+    if (key === 'income' || key === 'expenses') {
+        const isIncome = key === 'income';
+        if (title) title.textContent = isIncome ? 'تحصيلات الشهر' : 'مصروفات الشهر';
+        if (sub) sub.textContent = `${monthLabel} · ${isIncome ? 'النقد اللي دخل الخزنة' : 'النقد اللي خرج من الخزنة'} في الشهر`;
+        const rows = dashboardSortByDateDesc(dashboardCashMonthRows(key, month));
+        const total = rows.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+        if (summary) {
+            summary.innerHTML = `<div class="dash-detail-total"><span>${isIncome ? 'إجمالي التحصيلات' : 'إجمالي المصروفات'} · ${arabicCount(rows.length, isIncome ? DASH_MOVE_FORMS : DASH_EXPENSE_FORMS)}</span>${dashDetailMoney(total)}</div>`;
+        }
+        if (body) {
+            body.innerHTML = rows.length ? rows.map(item => {
+                if (isIncome) {
+                    const resident = residents.find(candidate => candidate.id === item.residentId);
+                    const apartment = resident ? `شقة ${toArabicDigits(String(resident.apartmentNumber || '—'))} · ` : '';
+                    const fund = typeof getCashAccountLabel === 'function' ? ` · ${getCashAccountLabel(item.cashAccountCode || 'main')}` : '';
+                    return rowHtml(resident?.name || 'شقة محذوفة', `${apartment}${formatDate(item.date)}${fund}`, dashDetailMoney(item.amount), 'is-income');
+                }
+                return rowHtml(item.title || 'مصروف', `${item.category || 'مصروف'} · ${formatDate(item.date)}`, dashDetailMoney(item.amount), 'is-expense');
+            }).join('') : '<p class="dash-empty">مفيش حركات مسجلة في الشهر ده.</p>';
+        }
+        setFoot(isIncome ? 'افتح التحصيلات' : 'افتح المصروفات', key);
+        return;
+    }
+
+    if (key === 'dues') {
+        if (title) title.textContent = 'الاشتراكات المستحقة';
+        if (sub) sub.textContent = `${monthLabel} · المستحق والمسدد والمتبقي لكل شقة`;
+        const stats = typeof getMonthCollectionStats === 'function' ? getMonthCollectionStats(month) : { dueCents: 0, paidCents: 0, outstandingCents: 0, rate: null };
+        const due = (Number(stats.dueCents) || 0) / 100;
+        const paid = (Number(stats.paidCents) || 0) / 100;
+        const remaining = (Number(stats.outstandingCents) || 0) / 100;
+        const rate = Number.isFinite(Number(stats.rate)) ? Number(stats.rate) : 0;
+        if (summary) {
+            summary.innerHTML = `<div class="dash-detail-cells">
+                <div><span>المستحق</span>${dashDetailMoney(due)}</div>
+                <div><span>المسدد</span>${dashDetailMoney(paid)}</div>
+                <div><span>المتبقي</span>${dashDetailMoney(remaining)}</div>
+                <div><span>نسبة التحصيل</span><b>${fmtNum(rate)}٪</b></div>
+            </div>`;
+        }
+        const rows = residents.map(resident => ({
+            resident,
+            due: typeof getMonthlyDueAmountForMonth === 'function' ? getMonthlyDueAmountForMonth(resident, month) : 0,
+            paid: getMonthlyDuePaidAmount(resident.id, month)
+        })).filter(row => row.due > 0 || row.paid > 0)
+            .sort((a, b) => (b.due - b.paid) - (a.due - a.paid));
+        if (body) {
+            body.innerHTML = rows.length ? rows.map(row => {
+                const left = Math.max(0, Math.round((row.due - row.paid) * 100) / 100);
+                return rowHtml(row.resident.name, `شقة ${toArabicDigits(String(row.resident.apartmentNumber || '—'))} · مستحق ${fmtNum(row.due)} · مسدد ${fmtNum(row.paid)}`, dashDetailMoney(left), left > 0 ? 'is-danger' : 'is-income');
+            }).join('') : '<p class="dash-empty">مفيش اشتراكات مستحقة الشهر ده.</p>';
+        }
+        setFoot('افتح الشقق', 'dues');
+        return;
+    }
+
+    if (key === 'arrears') {
+        if (title) title.textContent = 'المتأخرات';
+        if (sub) sub.textContent = 'الشقق اللي عليها فلوس من شهور سابقة — والتذكير من هنا';
+        const arrears = dashboardArrearsSummary();
+        if (summary) {
+            summary.innerHTML = `<div class="dash-detail-total"><span>${arrears.count ? arabicCount(arrears.count, APARTMENT_FORMS) : 'مفيش متأخرات'}</span>${dashDetailMoney(arrears.total)}</div>`;
+        }
+        if (typeof renderUnpaidResidents === 'function') renderUnpaidResidents();
+        setFoot('تذكيرات المتأخرات', 'arrears');
+        return;
+    }
+
+    if (key === 'paid' || key === 'unpaid') {
+        const isPaid = key === 'paid';
+        if (title) title.textContent = isPaid ? 'الشقق المسددة' : 'الشقق غير المسددة';
+        if (sub) sub.textContent = `${monthLabel} · ${isPaid ? 'دفعت اشتراك الشهر بالكامل' : 'لسه عليها باقي في الشهر'}`;
+        const wanted = isPaid ? ['paid'] : ['due', 'partial', 'overdue'];
+        const rows = residents.map(resident => {
+            const status = getResidentBillingStatus(resident);
+            return { resident, status, paid: getMonthlyDuePaidAmount(resident.id, month), due: typeof getMonthlyDueAmountForMonth === 'function' ? getMonthlyDueAmountForMonth(resident, month) : 0 };
+        }).filter(row => wanted.includes(row.status.key));
+        const total = rows.reduce((sum, row) => sum + (isPaid ? row.paid : Math.max(0, row.due - row.paid)), 0);
+        if (summary) summary.innerHTML = `<div class="dash-detail-total"><span>${arabicCount(rows.length, APARTMENT_FORMS)}</span>${dashDetailMoney(Math.round(total * 100) / 100)}</div>`;
+        if (body) {
+            body.innerHTML = rows.length ? rows.map(row => {
+                const left = Math.max(0, Math.round((row.due - row.paid) * 100) / 100);
+                const meta = isPaid ? `دفعت ${fmtNum(row.paid)} ج.م` : `مستحق ${fmtNum(row.due)} · دفع ${fmtNum(row.paid)}`;
+                return rowHtml(row.resident.name, `شقة ${toArabicDigits(String(row.resident.apartmentNumber || '—'))} · ${meta}`, dashDetailMoney(isPaid ? row.paid : left), isPaid ? 'is-income' : 'is-danger');
+            }).join('') : `<p class="dash-empty">${isPaid ? 'مفيش شقق سددت الشهر ده لسه.' : 'كل الشقق مسددة الشهر ده.'}</p>`;
+        }
+        setFoot('افتح الشقق', key);
+        return;
+    }
+
+    // recent
+    if (title) title.textContent = 'آخر العمليات المالية';
+    if (sub) sub.textContent = 'آخر ١٢ حركة على الخزنة — تحصيل ومصروف';
+    const rows = [
+        ...(state.income || []).map(item => ({ kind: 'income', item })),
+        ...(state.expenses || []).map(item => ({ kind: 'expense', item }))
+    ].filter(row => Number.isFinite(new Date(row.item.date || 0).getTime()))
+        .sort((a, b) => new Date(b.item.date || 0).getTime() - new Date(a.item.date || 0).getTime())
+        .slice(0, 12);
+    if (body) {
+        body.innerHTML = rows.length ? rows.map(row => {
+            const isIncome = row.kind === 'income';
+            const resident = isIncome ? residents.find(item => item.id === row.item.residentId) : null;
+            const titleText = isIncome ? (resident?.name || 'شقة محذوفة') : (row.item.title || 'مصروف');
+            const meta = `${isIncome ? 'تحصيل' : 'مصروف'} · ${formatDate(row.item.date)}`;
+            return rowHtml(titleText, meta, dashDetailMoney(row.item.amount), isIncome ? 'is-income' : 'is-expense');
+        }).join('') : '<p class="dash-empty">مفيش عمليات مسجلة لسه.</p>';
+    }
+    setFoot('افتح التحصيلات', 'recent');
+}
+
+/** زر «افتح الشاشة الكاملة» جوه لوحة التفاصيل. */
+function dashboardDetailGo(kind) {
+    if (typeof closeModal === 'function') closeModal('dashboardDetailModal');
+    const key = String(kind || '');
+    if (key === 'arrears') {
+        if (typeof openArrearsRemindersList === 'function') openArrearsRemindersList('');
+        return;
+    }
+    if (key === 'balance') { switchTab('cashbox'); return; }
+    if (key === 'expenses') { switchTab('expenses'); return; }
+    if (key === 'paid' || key === 'unpaid') {
+        const select = /** @type {HTMLSelectElement} */ (document.getElementById('residentStatusFilter'));
+        if (select) select.value = key;
+        switchTab('residents');
+        if (typeof renderResidentsGrid === 'function') renderResidentsGrid();
+        return;
+    }
+    if (key === 'dues') { switchTab('residents'); return; }
+    switchTab('income');
+}
+
+/** بلاغات الملاك: نفس المسار اللي إشعارات الإدارة بتفتحه (تقرير المتأخرات ← طابور البلاغات). */
+function openOwnerReportsQueue() {
+    if (typeof requireManager === 'function' && !requireManager()) return;
+    switchTab('reports');
+    if (typeof switchReportTab === 'function') switchReportTab('arrears');
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (typeof focusOwnerReportsQueue === 'function') focusOwnerReportsQueue();
+    }));
 }
 
 function renderCashFlowChart(period = getDashboardPeriod()) {
@@ -537,6 +911,7 @@ function renderCashFlowChart(period = getDashboardPeriod()) {
 
 function renderUnpaidResidents() {
     const c = document.getElementById('unpaidResidentsContainer');
+    if (!c) return;
     const warning = document.getElementById('unpaidResidentsWarning');
     if (warning) warning.classList.add('hidden');
     if (!state.residents.length) { c.innerHTML = '<p class="text-slate-500 text-xs text-center py-2">أضف شقق أولاً</p>'; return; }
@@ -1018,29 +1393,13 @@ function renderResidentsGrid(options) {
             : 'الاشتراكات الشهرية';
     }
 
-    const getStatus = resident => {
-        if (typeof getResidentCurrentBillingState === 'function' && getResidentCurrentBillingState(resident) === 'suspended') {
-            return { key: 'suspended', label: 'معلّقة', className: 'text-slate-300 bg-slate-500/15 border-slate-500/30' };
-        }
-        const outstanding = getMonthOutstanding(resident, getCurrentMonth());
-        const paid = getMonthlyDuePaidAmount(resident.id, getCurrentMonth());
-        const previousArrears = calculateCumulativeDebt(resident.id);
-        if (previousArrears.totalDebt > 0) {
-            return { key: 'overdue', label: 'متأخر', className: 'text-rose-400 bg-rose-500/10 border-rose-500/20' };
-        }
-        if (isResidentNoDueThisMonth(resident, paid)) return { key: 'nodue', label: 'لا مستحق', className: 'text-slate-300 bg-slate-500/10 border-slate-500/25' };
-        if (outstanding <= 0) return { key: 'paid', label: 'مسدد', className: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' };
-        if (paid > 0) return { key: 'partial', label: 'جزئي', className: 'text-amber-400 bg-amber-500/10 border-amber-500/20' };
-        if (!isSubscriptionMonthOverdue(getCurrentMonth())) {
-            return { key: 'due', label: 'مستحق', className: 'text-sky-400 bg-sky-500/10 border-sky-500/20' };
-        }
-        return { key: 'overdue', label: 'متأخر', className: 'text-rose-400 bg-rose-500/10 border-rose-500/20' };
-    };
+    const getStatus = resident => getResidentBillingStatus(resident);
 
     const all = state.residents.map(r => ({ r, status: getStatus(r), debt: calculateCumulativeDebt(r.id) }));
     let list = all;
     if (s) list = list.filter(item => String(item.r.name || '').toLocaleLowerCase('ar-EG').includes(s) || String(item.r.apartmentNumber || '').toLocaleLowerCase('ar-EG').includes(s) || String(item.r.floor || '').toLocaleLowerCase('ar-EG').includes(s));
     if (statusFilter === 'arrears') list = list.filter(item => item.status.key === 'overdue' || item.status.key === 'partial');
+    else if (statusFilter === 'unpaid') list = list.filter(item => ['due', 'partial', 'overdue'].includes(item.status.key));
     else if (statusFilter !== 'all') list = list.filter(item => item.status.key === statusFilter);
 
     const byApartment = (a, b) => String(a.r.apartmentNumber || '').localeCompare(String(b.r.apartmentNumber || ''), 'ar', { numeric: true });

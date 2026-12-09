@@ -34,7 +34,8 @@ test('the dashboard KPI subtitles state the period on a 360 phone', async ({ pag
         }, id);
         expect(box.display, `${id} display`).not.toBe('none');
         expect(box.height, `${id} is on screen`).toBeGreaterThan(0);
-        expect(box.text).toMatch(/منذ بدء التسجيل/);
+        expect(box.text).toMatch(/نوفمبر ٢٠٢٦/);
+        expect(box.text).toMatch(/الإجمالي/);
     }
 });
 

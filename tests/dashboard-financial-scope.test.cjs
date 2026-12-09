@@ -1,16 +1,36 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const path = require('node:path');
 const test = require('node:test');
 
-const html = fs.readFileSync('index.html', 'utf8');
+const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+const html = read('index.html');
+const render = read('js/render.js');
 
-test('dashboard clarifies lifetime scope for income, expenses, and cash balance', () => {
-    assert.match(html, /id="totalIncomeDisplay"[\s\S]*?<\/h3>\s*<p[^>]*>إجمالي التحصيلات المسجلة منذ بدء التسجيل<\/p>/);
-    assert.match(html, /id="totalExpenseDisplay"[\s\S]*?<\/h3>\s*<p[^>]*>إجمالي المصروفات المسجلة منذ بدء التسجيل<\/p>/);
-    assert.match(html, /الرصيد الحالي بالخزنة[\s\S]*?id="netBalanceDisplay"[\s\S]*?id="otherFundsLabel"[\s\S]*?<p[^>]*>الخزنة الرئيسية: الرصيد الافتتاحي \+ التحصيلات − المصروفات المسجلة منذ بدء التسجيل<\/p>/);
+test('every dashboard number says what it counts, right under the figure', () => {
+    assert.match(html, /id="netBalanceDisplay"[\s\S]*?id="otherFundsLabel"/);
+    assert.match(html, /id="totalIncomeDisplay"[\s\S]*?id="incomePeriodLabel"/);
+    assert.match(html, /id="totalArrearsDisplay"[\s\S]*?id="arrearsSummaryLabel"/);
+    const expenseRow = html.slice(html.indexOf('data-args=\'["expenses"]\''), html.indexOf('data-args=\'["paid"]\''));
+    assert.match(expenseRow, /id="expensePeriodLabel"[\s\S]*?id="totalExpenseDisplay"/);
 });
 
-test('the separate current-month summary remains available and explicitly labeled', () => {
-    assert.match(html, /id="monthSummaryTitle"[^>]*>[\s\S]*?ملخص الشهر الحالي/);
-    assert.match(html, /aria-label="نسبة تحصيل الشهر الحالي"/);
+test('income and expenses answer the current month and keep the all-records total on the line', () => {
+    assert.match(render, /incomeLabel\.textContent = `\$\{monthLabel\} · الإجمالي \$\{fmtNum\(lifetimeIncome\)\} ج\.م`/);
+    assert.match(render, /expenseLabel\.textContent = `\$\{monthLabel\} · الإجمالي \$\{fmtNum\(lifetimeExpense\)\} ج\.م`/);
+    // نفس أساس تقرير الخزنة: الشهر النقدي للحركة (يوم القبض)، مش شهر الاستحقاق.
+    assert.match(render, /function dashboardCashMonthOf\(item\) \{[\s\S]*?cashMonthLabelFromIso\(item\?\.date\)[\s\S]*?\|\| String\(item\?\.month \|\| ''\)/);
+    assert.match(render, /setFigure\(document\.getElementById\('totalIncomeDisplay'\), dashboardCashMonthTotal\('income', month\)\)/);
+    assert.match(render, /setFigure\(document\.getElementById\('totalExpenseDisplay'\), dashboardCashMonthTotal\('expenses', month\)\)/);
+});
+
+test('the cash balance card shows the main cashbox and lists the other funds beside it', () => {
+    assert.match(render, /const mainBalance = Number\.isFinite\(Number\(balances\.main\)\) \? Number\(balances\.main\) : net;/);
+    assert.match(render, /\['development', 'emergency'\][\s\S]*?\.filter\(fund => fund\.value !== 0\)/);
+    assert.match(render, /· الإجمالي \$\{fmtNum\(totalFunds\)\} ج\.م/);
+});
+
+test('the subscriptions row reads the one collection figure every screen uses', () => {
+    assert.match(render, /const stats = typeof getMonthCollectionStats === 'function'[\s\S]*?: \{ dueCents: 0, paidCents: 0, outstandingCents: 0, rate: null \};/);
+    assert.match(render, /setFigure\(document\.getElementById\('duesOutstandingDisplay'\), outstanding\)/);
 });

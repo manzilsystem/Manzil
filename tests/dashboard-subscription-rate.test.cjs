@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const digitHelpers = require('./helpers/digits.cjs');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'render.js'), 'utf8');
-const start = source.indexOf('function renderDashboard() {');
+const start = source.indexOf('const DASH_MOVE_FORMS');
 const end = source.indexOf('\nfunction renderCashFlowChart(', start);
 if (start < 0 || end < 0) throw new Error('renderDashboard function not found');
 const dashboardSource = source.slice(start, end);
@@ -24,7 +24,7 @@ test('dashboard collection rate uses the effective subscription rate for the cur
                 style: {},
                 parentElement: { setAttribute() {} },
                 setAttribute() {},
-                classList: { add() {}, remove() {} }
+                classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }
             });
             return elements.get(id);
         }
@@ -46,12 +46,27 @@ test('dashboard collection rate uses the effective subscription rate for the cur
         getDashboardPeriodMonths: () => [currentMonth],
         matchesDashboardPeriod: record => record.month === currentMonth,
         getCurrentMonth: () => currentMonth,
+        displayMonth: value => String(value),
+        arabicCount: (count) => String(count),
+        APARTMENT_FORMS: { zero: '', one: '', two: '', few: '', many: '' },
         getSubscriptionAmountForMonth: (_resident, month) => month === currentMonth ? 150 : 100,
         normalizeIncomePurpose: p => p || 'subscription',
         isSubscriptionIncome: () => true,
         getPaidAmountForMonth: () => 75,
         getMonthlyDuePaidAmount: () => 75,
+        getMonthlyDueAmountForMonth: () => 150,
+        getMonthCollectionStats: () => ({ dueCents: 15000, paidCents: 7500, outstandingCents: 7500, rate: 50 }),
+        calculateCumulativeDebt: () => ({ totalDebt: 0, oldestMonth: null }),
+        getResidentCurrentBillingState: () => 'active',
+        getMonthOutstanding: () => 75,
+        isResidentNoDueThisMonth: () => false,
+        isSubscriptionMonthOverdue: () => false,
+        getCashAccountLabel: code => code,
+        monthLabelToKey: () => '',
+        cashMonthLabelFromIso: () => currentMonth,
+        formatDate: () => '',
         ...digitHelpers, fmtNum: value => String(value),
+        esc: value => String(value),
         renderCashFlowChart() {},
         renderUnpaidResidents() {},
         renderExpenseBreakdown() {},
@@ -60,6 +75,7 @@ test('dashboard collection rate uses the effective subscription rate for the cur
     vm.runInNewContext(dashboardSource + '\nrenderDashboard();', sandbox, { filename: 'js/render.js' });
 
     assert.equal(elements.get('collectionRateDisplay').textContent, '50٪');
-    assert.equal(elements.get('currentMonthPaidDisplay').textContent, '75 ج.م');
+    assert.equal(elements.get('duesPaidDisplay').textContent, '75');
+    assert.equal(elements.get('duesOutstandingDisplay').textContent, '75 ج.م');
     assert.equal(elements.get('collectionRateBar').style.width, '50%');
 });
