@@ -6004,8 +6004,10 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 }
 
 .building-map { display: flex; flex-direction: column; gap: var(--space-65); }
-.floor-band { display: flex; flex-direction: column; gap: var(--space-50); padding: var(--space-50) var(--space-60); border: 1px solid var(--border-color); border-radius: var(--radius-95); background: color-mix(in srgb, var(--bg-card) 70%, transparent); }
-.floor-band.needs-action { border-color: var(--state-danger-line); }
+/* شريط الدور والكارت على توكِنات الديزاين سيستم: إطار وسطوح ونصف قطر ونغمات الحالة.
+   الحشو والمسافات والمقاسات زي ما هي عشان الشبكة والالتفاف ما يتغيّروش. */
+.floor-band { display: flex; flex-direction: column; gap: var(--space-50); padding: var(--space-50) var(--space-60); border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-card); background: var(--ds-surface); }
+.floor-band.needs-action { border-color: var(--ds-danger-line); }
 /* الليبل متوسّط على الكارت بالظبط بـabsolute، والعدّاد والمتأخرات على الطرف الأول
    والسهم على الطرف التاني. الطرف الأول محدود بـ42%، والفلاج سايح على 11.9px
    (استثناء من حد الـ12) وبيلتف بدل ما بيتقصّ، فالرقم والعملة بيظهروا كاملين ومش
@@ -6066,14 +6068,14 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .apt-tile {
     display: flex; flex-direction: column; gap: var(--space-25);
     min-height: 5.5rem; padding: var(--space-60); text-align: start;
-    border: 1px solid var(--border-color); border-radius: var(--radius-85);
-    background: color-mix(in srgb, var(--bg-input) 70%, transparent);
-    color: var(--text-main);
+    border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-field);
+    background: var(--ds-surface-2);
+    color: var(--ds-text);
 }
-.apt-tile:hover { border-color: var(--accent-color); }
+.apt-tile:hover { border-color: var(--ds-primary-line); }
 .apt-tile-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-40); }
 .apt-tile-num { font-size: var(--font-105); font-weight: var(--weight-800); line-height: var(--leading-120); font-variant-numeric: tabular-nums; }
-.apt-tile-badge { font-size: var(--font-60); font-weight: var(--weight-800); padding: var(--space-10) var(--space-40); border-radius: var(--radius-pill); border: 1px solid transparent; white-space: nowrap; }
+.apt-tile-badge { font-size: var(--font-60); font-weight: var(--weight-800); padding: var(--space-10) var(--space-40); border-radius: var(--ds-radius-chip); border: var(--ds-border-1) solid transparent; white-space: nowrap; }
 /* A long apartment or owner name used to stay on one line, so the tile grew past the
    phone edge (46px of page scroll at 320). It wraps now: two lines at most, and the
    12px font never shrinks below the readable minimum he set for on-screen text. */
@@ -6084,18 +6086,18 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
 }
 .apt-tile-amount { margin-top: auto; align-self: flex-start; font-size: var(--font-75); font-weight: var(--weight-800); font-variant-numeric: tabular-nums; }
-.apt-tile--overdue { border-color: var(--state-danger-line); background: var(--state-danger-soft); }
-.apt-tile--overdue .apt-tile-amount { color: var(--state-danger); }
-.apt-tile--partial { border-color: var(--state-warning-line); background: var(--state-warning-soft); }
+.apt-tile--overdue { border-color: var(--ds-danger-line); background: var(--ds-danger-soft); }
+.apt-tile--overdue .apt-tile-amount { color: var(--ds-danger); }
+.apt-tile--partial { border-color: var(--ds-warning-line); background: var(--ds-warning-soft); }
 
 /* شرائح الحالة (الشقق + شيت الشقة) بقت من مكوّن الـDS: ds-badge مع ds-badge--success
    / --warning / --info / --danger. ألوانها من توكنز الـDS، فمفيش نسخة تانية هنا تتغلّب عليها. */
-.apt-tile--paid { border-color: var(--state-success-line); background: var(--state-success-soft); }
-.apt-tile--paid .apt-tile-amount { color: var(--state-success); }
-.apt-tile--nodue { border-color: var(--border-color); background: var(--surface-raised); }
-.apt-tile--nodue .apt-tile-badge { color: var(--text-muted); border-color: var(--border-color); }
+.apt-tile--paid { border-color: var(--ds-success-line); background: var(--ds-success-soft); }
+.apt-tile--paid .apt-tile-amount { color: var(--ds-success); }
+.apt-tile--nodue { border-color: var(--ds-line); background: var(--ds-surface-raised); }
+.apt-tile--nodue .apt-tile-badge { color: var(--ds-text-3); border-color: var(--ds-line); }
 .apt-tile--suspended { opacity: var(--opacity-65); border-style: dashed; }
-.apt-tile--suspended .apt-tile-badge { color: var(--text-muted); border-color: var(--border-color); }
+.apt-tile--suspended .apt-tile-badge { color: var(--ds-text-3); border-color: var(--ds-line); }
 
 .map-more { align-self: center; }
 .map-empty-icon { width: 3rem; height: 3rem; margin-inline: auto; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-85); background: color-mix(in srgb, var(--accent-color) 12%, transparent); color: var(--c-primary-ink); }
