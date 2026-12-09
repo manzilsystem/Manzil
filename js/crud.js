@@ -1880,6 +1880,27 @@ async function handleResidentSubmit(e) {
     if (shouldProvisionOwner && targetResidentId) await provisionOwnerAccess(targetResidentId, { changeOwner: ownerChangeRequested });
 }
 
+/**
+ * حساب مالك موجود بالفعل على رقم الشقة دي: مالك واحد عنده أكتر من شقة.
+ * بيرجع الشقق اللي الحساب ده مربوط بيها، أو null لو الشقة ليها حسابها الخاص.
+ * عرض/تأكيد بس — الربط نفسه بيحصل في manage-owner-access بعد موافقة المدير.
+ * @param {{ id?: string, phone?: string, userId?: string|null }|undefined} resident
+ * @param {Array<{ id: string, phone?: string, userId?: string|null, apartmentNumber?: string }>} residents
+ * @returns {{ userId: string, apartments: string[] }|null}
+ */
+function findOwnerAccountForResident(resident, residents) {
+    if (!resident || resident.userId || typeof analyzePhone !== 'function') return null;
+    const target = analyzePhone(resident.phone).e164;
+    if (!target) return null;
+    const shared = (residents || []).filter(item => item && item.id !== resident.id && item.userId
+        && analyzePhone(item.phone).e164 === target);
+    if (!shared.length) return null;
+    return {
+        userId: String(shared[0].userId),
+        apartments: shared.map(item => String(item.apartmentNumber || '').trim()).filter(Boolean)
+    };
+}
+
 async function getOwnerProvisioningErrorCode(error, data) {
     if (typeof data?.error === 'string') return data.error;
     const response = error?.context;
@@ -1917,15 +1938,40 @@ async function provisionOwnerAccess(residentId, options = {}) {
         previous_owner_release_failed: 'تعذر فصل حساب المالك السابق عن الشقة، فلم يتم تغيير المالك. أعد المحاولة أو راجع الإعدادات.',
         account_release_failed: 'اتحذفت الشقة، لكن حساب المالك المرتبط بيها لم يُحذف. راجع الإعدادات لحذفه.',
         account_still_linked: 'حساب المالك ده لسه مرتبط بشقة تانية، فمش هيتحذف. احذف الشقق الباقية الأول.',
-        account_not_owner_login: 'الحساب ده مش حساب مالك شقة، فمش هيتحذف من هنا.'
+        account_not_owner_login: 'الحساب ده مش حساب مالك شقة، فمش هيتحذف من هنا.',
+        phone_not_registered: 'مفيش حساب مالك بالرقم ده. استخدم «إنشاء حساب المالك».',
+        resident_has_other_owner: 'الشقة دي مربوطة بحساب مالك تاني. لو المالك اتغيّر، غيّره من تعديل الشقة الأول.',
+        no_existing_unit: 'الحساب ده مش مربوط بأي شقة، فمفيش حاجة نربطها بيه. استخدم «إنشاء حساب المالك».',
+        link_failed: 'تعذر ربط الشقة بالحساب. لم يتغيّر أي شيء؛ حاول تاني.',
+        account_link_lookup_failed: 'تعذر التحقق من شقق الحساب الحالي. حاول تاني.'
     };
+    const residentsList = typeof state !== 'undefined' && Array.isArray(state.residents) ? state.residents : [];
+    const targetResident = residentsList.find(item => item.id === residentId);
+    const sharedAccount = !(options && options.changeOwner) && typeof findOwnerAccountForResident === 'function'
+        ? findOwnerAccountForResident(targetResident, residentsList)
+        : null;
     let data;
     try {
         const body = { resident_id: residentId };
-        if (options && options.changeOwner) body.action = 'change_owner';
+        if (options && options.changeOwner) {
+            body.action = 'change_owner';
+        } else if (sharedAccount) {
+            // نفس الرقم على شقة تانية = مالك واحد بأكتر من شقة، مش حساب جديد. القرار هنا
+            // صريح ومكتوب للمدير، ومحدش بيتحوّل لحساب حد تاني بالغلط.
+            const linkedUnits = [...new Set(sharedAccount.apartments)]
+                .map(apartment => typeof formatApartmentLabelArabic === 'function' ? formatApartmentLabelArabic(apartment) : `شقة ${apartment}`)
+                .join('، ');
+            const thisUnit = typeof formatApartmentLabelArabic === 'function'
+                ? formatApartmentLabelArabic(targetResident?.apartmentNumber)
+                : `شقة ${targetResident?.apartmentNumber || ''}`;
+            const confirmed = confirm(`الرقم ده مربوط بحساب مالك على ${linkedUnits} — نربط ${thisUnit} بنفس الحساب؟\nهيدخل برقمه السري المعتاد ويلاقي الشقتين، وكل شقة حسابها لوحدها.`);
+            if (!confirmed) return;
+            body.action = 'link_existing_owner';
+        }
+        const linking = body.action === 'link_existing_owner';
         const result = await supabaseClient.functions.invoke('manage-owner-access', { body });
         data = result.data;
-        if (result.error || !data?.temporary_pin) {
+        if (result.error || (linking ? data?.ok !== true : !data?.temporary_pin)) {
             const errorCode = await getOwnerProvisioningErrorCode(result.error, data);
             const status = result.error?.context?.status;
             console.error('Owner provisioning failed:', errorCode || result.error?.message || 'unknown error');
@@ -1937,7 +1983,17 @@ async function provisionOwnerAccess(residentId, options = {}) {
         }
         const loaded = await loadState();
         if (loaded !== true) {
-            toast('تم إنشاء الحساب، لكن لم يُعرض الرمز لتعذر التحقق من الجلسة. سجّل الدخول مجددًا وتحقق من الحساب قبل إعادة الإصدار.', 'error');
+            toast(linking
+                ? 'تم ربط الشقة، لكن تعذر تحديث البيانات. أعد تحميل الصفحة للتأكد من الحساب.'
+                : 'تم إنشاء الحساب، لكن لم يُعرض الرمز لتعذر التحقق من الجلسة. سجّل الدخول مجددًا وتحقق من الحساب قبل إعادة الإصدار.', 'error');
+            return;
+        }
+        if (linking) {
+            renderAll();
+            if (typeof renderSettingsOwnerAccess === 'function') renderSettingsOwnerAccess();
+            toast(data?.already_linked
+                ? 'الشقة مربوطة بالحساب ده بالفعل.'
+                : 'تم ربط الشقة بحساب المالك. نفس الرقم السري بيفتح الشقتين، وكل شقة حسابها لوحدها.', 'success');
             return;
         }
     } catch (error) {
@@ -1948,7 +2004,7 @@ async function provisionOwnerAccess(residentId, options = {}) {
     renderAll();
     if (typeof renderSettingsOwnerAccess === 'function') renderSettingsOwnerAccess();
     const phoneDisplay = /** @type {any} */ (document.getElementById('ownerTempPinPhone'));
-    const resident = state.residents.find(item => item.id === residentId);
+    const resident = targetResident;
     phoneDisplay.textContent = data.phone;
     phoneDisplay.dataset.phone = data.phone;
     phoneDisplay.dataset.apartmentNumber = resident?.apartmentNumber || '';
