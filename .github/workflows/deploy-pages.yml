@@ -1,0 +1,127 @@
+name: Deploy Pages
+
+# النشر على GitHub Pages بعد ما الـrequired checks تبقى خضر على نفس الـsha.
+# قبل كده النشر كان builder قديم (legacy) بياخد من فرع main مباشرة، فكان بينشر
+# كوميت ممكن يكون الـCI بتاعه أحمر. الـworkflow ده هو البوابة الوحيدة للنشر.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Required checks green
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Wait for the required checks on this commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          required=(
+            "Node regression tests"
+            "Migration drift"
+            "Chromium smoke and settings flows (1)"
+            "Chromium smoke and settings flows (2)"
+            "Chromium smoke and settings flows (3)"
+            "Chromium smoke and settings flows (4)"
+          )
+          deadline=$(( $(date +%s) + 2400 ))
+          while :; do
+            json="$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100")"
+            pending=0
+            for name in "${required[@]}"; do
+              line="$(printf '%s' "$json" | jq -r --arg n "$name" '
+                [.check_runs[] | select(.name == $n)]
+                | sort_by(.started_at // "")
+                | last
+                | "\(.status // "missing")|\(.conclusion // "")"')"
+              status="${line%%|*}"
+              conclusion="${line##*|}"
+              if [ "$status" = "missing" ]; then
+                echo "::warning::$name has not reported yet"
+                pending=1
+              elif [ "$status" != "completed" ]; then
+                echo "$name: $status"
+                pending=1
+              elif [ "$conclusion" != "success" ]; then
+                echo "::error::$name finished with $conclusion"
+                exit 1
+              else
+                echo "$name: success"
+              fi
+            done
+            if [ "$pending" -eq 0 ]; then
+              echo "All required checks are green on $SHA"
+              exit 0
+            fi
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "::error::Timed out waiting for the required checks"
+              exit 1
+            fi
+            sleep 30
+          done
+
+  deploy:
+    name: Deploy
+    needs: gate
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      # الموقع المنشور = سطح التطبيق بس. القائمة دي جاية من قياس فعلي للموقع الحي
+      # قبل التحويل: ٧٨٠ مسار كان بيرجع 200، منهم ١٧٠ سطح التطبيق (index.html وsw.js
+      # وmanifest.json وversion.json وfavicon.ico وcss/ وjs/ وvendor/ وicons/ وfonts/).
+      # الـ٦٠٦ مسار الداخلي (tests/ وe2e/ وsupabase/ وscripts/ وsrc/ وdocs/) بيخرج من
+      # النشر، ما عدا الملفات اللي التطبيق بيشاور عليها بالنص في الكود (تحت).
+      - name: Stage the published site
+        run: |
+          set -euo pipefail
+          rm -rf _site
+          mkdir -p _site
+          # صفحات الجذر: index.html، وأي صفحة جذر تانية زي صفحة الديزاين سيستم لما تنزل
+          for f in *.html; do [ -f "$f" ] && cp -f "$f" _site/; done
+          for f in sw.js manifest.json version.json favicon.ico; do
+            [ -f "$f" ] && cp -f "$f" _site/
+          done
+          for d in css js vendor icons fonts; do
+            [ -d "$d" ] && cp -r "$d" _site/
+          done
+          # ملفات داخلية التطبيق بيشاور عليها في الكود، بتفضل منشورة بقصد
+          for p in \
+            docs/receipt-type-lock.md \
+            tests/receipt-type-lock.test.cjs \
+            tests/report-basis-guard.test.cjs \
+            scripts/places/build_foursquare_places.py \
+            src/partials/space-bar.html; do
+            if [ -f "$p" ]; then
+              mkdir -p "_site/$(dirname "$p")"
+              cp -f "$p" "_site/$p"
+            fi
+          done
+          [ -f _site/index.html ] || { echo "::error::index.html is missing from the published site"; exit 1; }
+          echo "published files: $(find _site -type f | wc -l)"
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
