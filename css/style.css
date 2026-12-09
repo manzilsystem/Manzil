@@ -6399,6 +6399,9 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .master-table tfoot tr { grid-template-areas: "date main amount"; }
     .master-table tfoot td:nth-child(3) { display: none; }
     /* بلوك الصناديق على الموبايل: بطاقة لكل صندوق، كل قيمة فوقها لافتها من غير خطوط جدول. */
+    /* بلوك التدفق النقدي الفعلي: نفس كروت التقارير، من غير خطوط جوه الكارت. */
+    #tab-reports .actual-flow-table td,
+    #tab-reports .actual-flow-table th { border: 0 !important; background: transparent !important; }
     #tab-reports .fund-flow-table td,
     #tab-reports .fund-flow-table th { border: 0 !important; background: transparent !important; }
     #tab-reports .fund-flow-table thead { display: none; }
