@@ -120,12 +120,21 @@ test('sign-in copy no longer carries superseded fallback rules', () => {
     assert.doesNotMatch(login, /\.auth-rights\b/, 'the retired rights block is gone');
     // Everything that carries the form or its identity stays visible on desktop;
     // only the phone layout drops the decorative rows.
+    const phoneBlock = loginBlock('@media (max-width: 899px) {');
+    const desktopLogin = login.replace(phoneBlock, '');
     for (const selector of ['.auth-brand-panel', '.auth-brand-head', '.auth-brand-title', '.auth-form-heading',
         '.auth-kicker', '.auth-section-label', '.auth-mode-grid', '.auth-mode-button i', '.auth-security-note',
         '.auth-links-row']) {
         const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        assert.doesNotMatch(login, new RegExp(`${escaped}[^{}]*\\{[^}]*display:\\s*none`),
+        assert.doesNotMatch(desktopLogin, new RegExp(`${escaped}[^{}]*\\{[^}]*display:\\s*none`),
             `${selector} must stay visible on every desktop size`);
+    }
+    // The phone layout drops the identity copy that the card already repeats, so the
+    // form is not pushed below the fold by a second heading.
+    for (const selector of ['.auth-brand-kicker', '.auth-brand-title', '.auth-brand-sub']) {
+        const escaped = selector.replace(/\./g, '\\.');
+        assert.match(phoneBlock, new RegExp(`${escaped}[^{}]*\\{[^}]*display:\\s*none`),
+            `${selector} is dropped on the phone layout`);
     }
     // The privacy strip keeps the app's real text, not the mock's marketing line.
     assert.match(html, /تُعرض بيانات المبنى بعد التحقق من الحساب/);
@@ -257,7 +266,10 @@ test('the sign-in modal focuses the email field before the phone link', () => {
     assert.match(html, /<input[^>]*id="authIdentifier"[^>]*data-autofocus/);
     const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
     assert.match(app, /modal\.querySelector\('\[data-autofocus\]'\)/);
-    assert.match(app, /preferred\.focus\(\);/);
+    assert.match(app, /preferred\.focus\(\{ preventScroll: true \}\);/);
+    // The phone sign-in scrolls inside .auth-stage, so the focus must not leave it
+    // scrolled down with the logo and heading cut off.
+    assert.match(app, /stage\.scrollTop = 0;/);
 });
 
 // نص القفل التاني (computed styles على كل مقاس) في e2e/login-one-identity.spec.js.

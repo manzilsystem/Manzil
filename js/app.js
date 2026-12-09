@@ -107,7 +107,13 @@ function focusModal(modal) {
     // data-autofocus is the intended entry point and wins over DOM order.
     const preferred = modal.querySelector('[data-autofocus]');
     if (preferred && focusable.includes(preferred)) {
-        preferred.focus();
+        preferred.focus({ preventScroll: true });
+        // A phone-sized sign-in screen scrolls inside .auth-stage. Focusing the email
+        // field used to leave the stage scrolled down, so the logo and heading opened
+        // cut off. Reset both scrollers so the screen always opens at the top.
+        const stage = modal.querySelector('.auth-stage');
+        if (stage) stage.scrollTop = 0;
+        window.scrollTo(0, 0);
         return;
     }
     if (focusable.length) {

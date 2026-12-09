@@ -692,9 +692,9 @@ html[data-theme="light"] #pinLockModal .auth-shell {
    contrast over a bright photo. */
 html[data-theme="light"] #pinLockModal .auth-shell::before {
     background:
-        radial-gradient(ellipse 52% 62% at 78% 46%, rgba(255, 255, 255, .82) 0%, rgba(255, 255, 255, .58) 42%, rgba(255, 255, 255, .18) 74%, rgba(255, 255, 255, 0) 100%),
-        linear-gradient(270deg, rgba(255, 255, 255, .50) 0%, rgba(255, 255, 255, .22) 26%, rgba(255, 255, 255, .04) 58%, rgba(255, 255, 255, 0) 84%),
-        linear-gradient(0deg, rgba(238, 244, 255, .30), rgba(238, 244, 255, .30));
+        radial-gradient(ellipse 52% 62% at 78% 46%, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .34) 42%, rgba(255, 255, 255, .08) 74%, rgba(255, 255, 255, 0) 100%),
+        linear-gradient(270deg, rgba(255, 255, 255, .26) 0%, rgba(255, 255, 255, .10) 26%, rgba(255, 255, 255, .02) 58%, rgba(255, 255, 255, 0) 84%),
+        linear-gradient(0deg, rgba(238, 244, 255, .10), rgba(238, 244, 255, .10));
 }
 
 html[data-theme="light"] #pinLockModal .auth-login-panel {
@@ -854,6 +854,12 @@ html[data-theme="light"] #pinLockModal .auth-password-toggle:focus-visible {
         align-items: center;
         gap: 0;
     }
+
+    /* The card carries the same heading, so the identity copy is redundant on a phone
+       and only pushes the form below the fold. */
+    #pinLockModal .auth-brand-kicker,
+    #pinLockModal .auth-brand-title,
+    #pinLockModal .auth-brand-sub { display: none; }
 
     #pinLockModal .auth-logo-frame { width: 128px; height: 128px; }
     #pinLockModal .auth-brand-title { font-size: 21px; }
