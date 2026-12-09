@@ -1899,6 +1899,12 @@ async function openManagerNotification(notificationId) {
     await markManagerNotificationRead(notificationId);
     closeManagerNotifications();
     const target = String(notification?.actionPath || '').trim();
+    // إشعارات الإعدادات بتشيل مسار زي `#settings-backup` — الإعدادات مودال مش تاب، فبتتفتح بالدالة بتاعتها.
+    if ((target === '#settings-backup' || target === '#settings-notifications') && typeof openSettingsModal === 'function') {
+        openSettingsModal();
+        if (typeof switchSettingsTab === 'function') switchSettingsTab(target === '#settings-backup' ? 'backup' : 'notifications');
+        return;
+    }
     if (target === '#arrears-reminders' && typeof openArrearsRemindersList === 'function') {
         openArrearsRemindersList('');
         return;
