@@ -96,8 +96,8 @@
     flex: 1;
     display: flex;
     /* The identity column takes the start of the reading order and the card the end:
-       in RTL that puts the column on the left and the card on the right. */
-    flex-direction: row-reverse;
+       in RTL that puts the column on the right and the card on the left. */
+    flex-direction: row;
     align-items: center;
     justify-content: space-between;
     gap: var(--auth-gap);
