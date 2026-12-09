@@ -3429,8 +3429,9 @@ const REPORT_IMAGE_LABEL_VERBS = /^(تنزيل|طباعة|تصدير|حفظ|مع
 function reportImageButtonLabel(pdfButton) {
     const text = pdfButton.textContent.replace(/\s+/g, ' ').trim();
     const subject = text.replace(/PDF/gi, ' ').replace(/\(?\s*صورة\s*\)?/g, ' ').replace(/\s+/g, ' ').trim();
-    if (!subject || REPORT_IMAGE_LABEL_VERBS.test(subject)) return 'صورة';
-    return `صورة · ${subject}`;
+    // الاسم لازم يبقى مفهوم لوحده، وده اللي قايمة «تصدير» بتقراه.
+    if (!subject || REPORT_IMAGE_LABEL_VERBS.test(subject)) return 'تنزيل صورة';
+    return `تنزيل صورة · ${subject}`;
 }
 
 function initReportImageButtons() {
