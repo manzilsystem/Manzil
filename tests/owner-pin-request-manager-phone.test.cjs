@@ -17,6 +17,7 @@ function loadApi({ managerPhone = '', insidePortal = false } = {}) {
         pinRequestNotice: notice
     };
     const sandbox = {
+        ...require('./helpers/digits.cjs'),
         state: { managerPhone },
         document: { addEventListener() {}, getElementById: id => elements[id] || null },
         encodeURIComponent,

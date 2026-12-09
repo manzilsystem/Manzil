@@ -136,20 +136,23 @@ function setLoginMode(mode) {
     const password = /** @type {HTMLInputElement | null} */ (document.getElementById('authPassword'));
     const title = document.getElementById('pinLockTitle');
     const hint = document.getElementById('pinLockHint');
+    const passwordToggle = document.getElementById('authPasswordToggle');
     const ownerHelp = document.getElementById('ownerLoginHelp');
     const managerRecovery = document.getElementById('managerRecoveryBtn');
+    const managerSignup = document.getElementById('managerSignupLink');
 
     if (identifierLabel) identifierLabel.textContent = isOwner ? 'رقم الجوال المسجل للشقة' : 'البريد الإلكتروني للمدير';
     if (passwordLabel) passwordLabel.textContent = isOwner ? 'PIN المالك' : 'كلمة مرور المدير';
     if (identifier) {
-        identifier.removeAttribute?.('placeholder');
+        identifier.setAttribute?.('data-login-mode', isOwner ? 'owner' : 'manager');
+        identifier.setAttribute?.('placeholder', isOwner ? 'الرقم المسجل عند إدارة العمارة' : 'البريد الإلكتروني للمدير');
         identifier.setAttribute?.('aria-label', isOwner ? 'رقم الجوال المسجل للشقة' : 'البريد الإلكتروني للمدير');
         identifier.setAttribute?.('inputmode', isOwner ? 'tel' : 'email');
         identifier.setAttribute?.('autocomplete', isOwner ? 'tel' : 'username');
         identifier.setAttribute?.('type', isOwner ? 'tel' : 'email');
     }
     if (password) {
-        password.removeAttribute?.('placeholder');
+        password.setAttribute?.('placeholder', isOwner ? 'PIN المالك — 6 أو 8 أرقام' : 'كلمة مرور المدير');
         password.setAttribute?.('aria-label', isOwner ? 'PIN المالك — 6 أرقام دائم أو 8 أرقام مؤقت' : 'كلمة مرور المدير');
         if (isOwner) password.setAttribute?.('inputmode', 'numeric');
         else password.removeAttribute?.('inputmode');
@@ -161,8 +164,10 @@ function setLoginMode(mode) {
     if (hint) hint.textContent = isOwner
         ? 'استخدم الرمز المؤقت من 8 أرقام لأول دخول، ثم اختر PIN دائمًا من 6 أرقام.'
         : 'استخدم البريد الإلكتروني وكلمة مرور الحساب الإداري.';
+    if (passwordToggle) passwordToggle.setAttribute('aria-label', isOwner ? 'إظهار PIN المالك' : 'إظهار كلمة المرور');
     if (ownerHelp) ownerHelp.classList.toggle('hidden', !isOwner);
     if (managerRecovery) managerRecovery.classList.toggle('hidden', isOwner);
+    if (managerSignup) managerSignup.classList.toggle('hidden', isOwner);
 
     for (const [id, selected] of /** @type {[string, boolean][]} */ ([['loginModeManager', !isOwner], ['loginModeOwner', isOwner]])) {
         const button = document.getElementById(id);
@@ -192,9 +197,9 @@ function toggleAuthPasswordVisibility() {
     password.type = show ? 'text' : 'password';
     if (toggle) {
         toggle.setAttribute('aria-pressed', String(show));
-        toggle.setAttribute('aria-label', show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور');
         const icon = toggle.querySelector('i');
         if (icon) icon.className = show ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+        toggle.setAttribute('aria-label', `${show ? 'إخفاء' : 'إظهار'} ${authLoginMode === 'owner' ? 'PIN المالك' : 'كلمة المرور'}`);
     }
 }
 

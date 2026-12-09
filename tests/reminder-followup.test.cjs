@@ -66,7 +66,7 @@ test('days read like Egyptian speech', () => {
     assert.equal(api.arrearsReminderDaysLabel(0), 'النهارده');
     assert.equal(api.arrearsReminderDaysLabel(1), 'من يوم');
     assert.equal(api.arrearsReminderDaysLabel(2), 'من يومين');
-    assert.equal(api.arrearsReminderDaysLabel(5), 'من 5 أيام');
+    assert.equal(api.arrearsReminderDaysLabel(5), 'من ٥ أيام');
 });
 
 test('the message for a follow-up starts with a second-reminder line, a first reminder does not', () => {
@@ -74,7 +74,7 @@ test('the message for a follow-up starts with a second-reminder line, a first re
     const old = new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10);
     const { api } = load({ late: old, fresh: today });
     const second = api.buildArrearsReminderMessage(item('late'));
-    assert.match(second.message, /^تذكير تاني بعد رسالتنا من 5 أيام\./);
+    assert.match(second.message, /^تذكير تاني بعد رسالتنا من ٥ أيام\./);
     assert.equal(second.followUp, true);
     assert.match(decodeURIComponent(second.url), /تذكير تاني/);
     const first = api.buildArrearsReminderMessage(item('fresh'));

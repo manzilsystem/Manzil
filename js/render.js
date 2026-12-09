@@ -618,7 +618,7 @@ function renderDashboardRecent() {
         const meta = isIncome
             ? `${resident ? `شقة ${toArabicDigits(String(resident.apartmentNumber || '—'))} · ` : ''}${formatDate(row.item.date)}`
             : `${row.item.category || 'مصروف'} · ${formatDate(row.item.date)}`;
-        return `<button type="button" class="dash-op" data-on="click" data-action="switchTab" data-args='${esc(JSON.stringify([isIncome ? 'income' : 'expenses']))}'>
+        return `<button type="button" class="dash-op" data-on="click" data-action="openTransactionDetail" data-args='${esc(JSON.stringify([row.kind, String(row.item.id)]))}' aria-label="${esc(title)} — تفاصيل الحركة">
             <span class="dash-op-icon ${isIncome ? 'is-income' : 'is-expense'}" aria-hidden="true"><i class="fa-solid ${isIncome ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down'}"></i></span>
             <span class="dash-op-main"><span class="dash-op-title">${esc(title)}</span><span class="dash-op-meta">${esc(meta)}</span></span>
             <span class="dash-op-value ${isIncome ? 'is-income' : 'is-expense'}">${fmtNum(row.item.amount)} ج.م</span>
@@ -849,6 +849,68 @@ function renderDashboardDetail(kind) {
         }).join('') : '<p class="dash-empty">مفيش عمليات مسجلة لسه.</p>';
     }
     setFoot('افتح التحصيلات', 'recent');
+}
+
+/** لوحة تفاصيل حركة واحدة: التاريخ والنوع والمبلغ والشقة والمستأجر وطريقة الدفع ورقم الإيصال ومين سجّلها. */
+function openTransactionDetail(kind, id) {
+    if (typeof requireManager === 'function' && !requireManager()) return;
+    const isIncome = String(kind) === 'income';
+    const rows = isIncome ? (state.income || []) : (state.expenses || []);
+    const item = rows.find(row => String(row.id) === String(id));
+    if (!item) {
+        if (typeof toast === 'function') toast('الحركة مش موجودة — حدّث الصفحة وحاول تاني.', 'error');
+        return;
+    }
+    renderTransactionDetail(isIncome, item);
+    if (typeof openModal === 'function') openModal('dashboardDetailModal');
+}
+
+function renderTransactionDetail(isIncome, item) {
+    const title = document.getElementById('dashDetailTitle');
+    const sub = document.getElementById('dashDetailSub');
+    const summary = document.getElementById('dashDetailSummary');
+    const body = document.getElementById('dashDetailBody');
+    const foot = document.getElementById('dashDetailAction');
+    const arrearsHost = document.getElementById('unpaidResidentsContainer');
+    if (arrearsHost) arrearsHost.replaceChildren();
+    const residents = Array.isArray(state.residents) ? state.residents : [];
+    const resident = isIncome ? residents.find(row => row.id === item.residentId) : null;
+    const field = (label, value) => `<div class="dash-detail-row"><span class="dash-detail-main"><span class="dash-detail-title">${esc(label)}</span></span><span class="dash-detail-value">${value}</span></div>`;
+    const longField = (label, value) => `<div class="dash-detail-row"><span class="dash-detail-main"><span class="dash-detail-title">${esc(label)}</span><span class="dash-detail-meta">${esc(value)}</span></span></div>`;
+    // مين سجّل الحركة: اسم مدير العمارة الحالي، وده مش تتبّع أوديت حقيقي — التطبيق مش بيقرأ
+    // income.created_by من السيرفر، فالسطر ده معناه «المدير اللي بيسجّل التحصيلات»، مش «مين عمل العملية دي بالذات».
+    // لو احتجنا أوديت حقيقي، محتاج عمود يتقرأ مع الحركة نفسها.
+    const recorder = String(state.managerName || '').trim() || 'مدير العمارة';
+    const monthLabel = item.month ? displayMonth(item.month) : '';
+    if (title) title.textContent = 'تفاصيل الحركة';
+    if (sub) sub.textContent = `${isIncome ? 'تحصيل' : 'مصروف'} · ${formatDate(item.date)}`;
+    if (summary) {
+        summary.innerHTML = `<div class="dash-detail-total"><span>${isIncome ? 'المبلغ المحصّل' : 'المبلغ المصروف'}</span>${dashDetailMoney(item.amount)}</div>`;
+    }
+    const parts = [field('التاريخ', esc(formatDate(item.date)))];
+    if (isIncome) {
+        const purpose = typeof getIncomePurposeLabel === 'function' ? getIncomePurposeLabel(item.purposeCode) : 'اشتراك شهري';
+        parts.push(field('النوع', esc(`تحصيل · ${purpose}`)));
+        if (monthLabel) parts.push(field('الشهر', esc(monthLabel)));
+        parts.push(field('الشقة', esc(resident ? `شقة ${toArabicDigits(String(resident.apartmentNumber || '—'))}` : 'شقة محذوفة')));
+        if (resident?.name) parts.push(field('المستأجر', esc(resident.name)));
+        if (item.paymentMethod) parts.push(field('طريقة الدفع', esc(typeof getIncomePaymentMethodLabel === 'function' ? getIncomePaymentMethodLabel(item.paymentMethod) : item.paymentMethod)));
+        if (item.cashAccountCode) parts.push(field('الصندوق', esc(typeof getCashAccountLabel === 'function' ? getCashAccountLabel(item.cashAccountCode) : item.cashAccountCode)));
+        parts.push(field('رقم الإيصال', esc(incomeReceiptReference(item))));
+    } else {
+        parts.push(field('النوع', esc(`مصروف · ${item.category || 'مصروف'}`)));
+        if (monthLabel) parts.push(field('الشهر', esc(monthLabel)));
+        if (item.title) parts.push(longField('البيان', item.title));
+    }
+    parts.push(field('سجّلها', esc(recorder)));
+    const note = isIncome && typeof stripIncomeBatchNote === 'function' ? stripIncomeBatchNote(item.notes) : String(item.notes || '').trim();
+    if (note) parts.push(longField('ملاحظات', note));
+    if (body) body.innerHTML = parts.join('');
+    if (foot) {
+        foot.textContent = isIncome ? 'افتح التحصيلات' : 'افتح المصروفات';
+        foot.setAttribute('data-args', JSON.stringify([isIncome ? 'income' : 'expenses']));
+        foot.classList.remove('hidden');
+    }
 }
 
 /** زر «افتح الشاشة الكاملة» جوه لوحة التفاصيل. */

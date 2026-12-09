@@ -421,9 +421,14 @@ html[data-theme="light"] #pinLockModal .auth-brand-panel::before {
 }
 
 #pinLockModal #authIdentifier {
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C3CFE1' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><rect x='1' y='5' width='22' height='14' rx='2.6'/><path d='M1.6 7.2L12 13.6l10.4-6.4'/></svg>");
+    --auth-identifier-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C3CFE1' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><rect x='1' y='5' width='22' height='14' rx='2.6'/><path d='M1.6 7.2L12 13.6l10.4-6.4'/></svg>");
+    background-image: var(--auth-identifier-icon);
     background-size: 27px 27px;
     background-position: 12px center;
+}
+
+#pinLockModal #authIdentifier[data-login-mode="owner"] {
+    --auth-identifier-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C3CFE1' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='7' y='1.5' width='10' height='21' rx='2'/><path d='M10 4h4M11 19h2'/></svg>");
 }
 
 #pinLockModal .auth-field input::placeholder { color: var(--auth-field-ph); }
@@ -557,7 +562,14 @@ html[data-theme="light"] #pinLockModal .auth-brand-panel::before {
     color: var(--auth-ink-muted);
 }
 
-#pinLockModal #managerSignupLink i { font-size: 18px; color: var(--auth-ink-hint); }
+#pinLockModal #managerSignupLink i {
+    font-size: 13px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--auth-ink-hint);
+}
 
 #pinLockModal .auth-link-button:focus-visible {
     outline: 2px solid #7db3ff;
@@ -861,7 +873,7 @@ html[data-theme="light"] #pinLockModal .auth-password-toggle:focus-visible {
         align-items: stretch;
         justify-content: flex-start;
         gap: 18px;
-        padding-block: 26px 18px;
+        padding-block: 26px 96px;
         overflow-y: auto;
     }
 

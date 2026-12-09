@@ -92,8 +92,8 @@ test('WhatsApp reminder uses the custom template and actual arrears values', () 
     assert.equal(url.pathname, '/201012345678');
     const message = url.searchParams.get('text');
     assert.match(message, /مرحباً أحمد/);
-    assert.match(message, /الشقة 12/);
-    assert.match(message, /المتأخرات 900 \(2\)/);
+    assert.match(message, /الشقة ١٢/);
+    assert.match(message, /المتأخرات ٩٠٠ \(٢\)/);
     assert.match(message, /أكتوبر 2026، نوفمبر 2026/);
     assert.equal(messages.length, 0);
 });
