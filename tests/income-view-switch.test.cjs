@@ -50,7 +50,7 @@ test('both views print the same amounts and the same total', () => {
     // الإجمالي بيتحسب من نفس الحركات المفلترة في الكروت والجدول
     const totals = [...render.matchAll(/reduce\(\(sum, item\) => sum \+ \(Number\(item\.amount\) \|\| 0\), 0\)/g)];
     assert.ok(totals.length >= 2, 'the filtered total must be computed the same way in both views');
-    assert.match(render, /الإجمالي \(\$\{fmtNum\(items\.length\)\} حركة\)/);
+    assert.match(render, /الإجمالي \(\$\{arabicCount\(items\.length, DASH_MOVE_FORMS\)\}\)/);
 });
 
 test('the table view keeps the per-entry actions the cards have', () => {

@@ -1439,7 +1439,7 @@ function renderIncomeTableView(items) {
     return `
         <div class="ds-table-wrap" role="region" aria-label="جدول التحصيلات" tabindex="0">
             <table class="ds-table">
-                <caption>سجل التحصيلات — ${fmtNum(visible.length)} من ${fmtNum(items.length)} حركة</caption>
+                <caption>سجل التحصيلات</caption>
                 <thead>
                     <tr>
                         <th scope="col">شقة</th>
@@ -1457,7 +1457,7 @@ function renderIncomeTableView(items) {
                 <tbody>${rows}</tbody>
                 <tfoot>
                     <tr>
-                        <th scope="row" colspan="4">الإجمالي (${fmtNum(items.length)} حركة)</th>
+                        <th scope="row" colspan="4">الإجمالي (${arabicCount(items.length, DASH_MOVE_FORMS)})</th>
                         <td class="ds-num">${figureZero(fmtNum(total))} ج.م</td>
                         <td colspan="5"></td>
                     </tr>
@@ -1465,6 +1465,7 @@ function renderIncomeTableView(items) {
             </table>
         </div>
         <p class="mt-2 text-xs text-slate-500 md:hidden no-print">اسحب الجدول أفقيًا لبقية الأعمدة</p>
+        ${remaining > 0 ? `<p class="mt-2 text-xs text-slate-500">المعروض ${arabicCount(visible.length, DASH_MOVE_FORMS)} من ${arabicCount(items.length, DASH_MOVE_FORMS)}</p>` : ''}
         ${moreButton}`;
 }
 
