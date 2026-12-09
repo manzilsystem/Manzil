@@ -101,7 +101,9 @@ const result = run();
 
 test('جلسة جديدة مش بتتقفل', () => {
     assert.equal(result.freshExpired, false);
-    assert.equal(result.freshElapsed, 0);
+    // أول نداء بيسجّل وقت النشاط ويرجّع صفر؛ النداء اللي بعده بيقيس الفرق، والفرق ده
+    // ممكن يطلع ١ms على رَنة بطيئة. المهم إن الجلسة لسه مش خاملة، مش إن الفرق صفر بالظبط.
+    assert.ok(result.freshElapsed < 1000, `elapsed must be under a second, got ${result.freshElapsed}ms`);
 });
 
 test('الجلسة بتتقفل بعد ٣٠ دقيقة خمول', () => {

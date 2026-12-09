@@ -635,29 +635,29 @@
                 </div>
                 <form id="cashTransferForm" data-on="submit" data-action="submitCashTransfer" data-pass="event" class="cashbox-form">
                     <div class="cashbox-form-grid">
-                        <label class="cashbox-field">
-                            <span class="cashbox-field-label">من صندوق</span>
-                            <select id="cashTransferFrom" data-on="change" data-action="previewCashTransfer" required class="w-full app-input border rounded-xl px-3 py-2.5">
+                        <label class="ds-field">
+                            <span class="ds-field__label">من صندوق</span>
+                            <select id="cashTransferFrom" data-on="change" data-action="previewCashTransfer" required class="ds-control">
                                 <option value="main">الخزنة الرئيسية</option>
                                 <option value="development">صندوق التطوير</option>
                                 <option value="emergency">صندوق الصيانة الطارئة</option>
                             </select>
                         </label>
-                        <label class="cashbox-field">
-                            <span class="cashbox-field-label">إلى صندوق</span>
-                            <select id="cashTransferTo" data-on="change" data-action="previewCashTransfer" required class="w-full app-input border rounded-xl px-3 py-2.5">
+                        <label class="ds-field">
+                            <span class="ds-field__label">إلى صندوق</span>
+                            <select id="cashTransferTo" data-on="change" data-action="previewCashTransfer" required class="ds-control">
                                 <option value="development">صندوق التطوير</option>
                                 <option value="emergency">صندوق الصيانة الطارئة</option>
                                 <option value="main">الخزنة الرئيسية</option>
                             </select>
                         </label>
-                        <label class="cashbox-field cashbox-field-wide">
-                            <span class="cashbox-field-label">مبلغ التحويل</span>
-                            <input type="text" data-number-field id="cashTransferAmount" min="0.01" step="0.01" inputmode="decimal" data-on="input" data-action="previewCashTransfer" required placeholder="0.00" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm">
+                        <label class="ds-field cashbox-field-wide">
+                            <span class="ds-field__label">مبلغ التحويل</span>
+                            <input type="text" data-number-field id="cashTransferAmount" min="0.01" step="0.01" inputmode="decimal" data-on="input" data-action="previewCashTransfer" required placeholder="0.00" class="ds-control">
                         </label>
-                        <label class="cashbox-field cashbox-field-wide">
-                            <span class="cashbox-field-label">سبب التحويل (مطلوب)</span>
-                            <textarea id="cashTransferNotes" rows="1" maxlength="500" data-on="input" data-action="previewCashTransfer" required placeholder="مثال: تغطية أعمال التطوير" class="w-full app-input border rounded-xl px-3 py-2.5 text-sm"></textarea>
+                        <label class="ds-field cashbox-field-wide">
+                            <span class="ds-field__label">سبب التحويل (مطلوب)</span>
+                            <textarea id="cashTransferNotes" rows="1" maxlength="500" data-on="input" data-action="previewCashTransfer" required placeholder="مثال: تغطية أعمال التطوير" class="ds-control"></textarea>
                         </label>
                     </div>
                     <div id="cashTransferPreview" aria-live="polite" class="hidden app-input border rounded-xl p-3">
