@@ -1591,6 +1591,8 @@ function clearAuthenticatedState() {
     try { renderAll(); } catch (error) { console.error('Could not clear rendered session data:', error); }
     const status = document.getElementById('syncStatus');
     if (status) status.textContent = 'الجلسة مقفلة';
+    // كاش بيانات العمارة ميفضلش على الجهاز بعد القفل أو الخروج.
+    purgeBuildingCaches();
     updateAccessSwitchButton();
 }
 
@@ -2075,6 +2077,45 @@ const IDLE_WARN_MS = 5 * 60 * 1000;
 const IDLE_CHECK_MS = 60 * 1000;
 const IDLE_ACTIVITY_KEY = 'manzil.lastActivityAt';
 const IDLE_ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'];
+
+// بيانات العمارة المالية اللي بتتخزن كاش في المتصفح (تقارير، خزنة، نسخ، شهري، مساعد).
+// على جهاز مشترك: بعد قفل الجلسة أو الخروج الكاش لازم يختفي، وتفضل تفضيلات الجهاز بس.
+const BUILDING_CACHE_PREFIXES = [
+    'manzil_apartments_',
+    'manzil_cashflow_',
+    'manzil_cashbox_',
+    'manzil_collection_curve_',
+    'manzil_expense_variance_',
+    'manzil_payment_behavior_',
+    'manzil_payment_methods_',
+    'manzil_owner_statements_',
+    'manzil_annual_summary_',
+    'manzil_monthly_close_',
+    'manzil_audit_log_',
+    'manzil.backup-console.v1.',
+    'manzil:cash-transfer-pending:',
+    'manzil-assistant-chat',
+    'manzil-assistant-context',
+    'manzil-assistant-cleared'
+];
+
+function purgeBuildingCaches() {
+    if (typeof localStorage === 'undefined' || typeof localStorage.key !== 'function') return 0;
+    let removed = 0;
+    try {
+        const keys = [];
+        for (let index = 0; index < localStorage.length; index += 1) {
+            const key = localStorage.key(index);
+            if (key) keys.push(key);
+        }
+        keys.forEach(key => {
+            if (!BUILDING_CACHE_PREFIXES.some(prefix => key.startsWith(prefix))) return;
+            localStorage.removeItem(key);
+            removed += 1;
+        });
+    } catch { /* storage unavailable */ }
+    return removed;
+}
 let idleTimer = null;
 let idleWarned = false;
 let idleLockInFlight = false;
@@ -2144,6 +2185,7 @@ async function lockIdleSession() {
         try { await signOutEverywhere(); } catch { /* best effort */ } finally { lockSignOutPending = false; }
         try { localStorage.removeItem(IDLE_ACTIVITY_KEY); } catch { /* storage unavailable */ }
         try { localStorage.removeItem(SESSION_AGE_KEY); } catch { /* storage unavailable */ }
+        purgeBuildingCaches();
         if (authLoading) return;
         setAuthModal(true, 'تم قفل الجلسة تلقائيًا بعد 30 دقيقة بدون استخدام. سجّل الدخول من جديد.');
     } finally {
