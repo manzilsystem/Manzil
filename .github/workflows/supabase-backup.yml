@@ -178,7 +178,9 @@ jobs:
           fi
 
           test -s "$RUNNER_TEMP/$filename"
-          sha256sum "$RUNNER_TEMP/$filename" > "$RUNNER_TEMP/$filename.sha256"
+          # مسار نسبي مش مطلق: الـrestore drill بينزّل الملفات في مجلد فرعي، والمسار
+          # المطلق اللي كان مكتوب هنا خلّاه يفشل بـ"No such file or directory".
+          (cd "$RUNNER_TEMP" && sha256sum "$filename" > "$filename.sha256")
           # Validate checksum and PostgreSQL custom archive before upload.
           (cd "$RUNNER_TEMP" && sha256sum --check "$filename.sha256")
           docker run --rm -v "$RUNNER_TEMP:/backup" postgres:17-alpine \
