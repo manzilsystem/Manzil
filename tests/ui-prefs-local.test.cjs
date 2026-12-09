@@ -10,13 +10,14 @@ const prefsSource = read('js/ui-prefs.js');
 const stateSource = read('js/state.js');
 const indexHtml = read('index.html');
 
-function loadPrefs(stored, extra) {
+function loadPrefs(stored, legacyTheme, extra) {
     const store = stored === undefined ? {} : { manzilUiPrefs: JSON.stringify(stored) };
+    if (legacyTheme !== undefined) store['manzil:platform:theme'] = legacyTheme;
     const htmlAttrs = {};
     const metaAttrs = {};
     const sandbox = {
         localStorage: {
-            getItem: key => (key in store ? store[key] : null),
+            getItem: key => store[key] ?? null,
             setItem: (key, value) => { store[key] = String(value); },
             removeItem: key => { delete store[key]; }
         },
@@ -59,19 +60,32 @@ test('the sync runs once, only when the device holds something the cloud does no
         state: { currentTheme: 'dark' },
         saveState: async () => { calls.push('save'); return true; }
     };
-    const agreed = loadPrefs({ theme: 'light', syncedFrom: 'light', needsSync: true, updatedAt: 10 }, env);
+    const agreed = loadPrefs({ theme: 'light', syncedFrom: 'light', needsSync: true, updatedAt: 10 }, undefined, env);
     assert.equal(await agreed.api.sync(), false);
     assert.deepEqual(calls, [], 'a device that matches the server must not write');
 
-    const pending = loadPrefs({ theme: 'light', needsSync: true, updatedAt: 10 }, env);
+    const pending = loadPrefs({ theme: 'light', needsSync: true, updatedAt: 10 }, undefined, env);
     assert.equal(await pending.api.sync(), true);
     assert.deepEqual(calls, ['save']);
     assert.equal(pending.sandbox.state.currentTheme, 'light', 'the saved state carries the device theme');
     assert.equal(JSON.parse(pending.store.manzilUiPrefs).needsSync, false, 'after a successful sync it is settled');
 
-    const offline = loadPrefs({ theme: 'light', needsSync: true, updatedAt: 10 }, { ...env, navigator: { onLine: false } });
+    const offline = loadPrefs({ theme: 'light', needsSync: true, updatedAt: 10 }, undefined, { ...env, navigator: { onLine: false } });
     assert.equal(await offline.api.sync(), false);
     assert.deepEqual(calls, ['save'], 'offline is not a failure, just no attempt');
+});
+
+test('a legacy platform theme is migrated before the first paint when no newer preference exists', () => {
+    const { store, htmlAttrs, metaAttrs } = loadPrefs(undefined, 'light');
+    assert.equal(htmlAttrs['data-theme'], 'light', 'the legacy preference must be applied synchronously');
+    assert.equal(metaAttrs.content, '#f3f6fc', 'the browser chrome must follow the migrated theme');
+    assert.equal(JSON.parse(store.manzilUiPrefs).theme, 'light', 'the legacy value must migrate to current preferences');
+    assert.equal(store['manzil:platform:theme'], 'light', 'the old theme source must be retained');
+});
+
+test('a current device theme takes precedence over the legacy platform theme', () => {
+    const { htmlAttrs } = loadPrefs({ theme: 'dark', updatedAt: 10 }, 'light');
+    assert.equal(htmlAttrs['data-theme'], 'dark', 'legacy state must not override a newer explicit preference');
 });
 
 test('the device theme is applied in the head, before the app scripts and before first paint', () => {
@@ -100,6 +114,7 @@ test('writing a preference keeps the previous keys and stamps updatedAt', () => 
     assert.equal(next.fontSize, 'large', 'other preferences survive');
     assert.ok(next.updatedAt > 5);
     assert.deepEqual(JSON.parse(store.manzilUiPrefs), JSON.parse(JSON.stringify(next)));
+    assert.equal(store['manzil:platform:theme'], 'light', 'legacy readers follow the newest theme');
     assert.equal(api.theme(), 'light');
 });
 

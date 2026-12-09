@@ -3,15 +3,25 @@
    قفل الـPIN — عشان الجهاز ما يبدأش بثيم ويقلب على التاني بعد ثانية.
    بيانات الشغل مش هنا خالص: دي بتتحفظ في Supabase عن طريق saveState. */
 const MANZIL_UI_PREFS_KEY = 'manzilUiPrefs'
+const MANZIL_LEGACY_THEME_KEY = 'manzil:platform:theme'
 const MANZIL_UI_THEME_COLORS = { dark: '#0b1020', light: '#f3f6fc' }
 
 function readUiPrefs() {
     try {
         const raw = localStorage.getItem(MANZIL_UI_PREFS_KEY)
         const parsed = raw ? JSON.parse(raw) : null
-        return parsed && typeof parsed === 'object' ? parsed : {}
+        if (parsed && typeof parsed === 'object') return parsed
     } catch (error) {
-        return {}
+        /* Prefer the separately stored legacy theme when the newer preferences are unreadable. */
+    }
+    return {}
+}
+
+function readLegacyUiTheme() {
+    try {
+        return normalizeUiTheme(localStorage.getItem(MANZIL_LEGACY_THEME_KEY))
+    } catch (error) {
+        return null
     }
 }
 
@@ -20,6 +30,8 @@ function writeUiPrefs(patch) {
     next.updatedAt = Date.now()
     try {
         localStorage.setItem(MANZIL_UI_PREFS_KEY, JSON.stringify(next))
+        const theme = normalizeUiTheme(next.theme)
+        if (theme) localStorage.setItem(MANZIL_LEGACY_THEME_KEY, theme)
     } catch (error) {
         /* التخزين ممتلئ أو ممنوع (تصفح خاص): التفضيل بيتطبق للجلسة الحالية بس */
     }
@@ -41,8 +53,16 @@ function applyLocalTheme(theme) {
     return next
 }
 
-const initialUiTheme = normalizeUiTheme(readUiPrefs().theme)
-if (initialUiTheme) applyLocalTheme(initialUiTheme)
+const initialUiPrefs = readUiPrefs()
+const currentUiTheme = normalizeUiTheme(initialUiPrefs.theme)
+const initialUiTheme = currentUiTheme || readLegacyUiTheme()
+if (initialUiTheme) {
+    if (!currentUiTheme) writeUiPrefs({ theme: initialUiTheme })
+    else {
+        try { localStorage.setItem(MANZIL_LEGACY_THEME_KEY, initialUiTheme) } catch (error) { /* session-only theme */ }
+    }
+    applyLocalTheme(initialUiTheme)
+}
 
 /** قرار الثيم عند التحميل: الأحدث يكسب.
     - مفيش تفضيل محلي → السيرفر (جهاز جديد أو مستخدم جديد).
