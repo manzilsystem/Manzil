@@ -322,10 +322,9 @@ function renderCashFlowHtml(report) {
     return [
         '<div class="report-preview-flow report-flow-clear" dir="rtl">',
         renderReportHeader('تقرير الخزنة الرئيسي · ' + (state.buildingName || 'العمارة'), [
-            (typeof reportBasisNote === 'function' ? reportBasisNote('cashflow') : ''),
             esc(displayMonth(report.rangeLabel)) + ' • ' + esc(report.cashAccountLabel) +
                 ' • ' + fmtNum(report.totals.monthCount) + ' شهرًا • ' + fmtNum(report.totals.count) + ' حركة'
-        ], { question: 'بيقيس الداخل والخارج والصافي خلال الفترة المختارة.' }),
+        ], { question: 'بيقيس الداخل والخارج والصافي خلال الفترة المختارة.', basisId: 'cashflow' }),
         stats,
         renderSheetBlock('المدفوعات في الفترة', ['التاريخ', 'الدافع', 'النوع', 'الخزنة', 'المبلغ'], paymentRows, {
             empty: 'لا توجد مدفوعات في الفترة المحددة.', numeric: [4], tableClass: 'statement-table master-table master-table-fund',
@@ -639,7 +638,7 @@ function renderCashFlowPdfHtmlBody(report) {
     ].join('')).join('');
     return [
         reportPdfDocumentOpen(),
-        reportPdfHeader(['تقرير الخزنة الرئيسي'], [esc(report.rangeLabel), esc(report.cashAccountLabel)]),
+        reportPdfHeader(['تقرير الخزنة الرئيسي'], [esc(report.rangeLabel), esc(report.cashAccountLabel), esc(reportBasisLine('cashflow'))]),
         reportPdfSection('الملخص', reportPdfSummaryTable(cashFlowStatItems(report))),
         reportPdfSection('الحركة شهرًا بشهر', reportPdfTable(
             ['الشهر', 'التحصيل', 'المصروفات', 'صافي الخزنة'],

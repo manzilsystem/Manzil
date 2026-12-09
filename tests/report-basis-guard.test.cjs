@@ -152,7 +152,7 @@ test('every report that has a header states its basis on its face', () => {
     const all = sources.concat(read('js/render.js'), read('js/monthly-close.js'), read('js/reports/extended/reports-collection-curve.js')).join('\n');
     for (const [key, entry] of Object.entries(api.REPORT_BASIS)) {
         if (!entry.note) continue;
-        assert.ok(all.includes("reportBasisNote('" + key + "')"), key + ' header reads its basis note');
+        assert.ok(all.includes("reportBasisNote('" + key + "')") || all.includes("basisId: '" + key + "'"), key + ' header reads its basis note or its basis id');
     }
 });
 

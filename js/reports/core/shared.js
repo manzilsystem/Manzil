@@ -80,29 +80,67 @@ const REPORT_RESIDENT_FILTER_IDS = ['landlordReportResident', 'periodReportResid
 //   cash      : income and expense totals must equal the master cash report for the same period (no filters).
 //   cash-date : cash too, but bucketed by the real paid/spent date, so it can differ from the master (basis on its face).
 //   non-cash  : measures something else (dues, arrears, rates, projection); `reason` says why it is not compared.
+// أساس كل تقرير من docs/report-definitions.md. الـid في `basis` لازم يكون موجود في الجدول رقم ٣ في الملف ده،
+// وtests/report-definitions.test.cjs بيفشل لو تقرير مالوش أساس أو أساس مش متعرّف في الوثيقة.
+const REPORT_BASIS_IDS = Object.freeze({
+    CASH_DUE_MONTH: 'cash-due-month',
+    CASH_PAID_DATE: 'cash-paid-date',
+    ACCRUAL_DUES: 'accrual-dues',
+    RATIO: 'ratio',
+    PROJECTION: 'projection',
+    LOG: 'log'
+});
+
+const REPORT_BASIS_LABELS = Object.freeze({
+    'cash-due-month': 'نقدي بشهر الاستحقاق',
+    'cash-paid-date': 'نقدي بتاريخ الدفع',
+    'accrual-dues': 'استحقاق ومديونية',
+    ratio: 'نسب وسرعة سداد',
+    projection: 'توقع',
+    log: 'سجل غير مالي'
+});
+
 const REPORT_BASIS = Object.freeze({
-    landlord: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
-    period: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
-    cashflow: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، وعمود التاريخ للعرض فقط' },
-    expenses: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
-    expenseVariance: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
-    paymentMethods: { kind: 'cash', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
-    monthlyClose: { kind: 'cash-date', note: 'يحسب بتاريخ الدفع والصرف الفعلي بتوقيت القاهرة، مش بشهر الاستحقاق — نفس أساس حركة الصناديق في شاشة الخزنة' },
-    annualSummary: { kind: 'non-cash', reason: 'dues against subscriptions paid (includes carried prior balance), not total cash', note: 'تقرير مستحقات: يقيس المسدّد من الاشتراكات (والرصيد السابق المحتسب في سطر منفصل) مقابل المستحق، ولا يحسب باقي المدفوعات. صافي الخزنة الحقيقي في «تقرير الخزنة الرئيسي»' },
-    cashForecast: { kind: 'non-cash', reason: 'projection of the main cashbox from averages, not a recorded total', note: 'توقّع للخزنة الرئيسية فقط، مبني على متوسط تحصيل الاشتراكات ومصروفات الخزنة الرئيسية، مش أرقام فعلية' },
-    collectionCurve: { kind: 'non-cash', reason: 'speed of paying subscription dues, not totals', note: 'يقيس سرعة سداد الاشتراكات المستحقة، مش إجمالي الخزنة' },
-    apartments: { kind: 'non-cash', reason: 'dues and paid subscriptions per apartment', note: 'يقيس المستحق والمسدّد من الاشتراكات لكل شقة، مش إجمالي الخزنة' },
-    arrears: { kind: 'non-cash', reason: 'unpaid subscription dues', note: 'يقيس المتأخرات من الاشتراكات المستحقة، مش النقدية' },
-    paymentBehavior: { kind: 'non-cash', reason: 'how on time one apartment pays', note: 'يقيس التزام الشقة بمواعيد السداد، مش إجمالي الخزنة' },
-    adjustments: { kind: 'non-cash', reason: 'waivers and discounts move no cash', note: 'يقيس الإعفاءات والتخفيضات، وهي لا تحرّك نقدية ولا تدخل في الخزنة' },
-    ownerStatements: { kind: 'non-cash', reason: 'every owner statement in one report: dues and owner-linked movements, expenses are not tied to an owner', note: 'كشف حساب لكل مالك: المستحق وما دفعه بأي غرض. المصروفات والتحويلات مش داخلة لأنها مش مربوطة بمالك، وصافي الخزنة في «تقرير الخزنة الرئيسي».' },
-    statement: { kind: 'non-cash', reason: 'one resident dues and payments', note: 'كشف مالك واحد: مستحقاته ومدفوعاته، مش إجمالي الخزنة' },
-    audit: { kind: 'non-cash', reason: 'activity log, not a financial report', note: '' }
+    landlord: { kind: 'cash', basis: 'cash-due-month', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
+    period: { kind: 'cash', basis: 'cash-due-month', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
+    cashflow: { kind: 'cash', basis: 'cash-due-month', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، وعمود التاريخ للعرض فقط' },
+    expenses: { kind: 'cash', basis: 'cash-due-month', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
+    expenseVariance: { kind: 'cash', basis: 'cash-due-month', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
+    paymentMethods: { kind: 'cash', basis: 'cash-due-month', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
+    monthlyClose: { kind: 'cash-date', basis: 'cash-paid-date', note: 'يحسب بتاريخ الدفع والصرف الفعلي بتوقيت القاهرة، مش بشهر الاستحقاق — نفس أساس حركة الصناديق في شاشة الخزنة' },
+    annualSummary: { kind: 'non-cash', basis: 'accrual-dues', reason: 'dues against subscriptions paid (includes carried prior balance), not total cash', note: 'تقرير مستحقات: يقيس المسدّد من الاشتراكات (والرصيد السابق المحتسب في سطر منفصل) مقابل المستحق، ولا يحسب باقي المدفوعات. صافي الخزنة الحقيقي في «تقرير الخزنة الرئيسي»' },
+    cashForecast: { kind: 'non-cash', basis: 'projection', reason: 'projection of the main cashbox from averages, not a recorded total', note: 'توقّع للخزنة الرئيسية فقط، مبني على متوسط تحصيل الاشتراكات ومصروفات الخزنة الرئيسية، مش أرقام فعلية' },
+    collectionCurve: { kind: 'non-cash', basis: 'ratio', reason: 'speed of paying subscription dues, not totals', note: 'يقيس سرعة سداد الاشتراكات المستحقة، مش إجمالي الخزنة' },
+    apartments: { kind: 'non-cash', basis: 'accrual-dues', reason: 'dues and paid subscriptions per apartment', note: 'يقيس المستحق والمسدّد من الاشتراكات لكل شقة، مش إجمالي الخزنة' },
+    arrears: { kind: 'non-cash', basis: 'accrual-dues', reason: 'unpaid subscription dues', note: 'يقيس المتأخرات من الاشتراكات المستحقة، مش النقدية' },
+    paymentBehavior: { kind: 'non-cash', basis: 'ratio', reason: 'how on time one apartment pays', note: 'يقيس التزام الشقة بمواعيد السداد، مش إجمالي الخزنة' },
+    adjustments: { kind: 'non-cash', basis: 'accrual-dues', reason: 'waivers and discounts move no cash', note: 'يقيس الإعفاءات والتخفيضات، وهي لا تحرّك نقدية ولا تدخل في الخزنة' },
+    ownerStatements: { kind: 'non-cash', basis: 'accrual-dues', reason: 'every owner statement in one report: dues and owner-linked movements, expenses are not tied to an owner', note: 'كشف حساب لكل مالك: المستحق وما دفعه بأي غرض. المصروفات والتحويلات مش داخلة لأنها مش مربوطة بمالك، وصافي الخزنة في «تقرير الخزنة الرئيسي».' },
+    statement: { kind: 'non-cash', basis: 'accrual-dues', reason: 'one resident dues and payments', note: 'كشف مالك واحد: مستحقاته ومدفوعاته، مش إجمالي الخزنة' },
+    audit: { kind: 'non-cash', basis: 'log', reason: 'activity log, not a financial report', note: '' }
 });
 
 function reportBasisNote(key) {
     const entry = REPORT_BASIS[key];
     return entry ? entry.note : '';
+}
+
+function reportBasisId(key) {
+    const entry = REPORT_BASIS[key];
+    return entry ? String(entry.basis || '') : '';
+}
+
+function reportBasisLabel(key) {
+    const id = reportBasisId(key);
+    return id ? (REPORT_BASIS_LABELS[id] || id) : '';
+}
+
+// سطر الأساس اللي بيتطبع على وش التقرير: الاسم من الوثيقة + نص التعريف من REPORT_BASIS.
+function reportBasisLine(key) {
+    const label = reportBasisLabel(key);
+    const note = reportBasisNote(key);
+    if (!label) return '';
+    return 'الأساس: ' + label + (note ? ' — ' + note : '');
 }
 
 function reportPurposeLabel(purposeCode) {
@@ -731,7 +769,10 @@ function renderReportHeader(title, metaLines = [], options = {}) {
         return parts.join(' • ');
     }).filter(Boolean);
     const meta = withoutTitle.filter(line => !basisNotes.has(line)).join(' • ');
-    const basis = withoutTitle.filter(line => basisNotes.has(line)).join(' • ');
+    const basisLine = options && options.basisId && typeof reportBasisLine === 'function'
+        ? reportBasisLine(options.basisId)
+        : '';
+    const basis = [basisLine, ...withoutTitle.filter(line => basisNotes.has(line))].filter(Boolean).join(' • ');
     // Clear layout: one plain sentence saying which question the report answers sits right under the title.
     const question = options && options.question ? String(options.question) : '';
     return '<header class="report-preview-header' + (question ? ' report-clear-header' : '') + '"><h3 class="report-preview-title">' + esc(title) + '</h3>' +
