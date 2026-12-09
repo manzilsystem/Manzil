@@ -89,3 +89,5 @@ CI يعمل على كل Pull Request وتحديث `main`: `node-tests.yml` و`e2
 - [التطوير المحلي](docs/local-development.md)
 - [آلية التحديث التلقائي](docs/auto-update.md)
 - [سجل إعادة بناء مركز التقارير](docs/reports-rebuild-history.md) — مرجع تاريخي لمراحل PR #527 إلى #535.
+
+<!-- ci probe 2026-12-09T22:46:36Z -->
