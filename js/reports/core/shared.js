@@ -720,7 +720,9 @@ function renderSheetTable(headers, rows, options = {}) {
     const caption = options.caption || '';
     const empty = options.empty || 'لا توجد بيانات مطابقة.';
     const numeric = options.numeric || [];
-    const attrs = index => numeric.includes(index) ? ' class="sheet-num"' : '';
+    const labels = Array.isArray(options.labels) ? options.labels : null;
+    const attrs = index => (numeric.includes(index) ? ' class="sheet-num"' : '') +
+        (labels && labels[index] ? ' data-label="' + esc(labels[index]) + '"' : '');
     const head = headers.map((header, index) => '<th scope="col"' + attrs(index) + '>' + esc(header) + '</th>').join('');
     const body = rows.length
         ? rows.map(row => '<tr>' + row.map((cell, index) => '<td' + attrs(index) + '>' + reportCellArabicDigits(cell) + '</td>').join('') + '</tr>').join('')

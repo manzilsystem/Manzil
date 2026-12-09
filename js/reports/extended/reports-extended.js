@@ -72,6 +72,17 @@ function extendedTransferMonthKey(value) {
     return match ? Number(match[1]) * 12 + (Number(match[2]) - 1) : NaN;
 }
 
+// حدود الفترة بالميلي ثانية، عشان نقدر نقارن تاريخ الحركة الفعلي بحدود الفترة.
+function extendedMonthBoundsMs(fromMonth, toMonth) {
+    const fromKey = extendedMonthKey(fromMonth);
+    const toKey = extendedMonthKey(toMonth);
+    if (!Number.isFinite(fromKey) || !Number.isFinite(toKey)) return null;
+    return {
+        startMs: Date.UTC(Math.floor(fromKey / 12), fromKey % 12, 1),
+        endMs: Date.UTC(Math.floor(toKey / 12), toKey % 12 + 1, 1) - 1
+    };
+}
+
 function extendedMonthRange(fromMonth, toMonth) {    const error = typeof getPeriodRangeError === 'function' ? getPeriodRangeError(fromMonth, toMonth) : '';
     if (error || typeof buildPeriodMonthKeys !== 'function') return null;
     return buildPeriodMonthKeys(fromMonth, toMonth);
@@ -224,6 +235,56 @@ function buildCashFlowReport(fromMonth, toMonth, cashAccountFilter = '') {
         transfersOutCents: sum.transfersOutCents + row.transfersOutCents,
         closingCents: sum.closingCents + row.closingCents
     }), { openingCents: 0, incomeCents: 0, expenseCents: 0, transfersInCents: 0, transfersOutCents: 0, closingCents: 0 });
+    // بلوك «التدفق النقدي الفعلي»: الحركة بتاريخ الدفع الفعلي مع رصيد جاري،
+    // مش بشهر الاستحقاق اللي بيستخدمه باقي التقرير. التحويلات بتتحسب بتاريخ حركتها.
+    const actualFlow = (() => {
+        const bounds = extendedMonthBoundsMs(fromMonth, toMonth);
+        if (!bounds) return null;
+        const starting = Number(state.startingBalance);
+        let openingCents = (!fund || fund === 'main') && Number.isFinite(starting) ? Math.round(starting * 100) : 0;
+        let undatedCount = 0;
+        const rows = [];
+        const inFund = code => !fund || reportCashAccountMatches({ cashAccountCode: code }, fund);
+        const push = (dateValue, description, kind, fundCode, inCents, outCents) => {
+            const time = Date.parse(String(dateValue || ''));
+            if (!Number.isFinite(time)) {
+                undatedCount += 1;
+                rows.push({ date: String(dateValue || ''), sortKey: Number.POSITIVE_INFINITY, description, kind, fund: reportCashAccountLabel(fundCode), inCents, outCents });
+                return;
+            }
+            if (time < bounds.startMs) { openingCents += inCents - outCents; return; }
+            if (time > bounds.endMs) return;
+            rows.push({ date: String(dateValue || ''), sortKey: time, description, kind, fund: reportCashAccountLabel(fundCode), inCents, outCents });
+        };
+        (Array.isArray(state.income) ? state.income : []).forEach(item => {
+            if (!inFund(item.cashAccountCode)) return;
+            const resident = residentIndex.get(item.residentId);
+            push(item.date, resident ? 'شقة ' + (resident.apartmentNumber || '') + ' · ' + (resident.name || '') : 'غير محدد',
+                'تحصيل', item.cashAccountCode, toCents(item.amount), 0);
+        });
+        (Array.isArray(state.expenses) ? state.expenses : []).forEach(item => {
+            if (!inFund(item.cashAccountCode)) return;
+            push(item.date, String(item.title || '').trim() || String(item.category || '').trim() || 'مصروف',
+                'مصروف', item.cashAccountCode, 0, toCents(item.amount));
+        });
+        transferList.forEach(item => {
+            const amount = toCents(item.amount);
+            if (inFund(item.fromAccountCode)) push(item.transferredAt, 'إلى ' + reportCashAccountLabel(item.toAccountCode), 'تحويل صادر', item.fromAccountCode, 0, amount);
+            if (inFund(item.toAccountCode)) push(item.transferredAt, 'من ' + reportCashAccountLabel(item.fromAccountCode), 'تحويل وارد', item.toAccountCode, amount, 0);
+        });
+        rows.sort((a, b) => (a.sortKey === b.sortKey ? 0 : a.sortKey - b.sortKey));
+        let running = openingCents;
+        let inCents = 0;
+        let outCents = 0;
+        rows.forEach(row => {
+            inCents += row.inCents;
+            outCents += row.outCents;
+            running += row.inCents - row.outCents;
+            row.balanceCents = running;
+        });
+        return { openingCents, closingCents: running, inCents, outCents, undatedCount, rows };
+    })();
+
     const nowKey = typeof getCurrentMonth === 'function' ? extendedMonthKey(getCurrentMonth()) : NaN;
     const hasBalances = typeof getCashAccountBalance === 'function';
     const balanceCodes = fund ? [fund] : extendedCashAccountCodes();
@@ -249,6 +310,10 @@ function buildCashFlowReport(fromMonth, toMonth, cashAccountFilter = '') {
         // لما الفترة توصل للشهر الحالي، وأي فرق بيتعرض صريح مش بيتخفي.
         fundFlowDifferenceCents: fundFlowTotals.closingCents - balances.reduce((sum, item) => sum + item.cents, 0),
         fundFlowCoversNow: Number.isFinite(nowKey) ? toKey >= nowKey : false,
+        actualFlow,
+        // الفرق بين رصيد آخر الفترة على أساس تاريخ الحركة ورصيدها على أساس شهر
+        // الاستحقاق؛ سببه حركات تاريخها في شهر مختلف عن شهر استحقاقها.
+        actualFlowDifferenceCents: actualFlow ? actualFlow.closingCents - fundFlowTotals.closingCents : 0,
         funds,
         purposes: extendedGroupSum(allIncome, item => reportPurposeLabel(
             String(item.purposeCode || '').trim() || 'subscription'
@@ -419,6 +484,18 @@ function renderCashFlowHtml(report) {
         flowTotals.transfersOutCents ? '<span class="sheet-negative">' + money(flowTotals.transfersOutCents) + '</span>' : '—',
         flowMoney(flowTotals.closingCents)
     ] : null;
+    const actualFlow = report.actualFlow || null;
+    const actualFlowRows = actualFlow ? [[
+        esc('بداية الفترة'), esc('رصيد أول الفترة'), esc('—'), esc('—'), '', '', flowMoney(actualFlow.openingCents)
+    ]].concat(actualFlow.rows.map(row => [
+        esc(row.date ? formatDate(row.date) : 'بدون تاريخ'),
+        esc(row.description),
+        esc(row.kind),
+        esc(row.fund),
+        row.inCents ? '<span class="sheet-positive">' + money(row.inCents) + '</span>' : '—',
+        row.outCents ? '<span class="sheet-negative">' + money(row.outCents) + '</span>' : '—',
+        flowMoney(row.balanceCents)
+    ])) : [];
     const cashFlowChartHasData = extendedChartHasData(report.months.flatMap(row => [
         row.incomeCents, row.expenseCents, row.netCents
     ]));
@@ -450,6 +527,16 @@ function renderCashFlowHtml(report) {
             numeric: [1, 2, 3, 4, 5, 6],
             tableClass: 'statement-table fund-flow-table',
             foot: fundFlowFoot
+        }) : '',
+        actualFlowRows.length > 1 ? renderSheetBlock('التدفق النقدي الفعلي بالتاريخ', ['التاريخ', 'البيان', 'النوع', 'الصندوق', 'داخل', 'خارج', 'الرصيد الجاري'], actualFlowRows, {
+            empty: 'لا توجد حركة نقدية في الفترة المحددة.',
+            numeric: [4, 5, 6],
+            labels: ['التاريخ', 'البيان', 'النوع', 'الصندوق', 'داخل', 'خارج', 'الرصيد الجاري'],
+            tableClass: 'statement-table actual-flow-table',
+            foot: ['الإجمالي', '', '', '',
+                '<span class="sheet-positive">' + money(actualFlow.inCents) + '</span>',
+                '<span class="sheet-negative">' + money(actualFlow.outCents) + '</span>',
+                flowMoney(actualFlow.closingCents)]
         }) : '',
         balanceRows.length > 1 ? renderSheetBlock('الرصيد الآن في كل صندوق', ['الصندوق', 'الرصيد'], balanceRows, {
             empty: '', numeric: [1], collapsed: true
@@ -484,6 +571,10 @@ function renderCashFlowHtml(report) {
                 ' · أدنى صافي في ' + esc(worst.month) + ': ' + money(worst.netCents) + '.</p>' : '',
             '<p>كل الأرقام من نفس بيانات التحصيل والمصروفات، محسوبة بالقرش. تغيير أي فلتر يحدّث التقرير في مكانه، والتصدير شغّال على طول.</p>',
             '<p>الدخل يشمل كل المدفوعات بجميع أنواعها (اشتراك، تطوير، صيانة، غيرها). «المتبقي الآن» هو رصيد الصندوق الحالي وليس بالضرورة مساويًا لصافي الفترة، لأنه يشمل الرصيد المرحّل من قبلها.</p>',
+            actualFlow ? '<p>«التدفق النقدي الفعلي» محسوب بتاريخ الحركة نفسه (يوم القبض أو الصرف)، مش بشهر الاستحقاق: رصيد أول الفترة + الداخل − الخارج = رصيد آخر الفترة ' + money(actualFlow.closingCents) +
+                '، والفرق عن رصيد آخر الفترة بأساس شهر الاستحقاق ' + money(Math.abs(report.actualFlowDifferenceCents)) +
+                (report.actualFlowDifferenceCents === 0 ? ' (يعني الأساسين متطابقين في الفترة دي).' : ' — سببه حركات تاريخها في شهر مختلف عن شهر استحقاقها.') +
+                (actualFlow.undatedCount ? ' وفيه ' + fmtNum(actualFlow.undatedCount) + ' حركة بدون تاريخ، محسوبة في آخر البلوك.' : '') + '</p>' : '',
             flowTotals ? '<p>«حركة الصناديق» بنفس أساس التقرير: التحصيل والمصروف على شهر الاستحقاق، والتحويلات على الشهر اللي اتحركت فيه. رصيد أول الفترة + الحركة = رصيد آخر الفترة لكل صندوق، ومجموع أرصدة آخر الفترة ' + (report.fundFlowCoversNow
                 ? (report.fundFlowDifferenceCents === 0
                     ? 'مطابق لرصيد الخزنة الآن (' + money(report.balanceCents) + ').'
@@ -789,6 +880,26 @@ function renderCashFlowPdfHtmlBody(report) {
                 fmtMoney(report.fundFlowTotals.transfersInCents / 100),
                 fmtMoney(report.fundFlowTotals.transfersOutCents / 100),
                 fmtMoney(report.fundFlowTotals.closingCents / 100)] : null
+        )),
+        reportPdfSection('التدفق النقدي الفعلي بالتاريخ', reportPdfTable(
+            ['التاريخ', 'البيان', 'النوع', 'داخل', 'خارج', 'الرصيد الجاري'],
+            (report.actualFlow ? [[
+                'بداية الفترة', 'رصيد أول الفترة', '—', '', '',
+                fmtMoney(report.actualFlow.openingCents / 100)
+            ]].concat(report.actualFlow.rows.map(row => [
+                row.date ? formatDate(row.date) : 'بدون تاريخ',
+                row.description,
+                row.kind,
+                row.inCents ? fmtMoney(row.inCents / 100) : '—',
+                row.outCents ? fmtMoney(row.outCents / 100) : '—',
+                fmtMoney(row.balanceCents / 100)
+            ])) : []).map(cells => '<tr>' + cells.map((cell, index) => index === 0
+                ? statementPdfHeadCell(esc(cell)) : statementPdfCell(esc(cell))).join('') + '</tr>').join('')
+                || reportPdfEmptyRow(6, 'لا توجد حركة نقدية في الفترة.'),
+            report.actualFlow ? ['الإجمالي', '', '',
+                fmtMoney(report.actualFlow.inCents / 100),
+                fmtMoney(report.actualFlow.outCents / 100),
+                fmtMoney(report.actualFlow.closingCents / 100)] : null
         )),
         reportPdfFooter(generatedLabel),
         '</div>'
