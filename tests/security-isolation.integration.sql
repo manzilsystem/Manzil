@@ -93,11 +93,14 @@ DECLARE
     v_stranger uuid;
     v_rows bigint;
 BEGIN
-    SELECT building_id INTO v_building_a FROM public.building_members
-     WHERE role='owner' GROUP BY building_id ORDER BY count(*) DESC LIMIT 1;
-    SELECT id INTO v_building_b FROM public.buildings WHERE id <> v_building_a ORDER BY id LIMIT 1;
-    SELECT user_id INTO v_manager FROM public.building_members
-     WHERE building_id=v_building_a AND role='manager' ORDER BY user_id LIMIT 1;
+    -- العمارة الأولى = عمارة المدير نفسه (الفيكستشر المختصر مفيهوش مالكين لسه).
+    SELECT building_id, user_id INTO v_building_a, v_manager
+      FROM public.building_members WHERE role='manager' ORDER BY building_id LIMIT 1;
+    -- والتانية = عمارة هو مش عضو فيها خالص، عشان الفحص يبقى على عمارة غريبة فعلًا.
+    SELECT b.id INTO v_building_b FROM public.buildings b
+     WHERE NOT EXISTS (SELECT 1 FROM public.building_members m
+                        WHERE m.building_id=b.id AND m.user_id=v_manager)
+     ORDER BY b.id LIMIT 1;
     -- إعداد: الفيكستشر المختصر فيه مدير بس ومفيش مالك مرتبط بوحدة، فبنجهز
     -- مالك حقيقي في العمارة الأولى عشان فحوصات المالك تبقى على داتا حقيقية.
     SELECT p.id INTO v_owner FROM public.profiles p
