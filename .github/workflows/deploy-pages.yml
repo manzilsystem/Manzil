@@ -130,12 +130,14 @@ jobs:
           while :; do
             pending=0
             waiting=()
+            # الكاش بيتجدد كل لفة: لو اتقرأ مرة والتشيكس لسه شغالة، القيمة القديمة
+            # كانت بتتحبس للأبد والبوابة تعدي الـ40 دقيقة كلها على الفاضي.
+            for sha in $(printf '%s\n' "${targets[@]}" | cut -d'|' -f1 | sort -u); do
+              cache[$sha]="$(check_runs_for "$sha")"
+            done
             for target in "${targets[@]}"; do
               sha="${target%%|*}"
               name="${target#*|}"
-              if [ -z "${cache[$sha]:-}" ]; then
-                cache[$sha]="$(check_runs_for "$sha")"
-              fi
               line="$(printf '%s' "${cache[$sha]}" | jq -r --arg n "$name" '
                 [.[] | select(.name == $n)]
                 | sort_by(.started_at // "")
