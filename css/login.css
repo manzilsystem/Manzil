@@ -85,8 +85,7 @@
     z-index: 0;
     pointer-events: none;
     background:
-        radial-gradient(ellipse 42% 80% at 86% 50%, rgba(4, 9, 18, .64) 0%, rgba(4, 9, 18, .42) 46%, rgba(4, 9, 18, .13) 72%, rgba(4, 9, 18, 0) 100%),
-        linear-gradient(270deg, rgba(5, 10, 20, .30) 0%, rgba(5, 10, 20, .16) 18%, rgba(5, 10, 20, .04) 34%, rgba(5, 10, 20, 0) 46%),
+        linear-gradient(270deg, rgba(5, 10, 20, .34) 0%, rgba(5, 10, 20, .22) 14%, rgba(5, 10, 20, .10) 26%, rgba(5, 10, 20, 0) 42%),
         linear-gradient(0deg, rgba(8, 24, 56, .12), rgba(8, 24, 56, .12)),
         linear-gradient(90deg, rgba(5, 10, 20, .50) 0%, rgba(5, 10, 20, .36) 20%, rgba(5, 10, 20, .14) 44%, rgba(5, 10, 20, .02) 66%, rgba(5, 10, 20, 0) 84%);
 }
@@ -109,6 +108,8 @@
 /* ---- 2. Identity column ------------------------------------------------- */
 
 #pinLockModal .auth-brand-panel {
+    position: relative;
+    isolation: isolate;
     flex: 0 0 var(--auth-brand-w);
     width: var(--auth-brand-w);
     display: flex;
@@ -118,6 +119,23 @@
     border: 0;
     background: none;
     color: var(--auth-ink-title);
+}
+
+/* A soft blurred haze behind the identity column only: the photo stays as it is,
+   and the copy sits on a readable ground instead of the bright middle of it. */
+#pinLockModal .auth-brand-panel::before {
+    content: "";
+    position: absolute;
+    inset: -30px -70px;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: 50%;
+    background: rgba(6, 12, 26, .68);
+    filter: blur(52px);
+}
+
+html[data-theme="light"] #pinLockModal .auth-brand-panel::before {
+    background: rgba(255, 255, 255, .86);
 }
 
 #pinLockModal .auth-brand-head {
