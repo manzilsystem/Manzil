@@ -1525,6 +1525,7 @@ async function refreshAfterVersionConflict() {
 
 function clearAuthenticatedState() {
     if (typeof closeModal === 'function') closeModal('versionConflictModal');
+    stopIdleWatch();
     stopOwnerNotificationsRealtime();
     stopManagerNotificationsRealtime();
     if (typeof resetAssistantSessionForAuthChange === 'function') resetAssistantSessionForAuthChange();
@@ -2060,6 +2061,107 @@ function sessionAgeExceeded() {
     } catch { return false; }
 }
 
+// قفل الجلسة عند الخمول: سوبابيز على الخطة المجانية مش بتسمح بتحديد مدة خمول على
+// السيرفر (sessions_inactivity_timeout على Pro — اتأكدنا: 402)، فبنقفل من التطبيق
+// بعد 30 دقيقة من غير أي استخدام. القفل بيعمل خروج كامل (scope: 'global') عشان
+// التوكن اللي على الجهاز يتبطّل على السيرفر كمان، مش يتشال من المتصفح بس.
+const IDLE_LIMIT_MS = 30 * 60 * 1000;
+const IDLE_WARN_MS = 5 * 60 * 1000;
+const IDLE_CHECK_MS = 60 * 1000;
+const IDLE_ACTIVITY_KEY = 'manzil.lastActivityAt';
+const IDLE_ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'];
+let idleTimer = null;
+let idleWarned = false;
+let idleLockInFlight = false;
+
+let idleLastWrite = 0;
+
+function recordIdleActivity(force) {
+    const now = Date.now();
+    idleWarned = false;
+    // الكتابة في localStorage متزامنة؛ بنحدّها مرة كل ١٥ ثانية عشان السكرول واللمس
+    // ميعملوش كتابة مع كل حدث. أقصى انزياح عن الوقت الحقيقي ١٥ ثانية من ٣٠ دقيقة.
+    if (!force && now - idleLastWrite < 15000) return;
+    idleLastWrite = now;
+    try { localStorage.setItem(IDLE_ACTIVITY_KEY, String(now)); } catch { /* storage unavailable */ }
+}
+
+function idleElapsedMs() {
+    let last = 0;
+    try { last = Number(localStorage.getItem(IDLE_ACTIVITY_KEY) || 0); } catch { last = 0; }
+    if (!Number.isFinite(last) || last <= 0) { recordIdleActivity(true); return 0; }
+    return Date.now() - last;
+}
+
+function idleExpired() {
+    return Boolean(activeSession) && idleElapsedMs() >= IDLE_LIMIT_MS;
+}
+
+// غلاف عشان مستمع الحدث ميبعتش الـEvent كوسيط force.
+function onIdleActivity() {
+    recordIdleActivity(false);
+}
+
+function stopIdleWatch() {
+    if (idleTimer) { clearInterval(idleTimer); idleTimer = null; }
+    if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+        IDLE_ACTIVITY_EVENTS.forEach(name => document.removeEventListener(name, onIdleActivity, true));
+        document.removeEventListener('visibilitychange', onIdleVisibilityChange);
+    }
+    idleWarned = false;
+}
+
+// التابات في الخلفية بتوقف المؤقتات، فلما المستخدم يرجع للصفحة بنفحص فورًا.
+function onIdleVisibilityChange() {
+    if (typeof document === 'undefined' || document.visibilityState !== 'visible') return;
+    if (!activeSession) return;
+    void checkIdleSession();
+}
+
+function startIdleWatch() {
+    stopIdleWatch();
+    recordIdleActivity(true);
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+        IDLE_ACTIVITY_EVENTS.forEach(name => document.addEventListener(name, onIdleActivity, { passive: true, capture: true }));
+        document.addEventListener('visibilitychange', onIdleVisibilityChange);
+    }
+    idleTimer = setInterval(() => { void checkIdleSession(); }, IDLE_CHECK_MS);
+}
+
+async function lockIdleSession() {
+    if (idleLockInFlight) return;
+    idleLockInFlight = true;
+    try {
+        stopIdleWatch();
+        clearAuthenticatedState();
+        setAuthModal(true, 'جاري قفل الجلسة...');
+        lockSignOutPending = true;
+        try { await signOutEverywhere(); } catch { /* best effort */ } finally { lockSignOutPending = false; }
+        try { localStorage.removeItem(IDLE_ACTIVITY_KEY); } catch { /* storage unavailable */ }
+        try { localStorage.removeItem(SESSION_AGE_KEY); } catch { /* storage unavailable */ }
+        if (authLoading) return;
+        setAuthModal(true, 'تم قفل الجلسة تلقائيًا بعد 30 دقيقة بدون استخدام. سجّل الدخول من جديد.');
+    } finally {
+        idleLockInFlight = false;
+    }
+}
+
+async function checkIdleSession() {
+    if (!activeSession) return false;
+    const elapsed = idleElapsedMs();
+    if (elapsed < IDLE_LIMIT_MS) {
+        if (elapsed >= IDLE_LIMIT_MS - IDLE_WARN_MS && !idleWarned) {
+            idleWarned = true;
+            if (typeof toast === 'function') {
+                toast('هيتم قفل الجلسة خلال 5 دقايق لو مفيش استخدام.', 'info', { label: 'أنا موجود', onClick: () => recordIdleActivity(true) });
+            }
+        }
+        return false;
+    }
+    await lockIdleSession();
+    return true;
+}
+
 async function openAuthenticatedApp() {
     if (!activeSession) {
         setAuthModal(true);
@@ -2071,7 +2173,12 @@ async function openAuthenticatedApp() {
         signOutEverywhere().catch(() => {});
         return;
     }
+    if (idleExpired()) {
+        await lockIdleSession();
+        return;
+    }
     setAuthModal(false);
+    startIdleWatch();
     document.body.classList.remove('owner-mode');
     applyThemeToDocument(state.currentTheme);
     renderAll();

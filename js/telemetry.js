@@ -1,5 +1,5 @@
 (() => {
-    const RELEASE = 'manzil-22efc73ba0';
+    const RELEASE = 'manzil-07d2b643c1';
     // المقروء اللي بيتعرض للمستخدم (v1.4.2). الـRELEASE هو بصمة البناء للكاش والتقارير.
     const VERSION = '1.4.2';
     window.MANZIL_VERSION = VERSION;
