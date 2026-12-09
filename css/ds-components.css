@@ -439,6 +439,15 @@ select.ds-control { cursor: pointer; }
 .ds-state--error { border-style: solid; border-color: var(--ds-danger-line); background: var(--ds-danger-soft); }
 .ds-state--error .ds-state__icon { background: var(--ds-danger-soft); color: var(--ds-danger); }
 .ds-state--error .ds-state__title { color: var(--ds-danger); }
+/* نسخة مختصرة تتحط جوه كارت أو صندوق فيه قائمة: من غير إطار ولا خلفية،
+   ونصّها بيمتد على عرض الحاوية بدل ما يتقفل في عمود ضيق. */
+.ds-state--inline {
+    border: 0;
+    background: transparent;
+    padding: var(--ds-space-4) var(--ds-space-2);
+    gap: var(--ds-space-1);
+}
+.ds-state--inline .ds-state__text { max-width: none; }
 
 /* =====================================================================
    7) التنبيهات — .ds-alert

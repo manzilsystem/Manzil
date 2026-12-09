@@ -366,7 +366,7 @@ function renderCashboxRecentMovements() {
         .filter(item => account === 'all' || item.accountCode === account)
         .slice(0, 10);
     if (!movements.length) {
-        container.innerHTML = '<p class="cashbox-empty">لا توجد حركات مسجلة حتى الآن.</p>';
+        container.innerHTML = '<div class="ds-state ds-state--inline"><p class="ds-state__text">لا توجد حركات مسجلة حتى الآن.</p></div>';
         syncCashboxMore('cashboxRecentMovements', 'cashboxRecentMore');
         return;
     }
@@ -470,7 +470,7 @@ function renderCashbox() {
     if (!list) return;
     const transfers = Array.isArray(state.cashTransfers) ? state.cashTransfers : [];
     if (!transfers.length) {
-        list.innerHTML = '<p class="cashbox-empty">لا توجد تحويلات مسجلة حتى الآن.</p>';
+        list.innerHTML = '<div class="ds-state ds-state--inline"><p class="ds-state__text">لا توجد تحويلات مسجلة حتى الآن.</p></div>';
         syncCashboxMore('cashTransfersList', 'cashTransfersMore');
         return;
     }

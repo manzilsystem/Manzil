@@ -25,9 +25,9 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=c705893f36">
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114"> <link rel="stylesheet" href="fonts/tajawal.css?v=285844d652"> <link rel="stylesheet" href="fonts/noto-kufi-arabic.css?v=6085c0b48e">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
-    <link rel="stylesheet" href="css/tailwind.css?v=be81f6dc0e">
+    <link rel="stylesheet" href="css/tailwind.css?v=6283c3c27a">
     <link rel="stylesheet" href="css/style.css?v=2d2b0751b3">
-    <link rel="stylesheet" href="css/ds-tokens.css?v=ca012f057d"> <link rel="stylesheet" href="css/ds-components.css?v=5794ea6529">
+    <link rel="stylesheet" href="css/ds-tokens.css?v=ca012f057d"> <link rel="stylesheet" href="css/ds-components.css?v=7669bd2d96">
     <link rel="stylesheet" href="css/login.css?v=b1fa5bdbb5">
     <link rel="stylesheet" href="css/platform.css?v=5349571240">
 </head>
@@ -663,7 +663,7 @@
                     <div id="cashTransferPreview" aria-live="polite" class="hidden app-input border rounded-xl p-3">
                         <p id="cashTransferPreviewText" class="text-xs font-bold"></p>
                     </div>
-                    <button type="submit" id="cashTransferSubmitButton" class="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white py-3 rounded-2xl font-bold transition" disabled>تنفيذ التحويل</button>
+                    <button type="submit" id="cashTransferSubmitButton" class="ds-btn ds-btn--primary ds-btn--block ds-btn--lg" disabled>تنفيذ التحويل</button>
                 </form>
             </div>
 
@@ -676,7 +676,7 @@
                     </div>
                 </div>
                 <div id="cashTransfersList" class="cashbox-rows cashbox-rows-scroll is-collapsed"></div>
-                <button type="button" class="cashbox-more app-input border hidden" id="cashTransfersMore" data-on="click" data-action="toggleCashboxMore" data-args='["cashTransfersList","cashTransfersMore"]' aria-controls="cashTransfersList" aria-expanded="false"></button>
+                <button type="button" class="ds-btn ds-btn--secondary ds-btn--block hidden" id="cashTransfersMore" data-on="click" data-action="toggleCashboxMore" data-args='["cashTransfersList","cashTransfersMore"]' aria-controls="cashTransfersList" aria-expanded="false"></button>
             </div>
 
             <div class="app-card cashbox-card p-5 rounded-3xl border">
@@ -694,7 +694,7 @@
                     </select>
                 </div>
                 <div id="cashboxRecentMovements" class="cashbox-rows is-collapsed"></div>
-                <button type="button" class="cashbox-more app-input border hidden" id="cashboxRecentMore" data-on="click" data-action="toggleCashboxMore" data-args='["cashboxRecentMovements","cashboxRecentMore"]' aria-controls="cashboxRecentMovements" aria-expanded="false"></button>
+                <button type="button" class="ds-btn ds-btn--secondary ds-btn--block hidden" id="cashboxRecentMore" data-on="click" data-action="toggleCashboxMore" data-args='["cashboxRecentMovements","cashboxRecentMore"]' aria-controls="cashboxRecentMovements" aria-expanded="false"></button>
             </div>
             </div>
         </section>
@@ -3413,7 +3413,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-1d3961670e" defer></script>
+    <script src="js/telemetry.js?v=manzil-951412c332" defer></script>
     <script src="js/state.js?v=56eadb7a61" defer></script>
     <script src="js/ds.js?v=4662dbbc85" defer></script>
     <script src="js/access.js?v=6f441bd2b1" defer></script>
@@ -3443,7 +3443,7 @@
     <script src="js/supabase.js?v=f3b3aaddfc" defer></script>
     <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
     <script src="js/manager-signup.js?v=7654f1ad69" defer></script>
-    <script src="js/cashbox.js?v=79c340c33f" defer></script>
+    <script src="js/cashbox.js?v=4f43b2f868" defer></script>
     <script src="js/monthly-close.js?v=286df646fb" defer></script>
     <script src="js/owner-reports.js?v=f8c526a193" defer></script>
     <script src="js/owner-payment-report.js?v=252b510162" defer></script>
