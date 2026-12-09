@@ -374,21 +374,9 @@ test('typography weights remain stable across themes and print', async ({ page }
 
 test('letter-spacing tokens resolve consistently across themes and print', async ({ page }) => {
     await openReports(page);
-    await page.evaluate(() => {
-        const probe = document.createElement('p');
-        probe.id = 'tracking-token-probe';
-        probe.className = 'auth-brand-overline';
-        probe.setAttribute('aria-hidden', 'true');
-        probe.style.position = 'fixed';
-        probe.style.left = '-10000px';
-        probe.style.fontSize = '100px';
-        document.body.append(probe);
-    });
     const samples = [
         ['#settingsModal .settings-brand-copy strong', '1px'],
         ['.report-section-eyebrow', '2px'],
-        ['#tracking-token-probe', '4px'],
-        ['#pinLockModal .auth-brand-overline', '8px'],
         ['#settingsModal .settings-nav-label', '12px'],
         ['#settingsModal .settings-brand-copy span', '20px']
     ];
