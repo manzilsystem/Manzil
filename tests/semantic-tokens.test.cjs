@@ -559,71 +559,25 @@ test('the theme preview palette resolves from its canonical tokens', () => {
 });
 
 test('the branded sign-in palette resolves from its canonical tokens', () => {
-    const css = read('css/style.css');
+    const login = read('css/login.css');
 
-    // The sign-in screen (#pinLockModal) is a fixed brand surface independent of
-    // the app themes, so its midnight-navy surfaces and ink tones live once in the
-    // #pinLockModal token layer instead of remapping through the theme tokens.
-    const tokens = {
-        '--auth-surface-shell': '#07141d',
-        '--auth-surface-brand-1': '#02080d',
-        '--auth-surface-brand-2': '#071c27',
-        '--auth-surface-brand-3': '#061018',
-        '--auth-surface-panel-1': '#10232d',
-        '--auth-surface-panel-2': '#0b1821',
-        '--auth-surface-field': '#07131b',
-        '--auth-ink-brand': '#f7f1e5',
-        '--auth-ink-panel': '#f3f6f5',
-        '--auth-ink-strong': '#fff',
-        '--auth-ink-mark': '#e5e7eb',
-        '--auth-ink-soft': '#c5d5d9',
-        '--auth-ink-benefit': '#e0e9e9',
-        '--auth-ink-control': '#d6e2e3',
-        '--auth-ink-label': '#dbe5e4',
-        '--auth-ink-help': '#edf7f5',
-        '--auth-ink-subtle': '#b6c6ca',
-        '--auth-ink-faint': '#aebfc2',
-        '--auth-ink-dim': '#90a5ac',
-        '--auth-ink-overline': '#35c4ca',
-        '--auth-ink-trust-icon': '#27c2cb'
-    };
-    const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-    const start = css.indexOf('/* Manzil branded sign-in:');
-    const end = css.indexOf('   Settings workspace');
-    assert.ok(start !== -1 && end > start, 'expected the branded sign-in section');
-    const region = css.slice(start, end);
-
-    // The palette is declared exactly once, in the #pinLockModal token layer.
-    const tokenBlock = blocks(region, '#pinLockModal')[0];
-    assert.ok(tokenBlock, 'expected a #pinLockModal token layer');
-    for (const [name, value] of Object.entries(tokens)) {
-        const declaration = `${name}: ${value};`;
-        assert.match(tokenBlock[1], new RegExp(escape(declaration)),
-            `the sign-in token layer must declare ${declaration}`);
-        assert.equal(css.split(declaration).length - 1, 1,
-            `${declaration} must be declared exactly once`);
+    // The sign-in screen (#pinLockModal) is its own brand surface, so its colours
+    // live once in the #pinLockModal token layer and every rule reads them from
+    // there instead of carrying a literal.
+    const layer = login.match(/\n#pinLockModal \{([^}]*)\}/)[1];
+    const tokens = [...layer.matchAll(/(--auth-[a-z0-9-]+)\s*:\s*([^;]+);/g)]
+        .filter(match => /^(#|rgba?\()/i.test(match[2].trim()));
+    assert.ok(tokens.length >= 15, `the sign-in palette must live in one token layer (got ${tokens.length})`);
+    for (const [, name] of tokens) {
+        assert.ok(login.includes(`var(${name})`), `the sign-in rules must consume var(${name})`);
     }
 
-    // Strip the token layer so the remaining rules must be literal-free and every
-    // token must be consumed.
-    const consumers = region.replace(/--auth-[a-z0-9-]+\s*:[^;]*;/g, '');
-    for (const value of new Set(Object.values(tokens))) {
-        assert.ok(!consumers.includes(value),
-            `the sign-in rules must not keep the raw ${value} literal`);
+    // The day theme declares the same palette names, so no token stays dark-only.
+    const lightLayer = login.match(/html\[data-theme="light"\] #pinLockModal \{([^}]*)\}/)[1];
+    for (const [, name] of tokens) {
+        assert.match(lightLayer, new RegExp(`${name}\\s*:`),
+            `the light sign-in layer must declare ${name}`);
     }
-    for (const name of Object.keys(tokens)) {
-        assert.ok(region.includes(`var(${name})`),
-            `the sign-in rules must consume var(${name})`);
-    }
-    const overline = blocks(region, '#pinLockModal \\.auth-brand-overline')[0];
-    assert.ok(overline, 'expected the sign-in brand overline rule');
-    assert.match(overline[1], /color:\s*var\(--auth-ink-overline\)/,
-        'the sign-in brand overline must consume its canonical accent ink token');
-    const trustIcon = blocks(region, '#pinLockModal \\.auth-trust-note i')[0];
-    assert.ok(trustIcon, 'expected the sign-in trust icon rule');
-    assert.match(trustIcon[1], /color:\s*var\(--auth-ink-trust-icon\)/,
-        'the sign-in trust icon must consume its canonical accent ink token');
 });
 
 test('the settings veil scale resolves from its canonical tokens', () => {
@@ -1830,15 +1784,13 @@ test('the settings danger hover ink resolves from its canonical token', () => {
 });
 
 test('the pin-lock shell has one canonical component rule without stale raw colors', () => {
-    const css = read('css/style.css');
-    const exactRules = selector => [...css.matchAll(new RegExp(`\\n${selector} \\{([^}]*)\\}`, 'g'))];
-
-    const shells = exactRules('#pinLockModal > \\.auth-shell');
-    assert.equal(shells.length, 1, 'the pin-lock shell must be declared once; duplicate rules drift from the canonical one');
-    assert.match(shells[0][1], /display:\s*grid/, 'the canonical shell must keep the two-column layout that legacy rules provided');
-    assert.match(shells[0][1], /overscroll-behavior:\s*contain/, 'the canonical shell must keep the legacy scroll containment');
-    assert.doesNotMatch(shells[0][1], /rgba\(2, 6, 23, \.42\)/, 'the canonical shell must not keep a stale raw shadow');
-    assert.equal((css.match(/rgba\(2, 6, 23, \.42\)/g) || []).length, 0, 'the overridden shell shadow must be removed');
-    assert.equal((css.match(/rgba\(148, 163, 184, \.14\)/g) || []).length, 0, 'the overridden panel divider must be removed');
-    assert.equal((css.match(/#111827/g) || []).length, 1, '#111827 may only survive in the canonical print ink token');
+    const login = read('css/login.css');
+    const shells = [...login.matchAll(/\n#pinLockModal \.auth-shell \{([^}]*)\}/g)];
+    assert.equal(shells.length, 1, 'the sign-in shell must be declared once; duplicate rules drift from the canonical one');
+    assert.match(shells[0][1], /min-height: 100dvh/, 'the shell fills the viewport');
+    assert.match(shells[0][1], /overflow: hidden/, 'the shell keeps its scroll containment');
+    assert.match(shells[0][1], /background-image: url\('\.\.\/icons\/auth-bg-dark\.webp'\)/,
+        'the shell paints the brand photo from the shipped asset');
+    assert.doesNotMatch(login, /!important/, 'the sign-in stylesheet must not need !important');
+    assert.equal((login.match(/#111827/g) || []).length, 0, 'the sign-in keeps no stale app ink');
 });

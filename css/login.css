@@ -1,0 +1,911 @@
+/* ==========================================================================
+   شاشة الدخول — Manzil sign-in screen
+   --------------------------------------------------------------------------
+   One stage for every screen size: the building photo fills the viewport, the
+   sign-in card sits beside the identity column, and a slim legal bar closes the
+   page. Below 900px the same parts stack: the identity column keeps only the
+   logo and the title, the card takes the full width, the legal bar follows the
+   card in the flow.
+
+   The palette is a fixed brand surface (deep navy card, blue action, gold-free
+   light theme) so the screen looks the same on every device; only the theme
+   switch decides between the night and day treatments. Every value here is the
+   measured one from the approved design.
+   ========================================================================== */
+
+/* ---- 1. Page, stage and backdrop ---------------------------------------- */
+
+#pinLockModal {
+    --auth-gutter: 50px;
+    --auth-card-w: 490px;
+    --auth-brand-w: 300px;
+    --auth-gap: 150px;
+    --auth-radius: 26px;
+    --auth-foot-h: 64px;
+
+    /* night palette */
+    --auth-ink-title: #f2f6fd;
+    --auth-ink-hint: #94a5bc;
+    --auth-ink-label: #8b9cb3;
+    --auth-ink-muted: #7f91a8;
+    --auth-accent-ink: #9cc0ff;
+    --auth-field-bg: rgba(26, 37, 57, .92);
+    --auth-field-line: rgba(84, 120, 190, .30);
+    --auth-field-ink: #eef3fb;
+    --auth-field-ph: #5f7189;
+    --auth-tab-bg: rgb(27, 41, 74);
+    --auth-tab-line: rgba(124, 146, 211, .40);
+    --auth-tab-ink: #d6dfee;
+    --auth-foot-bg: rgba(6, 20, 59, .96);
+    --auth-foot-line: rgba(90, 130, 210, .18);
+    --auth-foot-ink: #8fa3ba;
+    --auth-error-ink: #fb7185;
+    /* App utilities inside the card (the owner-help key icon and links) read the
+       primary ink; on the navy shell it must be the light one. */
+    --c-primary-ink: #8fb0ff;
+
+    padding: 0;
+    align-items: stretch;
+    background: #070c16;
+    color-scheme: dark;
+    font-family: 'Tajawal', 'Cairo', system-ui, sans-serif;
+}
+
+#pinLockModal > * { max-width: none; }
+
+/* The shell is the stage: photo on the bottom layer, scrims above it, content
+   on top. `isolation` keeps those layers inside the dialog. */
+#pinLockModal .auth-shell {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    border: 0;
+    border-radius: 0;
+    background-color: #071329;
+    background-image: url('../icons/auth-bg-dark.webp');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    box-shadow: none;
+    overflow: hidden;
+}
+
+/* Scrim: darker at the start (right) so the identity column and the card both
+   keep their contrast over the brightest part of the photo. */
+#pinLockModal .auth-shell::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        linear-gradient(270deg, rgba(5, 10, 20, .34) 0%, rgba(5, 10, 20, .22) 14%, rgba(5, 10, 20, .10) 26%, rgba(5, 10, 20, 0) 42%),
+        linear-gradient(0deg, rgba(8, 24, 56, .12), rgba(8, 24, 56, .12)),
+        linear-gradient(90deg, rgba(5, 10, 20, .50) 0%, rgba(5, 10, 20, .36) 20%, rgba(5, 10, 20, .14) 44%, rgba(5, 10, 20, .02) 66%, rgba(5, 10, 20, 0) 84%);
+}
+
+#pinLockModal .auth-stage {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    display: flex;
+    /* The identity column takes the start of the reading order and the card the end:
+       in RTL that puts the column on the left and the card on the right. */
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--auth-gap);
+    padding-inline: clamp(18px, 7.5vw, 120px);
+    min-height: 0;
+}
+
+/* ---- 2. Identity column ------------------------------------------------- */
+
+#pinLockModal .auth-brand-panel {
+    flex: 0 0 var(--auth-brand-w);
+    width: var(--auth-brand-w);
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--auth-ink-title);
+}
+
+#pinLockModal .auth-brand-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+}
+
+#pinLockModal .auth-logo-frame {
+    width: 203px;
+    height: 203px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+}
+
+#pinLockModal .auth-logo-frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 10px 26px rgba(0, 0, 0, .55));
+}
+
+/* The identity column carries the same promise as the card: a small welcome line,
+   the screen title, and the one-line explanation under it. */
+#pinLockModal .auth-brand-kicker {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #4f9dff;
+}
+
+#pinLockModal .auth-brand-title {
+    margin: 6px 0 0;
+    font-size: 33px;
+    line-height: 1.3;
+    font-weight: 800;
+    color: #f4f8ff;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, .5);
+}
+
+#pinLockModal .auth-brand-sub {
+    margin: 8px 0 0;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #b9c8dc;
+}
+
+#pinLockModal .auth-brand-benefits {
+    display: flex;
+    flex-direction: column;
+    gap: 17px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#pinLockModal .auth-brand-benefits li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    font-size: 14.2px;
+    line-height: 1.4;
+    font-weight: 500;
+    color: #dce6f5;
+}
+
+/* Icon chips: glass circles holding the app's four promises. The glyph is an
+   inline SVG so the chip needs no icon-font request. */
+#pinLockModal .auth-brand-benefits li::before {
+    content: "";
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 50%;
+    background-color: #2e6be6;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 62%;
+    box-shadow: 0 6px 16px rgba(46, 107, 230, .28);
+}
+
+#pinLockModal .auth-brand-benefits li:nth-child(1)::before {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23EAF2FF' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'><path d='M3.6 20V6.4a1.4 1.4 0 0 1 1.4-1.4h4.6a1.4 1.4 0 0 1 1.4 1.4V20'/><path d='M11 20V10.2a1.4 1.4 0 0 1 1.4-1.4h6.2a1.4 1.4 0 0 1 1.4 1.4V20'/><path d='M2.4 20h19.2'/><path d='M6 8.2h1.4M8.8 8.2h1.4M6 11.4h1.4M8.8 11.4h1.4M6 14.6h1.4M8.8 14.6h1.4'/><path d='M13.8 12.4h1.6M16.8 12.4h1.4M13.8 15.6h1.6M16.8 15.6h1.4'/></svg>");
+}
+
+#pinLockModal .auth-brand-benefits li:nth-child(2)::before {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23EAF2FF' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'><rect x='2.8' y='5.6' width='18.4' height='12.8' rx='2.4'/><path d='M2.8 9.4h18.4'/><rect x='5.8' y='12.2' width='4.2' height='3.1' rx='0.9'/><path d='M15.4 14.9h2.8'/></svg>");
+}
+
+#pinLockModal .auth-brand-benefits li:nth-child(3)::before {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23EAF2FF' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'><path d='M4.2 3.6v16.8h16.6'/><path d='M7.8 17.4v-4.2M11.6 17.4v-7M15.4 17.4v-3.2M19.2 17.4v-9.6'/><path d='M7.2 9.6 11.6 6.2l3.8 2.4 4.2-3.4'/></svg>");
+}
+
+#pinLockModal .auth-brand-benefits li:nth-child(4)::before {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 2.6 4.7 5.4v6.1c0 4.6 3.1 8.6 7.3 10.1 4.2-1.5 7.3-5.5 7.3-10.1V5.4L12 2.6z' fill='%232F6DF0' stroke='%2399C4FF' stroke-width='1.1'/><path d='M8.7 12.2l2.3 2.3 4.3-4.5' fill='none' stroke='%23FFFFFF' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+}
+
+#pinLockModal .auth-trust-note {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    max-width: 100%;
+    margin: 0;
+    font-size: 11.6px;
+    line-height: 1.6;
+    color: #a9bacd;
+}
+
+#pinLockModal .auth-trust-note i { color: #5fb4ff; }
+
+/* ---- 3. The card ------------------------------------------------------- */
+
+#pinLockModal .auth-login-panel {
+    flex: 0 0 var(--auth-card-w);
+    width: var(--auth-card-w);
+    min-width: 0;
+    padding: 44px 27px 24px;
+    border: 1px solid rgba(120, 172, 255, .30);
+    border-radius: var(--auth-radius);
+    background:
+        linear-gradient(90deg, rgba(120, 160, 240, 0) 70%, rgba(120, 160, 240, .20) 100%),
+        linear-gradient(180deg, rgb(16, 40, 94) 0%, rgb(12, 33, 78) 18%, rgb(10, 25, 62) 40%, rgb(9, 19, 48) 60%, rgb(9, 17, 42) 100%);
+    color: var(--auth-ink-title);
+    box-shadow:
+        inset 0 1.5px 0 rgba(140, 200, 255, .55),
+        inset 1.5px 0 0 rgba(96, 170, 255, .30),
+        inset 0 -1px 0 rgba(70, 130, 230, .16),
+        0 0 70px rgba(28, 98, 240, .20),
+        0 28px 74px rgba(0, 0, 0, .46);
+}
+
+#pinLockModal .auth-form-heading {
+    margin: 0 0 18px;
+    text-align: center;
+}
+
+#pinLockModal .auth-kicker {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 0 12px;
+    font-size: 12.6px;
+    font-weight: 800;
+    letter-spacing: .2px;
+    text-align: center;
+    color: var(--auth-accent-ink);
+}
+
+#pinLockModal #pinLockTitle {
+    margin: 0 0 8px;
+    font-size: clamp(26px, 1.9875vw, 38px);
+    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: -.2px;
+    color: var(--auth-ink-title);
+}
+
+#pinLockModal #pinLockHint {
+    margin: 0;
+    font-size: 12.4px;
+    line-height: 1.8;
+    color: var(--auth-ink-hint);
+}
+
+#pinLockModal .auth-section-label {
+    margin: 22px 0 12px;
+    text-align: start;
+    font-size: 12px;
+    color: var(--auth-ink-muted);
+}
+
+/* Account type: two capsules, the pressed one lit in the brand blue. */
+#pinLockModal .auth-mode-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    height: 58px;
+}
+
+#pinLockModal .auth-mode-button {
+    direction: rtl;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    height: 100%;
+    /* The bottom padding lifts the label 2.5px: the tab text sits low in the
+       capsule without it, because Tajawal's line box is taller than its ink. */
+    padding: 0 12px 5px;
+    border: 1px solid var(--auth-tab-line);
+    border-radius: 12px;
+    background: var(--auth-tab-bg);
+    color: var(--auth-tab-ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease;
+}
+
+#pinLockModal .auth-mode-button i {
+    font-size: 18px;
+    color: #b9c7dd;
+}
+
+#pinLockModal .auth-mode-button[aria-pressed="true"] {
+    border-color: rgba(120, 165, 255, .50);
+    background-color: rgb(1, 63, 193);
+    background-image: linear-gradient(180deg,
+        rgb(2, 85, 203) 0%,
+        rgb(0, 76, 205) 5%,
+        rgb(0, 63, 192) 14%,
+        rgb(0, 64, 198) 88%,
+        rgb(1, 105, 240) 93%,
+        rgb(2, 106, 241) 100%);
+    color: #fff;
+    box-shadow:
+        inset 0 1px 0 rgba(140, 205, 255, .16),
+        inset 0 -1px 0 rgba(160, 220, 255, .06),
+        0 0 16px 1px rgba(56, 120, 235, .28),
+        0 6px 18px rgba(37, 99, 235, .20);
+}
+
+#pinLockModal .auth-mode-button[aria-pressed="true"] i {
+    color: #fff;
+    font-size: 18px;
+}
+
+#pinLockModal .auth-mode-button:focus-visible {
+    outline: 2px solid #7db3ff;
+    outline-offset: 2px;
+}
+
+/* ---- 4. Fields --------------------------------------------------------- */
+
+#pinLockModal .auth-login-form {
+    display: block;
+    margin: 0;
+}
+
+#pinLockModal .auth-field {
+    margin-top: 24px;
+    min-width: 0;
+}
+
+#pinLockModal .auth-field > label {
+    display: block;
+    margin: 0 0 7px;
+    font-size: 11.8px;
+    font-weight: 500;
+    color: var(--auth-ink-label);
+}
+
+#pinLockModal .auth-field input {
+    width: 100%;
+    height: 52px;
+    padding-block: 0;
+    padding-inline-start: 14px;
+    padding-inline-end: 48px;
+    border: 1px solid var(--auth-field-line);
+    border-radius: 13px;
+    background-color: var(--auth-field-bg);
+    background-repeat: no-repeat;
+    background-position: 14px center;
+    background-size: 23px 23px;
+    color: var(--auth-field-ink);
+    font-family: inherit;
+    font-size: 13.2px;
+    box-shadow: none;
+}
+
+#pinLockModal #authIdentifier {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C3CFE1' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><rect x='1' y='5' width='22' height='14' rx='2.6'/><path d='M1.6 7.2L12 13.6l10.4-6.4'/></svg>");
+    background-size: 27px 27px;
+    background-position: 12px center;
+}
+
+#pinLockModal .auth-field input::placeholder { color: var(--auth-field-ph); }
+
+#pinLockModal .auth-field input:focus {
+    outline: none;
+    border-color: rgba(47, 109, 240, .85);
+    box-shadow: 0 0 0 3px rgba(47, 109, 240, .18);
+}
+
+#pinLockModal .auth-password-wrap { position: relative; display: flex; }
+
+#pinLockModal .auth-password-toggle {
+    position: absolute;
+    inset-inline-end: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--auth-ink-muted);
+    cursor: pointer;
+}
+
+#pinLockModal .auth-password-toggle i { font-size: 24px; color: #cdd9ea; }
+
+#pinLockModal .auth-password-toggle:hover,
+#pinLockModal .auth-password-toggle:focus-visible {
+    color: var(--auth-field-ink);
+    background: rgba(255, 255, 255, .06);
+}
+
+/* The alert text keeps the shared rose utility for spacing and weight; the
+   ink comes from the sign-in palette so it stays legible on both themes. */
+#pinLockModal #pinErrorMsg { color: var(--auth-error-ink); }
+
+/* ---- 5. Submit, links and the trust line ------------------------------- */
+
+#pinLockModal .auth-submit {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    height: 55px;
+    margin-top: 25px;
+    padding: 0;
+    border: 0;
+    border-radius: 13px;
+    background-color: #0d76fd;
+    background-image:
+        linear-gradient(180deg, rgba(0, 200, 255, .32) 0%, rgba(0, 200, 255, 0) 6%),
+        linear-gradient(180deg, rgba(0, 60, 255, 0) 58%, rgba(0, 60, 255, .29) 100%),
+        linear-gradient(90deg, #0d76fd 0%, #2a7dfe 55%, #4584fd 100%);
+    color: #fff;
+    font-family: inherit;
+    font-size: 14.6px;
+    font-weight: 700;
+    letter-spacing: .2px;
+    cursor: pointer;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .22),
+        0 12px 26px rgba(13, 118, 253, .18),
+        0 2px 6px rgba(4, 52, 150, .20);
+    transition: box-shadow .18s ease, filter .18s ease;
+}
+
+#pinLockModal .auth-submit::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 18px;
+    height: 16px;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M21.4 12h-11'/><path d='M14.7 7.8 10.4 12l4.3 4.2'/><path d='M7.2 3.8H4.8A1.8 1.8 0 0 0 3 5.6v12.8a1.8 1.8 0 0 0 1.8 1.8h2.4'/></svg>") center/contain no-repeat;
+}
+
+#pinLockModal .auth-submit:hover {
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .28),
+        0 14px 30px rgba(13, 118, 253, .26),
+        0 2px 6px rgba(4, 52, 150, .22);
+}
+
+#pinLockModal .auth-submit:active { transform: scale(.995); }
+
+#pinLockModal .auth-submit:focus-visible {
+    outline: 2px solid #bcd7ff;
+    outline-offset: 2px;
+}
+
+#pinLockModal .auth-submit:disabled {
+    cursor: wait;
+    filter: saturate(.6) brightness(.9);
+}
+
+/* Signup / recovery links share one dashed rule so the row reads as one line. */
+#pinLockModal .auth-links-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+}
+
+#pinLockModal .auth-link-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    font-size: 12.4px;
+    line-height: 1.5;
+    font-weight: 600;
+    color: var(--auth-accent-ink);
+    cursor: pointer;
+}
+
+#pinLockModal .auth-link-button:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+#pinLockModal #managerSignupLink {
+    gap: 7px;
+    font-weight: 500;
+    color: var(--auth-ink-muted);
+}
+
+#pinLockModal #managerSignupLink i { font-size: 18px; color: var(--auth-ink-hint); }
+
+#pinLockModal .auth-link-button:focus-visible {
+    outline: 2px solid #7db3ff;
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+/* Owner help sits inside the card on the owner tab only. */
+#pinLockModal .auth-owner-help {
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px solid var(--auth-field-line);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .03);
+    color: var(--auth-ink-hint);
+}
+
+#pinLockModal .auth-owner-help summary { color: var(--auth-ink-title); }
+
+#pinLockModal .text-amber-300 { color: #f3d08a; }
+#pinLockModal .auth-owner-help summary::-webkit-details-marker { display: none; }
+#pinLockModal .auth-owner-help p,
+#pinLockModal .auth-owner-help label { color: var(--auth-ink-hint); }
+
+#pinLockModal .auth-whatsapp-button {
+    width: 100%;
+    min-height: 40px;
+    border: 1px solid rgba(37, 211, 102, .45);
+    border-radius: 10px;
+    background: rgba(37, 211, 102, .12);
+    color: #7ef0a9;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#pinLockModal .auth-help-note { font-size: 11px; line-height: 1.8; }
+
+/* The trust line: quiet green, the only reassurance the card carries. */
+#pinLockModal .auth-security-note {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    min-height: 45px;
+    margin: 20px 0 0;
+    padding: 5px 9px;
+    border: 1px solid rgba(34, 197, 94, .22);
+    border-radius: 22px;
+    background: rgba(34, 197, 94, .09);
+    color: #c8d6e4;
+    font-size: 12px;
+    line-height: 1.55;
+    text-align: center;
+}
+
+/* The shield is the strip's anchor: filled, 18x22, flush to the card's right edge. */
+#pinLockModal .auth-security-note::before {
+    content: "";
+    flex: 0 0 18px;
+    width: 18px;
+    height: 22px;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 29'><path fill='%232ED3A0' d='M12 1.4l9.4 3.7v8.3c0 5.8-3.9 10.5-9.4 12.4-5.5-1.9-9.4-6.6-9.4-12.4V5.1L12 1.4z'/><path fill='none' stroke='%23073730' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M8 14.2l2.9 2.9 5.3-5.7'/></svg>") center/contain no-repeat;
+}
+
+/* The card no longer prints its own version line; the legal bar owns it. */
+#pinLockModal .auth-version-line { display: none; }
+
+/* ---- 6. Legal bar ------------------------------------------------------ */
+
+#pinLockModal .auth-page-foot {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: var(--auth-foot-h);
+    padding: 0 34px;
+    border-top: 1px solid var(--auth-foot-line);
+    background: var(--auth-foot-bg);
+    color: var(--auth-foot-ink);
+    font-size: 11.5px;
+}
+
+#pinLockModal .auth-foot-legal {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+#pinLockModal .auth-foot-legal a {
+    color: inherit;
+    text-decoration: none;
+}
+
+#pinLockModal .auth-foot-legal a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+#pinLockModal .auth-foot-sep { opacity: .45; }
+
+#pinLockModal .auth-foot-version { margin: 0; white-space: nowrap; }
+
+#pinLockModal .auth-foot-love {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+    white-space: nowrap;
+    color: var(--auth-foot-ink);
+}
+
+#pinLockModal .auth-foot-love i { font-size: 19px; }
+
+/* ---- 7. Day theme ------------------------------------------------------ */
+
+html[data-theme="light"] #pinLockModal {
+    --auth-ink-title: #0f1a2b;
+    --c-primary-ink: #1d4ed8;
+    --auth-ink-hint: #5d6e85;
+    --auth-ink-label: #5d6e85;
+    --auth-ink-muted: #6b7c93;
+    --auth-accent-ink: #1d4ed8;
+    --auth-field-bg: #e9f0fa;
+    --auth-field-line: transparent;
+    --auth-field-ink: #101a2b;
+    --auth-field-ph: #93a2b6;
+    --auth-tab-bg: rgb(243, 247, 254);
+    --auth-tab-line: rgba(30, 70, 150, .10);
+    --auth-tab-ink: #37475c;
+    --auth-foot-bg: rgba(255, 255, 255, .96);
+    --auth-foot-line: #dce4f0;
+    --auth-foot-ink: #64748b;
+    --auth-error-ink: #be123c;
+
+    color-scheme: light;
+    background: #eef3fb;
+}
+
+html[data-theme="light"] #pinLockModal .auth-shell {
+    background-color: #e9eef6;
+    background-image: url('../icons/auth-bg-light.webp');
+}
+
+/* Day scrim: a soft white wash so the card and the identity column keep their
+   contrast over a bright photo. */
+html[data-theme="light"] #pinLockModal .auth-shell::before {
+    background:
+        radial-gradient(ellipse 52% 62% at 78% 46%, rgba(255, 255, 255, .82) 0%, rgba(255, 255, 255, .58) 42%, rgba(255, 255, 255, .18) 74%, rgba(255, 255, 255, 0) 100%),
+        linear-gradient(270deg, rgba(255, 255, 255, .50) 0%, rgba(255, 255, 255, .22) 26%, rgba(255, 255, 255, .04) 58%, rgba(255, 255, 255, 0) 84%),
+        linear-gradient(0deg, rgba(238, 244, 255, .30), rgba(238, 244, 255, .30));
+}
+
+html[data-theme="light"] #pinLockModal .auth-login-panel {
+    border: 1px solid rgba(126, 164, 226, .55);
+    background: linear-gradient(180deg, #fff 0%, #f8fbff 52%, #eef4ff 100%);
+    box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, .95),
+        inset 1px 0 0 rgba(255, 255, 255, .75),
+        0 0 60px rgba(80, 140, 240, .18),
+        0 26px 60px rgba(20, 40, 90, .16);
+}
+
+html[data-theme="light"] #pinLockModal .auth-mode-button i { color: #2b5fb8; }
+
+html[data-theme="light"] #pinLockModal .auth-mode-button[aria-pressed="true"] {
+    border-color: transparent;
+    background: linear-gradient(180deg, rgb(36, 117, 244) 0%, rgb(5, 95, 242) 100%);
+    color: #fff;
+    box-shadow: 0 8px 22px rgba(37, 99, 235, .30);
+}
+
+html[data-theme="light"] #pinLockModal .auth-mode-button[aria-pressed="true"] i { color: #fff; }
+
+html[data-theme="light"] #pinLockModal .auth-submit {
+    background-color: #0164fd;
+    background-image: linear-gradient(90deg, #0f7afc 0%, #0164fd 100%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .30),
+        0 12px 26px rgba(13, 118, 253, .22),
+        0 2px 6px rgba(4, 52, 150, .16);
+}
+
+html[data-theme="light"] #pinLockModal .auth-security-note {
+    border-color: transparent;
+    background: #f1f4f8;
+    color: #16233a;
+    font-weight: 700;
+}
+
+html[data-theme="light"] #pinLockModal .auth-security-note::before {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 29'><path fill='%2316A34A' d='M12 1.4l9.4 3.7v8.3c0 5.8-3.9 10.5-9.4 12.4-5.5-1.9-9.4-6.6-9.4-12.4V5.1L12 1.4z'/><path fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M8 14.2l2.9 2.9 5.3-5.7'/></svg>");
+}
+
+html[data-theme="light"] #pinLockModal .auth-brand-kicker { color: #1553c8; }
+
+html[data-theme="light"] #pinLockModal .auth-brand-sub { color: #4a5b70; }
+
+html[data-theme="light"] #pinLockModal .auth-trust-note { color: #3d4c60; }
+
+html[data-theme="light"] #pinLockModal .auth-brand-title {
+    color: #101a2b;
+    text-shadow: 0 1px 14px rgba(255, 255, 255, .85);
+}
+
+html[data-theme="light"] #pinLockModal .auth-brand-title span {
+    color: #1553c8;
+    text-shadow: 0 1px 14px rgba(255, 255, 255, .85);
+}
+
+html[data-theme="light"] #pinLockModal .auth-brand-benefits li {
+    color: #16233a;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, .8);
+}
+
+html[data-theme="light"] #pinLockModal .auth-brand-benefits li::before {
+    border-color: rgba(37, 99, 235, .34);
+    background-color: #2e6be6;
+    box-shadow: 0 6px 16px rgba(16, 26, 43, .14);
+}
+
+html[data-theme="light"] #pinLockModal .auth-logo-frame img {
+    filter: drop-shadow(0 10px 24px rgba(16, 26, 43, .18));
+}
+
+html[data-theme="light"] #pinLockModal .auth-trust-note { color: #3c4a5f; }
+
+html[data-theme="light"] #pinLockModal .auth-owner-help {
+    border-color: rgba(16, 26, 43, .12);
+    background: #f4f8ff;
+}
+
+html[data-theme="light"] #pinLockModal #authIdentifier {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2360708a' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><rect x='1' y='5' width='22' height='14' rx='2.6'/><path d='M1.6 7.2L12 13.6l10.4-6.4'/></svg>");
+}
+
+html[data-theme="light"] #pinLockModal .auth-password-toggle i { color: #60708a; }
+
+html[data-theme="light"] #pinLockModal .text-amber-300 { color: #8a5a12; }
+
+html[data-theme="light"] #pinLockModal .auth-password-toggle:hover,
+html[data-theme="light"] #pinLockModal .auth-password-toggle:focus-visible {
+    background: rgba(16, 26, 43, .06);
+}
+
+/* ---- 8. Large screens -------------------------------------------------- */
+
+@media (min-width: 1920px) {
+    #pinLockModal .auth-stage {
+        max-width: 1800px;
+        margin-inline: auto;
+        --auth-card-w: 560px;
+        --auth-brand-w: 340px;
+        --auth-gap: 180px;
+    }
+
+    #pinLockModal .auth-logo-frame { width: 230px; height: 230px; }
+    #pinLockModal #pinLockTitle { font-size: 33px; }
+    #pinLockModal .auth-mode-grid { height: 64px; }
+    #pinLockModal .auth-mode-button { font-size: 14.5px; }
+    #pinLockModal .auth-field input { height: 58px; font-size: 14.5px; }
+    #pinLockModal .auth-submit { height: 62px; font-size: 16px; }
+    #pinLockModal .auth-brand-title { font-size: 30px; }
+    #pinLockModal .auth-brand-benefits li { font-size: 15px; }
+}
+
+/* ---- 9. Tablet: same row, tighter gutter ------------------------------- */
+
+@media (max-width: 1360px) {
+    #pinLockModal {
+        --auth-gutter: 36px;
+        --auth-card-w: 460px;
+        --auth-brand-w: 270px;
+        --auth-gap: 72px;
+    }
+
+    #pinLockModal .auth-logo-frame { width: 176px; height: 176px; }
+    #pinLockModal .auth-brand-title { font-size: 25px; }
+}
+
+/* ---- 10. One column ---------------------------------------------------- */
+
+@media (max-width: 899px) {
+    #pinLockModal {
+        --auth-gutter: 18px;
+        --auth-radius: 22px;
+    }
+
+    #pinLockModal .auth-shell {
+        min-height: 100dvh;
+        background-position: 60% center;
+    }
+
+    #pinLockModal .auth-stage {
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        gap: 18px;
+        padding-block: 26px 18px;
+        overflow-y: auto;
+    }
+
+    /* The identity column keeps only its head on a phone; the benefits and the
+       trust line would push the form below the fold. */
+    #pinLockModal .auth-brand-panel {
+        flex: 0 0 auto;
+        width: 100%;
+        align-items: center;
+        gap: 0;
+    }
+
+    #pinLockModal .auth-logo-frame { width: 128px; height: 128px; }
+    #pinLockModal .auth-brand-title { font-size: 21px; }
+    #pinLockModal .auth-brand-benefits,
+    #pinLockModal .auth-trust-note { display: none; }
+
+    #pinLockModal .auth-login-panel {
+        flex: 0 0 auto;
+        width: 100%;
+        max-width: 480px;
+        margin-inline: auto;
+        padding: 26px 18px 20px;
+    }
+
+    #pinLockModal #pinLockTitle { font-size: 24px; }
+    #pinLockModal .auth-mode-grid { height: 52px; gap: 10px; }
+    #pinLockModal .auth-mode-button { font-size: 12.5px; padding: 0 8px; }
+    #pinLockModal .auth-mode-button i { font-size: 16px; }
+    #pinLockModal .auth-field { margin-top: 18px; }
+    #pinLockModal .auth-field input { height: 48px; }
+    #pinLockModal .auth-submit { height: 50px; margin-top: 20px; }
+    /* In the flow on a phone, so a long form never hides under the bar. */
+    #pinLockModal .auth-page-foot {
+        position: static;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px 14px;
+        height: auto;
+        padding: 12px 18px;
+        font-size: 10.5px;
+    }
+
+    #pinLockModal .auth-foot-legal {
+        flex-wrap: wrap;
+        justify-content: center;
+        white-space: normal;
+        row-gap: 2px;
+    }
+}
+
+@media (max-width: 420px) {
+    #pinLockModal .auth-logo-frame { width: 108px; height: 108px; }
+    #pinLockModal .auth-brand-title { font-size: 19px; }
+    #pinLockModal .auth-login-panel { padding: 22px 14px 18px; }
+    #pinLockModal #pinLockTitle { font-size: 22px; }
+    #pinLockModal .auth-mode-button { font-size: 11.5px; gap: 5px; }
+}
+
+/* ---- 11. Motion -------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+    #pinLockModal .auth-mode-button,
+    #pinLockModal .auth-submit { transition: none; }
+    #pinLockModal .auth-submit:active { transform: none; }
+}

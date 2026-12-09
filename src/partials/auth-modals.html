@@ -1,32 +1,27 @@
     <!-- Secure sign-in and owner PIN onboarding -->
     <div id="pinLockModal" role="dialog" aria-modal="true" aria-labelledby="pinLockTitle" aria-hidden="true" class="fixed inset-0 z-50 flex items-center justify-center p-4 hidden" inert>
-        <div class="auth-shell app-card rounded-3xl shadow-2xl border">
+        <div class="auth-shell">
+            <div class="auth-stage">
             <aside class="auth-brand-panel" aria-label="عن نظام Manzil">
                 <div class="auth-brand-head">
-                    <div class="auth-logo-frame manzil-full-logo" role="img" aria-label="شعار منزل | Manzil">
-                        <img src="icons/manzil-brand.webp" alt="" aria-hidden="true" width="320" height="320" decoding="async">
+                    <div class="auth-logo-frame" role="img" aria-label="شعار منزل | Manzil">
+                        <img src="icons/manzil-brand.svg" alt="" aria-hidden="true" width="768" height="768" decoding="async">
                     </div>
-                    <div class="auth-brand-copy">
-                        <p class="auth-brand-overline">منظومة إدارة العقارات</p>
-                        <p class="auth-brand-description">إدارة عقارك ومتابعة مبناك… في مكان واحد.</p>
-                    </div>
+                    <p class="auth-brand-kicker">أهلاً بيك في المنزل</p>
+                    <p class="auth-brand-title">دخول مدير المبنى</p>
+                    <p class="auth-brand-sub">استخدم البريد الإلكتروني وكلمة مرور الحساب الإداري</p>
                 </div>
-                <div class="auth-brand-benefits">
-                    <p><i class="fa-solid fa-building" aria-hidden="true"></i> الشقق والاشتراكات في مكان واحد</p>
-                    <p><i class="fa-solid fa-wallet" aria-hidden="true"></i> التحصيلات والمصروفات بوضوح</p>
-                    <p><i class="fa-solid fa-users" aria-hidden="true"></i> لكل مالك حسابه وصلاحياته</p>
-                </div>
-                <div class="auth-brand-footer">
-                    <p class="auth-trust-note"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> دخول آمن وصلاحيات واضحة لكل حساب.</p>
-                    <div class="auth-rights">
-                        <p>حقوق الملكية الفكرية © <span data-copyright-year>2026</span> شركة سنا للبرمجيات. جميع الحقوق محفوظة.</p>
-                        <p>محمد عادل · <a href="tel:+201027767039" dir="ltr">01027767039</a></p>
-                    </div>
-                </div>
+                <ul class="auth-brand-benefits">
+                    <li>إدارة شاملة للمبنى</li>
+                    <li>تحصيلات ومصروفات دقيقة</li>
+                    <li>تقارير مفصلة وفورية</li>
+                    <li>أمان عالٍ وبيانات محمية</li>
+                </ul>
+                <p class="auth-trust-note"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> دخول آمن وصلاحيات واضحة لكل حساب.</p>
             </aside>
             <section class="auth-login-panel">
                 <div class="auth-form-heading">
-                    <p class="auth-kicker">أهلاً بيك في Manzil</p>
+                    <p class="auth-kicker">أهلاً بيك في المنزل</p>
                     <h2 id="pinLockTitle">دخول مدير المبنى</h2>
                     <p id="pinLockHint">استخدم البريد الإلكتروني وكلمة مرور الحساب الإداري.</p>
                 </div>
@@ -52,7 +47,7 @@
                 </form>
                 <div class="auth-links-row">
                 <button id="managerRecoveryBtn" type="button" data-on="click" data-action="requestManagerPasswordReset" class="auth-link-button hidden">نسيت كلمة المرور؟</button>
-                <button id="managerSignupLink" type="button" data-on="click" data-action="openManagerSignup" class="auth-link-button">مدير جديد؟ سجّل مبناك</button>
+                <button id="managerSignupLink" type="button" data-on="click" data-action="openManagerSignup" class="auth-link-button"><i class="fa-solid fa-users" aria-hidden="true"></i>مدير جديدة؟ سجل بياناتك</button>
                 </div>
                 <details id="ownerLoginHelp" class="auth-owner-help hidden mt-5 p-4 rounded-2xl border" aria-labelledby="ownerPinHelpTitle">
                     <summary id="ownerPinHelpTitle" class="cursor-pointer list-none text-sm font-black"><i class="fa-solid fa-key ml-1 text-amber-300" aria-hidden="true"></i> مالك الشقة ولا تملك PIN؟ <i class="fa-solid fa-chevron-down mr-1 text-xs text-slate-400" aria-hidden="true"></i></summary>
@@ -65,10 +60,12 @@
                     <p id="pinRequestNotice" class="hidden text-xs text-emerald-300 leading-6 mt-2" role="status" aria-live="polite">تم تجهيز طلبك في واتساب. اضغط «إرسال» لإبلاغ مدير المبنى، وسيُراجع طلبك ويرسل لك الرقم السري في أقرب وقت.</p>
                 </details>
                 <p class="auth-security-note">تُعرض بيانات المبنى بعد التحقق من الحساب، وتُحدد الصلاحيات بحسب دور المستخدم.</p>
-                <div class="auth-version-line auth-mobile-foot">
-                    <p class="auth-foot-version" id="authVersionLabel" dir="ltr"></p>
-                </div>
             </section>
+            </div>
+            <div class="auth-page-foot">
+                <p class="auth-foot-love"><i class="fa-solid fa-heart" aria-hidden="true"></i>معًا. لإدارة أفضل</p>
+                <p class="auth-foot-legal">حقوق الملكية الفكرية © <span data-copyright-year>2026</span> شركة سنا للبرمجيات. جميع الحقوق محفوظة.<span class="auth-foot-sep">·</span><span id="authVersionLabel" dir="ltr"></span><span class="auth-foot-sep">·</span>محمد عادل <a href="tel:+201027767039" dir="ltr">01027767039</a></p>
+            </div>
         </div>
     </div>
 

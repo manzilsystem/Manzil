@@ -12,7 +12,6 @@ const FONT_WEIGHTS = [400, 500, 600, 700, 800, 900];
 const TRACKING_STEPS = {
     1: '.01em',
     2: '.02em',
-    4: '.04em',
     8: '.08em',
     12: '.12em',
     20: '.2em'
@@ -30,7 +29,6 @@ const EASINGS = {
     standard: 'ease'
 };
 const Z_LAYERS = {
-    below: '-1',
     raised: '1',
     topbar: '3',
     toolbar: '6',
@@ -79,7 +77,6 @@ const FONT_SIZES = {
     60: '.75rem',
     61: '.75rem',
     62: '.75rem',
-    63: '.75rem',
     64: '.75rem',
     65: '.75rem',
     66: '.75rem',
@@ -115,24 +112,14 @@ const FONT_SIZES = {
     118: '1.18rem',
     120: '1.2rem',
     125: '1.25rem',
-    135: '1.35rem',
     140: '1.4rem',
-    145: '1.45rem',
-    150: '1.5rem',
-    175: '1.75rem'
+    150: '1.5rem'
 };
 const FLUID_FONT_SIZES = {
     'tab-label': 'var(--font-min)',
     'tab-label-narrow': 'var(--font-min)',
     'input-mobile': '16px',
     'print-title': '20px',
-    'auth-title': 'clamp(1.8rem, 4vw, 2.35rem)',
-    'auth-subtitle': 'clamp(1.4rem, 3vw, 1.8rem)',
-    'lock-title': 'clamp(1.8rem, 3vw, 2.5rem)',
-    'lock-mark': '.72em',
-    'lock-subtitle': 'clamp(1.55rem, 3vw, 2rem)',
-    'lock-title-narrow': 'clamp(1.55rem, 2vw, 2rem)',
-    'lock-mark-narrow': '.62em',
     'settings-title': 'clamp(1.15rem, 2.2vw, 1.5rem)'
 };
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

@@ -29,11 +29,20 @@ function contrast(a, b) {
 }
 
 test('the login shell re-points the accent ink to the light one in every theme', () => {
-    assert.match(css, /#pinLockModal > \.auth-shell, #managerSignupModal \{ --c-primary-ink: #8FB0FF; \}/);
+    const login = fs.readFileSync(path.join(__dirname, '..', 'css', 'login.css'), 'utf8');
+    assert.match(login, /--c-primary-ink: #8fb0ff;/, 'the dark sign-in shell uses the light primary ink');
+    assert.match(login, /html\[data-theme="light"\] #pinLockModal \{[\s\S]*?--c-primary-ink: #1d4ed8;/,
+        'the light sign-in shell deepens it for the pale surface');
+    assert.match(css, /#managerSignupModal \{ --c-primary-ink: #8FB0FF; \}/,
+        'the sign-up dialog keeps its own accent ink');
 });
 
 test('the key icon keeps a light amber inside the dark login shell', () => {
-    assert.match(css, /#pinLockModal > \.auth-shell \.text-amber-300, #managerSignupModal \.text-amber-300 \{ color: #F3D08A; \}/);
+    const login = fs.readFileSync(path.join(__dirname, '..', 'css', 'login.css'), 'utf8');
+    assert.match(login, /#pinLockModal \.text-amber-300 \{ color: #f3d08a; \}/);
+    assert.match(login, /html\[data-theme="light"\] #pinLockModal \.text-amber-300 \{ color: #8a5a12; \}/);
+    assert.match(css, /#managerSignupModal \.text-amber-300 \{ color: #F3D08A; \}/,
+        'the sign-up dialog keeps its own amber');
 });
 
 test('the light ink clears 4.5:1 on the login shell while the light-theme ink did not', () => {

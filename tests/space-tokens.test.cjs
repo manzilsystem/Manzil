@@ -35,8 +35,8 @@ const COMPACT_SPACE_TOKENS = {
 
 // Canonical spacing tail: the remaining shared gap steps (a half rem and above)
 // kept tokenised so no gap value falls back to a raw literal. Same suffix
-// convention (value in hundredths of a rem: --space-100 = 1rem, --space-200 =
-// 2rem). Each value matches the literal it replaced, so routing it is
+// convention (value in hundredths of a rem: --space-100 = 1rem, --space-225 =
+// 2.25rem). Each value matches the literal it replaced, so routing it is
 // non-visual, and spacing is theme-independent so these live only in :root.
 const TAIL_SPACE_TOKENS = {
     'space-55': '.55rem',
@@ -50,8 +50,7 @@ const TAIL_SPACE_TOKENS = {
     'space-100': '1rem',
     'space-125': '1.25rem',
     'space-150': '1.5rem',
-    'space-160': '1.6rem',
-    'space-200': '2rem'
+    'space-160': '1.6rem'
 };
 
 // Spacing steps introduced so every padding declaration resolves from the same
@@ -66,12 +65,8 @@ const PADDING_SPACE_TOKENS = {
     'space-110': '1.1rem',
     'space-115': '1.15rem',
     'space-120': '1.2rem',
-    'space-130': '1.3rem',
-    'space-135': '1.35rem',
     'space-175': '1.75rem',
     'space-210': '2.1rem',
-    'space-225': '2.25rem',
-    'space-250': '2.5rem',
     'space-300': '3rem',
     'space-350': '3.5rem'
 };
@@ -80,7 +75,6 @@ const PADDING_SPACE_TOKENS = {
 // scale. Same suffix convention (value in hundredths of a rem), and each value
 // matches the literal it replaced, so routing margin is non-visual.
 const MARGIN_SPACE_TOKENS = {
-    'space-18': '.18rem'
 };
 
 // The whitespace-separated value tokens of a gap declaration, with the token

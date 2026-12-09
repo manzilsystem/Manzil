@@ -4,6 +4,25 @@ const test = require('node:test');
 
 const html = fs.readFileSync('index.html', 'utf8');
 const css = fs.readFileSync('css/style.css', 'utf8');
+const login = fs.readFileSync('css/login.css', 'utf8');
+/** The sign-in dialog markup only, so page-level elements never leak in. */
+const authMarkup = html.slice(html.indexOf('id="pinLockModal"'), html.indexOf('id="managerSignupModal"'));
+
+/** Same block reader, over the sign-in stylesheet. */
+function loginBlock(marker) {
+    const start = login.indexOf(marker);
+    assert.ok(start > -1, `missing CSS block: ${marker}`);
+    const open = login.indexOf('{', start);
+    let depth = 0;
+    for (let i = open; i < login.length; i += 1) {
+        if (login[i] === '{') depth += 1;
+        else if (login[i] === '}') {
+            depth -= 1;
+            if (!depth) return login.slice(start, i + 1);
+        }
+    }
+    throw new Error(`unbalanced CSS block: ${marker}`);
+}
 const supabase = fs.readFileSync('js/supabase.js', 'utf8');
 
 /** نص بلوك CSS بيبدأ عند marker، بحدود الأقواس المتداخلة. */
@@ -76,72 +95,72 @@ test('company ownership and contact details appear on sign-in and in the app', (
 });
 
 test('the sign-in keeps one shell, one heading and one identity panel at every screen size', () => {
-    assert.ok(css.includes('#pinLockModal > .auth-shell {') && css.includes('max-width:72rem'));
-    // المقاس الضيق بيرتّب نفس العناصر في عمود واحد: لوحة الهوية بتتقسم فوق الفورم وتحته، والفورم
-    // بيفضل فوق الطية. مفيش نسخة تانية من الشاشة ولا عنصر بيتشال.
-    assert.match(css, /@media \(max-width: 700px\)[\s\S]*?#pinLockModal \.auth-brand-panel \{ display: contents; \}/);
-    assert.match(css, /@media \(max-width: 700px\)[\s\S]*?#pinLockModal \.auth-login-panel \{\s*order: 2;/);
-    assert.match(css, /@media \(max-width: 700px\)[\s\S]*?#pinLockModal \.auth-brand-head \{\s*order: 1;/);
+    // One shell, one identity panel, one form. The narrow rules re-flow those same
+    // elements and drop only the decorative rows, so no size renders a second copy
+    // of the screen.
+    assert.equal((login.match(/(?:^|\n)#pinLockModal \.auth-shell \{/g) || []).length, 1,
+        'the sign-in must keep one shell rule');
+    assert.equal((html.match(/class="auth-brand-panel"/g) || []).length, 1);
+    assert.equal((html.match(/class="auth-login-panel"/g) || []).length, 1);
+    assert.equal((html.match(/id="pinLockTitle"/g) || []).length, 1);
+    assert.doesNotMatch(authMarkup, /<h1[\s>]/, 'the dialog keeps its single heading');
+    assert.ok(authMarkup.length > 2000, 'the sign-in dialog markup must be found');
+    const narrow = loginBlock('@media (max-width: 899px) {');
+    assert.match(narrow, /#pinLockModal \.auth-stage \{[\s\S]*?flex-direction: column;/,
+        'the phone layout stacks the two panels into one column');
+    assert.match(narrow, /#pinLockModal \.auth-brand-panel \{/,
+        'the identity head stays on a phone');
+    assert.doesNotMatch(narrow, /\.auth-brand-head[^{}]*\{[^}]*display:\s*none/);
+    assert.doesNotMatch(narrow, /\.auth-login-panel[^{}]*\{[^}]*display:\s*none/);
 });
 
 test('sign-in copy no longer carries superseded fallback rules', () => {
-    assert.doesNotMatch(css, /\.auth-brand-panel > div:first-child > p\s*\{/);
     assert.doesNotMatch(css, /--auth-ink-secondary\s*:/);
-    assert.doesNotMatch(css, /\.auth-trust-note i\s*\{\s*color:\s*#a5b4fc\s*;\s*\}/);
-    assert.doesNotMatch(css, /\.auth-rights\s*\{\s*color:\s*#94a3b8\s*;\s*\}/);
-    assert.match(css, /#pinLockModal \.auth-trust-note i\s*\{\s*color:\s*var\(--auth-ink-trust-icon\)\s*;\s*\}/);
-
-    const trustNoteRules = [...css.matchAll(/(?:^|\n)\.auth-trust-note\s*\{([^}]*)\}/g)];
-    assert.equal(trustNoteRules.length, 1, 'expected only the current trust note base rule');
-    assert.match(trustNoteRules[0][1], /line-height:\s*var\(--leading-170\)/);
-    assert.match(css, /#pinLockModal \.auth-brand-description \{ color:var\(--auth-ink-soft\);/);
-    assert.match(css, /#pinLockModal \.auth-trust-note \{ color:var\(--auth-ink-soft\);/);
-    assert.match(css, /\.auth-rights \{ color:var\(--text-muted\); font-size:var\(--font-62\); line-height:var\(--leading-180\); \}/);
-    assert.match(css, /#pinLockModal \.auth-rights \{ color:var\(--auth-ink-dim\); \}/);
-    // عناصر شاشة الدخول المشتركة ما تختفيش على أي مقاس: العنوان والوصف، لوحة الهوية ومميزاتها،
-    // التابّات وأيقوناتها. أي قاعدة بتخفيهم بترجّع الشاشة لنسختين تانيين.
-    for (const selector of ['.auth-brand-panel', '.auth-brand-head', '.auth-brand-benefits', '.auth-brand-footer',
-        '.auth-trust-note', '.auth-rights', '.auth-form-heading', '.auth-kicker', '.auth-section-label',
-        '.auth-security-note', '.auth-mode-button i', '.auth-mode-grid']) {
+    assert.doesNotMatch(login, /!important/, 'the sign-in stylesheet must not need !important');
+    assert.doesNotMatch(login, /\.auth-rights\b/, 'the retired rights block is gone');
+    // Everything that carries the form or its identity stays visible on desktop;
+    // only the phone layout drops the decorative rows.
+    for (const selector of ['.auth-brand-panel', '.auth-brand-head', '.auth-brand-title', '.auth-form-heading',
+        '.auth-kicker', '.auth-section-label', '.auth-mode-grid', '.auth-mode-button i', '.auth-security-note',
+        '.auth-links-row']) {
         const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        assert.doesNotMatch(css, new RegExp(`${escaped}[^{}]*\\{[^}]*display:\\s*none`),
-            `${selector} must stay visible on every screen size`);
+        assert.doesNotMatch(login, new RegExp(`${escaped}[^{}]*\\{[^}]*display:\\s*none`),
+            `${selector} must stay visible on every desktop size`);
     }
+    // The privacy strip keeps the app's real text, not the mock's marketing line.
+    assert.match(html, /تُعرض بيانات المبنى بعد التحقق من الحساب/);
 });
 
 test('Manzil branding uses the supplied logo on sign-in and app header with responsive styling', () => {
-    assert.ok(html.includes('class="auth-logo-frame manzil-full-logo" role="img" aria-label="شعار منزل | Manzil"'));
-    assert.ok(html.includes('icons/manzil-brand.webp'));
+    assert.ok(html.includes('class="auth-logo-frame" role="img" aria-label="شعار منزل | Manzil"'));
+    assert.ok(html.includes('icons/manzil-brand.svg'), 'the sign-in mark is the SVG brand lockup');
+    assert.doesNotMatch(authMarkup, /icons\/manzil-brand\.webp/, 'the sign-in does not load the retired WebP lockup');
     assert.ok(html.includes('class="header-brand-mark" aria-hidden="true"><img src="icons/manzil-logo.webp?v='));
     assert.doesNotMatch(html, /<svg class="w-6 h-6" viewBox="0 0 24 24"/);
-    assert.ok(css.includes('background:transparent !important'));
-    assert.ok(css.includes('grid-template-columns:minmax(16rem,.72fr) minmax(0,1.28fr)'));
-    assert.ok(css.includes('@media (min-width:701px)'));
-    assert.ok(css.includes('object-fit:contain'));
-    assert.ok(css.includes('width:min(100%,15rem)'));
+    assert.match(css, /\.header-brand-mark \{[^}]*background:transparent/);
+    assert.match(login, /#pinLockModal \.auth-logo-frame \{[^}]*background: transparent;/);
+    assert.match(login, /#pinLockModal \.auth-logo-frame img \{[^}]*object-fit: contain;/);
+    assert.match(login, /@media \(min-width: 1920px\)[\s\S]*?#pinLockModal \.auth-logo-frame \{ width: 230px/,
+        'the identity mark scales up on very wide screens');
 });
  
-test('Manzil login uses the gold and turquoise visual identity with a mobile-first layout', () => {
-    assert.ok(css.includes('linear-gradient(145deg,var(--auth-surface-brand-1) 0%,var(--auth-surface-brand-2) 54%,var(--auth-surface-brand-3) 100%)'));
-    // The CTA gradient is a three-stop gold scale declared once in the auth token
-    // layer; the rule must paint it from those tokens and keep no raw stop.
-    assert.ok(css.includes('linear-gradient(110deg,var(--auth-gold-cta-start) 0%,var(--auth-gold-cta-mid) 48%,var(--auth-gold-cta-end) 100%)'));
-    const ctaRule = css.match(/#pinLockModal \.auth-submit \{([^}]*)\}/);
-    assert.ok(ctaRule, 'expected a #pinLockModal .auth-submit rule');
-    assert.doesNotMatch(
-        ctaRule[1],
-        /#a97827|#f1ce7d|#b78332|#f2cc7a|#17212a/,
-        'the sign-in CTA must not keep a raw gold stop or its label ink'
-    );
-    assert.match(css, /--auth-gold-cta-start:\s*#a97827;/,
-        'the auth token layer must declare the CTA gold scale');
-    assert.match(css, /@media \(max-width: 700px\)[\s\S]*?#pinLockModal \.auth-login-panel \{\s*order: 2;/);
-    // الزرار الدهبي المتدرّج هو نفسه على كل المقاسات: المقاس الضيق بيغيّر ارتفاعه وخطه بس.
-    const compact = authBlock('@media (max-width: 700px) {');
-    const submitRule = compact.match(/#pinLockModal \.auth-submit \{([^}]*)\}/);
-    assert.ok(submitRule, 'expected the compact block to size the submit');
-    assert.doesNotMatch(submitRule[1], /background|border|color:/,
-        'the compact block must not repaint the gold submit');
+test('the sign-in keeps one accent system and paints the CTA from its own tokens', () => {
+    const submit = login.match(/#pinLockModal \.auth-submit \{([^}]*)\}/);
+    assert.ok(submit, 'expected a #pinLockModal .auth-submit rule');
+    assert.match(submit[1], /background-image:\s*\n?\s*linear-gradient\(/, 'the CTA is a layered gradient');
+    assert.doesNotMatch(login, /!important/, 'the sign-in stylesheet must not need !important');
+    for (const token of ['--auth-accent-ink', '--auth-field-ink', '--auth-ink-title']) {
+        assert.ok(login.includes(token + ':'), `the token layer must declare ${token}`);
+        assert.ok(login.includes('var(' + token + ')'), `${token} must be consumed`);
+    }
+    // No breakpoint repaints the CTA or the account-type capsules, and the tab
+    // icons survive every size.
+    for (const marker of ['@media (max-width: 899px) {', '@media (max-width: 420px) {']) {
+        const block = loginBlock(marker);
+        assert.doesNotMatch(block, /#pinLockModal \.auth-submit \{[^}]*background/, `${marker} must not repaint the CTA`);
+        assert.doesNotMatch(block, /#pinLockModal \.auth-mode-button \{[^}]*background/, `${marker} must not repaint the capsules`);
+        assert.doesNotMatch(block, /\.auth-mode-button i \{[^}]*display:\s*none/, `${marker} must keep the tab icons`);
+    }
     assert.ok(html.includes('aria-label="شعار منزل | Manzil"'));
     assert.ok(!html.includes('<h1>منزل <span lang="en">MANZIL</span></h1>'));
 });
@@ -155,61 +174,16 @@ test('the branded sign-in block never bleeds into the submit button', () => {
     assert.doesNotMatch(css, /\.auth-submit,\s*(?:\/\*[\s\S]*?\*\/\s*)?#pinLockModal\s*\{/);
 });
 
-test('auth-rights link style is separated from appCopyright link and both resolve correctly', () => {
-    // The old combined rule ".auth-rights a, #appCopyright a { color: #c7d2fe; … }" applied
-    // an indigo literal to .auth-rights a which was immediately overridden by the later rule
-    // ".auth-rights a { color: var(--accent-color); … }". Splitting them removes the dead
-    // declaration on .auth-rights a while keeping the #appCopyright a style intact.
-
-    // 1. The combined selector must be gone.
-    assert.doesNotMatch(
-        css,
-        /\.auth-rights a,\s*#appCopyright a/,
-        'the combined ".auth-rights a, #appCopyright a" rule must have been split'
-    );
-
-    // 2. #appCopyright a carries its color via the canonical indigo-link token (not a raw literal).
-    assert.match(
-        css,
-        /#appCopyright a \{ color: var\(--indigo-link\);/,
-        '#appCopyright a must declare color: var(--indigo-link) in its own rule'
-    );
-
-    // 3. #appCopyright a layout rule is preserved.
-    assert.match(
-        css,
-        /#appCopyright a \{ display: inline-flex; align-items: center; min-height: 24px; padding-inline: var\(--space-20\); \}/,
-        '#appCopyright a layout rule must be preserved'
-    );
-
-    // 4. .auth-rights a is link text, so it resolves from the primary ink token; the
-    //    accent is a surface colour and reads 2.5:1 as text on the dark screen.
-    assert.match(
-        css,
-        /\.auth-rights a \{ color:\s*var\(--c-primary-ink\)/,
-        '.auth-rights a must consume var(--c-primary-ink)'
-    );
-    assert.doesNotMatch(
-        css,
-        /\.auth-rights a \{ color:\s*var\(--accent-color\)/,
-        '.auth-rights a must not paint link text with the accent surface colour'
-    );
-
-    // 5. Inside #pinLockModal, .auth-rights a uses the gold brand token (not the accent).
-    const rights = css.match(/#pinLockModal \.auth-rights a \{([^}]*)\}/);
-    assert.ok(rights, 'expected a #pinLockModal .auth-rights a rule');
-    assert.match(
-        rights[1],
-        /color:\s*var\(--auth-gold-ink-link\)/,
-        '#pinLockModal .auth-rights a must paint the gold link ink from its token'
-    );
-    assert.doesNotMatch(
-        rights[1],
-        /#e9c16d/,
-        '#pinLockModal .auth-rights a must not keep the raw #e9c16d literal'
-    );
-    assert.match(css, /--auth-gold-ink-link:\s*#e9c16d;/,
-        'the auth token layer must declare the gold link ink as #e9c16d');
+test('the legal line link style is separated from appCopyright and both resolve correctly', () => {
+    // The retired combined rule ".auth-rights a, #appCopyright a { … }" must stay gone;
+    // the app copyright link keeps its own canonical style, and the sign-in legal line
+    // inherits the footer ink instead of painting a second link colour.
+    assert.doesNotMatch(css, /\.auth-rights a,\s*#appCopyright a/);
+    assert.match(css, /#appCopyright a \{ color: var\(--indigo-link\);/);
+    assert.match(css, /#appCopyright a \{ display: inline-flex; align-items: center; min-height: 24px; padding-inline: var\(--space-20\); \}/);
+    assert.match(login, /#pinLockModal \.auth-foot-legal a \{\s*color: inherit;\s*text-decoration: none;\s*\}/);
+    assert.match(login, /#pinLockModal \.auth-foot-legal a:hover \{ text-decoration: underline;/);
+    assert.match(login, /#pinLockModal \.auth-foot-legal \{[^}]*white-space: nowrap;/);
 });
 
 test('brand icons are transparent images and the manifest has real maskable icons', () => {
@@ -251,7 +225,7 @@ test('brand icons are transparent images and the manifest has real maskable icon
     for (const icon of manifest.icons) assert.ok(fs.existsSync(path.join(root, icon.src)), icon.src);
     const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
     assert.match(css, /\.header-brand-mark \{[^}]*background:transparent/);
-    assert.match(css, /\.auth-logo-frame \{[^}]*background:transparent/);
+    assert.match(login, /#pinLockModal \.auth-logo-frame \{[^}]*background: transparent/);
 });
 
 test('brand logo is a vector redraw: SVG source ships next to the transparent PNGs', () => {
@@ -263,16 +237,15 @@ test('brand logo is a vector redraw: SVG source ships next to the transparent PN
     assert.match(svg, /منزل/);
 });
 
-test('the sign-in version line is one quiet line on every screen size', () => {
-    // The wrapper also carries `auth-mobile-foot`, the class e2e/auth-foot-narrow.spec.js measures.
-    const line = html.match(/<div class="auth-version-line[^"]*">([\s\S]*?)<\/div>/);
-    assert.ok(line, 'the version line must exist');
-    assert.match(line[1], /id="authVersionLabel"/);
-    // الحقوق مكتوبة مرة واحدة في لوحة الهوية، فسطر الإصدار ما بيكرّرهاش.
-    assert.doesNotMatch(line[1], /data-copyright-year/);
-    assert.doesNotMatch(line[1], /tel:/);
-    assert.match(css, /#pinLockModal \.auth-version-line \{[^}]*display: flex;[^}]*justify-content: flex-start;/);
-    assert.match(css, /#pinLockModal \.auth-version-line p \{[^}]*white-space: nowrap;/);
+test('the sign-in prints the version once, inside the legal line', () => {
+    assert.equal((html.match(/id="authVersionLabel"/g) || []).length, 1, 'the version label is printed once');
+    assert.doesNotMatch(html, /auth-version-line/, 'the retired version block is gone');
+    const foot = html.match(/<p class="auth-foot-legal">([\s\S]*?)<\/p>/);
+    assert.ok(foot, 'the legal line must exist');
+    assert.match(foot[1], /data-copyright-year/);
+    assert.match(foot[1], /id="authVersionLabel"/);
+    assert.match(foot[1], /tel:\+201027767039/);
+    assert.match(login, /#pinLockModal \.auth-page-foot \{[\s\S]*?position: absolute;/);
 });
 
 test('the sign-in modal focuses the email field before the phone link', () => {
@@ -288,22 +261,16 @@ test('the sign-in modal focuses the email field before the phone link', () => {
 });
 
 // نص القفل التاني (computed styles على كل مقاس) في e2e/login-one-identity.spec.js.
-test('the sign-in keeps one gold identity and one palette in both themes', () => {
-    // الثيم النهاري لازم يعرّف كل توكنز الهوية اللي الثيم الغامق بيعرّفها، وإلا أي توكن جديد يفضل
-    // غامق لوحده والعنصر اللي بيقراه يبان غلط في النهاري.
-    const dark = authTokens('--auth-surface-shell: #07141d;');
-    const light = authTokens('--auth-surface-shell: #FFFFFF;');
-    assert.ok(dark.size > 40, `the dark palette must declare the identity tokens (got ${dark.size})`);
+test('the sign-in keeps one palette and every colour token exists in both themes', () => {
+    const colours = block => new Set([...block.matchAll(/(--auth-[a-z0-9-]+)\s*:\s*([^;]+);/g)]
+        .filter(match => /^(#|rgba?\(|transparent$)/i.test(match[2].trim()))
+        .map(match => match[1]));
+    const dark = colours(loginBlock('#pinLockModal {'));
+    const light = colours(loginBlock('html[data-theme="light"] #pinLockModal {'));
+    assert.ok(dark.size >= 15, `the dark palette must declare the identity colours (got ${dark.size})`);
     assert.deepEqual([...light].sort(), [...dark].sort(),
-        'every sign-in identity token must exist in the light palette too');
-    assert.match(css, /\[data-theme="light"\] #pinLockModal \{/);
-    // والأكسنت النصّي جوّه الشل بيتقلب لدرجة غامقة على السطح الفاتح.
-    assert.match(css, /\[data-theme="light"\] #pinLockModal > \.auth-shell \{ --c-primary-ink: #1D4ED8; \}/);
-    // ومفيش بلوك مقاس بيعيد رسم الزرار أو التابّات بلون تاني.
-    for (const marker of ['@media (max-width: 700px) {', '@media (max-width: 360px) {']) {
-        const block = authBlock(marker);
-        assert.doesNotMatch(block, /#pinLockModal \.auth-submit \{[^}]*background/, `${marker} must not repaint the gold submit`);
-        assert.doesNotMatch(block, /#pinLockModal \.auth-mode-button \{[^}]*background/, `${marker} must not repaint the account-type capsules`);
-        assert.doesNotMatch(block, /#pinLockModal \.auth-mode-button i \{[^}]*display:\s*none/, `${marker} must keep the tab icons`);
-    }
+        'every sign-in colour token must exist in the light palette too');
+    assert.match(login, /html\[data-theme="light"\] #pinLockModal \{[\s\S]*?--c-primary-ink: #1d4ed8;/);
+    // Geometry is theme-independent, so it lives once in the base layer.
+    assert.match(login, /--auth-card-w: 490px;/);
 });

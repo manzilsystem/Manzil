@@ -211,7 +211,7 @@ test('settings header uses the original Manzil app identity and unified visual s
     assert.ok(css.includes('#159e9a'));
     assert.ok(css.includes('#123b50'));
     assert.ok(css.includes('#settingsModal .settings-section-heading'));
-    assert.ok(css.includes('prefers-reduced-motion:reduce'));
+    assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
 
 

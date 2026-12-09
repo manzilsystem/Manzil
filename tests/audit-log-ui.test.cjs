@@ -33,9 +33,10 @@ test('native scrollbars follow the theme via color-scheme', () => {
 
 test('owner portal contrast and wrapping rules stay in place', () => {
     const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
+    const login = fs.readFileSync(path.join(root, 'css', 'login.css'), 'utf8');
     const access = fs.readFileSync(path.join(root, 'js', 'access.js'), 'utf8');
     assert.match(css, /\[data-theme="light"\] #ownerPortal \[class\*="bg-emerald-600\/20"\]\s*\{\s*color:\s*var\(--c-money-ink\)/);
-    assert.match(css, /#pinLockModal \.auth-owner-help summary\s*\{\s*color:\s*var\(--auth-ink-help\)/);
+    assert.match(login, /#pinLockModal \.auth-owner-help summary \{ color: var\(--auth-ink-title\); \}/);
     assert.match(access, /td:first-child, td:last-child \{\s*white-space:\s*nowrap/);
     assert.doesNotMatch(css, /#headerBuildingTitle[^}]*text-overflow:\s*ellipsis[^}]*\}\s*\n?\s*\/\* owner-wrap/);
 });
@@ -65,10 +66,14 @@ test('batch B: tap targets, wrapped report descriptions and start-aligned amount
 
 test('login errors use a fixed light rose and apartment counts go through arabicCount', () => {
     const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
+    const login = fs.readFileSync(path.join(root, 'css', 'login.css'), 'utf8');
     const read = f => fs.readFileSync(path.join(root, 'js', f), 'utf8');
+    // The error line reads its ink from the sign-in palette, which keeps a rose that
+    // clears 4.5:1 on each of the card's two surfaces.
     assert.match(css, /#pinLockModal #pinErrorMsg\.text-rose-400 \{ color: var\(--auth-error-ink\); \}/);
-    assert.match(css, /--auth-error-ink: #ffd5da;/,
-        'the auth token layer must declare the fixed light rose');
+    assert.match(login, /--auth-error-ink: #fb7185;/, 'the dark sign-in palette must declare the rose');
+    assert.match(login, /--auth-error-ink: #be123c;/, 'the light sign-in palette must declare its own rose');
+    assert.equal((login.match(/--auth-error-ink:/g) || []).length, 2, 'the rose is declared once per palette');
     assert.doesNotMatch(css, /#pinErrorMsg[^{]*\{[^}]*#ffd5da/,
         'the sign-in error line must not keep a raw rose literal');
     assert.match(read('render.js'), /arabicCount\(residents\.length, APARTMENT_FORMS\)\} · الاشتراك الشهري/);
