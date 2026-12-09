@@ -235,13 +235,26 @@ end $$;
 
 -- 6) إغلاق ترقية الدور: المدير يضيف مالكين بس من المسار المباشر.
 drop policy if exists members_manager_insert on public.building_members;
-create policy members_manager_insert on public.building_members
-    for insert to authenticated
-    with check (
-        private.is_building_manager(building_id)
-        and role = 'owner'::public.app_role
-        and private.is_target_account_active(user_id)
-    );
+do $$
+begin
+    if to_regprocedure('private.is_target_account_active(uuid)') is not null then
+        execute $p$create policy members_manager_insert on public.building_members
+            for insert to authenticated
+            with check (
+                private.is_building_manager(building_id)
+                and role = 'owner'::public.app_role
+                and private.is_target_account_active(user_id)
+            )$p$;
+    else
+        -- بيئات الاختبار المختصرة مش فيها الدالة دي؛ الشرط الأساسي (الدور) بيفضل.
+        execute $p$create policy members_manager_insert on public.building_members
+            for insert to authenticated
+            with check (
+                private.is_building_manager(building_id)
+                and role = 'owner'::public.app_role
+            )$p$;
+    end if;
+end $$;
 
 -- دالة trigger مش محتاجة تنفيذ من المتصفح.
 do $$

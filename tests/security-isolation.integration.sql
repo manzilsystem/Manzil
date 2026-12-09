@@ -87,12 +87,25 @@ BEGIN
     SELECT id INTO v_building_b FROM public.buildings WHERE id <> v_building_a ORDER BY id LIMIT 1;
     SELECT user_id INTO v_manager FROM public.building_members
      WHERE building_id=v_building_a AND role='manager' ORDER BY user_id LIMIT 1;
-    SELECT user_id INTO v_owner FROM public.building_members
-     WHERE building_id=v_building_a AND role='owner' ORDER BY user_id LIMIT 1;
+    -- إعداد: الفيكستشر المختصر فيه مدير بس ومفيش مالك مرتبط بوحدة، فبنجهز
+    -- مالك حقيقي في العمارة الأولى عشان فحوصات المالك تبقى على داتا حقيقية.
+    SELECT p.id INTO v_owner FROM public.profiles p
+     WHERE NOT EXISTS (SELECT 1 FROM public.building_members m
+                        WHERE m.user_id=p.id AND m.building_id=v_building_a)
+     ORDER BY p.id LIMIT 1;
+    IF v_owner IS NOT NULL THEN
+        INSERT INTO public.building_members (building_id, user_id, role)
+        VALUES (v_building_a, v_owner, 'owner') ON CONFLICT DO NOTHING;
+        INSERT INTO public.residents (id, building_id, name, apartment_number, monthly_amount)
+        VALUES ('30000000-0000-4000-8000-0000000000a1', v_building_a, 'Owner unit', 'A1', 100)
+        ON CONFLICT (building_id, apartment_number) DO NOTHING;
+        UPDATE public.residents SET user_id = v_owner
+         WHERE building_id = v_building_a AND apartment_number = 'A1';
+    END IF;
     SELECT id INTO v_owner_resident FROM public.residents WHERE user_id=v_owner LIMIT 1;
     SELECT id INTO v_resident_b FROM public.residents WHERE building_id=v_building_b ORDER BY id LIMIT 1;
     SELECT p.id INTO v_stranger FROM public.profiles p
-     WHERE p.status='active'
+     WHERE p.id <> v_manager AND p.id IS DISTINCT FROM v_owner
        AND NOT EXISTS (SELECT 1 FROM public.building_members m
                         WHERE m.user_id=p.id AND m.building_id=v_building_a)
      ORDER BY p.id LIMIT 1;
@@ -109,15 +122,15 @@ BEGIN
         json_build_object('sub', v_manager, 'role', 'authenticated')::text, true);
 
     BEGIN
-        INSERT INTO public.residents (building_id, name, apartment_number)
-        VALUES (v_building_b, 'probe', '99');
+        INSERT INTO public.residents (id, building_id, name, apartment_number)
+        VALUES (gen_random_uuid(), v_building_b, 'probe', '99');
         RAISE EXCEPTION 'manager inserted a resident into another building';
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
 
     BEGIN
-        INSERT INTO public.notices (building_id, text, created_by)
-        VALUES (v_building_b, 'probe', v_manager);
+        INSERT INTO public.notices (id, building_id, text, created_by)
+        VALUES (gen_random_uuid(), v_building_b, 'probe', v_manager);
         RAISE EXCEPTION 'manager posted a notice in another building';
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
@@ -156,8 +169,8 @@ BEGIN
         json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
 
     BEGIN
-        INSERT INTO public.income (building_id, resident_id, amount, month, created_by)
-        VALUES (v_building_a, v_owner_resident, 1, '2026-12', v_owner);
+        INSERT INTO public.income (id, building_id, resident_id, amount, month, created_by)
+        VALUES (gen_random_uuid(), v_building_a, v_owner_resident, 1, '2026-12', v_owner);
         RAISE EXCEPTION 'owner recorded their own payment directly';
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
@@ -199,7 +212,8 @@ DECLARE
     v_rows bigint;
     v_row record;
 BEGIN
-    SELECT id INTO v_building FROM public.buildings ORDER BY id LIMIT 1;
+    SELECT m.building_id INTO v_building FROM public.building_members m
+     WHERE m.role='manager' ORDER BY m.building_id LIMIT 1;
     SELECT user_id INTO v_manager FROM public.building_members
      WHERE building_id=v_building AND role='manager' ORDER BY user_id LIMIT 1;
     SELECT user_id INTO v_owner FROM public.building_members
