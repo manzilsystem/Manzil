@@ -3442,6 +3442,11 @@ function initReportImageButtons() {
         button.type = 'button';
         button.id = pdfButton.id + 'Image';
         button.className = pdfButton.className;
+        // زر أساسي واحد بس في التقرير (تنزيل PDF): نسخة «صورة» بتاخد شكل المكوّن من غير الأساسي.
+        if (button.classList.contains('ds-btn')) {
+            button.classList.remove('ds-btn--primary');
+            button.classList.add('ds-btn--secondary');
+        }
         button.disabled = pdfButton.disabled;
         button.addEventListener('click', () => { exportReportAsImage(/** @type {any} */ (window)[action]); });
         button.innerHTML = '<i class="fa-solid fa-image" aria-hidden="true"></i> صورة';
