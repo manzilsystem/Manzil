@@ -6092,6 +6092,9 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 
 /* شرائح الحالة (الشقق + شيت الشقة) بقت من مكوّن الـDS: ds-badge مع ds-badge--success
    / --warning / --info / --danger. ألوانها من توكنز الـDS، فمفيش نسخة تانية هنا تتغلّب عليها. */
+/* «مستحق»: الشارة حالة (أزرق info) والمبلغ لسه مبلغ، فبياخد الذهبي — اللون له معنى واحد. */
+.apt-tile--due { border-color: var(--ds-info-line); background: var(--ds-info-soft); }
+.apt-tile--due .apt-tile-amount { color: var(--ds-warning); }
 .apt-tile--paid { border-color: var(--ds-success-line); background: var(--ds-success-soft); }
 .apt-tile--paid .apt-tile-amount { color: var(--ds-success); }
 .apt-tile--nodue { border-color: var(--ds-line); background: var(--ds-surface-raised); }
