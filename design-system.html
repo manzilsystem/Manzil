@@ -293,7 +293,40 @@
         </section>
 
         <section class="ds-section">
-            <h2>١٢) إمكانية الوصول</h2>
+            <h2>١٢) إجراءات الكارت</h2>
+            <p>كل كارت في القوايم فيه بلوك إجراءات واحد (المبلغ + «⋯») في أعلى شمال الكارت. طول الاسم أو الملاحظات ما بيغيّرش مكانهم: الإجراءات ثابتة في كل الكروت، والمنيو بتفتح فوق الكارت جوه حدوده.</p>
+            <div class="ds-demo" style="flex-direction:column;align-items:stretch">
+                <span class="ds-demo__label">كارت بنص طويل — الإجراءات في مكانها</span>
+                <div class="ds-card-row app-card p-3 rounded-2xl border">
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold">أحمد محمد عبد الرحمن السيد</p>
+                        <p class="text-xs text-slate-500">شقة ١ • 2026-11 • ٢٠ نوفمبر ٢٠٢٦ • InstaPay</p>
+                        <p class="text-xs text-slate-400">دفعة متأخرة عن شهور سابقة مع تسوية مدفوعة قديمة جدًا</p>
+                    </div>
+                    <div class="ds-card-actions">
+                        <span class="ds-amount ds-amount--income ds-amount--sm">١,٥٠٠ ج.م</span>
+                        <details class="row-menu">
+                            <summary class="row-menu-toggle" aria-label="إجراءات التحصيل"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></summary>
+                            <div class="row-menu-list">
+                                <button type="button"><i class="fa-solid fa-print" aria-hidden="true"></i><span>عرض الإيصال</span></button>
+                                <button type="button"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>تعديل</span></button>
+                                <button type="button" class="is-danger"><i class="fa-solid fa-trash" aria-hidden="true"></i><span>حذف</span></button>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+                <span class="ds-demo__label">جرّب «⋯»: بتفتح جوه الكارت من غير ما الكارت يتحرك</span>
+            </div>
+            <table class="ds-spec">
+                <tr><th>البند</th><th>القاعدة</th></tr>
+                <tr><td>المكان</td><td><code dir="ltr">ds-card-actions</code> بلوك واحد مثبّت في أعلى شمال الكارت، مهما طال نص الكارت</td></tr>
+                <tr><td>الالتفاف</td><td>صف الكارت <code dir="ltr">ds-card-row</code> ما بيلفّش: النص هو اللي بيقصر، والإجراءات ما بتنزلش لسطر تاني</td></tr>
+                <tr><td>المنيو</td><td>بتفتح فوق الكارت في طبقة منسدلة، من غير ما تزوّد ارتفاع الكارت أو تزحزح الصفوف اللي تحته</td></tr>
+            </table>
+        </section>
+
+        <section class="ds-section">
+            <h2>١٣) إمكانية الوصول</h2>
             <table class="ds-spec">
                 <tr><th>البند</th><th>القاعدة</th></tr>
                 <tr><td>التركيز</td><td>حلقة <bdi dir="ltr">3px</bdi> بلون الهيكل + إزاحة <bdi dir="ltr">2px</bdi> على كل عنصر تفاعلي (مش <code dir="ltr">outline:none</code>)</td></tr>
@@ -306,7 +339,7 @@
         </section>
 
         <section class="ds-section">
-            <h2>١٣) المقاسات المرجعية</h2>
+            <h2>١٤) المقاسات المرجعية</h2>
             <p>كل مكوّن لازم يشتغل على الخمس مقاسات دي، في الوضعين. الإطارات تحت بتعرض نفس الصفحة بعرض كل مقاس.</p>
             <div class="ds-frames">
                 <div class="ds-frame"><span class="ds-frame__label"><bdi dir="ltr">320</bdi></span><iframe src="design-system-preview.html?w=320" width="320" height="560" title="معاينة على 320 بكسل" loading="lazy"></iframe></div>
