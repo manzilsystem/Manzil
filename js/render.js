@@ -1687,10 +1687,11 @@ function renderResidentsGrid(options) {
         const hasFilters = Boolean(s || statusFilter !== 'all');
         const emptyAttrs = hasFilters ? 'data-on="click" data-action="clearResidentFilters"' : 'data-on="click" data-action="openResidentModal" data-args=\'["add"]\'';
         const emptyActionLabel = hasFilters ? '<i class="fa-solid fa-rotate-left"></i> مسح الفلاتر' : '<i class="fa-solid fa-user-plus"></i> إضافة شقة';
-        grid.innerHTML = `<div class="app-card p-8 rounded-3xl border text-center space-y-3">
-            <div class="map-empty-icon"><i class="fa-solid ${hasFilters ? 'fa-filter-circle-xmark' : 'fa-building-circle-exclamation'}"></i></div>
-            <div><p class="font-bold">${hasFilters ? 'لا توجد نتائج مطابقة' : 'لا توجد شقق بعد'}</p><p class="map-empty-sub">${hasFilters ? 'جرّب تغيير البحث أو الفلاتر الحالية.' : 'ابدأ بإضافة أول شقة لإدارة الاشتراكات والتحصيلات.'}</p></div>
-            <button ${emptyAttrs} class="map-empty-action">${emptyActionLabel}</button>
+        grid.innerHTML = `<div class="ds-state">
+            <span class="ds-state__icon"><i class="fa-solid ${hasFilters ? 'fa-filter-circle-xmark' : 'fa-building'}" aria-hidden="true"></i></span>
+            <p class="ds-state__title">${hasFilters ? 'لا توجد نتائج مطابقة' : 'لا توجد شقق بعد'}</p>
+            <p class="ds-state__text">${hasFilters ? 'جرّب تغيير البحث أو الفلاتر الحالية.' : 'ابدأ بإضافة أول شقة لإدارة الاشتراكات والتحصيلات.'}</p>
+            <button ${emptyAttrs} class="ds-btn ds-btn--${hasFilters ? 'secondary' : 'primary'} ds-btn--sm">${emptyActionLabel}</button>
         </div>`;
         return;
     }
