@@ -1784,9 +1784,13 @@ function syncFloorToggleLabel() {
     if (!button) return;
     const bands = Array.from(document.querySelectorAll('.floor-band'));
     const allOpen = bands.length > 0 && bands.every(band => band.querySelector('.floor-band-head')?.getAttribute('aria-expanded') === 'true');
-    const label = button.querySelector('span');
+    const label = button.querySelector('.residents-filter-btn__label');
+    const text = allOpen ? 'غلق كل الأدوار' : 'فتح كل الأدوار';
     if (label) label.textContent = allOpen ? 'غلق الكل' : 'فتح الكل';
-    button.setAttribute('aria-label', allOpen ? 'غلق كل الأدوار' : 'فتح كل الأدوار');
+    // الأيقونة ثابتة (طبقات = أدوار) والحالة بتظهر من الخلفية الملاية والإطار الأساسي.
+    button.classList.toggle('is-open', allOpen);
+    button.setAttribute('aria-label', text);
+    button.setAttribute('title', text);
 }
 
 /** Sets the apartment status filter from a chip and redraws the map. */

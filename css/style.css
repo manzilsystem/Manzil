@@ -5923,23 +5923,35 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     background: var(--bg-main);
 }
 .residents-tools { display: flex; align-items: center; gap: var(--space-50); }
+/* حقل البحث: اللفافة هي الإطار (توكِنات الديزاين سيستم) والأيقونة جوّه الحقل */
 .residents-search {
-    display: flex; align-items: center; gap: var(--space-50); flex: 1 1 auto; min-width: 0;
-    min-height: 2.75rem; padding-inline: var(--space-65);
-    border: 1px solid var(--border-color); border-radius: var(--radius-85);
-    background: color-mix(in srgb, var(--bg-input) 70%, transparent);
-    color: var(--text-muted);
+    display: flex; align-items: center; gap: var(--ds-space-2); flex: 1 1 auto; min-width: 0;
+    min-height: var(--ds-control-h-lg); padding-inline: var(--ds-space-3);
+    border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-field);
+    background: var(--ds-surface-2); color: var(--ds-text-3);
 }
-.residents-search input { flex: 1 1 auto; min-width: 0; background: transparent; border: 0; color: var(--text-main); font-size: var(--font-75); outline: none; }
-.residents-search input::placeholder { color: var(--text-muted); }
-.residents-filter-btn {
+.residents-search:focus-within { border-color: var(--ds-primary-line); color: var(--ds-text); }
+.residents-search input { flex: 1 1 auto; min-width: 0; background: transparent; border: 0; color: var(--ds-text); font-size: var(--font-75); outline: none; }
+.residents-search input::placeholder { color: var(--ds-text-3); }
+/* الزر شكله من ds-btn--secondary؛ الكلاس ده بيفضل كخطاف للمقاس والحالة المفتوحة.
+   الارتفاع مقفول على توكِن ٤٤px بتخصيص أعلى من ds-btn--sm، عشان الزرار مكانش ينزل لـ٣٢px
+   على الشاشات الكبيرة (كان ٤٤px قبل الديزاين سيستم). */
+.residents-filter-btn.ds-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--space-25);
-    min-width: 2.75rem; min-height: 2.75rem; flex-shrink: 0;
-    border: 1px solid var(--border-color); border-radius: var(--radius-85);
-    background: color-mix(in srgb, var(--bg-input) 70%, transparent); color: var(--text-muted);
-    font-size: var(--font-85);
+    min-width: var(--ds-control-h-lg); min-height: var(--ds-control-h-lg); flex-shrink: 0;
+    font-size: var(--font-75);
 }
-.residents-filter-btn.is-open, .residents-filter-btn[aria-expanded="true"] { color: var(--c-primary-ink); border-color: var(--accent-color); }
+/* على الموبايل الزرار أيقونة بس (aria-label + title بيقولوا هو بيعمل إيه) */
+.residents-filter-btn__label { display: none; }
+@media (min-width: 768px) {
+    .residents-filter-btn__label { display: inline; }
+}
+/* الحالة: مقفول = إطار عادي وحبر هادي، مفتوح = إطار أساسي وخلفية ملاية (الأيقونة نفسها ثابتة) */
+.residents-filter-btn.ds-btn { --ds-btn-line: var(--ds-line); --ds-btn-ink: var(--ds-text-2); }
+.residents-filter-btn.is-open, .residents-filter-btn[aria-expanded="true"] {
+    --ds-btn-line: var(--ds-primary-line); --ds-btn-ink: var(--ds-primary-ink);
+    background: var(--ds-primary-soft);
+}
 .resident-filters-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-50); }
 .resident-filters-grid select {
     min-height: 2.75rem; padding-inline: var(--space-60);

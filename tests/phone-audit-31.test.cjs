@@ -15,8 +15,10 @@ test('every control on the building map keeps a 44px tap target', () => {
     assert.match(render, /class="apt-tile apt-tile--\$\{esc\(item\.status\.key\)\}"/);
     assert.match(css, /\.apt-tile \{[^}]*min-height: 5\.5rem;/);
     // Search, the filter button and the status chips clear the same floor.
-    assert.match(css, /\.residents-search \{[^}]*min-height: 2\.75rem;/);
-    assert.match(css, /\.residents-filter-btn \{[^}]*min-height: 2\.75rem;/);
+    // 44px لسه مضمونة: الحقل بقى على توكِن الديزاين سيستم (--ds-control-h-lg = 2.75rem)
+    assert.match(css, /\.residents-search \{[^}]*min-height: (2\.75rem|var\(--ds-control-h-lg\));/);
+    // زرار الفلتر بقى على ds-btn، فالمقاس مقفول على نفس التوكن 44px بخطاف أعلى تخصيصًا.
+    assert.match(css, /\.residents-filter-btn\.ds-btn \{[^}]*min-height: var\(--ds-control-h-lg\);/);
     assert.match(css, /\.residents-chip \{[^}]*min-height: 2\.5rem;/);
     // The sheet's actions too.
     assert.match(css, /\.sheet-action \{[^}]*min-height: 3\.25rem;/);
