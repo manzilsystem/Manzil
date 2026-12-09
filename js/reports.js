@@ -4133,9 +4133,11 @@ function initReportExportMenus() {
     document.querySelectorAll('.report-actions').forEach((row) => {
         const rowElement = /** @type {HTMLElement} */ (row);
         if (rowElement.dataset.reportExportMenu === 'ready') return;
-        const buttons = Array.from(row.querySelectorAll('button.report-action'));
+        // أزرار التقارير بقت على مكوّنات الديزاين سيستم (ds-btn)، فالقائمة لازم
+        // تتعرف على الشكلين: القديم (.report-action) والجديد (.ds-btn).
+        const buttons = Array.from(row.querySelectorAll('button.report-action, button.ds-btn'));
         if (buttons.length < 3) return;
-        const primary = row.querySelector('button.report-action-primary')
+        const primary = row.querySelector('button.report-action-primary, button.ds-btn--primary')
             || buttons.find((button) => /(?:PrintBtn|PrintButton)$/.test(button.id));
         if (!primary) return;
         const sources = buttons.filter((button) => button !== primary && REPORT_EXPORT_BUTTON_PATTERN.test(button.id));
