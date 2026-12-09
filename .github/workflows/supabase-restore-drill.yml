@@ -1,0 +1,184 @@
+name: Restore drill — prove the newest backup really restores
+
+# الغرض: نسخة احتياطية ما اتجربتش استعادتها = وعد مش دليل. الـworkflow ده بينزّل
+# أحدث نسخة من manzilsystem/manzil_backups، بيفك ضغطها في PostgreSQL 17 فاضي
+# (container مؤقت، مش أي قاعدة بيانات حقيقية)، وبيقارن عدد صفوف كل جدول بالأرقام
+# اللي اتسجلت وقت النسخ نفسها في manifest.json. لو أي جدول ناقص صف واحد أو RLS
+# اتقفل على أي جدول، الـjob بيفشل.
+#
+# مفيش أي سر من أسرار قاعدة البيانات هنا: النسخة بتتنزل من الريبو الخاص بتوكن
+# BACKUP_REPO_TOKEN، والاستعادة بتحصل في قاعدة بيانات مؤقتة على الـrunner.
+
+on:
+  schedule:
+    # كل يوم اثنين 05:17 UTC — بعد نافذة نسخ 02:23 بساعات، وقبل يوم العمل.
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drill:
+    if: github.repository == 'manzilsystem/Manzil' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      restore:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: restore_drill
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d restore_drill"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Download the newest backup release
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN"
+          tag="$(gh release list --repo manzilsystem/manzil_backups --limit 1 --json tagName --jq '.[0].tagName')"
+          [[ "$tag" =~ ^backup-[0-9]{8}T[0-9]{6}Z$ ]]
+          echo "BACKUP_TAG=$tag" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/backup"
+          gh release download "$tag" --repo manzilsystem/manzil_backups --dir "$RUNNER_TEMP/backup"
+          ls -l "$RUNNER_TEMP/backup"
+          test -f "$RUNNER_TEMP/backup/manifest.json"
+
+      - name: Verify the archive checksum
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/backup"
+          dump="manzil-db-${BACKUP_TAG#backup-}.dump"
+          test -f "$dump"
+          test -f "$dump.sha256"
+          sha256sum --check "$dump.sha256"
+          echo "BACKUP_DUMP=$dump" >> "$GITHUB_ENV"
+
+      - name: Restore into the throwaway PostgreSQL 17
+        run: |
+          set -euo pipefail
+          # check_function_bodies=off: أجسام الدوال اللي بتشير لسكيمات سوبابيز الخاصة
+          # (auth/storage/vault) بتتحل وقت التشغيل، فمش مطلوب السكيمات دي عشان الاستعادة تنجح.
+          docker run --rm --network host \
+            -v "$RUNNER_TEMP/backup:/backup:ro" \
+            -e PGPASSWORD=postgres \
+            -e PGOPTIONS='-c check_function_bodies=off' \
+            postgres:17-alpine \
+            pg_restore --host=127.0.0.1 --port=5432 --username=postgres --dbname=restore_drill \
+              --no-owner --no-acl --exit-on-error \
+              --schema=public --schema=private \
+              "/backup/$BACKUP_DUMP"
+
+      - name: Restore the auth schema too (accounts and sessions)
+        continue-on-error: true
+        run: |
+          # حسابات الدخول جزء من النسخة. السكيمة دي بتشير لإضافات سوبابيز، فالاستعادة
+          # مسموح تفشل جزئيًا؛ اللي يهمنا إن صفوف auth.users ترجع.
+          docker run --rm --network host \
+            -v "$RUNNER_TEMP/backup:/backup:ro" \
+            -e PGPASSWORD=postgres \
+            -e PGOPTIONS='-c check_function_bodies=off' \
+            postgres:17-alpine \
+            pg_restore --host=127.0.0.1 --port=5432 --username=postgres --dbname=restore_drill \
+              --no-owner --no-acl --schema=auth \
+              "/backup/$BACKUP_DUMP"
+
+      - name: Count what actually came back
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/restored.sql" <<'SQL'
+          select jsonb_pretty(jsonb_build_object(
+            'public', (select jsonb_object_agg(tbl, cnt) from (
+                select c.relname as tbl,
+                       (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from public.%I', c.relname), false, true, '')))[1]::text::bigint as cnt
+                from pg_class c join pg_namespace n on n.oid = c.relnamespace
+                where n.nspname='public' and c.relkind='r') s),
+            'rls_disabled', (select coalesce(jsonb_agg(c.relname order by c.relname), '[]'::jsonb)
+                from pg_class c join pg_namespace n on n.oid = c.relnamespace
+                where n.nspname='public' and c.relkind='r' and not c.relrowsecurity),
+            'policies', (select count(*) from pg_policies where schemaname='public')
+          ));
+          SQL
+          docker run --rm --network host -v "$RUNNER_TEMP:/work:ro" -e PGPASSWORD=postgres postgres:17-alpine \
+            psql --host=127.0.0.1 --port=5432 --username=postgres --dbname=restore_drill \
+              --no-password --quiet --tuples-only --no-align -v ON_ERROR_STOP=1 \
+              -f /work/restored.sql > "$RUNNER_TEMP/restored.json"
+          cat "$RUNNER_TEMP/restored.json"
+          auth_users="$(docker run --rm --network host -e PGPASSWORD=postgres postgres:17-alpine \
+            psql --host=127.0.0.1 --port=5432 --username=postgres --dbname=restore_drill \
+              --no-password --quiet --tuples-only --no-align -c 'select count(*) from auth.users' 2>/dev/null || echo 0)"
+          case "$auth_users" in ''|*[!0-9]*) auth_users=0 ;; esac
+          echo "AUTH_USERS=$auth_users" >> "$GITHUB_ENV"
+          echo "auth users restored: $auth_users"
+
+      - name: Compare with the manifest captured at dump time
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const dir = process.env.RUNNER_TEMP;
+          const manifest = JSON.parse(fs.readFileSync(`${dir}/manifest.json`, 'utf8'));
+          const restored = JSON.parse(fs.readFileSync(`${dir}/restored.json`, 'utf8'));
+
+          const problems = [];
+          const expected = manifest.public || {};
+          const got = restored.public || {};
+
+          for (const [table, count] of Object.entries(expected)) {
+            if (!(table in got)) {
+              problems.push(`الجدول ${table} مش موجود في النسخة المستعادة`);
+              continue;
+            }
+            if (Number(got[table]) < Number(count)) {
+              problems.push(`الجدول ${table}: متوقع ${count} صف على الأقل، اتلقى ${got[table]}`);
+            }
+          }
+
+          if ((restored.rls_disabled || []).length) {
+            problems.push(`RLS مقفول على: ${restored.rls_disabled.join(', ')}`);
+          }
+
+          const authExpected = Number((manifest.auth || {}).users || 0);
+          const authGot = Number(process.env.AUTH_USERS || 0);
+          if (authExpected > 0 && authGot < authExpected) {
+            problems.push(`حسابات الدخول: متوقع ${authExpected} على الأقل، اتلقى ${authGot}`);
+          }
+
+          if (Number(restored.policies) < 60) {
+            problems.push(`عدد السياسات المستعادة ${restored.policies} أقل من المتوقع (60)`);
+          }
+
+          const tables = Object.keys(expected).length;
+          const rows = Object.values(expected).reduce((sum, n) => sum + Number(n), 0);
+          const added = Object.entries(got)
+            .filter(([table, count]) => table in expected && Number(count) > Number(expected[table]))
+            .map(([table, count]) => `${table} +${Number(count) - Number(expected[table])}`);
+
+          fs.writeFileSync(`${dir}/drill-summary.md`,
+            `# Restore drill\n\n- النسخة: ${process.env.BACKUP_TAG}\n- جداول متوقعة: ${tables} · صفوف: ${rows}\n` +
+            `- سياسات مستعادة: ${restored.policies}\n- RLS مقفول: ${(restored.rls_disabled || []).length}\n` +
+            `- حسابات دخول: ${authGot} (متوقع ${authExpected} على الأقل)\n` +
+            `- صفوف اتضافت بعد لحظة العد: ${added.length ? added.join(', ') : 'مفيش'}\n` +
+            `- النتيجة: ${problems.length ? 'FAIL' : 'PASS'}\n`);
+
+          if (problems.length) {
+            console.error(problems.join('\n'));
+            process.exit(1);
+          }
+          console.log(`PASS: ${tables} tables, ${rows} rows restored and matched the manifest`);
+          NODE
+
+      - name: Publish the drill result
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/drill-summary.md" ]; then
+            cat "$RUNNER_TEMP/drill-summary.md" >> "$GITHUB_STEP_SUMMARY"
+          fi

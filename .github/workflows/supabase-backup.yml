@@ -83,6 +83,55 @@ jobs:
           );
           NODE
 
+      - name: Capture the row-count manifest before the dump
+        run: |
+          set -euo pipefail
+          # العد بياخد لحظة قبل الـdump، فالمستعاد لازم يكون >= المانيفست دايمًا (الكتابة
+          # اللي بتحصل في النافذة بتزوّد مش بتنقص). الـdrill بيقارن بالأرقام دي.
+          connected=false
+          for index in 0 1 2 3 4 5; do
+            candidate="aws-$index-eu-north-1.pooler.supabase.com"
+            getent ahostsv4 "$candidate" >/dev/null 2>&1 || continue
+            for password_mode in decoded encoded; do
+              if [ "$password_mode" = decoded ]; then candidate_password="$PGPASSWORD"; else candidate_password="$PGPASSWORD_ENCODED"; fi
+              if docker run --rm -e PGPASSWORD="$candidate_password" -e PGSSLMODE=require -e PGHOST="$candidate" \
+                postgres:17-alpine psql --no-password --quiet --host="$candidate" --port=5432 \
+                  --username="postgres.musvcrkljccubwbcrtjs" --dbname=postgres -c "SELECT 1" >/dev/null 2>&1; then
+                echo "PGHOST=$candidate" >> "$GITHUB_ENV"
+                if [ "$password_mode" = encoded ]; then
+                  delimiter="GH_ENV_$(cat /proc/sys/kernel/random/uuid)"
+                  printf '%s\n' "PGPASSWORD<<$delimiter" "$candidate_password" "$delimiter" >> "$GITHUB_ENV"
+                fi
+                connected=true
+                break 2
+              fi
+            done
+          done
+          test "$connected" = true
+
+          cat > "$RUNNER_TEMP/manifest.sql" <<'SQL'
+          select jsonb_pretty(jsonb_build_object(
+            'captured_at', now(),
+            'public', (select jsonb_object_agg(tbl, cnt) from (
+                select c.relname as tbl,
+                       (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from public.%I', c.relname), false, true, '')))[1]::text::bigint as cnt
+                from pg_class c join pg_namespace n on n.oid = c.relnamespace
+                where n.nspname='public' and c.relkind='r') s),
+            'auth', (select jsonb_object_agg(tbl, cnt) from (
+                select c.relname as tbl,
+                       (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from auth.%I', c.relname), false, true, '')))[1]::text::bigint as cnt
+                from pg_class c join pg_namespace n on n.oid = c.relnamespace
+                where n.nspname='auth' and c.relkind='r') s)
+          ));
+          SQL
+          docker run --rm -e PGPASSWORD -e PGHOST -e PGPORT -e PGDATABASE -e PGSSLMODE \
+            -v "$RUNNER_TEMP:/work" postgres:17-alpine \
+            psql --no-password --quiet --tuples-only --no-align --host="$PGHOST" --port="$PGPORT" \
+              --username="postgres.musvcrkljccubwbcrtjs" --dbname="$PGDATABASE" -v ON_ERROR_STOP=1 \
+              -f /work/manifest.sql > "$RUNNER_TEMP/manifest.json"
+          test -s "$RUNNER_TEMP/manifest.json"
+          head -5 "$RUNNER_TEMP/manifest.json"
+
       - name: Dump database
         id: dump
         run: |
@@ -158,6 +207,7 @@ jobs:
           gh release create "$BACKUP_TAG" \
             "$RUNNER_TEMP/$BACKUP_FILE" \
             "$RUNNER_TEMP/$BACKUP_FILE.sha256" \
+            "$RUNNER_TEMP/manifest.json" \
             --repo manzilsystem/manzil_backups \
             --title "Manzil database backup $BACKUP_TAG" \
             --notes "Automated PostgreSQL custom-format backup. Verify with the accompanying SHA-256 file."
