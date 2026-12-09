@@ -112,6 +112,15 @@ test('the sign-in keeps one shell, one heading and one identity panel at every s
         'the identity head stays on a phone');
     assert.doesNotMatch(narrow, /\.auth-brand-head[^{}]*\{[^}]*display:\s*none/);
     assert.doesNotMatch(narrow, /\.auth-login-panel[^{}]*\{[^}]*display:\s*none/);
+    assert.match(narrow, /#pinLockModal \.auth-shell \{[^}]*width:\s*100%;[^}]*max-width:\s*100%;[^}]*min-width:\s*0;/,
+        'the phone shell must stay within the viewport instead of inheriting its children’s min-content width');
+    assert.match(narrow, /#pinLockModal \.auth-stage \{[^}]*width:\s*100%;[^}]*max-width:\s*100%;[^}]*min-width:\s*0;/,
+        'the stacked stage must not widen the dialog');
+    assert.match(narrow, /#pinLockModal \.auth-login-panel \{[^}]*width:\s*100%;[^}]*max-width:\s*480px;[^}]*min-width:\s*0;/,
+        'the login card must fit its padded mobile column');
+    const compact = loginBlock('@media (max-width: 420px) {');
+    assert.match(compact, /\.auth-stage \{[^}]*gap:\s*12px;[^}]*padding-block:\s*18px 20px;/,
+        'very narrow phones use tighter vertical gaps without changing the screen structure');
 });
 
 test('sign-in copy no longer carries superseded fallback rules', () => {

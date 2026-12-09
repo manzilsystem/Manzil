@@ -140,6 +140,62 @@ test('the sign-in keeps one identity and one set of elements at every screen siz
     }
 });
 
+test('the login card stays within the viewport at 320px, 390px and desktop width', async ({ page }) => {
+    await loadShell(page);
+    await expect(page.locator('#pinLockTitle')).toBeVisible();
+
+    const measured = {};
+    for (const width of [320, 390, 1280]) {
+        await page.setViewportSize({ width, height: width < 900 ? 844 : 800 });
+        measured[width] = await page.evaluate(() => {
+            const modal = document.querySelector('#pinLockModal');
+            const shell = modal.querySelector('.auth-shell');
+            const stage = modal.querySelector('.auth-stage');
+            const card = modal.querySelector('.auth-login-panel');
+            const bounds = card.getBoundingClientRect();
+            return {
+                viewport: window.innerWidth,
+                document: document.documentElement.scrollWidth,
+                modal: [modal.scrollWidth, modal.clientWidth],
+                shell: [shell.scrollWidth, shell.clientWidth],
+                stage: [stage.scrollWidth, stage.clientWidth],
+                card: [card.scrollWidth, card.clientWidth],
+                cardBounds: [bounds.left, bounds.right],
+                accountBottom: document.querySelector('#pinLockModal .auth-mode-grid').getBoundingClientRect().bottom,
+                submitBottom: document.querySelector('#pinLockModal .auth-submit').getBoundingClientRect().bottom
+            };
+        });
+        expect(measured[width].document, `document width at ${width}px`).toBe(width);
+        for (const element of ['modal', 'shell', 'stage', 'card']) {
+            expect(measured[width][element][0], `${element} scroll width at ${width}px`)
+                .toBeLessThanOrEqual(measured[width][element][1]);
+        }
+        expect(measured[width].cardBounds[0], `card left edge at ${width}px`).toBeGreaterThanOrEqual(0);
+        expect(measured[width].cardBounds[1], `card right edge at ${width}px`).toBeLessThanOrEqual(width);
+    }
+    expect(measured[390].cardBounds[1] - measured[390].cardBounds[0]).toBeGreaterThan(300);
+    expect(measured[390].accountBottom).toBeLessThanOrEqual(844);
+    expect(measured[390].submitBottom).toBeLessThanOrEqual(844);
+    console.log('login mobile metrics', JSON.stringify(measured));
+});
+
+test('manager signup icon and label stay vertically aligned within one pixel', async ({ page }) => {
+    await loadShell(page);
+    await page.locator('#loginModeManager').click();
+    const link = page.locator('#managerSignupLink');
+    await expect(link).toBeVisible();
+    const alignment = await link.evaluate(button => {
+        const icon = button.querySelector('i');
+        const range = document.createRange();
+        const text = [...button.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+        range.selectNodeContents(text);
+        const iconRect = icon.getBoundingClientRect();
+        const textRect = range.getBoundingClientRect();
+        return { iconCenterY: iconRect.top + iconRect.height / 2, textCenterY: textRect.top + textRect.height / 2 };
+    });
+    expect(Math.abs(alignment.iconCenterY - alignment.textCenterY)).toBeLessThanOrEqual(1);
+});
+
 test('the sign-in follows the app theme on every screen size', async ({ page }) => {
     await loadShell(page);
     await expect(page.locator('#pinLockTitle')).toBeVisible();
