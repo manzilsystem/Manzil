@@ -73,6 +73,12 @@
     }
 
     doc.addEventListener('click', (event) => {
+        const switchBtn = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target).closest('.ds-viewswitch__btn'));
+        if (switchBtn) {
+            const group = switchBtn.parentElement;
+            if (group) group.querySelectorAll('.ds-viewswitch__btn').forEach(btn => btn.setAttribute('aria-pressed', String(btn === switchBtn)));
+            return;
+        }
         const closer = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target).closest('[data-ds-close]'));
         if (closer) { closeModal(closer.getAttribute('data-ds-close') || ''); return; }
         const opener = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target).closest('[data-ds-demo]'));

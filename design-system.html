@@ -275,7 +275,25 @@
         </section>
 
         <section class="ds-section">
-            <h2>١١) إمكانية الوصول</h2>
+            <h2>١١) مبدّل العرض</h2>
+            <p>شاشة واحدة وعرضين لنفس البيانات (كروت / جدول): المستخدم بيختار، والاختيار بيتحفظ على جهازه. الافتراضي دايمًا الخيار الأول، والتبديل مابيغيّرش أي رقم: نفس الحركات ونفس الإجمالي.</p>
+            <div class="ds-demo">
+                <div class="ds-viewswitch" role="group" aria-label="طريقة عرض التحصيلات">
+                    <button type="button" class="ds-viewswitch__btn" aria-pressed="true"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i> كروت</button>
+                    <button type="button" class="ds-viewswitch__btn" aria-pressed="false"><i class="fa-solid fa-table-list" aria-hidden="true"></i> جدول</button>
+                </div>
+                <span class="ds-demo__label">جرّبه: بيتنقل بين الخيارين زي الشاشة</span>
+            </div>
+            <table class="ds-spec">
+                <tr><th>البند</th><th>القاعدة</th></tr>
+                <tr><td>الحالة</td><td><code dir="ltr">aria-pressed</code> على كل زر، والمختار بيتعرف بالإطار والظل مش باللون لوحده</td></tr>
+                <tr><td>اللمس</td><td><bdi dir="ltr">44px</bdi> على الموبايل، و<bdi dir="ltr">32px</bdi> من <bdi dir="ltr">768</bdi> وفوق</td></tr>
+                <tr><td>الاختيار</td><td>بيتحفظ في تفضيلات الواجهة على الجهاز، فالشاشة بتفتح على آخر عرض اختاره المستخدم</td></tr>
+            </table>
+        </section>
+
+        <section class="ds-section">
+            <h2>١٢) إمكانية الوصول</h2>
             <table class="ds-spec">
                 <tr><th>البند</th><th>القاعدة</th></tr>
                 <tr><td>التركيز</td><td>حلقة <bdi dir="ltr">3px</bdi> بلون الهيكل + إزاحة <bdi dir="ltr">2px</bdi> على كل عنصر تفاعلي (مش <code dir="ltr">outline:none</code>)</td></tr>
@@ -288,7 +306,7 @@
         </section>
 
         <section class="ds-section">
-            <h2>١٢) المقاسات المرجعية</h2>
+            <h2>١٣) المقاسات المرجعية</h2>
             <p>كل مكوّن لازم يشتغل على الخمس مقاسات دي، في الوضعين. الإطارات تحت بتعرض نفس الصفحة بعرض كل مقاس.</p>
             <div class="ds-frames">
                 <div class="ds-frame"><span class="ds-frame__label"><bdi dir="ltr">320</bdi></span><iframe src="design-system-preview.html?w=320" width="320" height="560" title="معاينة على 320 بكسل" loading="lazy"></iframe></div>

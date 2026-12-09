@@ -1243,14 +1243,62 @@ function sortIncomeListByApartment(income, residents) {
 }
 
 const INCOME_LIST_PAGE_SIZE = 6;
+const INCOME_VIEW_PREF = 'incomeView';
+const INCOME_TABLE_PAGE_SIZE = 100;
+let incomeTableVisibleRows = INCOME_TABLE_PAGE_SIZE;
+
+/** طريقة العرض المختارة لسجل التحصيلات: الكروت هي الافتراضي، والجدول اختيار المستخدم. */
+function normalizeIncomeView(value) {
+    return value === 'table' ? 'table' : 'cards';
+}
+
+/** واجهة تفضيلات الجهاز (js/ui-prefs.js) — بتتحمّل قبلنا ومابتظهرش في أنواع النافذة. */
+function uiPrefsApi() {
+    const api = typeof window !== 'undefined' ? (/** @type {any} */ (window)).ManzilUiPrefs : null;
+    return api && typeof api.read === 'function' ? api : null;
+}
+
+function getIncomeView() {
+    const api = uiPrefsApi();
+    const prefs = api ? api.read() : null;
+    return normalizeIncomeView(prefs ? prefs[INCOME_VIEW_PREF] : '');
+}
+
+/** بيطبّق العرض على الشاشة: كونتينر واحد ظاهر، والزر المختار عليه aria-pressed. */
+function applyIncomeView(view) {
+    const isTable = normalizeIncomeView(view) === 'table';
+    const cards = document.getElementById('incomeCardsList');
+    const table = document.getElementById('incomeTableWrap');
+    if (cards) cards.classList.toggle('hidden', isTable);
+    if (table) table.classList.toggle('hidden', !isTable);
+    const cardsBtn = document.getElementById('incomeViewCardsBtn');
+    const tableBtn = document.getElementById('incomeViewTableBtn');
+    if (cardsBtn) cardsBtn.setAttribute('aria-pressed', String(!isTable));
+    if (tableBtn) tableBtn.setAttribute('aria-pressed', String(isTable));
+}
+
+/** اختيار المستخدم: بيتحفظ على جهازه وبيرسم الشاشة على طول. */
+function setIncomeView(view) {
+    const next = normalizeIncomeView(view);
+    const api = uiPrefsApi();
+    if (api) api.write({ incomeView: next });
+    applyIncomeView(next);
+    renderIncomeTable();
+}
 let incomeListVisibleGroups = INCOME_LIST_PAGE_SIZE;
 
 function renderIncomeTable(options) {
     const c = document.getElementById('incomeCardsList');
     if (!c) return;
-    incomeListVisibleGroups = options && options.more === true
+    const view = getIncomeView();
+    applyIncomeView(view);
+    const more = Boolean(options && options.more === true);
+    incomeListVisibleGroups = more
         ? incomeListVisibleGroups + INCOME_LIST_PAGE_SIZE
         : INCOME_LIST_PAGE_SIZE;
+    incomeTableVisibleRows = more
+        ? incomeTableVisibleRows + INCOME_TABLE_PAGE_SIZE
+        : INCOME_TABLE_PAGE_SIZE;
     populateIncomeListFilters();
     updateIncomeFiltersToggleBadge();
     const search = (/** @type {HTMLInputElement} */ (document.getElementById('searchIncomeInput'))?.value || '').toLocaleLowerCase('ar-EG');
@@ -1294,7 +1342,22 @@ function renderIncomeTable(options) {
             <div class="income-stat income-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value">${figureZero(fmtNum(total))} ج.م</p></div>`;
     }
     if (!items.length) {
-        c.innerHTML = '<div class="app-card p-8 rounded-3xl border text-center space-y-3"><div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mx-auto"><i class="fa-solid fa-hand-holding-dollar"></i></div><div><p class="text-sm font-bold">لا توجد تحصيلات مطابقة</p><p class="text-xs text-slate-500 mt-1">سجّل أول تحصيل أو غيّر الفلاتر الحالية.</p></div><button data-on="click" data-action="openNewIncomeModal" class="list-empty-btn inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold transition"><i class="fa-solid fa-plus"></i> تسجيل تحصيل</button></div>';
+        const emptyState = '<div class="app-card p-8 rounded-3xl border text-center space-y-3"><div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mx-auto"><i class="fa-solid fa-hand-holding-dollar"></i></div><div><p class="text-sm font-bold">لا توجد تحصيلات مطابقة</p><p class="text-xs text-slate-500 mt-1">سجّل أول تحصيل أو غيّر الفلاتر الحالية.</p></div><button data-on="click" data-action="openNewIncomeModal" class="list-empty-btn inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-2xl text-xs font-bold transition"><i class="fa-solid fa-plus"></i> تسجيل تحصيل</button></div>';
+        const tableWrap = document.getElementById('incomeTableWrap');
+        if (view === 'table') {
+            if (tableWrap) tableWrap.innerHTML = emptyState;
+            c.innerHTML = '';
+        } else {
+            c.innerHTML = emptyState;
+            if (tableWrap) tableWrap.innerHTML = '';
+        }
+        return;
+    }
+
+    if (view === 'table') {
+        const tableWrap = document.getElementById('incomeTableWrap');
+        if (tableWrap) tableWrap.innerHTML = renderIncomeTableView(items);
+        c.innerHTML = '';
         return;
     }
 
@@ -1307,6 +1370,8 @@ function renderIncomeTable(options) {
     const allGroups = [...groups.values()];
     const visibleGroups = allGroups.slice(0, incomeListVisibleGroups);
     const remainingGroups = allGroups.length - visibleGroups.length;
+    const staleTable = document.getElementById('incomeTableWrap');
+    if (staleTable) staleTable.innerHTML = '';
     const moreButton = remainingGroups > 0
         ? `<button type="button" data-on="click" data-action="renderIncomeTable" data-args='[{"more":true}]' class="income-more-btn no-print">عرض المزيد (${fmtNum(remainingGroups)})</button>`
         : '';
@@ -1337,6 +1402,70 @@ function renderIncomeTable(options) {
                 }).join('')}
             </section>`;
     }).join('') + moreButton;
+}
+
+/** جدول التحصيلات: نفس الحركات ونفس المبالغ اللي في الكروت، سطر لكل تحصيل، والإجمالي في القدم. */
+function renderIncomeTableView(items) {
+    const visible = items.slice(0, incomeTableVisibleRows);
+    const remaining = items.length - visible.length;
+    const total = items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+    const rows = visible.map(item => {
+        const resident = state.residents.find(person => person.id === item.residentId);
+        const notes = stripIncomeBatchNote(item.notes);
+        const position = typeof getIncomeBatchPosition === 'function' ? getIncomeBatchPosition(item) : null;
+        const positionLabel = position ? ` <span class="ds-cell-muted">(${esc(toArabicDigits(`${position.index}/${position.total}`))})</span>` : '';
+        return `
+            <tr>
+                <th scope="row">${esc(toArabicDigits(resident?.apartmentNumber || '?'))}</th>
+                <td>${esc(resident?.name || 'محذوف')}${positionLabel}</td>
+                <td>${esc(displayMonth(item.month || ''))}</td>
+                <td>${esc(renderPurposeLabel(item.purposeCode))}</td>
+                <td class="ds-num">${fmtNum(item.amount)} ج.م</td>
+                <td>${esc(getIncomePaymentMethodLabel(item.paymentMethod))}</td>
+                <td class="ds-cell-muted">${esc(renderCashAccountLabel(item.cashAccountCode))}</td>
+                <td class="ds-cell-muted">${esc(formatDate(item.date))}</td>
+                <td class="ds-cell-muted">${notes ? esc(notes) : '—'}</td>
+                <td class="no-print">${renderRowMenu('إجراءات التحصيل', [
+                    { action: 'openIncomeReceiptModal', args: [String(item.id)], icon: 'fa-print', text: 'عرض الإيصال', ariaLabel: `عرض إيصال ${resident?.name || 'محذوف'}` },
+                    { action: 'sendIncomeReceiptOnWhatsApp', args: [String(item.id)], icon: 'fa-whatsapp', text: 'إرسال إيصال واتساب', ariaLabel: `إرسال إيصال واتساب ${resident?.name || 'محذوف'}` },
+                    { action: 'openIncomeEditModal', args: [String(item.id)], icon: 'fa-pen', text: 'تعديل', ariaLabel: `تعديل تحصيل ${resident?.name || 'محذوف'}` },
+                    { action: 'deleteIncome', args: [String(item.id)], icon: 'fa-trash', text: 'حذف', ariaLabel: `حذف التحصيل ${resident?.name || 'محذوف'}`, danger: true },
+                ])}</td>
+            </tr>`;
+    }).join('');
+    const moreButton = remaining > 0
+        ? `<button type="button" data-on="click" data-action="renderIncomeTable" data-args='[{"more":true}]' class="income-more-btn no-print">عرض المزيد (${fmtNum(remaining)})</button>`
+        : '';
+    return `
+        <div class="ds-table-wrap" role="region" aria-label="جدول التحصيلات" tabindex="0">
+            <table class="ds-table">
+                <caption>سجل التحصيلات — ${fmtNum(visible.length)} من ${fmtNum(items.length)} حركة</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">شقة</th>
+                        <th scope="col">المالك</th>
+                        <th scope="col">الشهر</th>
+                        <th scope="col">الغرض</th>
+                        <th scope="col" class="ds-num">المبلغ</th>
+                        <th scope="col">طريقة الدفع</th>
+                        <th scope="col">الصندوق</th>
+                        <th scope="col">التاريخ</th>
+                        <th scope="col">ملاحظات</th>
+                        <th scope="col" class="no-print" aria-label="إجراءات"></th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+                <tfoot>
+                    <tr>
+                        <th scope="row" colspan="4">الإجمالي (${fmtNum(items.length)} حركة)</th>
+                        <td class="ds-num">${figureZero(fmtNum(total))} ج.م</td>
+                        <td colspan="5"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        <p class="mt-2 text-xs text-slate-500 md:hidden no-print">اسحب الجدول أفقيًا لبقية الأعمدة</p>
+        ${moreButton}`;
 }
 
 function toggleExpenseFilters() {
