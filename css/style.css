@@ -5967,16 +5967,18 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     scroll-snap-type: x proximity; overscroll-behavior-x: contain;
 }
 .residents-chips::-webkit-scrollbar { display: none; }
+/* شرائح الحالة على توكِنات الديزاين سيستم: إطار وسطح ونص ونصف قطر وارتفاع ٤٠px من التوكِنات،
+   والمقاسات والحشو زي ما هي عشان ترتيب الالتفاف على الموبايل ما يتغيّرش. */
 .residents-chip {
     display: inline-flex; align-items: center; gap: var(--space-35); flex-shrink: 0;
-    min-height: 2.5rem; padding-inline: var(--space-55);
-    border: 1px solid var(--border-color); border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--bg-input) 60%, transparent);
-    color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-700);
+    min-height: var(--ds-control-h-md); padding-inline: var(--space-55);
+    border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-chip);
+    background: var(--ds-surface-2);
+    color: var(--ds-text-3); font-size: var(--font-70); font-weight: var(--weight-700);
     scroll-snap-align: start; scroll-margin-inline: var(--space-40);
 }
 .residents-chip b { font-size: var(--font-65); font-weight: var(--weight-800); opacity: var(--opacity-75); }
-.residents-chip.is-active { border-color: var(--accent-color); color: var(--text-main); background: color-mix(in srgb, var(--accent-color) 16%, transparent); }
+.residents-chip.is-active { border-color: var(--ds-primary-line); color: var(--ds-text); background: var(--ds-primary-soft); }
 @media screen and (max-width: 560px) {
     /* أهداف اللمس: قائمة حجم الورق في التقارير كانت ٣٩×٤٦ — العرض تحت حد الـ٤٤. */
     select.app-input { min-width: 44px; }
