@@ -255,7 +255,8 @@ BEGIN
     PERFORM set_config('request.headers',
         '{"x-forwarded-for":"203.0.113.7, 10.0.0.1","user-agent":"probe/1.0"}', true);
 
-    UPDATE public.buildings SET manager_name = manager_name || '' WHERE id = v_building;
+    -- تغيير حقيقي: التحديث اللي مبيغيّرش أي عمود مش حدث أمني والـtrigger بيتجاهله.
+    UPDATE public.buildings SET manager_name = manager_name || ' (audit probe)' WHERE id = v_building;
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     IF v_rows = 0 THEN
         RAISE EXCEPTION 'positive control failed: the manager could not update their own building (fixture grants or RLS)';
