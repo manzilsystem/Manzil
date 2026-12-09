@@ -3,7 +3,7 @@ const { loadShell } = require('./helpers');
 
 // Reviewer items on the collections list: a plain row no longer carries a row number beside the
 // apartment number (a batch position still does), and the collection-rate explanation on the
-// dashboard is one short line plus a «؟» that opens the accounting detail.
+// dashboard sits inside the dues row, and the whole row opens the accounting detail.
 
 const SEED = () => {
     window.currentUserRole = 'manager';
@@ -33,15 +33,14 @@ test('a single collection row shows the apartment number only, with no row numbe
     expect(apartment).toBe('١');
 });
 
-test('the dashboard collection-rate note is one line with a «؟» that opens the detail', async ({ page }) => {
+test('the dashboard states the collection rate inside the dues row, and the row opens its detail', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 2000 });
     await loadShell(page);
     await page.waitForFunction(() => typeof window.renderAll === 'function');
     await page.evaluate(SEED);
-    const note = page.locator('#tab-dashboard details summary', { hasText: '؟' });
+    const note = page.locator('#duesSummaryLabel');
     await expect(note).toBeVisible();
-    const detail = page.locator('#tab-dashboard details span', { hasText: 'دفعة زائدة' });
-    await expect(detail).toBeHidden();
-    await note.click();
-    await expect(detail).toBeVisible();
+    await expect(note).toContainText('التحصيل');
+    await page.locator('.dash-answers .dash-row', { hasText: 'الاشتراكات المستحقة' }).first().click();
+    await expect(page.locator('#dashDetailTitle')).toHaveText('الاشتراكات المستحقة');
 });
