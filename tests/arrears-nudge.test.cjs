@@ -25,7 +25,7 @@ test('the arrears nudge SQL never messages tenants, stores no secret and carries
 });
 
 test('tapping the nudge opens the reminders list in the app', () => {
-    assert.match(access, /target === '#arrears-reminders' && typeof openArrearsRemindersList === 'function'/);
+    assert.match(access, /if \(raw === '#arrears-reminders'\) \{[\s\S]{0,120}openArrearsRemindersList\(''\)/);
     assert.match(sql, /'#arrears-reminders'/);
 });
 

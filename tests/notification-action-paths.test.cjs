@@ -32,7 +32,8 @@ test('both producers still write the same row shape and keep their grants', () =
 });
 
 test('the bell routes those two anchors to the settings panel', () => {
-    assert.ok(access.includes("target === '#settings-backup'"));
-    assert.ok(access.includes("target === '#settings-notifications'"));
-    assert.match(access, /switchSettingsTab\(target === '#settings-backup' \? 'backup' : 'notifications'\)/);
+    // المسارين بقوا في الراوتر المشترك (routeNotificationAction) اللي الجرس والـpush بيستخدموه.
+    assert.match(access, /function routeNotificationAction\(actionPath, options = \{\}\)/);
+    assert.ok(access.includes("if (raw === '#settings-backup' || raw === '#settings-notifications')"));
+    assert.match(access, /switchSettingsTab\(raw === '#settings-backup' \? 'backup' : 'notifications'\)/);
 });
