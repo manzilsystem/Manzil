@@ -87,6 +87,10 @@
                             <span class="settings-nav-icon"><i class="fa-solid fa-bell" aria-hidden="true"></i></span>
                             <span class="settings-nav-copy"><b>التذكيرات</b><small>رسائل المتأخرات</small></span>
                         </button>
+                        <button type="button" class="settings-nav-item" data-settings-nav="notifications" data-on="click" data-action="switchSettingsTab" data-args='["notifications"]'>
+                            <span class="settings-nav-icon"><i class="fa-solid fa-bell-concierge" aria-hidden="true"></i></span>
+                            <span class="settings-nav-copy"><b>الإشعارات</b><small>الأنواع اللي توصلك</small></span>
+                        </button>
                         <button type="button" class="settings-nav-item" data-settings-nav="account" data-on="click" data-action="switchSettingsTab" data-args='["account"]'>
                             <span class="settings-nav-icon"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span>
                             <span class="settings-nav-copy"><b>الحساب والصلاحيات</b><small>المدير ودخول الملاك</small></span>
@@ -144,6 +148,9 @@
                             </button>
                             <button type="button" class="settings-card" data-tone="rose" id="settings-tab-reminders" aria-controls="settings-panel-reminders" data-on="click" data-action="switchSettingsTab" data-args='["reminders"]'>
                                 <span class="settings-card-icon"><i class="fa-solid fa-bell" aria-hidden="true"></i></span><span class="settings-card-copy"><b>التذكيرات</b><small>رسائل تذكير الاشتراكات والمتأخرات</small></span><i class="fa-solid fa-arrow-left settings-card-arrow" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" class="settings-card" data-tone="sky" id="settings-tab-notifications" aria-controls="settings-panel-notifications" data-on="click" data-action="switchSettingsTab" data-args='["notifications"]'>
+                                <span class="settings-card-icon"><i class="fa-solid fa-bell-concierge" aria-hidden="true"></i></span><span class="settings-card-copy"><b>الإشعارات</b><small>أنواع الإشعارات اللي توصلك</small></span><i class="fa-solid fa-arrow-left settings-card-arrow" aria-hidden="true"></i>
                             </button>
                             <button type="button" class="settings-card" data-tone="indigo" id="settings-tab-account" aria-controls="settings-panel-account" data-on="click" data-action="switchSettingsTab" data-args='["account"]'>
                                 <span class="settings-card-icon"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span><span class="settings-card-copy"><b>الحساب والصلاحيات</b><small>حساب المدير وإدارة دخول الملاك</small></span><i class="fa-solid fa-arrow-left settings-card-arrow" aria-hidden="true"></i>
@@ -674,6 +681,32 @@
                                     </div>
                                 </div>
                             </aside>
+                        </div>
+                    </section>
+                    <section id="settings-panel-notifications" class="settings-panel hidden" role="tabpanel" aria-labelledby="settings-tab-notifications">
+                        <div class="settings-section-heading">
+                            <span class="settings-section-icon"><i class="fa-solid fa-bell-concierge" aria-hidden="true"></i></span>
+                            <div class="settings-heading-copy">
+                                <h4>أنواع الإشعارات</h4>
+                                <p>اختار اللي يوصلك في جرس الإشعارات. النوع المقفول ما بيتسجلش أصلاً، فمش بيوصل ولا بيطلع له تنبيه على الموبايل.</p>
+                            </div>
+                        </div>
+                        <div class="settings-workspace">
+                            <div class="settings-workspace-main">
+                                <section class="settings-subsection" aria-labelledby="settingsNotificationPrefsTitle">
+                                    <div class="settings-subsection-heading">
+                                        <span class="settings-subsection-icon"><i class="fa-solid fa-list-check" aria-hidden="true"></i></span>
+                                        <div class="settings-subsection-copy">
+                                            <h5 id="settingsNotificationPrefsTitle">الأنواع</h5>
+                                            <p>التغيير بيتحفظ فورًا، وعلى العمارة دي بس.</p>
+                                        </div>
+                                    </div>
+                                    <div id="settingsNotificationPrefs" class="settings-notification-prefs">
+                                        <p class="settings-help">جارٍ تحميل أنواع الإشعارات...</p>
+                                    </div>
+                                    <p class="settings-help">تذكير المتأخرات بيتحكم فيه من قسم «التذكيرات» لأنه بيحدد موعد التنبيه نفسه.</p>
+                                </section>
+                            </div>
                         </div>
                     </section>
                     <section id="settings-panel-account" class="settings-panel hidden" role="tabpanel" aria-labelledby="settings-tab-account">
