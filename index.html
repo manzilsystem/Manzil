@@ -28,7 +28,7 @@
     <link rel="stylesheet" href="css/tailwind.css?v=273bd4e435">
     <link rel="stylesheet" href="css/style.css?v=00c1f864ef">
     <link rel="stylesheet" href="css/ds-tokens.css?v=ca012f057d"> <link rel="stylesheet" href="css/ds-components.css?v=6c6a55ccf4">
-    <link rel="stylesheet" href="css/login.css?v=d8fc1e5004">
+    <link rel="stylesheet" href="css/login.css?v=9444baa4c1">
     <link rel="stylesheet" href="css/platform.css?v=5349571240">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
@@ -84,12 +84,12 @@
                 <form data-on="submit" data-action="submitSupabaseLogin" data-pass="event" class="auth-login-form">
                     <div class="auth-field">
                         <label id="authIdentifierLabel" for="authIdentifier">البريد الإلكتروني للمدير</label>
-                        <input type="text" id="authIdentifier" data-autofocus autocomplete="username" required aria-label="البريد الإلكتروني للمدير" inputmode="email" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
+                        <input type="email" id="authIdentifier" data-autofocus autocomplete="username" required aria-label="البريد الإلكتروني للمدير" inputmode="email" placeholder="البريد الإلكتروني للمدير" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
                     </div>
                     <div class="auth-field">
                         <label id="authPasswordLabel" for="authPassword">كلمة مرور المدير</label>
                         <div class="auth-password-wrap">
-                            <input type="password" id="authPassword" autocomplete="current-password" required aria-label="كلمة مرور المدير" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
+                            <input type="password" id="authPassword" autocomplete="current-password" required aria-label="كلمة مرور المدير" placeholder="كلمة مرور المدير" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
                             <button type="button" id="authPasswordToggle" data-on="click" data-action="toggleAuthPasswordVisibility" aria-label="إظهار كلمة المرور" aria-pressed="false" class="auth-password-toggle"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
                         </div>
                     </div>
@@ -97,7 +97,7 @@
                 </form>
                 <div class="auth-links-row">
                 <button id="managerRecoveryBtn" type="button" data-on="click" data-action="requestManagerPasswordReset" class="auth-link-button hidden">نسيت كلمة المرور؟</button>
-                <button id="managerSignupLink" type="button" data-on="click" data-action="openManagerSignup" class="auth-link-button"><i class="fa-solid fa-users" aria-hidden="true"></i>مدير جديد؟ سجل بياناتك</button>
+                <button id="managerSignupLink" type="button" data-on="click" data-action="openManagerSignup" class="auth-link-button hidden"><i class="fa-solid fa-users" aria-hidden="true"></i>مدير جديد؟ سجل بياناتك</button>
                 </div>
                 <details id="ownerLoginHelp" class="auth-owner-help hidden mt-5 p-4 rounded-2xl border" aria-labelledby="ownerPinHelpTitle">
                     <summary id="ownerPinHelpTitle" class="cursor-pointer list-none text-sm font-black"><i class="fa-solid fa-key ml-1 text-amber-300" aria-hidden="true"></i> مالك الشقة ولا تملك PIN؟ <i class="fa-solid fa-chevron-down mr-1 text-xs text-slate-400" aria-hidden="true"></i></summary>
@@ -3366,7 +3366,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-0795063bdd" defer></script>
+    <script src="js/telemetry.js?v=manzil-6c0d89f7c6" defer></script>
     <script src="js/state.js?v=c334cf8185" defer></script>
     <script src="js/ds.js?v=4662dbbc85" defer></script>
     <script src="js/access.js?v=bc8353871d" defer></script>
@@ -3393,7 +3393,7 @@
     <!-- Owner statements report -->
     <script src="js/settings.js?v=8f588c34a6" defer></script>
     <script src="vendor/supabase.js?v=8816af04d9" defer></script>
-    <script src="js/supabase.js?v=79446bde27" defer></script>
+    <script src="js/supabase.js?v=40bfddaf59" defer></script>
     <script src="js/subscription-rates.js?v=d0576df10c" defer></script>
     <script src="js/manager-signup.js?v=7654f1ad69" defer></script>
     <script src="js/cashbox.js?v=79c340c33f" defer></script>
