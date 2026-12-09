@@ -1,6 +1,8 @@
 # CI checks and merge rules
 
-Branch protection on `main` (ruleset "Protect main"): no deletion, no force push, pull request required (0 approvals), and strict required status checks (a branch must be up to date with `main` before it merges).
+Branch protection on `main` (ruleset "Protect main"): no deletion, no force push, pull request required (0 approvals), and required status checks that must be green on the pull request's own head commit. `strict_required_status_checks_policy` is off, so a branch that is behind `main` can still merge once its six checks pass.
+
+There is **no bypass actor** on the ruleset: nobody, including automation, can merge past the six required checks.
 
 Required checks:
 
