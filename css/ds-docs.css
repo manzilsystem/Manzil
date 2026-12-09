@@ -42,6 +42,10 @@ body.ds-docs {
     font-weight: var(--ds-weight-black);
 }
 .ds-section > p { margin: 0; color: var(--ds-text-2); font-size: var(--ds-text-body); }
+/* قايمة الحالات على سطرها، والنقطة الفاصلة ملزوقة بالكلمة قبلها عشان
+   مايبدأش سطر جديد بـ«·» لو الكلام اتقسم. */
+.ds-states-line { margin: 0; }
+.ds-states-line code { white-space: normal; }
 
 .ds-grid { display: grid; gap: var(--ds-space-3); grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 .ds-swatch { display: flex; flex-direction: column; gap: var(--ds-space-1); padding: var(--ds-space-2); border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-control); background: var(--ds-surface); }
