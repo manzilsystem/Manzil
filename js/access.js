@@ -435,7 +435,7 @@ function contactOwnerManager() {
     const message = [
         'مرحبًا، أحتاج الاستفسار عن حساب شقتي في تطبيق Manzil.',
         `العمارة: ${state.buildingName || '—'}`,
-        `الشقة: ${receiptApartmentLabel(resident)}`,
+        `الشقة: ${typeof formatApartmentLabelMessage === 'function' ? formatApartmentLabelMessage(resident.apartmentNumber) : receiptApartmentLabel(resident)}`,
         `الاسم: ${resident.name || '—'}`
     ].join('\n');
     openOwnerWhatsApp({ kind: 'owner_contact', phone, url: `https://wa.me/${phone}?text=${encodeURIComponent(message)}`, log: false });
@@ -473,7 +473,7 @@ function reportOwnerPayment(amountValue, monthValue, arrearsValue) {
     const lines = [
         'مرحبًا، أبلّغكم بأنني دفعت' + (Number.isFinite(amount) && amount > 0 ? ' ' + fmtNumMessage(amount) + ' ج.م' : '') + scope + '.',
         `العمارة: ${state.buildingName || '—'}`,
-        `الشقة: ${receiptApartmentLabel(resident)}`,
+        `الشقة: ${typeof formatApartmentLabelMessage === 'function' ? formatApartmentLabelMessage(resident.apartmentNumber) : receiptApartmentLabel(resident)}`,
         `الاسم: ${resident.name || '—'}`,
         'برجاء التأكيد وتسجيل الدفعة. وسأرسل صورة التحويل لو لزم.'
     ];
@@ -1961,7 +1961,7 @@ function requestOwnerPinOnWhatsApp() {
     const message = [
         'مرحبًا، أنا مالك شقة وأحتاج الرقم السري للدخول إلى تطبيق المبنى. من فضلك راجع طلبي وأرسل لي طريقة الدخول.',
         phone ? `رقم الجوال الذي أحاول الدخول به: ${phone}` : '',
-        `رقم الشقة: ${apartmentNumber || '(اكتب رقم الشقة هنا)'}`
+        `رقم الشقة: ${toArabicDigitsMessage(apartmentNumber) || '(اكتب رقم الشقة هنا)'}`
     ].filter(Boolean).join('\n');
     const url = `https://wa.me/${supportNumber}?text=${encodeURIComponent(message)}`;
     openOwnerWhatsApp({ kind: 'pin_request', phone: supportNumber, url, log: false });

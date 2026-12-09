@@ -138,8 +138,13 @@ function fmtNum(n) { if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth
 /** رقم في نص بيطلع لحد بره التطبيق: رسالة واتساب، إعلان للملاك، نص بيتنسخ. عربي دايمًا،
     حتى لو النص اتبنى جوّه withRawDigits. الأرقام اللي بتتنسخ أو بتتطلب (تليفون، رقم إيصال، رمز دخول)
     بتفضل لاتينية زي ما هي. */
+/** أي أرقام في نص بيطلع لحد بره التطبيق: عربي دايمًا، حتى جوّه withRawDigits (الأرقام اللي بتتنسخ
+    أو بتتطلب — تليفون، رقم إيصال، رمز دخول — بتفضل لاتينية بقصد). */
+function toArabicDigitsMessage(value) {
+    return String(value ?? '').replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
+}
 function fmtNumMessage(n) {
-    return String(fmtNumRaw(n)).replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]).replace(/,/g, '٬').replace(/\./g, '٫');
+    return toArabicDigitsMessage(fmtNumRaw(n)).replace(/,/g, '٬').replace(/\./g, '٫');
 }
 /**
  * مبلغ بالجنيه: الصحيح من غير كسور، والكسر بخانتين بالظبط (٠٫٥٠ و١٢٬٣٤٥٫٥٠ مش ٠٫٥ و١٢٬٣٤٥٫٥).
@@ -865,6 +870,11 @@ function formatApartmentLabel(value) {
     stored records keep formatApartmentLabel and stay Latin. */
 function formatApartmentLabelArabic(value) {
     return toArabicDigits(formatApartmentLabel(value));
+}
+
+/** ليبل الشقة في رسالة بتطلع للمستأجر أو المالك: عربي دايمًا، ولو النص اتبنى جوّه withRawDigits كمان. */
+function formatApartmentLabelMessage(value) {
+    return toArabicDigitsMessage(formatApartmentLabel(value));
 }
 
 function stripIncomeBatchNote(notes) {

@@ -65,7 +65,10 @@ function loadOwnerReports(residents = []) {
         supabaseClient: null,
         ...digitHelpers,
         // الأرقام في الواجهة عربية-هندية زي التطبيق.
-        fmtNum: digitHelpers.fmtNumDisplay
+        fmtNum: digitHelpers.fmtNumDisplay,
+        fmtNumMessage: digitHelpers.fmtNumMessage,
+        toArabicDigitsMessage: digitHelpers.toArabicDigitsMessage,
+        formatApartmentLabelMessage: digitHelpers.formatApartmentLabelMessage,
     };
     const ctx = vm.createContext(sandbox);
     vm.runInContext(ownerReports, ctx, { filename: 'js/owner-reports.js' });
@@ -260,7 +263,7 @@ test('the decision message names the month and amount, and carries a reason only
     const accepted = fn('ownerReportDecisionMessage')({ ...PENDING_REPORT, status: 'accepted' });
     assert.match(accepted, /مرحبًا أحمد،/);
     assert.match(accepted, /تم قبول بلاغ الدفعة عن نوفمبر 2026 بمبلغ ٣٥٠ ج\.م/);
-    assert.match(accepted, /شقة 3/);
+    assert.match(accepted, /شقة ٣/);
 
     const rejectedNoReason = fn('ownerReportDecisionMessage')({ ...PENDING_REPORT, status: 'rejected' });
     assert.match(rejectedNoReason, /مااتقبلش\. برجاء التواصل مع إدارة العمارة/);

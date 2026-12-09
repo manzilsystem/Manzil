@@ -104,7 +104,7 @@ test('owner can contact the building manager through the configured WhatsApp num
     assert.equal(url.pathname, '/201012345678');
     const message = url.searchParams.get('text');
     assert.match(message, /عمارة النور/);
-    assert.match(message, /الشقة: شقة 3/);
+    assert.match(message, /الشقة: شقة ٣/);
     assert.match(message, /أحمد/);
 });
 
@@ -128,7 +128,7 @@ test('owner can report a payment to the manager on WhatsApp with amount and mont
     assert.equal(url.pathname, '/201012345678');
     const message = url.searchParams.get('text');
     assert.match(message, /دفعت ٣٥٠ ج\.م عن شهر نوفمبر 2026/);
-    assert.match(message, /الشقة: شقة 3/);
+    assert.match(message, /الشقة: شقة ٣/);
     const noAmount = createOwnerAccess();
     noAmount.api.reportOwnerPayment('abc', '');
     assert.doesNotMatch(new URL(noAmount.opened[0]).searchParams.get('text'), /ج\.م/);

@@ -18,8 +18,10 @@ const ctx = vm.createContext({});
 vm.runInContext(
     block
     + '\n' + standalone('formatOverdueDuration')
+    + '\n' + standalone('formatApartmentLabel')
+    + '\n' + standalone('formatApartmentLabelMessage')
     + '\n' + standalone('incomeReceiptReference')
-    + '\nthis.toArabicDigits = toArabicDigits; this.toLatinDigits = toLatinDigits; this.fmtNumRaw = fmtNumRaw; this.fmtNum = fmtNum; this.fmtNumMessage = fmtNumMessage; this.fmtMoneyExact = fmtMoneyExact; this.displayMonth = displayMonth; this.latinIdentifierDigits = latinIdentifierDigits; this.analyzePhone = analyzePhone; this.phoneProblemText = phoneProblemText; this.findPhoneDuplicates = findPhoneDuplicates; this.formatOverdueDuration = formatOverdueDuration; this.incomeReceiptReference = incomeReceiptReference;',
+    + '\nthis.toArabicDigits = toArabicDigits; this.toLatinDigits = toLatinDigits; this.fmtNumRaw = fmtNumRaw; this.fmtNum = fmtNum; this.fmtNumMessage = fmtNumMessage; this.fmtMoneyExact = fmtMoneyExact; this.displayMonth = displayMonth; this.latinIdentifierDigits = latinIdentifierDigits; this.analyzePhone = analyzePhone; this.phoneProblemText = phoneProblemText; this.findPhoneDuplicates = findPhoneDuplicates; this.formatOverdueDuration = formatOverdueDuration; this.incomeReceiptReference = incomeReceiptReference; this.toArabicDigitsMessage = toArabicDigitsMessage; this.formatApartmentLabel = formatApartmentLabel; this.formatApartmentLabelMessage = formatApartmentLabelMessage;',
     ctx
 );
 
@@ -36,6 +38,9 @@ module.exports = {
     fmtNumDisplay: ctx.fmtNum,
     fmtMoneyExact: ctx.fmtMoneyExact,
     formatOverdueDuration: ctx.formatOverdueDuration,
+    toArabicDigitsMessage: ctx.toArabicDigitsMessage,
+    formatApartmentLabel: ctx.formatApartmentLabel,
+    formatApartmentLabelMessage: ctx.formatApartmentLabelMessage,
     incomeReceiptReference: ctx.incomeReceiptReference,
     // Sandboxes only need the current time; the Cairo/server clock logic has its own tests.
     appNow: () => new Date(),

@@ -329,7 +329,7 @@ function sendWhatsAppReminder(residentId) {
     const message = renderReminderTemplate(getReminderMessageTemplate(), {
         name: resident.name || 'بكم',
         building: state.buildingName || 'العمارة',
-        apartment: resident.apartmentNumber || '—',
+        apartment: toArabicDigitsMessage(resident.apartmentNumber || '—'),
         month: getCurrentMonth(),
         amount: fmtNumMessage(debt.totalDebt),
         count: fmtNumMessage(debt.count),
@@ -412,7 +412,7 @@ function buildArrearsReminderMessage(item) {
     const message = renderReminderTemplate(getReminderMessageTemplate(), {
         name: resident.name || 'بكم',
         building: state.buildingName || 'العمارة',
-        apartment: resident.apartmentNumber || '—',
+        apartment: toArabicDigitsMessage(resident.apartmentNumber || '—'),
         month: getCurrentMonth(),
         amount: fmtNumMessage(item.totalDebt),
         count: fmtNumMessage(item.count),
@@ -836,16 +836,11 @@ function sendIncomeReceiptOnWhatsApp(incomeId) {
         `• تسوية رصيد سابق (غير نقدي) · ${row.month}: ${fmtNumMessage(row.amount)} ج.م`,
         receiptPriorBalanceMonthLine(row)
     ])).join('\n');
-    const apartmentLabelRaw = typeof formatApartmentLabel === 'function'
-        ? formatApartmentLabel(resident.apartmentNumber)
-        : (() => {
-            const raw = String(resident.apartmentNumber ?? '').trim();
-            if (!raw) return 'شقة —';
-            return /^شقة(?:\s|$)/.test(raw) ? raw : `شقة ${raw}`;
-        })();
-    // A message leaves the app: money, counts and dates in Arabic-Indic digits like the app, while the
-    // identifiers a person copies or dials (phone, receipt number, apartment number) stay Latin.
-    const apartmentLabel = typeof toLatinDigits === 'function' ? toLatinDigits(apartmentLabelRaw) : apartmentLabelRaw;
+    // A message leaves the app: every number a person reads is Arabic-Indic, like the screen. Only the
+    // identifiers a person copies or dials (phone, receipt number) stay Latin.
+    const apartmentLabel = typeof formatApartmentLabelMessage === 'function'
+        ? formatApartmentLabelMessage(resident.apartmentNumber)
+        : String(resident.apartmentNumber ?? '').trim();
     const notes = Array.from(new Set(relatedPayments
         .map(item => {
             if (typeof stripIncomeBatchNote === 'function') return stripIncomeBatchNote(item.notes);

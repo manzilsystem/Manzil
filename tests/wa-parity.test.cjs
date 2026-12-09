@@ -17,6 +17,8 @@ test('WhatsApp builders and the notice template match the pinned text byte for b
         fmtNumMessage: digitHelpers.fmtNumMessage,
         formatOverdueDuration: digitHelpers.formatOverdueDuration,
         incomeReceiptReference: digitHelpers.incomeReceiptReference,
+        toArabicDigitsMessage: digitHelpers.toArabicDigitsMessage,
+        formatApartmentLabelMessage: digitHelpers.formatApartmentLabelMessage,
         displayMonth: digitHelpers.displayMonth
     });
     assert.deepEqual(out, snapshot);

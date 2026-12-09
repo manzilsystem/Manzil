@@ -877,7 +877,9 @@ function renderTransactionDetail(isIncome, item) {
     const resident = isIncome ? residents.find(row => row.id === item.residentId) : null;
     const field = (label, value) => `<div class="dash-detail-row"><span class="dash-detail-main"><span class="dash-detail-title">${esc(label)}</span></span><span class="dash-detail-value">${value}</span></div>`;
     const longField = (label, value) => `<div class="dash-detail-row"><span class="dash-detail-main"><span class="dash-detail-title">${esc(label)}</span><span class="dash-detail-meta">${esc(value)}</span></span></div>`;
-    // مين سجّل الحركة: المدير اللي بيسجّل التحصيلات والمصروفات في التطبيق (المستخدم الحالي).
+    // مين سجّل الحركة: اسم مدير العمارة الحالي، وده مش تتبّع أوديت حقيقي — التطبيق مش بيقرأ
+    // income.created_by من السيرفر، فالسطر ده معناه «المدير اللي بيسجّل التحصيلات»، مش «مين عمل العملية دي بالذات».
+    // لو احتجنا أوديت حقيقي، محتاج عمود يتقرأ مع الحركة نفسها.
     const recorder = String(state.managerName || '').trim() || 'مدير العمارة';
     const monthLabel = item.month ? displayMonth(item.month) : '';
     if (title) title.textContent = 'تفاصيل الحركة';

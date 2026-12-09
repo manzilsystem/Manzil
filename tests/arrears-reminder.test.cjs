@@ -21,6 +21,8 @@ function loadNotices(extra = {}) {
         fmtNum: n => (Number(n) || 0).toLocaleString('en-US'),
         fmtNumRaw: n => (Number(n) || 0).toLocaleString('en-US'),
         fmtNumMessage: require('./helpers/digits.cjs').fmtNumMessage,
+        toArabicDigitsMessage: require('./helpers/digits.cjs').toArabicDigitsMessage,
+        formatApartmentLabelMessage: require('./helpers/digits.cjs').formatApartmentLabelMessage,
         renderReminderTemplate: (template, values) => String(template || '').replace(/\{([a-z_]+)\}/gi, (match, key) =>
             Object.prototype.hasOwnProperty.call(values, key.toLowerCase()) ? String(values[key.toLowerCase()] ?? '') : ''),
         getReminderMessageTemplate: () => 'مرحباً {name}، متأخرات {amount} ج.م ({count} شهر) عن {months}.',

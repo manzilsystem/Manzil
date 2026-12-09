@@ -515,7 +515,7 @@ function ownerReportDecisionMessage(report) {
             ? 'تم قبول بلاغ الدفعة' + (month ? ' عن ' + month : '') + ' بمبلغ ' + amount + '، واتسجلت في تحصيلات العمارة. شكرًا لالتزامكم.'
             : 'بلاغ الدفعة' + (month ? ' عن ' + month : '') + ' بمبلغ ' + amount + ' مااتقبلش'
                 + (reason ? ': ' + reason : '') + '. برجاء التواصل مع إدارة العمارة.',
-        apartment ? 'شقة ' + apartment : '',
+        apartment ? 'شقة ' + toArabicDigitsMessage(apartment) : '',
         building
     ].filter(Boolean).join('\n');
 }
