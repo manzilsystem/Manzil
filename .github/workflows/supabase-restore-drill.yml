@@ -69,6 +69,23 @@ jobs:
           echo "SHA-256 matches: $actual"
           echo "BACKUP_DUMP=$dump" >> "$GITHUB_ENV"
 
+      - name: Prepare the schemas the archive does not create
+        run: |
+          set -euo pipefail
+          # --schema في pg_restore بيقيّد الكائنات بس ومش بيصدر CREATE SCHEMA، فأي سكيم
+          # غير public لازم يتعمل الأول. ولو استعادة auth فشلت قبل ما تعمل auth.users،
+          # بنعملها هنا فاضية عشان الاستعادة الرئيسية تكمّل — والعدّ بعدها يكشف النقص.
+          docker run --rm --network host \
+            -e PGPASSWORD=postgres \
+            postgres:17-alpine \
+            psql --host=127.0.0.1 --port=5432 --username=postgres --dbname=restore_drill \
+              -v ON_ERROR_STOP=1 \
+              -c 'create extension if not exists pgcrypto;' \
+              -c 'create extension if not exists "uuid-ossp";' \
+              -c 'create schema if not exists auth;' \
+              -c 'create table if not exists auth.users (id uuid primary key);' \
+              -c 'create schema if not exists private;'
+
       - name: Restore the auth schema first (accounts and sessions)
         continue-on-error: true
         run: |
@@ -83,21 +100,6 @@ jobs:
             pg_restore --host=127.0.0.1 --port=5432 --username=postgres --dbname=restore_drill \
               --no-owner --no-acl --schema=auth \
               "/backup/$BACKUP_DUMP"
-
-      - name: Prepare the schemas the archive does not create
-        run: |
-          set -euo pipefail
-          # --schema في pg_restore بيقيّد الكائنات بس ومش بيصدر CREATE SCHEMA، فأي سكيم
-          # غير public لازم يتعمل الأول. ولو استعادة auth فشلت قبل ما تعمل auth.users،
-          # بنعملها هنا فاضية عشان الاستعادة الرئيسية تكمّل — والعدّ بعدها يكشف النقص.
-          docker run --rm --network host \
-            -e PGPASSWORD=postgres \
-            postgres:17-alpine \
-            psql --host=127.0.0.1 --port=5432 --username=postgres --dbname=restore_drill \
-              -v ON_ERROR_STOP=1 \
-              -c 'create schema if not exists auth;' \
-              -c 'create table if not exists auth.users (id uuid primary key);' \
-              -c 'create schema if not exists private;'
 
       - name: Restore public and private
         run: |
