@@ -69,19 +69,41 @@ jobs:
           echo "SHA-256 matches: $actual"
           echo "BACKUP_DUMP=$dump" >> "$GITHUB_ENV"
 
-      - name: Restore into the throwaway PostgreSQL 17
+      - name: Restore the auth schema first (accounts and sessions)
+        continue-on-error: true
+        run: |
+          # جداول public/private فيها مفاتيح خارجية بتشير لـauth.users، فالسكيمة دي
+          # لازم ترجع الأول. مسموح تفشل جزئيًا لأنها بتشير لإضافات سوبابيز؛ ولو ما رجعتش
+          # خالص، خطوة العدّ والمقارنة في آخر الـdrill هي اللي هتفشل وتقولنا.
+          docker run --rm --network host \
+            -v "$RUNNER_TEMP/backup:/backup:ro" \
+            -e PGPASSWORD=postgres \
+            -e PGOPTIONS='-c check_function_bodies=off' \
+            postgres:17-alpine \
+            pg_restore --host=127.0.0.1 --port=5432 --username=postgres --dbname=restore_drill \
+              --no-owner --no-acl --schema=auth \
+              "/backup/$BACKUP_DUMP"
+
+      - name: Prepare the schemas the archive does not create
         run: |
           set -euo pipefail
-          # check_function_bodies=off: أجسام الدوال اللي بتشير لسكيمات سوبابيز الخاصة
-          # (auth/storage/vault) بتتحل وقت التشغيل، فمش مطلوب السكيمات دي عشان الاستعادة تنجح.
           # --schema في pg_restore بيقيّد الكائنات بس ومش بيصدر CREATE SCHEMA، فأي سكيم
-          # غير public (زي private بتاع الأوديت) لازم يتعمل الأول، وإلا أول دالة فيه بتفشل.
+          # غير public لازم يتعمل الأول. ولو استعادة auth فشلت قبل ما تعمل auth.users،
+          # بنعملها هنا فاضية عشان الاستعادة الرئيسية تكمّل — والعدّ بعدها يكشف النقص.
           docker run --rm --network host \
             -e PGPASSWORD=postgres \
             postgres:17-alpine \
             psql --host=127.0.0.1 --port=5432 --username=postgres --dbname=restore_drill \
-              -v ON_ERROR_STOP=1 -c 'create schema if not exists private;'
+              -v ON_ERROR_STOP=1 \
+              -c 'create schema if not exists auth;' \
+              -c 'create table if not exists auth.users (id uuid primary key);' \
+              -c 'create schema if not exists private;'
 
+      - name: Restore public and private
+        run: |
+          set -euo pipefail
+          # check_function_bodies=off: أجسام الدوال اللي بتشير لسكيمات سوبابيز الخاصة
+          # (auth/storage/vault) بتتحل وقت التشغيل، فمش مطلوب السكيمات دي عشان الاستعادة تنجح.
           docker run --rm --network host \
             -v "$RUNNER_TEMP/backup:/backup:ro" \
             -e PGPASSWORD=postgres \
@@ -90,20 +112,6 @@ jobs:
             pg_restore --host=127.0.0.1 --port=5432 --username=postgres --dbname=restore_drill \
               --no-owner --no-acl --exit-on-error \
               --schema=public --schema=private \
-              "/backup/$BACKUP_DUMP"
-
-      - name: Restore the auth schema too (accounts and sessions)
-        continue-on-error: true
-        run: |
-          # حسابات الدخول جزء من النسخة. السكيمة دي بتشير لإضافات سوبابيز، فالاستعادة
-          # مسموح تفشل جزئيًا؛ اللي يهمنا إن صفوف auth.users ترجع.
-          docker run --rm --network host \
-            -v "$RUNNER_TEMP/backup:/backup:ro" \
-            -e PGPASSWORD=postgres \
-            -e PGOPTIONS='-c check_function_bodies=off' \
-            postgres:17-alpine \
-            pg_restore --host=127.0.0.1 --port=5432 --username=postgres --dbname=restore_drill \
-              --no-owner --no-acl --schema=auth \
               "/backup/$BACKUP_DUMP"
 
       - name: Count what actually came back
