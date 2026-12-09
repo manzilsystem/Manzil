@@ -320,6 +320,37 @@ select.ds-control { cursor: pointer; }
 /* عمود رقمي: بيتصف على اليسار مع أرقام ثابتة العرض */
 .ds-table .ds-num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ds-table .ds-cell-muted { color: var(--ds-text-3); }
+/* خلية سبب طويلة: بتلف بدل ما تمدّ الجدول بره الشاشة */
+.ds-table .ds-cell-wrap { white-space: normal; overflow-wrap: break-word; max-width: 22ch; min-width: 12ch; }
+/* على الموبايل جدول بخمسة أعمدة مش بيدخل بعرض الشاشة ورؤوس الأعمدة nowrap؛
+   النسخة دي بتسمح للرأس والخلية يلفّوا بدل ما الجدول يخرج بره الشاشة. */
+.ds-table--wrap thead th { white-space: normal; }
+/* رأس عمود رقمي بيلف كمان: عنده .ds-num اللي بيفرض nowrap على الخلايا */
+.ds-table--wrap thead th.ds-num { white-space: normal; }
+/* جدول فيه نص حر طويل + أزرار إجراءات مش بيدخل في عرض الموبايل كأعمدة؛
+   تحت 420px كل صف بيتحول لكارت صغير والتسمية بتطلع من data-label. */
+@media (max-width: 420px) {
+    .ds-table--cards thead { display: none; }
+    .ds-table--cards, .ds-table--cards tbody, .ds-table--cards tr, .ds-table--cards td { display: block; width: auto; }
+    .ds-table--cards tr { padding: var(--ds-space-2) var(--ds-space-3); border-bottom: var(--ds-border-1) solid var(--ds-line); }
+    .ds-table--cards tr:last-child { border-bottom: 0; }
+    .ds-table--cards td { padding: 0; border: 0; }
+    .ds-table--cards td + td { margin-top: var(--ds-space-1); }
+    .ds-table--cards td[data-label]::before { content: attr(data-label) " · "; color: var(--ds-text-3); font-weight: var(--ds-weight-bold); }
+    .ds-table--cards td.ds-num { text-align: start; }
+    /* الكروت أطول من الصفوف، فبنخلي القايمة تطول والمودال هو اللي يعمل سكرول */
+    .ds-table-wrap--cards { max-height: none; }
+}
+/* على الموبايل الحشو الأفقي بيقلّ عشان خمسة أعمدة تدخل في عرض الشاشة */
+@media (max-width: 420px) {
+    .ds-table thead th,
+    .ds-table tbody td,
+    .ds-table tbody th,
+    .ds-table tfoot td,
+    .ds-table tfoot th { padding-inline: var(--ds-space-1); }
+}
+/* صف «مفيش بيانات»: نص هادي في نص الجدول */
+.ds-table .ds-table-empty { padding: var(--ds-space-4) var(--ds-space-3); text-align: center; color: var(--ds-text-3); font-size: var(--ds-text-caption); }
 
 /* =====================================================================
    5) الشارات — .ds-badge

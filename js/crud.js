@@ -1035,9 +1035,8 @@ function renderAdjustmentList(resident) {
     // centred empty message partly out of view. With no rows the headers and min width are dropped.
     const tbl = body.closest('table');
     tbl?.querySelector('thead')?.classList.toggle('hidden', !list.length);
-    tbl?.classList.toggle('min-w-[640px]', !!list.length);
     if (!list.length) {
-        body.innerHTML = '<tr><td colspan="5" class="px-3 py-5 text-center text-xs text-slate-500">لا توجد إعفاءات أو تخفيضات أو تسويات مسجلة.</td></tr>';
+        body.innerHTML = '<tr><td colspan="5" class="ds-table-empty">لا توجد إعفاءات أو تخفيضات أو تسويات مسجلة.</td></tr>';
         return;
     }
     body.innerHTML = list.map(adjustment => {
@@ -1049,14 +1048,14 @@ function renderAdjustmentList(resident) {
         const settlementRemaining = adjustment.kind === 'settlement'
             ? getSettlementRemainingAmount(adjustment) : 0;
         const amountCell = adjustment.kind === 'settlement'
-            ? `<strong>${formatSubscriptionAmount(adjustment.amount)} ج.م</strong><span class="block text-xs text-slate-500">مدفوع ${formatSubscriptionAmount(settlementPaid)} · متبقٍ ${formatSubscriptionAmount(settlementRemaining)}</span>`
+            ? `<strong>${formatSubscriptionAmount(adjustment.amount)} ج.م</strong><span class="block ds-cell-muted">مدفوع ${formatSubscriptionAmount(settlementPaid)} · متبقٍ ${formatSubscriptionAmount(settlementRemaining)}</span>`
             : `${formatSubscriptionAmount(adjustment.amount)} ج.م`;
-        return `<tr class="border-t border-slate-700/40">
-            <td class="px-3 py-2 whitespace-nowrap">${esc(monthLabel || '—')}</td>
-            <td class="px-3 py-2 whitespace-nowrap">${esc(kindLabel)}</td>
-            <td class="px-3 py-2 whitespace-nowrap font-bold text-amber-300">${amountCell}</td>
-            <td class="px-3 py-2 max-w-[220px] break-words">${esc(adjustment.reason || '—')}</td>
-            <td class="px-3 py-2 whitespace-nowrap">
+        return `<tr>
+            <td data-label="الشهر">${esc(monthLabel || '—')}</td>
+            <td data-label="النوع">${esc(kindLabel)}</td>
+            <td class="ds-num font-bold" data-label="المبلغ">${amountCell}</td>
+            <td class="ds-cell-wrap" data-label="السبب">${esc(adjustment.reason || '—')}</td>
+            <td data-label="إجراءات">
                 <button type="button" data-on="click" data-action="editAdjustment" data-args='[${argument}]' aria-label="تعديل ${esc(kindLabel)} شهر ${esc(monthLabel)}" class="icon-action rounded-lg text-sky-400 hover:text-sky-300 hover:bg-sky-500/10"><i class="fa-solid fa-pen"></i></button>
                 <button type="button" data-on="click" data-action="deleteAdjustment" data-args='[${argument}]' aria-label="حذف ${esc(kindLabel)} شهر ${esc(monthLabel)}" class="icon-action rounded-lg text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"><i class="fa-solid fa-trash"></i></button>
             </td>
@@ -1484,15 +1483,12 @@ function renderSubscriptionRateHistory(resident) {
     const body = /** @type {any} */ (document.getElementById('subscriptionRateHistoryBody'));
     if (!body) return;
     const history = Array.isArray(resident.subscriptionRateHistory) ? resident.subscriptionRateHistory : [];
-    // The table keeps its 680px width only while it has columns of data to show. The empty message
-    // would otherwise sit in the middle of a scrolled-off table and be cut at 390px.
+    // جدول الـDS بيتظبط على عرض الشاشة، فمفيش عرض أدنى ثابت؛ بنخفي رأس الجدول بس وهو فاضي
+    // عشان رسالة «لا يوجد سجل» تبان في نص الكارت مش بره الشاشة.
     const historyTable = body.closest('table');
-    if (historyTable) {
-        historyTable.classList.toggle('min-w-[680px]', history.length > 0);
-        if (historyTable.tHead) historyTable.tHead.hidden = history.length === 0;
-    }
+    if (historyTable && historyTable.tHead) historyTable.tHead.hidden = history.length === 0;
     if (!history.length) {
-        body.innerHTML = '<tr><td colspan="5" class="px-3 py-5 text-center text-xs text-slate-500">لا يوجد سجل تاريخي بعد.</td></tr>';
+        body.innerHTML = '<tr><td colspan="5" class="ds-table-empty">لا يوجد سجل تاريخي بعد.</td></tr>';
         return;
     }
     body.innerHTML = [...history]
@@ -1506,12 +1502,12 @@ function renderSubscriptionRateHistory(resident) {
                 : '—';
             const type = change.changeType === 'baseline' ? 'قيمة تأسيسية' : 'تغيير';
             const actor = change.changedBy ? 'المدير' : 'النظام';
-            return `<tr class="border-t border-slate-700/40">
-                <td class="px-3 py-2 whitespace-nowrap">${escapeSubscriptionHtml(String(change.effectiveMonth || '').slice(0, 7))}</td>
-                <td class="px-3 py-2 whitespace-nowrap">${previous}</td>
-                <td class="px-3 py-2 whitespace-nowrap font-bold">${formatSubscriptionAmount(change.newMonthlyAmount)}</td>
-                <td class="px-3 py-2 whitespace-nowrap">${escapeSubscriptionHtml(recordedAt)}</td>
-                <td class="px-3 py-2 whitespace-nowrap">${type} · ${actor}</td>
+            return `<tr>
+                <td data-label="شهر السريان">${escapeSubscriptionHtml(String(change.effectiveMonth || '').slice(0, 7))}</td>
+                <td class="ds-num" data-label="القيمة السابقة">${previous}</td>
+                <td class="ds-num font-bold" data-label="القيمة الجديدة">${formatSubscriptionAmount(change.newMonthlyAmount)}</td>
+                <td data-label="تاريخ التسجيل">${escapeSubscriptionHtml(recordedAt)}</td>
+                <td data-label="النوع">${type} · ${actor}</td>
             </tr>`;
         }).join('');
 }

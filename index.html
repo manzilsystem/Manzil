@@ -25,9 +25,9 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=c705893f36">
     <link rel="stylesheet" href="fonts/cairo.css?v=aecf0ab114"> <link rel="stylesheet" href="fonts/tajawal.css?v=285844d652"> <link rel="stylesheet" href="fonts/noto-kufi-arabic.css?v=6085c0b48e">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css?v=5022cd8ccb">
-    <link rel="stylesheet" href="css/tailwind.css?v=7f14028504">
+    <link rel="stylesheet" href="css/tailwind.css?v=be81f6dc0e">
     <link rel="stylesheet" href="css/style.css?v=a9c017c254">
-    <link rel="stylesheet" href="css/ds-tokens.css?v=ca012f057d"> <link rel="stylesheet" href="css/ds-components.css?v=72f3cf10c4">
+    <link rel="stylesheet" href="css/ds-tokens.css?v=ca012f057d"> <link rel="stylesheet" href="css/ds-components.css?v=5794ea6529">
     <link rel="stylesheet" href="css/login.css?v=b1fa5bdbb5">
     <link rel="stylesheet" href="css/platform.css?v=5349571240">
 </head>
@@ -2859,15 +2859,15 @@
                         <p class="text-xs font-bold">السجل التاريخي الكامل</p>
                         <p class="text-xs text-slate-500 mt-1">كل تغيير محفوظ بقيمته السابقة والجديدة وتاريخ تسجيله. السجلات السابقة لا تُحذف ولا تُستبدل.</p>
                     </div>
-                    <div class="overflow-x-auto max-h-64">
-                        <table class="w-full text-xs text-right min-w-[680px]">
-                            <thead class="text-slate-400 bg-slate-900/40">
+                    <div class="ds-table-wrap max-h-80 ds-table-wrap--cards">
+                        <table class="ds-table ds-table--wrap ds-table--cards">
+                            <thead>
                                 <tr>
-                                    <th class="px-3 py-2">شهر السريان</th>
-                                    <th class="px-3 py-2">القيمة السابقة</th>
-                                    <th class="px-3 py-2">القيمة الجديدة</th>
-                                    <th class="px-3 py-2">تاريخ التسجيل</th>
-                                    <th class="px-3 py-2">النوع</th>
+                                    <th scope="col">شهر السريان</th>
+                                    <th scope="col" class="ds-num">القيمة السابقة</th>
+                                    <th scope="col" class="ds-num">القيمة الجديدة</th>
+                                    <th scope="col">تاريخ التسجيل</th>
+                                    <th scope="col">النوع</th>
                                 </tr>
                             </thead>
                             <tbody id="subscriptionRateHistoryBody"></tbody>
@@ -2916,15 +2916,15 @@
                         </div>
                         <span id="adjustmentListCount" class="text-xs text-slate-500 shrink-0"></span>
                     </div>
-                    <div class="overflow-x-auto max-h-64">
-                        <table class="w-full text-xs text-right min-w-[640px]">
-                            <thead class="text-slate-400 bg-slate-900/40">
+                    <div class="ds-table-wrap max-h-80 ds-table-wrap--cards">
+                        <table class="ds-table ds-table--wrap ds-table--cards">
+                            <thead>
                                 <tr>
-                                    <th class="px-3 py-2 whitespace-nowrap">الشهر</th>
-                                    <th class="px-3 py-2 whitespace-nowrap">النوع</th>
-                                    <th class="px-3 py-2 whitespace-nowrap">المبلغ</th>
-                                    <th class="px-3 py-2">السبب</th>
-                                    <th class="px-3 py-2 whitespace-nowrap">إجراءات</th>
+                                    <th scope="col">الشهر</th>
+                                    <th scope="col">النوع</th>
+                                    <th scope="col" class="ds-num">المبلغ</th>
+                                    <th scope="col">السبب</th>
+                                    <th scope="col">إجراءات</th>
                                 </tr>
                             </thead>
                             <tbody id="adjustmentListBody"></tbody>
@@ -3413,12 +3413,12 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/telemetry.js?v=manzil-37081e783e" defer></script>
+    <script src="js/telemetry.js?v=manzil-87a3609d29" defer></script>
     <script src="js/state.js?v=c9a8554794" defer></script>
     <script src="js/ds.js?v=4662dbbc85" defer></script>
     <script src="js/access.js?v=ec09dfd4c8" defer></script>
     <script src="js/render.js?v=e8d390caf9" defer></script>
-    <script src="js/crud.js?v=d4c44b3df5" defer></script>
+    <script src="js/crud.js?v=ac9b249875" defer></script>
     <script src="js/notices.js?v=8ecbe1f2ae" defer></script>
     <script src="js/push.js?v=39a0e20ae4" defer></script>
     <!-- Chart.js (vendor/chart.umd.js) is fetched by ensureChartJs() the first time a report chart draws -->
