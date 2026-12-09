@@ -704,6 +704,11 @@
                                     <div id="settingsNotificationPrefs" class="settings-notification-prefs">
                                         <p class="settings-help">جارٍ تحميل الأنواع...</p>
                                     </div>
+                                    <label class="settings-field" for="settingsExpenseThresholdInput">
+                                        <span>حد تنبيه المصروفات (ج.م)</span>
+                                        <input id="settingsExpenseThresholdInput" type="number" inputmode="numeric" min="0" step="50" dir="ltr" placeholder="1000" data-on="change" data-action="saveExpenseThreshold" class="app-input border rounded-xl px-3 py-2.5">
+                                    </label>
+                                    <p class="settings-help">المصروفات الأقل من الرقم ده مش هتوصلك في الجرس. حط ٠ لو عايز إشعار على كل مصروف.</p>
                                     <p class="settings-help">مفتاح تذكير المتأخرات في قسم «التذكيرات»، لأن من هناك بتحدد ميعاد التنبيه نفسه.</p>
                                 </section>
                             </div>
