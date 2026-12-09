@@ -15,6 +15,7 @@ DECLARE
     v_foreign bigint;
     v_other_unit bigint;
     v_role text;
+    v_ids text;
 BEGIN
     FOR u IN SELECT id FROM public.profiles LOOP
         SELECT coalesce(string_agg(DISTINCT role::text, ','), 'none') INTO v_role
@@ -44,8 +45,13 @@ BEGIN
                             AND x.building_id NOT IN (SELECT building_id FROM public.building_members WHERE user_id = %L)',
                         t.tbl, u.id) INTO v_foreign;
                     IF v_foreign > 0 THEN
-                        RAISE EXCEPTION 'RLS leak: user % (role %) saw % rows of another building in %',
-                            u.id, v_role, v_foreign, t.tbl;
+                        EXECUTE format(
+                            'SELECT string_agg(x.ctid::text || ''/bld='' || coalesce(x.building_id::text,''null''), '', '') FROM public.%I x
+                              WHERE x.building_id IS NOT NULL
+                                AND x.building_id NOT IN (SELECT building_id FROM public.building_members WHERE user_id = %L)',
+                            t.tbl, u.id) INTO v_ids;
+                        RAISE EXCEPTION 'RLS leak: user % (role %) saw % rows of another building in % [%] current_user=% uid=%',
+                            u.id, v_role, v_foreign, t.tbl, v_ids, current_user, auth.uid();
                     END IF;
                 END IF;
 
@@ -56,8 +62,13 @@ BEGIN
                             AND x.resident_id NOT IN (SELECT id FROM public.residents WHERE user_id = %L)',
                         t.tbl, u.id) INTO v_other_unit;
                     IF v_other_unit > 0 THEN
-                        RAISE EXCEPTION 'RLS leak: owner % saw % rows of another unit in %',
-                            u.id, v_other_unit, t.tbl;
+                        EXECUTE format(
+                            'SELECT string_agg(x.ctid::text || ''/res='' || coalesce(x.resident_id::text,''null''), '', '') FROM public.%I x
+                              WHERE x.resident_id IS NOT NULL
+                                AND x.resident_id NOT IN (SELECT id FROM public.residents WHERE user_id = %L)',
+                            t.tbl, u.id) INTO v_ids;
+                        RAISE EXCEPTION 'RLS leak: owner % saw % rows of another unit in % [%] current_user=% uid=%',
+                            u.id, v_other_unit, t.tbl, v_ids, current_user, auth.uid();
                     END IF;
                 END IF;
 
