@@ -1325,7 +1325,9 @@ function renderOwnerPortal() {
         </article>`).join('') : '<p class="ow-muted ow-empty">لا إعلانات من المدير حاليًا.</p>';
     const ownerNotifications = Array.isArray(state.ownerNotifications) ? state.ownerNotifications : [];
     const unreadNotifications = ownerNotifications.filter(notification => !notification.readAt);
-    const renderOwnerNotificationRow = notification => `
+    const renderOwnerNotificationRow = notification => {
+        const action = ownerNotificationAction(notification.actionPath);
+        return `
         <article class="ow-notif ${notification.readAt ? 'owner-notification-read' : ''}">
             <div class="ow-notif-head">
                 <p class="ow-notif-title">${esc(toArabicDigits(notification.title))}</p>
@@ -1334,9 +1336,11 @@ function renderOwnerPortal() {
             <p class="ow-notif-body">${esc(toArabicDigits(notification.body))}</p>
             <div class="ow-notif-foot">
                 <span class="ow-muted">${ownerPortalDate(notification.createdAt)}</span>
+                ${action ? `<button type="button" data-on="click" data-action="openOwnerNotificationTarget" data-args='${esc(JSON.stringify([String(notification.actionPath)]))}' class="owner-notice-btn min-h-11">${esc(action.label)}</button>` : ''}
                 ${notification.readAt ? '' : `<button type="button" data-on="click" data-action="markOwnerNotificationRead" data-args='${esc(JSON.stringify([String(notification.id)]))}' class="owner-notice-btn min-h-11">اعتبره مقروءًا</button>`}
             </div>
         </article>`;
+    };
     const readOwnerNotifications = ownerNotifications.filter(notification => notification.readAt);
     const notificationRows = ownerNotifications.length
         ? (unreadNotifications.length
@@ -1673,6 +1677,31 @@ async function markAllOwnerNotificationsRead() {
     }
     unread.forEach(notification => { notification.readAt = readAt; });
     renderOwnerPortal();
+}
+
+/**
+ * فعل إشعار المالك: مسار واحد لكل نوع، بيروح على قسم موجود في البوابة نفسها.
+ * مفيش شاشة جديدة ومفيش نص زيادة — الزرار بيقول للمالك هو رايح فين.
+ */
+const OWNER_NOTIFICATION_TARGETS = {
+    '#owner-receipts': { section: 'rcpt', anchor: 'ownerReceiptsTitle', label: 'اعرض إيصالك' },
+    '#owner-reports': { section: 'reports', anchor: 'ownerPaymentReportsTitle', label: 'اعرض بلاغك' }
+};
+
+function ownerNotificationAction(actionPath) {
+    const path = String(actionPath || '').trim();
+    return OWNER_NOTIFICATION_TARGETS[path] || null;
+}
+
+function openOwnerNotificationTarget(actionPath) {
+    const target = ownerNotificationAction(actionPath);
+    if (!target) return;
+    setOwnerSectionOpen(target.section, true);
+    const anchor = document.getElementById(target.anchor);
+    if (!anchor) return;
+    anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    anchor.setAttribute('tabindex', '-1');
+    anchor.focus({ preventScroll: true });
 }
 
 function renderOwnerNotificationsBell() {
