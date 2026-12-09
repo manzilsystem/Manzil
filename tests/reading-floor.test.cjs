@@ -71,9 +71,14 @@ test('modal, wizard and settings informational text keeps a 12px reading floor',
 test('built index.html ships the dashboard reading floor', () => {
     const built = read('index.html');
     // The period line is the only place the KPI says what it counts, so it shows on phones too.
-    assert.match(built, /id="incomePeriodLabel" class="block text-xs text-slate-500 mt-1"/);
-    assert.match(built, /id="expensePeriodLabel" class="block text-xs text-slate-500 mt-1"/);
-    assert.match(built, /id="currentMonthSummaryLabel" class="text-xs text-slate-500"/);
+    assert.match(built, /class="dash-hero-sub" id="incomePeriodLabel"/);
+    assert.match(built, /class="dash-row-sub" id="expensePeriodLabel"/);
+    assert.match(built, /id="duesSummaryLabel"/);
+    // كل سطر معلومات في اللوحة بيقرأ من مقياس ١٢px على الأقل (--font-75).
+    const css = read('css/style.css');
+    for (const selector of ['.dash-hero-sub', '.dash-row-sub', '.dash-op-meta', '.dash-detail-meta']) {
+        assert.match(css, new RegExp(`\\${selector} \\{[^}]*font-size: var\\(--font-(?:75|78|80|82|84|85|86|90|92|95|98|100)\\)`), selector);
+    }
     assert.match(built, /class="flex justify-center gap-4 text-xs text-slate-400 pt-1"/);
     assert.match(built, /id="appCopyright" class="text-center text-xs text-slate-500/);
     assert.match(built, /<p class="text-xs text-slate-400 flex items-center gap-1">/);

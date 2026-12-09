@@ -28,10 +28,11 @@ test('the dashboard cards and the apartment sheet wrap only the zero', () => {
     const render = read('js/render.js');
     assert.match(render, /const setFigure = \(el, value, suffix = ' ج\.م'\) => \{/);
     assert.match(render, /el\.innerHTML = `<span class="fig-num">\$\{text === '٠' \? '<span class="fig-zero">٠<\/span>' : text\}<\/span><span class="fig-unit">\$\{suffix\}<\/span>`;/);
-    assert.match(render, /setFigure\(document\.getElementById\('totalIncomeDisplay'\), lifetimeIncome\)/);
-    assert.match(render, /setFigure\(document\.getElementById\('totalExpenseDisplay'\), lifetimeExpense\)/);
+    assert.match(render, /setFigure\(document\.getElementById\('totalIncomeDisplay'\), dashboardCashMonthTotal\('income', month\)\)/);
+    assert.match(render, /setFigure\(document\.getElementById\('totalExpenseDisplay'\), dashboardCashMonthTotal\('expenses', month\)\)/);
     assert.match(render, /setFigure\(netEl, mainBalance\)/);
-    assert.match(render, /setFigure\(paidEl, currentMonthPaid\)/);
+    assert.match(render, /setFigure\(rateEl, collectionRate, '٪'\)/);
+    assert.match(render, /setFigure\(document\.getElementById\('totalArrearsDisplay'\), arrears\.total\)/);
     assert.match(render, /\$\{fmtNum\(arrearsTotal\) === '٠' \? '<span class="fig-zero">٠<\/span>' : fmtNum\(arrearsTotal\)\}/);
     assert.match(render, /\$\{fmtNum\(debt\.totalDebt\) === '٠' \? '<span class="fig-zero">٠<\/span>' : fmtNum\(debt\.totalDebt\)\}/);
 });

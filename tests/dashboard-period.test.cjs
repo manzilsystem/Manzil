@@ -22,7 +22,13 @@ function makeDashboard(period, extraIncome = [], balances = { main: 400, develop
             set innerHTML(html) { this._html = html; this.textContent = html.replace(/<[^>]*>/g, ''); },
             get innerHTML() { return this._html || ''; },
             setAttribute(name, value) { this.attributes[name] = value; },
-            classList: { hidden: false, add(c) { if (c === 'hidden') this.hidden = true; }, remove(c) { if (c === 'hidden') this.hidden = false; } },
+            classList: {
+                hidden: false,
+                add(c) { if (c === 'hidden') this.hidden = true; },
+                remove(c) { if (c === 'hidden') this.hidden = false; },
+                toggle(c, force) { if (c === 'hidden') this.hidden = force === undefined ? !this.hidden : Boolean(force); },
+                contains(c) { return c === 'hidden' ? this.hidden : false; }
+            },
         });
         return elements.get(id);
     };
@@ -57,6 +63,19 @@ function makeDashboard(period, extraIncome = [], balances = { main: 400, develop
             getActiveBuildingMonths: () => [older, previous, current],
             getPaidAmountForMonth: () => 0,
             getMonthlyDuePaidAmount: () => 0,
+            displayMonth: value => String(value),
+            arabicCount: (count) => String(count),
+            APARTMENT_FORMS: { zero: '', one: '', two: '', few: '', many: '' },
+            getMonthCollectionStats: () => ({ dueCents: 0, paidCents: 0, outstandingCents: 0, rate: null }),
+            calculateCumulativeDebt: () => ({ totalDebt: 0, oldestMonth: null }),
+            getResidentCurrentBillingState: () => 'active',
+            getMonthOutstanding: () => 0,
+            isResidentNoDueThisMonth: () => false,
+            isSubscriptionMonthOverdue: () => false,
+            getCashAccountLabel: code => code,
+            formatDate: () => '',
+            cashMonthLabelFromIso: () => '',
+            monthLabelToKey: () => '',
             ...digitHelpers, fmtNum: value => String(value),
             esc: value => String(value),
             normalizeIncomePurpose: p => (['development', 'emergency', 'other'].includes(p) ? p : 'subscription'),
@@ -77,72 +96,50 @@ test('dashboard exposes a unified period filter and states the range of affected
     assert.match(html, /id="expenseBreakdownPeriodLabel"/);
 });
 
-test('period filter scopes the chart and category breakdown while income, expenses and the main cash balance stay unscoped', () => {
+test('the period filter scopes the chart and the category breakdown only', () => {
     const { app, elements } = makeDashboard('current');
     app.renderDashboard();
-    assert.equal(elements.get('totalIncomeDisplay').textContent, '1045 ج.م');
-    assert.equal(elements.get('totalExpenseDisplay').textContent, '512 ج.م');
-    assert.equal(elements.get('incomePeriodLabel').textContent, 'إجمالي التحصيلات منذ بدء التسجيل');
-    assert.equal(elements.get('expensePeriodLabel').textContent, 'إجمالي المصروفات منذ بدء التسجيل');
-    assert.equal(elements.get('netBalanceDisplay').textContent, '400 ج.م');
     assert.equal(elements.get('cashFlowPeriodLabel').textContent, 'current');
     assert.match(elements.get('expenseCategoriesBreakdown').innerHTML, /صيانة/);
     assert.doesNotMatch(elements.get('expenseCategoriesBreakdown').innerHTML, /نظافة|ترميم/);
 });
 
-test('the cash balance card shows the main cashbox only, with other funds on a secondary line', () => {
+test('the three numbers answer the current month whatever the chart filter says', () => {
+    for (const period of ['all', 'current', 'last6']) {
+        const { app, elements } = makeDashboard(period);
+        app.renderDashboard();
+        // الشهر الحالي فقط: 40 دخل و10 مصروف، والرصيد من الخزنة الرئيسية.
+        assert.equal(elements.get('totalIncomeDisplay').textContent, '40 ج.م', period);
+        assert.equal(elements.get('totalExpenseDisplay').textContent, '10 ج.م', period);
+        assert.equal(elements.get('netBalanceDisplay').textContent, '400 ج.م', period);
+        assert.equal(elements.get('incomePeriodLabel').textContent, `${elements.get('incomePeriodLabel').textContent.split(' · ')[0]} · الإجمالي 1045 ج.م`);
+        assert.match(elements.get('expensePeriodLabel').textContent, /· الإجمالي 512 ج\.م$/);
+    }
+});
+
+test('the cash balance card shows the main cashbox and lists the other funds on a secondary line', () => {
     const { app, elements } = makeDashboard('all');
     app.renderDashboard();
     // 400 من الخزنة الرئيسية، و٣٢٬٠٠٠ صندوق التطوير ما يظهرش كرصيد متاح للصرف.
     assert.equal(elements.get('netBalanceDisplay').textContent, '400 ج.م');
     const otherFunds = elements.get('otherFundsLabel');
-    assert.match(otherFunds.textContent, /أرصدة الصناديق/);
-    assert.match(otherFunds.textContent, /التطوير: 32000 ج\.م/);
-    assert.doesNotMatch(otherFunds.textContent, /الطوارئ/);
-    assert.equal(otherFunds.classList.hidden, false);
+    assert.match(otherFunds.textContent, /development 32000/);
+    assert.match(otherFunds.textContent, /الإجمالي 32400 ج\.م/);
+    assert.doesNotMatch(otherFunds.textContent, /emergency/);
 });
 
-test('the cash balance card hides the other-funds line when no other fund holds money', () => {
+test('the other-funds line says so when every pound is in the main cashbox', () => {
     const { app, elements } = makeDashboard('all', [], { main: 400, development: 0, emergency: 0 });
     app.renderDashboard();
     assert.equal(elements.get('netBalanceDisplay').textContent, '400 ج.م');
-    assert.equal(elements.get('otherFundsLabel').textContent, '');
-    assert.equal(elements.get('otherFundsLabel').classList.hidden, true);
+    assert.equal(elements.get('otherFundsLabel').textContent, 'كل الفلوس في الخزنة الرئيسية');
 });
 
-test('all-records filter preserves lifetime totals', () => {
-    const { app, elements } = makeDashboard('all');
-    app.renderDashboard();
-    assert.equal(elements.get('totalIncomeDisplay').textContent, '1045 ج.م');
-    assert.equal(elements.get('totalExpenseDisplay').textContent, '512 ج.م');
-    assert.equal(elements.get('netBalanceDisplay').textContent, '400 ج.م');
-});
-
-test('last-six-month filter scopes the breakdown while income, expenses and the main cash balance stay unscoped', () => {
+test('last-six-month filter still labels the breakdown range', () => {
     const { app, elements, current } = makeDashboard('last6');
     app.renderDashboard();
-    assert.equal(elements.get('totalIncomeDisplay').textContent, '1045 ج.م');
-    assert.equal(elements.get('totalExpenseDisplay').textContent, '512 ج.م');
-    assert.equal(elements.get('netBalanceDisplay').textContent, '400 ج.م');
     assert.equal(elements.get('cashFlowPeriodLabel').textContent, 'last6');
     assert.equal(app.getDashboardPeriodLabel('last6').split(' – ').at(-1), current);
     assert.match(elements.get('expenseBreakdownPeriodLabel').textContent, / – /);
     assert.doesNotMatch(elements.get('expenseCategoriesBreakdown').innerHTML, /ترميم/);
-});
-
-test('income card keeps the lifetime total and adds a subscriptions/development split line', () => {
-    const { app, elements } = makeDashboard('all', [{ month: 'x', amount: 300, purposeCode: 'development' }]);
-    app.renderDashboard();
-    assert.equal(elements.get('totalIncomeDisplay').textContent, '1345 ج.م');
-    assert.equal(elements.get('incomeBreakdownLabel').textContent, 'منها اشتراكات 1045 · تطوير 300');
-    assert.equal(elements.get('incomeBreakdownLabel').classList.hidden, false);
-});
-
-test('split line disappears when there is no development income', () => {
-    const { app, elements } = makeDashboard('all');
-    app.renderDashboard();
-    assert.equal(elements.get('totalIncomeDisplay').textContent, '1045 ج.م');
-    assert.equal(elements.get('incomeBreakdownLabel').textContent, '');
-    assert.equal(elements.get('incomeBreakdownLabel').classList.hidden, true);
-    assert.match(html, /id="incomeBreakdownLabel" class="hidden text-xs/);
 });
