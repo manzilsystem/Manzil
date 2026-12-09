@@ -587,6 +587,7 @@ const DELEGATED_ACTIONS = new Set([
     'toggleManagerEarlierNotifications',
     'toggleManagerNotifications',
     'toggleNotificationPreference',
+    'saveExpenseThreshold',
     'toggleOwnerNotificationsMenu',
     'toggleOwnerSection',
     'togglePush',
