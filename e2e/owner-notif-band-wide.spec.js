@@ -79,8 +79,10 @@ test('the phone keeps the notification strip, and the switch moved into the sett
     expect(phone.stripHeight).toBeLessThan(110);
     // مفتاح الإشعارات وزرار التثبيت مش في الشريط: لو ظهروا (حسب حالة المتصفح)
     // لازم يكونوا جوه لوحة الإعدادات.
+    await page.evaluate(() => openOwnerSettings());
+    await expect(page.locator('#ownerSettingsModal')).toBeVisible();
     const where = await page.evaluate(() => {
-        const panel = document.getElementById('ow-panel-acct');
+        const panel = document.getElementById('ownerSettingsBody');
         const strip = document.querySelector('#ownerPortal .ow-strip-row');
         const controls = [...document.querySelectorAll('.ow-switch, [data-install-card]')];
         return {
@@ -95,6 +97,9 @@ test('the phone keeps the notification strip, and the switch moved into the sett
     const headerHeight = await page.evaluate(() => Math.round(document.querySelector('header').getBoundingClientRect().height));
     expect(phone.cardTop).toBeGreaterThan(headerHeight + 40);
     await page.screenshot({ path: `${SHOTS}/360.png`, fullPage: false });
+    // نقفل اللوحة الأول: المودال المفتوح بيغطي الشريط ويمنع الضغط عليه.
+    await page.evaluate(() => closeModal('ownerSettingsModal'));
+    await expect(page.locator('#ownerSettingsModal')).toBeHidden();
     await expect(page.locator('#ownerPortal .ow-strip')).toBeVisible();
     await page.locator('#ownerPortal .ow-strip-count').click();
     await expect(page.locator('#ow-panel-notifs')).toBeVisible();

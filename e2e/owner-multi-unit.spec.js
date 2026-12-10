@@ -113,9 +113,9 @@ for (const width of [390, 1280]) {
 
         test('the account section lists both apartments and notifications say which one', async ({ page }) => {
             await renderTwoUnits(page);
-            // قسم الإعدادات مقفول افتراضيًا (بيتفتح من ترس الهيدر)، فبنتأكد من محتواه وهو مفتوح.
-            await page.evaluate(() => toggleOwnerSection('acct'));
-            const rows = page.locator('#ownerPortal .ow-account-rows');
+            // الإعدادات بتفتح في لوحة لوحدها من ترس الهيدر، فبنتأكد من محتواها وهي مفتوحة.
+            await page.evaluate(() => openOwnerSettings());
+            const rows = page.locator('#ownerSettingsBody .ow-account-rows');
             await expect(rows).toBeVisible();
             await expect(rows).toContainText('شقة ٤، شقة ٦');
 

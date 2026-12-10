@@ -131,7 +131,7 @@ test('the finger still scrolls after enabling notifications', async ({ page }) =
         window.renderOwnerPortal();
     });
     // مفتاح الإشعارات بقى جوه لوحة الإعدادات.
-    await page.evaluate(() => { if (typeof toggleOwnerSection === 'function') toggleOwnerSection('acct'); });
+    await page.evaluate(() => { if (typeof openOwnerSettings === 'function') openOwnerSettings(); });
     await page.locator('.ow-switch').first().scrollIntoViewIfNeeded();
     await page.waitForTimeout(120);
     const box = await page.locator('.ow-switch').first().boundingBox();
@@ -139,6 +139,9 @@ test('the finger still scrolls after enabling notifications', async ({ page }) =
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect(page.locator('#toastContainer')).toContainText('تم تفعيل الإشعارات');
+    // اللوحة بتقفل، وبعدها الصفحة لازم تفضل بتتسحب بالإصبع.
+    await page.evaluate(() => closeModal('ownerSettingsModal'));
+    await expect(page.locator('body')).not.toHaveClass(/modal-open/);
     const before = await page.evaluate(() => window.scrollY);
     for (let i = 0; i < 2; i++) {
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 180, y: 620 }] });

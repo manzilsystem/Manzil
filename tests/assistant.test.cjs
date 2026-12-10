@@ -2163,7 +2163,7 @@ test('owners can open the assistant without manager rights', () => {
     assert.match(supabaseSource, /currentProfileName = typeof profile\?\.full_name/);
     assert.match(stateSource, /var currentProfileName = null;/);
     assert.match(appSource, /if \(id !== 'pinLockModal' && !OWNER_ALLOWED_MODALS\.has\(id\) && !requireManager\(\)\) return;/);
-    assert.match(appSource, /const OWNER_ALLOWED_MODALS = new Set\(\['assistantModal'\]\);/, 'owners may open only the assistant and its speech-download dialog');
+    assert.match(appSource, /const OWNER_ALLOWED_MODALS = new Set\(\['assistantModal', 'ownerSettingsModal'\]\);/, 'owners may open only the assistant, its speech-download dialog and their own settings panel');
 });
 
 test('owner notices and notifications never surface the manager feed', () => {
