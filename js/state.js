@@ -685,11 +685,13 @@ function toast(msg, type = 'success', action) {
     if (dedupable && recentToasts.has(toastKey) && toastNow - recentToasts.get(toastKey) < 3000) return;
     recentToasts.set(toastKey, toastNow);
     if (recentToasts.size > 50) recentToasts.forEach((time, key) => { if (toastNow - time >= 3000) recentToasts.delete(key); });
-    const colors = { success: 'bg-emerald-600 text-white border-emerald-500', error: 'bg-rose-600 text-white border-rose-500', info: 'bg-indigo-600 text-white border-indigo-500' };
-    const el = document.createElement('div');
-    el.className = `toast ${colors[type]||colors.info} px-5 py-3 rounded-2xl text-xs font-bold shadow-2xl border pointer-events-auto`;
-    el.textContent = msg;
+    // الشكل من الـDesign System (.ds-toast)، والنص والسلوك زي ما هما: نفس الرسائل،
+    // نفس مدة الظهور، نفس منع التكرار. الحالة مش لون لوحدها، معاها أيقونة.
+    const variants = { success: 'ds-toast', error: 'ds-toast ds-toast--danger', info: 'ds-toast ds-toast--info' };
     const hasAction = !!(action && action.label && typeof action.onClick === 'function');
+    const el = document.createElement('div');
+    el.className = `toast ${variants[type]||variants.info}${hasAction ? ' ds-toast--stack' : ''} pointer-events-auto`;
+    el.textContent = msg;
     const dismiss = () => { el.style.opacity = '0'; el.style.transition = 'all 0.3s'; setTimeout(() => el.remove(), 300); };
     if (hasAction) {
         const button = document.createElement('button');
