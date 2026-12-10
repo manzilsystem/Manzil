@@ -139,11 +139,27 @@ jobs:
             for target in "${targets[@]}"; do
               sha="${target%%|*}"
               name="${target#*|}"
+              # نفس الاسم ممكن يكون له أكتر من check run على نفس الكوميت: مثلًا
+              # "Node regression tests" موجود في quality-checks اللي بيتلغي لما
+              # يجي push أحدث (cancel-in-progress)، وفي نفس الوقت نجح في محاولة
+              # تانية. الاعتماد على «آخر واحد اتعمل» كان بيقرا الـcancelled ويفشل
+              # البوابة رغم إن الشيك نجح (runs 48489585133 و48489592499).
+              # القاعدة: فشل حقيقي = أحمر، وإلا نجاح واحد = جرين.
               line="$(printf '%s' "${cache[$sha]}" | jq -r --arg n "$name" '
-                [.[] | select(.name == $n)]
-                | sort_by(.started_at // "")
-                | last
-                | "\(.status // "missing")|\(.conclusion // "")"')"
+                ([.[] | select(.name == $n)]) as $runs
+                | if ($runs | length) == 0 then "missing|"
+                  else
+                    ($runs | map(select(.conclusion == "failure" or .conclusion == "timed_out"
+                                        or .conclusion == "action_required" or .conclusion == "startup_failure"))
+                           | first) as $failed
+                    | ($runs | map(select(.conclusion == "success")) | first) as $ok
+                    | ($runs | map(select(.status != "completed")) | length) as $active
+                    | if $failed != null then "completed|\($failed.conclusion)"
+                      elif $ok != null then "completed|success"
+                      elif $active > 0 then "\($runs | sort_by(.started_at // "") | last | .status)|"
+                      else "completed|\($runs | sort_by(.started_at // "") | last | .conclusion)"
+                      end
+                  end')"
               status="${line%%|*}"
               conclusion="${line##*|}"
               if [ "$status" = "missing" ]; then

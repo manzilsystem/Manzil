@@ -12,7 +12,10 @@ permissions:
 
 concurrency:
   group: supabase-migration-drift-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # على main ما نلغيش: الـjobs دي شيكات مطلوبة للبوابة، ولما run يتلغي
+  # بيبقى الشيك cancelled على الكوميت والبوابة تفشل رغم إن الشغل سليم.
+  # على الـPRs نفضل نلغي عشان الـpushes السريعة ما تزحمش الطابور.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   compare:
