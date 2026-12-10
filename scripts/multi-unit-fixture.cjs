@@ -5,6 +5,7 @@
 // so this script only supplies the manager and reports row counts before and after.
 
 const { execFileSync } = require('node:child_process');
+const crypto = require('node:crypto');
 const path = require('node:path');
 
 const url = process.env.SUPA_URL;
@@ -21,7 +22,8 @@ const headers = {
 };
 
 const MANAGER_EMAIL = 'multi-unit-manager@manzil.invalid';
-const MANAGER_PASSWORD = 'MultiUnit!2026';
+const MANAGER_PASSWORD = '246813';
+const PEPPER = process.env.OWNER_AUTH_PEPPER || '';
 
 async function api(path, init = {}) {
     const response = await fetch(`${url}${path}`, { headers, ...init });
@@ -64,9 +66,24 @@ async function create() {
     const patch = await fetch(`${url}/rest/v1/profiles?id=eq.${managerId}`, {
         method: 'PATCH',
         headers: { ...headers, Prefer: 'return=representation' },
-        body: JSON.stringify({ full_name: 'مدير فحص الوحدتين', phone: '+201500000001' }),
+        body: JSON.stringify({ full_name: 'مدير فحص الوحدتين', phone: '+201500000001', email: MANAGER_EMAIL }),
     });
     if (!patch.ok) throw new Error(`PATCH profiles -> ${patch.status} ${(await patch.text()).slice(0, 300)}`);
+
+    // اعتماد المدير: دالة manager-login بتتحقق من PIN مخزّن (PBKDF2-SHA256) مش من Auth،
+    // فبنكتب الاعتماد بنفس الخوارزمية عبر RPC الخدمة.
+    if (PEPPER.length < 32) throw new Error('OWNER_AUTH_PEPPER (32+ chars) is required for the local functions');
+    const salt = crypto.randomBytes(16);
+    const pinHash = crypto.pbkdf2Sync(MANAGER_PASSWORD, salt, 150000, 32, 'sha256').toString('hex');
+    const version = await api('/rest/v1/rpc/owner_pin_credential_create', {
+        method: 'POST',
+        body: JSON.stringify({
+            p_user_id: managerId,
+            p_pin_hash: pinHash,
+            p_salt: salt.toString('hex'),
+            p_iterations: 150000,
+        }),
+    });
 
     // البناية وعضوية المدير في ترانزاكشن واحد عبر psql: قيد primary_manager مؤجّل
     // ومستحيل يتحقق عبر طلبين REST منفصلين.
@@ -86,6 +103,7 @@ async function create() {
         managerPassword: MANAGER_PASSWORD,
         managerId,
         buildingId,
+        pinVersion: version,
         before: await counts(),
     };
     process.stdout.write(JSON.stringify(out));
@@ -101,7 +119,7 @@ async function cleanup() {
     execFileSync('psql', [
         process.env.DB_URL, '-t', '-A', '-v', 'ON_ERROR_STOP=1',
         '-v', `building_id=${process.env.BUILDING_ID}`,
-        '-c', 'begin; delete from public.notifications where building_id = :\'building_id\'; delete from public.building_members where building_id = :\'building_id\'; delete from public.buildings where id = :\'building_id\'; commit;',
+        '-f', path.join(__dirname, 'multi-unit-cleanup.sql'),
     ], { encoding: 'utf8' });
     await api(`/auth/v1/admin/users/${process.env.MANAGER_ID}`, { method: 'DELETE' });
     const after = await counts();

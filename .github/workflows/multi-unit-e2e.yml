@@ -47,7 +47,10 @@ jobs:
 
       - name: Start the local stack
         run: |
-          supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+          # الدوال (manager-login/owner-login) بتتحقق من PIN ببيبر محلي، وده بيتبني هنا
+          # ومش بيتحفظ في الريبو.
+          printf 'OWNER_AUTH_PEPPER=%s\nAPP_ORIGIN=http://127.0.0.1:8123\n' "$(openssl rand -hex 24)" > supabase/functions/.env
+          supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor
           supabase db reset --no-seed
           supabase status -o env | tee /tmp/supa.env
 
@@ -60,6 +63,7 @@ jobs:
         run: |
           set -a; . /tmp/supa.env; set +a
           export SUPA_URL="$API_URL" SUPA_SERVICE_KEY="$SERVICE_ROLE_KEY" SUPA_PUB_KEY="$ANON_KEY" DB_URL="$DB_URL"
+          set -a; . supabase/functions/.env; set +a
           mkdir -p /tmp/ui
           node scripts/multi-unit-fixture.cjs create > /tmp/ui/multi-unit-ctx.json
           node -e "const c=require('/tmp/ui/multi-unit-ctx.json');console.log(JSON.stringify({before:c.before,buildingId:c.buildingId,managerId:c.managerId}))" | tee /tmp/ui/fixture.json
