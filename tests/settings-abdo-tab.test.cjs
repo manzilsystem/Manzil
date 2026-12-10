@@ -26,7 +26,7 @@ test('«عم عبده» is a ninth settings tab wired to nav, card grid and pane
 test('the tab never offers a save button: it holds no form fields', () => {
     assert.match(
         settings,
-        /settingsSaveButton'\)\?\.classList\.toggle\('hidden', tab === 'abdo'\)/,
+        /settingsSaveButton'\)\?\.classList\.toggle\('hidden', tab === 'abdo' \|\| tab === 'account'\)/,
         'the save button is hidden on the عم عبده tab'
     );
 });

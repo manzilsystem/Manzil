@@ -186,8 +186,8 @@ function switchSettingsTab(tab) {
     if (!SETTINGS_TABS.includes(tab)) return;
     document.getElementById('settingsOverview')?.classList.add('hidden');
     document.getElementById('settingsSectionToolbar')?.classList.remove('hidden');
-    // The «عم عبده» tab holds no form fields, so it never shows the save button.
-    document.getElementById('settingsSaveButton')?.classList.toggle('hidden', tab === 'abdo');
+    // تاب «عم عبده» وتاب «الحساب والصلاحيات» مافيهمش أي حقل بيتحفظ، فزر الحفظ بيتشال فيهم.
+    document.getElementById('settingsSaveButton')?.classList.toggle('hidden', tab === 'abdo' || tab === 'account');
     document.querySelector('.settings-footer')?.classList.remove('settings-footer-overview');
     const titles = {
         building: 'بيانات العمارة', payments: 'طرق التحصيل', subscriptions: 'الاشتراكات',
