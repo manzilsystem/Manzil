@@ -94,6 +94,20 @@ async function create() {
         }),
     });
 
+    // الاعتماد اللي اتكتب فوق بيخلّي must_change_pin = true، والتطبيق بيعرض مودال
+    // تغيير الرقم وبيخفي كل الشاشات لحد ما يتغيّر. المدير ده تجريبي وبيتبني كل تشغيل،
+    // فبنقفل الطلب ده صراحة — وإلا الفحص بيقعد مستني تاب مالهوش وجود.
+    const pinPatch = await fetch(`${url}/rest/v1/profiles?id=eq.${managerId}`, {
+        method: 'PATCH',
+        headers: { ...headers, Prefer: 'return=representation' },
+        body: JSON.stringify({ must_change_pin: false }),
+    });
+    if (!pinPatch.ok) throw new Error(`PATCH profiles (must_change_pin) -> ${pinPatch.status} ${(await pinPatch.text()).slice(0, 300)}`);
+    const pinPatched = (await pinPatch.json())?.[0] || {};
+    if (pinPatched.must_change_pin !== false) {
+        throw new Error(`manager still has to change the PIN (must_change_pin=${pinPatched.must_change_pin}) — the UI will hide every screen`);
+    }
+
     // البناية وعضوية المدير في ترانزاكشن واحد عبر psql: قيد primary_manager مؤجّل
     // ومستحيل يتحقق عبر طلبين REST منفصلين.
     const buildingId = execFileSync('psql', [
