@@ -279,7 +279,14 @@
         setUpdateBar(UPDATE_TEXT_DONE, true);
         setTimeout(hideUpdateBar, 2600);
     };
-    refreshWorker();
+    // التسجيل بيتأجل لحدث load عن قصد: الـinstall بيحمّل الـAPP_SHELL كله (١.٦ ميجا)
+    // بـcache:'reload'، ولو بدأ مع أول ثانية بياخد عرض النطاق من الصور والخطوط
+    // اللي أول رسم محتاجها. نفس التثبيت، بس بعد ما الصفحة تخلص تحميل.
+    const registerAfterLoad = () => {
+        if (document.readyState === 'complete') refreshWorker();
+        else window.addEventListener('load', () => refreshWorker(), { once: true });
+    };
+    registerAfterLoad();
     checkRelease();
     announceCompletedUpdate();
     window.addEventListener('pageshow', () => { refreshWorker(); checkRelease(); applyPendingUpdate(); });
