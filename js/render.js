@@ -395,6 +395,7 @@ function populateSelects() {
     if (typeof populateIncomePurposeOptions === 'function') populateIncomePurposeOptions(purposeSelect, purposeSelect?.value || 'subscription');
     populateStatementResidentSelect();
     populatePeriodReportSelects(months, current);
+    if (typeof populateOperatingProfitSelects === 'function') populateOperatingProfitSelects();
     if (typeof populateExpensesReportFilters === 'function') populateExpensesReportFilters(months, current);
     if (typeof populateAdjustmentsReportFilters === 'function') populateAdjustmentsReportFilters(months, current);
     if (typeof populateExtendedReportFilters === 'function') populateExtendedReportFilters(months, current);
