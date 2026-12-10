@@ -171,14 +171,27 @@ function groupOwnerStatementsResidents(residents, mode) {
     if (mode === 'apartment') {
         return sorted.map(resident => ({ key: 'apt:' + resident.id, name: ownerStatementsDisplayName(resident.name), residents: [resident], mergedByName: false, mergedByAccount: false }));
     }
-    // الترتيب: حساب المالك (user_id) لو الشقة مربوطة بحساب، وإلا نفس الاسم ونفس رقم الموبايل معًا.
-    // الاسم المتطابق مع موبايل ناقص أو مختلف يبقى صفحة منفصلة زي الأول.
-    const groups = [];
-    const byKey = new Map();
+    // الترتيب: حساب المالك (user_id) لو الشقة مربوطة، وإلا نفس الحساب اللي شقة تانية بنفس الاسم والموبايل
+    // مربوطة بيه، وإلا نفس الاسم ونفس رقم الموبايل معًا. الاسم المتطابق مع موبايل ناقص أو مختلف يبقى صفحة منفصلة.
+    const accountByOwner = new Map();
     sorted.forEach(resident => {
         const userId = String(resident.userId || '').trim();
         const nameKey = ownerStatementsNameKey(resident.name);
         const phone = String(resident.phone || '').replace(/\D+/g, '');
+        if (!userId || !nameKey || !phone) return;
+        const fingerprint = nameKey + '|' + phone;
+        const known = accountByOwner.get(fingerprint);
+        // حسابين مختلفين لنفس الاسم والموبايل = التطابق ملتبس، فمش بنستعير حساب حد.
+        accountByOwner.set(fingerprint, known === undefined || known === userId ? userId : '');
+    });
+    const groups = [];
+    const byKey = new Map();
+    sorted.forEach(resident => {
+        const ownUserId = String(resident.userId || '').trim();
+        const nameKey = ownerStatementsNameKey(resident.name);
+        const phone = String(resident.phone || '').replace(/\D+/g, '');
+        const borrowedUserId = !ownUserId && nameKey && phone ? String(accountByOwner.get(nameKey + '|' + phone) || '') : '';
+        const userId = ownUserId || borrowedUserId;
         const accountKey = userId ? 'own:u:' + userId : '';
         const namePhoneKey = nameKey && phone ? 'own:p:' + nameKey + '|' + phone : '';
         const key = accountKey || namePhoneKey;
