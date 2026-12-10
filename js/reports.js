@@ -1914,6 +1914,18 @@ function _buildExpensesReport(fromMonth, toMonth, cashAccountFilter = '', catego
         share: expenseCents > 0 ? Math.round((item.cents / expenseCents) * 100) : null
     });
     const categories = Array.from(categoryTotals.values()).sort((a, b) => b.cents - a.cents).map(withShare);
+    // مصفوفة التصنيف × الشهر: نفس حركات التقرير (نفس صندوق الفلتر) بس مقسومة على الشهر والتصنيف مع بعض.
+    const categoryMonthLabels = categories.map(item => item.label);
+    const categoryMonthRows = months.map(row => {
+        const monthExpenses = expenses.filter(expense => expense.month === row.month);
+        const byCategory = {};
+        categoryMonthLabels.forEach(label => { byCategory[label] = 0; });
+        monthExpenses.forEach(expense => {
+            const label = getExpenseCategoryValue(expense);
+            byCategory[label] = (byCategory[label] || 0) + toCents(expense.amount);
+        });
+        return { month: row.month, byCategory, totalCents: row.expenseCents };
+    });
     const funds = Array.from(fundTotals.values()).sort((a, b) => b.cents - a.cents).map(withShare);
     const list = expenses.slice().sort((a, b) =>
         String(monthLabelToKey(b.month) || '').localeCompare(String(monthLabelToKey(a.month) || '')) ||
@@ -1924,6 +1936,7 @@ function _buildExpensesReport(fromMonth, toMonth, cashAccountFilter = '', catego
         months,
         totals,
         categories,
+        categoryMonth: { labels: categoryMonthLabels, rows: categoryMonthRows },
         funds,
         list,
         cashAccountFilter: normalizedCashAccount,
@@ -2011,6 +2024,21 @@ function renderExpensesReportHtml(report) {
                 empty: 'لا توجد مصروفات مطابقة.', numeric: [1, 2, 3],
                 foot: ['الإجمالي', fmtNum(totals.count), totals.expenseCents > 0 ? fmtNum(100) + '٪' : '—', total(totals.expenseCents)]
             })}
+            ${renderSheetBlock('المصروف حسب التصنيف شهرًا بشهر',
+                ['الشهر', ...report.categoryMonth.labels.map(label => esc(label)), 'إجمالي الشهر'],
+                report.categoryMonth.rows.map(row => [
+                    esc(displayMonth(row.month)),
+                    ...report.categoryMonth.labels.map(label => money(row.byCategory[label] || 0)),
+                    total(row.totalCents)
+                ]), {
+                    empty: 'لا توجد مصروفات مطابقة.',
+                    numeric: report.categoryMonth.labels.map((label, index) => index + 1).concat([report.categoryMonth.labels.length + 1]),
+                    tableClass: 'statement-table',
+                    foot: ['الإجمالي', ...report.categoryMonth.labels.map(label => {
+                        const item = report.categories.find(category => category.label === label);
+                        return total(item ? item.cents : 0);
+                    }), total(totals.expenseCents)]
+                })}
             ${renderSheetBlock('المصروف شهرًا بشهر', ['الشهر', 'الحركات', 'المصروف', 'نسبته من الفترة'], monthRows, {
                 empty: 'لا توجد مصروفات مطابقة.', numeric: [1, 2, 3], tableClass: 'statement-table',
                 foot: ['الإجمالي', fmtNum(totals.count), total(totals.expenseCents), totals.expenseCents > 0 ? fmtNum(100) + '٪' : '—']
@@ -2145,6 +2173,21 @@ function exportExpensesReportCsv() {
         expense.notes || ''
     ]));
     rows.push(['الإجمالي', '', '', '', report.totals.expenseCents / 100, '']);
+    const matrixLabels = (report.categoryMonth && report.categoryMonth.labels) || [];
+    if (matrixLabels.length) {
+        rows.push([]);
+        rows.push(['المصروف حسب التصنيف شهرًا بشهر']);
+        rows.push(['الشهر', ...matrixLabels, 'إجمالي الشهر']);
+        report.categoryMonth.rows.forEach(row => rows.push([
+            row.month,
+            ...matrixLabels.map(label => (row.byCategory[label] || 0) / 100),
+            row.totalCents / 100
+        ]));
+        rows.push(['الإجمالي', ...matrixLabels.map(label => {
+            const item = report.categories.find(category => category.label === label);
+            return (item ? item.cents : 0) / 100;
+        }), report.totals.expenseCents / 100]);
+    }
     const cashSuffix = report.cashAccountFilter ? `_${report.cashAccountFilter}` : '';
     const categorySuffix = report.categoryFilter ? `_${report.categoryFilter.replace(/\s+/g, '-')}` : '';
     downloadCsv(`manzil_expenses_${getPeriodReportFileSlug(report)}${cashSuffix}${categorySuffix}.csv`, exportRows(rows));
@@ -3171,6 +3214,12 @@ function renderExpensesReportPdfHtmlBody(report) {
     const detailRows = report.list.length
         ? report.list.map(expense => '<tr>' + statementPdfCell(esc(displayMonth(expense.month))) + statementPdfCell(esc(expense.title)) + statementPdfCell(esc(getExpenseCategoryValue(expense))) + statementPdfCell(esc(reportCashAccountLabel(expense.cashAccountCode))) + statementPdfCell(money(toCents(expense.amount)), 'color:#be123c;font-weight:700') + statementPdfCell(esc(expense.notes || '—')) + '</tr>').join('')
         : reportPdfEmptyRow(6, 'لا يوجد');
+    const matrixLabels = (report.categoryMonth && report.categoryMonth.labels) || [];
+    const categoryMonthRows = matrixLabels.length
+        ? report.categoryMonth.rows.map(row => '<tr>' + statementPdfCell(esc(displayMonth(row.month)))
+            + matrixLabels.map(label => statementPdfCell(money(row.byCategory[label] || 0))).join('')
+            + statementPdfCell(money(row.totalCents), 'color:#be123c;font-weight:700') + '</tr>').join('')
+        : reportPdfEmptyRow(matrixLabels.length + 2, 'لا يوجد');
     const summaryItems = [
         { label: 'إجمالي المصروف', cents: totals.expenseCents, tone: 'rose' },
         { label: 'عدد الحركات', text: fmtNum(totals.count) },
@@ -3191,6 +3240,13 @@ function renderExpensesReportPdfHtmlBody(report) {
         reportPdfSection('الملخص', reportPdfSummaryTable(summaryItems)),
         reportPdfSection('المصروف حسب التصنيف', reportPdfTable(['التصنيف', 'عدد الحركات', 'المبلغ', 'النسبة'], categoryRows)),
         reportPdfSection('المصروف حسب الصندوق', reportPdfTable(['الصندوق', 'عدد الحركات', 'المبلغ', 'النسبة'], fundRows)),
+        matrixLabels.length
+            ? reportPdfSection('المصروف حسب التصنيف شهرًا بشهر', reportPdfTable(['الشهر', ...matrixLabels.map(label => esc(label)), 'إجمالي الشهر'], categoryMonthRows,
+                ['الإجمالي', ...matrixLabels.map(label => {
+                    const item = report.categories.find(category => category.label === label);
+                    return money(item ? item.cents : 0);
+                }), money(totals.expenseCents)]))
+            : '',
         reportPdfSection('الأرقام الشهرية', reportPdfTable(['الشهر', 'عدد الحركات', 'المصروف', 'نسبته من الفترة'], monthRows, ['الإجمالي', fmtNum(totals.count), money(totals.expenseCents), totals.expenseCents > 0 ? '100%' : '—'])),
         reportPdfSection('تفاصيل المصروفات', reportPdfTable(['الشهر', 'البيان', 'التصنيف', 'الصندوق', 'المبلغ', 'ملاحظات'], detailRows)),
         '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">',

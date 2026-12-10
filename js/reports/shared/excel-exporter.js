@@ -784,10 +784,25 @@ function expensesReportToExcelRows(report) {
     ['متوسط الشهر', totals.averageCents / 100]
   ];
 
+  const matrixLabels = (report.categoryMonth && report.categoryMonth.labels) || [];
+  const matrixRows = matrixLabels.length
+    ? [
+        [],
+        ['المصروف حسب التصنيف شهرًا بشهر'],
+        ['الشهر', ...matrixLabels, 'إجمالي الشهر'],
+        ...report.categoryMonth.rows.map(row => [row.month,
+          ...matrixLabels.map(label => (row.byCategory[label] || 0) / 100), row.totalCents / 100]),
+        ['الإجمالي', ...matrixLabels.map(label => {
+          const item = (report.categories || []).find(category => category.label === label);
+          return (item ? item.cents : 0) / 100;
+        }), totals.expenseCents / 100]
+      ]
+    : [];
   const details = [
     ['الشهر', 'البيان', 'التصنيف', 'الصندوق', 'المبلغ', 'ملاحظات'],
     ...report.list.map(e => [e.month, e.title, getExpenseCategoryValue(e),
-      getReportCashAccountLabel(e.cashAccountCode), toCents(e.amount) / 100, e.notes || ''])
+      getReportCashAccountLabel(e.cashAccountCode), toCents(e.amount) / 100, e.notes || '']),
+    ...matrixRows
   ];
 
   return { summary, details };
