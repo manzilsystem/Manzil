@@ -123,12 +123,45 @@ function loadReport(options = {}) {
             }, 0);
             return Math.max(0, dueCents - adjustmentCents - paidCents) / 100;
         },
+        // عدّادات الشقق من نفس المرور اللي بيحسب المستحق — المصدر الرسمي هو العميل (getCollectionStatsForMonths).
+        getMonthCollectionStats: (month, statsOptions = {}) => {
+            const residentId = statsOptions && statsOptions.residentId;
+            const monthKey = monthLabelToKey(month);
+            let dueCents = 0;
+            let paidCents = 0;
+            let countedCents = 0;
+            let dueUnits = 0;
+            let paidUnits = 0;
+            let partialUnits = 0;
+            let unpaidUnits = 0;
+            (state.residents || []).forEach(resident => {
+                if (residentId && resident.id !== residentId) return;
+                const adjustmentCents = (state.adjustments || []).reduce((sum, adjustment) => {
+                    if (adjustment.residentId !== resident.id || adjustment.effectiveMonth !== monthKey) return sum;
+                    return sum + toCents(adjustment.amount);
+                }, 0);
+                const due = Math.max(0, toCents(getSub(resident, month)) - adjustmentCents);
+                const paid = toCents(getPaid(resident.id, month));
+                dueCents += due;
+                paidCents += paid;
+                countedCents += Math.min(paid, due);
+                if (due > 0) {
+                    dueUnits += 1;
+                    if (paid >= due) paidUnits += 1;
+                    else if (paid > 0) partialUnits += 1;
+                    else unpaidUnits += 1;
+                }
+            });
+            return { dueCents, paidCents, countedCents, rate: dueCents > 0 ? Math.round((countedCents / dueCents) * 100) : null,
+                dueUnits, paidUnits, partialUnits, unpaidUnits };
+        },
         requireManager: () => true,
         toast: (message, kind) => calls.toasts.push(`${kind}:${message}`),
         setTimeout: () => {},
         Blob: class { constructor(parts, options) { sandbox.__blob = { parts, type: options && options.type }; } },
         URL: { createObjectURL: () => 'blob:test', revokeObjectURL() {} }
     };
+    if (options.noCollectionStats) delete sandbox.getMonthCollectionStats;
     if (options.rpcResult) {
         sandbox.supabaseClient = {
             rpc: async (...args) => {
@@ -179,8 +212,8 @@ function serverReportPayload(months) {
     return { months, methods: [], purposes: [], generatedAt: '2024-04-01T00:00:00.000Z' };
 }
 
-async function loadPeriodReportFromRpc(months) {
-    const harness = loadReport({ rpcResult: { data: serverReportPayload(months), error: null } });
+async function loadPeriodReportFromRpc(months, options = {}) {
+    const harness = loadReport({ ...options, rpcResult: { data: serverReportPayload(months), error: null } });
     harness.app.generatePeriodReport();
     await new Promise(resolve => setImmediate(resolve));
     await new Promise(resolve => setImmediate(resolve));
@@ -442,10 +475,10 @@ test('period preview gates print and csv until a fresh preview exists', () => {
     app.exportPeriodReportCsv();
     assert.equal(calls.download.filename, 'manzil_period_2024-01_2024-03.csv');
     const lines = calls.download.content.replace(/^\uFEFF/, '').split('\r\n');
-    // من غير عدّاد شقق، العمودين يختفوا من الـCSV بدل ما يطلعوا أصفار.
-    assert.equal(lines[0], '"الشهر","المستحق","المحصّل","غير المحصّل","نسبة التحصيل %","إيرادات أخرى","المصروف","الصافي"');
-    assert.equal(lines[1], '"يناير 2024","100","100","0","100","0","0","100"');
-    assert.equal(lines[4], '"الإجمالي","300","140","160","47","0","25","115"');
+    // عدّادات الشقق بتيجي من نفس مصدر الحساب، فبتظهر في الـCSV مع المبالغ.
+    assert.equal(lines[0], '"الشهر","المستحق","المحصّل","غير المحصّل","شقق دفعت","شقق جزئي","شقق ما دفعتش","نسبة التحصيل %","إيرادات أخرى","المصروف","الصافي"');
+    assert.equal(lines[1], '"يناير 2024","100","100","0","1","0","0","100","0","0","100"');
+    assert.equal(lines[4], '"الإجمالي","300","140","160","1","1","1","47","0","25","115"');
     assert.equal(lines[5], '');
     assert.equal(lines[6], '"طريقة التحصيل","عدد الحركات","المبلغ","نسبته من المحصّل %"');
     assert.equal(lines[7], '"نقدًا","2","140","100"');
@@ -539,10 +572,10 @@ test('switching a payment to another channel invalidates the period signature', 
     assert.notEqual(app.getPeriodReportSignature('يناير 2024', 'مارس 2024'), signature);
 });
 
-test('flat counters: a month without the field hides the columns in screen, PDF and CSV', async () => {
+test('flat counters: a client model without the counters hides the columns in screen, PDF and CSV', async () => {
     const months = periodRpcMonths();
-    const { app, elements, calls } = await loadPeriodReportFromRpc(months);
-    // الصف من غير عدّاد الشقق: الحقل غايب، مش صفر، فالعمودين يختفوا.
+    const { app, elements, calls } = await loadPeriodReportFromRpc(months, { noCollectionStats: true });
+    // العميل مش بيعرّف عدّاد الشقق: الحقل غايب، مش صفر، فالعمودين يختفوا.
     assert.doesNotMatch(elements.periodReportPreview.innerHTML, /شقق دفعت/);
     assert.doesNotMatch(elements.periodReportPreview.innerHTML, /شقق ما دفعتش/);
     const local = app.buildPeriodReport('يناير 2024', 'مارس 2024');
@@ -555,39 +588,44 @@ test('flat counters: a month without the field hides the columns in screen, PDF 
 });
 
 test('flat counters: a real zero still prints ٠ in screen, PDF and CSV', async () => {
-    const months = periodRpcMonths(row => ({ dueUnits: 0, paidUnits: 0, partialUnits: 0, unpaidUnits: 0 }));
-    const { app, elements, calls } = await loadPeriodReportFromRpc(months);
-    // صفر حقيقي: العمودين موجودين وبينطبعوا ٠.
+    // عمارة من غير شقق: العدّادات صفر حقيقي من نفس مصدر الحساب، فالعمودين يظهروا بأصفار.
+    const months = periodRpcMonths();
+    const { app, elements, calls } = await loadPeriodReportFromRpc(months, { state: { residents: [], income: [] } });
     assert.match(elements.periodReportPreview.innerHTML, /شقق دفعت/);
     assert.match(elements.periodReportPreview.innerHTML, /شقق ما دفعتش/);
     const local = app.buildPeriodReport('يناير 2024', 'مارس 2024');
     const report = app.normalizeServerPeriodReport(serverReportPayload(months), local);
     assert.equal(report.hasUnitCounts, true);
-    assert.equal(report.months.every(row => row.paidUnits === 0 && row.unpaidUnits === 0), true);
+    assert.equal(report.months.every(row => row.paidUnits === 0 && row.partialUnits === 0 && row.unpaidUnits === 0), true);
     assert.match(latinDigits(app.renderPeriodReportPdfHtml(report)), /شقق دفعت/);
     app.exportPeriodReportCsv();
     const lines = calls.download.content.replace(/^\uFEFF/, '').split('\r\n');
-    assert.equal(lines[0].includes('"شقق دفعت","شقق ما دفعتش"'), true);
-    assert.equal(lines[1].includes('"0","0"'), true);
+    assert.equal(lines[0].includes('"شقق دفعت","شقق جزئي","شقق ما دفعتش"'), true);
+    assert.equal(lines[1].includes('"0","0","0"'), true);
 });
 
-test('flat counters: server numbers land in screen, PDF and CSV', async () => {
-    const months = periodRpcMonths((row, index) => (index === 0
-        ? { dueUnits: 2, paidUnits: 1, partialUnits: 1, unpaidUnits: 0 }
-        : { dueUnits: 1, paidUnits: 0, partialUnits: 0, unpaidUnits: 1 }));
+test('flat counters: the client model owns the numbers and the server copy must match it', async () => {
+    // الـRPC بيرجّع عدّادات مختلفة تمامًا — التقرير لازم يعرض عدّادات العميل، مش عدّادات السيرفر.
+    const months = periodRpcMonths(() => ({ dueUnits: 9, paidUnits: 9, partialUnits: 0, unpaidUnits: 9 }));
     const { app, elements, calls } = await loadPeriodReportFromRpc(months);
     assert.match(elements.periodReportPreview.innerHTML, /شقق دفعت/);
     const local = app.buildPeriodReport('يناير 2024', 'مارس 2024');
     const report = app.normalizeServerPeriodReport(serverReportPayload(months), local);
+    // يناير: شقة واحدة دفعت كامل. فبراير: دفعت ٤٠ من ١٠٠ → جزئي. مارس: مفيش دفع → ما دفعتش.
     assert.equal(report.months[0].paidUnits, 1);
+    assert.equal(report.months[0].partialUnits, 0);
     assert.equal(report.months[0].unpaidUnits, 0);
-    assert.equal(report.months[1].paidUnits, 0);
-    assert.equal(report.months[1].unpaidUnits, 1);
+    assert.equal(report.months[1].partialUnits, 1);
+    assert.equal(report.months[2].unpaidUnits, 1);
     assert.equal(report.totals.paidUnits, 1);
-    assert.equal(report.totals.unpaidUnits, 2);
     assert.equal(report.totals.partialUnits, 1);
+    assert.equal(report.totals.unpaidUnits, 1);
+    // وكل صف: المستحق = دفعت + جزئي + ما دفعتش.
+    report.months.forEach(row => {
+        assert.equal(row.dueUnits, row.paidUnits + row.partialUnits + row.unpaidUnits);
+    });
     const csv = latinDigits((() => { app.exportPeriodReportCsv(); return calls.download.content; })());
-    assert.equal(csv.split('\r\n')[1].includes('"1","0"'), true);
+    assert.equal(csv.split('\r\n')[1].includes('"1","0","0"'), true);
 });
 
 test('month-by-purpose block comes from the server split and hides when the payload has none', async () => {
