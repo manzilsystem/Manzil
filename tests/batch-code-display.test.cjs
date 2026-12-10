@@ -56,5 +56,5 @@ test('the screens go through the display helpers, and the stored record stays tr
     assert.match(render, /esc\(auditDetailsForDisplay\(entry\.details\)\)/);
     assert.match(cashbox, /notes: displayNote\(item\.notes\)/);
     // كود الدفعة يفضل مخزّن في سجل التدقيق عشان يربط البنود ببعضها؛ اللي بيتشال هو العرض بس.
-    assert.match(crud, /شهر - \$\{paymentReference\}`/);
+    assert.match(crud, /\$\{arMonthsLabel\(allocation\.allocations\.length, \{ raw: true \}\)\} - \$\{paymentReference\}`/);
 });

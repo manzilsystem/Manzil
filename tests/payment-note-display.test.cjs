@@ -18,16 +18,17 @@ assert.ok(start >= 0 && end > start, 'the display helper must exist');
 const helper = crud.slice(start, end);
 
 const toArabic = value => String(value).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
-const api = vm.runInNewContext(helper + '\n({ paymentNoteForDisplay })', { toArabicDigits: toArabic }, { filename: 'js/crud.js' });
+const countHelpers = require('./helpers/digits.cjs');
+const api = vm.runInNewContext(helper + '\n({ paymentNoteForDisplay })', { toArabicDigits: toArabic, arMonthsLabel: countHelpers.arMonthsLabel }, { filename: 'js/crud.js' });
 
 test('a distributed payment reads as words, never as the internal code', () => {
-    assert.equal(api.paymentNoteForDisplay('دفعة موزعة 6CCCFB62E46F (1/1)'), 'دفعة موزعة على ١ أشهر · الجزء ١ من ١');
-    assert.equal(api.paymentNoteForDisplay('دفعة موزعة 6CCCFB62E46F (2/3)'), 'دفعة موزعة على ٣ أشهر · الجزء ٢ من ٣');
+    assert.equal(api.paymentNoteForDisplay('دفعة موزعة 6CCCFB62E46F (1/1)'), 'دفعة موزعة على شهر واحد · الجزء ١ من ١');
+    assert.equal(api.paymentNoteForDisplay('دفعة موزعة 6CCCFB62E46F (2/3)'), 'دفعة موزعة على ٣ شهور · الجزء ٢ من ٣');
     assert.doesNotMatch(api.paymentNoteForDisplay('دفعة موزعة 6CCCFB62E46F (1/1)'), /6CCCFB62E46F|\(1\/1\)/);
 });
 
 test('a readable note after the code survives, and an ordinary note is left alone', () => {
-    assert.equal(api.paymentNoteForDisplay('دفعة موزعة ABC123DEF456 (1/2) · دفع سريع'), 'دفعة موزعة على ٢ أشهر · الجزء ١ من ٢ · دفع سريع');
+    assert.equal(api.paymentNoteForDisplay('دفعة موزعة ABC123DEF456 (1/2) · دفع سريع'), 'دفعة موزعة على شهرين · الجزء ١ من ٢ · دفع سريع');
     assert.equal(api.paymentNoteForDisplay('دفع سريع'), 'دفع سريع');
     assert.equal(api.paymentNoteForDisplay(''), '');
 });
