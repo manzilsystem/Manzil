@@ -68,12 +68,35 @@ async function addApartment(page, { name, phone, acceptLinkPrompt }) {
     return apartment.trim();
 }
 
+function watchBackend(page) {
+    const log = [];
+    page.on('response', async response => {
+        const url = response.url();
+        if (!/\/(functions|auth)\/v1\//.test(url)) return;
+        let body = '';
+        try { body = (await response.text()).slice(0, 400); } catch {}
+        log.push(`${response.status()} ${response.request().method()} ${url} :: ${body}`);
+    });
+    page.on('pageerror', error => log.push(`pageerror: ${error.message}`));
+    page.on('console', message => {
+        if (message.type() === 'error') log.push(`console: ${message.text().slice(0, 300)}`);
+    });
+    return log;
+}
+
 test('a manager links a second apartment to the same owner phone, and the owner sees both units', async ({ page }, testInfo) => {
     test.skip(!enabled, 'runs only in the multi-unit CI job');
     test.setTimeout(240_000);
     await pointAtLocalStack(page);
+    const backendLog = watchBackend(page);
 
-    await signInManager(page);
+    try {
+        await signInManager(page);
+    } catch (error) {
+        console.log('BACKEND LOG:\n' + backendLog.join('\n'));
+        await testInfo.attach('backend-log', { body: backendLog.join('\n'), contentType: 'text/plain' });
+        throw error;
+    }
 
     // ١) الشقة الأولى: حساب مالك جديد برقم الواتساب التجريبي.
     const firstApartment = await addApartment(page, { name: 'مالك الوحدتين', phone: OWNER_PHONE });
