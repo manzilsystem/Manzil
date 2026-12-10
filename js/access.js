@@ -1963,11 +1963,11 @@ function renderManagerNotifications() {
     const renderManagerNotificationRow = notification => `
             <button type="button" class="manager-notification-row block w-full text-right ${notification.readAt ? 'is-read' : ''}" data-on="click" data-action="openManagerNotification" data-args='${esc(JSON.stringify([String(notification.id)]))}'>
                 <span class="flex items-start justify-between gap-2">
-                    <span class="text-xs font-bold">${esc(toArabicDigits(notification.title))}</span>
+                    <span class="manager-notification-title text-xs font-bold">${esc(toArabicDigits(notification.title))}</span>
                     ${notification.readAt ? '' : '<span class="text-xs text-indigo-300 font-bold shrink-0">جديد</span>'}
                 </span>
-                <span class="block text-xs text-slate-400 mt-1 whitespace-pre-line">${esc(toArabicDigits(notification.body))}</span>
-                <span class="block text-xs text-slate-500 mt-1">${ownerPortalDate(notification.createdAt)}</span>
+                <span class="manager-notification-body block text-xs text-slate-400 mt-1 whitespace-pre-line">${esc(toArabicDigits(notification.body))}</span>
+                <span class="manager-notification-date block text-xs text-slate-500 mt-1">${ownerPortalDate(notification.createdAt)}</span>
             </button>`;
     // التجميع إلزامي: إشعارات نفس المجموعة صف واحد بعدّاد، والعدّاد بيفتح الباقي مكانه.
     const renderManagerNotificationGroups = items => groupManagerNotifications(items).map(group => {
