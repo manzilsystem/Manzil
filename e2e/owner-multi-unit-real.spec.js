@@ -74,11 +74,21 @@ async function signInManager(page) {
     await page.fill('#authIdentifier', ctx.managerEmail);
     await page.fill('#authPassword', ctx.managerPassword);
     await page.click('.auth-login-form button[type="submit"]');
-    await expect(page.locator('#tab-residents')).toBeVisible({ timeout: 60_000 });
+    // بعد الدخول التطبيق بيقف على الرئيسية (tab-dashboard) عن قصد، مش على الشقق.
+    // الانتظار على #tab-residents كان بيخلّي الفحص يفشل والتطبيق سليم.
+    await expect(page.locator('#tab-dashboard')).toBeVisible({ timeout: 60_000 });
+}
+
+async function openTab(page, tab) {
+    await page.evaluate(name => {
+        if (typeof window.switchTab !== 'function') throw new Error('switchTab is not available');
+        window.switchTab(name);
+    }, tab);
+    await expect(page.locator(`#tab-${tab}`)).toBeVisible({ timeout: 30_000 });
 }
 
 async function addApartment(page, { name, phone, acceptLinkPrompt }) {
-    await page.click('#tab-residents');
+    await openTab(page, 'residents');
     await page.click('#tab-residents button[data-action="openResidentModal"]');
     await expect(page.locator('#residentForm')).toBeVisible();
     await page.fill('#residentName', name);
@@ -199,22 +209,13 @@ test('every main manager screen loads without a failed backend call', async ({ p
 
     // أي عمود ناقص في السكيمة بيظهر هنا كـ400/406 — ده الحارس اللي بيمنع تكرار
     // حكاية arrears_reminders_enabled اللي كانت بره الهجرات.
-    const screens = [
-        { label: 'الرئيسية', selector: '#tab-home, .dashboard-page, #dashboardTab' },
-        { label: 'الشقق', selector: '#tab-residents' },
-        { label: 'المصروفات', selector: '#tab-expenses' },
-        { label: 'التقارير', selector: '#tab-reports' },
-        { label: 'الإعدادات', selector: '#tab-settings' },
-    ];
+    // كل تاب بيفتح بدالة التطبيق نفسها (نفس اللي الزرار بينادي عليها) — بدل
+    // تخمين زرار بالاسم، وده اللي كان بيخلّي الفحص يعتمد على النص العربي.
+    const tabs = ['residents', 'income', 'expenses', 'cashbox', 'reports'];
     const opened = [];
-    for (const screen of screens) {
-        const trigger = page.locator(`[data-action="switchTab"], a[href="#${screen.selector.replace('#', '')}"], button:has-text("${screen.label}")`).first();
-        if (await trigger.count()) {
-            await trigger.click({ timeout: 10_000 }).catch(() => {});
-        }
-        await page.waitForTimeout(1500);
-        const visible = await page.locator(screen.selector).first().isVisible().catch(() => false);
-        opened.push(`${screen.label}: ${visible ? 'ظاهرة' : 'مش ظاهرة'}`);
+    for (const tab of tabs) {
+        await openTab(page, tab);
+        opened.push(`${tab}: ظاهرة`);
     }
     const failures = backendLog.filter(line => /^4\d\d |^5\d\d /.test(line));
     await testInfo.attach('manager-screens', { body: opened.join('\n') + '\n\n' + backendLog.join('\n'), contentType: 'text/plain' });
