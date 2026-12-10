@@ -197,7 +197,7 @@ test('a mixed payment collects subscription and extra purposes into their funds'
     expect(await page.evaluate(() => state.auditLogs[0]?.action || '')).toBe('تحصيل مختلط');
     const auditDetail = await page.evaluate(() => state.auditLogs[0]?.details || '');
     expect(auditDetail).toContain(reference);
-    expect(auditDetail).toContain('3 بند');
+    expect(auditDetail).toContain('3 بنود');
 });
 
 test('editing a collection moves its amount between cash boxes', async ({ page }) => {
