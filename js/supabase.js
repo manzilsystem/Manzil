@@ -421,6 +421,8 @@ function mapNotification(row) {
     return {
         id: row.id,
         buildingId: row.building_id,
+        // الشقة اللي الإشعار بيتخصها (null لإشعارات الحساب/المبنى): بيها بنعرف نكتب شارة الشقة.
+        targetResidentId: row.target_resident_id || null,
         title: row.title,
         body: row.body,
         kind: row.kind,
@@ -1287,7 +1289,10 @@ async function loadState() {
         });
     }
     persistedAuditLogIds = new Set(auditLogs.map(row => row.id));
-    currentResidentId = currentUserRole === 'owner' ? state.residents[0]?.id || null : null;
+    // مالك بأكتر من شقة: البوابة بتفتح على الشقة اللي اختارها آخر مرة، وإلا أول شقة.
+    currentResidentId = currentUserRole === 'owner'
+        ? resolveOwnerResidentId(state.residents, session.user.id)
+        : null;
     if (currentUserRole === 'manager' && typeof initializeCashboxAccountingSnapshot === 'function') {
         initializeCashboxAccountingSnapshot();
     }

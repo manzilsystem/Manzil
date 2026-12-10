@@ -561,6 +561,7 @@ const DELEGATED_ACTIONS = new Set([
     'setIncomeNoteSuggestion',
     'setIncomeView',
     'setLoginMode',
+    'selectOwnerUnit',
     'setPrintPaper',
     'setResidentStatusFilter',
     'setTheme',

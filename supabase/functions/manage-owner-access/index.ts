@@ -188,6 +188,104 @@ export async function handleRequest(request: Request): Promise<Response> {
   if (!phone) return json(400, { error: 'invalid_phone' })
   const loginEmail = authEmailForPhone(phone)
 
+  // ربط شقة تانية بحساب مالك موجود: شخص واحد، رقم واحد، وحسابات الشقق منفصلة.
+  // مفيش إنشاء حساب ومفيش إعادة تعيين PIN ومفيش لمس لبيانات الدخول: الشقة الجديدة
+  // بتتضاف للحساب اللي المالك بيدخل بيه أصلاً، وكل شقة تفضل حسابها لوحدها.
+  const linkExistingOwner = async (): Promise<Response> => {
+    const { data: profile, error: profileLookupError } = await admin
+      .from('profiles')
+      .select('id')
+      .eq('phone', phone)
+      .limit(1)
+      .maybeSingle()
+    if (profileLookupError) return json(500, { error: 'profile_lookup_failed' })
+    // مفيش حساب بالرقم ده: ده إنشاء حساب جديد مش ربط، ومساره «إنشاء حساب المالك».
+    if (!profile) return json(409, { error: 'phone_not_registered' })
+    const targetUserId = String(profile.id)
+
+    // نفس الحساب مربوط بالشقة دي أصلاً: العملية ناجحة ومفيش أي كتابة.
+    if (resident.user_id === targetUserId) {
+      return json(200, { ok: true, linked: false, already_linked: true, phone })
+    }
+    // الشقة ليها مالك تاني: تغيير الملكية مسار منفصل ومقصود، مش ربط.
+    if (resident.user_id) return json(409, { error: 'resident_has_other_owner' })
+
+    // نفس حراسة الإنشاء: الحساب ده لازم يكون حساب دخول مالك، ومش حامل دور تاني
+    // في أي مبنى، وإلا كان ربط شقة بيه تصعيد صلاحيات.
+    const { data: authUser, error: authUserError } = await admin.auth.admin.getUserById(targetUserId)
+    if (authUserError || !authUser?.user) return json(404, { error: 'account_not_found' })
+    if (!authUser.user.email?.endsWith('@phone-login.manzil.invalid')) {
+      return json(409, { error: 'account_not_owner_login' })
+    }
+    const { data: otherRoles, error: otherRolesError } = await admin
+      .from('building_members')
+      .select('building_id')
+      .eq('user_id', targetUserId)
+      .neq('role', 'owner')
+      .limit(1)
+    if (otherRolesError) return json(500, { error: 'membership_lookup_failed' })
+    if (otherRoles && otherRoles.length > 0) return json(409, { error: 'account_has_conflicting_role' })
+
+    // الحساب لازم يكون مالك شقة بالفعل. لو مش مربوط بأي شقة فده إنشاء مش ربط.
+    const { data: otherUnits, error: otherUnitsError } = await admin
+      .from('residents')
+      .select('id, apartment_number')
+      .eq('user_id', targetUserId)
+      .neq('id', resident.id)
+      .limit(5)
+    if (otherUnitsError) return json(500, { error: 'account_link_lookup_failed' })
+    if (!otherUnits || otherUnits.length === 0) return json(409, { error: 'no_existing_unit' })
+
+    const residentSnapshot = { user_id: resident.user_id, phone: resident.phone }
+    const { error: residentUpdateError } = await admin.from('residents').update({
+      user_id: targetUserId,
+      phone,
+    }).eq('id', resident.id).eq('building_id', membership.building_id)
+    if (residentUpdateError) {
+      console.error('owner_link_resident_failed', residentUpdateError)
+      return json(500, { error: 'link_failed' })
+    }
+
+    const { error: linkMembershipError } = await admin.from('building_members').upsert({
+      building_id: membership.building_id,
+      user_id: targetUserId,
+      role: 'owner',
+    })
+    if (linkMembershipError) {
+      console.error('owner_link_membership_failed', linkMembershipError)
+      const { error: restoreError } = await admin.from('residents').update(residentSnapshot)
+        .eq('id', resident.id).eq('building_id', membership.building_id)
+      if (restoreError) {
+        console.error('owner_link_compensation_failed', restoreError)
+        return json(500, { error: 'provisioning_compensation_failed' })
+      }
+      return json(500, { error: 'link_failed' })
+    }
+
+    // صف audit لكل ربط: «شخصين بيشاركوا رقم واحد» لازم تبقى قرار واعي ومكتوب،
+    // مش حادثة مفيش لها أثر.
+    const unitLabel = otherUnits
+      .map(row => String(row.apartment_number || '').trim())
+      .filter(Boolean)
+      .join('، ')
+    const { error: linkAuditError } = await admin.from('audit_logs').insert({
+      building_id: membership.building_id,
+      action: 'ربط شقة بحساب مالك',
+      details: `${resident.name} - شقة ${resident.apartment_number} · الحساب مرتبط بشقة ${unitLabel || '—'}`,
+      actor_id: callerData.user.id,
+    })
+    if (linkAuditError) console.error('owner_link_audit_failed', linkAuditError)
+
+    return json(200, {
+      ok: true,
+      linked: true,
+      phone,
+      units: otherUnits.length + 1,
+    })
+  }
+
+  if (action === 'link_existing_owner') return await linkExistingOwner()
+
   const { data: existingProfile, error: profileLookupError } = await admin
     .from('profiles')
     .select('*')

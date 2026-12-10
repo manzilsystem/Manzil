@@ -272,6 +272,14 @@ function renderSettingsOwnerAccess() {
     const linkedCount = residents.filter(resident => Boolean(resident.userId)).length;
     const needsAccountCount = residents.filter(resident => !resident.userId && Boolean(String(resident.phone || '').trim())).length;
     const missingPhoneCount = residents.filter(resident => !String(resident.phone || '').trim()).length;
+    // مالك واحد بأكتر من شقة: الحساب الواحد بيظهر على كل شقة من شققه، وكل شقة تفضل صف لوحده.
+    const unitsByOwner = new Map();
+    residents.forEach(resident => {
+        if (!resident.userId) return;
+        const units = unitsByOwner.get(resident.userId) || [];
+        units.push(String(resident.apartmentNumber || '').trim());
+        unitsByOwner.set(resident.userId, units);
+    });
     if (summary) {
         summary.textContent = `${arabicCount(residents.length, APARTMENT_FORMS)} · ${arabicCount(linkedCount, { zero: 'لا حسابات مرتبطة', one: 'حساب مرتبط', two: 'حسابان مرتبطان', few: 'حسابات مرتبطة', many: 'حسابًا مرتبطًا' })} · ${fmtNum(needsAccountCount)} بحاجة لإنشاء حساب · ${fmtNum(missingPhoneCount)} بدون هاتف`;
     }
@@ -293,7 +301,8 @@ function renderSettingsOwnerAccess() {
     const query = normalize(searchInput?.value);
     const filtered = residents.filter(resident => [
         resident.name, resident.apartmentNumber, resident.phone,
-        resident.userId ? 'حساب مرتبط' : resident.phone ? 'لم ينشأ حساب' : 'بدون هاتف'
+        resident.userId ? 'حساب مرتبط' : resident.phone ? 'لم ينشأ حساب' : 'بدون هاتف',
+        'حساب مشترك'
     ].some(value => normalize(value).includes(query)));
     if (!filtered.length) {
         container.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">لا توجد نتائج مطابقة للبحث.</p>';
@@ -302,15 +311,27 @@ function renderSettingsOwnerAccess() {
     container.innerHTML = filtered.map(resident => {
         const linked = Boolean(resident.userId);
         const hasPhone = Boolean(String(resident.phone || '').trim());
-        const status = linked ? 'حساب مرتبط' : hasPhone ? 'لم يُنشأ حساب' : 'لا يوجد رقم جوال';
+        const thisUnit = String(resident.apartmentNumber || '').trim();
+        const otherUnits = linked
+            ? (unitsByOwner.get(resident.userId) || []).filter(unit => unit && unit !== thisUnit)
+            : [];
+        const sharedAccount = !linked && typeof findOwnerAccountForResident === 'function'
+            ? findOwnerAccountForResident(resident, residents)
+            : null;
+        const status = linked
+            ? (otherUnits.length ? `حساب مرتبط · بيشارك الحساب مع ${otherUnits.map(formatApartmentLabel).join('، ')}` : 'حساب مرتبط')
+            : hasPhone ? 'لم يُنشأ حساب' : 'لا يوجد رقم جوال';
         const statusClass = linked ? 'text-emerald-500' : hasPhone ? 'text-amber-500' : 'text-slate-500';
+        const provisionLabel = linked
+            ? 'إعادة إصدار PIN'
+            : sharedAccount ? 'ربط بحساب المالك الموجود' : 'إنشاء حساب المالك';
         const provisionButton = hasPhone
-            ? `<button type="button" class="settings-owner-action" data-on="click" data-action="provisionOwnerAccess" data-args='${esc(JSON.stringify([String(resident.id)]))}'>${linked ? 'إعادة إصدار PIN' : 'إنشاء حساب المالك'}</button>`
+            ? `<button type="button" class="settings-owner-action" data-on="click" data-action="provisionOwnerAccess" data-args='${esc(JSON.stringify([String(resident.id)]))}'>${provisionLabel}</button>`
             : '';
         return `<article class="settings-owner-row">
             <div class="min-w-0"><b>شقة ${esc(resident.apartmentNumber || '—')} · ${esc(resident.name || '—')}</b>
                 <p class="text-xs text-slate-500" dir="auto">${esc(resident.phone || '—')}</p>
-                <p class="text-xs font-bold ${statusClass}">${status}</p>
+                <p class="text-xs font-bold ${statusClass}">${esc(status)}</p>
             </div>
             <div class="settings-owner-actions">${provisionButton}
                 <button type="button" class="settings-owner-action secondary" data-on="click" data-action="editResident" data-args='${esc(JSON.stringify([String(resident.id)]))}'>تعديل الشقة</button>

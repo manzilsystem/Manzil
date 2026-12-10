@@ -1137,6 +1137,71 @@ async function exportActiveIncomeReceiptImage() {
 // نفس نقطة تحوّل بوابة المالك في CSS (تصميم الديسكتوب).
 const OWNER_WIDE_QUERY = '(min-width: 1024px)';
 
+/* ---------------------------------------------------------------------------
+   مالك بأكتر من شقة: الحساب واحد والدخول واحد، وكل شقة حسابها لوحدها.
+   الاختيار بيتحفظ على الجهاز (localStorage) لكل مستخدم، ومحتواه مش بيانات:
+   مجرد معرّف الشقة اللي فتحها آخر مرة. غيابه أو تلفه = أول شقة.
+   --------------------------------------------------------------------------- */
+const OWNER_UNIT_KEY_PREFIX = 'manzil.ownerUnit.';
+
+function readOwnerUnitPreference(userId) {
+    if (!userId) return '';
+    try { return localStorage.getItem(OWNER_UNIT_KEY_PREFIX + userId) || ''; } catch (_) { return ''; }
+}
+
+function rememberOwnerUnit(userId, residentId) {
+    if (!userId || !residentId) return;
+    try { localStorage.setItem(OWNER_UNIT_KEY_PREFIX + userId, residentId); } catch (_) { /* private mode */ }
+}
+
+/**
+ * الشقة اللي البوابة تفتح عليها: اللي المالك اختارها آخر مرة لو لسه موجودة، وإلا أول شقة.
+ * شقة واحدة = نفس السلوك القديم بالحرف.
+ */
+function resolveOwnerResidentId(residents, userId) {
+    const list = (Array.isArray(residents) ? residents : []).filter(resident => resident && resident.id);
+    if (!list.length) return null;
+    const saved = readOwnerUnitPreference(userId);
+    if (saved && list.some(resident => resident.id === saved)) return saved;
+    return list[0].id;
+}
+
+/** حالة الشقة في شريط الاختيار: باين من غير ما يفتحها. */
+function ownerUnitChipState(resident, month) {
+    const remaining = typeof getMonthOutstanding === 'function' ? getMonthOutstanding(resident, month) : 0;
+    if (remaining > 0) return { tone: 'is-due', label: `باقي ${fmtNum(remaining)} ج.م` };
+    const debt = typeof calculateCumulativeDebt === 'function' ? calculateCumulativeDebt(resident.id) : { totalDebt: 0 };
+    if (debt && debt.totalDebt > 0) return { tone: 'is-due', label: `متأخرات ${fmtNum(debt.totalDebt)} ج.م` };
+    const noDue = typeof isMonthNoDue === 'function' && isMonthNoDue(resident, month);
+    if (noDue) return { tone: '', label: 'لا مستحق' };
+    return { tone: 'is-paid', label: 'مسددة' };
+}
+
+/**
+ * تبديل الشقة المختارة في بوابة المالك. البوابة كلها بتقرأ currentResidentId،
+ * فكل الأقسام (الشهر، الإيصالات، بلاغات الدفع، كشف الحساب) بتتبدّل معاها.
+ * بلاغات الدفع بتتفرّغ الأول: عرض بلاغات شقة على شقة تانية أسوأ من فراغ.
+ */
+async function selectOwnerUnit(residentId) {
+    if (typeof currentUserRole === 'undefined' || currentUserRole !== 'owner') return;
+    const id = String(residentId || '');
+    if (!id || id === currentResidentId) return;
+    const resident = (state.residents || []).find(item => item && item.id === id);
+    if (!resident) return;
+    currentResidentId = id;
+    rememberOwnerUnit(activeSession?.user?.id, id);
+    if (typeof clearReportModelCache === 'function') clearReportModelCache();
+    if (Array.isArray(state.ownerPaymentReports)) state.ownerPaymentReports = [];
+    if (typeof loadOwnerPaymentReportsForOwner === 'function') {
+        try { await loadOwnerPaymentReportsForOwner(); } catch (error) { console.error('Owner unit switch reports failed:', error); }
+    }
+    renderOwnerPortal();
+    const switcher = document.getElementById('ownerUnitSwitcher');
+    // querySelector بيرجّع Element، والـfocus على HTMLElement — الكاست للنوع بس.
+    const unitButton = /** @type {HTMLElement | null} */ (switcher?.querySelector(`[data-unit-id="${CSS.escape(id)}"]`) || null);
+    unitButton?.focus?.();
+}
+
 function renderOwnerPortal() {
     const portal = document.getElementById('ownerPortal');
     if (!portal) return;
@@ -1325,12 +1390,35 @@ function renderOwnerPortal() {
         </article>`).join('') : '<p class="ow-muted ow-empty">لا إعلانات من المدير حاليًا.</p>';
     const ownerNotifications = Array.isArray(state.ownerNotifications) ? state.ownerNotifications : [];
     const unreadNotifications = ownerNotifications.filter(notification => !notification.readAt);
+    // مالك بأكتر من شقة: الاختيار فوق البوابة كلها، وكل شقة بتفضل حسابها لوحدها.
+    // شقق المالك بتتفلتر بحسابه هو، مش باللي في state.residents. الاعتماد على إن
+    // الحالة نضيفة طبقة واحدة بس: لو قائمة المدير فضلت على نفس الجهاز (تاب مفتوح،
+    // logout ما نضّفش)، المالك كان هيشوف شقق حد تاني بأسماء ومبالغ.
+    const sessionOwnerId = (typeof activeSession !== 'undefined' && activeSession && activeSession.user && activeSession.user.id)
+        ? activeSession.user.id : null;
+    const ownerUnits = (Array.isArray(state.residents) ? state.residents : []).filter(unit => {
+        if (!unit || !unit.id) return false;
+        // الحساب معروف (من الجلسة أو من صف الشقة المفتوحة): شققه بس.
+        const unitOwner = sessionOwnerId || resident.userId || null;
+        if (unitOwner) return unit.userId === unitOwner;
+        // مفيش حساب معروف (تشغيل محلي/فحص): الشقة المفتوحة بس، مش القائمة كلها.
+        return unit.id === resident.id;
+    });
+    const multiUnit = ownerUnits.length > 1;
+    // شارة الشقة على صف الإشعار: الإشعار بيتخص شقة واحدة، والصندوق واحد للحساب.
+    const ownerUnitLabelFor = residentId => {
+        if (!multiUnit || !residentId) return '';
+        const unit = ownerUnits.find(item => item.id === residentId);
+        return unit ? formatApartmentLabelArabic(unit.apartmentNumber) : '';
+    };
     const renderOwnerNotificationRow = notification => {
         const action = ownerNotificationAction(notification.actionPath);
+        const unitLabel = ownerUnitLabelFor(notification.targetResidentId);
         return `
         <article class="ow-notif ${notification.readAt ? 'owner-notification-read' : ''}">
             <div class="ow-notif-head">
                 <p class="ow-notif-title">${esc(toArabicDigits(notification.title))}</p>
+                ${unitLabel ? `<span class="ow-notif-unit">${esc(unitLabel)}</span>` : ''}
                 ${notification.readAt ? '<span class="ow-muted">مقروء</span>' : '<span class="ow-new">جديد</span>'}
             </div>
             <p class="ow-notif-body">${esc(toArabicDigits(notification.body))}</p>
@@ -1419,18 +1507,31 @@ function renderOwnerPortal() {
                 <button type="button" class="ow-strip-count${unreadNotifications.length ? ' has-unread' : ''}" aria-expanded="${sectionOpen('notifs')}" aria-controls="ow-panel-notifs" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'>${unreadSummary}</button>`;
 
     renderOwnerNotificationsBell();
+    const unitSwitcher = multiUnit
+        ? `<div class="ow-units" id="ownerUnitSwitcher" role="group" aria-label="اختيار الشقة">${ownerUnits.map(unit => {
+            const chip = ownerUnitChipState(unit, month);
+            const selected = unit.id === resident.id;
+            return `<button type="button" class="ow-unit" data-unit-id="${esc(String(unit.id))}" aria-pressed="${selected}" data-on="click" data-action="selectOwnerUnit" data-args='${esc(JSON.stringify([String(unit.id)]))}'>
+                <span class="ow-unit-name"><i class="fa-solid fa-door-open" aria-hidden="true"></i>${esc(formatApartmentLabelArabic(unit.apartmentNumber))}</span>
+                <span class="ow-unit-state${chip.tone ? ' ' + chip.tone : ''}">${esc(chip.label)}</span>
+            </button>`;
+        }).join('')}</div>`
+        : '';
     portal.innerHTML = `
         <header class="ow-head">
             <div class="ow-head-assist">${assistantChip}</div>
             <div class="ow-head-main">
                 <h2 id="ownerPortalTitle" class="ow-greeting">أهلاً ${esc(resident.name)}</h2>
                 <p class="ow-where">${[
-                    resident.apartmentNumber ? `<span class="ow-where-chip"><i class="fa-solid fa-door-open" aria-hidden="true"></i>الشقة ${esc(toArabicDigits(resident.apartmentNumber))}</span>` : '',
-                    state.buildingName ? `<span class="ow-where-building">${esc(state.buildingName)}</span>` : ''
+                    // شقة واحدة: نفس سطر اليوم بالحرف. أكتر من شقة: الشقق بقت في شريط الاختيار تحت.
+                    !multiUnit && resident.apartmentNumber ? `<span class="ow-where-chip"><i class="fa-solid fa-door-open" aria-hidden="true"></i>الشقة ${esc(toArabicDigits(resident.apartmentNumber))}</span>` : '',
+                    state.buildingName ? `<span class="ow-where-building">${esc(state.buildingName)}</span>` : '',
+                    multiUnit ? `<span class="ow-where-units">مالك ${esc(ownerCountLabel(ownerUnits.length, { one: 'شقة واحدة', two: 'شقتين', few: 'شقق', many: 'شقة' }))}</span>` : ''
                     // The chips are separate elements, so the line needs a real
                     // separator in its text: without it the DOM reads
                     // «الشقة ٨برج الاختبار» to a screen reader.
                 ].filter(Boolean).join(' <span class="ow-where-sep">•</span> ')}</p>
+                ${unitSwitcher}
                 ${widePortal ? '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>للاطلاع فقط · التعديل من مكتب الإدارة</p>' : ''}
             </div>
             <div class="ow-head-side">
@@ -1444,7 +1545,9 @@ function renderOwnerPortal() {
                 <dl class="ow-account-rows">
                     <div><dt>الاسم</dt><dd>${esc(resident.name)}</dd></div>
                     <div><dt>الموبايل</dt><dd dir="ltr">${esc(ownerPhone)}</dd></div>
-                    <div><dt>الشقة</dt><dd>${resident.apartmentNumber ? esc(toArabicDigits(resident.apartmentNumber)) : '—'}</dd></div>
+                    <div><dt>الشقة</dt><dd>${multiUnit
+                        ? esc(ownerUnits.map(unit => formatApartmentLabelArabic(unit.apartmentNumber)).join('، '))
+                        : (resident.apartmentNumber ? esc(toArabicDigits(resident.apartmentNumber)) : '—')}</dd></div>
                 </dl>
                 <div class="ow-account-cta">
                     <button type="button" class="ow-btn ow-btn-main" data-on="click" data-action="openOwnerPinChange"><i class="fa-solid fa-key" aria-hidden="true"></i> تغيير الرقم السري</button>
@@ -1524,7 +1627,7 @@ function renderOwnerPortal() {
                 <div ${panelAttrs('mgr')}>${managerContact}</div>
             </section>
         </div>
-        <p class="ow-foot">هنا بيانات شقتك فقط. لو لاحظت خطأ أو عندك استفسار، كلّم المدير.</p>`;
+        <p class="ow-foot">هنا بيانات ${multiUnit ? 'الشقة المختارة' : 'شقتك'} فقط. لو لاحظت خطأ أو عندك استفسار، كلّم المدير.</p>`;
     if (typeof hydrateOwnerProofImages === 'function') hydrateOwnerProofImages(portal);
     portal.classList.remove('hidden');
     portal.setAttribute('aria-hidden', 'false');
