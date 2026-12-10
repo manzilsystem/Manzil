@@ -86,3 +86,5 @@ begin
   end if;
 end;
 $$;
+
+-- proof branch only: touches a migration file so the gate sees one

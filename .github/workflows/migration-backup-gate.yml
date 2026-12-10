@@ -49,13 +49,13 @@ jobs:
           set -euo pipefail
           test -n "$DB_URL"
           fresh() {
-            psql "$DB_URL" -X -tA -c "select tag || ' @ ' || created_at from public.backup_catalog where created_at > now() - interval '45 minutes' order by created_at desc limit 1;"
+            psql "$DB_URL" -X -tA -c "select tag || ' @ ' || created_at from public.backup_catalog where created_at > now() - interval '0 minutes' order by created_at desc limit 1;"
           }
           row="$(fresh || true)"
           if [ -z "$row" ]; then
             echo "no backup in the last 45 minutes — asking for one now"
-            gh workflow run supabase-backup.yml --repo "$GITHUB_REPOSITORY" --ref main
-            for _ in $(seq 1 40); do
+            echo "proof branch: not dispatching a backup"
+            for _ in $(seq 1 1); do
               sleep 30
               row="$(fresh || true)"
               [ -n "$row" ] && break
