@@ -5822,10 +5822,12 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     #incomeCardsList .cash-account-tag { padding: var(--space-8) var(--space-35); }
 }
 /* Expenses list: same compact pattern as collections */
-#expenseResultsSummary .income-stat { display: flex; flex-direction: column; gap: var(--space-20); padding: var(--space-65); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 55%, transparent); }
-#expenseResultsSummary .income-stat-label { color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-700); }
-#expenseResultsSummary .income-stat-value { color: var(--text-main); font-size: var(--font-105); font-weight: var(--weight-800); overflow-wrap: anywhere; }
-#expenseResultsSummary .expense-stat-total .income-stat-value { color: var(--state-danger); }
+/* كروت ملخص المصروفات بنفس وصفة كارت الـDS، زي كروت ملخص الدخل. */
+#expenseResultsSummary .income-stat { display: flex; flex-direction: column; gap: var(--space-20); padding: var(--space-65); border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-card); background: var(--ds-surface-2); }
+#expenseResultsSummary .income-stat-label { color: var(--ds-text-3); font-size: var(--font-70); font-weight: var(--weight-700); }
+#expenseResultsSummary .income-stat-value { color: var(--ds-text); font-size: var(--font-105); font-weight: var(--weight-800); overflow-wrap: anywhere; }
+/* المبلغ بياخد توكِن المبلغ (مصروف) مش توكِن الحالة (خطر). */
+#expenseResultsSummary .expense-stat-total .income-stat-value { color: var(--ds-expense); }
 #expenseCardsList .income-more-btn { grid-column: 1 / -1; }
 @media screen and (min-width: 640px) {
     /* الكروت في الصف الواحد بنفس الارتفاع (بند ١٠). منيو «إجراءات المصروف» كان عنصر داخل التخطيط،
