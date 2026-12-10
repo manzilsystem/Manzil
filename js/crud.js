@@ -1985,7 +1985,17 @@ async function provisionOwnerAccess(residentId, options = {}) {
             if (!reissueConfirmed) return;
         }
         const linking = body.action === 'link_existing_owner';
-        const result = await supabaseClient.functions.invoke('manage-owner-access', { body });
+        // زر الإجراء بيتقفل ويبان عليه التحميل وقت النداء، عشان ضغطتين ورا بعض ميعملوش طلبين
+        // و(في حالة إعادة الإصدار) رمزين. لو DS مش محمّل بنكمّل عادي.
+        const triggerButton = typeof document !== 'undefined'
+            ? [...document.querySelectorAll('[data-action="provisionOwnerAccess"]')]
+                .find(node => String(/** @type {HTMLElement} */ (node).dataset.args || '').includes(String(residentId)))
+            : null;
+        const callManageOwnerAccess = () => supabaseClient.functions.invoke('manage-owner-access', { body });
+        const ds = typeof window !== 'undefined' ? window.DS : null;
+        const result = triggerButton && ds && typeof ds.busy === 'function'
+            ? await ds.busy(triggerButton, callManageOwnerAccess)
+            : await callManageOwnerAccess();
         data = result.data;
         if (result.error || (linking ? data?.ok !== true : !data?.temporary_pin)) {
             const errorCode = await getOwnerProvisioningErrorCode(result.error, data);

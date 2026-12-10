@@ -20,6 +20,7 @@ interface ManzilAssistantChatStore {
 
 interface Window {
     currentUserRole?: string;
+    DS?: any;
     supabase?: any;
     manzilSupabaseConfig?: ManzilSupabaseConfig;
     manzilAssistantChatStore?: ManzilAssistantChatStore;
