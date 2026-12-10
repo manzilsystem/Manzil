@@ -787,3 +787,78 @@ test('payment-method shares in the period report add up to 100 on screen and in 
     app.exportPeriodReportCsv();
     assert.match(calls.download.content, /"24800","65"/);
 });
+
+// الـfixture ده payload حقيقي اتقري من الإنتاج (private.get_period_report) لبرج الهدي، ديسمبر ٢٠٢٦.
+// الغرض: نتأكد إن عدّادات الـRPC وعدّادات العميل الاتنين متطابقين على نفس الشهر، والفرق صفر.
+const productionDecemberPayload = require('./fixtures/period-report-2026-12-rpc.json');
+
+function productionDecemberState() {
+    // ١١ شقة دفعت كامل المستحق (٦×٢٠٠ + ٥×١٤٠ = ١٩٠٠)، و٨ شقق مستحقها ١٥٠ وما دفعتش (١٢٠٠).
+    const paidAmounts = [200, 200, 200, 200, 200, 200, 140, 140, 140, 140, 140];
+    const residents = [];
+    const income = [];
+    paidAmounts.forEach((amount, index) => {
+        residents.push({ id: 'paid' + index, name: 'دافع ' + index, apartmentNumber: String(index + 1), monthlyAmount: amount, createdAt: '2026-01-01T00:00:00.000Z' });
+        income.push({ id: 'p' + index, residentId: 'paid' + index, month: 'ديسمبر 2026', amount, paymentMethod: 'instapay' });
+    });
+    for (let index = 0; index < 8; index += 1) {
+        residents.push({ id: 'unpaid' + index, name: 'متأخر ' + index, apartmentNumber: String(12 + index), monthlyAmount: 150, createdAt: '2026-01-01T00:00:00.000Z' });
+    }
+    return {
+        residents,
+        income,
+        expenses: [{ id: 'e1', month: 'ديسمبر 2026', title: 'كهرباء', amount: 1000, category: 'مرافق' }],
+        adjustments: []
+    };
+}
+
+test('production December counters: the RPC payload and the client model agree with zero difference', async () => {
+    const dbMonth = productionDecemberPayload.months[0];
+    const state = productionDecemberState();
+    const harness = loadReport({ state, from: 'ديسمبر 2026', to: 'ديسمبر 2026', currentMonth: 'ديسمبر 2026' });
+    const client = harness.sandbox.getMonthCollectionStats('ديسمبر 2026');
+    assert.equal(dbMonth.expectedCents, client.dueCents, 'المستحق');
+    assert.equal(dbMonth.collectedCents, client.countedCents, 'المحصّل');
+    assert.equal(dbMonth.outstandingCents, client.dueCents - client.countedCents, 'غير المحصّل');
+    assert.equal(dbMonth.rate, client.rate, 'نسبة التحصيل');
+    assert.equal(dbMonth.dueUnits, client.dueUnits, 'شقق عليها مستحق');
+    assert.equal(dbMonth.paidUnits, client.paidUnits, 'شقق دفعت');
+    assert.equal(dbMonth.partialUnits, client.partialUnits, 'شقق جزئي');
+    assert.equal(dbMonth.unpaidUnits, client.unpaidUnits, 'شقق ما دفعتش');
+    // due = paid + partial + unpaid في المصدرين.
+    assert.equal(dbMonth.dueUnits, dbMonth.paidUnits + dbMonth.partialUnits + dbMonth.unpaidUnits);
+    assert.equal(client.dueUnits, client.paidUnits + client.partialUnits + client.unpaidUnits);
+    // والسطور اللي بتتعرض على الشاشة هي أرقام العميل نفسها.
+    const report = harness.app.buildPeriodReport('ديسمبر 2026', 'ديسمبر 2026');
+    const month = report.months[0];
+    assert.equal(month.paidUnits, 11);
+    assert.equal(month.partialUnits, 0);
+    assert.equal(month.unpaidUnits, 8);
+    assert.equal(month.rate, 61);
+    assert.equal(report.totals.paidUnits, 11);
+    assert.equal(report.totals.unpaidUnits, 8);
+    const html = harness.app.renderPeriodReportHtml(report);
+    assert.match(html, /شقق جزئي/);
+    assert.match(html, /شقق ما دفعتش/);
+});
+
+test('the production December payload renders shares that add up to 100', async () => {
+    const harness = loadReport({
+        state: productionDecemberState(), from: 'ديسمبر 2026', to: 'ديسمبر 2026', currentMonth: 'ديسمبر 2026',
+        rpcResult: { data: productionDecemberPayload, error: null }
+    });
+    harness.app.generatePeriodReport();
+    await new Promise(resolve => setImmediate(resolve));
+    await new Promise(resolve => setImmediate(resolve));
+    const html = harness.elements.periodReportPreview.innerHTML;
+    assert.equal(html.includes('مصدر الحساب: قاعدة البيانات'), true, 'التقرير لازم يتبنى من بيانات القاعدة');
+    // الـRPC بيرجّع ٥٨/٣٢/١١ = ١٠١ من التقريب العادي؛ الشاشة لازم تعرض ٥٨/٣٢/١٠ = ١٠٠.
+    const blockStart = html.indexOf('التحصيل حسب الطريقة');
+    const tableStart = html.indexOf('<table', blockStart);
+    const table = html.slice(tableStart, html.indexOf('</table>', tableStart));
+    const rows = (table.match(/<tbody[\s\S]*?<\/tbody>/) || [''])[0].split('<tr').slice(1).map(cellRow => __tableCells(cellRow));
+    const shares = rows.map(cellRow => __toNumber(cellRow[2]));
+    assert.deepEqual(shares, [58, 32, 10]);
+    assert.equal(shares.reduce((total, value) => total + value, 0), 100);
+    __assertShareColumnsSumTo100(html, 'تقرير الفترة (بيانات ديسمبر الحقيقية)');
+});
