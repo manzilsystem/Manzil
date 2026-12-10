@@ -1469,15 +1469,15 @@ function renderIncomeTableView(items) {
         return `
             <tr>
                 <th scope="row">${esc(toArabicDigits(resident?.apartmentNumber || '?'))}</th>
-                <td>${esc(resident?.name || 'محذوف')}${positionLabel}</td>
-                <td>${esc(displayMonth(item.month || ''))}</td>
-                <td>${esc(renderPurposeLabel(item.purposeCode))}</td>
-                <td class="ds-num">${fmtNum(item.amount)} ج.م</td>
-                <td>${esc(getIncomePaymentMethodLabel(item.paymentMethod))}</td>
-                <td class="ds-cell-muted">${esc(renderCashAccountLabel(item.cashAccountCode))}</td>
-                <td class="ds-cell-muted">${esc(formatDate(item.date))}</td>
-                <td class="ds-cell-muted">${notes ? esc(notes) : '—'}</td>
-                <td class="no-print">${renderRowMenu('إجراءات التحصيل', [
+                <td data-label="المالك">${esc(resident?.name || 'محذوف')}${positionLabel}</td>
+                <td data-label="الشهر">${esc(displayMonth(item.month || ''))}</td>
+                <td data-label="الغرض">${esc(renderPurposeLabel(item.purposeCode))}</td>
+                <td class="ds-num" data-label="المبلغ"><span class="ds-amount ds-amount--income ds-amount--sm">${fmtNum(item.amount)} <span class="ds-amount__currency">ج.م</span></span></td>
+                <td data-label="طريقة الدفع">${esc(getIncomePaymentMethodLabel(item.paymentMethod))}</td>
+                <td class="ds-cell-muted" data-label="الصندوق">${esc(renderCashAccountLabel(item.cashAccountCode))}</td>
+                <td class="ds-cell-muted" data-label="التاريخ">${esc(formatDate(item.date))}</td>
+                <td class="ds-cell-muted" data-label="ملاحظات"${notes ? '' : ' data-empty="true"'}>${notes ? esc(notes) : '—'}</td>
+                <td class="no-print" data-label="إجراءات">${renderRowMenu('إجراءات التحصيل', [
                     { action: 'openIncomeReceiptModal', args: [String(item.id)], icon: 'fa-print', text: 'عرض الإيصال', ariaLabel: `عرض إيصال ${resident?.name || 'محذوف'}` },
                     { action: 'sendIncomeReceiptOnWhatsApp', args: [String(item.id)], icon: 'fa-whatsapp', text: 'إرسال إيصال واتساب', ariaLabel: `إرسال إيصال واتساب ${resident?.name || 'محذوف'}` },
                     { action: 'openIncomeEditModal', args: [String(item.id)], icon: 'fa-pen', text: 'تعديل', ariaLabel: `تعديل تحصيل ${resident?.name || 'محذوف'}` },
@@ -1489,8 +1489,8 @@ function renderIncomeTableView(items) {
         ? `<button type="button" data-on="click" data-action="renderIncomeTable" data-args='[{"more":true}]' class="income-more-btn no-print">عرض المزيد (${fmtNum(remaining)})</button>`
         : '';
     return `
-        <div class="ds-table-wrap" role="region" aria-label="جدول التحصيلات" tabindex="0">
-            <table class="ds-table">
+        <div class="ds-table-wrap ds-table-wrap--cards" role="region" aria-label="جدول التحصيلات" tabindex="0">
+            <table class="ds-table ds-table--wrap ds-table--cards">
                 <caption>سجل التحصيلات</caption>
                 <thead>
                     <tr>
@@ -1510,13 +1510,13 @@ function renderIncomeTableView(items) {
                 <tfoot>
                     <tr>
                         <th scope="row" colspan="4">الإجمالي (${arabicCount(items.length, DASH_MOVE_FORMS)})</th>
-                        <td class="ds-num">${figureZero(fmtNum(total))} ج.م</td>
+                        <td class="ds-num" data-label="الإجمالي"><span class="ds-amount ds-amount--income">${figureZero(fmtNum(total))} <span class="ds-amount__currency">ج.م</span></span></td>
                         <td colspan="5"></td>
                     </tr>
                 </tfoot>
             </table>
         </div>
-        <p class="mt-2 text-xs text-slate-500 md:hidden no-print">اسحب الجدول أفقيًا لبقية الأعمدة</p>
+        <p class="mt-2 text-xs text-slate-500 md:hidden no-print income-table-scroll-hint">اسحب الجدول أفقيًا لبقية الأعمدة</p>
         ${remaining > 0 ? `<p class="mt-2 text-xs text-slate-500">المعروض ${arabicCount(visible.length, DASH_MOVE_FORMS)} من ${arabicCount(items.length, DASH_MOVE_FORMS)}</p>` : ''}
         ${moreButton}`;
 }

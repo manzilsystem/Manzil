@@ -5764,6 +5764,29 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 #tab-expenses .section-toolbar > .ds-btn { flex: 0 0 auto; }
 /* «عرض المزيد» في شبكة المصروفات كان بيتمدّد على ارتفاع الصف (١١٦px على الديسكتوب). */
 #expenseCardsList .income-more-btn { align-self: start; }
+
+/* جدول التحصيلات على الموبايل: كروت بـds-table--cards بدل السكرول الأفقي.
+   الـDS بيحوّل الخلايا td لعناصر بلوك، وهيدر الصف (رقم الشقة) والقدم محتاجين نفس المعاملة.
+   الهيدر بيتخفي في وضع الكروت، فمفيش صف ٣٦px بخط ١٢px فوق الكروت. */
+@media (max-width: 420px) {
+    /* قاعدة `.ds-table tbody td` في الـDS أقوى من قاعدة الكروت، فالحشو الرأسي والأفقي
+       بيفضل ٨٫٥px وبيخلي كل سطر ٣٧px بدل ٢٠px. التحديد بالـid بيمنع ده. */
+    #incomeTableWrap .ds-table--cards tbody td,
+    #incomeTableWrap .ds-table--cards tbody th,
+    #incomeTableWrap .ds-table--cards tfoot th,
+    #incomeTableWrap .ds-table--cards tfoot td { display: block; padding: var(--space-none); border: 0; }
+    /* الكابشن مكرر مع عنوان الشاشة، ومش محتاجينه فوق الكروت */
+    #incomeTableWrap .ds-table--cards caption { display: none; }
+    /* خلية فاضية (ملاحظات «—») مش بتضيف سطر في الكارت */
+    #incomeTableWrap .ds-table--cards td[data-empty="true"] { display: none; }
+    #incomeTableWrap .ds-table--cards tbody th { font-size: var(--ds-text-body-lg); font-weight: var(--weight-800); }
+    /* رقم الشقة هو عنوان الكارت: بنسمّيه «شقة» بدل رقم سايب لوحده */
+    #incomeTableWrap .ds-table--cards tbody th::before { content: "شقة "; color: var(--ds-text-3); font-weight: var(--weight-600); }
+    #incomeTableWrap .ds-table--cards tfoot tr { margin-top: var(--space-50); padding-top: var(--space-60); border-top: var(--ds-border-1) solid var(--ds-line); }
+    #incomeTableWrap .ds-table--cards tfoot td:empty { display: none; }
+    /* مفيش سكرول أفقي في وضع الكروت، فالتلميح مش في محله */
+    .income-table-scroll-hint { display: none; }
+}
 #incomeCardsList .income-entry-meta { overflow-wrap: anywhere; }
 
 /* ===== Visual cleanup, part 2 (screen only, no logic changes) ===== */
