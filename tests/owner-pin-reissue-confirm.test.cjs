@@ -61,11 +61,22 @@ test('confirming the re-issue keeps the same request shape as before', async () 
     assert.equal(JSON.stringify(invokes), JSON.stringify([{ name: 'manage-owner-access', body: { resident_id: 'resident-1' } }]));
 });
 
-test('creating a first owner account does not ask for the re-issue confirmation', async () => {
+test('creating a first owner account asks for its own confirmation, not the re-issue one', async () => {
     const { app, invokes, confirms } = createHarness({ residents: unlinked, confirmed: true });
 
     await app.provisionOwnerAccess('resident-2');
 
-    assert.equal(confirms.length, 0);
+    assert.equal(confirms.length, 1);
+    assert.match(confirms[0].message, /هنعمل حساب دخول جديد لمالك/);
+    assert.equal(confirms[0].acceptLabel, 'إنشاء حساب المالك');
     assert.equal(JSON.stringify(invokes), JSON.stringify([{ name: 'manage-owner-access', body: { resident_id: 'resident-2' } }]));
+});
+
+test('cancelling the create-account confirmation sends nothing to the Edge Function', async () => {
+    const { app, invokes, confirms } = createHarness({ residents: unlinked, confirmed: false });
+
+    await app.provisionOwnerAccess('resident-2');
+
+    assert.equal(confirms.length, 1);
+    assert.equal(invokes.length, 0);
 });

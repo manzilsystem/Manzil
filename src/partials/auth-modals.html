@@ -104,13 +104,15 @@
 
     <div id="ownerTempPinModal" role="dialog" aria-modal="true" aria-labelledby="ownerTempPinTitle" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[60] hidden items-center justify-center p-4" aria-hidden="true" inert>
         <div class="app-card w-full max-w-sm rounded-3xl shadow-2xl p-6 text-center space-y-4 border">
-            <h3 id="ownerTempPinTitle" class="text-lg font-black">رمز الدخول المؤقت</h3>
+            <div class="flex justify-between items-center gap-3">
+                <button type="button" data-on="click" data-action="closeOwnerTempPinModal" aria-label="إغلاق نافذة الرمز المؤقت" class="app-confirm-close ds-icon-btn"><i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i></button>
+                <h3 id="ownerTempPinTitle" class="text-lg font-black">رمز الدخول المؤقت</h3>
+            </div>
             <p id="ownerTempPinPhone" class="text-xs text-slate-400"></p>
             <input id="ownerTempPinValue" readonly aria-label="PIN مؤقت للمالك" class="w-full app-input border rounded-2xl px-3 py-4 text-center text-3xl tracking-[0.6em] font-black" dir="ltr">
             <p class="text-xs text-amber-300">سيفتح واتساب على رقم المالك المسجل برسالة خاصة. راجع الرقم والرسالة ثم اضغط «إرسال». لا ترسله في مجموعة؛ سيُطلب من المالك تغييره عند أول دخول.</p>
-            <button type="button" data-on="click" data-action="sendOwnerTempPinOnWhatsApp" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-2xl"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i> إرسال للمالك عبر واتساب</button>
+            <button type="button" data-on="click" data-action="sendOwnerTempPinOnWhatsApp" data-autofocus class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-2xl"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i> إرسال للمالك عبر واتساب</button>
             <button type="button" data-on="click" data-action="copyOwnerTempPin" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-2xl">نسخ الرمز</button>
-            <button type="button" data-on="click" data-action="closeOwnerTempPinModal" class="w-full app-input border font-bold py-3 rounded-2xl">إغلاق</button>
         </div>
     </div>
 
