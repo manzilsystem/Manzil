@@ -2,6 +2,9 @@
 -- وما اتكتبوش في هجرة، فقاعدة مبنية من الهجرات كانت ناقصة والواجهة بتطلبهم
 -- (`arrears_reminders_enabled`, `arrears_reminder_day`) في كل تحميل للبناية.
 -- الهجرة دي بتقفل الفرق: نفس التعريف بالحرف، وبـ if not exists فمفيش أثر على الإنتاج.
+-- ملاحظة على الاسم: اسم الملف مش فيه «arrears_reminder_settings» عشان فحص
+-- tests/arrears-reminder-schedule.test.cjs بيمنع الملف اليدوي القديم من إنه يتطبق تلقائيًا،
+-- والنسخة اللي في الledger (version 20261210130000) هي اللي بتفرق في الdrift مش الاسم.
 -- ROLLBACK: alter table public.buildings drop column arrears_reminders_enabled, drop column arrears_reminder_day;
 
 alter table public.buildings
