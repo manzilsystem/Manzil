@@ -13,6 +13,25 @@ const OWNER_PIN = '654321';
 
 test.use({ serviceWorkers: 'block' });
 
+// لما فحص بيفشل، الصورة وحالة الصفحة بيفرّقوا بين «التطبيق عالق» و«الفحص نفسه غلط».
+test.afterEach(async ({ page }, testInfo) => {
+    if (testInfo.status === testInfo.expectedStatus) return;
+    try {
+        const name = testInfo.title.replace(/[^\w-]+/g, '-').slice(0, 50);
+        await page.screenshot({ path: `/tmp/ui/failure-${name}.png`, fullPage: true });
+        const state = await page.evaluate(() => ({
+            bodyClass: document.body.className,
+            hiddenTabs: Array.from(document.querySelectorAll('section[id^="tab-"]'))
+                .filter(el => el.classList.contains('hidden')).map(el => el.id),
+            hasManagerBadge: Boolean(document.querySelector('#managerNotificationsBadge')),
+            hasResidentsSection: Boolean(document.querySelector('#tab-residents')),
+        }));
+        console.log('FAILURE STATE', JSON.stringify(state));
+    } catch (error) {
+        console.log('FAILURE STATE capture failed:', error.message);
+    }
+});
+
 async function pointAtLocalStack(page) {
     await page.route(/\/rest\/v1\/.*|\/auth\/v1\/.*|\/functions\/v1\/.*/, async route => {
         const url = new URL(route.request().url());
@@ -36,7 +55,14 @@ async function pointAtLocalStack(page) {
     });
     await page.route('**/index.html*', async route => {
         const response = await route.fetch();
-        const body = (await response.text()).replace(/connect-src 'self' [^;]+/, `connect-src 'self' ${ctx.url} wss://${new URL(ctx.url).host}`);
+        // الستاك المحلي بيكلم REST على http وrealtime على ws (مش wss)، والـCSP في
+        // index.html مكتوب على مضيف الإنتاج. لو ws:// مش مسموح، الـrealtime بيتقفل
+        // والشاشة بتفضل مخفية من غير أي طلب باين في اللوج.
+        const localHost = new URL(ctx.url).host;
+        const body = (await response.text()).replace(
+            /connect-src 'self' [^;]+/,
+            `connect-src 'self' ${ctx.url} ws://${localHost} wss://${localHost}`
+        );
         await route.fulfill({ response, body, headers: { ...response.headers(), 'content-type': 'text/html; charset=utf-8' } });
     });
 }
@@ -72,8 +98,11 @@ function watchBackend(page) {
     const log = [];
     page.on('response', async response => {
         const url = response.url();
-        const interesting = response.status() >= 400 || /\/(functions|auth)\/v1\//.test(url);
-        if (!interesting) return;
+        // كل طلب للستاك المحلي بيتسجل (مش 4xx بس): لما الشاشة تفضل مخفية، السؤال
+        // الأول هو «إيه آخر طلب اتعمل»، وده مش بيبان لو سجلنا الأخطاء بس.
+        const interesting = response.status() >= 400
+            || /\/(functions|auth)\/v1\//.test(url)
+            || url.startsWith(ctx.url);
         let body = '';
         try { body = (await response.text()).slice(0, 500); } catch {}
         log.push(`${response.status()} ${response.request().method()} ${url} :: ${body}`);
