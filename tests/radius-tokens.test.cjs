@@ -13,7 +13,7 @@ const escape = value => value.replace(/[.%]/g, '\\$&');
 // Canonical radius scale. Corner rounding is theme-independent, so every token
 // lives only in the base :root layer and never inside a per-theme block.
 const RADIUS_TOKENS = {
-    'radius-lg': '1rem',
+    'radius-lg': '16px',
     'radius-pill': '999px',
     'radius-circle': '50%'
 };
@@ -22,15 +22,15 @@ const RADIUS_TOKENS = {
 // rem (--radius-55 = .55rem); every step mirrors the literal it replaced so that
 // routing the small corner radii introduces no visual change.
 const FINE_RADIUS_TOKENS = {
-    'radius-55': '.55rem',
-    'radius-60': '.6rem',
-    'radius-65': '.65rem',
-    'radius-70': '.7rem',
-    'radius-75': '.75rem',
-    'radius-80': '.8rem',
-    'radius-85': '.85rem',
-    'radius-90': '.9rem',
-    'radius-95': '.95rem'
+    'radius-55': '8.8px',
+    'radius-60': '9.6px',
+    'radius-65': '10.4px',
+    'radius-70': '11.2px',
+    'radius-75': '12px',
+    'radius-80': '12.8px',
+    'radius-85': '13.6px',
+    'radius-90': '14.4px',
+    'radius-95': '15.2px'
 };
 
 // Canonical radius tail: the remaining one-off corner radii, so every
@@ -38,17 +38,17 @@ const FINE_RADIUS_TOKENS = {
 // literal. Same suffix convention; --radius-none is the zero (square) corner.
 const TAIL_RADIUS_TOKENS = {
     'radius-none': '0',
-    'radius-16': '.16rem',
-    'radius-25': '.25rem',
-    'radius-30': '.3rem',
-    'radius-35': '.35rem',
-    'radius-45': '.45rem',
-    'radius-50': '.5rem',
-    'radius-110': '1.1rem',
-    'radius-120': '1.2rem',
-    'radius-125': '1.25rem',
-    'radius-135': '1.35rem',
-    'radius-150': '1.5rem'
+    'radius-16': '2.56px',
+    'radius-25': '4px',
+    'radius-30': '4.8px',
+    'radius-35': '5.6px',
+    'radius-45': '7.2px',
+    'radius-50': '8px',
+    'radius-110': '17.6px',
+    'radius-120': '19.2px',
+    'radius-125': '20px',
+    'radius-135': '21.6px',
+    'radius-150': '24px'
 };
 
 test('the :root block defines the canonical radius scale', () => {
