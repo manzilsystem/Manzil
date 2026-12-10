@@ -943,6 +943,50 @@ function exportToCSV(month = landlordReportMonth, purposeFilter = landlordReport
     toast(`تم تصدير تقرير ${reportMonth}`,'success');
 }
 
+/**
+ * تصدير تقرير المالك الشهري إلى Excel: ورقة ملخص بنفس أرقام الشاشة وورقة تفاصيل بحركات الشهر.
+ * بياخد نفس موديل الشاشة والـPDF، فالأرقام ما بتختلفش بين التصديرات.
+ */
+function exportLandlordReportExcel() {
+    if (!requireManager()) return;
+    const month = getSelectedReportMonth() || landlordReportMonth;
+    if (!month) { toast('اعرض معاينة التقرير أولًا','error'); return; }
+    if (typeof exportReportWithDetailExcel !== 'function') return;
+    const model = buildLandlordReportModel(month, landlordReportPurposeFilter, landlordReportCashAccountFilter, landlordReportPaymentMethodFilter, landlordReportResidentFilter);
+    /** @type {any[][]} */
+    const summary = [['البند', 'القيمة']];
+    /** @type {Array<{ label: string, cents?: number, text?: string }>} */
+    const summaryItems = getLandlordSummaryItems(model);
+    summaryItems.forEach(item => {
+        summary.push([item.label, typeof item.text === 'string' ? item.text : toCents(item.cents) / 100]);
+    });
+    const residentsById = model.residentsById;
+    const details = [['النوع','الوصف','الشقة','الشهر','المبلغ','الغرض','الصندوق','طريقة الدفع','ملاحظات']];
+    model.inc.forEach(i => {
+        const r = residentsById.get(i.residentId);
+        details.push(['تحصيل', r?.name || '', r?.apartmentNumber || '', i.month, toCents(i.amount) / 100,
+            reportPurposeLabel(i.purposeCode), reportCashAccountLabel(i.cashAccountCode),
+            getIncomePaymentMethodLabel(i.paymentMethod), paymentNoteLabel(i.notes)]);
+    });
+    model.exp.forEach(e => details.push(['مصروف', e.title, '', e.month, toCents(e.amount) / 100, '', reportCashAccountLabel(e.cashAccountCode), '', [e.category, e.notes].filter(Boolean).join(' ')]));
+    const monthKey = monthLabelToKey(month) || '';
+    const purposeSuffix = landlordReportPurposeFilter ? `_${landlordReportPurposeFilter}` : '';
+    const cashSuffix = landlordReportCashAccountFilter ? `_${landlordReportCashAccountFilter}` : '';
+    const methodSuffix = landlordReportPaymentMethodFilter ? `_pay_${landlordReportPaymentMethodFilter}` : '';
+    const residentSlug = reportResidentFileSlug(landlordReportResidentFilter);
+    const residentSuffix = residentSlug ? `_apt_${residentSlug}` : '';
+    const filename = `manzil_report_${monthKey ? monthKey.slice(0, 7) : Date.now()}${purposeSuffix}${cashSuffix}${methodSuffix}${residentSuffix}`;
+    exportReportWithDetailExcel(filename, `تقرير المالك الشهري - ${state.buildingName || 'Manzil'}`, summary, details, {
+        'الشهر': month,
+        'الشقة': model.residentLabel,
+        'الغرض': reportPurposeLabel(landlordReportPurposeFilter),
+        'الصندوق': model.cashAccountLabel,
+        'طريقة الدفع': model.paymentMethodLabel,
+        'تاريخ الإنشاء': new Date()
+    });
+    toast(`تم تصدير تقرير ${month} إلى Excel`, 'success');
+}
+
 function renderLandlordReportPdfHtml(month, purposeFilter = '', cashAccountFilter = '', paymentMethodFilter = '', residentFilter = '') { return withRawDigits(() => renderLandlordReportPdfHtmlBody(month, purposeFilter, cashAccountFilter, paymentMethodFilter, residentFilter)); }
 function renderLandlordReportPdfHtmlBody(month, purposeFilter = '', cashAccountFilter = '', paymentMethodFilter = '', residentFilter = '') {
     const model = buildLandlordReportModel(month, purposeFilter, cashAccountFilter, paymentMethodFilter, residentFilter);
@@ -4438,6 +4482,7 @@ if (typeof window !== 'undefined') {
     window.printLandlordReport = printLandlordReport;
     window.exportLandlordReportPdf = exportLandlordReportPdf;
     window.exportToCSV = exportToCSV;
+    window.exportLandlordReportExcel = exportLandlordReportExcel;
     window.generatePeriodReport = generatePeriodReport;
     window.printPeriodReport = printPeriodReport;
     window.exportPeriodReportCsv = exportPeriodReportCsv;

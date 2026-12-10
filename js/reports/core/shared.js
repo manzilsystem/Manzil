@@ -1041,7 +1041,7 @@ function getLandlordReportSignature(month, purposeFilter = '', cashAccountFilter
 }
 
 function setLandlordReportActionsEnabled(enabled) {
-    ['reportPrintBtn', 'reportPdfBtn', 'reportExportBtn'].forEach(id => {
+    ['reportPrintBtn', 'reportPdfBtn', 'reportExportBtn', 'reportExcelBtn'].forEach(id => {
         const button = /** @type {HTMLButtonElement} */ (document.getElementById(id));
         if (button) button.disabled = !enabled;
     });
