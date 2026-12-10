@@ -26,7 +26,11 @@ permissions:
 jobs:
   cross-browser:
     name: Cross-browser smoke (${{ matrix.browser }})
-    runs-on: ubuntu-latest
+    # مثبّت على ubuntu-24.04 عن قصد: صورة ubuntu-latest بقت 26.04، وapt فيها
+    # مابقاش لاقي باكدجات الاعتماديات اللي `playwright install --with-deps` بيطلبها
+    # (fonts-unifont, xfonts-cyrillic, fonts-freefont-ttf)، فالجوب كان بيفشل
+    # قبل ما يشغّل أي تست. لما الصور الجديدة تبقى عندها الباكدجات، نشيل التثبيت.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
