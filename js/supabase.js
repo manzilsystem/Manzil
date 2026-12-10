@@ -825,6 +825,22 @@ async function checkReviewNeededNotification(force) {
     }
 }
 
+// تذكير قبل الميعاد: ٣ أيام قبل يوم الاشتراك، إشعار واحد في الشهر لكل عمارة وبس لو فيه
+// شقق لسه ما سددتش. السيرفر بيحسب النافذة والعدد من الجداول، والاستدعاء مرة كل ٦ ساعات
+// على الأكثر عشان مايبقاش فيه طلب مع كل تنقل.
+let subscriptionDueCheckedAt = 0;
+async function checkSubscriptionDueNotification(force) {
+    if (!force && Date.now() - subscriptionDueCheckedAt < 6 * 60 * 60 * 1000) return;
+    subscriptionDueCheckedAt = Date.now();
+    try {
+        const { data, error } = await supabaseClient.rpc('notify_subscription_due_if_needed');
+        if (error) throw error;
+        if (Number(data) > 0) await refreshNotificationsFromServer({ force: true });
+    } catch (error) {
+        console.warn('Subscription-due check failed:', error);
+    }
+}
+
 function stopOwnerNotificationsRealtime() {
     if (!ownerNotificationsChannel) return;
     const channel = ownerNotificationsChannel;
@@ -1302,6 +1318,7 @@ async function loadState() {
     subscribeManagerNotificationsRealtime();
     if (currentUserRole === 'manager') checkBackupStaleNotification();
     if (currentUserRole === 'manager') checkReviewNeededNotification();
+    if (currentUserRole === 'manager') checkSubscriptionDueNotification();
     if (typeof syncPushSubscription === 'function') syncPushSubscription();
     // بلاغات دفعات المالك: بتتحمّل مع حالة المالك عشان تظهر في بوابة المالك من أول رسم.
     if (currentUserRole === 'owner' && typeof loadOwnerPaymentReportsForOwner === 'function') {

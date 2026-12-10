@@ -78,6 +78,15 @@ payments reach the manager through `collection_due` plus the reminder job), and 
 rows of either kind. A new kind needs a migration, a producer, and an `action_path` the router
 handles.
 
+`collection_due` has two producers. `private.queue_arrears_reminder_nudges` writes the after-due
+nudge (one per month, from the reminder day, never before the due day plus grace days).
+`public.notify_subscription_due_if_needed` writes the before-due reminder: three days ahead of
+`subscription_due_day`, one notification per building per month, only when at least one apartment
+still owes this month, and it opens the unpaid apartments list (`#arrears-reminders`). Suspended
+apartments and apartments whose billing has not started are not counted. Both keys live in the same
+kind, and their dedupe keys are different (`arrears-nudge:YYYY-MM` and `subscription-due:YYYY-MM`),
+so a paid month produces neither.
+
 `announcement` is reserved for now: its only producer was `public.notify_client_error_spike` (the
 client-error monitor), and that producer is stopped because the notification opened the settings
 screen, not the thing itself, and the app has no error log screen to open instead. The function keeps
