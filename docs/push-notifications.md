@@ -70,8 +70,10 @@ An unknown or unusable path never does nothing: the router returns `false` and t
 notification itself. A path that points at a row that is no longer in local state (a deleted
 expense) also falls through to the notification list.
 
-`public.notifications.kind` is a CHECK constraint. Two of its values are reserved and have no
-producer: `unpaid` and `partial`. Arrears and partial payments reach the manager through
-`collection_due` plus the reminder job, so nothing inserts these two today. They stay in the
-constraint for older rows; do not reuse them for a new producer without a migration and a matching
-`action_path`.
+`public.notifications.kind` is a CHECK constraint and it now lists only kinds that a producer
+actually writes: `payment`, `expense`, `collection_due`, `backup_stale`, `announcement`,
+`review_needed`. `unpaid` and `partial` were removed by
+`20261210100000_drop_dead_notification_kinds.sql`: no producer ever wrote them (arrears and partial
+payments reach the manager through `collection_due` plus the reminder job), and production held zero
+rows of either kind. A new kind needs a migration, a producer, and an `action_path` the router
+handles.
