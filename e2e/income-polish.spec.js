@@ -152,7 +152,7 @@ test('paying last month and the current month records both months', async ({ pag
     await page.locator(`#incomeMonthsGrid input[data-income-month="${months.current}"]`).check();
 
     await expect(page.locator('#incomeAmount')).toHaveValue('200');
-    await expect(page.locator('#incomeAllocationSummary')).toContainText('٢ شهر');
+    await expect(page.locator('#incomeAllocationSummary')).toContainText('على شهرين');
     await expect(page.locator('#incomeAllocationRows')).toContainText(arDigits(months.previous));
     await expect(page.locator('#incomeAllocationRows')).toContainText(arDigits(months.current));
 
