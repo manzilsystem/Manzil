@@ -8401,3 +8401,16 @@ button.dash-row:hover, button.dash-row:focus-visible { background: var(--c-surfa
 .owner-settings-body { padding: var(--ow-2) var(--ow-3) var(--ow-3); overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .owner-settings-foot { padding: var(--ow-2) var(--ow-3) var(--ow-3); border-top: 1px solid var(--ow-hair); }
 .owner-settings-done { width: 100%; min-height: 44px; }
+
+/* ===== نسبة سطر النصوص العربية على المستوى العام =====
+   النصوص اللي بتلف على أكتر من سطر (وصف كارت، جسم إشعار، سطر توضيحي، تلميح حقل)
+   كانت على ١٫٣٣ (text-xs) أو ١٫٤–١٫٥، فالسطور بتركب على بعض مع الخط العربي:
+   جسم الإشعار مثلًا ١٢٫٧٥px وصندوق الحرف ٢٣px والمسافة بين السطور ١٧px.
+   النسبة الموحّدة ١٫٧٥ من توكِن --ds-leading-ar، وبتتطبّق على النصوص اللي بتلف بس،
+   فالأزرار والشرائح والأرقام اللي سطر واحد سطرها ما بيتغيّرش. */
+p.text-xs, p.text-sm, p.text-base,
+span.block.text-xs, span.block.text-sm,
+li.text-xs, li.text-sm,
+.manager-notification-row .block,
+.dash-row-sub, .dash-hero-sub, .dash-hero-label, .dash-alerts-empty, .dash-answers-title,
+.cashbox-metric-gloss, .cashbox-stat-label, .residents-head-sub { line-height: var(--ds-leading-ar); }

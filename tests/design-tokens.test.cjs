@@ -265,7 +265,7 @@ test('line-height declarations use the canonical leading scale', () => {
         .map(match => match[1].trim());
     assert.ok(values.length > 0);
     const part = new RegExp(
-        `^(?:var\\(--leading-(?:${Object.keys(LEADINGS).join('|')})\\)|var\\(--space-115\\))(?:\\s*!important)?$`
+        `^(?:var\\(--leading-(?:${Object.keys(LEADINGS).join('|')})\\)|var\\(--ds-leading-ar\\)|var\\(--space-115\\))(?:\\s*!important)?$`
     );
     for (const value of values) {
         assert.match(value, part, value);

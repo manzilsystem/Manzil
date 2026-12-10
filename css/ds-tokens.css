@@ -114,6 +114,9 @@
     --ds-leading-tight: var(--leading-135);
     --ds-leading-body: var(--leading-170);
     --ds-leading-loose: var(--leading-190);
+    /* نسبة سطر النصوص العربية اللي بتلف على أكتر من سطر: ١٫٧٥.
+       مقاسة على ١٢٫٧٥px و١٧px — تحت كده السطور بتركب على بعض مع الخط العربي. */
+    --ds-leading-ar: var(--leading-175);
 
     --ds-tracking-label: var(--tracking-8);
 
