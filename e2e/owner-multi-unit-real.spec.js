@@ -117,6 +117,15 @@ async function addApartment(page, { name, phone, floorIndex = 1, amount = null }
     const provisionButton = page.locator('#residentForm [data-action="saveResidentAndProvisionOwner"]');
     await expect(provisionButton).toBeVisible({ timeout: 15_000 });
     await provisionButton.click({ timeout: 60_000 });
+    // «إنشاء حساب المالك» بقى بيسأل في نافذة التأكيد الموحّدة قبل ما يعمل الحساب.
+    // بنأكدها، والفحص بيفضل بيتحقق من النتيجة النهائية: الحساب بيتعمل ونافذة الرمز بتفتح.
+    const createConfirm = page.locator('#appConfirmModal');
+    await createConfirm.waitFor({ state: 'visible', timeout: 5_000 }).catch(() => {});
+    if (await createConfirm.isVisible()) {
+        await expect(page.locator('#appConfirmTitle')).toHaveText('تأكيد إنشاء حساب المالك');
+        await page.click('#appConfirmSubmit');
+        await expect(createConfirm).toBeHidden({ timeout: 15_000 });
+    }
     return apartment.trim();
 }
 
