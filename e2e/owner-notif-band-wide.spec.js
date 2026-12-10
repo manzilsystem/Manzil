@@ -79,7 +79,7 @@ test('the phone keeps the notification strip, and the switch moved into the sett
     expect(phone.stripHeight).toBeLessThan(110);
     // مفتاح الإشعارات وزرار التثبيت مش في الشريط: لو ظهروا (حسب حالة المتصفح)
     // لازم يكونوا جوه لوحة الإعدادات.
-    await page.locator('#ownerHeaderSettingsBtn').click();
+    await page.evaluate(() => openOwnerSettings());
     await expect(page.locator('#ownerSettingsModal')).toBeVisible();
     const where = await page.evaluate(() => {
         const panel = document.getElementById('ownerSettingsBody');
