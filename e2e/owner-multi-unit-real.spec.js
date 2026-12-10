@@ -104,8 +104,6 @@ async function addApartment(page, { name, phone }) {
     // «حفظ الشقة» العادي بيسجّل الشقة بس. إنشاء حساب المالك وPIN المؤقت ليه زرار
     // منفصل جوه قسم «دخول المالك بالجوال» — من غيره مفيش حساب ومفيش PIN.
     await page.click('#residentOwnerAccess summary');
-    // ربط رقم موجود بيتأكد بمودال confirm من المتصفح، وPlaywright بيرفضه افتراضيًا.
-    page.once('dialog', dialog => dialog.accept());
     await page.click('#residentForm [data-action="saveResidentAndProvisionOwner"]');
     return apartment.trim();
 }
@@ -152,6 +150,9 @@ test('a manager links a second apartment to the same owner phone, and the owner 
     test.skip(!enabled, 'runs only in the multi-unit CI job');
     test.setTimeout(240_000);
     await pointAtLocalStack(page);
+    // ربط رقم موجود بيستخدم confirm() من المتصفح. معالج دائم (مش once) عشان أي
+    // مودال من المتصفح ما يعلّقش الـclick ولا يفشل ربط الشقة التانية.
+    page.on('dialog', dialog => dialog.accept());
     const backendLog = watchBackend(page);
 
     try {
