@@ -58,6 +58,13 @@ jobs:
           test -n "$db_url"
           psql "$db_url" -v ON_ERROR_STOP=1 -f tests/owner-notification-unit-label.integration.sql
 
+      - name: collection_due closes when the building is fully paid
+        shell: bash
+        run: |
+          db_url="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          test -n "$db_url"
+          psql "$db_url" -v ON_ERROR_STOP=1 -f tests/close-collection-due.integration.sql
+
       - name: Stop local Supabase stack
         if: always()
         run: if command -v supabase >/dev/null 2>&1; then supabase stop --no-backup; fi

@@ -975,12 +975,13 @@
 
     <!-- Resident Modal -->
     <div id="residentModal" role="dialog" aria-modal="true" aria-labelledby="residentModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
-        <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
+        <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn sticky-modal-card">
             <div class="settings-modal-header px-5 py-4 flex justify-between items-center">
                 <button data-on="click" data-action="closeModal" data-args='["residentModal"]' aria-label="إغلاق نافذة بيانات الشقة" class="text-white/80 hover:text-white inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem] -m-2"><i class="fa-solid fa-xmark text-lg"></i></button>
                 <h3 id="residentModalTitle" class="font-bold text-sm">شقة جديدة</h3>
             </div>
-            <form id="residentForm" novalidate data-on="submit" data-action="handleResidentSubmit" data-pass="event" class="p-5 space-y-3 max-h-[80vh] overflow-y-auto">
+            <form id="residentForm" novalidate data-on="submit" data-action="handleResidentSubmit" data-pass="event" class="sticky-modal-form">
+                <div class="sticky-modal-body space-y-3">
                 <input type="text" id="residentName" aria-label="اسم المالك" placeholder="اسم المالك" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none">
                 <div class="grid grid-cols-2 resident-pair-grid gap-2">
                     <select id="residentFloor" aria-label="الدور" data-on="change" data-action="updateResidentApartmentOptions" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"><option value="">اختر الدور</option></select>
@@ -1022,7 +1023,10 @@
                         <button type="button" data-on="click" data-action="saveResidentAndProvisionOwner" class="w-full bg-emerald-700 hover:bg-emerald-600 text-white py-2.5 rounded-xl text-xs font-bold">حفظ وإنشاء PIN المالك</button>
                     </div>
                 </details>
-                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-2xl font-bold transition">حفظ الشقة</button>
+                </div>
+                <div class="sticky-modal-footer">
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-2xl font-bold transition">حفظ الشقة</button>
+                </div>
             </form>
         </div>
     </div>

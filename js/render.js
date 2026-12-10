@@ -638,7 +638,6 @@ function renderDashboard() {
 
     renderDashboardRecent();
     renderDashboardAlerts();
-    refreshDashboardPendingOwnerReports();
 
     // التحليلات التفصيلية تحت «التحليلات والتفاصيل المالية» زي ما هي.
     const period = getDashboardPeriod();
@@ -684,20 +683,22 @@ function renderDashboardAlerts() {
     if (!card) return;
     if (typeof renderDashboardRemindersCard === 'function') renderDashboardRemindersCard();
     const remindersRow = document.getElementById('dashboardRemindersCard');
-    const reportsRow = document.getElementById('dashboardOwnerReportsAlert');
-    const reportsText = document.getElementById('dashboardOwnerReportsText');
-    const pending = Number(dashboardPendingOwnerReports);
-    const hasPending = Number.isFinite(pending) && pending > 0;
-    if (reportsRow) reportsRow.classList.toggle('hidden', !hasPending);
-    if (reportsText && hasPending) {
-        reportsText.textContent = arabicCount(pending, { zero: '', one: 'بلاغ واحد بانتظار قرارك', two: 'بلاغين بانتظار قرارك', few: 'بلاغات بانتظار قرارك', many: 'بلاغًا بانتظار قرارك' });
-    }
-    const notifRow = document.getElementById('dashboardNotificationsAlert');
-    const notifText = document.getElementById('dashboardNotificationsText');
     // نفس ترتيب الجرس (فلوس ← اشتراكات ← بلاغات ← مراجعة) من نفس الهيلبر، عشان التنبيه يقول أول حاجة مستنية المدير.
     const unreadAll = (Array.isArray(state.managerNotifications) ? state.managerNotifications : []).filter(notification => !notification.readAt);
     const unreadNotifications = typeof sortManagerNotifications === 'function' ? sortManagerNotifications(unreadAll) : unreadAll;
     const unread = unreadNotifications.length;
+    // البلاغات المعلّقة مالهاش عدّاد خاص بيها: مصدرها الوحيد إشعار review_needed نفسه،
+    // فأي قرار بيقفل الإشعار (أو يحدّث عدده) بيوصل للرئيسية في نفس اللحظة.
+    const reportsRow = document.getElementById('dashboardOwnerReportsAlert');
+    const reportsText = document.getElementById('dashboardOwnerReportsText');
+    const pendingReportsNotification = unreadNotifications.find(notification => notification.kind === 'review_needed') || null;
+    const hasPending = Boolean(pendingReportsNotification);
+    if (reportsRow) reportsRow.classList.toggle('hidden', !hasPending);
+    if (reportsText && hasPending) {
+        reportsText.textContent = pendingReportsNotification.title || 'فيه بلاغ دفع مستني قرارك';
+    }
+    const notifRow = document.getElementById('dashboardNotificationsAlert');
+    const notifText = document.getElementById('dashboardNotificationsText');
     const topBucketLabel = unread && typeof groupManagerNotifications === 'function'
         ? (groupManagerNotifications(unreadNotifications)[0]?.label || '')
         : '';
@@ -706,40 +707,14 @@ function renderDashboardAlerts() {
         notifText.textContent = `${arabicCount(unread, { zero: '', one: 'إشعار واحد جديد', two: 'إشعارين جداد', few: 'إشعارات جداد', many: 'إشعارًا جديد' })} من إدارة العمارة${topBucketLabel ? `، أولها ${topBucketLabel}` : ''}`;
     }
     const remindersShown = Boolean(remindersRow && !remindersRow.classList.contains('hidden'));
-    const items = (remindersShown ? 1 : 0) + (hasPending ? 1 : 0) + (unread ? 1 : 0);
     const empty = document.getElementById('dashboardAlertsEmpty');
-    if (empty) empty.classList.toggle('hidden', items > 0);
+    if (empty) empty.classList.toggle('hidden', !(remindersShown || hasPending || unread));
+    // الشارة = عدد الإشعارات غير المقروءة وبس. مفيش تجميع: رقم مجمّع جنب أيقونة الإشعارات
+    // بيخلي الواحد يسأل «الرقم ده معناه إيه»، والتذكيرات والبلاغات ليها صفوفها بنصها.
     const badge = document.getElementById('dashboardAlertsCount');
     if (badge) {
-        badge.textContent = items ? fmtNum(items) : '';
-        badge.classList.toggle('hidden', items === 0);
-    }
-}
-
-/** عدد بلاغات الدفع المنتظرة لقرار المدير — استعلام واحد خفيف، مرة كل دقيقة على الأكثر. */
-let dashboardPendingOwnerReports = 0;
-let dashboardPendingOwnerReportsAt = 0;
-let dashboardPendingOwnerReportsBusy = false;
-async function refreshDashboardPendingOwnerReports() {
-    if (dashboardPendingOwnerReportsBusy) return;
-    if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
-    if (typeof activeBuildingId === 'undefined' || !activeBuildingId) return;
-    if (Date.now() - dashboardPendingOwnerReportsAt < 60000) return;
-    dashboardPendingOwnerReportsBusy = true;
-    dashboardPendingOwnerReportsAt = Date.now();
-    try {
-        const { count, error } = await supabaseClient.from('owner_payment_reports')
-            .select('id', { count: 'exact', head: true })
-            .eq('building_id', activeBuildingId)
-            .eq('status', 'pending');
-        if (!error && typeof count === 'number') {
-            dashboardPendingOwnerReports = count;
-            renderDashboardAlerts();
-        }
-    } catch (error) {
-        // الشبكة قطعت: نسيب التنبيه زي ما هو بدل ما نقول صفر غلط.
-    } finally {
-        dashboardPendingOwnerReportsBusy = false;
+        badge.textContent = unread ? fmtNum(unread) : '';
+        badge.classList.toggle('hidden', unread === 0);
     }
 }
 
