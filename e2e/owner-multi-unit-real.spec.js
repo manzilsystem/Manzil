@@ -91,12 +91,15 @@ async function openTab(page, tab) {
     await expect(page.locator(`#tab-${tab}`)).toBeVisible({ timeout: 30_000 });
 }
 
-async function addApartment(page, { name, phone }) {
+async function addApartment(page, { name, phone, floorIndex = 1 }) {
+    // مودال الـPIN بيغطي الشاشة (z-60) ولو فاضل مفتوح بيمنع أي ضغطة تحته،
+    // فالفحص بيعلّق لحد ما وقته يخلص من غير رسالة تقول السبب.
+    await expect(page.locator('#ownerTempPinModal')).toBeHidden({ timeout: 15_000 });
     await openTab(page, 'residents');
     await page.click('#tab-residents button[data-action="openResidentModal"]');
     await expect(page.locator('#residentForm')).toBeVisible();
     await page.fill('#residentName', name);
-    await page.selectOption('#residentFloor', { index: 1 });
+    await page.selectOption('#residentFloor', { index: floorIndex });
     await page.waitForTimeout(200);
     const apartment = await page.locator('#residentApartment option').nth(1).textContent();
     await page.selectOption('#residentApartment', { index: 1 });
@@ -104,7 +107,7 @@ async function addApartment(page, { name, phone }) {
     // «حفظ الشقة» العادي بيسجّل الشقة بس. إنشاء حساب المالك وPIN المؤقت ليه زرار
     // منفصل جوه قسم «دخول المالك بالجوال» — من غيره مفيش حساب ومفيش PIN.
     await page.click('#residentOwnerAccess summary');
-    await page.click('#residentForm [data-action="saveResidentAndProvisionOwner"]');
+    await page.click('#residentForm [data-action="saveResidentAndProvisionOwner"]', { timeout: 60_000 });
     return apartment.trim();
 }
 
@@ -120,8 +123,10 @@ async function readTemporaryPin(page, { optional = false } = {}) {
     }
     const pin = await page.locator('#ownerTempPinValue').inputValue();
     expect(pin).toMatch(/^\d{8}$/);
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
+    // الإغلاق بزر المودال نفسه: Escape مش مربوط، والمودال لو فضل مفتوح بيمنع
+    // الضغطة اللي بعده (وده اللي خلّى الشقة التانية تعلّق ٤ دقايق).
+    await page.click('#ownerTempPinModal [data-action="closeOwnerTempPinModal"]');
+    await expect(modal).toBeHidden({ timeout: 15_000 });
     return pin;
 }
 
@@ -163,12 +168,18 @@ test('a manager links a second apartment to the same owner phone, and the owner 
         throw error;
     }
 
+    // إعادة المحاولة بتشتغل على نفس العمارة، فبتاخد دور ورقم تانيين عشان ما تصطدمش
+    // بشقة الجولة اللي فشلت (رقم الشقة فريد في العمارة).
+    const attempt = testInfo.retry || 0;
+    const ownerPhone = attempt === 0 ? OWNER_PHONE : `+20150000022${attempt + 2}`;
+    const floorIndex = 1 + attempt;
+
     // ١) الشقة الأولى: حساب مالك جديد برقم الواتساب التجريبي.
-    const firstApartment = await addApartment(page, { name: 'مالك الوحدتين', phone: OWNER_PHONE });
+    const firstApartment = await addApartment(page, { name: 'مالك الوحدتين', phone: ownerPhone, floorIndex });
     const firstPin = await readTemporaryPin(page);
 
     // ٢) الشقة التانية بنفس الرقم: ده اللي كان بيترفض قبل الإصلاح.
-    const secondApartment = await addApartment(page, { name: 'مالك الوحدتين', phone: OWNER_PHONE });
+    const secondApartment = await addApartment(page, { name: 'مالك الوحدتين', phone: ownerPhone, floorIndex });
     const secondPin = await readTemporaryPin(page, { optional: true });
     const temporaryPin = secondPin || firstPin;
     expect(secondApartment).not.toEqual(firstApartment);
@@ -178,7 +189,7 @@ test('a manager links a second apartment to the same owner phone, and the owner 
     await page.goto('/index.html');
     await page.waitForFunction(() => typeof window.submitSupabaseLogin === 'function');
     await page.click('#loginModeOwner');
-    await page.fill('#authIdentifier', OWNER_PHONE);
+    await page.fill('#authIdentifier', ownerPhone);
     await page.fill('#authPassword', temporaryPin);
     await page.click('.auth-login-form button[type="submit"]');
     await expect(page.locator('#ownerPinChangeModal')).toBeVisible({ timeout: 60_000 });

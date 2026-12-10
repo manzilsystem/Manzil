@@ -131,7 +131,9 @@ jobs:
           export BUILDING_ID="$(node -e "console.log(require('/tmp/ui/fixture.json').buildingId)")"
           export MANAGER_ID="$(node -e "console.log(require('/tmp/ui/fixture.json').managerId)")"
           export BEFORE_COUNTS="$(node -e "console.log(JSON.stringify(require('/tmp/ui/fixture.json').before))")"
-          node scripts/multi-unit-fixture.cjs cleanup | tee /tmp/ui/cleanup.json
+          # من غير pipe: كده فشل التنضيف بيطلع بخطأه الحقيقي بدل ملف JSON فاضي.
+          node scripts/multi-unit-fixture.cjs cleanup > /tmp/ui/cleanup.json
+          cat /tmp/ui/cleanup.json
           node -e "const r=require('/tmp/ui/cleanup.json');const ok=JSON.stringify(r.after)===JSON.stringify(r.expected);console.log('after',JSON.stringify(r.after),'before',JSON.stringify(r.expected));process.exit(ok?0:1)"
 
       - name: Stop the stack
