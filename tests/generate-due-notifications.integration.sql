@@ -3,25 +3,24 @@
 -- بيسيب إشعار واحد لكل نوع، مش اتنين. ده اللي بيسمح للسيرفر (pg_cron) والمتصفح
 -- (نسخة احتياطية) إنهم ينادوا نفس الدالة في نفس اليوم.
 --
--- الفيكستشر (tests/atomic-persistence.fixture.sql) مكتوب بالإيد وقبل الهجرات اللي
--- جابت owner_payment_reports وreview_needed، فبنطبّق الهجرات المطلوبة هنا بنفسنا
--- بدل ما نلمس الفيكستشر المشترك. كل حاجة جوه ترانزاكشن وبترجع في الآخر.
+-- الملف ده بيتشغّل على **السكيما الحقيقية** اللي بتتولّد من الهجرات نفسها
+-- (supabase db reset --local في خطوة local-seed)، مش على فيكستشر مكتوب بالإيد،
+-- فمفيش أعمدة ناقصة بتظهر بعد كل هجرة.
+--
+-- كل حاجة جوه ترانزاكشن وبترجع في الآخر. الـtriggers بتتقفل في الترانزاكشن ده عشان
+-- الفحص يقيس منطق الدالة نفسها (الـdedupe_key) مش تسليم الـpush.
 
 BEGIN;
 
--- الأعمدة اللي الهجرات ضافتها بعد الفيكستشر وبيقراها المنتج.
-ALTER TABLE public.buildings ADD COLUMN IF NOT EXISTS subscription_due_day integer NOT NULL DEFAULT 1;
-ALTER TABLE public.buildings ADD COLUMN IF NOT EXISTS primary_manager_id uuid;
-ALTER TABLE public.buildings ADD COLUMN IF NOT EXISTS state_version integer NOT NULL DEFAULT 1;
-
-\ir ../supabase/migrations/20261202130000_owner_payment_reports.sql
-\ir ../supabase/migrations/20261209200000_notification_review_needed.sql
-\ir ../supabase/migrations/20261210120000_generate_due_notifications.sql
+SET LOCAL session_replication_role = replica;
 
 -- عمارة تجريبية + شقة + بلاغ دفع معلّق من يومين: «محتاج مراجعة» بيبقى مستحق النهاردة،
--- فالدالة عندها حاجة تكتبها وبنشوف التكرار بعينه.
-INSERT INTO public.buildings (id, name, manager_name, manager_phone, default_subscription, starting_balance, current_theme)
-VALUES ('2b000000-0000-4000-8000-000000000001', 'عمارة فحص التكرار', 'مدير فحص', '+201555009900', 300, 0, 'light');
+-- فالدالة عندها حاجة تكتبها وبنشوف التكرار بعينه. primary_manager_id على السكيما
+-- الحقيقية NOT NULL، فبناخد أول بروفايل موجود.
+INSERT INTO public.buildings (id, name, manager_name, manager_phone, default_subscription, starting_balance, current_theme, primary_manager_id)
+SELECT '2b000000-0000-4000-8000-000000000001', 'عمارة فحص التكرار', 'مدير فحص', '+201555009900', 300, 0, 'light', p.id
+  FROM public.profiles p
+ LIMIT 1;
 
 INSERT INTO public.residents (id, building_id, user_id, name, apartment_number, phone, monthly_amount, notes)
 VALUES ('3b000000-0000-4000-8000-000000000001', '2b000000-0000-4000-8000-000000000001', NULL,
