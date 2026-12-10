@@ -293,7 +293,7 @@ function renderSettingsOwnerAccess() {
     setStat('settingsOwnerStatPending', needsAccountCount);
     setStat('settingsOwnerStatMissing', missingPhoneCount);
     if (!residents.length) {
-        container.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">أضف الشقق أولًا لعرض حسابات الملاك.</p>';
+        container.innerHTML = '<div class="ds-state ds-state--inline"><span class="ds-state__icon"><i class="fa-solid fa-building-circle-exclamation" aria-hidden="true"></i></span><p class="ds-state__text">أضف الشقق أولًا لعرض حسابات الملاك.</p></div>';
         return;
     }
     const normalize = value => String(value || '').toLocaleLowerCase('ar')
@@ -306,7 +306,7 @@ function renderSettingsOwnerAccess() {
         'حساب مشترك'
     ].some(value => normalize(value).includes(query)));
     if (!filtered.length) {
-        container.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">لا توجد نتائج مطابقة للبحث.</p>';
+        container.innerHTML = '<div class="ds-state ds-state--inline"><span class="ds-state__icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span><p class="ds-state__text">لا توجد نتائج مطابقة للبحث.</p></div>';
         return;
     }
     container.innerHTML = filtered.map(resident => {
