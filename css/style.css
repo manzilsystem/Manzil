@@ -3756,9 +3756,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     display: flex;
     flex-direction: column;
     gap: var(--space-50);
-    max-height: 22rem;
-    padding-inline-end: var(--space-15);
-    overflow: auto;
 }
 #settingsModal .settings-owner-row {
     display: flex;
@@ -3767,7 +3764,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     gap: var(--space-75);
     padding: var(--space-70) var(--space-80);
     border: 1px solid var(--settings-line);
-    border-radius: var(--radius-75);
+    border-radius: var(--ds-radius-card-fixed);
     background: var(--settings-surface);
 }
 #settingsModal .settings-owner-row b {
@@ -3789,8 +3786,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     border-radius: var(--ds-radius-modal-control);
     color: var(--settings-accent);
     background: color-mix(in srgb, var(--settings-accent) 10%, transparent);
-    font-size: var(--font-62);
-    font-weight: var(--weight-800);
+    padding: var(--ds-space-2) var(--ds-space-4);
+    font-size: var(--ds-text-body);
+    font-weight: var(--weight-700);
 }
 #settingsModal .settings-owner-action.secondary {
     border-color: var(--settings-line);
@@ -4818,9 +4816,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     flex-direction: column;
     gap: var(--space-15);
     min-width: 0;
-    padding: var(--space-60) var(--space-65);
+    padding: var(--ds-space-3) var(--ds-space-4);
     border: 1px solid var(--settings-line);
-    border-radius: var(--radius-70);
+    border-radius: var(--ds-radius-card-fixed);
     background: color-mix(in srgb, var(--settings-surface) 62%, transparent);
 }
 #settingsModal .settings-owner-stats i {
@@ -4834,7 +4832,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 }
 #settingsModal .settings-owner-stats b {
     color: var(--settings-text);
-    font-size: var(--font-98);
+    font-size: var(--ds-text-figure);
     font-weight: var(--weight-900);
 }
 #settingsModal .settings-owner-stats .is-linked i,
@@ -4859,7 +4857,10 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     pointer-events: none;
 }
 #settingsModal .settings-search-wrap input {
+    height: var(--ds-control-h-lg);
+    padding-block: 0;
     padding-inline-start: var(--space-210);
+    border-radius: var(--ds-radius-field);
 }
 #settingsModal .settings-session-card {
     display: flex;

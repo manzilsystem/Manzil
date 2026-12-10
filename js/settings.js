@@ -283,9 +283,10 @@ function renderSettingsOwnerAccess() {
     if (summary) {
         summary.textContent = `${arabicCount(residents.length, APARTMENT_FORMS)} · ${arabicCount(linkedCount, { zero: 'لا حسابات مرتبطة', one: 'حساب مرتبط', two: 'حسابان مرتبطان', few: 'حسابات مرتبطة', many: 'حسابًا مرتبطًا' })} · ${fmtNum(needsAccountCount)} بحاجة لإنشاء حساب · ${fmtNum(missingPhoneCount)} بدون هاتف`;
     }
+    // أرقام عربي-هندي زي سطر الملخص فوق القايمة (نفس قاعدة العرض في التطبيق)
     const setStat = (id, value) => {
         const node = document.getElementById(id);
-        if (node) node.textContent = String(value);
+        if (node) node.textContent = fmtNum(value);
     };
     setStat('settingsOwnerStatTotal', residents.length);
     setStat('settingsOwnerStatLinked', linkedCount);
