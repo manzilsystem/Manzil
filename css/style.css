@@ -8106,7 +8106,18 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
 /* ٦٠٠px على الديسكتوب، وعمود واحد بعرض الشاشة على الموبايل */
 @media (min-width: 640px) { #appConfirmModal .app-confirm-card { max-width: 37.5rem; } }
 @media (max-width: 639px) { #appConfirmModal .app-confirm-card { max-width: 100%; } }
-#appConfirmModal .app-confirm-actions { margin-top: var(--space-100); }
+#appConfirmModal .app-confirm-actions {
+    margin-top: var(--space-100);
+    /* الزر الأحمر هو الإجراء الوحيد في النافذة، فبيتقفل من X أو من بره النافذة أو Esc.
+       في نص النافذة، وبعرضه الطبيعي مش بعرض كامل، وحشو أفقي أقل من الافتراضي. */
+    display: flex;
+    justify-content: center;
+}
+#appConfirmModal #appConfirmSubmit {
+    min-height: var(--ds-control-h-lg);
+    padding-inline: var(--ds-space-3);
+    flex: 0 0 auto;
+}
 #appConfirmModal .app-confirm-head { border-bottom: 1px solid var(--border-color); }
 #appConfirmModal #appConfirmTitle { color: var(--text-main); }
 #appConfirmModal .app-confirm-message { color: var(--state-danger); }
