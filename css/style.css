@@ -4858,7 +4858,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 }
 #settingsModal .settings-search-wrap input {
     height: var(--ds-control-h-lg);
-    padding-block: 0;
+    padding-block: var(--space-none);
     padding-inline-start: var(--space-210);
     border-radius: var(--ds-radius-field);
 }
