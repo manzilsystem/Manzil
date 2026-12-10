@@ -6166,7 +6166,9 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 }
 /* Desktop: the whole facade is open, no folding and no extra scrolling. */
 @media (min-width: 1024px) {
-    .floor-band-tiles { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+    /* كارت الشقة ما بيتمدّدش على المساحة الفاضية: الأعمدة بتتكرر بالعدد اللي بيسع،
+       وعرض الكارت بيتحدد بـ18rem كحد أقصى، فالشقة الواحدة بنفس عرض الشقة اللي جانبها. */
+    .floor-band-tiles { grid-template-columns: repeat(auto-fill, minmax(9rem, 18rem)); }
     /* Desktop keeps every floor open: no folding, no extra scrolling. */
     .floor-band-tiles[data-collapsed="true"] { display: grid; }
     .floor-band-head { pointer-events: none; }
