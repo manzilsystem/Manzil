@@ -1215,6 +1215,268 @@ function withIntegerShares(items, total, centsKey) {
     return list.map((item, index) => ({ ...item, share: shares[index] }));
 }
 
+
+let operatingProfitModel = null;
+
+function populateOperatingProfitSelects() {
+    if (typeof document === 'undefined') return;
+    const months = typeof getBuildingMonthOptions === 'function' ? getBuildingMonthOptions(12) : [];
+    if (!months.length) return;
+    const current = typeof getCurrentMonth === 'function' ? getCurrentMonth() : months[months.length - 1];
+    const currentKey = typeof monthLabelToKey === 'function' ? monthLabelToKey(current) : '';
+    const defaultFrom = currentKey && typeof shiftStatementMonthKey === 'function'
+        ? (getStatementMonthLabel(shiftStatementMonthKey(currentKey, -5)) || current)
+        : current;
+    ['operatingProfitFrom', 'operatingProfitTo'].forEach(id => {
+        const el = /** @type {HTMLSelectElement | null} */ (document.getElementById(id));
+        if (!el) return;
+        const previous = el.value;
+        el.innerHTML = months.map(month => `<option value="${esc(month)}">${esc(displayMonth(month))}</option>`).join('');
+        const fallback = id === 'operatingProfitFrom' ? defaultFrom : current;
+        const value = previous || fallback;
+        el.value = months.includes(value) ? value : fallback;
+    });
+}
+
+function getOperatingProfitRange() {
+    const from = String(/** @type {HTMLSelectElement | null} */ (document.getElementById('operatingProfitFrom'))?.value || '');
+    const to = String(/** @type {HTMLSelectElement | null} */ (document.getElementById('operatingProfitTo'))?.value || '');
+    return { from, to };
+}
+
+function setOperatingProfitButtonsEnabled(enabled) {
+    ['operatingProfitPdfBtn', 'operatingProfitCsvBtn'].forEach(id => {
+        const button = /** @type {HTMLButtonElement | null} */ (document.getElementById(id));
+        if (button) button.disabled = !enabled;
+    });
+}
+
+function renderOperatingProfitHtml(model) {
+    const money = cents => fmtMoney((Math.round(Number(cents) || 0)) / 100);
+    const profitTone = model.operatingProfitCents < 0 ? 'report-tone-rose' : 'report-tone-emerald';
+    const header = renderReportHeader(model.title, [
+        'الفترة: ' + displayMonth(model.fromMonth) + ' – ' + displayMonth(model.toMonth),
+        model.expenseNote,
+        model.cashWarning
+    ], { basisId: 'operatingProfit' });
+    const cards = renderReportStatTiles([
+        { label: 'الربح أو العجز التشغيلي', cents: model.operatingProfitCents, tone: model.operatingProfitCents < 0 ? 'rose' : 'emerald' },
+        { label: 'إيراد الاستحقاق', cents: model.revenueCents },
+        { label: 'المصروف المسجّل على شهره', cents: model.expenseCents, tone: 'rose' },
+        { label: 'الصافي النقدي للفترة', cents: model.netCashCents, tone: 'sky' }
+    ]);
+    const componentRows = model.components.map(item => '<tr>'
+        + '<td>' + esc(item.label) + '</td>'
+        + '<td>' + esc(money(item.cents)) + '</td>'
+        + '<td>' + esc(item.how) + '</td>'
+        + '</tr>').join('');
+    const reconciliation = '<div class="report-block" data-operating-profit-reconciliation="1">'
+        + '<h4 class="report-block-title">مطابقة مع الصافي النقدي</h4>'
+        + '<p class="report-note">' + esc(model.reconciliationLine) + '</p>'
+        + '<table class="report-table"><thead><tr><th>المكوّن</th><th>المبلغ</th><th>إزاي اتحسب</th></tr></thead><tbody>'
+        + componentRows
+        + '<tr><td>غير مفسّر</td><td>' + esc(money(model.unexplainedCents)) + '</td><td>الفرق − مجموع المكوّنين فوق</td></tr>'
+        + '</tbody></table>'
+        + (model.hasUnexplained ? '<p class="report-note report-note-warning" data-operating-profit-unexplained="1">فيه فرق غير مفسّر في الفترة: ' + esc(money(model.unexplainedCents)) + '. لازم يتراجع قبل الاعتماد على التقرير.</p>' : '')
+        + '</div>';
+    const monthRows = model.months.map(row => '<tr>'
+        + '<td>' + esc(displayMonth(row.month)) + '</td>'
+        + '<td>' + esc(money(row.revenueCents)) + '</td>'
+        + '<td>' + esc(money(row.expenseCents)) + '</td>'
+        + '<td>' + esc(money(row.operatingProfitCents)) + '</td>'
+        + '<td>' + esc(money(row.netCashCents)) + '</td>'
+        + '</tr>').join('');
+    const totalsRow = '<tr><td>الإجمالي</td>'
+        + '<td>' + esc(money(model.revenueCents)) + '</td>'
+        + '<td>' + esc(money(model.expenseCents)) + '</td>'
+        + '<td>' + esc(money(model.operatingProfitCents)) + '</td>'
+        + '<td>' + esc(money(model.netCashCents)) + '</td></tr>';
+    const months = '<div class="report-block" data-operating-profit-months="1">'
+        + '<h4 class="report-block-title">شهرًا بشهر</h4>'
+        + '<table class="report-table"><thead><tr><th>الشهر</th><th>إيراد استحقاق</th><th>مصروف على شهره</th><th>الربح أو العجز</th><th>الصافي النقدي</th></tr></thead>'
+        + '<tbody>' + monthRows + '</tbody><tfoot>' + totalsRow + '</tfoot></table>'
+        + '</div>';
+    return header + cards + reconciliation + months;
+}
+
+function renderOperatingProfitPdfHtml(model) {
+    return withRawDigits(() => {
+        const money = cents => fmtMoney((Math.round(Number(cents) || 0)) / 100);
+        const monthRows = model.months.map(row => '<tr>'
+            + statementPdfCell(esc(displayMonth(row.month)))
+            + statementPdfCell(money(row.revenueCents))
+            + statementPdfCell(money(row.expenseCents))
+            + statementPdfCell(money(row.operatingProfitCents), row.operatingProfitCents < 0 ? 'color:#be123c;font-weight:700' : 'color:#047857;font-weight:700')
+            + statementPdfCell(money(row.netCashCents))
+            + '</tr>').join('');
+        const componentRows = model.components.map(item => '<tr>'
+            + statementPdfCell(esc(item.label))
+            + statementPdfCell(money(item.cents))
+            + statementPdfCell(esc(item.how))
+            + '</tr>').join('');
+        return reportPdfDocumentOpen()
+            + reportPdfHeader([esc(model.title)], [
+                esc('الفترة: ' + displayMonth(model.fromMonth) + ' – ' + displayMonth(model.toMonth)),
+                esc(model.basisLine),
+                esc(model.expenseNote)
+            ])
+            + '<table class="pdf-summary"><tbody>'
+            + '<tr><th>الربح أو العجز التشغيلي</th><td>' + esc(money(model.operatingProfitCents)) + '</td></tr>'
+            + '<tr><th>إيراد الاستحقاق</th><td>' + esc(money(model.revenueCents)) + '</td></tr>'
+            + '<tr><th>المصروف المسجّل على شهره</th><td>' + esc(money(model.expenseCents)) + '</td></tr>'
+            + '<tr><th>الصافي النقدي للفترة</th><td>' + esc(money(model.netCashCents)) + '</td></tr>'
+            + '</tbody></table>'
+            + '<h3>' + esc('مطابقة مع الصافي النقدي') + '</h3>'
+            + '<p>' + esc(model.reconciliationLine) + '</p>'
+            + '<table><thead><tr>' + statementPdfHeadCell('المكوّن') + statementPdfHeadCell('المبلغ') + statementPdfHeadCell('إزاي اتحسب') + '</tr></thead><tbody>'
+            + componentRows
+            + '<tr>' + statementPdfCell('غير مفسّر') + statementPdfCell(money(model.unexplainedCents)) + statementPdfCell('الفرق − مجموع المكوّنين فوق') + '</tr>'
+            + '</tbody></table>'
+            + '<h3>' + esc('شهرًا بشهر') + '</h3>'
+            + '<table><thead><tr>' + statementPdfHeadCell('الشهر') + statementPdfHeadCell('إيراد استحقاق') + statementPdfHeadCell('مصروف على شهره') + statementPdfHeadCell('الربح أو العجز') + statementPdfHeadCell('الصافي النقدي') + '</tr></thead><tbody>'
+            + monthRows
+            + '</tbody><tfoot><tr>' + statementPdfCell('الإجمالي') + statementPdfCell(money(model.revenueCents)) + statementPdfCell(money(model.expenseCents)) + statementPdfCell(money(model.operatingProfitCents)) + statementPdfCell(money(model.netCashCents)) + '</tr></tfoot></table>'
+            + reportPdfFooter('تقرير الربح التشغيلي');
+    });
+}
+
+function generateOperatingProfitReport() {
+    if (!requireManager()) return;
+    const { from, to } = getOperatingProfitRange();
+    const preview = document.getElementById('operatingProfitPreview');
+    const model = buildOperatingProfitReport(from, to);
+    operatingProfitModel = model;
+    if (!model) {
+        if (preview) preview.innerHTML = '<p class="report-preview-empty">اختار فترة صحيحة الأول.</p>';
+        setOperatingProfitButtonsEnabled(false);
+        return;
+    }
+    if (preview) preview.innerHTML = renderOperatingProfitHtml(model);
+    setOperatingProfitButtonsEnabled(true);
+}
+
+function exportOperatingProfitCsv() {
+    if (!requireManager()) return;
+    const model = operatingProfitModel || (() => {
+        const { from, to } = getOperatingProfitRange();
+        return buildOperatingProfitReport(from, to);
+    })();
+    if (!model) return;
+    const money = cents => (Math.round(Number(cents) || 0)) / 100;
+    const rows = [
+        [model.title],
+        ['الفترة', model.fromMonth, model.toMonth],
+        [model.basisLine],
+        [model.expenseNote],
+        [],
+        ['الشهر', 'إيراد استحقاق', 'مصروف على شهره', 'الربح أو العجز', 'الصافي النقدي'],
+        ...model.months.map(row => [row.month, money(row.revenueCents), money(row.expenseCents), money(row.operatingProfitCents), money(row.netCashCents)]),
+        ['الإجمالي', money(model.revenueCents), money(model.expenseCents), money(model.operatingProfitCents), money(model.netCashCents)],
+        [],
+        [model.reconciliationLine],
+        ['المكوّن', 'المبلغ', 'إزاي اتحسب'],
+        ...model.components.map(item => [item.label, money(item.cents), item.how]),
+        ['غير مفسّر', money(model.unexplainedCents), 'الفرق − مجموع المكوّنين فوق'],
+        [model.cashWarning]
+    ];
+    downloadCsv(`manzil_operating_profit_${model.fromMonth.replace(/\s+/g, '-')}_${model.toMonth.replace(/\s+/g, '-')}.csv`, rows);
+}
+
+async function exportOperatingProfitPdf() {
+    if (!requireManager()) return;
+    const model = operatingProfitModel;
+    if (!model) return;
+    await downloadStatementPdf(
+        renderOperatingProfitPdfHtml(model),
+        `manzil_operating_profit_${model.fromMonth.replace(/\s+/g, '-')}_${model.toMonth.replace(/\s+/g, '-')}.pdf`,
+        'operatingProfitPdfBtn',
+        'تم إنشاء تقرير الربح التشغيلي PDF.',
+        'operating-profit'
+    );
+}
+
+// ===== البند ٨: الربح التشغيلي أو العجز =====
+// اللابل بيقول السلوك حرفيًا: الإيراد استحقاق (حق الشقق)، والمصروف على شهره المسجّل مش يوم الصرف.
+const OPERATING_PROFIT_TITLE = 'الربح التشغيلي (إيراد استحقاق − مصروف مسجّل على شهره)';
+const OPERATING_PROFIT_EXPENSE_NOTE = 'المصروف بيتحسب على شهره المسجّل، مش يوم الصرف الفعلي؛ مصروف اتسجّل في شهر واتدفع في اللي بعده بيتحسب على شهره.';
+const OPERATING_PROFIT_CASH_WARNING = 'الربح التشغيلي ≠ النقد المتاح في الخزنة.';
+
+function operatingProfitMoney(cents) {
+    const value = Math.round(Number(cents) || 0) / 100;
+    return typeof fmtMoney === 'function' ? fmtMoney(value) : `${value} ج.م`;
+}
+
+/**
+ * تقرير الربح التشغيلي: إيراد الاستحقاق − المصروف المسجّل على شهره، مع سطر مطابقة إجباري
+ * بيطلّع الصافي النقدي باسمه، ومكوّنات مسمّاة مجموعها = الفرق بالظبط، و«غير مفسّر» بقيمته.
+ * @param {string} fromMonth أول شهر
+ * @param {string} toMonth آخر شهر
+ * @param {string} [cashAccountFilter] فلتر الصندوق
+ * @param {string} [residentFilter] فلتر الشقة
+ * @returns {any} موديل التقرير أو null
+ */
+function buildOperatingProfitReport(fromMonth, toMonth, cashAccountFilter = '', residentFilter = '') {
+    const period = buildPeriodReport(fromMonth, toMonth, '', cashAccountFilter, residentFilter);
+    if (!period) return null;
+    const revenueCents = period.totals.expectedCents;
+    const expenseCents = period.totals.expenseCents;
+    const operatingProfitCents = revenueCents - expenseCents;
+    const netCashCents = period.totals.totalIncomeCents - expenseCents;
+    const differenceCents = netCashCents - operatingProfitCents;
+    const otherIncomeCents = period.totals.otherIncomeCents;
+    const uncollectedCents = period.totals.outstandingCents;
+    const components = [
+        {
+            key: 'otherIncome',
+            label: 'إيرادات أخرى (نقدية)',
+            cents: otherIncomeCents,
+            how: 'مجموع حركات الدخل في الفترة اللي مش اشتراك شهري'
+        },
+        {
+            key: 'uncollected',
+            label: 'غير محصّل من استحقاق الفترة',
+            cents: -uncollectedCents,
+            how: 'مستحق الفترة − المسدد، محسوب لكل شقة على حدة'
+        }
+    ];
+    const explainedCents = components.reduce((sum, item) => sum + item.cents, 0);
+    const unexplainedCents = differenceCents - explainedCents;
+    const months = period.months.map(row => ({
+        key: row.key,
+        month: row.month,
+        revenueCents: row.expectedCents,
+        expenseCents: row.expenseCents,
+        operatingProfitCents: row.expectedCents - row.expenseCents,
+        netCashCents: row.totalIncomeCents - row.expenseCents,
+        differenceCents: (row.totalIncomeCents - row.expenseCents) - (row.expectedCents - row.expenseCents)
+    }));
+    return {
+        fromMonth,
+        toMonth,
+        months,
+        revenueCents,
+        expenseCents,
+        operatingProfitCents,
+        netCashCents,
+        differenceCents,
+        otherIncomeCents,
+        uncollectedCents,
+        components,
+        explainedCents,
+        unexplainedCents,
+        // «غير مفسّر» مش رقم يتطبع ونسيبه: علامة للإنذار اللي بيتبلّغ لصاحب العمل.
+        hasUnexplained: unexplainedCents !== 0,
+        basisKey: 'operatingProfit',
+        title: OPERATING_PROFIT_TITLE,
+        expenseNote: OPERATING_PROFIT_EXPENSE_NOTE,
+        cashWarning: OPERATING_PROFIT_CASH_WARNING,
+        basisLine: reportBasisLine('operatingProfit'),
+        reconciliationLine: 'الصافي النقدي للفترة = ' + operatingProfitMoney(netCashCents)
+            + '، والفرق عن الربح التشغيلي = ' + operatingProfitMoney(differenceCents),
+        totals: period.totals
+    };
+}
+
 function buildPeriodReport(fromMonth, toMonth, purposeFilter = '', cashAccountFilter = '', residentFilter = '') {
     const cacheKey = `period:${fromMonth}:${toMonth}:${purposeFilter}:${cashAccountFilter}:${residentFilter}`;
     return getCachedReportModel(cacheKey, () => _buildPeriodReport(fromMonth, toMonth, purposeFilter, cashAccountFilter, residentFilter), () => true);

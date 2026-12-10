@@ -37,8 +37,8 @@ test('monthly close and arrears are panels with their controls preserved', () =>
 
 test('the reports index groups all seventeen panels and marks the active one', () => {
     const entries = [...reportTab.matchAll(/data-report-nav="([a-zA-Z]+)"[^>]*aria-controls="([a-zA-Z]+)"/g)];
-    assert.deepEqual(entries.map(match => match[1]), ['landlord', 'period', 'cashflow', 'expenses', 'expenseVariance', 'paymentMethods', 'collectionCurve', 'annualSummary', 'cashForecast', 'statement', 'ownerStatements', 'apartments', 'arrears', 'paymentBehavior', 'adjustments', 'monthlyClose', 'audit']);
-    assert.deepEqual(entries.map(match => match[2]), ['landlordReportPrint', 'periodReportCard', 'cashFlowPanel', 'expensesReportCard', 'expenseVariancePanel', 'paymentMethodsPanel', 'collectionCurvePanel', 'annualSummaryPanel', 'cashForecastPanel', 'residentStatementCard', 'ownerStatementsPanel', 'apartmentsPanel', 'arrearsPanel', 'paymentBehaviorPanel', 'adjustmentsReportCard', 'monthlyClosePanel', 'auditLogPanel']);
+    assert.deepEqual(entries.map(match => match[1]), ['landlord', 'period', 'cashflow', 'expenses', 'expenseVariance', 'paymentMethods', 'collectionCurve', 'annualSummary', 'cashForecast', 'statement', 'ownerStatements', 'apartments', 'arrears', 'paymentBehavior', 'adjustments', 'monthlyClose', 'audit', 'operatingProfit']);
+    assert.deepEqual(entries.map(match => match[2]), ['landlordReportPrint', 'periodReportCard', 'cashFlowPanel', 'expensesReportCard', 'expenseVariancePanel', 'paymentMethodsPanel', 'collectionCurvePanel', 'annualSummaryPanel', 'cashForecastPanel', 'residentStatementCard', 'ownerStatementsPanel', 'apartmentsPanel', 'arrearsPanel', 'paymentBehaviorPanel', 'adjustmentsReportCard', 'monthlyClosePanel', 'auditLogPanel', 'operatingProfitPanel']);
     entries.forEach(match => assert.ok(reportTab.includes('id="' + match[2] + '"'), match[2] + ' has no panel'));
     assert.equal((reportTab.match(/class="report-index-item is-active[^"]*"/g) || []).length, 0, 'no report is open until the user taps a card');
     assert.equal((reportTab.match(/aria-current="page"/g) || []).length, 0, 'the active marker is set only while a report is open');
@@ -84,8 +84,8 @@ test('reports surface shares card headers, stat tiles, and tabular numerals', ()
     assert.match(css, /\.report-stat-value \{[^}]*font-variant-numeric: tabular-nums/);
     assert.match(css, /\.report-amount \{ font-variant-numeric: tabular-nums/);
     assert.match(css, /#printableArea \.app-card, #printableArea \.app-input, #printableArea \.report-stat \{/);
-    assert.equal((reportTab.match(/class="report-card-title"/g) || []).length, 17);
-    assert.equal((reportTab.match(/class="report-card-badge /g) || []).length, 17);
+    assert.equal((reportTab.match(/class="report-card-title"/g) || []).length, 18);
+    assert.equal((reportTab.match(/class="report-card-badge /g) || []).length, 18);
     assert.equal((reports.match(/class="report-stat"/g) || []).length, 2, 'every preview now builds its KPI cells through renderReportStatTiles');
     assert.equal((render.match(/class="report-stat"/g) || []).length, 0, 'arrears and audit KPIs come from the shared helper');
     assert.match(reports, /sheet-positive/);
@@ -121,17 +121,17 @@ test('reports section has a calm card index with search, categories and unified 
 
     const titles = [...reportTab.matchAll(/<span class="report-card-line"><b>([^<]+)<\/b>/g)].map(match => match[1]);
     assert.deepEqual(titles, ['الملخص المالي الشهري', 'تقرير الفترة', 'تقرير الخزنة الرئيسي', 'تحليل المصروفات', 'انحراف المصروفات', 'توزيع طرق الدفع', 'منحنى التحصيل', 'الملخص السنوي', 'توقعات الخزنة',
-        'كشف حساب المالك', 'كشوف حسابات الملاك', 'تقرير أداء الشقق', 'تقرير المتأخرات', 'سلوك السداد', 'تقرير الإعفاءات والتخفيضات', 'مراجعة الإقفال الشهري', 'سجل العمليات والتدقيق']);
+        'كشف حساب المالك', 'كشوف حسابات الملاك', 'تقرير أداء الشقق', 'تقرير المتأخرات', 'سلوك السداد', 'تقرير الإعفاءات والتخفيضات', 'مراجعة الإقفال الشهري', 'سجل العمليات والتدقيق', 'الربح التشغيلي']);
     assert.deepEqual([...reportTab.matchAll(/<h3>([^<]+)<\/h3>/g)].map(match => match[1]), ['الملخص المالي', 'الملاك والوحدات', 'المراجعة والرقابة']);
     assert.deepEqual([...reportTab.matchAll(/<span class="report-index-badge">([^<]+)<\/span>/g)].map(match => match[1]),
-        ['شهري', 'فترة', 'تحليل', 'تحليل', 'تحليل', 'تحليل', 'تحليل', 'تحليل', 'تحليل', 'كشف', 'كشف', 'أداء', 'متابعة', 'تحليل', 'قيود', 'مراجعة', 'سجل']);
+        ['شهري', 'فترة', 'تحليل', 'تحليل', 'تحليل', 'تحليل', 'تحليل', 'تحليل', 'تحليل', 'كشف', 'كشف', 'أداء', 'متابعة', 'تحليل', 'قيود', 'مراجعة', 'سجل', 'أرباح']);
     const icons = [...reportTab.matchAll(/<span class="report-index-icon" aria-hidden="true"><i class="fa-solid ([^"]+)"><\/i>/g)].map(match => match[1]);
     assert.deepEqual(icons, ['fa-file-invoice-dollar', 'fa-calendar-days', 'fa-chart-line', 'fa-chart-pie', 'fa-arrow-trend-up', 'fa-money-bill-transfer', 'fa-chart-area', 'fa-calendar-check', 'fa-vault',
-        'fa-file-invoice', 'fa-address-book', 'fa-building', 'fa-clock-rotate-left', 'fa-user-clock', 'fa-tags', 'fa-clipboard-check', 'fa-list-check']);
+        'fa-file-invoice', 'fa-address-book', 'fa-building', 'fa-clock-rotate-left', 'fa-user-clock', 'fa-tags', 'fa-clipboard-check', 'fa-list-check', 'fa-scale-balanced']);
     assert.match(reportTab, /class="report-index-search"[^>]*>[\s\S]*?fa-solid fa-magnifying-glass/);
-    assert.equal((reportTab.match(/class="report-index-copy"/g) || []).length, 17, 'one description per card');
-    assert.equal((reportTab.match(/class="report-index-open"/g) || []).length, 17, 'every card has an open action');
-    assert.equal((reportTab.match(/class="report-index-state" data-report-freshness=/g) || []).length, 17, 'one restrained status per card');
+    assert.equal((reportTab.match(/class="report-index-copy"/g) || []).length, 18, 'one description per card');
+    assert.equal((reportTab.match(/class="report-index-open"/g) || []).length, 18, 'every card has an open action');
+    assert.equal((reportTab.match(/class="report-index-state" data-report-freshness=/g) || []).length, 18, 'one restrained status per card');
     assert.doesNotMatch(reportTab, /report-index-number/, 'the removed number watermark does not return');
     assert.doesNotMatch(reportTab, /report-quality-mark|report-stage-mark|report-view-icon|report-view-hint/, 'no decorative empty-state or shortcut chrome');
     assert.match(css, /\.report-index-grid \{[^}]*grid-template-columns: repeat\(auto-fit/);
@@ -323,7 +323,7 @@ test('the report index is grouped and searchable, free of hub or schedule layers
     assert.doesNotMatch(reportTab, /reportHub|report-hub|report-command-strip|report-group-chip|data-report-shortcut/);
     assert.doesNotMatch(reportTab, /scheduledReports|scheduleForm|loadScheduledReports|reportScheduledCount/);
     assert.match(reportTab, /class="report-index no-print" aria-label="فهرس التقارير"/);
-    assert.equal((reportTab.match(/data-report-glyph="/g) || []).length, 17, 'each card keeps its panel identity token');
+    assert.equal((reportTab.match(/data-report-glyph="/g) || []).length, 18, 'each card keeps its panel identity token');
     assert.match(css, /#tab-reports \{[^}]*grid-template-areas: "head" "index" "stage"/);
     assert.match(css, /#tab-reports\[data-report-view="panel"\] \{[^}]*grid-template-areas: "head" "bar" "panel"/);
     assert.doesNotMatch(extended, /renderReportHub|filterReportNav|setReportGroup|recordRecentReport/);
@@ -354,7 +354,7 @@ test('the single report stage keeps guided steps and a live output status', () =
 test('every open panel carries the exact index title and exposes its active filters', () => {
     const expectedTitles = ['الملخص المالي الشهري', 'تقرير الفترة', 'تقرير الخزنة الرئيسي', 'تحليل المصروفات',
         'تقرير الإعفاءات والتخفيضات', 'كشف حساب المالك', 'تقرير أداء الشقق', 'سلوك السداد لكل مالك', 'انحراف المصروفات', 'توزيع طرق الدفع', 'منحنى التحصيل', 'الملخص السنوي', 'كشوف حسابات الملاك', 'توقعات الخزنة', 'مراجعة الإقفال الشهري',
-        'تقرير المتأخرات', 'سجل العمليات والتدقيق'];
+        'تقرير المتأخرات', 'الربح التشغيلي', 'سجل العمليات والتدقيق'];
     const panelTitles = [...reportTab.matchAll(/<[^>]+class="report-card-title"[^>]*>([^<]+)</g)].map(match => match[1]);
     assert.deepEqual(panelTitles, expectedTitles, 'panel headings must not contradict the report index');
     assert.equal((reportTab.match(/data-report-filter-summary="[a-zA-Z]+"/g) || []).length, 17);
@@ -461,7 +461,7 @@ test('the report center card index keeps quality and template surfaces', () => {
     assert.match(reports, /report-template-fold no-print/);
     assert.match(reports, /data-report-template-name/);
     assert.doesNotMatch(reportTab, /data-report-metric|report-nav-table|reportScheduledCount|scheduledReportsSection/);
-    assert.equal((reportTab.match(/data-report-freshness="[a-zA-Z]+"/g) || []).length, 17);
+    assert.equal((reportTab.match(/data-report-freshness="[a-zA-Z]+"/g) || []).length, 18);
     ['hasReportMetricHelpers', 'runReportQualityCheck', 'initReportTemplatesUI'].forEach(name =>
         assert.match(reports, new RegExp('function ' + name + '\\('), 'missing ' + name));
     assert.match(reports, /runReportQualityCheck\(\);/);

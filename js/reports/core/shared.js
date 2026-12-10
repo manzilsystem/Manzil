@@ -13,7 +13,7 @@ let landlordReportCashAccountFilter = '';
 let landlordReportPaymentMethodFilter = '';
 let landlordReportResidentFilter = '';
 
-const REPORT_TABS = ['landlord', 'period', 'cashflow', 'expenses', 'adjustments', 'statement', 'apartments', 'monthlyClose', 'arrears', 'audit'];
+const REPORT_TABS = ['landlord', 'period', 'cashflow', 'expenses', 'adjustments', 'statement', 'apartments', 'monthlyClose', 'arrears', 'audit', 'operatingProfit'];
 const REPORT_PANEL_IDS = {
     landlord: 'landlordReportPrint',
     period: 'periodReportCard',
@@ -24,7 +24,8 @@ const REPORT_PANEL_IDS = {
     apartments: 'apartmentsPanel',
     monthlyClose: 'monthlyClosePanel',
     arrears: 'arrearsPanel',
-    audit: 'auditLogPanel'
+    audit: 'auditLogPanel',
+    operatingProfit: 'operatingProfitPanel'
 };
 const REPORT_OUTPUT_BUTTON_IDS = {
     landlord: 'reportPrintBtn',
@@ -34,7 +35,8 @@ const REPORT_OUTPUT_BUTTON_IDS = {
     adjustments: 'adjustmentsReportPrintBtn',
     statement: 'statementPrintBtn',
     apartments: 'apartmentsPrintBtn',
-    monthlyClose: 'monthlyClosePdfButton'
+    monthlyClose: 'monthlyClosePdfButton',
+    operatingProfit: 'operatingProfitPdfBtn'
 };
 
 const REPORT_TONE_CLASSES = ['report-tone-indigo', 'report-tone-emerald', 'report-tone-amber', 'report-tone-rose', 'report-tone-sky'];
@@ -88,7 +90,8 @@ const REPORT_BASIS_IDS = Object.freeze({
     ACCRUAL_DUES: 'accrual-dues',
     RATIO: 'ratio',
     PROJECTION: 'projection',
-    LOG: 'log'
+    LOG: 'log',
+    ACCRUAL_CASH_MIX: 'accrual-cash-mix'
 });
 
 const REPORT_BASIS_LABELS = Object.freeze({
@@ -97,7 +100,8 @@ const REPORT_BASIS_LABELS = Object.freeze({
     'accrual-dues': 'استحقاق ومديونية',
     ratio: 'نسب وسرعة سداد',
     projection: 'توقع',
-    log: 'سجل غير مالي'
+    log: 'سجل غير مالي',
+    'accrual-cash-mix': 'استحقاق إيراد مقابل مصروف مسجّل'
 });
 
 const REPORT_BASIS = Object.freeze({
@@ -117,7 +121,13 @@ const REPORT_BASIS = Object.freeze({
     adjustments: { kind: 'non-cash', basis: 'accrual-dues', reason: 'waivers and discounts move no cash', note: 'يقيس الإعفاءات والتخفيضات، وهي لا تحرّك نقدية ولا تدخل في الخزنة' },
     ownerStatements: { kind: 'non-cash', basis: 'accrual-dues', reason: 'every owner statement in one report: dues and owner-linked movements, expenses are not tied to an owner', note: 'كشف حساب لكل مالك: المستحق وما دفعه بأي غرض. المصروفات والتحويلات مش داخلة لأنها مش مربوطة بمالك، وصافي الخزنة في «تقرير الخزنة الرئيسي».' },
     statement: { kind: 'non-cash', basis: 'accrual-dues', reason: 'one resident dues and payments', note: 'كشف مالك واحد: مستحقاته ومدفوعاته، مش إجمالي الخزنة' },
-    audit: { kind: 'non-cash', basis: 'log', reason: 'activity log, not a financial report', note: '' }
+    audit: { kind: 'non-cash', basis: 'log', reason: 'activity log, not a financial report', note: '' },
+    operatingProfit: {
+        kind: 'non-cash',
+        basis: 'accrual-cash-mix',
+        reason: 'accrual revenue against the expense recorded on its own month, not a cash total',
+        note: 'إيراد الاستحقاق (حق الشقق) ناقص المصروف المسجّل على شهره، مش يوم الصرف. الصافي النقدي للفترة مكتوب في سطر مطابقة منفصل مع مكوّنات الفرق'
+    }
 });
 
 function reportBasisNote(key) {
