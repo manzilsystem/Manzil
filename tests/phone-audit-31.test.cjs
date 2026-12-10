@@ -19,8 +19,8 @@ test('every control on the building map keeps a 44px tap target', () => {
     assert.match(css, /\.residents-search \{[^}]*min-height: (2\.75rem|var\(--ds-control-h-lg\));/);
     // زرار الفلتر بقى على ds-btn، فالمقاس مقفول على نفس التوكن 44px بخطاف أعلى تخصيصًا.
     assert.match(css, /\.residents-filter-btn\.ds-btn \{[^}]*min-height: var\(--ds-control-h-lg\);/);
-    // الشرائح على توكِن الديزاين سيستم (--ds-control-h-md = 2.5rem = ٤٠px، و٤٤px على الموبايل).
-    assert.match(css, /\.residents-chip \{[^}]*min-height: var\(--ds-control-h-md\);/);
+    // الشرائح على توكِن الديزاين سيستم (--ds-control-h-lg = 2.75rem = ٤٤px) على العرضين.
+    assert.match(css, /\.residents-chip \{[^}]*min-height: var\(--ds-control-h-lg\);/);
     // The sheet's actions too.
     assert.match(css, /\.sheet-action \{[^}]*min-height: 3\.25rem;/);
 });

@@ -6023,11 +6023,11 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     scroll-snap-type: x proximity; overscroll-behavior-x: contain;
 }
 .residents-chips::-webkit-scrollbar { display: none; }
-/* شرائح الحالة على توكِنات الديزاين سيستم: إطار وسطح ونص ونصف قطر وارتفاع ٤٠px من التوكِنات،
+/* شرائح الحالة على توكِنات الديزاين سيستم: إطار وسطح ونص ونصف قطر وارتفاع ٤٤px من التوكِنات،
    والمقاسات والحشو زي ما هي عشان ترتيب الالتفاف على الموبايل ما يتغيّرش. */
 .residents-chip {
     display: inline-flex; align-items: center; gap: var(--space-35); flex-shrink: 0;
-    min-height: var(--ds-control-h-md); padding-inline: var(--space-55);
+    min-height: var(--ds-control-h-lg); padding-inline: var(--space-55);
     border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-chip);
     background: var(--ds-surface-2);
     color: var(--ds-text-3); font-size: var(--font-70); font-weight: var(--weight-700);
@@ -6049,7 +6049,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
         flex-wrap: wrap; overflow-x: visible; row-gap: var(--space-25);
         padding-inline: var(--space-none); padding-bottom: var(--space-none); scroll-snap-type: none;
     }
-    .residents-chip { min-height: 2.75rem; scroll-snap-align: none; scroll-margin-inline: 0; }
+    .residents-chip { min-height: var(--ds-control-h-lg); scroll-snap-align: none; scroll-margin-inline: 0; }
 }
 /* شاشة الشقق على الموبايل: الشريط الثابت كان ١٦٤px (بحث ٤٧ + شرائح الحالة ٩٥) وبيقعد تحت
    الهيدر ٨٦px، ولوحة الفلاتر بتفتح بصفوف مفتوحة توصل ٣٠٣px. الشرائح بقت أقصر (٣٢px بدل ٣٦)
