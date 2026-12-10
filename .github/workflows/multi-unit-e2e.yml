@@ -50,6 +50,30 @@ jobs:
           # الدوال (manager-login/owner-login) بتتحقق من PIN ببيبر محلي، وده بيتبني هنا
           # ومش بيتحفظ في الريبو.
           printf 'OWNER_AUTH_PEPPER=%s\nAPP_ORIGIN=http://127.0.0.1:8123\n' "$(openssl rand -hex 24)" > supabase/functions/.env
+          # بورتات غير الافتراضية: الافتراضي 54322 ساعات بيكون ماسك على الـrunner،
+          # والفحص مش فارق معاه رقم البورت لأن كل حاجة بتقراه من `supabase status`.
+          cat >> supabase/config.toml <<'TOML'
+
+          [api]
+          port = 54341
+
+          [db]
+          port = 54342
+          shadow_port = 54340
+
+          [db.pooler]
+          port = 54349
+
+          [studio]
+          port = 54343
+
+          [inbucket]
+          port = 54344
+
+          [analytics]
+          port = 54347
+          TOML
+          ss -ltnp 2>/dev/null | grep -E '5434[0-9]' || true
           # ساعات أول محاولة بتسيب حاوية ماسكة بورت 54322، فبنعيد بعد تنضيف الحاويات.
           for attempt in 1 2 3; do
             if supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor; then
