@@ -75,6 +75,6 @@ test('a row action is 32px tall with a 44px touch area', () => {
 
 test('both lists share one button scale', () => {
     // الأزرار اللي على الديزاين سيستم (ds-btn) بتاخد مقاسها من المكوّن، والباقي بياخد المقاس الموحّد ده
-    assert.match(css, /#tab-income \.section-toolbar > button:not\(\.ds-btn\), #tab-expenses \.section-toolbar > button:not\(\.ds-btn\) \{ min-height: 2\.75rem; border-radius: var\(--radius-lg\); font-weight: var\(--weight-700\); \}/);
-    assert.match(css, /#incomeCardsList \.list-empty-btn, #expenseCardsList \.list-empty-btn \{ min-height: 2\.75rem; border-radius: var\(--radius-lg\); \}/);
+    assert.match(css, /#tab-income \.section-toolbar > button:not\(\.ds-btn\), #tab-expenses \.section-toolbar > button:not\(\.ds-btn\) \{ min-height: var\(--ds-control-h-lg\); border-radius: var\(--ds-radius-control\); font-weight: var\(--weight-700\); \}/);
+    assert.match(css, /#incomeCardsList \.list-empty-btn, #expenseCardsList \.list-empty-btn \{ min-height: var\(--ds-control-h-lg\); border-radius: var\(--ds-radius-control\); \}/);
 });

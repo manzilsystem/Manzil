@@ -45,7 +45,7 @@ test('normalizeIncomeView treats everything except the table as cards', () => {
 
 test('both views print the same amounts and the same total', () => {
     // نفس الدالة المنسّقة ونفس لافتة العملة في العرضين
-    assert.match(render, /\$\{fmtNum\(i\.amount\)\} <span class="text-xs font-bold">ج\.م<\/span>/);
+    assert.match(render, /class="ds-amount ds-amount--income ds-amount--sm whitespace-nowrap">\$\{fmtNum\(i\.amount\)\} <span class="ds-amount__currency">ج\.م<\/span>/);
     assert.match(render, /\$\{fmtNum\(item\.amount\)\} ج\.م/);
     // الإجمالي بيتحسب من نفس الحركات المفلترة في الكروت والجدول
     const totals = [...render.matchAll(/reduce\(\(sum, item\) => sum \+ \(Number\(item\.amount\) \|\| 0\), 0\)/g)];
