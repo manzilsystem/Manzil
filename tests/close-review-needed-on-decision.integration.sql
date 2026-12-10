@@ -45,8 +45,8 @@ BEGIN
     -- المدير بيقرر: الهوية بتيجي من claims زي ما بتيجي من الـJWT في الإنتاج.
     PERFORM set_config('request.jwt.claims', json_build_object('sub', '10000000-0000-4000-8000-000000000001')::text, true);
 
-    INSERT INTO public.income (building_id, resident_id, amount, month, purpose_code, payment_date, notes)
-    VALUES ('2b000000-0000-4000-8000-0000000000bb', '3b000000-0000-4000-8000-0000000000b1', 300, 'ديسمبر 2026', 'subscription', current_date, 'فحص إغلاق الإشعار')
+    INSERT INTO public.income (building_id, resident_id, amount, month, purpose_code, paid_at, notes, created_by)
+    VALUES ('2b000000-0000-4000-8000-0000000000bb', '3b000000-0000-4000-8000-0000000000b1', 300, 'ديسمبر 2026', 'subscription', now(), 'فحص إغلاق الإشعار', '10000000-0000-4000-8000-000000000001')
     RETURNING id INTO v_income;
 
     v_report := public.accept_owner_payment_report('4b000000-0000-4000-8000-0000000000c1', ARRAY[v_income]);
