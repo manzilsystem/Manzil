@@ -134,7 +134,14 @@ function findPhoneDuplicates(input, residents, excludeId) {
 }
 
 function fmtNumRaw(n) { return (Number(n) || 0).toLocaleString('en-US'); }
-function fmtNum(n) { if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return fmtNumRaw(n); return toArabicDigits(fmtNumRaw(n)).replace(/,/g, '٬').replace(/\./g, '٫'); }
+/** المبالغ السالبة: علامة الطرح لازم تلزق في الرقم. في نص عربي (RTL) العلامة بتتنقل لآخر
+    السطر وتبان كأنها شرطة زيادة بعد الوحدة، فبنحط الرقم كله في عزل LTR (U+2066 … U+2069)
+    عشان العلامة تفضل على شمال أول خانة. العرض بس؛ القيمة نفسها ما بتتغيرش. */
+function isolateNegativeNumber(text) {
+    const value = String(text ?? '');
+    return value.startsWith('-') ? `\u2066${value}\u2069` : value;
+}
+function fmtNum(n) { if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return fmtNumRaw(n); return isolateNegativeNumber(toArabicDigits(fmtNumRaw(n)).replace(/,/g, '٬').replace(/\./g, '٫')); }
 /** رقم في نص بيطلع لحد بره التطبيق: رسالة واتساب، إعلان للملاك، نص بيتنسخ. عربي دايمًا،
     حتى لو النص اتبنى جوّه withRawDigits. الأرقام اللي بتتنسخ أو بتتطلب (تليفون، رقم إيصال، رمز دخول)
     بتفضل لاتينية زي ما هي. */
@@ -155,7 +162,7 @@ function fmtMoneyExact(value) {
     const whole = Math.round(amount * 100) % 100 === 0;
     const raw = () => amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return whole ? fmtNumRaw(amount) : raw();
-    return whole ? fmtNum(amount) : toArabicDigits(raw()).replace(/,/g, '٬').replace(/\./g, '٫');
+    return isolateNegativeNumber(whole ? fmtNum(amount) : toArabicDigits(raw()).replace(/,/g, '٬').replace(/\./g, '٫'));
 }
 
 /**
