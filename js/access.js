@@ -1391,7 +1391,19 @@ function renderOwnerPortal() {
     const ownerNotifications = Array.isArray(state.ownerNotifications) ? state.ownerNotifications : [];
     const unreadNotifications = ownerNotifications.filter(notification => !notification.readAt);
     // مالك بأكتر من شقة: الاختيار فوق البوابة كلها، وكل شقة بتفضل حسابها لوحدها.
-    const ownerUnits = Array.isArray(state.residents) ? state.residents.filter(unit => unit && unit.id) : [];
+    // شقق المالك بتتفلتر بحسابه هو، مش باللي في state.residents. الاعتماد على إن
+    // الحالة نضيفة طبقة واحدة بس: لو قائمة المدير فضلت على نفس الجهاز (تاب مفتوح،
+    // logout ما نضّفش)، المالك كان هيشوف شقق حد تاني بأسماء ومبالغ.
+    const sessionOwnerId = (typeof activeSession !== 'undefined' && activeSession && activeSession.user && activeSession.user.id)
+        ? activeSession.user.id : null;
+    const ownerUnits = (Array.isArray(state.residents) ? state.residents : []).filter(unit => {
+        if (!unit || !unit.id) return false;
+        // الحساب معروف (من الجلسة أو من صف الشقة المفتوحة): شققه بس.
+        const unitOwner = sessionOwnerId || resident.userId || null;
+        if (unitOwner) return unit.userId === unitOwner;
+        // مفيش حساب معروف (تشغيل محلي/فحص): الشقة المفتوحة بس، مش القائمة كلها.
+        return unit.id === resident.id;
+    });
     const multiUnit = ownerUnits.length > 1;
     // شارة الشقة على صف الإشعار: الإشعار بيتخص شقة واحدة، والصندوق واحد للحساب.
     const ownerUnitLabelFor = residentId => {

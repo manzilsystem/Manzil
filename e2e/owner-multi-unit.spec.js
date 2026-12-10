@@ -12,6 +12,7 @@ async function renderTwoUnits(page) {
         sessionStorage.clear();
         localStorage.clear();
         window.currentUserRole = 'owner';
+        activeSession = { user: { id: ownerId } };
         document.body.classList.remove('session-locked', 'modal-open');
         document.body.classList.add('owner-mode');
         const pinLock = document.getElementById('pinLockModal');
@@ -21,8 +22,8 @@ async function renderTwoUnits(page) {
         state.managerName = 'م. مدير الاختبار';
         state.managerPhone = '01012345678';
         state.residents = [
-            { id: 'unit-a', name: 'مالك تجريبي', apartmentNumber: '4', floor: 'الأول', monthlyAmount: 1300, subscriptionRates: [], createdAt: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString() },
-            { id: 'unit-b', name: 'مالك تجريبي', apartmentNumber: '6', floor: 'الأول', monthlyAmount: 900, subscriptionRates: [], createdAt: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString() }
+            { id: 'unit-a', userId: ownerId, name: 'مالك تجريبي', apartmentNumber: '4', floor: 'الأول', monthlyAmount: 1300, subscriptionRates: [], createdAt: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString() },
+            { id: 'unit-b', userId: ownerId, name: 'مالك تجريبي', apartmentNumber: '6', floor: 'الأول', monthlyAmount: 900, subscriptionRates: [], createdAt: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString() }
         ];
         state.income = [
             { id: 'pay-a', residentId: 'unit-a', amount: 600, month: getCurrentMonth(), date: new Date().toISOString(), paymentMethod: 'cash', purposeCode: 'subscription' },
@@ -161,4 +162,48 @@ test('the chosen unit is remembered on the device and falls back to the first un
     expect(picked.withSaved).toBe('unit-b');
     expect(picked.unknownUser).toBe('unit-a');
     expect(picked.staleSaved).toBe('unit-a');
+});
+
+// الحالة اللي البوابة ما تعتمدش فيها على نظافة state: قائمة المدير كاملة (مالكين
+// مختلفين) لسه في الحالة، والدور بقى «مالك». البوابة لازم تعرض شقق الحساب الحالي بس،
+// ومفيش اسم ولا مبلغ من شقة مالك تاني يظهر في الـDOM.
+test('the owner portal shows only the signed-in owner apartments even when the manager list is still in state', async ({ page }) => {
+    await loadShell(page);
+    await page.waitForFunction(() => typeof window.renderOwnerPortal === 'function');
+    await page.evaluate(() => {
+        sessionStorage.clear();
+        localStorage.clear();
+        window.currentUserRole = 'owner';
+        document.body.classList.remove('session-locked', 'modal-open');
+        document.body.classList.add('owner-mode');
+        document.getElementById('pinLockModal').classList.add('hidden');
+        // نفس جلسة المالك اللي دخل، والقائمة اللي في الحالة لسه قائمة المدير.
+        activeSession = { user: { id: 'owner-a-account' } };
+        state.buildingName = 'برج الاختبار';
+        state.managerName = 'م. مدير الاختبار';
+        state.managerPhone = '01012345678';
+        const start = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
+        state.residents = [
+            { id: 'a-4', userId: 'owner-a-account', name: 'مالك أ', apartmentNumber: '4', floor: 'الأول', monthlyAmount: 1300, subscriptionRates: [], createdAt: start },
+            { id: 'a-6', userId: 'owner-a-account', name: 'مالك أ', apartmentNumber: '6', floor: 'الأول', monthlyAmount: 900, subscriptionRates: [], createdAt: start },
+            { id: 'b-9', userId: 'owner-b-account', name: 'ساكن مالك تاني', apartmentNumber: '9', floor: 'الأول', monthlyAmount: 700, subscriptionRates: [], createdAt: start }
+        ];
+        state.income = [];
+        state.adjustments = [];
+        state.notices = [];
+        state.ownerNotifications = [];
+        window.currentResidentId = 'a-4';
+        window.renderAll();
+        window.renderOwnerPortal();
+    });
+    const portal = page.locator('#ownerPortal');
+    await expect(portal).toBeVisible();
+    // شقتين للحساب الحالي: شريط اختيار، ومفيش شقة حد تاني.
+    await expect(portal.locator('#ownerUnitSwitcher button')).toHaveCount(2);
+    await expect(portal).toContainText('مالك أ');
+    const text = await portal.textContent();
+    expect(text).not.toContain('ساكن مالك تاني');
+    expect(text).not.toContain('٧٠٠');
+    expect(text).not.toContain('شقة ٩');
+    expect(text).not.toContain('٩٠٠');
 });
