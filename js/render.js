@@ -1573,7 +1573,7 @@ function renderExpenseTable(options) {
         : '';
     c.innerHTML = visibleItems.map(e => `
         <div class="expense-row ds-card-row app-card p-3 rounded-2xl border flex justify-between items-center gap-2">
-            <div class="min-w-0"><p class="text-xs font-bold break-words">${esc(e.title)}</p><p class="text-xs text-slate-500">${esc(e.category||'')} • ${esc(displayMonth(e.month||''))}</p><p class="text-xs text-indigo-300">${esc(renderCashAccountLabel(e.cashAccountCode))}</p>${expenseDueMonthNote(e)}</div>
+            <div class="min-w-0"><p class="text-xs font-bold break-words">${esc(e.title)}</p><p class="text-xs text-slate-500">${esc(e.category||'')} • ${esc(displayMonth(e.month||''))}</p><span class="cash-account-tag mt-1"><i class="fa-solid fa-vault" aria-hidden="true"></i>${esc(renderCashAccountLabel(e.cashAccountCode))}</span>${expenseDueMonthNote(e)}</div>
             <div class="expense-row-actions ds-card-actions flex items-center gap-2 shrink-0">
                 <span class="ds-amount ds-amount--expense ds-amount--sm">${fmtNum(e.amount)} <span class="ds-amount__currency">ج.م</span></span>
                 ${renderRowMenu('إجراءات المصروف', [

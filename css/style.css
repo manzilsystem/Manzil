@@ -2128,6 +2128,13 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 }
 @media(max-width:420px) { .settings-owner-row { align-items:flex-start; flex-direction:column; } .settings-owner-actions { width:100%; flex-direction:row; flex-wrap:wrap; } .settings-owner-action { flex:1 1 auto; } }
 
+/* الـ<select> بيرسم النص تحت منتصف الحقل لما يبقى عليه py-2.5، فالمكتوب بيتقص من تحت
+   (زي «اختر فئة المصروف»). بنشيل الحشو الرأسي ونسند الارتفاع على ٤٤px، نفس قاعدة
+   حقول البحث والفلاتر ومودال الإعدادات. */
+#incomeModal select.app-input,
+#incomeEditModal select.app-input,
+#expenseModal select.app-input { height: var(--ds-control-h-lg); padding-block: var(--space-none); }
+
 /* Manager unit profile: fixed header with a scrollable detail body. */
 #residentProfileModal > .app-card {
     display:flex;
