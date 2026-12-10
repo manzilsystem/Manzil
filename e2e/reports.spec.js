@@ -589,11 +589,11 @@ test('the grouped report cards are clickable and free of hub layers', async ({ p
     await expect(page.locator('#tab-reports')).toHaveAttribute('data-report-view', 'index');
     await expect(page.locator('.report-index')).toBeVisible();
     await expect(page.locator('.report-index-group')).toHaveCount(3);
-    await expect(page.locator('.report-index-item')).toHaveCount(17);
-    await expect(page.locator('.report-index-icon')).toHaveCount(17);
-    await expect(page.locator('.report-index-badge')).toHaveCount(17);
-    await expect(page.locator('.report-index-open')).toHaveCount(17);
-    await expect(page.locator('.report-index-state')).toHaveCount(17);
+    await expect(page.locator('.report-index-item')).toHaveCount(18);
+    await expect(page.locator('.report-index-icon')).toHaveCount(18);
+    await expect(page.locator('.report-index-badge')).toHaveCount(18);
+    await expect(page.locator('.report-index-open')).toHaveCount(18);
+    await expect(page.locator('.report-index-state')).toHaveCount(18);
     await expect(page.locator('.report-index-number')).toHaveCount(0);
     await expect(page.locator('[data-report-metric]')).toHaveCount(0);
     await expect(page.locator('#reportHub')).toHaveCount(0);
@@ -632,7 +632,7 @@ test('report search filters cards by name, function and category', async ({ page
 
     await page.locator('#reportIndexClear').click();
     await expect(search).toHaveValue('');
-    await expect(page.locator('.report-index-item:visible')).toHaveCount(17);
+    await expect(page.locator('.report-index-item:visible')).toHaveCount(18);
     await expect(page.locator('#reportIndexClear')).toBeHidden();
 
     await search.fill('كشوف حسابات الملاك');
@@ -647,7 +647,7 @@ test('report search filters cards by name, function and category', async ({ page
     await expect(page.locator('.report-index-item:visible')).toHaveCount(0);
     await expect(page.locator('#reportIndexEmpty')).toBeVisible();
     await page.locator('.report-index-empty-clear').click();
-    await expect(page.locator('.report-index-item:visible')).toHaveCount(17);
+    await expect(page.locator('.report-index-item:visible')).toHaveCount(18);
 });
 
 test('quality surfaces stay out of printed output', async ({ page }) => {
@@ -1632,9 +1632,9 @@ test('the grouped index keeps every report, description and open action', async 
     })));
 
     expect(cards.map(card => card.tab)).toEqual(['landlord', 'period', 'cashflow', 'expenses', 'expenseVariance',
-      'paymentMethods', 'collectionCurve', 'annualSummary', 'cashForecast', 'statement', 'ownerStatements', 'apartments', 'arrears', 'paymentBehavior', 'adjustments', 'monthlyClose', 'audit']);
+      'paymentMethods', 'collectionCurve', 'annualSummary', 'cashForecast', 'statement', 'ownerStatements', 'apartments', 'arrears', 'paymentBehavior', 'adjustments', 'monthlyClose', 'operatingProfit', 'audit']);
     expect(cards.map(card => card.group)).toEqual(['financial', 'financial', 'financial', 'financial', 'financial', 'financial',
-      'financial', 'financial', 'financial', 'owners', 'owners', 'owners', 'owners', 'owners', 'review', 'review', 'review']);
+      'financial', 'financial', 'financial', 'owners', 'owners', 'owners', 'owners', 'owners', 'review', 'review', 'review', 'review']);
     const expected = {
       landlord: { title: 'الملخص المالي الشهري', badge: 'شهري', icon: 'fa-file-invoice-dollar' },
       period: { title: 'تقرير الفترة', badge: 'فترة', icon: 'fa-calendar-days' },
@@ -1652,6 +1652,7 @@ test('the grouped index keeps every report, description and open action', async 
       cashForecast: { title: 'توقعات الخزنة', badge: 'تحليل', icon: 'fa-vault' },
       adjustments: { title: 'تقرير الإعفاءات والتخفيضات', badge: 'قيود', icon: 'fa-tags' },
       monthlyClose: { title: 'مراجعة الإقفال الشهري', badge: 'مراجعة', icon: 'fa-clipboard-check' },
+      operatingProfit: { title: 'الربح التشغيلي', badge: 'أرباح', icon: 'fa-scale-balanced' },
       audit: { title: 'سجل العمليات والتدقيق', badge: 'سجل', icon: 'fa-list-check', state: 'مباشر' }
     };
     for (const card of cards) {

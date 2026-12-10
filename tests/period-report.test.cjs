@@ -173,7 +173,7 @@ function loadReport(options = {}) {
         sandbox.currentUserRole = options.role || 'manager';
     }
     const app = vm.runInNewContext(
-        reports + '\n({\n            buildPeriodReport, buildPeriodMonthKeys, generatePeriodReport, renderPeriodReportHtml, renderPeriodReportPdfHtml,\n            applyPeriodReportPreset, onPeriodReportRangeChange, exportPeriodReportCsv, printPeriodReport,\n            getPeriodReportSignature, invalidatePeriodReportPreview, invalidatePeriodReportIfStale, clearPeriodReportPreview,\n            getPeriodMonthSpan, getPeriodRangeError, PERIOD_REPORT_MAX_MONTHS,\n            normalizeServerPeriodReport, fetchPeriodReportFromDatabase\n        })',
+        reports + '\n({\n            buildPeriodReport, buildOperatingProfitReport, OPERATING_PROFIT_TITLE, buildPeriodMonthKeys, generatePeriodReport, renderPeriodReportHtml, renderPeriodReportPdfHtml,\n            applyPeriodReportPreset, onPeriodReportRangeChange, exportPeriodReportCsv, printPeriodReport,\n            getPeriodReportSignature, invalidatePeriodReportPreview, invalidatePeriodReportIfStale, clearPeriodReportPreview,\n            getPeriodMonthSpan, getPeriodRangeError, PERIOD_REPORT_MAX_MONTHS,\n            normalizeServerPeriodReport, fetchPeriodReportFromDatabase\n        })',
         sandbox
     );
     sandbox.window = {
@@ -861,4 +861,49 @@ test('the production December payload renders shares that add up to 100', async 
     assert.deepEqual(shares, [58, 32, 10]);
     assert.equal(shares.reduce((total, value) => total + value, 0), 100);
     __assertShareColumnsSumTo100(html, 'تقرير الفترة (بيانات ديسمبر الحقيقية)');
+});
+
+// ===== البند ٨: الربح التشغيلي =====
+test('operating profit reconciles to net cash with named components that add up to the difference', () => {
+    const { app } = loadReport({ from: 'يناير 2024', to: 'مارس 2024' });
+    const report = app.buildOperatingProfitReport('يناير 2024', 'مارس 2024');
+    assert.ok(report, 'التقرير لازم يتبني');
+    assert.equal(report.revenueCents, 30000);
+    assert.equal(report.expenseCents, 2500);
+    assert.equal(report.operatingProfitCents, 27500);
+    assert.equal(report.netCashCents, 11500);
+    assert.equal(report.differenceCents, -16000);
+    assert.equal(report.components.length, 2);
+    const otherIncome = report.components.find(item => item.key === 'otherIncome');
+    const uncollected = report.components.find(item => item.key === 'uncollected');
+    assert.equal(otherIncome.cents, 0);
+    assert.equal(uncollected.cents, -16000);
+    report.components.forEach(item => assert.ok(item.how && item.how.length > 10, 'كل مكوّن لازم يشرح حسابه: ' + item.key));
+    assert.equal(report.explainedCents + report.unexplainedCents, report.differenceCents);
+    assert.equal(report.unexplainedCents, 0);
+    assert.equal(report.hasUnexplained, false);
+    assert.match(report.reconciliationLine, /الصافي النقدي للفترة/);
+    assert.match(report.reconciliationLine, /الفرق عن الربح التشغيلي/);
+});
+
+test('operating profit label says the expense is on its recorded month, and the number behaves that way', () => {
+    const { app } = loadReport({
+        from: 'يناير 2024',
+        to: 'فبراير 2024',
+        state: {
+            income: [{ id: 'i1', residentId: 'r1', month: 'يناير 2024', amount: 100, paymentMethod: 'cash' }],
+            expenses: [{ id: 'e1', month: 'يناير 2024', title: 'كهرباء', amount: 30, category: 'صيانة', spentAt: '2024-02-05' }]
+        }
+    });
+    const january = app.buildOperatingProfitReport('يناير 2024', 'يناير 2024');
+    const february = app.buildOperatingProfitReport('فبراير 2024', 'فبراير 2024');
+    assert.equal(january.expenseCents, 3000);
+    assert.equal(january.operatingProfitCents, 7000);
+    assert.equal(february.expenseCents, 0);
+    assert.equal(february.operatingProfitCents, 10000);
+    assert.equal(app.OPERATING_PROFIT_TITLE, 'الربح التشغيلي (إيراد استحقاق − مصروف مسجّل على شهره)');
+    assert.ok(!app.OPERATING_PROFIT_TITLE.includes('نقدي'), 'العنوان ما يوعدش بمصروف نقدي');
+    assert.match(january.expenseNote, /شهره المسجّل/);
+    assert.match(january.cashWarning, /≠/);
+    assert.match(january.basisLine, /استحقاق إيراد مقابل مصروف مسجّل/);
 });
