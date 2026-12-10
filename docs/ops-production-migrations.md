@@ -29,3 +29,13 @@
   ولا لأ.
 - `scripts/ops-compare-state.sh` هو المرجع للمقارنة؛ أي ops workflow جديد بيستخدمه بدل
   `diff` خام.
+
+## مثال للمقارنة
+
+```bash
+scripts/ops-compare-state.sh /tmp/before.txt /tmp/after.txt object trigger ledger
+```
+
+- «الفرق المتوقع» لازم يبان ويطمن: ظهور الدالة والتريجرات وصف الـledger.
+- «الفرق غير المتوقع» لازم يبقى فاضي. لو فيه سطر عدّاد أو digest اتغيّر، الـrun بيبقى
+  أحمر بصدق — لأن الكتابة غيّرت بيانات مالكين، وده اللي لازم يتوقف.
