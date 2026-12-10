@@ -1678,6 +1678,22 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     to { opacity: var(--opacity-100); transform: translate(-50%, 0); }
 }
 .toast { animation: toastIn .3s ease; }
+
+/* ---------- التوست على مقاسات الـDS ---------- */
+/* نفس دالة toast() لكل الشاشات: الشكل بقى من .ds-toast، والنص والسلوك زي ما هما.
+   max-width بيمنع السطر الطويل من إنه يخرج عن الشاشة على ٣٩٠، والعمود بيتحوّل
+   لصف عمودي لما يكون في زرار إجراء جوه التوست. */
+#toastContainer .ds-toast { max-width: min(90vw, 32rem); }
+#toastContainer .ds-toast--stack { flex-direction: column; align-items: stretch; }
+/* الحالة مش لون لوحدها: أيقونة من نفس عائلة أيقونات التطبيق قبل النص. */
+#toastContainer .ds-toast::before {
+    font-family: "Font Awesome 6 Free";
+    font-weight: var(--weight-900);
+    flex: none;
+}
+#toastContainer .ds-toast::before { content: "\f058"; }
+#toastContainer .ds-toast--danger::before { content: "\f06a"; }
+#toastContainer .ds-toast--info::before { content: "\f05a"; }
 .icon-action { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; }
 @keyframes fadeIn { from { opacity: var(--opacity-0); transform: scale(.95); } to { opacity: var(--opacity-100); transform: scale(1); } }
 .animate-fadeIn { animation: fadeIn .2s ease; }
