@@ -67,6 +67,9 @@ declare function getComparisonRange(fromMonth: string, toMonth: string, mode: st
 declare function buildComparisonModel(currentReport: any, previousReport: any, metricsOverride?: any[]): any;
 declare function buildReportComparisonHtml(currentReport: any, previousReport: any, metrics?: any[]): string;
 declare function renderComparisonHtml(comparison: any): string;
+declare function buildComparisonBreakdownModel(current: any, previous: any, options?: any): any;
+declare function renderComparisonBreakdownHtml(breakdown: any): string;
+declare function comparisonBreakdownExportRows(breakdown: any): any[][];
 
 // Reports - Excel export (js/reports/shared/excel-exporter.js)
 declare function exportReportExcel(filename: string, sheets: Array<{ name: string; rows: any[][]; options?: Record<string, unknown> }>): boolean;

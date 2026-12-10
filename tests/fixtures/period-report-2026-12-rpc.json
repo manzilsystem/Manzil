@@ -1,0 +1,53 @@
+{
+  "months": [
+    {
+      "key": "2026-12-01",
+      "rate": 61,
+      "dueUnits": 19,
+      "netCents": 90000,
+      "paidUnits": 11,
+      "unpaidUnits": 8,
+      "expenseCents": 100000,
+      "partialUnits": 0,
+      "purposeCents": {
+        "subscription": 190000
+      },
+      "expectedCents": 310000,
+      "movementCount": 11,
+      "collectedCents": 190000,
+      "adjustmentCents": 0,
+      "otherIncomeCents": 0,
+      "outstandingCents": 120000,
+      "totalIncomeCents": 190000,
+      "priorBalanceCents": 0
+    }
+  ],
+  "methods": [
+    {
+      "code": "instapay",
+      "cents": 110000,
+      "count": 7,
+      "share": 58
+    },
+    {
+      "code": "wallet",
+      "cents": 60000,
+      "count": 3,
+      "share": 32
+    },
+    {
+      "code": "cash",
+      "cents": 20000,
+      "count": 1,
+      "share": 11
+    }
+  ],
+  "purposes": [
+    {
+      "code": "subscription",
+      "cents": 190000,
+      "count": 11
+    }
+  ],
+  "generatedAt": "2026-12-10T03:14:39.614346+00:00"
+}

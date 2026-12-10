@@ -1313,9 +1313,11 @@ test('summary combines collections, expenses, current dues and unpaid units', ()
     assert.equal(summary.paidSubscriptionTotal, 150);
     assert.equal(summary.adjustmentsTotal, 30);
     assert.equal(summary.outstandingTotal, 120);
+    // عدّادات الشقق من الدالة المشتركة: دفعت كامل / جزئي / ما دفعتش (حصرية، مجموعها = المستحق).
     assert.equal(summary.paidUnits, 1);
     assert.equal(summary.partialUnits, 1);
-    assert.equal(summary.unpaidUnits, 1);
+    assert.equal(summary.unpaidUnits, 0);
+    assert.equal(summary.owingUnits, 1);
 
     const answer = api.answerAssistantQuery('ملخص الشهر', NOW);
     assert.equal(answer.id, 'summary');

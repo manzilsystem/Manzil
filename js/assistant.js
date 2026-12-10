@@ -1042,8 +1042,6 @@ function getAssistantMonthSummary(period, now = appNow()) {
     let priorBalancePaidCents = 0;
     let adjustedCents = 0;
     let outstandingCents = 0;
-    let paidUnits = 0;
-    let partialUnits = 0;
     const unpaid = [];
     residents.forEach(resident => {
         let residentDue = 0;
@@ -1088,11 +1086,10 @@ function getAssistantMonthSummary(period, now = appNow()) {
         priorBalancePaidCents += residentPriorBalancePaid;
         adjustedCents += residentAdjusted;
         outstandingCents += residentOutstanding;
-        if (residentDue > 0 && residentOutstanding <= 0) paidUnits += 1;
-        else if (residentPaid > 0 && residentOutstanding > 0) partialUnits += 1;
         if (residentOutstanding > 0) unpaid.push({ resident, outstanding: residentOutstanding / 100 });
     });
     unpaid.sort((a, b) => b.outstanding - a.outstanding);
+    // عدّادات الشقق من الدالة المشتركة (getCollectionStatsForMonths) — مصدر واحد لكل الشاشات.
     const collection = typeof getCollectionStatsForMonths === 'function' ? getCollectionStatsForMonths(monthLabels) : null;
     return {
         month,
@@ -1107,9 +1104,11 @@ function getAssistantMonthSummary(period, now = appNow()) {
         paidDueTotal: paidCents / 100,
         adjustmentsTotal: adjustedCents / 100,
         outstandingTotal: outstandingCents / 100,
-        paidUnits,
-        partialUnits,
-        unpaidUnits: unpaid.length,
+        paidUnits: collection ? collection.paidUnits : null,
+        partialUnits: collection ? collection.partialUnits : null,
+        unpaidUnits: collection ? collection.unpaidUnits : null,
+        // وحدات لسه عليها فلوس = ما دفعتش + اللي دفعت جزء (مش عمود تالت، مجموع العمودين).
+        owingUnits: collection ? collection.unpaidUnits + collection.partialUnits : null,
         unpaid
     };
 }
@@ -3018,7 +3017,7 @@ function buildAssistantSummaryAnswer(period) {
             ? assistantRow(`غير محصل ${summary.month}`, assistantMoney(summary.outstandingTotal), 'warn')
             : assistantRow(`متبقي ${summary.month}`, 'تم السداد', 'good');
     }
-    html += assistantRow('وحدات متأخرة هذا الشهر', `${assistantNumber(summary.unpaidUnits)} من ${assistantNumber(Array.isArray(state.residents) ? state.residents.length : 0)}`);
+    html += assistantRow('وحدات متأخرة هذا الشهر', `${assistantNumber(summary.owingUnits)} من ${assistantNumber(Array.isArray(state.residents) ? state.residents.length : 0)}`);
     if (summary.unpaid.length) {
         html += assistantList(summary.unpaid.slice(0, 5).map(item =>
             `${assistantEscape(assistantApartmentLabel(item.resident))} · ${assistantEscape(assistantResidentName(item.resident))} — <strong>${assistantEscape(assistantMoney(item.outstanding))}</strong>`
@@ -3123,8 +3122,8 @@ function buildAssistantMorningBriefAnswer(now = appNow(), period = null) {
     const lateWithPhone = arrears.residents.filter(item => String(item.resident?.phone || '').replace(/\D/g, '')).length;
     const greeting = assistantTimeGreeting(now);
     let html = `<p class="assistant-answer-subtitle"><span class="assistant-brief-greeting">${assistantEscape(greeting + ' ' + assistantGreetingAddressRaw())}</span> · ${assistantEscape(monthLabel)}</p>`;
-    html += assistantRow('محصّل من المستحق هذا الشهر', `${assistantMoney(summary.paidDueTotal)} من ${assistantMoney(summary.dueTotal)}${summary.paidPriorBalanceTotal > 0 ? ` · منه ${assistantMoney(summary.paidPriorBalanceTotal)} تسوية رصيد سابق` : ''}`, summary.unpaidUnits > 0 ? 'warn' : 'good');
-    html += assistantRow('شقق لم تسدد هذا الشهر', assistantNumber(summary.unpaidUnits), summary.unpaidUnits > 0 ? 'warn' : 'good');
+    html += assistantRow('محصّل من المستحق هذا الشهر', `${assistantMoney(summary.paidDueTotal)} من ${assistantMoney(summary.dueTotal)}${summary.paidPriorBalanceTotal > 0 ? ` · منه ${assistantMoney(summary.paidPriorBalanceTotal)} تسوية رصيد سابق` : ''}`, summary.owingUnits > 0 ? 'warn' : 'good');
+    html += assistantRow('شقق لم تسدد هذا الشهر', assistantNumber(summary.owingUnits), summary.owingUnits > 0 ? 'warn' : 'good');
     html += assistantRow('المتأخرات (بعد فترة السماح)', arrears.overdueResidents > 0 ? `${assistantMoney(arrears.totalDebt)} · ${assistantApartmentCount(arrears.overdueResidents)}` : 'لا يوجد', arrears.overdueResidents > 0 ? 'bad' : 'good');
     html += assistantRow('إجمالي السيولة', assistantMoney(cash.total), cash.total >= 0 ? 'good' : 'bad');
     const upcoming = getAssistantUpcomingDuesSnapshot(now);
@@ -3342,10 +3341,10 @@ function buildAssistantMonthUnpaidAnswer(now = appNow(), period = null) {
     const units = Array.isArray(state.residents) ? state.residents.length : 0;
     const title = `لسه ما دفعوش · ${monthLabel}`;
     let html = '';
-    if (!summary.unpaidUnits) {
+    if (!summary.owingUnits) {
         html += assistantRow('شقق لم تسدد هذا الشهر', 'كل الشقق سدّدت', 'good');
     } else {
-        html += assistantRow('شقق لم تسدد هذا الشهر', `${assistantNumber(summary.unpaidUnits)} من ${assistantNumber(units)}`, 'warn');
+        html += assistantRow('شقق لم تسدد هذا الشهر', `${assistantNumber(summary.owingUnits)} من ${assistantNumber(units)}`, 'warn');
         html += assistantRow('المتبقي عليهم', assistantMoney(summary.outstandingTotal), 'warn');
         html += assistantRow('المحصّل من المستحق', `${assistantMoney(summary.paidDueTotal)} من ${assistantMoney(summary.dueTotal)}`);
         const shownUnpaid = summary.unpaid.slice(0, 6);
@@ -3883,7 +3882,7 @@ function buildAssistantExpectedCollectionAnswer(period, now = appNow()) {
     html += assistantRow('اتحصل منه', assistantMoney(summary.paidDueTotal), 'good');
     html += assistantRow('الباقي لسه', assistantMoney(summary.outstandingTotal), summary.outstandingTotal > 0 ? 'warn' : 'good');
     html += assistantRow('شقق سددت كامل', assistantNumber(summary.paidUnits), 'good');
-    html += assistantRow('شقق لسه عليها', assistantNumber(summary.unpaidUnits), summary.unpaidUnits > 0 ? 'warn' : 'good');
+    html += assistantRow('شقق لسه عليها', assistantNumber(summary.owingUnits), summary.owingUnits > 0 ? 'warn' : 'good');
     html += assistantNote('المستحق محسوب من اشتراكات الشقق بعد الإعفاءات والتخفيضات، ولو كل الناس دفعت يبقى الرقم ده هو اللي هيتحصل.');
     return { id: 'expected_collection', title, html };
 }
@@ -3949,7 +3948,7 @@ function buildAssistantCollectionStatusAnswer(period, now = appNow()) {
     html += assistantRow('لسه متبقي', assistantMoney(summary.outstandingTotal), summary.outstandingTotal > 0 ? 'warn' : 'good');
     html += assistantRow('شقق سددت كامل', assistantNumber(summary.paidUnits), 'good');
     if (summary.partialUnits) html += assistantRow('شقق دفعت جزء', assistantNumber(summary.partialUnits), 'warn');
-    html += assistantRow('شقق لسه ما دفعتش', assistantNumber(summary.unpaidUnits - summary.partialUnits), summary.unpaidUnits - summary.partialUnits > 0 ? 'bad' : 'good');
+    html += assistantRow('شقق لسه ما دفعتش', assistantNumber(summary.unpaidUnits), summary.unpaidUnits > 0 ? 'bad' : 'good');
     const pending = summary.unpaid.slice(0, 6);
     if (pending.length) {
         html += assistantList(pending.map(item =>

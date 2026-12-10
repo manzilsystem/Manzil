@@ -57,5 +57,8 @@ test('period comparison with no data in the previous period says so instead of s
     });
     const notice = page.locator('#periodReportPreview [data-period-comparison-empty]');
     await expect(notice).toBeVisible({ timeout: 10000 });
-    await expect(notice).toContainText('مفيش بيانات للفترة السابقة');
+    await expect(notice).toContainText('مفيش بيانات');
+    // الرسالة لازم تسمّي الفترة اللي ملهاش بيانات، وتقول إنها مش هتقارن — مش أي نص فيه «مفيش بيانات».
+    await expect(notice).toContainText('نوفمبر ٢٠٢٣');
+    await expect(notice).toContainText('مفيش مقارنة');
 });

@@ -65,7 +65,11 @@ function load(selectValues = {}) {
         `${stateSource}\n${reportsSource}\n${comparisonSource}\n${extendedSource}\n({
             state,
             getComparisonRange, buildComparisonModel, buildReportComparisonHtml,
-            buildExpensesReport, buildExpensesComparisonHtml, EXPENSES_COMPARISON_METRICS,
+            buildExpensesReport, buildExpensesComparisonHtml, buildExpensesComparison, EXPENSES_COMPARISON_METRICS,
+            buildComparisonBreakdownModel, renderComparisonBreakdownHtml, comparisonBreakdownExportRows,
+            buildPeriodComparisonBreakdown, renderExpensesReportPdfHtml,
+            get expensesBreakdown() { return expensesReportComparisonBreakdown; },
+            set expensesBreakdown(value) { expensesReportComparisonBreakdown = value; },
             buildCashFlowReport, buildCashFlowComparisonHtml, CASH_FLOW_COMPARISON_METRICS,
             buildApartmentPerformanceReport, buildApartmentsComparisonHtml, APARTMENTS_COMPARISON_METRICS,
             clearReportModelCache
@@ -211,11 +215,13 @@ test('previous-year mode compares with the same months last year', () => {
     assert.equal(range.fromMonth, 'يناير 2023');
     assert.equal(range.toMonth, 'فبراير 2023');
 
-    // لا بيانات في 2023: الفترة السابقة أصفار والمقارنة تُبنى بلا أخطاء.
+    // لا بيانات في 2023: المقارنة كلها تتحول لسطر واحد بدل أصفار (بلوك الإجماليات وبلوك التفصيل مع بعض).
     const current = api.buildExpensesReport('يناير 2024', 'فبراير 2024');
     const html = api.buildExpensesComparisonHtml(current, '', '');
-    assert.ok(html.includes('مقارنة الفترات'));
-    assert.ok(html.includes('يناير 2023 – فبراير 2023'));
+    assert.ok(html.includes('مفيش بيانات لـيناير 2023 – فبراير 2023 — مفيش مقارنة.'));
+    assert.ok(!html.includes('مقارنة الفترات'));
+    assert.ok(!html.includes('المقارنة بالتفصيل'));
+    assert.ok(html.includes('data-period-comparison-empty'));
 });
 
 test('comparison stays empty when mode is none or range cannot be built', () => {
@@ -250,4 +256,189 @@ test('custom metrics render counts as numbers, not money', () => {
         assert.ok(!row.currentText.includes('.'));
         assert.ok(!row.previousText.includes('.'));
     });
+});
+
+// بند المقارنة بالتفصيل: صف لكل تصنيف مع الإجمالي، والحقل الغايب «—» مش صفر.
+test('breakdown rows tie to the totals block and never print zero for an absent category', () => {
+    const { api } = load({ expensesReportComparison: { value: 'previous' } });
+    seedBuilding(api.state);
+    api.clearReportModelCache();
+
+    const current = api.buildExpensesReport('يناير 2024', 'فبراير 2024');
+    const previous = api.buildExpensesReport('نوفمبر 2023', 'ديسمبر 2023');
+    const comparison = api.buildExpensesComparison(current, '', '');
+    const breakdown = comparison.breakdown;
+    assert.ok(breakdown, 'المقارنة بالتفصيل لازم تتبني لما الفترة السابقة فيها بيانات');
+
+    // بلوك الإجماليات فوقه: صف «المصروف».
+    const totalsMetric = api.buildComparisonModel(current, previous, api.EXPENSES_COMPARISON_METRICS)
+        .rows.find(row => row.key === 'expenseCents');
+    assert.equal(breakdown.totals.currentCents, totalsMetric.current);
+    assert.equal(breakdown.totals.previousCents, totalsMetric.previous);
+    assert.equal(breakdown.totals.rate, totalsMetric.rate);
+
+    // الإجمالي = مجموع الصفوف (الغايب في فترة بيحسب صفر في الجمع بس، مش في العرض).
+    const sumCurrent = breakdown.rows.reduce((sum, row) => sum + (row.currentCents === null ? 0 : row.currentCents), 0);
+    const sumPrevious = breakdown.rows.reduce((sum, row) => sum + (row.previousCents === null ? 0 : row.previousCents), 0);
+    assert.equal(sumCurrent, breakdown.totals.currentCents);
+    assert.equal(sumPrevious, breakdown.totals.previousCents);
+    assert.equal(breakdown.totals.currentCents, 10000);
+    assert.equal(breakdown.totals.previousCents, 20000);
+    assert.equal(breakdown.totals.rate, -50);
+
+    const byLabel = new Map(breakdown.rows.map(row => [row.label, row]));
+    const utilities = byLabel.get('مرافق');
+    assert.equal(utilities.currentCents, 5000);
+    assert.equal(utilities.previousCents, 16000);
+    assert.equal(utilities.deltaCents, -11000);
+    assert.equal(utilities.rate, -69);
+    // المصروفات: الانخفاض تحسن.
+    assert.equal(utilities.className, 'report-change-positive');
+
+    const added = byLabel.get('تشغيل');
+    assert.equal(added.status, 'new');
+    assert.equal(added.previousCents, null);
+    assert.equal(added.previousText, '—');
+    assert.equal(added.rateText, 'جديد');
+    assert.ok(!added.previousText.includes('٠'));
+
+    const removed = byLabel.get('صيانة');
+    assert.equal(removed.status, 'removed');
+    assert.equal(removed.currentCents, null);
+    assert.equal(removed.currentText, '—');
+    assert.equal(removed.rateText, 'اتشال');
+    assert.ok(!removed.currentText.includes('٠'));
+
+    assert.ok(comparison.html.includes('المقارنة بالتفصيل'));
+    assert.ok(comparison.html.includes('جديد'));
+    assert.ok(comparison.html.includes('اتشال'));
+});
+
+test('small base keeps the real percentage and adds the warning mark', () => {
+    const { api } = load({ expensesReportComparison: { value: 'previous' } });
+    seedBuilding(api.state);
+    api.state.expenses = [
+        { id: 'x1', month: 'نوفمبر 2023', title: 'لمبة', amount: 50, category: 'كهرباء' },
+        { id: 'x2', month: 'يناير 2024', title: 'صيانة أسانسير', amount: 500, category: 'كهرباء' }
+    ];
+    api.clearReportModelCache();
+
+    const current = api.buildExpensesReport('يناير 2024', 'يناير 2024');
+    const previous = api.buildExpensesReport('نوفمبر 2023', 'نوفمبر 2023');
+    const breakdown = api.buildComparisonBreakdownModel(
+        { rows: current.categories, totalCents: current.totals.expenseCents },
+        { rows: previous.categories, totalCents: previous.totals.expenseCents },
+        { rowLabel: 'التصنيف', previousRange: 'نوفمبر 2023', currentRange: 'يناير 2024', lowerIsBetter: true }
+    );
+    const row = breakdown.rows[0];
+    // ٥٠ ← ٥٠٠ = ‎+٩٠٠٪ على أساس صغير: النسبة تظهر كما هي مع علامة تحذير.
+    assert.equal(row.rate, 900);
+    assert.equal(row.smallBase, true);
+    assert.ok(row.rateText.endsWith('%*'), 'النجمة ملتصقة بالنسبة مش سايبة مسافة');
+    assert.equal(breakdown.hasSmallBase, true);
+    const html = api.renderComparisonBreakdownHtml(breakdown);
+    assert.ok(html.includes('أقل من ١٠٠ ج.م'));
+});
+
+test('breakdown hides when the comparison period has no expenses', () => {
+    const { api } = load({ expensesReportComparison: { value: 'previous' } });
+    seedBuilding(api.state);
+    api.state.expenses = [
+        { id: 'y1', month: 'يناير 2024', title: 'مياه', amount: 50, category: 'مرافق' }
+    ];
+    api.clearReportModelCache();
+
+    const current = api.buildExpensesReport('يناير 2024', 'يناير 2024');
+    const comparison = api.buildExpensesComparison(current, '', '');
+    assert.equal(comparison.breakdown, null);
+    assert.ok(!comparison.html.includes('المقارنة بالتفصيل'));
+    assert.ok(!comparison.html.includes('مقارنة الفترات'));
+    assert.ok(comparison.html.includes('مفيش بيانات لـديسمبر 2023 – ديسمبر 2023 — مفيش مقارنة.'));
+});
+
+test('export rows carry the same numbers as the screen block', () => {
+    const { api } = load({ expensesReportComparison: { value: 'previous' } });
+    seedBuilding(api.state);
+    api.clearReportModelCache();
+
+    const current = api.buildExpensesReport('يناير 2024', 'فبراير 2024');
+    const breakdown = api.buildExpensesComparison(current, '', '').breakdown;
+    const rows = api.comparisonBreakdownExportRows(breakdown);
+
+    assert.equal(rows[0].length, 5);
+    assert.equal(rows[0][0], 'التصنيف');
+    assert.equal(rows[0][1], breakdown.previousRange);
+    assert.equal(rows[0][2], breakdown.currentRange);
+    assert.equal(rows[0][3], 'التغير');
+    assert.equal(rows[0][4], 'النسبة %');
+    const body = rows.slice(1, 1 + breakdown.rows.length);
+    const totalRow = rows[1 + breakdown.rows.length];
+    assert.equal(totalRow[0], 'الإجمالي');
+    assert.equal(totalRow[1], 200);
+    assert.equal(totalRow[2], 100);
+    assert.equal(totalRow[3], -100);
+    assert.equal(totalRow[4], -50);
+    // كل صف في التصدير بيطابق صف الشاشة، والغايب «—».
+    breakdown.rows.forEach((row, index) => {
+        const exported = body[index];
+        assert.equal(exported[0], row.label);
+        assert.equal(exported[1], row.previousCents === null ? '—' : row.previousCents / 100);
+        assert.equal(exported[2], row.currentCents === null ? '—' : row.currentCents / 100);
+        assert.equal(exported[4], row.status === 'new' ? 'جديد' : row.status === 'removed' ? 'اتشال' : row.rate);
+    });
+    const sum = body.reduce((acc, row) => acc + (typeof row[2] === 'number' ? row[2] : 0), 0);
+    assert.equal(sum, totalRow[2]);
+});
+
+test('the PDF carries the same breakdown block as the screen', () => {
+    const { api } = load({ expensesReportComparison: { value: 'previous' } });
+    seedBuilding(api.state);
+    api.clearReportModelCache();
+
+    const current = api.buildExpensesReport('يناير 2024', 'فبراير 2024');
+    api.expensesBreakdown = api.buildExpensesComparison(current, '', '').breakdown;
+    const pdf = api.renderExpensesReportPdfHtml(current);
+    api.expensesBreakdown = null;
+
+    assert.ok(pdf.includes('المقارنة بالتفصيل'));
+    assert.ok(pdf.includes('جديد'));
+    assert.ok(pdf.includes('اتشال'));
+    // نفس الأرقام: ٢٠٠.٠٠ سابق و١٠٠.٠٠ حالي بصيغة الأرقام اللاتينية في PDF.
+    const section = pdf.slice(pdf.indexOf('المقارنة بالتفصيل'));
+    assert.ok(/(200|٢٠٠)/.test(section), 'total previous 200 must appear');
+    assert.ok(/(100|١٠٠)/.test(section), 'total current 100 must appear');
+});
+
+test('period report breakdown ties its total to total income', () => {
+    const { api } = load();
+    const currentReport = {
+        rangeLabel: 'يناير 2024 – فبراير 2024',
+        purposes: [{ label: 'اشتراك شهري', count: 2, cents: 15000 }, { label: 'تطوير', count: 1, cents: 5000 }],
+        totals: { totalIncomeCents: 20000 }
+    };
+    const previousReport = {
+        rangeLabel: 'نوفمبر 2023 – ديسمبر 2023',
+        purposes: [{ label: 'اشتراك شهري', count: 2, cents: 20000 }],
+        totals: { totalIncomeCents: 20000 }
+    };
+    const breakdown = api.buildPeriodComparisonBreakdown(currentReport, previousReport, null);
+    assert.equal(breakdown.totals.currentCents, currentReport.totals.totalIncomeCents);
+    assert.equal(breakdown.totals.previousCents, previousReport.totals.totalIncomeCents);
+    const development = breakdown.rows.find(row => row.label === 'تطوير');
+    assert.equal(development.status, 'new');
+    assert.equal(development.rateText, 'جديد');
+    const subscription = breakdown.rows.find(row => row.label === 'اشتراك شهري');
+    assert.equal(subscription.deltaCents, -5000);
+    assert.equal(subscription.rate, -25);
+    assert.equal(subscription.className, 'report-change-negative');
+    assert.equal(development.className, 'report-change-neutral');
+});
+
+test('exports stay wired to the breakdown block', () => {
+    assert.ok(reportsSource.includes('comparisonBreakdownExportRows(expensesReportComparisonBreakdown)'));
+    assert.ok(reportsSource.includes('comparisonBreakdownExportRows(periodReportComparisonBreakdown)'));
+    assert.ok(reportsSource.includes('appendComparisonBreakdownRows(details, expensesReportComparisonBreakdown)'));
+    assert.ok(reportsSource.includes('appendComparisonBreakdownRows(details, periodReportComparisonBreakdown)'));
+    assert.ok(reportsSource.includes('comparisonBreakdownPdfSection(expensesReportComparisonBreakdown)'));
+    assert.ok(reportsSource.includes('comparisonBreakdownPdfSection(periodReportComparisonBreakdown)'));
 });
