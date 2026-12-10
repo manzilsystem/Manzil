@@ -152,19 +152,29 @@ async function create() {
     process.stdout.write(JSON.stringify(out));
 }
 
+async function deleteUserIfPresent(userId) {
+    if (!userId) return;
+    try {
+        await api(`/auth/v1/admin/users/${userId}`, { method: 'DELETE' });
+    } catch (error) {
+        // نفس الحساب على أكتر من وحدة، أو حساب اتحذف في جولة سابقة: 404 مش فشل تنضيف.
+        if (!/404|user_not_found/.test(error.message)) throw error;
+    }
+}
+
 async function cleanup() {
     const residents = await api(`/rest/v1/residents?select=id,user_id&building_id=eq.${process.env.BUILDING_ID}`);
-    for (const resident of residents) {
-        if (resident.user_id) {
-            await api(`/auth/v1/admin/users/${resident.user_id}`, { method: 'DELETE' });
-        }
+    // مالك بوحدتين = نفس user_id في صفين، فبنحذفه مرة واحدة.
+    const ownerIds = new Set(residents.map(resident => resident.user_id).filter(Boolean));
+    for (const userId of ownerIds) {
+        await deleteUserIfPresent(userId);
     }
     execFileSync('psql', [
         process.env.DB_URL, '-t', '-A', '-v', 'ON_ERROR_STOP=1',
         '-v', `building_id=${process.env.BUILDING_ID}`,
         '-f', path.join(__dirname, 'multi-unit-cleanup.sql'),
     ], { encoding: 'utf8' });
-    await api(`/auth/v1/admin/users/${process.env.MANAGER_ID}`, { method: 'DELETE' });
+    await deleteUserIfPresent(process.env.MANAGER_ID);
     const after = await counts();
     process.stdout.write(JSON.stringify({ after, expected: JSON.parse(process.env.BEFORE_COUNTS || '{}') }));
 }
