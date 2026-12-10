@@ -97,6 +97,9 @@ test('the phone keeps the notification strip, and the switch moved into the sett
     const headerHeight = await page.evaluate(() => Math.round(document.querySelector('header').getBoundingClientRect().height));
     expect(phone.cardTop).toBeGreaterThan(headerHeight + 40);
     await page.screenshot({ path: `${SHOTS}/360.png`, fullPage: false });
+    // نقفل اللوحة الأول: المودال المفتوح بيغطي الشريط ويمنع الضغط عليه.
+    await page.evaluate(() => closeModal('ownerSettingsModal'));
+    await expect(page.locator('#ownerSettingsModal')).toBeHidden();
     await expect(page.locator('#ownerPortal .ow-strip')).toBeVisible();
     await page.locator('#ownerPortal .ow-strip-count').click();
     await expect(page.locator('#ow-panel-notifs')).toBeVisible();
