@@ -1163,9 +1163,12 @@ async function loadState() {
         ? supabaseClient.rpc('get_cashbox_summary', { p_building_id: activeBuildingId })
         : Promise.resolve({ data: null, error: null });
     const isManager = currentUserRole === 'manager';
+    // user_id لازم في الدورين: بوابة المالك بتفلتر شققه بحسابه هو (ownerUnits في
+    // access.js) عشان ما تعرضش شقق حد تاني لو حالة مدير فضلت على نفس الجهاز.
+    // من غيره الفلتر بيرجّع صفر شقق، وشريط تبديل الشقق ما بيترسمش أبدًا.
     const residentColumns = isManager
         ? 'id,user_id,name,apartment_number,floor,phone,monthly_amount,created_at,billing_start_month'
-        : 'id,name,apartment_number,floor,monthly_amount,created_at,billing_start_month';
+        : 'id,user_id,name,apartment_number,floor,monthly_amount,created_at,billing_start_month';
     const incomeColumns = isManager
         ? 'id,resident_id,amount,month,notes,payment_method,cash_account_code,purpose_code,settlement_adjustment_id,paid_at'
         : 'id,resident_id,amount,month,notes,payment_method,cash_account_code,purpose_code,settlement_adjustment_id,paid_at';

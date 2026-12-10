@@ -6,13 +6,14 @@ on:
     paths:
       - "supabase/**"
       - "tests/local-seed*"
-      - "tests/generate-due-notifications.integration.sql"
+      - "tests/*.integration.sql"
       - ".github/workflows/supabase-local-seed.yml"
   push:
     branches: [main]
     paths:
       - "supabase/**"
       - "tests/local-seed*"
+      - "tests/*.integration.sql"
       - ".github/workflows/supabase-local-seed.yml"
 
 permissions:
@@ -49,6 +50,13 @@ jobs:
           db_url="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
           test -n "$db_url"
           psql "$db_url" -v ON_ERROR_STOP=1 -f tests/generate-due-notifications.integration.sql
+
+      - name: Owner notification names its unit and does not duplicate
+        shell: bash
+        run: |
+          db_url="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          test -n "$db_url"
+          psql "$db_url" -v ON_ERROR_STOP=1 -f tests/owner-notification-unit-label.integration.sql
 
       - name: collection_due closes when the building is fully paid
         shell: bash
