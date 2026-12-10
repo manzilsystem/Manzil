@@ -48,6 +48,7 @@ module.exports = {
     findPhoneDuplicates: ctx.findPhoneDuplicates,
     fmtNumDisplay: ctx.fmtNum,
     fmtMoneyExact: ctx.fmtMoneyExact,
+    fmtMoney: value => `${ctx.fmtMoneyExact(value)} ج.م`,
     formatOverdueDuration: ctx.formatOverdueDuration,
     toArabicDigitsMessage: ctx.toArabicDigitsMessage,
     formatApartmentLabel: ctx.formatApartmentLabel,

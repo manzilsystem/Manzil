@@ -2230,7 +2230,7 @@ function getIncomeMonthOptionLabel(resident, month) {
     const key = monthLabelToKey(month);
     const currentKey = monthLabelToKey(getCurrentMonth());
     const overdue = isSubscriptionMonthOverdue(month) || Boolean(key && currentKey && key < currentKey);
-    return `${displayMonth(month)} · ${overdue ? 'متأخر' : 'مستحق'} ${fmtNum(outstanding)} ج.م`;
+    return `${displayMonth(month)} · ${overdue ? 'متأخر' : 'مستحق'} ${fmtMoney(outstanding)}`;
 }
 
 function getResidentCollectionSummary(resident) {

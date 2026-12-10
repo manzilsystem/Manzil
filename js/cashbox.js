@@ -666,7 +666,7 @@ async function submitCashTransfer(event) {
             activeBuildingVersion = responseVersion;
             clearCashTransferPending(transferBuildingId);
             renderAll();
-            toast(`الرصيد الفعلي المتاح هو ${fmtNum(availableBalance)} ج.م. تم إلغاء التحويل وتحديث أرصدة الصناديق.`, 'error');
+            toast(`الرصيد الفعلي المتاح هو ${fmtMoney(availableBalance)}. تم إلغاء التحويل وتحديث أرصدة الصناديق.`, 'error');
             return;
         }
         const responseVersion = parseCashboxVersion(data?.version);
