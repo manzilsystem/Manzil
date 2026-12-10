@@ -49,6 +49,9 @@ test('resident card and owner profile show Arabic digits without empty separator
     await expect(sheet).toBeHidden();
 
     await page.evaluate(() => {
+        // البوابة بتقرأ قائمة شقق المالك نفسه — في الإنتاج الـRLS بيرجّع شققه بس،
+        // فهنا بنعمل نفس الحاجة بدل ما نسيب قائمة المدير (شقتين) في الحالة.
+        state.residents = state.residents.filter(unit => unit.id === 'no-phone');
         window.currentUserRole = 'owner';
         window.currentResidentId = 'no-phone';
         document.body.classList.add('owner-mode');
