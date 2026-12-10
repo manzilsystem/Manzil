@@ -201,6 +201,8 @@ test('the owner report section renders without a server round trip', () => {
     const sandbox = {
         state: { ownerPaymentReports: [] },
         fmtNum: value => String(value),
+        fmtMoney: value => `${String(value)} ج.م`,
+        fmtMoneyExact: value => String(value),
         esc: value => String(value),
         arabicCount: (n, forms) => (n === 1 ? forms.one : forms.many),
         monthKeyToLabel: key => key,
