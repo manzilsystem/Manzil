@@ -1746,10 +1746,12 @@ function getAdjustmentAmountForMonth(residentId, month) {
  * «المسدد» = cash + prior balance settled; the cash part and the prior balance part stay visible.
  * @param {string[]} months month labels
  * @param {{ residentId?: string }} [options]
- * @returns {{ dueCents: number, paidCents: number, cashCents: number, priorBalanceCents: number, countedCents: number, outstandingCents: number, rate: number | null }}
+ * @returns {{ dueCents: number, paidCents: number, cashCents: number, priorBalanceCents: number, countedCents: number, outstandingCents: number, rate: number | null, dueUnits: number, paidUnits: number, partialUnits: number, unpaidUnits: number }}
  */
 function getCollectionStatsForMonths(months, options = {}) {
-    const stats = { dueCents: 0, paidCents: 0, cashCents: 0, priorBalanceCents: 0, countedCents: 0, outstandingCents: 0, rate: null };
+    // عدّاد الشقق جنب المبالغ: شقة ليها مستحق في الشهر تتحسب مرة واحدة، وتتقسم مسددة/جزئية/ما دفعتش.
+    const stats = { dueCents: 0, paidCents: 0, cashCents: 0, priorBalanceCents: 0, countedCents: 0, outstandingCents: 0, rate: null,
+        dueUnits: 0, paidUnits: 0, partialUnits: 0, unpaidUnits: 0 };
     const residents = (Array.isArray(state.residents) ? state.residents : [])
         .filter(resident => !options.residentId || resident.id === options.residentId);
     (Array.isArray(months) ? months : []).forEach(month => {
@@ -1765,6 +1767,12 @@ function getCollectionStatsForMonths(months, options = {}) {
             stats.cashCents += paidCents - priorCents;
             stats.countedCents += Math.min(paidCents, dueCents);
             stats.outstandingCents += Math.max(0, dueCents - paidCents);
+            if (dueCents > 0) {
+                stats.dueUnits += 1;
+                if (paidCents >= dueCents) stats.paidUnits += 1;
+                else if (paidCents > 0) stats.partialUnits += 1;
+                else stats.unpaidUnits += 1;
+            }
         });
     });
     stats.rate = stats.dueCents > 0 ? Math.round((stats.countedCents / stats.dueCents) * 100) : null;
