@@ -76,7 +76,7 @@ test('the function is locked down and the manager app is the trigger', () => {
     assert.match(sql, /revoke all on function public\.notify_subscription_due_if_needed\(integer\) from public, anon;/);
     assert.match(sql, /grant execute on function public\.notify_subscription_due_if_needed\(integer\) to authenticated, service_role;/);
     assert.match(supabase, /supabaseClient\.rpc\('notify_subscription_due_if_needed'\)/);
-    assert.match(supabase, /if \(currentUserRole === 'manager'\) checkSubscriptionDueNotification\(\);/);
+    assert.match(supabase, /if \(currentUserRole === 'manager'\) checkDueNotifications\(\);/);
     // نفس كتم الـ٦ ساعات بتاع «محتاج مراجعة» عشان مايبقاش فيه طلب مع كل تنقل.
     assert.match(supabase, /async function checkSubscriptionDueNotification\(force\) \{\s*if \(!force && Date\.now\(\) - subscriptionDueCheckedAt < 6 \* 60 \* 60 \* 1000\) return;/);
 });

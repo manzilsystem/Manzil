@@ -46,7 +46,7 @@ test('the daily Supabase job calls the staleness check, independent of GitHub Ac
 
 test('a manager session triggers the staleness check once per load without blocking the load', () => {
     const app = read('js/supabase.js');
-    assert.match(app, /if \(currentUserRole === 'manager'\) checkBackupStaleNotification\(\)/);
+    assert.match(app, /if \(currentUserRole === 'manager'\) checkDueNotifications\(\)/);
     const fn = app.split('async function checkBackupStaleNotification()')[1].split('function stopOwnerNotificationsRealtime')[0];
     assert.match(fn, /rpc\('notify_backup_stale_if_needed'\)/);
     assert.match(fn, /catch \(error\)/);
