@@ -77,6 +77,8 @@ function makeDashboard(period, extraIncome = [], balances = { main: 400, develop
             cashMonthLabelFromIso: () => '',
             monthLabelToKey: () => '',
             ...digitHelpers, fmtNum: value => String(value),
+        fmtMoney: value => `${String(value)} ج.م`,
+        fmtMoneyExact: value => String(value),
             esc: value => String(value),
             normalizeIncomePurpose: p => (['development', 'emergency', 'other'].includes(p) ? p : 'subscription'),
             isSubscriptionIncome: payment => !['development', 'emergency', 'other'].includes(payment?.purposeCode),

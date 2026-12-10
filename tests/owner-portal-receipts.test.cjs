@@ -48,6 +48,8 @@ function createOwnerAccess(role = 'owner', phone = '01012345678', extra = {}) {
         window: { open: url => { opened.push(url); return printWindow; } },
         setTimeout: callback => { callback(); return 0; },
         ...digitHelpers, fmtNum: value => String(value ?? 0),
+        fmtMoney: value => `${String(value ?? 0)} ج.م`,
+        fmtMoneyExact: value => String(value ?? 0),
         formatDate: () => '04/11/2026',
         getIncomePaymentMethodLabel: method => method === 'instapay' ? 'InstaPay' : 'نقدًا',
         getReceiptThankYouMessage: () => 'شكراً لالتزامكم.',

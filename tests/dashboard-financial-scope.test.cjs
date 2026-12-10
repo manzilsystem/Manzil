@@ -16,8 +16,8 @@ test('every dashboard number says what it counts, right under the figure', () =>
 });
 
 test('income and expenses answer the current month and keep the all-records total on the line', () => {
-    assert.match(render, /incomeLabel\.textContent = `\$\{monthLabel\} · الإجمالي \$\{fmtNum\(lifetimeIncome\)\} ج\.م`/);
-    assert.match(render, /expenseLabel\.textContent = `\$\{monthLabel\} · الإجمالي \$\{fmtNum\(lifetimeExpense\)\} ج\.م`/);
+    assert.match(render, /incomeLabel\.textContent = `\$\{monthLabel\} · الإجمالي \$\{fmtMoney\(lifetimeIncome\)\}`/);
+    assert.match(render, /expenseLabel\.textContent = `\$\{monthLabel\} · الإجمالي \$\{fmtMoney\(lifetimeExpense\)\}`/);
     // نفس أساس تقرير الخزنة: الشهر النقدي للحركة (يوم القبض)، مش شهر الاستحقاق.
     assert.match(render, /function dashboardCashMonthOf\(item\) \{[\s\S]*?cashMonthLabelFromIso\(item\?\.date\)[\s\S]*?\|\| String\(item\?\.month \|\| ''\)/);
     assert.match(render, /setFigure\(document\.getElementById\('totalIncomeDisplay'\), dashboardCashMonthTotal\('income', month\)\)/);
@@ -27,7 +27,7 @@ test('income and expenses answer the current month and keep the all-records tota
 test('the cash balance card shows the main cashbox and lists the other funds beside it', () => {
     assert.match(render, /const mainBalance = Number\.isFinite\(Number\(balances\.main\)\) \? Number\(balances\.main\) : net;/);
     assert.match(render, /\['development', 'emergency'\][\s\S]*?\.filter\(fund => fund\.value !== 0\)/);
-    assert.match(render, /· الإجمالي \$\{fmtNum\(totalFunds\)\} ج\.م/);
+    assert.match(render, /· الإجمالي \$\{fmtMoney\(totalFunds\)\}/);
 });
 
 test('the subscriptions row reads the one collection figure every screen uses', () => {
