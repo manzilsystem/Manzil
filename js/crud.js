@@ -1968,6 +1968,22 @@ async function provisionOwnerAccess(residentId, options = {}) {
             if (!confirmed) return;
             body.action = 'link_existing_owner';
         }
+        // إعادة إصدار PIN لحساب مرتبط بتلغي رمز المالك الحالي فورًا، فبنسأل قبلها. الإلغاء = مفيش نداء ولا تغيير.
+        if (!body.action && targetResident && targetResident.userId) {
+            const unitLabel = typeof formatApartmentLabelArabic === 'function'
+                ? formatApartmentLabelArabic(targetResident.apartmentNumber)
+                : `شقة ${targetResident.apartmentNumber || ''}`;
+            const reissueMessage = `هيتلغي رمز دخول المالك الحالي على ${unitLabel} فورًا، وهيتعمل رمز مؤقت جديد. المالك مش هيقدر يدخل بالرمز القديم.`;
+            // نفس نافذة التأكيد الموحّدة اللي DS.confirm بيروحلها جوه التطبيق.
+            const reissueConfirmed = typeof appConfirmRecord === 'function'
+                ? await appConfirmRecord({
+                    title: 'تأكيد إعادة إصدار PIN',
+                    message: reissueMessage,
+                    acceptLabel: 'إعادة إصدار PIN'
+                })
+                : confirm(reissueMessage);
+            if (!reissueConfirmed) return;
+        }
         const linking = body.action === 'link_existing_owner';
         const result = await supabaseClient.functions.invoke('manage-owner-access', { body });
         data = result.data;
