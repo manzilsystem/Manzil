@@ -50,6 +50,13 @@ jobs:
           test -n "$db_url"
           psql "$db_url" -v ON_ERROR_STOP=1 -f tests/generate-due-notifications.integration.sql
 
+      - name: Owner notification names its unit and does not duplicate
+        shell: bash
+        run: |
+          db_url="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          test -n "$db_url"
+          psql "$db_url" -v ON_ERROR_STOP=1 -f tests/owner-notification-unit-label.integration.sql
+
       - name: Stop local Supabase stack
         if: always()
         run: if command -v supabase >/dev/null 2>&1; then supabase stop --no-backup; fi

@@ -160,3 +160,35 @@ test('a manager links a second apartment to the same owner phone, and the owner 
     await testInfo.attach('multi-unit-390', { path: '/tmp/ui/multi-unit-390.png', contentType: 'image/png' });
     await testInfo.attach('multi-unit-1440', { path: '/tmp/ui/multi-unit-1440.png', contentType: 'image/png' });
 });
+
+test('every main manager screen loads without a failed backend call', async ({ page }, testInfo) => {
+    test.skip(!enabled, 'runs only in the multi-unit CI job');
+    test.setTimeout(180_000);
+    await pointAtLocalStack(page);
+    const backendLog = watchBackend(page);
+    await signInManager(page);
+
+    // أي عمود ناقص في السكيمة بيظهر هنا كـ400/406 — ده الحارس اللي بيمنع تكرار
+    // حكاية arrears_reminders_enabled اللي كانت بره الهجرات.
+    const screens = [
+        { label: 'الرئيسية', selector: '#tab-home, .dashboard-page, #dashboardTab' },
+        { label: 'الشقق', selector: '#tab-residents' },
+        { label: 'المصروفات', selector: '#tab-expenses' },
+        { label: 'التقارير', selector: '#tab-reports' },
+        { label: 'الإعدادات', selector: '#tab-settings' },
+    ];
+    const opened = [];
+    for (const screen of screens) {
+        const trigger = page.locator(`[data-action="switchTab"], a[href="#${screen.selector.replace('#', '')}"], button:has-text("${screen.label}")`).first();
+        if (await trigger.count()) {
+            await trigger.click({ timeout: 10_000 }).catch(() => {});
+        }
+        await page.waitForTimeout(1500);
+        const visible = await page.locator(screen.selector).first().isVisible().catch(() => false);
+        opened.push(`${screen.label}: ${visible ? 'ظاهرة' : 'مش ظاهرة'}`);
+    }
+    const failures = backendLog.filter(line => /^4\d\d |^5\d\d /.test(line));
+    await testInfo.attach('manager-screens', { body: opened.join('\n') + '\n\n' + backendLog.join('\n'), contentType: 'text/plain' });
+    console.log('SCREENS:\n' + opened.join('\n') + '\nBACKEND:\n' + backendLog.join('\n'));
+    expect(failures, `failed backend calls: ${failures.join(' | ')}`).toEqual([]);
+});
