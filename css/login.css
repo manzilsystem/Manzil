@@ -964,6 +964,15 @@ html[data-theme="light"] #pinLockModal .auth-password-toggle:focus-visible {
 @media (max-width: 420px) {
     #pinLockModal .auth-stage { gap: 12px; padding-block: 18px 20px; }
     #pinLockModal .auth-logo-frame { width: 96px; height: 96px; }
+    /* The logo sits on the photo here, not on the card: a soft halo keeps its
+       edges from melting into a bright sky or a night sky. */
+    html[data-theme="light"] #pinLockModal .auth-logo-frame img {
+        filter: drop-shadow(0 8px 20px rgba(20, 40, 90, .22));
+    }
+    html[data-theme="dark"] #pinLockModal .auth-logo-frame img,
+    html:not([data-theme="light"]) #pinLockModal .auth-logo-frame img {
+        filter: drop-shadow(0 10px 26px rgba(3, 10, 30, .70)) drop-shadow(0 0 16px rgba(120, 170, 255, .18));
+    }
     #pinLockModal .auth-brand-title { font-size: 19px; }
     #pinLockModal .auth-login-panel { padding: 20px 14px 16px; }
     #pinLockModal #pinLockTitle { font-size: 22px; }
@@ -978,13 +987,13 @@ html[data-theme="light"] #pinLockModal .auth-password-toggle:focus-visible {
 
 @media (max-width: 430px) {
     #pinLockModal .auth-shell { padding-bottom: 20px; }
-    #pinLockModal .auth-stage { flex: 1 1 auto; gap: 10px; padding-block: 8px; }
+    #pinLockModal .auth-stage { flex: 1 1 auto; gap: 10px; padding-block: 8px; padding-block-start: 26px; }
     /* The card sits in the middle of the free space: an auto margin above the
        identity head and below the card splits it instead of stacking it all in
        one gap, and collapses to 0 when there is no room (no clipped top). */
     #pinLockModal .auth-brand-panel { margin-top: auto; }
     #pinLockModal .auth-login-panel { margin-bottom: auto; }
-    #pinLockModal .auth-logo-frame { width: 52px; height: 52px; }
+    #pinLockModal .auth-logo-frame { width: 96px; height: 96px; }
     #pinLockModal .auth-login-panel { padding: 12px 14px 10px; }
     #pinLockModal .auth-form-heading { margin-bottom: 10px; }
     #pinLockModal .auth-kicker { margin-bottom: 6px; font-size: 11.5px; }
@@ -1008,8 +1017,8 @@ html[data-theme="light"] #pinLockModal .auth-password-toggle:focus-visible {
    field or a 44px button. */
 @media (max-width: 430px) and (max-height: 680px) {
     #pinLockModal .auth-shell { padding-bottom: 16px; }
-    #pinLockModal .auth-stage { gap: 8px; padding-block: 4px; }
-    #pinLockModal .auth-logo-frame { width: 48px; height: 48px; }
+    #pinLockModal .auth-stage { gap: 8px; padding-block: 4px; padding-block-start: 12px; }
+    #pinLockModal .auth-logo-frame { width: 72px; height: 72px; }
     #pinLockModal .auth-login-panel { padding: 8px 12px 8px; }
     #pinLockModal .auth-form-heading { margin-bottom: 6px; }
     #pinLockModal .auth-kicker { margin-bottom: 4px; }
