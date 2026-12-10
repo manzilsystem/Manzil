@@ -207,6 +207,31 @@ test('a manager links a second apartment to the same owner phone, and the owner 
     await page.click('#ownerPinChangeModal button[type="submit"]');
     await expect(page.locator('#ownerPortal')).toBeVisible({ timeout: 60_000 });
 
+    // بيانات المالك بتتحمّل بعد ظهور البوابة، فبنستنى الشقتين توصلوا للـstate
+    // قبل ما نعدّ الأزرار — وإلا العدّاد بيقيس سباق تحميل مش نتيجة.
+    await page.waitForFunction(() => {
+        try {
+            return Array.isArray(state.residents) && state.residents.length >= 2;
+        } catch (error) {
+            return false;
+        }
+    }, { timeout: 30_000 }).catch(() => {});
+    const ownerState = await page.evaluate(() => {
+        let residents = 'no-state';
+        let current = null;
+        let ownerUid = null;
+        try { residents = (state.residents || []).map(r => ({ id: r.id, apt: r.apartmentNumber, uid: r.userId || r.user_id || null })); } catch (error) { residents = 'no-state'; }
+        try { current = currentResidentId; } catch (error) { current = null; }
+        try { ownerUid = activeSession?.user?.id || null; } catch (error) { ownerUid = null; }
+        return {
+            residents,
+            current,
+            ownerUid,
+            switcherButtons: document.querySelectorAll('#ownerUnitSwitcher .ow-unit').length,
+        };
+    });
+    console.log('OWNER STATE ' + JSON.stringify(ownerState));
+
     const units = page.locator('#ownerUnitSwitcher .ow-unit');
     await expect(units).toHaveCount(2);
 
