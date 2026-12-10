@@ -9,6 +9,12 @@
 -- ROLLBACK: إعادة القيد بالنسخة القديمة:
 --   check (kind in ('unpaid','partial','payment','expense','collection_due','backup_stale','announcement','review_needed'))
 
+-- الإسقاط بالاسم الأول: على فرع preview (بيتبني من سكيما الإنتاج الحالية) القيد
+-- بيكون خلاص بالنسخة الجديدة اللي مفيهاش unpaid/partial، فاللوب اللي تحت مش
+-- بيلاقيه، وبعدها add constraint بيفشل بـ42710 "already exists". الإسقاط بالاسم
+-- بيخلي الهجرة تنفع على قاعدة جديدة وعلى قاعدة القيد فيها القديم أو الجديد.
+alter table public.notifications drop constraint if exists notifications_kind_check;
+
 do $kinds$
 declare
     v_constraint text;
