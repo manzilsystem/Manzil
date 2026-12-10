@@ -82,6 +82,12 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/owner-multi-unit.integration.sql
 
       - name: Generate due notifications is idempotent (one row per kind per day)
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: manzil_test
         run: psql -v ON_ERROR_STOP=1 -f tests/generate-due-notifications.integration.sql
 
       - name: Owner PIN credential concurrency (two connections)
