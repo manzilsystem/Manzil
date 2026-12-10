@@ -48,8 +48,7 @@ const TAIL_RADIUS_TOKENS = {
     'radius-120': '1.2rem',
     'radius-125': '1.25rem',
     'radius-135': '1.35rem',
-    'radius-150': '1.5rem',
-    'radius-165': '1.65rem'
+    'radius-150': '1.5rem'
 };
 
 test('the :root block defines the canonical radius scale', () => {

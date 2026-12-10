@@ -552,7 +552,6 @@
     --radius-125: 1.25rem;
     --radius-135: 1.35rem;
     --radius-150: 1.5rem;
-    --radius-165: 1.65rem;
     /* Canonical compact spacing scale — the shared steps for the tight
        padding/gap/margin values (a half rem and below). Same suffix convention as
        the radius scale (value in hundredths of a rem: --space-45 = .45rem); the
@@ -2336,7 +2335,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 }
 
 #settingsModal > .settings-shell {
-    width: min(100%, 86rem);
+    width: min(100%, var(--ds-panel-max-wide));
     max-width: none;
     height: min(94dvh, 61rem);
     max-height: calc(100dvh - 2rem);
@@ -2344,9 +2343,30 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     flex-direction: column;
     overflow: hidden;
     border: 1px solid color-mix(in srgb, var(--settings-accent) 24%, var(--settings-line));
-    border-radius: var(--radius-165);
+    border-radius: var(--ds-radius-modal);
     background: var(--settings-surface);
     box-shadow: 0 32px 90px var(--settings-shadow-shell);
+}
+
+/* المودال على محور عمود المحتوى: على الديسكتوب بيقعد في المساحة اللي جانب شريط التنقل
+   (نفس عمود الداشبورد بالظبط)، وتحت 768 بياخد الشاشة كلها والمحتوى جواه على نفس
+   مسافة الداشبورد من الحرف. */
+@media screen and (min-width: 1024px) {
+    #settingsModal { padding-inline-start: calc(var(--space-100) + var(--rail-width)); }
+}
+@media screen and (max-width: 767.98px) {
+    #settingsModal { padding: var(--space-none); }
+    #settingsModal > .settings-shell {
+        width: 100vw;
+        max-width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        border: 0;
+        border-radius: var(--radius-none);
+        box-shadow: none;
+    }
+    #settingsModal .settings-overview,
+    #settingsModal .settings-panel { padding-inline: var(--space-100); }
 }
 
 /* ---------- Top bar ---------- */
@@ -2566,7 +2586,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     width: 100%;
     padding: var(--space-55) var(--space-60);
     border: 1px solid transparent;
-    border-radius: var(--radius-80);
+    border-radius: var(--ds-radius-modal-control);
     text-align: start;
     color: var(--settings-muted);
     background: transparent;
@@ -2776,7 +2796,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     padding: var(--space-95) var(--space-100);
     overflow: hidden;
     border: 1px solid var(--settings-line);
-    border-radius: var(--radius-lg);
+    border-radius: var(--ds-radius-modal-card);
     text-align: start;
     color: var(--settings-text);
     background:
@@ -3831,7 +3851,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 #settingsModal .settings-save-button {
     min-height: 2.6rem;
     padding: var(--space-55) var(--space-115);
-    border-radius: var(--radius-70);
+    border-radius: var(--ds-radius-modal-control);
     color: var(--settings-ink-on-accent);
     background: linear-gradient(120deg, var(--settings-accent-bright), var(--settings-accent));
     box-shadow: 0 8px 20px color-mix(in srgb, var(--settings-accent) 25%, transparent);
@@ -3990,7 +4010,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     }
     #settingsModal .settings-overview {
         gap: var(--space-80);
-        padding: var(--space-80) var(--space-70) var(--space-100);
+        padding: var(--space-80) var(--space-100) var(--space-100);
     }
     #settingsModal .settings-hero {
         flex: 0 0 auto;
@@ -4055,7 +4075,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     }
     #settingsModal .settings-panel {
         gap: var(--space-80);
-        padding: var(--space-80) var(--space-75) var(--space-120);
+        padding: var(--space-80) var(--space-100) var(--space-120);
     }
     #settingsModal .settings-section-heading {
         gap: var(--space-60);
@@ -7968,7 +7988,7 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
 #settingsModal .settings-close-button {
     width: 2.75rem; height: 2.75rem; min-width: 2.75rem; min-height: 2.75rem;
     display: inline-flex; align-items: center; justify-content: center;
-    flex: 0 0 auto; border-radius: var(--radius-75);
+    flex: 0 0 auto; border-radius: var(--ds-radius-modal-control);
 }
 #incomeModal [data-action="closeModal"] i,
 #expenseModal [data-action="closeModal"] i,
