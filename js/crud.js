@@ -3057,17 +3057,17 @@ function previewIncomeAllocation() {
             ? crudIncomePurposeLabel(line.purpose)
             : 'غرض غير صالح';
         const validAmount = Number.isFinite(line.amount) && line.amount > 0;
-        return `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>${esc(label)} · ${esc(crudCashAccountLabel(line.cashAccountCode))}</span><strong class="${validAmount ? 'text-emerald-400' : 'text-rose-400'}">${fmtNum(line.amount)} ج.م</strong></div>`;
+        return `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>${esc(label)} · ${esc(crudCashAccountLabel(line.cashAccountCode))}</span><strong class="${validAmount ? 'text-emerald-400' : 'text-rose-400'}">${dsAmountHtml(line.amount, { exact: false })}</strong></div>`;
     }).join('');
     const totalRowsHtml = hasExtras && extraValidation.valid
-        ? `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/60 pt-1.5"><span>إجمالي الدفعة</span><strong>${fmtMoneyExact(collectedCents / 100)} ج.م</strong></div>`
+        ? `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/60 pt-1.5"><span>إجمالي الدفعة</span><strong>${dsAmountHtml(collectedCents / 100, { exact: true })}</strong></div>`
         : '';
 
     const cashAccountCode = /** @type {any} */ (document.getElementById('incomeCashAccount'))?.value || 'main';
     const accountBalance = typeof getCashAccountBalance === 'function' ? getCashAccountBalance(cashAccountCode) : 0;
     const balanceAfter = accountBalance + (Number.isFinite(amount) ? amount : 0);
-    const cashRowsHtml = `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>رصيد ${esc(crudCashAccountLabel(cashAccountCode))} قبل التحصيل</span><strong>${fmtNum(accountBalance)} ج.م</strong></div>`
-        + `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>${hasExtras ? 'الرصيد بعد إضافة البند الأساسي' : 'الرصيد بعد التحصيل'}</span><strong class="text-emerald-400">${fmtNum(balanceAfter)} ج.م</strong></div>`;
+    const cashRowsHtml = `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>رصيد ${esc(crudCashAccountLabel(cashAccountCode))} قبل التحصيل</span><strong>${dsAmountHtml(accountBalance, { exact: false })}</strong></div>`
+        + `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>${hasExtras ? 'الرصيد بعد إضافة البند الأساسي' : 'الرصيد بعد التحصيل'}</span><strong class="text-emerald-400">${dsAmountHtml(balanceAfter, { exact: false })}</strong></div>`;
     const notesRowHtml = `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>ملاحظات الدفع</span><strong class="text-left">${esc(notes || '—')}</strong></div>`;
 
     if (isSettlement) {
@@ -3085,9 +3085,9 @@ function previewIncomeAllocation() {
                     : 'سيتم تسجيل دفعة نقدية على اتفاق التسوية لشهر ' + month + '.';
         rows.innerHTML = settlement
             ? `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>اتفاق التسوية</span><strong>${esc(month)} · ${esc(settlement.reason || '')}</strong></div>`
-                + `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>المبلغ المتفق عليه</span><strong>${fmtNum(settlement.amount)} ج.م</strong></div>`
-                + `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>المدفوع سابقًا</span><strong>${fmtNum(paid)} ج.م</strong></div>`
-                + `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>المتبقي بعد الدفعة</span><strong class="text-emerald-400">${fmtNum(Math.max(0, remaining - (Number.isFinite(amount) ? amount : 0)))} ج.م</strong></div>`
+                + `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>المبلغ المتفق عليه</span><strong>${dsAmountHtml(settlement.amount, { exact: false })}</strong></div>`
+                + `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>المدفوع سابقًا</span><strong>${dsAmountHtml(paid, { exact: false })}</strong></div>`
+                + `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>المتبقي بعد الدفعة</span><strong class="text-emerald-400">${dsAmountHtml(Math.max(0, remaining - (Number.isFinite(amount) ? amount : 0)), { exact: false })}</strong></div>`
                 + `<div class="flex justify-between items-center gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>الصندوق المستلم</span><strong class="cash-account-tag">${esc(crudCashAccountLabel(cashAccountCode))}</strong></div>`
                 + cashRowsHtml + notesRowHtml
             : '';
@@ -3149,7 +3149,7 @@ function previewIncomeAllocation() {
     }
 
     const prepaidRowsHtml = prepaidCents > 0
-        ? `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>منها دفعة مقدمة</span><strong class="text-sky-300">${fmtMoneyExact(prepaidCents / 100)} ج.م</strong></div>`
+        ? `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>منها دفعة مقدمة</span><strong class="text-sky-300">${dsAmountHtml(prepaidCents / 100, { exact: true })}</strong></div>`
         : '';
     summary.textContent = allocation.remainingCents > 0
         ? `تم توزيع ${fmtNum(allocation.totalAllocated)} من ${fmtNum(amount)} ج.م. المتبقي ${fmtNum(allocation.remainingAmount)} ج.م أكبر من المستحق في الشهور المختارة والشهور الـ١٢ التالية؛ قلّل المبلغ أو أضف شهورًا.`
@@ -3165,7 +3165,7 @@ function previewIncomeAllocation() {
             : future
                 ? ' <span class="text-sky-300">· دفعة مقدمة</span>'
                 : '';
-        return `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>${esc(displayMonth(item.month))}${badge}</span><strong class="text-emerald-400">${fmtNum(item.amount)} ج.م</strong></div>`;
+        return `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>${esc(displayMonth(item.month))}${badge}</span><strong class="text-emerald-400">${dsAmountHtml(item.amount, { exact: false })}</strong></div>`;
     }).join('') + extraRowsHtml
         + `<div class="flex justify-between items-center gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>الصندوق المستلم</span><strong class="cash-account-tag">${esc(crudCashAccountLabel(cashAccountCode))}</strong></div>`
         + cashRowsHtml + debtRowsHtml + prepaidRowsHtml + notesRowHtml + totalRowsHtml;
@@ -3632,6 +3632,19 @@ function resetExpenseOverdraft() {
     /** @type {any} */ (document.getElementById('expenseOverdraftRow'))?.classList.add('hidden');
 }
 
+/**
+ * مبلغ بالشكل الموحّد (‎.ds-amount‎): الرقم والعملة في عنصر واحد، والعملة في span أصغر.
+ * الأرقام نفسها بتيجي من fmtNum/fmtMoneyExact — الدالة دي بتغيّر الشكل بس.
+ * ‎--inherit‎ بيخلّي المبلغ يورث لون الصف (أخضر/أحمر) بدل لون النص الأساسي.
+ */
+function dsAmountHtml(value, opts = {}) {
+    const exact = Boolean(opts.exact);
+    const cls = ['ds-amount', 'ds-amount--sm', 'ds-amount--inherit'];
+    if (opts.cls) cls.push(opts.cls);
+    const text = exact ? fmtMoneyExact(value) : fmtNum(value);
+    return `<span class="${cls.join(' ')}">${text} <span class="ds-amount__currency">ج.م</span></span>`;
+}
+
 function previewExpense() {
     const preview = /** @type {any} */ (document.getElementById('expensePreview'));
     const summary = /** @type {any} */ (document.getElementById('expensePreviewSummary'));
@@ -3668,9 +3681,9 @@ function previewExpense() {
     details.innerHTML = [
         `<div class="flex justify-between gap-3"><span>الفئة</span><strong>${esc(category)}</strong></div>`,
         `<div class="flex justify-between gap-3"><span>الصندوق</span><strong>${esc(crudCashAccountLabel(cashAccountCode))}</strong></div>`,
-        `<div class="flex justify-between gap-3"><span>مصروفات الشهر من الصندوق</span><strong>${fmtNum(monthFundExpenses)} ج.م</strong></div>`,
-        `<div class="flex justify-between gap-3"><span>الرصيد قبل الصرف</span><strong>${fmtNum(accountBalance)} ج.م</strong></div>`,
-        `<div class="flex justify-between gap-3"><span>الرصيد بعد الصرف</span><strong class="${fundInsufficient || mainOverdraft ? 'text-rose-400' : ''}">${fmtNum(balanceAfter)} ج.م</strong></div>`,
+        `<div class="flex justify-between gap-3"><span>مصروفات الشهر من الصندوق</span><strong>${dsAmountHtml(monthFundExpenses, { exact: false })}</strong></div>`,
+        `<div class="flex justify-between gap-3"><span>الرصيد قبل الصرف</span><strong>${dsAmountHtml(accountBalance, { exact: false })}</strong></div>`,
+        `<div class="flex justify-between gap-3"><span>الرصيد بعد الصرف</span><strong class="${fundInsufficient || mainOverdraft ? 'text-rose-400' : ''}">${dsAmountHtml(balanceAfter, { exact: false })}</strong></div>`,
         mainOverdraft ? `<div class="text-amber-400">تجاوز رصيد الخزنة الرئيسية — يتطلب تأكيدًا صريحًا يُسجَّل في التدقيق.</div>` : '',
         `<div class="flex justify-between gap-3"><span>الشهر</span><strong>${esc(month)}</strong></div>`,
         `<div class="flex justify-between gap-3"><span>الملاحظات</span><strong class="text-left">${esc(notes || '—')}</strong></div>`
