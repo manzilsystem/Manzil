@@ -105,6 +105,7 @@ DECLARE
     v_building uuid := '20000000-0000-4000-8000-000000000001';
     v_resident uuid := 'd0000000-0000-4000-8000-000000000001';
     v_report jsonb;
+    v_month jsonb;
     v_filtered jsonb;
     v_cents bigint;
     v_expected_cents bigint;
@@ -130,6 +131,38 @@ BEGIN
        OR (v_report #>> '{months,1,expenseCents}')::bigint <> 2500
        OR (v_report #>> '{months,1,netCents}')::bigint <> 4000 THEN
         RAISE EXCEPTION 'period report monthly accounting is incorrect: %', v_report->'months';
+    END IF;
+
+    -- عدّاد الشقق والتفصيل بالغرض: يناير مستحق ١٠٠ ومدفوع ٤٠ => شقة واحدة جزئية.
+    -- فبراير بعد إعفاء ٢٥ => مستحق ٧٥ ومدفوع ٣٠ => جزئية واحدة برضه.
+    IF (v_report #>> '{months,0,dueUnits}')::integer <> 1
+       OR (v_report #>> '{months,0,paidUnits}')::integer <> 0
+       OR (v_report #>> '{months,0,partialUnits}')::integer <> 1
+       OR (v_report #>> '{months,0,unpaidUnits}')::integer <> 0
+       OR (v_report #>> '{months,1,dueUnits}')::integer <> 1
+       OR (v_report #>> '{months,1,paidUnits}')::integer <> 0
+       OR (v_report #>> '{months,1,partialUnits}')::integer <> 1
+       OR (v_report #>> '{months,1,unpaidUnits}')::integer <> 0 THEN
+        RAISE EXCEPTION 'period report flat counters are incorrect: %', v_report->'months';
+    END IF;
+
+    -- مارس ٢٠٢٤: مفيش أي دفعة على الشهر => كل شقة عليها مستحق بتبقى «ما دفعتش».
+    v_month := public.get_period_report(v_building, '2024-03-01', '2024-03-01');
+    IF (v_month #>> '{months,0,paidUnits}')::integer <> 0
+       OR (v_month #>> '{months,0,partialUnits}')::integer <> 0
+       OR (v_month #>> '{months,0,unpaidUnits}')::integer
+          <> (v_month #>> '{months,0,dueUnits}')::integer
+       OR (v_month #>> '{months,0,dueUnits}')::integer < 1 THEN
+        RAISE EXCEPTION 'period report unpaid counters are incorrect: %', v_month->'months';
+    END IF;
+
+    -- الصفر الحقيقي لازم يوصل صفر مش يتشال: شهر بلا مستحق = عدّاد ٠ موجود.
+    IF v_report #> '{months,0,paidUnits}' IS NULL
+       OR (v_report #>> '{months,0,purposeCents,subscription}')::bigint <> 4000
+       OR (v_report #>> '{months,1,purposeCents,subscription}')::bigint <> 3000
+       OR (v_report #>> '{months,1,purposeCents,donation}')::bigint <> 1000
+       OR (v_report #>> '{months,1,purposeCents,development}')::bigint <> 2500 THEN
+        RAISE EXCEPTION 'period report month-by-purpose split is incorrect: %', v_report->'months';
     END IF;
 
     SELECT
