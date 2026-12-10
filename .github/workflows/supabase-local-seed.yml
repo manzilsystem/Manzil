@@ -6,6 +6,7 @@ on:
     paths:
       - "supabase/**"
       - "tests/local-seed*"
+      - "tests/generate-due-notifications.integration.sql"
       - ".github/workflows/supabase-local-seed.yml"
   push:
     branches: [main]
@@ -41,6 +42,13 @@ jobs:
           db_url="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
           test -n "$db_url"
           psql "$db_url" -v ON_ERROR_STOP=1 -f tests/local-seed.verify.sql
+
+      - name: Generate due notifications is idempotent (one row per kind per day)
+        shell: bash
+        run: |
+          db_url="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          test -n "$db_url"
+          psql "$db_url" -v ON_ERROR_STOP=1 -f tests/generate-due-notifications.integration.sql
 
       - name: Stop local Supabase stack
         if: always()
