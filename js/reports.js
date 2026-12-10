@@ -1155,6 +1155,66 @@ function getPeriodCollectionRate(expectedCents, collectedCents) {
     return expectedCents > 0 ? Math.round((collectedCents / expectedCents) * 100) : null;
 }
 
+/**
+ * نِسَب صحيحة بتجمع ١٠٠ بالظبط (طريقة أكبر باقي)، عشان مجموع النسب المعروضة ما يطلعش ١٠١٪.
+ * التقريب العادي بيخلي ٦٦+٢٣+١١+١ = ١٠١ جنب صف إجمالي مكتوب فيه ١٠٠.
+ * @param {number[]} values القيم بالقرش بنفس ترتيب الصفوف
+ * @param {number} total الإجمالي اللي بتتقسم عليه
+ * @returns {Array<number|null>} نسبة صحيحة لكل قيمة، أو null لو مفيش إجمالي
+ */
+function getIntegerShares(values, total) {
+    const list = (Array.isArray(values) ? values : []).map(value => (Number.isFinite(Number(value)) ? Number(value) : 0));
+    if (!(total > 0) || !list.length) return list.map(() => null);
+    const exact = list.map(value => (value / total) * 100);
+    const shares = exact.map(value => Math.floor(value));
+    let remaining = 100 - shares.reduce((sum, value) => sum + value, 0);
+    const byRemainder = exact
+        .map((value, index) => ({ index, remainder: value - shares[index] }))
+        .sort((a, b) => b.remainder - a.remainder || a.index - b.index);
+    // الباقي الموجب بيتوزع على أكبر كسور، والسالب (لو الصفوف أكبر من الإجمالي) بيتشال من أصغرها.
+    while (remaining > 0) {
+        for (let i = 0; i < byRemainder.length && remaining > 0; i += 1) {
+            shares[byRemainder[i].index] += 1;
+            remaining -= 1;
+        }
+    }
+    while (remaining < 0) {
+        for (let i = byRemainder.length - 1; i >= 0 && remaining < 0; i -= 1) {
+            if (shares[byRemainder[i].index] > 0) {
+                shares[byRemainder[i].index] -= 1;
+                remaining += 1;
+            }
+        }
+        if (byRemainder.every(item => shares[item.index] === 0)) break;
+    }
+    // صف فيه فلوس ما ينفعش يظهر ٠٪: ناخد ١٪ من أكبر صف بدل ما نصفّر حد معاه مبلغ.
+    for (let i = 0; i < list.length; i += 1) {
+        if (list[i] <= 0 || shares[i] !== 0) continue;
+        let donor = -1;
+        for (let j = 0; j < shares.length; j += 1) {
+            if (shares[j] > 1 && (donor === -1 || shares[j] > shares[donor])) donor = j;
+        }
+        if (donor === -1) break;
+        shares[donor] -= 1;
+        shares[i] += 1;
+    }
+    return shares;
+}
+
+/**
+ * يحط `share` صحيحة على كل صف بنفس طريقة أكبر باقي، عشان الشاشة والـPDF والـCSV يقرأوا نفس الرقم.
+ * @param {Array<any>} items الصفوف
+ * @param {number} total الإجمالي بالقرش
+ * @param {string} [centsKey] اسم حقل المبلغ في الصف (افتراضي cents)
+ * @returns {Array<any>} الصفوف بنسبة محسوبة
+ */
+function withIntegerShares(items, total, centsKey) {
+    const list = Array.isArray(items) ? items : [];
+    const key = centsKey || 'cents';
+    const shares = getIntegerShares(list.map(item => item[key]), total);
+    return list.map((item, index) => ({ ...item, share: shares[index] }));
+}
+
 function buildPeriodReport(fromMonth, toMonth, purposeFilter = '', cashAccountFilter = '', residentFilter = '') {
     const cacheKey = `period:${fromMonth}:${toMonth}:${purposeFilter}:${cashAccountFilter}:${residentFilter}`;
     return getCachedReportModel(cacheKey, () => _buildPeriodReport(fromMonth, toMonth, purposeFilter, cashAccountFilter, residentFilter), () => true);
@@ -1261,14 +1321,10 @@ function _buildPeriodReport(fromMonth, toMonth, purposeFilter = '', cashAccountF
         bucket.cents += toCents(payment.amount);
         methodTotals.set(label, bucket);
     });
-    const methods = Array.from(methodTotals.values())
-        .sort((a, b) => b.cents - a.cents)
-        .map(item => ({
-            ...item,
-            share: totals.totalIncomeCents > 0
-                ? Math.round((item.cents / totals.totalIncomeCents) * 100)
-                : null
-        }));
+    const methods = withIntegerShares(
+        Array.from(methodTotals.values()).sort((a, b) => b.cents - a.cents),
+        totals.totalIncomeCents
+    );
     const purposeTotals = new Map();
     rangeIncome.forEach(payment => {
         const label = reportPurposeLabel(payment.purposeCode);
@@ -1417,12 +1473,11 @@ function normalizeServerPeriodReport(serverReport, localReport) {
     }, { expectedCents: 0, adjustmentCents: 0, priorBalanceCents: 0, countedCents: 0, totalIncomeCents: 0, movementCount: 0, collectedCents: 0, otherIncomeCents: 0, negativePaymentCount: 0, emptyExpenseCount: 0, advanceCents: 0, outstandingCents: 0, expenseCents: 0, unpaidMonths: 0, netCents: 0, rate: null, dueUnits: 0, paidUnits: 0, partialUnits: 0, unpaidUnits: 0, purposeCents: {} });
     totals.netCents = totals.totalIncomeCents - totals.expenseCents;
     totals.rate = localReport.showDues ? getPeriodCollectionRate(totals.expectedCents, totals.countedCents) : null;
-    const methods = (Array.isArray(serverReport.methods) ? serverReport.methods : []).map(item => ({
+    const methods = withIntegerShares((Array.isArray(serverReport.methods) ? serverReport.methods : []).map(item => ({
         label: item.code === 'unknown' ? 'غير محدد' : getIncomePaymentMethodLabel(item.code),
         count: Math.max(0, Math.round(Number(item.count) || 0)),
-        cents: Number.isFinite(Number(item.cents)) ? Math.round(Number(item.cents)) : 0,
-        share: item.share === null || item.share === undefined ? null : Math.round(Number(item.share) || 0)
-    }));
+        cents: Number.isFinite(Number(item.cents)) ? Math.round(Number(item.cents)) : 0
+    })), totals.totalIncomeCents);
     const purposes = (Array.isArray(serverReport.purposes) ? serverReport.purposes : []).map(item => ({
         label: reportPurposeLabel(item.code),
         count: Math.max(0, Math.round(Number(item.count) || 0)),
@@ -2021,21 +2076,21 @@ function _buildExpensesReport(fromMonth, toMonth, cashAccountFilter = '', catego
             key,
             month,
             count: monthExpenses.length,
-            expenseCents: monthExpenses.reduce((sum, expense) => sum + toCents(expense.amount), 0)
+            expenseCents: monthExpenses.reduce((sum, expense) => sum + toCents(expense.amount), 0),
+            share: /** @type {number|null} */ (null)
         };
     });
     const expenseCents = expenses.reduce((sum, expense) => sum + toCents(expense.amount), 0);
+    // نِسَب الشهور بتتحسب مرة واحدة هنا عشان الشاشة والـPDF يقرأوا نفس الرقم ويجمعوا ١٠٠.
+    const monthShares = getIntegerShares(months.map(row => row.expenseCents), expenseCents);
+    months.forEach((row, index) => { row.share = monthShares[index]; });
     const totals = {
         expenseCents,
         count: expenses.length,
         monthCount: months.filter(row => row.count > 0).length,
         averageCents: months.length ? Math.round(expenseCents / months.length) : 0
     };
-    const withShare = item => ({
-        ...item,
-        share: expenseCents > 0 ? Math.round((item.cents / expenseCents) * 100) : null
-    });
-    const categories = Array.from(categoryTotals.values()).sort((a, b) => b.cents - a.cents).map(withShare);
+    const categories = withIntegerShares(Array.from(categoryTotals.values()).sort((a, b) => b.cents - a.cents), expenseCents);
     // مصفوفة التصنيف × الشهر: نفس حركات التقرير (نفس صندوق الفلتر) بس مقسومة على الشهر والتصنيف مع بعض.
     const categoryMonthLabels = categories.map(item => item.label);
     const categoryMonthRows = months.map(row => {
@@ -2048,7 +2103,7 @@ function _buildExpensesReport(fromMonth, toMonth, cashAccountFilter = '', catego
         });
         return { month: row.month, byCategory, totalCents: row.expenseCents };
     });
-    const funds = Array.from(fundTotals.values()).sort((a, b) => b.cents - a.cents).map(withShare);
+    const funds = withIntegerShares(Array.from(fundTotals.values()).sort((a, b) => b.cents - a.cents), expenseCents);
     const list = expenses.slice().sort((a, b) =>
         String(monthLabelToKey(b.month) || '').localeCompare(String(monthLabelToKey(a.month) || '')) ||
         toCents(b.amount) - toCents(a.amount));
@@ -2113,7 +2168,7 @@ function renderExpensesReportHtml(report) {
     ]);
     const monthRows = report.months.map(row => [
         esc(displayMonth(row.month)), fmtNum(row.count), money(row.expenseCents),
-        totals.expenseCents > 0 ? fmtNum(Math.round((row.expenseCents / totals.expenseCents) * 100)) + '٪' : '—'
+        row.share === null || row.share === undefined ? '—' : fmtNum(row.share) + '٪'
     ]);
     const expensesChartHasData = reportPreviewChartHasData(report.categories.map(item => item.cents));
     const topExpenseCategory = report.categories[0] || null;
@@ -2464,18 +2519,19 @@ function _buildAdjustmentsReport(fromMonth, toMonth, residentFilter = '', kindFi
         bucket.cents += item.amountCents;
         kindTotals.set(item.kind, bucket);
     });
-    const kinds = Array.from(kindTotals.values())
-        .sort((a, b) => b.cents - a.cents)
-        .map(item => ({ ...item, share: amountCents > 0 ? Math.round((item.cents / amountCents) * 100) : null }));
+    const kinds = withIntegerShares(Array.from(kindTotals.values()).sort((a, b) => b.cents - a.cents), amountCents);
     const months = keys.map(key => {
         const monthItems = list.filter(item => item.effectiveMonth === key);
         return {
             key,
             month: getStatementMonthLabel(key),
             count: monthItems.length,
-            amountCents: monthItems.reduce((sum, item) => sum + item.amountCents, 0)
+            amountCents: monthItems.reduce((sum, item) => sum + item.amountCents, 0),
+            share: /** @type {number|null} */ (null)
         };
     });
+    const adjustmentMonthShares = getIntegerShares(months.map(row => row.amountCents), amountCents);
+    months.forEach((row, index) => { row.share = adjustmentMonthShares[index]; });
     return {
         fromMonth,
         toMonth,
@@ -2506,7 +2562,7 @@ function renderAdjustmentsReportHtml(report) {
     ]);
     const monthRows = report.months.map(row => [
         esc(displayMonth(row.month)), fmtNum(row.count), money(row.amountCents),
-        totals.amountCents > 0 ? fmtNum(Math.round((row.amountCents / totals.amountCents) * 100)) + '٪' : '—'
+        row.share === null || row.share === undefined ? '—' : fmtNum(row.share) + '٪'
     ]);
     const adjustmentsChartHasData = reportPreviewChartHasData(report.months.map(row => row.amountCents));
     const adjustmentsPeakMonth = report.months.reduce((best, row) => {
@@ -3418,13 +3474,13 @@ function renderExpensesReportPdfHtml(report) { return withRawDigits(() => render
 function renderExpensesReportPdfHtmlBody(report) {
     const totals = report.totals;
     const money = value => fmtMoney(value / 100);
-    const shareOf = (cents, total) => total > 0 ? fmtNum(Math.round((cents / total) * 100)) + '٪' : '—';
+    const shareCell = row => statementPdfCell(row.share === null || row.share === undefined ? '—' : fmtNum(row.share) + '٪');
     const monthRows = report.months.map(row => [
         '<tr>',
         statementPdfCell(esc(displayMonth(row.month))),
         statementPdfCell(fmtNum(row.count)),
         statementPdfCell(money(row.expenseCents), 'color:#be123c;font-weight:700'),
-        statementPdfCell(shareOf(row.expenseCents, totals.expenseCents)),
+        shareCell(row),
         '</tr>'
     ].join('')).join('');
     const categoryRows = report.categories.length
@@ -3484,13 +3540,13 @@ function renderAdjustmentsReportPdfHtml(report) { return withRawDigits(() => ren
 function renderAdjustmentsReportPdfHtmlBody(report) {
     const totals = report.totals;
     const money = value => fmtMoney(value / 100);
-    const shareOf = (cents, total) => total > 0 ? fmtNum(Math.round((cents / total) * 100)) + '٪' : '—';
+    const shareCell = row => statementPdfCell(row.share === null || row.share === undefined ? '—' : fmtNum(row.share) + '٪');
     const monthRows = report.months.map(row => [
         '<tr>',
         statementPdfCell(esc(displayMonth(row.month))),
         statementPdfCell(fmtNum(row.count)),
         statementPdfCell(money(row.amountCents), 'color:#b45309;font-weight:700'),
-        statementPdfCell(shareOf(row.amountCents, totals.amountCents)),
+        shareCell(row),
         '</tr>'
     ].join('')).join('');
     const kindRows = report.kinds.length

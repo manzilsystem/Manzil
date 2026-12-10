@@ -208,8 +208,8 @@ function periodRpcMonths(extra) {
     ].map((row, index) => (typeof extra === 'function' ? { ...row, ...extra(row, index) } : row));
 }
 
-function serverReportPayload(months) {
-    return { months, methods: [], purposes: [], generatedAt: '2024-04-01T00:00:00.000Z' };
+function serverReportPayload(months, extra = {}) {
+    return { months, methods: extra.methods || [], purposes: [], generatedAt: '2024-04-01T00:00:00.000Z' };
 }
 
 async function loadPeriodReportFromRpc(months, options = {}) {
@@ -542,7 +542,8 @@ test('period report splits collections by channel and the split equals collected
     assert.equal(report.methods.map(item => item.label).join('|'), 'نقدًا|InstaPay|محفظة إلكترونية');
     assert.equal(report.methods.map(item => item.cents).join('|'), '14000|6000|1000');
     assert.equal(report.methods.map(item => item.count).join('|'), '2|1|1');
-    assert.equal(report.methods.map(item => item.share).join('|'), '67|29|5');
+    // أكبر باقي: ٦٧+٢٨+٥ = ١٠٠ بالظبط (التقريب العادي كان بيطلّع ١٠١).
+    assert.equal(report.methods.map(item => item.share).join('|'), '67|28|5');
     assert.equal(report.methods.reduce((sum, item) => sum + item.cents, 0), report.totals.collectedCents);
 });
 
@@ -550,7 +551,7 @@ test('the period preview lists each channel with its movement count and share', 
     const { app } = loadReport({ state: mixedChannels });
     const html = latinDigits(app.renderPeriodReportHtml(app.buildPeriodReport('يناير 2024', 'مارس 2024')));
     assert.match(html, /التحصيل حسب الطريقة <span class="report-block-count">3<\/span>/);
-    assert.match(html, /<td>InstaPay<\/td><td class="sheet-num">1<\/td><td class="sheet-num">29%<\/td>/);
+    assert.match(html, /<td>InstaPay<\/td><td class="sheet-num">1<\/td><td class="sheet-num">28%<\/td>/);
     assert.match(html, /<span class="sheet-positive">140 ج\.م<\/span>/);
     assert.match(html, /توزيع الطرق يغطي كل تحصيلات أشهر الفترة، ومجموعه يساوي إجمالي التحصيل/);
 });
@@ -704,4 +705,85 @@ test('every additive column in a block with a total row equals the sum of its ro
     });
     // لو الاختبار مالوش أعمدة بتتفحص فعليًا فهو بيمر من غير ما يتحقق من حاجة.
     assert.ok(checkedColumns >= 5, `اتفحص ${checkedColumns} عمود مجموعي بس`);
+});
+
+// قاعدة القبول: أي عمود نِسَب معروض لازم يجمع ١٠٠ بالظبط، ويساوي نسبة صف الإجمالي.
+// عمود «نسبة التحصيل» مستثنى لأنه نسبة مسدد÷مستحق، مش حصة من كل.
+function __assertShareColumnsSumTo100(html, label) {
+    const tables = html.split('<table').slice(1).map(chunk => '<table' + chunk.split('</table>')[0]);
+    let checked = 0;
+    tables.forEach(table => {
+        const headHtml = (table.match(/<thead[\s\S]*?<\/thead>/) || [''])[0];
+        const bodyHtml = (table.match(/<tbody[\s\S]*?<\/tbody>/) || [''])[0];
+        const footHtml = (table.match(/<tfoot[\s\S]*?<\/tfoot>/) || [''])[0];
+        if (!bodyHtml || !footHtml) return;
+        const heads = __tableCells(headHtml);
+        const bodyRows = bodyHtml.split('<tr').slice(1).map(row => __tableCells(row));
+        const footRows = footHtml.split('<tr').slice(1).map(row => __tableCells(row));
+        if (!bodyRows.length || !footRows.length) return;
+        const foot = footRows[footRows.length - 1];
+        heads.forEach((head, index) => {
+            if (!/نسبة|نسبته/.test(head) || /نسبة التحصيل/.test(head)) return;
+            const cells = bodyRows.map(row => row[index]).filter(value => value && value !== '—');
+            if (!cells.length || cells.some(value => !/٪/.test(value))) return;
+            const sum = cells.map(__toNumber).reduce((total, value) => total + value, 0);
+            checked += 1;
+            assert.equal(sum, 100, `${label}: عمود «${head}» لازم يجمع ١٠٠٪، طلع ${sum}٪`);
+            assert.equal(sum, __toNumber(foot[index]), `${label}: مجموع النسب لازم يساوي نسبة صف الإجمالي`);
+        });
+    });
+    assert.ok(checked >= 1, `${label}: مفيش عمود نسبة اتفحص`);
+}
+
+test('percentages use largest remainder so every share column adds up to 100', () => {
+    const { sandbox } = loadReport();
+    // نفس أرقام ديسمبر الحقيقية: ٢٤٬٨٠٠ / ٨٬٥٠٠ / ٤٬٠٠٠ / ٢٠٠ من ٣٧٬٥٠٠.
+    assert.deepEqual(
+        Array.from(sandbox.getIntegerShares([2480000, 850000, 400000, 20000], 3750000)),
+        [65, 23, 11, 1]
+    );
+    // صف فيه فلوس ما ينفعش يطلع ٠٪: النسبة بتتاخد من أكبر صف.
+    assert.deepEqual(Array.from(sandbox.getIntegerShares([9950, 50], 10000)), [99, 1]);
+    // مفيش إجمالي: مفيش نسب.
+    assert.deepEqual(Array.from(sandbox.getIntegerShares([100, 200], 0)), [null, null]);
+    // ثلاث قيم متساوية: مجموعها ١٠٠ برضه.
+    const thirds = Array.from(sandbox.getIntegerShares([1, 1, 1], 3));
+    assert.equal(thirds.reduce((total, value) => total + value, 0), 100);
+});
+
+test('payment-method shares in the period report add up to 100 on screen and in the CSV', async () => {
+    const months = [
+        {
+            key: '2024-01-01', expectedCents: 3750000, adjustmentCents: 0, totalIncomeCents: 3750000,
+            movementCount: 47, collectedCents: 3750000, otherIncomeCents: 0, outstandingCents: 0,
+            expenseCents: 0, netCents: 3750000, rate: 100
+        },
+        { key: '2024-02-01', expectedCents: 0, adjustmentCents: 0, totalIncomeCents: 0, movementCount: 0, collectedCents: 0, otherIncomeCents: 0, outstandingCents: 0, expenseCents: 0, netCents: 0, rate: null },
+        { key: '2024-03-01', expectedCents: 0, adjustmentCents: 0, totalIncomeCents: 0, movementCount: 0, collectedCents: 0, otherIncomeCents: 0, outstandingCents: 0, expenseCents: 0, netCents: 0, rate: null }
+    ];
+    const methods = [
+        { code: 'instapay', count: 25, cents: 2480000 },
+        { code: 'wallet', count: 16, cents: 850000 },
+        { code: 'cash', count: 4, cents: 400000 },
+        { code: 'unknown', count: 2, cents: 20000 }
+    ];
+    const harness = loadReport({
+        rpcResult: { data: serverReportPayload(months, { methods }), error: null }
+    });
+    const { app, elements, calls } = harness;
+    app.generatePeriodReport();
+    await new Promise(resolve => setImmediate(resolve));
+    await new Promise(resolve => setImmediate(resolve));
+    const html = elements.periodReportPreview.innerHTML;
+    assert.ok(html.includes('التحصيل حسب الطريقة'), 'لازم يكون فيه جدول طرق الدفع');
+    const blockStart = html.indexOf('التحصيل حسب الطريقة');
+    const tableStart = html.indexOf('<table', blockStart);
+    const table = html.slice(tableStart, html.indexOf('</table>', tableStart));
+    const rows = (table.match(/<tbody[\s\S]*?<\/tbody>/) || [''])[0].split('<tr').slice(1).map(row => __tableCells(row));
+    const shares = rows.map(row => __toNumber(row[2]));
+    assert.deepEqual(shares, [65, 23, 11, 1]);
+    assert.equal(shares.reduce((total, value) => total + value, 0), 100);
+    __assertShareColumnsSumTo100(html, 'تقرير الفترة');
+    app.exportPeriodReportCsv();
+    assert.match(calls.download.content, /"24800","65"/);
 });
