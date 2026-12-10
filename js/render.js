@@ -1791,7 +1791,7 @@ function renderResidentsGrid(options) {
                     <span class="apt-tile-top"><span class="apt-tile-num">${esc(r.apartmentNumber ? toArabicDigits(r.apartmentNumber) : '?')}</span><span class="apt-tile-badge ds-badge ${esc(item.status.badge || '')}">${esc(item.status.label)}</span></span>
                     <span class="apt-tile-name">${esc(r.name)}</span>
                     <span class="apt-tile-amount ds-amount ds-amount--sm${amount > 0 ? '' : ' is-paid'}">${shownAmount > 0
-                        ? `${fmtNum(shownAmount)} ج.م${amount > 0 ? '' : '<i class="fa-solid fa-check" aria-hidden="true"></i>'}`
+                        ? `${fmtNum(shownAmount)} <span class="ds-amount__currency">ج.م</span>${amount > 0 ? '' : '<i class="fa-solid fa-check" aria-hidden="true"></i>'}`
                         : '<i class="fa-solid fa-check" aria-hidden="true"></i>'}</span>
                 </button>`;
             }).join('')}</div>

@@ -5924,7 +5924,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
    fold every floor except the ones that need an action; from 1024px up the whole
    facade is open at once, with no extra scrolling. */
 .residents-page { display: flex; flex-direction: column; gap: var(--space-65); }
-.residents-head { display: flex; flex-direction: column; gap: var(--space-60); padding: var(--space-65) var(--space-75); }
+.residents-head { display: flex; flex-direction: column; gap: var(--space-60); padding: var(--space-65) var(--space-75); border-radius: var(--ds-radius-card-fixed); }
 .residents-head-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-65); }
 .residents-head-title { font-size: var(--font-105); font-weight: var(--weight-800); line-height: var(--leading-135); }
 .residents-head-sub { color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-600); line-height: var(--leading-150); }
@@ -6118,7 +6118,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .apt-tile {
     display: flex; flex-direction: column; gap: var(--space-25);
     min-height: 5.5rem; padding: var(--space-60); text-align: start;
-    border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-field);
+    border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-card-fixed);
     background: var(--ds-surface-2);
     color: var(--ds-text);
 }
@@ -6136,6 +6136,8 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
 }
 .apt-tile-amount { margin-top: auto; align-self: flex-start; font-size: var(--font-75); font-weight: var(--weight-800); font-variant-numeric: tabular-nums; }
+/* العملة أصغر من الرقم، وبنفس لون المبلغ (اللون بيتحدد بحالة الشقة ومش بنلمسه هنا) */
+.apt-tile-amount .ds-amount__currency { color: inherit; }
 .apt-tile--overdue { border-color: var(--ds-danger-line); background: var(--ds-danger-soft); }
 .apt-tile--overdue .apt-tile-amount { color: var(--ds-danger); }
 .apt-tile--partial { border-color: var(--ds-primary-line); background: var(--ds-primary-soft); }
