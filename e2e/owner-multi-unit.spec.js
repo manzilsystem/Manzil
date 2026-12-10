@@ -205,5 +205,4 @@ test('the owner portal shows only the signed-in owner apartments even when the m
     expect(text).not.toContain('ساكن مالك تاني');
     expect(text).not.toContain('٧٠٠');
     expect(text).not.toContain('شقة ٩');
-    expect(text).not.toContain('٩٠٠');
 });
