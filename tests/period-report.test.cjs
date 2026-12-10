@@ -166,6 +166,27 @@ function loadReport(options = {}) {
 // Report tables show Arabic-Indic digits on screen; these structure checks compare the Latin form.
 const latinDigits = html => String(html).replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632)).replace(/٪/g, '%').replace(/٫/g, '.').replace(/٬/g, ',');
 
+// صفوف تقرير الفترة كما تصل من الـRPC: المفاتيح اللي الخادم بيبعتها بس.
+function periodRpcMonths(extra) {
+    return [
+        { key: '2024-01-01', expectedCents: 10000, adjustmentCents: 0, totalIncomeCents: 14000, movementCount: 2, collectedCents: 10000, otherIncomeCents: 4000, outstandingCents: 0, expenseCents: 0, netCents: 14000, rate: 100 },
+        { key: '2024-02-01', expectedCents: 10000, adjustmentCents: 0, totalIncomeCents: 4000, movementCount: 1, collectedCents: 4000, otherIncomeCents: 0, outstandingCents: 6000, expenseCents: 2500, netCents: 1500, rate: 40 },
+        { key: '2024-03-01', expectedCents: 10000, adjustmentCents: 0, totalIncomeCents: 0, movementCount: 0, collectedCents: 0, otherIncomeCents: 0, outstandingCents: 10000, expenseCents: 0, netCents: 0, rate: 0 }
+    ].map((row, index) => (typeof extra === 'function' ? { ...row, ...extra(row, index) } : row));
+}
+
+function serverReportPayload(months) {
+    return { months, methods: [], purposes: [], generatedAt: '2024-04-01T00:00:00.000Z' };
+}
+
+async function loadPeriodReportFromRpc(months) {
+    const harness = loadReport({ rpcResult: { data: serverReportPayload(months), error: null } });
+    harness.app.generatePeriodReport();
+    await new Promise(resolve => setImmediate(resolve));
+    await new Promise(resolve => setImmediate(resolve));
+    return harness;
+}
+
 test('period preview adopts an authorized database report and preserves its guards', async () => {
     const { app, sandbox, elements } = loadReport({
         rpcResult: {
@@ -421,9 +442,10 @@ test('period preview gates print and csv until a fresh preview exists', () => {
     app.exportPeriodReportCsv();
     assert.equal(calls.download.filename, 'manzil_period_2024-01_2024-03.csv');
     const lines = calls.download.content.replace(/^\uFEFF/, '').split('\r\n');
-    assert.equal(lines[0], '"الشهر","المستحق","المحصّل","غير المحصّل","شقق دفعت","شقق ما دفعتش","نسبة التحصيل %","إيرادات أخرى","المصروف","الصافي"');
-    assert.equal(lines[1], '"يناير 2024","100","100","0","0","0","100","0","0","100"');
-    assert.equal(lines[4], '"الإجمالي","300","140","160","0","0","47","0","25","115"');
+    // من غير عدّاد شقق، العمودين يختفوا من الـCSV بدل ما يطلعوا أصفار.
+    assert.equal(lines[0], '"الشهر","المستحق","المحصّل","غير المحصّل","نسبة التحصيل %","إيرادات أخرى","المصروف","الصافي"');
+    assert.equal(lines[1], '"يناير 2024","100","100","0","100","0","0","100"');
+    assert.equal(lines[4], '"الإجمالي","300","140","160","47","0","25","115"');
     assert.equal(lines[5], '');
     assert.equal(lines[6], '"طريقة التحصيل","عدد الحركات","المبلغ","نسبته من المحصّل %"');
     assert.equal(lines[7], '"نقدًا","2","140","100"');
@@ -517,22 +539,76 @@ test('switching a payment to another channel invalidates the period signature', 
     assert.notEqual(app.getPeriodReportSignature('يناير 2024', 'مارس 2024'), signature);
 });
 
-test('period report shows a flats-paid and flats-unpaid column in screen, PDF and CSV', () => {
-    const { app, calls } = loadReport();
-    const report = app.buildPeriodReport('يناير 2024', 'مارس 2024');
-    // من غير طبقة الحالة (getMonthCollectionStats) العدّادات تبقى غير معروفة، والعمود لازم يطبع صفر مش فراغ.
-    report.months.forEach(row => assert.equal(row.paidUnits ?? null, null));
-    const html = app.renderPeriodReportHtml(report);
-    assert.match(html, /شقق دفعت/);
-    assert.match(html, /شقق ما دفعتش/);
-    assert.match(html, /التحصيل حسب الغرض شهرًا بشهر/);
-    const pdf = app.renderPeriodReportPdfHtml(report);
-    assert.match(pdf, /شقق ما دفعتش/);
-    assert.match(pdf, /التحصيل حسب الغرض شهرًا بشهر/);
-    app.generatePeriodReport();
+test('flat counters: a month without the field hides the columns in screen, PDF and CSV', async () => {
+    const months = periodRpcMonths();
+    const { app, elements, calls } = await loadPeriodReportFromRpc(months);
+    // الصف من غير عدّاد الشقق: الحقل غايب، مش صفر، فالعمودين يختفوا.
+    assert.doesNotMatch(elements.periodReportPreview.innerHTML, /شقق دفعت/);
+    assert.doesNotMatch(elements.periodReportPreview.innerHTML, /شقق ما دفعتش/);
+    const local = app.buildPeriodReport('يناير 2024', 'مارس 2024');
+    const report = app.normalizeServerPeriodReport(serverReportPayload(months), local);
+    assert.equal(report.hasUnitCounts, false);
+    assert.equal(report.months.some(row => 'paidUnits' in row), false);
+    assert.doesNotMatch(app.renderPeriodReportPdfHtml(report), /شقق ما دفعتش/);
     app.exportPeriodReportCsv();
-    assert.match(calls.download.content, /شقق دفعت/);
-    assert.match(calls.download.content, /شقق ما دفعتش/);
+    assert.doesNotMatch(calls.download.content, /شقق دفعت/);
+});
+
+test('flat counters: a real zero still prints ٠ in screen, PDF and CSV', async () => {
+    const months = periodRpcMonths(row => ({ dueUnits: 0, paidUnits: 0, partialUnits: 0, unpaidUnits: 0 }));
+    const { app, elements, calls } = await loadPeriodReportFromRpc(months);
+    // صفر حقيقي: العمودين موجودين وبينطبعوا ٠.
+    assert.match(elements.periodReportPreview.innerHTML, /شقق دفعت/);
+    assert.match(elements.periodReportPreview.innerHTML, /شقق ما دفعتش/);
+    const local = app.buildPeriodReport('يناير 2024', 'مارس 2024');
+    const report = app.normalizeServerPeriodReport(serverReportPayload(months), local);
+    assert.equal(report.hasUnitCounts, true);
+    assert.equal(report.months.every(row => row.paidUnits === 0 && row.unpaidUnits === 0), true);
+    assert.match(latinDigits(app.renderPeriodReportPdfHtml(report)), /شقق دفعت/);
+    app.exportPeriodReportCsv();
+    const lines = calls.download.content.replace(/^\uFEFF/, '').split('\r\n');
+    assert.equal(lines[0].includes('"شقق دفعت","شقق ما دفعتش"'), true);
+    assert.equal(lines[1].includes('"0","0"'), true);
+});
+
+test('flat counters: server numbers land in screen, PDF and CSV', async () => {
+    const months = periodRpcMonths((row, index) => (index === 0
+        ? { dueUnits: 2, paidUnits: 1, partialUnits: 1, unpaidUnits: 0 }
+        : { dueUnits: 1, paidUnits: 0, partialUnits: 0, unpaidUnits: 1 }));
+    const { app, elements, calls } = await loadPeriodReportFromRpc(months);
+    assert.match(elements.periodReportPreview.innerHTML, /شقق دفعت/);
+    const local = app.buildPeriodReport('يناير 2024', 'مارس 2024');
+    const report = app.normalizeServerPeriodReport(serverReportPayload(months), local);
+    assert.equal(report.months[0].paidUnits, 1);
+    assert.equal(report.months[0].unpaidUnits, 0);
+    assert.equal(report.months[1].paidUnits, 0);
+    assert.equal(report.months[1].unpaidUnits, 1);
+    assert.equal(report.totals.paidUnits, 1);
+    assert.equal(report.totals.unpaidUnits, 2);
+    assert.equal(report.totals.partialUnits, 1);
+    const csv = latinDigits((() => { app.exportPeriodReportCsv(); return calls.download.content; })());
+    assert.equal(csv.split('\r\n')[1].includes('"1","0"'), true);
+});
+
+test('month-by-purpose block comes from the server split and hides when the payload has none', async () => {
+    const withSplit = periodRpcMonths(row => ({
+        purposeCents: row.key === '2024-01-01'
+            ? { subscription: 10000, donation: 4000 }
+            : { subscription: 4000 }
+    }));
+    const { app, elements, sandbox } = await loadPeriodReportFromRpc(withSplit);
+    assert.match(elements.periodReportPreview.innerHTML, /التحصيل حسب الغرض شهرًا بشهر/);
+    // طبقة الحالة هي اللي بتترجم كود الغرض لاسم عربي؛ من غيرها كل الأكواد بتقع على نفس الاسم.
+    sandbox.getIncomePurposeLabel = code => ({ subscription: 'اشتراك شهري', donation: 'تبرعات' }[code] || 'أخرى');
+    const local = app.buildPeriodReport('يناير 2024', 'مارس 2024');
+    const normalized = app.normalizeServerPeriodReport(serverReportPayload(withSplit), local);
+    assert.equal(normalized.months[0].purposeCents['اشتراك شهري'], 10000);
+    assert.equal(normalized.months[0].purposeCents['تبرعات'], 4000);
+    assert.equal(normalized.totals.purposeCents['اشتراك شهري'], 18000);
+    const plain = periodRpcMonths();
+    const bare = app.normalizeServerPeriodReport(serverReportPayload(plain), local);
+    assert.equal(Object.keys(bare.totals.purposeCents).length, 0);
+    assert.doesNotMatch(app.renderPeriodReportHtml(bare), /التحصيل حسب الغرض شهرًا بشهر/);
 });
 
 test('period purpose-by-month split adds up to each month income total', () => {
