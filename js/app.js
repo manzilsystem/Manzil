@@ -403,6 +403,7 @@ const DELEGATED_ACTIONS = new Set([
     'exportPeriodReportExcel',
     'exportPeriodReportPdf',
     'exportResidentStatementCsv',
+    'exportResidentStatementExcel',
     'exportResidentStatementPdf',
     'exportToCSV',
     'exportUnitReportPdf',
