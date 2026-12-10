@@ -1470,8 +1470,10 @@
                     <p class="report-preview-empty">اختار الفترة ثم اضغط «معاينة».</p>
                 </div>
                 <div class="report-actions no-print">
+                    <button type="button" id="operatingProfitPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printOperatingProfit" disabled class="ds-btn ds-btn--secondary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
                     <button type="button" id="operatingProfitPdfBtn" data-on="click" data-action="exportOperatingProfitPdf" disabled class="ds-btn ds-btn--primary" title="PDF بيتولد كصورة عشان العربي يطلع مظبوط — النص مش قابل للتحديد"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF</button>
                     <button type="button" id="operatingProfitCsvBtn" data-on="click" data-action="exportOperatingProfitCsv" disabled class="ds-btn ds-btn--secondary"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    <button type="button" id="operatingProfitExcelBtn" data-on="click" data-action="exportOperatingProfitExcel" disabled class="ds-btn ds-btn--secondary"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
             </div>
             <div id="auditLogPanel" class="report-panel app-card p-5 rounded-3xl border space-y-3 hidden">

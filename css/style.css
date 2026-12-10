@@ -1892,6 +1892,13 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     body.print-period #periodReportCard .statement-table th,
     body.print-period #periodReportCard .statement-table td { border-color: var(--print-line) !important; }
     body.print-period #periodReportCard .report-table-wrap { overflow: visible !important; }
+    body.print-operating-profit #printableArea > section:not(#tab-reports) { display: none !important; }
+    body.print-operating-profit #tab-reports > :not(#operatingProfitPanel) { display: none !important; }
+    body.print-operating-profit #operatingProfitPanel { padding: var(--space-none) !important; border: 0 !important; background: var(--print-bg) !important; box-shadow: none !important; }
+    body.print-operating-profit #operatingProfitPanel .report-table th,
+    body.print-operating-profit #operatingProfitPanel .report-table td { border-color: var(--print-line) !important; }
+    body.print-operating-profit #operatingProfitPanel .report-table-wrap { overflow: visible !important; }
+    body.print-operating-profit #operatingProfitPanel .report-actions { display: none !important; }
     body.print-expenses #printableArea > section:not(#tab-reports) { display: none !important; }
     body.print-expenses #tab-reports > :not(#expensesReportCard) { display: none !important; }
     body.print-expenses #expensesReportCard { padding: var(--space-none) !important; border: 0 !important; background: var(--print-bg) !important; box-shadow: none !important; }
