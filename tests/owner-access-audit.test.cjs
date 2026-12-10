@@ -21,7 +21,7 @@ test('manager settings expose owner account provisioning without granting owner 
     assert.match(settings, /data-action="editResident" data-args='\$\{esc\(JSON\.stringify\(\[String\(resident\.id\)\]\)\)\}'/);
     assert.match(access, /function requireManager\(/);
     assert.match(provision, /role.*manager/);
-    assert.match(auth, /: 'id,name,apartment_number,floor,monthly_amount,created_at,billing_start_month'/);
+    assert.match(auth, /: 'id,user_id,name,apartment_number,floor,monthly_amount,created_at,billing_start_month'/);
 });
 
 test('audit log attributes actions to profile names and supports safe client-side search', () => {
