@@ -46,3 +46,29 @@ test('the new delegated action is registered', () => {
     const delegated = app.slice(app.indexOf('DELEGATED_ACTIONS'), app.indexOf('DELEGATED_ACTIONS') + 12000);
     assert.ok(delegated.includes("'openOwnerNotificationTarget',"), 'the action must be in DELEGATED_ACTIONS to fire');
 });
+
+// إشعار التحصيل بيتكتب من الداتابيز بـaction_path = '#ownerPaymentHistoryTitle'،
+// وكان بره خريطة أقسام المالك — يعني إشعار «للعلم بس»: الضغط عليه ما بيعملش حاجة.
+test('the owner income notification path is in the owner map and routes to the receipts', () => {
+    assert.match(access, /'#ownerPaymentHistoryTitle': \{ section: 'rcpt', anchor: 'ownerReceiptsTitle', label: 'اعرض إيصالك' \}/);
+    // الراوتر بيقرأ من الخريطة نفسها، مش من قايمة مسارات مكتوبة بالإيد.
+    assert.match(access, /const target = ownerNotificationAction\(raw\);/);
+    assert.ok(!/if \(raw === '#owner-receipts' \|\| raw === '#owner-reports'\)/.test(access),
+        'the router must not hard-code the owner paths next to the map');
+});
+
+// أي مسار مالك بتكتبه الهجرات لازم يكون في الخريطة، وإلا الإشعار بيبقى بلا فعل.
+test('every owner action path written by the migrations is in the owner map', () => {
+    const migrations = fs.readdirSync(path.join(ROOT, 'supabase', 'migrations'))
+        .filter(file => file.endsWith('.sql'))
+        .map(file => read(path.join('supabase', 'migrations', file)));
+    const ownerPaths = new Set();
+    for (const sql of migrations) {
+        for (const match of sql.matchAll(/'(#owner[A-Za-z-]+)'/g)) ownerPaths.add(match[1]);
+    }
+    assert.ok(ownerPaths.size >= 3, `expected the owner paths in the migrations, found ${[...ownerPaths].join(', ')}`);
+    const mapBlock = access.slice(access.indexOf('const OWNER_NOTIFICATION_TARGETS = {'), access.indexOf('function ownerNotificationAction'));
+    for (const ownerPath of ownerPaths) {
+        assert.ok(mapBlock.includes(`'${ownerPath}'`), `${ownerPath} is written by a migration but has no target in OWNER_NOTIFICATION_TARGETS`);
+    }
+});

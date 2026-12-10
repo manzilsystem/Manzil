@@ -1788,6 +1788,10 @@ async function markAllOwnerNotificationsRead() {
  */
 const OWNER_NOTIFICATION_TARGETS = {
     '#owner-receipts': { section: 'rcpt', anchor: 'ownerReceiptsTitle', label: 'اعرض إيصالك' },
+    // إشعار التحصيل بيتكتب من الداتابيز بالمسار ده (كل هجرات مسار الدخل)، وكان بره
+    // الخريطة — فالضغط عليه ما كانش بيعمل حاجة، والـid اللي فيه نفسه اتشال من البوابة.
+    // بيتفتح على الإيصالات، واللي بيعرض إيصال الشقة دي بعينها.
+    '#ownerPaymentHistoryTitle': { section: 'rcpt', anchor: 'ownerReceiptsTitle', label: 'اعرض إيصالك' },
     '#owner-reports': { section: 'reports', anchor: 'ownerPaymentReportsTitle', label: 'اعرض بلاغك' }
 };
 
@@ -2070,10 +2074,11 @@ const NOTIFICATION_ROUTE_TABS = ['dashboard', 'income', 'expenses', 'cashbox', '
 function routeNotificationAction(actionPath, options = {}) {
     const raw = String(actionPath || '').trim();
     const role = String(options.role || currentUserRole || '');
-    if (raw === '#owner-receipts' || raw === '#owner-reports') {
+    // أقسام بوابة المالك بتتقرأ من خريطتها: أي مسار فيها بيتفتح على قسمه، وأي مسار
+    // جديد يتضاف للخريطة بيشتغل من غير ما نلمس الراوتر.
+    const target = ownerNotificationAction(raw);
+    if (target) {
         if (role !== 'owner') return false;
-        const target = ownerNotificationAction(raw);
-        if (!target) return false;
         setOwnerSectionOpen(target.section, true);
         const anchor = document.getElementById(target.anchor);
         if (!anchor) return false;
