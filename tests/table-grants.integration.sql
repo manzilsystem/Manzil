@@ -10,6 +10,7 @@
 -- snapshot function applied via the atomic-persistence chain.
 \ir ../supabase/migrations/20261126010000_settlement_counts_subscription_payments.sql
 \ir ../supabase/migrations/20261130150000_prior_balance_adjustment.sql
+\ir ../supabase/migrations/20261210023000_period_report_unit_counts.sql
 
 DO $grant_checks$
 DECLARE

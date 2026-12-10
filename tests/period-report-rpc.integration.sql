@@ -132,6 +132,28 @@ BEGIN
         RAISE EXCEPTION 'period report monthly accounting is incorrect: %', v_report->'months';
     END IF;
 
+    -- عدّاد الشقق والتفصيل بالغرض: يناير مستحق ١٠٠ ومدفوع ٤٠ => شقة واحدة، مش مدفوعة.
+    -- فبراير بعد إعفاء ٢٥ => مستحق ٧٥ ومدفوع ٣٠ => جزئية واحدة.
+    IF (v_report #>> '{months,0,dueUnits}')::integer <> 1
+       OR (v_report #>> '{months,0,paidUnits}')::integer <> 0
+       OR (v_report #>> '{months,0,partialUnits}')::integer <> 0
+       OR (v_report #>> '{months,0,unpaidUnits}')::integer <> 1
+       OR (v_report #>> '{months,1,dueUnits}')::integer <> 1
+       OR (v_report #>> '{months,1,paidUnits}')::integer <> 0
+       OR (v_report #>> '{months,1,partialUnits}')::integer <> 1
+       OR (v_report #>> '{months,1,unpaidUnits}')::integer <> 0 THEN
+        RAISE EXCEPTION 'period report flat counters are incorrect: %', v_report->'months';
+    END IF;
+
+    -- الصفر الحقيقي لازم يوصل صفر مش يتشال: شهر بلا مستحق = عدّاد ٠ موجود.
+    IF v_report #> '{months,0,paidUnits}' IS NULL
+       OR (v_report #>> '{months,0,purposeCents,subscription}')::bigint <> 4000
+       OR (v_report #>> '{months,1,purposeCents,subscription}')::bigint <> 3000
+       OR (v_report #>> '{months,1,purposeCents,donation}')::bigint <> 1000
+       OR (v_report #>> '{months,1,purposeCents,development}')::bigint <> 2500 THEN
+        RAISE EXCEPTION 'period report month-by-purpose split is incorrect: %', v_report->'months';
+    END IF;
+
     SELECT
         COALESCE(SUM((month.item->>'expectedCents')::bigint), 0)::bigint,
         COALESCE(SUM((month.item->>'adjustmentCents')::bigint), 0)::bigint,
