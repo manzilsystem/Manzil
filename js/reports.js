@@ -1694,6 +1694,17 @@ function periodComparisonNoticeHtml(reason) {
 }
 
 /**
+ * سطر واحد بيحل محل المقارنة كلها لما الفترة المقارنة مفيش فيها بيانات خالص:
+ * البلوكين (الإجماليات والتفصيل) بيقولوا نفس الكلام، ومفيش أصفار مكان بيانات غايبة.
+ * @param {string} rangeLabel
+ * @returns {string}
+ */
+function comparisonEmptyNoticeHtml(rangeLabel) {
+    return '<div class="report-note report-note-warning" role="note" data-period-comparison-empty="1">'
+        + 'مفيش بيانات لـ' + esc(rangeLabel || 'الفترة المقارنة') + ' — مفيش مقارنة.</div>';
+}
+
+/**
  * تفصيل المقارنة لتقرير الفترة: صف لكل غرض، والإجمالي بيطابق «إجمالي التحصيل» في بلوك المقارنة.
  * @param {Object} currentReport
  * @param {Object} previousReport
@@ -1736,7 +1747,7 @@ function buildPeriodComparison(currentReport, purposeFilter, cashAccountFilter, 
     const prevTotals = previousReport.totals || {};
     const hasData = ['expectedCents', 'collectedCents', 'expenseCents', 'totalIncomeCents', 'movementCount']
         .some(key => Number(prevTotals[key] || 0) !== 0);
-    if (!hasData) return { html: periodComparisonNoticeHtml('مفيش حركات أو مستحقات مسجلة في ' + displayMonth(range.fromMonth) + ' إلى ' + displayMonth(range.toMonth) + '.'), breakdown: null };
+    if (!hasData) return { html: comparisonEmptyNoticeHtml(previousReport.rangeLabel || (displayMonth(range.fromMonth) + ' – ' + displayMonth(range.toMonth))), breakdown: null };
 
     const comparison = buildComparisonModel(currentReport, previousReport);
     if (!comparison) return { html: periodComparisonNoticeHtml('تعذر بناء المقارنة.'), breakdown: null };
@@ -2211,12 +2222,15 @@ function buildExpensesComparison(currentReport, cashAccountFilter, categoryFilte
     if (!range || !range.fromMonth || !range.toMonth) return { html: '', breakdown: null };
     const previousReport = buildExpensesReport(range.fromMonth, range.toMonth, cashAccountFilter, categoryFilter);
     if (!previousReport) return { html: '', breakdown: null };
-    const html = buildReportComparisonHtml(currentReport, previousReport, EXPENSES_COMPARISON_METRICS);
-    // الفترة المقارنة لو مفيش فيها مصروفات خالص: بلوك التفصيل يختفي ويتحول لسطر واحد بدل أصفار.
+    // الفترة المقارنة لو مفيش فيها مصروفات خالص: المقارنة كلها (الإجماليات والتفصيل) تتحول لسطر واحد بدل أصفار.
     const previousTotals = previousReport.totals || {};
     const hasPreviousData = (Number(previousTotals.expenseCents) || 0) !== 0
         || (Array.isArray(previousReport.categories) && previousReport.categories.length > 0);
-    const breakdown = hasPreviousData && typeof buildComparisonBreakdownModel === 'function'
+    if (!hasPreviousData) {
+        return { html: comparisonEmptyNoticeHtml(previousReport.rangeLabel), breakdown: null };
+    }
+    const html = buildReportComparisonHtml(currentReport, previousReport, EXPENSES_COMPARISON_METRICS);
+    const breakdown = typeof buildComparisonBreakdownModel === 'function'
         ? buildComparisonBreakdownModel(
             { rows: currentReport.categories, totalCents: Number(currentReport.totals && currentReport.totals.expenseCents) || 0 },
             { rows: previousReport.categories, totalCents: Number(previousTotals.expenseCents) || 0 },
@@ -2230,7 +2244,7 @@ function buildExpensesComparison(currentReport, cashAccountFilter, categoryFilte
         : null;
     const breakdownHtml = breakdown && typeof renderComparisonBreakdownHtml === 'function'
         ? renderComparisonBreakdownHtml(breakdown)
-        : (html ? '<div class="report-note report-note-warning" role="note" data-comparison-breakdown-empty="1">مفيش بيانات لـ' + esc(previousReport.rangeLabel || 'الفترة السابقة') + ' — مفيش مقارنة بالتفصيل.</div>' : '');
+        : '';
     return { html: html + breakdownHtml, breakdown };
 }
 
@@ -3268,10 +3282,11 @@ function comparisonBreakdownPdfSection(breakdown) {
         return (cents > 0 ? '+' : '−') + fmtMoney(Math.abs(cents) / 100);
     };
     const rateOf = (row) => {
+        const mark = row.smallBase ? '*' : '';
         if (row.status === 'new') return 'جديد';
         if (row.status === 'removed') return 'اتشال';
         if (row.rate === null || row.rate === undefined) return '—';
-        return (row.rate > 0 ? '+' : row.rate < 0 ? '−' : '') + fmtNum(Math.abs(row.rate)) + '٪';
+        return (row.rate > 0 ? '+' : row.rate < 0 ? '−' : '') + fmtNum(Math.abs(row.rate)) + '٪' + mark;
     };
     const bodyRows = breakdown.rows.map(row => '<tr>'
         + statementPdfCell(esc(row.label))
@@ -3286,7 +3301,7 @@ function comparisonBreakdownPdfSection(breakdown) {
         money(totals.previousCents),
         money(totals.currentCents),
         signedMoney((Number(totals.currentCents) || 0) - (Number(totals.previousCents) || 0)),
-        rateOf({ status: 'both', rate: totals.rate })
+        rateOf({ status: 'both', rate: totals.rate, smallBase: totals.smallBase === true })
     ];
     const note = (breakdown.rowLabel || 'البند') + ' اللي مفيش في الفترة التانية بياخد «—» مش ٠، والنسبة بتبقى «جديد» أو «اتشال».'
         + (breakdown.hasSmallBase ? ' و* معناها إن أساس النسبة أقل من ١٠٠ ج.م، فالنسبة مضخّمة.' : '');

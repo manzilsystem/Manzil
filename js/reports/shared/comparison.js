@@ -411,7 +411,7 @@ function buildComparisonBreakdownModel(current, previous, options = {}) {
       deltaCents: status === 'both' ? currentCents - previousCents : null,
       deltaText,
       rate,
-      rateText: smallBase ? `${rateText} *` : rateText,
+      rateText: smallBase ? `${rateText}*` : rateText,
       smallBase,
       className
     };
@@ -435,7 +435,7 @@ function buildComparisonBreakdownModel(current, previous, options = {}) {
       totalClassName = improved ? 'report-change-positive' : 'report-change-negative';
     }
   }
-  if (totalSmallBase) totalRateText = `${totalRateText} *`;
+  if (totalSmallBase) totalRateText = `${totalRateText}*`;
 
   return {
     rowLabel,

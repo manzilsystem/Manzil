@@ -215,11 +215,13 @@ test('previous-year mode compares with the same months last year', () => {
     assert.equal(range.fromMonth, 'يناير 2023');
     assert.equal(range.toMonth, 'فبراير 2023');
 
-    // لا بيانات في 2023: الفترة السابقة أصفار والمقارنة تُبنى بلا أخطاء.
+    // لا بيانات في 2023: المقارنة كلها تتحول لسطر واحد بدل أصفار (بلوك الإجماليات وبلوك التفصيل مع بعض).
     const current = api.buildExpensesReport('يناير 2024', 'فبراير 2024');
     const html = api.buildExpensesComparisonHtml(current, '', '');
-    assert.ok(html.includes('مقارنة الفترات'));
-    assert.ok(html.includes('يناير 2023 – فبراير 2023'));
+    assert.ok(html.includes('مفيش بيانات لـيناير 2023 – فبراير 2023 — مفيش مقارنة.'));
+    assert.ok(!html.includes('مقارنة الفترات'));
+    assert.ok(!html.includes('المقارنة بالتفصيل'));
+    assert.ok(html.includes('data-period-comparison-empty'));
 });
 
 test('comparison stays empty when mode is none or range cannot be built', () => {
@@ -332,7 +334,7 @@ test('small base keeps the real percentage and adds the warning mark', () => {
     // ٥٠ ← ٥٠٠ = ‎+٩٠٠٪ على أساس صغير: النسبة تظهر كما هي مع علامة تحذير.
     assert.equal(row.rate, 900);
     assert.equal(row.smallBase, true);
-    assert.ok(row.rateText.endsWith('*'));
+    assert.ok(row.rateText.endsWith('%*'), 'النجمة ملتصقة بالنسبة مش سايبة مسافة');
     assert.equal(breakdown.hasSmallBase, true);
     const html = api.renderComparisonBreakdownHtml(breakdown);
     assert.ok(html.includes('أقل من ١٠٠ ج.م'));
@@ -350,7 +352,8 @@ test('breakdown hides when the comparison period has no expenses', () => {
     const comparison = api.buildExpensesComparison(current, '', '');
     assert.equal(comparison.breakdown, null);
     assert.ok(!comparison.html.includes('المقارنة بالتفصيل'));
-    assert.ok(comparison.html.includes('مفيش مقارنة بالتفصيل'));
+    assert.ok(!comparison.html.includes('مقارنة الفترات'));
+    assert.ok(comparison.html.includes('مفيش بيانات لـديسمبر 2023 – ديسمبر 2023 — مفيش مقارنة.'));
 });
 
 test('export rows carry the same numbers as the screen block', () => {
