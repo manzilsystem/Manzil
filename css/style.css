@@ -8112,6 +8112,18 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
 #appConfirmModal .app-confirm-message { color: var(--state-danger); }
 #appConfirmModal #appConfirmReasonWrap { display: flex; flex-direction: column; gap: var(--space-50); }
 #appConfirmModal #appConfirmReason { line-height: var(--leading-180); }
+
+/* ---------- نافذة «رمز الدخول المؤقت» ---------- */
+/* أزرار النافذة بنفس مقاس أي زر في اللوحة (٤٤px، قطر ١٢، خط الجسم، وزن ٧٠٠)،
+   والحقل نفسه بيفضل عالي زي ما هو لأنه مقصود للقراءة. */
+#ownerTempPinModal .app-card > button {
+    min-height: var(--ds-control-h-lg);
+    padding-block: var(--ds-space-2);
+    border-radius: var(--ds-radius-control);
+    font-size: var(--ds-text-body);
+    font-weight: var(--weight-700);
+    line-height: var(--leading-135);
+}
 /* التقرير على الموبايل (٣٩٠): full-bleed — البرواز الداخلي بيتشال والجدول ياخد عرض الشاشة
    بحواف ٨px بس. على ١٢٨٠ مفيش أي تغيير: الكارت والمعاينة زي ما هما. */
 @media (max-width: 430px) {

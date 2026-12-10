@@ -1984,6 +1984,22 @@ async function provisionOwnerAccess(residentId, options = {}) {
                 : confirm(reissueMessage);
             if (!reissueConfirmed) return;
         }
+        // إنشاء حساب مالك جديد بيعمل حساب دخول على السيرفر ورمز مؤقت بيتسلّم مرة واحدة،
+        // فبنسأل قبلها. الإلغاء = مفيش نداء ولا حساب جديد.
+        if (!body.action && targetResident && !targetResident.userId) {
+            const unitLabel = typeof formatApartmentLabelArabic === 'function'
+                ? formatApartmentLabelArabic(targetResident.apartmentNumber)
+                : `شقة ${targetResident.apartmentNumber || ''}`;
+            const createMessage = `هنعمل حساب دخول جديد لمالك ${unitLabel} بالرقم ${targetResident.phone || ''}. هيظهر رمز مؤقت هنا مرة واحدة، وتبعته للمالك بنفسك.`;
+            const createConfirmed = typeof appConfirmRecord === 'function'
+                ? await appConfirmRecord({
+                    title: 'تأكيد إنشاء حساب المالك',
+                    message: createMessage,
+                    acceptLabel: 'إنشاء حساب المالك'
+                })
+                : confirm(createMessage);
+            if (!createConfirmed) return;
+        }
         const linking = body.action === 'link_existing_owner';
         // زر الإجراء بيتقفل ويبان عليه التحميل وقت النداء، عشان ضغطتين ورا بعض ميعملوش طلبين
         // و(في حالة إعادة الإصدار) رمزين. لو DS مش محمّل بنكمّل عادي.
@@ -2126,6 +2142,23 @@ function closeOwnerTempPinModal() {
     input.value = '';
     const modal = /** @type {any} */ (document.getElementById('ownerTempPinModal'));
     setModalVisibility(modal, false);
+}
+
+// الإغلاق بالغلط (ضغطة بره المودال أو Esc) بيضيّع رمز بيتعرض مرة واحدة، فبنسأل قبله.
+// زرار X مقصود، فبيقفل على طول زي باقي المودالات.
+async function confirmCloseOwnerTempPinModal() {
+    const input = /** @type {any} */ (document.getElementById('ownerTempPinValue'));
+    const shown = String(input && input.value ? input.value : '').trim();
+    if (!shown) { closeOwnerTempPinModal(); return; }
+    const message = 'الرمز المؤقت بيظهر مرة واحدة بس. لو قفلت النافذة هتحتاج تعمل رمز جديد للمالك.';
+    const confirmed = typeof appConfirmRecord === 'function'
+        ? await appConfirmRecord({
+            title: 'تأكيد إغلاق نافذة الرمز',
+            message,
+            acceptLabel: 'إغلاق وإلغاء الرمز'
+        })
+        : confirm(message);
+    if (confirmed) closeOwnerTempPinModal();
 }
 
 async function deleteResident(id, requestId = null) {

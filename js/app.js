@@ -204,6 +204,11 @@ function handleModalBackdropClick(event) {
     const target = /** @type {HTMLElement} */ (event.target);
     if (!target || typeof target.id !== 'string' || !target.id.endsWith('Modal')) return;
     if (target.id === 'pinLockModal') return;
+    // رمز المالك المؤقت بيتعرض مرة واحدة، فضغطة بره المودال بتضيّعه. بنسأل الأول.
+    if (target.id === 'ownerTempPinModal') {
+        if (typeof confirmCloseOwnerTempPinModal === 'function') confirmCloseOwnerTempPinModal();
+        return;
+    }
     if (!target.classList.contains('fixed') || target.classList.contains('hidden')) return;
     closeModal(target.id);
 }
@@ -215,6 +220,10 @@ function handleModalKeyboard(event) {
     if (!modal) return;
     if (event.key === 'Escape' && modal.id !== 'pinLockModal') {
         event.preventDefault();
+        if (modal.id === 'ownerTempPinModal' && typeof confirmCloseOwnerTempPinModal === 'function') {
+            confirmCloseOwnerTempPinModal();
+            return;
+        }
         closeModal(modal.id);
         return;
     }
