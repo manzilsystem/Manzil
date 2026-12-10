@@ -168,7 +168,7 @@ test('flagged field is marked, focused, its tab opens, and typing clears the mar
     assert.equal(elements['settings-panel-payments'].classList.contains('hidden'), true, 'other tabs stay closed');
     const toastEl = sandbox.document.toastContainer.children[0];
     assert.equal(toastEl.textContent, 'رقم غير صحيح', 'toast carries the validation message');
-    assert.match(toastEl.className, /bg-rose-600/, 'toast uses the error style');
+    assert.match(toastEl.className, /ds-toast--danger/, 'toast uses the error style');
     field.listeners.input();
     assert.equal(field.classList.contains(api.SETTINGS_FIELD_ERROR_CLASS), false, 'typing clears the error mark');
     assert.equal(field.getAttribute('aria-invalid'), null);
