@@ -7204,7 +7204,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
        والضغط على اللي تحتها مايوصلش — البوابة كلها كانت بتتجمد بمجرد فتح الإشعارات.
        على الشاشات الصغيرة بقت جزء من تدفق الصفحة: تتفتح تحت شريط الإشعارات، الصفحة
        بتسكرول عادي، والضغط بيوصل لكل حاجة. الديسكتوب لسه دروب-داون (قاعدة 1024 فوق). */
-    .ow-sheet { position: static; inset: auto; max-height: none; overflow: visible; margin-top: var(--ow-2); padding: var(--ow-2) var(--ow-3); background: var(--bg-card); border: 1px solid var(--ow-hair); border-radius: var(--ow-r); box-shadow: var(--ow-shadow); animation: ow-rise var(--motion-260) both; }
+    .ow-sheet { position: static; inset: auto; max-height: min(60dvh, 26rem); overflow-y: auto; overscroll-behavior: contain; margin-top: var(--space-40); padding: var(--ow-2) var(--ow-3); background: var(--bg-card); border: 1px solid var(--ow-hair); border-radius: var(--ow-r); box-shadow: var(--ow-shadow); animation: ow-rise var(--motion-260) both; }
     .ow-sheet::before { content: none; }
     .ow-sheet-close { display: inline-flex; align-items: center; min-height: 2.75rem; padding: var(--space-none) var(--ow-2); font-weight: var(--weight-700); font-size: var(--ow-fs-label); color: var(--text-muted); }
 }
@@ -7229,7 +7229,12 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 }
 @media (min-width: 720px) { .ow-strip-note { display: inline; } }
 @media (min-width: 1024px) {
-    .ow-sheet { position: absolute; inset-inline-start: 0; top: 100%; width: min(30rem, 100%); max-height: 24rem; overflow-y: auto; z-index: var(--z-dropdown); background: var(--bg-card); border: 1px solid var(--ow-hair); border-radius: var(--ow-r) var(--ow-r-notch) var(--ow-r) var(--ow-r); box-shadow: var(--ow-shadow-lift); padding: var(--ow-2) var(--ow-3); animation: ow-rise var(--motion-260) both; }
+    /* اللوحة مطلقة جوّه حاوية الزر نفسه: تفتح تحته بالظبط ومحاذية له من ناحية
+       inline-end، وبتكبر ناحية وسط الشاشة. قبل كده كانت مطلقة جوّه .ow-strip
+       الفاضي، فكانت تطلع بعيدة عن الزر وفوق كارت الشهر ومتقصّة من تحت. */
+    .ow-head-notifs { position: relative; }
+    .ow-sheet { position: absolute; inset-inline-start: auto; inset-inline-end: 0; top: calc(100% + var(--space-40)); width: min(26rem, calc(100vw - var(--space-100) * 2)); max-height: min(24rem, calc(100dvh - 13rem)); overflow-y: auto; overscroll-behavior: contain; z-index: var(--z-dropdown); background: var(--bg-card); border: 1px solid var(--ow-hair); border-radius: var(--ow-r) var(--ow-r-notch) var(--ow-r) var(--ow-r); box-shadow: var(--ow-shadow-lift); padding: var(--ow-2) var(--ow-3); animation: ow-rise var(--motion-260) both; }
+    .ow-head-notifs .ow-sheet-close { display: inline-flex; align-items: center; min-height: 2.75rem; padding: var(--space-none) var(--ow-2); font-weight: var(--weight-700); font-size: var(--ow-fs-label); color: var(--text-muted); }
 }
 
 /* ---- the month sheet: the one element allowed to sit above the page ---- */
