@@ -6398,6 +6398,30 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
   .sticky-modal-footer button.flex-1 { flex: 1 1 auto; }
 }
 
+/* أوفررايد محصور لأسطح الـDS (النوافذ اليومية): كلاسات Tailwind الـrem بتتحوّل لبكسل بقيمتها على الديسكتوب
+   (الجذر ١٦px) عشان الموبايل (الجذر ١٧px) ما يطلعش أكبر ٦.٢٥٪. الأبعاد والاستدارة بس — مفيش حشو ولا مسافات. */
+#incomeModal .rounded-xl,
+#expenseModal .rounded-xl,
+#residentModal .rounded-xl { border-radius: 12px; }
+#incomeModal .rounded-2xl,
+#expenseModal .rounded-2xl,
+#residentModal .rounded-2xl { border-radius: 16px; }
+#incomeModal .rounded-3xl,
+#expenseModal .rounded-3xl,
+#residentModal .rounded-3xl { border-radius: 24px; }
+#incomeModal .min-h-11,
+#incomeModal .min-h-\[2\.75rem\],
+#expenseModal .min-h-11,
+#expenseModal .min-h-\[2\.75rem\],
+#residentModal .min-h-11,
+#residentModal .min-h-\[2\.75rem\] { min-block-size: 44px; }
+#incomeModal .min-w-\[2\.75rem\],
+#expenseModal .min-w-\[2\.75rem\],
+#residentModal .min-w-\[2\.75rem\] { min-inline-size: 44px; }
+#incomeModal .max-h-72 { max-block-size: 288px; }
+#residentModal .h-4 { block-size: 16px; }
+#residentModal .w-4 { inline-size: 16px; }
+
 /* نوافذ التحصيل والشقة والمصروف: ارتفاع واحد (٤٤px) وخط واحد (١٦px موبايل / ١٤px ديسكتوب) لعناصر التحكم،
    وزر إغلاق ٤٤ على الموبايل و٣٦ على الديسكتوب، واستدارة الحقول وكارت النافذة من توكنز الـDS.
    الحقول والـselect بارتفاع ثابت ٤٤px؛ الـtextarea مستثنى لأنه بياخد أكتر من سطر. */
@@ -6448,6 +6472,8 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     min-block-size: 36px;
   }
 }
+
+
 /* While a dialog is open, toasts sit in the free strip above it so they never cover its header or the focused field */
 body.modal-open #toastContainer { top: .5rem; }
 /* A dialog owns the screen, so the page behind it must not scroll. app.js derives body.modal-open
