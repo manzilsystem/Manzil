@@ -66,17 +66,11 @@ export async function handleRequest(request: Request): Promise<Response> {
     const errorCount = Number.isFinite(reportedCount) ? reportedCount : 0
     const threshold = 100
 
+    // إشعار «معدل الأخطاء عالي» متوقف مؤقتًا: كان بيوصل المدير على إعدادات الإشعارات،
+    // وإشعار من غير وجهة للحاجة نفسها مرفوض. العدّ والتسجيل شغالين زي ما هما (تشخيص)،
+    // وأول ما يبقى فيه سجل أخطاء في التطبيق الإشعار يرجع عليه.
     if (errorCount > threshold) {
       console.error(`High error rate detected: ${errorCount} errors in last 24h (threshold: ${threshold})`)
-
-      const notifyResponse = await fetch(`${url}/rest/v1/rpc/notify_client_error_spike`, {
-        method: 'POST',
-        headers: { ...headers, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ p_count: errorCount, p_threshold: threshold }),
-      })
-      if (!notifyResponse.ok) throw new Error(`notify_client_error_spike failed: ${notifyResponse.status}`)
-      const notified = Number(await notifyResponse.json())
-      console.log(`Notified ${Number.isFinite(notified) ? notified : 0} building managers about high error rate`)
     } else {
       console.log(`Error rate normal: ${errorCount} errors in last 24h (threshold: ${threshold})`)
     }
