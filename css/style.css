@@ -6116,7 +6116,8 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
         flex-wrap: wrap; overflow-x: visible; row-gap: var(--space-25);
         padding-inline: var(--space-none); padding-bottom: var(--space-none); scroll-snap-type: none;
     }
-    .residents-chip { min-height: var(--ds-control-h-lg); scroll-snap-align: none; scroll-margin-inline: 0; }
+    /* الحشو الأفقي أضيق شوية عشان الشرائح الخمسة تتساع في سطر واحد على ٣٩٠ (كانت «معلّقة» بتنزل لوحدها بفرق ١٣px). */
+    .residents-chip { min-height: var(--ds-control-h-lg); padding-inline: var(--space-40); scroll-snap-align: none; scroll-margin-inline: 0; }
 }
 /* شاشة الشقق على الموبايل: الشريط الثابت كان ١٦٤px (بحث ٤٧ + شرائح الحالة ٩٥) وبيقعد تحت
    الهيدر ٨٦px، ولوحة الفلاتر بتفتح بصفوف مفتوحة توصل ٣٠٣px. الشرائح بقت أقصر (٣٢px بدل ٣٦)
@@ -6327,7 +6328,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     .residents-summary .map-figure > span,
     .residents-summary .map-figure strong,
     .residents-summary .map-figure em { flex: 0 0 auto; }
-    .residents-summary .map-figure strong { font-size: var(--font-75); }
+    .residents-summary .map-figure strong { font-size: var(--font-90); }
     .residents-summary .map-progress-wrap { grid-column: 2; align-self: center; }
 }
 
