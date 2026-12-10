@@ -1,0 +1,97 @@
+name: Multi-unit owner end-to-end
+
+# حارس دائم: مالك بوحدتين بيتعمل من واجهة المدير الحقيقية على سكيمة مولّدة من الهجرات،
+# وبيدخل يشوف الشقتين. أي كسر في ربط الرقم نفسه بوحدة تانية يفشل هنا.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'js/**'
+      - 'index.html'
+      - 'e2e/**'
+      - 'scripts/multi-unit-fixture.cjs'
+      - 'supabase/migrations/**'
+      - '.github/workflows/multi-unit-e2e.yml'
+  pull_request:
+    paths:
+      - 'js/**'
+      - 'index.html'
+      - 'e2e/**'
+      - 'scripts/multi-unit-fixture.cjs'
+      - 'supabase/migrations/**'
+      - '.github/workflows/multi-unit-e2e.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: multi-unit-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  multi-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start the local stack
+        run: |
+          supabase start -x realtime,imgproxy,studio,storage-api,mailpit,edge-runtime
+          supabase db reset --no-seed
+          supabase status -o env | tee /tmp/supa.env
+
+      - name: Build assets
+        run: |
+          npm ci
+          npm run build:index
+
+      - name: Create the throwaway manager
+        run: |
+          set -a; . /tmp/supa.env; set +a
+          export SUPA_URL="$API_URL" SUPA_SERVICE_KEY="$SERVICE_ROLE_KEY" SUPA_PUB_KEY="$ANON_KEY"
+          mkdir -p /tmp/ui
+          node scripts/multi-unit-fixture.cjs create > /tmp/ui/multi-unit-ctx.json
+          node -e "const c=require('/tmp/ui/multi-unit-ctx.json');console.log(JSON.stringify({before:c.before,buildingId:c.buildingId,managerId:c.managerId}))" | tee /tmp/ui/fixture.json
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the multi-unit end-to-end test
+        env:
+          MULTI_UNIT_E2E: '1'
+          MULTI_UNIT_CTX: /tmp/ui/multi-unit-ctx.json
+        run: npx playwright test e2e/owner-multi-unit-real.spec.js --project=desktop --reporter=list
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: multi-unit-screenshots
+          path: /tmp/ui/*.png
+          if-no-files-found: warn
+
+      - name: Clean up and prove the counts came back
+        if: always()
+        run: |
+          set -a; . /tmp/supa.env; set +a
+          export SUPA_URL="$API_URL" SUPA_SERVICE_KEY="$SERVICE_ROLE_KEY"
+          export BUILDING_ID="$(node -e "console.log(require('/tmp/ui/fixture.json').buildingId)")"
+          export MANAGER_ID="$(node -e "console.log(require('/tmp/ui/fixture.json').managerId)")"
+          export BEFORE_COUNTS="$(node -e "console.log(JSON.stringify(require('/tmp/ui/fixture.json').before))")"
+          node scripts/multi-unit-fixture.cjs cleanup | tee /tmp/ui/cleanup.json
+          node -e "const r=require('/tmp/ui/cleanup.json');const ok=JSON.stringify(r.after)===JSON.stringify(r.expected);console.log('after',JSON.stringify(r.after),'before',JSON.stringify(r.expected));process.exit(ok?0:1)"
+
+      - name: Stop the stack
+        if: always()
+        run: supabase stop --no-backup
