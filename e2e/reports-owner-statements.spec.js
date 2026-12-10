@@ -80,3 +80,82 @@ for (const width of [360, 390]) {
         for (const extra of overflow.wraps) expect(extra).toBeLessThanOrEqual(1);
     });
 }
+
+// مالك واحد بشقتين على نفس الحساب (نفس user_id) وباسم وموبايل مختلفين:
+// قبل كده كان بيطلع صفحتين كأنه شخصين. دلوقتي صفحة واحدة، والإجمالي مجموع الشقتين بالحرف.
+test('owner statements: two flats on one owner account share one page', async ({ page }) => {
+    test.setTimeout(120000);
+    await loadShell(page);
+    await page.waitForFunction(() => typeof window.switchTab === 'function' && typeof renderAll === 'function');
+    await page.evaluate(() => {
+        window.currentUserRole = 'manager';
+        document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
+        document.getElementById('pinLockModal').classList.add('hidden');
+        state.buildingName = 'عمارة الاختبار';
+        state.residents = [
+            { id: 'r5', userId: 'user-owner-1', name: 'سامي فؤاد', phone: '01001110000', apartmentNumber: '7', monthlyAmount: 100, createdAt: '2026-09-01T00:00:00.000Z' },
+            { id: 'r6', userId: 'user-owner-1', name: 'سامي فؤاد حسن', phone: '01002220000', apartmentNumber: '8', monthlyAmount: 100, createdAt: '2026-09-01T00:00:00.000Z' }
+        ];
+        state.income = [{ id: 'i9', residentId: 'r5', month: 'سبتمبر 2026', amount: 100, purposeCode: 'subscription', date: '2026-09-10T12:00:00' }];
+        state.expenses = [];
+        if (typeof clearReportModelCache === 'function') clearReportModelCache();
+        renderAll();
+        switchTab('reports');
+    });
+    await page.locator('[data-report-nav="ownerStatements"]').click();
+    await page.waitForFunction(() => document.getElementById('tab-reports').dataset.reportView === 'panel', null, { timeout: 20000 });
+    await page.evaluate(() => {
+        document.getElementById('ownerStatementsFromMonth').value = '2026-09-01';
+        document.getElementById('ownerStatementsToMonth').value = '2026-11-01';
+    });
+    await page.locator('#ownerStatementsPanel').getByRole('button', { name: 'معاينة', exact: true }).click();
+    const pages = page.locator('#ownerStatementsPreview .owner-statement-page');
+    await expect(pages.first()).toBeVisible({ timeout: 20000 });
+    await expect(pages).toHaveCount(1);
+    const text = (await pages.first().innerText()).replace(/\s+/g, ' ');
+    expect(text).toContain('شقة ٧');
+    expect(text).toContain('شقة ٨');
+    expect(text).toContain('٦٠٠ ج.م');
+    expect(text).toContain('٥٠٠ ج.م');
+    expect(text).toContain('جُمعت شقق هذا المالك لأنها على نفس حساب المالك.');
+    await expect(pages.first()).toHaveAttribute('data-owner-key', 'own:u:user-owner-1');
+});
+
+// شقة مربوطة بحساب مالك + شقة تانية لنفس الشخص لسه مش مربوطة، والاسم/الموبايل متطابقين بعد التطبيع:
+// لازم يطلعوا صفحة واحدة على نفس حساب المالك، مش صفحتين.
+test('owner statements: an unlinked flat joins its owner account by name and phone', async ({ page }) => {
+    test.setTimeout(120000);
+    await loadShell(page);
+    await page.waitForFunction(() => typeof window.switchTab === 'function' && typeof renderAll === 'function');
+    await page.evaluate(() => {
+        window.currentUserRole = 'manager';
+        document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
+        document.getElementById('pinLockModal').classList.add('hidden');
+        state.buildingName = 'عمارة الاختبار';
+        state.residents = [
+            { id: 'r7', userId: 'user-owner-2', name: 'هاني عبد الله', phone: '01003330000', apartmentNumber: '9', monthlyAmount: 100, createdAt: '2026-09-01T00:00:00.000Z' },
+            { id: 'r8', name: 'هاني  عبد الله', phone: '0100 333 0000', apartmentNumber: '10', monthlyAmount: 100, createdAt: '2026-09-01T00:00:00.000Z' }
+        ];
+        state.income = [{ id: 'i10', residentId: 'r8', month: 'سبتمبر 2026', amount: 100, purposeCode: 'subscription', date: '2026-09-10T12:00:00' }];
+        state.expenses = [];
+        if (typeof clearReportModelCache === 'function') clearReportModelCache();
+        renderAll();
+        switchTab('reports');
+    });
+    await page.locator('[data-report-nav="ownerStatements"]').click();
+    await page.waitForFunction(() => document.getElementById('tab-reports').dataset.reportView === 'panel', null, { timeout: 20000 });
+    await page.evaluate(() => {
+        document.getElementById('ownerStatementsFromMonth').value = '2026-09-01';
+        document.getElementById('ownerStatementsToMonth').value = '2026-11-01';
+    });
+    await page.locator('#ownerStatementsPanel').getByRole('button', { name: 'معاينة', exact: true }).click();
+    const pages = page.locator('#ownerStatementsPreview .owner-statement-page');
+    await expect(pages.first()).toBeVisible({ timeout: 20000 });
+    await expect(pages).toHaveCount(1);
+    await expect(pages.first()).toHaveAttribute('data-owner-key', 'own:u:user-owner-2');
+    const text = (await pages.first().innerText()).replace(/\s+/g, ' ');
+    expect(text).toContain('شقة ٩');
+    expect(text).toContain('شقة ١٠');
+    expect(text).toContain('٦٠٠ ج.م');
+    expect(text).toContain('٥٠٠ ج.م');
+});
