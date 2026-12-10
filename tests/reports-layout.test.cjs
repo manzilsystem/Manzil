@@ -37,8 +37,8 @@ test('monthly close and arrears are panels with their controls preserved', () =>
 
 test('the reports index groups all seventeen panels and marks the active one', () => {
     const entries = [...reportTab.matchAll(/data-report-nav="([a-zA-Z]+)"[^>]*aria-controls="([a-zA-Z]+)"/g)];
-    assert.deepEqual(entries.map(match => match[1]), ['landlord', 'period', 'cashflow', 'expenses', 'expenseVariance', 'paymentMethods', 'collectionCurve', 'annualSummary', 'cashForecast', 'statement', 'ownerStatements', 'apartments', 'arrears', 'paymentBehavior', 'adjustments', 'monthlyClose', 'audit', 'operatingProfit']);
-    assert.deepEqual(entries.map(match => match[2]), ['landlordReportPrint', 'periodReportCard', 'cashFlowPanel', 'expensesReportCard', 'expenseVariancePanel', 'paymentMethodsPanel', 'collectionCurvePanel', 'annualSummaryPanel', 'cashForecastPanel', 'residentStatementCard', 'ownerStatementsPanel', 'apartmentsPanel', 'arrearsPanel', 'paymentBehaviorPanel', 'adjustmentsReportCard', 'monthlyClosePanel', 'auditLogPanel', 'operatingProfitPanel']);
+    assert.deepEqual(entries.map(match => match[1]), ['landlord', 'period', 'cashflow', 'expenses', 'expenseVariance', 'paymentMethods', 'collectionCurve', 'annualSummary', 'cashForecast', 'statement', 'ownerStatements', 'apartments', 'arrears', 'paymentBehavior', 'adjustments', 'monthlyClose', 'operatingProfit', 'audit']);
+    assert.deepEqual(entries.map(match => match[2]), ['landlordReportPrint', 'periodReportCard', 'cashFlowPanel', 'expensesReportCard', 'expenseVariancePanel', 'paymentMethodsPanel', 'collectionCurvePanel', 'annualSummaryPanel', 'cashForecastPanel', 'residentStatementCard', 'ownerStatementsPanel', 'apartmentsPanel', 'arrearsPanel', 'paymentBehaviorPanel', 'adjustmentsReportCard', 'monthlyClosePanel', 'operatingProfitPanel', 'auditLogPanel']);
     entries.forEach(match => assert.ok(reportTab.includes('id="' + match[2] + '"'), match[2] + ' has no panel'));
     assert.equal((reportTab.match(/class="report-index-item is-active[^"]*"/g) || []).length, 0, 'no report is open until the user taps a card');
     assert.equal((reportTab.match(/aria-current="page"/g) || []).length, 0, 'the active marker is set only while a report is open');
@@ -121,13 +121,13 @@ test('reports section has a calm card index with search, categories and unified 
 
     const titles = [...reportTab.matchAll(/<span class="report-card-line"><b>([^<]+)<\/b>/g)].map(match => match[1]);
     assert.deepEqual(titles, ['الملخص المالي الشهري', 'تقرير الفترة', 'تقرير الخزنة الرئيسي', 'تحليل المصروفات', 'انحراف المصروفات', 'توزيع طرق الدفع', 'منحنى التحصيل', 'الملخص السنوي', 'توقعات الخزنة',
-        'كشف حساب المالك', 'كشوف حسابات الملاك', 'تقرير أداء الشقق', 'تقرير المتأخرات', 'سلوك السداد', 'تقرير الإعفاءات والتخفيضات', 'مراجعة الإقفال الشهري', 'سجل العمليات والتدقيق', 'الربح التشغيلي']);
+        'كشف حساب المالك', 'كشوف حسابات الملاك', 'تقرير أداء الشقق', 'تقرير المتأخرات', 'سلوك السداد', 'تقرير الإعفاءات والتخفيضات', 'مراجعة الإقفال الشهري', 'الربح التشغيلي', 'سجل العمليات والتدقيق']);
     assert.deepEqual([...reportTab.matchAll(/<h3>([^<]+)<\/h3>/g)].map(match => match[1]), ['الملخص المالي', 'الملاك والوحدات', 'المراجعة والرقابة']);
     assert.deepEqual([...reportTab.matchAll(/<span class="report-index-badge">([^<]+)<\/span>/g)].map(match => match[1]),
-        ['شهري', 'فترة', 'تحليل', 'تحليل', 'تحليل', 'تحليل', 'تحليل', 'تحليل', 'تحليل', 'كشف', 'كشف', 'أداء', 'متابعة', 'تحليل', 'قيود', 'مراجعة', 'سجل', 'أرباح']);
+        ['شهري', 'فترة', 'تحليل', 'تحليل', 'تحليل', 'تحليل', 'تحليل', 'تحليل', 'تحليل', 'كشف', 'كشف', 'أداء', 'متابعة', 'تحليل', 'قيود', 'مراجعة', 'أرباح', 'سجل']);
     const icons = [...reportTab.matchAll(/<span class="report-index-icon" aria-hidden="true"><i class="fa-solid ([^"]+)"><\/i>/g)].map(match => match[1]);
     assert.deepEqual(icons, ['fa-file-invoice-dollar', 'fa-calendar-days', 'fa-chart-line', 'fa-chart-pie', 'fa-arrow-trend-up', 'fa-money-bill-transfer', 'fa-chart-area', 'fa-calendar-check', 'fa-vault',
-        'fa-file-invoice', 'fa-address-book', 'fa-building', 'fa-clock-rotate-left', 'fa-user-clock', 'fa-tags', 'fa-clipboard-check', 'fa-list-check', 'fa-scale-balanced']);
+        'fa-file-invoice', 'fa-address-book', 'fa-building', 'fa-clock-rotate-left', 'fa-user-clock', 'fa-tags', 'fa-clipboard-check', 'fa-scale-balanced', 'fa-list-check']);
     assert.match(reportTab, /class="report-index-search"[^>]*>[\s\S]*?fa-solid fa-magnifying-glass/);
     assert.equal((reportTab.match(/class="report-index-copy"/g) || []).length, 18, 'one description per card');
     assert.equal((reportTab.match(/class="report-index-open"/g) || []).length, 18, 'every card has an open action');
