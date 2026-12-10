@@ -38,10 +38,10 @@ DECLARE
     v_action_2 text;
     v_count integer;
 BEGIN
-    INSERT INTO public.income (building_id, resident_id, amount, month, purpose_code, payment_date, notes)
+    INSERT INTO public.income (building_id, resident_id, amount, month, purpose_code, paid_at, notes, created_by)
     VALUES
-      ('2b000000-0000-4000-8000-0000000000aa', '3b000000-0000-4000-8000-0000000000a1', 300, 'ديسمبر 2026', 'subscription', current_date, 'فحص شقة N'),
-      ('2b000000-0000-4000-8000-0000000000aa', '3b000000-0000-4000-8000-0000000000a2', 300, 'ديسمبر 2026', 'subscription', current_date, 'فحص شقة N');
+      ('2b000000-0000-4000-8000-0000000000aa', '3b000000-0000-4000-8000-0000000000a1', 300, 'ديسمبر 2026', 'subscription', now(), 'فحص شقة N', '10000000-0000-4000-8000-000000000001'),
+      ('2b000000-0000-4000-8000-0000000000aa', '3b000000-0000-4000-8000-0000000000a2', 300, 'ديسمبر 2026', 'subscription', now(), 'فحص شقة N', '10000000-0000-4000-8000-000000000001');
 
     SELECT count(*) INTO v_count
       FROM public.notifications
@@ -75,8 +75,8 @@ BEGIN
     END IF;
 
     -- تشغيل تاني لنفس الدفعة: مفيش صف جديد.
-    INSERT INTO public.income (building_id, resident_id, amount, month, purpose_code, payment_date, notes)
-    VALUES ('2b000000-0000-4000-8000-0000000000aa', '3b000000-0000-4000-8000-0000000000a1', 300, 'ديسمبر 2026', 'subscription', current_date, 'فحص شقة N — تكرار');
+    INSERT INTO public.income (building_id, resident_id, amount, month, purpose_code, paid_at, notes, created_by)
+    VALUES ('2b000000-0000-4000-8000-0000000000aa', '3b000000-0000-4000-8000-0000000000a1', 300, 'ديسمبر 2026', 'subscription', now(), 'فحص شقة N — تكرار', '10000000-0000-4000-8000-000000000001');
     SELECT count(*) INTO v_count
       FROM public.notifications
      WHERE building_id = '2b000000-0000-4000-8000-0000000000aa'
