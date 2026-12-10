@@ -97,7 +97,22 @@ async function create() {
         '-f', path.join(__dirname, 'multi-unit-building.sql'),
     ], { encoding: 'utf8' }).trim().split('\n').pop();
 
+    // تحقق من RLS بعين المدير: نفس الطلب اللي الواجهة بتعمله، بالتوكن بتاعه.
+    const login = await fetch(`${url}/functions/v1/manager-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: process.env.SUPA_PUB_KEY, Authorization: `Bearer ${process.env.SUPA_PUB_KEY}` },
+        body: JSON.stringify({ email: MANAGER_EMAIL, password: MANAGER_PASSWORD }),
+    });
+    const loginBody = await login.json().catch(() => ({}));
+    const token = loginBody?.session?.access_token || '';
+    const asManager = await fetch(`${url}/rest/v1/buildings?select=id,name,arrears_reminders_enabled&id=eq.${buildingId}`, {
+        headers: { apikey: process.env.SUPA_PUB_KEY, Authorization: `Bearer ${token}` },
+    });
+    const asManagerBody = await asManager.text();
+
     const out = {
+        managerLogin: { status: login.status, hasSession: Boolean(token) },
+        asManager: { status: asManager.status, body: asManagerBody.slice(0, 300) },
         url,
         pub: process.env.SUPA_PUB_KEY,
         managerEmail: MANAGER_EMAIL,
