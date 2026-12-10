@@ -74,8 +74,9 @@ test('income results summary renders as KPI tiles and row amounts carry the curr
     assert.match(render, /income-stat-label">عدد الحركات/);
     assert.match(render, /income-stat-label">إجمالي النتائج/);
     assert.match(render, /\$\{fmtNum\(i\.amount\)\} <span class="text-xs font-bold">ج\.م<\/span>/);
-    assert.match(css, /#incomeResultsSummary \.income-stat \{/);
-    assert.match(css, /#incomeResultsSummary \.income-stat-total \.income-stat-value\{?\s*\{?\s*color: var\(--state-success\)/);
+    assert.match(css, /#incomeResultsSummary \.income-stat \{[^}]*border-radius: var\(--ds-radius-card\)/);
+    // المبلغ بياخد توكِن المبلغ (دخل) مش توكِن الحالة (نجاح) — قاعدة الفصل بين الحالة والمبلغ.
+    assert.match(css, /#incomeResultsSummary \.income-stat-total \.income-stat-value\{?\s*\{?\s*color: var\(--ds-income\)/);
 });
 
 test('long income notes wrap instead of being truncated', () => {
