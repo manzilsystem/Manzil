@@ -669,7 +669,10 @@ body {
     color: var(--text-main);
     transition: background-color var(--motion-300), color var(--motion-300);
 }
-button, input, select, textarea { font: inherit; }
+/* بدون font-weight: القاعدة دي unlayered فبتغلب كلاسات الـutilities، وكانت بترجّع
+   كل زر مكتوب عليه font-bold لـ400. الحجم والعائلة والارتفاع بيفضلوا موروثين زي ما هم،
+   فالوزن بس هو اللي بقى يقدر يتغيّر من الكلاس. */
+button, input, select, textarea { font-family: inherit; font-size: inherit; font-style: inherit; font-variant: inherit; line-height: inherit; }
 input, textarea { caret-color: var(--focus-ring); }
 /* Label captions are inline spans, where space-y margins collapse; make them blocks so the designed gap applies. */
 label.space-y-1 > span { display: block; }
