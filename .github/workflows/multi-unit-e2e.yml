@@ -41,13 +41,13 @@ jobs:
           node-version: 20
           cache: npm
 
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
         with:
-          version: latest
+          version: 2.122.1
 
       - name: Start the local stack
         run: |
-          supabase start -x realtime,imgproxy,studio,storage-api,mailpit,edge-runtime
+          supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
           supabase db reset --no-seed
           supabase status -o env | tee /tmp/supa.env
 
