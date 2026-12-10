@@ -51,9 +51,12 @@ test('the headline figures on the other screens wrap a lone zero too', () => {
     assert.match(render, /<span class="ds-amount ds-amount--income ds-amount--sm text-sm font-black whitespace-nowrap">\$\{fmtNum\(i\.amount\)\}/);
 });
 
-test('the cashbox balances wrap a lone zero and keep every other balance as text', () => {
+test('the cashbox balances wrap a lone zero and put the currency in its own span', () => {
     const cashbox = read('js/cashbox.js');
-    assert.match(cashbox, /function setCashboxBalanceFigure\(element, value\) \{\s+const text = fmtCashMoney\(value\);\s+if \(text === '٠'\) element\.innerHTML = '<span class="fig-zero">٠<\/span> ج\.م';\s+else element\.textContent = `\$\{text\} ج\.م`;/);
+    assert.match(cashbox, /function setCashboxBalanceFigure\(element, value\) \{/);
+    assert.match(cashbox, /const currency = '<span class="ds-amount__currency">ج\.م<\/span>';/);
+    assert.match(cashbox, /if \(text === '٠'\) element\.innerHTML = `<span class="fig-zero">٠<\/span> \$\{currency\}`;/);
+    assert.match(cashbox, /else element\.innerHTML = `\$\{text\} \$\{currency\}`;/);
     assert.match(cashbox, /setCashboxBalanceFigure\(element, getCashAccountBalance\(code\)\)/);
     assert.match(cashbox, /setCashboxBalanceFigure\(totalElement, totalBalance\)/);
 });

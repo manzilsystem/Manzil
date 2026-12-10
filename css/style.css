@@ -713,6 +713,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .cashbox-tone-emerald { --cashbox-tone: var(--state-success); --cashbox-tone-soft: var(--state-success-soft); --cashbox-tone-line: var(--state-success-line); }
 .cashbox-tone-rose { --cashbox-tone: var(--state-danger); --cashbox-tone-soft: var(--state-danger-soft); --cashbox-tone-line: var(--state-danger-line); }
 .cashbox-head { display: flex; flex-direction: column; gap: var(--space-25); padding: var(--space-15) var(--space-20) var(--space-none); }
+/* زر التصدير بنفس ارتفاع زر التحويل اللي جنبه: 44px موبايل و48px ديسكتوب */
+.cashbox-head .report-action-compact { min-block-size: 44px; }
+@media (min-width: 640px) { .cashbox-head .report-action-compact { min-block-size: 48px; } }
 .cashbox-eyebrow { color: var(--text-muted); font-size: var(--font-62); font-weight: var(--weight-700); letter-spacing: var(--tracking-2); }
 .cashbox-title { display: flex; align-items: center; gap: var(--space-50); font-size: var(--font-112); font-weight: var(--weight-900); line-height: var(--leading-135); }
 .cashbox-title i { color: var(--c-primary-ink); font-size: var(--font-100); }
@@ -725,7 +728,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media (max-width: 639px) { .cashbox-metric { padding: var(--space-30); } .cashbox-fund { padding: var(--space-65); gap: var(--space-40); } .cashbox-stat-note, .cashbox-subtitle, .cashbox-card-subtitle, .cashbox-footnote, .cashbox-fund-transfers { display: none; } .cashbox-stat { padding: var(--space-65); gap: var(--space-30); } .cashbox-stat-value { font-size: var(--font-110); } .cashbox-stat-icon { display: none; } .cashbox-card { padding: var(--space-85); } }
 .cashbox-stat {
     display: flex; flex-direction: column; gap: var(--space-40); min-width: 0;
-    padding: var(--space-85); border: 1px solid var(--border-color); border-radius: var(--radius-90);
+    padding: var(--space-85); border: 1px solid var(--border-color); border-radius: var(--ds-radius-card-fixed);
     background: color-mix(in srgb, var(--bg-card) 55%, var(--bg-input));
 }
 .cashbox-stat-top { display: flex; align-items: center; gap: var(--space-55); min-width: 0; }
@@ -738,6 +741,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .cashbox-stat-label { color: var(--text-muted); font-size: var(--font-72); font-weight: var(--weight-700); line-height: var(--leading-150); }
 .cashbox-stat-value { color: var(--text-main); font-size: var(--font-140); font-weight: var(--weight-900); line-height: var(--leading-135); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* المبلغ على نمط الـDS: الرقم بحجمه الحالي والعملة أصغر منه بلون أهدى */
+.cashbox-stat .cashbox-stat-value.ds-amount { font-size: var(--font-140); font-weight: var(--weight-900); }
+.cashbox-fund-net.ds-amount { font-size: var(--font-105); font-weight: var(--weight-800); }
 .cashbox-stat-note { color: var(--text-muted); font-size: var(--font-70); line-height: var(--leading-160); }
 .cashbox-card { display: flex; flex-direction: column; gap: var(--space-75); }
 .cashbox-card-head { display: flex; align-items: flex-start; flex-wrap: wrap; gap: var(--space-65); }

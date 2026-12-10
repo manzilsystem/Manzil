@@ -302,10 +302,11 @@ test('cashbox renderer displays all three balances, total and safely escaped tra
 
     api.renderCashbox();
 
-    assert.equal(elements.get('cashBalance-main').textContent, '1120.00 ج.م');
-    assert.equal(elements.get('cashBalance-development').textContent, '150.00 ج.م');
-    assert.equal(elements.get('cashBalance-emergency').textContent, '175.00 ج.م');
-    assert.equal(elements.get('cashBalance-total').textContent, '1445.00 ج.م');
+    const currency = ' <span class="ds-amount__currency">ج.م</span>';
+    assert.equal(elements.get('cashBalance-main').innerHTML, '1120.00' + currency);
+    assert.equal(elements.get('cashBalance-development').innerHTML, '150.00' + currency);
+    assert.equal(elements.get('cashBalance-emergency').innerHTML, '175.00' + currency);
+    assert.equal(elements.get('cashBalance-total').innerHTML, '1445.00' + currency);
     assert.ok(elements.get('cashTransfersList').innerHTML.includes('&lt;img src=x onerror=alert(1)&gt;'));
     assert.doesNotMatch(elements.get('cashTransfersList').innerHTML, /<img/);
 });
