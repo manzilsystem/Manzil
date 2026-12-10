@@ -34,7 +34,11 @@
                 <form data-on="submit" data-action="submitSupabaseLogin" data-pass="event" class="auth-login-form">
                     <div class="auth-field">
                         <label id="authIdentifierLabel" for="authIdentifier">البريد الإلكتروني للمدير</label>
-                        <input type="email" id="authIdentifier" data-autofocus autocomplete="username" required aria-label="البريد الإلكتروني للمدير" inputmode="email" placeholder="البريد الإلكتروني للمدير" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
+                        <div class="auth-field-wrap">
+                            <input type="email" id="authIdentifier" data-autofocus autocomplete="username" required aria-label="البريد الإلكتروني للمدير" inputmode="email" placeholder="البريد الإلكتروني للمدير" class="w-full app-input border rounded-2xl px-3 py-3 text-sm text-left" dir="rtl">
+                            <svg class="auth-field-icon auth-field-icon-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="1" y="5" width="22" height="14" rx="2.6"/><path d="M1.6 7.2L12 13.6l10.4-6.4"/></svg>
+                            <svg class="auth-field-icon auth-field-icon-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="7" y="1.5" width="10" height="21" rx="2"/><path d="M10 4h4"/><path d="M11 19h2"/></svg>
+                        </div>
                     </div>
                     <div class="auth-field">
                         <label id="authPasswordLabel" for="authPassword">كلمة مرور المدير</label>
