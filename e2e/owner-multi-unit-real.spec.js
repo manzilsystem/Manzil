@@ -236,8 +236,17 @@ test('notification centre and dashboard alerts read the same notifications, and 
         const token = sessionData?.session?.access_token || '';
         const headers = { 'Content-Type': 'application/json', apikey: window.manzilSupabaseConfig.key, Authorization: `Bearer ${token}` };
         const base = window.manzilSupabaseConfig.url;
-        const { data: residents } = await supabaseClient.from('residents').select('id,apartment_number,monthly_amount').order('apartment_number').limit(1);
-        const unit = residents?.[0];
+        let { data: residents } = await supabaseClient.from('residents').select('id,apartment_number,monthly_amount').order('apartment_number').limit(1);
+        let unit = residents?.[0];
+        // الفحوصات بتشتغل بالتوازي على نفس الستاك، فمش مضمون إن فحص الشقق خلص قبله.
+        // لو مفيش شقة، الفحص بيعمل واحدة بنفسه بدل ما يفشل بسبب ترتيب.
+        if (!unit) {
+            const created = await supabaseClient.from('residents')
+                .insert({ building_id: activeBuildingId, name: 'ساكن فحص الإشعارات', apartment_number: '9', monthly_amount: 300 })
+                .select('id,apartment_number,monthly_amount')
+                .single();
+            unit = created.data;
+        }
         if (!unit) return { error: 'no resident' };
         const report = await fetch(`${base}/rest/v1/owner_payment_reports`, {
             method: 'POST',
