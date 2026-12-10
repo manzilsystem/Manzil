@@ -1245,7 +1245,7 @@ function getOperatingProfitRange() {
 }
 
 function setOperatingProfitButtonsEnabled(enabled) {
-    ['operatingProfitPdfBtn', 'operatingProfitCsvBtn'].forEach(id => {
+    ['operatingProfitPrintBtn', 'operatingProfitPdfBtn', 'operatingProfitCsvBtn', 'operatingProfitExcelBtn'].forEach(id => {
         const button = /** @type {HTMLButtonElement | null} */ (document.getElementById(id));
         if (button) button.disabled = !enabled;
     });
@@ -1380,6 +1380,69 @@ function exportOperatingProfitCsv() {
         [model.cashWarning]
     ];
     downloadCsv(`manzil_operating_profit_${model.fromMonth.replace(/\s+/g, '-')}_${model.toMonth.replace(/\s+/g, '-')}.csv`, rows);
+}
+
+function exportOperatingProfitExcel() {
+    if (!requireManager()) return;
+    const model = operatingProfitModel || (() => {
+        const { from, to } = getOperatingProfitRange();
+        return buildOperatingProfitReport(from, to);
+    })();
+    if (!model || typeof exportReportWithDetailExcel !== 'function') return;
+    const money = cents => (Math.round(Number(cents) || 0)) / 100;
+    const summary = [
+        [model.title],
+        ['الفترة', model.fromMonth + ' – ' + model.toMonth],
+        [model.basisLine],
+        [model.expenseNote],
+        [],
+        ['الربح أو العجز التشغيلي', money(model.operatingProfitCents)],
+        ['إيراد الاستحقاق', money(model.revenueCents)],
+        ['المصروف المسجّل على شهره', money(model.expenseCents)],
+        ['الصافي النقدي للفترة', money(model.netCashCents)],
+        [model.reconciliationLine],
+        [],
+        ['المكوّن', 'المبلغ', 'إزاي اتحسب'],
+        ...model.components.map(item => [item.label, money(item.cents), item.how]),
+        ['غير مفسّر', money(model.unexplainedCents), 'الفرق − مجموع المكوّنين فوق'],
+        [model.cashWarning]
+    ];
+    const details = [
+        ['الشهر', 'إيراد استحقاق', 'مصروف على شهره', 'الربح أو العجز', 'الصافي النقدي'],
+        ...model.months.map(row => [row.month, money(row.revenueCents), money(row.expenseCents), money(row.operatingProfitCents), money(row.netCashCents)]),
+        ['الإجمالي', money(model.revenueCents), money(model.expenseCents), money(model.operatingProfitCents), money(model.netCashCents)]
+    ];
+    exportReportWithDetailExcel(
+        `manzil_operating_profit_${model.fromMonth.replace(/\s+/g, '-')}_${model.toMonth.replace(/\s+/g, '-')}`,
+        `تقرير الربح التشغيلي - ${state.buildingName || 'Manzil'}`,
+        summary,
+        details,
+        {
+            'الفترة': model.fromMonth + ' – ' + model.toMonth,
+            'الأساس': 'إيراد استحقاق − مصروف مسجّل على شهره',
+            'تاريخ الإنشاء': new Date()
+        }
+    );
+}
+
+function printOperatingProfit() {
+    if (!requireManager()) return;
+    if (!operatingProfitModel) return;
+    const title = document.getElementById('printBuildingTitle');
+    const meta = document.getElementById('printBuildingMeta');
+    const previousTitle = title ? title.textContent : '';
+    const previousMeta = meta ? meta.textContent : '';
+    if (title) title.textContent = `الربح التشغيلي - ${state.buildingName || 'Manzil'}`;
+    if (meta) meta.textContent = `الفترة ${displayMonth(operatingProfitModel.fromMonth)} – ${displayMonth(operatingProfitModel.toMonth)} • ${resolveManagerName()}`;
+    document.body.classList.remove('print-landlord', 'print-statement', 'print-period');
+    document.body.classList.add('print-operating-profit');
+    const restore = () => {
+        document.body.classList.remove('print-operating-profit');
+        if (title) title.textContent = previousTitle;
+        if (meta) meta.textContent = previousMeta;
+    };
+    window.addEventListener('afterprint', restore, { once: true });
+    window.print();
 }
 
 async function exportOperatingProfitPdf() {
@@ -4398,6 +4461,11 @@ if (typeof window !== 'undefined') {
     window.printResidentStatement = printResidentStatement;
     window.exportResidentStatementCsv = exportResidentStatementCsv;
     window.exportResidentStatementPdf = exportResidentStatementPdf;
+    window.generateOperatingProfitReport = generateOperatingProfitReport;
+    window.exportOperatingProfitCsv = exportOperatingProfitCsv;
+    window.exportOperatingProfitExcel = exportOperatingProfitExcel;
+    window.exportOperatingProfitPdf = exportOperatingProfitPdf;
+    window.printOperatingProfit = printOperatingProfit;
     window.switchReportTab = switchReportTab;
     window.showReportIndex = showReportIndex;
     window.filterReportIndex = filterReportIndex;
