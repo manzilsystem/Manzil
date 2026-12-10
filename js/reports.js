@@ -4373,6 +4373,69 @@ function exportResidentStatementCsv() {
     toast('تم تصدير كشف الحساب','success');
 }
 
+/** Excel لكشف حساب المالك: نفس الموديل اللي الشاشة والـPDF والـCSV بياخدوا منه، مش إعادة حساب. */
+function exportResidentStatementExcel() {
+    if (!requireManager()) return;
+    const statement = getResidentStatementSnapshot();
+    if (!statement) return;
+    if (typeof exportReportWithDetailExcel !== 'function') return;
+    const showDues = statement.showDues !== false;
+    const withPriorColumn = (statement.months || []).some(row => (row.priorBalanceCents || 0) > 0);
+    /** @type {any[][]} */
+    const summary = [['البند', 'القيمة']];
+    getResidentStatementSummaryItems(statement).forEach(item => {
+        // item.cents هنا بالقروش فعلًا (زي ما الشاشة بتقسّم على ١٠٠)، فمفيش toCents تاني.
+        summary.push([item.label, typeof item.text === 'string' ? item.text : item.cents / 100]);
+    });
+    /** @type {any[][]} */
+    const details = [];
+    if (showDues) {
+        details.push(['الشهر', 'المستحق', 'إعفاء/تخفيض', ...(withPriorColumn ? ['رصيد سابق'] : []), 'الصافي', 'المدفوع', 'المتبقي', 'الحالة']);
+        statement.months.forEach(row => {
+            details.push([row.month, row.dueCents / 100, row.adjustmentCents / 100,
+                ...(withPriorColumn ? [(row.priorBalanceCents || 0) / 100] : []),
+                row.netDueCents / 100, (row.paidCents - (row.priorBalanceCents || 0)) / 100, row.remainingCents / 100, row.status.label]);
+        });
+        details.push([]);
+        if (statement.adjustments.length) {
+            const adjustmentsTitle = statement.adjustments.some(adjustment => adjustment.kind === 'settlement')
+                ? 'التسويات والإعفاءات والتخفيضات'
+                : 'الإعفاءات والتخفيضات';
+            details.push([adjustmentsTitle, 'الشهر', 'النوع', 'المبلغ', 'السبب']);
+            statement.adjustments.forEach(adjustment => {
+                details.push(['تسوية', adjustment.month, adjustment.kindLabel, adjustment.amountCents / 100, adjustment.reason]);
+            });
+            details.push([]);
+        }
+        if ((statement.priorBalanceSettlements || []).length) {
+            details.push(['تسويات رصيد سابق', 'الشهر', 'السبب', 'المبلغ']);
+            /** @type {number} */
+            let priorBalanceTotalCents = 0;
+            statement.priorBalanceSettlements.forEach(adjustment => {
+                priorBalanceTotalCents += adjustment.amountCents;
+                details.push(['تسوية رصيد سابق', adjustment.month, adjustment.reason, adjustment.amountCents / 100]);
+            });
+            details.push(['الإجمالي', '', '', priorBalanceTotalCents / 100]);
+            details.push([]);
+        }
+    } else {
+        details.push(['الغرض', statement.purposeLabel]);
+        details.push([]);
+    }
+    details.push(['الحركات', 'الشهر', 'المبلغ', 'الغرض', 'طريقة الدفع', 'الصندوق', 'التاريخ', 'ملاحظات']);
+    statement.payments.forEach(payment => {
+        details.push(['تحصيل', payment.month, payment.amountCents / 100, payment.purpose, payment.method, payment.cashAccount, formatDate(payment.date) || '', paymentNoteLabel(payment.notes)]);
+    });
+    exportReportWithDetailExcel(`manzil_statement_${getStatementFileSlug(statement)}`, `كشف حساب المالك - ${statement.resident.name} - ${state.buildingName || 'Manzil'}`, summary, details, {
+        'الشقة': `${statement.resident.apartmentNumber || ''} — ${statement.resident.name}`,
+        'الغرض': statement.purposeLabel,
+        'أول شهر': statement.months[0]?.month || '',
+        'آخر شهر': statement.months[statement.months.length - 1]?.month || '',
+        'تاريخ الإنشاء': new Date()
+    });
+    toast('تم تصدير كشف الحساب إلى Excel', 'success');
+}
+
 /** القوالب الجاهزة: تحفظ فلاتر أي تقرير وتعيد تطبيقها بضغطة، وتبقى بعد إعادة تحميل الصفحة. */
 const REPORT_TEMPLATE_LIMIT = 8;
 function getReportTemplateControlIds(tab) {
@@ -4505,6 +4568,7 @@ if (typeof window !== 'undefined') {
     window.generateResidentStatement = generateResidentStatement;
     window.printResidentStatement = printResidentStatement;
     window.exportResidentStatementCsv = exportResidentStatementCsv;
+    window.exportResidentStatementExcel = exportResidentStatementExcel;
     window.exportResidentStatementPdf = exportResidentStatementPdf;
     window.generateOperatingProfitReport = generateOperatingProfitReport;
     window.exportOperatingProfitCsv = exportOperatingProfitCsv;

@@ -18,7 +18,7 @@
 | منحنى التحصيل | `collectionCurve` | `income` + `residents` + `resident_adjustments` | `ratio` | طباعة · PDF · CSV · Excel |
 | الملخص السنوي | `annualSummary` | `income` + `expenses` + `residents` + `resident_adjustments` | `accrual-dues` | طباعة · PDF · CSV · Excel |
 | توقعات الخزنة | `cashForecast` | `income` + `expenses` + `residents` + أرصدة الصناديق | `projection` | طباعة · PDF · CSV · Excel |
-| كشف حساب المالك | `statement` | `income` + `resident_adjustments` + `residents` | `accrual-dues` | طباعة · PDF · CSV |
+| كشف حساب المالك | `statement` | `income` + `resident_adjustments` + `residents` | `accrual-dues` | طباعة · PDF · CSV · Excel |
 | كشوف حسابات الملاك | `ownerStatements` | `income` + `resident_adjustments` + `residents` | `accrual-dues` | طباعة · PDF · CSV · Excel |
 | أداء الشقق | `apartments` | `income` + `residents` + `resident_adjustments` | `accrual-dues` | طباعة · PDF · CSV · Excel |
 | المتأخرات | `arrears` | `residents` + `income` + `resident_adjustments` | `accrual-dues` | طباعة · PDF · CSV · Excel |
@@ -96,7 +96,7 @@
 ### ١٠. كشف حساب المالك — `statement`
 - **السؤال:** الشقة دي عليها إيه ودفعت إيه شهرًا بشهر؟
 - **المصدر:** `income` + `resident_adjustments` + `residents`.
-- **الأساس:** `accrual-dues` · **الفترة:** من شهر لشهر · **الفلاتر:** الغرض · **التصدير:** طباعة · PDF · CSV.
+- **الأساس:** `accrual-dues` · **الفترة:** من شهر لشهر · **الفلاتر:** الغرض · **التصدير:** طباعة · PDF · CSV · Excel (نفس اللقطة والملخص اللي الشاشة بتعرضهم).
 
 ### ١١. كشوف حسابات الملاك — `ownerStatements`
 - **السؤال:** كل الملاك في كشف واحد، صفحة لكل مالك.

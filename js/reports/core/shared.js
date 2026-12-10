@@ -1668,7 +1668,7 @@ function getResidentStatementSignature(residentId, purposeFilter = '') {
 }
 
 function setResidentStatementActionsEnabled(enabled) {
-    ['statementPrintBtn', 'statementPdfBtn', 'unitReportPdfBtn', 'statementCsvBtn'].forEach(id => {
+    ['statementPrintBtn', 'statementPdfBtn', 'unitReportPdfBtn', 'statementCsvBtn', 'statementExcelBtn'].forEach(id => {
         const button = /** @type {HTMLButtonElement} */ (document.getElementById(id));
         if (button) button.disabled = !enabled;
     });
