@@ -91,8 +91,49 @@ function renderAuditLog(options) {
         </div>`;
 }
 
+/* حاجز الدور: جلسة المالك للقراءة فقط، فشاشات المدير مالهاش وجود في صفحته.
+   مخفية بـCSS مش كفاية — البيانات بتفضل في الـDOM. بتتشال منه خالص، وبترجع
+   تتحقن لو الجلسة اللي بعدها جلسة مدير (قفل أو تبديل مستخدم على نفس الصفحة). */
+let detachedManagerScreens = null;
+// البوابة وسطر الحقوق هما الحاجة الوحيدة اللي بتفضل في وضع المالك.
+const OWNER_MODE_KEPT_SCREEN_IDS = ['ownerPortal', 'appCopyright'];
+
+/** الدور مش معروف أو مدير؟ يبقى مدير. الحاجز بيتقفل على دور مالك مؤكد بس. */
+function isManagerView() {
+    return typeof currentUserRole === 'undefined' || currentUserRole !== 'owner';
+}
+
+function syncManagerScreensWithRole() {
+    const area = document.getElementById('printableArea');
+    if (!area) return;
+    if (isManagerView()) {
+        if (!detachedManagerScreens) return;
+        // كل شاشة بترجع قبل نفس العنصر اللي كانت قبله، فترتيب الشاشات مايتغيّرش.
+        detachedManagerScreens.forEach(entry => {
+            const before = entry.before && entry.before.parentNode === area ? entry.before : null;
+            area.insertBefore(entry.node, before);
+        });
+        detachedManagerScreens = null;
+        return;
+    }
+    if (detachedManagerScreens) return;
+    const entries = [];
+    let before = null;
+    Array.from(area.children).reverse().forEach(node => {
+        if (OWNER_MODE_KEPT_SCREEN_IDS.includes(node.id)) { before = node; return; }
+        entries.push({ node, before });
+    });
+    if (!entries.length) return;
+    entries.forEach(entry => area.removeChild(entry.node));
+    detachedManagerScreens = entries.reverse();
+}
+
 function renderAll() {
-    document.getElementById('headerBuildingTitle').textContent = state.buildingName || 'Manzil';
+    syncManagerScreensWithRole();
+    const headerTitle = document.getElementById('headerBuildingTitle');
+    if (headerTitle) headerTitle.textContent = state.buildingName || 'Manzil';
+    // بوابة المالك ليها renderOwnerPortal لوحدها؛ مفيش شاشة مدير تترندر في جلسته.
+    if (!isManagerView()) return;
     document.getElementById('printBuildingTitle').textContent = `كشف حساب مالي - ${state.buildingName || 'Manzil'}`;
     document.getElementById('printBuildingMeta').textContent = `${resolveManagerName()} • ${displayMonth(getCurrentMonth())}`;
     renderDashboard(); renderIncomeTable(); renderExpenseTable(); renderResidentsGrid();
