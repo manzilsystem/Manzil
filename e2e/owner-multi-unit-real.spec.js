@@ -255,8 +255,11 @@ test('a manager links a second apartment to the same owner phone, and the owner 
     // الخصوصية: قايمة المدير (كل الشقق) مش في دور المالك.
     const residentsTab = page.locator('#tab-residents');
     await expect(residentsTab).toBeHidden();
-    const body = await page.locator('body').textContent();
-    expect(body).not.toContain('شقة جديدة');
+    // innerText مش textContent: textContent بيقرا الأقسام المخفية كمان (شاشة المدير
+    // فاضلة في الـDOM ومخفية)، فكان بيطيح على نص مش ظاهر للمالك أصلاً.
+    const visibleText = await page.locator('body').innerText();
+    expect(visibleText).not.toContain('شقة جديدة');
+    await expect(page.locator('#tab-residents button[data-action="openResidentModal"]')).toBeHidden();
 
     // لقطات: موبايل وديسكتوب.
     await page.setViewportSize({ width: 390, height: 900 });
