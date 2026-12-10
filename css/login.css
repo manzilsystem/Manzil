@@ -877,16 +877,23 @@ html[data-theme="light"] #pinLockModal .auth-password-toggle:focus-visible {
         overflow-y: auto;
     }
 
+    /* الصورة أكبر أصل على أول زيارة: الماستر 4K مش محتاج على الموبايل،
+       فأقل من 900px الشل بيرسم نسخة 1280. */
     #pinLockModal .auth-shell {
         flex: 1 0 auto;
         width: 100%;
         max-width: 100%;
         min-width: 0;
         box-sizing: border-box;
+        background-image: url('../icons/auth-bg-dark-sm.webp');
         min-height: 100dvh;
         height: auto;
         overflow: visible;
         background-position: 60% center;
+    }
+
+    html[data-theme="light"] #pinLockModal .auth-shell {
+        background-image: url('../icons/auth-bg-light-sm.webp');
     }
 
     #pinLockModal .auth-stage {
