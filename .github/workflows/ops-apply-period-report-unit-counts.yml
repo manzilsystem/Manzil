@@ -1,0 +1,142 @@
+name: Ops apply period report unit counts
+
+# Applies supabase/migrations/20261210023000_period_report_unit_counts.sql to the hosted
+# project, with the guards the report work requires:
+#   1. a fresh, restorable backup (a backup_catalog row exists only after the backup job
+#      dumped the database and pg_restore --list read the archive back successfully);
+#   2. the current private.get_period_report definition saved as a rollback artifact;
+#   3. one transaction, with row counts and income totals compared before and after;
+#   4. a second run that must succeed and leave the definition unchanged (the migration is
+#      additive and inert when re-applied);
+#   5. a read-only probe that prints December 2026 flat counters from the live function.
+
+on:
+  push:
+    branches:
+      - ops/apply-period-report-unit-counts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ops-period-report-unit-counts
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Confirm a fresh, restorable backup exists before touching the schema
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          # A row lands in backup_catalog only after the dump was written and pg_restore --list
+          # read the archive back, so a recent row with a sha256 is a restorable artifact.
+          row=$(psql "$DB_URL" -tAc "
+            select tag || '|' || size_bytes || '|' || sha256 || '|' || created_at
+              from public.backup_catalog
+             where created_at > now() - interval '60 minutes'
+               and size_bytes > 100000
+               and sha256 ~ '^[0-9a-f]{64}$'
+             order by created_at desc limit 1;")
+          if [ -z "$row" ]; then echo "no verified backup newer than 60 minutes"; exit 1; fi
+          echo "fresh verified backup: $row"
+
+      - name: Save the current function definition for rollback
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -tAc "select pg_get_functiondef('private.get_period_report(uuid,date,date,text,text,uuid)'::regprocedure);" > rollback-period-report-function.sql
+          wc -l rollback-period-report-function.sql
+          grep -c "outstanding_cents" rollback-period-report-function.sql
+          if grep -q "due_units" rollback-period-report-function.sql; then
+            echo "the function already carries due_units; the migration was applied before"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rollback-period-report-function
+          path: rollback-period-report-function.sql
+          retention-days: 30
+
+      - name: Snapshot counts before the migration
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c "
+            select
+              (select count(*) from public.residents) as apartments,
+              (select count(*) from public.income) as collections,
+              (select coalesce(sum(amount),0) from public.income) as income_total,
+              (select count(*) from public.expenses) as expenses,
+              (select coalesce(sum(amount),0) from public.expenses) as expense_total,
+              (select count(*) from public.notifications) as notifications;" | tee /tmp/before.txt
+
+      - name: Apply the migration in a single transaction
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" --single-transaction -v ON_ERROR_STOP=1 -f supabase/migrations/20261210023000_period_report_unit_counts.sql
+
+      - name: Re-apply to prove the migration is inert the second time
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -tAc "select md5(pg_get_functiondef('private.get_period_report(uuid,date,date,text,text,uuid)'::regprocedure));" > /tmp/definition-first.txt
+          psql "$DB_URL" --single-transaction -v ON_ERROR_STOP=1 -f supabase/migrations/20261210023000_period_report_unit_counts.sql
+          psql "$DB_URL" -tAc "select md5(pg_get_functiondef('private.get_period_report(uuid,date,date,text,text,uuid)'::regprocedure));" > /tmp/definition-second.txt
+          diff /tmp/definition-first.txt /tmp/definition-second.txt && echo "second run changed nothing"
+
+      - name: Verify after the migration
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c "
+            select
+              (select count(*) from public.residents) as apartments,
+              (select count(*) from public.income) as collections,
+              (select coalesce(sum(amount),0) from public.income) as income_total,
+              (select count(*) from public.expenses) as expenses,
+              (select coalesce(sum(amount),0) from public.expenses) as expense_total,
+              (select count(*) from public.notifications) as notifications;" | tee /tmp/after.txt
+          diff /tmp/before.txt /tmp/after.txt && echo "counts unchanged"
+          psql "$DB_URL" -tAc "select pg_get_functiondef('private.get_period_report(uuid,date,date,text,text,uuid)'::regprocedure);" > /tmp/applied.sql
+          grep -F "AS due_units" /tmp/applied.sql
+          grep -F "'dueUnits', month_rows.due_units" /tmp/applied.sql
+          grep -F "'purposeCents'" /tmp/applied.sql
+          echo "the applied function publishes the counters and the purpose split"
+
+      - name: Read the live counters back for one building
+        continue-on-error: true
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 <<'SQL' | tee /tmp/live-counters.txt
+          begin;
+          select set_config('request.jwt.claim.sub', (select member.user_id::text from public.building_members member where member.role = 'manager' order by member.user_id limit 1), true);
+          select set_config('request.jwt.claims', json_build_object('sub', (select member.user_id::text from public.building_members member where member.role = 'manager' order by member.user_id limit 1))::text, true);
+          set local role authenticated;
+          select month.item->>'key' as month_key,
+                 month.item->>'dueUnits' as due_units,
+                 month.item->>'paidUnits' as paid_units,
+                 month.item->>'unpaidUnits' as unpaid_units,
+                 month.item->>'expectedCents' as expected_cents,
+                 month.item->>'collectedCents' as collected_cents,
+                 month.item->>'rate' as rate
+            from jsonb_array_elements(
+                   public.get_period_report(
+                     (select building.id from public.buildings building order by building.created_at limit 1),
+                     '2026-12-01', '2026-12-01'
+                   )->'months'
+                 ) as month(item);
+          rollback;
+          SQL
