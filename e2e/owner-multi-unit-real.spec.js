@@ -106,8 +106,16 @@ async function addApartment(page, { name, phone, floorIndex = 1 }) {
     await page.fill('#residentPhone', phone);
     // «حفظ الشقة» العادي بيسجّل الشقة بس. إنشاء حساب المالك وPIN المؤقت ليه زرار
     // منفصل جوه قسم «دخول المالك بالجوال» — من غيره مفيش حساب ومفيش PIN.
-    await page.click('#residentOwnerAccess summary');
-    await page.click('#residentForm [data-action="saveResidentAndProvisionOwner"]', { timeout: 60_000 });
+    // «دخول المالك بالجوال» <details> بيتقفل تاني لو الفورم اترسم من جديد، والضغط على
+    // الـsummary ساعات بيحصل قبل الرسم فيرجع مقفول. بنفتحه على العنصر نفسه ونتأكد إن
+    // الزرار ظاهر قبل الضغط، بدل ما الضغطة تستنى ٦٠ ثانية على عنصر مخفي.
+    await page.evaluate(() => {
+        const details = document.getElementById('residentOwnerAccess');
+        if (details && !details.open) details.open = true;
+    });
+    const provisionButton = page.locator('#residentForm [data-action="saveResidentAndProvisionOwner"]');
+    await expect(provisionButton).toBeVisible({ timeout: 15_000 });
+    await provisionButton.click({ timeout: 60_000 });
     return apartment.trim();
 }
 
