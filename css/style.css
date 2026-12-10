@@ -6257,9 +6257,12 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     /* جدول الخزنة اللي فيه ٥ أعمدة (تاريخ · دافع · نوع · خزنة · مبلغ): النوع والخزنة سطر تحت بعض،
        والمبلغ في سطر العنوان. من غير كده عمودين بيتلخبطوا على نفس الخانة والمبلغ يقعد في الحد. */
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table tbody tr:has(td:nth-child(5)),
-    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table tfoot tr:has(td:nth-child(5)) { grid-template-areas: "date main amount" "type fund fund"; padding-inline: var(--space-40); }
-    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table tr:has(td:nth-child(5)) td:nth-child(3) { grid-area: type; }
-    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table tr:has(td:nth-child(5)) td:nth-child(4) { grid-area: fund; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table tfoot tr:has(td:nth-child(5)) { grid-template-areas: "date main amount" "type type type"; padding-inline: var(--space-40); }
+    /* خانة النوع بتحمل سطرين جاهزين (النوع + سطر الخزنة/الطريقة)، فبتاخد الصف التاني كله.
+       لو خليناها display:contents ولادها بيتوزعوا على صفوف ضمنية والسطر بيطول لـ٨٨px بدل ٦٣. */
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table tr:has(td:nth-child(5)) td:nth-child(3) { grid-area: type; display: flex; flex-direction: column; gap: var(--space-none); }
+    /* الخزنة والطريقة مكررين في سطر التفصيل اللي جوه خانة النوع، فخانة الخزنة بتختفي على الموبايل. */
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table tr:has(td:nth-child(5)) td:nth-child(4) { display: none; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table tr:has(td:nth-child(5)) td:nth-child(5) { grid-area: amount; white-space: nowrap; text-align: left; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards tfoot tr { border-color: var(--accent-color); }
 }
