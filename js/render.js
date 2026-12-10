@@ -614,16 +614,26 @@ function renderDashboard() {
     const statuses = (Array.isArray(state.residents) ? state.residents : []).map(resident => getResidentBillingStatus(resident));
     const paidFlats = statuses.filter(status => status.key === 'paid').length;
     const unpaidFlats = statuses.filter(status => ['due', 'partial', 'overdue'].includes(status.key)).length;
-    const otherFlats = statuses.length - paidFlats - unpaidFlats;
     const paidCountEl = document.getElementById('dashPaidCount');
     const unpaidCountEl = document.getElementById('dashUnpaidCount');
     if (paidCountEl) paidCountEl.textContent = fmtNum(paidFlats);
     if (unpaidCountEl) unpaidCountEl.textContent = fmtNum(unpaidFlats);
     const flatsSub = document.getElementById('dashApartmentsSub');
     if (flatsSub) {
-        flatsSub.textContent = statuses.length
-            ? `من ${fmtNum(statuses.length)} شقة${otherFlats ? ` · ${fmtNum(otherFlats)} لا مستحق أو معلّقة` : ''}`
-            : 'مفيش شقق مسجلة لسه';
+        if (!statuses.length) {
+            flatsSub.textContent = 'مفيش شقق مسجلة لسه';
+        } else {
+            // كل حالة سداد واحدة من ستة مفاتيح (paid/due/partial/overdue/nodue/suspended)،
+            // فمجموع الأجزاء اللي بتتعرض = عدد الشقق دايمًا، ومفيش رقم بيتشال.
+            const countKey = keys => statuses.filter(status => keys.includes(status.key)).length;
+            const parts = [`${fmtNum(statuses.length)} شقة`, `${fmtNum(paidFlats)} مسددة`];
+            if (unpaidFlats) parts.push(`${fmtNum(unpaidFlats)} مستحقة`);
+            const noDueFlats = countKey(['nodue']);
+            const suspendedFlats = countKey(['suspended']);
+            if (noDueFlats) parts.push(`${fmtNum(noDueFlats)} لا مستحق`);
+            if (suspendedFlats) parts.push(`${fmtNum(suspendedFlats)} معلّقة`);
+            flatsSub.textContent = parts.join(' · ');
+        }
     }
 
     renderDashboardRecent();
