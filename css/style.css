@@ -6230,12 +6230,30 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards { overflow-x: visible; border: 0; background: transparent; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards table, body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards tbody, body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards tfoot { display: block; width: 100%; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards thead { display: none; }
-    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-30) var(--space-40); padding: var(--space-50); margin-bottom: var(--space-40); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 40%, transparent); }
-    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-none); border: 0; font-size: var(--font-72); white-space: normal; min-width: 0; }
+    /* الكارت صف واحد بيلتف: خلايا الكارت بتتقسم نصّين وتساوي الارتفاع، والخليا الأخيرة بتاخد السطر
+       كله بدل ما تقعد لوحدها في صف طويل (كانت بتطلع صندوق فاضي جنب الأرقام). */
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards tr { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--space-30) var(--space-40); padding: var(--space-50); margin-bottom: var(--space-40); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 40%, transparent); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td { display: flex; flex: 1 1 calc(50% - var(--space-40)); flex-direction: column; gap: var(--space-5); padding: var(--space-none); border: 0; background: transparent; font-size: var(--font-72); white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+    /* خلفية التظليل المتناوب (zebra) وخلفية صف الإجمالي بتترسم على الخلية نفسها وبتفضل شغالة جوه
+       الكارت، فبتظهر كصناديق منفصلة. بتتقفل هنا مرة واحدة لكل الكروت. */
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .sheet-table:not(.sheet-kpi) tbody tr:nth-child(even) td,
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .sheet-table tfoot td,
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .statement-table tfoot td { background: transparent; border: 0; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td::before { content: attr(data-label); color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-500); }
-    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td:first-child { grid-column: 1 / -1; font-size: var(--font-80); font-weight: var(--weight-700); }
+    /* الأرقام في وضع الكروت لازم تلتف جوه خليتها: قاعدة .report-preview .sheet-table td.sheet-num
+       (nowrap) أقوى من قاعدة الكارت، فالنص بيهرب من الإطار ويظهر في كارت الشهر اللي جنبه. */
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td.sheet-num,
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards th.sheet-num { white-space: normal; overflow-wrap: anywhere; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td:first-child { flex: 1 1 100%; font-size: var(--font-80); font-weight: var(--weight-700); }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td:first-child::before { display: none; }
-    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td.sheet-empty { grid-column: 1 / -1; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td.sheet-empty { flex: 1 1 100%; }
+    /* التسمية كانت بتحجز ٣.١em دايمًا، فبين التسمية والرقم فراغ كبير. في الكروت بتاخد طولها بس. */
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td::before { min-height: 0 !important; }
+    /* جداول الخزنة الرئيسي (master-table) ليها تخطيط موبايل خاص بيها: سطرين لكل حركة (تاريخ + بيان + مبلغ
+       وفوقهم سطر التفصيل). لازم تفضل grid، وإلا سطر المبلغ بيتقطع بره الكارت. */
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table tbody tr,
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table tfoot tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "date main amount" "sub sub sub"; column-gap: var(--space-70); align-items: baseline; padding: var(--space-55) var(--space-70); margin-bottom: var(--space-none); border: 0; border-bottom: 1px solid var(--border-color); border-radius: var(--radius-none); background: transparent; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table td { display: block; flex: none; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards tfoot tr { border-color: var(--accent-color); }
 }
 
@@ -6275,12 +6293,15 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     #tab-reports .sheet-cards { overflow-x: visible; border: 0; background: transparent; }
     #tab-reports .sheet-cards table, #tab-reports .sheet-cards tbody, #tab-reports .sheet-cards tfoot { display: block; width: 100%; }
     #tab-reports .sheet-cards thead { display: none; }
-    #tab-reports .sheet-cards tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-30) var(--space-40); padding: var(--space-50); margin-bottom: var(--space-40); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 40%, transparent); }
-    #tab-reports .sheet-cards td { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-none); border: 0; font-size: var(--font-72); white-space: normal; min-width: 0; }
+    #tab-reports .sheet-cards tr { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--space-30) var(--space-40); padding: var(--space-50); margin-bottom: var(--space-40); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 40%, transparent); }
+    #tab-reports .sheet-cards td { display: flex; flex: 1 1 calc(50% - var(--space-40)); flex-direction: column; gap: var(--space-5); padding: var(--space-none); border: 0; background: transparent; font-size: var(--font-72); white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+    #tab-reports .sheet-cards .sheet-table:not(.sheet-kpi) tbody tr:nth-child(even) td,
+    #tab-reports .sheet-cards .sheet-table tfoot td,
+    #tab-reports .sheet-cards .statement-table tfoot td { background: transparent; border: 0; }
     #tab-reports .sheet-cards td::before { content: attr(data-label); color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-500); }
-    #tab-reports .sheet-cards td:first-child { grid-column: 1 / -1; font-size: var(--font-80); font-weight: var(--weight-700); }
+    #tab-reports .sheet-cards td:first-child { flex: 1 1 100%; font-size: var(--font-80); font-weight: var(--weight-700); }
     #tab-reports .sheet-cards td:first-child::before { display: none; }
-    #tab-reports .sheet-cards td.sheet-empty { grid-column: 1 / -1; }
+    #tab-reports .sheet-cards td.sheet-empty { flex: 1 1 100%; }
 }
 #tab-reports .sheet-cards tfoot tr { border-color: var(--accent-color); }
 
@@ -6454,6 +6475,12 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .sheet-cards > .sheet-table:not(.sheet-kpi) th,
     .sheet-cards > .sheet-table:not(.sheet-kpi) td { border: 0; background: transparent; }
     .sheet-cards > .sheet-table:not(.sheet-kpi) tbody tr { border: 1px solid var(--sheet-grid); }
+    /* وضع الكروت: شبكة الإكسل (خط على كل خلية) بتتقفل هنا مرة واحدة لكل الكروت، وبيفضل خط الكارت
+       الخارجي بس. من غير السكوب ده الخلايا بتحتفظ بحدودها وخلفيتها فتبان صناديق جوه الكارت. */
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .sheet-table:not(.sheet-kpi) th,
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .sheet-table:not(.sheet-kpi) td { border: 0; background: transparent; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .sheet-table:not(.sheet-kpi) tbody tr:last-child td,
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .sheet-table:not(.sheet-kpi) tfoot td { border-bottom: 0; border-top: 0; }
     .sheet-wrap > .master-table th,
     .sheet-wrap > .master-table td { border: 0 !important; background: transparent !important; }
     .sheet-wrap > .master-table tbody tr,
