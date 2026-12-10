@@ -91,7 +91,7 @@ async function openTab(page, tab) {
     await expect(page.locator(`#tab-${tab}`)).toBeVisible({ timeout: 30_000 });
 }
 
-async function addApartment(page, { name, phone, floorIndex = 1 }) {
+async function addApartment(page, { name, phone, floorIndex = 1, amount = null }) {
     // مودال الـPIN بيغطي الشاشة (z-60) ولو فاضل مفتوح بيمنع أي ضغطة تحته،
     // فالفحص بيعلّق لحد ما وقته يخلص من غير رسالة تقول السبب.
     await expect(page.locator('#ownerTempPinModal')).toBeHidden({ timeout: 15_000 });
@@ -104,6 +104,7 @@ async function addApartment(page, { name, phone, floorIndex = 1 }) {
     const apartment = await page.locator('#residentApartment option').nth(1).textContent();
     await page.selectOption('#residentApartment', { index: 1 });
     await page.fill('#residentPhone', phone);
+    if (amount !== null) await page.fill('#residentAmount', String(amount));
     // «حفظ الشقة» العادي بيسجّل الشقة بس. إنشاء حساب المالك وPIN المؤقت ليه زرار
     // منفصل جوه قسم «دخول المالك بالجوال» — من غيره مفيش حساب ومفيش PIN.
     // «دخول المالك بالجوال» <details> بيتقفل تاني لو الفورم اترسم من جديد، والضغط على
@@ -183,11 +184,13 @@ test('a manager links a second apartment to the same owner phone, and the owner 
     const floorIndex = 1 + attempt;
 
     // ١) الشقة الأولى: حساب مالك جديد برقم الواتساب التجريبي.
-    const firstApartment = await addApartment(page, { name: 'مالك الوحدتين', phone: ownerPhone, floorIndex });
+    const firstApartment = await addApartment(page, { name: 'مالك الوحدتين', phone: ownerPhone, floorIndex, amount: 500 });
     const firstPin = await readTemporaryPin(page);
 
     // ٢) الشقة التانية بنفس الرقم: ده اللي كان بيترفض قبل الإصلاح.
-    const secondApartment = await addApartment(page, { name: 'مالك الوحدتين', phone: ownerPhone, floorIndex });
+    // وبقيمة اشتراك مختلفة عن الأولى، عشان «كل شقة بحسابها» يبان في الأرقام
+    // بدل ما يكون الاختلاف في النص صفر لأن الاتنين بنفس القيمة.
+    const secondApartment = await addApartment(page, { name: 'مالك الوحدتين', phone: ownerPhone, floorIndex, amount: 750 });
     const secondPin = await readTemporaryPin(page, { optional: true });
     const temporaryPin = secondPin || firstPin;
     expect(secondApartment).not.toEqual(firstApartment);
