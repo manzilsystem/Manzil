@@ -841,6 +841,26 @@ async function checkSubscriptionDueNotification(force) {
     }
 }
 
+// الإشعارات اللي وقتها بيحدده الساعة (backup_stale, review_needed, subscription_due):
+// السيرفر بيولّدها كل يوم الصبح بـpg_cron من غير ما حد يفتح التطبيق. النداء ده نسخة
+// احتياطية بتشتغل لما المدير يفتح — بينادي نفس دالة السيرفر الجامعة، والـdedupe_key
+// بيضمن إن الاتنين في نفس اليوم بيسيبوا إشعار واحد مش اتنين.
+let dueNotificationsCheckedAt = 0;
+async function checkDueNotifications(force) {
+    if (!force && Date.now() - dueNotificationsCheckedAt < 6 * 60 * 60 * 1000) return;
+    dueNotificationsCheckedAt = Date.now();
+    try {
+        const { data, error } = await supabaseClient.rpc('generate_due_notifications');
+        if (error) throw error;
+        const created = data && typeof data === 'object'
+            ? Number(data.backup_stale || 0) + Number(data.review_needed || 0) + Number(data.subscription_due || 0)
+            : 0;
+        if (created > 0) await refreshNotificationsFromServer({ force: true });
+    } catch (error) {
+        console.warn('Due notifications check failed:', error);
+    }
+}
+
 function stopOwnerNotificationsRealtime() {
     if (!ownerNotificationsChannel) return;
     const channel = ownerNotificationsChannel;
@@ -1316,9 +1336,7 @@ async function loadState() {
     updateOfflineBanner();
     subscribeOwnerNotificationsRealtime();
     subscribeManagerNotificationsRealtime();
-    if (currentUserRole === 'manager') checkBackupStaleNotification();
-    if (currentUserRole === 'manager') checkReviewNeededNotification();
-    if (currentUserRole === 'manager') checkSubscriptionDueNotification();
+    if (currentUserRole === 'manager') checkDueNotifications();
     if (typeof syncPushSubscription === 'function') syncPushSubscription();
     // بلاغات دفعات المالك: بتتحمّل مع حالة المالك عشان تظهر في بوابة المالك من أول رسم.
     if (currentUserRole === 'owner' && typeof loadOwnerPaymentReportsForOwner === 'function') {
