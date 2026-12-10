@@ -620,10 +620,10 @@ function buildResidentProfileHtml(resident) {
     const monthRowsHtml = monthRows.map(row => {
         const settled = row.outstanding <= 0;
         return `<tr>
-            <td>${esc(row.label)}</td>
-            <td class="num">${fmtMoney(row.due)}${row.waived > 0 ? `<br><small class="text-slate-500">بعد إعفاء/تخفيض ${fmtMoney(row.waived)}</small>` : ''}${row.settled > 0 ? `<br><small class="text-slate-500">بعد تسوية متفق عليها ${fmtMoney(row.settled)}</small>` : ''}</td>
-            <td class="num">${fmtMoney(row.paid)}${row.prior > 0 ? `<br><small class="text-slate-500">منه تسوية رصيد سابق ${fmtMoney(row.prior)}</small>` : ''}</td>
-            <td>${settled
+            <td data-label="الشهر">${esc(row.label)}</td>
+            <td class="ds-num" data-label="المستحق">${fmtMoney(row.due)}${row.waived > 0 ? `<br><small class="text-slate-500">بعد إعفاء/تخفيض ${fmtMoney(row.waived)}</small>` : ''}${row.settled > 0 ? `<br><small class="text-slate-500">بعد تسوية متفق عليها ${fmtMoney(row.settled)}</small>` : ''}</td>
+            <td class="ds-num" data-label="المدفوع">${fmtMoney(row.paid)}${row.prior > 0 ? `<br><small class="text-slate-500">منه تسوية رصيد سابق ${fmtMoney(row.prior)}</small>` : ''}</td>
+            <td data-label="الحالة">${settled
                 ? (row.due <= 0 && row.paid <= 0 && !row.adjusted ? '<span class="apt-file-pill">لا مستحق</span>' : '<span class="apt-file-pill is-ok">مسدد</span>')
                 : `<span class="apt-file-pill is-danger">متبقي ${fmtMoney(row.outstanding)}</span>`}</td>
         </tr>`;
@@ -672,10 +672,12 @@ function buildResidentProfileHtml(resident) {
                     </div>
                     ${currentAdjustment > 0 ? `<p class="apt-file-note">إعفاءات وتخفيضات وتسويات ${esc(currentMonthDisplay)}: ${fmtMoney(currentAdjustment)}</p>` : ''}
                     <h4 class="apt-file-heading">حساب الشهور</h4>
-                    <table class="apt-file-table">
-                        <thead><tr><th>الشهر</th><th>المستحق</th><th>المدفوع</th><th>الحالة</th></tr></thead>
-                        <tbody>${monthRowsHtml}</tbody>
-                    </table>
+                    <div class="ds-table-wrap ds-table-wrap--cards" role="region" aria-label="حساب الشهور" tabindex="0">
+                        <table class="ds-table ds-table--wrap ds-table--cards">
+                            <thead><tr><th scope="col">الشهر</th><th scope="col" class="ds-num">المستحق</th><th scope="col" class="ds-num">المدفوع</th><th scope="col">الحالة</th></tr></thead>
+                            <tbody>${monthRowsHtml}</tbody>
+                        </table>
+                    </div>
                 </section>
 
                 <section class="apt-file-panel" data-tab="account" hidden>
