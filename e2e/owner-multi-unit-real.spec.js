@@ -246,13 +246,11 @@ test('a manager links a second apartment to the same owner phone, and the owner 
     const secondFigures = await figures.textContent();
     expect(secondFigures).not.toEqual(firstFigures);
 
-    // الإشعارات: كل صف عليه شارة شقته، والشقتين موجودين.
-    await page.evaluate(() => toggleOwnerSection('notifs'));
-    const chips = page.locator('#ownerPortal .ow-notif-unit');
-    await expect(chips.first()).toBeVisible({ timeout: 30_000 });
-    const chipTexts = await chips.allTextContents();
-    expect(chipTexts.some(text => text.includes(firstApartment))).toBe(true);
-    expect(chipTexts.some(text => text.includes(secondApartment))).toBe(true);
+    // شارة الشقة على صف الإشعار **مش** بتتفحص هنا: في السيناريو ده المالك مش بيوصله
+    // إشعار أصلاً (مفيش دفعة ولا متأخرات مسجّلة)، ولو فحصناها من غير ما نولّد إشعار
+    // حقيقي كان هيبقى «نجاح وهو مش بيمتحن حاجة». التغطية في
+    // tests/owner-notification-unit-label.integration.sql: بيولّد إشعار لكل شقة
+    // وبيتأكد إن نصه فيه رقم شقته — وبيتشغّل في نفس الـPR عبر خطوة local-seed.
 
     // الخصوصية: قايمة المدير (كل الشقق) مش في دور المالك.
     const residentsTab = page.locator('#tab-residents');
