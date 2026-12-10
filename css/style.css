@@ -513,45 +513,45 @@
        routing the rule through them introduces no visual change. */
     --manager-badge-surface: #e11d48;
     --manager-badge-ink: #fff;
-    --radius-lg: 1rem;
+    --radius-lg: 16px;
     --radius-pill: 999px;
     --radius-circle: 50%;
     /* WhatsApp bubble corner (7.5px): one token so the look is adjustable in one place. */
     --radius-bubble: 7.5px;
     /* الرئيسية: نصف قطر واحد للكارت (20px) وواحد للبلاط الداخلي (14px). */
-    --radius-card: 1.25rem;
-    --radius-tile: .875rem;
+    --radius-card: 20px;
+    --radius-tile: 14px;
     /* Canonical fine radius scale — the shared steps for the small corner radii
        used by chips, controls, inputs and inner surfaces. The token suffix is the
        value in hundredths of a rem (--radius-55 = .55rem). Values match the
        previous literals exactly, so routing them introduces no visual change.
        Corner rounding is theme-independent, so these live only in :root. */
-    --radius-55: .55rem;
-    --radius-60: .6rem;
-    --radius-65: .65rem;
-    --radius-70: .7rem;
-    --radius-75: .75rem;
-    --radius-80: .8rem;
-    --radius-85: .85rem;
-    --radius-90: .9rem;
-    --radius-95: .95rem;
+    --radius-55: 8.8px;
+    --radius-60: 9.6px;
+    --radius-65: 10.4px;
+    --radius-70: 11.2px;
+    --radius-75: 12px;
+    --radius-80: 12.8px;
+    --radius-85: 13.6px;
+    --radius-90: 14.4px;
+    --radius-95: 15.2px;
     /* Canonical radius tail — the remaining corner radii, kept tokenised so that
        no corner-radius declaration ever falls back to a raw literal. Same suffix
        convention (value in hundredths of a rem); every value matches the literal
        it replaced, so routing them introduces no visual change. --radius-none is
        the explicit square corner (a zero radius). */
     --radius-none: 0;
-    --radius-16: .16rem;
-    --radius-25: .25rem;
-    --radius-30: .3rem;
-    --radius-35: .35rem;
-    --radius-45: .45rem;
-    --radius-50: .5rem;
-    --radius-110: 1.1rem;
-    --radius-120: 1.2rem;
-    --radius-125: 1.25rem;
-    --radius-135: 1.35rem;
-    --radius-150: 1.5rem;
+    --radius-16: 2.56px;
+    --radius-25: 4px;
+    --radius-30: 4.8px;
+    --radius-35: 5.6px;
+    --radius-45: 7.2px;
+    --radius-50: 8px;
+    --radius-110: 17.6px;
+    --radius-120: 19.2px;
+    --radius-125: 20px;
+    --radius-135: 21.6px;
+    --radius-150: 24px;
     /* Canonical compact spacing scale — the shared steps for the tight
        padding/gap/margin values (a half rem and below). Same suffix convention as
        the radius scale (value in hundredths of a rem: --space-45 = .45rem); the
@@ -713,6 +713,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .cashbox-tone-emerald { --cashbox-tone: var(--state-success); --cashbox-tone-soft: var(--state-success-soft); --cashbox-tone-line: var(--state-success-line); }
 .cashbox-tone-rose { --cashbox-tone: var(--state-danger); --cashbox-tone-soft: var(--state-danger-soft); --cashbox-tone-line: var(--state-danger-line); }
 .cashbox-head { display: flex; flex-direction: column; gap: var(--space-25); padding: var(--space-15) var(--space-20) var(--space-none); }
+/* زر التصدير بنفس ارتفاع زر التحويل اللي جنبه: 44px موبايل و48px ديسكتوب */
+.cashbox-head .report-action-compact { min-block-size: 44px; }
+@media (min-width: 640px) { .cashbox-head .report-action-compact { min-block-size: 48px; } }
 .cashbox-eyebrow { color: var(--text-muted); font-size: var(--font-62); font-weight: var(--weight-700); letter-spacing: var(--tracking-2); }
 .cashbox-title { display: flex; align-items: center; gap: var(--space-50); font-size: var(--font-112); font-weight: var(--weight-900); line-height: var(--leading-135); }
 .cashbox-title i { color: var(--c-primary-ink); font-size: var(--font-100); }
@@ -725,7 +728,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media (max-width: 639px) { .cashbox-metric { padding: var(--space-30); } .cashbox-fund { padding: var(--space-65); gap: var(--space-40); } .cashbox-stat-note, .cashbox-subtitle, .cashbox-card-subtitle, .cashbox-footnote, .cashbox-fund-transfers { display: none; } .cashbox-stat { padding: var(--space-65); gap: var(--space-30); } .cashbox-stat-value { font-size: var(--font-110); } .cashbox-stat-icon { display: none; } .cashbox-card { padding: var(--space-85); } }
 .cashbox-stat {
     display: flex; flex-direction: column; gap: var(--space-40); min-width: 0;
-    padding: var(--space-85); border: 1px solid var(--border-color); border-radius: var(--radius-90);
+    padding: var(--space-85); border: 1px solid var(--border-color); border-radius: var(--ds-radius-card-fixed);
     background: color-mix(in srgb, var(--bg-card) 55%, var(--bg-input));
 }
 .cashbox-stat-top { display: flex; align-items: center; gap: var(--space-55); min-width: 0; }
@@ -738,6 +741,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .cashbox-stat-label { color: var(--text-muted); font-size: var(--font-72); font-weight: var(--weight-700); line-height: var(--leading-150); }
 .cashbox-stat-value { color: var(--text-main); font-size: var(--font-140); font-weight: var(--weight-900); line-height: var(--leading-135); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* المبلغ على نمط الـDS: الرقم بحجمه الحالي والعملة أصغر منه بلون أهدى */
+.cashbox-stat .cashbox-stat-value.ds-amount { font-size: var(--font-140); font-weight: var(--weight-900); }
+.cashbox-fund-net.ds-amount { font-size: var(--font-105); font-weight: var(--weight-800); }
 .cashbox-stat-note { color: var(--text-muted); font-size: var(--font-70); line-height: var(--leading-160); }
 .cashbox-card { display: flex; flex-direction: column; gap: var(--space-75); }
 .cashbox-card-head { display: flex; align-items: flex-start; flex-wrap: wrap; gap: var(--space-65); }
@@ -5924,7 +5930,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
    fold every floor except the ones that need an action; from 1024px up the whole
    facade is open at once, with no extra scrolling. */
 .residents-page { display: flex; flex-direction: column; gap: var(--space-65); }
-.residents-head { display: flex; flex-direction: column; gap: var(--space-60); padding: var(--space-65) var(--space-75); }
+.residents-head { display: flex; flex-direction: column; gap: var(--space-60); padding: var(--space-65) var(--space-75); border-radius: var(--ds-radius-card-fixed); }
 .residents-head-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-65); }
 .residents-head-title { font-size: var(--font-105); font-weight: var(--weight-800); line-height: var(--leading-135); }
 .residents-head-sub { color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-600); line-height: var(--leading-150); }
@@ -6118,7 +6124,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .apt-tile {
     display: flex; flex-direction: column; gap: var(--space-25);
     min-height: 5.5rem; padding: var(--space-60); text-align: start;
-    border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-field);
+    border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-card-fixed);
     background: var(--ds-surface-2);
     color: var(--ds-text);
 }
@@ -6136,6 +6142,8 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
 }
 .apt-tile-amount { margin-top: auto; align-self: flex-start; font-size: var(--font-75); font-weight: var(--weight-800); font-variant-numeric: tabular-nums; }
+/* العملة أصغر من الرقم، وبنفس لون المبلغ (اللون بيتحدد بحالة الشقة ومش بنلمسه هنا) */
+.apt-tile-amount .ds-amount__currency { color: inherit; }
 .apt-tile--overdue { border-color: var(--ds-danger-line); background: var(--ds-danger-soft); }
 .apt-tile--overdue .apt-tile-amount { color: var(--ds-danger); }
 .apt-tile--partial { border-color: var(--ds-primary-line); background: var(--ds-primary-soft); }
@@ -6164,7 +6172,9 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 }
 /* Desktop: the whole facade is open, no folding and no extra scrolling. */
 @media (min-width: 1024px) {
-    .floor-band-tiles { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+    /* كارت الشقة ما بيتمدّدش على المساحة الفاضية: الأعمدة بتتكرر بالعدد اللي بيسع،
+       وعرض الكارت بيتحدد بـ18rem كحد أقصى، فالشقة الواحدة بنفس عرض الشقة اللي جانبها. */
+    .floor-band-tiles { grid-template-columns: repeat(auto-fill, minmax(9rem, 18rem)); }
     /* Desktop keeps every floor open: no folding, no extra scrolling. */
     .floor-band-tiles[data-collapsed="true"] { display: grid; }
     .floor-band-head { pointer-events: none; }
@@ -6387,6 +6397,83 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
   .sticky-modal-footer button { white-space: nowrap; }
   .sticky-modal-footer button.flex-1 { flex: 1 1 auto; }
 }
+
+/* أوفررايد محصور لأسطح الـDS (النوافذ اليومية): كلاسات Tailwind الـrem بتتحوّل لبكسل بقيمتها على الديسكتوب
+   (الجذر ١٦px) عشان الموبايل (الجذر ١٧px) ما يطلعش أكبر ٦.٢٥٪. الأبعاد والاستدارة بس — مفيش حشو ولا مسافات. */
+#incomeModal .rounded-xl,
+#expenseModal .rounded-xl,
+#residentModal .rounded-xl { border-radius: var(--radius-75); }
+#incomeModal .rounded-2xl,
+#expenseModal .rounded-2xl,
+#residentModal .rounded-2xl { border-radius: var(--radius-lg); }
+#incomeModal .rounded-3xl,
+#expenseModal .rounded-3xl,
+#residentModal .rounded-3xl { border-radius: var(--radius-150); }
+#incomeModal .min-h-11,
+#incomeModal .min-h-\[2\.75rem\],
+#expenseModal .min-h-11,
+#expenseModal .min-h-\[2\.75rem\],
+#residentModal .min-h-11,
+#residentModal .min-h-\[2\.75rem\] { min-block-size: 44px; }
+#incomeModal .min-w-\[2\.75rem\],
+#expenseModal .min-w-\[2\.75rem\],
+#residentModal .min-w-\[2\.75rem\] { min-inline-size: 44px; }
+#incomeModal .max-h-72 { max-block-size: 288px; }
+#residentModal .h-4 { block-size: 16px; }
+#residentModal .w-4 { inline-size: 16px; }
+
+/* نوافذ التحصيل والشقة والمصروف: ارتفاع واحد (٤٤px) وخط واحد (١٦px موبايل / ١٤px ديسكتوب) لعناصر التحكم،
+   وزر إغلاق ٤٤ على الموبايل و٣٦ على الديسكتوب، واستدارة الحقول وكارت النافذة من توكنز الـDS.
+   الحقول والـselect بارتفاع ثابت ٤٤px؛ الـtextarea مستثنى لأنه بياخد أكتر من سطر. */
+#incomeModal .app-input,
+#expenseModal .app-input,
+#residentModal .app-input,
+#incomeModal select,
+#expenseModal select,
+#residentModal select { font-size: var(--font-100); border-radius: var(--ds-radius-field); }
+#incomeModal input:not([type="hidden"]):not([type="checkbox"]),
+#incomeModal select,
+#expenseModal input:not([type="hidden"]):not([type="checkbox"]),
+#expenseModal select,
+#residentModal input:not([type="hidden"]):not([type="checkbox"]),
+#residentModal select { block-size: 44px; min-block-size: 44px; }
+#incomeModal .app-card,
+#expenseModal .app-card,
+#residentModal .app-card { border-radius: var(--ds-radius-modal); }
+#incomeModal [data-action="closeModal"],
+#expenseModal [data-action="closeModal"],
+#residentModal [data-action="closeModal"] {
+  inline-size: 44px;
+  block-size: 44px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  border-radius: var(--ds-radius-modal-control);
+}
+#incomeModal .sticky-modal-footer button,
+#expenseModal .sticky-modal-footer button,
+#residentModal .app-card button[type="submit"],
+#residentModal .resident-access-body button {
+  block-size: 44px;
+  min-block-size: 44px;
+}
+@media (min-width: 640px) {
+  #incomeModal .app-input,
+  #expenseModal .app-input,
+  #residentModal .app-input,
+  #incomeModal select,
+  #expenseModal select,
+  #residentModal select { font-size: var(--font-90); }
+  #incomeModal [data-action="closeModal"],
+  #expenseModal [data-action="closeModal"],
+  #residentModal [data-action="closeModal"] {
+    inline-size: 36px;
+    block-size: 36px;
+    min-inline-size: 36px;
+    min-block-size: 36px;
+  }
+}
+
+
 /* While a dialog is open, toasts sit in the free strip above it so they never cover its header or the focused field */
 body.modal-open #toastContainer { top: .5rem; }
 /* A dialog owns the screen, so the page behind it must not scroll. app.js derives body.modal-open
@@ -7884,7 +7971,8 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
    بقى ٧٠٤px وجوه خطوة التحصيل الأولى عمودين (الشقة | الغرض). */
 @media (min-width: 901px) {
     #incomeModal .sticky-modal-card,
-    #expenseModal .sticky-modal-card { max-width: 44rem; }
+    #expenseModal .sticky-modal-card,
+    #residentModal > .app-card { max-width: 44rem; }
     #incomeModal #incomeWizardStep1 {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -7942,9 +8030,9 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
 }
 
 /* نافذة الشقة على الشاشات الكبيرة: ٤٤٨px كانت بتعصر حقول الشقة في عمودين ضيقين.
-   بقت ٦٧٢px (٦٤٠–٧٢٠ المطلوب) وكل الحقول بتاخد نفس الصفوف بعمودين مريحين. */
+   بقت ٧٠٤px زي نافذتي التحصيل والمصروف بالظبط — نفس العرض للتلاتة. */
 @media (min-width: 1024px) {
-    #residentModal .app-card { max-width: 42rem; }
+    #residentModal .app-card { max-width: 44rem; }
     #residentModal #residentForm { padding: var(--space-150); }
 }
 

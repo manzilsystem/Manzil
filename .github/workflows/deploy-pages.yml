@@ -14,8 +14,13 @@ name: Deploy Pages
 #     الحل: خطوة تستنى الـartifact يظهر في القائمة قبل النشر.
 #  ٣) cancel-in-progress كان بيلغي الـrun اللي مستني في البوابة، وكل dispatch جديد
 #     كان بيلغي اللي قبله، فبقى النشر محتاج dispatch يدوي كل مرة (runs 48383524336،
-#     48395824316). الحل: طابور (cancel-in-progress: false) + تخطي الـrun اللي main
-#     سبقه، عشان الطابور ما يقعدش ٤٠ دقيقة على كوميت قديم.
+#     48395824316). الحل: طابور (cancel-in-progress: false).
+#  ٤) بعد كده كان الـrun بيتخطى لو main اتحرك وهو مستني («superseded»)، وده كان
+#     بيوقف اللايف خالص وقت الدمج المتتابع: كل run بيستنى الستة (~١٠ دقايق) ويلاقي
+#     main اتحرك، فيخرج من غير نشر، واللي بعده كمان. اللايف قعد من ٠٥:١٠ على نفس
+#     البيلد ورغم ٤ دمجات (runs 48477717709 و48478260061 و48479732701 كلهم Deploy
+#     skipped). الحل: مفيش تخطي — كل run بينشر كوميته في دوره في الطابور، فالترتيب
+#     بيفضل صح وآخر دمج هو اللي بيثبت على الشاشة.
 #  وزيادة: إعادة تشغيل نفس الـrun بتخلي artifact اسمه github-pages اتنين،
 #  وdeploy-pages بيرفض ("Multiple artifacts named github-pages ... count is 2")،
 #  فبقى فيه تنظيف للـartifact القديم قبل الرفع.
@@ -41,8 +46,6 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    outputs:
-      superseded: ${{ steps.wait.outputs.superseded }}
     steps:
       - name: Wait for the required checks on this commit
         id: wait
@@ -87,15 +90,6 @@ jobs:
             printf '%s' "$acc"
           }
 
-          # لو main اتحرك بعد الكوميت ده، الـrun الأحدث هو اللي هينشر. من غير الفحص
-          # ده، الـruns القديمة تقعد في الطابور مستنية لحد ٤٠ دقيقة على الفاضي.
-          main_sha="$(api "repos/$REPO/git/ref/heads/main" | jq -r '.object.sha')"
-          if [ "$main_sha" != "$SHA" ]; then
-            echo "::notice::main is now ${main_sha:0:7}; this run (${SHA:0:7}) is superseded, the newer run will deploy"
-            echo "superseded=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
           # الستة بيشتغلوا على كل push لـmain، فالبوابة بسيطة: استنى الستة على نفس
           # الكوميت اللي هيتنشر. مفيش استنتاجات.
           required=(
@@ -135,15 +129,6 @@ jobs:
           deadline=$(( $(date +%s) + 2400 ))
           declare -A cache=()
           while :; do
-            # لو main اتحرك وإحنا لسه مستنيين، الـrun الأحدث هو اللي هينشر. الخروج
-            # هنا بيمنع run قديم من إنه يحجز طابور النشر ٤٠ دقيقة وينشر كوميت قديم
-            # بعد ما اللي بعده بقى جاهز (حصل فعلاً مع runs 48409186989 و48411245332).
-            now_main="$(api "repos/$REPO/git/ref/heads/main" | jq -r '.object.sha')"
-            if [ "$now_main" != "$SHA" ]; then
-              echo "::notice::main moved to ${now_main:0:7} while waiting; this run (${SHA:0:7}) is superseded, the newer run will deploy"
-              echo "superseded=true" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
             pending=0
             waiting=()
             # الكاش بيتجدد كل لفة: لو اتقرأ مرة والتشيكس لسه شغالة، القيمة القديمة
@@ -154,11 +139,27 @@ jobs:
             for target in "${targets[@]}"; do
               sha="${target%%|*}"
               name="${target#*|}"
+              # نفس الاسم ممكن يكون له أكتر من check run على نفس الكوميت: مثلًا
+              # "Node regression tests" موجود في quality-checks اللي بيتلغي لما
+              # يجي push أحدث (cancel-in-progress)، وفي نفس الوقت نجح في محاولة
+              # تانية. الاعتماد على «آخر واحد اتعمل» كان بيقرا الـcancelled ويفشل
+              # البوابة رغم إن الشيك نجح (runs 48489585133 و48489592499).
+              # القاعدة: فشل حقيقي = أحمر، وإلا نجاح واحد = جرين.
               line="$(printf '%s' "${cache[$sha]}" | jq -r --arg n "$name" '
-                [.[] | select(.name == $n)]
-                | sort_by(.started_at // "")
-                | last
-                | "\(.status // "missing")|\(.conclusion // "")"')"
+                ([.[] | select(.name == $n)]) as $runs
+                | if ($runs | length) == 0 then "missing|"
+                  else
+                    ($runs | map(select(.conclusion == "failure" or .conclusion == "timed_out"
+                                        or .conclusion == "action_required" or .conclusion == "startup_failure"))
+                           | first) as $failed
+                    | ($runs | map(select(.conclusion == "success")) | first) as $ok
+                    | ($runs | map(select(.status != "completed")) | length) as $active
+                    | if $failed != null then "completed|\($failed.conclusion)"
+                      elif $ok != null then "completed|success"
+                      elif $active > 0 then "\($runs | sort_by(.started_at // "") | last | .status)|"
+                      else "completed|\($runs | sort_by(.started_at // "") | last | .conclusion)"
+                      end
+                  end')"
               status="${line%%|*}"
               conclusion="${line##*|}"
               if [ "$status" = "missing" ]; then
@@ -190,7 +191,7 @@ jobs:
   deploy:
     name: Deploy
     needs: gate
-    if: github.ref == 'refs/heads/main' && needs.gate.outputs.superseded != 'true'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

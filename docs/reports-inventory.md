@@ -2,14 +2,14 @@
 
 آخر تحديث: ١٠ ديسمبر ٢٠٢٦ · معايير الحساب في `docs/report-definitions.md`.
 
-مركز التقارير فيه ١٧ تقرير، كلهم من نفس تاب «التقارير» (`src/partials/main-tabs.html`). الجرد ده مبني على
+مركز التقارير فيه ١٨ تقرير، كلهم من نفس تاب «التقارير» (`src/partials/main-tabs.html`). الجرد ده مبني على
 الكود الموجود على `main`، مش على الذاكرة: كل تقرير مكتوب بمصدره وأساسه والتصدير المتاح فيه.
 
 ## الجدول المختصر
 
 | التقرير | الـid | المصدر | الأساس | التصدير |
 | --- | --- | --- | --- | --- |
-| تقرير المالك الشهري | `landlord` | `income` + `expenses` + `residents` + `resident_adjustments` | `cash-due-month` | طباعة · PDF · CSV |
+| تقرير المالك الشهري | `landlord` | `income` + `expenses` + `residents` + `resident_adjustments` | `cash-due-month` | طباعة · PDF · CSV · Excel |
 | تقرير الفترة | `period` | RPC `get_period_report` ثم نفس الجداول محليًا | `cash-due-month` | طباعة · PDF · CSV · Excel |
 | تقرير الخزنة الرئيسي | `cashflow` | `income` + `expenses` + `cash_transfers` + `buildings` | `cash-due-month` | طباعة · PDF · CSV · Excel |
 | تحليل المصروفات | `expenses` | `expenses` | `cash-due-month` | طباعة · PDF · CSV · Excel |
@@ -26,7 +26,7 @@
 | الإعفاءات والتخفيضات | `adjustments` | `resident_adjustments` + `residents` | `accrual-dues` | طباعة · PDF · CSV · Excel |
 | مراجعة الإقفال الشهري | `monthlyClose` | RPC `get_monthly_cashbox_close` | `cash-paid-date` | طباعة · PDF · Excel |
 | سجل التدقيق | `audit` | `audit_logs` | `log` | CSV |
-| الربح التشغيلي | `operatingProfit` | `income` + `expenses` + `residents` + `resident_adjustments` | `accrual-cash-mix` | PDF · CSV |
+| الربح التشغيلي | `operatingProfit` | `income` + `expenses` + `residents` + `resident_adjustments` | `accrual-cash-mix` | طباعة · PDF · CSV · Excel |
 
 ## التفاصيل تقرير تقرير
 
@@ -37,7 +37,7 @@
 - **الأساس:** `cash-due-month`. المستحق والمسدد جانب، والنقد جانب، والرصيد السابق المحتسب سطر منفصل.
 - **الفترة:** شهر واحد.
 - **الفلاتر:** الغرض، الصندوق، طريقة الدفع، الشقة.
-- **التصدير:** PDF · CSV.
+- **التصدير:** طباعة · PDF · CSV · Excel.
 - **ملاحظة:** نسبة التحصيل = المسدد ÷ صافي المستحق، والمقام بيتصفّر لما الفلتر يخرج عن الاشتراكات.
 
 ### ٢. تقرير الفترة — `period`

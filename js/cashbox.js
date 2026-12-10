@@ -247,7 +247,8 @@ function renderCashboxMovementSummary() {
         const bucket = totals[code];
         const transfers = bucket.transfersIn - bucket.transfersOut;
         const net = bucket.income + transfers - bucket.expenses;
-        const netClass = net > 0 ? 'text-emerald-400' : net < 0 ? 'text-rose-400' : 'text-slate-300';
+        // ألوان المبلغ من توكنز الـDS بدل كلاسات الحالة الجاهزة (نفس قيم الألوان بالظبط)
+        const netClass = net > 0 ? 'ds-amount--income' : net < 0 ? 'ds-amount--expense' : 'ds-amount--muted';
         // One governing colour for the boxes; only the main cashbox carries the gold
         // meaning. The hue no longer separates the four boxes - the label and icon do.
         const tone = code === 'main' ? 'cashbox-tone-gold' : 'cashbox-tone-indigo';
@@ -258,7 +259,7 @@ function renderCashboxMovementSummary() {
             <article class="cashbox-fund cashbox-fund-movement">
                 <div class="cashbox-fund-head">
                     <strong class="cashbox-fund-name"><span class="cashbox-fund-dot ${tone}" aria-hidden="true"></span>${esc(getCashAccountLabel(code))}<span class="cashbox-fund-chip">حركة الشهر</span></strong>
-                    <strong class="cashbox-fund-net ${netClass}${zeroCls(net)}">${fmtCashMoney(net / 100)} ج.م</strong>
+                    <strong class="cashbox-fund-net ds-amount ${netClass}${zeroCls(net)}">${fmtCashMoney(net / 100)} <span class="ds-amount__currency">ج.م</span></strong>
                 </div>
                 <p class="cashbox-fund-opening"><span>رصيد أول الشهر</span><strong>${fmtCashMoney(opening[code] / 100)} ج.م</strong></p>
                 <div class="cashbox-metrics">
@@ -398,8 +399,10 @@ function renderCashboxRecentMovements() {
    (نفس .fig-zero بتاع الشاشة). أي رقم تاني بيتكتب زي الأول. */
 function setCashboxBalanceFigure(element, value) {
     const text = fmtCashMoney(value);
-    if (text === '٠') element.innerHTML = '<span class="fig-zero">٠</span> ج.م';
-    else element.textContent = `${text} ج.م`;
+    // العملة جوه span بنمط الـDS: أصغر من الرقم وبلون أهدى، ونفس النص بالحرف
+    const currency = '<span class="ds-amount__currency">ج.م</span>';
+    if (text === '٠') element.innerHTML = `<span class="fig-zero">٠</span> ${currency}`;
+    else element.innerHTML = `${text} ${currency}`;
 }
 
 // Excel export of the cashbox screen: the chosen month's fund movement plus that month's internal transfers.

@@ -614,16 +614,26 @@ function renderDashboard() {
     const statuses = (Array.isArray(state.residents) ? state.residents : []).map(resident => getResidentBillingStatus(resident));
     const paidFlats = statuses.filter(status => status.key === 'paid').length;
     const unpaidFlats = statuses.filter(status => ['due', 'partial', 'overdue'].includes(status.key)).length;
-    const otherFlats = statuses.length - paidFlats - unpaidFlats;
     const paidCountEl = document.getElementById('dashPaidCount');
     const unpaidCountEl = document.getElementById('dashUnpaidCount');
     if (paidCountEl) paidCountEl.textContent = fmtNum(paidFlats);
     if (unpaidCountEl) unpaidCountEl.textContent = fmtNum(unpaidFlats);
     const flatsSub = document.getElementById('dashApartmentsSub');
     if (flatsSub) {
-        flatsSub.textContent = statuses.length
-            ? `من ${fmtNum(statuses.length)} شقة${otherFlats ? ` · ${fmtNum(otherFlats)} لا مستحق أو معلّقة` : ''}`
-            : 'مفيش شقق مسجلة لسه';
+        if (!statuses.length) {
+            flatsSub.textContent = 'مفيش شقق مسجلة لسه';
+        } else {
+            // كل حالة سداد واحدة من ستة مفاتيح (paid/due/partial/overdue/nodue/suspended)،
+            // فمجموع الأجزاء اللي بتتعرض = عدد الشقق دايمًا، ومفيش رقم بيتشال.
+            const countKey = keys => statuses.filter(status => keys.includes(status.key)).length;
+            const parts = [`${fmtNum(statuses.length)} شقة`, `${fmtNum(paidFlats)} مسددة`];
+            if (unpaidFlats) parts.push(`${fmtNum(unpaidFlats)} مستحقة`);
+            const noDueFlats = countKey(['nodue']);
+            const suspendedFlats = countKey(['suspended']);
+            if (noDueFlats) parts.push(`${fmtNum(noDueFlats)} لا مستحق`);
+            if (suspendedFlats) parts.push(`${fmtNum(suspendedFlats)} معلّقة`);
+            flatsSub.textContent = parts.join(' · ');
+        }
     }
 
     renderDashboardRecent();
@@ -1717,7 +1727,7 @@ function renderResidentsGrid(options) {
             : (expected > 0 ? Math.min(100, Math.round((collected / expected) * 100)) : 0);
         summaryBox.classList.toggle('hidden', false);
         summaryBox.innerHTML = `
-            <div class="map-figure"><span>المتأخرات</span><strong class="${arrearsTotal > 0 ? 'is-danger' : ''}">${fmtNum(arrearsTotal) === '٠' ? '<span class="fig-zero">٠</span>' : fmtNum(arrearsTotal)}</strong><em>ج.م</em></div>
+            <div class="map-figure"><span>متأخرات اليوم</span><strong class="${arrearsTotal > 0 ? 'is-danger' : ''}">${fmtNum(arrearsTotal) === '٠' ? '<span class="fig-zero">٠</span>' : fmtNum(arrearsTotal)}</strong><em>ج.م</em></div>
             <div class="map-figure"><span>محصّل الشهر</span><strong class="is-ok">${figureZero(fmtNum(collected))}</strong><em>من ${fmtNum(expected)}</em></div>
             <div class="map-figure"><span>شقق متأخرة</span><strong class="${overdueCount > 0 ? 'is-danger' : ''}">${figureZero(fmtNum(overdueCount))}</strong><em>من ${fmtNum(all.length)}</em></div>
             <div class="map-progress-wrap">
@@ -1791,7 +1801,7 @@ function renderResidentsGrid(options) {
                     <span class="apt-tile-top"><span class="apt-tile-num">${esc(r.apartmentNumber ? toArabicDigits(r.apartmentNumber) : '?')}</span><span class="apt-tile-badge ds-badge ${esc(item.status.badge || '')}">${esc(item.status.label)}</span></span>
                     <span class="apt-tile-name">${esc(r.name)}</span>
                     <span class="apt-tile-amount ds-amount ds-amount--sm${amount > 0 ? '' : ' is-paid'}">${shownAmount > 0
-                        ? `${fmtNum(shownAmount)} ج.م${amount > 0 ? '' : '<i class="fa-solid fa-check" aria-hidden="true"></i>'}`
+                        ? `${fmtNum(shownAmount)} <span class="ds-amount__currency">ج.م</span>${amount > 0 ? '' : '<i class="fa-solid fa-check" aria-hidden="true"></i>'}`
                         : '<i class="fa-solid fa-check" aria-hidden="true"></i>'}</span>
                 </button>`;
             }).join('')}</div>

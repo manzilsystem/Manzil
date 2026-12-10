@@ -45,7 +45,8 @@ test('a zero balance reads as a zero, and a real balance stays plain text', asyn
         renderAll();
     });
     await expect(total).toHaveText('٥٥٠ ج.م');
-    expect(await total.innerHTML()).toBe('٥٥٠ ج.م');
+    // العملة بقت في span بنمط الـDS، فالتست بيتأكد من الـspan بدل النص الحرفي
+    expect(await total.innerHTML()).toContain('<span class="ds-amount__currency">ج.م</span>');
 });
 
 test('the income and expense result totals wrap a zero, and the counts too', async ({ page }) => {
