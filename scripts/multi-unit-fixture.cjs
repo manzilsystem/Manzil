@@ -43,20 +43,27 @@ async function counts() {
 }
 
 async function create() {
-    const existing = await api(`/rest/v1/profiles?select=id&phone=eq.+201500000001`);
-    let managerId = existing[0] && existing[0].id;
-    if (!managerId) {
-        const user = await api('/auth/v1/admin/users', {
-            method: 'POST',
-            body: JSON.stringify({ email: MANAGER_EMAIL, password: MANAGER_PASSWORD, email_confirm: true }),
-        });
-        managerId = user.id;
-        await api('/rest/v1/profiles', {
-            method: 'POST',
-            headers: { ...headers, Prefer: 'return=representation' },
-            body: JSON.stringify({ id: managerId, full_name: 'مدير فحص الوحدتين', phone: '+201500000001' }),
-        });
-    }
+    // The auth trigger already writes the profile row, so this only fills in the
+    // name and phone and never inserts a duplicate.
+    const users = await api('/auth/v1/admin/users?per_page=200');
+    const existing = (users.users || users).find(user => user.email === MANAGER_EMAIL);
+    const user = existing || await api('/auth/v1/admin/users', {
+        method: 'POST',
+        body: JSON.stringify({
+            email: MANAGER_EMAIL,
+            password: MANAGER_PASSWORD,
+            email_confirm: true,
+            user_metadata: { full_name: 'مدير فحص الوحدتين', phone: '+201500000001' },
+        }),
+    });
+    const managerId = user.id;
+
+    const patch = await fetch(`${url}/rest/v1/profiles?id=eq.${managerId}`, {
+        method: 'PATCH',
+        headers: { ...headers, Prefer: 'return=representation' },
+        body: JSON.stringify({ full_name: 'مدير فحص الوحدتين', phone: '+201500000001' }),
+    });
+    if (!patch.ok) throw new Error(`PATCH profiles -> ${patch.status} ${(await patch.text()).slice(0, 300)}`);
 
     const building = await api('/rest/v1/buildings', {
         method: 'POST',

@@ -86,6 +86,10 @@ jobs:
         run: |
           set -a; . /tmp/supa.env; set +a
           export SUPA_URL="$API_URL" SUPA_SERVICE_KEY="$SERVICE_ROLE_KEY"
+          if [ ! -f /tmp/ui/fixture.json ]; then
+            echo "الفحص مامتش، فمفيش صفوف اتكتبت غير على الستاك المؤقت اللي بيتحرق في الآخر."
+            exit 0
+          fi
           export BUILDING_ID="$(node -e "console.log(require('/tmp/ui/fixture.json').buildingId)")"
           export MANAGER_ID="$(node -e "console.log(require('/tmp/ui/fixture.json').managerId)")"
           export BEFORE_COUNTS="$(node -e "console.log(JSON.stringify(require('/tmp/ui/fixture.json').before))")"
