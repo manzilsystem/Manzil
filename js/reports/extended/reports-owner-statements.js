@@ -169,23 +169,34 @@ function ownerStatementsApartmentSort(a, b) {
 function groupOwnerStatementsResidents(residents, mode) {
     const sorted = residents.slice().sort(ownerStatementsApartmentSort);
     if (mode === 'apartment') {
-        return sorted.map(resident => ({ key: 'apt:' + resident.id, name: ownerStatementsDisplayName(resident.name), residents: [resident], mergedByName: false }));
+        return sorted.map(resident => ({ key: 'apt:' + resident.id, name: ownerStatementsDisplayName(resident.name), residents: [resident], mergedByName: false, mergedByAccount: false }));
     }
-    // نفس الاسم ونفس رقم الموبايل معًا فقط. الاسم المتطابق مع موبايل ناقص أو مختلف يبقى صفحة منفصلة.
+    // الترتيب: حساب المالك (user_id) لو الشقة مربوطة بحساب، وإلا نفس الاسم ونفس رقم الموبايل معًا.
+    // الاسم المتطابق مع موبايل ناقص أو مختلف يبقى صفحة منفصلة زي الأول.
     const groups = [];
+    const byKey = new Map();
     sorted.forEach(resident => {
+        const userId = String(resident.userId || '').trim();
         const nameKey = ownerStatementsNameKey(resident.name);
         const phone = String(resident.phone || '').replace(/\D+/g, '');
-        const match = nameKey && phone && groups.find(group => group.nameKey === nameKey && group.phoneKey === phone);
+        const accountKey = userId ? 'own:u:' + userId : '';
+        const namePhoneKey = nameKey && phone ? 'own:p:' + nameKey + '|' + phone : '';
+        const key = accountKey || namePhoneKey;
+        const match = key ? byKey.get(key) : null;
         if (match) {
             match.residents.push(resident);
             match.mergedByName = true;
+            if (accountKey) match.mergedByAccount = true;
             return;
         }
-        groups.push({
-            key: 'own:' + resident.id, nameKey, phoneKey: phone, name: ownerStatementsDisplayName(resident.name),
-            phones: resident.phone ? [String(resident.phone).replace(/\s+/g, '')] : [], residents: [resident], mergedByName: false
-        });
+        const group = {
+            key: key || 'own:' + resident.id, nameKey, phoneKey: phone, userId,
+            name: ownerStatementsDisplayName(resident.name),
+            phones: resident.phone ? [String(resident.phone).replace(/\s+/g, '')] : [],
+            residents: [resident], mergedByName: false, mergedByAccount: false
+        };
+        if (key) byKey.set(key, group);
+        groups.push(group);
     });
     return groups;
 }
@@ -256,7 +267,7 @@ function buildOwnerStatementsReport(selection = {}) {
         movements.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
         return {
             key: group.key, name: group.name, phones: group.phones || [],
-            mergedByName: group.mergedByName, apartments, totals, movements
+            mergedByName: group.mergedByName, mergedByAccount: Boolean(group.mergedByAccount), apartments, totals, movements
         };
     }).filter(owner => owner.apartments.length > 0);
 
@@ -388,7 +399,9 @@ function renderOwnerStatementPage(owner, report) {
         ? '<p class="owner-statement-flag">رصيد سابق محتسب في الفترة: ' + money(priorSettledCents) + ' — بيقفل المستحق من غير كاش، ومش داخل في التحصيلات.</p>'
         : '';
     const flags = [
-        owner.mergedByName ? '<p class="owner-statement-flag">جُمعت شقق هذا المالك لأن الاسم ورقم الموبايل متطابقان.</p>' : '',
+        owner.mergedByAccount
+            ? '<p class="owner-statement-flag">جُمعت شقق هذا المالك لأنها على نفس حساب المالك.</p>'
+            : (owner.mergedByName ? '<p class="owner-statement-flag">جُمعت شقق هذا المالك لأن الاسم ورقم الموبايل متطابقان.</p>' : ''),
         owner.apartments.some(apartment => !apartment.isActive) ? '<p class="owner-statement-flag">إحدى الشقق غير نشطة في آخر الفترة.</p>' : ''
     ].join('');
     return '<section class="owner-statement-page" data-owner-page data-pdf-page-start data-owner-key="' + esc(owner.key) + '">' +
