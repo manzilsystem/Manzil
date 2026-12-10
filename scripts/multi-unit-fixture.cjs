@@ -67,9 +67,17 @@ async function create() {
     const patch = await fetch(`${url}/rest/v1/profiles?id=eq.${managerId}`, {
         method: 'PATCH',
         headers: { ...headers, Prefer: 'return=representation' },
-        body: JSON.stringify({ full_name: 'مدير فحص الوحدتين', phone: '+201500000001', email: MANAGER_EMAIL }),
+        // status: الحساب الجديد بيتولد 'frozen' من handle_new_user، ودوال العضوية
+        // (is_building_manager/is_building_member) بترفض الحساب المجمّد، فالواجهة
+        // بتقرا صفر صفوف من buildings وبتفضل على شاشة الدخول. المدير التجريبي لازم
+        // يتفعّل هنا، وإلا الفحص بيقعد دقيقة وينتهي برسالة مالهاش علاقة بالسبب.
+        body: JSON.stringify({ full_name: 'مدير فحص الوحدتين', phone: '+201500000001', email: MANAGER_EMAIL, status: 'active' }),
     });
     if (!patch.ok) throw new Error(`PATCH profiles -> ${patch.status} ${(await patch.text()).slice(0, 300)}`);
+    const patched = (await patch.json())?.[0] || {};
+    if (patched.status !== 'active') {
+        throw new Error(`manager profile is not active (status=${patched.status || 'missing'}) — membership helpers will return false`);
+    }
 
     // اعتماد المدير: دالة manager-login بتتحقق من PIN مخزّن (PBKDF2-SHA256) مش من Auth،
     // فبنكتب الاعتماد بنفس الخوارزمية عبر RPC الخدمة.
@@ -109,6 +117,11 @@ async function create() {
         headers: { apikey: process.env.SUPA_PUB_KEY, Authorization: `Bearer ${token}` },
     });
     const asManagerBody = await asManager.text();
+    // نفس الطلب اللي الواجهة بتعمله: لو ده رجع صفر صفوف، الفحص في المتصفح هيفضل
+    // مستني شاشة مالهاش وجود. بنفشل هنا برسالة واضحة بدل دقيقة timeout.
+    if (asManager.status !== 200 || !Array.isArray(JSON.parse(asManagerBody)) || JSON.parse(asManagerBody).length !== 1) {
+        throw new Error(`manager cannot read its own building as the app does: ${asManager.status} ${asManagerBody.slice(0, 300)}`);
+    }
 
     const out = {
         managerLogin: { status: login.status, hasSession: Boolean(token) },
