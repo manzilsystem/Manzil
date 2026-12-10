@@ -1207,12 +1207,18 @@ function renderOwnerPortal() {
     if (!portal) return;
     const resident = state.residents.find(item => item.id === currentResidentId);
     if (!resident) {
-        portal.innerHTML = '<div class="app-card border rounded-3xl p-6 text-center"><h2 class="font-black">تعذر العثور على حساب الشقة</h2><p class="text-xs text-slate-400 mt-2">اطلب من المدير مراجعة الحساب.</p></div>';
+        // البوابة بتتفتح قبل ما الشقة تتربط بحساب المالك أحيانًا (مثلًا بعد تغيير الرمز
+        // المؤقت). الكارت لوحده كان بيسيب الصفحة قصيرة جدًا فالفوتر يطلع ملزوق تحت
+        // الهيدر وتبان كأن الصفحة وقعت. الحالة بقت حالة فاضية واضحة ومركزية، وبتاخد
+        // ارتفاع يخلي الفوتر يفضل في آخر الصفحة.
+        portal.innerHTML = '<div class="ds-state ds-state--inline owner-portal-empty"><span class="ds-state__icon"><i class="fa-solid fa-building-circle-exclamation" aria-hidden="true"></i></span><p class="ds-state__title">تعذر العثور على حساب الشقة</p><p class="ds-state__text">اطلب من المدير مراجعة الحساب.</p></div>';
+        portal.classList.add('owner-portal--empty');
         portal.classList.remove('hidden');
         portal.setAttribute('aria-hidden', 'false');
         updateAccessSwitchButton();
         return;
     }
+    portal.classList.remove('owner-portal--empty');
     const month = getCurrentMonth();
     const paidThisMonth = getMonthlyDuePaidAmount(resident.id, month);
     const priorThisMonth = typeof getPriorBalanceAmountForMonth === 'function' ? getPriorBalanceAmountForMonth(resident.id, month) : 0;
