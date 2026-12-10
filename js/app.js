@@ -385,6 +385,7 @@ const DELEGATED_ACTIONS = new Set([
     'exportJSON',
     'exportLandlordReportPdf',
     'exportLandlordReportExcel',
+    'exportMonthlyCloseCsv',
     'exportMonthlyCloseExcel',
     'exportMonthlyClosePdf',
     'exportOperatingProfitCsv',
