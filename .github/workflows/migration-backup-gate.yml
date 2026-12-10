@@ -1,0 +1,87 @@
+name: Migration backup gate
+# بوابة قبل الدمج: أي PR فيه ملف هجرة ما يتدمجش غير لما يكون فيه نسخة احتياطية
+# متحققة أحدث من ٤٥ دقيقة، وبنحفظ صورة حالة الإنتاج «قبل» عشان فحص ما بعد الدمج
+# يقارن عليها.
+#
+# السبب: هجرة على main بتتطبّق على الإنتاج لحظة الدمج، فـ«قبل التطبيق» بقى «قبل الدمج».
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/**.sql'
+      - 'ops/production-expectations.json'
+      - '.github/workflows/migration-backup-gate.yml'
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: migration-backup-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Migration backup gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Which migration files this PR brings
+        id: detect
+        run: |
+          set -euo pipefail
+          base="origin/${{ github.base_ref }}"
+          git fetch --quiet origin "${{ github.base_ref }}"
+          files=$(git diff --name-only "$base"...HEAD -- 'supabase/migrations/*.sql' || true)
+          echo "$files"
+          count=$(printf '%s' "$files" | grep -c '\.sql$' || true)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+
+      - name: Require a verified backup newer than 45 minutes
+        if: steps.detect.outputs.count != '0'
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -n "$DB_URL"
+          fresh() {
+            psql "$DB_URL" -X -tA -c "select tag || ' @ ' || created_at from public.backup_catalog where created_at > now() - interval '45 minutes' order by created_at desc limit 1;"
+          }
+          row="$(fresh || true)"
+          if [ -z "$row" ]; then
+            echo "no backup in the last 45 minutes — asking for one now"
+            gh workflow run supabase-backup.yml --repo "$GITHUB_REPOSITORY" --ref main
+            for _ in $(seq 1 40); do
+              sleep 30
+              row="$(fresh || true)"
+              [ -n "$row" ] && break
+            done
+          fi
+          if [ -z "$row" ]; then
+            echo "::error::no verified backup in the last 45 minutes; a migration must not merge without one"
+            exit 1
+          fi
+          echo "fresh backup: $row"
+
+      - name: Snapshot production state before the merge
+        if: steps.detect.outputs.count != '0'
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f scripts/ops-production-state.sql > /tmp/before.txt
+          echo "state lines: $(wc -l < /tmp/before.txt)"
+          grep -c '^ledger|' /tmp/before.txt | sed 's/^/ledger rows: /'
+
+      - name: Keep the pre-merge snapshot
+        if: steps.detect.outputs.count != '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-state-before-${{ github.event.pull_request.head.sha }}
+          path: /tmp/before.txt
+          retention-days: 14

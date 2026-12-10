@@ -1,0 +1,94 @@
+name: Production state after merge
+# فحص قراءة فقط بعد أي دمج على main: بيقارن حالة الإنتاج بالصورة اللي البوابة
+# (migration-backup-gate) حفظتها قبل الدمج، وبيطلع أحمر لو حاجة اتغيّرت والهجرة
+# ما قالتش إنها ممكن تتغيّر، أو لو أوبجكت اختفى، أو ملف هجرة على main بلا صف ledger،
+# أو فيه إشعار شغل بلا مسار.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  verify:
+    name: Production state after merge
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Migration versions this merge brought
+        id: merge
+        run: |
+          set -euo pipefail
+          versions=$(git diff --name-only HEAD^1 HEAD -- 'supabase/migrations/*.sql' | sed 's#.*/##' | cut -d_ -f1 | sort -u | tr '\n' ' ')
+          echo "versions=$versions"
+          echo "versions=$versions" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch the pre-merge snapshot from the PR run
+        id: before
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          head_sha=$(gh api "/repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" \
+            --jq '[.[] | select(.merged_at != null)][0].head.sha // empty' || true)
+          echo "pr head sha: ${head_sha:-none}"
+          if [ -z "$head_sha" ]; then
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          artifact="production-state-before-$head_sha"
+          run_id=$(gh api "/repos/${{ github.repository }}/actions/artifacts?name=$artifact" \
+            --jq '.artifacts[0].workflow_run.id // empty' || true)
+          if [ -z "$run_id" ]; then
+            echo "no pre-merge snapshot named $artifact"
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mkdir -p /tmp/before
+          gh run download "$run_id" --repo "${{ github.repository }}" --name "$artifact" --dir /tmp/before
+          cp /tmp/before/before.txt /tmp/before.txt
+          echo "found=true" >> "$GITHUB_OUTPUT"
+          echo "snapshot lines: $(wc -l < /tmp/before.txt)"
+
+      - name: Production state now
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f scripts/ops-production-state.sql > /tmp/after.txt
+          echo "state lines: $(wc -l < /tmp/after.txt)"
+
+      - name: Compare with the pre-merge snapshot
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.before.outputs.found }}" != "true" ]; then
+            echo "::warning::no pre-merge snapshot for this merge; comparing the state with itself (objects, ledger and invariants are still checked)"
+            cp /tmp/after.txt /tmp/before.txt
+          fi
+          versions="${{ steps.merge.outputs.versions }}"
+          # كل هجرة بتقول الجداول اللي مسموح لبصمتها تتغيّر (ops/production-expectations.json).
+          jq --arg versions "$versions" '
+            . as $doc
+            | reduce ($versions | split(" ") | map(select(length > 0))[]) as $v
+                ({ digest_may_change: [] };
+                 .digest_may_change += ($doc[$v].digest_may_change // []))
+            | .digest_may_change |= unique
+          ' ops/production-expectations.json > /tmp/expectations.json
+          cat /tmp/expectations.json
+          node scripts/check-production-state.cjs /tmp/before.txt /tmp/after.txt /tmp/expectations.json supabase/migrations
+
+      - name: Keep the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-state-after-${{ github.sha }}
+          path: |
+            /tmp/before.txt
+            /tmp/after.txt
+          retention-days: 14
