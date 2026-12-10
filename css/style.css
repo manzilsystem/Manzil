@@ -3112,6 +3112,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     border-radius: var(--radius-75);
     transition: border-color var(--motion-150) var(--ease-standard), box-shadow var(--motion-150) var(--ease-standard);
 }
+/* السلكت بيرسم ارتفاع داخلي أكبر من الحقول (٥٣px مقابل ٤٥px) جنبهم في نفس النموذج،
+   والـline-height مش بيتطبّق على <select> في كروم، فالارتفاع بيتقفل على نفس ارتفاع الحقل. */
+#settingsModal .settings-field select { height: 2.8125rem; padding-block: var(--space-none); }
 #settingsModal .settings-field input:focus,
 #settingsModal .settings-field select:focus,
 #settingsModal .settings-field textarea:focus {
@@ -3773,10 +3776,10 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     gap: var(--space-40);
 }
 #settingsModal .settings-owner-action {
-    min-height: 2.5rem;
+    min-height: var(--ds-control-h-lg);
     padding: var(--space-35) var(--space-65);
     border: 1px solid color-mix(in srgb, var(--settings-accent) 32%, transparent);
-    border-radius: var(--radius-55);
+    border-radius: var(--ds-radius-modal-control);
     color: var(--settings-accent);
     background: color-mix(in srgb, var(--settings-accent) 10%, transparent);
     font-size: var(--font-62);
@@ -3840,10 +3843,10 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     align-items: center;
     justify-content: center;
     gap: var(--space-40);
-    min-height: 2.6rem;
+    min-height: var(--ds-control-h-lg);
     padding: var(--space-55) var(--space-95);
     border: 1px solid var(--settings-line);
-    border-radius: var(--radius-70);
+    border-radius: var(--ds-radius-modal-control);
     color: var(--settings-text);
     background: var(--settings-surface-raised);
     font-size: var(--font-72);
@@ -3855,7 +3858,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     color: var(--settings-accent);
 }
 #settingsModal .settings-save-button {
-    min-height: 2.6rem;
+    min-height: var(--ds-control-h-lg);
     padding: var(--space-55) var(--space-115);
     border-radius: var(--ds-radius-modal-control);
     color: var(--settings-ink-on-accent);
