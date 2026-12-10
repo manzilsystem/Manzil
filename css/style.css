@@ -513,45 +513,45 @@
        routing the rule through them introduces no visual change. */
     --manager-badge-surface: #e11d48;
     --manager-badge-ink: #fff;
-    --radius-lg: 1rem;
+    --radius-lg: 16px;
     --radius-pill: 999px;
     --radius-circle: 50%;
     /* WhatsApp bubble corner (7.5px): one token so the look is adjustable in one place. */
     --radius-bubble: 7.5px;
     /* الرئيسية: نصف قطر واحد للكارت (20px) وواحد للبلاط الداخلي (14px). */
-    --radius-card: 1.25rem;
-    --radius-tile: .875rem;
+    --radius-card: 20px;
+    --radius-tile: 14px;
     /* Canonical fine radius scale — the shared steps for the small corner radii
        used by chips, controls, inputs and inner surfaces. The token suffix is the
        value in hundredths of a rem (--radius-55 = .55rem). Values match the
        previous literals exactly, so routing them introduces no visual change.
        Corner rounding is theme-independent, so these live only in :root. */
-    --radius-55: .55rem;
-    --radius-60: .6rem;
-    --radius-65: .65rem;
-    --radius-70: .7rem;
-    --radius-75: .75rem;
-    --radius-80: .8rem;
-    --radius-85: .85rem;
-    --radius-90: .9rem;
-    --radius-95: .95rem;
+    --radius-55: 8.8px;
+    --radius-60: 9.6px;
+    --radius-65: 10.4px;
+    --radius-70: 11.2px;
+    --radius-75: 12px;
+    --radius-80: 12.8px;
+    --radius-85: 13.6px;
+    --radius-90: 14.4px;
+    --radius-95: 15.2px;
     /* Canonical radius tail — the remaining corner radii, kept tokenised so that
        no corner-radius declaration ever falls back to a raw literal. Same suffix
        convention (value in hundredths of a rem); every value matches the literal
        it replaced, so routing them introduces no visual change. --radius-none is
        the explicit square corner (a zero radius). */
     --radius-none: 0;
-    --radius-16: .16rem;
-    --radius-25: .25rem;
-    --radius-30: .3rem;
-    --radius-35: .35rem;
-    --radius-45: .45rem;
-    --radius-50: .5rem;
-    --radius-110: 1.1rem;
-    --radius-120: 1.2rem;
-    --radius-125: 1.25rem;
-    --radius-135: 1.35rem;
-    --radius-150: 1.5rem;
+    --radius-16: 2.56px;
+    --radius-25: 4px;
+    --radius-30: 4.8px;
+    --radius-35: 5.6px;
+    --radius-45: 7.2px;
+    --radius-50: 8px;
+    --radius-110: 17.6px;
+    --radius-120: 19.2px;
+    --radius-125: 20px;
+    --radius-135: 21.6px;
+    --radius-150: 24px;
     /* Canonical compact spacing scale — the shared steps for the tight
        padding/gap/margin values (a half rem and below). Same suffix convention as
        the radius scale (value in hundredths of a rem: --space-45 = .45rem); the
@@ -6398,6 +6398,30 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
   .sticky-modal-footer button.flex-1 { flex: 1 1 auto; }
 }
 
+/* أوفررايد محصور لأسطح الـDS (النوافذ اليومية): كلاسات Tailwind الـrem بتتحوّل لبكسل بقيمتها على الديسكتوب
+   (الجذر ١٦px) عشان الموبايل (الجذر ١٧px) ما يطلعش أكبر ٦.٢٥٪. الأبعاد والاستدارة بس — مفيش حشو ولا مسافات. */
+#incomeModal .rounded-xl,
+#expenseModal .rounded-xl,
+#residentModal .rounded-xl { border-radius: var(--radius-75); }
+#incomeModal .rounded-2xl,
+#expenseModal .rounded-2xl,
+#residentModal .rounded-2xl { border-radius: var(--radius-lg); }
+#incomeModal .rounded-3xl,
+#expenseModal .rounded-3xl,
+#residentModal .rounded-3xl { border-radius: var(--radius-150); }
+#incomeModal .min-h-11,
+#incomeModal .min-h-\[2\.75rem\],
+#expenseModal .min-h-11,
+#expenseModal .min-h-\[2\.75rem\],
+#residentModal .min-h-11,
+#residentModal .min-h-\[2\.75rem\] { min-block-size: 44px; }
+#incomeModal .min-w-\[2\.75rem\],
+#expenseModal .min-w-\[2\.75rem\],
+#residentModal .min-w-\[2\.75rem\] { min-inline-size: 44px; }
+#incomeModal .max-h-72 { max-block-size: 288px; }
+#residentModal .h-4 { block-size: 16px; }
+#residentModal .w-4 { inline-size: 16px; }
+
 /* نوافذ التحصيل والشقة والمصروف: ارتفاع واحد (٤٤px) وخط واحد (١٦px موبايل / ١٤px ديسكتوب) لعناصر التحكم،
    وزر إغلاق ٤٤ على الموبايل و٣٦ على الديسكتوب، واستدارة الحقول وكارت النافذة من توكنز الـDS.
    الحقول والـselect بارتفاع ثابت ٤٤px؛ الـtextarea مستثنى لأنه بياخد أكتر من سطر. */
@@ -6448,6 +6472,8 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     min-block-size: 36px;
   }
 }
+
+
 /* While a dialog is open, toasts sit in the free strip above it so they never cover its header or the focused field */
 body.modal-open #toastContainer { top: .5rem; }
 /* A dialog owns the screen, so the page behind it must not scroll. app.js derives body.modal-open
