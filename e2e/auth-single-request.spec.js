@@ -17,7 +17,14 @@ const SESSION = {
     user: { id: 'user-1', aud: 'authenticated', email: 'm@example.com', app_metadata: {}, user_metadata: {} }
 };
 
-test.setTimeout(120_000);
+test.setTimeout(180_000);
+// الانتظار على الشرط مش على الساعة: على runner مزنوق (٤ شاردات بتتنافس) الطلب بيتأخر
+// أكتر من ٥ ثواني والتست يفشل والكود سليم. بنستنى ظهور الطلب بمهلة واسعة،
+// وبنستخدم نافذة هدوء قصيرة بس لإثبات إن مفيش طلب زيادة.
+const POLL_TIMEOUT = 30_000;
+const QUIET_MS = 800;
+// مدة الاستجابة الوهمية لطلب الخروج في الـroute تحت (٨٠٠ms) + هامش.
+const LOGOUT_SETTLE_MS = 900;
 test('login, lock, direct login: one request per press and the second login is sent', async ({ page }) => {
     const calls = { token: 0, logout: 0 };
     // دخول المدير بقى بيمر بدالة manager-login (فيها قفل المحاولات) وبعدها setSession محلي،
@@ -60,7 +67,7 @@ test('login, lock, direct login: one request per press and the second login is s
     const submit = page.locator('.auth-login-form button[type="submit"]');
     await fill();
     await submit.dblclick();
-    await expect.poll(() => calls.token).toBe(1);
+    await expect.poll(() => calls.token, { timeout: POLL_TIMEOUT }).toBe(1);
     await expect(page.locator('#accessSwitchBtn')).toBeVisible();
     let logouts = 0;
     let tokens = 1;
@@ -73,23 +80,27 @@ test('login, lock, direct login: one request per press and the second login is s
         await fill();
         await page.keyboard.press('Enter');
         tokens += 1;
-        await expect.poll(() => calls.token, { timeout: 5000 }).toBe(tokens);
+        await expect.poll(() => calls.token, { timeout: POLL_TIMEOUT }).toBe(tokens);
         await expect(page.locator('#accessSwitchBtn')).toBeVisible();
-        await page.waitForTimeout(1300);
+        // الخروج اللي كان لسه في الطريق لازم يوصل، ومايتكررش.
+        await expect.poll(() => calls.logout, { timeout: POLL_TIMEOUT }).toBe(logouts);
+        await page.waitForTimeout(QUIET_MS);
         expect(calls.logout).toBe(logouts);
         expect(calls.token).toBe(tokens);
         // Signed in again: the lock and a login after the logout has fully finished.
         await page.locator('#accessSwitchBtn').click();
         logouts += 1;
         await expect(page.locator('#pinLockModal')).toBeVisible();
-        await page.waitForTimeout(1300);
+        // نستنى الخروج يخلص فعلًا (الطلب + مدة استجابته) قبل الدخول التاني.
+        await expect.poll(() => calls.logout, { timeout: POLL_TIMEOUT }).toBe(logouts);
+        await page.waitForTimeout(LOGOUT_SETTLE_MS);
         await fill();
         await submit.click();
         tokens += 1;
-        await expect.poll(() => calls.token, { timeout: 5000 }).toBe(tokens);
+        await expect.poll(() => calls.token, { timeout: POLL_TIMEOUT }).toBe(tokens);
         await expect(page.locator('#accessSwitchBtn')).toBeVisible();
     }
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(QUIET_MS);
     expect(calls.logout).toBe(logouts);
     expect(calls.token).toBe(tokens);
 });
