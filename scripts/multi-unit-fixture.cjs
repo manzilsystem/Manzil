@@ -48,6 +48,7 @@ async function counts() {
 }
 
 async function create() {
+    const baseline = await counts();
     // The auth trigger already writes the profile row, so this only fills in the
     // name and phone and never inserts a duplicate.
     const users = await api('/auth/v1/admin/users?per_page=200');
@@ -104,7 +105,7 @@ async function create() {
         managerId,
         buildingId,
         pinVersion: version,
-        before: await counts(),
+        before: baseline,
     };
     process.stdout.write(JSON.stringify(out));
 }

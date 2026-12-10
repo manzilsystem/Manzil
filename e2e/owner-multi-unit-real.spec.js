@@ -72,9 +72,10 @@ function watchBackend(page) {
     const log = [];
     page.on('response', async response => {
         const url = response.url();
-        if (!/\/(functions|auth)\/v1\//.test(url)) return;
+        const interesting = response.status() >= 400 || /\/(functions|auth)\/v1\//.test(url);
+        if (!interesting) return;
         let body = '';
-        try { body = (await response.text()).slice(0, 400); } catch {}
+        try { body = (await response.text()).slice(0, 500); } catch {}
         log.push(`${response.status()} ${response.request().method()} ${url} :: ${body}`);
     });
     page.on('pageerror', error => log.push(`pageerror: ${error.message}`));
