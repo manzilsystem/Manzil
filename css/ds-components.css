@@ -247,7 +247,7 @@ select.ds-control { cursor: pointer; }
     direction: ltr;
     unicode-bidi: isolate;
 }
-.ds-amount__currency { font-size: .78em; font-weight: var(--ds-weight-bold); color: var(--ds-text-3); }
+.ds-amount__currency { font-size: .9em; font-weight: var(--ds-weight-bold); color: var(--ds-text-3); }
 .ds-amount--figure { font-size: var(--ds-text-figure); }
 .ds-amount--lg { font-size: var(--ds-text-title); }
 .ds-amount--sm { font-size: var(--ds-text-caption); }
@@ -256,6 +256,8 @@ select.ds-control { cursor: pointer; }
 .ds-amount--cash { color: var(--ds-cash); }
 .ds-amount--due { color: var(--ds-warning); }
 .ds-amount--muted { color: var(--ds-text-3); font-weight: var(--ds-weight-semibold); }
+/* في صفوف المعاينة: المبلغ بيورث لون الصف (أخضر/أحمر) زي ما كان قبل كده */
+.ds-amount--inherit { color: inherit; }
 .ds-amount--sign::before { content: "+"; }
 .ds-amount--sign.ds-amount--negative::before { content: "−"; }
 
