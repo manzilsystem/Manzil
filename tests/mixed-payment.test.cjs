@@ -226,7 +226,7 @@ test('submitting a mixed payment saves every item under one shared reference', a
     assert.equal(harness.state.income.every(row => /\((\d+)\/3\)$/.test(row.notes.split(' · ')[0])), true);
     assert.equal(harness.calls.actions[0][0], 'تحصيل مختلط');
     assert.match(harness.calls.actions[0][1], /225/);
-    assert.match(harness.messages.at(-1)[0], /دفعة مختلطة من 3 بندًا/);
+    assert.match(harness.messages.at(-1)[0], /دفعة مختلطة من ٣ بنود/);
 });
 
 test('submitting with an invalid extra line saves nothing', async () => {

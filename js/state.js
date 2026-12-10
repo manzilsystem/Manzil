@@ -157,6 +157,49 @@ function fmtMoneyExact(value) {
     if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return whole ? fmtNumRaw(amount) : raw();
     return whole ? fmtNum(amount) : toArabicDigits(raw()).replace(/,/g, '٬').replace(/\./g, '٫');
 }
+
+/**
+ * عدد + معدود بالعربي الصح، بقاعدة واحدة لكل المعدودات:
+ * ٠ → صيغة «لا …» · ١ → المفرد · ٢ → المثنى · ٣–١٠ → «٣ جمع» · ١١–٩٩ → «١١ تمييز منصوب» · ١٠٠+ → «١٠٠ مفرد».
+ * forms: { zero, one, two, few, many, hundred }، و«adj» اختياري لصفة تتبع المعدود في نفس الحالة.
+ * options.raw: أرقام لاتينية (سطور التدقيق) بدل العربية.
+ */
+function arCountLabel(count, forms, options) {
+    const value = Math.max(0, Math.round(Number(count) || 0));
+    const key = value === 0 ? 'zero' : value === 1 ? 'one' : value === 2 ? 'two' : value <= 10 ? 'few' : value <= 99 ? 'many' : 'hundred';
+    const number = options && options.raw ? fmtNumRaw(value) : fmtNum(value);
+    let text;
+    if (key === 'zero') text = forms.zero || '';
+    else if (key === 'one') text = forms.one;
+    else if (key === 'two') text = forms.two;
+    else if (key === 'few') text = `${number} ${forms.few}`;
+    else if (key === 'many') text = `${number} ${forms.many}`;
+    else text = `${number} ${forms.hundred || forms.many}`;
+    if (text && forms.adj && forms.adj[key]) text += ` ${forms.adj[key]}`;
+    return text;
+}
+
+/** صيغ المعدودات المتكررة في شاشات الفلوس (تحصيل، مصروف، إشعارات). */
+const AR_COUNT_FORMS = {
+    months: { zero: 'لا شهور', one: 'شهر واحد', two: 'شهرين', few: 'شهور', many: 'شهرًا', hundred: 'شهر' },
+    payments: { zero: 'لا دفعات', one: 'دفعة واحدة', two: 'دفعتين', few: 'دفعات', many: 'دفعة', hundred: 'دفعة' },
+    units: { zero: 'لا شقق', one: 'شقة واحدة', two: 'شقتين', few: 'شقق', many: 'شقة', hundred: 'شقة' },
+    days: { zero: 'لا أيام', one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يومًا', hundred: 'يوم' },
+    items: { zero: 'لا بنود', one: 'بند واحد', two: 'بندين', few: 'بنود', many: 'بندًا', hundred: 'بند' },
+    itemsExtra: {
+        zero: 'لا بنود', one: 'بند واحد', two: 'بندين', few: 'بنود', many: 'بندًا', hundred: 'بند',
+        adj: { one: 'إضافي', two: 'إضافيين', few: 'إضافية', many: 'إضافيًا', hundred: 'إضافي' }
+    },
+    minutes: { zero: 'لا دقائق', one: 'دقيقة واحدة', two: 'دقيقتين', few: 'دقائق', many: 'دقيقة', hundred: 'دقيقة' }
+};
+
+function arMonthsLabel(count, options) { return arCountLabel(count, AR_COUNT_FORMS.months, options); }
+function arPaymentsLabel(count, options) { return arCountLabel(count, AR_COUNT_FORMS.payments, options); }
+function arUnitsLabel(count, options) { return arCountLabel(count, AR_COUNT_FORMS.units, options); }
+function arDaysLabel(count, options) { return arCountLabel(count, AR_COUNT_FORMS.days, options); }
+function arItemsLabel(count, options) { return arCountLabel(count, AR_COUNT_FORMS.items, options); }
+function arItemsExtraLabel(count, options) { return arCountLabel(count, AR_COUNT_FORMS.itemsExtra, options); }
+function arMinutesLabel(count, options) { return arCountLabel(count, AR_COUNT_FORMS.minutes, options); }
 /**
  * Number + noun with correct Arabic agreement: 0, 1, 2, 3-10 (plural), 11+ (singular).
  * forms = { zero, one, two, few, many }; `few` and `many` take the number as a prefix.

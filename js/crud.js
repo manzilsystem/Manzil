@@ -477,7 +477,7 @@ function paymentNoteForDisplay(note) {
     const match = text.match(/^دفعة موزعة\s+[A-Z0-9]+\s+\((\d+)\/(\d+)\)(?:\s*·\s*([\s\S]*))?$/i);
     if (!match) return text;
     const [, part, total, rest] = match;
-    const label = `دفعة موزعة على ${toArabicDigits(total)} أشهر · الجزء ${toArabicDigits(part)} من ${toArabicDigits(total)}`;
+    const label = `دفعة موزعة على ${arMonthsLabel(total)} · الجزء ${toArabicDigits(part)} من ${toArabicDigits(total)}`;
     return rest ? `${label} · ${rest}` : label;
 }
 
@@ -550,7 +550,7 @@ function buildResidentProfileHtml(resident) {
                 <span class="text-xs">${esc(displayMonth(item.month))}</span>
                 <strong class="text-xs text-rose-400 shrink-0">${fmtNum(item.amount)} ج.م</strong>
             </div>`).join('') + (unpaidMonths.length > 12
-                ? `<p class="text-xs text-slate-500 pt-2">تم عرض أقدم ١٢ شهرًا من أصل ${fmtNum(unpaidMonths.length)} شهر.</p>`
+                ? `<p class="text-xs text-slate-500 pt-2">تم عرض أقدم ١٢ شهرًا من أصل ${arMonthsLabel(unpaidMonths.length)}.</p>`
                 : '')
         : '<p class="text-xs text-emerald-400 text-center py-3">لا توجد متأخرات مستحقة.</p>';
     const paymentsHtml = recentPayments.length
@@ -668,7 +668,7 @@ function buildResidentProfileHtml(resident) {
                         <div><span>قيمة الاشتراك</span><strong class="num">${fmtNum(currentAmount)} ج.م</strong><em>شهريًا</em></div>
                         <div><span>المدفوع — ${esc(currentMonthDisplay)}</span><strong class="num is-ok">${fmtNum(currentPaid)} ج.م</strong><em>من ${fmtNum(currentAmount)} ج.م</em></div>
                         <div><span>المتبقي — ${esc(currentMonthDisplay)}</span><strong class="num${Number(currentOutstanding) > 0 ? ' is-danger' : ' is-ok'}">${fmtNum(currentOutstanding)} ج.م</strong><em>${Number(currentOutstanding) > 0 ? 'لسه ما اتدفعش' : 'تم السداد'}</em></div>
-                        <div><span>إجمالي المتأخرات</span><strong class="num${debt.totalDebt > 0 ? ' is-danger' : ''}">${fmtNum(debt.totalDebt)} ج.م</strong><em>${fmtNum(debt.count)} شهر</em></div>
+                        <div><span>إجمالي المتأخرات</span><strong class="num${debt.totalDebt > 0 ? ' is-danger' : ''}">${fmtNum(debt.totalDebt)} ج.م</strong><em>${arMonthsLabel(debt.count)}</em></div>
                     </div>
                     ${currentAdjustment > 0 ? `<p class="apt-file-note">إعفاءات وتخفيضات وتسويات ${esc(currentMonthDisplay)}: ${fmtNum(currentAdjustment)} ج.م</p>` : ''}
                     <h4 class="apt-file-heading">حساب الشهور</h4>
@@ -2459,8 +2459,8 @@ async function handleIncomeMonthPickerChange() {
         const addedMonths = Math.max(0, (toYear - fromYear) * 12 + (toMonth - fromMonth));
         const monthly = Number(resident.monthlyAmount) || 0;
         const addedText = monthly > 0
-            ? `\nسيضيف ذلك ${addedMonths} شهرًا، أي نحو ${fmtMoney(addedMonths * monthly)} متأخرات على الشقة.`
-            : `\nسيضيف ذلك ${addedMonths} شهرًا متأخرات على الشقة.`;
+            ? `\nسيضيف ذلك ${arMonthsLabel(addedMonths)}، أي نحو ${fmtMoney(addedMonths * monthly)} متأخرات على الشقة.`
+            : `\nسيضيف ذلك ${arMonthsLabel(addedMonths)} متأخرات على الشقة.`;
         const confirmed = confirm(`الشهر المختار ${label} قبل بداية محاسبة الشقة (${monthKeyToLabel(billingStartKey)}).${addedText}\nهل تريد تعديل بداية المحاسبة إلى ${label} لتحصيله؟`);
         if (!confirmed) {
             incomeSelectedMonths = new Set();
@@ -2684,7 +2684,7 @@ function renderIncomeResidentSummary() {
             <span class="rounded-full border px-2 py-0.5 text-xs font-bold ${statusClass}">${statusText}</span>
         </div>
         <p class="text-slate-400">الاشتراك الحالي: ${fmtNum(summary?.currentSubscription || 0)} ج.م · مستحق هذا الشهر: ${fmtNum(summary?.currentOutstanding || 0)} ج.م</p>
-        <p class="text-slate-400">المتأخرات: ${fmtNum(debt.totalDebt)} ج.م (${fmtNum(debt.count)} شهر) · آخر دفعة: ${crudHtmlEscape(lastPaymentText)}</p>
+        <p class="text-slate-400">المتأخرات: ${fmtNum(debt.totalDebt)} ج.م (${arMonthsLabel(debt.count)}) · آخر دفعة: ${crudHtmlEscape(lastPaymentText)}</p>
         <p class="text-emerald-300">الغرض: ${crudHtmlEscape(crudIncomePurposeLabel(purpose))} · الصندوق: ${crudHtmlEscape(crudCashAccountLabel(cashAccountCode))}</p>`;
     box.classList.remove('hidden');
 }
@@ -2987,7 +2987,7 @@ function previewIncomeAllocation() {
     const monthsSummary = document.getElementById('incomeMonthsSummary');
     if (monthsSummary) {
         monthsSummary.textContent = selectedMonths.length
-            ? `${fmtNum(selectedMonths.length)} شهر · مستحق ${fmtMoneyExact(selectedTotalCents / 100)} ج.م`
+            ? `${arMonthsLabel(selectedMonths.length)} · مستحق ${fmtMoneyExact(selectedTotalCents / 100)} ج.م`
             : '';
     }
     if (selectionHint) {
@@ -2996,7 +2996,7 @@ function previewIncomeAllocation() {
         } else if (!selectedMonths.length) {
             selectionHint.textContent = 'اختر شهرًا واحدًا على الأقل من قائمة شهور السداد.';
         } else {
-            selectionHint.textContent = `المحدد: ${fmtNum(selectedMonths.length)} شهر · المستحق ${fmtMoneyExact(selectedTotalCents / 100)} ج.م · المدفوع الآن ${Number.isFinite(amount) ? fmtNum(amount) : 0} ج.م`;
+            selectionHint.textContent = `المحدد: ${arMonthsLabel(selectedMonths.length)} · المستحق ${fmtMoneyExact(selectedTotalCents / 100)} ج.م · المدفوع الآن ${Number.isFinite(amount) ? fmtNum(amount) : 0} ج.م`;
         }
     }
     if (outstandingHint) {
@@ -3008,7 +3008,7 @@ function previewIncomeAllocation() {
             if (selectedMonths.length) {
                 parts.push(`${selectedMonthLate ? 'ضمن المحدد شهور متأخرة — ' : ''}مستحق الشهور المحددة: ${fmtMoneyExact(selectedTotalCents / 100)} ج.م`);
             }
-            if (debt.count > 0) parts.push(`متأخرات حالية: ${fmtNum(debt.totalDebt)} ج.م (${fmtNum(debt.count)} شهر)`);
+            if (debt.count > 0) parts.push(`متأخرات حالية: ${fmtNum(debt.totalDebt)} ج.م (${arMonthsLabel(debt.count)})`);
             outstandingHint.textContent = parts.join(' · ');
         }
     }
@@ -3099,7 +3099,7 @@ function previewIncomeAllocation() {
     if (!isSubscription) {
         preview.classList.remove('hidden');
         summary.textContent = hasExtras
-            ? `بند أساسي «${crudIncomePurposeLabel(purpose)}» بمبلغ ${fmtMoneyExact(amount)} ج.م في ${crudCashAccountLabel(cashAccountCode)}، مع ${extraLines.length} بند إضافي. إجمالي الدفعة ${fmtMoneyExact(collectedCents / 100)} ج.م.`
+            ? `بند أساسي «${crudIncomePurposeLabel(purpose)}» بمبلغ ${fmtMoneyExact(amount)} ج.م في ${crudCashAccountLabel(cashAccountCode)}، مع ${arItemsExtraLabel(extraLines.length)}. إجمالي الدفعة ${fmtMoneyExact(collectedCents / 100)} ج.م.`
             : `سيُسجل تحصيل «${crudIncomePurposeLabel(purpose)}» بمبلغ ${fmtNum(amount)} ج.م في ${crudCashAccountLabel(cashAccountCode)} دون توزيعه على أشهر الاشتراك.`;
         rows.innerHTML = `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>الغرض</span><strong>${esc(crudIncomePurposeLabel(purpose))}</strong></div>`
             + `<div class="flex justify-between items-center gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>الصندوق المستلم</span><strong class="cash-account-tag">${esc(crudCashAccountLabel(cashAccountCode))}</strong></div>`
@@ -3153,7 +3153,7 @@ function previewIncomeAllocation() {
         : '';
     summary.textContent = allocation.remainingCents > 0
         ? `تم توزيع ${fmtNum(allocation.totalAllocated)} من ${fmtNum(amount)} ج.م. المتبقي ${fmtNum(allocation.remainingAmount)} ج.م أكبر من المستحق في الشهور المختارة والشهور الـ١٢ التالية؛ قلّل المبلغ أو أضف شهورًا.`
-        : `سيتم توزيع ${fmtNum(allocation.totalAllocated)} ج.م على ${fmtNum(allocation.allocations.length)} شهر${prepaidCents > 0 ? '، منها دفعة مقدمة' : ''}.`
+        : `سيتم توزيع ${fmtNum(allocation.totalAllocated)} ج.م على ${arMonthsLabel(allocation.allocations.length)}${prepaidCents > 0 ? '، منها دفعة مقدمة' : ''}.`
             + (selectedMonthLate ? ' الدفعة تشمل شهورًا متأخرة.' : '')
             + (hasExtras ? ` إجمالي الدفعة ${fmtMoneyExact(collectedCents / 100)} ج.م.` : '');
     rows.innerHTML = allocation.allocations.map(item => {
@@ -3275,7 +3275,7 @@ async function submitIncomePayment(input, options = {}) {
         const minutesAgo = Math.max(1, Math.round((Date.now() - Date.parse(duplicatePayment.date)) / 60000));
         const duplicateText = typeof buildIncomeDuplicateWarningText === 'function'
             ? buildIncomeDuplicateWarningText(amount, month, minutesAgo)
-            : `فيه دفعة ${fmtNum(amount)} على ${displayMonth(month)} مسجلة قبل ${minutesAgo} دقيقة — متأكد إنها مش تكرار؟`;
+            : `فيه دفعة ${fmtNum(amount)} على ${displayMonth(month)} مسجلة قبل ${arMinutesLabel(minutesAgo)} — متأكد إنها مش تكرار؟`;
         if (!confirm(duplicateText)) {
             showIncomeFieldError('incomeAmount', 'راجع المبلغ المدفوع.', 2);
             return;
@@ -3283,7 +3283,7 @@ async function submitIncomePayment(input, options = {}) {
     }
     if (isSubscription && getIncomeFutureMonthsAhead(allocation) > 12) {
         const ahead = getIncomeFutureMonthsAhead(allocation);
-        if (!confirm(`المبلغ ${fmtNum(amount)} ج.م يغطي حتى ${allocation.allocations[allocation.allocations.length - 1].month} (بعد ${ahead} شهرًا من الآن، أكثر من ١٢ شهرًا مقدمًا).\nهل أنت متأكد أنه ليس خطأ في المبلغ؟`)) {
+        if (!confirm(`المبلغ ${fmtNum(amount)} ج.م يغطي حتى ${allocation.allocations[allocation.allocations.length - 1].month} (بعد ${arMonthsLabel(ahead)} من الآن، أكثر من ١٢ شهرًا مقدمًا).\nهل أنت متأكد أنه ليس خطأ في المبلغ؟`)) {
             showIncomeFieldError('incomeAmount', 'راجع المبلغ المدفوع.', 2);
             return;
         }
@@ -3340,12 +3340,12 @@ async function submitIncomePayment(input, options = {}) {
         ).join(' + ');
         logAction(
             'تحصيل مختلط',
-            `${resident.name} - ${fmtNumRaw(collectedTotal)} ج.م - ${getIncomePaymentMethodLabel(paymentMethod)} - ${rows.length} بند - ${breakdown} - ${paymentReference}`
+            `${resident.name} - ${fmtNumRaw(collectedTotal)} ج.م - ${getIncomePaymentMethodLabel(paymentMethod)} - ${arItemsLabel(rows.length, { raw: true })} - ${breakdown} - ${paymentReference}`
         );
     } else if (isSubscription && allocation) {
         logAction(
             'تحصيل موزع',
-            `${resident.name} - ${fmtNumRaw(amount)} ج.م - ${getIncomePaymentMethodLabel(paymentMethod)} - ${crudCashAccountLabel(cashAccountCode)} - ${allocation.allocations.length} شهر - ${paymentReference}`
+            `${resident.name} - ${fmtNumRaw(amount)} ج.م - ${getIncomePaymentMethodLabel(paymentMethod)} - ${crudCashAccountLabel(cashAccountCode)} - ${arMonthsLabel(allocation.allocations.length, { raw: true })} - ${paymentReference}`
         );
     } else {
         logAction(
@@ -3366,9 +3366,9 @@ async function submitIncomePayment(input, options = {}) {
         renderAll();
         toast(
             hasExtras
-                ? `تم تسجيل دفعة مختلطة من ${rows.length} بندًا`
+                ? `تم تسجيل دفعة مختلطة من ${arItemsLabel(rows.length)}`
                 : allocatedCount > 1
-                    ? `تم توزيع التحصيل على ${allocatedCount} أشهر`
+                    ? `تم توزيع التحصيل على ${arMonthsLabel(allocatedCount)}`
                     : 'تم تسجيل التحصيل',
             'success'
         );

@@ -25,6 +25,17 @@ vm.runInContext(
     ctx
 );
 
+// عدد + معدود: الدوال نفسها من js/state.js (مصدر واحد للقاعدة)، في سياق مستقل.
+const countCtx = vm.createContext({});
+vm.runInContext(
+    source
+    + '\nthis.arCountLabel = arCountLabel; this.arMonthsLabel = arMonthsLabel; this.arPaymentsLabel = arPaymentsLabel;'
+    + ' this.arUnitsLabel = arUnitsLabel; this.arDaysLabel = arDaysLabel; this.arItemsLabel = arItemsLabel;'
+    + ' this.arItemsExtraLabel = arItemsExtraLabel; this.arMinutesLabel = arMinutesLabel; this.AR_COUNT_FORMS = AR_COUNT_FORMS;',
+    countCtx,
+    { filename: 'js/state.js' }
+);
+
 module.exports = {
     toArabicDigits: ctx.toArabicDigits,
     toLatinDigits: ctx.toLatinDigits,
@@ -42,6 +53,15 @@ module.exports = {
     formatApartmentLabel: ctx.formatApartmentLabel,
     formatApartmentLabelMessage: ctx.formatApartmentLabelMessage,
     incomeReceiptReference: ctx.incomeReceiptReference,
+    arCountLabel: countCtx.arCountLabel,
+    arMonthsLabel: countCtx.arMonthsLabel,
+    arPaymentsLabel: countCtx.arPaymentsLabel,
+    arUnitsLabel: countCtx.arUnitsLabel,
+    arDaysLabel: countCtx.arDaysLabel,
+    arItemsLabel: countCtx.arItemsLabel,
+    arItemsExtraLabel: countCtx.arItemsExtraLabel,
+    arMinutesLabel: countCtx.arMinutesLabel,
+    AR_COUNT_FORMS: countCtx.AR_COUNT_FORMS,
     // Sandboxes only need the current time; the Cairo/server clock logic has its own tests.
     appNow: () => new Date(),
     // The sandboxes stub fmtNum, so the document wrapper only needs to run the builder.
