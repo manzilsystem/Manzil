@@ -1200,6 +1200,23 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .report-change-negative { color: var(--state-danger); font-weight: var(--weight-700); }
 .report-change-neutral { color: var(--text-muted); font-weight: var(--weight-700); }
 .report-compare-prev { color: var(--text-muted); }
+/* المقارنة بالتفصيل: جدول على الشاشات الكبيرة، وكارت لكل تصنيف على الموبايل — مفيش سكرول أفقي.
+   الكروت والجدول من نفس النموذج، فالأرقام واحدة. */
+.comparison-detail-cards, .comparison-detail-caption { display: none; }
+.comparison-detail-block .report-note { margin-top: var(--space-55); }
+@media screen and (max-width: 639.98px) {
+    .comparison-detail-table { display: none; }
+    .comparison-detail-caption { display: block; margin: var(--space-none) var(--space-none) var(--space-40); color: var(--text-muted); font-size: var(--font-64); line-height: var(--leading-160); }
+    .comparison-detail-cards { display: grid; gap: var(--space-40); margin: var(--space-none); padding: var(--space-none); list-style: none; }
+    .comparison-detail-card { display: grid; gap: var(--space-30); padding: var(--space-50); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 40%, transparent); }
+    .comparison-detail-card.is-total { border-color: var(--accent-color); }
+    .comparison-detail-card-title { margin: var(--space-none); color: var(--text-main); font-size: var(--font-80); font-weight: var(--weight-800); }
+    .comparison-detail-card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-30); }
+    .comparison-detail-cell { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+    .comparison-detail-cell span { color: var(--text-muted); font-size: var(--font-64); font-weight: var(--weight-500); }
+    .comparison-detail-cell b { font-size: var(--font-72); font-weight: var(--weight-700); overflow-wrap: anywhere; }
+    .comparison-detail-card-rate { margin: var(--space-none); color: var(--text-muted); font-size: var(--font-64); }
+}
 .report-compare-current { font-weight: var(--weight-700); }
 .report-block-title { display: flex; align-items: center; justify-content: space-between; gap: var(--space-50); margin-bottom: var(--space-10); color: var(--text-main); font-size: var(--font-78); font-weight: var(--weight-800); }
 .report-block-count { padding: var(--space-15) var(--space-55); border: 1px solid var(--border-color); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--bg-input) 60%, transparent); color: var(--text-muted); font-size: var(--font-68); font-weight: var(--weight-800); }

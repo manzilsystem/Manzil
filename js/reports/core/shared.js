@@ -1157,6 +1157,8 @@ function downloadCsv(filename, rows) {
 }
 
 let periodReportSnapshot = null;
+// تفصيل المقارنة (صف لكل غرض/تصنيف) المحسوب مع آخر معاينة — التصدير بياخد نفس الأرقام من هنا.
+let periodReportComparisonBreakdown = null;
 let periodReportSignature = '';
 
 function setPeriodReportMonthValue(id, monthKey) {
@@ -1237,6 +1239,7 @@ function clearPeriodReportPreview(message) {
         window.__manzilPeriodReportRequestToken = (window.__manzilPeriodReportRequestToken || 0) + 1;
     }
     periodReportSnapshot = null;
+    periodReportComparisonBreakdown = null;
     periodReportSignature = '';
     setPeriodReportActionsEnabled(false);
     const preview = document.getElementById('periodReportPreview');
@@ -1263,6 +1266,7 @@ function invalidatePeriodReportIfStale() {
 }
 
 let expensesReportSnapshot = null;
+let expensesReportComparisonBreakdown = null;
 let expensesReportSignature = '';
 
 function getExpenseCategoryValue(expense) {
@@ -1324,6 +1328,7 @@ function setExpensesReportActionsEnabled(enabled) {
 function clearExpensesReportPreview(message) {
     reportPreviewDestroyChart('expensesReportChart');
     expensesReportSnapshot = null;
+    expensesReportComparisonBreakdown = null;
     expensesReportSignature = '';
     setExpensesReportActionsEnabled(false);
     const preview = document.getElementById('expensesReportPreview');

@@ -311,6 +311,236 @@ function esc(value) {
 }
 
 // ============================================
+// تفصيل المقارنة (صف لكل تصنيف/غرض)
+// ============================================
+
+/** حد «الأساس الصغير» بالسنتات: أقل من ١٠٠ ج.م فالنسبة ممكن تضخّم الفرق. */
+const COMPARISON_SMALL_BASE_CENTS = 10000;
+
+/**
+ * تنسيق مبلغ بالسنتات لمقارنة التفصيل.
+ * @param {number|null|undefined} cents
+ * @returns {string}
+ */
+function compareBreakdownMoney(cents) {
+  if (cents === null || cents === undefined) return '—';
+  return compareFormatMoney(Number(cents) / 100);
+}
+
+/**
+ * إشارة التغير بالعربي مع المبلغ.
+ * @param {number} deltaCents
+ * @returns {string}
+ */
+function compareBreakdownDelta(deltaCents) {
+  const value = Number(deltaCents) || 0;
+  // صفر حقيقي يظهر صفر؛ «—» محجوزة للحقل الغايب بس.
+  if (value === 0) return compareBreakdownMoney(0);
+  const arrow = value > 0 ? '▲' : '▼';
+  const sign = value > 0 ? '+' : '−';
+  return `${arrow} ${sign}${compareFormatMoney(Math.abs(value) / 100)}`;
+}
+
+/**
+ * بناء تفصيل المقارنة: صف لكل تصنيف أو غرض، مع صف إجمالي يطابق إجمالي التقرير.
+ * الحقل الغايب ≠ صفر: التصنيف الموجود في فترة واحدة بس بياخد «—» في الفترة التانية،
+ * والنسبة بتتحول لـ«جديد» أو «اتشال» بدل رقم مضلل.
+ * @param {{rows: Array<{label: string, cents: number}>, totalCents: number}} current
+ * @param {{rows: Array<{label: string, cents: number}>, totalCents: number}} previous
+ * @param {{rowLabel?: string, currentRange?: string, previousRange?: string, lowerIsBetter?: boolean}} [options]
+ * @returns {{rowLabel: string, currentRange: string, previousRange: string, rows: Array<Object>, totals: Object, hasSmallBase: boolean}|null}
+ */
+function buildComparisonBreakdownModel(current, previous, options = {}) {
+  const rowLabel = options.rowLabel || 'البند';
+  const lowerIsBetter = options.lowerIsBetter === true;
+  const toMap = source => {
+    const map = new Map();
+    (Array.isArray(source && source.rows) ? source.rows : []).forEach(row => {
+      const label = String(row && row.label || '').trim();
+      if (!label) return;
+      map.set(label, (map.get(label) || 0) + Math.round(Number(row.cents) || 0));
+    });
+    return map;
+  };
+  const currentMap = toMap(current);
+  const previousMap = toMap(previous);
+  if (!currentMap.size && !previousMap.size) return null;
+
+  const labels = Array.from(new Set([...currentMap.keys(), ...previousMap.keys()]));
+  let hasSmallBase = false;
+  const rows = labels.map(label => {
+    const hasCurrent = currentMap.has(label);
+    const hasPrevious = previousMap.has(label);
+    const currentCents = hasCurrent ? currentMap.get(label) : null;
+    const previousCents = hasPrevious ? previousMap.get(label) : null;
+    const status = hasCurrent && hasPrevious ? 'both' : (hasCurrent ? 'new' : 'removed');
+    let deltaText = '—';
+    let rateText = '—';
+    let rate = null;
+    let className = 'report-change-neutral';
+    let smallBase = false;
+
+    if (status === 'new') {
+      rateText = 'جديد';
+    } else if (status === 'removed') {
+      rateText = 'اتشال';
+    } else {
+      const delta = currentCents - previousCents;
+      deltaText = compareBreakdownDelta(delta);
+      if (previousCents > 0) {
+        smallBase = previousCents < COMPARISON_SMALL_BASE_CENTS;
+        if (smallBase) hasSmallBase = true;
+        rate = Math.round((delta / previousCents) * 100);
+        rateText = `${rate > 0 ? '+' : rate < 0 ? '−' : ''}${compareFormatNumber(Math.abs(rate))}%`;
+        if (delta !== 0) {
+          const improved = lowerIsBetter ? delta < 0 : delta > 0;
+          className = improved ? 'report-change-positive' : 'report-change-negative';
+        }
+      } else {
+        rateText = '—';
+      }
+    }
+
+    return {
+      label,
+      status,
+      currentCents,
+      previousCents,
+      currentText: compareBreakdownMoney(currentCents),
+      previousText: compareBreakdownMoney(previousCents),
+      deltaCents: status === 'both' ? currentCents - previousCents : null,
+      deltaText,
+      rate,
+      rateText: smallBase ? `${rateText} *` : rateText,
+      smallBase,
+      className
+    };
+  });
+
+  const currentTotal = Number(current && current.totalCents) || 0;
+  const previousTotal = Number(previous && previous.totalCents) || 0;
+  const totalDelta = currentTotal - previousTotal;
+  let totalRateText = '—';
+  let totalRate = null;
+  let totalSmallBase = false;
+  let totalClassName = 'report-change-neutral';
+  if (previousTotal > 0) {
+    totalSmallBase = previousTotal < COMPARISON_SMALL_BASE_CENTS;
+    if (totalSmallBase) hasSmallBase = true;
+    totalRate = Math.round((totalDelta / previousTotal) * 100);
+    const rate = totalRate;
+    totalRateText = `${rate > 0 ? '+' : rate < 0 ? '−' : ''}${compareFormatNumber(Math.abs(rate))}%`;
+    if (totalDelta !== 0) {
+      const improved = lowerIsBetter ? totalDelta < 0 : totalDelta > 0;
+      totalClassName = improved ? 'report-change-positive' : 'report-change-negative';
+    }
+  }
+  if (totalSmallBase) totalRateText = `${totalRateText} *`;
+
+  return {
+    rowLabel,
+    currentRange: options.currentRange || '',
+    previousRange: options.previousRange || '',
+    rows,
+    hasSmallBase,
+    totals: {
+      currentCents: currentTotal,
+      previousCents: previousTotal,
+      currentText: compareBreakdownMoney(currentTotal),
+      previousText: compareBreakdownMoney(previousTotal),
+      deltaText: compareBreakdownDelta(totalDelta),
+      rate: totalRate,
+      rateText: totalRateText,
+      smallBase: totalSmallBase,
+      className: totalClassName
+    }
+  };
+}
+
+/**
+ * صفوف تفصيل المقارنة للـCSV وExcel بنفس ترتيب الشاشة ونفس الأرقام.
+ * الحقل الغايب «—» مش صفر، والنسبة رقم لما الأساس موجب وإلا «جديد» أو «اتشال».
+ * @param {Object|null} breakdown
+ * @returns {Array<Array<string|number>>}
+ */
+function comparisonBreakdownExportRows(breakdown) {
+  if (!breakdown || !Array.isArray(breakdown.rows) || !breakdown.rows.length) return [];
+  const amount = cents => (cents === null || cents === undefined ? '—' : cents / 100);
+  const rateCell = row => (row.status === 'new' ? 'جديد' : row.status === 'removed' ? 'اتشال' : (row.rate === null || row.rate === undefined ? '—' : row.rate));
+  const rows = [[breakdown.rowLabel, breakdown.previousRange, breakdown.currentRange, 'التغير', 'النسبة %']];
+  breakdown.rows.forEach(row => {
+    rows.push([row.label, amount(row.previousCents), amount(row.currentCents), amount(row.deltaCents), rateCell(row)]);
+  });
+  const totals = breakdown.totals || {};
+  rows.push([
+    'الإجمالي',
+    amount(totals.previousCents),
+    amount(totals.currentCents),
+    amount((Number(totals.currentCents) || 0) - (Number(totals.previousCents) || 0)),
+    totals.rate === null || totals.rate === undefined ? '—' : totals.rate
+  ]);
+  if (breakdown.hasSmallBase) rows.push(['* الأساس أقل من ١٠٠ ج.م، فالنسبة مضخّمة — بص على فرق المبلغ.']);
+  return rows;
+}
+
+/**
+ * عرض بلوك «المقارنة بالتفصيل»: جدول على الشاشات الكبيرة، وكارت لكل تصنيف على الموبايل.
+ * الكروت من نفس النموذج، فالأرقام ما تختلفش بين الجدول والكارت.
+ * @param {Object|null} breakdown
+ * @returns {string}
+ */
+function renderComparisonBreakdownHtml(breakdown) {
+  if (!breakdown || !Array.isArray(breakdown.rows) || !breakdown.rows.length) return '';
+  const headers = [breakdown.rowLabel, breakdown.previousRange, breakdown.currentRange, 'التغير', 'النسبة'];
+  const head = headers.map((header, index) =>
+    '<th scope="col"' + (index ? ' class="sheet-num"' : '') + '>' + esc(header) + '</th>').join('');
+  const cellRow = (label, previousText, currentText, deltaText, rateText, rateClass) => '<tr>'
+    + '<td>' + esc(label) + '</td>'
+    + '<td class="sheet-num">' + previousText + '</td>'
+    + '<td class="sheet-num">' + currentText + '</td>'
+    + '<td class="sheet-num">' + deltaText + '</td>'
+    + '<td class="sheet-num"><span class="' + rateClass + '">' + esc(rateText) + '</span></td>'
+    + '</tr>';
+  const body = breakdown.rows.map(row =>
+    cellRow(row.label, row.previousText, row.currentText, row.deltaText, row.rateText, row.className)).join('');
+  const totals = breakdown.totals || {};
+  const foot = cellRow('الإجمالي', totals.previousText, totals.currentText, totals.deltaText, totals.rateText, totals.className);
+
+  const card = (label, previousText, currentText, deltaText, rateText, rateClass, isTotal) =>
+    '<li class="comparison-detail-card' + (isTotal ? ' is-total' : '') + '">'
+    + '<p class="comparison-detail-card-title">' + esc(label) + '</p>'
+    + '<div class="comparison-detail-card-grid">'
+    + '<div class="comparison-detail-cell"><span>سابق</span><b>' + previousText + '</b></div>'
+    + '<div class="comparison-detail-cell"><span>حالي</span><b>' + currentText + '</b></div>'
+    + '<div class="comparison-detail-cell"><span>تغير</span><b>' + deltaText + '</b></div>'
+    + '</div>'
+    + '<p class="comparison-detail-card-rate">النسبة: <b class="' + rateClass + '">' + esc(rateText) + '</b></p>'
+    + '</li>';
+  const cards = breakdown.rows.map(row =>
+    card(row.label, row.previousText, row.currentText, row.deltaText, row.rateText, row.className, false)).join('')
+    + card('الإجمالي', totals.previousText, totals.currentText, totals.deltaText, totals.rateText, totals.className, true);
+
+  const note = (breakdown.rowLabel || 'البند') + ' اللي مفيش في الفترة التانية بياخد «—» مش ٠، والنسبة بتبقى «جديد» أو «اتشال».'
+    + (breakdown.hasSmallBase ? ' و* معناها إن أساس النسبة أقل من ١٠٠ ج.م، فالنسبة مضخّمة — بص على فرق المبلغ.' : '');
+  const caption = 'سابق: ' + breakdown.previousRange + ' • حالي: ' + breakdown.currentRange;
+  const title = 'المقارنة بالتفصيل';
+
+  return '<div class="report-block comparison-detail-block" data-comparison-breakdown="1">'
+    + '<div class="report-block-head">'
+    + '<h3 class="report-block-title">' + esc(title) + ' <span class="report-block-count">' + compareFormatNumber(breakdown.rows.length) + '</span></h3>'
+    + '<button type="button" class="report-block-toggle no-print" data-report-block-toggle aria-expanded="true"'
+    + ' aria-label="طي قسم ' + esc(title) + '" title="طي القسم"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>'
+    + '</div>'
+    + '<div class="report-block-body">'
+    + '<div class="sheet-wrap comparison-detail-table"><table class="sheet-table statement-table">'
+    + '<thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div>'
+    + '<p class="comparison-detail-caption">' + esc(caption) + '</p>'
+    + '<ul class="comparison-detail-cards">' + cards + '</ul>'
+    + '<div class="report-note" data-comparison-breakdown-note="1"><p>' + esc(note) + '</p></div>'
+    + '</div></div>';
+}
+
+// ============================================
 // تصدير عالمي (Global Export)
 // ============================================
 if (typeof window !== 'undefined') {
@@ -324,4 +554,7 @@ if (typeof window !== 'undefined') {
   window.buildComparisonModel = buildComparisonModel;
   window.buildReportComparisonHtml = buildReportComparisonHtml;
   window.renderComparisonHtml = renderComparisonHtml;
+  window.buildComparisonBreakdownModel = buildComparisonBreakdownModel;
+  window.renderComparisonBreakdownHtml = renderComparisonBreakdownHtml;
+  window.comparisonBreakdownExportRows = comparisonBreakdownExportRows;
 }

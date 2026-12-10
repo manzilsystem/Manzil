@@ -1694,6 +1694,58 @@ function periodComparisonNoticeHtml(reason) {
 }
 
 /**
+ * تفصيل المقارنة لتقرير الفترة: صف لكل غرض، والإجمالي بيطابق «إجمالي التحصيل» في بلوك المقارنة.
+ * @param {Object} currentReport
+ * @param {Object} previousReport
+ * @param {Object|null} comparison
+ * @returns {Object|null}
+ */
+function buildPeriodComparisonBreakdown(currentReport, previousReport, comparison) {
+    if (typeof buildComparisonBreakdownModel !== 'function') return null;
+    const purposeRows = report => (Array.isArray(report.purposes) ? report.purposes : [])
+        .map(item => ({ label: item.label, cents: item.cents }));
+    return buildComparisonBreakdownModel(
+        { rows: purposeRows(currentReport), totalCents: Number(currentReport.totals && currentReport.totals.totalIncomeCents) || 0 },
+        { rows: purposeRows(previousReport), totalCents: Number(previousReport.totals && previousReport.totals.totalIncomeCents) || 0 },
+        {
+            rowLabel: 'الغرض',
+            previousRange: comparison ? comparison.previousRange : (previousReport.rangeLabel || ''),
+            currentRange: comparison ? comparison.currentRange : (currentReport.rangeLabel || ''),
+            lowerIsBetter: false
+        }
+    );
+}
+
+/**
+ * بناء مقارنة الفترة مع تفصيلها.
+ * @param {Object} currentReport - التقرير الحالي
+ * @param {string} purposeFilter
+ * @param {string} cashAccountFilter
+ * @param {string} residentFilter
+ * @returns {{html: string, breakdown: Object|null}}
+ */
+function buildPeriodComparison(currentReport, purposeFilter, cashAccountFilter, residentFilter) {
+    const mode = getPeriodComparisonMode();
+    if (!mode || mode === 'none' || typeof getComparisonRange !== 'function') return { html: '', breakdown: null };
+
+    const range = getComparisonRange(currentReport.fromMonth, currentReport.toMonth, mode);
+    if (!range || !range.fromMonth || !range.toMonth) return { html: periodComparisonNoticeHtml('تعذر تحديد فترة المقارنة.'), breakdown: null };
+
+    const previousReport = buildPeriodReport(range.fromMonth, range.toMonth, purposeFilter, cashAccountFilter, residentFilter);
+    if (!previousReport) return { html: periodComparisonNoticeHtml('الفترة المقابلة (' + displayMonth(range.fromMonth) + ' إلى ' + displayMonth(range.toMonth) + ') غير صالحة.'), breakdown: null };
+    const prevTotals = previousReport.totals || {};
+    const hasData = ['expectedCents', 'collectedCents', 'expenseCents', 'totalIncomeCents', 'movementCount']
+        .some(key => Number(prevTotals[key] || 0) !== 0);
+    if (!hasData) return { html: periodComparisonNoticeHtml('مفيش حركات أو مستحقات مسجلة في ' + displayMonth(range.fromMonth) + ' إلى ' + displayMonth(range.toMonth) + '.'), breakdown: null };
+
+    const comparison = buildComparisonModel(currentReport, previousReport);
+    if (!comparison) return { html: periodComparisonNoticeHtml('تعذر بناء المقارنة.'), breakdown: null };
+    const breakdown = buildPeriodComparisonBreakdown(currentReport, previousReport, comparison);
+    const breakdownHtml = typeof renderComparisonBreakdownHtml === 'function' ? renderComparisonBreakdownHtml(breakdown) : '';
+    return { html: renderComparisonHtml(comparison) + breakdownHtml, breakdown };
+}
+
+/**
  * بناء وعرض مقارنة الفترة
  * @param {Object} currentReport - التقرير الحالي
  * @param {string} purposeFilter
@@ -1702,21 +1754,7 @@ function periodComparisonNoticeHtml(reason) {
  * @returns {string} - HTML المقارنة
  */
 function buildPeriodComparisonHtml(currentReport, purposeFilter, cashAccountFilter, residentFilter) {
-    const mode = getPeriodComparisonMode();
-    if (!mode || mode === 'none' || typeof getComparisonRange !== 'function') return '';
-
-    const range = getComparisonRange(currentReport.fromMonth, currentReport.toMonth, mode);
-    if (!range || !range.fromMonth || !range.toMonth) return periodComparisonNoticeHtml('تعذر تحديد فترة المقارنة.');
-
-    const previousReport = buildPeriodReport(range.fromMonth, range.toMonth, purposeFilter, cashAccountFilter, residentFilter);
-    if (!previousReport) return periodComparisonNoticeHtml('الفترة المقابلة (' + displayMonth(range.fromMonth) + ' إلى ' + displayMonth(range.toMonth) + ') غير صالحة.');
-    const prevTotals = previousReport.totals || {};
-    const hasData = ['expectedCents', 'collectedCents', 'expenseCents', 'totalIncomeCents', 'movementCount']
-        .some(key => Number(prevTotals[key] || 0) !== 0);
-    if (!hasData) return periodComparisonNoticeHtml('مفيش حركات أو مستحقات مسجلة في ' + displayMonth(range.fromMonth) + ' إلى ' + displayMonth(range.toMonth) + '.');
-
-    const comparison = buildComparisonModel(currentReport, previousReport);
-    return comparison ? renderComparisonHtml(comparison) : periodComparisonNoticeHtml('تعذر بناء المقارنة.');
+    return buildPeriodComparison(currentReport, purposeFilter, cashAccountFilter, residentFilter).html;
 }
 
 async function generatePeriodReport() {
@@ -1735,10 +1773,11 @@ async function generatePeriodReport() {
     }
     const preview = document.getElementById('periodReportPreview');
     if (!preview) return;
-    const comparisonHtml = buildPeriodComparisonHtml(report, purposeFilter, cashAccountFilter, residentFilter);
-    preview.innerHTML = renderPeriodReportHtml(report) + comparisonHtml;
+    const comparison = buildPeriodComparison(report, purposeFilter, cashAccountFilter, residentFilter);
+    preview.innerHTML = renderPeriodReportHtml(report) + comparison.html;
     periodReportSnapshot = report;
     periodReportSignature = getPeriodReportSignature(from, to, purposeFilter, cashAccountFilter, residentFilter);
+    periodReportComparisonBreakdown = comparison.breakdown;
     setPeriodReportActionsEnabled(true);
 
     // Render chart for period report
@@ -1780,10 +1819,11 @@ async function generatePeriodReport() {
                 setPeriodReportActionsEnabled(true);
                 return;
             }
-            const comparisonHtml = buildPeriodComparisonHtml(normalized, purposeFilter, cashAccountFilter, residentFilter);
-            preview.innerHTML = renderPeriodReportHtml(normalized) + comparisonHtml;
+            const serverComparison = buildPeriodComparison(normalized, purposeFilter, cashAccountFilter, residentFilter);
+            preview.innerHTML = renderPeriodReportHtml(normalized) + serverComparison.html;
             periodReportSnapshot = normalized;
             periodReportSignature = getPeriodReportSignature(from, to, purposeFilter, cashAccountFilter, residentFilter);
+            periodReportComparisonBreakdown = serverComparison.breakdown;
             setPeriodReportActionsEnabled(true);
         })
         .catch(error => {
@@ -1857,6 +1897,14 @@ function exportPeriodReportCsv() {
     report.methods.forEach(item => {
         rows.push([item.label, item.count, item.cents / 100, item.share ?? '']);
     });
+    const comparisonRows = typeof comparisonBreakdownExportRows === 'function'
+        ? comparisonBreakdownExportRows(periodReportComparisonBreakdown)
+        : [];
+    if (comparisonRows.length) {
+        rows.push([]);
+        rows.push(['المقارنة بالتفصيل']);
+        comparisonRows.forEach(row => rows.push(row));
+    }
     const purposeSuffix = report.purposeFilter ? `_${report.purposeFilter}` : '';
     const cashSuffix = report.cashAccountFilter ? `_${report.cashAccountFilter}` : '';
     const residentSlug = reportResidentFileSlug(report.residentFilter);
@@ -1880,6 +1928,7 @@ function exportPeriodReportExcel() {
     const filename = `manzil_period_${getPeriodReportFileSlug(report)}${purposeSuffix}${cashSuffix}${residentSuffix}`;
 
     const { summary, details } = periodReportToExcelRows(report);
+    appendComparisonBreakdownRows(details, periodReportComparisonBreakdown);
     exportReportWithDetailExcel(filename, `تقرير الفترة - ${state.buildingName || 'Manzil'}`, summary, details, {
         'الفترة': report.rangeLabel,
         'الغرض': report.purposeLabel,
@@ -2147,20 +2196,46 @@ function onExpensesComparisonChange() {
 }
 
 /**
- * مقارنة تقرير المصروفات بفترة سابقة، على نفس منطق مقارنة تقرير الفترة.
+ * مقارنة تقرير المصروفات بفترة سابقة مع تفصيلها، على نفس منطق مقارنة تقرير الفترة.
  * @param {Object} currentReport
  * @param {string} cashAccountFilter
  * @param {string} categoryFilter
- * @returns {string}
+ * @returns {{html: string, breakdown: Object|null}}
  */
-function buildExpensesComparisonHtml(currentReport, cashAccountFilter, categoryFilter) {
+function buildExpensesComparison(currentReport, cashAccountFilter, categoryFilter) {
     const mode = getExpensesComparisonMode();
-    if (!mode || mode === 'none' || typeof getComparisonRange !== 'function' || typeof buildReportComparisonHtml !== 'function') return '';
+    if (!mode || mode === 'none' || typeof getComparisonRange !== 'function' || typeof buildReportComparisonHtml !== 'function') {
+        return { html: '', breakdown: null };
+    }
     const range = getComparisonRange(currentReport.fromMonth, currentReport.toMonth, mode);
-    if (!range || !range.fromMonth || !range.toMonth) return '';
+    if (!range || !range.fromMonth || !range.toMonth) return { html: '', breakdown: null };
     const previousReport = buildExpensesReport(range.fromMonth, range.toMonth, cashAccountFilter, categoryFilter);
-    if (!previousReport) return '';
-    return buildReportComparisonHtml(currentReport, previousReport, EXPENSES_COMPARISON_METRICS);
+    if (!previousReport) return { html: '', breakdown: null };
+    const html = buildReportComparisonHtml(currentReport, previousReport, EXPENSES_COMPARISON_METRICS);
+    // الفترة المقارنة لو مفيش فيها مصروفات خالص: بلوك التفصيل يختفي ويتحول لسطر واحد بدل أصفار.
+    const previousTotals = previousReport.totals || {};
+    const hasPreviousData = (Number(previousTotals.expenseCents) || 0) !== 0
+        || (Array.isArray(previousReport.categories) && previousReport.categories.length > 0);
+    const breakdown = hasPreviousData && typeof buildComparisonBreakdownModel === 'function'
+        ? buildComparisonBreakdownModel(
+            { rows: currentReport.categories, totalCents: Number(currentReport.totals && currentReport.totals.expenseCents) || 0 },
+            { rows: previousReport.categories, totalCents: Number(previousTotals.expenseCents) || 0 },
+            {
+                rowLabel: 'التصنيف',
+                previousRange: previousReport.rangeLabel || '',
+                currentRange: currentReport.rangeLabel || '',
+                lowerIsBetter: true
+            }
+        )
+        : null;
+    const breakdownHtml = breakdown && typeof renderComparisonBreakdownHtml === 'function'
+        ? renderComparisonBreakdownHtml(breakdown)
+        : (html ? '<div class="report-note report-note-warning" role="note" data-comparison-breakdown-empty="1">مفيش بيانات لـ' + esc(previousReport.rangeLabel || 'الفترة السابقة') + ' — مفيش مقارنة بالتفصيل.</div>' : '');
+    return { html: html + breakdownHtml, breakdown };
+}
+
+function buildExpensesComparisonHtml(currentReport, cashAccountFilter, categoryFilter) {
+    return buildExpensesComparison(currentReport, cashAccountFilter, categoryFilter).html;
 }
 
 async function generateExpensesReport() {
@@ -2178,8 +2253,10 @@ async function generateExpensesReport() {
     }
     const preview = document.getElementById('expensesReportPreview');
     if (!preview) return;
-    preview.innerHTML = renderExpensesReportHtml(report) + buildExpensesComparisonHtml(report, cashAccountFilter, categoryFilter);
+    const expensesComparison = buildExpensesComparison(report, cashAccountFilter, categoryFilter);
+    preview.innerHTML = renderExpensesReportHtml(report) + expensesComparison.html;
     expensesReportSnapshot = report;
+    expensesReportComparisonBreakdown = expensesComparison.breakdown;
     expensesReportSignature = getExpensesReportSignature(from, to, cashAccountFilter, categoryFilter);
     setExpensesReportActionsEnabled(true);
 
@@ -2248,6 +2325,14 @@ function exportExpensesReportCsv() {
             return (item ? item.cents : 0) / 100;
         }), report.totals.expenseCents / 100]);
     }
+    const expensesComparisonRows = typeof comparisonBreakdownExportRows === 'function'
+        ? comparisonBreakdownExportRows(expensesReportComparisonBreakdown)
+        : [];
+    if (expensesComparisonRows.length) {
+        rows.push([]);
+        rows.push(['المقارنة بالتفصيل']);
+        expensesComparisonRows.forEach(row => rows.push(row));
+    }
     const cashSuffix = report.cashAccountFilter ? `_${report.cashAccountFilter}` : '';
     const categorySuffix = report.categoryFilter ? `_${report.categoryFilter.replace(/\s+/g, '-')}` : '';
     downloadCsv(`manzil_expenses_${getPeriodReportFileSlug(report)}${cashSuffix}${categorySuffix}.csv`, exportRows(rows));
@@ -2267,6 +2352,7 @@ function exportExpensesReportExcel() {
     const filename = `manzil_expenses_${getPeriodReportFileSlug(report)}${cashSuffix}${categorySuffix}`;
 
     const { summary, details } = expensesReportToExcelRows(report);
+    appendComparisonBreakdownRows(details, expensesReportComparisonBreakdown);
     exportReportWithDetailExcel(filename, `تقرير المصروفات - ${state.buildingName || 'Manzil'}`, summary, details, {
         'الفترة': report.rangeLabel,
         'الصندوق': report.cashAccountLabel,
@@ -3154,6 +3240,63 @@ function renderUnitReportPdfHtmlBody(statement) {
     ].join('');
 }
 
+/**
+ * إضافة صفوف تفصيل المقارنة لورقة التفاصيل في Excel (نفس بلوك الشاشة).
+ * @param {Array<Array>} details
+ * @param {Object|null} breakdown
+ */
+function appendComparisonBreakdownRows(details, breakdown) {
+    if (!Array.isArray(details) || typeof comparisonBreakdownExportRows !== 'function') return;
+    const rows = comparisonBreakdownExportRows(breakdown);
+    if (!rows.length) return;
+    details.push([]);
+    details.push(['المقارنة بالتفصيل']);
+    rows.forEach(row => details.push(row));
+}
+
+/**
+ * قسم «المقارنة بالتفصيل» في PDF — نفس صفوف الشاشة وأرقامها.
+ * @param {Object|null} breakdown
+ * @returns {string}
+ */
+function comparisonBreakdownPdfSection(breakdown) {
+    if (!breakdown || !Array.isArray(breakdown.rows) || !breakdown.rows.length) return '';
+    const money = cents => (cents === null || cents === undefined ? '—' : fmtMoney(cents / 100));
+    const signedMoney = cents => {
+        if (cents === null || cents === undefined) return '—';
+        if (!cents) return fmtMoney(0);
+        return (cents > 0 ? '+' : '−') + fmtMoney(Math.abs(cents) / 100);
+    };
+    const rateOf = (row) => {
+        if (row.status === 'new') return 'جديد';
+        if (row.status === 'removed') return 'اتشال';
+        if (row.rate === null || row.rate === undefined) return '—';
+        return (row.rate > 0 ? '+' : row.rate < 0 ? '−' : '') + fmtNum(Math.abs(row.rate)) + '٪';
+    };
+    const bodyRows = breakdown.rows.map(row => '<tr>'
+        + statementPdfCell(esc(row.label))
+        + statementPdfCell(money(row.previousCents))
+        + statementPdfCell(money(row.currentCents))
+        + statementPdfCell(signedMoney(row.deltaCents))
+        + statementPdfCell(rateOf(row))
+        + '</tr>').join('');
+    const totals = breakdown.totals || {};
+    const footRow = [
+        'الإجمالي',
+        money(totals.previousCents),
+        money(totals.currentCents),
+        signedMoney((Number(totals.currentCents) || 0) - (Number(totals.previousCents) || 0)),
+        rateOf({ status: 'both', rate: totals.rate })
+    ];
+    const note = (breakdown.rowLabel || 'البند') + ' اللي مفيش في الفترة التانية بياخد «—» مش ٠، والنسبة بتبقى «جديد» أو «اتشال».'
+        + (breakdown.hasSmallBase ? ' و* معناها إن أساس النسبة أقل من ١٠٠ ج.م، فالنسبة مضخّمة.' : '');
+    return reportPdfSection('المقارنة بالتفصيل', reportPdfTable(
+        [esc(breakdown.rowLabel), esc(breakdown.previousRange), esc(breakdown.currentRange), 'التغير', 'النسبة'],
+        bodyRows,
+        footRow
+    ) + '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">' + esc(note) + '</p>');
+}
+
 function renderPeriodReportPdfHtml(report) { return withRawDigits(() => renderPeriodReportPdfHtmlBody(report)); }
 function renderPeriodReportPdfHtmlBody(report) {
     const showDues = report.showDues !== false;
@@ -3244,6 +3387,7 @@ function renderPeriodReportPdfHtmlBody(report) {
                 ['الإجمالي', ...purposeMonthLabels.map(label => fmtMoney((totals.purposeCents[label] || 0) / 100)), fmtMoney(totals.totalIncomeCents / 100)]))
             : '',
         reportPdfSection('التحصيل حسب الغرض', reportPdfTable(['الغرض', 'عدد الحركات', 'المبلغ'], purposeRows)),
+        comparisonBreakdownPdfSection(periodReportComparisonBreakdown),
         reportPdfSection('التحصيل حسب الطريقة', reportPdfTable(['الطريقة', 'عدد الحركات', 'المبلغ', 'النسبة'], methodRows)),
         '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">',
         'كل شهر محسوب بسعر الاشتراك السارية فيه وحصيلته من حركات الشهر نفسه. نسبة تزيد على 100% تعني تحصيلًا أعلى من مستحق الشهر. نسبة التحصيل = المسدد على المستحق ÷ صافي المستحق. هذا التقرير للقراءة فقط ولا يعدل أي بيانات.',
@@ -3300,6 +3444,7 @@ function renderExpensesReportPdfHtmlBody(report) {
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(summaryItems)),
         reportPdfSection('المصروف حسب التصنيف', reportPdfTable(['التصنيف', 'عدد الحركات', 'المبلغ', 'النسبة'], categoryRows)),
+        comparisonBreakdownPdfSection(expensesReportComparisonBreakdown),
         reportPdfSection('المصروف حسب الصندوق', reportPdfTable(['الصندوق', 'عدد الحركات', 'المبلغ', 'النسبة'], fundRows)),
         matrixLabels.length
             ? reportPdfSection('المصروف حسب التصنيف شهرًا بشهر', reportPdfTable(['الشهر', ...matrixLabels.map(label => esc(label)), 'إجمالي الشهر'], categoryMonthRows,
