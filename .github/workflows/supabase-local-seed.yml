@@ -6,13 +6,14 @@ on:
     paths:
       - "supabase/**"
       - "tests/local-seed*"
-      - "tests/generate-due-notifications.integration.sql"
+      - "tests/*.integration.sql"
       - ".github/workflows/supabase-local-seed.yml"
   push:
     branches: [main]
     paths:
       - "supabase/**"
       - "tests/local-seed*"
+      - "tests/*.integration.sql"
       - ".github/workflows/supabase-local-seed.yml"
 
 permissions:
