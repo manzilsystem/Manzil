@@ -50,7 +50,17 @@ jobs:
           # الدوال (manager-login/owner-login) بتتحقق من PIN ببيبر محلي، وده بيتبني هنا
           # ومش بيتحفظ في الريبو.
           printf 'OWNER_AUTH_PEPPER=%s\nAPP_ORIGIN=http://127.0.0.1:8123\n' "$(openssl rand -hex 24)" > supabase/functions/.env
-          supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor
+          # ساعات أول محاولة بتسيب حاوية ماسكة بورت 54322، فبنعيد بعد تنضيف الحاويات.
+          for attempt in 1 2 3; do
+            if supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor; then
+              break
+            fi
+            echo "محاولة التشغيل $attempt فشلت — بنوقف الحاويات ونعيد"
+            docker ps -a
+            supabase stop --no-backup || true
+            sleep 10
+          done
+          supabase status >/dev/null
           supabase db reset --no-seed
           supabase status -o env | tee /tmp/supa.env
 
