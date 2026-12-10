@@ -61,7 +61,7 @@ test('batch B: tap targets, wrapped report descriptions and start-aligned amount
     const crud = fs.readFileSync(path.join(root, 'js', 'crud.js'), 'utf8');
     assert.doesNotMatch(css, /\.report-index-copy small \{[^}]*line-clamp/);
     assert.match(css, /#settingsModal \.settings-inline-action \{\s*min-height:\s*2\.75rem !important/);
-    assert.match(crud, /<div class="text-start shrink-0">\s*<p class="text-xs font-bold">\$\{fmtNum\(change\.newMonthlyAmount\)\}/);
+    assert.match(crud, /<div class="text-start shrink-0">\s*<p class="text-xs font-bold">\${fmtMoney\(change\.newMonthlyAmount\)}/);
 });
 
 test('login errors use a fixed light rose and apartment counts go through arabicCount', () => {

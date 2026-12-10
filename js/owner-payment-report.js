@@ -111,7 +111,7 @@ function ownerReportCardHtmlForOwner(row) {
             : 'المدير هيراجعه ويأكده. البلاغ مش مسجل كدفعة لحد ما يوافق.';
     return `<article class="ow-report">
         <div class="ow-report-head">
-            <strong class="ow-report-amount">${fmtNum(row?.amount)} ج.م</strong>
+            <strong class="ow-report-amount">${fmtMoney(row?.amount)}</strong>
             <span class="ow-report-badge ow-report-badge-${esc(meta.tone)}">${esc(meta.label)}</span>
         </div>
         <p class="ow-muted ow-report-meta">${esc(month)}${created ? ' · أُرسل ' + esc(created) : ''}</p>
@@ -152,7 +152,7 @@ function ownerReportMonthOptions(payload) {
         const key = String(item?.key || '');
         const label = String(item?.label || '');
         const amount = Number(item?.amount) || 0;
-        return `<option value="${esc(key)}"${key === selected ? ' selected' : ''}>${esc(label)}${amount > 0 ? ' · ' + fmtNum(amount) + ' ج.م' : ''}</option>`;
+        return `<option value="${esc(key)}"${key === selected ? ' selected' : ''}>${esc(label)}${amount > 0 ? ' · ' + fmtMoney(amount) : ''}</option>`;
     });
     options.push(`<option value=""${selected ? '' : ' selected'}>من غير شهر محدد</option>`);
     return options.join('');

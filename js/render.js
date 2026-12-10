@@ -249,12 +249,12 @@ function getArrearsChart(report) {
         rows,
         hasData,
         summary: hasData ? [
-            { label: 'إجمالي المديونية', text: fmtNum(report.totalDebt) + ' ج.م', tone: 'rose' },
+            { label: 'إجمالي المديونية', text: fmtMoney(report.totalDebt), tone: 'rose' },
             { label: 'الشقق المتأخرة', text: fmtNum(report.overdueResidents) },
             {
                 label: 'أعلى شقة مديونية',
                 text: top ? 'شقة ' + toArabicDigits(String(top.resident.apartmentNumber || '—')) : '—',
-                note: top ? fmtNum(top.totalDebt) + ' ج.م' : ''
+                note: top ? fmtMoney(top.totalDebt) : ''
             },
             { label: '٤+ أشهر', text: fmtNum(report.buckets['4 أشهر فأكثر']), tone: 'amber' }
         ] : []
@@ -329,7 +329,7 @@ function renderArrearsReportHtml(report, filters) {
     ]);
     const detailRows = report.residents.flatMap(item => item.unpaidMonths.map(month => [
         'شقة ' + esc(toArabicDigits(item.resident.apartmentNumber || '—')) + ' · ' + esc(item.resident.name),
-        esc(displayMonth(month.month)) + (month.priorBalance > 0 ? ' · منها تسوية رصيد سابق ' + fmtNum(month.priorBalance) + ' ج.م' : ''), duration(month.daysOverdue), money(month.amount)
+        esc(displayMonth(month.month)) + (month.priorBalance > 0 ? ' · منها تسوية رصيد سابق ' + fmtMoney(month.priorBalance) : ''), duration(month.daysOverdue), money(month.amount)
     ]));
     return [
         '<div class="report-preview-flow report-flow-clear" dir="rtl">',
@@ -341,7 +341,7 @@ function renderArrearsReportHtml(report, filters) {
             filters.status !== 'all' ? 'التصنيف: ' + esc(filters.status) : ''
         ], { question: 'بيقيس المتأخرات على كل شقة وشهورها.' }),
         renderReportAnswer([
-            { label: 'إجمالي المتأخرات', text: fmtNum(report.totalDebt) + ' ج.م', tone: 'rose' },
+            { label: 'إجمالي المتأخرات', text: fmtMoney(report.totalDebt), tone: 'rose' },
             { label: 'شقق متأخرة', text: fmtNum(report.overdueResidents) }
         ], [
             { label: 'أشهر غير مسددة', text: fmtNum(report.overdueMonths) },
@@ -553,14 +553,14 @@ function renderDashboard() {
             .filter(fund => fund.value !== 0);
         const totalFunds = ['main', 'development', 'emergency'].reduce((sum, code) => sum + (Number.isFinite(Number(balances[code])) ? Number(balances[code]) : 0), 0);
         fundsEl.textContent = funds.length
-            ? `${funds.map(fund => `${fundLabel(fund.code)} ${fmtNum(fund.value)}`).join(' · ')} · الإجمالي ${fmtNum(totalFunds)} ج.م`
+            ? `${funds.map(fund => `${fundLabel(fund.code)} ${fmtNum(fund.value)}`).join(' · ')} · الإجمالي ${fmtMoney(totalFunds)}`
             : 'كل الفلوس في الخزنة الرئيسية';
     }
 
     // ٢) تحصيلات الشهر: النقد اللي دخل الخزنة في الشهر (نفس أساس تقرير الخزنة).
     setFigure(document.getElementById('totalIncomeDisplay'), dashboardCashMonthTotal('income', month));
     const incomeLabel = document.getElementById('incomePeriodLabel');
-    if (incomeLabel) incomeLabel.textContent = `${monthLabel} · الإجمالي ${fmtNum(lifetimeIncome)} ج.م`;
+    if (incomeLabel) incomeLabel.textContent = `${monthLabel} · الإجمالي ${fmtMoney(lifetimeIncome)}`;
 
     // ٣) المتأخرات: إجمالي المتبقي على الشقق من كل الشهور.
     const arrears = dashboardArrearsSummary();
@@ -608,7 +608,7 @@ function renderDashboard() {
     // ٥) المصروفات: مصروفات الشهر النقدية + الإجمالي الكلي.
     setFigure(document.getElementById('totalExpenseDisplay'), dashboardCashMonthTotal('expenses', month));
     const expenseLabel = document.getElementById('expensePeriodLabel');
-    if (expenseLabel) expenseLabel.textContent = `${monthLabel} · الإجمالي ${fmtNum(lifetimeExpense)} ج.م`;
+    if (expenseLabel) expenseLabel.textContent = `${monthLabel} · الإجمالي ${fmtMoney(lifetimeExpense)}`;
 
     // ٦) الشقق: مسددة وغير مسددة للشهر الحالي.
     const statuses = (Array.isArray(state.residents) ? state.residents : []).map(resident => getResidentBillingStatus(resident));
@@ -672,7 +672,7 @@ function renderDashboardRecent() {
         return `<button type="button" class="dash-op" data-on="click" data-action="openTransactionDetail" data-args='${esc(JSON.stringify([row.kind, String(row.item.id)]))}' aria-label="${esc(title)} — تفاصيل الحركة">
             <span class="dash-op-icon ${isIncome ? 'is-income' : 'is-expense'}" aria-hidden="true"><i class="fa-solid ${isIncome ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down'}"></i></span>
             <span class="dash-op-main"><span class="dash-op-title">${esc(title)}</span><span class="dash-op-meta">${esc(meta)}</span></span>
-            <span class="dash-op-value ${isIncome ? 'is-income' : 'is-expense'}">${fmtNum(row.item.amount)} ج.م</span>
+            <span class="dash-op-value ${isIncome ? 'is-income' : 'is-expense'}">${fmtMoney(row.item.amount)}</span>
         </button>`;
     }).join('');
 }
@@ -727,7 +727,7 @@ function openDashboardDetail(kind) {
 }
 
 function dashDetailMoney(value) {
-    return `<b>${fmtNum(value)} ج.م</b>`;
+    return `<b>${fmtMoney(value)}</b>`;
 }
 
 function renderDashboardDetail(kind) {
@@ -855,7 +855,7 @@ function renderDashboardDetail(kind) {
         if (body) {
             body.innerHTML = rows.length ? rows.map(row => {
                 const left = Math.max(0, Math.round((row.due - row.paid) * 100) / 100);
-                const meta = isPaid ? `دفعت ${fmtNum(row.paid)} ج.م` : `مستحق ${fmtNum(row.due)} · دفع ${fmtNum(row.paid)}`;
+                const meta = isPaid ? `دفعت ${fmtMoney(row.paid)}` : `مستحق ${fmtNum(row.due)} · دفع ${fmtNum(row.paid)}`;
                 return rowHtml(row.resident.name, `شقة ${toArabicDigits(String(row.resident.apartmentNumber || '—'))} · ${meta}`, dashDetailMoney(isPaid ? row.paid : left), isPaid ? 'is-income' : 'is-danger');
             }).join('') : `<p class="dash-empty">${isPaid ? 'مفيش شقق سددت الشهر ده لسه.' : 'كل الشقق مسددة الشهر ده.'}</p>`;
         }
@@ -1021,7 +1021,7 @@ function renderUnpaidResidents() {
                 <div class="min-w-0"><p class="text-xs font-bold truncate">${esc(x.r.name)}</p><p class="text-xs text-slate-500">${toArabicDigits(x.d.count)} شهر عليه رصيد</p></div>
             </div>
             <div class="text-right shrink-0">
-                <p class="text-xs font-black text-rose-400">${fmtNum(x.d.totalDebt)} ج.م</p>
+                <p class="text-xs font-black text-rose-400">${fmtMoney(x.d.totalDebt)}</p>
                     <button data-on="click" data-action="sendWhatsAppReminder" data-args='${esc(JSON.stringify([String(x.r.id)]))}' aria-label="إرسال تذكير واتساب إلى ${esc(x.r.name)}" class="text-xs text-emerald-400 hover:underline"><i class="fa-brands fa-whatsapp"></i> تذكير</button>
             </div>
         </div>`).join('');
@@ -1037,7 +1037,7 @@ function renderExpenseBreakdown(period = getDashboardPeriod(), periodMonths = nu
     const total = entries.reduce((s,[,v]) => s+v, 0);
     c.innerHTML = entries.map(([k,v]) => {
         const pct = (v/total)*100;
-        return `<div><div class="flex justify-between text-xs mb-1"><span class="font-bold">${esc(k)}</span><span class="text-slate-400">${fmtNum(v)} ج.م (${fmtNum(pct.toFixed(0)) + '٪'})</span></div>
+        return `<div><div class="flex justify-between text-xs mb-1"><span class="font-bold">${esc(k)}</span><span class="text-slate-400">${fmtMoney(v)} (${fmtNum(pct.toFixed(0)) + '٪'})</span></div>
         <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-rose-500 to-amber-500 rounded-full" style="width:${pct}%"></div></div></div>`;
     }).join('');
 }
@@ -1155,7 +1155,7 @@ function renderIncomeListRow(i, resident, rowIndexLabel = '') {
                 </div>
             </div>
             <div class="income-row-actions ds-card-actions flex items-center gap-2 shrink-0">
-                <span class="ds-amount ds-amount--income ds-amount--sm whitespace-nowrap">${fmtNum(i.amount)} <span class="ds-amount__currency">ج.م</span></span>
+                <span class="ds-amount ds-amount--income ds-amount--sm whitespace-nowrap">${fmtMoneyExact(i.amount)} <span class="ds-amount__currency">ج.م</span></span>
                 ${renderRowMenu('إجراءات التحصيل', [
                     { action: 'openIncomeReceiptModal', args: [String(i.id)], icon: 'fa-print', text: 'عرض الإيصال', ariaLabel: `عرض إيصال ${resident?.name || 'محذوف'}` },
                     { action: 'sendIncomeReceiptOnWhatsApp', args: [String(i.id)], icon: 'fa-whatsapp', text: 'إرسال إيصال واتساب', ariaLabel: `إرسال إيصال واتساب ${resident?.name || 'محذوف'}` },
@@ -1391,7 +1391,7 @@ function renderIncomeTable(options) {
         summary.classList.toggle('hidden', false);
         summary.innerHTML = `
             <div class="income-stat"><p class="income-stat-label">عدد الحركات</p><p class="income-stat-value">${figureZero(fmtNum(items.length))}</p></div>
-            <div class="income-stat income-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value"><span class="ds-amount ds-amount--inherit">${figureZero(fmtNum(total))} <span class="ds-amount__currency">ج.م</span></span></p></div>`;
+            <div class="income-stat income-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value"><span class="ds-amount ds-amount--inherit">${figureZero(fmtMoneyExact(total))} <span class="ds-amount__currency">ج.م</span></span></p></div>`;
     }
     if (!items.length) {
         const emptyState = '<div class="ds-state"><span class="ds-state__icon"><i class="fa-solid fa-hand-holding-dollar" aria-hidden="true"></i></span><p class="ds-state__title">لا توجد تحصيلات مطابقة</p><p class="ds-state__text">سجّل أول تحصيل أو غيّر الفلاتر الحالية.</p><button data-on="click" data-action="openNewIncomeModal" class="ds-btn ds-btn--primary ds-btn--sm"><i class="fa-solid fa-plus" aria-hidden="true"></i> تسجيل تحصيل</button></div>';
@@ -1443,7 +1443,7 @@ function renderIncomeTable(options) {
                 <div class="flex justify-between items-center gap-2 pb-2">
                     <div class="min-w-0"><p class="text-xs font-bold">${esc(resident?.name || 'محذوف')} · شقة ${esc(toArabicDigits(resident?.apartmentNumber || '?'))}</p><p class="text-xs text-slate-500">${esc(batchMeta.join(' · '))}</p></div>
                     <div class="flex items-center gap-2 shrink-0">
-                        <p class="ds-amount ds-amount--income ds-amount--sm">${fmtNum(batchTotal)} <span class="ds-amount__currency">ج.م</span></p>
+                        <p class="ds-amount ds-amount--income ds-amount--sm">${fmtMoneyExact(batchTotal)} <span class="ds-amount__currency">ج.م</span></p>
                         <button data-on="click" data-action="openIncomeReceiptModal" data-args='${esc(JSON.stringify([String(first.id)]))}' aria-label="عرض إيصال الدفعة كاملًا" title="عرض إيصال الدفعة وطباعته" class="text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-receipt text-sm"></i></button>
                         <button data-on="click" data-action="sendIncomeReceiptOnWhatsApp" data-args='${esc(JSON.stringify([String(first.id)]))}' aria-label="إرسال إيصال الدفعة واتساب" title="إرسال إيصال الدفعة واتساب" class="text-emerald-400 hover:text-emerald-300 p-1"><i class="fa-brands fa-whatsapp text-sm"></i></button>
                     </div>
@@ -1472,7 +1472,7 @@ function renderIncomeTableView(items) {
                 <td data-label="المالك">${esc(resident?.name || 'محذوف')}${positionLabel}</td>
                 <td data-label="الشهر">${esc(displayMonth(item.month || ''))}</td>
                 <td data-label="الغرض">${esc(renderPurposeLabel(item.purposeCode))}</td>
-                <td class="ds-num" data-label="المبلغ"><span class="ds-amount ds-amount--income ds-amount--sm">${fmtNum(item.amount)} <span class="ds-amount__currency">ج.م</span></span></td>
+                <td class="ds-num" data-label="المبلغ"><span class="ds-amount ds-amount--income ds-amount--sm">${fmtMoneyExact(item.amount)} <span class="ds-amount__currency">ج.م</span></span></td>
                 <td data-label="طريقة الدفع">${esc(getIncomePaymentMethodLabel(item.paymentMethod))}</td>
                 <td class="ds-cell-muted" data-label="الصندوق">${esc(renderCashAccountLabel(item.cashAccountCode))}</td>
                 <td class="ds-cell-muted" data-label="التاريخ">${esc(formatDate(item.date))}</td>
@@ -1510,7 +1510,7 @@ function renderIncomeTableView(items) {
                 <tfoot>
                     <tr>
                         <th scope="row" colspan="4">الإجمالي (${arabicCount(items.length, DASH_MOVE_FORMS)})</th>
-                        <td class="ds-num" data-label="الإجمالي"><span class="ds-amount ds-amount--income">${figureZero(fmtNum(total))} <span class="ds-amount__currency">ج.م</span></span></td>
+                        <td class="ds-num" data-label="الإجمالي"><span class="ds-amount ds-amount--income">${figureZero(fmtMoneyExact(total))} <span class="ds-amount__currency">ج.م</span></span></td>
                         <td colspan="5"></td>
                     </tr>
                 </tfoot>
@@ -1560,7 +1560,7 @@ function renderExpenseTable(options) {
         summary.classList.toggle('hidden', !state.expenses.length);
         summary.innerHTML = `
             <div class="income-stat"><p class="income-stat-label">عدد المصروفات</p><p class="income-stat-value">${figureZero(fmtNum(items.length))}</p></div>
-            <div class="income-stat income-stat-total expense-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value"><span class="ds-amount ds-amount--inherit">${figureZero(fmtNum(total))} <span class="ds-amount__currency">ج.م</span></span></p></div>`;
+            <div class="income-stat income-stat-total expense-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value"><span class="ds-amount ds-amount--inherit">${figureZero(fmtMoneyExact(total))} <span class="ds-amount__currency">ج.م</span></span></p></div>`;
     }
     if (!items.length) {
         c.innerHTML = '<div class="ds-state"><span class="ds-state__icon"><i class="fa-solid fa-receipt" aria-hidden="true"></i></span><p class="ds-state__title">لا توجد مصروفات مطابقة</p><p class="ds-state__text">سجّل أول مصروف أو غيّر الفلاتر الحالية.</p><button data-on="click" data-action="openModal" data-args=\'["expenseModal"]\' class="ds-btn ds-btn--primary ds-btn--sm"><i class="fa-solid fa-plus" aria-hidden="true"></i> تسجيل مصروف</button></div>';
@@ -1575,7 +1575,7 @@ function renderExpenseTable(options) {
         <div class="expense-row ds-card-row app-card p-3 rounded-2xl border flex justify-between items-center gap-2">
             <div class="min-w-0"><p class="text-xs font-bold break-words">${esc(e.title)}</p><p class="text-xs text-slate-500">${esc(e.category||'')} • ${esc(displayMonth(e.month||''))}</p><span class="cash-account-tag mt-1"><i class="fa-solid fa-vault" aria-hidden="true"></i>${esc(renderCashAccountLabel(e.cashAccountCode))}</span>${expenseDueMonthNote(e)}</div>
             <div class="expense-row-actions ds-card-actions flex items-center gap-2 shrink-0">
-                <span class="ds-amount ds-amount--expense ds-amount--sm">${fmtNum(e.amount)} <span class="ds-amount__currency">ج.م</span></span>
+                <span class="ds-amount ds-amount--expense ds-amount--sm">${fmtMoneyExact(e.amount)} <span class="ds-amount__currency">ج.م</span></span>
                 ${renderRowMenu('إجراءات المصروف', [
                     { action: 'openExpenseEditModal', args: [String(e.id)], icon: 'fa-pen', text: 'تعديل', ariaLabel: `تعديل المصروف ${e.title}` },
                     { action: 'deleteExpense', args: [String(e.id)], icon: 'fa-trash', text: 'حذف', ariaLabel: `حذف المصروف ${e.title}`, danger: true },
@@ -1691,8 +1691,8 @@ function renderResidentsGrid(options) {
         const summaryNote = document.getElementById('residentsSummaryNote');
         if (summaryNote) {
             const parts = [];
-            if (relief > 0) parts.push(`المستحق بعد إعفاء/تخفيض/تسوية ${fmtNum(relief)} ج.م`);
-            if (priorPaid > 0) parts.push(`المسدد شامل رصيد سابق ${fmtNum(priorPaid)} ج.م`);
+            if (relief > 0) parts.push(`المستحق بعد إعفاء/تخفيض/تسوية ${fmtMoney(relief)}`);
+            if (priorPaid > 0) parts.push(`المسدد شامل رصيد سابق ${fmtMoney(priorPaid)}`);
             summaryNote.textContent = parts.join(' · ');
             if (summaryNote.classList) summaryNote.classList[parts.length ? 'remove' : 'add']('hidden');
         }
@@ -1703,7 +1703,7 @@ function renderResidentsGrid(options) {
         summaryBox.classList.toggle('hidden', false);
         summaryBox.innerHTML = `
             <div class="map-figure"><span>متأخرات اليوم</span><strong class="${arrearsTotal > 0 ? 'is-danger' : ''}">${fmtNum(arrearsTotal) === '٠' ? '<span class="fig-zero">٠</span>' : fmtNum(arrearsTotal)}</strong><em>ج.م</em></div>
-            <div class="map-figure"><span>محصّل الشهر</span><strong class="is-ok">${figureZero(fmtNum(collected))}</strong><em>من ${fmtNum(expected)}</em></div>
+            <div class="map-figure"><span>محصّل الشهر</span><strong class="is-ok">${figureZero(fmtMoneyExact(collected))}</strong><em>من ${fmtMoneyExact(expected)}</em></div>
             <div class="map-figure"><span>شقق متأخرة</span><strong class="${overdueCount > 0 ? 'is-danger' : ''}">${figureZero(fmtNum(overdueCount))}</strong><em>من ${fmtNum(all.length)}</em></div>
             <div class="map-progress-wrap">
                 <div class="map-progress" role="img" aria-label="نسبة التحصيل ${fmtNum(ratio)} بالمئة"><i style="width:${ratio}%"></i></div>
@@ -1760,7 +1760,7 @@ function renderResidentsGrid(options) {
             <button type="button" class="floor-band-head" data-on="click" data-action="toggleResidentFloor" data-args='${esc(JSON.stringify([floor]))}' aria-expanded="${isOpen ? 'true' : 'false'}" aria-controls="${esc(bandId)}">
                 <span class="floor-band-side">
                     <span class="floor-band-count">${fmtNum(items.length)}</span>
-                    ${floorArrears > 0 ? `<span class="floor-band-flag">متأخر<span class="floor-flag-ta">ات</span> ${fmtNum(floorArrears)} ج.م</span>` : ''}
+                    ${floorArrears > 0 ? `<span class="floor-band-flag">متأخر<span class="floor-flag-ta">ات</span> ${fmtMoney(floorArrears)}</span>` : ''}
                 </span>
                 <span class="floor-band-label">${floorLabel}</span>
                 <i class="fa-solid fa-chevron-down floor-band-chevron" aria-hidden="true"></i>
@@ -1771,12 +1771,12 @@ function renderResidentsGrid(options) {
                 const amount = item.debt.totalDebt > 0 ? item.debt.totalDebt : Math.max(0, outstanding);
                 const paidNow = Number(getMonthlyDuePaidAmount(r.id, cur)) || 0;
                 const shownAmount = amount > 0 ? amount : paidNow;
-                const amountLabel = shownAmount > 0 ? `${fmtNum(shownAmount)} ج.م` : '';
+                const amountLabel = shownAmount > 0 ? `${fmtMoney(shownAmount)}` : '';
                 return `<button type="button" class="apt-tile apt-tile--${esc(item.status.key)}" data-on="click" data-action="openApartmentSheet" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-haspopup="dialog" aria-label="${esc([`شقة ${toArabicDigits(r.apartmentNumber || '?')}`, r.name, item.status.label, amountLabel].filter(Boolean).join('، '))}">
                     <span class="apt-tile-top"><span class="apt-tile-num">${esc(r.apartmentNumber ? toArabicDigits(r.apartmentNumber) : '?')}</span><span class="apt-tile-badge ds-badge ${esc(item.status.badge || '')}">${esc(item.status.label)}</span></span>
                     <span class="apt-tile-name">${esc(r.name)}</span>
                     <span class="apt-tile-amount ds-amount ds-amount--sm${amount > 0 ? '' : ' is-paid'}">${shownAmount > 0
-                        ? `${fmtNum(shownAmount)} <span class="ds-amount__currency">ج.م</span>${amount > 0 ? '' : '<i class="fa-solid fa-check" aria-hidden="true"></i>'}`
+                        ? `${fmtMoneyExact(shownAmount)} <span class="ds-amount__currency">ج.م</span>${amount > 0 ? '' : '<i class="fa-solid fa-check" aria-hidden="true"></i>'}`
                         : '<i class="fa-solid fa-check" aria-hidden="true"></i>'}</span>
                 </button>`;
             }).join('')}</div>
@@ -1886,7 +1886,7 @@ function openApartmentSheet(residentId) {
         : (resident.monthlyAmount ?? state.defaultSubscription);
     const last = residentLastPayment(resident.id);
     const lastMonthWord = last ? String(displayMonth(last.month || '')).split(' ')[0] : '';
-    const lastLabel = last ? `${fmtNum(last.amount)} ج.م` : 'مفيش دفعة';
+    const lastLabel = last ? `${fmtMoney(last.amount)}` : 'مفيش دفعة';
     const args = esc(JSON.stringify([String(resident.id)]));
 
     if (title) title.textContent = `شقة ${resident.apartmentNumber ? toArabicDigits(resident.apartmentNumber) : '?'}`;
@@ -1902,7 +1902,7 @@ function openApartmentSheet(residentId) {
             <div class="sheet-figure"><span>آخر دفعة${lastMonthWord ? ` · ${esc(lastMonthWord)}` : ''}</span><strong class="ds-amount ds-amount--sm">${esc(lastLabel)}</strong></div>
         </div>
         ${suspended ? `<p class="sheet-note-line">الشقة معلّقة: مش محسوب عليها اشتراك هذا الشهر.</p>` : ''}
-        ${debt.count > 0 ? `<p class="sheet-note-line">متأخر ${esc(arabicCount(debt.count, ARREARS_MONTH_FORMS))} · المستحق هذا الشهر ${fmtNum(outstanding)} ج.م</p>` : ''}
+        ${debt.count > 0 ? `<p class="sheet-note-line">متأخر ${esc(arabicCount(debt.count, ARREARS_MONTH_FORMS))} · المستحق هذا الشهر ${fmtMoney(outstanding)}</p>` : ''}
         <div class="sheet-actions">
             ${resident.phone && debt.count > 0 ? `<button type="button" class="sheet-action" data-on="click" data-action="sendWhatsAppReminder" data-args='${args}' aria-label="إرسال تذكير واتساب إلى ${esc(resident.name)}"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i><span>تذكير</span></button>` : ''}
             <button type="button" class="sheet-action" data-on="click" data-action="editResident" data-args='${args}' aria-label="تعديل بيانات ${esc(resident.name)}"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>تعديل</span></button>

@@ -44,12 +44,12 @@ test('the headline figures on the other screens wrap a lone zero too', () => {
     assert.match(render, /<p class="income-stat-label">عدد الحركات<\/p><p class="income-stat-value">\$\{figureZero\(fmtNum\(items\.length\)\)\}<\/p>/);
     assert.match(render, /<p class="income-stat-label">عدد المصروفات<\/p><p class="income-stat-value">\$\{figureZero\(fmtNum\(items\.length\)\)\}<\/p>/);
     // الإجمالي بقى مبلغ بالشكل الموحّد (.ds-amount) والعملة في span جواه، والصفر لسه بيتكبر
-    assert.equal((render.match(/income-stat-value"><span class="ds-amount ds-amount--inherit">\$\{figureZero\(fmtNum\(total\)\)\} <span class="ds-amount__currency">ج\.م<\/span><\/span>/g) || []).length, 2);
+    assert.equal((render.match(/income-stat-value"><span class="ds-amount ds-amount--inherit">\$\{figureZero\(fmtMoneyExact\(total\)\)\} <span class="ds-amount__currency">ج\.م<\/span><\/span>/g) || []).length, 2);
     // أرقام خريطة الشقق: محصّل الشهر وشقق متأخرة
-    assert.match(render, /<span>محصّل الشهر<\/span><strong class="is-ok">\$\{figureZero\(fmtNum\(collected\)\)\}<\/strong>/);
+    assert.match(render, /<span>محصّل الشهر<\/span><strong class="is-ok">\$\{figureZero\(fmtMoneyExact\(collected\)\)\}<\/strong>/);
     assert.match(render, /<span>شقق متأخرة<\/span><strong class="\$\{overdueCount > 0 \? 'is-danger' : ''\}">\$\{figureZero\(fmtNum\(overdueCount\)\)\}<\/strong>/);
     // مبالغ الجداول والصفوف ما اتلمستش: لسه fmtNum على طول.
-    assert.match(render, /<span class="ds-amount ds-amount--income ds-amount--sm whitespace-nowrap">\$\{fmtNum\(i\.amount\)\} <span class="ds-amount__currency">ج\.م<\/span>/);
+    assert.match(render, /<span class="ds-amount ds-amount--income ds-amount--sm whitespace-nowrap">\$\{fmtMoneyExact\(i\.amount\)\} <span class="ds-amount__currency">ج\.م<\/span>/);
 });
 
 test('the cashbox balances wrap a lone zero and put the currency in its own span', () => {

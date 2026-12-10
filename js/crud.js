@@ -526,8 +526,8 @@ function buildResidentProfileHtml(resident) {
                 <div><p class="text-xs text-slate-500">هاتف المستأجر</p><p class="font-bold mt-1 break-words">${esc(resident.tenantPhone || '—')}</p></div>
                 <div><p class="text-xs text-slate-500">بداية الإيجار</p><p class="font-bold mt-1">${esc(resident.leaseStart ? formatDate(resident.leaseStart) : '—')}</p></div>
                 <div><p class="text-xs text-slate-500">نهاية الإيجار</p><p class="font-bold mt-1">${esc(resident.leaseEnd ? formatDate(resident.leaseEnd) : '—')}</p></div>
-                <div><p class="text-xs text-slate-500">قيمة الإيجار</p><p class="font-bold mt-1">${resident.rentAmount == null ? '—' : fmtNum(resident.rentAmount) + ' ج.م'}</p></div>
-                <div><p class="text-xs text-slate-500">التأمين</p><p class="font-bold mt-1">${resident.depositAmount == null ? '—' : fmtNum(resident.depositAmount) + ' ج.م'}</p></div>
+                <div><p class="text-xs text-slate-500">قيمة الإيجار</p><p class="font-bold mt-1">${resident.rentAmount == null ? '—' : fmtMoney(resident.rentAmount)}</p></div>
+                <div><p class="text-xs text-slate-500">التأمين</p><p class="font-bold mt-1">${resident.depositAmount == null ? '—' : fmtMoney(resident.depositAmount)}</p></div>
             </div>
         </section>` : '';
     const unpaidMonths = (debt.unpaidMonths || []).map(month => ({
@@ -548,7 +548,7 @@ function buildResidentProfileHtml(resident) {
         ? unpaidMonths.slice(0, 12).map(item => `
             <div class="flex items-center justify-between gap-3 py-2 border-b border-slate-700/40 last:border-0">
                 <span class="text-xs">${esc(displayMonth(item.month))}</span>
-                <strong class="text-xs text-rose-400 shrink-0">${fmtNum(item.amount)} ج.م</strong>
+                <strong class="text-xs text-rose-400 shrink-0">${fmtMoney(item.amount)}</strong>
             </div>`).join('') + (unpaidMonths.length > 12
                 ? `<p class="text-xs text-slate-500 pt-2">تم عرض أقدم ١٢ شهرًا من أصل ${arMonthsLabel(unpaidMonths.length)}.</p>`
                 : '')
@@ -561,7 +561,7 @@ function buildResidentProfileHtml(resident) {
                         <p class="text-xs font-bold">${esc(displayMonth(payment.month || '—'))}</p>
                         <p class="text-xs text-slate-500">${esc(getIncomePaymentMethodLabel(payment.paymentMethod))} · ${esc(formatDate(payment.date) || '—')}</p>
                     </div>
-                    <strong class="text-xs text-emerald-400 shrink-0">${fmtNum(payment.amount)} ج.م</strong>
+                    <strong class="text-xs text-emerald-400 shrink-0">${fmtMoney(payment.amount)}</strong>
                 </div>
                 ${payment.notes ? `<p class="apt-file-pay-note">${esc(paymentNoteForDisplay(payment.notes))}</p>` : ''}
             </article>`).join('')
@@ -574,8 +574,8 @@ function buildResidentProfileHtml(resident) {
                     <p class="text-xs text-slate-500">${esc(formatDate(change.changedAt) || '—')}</p>
                 </div>
                 <div class="text-start shrink-0">
-                    <p class="text-xs font-bold">${fmtNum(change.newMonthlyAmount)} ج.م</p>
-                    <p class="text-xs text-slate-500">${change.previousMonthlyAmount == null ? 'قيمة تأسيسية' : 'بدلًا من ' + fmtNum(change.previousMonthlyAmount) + ' ج.م'}</p>
+                    <p class="text-xs font-bold">${fmtMoney(change.newMonthlyAmount)}</p>
+                    <p class="text-xs text-slate-500">${change.previousMonthlyAmount == null ? 'قيمة تأسيسية' : 'بدلًا من ' + fmtMoney(change.previousMonthlyAmount)}</p>
                 </div>
             </div>`).join('')
         : '<p class="text-xs text-slate-500 text-center py-3">لا توجد تغييرات تاريخية مسجلة.</p>';
@@ -586,7 +586,7 @@ function buildResidentProfileHtml(resident) {
                     <p class="text-xs font-bold">${esc(displayMonth(adjustmentMonthKeyToLabel(String(adjustment.effectiveMonth || '').slice(0, 7))) || '—')}</p>
                     <p class="text-xs text-slate-500 break-words">${esc(getAdjustmentKindLabel(adjustment.kind))}${adjustment.reason ? ' · ' + esc(adjustment.reason) : ''}</p>
                 </div>
-                <strong class="text-xs text-amber-300 shrink-0">${fmtNum(adjustment.amount)} ج.م</strong>
+                <strong class="text-xs text-amber-300 shrink-0">${fmtMoney(adjustment.amount)}</strong>
             </div>`).join('')
         : '<p class="text-xs text-slate-500 text-center py-3">لا توجد إعفاءات أو تخفيضات أو تسويات مسجلة.</p>';
 
@@ -621,11 +621,11 @@ function buildResidentProfileHtml(resident) {
         const settled = row.outstanding <= 0;
         return `<tr>
             <td>${esc(row.label)}</td>
-            <td class="num">${fmtNum(row.due)} ج.م${row.waived > 0 ? `<br><small class="text-slate-500">بعد إعفاء/تخفيض ${fmtNum(row.waived)} ج.م</small>` : ''}${row.settled > 0 ? `<br><small class="text-slate-500">بعد تسوية متفق عليها ${fmtNum(row.settled)} ج.م</small>` : ''}</td>
-            <td class="num">${fmtNum(row.paid)} ج.م${row.prior > 0 ? `<br><small class="text-slate-500">منه تسوية رصيد سابق ${fmtNum(row.prior)} ج.م</small>` : ''}</td>
+            <td class="num">${fmtMoney(row.due)}${row.waived > 0 ? `<br><small class="text-slate-500">بعد إعفاء/تخفيض ${fmtMoney(row.waived)}</small>` : ''}${row.settled > 0 ? `<br><small class="text-slate-500">بعد تسوية متفق عليها ${fmtMoney(row.settled)}</small>` : ''}</td>
+            <td class="num">${fmtMoney(row.paid)}${row.prior > 0 ? `<br><small class="text-slate-500">منه تسوية رصيد سابق ${fmtMoney(row.prior)}</small>` : ''}</td>
             <td>${settled
                 ? (row.due <= 0 && row.paid <= 0 && !row.adjusted ? '<span class="apt-file-pill">لا مستحق</span>' : '<span class="apt-file-pill is-ok">مسدد</span>')
-                : `<span class="apt-file-pill is-danger">متبقي ${fmtNum(row.outstanding)} ج.م</span>`}</td>
+                : `<span class="apt-file-pill is-danger">متبقي ${fmtMoney(row.outstanding)}</span>`}</td>
         </tr>`;
     }).join('');
 
@@ -649,9 +649,9 @@ function buildResidentProfileHtml(resident) {
                     <em>ج.م من ${fmtNum(currentAmount)}</em>
                 </div>
                 <div class="apt-file-mini">
-                    <div><span>الاشتراك</span><b class="num">${fmtNum(currentAmount)} ج.م</b></div>
-                    <div><span>المدفوع — ${esc(currentMonthDisplay)}</span><b class="num is-ok">${fmtNum(currentPaid)} ج.م</b></div>
-                    <div><span>إجمالي المتأخرات</span><b class="num${debt.totalDebt > 0 ? ' is-danger' : ''}">${fmtNum(debt.totalDebt)} ج.م</b></div>
+                    <div><span>الاشتراك</span><b class="num">${fmtMoney(currentAmount)}</b></div>
+                    <div><span>المدفوع — ${esc(currentMonthDisplay)}</span><b class="num is-ok">${fmtMoney(currentPaid)}</b></div>
+                    <div><span>إجمالي المتأخرات</span><b class="num${debt.totalDebt > 0 ? ' is-danger' : ''}">${fmtMoney(debt.totalDebt)}</b></div>
                 </div>
             </div>
 
@@ -665,12 +665,12 @@ function buildResidentProfileHtml(resident) {
             <div class="apt-file-panels" id="aptFilePanels">
                 <section class="apt-file-panel" data-tab="summary">
                     <div class="apt-file-figures">
-                        <div><span>قيمة الاشتراك</span><strong class="num">${fmtNum(currentAmount)} ج.م</strong><em>شهريًا</em></div>
-                        <div><span>المدفوع — ${esc(currentMonthDisplay)}</span><strong class="num is-ok">${fmtNum(currentPaid)} ج.م</strong><em>من ${fmtNum(currentAmount)} ج.م</em></div>
-                        <div><span>المتبقي — ${esc(currentMonthDisplay)}</span><strong class="num${Number(currentOutstanding) > 0 ? ' is-danger' : ' is-ok'}">${fmtNum(currentOutstanding)} ج.م</strong><em>${Number(currentOutstanding) > 0 ? 'لسه ما اتدفعش' : 'تم السداد'}</em></div>
-                        <div><span>إجمالي المتأخرات</span><strong class="num${debt.totalDebt > 0 ? ' is-danger' : ''}">${fmtNum(debt.totalDebt)} ج.م</strong><em>${arMonthsLabel(debt.count)}</em></div>
+                        <div><span>قيمة الاشتراك</span><strong class="num">${fmtMoney(currentAmount)}</strong><em>شهريًا</em></div>
+                        <div><span>المدفوع — ${esc(currentMonthDisplay)}</span><strong class="num is-ok">${fmtMoney(currentPaid)}</strong><em>من ${fmtMoney(currentAmount)}</em></div>
+                        <div><span>المتبقي — ${esc(currentMonthDisplay)}</span><strong class="num${Number(currentOutstanding) > 0 ? ' is-danger' : ' is-ok'}">${fmtMoney(currentOutstanding)}</strong><em>${Number(currentOutstanding) > 0 ? 'لسه ما اتدفعش' : 'تم السداد'}</em></div>
+                        <div><span>إجمالي المتأخرات</span><strong class="num${debt.totalDebt > 0 ? ' is-danger' : ''}">${fmtMoney(debt.totalDebt)}</strong><em>${arMonthsLabel(debt.count)}</em></div>
                     </div>
-                    ${currentAdjustment > 0 ? `<p class="apt-file-note">إعفاءات وتخفيضات وتسويات ${esc(currentMonthDisplay)}: ${fmtNum(currentAdjustment)} ج.م</p>` : ''}
+                    ${currentAdjustment > 0 ? `<p class="apt-file-note">إعفاءات وتخفيضات وتسويات ${esc(currentMonthDisplay)}: ${fmtMoney(currentAdjustment)}</p>` : ''}
                     <h4 class="apt-file-heading">حساب الشهور</h4>
                     <table class="apt-file-table">
                         <thead><tr><th>الشهر</th><th>المستحق</th><th>المدفوع</th><th>الحالة</th></tr></thead>
@@ -679,7 +679,7 @@ function buildResidentProfileHtml(resident) {
                 </section>
 
                 <section class="apt-file-panel" data-tab="account" hidden>
-                    <div class="apt-file-list-head"><h4 class="apt-file-heading">الشهور المتأخرة</h4><strong class="num is-danger">${fmtNum(debt.totalDebt)} ج.م</strong></div>
+                    <div class="apt-file-list-head"><h4 class="apt-file-heading">الشهور المتأخرة</h4><strong class="num is-danger">${fmtMoney(debt.totalDebt)}</strong></div>
                     ${arrearsHtml}
                     <div class="apt-file-list-head"><h4 class="apt-file-heading">الإعفاءات والتخفيضات والتسويات</h4><span>${fmtNum(residentAdjustments.length)} تسجيل</span></div>
                     ${adjustmentsHtml}
@@ -2456,11 +2456,11 @@ function updateIncomeMonthPickerHint(resident = null) {
     const status = getIncomeMonthPickerStatus(target, label);
     if (!status) return;
     const parts = [
-        `مستحق ${fmtNum(status.due)} ج.م`,
-        `مدفوع ${fmtNum(status.paid)} ج.م`
+        `مستحق ${fmtMoney(status.due)}`,
+        `مدفوع ${fmtMoney(status.paid)}`
     ];
-    if (status.adjusted > 0) parts.push(`إعفاء/تخفيض/تسوية ${fmtNum(status.adjusted)} ج.م`);
-    parts.push(`متبقٍ ${fmtNum(status.outstanding)} ج.م`);
+    if (status.adjusted > 0) parts.push(`إعفاء/تخفيض/تسوية ${fmtMoney(status.adjusted)}`);
+    parts.push(`متبقٍ ${fmtMoney(status.outstanding)}`);
     if (status.outstanding <= 0) {
         hint.className = 'text-xs text-emerald-300';
         hint.textContent = `${parts.join(' · ')} — الشهر مسدد بالكامل.`;
@@ -2731,19 +2731,19 @@ function renderIncomeResidentSummary() {
     const cashAccountCode = /** @type {HTMLSelectElement} */ (document.getElementById('incomeCashAccount'))?.value || 'main';
     const lastPayment = summary?.lastPayment;
     const lastPaymentText = lastPayment
-        ? `${formatDate(lastPayment.date)} · ${fmtNum(lastPayment.amount)} ج.م · ${crudIncomePurposeLabel(lastPayment.purposeCode)}`
+        ? `${formatDate(lastPayment.date)} · ${fmtMoney(lastPayment.amount)} · ${crudIncomePurposeLabel(lastPayment.purposeCode)}`
         : 'لا توجد دفعات سابقة';
     const statusClass = debt.count > 0
         ? 'bg-rose-500/10 text-rose-300 border-rose-500/30'
         : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30';
-    const statusText = debt.count > 0 ? `متأخر ${fmtNum(debt.totalDebt)} ج.م` : 'منتظم';
+    const statusText = debt.count > 0 ? `متأخر ${fmtMoney(debt.totalDebt)}` : 'منتظم';
     box.innerHTML = `
         <div class="flex items-center justify-between gap-2">
             <p class="font-bold text-slate-200">${crudHtmlEscape(crudApartmentLabel(resident.apartmentNumber))} · ${crudHtmlEscape(resident.name || '—')}</p>
             <span class="rounded-full border px-2 py-0.5 text-xs font-bold ${statusClass}">${statusText}</span>
         </div>
-        <p class="text-slate-400">الاشتراك الحالي: ${fmtNum(summary?.currentSubscription || 0)} ج.م · مستحق هذا الشهر: ${fmtNum(summary?.currentOutstanding || 0)} ج.م</p>
-        <p class="text-slate-400">المتأخرات: ${fmtNum(debt.totalDebt)} ج.م (${arMonthsLabel(debt.count)}) · آخر دفعة: ${crudHtmlEscape(lastPaymentText)}</p>
+        <p class="text-slate-400">الاشتراك الحالي: ${fmtMoney(summary?.currentSubscription || 0)} · مستحق هذا الشهر: ${fmtMoney(summary?.currentOutstanding || 0)}</p>
+        <p class="text-slate-400">المتأخرات: ${fmtMoney(debt.totalDebt)} (${arMonthsLabel(debt.count)}) · آخر دفعة: ${crudHtmlEscape(lastPaymentText)}</p>
         <p class="text-emerald-300">الغرض: ${crudHtmlEscape(crudIncomePurposeLabel(purpose))} · الصندوق: ${crudHtmlEscape(crudCashAccountLabel(cashAccountCode))}</p>`;
     box.classList.remove('hidden');
 }
@@ -3067,7 +3067,7 @@ function previewIncomeAllocation() {
             if (selectedMonths.length) {
                 parts.push(`${selectedMonthLate ? 'ضمن المحدد شهور متأخرة — ' : ''}مستحق الشهور المحددة: ${fmtMoneyExact(selectedTotalCents / 100)} ج.م`);
             }
-            if (debt.count > 0) parts.push(`متأخرات حالية: ${fmtNum(debt.totalDebt)} ج.م (${arMonthsLabel(debt.count)})`);
+            if (debt.count > 0) parts.push(`متأخرات حالية: ${fmtMoney(debt.totalDebt)} (${arMonthsLabel(debt.count)})`);
             outstandingHint.textContent = parts.join(' · ');
         }
     }
@@ -3159,7 +3159,7 @@ function previewIncomeAllocation() {
         preview.classList.remove('hidden');
         summary.textContent = hasExtras
             ? `بند أساسي «${crudIncomePurposeLabel(purpose)}» بمبلغ ${fmtMoneyExact(amount)} ج.م في ${crudCashAccountLabel(cashAccountCode)}، مع ${arItemsExtraLabel(extraLines.length)}. إجمالي الدفعة ${fmtMoneyExact(collectedCents / 100)} ج.م.`
-            : `سيُسجل تحصيل «${crudIncomePurposeLabel(purpose)}» بمبلغ ${fmtNum(amount)} ج.م في ${crudCashAccountLabel(cashAccountCode)} دون توزيعه على أشهر الاشتراك.`;
+            : `سيُسجل تحصيل «${crudIncomePurposeLabel(purpose)}» بمبلغ ${fmtMoney(amount)} في ${crudCashAccountLabel(cashAccountCode)} دون توزيعه على أشهر الاشتراك.`;
         rows.innerHTML = `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>الغرض</span><strong>${esc(crudIncomePurposeLabel(purpose))}</strong></div>`
             + `<div class="flex justify-between items-center gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>الصندوق المستلم</span><strong class="cash-account-tag">${esc(crudCashAccountLabel(cashAccountCode))}</strong></div>`
             + extraRowsHtml + cashRowsHtml + notesRowHtml + totalRowsHtml;
@@ -3191,7 +3191,7 @@ function previewIncomeAllocation() {
         return sum + (key && currentKey && key > currentKey ? item.amountCents : 0);
     }, 0);
     const debtAfter = Math.max(0, debtBefore - overduePaid);
-    const debtRowsHtml = `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>${selectedMonthLate || overduePaid > 0 ? 'المتأخرات بعد الدفعة' : 'المتأخرات الحالية'}</span><strong class="${debtAfter > 0 ? 'text-amber-300' : 'text-emerald-400'}">${fmtNum(Math.max(0, debtAfter))} ج.م</strong></div>`;
+    const debtRowsHtml = `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>${selectedMonthLate || overduePaid > 0 ? 'المتأخرات بعد الدفعة' : 'المتأخرات الحالية'}</span><strong class="${debtAfter > 0 ? 'text-amber-300' : 'text-emerald-400'}">${fmtMoney(Math.max(0, debtAfter))}</strong></div>`;
     if (allocation.invalidStart) {
         summary.textContent = 'لا يمكن اختيار شهر قبل بداية محاسبة الشقة.';
         rows.innerHTML = '';
@@ -3211,8 +3211,8 @@ function previewIncomeAllocation() {
         ? `<div class="flex justify-between gap-3 text-xs border-t border-slate-700/40 pt-1.5"><span>منها دفعة مقدمة</span><strong class="text-sky-300">${dsAmountHtml(prepaidCents / 100, { exact: true })}</strong></div>`
         : '';
     summary.textContent = allocation.remainingCents > 0
-        ? `تم توزيع ${fmtNum(allocation.totalAllocated)} من ${fmtNum(amount)} ج.م. المتبقي ${fmtNum(allocation.remainingAmount)} ج.م أكبر من المستحق في الشهور المختارة والشهور الـ١٢ التالية؛ قلّل المبلغ أو أضف شهورًا.`
-        : `سيتم توزيع ${fmtNum(allocation.totalAllocated)} ج.م على ${arMonthsLabel(allocation.allocations.length)}${prepaidCents > 0 ? '، منها دفعة مقدمة' : ''}.`
+        ? `تم توزيع ${fmtNum(allocation.totalAllocated)} من ${fmtMoney(amount)}. المتبقي ${fmtMoney(allocation.remainingAmount)} أكبر من المستحق في الشهور المختارة والشهور الـ١٢ التالية؛ قلّل المبلغ أو أضف شهورًا.`
+        : `سيتم توزيع ${fmtMoney(allocation.totalAllocated)} على ${arMonthsLabel(allocation.allocations.length)}${prepaidCents > 0 ? '، منها دفعة مقدمة' : ''}.`
             + (selectedMonthLate ? ' الدفعة تشمل شهورًا متأخرة.' : '')
             + (hasExtras ? ` إجمالي الدفعة ${fmtMoneyExact(collectedCents / 100)} ج.م.` : '');
     rows.innerHTML = allocation.allocations.map(item => {
@@ -3342,7 +3342,7 @@ async function submitIncomePayment(input, options = {}) {
     }
     if (isSubscription && getIncomeFutureMonthsAhead(allocation) > 12) {
         const ahead = getIncomeFutureMonthsAhead(allocation);
-        if (!confirm(`المبلغ ${fmtNum(amount)} ج.م يغطي حتى ${allocation.allocations[allocation.allocations.length - 1].month} (بعد ${arMonthsLabel(ahead)} من الآن، أكثر من ١٢ شهرًا مقدمًا).\nهل أنت متأكد أنه ليس خطأ في المبلغ؟`)) {
+        if (!confirm(`المبلغ ${fmtMoney(amount)} يغطي حتى ${allocation.allocations[allocation.allocations.length - 1].month} (بعد ${arMonthsLabel(ahead)} من الآن، أكثر من ١٢ شهرًا مقدمًا).\nهل أنت متأكد أنه ليس خطأ في المبلغ؟`)) {
             showIncomeFieldError('incomeAmount', 'راجع المبلغ المدفوع.', 2);
             return;
         }
@@ -3733,7 +3733,7 @@ function previewExpense() {
         return;
     }
 
-    summary.textContent = `معاينة المصروف: ${title} — ${fmtNum(amount)} ج.م`;
+    summary.textContent = `معاينة المصروف: ${title} — ${fmtMoney(amount)}`;
     summary.className = `text-xs font-bold ${fundInsufficient || mainOverdraft ? 'text-rose-400' : 'text-rose-300'}`;
     if (overdraftRow) overdraftRow.classList.toggle('hidden', !mainOverdraft);
     if (!mainOverdraft && overdraftCheckbox) overdraftCheckbox.checked = false;

@@ -45,9 +45,9 @@ test('normalizeIncomeView treats everything except the table as cards', () => {
 
 test('both views print the same amounts and the same total', () => {
     // نفس الدالة المنسّقة ونفس لافتة العملة في العرضين
-    assert.match(render, /class="ds-amount ds-amount--income ds-amount--sm whitespace-nowrap">\$\{fmtNum\(i\.amount\)\} <span class="ds-amount__currency">ج\.م<\/span>/);
+    assert.match(render, /class="ds-amount ds-amount--income ds-amount--sm whitespace-nowrap">\$\{fmtMoneyExact\(i\.amount\)\} <span class="ds-amount__currency">ج\.م<\/span>/);
     // الجدول بقى بيطبع نفس الشكل بالظبط (نفس الكلاس ونفس سبان العملة) بدل «رقم ج.م» نص واحد
-    assert.match(render, /data-label="المبلغ"><span class="ds-amount ds-amount--income ds-amount--sm">\$\{fmtNum\(item\.amount\)\} <span class="ds-amount__currency">ج\.م<\/span><\/span><\/td>/);
+    assert.match(render, /data-label="المبلغ"><span class="ds-amount ds-amount--income ds-amount--sm">\$\{fmtMoneyExact\(item\.amount\)\} <span class="ds-amount__currency">ج\.م<\/span><\/span><\/td>/);
     // الإجمالي بيتحسب من نفس الحركات المفلترة في الكروت والجدول
     const totals = [...render.matchAll(/reduce\(\(sum, item\) => sum \+ \(Number\(item\.amount\) \|\| 0\), 0\)/g)];
     assert.ok(totals.length >= 2, 'the filtered total must be computed the same way in both views');

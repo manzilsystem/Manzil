@@ -210,7 +210,7 @@ function receiptPriorBalanceRows(receipt, resident) {
 
 /** One plain line per prior-balance month: due, cash, prior balance and what is left. */
 function receiptPriorBalanceMonthLine(row) {
-    return `إجمالي ${row.month}: المستحق ${fmtNum(row.due)} ج.م · المستلم نقداً ${fmtNum(row.cash)} ج.م · تسوية رصيد سابق ${fmtNum(row.amount)} ج.م · المتبقي ${fmtNum(row.remaining)} ج.م`;
+    return `إجمالي ${row.month}: المستحق ${fmtMoney(row.due)} · المستلم نقداً ${fmtMoney(row.cash)} · تسوية رصيد سابق ${fmtMoney(row.amount)} · المتبقي ${fmtMoney(row.remaining)}`;
 }
 
 function buildReceiptDocument(receipt, resident, source = 'owner') { return withRawDigits(() => buildReceiptDocumentBody(receipt, resident, source)); }
@@ -245,7 +245,7 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
             <td>${esc(ownerPaymentPurposeLabel(payment))}</td>
             <td>${esc(displayMonth(payment.month || '—'))}</td>
             <td>${esc(ownerPaymentCashLabel(payment) || '—')}</td>
-            <td>${fmtNum(payment.amount)} ج.م</td>
+            <td>${fmtMoney(payment.amount)}</td>
         </tr>`).join('');
     const priorRows = receiptPriorBalanceRows(receipt, resident);
     const priorRowsHtml = priorRows.map(row => `
@@ -253,7 +253,7 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
             <td>تسوية رصيد سابق</td>
             <td>${esc(displayMonth(row.month))}</td>
             <td>غير نقدي</td>
-            <td>${fmtNum(row.amount)} ج.م</td>
+            <td>${fmtMoney(row.amount)}</td>
         </tr>`).join('');
     // The extra rows would push an A5 receipt onto a second page, so print tighter. Only when they exist.
     const priorPrintStyle = priorRows.length
@@ -264,7 +264,7 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
     const statusCells = (cls, first, second, third) => `<tr class="status ${cls}"><td colspan="4"><div class="srow"><span>${first}</span><span>${second}</span><span>${third}</span></div></td></tr>`;
     const statusRows = monthStatus.length
         ? statusCells('status-head', 'الشهر', 'مدفوع مسبقاً لهذا الشهر', 'المتبقي بعد الدفعة')
-            + monthStatus.map(row => statusCells('status-row', esc(displayMonth(row.month)), `${fmtNum(row.paidBefore)} ج.م`, `${fmtNum(row.remaining)} ج.م`)).join('')
+            + monthStatus.map(row => statusCells('status-row', esc(displayMonth(row.month)), `${fmtMoney(row.paidBefore)}`, `${fmtMoney(row.remaining)}`)).join('')
         : '';
     const notes = receiptNotesForPayments(receipt.payments);
     const notesHtml = notes.length
@@ -355,7 +355,7 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
         <h2 style="font-size:14px;margin:0">تفاصيل السداد</h2>
         <table><thead><tr><th>الغرض</th><th>شهر / بند</th><th>الصندوق</th><th>المبلغ</th></tr></thead><tbody>${rows}${priorRowsHtml}${statusRows}<tr class="closing-row"><td colspan="4" class="closing">
         ${notesHtml}
-        ${priorTotalsHtml}<div class="total"><span>${priorRows.length ? 'المستلم نقداً' : 'إجمالي المبلغ المستلم'}</span><span>${fmtNum(receipt.totalAmount)} ج.م</span></div>
+        ${priorTotalsHtml}<div class="total"><span>${priorRows.length ? 'المستلم نقداً' : 'إجمالي المبلغ المستلم'}</span><span>${fmtMoney(receipt.totalAmount)}</span></div>
         <footer>${esc(thankYou)}<br>${sourceText}</footer>
         </td></tr></tbody></table>
         <div class="actions"><button type="button" id="receiptPrintButton">طباعة / حفظ PDF</button></div>
@@ -540,7 +540,7 @@ function findManagerReceipt(incomeId) {
 function buildManagerReceiptPreview(receipt, resident) {
     const detailRows = receipt.payments.map(payment => `
         <div class="rounded-xl border border-slate-700/50 p-2 space-y-0.5">
-            <div class="flex justify-between gap-2 text-xs font-bold"><span>${esc(ownerPaymentPurposeLabel(payment))}</span><span class="text-emerald-400">${fmtNum(payment.amount)} ج.م</span></div>
+            <div class="flex justify-between gap-2 text-xs font-bold"><span>${esc(ownerPaymentPurposeLabel(payment))}</span><span class="text-emerald-400">${fmtMoney(payment.amount)}</span></div>
             <p class="text-xs text-slate-500">${esc(displayMonth(payment.month || '—'))} · ${esc(ownerPaymentCashLabel(payment) || '—')}</p>
         </div>`).join('');
     const notes = receiptNotesForPayments(receipt.payments);
@@ -563,7 +563,7 @@ function buildManagerReceiptPreview(receipt, resident) {
         </div>
         <div class="space-y-1.5">${detailRows}</div>
         ${notes.length ? `<div class="rounded-xl border border-indigo-500/30 bg-indigo-500/5 p-2 space-y-1"><p class="text-xs font-bold text-indigo-300">ملاحظات الدفع</p>${notes.map(note => `<p class="text-xs text-slate-300">${esc(note)}</p>`).join('')}</div>` : ''}
-        <div class="flex justify-between gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs font-black text-emerald-300"><span>إجمالي المبلغ المستلم</span><span>${fmtNum(receipt.totalAmount)} ج.م</span></div>
+        <div class="flex justify-between gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs font-black text-emerald-300"><span>إجمالي المبلغ المستلم</span><span>${fmtMoney(receipt.totalAmount)}</span></div>
         <p class="text-xs text-slate-500 leading-5">${esc(thankYou)}<br>تم إصدار هذا الإيصال من لوحة إدارة Manzil.</p>`;
 }
 
@@ -1044,15 +1044,15 @@ function buildReceiptImagePlan(receipt, resident) {
             purpose: ownerPaymentPurposeLabel(payment),
             month: payment.month || '—',
             cashbox: ownerPaymentCashLabel(payment) || '—',
-            amount: `${fmtNum(payment.amount)} ج.م`
+            amount: `${fmtMoney(payment.amount)}`
         })).concat(priorRows.map(row => ({
             purpose: 'تسوية رصيد سابق',
             month: row.month,
             cashbox: 'غير نقدي',
-            amount: `${fmtNum(row.amount)} ج.م`
+            amount: `${fmtMoney(row.amount)}`
         }))),
         notes: receiptNotesForPayments(receipt?.payments || []),
-        total: `${fmtNum(receipt?.totalAmount)} ج.م`,
+        total: `${fmtMoney(receipt?.totalAmount)}`,
         footer: typeof getReceiptThankYouMessage === 'function'
             ? getReceiptThankYouMessage()
             : 'شكراً لالتزامكم، ونسعد دائماً بخدمتكم.',
@@ -1169,9 +1169,9 @@ function resolveOwnerResidentId(residents, userId) {
 /** حالة الشقة في شريط الاختيار: باين من غير ما يفتحها. */
 function ownerUnitChipState(resident, month) {
     const remaining = typeof getMonthOutstanding === 'function' ? getMonthOutstanding(resident, month) : 0;
-    if (remaining > 0) return { tone: 'is-due', label: `باقي ${fmtNum(remaining)} ج.م` };
+    if (remaining > 0) return { tone: 'is-due', label: `باقي ${fmtMoney(remaining)}` };
     const debt = typeof calculateCumulativeDebt === 'function' ? calculateCumulativeDebt(resident.id) : { totalDebt: 0 };
-    if (debt && debt.totalDebt > 0) return { tone: 'is-due', label: `متأخرات ${fmtNum(debt.totalDebt)} ج.م` };
+    if (debt && debt.totalDebt > 0) return { tone: 'is-due', label: `متأخرات ${fmtMoney(debt.totalDebt)}` };
     const noDue = typeof isMonthNoDue === 'function' && isMonthNoDue(resident, month);
     if (noDue) return { tone: '', label: 'لا مستحق' };
     return { tone: 'is-paid', label: 'مسددة' };
@@ -1282,7 +1282,7 @@ function renderOwnerPortal() {
                     <span>${esc(ownerPaymentPurposeLabel(payment))} · ${esc(displayMonth(payment.month || '—'))}</span>
                     <span class="ow-muted">${esc(ownerPaymentCashLabel(payment) || '—')}</span>
                 </span>
-                <strong class="ow-money">${fmtNum(payment.amount)} ج.م</strong>
+                <strong class="ow-money">${fmtMoney(payment.amount)}</strong>
             </div>`).join('');
         return `
             <details class="ow-rcpt">
@@ -1292,7 +1292,7 @@ function renderOwnerPortal() {
                         <span class="ow-muted">${esc(ownerPortalDate(receipt.date) || '—')} · ${esc(getIncomePaymentMethodLabel(receipt.paymentMethod))} · <bdi class="ow-rcpt-kind">${esc(receipt.purposeSummary)}</bdi></span>
                         <span class="ow-muted">${esc(ownerReceiptMonthsLabel(receipt))}</span>
                     </span>
-                    <strong class="ow-rcpt-amount">${fmtNum(receipt.totalAmount)} ج.م</strong>
+                    <strong class="ow-rcpt-amount">${fmtMoney(receipt.totalAmount)}</strong>
                 </summary>
                 <div class="ow-rcpt-body">
                     <dl class="ow-facts">
@@ -1303,7 +1303,7 @@ function renderOwnerPortal() {
                         <div><dt>الغرض</dt><dd>${esc(receipt.purposeSummary)}</dd></div>
                         <div><dt>الصندوق</dt><dd>${esc(receipt.cashboxSummary || '—')}</dd></div>
                         <div><dt>تاريخ الاستلام</dt><dd>${esc(ownerPortalDate(receipt.date) || '—')}</dd></div>
-                        <div><dt>المبلغ المستلم</dt><dd class="ow-money">${fmtNum(receipt.totalAmount)} ج.م</dd></div>
+                        <div><dt>المبلغ المستلم</dt><dd class="ow-money">${fmtMoney(receipt.totalAmount)}</dd></div>
                     </dl>
                     <div class="ow-allocs">
                         <p class="ow-muted ow-allocs-title">تفاصيل توزيع المبلغ</p>
@@ -1359,7 +1359,7 @@ function renderOwnerPortal() {
                 ${previousArrearsMonths.slice(0, 12).map(item => `
                     <div class="ow-line">
                         <span>${esc(displayMonth(item.month))}${item.daysOverdue ? ` <span class="ow-muted">· متأخر ${esc(formatOverdueDuration(item.daysOverdue))}</span>` : ''}</span>
-                        <strong class="ow-owed">${fmtNum(item.amount)} ج.م</strong>
+                        <strong class="ow-owed">${fmtMoney(item.amount)}</strong>
                     </div>`).join('')}
                 ${previousArrearsMonths.length > 12 ? `<p class="ow-muted">تم عرض أقدم ١٢ شهرًا من أصل ${fmtNum(previousArrearsMonths.length)} شهرًا.</p>` : ''}
             </div>
@@ -1478,7 +1478,7 @@ function renderOwnerPortal() {
     const ringCaption = noDueThisMonth
         ? ''
         : waivedThisMonth
-            ? (previousArrears > 0 ? `معفى من اشتراك ${esc(monthName)} · عليك متأخرات سابقة ${fmtNum(previousArrears)} ج.م` : 'معفى من اشتراك هذا الشهر')
+            ? (previousArrears > 0 ? `معفى من اشتراك ${esc(monthName)} · عليك متأخرات سابقة ${fmtMoney(previousArrears)}` : 'معفى من اشتراك هذا الشهر')
             : `${!remainingThisMonth && !debt.totalDebt ? 'تم السداد · ' : ''}دفعت ${toArabicDigits(monthPercent)}٪ من اشتراك ${esc(monthName)}`;
     // الشهر المعفى: الكابشن بيقول «معفى» مش «دفعت ١٠٠٪»، والرقم الكبير هو totalDueNow (المتأخرات لو موجودة).
     const ringLabel = waivedThisMonth
@@ -1592,8 +1592,8 @@ function renderOwnerPortal() {
                     <p class="ow-ring-caption ow-ring-breakdown">${dueBreakdown}</p>` : ''}
                 </div>
                 <dl class="ow-figures">
-                    <div><dt>دفعت في ${esc(toArabicDigits(month))}</dt><dd class="ow-money">${figureMoney(paidThisMonth)} <small>ج.م</small></dd>${priorThisMonth > 0 ? `<dd class="ow-figure-note">منه تسوية رصيد سابق ${fmtNum(priorThisMonth)} ج.م</dd>` : ''}</div>
-                    <div><dt>اشتراك الشهر</dt><dd>${figureMoney(dueThisMonth)} <small>ج.م</small></dd>${forgivenThisMonth > 0 ? `<dd class="ow-figure-note">منه إعفاء/تخفيض ${fmtNum(forgivenThisMonth)} ج.م</dd>` : ''}</div>
+                    <div><dt>دفعت في ${esc(toArabicDigits(month))}</dt><dd class="ow-money">${figureMoney(paidThisMonth)} <small>ج.م</small></dd>${priorThisMonth > 0 ? `<dd class="ow-figure-note">منه تسوية رصيد سابق ${fmtMoney(priorThisMonth)}</dd>` : ''}</div>
+                    <div><dt>اشتراك الشهر</dt><dd>${figureMoney(dueThisMonth)} <small>ج.م</small></dd>${forgivenThisMonth > 0 ? `<dd class="ow-figure-note">منه إعفاء/تخفيض ${fmtMoney(forgivenThisMonth)}</dd>` : ''}</div>
                     <div><dt>متأخرات سابقة</dt><dd class="${previousArrears ? 'ow-owed' : 'ow-money'}">${figureMoney(previousArrears)} <small>ج.م</small></dd>${previousArrears ? `<dd class="ow-figure-note">${previousArrearsDays && previousArrearsFirstMonth ? `متأخر ${esc(formatOverdueDuration(previousArrearsDays))} من ${esc(toArabicDigits(displayMonth(previousArrearsFirstMonth.month)))}` : previousArrearsCountLabel}</dd>` : ''}</div>
                 </dl>
                 <details class="ow-fold ow-pay">
@@ -1611,7 +1611,7 @@ function renderOwnerPortal() {
                 ${ownerArrearsHtml}
             </section>
             <section class="ow-sec ow-sec-receipts${sectionOpen('rcpt') ? ' is-open' : ''}" aria-labelledby="ownerReceiptsTitle">
-                ${sectionHead('rcpt', 'ownerReceiptsTitle', 'إيصالات دفعاتك', ownerReceipts.length ? `<bdi>${ownerCountLabel(ownerReceipts.length, { one: 'إيصال واحد', two: 'إيصالان', few: 'إيصالات', many: 'إيصالًا' })}</bdi><bdi class="ow-sum-sep">إجمالي كل إيصالاتك ${fmtNum(ownerReceiptsTotal)} ج.م</bdi>` : 'لا توجد إيصالات بعد', 'fa-receipt')}
+                ${sectionHead('rcpt', 'ownerReceiptsTitle', 'إيصالات دفعاتك', ownerReceipts.length ? `<bdi>${ownerCountLabel(ownerReceipts.length, { one: 'إيصال واحد', two: 'إيصالان', few: 'إيصالات', many: 'إيصالًا' })}</bdi><bdi class="ow-sum-sep">إجمالي كل إيصالاتك ${fmtMoney(ownerReceiptsTotal)}</bdi>` : 'لا توجد إيصالات بعد', 'fa-receipt')}
                 <div ${panelAttrs('rcpt')}>${ownerReceiptRows}</div>
             </section>
             ${typeof ownerPaymentReportsSectionHtml === 'function' ? ownerPaymentReportsSectionHtml({ sectionHead, panelAttrs, sectionOpen }) : ''}

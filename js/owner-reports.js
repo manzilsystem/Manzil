@@ -196,7 +196,7 @@ function ownerReportCardHtml(report) {
             <div class="owner-report-main">
                 <div class="owner-report-head">
                     <span class="owner-report-apt">${esc(ownerReportApartmentLabel(report))}</span>
-                    <span class="owner-report-amount">${fmtNum(report.amount)} ج.م</span>
+                    <span class="owner-report-amount">${fmtMoney(report.amount)}</span>
                 </div>
                 <p class="owner-report-meta">${esc(meta)}</p>
                 ${note ? `<p class="owner-report-note">${esc(note)}</p>` : ''}
@@ -392,7 +392,7 @@ async function acceptOwnerPaymentReport(reportId) {
         if (!fits) {
             // تحذير وتأكيد، مش منع: المبلغ مش مطابق لاشتراك الشهر، والقرار للمدير.
             const asOther = confirm(
-                `مبلغ البلاغ ${fmtNum(report.amount)} ج.م مش مطابق لاشتراك ${displayMonth(month)} بالظبط.\n`
+                `مبلغ البلاغ ${fmtMoney(report.amount)} مش مطابق لاشتراك ${displayMonth(month)} بالظبط.\n`
                 + 'أسجله كدفعة «أخرى» بنفس المبلغ وأقبل البلاغ؟'
             );
             if (!asOther) {
