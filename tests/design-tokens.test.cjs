@@ -264,8 +264,10 @@ test('line-height declarations use the canonical leading scale', () => {
     const values = [...css.matchAll(/(?<![\w-])line-height\s*:\s*([^;{}]+);/g)]
         .map(match => match[1].trim());
     assert.ok(values.length > 0);
+    // `inherit` مسموح في إعادة ضبط عناصر الفورم بس (button/input/select/textarea)، عشان
+    // عنصر الفورم ياخد ارتفاع السطر من اللي حواليه زي `font: inherit` بالظبط، ومش قيمة تصميم.
     const part = new RegExp(
-        `^(?:var\\(--leading-(?:${Object.keys(LEADINGS).join('|')})\\)|var\\(--ds-leading-ar\\)|var\\(--space-115\\))(?:\\s*!important)?$`
+        `^(?:var\\(--leading-(?:${Object.keys(LEADINGS).join('|')})\\)|var\\(--ds-leading-ar\\)|var\\(--space-115\\)|inherit)(?:\\s*!important)?$`
     );
     for (const value of values) {
         assert.match(value, part, value);
@@ -273,6 +275,16 @@ test('line-height declarations use the canonical leading scale', () => {
     for (const step of Object.keys(LEADINGS)) {
         assert.ok(values.includes(`var(--leading-${step})`), `leading step ${step} must be consumed`);
     }
+});
+
+// القاعدة دي unlayered فبتغلب كلاسات الـutilities. لو رجّعنا فيها font أو font-weight،
+// كل زر مكتوب عليه font-bold هيرجع 400 من غير ما حد ياخد باله.
+test('the form-control font reset leaves font-weight to the utilities layer', () => {
+    const css = read('css/style.css');
+    const reset = css.match(/button,\s*input,\s*select,\s*textarea\s*\{([^}]*)\}/);
+    assert.ok(reset, 'form-control font reset must exist');
+    assert.doesNotMatch(reset[1], /(?:^|;)\s*font\s*:/);
+    assert.doesNotMatch(reset[1], /font-weight\s*:/);
 });
 
 test('opacity tokens are defined once in :root with their original values', () => {
