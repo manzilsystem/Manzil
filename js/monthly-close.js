@@ -22,6 +22,8 @@ function invalidateMonthlyClosePreview() {
     if (exportButton) exportButton.disabled = true;
     const excelButton = /** @type {HTMLButtonElement} */ (document.getElementById('monthlyCloseExcelBtn'));
     if (excelButton) excelButton.disabled = true;
+    const csvButton = /** @type {HTMLButtonElement} */ (document.getElementById('monthlyCloseCsvBtn'));
+    if (csvButton) csvButton.disabled = true;
     const printButton = /** @type {HTMLButtonElement} */ (document.getElementById('monthlyClosePrintButton'));
     if (printButton) printButton.disabled = true;
     const status = document.getElementById('monthlyCloseReportStatus');
@@ -170,6 +172,8 @@ async function loadMonthlyCloseReport() {
     if (exportButton) exportButton.disabled = true;
     const excelButton = /** @type {HTMLButtonElement | null} */ (document.getElementById('monthlyCloseExcelBtn'));
     if (excelButton) excelButton.disabled = true;
+    const csvButton = /** @type {HTMLButtonElement | null} */ (document.getElementById('monthlyCloseCsvBtn'));
+    if (csvButton) csvButton.disabled = true;
     if (reviewButton) reviewButton.disabled = true;
     status.textContent = 'جارٍ حساب الأرصدة والحركات من قاعدة البيانات...';
     destroyMonthlyCloseChart();
@@ -202,6 +206,7 @@ async function loadMonthlyCloseReport() {
             : 'اكتملت المراجعة مع وجود فرق يحتاج إلى مراجعة.';
         if (exportButton) exportButton.disabled = false;
         if (excelButton) excelButton.disabled = false;
+        if (csvButton) csvButton.disabled = false;
         const printButton = /** @type {HTMLButtonElement} */ (document.getElementById('monthlyClosePrintButton'));
         if (printButton) printButton.disabled = false;
         markReportPreviewStale('monthlyClosePreview', false);
@@ -326,6 +331,61 @@ function exportMonthlyCloseExcel() {
         }
     ]);
     toast('تم تصدير مراجعة الإقفال كـ Excel.', 'success');
+}
+
+/**
+ * تصدير مراجعة الإقفال الشهري إلى CSV: نفس ورقة الملخص ونفس جدول الصناديق اللي في Excel
+ * واللي على الشاشة، من نفس monthlyCloseLastReport — مفيش رقم بيتحسب تاني.
+ */
+function exportMonthlyCloseCsv() {
+    if (!requireManager()) return;
+    const report = monthlyCloseLastReport;
+    if (!report || report.buildingId !== activeBuildingId) {
+        toast('أنشئ مراجعة جديدة قبل تصدير CSV.', 'error');
+        return;
+    }
+    const data = report.data;
+    const totals = data.totals || {};
+    const amount = value => {
+        const parsed = Number(value);
+        return Number.isFinite(parsed) ? Math.round(parsed * 100) / 100 : 0;
+    };
+    const basisLabel = typeof reportBasisLabel === 'function' ? reportBasisLabel('monthlyClose') : '';
+    const basisNote = typeof reportBasisNote === 'function' ? reportBasisNote('monthlyClose') : '';
+    /** @type {any[][]} */
+    const rows = [
+        ['مراجعة الإقفال الشهري - ' + (state.buildingName || 'Manzil')],
+        ['الشهر', data.month || ''],
+        ['الفترة', 'شهر واحد'],
+        ['الأساس', [basisLabel, basisNote].filter(Boolean).join(' — ')],
+        ['المنطقة الزمنية', data.time_zone || ''],
+        ['تاريخ الإنشاء', typeof formatDate === 'function' ? formatDate(new Date()) || '' : ''],
+        [],
+        ['البند', 'القيمة'],
+        ['رصيد أول الشهر', amount(totals.opening_balance)],
+        ['التحصيلات', amount(totals.income)],
+        ['المصروفات', amount(totals.expenses)],
+        ['تحويلات واردة', amount(totals.transfers_in)],
+        ['تحويلات صادرة', amount(totals.transfers_out)],
+        ['صافي الحركة', amount(totals.net_movement)],
+        ['رصيد آخر الشهر', amount(totals.closing_balance)],
+        ['المطابقة', data.reconciled ? 'مطابق' : 'فرق يحتاج مراجعة'],
+        [],
+        ['الصندوق', 'رصيد أول الشهر', 'التحصيلات', 'المصروفات', 'تحويلات واردة', 'تحويلات صادرة', 'صافي الحركة', 'رصيد آخر الشهر']
+    ];
+    monthlyCloseAccounts.forEach(function (account) {
+        const row = data.accounts[account.code] || {};
+        rows.push([
+            account.label, amount(row.opening_balance), amount(row.income), amount(row.expenses),
+            amount(row.transfers_in), amount(row.transfers_out), amount(row.net_movement), amount(row.closing_balance)
+        ]);
+    });
+    rows.push([
+        'الإجمالي', amount(totals.opening_balance), amount(totals.income), amount(totals.expenses),
+        amount(totals.transfers_in), amount(totals.transfers_out), amount(totals.net_movement), amount(totals.closing_balance)
+    ]);
+    downloadCsv('manzil_monthly_close_' + report.monthKey.slice(0, 7) + '.csv', exportRows(rows));
+    toast('تم تصدير مراجعة الإقفال كـ CSV.', 'success');
 }
 
 async function exportMonthlyClosePdf() {

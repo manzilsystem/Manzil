@@ -24,7 +24,7 @@
 | المتأخرات | `arrears` | `residents` + `income` + `resident_adjustments` | `accrual-dues` | طباعة · PDF · CSV · Excel |
 | التزام الشقة بالسداد | `paymentBehavior` | `income` + `residents` | `ratio` | طباعة · PDF · CSV · Excel |
 | الإعفاءات والتخفيضات | `adjustments` | `resident_adjustments` + `residents` | `accrual-dues` | طباعة · PDF · CSV · Excel |
-| مراجعة الإقفال الشهري | `monthlyClose` | RPC `get_monthly_cashbox_close` | `cash-paid-date` | طباعة · PDF · Excel |
+| مراجعة الإقفال الشهري | `monthlyClose` | RPC `get_monthly_cashbox_close` | `cash-paid-date` | طباعة · PDF · Excel · CSV |
 | سجل التدقيق | `audit` | `audit_logs` | `log` | CSV |
 | الربح التشغيلي | `operatingProfit` | `income` + `expenses` + `residents` + `resident_adjustments` | `accrual-cash-mix` | طباعة · PDF · CSV · Excel |
 
@@ -127,7 +127,7 @@
 - **السؤال:** كل صندوق فتح الشهر بكام وقفل بكام؟
 - **المصدر:** RPC `get_monthly_cashbox_close` (نفس `income` و`expenses` و`cash_transfers` بس بتاريخ الدفع).
 - **الأساس:** `cash-paid-date` — مختلف عن تقرير الخزنة الرئيسي عن قصد، وبيعلن كده على وشه.
-- **الفترة:** شهر واحد · **التصدير:** طباعة · PDF · Excel.
+- **الفترة:** شهر واحد · **التصدير:** طباعة · PDF · Excel · CSV (نفس الملخص وجدول الصناديق اللي في Excel والشاشة).
 
 ### ١٧. سجل التدقيق — `audit`
 - **السؤال:** مين عمل إيه وامتى؟
