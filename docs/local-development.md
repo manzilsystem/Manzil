@@ -82,3 +82,15 @@ Run a single file with `npx playwright test e2e/settings.spec.js --project=mobil
 - Keep hosted backup and restore workflows separate from local fixtures.
 
 **Frontend limitation:** `js/supabase.js` currently contains the hosted project URL. Until a separate local-frontend configuration change is merged, do not use the browser app with these local credentials; this setup validates the local database through CLI and SQL only.
+
+## قاعدة: مفيش object في الإنتاج بره الهجرات
+
+أي عمود أو جدول أو دالة أو جدولة موجودة على الإنتاج لازم تكون في `supabase/migrations/`.
+الاستثناء الوحيد هو **بيانات** لصفوف موجودة (زي تعبئة عمود قديم)، ومكانها `supabase/manual/`
+ومكتوبة في `supabase/manual/README.md` مع سبب بقائها هناك.
+
+السبب إن الحاجة دي وقعت فعلًا: `buildings.arrears_reminders_enabled` و`arrears_reminder_day`
+كانوا على الإنتاج ومش في أي هجرة، والتطبيق بيقراهم في كل تحميل، فأي بيئة مبنية من الهجرات
+كانت ناقصاهم. الحارس هو `local-seed`: بيبني السكيمة من الهجرات وبيشغّل التطبيق عليها،
+فالعمود الناقص بيظهر كـ4xx في اللوج قبل ما يوصل الإنتاج.
+
