@@ -77,3 +77,12 @@ actually writes: `payment`, `expense`, `collection_due`, `backup_stale`, `announ
 payments reach the manager through `collection_due` plus the reminder job), and production held zero
 rows of either kind. A new kind needs a migration, a producer, and an `action_path` the router
 handles.
+
+`announcement` is reserved for now: its only producer was `public.notify_client_error_spike` (the
+client-error monitor), and that producer is stopped because the notification opened the settings
+screen, not the thing itself, and the app has no error log screen to open instead. The function keeps
+its exact signature but is a no-op (returns `0`, inserts nothing) after
+`20261210101000_drop_client_error_spike_notification.sql`, so the daily monitor finishes with a 200
+instead of a 500 and no manager gets a notification. The kind stays in the constraint and the old rows
+stay; client-error logging and the `client_errors` table are untouched. When an in-app error log
+exists, the notification comes back pointed at it.
