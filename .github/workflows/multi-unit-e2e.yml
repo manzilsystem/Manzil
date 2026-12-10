@@ -59,7 +59,7 @@ jobs:
       - name: Create the throwaway manager
         run: |
           set -a; . /tmp/supa.env; set +a
-          export SUPA_URL="$API_URL" SUPA_SERVICE_KEY="$SERVICE_ROLE_KEY" SUPA_PUB_KEY="$ANON_KEY"
+          export SUPA_URL="$API_URL" SUPA_SERVICE_KEY="$SERVICE_ROLE_KEY" SUPA_PUB_KEY="$ANON_KEY" DB_URL="$DB_URL"
           mkdir -p /tmp/ui
           node scripts/multi-unit-fixture.cjs create > /tmp/ui/multi-unit-ctx.json
           node -e "const c=require('/tmp/ui/multi-unit-ctx.json');console.log(JSON.stringify({before:c.before,buildingId:c.buildingId,managerId:c.managerId}))" | tee /tmp/ui/fixture.json
@@ -85,7 +85,7 @@ jobs:
         if: always()
         run: |
           set -a; . /tmp/supa.env; set +a
-          export SUPA_URL="$API_URL" SUPA_SERVICE_KEY="$SERVICE_ROLE_KEY"
+          export SUPA_URL="$API_URL" SUPA_SERVICE_KEY="$SERVICE_ROLE_KEY" DB_URL="$DB_URL"
           if [ ! -f /tmp/ui/fixture.json ]; then
             echo "الفحص مامتش، فمفيش صفوف اتكتبت غير على الستاك المؤقت اللي بيتحرق في الآخر."
             exit 0

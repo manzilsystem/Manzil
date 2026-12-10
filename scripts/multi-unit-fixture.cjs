@@ -4,6 +4,9 @@
 // The owner and the two apartments are created through the app UI by the test itself,
 // so this script only supplies the manager and reports row counts before and after.
 
+const { execFileSync } = require('node:child_process');
+const path = require('node:path');
+
 const url = process.env.SUPA_URL;
 const serviceKey = process.env.SUPA_SERVICE_KEY;
 if (!url || !serviceKey) {
@@ -65,23 +68,16 @@ async function create() {
     });
     if (!patch.ok) throw new Error(`PATCH profiles -> ${patch.status} ${(await patch.text()).slice(0, 300)}`);
 
-    const building = await api('/rest/v1/buildings', {
-        method: 'POST',
-        headers: { ...headers, Prefer: 'return=representation' },
-        body: JSON.stringify({
-            name: 'عمارة فحص الوحدتين',
-            manager_name: 'مدير فحص الوحدتين',
-            manager_phone: '+201500000001',
-            default_subscription: 500,
-            primary_manager_id: managerId,
-        }),
-    });
-
-    await api('/rest/v1/building_members', {
-        method: 'POST',
-        headers: { ...headers, Prefer: 'return=representation' },
-        body: JSON.stringify({ building_id: building[0].id, user_id: managerId, role: 'manager' }),
-    });
+    // البناية وعضوية المدير في ترانزاكشن واحد عبر psql: قيد primary_manager مؤجّل
+    // ومستحيل يتحقق عبر طلبين REST منفصلين.
+    const buildingId = execFileSync('psql', [
+        process.env.DB_URL, '-t', '-A', '-v', 'ON_ERROR_STOP=1',
+        '-v', `manager_id=${managerId}`,
+        '-v', 'building_name=عمارة فحص الوحدتين',
+        '-v', 'manager_name=مدير فحص الوحدتين',
+        '-v', 'manager_phone=+201500000001',
+        '-f', path.join(__dirname, 'multi-unit-building.sql'),
+    ], { encoding: 'utf8' }).trim().split('\n').pop();
 
     const out = {
         url,
@@ -89,7 +85,7 @@ async function create() {
         managerEmail: MANAGER_EMAIL,
         managerPassword: MANAGER_PASSWORD,
         managerId,
-        buildingId: building[0].id,
+        buildingId,
         before: await counts(),
     };
     process.stdout.write(JSON.stringify(out));
@@ -102,10 +98,11 @@ async function cleanup() {
             await api(`/auth/v1/admin/users/${resident.user_id}`, { method: 'DELETE' });
         }
     }
-    await api(`/rest/v1/residents?building_id=eq.${process.env.BUILDING_ID}`, { method: 'DELETE' });
-    await api(`/rest/v1/building_members?building_id=eq.${process.env.BUILDING_ID}`, { method: 'DELETE' });
-    await api(`/rest/v1/notifications?building_id=eq.${process.env.BUILDING_ID}`, { method: 'DELETE' });
-    await api(`/rest/v1/buildings?id=eq.${process.env.BUILDING_ID}`, { method: 'DELETE' });
+    execFileSync('psql', [
+        process.env.DB_URL, '-t', '-A', '-v', 'ON_ERROR_STOP=1',
+        '-v', `building_id=${process.env.BUILDING_ID}`,
+        '-c', 'begin; delete from public.notifications where building_id = :\'building_id\'; delete from public.building_members where building_id = :\'building_id\'; delete from public.buildings where id = :\'building_id\'; commit;',
+    ], { encoding: 'utf8' });
     await api(`/auth/v1/admin/users/${process.env.MANAGER_ID}`, { method: 'DELETE' });
     const after = await counts();
     process.stdout.write(JSON.stringify({ after, expected: JSON.parse(process.env.BEFORE_COUNTS || '{}') }));
