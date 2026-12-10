@@ -659,3 +659,49 @@ test('period purpose-by-month split adds up to each month income total', () => {
     const totalsSplit = Object.values(report.totals.purposeCents || {}).reduce((sum, cents) => sum + cents, 0);
     assert.equal(totalsSplit, report.totals.totalIncomeCents);
 });
+
+// قاعدة القبول: في أي بلوك فيه صف إجمالي، كل عمود مجموعي لازم يحقق مجموع الصفوف = الإجمالي.
+// الأعمدة اللي مش مجموعية بطبيعتها (النسبة) مستثناة بالاسم، مش بالتجاهل.
+function __tableCells(rowHtml) {
+    return (rowHtml.match(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/g) || [])
+        .map(cell => cell.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
+}
+function __toNumber(text) {
+    const latin = String(text || '').replace(/[٠-٩]/g, digit => '٠١٢٣٤٥٦٧٨٩'.indexOf(digit))
+        .replace(/[٬,]/g, '').replace(/[^\d.-]/g, '');
+    return latin === '' || latin === '-' ? null : Number(latin);
+}
+
+test('every additive column in a block with a total row equals the sum of its rows', () => {
+    const { app } = loadReport();
+    const html = app.renderPeriodReportHtml(app.buildPeriodReport('يناير 2024', 'مارس 2024'));
+    const tables = html.split('<table').slice(1).map(chunk => '<table' + chunk.split('</table>')[0]);
+    const withFoot = tables.filter(table => table.includes('<tfoot') && table.includes('<tbody'));
+    assert.ok(withFoot.length >= 1, 'لازم يكون فيه بلوك فيه صف إجمالي');
+    let checkedColumns = 0;
+    withFoot.forEach(table => {
+        const heads = __tableCells((table.match(/<thead[\s\S]*?<\/thead>/) || [''])[0]);
+        const bodyRows = (table.match(/<tbody[\s\S]*?<\/tbody>/) || [''])[0]
+            .split('<tr').slice(1).map(row => __tableCells(row));
+        const footRows = (table.match(/<tfoot[\s\S]*?<\/tfoot>/) || [''])[0]
+            .split('<tr').slice(1).map(row => __tableCells(row));
+        if (!bodyRows.length || !footRows.length) return;
+        const foot = footRows[footRows.length - 1];
+        heads.forEach((head, index) => {
+            if (index === 0) return;
+            // العمود اللي عنوانه نسبة أو أي خلية فيه نسبة مش مجموعي بطبيعته.
+            if (/نسبة|٪/.test(head)) return;
+            const bodyValues = bodyRows.map(row => row[index]);
+            if (bodyValues.some(value => value === undefined || value === '' || /[٪—]/.test(value || ''))) return;
+            const numbers = bodyValues.map(__toNumber);
+            if (numbers.some(value => value === null)) return;
+            const footValue = __toNumber(foot[index]);
+            if (footValue === null) return;
+            const sum = numbers.reduce((total, value) => total + value, 0);
+            checkedColumns += 1;
+            assert.equal(footValue, sum, `عمود «${head}»: مجموع الصفوف لازم يساوي الإجمالي`);
+        });
+    });
+    // لو الاختبار مالوش أعمدة بتتفحص فعليًا فهو بيمر من غير ما يتحقق من حاجة.
+    assert.ok(checkedColumns >= 5, `اتفحص ${checkedColumns} عمود مجموعي بس`);
+});
