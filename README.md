@@ -16,10 +16,14 @@ npx serve .          # أو أي خادم ثابت محلي
 
 ```sh
 npm run build:index
-npm run check:index   # يفشل إن كان index.html غير محدَّث
 ```
 
-النشر عبر GitHub Pages من فرع `main`، بلا خادم بناء ولا خطوة نشر يدوية.
+`index.html` و`sw.js` و`version.json` و`js/telemetry.js` و`css/tailwind.css` و`vendor/` كلها
+مولَّدة ومش متتبعة في الريبو (`.gitignore`). `npm run build:index` هو اللي بيولّدها، وبيشتغل
+تلقائيًا في CI وفي النشر، فمفيش حاجة تتلتزم ولا تعارض rebase بين الـPRs على ملفات مولّدة.
+
+النشر عبر GitHub Pages من فرع `main`، بلا خطوة نشر يدوية: `.github/workflows/deploy-pages.yml`
+بيبني الأصول وينشرها.
 
 ## الاختبارات
 

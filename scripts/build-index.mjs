@@ -6,8 +6,12 @@ import process from 'node:process';
 const root = path.resolve(import.meta.dirname, '..');
 const templatePath = path.join(root, 'src', 'index.template.html');
 const indexPath = path.join(root, 'index.html');
+// sw.js وjs/telemetry.js بقوا بيتولّدوا من قوالب في src/، عشان المخرجات تفضل
+// مش متتبعة في الريبو زي باقي الأصول المولّدة.
 const swPath = path.join(root, 'sw.js');
+const swTemplatePath = path.join(root, 'src', 'sw.template.js');
 const telemetryPath = path.join(root, 'js', 'telemetry.js');
+const telemetryTemplatePath = path.join(root, 'src', 'telemetry.template.js');
 // A tiny file the running app polls to learn which release is deployed. It must
 // never enter the release hash (it contains it) and must never be cached.
 const versionPath = path.join(root, 'version.json');
@@ -55,9 +59,14 @@ function listFiles(dir, base = dir) {
         .sort();
 }
 
+// js/telemetry.js بيتولّد من قالب، فحسبته في بصمة الإصدار كانت بتخلي البصمة
+// تعتمد على وجود بناء قديم من عدمه (بناء أول من غير الملف، وبناء تاني بوجوده).
+// وهو أصلاً بيتختم ببصمة الإصدار المشتركة، فمش محتاج يدخل في الحساب.
+const GENERATED_FROM_TEMPLATE = new Set(['js/telemetry.js']);
+
 function relativeAssets() {
     const fromDirs = ASSET_DIRS.flatMap(dir => listFiles(path.join(root, dir), root));
-    return [...fromDirs, ...ASSET_FILES].sort();
+    return [...fromDirs, ...ASSET_FILES].filter(relative => !GENERATED_FROM_TEMPLATE.has(relative)).sort();
 }
 
 /** Remove anything this script writes so the digest only follows real content. */
@@ -112,7 +121,7 @@ function stampIndex() {
 }
 
 function stampServiceWorker() {
-    return fs.readFileSync(swPath, 'utf8')
+    return fs.readFileSync(swTemplatePath, 'utf8')
         .replace(CACHE_LITERAL, `const CACHE_NAME = '${release}';`)
         .replace(SHELL_BLOCK, (whole, open, body, close) => open + body.replace(/'\.\/([^']*)'/g, (entry, raw) => {
             const relative = raw.replace(VERSION_QUERY_SUFFIX, '');
@@ -122,7 +131,7 @@ function stampServiceWorker() {
 }
 
 function stampTelemetry() {
-    return fs.readFileSync(telemetryPath, 'utf8')
+    return fs.readFileSync(telemetryTemplatePath, 'utf8')
         .replace(RELEASE_LITERAL, `const RELEASE = '${release}';`)
         .replace(VERSION_LITERAL, `const VERSION = '${readableVersion}';`);
 }
@@ -133,6 +142,14 @@ const outputs = [
     { file: telemetryPath, name: 'js/telemetry.js', content: stampTelemetry() },
     { file: versionPath, name: 'version.json', content: `{\n    "version": "${readableVersion}",\n    "release": "${release}"\n}\n` }
 ];
+
+// لو القالب فيه توكن ما اتحوّلش، الملف المولّد بيطلع فيه __MANZIL_RELEASE__
+// حرفيًا والكاش بيطلب مسار مختلف عن اللي بيتخزن. نرفض البناء بدل ما يعدي صامت.
+const unstamped = outputs.filter(output => output.content.includes(RELEASE_TOKEN));
+if (unstamped.length) {
+    console.error(`${unstamped.map(output => output.name).join(', ')} still contain ${RELEASE_TOKEN}; the template left a placeholder the stamping step does not rewrite`);
+    process.exit(1);
+}
 
 if (process.argv.includes('--check')) {
     const stale = outputs.filter(output => !fs.existsSync(output.file) || fs.readFileSync(output.file, 'utf8') !== output.content);
