@@ -723,7 +723,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .cashbox-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-65); align-items: start; }
 @media (min-width: 640px) { .cashbox-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .cashbox-rows-scroll { max-height: 18rem; overflow-y: auto; overscroll-behavior: contain; }
-@media (max-width: 639px) { .cashbox-metric { padding: var(--space-30); } .cashbox-fund { padding: var(--space-55); gap: var(--space-40); } .cashbox-stat-note, .cashbox-subtitle, .cashbox-card-subtitle, .cashbox-footnote, .cashbox-fund-transfers { display: none; } .cashbox-stat { padding: var(--space-65); gap: var(--space-30); } .cashbox-stat-value { font-size: var(--font-110); } .cashbox-stat-icon { display: none; } .cashbox-card { padding: var(--space-85); } }
+@media (max-width: 639px) { .cashbox-metric { padding: var(--space-30); } .cashbox-fund { padding: var(--space-65); gap: var(--space-40); } .cashbox-stat-note, .cashbox-subtitle, .cashbox-card-subtitle, .cashbox-footnote, .cashbox-fund-transfers { display: none; } .cashbox-stat { padding: var(--space-65); gap: var(--space-30); } .cashbox-stat-value { font-size: var(--font-110); } .cashbox-stat-icon { display: none; } .cashbox-card { padding: var(--space-85); } }
 .cashbox-stat {
     display: flex; flex-direction: column; gap: var(--space-40); min-width: 0;
     padding: var(--space-85); border: 1px solid var(--border-color); border-radius: var(--radius-90);
@@ -754,17 +754,19 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .cashbox-card-subtitle { margin-top: var(--space-20); color: var(--text-muted); font-size: var(--font-70); line-height: var(--leading-170); }
 .cashbox-select { flex: 0 0 auto; max-width: 100%; }
 .cashbox-rows { display: flex; flex-direction: column; gap: var(--space-55); }
+/* كارت الخزنة على نفس عائلة كارت الملخص: نفس السطح ونفس الحدود ونفس الاستدارة والحشو. */
 .cashbox-fund {
     display: flex; flex-direction: column; gap: var(--space-55); min-width: 0;
-    padding: var(--space-70) var(--space-75); border: 1px solid var(--border-color);
-    border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 55%, transparent);
+    padding: var(--space-65); border: var(--ds-border-1) solid var(--ds-line);
+    border-radius: var(--ds-radius-card); background: var(--ds-surface-2);
 }
-.cashbox-fund-movement { border-style: dashed; border-inline-start: 4px solid var(--cashbox-tone, var(--accent-color)); background: color-mix(in srgb, var(--accent-color) 7%, transparent); }
+/* نوع الخزنة (رئيسية/تطوير/طوارئ) بيفضل معلّم بشريط اللون الجانبي بتاعه، من غير خلفية ولا حدود مختلفة. */
+.cashbox-fund-movement { border-inline-start: 4px solid var(--cashbox-tone, var(--accent-color)); }
 .cashbox-fund-chip { white-space: nowrap; flex: 0 0 auto; padding: var(--space-10) var(--space-35); border-radius: var(--radius-circle); background: color-mix(in srgb, var(--accent-color) 18%, transparent); color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-700); }
-.cashbox-fund-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-55); }
-.cashbox-fund-name { display: inline-flex; flex-wrap: wrap; min-width: 0; align-items: center; gap: var(--space-45); font-size: var(--font-78); font-weight: var(--weight-800); }
+.cashbox-fund-head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-20); }
+.cashbox-fund-name { display: inline-flex; flex-wrap: wrap; min-width: 0; align-items: center; gap: var(--space-45); color: var(--ds-text-3); font-size: var(--font-70); font-weight: var(--weight-700); }
 .cashbox-fund-dot { inline-size: .55rem; block-size: .55rem; border-radius: var(--radius-circle); background: var(--cashbox-tone, var(--accent-color)); }
-.cashbox-fund-net { font-size: var(--font-90); font-weight: var(--weight-900); font-variant-numeric: tabular-nums; }
+.cashbox-fund-net { color: var(--ds-text); font-size: var(--font-105); font-weight: var(--weight-800); font-variant-numeric: tabular-nums; }
 .cashbox-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-50); }
 .cashbox-metric {
     display: flex; flex-direction: column; align-items: center; gap: var(--space-15); min-width: 0;
@@ -815,7 +817,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 #tab-cashbox.space-y-4 > * + * { margin-top: var(--space-55); }
 #tab-cashbox .cashbox-card { padding: var(--space-65); gap: var(--space-55); }
 #tab-cashbox .cashbox-stat { padding: var(--space-60); gap: var(--space-30); }
-#tab-cashbox .cashbox-fund { padding: var(--space-55) var(--space-60); gap: var(--space-40); }
+#tab-cashbox .cashbox-fund { padding: var(--space-65); gap: var(--space-40); }
 #tab-cashbox .cashbox-row { padding: var(--space-45) var(--space-60); gap: var(--space-55); }
 #tab-cashbox .cashbox-rows { gap: var(--space-40); }
 .cashbox-rows.is-collapsed > .cashbox-row:nth-child(n+4) { display: none; }
@@ -5613,7 +5615,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 /* ===== Income section polish (screen only, no logic changes) ===== */
 /* Filtered-results summary: KPI tiles like the report stat tiles */
 /* كروت ملخص الدخل بنفس وصفة كارت الـDS (خط + سطح + نصف قطر) زي باقي الشاشات. */
-#incomeResultsSummary .income-stat { display: flex; flex-direction: column; gap: var(--space-20); padding: var(--space-65); border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-card); background: var(--ds-surface-2); text-align: center; min-width: 0; }
+#incomeResultsSummary .income-stat { display: flex; flex-direction: column; gap: var(--space-20); padding: var(--space-65); border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-card); background: var(--ds-surface-2); min-width: 0; }
 #incomeResultsSummary .income-stat-label { color: var(--ds-text-3); font-size: var(--font-70); font-weight: var(--weight-700); }
 #incomeResultsSummary .income-stat-value { color: var(--ds-text); font-size: var(--font-105); font-weight: var(--weight-800); overflow-wrap: anywhere; }
 /* المبلغ بياخد توكِن المبلغ (دخل) مش توكِن الحالة (نجاح). */
