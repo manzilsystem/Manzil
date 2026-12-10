@@ -4,13 +4,12 @@ name: Migration backup gate
 # يقارن عليها.
 #
 # السبب: هجرة على main بتتطبّق على الإنتاج لحظة الدمج، فـ«قبل التطبيق» بقى «قبل الدمج».
+# مفيش `paths` هنا بقصد: لو الفلتر ده اتحدد، الـworkflow مش بيتشغّلش على PRs
+# مفيهاش هجرة، والشيك المطلوب يفضل «Expected» ويقفل الدمج للأبد. عشان كده
+# بيتشغّل على كل PR لـmain، وبيقرر جواه: فيه هجرة؟ يفحص. مفيش؟ يعدّي.
 on:
   pull_request:
     branches: [main]
-    paths:
-      - 'supabase/migrations/**.sql'
-      - 'ops/production-expectations.json'
-      - '.github/workflows/migration-backup-gate.yml'
 
 permissions:
   contents: read
