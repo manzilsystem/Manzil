@@ -247,6 +247,19 @@ test('notification centre and dashboard alerts read the same notifications, and 
     await testInfo.attach('notification-counters', { body: JSON.stringify({ ...numbers, dashboardNumber }, null, 2), contentType: 'application/json' });
     console.log('COUNTERS ' + JSON.stringify({ ...numbers, dashboardNumber }));
 
+    // الرقم لازم يطابق الداتابيز نفسها، مش بس يطابق رقم تاني على الشاشة.
+    const dbUnread = await page.evaluate(async () => {
+        const { data: sessionData } = await supabaseClient.auth.getSession();
+        const token = sessionData?.session?.access_token || '';
+        const response = await fetch(`${window.manzilSupabaseConfig.url}/rest/v1/notifications?select=id&read_at=is.null&target_user_id=is.null&building_id=eq.${activeBuildingId}`, {
+            headers: { apikey: window.manzilSupabaseConfig.key, Authorization: `Bearer ${token}`, Prefer: 'count=exact' },
+        });
+        return { status: response.status, count: (response.headers.get('content-range') || '').split('/')[1] || '' };
+    });
+    console.log('DB UNREAD ' + JSON.stringify(dbUnread));
+    await testInfo.attach('db-unread', { body: JSON.stringify(dbUnread), contentType: 'application/json' });
+    expect(dbUnread.status).toBeLessThan(300);
+    expect(String(dbUnread.count)).toBe(String(numbers.stateUnread));
     expect(numbers.stateUnread).toBeGreaterThan(0);
     expect(String(numbers.stateUnread)).toBe(String(numbers.centerBadge));
     expect(String(numbers.stateUnread)).toBe(String(dashboardNumber));
