@@ -18,12 +18,25 @@ const reports = __readReportsBundle();
 const stateSource = read('js/state.js');
 const html = read('index.html');
 const css = read('css/style.css');
+const app = read('js/app.js');
 
 test('landlord report card exposes a gated real-PDF download action', () => {
     assert.match(html, /id="reportPdfBtn"[^>]*data-on="click" data-action="exportLandlordReportPdf"[^>]*disabled/);
-    assert.match(html, /class="report-actions report-actions-3 no-print"/);
-    assert.match(css, /\.report-actions-3/);
-    assert.match(reports, /\['reportPrintBtn', 'reportPdfBtn', 'reportExportBtn'\]/);
+    assert.match(html, /class="report-actions report-actions-4 no-print"/);
+    assert.match(html, /id="reportExcelBtn"[^>]*data-action="exportLandlordReportExcel"[^>]*disabled/);
+    assert.match(css, /\.report-actions-4/);
+    assert.match(reports, /\['reportPrintBtn', 'reportPdfBtn', 'reportExportBtn', 'reportExcelBtn'\]/);
+});
+
+test('landlord report exposes an Excel export built from the same model as the screen', () => {
+    assert.match(html, /id="reportExcelBtn"[^>]*data-action="exportLandlordReportExcel"/);
+    assert.match(app, /'exportLandlordReportExcel'/);
+    assert.match(reports, /function exportLandlordReportExcel\(\)[\s\S]*?requireManager\(\)/);
+    // نفس الموديل اللي الشاشة والـPDF بياخدوا منه، عشان الأرقام ما تختلفش بين التصديرات.
+    assert.match(reports, /function exportLandlordReportExcel\(\)[\s\S]*?buildLandlordReportModel\(month, landlordReportPurposeFilter, landlordReportCashAccountFilter, landlordReportPaymentMethodFilter, landlordReportResidentFilter\)/);
+    assert.match(reports, /function exportLandlordReportExcel\(\)[\s\S]*?getLandlordSummaryItems\(model\)/);
+    assert.match(reports, /function exportLandlordReportExcel\(\)[\s\S]*?exportReportWithDetailExcel\(/);
+    assert.match(reports, /window\.exportLandlordReportExcel = exportLandlordReportExcel/);
 });
 
 test('landlord report PDF export is manager-only, preview-gated, and validates the blob', () => {
