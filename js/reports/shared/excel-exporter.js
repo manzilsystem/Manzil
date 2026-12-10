@@ -726,6 +726,8 @@ function periodReportToExcelRows(report) {
   const showDues = report.showDues !== false;
   const totals = report.totals || {};
   const withPrior = showDues && (totals.priorBalanceCents || 0) > 0;
+  // العمودين في الشيت بس لو التقرير عنده العدّادات؛ حقل غايب = عمود غايب، وصفر حقيقي = صفر.
+  const unitCols = report.hasUnitCounts === true;
 
   const summary = showDues
     ? [
@@ -735,8 +737,7 @@ function periodReportToExcelRows(report) {
         ['المحصّل', totals.collectedCents / 100],
         ...((totals.priorBalanceCents || 0) > 0 ? [['رصيد سابق مسدد', totals.priorBalanceCents / 100]] : []),
         ['غير المحصّل', totals.outstandingCents / 100],
-        ['شقق دفعت', totals.paidUnits || 0],
-        ['شقق ما دفعتش', totals.unpaidUnits || 0],
+        ...(unitCols ? [['شقق دفعت', totals.paidUnits], ['شقق ما دفعتش', totals.unpaidUnits]] : []),
         ['نسبة التحصيل %', totals.rate ?? ''],
         ['إيرادات أخرى', (totals.otherIncomeCents || 0) / 100],
         ['المصروف', totals.expenseCents / 100],
@@ -753,10 +754,10 @@ function periodReportToExcelRows(report) {
 
   const details = showDues
     ? [
-        ['الشهر', 'المستحق', 'المحصّل', ...(withPrior ? ['رصيد سابق مسدد'] : []), 'غير المحصّل', 'شقق دفعت', 'شقق ما دفعتش', 'نسبة التحصيل %', 'إيرادات أخرى', 'المصروف', 'الصافي'],
+        ['الشهر', 'المستحق', 'المحصّل', ...(withPrior ? ['رصيد سابق مسدد'] : []), 'غير المحصّل', ...(unitCols ? ['شقق دفعت', 'شقق ما دفعتش'] : []), 'نسبة التحصيل %', 'إيرادات أخرى', 'المصروف', 'الصافي'],
         ...report.months.map(m => [m.month, m.expectedCents / 100, m.collectedCents / 100,
           ...(withPrior ? [(m.priorBalanceCents || 0) / 100] : []),
-          m.outstandingCents / 100, m.paidUnits || 0, m.unpaidUnits || 0, m.rate ?? '', (m.otherIncomeCents || 0) / 100, m.expenseCents / 100, m.netCents / 100])
+          m.outstandingCents / 100, ...(unitCols ? [m.paidUnits, m.unpaidUnits] : []), m.rate ?? '', (m.otherIncomeCents || 0) / 100, m.expenseCents / 100, m.netCents / 100])
       ]
     : [
         ['الشهر', 'التحصيل', 'عدد الحركات', 'المصروف', 'الصافي'],

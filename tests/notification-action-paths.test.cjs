@@ -37,3 +37,28 @@ test('the bell routes those two anchors to the settings panel', () => {
     assert.ok(access.includes("if (raw === '#settings-backup' || raw === '#settings-notifications')"));
     assert.match(access, /switchSettingsTab\(raw === '#settings-backup' \? 'backup' : 'notifications'\)/);
 });
+
+// قيد الأنواع لازم يسمح بكل نوع ليه منتج فعلي، وميسمحش بأنواع ميتة مالهاش منتج.
+test('the notifications kind constraint lists only kinds a producer writes', () => {
+    const migrations = fs.readdirSync(path.join(ROOT, 'supabase', 'migrations'))
+        .filter(file => file.endsWith('.sql'))
+        .sort()
+        .map(file => read(path.join('supabase', 'migrations', file)));
+    const allowed = new Set();
+    for (const sql of migrations) {
+        for (const match of sql.matchAll(/kind in \(([^)]*)\)/g)) {
+            allowed.clear();
+            for (const value of match[1].matchAll(/'([a-z_]+)'/g)) allowed.add(value[1]);
+        }
+    }
+    assert.ok(allowed.size >= 4, `expected the kind constraint in the migrations, found ${[...allowed].join(', ')}`);
+    for (const dead of ['unpaid', 'partial']) {
+        assert.ok(!allowed.has(dead), `${dead} has no producer and must not be in the kind constraint`);
+    }
+    // كل نوع مسموح لازم يبقى ليه منتج بيكتبه، وإلا القيد بيوعد بإشعارات مش موجودة.
+    const producers = migrations.filter(sql => /insert into public\.notifications/i.test(sql));
+    for (const kind of allowed) {
+        const producer = producers.find(sql => sql.includes(`'${kind}'`));
+        assert.ok(producer, `${kind} is allowed by the constraint but no migration inserts it`);
+    }
+});

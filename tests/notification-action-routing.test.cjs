@@ -82,8 +82,8 @@ test('the router tab list matches the tabs switchTab accepts', () => {
     assert.deepEqual(routed.sort(), accepted.sort());
 });
 
-test('the docs list the routing table and mark unpaid/partial as reserved', () => {
+test('the docs list the routing table and name the kinds the constraint allows', () => {
     assert.match(docs, /routeNotificationAction\(actionPath, \{ role \}\)/);
     assert.match(docs, /`#expense-<id>`/);
-    assert.match(docs, /Two of its values are reserved and have no\s+producer: `unpaid` and `partial`/);
+    assert.match(docs, /`unpaid` and `partial` were removed by/);
 });
