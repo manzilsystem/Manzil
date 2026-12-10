@@ -33,6 +33,7 @@
     --auth-field-line: rgba(84, 120, 190, .30);
     --auth-field-ink: #eef3fb;
     --auth-field-ph: #5f7189;
+    --auth-field-icon-ink: #C3CFE1;
     --auth-tab-bg: rgb(27, 41, 74);
     --auth-tab-line: rgba(124, 146, 211, .40);
     --auth-tab-ink: #d6dfee;
@@ -424,16 +425,34 @@ html[data-theme="light"] #pinLockModal .auth-brand-panel::before {
     box-shadow: none;
 }
 
-#pinLockModal #authIdentifier {
-    --auth-identifier-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C3CFE1' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><rect x='1' y='5' width='22' height='14' rx='2.6'/><path d='M1.6 7.2L12 13.6l10.4-6.4'/></svg>");
-    background-image: var(--auth-identifier-icon);
-    background-size: 27px 27px;
-    background-position: 12px center;
+/* أيقونة الحقل عنصر حقيقي مش background-image: الـautofill على أندرويد بيرسم
+   خلفية على الحقل فبيمسح الصورة، والأيقونة كانت بتختفي أول ما المستخدم يكتب. */
+#pinLockModal .auth-field-wrap {
+    position: relative;
+    display: flex;
+    min-width: 0;
 }
 
-#pinLockModal #authIdentifier[data-login-mode="owner"] {
-    --auth-identifier-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C3CFE1' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='7' y='1.5' width='10' height='21' rx='2'/><path d='M10 4h4M11 19h2'/></svg>");
+#pinLockModal .auth-field-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 27px;
+    height: 27px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 21px;
+    line-height: 1;
+    stroke: var(--auth-field-icon-ink);
+    color: var(--auth-field-icon-ink);
+    pointer-events: none;
 }
+
+#pinLockModal .auth-field-icon-phone { display: none; }
+#pinLockModal #authIdentifier[data-login-mode="owner"] ~ .auth-field-icon-mail { display: none; }
+#pinLockModal #authIdentifier[data-login-mode="owner"] ~ .auth-field-icon-phone { display: flex; }
 
 #pinLockModal .auth-field input::placeholder { color: var(--auth-field-ph); }
 
@@ -707,6 +726,7 @@ html[data-theme="light"] #pinLockModal {
     --auth-field-line: transparent;
     --auth-field-ink: #101a2b;
     --auth-field-ph: #93a2b6;
+    --auth-field-icon-ink: #60708a;
     --auth-tab-bg: rgb(243, 247, 254);
     --auth-tab-line: rgba(30, 70, 150, .10);
     --auth-tab-ink: #37475c;
@@ -814,13 +834,7 @@ html[data-theme="light"] #pinLockModal .auth-owner-help {
     background: #f4f8ff;
 }
 
-html[data-theme="light"] #pinLockModal #authIdentifier[data-login-mode="manager"] {
-    --auth-identifier-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2360708a' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><rect x='1' y='5' width='22' height='14' rx='2.6'/><path d='M1.6 7.2L12 13.6l10.4-6.4'/></svg>");
-}
-
-html[data-theme="light"] #pinLockModal #authIdentifier[data-login-mode="owner"] {
-    --auth-identifier-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2360708a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='7' y='1.5' width='10' height='21' rx='2'/><path d='M10 4h4M11 19h2'/></svg>");
-}
+html[data-theme="light"] #pinLockModal .auth-field-icon { color: #60708a; stroke: #60708a; }
 
 html[data-theme="light"] #pinLockModal .auth-password-toggle i { color: #60708a; }
 
