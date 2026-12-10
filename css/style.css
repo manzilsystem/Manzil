@@ -8143,7 +8143,9 @@ button.dash-row:hover, button.dash-row:focus-visible { background: var(--c-surfa
 @media (min-width: 1024px) {
     /* على الديسكتوب الأرقام كانت بتتباعد لآخر الكارت؛ بنحدد عرض الكروت وبنحوّل كل صف لشبكة
        (أيقونة / نص / رقم / سهم) عشان الرقم يفضل جنب اللابل والشارات تفضل جوه صفها. */
-    .dashboard-kpis, .dash-answers, .dash-alerts { max-inline-size: 60rem; margin-inline: auto; }
+    /* كارت التنبيهات بياخد عرض الشاشة زي الكروت اللي فوقه وتحته، بدل ما يبقى أضيق منهم.
+       كروت الأرقام وكروت الإجابات بتفضل محدودة العرض عشان صفوفها ما تتمددش لآخر الشاشة. */
+    .dashboard-kpis, .dash-answers { max-inline-size: 60rem; margin-inline: auto; }
     .dash-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: var(--space-70); row-gap: 2px; align-items: center; }
     /* صف الشقق مش زي باقي الصفوف: مفيش رقم في الآخر، فيه شرائح. فبيفضل flex عشان الشرائح
        تقعد جنب النص «من ٢٢ شقة» جوه الصف، مش في عمود السهم على الطرف. */
