@@ -79,8 +79,10 @@ test('the phone keeps the notification strip, and the switch moved into the sett
     expect(phone.stripHeight).toBeLessThan(110);
     // مفتاح الإشعارات وزرار التثبيت مش في الشريط: لو ظهروا (حسب حالة المتصفح)
     // لازم يكونوا جوه لوحة الإعدادات.
+    await page.locator('#ownerHeaderSettingsBtn').click();
+    await expect(page.locator('#ownerSettingsModal')).toBeVisible();
     const where = await page.evaluate(() => {
-        const panel = document.getElementById('ow-panel-acct');
+        const panel = document.getElementById('ownerSettingsBody');
         const strip = document.querySelector('#ownerPortal .ow-strip-row');
         const controls = [...document.querySelectorAll('.ow-switch, [data-install-card]')];
         return {

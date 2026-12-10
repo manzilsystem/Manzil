@@ -1506,6 +1506,20 @@ function renderOwnerPortal() {
     const notificationTrigger = `<h3 id="ownerNotificationsTitle" class="ow-strip-title">الإشعارات</h3>
                 <button type="button" class="ow-strip-count${unreadNotifications.length ? ' has-unread' : ''}" aria-expanded="${sectionOpen('notifs')}" aria-controls="ow-panel-notifs" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'>${unreadSummary}</button>`;
 
+    // الإعدادات بقت لوحة مستقلة: المحتوى ده بيتحط في #ownerSettingsBody لما تفتح.
+    ownerSettingsHtmlCache = `
+                <dl class="ow-account-rows">
+                    <div><dt>الاسم</dt><dd>${esc(resident.name)}</dd></div>
+                    <div><dt>الموبايل</dt><dd dir="ltr">${esc(ownerPhone)}</dd></div>
+                    <div><dt>الشقة</dt><dd>${multiUnit
+                        ? esc(ownerUnits.map(unit => formatApartmentLabelArabic(unit.apartmentNumber)).join('، '))
+                        : (resident.apartmentNumber ? esc(toArabicDigits(resident.apartmentNumber)) : '—')}</dd></div>
+                </dl>
+                <div class="ow-account-cta">
+                    <button type="button" class="ow-btn ow-btn-main" data-on="click" data-action="openOwnerPinChange"><i class="fa-solid fa-key" aria-hidden="true"></i> تغيير الرقم السري</button>
+                    <p class="ow-muted">الرقم السري ٦ أرقام بتختارها إنت، ومفيش حد يقدر يقراه. لو نسيته، المدير بيعمل إعادة تعيين ويطلع لك رقم مؤقت، وأول ما تدخل تحدد رقم جديد.</p>
+                </div>
+                ${(switchHtml || installHtml) ? `<div class="ow-settings-notifs"><p class="ow-settings-label">الإشعارات والتطبيق</p><div class="ow-settings-controls">${switchHtml}${installHtml}</div></div>` : ''}`;
     renderOwnerNotificationsBell();
     const unitSwitcher = multiUnit
         ? `<div class="ow-units" id="ownerUnitSwitcher" role="group" aria-label="اختيار الشقة">${ownerUnits.map(unit => {
@@ -1539,23 +1553,6 @@ function renderOwnerPortal() {
                 ${widePortal ? '' : '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>للاطلاع فقط · التعديل من مكتب الإدارة</p>'}
             </div>
         </header>
-        <section class="ow-sec ow-sec-account${sectionOpen('acct') ? ' is-open' : ''}" aria-labelledby="ownerAccountTitle">
-            ${sectionHead('acct', 'ownerAccountTitle', 'الإعدادات', 'بياناتي · الرقم السري · الإشعارات والتطبيق', 'fa-user-gear')}
-            <div ${panelAttrs('acct')}>
-                <dl class="ow-account-rows">
-                    <div><dt>الاسم</dt><dd>${esc(resident.name)}</dd></div>
-                    <div><dt>الموبايل</dt><dd dir="ltr">${esc(ownerPhone)}</dd></div>
-                    <div><dt>الشقة</dt><dd>${multiUnit
-                        ? esc(ownerUnits.map(unit => formatApartmentLabelArabic(unit.apartmentNumber)).join('، '))
-                        : (resident.apartmentNumber ? esc(toArabicDigits(resident.apartmentNumber)) : '—')}</dd></div>
-                </dl>
-                <div class="ow-account-cta">
-                    <button type="button" class="ow-btn ow-btn-main" data-on="click" data-action="openOwnerPinChange"><i class="fa-solid fa-key" aria-hidden="true"></i> تغيير الرقم السري</button>
-                    <p class="ow-muted">الرقم السري ٦ أرقام بتختارها إنت، ومفيش حد يقدر يقراه. لو نسيته، المدير بيعمل إعادة تعيين ويطلع لك رقم مؤقت، وأول ما تدخل تحدد رقم جديد.</p>
-                </div>
-                ${(switchHtml || installHtml) ? `<div class="ow-settings-notifs"><p class="ow-settings-label">الإشعارات والتطبيق</p><div class="ow-settings-controls">${switchHtml}${installHtml}</div></div>` : ''}
-            </div>
-        </section>
         <section class="ow-strip${sectionOpen('notifs') ? ' is-open' : ''}" data-sec="notifs" aria-labelledby="ownerNotificationsTitle">
             <div class="ow-strip-row">${widePortal ? '' : notificationTrigger}</div>
             <div id="ow-panel-notifs" class="ow-sheet${sectionOpen('notifs') ? '' : ' is-closed'}">
@@ -1635,8 +1632,11 @@ function renderOwnerPortal() {
     const headerSettings = document.getElementById('ownerHeaderSettingsBtn');
     if (headerSettings) {
         headerSettings.classList.remove('hidden');
-        headerSettings.setAttribute('aria-expanded', String(sectionOpen('acct')));
     }
+    // لو اللوحة مفتوحة وإعادة الرسم جت من تغيير حالة الإشعارات، المحتوى بيتحدّث
+    // في مكانه عشان السويتش ما يفضلش على حالته القديمة.
+    const settingsBody = document.getElementById('ownerSettingsBody');
+    if (settingsBody && isOwnerSettingsOpen()) settingsBody.innerHTML = ownerSettingsHtmlCache;
     document.getElementById('headerBuildingTitle').textContent = state.buildingName || 'Manzil';
     document.getElementById('syncStatus').textContent = 'حساب مالك';
     document.getElementById('appSettingsBtn')?.classList.add('hidden');
@@ -1648,6 +1648,8 @@ function renderOwnerPortal() {
 // وعلى الموبايل الباندر هو اللي شايله. من غير إعادة رسم عند تغيير المقاس، لف
 // الموبايل أو تصغير النافذة بيسيب الباندر فاضي (أو مكرر) لحد ما الصفحة تتحمّل تاني.
 let ownerPortalResizeBound = false;
+// محتوى لوحة الإعدادات، بيتجهّز مع رسم البوابة وبيتحط في المودال لما تفتح.
+let ownerSettingsHtmlCache = '';
 function bindOwnerPortalResize() {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     if (ownerPortalResizeBound) return;
@@ -1697,6 +1699,8 @@ function setOwnerSectionOpen(key, open) {
 function toggleOwnerSection(key) {
     const safeKey = String(key || '');
     if (!/^[a-z]+$/.test(safeKey)) return;
+    // الإعدادات مش قسم بيتفتح في الصفحة: بتفتح لوحة مستقلة.
+    if (safeKey === 'acct') { openOwnerSettings(); return; }
     const open = !isOwnerSectionOpen(safeKey);
     setOwnerSectionOpen(safeKey, open);
     for (const control of document.querySelectorAll(`#ownerPortal [aria-controls="ow-panel-${safeKey}"]`)) {
@@ -1714,6 +1718,24 @@ function toggleOwnerSection(key) {
         if (strip) strip.classList.toggle('is-open', open);
     }
     if (open && safeKey === 'notifs' && typeof refreshNotificationsFromServer === 'function') refreshNotificationsFromServer();
+}
+
+/**
+ * إعدادات المالك بتفتح لوحة لوحدها (مودال الـDS) بدل ما الصفحة كلها تتفتح:
+ * كانت بتفتح قسم داخل البوابة، فالصفحة كلها (الإشعارات والإيصالات والبلاغات
+ * والتواصل) كانت بتظهر في عمود واحد طويل.
+ */
+function isOwnerSettingsOpen() {
+    const modal = document.getElementById('ownerSettingsModal');
+    return !!modal && !modal.classList.contains('hidden');
+}
+
+function openOwnerSettings() {
+    const body = document.getElementById('ownerSettingsBody');
+    if (!body) return false;
+    body.innerHTML = ownerSettingsHtmlCache;
+    openModal('ownerSettingsModal');
+    return true;
 }
 
 async function persistOwnerTheme(theme) {

@@ -9,12 +9,17 @@ const client = fs.readFileSync(path.join(root, 'js/supabase.js'), 'utf8');
 const app = fs.readFileSync(path.join(root, 'js/app.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
-test('the owner settings section carries بياناتي, the PIN change and the notification controls', () => {
-    const start = access.indexOf('ow-sec-account');
-    assert.notEqual(start, -1, 'the portal must render an account settings section');
-    const end = access.indexOf('</section>', start);
+test('the owner settings panel carries بياناتي, the PIN change and the notification controls', () => {
+    // الإعدادات بقت لوحة مستقلة (مودال) بدل قسم جوه الصفحة: المحتوى بيتبني في
+    // ownerSettingsHtmlCache وبيتحط في #ownerSettingsBody وقت الفتح.
+    const start = access.indexOf('ownerSettingsHtmlCache = `');
+    assert.notEqual(start, -1, 'the portal must build an account settings panel');
+    const end = access.indexOf('`;', start);
     const section = access.slice(start, end);
-    assert.match(section, /الإعدادات/);
+    assert.match(access, /function openOwnerSettings\(\) \{[\s\S]{0,320}openModal\('ownerSettingsModal'\)/, 'the gear opens the settings panel as its own dialog');
+    assert.match(html, /id="ownerSettingsModal"/);
+    assert.match(html, /id="ownerSettingsBody"/);
+    assert.match(html, /class="owner-settings-close"/);
     assert.match(section, /<dt>الاسم<\/dt>/);
     assert.match(section, /<dt>الموبايل<\/dt>/);
     assert.match(section, /<dt>الشقة<\/dt>/);
@@ -24,6 +29,7 @@ test('the owner settings section carries بياناتي, the PIN change and the 
     assert.match(section, /ow-settings-notifs/);
     assert.match(section, /switchHtml/);
     assert.match(section, /installHtml/);
+    assert.match(html, /id="ownerSettingsTitle">الإعدادات</, 'the panel is titled الإعدادات');
     // The manager's settings and the portal's own sections are not copied in here, and the
     // section is read-only: no editable field of any kind.
     for (const forbidden of [

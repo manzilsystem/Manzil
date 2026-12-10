@@ -125,7 +125,7 @@ function focusModal(modal) {
 }
 
 // An owner may open only the read-only assistant, which remains scoped to the linked unit.
-const OWNER_ALLOWED_MODALS = new Set(['assistantModal']);
+const OWNER_ALLOWED_MODALS = new Set(['assistantModal', 'ownerSettingsModal']);
 
 function setModalVisibility(modal, visible) {
     if (!modal) return;
@@ -490,6 +490,7 @@ const DELEGATED_ACTIONS = new Set([
     'openOwnerPinChange',
     'openOwnerReportPhoto',
     'openOwnerReportsQueue',
+    'openOwnerSettings',
     'openResidentIncomeFromProfile',
     'openResidentModal',
     'openResidentProfile',

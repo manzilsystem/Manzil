@@ -6993,7 +6993,10 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
    shadows only: the sheet sits above the cards, the cards above the page.
    Every interactive row answers hover, focus and open the same way, and every
    fold animates with the same curve. */
-#ownerPortal {
+/* توكِنز بوابة المالك كمان على لوحة الإعدادات: اللوحة مودال بره #ownerPortal،
+   فمن غير السطر ده كل padding ومقاس خط جواها بيرجع صفر. */
+#ownerPortal,
+.owner-settings-card {
     /* 8px rhythm: every gap and padding below is a multiple of --ow-1 */
     --ow-1: .5rem;
     --ow-2: 1rem;
@@ -7054,6 +7057,11 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-settings-label { margin: var(--space-none); font-size: var(--ow-fs-label); font-weight: var(--weight-800); color: var(--text-muted); }
 .ow-settings-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ow-1) var(--ow-2); }
 .ow-settings-controls .ow-switch { margin-inline-start: var(--space-none); }
+/* في اللوحة الدوّاس بياخد 44px (قاعدة أهداف اللمس) فبيطلع مربع تقريبًا؛
+   بنوسّعه لبِلة حقيقية بنفس الارتفاع. */
+.ow-settings-controls .ow-switch { width: 4.25rem; height: 2.75rem; min-height: 2.75rem; }
+.ow-settings-controls .ow-switch span { top: .25rem; inset-inline-start: .25rem; width: 2.25rem; height: 2.25rem; }
+.ow-settings-controls .ow-switch[aria-checked="true"] span { inset-inline-start: calc(100% - 2.5rem); }
 .ow-settings-controls .ow-strip-note { display: inline; margin-inline-start: var(--space-none); }
 /* إعدادات الحساب مدخلها ترس في هيدر التطبيق، فالسكشن نفسه مش بياخد مساحة في
    الصفحة إلا لما المستخدم يفتحه. */
@@ -8352,3 +8360,14 @@ button.dash-row:hover, button.dash-row:focus-visible { background: var(--c-surfa
     .dash-row-static .dash-row-main { flex: 0 1 auto; }
     .dash-row-value { justify-self: end; }
 }
+
+/* لوحة إعدادات المالك: بتفتح لوحدها فوق الصفحة بدل ما قسم الإعدادات يفتح
+   كل الصفحة في عمود واحد. */
+.owner-settings-card { overflow: hidden; }
+.owner-settings-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ow-2); padding: var(--ow-3) var(--ow-3) var(--ow-2); border-bottom: 1px solid var(--ow-hair); }
+.owner-settings-head h3 { margin: var(--space-none); font-size: var(--ow-fs-name); font-weight: var(--weight-800); }
+.owner-settings-close { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: 0; border-radius: var(--radius-lg); background: transparent; color: var(--text-muted); font-size: var(--ow-fs-body); }
+.owner-settings-close:hover { color: var(--text-strong); }
+.owner-settings-body { padding: var(--ow-2) var(--ow-3) var(--ow-3); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.owner-settings-foot { padding: var(--ow-2) var(--ow-3) var(--ow-3); border-top: 1px solid var(--ow-hair); }
+.owner-settings-done { width: 100%; min-height: 44px; }

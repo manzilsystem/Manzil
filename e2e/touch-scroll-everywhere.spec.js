@@ -140,13 +140,15 @@ for (const width of WIDTHS) {
             await expectRepeatedSwipesScroll(page, cdp, 'owner portal, notifications closed');
             // the real enable-notifications flow, tapped with a finger
             // مفتاح الإشعارات بقى جوه لوحة الإعدادات، مش في الشريط.
-            await page.evaluate(() => { toggleOwnerSection('acct'); });
+            await page.evaluate(() => { openOwnerSettings(); });
             await page.locator('.ow-switch').first().scrollIntoViewIfNeeded();
             await page.waitForTimeout(150);
             const box = await page.locator('.ow-switch').first().boundingBox();
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }] });
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
             await expect(page.locator('#toastContainer')).toContainText('تم تفعيل الإشعارات');
+            await page.evaluate(() => { closeModal('ownerSettingsModal'); });
+            await expect(page.locator('body')).not.toHaveClass(/modal-open/);
             await expectRepeatedSwipesScroll(page, cdp, 'owner portal after enabling notifications');
             await page.waitForTimeout(3000);
             await expectRepeatedSwipesScroll(page, cdp, 'owner portal after the toast is gone');
