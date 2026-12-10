@@ -73,7 +73,8 @@ test('income results summary renders as KPI tiles and row amounts carry the curr
     assert.match(render, /class="income-stat income-stat-total"/);
     assert.match(render, /income-stat-label">عدد الحركات/);
     assert.match(render, /income-stat-label">إجمالي النتائج/);
-    assert.match(render, /\$\{fmtNum\(i\.amount\)\} <span class="text-xs font-bold">ج\.م<\/span>/);
+    // المبلغ في الصف بقى بالشكل الموحّد: الرقم والعملة في .ds-amount والعملة في span بتاعها
+    assert.match(render, /class="ds-amount ds-amount--income ds-amount--sm whitespace-nowrap">\$\{fmtNum\(i\.amount\)\} <span class="ds-amount__currency">ج\.م<\/span>/);
     assert.match(css, /#incomeResultsSummary \.income-stat \{[^}]*border-radius: var\(--ds-radius-card\)/);
     // المبلغ بياخد توكِن المبلغ (دخل) مش توكِن الحالة (نجاح) — قاعدة الفصل بين الحالة والمبلغ.
     assert.match(css, /#incomeResultsSummary \.income-stat-total \.income-stat-value\{?\s*\{?\s*color: var\(--ds-income\)/);

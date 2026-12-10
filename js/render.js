@@ -1155,7 +1155,7 @@ function renderIncomeListRow(i, resident, rowIndexLabel = '') {
                 </div>
             </div>
             <div class="income-row-actions ds-card-actions flex items-center gap-2 shrink-0">
-                <span class="ds-amount ds-amount--income ds-amount--sm text-sm font-black whitespace-nowrap">${fmtNum(i.amount)} <span class="text-xs font-bold">ج.م</span></span>
+                <span class="ds-amount ds-amount--income ds-amount--sm whitespace-nowrap">${fmtNum(i.amount)} <span class="ds-amount__currency">ج.م</span></span>
                 ${renderRowMenu('إجراءات التحصيل', [
                     { action: 'openIncomeReceiptModal', args: [String(i.id)], icon: 'fa-print', text: 'عرض الإيصال', ariaLabel: `عرض إيصال ${resident?.name || 'محذوف'}` },
                     { action: 'sendIncomeReceiptOnWhatsApp', args: [String(i.id)], icon: 'fa-whatsapp', text: 'إرسال إيصال واتساب', ariaLabel: `إرسال إيصال واتساب ${resident?.name || 'محذوف'}` },
@@ -1391,7 +1391,7 @@ function renderIncomeTable(options) {
         summary.classList.toggle('hidden', false);
         summary.innerHTML = `
             <div class="income-stat"><p class="income-stat-label">عدد الحركات</p><p class="income-stat-value">${figureZero(fmtNum(items.length))}</p></div>
-            <div class="income-stat income-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value">${figureZero(fmtNum(total))} ج.م</p></div>`;
+            <div class="income-stat income-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value"><span class="ds-amount ds-amount--inherit">${figureZero(fmtNum(total))} <span class="ds-amount__currency">ج.م</span></span></p></div>`;
     }
     if (!items.length) {
         const emptyState = '<div class="ds-state"><span class="ds-state__icon"><i class="fa-solid fa-hand-holding-dollar" aria-hidden="true"></i></span><p class="ds-state__title">لا توجد تحصيلات مطابقة</p><p class="ds-state__text">سجّل أول تحصيل أو غيّر الفلاتر الحالية.</p><button data-on="click" data-action="openNewIncomeModal" class="ds-btn ds-btn--primary ds-btn--sm"><i class="fa-solid fa-plus" aria-hidden="true"></i> تسجيل تحصيل</button></div>';
@@ -1443,7 +1443,7 @@ function renderIncomeTable(options) {
                 <div class="flex justify-between items-center gap-2 pb-2">
                     <div class="min-w-0"><p class="text-xs font-bold">${esc(resident?.name || 'محذوف')} · شقة ${esc(toArabicDigits(resident?.apartmentNumber || '?'))}</p><p class="text-xs text-slate-500">${esc(batchMeta.join(' · '))}</p></div>
                     <div class="flex items-center gap-2 shrink-0">
-                        <p class="text-sm font-black text-emerald-400">${fmtNum(batchTotal)} ج.م</p>
+                        <p class="ds-amount ds-amount--income ds-amount--sm">${fmtNum(batchTotal)} <span class="ds-amount__currency">ج.م</span></p>
                         <button data-on="click" data-action="openIncomeReceiptModal" data-args='${esc(JSON.stringify([String(first.id)]))}' aria-label="عرض إيصال الدفعة كاملًا" title="عرض إيصال الدفعة وطباعته" class="text-indigo-400 hover:text-indigo-300 p-1"><i class="fa-solid fa-receipt text-sm"></i></button>
                         <button data-on="click" data-action="sendIncomeReceiptOnWhatsApp" data-args='${esc(JSON.stringify([String(first.id)]))}' aria-label="إرسال إيصال الدفعة واتساب" title="إرسال إيصال الدفعة واتساب" class="text-emerald-400 hover:text-emerald-300 p-1"><i class="fa-brands fa-whatsapp text-sm"></i></button>
                     </div>
@@ -1560,7 +1560,7 @@ function renderExpenseTable(options) {
         summary.classList.toggle('hidden', !state.expenses.length);
         summary.innerHTML = `
             <div class="income-stat"><p class="income-stat-label">عدد المصروفات</p><p class="income-stat-value">${figureZero(fmtNum(items.length))}</p></div>
-            <div class="income-stat income-stat-total expense-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value">${figureZero(fmtNum(total))} ج.م</p></div>`;
+            <div class="income-stat income-stat-total expense-stat-total"><p class="income-stat-label">إجمالي النتائج</p><p class="income-stat-value"><span class="ds-amount ds-amount--inherit">${figureZero(fmtNum(total))} <span class="ds-amount__currency">ج.م</span></span></p></div>`;
     }
     if (!items.length) {
         c.innerHTML = '<div class="ds-state"><span class="ds-state__icon"><i class="fa-solid fa-receipt" aria-hidden="true"></i></span><p class="ds-state__title">لا توجد مصروفات مطابقة</p><p class="ds-state__text">سجّل أول مصروف أو غيّر الفلاتر الحالية.</p><button data-on="click" data-action="openModal" data-args=\'["expenseModal"]\' class="ds-btn ds-btn--primary ds-btn--sm"><i class="fa-solid fa-plus" aria-hidden="true"></i> تسجيل مصروف</button></div>';
@@ -1575,7 +1575,7 @@ function renderExpenseTable(options) {
         <div class="expense-row ds-card-row app-card p-3 rounded-2xl border flex justify-between items-center gap-2">
             <div class="min-w-0"><p class="text-xs font-bold break-words">${esc(e.title)}</p><p class="text-xs text-slate-500">${esc(e.category||'')} • ${esc(displayMonth(e.month||''))}</p><p class="text-xs text-indigo-300">${esc(renderCashAccountLabel(e.cashAccountCode))}</p>${expenseDueMonthNote(e)}</div>
             <div class="expense-row-actions ds-card-actions flex items-center gap-2 shrink-0">
-                <span class="ds-amount ds-amount--expense ds-amount--sm text-sm font-black">${fmtNum(e.amount)}</span>
+                <span class="ds-amount ds-amount--expense ds-amount--sm">${fmtNum(e.amount)} <span class="ds-amount__currency">ج.م</span></span>
                 ${renderRowMenu('إجراءات المصروف', [
                     { action: 'openExpenseEditModal', args: [String(e.id)], icon: 'fa-pen', text: 'تعديل', ariaLabel: `تعديل المصروف ${e.title}` },
                     { action: 'deleteExpense', args: [String(e.id)], icon: 'fa-trash', text: 'حذف', ariaLabel: `حذف المصروف ${e.title}`, danger: true },

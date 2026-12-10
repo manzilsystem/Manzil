@@ -64,7 +64,12 @@ test('the income and expense result totals wrap a zero, and the counts too', asy
         renderAll();
     });
     await expect(incomeTotal).toHaveText('١٥٠ ج.م');
-    expect(await incomeTotal.innerHTML()).toBe('١٥٠ ج.م');
+    // المبلغ بقى بالشكل الموحّد (.ds-amount والعملة في span جواه)، فالتست بيتأكد من الشكل
+    // ومن إن الصفر الكبير مش ملفوف في fig-zero — بدل ما يقارن النص الحرفي.
+    const incomeTotalHtml = await incomeTotal.innerHTML();
+    expect(incomeTotalHtml).toContain('<span class="ds-amount ds-amount--inherit">');
+    expect(incomeTotalHtml).toContain('<span class="ds-amount__currency">ج.م</span>');
+    expect(incomeTotalHtml).not.toContain('fig-zero');
     expect(await incomeCount.innerHTML()).toBe('١');
 });
 

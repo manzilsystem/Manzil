@@ -5671,6 +5671,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 #incomeResultsSummary .income-stat { display: flex; flex-direction: column; gap: var(--space-20); padding: var(--space-65); border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-card); background: var(--ds-surface-2); min-width: 0; }
 #incomeResultsSummary .income-stat-label { color: var(--ds-text-3); font-size: var(--font-70); font-weight: var(--weight-700); }
 #incomeResultsSummary .income-stat-value { color: var(--ds-text); font-size: var(--font-105); font-weight: var(--weight-800); overflow-wrap: anywhere; }
+/* المبلغ في كارت الإحصاء بنفس حجم قيمة الكارت: الشكل من الـDS، والحجم من قاعدة الكارت */
+#incomeResultsSummary .income-stat-value .ds-amount,
+#expenseResultsSummary .income-stat-value .ds-amount { font-size: inherit; }
 /* المبلغ بياخد توكِن المبلغ (دخل) مش توكِن الحالة (نجاح). */
 #incomeResultsSummary .income-stat-total .income-stat-value { color: var(--ds-income); }
 /* Long collection notes wrap instead of being cut off */
@@ -5682,7 +5685,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 .income-filters-toggle.is-open .income-filters-chevron { transform: rotate(180deg); }
 .income-filters-toggle.is-open { color: var(--c-primary-ink); border-color: var(--accent-color); }
 .income-filters-count { color: var(--c-primary-ink); font-weight: var(--weight-800); }
-.income-more-btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 2.75rem; padding: var(--space-55) var(--space-75); border: 1px dashed var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 45%, transparent); color: var(--c-primary-ink); font-size: var(--font-75); font-weight: var(--weight-700); cursor: pointer; }
+.income-more-btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: var(--ds-control-h-lg); padding: var(--space-55) var(--space-75); border: 1px dashed var(--border-color); border-radius: var(--ds-radius-field); background: color-mix(in srgb, var(--bg-input) 45%, transparent); color: var(--c-primary-ink); font-size: var(--font-75); font-weight: var(--weight-700); cursor: pointer; }
 .income-more-btn:hover { border-color: var(--accent-color); }
 /* Two-column cards start on tablets, not just desktops: halves the scroll length */
 @media screen and (min-width: 640px) and (max-width: 1023.98px) {
@@ -5734,9 +5737,33 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 .row-menu-list button.is-danger { margin-top: var(--space-40); border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); border-radius: var(--radius-none) var(--radius-none) var(--radius-75) var(--radius-75); color: var(--state-danger); }
 /* One button scale for both lists: a real button is never under 44px tall, and the two section
    primaries («تحصيل جديد» / «مصروف جديد») keep one radius, one weight and one height. */
-#tab-income .section-toolbar > button:not(.ds-btn), #tab-expenses .section-toolbar > button:not(.ds-btn) { min-height: 2.75rem; border-radius: var(--radius-lg); font-weight: var(--weight-700); }
-#tab-income .income-filters-toggle, #tab-expenses .income-filters-toggle { min-height: 2.75rem; border-radius: var(--radius-lg); }
-#incomeCardsList .list-empty-btn, #expenseCardsList .list-empty-btn { min-height: 2.75rem; border-radius: var(--radius-lg); }
+#tab-income .section-toolbar > button:not(.ds-btn), #tab-expenses .section-toolbar > button:not(.ds-btn) { min-height: var(--ds-control-h-lg); border-radius: var(--ds-radius-control); font-weight: var(--weight-700); }
+#incomeCardsList .list-empty-btn, #expenseCardsList .list-empty-btn { min-height: var(--ds-control-h-lg); border-radius: var(--ds-radius-control); }
+
+/* ===== التحصيلات والمصروفات: استدارة واحدة لكل سطح + الحقول وأزرار الصفوف على مقاسات الـDS ===== */
+/* الشاشة كان فيها ٢٤px (الشريط والفلاتر على الديسكتوب) و١٦px (الملخص وكروت الحركات) و٢٠px
+   (كروت الإحصاء) و١٥٫٢px (نفس الكروت على الموبايل) في نفس الوقت. بقوا كلهم على توكِن
+   الكارت في الـDS: --ds-radius-card = ٢٠px على العرضين (مفيش نسخة ٢٤ على الديسكتوب). */
+#tab-income .section-toolbar, #tab-expenses .section-toolbar,
+#tab-income .list-filters, #tab-expenses .list-filters,
+#incomeResultsSummary, #expenseResultsSummary,
+#incomeCardsList > :not(.income-more-btn),
+#expenseCardsList > .expense-row { border-radius: var(--ds-radius-card); }
+/* حقول البحث والفلاتر على قاعدة الحقل في الـDS: ٤٤px واستدارة الحقل (١٣٫٦px).
+   الـ<select> بيرسم ارتفاع داخلي أكبر من الحقل، فالارتفاع بيتقفل صريح زي مودال الإعدادات. */
+#tab-income .list-filters input.app-input, #tab-expenses .list-filters input.app-input { min-height: var(--ds-control-h-lg); border-radius: var(--ds-radius-field); }
+#tab-income .list-filters select.app-input, #tab-expenses .list-filters select.app-input { height: var(--ds-control-h-lg); padding-block: var(--space-none); border-radius: var(--ds-radius-field); }
+#tab-income .income-filters-toggle, #tab-expenses .income-filters-toggle { height: var(--ds-control-h-lg); min-height: var(--ds-control-h-lg); padding-block: var(--space-none); border-radius: var(--ds-radius-field); }
+/* منيو الصف: زر القائمة وبنودها على استدارة عنصر التحكم في الـDS و٤٤px للبند */
+#incomeCardsList .row-menu > summary, #expenseCardsList .row-menu > summary,
+#incomeCardsList .row-menu-list, #expenseCardsList .row-menu-list { border-radius: var(--ds-radius-control); }
+#incomeCardsList .row-menu-list button, #expenseCardsList .row-menu-list button { min-height: var(--ds-control-h-lg); }
+/* «مصروف جديد» كان بيتزنق في ١٣٧px فالنص بيكسر على سطرين والزرار يطلع ٥٩٫٥px على الموبايل.
+   الشريط بيلف والزرار بياخد عرضه الطبيعي، فبقى ٤٤px زي «تحصيل جديد». */
+#tab-expenses .section-toolbar { flex-wrap: wrap; gap: var(--space-50); }
+#tab-expenses .section-toolbar > .ds-btn { flex: 0 0 auto; }
+/* «عرض المزيد» في شبكة المصروفات كان بيتمدّد على ارتفاع الصف (١١٦px على الديسكتوب). */
+#expenseCardsList .income-more-btn { align-self: start; }
 #incomeCardsList .income-entry-meta { overflow-wrap: anywhere; }
 
 /* ===== Visual cleanup, part 2 (screen only, no logic changes) ===== */
