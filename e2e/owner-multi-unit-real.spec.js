@@ -101,10 +101,12 @@ async function addApartment(page, { name, phone }) {
     const apartment = await page.locator('#residentApartment option').nth(1).textContent();
     await page.selectOption('#residentApartment', { index: 1 });
     await page.fill('#residentPhone', phone);
-    // ربط رقم المالك بيتأكد بمودال confirm من المتصفح. Playwright بيرفض أي dialog
-    // افتراضيًا، فالرفض كان بيخلّي الشقة تتسجل من غير حساب مالك — وبعدها مفيش PIN مؤقت.
+    // «حفظ الشقة» العادي بيسجّل الشقة بس. إنشاء حساب المالك وPIN المؤقت ليه زرار
+    // منفصل جوه قسم «دخول المالك بالجوال» — من غيره مفيش حساب ومفيش PIN.
+    await page.click('#residentOwnerAccess summary');
+    // ربط رقم موجود بيتأكد بمودال confirm من المتصفح، وPlaywright بيرفضه افتراضيًا.
     page.once('dialog', dialog => dialog.accept());
-    await page.click('#residentForm button[type="submit"]');
+    await page.click('#residentForm [data-action="saveResidentAndProvisionOwner"]');
     return apartment.trim();
 }
 
