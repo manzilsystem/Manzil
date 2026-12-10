@@ -6397,6 +6397,57 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
   .sticky-modal-footer button { white-space: nowrap; }
   .sticky-modal-footer button.flex-1 { flex: 1 1 auto; }
 }
+
+/* نوافذ التحصيل والشقة والمصروف: ارتفاع واحد (٤٤px) وخط واحد (١٦px موبايل / ١٤px ديسكتوب) لعناصر التحكم،
+   وزر إغلاق ٤٤ على الموبايل و٣٦ على الديسكتوب، واستدارة الحقول وكارت النافذة من توكنز الـDS.
+   الحقول والـselect بارتفاع ثابت ٤٤px؛ الـtextarea مستثنى لأنه بياخد أكتر من سطر. */
+#incomeModal .app-input,
+#expenseModal .app-input,
+#residentModal .app-input,
+#incomeModal select,
+#expenseModal select,
+#residentModal select { font-size: var(--font-100); border-radius: var(--ds-radius-field); }
+#incomeModal input:not([type="hidden"]):not([type="checkbox"]),
+#incomeModal select,
+#expenseModal input:not([type="hidden"]):not([type="checkbox"]),
+#expenseModal select,
+#residentModal input:not([type="hidden"]):not([type="checkbox"]),
+#residentModal select { block-size: 44px; min-block-size: 44px; }
+#incomeModal .app-card,
+#expenseModal .app-card,
+#residentModal .app-card { border-radius: var(--ds-radius-modal); }
+#incomeModal [data-action="closeModal"],
+#expenseModal [data-action="closeModal"],
+#residentModal [data-action="closeModal"] {
+  inline-size: 44px;
+  block-size: 44px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  border-radius: var(--ds-radius-modal-control);
+}
+#incomeModal .sticky-modal-footer button,
+#expenseModal .sticky-modal-footer button,
+#residentModal .app-card button[type="submit"],
+#residentModal .resident-access-body button {
+  block-size: 44px;
+  min-block-size: 44px;
+}
+@media (min-width: 640px) {
+  #incomeModal .app-input,
+  #expenseModal .app-input,
+  #residentModal .app-input,
+  #incomeModal select,
+  #expenseModal select,
+  #residentModal select { font-size: var(--font-90); }
+  #incomeModal [data-action="closeModal"],
+  #expenseModal [data-action="closeModal"],
+  #residentModal [data-action="closeModal"] {
+    inline-size: 36px;
+    block-size: 36px;
+    min-inline-size: 36px;
+    min-block-size: 36px;
+  }
+}
 /* While a dialog is open, toasts sit in the free strip above it so they never cover its header or the focused field */
 body.modal-open #toastContainer { top: .5rem; }
 /* A dialog owns the screen, so the page behind it must not scroll. app.js derives body.modal-open
@@ -7894,7 +7945,8 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
    بقى ٧٠٤px وجوه خطوة التحصيل الأولى عمودين (الشقة | الغرض). */
 @media (min-width: 901px) {
     #incomeModal .sticky-modal-card,
-    #expenseModal .sticky-modal-card { max-width: 44rem; }
+    #expenseModal .sticky-modal-card,
+    #residentModal > .app-card { max-width: 44rem; }
     #incomeModal #incomeWizardStep1 {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -7952,9 +8004,9 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
 }
 
 /* نافذة الشقة على الشاشات الكبيرة: ٤٤٨px كانت بتعصر حقول الشقة في عمودين ضيقين.
-   بقت ٦٧٢px (٦٤٠–٧٢٠ المطلوب) وكل الحقول بتاخد نفس الصفوف بعمودين مريحين. */
+   بقت ٧٠٤px زي نافذتي التحصيل والمصروف بالظبط — نفس العرض للتلاتة. */
 @media (min-width: 1024px) {
-    #residentModal .app-card { max-width: 42rem; }
+    #residentModal .app-card { max-width: 44rem; }
     #residentModal #residentForm { padding: var(--space-150); }
 }
 

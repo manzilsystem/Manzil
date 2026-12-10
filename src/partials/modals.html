@@ -976,7 +976,7 @@
     <!-- Resident Modal -->
     <div id="residentModal" role="dialog" aria-modal="true" aria-labelledby="residentModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn">
-            <div class="bg-indigo-700 text-white px-5 py-4 flex justify-between items-center">
+            <div class="settings-modal-header px-5 py-4 flex justify-between items-center">
                 <button data-on="click" data-action="closeModal" data-args='["residentModal"]' aria-label="إغلاق نافذة بيانات الشقة" class="text-white/80 hover:text-white inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem] -m-2"><i class="fa-solid fa-xmark text-lg"></i></button>
                 <h3 id="residentModalTitle" class="font-bold text-sm">شقة جديدة</h3>
             </div>
@@ -1019,7 +1019,7 @@
                     </summary>
                     <div class="resident-access-body">
                         <p class="text-xs text-slate-500">أدخل رقم الجوال في خانة الهاتف. بعد حفظ الشقة أنشئ PIN مؤقتًا؛ سيغيّره المالك عند أول دخول.</p>
-                        <button type="button" data-on="click" data-action="saveResidentAndProvisionOwner" class="w-full bg-emerald-700 hover:bg-emerald-600 text-white py-2.5 rounded-xl text-xs font-bold">حفظ الشقة وإنشاء / إعادة ضبط PIN المالك</button>
+                        <button type="button" data-on="click" data-action="saveResidentAndProvisionOwner" class="w-full bg-emerald-700 hover:bg-emerald-600 text-white py-2.5 rounded-xl text-xs font-bold">حفظ وإنشاء PIN المالك</button>
                     </div>
                 </details>
                 <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-2xl font-bold transition">حفظ الشقة</button>
@@ -1218,7 +1218,7 @@
     <!-- Income Modal -->
     <div id="incomeModal" role="dialog" aria-modal="true" aria-labelledby="incomeModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn sticky-modal-card">
-            <div class="bg-emerald-700 text-white px-5 py-4 flex justify-between items-center">
+            <div class="settings-modal-header px-5 py-4 flex justify-between items-center">
                 <button data-on="click" data-action="closeModal" data-args='["incomeModal"]' aria-label="إغلاق نافذة التحصيل" class="text-white/80 hover:text-white inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem] -m-2"><i class="fa-solid fa-xmark text-lg"></i></button>
                 <h3 id="incomeModalTitle" class="font-bold text-sm"><i class="fa-solid fa-hand-holding-dollar ml-2"></i> تحصيل جديد</h3>
             </div>
@@ -1271,11 +1271,11 @@
                         <p id="incomeMonthPickerHint" role="status" aria-live="polite" class="text-xs text-slate-500"></p>
                     </div>
                     <div class="flex flex-wrap gap-1.5" aria-label="اختيار سريع للشهور">
-                        <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["arrears"]' class="min-h-9 rounded-full border border-amber-500/40 px-3 text-xs font-bold text-amber-300">المتأخرات</button>
-                        <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["current"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-300">الشهر الحالي</button>
-                        <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["two"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-300">شهرين</button>
-                        <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["three"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-300">٣ أشهر</button>
-                        <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["clear"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-400">مسح</button>
+                        <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["arrears"]' class="min-h-11 rounded-xl border border-amber-500/40 px-3 text-xs font-bold text-amber-300">المتأخرات</button>
+                        <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["current"]' class="min-h-11 rounded-xl border border-slate-700/60 px-3 text-xs font-bold text-slate-300">الشهر الحالي</button>
+                        <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["two"]' class="min-h-11 rounded-xl border border-slate-700/60 px-3 text-xs font-bold text-slate-300">شهرين</button>
+                        <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["three"]' class="min-h-11 rounded-xl border border-slate-700/60 px-3 text-xs font-bold text-slate-300">٣ أشهر</button>
+                        <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["clear"]' class="min-h-11 rounded-xl border border-slate-700/60 px-3 text-xs font-bold text-slate-400">مسح</button>
                     </div>
                     <div id="incomeMonthsGrid" role="group" aria-label="شهور السداد" class="max-h-72 overflow-y-auto overflow-x-hidden space-y-1.5"></div>
                 </div>
@@ -1325,19 +1325,19 @@
                 </div>
                 <div class="grid grid-cols-2 gap-2" aria-label="اقتراحات ملاحظات الدفع">
                     <div class="flex flex-col items-stretch gap-1">
-                        <button type="button" data-on="click" data-action="setIncomeNoteSuggestion" data-args='["سداد متأخرات"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-300">سداد متأخرات</button>
+                        <button type="button" data-on="click" data-action="setIncomeNoteSuggestion" data-args='["سداد متأخرات"]' class="min-h-11 rounded-xl border border-slate-700/60 px-3 text-xs font-bold text-slate-300">سداد متأخرات</button>
                         <p class="income-chip-help text-xs text-slate-500 text-center">بتدفع بيها شهور فاتت</p>
                     </div>
                     <div class="flex flex-col items-stretch gap-1">
-                        <button type="button" data-on="click" data-action="setIncomeNoteSuggestion" data-args='["دفعة مقدمة"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-300">دفعة مقدمة</button>
+                        <button type="button" data-on="click" data-action="setIncomeNoteSuggestion" data-args='["دفعة مقدمة"]' class="min-h-11 rounded-xl border border-slate-700/60 px-3 text-xs font-bold text-slate-300">دفعة مقدمة</button>
                         <p class="income-chip-help text-xs text-slate-500 text-center">فلوس عن شهور لسه جاية</p>
                     </div>
                     <div class="flex flex-col items-stretch gap-1">
-                        <button type="button" data-on="click" data-action="setIncomeNoteSuggestion" data-args='["تسوية حساب"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-300">تسوية حساب</button>
+                        <button type="button" data-on="click" data-action="setIncomeNoteSuggestion" data-args='["تسوية حساب"]' class="min-h-11 rounded-xl border border-slate-700/60 px-3 text-xs font-bold text-slate-300">تسوية حساب</button>
                         <p class="income-chip-help text-xs text-slate-500 text-center">تقفيل فرق أو اتفاق على مبلغ</p>
                     </div>
                     <div class="flex flex-col items-stretch gap-1">
-                        <button type="button" data-on="click" data-action="setIncomeNoteSuggestion" data-args='["إيصال بدل فاقد"]' class="min-h-9 rounded-full border border-slate-700/60 px-3 text-xs font-bold text-slate-300">إيصال بدل فاقد</button>
+                        <button type="button" data-on="click" data-action="setIncomeNoteSuggestion" data-args='["إيصال بدل فاقد"]' class="min-h-11 rounded-xl border border-slate-700/60 px-3 text-xs font-bold text-slate-300">إيصال بدل فاقد</button>
                         <p class="income-chip-help text-xs text-slate-500 text-center">إيصال جديد بدل اللي ضاع</p>
                     </div>
                 </div>
@@ -1437,7 +1437,7 @@
     <!-- Expense Modal -->
     <div id="expenseModal" role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn sticky-modal-card">
-            <div class="bg-rose-700 text-white px-5 py-4 flex justify-between items-center">
+            <div class="settings-modal-header px-5 py-4 flex justify-between items-center">
                 <button data-on="click" data-action="closeModal" data-args='["expenseModal"]' aria-label="إغلاق نافذة المصروف" class="text-white/80 hover:text-white inline-flex items-center justify-center min-w-[2.75rem] min-h-[2.75rem] -m-2"><i class="fa-solid fa-xmark text-lg"></i></button>
                 <h3 id="expenseModalTitle" class="font-bold text-sm"><i class="fa-solid fa-receipt ml-2"></i> مصروف جديد</h3>
             </div>
