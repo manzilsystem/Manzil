@@ -6254,6 +6254,13 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table tbody tr,
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table tfoot tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "date main amount" "sub sub sub"; column-gap: var(--space-70); align-items: baseline; padding: var(--space-55) var(--space-70); margin-bottom: var(--space-none); border: 0; border-bottom: 1px solid var(--border-color); border-radius: var(--radius-none); background: transparent; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table td { display: block; flex: none; }
+    /* جدول الخزنة اللي فيه ٥ أعمدة (تاريخ · دافع · نوع · خزنة · مبلغ): النوع والخزنة سطر تحت بعض،
+       والمبلغ في سطر العنوان. من غير كده عمودين بيتلخبطوا على نفس الخانة والمبلغ يقعد في الحد. */
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table tbody tr:has(td:nth-child(5)),
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table tfoot tr:has(td:nth-child(5)) { grid-template-areas: "date main amount" "type fund fund"; padding-inline: var(--space-40); }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table tr:has(td:nth-child(5)) td:nth-child(3) { grid-area: type; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table tr:has(td:nth-child(5)) td:nth-child(4) { grid-area: fund; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards .master-table tr:has(td:nth-child(5)) td:nth-child(5) { grid-area: amount; white-space: nowrap; text-align: left; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards tfoot tr { border-color: var(--accent-color); }
 }
 
