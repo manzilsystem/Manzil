@@ -1,0 +1,82 @@
+# قالب لتطبيق هجرة على الإنتاج من فرع ops مؤقت.
+#
+# الاستخدام:
+#   1) git checkout -b ops/apply-<version> origin/main
+#   2) انسخ الملف ده لـ .github/workflows/ops-apply-<version>.yml وبدّل <version>
+#      و<migration-file> في كل مكان.
+#   3) push الفرع → الـworkflow بيتنفّذ (نسخة احتياطية → تطبيق في ترانزاكشن واحد
+#      → صف ledger → صورة بعد → مقارنة قبل/بعد).
+#   4) بعد ما يبقى أخضر: احذف الفرع. مايتحولش لـPR.
+#
+# الترتيب الكامل في docs/ops-production-migrations.md.
+name: ops apply <version>
+on:
+  push:
+    branches: ['ops/apply-<version>']
+permissions:
+  contents: read
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Backup (verified)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          pg_dump "$DB_URL" --no-owner --no-privileges --format=custom --file=/tmp/backup.dump
+          bytes=$(stat -c%s /tmp/backup.dump)
+          sha=$(sha256sum /tmp/backup.dump | cut -d' ' -f1)
+          toc=$(pg_restore --list /tmp/backup.dump | grep -c 'TABLE DATA' || true)
+          echo "backup_bytes=$bytes"
+          echo "backup_sha256=$sha"
+          echo "backup_table_data_rows=$toc"
+          test "$bytes" -gt 100000
+          test "$toc" -gt 10
+
+      - name: State before
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f scripts/ops-production-state.sql > /tmp/before.txt
+          echo "state lines: $(wc -l < /tmp/before.txt)"
+
+      - name: Apply the migration and its ledger row in one transaction
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 --single-transaction \
+            -f supabase/migrations/<migration-file> \
+            -c "insert into supabase_migrations.schema_migrations (version) values ('<version>');"
+          echo "applied $(date -u +%FT%TZ)"
+
+      - name: State after
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f scripts/ops-production-state.sql > /tmp/after.txt
+          echo "state lines: $(wc -l < /tmp/after.txt)"
+
+      - name: Compare before and after
+        run: |
+          set -euo pipefail
+          jq --arg v '<version>' '. as $doc | {digest_may_change: ($doc[$v].digest_may_change // [])}' \
+            ops/production-expectations.json > /tmp/expectations.json
+          node scripts/check-production-state.cjs /tmp/before.txt /tmp/after.txt /tmp/expectations.json supabase/migrations
+
+      - name: Keep the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ops-<version>-evidence
+          path: |
+            /tmp/backup.dump
+            /tmp/before.txt
+            /tmp/after.txt
+          retention-days: 14
