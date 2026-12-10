@@ -69,7 +69,8 @@ test('settings redesign is included in the service worker cache version', () => 
     assert.match(html, /٠٤:٢٣ شتاءً و٠٥:٢٣ صيفًا بتوقيت القاهرة/);
     assert.doesNotMatch(html, /نسخة يومية الساعة 04:23 صباحًا بتوقيت مصر/);
     assert.match(sw, /CACHE_NAME = 'manzil-[0-9a-f]{10}'/);
-    assert.match(css, /#settingsModal > \.settings-shell \{\s*width: min\(100%, 86rem\);[\s\S]*?height: min\(94dvh, 61rem\);/, 'settings workspace uses a generous centered shell');
+    assert.match(css, /#settingsModal > \.settings-shell \{\s*width: min\(100%, var\(--ds-panel-max-wide\)\);[\s\S]*?height: min\(94dvh, 61rem\);/, 'settings workspace uses the wide panel token and stays centred');
+    assert.match(css, /@media screen and \(min-width: 1024px\) \{\s*#settingsModal \{ padding-inline-start: calc\(var\(--space-100\) \+ var\(--rail-width\)\); \}/, 'the shell sits on the same content axis as the screen behind it');
     assert.match(css, /@media \(max-width: 560px\)[\s\S]*?width: 100vw;[\s\S]*?height: 100dvh;/, 'mobile settings fill the viewport');
     assert.match(css, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/, 'desktop uses a four-column card grid');
     assert.match(sw, /\.\/css\/style\.css/);
