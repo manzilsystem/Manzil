@@ -8283,7 +8283,7 @@ body.owner-mode .app-space-switch { display: none !important; }
        الاسم بيفضل ظاهر ومقطوع بـ… والحساب تحته، وكل الأزرار زي ما هي. */
     .header-brand-mark { display: none; }
     .header-brand-text { min-width: 0; max-width: 7rem; }
-    #headerBuildingTitle { font-size: 11px; line-height: 1.45; }
+    #headerBuildingTitle { font-size: 11px; }
     .header-brand-text p { font-size: 10px; }
     .app-space-switch { padding: 2px; gap: 2px; }
     .app-space-switch .app-space-switch__opt { font-size: 11px; padding-inline: 3px; gap: 2px; }
