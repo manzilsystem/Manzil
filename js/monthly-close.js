@@ -409,6 +409,7 @@ async function exportMonthlyClosePdf() {
         root.dir = 'rtl';
         root.lang = 'ar';
         applyReportExportSheet(root, html);
+        root.style.background = REPORT_PDF_PALETTE.surface;
         root.innerHTML = html;
         // الورقة لازم تكون في التدفق العادي جوه stage خارج الشاشة: html2pdf بيقيس نسخة منها،
         // وأي ورقة position:fixed بتتقاس بارتفاع صفر فالناتج يطلع صفحة فاضية فيها التذييل بس.
