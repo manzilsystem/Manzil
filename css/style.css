@@ -7199,21 +7199,22 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     display: grid;
     gap: var(--ow-3);
     min-width: 0;
-    padding: var(--ow-3);
+    padding: var(--space-85);
     background: var(--bg-card);
-    border: 1px solid var(--ow-hair);
-    border-radius: var(--ow-r) var(--ow-r-notch) var(--ow-r) var(--ow-r);
+    border: 1px solid var(--ds-line);
+    /* نفس كارت النظام (٢٠px) والكورنر المقصوص بيفضل توقيع بوابة المالك */
+    border-radius: var(--ds-radius-card-fixed) var(--ow-r-notch) var(--ds-radius-card-fixed) var(--ds-radius-card-fixed);
     box-shadow: var(--ow-shadow-lift);
     /* the sheen is a decoration, never a reason for the page to scroll sideways */
     overflow: hidden;
 }
 /* the amber rule marks the sheet's corner the way a statement is flagged */
-.ow-month::before { content: ""; position: absolute; top: 0; inset-inline-start: var(--ow-3); width: 3.25rem; height: 3px; border-radius: var(--radius-none) var(--radius-none) var(--radius-30) var(--radius-30); background: var(--c-accent); }
+.ow-month::before { content: ""; position: absolute; top: 0; inset-inline-start: var(--space-85); width: 3.25rem; height: 3px; border-radius: var(--radius-none) var(--radius-none) var(--radius-30) var(--radius-30); background: var(--c-accent); }
 /* one soft sheen for depth; it never carries meaning */
 .ow-month::after { content: ""; position: absolute; top: -12rem; inset-inline-end: -6rem; width: 24rem; height: 24rem; border-radius: var(--radius-circle); background: radial-gradient(circle, var(--ow-tint-2), transparent 68%); opacity: var(--opacity-60); pointer-events: none; }
 .ow-month > * { position: relative; z-index: var(--z-raised); }
 .ow-month-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ow-1) var(--ow-2); flex-wrap: wrap; padding-bottom: var(--ow-2); border-bottom: 1px dashed var(--ow-hair); }
-.ow-month-title { margin: var(--space-none); font-size: var(--ow-fs-label); font-weight: var(--weight-700); color: var(--text-muted); line-height: var(--leading-140); }
+.ow-month-title { margin: var(--space-none); font-size: var(--font-80); font-weight: var(--weight-800); color: var(--text-muted); line-height: var(--leading-140); }
 .ow-month-title b { display: inline-block; margin-inline-start: var(--space-25); font-size: var(--font-102); font-weight: var(--weight-900); color: var(--text-main); }
 /* the state reads as a stamp, not as loose text */
 .ow-state { display: inline-flex; align-items: center; gap: var(--space-40); padding: var(--space-30) var(--space-65); border: 1px solid transparent; border-radius: var(--radius-pill); font-size: var(--ow-fs-micro); font-weight: var(--weight-800); line-height: var(--leading-150); white-space: nowrap; }
@@ -7244,9 +7245,15 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 /* three figures on one ledger line: a rule above each, the number carrying the weight */
 .ow-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ow-2); margin: var(--space-none); }
 .ow-figures > div { min-width: 0; border-top: 2px solid var(--c-text); padding-top: var(--ow-1); }
-.ow-figures dt { font-size: var(--ow-fs-micro); font-weight: var(--weight-700); color: var(--text-muted); line-height: var(--leading-135); min-height: 2.4em; }
-.ow-figures dd { margin: var(--space-25) var(--space-none) var(--space-none); font-size: var(--font-112); font-weight: var(--weight-900); line-height: var(--leading-120); font-variant-numeric: tabular-nums; }
+.ow-figures dt { font-size: var(--font-80); font-weight: var(--weight-800); color: var(--text-muted); line-height: var(--leading-135); min-height: 2.4em; }
+.ow-figures dd { margin: var(--space-25) var(--space-none) var(--space-none); font-size: var(--font-140); font-weight: var(--weight-900); line-height: var(--leading-135); font-variant-numeric: tabular-nums; }
 .ow-figures dd small { font-size: var(--font-70); font-weight: var(--weight-600); color: var(--text-muted); }
+/* نفس سلّم مبالغ لوحة المدير: ١.٤rem على الموبايل و١.٧٥rem على الديسكتوب */
+/* الكارت عريض على الديسكتوب، فحشوه خطوة أكبر من هيرو المدير على نفس السلّم */
+@media screen and (min-width: 720px) { .ow-month { padding: var(--space-150); } }
+@media screen and (min-width: 1024px) { .ow-figures dd { font-size: 1.75rem; } }
+/* تحت ٣٨٠px نفس خطوة لوحة المدير (--font-120) عشان الرقم يفضل في سطر واحد */
+@media screen and (max-width: 379.98px) { .ow-figures dd { font-size: var(--font-120); } }
 .ow-figures .ow-figure-note { font-size: var(--font-68); font-weight: var(--weight-600); color: var(--text-muted); line-height: var(--leading-140); margin-top: var(--space-15); }
 .ow-cta { display: grid; gap: var(--ow-1); justify-items: start; }
 .ow-cta .ow-muted { text-align: start; }
@@ -7413,13 +7420,12 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     .ow-head-side { flex: 0 0 auto; flex-direction: row; align-items: center; justify-content: flex-end; gap: var(--space-70); flex-wrap: wrap; }
     .ow-greeting { font-size: clamp(2.05rem, 2.2vw, 2.05rem); }
     .ow-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--ow-3); row-gap: var(--ow-3); }
-    .ow-month { grid-template-columns: 13rem minmax(0, 1fr); column-gap: var(--ow-5); padding: var(--ow-4) var(--ow-5) var(--ow-3); }
+    .ow-month { grid-template-columns: 13rem minmax(0, 1fr); column-gap: var(--ow-5); }
     .ow-ring-wrap { padding: var(--ow-1) var(--space-none); }
     .ow-ring { width: 12rem; }
     .ow-ring-number { font-size: clamp(2.3rem, 2.2vw, 2.3rem); }
     .ow-ring-number.is-clear { font-size: clamp(1.9rem, 1.8vw, 1.9rem); }
     .ow-figures { gap: var(--ow-3); padding-block: var(--ow-1); }
-    .ow-figures dd { font-size: var(--font-150); }
     .ow-figures > div + div { border-inline-start: 1px dashed var(--ow-hair); padding-inline-start: var(--ow-3); }
     .ow-cta { display: flex; align-items: center; gap: var(--ow-3); }
     .ow-cta .ow-btn-main { min-width: 17rem; }
