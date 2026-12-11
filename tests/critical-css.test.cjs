@@ -19,18 +19,24 @@ test('the critical stylesheet is generated, self-contained and small enough to p
     assert.ok(!/url\(/i.test(critical), 'the critical file must not add image or font requests');
 });
 
+test('the critical rules travel inside the document, not as one more request', () => {
+    assert.ok(template.includes('<!-- @critical-css -->'), 'the template must keep the inline slot');
+    assert.ok(!indexHtml.includes('href="css/style-critical.css'), 'the built page must not link the critical file');
+    const styleStart = indexHtml.indexOf('<style>');
+    assert.ok(styleStart !== -1, 'the built page must carry an inline style block');
+    const inline = indexHtml.slice(styleStart, indexHtml.indexOf('</style>', styleStart));
+    const probe = critical.trim().split('\n').find(line => line.includes('{')) || '';
+    assert.ok(probe.length > 10 && inline.includes(probe.trim()), 'the inline block must be the generated critical CSS');
+    assert.ok(indexHtml.indexOf('<style>') < indexHtml.indexOf('href="css/style.css'), 'the inline block must come before the full stylesheet');
+});
+
 test('the full stylesheet loads after the critical one, deferred by media until JS swaps it', () => {
-    for (const doc of [indexHtml, template]) {
-        const criticalAt = doc.indexOf('css/style-critical.css');
-        const fullAt = doc.indexOf('href="css/style.css');
-        assert.ok(criticalAt !== -1, 'the critical stylesheet must be linked');
-        assert.ok(fullAt !== -1, 'the full stylesheet must still be linked');
-        assert.ok(criticalAt < fullAt, 'the critical stylesheet must come before the full one');
-        const fullTag = doc.slice(fullAt, doc.indexOf('>', fullAt));
-        assert.ok(/media="print"/.test(fullTag), 'the full stylesheet must start as media="print"');
-        assert.ok(/data-defer-media/.test(fullTag), 'the full stylesheet needs the swap hook');
-    }
-    assert.ok(/<noscript><link rel="stylesheet" href="css\/style\.css/.test(template), 'no-JS visitors need the full stylesheet');
+    const fullAt = indexHtml.indexOf('href="css/style.css');
+    assert.ok(fullAt !== -1, 'the full stylesheet must still be linked');
+    const fullTag = indexHtml.slice(fullAt, indexHtml.indexOf('>', fullAt));
+    assert.ok(/media="print"/.test(fullTag), 'the full stylesheet must start as media="print"');
+    assert.ok(/data-defer-media/.test(fullTag), 'the full stylesheet needs the swap hook');
+    assert.ok(/<noscript><link rel="stylesheet" href="css\/style\.css/.test(indexHtml), 'no-JS visitors need the full stylesheet');
 });
 
 test('a swap failure still applies the stylesheet, so a broken load cannot leave the app unstyled', () => {

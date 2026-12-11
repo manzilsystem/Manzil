@@ -4,7 +4,7 @@ const fs = require('fs');
 
 function srv(root, port) { return spawn(process.execPath, ['/tmp/serve2.cjs'], { env: { ...process.env, ROOT: root, PORT: String(port) }, stdio: 'ignore' }); }
 
-const COMBOS = [['390', 'dark'], ['390', 'light'], ['768', 'dark'], ['768', 'light'], ['1440', 'dark'], ['1440', 'light'], ['2560', 'dark'], ['2560', 'light']];
+const COMBOS = (process.env.COMBOS ? process.env.COMBOS.split(',') : ['390:dark', '390:light', '768:dark', '768:light', '1440:dark', '1440:light', '2560:dark', '2560:light']).map((x) => x.split(':'));
 
 async function shot(browser, url, theme, w, mode, name, log) {
   const ctx = await browser.newContext({ viewport: { width: +w, height: 900 }, deviceScaleFactor: 2 });
@@ -28,14 +28,23 @@ async function shot(browser, url, theme, w, mode, name, log) {
   p.on('response', (r) => { if (/style\.css|style-critical/.test(r.url())) responses.push({ url: r.url(), status: r.status(), media: null }); });
   p.on('requestfailed', (r) => { if (/style\.css|style-critical/.test(r.url())) responses.push({ url: r.url(), failed: r.failure() ? r.failure().errorText : 'unknown' }); });
   await p.goto(url, { waitUntil: 'load', timeout: 90000 });
-  await p.waitForTimeout(1100);
+  // the splash covers the login screen until boot finishes: wait for it to go away, or the shot compares splashes
+  await p.waitForFunction(() => {
+    const vis = (el) => !!el && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' && el.getBoundingClientRect().height > 0;
+    const splash = document.getElementById('appSplash');
+    const shell = document.querySelector('.auth-shell');
+    return !vis(splash) && vis(shell);
+  }, null, { timeout: 25000 }).catch(() => {});
+  await p.waitForTimeout(600);
   await p.evaluate(() => { const st = document.createElement('style'); st.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}'; document.head.appendChild(st); });
   await p.waitForTimeout(200);
   await p.screenshot({ path: '/downloads/shots/m-' + name + '.png' });
   const state = await p.evaluate(() => {
     const l = document.querySelector('link[data-defer-media]');
     const shell = document.querySelector('.auth-shell');
-    return { media: l ? l.media : 'none', shell: shell ? [shell.scrollWidth, shell.clientWidth, shell.scrollHeight, shell.clientHeight] : null };
+    const splash = document.getElementById('appSplash');
+    const splashVisible = !!splash && getComputedStyle(splash).display !== 'none' && splash.getBoundingClientRect().height > 0;
+    return { media: l ? l.media : 'none', splashVisible, shell: shell ? [shell.scrollWidth, shell.clientWidth, shell.scrollHeight, shell.clientHeight] : null };
   });
   await ctx.close();
   log.push({ shot: name, ...state, stylesheetRequests: responses });
