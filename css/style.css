@@ -8268,6 +8268,23 @@ body.owner-mode .app-space-switch { display: none !important; }
     .app-space-switch__opt { padding-inline: var(--space-40); }
 }
 
+/* ===== الهيدر على الموبايل الضيق (<=480px): صف واحد مهما كان عدد الأزرار =====
+   بوابة المالك على ٣٩٠ بتبقى ٦ عناصر (رجوع، إعدادات، وضع، مستخدمين، جرس، سويتش)
+   فالسويتش كان بينزل سطر لوحده والهيدر بيطول لـ111px. الحل: السويتش أيقونات بس
+   (كل خيار ليه tooltip وaria)، ونص اسم البرج يختفي ويفضل اللوجو — الاسم موجود في
+   محتوى الصفحة — والمسافات تضيق. الأزرار بتفضل 44×44 وكل الوظائف زي ما هي. */
+@media (max-width: 480px) {
+    /* صف واحد مضمون: مفيش لف للصف ولا لعناصره مهما زاد عدد الأزرار. */
+    header > .container { padding-inline: var(--space-50); flex-wrap: nowrap; }
+    header > .container > div:last-child { flex-wrap: nowrap; min-width: 0; }
+    header > .container > div:first-child { gap: var(--space-50); }
+    header > .container > div:last-child { gap: 2px; }
+    .header-brand-text { display: none; }
+    .app-space-switch { padding-inline: var(--space-25); gap: 2px; }
+    .app-space-switch__label { display: none; }
+    .app-space-switch .app-space-switch__opt { padding-inline: var(--space-40); }
+}
+
 /* ===== Wide desktop (>=1600px): المحتوى بيكبر مع الشاشة =====
    القرار: الصفحات العادية ١١٥٢ → ١٢٨٠، وشاشات الجداول (التقارير/الخزنة/الشقق/التحصيلات)
    لحد ١٦٨٠ لأنها هي اللي بتستفيد من العرض. أقل من ١٦٠٠ مفيش أي تغيير. */
