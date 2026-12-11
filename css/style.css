@@ -1606,6 +1606,12 @@ nav[aria-label="التنقل الرئيسي"] .tab-btn.active { color: var(--c-p
 .quick-action:hover i, .quick-action:focus-visible i { color: var(--c-primary); }
 .quick-action:active { transform: translateY(0); }
 .quick-actions-grid, .section-toolbar, .list-filters, .resident-filters-grid { min-width: 0; }
+
+/* الإجراءات السريعة تحت ٣٦٠px: ٥ أزرار في صف واحد بتضيّق الزر لـ٤٥px
+   و«مصروف» محتاج ٥٢px، فالصف بيبقى صفين (٣ + ٢) بدل ما النص يتقص. */
+@media (max-width: 359.98px) {
+    .dashboard-quick .quick-actions-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .quick-action { width: 100%; min-width: 0; }
 .section-toolbar > div:first-child { min-width: 0; }
 .section-toolbar h2 { overflow-wrap: anywhere; }
