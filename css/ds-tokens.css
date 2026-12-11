@@ -49,6 +49,9 @@
     --ds-success-solid: var(--c-money-solid);
     --ds-success-solid-hover: var(--c-money-solid-hover);
     --ds-on-success: var(--c-on-money);
+    /* حبر النجاح: نسخة تتبع الوضع، ونسخة ثابتة للأسطح الغامقة دايمًا (زي شاشة الدخول). */
+    --ds-success-ink: var(--c-money-ink);
+    --ds-success-ink-on-dark: var(--p-dark-money-ink);
 
     --ds-danger: var(--state-danger);
     --ds-danger-soft: var(--state-danger-soft);

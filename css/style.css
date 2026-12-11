@@ -6618,7 +6618,7 @@ body.modal-open { overflow: hidden; }
    expense red. Every ink below already exists on that panel. */
 #pinLockModal #pinErrorMsg { color: var(--auth-error-ink) !important; }
 #pinLockModal #pinErrorMsg.is-status-progress { color: var(--auth-ink-hint) !important; }
-#pinLockModal #pinErrorMsg.is-status-ok { color: var(--auth-accent-ink) !important; }
+#pinLockModal #pinErrorMsg.is-status-ok { color: var(--auth-success-ink) !important; }
 /* Settings accent text: 4.5:1 in light (deep teal/green) and dark (bright teal/green) on the tinted chips and cards. */
 [data-theme="light"] #settingsModal :is(.settings-info-card-title, .settings-back-button, .settings-theme-current-pill b) { color: var(--settings-accent-deep); }
 [data-theme="light"] #settingsModal .settings-method-status:not(.is-off) { color: var(--settings-light-success-ink); }
