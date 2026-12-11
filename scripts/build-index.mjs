@@ -114,7 +114,14 @@ function stampIndex() {
         })
         .join('\n');
 
-    return template.replace(/(src|href)="((?:css|js|icons|fonts|vendor)\/[^"?]+|manifest\.json)"/g, (whole, attribute, url) => {
+    // الملف الحرج بيتحط جوه الصفحة نفسها: رابط خارجي كان لسه طلب شبكة قبل أول رسمة.
+    const inline = template.replace('<!-- @critical-css -->', () => {
+        const critical = fs.readFileSync(path.join(root, 'css', 'style-critical.css'), 'utf8').trim();
+        if (!critical) throw new Error('css/style-critical.css is empty: run node scripts/build-critical-css.mjs first');
+        return '<style>\n' + critical + '\n</style>';
+    });
+
+    return inline.replace(/(src|href)="((?:css|js|icons|fonts|vendor)\/[^"?]+|manifest\.json)"/g, (whole, attribute, url) => {
         const version = versionFor(url);
         return version ? `${attribute}="${url}?v=${version}"` : whole;
     });
