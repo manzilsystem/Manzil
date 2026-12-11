@@ -2350,6 +2350,11 @@ function normalizeReportPaperSeparators(root) {
 }
 
 async function renderReportRootToPdfBlob(root, filename, paperOverride) {
+    // ورقة بارتفاع صفر (ورقة position:fixed مش متحوّلة لـstage عادي) بتطلع PDF صفحة فاضية فيها
+    // التذييل بس، والفحص القديم كان بيمرّرها لأن حجم الملف أكبر من ١٠٠ بايت. نقيس الورقة نفسها.
+    const sheetHasText = String(root.textContent || '').trim().length > 50;
+    const sheetHeight = root.getBoundingClientRect().height;
+    if (sheetHasText && sheetHeight < 100) throw new Error('report_pdf_sheet_empty');
     const paper = paperOverride || reportPaperForRoot(root);
     normalizeReportPaperSeparators(root);
     flattenReportPdfColors(root);

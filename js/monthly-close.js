@@ -404,12 +404,15 @@ async function exportMonthlyClosePdf() {
         await ensurePdfLibrary();
         await loadReportPdfFonts();
 
+        const html = renderMonthlyClosePdfHtml(report.data);
         root = document.createElement('section');
         root.dir = 'rtl';
         root.lang = 'ar';
-        root.style.cssText = 'position:fixed;top:0;left:0;width:190mm;padding:8mm;box-sizing:border-box;background:' + REPORT_PDF_PALETTE.surface + ';z-index:-1';
-        root.innerHTML = renderMonthlyClosePdfHtml(report.data);
-        document.body.appendChild(root);
+        applyReportExportSheet(root, html);
+        root.innerHTML = html;
+        // الورقة لازم تكون في التدفق العادي جوه stage خارج الشاشة: html2pdf بيقيس نسخة منها،
+        // وأي ورقة position:fixed بتتقاس بارتفاع صفر فالناتج يطلع صفحة فاضية فيها التذييل بس.
+        mountReportExportRoot(root);
 
         const pdfBlob = await renderReportRootToPdfBlob(root, 'manzil_monthly_close_' + report.monthKey.slice(0, 7) + '.pdf', { key: 'A4', w: 210, h: 297 });
 
@@ -430,7 +433,7 @@ async function exportMonthlyClosePdf() {
         console.error('Monthly close PDF export failed:', error);
         toast('تعذر إنشاء PDF. تحقق من الاتصال ثم أعد المحاولة.', 'error');
     } finally {
-        if (root) root.remove();
+        if (root) removeReportExportRoot(root);
         if (button && monthlyCloseLastReport && monthlyCloseLastReport.buildingId === activeBuildingId) {
             button.disabled = false;
         }
