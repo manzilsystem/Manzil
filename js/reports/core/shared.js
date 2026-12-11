@@ -105,12 +105,12 @@ const REPORT_BASIS_LABELS = Object.freeze({
 });
 
 const REPORT_BASIS = Object.freeze({
-    landlord: { kind: 'cash', basis: 'cash-due-month', note: 'أساس الشهر المسجّل — محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
-    period: { kind: 'cash', basis: 'cash-due-month', note: 'أساس الشهر المسجّل — محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
-    cashflow: { kind: 'cash', basis: 'cash-due-month', note: 'أساس الشهر المسجّل — محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، وعمود التاريخ للعرض فقط' },
-    expenses: { kind: 'cash', basis: 'cash-due-month', note: 'أساس الشهر المسجّل — محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
+    landlord: { kind: 'cash', basis: 'cash-due-month', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
+    period: { kind: 'cash', basis: 'cash-due-month', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
+    cashflow: { kind: 'cash', basis: 'cash-due-month', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، وعمود التاريخ للعرض فقط' },
+    expenses: { kind: 'cash', basis: 'cash-due-month', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
     expenseVariance: { kind: 'cash', basis: 'cash-due-month', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، والمقارنة شهرية: متوسط الشهر في الفترة مقابل متوسط الشهر في نافذة المقارنة' },
-    paymentMethods: { kind: 'cash', basis: 'cash-due-month', note: 'أساس الشهر المسجّل — محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
+    paymentMethods: { kind: 'cash', basis: 'cash-due-month', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
     monthlyClose: { kind: 'cash-date', basis: 'cash-paid-date', note: 'يحسب بتاريخ الدفع والصرف الفعلي بتوقيت القاهرة، مش بشهر الاستحقاق — نفس أساس حركة الصناديق في شاشة الخزنة' },
     annualSummary: { kind: 'non-cash', basis: 'accrual-dues', reason: 'dues against subscriptions paid (includes carried prior balance), not total cash', note: 'تقرير مستحقات: يقيس المسدّد من الاشتراكات (والرصيد السابق المحتسب في سطر منفصل) مقابل المستحق، ولا يحسب باقي المدفوعات. صافي الخزنة الحقيقي في «تقرير الخزنة الرئيسي»' },
     cashForecast: { kind: 'non-cash', basis: 'projection', reason: 'projection of the main cashbox from averages, not a recorded total', note: 'توقّع للخزنة الرئيسية فقط، مبني على متوسط تحصيل الاشتراكات ومصروفات الخزنة الرئيسية، مش أرقام فعلية' },
