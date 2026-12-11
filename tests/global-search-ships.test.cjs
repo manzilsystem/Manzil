@@ -35,3 +35,18 @@ test('the trigger sits with the header buttons, one shape with them', () => {
     // جنب زرار الثيم، مش في مكان لوحده.
     assert.ok(header.indexOf('dsSearchTrigger') < header.indexOf('quickThemeBtn'));
 });
+
+test('the search never offers a screen the bottom nav would refuse to open', () => {
+    const app = read('js/app.js');
+    const ds = read('js/ds.js');
+    // مصدر واحد للصلاحية: الدالة معرّفة مرة واحدة في app.js، والشريط والبحث بيسألوها.
+    assert.equal((app.match(/function canUseManagerScreens\(/g) || []).length, 1);
+    assert.match(app, /function switchTab\(tab\) \{\s*\n\s*if \(!canUseManagerScreens\(\)\)/);
+    // البحث بيسأل نفس البوّابة قبل ما يبني أي نتيجة، وقبل ما يفتح النافذة.
+    assert.match(ds, /function canOpenManagerScreens\(\)[\s\S]{0,240}global\.canUseManagerScreens\(\)/);
+    assert.match(ds, /function buildResults\(query\) \{\s*\n\s*\/\/[^\n]*\n\s*if \(!canOpenManagerScreens\(\)\) return \[\];/);
+    assert.match(ds, /open: function open\(\) \{\s*\n\s*if \(!canOpenManagerScreens\(\)\) return;/);
+    // الزرار نفسه مايتعرضش لدور تاني، والاختصار كمان محكوم بنفس البوّابة.
+    assert.match(ds, /if \(!canOpenManagerScreens\(\)\) trigger\.setAttribute\('hidden', ''\)/);
+    assert.match(ds, /if \(isK && canOpenManagerScreens\(\)\)/);
+});

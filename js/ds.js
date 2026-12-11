@@ -178,7 +178,19 @@
         }
     }
 
+    // البحث بيعرض شاشات وأسماء ومالكين — كلها إجراءات المدير. بنسأل نفس بوّابة الشريط
+    // (canUseManagerScreens في js/app.js) بدل ما نكتب قايمة صلاحيات هنا.
+    function canOpenManagerScreens() {
+        try {
+            return typeof global.canUseManagerScreens === 'function' && global.canUseManagerScreens() === true;
+        } catch (error) {
+            return false;
+        }
+    }
+
     function buildResults(query) {
+        // دور مش مدير: مفيش نتائج أصلاً، لأن كل نتيجة بتفتح شاشة أو ملف مدير.
+        if (!canOpenManagerScreens()) return [];
         const q = normalize(query);
         const groups = [];
         const appData = appState();
@@ -287,6 +299,7 @@
 
     DS.search = {
         open: function open() {
+            if (!canOpenManagerScreens()) return;
             const els = searchElements();
             if (!els) return;
             searchState.returnFocus = global.document.activeElement;
@@ -342,12 +355,16 @@
             if (event.target === els.root) DS.search.close();
         });
         const trigger = doc.getElementById('dsSearchTrigger');
-        if (trigger) trigger.addEventListener('click', () => DS.search.open());
+        if (trigger) {
+            // دور مش مدير مالوش نتائج، فالزرار مايتعرضش أصلاً بدل ما يفتح نافذة فاضية.
+            if (!canOpenManagerScreens()) trigger.setAttribute('hidden', '');
+            else trigger.addEventListener('click', () => DS.search.open());
+        }
         const closeBtn = doc.getElementById('dsSearchClose');
         if (closeBtn) closeBtn.addEventListener('click', () => DS.search.close());
         doc.addEventListener('keydown', (event) => {
             const isK = (event.key === 'k' || event.key === 'K') && (event.metaKey || event.ctrlKey);
-            if (isK) { event.preventDefault(); DS.search.toggle(); }
+            if (isK && canOpenManagerScreens()) { event.preventDefault(); DS.search.toggle(); }
         });
         // Escape بيتقفل البحث قبل أي مودال تاني، عشان مايقفلش اللي تحته
         doc.addEventListener('keydown', (event) => {
