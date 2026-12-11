@@ -647,10 +647,26 @@ function insightsShiftMonthKey(key, offset) {
  * @param {string} categoryFilter تصنيف محدد أو فارغ للكل
  * @returns {object|null}
  */
-function buildExpenseVarianceReport(monthLabel = '', categoryFilter = '') {
-    const targetLabel = String(monthLabel || '').trim() || getCurrentMonth();
-    const targetKey = monthLabelToKey(targetLabel);
-    if (!targetKey) return null;
+/**
+ * انحراف المصروفات لفترة: متوسط الشهر داخل الفترة مقابل متوسط نافذة آخر ٦ شهور قبل بدايتها.
+ * الفترة بشهر واحد بتدي نفس أرقام النسخة القديمة بالحرف (متوسط الشهر = مصروف الشهر).
+ */
+function buildExpenseVarianceReportForPeriod(fromLabel = '', toLabel = '', categoryFilter = '') {
+    const startLabel = String(fromLabel || '').trim() || getCurrentMonth();
+    const endLabel = String(toLabel || '').trim() || startLabel;
+    const targetKey = monthLabelToKey(startLabel);
+    const endKey = monthLabelToKey(endLabel);
+    if (!targetKey || !endKey || endKey < targetKey) return null;
+    const shiftKey = (key, offset) => {
+        const match = /^(\d{4})-(\d{2})/.exec(String(key || ''));
+        if (!match) return null;
+        const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1 + offset, 1));
+        return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-01`;
+    };
+    const periodKeys = [];
+    for (let key = targetKey; key <= endKey && periodKeys.length < 240; key = shiftKey(key, 1)) periodKeys.push(key);
+    const periodMonths = periodKeys.length || 1;
+    const periodSet = new Set(periodKeys);
     const expenses = Array.isArray(state.expenses) ? state.expenses : [];
     const current = new Map();
     const baseline = new Map();
@@ -664,7 +680,7 @@ function buildExpenseVarianceReport(monthLabel = '', categoryFilter = '') {
         const category = String(expense.category || '').trim() || 'غير مصنف';
         if (categoryFilter && category !== categoryFilter) return;
         const cents = toCents(expense.amount);
-        if (key === targetKey) {
+        if (periodSet.has(key)) {
             const entry = current.get(category) || { count: 0, cents: 0 };
             entry.count += 1;
             entry.cents += cents;
@@ -681,20 +697,27 @@ function buildExpenseVarianceReport(monthLabel = '', categoryFilter = '') {
     const rows = Array.from(categories).map(category => {
         const currentCents = current.get(category)?.cents || 0;
         const currentCount = current.get(category)?.count || 0;
+        // المقارنة على أساس شهري: متوسط الشهر داخل الفترة مقابل متوسط نافذة المقارنة.
+        const currentMonthlyAvgCents = Math.round(currentCents / periodMonths);
         const baselineTotalCents = baseline.get(category)?.cents || 0;
         const baselineAvgCents = accountingWindow.months ? Math.round(baselineTotalCents / accountingWindow.months) : 0;
-        const varianceCents = currentCents - baselineAvgCents;
+        const varianceCents = currentMonthlyAvgCents - baselineAvgCents;
         const variancePct = baselineAvgCents > 0 ? Math.round((varianceCents / baselineAvgCents) * 100) : null;
         let flag = 'ok';
-        if (baselineAvgCents === 0 && currentCents > 0) flag = 'new';
+        if (baselineAvgCents === 0 && currentMonthlyAvgCents > 0) flag = 'new';
         else if (variancePct !== null && variancePct >= EXPENSE_VARIANCE_FLAG_PCT) flag = 'up';
         else if (variancePct !== null && variancePct <= -EXPENSE_VARIANCE_FLAG_PCT) flag = 'down';
-        return { category, currentCents, currentCount, baselineTotalCents, baselineAvgCents, varianceCents, variancePct, flag };
+        return { category, currentCents, currentCount, currentMonthlyAvgCents, baselineTotalCents, baselineAvgCents, varianceCents, variancePct, flag };
     });
     rows.sort((a, b) => Math.abs(b.varianceCents) - Math.abs(a.varianceCents) || a.category.localeCompare(b.category, 'ar'));
     return {
-        month: targetLabel,
+        month: startLabel,
+        fromMonth: startLabel,
+        toMonth: endLabel,
+        monthsInPeriod: periodMonths,
+        periodLabel: startLabel === endLabel ? startLabel : startLabel + ' – ' + endLabel,
         monthKey: targetKey,
+        endMonthKey: endKey,
         baselineMonths: accountingWindow.months,
         accountingWindow,
         lumpyExpense: (() => {
@@ -708,9 +731,16 @@ function buildExpenseVarianceReport(monthLabel = '', categoryFilter = '') {
         flaggedCount: rows.filter(row => row.flag !== 'ok').length,
         totals: {
             currentCents: rows.reduce((sum, row) => sum + row.currentCents, 0),
+            currentMonthlyAvgCents: rows.reduce((sum, row) => sum + row.currentMonthlyAvgCents, 0),
             baselineAvgCents: rows.reduce((sum, row) => sum + row.baselineAvgCents, 0)
         }
     };
+}
+
+
+/** الشهر الواحد: نفس الأرقام القديمة بالحرف، مبني على نفس دالة الفترة. */
+function buildExpenseVarianceReport(monthLabel = '', categoryFilter = '') {
+    return buildExpenseVarianceReportForPeriod(monthLabel, monthLabel, categoryFilter);
 }
 
 let expenseVarianceSnapshot = null;

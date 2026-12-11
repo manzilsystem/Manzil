@@ -151,7 +151,7 @@ function loadInsights(overrides = {}) {
     const api = vm.runInNewContext(
         `${reportsSource}\n${insightsSource}\n({
             REPORT_TABS, REPORT_PANEL_IDS, REPORT_OUTPUT_BUTTON_IDS, REPORT_FILTER_DESCRIPTORS,
-            buildPayerBehaviorReport, buildExpenseVarianceReport, buildPaymentMethodsReport, getPayerBehaviorSignature, generatePayerBehaviorReport,
+            buildPayerBehaviorReport, buildExpenseVarianceReport, buildExpenseVarianceReportForPeriod, buildPaymentMethodsReport, getPayerBehaviorSignature, generatePayerBehaviorReport,
             generateExpenseVarianceReport, getSelectedExpenseVarianceSnapshot, expenseVarianceCsvRows,
             invalidateExpenseVariancePreview, printExpenseVarianceReport,
             exportExpenseVarianceCsv, exportExpenseVarianceExcel, exportExpenseVariancePdf,
@@ -616,4 +616,57 @@ test('payment methods total row shows a dash, not 100%, when the total is zero',
     assert.ok(foot.length > 0, 'foot rendered');
     assert.ok(!/١٠٠٪|100%/.test(foot), 'no 100% beside a zero total');
     assert.match(foot, /—<\/td><\/tr>/);
+});
+
+test('expense variance period compares the monthly average of the period, not its total', () => {
+    const { api } = loadInsights({
+        expenses: [
+                ...[0, 1, 2, 3, 4, 5].flatMap(offset => {
+                    const key = shiftMonth('2024-08-01', offset);
+                    const label = monthNames[Number(key.slice(5, 7)) - 1] + ' ' + key.slice(0, 4);
+                    return [{ id: `b${offset}`, month: label, category: 'صيانة', amount: 100 }];
+                }),
+                { id: 'p1', month: 'فبراير 2025', category: 'صيانة', amount: 200 },
+                { id: 'p2', month: 'مارس 2025', category: 'صيانة', amount: 200 },
+                { id: 'p3', month: 'أبريل 2025', category: 'صيانة', amount: 200 }
+            ]
+    });
+    const report = api.buildExpenseVarianceReportForPeriod('فبراير 2025', 'أبريل 2025');
+    assert.equal(report.monthsInPeriod, 3);
+    assert.equal(report.fromMonth, 'فبراير 2025');
+    assert.equal(report.toMonth, 'أبريل 2025');
+    const row = report.rows.find(item => item.category === 'صيانة');
+    assert.equal(row.currentCents, 60000, 'the period total is still reported');
+    assert.equal(row.currentMonthlyAvgCents, 20000, 'the comparison uses the monthly average');
+    assert.equal(row.baselineAvgCents, 10000);
+    assert.equal(row.varianceCents, 10000);
+    assert.equal(row.variancePct, 100);
+    assert.equal(report.totals.currentCents, 60000);
+    assert.equal(report.totals.currentMonthlyAvgCents, 20000);
+});
+
+test('a single-month period gives exactly the old single-month numbers', () => {
+    const expenses = [
+        ...[0, 1, 2, 3, 4, 5].flatMap(offset => {
+            const key = shiftMonth('2024-07-01', offset);
+            const label = monthNames[Number(key.slice(5, 7)) - 1] + ' ' + key.slice(0, 4);
+            return [
+                { id: `b${offset}`, month: label, category: 'صيانة', amount: 100 },
+                { id: `c${offset}`, month: label, category: 'نظافة', amount: 50 }
+            ];
+        }),
+        { id: 't1', month: 'يناير 2025', category: 'صيانة', amount: 300 },
+        { id: 't2', month: 'يناير 2025', category: 'كهرباء', amount: 80 }
+    ];
+    const { api } = loadInsights({ expenses });
+    const single = api.buildExpenseVarianceReport('يناير 2025');
+    const period = api.buildExpenseVarianceReportForPeriod('يناير 2025', 'يناير 2025');
+    assert.equal(period.monthsInPeriod, 1);
+    assert.equal(period.periodLabel, 'يناير 2025');
+    assert.deepEqual(
+        single.rows.map(row => [row.category, row.currentCents, row.currentMonthlyAvgCents, row.baselineAvgCents, row.varianceCents, row.variancePct, row.flag]),
+        period.rows.map(row => [row.category, row.currentCents, row.currentMonthlyAvgCents, row.baselineAvgCents, row.varianceCents, row.variancePct, row.flag])
+    );
+    assert.deepEqual(single.totals, period.totals);
+    assert.equal(api.buildExpenseVarianceReportForPeriod('أبريل 2025', 'فبراير 2025'), null, 'an inverted period is rejected');
 });
