@@ -692,7 +692,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .app-input { background-color: var(--bg-input); color: var(--text-main); border-color: var(--border-color); }
 .app-input:user-invalid:not(:focus) { border-color: var(--state-danger); box-shadow: 0 0 0 1px color-mix(in srgb, var(--state-danger) 18%, transparent); }
-.money-field-error { display: block; margin-top: var(--space-25); font-size: var(--font-75); line-height: var(--leading-160); font-weight: var(--weight-700); color: var(--state-danger); overflow-wrap: anywhere; }
+.money-field-error, .settings-field-error { display: block; margin-top: var(--space-25); font-size: var(--font-75); line-height: var(--leading-160); font-weight: var(--weight-700); color: var(--state-danger); overflow-wrap: anywhere; }
+/* سطر توضيحي مش خطأ: الفاضي في الخانة دي هيتحفظ صفر */
+.settings-field-hint { display: block; margin-top: var(--space-25); font-size: var(--font-75); line-height: var(--leading-160); font-weight: var(--weight-600); color: var(--text-muted); overflow-wrap: anywhere; }
 .app-input.is-field-error, input.is-field-error, select.is-field-error, textarea.is-field-error { border-color: var(--state-danger) !important; box-shadow: 0 0 0 3px var(--state-danger-soft), 0 0 0 1px var(--state-danger-line); }
 .cash-account-tag {
     display: inline-flex;
@@ -2483,7 +2485,8 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 #settingsModal .settings-topbar-title h3 {
     color: var(--settings-ink-white);
     font-size: var(--font-102);
-    font-weight: var(--weight-900);
+    /* نفس وزن كل عناوين النوافذ التانية في التطبيق */
+    font-weight: var(--weight-700);
 }
 #settingsModal .settings-topbar-title p {
     margin-top: var(--space-15);

@@ -41,7 +41,8 @@ test('settings UI exposes the per-building switch and the reminder day', () => {
 });
 
 test('reminder day is validated as an integer from 1 to 28 before saving', () => {
-    assert.match(settings, /!Number\.isInteger\(arrearsReminderDayRaw\) \|\| arrearsReminderDayRaw < 1 \|\| arrearsReminderDayRaw > 28/);
+    // الفحص انتقل لقاعدة واحدة لكل الحقول: نفس الرسالة اللي بتظهر تحت الحقل
+    assert.match(settings, /case 'settingsArrearsReminderDay': \{[\s\S]*?!Number\.isInteger\(day\) \|\| day < 1 \|\| day > 28/);
     assert.match(settings, /flagSettingsFieldError\('settingsArrearsReminderDay', 'reminders'/);
 });
 

@@ -92,6 +92,7 @@ test('settings report a failed layout rollback even when the RPC has no transpor
         settingsFloorCount: { value: '3' },
         settingsApartmentsPerFloor: { value: '4' },
         settingsBuildingName: { value: 'Building' },
+        settingsBuildingCity: { value: 'طنطا' },
         settingsManagerName: { value: 'Manager' },
         settingsManagerPhone: { value: '01000000000' },
         settingsSubscriptionDueDay: { value: '1' },

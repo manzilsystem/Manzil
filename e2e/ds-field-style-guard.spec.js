@@ -27,13 +27,17 @@ const computed = (page, selector) => page.evaluate(selector => {
     if (!el) return null;
     const rect = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
-    return { height: Math.round(rect.height), fontSize: cs.fontSize, radius: cs.borderRadius, width: Math.round(rect.width) };
+    // الارتفاع بالكسور كمان: خط Cairo بيرسم ٤٣٫٥–٤٤px على ٣٩٠، والتقريب لعدد صحيح
+    // كان بيقلب التست لـ٤٣ على ماكينة CI حسب تقريب الرسم.
+    return { height: Math.round(rect.height), heightExact: rect.height, fontSize: cs.fontSize, radius: cs.borderRadius, width: Math.round(rect.width) };
 }, selector);
 
 test('resident modal fields keep the shared field style on a 390 phone', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await loadShell(page);
     await page.waitForFunction(() => typeof window.openResidentModal === 'function');
+    // الخط لازم يكون نزل قبل القياس: تحت الحمل كان الارتفاع بيطلع ٤٣ لو القياس سبق تحميل Cairo.
+    await page.evaluate(() => (document.fonts ? document.fonts.ready : null));
     await page.evaluate(SEED);
     await page.evaluate(() => openResidentModal('add'));
     await page.waitForSelector('#residentModal .sticky-modal-card');
@@ -42,7 +46,8 @@ test('resident modal fields keep the shared field style on a 390 phone', async (
         const box = await computed(page, `#${id}`);
         expect(box, `${id} is on screen`).not.toBeNull();
         expect(box.width).toBeGreaterThan(0);
-        expect(box.height, `${id} height`).toBe(44);
+        expect(box.heightExact, `${id} height`).toBeGreaterThanOrEqual(43.5);
+        expect(box.heightExact, `${id} height`).toBeLessThanOrEqual(45);
         expect(box.fontSize, `${id} font-size`).toBe('16px');
     }
 
@@ -65,6 +70,7 @@ test('notice modal text area keeps the shared field style on a 390 phone', async
     await page.setViewportSize({ width: 390, height: 844 });
     await loadShell(page);
     await page.waitForFunction(() => typeof window.openNoticeModal === 'function');
+    await page.evaluate(() => (document.fonts ? document.fonts.ready : null));
     await page.evaluate(SEED);
     await page.evaluate(() => openNoticeModal());
     await page.waitForSelector('#noticeModal');
