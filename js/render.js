@@ -393,6 +393,17 @@ function renderArrearsReport() {
     drawArrearsChart(report).catch(() => {});
 }
 
+/**
+ * اسم شهر فلتر المتأخرات بالعربي: الفلتر شايل مفتاح شهر («2026-09»)، وكان بيتطبع خام
+ * على شاشة التقرير («الفترة: ٢٠٢٦-٠٩ – ٢٠٢٦-١٢») بدل اسم الشهر زي باقي التقارير.
+ */
+function arrearsMonthFilterLabel(monthKey, fallback) {
+    const key = String(monthKey || '').trim();
+    if (!key) return fallback;
+    const label = typeof getStatementMonthLabel === 'function' ? getStatementMonthLabel(key) : '';
+    return esc(displayMonth(label || key));
+}
+
 /** نفس معاينة الشاشة كنص HTML، عشان تصدير الـPDF والصورة يبني منها ورقة مطابقة. */
 function renderArrearsReportHtml(report, filters) {
     const money = value => '<span class="sheet-negative">' + fmtNum(value) + ' ج.م</span>';
@@ -414,7 +425,7 @@ function renderArrearsReportHtml(report, filters) {
         renderReportHeader('تقرير المتأخرات · ' + (state.buildingName || 'العمارة'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('arrears') : ''),
             (filters.fromMonth || filters.toMonth)
-                ? 'الفترة: ' + (filters.fromMonth || 'البداية') + ' – ' + (filters.toMonth || 'النهاية')
+                ? 'الفترة: ' + arrearsMonthFilterLabel(filters.fromMonth, 'البداية') + ' – ' + arrearsMonthFilterLabel(filters.toMonth, 'النهاية')
                 : 'كل الأشهر غير المسددة',
             filters.status !== 'all' ? 'التصنيف: ' + esc(filters.status) : ''
         ], { question: 'بيقيس المتأخرات على كل شقة وشهورها.' }),
