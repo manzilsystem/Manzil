@@ -115,6 +115,7 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 window.ManzilUiPrefs = { read: readUiPrefs, write: writeUiPrefs, theme: () => normalizeUiTheme(readUiPrefs().theme), apply: applyLocalTheme, resolveTheme: resolveThemeOnLoad, markSynced: markThemeSynced, sync: syncThemePreference }
 
 function applyDeferredStylesheets() {
+    if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return
     const links = document.querySelectorAll('link[data-defer-media]')
     for (let i = 0; i < links.length; i += 1) {
         const link = links[i]
@@ -124,4 +125,8 @@ function applyDeferredStylesheets() {
         link.addEventListener('error', apply)
     }
 }
-applyDeferredStylesheets()
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function' && document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applyDeferredStylesheets)
+} else {
+    applyDeferredStylesheets()
+}

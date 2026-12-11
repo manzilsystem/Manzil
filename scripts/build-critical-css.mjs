@@ -24,28 +24,38 @@ function serve() {
 
 const isStyleSheet = (url) => /\/css\/style\.css(\?|$)/.test(url || '')
 
-async function extract(port) {
-    const { chromium } = await import('playwright')
-    const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] })
+const STATES = [
+    { width: 390, theme: 'dark' }, { width: 390, theme: 'light' },
+    { width: 768, theme: 'dark' }, { width: 768, theme: 'light' },
+    { width: 1440, theme: 'dark' }, { width: 1440, theme: 'light' },
+    { width: 2560, theme: 'dark' }, { width: 2560, theme: 'light' }
+]
+
+async function collect(browser, port, state, rules, sheets) {
+    const ctx = await browser.newContext({ viewport: { width: state.width, height: 900 } })
     try {
-        const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
         const page = await ctx.newPage()
+        await page.addInitScript((theme) => {
+            try {
+                localStorage.setItem('manzilUiPrefs', JSON.stringify({ theme: theme, updatedAt: Date.now() }))
+                localStorage.setItem('manzil:platform:theme', theme)
+            } catch {}
+        }, state.theme)
         const cdp = await ctx.newCDPSession(page)
-        const sheets = new Map()
         cdp.on('CSS.styleSheetAdded', (e) => sheets.set(e.header.styleSheetId, e.header.sourceURL || ''))
         await cdp.send('DOM.enable')
         await cdp.send('CSS.enable')
         await page.goto('http://127.0.0.1:' + port + '/index.html', { waitUntil: 'load', timeout: 60000 })
-        await page.waitForTimeout(600)
-        await page.evaluate(() => { document.querySelectorAll("link[data-defer-media]").forEach((l) => { l.media = "all" }) })
-        await page.waitForTimeout(500)
-        const scope = await page.evaluate(() => {
+        await page.evaluate(() => { document.querySelectorAll('link[data-defer-media]').forEach((l) => { l.media = 'all' }) })
+        await page.waitForTimeout(400)
+        const scope = await page.evaluate((theme) => {
+            document.documentElement.setAttribute('data-theme', theme)
             const shell = document.querySelector('.auth-shell')
             if (!shell) return null
             const host = shell.closest('body > *') || shell.parentElement
             host.setAttribute('data-login-scope', '1')
             return '[data-login-scope]'
-        })
+        }, state.theme)
         const { root: doc } = await cdp.send('DOM.getDocument', { depth: -1 })
         const ids = []
         for (const sel of ['html', 'body']) {
@@ -61,7 +71,6 @@ async function extract(port) {
                 }
             } catch {}
         }
-        const rules = new Map()
         for (const nodeId of ids) {
             let matched
             try { matched = await cdp.send('CSS.getMatchedStylesForNode', { nodeId }) } catch { continue }
@@ -72,19 +81,31 @@ async function extract(port) {
                 if (!range) continue
                 const key = range.startLine + ':' + range.startColumn
                 if (rules.has(key)) continue
-                rules.set(key, { line: range.startLine, col: range.startColumn, selector: rule.selectorList.text, body: rule.style.cssText, media: (rule.media || []).map((x) => x.text).join(' ') })
+                rules.set(key, { line: range.startLine, col: range.startColumn, selector: rule.selectorList.text, body: rule.style.cssText, media: (rule.media || []).map((x) => x.text).filter((t) => t && t.trim() && t.trim() !== 'all').join(' ') })
             }
         }
+    } finally {
+        await ctx.close()
+    }
+}
+
+async function extract(port) {
+    const { chromium } = await import('playwright')
+    const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] })
+    try {
+        const sheets = new Map()
+        const rules = new Map()
+        for (const state of STATES) await collect(browser, port, state, rules, sheets)
         const sorted = [...rules.values()].sort((a, b) => a.line - b.line || a.col - b.col)
         const chunks = []
         let openMedia = null
         for (const r of sorted) {
-            if (r.media && r.media !== openMedia) { if (openMedia) chunks.push('}'); chunks.push(r.media + '{'); openMedia = r.media }
+            if (r.media && r.media !== openMedia) { if (openMedia) chunks.push('}'); chunks.push('@media ' + r.media + '{'); openMedia = r.media }
             else if (!r.media && openMedia) { chunks.push('}'); openMedia = null }
             chunks.push(r.selector + '{' + r.body + '}')
         }
         if (openMedia) chunks.push('}')
-        console.error('DEBUG scope=' + scope + ' nodes=' + ids.length + ' sheets=' + sheets.size + ' rules=' + rules.size)
+        console.error('DEBUG states=' + STATES.length + ' sheets=' + sheets.size + ' rules=' + rules.size)
         return chunks.join('\n')
     } finally {
         await browser.close()
