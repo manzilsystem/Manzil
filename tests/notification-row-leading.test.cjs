@@ -9,8 +9,20 @@ const LINES = ['manager-notification-title', 'manager-notification-body', 'manag
 
 test('every line of a manager notification row carries its own class', () => {
     assert.match(access, /class="manager-notification-title text-xs font-bold"/);
-    assert.match(access, /class="manager-notification-body block text-xs text-slate-400 mt-1 whitespace-pre-line"/);
-    assert.match(access, /class="manager-notification-date block text-xs text-slate-500 mt-1"/);
+    assert.match(access, /class="manager-notification-body block text-xs mt-1 whitespace-pre-line"/);
+    assert.match(access, /class="manager-notification-date block text-xs mt-1"/);
+});
+
+test('notification colours come from design tokens, not fixed utility colours', () => {
+    for (const cls of ['manager-notification-body', 'manager-notification-date']) {
+        const rule = css.match(
+            new RegExp(`\\.manager-notification-row \\.${cls}[^{]*\\{[^}]*color: var\\(--ds-text-\\d\\)`)
+        );
+        assert.ok(rule, `.manager-notification-row .${cls} must take its colour from a --ds-text-* token`);
+    }
+    assert.match(css, /\.manager-notifications-group-label[^{]*\{[^}]*color: var\(--ds-text-\d\)/);
+    assert.match(css, /\.manager-notifications-mark-all[^{]*\{[^}]*color: var\(--ds-primary-ink\)/);
+    assert.match(access, /class="ds-badge ds-badge--primary shrink-0">جديد</);
 });
 
 test('notification leading is at least 1.6x the font size, so Arabic lines cannot collide', () => {
