@@ -3,7 +3,7 @@ const { execFileSync, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { loadShell } = require('./helpers');
+const { loadShell, openReportFilters } = require('./helpers');
 
 // "طباعة PDF" is the real-text path: the browser prints only the report card, so "Save as PDF"
 // keeps selectable Arabic text in the bundled Cairo font. Only the image export is a picture.

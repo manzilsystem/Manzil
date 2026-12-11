@@ -43,13 +43,11 @@ test('the owner settings panel carries بياناتي, the PIN change and the no
     assert.doesNotMatch(section, /<textarea/i);
 });
 
-test('the owner strip keeps only the notifications trigger, and the head keeps one assistant chip', () => {
-    const stripStart = access.indexOf('ow-strip-row');
-    assert.notEqual(stripStart, -1);
-    const stripRow = access.slice(stripStart, access.indexOf('</div>', stripStart));
-    assert.match(stripRow, /notificationTrigger/);
-    assert.ok(!stripRow.includes('switchHtml'), 'the push switch must not sit in the strip');
-    assert.ok(!stripRow.includes('installHtml'), 'the install chip must not sit in the strip');
+test('the owner portal has no notification strip, and the head keeps one assistant chip', () => {
+    // قرار (أ): القائمة كلها جوّه لوحة الجرس، فسطر الإشعارات اتشال من البوابة.
+    assert.equal(access.indexOf('ow-strip'), -1, 'the notification strip is gone');
+    assert.equal(access.indexOf('notificationTrigger'), -1, 'the old trigger is gone');
+    assert.equal(access.indexOf('ow-panel-notifs'), -1, 'the old in-page sheet is gone');
     const headStart = access.indexOf('class="ow-head"');
     const head = access.slice(headStart, access.indexOf('</header>', headStart));
     assert.match(head, /ow-head-assist/);

@@ -23,9 +23,11 @@ async function renderOwner(page) {
         state.income = [{ id: 'pay-1', residentId: 'owner-layout-test', amount: 600, month: '2026-09', date: '2026-09-03', paymentMethod: 'cash', purposeCode: 'subscription' }];
         state.adjustments = [];
         state.notices = [{ id: 'n1', text: 'إعلان تجريبي', date: '2026-11-01' }];
-        state.ownerNotifications = [];
+        state.ownerNotifications = [{ id: 'n1', title: 'تم تسجيل دفعة', body: 'استلمنا دفعتك.', createdAt: '2026-11-02T10:00:00Z', readAt: null }];
+        activeSession = { user: { id: 'owner-layout-test' } };
         window.renderAll();
         window.renderOwnerPortal();
+        window.renderOwnerNotificationsBell();
     });
     await expect(page.locator('#ownerPortal')).toBeVisible();
 }
@@ -107,44 +109,49 @@ for (const width of [360, 390, 768]) {
     });
 }
 
-test('the bell opens the notification sheet instead of only dimming the page', async ({ page }) => {
+test('the bell opens the notification panel instead of only dimming the page', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await renderOwner(page);
-    const sheet = page.locator('#ow-panel-notifs');
-    const toggle = page.locator('#ownerPortal .ow-strip-count');
-    await expect(sheet).toBeHidden();
+    const panel = page.locator('#ownerNotificationsMenu');
+    const bell = page.locator('#ownerNotificationsBtn');
+    await expect(panel).toBeHidden();
     await page.evaluate(() => window.focusOwnerNotifications());
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(sheet).toBeVisible();
+    await expect(bell).toHaveAttribute('aria-expanded', 'true');
+    await expect(panel).toBeVisible();
+    await expect(panel).toContainText('تم تسجيل دفعة');
 });
 
-test('the notification list opens inside the page on the phone, not as a fixed sheet', async ({ page }) => {
+test('the notification list lives inside the bell panel on the phone and scrolls in place', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await renderOwner(page);
     await page.evaluate(() => {
-        state.ownerNotifications = [{ id: 'n1', title: 'تم تسجيل دفعة', body: 'استلمنا دفعتك.', createdAt: '2026-11-02T10:00:00Z', readAt: null }];
+        state.ownerNotifications = Array.from({ length: 8 }, (_, index) => ({ id: 'n' + index, title: 'إشعار ' + index, body: 'استلمنا دفعتك.', createdAt: '2026-11-02T10:00:00Z', readAt: null }));
         window.renderOwnerPortal();
+        window.renderOwnerNotificationsBell();
     });
-    const toggle = page.locator('#ownerPortal .ow-strip-count');
-    const sheet = page.locator('#ow-panel-notifs');
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(sheet).toBeHidden();
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(sheet).toBeVisible();
-    // A fixed bottom sheet swallowed every touch on the portal (4 Dec bug report): the
-    // list now sits in the page flow, so a finger scrolls the portal and taps reach it.
-    const sheetState = await sheet.evaluate(element => {
+    const panel = page.locator('#ownerNotificationsMenu');
+    const bell = page.locator('#ownerNotificationsBtn');
+    await expect(bell).toHaveAttribute('aria-expanded', 'false');
+    await expect(panel).toBeHidden();
+    await bell.click();
+    await expect(bell).toHaveAttribute('aria-expanded', 'true');
+    await expect(panel).toBeVisible();
+    // القائمة كاملة جوّه اللوحة، واللوحة بتسكرول جوّه نفسها بدل ما تطول الصفحة.
+    const state_ = await panel.evaluate(element => {
         const box = element.getBoundingClientRect();
-        return { position: getComputedStyle(element).position, width: box.width };
+        return {
+            rows: element.querySelectorAll('.ow-notif').length,
+            scrolls: element.scrollHeight > element.clientHeight,
+            inside: box.left >= -1 && box.right <= window.innerWidth + 1 && box.bottom <= window.innerHeight + 1,
+            pageRoom: document.scrollingElement.scrollHeight - window.innerHeight
+        };
     });
-    expect(sheetState.position).not.toBe('fixed');
-    expect(sheetState.width).toBeGreaterThan(page.viewportSize().width * 0.7);
-    // Closing is covered in owner-portal-scroll.spec.js: opening the panel fetches the
-    // notifications and re-renders it, so a click on the close button right after opening
-    // races that re-render.
-    await page.evaluate(() => toggleOwnerSection('notifs'));
-    await expect(sheet).toBeHidden();
+    expect(state_.rows).toBe(8);
+    expect(state_.scrolls).toBe(true);
+    expect(state_.inside).toBe(true);
+    expect(state_.pageRoom).toBeGreaterThan(0);
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
 });
 
 test.describe('owner portal at 1440px', () => {
@@ -174,31 +181,31 @@ test.describe('owner portal at 1440px', () => {
         expect(overflow).toBeLessThanOrEqual(1);
     });
 
-    test('notifications stay folded behind a popover and the month sheet leads the page', async ({ page }) => {
+    test('notifications stay folded behind the bell panel and the month sheet leads the page', async ({ page }) => {
         await renderOwner(page);
-        const sheet = page.locator('#ow-panel-notifs');
-        const toggle = page.locator('#ownerPortal .ow-strip-count');
-        await expect(sheet).toBeHidden();
+        const panel = page.locator('#ownerNotificationsMenu');
+        const bell = page.locator('#ownerNotificationsBtn');
+        await expect(panel).toBeHidden();
         const monthBox = await page.locator('#ownerPortal .ow-month').boundingBox();
         expect(monthBox.y).toBeLessThan(320);
-        await toggle.click();
-        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-        await expect(sheet).toBeVisible();
-        // البانل مطلقة على حاوية الزر نفسه في الهيدر، فبتقع تحته مباشرة (مش تحت الشريط).
-        const triggerBox = await toggle.boundingBox();
-        const sheetBox = await sheet.boundingBox();
-        expect(Math.abs(sheetBox.y - (triggerBox.y + triggerBox.height))).toBeLessThan(24);
-        await toggle.click();
-        await expect(sheet).toBeHidden();
+        await bell.click();
+        await expect(bell).toHaveAttribute('aria-expanded', 'true');
+        await expect(panel).toBeVisible();
+        // اللوحة مطلقة على حاوية الزر نفسه في الهيدر، فبتقع تحته مباشرة.
+        const bellBox = await bell.boundingBox();
+        const panelBox = await panel.boundingBox();
+        expect(Math.abs(panelBox.y - (bellBox.y + bellBox.height))).toBeLessThan(24);
+        await bell.click();
+        await expect(panel).toBeHidden();
     });
 
-    test('the bell opens the notification popover on desktop too', async ({ page }) => {
+    test('the bell opens the notification panel on desktop too', async ({ page }) => {
         await renderOwner(page);
-        const sheet = page.locator('#ow-panel-notifs');
-        await expect(sheet).toBeHidden();
+        const panel = page.locator('#ownerNotificationsMenu');
+        await expect(panel).toBeHidden();
         await page.evaluate(() => window.focusOwnerNotifications());
-        await expect(sheet).toBeVisible();
-        await expect(page.locator('#ownerPortal .ow-strip-count')).toHaveAttribute('aria-expanded', 'true');
+        await expect(panel).toBeVisible();
+        await expect(page.locator('#ownerNotificationsBtn')).toHaveAttribute('aria-expanded', 'true');
     });
     test('the report button sits at the start of the RTL row', async ({ page }) => {
         await renderOwner(page);

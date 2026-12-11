@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('node:fs');
-const { freezeClock, loadShell, loadAssistant, advanceIncomeStep, setArDate } = require('./helpers');
+const { freezeClock, loadShell, loadAssistant, advanceIncomeStep, setArDate, openReportFilters } = require('./helpers');
 
 // The Samir case on the real app, no mocks of the accounting: due 200, a 140 non-cash balance from
 // before the app, 60 cash through the normal payment flow. Every surface must agree with the ledger.
@@ -45,6 +45,7 @@ test('Samir: 140 prior balance + 60 cash is paid, cash moves by 60 only, every s
     // 1. Record the prior balance through the new form.
     await page.evaluate(() => openAdjustmentModal('r1'));
     await expect(page.locator('#adjustmentModal')).toBeVisible();
+    await openReportFilters(page, '#adjustmentKind');
     await page.locator('#adjustmentKind').selectOption('prior_balance');
     await setArDate(page, '#adjustmentMonth', '2026-11');
     await page.locator('#adjustmentAmount').fill('140');
@@ -62,10 +63,12 @@ test('Samir: 140 prior balance + 60 cash is paid, cash moves by 60 only, every s
 
     // 2. Record 60 cash through the normal payment wizard.
     await page.evaluate(() => { switchTab('cashbox'); openNewIncomeModal(); });
+    await openReportFilters(page, '#incomeResident');
     await page.locator('#incomeResident').selectOption('r1');
     await advanceIncomeStep(page, 2);
     await page.locator('#incomeAmount').fill('60');
     await advanceIncomeStep(page, 3);
+    await openReportFilters(page, '#incomePaymentMethod');
     await page.locator('#incomePaymentMethod').selectOption('cash');
     await page.locator('#incomeSubmitButton').click();
     await expect(page.locator('#incomeModal')).toBeHidden();
@@ -228,6 +231,7 @@ test('no horizontal overflow in the prior balance form and list', async ({ page 
     await seed(page);
     await page.evaluate(() => { openAdjustmentModal('r2'); });
     await expect(page.locator('#adjustmentModal')).toBeVisible();
+    await openReportFilters(page, '#adjustmentKind');
     await page.locator('#adjustmentKind').selectOption('prior_balance');
     await setArDate(page, '#adjustmentMonth', '2026-10');
     await page.locator('#adjustmentAmount').fill('100');

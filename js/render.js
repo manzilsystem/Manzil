@@ -49,6 +49,81 @@ function exportAuditLogCsv() {
     toast('تم تصدير سجل العمليات', 'success');
 }
 
+/* صفوف التصدير: نفس اللي على الشاشة بالظبط (نفس الفلتر ونفس الترتيب)، مش الصفحة المعروضة.
+   «عرض المزيد» حالة عرض مش فلتر، فالتصدير بياخد كل المفلتر زي الـCSV. */
+function auditLogExportRows() {
+    return auditLogFilteredEntries().map(entry => ({
+        date: String(entry.date || ''),
+        actor: String(entry.actorName || 'المدير'),
+        action: String(entry.action || ''),
+        details: String(entry.details || '')
+    }));
+}
+
+function auditLogExportMetaLine(query) {
+    const rows = auditLogExportRows();
+    return 'عدد العمليات: ' + fmtNum(rows.length) + (query ? ' • البحث: ' + query : ' • بدون بحث');
+}
+
+function renderAuditLogPdfHtml(rows, query) {
+    return withRawDigits(() => {
+        const body = rows.map(row => '<tr>'
+            + statementPdfCell(esc(String(row.date || '').replace('T', ' ')))
+            + statementPdfCell(esc(row.actor))
+            + statementPdfCell(esc(row.action))
+            + statementPdfCell(esc(row.details || '—'))
+            + '</tr>').join('');
+        return reportPdfDocumentOpen()
+            + reportPdfHeader([esc('سجل العمليات والتدقيق')], [
+                esc(typeof reportBasisLine === 'function' ? reportBasisLine('audit') : ''),
+                esc(auditLogExportMetaLine(query)),
+                esc('تم الإنشاء ' + reportPrintedAtLabel())
+            ])
+            + '<table><thead><tr>'
+            + statementPdfHeadCell('التاريخ') + statementPdfHeadCell('المنفذ')
+            + statementPdfHeadCell('العملية') + statementPdfHeadCell('التفاصيل')
+            + '</tr></thead><tbody>' + body + '</tbody></table>'
+            + reportPdfFooter('سجل العمليات والتدقيق');
+    });
+}
+
+async function exportAuditLogPdf() {
+    if (typeof requireManager === 'function' && !requireManager()) return;
+    const rows = auditLogExportRows();
+    if (!rows.length) { toast('مفيش عمليات في السجل علشان تتصدّر.', 'error'); return; }
+    await downloadStatementPdf(
+        renderAuditLogPdfHtml(rows, auditLogSearchQuery()),
+        'manzil_audit_log_' + Date.now() + '.pdf',
+        'auditLogPdfBtn',
+        'تم إنشاء سجل العمليات PDF.',
+        'audit-log'
+    );
+}
+
+function exportAuditLogExcel() {
+    if (typeof requireManager === 'function' && !requireManager()) return;
+    const rows = auditLogExportRows();
+    if (!rows.length) { toast('مفيش عمليات في السجل علشان تتصدّر.', 'error'); return; }
+    if (typeof exportReportWithDetailExcel !== 'function') return;
+    const query = auditLogSearchQuery();
+    exportReportWithDetailExcel(
+        'manzil_audit_log_' + Date.now(),
+        'سجل العمليات والتدقيق - ' + (state.buildingName || 'Manzil'),
+        [
+            [typeof reportBasisLine === 'function' ? reportBasisLine('audit') : ''],
+            [auditLogExportMetaLine(query)]
+        ],
+        [
+            ['التاريخ', 'المنفذ', 'العملية', 'التفاصيل'],
+            ...rows.map(row => [String(row.date || '').replace('T', ' '), row.actor, row.action, row.details])
+        ],
+        {
+            'الأساس': 'سجل غير مالي',
+            'تاريخ الإنشاء': new Date()
+        }
+    );
+}
+
 /* السجلات القديمة كانت بتحفظ كود الدفعة الداخلي (مثال C9D417AC1AD1) في آخر التفاصيل،
    وتحويل الأرقام لعربي كان بيخلط الأرقام جوه الكود. المدير بيقرأ كلام، فبنشيل الكود. */
 function auditDetailsForDisplay(details) {
@@ -59,6 +134,9 @@ function auditDetailsForDisplay(details) {
 function renderAuditLog(options) {
     const container = document.getElementById('auditLogContainer');
     if (!container) return;
+    // الأساس على وش التقرير: سطر واحد من الوثيقة، نفس اللي بيطلع في الـPDF.
+    const basisLine = document.getElementById('auditLogBasisLine');
+    if (basisLine) basisLine.textContent = typeof reportBasisNote === 'function' ? reportBasisNote('audit') : '';
     const query = auditLogSearchQuery();
     if (query !== auditLogLastQuery) {
         auditLogLastQuery = query;
@@ -315,6 +393,17 @@ function renderArrearsReport() {
     drawArrearsChart(report).catch(() => {});
 }
 
+/**
+ * اسم شهر فلتر المتأخرات بالعربي: الفلتر شايل مفتاح شهر («2026-09»)، وكان بيتطبع خام
+ * على شاشة التقرير («الفترة: ٢٠٢٦-٠٩ – ٢٠٢٦-١٢») بدل اسم الشهر زي باقي التقارير.
+ */
+function arrearsMonthFilterLabel(monthKey, fallback) {
+    const key = String(monthKey || '').trim();
+    if (!key) return fallback;
+    const label = typeof getStatementMonthLabel === 'function' ? getStatementMonthLabel(key) : '';
+    return esc(displayMonth(label || key));
+}
+
 /** نفس معاينة الشاشة كنص HTML، عشان تصدير الـPDF والصورة يبني منها ورقة مطابقة. */
 function renderArrearsReportHtml(report, filters) {
     const money = value => '<span class="sheet-negative">' + fmtNum(value) + ' ج.م</span>';
@@ -336,7 +425,7 @@ function renderArrearsReportHtml(report, filters) {
         renderReportHeader('تقرير المتأخرات · ' + (state.buildingName || 'العمارة'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('arrears') : ''),
             (filters.fromMonth || filters.toMonth)
-                ? 'الفترة: ' + (filters.fromMonth || 'البداية') + ' – ' + (filters.toMonth || 'النهاية')
+                ? 'الفترة: ' + arrearsMonthFilterLabel(filters.fromMonth, 'البداية') + ' – ' + arrearsMonthFilterLabel(filters.toMonth, 'النهاية')
                 : 'كل الأشهر غير المسددة',
             filters.status !== 'all' ? 'التصنيف: ' + esc(filters.status) : ''
         ], { question: 'بيقيس المتأخرات على كل شقة وشهورها.' }),
@@ -560,7 +649,7 @@ function renderDashboard() {
     // ٢) تحصيلات الشهر: النقد اللي دخل الخزنة في الشهر (نفس أساس تقرير الخزنة).
     setFigure(document.getElementById('totalIncomeDisplay'), dashboardCashMonthTotal('income', month));
     const incomeLabel = document.getElementById('incomePeriodLabel');
-    if (incomeLabel) incomeLabel.textContent = `${monthLabel} · الإجمالي ${fmtMoney(lifetimeIncome)}`;
+    if (incomeLabel) incomeLabel.textContent = `${monthLabel} · إجمالي كل التحصيلات ${fmtMoney(lifetimeIncome)}`;
 
     // ٣) المتأخرات: إجمالي المتبقي على الشقق من كل الشهور.
     const arrears = dashboardArrearsSummary();
@@ -608,7 +697,7 @@ function renderDashboard() {
     // ٥) المصروفات: مصروفات الشهر النقدية + الإجمالي الكلي.
     setFigure(document.getElementById('totalExpenseDisplay'), dashboardCashMonthTotal('expenses', month));
     const expenseLabel = document.getElementById('expensePeriodLabel');
-    if (expenseLabel) expenseLabel.textContent = `${monthLabel} · الإجمالي ${fmtMoney(lifetimeExpense)}`;
+    if (expenseLabel) expenseLabel.textContent = `${monthLabel} · إجمالي كل المصروفات ${fmtMoney(lifetimeExpense)}`;
 
     // ٦) الشقق: مسددة وغير مسددة للشهر الحالي.
     const statuses = (Array.isArray(state.residents) ? state.residents : []).map(resident => getResidentBillingStatus(resident));
@@ -708,7 +797,7 @@ function renderDashboardAlerts() {
     }
     const remindersShown = Boolean(remindersRow && !remindersRow.classList.contains('hidden'));
     const empty = document.getElementById('dashboardAlertsEmpty');
-    if (empty) empty.classList.toggle('hidden', !(remindersShown || hasPending || unread));
+    if (empty) empty.classList.toggle('hidden', remindersShown || hasPending || unread > 0);
     // الشارة = عدد الإشعارات غير المقروءة وبس. مفيش تجميع: رقم مجمّع جنب أيقونة الإشعارات
     // بيخلي الواحد يسأل «الرقم ده معناه إيه»، والتذكيرات والبلاغات ليها صفوفها بنصها.
     const badge = document.getElementById('dashboardAlertsCount');
@@ -978,6 +1067,11 @@ function openOwnerReportsQueue() {
     }));
 }
 
+/** اسم الشهر الكامل من غير السنة: «أغسطس» مش «أغسط». القطع بالـCSS ممنوع. */
+function shortMonthLabel(month) {
+    return String(month || '').trim().split(/\s+/)[0] || '';
+}
+
 function renderCashFlowChart(period = getDashboardPeriod()) {
     const c = document.getElementById('cashFlowChartContainer');
     const months = period === 'all'
@@ -995,12 +1089,12 @@ function renderCashFlowChart(period = getDashboardPeriod()) {
     const max = Math.max(1, ...Object.values(inc), ...Object.values(exp));
     c.innerHTML = months.map(m => {
         const ih = (inc[m]/max)*100, eh = (exp[m]/max)*100;
-        return `<div class="flex flex-col items-center flex-1 gap-1">
+        return `<div class="flex flex-col items-center flex-1 gap-1 cash-flow-col">
             <div class="flex items-end gap-0.5 w-full justify-center" style="height:100px;">
                 <div class="bg-emerald-500 rounded-t w-2 sm:w-3" style="height:${Math.max(2,ih)}%;" title="تحصيل ${fmtNum(inc[m])}"></div>
                 <div class="bg-rose-500 rounded-t w-2 sm:w-3" style="height:${Math.max(2,eh)}%;" title="مصروف ${fmtNum(exp[m])}"></div>
             </div>
-            <span class="text-xs text-slate-500 w-full text-center whitespace-nowrap">${esc(m.split(' ')[0].substring(0,4))}</span>
+            <span class="text-xs text-slate-500 w-full text-center whitespace-nowrap cash-flow-label">${esc(shortMonthLabel(m))}</span>
         </div>`;
     }).join('');
 }
@@ -1077,7 +1171,11 @@ function renderRecent() {
 
 function renderNotices() {
     const c = document.getElementById('noticeBoardContent');
-    if (!state.notices.length) { c.innerHTML = '<p class="text-slate-500 text-xs text-center py-2">لا توجد إعلانات</p>'; return; }
+    // قسم «إعلانات العمارة» بيختفي وهو فاضي. النشر بقى له زر دايم في الإجراءات السريعة،
+    // فأزرار «نشر» و«نسخ» بتختفي معاه لأنها مش ليها معنى من غير إعلانات.
+    const section = c ? c.closest('details') : null;
+    if (section) section.classList.toggle('hidden', !state.notices.length);
+    if (!state.notices.length) { c.innerHTML = ''; return; }
     c.innerHTML = state.notices.slice().reverse().map(n => `
         <div class="app-input p-3 rounded-2xl border">
             <p class="text-xs leading-relaxed whitespace-pre-line">${esc(toArabicDigits(n.text))}</p>

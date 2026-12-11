@@ -124,6 +124,7 @@
 | 6 | `paymentMethods` | توزيع طرق الدفع | `cash-due-month` | `income` |
 | 7 | `collectionCurve` | منحنى التحصيل | `ratio` | `income` + `residents` + `resident_adjustments` |
 | 8 | `annualSummary` | الملخص السنوي | `accrual-dues` | `income` + `expenses` + `residents` + `resident_adjustments` |
+| 8أ | `annualSummary` (مقارنة سنوية) | الملخص السنوي مقابل السنة السابقة | `accrual-dues` | نفس الجداول — السنة السابقة بتتحسب بنفس الدالة بالحرف (سنة كاملة)، والمقارنة على المستحق والاشتراكات المسدّدة والمصروفات والمتبقي وفاضل المسدد بعد المصروفات، ومتوسط التحصيل بالنقاط. صف مالهوش رقم في السنة السابقة بيظهر «—»، ولو السنة السابقة كلها بلا حركة الجدول بيختفي وسطر الأساس بيقول كده |
 | 9 | `cashForecast` | توقعات الخزنة | `projection` | `income` + `expenses` + `residents` + أرصدة الصناديق |
 | 10 | `statement` | كشف حساب المالك | `accrual-dues` | `income` + `resident_adjustments` + `residents` |
 | 11 | `ownerStatements` | كشوف حسابات الملاك | `accrual-dues` | `income` + `resident_adjustments` + `residents` |
@@ -132,7 +133,7 @@
 | 14 | `paymentBehavior` | التزام الشقة بالسداد | `ratio` | `income` + `residents` |
 | 15 | `adjustments` | الإعفاءات والتخفيضات | `accrual-dues` | `resident_adjustments` + `residents` |
 | 16 | `monthlyClose` | مراجعة الإقفال الشهري | `cash-paid-date` | `private.get_monthly_cashbox_close` (نفس `income` + `expenses` + `cash_transfers`) |
-| 17 | `audit` | سجل التدقيق | `log` | `audit_logs` |
+| 17 | `audit` | سجل التدقيق | `log` | `audit_logs` — بيطبع سطر أساسه على الشاشة وفي الـPDF، وتصديره PDF وExcel وCSV من نفس الصفوف المفلترة |
 | 18 | `operatingProfit` | الربح التشغيلي (إيراد استحقاق − مصروف مسجّل على شهره) | `accrual-cash-mix` | `income` + `expenses` + `residents` + `resident_adjustments` |
 
 ### ٤.١ بلوكات جوّه تقرير بأساس مختلف

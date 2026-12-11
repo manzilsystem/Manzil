@@ -3,7 +3,7 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { loadShell } = require('./helpers');
+const { loadShell, openReportFilters } = require('./helpers');
 
 // Every report the manager can print has to reach the paper. The print rules keep only the block the
 // report marked, so a report that never marks one prints a sheet with the page header and nothing else.

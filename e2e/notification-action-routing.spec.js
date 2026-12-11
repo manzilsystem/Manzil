@@ -198,15 +198,17 @@ async function seedOwner(page, actionPath) {
         }];
         renderAll();
         renderOwnerPortal();
-        setOwnerSectionOpen('notifs', true);
+        // القائمة بقت جوّه لوحة الجرس: بنفتحها زي ما المالك بيفتحها.
+        renderOwnerNotificationsBell();
+        toggleOwnerNotificationsMenu(true);
     }, actionPath);
     await expect(page.locator('#ownerPortal')).toBeVisible();
-    await expect(page.locator('#ow-panel-notifs')).not.toHaveClass(/is-closed/);
+    await expect(page.locator('#ownerNotificationsMenu')).not.toHaveClass(/hidden/);
 }
 
 test('an owner payment notification opens the receipts, from the bell and from a push', async ({ page }) => {
     await seedOwner(page, '#owner-receipts');
-    const action = page.locator('#ownerPortal [data-action="openOwnerNotificationTarget"]');
+    const action = page.locator('#ownerNotificationsMenu [data-action="openOwnerNotificationTarget"]');
     await expect(action).toHaveText('اعرض إيصالك');
     await action.click();
     await expect(page.locator('#ow-panel-rcpt')).not.toHaveClass(/is-closed/);
@@ -218,7 +220,7 @@ test('an owner payment notification opens the receipts, from the bell and from a
 
 test('an owner report decision opens the payment reports, from the bell and from a push', async ({ page }) => {
     await seedOwner(page, '#owner-reports');
-    const action = page.locator('#ownerPortal [data-action="openOwnerNotificationTarget"]');
+    const action = page.locator('#ownerNotificationsMenu [data-action="openOwnerNotificationTarget"]');
     await expect(action).toHaveText('اعرض بلاغك');
     await action.click();
     await expect(page.locator('#ow-panel-reports')).not.toHaveClass(/is-closed/);

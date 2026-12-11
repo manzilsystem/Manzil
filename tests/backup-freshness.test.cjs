@@ -103,13 +103,30 @@ test('a successful run whose backup job was skipped does not count as a backup',
     assert.equal(result.action, 'opened');
 });
 
-test('gate skips a scheduled slot only when a real backup is under 20 hours old', async () => {
-    const fresh = fakeGitHub({ runs: [{ updated_at: hoursAgo(6) }] });
+test('gate skips a scheduled slot only when a real backup is under 5 hours old', async () => {
+    const fresh = fakeGitHub({ runs: [{ updated_at: hoursAgo(4) }] });
     assert.equal((await shouldSkipScheduledBackup({ fetchImpl: fresh.fetchImpl, env, now: NOW })).skip, true);
+    const fourHours = fakeGitHub({ runs: [{ updated_at: hoursAgo(4) }] });
+    assert.equal((await shouldSkipScheduledBackup({ fetchImpl: fourHours.fetchImpl, env, now: NOW })).skip, true);
+    const fiveHours = fakeGitHub({ runs: [{ updated_at: hoursAgo(5) }] });
+    assert.equal((await shouldSkipScheduledBackup({ fetchImpl: fiveHours.fetchImpl, env, now: NOW })).skip, true);
+    const sixHours = fakeGitHub({ runs: [{ updated_at: hoursAgo(6) }] });
+    assert.equal((await shouldSkipScheduledBackup({ fetchImpl: sixHours.fetchImpl, env, now: NOW })).skip, false);
     const old = fakeGitHub({ runs: [{ updated_at: hoursAgo(21) }] });
     assert.equal((await shouldSkipScheduledBackup({ fetchImpl: old.fetchImpl, env, now: NOW })).skip, false);
     const none = fakeGitHub({ runs: [] });
     assert.equal((await shouldSkipScheduledBackup({ fetchImpl: none.fetchImpl, env, now: NOW })).skip, false);
+});
+
+test('a scheduled run that catches up on a backup older than 24 hours raises a visible warning', async () => {
+    const stale = fakeGitHub({ runs: [{ updated_at: hoursAgo(30) }] });
+    const staleResult = await shouldSkipScheduledBackup({ fetchImpl: stale.fetchImpl, env, now: NOW });
+    assert.equal(staleResult.skip, false);
+    assert.equal(staleResult.alert, true, 'older than 24h must alert, not stay silent');
+    const caughtUp = fakeGitHub({ runs: [{ updated_at: hoursAgo(6) }] });
+    const caughtUpResult = await shouldSkipScheduledBackup({ fetchImpl: caughtUp.fetchImpl, env, now: NOW });
+    assert.equal(caughtUpResult.skip, false, 'a dropped slot must be caught up in this very run');
+    assert.equal(caughtUpResult.alert, false, 'between 5 and 24 hours it catches up quietly');
 });
 
 test('gate never skips on doubt: an API error runs the backup', async () => {
@@ -137,6 +154,11 @@ test('guard also runs on push to main and by hand, not only on schedule', () => 
     const wf = fs.readFileSync(path.join(__dirname, '..', '.github/workflows/backup-freshness-guard.yml'), 'utf8');
     assert.match(wf, /push:\s*\n\s*branches: \[main\]/);
     assert.match(wf, /workflow_dispatch:/);
+});
+
+test('the gate step names the 5 hour catch-up rule', () => {
+    const wf = fs.readFileSync(path.join(__dirname, '..', '.github/workflows/supabase-backup.yml'), 'utf8');
+    assert.match(wf, /backup under 5 hours old exists/);
 });
 
 test('backup workflow has four daily slots and a gate that only skips scheduled runs', () => {

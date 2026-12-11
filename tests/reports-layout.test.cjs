@@ -375,7 +375,8 @@ test('live report panels keep the filters, preview and export steps in order', (
     const audit = reportTab.slice(reportTab.indexOf('id="auditLogPanel"'), reportTab.indexOf('id="appCopyright"'));
     assert.ok(audit.includes('class="report-toolbar no-print"'));
     assert.ok(audit.includes('id="auditLogPreview"'));
-    assert.ok(audit.includes('class="report-actions report-actions-2 no-print"'));
+    // السجل بقى بتلات مخرجات (PDF · Excel · CSV)، فالصف بيستخدم شبكة التلاتة.
+    assert.ok(audit.includes('class="report-actions report-actions-3 no-print"'));
     const monthlyClose = reportTab.slice(reportTab.indexOf('id="monthlyClosePanel"'), reportTab.indexOf('id="arrearsPanel"'));
     assert.ok(monthlyClose.indexOf('class="report-toolbar no-print"') < monthlyClose.indexOf('id="monthlyClosePreview"'));
     // المراجعة بقت بأربع مخرجات (طباعة · PDF · Excel · CSV)، فالصف بيستخدم نفس شبكة الأربعة زي باقي التقارير.

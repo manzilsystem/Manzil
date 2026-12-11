@@ -241,6 +241,10 @@ DECLARE
     v_rows bigint;
     v_row record;
 BEGIN
+    -- الفيكستشر الأساسي بقى بيكتب صفوف أوديت لعمارات تانية (سجل المبالغ الجديد)،
+    -- فبنبدأ من سجل فاضي عشان الفحص يقيس عزل المدير عن العمارة التانية، مش ضوضاء الفيكستشر.
+    DELETE FROM public.security_audit;
+
     SELECT m.building_id INTO v_building FROM public.building_members m
      WHERE m.role='manager' ORDER BY m.building_id LIMIT 1;
     SELECT user_id INTO v_manager FROM public.building_members

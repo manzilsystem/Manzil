@@ -1,0 +1,310 @@
+/* =============================================================================
+   شاشات التطبيق على مكوّنات الديزاين سيستم — دفعة توحيد الجداول
+   -----------------------------------------------------------------------------
+   ملف موديول مستقل: مش جزء من css/style.css (اللي بيتقسّم على وكيل تاني)،
+   وبيتحمّل آخر ملف ستايل في index.html.
+
+   ليه ملف وسيط ومش كلاسات .ds-* على نفس الجداول؟
+   لأن جداول التقارير هي نفس الـDOM اللي بيتطبع. لو حطّينا كلاسات المكوّن على
+   نفس الجدول، قواعد المكوّن (اللي بتتحمّل بعد style.css) بتكسب على قواعد
+   الطبع في style.css، وده بيغيّر أعمدة ورق A4/A5. الطبع مقدّس، فالقرار:
+   شكل المكوّن على الشاشة، وقواعد الورق تفضل بتاعة style.css بالحرف.
+
+   القاعدة: كل قيمة هنا بتتقرا من توكنز المكوّن (--ds-*) — مفيش لون ولا مقاس
+   جديد — وكل قاعدة هنا scoped تحت @media screen عشان مفيش أي احتمال تسريب للورق.
+   ============================================================================= */
+
+@media screen {
+    /* إطار الجدول: نفس إطار .ds-table-wrap */
+    .sheet-wrap {
+        border: var(--ds-border-1) solid var(--ds-line);
+        border-radius: var(--ds-radius-field);
+        background: var(--ds-surface);
+    }
+
+    /* نفس قياس خط .ds-table */
+    .sheet-wrap:not(.sheet-cards) .sheet-table {
+        font-size: var(--ds-text-caption);
+        color: var(--ds-text);
+    }
+
+    /* رأس الجدول: نفس حشو ولون ووزن رأس .ds-table thead th.
+       .sheet-kpi مش داخل هنا: هو شريط إجماليات (صف أرقام كبير) وله قواعده. */
+    .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) thead th {
+        padding: var(--ds-space-2) var(--ds-space-2);
+        border-bottom: var(--ds-border-2) solid var(--ds-primary-line);
+        background: color-mix(in srgb, var(--ds-primary) 14%, var(--ds-surface));
+        color: var(--ds-text);
+        font-size: var(--ds-text-caption);
+        font-weight: var(--ds-weight-black);
+    }
+
+    /* خلايا الجسم: نفس حشو وحدود .ds-table tbody td.
+       الحشو الأفقي بيفضل --ds-space-2 (8px) مش --ds-space-3 (12px): جداول التقارير
+       بأعمدة كتير، و12px بيزوّد عرض الجدول 88px في تقرير الفترة فيطلع تمرير أفقي
+       جوه الجدول على 1440 — ومحمد طالب مفيش تمرير أفقي. المكوّن نفسه بيتعامل مع
+       الحشو الأفقي كبعد مرن (بينزّله لـ--ds-space-1 تحت 420px). */
+    .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tbody td,
+    .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tbody th {
+        padding: var(--ds-space-2) var(--ds-space-2);
+        border-bottom: var(--ds-border-1) solid var(--ds-line);
+        border-inline-start: var(--ds-border-1) solid var(--ds-line);
+        line-height: var(--ds-leading-body);
+    }
+    .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tbody tr > :first-child { border-inline-start: 0; }
+    .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tbody tr:nth-child(even) {
+        background: color-mix(in srgb, var(--ds-surface-2) 55%, transparent);
+    }
+    .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tbody tr:hover { background: var(--ds-hover-tint); }
+
+    /* التذييل (صف الإجمالي): نفس تذييل .ds-table tfoot */
+    .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tfoot td,
+    .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tfoot th {
+        padding: var(--ds-space-2) var(--ds-space-2);
+        border-top: var(--ds-border-2) solid var(--ds-primary-line);
+        background: color-mix(in srgb, var(--ds-primary) 10%, var(--ds-surface));
+    }
+
+    /* نمط الكروت على الموبايل (.sheet-cards) مستثنى بالكامل: هو تخطيط كارت مش جدول،
+       وحشو الخلية فيه لازم يفضل صفر. */
+
+
+    /* -----------------------------------------------------------------------
+       عناصر قائمة الإشعارات: نفس العنصر في مركز إشعارات المدير ودرج إشعارات
+       المالك — نفس الحشو، ونفس سلم الخط (عنوان/نص/وقت)، ونفس الفاصل، ونفس
+       حالة «مقروء». القيم كلها من توكنز المكوّنات.
+       ----------------------------------------------------------------------- */
+    .manager-notification-row,
+    .ow-notif {
+        padding: var(--ds-space-3) 0;
+        border-block-end: var(--ds-border-1) solid var(--ds-line);
+        border-top: 0;
+    }
+    .manager-notification-row:last-child,
+    .ow-notif:last-child { border-block-end: 0; }
+    .manager-notification-row:hover,
+    .ow-notif:hover { background: var(--ds-hover-tint); }
+
+    .manager-notification-title,
+    .ow-notif-title {
+        font-size: var(--ds-text-body);
+        font-weight: var(--ds-weight-black);
+        line-height: var(--ds-leading-body);
+        color: var(--ds-text);
+    }
+    .manager-notification-body,
+    .ow-notif-body {
+        font-size: var(--ds-text-caption);
+        line-height: var(--ds-leading-body);
+        color: var(--ds-text-2);
+    }
+    .manager-notification-date,
+    .ow-notif-foot {
+        font-size: var(--ds-text-caption);
+        color: var(--ds-text-3);
+    }
+    .manager-notification-row.is-read,
+    .ow-notif.owner-notification-read { opacity: var(--ds-disabled-opacity); }
+
+    /* عنوان المجموعة وعدّاد «إشعارات سابقة» بنفس سلم النص الصغير */
+    .manager-notifications-group-label,
+    .manager-notifications-earlier-toggle,
+    .manager-notifications-mark-all,
+    .owner-notice-btn {
+        font-size: var(--ds-text-caption);
+        color: var(--ds-text-2);
+    }
+
+
+    /* -----------------------------------------------------------------------
+       جداول بوابة المنصة (#platformApp .pf-t): نفس مكوّن الجدول — نفس الحشو
+       ونفس لون الرأس ونفس ارتفاع الصف ونفس التخطيط المتناوب ونفس لون الحدود.
+       القواعد هنا لازم تحمل #platformApp عشان تغلب قواعد platform.css.
+       ----------------------------------------------------------------------- */
+    #platformApp .pf-tablewrap,
+    [data-theme] #platformApp .pf-tablewrap {
+        border: var(--ds-border-1) solid var(--ds-line);
+        border-radius: var(--ds-radius-field);
+        background: var(--ds-surface);
+    }
+    #platformApp .pf-t thead th,
+    [data-theme] #platformApp .pf-t thead th {
+        padding: var(--ds-space-2) var(--ds-space-3);
+        background: color-mix(in srgb, var(--ds-primary) 14%, var(--ds-surface));
+        color: var(--ds-text);
+        font-size: var(--ds-text-caption);
+        font-weight: var(--ds-weight-black);
+        border-bottom: var(--ds-border-2) solid var(--ds-primary-line);
+        border-inline-start: 0;
+    }
+    #platformApp .pf-t tbody td,
+    [data-theme] #platformApp .pf-t tbody td {
+        padding: var(--ds-space-2) var(--ds-space-3);
+        font-size: var(--ds-text-caption);
+        border-bottom: var(--ds-border-1) solid var(--ds-line);
+        border-inline-start: var(--ds-border-1) solid var(--ds-line);
+    }
+    #platformApp .pf-t tbody td:first-child,
+    [data-theme] #platformApp .pf-t tbody td:first-child { border-inline-start: 0; }
+    #platformApp .pf-t tbody tr:nth-child(even) td,
+    [data-theme] #platformApp .pf-t tbody tr:nth-child(even) td {
+        background: color-mix(in srgb, var(--ds-surface-2) 55%, transparent);
+    }
+    #platformApp .pf-t tbody tr:hover td,
+    [data-theme] #platformApp .pf-t tbody tr:hover td { background: var(--ds-hover-tint); }
+
+
+    /* -----------------------------------------------------------------------
+       خانات الإيصال على الشاشة: كارت المكوّن + تسمية الحقل + القيمة.
+       الإيصال المطبوع/الصورة له مولّده الخاص (openReceiptPrintWindow) ومايتلمسش،
+       وخط الإيصال المقفول (Noto Kufi) مايتلمسش.
+       ----------------------------------------------------------------------- */
+    .receipt-tile {
+        padding: var(--ds-space-2) var(--ds-space-3);
+        background: var(--ds-surface-2);
+    }
+    .receipt-tile-value {
+        margin-block-start: var(--ds-space-1);
+        font-size: var(--ds-text-body);
+        font-weight: var(--ds-weight-black);
+        line-height: var(--ds-leading-body);
+        color: var(--ds-text);
+    }
+    .receipt-tile-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--ds-space-2);
+    }
+    .receipt-total {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--ds-space-2);
+        padding: var(--ds-space-3);
+        border: var(--ds-border-1) solid var(--ds-success-line);
+        border-radius: var(--ds-radius-field);
+        background: var(--ds-success-soft);
+        font-size: var(--ds-text-caption);
+        font-weight: var(--ds-weight-black);
+        color: var(--ds-success);
+    }
+
+
+    /* -----------------------------------------------------------------------
+       كروت الرئيسية: كارت الهيرو + صفوف «أسئلة المدير» + صفوف التنبيهات
+       على نفس المكوّن — نفس الحشو الداخلي، نفس نصف القطر، نفس سلم الخط
+       (تسمية / قيمة / سطر توضيحي)، ونفس لون الفاصل. القيم من توكنز --ds-*.
+       ----------------------------------------------------------------------- */
+    .dash-hero {
+        padding: var(--ds-space-3);
+        border-radius: var(--ds-radius-card-fixed);
+        border: var(--ds-border-1) solid var(--ds-line);
+        background: var(--ds-surface);
+    }
+    .dash-row,
+    .dash-alert {
+        padding: var(--ds-space-2) var(--ds-space-3);
+        border-radius: var(--ds-radius-field);
+    }
+    .dash-row + .dash-row,
+    .dash-row + .dash-recent,
+    .dash-recent + .dash-row,
+    .dash-alert + .dash-alert {
+        border-top: var(--ds-border-1) solid var(--ds-line);
+    }
+    .dash-hero-label,
+    .dash-row-label,
+    .dash-answers-title {
+        font-size: var(--ds-text-caption);
+        font-weight: var(--ds-weight-black);
+        color: var(--ds-text-2);
+    }
+    .dash-hero-figure {
+        font-size: var(--ds-text-figure);
+        font-weight: var(--ds-weight-black);
+        line-height: var(--ds-leading-tight);
+        font-variant-numeric: tabular-nums;
+    }
+    .dash-hero-sub,
+    .dash-row-sub {
+        font-size: var(--ds-text-caption);
+        line-height: var(--ds-leading-body);
+        color: var(--ds-text-3);
+    }
+    .dash-row-value {
+        font-size: var(--ds-text-body);
+        font-weight: var(--ds-weight-black);
+        font-variant-numeric: tabular-nums;
+    }
+    /* بلاطة الأيقونة: نفس المقاس في الهيرو والصفوف */
+    .dash-hero .dashboard-kpi-icon,
+    .dash-row-icon {
+        inline-size: var(--ds-control-h-sm);
+        block-size: var(--ds-control-h-sm);
+        border-radius: var(--ds-radius-control);
+    }
+
+
+    /* -----------------------------------------------------------------------
+       بوابة المالك: نفس سلم الخط ونفس أزرار المكوّن ونفس مقاسات اللمس.
+       مايتلمسش: شكل «النتش» في نصف القطر ولا الفواصل المتقطعة ولا كارت الشهر
+       ولا الدايرة — دي هوية الشاشة اللي اتعتمدت، والتوحيد مش إعادة تصميم.
+       ----------------------------------------------------------------------- */
+    .ow-sec-title,
+    .ow-fold > summary {
+        font-size: var(--ds-text-body);
+        font-weight: var(--ds-weight-black);
+        line-height: var(--ds-leading-body);
+    }
+    .ow-sec-btn { min-height: var(--ds-touch-min); }
+    .ow-fold > summary { min-height: var(--ds-touch-min); }
+    .ow-month-title { font-size: var(--ds-text-caption); font-weight: var(--ds-weight-bold); color: var(--ds-text-2); }
+    .ow-month-title b { font-size: var(--ds-text-body); font-weight: var(--ds-weight-black); color: var(--ds-text); }
+    .ow-figures dt {
+        font-size: var(--ds-text-caption);
+        font-weight: var(--ds-weight-bold);
+        color: var(--ds-text-2);
+        line-height: var(--ds-leading-body);
+    }
+    /* أرقام الشهر في البوابة مايتلمسوش خالص: المقاس والوزن اللي محمد اعتمدهم،
+       وأي تكبير بيخلي «متأخرات سابقة» تنزل سطرين على 360px. */
+
+    .ow-figures .ow-figure-note { font-size: var(--ds-text-caption); color: var(--ds-text-3); line-height: var(--ds-leading-body); }
+    /* أزرار البوابة: نفس نصف قطر المكوّن ونفس ألوان الأساسي */
+    .ow-btn {
+        border-radius: var(--ds-radius-control);
+        font-size: var(--ds-text-body);
+        font-weight: var(--ds-weight-black);
+        min-height: var(--ds-touch-min);
+    }
+    .ow-btn-main {
+        background: var(--ds-primary);
+        color: var(--ds-on-primary);
+    }
+    .ow-btn-quiet { border: var(--ds-border-1) solid var(--ds-line); }
+    .ow-fold-note { font-size: var(--ds-text-caption); font-weight: var(--ds-weight-bold); color: var(--ds-gold); }
+
+    /* صف «مفيش بيانات»: مساحة المكوّن بدل الحشو الكبير القديم */
+    .sheet-wrap:not(.sheet-cards) .sheet-table .sheet-empty {
+        padding: var(--ds-space-6) var(--ds-space-4) !important;
+    }
+
+    /* على الموبايل المكوّن بيقلّل الحشو الأفقي لـ--ds-space-1 عشان الأعمدة تدخل.
+       قواعد style.css بتحدد 12.75px وحشو 5.95px تحت 640 — نرجّعهم لمقياس المكوّن. */
+    @media (max-width: 639.98px) {
+        .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) th,
+        .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) td {
+            font-size: var(--ds-text-caption);
+        }
+    }
+    @media (max-width: 420px) {
+        .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) thead th,
+        .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tbody td,
+        .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tbody th,
+        .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tfoot td,
+        .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tfoot th {
+            padding-inline: var(--ds-space-1);
+        }
+    }
+}

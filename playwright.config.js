@@ -54,6 +54,18 @@ module.exports = defineConfig({
             testMatch: /viewport-layout\.spec\.js$/,
             use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } }
         },
+        // المقاسين اللي كانوا ناقصين: موبايل صغير ٣٢٠ وتابلت ٧٦٨. بيشغّلوا
+        // سبيك المقاس الضيق بس، فالتابات الستة والمودالات بتتغطى من غير ما السويت كله يتضاعف.
+        {
+            name: 'narrow-320',
+            testMatch: /narrow-width\.spec\.js$/,
+            use: { ...devices['Desktop Chrome'], viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true }
+        },
+        {
+            name: 'tablet-768',
+            testMatch: /narrow-width\.spec\.js$/,
+            use: { ...devices['Desktop Chrome'], viewport: { width: 768, height: 1024 }, hasTouch: true }
+        },
         // Wide desktop monitors. Only the wide-viewport spec runs here, so the rest of
         // the suite does not triple; the content column has a cap and must hold it.
         {

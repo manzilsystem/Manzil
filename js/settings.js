@@ -826,6 +826,8 @@ function openSettingsModal() {
         const field = /** @type {HTMLInputElement | null} */ (document.getElementById(id));
         if (field) field.oninput = renderSettingsBuildingLive;
     });
+    // رسائل الحقول تحت الحقل نفسه، وسطر «هيتحفظ صفر» للخانتين اللي الفاضي فيهم بيتحفظ صفر.
+    wireSettingsFieldNotes();
 
     const paymentSettings = normalizePaymentSettings(state.paymentSettings);
     const cashToggle = /** @type {HTMLInputElement | null} */ (document.getElementById('settingsPaymentCashEnabled'));
@@ -945,11 +947,299 @@ function getPaymentMethodSettingsError(paymentSettings) {
     return null;
 }
 
+/* ===== رسائل الحقول =====
+   كل خطأ بيتكتب تحت الحقل نفسه ويفضل ظاهر لغاية ما القيمة تتصحح، ومربوط بالحقل
+   بـaria-describedby. التوست الأحمر بيفضل زي ما هو، بس مش الإشارة الوحيدة. */
+const SETTINGS_FIELD_NOTE_CLASS = 'settings-field-error';
+const SETTINGS_FIELD_HINT_CLASS = 'settings-field-hint';
+
+function settingsFieldNoteId(fieldId, kind) { return fieldId + '-' + (kind || 'error'); }
+
+/** الرسالة بتتحط تحت صف الحقل مش جواه، علشان متزقّش الرقم ولا الوحدة اللي جنبه. */
+function settingsFieldNoteHost(field) {
+    const parent = field.parentElement;
+    if (!parent) return field;
+    const display = typeof getComputedStyle === 'function' ? getComputedStyle(parent).display : '';
+    return /flex|grid/.test(display) ? parent : field;
+}
+
+function dropSettingsFieldNote(fieldId, kind) {
+    const id = settingsFieldNoteId(fieldId, kind);
+    const note = typeof document !== 'undefined' ? document.getElementById(id) : null;
+    if (note && typeof note.remove === 'function') note.remove();
+    const field = typeof document !== 'undefined' ? document.getElementById(fieldId) : null;
+    if (!field || typeof field.getAttribute !== 'function') return;
+    const kept = String(field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean).filter(token => token !== id);
+    if (kept.length) field.setAttribute('aria-describedby', kept.join(' '));
+    else field.removeAttribute('aria-describedby');
+}
+
+function setSettingsFieldNote(fieldId, kind, message, className) {
+    const field = /** @type {any} */ (typeof document === 'undefined' ? null : document.getElementById(fieldId));
+    if (!field) return;
+    if (!message) { dropSettingsFieldNote(fieldId, kind); return; }
+    if (typeof field.insertAdjacentElement !== 'function') return;
+    const id = settingsFieldNoteId(fieldId, kind);
+    let note = /** @type {any} */ (document.getElementById(id));
+    if (!note) {
+        note = document.createElement('span');
+        note.id = id;
+        note.className = className;
+        note.setAttribute('role', kind === 'hint' ? 'status' : 'alert');
+        settingsFieldNoteHost(field).insertAdjacentElement('afterend', note);
+    }
+    note.textContent = message;
+    const described = String(field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+    if (!described.includes(id)) described.push(id);
+    field.setAttribute('aria-describedby', described.join(' '));
+}
+
+function setSettingsFieldError(fieldId, message) { setSettingsFieldNote(fieldId, 'error', message, SETTINGS_FIELD_NOTE_CLASS); }
+function setSettingsFieldHint(fieldId, message) { setSettingsFieldNote(fieldId, 'hint', message, SETTINGS_FIELD_HINT_CLASS); }
+
+function settingsState() {
+    try { return typeof state === 'object' && state ? state : {}; } catch (error) { return {}; }
+}
+
+function settingsFieldText(fieldId) {
+    const field = /** @type {any} */ (typeof document === 'undefined' ? null : document.getElementById(fieldId));
+    return field ? String(field.value == null ? '' : field.value).trim() : '';
+}
+
+/** الأرقام العربية بتتحول لاتيني قبل الحساب، لأن المستخدم بيكتب ١٢ كتير. */
+function settingsNumericValue(fieldId) {
+    const raw = settingsFieldText(fieldId);
+    if (!raw) return 0;
+    const latin = typeof latinIdentifierDigits === 'function' ? latinIdentifierDigits(raw) : raw;
+    return Number(latin);
+}
+
+function settingsStoredLayout() {
+    const app = settingsState();
+    const floors = Number(app.floorCount || 0);
+    const perFloor = Number(app.apartmentsPerFloor || 0);
+    return { floors: Number.isInteger(floors) ? floors : 0, perFloor: Number.isInteger(perFloor) ? perFloor : 0 };
+}
+
+function settingsLayoutValues() {
+    return { floors: settingsNumericValue('settingsFloorCount'), perFloor: settingsNumericValue('settingsApartmentsPerFloor') };
+}
+
+function settingsHasBuildingCoordinates() {
+    const app = settingsState();
+    return app.buildingLatitude != null && app.buildingLongitude != null
+        && Number.isFinite(Number(app.buildingLatitude)) && Number.isFinite(Number(app.buildingLongitude));
+}
+
+/** رسالة الخطأ لحقل في الإعدادات، أو null لو القيمة مقبولة.
+ *  القاعدة: إجباري بس اللي التطبيق بيتكسر من غيره. أي حقل تاني الفحص بيشتغل لما يكون
+ *  فيه قيمة بس، والفاضي مسموح. */
+function settingsFieldValidationMessage(fieldId) {
+    const value = settingsFieldText(fieldId);
+    const app = settingsState();
+    switch (fieldId) {
+        case 'settingsBuildingName':
+            return value.length >= 2 ? null : 'اكتب اسم العمارة (حرفين على الأقل). الاسم ده هو اللي بيطلع على الإيصالات والتقارير.';
+        case 'settingsManagerPhone': {
+            if (!value) return null; // الرقم اختياري: الفاضي مش بيوقف الحفظ
+            if (isValidManagerPhone(value) || isUnchangedStoredPhone(value, app.managerPhone)) return null;
+            const problem = typeof phoneProblemText === 'function' ? phoneProblemText(value) : '';
+            return 'رقم هاتف المدير غير صحيح' + (problem ? ': ' + problem : '') + '. اكتبه بصيغة 01XXXXXXXXX أو دوليًا يبدأ بـ ‎+.';
+        }
+        case 'settingsBuildingCity':
+            if (value || settingsHasBuildingCoordinates()) return null;
+            return 'اكتب المدينة، أو الصق لينك موقع المبنى. الإيصالات والتقارير بتحتاج مكان المبنى.';
+        case 'settingsFloorCount':
+        case 'settingsApartmentsPerFloor': {
+            const { floors, perFloor } = settingsLayoutValues();
+            if (floors === 0 && perFloor === 0) {
+                // ٠/٠ مسموح بس لمبنى لسه مله توزيع؛ لو فيه توزيع محفوظ فالحفظ كده بيمسحه.
+                const stored = settingsStoredLayout();
+                if (stored.floors === 0 && stored.perFloor === 0) return null;
+                return 'عدد الأدوار وعدد الشقق مينفعش يبقوا فاضيين، لأن الحفظ كده بيمسح توزيع الشقق. حدد العددين الأول.';
+            }
+            if (!Number.isInteger(floors) || !Number.isInteger(perFloor) || floors < 1 || floors > 100 || perFloor < 1 || perFloor > 100) {
+                return 'عدد الأدوار والشقق في كل دور يجب أن يكون عددًا صحيحًا من ١ إلى ١٠٠.';
+            }
+            return null;
+        }
+        case 'settingsDefaultSub': {
+            if (!value) return null; // هيتحفظ صفر، وسطر التحذير جنب الحقل بيقول كده
+            const amount = settingsNumericValue(fieldId);
+            if (!Number.isFinite(amount)) return 'الاشتراك الشهري لازم يكون رقم. اكتب المبلغ أرقام بس، مثال: 500.';
+            return amount < 0 ? 'الاشتراك الشهري مش ممكن يكون بالسالب. اكتب صفر أو مبلغ موجب.' : null;
+        }
+        case 'settingsStartingBalance': {
+            if (!value) return null;
+            const amount = settingsNumericValue(fieldId);
+            if (!Number.isFinite(amount)) return 'الرصيد الافتتاحي للخزنة لازم يكون رقم. اكتب المبلغ أرقام بس.';
+            return amount < 0 ? 'الرصيد الافتتاحي مش ممكن يكون بالسالب. اكتب صفر أو مبلغ موجب.' : null;
+        }
+        case 'settingsWalletNumber':
+            if (!value) return null;
+            return /^\d+$/.test(value) ? null : 'رقم المحفظة أرقام بس. اكتبه زي 01012345678.';
+        case 'settingsInstapayAddress':
+            if (!value) return null;
+            return /^[^\s@]+@[^\s@]+$/.test(value) ? null : 'عنوان إنستاباي بالشكل ده: name@instapay';
+        case 'settingsBankIban': {
+            if (!value) return null;
+            const compact = value.replace(/\s/g, '');
+            return /^[A-Za-z]{2}[0-9]{2}[A-Za-z0-9]{11,30}$/.test(compact)
+                ? null
+                : 'IBAN لازم يبدأ بحرفين وبعدهم أرقام، وطوله من ١٥ لـ٣٤ خانة، زي EG380019000500000000263180002.';
+        }
+        case 'settingsSubscriptionDueDay': {
+            const day = settingsNumericValue(fieldId);
+            return !Number.isInteger(day) || day < 1 || day > 28 ? 'يوم الاستحقاق يجب أن يكون عددًا صحيحًا من 1 إلى 28.' : null;
+        }
+        case 'settingsSubscriptionGraceDays': {
+            const days = settingsNumericValue(fieldId);
+            return !Number.isInteger(days) || days < 0 || days > 31 ? 'فترة السماح يجب أن تكون عددًا صحيحًا من 0 إلى 31 يومًا.' : null;
+        }
+        case 'settingsArrearsReminderDay': {
+            const day = settingsNumericValue(fieldId);
+            return !Number.isInteger(day) || day < 1 || day > 28 ? 'يجب أن يكون يوم تنبيه التذكيرات رقمًا صحيحًا من 1 إلى 28.' : null;
+        }
+        case 'settingsReceiptThankYou':
+            return value.length > 180 ? 'رسالة الشكر في الإيصال أطول من 180 حرفًا. قصّرها ثم احفظ.' : null;
+        case 'settingsReminderTemplate':
+            return value.length > 500 ? 'نص رسالة التذكير أطول من 500 حرف. قصّره ثم احفظ.' : null;
+        default:
+            return null;
+    }
+}
+
+/* الخانتين اللي الفاضي فيهم بيتحفظ صفر: بنقول للمستخدم ده جنب الحقل قبل الحفظ،
+   مش بعد ما المبلغ يتصفّر من غير ما حد يشوف. */
+const SETTINGS_ZERO_HINTS = {
+    settingsDefaultSub: 'فاضي = هيتحفظ صفر، يعني مفيش اشتراك شهري افتراضي للشقق الجديدة.',
+    settingsStartingBalance: 'فاضي = هيتحفظ صفر.'
+};
+
+function syncSettingsZeroHints() {
+    Object.keys(SETTINGS_ZERO_HINTS).forEach(fieldId => {
+        const empty = settingsFieldText(fieldId) === '';
+        const hasError = !!(typeof document !== 'undefined' && document.getElementById(settingsFieldNoteId(fieldId, 'error')));
+        setSettingsFieldHint(fieldId, empty && !hasError ? SETTINGS_ZERO_HINTS[fieldId] : '');
+    });
+}
+
+/* الحروف في خانة رقمية: قبل كده كانت بتتمسح وتسيب الخانة فاضية، فالمبلغ بيتحفظ صفر
+   من غير ما حد يشوف. دلوقتي الحرف مش بيتكتب، والرسالة بتقول إيه الصح. */
+const SETTINGS_NUMERIC_FIELD_IDS = [
+    'settingsDefaultSub', 'settingsStartingBalance', 'settingsFloorCount', 'settingsApartmentsPerFloor',
+    'settingsSubscriptionDueDay', 'settingsSubscriptionGraceDays', 'settingsArrearsReminderDay'
+];
+
+function settingsTypedTextIsNotNumeric(text) {
+    return /[^\d.,\u0660-\u0669\u06F0-\u06F9\u066B\u066C]/.test(String(text == null ? '' : text));
+}
+
+function guardSettingsNumericField(fieldId) {
+    const field = /** @type {any} */ (typeof document === 'undefined' ? null : document.getElementById(fieldId));
+    if (!field || !field.dataset || field.dataset.settingsNumericGuard) return;
+    field.dataset.settingsNumericGuard = 'true';
+    const reject = text => {
+        if (!settingsTypedTextIsNotNumeric(text)) return false;
+        setSettingsFieldError(fieldId, 'الخانة دي أرقام بس. اكتب رقم، مش حروف.');
+        return true;
+    };
+    if (typeof field.addEventListener !== 'function') return;
+    field.addEventListener('beforeinput', event => { if (reject(event && event.data)) event.preventDefault(); });
+    field.addEventListener('paste', event => {
+        const clipboard = event && event.clipboardData ? event.clipboardData.getData('text') : '';
+        if (reject(clipboard)) event.preventDefault();
+    });
+}
+
+/** بعد أي تعديل: الحقل اللي عليه خطأ بيتفحص تاني، والخطأ بيتشال بس لما القيمة تتصحح. */
+function revalidateSettingsField(fieldId) {
+    const field = /** @type {any} */ (typeof document === 'undefined' ? null : document.getElementById(fieldId));
+    if (!field) return;
+    const message = settingsFieldValidationMessage(fieldId);
+    if (message) {
+        if (field.classList.contains(SETTINGS_FIELD_ERROR_CLASS)) setSettingsFieldError(fieldId, message);
+        return;
+    }
+    if (field.classList.contains(SETTINGS_FIELD_ERROR_CLASS)) {
+        field.classList.remove(SETTINGS_FIELD_ERROR_CLASS);
+        field.removeAttribute('aria-invalid');
+    }
+    setSettingsFieldError(fieldId, '');
+}
+
+function wireSettingsFieldNotes() {
+    const ids = [
+        'settingsBuildingName', 'settingsManagerPhone', 'settingsBuildingCity', 'settingsFloorCount',
+        'settingsApartmentsPerFloor', 'settingsDefaultSub', 'settingsStartingBalance', 'settingsWalletNumber',
+        'settingsInstapayAddress', 'settingsBankIban', 'settingsSubscriptionDueDay',
+        'settingsSubscriptionGraceDays', 'settingsArrearsReminderDay'
+    ];
+    ids.forEach(fieldId => {
+        const field = /** @type {any} */ (typeof document === 'undefined' ? null : document.getElementById(fieldId));
+        if (!field || !field.dataset || field.dataset.settingsNotesWired) return;
+        field.dataset.settingsNotesWired = 'true';
+        if (typeof field.addEventListener !== 'function') return;
+        const refresh = () => { revalidateSettingsField(fieldId); syncSettingsZeroHints(); };
+        field.addEventListener('input', refresh);
+        field.addEventListener('change', refresh);
+    });
+    SETTINGS_NUMERIC_FIELD_IDS.forEach(guardSettingsNumericField);
+    // رقم المدير بيتظبط على الصيغة المعتمدة بعد الخروج من الخانة، فاللي بيتحفظ من غير مسافات.
+    const phone = /** @type {any} */ (typeof document === 'undefined' ? null : document.getElementById('settingsManagerPhone'));
+    if (phone && !phone.dataset.settingsPhoneNormalized) {
+        phone.dataset.settingsPhoneNormalized = 'true';
+        if (typeof phone.addEventListener === 'function') {
+            phone.addEventListener('blur', () => {
+                const typed = String(phone.value || '').trim();
+                if (typed && isValidManagerPhone(typed)) phone.value = normalizeManagerPhone(typed);
+            });
+        }
+    }
+    syncSettingsZeroHints();
+}
+
+/** نص نافذة تأكيد تغيير التوزيع: بالأرقام، ومن غير ما نخوّف على بيانات مش هتتمسح. */
+function settingsLayoutChangeMessage(stored, next) {
+    const count = value => (typeof fmtNum === 'function' ? fmtNum(value) : String(value));
+    const arabic = value => (typeof toArabicDigits === 'function' ? toArabicDigits(String(value)) : String(value));
+    const fromTotal = stored.floors * stored.perFloor;
+    const toTotal = next.floors * next.perFloor;
+    const residents = Array.isArray(settingsState().residents) ? settingsState().residents : [];
+    const digitsOnly = value => Number(String(value == null ? '' : value)
+        .replace(/[^\d\u0660-\u0669]/g, '')
+        .replace(/[\u0660-\u0669]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit))));
+    const outside = residents.filter(resident => {
+        const floor = digitsOnly(resident && resident.floor);
+        const apartment = digitsOnly(resident && resident.apartmentNumber);
+        return (Number.isFinite(floor) && floor > next.floors) || (Number.isFinite(apartment) && apartment > toTotal);
+    });
+    const lines = ['التوزيع هيتغير من ' + count(stored.floors) + ' أدوار × ' + count(stored.perFloor) + ' شقة (' + count(fromTotal) + ' شقة) إلى ' + count(next.floors) + ' × ' + count(next.perFloor) + ' (' + count(toTotal) + ' شقة).'];
+    if (outside.length) {
+        const numbers = outside.slice(0, 6).map(resident => arabic(resident.apartmentNumber || '؟')).join('، ');
+        lines.push('في ' + count(outside.length) + ' شقة بره التوزيع الجديد (' + numbers + (outside.length > 6 ? ' وغيرها' : '') + '). بياناتهم مش هتتمسح، بس رقم الشقة هيبقى خارج التوزيع.');
+    } else if (residents.length) {
+        lines.push('كل الشقق المسجّلة جوه التوزيع الجديد.');
+    }
+    return lines.join(' ');
+}
+
+/** تغيير التوزيع بيغيّر أرقام الشقق المتاحة، فبنسأل الأول ونقول بالأرقام إيه اللي هيحصل. */
+async function confirmSettingsLayoutChange(stored, next) {
+    const message = settingsLayoutChangeMessage(stored, next);
+    if (typeof appConfirmRecord !== 'function') return true;
+    return await appConfirmRecord({ title: 'تأكيد تغيير توزيع الشقق', message, acceptLabel: 'أيوة، غيّر التوزيع' });
+}
+
 function clearSettingsFieldErrors() {
     if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
     document.querySelectorAll('#settingsModal .' + SETTINGS_FIELD_ERROR_CLASS).forEach(field => {
         field.classList.remove(SETTINGS_FIELD_ERROR_CLASS);
         field.removeAttribute('aria-invalid');
+        if (field.id) dropSettingsFieldNote(field.id, 'error');
+    });
+    document.querySelectorAll('#settingsModal .' + SETTINGS_FIELD_NOTE_CLASS).forEach(note => {
+        if (typeof note.remove === 'function') note.remove();
     });
 }
 
@@ -962,11 +1252,14 @@ function flagSettingsFieldError(fieldId, tab, message) {
         if (!field.dataset.settingsErrorWatch) {
             field.dataset.settingsErrorWatch = 'true';
             field.addEventListener('input', () => {
+                // الخطأ بيفضل ظاهر لغاية ما القيمة تتصحح، مش أول حرف يتكتب.
+                if (typeof revalidateSettingsField === 'function') { revalidateSettingsField(fieldId); return; }
                 field.classList.remove(SETTINGS_FIELD_ERROR_CLASS);
                 field.removeAttribute('aria-invalid');
             });
         }
     }
+    setSettingsFieldError(fieldId, message);
     if (tab && typeof switchSettingsTab === 'function') switchSettingsTab(tab);
     if (field) {
         const folded = field.closest('.is-folded');
@@ -977,6 +1270,7 @@ function flagSettingsFieldError(fieldId, tab, message) {
         if (typeof field.scrollIntoView === 'function') field.scrollIntoView({ block: 'center' });
         if (typeof field.focus === 'function') field.focus({ preventScroll: true });
     }
+    syncSettingsZeroHints();
     toast(message, 'error');
 }
 
@@ -987,9 +1281,6 @@ async function saveSettings() {
     const startingBalance = Number(/** @type {HTMLInputElement | null} */ (document.getElementById('settingsStartingBalance')).value || 0);
     const floorCount = Number(/** @type {HTMLInputElement | null} */ (document.getElementById('settingsFloorCount')).value || 0);
     const apartmentsPerFloor = Number(/** @type {HTMLInputElement | null} */ (document.getElementById('settingsApartmentsPerFloor')).value || 0);
-    const validLayout = (floorCount === 0 && apartmentsPerFloor === 0)
-        || (Number.isInteger(floorCount) && floorCount >= 1 && floorCount <= 100
-            && Number.isInteger(apartmentsPerFloor) && apartmentsPerFloor >= 1 && apartmentsPerFloor <= 100);
     const subscriptionDueDay = Number(/** @type {HTMLInputElement | null} */ (document.getElementById('settingsSubscriptionDueDay')).value);
     const subscriptionGraceDays = Number(/** @type {HTMLInputElement | null} */ (document.getElementById('settingsSubscriptionGraceDays')).value);
     const paymentAllocationPolicy = /** @type {HTMLSelectElement | null} */ (document.getElementById('settingsPaymentAllocationPolicy')).value;
@@ -1017,29 +1308,23 @@ async function saveSettings() {
     const managerPhoneInput = /** @type {HTMLInputElement | null} */ (document.getElementById('settingsManagerPhone'));
     const managerPhone = managerPhoneInput ? managerPhoneInput.value.trim() : '';
     clearSettingsFieldErrors();
-    if (!Number.isFinite(defaultSubscription) || defaultSubscription < 0) {
-        flagSettingsFieldError('settingsDefaultSub', 'building', 'الاشتراك الشهري الافتراضي يجب أن يكون رقمًا لا يقل عن صفر.');
-        return;
-    }
-    if (!Number.isFinite(startingBalance)) {
-        flagSettingsFieldError('settingsStartingBalance', 'building', 'الرصيد الافتتاحي للخزنة يجب أن يكون رقمًا صحيحًا.');
-        return;
-    }
-    if (!validLayout) {
-        flagSettingsFieldError('settingsFloorCount', 'building', 'عدد الأدوار والشقق في كل دور يجب أن يكون عددًا صحيحًا من ١ إلى ١٠٠.');
-        return;
-    }
-    if (!isValidManagerPhone(managerPhone) && !isUnchangedStoredPhone(managerPhone, state.managerPhone)) {
-        flagSettingsFieldError('settingsManagerPhone', 'building', 'رقم هاتف المدير غير صحيح' + (phoneProblemText(managerPhone) ? ': ' + phoneProblemText(managerPhone) : '') + '. اكتبه بصيغة 01XXXXXXXXX أو دوليًا يبدأ بـ ‎+.');
-        return;
-    }
-    if (!Number.isInteger(subscriptionDueDay) || subscriptionDueDay < 1 || subscriptionDueDay > 28) {
-        flagSettingsFieldError('settingsSubscriptionDueDay', 'subscriptions', 'يوم الاستحقاق يجب أن يكون عددًا صحيحًا من 1 إلى 28.');
-        return;
-    }
-    if (!Number.isInteger(subscriptionGraceDays) || subscriptionGraceDays < 0 || subscriptionGraceDays > 31) {
-        flagSettingsFieldError('settingsSubscriptionGraceDays', 'subscriptions', 'فترة السماح يجب أن تكون عددًا صحيحًا من 0 إلى 31 يومًا.');
-        return;
+    // نفس رسائل الحقول اللي بتظهر تحت الحقل، بنفس الترتيب: أول حقل مخالف بيوقف الحفظ.
+    const blockingFields = [
+        ['settingsBuildingName', 'building'],
+        ['settingsManagerPhone', 'building'],
+        ['settingsBuildingCity', 'building'],
+        ['settingsFloorCount', 'building'],
+        ['settingsDefaultSub', 'building'],
+        ['settingsStartingBalance', 'building'],
+        ['settingsSubscriptionDueDay', 'subscriptions'],
+        ['settingsSubscriptionGraceDays', 'subscriptions']
+    ];
+    for (const [fieldId, tab] of blockingFields) {
+        const message = settingsFieldValidationMessage(fieldId);
+        if (message) {
+            flagSettingsFieldError(fieldId, tab, message);
+            return;
+        }
     }
     if (!['oldest_first', 'selected_month_first'].includes(paymentAllocationPolicy)) {
         flagSettingsFieldError('settingsPaymentAllocationPolicy', 'subscriptions', 'اختر سياسة توزيع الدفعات.');
@@ -1050,28 +1335,36 @@ async function saveSettings() {
         flagSettingsFieldError(paymentMethodError.fieldId, 'payments', paymentMethodError.message);
         return;
     }
-    const managerPhoneRaw = String(/** @type {HTMLInputElement | null} */ (document.getElementById('settingsManagerPhone'))?.value || '').trim();
-    if (managerPhoneRaw && typeof analyzePhone === 'function' && !analyzePhone(managerPhoneRaw).ok && !isUnchangedStoredPhone(managerPhoneRaw, state.managerPhone)) {
-        toast('رقم جوال المدير غير صحيح. اكتب رقمًا مصريًا (01012345678) أو دوليًا يبدأ بـ +.', 'error');
-        return;
-    }
     const receiptInput = /** @type {HTMLInputElement | HTMLTextAreaElement | null} */ (document.getElementById('settingsReceiptThankYou'));
     const receiptThankYou = String(receiptInput?.value || '').trim();
     const reminderInput = /** @type {HTMLInputElement | HTMLTextAreaElement | null} */ (document.getElementById('settingsReminderTemplate'));
     const reminderTemplate = String(reminderInput?.value || '').trim();
-    if (receiptThankYou.length > 180) {
-        flagSettingsFieldError('settingsReceiptThankYou', 'receipts', 'رسالة الشكر في الإيصال أطول من 180 حرفًا. قصّرها ثم احفظ.');
-        return;
-    }
-    if (reminderTemplate.length > 500) {
-        flagSettingsFieldError('settingsReminderTemplate', 'reminders', 'نص رسالة التذكير أطول من 500 حرف. قصّره ثم احفظ.');
-        return;
+    const remainingFields = [
+        ['settingsWalletNumber', 'payments'],
+        ['settingsInstapayAddress', 'payments'],
+        ['settingsBankIban', 'payments'],
+        ['settingsReceiptThankYou', 'receipts'],
+        ['settingsReminderTemplate', 'reminders']
+    ];
+    for (const [fieldId, tab] of remainingFields) {
+        const message = settingsFieldValidationMessage(fieldId);
+        if (message) {
+            flagSettingsFieldError(fieldId, tab, message);
+            return;
+        }
     }
     const arrearsRemindersEnabledInput = /** @type {HTMLInputElement | null} */ (document.getElementById('settingsArrearsRemindersEnabled'));
     const arrearsRemindersEnabled = arrearsRemindersEnabledInput ? arrearsRemindersEnabledInput.checked : state.arrearsRemindersEnabled !== false;
     const arrearsReminderDayRaw = Number(/** @type {HTMLInputElement | null} */ (document.getElementById('settingsArrearsReminderDay'))?.value);
-    if (!Number.isInteger(arrearsReminderDayRaw) || arrearsReminderDayRaw < 1 || arrearsReminderDayRaw > 28) {
-        flagSettingsFieldError('settingsArrearsReminderDay', 'reminders', 'يجب أن يكون يوم تنبيه التذكيرات رقمًا صحيحًا من 1 إلى 28.');
+    const arrearsReminderDayMessage = settingsFieldValidationMessage('settingsArrearsReminderDay');
+    if (arrearsReminderDayMessage) {
+        flagSettingsFieldError('settingsArrearsReminderDay', 'reminders', arrearsReminderDayMessage);
+        return;
+    }
+    // تغيير التوزيع بيغيّر أرقام الشقق المتاحة، فبنسأل الأول ونقول بالأرقام إيه اللي هيحصل.
+    const storedLayout = settingsStoredLayout();
+    if ((floorCount !== storedLayout.floors || apartmentsPerFloor !== storedLayout.perFloor)
+        && !await confirmSettingsLayoutChange(storedLayout, { floors: floorCount, perFloor: apartmentsPerFloor })) {
         return;
     }
     const previousState = cloneStateSnapshot();
@@ -1241,9 +1534,11 @@ async function saveExpenseThreshold() {
     if (!input) return;
     const value = Number(input.value);
     if (!Number.isFinite(value) || value < 0) {
+        setSettingsFieldError('settingsExpenseThresholdInput', 'حد تنبيه المصروفات مش ممكن يكون بالسالب. اكتب صفر أو مبلغ موجب.');
         if (typeof toast === 'function') toast('اكتب رقم صحيح للحد، مش أقل من صفر', 'error');
         return;
     }
+    setSettingsFieldError('settingsExpenseThresholdInput', '');
     if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
     if (typeof activeBuildingId === 'undefined' || !activeBuildingId) return;
     input.disabled = true;

@@ -25,7 +25,7 @@
 | التزام الشقة بالسداد | `paymentBehavior` | `income` + `residents` | `ratio` | طباعة · PDF · CSV · Excel |
 | الإعفاءات والتخفيضات | `adjustments` | `resident_adjustments` + `residents` | `accrual-dues` | طباعة · PDF · CSV · Excel |
 | مراجعة الإقفال الشهري | `monthlyClose` | RPC `get_monthly_cashbox_close` | `cash-paid-date` | طباعة · PDF · Excel · CSV |
-| سجل التدقيق | `audit` | `audit_logs` | `log` | CSV |
+| سجل التدقيق | `audit` | `audit_logs` | `log` | PDF · Excel · CSV |
 | الربح التشغيلي | `operatingProfit` | `income` + `expenses` + `residents` + `resident_adjustments` | `accrual-cash-mix` | طباعة · PDF · CSV · Excel |
 
 ## التفاصيل تقرير تقرير
@@ -131,7 +131,7 @@
 
 ### ١٧. سجل التدقيق — `audit`
 - **السؤال:** مين عمل إيه وامتى؟
-- **المصدر:** `audit_logs` · **الأساس:** `log` (مفيش فيه فلوس) · **التصدير:** CSV.
+- **المصدر:** `audit_logs` · **الأساس:** `log` (مفيش فيه فلوس) · **التصدير:** PDF · Excel · CSV (كلهم نفس الصفوف المفلترة اللي على الشاشة، وسطر الأساس مطبوع على وش الـPDF).
 
 ### ١٨. الربح التشغيلي — `operatingProfit`
 - **السؤال:** الفترة دي كسبت ولا خسرت تشغيليًا، وليه الرقم ده مش هو الفلوس اللي في الخزنة؟

@@ -50,8 +50,11 @@ jobs:
       - name: Build the generated assets
         run: npm run build:index
 
+      # سلسلة تنازلية: لو مستودع مايكروسوفت رد 403 (بيحصل متقطع)، التثبيت بالـdeps
+      # بيفشل كله والنشر بيقع قبل أي تست. بنجرّب التثبيت بدون deps كخطة تانية،
+      # ولو المتصفح مش راضي يقوم الفشل هيبان في التست نفسه مش في apt.
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium || npx playwright install chromium
 
       # The print specs read the real PDF text with pdftotext to prove a report reached the paper.
       # The runner image ships no poppler, and the apt lists are already fresh from --with-deps above.

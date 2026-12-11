@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, openReportFilters } = require('./helpers');
 
 test('print paper size follows the A4/A5 picker and the period report starts on page one', async ({ page }, info) => {
     test.setTimeout(240_000);
@@ -26,7 +26,9 @@ test('print paper size follows the A4/A5 picker and the period report starts on 
     });
     await page.evaluate(() => switchTab('reports'));
     await page.locator('[data-report-nav="period"]').click();
+    await openReportFilters(page, '#periodReportFrom');
     await page.locator('#periodReportFrom').selectOption('يناير 2024');
+    await openReportFilters(page, '#periodReportTo');
     await page.locator('#periodReportTo').selectOption('أبريل 2024');
     await page.evaluate(() => generatePeriodReport());
     await page.evaluate(() => document.body.classList.add('print-period'));
@@ -40,8 +42,10 @@ test('print paper size follows the A4/A5 picker and the period report starts on 
     const a4 = await pageBox();
     expect([a4.w, a4.h]).toEqual([595, 842]);
     // The real picker must pass its value (not the element) through the delegated dispatcher.
+    await openReportFilters(page, '#printPaperSelect');
     await page.locator('#printPaperSelect').selectOption('A5', { force: true });
     expect(await page.evaluate(() => getPrintPaper())).toBe('A5');
+    await openReportFilters(page, '#printPaperSelect');
     await page.locator('#printPaperSelect').selectOption('A4', { force: true });
     expect(await page.evaluate(() => getPrintPaper())).toBe('A4');
     await page.evaluate(() => setPrintPaper('A5'));

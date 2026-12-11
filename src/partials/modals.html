@@ -20,7 +20,7 @@
                     <textarea id="noticeInput" aria-label="نص الإعلان" rows="4" placeholder="اكتب الإعلان..." class="w-full app-input border rounded-2xl p-3 text-xs focus:outline-none"></textarea>
                 </div>
                 <div class="flex gap-2 pt-2">
-                    <button type="button" data-on="click" data-action="handleNoticeSubmit" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-2xl font-bold transition">نشر</button>
+                    <button type="button" data-on="click" data-action="handleNoticeSubmit" class="min-h-11 flex-1 rounded-xl bg-indigo-600 px-3 text-sm font-bold text-white transition hover:bg-indigo-500">نشر</button>
                 </div>
             </div>
         </div>
@@ -1447,8 +1447,8 @@
             </div>
             <form id="expenseForm" novalidate data-on="submit" data-action="handleExpenseSubmit" data-pass="event" class="sticky-modal-form">
                 <div class="sticky-modal-body flex flex-col gap-3">
-                <label class="block text-xs space-y-1"><span class="text-slate-400">وصف المصروف</span><input type="text" id="expenseTitle" aria-label="وصف المصروف" placeholder="مثال: صيانة أسانسير" data-on="input" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
-                <label class="block text-xs space-y-1"><span class="text-slate-400">المبلغ (ج.م)</span><input type="text" data-number-field id="expenseAmount" min="0.01" step="0.01" inputmode="decimal" aria-label="مبلغ المصروف" placeholder="مبلغ المصروف" data-on="input" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
+                <label class="block text-xs space-y-1"><span class="text-slate-400">وصف المصروف <span class="text-rose-400">*</span></span><input type="text" id="expenseTitle" aria-label="وصف المصروف" placeholder="مثال: صيانة أسانسير" data-on="input" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
+                <label class="block text-xs space-y-1"><span class="text-slate-400">المبلغ (ج.م) <span class="text-rose-400">*</span></span><input type="text" data-number-field id="expenseAmount" min="0.01" step="0.01" inputmode="decimal" aria-label="مبلغ المصروف" placeholder="مبلغ المصروف" data-on="input" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
                 <label class="block text-xs space-y-1"><span class="text-slate-400">الفئة <span class="text-rose-400">*</span></span><select id="expenseCategory" aria-label="فئة المصروف" data-on="change" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none">
                     <option value="" disabled selected>اختر فئة المصروف</option>
                     <option value="كهرباء">كهرباء</option>
@@ -1466,7 +1466,7 @@
                     </select>
                 </label>
                 <label class="block text-xs space-y-1">
-                    <span class="text-slate-400">شهر استحقاق المصروف (للتنظيم والتقارير)</span>
+                    <span class="text-slate-400">شهر استحقاق المصروف (للتنظيم والتقارير) <span class="text-rose-400">*</span></span>
                     <select id="expenseMonth" aria-label="شهر استحقاق المصروف" data-on="change" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></select>
                 </label>
                 <p class="text-xs text-slate-500 -mt-1">المصروف بيتحسب في الخزنة بتاريخ حفظه (لحظة الصرف)، والشهر هنا لتنظيم التقارير بس.</p>
