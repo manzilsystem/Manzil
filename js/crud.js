@@ -366,6 +366,35 @@ function suggestResidentBillingStart() {
     toast('الاشتراك محتاج شهر بداية المحاسبة. حطّينا الشهر الحالي كاقتراح، عدّله لو لازم واضغط حفظ تاني. ده مطلوب مرة واحدة بس للشقة دي.', 'info');
 }
 
+/** Empty box wording: the apartment is saved with no monthly subscription, and that has to be on screen. */
+const RESIDENT_EMPTY_AMOUNT_HELP = 'فاضي = هيتحفظ صفر، والشقة مش هيكون عليها اشتراك شهري.';
+
+/** Keep the note under the subscription box true to what an empty box saves on a new apartment. */
+function syncResidentAmountHelp() {
+    const amountInput = /** @type {any} */ (document.getElementById('residentAmount'));
+    const amountHelp = /** @type {any} */ (document.getElementById('residentAmountHelp'));
+    if (!amountInput || !amountHelp || editingResidentId) return;
+    if (String(amountInput.value || '').trim() === '') {
+        amountHelp.textContent = RESIDENT_EMPTY_AMOUNT_HELP;
+        amountHelp.classList.remove('hidden');
+        amountInput.setAttribute('aria-describedby', 'residentAmountHelp');
+    } else {
+        amountHelp.textContent = '';
+        amountHelp.classList.add('hidden');
+        if (amountInput.getAttribute('aria-describedby') === 'residentAmountHelp') amountInput.removeAttribute('aria-describedby');
+    }
+}
+
+/** Wire the note once: the number field rewrites its own value on input, so the check runs a tick later. */
+function wireResidentAmountHelp() {
+    const amountInput = /** @type {any} */ (document.getElementById('residentAmount'));
+    if (!amountInput || amountInput.dataset.emptyAmountHelpWired === '1') return;
+    amountInput.dataset.emptyAmountHelpWired = '1';
+    const run = () => window.setTimeout(syncResidentAmountHelp, 0);
+    amountInput.addEventListener('input', run);
+    amountInput.addEventListener('change', run);
+}
+
 function openResidentModal(mode, id, options = {}) {
     if (!requireManager()) return false;
     const isEdit = mode === 'edit';
@@ -427,6 +456,8 @@ function openResidentModal(mode, id, options = {}) {
         amountInput.readOnly = false;
         amountInput.removeAttribute('aria-readonly');
         /** @type {any} */ (document.getElementById('residentAmountHelp'))?.classList.add('hidden');
+        wireResidentAmountHelp();
+        syncResidentAmountHelp();
         historyButton?.classList.add('hidden');
     }
     if (options.showModal !== false) openModal('residentModal');
@@ -1738,7 +1769,8 @@ async function handleResidentSubmit(e) {
     const floor = normalizeApartmentDigits(/** @type {any} */ (document.getElementById('residentFloor')).value);
     const phone = latinIdentifierDigits(/** @type {any} */ (document.getElementById('residentPhone')).value.trim());
     const amountInput = /** @type {any} */ (document.getElementById('residentAmount')).value.trim();
-    const monthlyAmount = amountInput === '' ? Number(state.defaultSubscription) || 0 : Number(amountInput);
+    // الخانة فاضية = صفر. الرقم الافتراضي بيتحط في الخانة نفسها وقت الفتح، فاللي بيتحفظ هو اللي محمد شايفه.
+    const monthlyAmount = amountInput === '' ? 0 : Number(amountInput);
     const notes = /** @type {any} */ (document.getElementById('residentNotes')).value.trim();
     const isRented = /** @type {HTMLInputElement | null} */ (document.getElementById('residentIsRented'))?.checked === true;
     const tenantName = String(/** @type {HTMLInputElement | null} */ (document.getElementById('residentTenantName'))?.value || '').trim();
@@ -3844,6 +3876,18 @@ async function handleExpenseSubmit(e) {
     if (editingExpenseId && !existingExpense) {
         toast('المصروف المراد تعديله لم يعد موجوداً. حدّث السجل ثم حاول مجدداً.', 'error');
         editingExpenseId = null;
+        return;
+    }
+    // نفس قواعد شاشة التحصيل، ومطبّقة على الحفظ نفسه مش على الحقل بس: numeric(12,2) مش بتشيل
+    // خانة عشرية تالتة، وأي مبلغ فوق السقف مش مبلغ حقيقي. الحقل بيمسك الحالتين في الطريق العادي،
+    // والحارس هنا بيمنع أي حفظ تاني (مسار المساعد أو استدعاء برمجي) إنه يعدّي بقيمة مرفوضة.
+    const amountField = /** @type {any} */ (document.getElementById('expenseAmount'));
+    const refusedAmount = amountField && String(amountField.value || '').trim() !== ''
+        && typeof exceedsMoneyCeiling === 'function' && typeof exceedsTwoDecimals === 'function'
+        && (exceedsMoneyCeiling(amountField.value) || exceedsTwoDecimals(amountField.value));
+    if (refusedAmount) {
+        if (typeof refreshNumberFieldValidity === 'function') refreshNumberFieldValidity(amountField);
+        amountField.focus();
         return;
     }
     const missingExpense = !title ? ['expenseTitle', 'اكتب وصف المصروف.']
