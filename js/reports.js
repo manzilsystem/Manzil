@@ -4250,10 +4250,54 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined' && document
     else initReportImageButtons();
 }
 
+/** توست ثابت لحد ما تصدير الملف يخلص (toast العادي بيختفي بعد ٢٫٥ ثانية). */
+function showReportExportPending(message) {
+    removeReportExportPending();
+    const host = document.getElementById('toastContainer');
+    if (!host) return;
+    const el = document.createElement('div');
+    el.id = 'reportExportPendingToast';
+    el.className = 'toast ds-toast ds-toast--info pointer-events-none';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.textContent = message;
+    if (typeof placeToastBelowHeader === 'function') placeToastBelowHeader(host);
+    host.appendChild(el);
+}
+
+function removeReportExportPending() {
+    const el = document.getElementById('reportExportPendingToast');
+    if (el) el.remove();
+}
+
+/**
+ * حالة «جاري التحضير» للتصدير: تعطيل الخيار الظاهر في قائمة «تصدير» (المستخدم بيشوفه هو،
+ * مش الزرار الأصلي المخفي) + الزرار الأصلي + مؤشر aria-busy على لوحة التقرير.
+ * تصدير PDF بياخد ٥ ثواني على الكمبيوتر و٢٠ على موبايل بطيء؛ من غير مؤشر المستخدم
+ * بيفتكر الضغطة ما اشتغلتش فيدوس تاني وتلات مرات.
+ */
+function setReportExportBusy(buttonId, busy) {
+    const button = document.getElementById(buttonId);
+    const panel = button && button.closest ? button.closest('.report-panel') : null;
+    if (panel) {
+        if (busy) panel.setAttribute('aria-busy', 'true');
+        else panel.removeAttribute('aria-busy');
+        // ممكن يكون فيه أكتر من زرار «تصدير» في اللوحة (نسخة البطاقة الحية + نسخة اللوحة)؛ نقفل الظاهر منهم كلهم.
+        panel.querySelectorAll('[data-report-export-trigger]').forEach(trigger => {
+            /** @type {HTMLButtonElement} */ (trigger).disabled = busy;
+        });
+    }
+    document.querySelectorAll('.report-export-option[data-export-source-id="' + buttonId + '"]').forEach(option => {
+        /** @type {HTMLButtonElement} */ (option).disabled = busy;
+    });
+}
+
 async function downloadStatementPdf(html, filename, buttonId, successMessage, logLabel, isPreviewValid) {
     let root = null;
     const button = /** @type {HTMLButtonElement} */ (document.getElementById(buttonId));
     if (button) button.disabled = true;
+    setReportExportBusy(buttonId, true);
+    showReportExportPending('جارٍ تحضير الملف…');
     try {
         await ensurePdfLibrary();
         await loadReportPdfFonts();
@@ -4285,13 +4329,17 @@ async function downloadStatementPdf(html, filename, buttonId, successMessage, lo
         anchor.click();
         anchor.remove();
         window.setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+        removeReportExportPending();
         toast(successMessage, 'success');
     } catch (error) {
         console.error(logLabel, error);
+        removeReportExportPending();
         toast('تعذر إنشاء الملف. حاول مرة أخرى، ولو استمرت المشكلة ابلّغ الدعم.', 'error');
     } finally {
         if (root) removeReportExportRoot(root);
         if (button && isPreviewValid()) /** @type {HTMLButtonElement} */ (button).disabled = false;
+        setReportExportBusy(buttonId, false);
+        removeReportExportPending();
     }
 }
 
