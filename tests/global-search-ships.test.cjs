@@ -53,3 +53,12 @@ test('the search never offers a screen the bottom nav would refuse to open', () 
     assert.doesNotMatch(headerRule[0], /dsSearchTrigger/);
     assert.match(ds, /if \(isK && canOpenManagerScreens\(\)\)/);
 });
+
+test('the receipt result shows the month name, not the raw month key', () => {
+    const ds = read('js/ds.js');
+    // الشهر في نتيجة البحث لازم يعدي على monthKeyToLabel زي باقي الشاشات، مش "2026-11".
+    assert.match(ds, /function searchMonthLabel\(key\)[\s\S]{0,400}global\.monthKeyToLabel/);
+    assert.match(ds, /typeof global\.displayMonth === 'function' \? global\.displayMonth\(name\)/);
+    assert.match(ds, /'تحصيل شهر ' \+ searchMonthLabel\(item\.month\)/);
+    assert.doesNotMatch(ds, /'تحصيل شهر ' \+ String\(item\.month \|\| ''\)/);
+});
