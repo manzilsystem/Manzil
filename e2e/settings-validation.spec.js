@@ -71,16 +71,31 @@ test('junk manager phone is rejected; Egyptian and +20 forms pass validation', a
     await expect(page.locator('#settings-panel-building')).toBeVisible();
     await expect(page.locator('#toastContainer')).toContainText('رقم هاتف المدير غير صحيح');
 
+    // عدّاد نداءات الخادم أثبت من التوست: التوست المتكرر بيتكتم لو ظهر قبل كده بثلاث ثواني،
+    // فالاعتماد عليه كان بيخلي الاختبار يعتمد على سرعة التشغيل.
+    let rpcCalls = 0;
+    page.on('request', request => { if (request.url().includes('/rest/v1/rpc/')) rpcCalls += 1; });
     for (const valid of ['01012345678', '+201012345678', '+44 7911 123456']) {
         await field.fill(valid);
         await expect(field).not.toHaveClass(/is-field-error/);
+        const before = rpcCalls;
         await page.locator('#settingsSaveButton').click();
-        // Validation passes; saving then fails fast at the stubbed offline RPC,
-        // which proves the phone check did not block the save.
-        await expect(page.locator('#toastContainer')).toContainText('تعذر حفظ إعدادات الأدوار والشقق');
+        // الفحص عدّى ووصل الحفظ للخادم (اللي بيرد بخطأ في الاختبار)، يعني الرقم مامنعش الحفظ.
+        await expect.poll(() => rpcCalls).toBeGreaterThan(before);
         await expect(field).not.toHaveClass(/is-field-error/);
     }
 });
+
+// الموبايل بيفتح أقسام الإعدادات مطوية، فبنفتحها زي ما المستخدم بيعمل لما يدوس على العنوان.
+async function unfoldFoldedSections(page) {
+    await page.evaluate(() => {
+        document.querySelectorAll('#settingsModal .is-folded').forEach(block => {
+            block.classList.remove('is-folded');
+            const head = block.querySelector('[aria-expanded]');
+            if (head) head.setAttribute('aria-expanded', 'true');
+        });
+    });
+}
 
 function paymentCard(page, fieldId) {
     return page.locator('.settings-payment-card', { has: page.locator('#' + fieldId) });
@@ -179,6 +194,7 @@ test('letters never land in a numeric settings field, and the note says what to 
     await openSettings(page);
 
     await openSection(page, 'building');
+    await unfoldFoldedSections(page);
     const field = page.locator('#settingsDefaultSub');
     await field.fill('500');
     await field.press('End');
@@ -194,6 +210,7 @@ test('an empty subscription shows the saves-as-zero line next to the field', asy
     await openSettings(page);
 
     await openSection(page, 'building');
+    await unfoldFoldedSections(page);
     await page.locator('#settingsDefaultSub').fill('');
     const hint = page.locator('#settingsDefaultSub-hint');
     await expect(hint).toBeVisible();
@@ -206,8 +223,11 @@ test('a negative starting balance is refused with a message that says what to ty
     await openSettings(page);
 
     await openSection(page, 'building');
+    await unfoldFoldedSections(page);
     // الحالة اللي بتوصل من بيانات قديمة أو نسخة مستعادة: الخانة فيها مبلغ سالب.
     await page.evaluate(() => { state.startingBalance = -500; window.openSettingsModal(); });
+    await openSection(page, 'building');
+    await unfoldFoldedSections(page);
     await expect(page.locator('#settingsStartingBalance')).toHaveValue('-500');
     await page.locator('#settingsSaveButton').click();
 
