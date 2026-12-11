@@ -3008,7 +3008,8 @@ function buildAssistantSummaryAnswer(period) {
     const title = `ملخص ${period.label}`;
     let html = '';
     html += assistantRow('التحصيل المسجل', assistantMoney(summary.income.total), summary.income.total > 0 ? 'good' : '');
-    html += assistantRow('المصروفات المسجلة', assistantMoney(summary.expenses.total), summary.expenses.total > 0 ? 'bad' : '');
+    // أساس الحساب صريح في الاسم: عم عبده بيحسب المصروفات بتاريخ الشهر المسجّل، والشاشات أساس نقدي (تاريخ الصرف).
+    html += assistantRow('المصروفات المسجلة (أساس الشهر المسجّل)', assistantMoney(summary.expenses.total), summary.expenses.total > 0 ? 'bad' : '');
     html += assistantRow('الصافي', assistantMoney(summary.net), summary.net >= 0 ? 'good' : 'bad');
     // شهر مفيهوش أي مستحق (كل الشقق اشتراكها صفر) مش «مستحق ٠» — السطر ما يظهرش أصلًا.
     if (summary.dueTotal > 0) {
@@ -3021,7 +3022,8 @@ function buildAssistantSummaryAnswer(period) {
             ? assistantRow(`غير محصل ${toArabicDigits(summary.month)}`, assistantMoney(summary.outstandingTotal), 'warn')
             : assistantRow(`متبقي ${toArabicDigits(summary.month)}`, 'تم السداد', 'good');
     }
-    html += assistantRow('وحدات متأخرة هذا الشهر', `${assistantNumber(summary.owingUnits)} من ${assistantNumber(Array.isArray(state.residents) ? state.residents.length : 0)}`);
+    // «عليها استحقاق الشهر» مش «متأخرة»: المتأخرات (بعد فترة السماح) رقم تاني في الشاشات.
+    html += assistantRow('وحدات مستحقة هذا الشهر', `${assistantNumber(summary.owingUnits)} من ${assistantNumber(Array.isArray(state.residents) ? state.residents.length : 0)}`);
     if (summary.unpaid.length) {
         html += assistantList(summary.unpaid.slice(0, 5).map(item =>
             `${assistantEscape(assistantApartmentLabel(item.resident))} · ${assistantEscape(assistantResidentName(item.resident))} — <strong>${assistantEscape(assistantMoney(item.outstanding))}</strong>`

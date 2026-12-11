@@ -4076,3 +4076,17 @@ test('عم عبده: سؤال متابعة بعد سؤال المتأخرات ب
     assert.ok(sameNumber, 'نفس الرقم موجود في الكارت الأول');
 });
 
+
+test('عم عبده: رد «ملخص الشهر» موسوم بأساس الحساب، والعدّاد «مستحقة» مش «متأخرة»، ومفيش إجمالي كل الشهور جواه', () => {
+    const { api } = createHarness(true);
+    const answer = api.answerAssistantQuery('ملخص الشهر', NOW);
+    assert.equal(answer.id, 'summary');
+    assert.match(answer.html, /المصروفات المسجلة \(أساس الشهر المسجّل\)/, 'أساس الحساب مكتوب جوه الصف نفسه');
+    assert.match(answer.html, /وحدات مستحقة هذا الشهر/, 'العدّاد بيتكلم عن استحقاق الشهر');
+    assert.doesNotMatch(answer.html, /وحدات متأخرة/, '«متأخرة» بتتناقض مع كارت المتأخرات اللي بيقول صفر');
+    // أرقام الشهر نفسه: نوفمبر = ١٩٠ تحصيل و١٠٠ مصروفات. إجمالي كل الشهور = ٣٩٠ و١٢٥.
+    const digits = String(answer.html).replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+    const has = value => new RegExp(`(^|[^0-9])${value}([^0-9]|$)`).test(digits);
+    assert.ok(has(190) || has('١٩٠'), 'رقم تحصيل الشهر ظاهر');
+    assert.ok(!has(390), 'إجمالي كل الشهور مش داخل في رد الشهر من غير تسمية');
+});
