@@ -98,11 +98,17 @@
         return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
     }
 
+    /* تسمية الشهر بصيغة البيانات نفسها («ديسمبر 2026» بأرقام لاتينية) — دي المفتاح اللي
+       بيتقارن بيه صفوف income، فممنوع تدخلها تنسيق عرض عربي وإلا التحصيل يطلع صفر. */
+    function monthLabelOf(date) {
+        return `${typeof monthsNames !== 'undefined' ? monthsNames[date.getMonth()] : date.getMonth() + 1} ${date.getFullYear()}`;
+    }
+
     function lastMonths(now, count) {
         const months = [];
         for (let offset = count - 1; offset >= 0; offset -= 1) {
             const cursor = new Date(now.getFullYear(), now.getMonth() - offset, 1);
-            months.push(`${typeof monthsNames !== 'undefined' ? monthsNames[cursor.getMonth()] : cursor.getMonth() + 1} ${ar(cursor.getFullYear())}`);
+            months.push(monthLabelOf(cursor));
         }
         return months;
     }
@@ -110,7 +116,7 @@
     function statsForBuilding(building, rows, now) {
         return withBuildingState(building, rows, () => {
             const monthKey = monthKeyOf(now);
-            const month = `${typeof monthsNames !== 'undefined' ? monthsNames[now.getMonth()] : now.getMonth() + 1} ${ar(now.getFullYear())}`;
+            const month = monthLabelOf(now);
             const collection = getMonthCollectionStats(month);
             let suspended = 0;
             let arrearsCount = 0;
@@ -345,7 +351,7 @@
         }
         model = {
             loadedAt: Date.now(),
-            month: `${typeof monthsNames !== 'undefined' ? monthsNames[now.getMonth()] : now.getMonth() + 1} ${ar(now.getFullYear())}`,
+            month: ar(monthLabelOf(now)),
             buildings: enriched,
             accounts,
             spaces,
@@ -365,5 +371,5 @@
 
     function current() { return model; }
 
-    root.PlatformData = { isPlatformAdmin, get, current, load, followupsForBuilding, ar };
+    root.PlatformData = { isPlatformAdmin, get, current, load, followupsForBuilding, ar, monthLabelOf };
 })(typeof window !== 'undefined' ? window : globalThis);
