@@ -114,7 +114,7 @@ test('the three numbers answer the current month whatever the chart filter says'
         assert.equal(elements.get('totalIncomeDisplay').textContent, '40 ج.م', period);
         assert.equal(elements.get('totalExpenseDisplay').textContent, '10 ج.م', period);
         assert.equal(elements.get('netBalanceDisplay').textContent, '400 ج.م', period);
-        assert.equal(elements.get('incomePeriodLabel').textContent, `${elements.get('incomePeriodLabel').textContent.split(' · ')[0]} · الإجمالي 1045 ج.م`);
+        assert.equal(elements.get('incomePeriodLabel').textContent, `${elements.get('incomePeriodLabel').textContent.split(' · ')[0]} · إجمالي كل التحصيلات 1045 ج.م`);
         assert.match(elements.get('expensePeriodLabel').textContent, /· الإجمالي 512 ج\.م$/);
     }
 });

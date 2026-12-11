@@ -16,7 +16,7 @@ test('every dashboard number says what it counts, right under the figure', () =>
 });
 
 test('income and expenses answer the current month and keep the all-records total on the line', () => {
-    assert.match(render, /incomeLabel\.textContent = `\$\{monthLabel\} · الإجمالي \$\{fmtMoney\(lifetimeIncome\)\}`/);
+    assert.match(render, /incomeLabel\.textContent = `\$\{monthLabel\} · إجمالي كل التحصيلات \$\{fmtMoney\(lifetimeIncome\)\}`/);
     assert.match(render, /expenseLabel\.textContent = `\$\{monthLabel\} · الإجمالي \$\{fmtMoney\(lifetimeExpense\)\}`/);
     // نفس أساس تقرير الخزنة: الشهر النقدي للحركة (يوم القبض)، مش شهر الاستحقاق.
     assert.match(render, /function dashboardCashMonthOf\(item\) \{[\s\S]*?cashMonthLabelFromIso\(item\?\.date\)[\s\S]*?\|\| String\(item\?\.month \|\| ''\)/);

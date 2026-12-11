@@ -638,7 +638,7 @@ function renderDashboard() {
     // ٢) تحصيلات الشهر: النقد اللي دخل الخزنة في الشهر (نفس أساس تقرير الخزنة).
     setFigure(document.getElementById('totalIncomeDisplay'), dashboardCashMonthTotal('income', month));
     const incomeLabel = document.getElementById('incomePeriodLabel');
-    if (incomeLabel) incomeLabel.textContent = `${monthLabel} · الإجمالي ${fmtMoney(lifetimeIncome)}`;
+    if (incomeLabel) incomeLabel.textContent = `${monthLabel} · إجمالي كل التحصيلات ${fmtMoney(lifetimeIncome)}`;
 
     // ٣) المتأخرات: إجمالي المتبقي على الشقق من كل الشهور.
     const arrears = dashboardArrearsSummary();
