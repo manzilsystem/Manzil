@@ -965,6 +965,12 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
 
 function getCurrentMonth() { const d = appNow(); return `${monthsNames[d.getMonth()]} ${d.getFullYear()}`; }
 
+/** أسماء فيها لقب قبل الشرطة: «أ / محمود» و«د/محمد» بيتعرضوا بنفس المسافة «أ/محمود».
+    التوحيد في العرض بس — الاسم المخزّن ما بيتغيّرش. */
+function formatPersonName(name) {
+    return String(name ?? '').replace(/\s*\/\s*/g, '/').trim();
+}
+
 function formatApartmentLabel(value) {
     const raw = String(value ?? '').trim();
     if (!raw) return 'شقة —';

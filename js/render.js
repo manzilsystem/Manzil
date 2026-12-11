@@ -51,6 +51,12 @@ function exportAuditLogCsv() {
 
 /* السجلات القديمة كانت بتحفظ كود الدفعة الداخلي (مثال C9D417AC1AD1) في آخر التفاصيل،
    وتحويل الأرقام لعربي كان بيخلط الأرقام جوه الكود. المدير بيقرأ كلام، فبنشيل الكود. */
+/** أسماء الأفراد في الجداول: «أ / محمود» تتعرض «أ/محمود». الاسم المخزّن ما بيتغيّرش،
+    والـfallback موجود لأن تستات التقارير بتشغّل الملف ده لوحده في vm من غير state.js. */
+function displayPersonName(name) {
+    return typeof formatPersonName === 'function' ? formatPersonName(name) : String(name ?? '');
+}
+
 function auditDetailsForDisplay(details) {
     const text = String(details || '').replace(/\s*-\s*(?=[A-F0-9]*[A-F])[A-F0-9]{6,}\s*$/, '').trim();
     return toArabicDigits(text || '—');
@@ -321,14 +327,14 @@ function renderArrearsReportHtml(report, filters) {
     const arrearsChart = getArrearsChart(report);
     const duration = days => days ? esc(formatOverdueDuration(days)) : '—';
     const summaryRows = report.residents.map(item => [
-        '<span class="cell-main">' + 'شقة ' + esc(toArabicDigits(item.resident.apartmentNumber || '—')) + '</span><small class="cell-sub">' + esc(item.resident.name) + '</small>',
+        '<span class="cell-main">' + 'شقة ' + esc(toArabicDigits(item.resident.apartmentNumber || '—')) + '</span><small class="cell-sub">' + esc(displayPersonName(item.resident.name)) + '</small>',
         esc(typeof arrearsBucketLabelDisplay === 'function' ? arrearsBucketLabelDisplay(item.bucket) : toArabicDigits(item.bucket)),
         '<span class="cell-main">' + arabicCount(item.count, ARREARS_MONTH_FORMS) + '</span>' +
             '<small class="cell-sub">' + (item.daysOverdue ? 'من ' + esc(formatOverdueDuration(item.daysOverdue)) : '') + '</small>',
         money(item.totalDebt)
     ]);
     const detailRows = report.residents.flatMap(item => item.unpaidMonths.map(month => [
-        'شقة ' + esc(toArabicDigits(item.resident.apartmentNumber || '—')) + ' · ' + esc(item.resident.name),
+        'شقة ' + esc(toArabicDigits(item.resident.apartmentNumber || '—')) + ' · ' + esc(displayPersonName(item.resident.name)),
         esc(displayMonth(month.month)) + (month.priorBalance > 0 ? ' · منها تسوية رصيد سابق ' + fmtMoney(month.priorBalance) : ''), duration(month.daysOverdue), money(month.amount)
     ]));
     return [
@@ -383,7 +389,7 @@ function populateSelects() {
         const options = state.residents
             .slice()
             .sort((a, b) => String(a.apartmentNumber || '').localeCompare(String(b.apartmentNumber || ''), 'ar', { numeric: true }))
-            .map(r => `<option value="${esc(r.id)}">${esc(formatApartmentLabelArabic(r.apartmentNumber))} · ${esc(r.name)}</option>`)
+            .map(r => `<option value="${esc(r.id)}">${esc(formatApartmentLabelArabic(r.apartmentNumber))} · ${esc(displayPersonName(r.name))}</option>`)
             .join('');
         rs.innerHTML = '<option value="">اختر الشقة</option>' + options;
         rs.value = state.residents.some(r => r.id === v) ? v : '';
@@ -822,7 +828,7 @@ function renderDashboardDetail(kind) {
         if (body) {
             body.innerHTML = rows.length ? rows.map(row => {
                 const left = Math.max(0, Math.round((row.due - row.paid) * 100) / 100);
-                return rowHtml(row.resident.name, `شقة ${toArabicDigits(String(row.resident.apartmentNumber || '—'))} · مستحق ${fmtNum(row.due)} · مسدد ${fmtNum(row.paid)}`, dashDetailMoney(left), left > 0 ? 'is-danger' : 'is-income');
+                return rowHtml(displayPersonName(row.resident.name), `شقة ${toArabicDigits(String(row.resident.apartmentNumber || '—'))} · مستحق ${fmtNum(row.due)} · مسدد ${fmtNum(row.paid)}`, dashDetailMoney(left), left > 0 ? 'is-danger' : 'is-income');
             }).join('') : '<p class="dash-empty">مفيش اشتراكات مستحقة الشهر ده.</p>';
         }
         setFoot('افتح الشقق', 'dues');
@@ -856,7 +862,7 @@ function renderDashboardDetail(kind) {
             body.innerHTML = rows.length ? rows.map(row => {
                 const left = Math.max(0, Math.round((row.due - row.paid) * 100) / 100);
                 const meta = isPaid ? `دفعت ${fmtMoney(row.paid)}` : `مستحق ${fmtNum(row.due)} · دفع ${fmtNum(row.paid)}`;
-                return rowHtml(row.resident.name, `شقة ${toArabicDigits(String(row.resident.apartmentNumber || '—'))} · ${meta}`, dashDetailMoney(isPaid ? row.paid : left), isPaid ? 'is-income' : 'is-danger');
+                return rowHtml(displayPersonName(row.resident.name), `شقة ${toArabicDigits(String(row.resident.apartmentNumber || '—'))} · ${meta}`, dashDetailMoney(isPaid ? row.paid : left), isPaid ? 'is-income' : 'is-danger');
             }).join('') : `<p class="dash-empty">${isPaid ? 'مفيش شقق سددت الشهر ده لسه.' : 'كل الشقق مسددة الشهر ده.'}</p>`;
         }
         setFoot('افتح الشقق', key);
@@ -927,7 +933,7 @@ function renderTransactionDetail(isIncome, item) {
         parts.push(field('النوع', esc(`تحصيل · ${purpose}`)));
         if (monthLabel) parts.push(field('الشهر', esc(monthLabel)));
         parts.push(field('الشقة', esc(resident ? `شقة ${toArabicDigits(String(resident.apartmentNumber || '—'))}` : 'شقة محذوفة')));
-        if (resident?.name) parts.push(field('المستأجر', esc(resident.name)));
+        if (resident?.name) parts.push(field('المستأجر', esc(String(resident.name || '').replace(/\s*\/\s*/g, '/'))));
         if (item.paymentMethod) parts.push(field('طريقة الدفع', esc(typeof getIncomePaymentMethodLabel === 'function' ? getIncomePaymentMethodLabel(item.paymentMethod) : item.paymentMethod)));
         if (item.cashAccountCode) parts.push(field('الصندوق', esc(typeof getCashAccountLabel === 'function' ? getCashAccountLabel(item.cashAccountCode) : item.cashAccountCode)));
         parts.push(field('رقم الإيصال', esc(incomeReceiptReference(item))));
@@ -1018,11 +1024,11 @@ function renderUnpaidResidents() {
         <div class="flex items-center justify-between app-input rounded-2xl p-2.5 border">
             <div class="flex items-center gap-2 min-w-0">
                 <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center text-xs font-bold shrink-0">${esc(toArabicDigits(x.r.apartmentNumber||'?'))}</div>
-                <div class="min-w-0"><p class="text-xs font-bold truncate">${esc(x.r.name)}</p><p class="text-xs text-slate-500">${toArabicDigits(x.d.count)} شهر عليه رصيد</p></div>
+                <div class="min-w-0"><p class="text-xs font-bold truncate">${esc(displayPersonName(x.r.name))}</p><p class="text-xs text-slate-500">${toArabicDigits(x.d.count)} شهر عليه رصيد</p></div>
             </div>
             <div class="text-right shrink-0">
                 <p class="text-xs font-black text-rose-400">${fmtMoney(x.d.totalDebt)}</p>
-                    <button data-on="click" data-action="sendWhatsAppReminder" data-args='${esc(JSON.stringify([String(x.r.id)]))}' aria-label="إرسال تذكير واتساب إلى ${esc(x.r.name)}" class="text-xs text-emerald-400 hover:underline"><i class="fa-brands fa-whatsapp"></i> تذكير</button>
+                    <button data-on="click" data-action="sendWhatsAppReminder" data-args='${esc(JSON.stringify([String(x.r.id)]))}' aria-label="إرسال تذكير واتساب إلى ${esc(displayPersonName(x.r.name))}" class="text-xs text-emerald-400 hover:underline"><i class="fa-brands fa-whatsapp"></i> تذكير</button>
             </div>
         </div>`).join('');
 }
@@ -1774,7 +1780,7 @@ function renderResidentsGrid(options) {
                 const amountLabel = shownAmount > 0 ? `${fmtMoney(shownAmount)}` : '';
                 return `<button type="button" class="apt-tile apt-tile--${esc(item.status.key)}" data-on="click" data-action="openApartmentSheet" data-args='${esc(JSON.stringify([String(r.id)]))}' aria-haspopup="dialog" aria-label="${esc([`شقة ${toArabicDigits(r.apartmentNumber || '?')}`, r.name, item.status.label, amountLabel].filter(Boolean).join('، '))}">
                     <span class="apt-tile-top"><span class="apt-tile-num">${esc(r.apartmentNumber ? toArabicDigits(r.apartmentNumber) : '?')}</span><span class="apt-tile-badge ds-badge ${esc(item.status.badge || '')}">${esc(item.status.label)}</span></span>
-                    <span class="apt-tile-name">${esc(r.name)}</span>
+                    <span class="apt-tile-name">${esc(displayPersonName(r.name))}</span>
                     <span class="apt-tile-amount ds-amount ds-amount--sm${amount > 0 ? '' : ' is-paid'}">${shownAmount > 0
                         ? `${fmtMoneyExact(shownAmount)} <span class="ds-amount__currency">ج.م</span>${amount > 0 ? '' : '<i class="fa-solid fa-check" aria-hidden="true"></i>'}`
                         : '<i class="fa-solid fa-check" aria-hidden="true"></i>'}</span>
