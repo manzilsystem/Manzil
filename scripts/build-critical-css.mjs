@@ -61,11 +61,27 @@ async function collect(browser, port, state, rules, sheets) {
         for (const sel of ['html', 'body']) {
             try { const r = await cdp.send('DOM.querySelector', { nodeId: doc.nodeId, selector: sel }); if (r.nodeId) ids.push(r.nodeId) } catch {}
         }
-        // the login screen sits on top of the app shell: the rules that hide the shell have to travel with it
+        // the login screen is not .auth-shell alone: the brand block and the loading bar are separate elements above it.
+        // scope = every element visible in the first screen (no scroll) at load, plus its children; hidden app screens stay out.
         try {
-            const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: doc.nodeId, selector: 'body > *' })
+            await page.evaluate(() => {
+                const walk = (el) => {
+                    const r = el.getBoundingClientRect()
+                    const cs = getComputedStyle(el)
+                    if (cs.display === 'none' || cs.visibility === 'hidden') return
+                    if (!(r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth)) return
+                    el.setAttribute('data-login-scope', '1')
+                    for (const c of el.children) walk(c)
+                }
+                for (const c of document.body.children) walk(c)
+            })
+            const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: doc.nodeId, selector: '[data-login-scope]' })
             for (const id of nodeIds || []) if (!ids.includes(id)) ids.push(id)
-        } catch {}
+            // and every body-level element itself, so the rules that keep the app screens hidden travel with the login screen
+            const top = await cdp.send('DOM.querySelectorAll', { nodeId: doc.nodeId, selector: 'body > *' })
+            for (const id of top.nodeIds || []) if (!ids.includes(id)) ids.push(id)
+            console.error('DEBUG visible login elements=' + (nodeIds || []).length + ' body children=' + (top.nodeIds || []).length)
+        } catch (e) { console.error('DEBUG visible scope failed: ' + e.message) }
         if (scope) {
             try {
                 const r = await cdp.send('DOM.querySelector', { nodeId: doc.nodeId, selector: scope })

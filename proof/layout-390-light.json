@@ -1,0 +1,17 @@
+{
+ "width": "390",
+ "theme": "light",
+ "shellScroll": [
+  390,
+  390,
+  900,
+  900
+ ],
+ "docScroll": [
+  390,
+  390,
+  900,
+  900
+ ],
+ "fullMedia": "all"
+}

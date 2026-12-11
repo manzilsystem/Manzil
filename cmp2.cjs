@@ -26,7 +26,14 @@ async function snap(browser, url, theme, w, mode) {
   }, theme);
   const isBranch = url.includes('8123');
   if (isBranch && mode === 'blockstyle') await p.route('**/css/style.css*', r => r.abort());
-  if (isBranch && mode === 'blockswap') await p.route('**/js/ui-prefs.js*', r => r.abort());
+  if (isBranch && mode === 'blockswap') {
+    await p.route('**/js/ui-prefs.js*', async (route) => {
+      const resp = await route.fetch();
+      const body = await resp.text();
+      const patched = body.replace(/\nif \(typeof document !== 'undefined' && typeof document\.addEventListener[\s\S]*$/, '\n');
+      await route.fulfill({ response: resp, body: patched });
+    });
+  }
   await p.goto(url, { waitUntil: 'load', timeout: 90000 });
   await p.waitForFunction(() => {
     const l = document.querySelector('link[data-defer-media]');
@@ -57,6 +64,9 @@ async function snap(browser, url, theme, w, mode) {
   return data;
 }
 
+const RESULTS = [];
+function save(label, rec) { RESULTS.push({ label, ...rec }); fs.writeFileSync('/downloads/manzil/proof/results.json', JSON.stringify(RESULTS, null, 1)); }
+
 function cmp(A, B, label) {
   const ka = Object.keys(A), kb = Object.keys(B);
   let diff = 0; const samples = [];
@@ -73,6 +83,7 @@ function cmp(A, B, label) {
   }
   out(`${label}: nodes ${ka.length}/${kb.length} onlyA=${ka.filter(k => !(k in B)).length} onlyB=${kb.filter(k => !(k in A)).length} diffs=${diff}`);
   samples.forEach(s => out('    ' + s));
+  save(label, { nodes: [ka.length, kb.length], onlyA: ka.filter(k => !(k in B)).length, onlyB: kb.filter(k => !(k in A)).length, diffs: diff, samples });
   return diff;
 }
 
@@ -90,9 +101,11 @@ function startServer(root, port) { return spawn(process.execPath, ['/tmp/serve2.
     const A = await snap(browser, BASE, theme, w, 'plain');
     const Bp = await snap(browser, BR, theme, w, 'plain');
     out(`--- ${w} ${theme} base load ok, fullMedia=${Bp.fullMedia} shell=${JSON.stringify(Bp.shellScroll)} doc=${JSON.stringify(Bp.docScroll)}`);
+    fs.writeFileSync(`/downloads/manzil/proof/layout-${w}-${theme}.json`, JSON.stringify({ width: w, theme, shellScroll: Bp.shellScroll, docScroll: Bp.docScroll, fullMedia: Bp.fullMedia }, null, 1));
     cmp(A.full, Bp.full, `PLAIN-full ${w} ${theme}`);
     const Bs = await snap(browser, BR, theme, w, 'blockstyle');
     cmp(A.login, Bs.login, `BLOCKED-style-login ${w} ${theme} media=${Bs.fullMedia}`);
+    cmp(A.full, Bs.full, `BLOCKED-style-FULL ${w} ${theme} media=${Bs.fullMedia}`);
     const Bw = await snap(browser, BR, theme, w, 'blockswap');
     cmp(A.login, Bw.login, `BLOCKED-swap-login ${w} ${theme} media=${Bw.fullMedia}`);
     out(`--- ${w} ${theme} done in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
