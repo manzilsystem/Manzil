@@ -1811,6 +1811,8 @@ function ownerNotificationAction(actionPath) {
 }
 
 function openOwnerNotificationTarget(actionPath) {
+    // الفعل جاي من جوّه لوحة الجرس: بنقفلها الأول عشان الوجهة تبان.
+    closeOwnerNotificationsMenu();
     routeNotificationAction(actionPath, { role: 'owner' });
 }
 

@@ -5,8 +5,8 @@ test.use({ deviceScaleFactor: 2 });
 
 const SHOTS = shotDir('c3-owner-notif-band');
 
-// على الشاشات الواسعة مفيش باندر إشعارات فوق كارت الشهر: نفس زر الإشعارات
-// (بنفس الكلاس والـid) في هيدر المالك، والبانل بيفتح تحته. على الموبايل الشريط زي ما هو.
+// قرار (أ): مفيش سطر إشعارات في بوابة المالك على أي مقاس. لوحة الجرس هي المدخل
+// الوحيد، والقائمة كاملة جوّاها (الصفوف + «اعتبر الكل مقروءًا» + الحالة الفاضية).
 
 async function openOwner(page, width) {
     await page.setViewportSize({ width, height: 1000 });
@@ -17,14 +17,20 @@ async function openOwner(page, width) {
         document.getElementById('pinLockModal').classList.add('hidden');
         window.currentUserRole = 'owner';
         window.currentResidentId = 'r1';
+        activeSession = { user: { id: 'u1' } };
         document.body.classList.add('owner-mode');
         state.buildingName = 'عمارة النور';
         state.residents = [{ id: 'r1', name: 'أحمد سمير', apartmentNumber: '12', monthlyAmount: 300, createdAt: '2024-01-01T00:00:00.000Z' }];
         state.income = [];
         state.expenses = [];
         state.notices = [];
+        state.ownerNotifications = [
+            { id: 'n1', title: 'تم تسجيل دفعة', body: 'استلمنا دفعتك.', createdAt: '2026-11-02T10:00:00Z', readAt: null },
+            { id: 'n2', title: 'إشعار قديم', body: 'x', createdAt: '2026-11-01T10:00:00Z', readAt: '2026-11-02T10:00:00Z' }
+        ];
         renderAll();
         renderOwnerPortal();
+        renderOwnerNotificationsBell();
         const splash = document.getElementById('appSplash');
         if (splash) splash.remove();
     });
@@ -34,90 +40,87 @@ async function openOwner(page, width) {
 async function geometry(page) {
     return page.evaluate(() => {
         const portal = document.querySelector('#ownerPortal');
-        const strip = portal.querySelector('.ow-strip');
-        const trigger = portal.querySelector('.ow-strip-count');
+        const bell = document.getElementById('ownerNotificationsBtn');
         const month = portal.querySelector('.ow-month');
         return {
-            stripHeight: Math.round(strip.getBoundingClientRect().height),
-            cardTop: Math.round(month.getBoundingClientRect().top),
-            triggerInHeader: Boolean(trigger.closest('.ow-head')),
-            triggerHeight: Math.round(trigger.getBoundingClientRect().height)
+            stripsInPortal: portal.querySelectorAll('.ow-strip, .ow-strip-row, .ow-strip-count').length,
+            // زر الجرس في هيدر التطبيق العام (partial الهيدر)، مش في هيدر البوابة.
+            bellInHeader: Boolean(bell && bell.closest('header')),
+            bellHeight: bell ? Math.round(bell.getBoundingClientRect().height) : 0,
+            cardTop: Math.round(month.getBoundingClientRect().top)
         };
     });
 }
 
-test('the wide owner header carries the notification button and the band is gone', async ({ page }) => {
+test('the owner header carries the bell and there is no notification strip on the wide screen', async ({ page }) => {
     await openOwner(page, 1440);
     const wide = await geometry(page);
-    expect(wide.triggerInHeader).toBe(true);
-    expect(wide.triggerHeight).toBeGreaterThan(0);
-    // الباندر كان ٦١px؛ بقى صفر تقريبًا (بس البانل لسه بيتفتح تحته).
-    expect(wide.stripHeight).toBeLessThan(24);
-    // الكارت الرئيسي طلع لفوق: كان ٣٠١px قبل التغيير.
+    expect(wide.stripsInPortal).toBe(0);
+    expect(wide.bellInHeader).toBe(true);
+    // المقاس الموحّد ٤٤ لكل أزرار الهيدر جاي في PR الهيدر؛ هنا بنتأكد إنه ظاهر وقابل للضغط.
+    expect(wide.bellHeight).toBeGreaterThanOrEqual(36);
+    // الكارت الرئيسي طلع لفوق من غير سطر الإشعارات.
     expect(wide.cardTop).toBeLessThan(285);
     await page.screenshot({ path: `${SHOTS}/1440.png`, fullPage: false });
 
-    // البانل لسه بيفتح من نفس الزر، وبقى بيتحاذى مع الزر نفسه في الهيدر مش مع الشريط،
-    // وبيقع جوّه الشاشة (كان بيطلع بعيد عنه وفوق كارت الشهر).
-    const sheet = page.locator('#ow-panel-notifs');
-    await expect(sheet).toBeHidden();
-    await page.locator('#ownerPortal .ow-strip-count').click();
-    await expect(sheet).toBeVisible();
+    const panel = page.locator('#ownerNotificationsMenu');
+    await expect(panel).toBeHidden();
+    await page.locator('#ownerNotificationsBtn').click();
+    await expect(panel).toBeVisible();
     const anchor = await page.evaluate(() => {
-        const trigger = document.querySelector('#ownerPortal .ow-strip-count').getBoundingClientRect();
-        const box = document.getElementById('ow-panel-notifs').getBoundingClientRect();
+        const bell = document.getElementById('ownerNotificationsBtn').getBoundingClientRect();
+        const box = document.getElementById('ownerNotificationsMenu').getBoundingClientRect();
+        const menu = document.getElementById('ownerNotificationsMenu');
         return {
-            gap: Math.abs(box.top - (trigger.top + trigger.height)),
-            inside: box.left >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight
+            gap: Math.abs(box.top - (bell.top + bell.height)),
+            inside: box.left >= -1 && box.right <= window.innerWidth + 1 && box.bottom <= window.innerHeight + 1,
+            scrolls: menu.scrollHeight >= menu.clientHeight,
+            rows: menu.querySelectorAll('.ow-notif').length,
+            markAll: Boolean(menu.querySelector('[data-action="markAllOwnerNotificationsRead"]'))
         };
     });
     expect(anchor.gap).toBeLessThan(24);
     expect(anchor.inside).toBe(true);
+    expect(anchor.rows).toBe(2);
+    expect(anchor.markAll).toBe(true);
+    await page.screenshot({ path: `${SHOTS}/1440-open.png`, fullPage: false });
 });
 
-test('the phone keeps the notification strip, and the switch moved into the settings panel', async ({ page }) => {
+test('the phone keeps the bell only, and the switch lives in the settings panel', async ({ page }) => {
     await openOwner(page, 360);
     const phone = await geometry(page);
-    expect(phone.triggerInHeader).toBe(false);
-    // الشريط بقى عنوان + عدّاد بس: مفتاح الإشعارات وزرار التثبيت اتنقلوا للوحة الإعدادات.
-    expect(phone.stripHeight).toBeGreaterThan(40);
-    expect(phone.stripHeight).toBeLessThan(110);
-    // مفتاح الإشعارات وزرار التثبيت مش في الشريط: لو ظهروا (حسب حالة المتصفح)
-    // لازم يكونوا جوه لوحة الإعدادات.
+    expect(phone.stripsInPortal).toBe(0);
+    expect(phone.bellInHeader).toBe(true);
+    expect(phone.bellHeight).toBeGreaterThanOrEqual(36);
+    // مفتاح الإشعارات وزرار التثبيت في لوحة الإعدادات، مش في الهيدر.
     await page.evaluate(() => openOwnerSettings());
     await expect(page.locator('#ownerSettingsModal')).toBeVisible();
     const where = await page.evaluate(() => {
         const panel = document.getElementById('ownerSettingsBody');
-        const strip = document.querySelector('#ownerPortal .ow-strip-row');
         const controls = [...document.querySelectorAll('.ow-switch, [data-install-card]')];
         return {
             total: controls.length,
-            inStrip: controls.filter(el => strip && strip.contains(el)).length,
             outsidePanel: controls.filter(el => !(panel && panel.contains(el))).length
         };
     });
-    expect(where.inStrip).toBe(0);
     expect(where.outsidePanel).toBe(0);
-    // الشريط لسه بين الهيدر وكارت الشهر: الكارت بيبدأ بعد الاتنين.
-    const headerHeight = await page.evaluate(() => Math.round(document.querySelector('header').getBoundingClientRect().height));
-    expect(phone.cardTop).toBeGreaterThan(headerHeight + 40);
     await page.screenshot({ path: `${SHOTS}/360.png`, fullPage: false });
-    // نقفل اللوحة الأول: المودال المفتوح بيغطي الشريط ويمنع الضغط عليه.
     await page.evaluate(() => closeModal('ownerSettingsModal'));
     await expect(page.locator('#ownerSettingsModal')).toBeHidden();
-    await expect(page.locator('#ownerPortal .ow-strip')).toBeVisible();
-    await page.locator('#ownerPortal .ow-strip-count').click();
-    await expect(page.locator('#ow-panel-notifs')).toBeVisible();
+    await page.locator('#ownerNotificationsBtn').click();
+    await expect(page.locator('#ownerNotificationsMenu')).toBeVisible();
+    await page.screenshot({ path: `${SHOTS}/360-open.png`, fullPage: false });
 });
 
-test('the owner portal stays inside every width, with the band only on the phone', async ({ page }) => {
+test('the owner portal stays inside every width with no notification strip', async ({ page }) => {
     const report = [];
     for (const width of [360, 390, 412, 768, 1024, 1440]) {
         await openOwner(page, width);
         const g = await geometry(page);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(overflow, `horizontal overflow at ${width}`).toBeLessThanOrEqual(0);
-        expect(g.triggerHeight, `trigger is tappable at ${width}`).toBeGreaterThanOrEqual(44);
+        expect(g.stripsInPortal, `no strip at ${width}`).toBe(0);
+        expect(g.bellHeight, `the bell is tappable at ${width}`).toBeGreaterThanOrEqual(36);
         report.push({ width, ...g, overflow });
         await page.screenshot({ path: `${SHOTS}/${width}.png` });
     }

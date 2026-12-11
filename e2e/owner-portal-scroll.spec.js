@@ -9,7 +9,6 @@ async function renderOwnerWithNotifications(page) {
     await page.waitForFunction(() => typeof window.renderOwnerPortal === 'function');
     await page.evaluate(() => {
         sessionStorage.clear();
-        sessionStorage.setItem('manzil.ownerSections', JSON.stringify({ notifs: true }));
         window.currentUserRole = 'owner';
         window.currentResidentId = 'owner-scroll-test';
         document.body.classList.remove('session-locked', 'modal-open');
@@ -24,21 +23,26 @@ async function renderOwnerWithNotifications(page) {
         state.income = [];
         state.adjustments = [];
         state.notices = [];
-        state.ownerNotifications = [];
+        state.ownerNotifications = [{ id: 'n1', title: 'تم تسجيل دفعة', body: 'استلمنا دفعتك.', createdAt: '2026-11-02T10:00:00Z', readAt: null }];
+        activeSession = { user: { id: 'owner-scroll-test' } };
         window.renderAll();
         window.renderOwnerPortal();
+        // الإشعارات بقت جوّه لوحة الجرس، فبنفتحها زي ما المالك بيفتحها.
+        window.renderOwnerNotificationsBell();
+        window.toggleOwnerNotificationsMenu(true);
     });
     await expect(page.locator('#ownerPortal')).toBeVisible();
+    await expect(page.locator('#ownerNotificationsMenu')).not.toHaveClass(/hidden/);
 }
 
 for (const width of [360, 390, 412]) {
     test(`the owner portal scrolls with the notifications open at ${width}`, async ({ page }) => {
         await page.setViewportSize({ width, height: 780 });
         await renderOwnerWithNotifications(page);
-        await expect(page.locator('#ow-panel-notifs')).toBeVisible();
-        // مفيش أي طبقة تغطي الصفحة: اللي تحت نقطة المنتصف هو محتوى البوابة نفسه.
+        await expect(page.locator('#ownerNotificationsMenu')).toBeVisible();
+        // مفيش أي طبقة تغطي الصفحة: اللي تحت نقطة قريبة من آخر الشاشة هو محتوى البوابة نفسه.
         const covering = await page.evaluate(() => {
-            const at = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+            const at = document.elementFromPoint(innerWidth / 2, innerHeight - 40);
             return at ? (at.className || at.tagName) : '';
         });
         expect(String(covering)).not.toContain('ow-scrim');
@@ -52,16 +56,16 @@ for (const width of [360, 390, 412]) {
     });
 }
 
-test('the notifications sheet still closes with its button and with Escape', async ({ page }) => {
+test('the notifications panel closes with the bell and with Escape', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 780 });
     await renderOwnerWithNotifications(page);
-    await expect(page.locator('#ow-panel-notifs')).toBeVisible();
-    await page.locator('.ow-sheet-close').click();
-    await expect(page.locator('#ow-panel-notifs')).toBeHidden();
-    await page.evaluate(() => toggleOwnerSection('notifs'));
-    await expect(page.locator('#ow-panel-notifs')).toBeVisible();
+    await expect(page.locator('#ownerNotificationsMenu')).toBeVisible();
+    await page.locator('#ownerNotificationsBtn').click();
+    await expect(page.locator('#ownerNotificationsMenu')).toBeHidden();
+    await page.locator('#ownerNotificationsBtn').click();
+    await expect(page.locator('#ownerNotificationsMenu')).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.locator('#ow-panel-notifs')).toBeHidden();
+    await expect(page.locator('#ownerNotificationsMenu')).toBeHidden();
 });
 
 // البلاغ اللي وصل ٤ ديسمبر ١٢:٢٠: البوابة على الموبايل «مش بتستجيب للمس ولا بتسكرول».
@@ -84,32 +88,36 @@ for (const width of [360, 390, 412]) {
     test(`a finger scrolls the owner portal with the notifications open at ${width}`, async ({ page }) => {
         await page.setViewportSize({ width, height: 844 });
         await renderOwnerWithNotifications(page);
-        await expect(page.locator('#ow-panel-notifs')).toBeVisible();
-        const sheetPosition = await page.evaluate(() => getComputedStyle(document.getElementById('ow-panel-notifs')).position);
-        expect(sheetPosition).not.toBe('fixed');
-        await touchSwipe(page, width / 2, 760, 240);
+        await expect(page.locator('#ownerNotificationsMenu')).toBeVisible();
+        // اللوحة دروب-داون جوّه الهيدر: الصفحة وراها بتفضل بتتسحب بالإصبع.
+        await touchSwipe(page, width / 2, 780, 300);
         expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+        // واللوحة نفسها بتسكرول جوّه نفسها من غير ما تحرّك الصفحة.
+        const panel = await page.locator('#ownerNotificationsMenu').boundingBox();
+        const before = await page.evaluate(() => window.scrollY);
+        await touchSwipe(page, panel.x + panel.width / 2, panel.y + panel.height - 20, panel.y + 30);
+        expect(await page.evaluate(() => window.scrollY)).toBe(before);
     });
 }
 
-test('a finger closes the notifications from the count button', async ({ page }) => {
+test('a finger closes the notifications from the bell', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await renderOwnerWithNotifications(page);
-    await expect(page.locator('#ow-panel-notifs')).toBeVisible();
-    const toggle = await page.locator('.ow-strip-count').boundingBox();
+    await expect(page.locator('#ownerNotificationsMenu')).toBeVisible();
+    const toggle = await page.locator('#ownerNotificationsBtn').boundingBox();
     expect(toggle).not.toBeNull();
     const cdp = await page.context().newCDPSession(page);
     const point = { x: toggle.x + toggle.width / 2, y: toggle.y + toggle.height / 2 };
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await page.waitForTimeout(300);
-    await expect(page.locator('#ow-panel-notifs')).toBeHidden();
+    await expect(page.locator('#ownerNotificationsMenu')).toBeHidden();
 });
 
 test('a finger scrolls the owner portal after opening a section', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await renderOwnerWithNotifications(page);
-    await page.evaluate(() => { toggleOwnerSection('notifs'); toggleOwnerSection('rcpt'); });
+    await page.evaluate(() => { toggleOwnerSection('rcpt'); });
     await touchSwipe(page, 195, 780, 200);
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
 });
@@ -122,7 +130,6 @@ test('the finger still scrolls after enabling notifications', async ({ page }) =
     await page.setViewportSize({ width: 360, height: 740 });
     await renderOwnerWithNotifications(page);
     await page.evaluate(() => {
-        toggleOwnerSection('notifs');
         Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'default' });
         Notification.requestPermission = async () => 'granted';
         const sub = { endpoint: 'https://push.example/x', toJSON: () => ({ endpoint: 'https://push.example/x', keys: { p256dh: 'a', auth: 'b' } }) };
