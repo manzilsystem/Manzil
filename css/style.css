@@ -7021,6 +7021,11 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     html[data-print-paper="A5"] #printableArea .sheet-table th,
     html[data-print-paper="A5"] #printableArea .sheet-table td { padding: var(--space-10); font-size: calc(var(--font-80) * .85); }
     html[data-print-paper="A5"] #printableArea .sheet-table thead th { font-size: calc(var(--font-75) * .7); }
+    /* A5: the unit moves from every cell to the column header once, so a ten-column table has room for the numbers. */
+    html[data-print-paper="A5"] #printableArea .sheet-table .cur { display: none; }
+    html[data-print-paper="A5"] #printableArea .sheet-table th[data-cur="1"]::after { content: " (ج.م)"; }
+    html[data-print-paper="A5"] #printableArea .sheet-table tfoot td { font-size: calc(var(--font-80) * .78); }
+    html[data-print-paper="A5"] #printableArea .sheet-table tfoot td { white-space: normal; }
     html[data-print-paper="A5"] #printableArea .sheet-kpi .report-stat-label,
     html[data-print-paper="A5"] #printableArea .sheet-kpi .report-stat-value { font-size: calc(var(--font-80) * .85) !important; }
     html[data-print-paper="A5"] #printableArea .report-preview-flow { gap: 4mm; }
