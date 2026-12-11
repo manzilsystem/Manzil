@@ -5613,6 +5613,11 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 .manager-notification-row .manager-notification-title,
 .manager-notification-row .manager-notification-body,
 .manager-notification-row .manager-notification-date { line-height: var(--leading-175); }
+/* ألوان النص من توكنات الديزاين سيستم بدل كلاسات لون جاهزة (text-slate-400/500). */
+.manager-notification-row .manager-notification-body { color: var(--ds-text-2); }
+.manager-notification-row .manager-notification-date { color: var(--ds-text-3); }
+.manager-notifications-group-label { color: var(--ds-text-3); }
+.manager-notifications-mark-all { color: var(--ds-primary-ink); }
 .manager-notifications-earlier-toggle { display:flex; width:100%; align-items:center; justify-content:space-between; min-height:2.75rem; padding: var(--space-none) var(--space-30); font-size: var(--font-70); font-weight: var(--weight-800); color: var(--text-muted, #94a3b8); border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); }
 .owner-notifications-btn { position: relative; min-width:2.75rem; min-height:2.75rem; }
 .push-control { display:flex; align-items:center; justify-content:space-between; gap: var(--space-60); padding: var(--space-60) var(--space-30); border-bottom: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); }

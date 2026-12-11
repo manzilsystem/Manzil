@@ -1950,17 +1950,17 @@ function renderManagerNotifications() {
             <button type="button" class="manager-notification-row block w-full text-right ${notification.readAt ? 'is-read' : ''}" data-on="click" data-action="openManagerNotification" data-args='${esc(JSON.stringify([String(notification.id)]))}'>
                 <span class="flex items-start justify-between gap-2">
                     <span class="manager-notification-title text-xs font-bold">${esc(toArabicDigits(notification.title))}</span>
-                    ${notification.readAt ? '' : '<span class="text-xs text-indigo-300 font-bold shrink-0">جديد</span>'}
+                    ${notification.readAt ? '' : '<span class="ds-badge ds-badge--primary shrink-0">جديد</span>'}
                 </span>
-                <span class="manager-notification-body block text-xs text-slate-400 mt-1 whitespace-pre-line">${esc(toArabicDigits(notification.body))}</span>
-                <span class="manager-notification-date block text-xs text-slate-500 mt-1">${ownerPortalDate(notification.createdAt)}</span>
+                <span class="manager-notification-body block text-xs mt-1 whitespace-pre-line">${esc(toArabicDigits(notification.body))}</span>
+                <span class="manager-notification-date block text-xs mt-1">${ownerPortalDate(notification.createdAt)}</span>
             </button>`;
     // التجميع إلزامي: إشعارات نفس المجموعة صف واحد بعدّاد، والعدّاد بيفتح الباقي مكانه.
     const renderManagerNotificationGroups = items => groupManagerNotifications(items).map(group => {
         const [newest, ...rest] = group.items;
         const expanded = managerExpandedNotificationGroups.has(group.bucket);
         const heading = group.label
-            ? `<p class="text-xs font-bold text-slate-500 mt-2 mb-1">${esc(group.label)}</p>`
+            ? `<p class="manager-notifications-group-label text-xs font-bold mt-2 mb-1">${esc(group.label)}</p>`
             : '';
         const counter = rest.length
             ? `<button type="button" class="manager-notifications-earlier-toggle" data-on="click" data-action="toggleManagerNotificationGroup" data-args='${esc(JSON.stringify([group.bucket]))}' aria-expanded="${expanded}">
@@ -1973,7 +1973,7 @@ function renderManagerNotifications() {
     menu.innerHTML = `
         <div class="flex items-center justify-between gap-3 px-1 pb-2">
             <span class="text-xs font-bold">الإشعارات${unread ? ` · ${fmtNum(unread)} جديد` : ''}</span>
-            ${unread ? '<button type="button" data-on="click" data-action="markAllManagerNotificationsRead" class="text-xs text-indigo-300 font-bold">قراءة الكل</button>' : ''}
+            ${unread ? '<button type="button" data-on="click" data-action="markAllManagerNotificationsRead" class="manager-notifications-mark-all text-xs font-bold">قراءة الكل</button>' : ''}
         </div>
         ${typeof pushControlHtml === 'function' ? pushControlHtml() : ''}
         ${renderManagerNotificationGroups(unreadList) || '<div class="ds-state ds-state--inline"><p class="ds-state__text">لا توجد إشعارات جديدة.</p></div>'}
