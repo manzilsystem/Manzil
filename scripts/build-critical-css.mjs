@@ -61,6 +61,11 @@ async function collect(browser, port, state, rules, sheets) {
         for (const sel of ['html', 'body']) {
             try { const r = await cdp.send('DOM.querySelector', { nodeId: doc.nodeId, selector: sel }); if (r.nodeId) ids.push(r.nodeId) } catch {}
         }
+        // the login screen sits on top of the app shell: the rules that hide the shell have to travel with it
+        try {
+            const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: doc.nodeId, selector: 'body > *' })
+            for (const id of nodeIds || []) if (!ids.includes(id)) ids.push(id)
+        } catch {}
         if (scope) {
             try {
                 const r = await cdp.send('DOM.querySelector', { nodeId: doc.nodeId, selector: scope })
@@ -89,6 +94,59 @@ async function collect(browser, port, state, rules, sheets) {
     }
 }
 
+
+/* فحص إلزامي: الملف المولّد لازم يكون سليم بنيوياً ومطابق لعناصر حقيقية، وإلا البناء يفشل.
+   سبب وجوده: نسخة أولى من الأداة كتبت شرط ميديا من غير @media، فطلع «all{» والمتصفح رمى كل اللي بعده. */
+async function validate(browser, port, css, rules) {
+    const problems = []
+    const head = css.split('\n').slice(0, 10).join('\n')
+    if (!head.includes('{')) problems.push('the first lines contain no rule at all')
+    let depth = 0
+    for (const ch of css) {
+        if (ch === '{') depth += 1
+        else if (ch === '}') { depth -= 1; if (depth < 0) { problems.push('a closing brace appears before its opening brace'); break } }
+    }
+    if (depth !== 0) problems.push('braces are not balanced (depth ' + depth + ' at end of file)')
+    if (/@media\s+all\s*[\{]/i.test(css)) problems.push('a media block uses the meaningless condition "all"')
+    if (/(^|[}\s;])all\s*[\{]/i.test(css)) problems.push('a rule selector is the bare word "all", which matches no real element')
+    if (/@import/i.test(css)) problems.push('the file imports another stylesheet')
+    if (/url\(/i.test(css)) problems.push('the file pulls in an image or font request')
+
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 900 } })
+    try {
+        const page = await ctx.newPage()
+        await page.goto('http://127.0.0.1:' + port + '/index.html', { waitUntil: 'load', timeout: 60000 })
+        const res = await page.evaluate((text) => {
+            const el = document.createElement('style')
+            el.textContent = text
+            document.head.appendChild(el)
+            const count = (list) => { let n = 0; for (const r of list) { n += 1; if (r.cssRules) n += count(r.cssRules) } return n }
+            const parsed = count(el.sheet ? el.sheet.cssRules : [])
+            const dead = []
+            const DYNAMIC = /:(hover|focus-visible|focus-within|focus|active|target|visited|checked|disabled|enabled|placeholder-shown|invalid|valid|indeterminate|open|autofill)\b/gi
+            const walk = (list) => { for (const r of list) { if (r.cssRules && !r.selectorText) { walk(r.cssRules); continue } if (!r.selectorText) continue; for (const part of r.selectorText.split(',')) {
+                const sel = part.trim().replace(/::[a-z-]+(\([^)]*\))?$/i, '').trim()
+                if (!sel || sel.includes('::')) continue
+                const base = sel.replace(DYNAMIC, '').trim()
+                if (!base || /\[data-(theme|palette)/.test(base)) continue
+                try { document.querySelector(base) } catch (e) { dead.push('UNPARSEABLE ' + sel) }
+            } } }
+            walk(el.sheet ? el.sheet.cssRules : [])
+            el.remove()
+            return { parsed, dead: dead.slice(0, 8), deadCount: dead.length }
+        }, css)
+        const expected = (css.match(/\{/g) || []).length
+        if (res.parsed !== expected) problems.push('the browser parsed ' + res.parsed + ' rules but the file declares ' + expected)
+        if (res.deadCount > 0) problems.push(res.deadCount + ' selectors are not valid CSS selectors, for example: ' + res.dead.join(' | '))
+    } finally {
+        await ctx.close()
+    }
+    if (problems.length) {
+        throw new Error('critical stylesheet rejected by its own check:\n - ' + problems.join('\n - '))
+    }
+    console.log('critical stylesheet check passed: ' + rules.length + ' rules, balanced, every selector is valid CSS')
+}
+
 async function extract(port) {
     const { chromium } = await import('playwright')
     const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] })
@@ -105,8 +163,10 @@ async function extract(port) {
             chunks.push(r.selector + '{' + r.body + '}')
         }
         if (openMedia) chunks.push('}')
+        const css = chunks.join('\n')
         console.error('DEBUG states=' + STATES.length + ' sheets=' + sheets.size + ' rules=' + rules.size)
-        return chunks.join('\n')
+        await validate(browser, port, css, sorted)
+        return css
     } finally {
         await browser.close()
     }

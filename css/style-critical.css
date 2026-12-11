@@ -505,17 +505,33 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
        a filled primary button, so brand-on-brand stays legible without a new hue. */
     outline-offset: 2px;
 }
+.app-card{
+    background-color: var(--bg-card);
+    border-color: var(--border-color);
+    backdrop-filter: blur(var(--blur-160));
+    -webkit-backdrop-filter: blur(var(--blur-160));
+    transition: border-color var(--motion-200) var(--ease-standard), box-shadow var(--motion-200) var(--ease-standard), transform var(--motion-200) var(--ease-standard);
+}
 .app-input{ background-color: var(--bg-input); color: var(--text-main); border-color: var(--border-color); }
 @media screen and (min-width: 641px) and (max-width: 1023.98px){
 body{ padding-bottom: calc(var(--space-350) + var(--space-150) + env(safe-area-inset-bottom)); }
 }
 [role="dialog"] button{ min-height: 44px; }
+body.session-locked > header, body.session-locked > main, body.session-locked > nav{ display: none !important; }
 .auth-owner-help summary{ user-select: none; }
 @media screen and (max-width: 640px){
 body{ padding-bottom: calc(var(--space-350) + var(--space-150) + env(safe-area-inset-bottom)); }
 button:not(.tab-btn){ min-height: 44px; }
+nav[aria-label="التنقل الرئيسي"]{
+        padding-top: var(--space-65);
+        padding-bottom: calc(var(--space-75) + env(safe-area-inset-bottom));
+        padding-left: max(var(--space-25), env(safe-area-inset-left));
+        padding-right: max(var(--space-25), env(safe-area-inset-right));
+    }
 input, select, textarea{ font-size: var(--font-input-mobile) !important; }
+.app-card{ backdrop-filter: none; -webkit-backdrop-filter: none; }
 [role="dialog"]{ padding: var(--space-75); }
+[role="alertdialog"]{ padding: var(--space-75); }
 }
 [data-theme="dark"]{ /* the literal stays: pwa-manifest.test.cjs matches --bg-main's hex against manifest.background_color for the install splash, and it must equal --c-bg */
     --bg-main:var(--c-bg); --bg-card:var(--c-surface); --bg-input:var(--c-surface-2); --text-main:var(--c-text); --text-muted:var(--c-text-3); --border-color:var(--c-line); --accent-color:var(--theme-accent-dark); --surface-raised:var(--c-surface-3); }
@@ -536,27 +552,280 @@ input, select, textarea{ font-size: var(--font-input-mobile) !important; }
     --c-danger:var(--p-light-danger); --c-danger-soft:var(--p-light-danger-soft); --c-danger-line:var(--p-light-danger-line);
     --c-info:var(--p-light-info); --c-info-soft:var(--p-light-info-soft); --c-info-line:var(--p-light-info-line);
     color-scheme:light; }
+[data-theme] .app-card{ background-color:var(--bg-card); border-color:var(--border-color); }
 [data-theme] .app-input{ background-color:var(--bg-input); color:var(--text-main); border-color:var(--border-color); }
 [data-theme] .text-slate-400, [data-theme] .text-slate-500{ color:var(--text-muted) !important; }
+[data-theme="light"] .bg-slate-950\/95, [data-theme="light"] .bg-slate-950\/80{ background-color:color-mix(in srgb, var(--c-surface-3) 96%, transparent) !important; }
 [data-theme="light"] .text-emerald-300, [data-theme="light"] .text-emerald-400{ color:var(--state-success); }
 [data-theme="light"] .text-rose-300, [data-theme="light"] .text-rose-400{ color:var(--state-danger); }
 [data-theme="light"] .text-amber-300, [data-theme="light"] .text-amber-400{ color:var(--state-warning); }
+@media (max-width: 640px){
+#residentModal, #subscriptionRateModal, #incomeModal, #incomeEditModal, #expenseModal{
+        padding-top:max(var(--space-50),env(safe-area-inset-top));
+        padding-bottom:max(var(--space-50),env(safe-area-inset-bottom));
+    }
+#residentProfileModal{
+        padding-top:max(var(--space-50),env(safe-area-inset-top));
+        padding-bottom:max(var(--space-50),env(safe-area-inset-bottom));
+    }
+}
+#settingsModal{
+    --settings-accent: #159e9a;
+    --settings-accent-bright: #55c9bd;
+    --settings-accent-deep: #0d6f6c;
+    --settings-gold: #c9973d;
+    /* Shared emerald accent for the settings surfaces (the emerald card tone and
+       the connected/"linked" status). It is theme-invariant and matches the
+       literal it replaces, so routing declarations through it changes nothing
+       visually; its translucent variants derive from it via color-mix. */
+    --settings-emerald: #2ea879;
+    --settings-ink: #071f27;
+    --settings-ink-2: #0b2633;
+    --settings-ink-3: #123b50;
+    /* Ink used for text/icons that sit on the emerald settings accent surface
+       (the teal gradient used by the active nav icon, account avatars and the
+       primary/save buttons). It is theme-invariant and matches the literal it
+       replaces, so routing declarations through it changes nothing visually. */
+    --settings-ink-on-accent: #042d2c;
+    /* Canonical solid bright ink for text on the dark settings surfaces (the
+       live card heading and the phone-card preview heading). It is the opaque
+       counterpart of the translucent muted-ink bright tier, and it is
+       theme-invariant — the light-theme polish does not repaint the surfaces it
+       sits on — and it matches the literal it replaced, so routing declarations
+       through it changes nothing visually. */
+    --settings-ink-bright: #eaf7f4;
+    /* Canonical solid white ink for strong headings and values on the dark
+       settings surfaces (the brand name, page title, hero heading and stats,
+       plus the live-card name and values). It is theme-invariant — the
+       light-theme polish does not repaint the surfaces it sits on — and it
+       matches the literal it replaced, so routing declarations through it
+       changes nothing visually. */
+    --settings-ink-white: #fff;
+    /* Canonical white surface for the settings payment-toggle thumb. It is
+       theme-invariant and matches the literal it replaces exactly. */
+    --settings-payment-toggle-thumb-surface: #fff;
+    /* Canonical black shadow tint shared by the settings brand mark and
+       payment-toggle thumb. */
+    --settings-shadow-black-28: rgba(0, 0, 0, .28);
+    /* Canonical near-white inks for the settings topbar, close control and hero. */
+    --settings-ink-topbar: #f2fbfa;
+    --settings-ink-close: #e8f7f5;
+    --settings-ink-hero: #ecfbf9;
+    --settings-ink-hero-kicker: #bff4ee;
+    --settings-ink-profile-avatar: #052e2c;
+    --settings-ink-theme-check: #032a29;
+    /* Canonical translucent-white veil scale for the dark settings surfaces
+       (close button, hero decorations, live stats, previews and the phone card).
+       The suffix is the alpha in hundredths (--settings-veil-8 = .08). The veil
+       is theme-invariant — it only ever overlays the dark navy surfaces, which
+       the light-theme polish does not repaint — and every token matches the
+       literal it replaced, so routing declarations through them changes nothing
+       visually. */
+    --settings-veil-4: rgba(255, 255, 255, .04);
+    --settings-veil-5: rgba(255, 255, 255, .05);
+    --settings-veil-6: rgba(255, 255, 255, .06);
+    --settings-veil-8: rgba(255, 255, 255, .08);
+    --settings-veil-9: rgba(255, 255, 255, .09);
+    --settings-veil-10: rgba(255, 255, 255, .1);
+    --settings-veil-12: rgba(255, 255, 255, .12);
+    --settings-veil-14: rgba(255, 255, 255, .14);
+    --settings-veil-16: rgba(255, 255, 255, .16);
+    --settings-veil-18: rgba(255, 255, 255, .18);
+    --settings-veil-32: rgba(255, 255, 255, .32);
+    /* Canonical translucent muted-ink scale for text on the dark settings
+       surfaces. Two tiers mirror the two ink shades already in use: the dimmer
+       teal-white of the live/phone panels, and the brighter near-white of the
+       topbar and hero. The suffix is the alpha in hundredths
+       (--settings-muted-ink-62 = .62). Both tiers are theme-invariant — the
+       light-theme polish never repaints the surfaces they sit on — and every
+       token matches the literal it replaced, so routing declarations through
+       them changes nothing visually. */
+    --settings-muted-ink-58: rgba(220, 240, 237, .58);
+    --settings-muted-ink-60: rgba(220, 240, 237, .6);
+    --settings-muted-ink-62: rgba(220, 240, 237, .62);
+    --settings-muted-ink-72: rgba(220, 240, 237, .72);
+    --settings-muted-ink-bright-66: rgba(226, 244, 242, .66);
+    --settings-muted-ink-bright-68: rgba(233, 247, 246, .68);
+    --settings-muted-ink-bright-70: rgba(226, 246, 243, .7);
+    --settings-muted-ink-bright-72: rgba(226, 246, 243, .72);
+    /* Canonical bright-gold scale for the settings accents (the live card
+       decorations and the WhatsApp phone dot). The solid accent is the single
+       source for the bright gold; its translucent variants share the same RGB
+       and differ only in alpha, whose hundredths are the suffix
+       (--settings-gold-veil-35 = .35). The scale is theme-invariant — it only
+       ever paints the dark settings surfaces, which the light-theme polish does
+       not repaint — and every token matches the literal it replaced, so routing
+       declarations through them changes nothing visually. */
+    --settings-gold-bright: #f0cc7e;
+    --settings-gold-veil-10: rgba(240, 204, 126, .1);
+    --settings-gold-veil-14: rgba(240, 204, 126, .14);
+    --settings-gold-veil-28: rgba(240, 204, 126, .28);
+    --settings-gold-veil-35: rgba(240, 204, 126, .35);
+    --settings-gold-veil-40: rgba(240, 204, 126, .4);
+    /* Canonical translucent danger (rose) scale for the settings surfaces that
+       flag an overdue rule or a destructive action (the late rule step and the
+       danger secondary button). The steps share one RGB and differ only in
+       alpha, whose hundredths are the suffix (--settings-danger-veil-30 = .3).
+       The scale is theme-invariant — the solid ink is always --state-danger —
+       and every token matches the literal it replaced, so routing declarations
+       through them changes nothing visually. */
+    --settings-danger-veil-8: rgba(244, 63, 94, .08);
+    --settings-danger-veil-10: rgba(244, 63, 94, .1);
+    --settings-danger-veil-30: rgba(244, 63, 94, .3);
+    --settings-danger-veil-50: rgba(244, 63, 94, .5);
+    /* Canonical WhatsApp brand green for the settings phone-status dot (the
+       receipt preview bar). The solid is the single source for the WhatsApp
+       green and the ring shares its RGB at .14. The scale is theme-invariant —
+       it only ever paints the dark settings surfaces, which the light-theme
+       polish does not repaint — and every token matches the literal it
+       replaced, so routing the declarations through them changes nothing
+       visually. */
+    --settings-whatsapp: #25d366;
+    --settings-whatsapp-veil-14: rgba(37, 211, 102, .14);
+    /* Canonical status inks for the settings validation affordances: the amber
+       flags an attention state (the character counter nearing its limit and the
+       pending owner stat) and the red flags a blocking one (the counter at its
+       limit). Both are theme-invariant — they only ever paint the dark settings
+       surfaces, which the light-theme polish does not repaint — and each token
+       matches the literal it replaced, so routing the declarations through them
+       changes nothing visually. */
+    --settings-warning-ink: #d97706;
+    --settings-danger-ink: #dc2626;
+    /* Canonical hover ink for the danger action. It is theme-invariant and
+       matches the literal it replaces, so the hover state stays unchanged. */
+    --settings-danger-hover-ink: #fda4af;
+    /* Canonical accent colors for the five settings card tones that do not
+       map to an existing settings token (teal→--settings-accent,
+       gold→--settings-gold, emerald→--settings-emerald are already routed).
+       These are theme-invariant — the card tones only ever paint the dark
+       settings surfaces, which the light-theme polish does not repaint — and
+       every token matches the literal it replaced, so routing declarations
+       through them changes nothing visually. */
+    --settings-card-sky: #38a8e0;
+    --settings-card-violet: #8b7cf6;
+    --settings-card-amber: #e0a034;
+    --settings-card-rose: #e06a8b;
+    --settings-card-indigo: #6477e8;
+    /* Canonical contrast palette for the light and dark brand-preview cards. */
+    --settings-brand-preview-light-surface: #f2f7f6;
+    --settings-brand-preview-dark-ink: #e7f3f1;
+    --settings-brand-preview-light-ink: #173b48;
+    /* Canonical dark-green surface stops for the settings live card, phone card
+       and message bubbles. They are theme-invariant — the light-theme polish
+       does not repaint the dark surfaces they sit on — and every token matches
+       the literal it replaced, so routing declarations through them changes
+       nothing visually. */
+    --settings-live-card-end: #0d3c40;
+    --settings-phone-card-end: #0b2c33;
+    --settings-message-bubble-start: #0f3b3a;
+    --settings-message-bubble-end: #0b2f36;
+    /* Canonical inks and hairline for the settings live card and phone preview
+       panel. They are theme-invariant — the light-theme polish does not repaint
+       these dark surfaces — and every token matches the literal it replaced, so
+       routing declarations through them changes nothing visually. */
+    --settings-live-head-ink: #f4fbfa;
+    --settings-preview-body-ink: #e9f7f4;
+    --settings-phone-card-line: rgba(15, 59, 58, .4);
+    /* Canonical shadow scale for the dark settings surfaces (the workspace
+       shell, the active nav item, the hero, the card hover, the brand preview
+       and the live card). Each stop is a navy-tinted shadow, not a neutral
+       black, so the depth stays inside the surface family; the suffix is the
+       alpha in hundredths (--settings-shadow-shell = .55). Every token keeps
+       the exact literal it replaced, so routing the declarations through them
+       changes nothing visually. */
+    --settings-shadow-shell: rgba(2, 12, 20, .55);
+    --settings-shadow-nav-active: rgba(9, 50, 60, .12);
+    --settings-shadow-hero: rgba(4, 24, 34, .2);
+    --settings-shadow-card-hover: rgba(3, 20, 28, .18);
+    --settings-shadow-preview: rgba(2, 20, 35, .18);
+    --settings-shadow-live-card: rgba(2, 20, 35, .26);
+    /* Hairline around the brand-preview cards on the dark shell. */
+    --settings-preview-line: rgba(148, 163, 184, .2);
+    /* Canonical status ink for a live subscription method on the dark shell;
+       its light-theme counterpart is --settings-light-success-ink. */
+    --settings-success-ink: #4fcf9b;
+    --settings-line: color-mix(in srgb, var(--border-color) 72%, transparent);
+    --settings-surface: color-mix(in srgb, var(--bg-card) 94%, var(--bg-main));
+    --settings-surface-raised: var(--surface-raised, color-mix(in srgb, var(--bg-card) 84%, var(--bg-main)));
+    --settings-text: var(--text-main);
+    --settings-muted: var(--text-muted);
+}
+@media screen and (min-width: 1024px){
+#settingsModal{ padding-inline-start: calc(var(--space-100) + var(--rail-width)); }
+}
+@media screen and (max-width: 767.98px){
+#settingsModal{ padding: var(--space-none); }
+}
+[data-theme="light"] #settingsModal{
+    --settings-light-shell: #f7fbfa;
+    --settings-light-sidebar: #f3f9f8;
+    --settings-light-surface: #ffffff;
+    --settings-light-line: #dfe9e8;
+    --settings-light-ink: #0e3a44;
+    --settings-light-shadow: rgba(15, 55, 65, .05);
+    /* Status ink for a live subscription method on the light shell: the deep
+       green clears AA on the pale card, where the bright teal did not. */
+    --settings-light-success-ink: #0a7a52;
+}
+@media (max-width: 560px){
+#settingsModal{
+        padding: var(--space-none) !important;
+    }
+}
+@media (max-width: 640px){
+#assistantModal{ align-items: flex-end !important; padding: var(--space-none) !important; }
+}
+@media (min-width: 1024px) screen{
+main#printableArea.max-w-4xl{ max-width: 72rem; }
+body > nav.max-w-4xl, nav[aria-label="التنقل الرئيسي"].max-w-4xl{ max-width: 72rem; }
+}
 @media screen and (max-width: 639.98px){
 html{ font-size: 106.25%; }
+main#printableArea{ padding-inline: var(--space-100); row-gap: var(--space-100); }
+.app-card{ border-radius: var(--radius-95); }
+}
+@media screen and (min-width: 640px){
+body main#printableArea, body header .container{ max-width: 64rem; }
+body nav[aria-label="التنقل الرئيسي"]{ bottom: var(--space-100); left: 50%; right: auto; width: min(34rem, calc(100% - 2rem)); transform: translateX(-50%); border: 1px solid var(--border-color); border-radius: var(--radius-95); }
 }
 @media screen and (min-width: 1024px){
 :root{ --rail-width: 13.5rem; }
 body:not(.owner-mode){ padding-inline-start: var(--rail-width); }
+body main#printableArea, body header .container{ max-width: 72rem; }
+body nav[aria-label="التنقل الرئيسي"]{ top: 0; bottom: 0; left: auto; right: 0; width: var(--rail-width); max-width: none; transform: none; border-radius: var(--radius-none); border-width: 0 0 0 1px; flex-direction: column; justify-content: flex-start; gap: var(--space-50); padding: var(--space-150) var(--space-85); overflow-y: auto; overscroll-behavior: contain; }
+body main#printableArea{ padding-bottom: var(--space-300); }
 }
+#appSplash{ position: fixed; inset: 0; z-index: var(--z-splash); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-100); background: var(--bg-main, #0b1020); color: var(--text-main, #fff); pointer-events: none; animation: app-splash-out .35s ease 1.15s forwards; }
+body.modal-open #toastContainer{ top: .5rem; }
 body.modal-open{ overflow: hidden; }
 #pinLockModal #pinErrorMsg.text-rose-400{ color: var(--auth-error-ink); }
 #pinLockModal #pinErrorMsg{ color: var(--auth-error-ink) !important; }
+.release-update-bar{ position: relative; display: flex; align-items: center; justify-content: center; padding: var(--space-40) var(--space-75); font-size: var(--font-72); font-weight: var(--weight-700); line-height: var(--leading-150); color: var(--text-muted); background: var(--bg-card); border-bottom: 1px solid var(--border-color); overflow: hidden; }
+.release-update-bar.hidden{ display: none; }
 @media screen and (max-width: 640px){
 [role="dialog"], [role="alertdialog"], #settingsModal, #settingsModal .settings-hero-stats > div, #settingsModal .settings-section-toolbar, #settingsModal .settings-footer{ backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+#managerSignupModal{ --c-primary-ink: #8FB0FF; }
+@media screen and (min-width: 1024px){
+body nav[aria-label="التنقل الرئيسي"]{ padding-inline: var(--space-50); }
+}
+#assistantModal{
+    /* The success token is the app's green, so the send button is green like
+       WhatsApp without introducing a second brand green. */
+    --wa-green: var(--state-success);
+    --wa-green-ink: #ffffff;
+    --wa-user: #dcf8c6;
+    --wa-panel: #efeae2;
+    --wa-composer: #f0f2f5;
 }
 .text-emerald-300, .text-emerald-400, .text-emerald-500, .text-green-400{ color: var(--c-income) !important; }
 .text-rose-300, .text-rose-400, .text-rose-500, .text-red-400{ color: var(--c-expense) !important; }
 .text-amber-300, .text-amber-400{ color: var(--c-due) !important; }
 button, [role="button"], [data-action], [data-on], summary, a[href], label[for], select, .quick-action, .report-card, .report-index-item, [class*="-tab"], [class*="chip"], input[type="checkbox"], input[type="radio"], input[type="file"], input[type="submit"], input[type="button"]{ cursor: pointer; }
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]), textarea{ cursor: text; }
+[data-theme="dark"] .bg-slate-950\/80, [data-theme="dark"] .bg-slate-950\/90, [data-theme="dark"] .bg-slate-950\/95{ background-color: color-mix(in srgb, #020617 97%, transparent) !important; }
+[data-theme="light"] .bg-slate-950\/80, [data-theme="light"] .bg-slate-950\/90, [data-theme="light"] .bg-slate-950\/95{ background-color: color-mix(in srgb, var(--c-surface-3) 99%, transparent) !important; }
+@media screen and (min-width: 1600px){
+body header .container, body main#printableArea, body main#printableArea.max-w-4xl{ max-width: 80rem; }
+}
 p.text-xs, p.text-sm, p.text-base, span.block.text-xs, span.block.text-sm, li.text-xs, li.text-sm, .manager-notification-row .block, .dash-row-sub, .dash-hero-sub, .dash-hero-label, .dash-alerts-empty, .dash-answers-title, .cashbox-metric-gloss, .cashbox-stat-label, .residents-head-sub{ line-height: var(--ds-leading-ar); }
