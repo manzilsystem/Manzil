@@ -188,6 +188,20 @@
         }
     }
 
+    // الشهر في نتيجة البحث بنفس صيغة باقي الشاشات: اسم عربي + أرقام عربية ("نوفمبر ٢٠٢٦")،
+    // مش مفتاح "2026-11" الخام. لو الدالة مش موجودة (صفحة التوثيق) بنرجع للمفتاح زي ما هو.
+    function searchMonthLabel(key) {
+        const raw = String(key || '');
+        try {
+            if (typeof global.monthKeyToLabel !== 'function') return raw;
+            const name = global.monthKeyToLabel(raw);
+            if (!name) return raw;
+            return typeof global.displayMonth === 'function' ? global.displayMonth(name) : name;
+        } catch (error) {
+            return raw;
+        }
+    }
+
     function buildResults(query) {
         // دور مش مدير: مفيش نتائج أصلاً، لأن كل نتيجة بتفتح شاشة أو ملف مدير.
         if (!canOpenManagerScreens()) return [];
@@ -221,7 +235,7 @@
                     const person = entry.person;
                     return {
                         title: DS.amount(item.amount) + ' · ' + String(person ? person.name : 'محذوف'),
-                        sub: 'تحصيل شهر ' + String(item.month || '') + (person ? ' · شقة ' + String(person.apartmentNumber || '') : ''),
+                        sub: 'تحصيل شهر ' + searchMonthLabel(item.month) + (person ? ' · شقة ' + String(person.apartmentNumber || '') : ''),
                         icon: 'fa-receipt',
                         run: () => global.openIncomeReceiptModal && global.openIncomeReceiptModal([String(item.id)])
                     };
