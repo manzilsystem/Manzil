@@ -68,6 +68,50 @@
     /* نمط الكروت على الموبايل (.sheet-cards) مستثنى بالكامل: هو تخطيط كارت مش جدول،
        وحشو الخلية فيه لازم يفضل صفر. */
 
+
+    /* -----------------------------------------------------------------------
+       بوابة المالك: نفس سلم الخط ونفس أزرار المكوّن ونفس مقاسات اللمس.
+       مايتلمسش: شكل «النتش» في نصف القطر ولا الفواصل المتقطعة ولا كارت الشهر
+       ولا الدايرة — دي هوية الشاشة اللي اتعتمدت، والتوحيد مش إعادة تصميم.
+       ----------------------------------------------------------------------- */
+    .ow-sec-title,
+    .ow-fold > summary {
+        font-size: var(--ds-text-body);
+        font-weight: var(--ds-weight-black);
+        line-height: var(--ds-leading-body);
+    }
+    .ow-sec-btn { min-height: var(--ds-touch-min); }
+    .ow-fold > summary { min-height: var(--ds-touch-min); }
+    .ow-month-title { font-size: var(--ds-text-caption); font-weight: var(--ds-weight-bold); color: var(--ds-text-2); }
+    .ow-month-title b { font-size: var(--ds-text-body); font-weight: var(--ds-weight-black); color: var(--ds-text); }
+    .ow-figures dt {
+        font-size: var(--ds-text-caption);
+        font-weight: var(--ds-weight-bold);
+        color: var(--ds-text-2);
+        line-height: var(--ds-leading-body);
+    }
+    .ow-figures dd {
+        font-size: var(--ds-text-figure);
+        font-weight: var(--ds-weight-black);
+        line-height: var(--ds-leading-tight);
+        font-variant-numeric: tabular-nums;
+    }
+    .ow-figures dd small { font-size: var(--ds-text-caption); font-weight: var(--ds-weight-bold); color: var(--ds-text-3); }
+    .ow-figures .ow-figure-note { font-size: var(--ds-text-caption); color: var(--ds-text-3); line-height: var(--ds-leading-body); }
+    /* أزرار البوابة: نفس نصف قطر المكوّن ونفس ألوان الأساسي */
+    .ow-btn {
+        border-radius: var(--ds-radius-control);
+        font-size: var(--ds-text-body);
+        font-weight: var(--ds-weight-black);
+        min-height: var(--ds-touch-min);
+    }
+    .ow-btn-main {
+        background: var(--ds-primary);
+        color: var(--ds-on-primary);
+    }
+    .ow-btn-quiet { border: var(--ds-border-1) solid var(--ds-line); }
+    .ow-fold-note { font-size: var(--ds-text-caption); font-weight: var(--ds-weight-bold); color: var(--ds-gold); }
+
     /* صف «مفيش بيانات»: مساحة المكوّن بدل الحشو الكبير القديم */
     .sheet-wrap:not(.sheet-cards) .sheet-table .sheet-empty {
         padding: var(--ds-space-6) var(--ds-space-4) !important;
