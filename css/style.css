@@ -6611,6 +6611,14 @@ body.modal-open { overflow: hidden; }
 #pinErrorMsg.text-indigo-300 { color: var(--indigo-link); }
 /* Login errors sit on the same always-dark panel: a fixed light rose, not the light-theme danger remap. */
 #pinLockModal #pinErrorMsg.text-rose-400 { color: var(--auth-error-ink); }
+
+/* Login status line: the ink follows the state, not the utility class.
+   The shared money utilities (.text-rose-400 { color: var(--c-expense) !important })
+   out-gun the two rules above, which is why every message painted the same
+   expense red. Every ink below already exists on that panel. */
+#pinLockModal #pinErrorMsg { color: var(--auth-error-ink) !important; }
+#pinLockModal #pinErrorMsg.is-status-progress { color: var(--auth-ink-hint) !important; }
+#pinLockModal #pinErrorMsg.is-status-ok { color: var(--auth-accent-ink) !important; }
 /* Settings accent text: 4.5:1 in light (deep teal/green) and dark (bright teal/green) on the tinted chips and cards. */
 [data-theme="light"] #settingsModal :is(.settings-info-card-title, .settings-back-button, .settings-theme-current-pill b) { color: var(--settings-accent-deep); }
 [data-theme="light"] #settingsModal .settings-method-status:not(.is-off) { color: var(--settings-light-success-ink); }

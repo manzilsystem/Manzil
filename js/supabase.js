@@ -73,7 +73,7 @@ function isCurrentAuthSession(session, generation) {
     return Boolean(session && activeSession && session.user?.id === activeSession.user?.id && generation === authGeneration);
 }
 
-function setAuthModal(visible, message = '') {
+function setAuthModal(visible, message = '', tone = '') {
     const modal = document.getElementById('pinLockModal');
     if (!modal) return;
     document.body.classList.toggle('session-locked', visible);
@@ -85,8 +85,12 @@ function setAuthModal(visible, message = '') {
         error.classList.toggle('hidden', !message);
         // Waiting for activation is information, not an error: no alarm colour.
         const informational = typeof isPendingActivationMessage === 'function' && isPendingActivationMessage(message);
+        // نبرة السطر تتحدد بكلاس على نفس العنصر: تقدّم، نجاح، خبر، وإلا خطأ.
+        const statusTone = !message ? '' : informational ? 'info' : (tone === 'progress' || tone === 'success' || tone === 'info' ? tone : 'error');
         error.classList.toggle('text-rose-400', !informational);
         error.classList.toggle('text-indigo-300', informational);
+        error.classList.toggle('is-status-progress', statusTone === 'progress');
+        error.classList.toggle('is-status-ok', statusTone === 'success' || statusTone === 'info');
         error.setAttribute('role', informational ? 'status' : 'alert');
     }
     if (visible) {
@@ -217,7 +221,7 @@ async function requestManagerPasswordReset() {
         const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.href });
         if (error) throw error;
         clearAuthNotice();
-        setAuthModal(true, 'تم إرسال رابط استعادة كلمة المرور إلى بريد المدير. افحص البريد الوارد والرسائل غير المرغوبة.');
+        setAuthModal(true, 'تم إرسال رابط استعادة كلمة المرور إلى بريد المدير. افحص البريد الوارد والرسائل غير المرغوبة.', 'success');
     } catch {
         showSupabaseError('تعذر إرسال رابط الاستعادة. تحقق من البريد والاتصال ثم حاول مجددًا.');
     } finally {
@@ -1721,7 +1725,7 @@ async function cancelPasswordRecovery() {
     hidePasswordRecoveryModal();
     clearAuthenticatedState();
     await signOutLocally();
-    setAuthModal(true, 'تم إلغاء استعادة كلمة المرور. سجّل الدخول أو اطلب رابط استعادة جديدًا.');
+    setAuthModal(true, 'تم إلغاء استعادة كلمة المرور. سجّل الدخول أو اطلب رابط استعادة جديدًا.', 'info');
 }
 
 async function submitPasswordRecovery(event) {
@@ -1756,7 +1760,7 @@ async function submitPasswordRecovery(event) {
         // مسار دخول مختلف: نُسقط أي رسالة خروج معلّقة حتى لا يعرضها حدث SIGNED_OUT هنا.
         clearAuthNotice();
         await signOutLocally();
-        setAuthModal(true, 'تم تغيير كلمة المرور بنجاح. سجّل الدخول باستخدام كلمة المرور الجديدة.');
+        setAuthModal(true, 'تم تغيير كلمة المرور بنجاح. سجّل الدخول باستخدام كلمة المرور الجديدة.', 'success');
     } catch (error) {
         console.error('Password recovery update failed:', error);
         showError('تعذر تغيير كلمة المرور. قد يكون الرابط منتهي الصلاحية؛ اطلب رابط استعادة جديدًا.');
@@ -1772,9 +1776,9 @@ async function submitSupabaseLogin(event) {
     const button = event.submitter || event.target.querySelector('button[type="submit"]');
     if (button) button.disabled = true;
     // الدخول المباشر بعد «قفل التطبيق»: ننتظر انتهاء الخروج حتى لا يلغي الدخول الجديد.
-    if (lockInFlight) { setAuthModal(true, 'جاري التحقق...'); try { await lockInFlight; } catch {} }
+    if (lockInFlight) { setAuthModal(true, 'جاري التحقق...', 'progress'); try { await lockInFlight; } catch {} }
     const previousUserId = activeSession?.user?.id || null;
-    setAuthModal(true, 'جاري التحقق...');
+    setAuthModal(true, 'جاري التحقق...', 'progress');
     let authRequestFailed = false;
     try {
         const identifier = /** @type {HTMLInputElement} */ (document.getElementById('authIdentifier')).value.trim();
