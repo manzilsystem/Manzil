@@ -8268,6 +8268,28 @@ body.owner-mode .app-space-switch { display: none !important; }
     .app-space-switch__opt { padding-inline: var(--space-40); }
 }
 
+/* ===== الهيدر على الموبايل الضيق (<=480px): صف واحد مهما كان عدد الأزرار =====
+   بوابة المالك على ٣٩٠ بتبقى ٦ عناصر (رجوع، إعدادات، وضع، مستخدمين، جرس، سويتش)
+   فالسويتش بنصّه (137px) كان بيزاحم وينزل سطر لوحده والهيدر بيطول لـ111px.
+   الحل: السويتش يفضل بالنص «البرج | المنصة» بس بخط وحشو أصغر (≈105px)، واللوجو
+   36px، والمسافات 2px، ومفيش لف للصف. الأزرار بتفضل 44×44 وكل الوظائف زي ما هي.
+   اسم البرج بيفضل ظاهر على ٣٩٠ (مقطوع بـ…) والحساب تحته؛ اللوجو هو اللي بيتخبى
+   عشان يفضى له ٤٤px. */
+@media (max-width: 480px) {
+    header > .container { padding-inline: var(--space-50); flex-wrap: nowrap; }
+    header > .container > div:first-child { gap: var(--space-50); }
+    header > .container > div:last-child { gap: 2px; flex-wrap: nowrap; min-width: 0; }
+    /* اللوجو هو اللي بيتنازل عن مكانه على الموبايل الضيق، مش اسم البرج:
+       الاسم بيفضل ظاهر ومقطوع بـ… والحساب تحته، وكل الأزرار زي ما هي. */
+    .header-brand-mark { display: none; }
+    .header-brand-text { min-width: 0; max-width: 7rem; }
+    #headerBuildingTitle { font-size: 11px; }
+    .header-brand-text p { font-size: 10px; }
+    .app-space-switch { padding: 2px; gap: 2px; }
+    .app-space-switch .app-space-switch__opt { font-size: 11px; padding-inline: 3px; gap: 2px; }
+    .app-space-switch__opt i { font-size: 13px; }
+}
+
 /* ===== Wide desktop (>=1600px): المحتوى بيكبر مع الشاشة =====
    القرار: الصفحات العادية ١١٥٢ → ١٢٨٠، وشاشات الجداول (التقارير/الخزنة/الشقق/التحصيلات)
    لحد ١٦٨٠ لأنها هي اللي بتستفيد من العرض. أقل من ١٦٠٠ مفيش أي تغيير. */
