@@ -5636,7 +5636,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     @media (min-width: 1024px) {
         main#printableArea.max-w-4xl { max-width: 72rem; }
         body > nav.max-w-4xl, nav[aria-label="التنقل الرئيسي"].max-w-4xl { max-width: 72rem; }
-        .app-space-bar { max-width: 72rem; }
     }
     /* Index: even grid, quiet cards, one status dot */
     .report-index-group { gap: var(--space-70); }
@@ -8261,33 +8260,49 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
 .ow-sec-reports .ow-panel { display: grid; gap: var(--space-50); }
 .ow-cta .ow-btn-wa { margin-top: var(--space-40); }
 
-/* شريط «منصة منزل» تحت الهيدر: المدخل الوحيد للوحة من البوابة، لصاحب المنصة بس.
-   رفيع (أقل من ٤٨ بكسل) وبعيد عن المحتوى بهامش سفلي، والضغطة نفسها ٤٤ بكسل على الموبايل. */
-/* نفس عمود المحتوى: الهيدر والرئيسية عليهم max-w-4xl (ثم 72rem على الديسكتوب)،
-   فالشريط كان بيتمدد لعرض الشاشة كله على ١٩٢٠ ويبان مش متساوي مع الكروت تحته. */
-.app-space-bar { width: 100%; max-width: 56rem; margin-inline: auto; padding: var(--space-none) var(--space-100); margin-bottom: var(--space-100); }
-@media (min-width: 1024px) {
-    .app-space-bar { max-width: 72rem; }
-}
-.app-space-bar.hidden { display: none; }
-body.owner-mode .app-space-bar { display: none !important; }
-.app-space-link {
-    display: flex;
+/* سويتش «منصة منزل» في الهيدر: بيبدّل بين لوحة البرج ولوحة صاحب المنصة.
+   بيظهر لصاحب المنصة بس (بيوصّله js/platform/platform-pages.js بعد is_platform_admin)،
+   وبيورّي الناحية الواقف فيها بلون الـ accent. الشريط القديم تحت الهيدر اتشال. */
+.app-space-switch {
+    display: inline-flex;
     align-items: center;
-    gap: var(--space-40);
-    width: 100%;
-    min-height: 34px;
-    padding: var(--space-20) var(--space-60);
-    border: 1px solid color-mix(in srgb, var(--accent-color) 38%, transparent);
-    background: color-mix(in srgb, var(--accent-color) 12%, transparent);
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--border-color);
     border-radius: var(--radius-120);
-    color: inherit;
-    font-family: inherit;
-    cursor: pointer;
+    background: color-mix(in srgb, var(--accent-color) 8%, transparent);
 }
-.app-space-link i { font-size: 13px; }
-.app-space-link b { font-size: 12.5px; font-weight: var(--weight-700); }
-.app-space-link span { font-size: 10.5px; color: var(--text-muted); }
+.app-space-switch.hidden { display: none; }
+body.owner-mode .app-space-switch { display: none !important; }
+.app-space-switch__opt {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-30);
+    min-height: 2.375rem;
+    min-width: 2.75rem;
+    padding: var(--space-none) var(--space-55);
+    border: 0;
+    border-radius: var(--radius-100);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: var(--font-65);
+    font-weight: var(--weight-700);
+    cursor: pointer;
+    transition: background-color var(--motion-200), color var(--motion-200);
+}
+.app-space-switch__opt i { font-size: 13px; }
+.app-space-switch__opt.is-active {
+    background: var(--accent-color);
+    color: var(--text-on-accent, #fff);
+}
+.app-space-switch__opt:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+/* الموبايل: الأيقونة بس، عشان السويتش ما يزاحمش أيقونات الهيدر. */
+@media (max-width: 520px) {
+    .app-space-switch__label { display: none; }
+    .app-space-switch__opt { padding-inline: var(--space-40); }
+}
 
 /* ===== Wide desktop (>=1600px): المحتوى بيكبر مع الشاشة =====
    القرار: الصفحات العادية ١١٥٢ → ١٢٨٠، وشاشات الجداول (التقارير/الخزنة/الشقق/التحصيلات)
@@ -8295,7 +8310,6 @@ body.owner-mode .app-space-bar { display: none !important; }
 @media screen and (min-width: 1600px) {
     /* الهيدر وشريط المسافة وعمود المحتوى بنفس العرض دائمًا — قاعدة واحدة، فمستحيل يختلفوا. */
     body header .container,
-    body .app-space-bar,
     body main#printableArea,
     body main#printableArea.max-w-4xl { max-width: 80rem; }
 

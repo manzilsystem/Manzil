@@ -1,10 +1,13 @@
-    <!-- شريط «منصة منزل» تحت الهيدر: المدخل الوحيد للوحة من البوابة، ولصاحب المنصة بس.
-         رفيع (أقل من ٤٨ بكسل) وتحت الهيدر مش لازق في المحتوى. مخفي لحد ما الصلاحية تتأكد
-         في js/platform/platform-pages.js، ومخفي خالص في وضع المالك بقاعدة في css/style.css. -->
-    <div id="appSpaceBar" class="app-space-bar hidden">
-        <button type="button" id="appSpaceBtn" class="app-space-link" title="منصة منزل">
+    <!-- سويتش «منصة منزل» في الهيدر: بيبدّل بين لوحة إدارة البرج ولوحة صاحب المنصة.
+         بيظهر لصاحب المنصة بس (public.is_platform_admin()) وبيوصّله js/platform/platform-pages.js.
+         مخفي لحد ما الصلاحية تتأكد، ومخفي خالص في وضع المالك بقاعدة في css/style.css. -->
+    <div id="appSpaceSwitch" class="app-space-switch hidden" role="group" aria-label="التبديل بين لوحة البرج ومنصة منزل">
+        <button type="button" id="appSpaceBtnApp" class="app-space-switch__opt is-active" data-space="app" aria-pressed="true" title="لوحة إدارة البرج">
+            <i class="fa-solid fa-building" aria-hidden="true"></i>
+            <span class="app-space-switch__label">البرج</span>
+        </button>
+        <button type="button" id="appSpaceBtnPlatform" class="app-space-switch__opt" data-space="platform" aria-pressed="false" title="منصة منزل — كل العقارات والحسابات">
             <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
-            <b>منصة منزل</b>
-            <span>كل العقارات والحسابات</span>
+            <span class="app-space-switch__label">المنصة</span>
         </button>
     </div>

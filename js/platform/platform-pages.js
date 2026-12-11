@@ -74,6 +74,7 @@
         app().hidden = false;
         app().setAttribute('aria-hidden', 'false');
         document.body.classList.add('pf-open');
+        syncSpaceSwitch();
         applyStoredTheme();
         if (!location.hash.startsWith('#pf')) location.hash = hashForPage();
         refresh(true);
@@ -84,6 +85,7 @@
         app().setAttribute('aria-hidden', 'true');
         setSearching(false);
         document.body.classList.remove('pf-open');
+        syncSpaceSwitch();
         if (location.hash.startsWith('#pf')) history.replaceState(null, '', location.pathname + location.search);
     }
 
@@ -505,14 +507,35 @@
     }
 
     function revealEntry() {
-        const bar = document.getElementById('appSpaceBar');
-        if (bar) bar.classList.remove('hidden');
+        const sw = document.getElementById('appSpaceSwitch');
+        if (sw) sw.classList.remove('hidden');
+        syncSpaceSwitch();
     }
 
-    /* شريط «منصة منزل» تحت هيدر التطبيق: المدخل الوحيد للوحة، وبيظهر لصاحب المنصة بس.
-       الماركب بتاعه في src/partials/space-bar.html، وهنا بنوصل الضغطة بس. */
+    /* السويتش بيورّي إنت واقف في أنهي لوحة، والضغطة على الناحية التانية بتنقلك ليها. */
+    function syncSpaceSwitch() {
+        const sw = document.getElementById('appSpaceSwitch');
+        if (!sw) return;
+        const onPlatform = !app().hidden;
+        sw.querySelectorAll('[data-space]').forEach(option => {
+            const active = option.dataset.space === (onPlatform ? 'platform' : 'app');
+            option.classList.toggle('is-active', active);
+            option.setAttribute('aria-pressed', String(active));
+        });
+    }
+
+    /* سويتش «منصة منزل» في الهيدر: المدخل الوحيد للوحة، وبيظهر لصاحب المنصة بس.
+       الماركب بتاعه في src/partials/space-bar.html، وهنا بنوصل الضغطات والتنقّل بس —
+       مفيش أي صلاحيات جديدة هنا. */
     function bindEntry() {
-        document.getElementById('appSpaceBtn')?.addEventListener('click', () => open());
+        document.getElementById('appSpaceBtnApp')?.addEventListener('click', () => {
+            if (!app().hidden) close();
+            syncSpaceSwitch();
+        });
+        document.getElementById('appSpaceBtnPlatform')?.addEventListener('click', () => {
+            if (app().hidden) open();
+            syncSpaceSwitch();
+        });
     }
 
     /* الجلسة بترجع من سوبابيز بعد أول رسم، والسؤال عن الصلاحية قبلها بيرجع false دايمًا.
