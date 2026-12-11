@@ -204,6 +204,9 @@ function handleModalBackdropClick(event) {
     const target = /** @type {HTMLElement} */ (event.target);
     if (!target || typeof target.id !== 'string' || !target.id.endsWith('Modal')) return;
     if (target.id === 'pinLockModal') return;
+    // تغيير رمز المالك المؤقت خطوة إلزامية أول دخول: تحتها مفيش شاشة جاهزة، فقفلها
+    // بضغطة بره المودال بيسيب صفحة فاضية. بنتجاهل الضغطة زي شاشة القفل بالظبط.
+    if (target.id === 'ownerPinChangeModal') return;
     // رمز المالك المؤقت بيتعرض مرة واحدة، فضغطة بره المودال بتضيّعه. بنسأل الأول.
     if (target.id === 'ownerTempPinModal') {
         if (typeof confirmCloseOwnerTempPinModal === 'function') confirmCloseOwnerTempPinModal();
@@ -218,7 +221,7 @@ document.addEventListener('click', handleModalBackdropClick);
 function handleModalKeyboard(event) {
     const modal = getTopmostOpenModal();
     if (!modal) return;
-    if (event.key === 'Escape' && modal.id !== 'pinLockModal') {
+    if (event.key === 'Escape' && modal.id !== 'pinLockModal' && modal.id !== 'ownerPinChangeModal') {
         event.preventDefault();
         if (modal.id === 'ownerTempPinModal' && typeof confirmCloseOwnerTempPinModal === 'function') {
             confirmCloseOwnerTempPinModal();

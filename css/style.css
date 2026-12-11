@@ -8465,3 +8465,8 @@ li.text-xs, li.text-sm,
 .manager-notification-row .block,
 .dash-row-sub, .dash-hero-sub, .dash-hero-label, .dash-alerts-empty, .dash-answers-title,
 .cashbox-metric-gloss, .cashbox-stat-label, .residents-head-sub { line-height: var(--ds-leading-ar); }
+
+/* بوابة المالك قبل ربط الشقة: الحالة الفاضية بتاخد ارتفاع يخلي الفوتر في آخر الصفحة،
+   فما تبقاش الصفحة قصيرة جدًا والفوتر ملزوق تحت الهيدر. */
+#ownerPortal.owner-portal--empty { display: grid; place-items: center; min-block-size: 78vh; padding-block: var(--ds-space-5); }
+#ownerPortal.owner-portal--empty .ds-state { max-inline-size: var(--ds-field-max); }
