@@ -8270,19 +8270,20 @@ body.owner-mode .app-space-switch { display: none !important; }
 
 /* ===== الهيدر على الموبايل الضيق (<=480px): صف واحد مهما كان عدد الأزرار =====
    بوابة المالك على ٣٩٠ بتبقى ٦ عناصر (رجوع، إعدادات، وضع، مستخدمين، جرس، سويتش)
-   فالسويتش كان بينزل سطر لوحده والهيدر بيطول لـ111px. الحل: السويتش أيقونات بس
-   (كل خيار ليه tooltip وaria)، ونص اسم البرج يختفي ويفضل اللوجو — الاسم موجود في
-   محتوى الصفحة — والمسافات تضيق. الأزرار بتفضل 44×44 وكل الوظائف زي ما هي. */
+   فالسويتش بنصّه (137px) كان بيزاحم وينزل سطر لوحده والهيدر بيطول لـ111px.
+   الحل: السويتش يفضل بالنص «البرج | المنصة» بس بخط وحشو أصغر (≈105px)، واللوجو
+   36px، والمسافات 2px، ومفيش لف للصف. الأزرار بتفضل 44×44 وكل الوظائف زي ما هي.
+   نص اسم البرج مش بيدخل في ٣٩٠ مع ٦ عناصر (الحساب في وصف PR)، فالاسم بيفضل ظاهر
+   على ٤٨١ وأكبر وفي محتوى الصفحة. */
 @media (max-width: 480px) {
-    /* صف واحد مضمون: مفيش لف للصف ولا لعناصره مهما زاد عدد الأزرار. */
     header > .container { padding-inline: var(--space-50); flex-wrap: nowrap; }
-    header > .container > div:last-child { flex-wrap: nowrap; min-width: 0; }
     header > .container > div:first-child { gap: var(--space-50); }
-    header > .container > div:last-child { gap: 2px; }
+    header > .container > div:last-child { gap: 2px; flex-wrap: nowrap; min-width: 0; }
     .header-brand-text { display: none; }
-    .app-space-switch { padding-inline: var(--space-25); gap: 2px; }
-    .app-space-switch__label { display: none; }
-    .app-space-switch .app-space-switch__opt { padding-inline: var(--space-40); }
+    .header-brand-mark { width: 36px; height: 36px; }
+    .app-space-switch { padding: 2px; gap: 2px; }
+    .app-space-switch .app-space-switch__opt { font-size: 11px; padding-inline: 3px; gap: 2px; }
+    .app-space-switch__opt i { font-size: 13px; }
 }
 
 /* ===== Wide desktop (>=1600px): المحتوى بيكبر مع الشاشة =====
