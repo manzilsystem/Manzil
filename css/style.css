@@ -1810,8 +1810,19 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     #printableArea .sheet-table thead th { font-size: var(--font-75); padding-inline: var(--space-20); overflow-wrap: normal; }
     #printableArea .sheet-kpi .report-stat-label, #printableArea .sheet-kpi .report-stat-value { white-space: normal !important; overflow-wrap: anywhere; font-size: var(--font-80) !important; }
     #printableArea .sheet-table { width: 100% !important; max-width: 100%; table-layout: fixed; }
-    #printableArea .sheet-table th, #printableArea .sheet-table td { padding: var(--space-30) var(--space-30); font-size: var(--font-80); overflow-wrap: anywhere; }
-    #printableArea .sheet-table .sheet-num, #printableArea .sheet-kpi tbody td { white-space: normal; }
+    /* A word on paper breaks between words, never inside one: «anywhere» cut the column names into
+       «نسب/ة التحص/يل» and the month names into «أغس/س ٢٠٢٦». */
+    #printableArea .sheet-table th, #printableArea .sheet-table td { padding: var(--space-30) var(--space-30); font-size: var(--font-80); overflow-wrap: normal; word-break: normal; }
+    /* On A5 a column name wraps between its words; on A4 it still fits on one line. */
+    html[data-print-paper="A5"] #printableArea .sheet-table thead th { white-space: normal; }
+    /* A number and its currency are one token: «ج.م» may not drop under the amount and make every row two lines.
+       Body and totals cells only: a column name in the head still wraps between its words. */
+    #printableArea .sheet-table tbody .sheet-num,
+    #printableArea .sheet-table tfoot .sheet-num { white-space: nowrap; }
+    #printableArea .sheet-kpi tbody td { white-space: normal; }
+    /* The totals row belongs to the table above it, never to a sheet of its own. */
+    #printableArea .sheet-table tfoot { break-inside: avoid; page-break-inside: avoid; break-before: avoid; page-break-before: avoid; }
+    #printableArea .sheet-table tbody tr:last-child { break-after: avoid; page-break-after: avoid; }
     #printableArea .sheet-kpi tbody td { padding: var(--space-30); font-size: var(--font-85); }
     #printableArea .sheet-kpi .report-stat { padding: var(--space-30); }
     /* The page header already prints the report title and building; do not repeat it inside the card. */
@@ -6999,6 +7010,14 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     html[data-print-paper="A5"] #tab-reports { display: block !important; margin-bottom: var(--space-none) !important; }
     html[data-print-paper="A5"] #printableArea .sheet-table th,
     html[data-print-paper="A5"] #printableArea .sheet-table td { padding: var(--space-20) var(--space-30); line-height: var(--leading-120); }
+    /* Ten columns on a 420pt sheet: at the print size the longest column name is wider than the column,
+       and the arrears report went from 3 sheets to 6. The type scales to 85% on A5 only, so every column
+       keeps its whole words. A4 keeps the print size. */
+    html[data-print-paper="A5"] #printableArea .sheet-table th,
+    html[data-print-paper="A5"] #printableArea .sheet-table td { padding: var(--space-10); font-size: calc(var(--font-80) * .85); }
+    html[data-print-paper="A5"] #printableArea .sheet-table thead th { font-size: calc(var(--font-75) * .7); }
+    html[data-print-paper="A5"] #printableArea .sheet-kpi .report-stat-label,
+    html[data-print-paper="A5"] #printableArea .sheet-kpi .report-stat-value { font-size: calc(var(--font-80) * .85) !important; }
     html[data-print-paper="A5"] #printableArea .report-preview-flow { gap: 4mm; }
     /* A block taller than the sheet cannot avoid a break anyway; blocks flow, cards stay whole. */
     html[data-print-paper="A5"] #printableArea .report-block,
