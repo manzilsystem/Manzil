@@ -1819,8 +1819,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     #printableArea .sheet-table tbody .sheet-num,
     #printableArea .sheet-table tfoot .sheet-num { white-space: nowrap; }
     #printableArea .sheet-kpi tbody td { white-space: normal; }
-    /* The totals row stays in one piece; it does not drag the whole table to a fresh sheet. */
-    #printableArea .sheet-table tfoot { break-inside: avoid; page-break-inside: avoid; }
+    /* The totals row keeps the last row of the table company: a sheet holding only the totals and a note
+       reads as a leftover page. */
+    #printableArea .sheet-table tfoot { break-inside: avoid; page-break-inside: avoid; break-before: avoid; page-break-before: avoid; }
     #printableArea .sheet-kpi tbody td { padding: var(--space-30); font-size: var(--font-85); }
     #printableArea .sheet-kpi .report-stat { padding: var(--space-30); }
     /* The page header already prints the report title and building; do not repeat it inside the card. */
@@ -7023,11 +7024,11 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     html[data-print-paper="A5"] #printableArea .sheet-kpi .report-stat-label,
     html[data-print-paper="A5"] #printableArea .sheet-kpi .report-stat-value { font-size: calc(var(--font-80) * .85) !important; }
     html[data-print-paper="A5"] #printableArea .report-preview-flow { gap: 4mm; }
-    /* A card never splits across two sheets: a card header with one row at the bottom of a sheet reads
-       as a broken report. The table inside it still flows, row by row, and every row stays whole.
-       A shorter first sheet is the price, and it is the cheaper one. */
+    /* A long card splits between its rows, never inside one: the first sheet carries the title, the
+       summary and the first rows, and the table continues on the next sheet with its column names.
+       Only the row and the small tiles are kept whole. */
     html[data-print-paper="A5"] #printableArea .report-block,
-    html[data-print-paper="A5"] #printableArea .report-preview-flow > .report-block { break-inside: avoid; page-break-inside: avoid; max-height: none !important; }
+    html[data-print-paper="A5"] #printableArea .report-preview-flow > .report-block,
     html[data-print-paper="A5"] #printableArea .report-table-wrap { break-inside: auto; page-break-inside: auto; max-height: none !important; }
 
     html[data-print-paper="A5"] #printableArea .report-stats,

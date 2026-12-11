@@ -36,6 +36,36 @@ const BODY_VALUES = {
     paymentMethods: ['٦٠٠', '٪١٠٠', 'InstaPay']
 };
 
+
+// Share of dark pixels in the bottom third of a single-page PGM raster: the sheet's lower area is where
+// an empty page gives itself away. 1% of that band is a line of text.
+function bottomThirdInk(buffer) {
+    let pos = 0;
+    const token = () => {
+        while (pos < buffer.length && /\s/.test(String.fromCharCode(buffer[pos]))) pos++;
+        if (buffer[pos] === 0x23) { while (pos < buffer.length && buffer[pos] !== 0x0a) pos++; return token(); }
+        let start = pos;
+        while (pos < buffer.length && !/\s/.test(String.fromCharCode(buffer[pos]))) pos++;
+        return buffer.slice(start, pos).toString('latin1');
+    };
+    if (token() !== 'P5') throw new Error('expected a PGM raster');
+    const width = Number(token());
+    const height = Number(token());
+    const max = Number(token());
+    pos++; // the single whitespace byte before the raster
+    const from = Math.floor(height * 2 / 3);
+    let dark = 0;
+    let total = 0;
+    for (let y = from; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const value = buffer[pos + y * width + x];
+            total++;
+            if (value < max * 0.85) dark++;
+        }
+    }
+    return total ? dark / total : 0;
+}
+
 // Bidi marks and spaces break up the printed line; drop them before matching.
 const squeeze = text => String(text || '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\s]/g, '');
 
@@ -137,17 +167,13 @@ for (const paper of ['A4', 'A5']) {
                 const file = path.join(outDir, `${r.nav}-${paper}.pdf`);
                 fs.writeFileSync(file, pdf);
                 const text = execFileSync('pdftotext', ['-enc', 'UTF-8', file, '-'], { encoding: 'utf8' });
-                const first = execFileSync('pdftotext', ['-enc', 'UTF-8', '-f', '1', '-l', '1', file, '-'], { encoding: 'utf8' });
-                const opening = execFileSync('pdftotext', ['-enc', 'UTF-8', '-f', '1', '-l', '2', file, '-'], { encoding: 'utf8' });
-                // The first sheet carries the report's own figures, not just the page header. A count of
-                // characters was a proxy for that and said nothing about what a manager reads; the sheet
-                // has to show the numbers. A header-only sheet holds about ten digits.
-                const digits = text => (String(text).match(/[٠-٩]/g) || []).length;
-                // A card never splits across sheets, so a card that does not fit under the page header starts
-                // the next sheet whole: the report opens on the first or the second sheet, never later.
-                // A page header alone carries about twenty digits (two dates, the flat, the period); any
-                // report that actually opens there adds its own figures on top of that.
-                expect(digits(opening), `${r.nav} opens on its figures`).toBeGreaterThan(20);
+                // A sheet is measured the way a manager sees it: rasterise page one and look at the ink on
+                // the bottom third. A sheet holding only the page header is nearly white there, and that is
+                // what makes a report look broken on paper.
+                const pgm = path.join(outDir, `${r.nav}-${paper}-p1.pgm`);
+                execFileSync('pdftoppm', ['-gray', '-r', '50', '-f', '1', '-l', '1', '-singlefile', file, pgm.replace(/\.pgm$/, '')]);
+                const ink = bottomThirdInk(fs.readFileSync(pgm));
+                expect(ink, `${r.nav} fills the bottom of the first sheet`).toBeGreaterThan(0.01);
                 // The body, with the two header lines removed, still holds this report's own numbers.
                 const body = squeeze(text.split('\n').slice(2).join('\n'));
                 const wanted = BODY_VALUES[r.nav];
