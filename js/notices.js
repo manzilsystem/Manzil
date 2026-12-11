@@ -652,7 +652,7 @@ function renderArrearsReminderRows() {
         const emptyText = arrearsReminderFilter === 'followup' && scoped.length ? 'مفيش حد محتاج متابعة دلوقتي.'
             : arrearsReminderFilter === 'new' && scoped.length ? 'كلهم اتذكّروا.'
                 : 'لا توجد متأخرات لإرسال تذكير بها.';
-        host.innerHTML = '<p class="text-xs text-slate-500 text-center py-6">' + esc(emptyText) + '</p>';
+        host.innerHTML = '<div class="ds-state ds-state--inline"><p class="ds-state__text">' + esc(emptyText) + '</p></div>';
         return;
     }
     const shown = items.slice(0, arrearsReminderLimit);

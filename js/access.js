@@ -1851,7 +1851,7 @@ function renderOwnerNotificationsMenu() {
             <p class="ow-sheet-title">إشعارات حسابك</p>
             ${unread ? '<button type="button" data-on="click" data-action="markAllOwnerNotificationsRead" class="owner-notice-btn min-h-11">اعتبر الكل مقروءًا</button>' : ''}
         </div>
-        <div class="ow-sheet-body">${ownerNotificationsListHtmlCache || '<p class="ow-muted ow-empty">لا توجد إشعارات حتى الآن.</p>'}</div>`;
+        <div class="ow-sheet-body">${ownerNotificationsListHtmlCache || '<div class="ds-state ds-state--inline"><p class="ds-state__text">لا توجد إشعارات حتى الآن.</p></div>'}</div>`;
 }
 
 function toggleOwnerNotificationsMenu(force) {
@@ -1941,7 +1941,7 @@ function renderManagerNotifications() {
     );
     if (!menu) return;
     if (!list.length) {
-        menu.innerHTML = '<p class="text-xs text-slate-500 text-center py-3">لا توجد إشعارات حتى الآن.</p>';
+        menu.innerHTML = '<div class="ds-state ds-state--inline"><p class="ds-state__text">لا توجد إشعارات حتى الآن.</p></div>';
         return;
     }
     const unreadList = sortManagerNotifications(list.filter(notification => !notification.readAt));
@@ -1976,7 +1976,7 @@ function renderManagerNotifications() {
             ${unread ? '<button type="button" data-on="click" data-action="markAllManagerNotificationsRead" class="text-xs text-indigo-300 font-bold">قراءة الكل</button>' : ''}
         </div>
         ${typeof pushControlHtml === 'function' ? pushControlHtml() : ''}
-        ${renderManagerNotificationGroups(unreadList) || '<p class="text-xs text-slate-500 text-center py-3">لا توجد إشعارات جديدة.</p>'}
+        ${renderManagerNotificationGroups(unreadList) || '<div class="ds-state ds-state--inline"><p class="ds-state__text">لا توجد إشعارات جديدة.</p></div>'}
         ${readList.length ? `
             <button type="button" class="manager-notifications-earlier-toggle" data-on="click" data-action="toggleManagerEarlierNotifications" aria-expanded="${managerShowEarlierNotifications}">
                 إشعارات سابقة (${fmtNum(readList.length)}) <i class="fa-solid ${managerShowEarlierNotifications ? 'fa-chevron-up' : 'fa-chevron-down'}" aria-hidden="true"></i>

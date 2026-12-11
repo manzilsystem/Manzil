@@ -565,7 +565,7 @@ function buildResidentProfileHtml(resident) {
                 </div>
                 ${payment.notes ? `<p class="apt-file-pay-note">${esc(paymentNoteForDisplay(payment.notes))}</p>` : ''}
             </article>`).join('')
-        : '<p class="text-xs text-slate-500 text-center py-3">لا توجد تحصيلات مسجلة للشقة.</p>';
+        : '<div class="ds-state ds-state--inline"><p class="ds-state__text">لا توجد تحصيلات مسجلة للشقة.</p></div>';
     const ratesHtml = rateHistory.length
         ? rateHistory.map(change => `
             <div class="flex items-center justify-between gap-3 py-2 border-b border-slate-700/40 last:border-0">
@@ -578,7 +578,7 @@ function buildResidentProfileHtml(resident) {
                     <p class="text-xs text-slate-500">${change.previousMonthlyAmount == null ? 'قيمة تأسيسية' : 'بدلًا من ' + fmtMoney(change.previousMonthlyAmount)}</p>
                 </div>
             </div>`).join('')
-        : '<p class="text-xs text-slate-500 text-center py-3">لا توجد تغييرات تاريخية مسجلة.</p>';
+        : '<div class="ds-state ds-state--inline"><p class="ds-state__text">لا توجد تغييرات تاريخية مسجلة.</p></div>';
     const adjustmentsHtml = residentAdjustments.length
         ? residentAdjustments.slice(0, 6).map(adjustment => `
             <div class="flex items-start justify-between gap-3 py-2 border-b border-slate-700/40 last:border-0">
@@ -588,7 +588,7 @@ function buildResidentProfileHtml(resident) {
                 </div>
                 <strong class="text-xs text-amber-300 shrink-0">${fmtMoney(adjustment.amount)}</strong>
             </div>`).join('')
-        : '<p class="text-xs text-slate-500 text-center py-3">لا توجد إعفاءات أو تخفيضات أو تسويات مسجلة.</p>';
+        : '<div class="ds-state ds-state--inline"><p class="ds-state__text">لا توجد إعفاءات أو تخفيضات أو تسويات مسجلة.</p></div>';
 
     // A months table for the last six months, so the file shows the running
     // balance the way a manager reads it, not one figure at a time.
