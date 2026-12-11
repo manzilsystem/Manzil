@@ -6546,6 +6546,17 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 #residentModal select,
 #settingsModal .settings-field input:not([type="hidden"]):not([type="checkbox"]),
 #settingsModal .settings-field select { block-size: 44px; min-block-size: 44px; }
+/* نص الـselect كان بيتحاذى لتحت جوه الـ44px: الـpadding الرأسي فوق بعضه على صندوق السطر
+   بيخلي الحروف تقرب من الحد السفلي (فرق ٥px عن الـinput جنبه). الحشو الرأسي صفر والنص بيتوسّط
+   في الارتفاع كله، فبقى على نفس مستوى الـinput. */
+#incomeModal select,
+#expenseModal select,
+#residentModal select { padding-block: var(--space-none); }
+/* نفس الهامش الأفقي لكل حقول النافذة: الـselects اللي جاية من ar-date والتأمين والإيجار
+   كانوا px-2 (8.5px) والباقي px-3 (12.75px)، فبداية النص كانت متزحلقة 4.25px. */
+#residentModal input.app-input,
+#residentModal select.app-input,
+#residentModal textarea.app-input { padding-inline: var(--space-75); }
 #incomeModal .app-card,
 #expenseModal .app-card,
 #residentModal .app-card { border-radius: var(--ds-radius-modal); }
@@ -6564,6 +6575,8 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 #residentModal .resident-access-body button {
   block-size: 44px;
   min-block-size: 44px;
+  /* نفس استدارة أزرار النوافذ التانية (١٢px) بدل ١٦px اللي كانت في زر «حفظ الشقة» لوحده */
+  border-radius: var(--ds-radius-control);
 }
 @media (min-width: 640px) {
   #incomeModal .app-input,
