@@ -36,7 +36,7 @@ jobs:
       skip: ${{ steps.gate.outputs.skip }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Skip a scheduled slot only when a recent backup already exists
+      - name: Skip a scheduled slot only when a backup under 12 hours old exists
         id: gate
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -44,7 +44,10 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          # Manual requests and pushes always run a backup.
+          # Manual requests and pushes always run a backup. A scheduled run skips
+          # only when the newest successful backup is under 12 hours old; anything
+          # older means a slot was dropped or delayed, so this run catches up and
+          # takes a fresh backup itself.
           if [ "$EVENT_NAME" != "schedule" ]; then
             echo "skip=false" >> "$GITHUB_OUTPUT"
             exit 0

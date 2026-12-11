@@ -7,7 +7,13 @@ const BACKUP_WORKFLOW = 'supabase-backup.yml';
 const MAX_AGE_HOURS = 30;
 const ALERT_TITLE = 'النسخة الاحتياطية متأخرة أو غائبة';
 const REPEAT_COMMENT_HOURS = 24;
-const SKIP_IF_NEWER_THAN_HOURS = 20;
+// بوابة السلوت المجدول: بنتخطى السلوت بس لو فيه نسخة ناجحة عمرها أقل من ١٢ ساعة.
+// أي حاجة أقدم من كده معناها إن السلوت اللي فات ضاع أو اتأخر، فالتشغيل ده بيعمل
+// نسخة بنفسه (catch-up) بدل ما يستنى السلوت الجاي. النسخة الزيادة مش مشكلة،
+// النسخة الناقصة هي المشكلة.
+const SKIP_IF_NEWER_THAN_HOURS = 12;
+// لو التشغيل لقى النسخة أقدم من ٢٤ ساعة، ده تنبيه ظاهر في اللوج مش صمت.
+const ALERT_IF_OLDER_THAN_HOURS = 24;
 const BACKUP_JOB = 'backup';
 
 // runs: workflow runs whose conclusion is "success" (any trigger).
@@ -73,7 +79,8 @@ async function shouldSkipScheduledBackup({ fetchImpl, env, now = new Date() }) {
     try {
         const api = makeApi(fetchImpl, env);
         const result = evaluateBackupFreshness(await findLastBackup(api), now, SKIP_IF_NEWER_THAN_HOURS);
-        return { skip: result.status === 'ok', ...result };
+        const alert = typeof result.ageHours === 'number' && result.ageHours > ALERT_IF_OLDER_THAN_HOURS;
+        return { skip: result.status === 'ok', alert, ...result };
     } catch (error) {
         return { skip: false, status: 'unknown', error: String(error.message || error) };
     }
@@ -111,13 +118,19 @@ async function runGuard({ fetchImpl, env, now = new Date() }) {
     return { ...result, action: 'already_open' };
 }
 
-module.exports = { evaluateBackupFreshness, runGuard, shouldSkipScheduledBackup, findLastBackup, ALERT_TITLE, MAX_AGE_HOURS, BACKUP_WORKFLOW };
+module.exports = { evaluateBackupFreshness, runGuard, shouldSkipScheduledBackup, findLastBackup, ALERT_TITLE, MAX_AGE_HOURS, BACKUP_WORKFLOW, SKIP_IF_NEWER_THAN_HOURS, ALERT_IF_OLDER_THAN_HOURS };
 
 if (require.main === module && process.argv.includes('--gate')) {
     shouldSkipScheduledBackup({ fetchImpl: fetch, env: process.env }).then(result => {
         console.log(JSON.stringify(result));
+        if (result.alert) {
+            console.log(`::warning::أحدث نسخة ناجحة عمرها ${result.ageHours} ساعة (أكثر من ${ALERT_IF_OLDER_THAN_HOURS}) — التشغيل ده بيعمل نسخة جديدة بدل ما يستنى السلوت الجاي.`);
+        }
         const out = process.env.GITHUB_OUTPUT;
-        if (out) require('node:fs').appendFileSync(out, `skip=${result.skip ? 'true' : 'false'}\n`);
+        if (out) {
+            require('node:fs').appendFileSync(out, `skip=${result.skip ? 'true' : 'false'}\n`);
+            require('node:fs').appendFileSync(out, `alert=${result.alert ? 'true' : 'false'}\n`);
+        }
     });
 } else if (require.main === module) {
     runGuard({ fetchImpl: fetch, env: process.env }).then(result => {
