@@ -113,3 +113,15 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 }
 
 window.ManzilUiPrefs = { read: readUiPrefs, write: writeUiPrefs, theme: () => normalizeUiTheme(readUiPrefs().theme), apply: applyLocalTheme, resolveTheme: resolveThemeOnLoad, markSynced: markThemeSynced, sync: syncThemePreference }
+
+function applyDeferredStylesheets() {
+    const links = document.querySelectorAll('link[data-defer-media]')
+    for (let i = 0; i < links.length; i += 1) {
+        const link = links[i]
+        const apply = () => { link.media = 'all' }
+        if (link.sheet) { apply(); continue }
+        link.addEventListener('load', apply)
+        link.addEventListener('error', apply)
+    }
+}
+applyDeferredStylesheets()
