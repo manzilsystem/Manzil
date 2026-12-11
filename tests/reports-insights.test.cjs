@@ -45,7 +45,8 @@ function loadInsights(overrides = {}) {
         paymentMethodsPdfBtn: { disabled: true },
         paymentMethodsCsvBtn: { disabled: true },
         paymentMethodsExcelBtn: { disabled: true },
-        expenseVarianceMonth: { value: '' },
+        expenseVarianceFromMonth: { value: '' },
+        expenseVarianceToMonth: { value: '' },
         expenseVarianceCategory: { value: '' },
         expenseVariancePreview: { innerHTML: '', dataset: {} },
         insightsExpenseVarianceChartContainer: {},
@@ -151,7 +152,7 @@ function loadInsights(overrides = {}) {
     const api = vm.runInNewContext(
         `${reportsSource}\n${insightsSource}\n({
             REPORT_TABS, REPORT_PANEL_IDS, REPORT_OUTPUT_BUTTON_IDS, REPORT_FILTER_DESCRIPTORS,
-            buildPayerBehaviorReport, buildExpenseVarianceReport, buildPaymentMethodsReport, getPayerBehaviorSignature, generatePayerBehaviorReport,
+            buildPayerBehaviorReport, buildExpenseVarianceReport, buildExpenseVarianceReportForPeriod, buildPaymentMethodsReport, getPayerBehaviorSignature, generatePayerBehaviorReport,
             generateExpenseVarianceReport, getSelectedExpenseVarianceSnapshot, expenseVarianceCsvRows,
             invalidateExpenseVariancePreview, printExpenseVarianceReport,
             exportExpenseVarianceCsv, exportExpenseVarianceExcel, exportExpenseVariancePdf,
@@ -404,10 +405,13 @@ const EXPENSE_FIXTURE = [
 
 test('expense variance preview renders stats and table, then exports csv, excel, pdf and print', async () => {
     const { api, elements, calls } = loadInsights({ expenses: EXPENSE_FIXTURE });
-    elements.expenseVarianceMonth.value = 'يناير 2025';
+    elements.expenseVarianceFromMonth.value = 'يناير 2025';
+    elements.expenseVarianceToMonth.value = 'يناير 2025';
     api.generateExpenseVarianceReport();
     const snapshot = api.getSelectedExpenseVarianceSnapshot();
     assert.equal(snapshot.monthKey, '2025-01-01');
+    assert.equal(snapshot.endMonthKey, '2025-01-01');
+    assert.equal(snapshot.monthsInPeriod, 1);
     assert.match(elements.expenseVariancePreview.innerHTML, /تقرير انحراف المصروفات/);
     assert.match(elements.expenseVariancePreview.innerHTML, /صيانة/);
     assert.match(elements.expenseVariancePreview.innerHTML, /ارتفاع (200|٢٠٠)[%٪]/);
@@ -417,9 +421,9 @@ test('expense variance preview renders stats and table, then exports csv, excel,
     assert.equal(calls.downloads.length, 1);
     assert.equal(calls.downloads[0].filename, 'manzil_expense_variance_2025-01.csv');
     const header = [...calls.downloads[0].rows.find(row => row[0] === 'التصنيف')];
-    assert.deepEqual(header, ['التصنيف', 'قيود الشهر', 'مصروف الشهر', 'المتوسط', 'الانحراف', 'النسبة %', 'الحالة']);
+    assert.deepEqual(header, ['التصنيف', 'قيود الفترة', 'مصروف الفترة', 'متوسط الشهر في الفترة', 'متوسط المقارنة', 'الانحراف', 'النسبة %', 'الحالة']);
     const maintenance = [...calls.downloads[0].rows.find(row => row[0] === 'صيانة')];
-    assert.deepEqual(maintenance.slice(1, 6), [1, 300, 100, 200, 200]);
+    assert.deepEqual(maintenance.slice(1, 7), [1, 300, 300, 100, 200, 200]);
     api.exportExpenseVarianceExcel();
     assert.equal(calls.excels.length, 1);
     assert.equal(calls.excels[0].sheets.length, 2);
@@ -433,7 +437,8 @@ test('expense variance preview renders stats and table, then exports csv, excel,
 
 test('expense variance filter change invalidates the preview and the clear restores it', () => {
     const { api, elements } = loadInsights({ expenses: EXPENSE_FIXTURE });
-    elements.expenseVarianceMonth.value = 'يناير 2025';
+    elements.expenseVarianceFromMonth.value = 'يناير 2025';
+    elements.expenseVarianceToMonth.value = 'يناير 2025';
     api.generateExpenseVarianceReport();
     assert.ok(api.getSelectedExpenseVarianceSnapshot());
     elements.expenseVarianceCategory.value = 'صيانة';
@@ -616,4 +621,103 @@ test('payment methods total row shows a dash, not 100%, when the total is zero',
     assert.ok(foot.length > 0, 'foot rendered');
     assert.ok(!/١٠٠٪|100%/.test(foot), 'no 100% beside a zero total');
     assert.match(foot, /—<\/td><\/tr>/);
+});
+
+test('expense variance period compares the monthly average of the period, not its total', () => {
+    const { api } = loadInsights({
+        expenses: [
+                ...[0, 1, 2, 3, 4, 5].flatMap(offset => {
+                    const key = shiftMonth('2024-08-01', offset);
+                    const label = monthNames[Number(key.slice(5, 7)) - 1] + ' ' + key.slice(0, 4);
+                    return [{ id: `b${offset}`, month: label, category: 'صيانة', amount: 100 }];
+                }),
+                { id: 'p1', month: 'فبراير 2025', category: 'صيانة', amount: 200 },
+                { id: 'p2', month: 'مارس 2025', category: 'صيانة', amount: 200 },
+                { id: 'p3', month: 'أبريل 2025', category: 'صيانة', amount: 200 }
+            ]
+    });
+    const report = api.buildExpenseVarianceReportForPeriod('فبراير 2025', 'أبريل 2025');
+    assert.equal(report.monthsInPeriod, 3);
+    assert.equal(report.fromMonth, 'فبراير 2025');
+    assert.equal(report.toMonth, 'أبريل 2025');
+    const row = report.rows.find(item => item.category === 'صيانة');
+    assert.equal(row.currentCents, 60000, 'the period total is still reported');
+    assert.equal(row.currentMonthlyAvgCents, 20000, 'the comparison uses the monthly average');
+    assert.equal(row.baselineAvgCents, 10000);
+    assert.equal(row.varianceCents, 10000);
+    assert.equal(row.variancePct, 100);
+    assert.equal(report.totals.currentCents, 60000);
+    assert.equal(report.totals.currentMonthlyAvgCents, 20000);
+});
+
+test('a single-month period gives exactly the old single-month numbers', () => {
+    const expenses = [
+        ...[0, 1, 2, 3, 4, 5].flatMap(offset => {
+            const key = shiftMonth('2024-07-01', offset);
+            const label = monthNames[Number(key.slice(5, 7)) - 1] + ' ' + key.slice(0, 4);
+            return [
+                { id: `b${offset}`, month: label, category: 'صيانة', amount: 100 },
+                { id: `c${offset}`, month: label, category: 'نظافة', amount: 50 }
+            ];
+        }),
+        { id: 't1', month: 'يناير 2025', category: 'صيانة', amount: 300 },
+        { id: 't2', month: 'يناير 2025', category: 'كهرباء', amount: 80 }
+    ];
+    const { api } = loadInsights({ expenses });
+    const single = api.buildExpenseVarianceReport('يناير 2025');
+    const period = api.buildExpenseVarianceReportForPeriod('يناير 2025', 'يناير 2025');
+    assert.equal(period.monthsInPeriod, 1);
+    assert.equal(period.periodLabel, 'يناير 2025');
+    assert.deepEqual(
+        single.rows.map(row => [row.category, row.currentCents, row.currentMonthlyAvgCents, row.baselineAvgCents, row.varianceCents, row.variancePct, row.flag]),
+        period.rows.map(row => [row.category, row.currentCents, row.currentMonthlyAvgCents, row.baselineAvgCents, row.varianceCents, row.variancePct, row.flag])
+    );
+    assert.deepEqual(single.totals, period.totals);
+    assert.equal(api.buildExpenseVarianceReportForPeriod('أبريل 2025', 'فبراير 2025'), null, 'an inverted period is rejected');
+});
+
+test('expense variance screen accepts a multi-month period and prints its basis and monthly comparison', async () => {
+    const { api, elements, calls } = loadInsights({
+        expenses: [
+            ...[0, 1, 2, 3, 4, 5].flatMap(offset => {
+                const key = shiftMonth('2024-08-01', offset);
+                const label = monthNames[Number(key.slice(5, 7)) - 1] + ' ' + key.slice(0, 4);
+                return [{ id: `b${offset}`, month: label, category: 'صيانة', amount: 100 }];
+            }),
+            { id: 'p1', month: 'فبراير 2025', category: 'صيانة', amount: 200 },
+            { id: 'p2', month: 'مارس 2025', category: 'صيانة', amount: 200 },
+            { id: 'p3', month: 'أبريل 2025', category: 'صيانة', amount: 200 }
+        ]
+    });
+    elements.expenseVarianceFromMonth.value = 'فبراير 2025';
+    elements.expenseVarianceToMonth.value = 'أبريل 2025';
+    api.generateExpenseVarianceReport();
+    const snapshot = api.getSelectedExpenseVarianceSnapshot();
+    assert.equal(snapshot.monthsInPeriod, 3);
+    assert.equal(snapshot.periodLabel, 'فبراير 2025 – أبريل 2025');
+    const html = elements.expenseVariancePreview.innerHTML;
+    assert.match(html, /الفترة: فبراير 2025 – أبريل 2025/);
+    assert.match(html, /\(3 شهور\)/);
+    assert.match(html, /المقارنة شهرية/);
+    assert.match(html, /متوسط الشهر في الفترة/);
+    assert.match(html, /\+١٠٠٪/);
+    assert.ok(!/٥٠٠٪/.test(html), 'the whole-period total must not be compared with a monthly average');
+    api.exportExpenseVarianceCsv();
+    assert.equal(calls.downloads[0].filename, 'manzil_expense_variance_2025-02_2025-04.csv');
+    const totalsRow = [...calls.downloads[0].rows[calls.downloads[0].rows.length - 1]];
+    assert.deepEqual(totalsRow, ['الإجمالي', '', 600, 200, 100, 100, '', '']);
+    await api.exportExpenseVariancePdf();
+    assert.equal(calls.pdfs[0].filename, 'manzil_expense_variance_2025-02_2025-04.pdf');
+    assert.match(calls.pdfs[0].html, /متوسط الشهر/);
+});
+
+test('expense variance screen treats a reversed period as the start month instead of going blank', () => {
+    const { api, elements } = loadInsights({ expenses: EXPENSE_FIXTURE });
+    elements.expenseVarianceFromMonth.value = 'يناير 2025';
+    elements.expenseVarianceToMonth.value = 'نوفمبر 2024';
+    api.generateExpenseVarianceReport();
+    const snapshot = api.getSelectedExpenseVarianceSnapshot();
+    assert.ok(snapshot, 'a reversed period still renders');
+    assert.equal(snapshot.monthsInPeriod, 1);
+    assert.equal(snapshot.periodLabel, 'يناير 2025');
 });

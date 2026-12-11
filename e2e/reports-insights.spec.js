@@ -128,7 +128,8 @@ test('expense variance report: preview, flags per category and stale guard', asy
     await expect(page.locator('#expenseVarianceCsvBtn')).toBeEnabled();
     await expect(page.locator('[data-report-nav="expenseVariance"]')).toHaveClass(/is-ready/);
     // تغيير الشهر يعطل التصدير حتى معاينة جديدة
-    await page.locator('#expenseVarianceMonth').selectOption('أكتوبر 2026');
+    await page.locator('#expenseVarianceFromMonth').selectOption('أكتوبر 2026');
+    await page.locator('#expenseVarianceToMonth').selectOption('أكتوبر 2026');
     await expect(page.locator('#expenseVariancePrintBtn')).toBeDisabled();
     await page.locator('#expenseVariancePanel').getByRole('button', { name: 'معاينة', exact: true }).click();
     await expect(preview).toContainText('ضمن المتوسط');
