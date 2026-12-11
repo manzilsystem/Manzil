@@ -1518,6 +1518,47 @@
                         <button type="button" data-on="click" data-action="exportAuditLogCsv" id="auditLogCsvBtn" class="ds-btn ds-btn--secondary"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
                     </div>
                 </div>
+                <hr class="border-t border-white/10 my-2">
+                <div class="space-y-3">
+                    <div class="flex items-start gap-2">
+                        <span class="report-tone-emerald" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
+                        <div class="min-w-0">
+                            <p class="font-bold">السجل الأمني</p>
+                            <p class="report-note">بيتكتب من قاعدة البيانات نفسها، مش من المتصفح: مين غيّر إيه وامتى، والمبلغ قبل وبعد.</p>
+                        </div>
+                    </div>
+                    <div class="report-toolbar no-print">
+                        <label class="report-field" for="securityAuditRange">
+                            <span>الفترة</span>
+                            <select id="securityAuditRange" class="report-control app-input border">
+                                <option value="7">آخر ٧ أيام</option>
+                                <option value="30" selected>آخر ٣٠ يوم</option>
+                                <option value="90">آخر ٩٠ يوم</option>
+                                <option value="all">كل الفترات</option>
+                            </select>
+                        </label>
+                        <label class="report-field" for="securityAuditTable">
+                            <span>النوع</span>
+                            <select id="securityAuditTable" class="report-control app-input border">
+                                <option value="">الكل</option>
+                                <option value="income">دفعات</option>
+                                <option value="expenses">مصروفات</option>
+                                <option value="residents">بيانات الملاك</option>
+                                <option value="buildings">إعدادات العمارة</option>
+                                <option value="building_members">عضويات</option>
+                                <option value="receipts">إيصالات</option>
+                                <option value="cash_transfers">تحويلات خزنة</option>
+                                <option value="owner_payment_reports">بلاغات دفعات</option>
+                            </select>
+                        </label>
+                        <button type="button" id="securityAuditLoadButton" data-on="click" data-action="loadSecurityAudit" class="ds-btn ds-btn--secondary"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> عرض السجل</button>
+                        <button type="button" id="securityAuditCsvBtn" data-on="click" data-action="exportSecurityAuditCsv" class="ds-btn ds-btn--secondary"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    </div>
+                    <p id="securityAuditStatus" class="report-note" role="status" aria-live="polite">اختر الفترة ثم اضغط «عرض السجل».</p>
+                    <div id="securityAuditPreview" class="report-preview" aria-live="polite">
+                        <p class="report-preview-empty">اختر الفترة ثم اضغط «عرض السجل».</p>
+                    </div>
+                </div>
             </div>
         </section>
         <footer id="appCopyright" class="text-center text-xs text-slate-500 leading-5 pt-2 no-print">
