@@ -406,15 +406,49 @@ function renderReportFilterSummaries() {
         summary.hidden = chips.length === 0;
         const toolbar = summary.closest('.report-toolbar') || summary.closest('.report-panel');
         const badge = /** @type {HTMLElement | null} */ (toolbar?.querySelector('[data-report-filters-count]'));
+        const folded = REPORT_FILTER_DESCRIPTORS[tab].filter(descriptor => {
+            const control = /** @type {HTMLInputElement | HTMLSelectElement | null} */ (document.getElementById(descriptor.id));
+            const raw = String(control?.value || '').trim();
+            return !!control?.closest('[data-report-fold]') && (descriptor.id.startsWith('arrears') || !/(From|To)$/.test(descriptor.id)) && raw && raw !== 'all' && raw !== 'none' && raw !== 'custom';
+        }).length;
         if (badge) {
-            const folded = REPORT_FILTER_DESCRIPTORS[tab].filter(descriptor => {
-                const control = /** @type {HTMLInputElement | HTMLSelectElement | null} */ (document.getElementById(descriptor.id));
-                const raw = String(control?.value || '').trim();
-                return !!control?.closest('[data-report-fold]') && (descriptor.id.startsWith('arrears') || !/(From|To)$/.test(descriptor.id)) && raw && raw !== 'all' && raw !== 'none' && raw !== 'custom';
-            }).length;
             badge.textContent = folded ? fmtNum(folded) : '';
             badge.hidden = !folded;
         }
+        // فلتر شغال = الشريط بيفتح لوحده، عشان مفيش فلتر بيأثر على الأرقام وهو مقفول.
+        if (folded && toolbar) {
+            toolbar.classList.add('is-open');
+            const toggle = /** @type {HTMLElement | null} */ (toolbar.querySelector('[data-report-filters-toggle]'));
+            if (toggle) toggle.setAttribute('aria-expanded', 'true');
+        }
+    });
+    renderReportToolbarCompactLines();
+}
+
+/** سطر واحد بيلخّص الفلاتر الحالية في شريط التقرير على الموبايل.
+ *  الشريط المطوي بيخفي الخانات، والسطر ده بيقول للمستخدم الفلاتر الشغالة
+ *  بدل ما تبقى مستخبية وهو بيقرا الأرقام. */
+function renderReportToolbarCompactLines() {
+    document.querySelectorAll('#tab-reports .report-toolbar').forEach(toolbar => {
+        const parts = [];
+        toolbar.querySelectorAll('.report-field select, .report-field input').forEach(control => {
+            const field = /** @type {HTMLInputElement | HTMLSelectElement} */ (control);
+            const raw = String(field.value || '').trim();
+            if (!raw || raw === 'all' || raw === 'none' || raw === 'custom') return;
+            const select = /** @type {HTMLSelectElement} */ (field);
+            const option = select.selectedOptions && select.selectedOptions[0];
+            const text = option ? String(option.textContent || '').trim() : raw;
+            if (text) parts.push(toArabicDigits(text));
+        });
+        let line = /** @type {HTMLElement | null} */ (toolbar.querySelector('[data-report-filter-line]'));
+        if (!parts.length) { if (line) line.remove(); return; }
+        if (!line) {
+            line = document.createElement('span');
+            line.setAttribute('data-report-filter-line', '');
+            line.className = 'report-filter-line';
+            toolbar.appendChild(line);
+        }
+        line.textContent = parts.join(' · ');
     });
 }
 

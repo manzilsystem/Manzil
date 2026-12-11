@@ -39,12 +39,15 @@ test('arrears report keeps the classification column and prints the filtered per
     };
     expect(await meta()).toContain('كل الفترات');
     await openReportFilters(page, '#arrearsFromMonth');
+    await openReportFilters(page, '#arrearsFromMonth');
     await page.locator('#arrearsFromMonth').selectOption('2024-02');
     expect(await meta()).toMatch(/^من .*٢٠٢٤|^من .*2024/);
     const toggle = page.locator('#arrearsPanel [data-report-filters-toggle]');
     if (await toggle.isVisible()) await expect(toggle.locator('[data-report-filters-count]')).toHaveText('١');
+    await openReportFilters(page, '#arrearsToMonth');
     await page.locator('#arrearsToMonth').selectOption('2024-03');
     expect(await meta()).toMatch(/^من .* إلى /);
+    await openReportFilters(page, '#arrearsFromMonth');
     await page.locator('#arrearsFromMonth').selectOption('');
     expect(await meta()).toMatch(/^حتى /);
 });
@@ -53,7 +56,9 @@ test('cash flow month table shows the movement count, even for a single month', 
     await prepare(page);
     await page.locator('[data-report-nav="cashflow"]').click();
     await openReportFilters(page, '#cashFlowFrom');
+    await openReportFilters(page, '#cashFlowFrom');
     await page.locator('#cashFlowFrom').selectOption('يناير 2024');
+    await openReportFilters(page, '#cashFlowTo');
     await page.locator('#cashFlowTo').selectOption('يناير 2024');
     await page.evaluate(() => {
         // the report card is live now: the «معاينة» button is hidden and the card
