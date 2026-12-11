@@ -90,13 +90,9 @@
         color: var(--ds-text-2);
         line-height: var(--ds-leading-body);
     }
-    .ow-figures dd {
-        font-size: var(--ds-text-figure);
-        font-weight: var(--ds-weight-black);
-        line-height: var(--ds-leading-tight);
-        font-variant-numeric: tabular-nums;
-    }
-    .ow-figures dd small { font-size: var(--ds-text-caption); font-weight: var(--ds-weight-bold); color: var(--ds-text-3); }
+    /* أرقام الشهر في البوابة مايتلمسوش خالص: المقاس والوزن اللي محمد اعتمدهم،
+       وأي تكبير بيخلي «متأخرات سابقة» تنزل سطرين على 360px. */
+
     .ow-figures .ow-figure-note { font-size: var(--ds-text-caption); color: var(--ds-text-3); line-height: var(--ds-leading-body); }
     /* أزرار البوابة: نفس نصف قطر المكوّن ونفس ألوان الأساسي */
     .ow-btn {
