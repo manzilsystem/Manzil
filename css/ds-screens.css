@@ -1,0 +1,93 @@
+/* =============================================================================
+   شاشات التطبيق على مكوّنات الديزاين سيستم — دفعة توحيد الجداول
+   -----------------------------------------------------------------------------
+   ملف موديول مستقل: مش جزء من css/style.css (اللي بيتقسّم على وكيل تاني)،
+   وبيتحمّل آخر ملف ستايل في index.html.
+
+   ليه ملف وسيط ومش كلاسات .ds-* على نفس الجداول؟
+   لأن جداول التقارير هي نفس الـDOM اللي بيتطبع. لو حطّينا كلاسات المكوّن على
+   نفس الجدول، قواعد المكوّن (اللي بتتحمّل بعد style.css) بتكسب على قواعد
+   الطبع في style.css، وده بيغيّر أعمدة ورق A4/A5. الطبع مقدّس، فالقرار:
+   شكل المكوّن على الشاشة، وقواعد الورق تفضل بتاعة style.css بالحرف.
+
+   القاعدة: كل قيمة هنا بتتقرا من توكنز المكوّن (--ds-*) — مفيش لون ولا مقاس
+   جديد — وكل قاعدة هنا scoped تحت @media screen عشان مفيش أي احتمال تسريب للورق.
+   ============================================================================= */
+
+@media screen {
+    /* إطار الجدول: نفس إطار .ds-table-wrap */
+    .sheet-wrap {
+        border: var(--ds-border-1) solid var(--ds-line);
+        border-radius: var(--ds-radius-field);
+        background: var(--ds-surface);
+    }
+
+    /* نفس قياس خط .ds-table */
+    .sheet-wrap:not(.sheet-cards) .sheet-table {
+        font-size: var(--ds-text-caption);
+        color: var(--ds-text);
+    }
+
+    /* رأس الجدول: نفس حشو ولون ووزن رأس .ds-table thead th.
+       .sheet-kpi مش داخل هنا: هو شريط إجماليات (صف أرقام كبير) وله قواعده. */
+    .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) thead th {
+        padding: var(--ds-space-2) var(--ds-space-2);
+        border-bottom: var(--ds-border-2) solid var(--ds-primary-line);
+        background: color-mix(in srgb, var(--ds-primary) 14%, var(--ds-surface));
+        color: var(--ds-text);
+        font-size: var(--ds-text-caption);
+        font-weight: var(--ds-weight-black);
+    }
+
+    /* خلايا الجسم: نفس حشو وحدود .ds-table tbody td.
+       الحشو الأفقي بيفضل --ds-space-2 (8px) مش --ds-space-3 (12px): جداول التقارير
+       بأعمدة كتير، و12px بيزوّد عرض الجدول 88px في تقرير الفترة فيطلع تمرير أفقي
+       جوه الجدول على 1440 — ومحمد طالب مفيش تمرير أفقي. المكوّن نفسه بيتعامل مع
+       الحشو الأفقي كبعد مرن (بينزّله لـ--ds-space-1 تحت 420px). */
+    .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tbody td,
+    .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tbody th {
+        padding: var(--ds-space-2) var(--ds-space-2);
+        border-bottom: var(--ds-border-1) solid var(--ds-line);
+        border-inline-start: var(--ds-border-1) solid var(--ds-line);
+        line-height: var(--ds-leading-body);
+    }
+    .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tbody tr > :first-child { border-inline-start: 0; }
+    .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tbody tr:nth-child(even) {
+        background: color-mix(in srgb, var(--ds-surface-2) 55%, transparent);
+    }
+    .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tbody tr:hover { background: var(--ds-hover-tint); }
+
+    /* التذييل (صف الإجمالي): نفس تذييل .ds-table tfoot */
+    .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tfoot td,
+    .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tfoot th {
+        padding: var(--ds-space-2) var(--ds-space-2);
+        border-top: var(--ds-border-2) solid var(--ds-primary-line);
+        background: color-mix(in srgb, var(--ds-primary) 10%, var(--ds-surface));
+    }
+
+    /* نمط الكروت على الموبايل (.sheet-cards) مستثنى بالكامل: هو تخطيط كارت مش جدول،
+       وحشو الخلية فيه لازم يفضل صفر. */
+
+    /* صف «مفيش بيانات»: مساحة المكوّن بدل الحشو الكبير القديم */
+    .sheet-wrap:not(.sheet-cards) .sheet-table .sheet-empty {
+        padding: var(--ds-space-6) var(--ds-space-4) !important;
+    }
+
+    /* على الموبايل المكوّن بيقلّل الحشو الأفقي لـ--ds-space-1 عشان الأعمدة تدخل.
+       قواعد style.css بتحدد 12.75px وحشو 5.95px تحت 640 — نرجّعهم لمقياس المكوّن. */
+    @media (max-width: 639.98px) {
+        .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) th,
+        .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) td {
+            font-size: var(--ds-text-caption);
+        }
+    }
+    @media (max-width: 420px) {
+        .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) thead th,
+        .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tbody td,
+        .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tbody th,
+        .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tfoot td,
+        .sheet-wrap:not(.sheet-cards) .sheet-table:not(.sheet-kpi) tfoot th {
+            padding-inline: var(--ds-space-1);
+        }
+    }
+}
