@@ -1819,9 +1819,8 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     #printableArea .sheet-table tbody .sheet-num,
     #printableArea .sheet-table tfoot .sheet-num { white-space: nowrap; }
     #printableArea .sheet-kpi tbody td { white-space: normal; }
-    /* The totals row belongs to the table above it, never to a sheet of its own. */
-    #printableArea .sheet-table tfoot { break-inside: avoid; page-break-inside: avoid; break-before: avoid; page-break-before: avoid; }
-    #printableArea .sheet-table tbody tr:last-child { break-after: avoid; page-break-after: avoid; }
+    /* The totals row stays in one piece; it does not drag the whole table to a fresh sheet. */
+    #printableArea .sheet-table tfoot { break-inside: avoid; page-break-inside: avoid; }
     #printableArea .sheet-kpi tbody td { padding: var(--space-30); font-size: var(--font-85); }
     #printableArea .sheet-kpi .report-stat { padding: var(--space-30); }
     /* The page header already prints the report title and building; do not repeat it inside the card. */
@@ -1856,7 +1855,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     /* The totals row kept its text but the block's frame cut its lower half. */
     #printableArea .report-block, #printableArea .sheet-wrap { overflow: visible !important; }
     #printableArea .sheet-table tfoot tr td { padding-bottom: var(--space-40) !important; }
-    html[data-print-paper="A5"] #printableArea .report-preview-flow > .report-block { padding-bottom: var(--space-80) !important; }
+
     /* A card that starts at the bottom of a page must not continue on the next one alone. */
     #printableArea .report-block, #printableArea .report-preview-flow > .report-block,
     #printableArea .report-table-wrap, #printableArea .report-stats, #printableArea .report-chart { break-inside: avoid; page-break-inside: avoid; }
@@ -7028,10 +7027,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     html[data-print-paper="A5"] #printableArea .report-block,
     html[data-print-paper="A5"] #printableArea .report-preview-flow > .report-block,
     html[data-print-paper="A5"] #printableArea .report-table-wrap { break-inside: auto; page-break-inside: auto; max-height: none !important; }
-    /* A block that does not fit the rest of the sheet starts on the next one whole: when it began at the
-       sheet edge its frame painted an empty rounded box there while its content moved on. */
-    html[data-print-paper="A5"] #printableArea .report-block,
-    html[data-print-paper="A5"] #printableArea .report-preview-flow > .report-block { break-inside: avoid; page-break-inside: avoid; }
+
     html[data-print-paper="A5"] #printableArea .report-stats,
     html[data-print-paper="A5"] #printableArea .report-chart,
     html[data-print-paper="A5"] #printableArea .report-answer { break-inside: avoid; page-break-inside: avoid; }
