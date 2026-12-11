@@ -217,9 +217,11 @@
 
     function attentionCard(items, limit) {
         const top = C.sortFollowups(items).slice(0, limit);
+        // من غير عمود «القيمة»: بنود المتابعة مالهاش قيمة رقمية واحدة، والعمود كان
+        // بيطلع كله شرطات وبيبان ناقص. الأرقام موجودة في نص التفصيل جوه الجدول.
         const rows = top.length
-            ? top.map(item => `<div class="pf-it"><span>${esc(item.title)} · ${esc(item.buildingName)}</span><b>${esc(item.value)}</b></div>`).join('')
-            : '<div class="pf-it"><span>مفيش بنود محتاجة انتباه دلوقتي</span><b>—</b></div>';
+            ? top.map(item => `<div class="pf-it"><span>${esc(item.title)} · ${esc(item.buildingName)}</span></div>`).join('')
+            : '<div class="pf-it"><span>مفيش بنود محتاجة انتباه دلوقتي</span></div>';
         return `<div class="pf-card2"><h4>يحتاج انتباهك</h4>${rows}</div>`;
     }
 
