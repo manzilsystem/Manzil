@@ -68,6 +68,44 @@
     /* نمط الكروت على الموبايل (.sheet-cards) مستثنى بالكامل: هو تخطيط كارت مش جدول،
        وحشو الخلية فيه لازم يفضل صفر. */
 
+
+    /* -----------------------------------------------------------------------
+       جداول بوابة المنصة (#platformApp .pf-t): نفس مكوّن الجدول — نفس الحشو
+       ونفس لون الرأس ونفس ارتفاع الصف ونفس التخطيط المتناوب ونفس لون الحدود.
+       القواعد هنا لازم تحمل #platformApp عشان تغلب قواعد platform.css.
+       ----------------------------------------------------------------------- */
+    #platformApp .pf-tablewrap,
+    [data-theme] #platformApp .pf-tablewrap {
+        border: var(--ds-border-1) solid var(--ds-line);
+        border-radius: var(--ds-radius-field);
+        background: var(--ds-surface);
+    }
+    #platformApp .pf-t thead th,
+    [data-theme] #platformApp .pf-t thead th {
+        padding: var(--ds-space-2) var(--ds-space-3);
+        background: color-mix(in srgb, var(--ds-primary) 14%, var(--ds-surface));
+        color: var(--ds-text);
+        font-size: var(--ds-text-caption);
+        font-weight: var(--ds-weight-black);
+        border-bottom: var(--ds-border-2) solid var(--ds-primary-line);
+        border-inline-start: 0;
+    }
+    #platformApp .pf-t tbody td,
+    [data-theme] #platformApp .pf-t tbody td {
+        padding: var(--ds-space-2) var(--ds-space-3);
+        font-size: var(--ds-text-caption);
+        border-bottom: var(--ds-border-1) solid var(--ds-line);
+        border-inline-start: var(--ds-border-1) solid var(--ds-line);
+    }
+    #platformApp .pf-t tbody td:first-child,
+    [data-theme] #platformApp .pf-t tbody td:first-child { border-inline-start: 0; }
+    #platformApp .pf-t tbody tr:nth-child(even) td,
+    [data-theme] #platformApp .pf-t tbody tr:nth-child(even) td {
+        background: color-mix(in srgb, var(--ds-surface-2) 55%, transparent);
+    }
+    #platformApp .pf-t tbody tr:hover td,
+    [data-theme] #platformApp .pf-t tbody tr:hover td { background: var(--ds-hover-tint); }
+
     /* صف «مفيش بيانات»: مساحة المكوّن بدل الحشو الكبير القديم */
     .sheet-wrap:not(.sheet-cards) .sheet-table .sheet-empty {
         padding: var(--ds-space-6) var(--ds-space-4) !important;
