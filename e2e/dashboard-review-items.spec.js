@@ -26,7 +26,7 @@ test('the dashboard KPI subtitles state the period on a 360 phone', async ({ pag
     await loadShell(page);
     await page.waitForFunction(() => typeof window.renderAll === 'function');
     await page.evaluate(SEED, { withPhone: true });
-    for (const id of ['incomePeriodLabel', 'expensePeriodLabel']) {
+    for (const [id, total] of [['incomePeriodLabel', 'إجمالي كل التحصيلات'], ['expensePeriodLabel', 'إجمالي كل المصروفات']]) {
         const box = await page.evaluate(selector => {
             const element = document.getElementById(selector);
             const rect = element.getBoundingClientRect();
@@ -35,7 +35,7 @@ test('the dashboard KPI subtitles state the period on a 360 phone', async ({ pag
         expect(box.display, `${id} display`).not.toBe('none');
         expect(box.height, `${id} is on screen`).toBeGreaterThan(0);
         expect(box.text).toMatch(/نوفمبر ٢٠٢٦/);
-        expect(box.text).toMatch(/الإجمالي/);
+        expect(box.text).toContain(total);
     }
 });
 
