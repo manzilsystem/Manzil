@@ -83,6 +83,7 @@ async function expectKpi(preview, label, rawValue) {
 
 async function previewMonth(page, month) {
     await openReportPanel(page, 'landlord');
+    await openReportFilters(page, '#reportMonthSelect');
     await page.locator('#reportMonthSelect').selectOption(month);
     // Click preview button using the actual button click to ensure all event handlers fire
     await page.evaluate(() => {
@@ -99,8 +100,11 @@ async function previewMonth(page, month) {
 
 async function previewPeriod(page, from, to) {
     await openReportPanel(page, 'period');
+    await openReportFilters(page, '#periodReportPreset');
     await page.locator('#periodReportPreset').selectOption('custom');
+    await openReportFilters(page, '#periodReportFrom');
     await page.locator('#periodReportFrom').selectOption(from);
+    await openReportFilters(page, '#periodReportTo');
     await page.locator('#periodReportTo').selectOption(to);
     await page.evaluate(() => {
         // the report card is live now: the «معاينة» button is hidden and the card
@@ -133,6 +137,7 @@ async function previewAdjustments(page) {
 
 async function previewStatement(page) {
     await openReportPanel(page, 'statement');
+    await openReportFilters(page, '#statementResidentSelect');
     await page.locator('#statementResidentSelect').selectOption('r1');
     await page.evaluate(() => {
         // the report card is live now: the «معاينة» button is hidden and the card
@@ -278,6 +283,7 @@ test('period comparison renders a comparison table when a mode is selected', asy
     await openReports(page);
     await openReportPanel(page, 'period');
     await page.evaluate(() => { const t = document.querySelector('#periodReportFrom')?.closest('.report-toolbar'); t?.classList.add('is-open'); });
+    await openReportFilters(page, '#periodReportComparison');
     await page.locator('#periodReportComparison').selectOption('previous_year');
     // The comparison year needs real movements, otherwise the report says there is nothing to compare with.
     await page.evaluate(() => { state.income.push({ id: 'cmp1', residentId: state.residents[0].id, month: 'يناير 2023', amount: 100, purposeCode: 'subscription', paymentMethod: 'cash', date: '2023-01-05T12:00:00' }); });
@@ -291,11 +297,13 @@ test('report filters can be saved as a template and re-applied, surviving reload
     await openReportPanel(page, 'period');
     const fold = page.locator('#reportTemplates-period');
     await fold.locator('summary').click();
+    await openReportFilters(page, '#periodReportPreset');
     await page.locator('#periodReportPreset').selectOption('12');
     await fold.locator('[data-report-template-name]').fill('قالب اختبار');
     await fold.locator('[data-report-template-save]').click();
     await expect(fold.locator('[data-report-template-list]')).toContainText('قالب اختبار');
 
+    await openReportFilters(page, '#periodReportPreset');
     await page.locator('#periodReportPreset').selectOption('3');
     await fold.locator('[data-report-template-apply]').click();
     await expect(page.locator('#periodReportPreset')).toHaveValue('12');
@@ -335,6 +343,7 @@ test('report output follows the live report instead of a preview step', async ({
 
     // Changing the month regenerates the report in place (debounced) and the
     // output buttons come back enabled once the fresh report is on screen.
+    await openReportFilters(page, '#reportMonthSelect');
     await page.locator('#reportMonthSelect').selectOption('فبراير 2024');
     await expect(page.locator('#landlordReportPreview')).toContainText('تقرير فبراير ٢٠٢٤', { timeout: 15_000 });
     await expect(printButton).toBeEnabled();
@@ -714,6 +723,7 @@ test('re-entering the reports tab lands on the index, printing keeps the open re
     await expect(page.locator('#landlordReportPrint')).toBeHidden();
 
     await openReportPanel(page, 'statement');
+    await openReportFilters(page, '#statementResidentSelect');
     await page.locator('#statementResidentSelect').selectOption('r1');
     await page.evaluate(() => {
         // the report card is live now: the «معاينة» button is hidden and the card
@@ -762,6 +772,7 @@ test('period report keeps print and csv live on the selected range', async ({ pa
     await expect(exportButton).toBeEnabled();
 
     // تضييق الفترة يعيد رسم التقرير في مكانه، فينزل الجدول لشهر واحد والأزرار تفضل شغالة.
+    await openReportFilters(page, '#periodReportTo');
     await page.locator('#periodReportTo').selectOption('يناير 2024');
     await expect(preview).toContainText('يناير ٢٠٢٤ – يناير ٢٠٢٤');
     await expect(monthTable.locator('tbody tr')).toHaveCount(1);
@@ -861,6 +872,7 @@ test('period channel split matches between preview and csv', async ({ page }) =>
 test('period quick preset fills both month selects', async ({ page }) => {
     await openReports(page);
     await openReportPanel(page, 'period');
+    await openReportFilters(page, '#periodReportPreset');
     await page.locator('#periodReportPreset').selectOption('3');
     const range = await page.evaluate(() => ({
         from: document.getElementById('periodReportFrom').value,
@@ -897,8 +909,10 @@ test('an invalid range keeps the last good report and flags the filter', async (
     await expect(exportButton).toBeEnabled();
 
     // نهاية قبل البداية: آخر تقرير سليم يفضل زي ما هو، والخطأ يظهر على الفلتر نفسه.
+    await openReportFilters(page, '#periodReportTo');
     await page.locator('#periodReportTo').selectOption('يناير 2024');
     await expect(preview).toContainText('يناير ٢٠٢٤ – يناير ٢٠٢٤');
+    await openReportFilters(page, '#periodReportFrom');
     await page.locator('#periodReportFrom').selectOption('فبراير 2024');
     await expect(card.locator('[data-report-live-error]')).toBeVisible();
     await expect(card.locator('[data-report-live-error]')).toContainText('شهر البداية بعد شهر النهاية');
@@ -1116,7 +1130,9 @@ test('landlord purpose filter scopes collections and replaces dues with purpose 
     });
 
     await openReportPanel(page, 'landlord');
+    await openReportFilters(page, '#reportMonthSelect');
     await page.locator('#reportMonthSelect').selectOption('يناير 2024');
+    await openReportFilters(page, '#landlordReportPurpose');
     await openReportFilters(page, '#landlordReportPurpose');
     await page.locator('#landlordReportPurpose').selectOption('development');
     await page.evaluate(() => {
@@ -1147,6 +1163,7 @@ test('landlord purpose filter scopes collections and replaces dues with purpose 
 
     await openReportFilters(page, '#landlordReportPurpose');
 
+    await openReportFilters(page, '#landlordReportPurpose');
     await page.locator('#landlordReportPurpose').selectOption('subscription');
     await expectReportStaysLive(page, 'landlord', preview, page.locator('#reportExportBtn'));
 });
@@ -1163,7 +1180,9 @@ test('landlord fund filter scopes movements and expenses and hides building-wide
     });
 
     await openReportPanel(page, 'landlord');
+    await openReportFilters(page, '#reportMonthSelect');
     await page.locator('#reportMonthSelect').selectOption('يناير 2024');
+    await openReportFilters(page, '#landlordReportCashAccount');
     await openReportFilters(page, '#landlordReportCashAccount');
     await page.locator('#landlordReportCashAccount').selectOption('development');
     await page.evaluate(() => {
@@ -1196,6 +1215,7 @@ test('landlord fund filter scopes movements and expenses and hides building-wide
 
     await openReportFilters(page, '#landlordReportCashAccount');
 
+    await openReportFilters(page, '#landlordReportCashAccount');
     await page.locator('#landlordReportCashAccount').selectOption('emergency');
     await expectReportStaysLive(page, 'landlord', preview, page.locator('#reportExportBtn'));
 });
@@ -1212,7 +1232,9 @@ test('landlord payment method filter scopes collections and hides building-wide 
     });
 
     await openReportPanel(page, 'landlord');
+    await openReportFilters(page, '#reportMonthSelect');
     await page.locator('#reportMonthSelect').selectOption('يناير 2024');
+    await openReportFilters(page, '#landlordReportPaymentMethod');
     await openReportFilters(page, '#landlordReportPaymentMethod');
     await page.locator('#landlordReportPaymentMethod').selectOption('wallet');
     await page.evaluate(() => {
@@ -1243,6 +1265,7 @@ test('landlord payment method filter scopes collections and hides building-wide 
 
     await openReportFilters(page, '#landlordReportPaymentMethod');
 
+    await openReportFilters(page, '#landlordReportPaymentMethod');
     await page.locator('#landlordReportPaymentMethod').selectOption('instapay');
     await expectReportStaysLive(page, 'landlord', preview, page.locator('#reportExportBtn'));
 });
@@ -1258,10 +1281,14 @@ test('period purpose filter switches to purpose columns and scopes its csv', asy
     });
 
     await openReportPanel(page, 'period');
+    await openReportFilters(page, '#periodReportPreset');
     await page.locator('#periodReportPreset').selectOption('custom');
+    await openReportFilters(page, '#periodReportFrom');
     await page.locator('#periodReportFrom').selectOption('يناير 2024');
+    await openReportFilters(page, '#periodReportTo');
     await page.locator('#periodReportTo').selectOption('فبراير 2024');
     await page.evaluate(() => { const t = document.querySelector('#periodReportFrom')?.closest('.report-toolbar'); t?.classList.add('is-open'); });
+    await openReportFilters(page, '#periodReportPurpose');
     await page.locator('#periodReportPurpose').selectOption('development');
     await page.evaluate(() => {
         // the report card is live now: the «معاينة» button is hidden and the card
@@ -1305,10 +1332,14 @@ test('period fund filter scopes income and expenses and exports fund columns', a
     });
 
     await openReportPanel(page, 'period');
+    await openReportFilters(page, '#periodReportPreset');
     await page.locator('#periodReportPreset').selectOption('custom');
+    await openReportFilters(page, '#periodReportFrom');
     await page.locator('#periodReportFrom').selectOption('يناير 2024');
+    await openReportFilters(page, '#periodReportTo');
     await page.locator('#periodReportTo').selectOption('فبراير 2024');
     await page.evaluate(() => { const t = document.querySelector('#periodReportFrom')?.closest('.report-toolbar'); t?.classList.add('is-open'); });
+    await openReportFilters(page, '#periodReportCashAccount');
     await page.locator('#periodReportCashAccount').selectOption('development');
     await page.evaluate(() => {
         // the report card is live now: the «معاينة» button is hidden and the card
@@ -1337,6 +1368,7 @@ test('period fund filter scopes income and expenses and exports fund columns', a
     expect(csv).not.toContain('"المستحق"');
 
     await page.evaluate(() => { const t = document.querySelector('#periodReportFrom')?.closest('.report-toolbar'); t?.classList.add('is-open'); });
+    await openReportFilters(page, '#periodReportCashAccount');
     await page.locator('#periodReportCashAccount').selectOption('emergency');
     await expectReportStaysLive(page, 'period', preview, page.locator('#periodReportExportBtn'));
 });
@@ -1353,9 +1385,13 @@ test('expenses report scopes by period, fund and category and exports csv', asyn
     });
 
     await openReportPanel(page, 'expenses');
+    await openReportFilters(page, '#expensesReportFrom');
     await page.locator('#expensesReportFrom').selectOption('يناير 2024');
+    await openReportFilters(page, '#expensesReportTo');
     await page.locator('#expensesReportTo').selectOption('فبراير 2024');
+    await openReportFilters(page, '#expensesReportCashAccount');
     await page.locator('#expensesReportCashAccount').selectOption('development');
+    await openReportFilters(page, '#expensesReportCategory');
     await page.locator('#expensesReportCategory').selectOption('تطوير');
     await page.evaluate(() => {
         // the report card is live now: the «معاينة» button is hidden and the card
@@ -1389,6 +1425,7 @@ test('expenses report scopes by period, fund and category and exports csv', asyn
     expect(csv).toContain('"الإجمالي","","","","30"');
     expect(csv).not.toContain('كهرباء');
 
+    await openReportFilters(page, '#expensesReportCategory');
     await page.locator('#expensesReportCategory').selectOption('');
     await expect(preview).not.toContainText('المصروفات معروضة لتصنيف «تطوير» فقط');
     await expectReportStaysLive(page, 'expenses', preview, page.locator('#expensesReportExportBtn'));
@@ -1407,8 +1444,11 @@ test('adjustments report scopes the period to one apartment and exports csv', as
     });
 
     await openReportPanel(page, 'adjustments');
+    await openReportFilters(page, '#adjustmentsReportFrom');
     await page.locator('#adjustmentsReportFrom').selectOption('يناير 2024');
+    await openReportFilters(page, '#adjustmentsReportTo');
     await page.locator('#adjustmentsReportTo').selectOption('فبراير 2024');
+    await openReportFilters(page, '#adjustmentsReportResident');
     await page.locator('#adjustmentsReportResident').selectOption('r2');
     await page.evaluate(() => {
         // the report card is live now: the «معاينة» button is hidden and the card
@@ -1426,10 +1466,13 @@ test('adjustments report scopes the period to one apartment and exports csv', as
     await expect(preview).not.toContainText('حالة وفاة');
     await expect(page.locator('#adjustmentsReportExportBtn')).toBeEnabled();
 
+    await openReportFilters(page, '#adjustmentsReportKind');
     await page.locator('#adjustmentsReportKind').selectOption('waiver');
     await expectReportStaysLive(page, 'adjustments', preview, page.locator('#adjustmentsReportExportBtn'));
 
+    await openReportFilters(page, '#adjustmentsReportKind');
     await page.locator('#adjustmentsReportKind').selectOption('');
+    await openReportFilters(page, '#adjustmentsReportResident');
     await page.locator('#adjustmentsReportResident').selectOption('r1');
     await page.evaluate(() => {
         // the report card is live now: the «معاينة» button is hidden and the card
@@ -1451,6 +1494,7 @@ test('adjustments report scopes the period to one apartment and exports csv', as
     expect(csv).toContain('"الإجمالي","","","","40"');
     expect(csv).not.toContain('سعيد');
 
+    await openReportFilters(page, '#adjustmentsReportTo');
     await page.locator('#adjustmentsReportTo').selectOption('يناير 2024');
     await expect(preview).toContainText('يناير ٢٠٢٤ – يناير ٢٠٢٤');
     await expectReportStaysLive(page, 'adjustments', preview, page.locator('#adjustmentsReportExportBtn'));
@@ -1464,7 +1508,9 @@ test('statement purpose filter scopes movements and hides the dues ledger', asyn
     });
 
     await openReportPanel(page, 'statement');
+    await openReportFilters(page, '#statementResidentSelect');
     await page.locator('#statementResidentSelect').selectOption('r1');
+    await openReportFilters(page, '#statementPurpose');
     await page.locator('#statementPurpose').selectOption('development');
     await page.evaluate(() => {
         // the report card is live now: the «معاينة» button is hidden and the card
@@ -1492,6 +1538,7 @@ test('statement purpose filter scopes movements and hides the dues ledger', asyn
     expect(csv).toContain('"الغرض","تطوير"');
     expect(csv).not.toContain('"الشهر","المستحق","المدفوع","المتبقي","الحالة"');
 
+    await openReportFilters(page, '#statementPurpose');
     await page.locator('#statementPurpose').selectOption('');
     await expectReportStaysLive(page, 'statement', preview, page.locator('#statementCsvBtn'));
 });
@@ -1530,7 +1577,9 @@ test('landlord apartment filter scopes the month to one flat and exports it', as
     });
 
     await openReportPanel(page, 'landlord');
+    await openReportFilters(page, '#reportMonthSelect');
     await page.locator('#reportMonthSelect').selectOption('يناير 2024');
+    await openReportFilters(page, '#landlordReportResident');
     await openReportFilters(page, '#landlordReportResident');
     await page.locator('#landlordReportResident').selectOption('r2');
     await page.evaluate(() => {
@@ -1562,6 +1611,7 @@ test('landlord apartment filter scopes the month to one flat and exports it', as
 
     await openReportFilters(page, '#landlordReportResident');
 
+    await openReportFilters(page, '#landlordReportResident');
     await page.locator('#landlordReportResident').selectOption('r1');
     await expect(preview).toContainText('أحمد');
     await expect(preview).not.toContainText('سعيد');
@@ -1581,10 +1631,14 @@ test('period apartment filter scopes months, dues and csv to one flat', async ({
     });
 
     await openReportPanel(page, 'period');
+    await openReportFilters(page, '#periodReportPreset');
     await page.locator('#periodReportPreset').selectOption('custom');
+    await openReportFilters(page, '#periodReportFrom');
     await page.locator('#periodReportFrom').selectOption('يناير 2024');
+    await openReportFilters(page, '#periodReportTo');
     await page.locator('#periodReportTo').selectOption('فبراير 2024');
     await page.evaluate(() => { const t = document.querySelector('#periodReportFrom')?.closest('.report-toolbar'); t?.classList.add('is-open'); });
+    await openReportFilters(page, '#periodReportResident');
     await page.locator('#periodReportResident').selectOption('r2');
     await page.evaluate(() => {
         // the report card is live now: the «معاينة» button is hidden and the card
@@ -1613,6 +1667,7 @@ test('period apartment filter scopes months, dues and csv to one flat', async ({
     expect(csv).not.toContain('"أحمد"');
 
     await page.evaluate(() => { const t = document.querySelector('#periodReportFrom')?.closest('.report-toolbar'); t?.classList.add('is-open'); });
+    await openReportFilters(page, '#periodReportResident');
     await page.locator('#periodReportResident').selectOption('r1');
     await expectKpi(preview, 'المستحق', '200 ج.م');
     await expectReportStaysLive(page, 'period', preview, page.locator('#periodReportExportBtn'));
@@ -1696,6 +1751,7 @@ test('guided steps and live status follow the single stage output gate', async (
     await expect(page.locator('[data-report-step="export"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#landlordReportPrint .report-actions')).toHaveClass(/report-focus-flash/);
 
+    await openReportFilters(page, '#reportMonthSelect');
     await page.locator('#reportMonthSelect').selectOption('فبراير 2024');
     await expect(page.locator('#landlordReportPreview')).toContainText('تقرير فبراير ٢٠٢٤');
     await expect(page.locator('#reportViewStatus')).toHaveClass(/is-ready/);
@@ -1710,6 +1766,7 @@ test('active filter chips and clearing stay in sync with the output gate', async
     await expect(summary).toBeVisible();
     await expect(summary).toContainText('من شهر');
 
+    await openReportFilters(page, '#expensesReportCashAccount');
     await page.locator('#expensesReportCashAccount').selectOption('development');
     await expect(summary).toContainText('الصندوق');
     await page.evaluate(() => {
@@ -1719,6 +1776,7 @@ test('active filter chips and clearing stay in sync with the output gate', async
     });
     await expect(page.locator('#expensesReportPrintBtn')).toBeEnabled();
 
+    await openReportFilters(page, '#expensesReportCashAccount');
     await page.locator('#expensesReportCashAccount').selectOption('emergency');
     await expect(summary).toContainText('صندوق الصيانة الطارئة');
     // الفلتر الجديد يعيد رسم البطاقة في مكانها، والتصدير يفضل شغال.
@@ -1821,7 +1879,9 @@ test('cash flow report previews months and exports csv', async ({ page }) => {
 
     await openReportFilters(page, '#cashFlowFrom');
 
+    await openReportFilters(page, '#cashFlowFrom');
     await page.locator('#cashFlowFrom').selectOption('يناير 2024');
+    await openReportFilters(page, '#cashFlowTo');
     await openReportFilters(page, '#cashFlowTo');
     await page.locator('#cashFlowTo').selectOption('فبراير 2024');
     await page.evaluate(() => {
@@ -1854,6 +1914,7 @@ test('cash flow report previews months and exports csv', async ({ page }) => {
 
     await openReportFilters(page, '#cashFlowCashAccount');
 
+    await openReportFilters(page, '#cashFlowCashAccount');
     await page.locator('#cashFlowCashAccount').selectOption('development');
     await expectReportStaysLive(page, 'cashflow', preview, page.locator('#cashFlowExportBtn'));
 });
@@ -1862,7 +1923,9 @@ test('apartment performance previews dues, applies the apartment filter and expo
     await openReports(page);
     await openReportPanel(page, 'apartments');
 
+    await openReportFilters(page, '#apartmentsReportFrom');
     await page.locator('#apartmentsReportFrom').selectOption('يناير 2024');
+    await openReportFilters(page, '#apartmentsReportTo');
     await page.locator('#apartmentsReportTo').selectOption('فبراير 2024');
     await page.evaluate(() => {
         // the report card is live now: the «معاينة» button is hidden and the card
@@ -1882,6 +1945,7 @@ test('apartment performance previews dues, applies the apartment filter and expo
     await expect(chartFold.locator('canvas')).toHaveCount(0);
     await expect(page.locator('#apartmentsExportBtn')).toBeEnabled();
 
+    await openReportFilters(page, '#apartmentsReportResident');
     await page.locator('#apartmentsReportResident').selectOption('r1');
     await expectReportStaysLive(page, 'apartments', preview, page.locator('#apartmentsExportBtn'));
     await page.evaluate(() => {
@@ -1933,7 +1997,9 @@ test('report tables are ruled, striped and readable', async ({ page }) => {
     // The default period (last 6 months) has no seeded payments, so the master tables would be empty.
     // Aim at the seeded يناير/فبراير 2024 range and read the monthly-movement table, which then has real rows.
     await openReportFilters(page, '#cashFlowFrom');
+    await openReportFilters(page, '#cashFlowFrom');
     await page.locator('#cashFlowFrom').selectOption('يناير 2024');
+    await openReportFilters(page, '#cashFlowTo');
     await openReportFilters(page, '#cashFlowTo');
     await page.locator('#cashFlowTo').selectOption('فبراير 2024');
     await page.evaluate(() => {

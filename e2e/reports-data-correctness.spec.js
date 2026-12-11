@@ -46,9 +46,13 @@ test('period comparison with no data in the previous period says so instead of s
     await page.evaluate(() => { document.querySelector('#periodReportFrom')?.closest('.report-toolbar')?.classList.add('is-open'); });
     await page.locator('[data-report-nav="period"]').click();
     await openReportFilters(page, '#periodReportFrom');
+    await openReportFilters(page, '#periodReportPreset');
     await page.locator('#periodReportPreset').selectOption('custom');
+    await openReportFilters(page, '#periodReportFrom');
     await page.locator('#periodReportFrom').selectOption('يناير 2024');
+    await openReportFilters(page, '#periodReportTo');
     await page.locator('#periodReportTo').selectOption('فبراير 2024');
+    await openReportFilters(page, '#periodReportComparison');
     await page.locator('#periodReportComparison').selectOption('previous');
     await page.evaluate(() => {
         // the report card is live now: the «معاينة» button is hidden and the card

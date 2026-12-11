@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell, loadAssistant } = require('./helpers');
+const { loadShell, loadAssistant, openReportFilters } = require('./helpers');
 
 // Every number a person reads is Arabic-Indic. Phones, receipt codes and stored records keep
 // Latin digits, so the check drops phone-like runs before looking for a Latin digit.

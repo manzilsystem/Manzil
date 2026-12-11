@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loadShell } = require('./helpers');
+const { loadShell, openReportFilters } = require('./helpers');
 
 // A re-render rebuilds the month selects. They must keep the user's range and, when empty, default to the last 6 months, never collapse to the oldest month.
 test('report month ranges keep their selection and default to the last 6 months across re-renders', async ({ page }) => {

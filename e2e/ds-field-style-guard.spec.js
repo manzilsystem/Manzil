@@ -29,7 +29,7 @@ const computed = (page, selector) => page.evaluate(selector => {
     const cs = getComputedStyle(el);
     // الارتفاع بالكسور كمان: خط Cairo بيرسم ٤٣٫٥–٤٤px على ٣٩٠، والتقريب لعدد صحيح
     // كان بيقلب التست لـ٤٣ على ماكينة CI حسب تقريب الرسم.
-    return { height: Math.round(rect.height), heightExact: rect.height, fontSize: cs.fontSize, radius: cs.borderRadius, width: Math.round(rect.width) };
+    return { height: Math.round(rect.height), heightExact: rect.height, minHeight: cs.minHeight, fontSize: cs.fontSize, radius: cs.borderRadius, width: Math.round(rect.width) };
 }, selector);
 
 test('resident modal fields keep the shared field style on a 390 phone', async ({ page }) => {
@@ -46,7 +46,10 @@ test('resident modal fields keep the shared field style on a 390 phone', async (
         const box = await computed(page, `#${id}`);
         expect(box, `${id} is on screen`).not.toBeNull();
         expect(box.width).toBeGreaterThan(0);
-        expect(box.heightExact, `${id} height`).toBeGreaterThanOrEqual(43.5);
+        // الحارس على min-height المحسوب (٤٤px) مش على بكسل الرسم: Cairo بيرسم ٤٣٫١–٤٤ حسب الماكينة،
+        // والانهيار اللي بنحرس منه كان بينزل لـ٣٦–٣٨px.
+        expect(box.minHeight, `${id} min-height`).toBe('44px');
+        expect(box.heightExact, `${id} height`).toBeGreaterThanOrEqual(43);
         expect(box.heightExact, `${id} height`).toBeLessThanOrEqual(45);
         expect(box.fontSize, `${id} font-size`).toBe('16px');
     }
