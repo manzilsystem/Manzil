@@ -68,6 +68,53 @@
     /* نمط الكروت على الموبايل (.sheet-cards) مستثنى بالكامل: هو تخطيط كارت مش جدول،
        وحشو الخلية فيه لازم يفضل صفر. */
 
+
+    /* -----------------------------------------------------------------------
+       عناصر قائمة الإشعارات: نفس العنصر في مركز إشعارات المدير ودرج إشعارات
+       المالك — نفس الحشو، ونفس سلم الخط (عنوان/نص/وقت)، ونفس الفاصل، ونفس
+       حالة «مقروء». القيم كلها من توكنز المكوّنات.
+       ----------------------------------------------------------------------- */
+    .manager-notification-row,
+    .ow-notif {
+        padding: var(--ds-space-3) 0;
+        border-block-end: var(--ds-border-1) solid var(--ds-line);
+        border-top: 0;
+    }
+    .manager-notification-row:last-child,
+    .ow-notif:last-child { border-block-end: 0; }
+    .manager-notification-row:hover,
+    .ow-notif:hover { background: var(--ds-hover-tint); }
+
+    .manager-notification-title,
+    .ow-notif-title {
+        font-size: var(--ds-text-body);
+        font-weight: var(--ds-weight-black);
+        line-height: var(--ds-leading-body);
+        color: var(--ds-text);
+    }
+    .manager-notification-body,
+    .ow-notif-body {
+        font-size: var(--ds-text-caption);
+        line-height: var(--ds-leading-body);
+        color: var(--ds-text-2);
+    }
+    .manager-notification-date,
+    .ow-notif-foot {
+        font-size: var(--ds-text-caption);
+        color: var(--ds-text-3);
+    }
+    .manager-notification-row.is-read,
+    .ow-notif.owner-notification-read { opacity: var(--ds-disabled-opacity); }
+
+    /* عنوان المجموعة وعدّاد «إشعارات سابقة» بنفس سلم النص الصغير */
+    .manager-notifications-group-label,
+    .manager-notifications-earlier-toggle,
+    .manager-notifications-mark-all,
+    .owner-notice-btn {
+        font-size: var(--ds-text-caption);
+        color: var(--ds-text-2);
+    }
+
     /* صف «مفيش بيانات»: مساحة المكوّن بدل الحشو الكبير القديم */
     .sheet-wrap:not(.sheet-cards) .sheet-table .sheet-empty {
         padding: var(--ds-space-6) var(--ds-space-4) !important;
