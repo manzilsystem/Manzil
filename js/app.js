@@ -1,6 +1,11 @@
 // @ts-check
+// بوّابة واحدة لشاشات المدير. الشريط السفلي (switchTab) والبحث العام بيسألوا نفس السؤال،
+// عشان مايبقاش فيه قايمة صلاحيات تانية في مكان تاني تتناقض معاها بعدين.
+function canUseManagerScreens() {
+    return typeof currentUserRole !== 'undefined' && currentUserRole === 'manager';
+}
 function switchTab(tab) {
-    if (!requireManager()) return;
+    if (!canUseManagerScreens()) { requireManager(); return; }
     const tabs = ['dashboard','income','expenses','cashbox','residents','reports'];
     if (!tabs.includes(tab)) return;
     // read before the loop unhides the tab: printResidentStatement() re-enters switchTab('reports') while its own panel is open
