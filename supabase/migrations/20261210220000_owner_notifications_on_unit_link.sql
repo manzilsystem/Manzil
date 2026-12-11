@@ -79,7 +79,8 @@ begin
           and payment.resident_id = new.id
         order by payment.paid_at, payment.id
     loop
-        perform private.sync_owner_income_notification(
+        -- فانكشن التزامن نفسها اللي بيستخدمها مسار الإدخال، فالاسم والنص متطابقين.
+        perform sync_owner_income_notification(
             new.building_id,
             new.id,
             v_payment.id,
