@@ -1817,11 +1817,21 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     /* Sheet tables share the printable width: every column prints, long values wrap instead of running off the page. */
     #printableArea .sheet-wrap { overflow: visible !important; }
     #printableArea .report-stats { display: block !important; }
-    #printableArea .sheet-table thead th { font-size: var(--font-75); padding-inline: var(--space-20); overflow-wrap: normal; }
+    #printableArea .sheet-table thead th { font-size: calc(var(--font-75) * .9); padding-inline: var(--space-20); overflow-wrap: normal; white-space: normal; }
     #printableArea .sheet-kpi .report-stat-label, #printableArea .sheet-kpi .report-stat-value { white-space: normal !important; overflow-wrap: anywhere; font-size: var(--font-80) !important; }
     #printableArea .sheet-table { width: 100% !important; max-width: 100%; table-layout: fixed; }
-    #printableArea .sheet-table th, #printableArea .sheet-table td { padding: var(--space-30) var(--space-30); font-size: var(--font-80); overflow-wrap: anywhere; }
-    #printableArea .sheet-table .sheet-num, #printableArea .sheet-kpi tbody td { white-space: normal; }
+    /* A word on paper breaks between words, never inside one: «anywhere» cut the column names into
+       «نسب/ة التحص/يل» and the month names into «أغس/س ٢٠٢٦». */
+    #printableArea .sheet-table th, #printableArea .sheet-table td { padding: var(--space-30) var(--space-30); font-size: var(--font-80); overflow-wrap: normal; word-break: normal; }
+    /* A column name wraps between its words on both sheets; a narrower head never overlaps its neighbour. */
+    /* A number and its currency are one token: «ج.م» may not drop under the amount and make every row two lines.
+       Body and totals cells only: a column name in the head still wraps between its words. */
+    #printableArea .sheet-table tbody .sheet-num,
+    #printableArea .sheet-table tfoot .sheet-num { white-space: nowrap; }
+    #printableArea .sheet-kpi tbody td { white-space: normal; }
+    /* The totals row keeps the last row of the table company: a sheet holding only the totals and a note
+       reads as a leftover page. */
+    #printableArea .sheet-table tfoot { break-inside: avoid; page-break-inside: avoid; break-before: avoid; page-break-before: avoid; }
     #printableArea .sheet-kpi tbody td { padding: var(--space-30); font-size: var(--font-85); }
     #printableArea .sheet-kpi .report-stat { padding: var(--space-30); }
     /* The page header already prints the report title and building; do not repeat it inside the card. */
@@ -1851,6 +1861,12 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     #printableArea .sheet-table tbody tr, #printableArea .sheet-table tbody tr:nth-child(even),
     #printableArea .sheet-table tbody tr:hover, #printableArea .sheet-table td, #printableArea .sheet-table th { background: var(--print-bg) !important; }
     #printableArea .sheet-empty, #printableArea .sheet-empty * { color: var(--print-ink) !important; background: var(--print-bg) !important; }
+    /* An empty table printed a 24px-padded band across the sheet: on paper it is one calm row. */
+    #printableArea .sheet-empty { padding: var(--space-50) var(--space-30) !important; }
+    /* The totals row kept its text but the block's frame cut its lower half. */
+    #printableArea .report-block, #printableArea .sheet-wrap { overflow: visible !important; }
+    #printableArea .sheet-table tfoot tr td { padding-bottom: var(--space-40) !important; }
+
     /* A card that starts at the bottom of a page must not continue on the next one alone. */
     #printableArea .report-block, #printableArea .report-preview-flow > .report-block,
     #printableArea .report-table-wrap, #printableArea .report-stats, #printableArea .report-chart { break-inside: avoid; page-break-inside: avoid; }
@@ -7053,11 +7069,27 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     html[data-print-paper="A5"] #tab-reports { display: block !important; margin-bottom: var(--space-none) !important; }
     html[data-print-paper="A5"] #printableArea .sheet-table th,
     html[data-print-paper="A5"] #printableArea .sheet-table td { padding: var(--space-20) var(--space-30); line-height: var(--leading-120); }
+    /* Ten columns on a 420pt sheet: at the print size the longest column name is wider than the column,
+       and the arrears report went from 3 sheets to 6. The type scales to 85% on A5 only, so every column
+       keeps its whole words. A4 keeps the print size. */
+    html[data-print-paper="A5"] #printableArea .sheet-table th,
+    html[data-print-paper="A5"] #printableArea .sheet-table td { padding: var(--space-10); font-size: calc(var(--font-80) * .85); }
+    html[data-print-paper="A5"] #printableArea .sheet-table thead th { font-size: calc(var(--font-75) * .7); }
+    /* A5: the unit moves from every cell to the column header once, so a ten-column table has room for the numbers. */
+    html[data-print-paper="A5"] #printableArea .sheet-table .cur { display: none; }
+    html[data-print-paper="A5"] #printableArea .sheet-table th[data-cur="1"]::after { content: " (ج.م)"; }
+    html[data-print-paper="A5"] #printableArea .sheet-table tfoot td { font-size: calc(var(--font-80) * .78); }
+    html[data-print-paper="A5"] #printableArea .sheet-table tfoot td { white-space: normal; }
+    html[data-print-paper="A5"] #printableArea .sheet-kpi .report-stat-label,
+    html[data-print-paper="A5"] #printableArea .sheet-kpi .report-stat-value { font-size: calc(var(--font-80) * .85) !important; }
     html[data-print-paper="A5"] #printableArea .report-preview-flow { gap: 4mm; }
-    /* A block taller than the sheet cannot avoid a break anyway; blocks flow, cards stay whole. */
+    /* A long card splits between its rows, never inside one: the first sheet carries the title, the
+       summary and the first rows, and the table continues on the next sheet with its column names.
+       Only the row and the small tiles are kept whole. */
     html[data-print-paper="A5"] #printableArea .report-block,
     html[data-print-paper="A5"] #printableArea .report-preview-flow > .report-block,
     html[data-print-paper="A5"] #printableArea .report-table-wrap { break-inside: auto; page-break-inside: auto; max-height: none !important; }
+
     html[data-print-paper="A5"] #printableArea .report-stats,
     html[data-print-paper="A5"] #printableArea .report-chart,
     html[data-print-paper="A5"] #printableArea .report-answer { break-inside: avoid; page-break-inside: avoid; }

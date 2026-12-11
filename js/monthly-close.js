@@ -35,6 +35,16 @@ function invalidateMonthlyClosePreview() {
     syncReportNavStatus();
 }
 
+function monthlyCloseMonthLabel(month) {
+    const label = typeof monthKeyToLabel === 'function' ? monthKeyToLabel(month) : '';
+    return label || String(month || '');
+}
+
+/* On paper the zone is named in Arabic, not as a Latin region id. */
+function monthlyCloseZoneLabel(zone) {
+    return /^Africa\/Cairo$/i.test(String(zone || '')) ? 'توقيت القاهرة' : String(zone || '');
+}
+
 function monthlyCloseMoney(value) {
     const amount = Number(value);
     return fmtNum(Number.isFinite(amount) ? amount : 0);
@@ -112,8 +122,8 @@ function renderMonthlyClosePreview(report) {
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('مراجعة الإقفال النقدي · ' + (state.buildingName || 'Manzil'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('monthlyClose') : ''),
-            'شهر ' + esc(displayMonth(report.month)),
-            'الفترة محسوبة بالتوقيت المحلي: ' + esc(report.time_zone)
+            'شهر ' + esc(displayMonth(monthlyCloseMonthLabel(report.month))),
+            'الفترة محسوبة بالتوقيت المحلي: ' + esc(monthlyCloseZoneLabel(report.time_zone))
         ]),
         renderReportStatTiles([
             { label: 'رصيد أول الشهر', text: money(totals.opening_balance) },
@@ -252,7 +262,7 @@ function renderMonthlyClosePdfHtmlBody(report) {
         reportPdfHeader([
             'مراجعة الإقفال النقدي — ', esc(displayMonth(report.month))
         ], [
-            'التوقيت المحلي: ', esc(report.time_zone), ' • ', esc(typeof reportBasisNote === 'function' ? reportBasisNote('monthlyClose') : '')
+            'التوقيت المحلي: ', esc(monthlyCloseZoneLabel(report.time_zone)), ' • ', esc(typeof reportBasisNote === 'function' ? reportBasisNote('monthlyClose') : '')
         ]),
         '<section style="margin-bottom:18px"><h3 style="font-size:14px;margin:0 0 8px">ملخص الحركة النقدية</h3>',
         '<table style="width:100%;border-collapse:collapse;font-size:12px"><tbody>',
@@ -454,7 +464,7 @@ function printMonthlyClose() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = 'مراجعة الإقفال الشهري - ' + (state.buildingName || 'Manzil');
-    if (meta) meta.textContent = 'شهر ' + report.data.month + ' • ' + (resolveManagerName());
+    if (meta) meta.textContent = 'شهر ' + monthlyCloseMonthLabel(report.data.month) + ' • ' + (resolveManagerName());
     document.body.classList.add('print-monthly-close');
     // The print rules keep only the marked block on the sheet: an unmarked card prints a blank page.
     if (typeof markPrintableReport === 'function') markPrintableReport('monthlyClosePanel');

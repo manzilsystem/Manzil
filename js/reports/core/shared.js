@@ -765,14 +765,26 @@ function renderSheetTable(headers, rows, options = {}) {
     const empty = options.empty || 'لا توجد بيانات مطابقة.';
     const numeric = options.numeric || [];
     const labels = Array.isArray(options.labels) ? options.labels : null;
-    const attrs = index => (numeric.includes(index) ? ' class="sheet-num"' : '') +
+    const attrs = (index, money) => (numeric.includes(index) ? ' class="sheet-num"' + (money ? ' data-cur="1"' : '') : '') +
         (labels && labels[index] ? ' data-label="' + esc(labels[index]) + '"' : '');
-    const head = headers.map((header, index) => '<th scope="col"' + attrs(index) + '>' + esc(header) + '</th>').join('');
+    // The unit «ج.م» is wrapped in its own element so a narrow paper size can drop it from the cells and
+    // print it once in the column header instead. Only money columns are marked, so a count column never
+    // inherits the unit.
+    const isMoneyCell = (cell, index) => numeric.includes(index) && String(cell ?? '').indexOf('ج.م') !== -1;
+    const moneyCellHtml = (cell, index) => {
+        const html = reportCellArabicDigits(cell);
+        return isMoneyCell(cell, index) ? html.replace(/([\s\u00a0]*ج\.م)/g, '<span class="cur">$1</span>') : html;
+    };
+    const moneyColumns = new Set();
+    [...rows, ...(foot ? [foot] : [])].forEach(row => row.forEach((cell, index) => {
+        if (isMoneyCell(cell, index)) moneyColumns.add(index);
+    }));
+    const head = headers.map((header, index) => '<th scope="col"' + attrs(index, moneyColumns.has(index)) + '>' + esc(header) + '</th>').join('');
     const body = rows.length
-        ? rows.map(row => '<tr>' + row.map((cell, index) => '<td' + attrs(index) + '>' + reportCellArabicDigits(cell) + '</td>').join('') + '</tr>').join('')
+        ? rows.map(row => '<tr>' + row.map((cell, index) => '<td' + attrs(index) + '>' + moneyCellHtml(cell, index) + '</td>').join('') + '</tr>').join('')
         : '<tr><td class="sheet-empty" colspan="' + headers.length + '">' + esc(empty) + '</td></tr>';
     const footHtml = foot
-        ? '<tfoot><tr>' + foot.map((cell, index) => '<td' + attrs(index) + '>' + reportCellArabicDigits(cell) + '</td>').join('') + '</tr></tfoot>'
+        ? '<tfoot><tr>' + foot.map((cell, index) => '<td' + attrs(index) + '>' + moneyCellHtml(cell, index) + '</td>').join('') + '</tr></tfoot>'
         : '';
     const tableClass = options.tableClass ? ' sheet-table ' + options.tableClass : ' sheet-table';
     return (caption ? '<p class="sheet-caption">' + esc(caption) + '</p>' : '') +
