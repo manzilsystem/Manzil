@@ -12,6 +12,12 @@
     let model = null;
     let loading = null;
 
+    /** أرقام عربية للعرض بس — نفس قاعدة PlatformCore.ar، والحسابات تفضل لاتينية. */
+    function ar(value) {
+        if (value === null || value === undefined) return '';
+        return String(value).replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
+    }
+
     function client() { return typeof supabaseClient !== 'undefined' ? supabaseClient : null; }
     function nowDate() { return typeof appNow === 'function' ? appNow() : new Date(); }
     function currentUserId() {
@@ -96,7 +102,7 @@
         const months = [];
         for (let offset = count - 1; offset >= 0; offset -= 1) {
             const cursor = new Date(now.getFullYear(), now.getMonth() - offset, 1);
-            months.push(`${typeof monthsNames !== 'undefined' ? monthsNames[cursor.getMonth()] : cursor.getMonth() + 1} ${cursor.getFullYear()}`);
+            months.push(`${typeof monthsNames !== 'undefined' ? monthsNames[cursor.getMonth()] : cursor.getMonth() + 1} ${ar(cursor.getFullYear())}`);
         }
         return months;
     }
@@ -104,7 +110,7 @@
     function statsForBuilding(building, rows, now) {
         return withBuildingState(building, rows, () => {
             const monthKey = monthKeyOf(now);
-            const month = `${typeof monthsNames !== 'undefined' ? monthsNames[now.getMonth()] : now.getMonth() + 1} ${now.getFullYear()}`;
+            const month = `${typeof monthsNames !== 'undefined' ? monthsNames[now.getMonth()] : now.getMonth() + 1} ${ar(now.getFullYear())}`;
             const collection = getMonthCollectionStats(month);
             let suspended = 0;
             let arrearsCount = 0;
@@ -153,8 +159,8 @@
             push({
                 kind: 'arrears',
                 title: 'شقق متأخرة',
-                detail: `${stats.arrearsCount} شقة · أقدم تأخير ${stats.worstDays} يوم`,
-                value: `${stats.arrearsTotal} ج`,
+                detail: `${ar(stats.arrearsCount)} شقة · أقدم تأخير ${ar(stats.worstDays)} يوم`,
+                value: `${ar(stats.arrearsTotal)} ج`,
                 priority: stats.worstDays >= 30 ? 'hi' : 'md',
                 weight: stats.arrearsTotal,
                 action: 'income',
@@ -165,7 +171,7 @@
             push({
                 kind: 'suspended',
                 title: 'شقق معلّقة',
-                detail: `${stats.suspended} من ${stats.apartments} شقة موقوفة عن التحصيل`,
+                detail: `${ar(stats.suspended)} من ${ar(stats.apartments)} شقة موقوفة عن التحصيل`,
                 value: '—',
                 priority: 'lo',
                 weight: stats.suspended,
@@ -177,7 +183,7 @@
             push({
                 kind: 'accounts',
                 title: 'ملاك بانتظار التفعيل',
-                detail: `${stats.ownersPending} من ${stats.ownersWithAccount} مالك لسه ما فعّلش حسابه`,
+                detail: `${ar(stats.ownersPending)} من ${ar(stats.ownersWithAccount)} مالك لسه ما فعّلش حسابه`,
                 value: '—',
                 priority: 'md',
                 weight: 20,
@@ -189,7 +195,7 @@
             push({
                 kind: 'accounts',
                 title: 'ملاك من غير حساب',
-                detail: `${stats.ownersWithout} شقة من غير حساب مالك`,
+                detail: `${ar(stats.ownersWithout)} شقة من غير حساب مالك`,
                 value: '—',
                 priority: 'lo',
                 weight: 5,
@@ -244,7 +250,7 @@
         const withoutAccount = residents
             .filter(resident => !resident.user_id)
             .map(resident => ({
-                name: resident.name || `شقة ${resident.apartment_number}`,
+                name: resident.name || `شقة ${ar(resident.apartment_number)}`,
                 apartment: resident.apartment_number,
                 buildingId: resident.building_id,
                 buildingName: buildingsById.get(resident.building_id)?.name || '—'
@@ -339,7 +345,7 @@
         }
         model = {
             loadedAt: Date.now(),
-            month: `${typeof monthsNames !== 'undefined' ? monthsNames[now.getMonth()] : now.getMonth() + 1} ${now.getFullYear()}`,
+            month: `${typeof monthsNames !== 'undefined' ? monthsNames[now.getMonth()] : now.getMonth() + 1} ${ar(now.getFullYear())}`,
             buildings: enriched,
             accounts,
             spaces,
@@ -359,5 +365,5 @@
 
     function current() { return model; }
 
-    root.PlatformData = { isPlatformAdmin, get, current, load };
+    root.PlatformData = { isPlatformAdmin, get, current, load, followupsForBuilding, ar };
 })(typeof window !== 'undefined' ? window : globalThis);
