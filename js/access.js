@@ -539,19 +539,20 @@ function findManagerReceipt(incomeId) {
 
 function buildManagerReceiptPreview(receipt, resident) {
     const detailRows = receipt.payments.map(payment => `
-        <div class="rounded-xl border border-slate-700/50 p-2 space-y-0.5">
-            <div class="flex justify-between gap-2 text-xs font-bold"><span>${esc(ownerPaymentPurposeLabel(payment))}</span><span class="text-emerald-400">${fmtMoney(payment.amount)}</span></div>
-            <p class="text-xs text-slate-500">${esc(displayMonth(payment.month || '—'))} · ${esc(ownerPaymentCashLabel(payment) || '—')}</p>
+        <div class="ds-card receipt-tile">
+            <div class="receipt-tile-head"><span class="ds-field__label">${esc(ownerPaymentPurposeLabel(payment))}</span><span class="ds-amount ds-amount--income ds-amount--sm">${fmtMoney(payment.amount)}</span></div>
+            <p class="ds-field__label">${esc(displayMonth(payment.month || '—'))} · ${esc(ownerPaymentCashLabel(payment) || '—')}</p>
         </div>`).join('');
     const notes = receiptNotesForPayments(receipt.payments);
     const thankYou = typeof getReceiptThankYouMessage === 'function'
         ? getReceiptThankYouMessage()
         : 'شكراً لالتزامكم، ونسعد دائماً بخدمتكم.';
-    const field = (label, value) => `<div class="app-input border rounded-xl p-2"><p class="text-xs text-slate-500">${esc(label)}</p><p class="mt-1 text-xs font-bold">${esc(value)}</p></div>`;
+    // خانات الإيصال بقت على مكوّنات الديزاين سيستم: كارت + تسمية الحقل + قيمة.
+    const field = (label, value) => `<div class="ds-card receipt-tile"><p class="ds-field__label">${esc(label)}</p><p class="receipt-tile-value">${esc(value)}</p></div>`;
     return `
         <div class="flex items-start justify-between gap-3 border-b border-slate-700/60 pb-3">
             <div><p class="text-sm font-bold">${esc(state.buildingName || 'Manzil')}</p><p class="text-xs text-slate-400 mt-1">رقم الإيصال: ${esc(receiptDisplayRef(receipt) || '—')}</p></div>
-            <span class="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-1 text-xs font-bold text-emerald-300">إيصال استلام</span>
+            <span class="ds-badge ds-badge--success">إيصال استلام</span>
         </div>
         <div class="grid grid-cols-2 gap-2">
             ${field('الشقة', receiptApartmentText(receipt, resident))}
@@ -563,7 +564,7 @@ function buildManagerReceiptPreview(receipt, resident) {
         </div>
         <div class="space-y-1.5">${detailRows}</div>
         ${notes.length ? `<div class="rounded-xl border border-indigo-500/30 bg-indigo-500/5 p-2 space-y-1"><p class="text-xs font-bold text-indigo-300">ملاحظات الدفع</p>${notes.map(note => `<p class="text-xs text-slate-300">${esc(note)}</p>`).join('')}</div>` : ''}
-        <div class="flex justify-between gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs font-black text-emerald-300"><span>إجمالي المبلغ المستلم</span><span>${fmtMoney(receipt.totalAmount)}</span></div>
+        <div class="receipt-total"><span>إجمالي المبلغ المستلم</span><span class="ds-amount ds-amount--income">${fmtMoney(receipt.totalAmount)}</span></div>
         <p class="text-xs text-slate-500 leading-5">${esc(thankYou)}<br>تم إصدار هذا الإيصال من لوحة إدارة Manzil.</p>`;
 }
 

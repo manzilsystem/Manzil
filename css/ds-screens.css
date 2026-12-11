@@ -68,6 +68,43 @@
     /* نمط الكروت على الموبايل (.sheet-cards) مستثنى بالكامل: هو تخطيط كارت مش جدول،
        وحشو الخلية فيه لازم يفضل صفر. */
 
+
+    /* -----------------------------------------------------------------------
+       خانات الإيصال على الشاشة: كارت المكوّن + تسمية الحقل + القيمة.
+       الإيصال المطبوع/الصورة له مولّده الخاص (openReceiptPrintWindow) ومايتلمسش،
+       وخط الإيصال المقفول (Noto Kufi) مايتلمسش.
+       ----------------------------------------------------------------------- */
+    .receipt-tile {
+        padding: var(--ds-space-2) var(--ds-space-3);
+        background: var(--ds-surface-2);
+    }
+    .receipt-tile-value {
+        margin-block-start: var(--ds-space-1);
+        font-size: var(--ds-text-body);
+        font-weight: var(--ds-weight-black);
+        line-height: var(--ds-leading-body);
+        color: var(--ds-text);
+    }
+    .receipt-tile-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--ds-space-2);
+    }
+    .receipt-total {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--ds-space-2);
+        padding: var(--ds-space-3);
+        border: var(--ds-border-1) solid var(--ds-success-line);
+        border-radius: var(--ds-radius-field);
+        background: var(--ds-success-soft);
+        font-size: var(--ds-text-caption);
+        font-weight: var(--ds-weight-black);
+        color: var(--ds-success);
+    }
+
     /* صف «مفيش بيانات»: مساحة المكوّن بدل الحشو الكبير القديم */
     .sheet-wrap:not(.sheet-cards) .sheet-table .sheet-empty {
         padding: var(--ds-space-6) var(--ds-space-4) !important;
