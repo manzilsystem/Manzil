@@ -118,6 +118,39 @@ async function collect(browser, port, state, rules, sheets) {
 
 /* فحص إلزامي: الملف المولّد لازم يكون سليم بنيوياً ومطابق لعناصر حقيقية، وإلا البناء يفشل.
    سبب وجوده: نسخة أولى من الأداة كتبت شرط ميديا من غير @media، فطلع «all{» والمتصفح رمى كل اللي بعده. */
+
+/* any animation in the critical file needs its @keyframes next to it, otherwise the browser
+   drops the animation and the splash never leaves until style.css arrives. CDP matched styles
+   do not return keyframes, so they are collected from style.css itself. */
+function collectKeyframes(css) {
+    const names = new Set()
+    const re = /animation(?:-name)?\s*:\s*([^;}]+)/g
+    let m
+    while ((m = re.exec(css))) {
+        for (const part of m[1].split(',')) {
+            const name = part.trim().split(/\s+/)[0]
+            if (!name || /^(none|initial|inherit|unset|revert)$/i.test(name)) continue
+            if (!/^[a-zA-Z_-][\w-]*$/.test(name)) continue
+            names.add(name)
+        }
+    }
+    if (!names.size) return ''
+    const source = fs.readFileSync(path.join(root, 'css/style.css'), 'utf8')
+    const blocks = []
+    for (const name of names) {
+        const at = source.indexOf('@keyframes ' + name)
+        if (at === -1) continue
+        let depth = 0
+        let end = -1
+        for (let i = source.indexOf('{', at); i < source.length; i += 1) {
+            if (source[i] === '{') depth += 1
+            else if (source[i] === '}') { depth -= 1; if (depth === 0) { end = i + 1; break } }
+        }
+        if (end !== -1) blocks.push(source.slice(at, end).trim())
+    }
+    return blocks.join('\n')
+}
+
 async function validate(browser, port, css, rules) {
     const problems = []
     const head = css.split('\n').slice(0, 10).join('\n')
@@ -131,6 +164,21 @@ async function validate(browser, port, css, rules) {
     if (/@media\s+all\s*[\{]/i.test(css)) problems.push('a media block uses the meaningless condition "all"')
     if (/(^|[}\s;])all\s*[\{]/i.test(css)) problems.push('a rule selector is the bare word "all", which matches no real element')
     if (/@import/i.test(css)) problems.push('the file imports another stylesheet')
+    const declared = new Set()
+    const kf = /@keyframes\s+([\w-]+)/g
+    let km
+    while ((km = kf.exec(css))) declared.add(km[1])
+    const used = new Set()
+    const an = /animation(?:-name)?\s*:\s*([^;}]+)/g
+    let am
+    while ((am = an.exec(css))) {
+        for (const part of am[1].split(',')) {
+            const name = part.trim().split(/\s+/)[0]
+            if (!name || /^(none|initial|inherit|unset|revert)$/i.test(name)) continue
+            if (/^[a-zA-Z_-][\w-]*$/.test(name)) used.add(name)
+        }
+    }
+    for (const name of used) if (!declared.has(name)) problems.push('animation "' + name + '" has no @keyframes in the file, so it would never run')
     if (/url\(/i.test(css)) problems.push('the file pulls in an image or font request')
 
     const ctx = await browser.newContext({ viewport: { width: 390, height: 900 } })
@@ -184,8 +232,10 @@ async function extract(port) {
             chunks.push(r.selector + '{' + r.body + '}')
         }
         if (openMedia) chunks.push('}')
-        const css = chunks.join('\n')
-        console.error('DEBUG states=' + STATES.length + ' sheets=' + sheets.size + ' rules=' + rules.size)
+        const rulesCss = chunks.join('\n')
+        const keyframes = collectKeyframes(rulesCss)
+        const css = keyframes ? rulesCss + '\n' + keyframes : rulesCss
+        console.error('DEBUG states=' + STATES.length + ' sheets=' + sheets.size + ' rules=' + rules.size + ' keyframeBlocks=' + (keyframes ? keyframes.split('@keyframes').length - 1 : 0))
         await validate(browser, port, css, sorted)
         return css
     } finally {
