@@ -74,6 +74,7 @@
         app().hidden = false;
         app().setAttribute('aria-hidden', 'false');
         document.body.classList.add('pf-open');
+        syncSpaceSwitch();
         applyStoredTheme();
         if (!location.hash.startsWith('#pf')) location.hash = hashForPage();
         refresh(true);
@@ -84,6 +85,7 @@
         app().setAttribute('aria-hidden', 'true');
         setSearching(false);
         document.body.classList.remove('pf-open');
+        syncSpaceSwitch();
         if (location.hash.startsWith('#pf')) history.replaceState(null, '', location.pathname + location.search);
     }
 
@@ -452,9 +454,8 @@
         const shell = app();
         if (!shell) return;
         shell.addEventListener('click', event => {
-            const target = event.target.closest('[data-pf-mode],[data-pf-tab],[data-pf-accounts],[data-pf-page],[data-pf-jump],[data-pf-open-app],[data-pf-go],[data-pf-reload],[data-pf-card],[data-pf-notif],#pfNotifClose,#pfPortalBtn');
+            const target = event.target.closest('[data-pf-mode],[data-pf-tab],[data-pf-accounts],[data-pf-page],[data-pf-jump],[data-pf-open-app],[data-pf-go],[data-pf-reload],[data-pf-card],[data-pf-notif],#pfNotifClose');
             if (!target || !shell.contains(target)) return;
-            if (target.id === 'pfPortalBtn') { close(); return; }
             if (target.hasAttribute('data-pf-mode')) { ui.mode = target.getAttribute('data-pf-mode'); render(); return; }
             if (target.hasAttribute('data-pf-tab')) { ui.tab = target.getAttribute('data-pf-tab'); ui.pageNo = 1; render(); return; }
             if (target.hasAttribute('data-pf-accounts')) { ui.accountsTab = target.getAttribute('data-pf-accounts'); ui.pageNo = 1; location.hash = hashForPage(); renderChrome(); render(); return; }
@@ -505,14 +506,33 @@
     }
 
     function revealEntry() {
-        const bar = document.getElementById('appSpaceBar');
-        if (bar) bar.classList.remove('hidden');
+        const sw = document.getElementById('appSpaceSwitch');
+        if (sw) sw.classList.remove('hidden');
+        syncSpaceSwitch();
     }
 
-    /* شريط «منصة منزل» تحت هيدر التطبيق: المدخل الوحيد للوحة، وبيظهر لصاحب المنصة بس.
-       الماركب بتاعه في src/partials/space-bar.html، وهنا بنوصل الضغطة بس. */
+    /* السويتش بيورّي إنت واقف في أنهي لوحة، والضغطة على الناحية التانية بتنقلك ليها.
+       نسختين من نفس المكوّن: واحدة في هيدر التطبيق وواحدة في شريط المنصة — الاتنين بيتزامنوا هنا. */
+    function syncSpaceSwitch() {
+        const onPlatform = !app().hidden;
+        document.querySelectorAll('.app-space-switch [data-space]').forEach(option => {
+            const active = option.dataset.space === (onPlatform ? 'platform' : 'app');
+            option.classList.toggle('is-active', active);
+            option.setAttribute('aria-pressed', String(active));
+        });
+    }
+
+    /* سويتش «منصة منزل» في الهيدر: المدخل الوحيد للوحة، وبيظهر لصاحب المنصة بس.
+       الماركب بتاعه في src/partials/space-bar.html، وهنا بنوصل الضغطات والتنقّل بس —
+       مفيش أي صلاحيات جديدة هنا. */
     function bindEntry() {
-        document.getElementById('appSpaceBtn')?.addEventListener('click', () => open());
+        document.querySelectorAll('.app-space-switch [data-space]').forEach(option => {
+            option.addEventListener('click', () => {
+                if (option.dataset.space === 'platform') { if (app().hidden) open(); }
+                else if (!app().hidden) close();
+                syncSpaceSwitch();
+            });
+        });
     }
 
     /* الجلسة بترجع من سوبابيز بعد أول رسم، والسؤال عن الصلاحية قبلها بيرجع false دايمًا.

@@ -1708,7 +1708,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
        and the button row keeps its own size. Wrapping is only the last-resort fallback. */
     header .container { flex-wrap: wrap; row-gap: var(--space-50); }
     header .container > div:first-child { min-width: 0; flex: 1 1 0; }
-    header .container > div:last-child { flex: 0 1 auto; margin-inline-start: auto; gap: var(--space-25); }
+    header .container > div:last-child { flex: 0 1 auto; margin-inline-start: auto; gap: var(--space-50); }
     header .container > div:last-child > * { flex: 0 0 auto; }
     nav[aria-label="التنقل الرئيسي"] {
         padding-top: var(--space-65);
@@ -1745,7 +1745,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 @media (max-width: 360px) {
     header .container > div:first-child { min-width: 0; flex: 1 1 0; gap: var(--space-40); }
     header .container > div:first-child > div:first-child { flex-shrink: 0; }
-    header .container > div:last-child { flex-shrink: 0; gap: var(--space-12-5); }
+    header .container > div:last-child { flex-shrink: 0; gap: var(--space-50); }
     nav[aria-label="التنقل الرئيسي"] .tab-btn { min-width: 0; padding-inline: var(--space-10); }
     nav[aria-label="التنقل الرئيسي"] .tab-btn span { font-size: var(--font-tab-label-narrow); }
     #tab-dashboard > .grid.grid-cols-2 { gap: var(--space-50); }
@@ -5641,7 +5641,6 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     @media (min-width: 1024px) {
         main#printableArea.max-w-4xl { max-width: 72rem; }
         body > nav.max-w-4xl, nav[aria-label="التنقل الرئيسي"].max-w-4xl { max-width: 72rem; }
-        .app-space-bar { max-width: 72rem; }
     }
     /* Index: even grid, quiet cards, one status dot */
     .report-index-group { gap: var(--space-70); }
@@ -7538,8 +7537,13 @@ header .container > div:first-child > div:last-child { min-width: 0; }
 header .container > div:first-child > div:last-child > p { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Header icon buttons only. The bell's dropdown lives inside this div too, so a bare
    `button` selector used to turn every notification row into a 44px icon square. */
+/* مسافة واحدة بين كل عناصر صف الأدوات على كل المقاسات (٨ بكسل) */
+header .container > div:last-child { gap: var(--space-50); }
 header .container > div:last-child > button,
 header .container > div:last-child > .manager-notifications-control > button { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: var(--space-none); }
+/* كل أزرار صف الأدوات بنفس نصف القطر — مش ١٥٫٢ على الموبايل و١٢ على الديسكتوب. */
+header .container > div:last-child > button,
+header .container > div:last-child > .manager-notifications-control > button { border-radius: var(--radius-75); }
 header .container > div:last-child > button i,
 header .container > div:last-child > .manager-notifications-control > button i { font-size: 18px; }
 header .container > div:last-child > button .quick-theme-icon,
@@ -7550,10 +7554,8 @@ body.owner-mode .header-sync-dot { display: none; }
     /* Phone: the extra width comes out of the gutters, the gaps and the logo — not out of the name. */
     header .container { padding-inline: var(--space-40); }
     header .container > div:first-child { gap: var(--space-40); }
-    header .container > div:last-child { gap: var(--space-25); }
+    header .container > div:last-child { gap: var(--space-50); }
     .header-brand-mark { width: 32px; height: 32px; }
-    header .container > div:last-child > button,
-    header .container > div:last-child > .manager-notifications-control > button { width: 40px; min-width: 40px; height: 40px; min-height: 40px; }
 }
 @media screen and (max-width: 419.98px) {
     /* Narrow phones: a clipped status line reads worse than no status line, so the manager's live
@@ -7565,9 +7567,7 @@ body.owner-mode .header-sync-dot { display: none; }
     header .container > div:first-child { gap: var(--space-25); }
     .header-brand-mark { width: 26px; height: 26px; }
     #headerBuildingTitle { font-size: 15px; letter-spacing: var(--tracking-1); }
-    header .container > div:last-child { gap: var(--space-none); }
-    header .container > div:last-child > button,
-    header .container > div:last-child > .manager-notifications-control > button { width: 36px; min-width: 36px; height: 36px; min-height: 36px; }
+    header .container > div:last-child { gap: var(--space-50); }
 }
 .quick-action span { padding-inline: 4px; }
 
@@ -8214,33 +8214,59 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
 .ow-sec-reports .ow-panel { display: grid; gap: var(--space-50); }
 .ow-cta .ow-btn-wa { margin-top: var(--space-40); }
 
-/* شريط «منصة منزل» تحت الهيدر: المدخل الوحيد للوحة من البوابة، لصاحب المنصة بس.
-   رفيع (أقل من ٤٨ بكسل) وبعيد عن المحتوى بهامش سفلي، والضغطة نفسها ٤٤ بكسل على الموبايل. */
-/* نفس عمود المحتوى: الهيدر والرئيسية عليهم max-w-4xl (ثم 72rem على الديسكتوب)،
-   فالشريط كان بيتمدد لعرض الشاشة كله على ١٩٢٠ ويبان مش متساوي مع الكروت تحته. */
-.app-space-bar { width: 100%; max-width: 56rem; margin-inline: auto; padding: var(--space-none) var(--space-100); margin-bottom: var(--space-100); }
-@media (min-width: 1024px) {
-    .app-space-bar { max-width: 72rem; }
-}
-.app-space-bar.hidden { display: none; }
-body.owner-mode .app-space-bar { display: none !important; }
-.app-space-link {
-    display: flex;
+/* سويتش «منصة منزل» في الهيدر: بيبدّل بين لوحة البرج ولوحة صاحب المنصة.
+   بيظهر لصاحب المنصة بس (بيوصّله js/platform/platform-pages.js بعد is_platform_admin)،
+   وبيورّي الناحية الواقف فيها بلون الـ accent. الشريط القديم تحت الهيدر اتشال. */
+.app-space-switch {
+    display: inline-flex;
     align-items: center;
-    gap: var(--space-40);
-    width: 100%;
-    min-height: 34px;
-    padding: var(--space-20) var(--space-60);
-    border: 1px solid color-mix(in srgb, var(--accent-color) 38%, transparent);
-    background: color-mix(in srgb, var(--accent-color) 12%, transparent);
-    border-radius: var(--radius-120);
-    color: inherit;
-    font-family: inherit;
-    cursor: pointer;
+    gap: 2px;
+    height: 44px;
+    padding: var(--space-12-5);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-75);
+    background: var(--bg-card);
 }
-.app-space-link i { font-size: 13px; }
-.app-space-link b { font-size: 12.5px; font-weight: var(--weight-700); }
-.app-space-link span { font-size: 10.5px; color: var(--text-muted); }
+.app-space-switch.hidden { display: none; }
+body.owner-mode .app-space-switch { display: none !important; }
+/* الخيار جوه السويتش بنفس ارتفاع أيقونات الهيدر (٤٤ بكسل بره، ٤٠ جوه) عشان الصف يفضل مستوي. */
+.app-space-switch .app-space-switch__opt {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-30);
+    height: 40px;
+    min-height: 40px;
+    min-width: 2.25rem;
+    padding: var(--space-none) var(--space-45);
+    border: 0;
+    border-radius: var(--radius-55);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: var(--font-65);
+    font-weight: var(--weight-700);
+    white-space: nowrap;
+    line-height: var(--leading-120);
+    cursor: pointer;
+    transition: background-color var(--motion-200), color var(--motion-200);
+}
+.app-space-switch__opt i { font-size: 13px; }
+.app-space-switch .app-space-switch__opt.is-active {
+    background: var(--accent-color);
+    color: var(--text-on-accent, #fff);
+}
+.app-space-switch__opt:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+/* الشاشات الضيقة جدًا: الأيقونة بس، عشان السويتش ما يزاحمش أيقونات الهيدر. */
+@media (max-width: 359px) {
+    .app-space-switch__label { display: none; }
+    .app-space-switch .app-space-switch__opt { padding-inline: var(--space-40); }
+}
+/* الشاشات الضيقة جدًا: الأيقونة بس، عشان السويتش ما يزاحمش أيقونات الهيدر. */
+@media (max-width: 359px) {
+    .app-space-switch__label { display: none; }
+    .app-space-switch__opt { padding-inline: var(--space-40); }
+}
 
 /* ===== Wide desktop (>=1600px): المحتوى بيكبر مع الشاشة =====
    القرار: الصفحات العادية ١١٥٢ → ١٢٨٠، وشاشات الجداول (التقارير/الخزنة/الشقق/التحصيلات)
@@ -8248,7 +8274,6 @@ body.owner-mode .app-space-bar { display: none !important; }
 @media screen and (min-width: 1600px) {
     /* الهيدر وشريط المسافة وعمود المحتوى بنفس العرض دائمًا — قاعدة واحدة، فمستحيل يختلفوا. */
     body header .container,
-    body .app-space-bar,
     body main#printableArea,
     body main#printableArea.max-w-4xl { max-width: 80rem; }
 
@@ -8256,10 +8281,6 @@ body.owner-mode .app-space-bar { display: none !important; }
     body:has(#tab-cashbox:not(.hidden)) header .container,
     body:has(#tab-residents:not(.hidden)) header .container,
     body:has(#tab-income:not(.hidden)) header .container,
-    body:has(#tab-reports:not(.hidden)) .app-space-bar,
-    body:has(#tab-cashbox:not(.hidden)) .app-space-bar,
-    body:has(#tab-residents:not(.hidden)) .app-space-bar,
-    body:has(#tab-income:not(.hidden)) .app-space-bar,
     body:has(#tab-reports:not(.hidden)) main#printableArea,
     body:has(#tab-cashbox:not(.hidden)) main#printableArea,
     body:has(#tab-residents:not(.hidden)) main#printableArea,
@@ -8274,10 +8295,7 @@ body.owner-mode .app-space-bar { display: none !important; }
     body:has(#tab-residents:not(.hidden)) header .container,
     body:has(#tab-income:not(.hidden)) header .container { max-width: 105rem; }
 
-    body:has(#tab-reports:not(.hidden)) .app-space-bar,
-    body:has(#tab-cashbox:not(.hidden)) .app-space-bar,
-    body:has(#tab-residents:not(.hidden)) .app-space-bar,
-    body:has(#tab-income:not(.hidden)) .app-space-bar { max-width: 105rem; }
+    
 }
 
 /* ===== الرئيسية: لوحة أسئلة المدير =====

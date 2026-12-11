@@ -59,10 +59,11 @@ body.pf-open { overflow: hidden; }
 #platformApp .pf-srch input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--pf-ink); font: inherit; outline: none; padding: 0; }
 #platformApp .pf-srch input::placeholder { color: var(--pf-mut); }
 #platformApp .pf-srch kbd { font-family: inherit; font-size: 10.5px; font-weight: 700; color: var(--pf-mut); background: var(--pf-card); border: 1px solid var(--pf-line); border-radius: 6px; padding: 1px 6px; }
-#platformApp .pf-icbar { display: flex; align-items: center; gap: 2px; background: var(--pf-bg); border: 1px solid var(--pf-line-ctl); border-radius: 13px; padding: 4px; }
-#platformApp .pf-ic { position: relative; width: 33px; height: 33px; border: 0; background: transparent; border-radius: 9px; color: color-mix(in srgb, var(--pf-ink) 70%, transparent); display: grid; place-items: center; cursor: pointer; }
-#platformApp .pf-ic svg { width: 17px; height: 17px; }
-#platformApp .pf-ic:hover { background: var(--pf-card); color: var(--pf-ink); }
+/* كل أيقونة في شريط المنصة زر مستقل — مفيش صندوق بيجمّع اتنين وتالت لوحده. */
+#platformApp .pf-icbar { display: flex; align-items: center; gap: 8px; background: transparent; border: 0; border-radius: 0; padding: 0; }
+#platformApp .pf-ic { position: relative; width: 44px; height: 44px; border: 1px solid var(--pf-line-ctl); background: var(--pf-card); border-radius: 12px; color: color-mix(in srgb, var(--pf-ink) 70%, transparent); display: grid; place-items: center; cursor: pointer; }
+#platformApp .pf-ic svg { width: 18px; height: 18px; }
+#platformApp .pf-ic:hover { border-color: var(--pf-mut); color: var(--pf-ink); }
 #platformApp .pf-ic:focus-visible { outline: 2px solid var(--pf-accent); outline-offset: 2px; }
 #platformApp .pf-bdg { position: absolute; top: -1px; inset-inline-end: -1px; background: var(--pf-accent); color: var(--pf-on-accent); font-size: 9px; font-weight: 800; border-radius: 999px; padding: 1px 5px; font-style: normal; border: 2px solid var(--pf-bg); line-height: 1.35; }
 #platformApp .pf-bdg[hidden] { display: none; }
@@ -74,13 +75,28 @@ body.pf-open { overflow: hidden; }
 #platformApp .pf-vdiv { width: 1px; height: 30px; background: var(--pf-line); }
 /* زرار «بوابة منزل» في مكان بلوك الحساب: ضغطة واحدة تنزّل للبوابة، مفيش قايمة.
    السطر التاني بيقول وظيفته بالكلام عشان محدش يحتاج يخمّن. */
-#platformApp .pf-portal-btn { display: flex; align-items: center; gap: 9px; background: var(--pf-card); border: 1px solid var(--pf-line-ctl); border-radius: 12px; padding: 5px 11px; cursor: pointer; font-family: inherit; color: var(--pf-ink); }
-#platformApp .pf-portal-btn:hover { border-color: var(--pf-mut); }
-#platformApp .pf-portal-btn:focus-visible { outline: 2px solid var(--pf-accent); outline-offset: 2px; }
-#platformApp .pf-portal-btn > svg { width: 15px; height: 15px; flex: none; }
-#platformApp .pf-portal-txt { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.25; }
-#platformApp .pf-portal-txt b { font-size: 12.8px; font-weight: 700; }
-#platformApp .pf-portal-txt i { font-style: normal; font-size: 10.5px; color: var(--pf-mut); }
+/* سويتش «البرج | المنصة» جوه شريط المنصة: نفس مكوّن هيدر التطبيق بتوكنز المنصة.
+   الناحية النشطة بتعبئة الأكسنت، والتانية حبر هادي — تنقّل بس، مفيش صلاحيات. */
+#platformApp .app-space-switch {
+    height: 44px;
+    padding: 2px;
+    border: 1px solid var(--pf-line-ctl);
+    border-radius: 12px;
+    background: var(--pf-card);
+}
+#platformApp .app-space-switch .app-space-switch__opt {
+    height: 40px;
+    min-height: 40px;
+    padding-inline: 12px;
+    border-radius: 9px;
+    color: var(--pf-mut);
+    font-size: 12.8px;
+}
+#platformApp .app-space-switch__opt.is-active { background: var(--pf-accent); color: var(--pf-on-accent); }
+#platformApp .app-space-switch__opt:focus-visible { outline: 2px solid var(--pf-accent); outline-offset: 2px; }
+@media (max-width: 767px) {
+    #platformApp .app-space-switch .app-space-switch__opt { padding-inline: 9px; font-size: 12px; }
+}
 
 /* ---- الهيكل ---- */
 #platformApp .pf-wrap { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 1240px; margin: 0 auto; padding: 6px 30px 0; }
@@ -254,14 +270,10 @@ body.pf-open { overflow: hidden; }
     #platformApp .pf-brand b { font-size: 17px; }
     #platformApp .pf-mk { width: 30px; height: 30px; border-radius: 9px; font-size: 13px; }
     #platformApp .pf-left { order: 2; margin-inline-start: auto; gap: 8px; }
-    #platformApp .pf-portal-btn { padding: 3px 8px; gap: 7px; }
-    #platformApp .pf-portal-txt b { font-size: 12px; white-space: nowrap; }
-    #platformApp .pf-portal-txt i { font-size: 9.5px; white-space: nowrap; }
     #platformApp .pf-caret { display: none; }
     #platformApp .pf-vdiv { display: none; }
-    #platformApp .pf-icbar { padding: 3px; gap: 0; }
-    #platformApp .pf-ic { width: 31px; height: 31px; }
-    #platformApp .pf-ic svg { width: 16px; height: 16px; }
+    #platformApp .pf-icbar { padding: 0; gap: 8px; }
+    #platformApp .pf-ic svg { width: 17px; height: 17px; }
     #platformApp .pf-nav { order: 3; flex: 1 0 100%; width: 100%; justify-content: space-between; gap: 2px; padding: 4px; border-radius: 12px; }
     #platformApp .pf-nav a { flex: 1; text-align: center; padding: 8px 4px; font-size: 12px; border-radius: 9px; }
     #platformApp .pf-srch { order: 4; flex: 1 0 100%; max-width: none; }

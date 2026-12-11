@@ -70,36 +70,39 @@ test('فوتر اللوحة بيقول نفس كلام فوتر التطبيق (
     assert.match(pages, /copyYear\.textContent = C\.ar\(now\.getFullYear\(\)\)/);
 });
 
-test('زرار «بوابة منزل»: ضغطة واحدة تنزّل للبوابة، مفيش قايمة ومفيش مبدّل اتجاهين', () => {
+test('شريط المنصة: سويتش واحد «البرج | المنصة» بيرجّع للتطبيق، مفيش قايمة', () => {
     const partial = read('src/partials/platform.html');
     const pages = read('js/platform/platform-pages.js');
     const data = read('js/platform/platform-data.js');
-    assert.match(partial, /id="pfPortalBtn"[^>]*title="بوابة منزل"/);
-    assert.match(partial, /<b>بوابة منزل<\/b>/);
-    assert.match(partial, /<i>تشغيل العقار يوم بيوم<\/i>/, 'السطر التاني بيقول وظيفة الزرار بالكلام');
+    assert.match(partial, /id="pfSpaceSwitch"[^>]*class="app-space-switch app-space-switch--pf"/, 'السويتش جوه شريط المنصة كمان');
+    assert.ok(!/pfPortalBtn/.test(partial), 'زر «بوابة منزل» اتشال — السويتش اللي بيعمل نفس الشغل');
+    assert.match(partial, /id="pfSpaceBtnApp"[^>]*data-space="app"/, 'ناحية لوحة البرج');
+    assert.match(partial, /id="pfSpaceBtnPlatform"[^>]*data-space="platform" aria-pressed="true"/, 'المنصة هي الناحية النشطة جوه شريطها');
     assert.ok(!/pfSpaceMenu/.test(partial), 'مفيش قايمة مساحات في الماركب');
-    assert.ok(!/pfSpaceBtn/.test(partial + pages), 'مفيش مبدّل مساحات');
     assert.ok(!/pfBackBtn/.test(partial), 'مفيش زرار رجوع تاني في هيدر اللوحة');
     assert.ok(!/data-pf-space|data-pf-portal/.test(pages), 'مفيش اختيارات قايمة في السكربت');
-    assert.match(pages, /if \(target\.id === 'pfPortalBtn'\) \{ close\(\); return; \}/, 'الضغطة بتنزّل للبوابة');
+    assert.match(pages, /if \(option\.dataset\.space === 'platform'\) \{ if \(app\(\)\.hidden\) open\(\); \}/, 'الضغطة على «المنصة» بتفتح اللوحة');
+    assert.match(pages, /document\.querySelectorAll\('\.app-space-switch \[data-space\]'\)/, 'النسختين بيتزامنوا مع بعض');
     assert.match(pages, /function view\(\) \{ return model; \}/, 'مساحة واحدة: اللوحة بتعرض المنصة كلها');
     assert.ok(!/منصة المنصة/.test(partial + pages), 'مفيش «منصة المنصة» في أي مكان');
     assert.match(data, /spaces\.push\(\{ id: row\.buildingId, name: row\.buildingName, role: 'manager' \}\)/, 'قايمة عقارات المستخدم فضلت للتحقق من صلاحية «فتح»');
 });
 
-test('شريط «منصة منزل» تحت الهيدر: لصاحب المنصة بس، والمالك مش بيشوفه', () => {
-    const bar = read('src/partials/space-bar.html');
+test('سويتش «منصة منزل» في الهيدر: لصاحب المنصة بس، والمالك مش بيشوفه', () => {
+    const partial = read('src/partials/header.html');
     const template = read('src/index.template.html');
     const css = read('css/style.css');
     const pages = read('js/platform/platform-pages.js');
-    assert.match(template, /@include space-bar\.html/, 'الشريط جزء من الصفحة المولّدة');
-    assert.match(bar, /id="appSpaceBar"[^>]*class="app-space-bar hidden"/, 'مخفي لحد ما الصلاحية تتأكد');
-    assert.match(bar, /<b>منصة منزل<\/b>/);
-    assert.match(bar, /<span>كل العقارات والحسابات<\/span>/, 'وظيفة الزرار مكتوبة تحته');
-    assert.match(css, /body\.owner-mode \.app-space-bar \{ display: none !important; \}/, 'المالك مش بيشوف الشريط');
-    assert.match(css, /\.app-space-link \{[^}]*min-height: 34px/, 'الشريط رفيع (أقل من ٤٨ بكسل)');
-    assert.match(pages, /bar\.classList\.remove\('hidden'\)/, 'بيظهر لما الصلاحية تتأكد');
-    assert.match(pages, /document\.getElementById\('appSpaceBtn'\)\?\.addEventListener\('click', \(\) => open\(\)\)/, 'ضغطة واحدة تفتح اللوحة');
+    assert.match(template, /@include header\.html/, 'السويتش جزء من هيدر الصفحة المولّدة');
+    assert.match(partial, /id="appSpaceSwitch"[^>]*class="app-space-switch hidden"/, 'مخفي لحد ما الصلاحية تتأكد');
+    assert.match(partial, /data-space="app"/, 'ناحية لوحة البرج');
+    assert.match(partial, /data-space="platform"/, 'ناحية منصة منزل');
+    assert.ok(!/appSpaceBar/.test(partial), 'الشريط القديم اتشال من الماركب');
+    assert.ok(!/\.app-space-bar|\.app-space-link/.test(css), 'قواعد الشريط القديم اتشالت من الستايل');
+    assert.match(css, /body\.owner-mode \.app-space-switch \{ display: none !important; \}/, 'المالك مش بيشوف السويتش');
+    assert.match(css, /\.app-space-switch__opt\.is-active \{/, 'الناحية الواقف فيها باينة');
+    assert.match(pages, /function syncSpaceSwitch\(\)/, 'الحالة بتتزامن مع فتح وقفل المنصة');
+    assert.match(pages, /sw\.classList\.remove\('hidden'\)/, 'بيظهر لما الصلاحية تتأكد');
     assert.match(pages, /if \(ok\) revealEntry\(\)/, 'وبيظهر لما تتأكد إنه صاحب المنصة');
 });
 
