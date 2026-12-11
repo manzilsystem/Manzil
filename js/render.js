@@ -786,7 +786,7 @@ function renderDashboardAlerts() {
     }
     const remindersShown = Boolean(remindersRow && !remindersRow.classList.contains('hidden'));
     const empty = document.getElementById('dashboardAlertsEmpty');
-    if (empty) empty.classList.toggle('hidden', !(remindersShown || hasPending || unread));
+    if (empty) empty.classList.toggle('hidden', remindersShown || hasPending || unread > 0);
     // الشارة = عدد الإشعارات غير المقروءة وبس. مفيش تجميع: رقم مجمّع جنب أيقونة الإشعارات
     // بيخلي الواحد يسأل «الرقم ده معناه إيه»، والتذكيرات والبلاغات ليها صفوفها بنصها.
     const badge = document.getElementById('dashboardAlertsCount');
