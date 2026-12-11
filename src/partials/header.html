@@ -3,7 +3,7 @@
         <div class="container mx-auto px-4 py-3 flex justify-between items-center max-w-4xl">
             <div class="flex items-center gap-3">
                 <div class="header-brand-mark" aria-hidden="true"><img src="icons/manzil-logo.webp" alt="" width="44" height="44" decoding="async" loading="lazy"></div>
-                <div>
+                <div class="header-brand-text">
                     <h1 id="headerBuildingTitle" class="text-base font-extrabold leading-tight tracking-wide">Manzil</h1>
                     <p class="text-xs text-slate-400 flex items-center gap-1">
                         <span class="header-sync-dot w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
@@ -12,6 +12,19 @@
                 </div>
             </div>
             <div class="flex items-center gap-1.5">
+                <!-- سويتش «منصة منزل»: بيبدّل بين لوحة البرج ولوحة صاحب المنصة.
+                     بيظهر لصاحب المنصة بس (public.is_platform_admin()) وبيوصّله js/platform/platform-pages.js.
+                     مخفي لحد ما الصلاحية تتأكد، ومخفي خالص في وضع المالك بقاعدة في css/style.css. -->
+                <div id="appSpaceSwitch" class="app-space-switch hidden" role="group" aria-label="التبديل بين لوحة البرج ومنصة منزل">
+                    <button type="button" id="appSpaceBtnApp" class="app-space-switch__opt is-active" data-space="app" aria-pressed="true" title="لوحة إدارة البرج">
+                        <i class="fa-solid fa-building" aria-hidden="true"></i>
+                        <span class="app-space-switch__label">البرج</span>
+                    </button>
+                    <button type="button" id="appSpaceBtnPlatform" class="app-space-switch__opt" data-space="platform" aria-pressed="false" title="منصة منزل — كل العقارات والحسابات">
+                        <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
+                        <span class="app-space-switch__label">المنصة</span>
+                    </button>
+                </div>
                 <div class="manager-notifications-control hidden" id="ownerNotificationsControl">
                     <button type="button" id="ownerNotificationsBtn" class="owner-notifications-btn app-card border p-2.5 rounded-xl text-xs transition relative hidden" data-on="click" data-action="toggleOwnerNotificationsMenu" aria-haspopup="true" aria-expanded="false" aria-controls="ownerNotificationsMenu" aria-label="الإشعارات" title="الإشعارات">
                         <i class="fa-solid fa-bell text-sm" aria-hidden="true"></i>
@@ -27,6 +40,7 @@
                     <div class="manager-notifications-menu app-card border hidden" id="managerNotificationsMenu" role="group" aria-label="إشعارات المدير"></div>
                 </div>
                 <button id="signupAdminBtn" type="button" data-on="click" data-action="openSignupRequests" aria-label="طلبات التسجيل" class="app-card border p-2.5 rounded-xl text-xs transition hidden" title="طلبات التسجيل"><i class="fa-solid fa-user-clock text-sm"></i></button>
+                <button id="dsSearchTrigger" type="button" aria-label="بحث في التطبيق" title="بحث (Ctrl+K)" aria-haspopup="dialog" aria-controls="dsSearchModal" class="app-card border p-2.5 rounded-xl text-xs transition"><i class="fa-solid fa-magnifying-glass text-sm" aria-hidden="true"></i></button>
                 <button id="quickThemeBtn" type="button" data-on="click" data-action="toggleQuickTheme" aria-label="التبديل إلى الوضع النهاري" title="التبديل إلى الوضع النهاري" data-mode="dark" class="quick-theme-btn app-card border p-2.5 rounded-xl text-xs transition"><span id="quickThemeIcon" class="quick-theme-icon is-moon" aria-hidden="true"><svg class="quick-theme-sun" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.4v2.5M12 19.1v2.5M2.4 12h2.5M19.1 12h2.5M5.2 5.2l1.8 1.8M17 17l1.8 1.8M18.8 5.2 17 7M7 17l-1.8 1.8"/></svg><svg class="quick-theme-moon" viewBox="0 0 24 24" focusable="false"><path d="M20.4 14.7A8.7 8.7 0 0 1 9.3 3.6a8.7 8.7 0 1 0 11.1 11.1Z"/></svg></span></button>
                 <button id="ownerHeaderSettingsBtn" type="button" data-on="click" data-action="openOwnerSettings" aria-label="إعدادات" title="إعدادات" aria-controls="ownerSettingsModal" aria-haspopup="dialog" class="app-card border p-2.5 rounded-xl text-xs transition hidden"><i class="fa-solid fa-gear text-sm" aria-hidden="true"></i></button>
                 <button id="appSettingsBtn" data-on="click" data-action="openSettingsModal" aria-label="فتح الإعدادات" class="app-card border p-2.5 rounded-xl text-xs transition" title="الإعدادات"><i class="fa-solid fa-gear text-sm"></i></button>

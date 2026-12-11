@@ -34,13 +34,14 @@ test('the bell menu marks everything read without deleting, and the badge clears
     await expect(badge).toHaveText('٢');
     await page.locator('#ownerNotificationsBtn').click();
     await expect(page.locator('#ownerNotificationsMenu')).toBeVisible();
-    await page.getByRole('button', { name: 'تحديد الكل كمقروء' }).click();
+    await page.getByRole('button', { name: 'اعتبر الكل مقروءًا' }).click();
     await expect(badge).toBeHidden();
     expect(await page.evaluate(() => state.ownerNotifications.length)).toBe(2);
     expect(await page.evaluate(() => state.ownerNotifications.every(item => item.readAt))).toBe(true);
     await page.locator('#ownerNotificationsBtn').click();
-    await expect(page.locator('#ownerNotificationsMenu')).toContainText('كل الإشعارات مقروءة');
-    await expect(page.getByRole('button', { name: 'تحديد الكل كمقروء' })).toHaveCount(0);
+    // الحالة الفاضية جوه اللوحة نفسها، وزر «اعتبر الكل مقروءًا» بيختفي لما مفيش غير مقروء.
+    await expect(page.locator('#ownerNotificationsMenu')).toContainText('لا توجد إشعارات جديدة.');
+    await expect(page.getByRole('button', { name: 'اعتبر الكل مقروءًا' })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(page.locator('#ownerNotificationsMenu')).toBeHidden();
 });

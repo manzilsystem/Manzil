@@ -3,7 +3,7 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { loadShell } = require('./helpers');
+const { loadShell, openReportFilters } = require('./helpers');
 
 // Every report the manager can print has to reach the paper. The print rules keep only the block the
 // report marked, so a report that never marks one prints a sheet with the page header and nothing else.
@@ -35,6 +35,36 @@ const BODY_VALUES = {
     expenseVariance: ['٩٠٠', '٤١٠', '٤٩٠'],
     paymentMethods: ['٦٠٠', '٪١٠٠', 'InstaPay']
 };
+
+
+// Share of dark pixels in the bottom third of a single-page PGM raster: the sheet's lower area is where
+// an empty page gives itself away. 1% of that band is a line of text.
+function bottomThirdInk(buffer) {
+    let pos = 0;
+    const token = () => {
+        while (pos < buffer.length && /\s/.test(String.fromCharCode(buffer[pos]))) pos++;
+        if (buffer[pos] === 0x23) { while (pos < buffer.length && buffer[pos] !== 0x0a) pos++; return token(); }
+        let start = pos;
+        while (pos < buffer.length && !/\s/.test(String.fromCharCode(buffer[pos]))) pos++;
+        return buffer.slice(start, pos).toString('latin1');
+    };
+    if (token() !== 'P5') throw new Error('expected a PGM raster');
+    const width = Number(token());
+    const height = Number(token());
+    const max = Number(token());
+    pos++; // the single whitespace byte before the raster
+    const from = Math.floor(height * 2 / 3);
+    let dark = 0;
+    let total = 0;
+    for (let y = from; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const value = buffer[pos + y * width + x];
+            total++;
+            if (value < max * 0.85) dark++;
+        }
+    }
+    return total ? dark / total : 0;
+}
 
 // Bidi marks and spaces break up the printed line; drop them before matching.
 const squeeze = text => String(text || '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\s]/g, '');
@@ -137,9 +167,21 @@ for (const paper of ['A4', 'A5']) {
                 const file = path.join(outDir, `${r.nav}-${paper}.pdf`);
                 fs.writeFileSync(file, pdf);
                 const text = execFileSync('pdftotext', ['-enc', 'UTF-8', file, '-'], { encoding: 'utf8' });
-                const first = execFileSync('pdftotext', ['-enc', 'UTF-8', '-f', '1', '-l', '1', file, '-'], { encoding: 'utf8' });
-                // Floor only: page one carries more than the page header.
-                expect(squeeze(first).length).toBeGreaterThan(150);
+                // A sheet is measured the way a manager sees it: rasterise page one and look at the ink on
+                // the bottom third. A sheet holding only the page header is nearly white there, and that is
+                // what makes a report look broken on paper.
+                const pgm = path.join(outDir, `${r.nav}-${paper}-p1.pgm`);
+                execFileSync('pdftoppm', ['-gray', '-r', '50', '-f', '1', '-l', '1', '-singlefile', file, pgm.replace(/\.pgm$/, '')]);
+                // The rule is about a sheet that continues: if the report runs onto a second page, page one
+                // must not be mostly white. A report that fits on one sheet has nothing to continue, so a
+                // short page one there is the report itself, not a broken layout.
+                const pages = Number((execFileSync('pdfinfo', [file], { encoding: 'utf8' }).match(/^Pages:\s+(\d+)/m) || [])[1] || 0);
+                const ink = bottomThirdInk(fs.readFileSync(pgm));
+                // ownerStatements opens with a one-page summary and then gives every owner a page of their own
+                // on purpose (page 2 starts a new owner, not a block that overflowed), so its short first
+                // sheet is the design. Every other multi-page report must fill page one.
+                const shortFirstSheetIsDesign = r.nav === 'ownerStatements';
+                if (pages > 1 && !shortFirstSheetIsDesign) expect(ink, `${r.nav} fills the bottom of the first sheet`).toBeGreaterThan(0.01);
                 // The body, with the two header lines removed, still holds this report's own numbers.
                 const body = squeeze(text.split('\n').slice(2).join('\n'));
                 const wanted = BODY_VALUES[r.nav];

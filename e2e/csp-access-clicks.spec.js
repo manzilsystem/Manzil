@@ -35,7 +35,7 @@ test('owner portal controls dispatch the right action with the right arguments',
     await seedOwner(page);
     const result = await page.evaluate(() => {
         const calls = [];
-        const names = ['openAssistantModal', 'contactOwnerManager', 'markOwnerNotificationRead', 'markAllOwnerNotificationsRead', 'openOwnerNotificationsFromBell', 'printOwnerReceipt', 'reportOwnerPayment', 'openOwnerPaymentReport', 'toggleOwnerSection', 'openOwnerPinChange'];
+        const names = ['openAssistantModal', 'contactOwnerManager', 'markOwnerNotificationRead', 'markAllOwnerNotificationsRead', 'toggleOwnerNotificationsMenu', 'printOwnerReceipt', 'reportOwnerPayment', 'openOwnerPaymentReport', 'toggleOwnerSection', 'openOwnerPinChange'];
         for (const name of names) window[name] = (...args) => { calls.push({ name, args }); };
         const out = { mismatches: [], seen: {}, report: null };
         for (const el of document.querySelectorAll('#ownerPortal [data-action], #ownerNotificationsMenu [data-action]')) {
@@ -53,9 +53,11 @@ test('owner portal controls dispatch the right action with the right arguments',
         return out;
     });
     expect(result.mismatches).toEqual([]);
-    for (const action of ['contactOwnerManager', 'markOwnerNotificationRead', 'markAllOwnerNotificationsRead', 'printOwnerReceipt', 'reportOwnerPaymentFromButton', 'openOwnerNotificationsFromBell']) {
+    for (const action of ['contactOwnerManager', 'markOwnerNotificationRead', 'markAllOwnerNotificationsRead', 'printOwnerReceipt', 'reportOwnerPaymentFromButton']) {
         expect(result.seen[action], action + ' must be rendered and clickable').toBeGreaterThan(0);
     }
+    // زر الجرس في الهيدر بيفتح اللوحة بنفس الفعل المسجّل (مش جوّه البوابة، فمش في اللفة فوق).
+    expect(await page.evaluate(() => document.getElementById('ownerNotificationsBtn').getAttribute('data-action'))).toBe('toggleOwnerNotificationsMenu');
     // amount, month, arrears months: the total due now, this month, and every unpaid month behind it
     expect(result.report).toHaveLength(3);
     expect(result.report[0]).toBe('13500');

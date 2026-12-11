@@ -9,6 +9,7 @@ async function renderOwner(page, actionPath) {
     await page.waitForFunction(() => typeof window.renderOwnerPortal === 'function');
     await page.evaluate(path => {
         window.currentUserRole = 'owner';
+        activeSession = { user: { id: 'owner-action-test' } };
         window.currentResidentId = 'owner-action-test';
         document.body.classList.remove('session-locked', 'modal-open');
         document.body.classList.add('owner-mode');
@@ -34,14 +35,14 @@ async function renderOwner(page, actionPath) {
         window.renderOwnerPortal();
     }, actionPath);
     await expect(page.locator('#ownerPortal')).toBeVisible();
-    // المستخدم بيفتح شيت الإشعارات الأول (القسم مقفول افتراضيًا)، وبعدها بيشوف الزرار.
-    await page.evaluate(() => window.setOwnerSectionOpen('notifs', true));
-    await expect(page.locator('#ow-panel-notifs')).not.toHaveClass(/is-closed/);
+    // المستخدم بيفتح لوحة الجرس الأول، وبعدها بيشوف الزرار جوّه القائمة.
+    await page.evaluate(() => { window.renderOwnerNotificationsBell(); window.toggleOwnerNotificationsMenu(true); });
+    await expect(page.locator('#ownerNotificationsMenu')).not.toHaveClass(/hidden/);
 }
 
 test('an accepted report notification opens the owner receipts', async ({ page }) => {
     await renderOwner(page, '#owner-receipts');
-    const action = page.locator('#ownerPortal [data-action="openOwnerNotificationTarget"]');
+    const action = page.locator('#ownerNotificationsMenu [data-action="openOwnerNotificationTarget"]');
     await expect(action).toHaveCount(1);
     await expect(action).toHaveText('اعرض إيصالك');
     await expect(page.locator('#ow-panel-rcpt')).toHaveClass(/is-closed/);
@@ -55,7 +56,7 @@ test('an accepted report notification opens the owner receipts', async ({ page }
 
 test('a rejected report notification opens the owner reports', async ({ page }) => {
     await renderOwner(page, '#owner-reports');
-    const action = page.locator('#ownerPortal [data-action="openOwnerNotificationTarget"]');
+    const action = page.locator('#ownerNotificationsMenu [data-action="openOwnerNotificationTarget"]');
     await expect(action).toHaveText('اعرض بلاغك');
     await action.click();
     await expect(page.locator('#ow-panel-reports')).not.toHaveClass(/is-closed/);
@@ -64,6 +65,6 @@ test('a rejected report notification opens the owner reports', async ({ page }) 
 
 test('a notification without an action shows no action button', async ({ page }) => {
     await renderOwner(page, '');
-    await expect(page.locator('#ownerPortal .ow-notif')).toHaveCount(1);
-    await expect(page.locator('#ownerPortal [data-action="openOwnerNotificationTarget"]')).toHaveCount(0);
+    await expect(page.locator('#ownerNotificationsMenu .ow-notif')).toHaveCount(1);
+    await expect(page.locator('#ownerNotificationsMenu [data-action="openOwnerNotificationTarget"]')).toHaveCount(0);
 });

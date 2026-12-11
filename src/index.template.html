@@ -26,10 +26,11 @@
     <link rel="stylesheet" href="fonts/cairo.css"> <link rel="stylesheet" href="fonts/tajawal.css"> <link rel="stylesheet" href="fonts/noto-kufi-arabic.css">
     <link rel="stylesheet" href="fonts/fontawesome/all.min.css">
     <link rel="stylesheet" href="css/tailwind.css">
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style-critical.css"> <link rel="stylesheet" href="css/style.css" media="print" data-defer-media> <noscript><link rel="stylesheet" href="css/style.css"></noscript>
     <link rel="stylesheet" href="css/ds-tokens.css"> <link rel="stylesheet" href="css/ds-components.css">
     <link rel="stylesheet" href="css/login.css">
     <link rel="stylesheet" href="css/platform.css">
+    <link rel="stylesheet" href="css/ds-screens.css">
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
 
@@ -45,13 +46,13 @@
 
     <!-- @include auth-modals.html -->
     <!-- @include header.html -->
-    <!-- @include space-bar.html -->
 
     <!-- @include main-tabs.html -->
 
     <!-- @include bottom-nav.html -->
     <!-- @include platform.html -->
     <!-- @include modals.html -->
+    <!-- @include ds-search.html -->
 
     <!-- Scripts -->
     <script src="js/telemetry.js" defer></script>
@@ -65,33 +66,33 @@
     <!-- Chart.js (vendor/chart.umd.js) is fetched by ensureChartJs() the first time a report chart draws -->
     <!-- SheetJS (vendor/xlsx.full.min.js) is loaded on demand by excel-exporter.js when Excel export is requested -->
     <!-- Reports Core Modules -->
-    <script src="js/reports/core/shared.js" defer></script>
-    <script src="js/reports/core/types.js" defer></script>
-    <script src="js/reports/core/filters.js" defer></script>
-    <script src="js/reports/shared/charts.js" defer></script>
-    <script src="js/reports/shared/templates.js" defer></script>
-    <script src="js/reports/shared/comparison.js" defer></script>
-    <script src="js/reports/shared/excel-exporter.js" defer></script>
-    <script src="js/reports/shared/performance.js" defer></script>
+    <script src="js/reports/core/shared.js" defer fetchpriority="low"></script>
+    <script src="js/reports/core/types.js" defer fetchpriority="low"></script>
+    <script src="js/reports/core/filters.js" defer fetchpriority="low"></script>
+    <script src="js/reports/shared/charts.js" defer fetchpriority="low"></script>
+    <script src="js/reports/shared/templates.js" defer fetchpriority="low"></script>
+    <script src="js/reports/shared/comparison.js" defer fetchpriority="low"></script>
+    <script src="js/reports/shared/excel-exporter.js" defer fetchpriority="low"></script>
+    <script src="js/reports/shared/performance.js" defer fetchpriority="low"></script>
     <!-- Reports Main -->
     <!-- Extended reports (cash flow and apartment performance) -->
     <!-- Insight reports (payer behavior, expense variance, payment methods) -->
     <!-- Collection curve report -->
     <!-- Annual summary report -->
     <!-- Owner statements report -->
-    <script src="js/settings.js" defer></script>
+    <script src="js/settings.js" defer fetchpriority="low"></script>
     <script src="vendor/supabase.js" defer></script>
     <script src="js/supabase.js" defer></script>
-    <script src="js/subscription-rates.js" defer></script>
+    <script src="js/subscription-rates.js" defer fetchpriority="low"></script>
     <script src="js/manager-signup.js" defer></script>
-    <script src="js/cashbox.js" defer></script>
-    <script src="js/monthly-close.js" defer></script>
-    <script src="js/owner-reports.js" defer></script>
-    <script src="js/owner-payment-report.js" defer></script>
-    <script src="js/backup.js" defer></script>
+    <script src="js/cashbox.js" defer fetchpriority="low"></script>
+    <script src="js/monthly-close.js" defer fetchpriority="low"></script> <script src="js/security-audit.js" defer></script>
+    <script src="js/owner-reports.js" defer fetchpriority="low"></script>
+    <script src="js/owner-payment-report.js" defer fetchpriority="low"></script>
+    <script src="js/backup.js" defer fetchpriority="low"></script>
     <script src="js/places/index.js" defer></script>
     <script src="js/places-local.js" defer></script>
-    <script src="js/assistant-groq.js" defer></script>
-    <script src="js/platform/platform-core.js" defer></script> <script src="js/platform/platform-data.js" defer></script> <script src="js/platform/platform-pages.js" defer></script> <script src="js/app.js" defer></script>
+    <script src="js/assistant-groq.js" defer fetchpriority="low"></script>
+    <script src="js/platform/platform-core.js" defer fetchpriority="low"></script> <script src="js/platform/platform-data.js" defer fetchpriority="low"></script> <script src="js/platform/platform-pages.js" defer fetchpriority="low"></script> <script src="js/app.js" defer></script>
 </body>
 </html>

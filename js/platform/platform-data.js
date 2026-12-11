@@ -12,6 +12,12 @@
     let model = null;
     let loading = null;
 
+    /** أرقام عربية للعرض بس — نفس قاعدة PlatformCore.ar، والحسابات تفضل لاتينية. */
+    function ar(value) {
+        if (value === null || value === undefined) return '';
+        return String(value).replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
+    }
+
     function client() { return typeof supabaseClient !== 'undefined' ? supabaseClient : null; }
     function nowDate() { return typeof appNow === 'function' ? appNow() : new Date(); }
     function currentUserId() {
@@ -92,11 +98,17 @@
         return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
     }
 
+    /* تسمية الشهر بصيغة البيانات نفسها («ديسمبر 2026» بأرقام لاتينية) — دي المفتاح اللي
+       بيتقارن بيه صفوف income، فممنوع تدخلها تنسيق عرض عربي وإلا التحصيل يطلع صفر. */
+    function monthLabelOf(date) {
+        return `${typeof monthsNames !== 'undefined' ? monthsNames[date.getMonth()] : date.getMonth() + 1} ${date.getFullYear()}`;
+    }
+
     function lastMonths(now, count) {
         const months = [];
         for (let offset = count - 1; offset >= 0; offset -= 1) {
             const cursor = new Date(now.getFullYear(), now.getMonth() - offset, 1);
-            months.push(`${typeof monthsNames !== 'undefined' ? monthsNames[cursor.getMonth()] : cursor.getMonth() + 1} ${cursor.getFullYear()}`);
+            months.push(monthLabelOf(cursor));
         }
         return months;
     }
@@ -104,7 +116,7 @@
     function statsForBuilding(building, rows, now) {
         return withBuildingState(building, rows, () => {
             const monthKey = monthKeyOf(now);
-            const month = `${typeof monthsNames !== 'undefined' ? monthsNames[now.getMonth()] : now.getMonth() + 1} ${now.getFullYear()}`;
+            const month = monthLabelOf(now);
             const collection = getMonthCollectionStats(month);
             let suspended = 0;
             let arrearsCount = 0;
@@ -153,8 +165,8 @@
             push({
                 kind: 'arrears',
                 title: 'شقق متأخرة',
-                detail: `${stats.arrearsCount} شقة · أقدم تأخير ${stats.worstDays} يوم`,
-                value: `${stats.arrearsTotal} ج`,
+                detail: `${ar(stats.arrearsCount)} شقة · أقدم تأخير ${ar(stats.worstDays)} يوم`,
+                value: `${ar(stats.arrearsTotal)} ج`,
                 priority: stats.worstDays >= 30 ? 'hi' : 'md',
                 weight: stats.arrearsTotal,
                 action: 'income',
@@ -165,7 +177,7 @@
             push({
                 kind: 'suspended',
                 title: 'شقق معلّقة',
-                detail: `${stats.suspended} من ${stats.apartments} شقة موقوفة عن التحصيل`,
+                detail: `${ar(stats.suspended)} من ${ar(stats.apartments)} شقة موقوفة عن التحصيل`,
                 value: '—',
                 priority: 'lo',
                 weight: stats.suspended,
@@ -177,7 +189,7 @@
             push({
                 kind: 'accounts',
                 title: 'ملاك بانتظار التفعيل',
-                detail: `${stats.ownersPending} من ${stats.ownersWithAccount} مالك لسه ما فعّلش حسابه`,
+                detail: `${ar(stats.ownersPending)} من ${ar(stats.ownersWithAccount)} مالك لسه ما فعّلش حسابه`,
                 value: '—',
                 priority: 'md',
                 weight: 20,
@@ -189,7 +201,7 @@
             push({
                 kind: 'accounts',
                 title: 'ملاك من غير حساب',
-                detail: `${stats.ownersWithout} شقة من غير حساب مالك`,
+                detail: `${ar(stats.ownersWithout)} شقة من غير حساب مالك`,
                 value: '—',
                 priority: 'lo',
                 weight: 5,
@@ -200,7 +212,7 @@
         return items;
     }
 
-    function buildAccounts(buildingsById, members, profiles, residents) {
+    function buildAccounts(buildingsById, members, profiles, residents, lastSignInByUser = new Map()) {
         const profileById = new Map(profiles.map(profile => [profile.id, profile]));
         const residentsByUser = new Map();
         residents.forEach(resident => {
@@ -218,6 +230,10 @@
                     userId: member.user_id,
                     name: String(profile.full_name || '').trim() || 'مدير بدون اسم',
                     phone: profile.phone || '',
+                    // جاهزة للعرض بس مش معروضة: الإيميل والحالة من profiles، وآخر دخول من RPC.
+                    email: profile.email || '',
+                    accountStatus: profile.status || '',
+                    lastSignInAt: lastSignInByUser.get(member.user_id) || null,
                     buildingId: member.building_id,
                     buildingName: building ? building.name : '—'
                 });
@@ -228,6 +244,9 @@
                 userId: member.user_id,
                 name: String(profile.full_name || '').trim() || 'مالك بدون اسم',
                 phone: profile.phone || '',
+                email: profile.email || '',
+                accountStatus: profile.status || '',
+                lastSignInAt: lastSignInByUser.get(member.user_id) || null,
                 buildingId: member.building_id,
                 buildingName: building ? building.name : '—',
                 apartments: owned.length,
@@ -237,7 +256,7 @@
         const withoutAccount = residents
             .filter(resident => !resident.user_id)
             .map(resident => ({
-                name: resident.name || `شقة ${resident.apartment_number}`,
+                name: resident.name || `شقة ${ar(resident.apartment_number)}`,
                 apartment: resident.apartment_number,
                 buildingId: resident.building_id,
                 buildingName: buildingsById.get(resident.building_id)?.name || '—'
@@ -252,11 +271,15 @@
         const buildingsResult = await sb.from('buildings').select(BUILDING_COLUMNS).order('created_at');
         if (buildingsResult.error) throw buildingsResult.error;
         const buildings = buildingsResult.data || [];
-        let profilesQuery = await sb.from('profiles').select('id,full_name,phone,must_change_pin');
+        let profilesQuery = await sb.from('profiles').select('id,full_name,phone,must_change_pin,email,status');
+        if (profilesQuery.error) profilesQuery = await sb.from('profiles').select('id,full_name,phone,must_change_pin');
         if (profilesQuery.error) profilesQuery = await sb.from('profiles').select('id,full_name,phone');
-        const [membersResult, residentsResult] = await Promise.all([
+        const [membersResult, residentsResult, lastSignInResult] = await Promise.all([
             sb.from('building_members').select('building_id,user_id,role'),
-            sb.from('residents').select('id,building_id,user_id,name,apartment_number')
+            sb.from('residents').select('id,building_id,user_id,name,apartment_number'),
+            // آخر دخول مش في profiles: بيتقري من auth.users عبر دالة محمية لصاحب المنصة.
+            // فشلها ما يوقفش اللوحة — بترجع خريطة فاضية.
+            sb.rpc('platform_account_last_sign_in')
         ]);
         if (membersResult.error) throw membersResult.error;
         if (residentsResult.error) throw residentsResult.error;
@@ -264,7 +287,9 @@
             new Map(buildings.map(building => [building.id, building])),
             membersResult.data || [],
             profilesQuery.error ? [] : (profilesQuery.data || []),
-            residentsResult.data || []
+            residentsResult.data || [],
+            new Map((lastSignInResult.error ? [] : (lastSignInResult.data || []))
+                .map(row => [row.user_id, row.last_sign_in_at]))
         );
         // مساحات المستخدم: المنصة (لو هو صاحبها) + كل عقار هو عضو فيه كمدير أو مالك.
         const userId = currentUserId();
@@ -326,7 +351,7 @@
         }
         model = {
             loadedAt: Date.now(),
-            month: `${typeof monthsNames !== 'undefined' ? monthsNames[now.getMonth()] : now.getMonth() + 1} ${now.getFullYear()}`,
+            month: ar(monthLabelOf(now)),
             buildings: enriched,
             accounts,
             spaces,
@@ -346,5 +371,5 @@
 
     function current() { return model; }
 
-    root.PlatformData = { isPlatformAdmin, get, current, load };
+    root.PlatformData = { isPlatformAdmin, get, current, load, followupsForBuilding, ar, monthLabelOf };
 })(typeof window !== 'undefined' ? window : globalThis);

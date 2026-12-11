@@ -552,7 +552,7 @@ test('the period preview lists each channel with its movement count and share', 
     const html = latinDigits(app.renderPeriodReportHtml(app.buildPeriodReport('يناير 2024', 'مارس 2024')));
     assert.match(html, /التحصيل حسب الطريقة <span class="report-block-count">3<\/span>/);
     assert.match(html, /<td>InstaPay<\/td><td class="sheet-num">1<\/td><td class="sheet-num">28%<\/td>/);
-    assert.match(html, /<span class="sheet-positive">140 ج\.م<\/span>/);
+    assert.match(html, /<span class="sheet-positive">140<span class="cur"> ج\.م<\/span><\/span>/);
     assert.match(html, /توزيع الطرق يغطي كل تحصيلات أشهر الفترة، ومجموعه يساوي إجمالي التحصيل/);
 });
 

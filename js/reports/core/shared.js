@@ -121,7 +121,7 @@ const REPORT_BASIS = Object.freeze({
     adjustments: { kind: 'non-cash', basis: 'accrual-dues', reason: 'waivers and discounts move no cash', note: 'يقيس الإعفاءات والتخفيضات، وهي لا تحرّك نقدية ولا تدخل في الخزنة' },
     ownerStatements: { kind: 'non-cash', basis: 'accrual-dues', reason: 'every owner statement in one report: dues and owner-linked movements, expenses are not tied to an owner', note: 'كشف حساب لكل مالك: المستحق وما دفعه بأي غرض. المصروفات والتحويلات مش داخلة لأنها مش مربوطة بمالك، وصافي الخزنة في «تقرير الخزنة الرئيسي».' },
     statement: { kind: 'non-cash', basis: 'accrual-dues', reason: 'one resident dues and payments', note: 'كشف مالك واحد: مستحقاته ومدفوعاته، مش إجمالي الخزنة' },
-    audit: { kind: 'non-cash', basis: 'log', reason: 'activity log, not a financial report', note: '' },
+    audit: { kind: 'non-cash', basis: 'log', reason: 'activity log, not a financial report', note: 'سجل تدقيق وحركات إدارية، مفيش فيه أي مبالغ خزنة' },
     operatingProfit: {
         kind: 'non-cash',
         basis: 'accrual-cash-mix',
@@ -406,15 +406,49 @@ function renderReportFilterSummaries() {
         summary.hidden = chips.length === 0;
         const toolbar = summary.closest('.report-toolbar') || summary.closest('.report-panel');
         const badge = /** @type {HTMLElement | null} */ (toolbar?.querySelector('[data-report-filters-count]'));
+        const folded = REPORT_FILTER_DESCRIPTORS[tab].filter(descriptor => {
+            const control = /** @type {HTMLInputElement | HTMLSelectElement | null} */ (document.getElementById(descriptor.id));
+            const raw = String(control?.value || '').trim();
+            return !!control?.closest('[data-report-fold]') && (descriptor.id.startsWith('arrears') || !/(From|To)$/.test(descriptor.id)) && raw && raw !== 'all' && raw !== 'none' && raw !== 'custom';
+        }).length;
         if (badge) {
-            const folded = REPORT_FILTER_DESCRIPTORS[tab].filter(descriptor => {
-                const control = /** @type {HTMLInputElement | HTMLSelectElement | null} */ (document.getElementById(descriptor.id));
-                const raw = String(control?.value || '').trim();
-                return !!control?.closest('[data-report-fold]') && (descriptor.id.startsWith('arrears') || !/(From|To)$/.test(descriptor.id)) && raw && raw !== 'all' && raw !== 'none' && raw !== 'custom';
-            }).length;
             badge.textContent = folded ? fmtNum(folded) : '';
             badge.hidden = !folded;
         }
+        // فلتر شغال = الشريط بيفتح لوحده، عشان مفيش فلتر بيأثر على الأرقام وهو مقفول.
+        if (folded && toolbar) {
+            toolbar.classList.add('is-open');
+            const toggle = /** @type {HTMLElement | null} */ (toolbar.querySelector('[data-report-filters-toggle]'));
+            if (toggle) toggle.setAttribute('aria-expanded', 'true');
+        }
+    });
+    renderReportToolbarCompactLines();
+}
+
+/** سطر واحد بيلخّص الفلاتر الحالية في شريط التقرير على الموبايل.
+ *  الشريط المطوي بيخفي الخانات، والسطر ده بيقول للمستخدم الفلاتر الشغالة
+ *  بدل ما تبقى مستخبية وهو بيقرا الأرقام. */
+function renderReportToolbarCompactLines() {
+    document.querySelectorAll('#tab-reports .report-toolbar').forEach(toolbar => {
+        const parts = [];
+        toolbar.querySelectorAll('.report-field select, .report-field input').forEach(control => {
+            const field = /** @type {HTMLInputElement | HTMLSelectElement} */ (control);
+            const raw = String(field.value || '').trim();
+            if (!raw || raw === 'all' || raw === 'none' || raw === 'custom') return;
+            const select = /** @type {HTMLSelectElement} */ (field);
+            const option = select.selectedOptions && select.selectedOptions[0];
+            const text = option ? String(option.textContent || '').trim() : raw;
+            if (text) parts.push(toArabicDigits(text));
+        });
+        let line = /** @type {HTMLElement | null} */ (toolbar.querySelector('[data-report-filter-line]'));
+        if (!parts.length) { if (line) line.remove(); return; }
+        if (!line) {
+            line = document.createElement('span');
+            line.setAttribute('data-report-filter-line', '');
+            line.className = 'report-filter-line';
+            toolbar.appendChild(line);
+        }
+        line.textContent = parts.join(' · ');
     });
 }
 
@@ -731,14 +765,26 @@ function renderSheetTable(headers, rows, options = {}) {
     const empty = options.empty || 'لا توجد بيانات مطابقة.';
     const numeric = options.numeric || [];
     const labels = Array.isArray(options.labels) ? options.labels : null;
-    const attrs = index => (numeric.includes(index) ? ' class="sheet-num"' : '') +
+    const attrs = (index, money) => (numeric.includes(index) ? ' class="sheet-num"' + (money ? ' data-cur="1"' : '') : '') +
         (labels && labels[index] ? ' data-label="' + esc(labels[index]) + '"' : '');
-    const head = headers.map((header, index) => '<th scope="col"' + attrs(index) + '>' + esc(header) + '</th>').join('');
+    // The unit «ج.م» is wrapped in its own element so a narrow paper size can drop it from the cells and
+    // print it once in the column header instead. Only money columns are marked, so a count column never
+    // inherits the unit.
+    const isMoneyCell = (cell, index) => numeric.includes(index) && String(cell ?? '').indexOf('ج.م') !== -1;
+    const moneyCellHtml = (cell, index) => {
+        const html = reportCellArabicDigits(cell);
+        return isMoneyCell(cell, index) ? html.replace(/([\s\u00a0]*ج\.م)/g, '<span class="cur">$1</span>') : html;
+    };
+    const moneyColumns = new Set();
+    [...rows, ...(foot ? [foot] : [])].forEach(row => row.forEach((cell, index) => {
+        if (isMoneyCell(cell, index)) moneyColumns.add(index);
+    }));
+    const head = headers.map((header, index) => '<th scope="col"' + attrs(index, moneyColumns.has(index)) + '>' + esc(header) + '</th>').join('');
     const body = rows.length
-        ? rows.map(row => '<tr>' + row.map((cell, index) => '<td' + attrs(index) + '>' + reportCellArabicDigits(cell) + '</td>').join('') + '</tr>').join('')
+        ? rows.map(row => '<tr>' + row.map((cell, index) => '<td' + attrs(index) + '>' + moneyCellHtml(cell, index) + '</td>').join('') + '</tr>').join('')
         : '<tr><td class="sheet-empty" colspan="' + headers.length + '">' + esc(empty) + '</td></tr>';
     const footHtml = foot
-        ? '<tfoot><tr>' + foot.map((cell, index) => '<td' + attrs(index) + '>' + reportCellArabicDigits(cell) + '</td>').join('') + '</tr></tfoot>'
+        ? '<tfoot><tr>' + foot.map((cell, index) => '<td' + attrs(index) + '>' + moneyCellHtml(cell, index) + '</td>').join('') + '</tr></tfoot>'
         : '';
     const tableClass = options.tableClass ? ' sheet-table ' + options.tableClass : ' sheet-table';
     return (caption ? '<p class="sheet-caption">' + esc(caption) + '</p>' : '') +
@@ -2316,6 +2362,11 @@ function normalizeReportPaperSeparators(root) {
 }
 
 async function renderReportRootToPdfBlob(root, filename, paperOverride) {
+    // ورقة بارتفاع صفر (ورقة position:fixed مش متحوّلة لـstage عادي) بتطلع PDF صفحة فاضية فيها
+    // التذييل بس، والفحص القديم كان بيمرّرها لأن حجم الملف أكبر من ١٠٠ بايت. نقيس الورقة نفسها.
+    const sheetHasText = String(root.textContent || '').trim().length > 50;
+    const sheetHeight = root.getBoundingClientRect().height;
+    if (sheetHasText && sheetHeight < 100) throw new Error('report_pdf_sheet_empty');
     const paper = paperOverride || reportPaperForRoot(root);
     normalizeReportPaperSeparators(root);
     flattenReportPdfColors(root);

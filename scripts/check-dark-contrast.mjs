@@ -80,8 +80,8 @@ checkTheme('light');
    card must clear AA on the worst one. */
 const loginCss = fs.readFileSync(path.join(path.resolve(import.meta.dirname, '..'), 'css', 'login.css'), 'utf8');
 const authInks = {
-    dark: { bg: [0x18, 0x2c, 0x5b], names: ['ink-title', 'ink-hint', 'ink-label', 'ink-muted', 'accent-ink'] },
-    light: { bg: [0xea, 0xec, 0xeb], names: ['ink-title', 'ink-hint', 'ink-label', 'ink-muted', 'accent-ink'] }
+    dark: { bg: [0x18, 0x2c, 0x5b], names: ['ink-title', 'ink-hint', 'ink-label', 'ink-muted', 'accent-ink', 'error-ink', 'success-ink'] },
+    light: { bg: [0xea, 0xec, 0xeb], names: ['ink-title', 'ink-hint', 'ink-label', 'ink-muted', 'accent-ink', 'error-ink', 'success-ink'] }
 };
 const darkBlock = loginCss.slice(loginCss.indexOf('#pinLockModal {'), loginCss.indexOf('#pinLockModal > *'));
 const lightBlock = loginCss.slice(loginCss.indexOf('html[data-theme="light"] #pinLockModal {'));

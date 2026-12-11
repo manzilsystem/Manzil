@@ -28,6 +28,7 @@ const APP_SHELL = [
     './vendor/chart.umd.js?v=c6d8bdd707',
     './vendor/supabase.js?v=8816af04d9',
     './css/style.css?v=6c8c350380',
+    './css/ds-screens.css?v=0000000000',
     './css/login.css?v=b1fa5bdbb5',
     './js/sw-register.js?v=912c21a55c',
     './js/reports/core/shared.js?v=090a54aed4',

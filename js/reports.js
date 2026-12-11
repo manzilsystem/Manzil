@@ -1405,7 +1405,7 @@ function exportOperatingProfitCsv() {
         const { from, to } = getOperatingProfitRange();
         return buildOperatingProfitReport(from, to);
     })();
-    if (!model) return;
+    if (!model) { reportExportNoPreviewNotice('ربحية التشغيل'); return; }
     const money = cents => (Math.round(Number(cents) || 0)) / 100;
     const rows = [
         [model.title],
@@ -1432,7 +1432,8 @@ function exportOperatingProfitExcel() {
         const { from, to } = getOperatingProfitRange();
         return buildOperatingProfitReport(from, to);
     })();
-    if (!model || typeof exportReportWithDetailExcel !== 'function') return;
+    if (!model) { reportExportNoPreviewNotice('ربحية التشغيل'); return; }
+    if (typeof exportReportWithDetailExcel !== 'function') return;
     const money = cents => (Math.round(Number(cents) || 0)) / 100;
     const summary = [
         [model.title],
@@ -1492,7 +1493,7 @@ function printOperatingProfit() {
 async function exportOperatingProfitPdf() {
     if (!requireManager()) return;
     const model = operatingProfitModel;
-    if (!model) return;
+    if (!model) { reportExportNoPreviewNotice('ربحية التشغيل'); return; }
     await downloadStatementPdf(
         renderOperatingProfitPdfHtml(model),
         `manzil_operating_profit_${model.fromMonth.replace(/\s+/g, '-')}_${model.toMonth.replace(/\s+/g, '-')}.pdf`,
@@ -2300,7 +2301,7 @@ function getPeriodReportFileSlug(report) {
 function exportPeriodReportCsv() {
     if (!requireManager()) return;
     const report = getSelectedPeriodReportSnapshot();
-    if (!report) return;
+    if (!report) { reportExportNoPreviewNotice('تقرير الفترة'); return; }
     const totals = report.totals;
     const showDues = report.showDues !== false;
     // نفس القاعدة: العمودين في الـCSV بس لو التقرير عنده العدّادات، وإلا يختفوا بدل ما يطلعوا أصفار.
@@ -2356,7 +2357,8 @@ function exportPeriodReportCsv() {
 function exportPeriodReportExcel() {
     if (!requireManager()) return;
     const report = getSelectedPeriodReportSnapshot();
-    if (!report || typeof exportReportWithDetailExcel !== 'function') return;
+    if (!report) { reportExportNoPreviewNotice('تقرير الفترة'); return; }
+    if (typeof exportReportWithDetailExcel !== 'function') return;
 
     const purposeSuffix = report.purposeFilter ? `_${report.purposeFilter}` : '';
     const cashSuffix = report.cashAccountFilter ? `_${report.cashAccountFilter}` : '';
@@ -2378,7 +2380,7 @@ function exportPeriodReportExcel() {
 async function exportPeriodReportPdf() {
     if (!requireManager()) return;
     const report = getSelectedPeriodReportSnapshot();
-    if (!report) return;
+    if (!report) { reportExportNoPreviewNotice('تقرير الفترة'); return; }
     const purposeSuffix = report.purposeFilter ? `_${report.purposeFilter}` : '';
     const cashSuffix = report.cashAccountFilter ? `_${report.cashAccountFilter}` : '';
     const residentSlug = reportResidentFileSlug(report.residentFilter);
@@ -2736,7 +2738,7 @@ function printExpensesReport() {
 function exportExpensesReportCsv() {
     if (!requireManager()) return;
     const report = getSelectedExpensesReportSnapshot();
-    if (!report) return;
+    if (!report) { reportExportNoPreviewNotice('تقرير المصروفات'); return; }
     const rows = [
         ['الفترة', report.rangeLabel, 'الصندوق', report.cashAccountLabel, 'التصنيف', report.categoryLabel],
         ['الشهر', 'البيان', 'التصنيف', 'الصندوق', 'المبلغ', 'ملاحظات']
@@ -2785,7 +2787,8 @@ function exportExpensesReportCsv() {
 function exportExpensesReportExcel() {
     if (!requireManager()) return;
     const report = getSelectedExpensesReportSnapshot();
-    if (!report || typeof exportReportWithDetailExcel !== 'function') return;
+    if (!report) { reportExportNoPreviewNotice('تقرير المصروفات'); return; }
+    if (typeof exportReportWithDetailExcel !== 'function') return;
 
     const cashSuffix = report.cashAccountFilter ? `_${report.cashAccountFilter}` : '';
     const categorySuffix = report.categoryFilter ? `_${report.categoryFilter.replace(/\s+/g, '-')}` : '';
@@ -2804,7 +2807,7 @@ function exportExpensesReportExcel() {
 async function exportExpensesReportPdf() {
     if (!requireManager()) return;
     const report = getSelectedExpensesReportSnapshot();
-    if (!report) return;
+    if (!report) { reportExportNoPreviewNotice('تقرير المصروفات'); return; }
     const cashSuffix = report.cashAccountFilter ? `_${report.cashAccountFilter}` : '';
     const categorySuffix = report.categoryFilter ? `_${report.categoryFilter.replace(/\s+/g, '-')}` : '';
     await downloadStatementPdf(
@@ -3086,7 +3089,8 @@ function printAdjustmentsReport() {
 function exportAdjustmentsReportExcel() {
     if (!requireManager()) return;
     const report = getSelectedAdjustmentsReportSnapshot();
-    if (!report || typeof exportReportWithDetailExcel !== 'function') return;
+    if (!report) { reportExportNoPreviewNotice('تقرير التسويات'); return; }
+    if (typeof exportReportWithDetailExcel !== 'function') return;
 
     const residentSlug = reportResidentFileSlug(report.residentFilter);
     const residentSuffix = residentSlug ? `_apt_${residentSlug}` : '';
@@ -3105,7 +3109,7 @@ function exportAdjustmentsReportExcel() {
 function exportAdjustmentsReportCsv() {
     if (!requireManager()) return;
     const report = getSelectedAdjustmentsReportSnapshot();
-    if (!report) return;
+    if (!report) { reportExportNoPreviewNotice('تقرير التسويات'); return; }
     const rows = [
         ['الفترة', report.rangeLabel, 'الشقة', report.residentLabel, 'النوع', report.kindLabel],
         ['الشقة', 'اسم المالك', 'الشهر', 'النوع', 'المبلغ', 'السبب']
@@ -3129,7 +3133,7 @@ function exportAdjustmentsReportCsv() {
 async function exportAdjustmentsReportPdf() {
     if (!requireManager()) return;
     const report = getSelectedAdjustmentsReportSnapshot();
-    if (!report) return;
+    if (!report) { reportExportNoPreviewNotice('تقرير التسويات'); return; }
     const residentSlug = reportResidentFileSlug(report.residentFilter);
     const residentSuffix = residentSlug ? `_apt_${residentSlug}` : '';
     const kindSuffix = report.kindFilter ? `_${report.kindFilter}` : '';
@@ -4217,7 +4221,9 @@ function reportImageButtonLabel(pdfButton) {
 }
 
 function initReportImageButtons() {
-    document.querySelectorAll('button[id$="PdfBtn"]').forEach(pdfButton => {
+    // زر الصورة بيتولد جنب زر الـPDF. مراجعة الإقفال الشهري زرها اسمه monthlyClosePdfButton
+    // (بينتهي بـPdfButton مش PdfBtn)، فكان التقرير الوحيد اللي من غير «تنزيل صورة».
+    document.querySelectorAll('button[id$="PdfBtn"], button[id$="PdfButton"]').forEach(pdfButton => {
         if (!(pdfButton instanceof HTMLButtonElement) || document.getElementById(pdfButton.id + 'Image')) return;
         const action = reportPdfButtonAction(pdfButton);
         if (!action) return;
@@ -4248,10 +4254,64 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined' && document
     else initReportImageButtons();
 }
 
+/** توست ثابت لحد ما تصدير الملف يخلص (toast العادي بيختفي بعد ٢٫٥ ثانية). */
+function showReportExportPending(message) {
+    removeReportExportPending();
+    const host = document.getElementById('toastContainer');
+    if (!host) return;
+    const el = document.createElement('div');
+    el.id = 'reportExportPendingToast';
+    el.className = 'toast ds-toast ds-toast--info pointer-events-none';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.textContent = message;
+    if (typeof placeToastBelowHeader === 'function') placeToastBelowHeader(host);
+    host.appendChild(el);
+}
+
+function removeReportExportPending() {
+    const el = document.getElementById('reportExportPendingToast');
+    if (el) el.remove();
+}
+
+/**
+ * حالة «جاري التحضير» للتصدير: تعطيل الخيار الظاهر في قائمة «تصدير» (المستخدم بيشوفه هو،
+ * مش الزرار الأصلي المخفي) + الزرار الأصلي + مؤشر aria-busy على لوحة التقرير.
+ * تصدير PDF بياخد ٥ ثواني على الكمبيوتر و٢٠ على موبايل بطيء؛ من غير مؤشر المستخدم
+ * بيفتكر الضغطة ما اشتغلتش فيدوس تاني وتلات مرات.
+ */
+function setReportExportBusy(buttonId, busy) {
+    const button = document.getElementById(buttonId);
+    const panel = button && button.closest ? button.closest('.report-panel') : null;
+    if (panel) {
+        if (busy) panel.setAttribute('aria-busy', 'true');
+        else panel.removeAttribute('aria-busy');
+        // ممكن يكون فيه أكتر من زرار «تصدير» في اللوحة (نسخة البطاقة الحية + نسخة اللوحة)؛ نقفل الظاهر منهم كلهم.
+        panel.querySelectorAll('[data-report-export-trigger]').forEach(trigger => {
+            /** @type {HTMLButtonElement} */ (trigger).disabled = busy;
+        });
+    }
+    document.querySelectorAll('.report-export-option[data-export-source-id="' + buttonId + '"]').forEach(option => {
+        /** @type {HTMLButtonElement} */ (option).disabled = busy;
+    });
+}
+
+/**
+ * تصدير من غير معاينة مايسكتش: الزرار كان بيبان ميت (لا ملف ولا رسالة). رسالة واحدة
+ * بتقول للمستخدم إن مفيش معاينة جاهزة وإيه اللي يعمله. مؤشر «جارٍ تحضير الملف…»
+ * مالوش علاقة: ده بيظهر بعد ما التصدير يبدأ فعلاً، وإحنا هنا بنقف قبله.
+ * @param {string} label
+ */
+function reportExportNoPreviewNotice(label) {
+    toast('مفيش معاينة جاهزة لتصدير ' + label + '. اعمل معاينة لفترة فيها بيانات، وبعدين جرّب التصدير تاني.', 'error');
+}
+
 async function downloadStatementPdf(html, filename, buttonId, successMessage, logLabel, isPreviewValid) {
     let root = null;
     const button = /** @type {HTMLButtonElement} */ (document.getElementById(buttonId));
     if (button) button.disabled = true;
+    setReportExportBusy(buttonId, true);
+    showReportExportPending('جارٍ تحضير الملف…');
     try {
         await ensurePdfLibrary();
         await loadReportPdfFonts();
@@ -4283,20 +4343,24 @@ async function downloadStatementPdf(html, filename, buttonId, successMessage, lo
         anchor.click();
         anchor.remove();
         window.setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+        removeReportExportPending();
         toast(successMessage, 'success');
     } catch (error) {
         console.error(logLabel, error);
+        removeReportExportPending();
         toast('تعذر إنشاء الملف. حاول مرة أخرى، ولو استمرت المشكلة ابلّغ الدعم.', 'error');
     } finally {
         if (root) removeReportExportRoot(root);
         if (button && isPreviewValid()) /** @type {HTMLButtonElement} */ (button).disabled = false;
+        setReportExportBusy(buttonId, false);
+        removeReportExportPending();
     }
 }
 
 async function exportResidentStatementPdf() {
     if (!requireManager()) return;
     const statement = getResidentStatementSnapshot();
-    if (!statement) return;
+    if (!statement) { reportExportNoPreviewNotice('كشف حساب المالك'); return; }
     await downloadStatementPdf(
         renderResidentStatementPdfHtml(statement),
         `manzil_statement_${getStatementFileSlug(statement)}.pdf`,
@@ -4314,7 +4378,7 @@ function buildUnitReportStatement(statement) {
 async function exportUnitReportPdf() {
     if (!requireManager()) return;
     const statement = getResidentStatementSnapshot();
-    if (!statement) return;
+    if (!statement) { reportExportNoPreviewNotice('تقرير الوحدة'); return; }
     const unitStatement = buildUnitReportStatement(statement);
     await downloadStatementPdf(
         renderUnitReportPdfHtml(unitStatement),
@@ -4329,7 +4393,7 @@ async function exportUnitReportPdf() {
 function exportResidentStatementCsv() {
     if (!requireManager()) return;
     const statement = getResidentStatementSnapshot();
-    if (!statement) return;
+    if (!statement) { reportExportNoPreviewNotice('كشف حساب المالك'); return; }
     const showDues = statement.showDues !== false;
     const withPriorColumn = (statement.months || []).some(row => (row.priorBalanceCents || 0) > 0);
     const rows = showDues ? [['الشهر','المستحق','إعفاء/تخفيض',...(withPriorColumn ? ['رصيد سابق'] : []),'الصافي','المدفوع','المتبقي','الحالة']] : [];
@@ -4377,7 +4441,7 @@ function exportResidentStatementCsv() {
 function exportResidentStatementExcel() {
     if (!requireManager()) return;
     const statement = getResidentStatementSnapshot();
-    if (!statement) return;
+    if (!statement) { reportExportNoPreviewNotice('كشف حساب المالك'); return; }
     if (typeof exportReportWithDetailExcel !== 'function') return;
     const showDues = statement.showDues !== false;
     const withPriorColumn = (statement.months || []).some(row => (row.priorBalanceCents || 0) > 0);

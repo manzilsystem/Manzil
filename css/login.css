@@ -41,6 +41,7 @@
     --auth-foot-line: rgba(90, 130, 210, .18);
     --auth-foot-ink: #8fa3ba;
     --auth-error-ink: #fb7185;
+    --auth-success-ink: #5FD6AC;
     /* App utilities inside the card (the owner-help key icon and links) read the
        primary ink; on the navy shell it must be the light one. */
     --c-primary-ink: #8fb0ff;
@@ -493,6 +494,11 @@ html[data-theme="light"] #pinLockModal .auth-brand-panel::before {
    ink comes from the sign-in palette so it stays legible on both themes. */
 #pinLockModal #pinErrorMsg { color: var(--auth-error-ink); }
 
+/* حبر النجاح. القاعدة اللي بتكسب فعليًا موجودة في style.css لأنها محتاجة
+   أولوية أعلى عشان تغلب يوتيليتي الفلوس المشترك؛ السطر هنا بيخلي الباليت
+   تتقرأ من مكانها الواحد زي باقي ألوان الشاشة. */
+#pinLockModal #pinErrorMsg.is-status-ok { color: var(--auth-success-ink); }
+
 /* ---- 5. Submit, links and the trust line ------------------------------- */
 
 #pinLockModal .auth-submit {
@@ -734,6 +740,7 @@ html[data-theme="light"] #pinLockModal {
     --auth-foot-line: #dce4f0;
     --auth-foot-ink: #64748b;
     --auth-error-ink: #be123c;
+    --auth-success-ink: #0A5B43;
 
     color-scheme: light;
     background: #eef3fb;

@@ -539,19 +539,20 @@ function findManagerReceipt(incomeId) {
 
 function buildManagerReceiptPreview(receipt, resident) {
     const detailRows = receipt.payments.map(payment => `
-        <div class="rounded-xl border border-slate-700/50 p-2 space-y-0.5">
-            <div class="flex justify-between gap-2 text-xs font-bold"><span>${esc(ownerPaymentPurposeLabel(payment))}</span><span class="text-emerald-400">${fmtMoney(payment.amount)}</span></div>
-            <p class="text-xs text-slate-500">${esc(displayMonth(payment.month || '—'))} · ${esc(ownerPaymentCashLabel(payment) || '—')}</p>
+        <div class="ds-card receipt-tile">
+            <div class="receipt-tile-head"><span class="ds-field__label">${esc(ownerPaymentPurposeLabel(payment))}</span><span class="ds-amount ds-amount--income ds-amount--sm">${fmtMoney(payment.amount)}</span></div>
+            <p class="ds-field__label">${esc(displayMonth(payment.month || '—'))} · ${esc(ownerPaymentCashLabel(payment) || '—')}</p>
         </div>`).join('');
     const notes = receiptNotesForPayments(receipt.payments);
     const thankYou = typeof getReceiptThankYouMessage === 'function'
         ? getReceiptThankYouMessage()
         : 'شكراً لالتزامكم، ونسعد دائماً بخدمتكم.';
-    const field = (label, value) => `<div class="app-input border rounded-xl p-2"><p class="text-xs text-slate-500">${esc(label)}</p><p class="mt-1 text-xs font-bold">${esc(value)}</p></div>`;
+    // خانات الإيصال بقت على مكوّنات الديزاين سيستم: كارت + تسمية الحقل + قيمة.
+    const field = (label, value) => `<div class="ds-card receipt-tile"><p class="ds-field__label">${esc(label)}</p><p class="receipt-tile-value">${esc(value)}</p></div>`;
     return `
         <div class="flex items-start justify-between gap-3 border-b border-slate-700/60 pb-3">
             <div><p class="text-sm font-bold">${esc(state.buildingName || 'Manzil')}</p><p class="text-xs text-slate-400 mt-1">رقم الإيصال: ${esc(receiptDisplayRef(receipt) || '—')}</p></div>
-            <span class="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-1 text-xs font-bold text-emerald-300">إيصال استلام</span>
+            <span class="ds-badge ds-badge--success">إيصال استلام</span>
         </div>
         <div class="grid grid-cols-2 gap-2">
             ${field('الشقة', receiptApartmentText(receipt, resident))}
@@ -563,7 +564,7 @@ function buildManagerReceiptPreview(receipt, resident) {
         </div>
         <div class="space-y-1.5">${detailRows}</div>
         ${notes.length ? `<div class="rounded-xl border border-indigo-500/30 bg-indigo-500/5 p-2 space-y-1"><p class="text-xs font-bold text-indigo-300">ملاحظات الدفع</p>${notes.map(note => `<p class="text-xs text-slate-300">${esc(note)}</p>`).join('')}</div>` : ''}
-        <div class="flex justify-between gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs font-black text-emerald-300"><span>إجمالي المبلغ المستلم</span><span>${fmtMoney(receipt.totalAmount)}</span></div>
+        <div class="receipt-total"><span>إجمالي المبلغ المستلم</span><span class="ds-amount ds-amount--income">${fmtMoney(receipt.totalAmount)}</span></div>
         <p class="text-xs text-slate-500 leading-5">${esc(thankYou)}<br>تم إصدار هذا الإيصال من لوحة إدارة Manzil.</p>`;
 }
 
@@ -1446,7 +1447,7 @@ function renderOwnerPortal() {
             <div class="ow-rcpt-list">${readOwnerNotifications.map(renderOwnerNotificationRow).join('')}</div>
         </details>` : '')
         : '<p class="ow-muted ow-empty">لا توجد إشعارات حتى الآن.</p>';
-    const unreadSummary = ownerCountLabel(unreadNotifications.length, { zero: ownerNotifications.length ? 'كل الإشعارات مقروءة' : 'لا توجد إشعارات بعد', one: 'إشعار واحد غير مقروء', two: 'إشعاران غير مقروءان', few: 'إشعارات غير مقروءة', many: 'إشعار غير مقروء' });
+    ownerNotificationsListHtmlCache = notificationRows;
 
     // Month figures. The ring shows how much of this month's subscription is
     // covered; the remaining amount stays the loudest number on the page.
@@ -1509,19 +1510,6 @@ function renderOwnerPortal() {
     const widePortal = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
         && window.matchMedia(OWNER_WIDE_QUERY).matches;
     const assistantChip = `<button type="button" class="abdo-home abdo-home--chip" data-on="click" data-action="openAssistantModal" aria-label="اسأل عم عبده البواب"><span class="abdo-home-figure" aria-hidden="true"><img src="icons/assistant-abbah-full.webp" alt="" width="102" height="118" decoding="async"></span><span class="abdo-home-title">اسأل عم عبده</span></button>`;
-    const notificationTrigger = `<h3 id="ownerNotificationsTitle" class="ow-strip-title">الإشعارات</h3>
-                <button type="button" class="ow-strip-count${unreadNotifications.length ? ' has-unread' : ''}" aria-expanded="${sectionOpen('notifs')}" aria-controls="ow-panel-notifs" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'>${unreadSummary}</button>`;
-    // شيت الإشعارات بيتحط جوّه حاوية الزر على الواسع (فيتفتح تحته بالظبط)،
-    // وفضل تدفق الصفحة تحت شريط الإشعارات على الموبايل.
-    const notificationSheet = `<div id="ow-panel-notifs" class="ow-sheet${sectionOpen('notifs') ? '' : ' is-closed'}">
-                <div class="ow-sheet-head">
-                    <p class="ow-sheet-title">إشعارات حسابك</p>
-                    ${unreadNotifications.length ? '<button type="button" data-on="click" data-action="markAllOwnerNotificationsRead" class="owner-notice-btn min-h-11">اعتبر الكل مقروءًا</button>' : ''}
-                    <button type="button" class="ow-sheet-close" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'>إغلاق</button>
-                </div>
-                <div class="ow-sheet-body">${notificationRows}</div>
-            </div>`;
-
     // الإعدادات بقت لوحة مستقلة: المحتوى ده بيتحط في #ownerSettingsBody لما تفتح.
     ownerSettingsHtmlCache = `
                 <dl class="ow-account-rows">
@@ -1565,14 +1553,9 @@ function renderOwnerPortal() {
                 ${widePortal ? '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>للاطلاع فقط · التعديل من مكتب الإدارة</p>' : ''}
             </div>
             <div class="ow-head-side">
-                ${widePortal ? `<div class="ow-head-notifs">${notificationTrigger}${notificationSheet}</div>` : ''}
-                ${widePortal ? '' : '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>للاطلاع فقط · التعديل من مكتب الإدارة</p>'}
+                <p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>للاطلاع فقط · التعديل من مكتب الإدارة</p>
             </div>
         </header>
-        <section class="ow-strip${sectionOpen('notifs') ? ' is-open' : ''}" data-sec="notifs" aria-labelledby="ownerNotificationsTitle">
-            <div class="ow-strip-row">${widePortal ? '' : notificationTrigger}</div>
-            ${widePortal ? '' : notificationSheet}
-        </section>
         <div class="ow-layout">
             <section class="ow-month" aria-label="ملخص حساب الشقة">
                 <div class="ow-month-head">
@@ -1659,6 +1642,8 @@ function renderOwnerPortal() {
 let ownerPortalResizeBound = false;
 // محتوى لوحة الإعدادات، بيتجهّز مع رسم البوابة وبيتحط في المودال لما تفتح.
 let ownerSettingsHtmlCache = '';
+// آخر قائمة إشعارات مرسومة — لوحة الجرس بقت هي المدخل الوحيد، فبتعيد استخدام نفس الـHTML.
+let ownerNotificationsListHtmlCache = '';
 function bindOwnerPortalResize() {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     if (ownerPortalResizeBound) return;
@@ -1702,7 +1687,6 @@ function setOwnerSectionOpen(key, open) {
         panel.closest('.ow-sec')?.classList.toggle('is-open', Boolean(open));
     }
     document.querySelectorAll('[aria-controls="ow-panel-' + key + '"]').forEach(button => button.setAttribute('aria-expanded', String(Boolean(open))));
-    document.querySelector('.ow-strip[data-sec="' + key + '"]')?.classList.toggle('is-open', Boolean(open));
 }
 
 function toggleOwnerSection(key) {
@@ -1722,10 +1706,6 @@ function toggleOwnerSection(key) {
     }
     const headerSettings = document.getElementById('ownerHeaderSettingsBtn');
     if (headerSettings && safeKey === 'acct') headerSettings.setAttribute('aria-expanded', String(open));
-    if (safeKey === 'notifs') {
-        const strip = document.querySelector('#ownerPortal .ow-strip');
-        if (strip) strip.classList.toggle('is-open', open);
-    }
     if (open && safeKey === 'notifs' && typeof refreshNotificationsFromServer === 'function') refreshNotificationsFromServer();
 }
 
@@ -1832,6 +1812,8 @@ function ownerNotificationAction(actionPath) {
 }
 
 function openOwnerNotificationTarget(actionPath) {
+    // الفعل جاي من جوّه لوحة الجرس: بنقفلها الأول عشان الوجهة تبان.
+    closeOwnerNotificationsMenu();
     routeNotificationAction(actionPath, { role: 'owner' });
 }
 
@@ -1858,17 +1840,19 @@ function renderOwnerNotificationsBell() {
     renderOwnerNotificationsMenu();
 }
 
+/* لوحة الجرس هي المدخل الوحيد للإشعارات في بوابة المالك: القائمة كاملة هنا —
+   الصفوف وشارة الشقة و«اعتبر الكل مقروءًا» والحالة الفاضية. مفيش سطر إشعارات
+   تاني في الصفحة، ومفيش زر «عرض الإشعارات» بيودّي على مكان تاني. */
 function renderOwnerNotificationsMenu() {
     const menu = document.getElementById('ownerNotificationsMenu');
     if (!menu) return;
     const list = Array.isArray(state.ownerNotifications) ? state.ownerNotifications : [];
     const unread = list.filter(item => !item.readAt).length;
-    const summary = unread
-        ? `<p class="text-xs text-slate-300 font-bold text-center py-2">${unread === 1 ? 'إشعار واحد غير مقروء' : unread === 2 ? 'إشعاران غير مقروءان' : fmtNum(unread) + ' إشعارات غير مقروءة'}</p>`
-        : `<p class="text-xs text-slate-500 text-center py-2">${list.length ? 'كل الإشعارات مقروءة' : 'لا توجد إشعارات بعد'}</p>`;
-    menu.innerHTML = `${summary}<div class="owner-bell-actions">`
-        + (unread ? '<button type="button" class="app-input border" data-on="click" data-action="markAllOwnerNotificationsRead">تحديد الكل كمقروء</button>' : '')
-        + '<button type="button" class="app-input border" data-on="click" data-action="openOwnerNotificationsFromBell">عرض الإشعارات</button></div>';
+    menu.innerHTML = `<div class="ow-sheet-head">
+            <p class="ow-sheet-title">إشعارات حسابك</p>
+            ${unread ? '<button type="button" data-on="click" data-action="markAllOwnerNotificationsRead" class="owner-notice-btn min-h-11">اعتبر الكل مقروءًا</button>' : ''}
+        </div>
+        <div class="ow-sheet-body">${ownerNotificationsListHtmlCache || '<div class="ds-state ds-state--inline"><p class="ds-state__text">لا توجد إشعارات حتى الآن.</p></div>'}</div>`;
 }
 
 function toggleOwnerNotificationsMenu(force) {
@@ -1886,43 +1870,30 @@ function toggleOwnerNotificationsMenu(force) {
 
 function closeOwnerNotificationsMenu() { toggleOwnerNotificationsMenu(false); }
 
-function openOwnerNotificationsFromBell() {
-    closeOwnerNotificationsMenu();
-    focusOwnerNotifications();
-}
-
 function bindOwnerNotificationsMenu() {
     document.addEventListener('click', event => {
         const control = document.getElementById('ownerNotificationsControl');
         const menu = document.getElementById('ownerNotificationsMenu');
         if (control && menu && !menu.classList.contains('hidden') && !control.contains(/** @type {Node} */ (event?.target))) closeOwnerNotificationsMenu();
-        // شيت إشعارات البوابة دروب-داون: بيتقفل بالضغط برّه زي قائمة الجرس.
-        if (!isOwnerSectionOpen('notifs')) return;
-        const sheet = document.getElementById('ow-panel-notifs');
-        const target = /** @type {any} */ (event?.target);
-        if (!sheet || !target || sheet.contains(target)) return;
-        if (typeof target.closest === 'function' && target.closest('[aria-controls="ow-panel-notifs"]')) return;
-        setOwnerSectionOpen('notifs', false);
     });
     document.addEventListener('keydown', event => {
         if (event?.key !== 'Escape') return;
-        closeOwnerNotificationsMenu();
-        // Escape يقفل شيت الإشعارات كمان، مش بس قائمة الجرس — إلا لو فيه مودال فوقه بياخد Escape.
+        // Escape يقفل لوحة الجرس — إلا لو فيه مودال فوقها بياخد Escape.
         if (typeof getTopmostOpenModal === 'function' && getTopmostOpenModal()) return;
-        if (isOwnerSectionOpen('notifs')) setOwnerSectionOpen('notifs', false);
+        closeOwnerNotificationsMenu();
     });
 }
 
+/* أي حاجة بتطلب «افتح الإشعارات» (الجرس، إشعار دفع) بتفتح لوحة الجرس نفسها. */
 function focusOwnerNotifications() {
     // Tapping the bell is a moment the owner expects fresh news (throttled, no polling).
     if (typeof refreshNotificationsFromServer === 'function') refreshNotificationsFromServer();
-    if (typeof setOwnerSectionOpen === 'function') setOwnerSectionOpen('notifs', true);
-    const title = document.getElementById('ownerNotificationsTitle');
-    const section = title?.closest('section');
-    if (!section) return;
-    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    title.setAttribute('tabindex', '-1');
-    title.focus({ preventScroll: true });
+    toggleOwnerNotificationsMenu(true);
+    const first = /** @type {HTMLElement|null} */ (document.querySelector('#ownerNotificationsMenu .ow-notif-title'));
+    if (first && typeof first.focus === 'function') {
+        first.setAttribute('tabindex', '-1');
+        first.focus({ preventScroll: true });
+    }
 }
 
 function syncManagerNotificationsControl() {
@@ -1971,7 +1942,7 @@ function renderManagerNotifications() {
     );
     if (!menu) return;
     if (!list.length) {
-        menu.innerHTML = '<p class="text-xs text-slate-500 text-center py-3">لا توجد إشعارات حتى الآن.</p>';
+        menu.innerHTML = '<div class="ds-state ds-state--inline"><p class="ds-state__text">لا توجد إشعارات حتى الآن.</p></div>';
         return;
     }
     const unreadList = sortManagerNotifications(list.filter(notification => !notification.readAt));
@@ -1980,17 +1951,17 @@ function renderManagerNotifications() {
             <button type="button" class="manager-notification-row block w-full text-right ${notification.readAt ? 'is-read' : ''}" data-on="click" data-action="openManagerNotification" data-args='${esc(JSON.stringify([String(notification.id)]))}'>
                 <span class="flex items-start justify-between gap-2">
                     <span class="manager-notification-title text-xs font-bold">${esc(toArabicDigits(notification.title))}</span>
-                    ${notification.readAt ? '' : '<span class="text-xs text-indigo-300 font-bold shrink-0">جديد</span>'}
+                    ${notification.readAt ? '' : '<span class="ds-badge ds-badge--primary shrink-0">جديد</span>'}
                 </span>
-                <span class="manager-notification-body block text-xs text-slate-400 mt-1 whitespace-pre-line">${esc(toArabicDigits(notification.body))}</span>
-                <span class="manager-notification-date block text-xs text-slate-500 mt-1">${ownerPortalDate(notification.createdAt)}</span>
+                <span class="manager-notification-body block text-xs mt-1 whitespace-pre-line">${esc(toArabicDigits(notification.body))}</span>
+                <span class="manager-notification-date block text-xs mt-1">${ownerPortalDate(notification.createdAt)}</span>
             </button>`;
     // التجميع إلزامي: إشعارات نفس المجموعة صف واحد بعدّاد، والعدّاد بيفتح الباقي مكانه.
     const renderManagerNotificationGroups = items => groupManagerNotifications(items).map(group => {
         const [newest, ...rest] = group.items;
         const expanded = managerExpandedNotificationGroups.has(group.bucket);
         const heading = group.label
-            ? `<p class="text-xs font-bold text-slate-500 mt-2 mb-1">${esc(group.label)}</p>`
+            ? `<p class="manager-notifications-group-label text-xs font-bold mt-2 mb-1">${esc(group.label)}</p>`
             : '';
         const counter = rest.length
             ? `<button type="button" class="manager-notifications-earlier-toggle" data-on="click" data-action="toggleManagerNotificationGroup" data-args='${esc(JSON.stringify([group.bucket]))}' aria-expanded="${expanded}">
@@ -2003,10 +1974,10 @@ function renderManagerNotifications() {
     menu.innerHTML = `
         <div class="flex items-center justify-between gap-3 px-1 pb-2">
             <span class="text-xs font-bold">الإشعارات${unread ? ` · ${fmtNum(unread)} جديد` : ''}</span>
-            ${unread ? '<button type="button" data-on="click" data-action="markAllManagerNotificationsRead" class="text-xs text-indigo-300 font-bold">قراءة الكل</button>' : ''}
+            ${unread ? '<button type="button" data-on="click" data-action="markAllManagerNotificationsRead" class="manager-notifications-mark-all text-xs font-bold">قراءة الكل</button>' : ''}
         </div>
         ${typeof pushControlHtml === 'function' ? pushControlHtml() : ''}
-        ${renderManagerNotificationGroups(unreadList) || '<p class="text-xs text-slate-500 text-center py-3">لا توجد إشعارات جديدة.</p>'}
+        ${renderManagerNotificationGroups(unreadList) || '<div class="ds-state ds-state--inline"><p class="ds-state__text">لا توجد إشعارات جديدة.</p></div>'}
         ${readList.length ? `
             <button type="button" class="manager-notifications-earlier-toggle" data-on="click" data-action="toggleManagerEarlierNotifications" aria-expanded="${managerShowEarlierNotifications}">
                 إشعارات سابقة (${fmtNum(readList.length)}) <i class="fa-solid ${managerShowEarlierNotifications ? 'fa-chevron-up' : 'fa-chevron-down'}" aria-hidden="true"></i>
