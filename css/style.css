@@ -6501,6 +6501,14 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
   .sticky-modal-footer button { white-space: nowrap; }
   .sticky-modal-footer button.flex-1 { flex: 1 1 auto; }
 }
+/* نافذة التحصيل: زر «رجوع» كان جنب «التالي» في الخطوة ٢، وبينط لوحده فوق زر الحفظ في الخطوة ٣
+   (لأن عنوان الحفظ أطول من إنه يفضل في نفس الصف). بقى في نفس المكان في الخطوتين: صف لوحده
+   على اليمين، والزر الأساسي تحته بعرض النافذة، فالزرار مش بيتحرّك تحت الإصبع. */
+@media (max-width: 639.98px) {
+  #incomeModal .sticky-modal-footer #incomeWizardBack { order: 1; margin-inline-end: auto; }
+  #incomeModal .sticky-modal-footer #incomeWizardNext,
+  #incomeModal .sticky-modal-footer #incomeSubmitButton { order: 2; flex: 1 1 100%; }
+}
 
 /* أوفررايد محصور لأسطح الـDS (النوافذ اليومية): كلاسات Tailwind الـrem بتتحوّل لبكسل بقيمتها على الديسكتوب
    (الجذر ١٦px) عشان الموبايل (الجذر ١٧px) ما يطلعش أكبر ٦.٢٥٪. الأبعاد والاستدارة بس — مفيش حشو ولا مسافات. */
