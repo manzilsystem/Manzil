@@ -498,7 +498,6 @@ const DELEGATED_ACTIONS = new Set([
     'openModal',
     'openNewIncomeModal',
     'openNoticeModal',
-    'openOwnerNotificationsFromBell',
     'openOwnerNotificationTarget',
     'openOwnerPaymentReport',
     'openOwnerPinChange',

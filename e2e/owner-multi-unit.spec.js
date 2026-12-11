@@ -119,8 +119,9 @@ for (const width of [390, 1280]) {
             await expect(rows).toBeVisible();
             await expect(rows).toContainText('شقة ٤، شقة ٦');
 
-            await page.evaluate(() => toggleOwnerSection('notifs'));
-            const chips = page.locator('#ownerPortal .ow-notif-unit');
+            // القائمة بقت جوّه لوحة الجرس.
+            await page.evaluate(() => { renderOwnerNotificationsBell(); toggleOwnerNotificationsMenu(true); });
+            const chips = page.locator('#ownerNotificationsMenu .ow-notif-unit');
             await expect(chips).toHaveCount(2);
             // الصندوق واحد، وكل صف عليه شارة شقته.
             const chipTexts = await chips.allTextContents();

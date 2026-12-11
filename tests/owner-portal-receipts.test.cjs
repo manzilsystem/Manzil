@@ -211,7 +211,8 @@ test('owner portal keeps one numeral style and folds the payment details inside 
     assert.match(access, /toLocaleDateString\('ar-EG'/);
     assert.doesNotMatch(access.slice(access.indexOf('function renderOwnerPortal'), access.indexOf('portal.classList.remove', access.indexOf('portal.innerHTML = `'))), /\$\{(?:esc\()?formatDate\(/, 'portal cards use the Latin-digit date helper');
     const portal = access.slice(access.indexOf('portal.innerHTML = `'));
-    assert.ok(portal.indexOf('ownerNotificationsTitle') < portal.indexOf('ownerPaymentMethodsTitle'), 'notifications come before payment methods');
+    // قرار (أ): سطر الإشعارات اتشال من البوابة خلاص، والقائمة بقت جوّه لوحة الجرس.
+    assert.doesNotMatch(portal, /ow-strip|ownerNotificationsTitle/, 'the notification strip is gone from the portal');
     assert.match(portal, /<details class="ow-fold ow-pay"/);
     // بند م٢ من مراجعة صاحب المشروع: «كيف أدفع؟» قبل زر الإبلاغ — المالك بيدور على طريقة
     // الدفع الأول، والإبلاغ عن دفعة دفعها هو الخطوة اللي بعدها. الزر لسه بره الطية.

@@ -42,10 +42,11 @@ test('owner arrears count wording covers dual, plural and tanwin forms', () => {
     assert.equal(ownerCountLabel(23, months), '23 شهرًا');
 });
 
-test('owner unread-notification wording uses the dual form and an all-read state', () => {
-    assert.match(access, /two: 'إشعاران غير مقروءان'/);
-    assert.match(access, /zero: ownerNotifications\.length \? 'كل الإشعارات مقروءة' : 'لا توجد إشعارات بعد'/);
-    assert.match(access, /few: 'إشعارات غير مقروءة'/);
+test('owner unread-notification wording keeps the dual form in the bell label', () => {
+    // الوصف المختصر اتشال مع سطر الإشعارات، والصياغة العربية فضلت في اسم زر الجرس.
+    assert.match(access, /unread === 2 \? 'إشعاران غير مقروءان'/);
+    assert.match(access, /unread === 1 \? 'إشعار واحد غير مقروء'/);
+    assert.match(access, /`\$\{label\} غير مقروءة`/);
     assert.doesNotMatch(access, /\$\{unreadNotifications\.length\} إشعار غير مقروء/);
 });
 
