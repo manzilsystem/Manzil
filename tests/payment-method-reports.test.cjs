@@ -101,7 +101,8 @@ test('monthly report shows collection channel totals and each payment channel', 
     assert.match(html, /توزيع طرق الدفع/);
     assert.match(html, /نقدًا/);
     assert.match(html, /InstaPay/);
-    assert.match(html, /100 ج\.م/);
+    // وحدة العملة ملفوفة في span.cur عشان طباعة A5 تشيلها من الخلية وتحطها في هيدر العمود.
+    assert.match(html, /100<span class="cur"> ج\.م<\/span>/);
     assert.match(html, /300 ج\.م/);
 });
 
@@ -163,8 +164,8 @@ test('monthly report groups expenses by category', () => {
 
     assert.match(html, /تصنيفات المصروفات/);
     assert.match(html, /<td>صيانة<\/td><td class="sheet-num">2<\/td>/);
-    assert.match(html, /0\.3 ج\.م/);
-    assert.match(html, /5 ج\.م/);
+    assert.match(html, /0\.3<span class="cur"> ج\.م<\/span>/);
+    assert.match(html, /5<span class="cur"> ج\.م<\/span>/);
 });
 
 test('resident and default subscription changes invalidate preview freshness', () => {
