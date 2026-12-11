@@ -454,9 +454,8 @@
         const shell = app();
         if (!shell) return;
         shell.addEventListener('click', event => {
-            const target = event.target.closest('[data-pf-mode],[data-pf-tab],[data-pf-accounts],[data-pf-page],[data-pf-jump],[data-pf-open-app],[data-pf-go],[data-pf-reload],[data-pf-card],[data-pf-notif],#pfNotifClose,#pfPortalBtn');
+            const target = event.target.closest('[data-pf-mode],[data-pf-tab],[data-pf-accounts],[data-pf-page],[data-pf-jump],[data-pf-open-app],[data-pf-go],[data-pf-reload],[data-pf-card],[data-pf-notif],#pfNotifClose');
             if (!target || !shell.contains(target)) return;
-            if (target.id === 'pfPortalBtn') { close(); return; }
             if (target.hasAttribute('data-pf-mode')) { ui.mode = target.getAttribute('data-pf-mode'); render(); return; }
             if (target.hasAttribute('data-pf-tab')) { ui.tab = target.getAttribute('data-pf-tab'); ui.pageNo = 1; render(); return; }
             if (target.hasAttribute('data-pf-accounts')) { ui.accountsTab = target.getAttribute('data-pf-accounts'); ui.pageNo = 1; location.hash = hashForPage(); renderChrome(); render(); return; }
@@ -512,12 +511,11 @@
         syncSpaceSwitch();
     }
 
-    /* السويتش بيورّي إنت واقف في أنهي لوحة، والضغطة على الناحية التانية بتنقلك ليها. */
+    /* السويتش بيورّي إنت واقف في أنهي لوحة، والضغطة على الناحية التانية بتنقلك ليها.
+       نسختين من نفس المكوّن: واحدة في هيدر التطبيق وواحدة في شريط المنصة — الاتنين بيتزامنوا هنا. */
     function syncSpaceSwitch() {
-        const sw = document.getElementById('appSpaceSwitch');
-        if (!sw) return;
         const onPlatform = !app().hidden;
-        sw.querySelectorAll('[data-space]').forEach(option => {
+        document.querySelectorAll('.app-space-switch [data-space]').forEach(option => {
             const active = option.dataset.space === (onPlatform ? 'platform' : 'app');
             option.classList.toggle('is-active', active);
             option.setAttribute('aria-pressed', String(active));
@@ -528,13 +526,12 @@
        الماركب بتاعه في src/partials/space-bar.html، وهنا بنوصل الضغطات والتنقّل بس —
        مفيش أي صلاحيات جديدة هنا. */
     function bindEntry() {
-        document.getElementById('appSpaceBtnApp')?.addEventListener('click', () => {
-            if (!app().hidden) close();
-            syncSpaceSwitch();
-        });
-        document.getElementById('appSpaceBtnPlatform')?.addEventListener('click', () => {
-            if (app().hidden) open();
-            syncSpaceSwitch();
+        document.querySelectorAll('.app-space-switch [data-space]').forEach(option => {
+            option.addEventListener('click', () => {
+                if (option.dataset.space === 'platform') { if (app().hidden) open(); }
+                else if (!app().hidden) close();
+                syncSpaceSwitch();
+            });
         });
     }
 

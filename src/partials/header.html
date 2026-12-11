@@ -12,6 +12,19 @@
                 </div>
             </div>
             <div class="flex items-center gap-1.5">
+                <!-- سويتش «منصة منزل»: بيبدّل بين لوحة البرج ولوحة صاحب المنصة.
+                     بيظهر لصاحب المنصة بس (public.is_platform_admin()) وبيوصّله js/platform/platform-pages.js.
+                     مخفي لحد ما الصلاحية تتأكد، ومخفي خالص في وضع المالك بقاعدة في css/style.css. -->
+                <div id="appSpaceSwitch" class="app-space-switch hidden" role="group" aria-label="التبديل بين لوحة البرج ومنصة منزل">
+                    <button type="button" id="appSpaceBtnApp" class="app-space-switch__opt is-active" data-space="app" aria-pressed="true" title="لوحة إدارة البرج">
+                        <i class="fa-solid fa-building" aria-hidden="true"></i>
+                        <span class="app-space-switch__label">البرج</span>
+                    </button>
+                    <button type="button" id="appSpaceBtnPlatform" class="app-space-switch__opt" data-space="platform" aria-pressed="false" title="منصة منزل — كل العقارات والحسابات">
+                        <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
+                        <span class="app-space-switch__label">المنصة</span>
+                    </button>
+                </div>
                 <div class="manager-notifications-control hidden" id="ownerNotificationsControl">
                     <button type="button" id="ownerNotificationsBtn" class="owner-notifications-btn app-card border p-2.5 rounded-xl text-xs transition relative hidden" data-on="click" data-action="toggleOwnerNotificationsMenu" aria-haspopup="true" aria-expanded="false" aria-controls="ownerNotificationsMenu" aria-label="الإشعارات" title="الإشعارات">
                         <i class="fa-solid fa-bell text-sm" aria-hidden="true"></i>

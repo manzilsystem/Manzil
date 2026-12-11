@@ -8267,39 +8267,50 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
     display: inline-flex;
     align-items: center;
     gap: 2px;
-    padding: 3px;
+    height: 44px;
+    padding: 2px;
     border: 1px solid var(--border-color);
-    border-radius: var(--radius-120);
+    border-radius: var(--radius-90);
     background: color-mix(in srgb, var(--accent-color) 8%, transparent);
+    margin-inline-end: var(--space-40);
 }
 .app-space-switch.hidden { display: none; }
 body.owner-mode .app-space-switch { display: none !important; }
-.app-space-switch__opt {
+/* الخيار جوه السويتش بنفس ارتفاع أيقونات الهيدر (٤٤ بكسل بره، ٤٠ جوه) عشان الصف يفضل مستوي. */
+.app-space-switch .app-space-switch__opt {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: var(--space-30);
-    min-height: 2.375rem;
-    min-width: 2.75rem;
-    padding: var(--space-none) var(--space-55);
+    height: 40px;
+    min-height: 40px;
+    min-width: 2.25rem;
+    padding: var(--space-none) var(--space-45);
     border: 0;
-    border-radius: var(--radius-100);
+    border-radius: var(--radius-75);
     background: transparent;
     color: var(--text-muted);
     font-family: inherit;
     font-size: var(--font-65);
     font-weight: var(--weight-700);
+    white-space: nowrap;
+    line-height: var(--leading-120);
     cursor: pointer;
     transition: background-color var(--motion-200), color var(--motion-200);
 }
 .app-space-switch__opt i { font-size: 13px; }
-.app-space-switch__opt.is-active {
+.app-space-switch .app-space-switch__opt.is-active {
     background: var(--accent-color);
     color: var(--text-on-accent, #fff);
 }
 .app-space-switch__opt:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
-/* الموبايل: الأيقونة بس، عشان السويتش ما يزاحمش أيقونات الهيدر. */
-@media (max-width: 520px) {
+/* الشاشات الضيقة جدًا: الأيقونة بس، عشان السويتش ما يزاحمش أيقونات الهيدر. */
+@media (max-width: 359px) {
+    .app-space-switch__label { display: none; }
+    .app-space-switch .app-space-switch__opt { padding-inline: var(--space-40); }
+}
+/* الشاشات الضيقة جدًا: الأيقونة بس، عشان السويتش ما يزاحمش أيقونات الهيدر. */
+@media (max-width: 359px) {
     .app-space-switch__label { display: none; }
     .app-space-switch__opt { padding-inline: var(--space-40); }
 }
@@ -8317,10 +8328,6 @@ body.owner-mode .app-space-switch { display: none !important; }
     body:has(#tab-cashbox:not(.hidden)) header .container,
     body:has(#tab-residents:not(.hidden)) header .container,
     body:has(#tab-income:not(.hidden)) header .container,
-    body:has(#tab-reports:not(.hidden)) .app-space-bar,
-    body:has(#tab-cashbox:not(.hidden)) .app-space-bar,
-    body:has(#tab-residents:not(.hidden)) .app-space-bar,
-    body:has(#tab-income:not(.hidden)) .app-space-bar,
     body:has(#tab-reports:not(.hidden)) main#printableArea,
     body:has(#tab-cashbox:not(.hidden)) main#printableArea,
     body:has(#tab-residents:not(.hidden)) main#printableArea,
@@ -8335,10 +8342,7 @@ body.owner-mode .app-space-switch { display: none !important; }
     body:has(#tab-residents:not(.hidden)) header .container,
     body:has(#tab-income:not(.hidden)) header .container { max-width: 105rem; }
 
-    body:has(#tab-reports:not(.hidden)) .app-space-bar,
-    body:has(#tab-cashbox:not(.hidden)) .app-space-bar,
-    body:has(#tab-residents:not(.hidden)) .app-space-bar,
-    body:has(#tab-income:not(.hidden)) .app-space-bar { max-width: 105rem; }
+    
 }
 
 /* ===== الرئيسية: لوحة أسئلة المدير =====
