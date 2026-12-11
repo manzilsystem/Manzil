@@ -4,6 +4,7 @@ const test = require('node:test');
 
 // لوحة المنصة بتعرض أرقامها عربي زي باقي التطبيق. الاختبار ده بيحمي القاعدة:
 // أي رقم لاتيني في بند متابعة أو في تسمية الشهر = فشل.
+globalThis.monthsNames = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 require(path.join(__dirname, '..', 'js/platform/platform-core.js'));
 require(path.join(__dirname, '..', 'js/platform/platform-data.js'));
 const { PlatformData } = globalThis;
@@ -30,4 +31,12 @@ test('بنود المتابعة ما فيهاش أي رقم لاتيني', () =>
 test('تسمية الشهر بتطلع بأرقام عربية', () => {
     assert.equal(PlatformData.ar(2026), '٢٠٢٦');
     assert.equal(PlatformData.ar(0), '٠');
+});
+
+test('مفتاح الشهر اللي بيتقارن بيه البيانات يفضل لاتيني مهما كان تنسيق العرض', () => {
+    // التحصيل بيتحسب بمطابقة income.month («ديسمبر 2026»)، فأي تنسيق عربي هنا
+    // بيخلي كل الصفوف ماتطابقش والنتيجة تطلع صفر.
+    const label = PlatformData.monthLabelOf(new Date(2026, 11, 11));
+    assert.equal(label, 'ديسمبر 2026');
+    assert.ok(!/[\u0660-\u0669]/.test(label), 'مفتاح الشهر ممنوع يكون فيه أرقام عربية');
 });
