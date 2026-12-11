@@ -200,7 +200,7 @@
         return items;
     }
 
-    function buildAccounts(buildingsById, members, profiles, residents) {
+    function buildAccounts(buildingsById, members, profiles, residents, lastSignInByUser = new Map()) {
         const profileById = new Map(profiles.map(profile => [profile.id, profile]));
         const residentsByUser = new Map();
         residents.forEach(resident => {
@@ -218,6 +218,10 @@
                     userId: member.user_id,
                     name: String(profile.full_name || '').trim() || 'مدير بدون اسم',
                     phone: profile.phone || '',
+                    // جاهزة للعرض بس مش معروضة: الإيميل والحالة من profiles، وآخر دخول من RPC.
+                    email: profile.email || '',
+                    accountStatus: profile.status || '',
+                    lastSignInAt: lastSignInByUser.get(member.user_id) || null,
                     buildingId: member.building_id,
                     buildingName: building ? building.name : '—'
                 });
@@ -228,6 +232,9 @@
                 userId: member.user_id,
                 name: String(profile.full_name || '').trim() || 'مالك بدون اسم',
                 phone: profile.phone || '',
+                email: profile.email || '',
+                accountStatus: profile.status || '',
+                lastSignInAt: lastSignInByUser.get(member.user_id) || null,
                 buildingId: member.building_id,
                 buildingName: building ? building.name : '—',
                 apartments: owned.length,
@@ -252,11 +259,15 @@
         const buildingsResult = await sb.from('buildings').select(BUILDING_COLUMNS).order('created_at');
         if (buildingsResult.error) throw buildingsResult.error;
         const buildings = buildingsResult.data || [];
-        let profilesQuery = await sb.from('profiles').select('id,full_name,phone,must_change_pin');
+        let profilesQuery = await sb.from('profiles').select('id,full_name,phone,must_change_pin,email,status');
+        if (profilesQuery.error) profilesQuery = await sb.from('profiles').select('id,full_name,phone,must_change_pin');
         if (profilesQuery.error) profilesQuery = await sb.from('profiles').select('id,full_name,phone');
-        const [membersResult, residentsResult] = await Promise.all([
+        const [membersResult, residentsResult, lastSignInResult] = await Promise.all([
             sb.from('building_members').select('building_id,user_id,role'),
-            sb.from('residents').select('id,building_id,user_id,name,apartment_number')
+            sb.from('residents').select('id,building_id,user_id,name,apartment_number'),
+            // آخر دخول مش في profiles: بيتقري من auth.users عبر دالة محمية لصاحب المنصة.
+            // فشلها ما يوقفش اللوحة — بترجع خريطة فاضية.
+            sb.rpc('platform_account_last_sign_in')
         ]);
         if (membersResult.error) throw membersResult.error;
         if (residentsResult.error) throw residentsResult.error;
@@ -264,7 +275,9 @@
             new Map(buildings.map(building => [building.id, building])),
             membersResult.data || [],
             profilesQuery.error ? [] : (profilesQuery.data || []),
-            residentsResult.data || []
+            residentsResult.data || [],
+            new Map((lastSignInResult.error ? [] : (lastSignInResult.data || []))
+                .map(row => [row.user_id, row.last_sign_in_at]))
         );
         // مساحات المستخدم: المنصة (لو هو صاحبها) + كل عقار هو عضو فيه كمدير أو مالك.
         const userId = currentUserId();
