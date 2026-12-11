@@ -1851,6 +1851,12 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     #printableArea .sheet-table tbody tr, #printableArea .sheet-table tbody tr:nth-child(even),
     #printableArea .sheet-table tbody tr:hover, #printableArea .sheet-table td, #printableArea .sheet-table th { background: var(--print-bg) !important; }
     #printableArea .sheet-empty, #printableArea .sheet-empty * { color: var(--print-ink) !important; background: var(--print-bg) !important; }
+    /* An empty table printed a 24px-padded band across the sheet: on paper it is one calm row. */
+    #printableArea .sheet-empty { padding: var(--space-50) var(--space-30) !important; }
+    /* The totals row kept its text but the block's frame cut its lower half. */
+    #printableArea .report-block, #printableArea .sheet-wrap { overflow: visible !important; }
+    #printableArea .sheet-table tfoot tr td { padding-bottom: var(--space-40) !important; }
+    html[data-print-paper="A5"] #printableArea .report-preview-flow > .report-block { padding-bottom: var(--space-80) !important; }
     /* A card that starts at the bottom of a page must not continue on the next one alone. */
     #printableArea .report-block, #printableArea .report-preview-flow > .report-block,
     #printableArea .report-table-wrap, #printableArea .report-stats, #printableArea .report-chart { break-inside: avoid; page-break-inside: avoid; }
