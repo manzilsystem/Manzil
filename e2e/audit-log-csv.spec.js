@@ -29,6 +29,12 @@ async function boot(page) {
     await page.evaluate(() => switchReportTab('audit'));
 }
 
+// أزرار Excel وCSV بقت جوه قائمة «تصدير» (زي باقي التقارير اللي عندها ٣ مخرجات أو أكتر)،
+// فالتصدير بيبدأ من القائمة مش من الزر المخفي.
+async function clickExportOption(page, sourceId) {
+    await page.locator('#auditLogPanel [data-report-export-trigger]').click();
+    await page.locator('[data-export-source-id="' + sourceId + '"]').click();
+}
 test('سجل العمليات: التصدير بيطلع نفس الصفوف المفلترة اللي على الشاشة', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'export does not depend on the viewport');
     await boot(page);
@@ -38,7 +44,7 @@ test('سجل العمليات: التصدير بيطلع نفس الصفوف ا�
     expect(onScreen).toBe(3);
     const [download] = await Promise.all([
         page.waitForEvent('download'),
-        page.locator('#auditLogCsvBtn').click()
+        clickExportOption(page, 'auditLogCsvBtn')
     ]);
     const text = fs.readFileSync(await download.path(), 'utf8').replace(/^\uFEFF/, '');
     const lines = text.split(/\r?\n/).filter(Boolean);
@@ -57,7 +63,7 @@ test('سجل العمليات: مفيش صفوف مطابقة يعني ملف ف
     await page.evaluate(() => renderAuditLog());
     const [download] = await Promise.all([
         page.waitForEvent('download'),
-        page.locator('#auditLogCsvBtn').click()
+        clickExportOption(page, 'auditLogCsvBtn')
     ]);
     const text = fs.readFileSync(await download.path(), 'utf8').replace(/^\uFEFF/, '');
     expect(text.split(/\r?\n/).filter(Boolean).length).toBe(1);
@@ -79,8 +85,21 @@ test('سجل العمليات: الملف بياخد كل المفلتر حتى 
     expect(onScreen).toBe(50);
     const [download] = await Promise.all([
         page.waitForEvent('download'),
-        page.locator('#auditLogCsvBtn').click()
+        clickExportOption(page, 'auditLogCsvBtn')
     ]);
     const text = fs.readFileSync(await download.path(), 'utf8').replace(/^\uFEFF/, '');
     expect(text.split(/\r?\n/).filter(Boolean).length - 1).toBe(60);
+});
+
+test('سجل العمليات: زر «تنزيل PDF» الأساسي بينتج ملف PDF', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'pdf generation does not depend on the viewport');
+    await boot(page);
+    const [download] = await Promise.all([
+        page.waitForEvent('download', { timeout: 120000 }),
+        page.locator('#auditLogPdfBtn').click()
+    ]);
+    expect(download.suggestedFilename()).toMatch(/\.pdf$/);
+    const buffer = fs.readFileSync(await download.path());
+    expect(buffer.slice(0, 5).toString('latin1')).toBe('%PDF-');
+    expect(buffer.length).toBeGreaterThan(10000);
 });
