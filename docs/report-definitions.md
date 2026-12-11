@@ -124,6 +124,7 @@
 | 6 | `paymentMethods` | توزيع طرق الدفع | `cash-due-month` | `income` |
 | 7 | `collectionCurve` | منحنى التحصيل | `ratio` | `income` + `residents` + `resident_adjustments` |
 | 8 | `annualSummary` | الملخص السنوي | `accrual-dues` | `income` + `expenses` + `residents` + `resident_adjustments` |
+| 8أ | `annualSummary` (مقارنة سنوية) | الملخص السنوي مقابل السنة السابقة | `accrual-dues` | نفس الجداول — السنة السابقة بتتحسب بنفس الدالة بالحرف (سنة كاملة)، والمقارنة على المستحق والاشتراكات المسدّدة والمصروفات والمتبقي وفاضل المسدد بعد المصروفات، ومتوسط التحصيل بالنقاط. صف مالهوش رقم في السنة السابقة بيظهر «—»، ولو السنة السابقة كلها بلا حركة الجدول بيختفي وسطر الأساس بيقول كده |
 | 9 | `cashForecast` | توقعات الخزنة | `projection` | `income` + `expenses` + `residents` + أرصدة الصناديق |
 | 10 | `statement` | كشف حساب المالك | `accrual-dues` | `income` + `resident_adjustments` + `residents` |
 | 11 | `ownerStatements` | كشوف حسابات الملاك | `accrual-dues` | `income` + `resident_adjustments` + `residents` |

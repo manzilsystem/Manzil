@@ -345,3 +345,72 @@ test('annual summary marks months with no movement as idle (dashes) and says so 
     const htmlOut = api.renderAnnualSummaryHtml(report);
     assert.match(htmlOut, /بلا حركة/);
 });
+
+const PRIOR_YEAR_FIXTURE = {
+    residents: [
+        { id: 'r1', apartmentNumber: '3', name: 'أحمد', monthlyAmount: 100, createdAt: '2023-01-01T00:00:00.000Z' },
+        { id: 'r2', apartmentNumber: '5', name: 'سارة', monthlyAmount: 200, createdAt: '2023-01-01T00:00:00.000Z' }
+    ],
+    income: [
+        { id: 'p1', residentId: 'r1', month: 'يناير 2023', amount: 100, purposeCode: 'subscription', date: '2023-01-08T12:00:00' },
+        { id: 'p2', residentId: 'r2', month: 'يناير 2023', amount: 200, purposeCode: 'subscription', date: '2023-01-09T12:00:00' },
+        { id: 'i1', residentId: 'r1', month: 'يناير 2024', amount: 100, purposeCode: 'subscription', date: '2024-01-08T12:00:00' },
+        { id: 'i2', residentId: 'r2', month: 'يناير 2024', amount: 200, purposeCode: 'subscription', date: '2024-01-10T12:00:00' },
+        { id: 'i3', residentId: 'r1', month: 'فبراير 2024', amount: 150, purposeCode: 'subscription', date: '2024-02-09T12:00:00' }
+    ],
+    expenses: [
+        { id: 'q1', month: 'يناير 2023', amount: 50, category: 'نظافة', date: '2023-01-15T12:00:00' },
+        { id: 'e1', month: 'يناير 2024', amount: 50, category: 'نظافة', date: '2024-01-15T12:00:00' }
+    ]
+};
+
+test('annual summary compares the chosen year with the year before it on the same basis', () => {
+    const { api } = loadAnnual(PRIOR_YEAR_FIXTURE);
+    const report = api.buildAnnualSummaryReport('2024', new Date('2024-06-10T12:00:00'));
+    assert.equal(report.previousYear.year, '2023');
+    assert.equal(report.previousYear.monthCount, 12, 'السنة السابقة كاملة');
+    assert.equal(report.previousYear.totals.dueCents, 360000, '300 شهريًا × 12');
+    assert.equal(report.previousYear.totals.paidCents, 30000);
+    const due = report.comparison.find(row => row.label === 'المستحق');
+    assert.equal(due.current, 180000, '6 أشهر محسوبة في 2024');
+    assert.equal(due.previous, 360000);
+    assert.equal(due.diff, -180000);
+    assert.equal(due.pct, -50);
+    const expense = report.comparison.find(row => row.label === 'المصروفات');
+    assert.equal(expense.current, 5000);
+    assert.equal(expense.previous, 5000);
+    assert.equal(expense.diff, 0);
+    assert.equal(expense.pct, 0);
+    const pctRow = report.comparison.find(row => row.kind === 'pct');
+    assert.equal(pctRow.label, 'متوسط نسبة التحصيل');
+    assert.equal(pctRow.current, 22, '(100 + 33) ÷ 6 أشهر');
+    assert.equal(pctRow.previous, 8, '(100) ÷ 12 شهر');
+    assert.equal(pctRow.diff, 14, 'الفرق بالنقاط');
+});
+
+test('annual summary prints the comparison block and its basis on the face', () => {
+    const { api } = loadAnnual(PRIOR_YEAR_FIXTURE);
+    const report = api.buildAnnualSummaryReport('2024', new Date('2024-06-10T12:00:00'));
+    const htmlOut = api.renderAnnualSummaryHtml(report);
+    assert.match(htmlOut, /المقارنة: سنة ٢٠٢٣ بنفس الأساس \(12 شهر محسوب\)/);
+    assert.match(htmlOut, /مقارنة بالسنة السابقة/);
+    assert.match(htmlOut, /سنة ٢٠٢٤/);
+    assert.match(htmlOut, /سنة ٢٠٢٣/);
+    assert.match(htmlOut, /نقطة/, 'فرق متوسط التحصيل بالنقاط مش بالنسبة');
+    const csv = api.annualSummaryCsvRows(report);
+    const header = csv.find(row => row[0] === 'البند' && row.length === 5);
+    assert.deepEqual(JSON.parse(JSON.stringify(header)), ['البند', 'سنة 2024', 'سنة 2023', 'الفرق', 'النسبة %']);
+    const csvDue = csv.find(row => row[0] === 'المستحق' && row.length === 5);
+    assert.deepEqual(JSON.parse(JSON.stringify(csvDue)), ['المستحق', '1800.00', '3600.00', '-1800.00', '-50']);
+});
+
+test('annual summary hides the comparison when the year before has no movement', () => {
+    const { api } = loadAnnual();
+    const report = api.buildAnnualSummaryReport('2024', new Date('2024-06-10T12:00:00'));
+    assert.equal(report.previousYear.monthCount, 0, 'الشقق بدأت في 2024 فمفيش حركة في 2023');
+    assert.equal(report.comparison.length, 0);
+    const htmlOut = api.renderAnnualSummaryHtml(report);
+    assert.ok(!/مقارنة بالسنة السابقة/.test(htmlOut), 'مفيش جدول مقارنة فاضي');
+    assert.match(htmlOut, /مفيش حركة في سنة ٢٠٢٣، فمفيش مقارنة سنوية/);
+    assert.ok(!api.annualSummaryCsvRows(report).some(row => row[0] === 'مقارنة بالسنة السابقة'));
+});

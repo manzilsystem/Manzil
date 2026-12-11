@@ -114,15 +114,12 @@ function annualSummaryCurrentKey(now) {
 }
 
 /**
- * يبني ملخص السنة شهرًا بشهر. الأشهر التي لم تحل بعد، والأشهر التي لم تشهد أي حركة،
+ * يبني سنة واحدة شهرًا بشهر. الأشهر التي لم تحل بعد، والأشهر التي لم تشهد أي حركة،
  * تظهر بشرطات ولا تدخل المتوسطات ولا نسبة التحصيل ولا عدد الأشهر المحسوبة.
- * @param {string} [year] السنة المطلوبة أو فارغة للسنة الحالية
- * @param {Date} [now] مرجع «اليوم» لقابلية الاختبار
+ * @param {string} targetYear السنة المطلوبة بأربعة أرقام
+ * @param {string} currentKey مفتاح الشهر الحالي من مرجع «now»
  */
-function buildAnnualSummaryReport(year = '', now = null) {
-    const currentKey = annualSummaryCurrentKey(now);
-    if (!currentKey) return null;
-    const targetYear = /^\d{4}$/.test(String(year).trim()) ? String(year).trim() : currentKey.slice(0, 4);
+function buildAnnualSummaryYear(targetYear, currentKey) {
     const residents = Array.isArray(state.residents) ? state.residents : [];
     const income = Array.isArray(state.income) ? state.income : [];
     const expenses = Array.isArray(state.expenses) ? state.expenses : [];
@@ -205,6 +202,41 @@ function buildAnnualSummaryReport(year = '', now = null) {
     return { year: targetYear, rows, totals, avgPct, monthCount: past.length, idleCount };
 }
 
+/**
+ * المقارنة السنوية: نفس الأساس على السنة اللي قبلها. الصف اللي مالهوش رقم في السنة
+ * السابقة بيظهر «—» بدل نسبة مضللة، ولو السنة السابقة كلها بلا حركة المقارنة بتختفي.
+ * @param {{year:string,totals:object,avgPct:number|null,monthCount:number,previousYear?:object}} report
+ */
+function annualSummaryComparison(report) {
+    const previous = report.previousYear;
+    if (!previous || !previous.monthCount) return [];
+    const pctDiff = (current, prev) => (prev ? Math.round(((current - prev) / prev) * 100) : null);
+    return [
+        { label: 'المستحق', current: report.totals.dueCents, previous: previous.totals.dueCents, diff: report.totals.dueCents - previous.totals.dueCents, pct: pctDiff(report.totals.dueCents, previous.totals.dueCents) },
+        { label: 'الاشتراكات المسدّدة', current: report.totals.subscriptionCents, previous: previous.totals.subscriptionCents, diff: report.totals.subscriptionCents - previous.totals.subscriptionCents, pct: pctDiff(report.totals.subscriptionCents, previous.totals.subscriptionCents) },
+        { label: 'المصروفات', current: report.totals.expenseCents, previous: previous.totals.expenseCents, diff: report.totals.expenseCents - previous.totals.expenseCents, pct: pctDiff(report.totals.expenseCents, previous.totals.expenseCents) },
+        { label: 'فاضل من المسدد بعد المصروفات', current: report.totals.netCents, previous: previous.totals.netCents, diff: report.totals.netCents - previous.totals.netCents, pct: pctDiff(report.totals.netCents, previous.totals.netCents) },
+        { label: 'المتبقي من المستحق', current: report.totals.outstandingCents, previous: previous.totals.outstandingCents, diff: report.totals.outstandingCents - previous.totals.outstandingCents, pct: pctDiff(report.totals.outstandingCents, previous.totals.outstandingCents) },
+        { label: 'متوسط نسبة التحصيل', kind: 'pct', current: report.avgPct, previous: previous.avgPct, diff: report.avgPct !== null && previous.avgPct !== null ? report.avgPct - previous.avgPct : null, pct: null }
+    ];
+}
+
+/**
+ * يبني ملخص السنة شهرًا بشهر ومعه السنة اللي قبلها للمقارنة السنوية.
+ * @param {string} [year] السنة المطلوبة أو فارغة للسنة الحالية
+ * @param {Date} [now] مرجع «اليوم» لقابلية الاختبار
+ */
+function buildAnnualSummaryReport(year = '', now = null) {
+    const currentKey = annualSummaryCurrentKey(now);
+    if (!currentKey) return null;
+    const targetYear = /^\d{4}$/.test(String(year).trim()) ? String(year).trim() : currentKey.slice(0, 4);
+    const current = buildAnnualSummaryYear(targetYear, currentKey);
+    // السنة اللي قبلها بنفس القاعدة بالحرف، عشان المقارنة تبقى على نفس الأساس.
+    const previous = buildAnnualSummaryYear(String(Number(targetYear) - 1), currentKey);
+    const withPrevious = { ...current, previousYear: previous };
+    return { ...withPrevious, comparison: annualSummaryComparison(withPrevious) };
+}
+
 function annualSummaryStatItems(report) {
     const money = cents => fmtMoney(cents / 100);
     return [
@@ -215,6 +247,29 @@ function annualSummaryStatItems(report) {
         { label: 'متوسط نسبة التحصيل (المسدد ÷ المستحق)', text: report.avgPct === null ? '—' : fmtNum(report.avgPct) + '٪', tone: 'amber' },
         { label: 'المتبقي من المستحق', text: money(report.totals.outstandingCents) }
     ];
+}
+
+function annualSummaryComparisonRowsHtml(report) {
+    const money = cents => fmtMoney(cents / 100);
+    return (report.comparison || []).map(row => {
+        const isPct = row.kind === 'pct';
+        const show = value => (value === null || value === undefined ? '—' : (isPct ? fmtNum(value) + '٪' : money(value)));
+        const diff = row.diff === null || row.diff === undefined
+            ? '—'
+            : (isPct
+                ? (row.diff > 0 ? '+' : '') + fmtNum(row.diff) + ' نقطة'
+                : (row.diff > 0 ? '+' : '') + money(row.diff));
+        const diffTone = row.diff === null || row.diff === undefined || row.diff === 0
+            ? ''
+            : (row.diff > 0 ? 'sheet-negative' : 'sheet-positive');
+        return [
+            esc(row.label),
+            show(row.current),
+            show(row.previous),
+            '<span class="' + diffTone + '">' + diff + '</span>',
+            row.pct === null || row.pct === undefined ? '—' : (row.pct > 0 ? '+' : '') + fmtNum(row.pct) + '٪'
+        ];
+    });
 }
 
 function renderAnnualSummaryHtml(report) {
@@ -242,7 +297,10 @@ function renderAnnualSummaryHtml(report) {
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('الملخص السنوي ' + esc(displayMonth(report.year)) + ' · ' + (state.buildingName || 'العمارة'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('annualSummary') : ''),
-            fmtNum(report.monthCount) + ' شهر محسوب' + (report.idleCount ? ' • ' + fmtNum(report.idleCount) + ' شهر بلا حركة (بشرطات)' : '') + ' • متوسط التحصيل ' + (report.avgPct === null ? '—' : fmtNum(report.avgPct) + '٪')
+            fmtNum(report.monthCount) + ' شهر محسوب' + (report.idleCount ? ' • ' + fmtNum(report.idleCount) + ' شهر بلا حركة (بشرطات)' : '') + ' • متوسط التحصيل ' + (report.avgPct === null ? '—' : fmtNum(report.avgPct) + '٪'),
+            'المقارنة: ' + (report.previousYear && report.previousYear.monthCount
+                ? 'سنة ' + esc(displayMonth(report.previousYear.year)) + ' بنفس الأساس (' + fmtNum(report.previousYear.monthCount) + ' شهر محسوب)'
+                : 'مفيش حركة في سنة ' + esc(displayMonth(String(Number(report.year) - 1))) + '، فمفيش مقارنة سنوية')
         ]),
         stats,
         renderSheetBlock('السنة شهرًا بشهر', ['الشهر', 'المستحق', 'الاشتراكات المسدّدة', 'رصيد سابق محتسب', 'إجمالي المسدّد', 'نسبة التحصيل', 'المصروفات', 'فاضل من المسدد بعد المصروفات', 'المتبقي'], rows, {
@@ -253,6 +311,12 @@ function renderAnnualSummaryHtml(report) {
             numeric: [1, 2, 3, 4, 5, 6, 7, 8], tableClass: 'statement-table',
             foot
         }),
+        report.comparison && report.comparison.length
+            ? renderSheetBlock('مقارنة بالسنة السابقة', ['البند', 'سنة ' + displayMonth(report.year), 'سنة ' + displayMonth(report.previousYear.year), 'الفرق', 'النسبة'], annualSummaryComparisonRowsHtml(report), {
+                empty: '',
+                numeric: [1, 2, 3, 4], tableClass: 'statement-table'
+            })
+            : '',
         renderChartFoldContainer('annualSummaryChartContainer', 'التصور البياني - التحصيل الشهري خلال السنة', {
             hasData: hasChartData,
             empty: 'لا توجد تحصيلات هذه السنة لعرض الرسم.',
@@ -264,6 +328,7 @@ function renderAnnualSummaryHtml(report) {
         }),
         renderReportNotes([
             '<p>«فاضل من المسدد بعد المصروفات» مش صافي الخزنة، وصافي الخزنة في تقرير الفترة وتقرير الخزنة الرئيسي.</p>',
+            '<p>المقارنة السنوية بنفس الأساس على سنة كاملة قبل السنة المختارة: المستحق والمسدّد والمصروفات والمتبقي بالجنيه، ومتوسط التحصيل بالنقاط. الصف اللي مالهوش رقم في السنة السابقة بيظهر «—» مش نسبة.</p>',
             '<p>المستحق من اشتراكات الشقق النشطة كل شهر، والمحصّل من التحصيلات الموجبة المسجلة على شهر الاستحقاق (اشتراكات وتسويات). المتبقي يجمع متأخرات كل شقة على حدة. «رصيد سابق محتسب» مبلغ مرحّل من قبل ويُحسب من المستحق دون أن يدخل الخزنة، و«إجمالي المسدّد» = الاشتراكات المسدّدة + الرصيد السابق. العمود الأخير = إجمالي المسدّد − المصروفات، وهو ليس صافي الخزنة (صافي الخزنة في «تقرير الخزنة الرئيسي»).</p>'
         ])
     ].join('');
@@ -319,7 +384,8 @@ function printAnnualSummaryReport() {
     if (!report) return;
     if (typeof printInsightsReport === 'function') {
         printInsightsReport('print-annual-summary', 'الملخص السنوي ' + displayMonth(report.year),
-            'سنة ' + displayMonth(report.year) + ' • ' + fmtNum(report.monthCount) + ' شهر محسوب');
+            'سنة ' + displayMonth(report.year) + ' • ' + fmtNum(report.monthCount) + ' شهر محسوب' +
+            (report.comparison && report.comparison.length ? ' • مقارنة بسنة ' + displayMonth(report.previousYear.year) : ''));
     }
 }
 
@@ -347,7 +413,29 @@ function annualSummaryCsvRows(report) {
         money(report.totals.subscriptionCents), money(report.totals.priorCents), money(report.totals.paidCents),
         report.avgPct === null ? '' : String(report.avgPct),
         money(report.totals.expenseCents), money(report.totals.netCents), money(report.totals.outstandingCents)]);
+    if (report.comparison && report.comparison.length) {
+        rows.push([]);
+        rows.push(['مقارنة بالسنة السابقة', 'سنة ' + report.year, 'سنة ' + report.previousYear.year]);
+        rows.push(...annualSummaryComparisonSheetRows(report));
+    }
     return exportRows(rows);
+}
+
+function annualSummaryComparisonSheetRows(report) {
+    const money = cents => (cents / 100).toFixed(2);
+    const rows = [['البند', 'سنة ' + report.year, 'سنة ' + report.previousYear.year, 'الفرق', 'النسبة %']];
+    (report.comparison || []).forEach(row => {
+        const isPct = row.kind === 'pct';
+        const show = value => (value === null || value === undefined ? '' : (isPct ? String(value) : money(value)));
+        rows.push([
+            row.label,
+            show(row.current),
+            show(row.previous),
+            row.diff === null || row.diff === undefined ? '' : (isPct ? String(row.diff) : money(row.diff)),
+            row.pct === null || row.pct === undefined ? '' : String(row.pct)
+        ]);
+    });
+    return rows;
 }
 
 function exportAnnualSummaryCsv() {
@@ -359,9 +447,11 @@ function exportAnnualSummaryCsv() {
 function exportAnnualSummaryExcel() {
     const report = getSelectedAnnualSummarySnapshot();
     if (!report) return;
-    exportReportExcel('manzil_annual_summary_' + report.year, [
-        { name: 'الملخص السنوي ' + report.year, rows: annualSummaryCsvRows(report) }
-    ]);
+    const sheets = [{ name: 'الملخص السنوي ' + report.year, rows: annualSummaryCsvRows(report) }];
+    if (report.comparison && report.comparison.length) {
+        sheets.push({ name: 'مقارنة سنوية', rows: annualSummaryComparisonSheetRows(report) });
+    }
+    exportReportExcel('manzil_annual_summary_' + report.year, sheets);
 }
 
 function renderAnnualSummaryPdfHtml(report) { return withRawDigits(() => renderAnnualSummaryPdfHtmlBody(report)); }
@@ -380,6 +470,9 @@ async function exportAnnualSummaryPdf() {
 
 const ANNUAL_SUMMARY_REPORT_API = {
     buildAnnualSummaryReport,
+    buildAnnualSummaryYear,
+    annualSummaryComparison,
+    annualSummaryComparisonSheetRows,
     renderAnnualSummaryHtml,
     renderAnnualSummaryPdfHtml,
     annualSummaryCsvRows,
