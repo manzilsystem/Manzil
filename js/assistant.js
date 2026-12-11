@@ -3012,14 +3012,14 @@ function buildAssistantSummaryAnswer(period) {
     html += assistantRow('الصافي', assistantMoney(summary.net), summary.net >= 0 ? 'good' : 'bad');
     // شهر مفيهوش أي مستحق (كل الشقق اشتراكها صفر) مش «مستحق ٠» — السطر ما يظهرش أصلًا.
     if (summary.dueTotal > 0) {
-        html += assistantRow(`مستحق ${summary.month}`, assistantMoney(summary.dueTotal));
+        html += assistantRow(`مستحق ${toArabicDigits(summary.month)}`, assistantMoney(summary.dueTotal));
         // نفس نسبة التحصيل اللي في الشاشات (paidDue / due) عشان الرقم يبقى واحد في كل مكان.
         const collectedRate = summary.dueTotal > 0 ? Math.round((summary.paidDueTotal / summary.dueTotal) * 100) : null;
         html += assistantRow('نسبة التحصيل', collectedRate === null ? '—' : `${assistantNumber(collectedRate)}٪`, collectedRate !== null && collectedRate >= 100 ? 'good' : 'warn');
         // والشهر اللي اتسدد بالكامل خبره «تم السداد» مش «غير محصل ٠ ج.م».
         html += summary.outstandingTotal > 0
-            ? assistantRow(`غير محصل ${summary.month}`, assistantMoney(summary.outstandingTotal), 'warn')
-            : assistantRow(`متبقي ${summary.month}`, 'تم السداد', 'good');
+            ? assistantRow(`غير محصل ${toArabicDigits(summary.month)}`, assistantMoney(summary.outstandingTotal), 'warn')
+            : assistantRow(`متبقي ${toArabicDigits(summary.month)}`, 'تم السداد', 'good');
     }
     html += assistantRow('وحدات متأخرة هذا الشهر', `${assistantNumber(summary.owingUnits)} من ${assistantNumber(Array.isArray(state.residents) ? state.residents.length : 0)}`);
     if (summary.unpaid.length) {
@@ -3449,7 +3449,7 @@ function buildAssistantManagerTasksAnswer(period, now = appNow()) {
     const title = `قائمة متابعة المدير · ${period.label}`;
     let html = '<p class="assistant-answer-subtitle">ابدأ بالأولوية الأعلى ثم راجع العملية قبل تسجيلها</p>';
     html += assistantRow('أولوية المتابعة', assistantNumber(arrears.overdueResidents), arrears.overdueResidents ? 'warn' : 'good');
-    html += assistantRow(`غير محصل ${summary.month}`, assistantMoney(summary.outstandingTotal), summary.outstandingTotal ? 'warn' : 'good');
+    html += assistantRow(`غير محصل ${toArabicDigits(summary.month)}`, assistantMoney(summary.outstandingTotal), summary.outstandingTotal ? 'warn' : 'good');
     if (arrears.residents.length) {
         html += '<p class="assistant-answer-subtitle">اتصالات التحصيل المقترحة</p>';
         html += assistantList(arrears.residents.slice(0, 5).map((item, index) => {
@@ -3883,7 +3883,7 @@ function buildAssistantReminderNeededAnswer(now = appNow()) {
 
 function buildAssistantExpectedCollectionAnswer(period, now = appNow()) {
     const summary = getAssistantMonthSummary(period, now);
-    const title = `المفروض نحصل · ${summary.month}`;
+    const title = `المفروض نحصل · ${toArabicDigits(summary.month)}`;
     let html = assistantRow('المستحق الشهر ده', assistantMoney(summary.dueTotal));
     if (summary.adjustmentsTotal > 0) html += assistantRow('بعد الإعفاءات والتخفيضات', assistantMoney(Math.max(0, summary.dueTotal - summary.adjustmentsTotal)));
     html += assistantRow('اتحصل منه', assistantMoney(summary.paidDueTotal), 'good');
@@ -3943,7 +3943,7 @@ function buildAssistantFullyPaidAnswer(period, now = appNow()) {
 
 function buildAssistantCollectionStatusAnswer(period, now = appNow()) {
     const summary = getAssistantMonthSummary(period, now);
-    const title = `موقف التحصيل · ${summary.month}`;
+    const title = `موقف التحصيل · ${toArabicDigits(summary.month)}`;
     if (!(summary.dueTotal > 0)) {
         return { id: 'collection_status', title, html: assistantNote('مفيش اشتراكات مستحقة مسجلة للفترة دي يا باشا.') };
     }
