@@ -49,6 +49,81 @@ function exportAuditLogCsv() {
     toast('تم تصدير سجل العمليات', 'success');
 }
 
+/* صفوف التصدير: نفس اللي على الشاشة بالظبط (نفس الفلتر ونفس الترتيب)، مش الصفحة المعروضة.
+   «عرض المزيد» حالة عرض مش فلتر، فالتصدير بياخد كل المفلتر زي الـCSV. */
+function auditLogExportRows() {
+    return auditLogFilteredEntries().map(entry => ({
+        date: String(entry.date || ''),
+        actor: String(entry.actorName || 'المدير'),
+        action: String(entry.action || ''),
+        details: String(entry.details || '')
+    }));
+}
+
+function auditLogExportMetaLine(query) {
+    const rows = auditLogExportRows();
+    return 'عدد العمليات: ' + fmtNum(rows.length) + (query ? ' • البحث: ' + query : ' • بدون بحث');
+}
+
+function renderAuditLogPdfHtml(rows, query) {
+    return withRawDigits(() => {
+        const body = rows.map(row => '<tr>'
+            + statementPdfCell(esc(String(row.date || '').replace('T', ' ')))
+            + statementPdfCell(esc(row.actor))
+            + statementPdfCell(esc(row.action))
+            + statementPdfCell(esc(row.details || '—'))
+            + '</tr>').join('');
+        return reportPdfDocumentOpen()
+            + reportPdfHeader([esc('سجل العمليات والتدقيق')], [
+                esc(typeof reportBasisLine === 'function' ? reportBasisLine('audit') : ''),
+                esc(auditLogExportMetaLine(query)),
+                esc('تم الإنشاء ' + reportPrintedAtLabel())
+            ])
+            + '<table><thead><tr>'
+            + statementPdfHeadCell('التاريخ') + statementPdfHeadCell('المنفذ')
+            + statementPdfHeadCell('العملية') + statementPdfHeadCell('التفاصيل')
+            + '</tr></thead><tbody>' + body + '</tbody></table>'
+            + reportPdfFooter('سجل العمليات والتدقيق');
+    });
+}
+
+async function exportAuditLogPdf() {
+    if (typeof requireManager === 'function' && !requireManager()) return;
+    const rows = auditLogExportRows();
+    if (!rows.length) { toast('مفيش عمليات في السجل علشان تتصدّر.', 'error'); return; }
+    await downloadStatementPdf(
+        renderAuditLogPdfHtml(rows, auditLogSearchQuery()),
+        'manzil_audit_log_' + Date.now() + '.pdf',
+        'auditLogPdfBtn',
+        'تم إنشاء سجل العمليات PDF.',
+        'audit-log'
+    );
+}
+
+function exportAuditLogExcel() {
+    if (typeof requireManager === 'function' && !requireManager()) return;
+    const rows = auditLogExportRows();
+    if (!rows.length) { toast('مفيش عمليات في السجل علشان تتصدّر.', 'error'); return; }
+    if (typeof exportReportWithDetailExcel !== 'function') return;
+    const query = auditLogSearchQuery();
+    exportReportWithDetailExcel(
+        'manzil_audit_log_' + Date.now(),
+        'سجل العمليات والتدقيق - ' + (state.buildingName || 'Manzil'),
+        [
+            [typeof reportBasisLine === 'function' ? reportBasisLine('audit') : ''],
+            [auditLogExportMetaLine(query)]
+        ],
+        [
+            ['التاريخ', 'المنفذ', 'العملية', 'التفاصيل'],
+            ...rows.map(row => [String(row.date || '').replace('T', ' '), row.actor, row.action, row.details])
+        ],
+        {
+            'الأساس': 'سجل غير مالي',
+            'تاريخ الإنشاء': new Date()
+        }
+    );
+}
+
 /* السجلات القديمة كانت بتحفظ كود الدفعة الداخلي (مثال C9D417AC1AD1) في آخر التفاصيل،
    وتحويل الأرقام لعربي كان بيخلط الأرقام جوه الكود. المدير بيقرأ كلام، فبنشيل الكود. */
 function auditDetailsForDisplay(details) {
@@ -59,6 +134,9 @@ function auditDetailsForDisplay(details) {
 function renderAuditLog(options) {
     const container = document.getElementById('auditLogContainer');
     if (!container) return;
+    // الأساس على وش التقرير: سطر واحد من الوثيقة، نفس اللي بيطلع في الـPDF.
+    const basisLine = document.getElementById('auditLogBasisLine');
+    if (basisLine) basisLine.textContent = typeof reportBasisNote === 'function' ? reportBasisNote('audit') : '';
     const query = auditLogSearchQuery();
     if (query !== auditLogLastQuery) {
         auditLogLastQuery = query;

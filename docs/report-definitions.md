@@ -133,7 +133,7 @@
 | 14 | `paymentBehavior` | التزام الشقة بالسداد | `ratio` | `income` + `residents` |
 | 15 | `adjustments` | الإعفاءات والتخفيضات | `accrual-dues` | `resident_adjustments` + `residents` |
 | 16 | `monthlyClose` | مراجعة الإقفال الشهري | `cash-paid-date` | `private.get_monthly_cashbox_close` (نفس `income` + `expenses` + `cash_transfers`) |
-| 17 | `audit` | سجل التدقيق | `log` | `audit_logs` |
+| 17 | `audit` | سجل التدقيق | `log` | `audit_logs` — بيطبع سطر أساسه على الشاشة وفي الـPDF، وتصديره PDF وExcel وCSV من نفس الصفوف المفلترة |
 | 18 | `operatingProfit` | الربح التشغيلي (إيراد استحقاق − مصروف مسجّل على شهره) | `accrual-cash-mix` | `income` + `expenses` + `residents` + `resident_adjustments` |
 
 ### ٤.١ بلوكات جوّه تقرير بأساس مختلف

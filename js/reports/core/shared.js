@@ -121,7 +121,7 @@ const REPORT_BASIS = Object.freeze({
     adjustments: { kind: 'non-cash', basis: 'accrual-dues', reason: 'waivers and discounts move no cash', note: 'يقيس الإعفاءات والتخفيضات، وهي لا تحرّك نقدية ولا تدخل في الخزنة' },
     ownerStatements: { kind: 'non-cash', basis: 'accrual-dues', reason: 'every owner statement in one report: dues and owner-linked movements, expenses are not tied to an owner', note: 'كشف حساب لكل مالك: المستحق وما دفعه بأي غرض. المصروفات والتحويلات مش داخلة لأنها مش مربوطة بمالك، وصافي الخزنة في «تقرير الخزنة الرئيسي».' },
     statement: { kind: 'non-cash', basis: 'accrual-dues', reason: 'one resident dues and payments', note: 'كشف مالك واحد: مستحقاته ومدفوعاته، مش إجمالي الخزنة' },
-    audit: { kind: 'non-cash', basis: 'log', reason: 'activity log, not a financial report', note: '' },
+    audit: { kind: 'non-cash', basis: 'log', reason: 'activity log, not a financial report', note: 'سجل تدقيق وحركات إدارية، مفيش فيه أي مبالغ خزنة' },
     operatingProfit: {
         kind: 'non-cash',
         basis: 'accrual-cash-mix',

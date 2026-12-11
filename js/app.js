@@ -369,6 +369,8 @@ const DELEGATED_ACTIONS = new Set([
     'exportArrearsExcel',
     'exportArrearsPdf',
     'exportAuditLogCsv',
+    'exportAuditLogExcel',
+    'exportAuditLogPdf',
     'exportCashboxExcel',
     'exportCashFlowCsv',
     'exportCashFlowExcel',

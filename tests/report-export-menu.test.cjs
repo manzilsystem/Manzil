@@ -54,7 +54,8 @@ test('export row and sheet styles stay theme-driven and RTL safe', () => {
     // الصف نفسه مش جوه .report-preview-flow — لو القاعدة اتقيّدت بيه مش هتتطبق على أي كارت
     assert.doesNotMatch(css, /\.report-preview-flow >[^\n{]*\.report-actions\.report-actions-menu/);
     // ولحد المعاينة لازم يبان إن الأزرار مقفولة
-    assert.match(css, /\.report-actions\.report-actions-menu:not\(:has\(> \.report-action:not\(\[disabled\]\)\)\)::before/);
+    // الشكلين: الزر الأساسي الشغّال (.report-action القديم أو .ds-btn الجديد) بيخفي سطر «بعد معاينة»
+    assert.match(css, /\.report-actions\.report-actions-menu:not\(:has\(> \.report-action:not\(\[disabled\]\), > \.ds-btn:not\(\[disabled\]\)\)\)::before/);
     assert.match(css, /\.report-action-original \{ display: none !important; \}/);
     assert.match(css, /\.report-export-sheet \{[^}]*z-index: var\(--z-floating\)/);
     assert.match(css, /@media \(min-width: 640px\) \{\s*\.report-export-sheet \{ align-items: center/);
