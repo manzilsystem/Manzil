@@ -68,3 +68,22 @@ test('a result opens its target and the search closes', async ({ page }) => {
     await expect(page.locator('#dsSearchModal')).toBeHidden();
     await expect(page.locator('#residentProfileModal')).not.toHaveClass(/hidden/);
 });
+
+test('a non-manager role gets no search at all', async ({ page }) => {
+    await seed(page);
+    // وضع المالك: نفس الحالة اللي بيحطها التطبيق بعد تسجيل دخول مالك.
+    await page.evaluate(() => {
+        window.currentUserRole = 'owner';
+        document.body.classList.add('owner-mode');
+    });
+    // الزرار بيتخفي بنفس قاعدة owner-mode اللي بتخفي زرارات الهيدر والشريط.
+    await expect(page.locator('#dsSearchTrigger')).toBeHidden();
+    // الاختصار مايفتحش النافذة، والنتايج فاضية لو حد فتحها بأي طريقة.
+    await page.keyboard.press('Control+k');
+    await expect(page.locator('#dsSearchModal')).toBeHidden();
+    const opened = await page.evaluate(() => {
+        DS.search.open();
+        return !document.getElementById('dsSearchModal').classList.contains('hidden');
+    });
+    expect(opened).toBe(false);
+});

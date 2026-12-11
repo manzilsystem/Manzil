@@ -354,12 +354,10 @@
         els.root.addEventListener('click', (event) => {
             if (event.target === els.root) DS.search.close();
         });
+        // إخفاء الزرار لدور مش مدير مش هنا: قواعد body.owner-mode في style.css هي اللي بتخفيه
+        // (نفس القاعدة اللي بتخفي زرارات الهيدر التانية والشريط السفلي)، فمفيش حالة تتغيّر بعد التحميل.
         const trigger = doc.getElementById('dsSearchTrigger');
-        if (trigger) {
-            // دور مش مدير مالوش نتائج، فالزرار مايتعرضش أصلاً بدل ما يفتح نافذة فاضية.
-            if (!canOpenManagerScreens()) trigger.setAttribute('hidden', '');
-            else trigger.addEventListener('click', () => DS.search.open());
-        }
+        if (trigger) trigger.addEventListener('click', () => DS.search.open());
         const closeBtn = doc.getElementById('dsSearchClose');
         if (closeBtn) closeBtn.addEventListener('click', () => DS.search.close());
         doc.addEventListener('keydown', (event) => {

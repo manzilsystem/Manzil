@@ -46,7 +46,10 @@ test('the search never offers a screen the bottom nav would refuse to open', () 
     assert.match(ds, /function canOpenManagerScreens\(\)[\s\S]{0,240}global\.canUseManagerScreens\(\)/);
     assert.match(ds, /function buildResults\(query\) \{\s*\n\s*\/\/[^\n]*\n\s*if \(!canOpenManagerScreens\(\)\) return \[\];/);
     assert.match(ds, /open: function open\(\) \{\s*\n\s*if \(!canOpenManagerScreens\(\)\) return;/);
-    // الزرار نفسه مايتعرضش لدور تاني، والاختصار كمان محكوم بنفس البوّابة.
-    assert.match(ds, /if \(!canOpenManagerScreens\(\)\) trigger\.setAttribute\('hidden', ''\)/);
+    // الزرار نفسه بيتخفي بنفس قاعدة owner-mode اللي بتخفي زرارات الهيدر والشريط، والاختصار محكوم بالبوّابة.
+    const css = read('css/style.css');
+    const headerRule = css.match(/body\.owner-mode header \.container > div:last-child > button:not\([^)]*\)[^{]*\{[^}]*\}/);
+    assert.ok(headerRule, 'owner-mode header button rule not found');
+    assert.doesNotMatch(headerRule[0], /dsSearchTrigger/);
     assert.match(ds, /if \(isK && canOpenManagerScreens\(\)\)/);
 });
