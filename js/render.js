@@ -1056,6 +1056,11 @@ function openOwnerReportsQueue() {
     }));
 }
 
+/** اسم الشهر الكامل من غير السنة: «أغسطس» مش «أغسط». القطع بالـCSS ممنوع. */
+function shortMonthLabel(month) {
+    return String(month || '').trim().split(/\s+/)[0] || '';
+}
+
 function renderCashFlowChart(period = getDashboardPeriod()) {
     const c = document.getElementById('cashFlowChartContainer');
     const months = period === 'all'
@@ -1073,12 +1078,12 @@ function renderCashFlowChart(period = getDashboardPeriod()) {
     const max = Math.max(1, ...Object.values(inc), ...Object.values(exp));
     c.innerHTML = months.map(m => {
         const ih = (inc[m]/max)*100, eh = (exp[m]/max)*100;
-        return `<div class="flex flex-col items-center flex-1 gap-1">
+        return `<div class="flex flex-col items-center flex-1 gap-1 cash-flow-col">
             <div class="flex items-end gap-0.5 w-full justify-center" style="height:100px;">
                 <div class="bg-emerald-500 rounded-t w-2 sm:w-3" style="height:${Math.max(2,ih)}%;" title="تحصيل ${fmtNum(inc[m])}"></div>
                 <div class="bg-rose-500 rounded-t w-2 sm:w-3" style="height:${Math.max(2,eh)}%;" title="مصروف ${fmtNum(exp[m])}"></div>
             </div>
-            <span class="text-xs text-slate-500 w-full text-center whitespace-nowrap">${esc(m.split(' ')[0].substring(0,4))}</span>
+            <span class="text-xs text-slate-500 w-full text-center whitespace-nowrap cash-flow-label">${esc(shortMonthLabel(m))}</span>
         </div>`;
     }).join('');
 }

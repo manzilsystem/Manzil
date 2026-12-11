@@ -44,6 +44,24 @@ test('the dashboard chart shows each month label whole on a 360 phone', async ({
     }
 });
 
+test('the dashboard chart shows each month label whole on a 320 phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 2000 });
+    await loadShell(page);
+    await page.waitForFunction(() => typeof window.renderAll === 'function');
+    await page.evaluate(SEED);
+    const labels = await page.evaluate(() => [...document.querySelectorAll('#cashFlowChartContainer span')].map(element => ({
+        text: element.textContent,
+        textOverflow: getComputedStyle(element).textOverflow,
+        spill: element.scrollWidth - element.clientWidth,
+        gap: parseFloat(getComputedStyle(element.parentElement.parentElement).columnGap) || 0
+    })));
+    expect(labels.length).toBe(6);
+    for (const label of labels) {
+        expect(label.textOverflow, `${label.text} must not be ellipsised`).not.toBe('ellipsis');
+        expect(label.spill / 2, `${label.text} must stay inside the gap between columns`).toBeLessThanOrEqual(label.gap / 2);
+    }
+});
+
 test('the apartment sheet wraps «آخر دفعة» over two lines instead of cutting it', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 2000 });
     await loadShell(page);
