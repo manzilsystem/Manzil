@@ -28,5 +28,6 @@ test('أسماء اختيارات قايمة التصدير مفهومة لوح�
     });
     expect(labels).toContain('تنزيل صورة');
     expect(labels).toContain('تصدير CSV');
-    expect(labels).toContain('Excel');
+    // الاسم المحسوب للاختيار بقى «تنزيل ملف Excel» (aria-label) بدل «تصدير Excel».
+    expect(labels).toContain('تنزيل ملف Excel');
 });

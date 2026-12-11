@@ -66,7 +66,7 @@ test('statement actions row fits at 390px and offers Excel in the export sheet',
     expect(overflow.panel).toBeLessThanOrEqual(0);
     await page.evaluate(() => document.querySelector('#residentStatementCard .report-action-export')?.click());
     const sheet = page.locator('[data-report-export-sheet]:not(.hidden)');
-    await expect(sheet).toContainText('تصدير Excel');
+    await expect(sheet).toContainText('تنزيل ملف Excel');
     const sheetOverflow = await page.evaluate(() => {
         const node = [...document.querySelectorAll('[data-report-export-sheet]')].find(n => !n.classList.contains('hidden'));
         return node ? node.scrollWidth - node.clientWidth : 0;
