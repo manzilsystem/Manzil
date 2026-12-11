@@ -8,7 +8,7 @@
 
         <!-- DASHBOARD -->
         <section id="tab-dashboard" class="space-y-4">
-            <section id="dashboardStarterCard" class="hidden app-card rounded-3xl border p-4 space-y-3" aria-labelledby="dashboardStarterTitle">
+            <section id="dashboardStarterCard" class="hidden app-card ds-card p-4 space-y-3" aria-labelledby="dashboardStarterTitle">
                 <h3 id="dashboardStarterTitle" class="text-sm font-black">ابدأ في ٣ خطوات</h3>
                 <ol class="space-y-2 text-xs">
                     <li><button type="button" data-on="click" data-action="openSettingsModal" class="w-full min-h-11 flex items-center gap-3 rounded-2xl border border-slate-700/60 px-3 text-right font-bold"><span class="w-6 h-6 shrink-0 rounded-full bg-indigo-600 text-white flex items-center justify-center">1</span><span>إعدادات المبنى</span></button></li>
@@ -61,7 +61,7 @@
             </div>
 
             <!-- إجابات المدير: كل سطر رقم بيفتح تفاصيله -->
-            <section class="app-card dash-answers rounded-3xl border" aria-labelledby="dashAnswersTitle">
+            <section class="app-card dash-answers ds-card" aria-labelledby="dashAnswersTitle">
                 <h2 id="dashAnswersTitle" class="dash-answers-title">أسئلة المدير</h2>
 
                 <button type="button" class="dash-row" data-on="click" data-action="openDashboardDetail" data-args='["dues"]' aria-label="الاشتراكات المستحقة — اعرض التفاصيل">
@@ -106,7 +106,7 @@
                 </div>
             </section>
 
-            <section class="app-card dashboard-quick p-3 rounded-3xl border" aria-labelledby="quickActionsTitle">
+            <section class="app-card dashboard-quick ds-card p-3" aria-labelledby="quickActionsTitle">
                 <h2 id="quickActionsTitle" class="sr-only">إجراءات سريعة</h2>
                 <div class="quick-actions-grid grid grid-cols-4 gap-2">
                     <button data-on="click" data-action="openNewIncomeModal" class="quick-action quick-action-income" aria-label="تسجيل تحصيل جديد">
