@@ -7249,6 +7249,8 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-figures dd { margin: var(--space-25) var(--space-none) var(--space-none); font-size: var(--font-140); font-weight: var(--weight-900); line-height: var(--leading-135); font-variant-numeric: tabular-nums; }
 .ow-figures dd small { font-size: var(--font-70); font-weight: var(--weight-600); color: var(--text-muted); }
 /* نفس سلّم مبالغ لوحة المدير: ١.٤rem على الموبايل و١.٧٥rem على الديسكتوب */
+/* الكارت عريض على الديسكتوب، فحشوه خطوة أكبر من هيرو المدير على نفس السلّم */
+@media screen and (min-width: 720px) { .ow-month { padding: var(--space-150); } }
 @media screen and (min-width: 1024px) { .ow-figures dd { font-size: 1.75rem; } }
 .ow-figures .ow-figure-note { font-size: var(--font-68); font-weight: var(--weight-600); color: var(--text-muted); line-height: var(--leading-140); margin-top: var(--space-15); }
 .ow-cta { display: grid; gap: var(--ow-1); justify-items: start; }
