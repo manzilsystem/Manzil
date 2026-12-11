@@ -7252,6 +7252,8 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 /* الكارت عريض على الديسكتوب، فحشوه خطوة أكبر من هيرو المدير على نفس السلّم */
 @media screen and (min-width: 720px) { .ow-month { padding: var(--space-150); } }
 @media screen and (min-width: 1024px) { .ow-figures dd { font-size: 1.75rem; } }
+/* تحت ٣٨٠px نفس خطوة لوحة المدير (--font-120) عشان الرقم يفضل في سطر واحد */
+@media screen and (max-width: 379.98px) { .ow-figures dd { font-size: var(--font-120); } }
 .ow-figures .ow-figure-note { font-size: var(--font-68); font-weight: var(--weight-600); color: var(--text-muted); line-height: var(--leading-140); margin-top: var(--space-15); }
 .ow-cta { display: grid; gap: var(--ow-1); justify-items: start; }
 .ow-cta .ow-muted { text-align: start; }
