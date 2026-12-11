@@ -7835,6 +7835,13 @@ body.owner-mode .header-sync-dot { display: none; }
     #cashFlowChartContainer .cash-flow-label { font-size: 11px; }
 }
 
+/* تحت ٣٤٠px الأعمدة بتضيق أكتر من «أغسطس» عند ١١px، فالتسمية تنزل ١٠px —
+   تسميات المحور بس، مش أي نص تاني في الكارت. */
+@media (max-width: 339.98px) {
+    #tab-dashboard .cash-flow-card { padding-inline: var(--space-50); }
+    #cashFlowChartContainer .cash-flow-label { font-size: 10px; }
+}
+
 .dashboard-balance { border-top: 3px solid var(--c-cash); background: var(--c-surface); }
 .dashboard-balance-icon { color: var(--c-cash); background: var(--c-cash-soft); border-color: var(--c-cash-line); }
 .dashboard-balance-figure { color: var(--c-text); }
