@@ -184,9 +184,10 @@ test.describe('owner portal at 1440px', () => {
         await toggle.click();
         await expect(toggle).toHaveAttribute('aria-expanded', 'true');
         await expect(sheet).toBeVisible();
-        const stripBox = await page.locator('#ownerPortal .ow-strip').boundingBox();
+        // البانل مطلقة على حاوية الزر نفسه في الهيدر، فبتقع تحته مباشرة (مش تحت الشريط).
+        const triggerBox = await toggle.boundingBox();
         const sheetBox = await sheet.boundingBox();
-        expect(Math.abs(sheetBox.y - (stripBox.y + stripBox.height))).toBeLessThan(24);
+        expect(Math.abs(sheetBox.y - (triggerBox.y + triggerBox.height))).toBeLessThan(24);
         await toggle.click();
         await expect(sheet).toBeHidden();
     });

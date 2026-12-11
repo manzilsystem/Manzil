@@ -1511,6 +1511,16 @@ function renderOwnerPortal() {
     const assistantChip = `<button type="button" class="abdo-home abdo-home--chip" data-on="click" data-action="openAssistantModal" aria-label="اسأل عم عبده البواب"><span class="abdo-home-figure" aria-hidden="true"><img src="icons/assistant-abbah-full.webp" alt="" width="102" height="118" decoding="async"></span><span class="abdo-home-title">اسأل عم عبده</span></button>`;
     const notificationTrigger = `<h3 id="ownerNotificationsTitle" class="ow-strip-title">الإشعارات</h3>
                 <button type="button" class="ow-strip-count${unreadNotifications.length ? ' has-unread' : ''}" aria-expanded="${sectionOpen('notifs')}" aria-controls="ow-panel-notifs" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'>${unreadSummary}</button>`;
+    // شيت الإشعارات بيتحط جوّه حاوية الزر على الواسع (فيتفتح تحته بالظبط)،
+    // وفضل تدفق الصفحة تحت شريط الإشعارات على الموبايل.
+    const notificationSheet = `<div id="ow-panel-notifs" class="ow-sheet${sectionOpen('notifs') ? '' : ' is-closed'}">
+                <div class="ow-sheet-head">
+                    <p class="ow-sheet-title">إشعارات حسابك</p>
+                    ${unreadNotifications.length ? '<button type="button" data-on="click" data-action="markAllOwnerNotificationsRead" class="owner-notice-btn min-h-11">اعتبر الكل مقروءًا</button>' : ''}
+                    <button type="button" class="ow-sheet-close" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'>إغلاق</button>
+                </div>
+                <div class="ow-sheet-body">${notificationRows}</div>
+            </div>`;
 
     // الإعدادات بقت لوحة مستقلة: المحتوى ده بيتحط في #ownerSettingsBody لما تفتح.
     ownerSettingsHtmlCache = `
@@ -1555,20 +1565,13 @@ function renderOwnerPortal() {
                 ${widePortal ? '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>للاطلاع فقط · التعديل من مكتب الإدارة</p>' : ''}
             </div>
             <div class="ow-head-side">
-                ${widePortal ? `<div class="ow-head-notifs">${notificationTrigger}</div>` : ''}
+                ${widePortal ? `<div class="ow-head-notifs">${notificationTrigger}${notificationSheet}</div>` : ''}
                 ${widePortal ? '' : '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>للاطلاع فقط · التعديل من مكتب الإدارة</p>'}
             </div>
         </header>
         <section class="ow-strip${sectionOpen('notifs') ? ' is-open' : ''}" data-sec="notifs" aria-labelledby="ownerNotificationsTitle">
             <div class="ow-strip-row">${widePortal ? '' : notificationTrigger}</div>
-            <div id="ow-panel-notifs" class="ow-sheet${sectionOpen('notifs') ? '' : ' is-closed'}">
-                <div class="ow-sheet-head">
-                    <p class="ow-sheet-title">إشعارات حسابك</p>
-                    ${unreadNotifications.length ? '<button type="button" data-on="click" data-action="markAllOwnerNotificationsRead" class="owner-notice-btn min-h-11">اعتبر الكل مقروءًا</button>' : ''}
-                    <button type="button" class="ow-sheet-close" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'>إغلاق</button>
-                </div>
-                <div class="ow-sheet-body">${notificationRows}</div>
-            </div>
+            ${widePortal ? '' : notificationSheet}
         </section>
         <div class="ow-layout">
             <section class="ow-month" aria-label="ملخص حساب الشقة">
@@ -1892,13 +1895,20 @@ function bindOwnerNotificationsMenu() {
     document.addEventListener('click', event => {
         const control = document.getElementById('ownerNotificationsControl');
         const menu = document.getElementById('ownerNotificationsMenu');
-        if (!control || !menu || menu.classList.contains('hidden')) return;
-        if (!control.contains(/** @type {Node} */ (event?.target))) closeOwnerNotificationsMenu();
+        if (control && menu && !menu.classList.contains('hidden') && !control.contains(/** @type {Node} */ (event?.target))) closeOwnerNotificationsMenu();
+        // شيت إشعارات البوابة دروب-داون: بيتقفل بالضغط برّه زي قائمة الجرس.
+        if (!isOwnerSectionOpen('notifs')) return;
+        const sheet = document.getElementById('ow-panel-notifs');
+        const target = /** @type {any} */ (event?.target);
+        if (!sheet || !target || sheet.contains(target)) return;
+        if (typeof target.closest === 'function' && target.closest('[aria-controls="ow-panel-notifs"]')) return;
+        setOwnerSectionOpen('notifs', false);
     });
     document.addEventListener('keydown', event => {
         if (event?.key !== 'Escape') return;
         closeOwnerNotificationsMenu();
-        // Escape يقفل شيت الإشعارات كمان، مش بس قائمة الجرس.
+        // Escape يقفل شيت الإشعارات كمان، مش بس قائمة الجرس — إلا لو فيه مودال فوقه بياخد Escape.
+        if (typeof getTopmostOpenModal === 'function' && getTopmostOpenModal()) return;
         if (isOwnerSectionOpen('notifs')) setOwnerSectionOpen('notifs', false);
     });
 }

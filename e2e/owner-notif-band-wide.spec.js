@@ -57,17 +57,22 @@ test('the wide owner header carries the notification button and the band is gone
     expect(wide.cardTop).toBeLessThan(285);
     await page.screenshot({ path: `${SHOTS}/1440.png`, fullPage: false });
 
-    // البانل لسه بيفتح من نفس الزر وبيتحاذى مع الشريط.
+    // البانل لسه بيفتح من نفس الزر، وبقى بيتحاذى مع الزر نفسه في الهيدر مش مع الشريط،
+    // وبيقع جوّه الشاشة (كان بيطلع بعيد عنه وفوق كارت الشهر).
     const sheet = page.locator('#ow-panel-notifs');
     await expect(sheet).toBeHidden();
     await page.locator('#ownerPortal .ow-strip-count').click();
     await expect(sheet).toBeVisible();
     const anchor = await page.evaluate(() => {
-        const strip = document.querySelector('#ownerPortal .ow-strip').getBoundingClientRect();
+        const trigger = document.querySelector('#ownerPortal .ow-strip-count').getBoundingClientRect();
         const box = document.getElementById('ow-panel-notifs').getBoundingClientRect();
-        return Math.abs(box.top - (strip.top + strip.height));
+        return {
+            gap: Math.abs(box.top - (trigger.top + trigger.height)),
+            inside: box.left >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight
+        };
     });
-    expect(anchor).toBeLessThan(24);
+    expect(anchor.gap).toBeLessThan(24);
+    expect(anchor.inside).toBe(true);
 });
 
 test('the phone keeps the notification strip, and the switch moved into the settings panel', async ({ page }) => {
