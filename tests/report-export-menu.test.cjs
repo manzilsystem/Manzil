@@ -55,7 +55,10 @@ test('export row and sheet styles stay theme-driven and RTL safe', () => {
     assert.doesNotMatch(css, /\.report-preview-flow >[^\n{]*\.report-actions\.report-actions-menu/);
     // ولحد المعاينة لازم يبان إن الأزرار مقفولة
     // الشكلين: الزر الأساسي الشغّال (.report-action القديم أو .ds-btn الجديد) بيخفي سطر «بعد معاينة»
-    assert.match(css, /\.report-actions\.report-actions-menu:not\(:has\(> \.report-action:not\(\[disabled\]\), > \.ds-btn:not\(\[disabled\]\)\)\)::before/);
+    assert.match(css, /\.report-actions\.report-actions-menu:not\(:has\(> \.report-action:not\(\[disabled\]\)\)\)::before/);
+    // صف التصدير المباشر (السجل) مالوش خطوة معاينة، فالسطر يتشال عنه.
+    assert.match(css, /\.report-actions\.report-actions-menu\[data-report-actions-live\]::before \{ content: none; \}/);
+    assert.match(html, /id="auditLogPanel"[\s\S]*?class="report-actions report-actions-3 no-print" data-report-actions-live/);
     assert.match(css, /\.report-action-original \{ display: none !important; \}/);
     assert.match(css, /\.report-export-sheet \{[^}]*z-index: var\(--z-floating\)/);
     assert.match(css, /@media \(min-width: 640px\) \{\s*\.report-export-sheet \{ align-items: center/);

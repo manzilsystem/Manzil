@@ -1107,14 +1107,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .report-action-export .fa-chevron-down { font-size: var(--font-60); opacity: var(--opacity-75); }
 /* ولحد ما تتعمل معاينة الأزرار مقفولة — بنقولها صريحة فوقها بدل ما تبان معطّلة. */
-/* أزرار التقارير على شكلين (.report-action القديم و.ds-btn الجديد): الزر الأساسي الشغّال
-   لازم يخفي سطر «بعد معاينة» في الشكلين، وإلا السطر يظهر على صف فيه تصدير شغّال. */
-.report-actions.report-actions-menu:not(:has(> .report-action:not([disabled]), > .ds-btn:not([disabled])))::before {
+.report-actions.report-actions-menu:not(:has(> .report-action:not([disabled])))::before {
     content: 'الطباعة والتصدير يتفعّلوا بعد «معاينة»';
     grid-column: 1 / -1; order: -1;
     display: flex; align-items: center; min-height: 1.5rem;
     color: var(--text-muted); font-size: var(--font-65); font-weight: var(--weight-700);
 }
+/* السجل بيصدّر على طول من غير خطوة معاينة، فسطر «الطباعة والتصدير يتفعّلوا بعد معاينة» مالوش معنى عليه. */
+.report-actions.report-actions-menu[data-report-actions-live]::before { content: none; }
 .report-export-sheet { position: fixed; inset: 0; z-index: var(--z-floating); display: grid; align-items: end; }
 .report-export-sheet.hidden { display: none; }
 .report-export-backdrop { position: absolute; inset: 0; background: rgba(2, 6, 23, .55); }
