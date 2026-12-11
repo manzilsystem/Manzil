@@ -7153,6 +7153,9 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-strip { position: relative; display: grid; gap: var(--ow-1); padding: var(--ow-2) var(--space-none); border-bottom: 1px solid var(--ow-hair); }
 .ow-strip-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ow-1) var(--ow-2); min-height: 2.75rem; }
 .ow-strip-title { margin: var(--space-none); font-size: var(--ow-fs-name); font-weight: var(--weight-900); }
+/* لما مفيش شيب عدد، العنوان نفسه بيبقى الزرار اللي بيفتح اللوحة — فبياخد شكل العنوان بالظبط. */
+.ow-strip-title--btn { display: inline-flex; align-items: center; min-height: 2.75rem; padding: var(--space-none); border: 0; background: transparent; color: inherit; font-family: inherit; cursor: pointer; }
+.ow-strip-title--btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; border-radius: var(--radius-55); }
 .ow-strip-count { display: inline-flex; align-items: center; gap: var(--space-40); min-height: 2.75rem; padding: var(--space-none) var(--space-70); border: 1px solid var(--ow-hair); border-radius: var(--radius-pill); font-size: var(--font-80); font-weight: var(--weight-700); color: var(--text-muted); background: transparent; transition: border-color var(--motion-200), background-color var(--motion-200), color var(--motion-200); }
 .ow-strip-count::before { content: ""; width: .42rem; height: .42rem; border-radius: var(--radius-circle); background: currentColor; opacity: var(--opacity-55); flex: none; }
 .ow-strip-count:hover { border-color: var(--ow-line-strong); background: var(--ow-wash); }

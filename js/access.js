@@ -1509,8 +1509,14 @@ function renderOwnerPortal() {
     const widePortal = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
         && window.matchMedia(OWNER_WIDE_QUERY).matches;
     const assistantChip = `<button type="button" class="abdo-home abdo-home--chip" data-on="click" data-action="openAssistantModal" aria-label="اسأل عم عبده البواب"><span class="abdo-home-figure" aria-hidden="true"><img src="icons/assistant-abbah-full.webp" alt="" width="102" height="118" decoding="async"></span><span class="abdo-home-title">اسأل عم عبده</span></button>`;
-    const notificationTrigger = `<h3 id="ownerNotificationsTitle" class="ow-strip-title">الإشعارات</h3>
-                <button type="button" class="ow-strip-count${unreadNotifications.length ? ' has-unread' : ''}" aria-expanded="${sectionOpen('notifs')}" aria-controls="ow-panel-notifs" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'>${unreadSummary}</button>`;
+    // الشيب بيفضل ظاهر بس لما فيه إشعارات غير مقروءة. على صفر مفيش شيب ومفيش بديل نصي،
+    // والعنوان «الإشعارات» بيفضل لوحده. العنوان نفسه هو الزرار اللي بيفتح اللوحة، عشان
+    // اختفاء الشيب ما يشيلش آخر حاجة تتضغط وتقفل باب الإشعارات المقروءة.
+    const notifToggleAttrs = `aria-expanded="${sectionOpen('notifs')}" aria-controls="ow-panel-notifs" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'`;
+    const notificationTrigger = unreadNotifications.length
+        ? `<h3 id="ownerNotificationsTitle" class="ow-strip-title">الإشعارات</h3>
+                <button type="button" class="ow-strip-count has-unread" ${notifToggleAttrs}>${unreadSummary}</button>`
+        : `<button type="button" id="ownerNotificationsTitle" class="ow-strip-title ow-strip-title--btn" ${notifToggleAttrs}>الإشعارات</button>`;
     // شيت الإشعارات بيتحط جوّه حاوية الزر على الواسع (فيتفتح تحته بالظبط)،
     // وفضل تدفق الصفحة تحت شريط الإشعارات على الموبايل.
     const notificationSheet = `<div id="ow-panel-notifs" class="ow-sheet${sectionOpen('notifs') ? '' : ' is-closed'}">
