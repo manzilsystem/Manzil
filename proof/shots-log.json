@@ -1,0 +1,722 @@
+[
+ {
+  "width": "390",
+  "theme": "dark",
+  "mode": "plain",
+  "log": [
+   {
+    "shot": "390-dark-base",
+    "media": "none",
+    "shell": [
+     390,
+     390,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8124/css/style.css?v=1773d0f57e",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "390",
+  "theme": "dark",
+  "mode": "blockstyle",
+  "log": [
+   {
+    "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+    "action": "aborted"
+   },
+   {
+    "shot": "390-dark-crit",
+    "media": "all",
+    "shell": [
+     390,
+     390,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+      "failed": "net::ERR_FAILED"
+     },
+     {
+      "url": "http://127.0.0.1:8123/css/style-critical.css?v=651bad1f21",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "390",
+  "theme": "dark",
+  "mode": "blockswap",
+  "log": [
+   {
+    "url": "http://127.0.0.1:8123/js/ui-prefs.js?v=d4dbb33607",
+    "action": "served without the swap call",
+    "removed": 245
+   },
+   {
+    "shot": "390-dark-swap",
+    "media": "print",
+    "shell": [
+     390,
+     390,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8123/css/style-critical.css?v=651bad1f21",
+      "status": 200,
+      "media": null
+     },
+     {
+      "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "390",
+  "theme": "light",
+  "mode": "plain",
+  "log": [
+   {
+    "shot": "390-light-base",
+    "media": "none",
+    "shell": [
+     390,
+     390,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8124/css/style.css?v=1773d0f57e",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "390",
+  "theme": "light",
+  "mode": "blockstyle",
+  "log": [
+   {
+    "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+    "action": "aborted"
+   },
+   {
+    "shot": "390-light-crit",
+    "media": "all",
+    "shell": [
+     390,
+     390,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+      "failed": "net::ERR_FAILED"
+     },
+     {
+      "url": "http://127.0.0.1:8123/css/style-critical.css?v=651bad1f21",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "390",
+  "theme": "light",
+  "mode": "blockswap",
+  "log": [
+   {
+    "url": "http://127.0.0.1:8123/js/ui-prefs.js?v=d4dbb33607",
+    "action": "served without the swap call",
+    "removed": 245
+   },
+   {
+    "shot": "390-light-swap",
+    "media": "print",
+    "shell": [
+     390,
+     390,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8123/css/style-critical.css?v=651bad1f21",
+      "status": 200,
+      "media": null
+     },
+     {
+      "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "768",
+  "theme": "dark",
+  "mode": "plain",
+  "log": [
+   {
+    "shot": "768-dark-base",
+    "media": "none",
+    "shell": [
+     768,
+     768,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8124/css/style.css?v=1773d0f57e",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "768",
+  "theme": "dark",
+  "mode": "blockstyle",
+  "log": [
+   {
+    "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+    "action": "aborted"
+   },
+   {
+    "shot": "768-dark-crit",
+    "media": "all",
+    "shell": [
+     768,
+     768,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+      "failed": "net::ERR_FAILED"
+     },
+     {
+      "url": "http://127.0.0.1:8123/css/style-critical.css?v=651bad1f21",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "768",
+  "theme": "dark",
+  "mode": "blockswap",
+  "log": [
+   {
+    "url": "http://127.0.0.1:8123/js/ui-prefs.js?v=d4dbb33607",
+    "action": "served without the swap call",
+    "removed": 245
+   },
+   {
+    "shot": "768-dark-swap",
+    "media": "print",
+    "shell": [
+     768,
+     768,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8123/css/style-critical.css?v=651bad1f21",
+      "status": 200,
+      "media": null
+     },
+     {
+      "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "768",
+  "theme": "light",
+  "mode": "plain",
+  "log": [
+   {
+    "shot": "768-light-base",
+    "media": "none",
+    "shell": [
+     768,
+     768,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8124/css/style.css?v=1773d0f57e",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "768",
+  "theme": "light",
+  "mode": "blockstyle",
+  "log": [
+   {
+    "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+    "action": "aborted"
+   },
+   {
+    "shot": "768-light-crit",
+    "media": "all",
+    "shell": [
+     768,
+     768,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+      "failed": "net::ERR_FAILED"
+     },
+     {
+      "url": "http://127.0.0.1:8123/css/style-critical.css?v=651bad1f21",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "768",
+  "theme": "light",
+  "mode": "blockswap",
+  "log": [
+   {
+    "url": "http://127.0.0.1:8123/js/ui-prefs.js?v=d4dbb33607",
+    "action": "served without the swap call",
+    "removed": 245
+   },
+   {
+    "shot": "768-light-swap",
+    "media": "print",
+    "shell": [
+     768,
+     768,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8123/css/style-critical.css?v=651bad1f21",
+      "status": 200,
+      "media": null
+     },
+     {
+      "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "1440",
+  "theme": "dark",
+  "mode": "plain",
+  "log": [
+   {
+    "shot": "1440-dark-base",
+    "media": "none",
+    "shell": [
+     1440,
+     1440,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8124/css/style.css?v=1773d0f57e",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "1440",
+  "theme": "dark",
+  "mode": "blockstyle",
+  "log": [
+   {
+    "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+    "action": "aborted"
+   },
+   {
+    "shot": "1440-dark-crit",
+    "media": "all",
+    "shell": [
+     1440,
+     1440,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+      "failed": "net::ERR_FAILED"
+     },
+     {
+      "url": "http://127.0.0.1:8123/css/style-critical.css?v=651bad1f21",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "1440",
+  "theme": "dark",
+  "mode": "blockswap",
+  "log": [
+   {
+    "url": "http://127.0.0.1:8123/js/ui-prefs.js?v=d4dbb33607",
+    "action": "served without the swap call",
+    "removed": 245
+   },
+   {
+    "shot": "1440-dark-swap",
+    "media": "print",
+    "shell": [
+     1440,
+     1440,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8123/css/style-critical.css?v=651bad1f21",
+      "status": 200,
+      "media": null
+     },
+     {
+      "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "1440",
+  "theme": "light",
+  "mode": "plain",
+  "log": [
+   {
+    "shot": "1440-light-base",
+    "media": "none",
+    "shell": [
+     1440,
+     1440,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8124/css/style.css?v=1773d0f57e",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "1440",
+  "theme": "light",
+  "mode": "blockstyle",
+  "log": [
+   {
+    "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+    "action": "aborted"
+   },
+   {
+    "shot": "1440-light-crit",
+    "media": "all",
+    "shell": [
+     1440,
+     1440,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+      "failed": "net::ERR_FAILED"
+     },
+     {
+      "url": "http://127.0.0.1:8123/css/style-critical.css?v=651bad1f21",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "1440",
+  "theme": "light",
+  "mode": "blockswap",
+  "log": [
+   {
+    "url": "http://127.0.0.1:8123/js/ui-prefs.js?v=d4dbb33607",
+    "action": "served without the swap call",
+    "removed": 245
+   },
+   {
+    "shot": "1440-light-swap",
+    "media": "print",
+    "shell": [
+     1440,
+     1440,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8123/css/style-critical.css?v=651bad1f21",
+      "status": 200,
+      "media": null
+     },
+     {
+      "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "2560",
+  "theme": "dark",
+  "mode": "plain",
+  "log": [
+   {
+    "shot": "2560-dark-base",
+    "media": "none",
+    "shell": [
+     2560,
+     2560,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8124/css/style.css?v=1773d0f57e",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "2560",
+  "theme": "dark",
+  "mode": "blockstyle",
+  "log": [
+   {
+    "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+    "action": "aborted"
+   },
+   {
+    "shot": "2560-dark-crit",
+    "media": "all",
+    "shell": [
+     2560,
+     2560,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+      "failed": "net::ERR_FAILED"
+     },
+     {
+      "url": "http://127.0.0.1:8123/css/style-critical.css?v=651bad1f21",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "2560",
+  "theme": "dark",
+  "mode": "blockswap",
+  "log": [
+   {
+    "url": "http://127.0.0.1:8123/js/ui-prefs.js?v=d4dbb33607",
+    "action": "served without the swap call",
+    "removed": 245
+   },
+   {
+    "shot": "2560-dark-swap",
+    "media": "print",
+    "shell": [
+     2560,
+     2560,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8123/css/style-critical.css?v=651bad1f21",
+      "status": 200,
+      "media": null
+     },
+     {
+      "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "2560",
+  "theme": "light",
+  "mode": "plain",
+  "log": [
+   {
+    "shot": "2560-light-base",
+    "media": "none",
+    "shell": [
+     2560,
+     2560,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8124/css/style.css?v=1773d0f57e",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "2560",
+  "theme": "light",
+  "mode": "blockstyle",
+  "log": [
+   {
+    "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+    "action": "aborted"
+   },
+   {
+    "shot": "2560-light-crit",
+    "media": "all",
+    "shell": [
+     2560,
+     2560,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+      "failed": "net::ERR_FAILED"
+     },
+     {
+      "url": "http://127.0.0.1:8123/css/style-critical.css?v=651bad1f21",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "width": "2560",
+  "theme": "light",
+  "mode": "blockswap",
+  "log": [
+   {
+    "url": "http://127.0.0.1:8123/js/ui-prefs.js?v=d4dbb33607",
+    "action": "served without the swap call",
+    "removed": 245
+   },
+   {
+    "shot": "2560-light-swap",
+    "media": "print",
+    "shell": [
+     2560,
+     2560,
+     900,
+     900
+    ],
+    "stylesheetRequests": [
+     {
+      "url": "http://127.0.0.1:8123/css/style-critical.css?v=651bad1f21",
+      "status": 200,
+      "media": null
+     },
+     {
+      "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+      "status": 200,
+      "media": null
+     }
+    ]
+   }
+  ]
+ }
+]

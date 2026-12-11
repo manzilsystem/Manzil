@@ -1,0 +1,50 @@
+[
+ {
+  "label": "PLAIN-full 390 dark",
+  "nodes": [
+   4085,
+   4085
+  ],
+  "onlyA": 0,
+  "onlyB": 0,
+  "diffs": 0,
+  "samples": []
+ },
+ {
+  "label": "BLOCKED-style-login 390 dark media=all",
+  "nodes": [
+   76,
+   76
+  ],
+  "onlyA": 0,
+  "onlyB": 0,
+  "diffs": 0,
+  "samples": []
+ },
+ {
+  "label": "BLOCKED-style-FULL 390 dark media=all",
+  "nodes": [
+   4085,
+   4085
+  ],
+  "onlyA": 0,
+  "onlyB": 0,
+  "diffs": 2718,
+  "samples": [
+   "body/0/1 MISSING[background-image:linear-gradient(90deg, rgba(0, 0, 0, 0), rgb(103, 198, 227), rgba(0, 0, 0, 0)) | background-position:-40% 0px | background-repeat:no-repeat | background-size:40% 100%] EXTRA[background-image:none | background-position:0% 0% | background-repeat:repeat | background-size:auto]",
+   "body/4/0 MISSING[border-bottom-left-radius:20px | border-bottom-right-radius:20px | border-end-end-radius:20px | border-end-start-radius:20px] EXTRA[border-bottom-left-radius:15.2px | border-bottom-right-radius:15.2px | border-end-end-radius:15.2px | border-end-start-radius:15.2px]",
+   "body/4/0/0/0 MISSING[-webkit-text-fill-color:rgb(196, 208, 226) | -webkit-text-stroke-color:rgb(196, 208, 226) | background-color:rgb(28, 43, 62) | border-block-end-color:rgb(196, 208, 226)] EXTRA[-webkit-text-fill-color:oklch(0.785 0.115 274.713) | -webkit-text-stroke-color:oklch(0.785 0.115 274.713) | background-color:oklab(0.585 0.0288678 -0.231205 / 0.15) | border-block-end-color:oklch(0.785 0.115 274.713)]"
+  ]
+ },
+ {
+  "label": "BLOCKED-swap-login 390 dark media=print",
+  "nodes": [
+   76,
+   76
+  ],
+  "onlyA": 0,
+  "onlyB": 0,
+  "diffs": 0,
+  "samples": []
+ }
+]

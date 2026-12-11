@@ -1,0 +1,203 @@
+/* يستخرج القواعد التي تحتاجها شاشة الدخول فعلاً من css/style.css ويكتبها في css/style-critical.css.
+   المصدر هو Chrome نفسه (CDP matched styles). النطاق: شاشة الدخول فقط + html/body. */
+import fs from 'node:fs'
+import http from 'node:http'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
+const OUT = path.join(root, 'css/style-critical.css')
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2' }
+
+function serve() {
+    return new Promise((resolve) => {
+        const server = http.createServer((req, res) => {
+            const rel = decodeURIComponent(req.url.split('?')[0])
+            const file = path.join(root, rel === '/' ? 'index.html' : rel)
+            if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end('nf') }
+            res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' })
+            res.end(fs.readFileSync(file))
+        })
+        server.listen(0, '127.0.0.1', () => resolve(server))
+    })
+}
+
+const isStyleSheet = (url) => /\/css\/style\.css(\?|$)/.test(url || '')
+
+const STATES = [
+    { width: 390, theme: 'dark' }, { width: 390, theme: 'light' },
+    { width: 768, theme: 'dark' }, { width: 768, theme: 'light' },
+    { width: 1440, theme: 'dark' }, { width: 1440, theme: 'light' },
+    { width: 2560, theme: 'dark' }, { width: 2560, theme: 'light' }
+]
+
+async function collect(browser, port, state, rules, sheets) {
+    const ctx = await browser.newContext({ viewport: { width: state.width, height: 900 } })
+    try {
+        const page = await ctx.newPage()
+        await page.addInitScript((theme) => {
+            try {
+                localStorage.setItem('manzilUiPrefs', JSON.stringify({ theme: theme, updatedAt: Date.now() }))
+                localStorage.setItem('manzil:platform:theme', theme)
+            } catch {}
+        }, state.theme)
+        const cdp = await ctx.newCDPSession(page)
+        cdp.on('CSS.styleSheetAdded', (e) => sheets.set(e.header.styleSheetId, e.header.sourceURL || ''))
+        await cdp.send('DOM.enable')
+        await cdp.send('CSS.enable')
+        await page.goto('http://127.0.0.1:' + port + '/index.html', { waitUntil: 'load', timeout: 60000 })
+        await page.evaluate(() => { document.querySelectorAll('link[data-defer-media]').forEach((l) => { l.media = 'all' }) })
+        await page.waitForTimeout(400)
+        const scope = await page.evaluate((theme) => {
+            document.documentElement.setAttribute('data-theme', theme)
+            const shell = document.querySelector('.auth-shell')
+            if (!shell) return null
+            const host = shell.closest('body > *') || shell.parentElement
+            host.setAttribute('data-login-scope', '1')
+            return '[data-login-scope]'
+        }, state.theme)
+        const { root: doc } = await cdp.send('DOM.getDocument', { depth: -1 })
+        const ids = []
+        for (const sel of ['html', 'body']) {
+            try { const r = await cdp.send('DOM.querySelector', { nodeId: doc.nodeId, selector: sel }); if (r.nodeId) ids.push(r.nodeId) } catch {}
+        }
+        // the login screen is not .auth-shell alone: the brand block and the loading bar are separate elements above it.
+        // scope = every element visible in the first screen (no scroll) at load, plus its children; hidden app screens stay out.
+        try {
+            await page.evaluate(() => {
+                const mark = (el) => { el.setAttribute('data-login-scope', '1'); for (const c of el.children) mark(c) }
+                const walk = (el) => {
+                    const r = el.getBoundingClientRect()
+                    const cs = getComputedStyle(el)
+                    if (cs.display === 'none' || cs.visibility === 'hidden') return
+                    if (!(r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth)) return
+                    el.setAttribute('data-login-scope', '1')
+                    for (const c of el.children) walk(c)
+                }
+                for (const c of document.body.children) walk(c)
+                // the login card's own hidden parts (closed details, error and success messages) are one tap away,
+                // so they carry the same rules even though the first paint never shows them.
+                const shell = document.querySelector('.auth-shell')
+                if (shell) mark(shell)
+            })
+            const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: doc.nodeId, selector: '[data-login-scope]' })
+            for (const id of nodeIds || []) if (!ids.includes(id)) ids.push(id)
+            // and every body-level element itself, so the rules that keep the app screens hidden travel with the login screen
+            const top = await cdp.send('DOM.querySelectorAll', { nodeId: doc.nodeId, selector: 'body > *' })
+            for (const id of top.nodeIds || []) if (!ids.includes(id)) ids.push(id)
+            console.error('DEBUG visible login elements=' + (nodeIds || []).length + ' body children=' + (top.nodeIds || []).length)
+        } catch (e) { console.error('DEBUG visible scope failed: ' + e.message) }
+        if (scope) {
+            try {
+                const r = await cdp.send('DOM.querySelector', { nodeId: doc.nodeId, selector: scope })
+                if (r.nodeId) {
+                    const { node } = await cdp.send('DOM.describeNode', { nodeId: r.nodeId, depth: -1 })
+                    const walk = (n) => { if (n.nodeType === 1) ids.push(n.nodeId); for (const c of n.children || []) walk(c) }
+                    walk(node)
+                }
+            } catch {}
+        }
+        for (const nodeId of ids) {
+            let matched
+            try { matched = await cdp.send('CSS.getMatchedStylesForNode', { nodeId }) } catch { continue }
+            for (const m of matched.matchedCSSRules || []) {
+                const rule = m.rule
+                if (!isStyleSheet(sheets.get(rule.styleSheetId))) continue
+                const range = rule.style && rule.style.range
+                if (!range) continue
+                const key = range.startLine + ':' + range.startColumn
+                if (rules.has(key)) continue
+                rules.set(key, { line: range.startLine, col: range.startColumn, selector: rule.selectorList.text, body: rule.style.cssText, media: (rule.media || []).map((x) => x.text).filter((t) => t && t.trim() && t.trim() !== 'all').join(' ') })
+            }
+        }
+    } finally {
+        await ctx.close()
+    }
+}
+
+
+/* فحص إلزامي: الملف المولّد لازم يكون سليم بنيوياً ومطابق لعناصر حقيقية، وإلا البناء يفشل.
+   سبب وجوده: نسخة أولى من الأداة كتبت شرط ميديا من غير @media، فطلع «all{» والمتصفح رمى كل اللي بعده. */
+async function validate(browser, port, css, rules) {
+    const problems = []
+    const head = css.split('\n').slice(0, 10).join('\n')
+    if (!head.includes('{')) problems.push('the first lines contain no rule at all')
+    let depth = 0
+    for (const ch of css) {
+        if (ch === '{') depth += 1
+        else if (ch === '}') { depth -= 1; if (depth < 0) { problems.push('a closing brace appears before its opening brace'); break } }
+    }
+    if (depth !== 0) problems.push('braces are not balanced (depth ' + depth + ' at end of file)')
+    if (/@media\s+all\s*[\{]/i.test(css)) problems.push('a media block uses the meaningless condition "all"')
+    if (/(^|[}\s;])all\s*[\{]/i.test(css)) problems.push('a rule selector is the bare word "all", which matches no real element')
+    if (/@import/i.test(css)) problems.push('the file imports another stylesheet')
+    if (/url\(/i.test(css)) problems.push('the file pulls in an image or font request')
+
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 900 } })
+    try {
+        const page = await ctx.newPage()
+        await page.goto('http://127.0.0.1:' + port + '/index.html', { waitUntil: 'load', timeout: 60000 })
+        const res = await page.evaluate((text) => {
+            const el = document.createElement('style')
+            el.textContent = text
+            document.head.appendChild(el)
+            const count = (list) => { let n = 0; for (const r of list) { n += 1; if (r.cssRules) n += count(r.cssRules) } return n }
+            const parsed = count(el.sheet ? el.sheet.cssRules : [])
+            const dead = []
+            const DYNAMIC = /:(hover|focus-visible|focus-within|focus|active|target|visited|checked|disabled|enabled|placeholder-shown|invalid|valid|indeterminate|open|autofill)\b/gi
+            const walk = (list) => { for (const r of list) { if (r.cssRules && !r.selectorText) { walk(r.cssRules); continue } if (!r.selectorText) continue; for (const part of r.selectorText.split(',')) {
+                const sel = part.trim().replace(/::[a-z-]+(\([^)]*\))?$/i, '').trim()
+                if (!sel || sel.includes('::')) continue
+                const base = sel.replace(DYNAMIC, '').trim()
+                if (!base || /\[data-(theme|palette)/.test(base)) continue
+                try { document.querySelector(base) } catch (e) { dead.push('UNPARSEABLE ' + sel) }
+            } } }
+            walk(el.sheet ? el.sheet.cssRules : [])
+            el.remove()
+            return { parsed, dead: dead.slice(0, 8), deadCount: dead.length }
+        }, css)
+        const expected = (css.match(/\{/g) || []).length
+        if (res.parsed !== expected) problems.push('the browser parsed ' + res.parsed + ' rules but the file declares ' + expected)
+        if (res.deadCount > 0) problems.push(res.deadCount + ' selectors are not valid CSS selectors, for example: ' + res.dead.join(' | '))
+    } finally {
+        await ctx.close()
+    }
+    if (problems.length) {
+        throw new Error('critical stylesheet rejected by its own check:\n - ' + problems.join('\n - '))
+    }
+    console.log('critical stylesheet check passed: ' + rules.length + ' rules, balanced, every selector is valid CSS')
+}
+
+async function extract(port) {
+    const { chromium } = await import('playwright')
+    const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] })
+    try {
+        const sheets = new Map()
+        const rules = new Map()
+        for (const state of STATES) await collect(browser, port, state, rules, sheets)
+        const sorted = [...rules.values()].sort((a, b) => a.line - b.line || a.col - b.col)
+        const chunks = []
+        let openMedia = null
+        for (const r of sorted) {
+            if (r.media && r.media !== openMedia) { if (openMedia) chunks.push('}'); chunks.push('@media ' + r.media + '{'); openMedia = r.media }
+            else if (!r.media && openMedia) { chunks.push('}'); openMedia = null }
+            chunks.push(r.selector + '{' + r.body + '}')
+        }
+        if (openMedia) chunks.push('}')
+        const css = chunks.join('\n')
+        console.error('DEBUG states=' + STATES.length + ' sheets=' + sheets.size + ' rules=' + rules.size)
+        await validate(browser, port, css, sorted)
+        return css
+    } finally {
+        await browser.close()
+    }
+}
+
+const server = await serve()
+try {
+    const css = await extract(server.address().port)
+    fs.writeFileSync(OUT, '/* generated by scripts/build-critical-css.mjs — do not edit by hand */\n' + css + '\n')
+    console.log('style-critical.css: ' + Buffer.byteLength(css) + ' bytes, ' + (css.match(/\{/g) || []).length + ' blocks')
+} finally {
+    server.close()
+}
