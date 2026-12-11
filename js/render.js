@@ -1055,7 +1055,7 @@ function expenseDueMonthNote(expense) {
     const paidKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit' })
         .format(paidAt).slice(0, 7);
     if (paidKey === dueKey) return '';
-    return `<p class="text-xs text-amber-300">شهر الاستحقاق ${esc(displayMonth(expense.month))} ≠ تاريخ الصرف ${esc(formatDate(expense.date))}</p>`;
+    return `<p class="text-xs text-amber-300">شهر الاستحقاق ${esc(displayMonth(expense.month))} مختلف عن تاريخ الصرف ${esc(formatDate(expense.date))}</p>`;
 }
 
 function renderRecent() {

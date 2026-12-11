@@ -328,7 +328,7 @@
                 <h2 class="cashbox-title"><i class="fa-solid fa-vault" aria-hidden="true"></i> الخزنة والصناديق</h2>
                 <p class="cashbox-subtitle">رصيد كل صندوق مستقل. اختر الصندوق وقت التحصيل ليصل المبلغ إليه مباشرة، والتحويلات الداخلية لا تُحسب إيرادًا أو مصروفًا.</p>
                 <div class="flex flex-wrap items-center gap-2 no-print">
-                    <button type="button" id="cashboxExcelBtn" data-on="click" data-action="exportCashboxExcel" class="report-action report-action-compact report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="cashboxExcelBtn" data-on="click" data-action="exportCashboxExcel" class="report-action report-action-compact report-tone-emerald" title="تنزيل ملف Excel" aria-label="تنزيل ملف Excel"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
             </header>
 
@@ -744,7 +744,7 @@
                     <button type="button" id="reportPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printLandlordReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة PDF</button>
                     <button type="button" id="reportPdfBtn" data-on="click" data-action="exportLandlordReportPdf" disabled class="report-action report-tone-indigo" title="PDF بيتولد كصورة عشان العربي يطلع مظبوط — النص مش قابل للتحديد" ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF</button>
                     <button type="button" id="reportExportBtn" data-on="click" data-action="exportToCSV" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="reportExcelBtn" data-on="click" data-action="exportLandlordReportExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="reportExcelBtn" data-on="click" data-action="exportLandlordReportExcel" disabled title="تنزيل ملف Excel" aria-label="تنزيل ملف Excel" class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">الطباعة تشمل الملخص والتفاصيل، وتصدير CSV يضم حركات شهر التقرير فقط.</p>
             </div>
@@ -813,7 +813,7 @@
                     <button type="button" id="periodReportPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printPeriodReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
                     <button type="button" id="periodReportPdfBtn" data-on="click" data-action="exportPeriodReportPdf" disabled class="report-action report-action-primary" title="PDF بيتولد كصورة عشان العربي يطلع مظبوط — النص مش قابل للتحديد" ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF</button>
                     <button type="button" id="periodReportExportBtn" data-on="click" data-action="exportPeriodReportCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="periodReportExcelBtn" data-on="click" data-action="exportPeriodReportExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="periodReportExcelBtn" data-on="click" data-action="exportPeriodReportExcel" disabled title="تنزيل ملف Excel" aria-label="تنزيل ملف Excel" class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">تغيير الفترة أو البيانات يحدّث التقرير في مكانه، والأرقام تطابق تقرير الملاك لكل شهر. أقصى مدة 60 شهرًا.</p>
             </div>
@@ -868,7 +868,7 @@
                     <button type="button" id="cashFlowPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printCashFlowReport" disabled class="ds-btn ds-btn--secondary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
                     <button type="button" id="cashFlowPdfBtn" data-on="click" data-action="exportCashFlowPdf" disabled class="ds-btn ds-btn--primary" title="PDF بيتولد كصورة عشان العربي يطلع مظبوط — النص مش قابل للتحديد" ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF</button>
                     <button type="button" id="cashFlowExportBtn" data-on="click" data-action="exportCashFlowCsv" disabled class="ds-btn ds-btn--secondary"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="cashFlowExcelBtn" data-on="click" data-action="exportCashFlowExcel" disabled class="ds-btn ds-btn--secondary"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="cashFlowExcelBtn" data-on="click" data-action="exportCashFlowExcel" disabled title="تنزيل ملف Excel" aria-label="تنزيل ملف Excel" class="ds-btn ds-btn--secondary"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">كل الأرقام من نفس بيانات التحصيل والمصروفات، محسوبة بالقرش. تغيير أي فلتر يحدّث التقرير في مكانه. «تنزيل PDF» بينتج ملف صورة عشان العربي يطلع مظبوط، فالنص جواه مش قابل للتحديد؛ و«تنزيل صورة» صورة PNG للعرض السريع.</p>
             </div>
@@ -922,7 +922,7 @@
                     <button type="button" id="expensesReportPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printExpensesReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
                     <button type="button" id="expensesReportPdfBtn" data-on="click" data-action="exportExpensesReportPdf" disabled class="report-action report-action-primary" title="PDF بيتولد كصورة عشان العربي يطلع مظبوط — النص مش قابل للتحديد" ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF</button>
                     <button type="button" id="expensesReportExportBtn" data-on="click" data-action="exportExpensesReportCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="expensesReportExcelBtn" data-on="click" data-action="exportExpensesReportExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="expensesReportExcelBtn" data-on="click" data-action="exportExpensesReportExcel" disabled title="تنزيل ملف Excel" aria-label="تنزيل ملف Excel" class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">تغيير الفترة أو الصندوق أو التصنيف يحدّث التقرير في مكانه. أقصى مدة 60 شهرًا.</p>
             </div>
@@ -972,7 +972,7 @@
                     <button type="button" id="adjustmentsReportPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printAdjustmentsReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
                     <button type="button" id="adjustmentsReportPdfBtn" data-on="click" data-action="exportAdjustmentsReportPdf" disabled class="report-action report-action-primary" title="PDF بيتولد كصورة عشان العربي يطلع مظبوط — النص مش قابل للتحديد" ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF</button>
                     <button type="button" id="adjustmentsReportExportBtn" data-on="click" data-action="exportAdjustmentsReportCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="adjustmentsReportExcelBtn" data-on="click" data-action="exportAdjustmentsReportExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="adjustmentsReportExcelBtn" data-on="click" data-action="exportAdjustmentsReportExcel" disabled title="تنزيل ملف Excel" aria-label="تنزيل ملف Excel" class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">تغيير الفترة أو الشقة أو النوع يحدّث التقرير في مكانه. أقصى مدة 60 شهرًا.</p>
             </div>
@@ -1013,7 +1013,7 @@
                     <button type="button" id="statementPdfBtn" data-on="click" data-action="exportResidentStatementPdf" disabled class="report-action report-tone-indigo" title="PDF بيتولد كصورة عشان العربي يطلع مظبوط — النص مش قابل للتحديد" ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> كشف الحساب PDF (صورة)</button>
                     <button type="button" id="unitReportPdfBtn" data-on="click" data-action="exportUnitReportPdf" disabled class="report-action report-tone-sky"><i class="fa-solid fa-building-user" aria-hidden="true"></i> تقرير الوحدة PDF (صورة)</button>
                     <button type="button" id="statementCsvBtn" data-on="click" data-action="exportResidentStatementCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="statementExcelBtn" data-on="click" data-action="exportResidentStatementExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> تصدير Excel</button>
+                    <button type="button" id="statementExcelBtn" data-on="click" data-action="exportResidentStatementExcel" disabled title="تنزيل ملف Excel" aria-label="تنزيل ملف Excel" class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">الكشف يغطي كل شهر من إضافة المالك حتى الشهر الحالي، والمخرجات تعرض نفس الأرقام المعروضة هنا.</p>
             </div>
@@ -1067,7 +1067,7 @@
                     <button type="button" id="apartmentsPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printApartmentsReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
                     <button type="button" id="apartmentsPdfBtn" data-on="click" data-action="exportApartmentsPdf" disabled class="report-action report-action-primary" title="PDF بيتولد كصورة عشان العربي يطلع مظبوط — النص مش قابل للتحديد" ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF</button>
                     <button type="button" id="apartmentsExportBtn" data-on="click" data-action="exportApartmentsCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="apartmentsExcelBtn" data-on="click" data-action="exportApartmentsExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="apartmentsExcelBtn" data-on="click" data-action="exportApartmentsExcel" disabled title="تنزيل ملف Excel" aria-label="تنزيل ملف Excel" class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">المستحق يحترم تاريخ إضافة الشقة وسعر الاشتراك الساري في كل شهر، والمتبقٍ لا يقل عن صفر. أقصى مدة 60 شهرًا.</p>
             </div>
@@ -1101,7 +1101,7 @@
                     <button type="button" id="paymentBehaviorPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printPayerBehaviorReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
                     <button type="button" id="paymentBehaviorPdfBtn" data-on="click" data-action="exportPayerBehaviorPdf" disabled class="report-action report-action-primary" title="PDF بيتولد كصورة عشان العربي يطلع مظبوط — النص مش قابل للتحديد" ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF</button>
                     <button type="button" id="paymentBehaviorCsvBtn" data-on="click" data-action="exportPayerBehaviorCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="paymentBehaviorExcelBtn" data-on="click" data-action="exportPayerBehaviorExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="paymentBehaviorExcelBtn" data-on="click" data-action="exportPayerBehaviorExcel" disabled title="تنزيل ملف Excel" aria-label="تنزيل ملف Excel" class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">الحكم من تاريخ التحصيل الفعلي مقابل يوم الاستحقاق وفترة السماح. تغيير الشقة يعطّل التصدير حتى معاينة جديدة.</p>
             </div>
@@ -1143,7 +1143,7 @@
                     <button type="button" id="expenseVariancePrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printExpenseVarianceReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
                     <button type="button" id="expenseVariancePdfBtn" data-on="click" data-action="exportExpenseVariancePdf" disabled class="report-action report-action-primary" title="PDF بيتولد كصورة عشان العربي يطلع مظبوط — النص مش قابل للتحديد" ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF</button>
                     <button type="button" id="expenseVarianceCsvBtn" data-on="click" data-action="exportExpenseVarianceCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="expenseVarianceExcelBtn" data-on="click" data-action="exportExpenseVarianceExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="expenseVarianceExcelBtn" data-on="click" data-action="exportExpenseVarianceExcel" disabled title="تنزيل ملف Excel" aria-label="تنزيل ملف Excel" class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">المتوسط من الأشهر الستة السابقة للشهر المحدد، والشهر بلا مصروفات يُحسب صفرًا. تغيير الشهر أو التصنيف يعطّل التصدير حتى معاينة جديدة.</p>
             </div>
@@ -1185,7 +1185,7 @@
                     <button type="button" id="paymentMethodsPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printPaymentMethodsReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
                     <button type="button" id="paymentMethodsPdfBtn" data-on="click" data-action="exportPaymentMethodsPdf" disabled class="report-action report-action-primary" title="PDF بيتولد كصورة عشان العربي يطلع مظبوط — النص مش قابل للتحديد" ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF</button>
                     <button type="button" id="paymentMethodsCsvBtn" data-on="click" data-action="exportPaymentMethodsCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="paymentMethodsExcelBtn" data-on="click" data-action="exportPaymentMethodsExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="paymentMethodsExcelBtn" data-on="click" data-action="exportPaymentMethodsExcel" disabled title="تنزيل ملف Excel" aria-label="تنزيل ملف Excel" class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">الحصة نسبة مبلغ الطريقة من إجمالي تحصيلات الفترة. تغيير الفترة أو الطريقة يعطّل التصدير حتى معاينة جديدة.</p>
             </div>
@@ -1223,7 +1223,7 @@
                     <button type="button" id="collectionCurvePrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printCollectionCurveReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
                     <button type="button" id="collectionCurvePdfBtn" data-on="click" data-action="exportCollectionCurvePdf" disabled class="report-action report-action-primary" title="PDF بيتولد كصورة عشان العربي يطلع مظبوط — النص مش قابل للتحديد" ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF</button>
                     <button type="button" id="collectionCurveCsvBtn" data-on="click" data-action="exportCollectionCurveCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="collectionCurveExcelBtn" data-on="click" data-action="exportCollectionCurveExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="collectionCurveExcelBtn" data-on="click" data-action="exportCollectionCurveExcel" disabled title="تنزيل ملف Excel" aria-label="تنزيل ملف Excel" class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">النقاط تقيس النسبة التراكمية المحصّلة من تاريخ التحصيل الفعلي. تغيير الفترة يعطّل التصدير حتى معاينة جديدة.</p>
             </div>
@@ -1257,7 +1257,7 @@
                     <button type="button" id="annualSummaryPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printAnnualSummaryReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
                     <button type="button" id="annualSummaryPdfBtn" data-on="click" data-action="exportAnnualSummaryPdf" disabled class="report-action report-action-primary" title="PDF بيتولد كصورة عشان العربي يطلع مظبوط — النص مش قابل للتحديد" ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF</button>
                     <button type="button" id="annualSummaryCsvBtn" data-on="click" data-action="exportAnnualSummaryCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="annualSummaryExcelBtn" data-on="click" data-action="exportAnnualSummaryExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="annualSummaryExcelBtn" data-on="click" data-action="exportAnnualSummaryExcel" disabled title="تنزيل ملف Excel" aria-label="تنزيل ملف Excel" class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">الصافي = المحصّل − المصروفات لكل شهر. الأشهر التي لم تحل تظهر بشرطات ولا تدخل المتوسط. تغيير السنة يعطّل التصدير حتى معاينة جديدة.</p>
             </div>
@@ -1302,7 +1302,7 @@
                     <button type="button" id="ownerStatementsPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printOwnerStatementsReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
                     <button type="button" id="ownerStatementsPdfBtn" data-on="click" data-action="exportOwnerStatementsPdf" disabled class="report-action report-action-primary" title="PDF بيتولد كصورة عشان العربي يطلع مظبوط — النص مش قابل للتحديد" ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF</button>
                     <button type="button" id="ownerStatementsCsvBtn" data-on="click" data-action="exportOwnerStatementsCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="ownerStatementsExcelBtn" data-on="click" data-action="exportOwnerStatementsExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="ownerStatementsExcelBtn" data-on="click" data-action="exportOwnerStatementsExcel" disabled title="تنزيل ملف Excel" aria-label="تنزيل ملف Excel" class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">المصروفات والتحويلات بين الصناديق مش مربوطة بمالك فمش داخلة هنا. الطباعة صفحة لكل مالك. تغيير الفترة أو التجميع يعطّل التصدير حتى معاينة جديدة.</p>
             </div>
@@ -1339,7 +1339,7 @@
                     <button type="button" id="cashForecastPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printCashForecastReport" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
                     <button type="button" id="cashForecastPdfBtn" data-on="click" data-action="exportCashForecastPdf" disabled class="report-action report-action-primary" title="PDF بيتولد كصورة عشان العربي يطلع مظبوط — النص مش قابل للتحديد" ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF</button>
                     <button type="button" id="cashForecastCsvBtn" data-on="click" data-action="exportCashForecastCsv" disabled class="report-action report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="cashForecastExcelBtn" data-on="click" data-action="exportCashForecastExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="cashForecastExcelBtn" data-on="click" data-action="exportCashForecastExcel" disabled title="تنزيل ملف Excel" aria-label="تنزيل ملف Excel" class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">التوقع تقدير من متوسطات آخر ٦ أشهر مغلقة وليس التزامًا محاسبيًا. بلا أشهر مغلقة فيها مستحقات تظهر حالة فارغة ولا يخمن التقرير نسبة. تغيير الأفق يعطّل التصدير حتى معاينة جديدة.</p>
             </div>
@@ -1374,7 +1374,7 @@
                     <div class="report-actions report-actions-4 no-print">
                         <button type="button" id="monthlyClosePrintButton" title="نص قابل للنسخ" data-on="click" data-action="printMonthlyClose" disabled class="report-action report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة PDF</button>
                         <button type="button" id="monthlyClosePdfButton" data-on="click" data-action="exportMonthlyClosePdf" disabled class="report-action report-tone-emerald" title="PDF بيتولد كصورة عشان العربي يطلع مظبوط — النص مش قابل للتحديد" ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF</button>
-                        <button type="button" id="monthlyCloseExcelBtn" data-on="click" data-action="exportMonthlyCloseExcel" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                        <button type="button" id="monthlyCloseExcelBtn" data-on="click" data-action="exportMonthlyCloseExcel" disabled title="تنزيل ملف Excel" aria-label="تنزيل ملف Excel" class="report-action report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                         <button type="button" id="monthlyCloseCsvBtn" data-on="click" data-action="exportMonthlyCloseCsv" disabled class="report-action report-tone-emerald"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> CSV</button>
                     </div>
                 </section>
@@ -1444,7 +1444,7 @@
                             <button type="button" id="arrearsRemindersBtn" data-on="click" data-action="sendBulkArrearsReminders" class="report-action report-action-compact report-tone-emerald"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> مراسلة المتأخرين</button>
                             <button type="button" data-on="click" data-action="printArrearsReport" id="arrearsPrintBtn" disabled class="report-action report-action-compact report-action-primary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
                             <button type="button" id="arrearsCsvBtn" data-on="click" data-action="exportArrearsCSV" class="report-action report-action-compact report-tone-amber"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                            <button type="button" id="arrearsExcelBtn" data-on="click" data-action="exportArrearsExcel" class="report-action report-action-compact report-tone-emerald"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                            <button type="button" id="arrearsExcelBtn" data-on="click" data-action="exportArrearsExcel" class="report-action report-action-compact report-tone-emerald" title="تنزيل ملف Excel" aria-label="تنزيل ملف Excel"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                             <button type="button" data-on="click" data-action="exportArrearsPdf" id="arrearsPdfBtn" disabled class="report-action report-action-compact report-tone-indigo" title="PDF بيتولد كصورة عشان العربي يطلع مظبوط — النص مش قابل للتحديد" ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF</button>
                         </div>
                     </div>
@@ -1481,7 +1481,7 @@
                     <button type="button" id="operatingProfitPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printOperatingProfit" disabled class="ds-btn ds-btn--secondary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
                     <button type="button" id="operatingProfitPdfBtn" data-on="click" data-action="exportOperatingProfitPdf" disabled class="ds-btn ds-btn--primary" title="PDF بيتولد كصورة عشان العربي يطلع مظبوط — النص مش قابل للتحديد"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF</button>
                     <button type="button" id="operatingProfitCsvBtn" data-on="click" data-action="exportOperatingProfitCsv" disabled class="ds-btn ds-btn--secondary"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
-                    <button type="button" id="operatingProfitExcelBtn" data-on="click" data-action="exportOperatingProfitExcel" disabled class="ds-btn ds-btn--secondary"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                    <button type="button" id="operatingProfitExcelBtn" data-on="click" data-action="exportOperatingProfitExcel" disabled title="تنزيل ملف Excel" aria-label="تنزيل ملف Excel" class="ds-btn ds-btn--secondary"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
             </div>
             <div id="auditLogPanel" class="report-panel app-card p-5 rounded-3xl border space-y-3 hidden">

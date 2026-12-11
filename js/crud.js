@@ -1979,9 +1979,9 @@ async function provisionOwnerAccess(residentId, options = {}) {
             // نفس نافذة التأكيد الموحّدة اللي DS.confirm بيروحلها جوه التطبيق.
             const reissueConfirmed = typeof appConfirmRecord === 'function'
                 ? await appConfirmRecord({
-                    title: 'تأكيد إعادة إصدار PIN',
+                    title: 'تأكيد إعادة إصدار رمز دخول مؤقت',
                     message: reissueMessage,
-                    acceptLabel: 'إعادة إصدار PIN'
+                    acceptLabel: 'إعادة إصدار رمز دخول مؤقت'
                 })
                 : confirm(reissueMessage);
             if (!reissueConfirmed) return;

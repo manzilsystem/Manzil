@@ -16,7 +16,7 @@ const note = vm.runInNewContext(source.slice(start, source.indexOf('\n}\n', star
 
 test('an expense paid in one month and counted in another says both', () => {
     const html = note({ month: 'أكتوبر 2026', date: '2026-11-03T09:00:00.000Z' });
-    assert.match(html, /شهر الاستحقاق أكتوبر 2026 ≠ تاريخ الصرف 2026-11-03/);
+    assert.match(html, /شهر الاستحقاق أكتوبر 2026 مختلف عن تاريخ الصرف 2026-11-03/);
 });
 
 test('same month, missing date or month: no note', () => {

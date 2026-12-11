@@ -161,8 +161,8 @@ function pushControlHtml() {
     const text = {
         unsupported: 'الإشعارات خارج التطبيق غير متاحة في هذا المتصفح. على الآيفون ثبّت التطبيق على الشاشة الرئيسية.',
         denied: 'الإشعارات محظورة لهذا الموقع. فعّلها من إعدادات المتصفح.',
-        enabled: 'الإشعارات مفعّلة على هذا الجهاز، وتصلك حتى والتطبيق مغلق.',
-        disabled: 'فعّل الإشعارات لتصلك على هاتفك حتى والتطبيق مغلق.'
+        enabled: 'الإشعارات مفعّلة على هذا الجهاز، وتصلك حتى لو التطبيق مقفول.',
+        disabled: 'فعّل الإشعارات لتصلك على هاتفك حتى لو التطبيق مقفول.'
     }[state];
     const button = state === 'enabled' || state === 'disabled'
         ? `<button type="button" class="push-control-btn${state === 'disabled' ? ' push-control-btn-primary' : ''}" data-on="click" data-action="togglePush">${state === 'enabled' ? 'إيقاف الإشعارات' : 'تفعيل الإشعارات'}</button>`
@@ -217,7 +217,7 @@ function pushSwitchHtml() {
     if (state === 'unconfigured') return '';
     if (state === 'enabled' || state === 'disabled') {
         const on = state === 'enabled';
-        return `<span class="ow-strip-note">${on ? 'تصلك على هاتفك حتى والتطبيق مغلق' : 'فعّلها لتصلك على هاتفك'}</span>`
+        return `<span class="ow-strip-note">${on ? 'تصلك على هاتفك حتى لو التطبيق مقفول' : 'فعّلها لتصلك على هاتفك'}</span>`
             + `<button type="button" role="switch" aria-checked="${on}" aria-label="الإشعارات على هذا الجهاز" class="ow-switch" data-push-state="${state}" data-on="click" data-action="togglePush"><span aria-hidden="true"></span></button>`;
     }
     const text = state === 'denied'
