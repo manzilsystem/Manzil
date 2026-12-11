@@ -64,7 +64,7 @@ function securityAuditActorLabel(row) {
     const name = row.actor_id ? securityAuditActorNames[row.actor_id] : '';
     if (name) return name;
     if (row.actor_role === 'service_role') return 'النظام';
-    return row.actor_id ? String(row.actor_id).slice(0, 8) : '—';
+    return row.actor_id ? 'مستخدم' : 'النظام';
 }
 
 function securityAuditRowsHtml() {
@@ -76,7 +76,6 @@ function securityAuditRowsHtml() {
             <td>${esc(securityAuditOperationLabel(row.operation))}</td>
             <td dir="ltr">${esc(securityAuditMoney(row.before_row))}</td>
             <td dir="ltr">${esc(securityAuditMoney(row.after_row))}</td>
-            <td class="text-xs opacity-70" dir="ltr">${esc(String(row.user_agent || '').slice(0, 40))}</td>
         </tr>`).join('');
 }
 
@@ -98,7 +97,6 @@ function renderSecurityAudit() {
                         <th>العملية</th>
                         <th>قبل</th>
                         <th>بعد</th>
-                        <th>الجهاز</th>
                     </tr>
                 </thead>
                 <tbody>${securityAuditRowsHtml()}</tbody>
