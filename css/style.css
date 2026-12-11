@@ -8536,7 +8536,7 @@ li.text-xs, li.text-sm,
         gap: var(--space-50);
     }
     /* الشريط بيتطوي بس لو فيه زر فلاتر؛ شريط من غير زر بيفضل زي ما هو عشان مفيش خانة تختفي. */
-    #tab-reports .report-toolbar:has([data-report-filters-toggle]):not(.is-open) { min-height: 48px; padding-block: var(--space-none); }
+    #tab-reports .report-toolbar:has([data-report-filters-toggle]):not(.is-open) { min-height: 48px; padding-block: var(--space-none); align-items: flex-start; }
     #tab-reports .report-toolbar:has([data-report-filters-toggle]):not(.is-open) > .report-field,
     #tab-reports .report-toolbar:has([data-report-filters-toggle]):not(.is-open) > [data-report-filter-summary] { display: none; }
     #tab-reports .report-toolbar .report-filters-toggle,
@@ -8570,13 +8570,30 @@ li.text-xs, li.text-sm,
         color: var(--text-muted);
     }
     #tab-reports .report-toolbar:has([data-report-filters-toggle]):not(.is-open) > .report-filter-line { display: block; }
-    #tab-reports .report-toolbar.is-open {
+    /* لما يتفتح: الزرار لوحده في أول صف، والفلاتر تحته بنفس ترتيبها القديم (٣ في الصف). */
+    #tab-reports .report-toolbar:has([data-report-filters-toggle]).is-open {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: var(--space-65);
         align-items: end;
+        padding-block-start: var(--space-none);
     }
     #tab-reports .report-toolbar.is-open > .report-filter-line { display: none; }
-    #tab-reports .report-toolbar.is-open > .report-action { width: 100%; }
-    #tab-reports .report-toolbar.is-open > .report-filters-toggle { grid-column: 1 / -1; }
+    /* الزرار بيفضل في نفس مكانه بالظبط في الحالتين: أول الشريط وبعرضه هو.
+       الفلاتر بتفتح تحته، والسهم بس هو اللي بيقلب — مفيش زرار بينط من تحت صباع المستخدم. */
+    #tab-reports .report-toolbar > .report-filters-toggle,
+    #tab-reports .report-live .report-toolbar > .report-filters-toggle,
+    #tab-reports .report-live > .report-toolbar > .report-filters-toggle {
+        order: -1;
+        grid-column: 1 / -1;
+        justify-self: start;
+        width: auto;
+        height: 44px;
+        min-height: 44px;
+        max-height: 44px;
+        min-width: 44px;
+        padding-block: var(--space-none);
+        padding-inline: var(--space-50);
+        line-height: var(--leading-135);
+    }
 }
