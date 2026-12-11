@@ -17,20 +17,20 @@ function securityAuditTableLabel(table) {
         expenses: 'مصروف',
         residents: 'بيانات المالك',
         buildings: 'إعدادات العمارة',
-        building_members: 'عضوية',
-        profiles: 'حساب',
+        building_members: 'عضوية في العمارة',
+        profiles: 'حساب مستخدم',
         receipts: 'إيصال',
-        cash_transfers: 'تحويل خزنة',
-        owner_payment_reports: 'بلاغ دفعة',
+        cash_transfers: 'تحويل بين خزنتين',
+        owner_payment_reports: 'بلاغ دفعة من مالك',
         platform_admins: 'إدارة المنصة',
-        building_mutations: 'حفظة'
+        building_mutations: 'حفظ شامل'
     };
-    return labels[table] || table || '—';
+    return labels[table] || 'أخرى';
 }
 
 function securityAuditOperationLabel(operation) {
-    const labels = { INSERT: 'إضافة', UPDATE: 'تعديل', DELETE: 'حذف', SNAPSHOT_SAVE: 'حفظة' };
-    return labels[operation] || operation || '—';
+    const labels = { INSERT: 'إضافة', UPDATE: 'تعديل', DELETE: 'حذف', SNAPSHOT_SAVE: 'حفظ شامل' };
+    return labels[operation] || 'أخرى';
 }
 
 function securityAuditMoney(payload) {
@@ -64,7 +64,7 @@ function securityAuditActorLabel(row) {
     const name = row.actor_id ? securityAuditActorNames[row.actor_id] : '';
     if (name) return name;
     if (row.actor_role === 'service_role') return 'النظام';
-    return row.actor_id ? String(row.actor_id).slice(0, 8) : '—';
+    return row.actor_id ? 'مستخدم' : 'النظام';
 }
 
 function securityAuditRowsHtml() {
@@ -76,7 +76,6 @@ function securityAuditRowsHtml() {
             <td>${esc(securityAuditOperationLabel(row.operation))}</td>
             <td dir="ltr">${esc(securityAuditMoney(row.before_row))}</td>
             <td dir="ltr">${esc(securityAuditMoney(row.after_row))}</td>
-            <td class="text-xs opacity-70" dir="ltr">${esc(String(row.user_agent || '').slice(0, 40))}</td>
         </tr>`).join('');
 }
 
@@ -98,7 +97,6 @@ function renderSecurityAudit() {
                         <th>العملية</th>
                         <th>قبل</th>
                         <th>بعد</th>
-                        <th>الجهاز</th>
                     </tr>
                 </thead>
                 <tbody>${securityAuditRowsHtml()}</tbody>
