@@ -1114,7 +1114,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     color: var(--text-muted); font-size: var(--font-65); font-weight: var(--weight-700);
 }
 /* السجل بيصدّر على طول من غير خطوة معاينة، فسطر «الطباعة والتصدير يتفعّلوا بعد معاينة» مالوش معنى عليه. */
-.report-actions.report-actions-menu[data-report-actions-live]::before { content: none; }
+.report-actions.report-actions-menu[data-report-actions-live]::before { content: none !important; }
 .report-export-sheet { position: fixed; inset: 0; z-index: var(--z-floating); display: grid; align-items: end; }
 .report-export-sheet.hidden { display: none; }
 .report-export-backdrop { position: absolute; inset: 0; background: rgba(2, 6, 23, .55); }
