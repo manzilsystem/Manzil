@@ -31,7 +31,8 @@ if (typeof REPORT_TABS !== 'undefined' && Array.isArray(REPORT_TABS)) {
             { id: 'paymentBehaviorResident', label: 'الشقة', text: reportResidentFilterLabel }
         ],
         expenseVariance: [
-            { id: 'expenseVarianceMonth', label: 'الشهر' },
+            { id: 'expenseVarianceFromMonth', label: 'من شهر' },
+            { id: 'expenseVarianceToMonth', label: 'إلى شهر' },
             { id: 'expenseVarianceCategory', label: 'التصنيف' }
         ],
         paymentMethods: [
@@ -120,8 +121,14 @@ function clearInsightsFilters(tab) {
         if (select) select.value = '';
         invalidatePayerBehaviorPreview();
     } else if (tab === 'expenseVariance') {
-        const monthSelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('expenseVarianceMonth'));
-        if (monthSelect && monthSelect.options && monthSelect.options.length) monthSelect.value = monthSelect.options[monthSelect.options.length - 1].value;
+        // الافتراضي بعد المسح: شهر واحد = آخر شهر متاح، زي ما كان.
+        const fromSelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('expenseVarianceFromMonth'));
+        const toSelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('expenseVarianceToMonth'));
+        if (toSelect && toSelect.options && toSelect.options.length) {
+            const latest = toSelect.options[toSelect.options.length - 1].value;
+            toSelect.value = latest;
+            if (fromSelect) fromSelect.value = latest;
+        }
         const categorySelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('expenseVarianceCategory'));
         if (categorySelect) categorySelect.value = '';
         invalidateExpenseVariancePreview();
@@ -157,11 +164,17 @@ function populateInsightsReportFilters(months, current = getCurrentMonth()) {
         residentSelect.innerHTML = '<option value="">كل الشقق</option>' + residents;
         residentSelect.value = (Array.isArray(state.residents) ? state.residents : []).some(resident => resident.id === selected) ? selected : '';
     }
-    const monthSelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('expenseVarianceMonth'));
-    if (monthSelect && Array.isArray(months) && months.length) {
-        const selectedMonth = monthSelect.value;
-        monthSelect.innerHTML = months.map(month => '<option value="' + esc(month) + '">' + esc(displayMonth(month)) + '</option>').join('');
-        monthSelect.value = months.includes(selectedMonth) ? selectedMonth : (months.includes(current) ? current : months[months.length - 1]);
+    const expenseFromSelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('expenseVarianceFromMonth'));
+    const expenseToSelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('expenseVarianceToMonth'));
+    if (Array.isArray(months) && months.length) {
+        const options = months.map(month => '<option value="' + esc(month) + '">' + esc(displayMonth(month)) + '</option>').join('');
+        const fallback = months.includes(current) ? current : months[months.length - 1];
+        [expenseFromSelect, expenseToSelect].forEach(select => {
+            if (!select) return;
+            const previous = select.value;
+            select.innerHTML = options;
+            select.value = months.includes(previous) ? previous : fallback;
+        });
     }
     const categorySelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('expenseVarianceCategory'));
     if (categorySelect) {
@@ -756,15 +769,21 @@ function expenseVarianceFlagLabel(row, fmt = fmtNum) {
 }
 
 function getExpenseVarianceSelection() {
+    const from = insightsValue('expenseVarianceFromMonth');
+    const to = insightsValue('expenseVarianceToMonth');
+    const fromKey = monthLabelToKey(from);
+    const toKey = monthLabelToKey(to);
     return {
-        month: insightsValue('expenseVarianceMonth'),
+        from,
+        // فترة مقلوبة (إلى قبل من) بتتقري كشهر واحد على «من» بدل تقرير فاضي من غير سبب ظاهر.
+        to: to && toKey && fromKey && toKey < fromKey ? from : to,
         category: insightsValue('expenseVarianceCategory')
     };
 }
 
 function getExpenseVarianceSignature() {
     const selection = getExpenseVarianceSelection();
-    return `${selection.month}/${selection.category}/${insightsDataFingerprint()}`;
+    return `${selection.from}/${selection.to}/${selection.category}/${insightsDataFingerprint()}`;
 }
 
 function setExpenseVarianceActions(enabled) {
@@ -791,15 +810,24 @@ function invalidateExpenseVarianceIfStale() {
     if (!isExpenseVarianceCurrent()) invalidateExpenseVariancePreview();
 }
 
+function expenseVariancePeriodMonthsLabel(report) {
+    const months = Number(report.monthsInPeriod) || 1;
+    return months === 1 ? 'شهر واحد' : fmtNum(months) + ' شهور';
+}
+
 function expenseVarianceStatItems(report) {
     const money = cents => fmtMoney(cents / 100);
+    const monthlyAvgCents = Number.isFinite(report.totals.currentMonthlyAvgCents)
+        ? report.totals.currentMonthlyAvgCents
+        : report.totals.currentCents;
     return [
-        { label: 'مصروفات ' + report.month, text: money(report.totals.currentCents) },
-        { label: 'متوسط ' + (report.baselineMonths ? fmtNum(report.baselineMonths) + ' شهر' : 'سابق'), text: money(report.totals.baselineAvgCents) },
-        { label: 'صافي الانحراف', text: money(report.totals.currentCents - report.totals.baselineAvgCents),
-            tone: report.totals.currentCents > report.totals.baselineAvgCents ? 'rose' : 'emerald' },
-        { label: 'تصنيفات منحرفة', text: fmtNum(report.flaggedCount), tone: report.flaggedCount ? 'amber' : 'emerald' }
+        { label: 'مصروفات ' + report.periodLabel, text: money(report.totals.currentCents) },
+        { label: 'متوسط الشهر في الفترة (' + expenseVariancePeriodMonthsLabel(report) + ')', text: money(monthlyAvgCents) },
+        { label: 'متوسط المقارنة' + (report.baselineMonths ? ' (' + fmtNum(report.baselineMonths) + ' شهر)' : ''), text: money(report.totals.baselineAvgCents) },
+        { label: 'صافي الانحراف', text: money(monthlyAvgCents - report.totals.baselineAvgCents),
+            tone: monthlyAvgCents > report.totals.baselineAvgCents ? 'rose' : 'emerald' }
     ];
+    // عدد المنحرف مكتوب في سطر الهيدر وتحت الرسم؛ مايتكررش كخانة خامسة تكسر شبكة الأربع خانات على الموبايل.
 }
 
 function expenseVarianceChartRows(report) {
@@ -811,10 +839,12 @@ function renderExpenseVarianceHtml(report) {
     const money = cents => fmtMoney(cents / 100);
     const rows = report.rows.map(row => {
         const flag = expenseVarianceFlagLabel(row);
+        const monthlyAvg = Number.isFinite(row.currentMonthlyAvgCents) ? row.currentMonthlyAvgCents : row.currentCents;
         return [
             esc(row.category),
             fmtNum(row.currentCount),
             money(row.currentCents),
+            money(monthlyAvg),
             money(row.baselineAvgCents),
             row.varianceCents > 0
                 ? '<span class="sheet-negative">+' + money(row.varianceCents) + '</span>'
@@ -823,29 +853,34 @@ function renderExpenseVarianceHtml(report) {
             '<span class="sheet-' + (flag.tone || 'muted') + '">' + esc(flag.text) + '</span>'
         ];
     });
+    const totalsMonthlyAvg = Number.isFinite(report.totals.currentMonthlyAvgCents)
+        ? report.totals.currentMonthlyAvgCents
+        : report.totals.currentCents;
     const chartRows = expenseVarianceChartRows(report);
     const hasChartData = chartRows.length > 0;
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('تقرير انحراف المصروفات · ' + (state.buildingName || 'العمارة'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('expenseVariance') : ''),
-            'شهر ' + esc(report.month) + ' مقابل ' + (report.baselineMonths
+            'الفترة: ' + esc(report.periodLabel) + ' (' + expenseVariancePeriodMonthsLabel(report) + ') مقابل ' + (report.baselineMonths
                 ? 'متوسط نافذة الحساب ' + esc(reportWindowLabel(report.accountingWindow)) + ' (' + fmtNum(report.baselineMonths) + ' شهر)'
                 : 'لا توجد حركات سابقة للمقارنة') + ' • ' +
             fmtNum(report.rows.length) + ' تصنيف • ' + fmtNum(report.flaggedCount) + ' منحرف',
-            report.baselineMonths ? 'المتوسط = مصروفات النافذة ÷ ' + fmtNum(report.baselineMonths) + ' شهر (الشهر بلا مصروف يُحسب صفرًا)' : ''
+            'المقارنة شهرية: متوسط الشهر في الفترة مقابل متوسط الشهر في النافذة' +
+                (report.baselineMonths ? ' (مصروفات النافذة ÷ ' + fmtNum(report.baselineMonths) + ' شهر، والشهر بلا مصروف يُحسب صفرًا)' : '')
         ]),
         report.lumpyExpense
             ? '<div class="report-note report-note-warning" role="note">المصروف مش منتظم: شهر واحد فيه ' + fmtNum(report.lumpyExpense.sharePct) + '% من مصروفات النافذة، فالمتوسط مبني على ' + fmtNum(report.lumpyExpense.months) + ' شهر ومش مؤشر ثابت.</div>'
             : '',
         stats,
-        renderSheetBlock('الانحراف لكل تصنيف', ['التصنيف', 'قيود الشهر', 'مصروف الشهر', 'المتوسط', 'الانحراف', 'النسبة', 'الحالة'], rows, {
+        renderSheetBlock('الانحراف لكل تصنيف', ['التصنيف', 'قيود الفترة', 'مصروف الفترة', 'متوسط الشهر', 'متوسط المقارنة', 'الانحراف', 'النسبة', 'الحالة'], rows, {
             empty: 'لا توجد مصروفات مطابقة للفلاتر.',
-            numeric: [1, 2, 3, 4, 5], tableClass: 'statement-table',
+            numeric: [1, 2, 3, 4, 5, 6], tableClass: 'statement-table',
             foot: ['الإجمالي', '',
                 money(report.totals.currentCents),
+                money(totalsMonthlyAvg),
                 money(report.totals.baselineAvgCents),
-                money(report.totals.currentCents - report.totals.baselineAvgCents),
+                money(totalsMonthlyAvg - report.totals.baselineAvgCents),
                 '—', '—']
         }),
         renderChartFoldContainer('insightsExpenseVarianceChartContainer', 'التصور البياني - الانحراف بالجنيه لكل تصنيف (الأكبر أولًا)', {
@@ -853,12 +888,12 @@ function renderExpenseVarianceHtml(report) {
             empty: 'لا توجد انحرافات لعرض الرسم.',
             summary: hasChartData ? [
                 { label: 'تصنيفات منحرفة', text: fmtNum(report.flaggedCount), tone: report.flaggedCount ? 'amber' : 'emerald' },
-                { label: 'صافي الانحراف', cents: report.totals.currentCents - report.totals.baselineAvgCents,
-                    tone: report.totals.currentCents > report.totals.baselineAvgCents ? 'rose' : 'emerald' }
+                { label: 'صافي الانحراف', cents: totalsMonthlyAvg - report.totals.baselineAvgCents,
+                    tone: totalsMonthlyAvg > report.totals.baselineAvgCents ? 'rose' : 'emerald' }
             ] : []
         }),
         renderReportNotes([
-            '<p>المتوسط من مصروفات نافذة الحساب (من أول شهر فيه حركة حتى الشهر السابق للمحدد، بحد أقصى ' + fmtNum(EXPENSE_VARIANCE_BASELINE_MONTHS) + ' أشهر) مقسومة على عدد أشهر النافذة ' + fmtNum(report.baselineMonths) +
+            '<p>المقارنة شهرية: مصروفات الفترة مقسومة على عدد أشهرها (' + fmtNum(report.monthsInPeriod) + ' شهر) مقابل متوسط نافذة الحساب (من أول شهر فيه حركة حتى الشهر السابق لبداية الفترة، بحد أقصى ' + fmtNum(EXPENSE_VARIANCE_BASELINE_MONTHS) + ' أشهر) مقسومة على عدد أشهر النافذة ' + fmtNum(report.baselineMonths) +
                 '؛ شهر بلا مصروفات يُحسب صفرًا. «منحرف» يعني تغيّرًا ' + fmtNum(EXPENSE_VARIANCE_FLAG_PCT) + '% أو أكثر عن المتوسط، و«تصنيف جديد» تصنيفًا بلا متوسط سابق.</p>'
         ])
     ].join('');
@@ -883,7 +918,7 @@ function drawExpenseVarianceChart(report) {
 function generateExpenseVarianceReport() {
     if (typeof requireManager === 'function' && !requireManager()) return;
     const selection = getExpenseVarianceSelection();
-    const report = buildExpenseVarianceReport(selection.month, selection.category);
+    const report = buildExpenseVarianceReportForPeriod(selection.from, selection.to, selection.category);
     if (!report) {
         clearExpenseVariancePreview('تعذر بناء التقرير من البيانات الحالية.');
         return;
@@ -910,28 +945,44 @@ function printExpenseVarianceReport() {
     const report = getSelectedExpenseVarianceSnapshot();
     if (!report) return;
     printInsightsReport('print-expense-variance', 'تقرير انحراف المصروفات',
-        'شهر ' + report.month + ' مقابل متوسط ' + fmtNum(report.baselineMonths) + ' شهر');
+        'فترة ' + report.periodLabel + ' (' + expenseVariancePeriodMonthsLabel(report) + ') مقابل متوسط شهري لـ ' + fmtNum(report.baselineMonths) + ' شهر');
+}
+
+function expenseVariancePeriodMonthlyAvgCents(report) {
+    return Number.isFinite(report.totals.currentMonthlyAvgCents) ? report.totals.currentMonthlyAvgCents : report.totals.currentCents;
+}
+
+function expenseVarianceExportFileName(report) {
+    const start = String(report.monthKey || '').slice(0, 7);
+    const end = String(report.endMonthKey || '').slice(0, 7);
+    return 'manzil_expense_variance_' + (end && end !== start ? start + '_' + end : start);
 }
 
 function expenseVarianceCsvRows(report) {
     const money = cents => (cents / 100);
+    const monthsLabel = Number(report.monthsInPeriod) || 1;
     return exportRows([
         ['تقرير انحراف المصروفات'],
-        ['الشهر', typeof toLatinDigits === 'function' ? toLatinDigits(report.month) : report.month, 'المقارنة', 'متوسط نافذة ' + report.baselineMonths + ' شهر (' + reportWindowLabel(report.accountingWindow) + ')'],
+        ['الفترة', typeof toLatinDigits === 'function' ? toLatinDigits(report.periodLabel) : report.periodLabel,
+            'عدد الأشهر', monthsLabel,
+            'المقارنة', 'متوسط شهري لنافذة ' + report.baselineMonths + ' شهر (' + reportWindowLabel(report.accountingWindow) + ')'],
+        ['أساس الانحراف', 'متوسط الشهر في الفترة − متوسط الشهر في نافذة المقارنة'],
         [],
-        ['التصنيف', 'قيود الشهر', 'مصروف الشهر', 'المتوسط', 'الانحراف', 'النسبة %', 'الحالة'],
+        ['التصنيف', 'قيود الفترة', 'مصروف الفترة', 'متوسط الشهر في الفترة', 'متوسط المقارنة', 'الانحراف', 'النسبة %', 'الحالة'],
         ...report.rows.map(row => [
             row.category,
             row.currentCount,
             money(row.currentCents),
+            money(Number.isFinite(row.currentMonthlyAvgCents) ? row.currentMonthlyAvgCents : row.currentCents),
             money(row.baselineAvgCents),
             money(row.varianceCents),
             row.variancePct === null ? '' : row.variancePct,
             expenseVarianceFlagLabel(row, fmtNumRaw).text
         ]),
         [],
-        ['الإجمالي', '', money(report.totals.currentCents), money(report.totals.baselineAvgCents),
-            money(report.totals.currentCents - report.totals.baselineAvgCents), '', '']
+        ['الإجمالي', '', money(report.totals.currentCents), money(expenseVariancePeriodMonthlyAvgCents(report)),
+            money(report.totals.baselineAvgCents),
+            money(expenseVariancePeriodMonthlyAvgCents(report) - report.totals.baselineAvgCents), '', '']
     ]);
 }
 
@@ -939,20 +990,22 @@ function exportExpenseVarianceCsv() {
     if (typeof requireManager === 'function' && !requireManager()) return;
     const report = getSelectedExpenseVarianceSnapshot();
     if (!report) return;
-    downloadCsv('manzil_expense_variance_' + report.monthKey.slice(0, 7) + '.csv', expenseVarianceCsvRows(report));
+    downloadCsv(expenseVarianceExportFileName(report) + '.csv', expenseVarianceCsvRows(report));
 }
 
 function exportExpenseVarianceExcel() {
     if (typeof requireManager === 'function' && !requireManager()) return;
     const report = getSelectedExpenseVarianceSnapshot();
     if (!report) return;
-    exportReportExcel('manzil_expense_variance_' + report.monthKey.slice(0, 7), [
-        { name: 'انحراف المصروفات', rows: expenseVarianceCsvRows(report), options: { autoFilter: true, freezeHeader: true, columnWidths: [22, 12, 14, 14, 14, 10, 16] } },
+    exportReportExcel(expenseVarianceExportFileName(report), [
+        { name: 'انحراف المصروفات', rows: expenseVarianceCsvRows(report), options: { autoFilter: true, freezeHeader: true, columnWidths: [22, 12, 14, 18, 16, 14, 10, 16] } },
         { name: 'الملخص', rows: [['البند', 'القيمة'],
-            ['الشهر', report.month],
-            ['مصروف الشهر', report.totals.currentCents / 100],
-            ['المتوسط', report.totals.baselineAvgCents / 100],
-            ['صافي الانحراف', (report.totals.currentCents - report.totals.baselineAvgCents) / 100],
+            ['الفترة', report.periodLabel],
+            ['عدد أشهر الفترة', Number(report.monthsInPeriod) || 1],
+            ['مصروف الفترة', report.totals.currentCents / 100],
+            ['متوسط الشهر في الفترة', expenseVariancePeriodMonthlyAvgCents(report) / 100],
+            ['متوسط المقارنة', report.totals.baselineAvgCents / 100],
+            ['صافي الانحراف', (expenseVariancePeriodMonthlyAvgCents(report) - report.totals.baselineAvgCents) / 100],
             ['تصنيفات منحرفة', report.flaggedCount]] }
     ]);
 }
@@ -963,10 +1016,12 @@ function renderExpenseVariancePdfHtmlBody(report) {
     const money = cents => fmtMoney(cents / 100);
     const rows = report.rows.map(row => {
         const flag = expenseVarianceFlagLabel(row);
+        const monthlyAvg = Number.isFinite(row.currentMonthlyAvgCents) ? row.currentMonthlyAvgCents : row.currentCents;
         return [
             '<tr>',
             statementPdfHeadCell(esc(row.category)),
             statementPdfCell(money(row.currentCents)),
+            statementPdfCell(money(monthlyAvg)),
             statementPdfCell(money(row.baselineAvgCents)),
             statementPdfCell((row.varianceCents > 0 ? '+' : '') + money(row.varianceCents)),
             statementPdfCell(row.variancePct === null ? '—' : (row.variancePct > 0 ? '+' : '') + fmtNum(row.variancePct) + '٪'),
@@ -974,19 +1029,21 @@ function renderExpenseVariancePdfHtmlBody(report) {
             '</tr>'
         ].join('');
     }).join('');
+    const totalsMonthlyAvg = expenseVariancePeriodMonthlyAvgCents(report);
     return [
         reportPdfDocumentOpen(),
         reportPdfHeader(['تقرير انحراف المصروفات'], [
-            'شهر ' + esc(report.month) + ' مقابل متوسط ' + fmtNum(report.baselineMonths) + ' شهر (' + esc(reportWindowLabel(report.accountingWindow)) + ')',
+            'الفترة: ' + esc(report.periodLabel) + ' (' + expenseVariancePeriodMonthsLabel(report) + ') مقابل متوسط شهري لنافذة ' + fmtNum(report.baselineMonths) + ' شهر (' + esc(reportWindowLabel(report.accountingWindow)) + ')',
+            'المقارنة شهرية: متوسط الشهر في الفترة − متوسط الشهر في النافذة',
             fmtNum(report.rows.length) + ' تصنيف • ' + fmtNum(report.flaggedCount) + ' منحرف'
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(expenseVarianceStatItems(report))),
         reportPdfSection('الانحراف لكل تصنيف', reportPdfTable(
-            ['التصنيف', 'مصروف الشهر', 'المتوسط', 'الانحراف', 'النسبة', 'الحالة'],
-            rows || reportPdfEmptyRow(6, 'لا توجد مصروفات مطابقة للفلاتر.'),
-            ['الإجمالي', money(report.totals.currentCents), money(report.totals.baselineAvgCents),
-                (report.totals.currentCents > report.totals.baselineAvgCents ? '+' : '') +
-                money(report.totals.currentCents - report.totals.baselineAvgCents), '—', '—']
+            ['التصنيف', 'مصروف الفترة', 'متوسط الشهر', 'متوسط المقارنة', 'الانحراف', 'النسبة', 'الحالة'],
+            rows || reportPdfEmptyRow(7, 'لا توجد مصروفات مطابقة للفلاتر.'),
+            ['الإجمالي', money(report.totals.currentCents), money(totalsMonthlyAvg), money(report.totals.baselineAvgCents),
+                (totalsMonthlyAvg > report.totals.baselineAvgCents ? '+' : '') +
+                money(totalsMonthlyAvg - report.totals.baselineAvgCents), '—', '—']
         )),
         reportPdfFooter(generatedLabel),
         '</div>'
@@ -998,7 +1055,7 @@ async function exportExpenseVariancePdf() {
     const report = getSelectedExpenseVarianceSnapshot();
     if (!report) return;
     await downloadStatementPdf(renderExpenseVariancePdfHtml(report),
-        'manzil_expense_variance_' + report.monthKey.slice(0, 7) + '.pdf',
+        expenseVarianceExportFileName(report) + '.pdf',
         'expenseVariancePdfBtn', 'تم تنزيل تقرير انحراف المصروفات', 'expense variance pdf',
         () => Boolean(expenseVarianceSnapshot));
 }

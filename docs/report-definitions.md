@@ -120,6 +120,7 @@
 | 3 | `cashflow` | تقرير الخزنة الرئيسي | `cash-due-month` | `income` + `expenses` + `cash_transfers` + `buildings` |
 | 4 | `expenses` | تحليل المصروفات | `cash-due-month` | `expenses` |
 | 5 | `expenseVariance` | انحراف المصروفات | `cash-due-month` | `expenses` |
+| 5أ | `expenseVariance` (فترة) | انحراف المصروفات من شهر لشهر | `cash-due-month` | `expenses` — الفترة بتتجمّع على شهورها، والمقارنة **شهرية**: متوسط الشهر في الفترة (مصروف الفترة ÷ عدد أشهرها) ناقص متوسط الشهر في نافذة المقارنة (من أول شهر فيه حركة قبل بداية الفترة، بحد أقصى ٦ شهور). الفترة الافتراضية شهر واحد، وساعتها الرقم زي تقرير الشهر الواحد بالحرف |
 | 6 | `paymentMethods` | توزيع طرق الدفع | `cash-due-month` | `income` |
 | 7 | `collectionCurve` | منحنى التحصيل | `ratio` | `income` + `residents` + `resident_adjustments` |
 | 8 | `annualSummary` | الملخص السنوي | `accrual-dues` | `income` + `expenses` + `residents` + `resident_adjustments` |
