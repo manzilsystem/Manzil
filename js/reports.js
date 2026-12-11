@@ -4217,7 +4217,9 @@ function reportImageButtonLabel(pdfButton) {
 }
 
 function initReportImageButtons() {
-    document.querySelectorAll('button[id$="PdfBtn"]').forEach(pdfButton => {
+    // زر الصورة بيتولد جنب زر الـPDF. مراجعة الإقفال الشهري زرها اسمه monthlyClosePdfButton
+    // (بينتهي بـPdfButton مش PdfBtn)، فكان التقرير الوحيد اللي من غير «تنزيل صورة».
+    document.querySelectorAll('button[id$="PdfBtn"], button[id$="PdfButton"]').forEach(pdfButton => {
         if (!(pdfButton instanceof HTMLButtonElement) || document.getElementById(pdfButton.id + 'Image')) return;
         const action = reportPdfButtonAction(pdfButton);
         if (!action) return;
