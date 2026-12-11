@@ -1,0 +1,37 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+
+const root = path.join(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+
+const index = read('index.html');
+const template = read('src/index.template.html');
+const header = read('src/partials/header.html');
+const partial = read('src/partials/ds-search.html');
+
+test('the search partial ships inside the page, not only in the docs preview', () => {
+    // البارتشال كان موجود في الريبو بس مش متضمّن في القالب، فالمودال مكانش بيوصل للمستخدم خالص.
+    assert.match(template, /@include ds-search\.html/);
+    assert.match(index, /id="dsSearchModal"/);
+    assert.match(index, /id="dsSearchInput"/);
+    assert.match(index, /id="dsSearchResults"/);
+    assert.match(partial, /role="dialog"/);
+    assert.match(partial, /aria-modal="true"/);
+});
+
+test('one visible trigger opens the search and it is wired to the same id', () => {
+    assert.match(header, /id="dsSearchTrigger"[^>]*aria-controls="dsSearchModal"/);
+    assert.match(header, /id="dsSearchTrigger"[^>]*aria-label="بحث في التطبيق"/);
+    assert.match(index, /id="dsSearchTrigger"/);
+    // زرار واحد بس: مفيش نسخة تانية في مكان تاني.
+    assert.equal((index.match(/id="dsSearchTrigger"/g) || []).length, 1);
+});
+
+test('the trigger sits with the header buttons, one shape with them', () => {
+    const trigger = header.slice(header.indexOf('id="dsSearchTrigger"') - 120, header.indexOf('id="dsSearchTrigger"') + 320);
+    assert.match(trigger, /app-card border p-2\.5 rounded-xl/);
+    // جنب زرار الثيم، مش في مكان لوحده.
+    assert.ok(header.indexOf('dsSearchTrigger') < header.indexOf('quickThemeBtn'));
+});
