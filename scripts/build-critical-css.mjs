@@ -65,6 +65,7 @@ async function collect(browser, port, state, rules, sheets) {
         // scope = every element visible in the first screen (no scroll) at load, plus its children; hidden app screens stay out.
         try {
             await page.evaluate(() => {
+                const mark = (el) => { el.setAttribute('data-login-scope', '1'); for (const c of el.children) mark(c) }
                 const walk = (el) => {
                     const r = el.getBoundingClientRect()
                     const cs = getComputedStyle(el)
@@ -74,6 +75,10 @@ async function collect(browser, port, state, rules, sheets) {
                     for (const c of el.children) walk(c)
                 }
                 for (const c of document.body.children) walk(c)
+                // the login card's own hidden parts (closed details, error and success messages) are one tap away,
+                // so they carry the same rules even though the first paint never shows them.
+                const shell = document.querySelector('.auth-shell')
+                if (shell) mark(shell)
             })
             const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: doc.nodeId, selector: '[data-login-scope]' })
             for (const id of nodeIds || []) if (!ids.includes(id)) ids.push(id)

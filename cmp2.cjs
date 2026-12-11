@@ -74,7 +74,7 @@ function cmp(A, B, label) {
     if (!(k in B)) continue;
     if (norm(A[k]) === norm(B[k])) continue;
     diff++;
-    if (samples.length < 3) {
+    if (samples.length < (process.env.ALLSAMPLES ? 40 : 3)) {
       const a = norm(A[k]).split(';'), b = norm(B[k]).split(';');
       const sb = new Set(b), sa = new Set(a);
       const missing = a.filter(x => !sb.has(x)).slice(0, 4), extra = b.filter(x => !sa.has(x)).slice(0, 4);

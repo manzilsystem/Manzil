@@ -518,6 +518,7 @@ body{ padding-bottom: calc(var(--space-350) + var(--space-150) + env(safe-area-i
 }
 [role="dialog"] button{ min-height: 44px; }
 body.session-locked > header, body.session-locked > main, body.session-locked > nav{ display: none !important; }
+.auth-owner-help summary{ user-select: none; }
 @media screen and (max-width: 640px){
 body{ padding-bottom: calc(var(--space-350) + var(--space-150) + env(safe-area-inset-bottom)); }
 button:not(.tab-btn){ min-height: 44px; }
@@ -553,7 +554,11 @@ input, select, textarea{ font-size: var(--font-input-mobile) !important; }
     color-scheme:light; }
 [data-theme] .app-card{ background-color:var(--bg-card); border-color:var(--border-color); }
 [data-theme] .app-input{ background-color:var(--bg-input); color:var(--text-main); border-color:var(--border-color); }
+[data-theme] .text-slate-400, [data-theme] .text-slate-500{ color:var(--text-muted) !important; }
 [data-theme="light"] .bg-slate-950\/95, [data-theme="light"] .bg-slate-950\/80{ background-color:color-mix(in srgb, var(--c-surface-3) 96%, transparent) !important; }
+[data-theme="light"] .text-emerald-300, [data-theme="light"] .text-emerald-400{ color:var(--state-success); }
+[data-theme="light"] .text-rose-300, [data-theme="light"] .text-rose-400{ color:var(--state-danger); }
+[data-theme="light"] .text-amber-300, [data-theme="light"] .text-amber-400{ color:var(--state-warning); }
 @media (max-width: 640px){
 #residentModal, #subscriptionRateModal, #incomeModal, #incomeEditModal, #expenseModal{
         padding-top:max(var(--space-50),env(safe-area-inset-top));
@@ -797,6 +802,8 @@ body main#printableArea{ padding-bottom: var(--space-300); }
 #appSplash .app-splash-bar span{ display: block; height: 100%; width: 100%; border-radius: inherit; background: linear-gradient(to left, var(--brand-gold), var(--accent-color)); transform-origin: right center; animation: app-splash-bar .9s ease-in-out .25s both; }
 body.modal-open #toastContainer{ top: .5rem; }
 body.modal-open{ overflow: hidden; }
+#pinLockModal #pinErrorMsg.text-rose-400{ color: var(--auth-error-ink); }
+#pinLockModal #pinErrorMsg{ color: var(--auth-error-ink) !important; }
 .release-update-bar{ position: relative; display: flex; align-items: center; justify-content: center; padding: var(--space-40) var(--space-75); font-size: var(--font-72); font-weight: var(--weight-700); line-height: var(--leading-150); color: var(--text-muted); background: var(--bg-card); border-bottom: 1px solid var(--border-color); overflow: hidden; }
 .release-update-bar.hidden{ display: none; }
 @media screen and (max-width: 640px){
@@ -815,6 +822,9 @@ body nav[aria-label="التنقل الرئيسي"]{ padding-inline: var(--space-
     --wa-panel: #efeae2;
     --wa-composer: #f0f2f5;
 }
+.text-emerald-300, .text-emerald-400, .text-emerald-500, .text-green-400{ color: var(--c-income) !important; }
+.text-rose-300, .text-rose-400, .text-rose-500, .text-red-400{ color: var(--c-expense) !important; }
+.text-amber-300, .text-amber-400{ color: var(--c-due) !important; }
 button, [role="button"], [data-action], [data-on], summary, a[href], label[for], select, .quick-action, .report-card, .report-index-item, [class*="-tab"], [class*="chip"], input[type="checkbox"], input[type="radio"], input[type="file"], input[type="submit"], input[type="button"]{ cursor: pointer; }
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]), textarea{ cursor: text; }
 [data-theme="dark"] .bg-slate-950\/80, [data-theme="dark"] .bg-slate-950\/90, [data-theme="dark"] .bg-slate-950\/95{ background-color: color-mix(in srgb, #020617 97%, transparent) !important; }
@@ -822,3 +832,4 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="s
 @media screen and (min-width: 1600px){
 body header .container, body main#printableArea, body main#printableArea.max-w-4xl{ max-width: 80rem; }
 }
+p.text-xs, p.text-sm, p.text-base, span.block.text-xs, span.block.text-sm, li.text-xs, li.text-sm, .manager-notification-row .block, .dash-row-sub, .dash-hero-sub, .dash-hero-label, .dash-alerts-empty, .dash-answers-title, .cashbox-metric-gloss, .cashbox-stat-label, .residents-head-sub{ line-height: var(--ds-leading-ar); }
