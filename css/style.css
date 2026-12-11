@@ -7022,6 +7022,10 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     html[data-print-paper="A5"] #printableArea .report-block,
     html[data-print-paper="A5"] #printableArea .report-preview-flow > .report-block,
     html[data-print-paper="A5"] #printableArea .report-table-wrap { break-inside: auto; page-break-inside: auto; max-height: none !important; }
+    /* A block that does not fit the rest of the sheet starts on the next one whole: when it began at the
+       sheet edge its frame painted an empty rounded box there while its content moved on. */
+    html[data-print-paper="A5"] #printableArea .report-block,
+    html[data-print-paper="A5"] #printableArea .report-preview-flow > .report-block { break-inside: avoid; page-break-inside: avoid; }
     html[data-print-paper="A5"] #printableArea .report-stats,
     html[data-print-paper="A5"] #printableArea .report-chart,
     html[data-print-paper="A5"] #printableArea .report-answer { break-inside: avoid; page-break-inside: avoid; }
