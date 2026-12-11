@@ -59,10 +59,11 @@ body.pf-open { overflow: hidden; }
 #platformApp .pf-srch input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--pf-ink); font: inherit; outline: none; padding: 0; }
 #platformApp .pf-srch input::placeholder { color: var(--pf-mut); }
 #platformApp .pf-srch kbd { font-family: inherit; font-size: 10.5px; font-weight: 700; color: var(--pf-mut); background: var(--pf-card); border: 1px solid var(--pf-line); border-radius: 6px; padding: 1px 6px; }
-#platformApp .pf-icbar { display: flex; align-items: center; gap: 2px; background: var(--pf-bg); border: 1px solid var(--pf-line-ctl); border-radius: 13px; padding: 4px; }
-#platformApp .pf-ic { position: relative; width: 33px; height: 33px; border: 0; background: transparent; border-radius: 9px; color: color-mix(in srgb, var(--pf-ink) 70%, transparent); display: grid; place-items: center; cursor: pointer; }
-#platformApp .pf-ic svg { width: 17px; height: 17px; }
-#platformApp .pf-ic:hover { background: var(--pf-card); color: var(--pf-ink); }
+/* كل أيقونة في شريط المنصة زر مستقل — مفيش صندوق بيجمّع اتنين وتالت لوحده. */
+#platformApp .pf-icbar { display: flex; align-items: center; gap: 8px; background: transparent; border: 0; border-radius: 0; padding: 0; }
+#platformApp .pf-ic { position: relative; width: 44px; height: 44px; border: 1px solid var(--pf-line-ctl); background: var(--pf-card); border-radius: 12px; color: color-mix(in srgb, var(--pf-ink) 70%, transparent); display: grid; place-items: center; cursor: pointer; }
+#platformApp .pf-ic svg { width: 18px; height: 18px; }
+#platformApp .pf-ic:hover { border-color: var(--pf-mut); color: var(--pf-ink); }
 #platformApp .pf-ic:focus-visible { outline: 2px solid var(--pf-accent); outline-offset: 2px; }
 #platformApp .pf-bdg { position: absolute; top: -1px; inset-inline-end: -1px; background: var(--pf-accent); color: var(--pf-on-accent); font-size: 9px; font-weight: 800; border-radius: 999px; padding: 1px 5px; font-style: normal; border: 2px solid var(--pf-bg); line-height: 1.35; }
 #platformApp .pf-bdg[hidden] { display: none; }
@@ -82,7 +83,6 @@ body.pf-open { overflow: hidden; }
     border: 1px solid var(--pf-line-ctl);
     border-radius: 12px;
     background: var(--pf-card);
-    margin-inline-end: 0;
 }
 #platformApp .app-space-switch .app-space-switch__opt {
     height: 40px;
@@ -272,9 +272,8 @@ body.pf-open { overflow: hidden; }
     #platformApp .pf-left { order: 2; margin-inline-start: auto; gap: 8px; }
     #platformApp .pf-caret { display: none; }
     #platformApp .pf-vdiv { display: none; }
-    #platformApp .pf-icbar { padding: 3px; gap: 0; }
-    #platformApp .pf-ic { width: 31px; height: 31px; }
-    #platformApp .pf-ic svg { width: 16px; height: 16px; }
+    #platformApp .pf-icbar { padding: 0; gap: 8px; }
+    #platformApp .pf-ic svg { width: 17px; height: 17px; }
     #platformApp .pf-nav { order: 3; flex: 1 0 100%; width: 100%; justify-content: space-between; gap: 2px; padding: 4px; border-radius: 12px; }
     #platformApp .pf-nav a { flex: 1; text-align: center; padding: 8px 4px; font-size: 12px; border-radius: 9px; }
     #platformApp .pf-srch { order: 4; flex: 1 0 100%; max-width: none; }

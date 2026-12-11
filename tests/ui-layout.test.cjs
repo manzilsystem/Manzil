@@ -21,8 +21,12 @@ test('the header stays on one row from 320px up, with one icon size and square b
     // Every header button is a square with the same icon size, at every width.
     assert.match(css, /header \.container > div:last-child > button,[\s\S]{0,120}?\{ display: inline-flex;[^}]*width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: var\(--space-none\); \}/);
     assert.match(css, /header \.container > div:last-child > button i,[\s\S]{0,140}?\{ font-size: 18px; \}/);
-    assert.match(css, /header \.container > div:last-child > button,[\s\S]{0,140}?\{ width: 40px; min-width: 40px; height: 40px; min-height: 40px; \}/);
-    assert.match(css, /header \.container > div:last-child > button,[\s\S]{0,140}?\{ width: 36px; min-width: 36px; height: 36px; min-height: 36px; \}/);
+    // Mohamed: أزرار الهيدر تبقى كلها بارتفاع واحد على كل المقاسات — مفيش تصغير على الموبايل.
+    assert.doesNotMatch(css, /div:last-child > button,[\s\S]{0,140}?\{ width: 40px/, 'مفيش أزرار ٤٠ على الموبايل');
+    assert.doesNotMatch(css, /div:last-child > button,[\s\S]{0,140}?\{ width: 36px/, 'مفيش أزرار ٣٦ على الشاشات الضيقة');
+    // ومسافة واحدة بين كل عناصر الصف على كل المقاسات.
+    assert.match(css, /header \.container > div:last-child \{ gap: var\(--space-50\); \}/, 'مسافة واحدة ٨ بكسل');
+    assert.match(css, /header \.container > div:last-child > button,[\s\S]{0,160}?\{ border-radius: var\(--radius-75\); \}/, 'نفس نصف القطر لكل الأزرار');
     // The bell's dropdown lives in the same header div: the icon-button sizing must not leak into it.
     assert.doesNotMatch(css, /header \.container > div:last-child button \{/,
         'a bare descendant selector turns every notification row into a 44px icon square');

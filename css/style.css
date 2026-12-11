@@ -1708,7 +1708,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
        and the button row keeps its own size. Wrapping is only the last-resort fallback. */
     header .container { flex-wrap: wrap; row-gap: var(--space-50); }
     header .container > div:first-child { min-width: 0; flex: 1 1 0; }
-    header .container > div:last-child { flex: 0 1 auto; margin-inline-start: auto; gap: var(--space-25); }
+    header .container > div:last-child { flex: 0 1 auto; margin-inline-start: auto; gap: var(--space-50); }
     header .container > div:last-child > * { flex: 0 0 auto; }
     nav[aria-label="التنقل الرئيسي"] {
         padding-top: var(--space-65);
@@ -1745,7 +1745,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 @media (max-width: 360px) {
     header .container > div:first-child { min-width: 0; flex: 1 1 0; gap: var(--space-40); }
     header .container > div:first-child > div:first-child { flex-shrink: 0; }
-    header .container > div:last-child { flex-shrink: 0; gap: var(--space-12-5); }
+    header .container > div:last-child { flex-shrink: 0; gap: var(--space-50); }
     nav[aria-label="التنقل الرئيسي"] .tab-btn { min-width: 0; padding-inline: var(--space-10); }
     nav[aria-label="التنقل الرئيسي"] .tab-btn span { font-size: var(--font-tab-label-narrow); }
     #tab-dashboard > .grid.grid-cols-2 { gap: var(--space-50); }
@@ -7584,8 +7584,13 @@ header .container > div:first-child > div:last-child { min-width: 0; }
 header .container > div:first-child > div:last-child > p { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Header icon buttons only. The bell's dropdown lives inside this div too, so a bare
    `button` selector used to turn every notification row into a 44px icon square. */
+/* مسافة واحدة بين كل عناصر صف الأدوات على كل المقاسات (٨ بكسل) */
+header .container > div:last-child { gap: var(--space-50); }
 header .container > div:last-child > button,
 header .container > div:last-child > .manager-notifications-control > button { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: var(--space-none); }
+/* كل أزرار صف الأدوات بنفس نصف القطر — مش ١٥٫٢ على الموبايل و١٢ على الديسكتوب. */
+header .container > div:last-child > button,
+header .container > div:last-child > .manager-notifications-control > button { border-radius: var(--radius-75); }
 header .container > div:last-child > button i,
 header .container > div:last-child > .manager-notifications-control > button i { font-size: 18px; }
 header .container > div:last-child > button .quick-theme-icon,
@@ -7596,10 +7601,8 @@ body.owner-mode .header-sync-dot { display: none; }
     /* Phone: the extra width comes out of the gutters, the gaps and the logo — not out of the name. */
     header .container { padding-inline: var(--space-40); }
     header .container > div:first-child { gap: var(--space-40); }
-    header .container > div:last-child { gap: var(--space-25); }
+    header .container > div:last-child { gap: var(--space-50); }
     .header-brand-mark { width: 32px; height: 32px; }
-    header .container > div:last-child > button,
-    header .container > div:last-child > .manager-notifications-control > button { width: 40px; min-width: 40px; height: 40px; min-height: 40px; }
 }
 @media screen and (max-width: 419.98px) {
     /* Narrow phones: a clipped status line reads worse than no status line, so the manager's live
@@ -7611,9 +7614,7 @@ body.owner-mode .header-sync-dot { display: none; }
     header .container > div:first-child { gap: var(--space-25); }
     .header-brand-mark { width: 26px; height: 26px; }
     #headerBuildingTitle { font-size: 15px; letter-spacing: var(--tracking-1); }
-    header .container > div:last-child { gap: var(--space-none); }
-    header .container > div:last-child > button,
-    header .container > div:last-child > .manager-notifications-control > button { width: 36px; min-width: 36px; height: 36px; min-height: 36px; }
+    header .container > div:last-child { gap: var(--space-50); }
 }
 .quick-action span { padding-inline: 4px; }
 
@@ -8268,11 +8269,10 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
     align-items: center;
     gap: 2px;
     height: 44px;
-    padding: 2px;
+    padding: var(--space-12-5);
     border: 1px solid var(--border-color);
-    border-radius: var(--radius-90);
-    background: color-mix(in srgb, var(--accent-color) 8%, transparent);
-    margin-inline-end: var(--space-40);
+    border-radius: var(--radius-75);
+    background: var(--bg-card);
 }
 .app-space-switch.hidden { display: none; }
 body.owner-mode .app-space-switch { display: none !important; }
@@ -8287,7 +8287,7 @@ body.owner-mode .app-space-switch { display: none !important; }
     min-width: 2.25rem;
     padding: var(--space-none) var(--space-45);
     border: 0;
-    border-radius: var(--radius-75);
+    border-radius: var(--radius-55);
     background: transparent;
     color: var(--text-muted);
     font-family: inherit;
