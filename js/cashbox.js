@@ -271,7 +271,7 @@ function renderCashboxMovementSummary() {
             </article>
         `;
     }).join('') + `
-        <p class="cashbox-metric-gloss cashbox-gloss-shared">«صافي وارد» يعني تحويلات دخلت الصندوق أكتر من اللي خرج منه، و«صافي صادر» العكس.</p>`;
+        <p class="cashbox-metric-gloss cashbox-gloss-shared">أساس نقدي (تاريخ الصرف). «صافي وارد» يعني تحويلات دخلت الصندوق أكتر من اللي خرج منه، و«صافي صادر» العكس.</p>`;
 }
 
 function buildCashboxMovements() {

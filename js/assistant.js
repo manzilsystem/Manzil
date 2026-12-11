@@ -614,7 +614,8 @@ function buildAssistantFollowUps(answerId, period, customQueries = null) {
     const label = period && period.type === 'month' ? (typeof displayMonth === 'function' ? displayMonth(period.label) : period.label) : null;
     return queries.slice(0, 3).map(query => {
         const scoped = query.replace(/(نفس الفترة|الشهر)/, label || 'الشهر');
-        return { label: scoped, query: scoped };
+        // الاسم المعروض بأرقام عربية، والطلب نفسه بيفضل زي ما هو عشان المطابقة والبيانات.
+        return { label: toArabicDigits(scoped), query: scoped };
     });
 }
 
@@ -3012,6 +3013,9 @@ function buildAssistantSummaryAnswer(period) {
     // شهر مفيهوش أي مستحق (كل الشقق اشتراكها صفر) مش «مستحق ٠» — السطر ما يظهرش أصلًا.
     if (summary.dueTotal > 0) {
         html += assistantRow(`مستحق ${summary.month}`, assistantMoney(summary.dueTotal));
+        // نفس نسبة التحصيل اللي في الشاشات (paidDue / due) عشان الرقم يبقى واحد في كل مكان.
+        const collectedRate = summary.dueTotal > 0 ? Math.round((summary.paidDueTotal / summary.dueTotal) * 100) : null;
+        html += assistantRow('نسبة التحصيل', collectedRate === null ? '—' : `${assistantNumber(collectedRate)}٪`, collectedRate !== null && collectedRate >= 100 ? 'good' : 'warn');
         // والشهر اللي اتسدد بالكامل خبره «تم السداد» مش «غير محصل ٠ ج.م».
         html += summary.outstandingTotal > 0
             ? assistantRow(`غير محصل ${summary.month}`, assistantMoney(summary.outstandingTotal), 'warn')
