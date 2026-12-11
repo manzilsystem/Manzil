@@ -3136,13 +3136,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 #settingsModal .settings-field textarea {
     width: 100%;
     min-height: 2.75rem;
-    padding: var(--space-60) var(--space-80);
-    border-radius: var(--radius-75);
+    /* الحقل على نفس مقاس باقي مودالات الإدخال: نفس الكلاسات، فمفيش حشو ولا استدارة هنا */
     transition: border-color var(--motion-150) var(--ease-standard), box-shadow var(--motion-150) var(--ease-standard);
 }
-/* السلكت بيرسم ارتفاع داخلي أكبر من الحقول (٥٣px مقابل ٤٥px) جنبهم في نفس النموذج،
-   والـline-height مش بيتطبّق على <select> في كروم، فالارتفاع بيتقفل على نفس ارتفاع الحقل. */
-#settingsModal .settings-field select { height: 2.8125rem; padding-block: var(--space-none); }
 #settingsModal .settings-field input:focus,
 #settingsModal .settings-field select:focus,
 #settingsModal .settings-field textarea:focus {
@@ -6527,15 +6523,20 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 #incomeModal .app-input,
 #expenseModal .app-input,
 #residentModal .app-input,
+#settingsModal .settings-field .app-input,
 #incomeModal select,
 #expenseModal select,
-#residentModal select { font-size: var(--font-100); border-radius: var(--ds-radius-field); }
+#residentModal select,
+#settingsModal .settings-field select,
+#settingsModal .settings-field textarea { font-size: var(--font-100); border-radius: var(--ds-radius-field); }
 #incomeModal input:not([type="hidden"]):not([type="checkbox"]),
 #incomeModal select,
 #expenseModal input:not([type="hidden"]):not([type="checkbox"]),
 #expenseModal select,
 #residentModal input:not([type="hidden"]):not([type="checkbox"]),
-#residentModal select { block-size: 44px; min-block-size: 44px; }
+#residentModal select,
+#settingsModal .settings-field input:not([type="hidden"]):not([type="checkbox"]),
+#settingsModal .settings-field select { block-size: 44px; min-block-size: 44px; }
 #incomeModal .app-card,
 #expenseModal .app-card,
 #residentModal .app-card { border-radius: var(--ds-radius-modal); }
@@ -6559,9 +6560,12 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
   #incomeModal .app-input,
   #expenseModal .app-input,
   #residentModal .app-input,
+  #settingsModal .settings-field .app-input,
   #incomeModal select,
   #expenseModal select,
-  #residentModal select { font-size: var(--font-90); }
+  #residentModal select,
+  #settingsModal .settings-field select,
+  #settingsModal .settings-field textarea { font-size: var(--font-90); }
   #incomeModal [data-action="closeModal"],
   #expenseModal [data-action="closeModal"],
   #residentModal [data-action="closeModal"] {
