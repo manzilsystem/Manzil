@@ -7831,7 +7831,7 @@ body.owner-mode .header-sync-dot { display: none; }
 /* مسميات شهور الرسم: الاسم كامل («أغسطس» مش «أغسط»). على الموبايل الأعمدة
    بتاخد مساحة الفراغ اللي بينها والتسمية تنزل ١١px بدل ما الاسم يتقطع. */
 @media (max-width: 480px) {
-    #cashFlowChartContainer { gap: var(--space-none); }
+    #cashFlowChartContainer { gap: var(--space-none); padding-inline: var(--space-none); }
     #cashFlowChartContainer .cash-flow-label { font-size: 11px; }
 }
 
