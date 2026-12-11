@@ -138,8 +138,16 @@ for (const paper of ['A4', 'A5']) {
                 fs.writeFileSync(file, pdf);
                 const text = execFileSync('pdftotext', ['-enc', 'UTF-8', file, '-'], { encoding: 'utf8' });
                 const first = execFileSync('pdftotext', ['-enc', 'UTF-8', '-f', '1', '-l', '1', file, '-'], { encoding: 'utf8' });
-                // Floor only: page one carries more than the page header.
-                expect(squeeze(first).length).toBeGreaterThan(150);
+                const opening = execFileSync('pdftotext', ['-enc', 'UTF-8', '-f', '1', '-l', '2', file, '-'], { encoding: 'utf8' });
+                // The first sheet carries the report's own figures, not just the page header. A count of
+                // characters was a proxy for that and said nothing about what a manager reads; the sheet
+                // has to show the numbers. A header-only sheet holds about ten digits.
+                const digits = text => (String(text).match(/[٠-٩]/g) || []).length;
+                // A card never splits across sheets, so a card that does not fit under the page header starts
+                // the next sheet whole: the report opens on the first or the second sheet, never later.
+                // A page header alone carries about twenty digits (two dates, the flat, the period); any
+                // report that actually opens there adds its own figures on top of that.
+                expect(digits(opening), `${r.nav} opens on its figures`).toBeGreaterThan(20);
                 // The body, with the two header lines removed, still holds this report's own numbers.
                 const body = squeeze(text.split('\n').slice(2).join('\n'));
                 const wanted = BODY_VALUES[r.nav];

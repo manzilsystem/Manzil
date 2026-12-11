@@ -7023,9 +7023,11 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     html[data-print-paper="A5"] #printableArea .sheet-kpi .report-stat-label,
     html[data-print-paper="A5"] #printableArea .sheet-kpi .report-stat-value { font-size: calc(var(--font-80) * .85) !important; }
     html[data-print-paper="A5"] #printableArea .report-preview-flow { gap: 4mm; }
-    /* A block taller than the sheet cannot avoid a break anyway; blocks flow, cards stay whole. */
+    /* A card never splits across two sheets: a card header with one row at the bottom of a sheet reads
+       as a broken report. The table inside it still flows, row by row, and every row stays whole.
+       A shorter first sheet is the price, and it is the cheaper one. */
     html[data-print-paper="A5"] #printableArea .report-block,
-    html[data-print-paper="A5"] #printableArea .report-preview-flow > .report-block,
+    html[data-print-paper="A5"] #printableArea .report-preview-flow > .report-block { break-inside: avoid; page-break-inside: avoid; max-height: none !important; }
     html[data-print-paper="A5"] #printableArea .report-table-wrap { break-inside: auto; page-break-inside: auto; max-height: none !important; }
 
     html[data-print-paper="A5"] #printableArea .report-stats,
