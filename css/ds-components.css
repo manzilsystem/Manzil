@@ -800,6 +800,28 @@ select.ds-control { cursor: pointer; }
     gap: var(--ds-space-2);
 }
 
+/* =====================================================================
+   13) الكارت — .ds-card
+   سطح الكارت الموحّد: خلفية وحدود واستدارة 20px ثابتة بالبكسل. الحشو
+   والداخلية بتفضل على الشاشة (p-4 / قواعد الشاشة) عشان نقل الكارت على
+   المكوّن ما يغيّرش الشكل. .ds-card--action للكارت اللي بيتضغط كله.
+   ===================================================================== */
+.ds-card {
+    display: block;
+    background: var(--ds-surface);
+    border: 1px solid var(--ds-line);
+    border-radius: var(--ds-radius-card-fixed);
+    color: var(--ds-text);
+    transition: border-color var(--motion-200) var(--ease-standard), transform var(--motion-200) var(--ease-standard);
+}
+.ds-card--action {
+    text-align: start;
+    cursor: pointer;
+}
+.ds-card--action:hover,
+.ds-card--action:focus-visible { border-color: var(--ds-primary); }
+.ds-card--action:active { transform: translateY(1px); }
+
 /* حركة أقل لمن طلب تقليل الحركة في نظامه */
 @media (prefers-reduced-motion: reduce) {
     .ds-btn,
