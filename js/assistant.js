@@ -611,7 +611,7 @@ function rememberAssistantContext(text, period, resident) {
 function buildAssistantFollowUps(answerId, period, customQueries = null) {
     const map = assistantIsOwner() ? ASSISTANT_FOLLOWUPS_OWNER : ASSISTANT_FOLLOWUPS;
     const queries = Array.isArray(customQueries) && customQueries.length ? customQueries : (map[answerId] || map.unknown);
-    const label = period && period.type === 'month' ? period.label : null;
+    const label = period && period.type === 'month' ? (typeof displayMonth === 'function' ? displayMonth(period.label) : period.label) : null;
     return queries.slice(0, 3).map(query => {
         const scoped = query.replace(/(نفس الفترة|الشهر)/, label || 'الشهر');
         return { label: scoped, query: scoped };
@@ -3123,6 +3123,9 @@ function buildAssistantMorningBriefAnswer(now = appNow(), period = null) {
     const greeting = assistantTimeGreeting(now);
     let html = `<p class="assistant-answer-subtitle"><span class="assistant-brief-greeting">${assistantEscape(greeting + ' ' + assistantGreetingAddressRaw())}</span> · ${assistantEscape(monthLabel)}</p>`;
     html += assistantRow('محصّل من المستحق هذا الشهر', `${assistantMoney(summary.paidDueTotal)} من ${assistantMoney(summary.dueTotal)}${summary.paidPriorBalanceTotal > 0 ? ` · منه ${assistantMoney(summary.paidPriorBalanceTotal)} تسوية رصيد سابق` : ''}`, summary.owingUnits > 0 ? 'warn' : 'good');
+    // نسبة التحصيل بنفس تعريف الشاشات (paidDue / due)، عشان عم عبده مايقولش «مش موجودة».
+    const collectedRate = summary.dueTotal > 0 ? Math.round((summary.paidDueTotal / summary.dueTotal) * 100) : null;
+    html += assistantRow('نسبة التحصيل', collectedRate === null ? '—' : `${assistantNumber(collectedRate)}٪`, collectedRate !== null && collectedRate >= 100 ? 'good' : 'warn');
     html += assistantRow('شقق لم تسدد هذا الشهر', assistantNumber(summary.owingUnits), summary.owingUnits > 0 ? 'warn' : 'good');
     html += assistantRow('المتأخرات (بعد فترة السماح)', arrears.overdueResidents > 0 ? `${assistantMoney(arrears.totalDebt)} · ${assistantApartmentCount(arrears.overdueResidents)}` : 'لا يوجد', arrears.overdueResidents > 0 ? 'bad' : 'good');
     html += assistantRow('إجمالي السيولة', assistantMoney(cash.total), cash.total >= 0 ? 'good' : 'bad');
