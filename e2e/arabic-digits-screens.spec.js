@@ -142,7 +142,7 @@ test('report filters, forecast horizons and settings copy read Arabic-Indic digi
     });
     expect(settingsText).toContain('من ١ إلى ٢٨');
     expect(settingsText).toContain('١١ دورًا × شقتين = ٢٢ شقة');
-    expect(settingsText).toContain('٠٢:٢٣ UTC');
+    expect(settingsText).toContain('٤:٢٣ ص و١٠:٢٣ ص و٤:٢٣ م و١٠:٢٣ م بتوقيت القاهرة');
     expect(settingsText).toContain('آخر ٣٠ نسخة');
     expect(settingsText).toContain('٣٠ نسخة');
     expect(settingsText).toContain('(٣ شهور، ٢٢ شهر ودفعة جزئية)');

@@ -324,7 +324,7 @@ function renderSettingsOwnerAccess() {
             : hasPhone ? 'لم يُنشأ حساب' : 'لا يوجد رقم جوال';
         const statusClass = linked ? 'text-emerald-500' : hasPhone ? 'text-amber-500' : 'text-slate-500';
         const provisionLabel = linked
-            ? 'إعادة إصدار PIN'
+            ? 'إعادة إصدار رمز دخول مؤقت'
             : sharedAccount ? 'ربط بحساب المالك الموجود' : 'إنشاء حساب المالك';
         const provisionButton = hasPhone
             ? `<button type="button" class="settings-owner-action" data-on="click" data-action="provisionOwnerAccess" data-args='${esc(JSON.stringify([String(resident.id)]))}'>${provisionLabel}</button>`

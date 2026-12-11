@@ -18,7 +18,9 @@ test('resident rented checkbox row and report search are 44px tall', () => {
 
 test('a long resident name wraps inside its tile instead of widening the floor', () => {
     const render = fs.readFileSync('js/render.js', 'utf8');
-    assert.match(render, /<span class="apt-tile-name">\$\{esc\(r\.name\)\}<\/span>/);
+    // The tile prints the resident name through the display formatter, which only normalises the
+    // spaces around a slash in titles. The stored name is untouched.
+    assert.match(render, /<span class="apt-tile-name">\$\{esc\(displayPersonName\(r\.name\)\)\}<\/span>/);
     const rule = css.match(/\.apt-tile-name \{([^}]*)\}/);
     assert.ok(rule, 'expected the apartment tile name rule');
     assert.doesNotMatch(rule[1], /white-space: nowrap/, 'a long name must wrap, not stay on one line');

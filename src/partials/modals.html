@@ -321,7 +321,7 @@
                             <section class="settings-payment-card" data-payment-card="instapay">
                                 <div class="settings-method-head">
                                     <span class="settings-method-icon" aria-hidden="true"><i class="fa-solid fa-bolt"></i></span>
-                                    <span class="settings-method-copy"><b>InstaPay</b><small>التحويل اللحظي عبر عنوان IPA</small></span>
+                                    <span class="settings-method-copy"><b>InstaPay</b><small>التحويل اللحظي عبر عنوان التحويل البنكي (IPA)</small></span>
                                     <span class="settings-method-status" data-method-status>مفعّلة</span>
                                 </div>
                                 <label class="settings-payment-toggle settings-payment-toggle-row">
@@ -475,7 +475,7 @@
                             <div class="settings-brand-meta" aria-label="خصائص الهوية">
                                 <span><i class="fa-solid fa-font" aria-hidden="true"></i> خط Cairo</span>
                                 <span><i class="fa-solid fa-droplet" aria-hidden="true"></i> ذهبي وفيروزي</span>
-                                <span><i class="fa-solid fa-language" aria-hidden="true"></i> واجهة عربية RTL</span>
+                                <span><i class="fa-solid fa-language" aria-hidden="true"></i> واجهة عربية من اليمين للشمال</span>
                             </div>
                         </section>
 
@@ -512,10 +512,10 @@
                             <span class="settings-backup-hero-icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
                             <div>
                                 <h5>نسخ احتياطي تلقائي يومي</h5>
-                                <p>موعد التشغيل اليومي ٠٢:٢٣ UTC (٠٤:٢٣ شتاءً و٠٥:٢٣ صيفًا بتوقيت القاهرة). يُفحص الأرشيف وتُحفظ آخر ٣٠ نسخة.</p>
+                                <p>النسخ بتتعمل ٤ مرات يوميًا: ٤:٢٣ ص و١٠:٢٣ ص و٤:٢٣ م و١٠:٢٣ م بتوقيت القاهرة. وبيتم الاحتفاظ بآخر ٣٠ نسخة.</p>
                             </div>
                             <div class="settings-backup-stats" aria-label="تفاصيل الجدولة">
-                                <div><span>التكرار</span><b>يوميًا</b></div>
+                                <div><span>التكرار</span><b>٤ مرات يوميًا</b></div>
                                 <div><span>المحفوظ</span><b>٣٠ نسخة</b></div>
                                 <div><span>التحقق</span><b>بصمة الملف</b></div>
                             </div>
@@ -827,7 +827,7 @@
             <div class="p-5 space-y-4">
                 <section class="rounded-2xl border border-emerald-500/30 p-4 space-y-2">
                     <div class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> حماية البيانات</div>
-                    <p class="text-xs text-slate-400 leading-6">موعد النسخ اليومي ٠٢:٢٣ UTC (٠٤:٢٣ شتاءً و٠٥:٢٣ صيفًا بتوقيت القاهرة)، مع فحص سلامة الملف وصلاحية الأرشيف، والاحتفاظ بآخر ٣٠ نسخة.</p>
+                    <p class="text-xs text-slate-400 leading-6">النسخ بتتعمل ٤ مرات يوميًا: ٤:٢٣ ص و١٠:٢٣ ص و٤:٢٣ م و١٠:٢٣ م بتوقيت القاهرة، مع فحص سلامة الملف وصلاحية الأرشيف، والاحتفاظ بآخر ٣٠ نسخة.</p>
                     <div id="backupLastStatus" class="text-xs text-slate-400">جارٍ تحميل سجل النسخ...</div>
                     <div id="backupStaleNotice" role="alert" class="hidden rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-300">هذه البيانات محفوظة محليًا من زيارة سابقة. لا يمكن إنشاء نسخة أو استعادة حتى يتم التحقق من الحالة من الخادم.</div>
                     <div class="flex flex-wrap items-center justify-between gap-2">

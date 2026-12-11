@@ -1,7 +1,7 @@
 // @ts-check
 const CASH_ACCOUNTS = Object.freeze({
     main: { label: 'الخزنة الرئيسية', shortLabel: 'الرئيسية' },
-    development: { label: 'صندوق التطوير', shortLabel: 'التطوير' },
+    development: { label: 'صندوق التطوير', shortLabel: 'صندوق التطوير' },
     emergency: { label: 'صندوق الصيانة الطارئة', shortLabel: 'الطوارئ' }
 });
 
