@@ -126,7 +126,7 @@ async function refreshSignupAdminEntry() {
 function renderSignupRequests(rows) {
     const list = document.getElementById('signupRequestsList');
     if (!list) return;
-    if (!rows.length) { list.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">لا توجد طلبات حاليًا</p>'; return; }
+    if (!rows.length) { list.innerHTML = '<div class="ds-state ds-state--inline"><p class="ds-state__text">لا توجد طلبات حاليًا</p></div>'; return; }
     list.innerHTML = rows.map(row => `
         <div class="app-input border rounded-2xl p-3 space-y-2" data-request-id="${esc(row.id)}">
             <div class="min-w-0">
@@ -173,7 +173,7 @@ function managerDisplay(row) {
 function renderBuildingManagers(rows) {
     const list = document.getElementById('buildingManagersList');
     if (!list) return;
-    if (!rows.length) { list.innerHTML = '<p class="text-xs text-slate-500 text-center py-2">لا يوجد مديرون لعرضهم</p>'; return; }
+    if (!rows.length) { list.innerHTML = '<div class="ds-state ds-state--inline"><p class="ds-state__text">لا يوجد مديرون لعرضهم</p></div>'; return; }
     list.innerHTML = rows.map(row => {
         const label = row.is_primary ? 'مدير أساسي' : 'مدير مساعد';
         const { name, phone } = managerDisplay(row);
