@@ -6880,7 +6880,8 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     border-bottom: 1px solid var(--border-color);
     background: var(--bg-card);
 }
-.apt-file-modal-title { font-size: var(--font-75); font-weight: var(--weight-800); color: var(--text-main); }
+/* نفس وزن كل عناوين النوافذ التانية في التطبيق (٧٠٠) */
+.apt-file-modal-title { font-size: var(--font-75); font-weight: var(--weight-700); color: var(--text-main); }
 .apt-file-modal-sub { font-size: var(--font-60); color: var(--text-muted); font-weight: var(--weight-600); margin-top: var(--space-10); }
 .apt-file-modal-close {
     display: inline-flex; align-items: center; justify-content: center;
