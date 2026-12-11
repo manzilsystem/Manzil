@@ -472,6 +472,8 @@ const DELEGATED_ACTIONS = new Set([
     'invalidateResidentStatementPreview',
     'loadBackupConsole',
     'loadMonthlyCloseReport',
+    'loadSecurityAudit',
+    'exportSecurityAuditCsv',
     'loadSettingsBackupSummary',
     'lockCurrentSession',
     'markAllManagerNotificationsRead',
