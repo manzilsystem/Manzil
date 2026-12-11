@@ -229,6 +229,18 @@ jobs:
               --username="postgres.musvcrkljccubwbcrtjs" --dbname="$PGDATABASE" -v ON_ERROR_STOP=1 \
               -c "INSERT INTO public.backup_catalog(tag,file_name,size_bytes,sha256) VALUES ('$BACKUP_TAG','$BACKUP_FILE',$size,'$digest') ON CONFLICT(tag) DO UPDATE SET file_name=EXCLUDED.file_name,size_bytes=EXCLUDED.size_bytes,sha256=EXCLUDED.sha256,created_at=now()"
 
+      - name: Copy the finished backup to Google Drive
+        # نسخة درايف مكمّلة: بتشتغل بعد ما النسخة والكتالوج يخلصوا بنجاح،
+        # وما تفشّلش الـworkflow لو وقعت (continue-on-error) وما بتمسحش أي ملف.
+        # من غير السر GDRIVE_SERVICE_ACCOUNT_JSON الخطوة بتسجل تحذير وتعدي.
+        if: ${{ !cancelled() && steps.dump.outcome == 'success' && steps.upload.outcome == 'success' && steps.register.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          GDRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GDRIVE_SERVICE_ACCOUNT_JSON }}
+          GDRIVE_BACKUP_FOLDER_ID: ${{ vars.GDRIVE_BACKUP_FOLDER_ID }}
+          BACKUP_FILE: ${{ env.BACKUP_FILE }}
+        run: node scripts/upload-backup-to-drive.cjs
+
       - name: Clean up stale orphaned backup releases
         if: ${{ success() }}
         env:
