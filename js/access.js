@@ -1446,7 +1446,7 @@ function renderOwnerPortal() {
             <div class="ow-rcpt-list">${readOwnerNotifications.map(renderOwnerNotificationRow).join('')}</div>
         </details>` : '')
         : '<p class="ow-muted ow-empty">لا توجد إشعارات حتى الآن.</p>';
-    const unreadSummary = ownerCountLabel(unreadNotifications.length, { zero: ownerNotifications.length ? 'كل الإشعارات مقروءة' : 'لا توجد إشعارات بعد', one: 'إشعار واحد غير مقروء', two: 'إشعاران غير مقروءان', few: 'إشعارات غير مقروءة', many: 'إشعار غير مقروء' });
+    ownerNotificationsListHtmlCache = notificationRows;
 
     // Month figures. The ring shows how much of this month's subscription is
     // covered; the remaining amount stays the loudest number on the page.
@@ -1509,25 +1509,6 @@ function renderOwnerPortal() {
     const widePortal = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
         && window.matchMedia(OWNER_WIDE_QUERY).matches;
     const assistantChip = `<button type="button" class="abdo-home abdo-home--chip" data-on="click" data-action="openAssistantModal" aria-label="اسأل عم عبده البواب"><span class="abdo-home-figure" aria-hidden="true"><img src="icons/assistant-abbah-full.webp" alt="" width="102" height="118" decoding="async"></span><span class="abdo-home-title">اسأل عم عبده</span></button>`;
-    // الشيب بيفضل ظاهر بس لما فيه إشعارات غير مقروءة. على صفر مفيش شيب ومفيش بديل نصي،
-    // والعنوان «الإشعارات» بيفضل لوحده. العنوان نفسه هو الزرار اللي بيفتح اللوحة، عشان
-    // اختفاء الشيب ما يشيلش آخر حاجة تتضغط وتقفل باب الإشعارات المقروءة.
-    const notifToggleAttrs = `aria-expanded="${sectionOpen('notifs')}" aria-controls="ow-panel-notifs" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'`;
-    const notificationTrigger = unreadNotifications.length
-        ? `<h3 id="ownerNotificationsTitle" class="ow-strip-title">الإشعارات</h3>
-                <button type="button" class="ow-strip-count has-unread" ${notifToggleAttrs}>${unreadSummary}</button>`
-        : `<button type="button" id="ownerNotificationsTitle" class="ow-strip-title ow-strip-title--btn" ${notifToggleAttrs}>الإشعارات</button>`;
-    // شيت الإشعارات بيتحط جوّه حاوية الزر على الواسع (فيتفتح تحته بالظبط)،
-    // وفضل تدفق الصفحة تحت شريط الإشعارات على الموبايل.
-    const notificationSheet = `<div id="ow-panel-notifs" class="ow-sheet${sectionOpen('notifs') ? '' : ' is-closed'}">
-                <div class="ow-sheet-head">
-                    <p class="ow-sheet-title">إشعارات حسابك</p>
-                    ${unreadNotifications.length ? '<button type="button" data-on="click" data-action="markAllOwnerNotificationsRead" class="owner-notice-btn min-h-11">اعتبر الكل مقروءًا</button>' : ''}
-                    <button type="button" class="ow-sheet-close" data-on="click" data-action="toggleOwnerSection" data-args='["notifs"]'>إغلاق</button>
-                </div>
-                <div class="ow-sheet-body">${notificationRows}</div>
-            </div>`;
-
     // الإعدادات بقت لوحة مستقلة: المحتوى ده بيتحط في #ownerSettingsBody لما تفتح.
     ownerSettingsHtmlCache = `
                 <dl class="ow-account-rows">
@@ -1571,14 +1552,9 @@ function renderOwnerPortal() {
                 ${widePortal ? '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>للاطلاع فقط · التعديل من مكتب الإدارة</p>' : ''}
             </div>
             <div class="ow-head-side">
-                ${widePortal ? `<div class="ow-head-notifs">${notificationTrigger}${notificationSheet}</div>` : ''}
-                ${widePortal ? '' : '<p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>للاطلاع فقط · التعديل من مكتب الإدارة</p>'}
+                <p class="ow-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>للاطلاع فقط · التعديل من مكتب الإدارة</p>
             </div>
         </header>
-        <section class="ow-strip${sectionOpen('notifs') ? ' is-open' : ''}" data-sec="notifs" aria-labelledby="ownerNotificationsTitle">
-            <div class="ow-strip-row">${widePortal ? '' : notificationTrigger}</div>
-            ${widePortal ? '' : notificationSheet}
-        </section>
         <div class="ow-layout">
             <section class="ow-month" aria-label="ملخص حساب الشقة">
                 <div class="ow-month-head">
@@ -1665,6 +1641,8 @@ function renderOwnerPortal() {
 let ownerPortalResizeBound = false;
 // محتوى لوحة الإعدادات، بيتجهّز مع رسم البوابة وبيتحط في المودال لما تفتح.
 let ownerSettingsHtmlCache = '';
+// آخر قائمة إشعارات مرسومة — لوحة الجرس بقت هي المدخل الوحيد، فبتعيد استخدام نفس الـHTML.
+let ownerNotificationsListHtmlCache = '';
 function bindOwnerPortalResize() {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     if (ownerPortalResizeBound) return;
@@ -1708,7 +1686,6 @@ function setOwnerSectionOpen(key, open) {
         panel.closest('.ow-sec')?.classList.toggle('is-open', Boolean(open));
     }
     document.querySelectorAll('[aria-controls="ow-panel-' + key + '"]').forEach(button => button.setAttribute('aria-expanded', String(Boolean(open))));
-    document.querySelector('.ow-strip[data-sec="' + key + '"]')?.classList.toggle('is-open', Boolean(open));
 }
 
 function toggleOwnerSection(key) {
@@ -1728,10 +1705,6 @@ function toggleOwnerSection(key) {
     }
     const headerSettings = document.getElementById('ownerHeaderSettingsBtn');
     if (headerSettings && safeKey === 'acct') headerSettings.setAttribute('aria-expanded', String(open));
-    if (safeKey === 'notifs') {
-        const strip = document.querySelector('#ownerPortal .ow-strip');
-        if (strip) strip.classList.toggle('is-open', open);
-    }
     if (open && safeKey === 'notifs' && typeof refreshNotificationsFromServer === 'function') refreshNotificationsFromServer();
 }
 
@@ -1864,17 +1837,19 @@ function renderOwnerNotificationsBell() {
     renderOwnerNotificationsMenu();
 }
 
+/* لوحة الجرس هي المدخل الوحيد للإشعارات في بوابة المالك: القائمة كاملة هنا —
+   الصفوف وشارة الشقة و«اعتبر الكل مقروءًا» والحالة الفاضية. مفيش سطر إشعارات
+   تاني في الصفحة، ومفيش زر «عرض الإشعارات» بيودّي على مكان تاني. */
 function renderOwnerNotificationsMenu() {
     const menu = document.getElementById('ownerNotificationsMenu');
     if (!menu) return;
     const list = Array.isArray(state.ownerNotifications) ? state.ownerNotifications : [];
     const unread = list.filter(item => !item.readAt).length;
-    const summary = unread
-        ? `<p class="text-xs text-slate-300 font-bold text-center py-2">${unread === 1 ? 'إشعار واحد غير مقروء' : unread === 2 ? 'إشعاران غير مقروءان' : fmtNum(unread) + ' إشعارات غير مقروءة'}</p>`
-        : `<p class="text-xs text-slate-500 text-center py-2">${list.length ? 'كل الإشعارات مقروءة' : 'لا توجد إشعارات بعد'}</p>`;
-    menu.innerHTML = `${summary}<div class="owner-bell-actions">`
-        + (unread ? '<button type="button" class="app-input border" data-on="click" data-action="markAllOwnerNotificationsRead">تحديد الكل كمقروء</button>' : '')
-        + '<button type="button" class="app-input border" data-on="click" data-action="openOwnerNotificationsFromBell">عرض الإشعارات</button></div>';
+    menu.innerHTML = `<div class="ow-sheet-head">
+            <p class="ow-sheet-title">إشعارات حسابك</p>
+            ${unread ? '<button type="button" data-on="click" data-action="markAllOwnerNotificationsRead" class="owner-notice-btn min-h-11">اعتبر الكل مقروءًا</button>' : ''}
+        </div>
+        <div class="ow-sheet-body">${ownerNotificationsListHtmlCache || '<p class="ow-muted ow-empty">لا توجد إشعارات حتى الآن.</p>'}</div>`;
 }
 
 function toggleOwnerNotificationsMenu(force) {
@@ -1892,43 +1867,30 @@ function toggleOwnerNotificationsMenu(force) {
 
 function closeOwnerNotificationsMenu() { toggleOwnerNotificationsMenu(false); }
 
-function openOwnerNotificationsFromBell() {
-    closeOwnerNotificationsMenu();
-    focusOwnerNotifications();
-}
-
 function bindOwnerNotificationsMenu() {
     document.addEventListener('click', event => {
         const control = document.getElementById('ownerNotificationsControl');
         const menu = document.getElementById('ownerNotificationsMenu');
         if (control && menu && !menu.classList.contains('hidden') && !control.contains(/** @type {Node} */ (event?.target))) closeOwnerNotificationsMenu();
-        // شيت إشعارات البوابة دروب-داون: بيتقفل بالضغط برّه زي قائمة الجرس.
-        if (!isOwnerSectionOpen('notifs')) return;
-        const sheet = document.getElementById('ow-panel-notifs');
-        const target = /** @type {any} */ (event?.target);
-        if (!sheet || !target || sheet.contains(target)) return;
-        if (typeof target.closest === 'function' && target.closest('[aria-controls="ow-panel-notifs"]')) return;
-        setOwnerSectionOpen('notifs', false);
     });
     document.addEventListener('keydown', event => {
         if (event?.key !== 'Escape') return;
-        closeOwnerNotificationsMenu();
-        // Escape يقفل شيت الإشعارات كمان، مش بس قائمة الجرس — إلا لو فيه مودال فوقه بياخد Escape.
+        // Escape يقفل لوحة الجرس — إلا لو فيه مودال فوقها بياخد Escape.
         if (typeof getTopmostOpenModal === 'function' && getTopmostOpenModal()) return;
-        if (isOwnerSectionOpen('notifs')) setOwnerSectionOpen('notifs', false);
+        closeOwnerNotificationsMenu();
     });
 }
 
+/* أي حاجة بتطلب «افتح الإشعارات» (الجرس، إشعار دفع) بتفتح لوحة الجرس نفسها. */
 function focusOwnerNotifications() {
     // Tapping the bell is a moment the owner expects fresh news (throttled, no polling).
     if (typeof refreshNotificationsFromServer === 'function') refreshNotificationsFromServer();
-    if (typeof setOwnerSectionOpen === 'function') setOwnerSectionOpen('notifs', true);
-    const title = document.getElementById('ownerNotificationsTitle');
-    const section = title?.closest('section');
-    if (!section) return;
-    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    title.setAttribute('tabindex', '-1');
-    title.focus({ preventScroll: true });
+    toggleOwnerNotificationsMenu(true);
+    const first = /** @type {HTMLElement|null} */ (document.querySelector('#ownerNotificationsMenu .ow-notif-title'));
+    if (first && typeof first.focus === 'function') {
+        first.setAttribute('tabindex', '-1');
+        first.focus({ preventScroll: true });
+    }
 }
 
 function syncManagerNotificationsControl() {

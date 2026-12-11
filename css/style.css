@@ -5586,6 +5586,11 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 }
 /* Owner bell has a neighbour on both sides (theme, exit): keep its badge inside the button */
 #ownerNotificationsBadge { inset-inline-start: auto; inset-inline-end: .1rem; }
+/* لوحة الجرس هي المدخل الوحيد للإشعارات في بوابة المالك: القائمة كاملة جواها،
+   فبتسكرول جوه نفسها بدل ما تطول الصفحة. */
+#ownerNotificationsMenu { width: min(26rem, calc(100vw - 2rem)); max-height: min(24rem, calc(100dvh - 9rem)); overflow-y: auto; overscroll-behavior: contain; padding: var(--space-none) var(--space-60) var(--space-60); }
+#ownerNotificationsMenu .ow-sheet-head { position: sticky; top: 0; background: var(--bg-card); padding: var(--space-60) var(--space-none) var(--space-40); }
+#ownerNotificationsMenu .ow-sheet-body { display: grid; gap: var(--space-none); }
 .manager-notifications-menu {
     position: absolute;
     inset-inline-end: 0;
@@ -7104,9 +7109,8 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 /* ---- page head: the greeting, then where this account sits ---- */
 .ow-head { display: flex; flex-direction: column; gap: var(--ow-1); padding-bottom: var(--ow-2); border-bottom: 1px solid var(--ow-hair); }
 .ow-head-main { display: flex; flex-direction: column; gap: var(--space-35); min-width: 0; }
-/* الشاشات الواسعة: زر الإشعارات ومفتاح الإشعارات وزر التثبيت في الهيدر، ومفيش باندر فوق الكارت. */
+/* الشاشات الواسعة: شرح القراءة فقط في الهيدر، ومفيش باندر فوق الكارت. */
 .ow-head-side { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-40); min-width: 0; }
-.ow-head-notifs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-40); }
 /* زرار «اسأل عم عبده» أول عنصر في هيدر المالك (يمين في RTL). */
 .ow-head-assist { display: flex; align-items: center; justify-content: flex-start; min-width: 0; }
 /* لوحة إعدادات المالك بقت في مسار الصفحة: بياناتي والرقم السري والإشعارات
@@ -7124,7 +7128,6 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 /* إعدادات الحساب مدخلها ترس في هيدر التطبيق، فالسكشن نفسه مش بياخد مساحة في
    الصفحة إلا لما المستخدم يفتحه. */
 .ow-sec-account:not(.is-open) { display: none; }
-.ow-strip-row:empty { display: none; }
 .ow-greeting { font-size: var(--font-150); font-weight: var(--weight-900); line-height: var(--leading-120); margin: var(--space-none); }
 .ow-where { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ow-1); margin: var(--space-none); font-size: var(--ow-fs-label); font-weight: var(--weight-600); color: var(--text-muted); }
 .ow-where-chip { display: inline-flex; align-items: center; gap: var(--space-35); padding: var(--space-15) var(--space-55); border: 1px solid var(--ow-hair); border-radius: var(--radius-pill); background: var(--ow-wash); font-weight: var(--weight-800); color: var(--text-main); }
@@ -7150,17 +7153,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-where-units { font-weight: var(--weight-700); }
 
 /* ---- notifications strip: a single quiet row, its list behind it ---- */
-.ow-strip { position: relative; display: grid; gap: var(--ow-1); padding: var(--ow-2) var(--space-none); border-bottom: 1px solid var(--ow-hair); }
-.ow-strip-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ow-1) var(--ow-2); min-height: 2.75rem; }
-.ow-strip-title { margin: var(--space-none); font-size: var(--ow-fs-name); font-weight: var(--weight-900); }
 /* لما مفيش شيب عدد، العنوان نفسه بيبقى الزرار اللي بيفتح اللوحة — فبياخد شكل العنوان بالظبط. */
-.ow-strip-title--btn { display: inline-flex; align-items: center; min-height: 2.75rem; padding: var(--space-none); border: 0; background: transparent; color: inherit; font-family: inherit; cursor: pointer; }
-.ow-strip-title--btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; border-radius: var(--radius-55); }
-.ow-strip-count { display: inline-flex; align-items: center; gap: var(--space-40); min-height: 2.75rem; padding: var(--space-none) var(--space-70); border: 1px solid var(--ow-hair); border-radius: var(--radius-pill); font-size: var(--font-80); font-weight: var(--weight-700); color: var(--text-muted); background: transparent; transition: border-color var(--motion-200), background-color var(--motion-200), color var(--motion-200); }
-.ow-strip-count::before { content: ""; width: .42rem; height: .42rem; border-radius: var(--radius-circle); background: currentColor; opacity: var(--opacity-55); flex: none; }
-.ow-strip-count:hover { border-color: var(--ow-line-strong); background: var(--ow-wash); }
-.ow-strip-count.has-unread { color: var(--c-accent-ink); border-color: color-mix(in srgb, var(--c-accent) 45%, transparent); background: var(--ow-tint); }
-.ow-strip-count.has-unread::before { opacity: var(--opacity-100); }
 .ow-strip-note { display: none; font-size: var(--ow-fs-micro); color: var(--text-muted); margin-inline-start: auto; }
 .ow-switch { margin-inline-start: auto; position: relative; width: 3rem; height: 1.75rem; flex: none; border-radius: var(--radius-pill); background: var(--c-line); transition: background var(--motion-200); }
 .ow-switch span { position: absolute; top: .22rem; inset-inline-start: .22rem; width: 1.31rem; height: 1.31rem; border-radius: var(--radius-circle); background: var(--bg-card); box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: inset-inline-start var(--motion-200); }
@@ -7170,7 +7163,6 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 /* The phone tap-target floor (button:not(.tab-btn) { min-height: 44px }) is right for a button and
    wrong for a switch: it stretched the 3rem x 1.75rem pill into a 51x44 blue circle. The switch keeps
    its own height and gets its 44px target from the row instead. */
-.ow-strip .ow-switch { width: 3rem; height: 1.75rem; min-height: 1.75rem; }
 .ow-strip-note + .ow-switch { margin-inline-start: var(--ow-2); }
 .ow-install { display: inline-flex; align-items: center; gap: var(--space-35); }
 .ow-chip { min-height: 2.75rem; padding: var(--space-none) var(--space-60); font-size: var(--ow-fs-micro); font-weight: var(--weight-700); color: var(--text-muted); text-decoration: underline; text-underline-offset: .3em; }
@@ -7178,10 +7170,8 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-install-steps { flex-basis: 100%; font-size: var(--ow-fs-micro); color: var(--text-muted); line-height: var(--leading-160); justify-content: space-between; }
 
 /* ---- the notification list ---- */
-.ow-sheet-close { display: none; }
 /* زر إغلاق مودال صورة الإثبات ظاهر على كل المقاسات (زر ورقة الإشعارات بيظهر على الواسع بس). */
 .ow-photo-close { display: inline-flex; align-items: center; min-height: 2.75rem; padding: var(--space-none) var(--ow-2); font-weight: var(--weight-700); font-size: var(--ow-fs-label); color: var(--text-muted); }
-.ow-sheet.is-closed { display: none; }
 .ow-panel.is-closed { display: none; }
 .ow-sheet-head { display: flex; align-items: center; gap: var(--ow-2); justify-content: space-between; padding-bottom: var(--ow-2); border-bottom: 1px solid var(--ow-hair); }
 .ow-sheet-title { font-weight: var(--weight-900); font-size: var(--ow-fs-name); margin: var(--space-none); margin-inline-end: auto; }
@@ -7201,44 +7191,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 #ownerPortal .owner-notice-btn { min-height: 2.875rem; }
 .ow-new { display: inline-flex; align-items: center; gap: var(--space-30); font-size: var(--ow-fs-micro); font-weight: var(--weight-800); color: var(--c-accent-ink); }
 .ow-new::before { content: ""; width: .4rem; height: .4rem; border-radius: var(--radius-circle); background: currentColor; }
-@media (max-width: 1023.98px) {
-    /* بوابة المالك على الموبايل: لوحة الإشعارات كانت .ow-sheet مثبتة في أسفل الشاشة
-       (position: fixed، 78vh). الطبقة دي بتاخد اللمس، فالسحب عليها مابيسكرولش الصفحة
-       والضغط على اللي تحتها مايوصلش — البوابة كلها كانت بتتجمد بمجرد فتح الإشعارات.
-       على الشاشات الصغيرة بقت جزء من تدفق الصفحة: تتفتح تحت شريط الإشعارات، الصفحة
-       بتسكرول عادي، والضغط بيوصل لكل حاجة. الديسكتوب لسه دروب-داون (قاعدة 1024 فوق). */
-    .ow-sheet { position: static; inset: auto; max-height: min(60dvh, 26rem); overflow-y: auto; overscroll-behavior: contain; margin-top: var(--space-40); padding: var(--ow-2) var(--ow-3); background: var(--bg-card); border: 1px solid var(--ow-hair); border-radius: var(--ow-r); box-shadow: var(--ow-shadow); animation: ow-rise var(--motion-260) both; }
-    .ow-sheet::before { content: none; }
-    .ow-sheet-close { display: inline-flex; align-items: center; min-height: 2.75rem; padding: var(--space-none) var(--ow-2); font-weight: var(--weight-700); font-size: var(--ow-fs-label); color: var(--text-muted); }
-}
-/* Phones: the strip wraps, so the notifications switch used to end up alone on a
-   second line with its caption hidden. Below 561 the row is two lines instead:
-   the title and the unread count, then the switch with its own caption beside it. */
-@media (max-width: 560px) {
-    /* Owner strip reads as a card on a phone: it had no border, no padding and no surface, so the
-       switch, its caption and the install chip looked scattered instead of belonging to one card. */
-    body.owner-mode .ow-strip { border: 1px solid var(--ow-hair); border-radius: var(--ow-r); padding: var(--ow-2); background: var(--bg-card); }
-    /* The switch sat at the far edge of one grid column while its caption stayed at
-       the far edge of the other, and the × was pushed away from the install chip, so
-       the row read as loose pieces. A wrapping flex row keeps every caption beside
-       the control it belongs to. */
-    body.owner-mode .ow-strip-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--ow-2); row-gap: var(--space-40); }
-    body.owner-mode .ow-strip-title { order: 1; }
-    body.owner-mode .ow-strip-count { order: 2; margin-inline-start: auto; }
-    body.owner-mode .ow-strip-note { order: 3; display: inline; margin-inline-start: var(--space-none); }
-    body.owner-mode .ow-switch { order: 4; margin-inline-start: var(--space-none); }
-    body.owner-mode .ow-install, body.owner-mode .ow-install-steps { order: 5; flex: 1 0 100%; justify-content: flex-start; gap: var(--ow-1); }
-    body.owner-mode .ow-chip { flex: 1 1 auto; text-align: start; padding-inline-start: var(--space-none); }
-}
 @media (min-width: 720px) { .ow-strip-note { display: inline; } }
-@media (min-width: 1024px) {
-    /* اللوحة مطلقة جوّه حاوية الزر نفسه: تفتح تحته بالظبط ومحاذية له من ناحية
-       inline-end، وبتكبر ناحية وسط الشاشة. قبل كده كانت مطلقة جوّه .ow-strip
-       الفاضي، فكانت تطلع بعيدة عن الزر وفوق كارت الشهر ومتقصّة من تحت. */
-    .ow-head-notifs { position: relative; }
-    .ow-sheet { position: absolute; inset-inline-start: auto; inset-inline-end: 0; top: calc(100% + var(--space-40)); width: min(26rem, calc(100vw - var(--space-100) * 2)); max-height: min(24rem, calc(100dvh - 13rem)); overflow-y: auto; overscroll-behavior: contain; z-index: var(--z-dropdown); background: var(--bg-card); border: 1px solid var(--ow-hair); border-radius: var(--ow-r) var(--ow-r-notch) var(--ow-r) var(--ow-r); box-shadow: var(--ow-shadow-lift); padding: var(--ow-2) var(--ow-3); animation: ow-rise var(--motion-260) both; }
-    .ow-head-notifs .ow-sheet-close { display: inline-flex; align-items: center; min-height: 2.75rem; padding: var(--space-none) var(--ow-2); font-weight: var(--weight-700); font-size: var(--ow-fs-label); color: var(--text-muted); }
-}
 
 /* ---- the month sheet: the one element allowed to sit above the page ---- */
 .ow-month {
@@ -7453,14 +7406,11 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 
 /* ---- desktop: a wide statement over three equal ledger cards ---- */
 @media (min-width: 1024px) {
-    /* the page opens on the statement: the head and the notification row stay
-       tight so the month sheet starts high on the first screen */
+    /* the page opens on the statement: the head stays tight so the month
+       sheet starts high on the first screen */
     #ownerPortal { --ow-gap: var(--ow-4); }
     .ow-head { padding-bottom: var(--ow-1); }
-    .ow-strip { padding: var(--ow-1) var(--space-none); }
     .ow-head-side { flex: 0 0 auto; flex-direction: row; align-items: center; justify-content: flex-end; gap: var(--space-70); flex-wrap: wrap; }
-    .ow-head-notifs { justify-content: flex-end; }
-    .ow-strip { padding: var(--space-none); border-bottom: 0; }
     .ow-greeting { font-size: clamp(2.05rem, 2.2vw, 2.05rem); }
     .ow-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--ow-3); row-gap: var(--ow-3); }
     .ow-month { grid-template-columns: 13rem minmax(0, 1fr); column-gap: var(--ow-5); padding: var(--ow-4) var(--ow-5) var(--ow-3); }
