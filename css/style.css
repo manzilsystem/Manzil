@@ -7828,6 +7828,13 @@ body.owner-mode .header-sync-dot { display: none; }
 .app-card:has(#totalExpenseDisplay) .dashboard-kpi-icon { color: var(--c-expense); background: var(--c-expense-soft); border-color: var(--c-expense-line); }
 #totalIncomeDisplay { color: var(--c-income); }
 #totalExpenseDisplay { color: var(--c-expense); }
+/* مسميات شهور الرسم: الاسم كامل («أغسطس» مش «أغسط»). على الموبايل الأعمدة
+   بتاخد مساحة الفراغ اللي بينها والتسمية تنزل ١١px بدل ما الاسم يتقطع. */
+@media (max-width: 480px) {
+    #cashFlowChartContainer { gap: var(--space-none); }
+    #cashFlowChartContainer .cash-flow-label { font-size: 11px; }
+}
+
 .dashboard-balance { border-top: 3px solid var(--c-cash); background: var(--c-surface); }
 .dashboard-balance-icon { color: var(--c-cash); background: var(--c-cash-soft); border-color: var(--c-cash-line); }
 .dashboard-balance-figure { color: var(--c-text); }
