@@ -1155,7 +1155,11 @@ function renderRecent() {
 
 function renderNotices() {
     const c = document.getElementById('noticeBoardContent');
-    if (!state.notices.length) { c.innerHTML = '<p class="text-slate-500 text-xs text-center py-2">لا توجد إعلانات</p>'; return; }
+    // قسم «إعلانات العمارة» بيختفي وهو فاضي. النشر بقى له زر دايم في الإجراءات السريعة،
+    // فأزرار «نشر» و«نسخ» بتختفي معاه لأنها مش ليها معنى من غير إعلانات.
+    const section = c ? c.closest('details') : null;
+    if (section) section.classList.toggle('hidden', !state.notices.length);
+    if (!state.notices.length) { c.innerHTML = ''; return; }
     c.innerHTML = state.notices.slice().reverse().map(n => `
         <div class="app-input p-3 rounded-2xl border">
             <p class="text-xs leading-relaxed whitespace-pre-line">${esc(toArabicDigits(n.text))}</p>
