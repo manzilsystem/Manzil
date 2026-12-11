@@ -638,7 +638,7 @@ function renderDashboard() {
     // ٢) تحصيلات الشهر: النقد اللي دخل الخزنة في الشهر (نفس أساس تقرير الخزنة).
     setFigure(document.getElementById('totalIncomeDisplay'), dashboardCashMonthTotal('income', month));
     const incomeLabel = document.getElementById('incomePeriodLabel');
-    if (incomeLabel) incomeLabel.textContent = `${monthLabel} · الإجمالي ${fmtMoney(lifetimeIncome)}`;
+    if (incomeLabel) incomeLabel.textContent = `${monthLabel} · إجمالي كل التحصيلات ${fmtMoney(lifetimeIncome)}`;
 
     // ٣) المتأخرات: إجمالي المتبقي على الشقق من كل الشهور.
     const arrears = dashboardArrearsSummary();
@@ -686,7 +686,7 @@ function renderDashboard() {
     // ٥) المصروفات: مصروفات الشهر النقدية + الإجمالي الكلي.
     setFigure(document.getElementById('totalExpenseDisplay'), dashboardCashMonthTotal('expenses', month));
     const expenseLabel = document.getElementById('expensePeriodLabel');
-    if (expenseLabel) expenseLabel.textContent = `${monthLabel} · الإجمالي ${fmtMoney(lifetimeExpense)}`;
+    if (expenseLabel) expenseLabel.textContent = `${monthLabel} · إجمالي كل المصروفات ${fmtMoney(lifetimeExpense)}`;
 
     // ٦) الشقق: مسددة وغير مسددة للشهر الحالي.
     const statuses = (Array.isArray(state.residents) ? state.residents : []).map(resident => getResidentBillingStatus(resident));
