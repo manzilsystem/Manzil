@@ -8280,21 +8280,35 @@ body.owner-mode .app-space-switch { display: none !important; }
    فالسويتش بنصّه (137px) كان بيزاحم وينزل سطر لوحده والهيدر بيطول لـ111px.
    الحل: السويتش يفضل بالنص «البرج | المنصة» بس بخط وحشو أصغر (≈105px)، واللوجو
    36px، والمسافات 2px، ومفيش لف للصف. الأزرار بتفضل 44×44 وكل الوظائف زي ما هي.
-   اسم البرج بيفضل ظاهر على ٣٩٠ (مقطوع بـ…) والحساب تحته؛ اللوجو هو اللي بيتخبى
-   عشان يفضى له ٤٤px. */
+   اسم البرج بيفضل ظاهر كامل على ٣٩٠ والحساب تحته؛ اللوجو هو اللي بيتخبى عشان
+   يفضى له ٤٤px. وعلى العروض اللي الاسم مش بيدخل فيها كامل، الاسم يختفي واللوجو
+   يرجع — ممنوع «…» في نص الاسم. */
 @media (max-width: 480px) {
-    header > .container { padding-inline: var(--space-50); flex-wrap: nowrap; }
-    header > .container > div:first-child { gap: var(--space-50); }
-    header > .container > div:last-child { gap: 2px; flex-wrap: nowrap; min-width: 0; }
+    header > .container { padding-inline: var(--space-40); flex-wrap: nowrap; }
+    header > .container > div:first-child { gap: var(--space-40); }
+    header > .container > div:last-child { gap: var(--space-none); flex-wrap: nowrap; min-width: 0; }
     /* اللوجو هو اللي بيتنازل عن مكانه على الموبايل الضيق، مش اسم البرج:
-       الاسم بيفضل ظاهر ومقطوع بـ… والحساب تحته، وكل الأزرار زي ما هي. */
+       الاسم بيفضل ظاهر كامل والحساب تحته، وكل الأزرار زي ما هي. */
     .header-brand-mark { display: none; }
     .header-brand-text { min-width: 0; max-width: 7rem; }
-    #headerBuildingTitle { font-size: 11px; }
+    #headerBuildingTitle { font-size: 10px; }
     .header-brand-text p { font-size: 10px; }
-    .app-space-switch { padding: 2px; gap: 2px; }
-    .app-space-switch .app-space-switch__opt { font-size: 11px; padding-inline: 3px; gap: 2px; }
-    .app-space-switch__opt i { font-size: 13px; }
+    .app-space-switch { padding: 2px; gap: 1px; }
+    .app-space-switch .app-space-switch__opt { font-size: 10px; padding-inline: 2px; gap: 1px; }
+    .app-space-switch__opt i { font-size: 12px; }
+}
+
+/* بوابة المدير على العروض الأضيق: الاسم مش بيدخل كامل (٦ عناصر + السويتش)،
+   فالقاعدة إن الاسم يا إما يظهر كامل يا إما يختفي — ممنوع «…» في نص الاسم.
+   فالاسم بيختفي واللوجو بيرجع مكانه، والحساب بيفضل زي ما هو. */
+@media (max-width: 379px) {
+    body:not(.owner-mode) .header-brand-text { display: none; }
+    body:not(.owner-mode) .header-brand-mark { display: flex; width: 28px; height: 28px; }
+}
+
+/* أضيق من كده مفيش مكان حتى للوجو: الهيدر بيفضل أزرار بس. */
+@media (max-width: 340px) {
+    body:not(.owner-mode) .header-brand-mark { display: none; }
 }
 
 /* ===== Wide desktop (>=1600px): المحتوى بيكبر مع الشاشة =====
