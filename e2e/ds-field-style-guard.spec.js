@@ -34,6 +34,8 @@ test('resident modal fields keep the shared field style on a 390 phone', async (
     await page.setViewportSize({ width: 390, height: 844 });
     await loadShell(page);
     await page.waitForFunction(() => typeof window.openResidentModal === 'function');
+    // الخط لازم يكون نزل قبل القياس: تحت الحمل كان الارتفاع بيطلع ٤٣ لو القياس سبق تحميل Cairo.
+    await page.evaluate(() => (document.fonts ? document.fonts.ready : null));
     await page.evaluate(SEED);
     await page.evaluate(() => openResidentModal('add'));
     await page.waitForSelector('#residentModal .sticky-modal-card');
@@ -65,6 +67,7 @@ test('notice modal text area keeps the shared field style on a 390 phone', async
     await page.setViewportSize({ width: 390, height: 844 });
     await loadShell(page);
     await page.waitForFunction(() => typeof window.openNoticeModal === 'function');
+    await page.evaluate(() => (document.fonts ? document.fonts.ready : null));
     await page.evaluate(SEED);
     await page.evaluate(() => openNoticeModal());
     await page.waitForSelector('#noticeModal');
