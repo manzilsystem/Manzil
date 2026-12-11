@@ -82,7 +82,7 @@ test('arrears report maps every unpaid month to one detail row', () => {
 
 function loadExporters({ manager = true, report = adjustmentsReport, arrears } = {}) {
     const calls = { excel: [], toasts: [] };
-    const code = ['arrearsExportFileSuffix', 'exportAdjustmentsReportExcel', 'exportArrearsExcel'].map(name => extractFunction(reportsSource, name)).join('\n');
+    const code = ['arrearsExportFileSuffix', 'reportExportNoPreviewNotice', 'exportAdjustmentsReportExcel', 'exportArrearsExcel'].map(name => extractFunction(reportsSource, name)).join('\n');
     const sandbox = {
         state: { buildingName: 'عمارة النور' },
         requireManager: () => manager,
@@ -109,10 +109,14 @@ test('adjustments Excel export uses the previewed snapshot and a scoped filename
     assert.match(calls.excel[0][1], /الإعفاءات والتخفيضات/);
 });
 
-test('adjustments Excel export does nothing without a fresh preview or manager access', () => {
+test('adjustments Excel export warns instead of doing nothing when there is no fresh preview', () => {
     const noPreview = loadExporters({ report: null });
     noPreview.api.exportAdjustmentsReportExcel();
     assert.equal(noPreview.calls.excel.length, 0);
+    // السكوت كان العيب: مفيش ملف ومفيش كلام. لازم رسالة تقول السبب.
+    assert.equal(noPreview.calls.toasts.at(-1).type, 'error');
+    assert.match(noPreview.calls.toasts.at(-1).message, /مفيش معاينة جاهزة/);
+    // غير المدير: برضه مفيش تصدير، لكن الرسالة دي عن البيانات مش عن الصلاحية.
     const notManager = loadExporters({ manager: false });
     notManager.api.exportAdjustmentsReportExcel();
     assert.equal(notManager.calls.excel.length, 0);
