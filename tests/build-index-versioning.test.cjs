@@ -71,6 +71,23 @@ test('version.json carries the same release as the service worker cache and the 
     assert.ok(telemetry.includes(`const RELEASE = '${version.release}';`), 'the running release must equal the deployed one');
 });
 
+test('a change inside a partial alone moves the release, so the shell is never cached under an old id', () => {
+    const dir = makeBuildDir();
+    build(dir);
+    const before = JSON.parse(fs.readFileSync(path.join(dir, 'version.json'), 'utf8')).release;
+
+    // index.html is generated from src/partials and is not an asset folder entry,
+    // so before this guard an HTML-only change kept the same release id: the
+    // service worker kept the old cached shell and the update check saw no news.
+    fs.appendFileSync(path.join(dir, 'src', 'partials', 'main-tabs.html'), '\n<!-- partial-only change -->\n');
+    build(dir);
+
+    const after = JSON.parse(fs.readFileSync(path.join(dir, 'version.json'), 'utf8')).release;
+    assert.notEqual(after, before, 'an HTML-only change must move the release id');
+    const sw = fs.readFileSync(path.join(dir, 'sw.js'), 'utf8');
+    assert.ok(sw.includes(`const CACHE_NAME = '${after}';`), 'the shell cache must take the new release id');
+});
+
 test('a stale version.json fails the build check', () => {
     const dir = makeBuildDir();
     build(dir);
