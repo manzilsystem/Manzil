@@ -1866,6 +1866,13 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     /* The totals row kept its text but the block's frame cut its lower half. */
     #printableArea .report-block, #printableArea .sheet-wrap { overflow: visible !important; }
     #printableArea .sheet-table tfoot tr td { padding-bottom: var(--space-40) !important; }
+    /* إطار الجدول كان بيقطع صف الإجمالي: الحد السفلي بيتحسب على ارتفاع الجدول في الشاشة،
+       والصف في الطباعة بيطلع أطول منه بـ٤px فيعدّي عليه. الحد اتنقل من الإطار لخلايا الصف نفسه. */
+    #printableArea .report-table-wrap, #printableArea .sheet-wrap { border-bottom: 0 !important; }
+    #printableArea .sheet-table tfoot td { border-bottom: 1px solid var(--border-color) !important; }
+    /* خط Cairo بيطلع صندوق حروفه ١٩px عند ٩.٩٨px، وارتفاع السطر ١٢px، فحروف صف الإجمالي
+       كانت بتعدّي حد الصف ويتقص منها جزء. ارتفاع السطر في صف الإجمالي بقى يكفي صندوق الخط. */
+    #printableArea .sheet-table tfoot td, #printableArea .statement-table tfoot td { line-height: 1.9 !important; }
 
     /* A card that starts at the bottom of a page must not continue on the next one alone. */
     #printableArea .report-block, #printableArea .report-preview-flow > .report-block,
