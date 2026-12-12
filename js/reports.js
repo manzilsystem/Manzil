@@ -4896,6 +4896,39 @@ function activateReportLiveCard(tab) {
     runReportLiveUpdate(card);
 }
 
+const REPORT_SCROLL_HINT_TEXT = 'اسحب الجدول أفقيًا لبقية الأعمدة';
+
+/** جداول التقارير اللي عرضها أكبر من الكارت لازم يبان إن فيه سكرول. */
+function syncReportScrollHints(root) {
+    const scope = root || document;
+    scope.querySelectorAll('.report-panel .sheet-wrap').forEach((wrap) => {
+        const next = wrap.nextElementSibling;
+        let hint = next && next.classList && next.classList.contains('report-scroll-hint') ? next : null;
+        const overflowing = wrap.scrollWidth > wrap.clientWidth + 2;
+        if (overflowing && !hint) {
+            hint = document.createElement('p');
+            hint.className = 'report-scroll-hint no-print';
+            hint.textContent = REPORT_SCROLL_HINT_TEXT;
+            wrap.insertAdjacentElement('afterend', hint);
+        } else if (!overflowing && hint) {
+            hint.remove();
+        }
+    });
+}
+
+function initReportScrollHints() {
+    if (typeof MutationObserver !== 'function') return;
+    let timer = null;
+    const schedule = () => {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => { timer = null; syncReportScrollHints(); }, 200);
+    };
+    const area = document.getElementById('printableArea') || document.body;
+    new MutationObserver(schedule).observe(area, { childList: true, subtree: true });
+    window.addEventListener('resize', schedule);
+    schedule();
+}
+
 function initReportLiveReports() {
     const cards = reportLiveCards();
     cards.forEach((card) => {
@@ -4965,6 +4998,7 @@ function initReportLiveReports() {
 
     const active = [...document.querySelectorAll('[data-report-nav].is-active')][0];
     if (active) activateReportLiveCard(active.getAttribute('data-report-nav'));
+    initReportScrollHints();
     const step = document.querySelector('[data-report-step="preview"]');
     if (step) step.textContent = 'التقرير';
 }
