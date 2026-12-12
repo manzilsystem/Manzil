@@ -3207,6 +3207,23 @@ test('«إيه الفرق بين المصروف المسجل والمدفوع؟�
     assert.doesNotMatch(text, /مقارنة/, 'مايقارنش شهر بشهر');
 });
 
+test('«إيه اللي محتاج قرار مني؟» بيرد ببنود من بيانات العمارة مش «ماوصلتش للمقصود»', () => {
+    const { api, context } = createHarness(true, { role: 'manager' });
+    vm.runInContext(`
+        state.subscriptionDueDay = 1;
+        state.subscriptionGraceDays = 20;
+        state.cashAccountBalances = { main: 2700, development: 7000, emergency: 0 };
+        state.expenses.push({ id: 'e9', month: 'نوفمبر 2026', title: 'سباكة', amount: 500, category: 'صيانة', cashAccountCode: 'main', date: '2026-12-02T10:00:00.000Z' });
+    `, context);
+    const answer = api.answerAssistantQuery('إيه اللي محتاج قرار مني؟', NOW);
+    assert.equal(answer.id, 'decision_needed');
+    const text = String(answer.html).replace(/<[^>]+>/g, ' ');
+    assert.doesNotMatch(text, /ماوصلتش/, 'مايردش «ماوصلتش» وفيه بيانات');
+    assert.match(text, /تحصيل/, 'فيه بند تحصيل');
+    assert.match(text, /صندوق الطوارئ/, 'فيه بند صندوق الطوارئ الفاضي');
+    assert.match(text, /٥٠٠|500/, 'فيه رقم فعلي من البيانات');
+});
+
 test('the morning brief shows once a day, even after reopening the chat or reloading', () => {
     const { api } = createHarness(true, { role: 'manager' });
     const morning = new Date(2026, 10, 30, 9, 0, 0);
