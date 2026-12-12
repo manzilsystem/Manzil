@@ -2130,6 +2130,59 @@ function buildArrearsReport(filters = {}, now = appNow()) {
     };
 }
 
+/**
+ * الشهور اللي مستحقة ولسه مسدّدة جزئيًا وفي نفس الوقت جوه مهلة السماح: مش متأخرات لسه،
+ * لكنها بتظهر «غير محصّل» في تقرير الفترة. محسوبة من إعدادات المبنى (يوم الاستحقاق + أيام السماح)،
+ * ومش مكتوبة بالكود، وبترجع فاضية لو مفيش شهر جوه المهلة فعلًا.
+ */
+function getGraceWindowUnpaidMonths(now = appNow()) {
+    const today = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
+    const dueDay = Math.min(31, Math.max(1, Number(state.subscriptionDueDay) || 1));
+    const graceDays = Math.min(31, Math.max(0, Number(state.subscriptionGraceDays) || 0));
+    const currentKey = monthLabelToKey(getCurrentMonth());
+    if (!currentKey) return [];
+    const [year, month] = currentKey.split('-').map(Number);
+    const previousKey = month === 1 ? `${year - 1}-12-01` : `${year}-${String(month - 1).padStart(2, '0')}-01`;
+    const months = [];
+    [currentKey, previousKey].forEach(key => {
+        const [y, m] = key.split('-').map(Number);
+        const daysInMonth = new Date(y, m, 0).getDate();
+        const dueDate = new Date(y, m - 1, Math.min(dueDay, daysInMonth));
+        const lastGraceDate = new Date(dueDate.getTime());
+        lastGraceDate.setDate(lastGraceDate.getDate() + graceDays);
+        lastGraceDate.setHours(23, 59, 59, 999);
+        if (today < dueDate || today > lastGraceDate) return;
+        const label = monthKeyToLabel(key);
+        let unpaidCents = 0;
+        (Array.isArray(state.residents) ? state.residents : []).forEach(resident => {
+            if (typeof isResidentActiveInMonth === 'function' && !isResidentActiveInMonth(resident, key)) return;
+            const due = Number(typeof getMonthlyDueAmountForMonth === 'function'
+                ? getMonthlyDueAmountForMonth(resident, label)
+                : resident.monthlyAmount) || 0;
+            const paid = Number(typeof getMonthlyDuePaidAmount === 'function'
+                ? getMonthlyDuePaidAmount(resident.id, label)
+                : 0) || 0;
+            unpaidCents += Math.max(0, Math.round(due * 100) - Math.round(paid * 100));
+        });
+        if (unpaidCents <= 0) return;
+        months.push({
+            monthKey: key,
+            monthLabel: label,
+            lastGraceLabel: `${lastGraceDate.getDate()} ${monthsNames[lastGraceDate.getMonth()]}`,
+            unpaid: unpaidCents / 100
+        });
+    });
+    return months;
+}
+
+/** سطر واحد يقول للمستخدم ليه الشهر ده مش متأخرات لسه؛ فاضي لو مفيش شهر جوه المهلة. */
+function graceWindowUnpaidNotice(now = appNow()) {
+    const months = getGraceWindowUnpaidMonths(now);
+    if (!months.length) return '';
+    const parts = months.map(item => `${item.monthLabel} مستحق ولسه في مهلة السماح لحد ${item.lastGraceLabel}، فمش محسوب متأخرات لسه`);
+    return parts.join(' · ') + '.';
+}
+
 function getActiveBuildingMonths() {
     const set = new Set([getCurrentMonth()]);
     state.income.forEach(i => { if (i.month) set.add(i.month); });

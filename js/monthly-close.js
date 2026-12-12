@@ -418,14 +418,14 @@ async function exportMonthlyClosePdf() {
         root = document.createElement('section');
         root.dir = 'rtl';
         root.lang = 'ar';
-        applyReportExportSheet(root, html);
+        const paper = applyReportExportSheet(root, html);
         root.style.background = REPORT_PDF_PALETTE.surface;
         root.innerHTML = html;
         // الورقة لازم تكون في التدفق العادي جوه stage خارج الشاشة: html2pdf بيقيس نسخة منها،
         // وأي ورقة position:fixed بتتقاس بارتفاع صفر فالناتج يطلع صفحة فاضية فيها التذييل بس.
         mountReportExportRoot(root);
 
-        const pdfBlob = await renderReportRootToPdfBlob(root, 'manzil_monthly_close_' + report.monthKey.slice(0, 7) + '.pdf', { key: 'A4', w: 210, h: 297 });
+        const pdfBlob = await renderReportRootToPdfBlob(root, 'manzil_monthly_close_' + report.monthKey.slice(0, 7) + '.pdf', paper);
 
         if (!(pdfBlob instanceof Blob) || pdfBlob.type !== 'application/pdf' || pdfBlob.size < 100) {
             throw new Error('monthly_close_pdf_generation_failed');
