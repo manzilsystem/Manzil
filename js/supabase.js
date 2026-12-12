@@ -1769,6 +1769,24 @@ async function submitPasswordRecovery(event) {
     }
 }
 
+/**
+ * الجلسة ممكن تتغيّر وهي بتحمّل (تجديد توكن، أو جلسة أحدث من نفس الحساب)، فالتحميل بيتلغي
+ * و`isCurrentAuthSession` بترجع false. قبل كده كنا بنرجّع المستخدم لشاشة الدخول من غير كلمة
+ * حتى لو كلمة المرور صح. هنا بنعيد التحميل مرة واحدة بالجلسة الحالية، وبس لو نفس المستخدم.
+ * @param {string} expectedUserId
+ */
+async function reloadStateWithCurrentSession(expectedUserId) {
+    const current = activeSession;
+    if (!current || !expectedUserId || current.user?.id !== expectedUserId) return false;
+    try {
+        const loaded = await loadState();
+        if (!loaded) return false;
+        return isCurrentAuthSession(current, authGeneration);
+    } catch (error) {
+        return false;
+    }
+}
+
 async function submitSupabaseLogin(event) {
     event.preventDefault();
     if (authLoading) return;
@@ -1911,9 +1929,13 @@ async function submitSupabaseLogin(event) {
         const generation = authGeneration;
         const loaded = await loadState();
         if (!loaded || !isCurrentAuthSession(session, generation)) {
-            clearAuthenticatedState();
-            setAuthModal(true);
-            return;
+            // جلسة اتغيّرت أثناء التحميل: محاولة تانية بالجلسة الحالية قبل أي رجوع للدخول.
+            const recovered = await reloadStateWithCurrentSession(session.user?.id);
+            if (!recovered) {
+                clearAuthenticatedState();
+                showSupabaseError('تعذر تحميل بيانات المبنى، جرّب تدخل تاني.');
+                return;
+            }
         }
         if (ownerMustChangePin) {
             setAuthModal(false);
@@ -2425,9 +2447,12 @@ async function initSupabaseApp() {
                     const loaded = await loadState();
                     if (passwordRecoveryPending) return;
                     if (!loaded || !isCurrentAuthSession(session, generation)) {
-                        clearAuthenticatedState();
-                        setAuthModal(true);
-                        return;
+                        const recovered = await reloadStateWithCurrentSession(session.user?.id);
+                        if (!recovered) {
+                            clearAuthenticatedState();
+                            setAuthModal(true, 'تعذر تحميل بيانات المبنى، جرّب تدخل تاني.');
+                            return;
+                        }
                     }
                     if (ownerMustChangePin) {
                         setAuthModal(false);
