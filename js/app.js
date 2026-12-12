@@ -301,15 +301,19 @@ function initBrandChrome() {
             const wait = Math.max(0, 400 - (performance.now() - startedAt));
             setTimeout(() => { splash.style.animationPlayState = 'running'; }, wait);
         };
-        const shellReady = () => {
-            const shell = document.querySelector('.auth-shell');
-            if (!shell) return false;
-            const style = getComputedStyle(shell);
-            return style.display !== 'none' && style.visibility !== 'hidden' && shell.getBoundingClientRect().height > 0;
+        const shown = (selector) => {
+            const node = document.querySelector(selector);
+            if (!node) return false;
+            const style = getComputedStyle(node);
+            return style.display !== 'none' && style.visibility !== 'hidden' && node.getBoundingClientRect().height > 0;
         };
-        const poll = setInterval(() => { if (shellReady()) { clearInterval(poll); dismiss(); } }, 100);
+        // أي واجهة من التطبيق تعني إن السبلاش خلص شغله: شاشة الدخول أو الشاشة الرئيسية أو بوابة المالك.
+        // كان مربوط بشاشة الدخول بس، فمسار المدير كان يفضل تحت السبلاش ثواني زيادة.
+        const appReady = () => document.body.classList.contains('session-locked')
+            || shown('.auth-shell') || shown('#tab-home') || shown('#ownerPortal');
+        const poll = setInterval(() => { if (appReady()) { clearInterval(poll); dismiss(); } }, 100);
         // لو الإقلاع اتأخر أو فشل، السبلاش ما يفضلش للأبد
-        setTimeout(() => { clearInterval(poll); dismiss(); }, 8000);
+        setTimeout(() => { clearInterval(poll); dismiss(); }, 3000);
     }
 }
 

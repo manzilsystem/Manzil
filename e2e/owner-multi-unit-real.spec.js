@@ -217,7 +217,30 @@ test('a manager links a second apartment to the same owner phone, and the owner 
     await page.fill('#newOwnerPin', OWNER_PIN);
     await page.fill('#confirmOwnerPin', OWNER_PIN);
     await page.click('#ownerPinChangeModal button[type="submit"]');
-    await expect(page.locator('#ownerPortal')).toBeVisible({ timeout: 60_000 });
+    // الانتظار هنا على الشرط نفسه لا على مهلة عمياء: بوابة المالك ظاهرة، وmodal-open خرج من البودي.
+    // الفحص ده كان بيفشل أحياناً لأن الـ60 ثانية كانت بتضيع على حالة واحدة بدون ما تقول إيه اللي ناقص.
+    await page.waitForFunction(() => {
+        const portal = document.getElementById('ownerPortal');
+        if (!portal) return false;
+        const style = getComputedStyle(portal);
+        const visible = style.display !== 'none' && style.visibility !== 'hidden' && portal.getBoundingClientRect().height > 0;
+        return visible && !document.body.classList.contains('modal-open');
+    }, null, { timeout: 25_000 }).catch(async () => {
+        const state = await page.evaluate(() => {
+            const portal = document.getElementById('ownerPortal');
+            const style = portal ? getComputedStyle(portal) : null;
+            const openModals = [...document.querySelectorAll('.modal')].filter((m) => getComputedStyle(m).display !== 'none').map((m) => m.id);
+            return {
+                portalClass: portal ? portal.className : 'missing',
+                portalDisplay: style ? style.display : 'n/a',
+                portalHeight: portal ? Math.round(portal.getBoundingClientRect().height) : 0,
+                bodyClass: document.body.className,
+                openModals,
+                splash: !!document.getElementById('appSplash')
+            };
+        });
+        throw new Error('owner portal never opened after the PIN change; DOM state: ' + JSON.stringify(state));
+    });
 
     // بيانات المالك بتتحمّل بعد ظهور البوابة، فبنستنى الشقتين توصلوا للـstate
     // قبل ما نعدّ الأزرار — وإلا العدّاد بيقيس سباق تحميل مش نتيجة.
