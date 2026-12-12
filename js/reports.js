@@ -2198,7 +2198,13 @@ function buildPeriodComparisonHtml(currentReport, purposeFilter, cashAccountFilt
 async function generatePeriodReport() {
     if (!requireManager()) return;
     const { from, to } = getPeriodReportSelection();
-    if (!from || !to) { toast('اختر شهر البداية والنهاية','error'); return; }
+    if (!from || !to) {
+        // الرسالة لازم تحل مكان التقرير، مش توست بس: ترك التقرير زي ما هو بيسيب
+        // ماركر «جارٍ تحديث التقرير…» أو رسالة قديمة مكتوبة على شاشة مافيهاش تقرير.
+        clearPeriodReportPreview('اختر شهر البداية والنهاية');
+        toast('اختر شهر البداية والنهاية','error');
+        return;
+    }
     const purposeFilter = getReportPurposeFilter('periodReportPurpose');
     const cashAccountFilter = getReportCashAccountFilter('periodReportCashAccount');
     const residentFilter = getReportResidentFilter('periodReportResident');
