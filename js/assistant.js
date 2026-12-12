@@ -3319,6 +3319,62 @@ function buildAssistantArrearsAnswer(now = appNow(), options = {}) {
 }
 
 
+/** «إيه اللي محتاج قرار مني؟»: بنود من بيانات العمارة نفسها، كل بند برقمه، مش كلام عام. */
+function isAssistantDecisionNeededQuestion(normalized) {
+    return /(?:قرار|اقرر|أقرر)/.test(normalized)
+        && /(?:محتاج|محتاجه|محتاجة|مستني|مستنيه|معلقه|معلقة|يفضل|لازم)/.test(normalized);
+}
+
+function buildAssistantDecisionNeededAnswer(now = appNow()) {
+    const items = [];
+    const monthLabel = getAssistantNowLabel(now);
+    // ١) فلوس لسه على الشقق (متأخرات عدّت السماح، أو متبقي الشهر الحالي).
+    const arrears = getAssistantArrearsSnapshot(now);
+    const monthSummary = getAssistantMonthSummary({ type: 'month', label: monthLabel, months: [monthLabel] }, now);
+    const owing = Array.isArray(monthSummary.unpaid) ? monthSummary.unpaid.filter(item => Number(item.outstanding) > 0) : [];
+    if (arrears.totalDebt > 0) {
+        items.push(`تحصيل متأخرات: ${assistantMoney(arrears.totalDebt)} على ${assistantApartmentCount(arrears.overdueResidents)} عدّت فترة السماح — تحدد مين تتابعه الأول.`);
+    } else if (owing.length) {
+        const topUnit = [...owing].sort((a, b) => Number(b.outstanding) - Number(a.outstanding))[0];
+        items.push(`تحصيل ${monthLabel}: ${assistantMoney(monthSummary.outstandingTotal)} على ${assistantApartmentCount(owing.length)} لسه في فترة السماح — أعلى واحدة ${assistantApartmentLabel(topUnit.resident)} بـ${assistantMoney(topUnit.outstanding)}.`);
+    }
+    // ٢) مصروف مسجل ولسه ما خرجش من الخزنة.
+    const names = getAssistantMonthNames();
+    const labelForDate = value => {
+        const date = value ? new Date(value) : null;
+        if (!date || Number.isNaN(date.getTime())) return '';
+        return `${names[date.getMonth()]} ${date.getFullYear()}`;
+    };
+    const expenses = Array.isArray(state.expenses) ? state.expenses : [];
+    const pendingCash = expenses.filter(item => String(item.month || '') === monthLabel && labelForDate(item.date) !== monthLabel);
+    const pendingTotal = Math.round(pendingCash.reduce((sum, item) => sum + (Number(item.amount) || 0), 0) * 100) / 100;
+    if (pendingTotal > 0) {
+        items.push(`مصروف مسجل على ${monthLabel} ولسه ما خرجش: ${assistantMoney(pendingTotal)} — تقرر تصرفه من أنهي صندوق أو تأجله.`);
+    }
+    // ٣) سيولة الصندوق الاحتياطي.
+    const cash = getAssistantCashSnapshot();
+    const emergency = cash.balances.find(item => item.code === 'emergency');
+    if (emergency && Number(emergency.amount) <= 0) {
+        items.push('صندوق الطوارئ صفر — تحدد تحوّل له مبلغ من الصندوق الرئيسي أو التطوير.');
+    }
+    // ٤) صافي الشهر بالسالب.
+    if (Number(monthSummary.net) < 0) {
+        items.push(`صافي ${monthLabel} سالب ${assistantMoney(Math.abs(Number(monthSummary.net)))} — تقرر تغطيته من أي صندوق.`);
+    }
+    // ٥) أكبر مصروف لو بياخد نص مصروفات الشهر أو أكتر.
+    const monthExpenses = expenses.filter(item => String(item.month || '') === monthLabel);
+    const monthTotal = Math.round(monthExpenses.reduce((sum, item) => sum + (Number(item.amount) || 0), 0) * 100) / 100;
+    const biggest = monthExpenses.slice().sort((a, b) => Number(b.amount) - Number(a.amount))[0];
+    if (biggest && monthTotal > 0 && Number(biggest.amount) >= monthTotal / 2) {
+        items.push(`أكبر بند ${monthLabel}: ${String(biggest.title || 'مصروف')} بـ${assistantMoney(biggest.amount)} من إجمالي ${assistantMoney(monthTotal)} — يستاهل مراجعة قبل القفل.`);
+    }
+    if (!items.length) {
+        return { id: 'decision_needed', title: 'إيه اللي محتاج قرار منك', html: assistantNote(`مفيش بند مفتوح محتاج قرار في ${monthLabel}: التحصيل ماشي، ومفيش مصروف معلق، والسيولة سليمة.`) };
+    }
+    const html = `${assistantList(items.map(item => assistantEscape(item)))}${assistantNote('البنود دي محسوبة من بيانات العمارة نفسها، وكل واحد فيها برقمه — تحب أفتح أي واحد بالتفصيل؟')}`;
+    return { id: 'decision_needed', title: 'إيه اللي محتاج قرار منك', html };
+}
+
 /**
  * «إيه الفرق بين المصروف المسجل والمدفوع؟»
  * المصروف في التطبيق ليه شهر استحقاق (month) وتاريخ صرف (date) وممكن يختلفوا:
@@ -5309,6 +5365,10 @@ function answerAssistantQuery(text, now = appNow()) {
         }, resolveAssistantPeriod(text, now), null, text);
     }
     // مسودة مفتوحة ما تخطفش سؤال رصيد شقة واضح («شقة ١٩ عليها كام؟») — ده سؤال، مش تكملة بيانات.
+    // «إيه اللي محتاج قرار مني؟» — بنود مفتوحة من بيانات العمارة، مش رد «ماوصلتش للمقصود».
+    if (isAssistantDecisionNeededQuestion(normalized)) {
+        return withAssistantAnswerMeta(buildAssistantDecisionNeededAnswer(now), resolveAssistantPeriod(text, now), null, text);
+    }
     // «إيه الفرق بين المصروف المسجل والمدفوع؟» سؤال مقارنة داخل نفس الشهر، مش مقارنة شهور.
     if (isAssistantRecordedVsPaidQuestion(normalized)) {
         return withAssistantAnswerMeta(buildAssistantRecordedVsPaidAnswer(now, resolveAssistantPeriodWithContext(text, now)), resolveAssistantPeriod(text, now), null, text);
