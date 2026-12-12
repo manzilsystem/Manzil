@@ -3319,6 +3319,48 @@ function buildAssistantArrearsAnswer(now = appNow(), options = {}) {
 }
 
 
+/**
+ * «إيه الفرق بين المصروف المسجل والمدفوع؟»
+ * المصروف في التطبيق ليه شهر استحقاق (month) وتاريخ صرف (date) وممكن يختلفوا:
+ * المسجل على الشهر = اللي شهره هو الشهر المطلوب، والمدفوع = اللي تاريخ صرفه جوه الشهر.
+ */
+function buildAssistantRecordedVsPaidAnswer(now = appNow(), period = null) {
+    const label = (period && period.label) ? period.label : getAssistantNowLabel(now);
+    const names = getAssistantMonthNames();
+    const labelForDate = value => {
+        const date = value ? new Date(value) : null;
+        if (!date || Number.isNaN(date.getTime())) return '';
+        return `${names[date.getMonth()]} ${date.getFullYear()}`;
+    };
+    const expenses = Array.isArray(state.expenses) ? state.expenses : [];
+    const recorded = expenses.filter(item => String(item.month || '') === label);
+    const paid = expenses.filter(item => labelForDate(item.date) === label);
+    const sum = rows => Math.round(rows.reduce((total, item) => total + (Number(item.amount) || 0), 0) * 100) / 100;
+    const recordedTotal = sum(recorded);
+    const paidTotal = sum(paid);
+    const diff = Math.round((recordedTotal - paidTotal) * 100) / 100;
+    let html = assistantRow(`المسجل على ${label}`, assistantMoney(recordedTotal));
+    html += assistantRow(`المدفوع فعليًا في ${label}`, assistantMoney(paidTotal), 'good');
+    html += assistantRow('الفرق', assistantMoney(diff), diff > 0 ? 'warn' : 'good');
+    // البنود اللي بتشرح الفرق: مسجل على الشهر ولسه ما خرجش، أو خرج في الشهر وشهره مختلف.
+    const notPaidYet = recorded.filter(item => labelForDate(item.date) !== label);
+    const paidElsewhere = paid.filter(item => String(item.month || '') !== label);
+    if (notPaidYet.length) {
+        html += assistantList(notPaidYet.slice(0, 4).map(item =>
+            `مسجل على ${assistantEscape(label)} ولسه ما خرجش: ${assistantEscape(String(item.title || 'مصروف'))} — <strong>${assistantEscape(assistantMoney(item.amount))}</strong>${item.date ? ` · تاريخ الصرف ${assistantEscape(labelForDate(item.date))}` : ''}`));
+    }
+    if (paidElsewhere.length) {
+        html += assistantList(paidElsewhere.slice(0, 3).map(item =>
+            `خرج في ${assistantEscape(label)} وشهره ${assistantEscape(String(item.month || '—'))}: ${assistantEscape(String(item.title || 'مصروف'))} — <strong>${assistantEscape(assistantMoney(item.amount))}</strong>`));
+    }
+    if (!diff && !notPaidYet.length && !paidElsewhere.length) {
+        html += assistantNote('المسجل والمدفوع متطابقين في الفترة دي: كل مصروف مسجل على الشهر خرج في نفس الشهر.');
+    } else {
+        html += assistantNote('الفرق مش خطأ: المصروف بيتسجل على شهر استحقاقه، والفلوس بتخرج بتاريخ الصرف. الفرق ده هو اللي لسه ما خرجش من الخزنة (أو خرج وشهره مختلف).');
+    }
+    return { id: 'recorded_vs_paid', title: `المسجل مقابل المدفوع · ${label}`, html };
+}
+
 /** «مين أكتر واحد متأخر؟»: الجواب الاسم والرقم، مش كارت المتأخرات كله تاني. */
 function buildAssistantTopArrearsAnswer(now = appNow()) {
     const snapshot = getAssistantArrearsSnapshot(now);
@@ -3789,7 +3831,10 @@ function isAssistantExpectedCollectionQuestion(normalized) {
 
 /** «إيه الفرق بين المصروف المسجل والمدفوع؟» سؤال مقارنة، مش أمر تسجيل: «المسجل» فيها «سجل» بالغلط. */
 function isAssistantRecordedVsPaidQuestion(normalized) {
-    return /فرق/.test(normalized) && /(?:مسجل|مدفوع)/.test(normalized);
+    return /فرق/.test(normalized)
+        && /(?:مسجل|مسجله|مسجلة)/.test(normalized)
+        && /(?:مدفوع|مدفوعه|مدفوعة|اتدفع|اندفع|دفع فعلا)/.test(normalized)
+        && /(?:مصروف|مصاريف|فاتور)/.test(normalized);
 }
 
 /** «شقة ١٩ عليها كام؟» سؤال رصيد شقة، فمايتحولش لتكملة بيانات في مسودة مفتوحة. */
@@ -5264,6 +5309,10 @@ function answerAssistantQuery(text, now = appNow()) {
         }, resolveAssistantPeriod(text, now), null, text);
     }
     // مسودة مفتوحة ما تخطفش سؤال رصيد شقة واضح («شقة ١٩ عليها كام؟») — ده سؤال، مش تكملة بيانات.
+    // «إيه الفرق بين المصروف المسجل والمدفوع؟» سؤال مقارنة داخل نفس الشهر، مش مقارنة شهور.
+    if (isAssistantRecordedVsPaidQuestion(normalized)) {
+        return withAssistantAnswerMeta(buildAssistantRecordedVsPaidAnswer(now, resolveAssistantPeriodWithContext(text, now)), resolveAssistantPeriod(text, now), null, text);
+    }
     const operationFollowup = isAssistantResidentBalanceQuestion(normalized) ? null : mergeAssistantOperationFollowup(text, now);
     if (operationFollowup) return withAssistantAnswerMeta(operationFollowup, resolveAssistantPeriod(text, now), assistantOperationDraft?.resident || null, text);
     const reminderRequest = parseAssistantReminderCommand(text);

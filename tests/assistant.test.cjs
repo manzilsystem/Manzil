@@ -3194,6 +3194,19 @@ test('«مين أكتر واحد متأخر؟» وقت فترة السماح ب�
     assert.match(text, /فترة السماح/, 'بيوضح إن ده متبقي لسه في وقته');
 });
 
+test('«إيه الفرق بين المصروف المسجل والمدفوع؟» بيقارن داخل نفس الشهر مش بين شهرين', () => {
+    const { api, context } = createHarness(true, { role: 'manager' });
+    // مصروف شهره نوفمبر لكن تاريخ صرفه ديسمبر: مسجل على نوفمبر، مش مدفوع فيه.
+    vm.runInContext(`state.expenses.push({ id: 'e9', month: 'نوفمبر 2026', title: 'سباكة', amount: 500, category: 'صيانة', cashAccountCode: 'main', date: '2026-12-02T10:00:00.000Z' });`, context);
+    const answer = api.answerAssistantQuery('إيه الفرق بين المصروف المسجل والمدفوع؟', NOW);
+    assert.equal(answer.id, 'recorded_vs_paid', 'نية مقارنة مسجل/مدفوع مش مقارنة شهور');
+    const text = String(answer.html).replace(/<[^>]+>/g, ' ');
+    assert.match(text, /٥٠٠|500/, 'بيعرض الفرق');
+    assert.match(text, /مسجل/, 'بيوضح المسجل');
+    assert.match(text, /مدفوع/, 'بيوضح المدفوع');
+    assert.doesNotMatch(text, /مقارنة/, 'مايقارنش شهر بشهر');
+});
+
 test('the morning brief shows once a day, even after reopening the chat or reloading', () => {
     const { api } = createHarness(true, { role: 'manager' });
     const morning = new Date(2026, 10, 30, 9, 0, 0);
