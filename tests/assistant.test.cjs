@@ -3171,6 +3171,29 @@ test('مسودة مصروف مفتوحة لسه بتاخد المبلغ كتكم
     assert.equal(vm.runInContext('assistantOperationDraft && assistantOperationDraft.amount', context), 500, 'المبلغ اتسجل في المسودة');
 });
 
+test('«مين أكتر واحد متأخر؟» وقت فترة السماح بيسمّي أعلى متبقي بالأسماء والأرقام', () => {
+    const { api, context } = createHarness(true, { role: 'manager' });
+    // فترة سماح طويلة: الشهر الحالي لسه ما عدّاش السماح، فمفيش «متأخرات متراكمة» لكن فيه متبقي بأسماء.
+    vm.runInContext(`
+        state.subscriptionDueDay = 1;
+        state.subscriptionGraceDays = 20;
+        state.income = [];
+        state.expenses = [];
+        state.adjustments = [];
+        state.residents = [
+            { id: 'r19', name: 'محمد مصطفي', apartmentNumber: '19', monthlyAmount: 200, billingStartMonth: '2026-11-01', createdAt: '2026-11-01T00:00:00.000Z' },
+            { id: 'r21', name: 'عبد الرحمن العسال', apartmentNumber: '21', monthlyAmount: 200, billingStartMonth: '2026-11-01', createdAt: '2026-11-01T00:00:00.000Z' }
+        ];
+    `, context);
+    const answer = api.answerAssistantQuery('مين أكتر واحد متأخر؟', NOW);
+    assert.equal(answer.id, 'top_arrears');
+    const text = String(answer.html).replace(/<[^>]+>/g, ' ');
+    assert.doesNotMatch(text, /مفيش أي شقة متأخرة/, 'مايردش «مفيش حد» وفيه شقق عليها متبقي');
+    assert.match(text, /٢٠٠|200/, 'بيعرض أعلى مبلغ متبقي');
+    assert.match(text, /شقة (?:١٩|19)|شقة (?:٢١|21)/, 'بيسمّي الشقق');
+    assert.match(text, /فترة السماح/, 'بيوضح إن ده متبقي لسه في وقته');
+});
+
 test('the morning brief shows once a day, even after reopening the chat or reloading', () => {
     const { api } = createHarness(true, { role: 'manager' });
     const morning = new Date(2026, 10, 30, 9, 0, 0);
