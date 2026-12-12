@@ -96,14 +96,23 @@ const readableVersion = (() => {
     } catch (error) { /* first build */ }
     return '0.0.0';
 })();
-const release = `manzil-${shortHash(assets.map(relative => `${relative}:${fileHashes.get(relative)}`).join('\n'))}`;
+// بصمة الإصدار لازم تشمل الصفحة نفسها: index.html هو اللي بيتبني من src/partials،
+// وتغيير HTML بس (زرار أو كلاس) مكانش بيحرّك البصمة، فالكاش بيفضل بنفس الاسم
+// والـservice worker بيفضل يخدم نسخة الـindex القديمة للمستخدمين القدام، وفحص
+// التحديث في version.json بيشوف نفس البصمة فمش بيقول إن فيه جديد.
+const shellDigest = shortHash(shellSource());
+const release = `manzil-${shortHash([
+    ...assets.map(relative => `${relative}:${fileHashes.get(relative)}`),
+    `index.html:${shellDigest}`
+].join('\n'))}`;
 
 function versionFor(relative) {
     if (SHARED_RELEASE_ASSETS.has(relative)) return release;
     return fileHashes.get(relative);
 }
 
-function stampIndex() {
+/** الصفحة قبل ختم ?v= — البصمة بتتحسب من هنا عشان متبقاش دائرية. */
+function shellSource() {
     const template = fs.readFileSync(templatePath, 'utf8')
         .split('\n')
         .flatMap(line => {
@@ -121,7 +130,11 @@ function stampIndex() {
         return '<style>\n' + critical + '\n</style>';
     });
 
-    return inline.replace(/(src|href)="((?:css|js|icons|fonts|vendor)\/[^"?]+|manifest\.json)"/g, (whole, attribute, url) => {
+    return inline;
+}
+
+function stampIndex() {
+    return shellSource().replace(/(src|href)="((?:css|js|icons|fonts|vendor)\/[^"?]+|manifest\.json)"/g, (whole, attribute, url) => {
         const version = versionFor(url);
         return version ? `${attribute}="${url}?v=${version}"` : whole;
     });
