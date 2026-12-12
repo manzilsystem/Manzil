@@ -766,7 +766,7 @@
                 <div class="report-toolbar no-print">
                     <label class="report-field report-field-narrow" for="periodReportPreset">
                         <span class="report-field-label">فترة سريعة</span>
-                        <select id="periodReportPreset" aria-label="فترة سريعة" data-on="change" data-action="applyPeriodReportPreset" class="report-control app-input border focus:outline-none">
+                        <select id="periodReportPreset" aria-label="فترة سريعة" data-on="change" data-action="applyPeriodReportPreset" class="ds-control">
                             <option value="3">آخر ٣ أشهر</option>
                             <option value="6" selected>آخر ٦ أشهر</option>
                             <option value="12">آخر ١٢ شهرًا</option>
@@ -776,28 +776,28 @@
                     </label>
                     <label class="report-field" for="periodReportFrom">
                         <span class="report-field-label">من شهر</span>
-                        <select id="periodReportFrom" aria-label="من شهر" data-on="change" data-action="onPeriodReportRangeChange" class="report-control app-input border focus:outline-none"></select>
+                        <select id="periodReportFrom" aria-label="من شهر" data-on="change" data-action="onPeriodReportRangeChange" class="ds-control"></select>
                     </label>
                     <label class="report-field" for="periodReportTo">
                         <span class="report-field-label">إلى شهر</span>
-                        <select id="periodReportTo" aria-label="إلى شهر" data-on="change" data-action="onPeriodReportRangeChange" class="report-control app-input border focus:outline-none"></select>
+                        <select id="periodReportTo" aria-label="إلى شهر" data-on="change" data-action="onPeriodReportRangeChange" class="ds-control"></select>
                     </label>
                     <button type="button" class="report-filters-toggle no-print" data-report-filters-toggle aria-expanded="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i> <span>الفلاتر</span> <i class="fa-solid fa-chevron-down report-filters-chevron" aria-hidden="true"></i></button>
                     <label class="report-field report-field-narrow" data-report-fold for="periodReportPurpose">
                         <span class="report-field-label">غرض التحصيل</span>
-                        <select id="periodReportPurpose" aria-label="فلتر غرض التحصيل" data-on="change" data-action="invalidatePeriodReportPreview" class="report-control app-input border focus:outline-none"></select>
+                        <select id="periodReportPurpose" aria-label="فلتر غرض التحصيل" data-on="change" data-action="invalidatePeriodReportPreview" class="ds-control"></select>
                     </label>
                     <label class="report-field report-field-narrow" data-report-fold for="periodReportCashAccount">
                         <span class="report-field-label">الصندوق</span>
-                        <select id="periodReportCashAccount" aria-label="فلتر الصندوق" data-on="change" data-action="invalidatePeriodReportPreview" class="report-control app-input border focus:outline-none"></select>
+                        <select id="periodReportCashAccount" aria-label="فلتر الصندوق" data-on="change" data-action="invalidatePeriodReportPreview" class="ds-control"></select>
                     </label>
                     <label class="report-field report-field-narrow" data-report-fold for="periodReportResident">
                         <span class="report-field-label">الشقة</span>
-                        <select id="periodReportResident" aria-label="فلتر الشقة" data-on="change" data-action="invalidatePeriodReportPreview" class="report-control app-input border focus:outline-none"></select>
+                        <select id="periodReportResident" aria-label="فلتر الشقة" data-on="change" data-action="invalidatePeriodReportPreview" class="ds-control"></select>
                     </label>
                     <label class="report-field report-field-narrow" data-report-fold for="periodReportComparison">
                         <span class="report-field-label">المقارنة</span>
-                        <select id="periodReportComparison" aria-label="وضع مقارنة الفترة" data-on="change" data-action="onPeriodComparisonChange" class="report-control app-input border focus:outline-none">
+                        <select id="periodReportComparison" aria-label="وضع مقارنة الفترة" data-on="change" data-action="onPeriodComparisonChange" class="ds-control">
                             <option value="none">بدون مقارنة</option>
                             <option value="previous">الفترة السابقة</option>
                             <option value="previous_year">نفس الفترة من العام الماضي</option>
@@ -835,24 +835,24 @@
                 <div class="report-toolbar report-toolbar-compact no-print">
                     <label class="report-field ds-field" for="cashFlowPreset">
                         <span class="report-field-label ds-field__label">الفترة السريعة</span>
-                        <select id="cashFlowPreset" aria-label="الفترة السريعة" data-on="change" data-action="applyCashFlowPreset" class="report-control ds-control app-input border focus:outline-none"><option value="1">الشهر الحالي</option><option value="3">آخر ٣ أشهر</option><option value="6" selected>آخر ٦ أشهر</option><option value="12">آخر ١٢ شهرًا (سنة)</option><option value="ytd">من بداية السنة</option><option value="custom">فترة أحددها (من شهر لشهر)</option></select>
+                        <select id="cashFlowPreset" aria-label="الفترة السريعة" data-on="change" data-action="applyCashFlowPreset" class="ds-control"><option value="1">الشهر الحالي</option><option value="3">آخر ٣ أشهر</option><option value="6" selected>آخر ٦ أشهر</option><option value="12">آخر ١٢ شهرًا (سنة)</option><option value="ytd">من بداية السنة</option><option value="custom">فترة أحددها (من شهر لشهر)</option></select>
                     </label>
                     <button type="button" class="report-filters-toggle no-print" data-report-filters-toggle aria-expanded="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i> <span>فلاتر أكتر</span> <b class="report-filters-count" data-report-filters-count hidden></b> <i class="fa-solid fa-chevron-down report-filters-chevron" aria-hidden="true"></i></button>
                     <label class="report-field ds-field" data-report-fold for="cashFlowFrom">
                         <span class="report-field-label ds-field__label">من شهر</span>
-                        <select id="cashFlowFrom" aria-label="من شهر" data-on="change" data-action="onCashFlowRangeChange" class="report-control ds-control app-input border focus:outline-none"></select>
+                        <select id="cashFlowFrom" aria-label="من شهر" data-on="change" data-action="onCashFlowRangeChange" class="ds-control"></select>
                     </label>
                     <label class="report-field ds-field" data-report-fold for="cashFlowTo">
                         <span class="report-field-label ds-field__label">إلى شهر</span>
-                        <select id="cashFlowTo" aria-label="إلى شهر" data-on="change" data-action="onCashFlowRangeChange" class="report-control ds-control app-input border focus:outline-none"></select>
+                        <select id="cashFlowTo" aria-label="إلى شهر" data-on="change" data-action="onCashFlowRangeChange" class="ds-control"></select>
                     </label>
                     <label class="report-field report-field-narrow" data-report-fold for="cashFlowCashAccount">
                         <span class="report-field-label ds-field__label">الصندوق</span>
-                        <select id="cashFlowCashAccount" aria-label="فلتر الصندوق" data-on="change" data-action="invalidateCashFlowPreview" class="report-control ds-control app-input border focus:outline-none"></select>
+                        <select id="cashFlowCashAccount" aria-label="فلتر الصندوق" data-on="change" data-action="invalidateCashFlowPreview" class="ds-control"></select>
                     </label>
                     <label class="report-field report-field-narrow" data-report-fold for="cashFlowComparison">
                         <span class="report-field-label ds-field__label">المقارنة</span>
-                        <select id="cashFlowComparison" aria-label="وضع مقارنة الفترة" data-on="change" data-action="onCashFlowComparisonChange" class="report-control ds-control app-input border focus:outline-none">
+                        <select id="cashFlowComparison" aria-label="وضع مقارنة الفترة" data-on="change" data-action="onCashFlowComparisonChange" class="ds-control">
                             <option value="none">بدون مقارنة</option>
                             <option value="previous">الفترة السابقة</option>
                             <option value="previous_year">نفس الفترة من العام الماضي</option>
