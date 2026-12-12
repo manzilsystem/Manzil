@@ -1339,6 +1339,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .owner-reports-queue-title { display: inline-flex; align-items: center; gap: var(--space-40); font-size: var(--font-80); font-weight: var(--weight-800); }
 .owner-reports-queue-count { padding: var(--space-none) var(--space-50); border-radius: var(--radius-pill); border: 1px solid var(--state-warning-line); background: var(--state-warning-soft); color: var(--state-warning); font-size: var(--font-66); font-weight: var(--weight-800); }
 .owner-reports-queue-count[hidden] { display: none; }
+.owner-reports-queue-badge { padding: var(--space-none) var(--space-50); border-radius: var(--radius-pill); border: 1px solid var(--state-warning-line); background: var(--state-warning-soft); color: var(--state-warning); font-size: var(--font-66); font-weight: var(--weight-800); }
+.owner-reports-queue-badge[hidden] { display: none; }
 .owner-reports-refresh { margin-inline-start: auto; display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 1px solid var(--border-color); border-radius: var(--radius-90); background: var(--bg-input); color: var(--text-muted); }
 .owner-reports-refresh:hover { color: var(--text-main); }
 .owner-reports-list { display: grid; gap: var(--space-50); }
