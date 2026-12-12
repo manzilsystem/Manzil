@@ -1276,6 +1276,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
    رؤوس ملوّنة بخط فاصل، شبكة خطوط رقيقة، صفوف متناوبة، وإجماليات بارزة في التذييل. */
 .sheet-wrap { overflow-x: auto; border: 1px solid var(--border-color); border-radius: var(--radius-95); background: color-mix(in srgb, var(--bg-input) 45%, transparent); }
 .sheet-wrap + .sheet-wrap { margin-top: var(--space-85); }
+/* تلميح السكرول الأفقي للجداول اللي مش بتوصل عرضها: بيتضاف بالـJS لما الجدول
+   فعلاً بيفيض، وبيتشال لما يوصل. الطباعة مش بتشوفه. */
+.report-scroll-hint { margin: var(--space-50) var(--space-none) var(--space-none); color: var(--text-muted); font-size: var(--font-72); text-align: center; }
 .sheet-caption { display: flex; align-items: center; gap: var(--space-45); padding: var(--space-60) var(--space-70); border-bottom: 1px solid var(--border-color); color: var(--text-main); font-size: var(--font-80); font-weight: var(--weight-800); }
 .sheet-caption::before { content: ''; align-self: stretch; width: 3px; border-radius: var(--radius-pill); background: var(--accent-color); }
 .sheet-table { width: 100%; border-collapse: collapse; font-size: var(--font-78); }
@@ -7653,6 +7656,10 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 header .container > div:first-child,
 header .container > div:first-child > div:last-child { min-width: 0; }
 #headerBuildingTitle { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; }
+/* خط Cairo بيرسم صندوق حروف أطول من line-height بتاعه، و`leading-tight` (١٫٢٥)
+   كان بيقص أعلى الاسم وآخره جوه `overflow: hidden` اللي الـellipsis محتاجها.
+   القاعدة فوق متسابة زي ما هي بالحرف لأن تست الهيدر بيطابقها. */
+#headerBuildingTitle { line-height: var(--leading-190); }
 header .container > div:first-child > div:last-child > p { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Header icon buttons only. The bell's dropdown lives inside this div too, so a bare
    `button` selector used to turn every notification row into a 44px icon square. */
