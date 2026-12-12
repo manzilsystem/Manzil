@@ -1861,6 +1861,8 @@ function parseAssistantOperationCommand(text, now = appNow()) {
     if (assistantIsOwner()) return null;
     const raw = String(text || '').trim();
     const normalized = normalizeAssistantArabic(raw);
+    // سؤال مقارنة (مسجل مقابل مدفوع) بيتقرا كأمر تسجيل بسبب «المسجل»، فلازم يرجع لمسار الأسئلة.
+    if (isAssistantRecordedVsPaidQuestion(normalized)) return null;
     const amount = assistantParsedAmount(raw);
     const period = resolveAssistantPeriodWithContext(raw, now);
     const residentMatch = resolveAssistantResident(raw);
@@ -3768,6 +3770,19 @@ function isAssistantExpectedCollectionQuestion(normalized) {
         || /(?:اجمالي|كل)\s+(?:المستحق|المطلوب)\s+(?:بتاع\s+)?(?:الشهر ده|الشهر دا|الشهر الحالي)/.test(normalized);
 }
 
+/** «إيه الفرق بين المصروف المسجل والمدفوع؟» سؤال مقارنة، مش أمر تسجيل: «المسجل» فيها «سجل» بالغلط. */
+function isAssistantRecordedVsPaidQuestion(normalized) {
+    return /فرق/.test(normalized) && /(?:مسجل|مدفوع)/.test(normalized);
+}
+
+/** «شقة ١٩ عليها كام؟» سؤال رصيد شقة، فمايتحولش لتكملة بيانات في مسودة مفتوحة. */
+function isAssistantResidentBalanceQuestion(normalized) {
+    const namesApartment = /(?:شقه|وحده)\s*(?:رقم\s*)?\d+/.test(normalized) || /\d+\s*(?:شقه|وحده)/.test(normalized);
+    const asksAmount = /(?:^|\s)كام(?:\s|$)|عليها|عليه|متبقي|مدفوع|دفع|حساب/.test(normalized);
+    const hasWriteVerb = /(?:^|\s)(?:سجل|قيد|دون|اضف|ضيف|ادفع|جهز|اعمل)(?:\s|$)/.test(normalized);
+    return namesApartment && asksAmount && !hasWriteVerb;
+}
+
 function isAssistantLastPaymentQuestion(normalized) {
     return /(?:مين|مين كان)\s+(?:اخر|آخر)\s+(?:واحد|حد|شخص)?\s*(?:دفع|سدد)/.test(normalized)
         || /(?:اخر|آخر)\s+(?:واحد|حد|شخص)\s+(?:دفع|سدد)/.test(normalized)
@@ -5231,7 +5246,8 @@ function answerAssistantQuery(text, now = appNow()) {
             reportRequest: reportRequest || { tab: 'landlord', month: '', residentId: '' }
         }, resolveAssistantPeriod(text, now), null, text);
     }
-    const operationFollowup = mergeAssistantOperationFollowup(text, now);
+    // مسودة مفتوحة ما تخطفش سؤال رصيد شقة واضح («شقة ١٩ عليها كام؟») — ده سؤال، مش تكملة بيانات.
+    const operationFollowup = isAssistantResidentBalanceQuestion(normalized) ? null : mergeAssistantOperationFollowup(text, now);
     if (operationFollowup) return withAssistantAnswerMeta(operationFollowup, resolveAssistantPeriod(text, now), assistantOperationDraft?.resident || null, text);
     const reminderRequest = parseAssistantReminderCommand(text);
     if (reminderRequest) return withAssistantAnswerMeta(buildAssistantReminderAnswer(reminderRequest), resolveAssistantPeriod(text, now), null, text);
