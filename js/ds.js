@@ -241,6 +241,20 @@
                     };
                 });
             if (receipts.length) groups.push({ title: 'التحصيلات', items: receipts });
+
+            // المصروفات كانت بره البحث العام: مدير بيدوّر على «كهرباء» أو على مبلغ
+            // مصروف مش لاقي حاجة، رغم إن المصروف موجود. البحث العام المفروض يغطيها.
+            const expenses = (appData.expenses || [])
+                .filter(entry => !q || normalize([entry.title, entry.category, entry.amount,
+                    searchMonthLabel(entry.month), entry.notes].join(' ')).includes(q))
+                .slice(0, q ? 5 : 0)
+                .map(entry => ({
+                    title: DS.amount(entry.amount) + ' · ' + String(entry.title || 'مصروف'),
+                    sub: 'مصروف شهر ' + searchMonthLabel(entry.month) + (entry.category ? ' · ' + String(entry.category) : ''),
+                    icon: 'fa-money-bill-wave',
+                    run: () => global.switchTab && global.switchTab('expenses')
+                }));
+            if (expenses.length) groups.push({ title: 'المصروفات', items: expenses });
         }
         return groups;
     }
