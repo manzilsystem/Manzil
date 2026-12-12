@@ -1134,7 +1134,7 @@ async function exportLandlordReportPdf() {
         root.dir = 'rtl';
         root.lang = 'ar';
         const landlordHtml = renderLandlordReportPdfHtml(landlordReportMonth, landlordReportPurposeFilter, landlordReportCashAccountFilter, landlordReportPaymentMethodFilter, landlordReportResidentFilter);
-        applyReportExportSheet(root, landlordHtml);
+        const landlordPaper = applyReportExportSheet(root, landlordHtml);
         root.innerHTML = landlordHtml;
         mountReportExportRoot(root);
         flattenReportPdfColors(root);
@@ -1145,7 +1145,7 @@ async function exportLandlordReportPdf() {
             return;
         }
 
-        const pdfBlob = await renderReportRootToPdfBlob(root, filename);
+        const pdfBlob = await renderReportRootToPdfBlob(root, filename, landlordPaper);
 
         if (!(pdfBlob instanceof Blob) || pdfBlob.type !== 'application/pdf' || pdfBlob.size < 100) {
             throw new Error('landlord_report_pdf_generation_failed');
@@ -4056,8 +4056,12 @@ function refreshReportPaperLabel() {
 }
 
 /** Style the detached sheet for its report and remember the orientation for the render step. */
-function applyReportExportSheet(root, markup) {
-    const paper = reportExportPaperFor(markup);
+function applyReportExportSheet(root, markup, paperOverride) {
+    // الورقة بتتقرر من نفس الشيت اللي المستخدم شايفه (المعاينة) لو موجود، فاللي مكتوب جنب
+    // «حجم الورق» والورق المطبوع والملف اللي بينزل كلهم قرار واحد. لو مفيش معاينة (تصدير من
+    // غير شاشة) بنقرر من الـmarkup نفسه.
+    const probe = paperOverride || (typeof currentReportPaperSource === 'function' ? currentReportPaperSource() : null) || markup;
+    const paper = reportExportPaperFor(probe);
     root.style.cssText = reportExportRootCss(paper);
     if (paper.landscape) root.dataset.reportLandscape = '1';
     else delete root.dataset.reportLandscape;
@@ -4380,7 +4384,9 @@ async function downloadStatementPdf(html, filename, buttonId, successMessage, lo
         root = document.createElement('section');
         root.dir = 'rtl';
         root.lang = 'ar';
-        applyReportExportSheet(root, html);
+        // الورقة اللي اتقررت للشيت هي نفسها اللي المولّد بيستخدمها، فالاتجاه اللي المستخدم شايفه
+        // في التسمية هو اتجاه الـPDF الفعلي (قبل كده كان المولّد بيستنتج الاتجاه من أبعاد العنصر).
+        const paper = applyReportExportSheet(root, html);
         root.innerHTML = html;
         mountReportExportRoot(root);
 
@@ -4390,7 +4396,7 @@ async function downloadStatementPdf(html, filename, buttonId, successMessage, lo
             return;
         }
 
-        const pdfBlob = await renderReportRootToPdfBlob(root, filename);
+        const pdfBlob = await renderReportRootToPdfBlob(root, filename, paper);
 
         if (!(pdfBlob instanceof Blob) || pdfBlob.type !== 'application/pdf' || pdfBlob.size < 100) {
             throw new Error('statement_pdf_generation_failed');

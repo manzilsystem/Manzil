@@ -10,6 +10,7 @@ const REPORTS = [
     { nav: 'expenses', gen: 'generateExpensesReport()', exp: 'exportExpensesReportPdf()' },
     { nav: 'adjustments', gen: 'generateAdjustmentsReport()', exp: 'exportAdjustmentsReportPdf()' },
     { nav: 'statement', gen: '__STMT__', exp: 'exportResidentStatementPdf()' },
+    { nav: 'arrears', gen: 'renderArrearsReport()', exp: 'exportArrearsPdf()' },
     { nav: 'apartments', gen: 'generateApartmentsReport()', exp: 'exportApartmentsPdf()' },
     { nav: 'paymentBehavior', gen: 'generatePayerBehaviorReport()', exp: 'exportPayerBehaviorPdf()' },
     { nav: 'expenseVariance', gen: 'generateExpenseVarianceReport()', exp: 'exportExpenseVariancePdf()' },
