@@ -3146,6 +3146,31 @@ test('a money question never falls back to "ماوصلتش" even when the wordin
     }
 });
 
+test('«إيه الفرق بين المصروف المسجل والمدفوع؟» سؤال مقارنة مش أمر تسجيل مصروف', () => {
+    const { api, context } = createHarness(true, { role: 'manager' });
+    const answer = api.answerAssistantQuery('إيه الفرق بين المصروف المسجل والمدفوع؟', NOW);
+    assert.notEqual(answer.id, 'operation-missing', 'مايفتحش مسودة مصروف');
+    assert.doesNotMatch(String(answer.title || ''), /بيانات مصروف ناقصة/);
+    assert.equal(vm.runInContext('JSON.stringify(assistantOperationDraft)', context), 'null', 'مفيش مسودة معلقة بعد السؤال');
+});
+
+test('«شقة ١٩ عليها كام؟» بعد سؤال مقارنة لسه بيجاوب رصيد الشقة', () => {
+    const { api, context } = createHarness(true, { role: 'manager' });
+    vm.runInContext(`state.residents.push({ id: 'r19', name: 'محمد مصطفي', apartmentNumber: '19', monthlyAmount: 200, billingStartMonth: '2026-01-01', createdAt: '2026-01-01T00:00:00.000Z' });`, context);
+    api.answerAssistantQuery('إيه الفرق بين المصروف المسجل والمدفوع؟', NOW);
+    const answer = api.answerAssistantQuery('شقة ١٩ عليها كام؟', NOW);
+    assert.equal(answer.id, 'resident', 'سؤال رصيد شقة مايتحولش لطلب بيانات مصروف');
+    assert.match(String(answer.html), /٢٠٠|200/, 'بيعرض مبلغ الشقة');
+});
+
+test('مسودة مصروف مفتوحة لسه بتاخد المبلغ كتكملة عادية', () => {
+    const { api, context } = createHarness(true, { role: 'manager' });
+    api.answerAssistantQuery('سجل مصروف كهرباء', NOW);
+    assert.notEqual(vm.runInContext('JSON.stringify(assistantOperationDraft)', context), 'null', 'المسودة اتفتحت فعلًا');
+    api.answerAssistantQuery('٥٠٠', NOW);
+    assert.equal(vm.runInContext('assistantOperationDraft && assistantOperationDraft.amount', context), 500, 'المبلغ اتسجل في المسودة');
+});
+
 test('the morning brief shows once a day, even after reopening the chat or reloading', () => {
     const { api } = createHarness(true, { role: 'manager' });
     const morning = new Date(2026, 10, 30, 9, 0, 0);
