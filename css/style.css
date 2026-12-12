@@ -7075,6 +7075,11 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     html[data-print-paper="A5"] #printableArea .sheet-table th,
     html[data-print-paper="A5"] #printableArea .sheet-table td { padding: var(--space-10); font-size: calc(var(--font-80) * .85); }
     html[data-print-paper="A5"] #printableArea .sheet-table thead th { font-size: calc(var(--font-75) * .7); }
+    /* A card is a flex column on screen. Chrome does not fragment a flex container, so on paper the card's
+       frame was painted at the bottom of one sheet while its table moved to the next (an empty box). On A5
+       the card becomes a plain block, which Chrome can keep whole or split at its rows. */
+    html[data-print-paper="A5"] #printableArea .report-block { display: block; }
+    html[data-print-paper="A5"] #printableArea .report-block > .report-block-head { margin-bottom: var(--space-40); }
     /* A5: a cell that holds a phrase («٣٣ شهرًا من ١,٠٤٤ يومًا») must wrap inside its column; the number and
        its currency are already one token, and the unit is not in the cell on A5 at all. */
     html[data-print-paper="A5"] #printableArea .sheet-table tbody .sheet-num,
