@@ -1498,7 +1498,8 @@ async function exportOperatingProfitPdf() {
         `manzil_operating_profit_${model.fromMonth.replace(/\s+/g, '-')}_${model.toMonth.replace(/\s+/g, '-')}.pdf`,
         'operatingProfitPdfBtn',
         'تم إنشاء تقرير الربح التشغيلي PDF.',
-        'operating-profit'
+        'operating-profit',
+        () => !!operatingProfitModel
     );
 }
 
