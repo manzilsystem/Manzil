@@ -4039,7 +4039,7 @@ function currentReportPaperSource() {
     if (!tab) return null;
     const candidates = tab.querySelectorAll('.report-preview, [id$="Preview"], [id$="ReportContainer"]');
     for (const el of Array.from(candidates)) {
-        if (!el || el.offsetParent === null) continue;
+        if (!el || !(el instanceof HTMLElement) || el.offsetParent === null) continue;
         if (reportMaxTableColumns(el) > 0) return el;
     }
     return null;
