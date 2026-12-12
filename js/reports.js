@@ -3339,7 +3339,8 @@ function printResidentStatement() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `كشف حساب مالك - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `${statement.resident.name} • شقة ${toArabicDigits(statement.resident.apartmentNumber || '—')} • ${displayMonth(statement.rangeLabel)}`;
+    // الاسم والشقة والفترة بيطبعوا مرة واحدة جوه التقرير نفسه (سطر الميتا)، فالترويسة تطبع العنوان بس.
+    if (meta) meta.textContent = '';
     document.body.classList.remove('print-landlord');
     document.body.classList.add('print-statement');
     const restore = () => {

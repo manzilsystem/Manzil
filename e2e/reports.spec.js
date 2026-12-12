@@ -1027,12 +1027,20 @@ test('printing a resident statement isolates its card', async ({ page }) => {
         calls: window.__printCalls,
         scoped: document.body.classList.contains('print-statement'),
         title: document.getElementById('printBuildingTitle').textContent,
-        meta: document.getElementById('printBuildingMeta').textContent
+        // كل النص اللي بيطلع على الورقة: ترويسة الصفحة + سطور الميتا جوه التقرير + جسم التقرير.
+        sheetText: [
+            document.getElementById('printBuildingTitle').textContent,
+            document.getElementById('printBuildingMeta').textContent,
+            // جسم التقرير المطبوع بس — مش صف الفلاتر والقوالب (دول مش بيطلعوا على الورقة).
+            document.querySelector('#residentStatementCard .report-preview-flow').innerText
+        ].join(' ')
     }));
     expect(printed.calls).toBe(1);
     expect(printed.scoped).toBe(true);
     expect(printed.title).toContain('كشف حساب مالك');
-    expect(printed.meta).toContain('أحمد');
+    // اسم الساكن لازم يظهر على الورقة، ومرة واحدة بس: التكرار هو اللي اتعمل التعديل عشانه.
+    const nameHits = (printed.sheetText.match(/أحمد/g) || []).length;
+    expect(nameHits).toBe(1);
 
     await page.emulateMedia({ media: 'print' });
     const scopedStyles = await page.evaluate(() => ({

@@ -1859,7 +1859,8 @@ function renderResidentStatementHtml(statement) {
                 totals.adjustmentCents ? '<span class="sheet-amber">' + money(totals.adjustmentCents) + '</span>' : '—',
                 ...(withPriorColumn ? ['<span class="sheet-amber">' + money(statementPriorCents) + '</span>'] : []),
                 money(totals.netDueCents !== undefined ? totals.netDueCents : totals.dueCents - totals.adjustmentCents),
-                paid(totals.paidCents - statementPriorCents), due(totals.remainingCents), fmtNum(totals.arrearsMonths) + ' شهر']
+                // عمود «الحالة» في صف الإجمالي: «٠ شهر» مش حالة، وعدد الأشهر المتأخرة مكانه الكارت فوق.
+                paid(totals.paidCents - statementPriorCents), due(totals.remainingCents), '—']
         })
         : '';
     const adjustmentsTitle = statement.adjustments.some(adjustment => adjustment.kind === 'settlement')
@@ -1892,11 +1893,13 @@ function renderResidentStatementHtml(statement) {
         <div class="report-preview-flow">
             ${renderReportHeader('كشف حساب مالك · ' + (state.buildingName || 'العمارة'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('statement') : ''),
+                // سطر واحد بس: الاسم والشقة والدور والفترة وتاريخ الإنشاء. الترويسة المطبوعة فوق
+                // كانت بتعيد الاسم والشقة والفترة تاني، فالمدير كان بيقرأ نفس المعلومات مرتين ورا بعض.
                 esc(resident.name) + ' · شقة ' + esc(resident.apartmentNumber || '—') +
-                    (resident.floor ? ' · ' + esc(floorBandLabel(resident.floor)) : ''),
-                'الفترة: ' + esc(displayMonth(statement.rangeLabel)) +
-                    (statement.purposeFilter ? ' · الغرض: ' + esc(statement.purposeLabel) : ''),
-                'تم الإنشاء ' + esc(reportPrintedAtLabel())
+                    (resident.floor ? ' · ' + esc(floorBandLabel(resident.floor)) : '') +
+                    ' • الفترة: ' + esc(displayMonth(statement.rangeLabel)) +
+                    (statement.purposeFilter ? ' · الغرض: ' + esc(statement.purposeLabel) : '') +
+                    ' • تم الإنشاء ' + esc(reportPrintedAtLabel())
             ])}
             ${statsHtml}
             ${monthsBlock}
