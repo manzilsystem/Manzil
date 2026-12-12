@@ -855,7 +855,7 @@ function printLandlordReport() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `تقرير الملاك - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `تقرير ${displayMonth(landlordReportMonth)}${landlordReportPaymentMethodFilter ? ' • طريقة الدفع: ' + reportPaymentMethodLabel(landlordReportPaymentMethodFilter) : ''}${landlordReportResidentFilter ? ' • الشقة: ' + reportResidentFilterLabelDisplay(landlordReportResidentFilter) : ''} • ${resolveManagerName()}`;
+    if (meta) meta.textContent = `تقرير ${displayMonth(landlordReportMonth)}${landlordReportPaymentMethodFilter ? ' • طريقة الدفع: ' + reportPaymentMethodLabel(landlordReportPaymentMethodFilter) : ''}${landlordReportResidentFilter ? ' • الشقة: ' + reportResidentFilterLabelDisplay(landlordReportResidentFilter) : ''} • ${resolveManagerName()} • تم الإنشاء ${reportPrintedAtLabel()}`;
     document.body.classList.add('print-landlord');
     const restore = () => {
         document.body.classList.remove('print-landlord');
@@ -1478,7 +1478,7 @@ function printOperatingProfit() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `الربح التشغيلي - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `الفترة ${displayMonth(operatingProfitModel.fromMonth)} – ${displayMonth(operatingProfitModel.toMonth)} • ${resolveManagerName()}`;
+    if (meta) meta.textContent = `الفترة ${displayMonth(operatingProfitModel.fromMonth)} – ${displayMonth(operatingProfitModel.toMonth)} • ${resolveManagerName()} • تم الإنشاء ${reportPrintedAtLabel()}`;
     document.body.classList.remove('print-landlord', 'print-statement', 'print-period');
     document.body.classList.add('print-operating-profit');
     const restore = () => {
@@ -2280,7 +2280,7 @@ function printPeriodReport() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `تقرير الفترة - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.cashAccountFilter ? ' • الصندوق: ' + report.cashAccountLabel : ''}${report.residentFilter ? ' • الشقة: ' + report.residentLabel : ''} • ${resolveManagerName()}`;
+    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.cashAccountFilter ? ' • الصندوق: ' + report.cashAccountLabel : ''}${report.residentFilter ? ' • الشقة: ' + report.residentLabel : ''} • ${resolveManagerName()} • تم الإنشاء ${reportPrintedAtLabel()}`;
     document.body.classList.remove('print-landlord', 'print-statement');
     document.body.classList.add('print-period');
     const restore = () => {
@@ -2723,7 +2723,7 @@ function printExpensesReport() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `تقرير المصروفات - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.cashAccountFilter ? ' • الصندوق: ' + report.cashAccountLabel : ''}${report.categoryFilter ? ' • التصنيف: ' + report.categoryLabel : ''} • ${resolveManagerName()}`;
+    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.cashAccountFilter ? ' • الصندوق: ' + report.cashAccountLabel : ''}${report.categoryFilter ? ' • التصنيف: ' + report.categoryLabel : ''} • ${resolveManagerName()} • تم الإنشاء ${reportPrintedAtLabel()}`;
     document.body.classList.remove('print-landlord', 'print-statement', 'print-period');
     document.body.classList.add('print-expenses');
     const restore = () => {
@@ -3074,7 +3074,7 @@ function printAdjustmentsReport() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = `تقرير الإعفاءات والتخفيضات - ${state.buildingName || 'Manzil'}`;
-    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.residentFilter ? ' • الشقة: ' + report.residentLabel : ''}${report.kindFilter ? ' • النوع: ' + report.kindLabel : ''} • ${resolveManagerName()}`;
+    if (meta) meta.textContent = `الفترة ${displayMonth(report.rangeLabel)}${report.residentFilter ? ' • الشقة: ' + report.residentLabel : ''}${report.kindFilter ? ' • النوع: ' + report.kindLabel : ''} • ${resolveManagerName()} • تم الإنشاء ${reportPrintedAtLabel()}`;
     document.body.classList.remove('print-landlord', 'print-statement', 'print-period', 'print-expenses');
     document.body.classList.add('print-adjustments');
     const restore = () => {

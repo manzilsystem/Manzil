@@ -7075,6 +7075,9 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     html[data-print-paper="A5"] #printableArea .sheet-table th,
     html[data-print-paper="A5"] #printableArea .sheet-table td { padding: var(--space-10); font-size: calc(var(--font-80) * .85); }
     html[data-print-paper="A5"] #printableArea .sheet-table thead th { font-size: calc(var(--font-75) * .7); }
+    /* تقارير الطباعة الموسّعة: سطر الميتا في ترويسة الصفحة هو السطر الوحيد (فترة • مدير • إنشاء)،
+       فسطور الميتا جوه التقرير بتختفي عشان مايتكررش نفس الكلام في سطرين. سطر الأساس بيفضل. */
+    body[class*="print-"] #printableArea .report-preview-header .report-preview-meta:not(.report-preview-basis) { display: none !important; }
     /* A card is a flex column on screen. Chrome does not fragment a flex container, so on paper the card's
        frame was painted at the bottom of one sheet while its table moved to the next (an empty box). On A5
        the card becomes a plain block, which Chrome can keep whole or split at its rows. */

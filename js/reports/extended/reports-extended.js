@@ -692,7 +692,11 @@ function printExtendedReport(report, bodyClass, title, meta) {
     const previousTitle = titleEl ? titleEl.textContent : '';
     const previousMeta = metaEl ? metaEl.textContent : '';
     if (titleEl) titleEl.textContent = title + ' - ' + (state.buildingName || 'Manzil');
-    if (metaEl) metaEl.textContent = meta + ' · ' + (typeof managerDisplayName === 'function' ? managerDisplayName('—') : String((typeof state !== 'undefined' && state && state.managerName) || '').trim() || '—');
+    // سطر واحد على الورقة: الفترة • المدير • تاريخ الإنشاء. «·» مش موجود في خط الـPDF فبيطلع مربع أسود،
+    // و«•» هو الفاصل اللي بيطبع صح. سطور الميتا جوه التقرير بتختفي في الطباعة (شوف قاعدة print-report-meta-once).
+    const managerText = typeof managerDisplayName === 'function' ? managerDisplayName('—') : String((typeof state !== 'undefined' && state && state.managerName) || '').trim() || '—';
+    const printedAt = typeof reportPrintedAtLabel === 'function' ? ' • تم الإنشاء ' + reportPrintedAtLabel() : '';
+    if (metaEl) metaEl.textContent = meta + ' • ' + managerText + printedAt;
     ['print-landlord', 'print-statement', 'print-period', 'print-expenses', 'print-adjustments',
         'print-cashflow', 'print-apartments', 'print-arrears'].forEach(name => document.body.classList.remove(name));
     document.body.classList.add(bodyClass);
