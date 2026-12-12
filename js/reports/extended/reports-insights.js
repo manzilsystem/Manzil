@@ -88,6 +88,13 @@ function insightsChartColor(name) {
         : 'currentColor';
 }
 
+/** نص آمن لسطر الميتا: الاسم ممكن ييجي من بيانات المستخدم. */
+function escapeMetaText(value) {
+    return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 function printInsightsReport(bodyClass, title, meta) {
     if (typeof requireManager === 'function' && !requireManager()) return;
     const titleEl = document.getElementById('printBuildingTitle');
@@ -95,7 +102,11 @@ function printInsightsReport(bodyClass, title, meta) {
     const previousTitle = titleEl ? titleEl.textContent : '';
     const previousMeta = metaEl ? metaEl.textContent : '';
     if (titleEl) titleEl.textContent = title + ' - ' + (state.buildingName || 'Manzil');
-    if (metaEl) metaEl.textContent = meta + ' · ' + (typeof managerDisplayName === 'function' ? managerDisplayName('—') : String((typeof state !== 'undefined' && state && state.managerName) || '').trim() || '—');
+    // سطر واحد على الورقة: الفترة • المدير • تم الإنشاء. «·» مش في خط الـPDF فبيطلع مربع أسود،
+    // واسم المدير في span ما بيتقسمش على سطرين لو السطر طال.
+    const managerText = typeof managerDisplayName === 'function' ? managerDisplayName('—') : String((typeof state !== 'undefined' && state && state.managerName) || '').trim() || '—';
+    const printedAt = typeof reportPrintedAtLabel === 'function' && typeof formatDate === 'function' ? ' • مُنشأ ' + reportPrintedAtLabel() : '';
+    if (metaEl) metaEl.innerHTML = escapeMetaText(meta) + ' • <span class="print-meta-name">' + escapeMetaText(managerText) + '</span>' + escapeMetaText(printedAt);
     ['print-landlord', 'print-statement', 'print-period', 'print-expenses', 'print-adjustments',
         'print-cashflow', 'print-apartments', 'print-payment-behavior', 'print-expense-variance',
         'print-payment-methods'].forEach(name => document.body.classList.remove(name));
@@ -945,7 +956,7 @@ function printExpenseVarianceReport() {
     const report = getSelectedExpenseVarianceSnapshot();
     if (!report) return;
     printInsightsReport('print-expense-variance', 'تقرير انحراف المصروفات',
-        'فترة ' + report.periodLabel + ' (' + expenseVariancePeriodMonthsLabel(report) + ') مقابل متوسط شهري لـ ' + fmtNum(report.baselineMonths) + ' شهر');
+        'فترة ' + report.periodLabel + ' مقابل متوسط ' + fmtNum(report.baselineMonths) + ' أشهر');
 }
 
 function expenseVariancePeriodMonthlyAvgCents(report) {
