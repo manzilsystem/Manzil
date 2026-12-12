@@ -56,15 +56,21 @@ async function collect(browser, port, state, rules, sheets) {
             host.setAttribute('data-login-scope', '1')
             return '[data-login-scope]'
         }, state.theme)
-        const { root: doc } = await cdp.send('DOM.getDocument', { depth: -1 })
         const ids = []
-        for (const sel of ['html', 'body']) {
-            try { const r = await cdp.send('DOM.querySelector', { nodeId: doc.nodeId, selector: sel }); if (r.nodeId) ids.push(r.nodeId) } catch {}
-        }
+
         // the login screen is not .auth-shell alone: the brand block and the loading bar are separate elements above it.
         // scope = every element visible in the first screen (no scroll) at load, plus its children; hidden app screens stay out.
         try {
             await page.evaluate(() => {
+                // the splash removes itself once the app is ready, so by extraction time it can be gone.
+                // without its rules the critical file cannot hide it, and the login screen waits for style.css.
+                // always a fresh element: the app removes the real splash on boot, and a node that disappears
+                // between marking and the CDP snapshot loses its matched rules silently.
+                document.querySelectorAll('#appSplash').forEach((node) => node.remove());
+                const splash = document.createElement('div');
+                splash.id = 'appSplash';
+                splash.innerHTML = '<img class="app-splash-logo" alt=""><p class="app-splash-name">Manzil</p><div class="app-splash-bar"><span></span></div>';
+                document.body.prepend(splash);
                 const mark = (el) => { el.setAttribute('data-login-scope', '1'); for (const c of el.children) mark(c) }
                 const walk = (el) => {
                     const r = el.getBoundingClientRect()
@@ -80,6 +86,11 @@ async function collect(browser, port, state, rules, sheets) {
                 const shell = document.querySelector('.auth-shell')
                 if (shell) mark(shell)
             })
+            // the DOM snapshot must be taken after the marking, otherwise the node ids point at a stale tree
+            const { root: doc } = await cdp.send('DOM.getDocument', { depth: -1 })
+            for (const sel of ['html', 'body']) {
+                try { const r = await cdp.send('DOM.querySelector', { nodeId: doc.nodeId, selector: sel }); if (r.nodeId) ids.push(r.nodeId) } catch {}
+            }
             const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: doc.nodeId, selector: '[data-login-scope]' })
             for (const id of nodeIds || []) if (!ids.includes(id)) ids.push(id)
             // and every body-level element itself, so the rules that keep the app screens hidden travel with the login screen
