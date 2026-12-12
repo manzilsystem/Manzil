@@ -1875,6 +1875,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     /* خط Cairo بيطلع صندوق حروفه ١٩px عند ٩.٩٨px، وارتفاع السطر ١٢px، فحروف صف الإجمالي
        كانت بتعدّي حد الصف ويتقص منها جزء. ارتفاع السطر في صف الإجمالي بقى يكفي صندوق الخط. */
     #printableArea .sheet-table tfoot td, #printableArea .statement-table tfoot td { line-height: var(--leading-190) !important; }
+    /* نفس سبب صف الإجمالي: صندوق حروف Cairo أطول من السطر، فأرقام بطاقات المؤشرات كانت
+       بتعدّي حد الصف ويقطعها حد الجدول على الورق. */
+    #printableArea .sheet-kpi .report-stat-value { line-height: var(--leading-190) !important; }
 
     /* A card that starts at the bottom of a page must not continue on the next one alone. */
     #printableArea .report-block, #printableArea .report-preview-flow > .report-block,
