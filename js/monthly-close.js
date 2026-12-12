@@ -452,6 +452,13 @@ async function exportMonthlyClosePdf() {
 }
 
 // Real-text path: the browser prints only the review card, so "Save as PDF" keeps selectable Arabic text.
+/** نص آمن لسطر الميتا على الورق. */
+function escapeMonthlyCloseMeta(value) {
+    return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 function printMonthlyClose() {
     if (!requireManager()) return;
     const report = monthlyCloseLastReport;
@@ -464,7 +471,13 @@ function printMonthlyClose() {
     const previousTitle = title ? title.textContent : '';
     const previousMeta = meta ? meta.textContent : '';
     if (title) title.textContent = 'مراجعة الإقفال الشهري - ' + (state.buildingName || 'Manzil');
-    if (meta) meta.textContent = 'شهر ' + monthlyCloseMonthLabel(report.data.month) + ' • ' + (resolveManagerName());
+    // سطر ميتا واحد زي باقي التقارير: الشهر • المدير • مُنشأ، واسم المدير ما يتقسمش على سطرين.
+    if (meta) {
+        const managerName = String(resolveManagerName() || '—');
+        const printedAt = typeof reportPrintedAtLabel === 'function' && typeof formatDate === 'function' ? ' • مُنشأ ' + reportPrintedAtLabel() : '';
+        meta.innerHTML = escapeMonthlyCloseMeta('شهر ' + monthlyCloseMonthLabel(report.data.month))
+            + ' • <span class="print-meta-name">' + escapeMonthlyCloseMeta(managerName) + '</span>' + escapeMonthlyCloseMeta(printedAt);
+    }
     document.body.classList.add('print-monthly-close');
     // The print rules keep only the marked block on the sheet: an unmarked card prints a blank page.
     if (typeof markPrintableReport === 'function') markPrintableReport('monthlyClosePanel');

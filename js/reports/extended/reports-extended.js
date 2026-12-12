@@ -687,6 +687,13 @@ function getSelectedCashFlowSnapshot() {
 
 function printExtendedReport(report, bodyClass, title, meta) {
     if (typeof requireManager === 'function' && !requireManager()) return;
+/** نص آمن لسطر الميتا على الورق (اسم المدير جزء منه). */
+function escapePrintMetaText(value) {
+    return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
     const titleEl = document.getElementById('printBuildingTitle');
     const metaEl = document.getElementById('printBuildingMeta');
     const previousTitle = titleEl ? titleEl.textContent : '';
@@ -695,8 +702,8 @@ function printExtendedReport(report, bodyClass, title, meta) {
     // سطر واحد على الورقة: الفترة • المدير • تاريخ الإنشاء. «·» مش موجود في خط الـPDF فبيطلع مربع أسود،
     // و«•» هو الفاصل اللي بيطبع صح. سطور الميتا جوه التقرير بتختفي في الطباعة (شوف قاعدة print-report-meta-once).
     const managerText = typeof managerDisplayName === 'function' ? managerDisplayName('—') : String((typeof state !== 'undefined' && state && state.managerName) || '').trim() || '—';
-    const printedAt = typeof reportPrintedAtLabel === 'function' ? ' • تم الإنشاء ' + reportPrintedAtLabel() : '';
-    if (metaEl) metaEl.textContent = meta + ' • ' + managerText + printedAt;
+    const printedAt = typeof reportPrintedAtLabel === 'function' ? ' • مُنشأ ' + reportPrintedAtLabel() : '';
+    if (metaEl) metaEl.innerHTML = escapePrintMetaText(meta) + ' • <span class="print-meta-name">' + escapePrintMetaText(managerText) + '</span>' + escapePrintMetaText(printedAt);
     ['print-landlord', 'print-statement', 'print-period', 'print-expenses', 'print-adjustments',
         'print-cashflow', 'print-apartments', 'print-arrears'].forEach(name => document.body.classList.remove(name));
     document.body.classList.add(bodyClass);
