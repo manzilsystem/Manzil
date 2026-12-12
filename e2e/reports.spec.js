@@ -1027,7 +1027,8 @@ test('printing a resident statement isolates its card', async ({ page }) => {
         calls: window.__printCalls,
         scoped: document.body.classList.contains('print-statement'),
         title: document.getElementById('printBuildingTitle').textContent,
-        meta: document.getElementById('printBuildingMeta').textContent
+        // الاسم بقى في سطر الميتا جوه التقرير نفسه، مش في ترويسة الصفحة (كان بيتكرر مرتين).
+        meta: [...document.querySelectorAll('#residentStatementCard .report-preview-meta')].map(node => node.textContent).join(' ')
     }));
     expect(printed.calls).toBe(1);
     expect(printed.scoped).toBe(true);
