@@ -6420,6 +6420,11 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
        (nowrap) أقوى من قاعدة الكارت، فالنص بيهرب من الإطار ويظهر في كارت الشهر اللي جنبه. */
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td.sheet-num,
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards th.sheet-num { white-space: normal; overflow-wrap: anywhere; }
+    /* الرقم و«ج.م» لازم يفضلوا سطر واحد: الخلية كانت flex-column، فالنص و<span class="cur"> بقوا
+       عنصرين متكدسين و«ج.م» بتنزل تحت المبلغ في كارت كل شهر (الكشف بقى ٩٩٢٨px على ٣٩٠). block
+       زي ما اتعمل في كروت ملخص الملاك، واللابل فوقيها بـ::before block. */
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td.sheet-num { display: block; }
+    body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td.sheet-num::before { display: block; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td:first-child { flex: 1 1 100%; font-size: var(--font-80); font-weight: var(--weight-700); }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td:first-child::before { display: none; }
     body > :not([data-report-export-stage], .html2pdf__overlay) .sheet-cards td.sheet-empty { flex: 1 1 100%; }
