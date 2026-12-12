@@ -3,20 +3,29 @@ const { loadShell, openReportFilters } = require('./helpers');
 
 // مقاس الورق اختيار المدير: كل تقرير بيطبع لازم يطلع بنفس المقاس المختار.
 // التست القديم كان بيغطي تقرير الفترة بس؛ ده بيغطي كل التقارير اللي ليها زر طباعة.
-const REPORTS = [
-    { nav: 'landlord', gen: 'generateLandlordReport()', print: 'printLandlordReport()' },
-    { nav: 'period', gen: 'generatePeriodReport()', print: 'printPeriodReport()' },
-    { nav: 'cashflow', gen: 'generateCashFlowReport()', print: 'printCashFlowReport()' },
-    { nav: 'expenses', gen: 'generateExpensesReport()', print: 'printExpensesReport()' },
-    { nav: 'adjustments', gen: 'generateAdjustmentsReport()', print: 'printAdjustmentsReport()' },
-    { nav: 'statement', gen: "document.getElementById('statementResidentSelect').value = 'r1'; generateResidentStatement()", print: 'printResidentStatement()' },
-    { nav: 'arrears', gen: 'renderArrearsReport()', print: 'printArrearsReport()' },
-    { nav: 'apartments', gen: 'generateApartmentsReport()', print: 'printApartmentsReport()' },
-    { nav: 'paymentBehavior', gen: 'generatePayerBehaviorReport()', print: 'printPayerBehaviorReport()' },
-    { nav: 'expenseVariance', gen: 'generateExpenseVarianceReport()', print: 'printExpenseVarianceReport()' },
-    { nav: 'paymentMethods', gen: 'generatePaymentMethodsReport()', print: 'printPaymentMethodsReport()' },
-    { nav: 'ownerStatements', gen: "state.owners = [{ id: 'o1', name: 'مالك أول', phone: '01000000000' }]; state.residents.forEach(r => { r.ownerId = 'o1'; }); generateOwnerStatementsReport()", print: 'printOwnerStatementsReport()' }
-];
+// القائمة مش مكتوبة بإيد: بنقراها من فهرس التقارير نفسه (`[data-report-nav]`)، وبنفشل
+// لو فيه تقرير في الفهرس مالوش مدخل هنا — كده تقرير جديد بيتكشف بدل ما يتنسي.
+const REPORT_STEPS = {
+    landlord: { gen: 'generateLandlordReport()', print: 'printLandlordReport()' },
+    period: { gen: 'generatePeriodReport()', print: 'printPeriodReport()' },
+    cashflow: { gen: 'generateCashFlowReport()', print: 'printCashFlowReport()' },
+    expenses: { gen: 'generateExpensesReport()', print: 'printExpensesReport()' },
+    adjustments: { gen: 'generateAdjustmentsReport()', print: 'printAdjustmentsReport()' },
+    statement: { gen: "document.getElementById('statementResidentSelect').value = 'r1'; generateResidentStatement()", print: 'printResidentStatement()' },
+    arrears: { gen: 'renderArrearsReport()', print: 'printArrearsReport()' },
+    apartments: { gen: 'generateApartmentsReport()', print: 'printApartmentsReport()' },
+    paymentBehavior: { gen: 'generatePayerBehaviorReport()', print: 'printPayerBehaviorReport()' },
+    expenseVariance: { gen: 'generateExpenseVarianceReport()', print: 'printExpenseVarianceReport()' },
+    paymentMethods: { gen: 'generatePaymentMethodsReport()', print: 'printPaymentMethodsReport()' },
+    ownerStatements: { gen: "state.owners = [{ id: 'o1', name: 'مالك أول', phone: '01000000000' }]; state.residents.forEach(r => { r.ownerId = 'o1'; }); generateOwnerStatementsReport()", print: 'printOwnerStatementsReport()' },
+    collectionCurve: { gen: 'generateCollectionCurveReport()', print: 'printCollectionCurveReport()' },
+    annualSummary: { gen: 'generateAnnualSummaryReport()', print: 'printAnnualSummaryReport()' },
+    cashForecast: { gen: 'generateCashForecastReport()', print: 'printCashForecastReport()' },
+    operatingProfit: { gen: 'generateOperatingProfitReport()', print: 'printOperatingProfit()' },
+    monthlyClose: { fixture: true, print: 'printMonthlyClose()' },
+    // سجل العمليات بيتصدّر CSV مش طباعة، فمالوش ورقة أصلًا — التست بيتأكد من ده بدل ما يتجاهله.
+    audit: { noPrint: true, panel: 'auditLogPanel' }
+};
 
 const PAPER = { A4: [595, 842], A5: [420, 595] };
 
@@ -78,10 +87,34 @@ test('every report prints on the paper size the manager picked', async ({ page }
         if (preview) preview.innerHTML = renderMonthlyClosePreview(report);
     }, monthlyCloseReport);
 
+    // الفهرس هو مصدر الحقيقة: أي تقرير فيه لازم يكون له مدخل هنا.
+    const navIds = await page.$$eval('[data-report-nav]', nodes => nodes.map(node => node.getAttribute('data-report-nav')));
+    expect(navIds.length).toBeGreaterThan(5);
+    const unmapped = navIds.filter(id => !REPORT_STEPS[id]);
+    expect(unmapped, 'تقرير في فهرس التقارير مالوش مدخل في تست مقاس الورق: ' + unmapped.join(', ')).toEqual([]);
+
     for (const paper of ['A5', 'A4']) {
         await page.evaluate((p) => setPrintPaper(p), paper);
         expect(await page.evaluate(() => getPrintPaper())).toBe(paper);
-        for (const rep of REPORTS) {
+        for (const rep of navIds.map(id => ({ nav: id, ...REPORT_STEPS[id] }))) {
+            if (rep.noPrint) {
+                // تقرير مالوش طباعة: لازم يبقى فعلًا مالوش زر طباعة، وإلا يبقى اتسجل غلط.
+                const printButtons = await page.$$eval('#' + rep.panel + ' [data-action]', nodes => nodes
+                    .map(node => node.getAttribute('data-action') || '')
+                    .filter(action => /^print/i.test(action)));
+                expect(printButtons, rep.nav + ' مالوش ورقة بس فيه زر طباعة').toEqual([]);
+                continue;
+            }
+            if (rep.fixture) {
+                await page.evaluate(() => { window.print = () => {}; });
+                await page.evaluate(() => (0, eval)('printMonthlyClose()'));
+                await page.emulateMedia({ media: 'print' });
+                await page.waitForTimeout(150);
+                expect(await pageBox(), `monthlyClose on ${paper}`).toEqual(PAPER[paper]);
+                await page.emulateMedia({ media: 'screen' });
+                await page.evaluate(() => { document.body.className = document.body.className.replace(/\bprint-[\w-]+/g, ''); });
+                continue;
+            }
             await page.evaluate(() => { window.print = () => {}; });
             await page.evaluate((src) => (0, eval)(src), rep.gen);
             await page.waitForTimeout(250);
