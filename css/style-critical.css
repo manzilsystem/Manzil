@@ -833,3 +833,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="s
 body header .container, body main#printableArea, body main#printableArea.max-w-4xl{ max-width: 80rem; }
 }
 p.text-xs, p.text-sm, p.text-base, span.block.text-xs, span.block.text-sm, li.text-xs, li.text-sm, .manager-notification-row .block, .dash-row-sub, .dash-hero-sub, .dash-hero-label, .dash-alerts-empty, .dash-answers-title, .cashbox-metric-gloss, .cashbox-stat-label, .residents-head-sub{ line-height: var(--ds-leading-ar); }
+@keyframes app-splash-out { to { opacity: var(--opacity-0); visibility: hidden; } }
+@keyframes app-splash-logo { from { opacity: var(--opacity-0); transform: scale(.82); } to { opacity: var(--opacity-100); transform: scale(1); } }
+@keyframes app-splash-fade { from { opacity: var(--opacity-0); } to { opacity: var(--opacity-100); } }
+@keyframes app-splash-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
