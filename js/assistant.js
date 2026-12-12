@@ -3324,7 +3324,24 @@ function buildAssistantTopArrearsAnswer(now = appNow()) {
     const snapshot = getAssistantArrearsSnapshot(now);
     const units = /** @type {any[]} */ (snapshot.residents || []);
     if (!units.length) {
-        return { id: 'top_arrears', title: 'أكتر شقة متأخرة', html: assistantNote('مفيش أي شقة متأخرة حاليًا، فمفيش حد أكتر من حد.') };
+        // وقت فترة السماح مفيش «متأخرات» بالتعريف، لكن المستخدم بيسأل مين عليه أكتر فلوس.
+        // فبنسمّي أعلى المتبقي في الشهر الحالي بالأسماء والأرقام بدل «مفيش حد».
+        const monthLabel = getAssistantNowLabel(now);
+        const monthSummary = getAssistantMonthSummary({ type: 'month', label: monthLabel, months: [monthLabel] }, now);
+        const owing = (Array.isArray(monthSummary.unpaid) ? monthSummary.unpaid : [])
+            .filter(item => Number(item.outstanding) > 0)
+            .sort((a, b) => Number(b.outstanding) - Number(a.outstanding));
+        if (!owing.length) {
+            return { id: 'top_arrears', title: 'أكتر شقة متأخرة', html: assistantNote('مفيش أي شقة متأخرة حاليًا، فمفيش حد أكتر من حد.') };
+        }
+        const topUnit = owing[0];
+        let pendingHtml = assistantRow(`${assistantApartmentLabel(topUnit.resident)} · ${assistantResidentName(topUnit.resident)}`, assistantMoney(topUnit.outstanding), 'warn');
+        if (owing.length > 1) {
+            pendingHtml += assistantList(owing.slice(1, 4).map(item =>
+                `${assistantEscape(assistantApartmentLabel(item.resident))} · ${assistantEscape(assistantResidentName(item.resident))} — <strong>${assistantEscape(assistantMoney(item.outstanding))}</strong>`));
+        }
+        pendingHtml += assistantNote(`مفيش متأخرات عدّت فترة السماح لحد دلوقتي، فالأرقام دي متبقي ${monthLabel} ولسه في وقتها.`);
+        return { id: 'top_arrears', title: 'أكتر شقة متأخرة', html: pendingHtml };
     }
     const sorted = [...units].sort((a, b) => Number(b.totalDebt) - Number(a.totalDebt));
     const top = sorted[0];
