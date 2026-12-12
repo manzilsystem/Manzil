@@ -1872,7 +1872,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     #printableArea .sheet-table tfoot td { border-bottom: 1px solid var(--border-color) !important; }
     /* خط Cairo بيطلع صندوق حروفه ١٩px عند ٩.٩٨px، وارتفاع السطر ١٢px، فحروف صف الإجمالي
        كانت بتعدّي حد الصف ويتقص منها جزء. ارتفاع السطر في صف الإجمالي بقى يكفي صندوق الخط. */
-    #printableArea .sheet-table tfoot td, #printableArea .statement-table tfoot td { line-height: 1.9 !important; }
+    #printableArea .sheet-table tfoot td, #printableArea .statement-table tfoot td { line-height: var(--leading-190) !important; }
 
     /* A card that starts at the bottom of a page must not continue on the next one alone. */
     #printableArea .report-block, #printableArea .report-preview-flow > .report-block,
