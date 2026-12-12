@@ -5899,6 +5899,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 /* Paper size picker (the @page size itself is set by setPrintPaper) */
 .report-paper-pick { display: inline-flex; align-items: center; gap: var(--space-60); font-size: var(--font-80); color: var(--text-muted); }
 .report-paper-pick select { width: auto; padding-block: var(--space-40); }
+/* التسمية بتتحسب من نفس منطق التصدير، فبتقول الاتجاه الفعلي للورقة («A5 عرضي»/«A5 طولي»). */
+.report-paper-actual { font-size: var(--font-80); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.report-paper-actual:empty { display: none; }
 /* ===== Mobile-first pass (phones only, screen only; desktop is unchanged) ===== */
 @media screen and (max-width: 639.98px) {
     /* Bigger base size: every rem-based text, padding and control scales with it */

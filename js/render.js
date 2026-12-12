@@ -392,7 +392,14 @@ function renderArrearsReport() {
             : (filters.residentId || filters.fromMonth || filters.toMonth || filters.status !== 'all')
                 ? 'لا توجد متأخرات تطابق الفلاتر المحددة.'
                 : 'لا توجد متأخرات مستحقة حالياً.';
-        c.innerHTML = `<p class="report-preview-empty">${message}</p>`;
+        // الشهر اللي لسه في مهلة السماح مش متأخرات، لكنه بيظهر «غير محصّل» في تقرير الفترة؛
+        // السطر ده بيقول السبب من إعدادات المبنى بدل ما يبان تناقض بين شاشتين.
+        const graceNotice = !report.invalidRange && typeof graceWindowUnpaidNotice === 'function'
+            ? graceWindowUnpaidNotice()
+            : '';
+        c.innerHTML = `<p class="report-preview-empty">${message}</p>${graceNotice
+            ? `<p class="report-preview-empty" data-grace-notice="1">${graceNotice}</p>`
+            : ''}`;
         return;
     }
     c.innerHTML = renderArrearsReportHtml(report, filters);

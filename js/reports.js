@@ -833,9 +833,29 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 function setPrintPaper(size) {
     const paper = applyPrintPaper(size);
     try { localStorage.setItem(PRINT_PAPER_KEY, paper); } catch (_) { /* storage may be unavailable */ }
+    if (typeof refreshReportPaperLabel === 'function') refreshReportPaperLabel();
 }
 
-function initPrintPaper() { applyPrintPaper(getPrintPaper()); }
+function initPrintPaper() {
+    applyPrintPaper(getPrintPaper());
+    // أي معاينة جديدة في تبويب التقارير بتغيّر عدد الأعمدة، فالتسمية بتتحدّث معاها.
+    if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
+        const tab = document.getElementById('tab-reports');
+        if (tab && !tab.dataset.paperLabelWatched) {
+            tab.dataset.paperLabelWatched = '1';
+            let queued = false;
+            const schedule = () => {
+                if (queued) return;
+                queued = true;
+                const run = () => { queued = false; if (typeof refreshReportPaperLabel === 'function') refreshReportPaperLabel(); };
+                if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+                else setTimeout(run, 0);
+            };
+            new MutationObserver(schedule).observe(tab, { childList: true, subtree: true });
+        }
+    }
+    if (typeof refreshReportPaperLabel === 'function') refreshReportPaperLabel();
+}
 if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.documentElement) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPrintPaper);
     else initPrintPaper();
@@ -4000,6 +4020,39 @@ function reportExportPaperFor(source) {
         return { key: paper.key, w: paper.h, h: paper.w, landscape: true };
     }
     return paper;
+}
+
+/**
+ * التسمية اللي المستخدم بيشوفها جنب اختيار الورق: نفس قرار المولّد بالحرف (reportExportPaperFor)،
+ * فمفيش تسمية مكتوبة بالإيد تقدر تكدب على اتجاه الـPDF الفعلي.
+ */
+function reportExportPaperLabel(source) {
+    const paper = reportExportPaperFor(source);
+    const size = typeof toArabicDigits === 'function' ? toArabicDigits(paper.key) : paper.key;
+    return `${size} ${paper.landscape ? 'عرضي' : 'طولي'}`;
+}
+
+/** الشيت الظاهر دلوقتي في تبويب التقارير، لو فيه جدول؛ مصدر حساب التسمية. */
+function currentReportPaperSource() {
+    if (typeof document === 'undefined') return null;
+    const tab = document.getElementById('tab-reports');
+    if (!tab) return null;
+    const candidates = tab.querySelectorAll('.report-preview, [id$="Preview"], [id$="ReportContainer"]');
+    for (const el of Array.from(candidates)) {
+        if (!el || el.offsetParent === null) continue;
+        if (reportMaxTableColumns(el) > 0) return el;
+    }
+    return null;
+}
+
+/** يحدّث التسمية المعروضة؛ بيتنادى بعد أي معاينة تغيّر التقرير أو تغيير حجم الورق. */
+function refreshReportPaperLabel() {
+    if (typeof document === 'undefined') return;
+    const el = document.getElementById('printPaperActual');
+    if (!el) return;
+    const source = currentReportPaperSource();
+    const label = source ? reportExportPaperLabel(source) : '';
+    if (el.textContent !== label) el.textContent = label;
 }
 
 /** Style the detached sheet for its report and remember the orientation for the render step. */
