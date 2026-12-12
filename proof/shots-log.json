@@ -16,12 +16,7 @@
     ],
     "stylesheetRequests": [
      {
-      "url": "http://127.0.0.1:8124/css/style-critical.css?v=8a19752a5a",
-      "status": 200,
-      "media": null
-     },
-     {
-      "url": "http://127.0.0.1:8124/css/style.css?v=1773d0f57e",
+      "url": "http://127.0.0.1:8124/css/style.css?v=cf374a9eef",
       "status": 200,
       "media": null
      }
@@ -35,7 +30,7 @@
   "mode": "blockstyle",
   "log": [
    {
-    "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+    "url": "http://127.0.0.1:8123/css/style.css?v=1b3c4ed314",
     "action": "aborted"
    },
    {
@@ -50,7 +45,7 @@
     ],
     "stylesheetRequests": [
      {
-      "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+      "url": "http://127.0.0.1:8123/css/style.css?v=1b3c4ed314",
       "failed": "net::ERR_FAILED"
      }
     ]
@@ -79,7 +74,7 @@
     ],
     "stylesheetRequests": [
      {
-      "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+      "url": "http://127.0.0.1:8123/css/style.css?v=1b3c4ed314",
       "status": 200,
       "media": null
      }
@@ -104,12 +99,7 @@
     ],
     "stylesheetRequests": [
      {
-      "url": "http://127.0.0.1:8124/css/style-critical.css?v=8a19752a5a",
-      "status": 200,
-      "media": null
-     },
-     {
-      "url": "http://127.0.0.1:8124/css/style.css?v=1773d0f57e",
+      "url": "http://127.0.0.1:8124/css/style.css?v=cf374a9eef",
       "status": 200,
       "media": null
      }
@@ -123,7 +113,7 @@
   "mode": "blockstyle",
   "log": [
    {
-    "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+    "url": "http://127.0.0.1:8123/css/style.css?v=1b3c4ed314",
     "action": "aborted"
    },
    {
@@ -138,7 +128,7 @@
     ],
     "stylesheetRequests": [
      {
-      "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+      "url": "http://127.0.0.1:8123/css/style.css?v=1b3c4ed314",
       "failed": "net::ERR_FAILED"
      }
     ]
@@ -167,7 +157,7 @@
     ],
     "stylesheetRequests": [
      {
-      "url": "http://127.0.0.1:8123/css/style.css?v=1773d0f57e",
+      "url": "http://127.0.0.1:8123/css/style.css?v=1b3c4ed314",
       "status": 200,
       "media": null
      }

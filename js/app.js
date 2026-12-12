@@ -291,7 +291,25 @@ function initBrandChrome() {
     if (splash) {
         const remove = () => splash.remove();
         splash.addEventListener('animationend', event => { if (event.animationName === 'app-splash-out') remove(); });
-        setTimeout(remove, 2500);
+        // السبلاش ما يختفيش غير لما الشاشة تحته تبقى جاهزة: قبل كده كان بيختفي بمؤقته
+        // ويسيب المستخدم أمام شاشة فاضية ثانية ونص على الموبايل. الحد الأدنى يمنع الوميض.
+        const startedAt = performance.now();
+        let dismissed = false;
+        const dismiss = () => {
+            if (dismissed || !splash.isConnected) return;
+            dismissed = true;
+            const wait = Math.max(0, 400 - (performance.now() - startedAt));
+            setTimeout(() => { splash.style.animationPlayState = 'running'; }, wait);
+        };
+        const shellReady = () => {
+            const shell = document.querySelector('.auth-shell');
+            if (!shell) return false;
+            const style = getComputedStyle(shell);
+            return style.display !== 'none' && style.visibility !== 'hidden' && shell.getBoundingClientRect().height > 0;
+        };
+        const poll = setInterval(() => { if (shellReady()) { clearInterval(poll); dismiss(); } }, 100);
+        // لو الإقلاع اتأخر أو فشل، السبلاش ما يفضلش للأبد
+        setTimeout(() => { clearInterval(poll); dismiss(); }, 8000);
     }
 }
 
