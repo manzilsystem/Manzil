@@ -7075,6 +7075,10 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     html[data-print-paper="A5"] #printableArea .sheet-table th,
     html[data-print-paper="A5"] #printableArea .sheet-table td { padding: var(--space-10); font-size: calc(var(--font-80) * .85); }
     html[data-print-paper="A5"] #printableArea .sheet-table thead th { font-size: calc(var(--font-75) * .7); }
+    /* A5: a cell that holds a phrase («٣٣ شهرًا من ١,٠٤٤ يومًا») must wrap inside its column; the number and
+       its currency are already one token, and the unit is not in the cell on A5 at all. */
+    html[data-print-paper="A5"] #printableArea .sheet-table tbody .sheet-num,
+    html[data-print-paper="A5"] #printableArea .sheet-table tfoot .sheet-num { white-space: normal; }
     /* A5: the unit moves from every cell to the column header once, so a ten-column table has room for the numbers. */
     html[data-print-paper="A5"] #printableArea .sheet-table .cur { display: none; }
     html[data-print-paper="A5"] #printableArea .sheet-table th[data-cur="1"]::after { content: " (ج.م)"; }
