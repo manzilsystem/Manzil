@@ -1866,6 +1866,13 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     /* The totals row kept its text but the block's frame cut its lower half. */
     #printableArea .report-block, #printableArea .sheet-wrap { overflow: visible !important; }
     #printableArea .sheet-table tfoot tr td { padding-bottom: var(--space-40) !important; }
+    /* إطار الجدول كان بيقطع صف الإجمالي: الحد السفلي بيتحسب على ارتفاع الجدول في الشاشة،
+       والصف في الطباعة بيطلع أطول منه بـ٤px فيعدّي عليه. الحد اتنقل من الإطار لخلايا الصف نفسه. */
+    #printableArea .report-table-wrap, #printableArea .sheet-wrap { border-bottom: 0 !important; }
+    #printableArea .sheet-table tfoot td { border-bottom: 1px solid var(--border-color) !important; }
+    /* خط Cairo بيطلع صندوق حروفه ١٩px عند ٩.٩٨px، وارتفاع السطر ١٢px، فحروف صف الإجمالي
+       كانت بتعدّي حد الصف ويتقص منها جزء. ارتفاع السطر في صف الإجمالي بقى يكفي صندوق الخط. */
+    #printableArea .sheet-table tfoot td, #printableArea .statement-table tfoot td { line-height: var(--leading-190) !important; }
 
     /* A card that starts at the bottom of a page must not continue on the next one alone. */
     #printableArea .report-block, #printableArea .report-preview-flow > .report-block,
@@ -7075,6 +7082,18 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     html[data-print-paper="A5"] #printableArea .sheet-table th,
     html[data-print-paper="A5"] #printableArea .sheet-table td { padding: var(--space-10); font-size: calc(var(--font-80) * .85); }
     html[data-print-paper="A5"] #printableArea .sheet-table thead th { font-size: calc(var(--font-75) * .7); }
+    /* تقارير الطباعة الموسّعة: سطر الميتا في ترويسة الصفحة هو السطر الوحيد (فترة • مدير • إنشاء)،
+       فسطور الميتا جوه التقرير بتختفي عشان مايتكررش نفس الكلام في سطرين. سطر الأساس بيفضل. */
+    body[class*="print-"] #printableArea .report-preview-header .report-preview-meta:not(.report-preview-basis) { display: none !important; }
+    /* A card is a flex column on screen. Chrome does not fragment a flex container, so on paper the card's
+       frame was painted at the bottom of one sheet while its table moved to the next (an empty box). On A5
+       the card becomes a plain block, which Chrome can keep whole or split at its rows. */
+    html[data-print-paper="A5"] #printableArea .report-block { display: block; }
+    html[data-print-paper="A5"] #printableArea .report-block > .report-block-head { margin-bottom: var(--space-40); }
+    /* A5: a cell that holds a phrase («٣٣ شهرًا من ١,٠٤٤ يومًا») must wrap inside its column; the number and
+       its currency are already one token, and the unit is not in the cell on A5 at all. */
+    html[data-print-paper="A5"] #printableArea .sheet-table tbody .sheet-num,
+    html[data-print-paper="A5"] #printableArea .sheet-table tfoot .sheet-num { white-space: normal; }
     /* A5: the unit moves from every cell to the column header once, so a ten-column table has room for the numbers. */
     html[data-print-paper="A5"] #printableArea .sheet-table .cur { display: none; }
     html[data-print-paper="A5"] #printableArea .sheet-table th[data-cur="1"]::after { content: " (ج.م)"; }
