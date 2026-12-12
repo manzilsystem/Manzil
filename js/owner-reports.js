@@ -158,6 +158,7 @@ function ownerReportCardHtml(report) {
     const month = ownerReportMonthLabel(report);
     const method = ownerReportMethodLabel(report);
     const meta = [
+        'بلاغ دفعة',
         month ? 'شهر ' + month : 'من غير شهر محدد',
         method,
         'بلّغ ' + formatDate(report.created_at)
@@ -230,6 +231,8 @@ function renderOwnerReportsQueue() {
     if (!list) return;
     const pendingCount = ownerReportsCache.filter(report => String(report.status) === 'pending').length;
     const count = document.getElementById('ownerReportsQueueCount');
+    const badge = document.getElementById('ownerReportsPendingBadge');
+    if (badge) badge.hidden = pendingCount === 0;
     if (count) {
         count.hidden = pendingCount === 0;
         count.textContent = pendingCount

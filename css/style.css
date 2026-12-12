@@ -1110,12 +1110,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .report-action-export .fa-chevron-down { font-size: var(--font-60); opacity: var(--opacity-75); }
 /* ولحد ما تتعمل معاينة الأزرار مقفولة — بنقولها صريحة فوقها بدل ما تبان معطّلة. */
 .report-actions.report-actions-menu:not(:has(> .report-action:not([disabled])))::before {
-    content: 'الطباعة والتصدير يتفعّلوا بعد «معاينة»';
+    content: 'الطباعة والتصدير بيشتغلوا بعد «معاينة»';
     grid-column: 1 / -1; order: -1;
     display: flex; align-items: center; min-height: 1.5rem;
     color: var(--text-muted); font-size: var(--font-65); font-weight: var(--weight-700);
 }
-/* السجل بيصدّر على طول من غير خطوة معاينة، فسطر «الطباعة والتصدير يتفعّلوا بعد معاينة» مالوش معنى عليه. */
+/* السجل بيصدّر على طول من غير خطوة معاينة، فسطر «الطباعة والتصدير بيشتغلوا بعد معاينة» مالوش معنى عليه. */
 .report-actions.report-actions-menu[data-report-actions-live]::before { content: none !important; }
 .report-export-sheet { position: fixed; inset: 0; z-index: var(--z-floating); display: grid; align-items: end; }
 .report-export-sheet.hidden { display: none; }
@@ -1339,6 +1339,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .owner-reports-queue-title { display: inline-flex; align-items: center; gap: var(--space-40); font-size: var(--font-80); font-weight: var(--weight-800); }
 .owner-reports-queue-count { padding: var(--space-none) var(--space-50); border-radius: var(--radius-pill); border: 1px solid var(--state-warning-line); background: var(--state-warning-soft); color: var(--state-warning); font-size: var(--font-66); font-weight: var(--weight-800); }
 .owner-reports-queue-count[hidden] { display: none; }
+.owner-reports-queue-badge { padding: var(--space-none) var(--space-50); border-radius: var(--radius-pill); border: 1px solid var(--state-warning-line); background: var(--state-warning-soft); color: var(--state-warning); font-size: var(--font-66); font-weight: var(--weight-800); }
+.owner-reports-queue-badge[hidden] { display: none; }
 .owner-reports-refresh { margin-inline-start: auto; display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 1px solid var(--border-color); border-radius: var(--radius-90); background: var(--bg-input); color: var(--text-muted); }
 .owner-reports-refresh:hover { color: var(--text-main); }
 .owner-reports-list { display: grid; gap: var(--space-50); }
@@ -7084,7 +7086,9 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     html[data-print-paper="A5"] #printableArea .sheet-table thead th { font-size: calc(var(--font-75) * .7); }
     /* تقارير الطباعة الموسّعة: سطر الميتا في ترويسة الصفحة هو السطر الوحيد (فترة • مدير • إنشاء)،
        فسطور الميتا جوه التقرير بتختفي عشان مايتكررش نفس الكلام في سطرين. سطر الأساس بيفضل. */
-    body[class*="print-"] #printableArea .report-preview-header .report-preview-meta:not(.report-preview-basis) { display: none !important; }
+    body[class*="print-"]:not(.print-statement) #printableArea .report-preview-header .report-preview-meta:not(.report-preview-basis) { display: none !important; }
+    /* كشف حساب المالك مش بيمر على مسار الطباعة الموسّع، فترويسته مالهاش سطر ميتا: لو خفيناه
+       الورقة بتطلع من غير اسم المالك ولا الفترة. السطر بيفضل على كشف الحساب بس. */
     /* A card is a flex column on screen. Chrome does not fragment a flex container, so on paper the card's
        frame was painted at the bottom of one sheet while its table moved to the next (an empty box). On A5
        the card becomes a plain block, which Chrome can keep whole or split at its rows. */
