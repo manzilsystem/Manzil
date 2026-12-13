@@ -499,6 +499,7 @@ const DELEGATED_ACTIONS = new Set([
     'loadSettingsBackupSummary',
     'lockCurrentSession',
     'markAllManagerNotificationsRead',
+    'showMoreEarlierNotifications',
     'markAllOwnerNotificationsRead',
     'markOwnerNotificationRead',
     'notifyOwnerOfReportDecision',
