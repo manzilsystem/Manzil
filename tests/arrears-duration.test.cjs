@@ -84,6 +84,7 @@ test('the reminder modal exposes the {duration} variable and passes the overdue 
     const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     const notices = fs.readFileSync(path.join(__dirname, '..', 'js', 'notices.js'), 'utf8');
     assert.ok(html.includes('data-action="insertReminderVariable" data-args=\'["{duration}"]\''));
-    assert.ok(html.includes('<code>{duration}</code>'));
+    // المتغير بيتعرض باسم عربي مفهوم بدل المفتاح الخام (11 ديسمبر 2026)
+    assert.ok(html.includes('>مدة التأخر</button>'));
     assert.match(notices, /formatOverdueDuration\(debt\.daysOverdue\)/);
 });

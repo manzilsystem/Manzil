@@ -63,7 +63,7 @@ const EXCEL_MONEY_HEADERS = new Set([
 ]);
 const EXCEL_PERCENT_HEADERS = new Set(['نسبة التحصيل %', 'نسبة التحصيل']);
 const EXCEL_INTEGER_HEADERS = new Set(['عدد الحركات', 'الحركات', 'أيام التأخر']);
-const EXCEL_DATE_HEADERS = new Set(['آخر تحصيل', 'التاريخ']);
+const EXCEL_DATE_HEADERS = new Set(['آخر سداد اشتراك', 'آخر تحصيل', 'التاريخ']);
 const EXCEL_APARTMENT_HEADERS = new Set(['الشقة']);
 /** كلمات رؤوس غير رقمية تساعد على اكتشاف صف العنوان فقط. */
 const EXCEL_TEXT_HEADERS = new Set([

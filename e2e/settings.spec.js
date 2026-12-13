@@ -48,6 +48,8 @@ test('phone settings keeps the section grid as its navigation', async ({ page })
     await page.setViewportSize({ width: 390, height: 844 });
     await openSettings(page);
 
+    // ١١ كارت: كارت «الأمان» (التحقق بخطوتين) بيختفي لما دوال الـMFA مش موجودة
+    // على السيرفر (كشف وجود الميزة)، وده حال البيئة في الاختبار.
     await expect(page.locator('.settings-card')).toHaveCount(11);
     await expect(page.locator('.settings-card[data-action="openModal"][data-args=\'["guideModal"]\']')).toHaveCount(1);
     await page.locator('#settings-tab-payments').click();

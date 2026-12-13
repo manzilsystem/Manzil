@@ -382,7 +382,7 @@ test('annual summary compares the chosen year with the year before it on the sam
     assert.equal(expense.diff, 0);
     assert.equal(expense.pct, 0);
     const pctRow = report.comparison.find(row => row.kind === 'pct');
-    assert.equal(pctRow.label, 'متوسط نسبة التحصيل');
+    assert.equal(pctRow.label, 'متوسط نسب الشهور');
     assert.equal(pctRow.current, 22, '(100 + 33) ÷ 6 أشهر');
     assert.equal(pctRow.previous, 8, '(100) ÷ 12 شهر');
     assert.equal(pctRow.diff, 14, 'الفرق بالنقاط');

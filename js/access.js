@@ -1907,8 +1907,17 @@ function syncManagerNotificationsControl() {
 
 let managerShowEarlierNotifications = false;
 let managerExpandedNotificationGroups = new Set();
+// «إشعارات سابقة» بتتعرض على دفعات بدل سقف صامت عند 20.
+const MANAGER_EARLIER_BATCH = 20;
+let managerEarlierLimit = MANAGER_EARLIER_BATCH;
 function toggleManagerEarlierNotifications() {
     managerShowEarlierNotifications = !managerShowEarlierNotifications;
+    renderManagerNotifications();
+}
+
+/** دفعة إضافية من الإشعارات السابقة (بدل السقف الصامت عند 20). */
+function showMoreEarlierNotifications() {
+    managerEarlierLimit += MANAGER_EARLIER_BATCH;
     renderManagerNotifications();
 }
 
@@ -1982,7 +1991,10 @@ function renderManagerNotifications() {
             <button type="button" class="manager-notifications-earlier-toggle" data-on="click" data-action="toggleManagerEarlierNotifications" aria-expanded="${managerShowEarlierNotifications}">
                 إشعارات سابقة (${fmtNum(readList.length)}) <i class="fa-solid ${managerShowEarlierNotifications ? 'fa-chevron-up' : 'fa-chevron-down'}" aria-hidden="true"></i>
             </button>
-            ${managerShowEarlierNotifications ? readList.slice(0, 20).map(renderManagerNotificationRow).join('') : ''}` : ''}`;
+            ${managerShowEarlierNotifications ? readList.slice(0, managerEarlierLimit).map(renderManagerNotificationRow).join('') : ''}
+            ${managerShowEarlierNotifications && readList.length > managerEarlierLimit
+                ? `<button type="button" class="manager-notifications-earlier-toggle" data-on="click" data-action="showMoreEarlierNotifications">عرض المزيد (${fmtNum(readList.length - managerEarlierLimit)} متبقي)</button>`
+                : ''}` : ''}`;
 }
 
 function toggleManagerNotifications(force) {

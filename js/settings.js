@@ -1,5 +1,5 @@
 // @ts-check
-const SETTINGS_TABS = ['building','payments','subscriptions','appearance','backup','receipts','reminders','notifications','account','abdo'];
+const SETTINGS_TABS = ['building','payments','subscriptions','appearance','backup','receipts','reminders','notifications','account','security','abdo'];
 function updateSettingsMessageCounter(inputId, counterId, maxLength) {
     const input = /** @type {HTMLInputElement | HTMLTextAreaElement | null} */ (document.getElementById(inputId));
     const counter = /** @type {HTMLElement | null} */ (document.getElementById(counterId));
@@ -187,15 +187,16 @@ function switchSettingsTab(tab) {
     document.getElementById('settingsOverview')?.classList.add('hidden');
     document.getElementById('settingsSectionToolbar')?.classList.remove('hidden');
     // تاب «عم عبده» وتاب «الحساب والصلاحيات» مافيهمش أي حقل بيتحفظ، فزر الحفظ بيتشال فيهم.
-    document.getElementById('settingsSaveButton')?.classList.toggle('hidden', tab === 'abdo' || tab === 'account');
+    document.getElementById('settingsSaveButton')?.classList.toggle('hidden', tab === 'abdo' || tab === 'account' || tab === 'security');
     document.querySelector('.settings-footer')?.classList.remove('settings-footer-overview');
     const titles = {
         building: 'بيانات العمارة', payments: 'طرق التحصيل', subscriptions: 'الاشتراكات',
         appearance: 'المظهر والثيمات', backup: 'النسخ الاحتياطي', receipts: 'الإيصالات',
-        reminders: 'التذكيرات', notifications: 'الإشعارات', account: 'الحساب والصلاحيات', abdo: 'عم عبده'
+        reminders: 'التذكيرات', notifications: 'الإشعارات', account: 'الحساب والصلاحيات', security: 'الأمان', abdo: 'عم عبده'
     };
     if (tab === 'backup') loadSettingsBackupSummary();
     if (tab === 'account') renderSettingsOwnerAccess();
+    if (tab === 'security') window.manzilMfa?.renderSettings();
     if (tab === 'notifications') loadNotificationPreferences();
     const title = titles[tab];
     const titleNode = document.getElementById('settingsCurrentSectionTitle');
@@ -744,11 +745,30 @@ function renderBuildingLocationPreview() {
     const coords = typeof manzilFormatCoordinates === 'function'
         ? manzilFormatCoordinates(parsed.latitude, parsed.longitude)
         : `${parsed.latitude}, ${parsed.longitude}`;
+    const mapStatus = typeof manzilMiniMapStatus === 'function'
+        ? manzilMiniMapStatus(parsed.latitude, parsed.longitude)
+        : 'ready';
+    // ملف الشوارع (js/places-data.js) بيتحمّل lazy: قبل وصوله مفيش رسم مش لأن المكان بعيد،
+    // فبنقول «بيتحمّل» ونعيد الرسم أول ما يوصل — من غير ما نثقّل التحميل الأول.
+    if (mapStatus === 'loading' && typeof manzilPlacesLoadLocalData === 'function') {
+        box.innerHTML = `<p class="settings-location-coords">${settingsEscapeHtml(coords)}</p>`
+            + '<p class="settings-location-hint">بجيب خريطة الشوارع…</p>';
+        manzilPlacesLoadLocalData().then(ok => {
+            if (!ok) return;
+            if (String(input.value || '').trim() !== raw) return;
+            renderBuildingLocationPreview();
+        }, () => {});
+        return;
+    }
     const map = typeof manzilMiniMapSvg === 'function' ? manzilMiniMapSvg(parsed.latitude, parsed.longitude) : '';
     const href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coords)}`;
     const note = map
         ? 'دي الشوارع حوالين المكان اللي هيتسجل.'
-        : 'المكان ده بعيد عن الخريطة اللي عندنا، فمفيش رسم مصغّر — الإحداثيات هي اللي بتتحفظ.';
+        : mapStatus === 'loading'
+            ? 'بجيب خريطة الشوارع…'
+            : mapStatus === 'ready'
+                ? 'مفيش شوارع مسجّلة حوالين المكان ده، فمفيش رسم مصغّر — الإحداثيات هي اللي بتتحفظ.'
+                : 'المكان ده بعيد عن الخريطة اللي عندنا، فمفيش رسم مصغّر — الإحداثيات هي اللي بتتحفظ.';
     box.innerHTML = `${map}<p class="settings-location-coords">${settingsEscapeHtml(coords)}</p>`
         + `<p class="settings-location-hint">${note} <a class="assistant-link" href="${settingsEscapeHtml(href)}" target="_blank" rel="noopener">افتح المكان على خرائط جوجل</a></p>`;
 }
@@ -793,6 +813,9 @@ function useCurrentLocationForBuilding() {
 function openSettingsModal() {
     if (!requireManager()) return;
     renderAppVersionLine();
+    // كشف وجود الـMFA مع فتح الإعدادات: لو الميزة مش موجودة على السيرفر، القسم
+    // بيتشال من الـDOM قبل أي عدّ أو عرض للشبكة.
+    window.manzilMfa?.detect?.();
     const idVal = (id) => /** @type {HTMLInputElement | null} */ (document.getElementById(id));
     idVal('settingsBuildingName').value = state.buildingName||'';
     idVal('settingsManagerName').value = (typeof storableManagerName === 'function' ? storableManagerName(state.managerName) : String(state.managerName || '').trim());

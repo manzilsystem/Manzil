@@ -1028,7 +1028,7 @@
                         <span class="report-card-icon report-tone-sky" aria-hidden="true"><i class="fa-solid fa-building-user"></i></span>
                         <div class="min-w-0">
                             <h2 class="report-card-title">تقرير أداء الشقق</h2>
-                            <p class="report-card-subtitle">مستحق ومحصّل ومتبقٍ لكل وحدة، مع نسبة التحصيل وآخر تحصيل ونوع السداد.</p>
+                            <p class="report-card-subtitle">مستحق ومحصّل ومتبقٍ لكل وحدة، مع نسبة التحصيل وآخر سداد اشتراك وشهور التأخير.</p>
                         </div>
                     </div>
                     <span class="report-card-badge report-tone-sky">فترة</span>
@@ -1527,7 +1527,7 @@
                         <span class="report-tone-emerald" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
                         <div class="min-w-0">
                             <p class="font-bold">السجل الأمني</p>
-                            <p class="report-note">بيتكتب من قاعدة البيانات نفسها، مش من المتصفح: مين غيّر إيه وامتى، والمبلغ قبل وبعد.</p>
+                            <p class="report-note">كل حركة بتتسجل تلقائيًا: مين عملها، وإيه اللي اتغيّر، وامتى — والمبلغ قبل وبعد.</p>
                         </div>
                     </div>
                     <div class="report-toolbar-compact no-print flex flex-wrap items-end gap-2">
@@ -1552,6 +1552,18 @@
                                 <option value="receipts">إيصالات</option>
                                 <option value="cash_transfers">تحويلات خزنة</option>
                                 <option value="owner_payment_reports">بلاغات دفعات</option>
+                            </select>
+                        </label>
+                        <label class="report-field" for="securityAuditCategory">
+                            <span>الأهمية</span>
+                            <select id="securityAuditCategory" class="report-control app-input border">
+                                <option value="important" selected>المهم (فلوس وصلاحيات وإعدادات)</option>
+                                <option value="money">فلوس بس</option>
+                                <option value="residents">بيانات الملاك</option>
+                                <option value="access">صلاحيات</option>
+                                <option value="settings">إعدادات العمارة</option>
+                                <option value="system">نظام</option>
+                                <option value="all">كل الأحداث</option>
                             </select>
                         </label>
                         <button type="button" id="securityAuditLoadButton" data-on="click" data-action="loadSecurityAudit" class="ds-btn ds-btn--secondary"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> عرض السجل</button>

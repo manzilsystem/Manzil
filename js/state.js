@@ -836,6 +836,8 @@ function promptRecordDeletionReason(label) {
     });
 }
 
+/* تاريخ + وقت لسجل العمليات: المراجعة محتاجة تعرف العملية حصلت الساعة كام، مش اليوم بس. */
+function formatDateTime(iso) { if (!iso) return ''; try { const d = new Date(iso); const tz = (typeof APP_TIME_ZONE === 'string' && APP_TIME_ZONE) ? APP_TIME_ZONE : 'Africa/Cairo'; if (Number.isNaN(d.getTime())) return ''; return d.toLocaleDateString('ar-EG',{timeZone: tz, year:'numeric',month:'short',day:'numeric'}) + ' · ' + d.toLocaleTimeString('ar-EG',{timeZone: tz, hour:'numeric', minute:'2-digit'}); } catch(e){ return ''; } }
 function formatDate(iso) { if (!iso) return ''; try { const d = new Date(iso); const tz = (typeof APP_TIME_ZONE === 'string' && APP_TIME_ZONE) ? APP_TIME_ZONE : 'Africa/Cairo'; return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('ar-EG',{timeZone: tz, year:'numeric',month:'short',day:'numeric'}); } catch(e){ return ''; } }
 /* Current time for every month, arrears and due-date calculation. The device clock is not trusted:
    the date is read in Africa/Cairo whatever the device timezone is, and when the device clock is
@@ -1482,6 +1484,22 @@ function normalizeMonthLabel(month) {
     const folded = value => value.replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي');
     const index = monthsNames.findIndex(candidate => folded(candidate) === folded(name));
     return index < 0 ? text : `${monthsNames[index]} ${year}`;
+}
+
+/**
+ * شكل واحد لكل شهر في البرنامج: «ديسمبر 2026» (أسماء عربية + أرقام لاتينية).
+ * بياخد أي شكل (أرقام عربية/فارسية، مسافات زيادة، «2026-12»، «2026-12-01»)
+ * ويرجّع الشكل المتخزن نفسه، أو '' لو مش شهر مفهوم.
+ */
+function canonicalMonthLabel(value) {
+    const text = String(value ?? '').trim();
+    const iso = text.match(/^(\d{4})-(\d{1,2})(?:-01)?$/);
+    if (iso) {
+        const index = Number(iso[2]);
+        return index >= 1 && index <= 12 ? `${monthsNames[index - 1]} ${iso[1]}` : '';
+    }
+    const normalized = normalizeMonthLabel(text);
+    return monthLabelToKey(normalized) ? normalized : '';
 }
 
 function monthLabelToKey(month) {
