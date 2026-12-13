@@ -374,6 +374,30 @@ function manzilFormatCoordinates(latitude, longitude) {
     return `${trim(lat)}, ${trim(lon)}`;
 }
 
+/** أقصى مسافة (بالمتر) بين النقطة ومركز بيانات الشوارع اللي بنرسم عندها. */
+const MANZIL_MINI_MAP_RANGE_METERS = 1500;
+
+/**
+ * حالة الخريطة المصغّرة لنقطة، عشان الشاشة تفرّق بين «البيانات لسه بتتحمّل»
+ * و«المكان بعيد فعلًا» — الملف (js/places-data.js) بيتحمّل lazy، فقبل وصوله
+ * مفيش شوارع مش لأن النقطة بعيدة.
+ * @returns {'ready'|'loading'|'out-of-range'|'invalid'}
+ */
+function manzilMiniMapStatus(latitude, longitude) {
+    const lat = Number(latitude);
+    const lon = Number(longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return 'invalid';
+    const data = manzilPlacesData();
+    if (!data || !Array.isArray(data.streets) || !data.streets.length) return 'loading';
+    const center = data.center && Number.isFinite(Number(data.center[0])) ? [Number(data.center[0]), Number(data.center[1])] : [lat, lon];
+    const mPerDegLat = 111132;
+    const mPerDegLon = 111320 * Math.cos((lat * Math.PI) / 180);
+    const dx = (lon - center[1]) * mPerDegLon;
+    const dy = (lat - center[0]) * mPerDegLat;
+    if (Math.abs(dx) > MANZIL_MINI_MAP_RANGE_METERS || Math.abs(dy) > MANZIL_MINI_MAP_RANGE_METERS) return 'out-of-range';
+    return 'ready';
+}
+
 /**
  * خريطة مصغّرة SVG للشوارع حوالين نقطة، من غير أي طلب شبكة ولا صور خارجية
  * (سياسة المحتوى في التطبيق بتمنع الـiframe والصور من مواقع تانية).
@@ -384,7 +408,7 @@ function manzilMiniMapSvg(latitude, longitude, options) {
     const lat = Number(latitude);
     const lon = Number(longitude);
     if (!data || !Array.isArray(data.streets) || !data.streets.length) return '';
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return '';
+    if (manzilMiniMapStatus(lat, lon) !== 'ready') return '';
     const width = Number(options && options.width) || 320;
     const height = Number(options && options.height) || 220;
     const spanMeters = Number(options && options.spanMeters) || 900;
@@ -397,7 +421,6 @@ function manzilMiniMapSvg(latitude, longitude, options) {
     const scale = Math.min(width, height) / spanMeters;
     const toX = metersX => (width / 2 + (metersX - dx) * scale).toFixed(1);
     const toY = metersY => (height / 2 - (metersY - dy) * scale).toFixed(1);
-    if (Math.abs(dx) > 1500 || Math.abs(dy) > 1500) return '';
     const paths = [];
     for (const line of data.streets) {
         if (!Array.isArray(line) || line.length < 2) continue;
@@ -432,6 +455,7 @@ if (typeof module !== 'undefined' && module.exports) {
         manzilPlacesRegionLoaded,
         manzilParseMapLocation,
         manzilFormatCoordinates,
+        manzilMiniMapStatus,
         manzilMiniMapSvg,
         manzilDistanceKm
     };

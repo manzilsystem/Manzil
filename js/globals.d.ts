@@ -140,6 +140,8 @@ declare function manzilPlaceTermRule(term: unknown): { pattern: RegExp; categori
 declare function manzilNearestPlaces(term: unknown, latitude: unknown, longitude: unknown, options?: { maxKm?: number; limit?: number }): Array<{ name: string; category: string; address: string; phone: string; latitude: number; longitude: number; confidence: number; strong: boolean; distanceKm: number }>;
 declare function manzilParseMapLocation(value: unknown): { latitude: number; longitude: number } | null;
 declare function manzilFormatCoordinates(latitude: unknown, longitude: unknown): string;
+declare function manzilMiniMapStatus(latitude: unknown, longitude: unknown): 'ready' | 'loading' | 'out-of-range' | 'invalid';
+declare function manzilPlacesLoadLocalData(timeoutMs?: number): Promise<boolean>;
 declare function manzilMiniMapSvg(latitude: unknown, longitude: unknown, options?: { width?: number; height?: number; spanMeters?: number }): string;
 
 // js/mfa.js — التحقق بخطوتين (MFA) على حساب المدير

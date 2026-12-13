@@ -26,6 +26,17 @@ function loadPlaces(regionFiles = []) {
     return { api: sandbox.module.exports, data: sandbox.MANZIL_PLACES, index: sandbox.MANZIL_PLACES_INDEX };
 }
 
+/** نسخة من غير ملف الشوارع — بتحاكي لحظة ما الشاشة بترسم قبل ما js/places-data.js يوصل. */
+function loadPlacesEmpty() {
+    const sandbox = { module: { exports: {} }, window: null, console };
+    sandbox.window = sandbox;
+    sandbox.globalThis = sandbox;
+    vm.createContext(sandbox);
+    vm.runInContext(indexSource, sandbox);
+    vm.runInContext(placesSource, sandbox);
+    return { api: sandbox.module.exports };
+}
+
 const loaded = loadPlaces();
 const places = loaded.api;
 
@@ -111,6 +122,15 @@ test('الخريطة المصغّرة SVG: بتترسم عند البرج وبت
     assert.ok(svg.includes('polyline'), 'مفيش شوارع');
     assert.ok(svg.length < 120000, `SVG كبير: ${svg.length}`);
     assert.equal(places.manzilMiniMapSvg(30.9, 31.4), '');
+});
+
+test('حالة الخريطة: جاهزة عند البرج، بعيدة عند القاهرة، ومفيش بيانات = بتتحمّل', () => {
+    assert.equal(places.manzilMiniMapStatus(BUILDING.latitude, BUILDING.longitude), 'ready');
+    assert.equal(places.manzilMiniMapStatus(30.9, 31.4), 'out-of-range');
+    assert.equal(places.manzilMiniMapStatus(Number.NaN, 31.2592), 'invalid');
+    const empty = loadPlacesEmpty();
+    assert.equal(empty.api.manzilMiniMapStatus(BUILDING.latitude, BUILDING.longitude), 'loading');
+    assert.equal(empty.api.manzilMiniMapSvg(BUILDING.latitude, BUILDING.longitude), '');
 });
 
 // ---- دليل Foursquare لمصر (js/places) ----
