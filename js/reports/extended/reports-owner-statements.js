@@ -581,6 +581,7 @@ function exportOwnerStatementsCsv() {
     const report = getSelectedOwnerStatementsSnapshot();
     if (!report) return;
     downloadCsv(ownerStatementsFileSlug(report) + '.csv', ownerStatementsCsvRows(report));
+    toast('تم تصدير كشوف حسابات الملاك', 'success');
 }
 
 function exportOwnerStatementsExcel() {
