@@ -835,3 +835,14 @@ select.ds-control { cursor: pointer; }
     .ds-btn.is-loading::after,
     .ds-skeleton { animation-duration: 2.4s; }
 }
+
+/* حلقة تركيز واحدة على كل عنصر تفاعلي في التطبيق: ٢px بلون الأكسنت + إزاحة ٢px —
+   نفس الحلقة اللي التقارير وعناصر الرئيسية بتستخدمها. قبل كده كان فيه تلات لغات:
+   ٣px سماوي باهت، ٢px أكسنت، وسلوك تالت بدون حلقة خالص (زراير الفلاتر وصف الأدوات).
+   شاشة الدخول (.auth-shell) مستثناة بالكامل من القاعدة دي: ليها ملفها وقواعدها.
+   حقول الإدخال مستثناة برضه: ليها حلقتها الخاصة (--ds-shadow-focus) من مكوّن ds-control،
+   ولو ضفناها هنا هيبقى عليها حلقتين فوق بعض. */
+:is(button, a[href], summary, [role="button"], [tabindex]):focus-visible:not(.auth-shell *) {
+    outline: 2px solid var(--ds-primary);
+    outline-offset: 2px;
+}
