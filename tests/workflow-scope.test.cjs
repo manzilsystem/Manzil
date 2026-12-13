@@ -47,11 +47,11 @@ test('every push to main runs the Node CI, so the required check always reports'
     assert.ok(!section.includes('paths:'), 'push must not filter by path: the required check has to report on every push');
 });
 
-test('every push to main runs all four browser shards, so the six required checks always report', () => {
+test('every push to main runs all six browser shards, so the eight required checks always report', () => {
     const section = triggerSection(e2eWorkflow, 'push');
     assert.match(section, /branches: \[main\]/);
-    assert.ok(!section.includes('paths:'), 'push must not filter by path: the four shard checks have to report on every push');
-    assert.match(e2eWorkflow, /shard: \[1, 2, 3, 4\]/, 'every trigger must run all four shards');
+    assert.ok(!section.includes('paths:'), 'push must not filter by path: the six shard checks have to report on every push');
+    assert.match(e2eWorkflow, /shard: \[1, 2, 3, 4, 5, 6\]/, 'every trigger must run all six shards');
 });
 
 test('docs-only changes do not trigger the Node and PostgreSQL workflow on pull requests', () => {
