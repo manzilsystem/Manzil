@@ -182,6 +182,12 @@ function ownerReportCardHtml(report) {
         ? `<button type="button" class="owner-report-btn owner-report-btn-retry" data-on="click" data-action="retryOwnerReportLink" data-args='${args}'>إعادة ربط الدفعة</button>`
         : '';
     const rejecting = pending && ownerReportsRejecting === String(report.id);
+    // ساكن مالهوش حساب: قرار بلاغه مش بيوصله في التطبيق، فالكارت بيقول للمدير يبعتهوله.
+    const accountless = !pending && Boolean(ownerReportResident(report)) && !ownerReportResident(report).userId;
+    const accountlessPhone = accountless ? String(ownerReportResident(report).phone || '').trim() : '';
+    const accountlessLine = accountless
+        ? `<p class="owner-report-no-account">${accountlessPhone ? 'المالك مالهوش حساب — ابعتله القرار' : 'المالك مالهوش حساب — محتاج رقم موبايل'}</p>`
+        : '';
     const actions = pending
         ? (rejecting
             ? ownerReportRejectFormHtml(args)
@@ -191,7 +197,8 @@ function ownerReportCardHtml(report) {
                 ${retry}
             </div>`)
         : `<div class="owner-report-actions">
-                <button type="button" class="owner-report-btn owner-report-btn-notify" data-on="click" data-action="notifyOwnerOfReportDecision" data-args='${args}'>ابعت القرار للساكن على واتساب</button>
+                ${accountlessLine}
+                ${accountless && !accountlessPhone ? '' : `<button type="button" class="owner-report-btn owner-report-btn-notify" data-on="click" data-action="notifyOwnerOfReportDecision" data-args='${args}'>ابعت القرار للساكن على واتساب</button>`}
             </div>`;
     return `<article class="owner-report-card" data-owner-report="${esc(String(report.id))}">
             <div class="owner-report-main">
@@ -544,6 +551,7 @@ function notifyOwnerOfReportDecision(reportId) {
     const entry = {
         kind: 'report_decision',
         residentId: report.resident_id,
+        receiptRef: String(report.id),
         phone,
         url,
         label: 'رسالة القرار',
