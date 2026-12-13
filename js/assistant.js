@@ -4283,11 +4283,14 @@ function buildAssistantBackupAnswer() {
     };
 }
 
-function assistantExpenseHowToRequest(normalized) {
+function assistantRecordingHowToKind(normalized) {
     const asksHow = /(?:^|\s)(?:ازاي|ازاى|إزاي|كيف)(?:\s|$)/.test(normalized);
-    const asksRecord = /(?:اسجل|اضيف|ادخل|اقيد|اكتب|اسجلها|احفظ)/.test(normalized);
-    const aboutExpense = /(?:مصروف|مصروفات|مصاريف)/.test(normalized);
-    return asksHow && asksRecord && aboutExpense;
+    if (!asksHow) return '';
+    const asksRecord = /(?:اسجل|اضيف|ادخل|اقيد|اكتب|احفظ|اسجلها)/.test(normalized);
+    if (!asksRecord) return '';
+    if (/(?:مصروف|مصروفات|مصاريف)/.test(normalized)) return 'expense';
+    if (/(?:تحصيل|تحصيلات|دفعه|دفعات|سداد|ايجار)/.test(normalized)) return 'income';
+    return '';
 }
 
 function buildAssistantExpenseHowToAnswer() {
@@ -4304,6 +4307,25 @@ function buildAssistantExpenseHowToAnswer() {
             'راجع المعاينة واضغط حفظ، وبعدها بيظهر المصروف في سجل المصروفات والتقارير.'
         ])}${assistantNote('وتقدر تقولي مباشرة: «سجل كهرباء ٨٠٠» وأنا أجهز المعاينة، ومش بتتحفظ غير بعد تأكيدك.')}`
     };
+}
+
+function buildAssistantIncomeHowToAnswer() {
+    return {
+        id: 'help',
+        title: 'إزاي تسجل تحصيل؟',
+        html: `${assistantList([
+            'افتح «التحصيلات» واضغط «تسجيل تحصيل».',
+            'اختر الشقة اللي بتدفع.',
+            'حدد غرض التحصيل (اشتراك، تسوية، أو بند إضافي) والشهور اللي الدفعة بتغطيها.',
+            'اكتب المبلغ المدفوع الآن واختر طريقة الدفع.',
+            'راجع المعاينة: هتشوف توزيع المبلغ على الشهور قبل الحفظ.',
+            'اضغط حفظ، وبعدها الدفعة تظهر في سجل التحصيلات وإيصالات الشقة.'
+        ])}${assistantNote('وتقدر تقولي مباشرة: «حصلت ٥٠٠ من شقة ٧» وأنا أجهز المعاينة، ومش بتتحفظ غير بعد تأكيدك.')}`
+    };
+}
+
+function buildAssistantRecordingHowToAnswer(kind) {
+    return kind === 'income' ? buildAssistantIncomeHowToAnswer() : buildAssistantExpenseHowToAnswer();
 }
 
 function buildAssistantKnowledgeAnswer() {
@@ -4877,7 +4899,6 @@ function selectOwnerAssistantAnswer(intent, period, now, rawText = '') {
         case 'help':
             return buildAssistantOwnerHelpAnswer();
         case 'knowledge':
-            if (assistantExpenseHowToRequest(normalizeAssistantArabic(rawText || ''))) return buildAssistantExpenseHowToAnswer();
             return buildAssistantKnowledgeAnswer();
         case 'my_bill':
             return buildAssistantOwnerBillAnswer(period, now);
@@ -5500,6 +5521,8 @@ function buildAssistantCompoundAnswer(plan, now, rawText = '') {
     };
 }
 function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
+    const recordingHowTo = assistantRecordingHowToKind(normalizeAssistantArabic(rawText || ''));
+    if (recordingHowTo) return buildAssistantRecordingHowToAnswer(recordingHowTo);
     switch (intent) {
         case 'greeting':
             return { id: 'greeting', title: assistantGreetingTitle(rawText, now), html: buildAssistantGreetingHtml(now) };
@@ -5518,7 +5541,6 @@ function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
         case 'help':
             return buildAssistantHelpAnswer();
         case 'knowledge':
-            if (assistantExpenseHowToRequest(normalizeAssistantArabic(rawText || ''))) return buildAssistantExpenseHowToAnswer();
             return buildAssistantKnowledgeAnswer();
         case 'app_guide':
             return buildAssistantAppGuideAnswer();

@@ -3416,6 +3416,25 @@ test('fullpath: سؤال «ازاي أسجل مصروف؟» بيروح مساع�
     assert.equal(command.id, 'operation-preview');
 });
 
+test('fullpath: صيغ تانية لسؤال تسجيل المصروف بترد خطوات مش تنفيذ', () => {
+    const { context, api } = createHarness(true, { role: 'manager' });
+    for (const question of ['إزاي أضيف مصروف', 'ازاي اقيد مصروف جديد', 'كيف اسجل مصروف؟']) {
+        const answer = api.answerAssistantQuery(question, NOW);
+        assert.equal(answer.id, 'help', question + ' => ' + answer.id);
+        assert.match(String(answer.html), /الفئة/, question);
+    }
+    assert.equal(vm.runInContext('JSON.stringify(assistantOperationDraft)', context), 'null');
+});
+
+test('fullpath: «ازاي أسجل تحصيل؟» بترد خطوات التحصيل مش معاينة', () => {
+    const { context, api } = createHarness(true, { role: 'manager' });
+    const answer = api.answerAssistantQuery('ازاي أسجل تحصيل؟', NOW);
+    assert.equal(answer.id, 'help');
+    assert.match(String(answer.title), /تحصيل/);
+    for (const step of ['الشقة', 'طريقة الدفع', 'المبلغ']) assert.match(String(answer.html), new RegExp(step), step);
+    assert.equal(vm.runInContext('JSON.stringify(assistantOperationDraft)', context), 'null');
+});
+
 test('fullpath: «إيه اللي تعرفه؟» بتروح لنية المساعدة', () => {
     const { api } = createHarness(true, { role: 'manager' });
     for (const question of ['إيه اللي تعرفه؟', 'إيه اللي بتعرفه؟', 'تقدر تعمل إيه؟']) {
