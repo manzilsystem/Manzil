@@ -151,7 +151,7 @@ function renderAuditLog(options) {
         auditLogVisibleCount += AUDIT_LOG_PAGE_SIZE;
     }
     const filtered = auditLogFilteredEntries(query);
-    const headers = ['التاريخ', 'المستخدم', 'الإجراء', 'التفاصيل'];
+    const headers = ['التاريخ والوقت', 'المستخدم', 'الإجراء', 'التفاصيل'];
     if (!filtered.length) {
         container.innerHTML = renderSheetTable(headers, [], {
             empty: query ? 'لا توجد نتائج مطابقة.' : 'لا يوجد سجل بعد.'
@@ -160,8 +160,9 @@ function renderAuditLog(options) {
     }
     const visible = filtered.slice(0, auditLogVisibleCount);
     const remaining = filtered.length - visible.length;
+    const stampLabel = entry => typeof formatDateTime === 'function' ? formatDateTime(entry.date) : formatDate(entry.date);
     const rows = visible.map(entry => [
-        esc(formatDate(entry.date)), esc(entry.actorName || 'المدير'),
+        esc(stampLabel(entry)), esc(entry.actorName || 'المدير'),
         '<strong class="sheet-label">' + esc(toArabicDigits(entry.action)) + '</strong>',
         esc(auditDetailsForDisplay(entry.details))
     ]);
