@@ -95,6 +95,10 @@
                             <span class="settings-nav-icon"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span>
                             <span class="settings-nav-copy"><b>الحساب والصلاحيات</b><small>المدير ودخول الملاك</small></span>
                         </button>
+                        <button type="button" class="settings-nav-item" data-settings-nav="security" data-on="click" data-action="switchSettingsTab" data-args='["security"]'>
+                            <span class="settings-nav-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
+                            <span class="settings-nav-copy"><b>الأمان</b><small>التحقق بخطوتين ورموز الاسترجاع</small></span>
+                        </button>
                         <button type="button" class="settings-nav-item" data-settings-nav="abdo" data-on="click" data-action="switchSettingsTab" data-args='["abdo"]'>
                             <span class="settings-nav-icon"><i class="fa-solid fa-user-tie" aria-hidden="true"></i></span>
                             <span class="settings-nav-copy"><b>عم عبده</b><small>اللي بيجاوب عليه والمقدمة</small></span>
@@ -154,6 +158,9 @@
                             </button>
                             <button type="button" class="settings-card" data-tone="indigo" id="settings-tab-account" aria-controls="settings-panel-account" data-on="click" data-action="switchSettingsTab" data-args='["account"]'>
                                 <span class="settings-card-icon"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span><span class="settings-card-copy"><b>الحساب والصلاحيات</b><small>حساب المدير وإدارة دخول الملاك</small></span><i class="fa-solid fa-arrow-left settings-card-arrow" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" class="settings-card" data-tone="emerald" id="settings-tab-security" aria-controls="settings-panel-security" data-on="click" data-action="switchSettingsTab" data-args='["security"]'>
+                                <span class="settings-card-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span><span class="settings-card-copy"><b>الأمان</b><small>التحقق بخطوتين والرموز الاحتياطية</small></span><i class="fa-solid fa-arrow-left settings-card-arrow" aria-hidden="true"></i>
                             </button>
                             <button type="button" class="settings-card" data-tone="violet" id="settings-tab-abdo" aria-controls="settings-panel-abdo" data-on="click" data-action="switchSettingsTab" data-args='["abdo"]'>
                                 <span class="settings-card-icon"><i class="fa-solid fa-user-tie" aria-hidden="true"></i></span><span class="settings-card-copy"><b>عم عبده</b><small>اللي بيجاوب عليه والمقدمة والمحادثة</small></span>
@@ -638,16 +645,16 @@
                                     </div>
                                     <label class="settings-field" for="settingsReminderTemplate"><span>الرسالة</span><textarea id="settingsReminderTemplate" rows="6" maxlength="500" class="app-input border rounded-xl px-3 py-2.5 resize-y" placeholder="اكتب رسالة التذكير"></textarea><span id="settingsReminderCharacterCount" class="settings-character-count" aria-live="polite">٠ / ٥٠٠ حرف</span></label>
                                     <div class="settings-variable-chips" dir="ltr" aria-label="المتغيرات المتاحة">
-                                        <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{name}"]' title="اسم المالك">{name}</button>
-                                        <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{building}"]' title="اسم العمارة">{building}</button>
-                                        <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{apartment}"]' title="رقم الشقة">{apartment}</button>
-                                        <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{month}"]' title="اسم الشهر الحالي">{month}</button>
-                                        <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{amount}"]' title="إجمالي المتأخرات">{amount}</button>
-                                        <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{count}"]' title="عدد الشهور المتأخرة">{count}</button>
-                                        <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{count_label}"]' title="عدد الشهور بصيغة الكلام، ومعاه الدفعات الجزئية">{count_label}</button>
-                                        <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{months}"]' title="قائمة الشهور المتأخرة">{months}</button>
-                                        <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{days}"]' title="عدد أيام التأخر">{days}</button>
-                                        <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{duration}"]' title="مدة التأخر بالأيام">{duration}</button>
+                                        <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{name}"]' title="يحط اسم المالك مكانه">اسم المالك</button>
+                                        <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{building}"]' title="اسم العمارة">اسم العمارة</button>
+                                        <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{apartment}"]' title="رقم الشقة">رقم الشقة</button>
+                                        <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{month}"]' title="اسم الشهر الحالي">الشهر الحالي</button>
+                                        <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{amount}"]' title="يحط إجمالي المتأخرات مكانه">إجمالي المتأخرات</button>
+                                        <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{count}"]' title="عدد الشهور المتأخرة">عدد الشهور (رقم)</button>
+                                        <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{count_label}"]' title="يحط عدد الشهور بكلام مفهوم (٣ شهور، ٢٢ شهر ودفعة جزئية)">عدد الشهور (كلام)</button>
+                                        <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{months}"]' title="قائمة الشهور المتأخرة">قائمة الشهور المتأخرة</button>
+                                        <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{days}"]' title="عدد أيام التأخر">عدد أيام التأخر</button>
+                                        <button type="button" class="settings-variable-chip" data-on="click" data-action="insertReminderVariable" data-args='["{duration}"]' title="مدة التأخر بالأيام">مدة التأخر</button>
                                     </div>
                                     <div class="settings-editor-toolbar">
                                         <button type="button" data-on="click" data-action="resetReminderTemplate" class="settings-mini-button"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> استعادة الافتراضي</button>
@@ -659,12 +666,12 @@
                                 <div class="settings-info-card">
                                     <div class="settings-info-card-title"><i class="fa-solid fa-list-check" aria-hidden="true"></i> المتغيرات ومعانيها</div>
                                     <ul class="settings-info-list settings-variable-legend">
-                                        <li><code>{name}</code> اسم المالك</li>
-                                        <li><code>{apartment}</code> رقم الشقة و<b>{building}</b> اسم العمارة</li>
-                                        <li><code>{amount}</code> إجمالي المتأخرات و<b>{count}</b> عدد الشهور كرقم</li>
-                                        <li><code>{count_label}</code> العدد بصيغة الكلام (٣ شهور، ٢٢ شهر ودفعة جزئية)</li>
-                                        <li><code>{month}</code> الشهر الحالي و<b>{months}</b> قائمة الشهور المتأخرة</li>
-                                        <li><code>{duration}</code> مدة التأخر و<b>{days}</b> عدد أيامه</li>
+                                        <li>اسم المالك</li>
+                                        <li>رقم الشقة واسم العمارة</li>
+                                        <li>إجمالي المتأخرات</li>
+                                        <li>عدد الشهور بكلام مفهوم (٣ شهور، ٢٢ شهر ودفعة جزئية)</li>
+                                        <li>الشهر الحالي وقائمة الشهور المتأخرة</li>
+                                        <li>مدة التأخر وعدد أيامه</li>
                                     </ul>
                                 </div>
                             </div>
@@ -713,6 +720,19 @@
                                 </section>
                             </div>
                         </div>
+                    </section>
+                    <section id="settings-panel-security" class="settings-panel hidden" role="tabpanel" aria-labelledby="settings-tab-security">
+                        <div class="settings-section-heading">
+                            <span class="settings-section-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
+                            <div class="settings-heading-copy">
+                                <h4>الأمان</h4>
+                                <p>التحقق بخطوتين يحمي حساب المدير حتى لو كلمة المرور اتسرّبت: بعد كلمة المرور بيطلب رمز من تطبيق المصادقة.</p>
+                            </div>
+                            <div class="settings-heading-meta" aria-label="حالة القسم">
+                                <span class="settings-chip" id="mfaStatusChip"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> جاري التحقق…</span>
+                            </div>
+                        </div>
+                        <div id="mfaSecurityPanel" class="settings-stack"></div>
                     </section>
                     <section id="settings-panel-account" class="settings-panel hidden" role="tabpanel" aria-labelledby="settings-tab-account">
                         <div class="settings-section-heading">

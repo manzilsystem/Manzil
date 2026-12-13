@@ -171,7 +171,7 @@ test('settings cards open a full-page section and return to the overview', () =>
     assert.ok(settings.includes("document.getElementById('settingsOverview')?.classList.add('hidden')"));
     assert.ok(settings.includes("document.getElementById('settingsSectionToolbar')?.classList.remove('hidden')"));
     assert.ok(
-        settings.includes("document.getElementById('settingsSaveButton')?.classList.toggle('hidden', tab === 'abdo' || tab === 'account')"),
+        settings.includes("document.getElementById('settingsSaveButton')?.classList.toggle('hidden', tab === 'abdo' || tab === 'account' || tab === 'security')"),
         'the save button shows for the form tabs and stays hidden on the عم عبده and الحساب والصلاحيات tabs'
     );
 });

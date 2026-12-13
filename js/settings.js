@@ -1,5 +1,5 @@
 // @ts-check
-const SETTINGS_TABS = ['building','payments','subscriptions','appearance','backup','receipts','reminders','notifications','account','abdo'];
+const SETTINGS_TABS = ['building','payments','subscriptions','appearance','backup','receipts','reminders','notifications','account','security','abdo'];
 function updateSettingsMessageCounter(inputId, counterId, maxLength) {
     const input = /** @type {HTMLInputElement | HTMLTextAreaElement | null} */ (document.getElementById(inputId));
     const counter = /** @type {HTMLElement | null} */ (document.getElementById(counterId));
@@ -187,15 +187,16 @@ function switchSettingsTab(tab) {
     document.getElementById('settingsOverview')?.classList.add('hidden');
     document.getElementById('settingsSectionToolbar')?.classList.remove('hidden');
     // تاب «عم عبده» وتاب «الحساب والصلاحيات» مافيهمش أي حقل بيتحفظ، فزر الحفظ بيتشال فيهم.
-    document.getElementById('settingsSaveButton')?.classList.toggle('hidden', tab === 'abdo' || tab === 'account');
+    document.getElementById('settingsSaveButton')?.classList.toggle('hidden', tab === 'abdo' || tab === 'account' || tab === 'security');
     document.querySelector('.settings-footer')?.classList.remove('settings-footer-overview');
     const titles = {
         building: 'بيانات العمارة', payments: 'طرق التحصيل', subscriptions: 'الاشتراكات',
         appearance: 'المظهر والثيمات', backup: 'النسخ الاحتياطي', receipts: 'الإيصالات',
-        reminders: 'التذكيرات', notifications: 'الإشعارات', account: 'الحساب والصلاحيات', abdo: 'عم عبده'
+        reminders: 'التذكيرات', notifications: 'الإشعارات', account: 'الحساب والصلاحيات', security: 'الأمان', abdo: 'عم عبده'
     };
     if (tab === 'backup') loadSettingsBackupSummary();
     if (tab === 'account') renderSettingsOwnerAccess();
+    if (tab === 'security') window.manzilMfa?.renderSettings();
     if (tab === 'notifications') loadNotificationPreferences();
     const title = titles[tab];
     const titleNode = document.getElementById('settingsCurrentSectionTitle');
