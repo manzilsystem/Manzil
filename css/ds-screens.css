@@ -219,6 +219,15 @@
         font-size: var(--ds-text-caption);
         font-weight: var(--ds-weight-black);
         color: var(--ds-text-2);
+        /* نفس التسمية (١٢px / ٨٠٠) كانت بتطلع line-height ١٨ في صفوف الرئيسية
+           و٢١ في الهيرو وعنوان الأسئلة، لأن الصفوف بتورّث سطر مختلف. تثبيت واحد. */
+        line-height: var(--ds-leading-ar);
+    }
+    /* السطر التوضيحي في «آخر العمليات» كان ١٢٫٧٥px مقابل ١٢px لبقية الأسطر
+       التوضيحية في نفس الشاشة — نفس الدور، نفس المقاس. */
+    .dash-op-meta {
+        font-size: var(--ds-text-caption);
+        line-height: var(--ds-leading-body);
     }
     .dash-hero-figure {
         font-size: var(--ds-text-figure);
