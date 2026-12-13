@@ -166,7 +166,28 @@
         { id: 'reports', label: 'التقارير', icon: 'fa-chart-column', sub: 'كل التقارير وكشوف الحساب' }
     ];
 
-    const normalize = (value) => String(value == null ? '' : value).toLocaleLowerCase('ar-EG').trim();
+    /* تطبيع عربي موحّد: أرقام عربية/فارسية → لاتينية، همزات (أ إ آ ٱ) → ا،
+       ى → ي، ة → ه، تشكيل وتطويل، ومسافات متعددة. من غيره «٢٠٠» و«200»
+       كانوا نتيجتين مختلفتين (٠ و٦) و«احمد» مش بيلاقي «أحمد». */
+    const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+    const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+    function normalizeDigits(value) {
+        return String(value == null ? '' : value).replace(/[٠-٩۰-۹]/g, (digit) => {
+            const i = ARABIC_DIGITS.indexOf(digit);
+            return i >= 0 ? String(i) : String(PERSIAN_DIGITS.indexOf(digit));
+        });
+    }
+    function normalizeArabic(value) {
+        return normalizeDigits(value)
+            .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+            .replace(/[أإآٱ]/g, 'ا')
+            .replace(/ى/g, 'ي')
+            .replace(/ة/g, 'ه')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .toLocaleLowerCase('ar-EG');
+    }
+    const normalize = (value) => normalizeArabic(value == null ? '' : value);
 
     // state في التطبيق معرّف بـ let على مستوى السكربت، فمش خاصية على window.
     // بنقراه من السكوب العام مباشرة، وبيرجع null على صفحة التوثيق.
@@ -248,19 +269,42 @@
                 }));
             if (residents.length) groups.push({ title: 'الشقق والمالكين', items: residents });
 
+            // رقم الإيصال اللي المالك شافه في رسالته (أو المدير على الورق) لازم يلاقي الحركة:
+            // قبل كده البحث كان بيلاقي الشقة والاسم والمبلغ بس، فمدير ماسك إيصال برقمه مكانش يعرف يوصله.
+            const receiptRef = item => {
+                if (typeof global.incomeReceiptReference === 'function') return global.incomeReceiptReference(item);
+                return String(item && item.id ? item.id : '').replace(/[^a-z0-9]/gi, '').slice(0, 12).toUpperCase();
+            };
+            // الرقم المطبوع على الإيصال (٤ أرقام) هو اللي المالك ماسكه في إيده. بنقراه من
+            // نفس تجميع الإيصالات اللي الشاشة بتستخدمه، فالبحث والإيصال ما يختلفوش أبدًا.
+            const receiptNoById = new Map();
+            if (typeof global.groupOwnerPaymentsIntoReceipts === 'function') {
+                (appData.residents || []).forEach(person => {
+                    const receipts = global.groupOwnerPaymentsIntoReceipts(person.id) || [];
+                    receipts.forEach(receipt => {
+                        const number = Number(receipt && receipt.receiptNo);
+                        if (!Number.isInteger(number) || number <= 0) return;
+                        (receipt.payments || []).forEach(payment => receiptNoById.set(String(payment.id), String(number).padStart(4, '0')));
+                    });
+                });
+            }
+            const receiptNo = item => receiptNoById.get(String(item && item.id)) || '';
             const receipts = (appData.income || [])
                 .map(item => ({ item, person: (appData.residents || []).find(r => r.id === item.residentId) }))
                 .filter(entry => !q || normalize([entry.item.month, entry.item.amount, entry.item.notes,
-                    entry.person && entry.person.name, entry.person && entry.person.apartmentNumber].join(' ')).includes(q))
+                    entry.item.id, receiptRef(entry.item), receiptNo(entry.item),
+                    entry.person && entry.person.name, entry.person && ('شقه ' + String(entry.person.apartmentNumber || '')),
+                    entry.person && entry.person.apartmentNumber].join(' ')).includes(q))
                 .slice(0, q ? 6 : 3)
                 .map(entry => {
                     const item = entry.item;
                     const person = entry.person;
                     return {
                         title: DS.amount(item.amount) + ' · ' + String(person ? person.name : 'محذوف'),
-                        sub: 'تحصيل شهر ' + searchMonthLabel(item.month) + (person ? ' · شقة ' + String(person.apartmentNumber || '') : ''),
+                        sub: 'تحصيل شهر ' + searchMonthLabel(item.month) + (person ? ' · شقة ' + String(person.apartmentNumber || '') : '')
+                            + ' · إيصال ' + (receiptNo(item) || receiptRef(item)),
                         icon: 'fa-receipt',
-                        run: () => global.openIncomeReceiptModal && global.openIncomeReceiptModal([String(item.id)])
+                        run: () => global.openIncomeReceiptModal && global.openIncomeReceiptModal(String(item.id))
                     };
                 });
             if (receipts.length) groups.push({ title: 'التحصيلات', items: receipts });
@@ -363,6 +407,11 @@
                 els.input.value = '';
                 renderSearchResults('');
                 els.input.focus();
+                // فخّ التركيز في المودال بيوقف على زر الإغلاق بعد الفتح، فالكتابة
+                // بعد Ctrl+K كانت بتروح له. بنرجّع التركيز للخانة بعد دورة رسم.
+                const focusInput = () => { if (searchState.open && global.document.activeElement !== els.input) els.input.focus(); };
+                if (typeof global.requestAnimationFrame === 'function') global.requestAnimationFrame(focusInput);
+                global.setTimeout(focusInput, 0);
             }
         },
         close: function close() {
@@ -380,7 +429,9 @@
         toggle: function toggle() { if (searchState.open) DS.search.close(); else DS.search.open(); },
         isOpen: function isOpen() { return searchState.open; },
         /** للاختبارات والتوثيق: نفس اللي بيظهر في القايمة بدون فتح الواجهة */
-        query: function query(text) { return buildResults(text); }
+        query: function query(text) { return buildResults(text); },
+        /** للاختبارات: التطبيع العربي المستخدم في كل بحث */
+        normalize: normalize
     };
 
     function wireSearch() {
