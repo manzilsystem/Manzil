@@ -19,6 +19,11 @@ interface ManzilAssistantChatStore {
 }
 
 interface Window {
+    // سطر «مفيش بيانات» جنب أزرار تصدير التقارير (js/reports.js)
+    reportExportEmptyNoteWire?: () => void;
+    setReportExportButtonEnabled?: (button: HTMLButtonElement | null, enabled: boolean) => void;
+    REPORT_EXPORT_EMPTY_NOTE?: string;
+
     currentUserRole?: string;
     DS?: any;
     supabase?: any;
