@@ -122,14 +122,36 @@ function ownerReportCardHtmlForOwner(row) {
 }
 
 /** قسم «بلاغات الدفع» في بوابة المالك. بياخد مساعدات الرسم من بوابة المالك نفسها. */
+/** كلمة الحالة اللي بيلخّص بيها القسم: البلاغ المرفوض «اترفض»، والمقبول «اتقبل». */
+const OWNER_REPORT_DECIDED_WORDS = Object.freeze({
+    rejected: { one: 'اترفض', two: 'اترفضوا', few: 'اترفضت', many: 'اترفضت' },
+    accepted: { one: 'اتقبل', two: 'اتقبلوا', few: 'اتقبلت', many: 'اتقبلت' },
+    mixed: { one: 'اتحسم', two: 'اتحسموا', few: 'اتحسمت', many: 'اتحسمت' }
+});
+
+/** ملخص قسم «بلاغات الدفع» — بيتكلم بنفس لغة حالة البلاغ نفسه، مش «اتحسم» على كل حاجة. */
+function ownerPaymentReportsSummary(reports) {
+    const rows = Array.isArray(reports) ? reports : [];
+    if (!rows.length) return 'مفيش بلاغات لسه';
+    const pending = rows.filter(row => String(row.status) === 'pending').length;
+    if (pending) {
+        return arabicCount(pending, { zero: '', one: 'بلاغ واحد بانتظار المراجعة', two: 'بلاغين بانتظار المراجعة', few: 'بلاغات بانتظار المراجعة', many: 'بلاغًا بانتظار المراجعة' });
+    }
+    const decided = new Set(rows.map(row => String(row.status)));
+    const key = decided.size === 1 && decided.has('rejected') ? 'rejected' : (decided.size === 1 && decided.has('accepted') ? 'accepted' : 'mixed');
+    const words = OWNER_REPORT_DECIDED_WORDS[key];
+    return arabicCount(rows.length, {
+        zero: '',
+        one: `بلاغ واحد · ${words.one}`,
+        two: `بلاغين · ${words.two}`,
+        few: `بلاغات · ${words.few}`,
+        many: `بلاغًا · ${words.many}`
+    });
+}
+
 function ownerPaymentReportsSectionHtml(helpers) {
     const reports = ownerPaymentReportsForOwner();
-    const pending = reports.filter(row => String(row.status) === 'pending').length;
-    const summary = reports.length
-        ? (pending
-            ? arabicCount(pending, { zero: '', one: 'بلاغ واحد بانتظار المراجعة', two: 'بلاغين بانتظار المراجعة', few: 'بلاغات بانتظار المراجعة', many: 'بلاغًا بانتظار المراجعة' })
-            : arabicCount(reports.length, { zero: '', one: 'بلاغ واحد · اتحسم', two: 'بلاغين · اتحسموا', few: 'بلاغات · اتحسمت', many: 'بلاغًا · اتحسمت' }))
-        : 'مفيش بلاغات لسه';
+    const summary = ownerPaymentReportsSummary(reports);
     const open = helpers && typeof helpers.sectionOpen === 'function' ? helpers.sectionOpen('reports') : false;
     const head = helpers && typeof helpers.sectionHead === 'function'
         ? helpers.sectionHead('reports', 'ownerPaymentReportsTitle', 'بلاغات الدفع', esc(summary), 'fa-paper-plane')
@@ -264,4 +286,8 @@ async function submitOwnerPaymentReport(event) {
     } finally {
         ownerReportFormBusy(false);
     }
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { ownerPaymentReportsSummary, OWNER_REPORT_DECIDED_WORDS };
 }
