@@ -744,11 +744,30 @@ function renderBuildingLocationPreview() {
     const coords = typeof manzilFormatCoordinates === 'function'
         ? manzilFormatCoordinates(parsed.latitude, parsed.longitude)
         : `${parsed.latitude}, ${parsed.longitude}`;
+    const mapStatus = typeof manzilMiniMapStatus === 'function'
+        ? manzilMiniMapStatus(parsed.latitude, parsed.longitude)
+        : 'ready';
+    // ملف الشوارع (js/places-data.js) بيتحمّل lazy: قبل وصوله مفيش رسم مش لأن المكان بعيد،
+    // فبنقول «بيتحمّل» ونعيد الرسم أول ما يوصل — من غير ما نثقّل التحميل الأول.
+    if (mapStatus === 'loading' && typeof manzilPlacesLoadLocalData === 'function') {
+        box.innerHTML = `<p class="settings-location-coords">${settingsEscapeHtml(coords)}</p>`
+            + '<p class="settings-location-hint">بجيب خريطة الشوارع…</p>';
+        manzilPlacesLoadLocalData().then(ok => {
+            if (!ok) return;
+            if (String(input.value || '').trim() !== raw) return;
+            renderBuildingLocationPreview();
+        }, () => {});
+        return;
+    }
     const map = typeof manzilMiniMapSvg === 'function' ? manzilMiniMapSvg(parsed.latitude, parsed.longitude) : '';
     const href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coords)}`;
     const note = map
         ? 'دي الشوارع حوالين المكان اللي هيتسجل.'
-        : 'المكان ده بعيد عن الخريطة اللي عندنا، فمفيش رسم مصغّر — الإحداثيات هي اللي بتتحفظ.';
+        : mapStatus === 'loading'
+            ? 'بجيب خريطة الشوارع…'
+            : mapStatus === 'ready'
+                ? 'مفيش شوارع مسجّلة حوالين المكان ده، فمفيش رسم مصغّر — الإحداثيات هي اللي بتتحفظ.'
+                : 'المكان ده بعيد عن الخريطة اللي عندنا، فمفيش رسم مصغّر — الإحداثيات هي اللي بتتحفظ.';
     box.innerHTML = `${map}<p class="settings-location-coords">${settingsEscapeHtml(coords)}</p>`
         + `<p class="settings-location-hint">${note} <a class="assistant-link" href="${settingsEscapeHtml(href)}" target="_blank" rel="noopener">افتح المكان على خرائط جوجل</a></p>`;
 }
