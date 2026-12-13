@@ -217,7 +217,7 @@ function annualSummaryComparison(report) {
         { label: 'المصروفات', current: report.totals.expenseCents, previous: previous.totals.expenseCents, diff: report.totals.expenseCents - previous.totals.expenseCents, pct: pctDiff(report.totals.expenseCents, previous.totals.expenseCents) },
         { label: 'فاضل من المسدد بعد المصروفات', current: report.totals.netCents, previous: previous.totals.netCents, diff: report.totals.netCents - previous.totals.netCents, pct: pctDiff(report.totals.netCents, previous.totals.netCents) },
         { label: 'المتبقي من المستحق', current: report.totals.outstandingCents, previous: previous.totals.outstandingCents, diff: report.totals.outstandingCents - previous.totals.outstandingCents, pct: pctDiff(report.totals.outstandingCents, previous.totals.outstandingCents) },
-        { label: 'متوسط نسبة التحصيل', kind: 'pct', current: report.avgPct, previous: previous.avgPct, diff: report.avgPct !== null && previous.avgPct !== null ? report.avgPct - previous.avgPct : null, pct: null }
+        { label: 'متوسط نسب الشهور', kind: 'pct', current: report.avgPct, previous: previous.avgPct, diff: report.avgPct !== null && previous.avgPct !== null ? report.avgPct - previous.avgPct : null, pct: null }
     ];
 }
 
@@ -244,7 +244,9 @@ function annualSummaryStatItems(report) {
         { label: 'رصيد سابق محتسب', text: money(report.totals.priorCents) },
         { label: 'مصروفات السنة', text: money(report.totals.expenseCents) },
         { label: 'فاضل من المسدد بعد المصروفات', text: money(report.totals.netCents), tone: report.totals.netCents < 0 ? 'rose' : 'emerald' },
-        { label: 'متوسط نسبة التحصيل (المسدد ÷ المستحق)', text: report.avgPct === null ? '—' : fmtNum(report.avgPct) + '٪', tone: 'amber' },
+        // الرقم متوسط بسيط لنسب الشهور (مش المسدد ÷ المستحق على إجمالي السنة)،
+        // فالعنوان بيقول اللي بيتحسب فعلًا — الاتنين يختلفوا: ٩١٪ مقابل ٨٨٪ على نفس البيانات.
+        { label: 'متوسط نسب الشهور (متوسط نسبة كل شهر على حدة)', text: report.avgPct === null ? '—' : fmtNum(report.avgPct) + '٪', tone: 'amber' },
         { label: 'المتبقي من المستحق', text: money(report.totals.outstandingCents) }
     ];
 }
@@ -297,7 +299,7 @@ function renderAnnualSummaryHtml(report) {
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('الملخص السنوي ' + esc(displayMonth(report.year)) + ' · ' + (state.buildingName || 'العمارة'), [
             (typeof reportBasisNote === 'function' ? reportBasisNote('annualSummary') : ''),
-            fmtNum(report.monthCount) + ' شهر محسوب' + (report.idleCount ? ' • ' + fmtNum(report.idleCount) + ' شهر بلا حركة (بشرطات)' : '') + ' • متوسط التحصيل ' + (report.avgPct === null ? '—' : fmtNum(report.avgPct) + '٪'),
+            fmtNum(report.monthCount) + ' شهر محسوب' + (report.idleCount ? ' • ' + fmtNum(report.idleCount) + ' شهر بلا حركة (بشرطات)' : '') + ' • متوسط نسب الشهور ' + (report.avgPct === null ? '—' : fmtNum(report.avgPct) + '٪'),
             'المقارنة: ' + (report.previousYear && report.previousYear.monthCount
                 ? 'سنة ' + esc(displayMonth(report.previousYear.year)) + ' بنفس الأساس (' + fmtNum(report.previousYear.monthCount) + ' شهر محسوب)'
                 : 'مفيش حركة في سنة ' + esc(displayMonth(String(Number(report.year) - 1))) + '، فمفيش مقارنة سنوية')
@@ -328,7 +330,7 @@ function renderAnnualSummaryHtml(report) {
         }),
         renderReportNotes([
             '<p>«فاضل من المسدد بعد المصروفات» مش صافي الخزنة، وصافي الخزنة في تقرير الفترة وتقرير الخزنة الرئيسي.</p>',
-            '<p>المقارنة السنوية بنفس الأساس على سنة كاملة قبل السنة المختارة: المستحق والمسدّد والمصروفات والمتبقي بالجنيه، ومتوسط التحصيل بالنقاط. الصف اللي مالهوش رقم في السنة السابقة بيظهر «—» مش نسبة.</p>',
+            '<p>المقارنة السنوية بنفس الأساس على سنة كاملة قبل السنة المختارة: المستحق والمسدّد والمصروفات والمتبقي بالجنيه، ومتوسط نسب الشهور بالنقاط. الصف اللي مالهوش رقم في السنة السابقة بيظهر «—» مش نسبة.</p>',
             '<p>المستحق من اشتراكات الشقق النشطة كل شهر، والمحصّل من التحصيلات الموجبة المسجلة على شهر الاستحقاق (اشتراكات وتسويات). المتبقي يجمع متأخرات كل شقة على حدة. «رصيد سابق محتسب» مبلغ مرحّل من قبل ويُحسب من المستحق دون أن يدخل الخزنة، و«إجمالي المسدّد» = الاشتراكات المسدّدة + الرصيد السابق. العمود الأخير = إجمالي المسدّد − المصروفات، وهو ليس صافي الخزنة (صافي الخزنة في «تقرير الخزنة الرئيسي»).</p>'
         ])
     ].join('');
