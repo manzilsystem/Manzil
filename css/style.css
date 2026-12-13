@@ -1330,7 +1330,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .report-action:active:not(:disabled) { transform: none; }
 .report-action:disabled { opacity: var(--opacity-40); cursor: not-allowed; }
 /* سطر السبب جنب أزرار التصدير اللي مالها بيانات (مش بديل عن :disabled، معاه) */
-.report-export-empty-note { flex-basis: 100%; margin: 6px 0 0; font-size: 12.5px; line-height: 1.6; opacity: .85; }
+.report-export-empty-note { flex-basis: 100%; margin: var(--space-60) var(--space-none) var(--space-none); font-size: 12.5px; line-height: var(--leading-160); }
 
 .report-action-primary { border-color: var(--report-primary-solid); background: var(--report-primary-solid); color: var(--report-primary-ink); box-shadow: 0 8px 20px var(--report-primary-shadow); }
 .report-action-primary:hover:not(:disabled) { border-color: var(--report-primary-solid-hover); background: var(--report-primary-solid-hover); }
