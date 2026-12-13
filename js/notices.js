@@ -185,6 +185,19 @@ function logWhatsAppOpened(entry) {
     return row.id;
 }
 
+/** يسجّل في سجل الجهاز بس، لما السيرفر عنده صف الرسالة أصلًا (قرار بلاغ لمالك بلا حساب). */
+function logWhatsAppLocalOnly(entry, result) {
+    const row = {
+        id: newWhatsAppLogId(), kind: entry.kind, residentId: entry.residentId || '', incomeId: '',
+        receiptRef: entry.receiptRef || '', apartment: entry.apartment || '', ownerName: entry.ownerName || '',
+        phone: entry.phone, result, at: new Date().toISOString()
+    };
+    const list = readWhatsAppLog();
+    list.push(row);
+    writeWhatsAppLog(list);
+    return row.id;
+}
+
 /** @param {string} id @param {'opened' | 'confirmed' | 'failed'} result */
 function setWhatsAppLogResult(id, result) {
     const list = readWhatsAppLog();

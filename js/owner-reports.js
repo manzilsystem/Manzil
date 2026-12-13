@@ -182,6 +182,12 @@ function ownerReportCardHtml(report) {
         ? `<button type="button" class="owner-report-btn owner-report-btn-retry" data-on="click" data-action="retryOwnerReportLink" data-args='${args}'>إعادة ربط الدفعة</button>`
         : '';
     const rejecting = pending && ownerReportsRejecting === String(report.id);
+    // ساكن مالهوش حساب: قرار بلاغه مش بيوصله في التطبيق، فالكارت بيقول للمدير يبعتهوله.
+    const accountless = !pending && Boolean(ownerReportResident(report)) && !ownerReportResident(report).userId;
+    const accountlessPhone = accountless ? String(ownerReportResident(report).phone || '').trim() : '';
+    const accountlessLine = accountless
+        ? `<p class="owner-report-no-account">${accountlessPhone ? 'المالك مالهوش حساب — ابعتله القرار' : 'المالك مالهوش حساب — محتاج رقم موبايل'}</p>`
+        : '';
     const actions = pending
         ? (rejecting
             ? ownerReportRejectFormHtml(args)
@@ -191,7 +197,8 @@ function ownerReportCardHtml(report) {
                 ${retry}
             </div>`)
         : `<div class="owner-report-actions">
-                <button type="button" class="owner-report-btn owner-report-btn-notify" data-on="click" data-action="notifyOwnerOfReportDecision" data-args='${args}'>ابعت القرار للساكن على واتساب</button>
+                ${accountlessLine}
+                ${accountless && !accountlessPhone ? '' : `<button type="button" class="owner-report-btn owner-report-btn-notify" data-on="click" data-action="notifyOwnerOfReportDecision" data-args='${args}'>ابعت القرار للساكن على واتساب</button>`}
             </div>`;
     return `<article class="owner-report-card" data-owner-report="${esc(String(report.id))}">
             <div class="owner-report-main">
@@ -544,14 +551,40 @@ function notifyOwnerOfReportDecision(reportId) {
     const entry = {
         kind: 'report_decision',
         residentId: report.resident_id,
+        receiptRef: String(report.id),
         phone,
         url,
         label: 'رسالة القرار',
         apartment: resident?.apartmentNumber ? 'شقة ' + resident.apartmentNumber : '',
         ownerName: resident?.name || ''
     };
+    // ساكن بلا حساب: السيرفر سجّل صف الرسالة وقت القرار، فبنكمّله بدل ما نضيف صف تاني لنفس البلاغ.
+    const accountless = Boolean(resident) && !resident.userId;
+    if (typeof openWhatsAppWithLog === 'function' && accountless) {
+        openWhatsAppWithLog({
+            ...entry,
+            log: false,
+            onResult: answer => {
+                if (typeof logWhatsAppLocalOnly === 'function') logWhatsAppLocalOnly(entry, answer);
+                recordReportDecisionWhatsApp(report.id, answer);
+            }
+        });
+        return;
+    }
     if (typeof openWhatsAppWithLog === 'function') openWhatsAppWithLog(entry);
     else window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+/** يحدّث صف قرار البلاغ اللي السيرفر سجّله وقت القرار: pending → confirmed/failed. */
+async function recordReportDecisionWhatsApp(reportId, result) {
+    if (typeof supabaseClient === 'undefined' || !supabaseClient || !reportId) return false;
+    if (result !== 'confirmed' && result !== 'failed') return false;
+    try {
+        const { error } = await supabaseClient.from('whatsapp_message_log')
+            .update({ result, updated_at: new Date().toISOString() })
+            .match({ kind: 'report_decision', receipt_ref: String(reportId) });
+        return !error;
+    } catch { return false; }
 }
 
 /** إشعار «بلاغ دفعة من مالك» بيودّي على المتأخرات؛ الطابور بيتظلل عشان يبان. */
