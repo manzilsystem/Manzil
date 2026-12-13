@@ -1630,7 +1630,9 @@ function detectAssistantIntent(normalized, hasResident) {
     if (/(مستاجر|مستأجر|عقد|ايجار|إيجار|بيانات المستأجر)/.test(normalized)) return 'building';
     if (/(اشتراكات|اشتراك شهري|قيمه الاشتراك|قيمة الاشتراك|القسط|اقساط|الاقساط)/.test(normalized) && !/شقه|شقة/.test(normalized)) return 'subscriptions';
     if (/(سعر الاشتراك|اسعار الاشتراك|أسعار الاشتراك|تاريخ الاشتراك|ورقه الاسعار|ورقة الأسعار)/.test(normalized)) return 'building';
-    if (/(مساعده|ساعدني|بتعرف|تقدر تعمل|اوامر|خيارات|ازاي|كيف|استخدمك|ممكن تساعد)/.test(normalized)) return 'help';
+    // «الناس بتدفع ازاي؟» سؤال طرق دفع، و«ازاي» كانت بتخطفه لسطر المساعدة.
+    if (isAssistantPaymentMethodQuestion(normalized)) return 'payment_breakdown';
+    if (/(مساعده|ساعدني|بتعرف|بتعرفه|اللي تعرفه|تعرفه|تقدر تعمل|اوامر|خيارات|ازاي|كيف|استخدمك|ممكن تساعد)/.test(normalized)) return 'help';
     if (/(تقرير|تقارير|طباعه|تصدير|كشف)/.test(normalized) && /(?:مصروف|مصاريف|صرف|مالك|فتره|فترة|اعفاء|تخفيض|تسويه|كشف حساب|تحصيل|ايراد|متاخر|مديون|مستحق)/.test(normalized)) return 'reports';
     if (parseAssistantAgedMonths(normalized)) return 'arrears_aged';
     // أسئلة الشغل اليومي: مين محتاج تذكير، المفروض نحصل كام، مين آخر واحد دفع، ومين دفع الشهر كامل.
@@ -3936,7 +3938,9 @@ function isAssistantMonthReceiptsQuestion(normalized) {
 }
 
 function isAssistantPaymentMethodQuestion(normalized) {
-    return /(?:كام واحد|كام حد|مين|الشقق|الناس)\s+(?:دفع|دفعوا|دفعت|سدد)\s+(?:ب?(?:ال)?(?:نقدي|كاش|تحويل|فيزا|فيزه|كارت|انستاباي|محفظه|فودافون))/.test(normalized)
+    return /(?:بتدفع|بيدفعوا|بيدفع|دفعوا|اتدفعت|دفعنا)\s+(?:ازاي|بايه|بإيه)/.test(normalized)
+        || /(?:طرق|وسايل|وسائل)\s+(?:ال)?(?:تحصيل|دفع)/.test(normalized)
+        || /(?:كام واحد|كام حد|مين|الشقق|الناس)\s+(?:دفع|دفعوا|دفعت|سدد)\s+(?:ب?(?:ال)?(?:نقدي|كاش|تحويل|فيزا|فيزه|كارت|انستاباي|محفظه|فودافون))/.test(normalized)
         || /(?:نقدي|كاش)\s+وكام\s+(?:تحويل|فيزا|انستاباي|محفظه)/.test(normalized)
         || /(?:كام واحد|كام حد)\s+(?:دفع|دفعوا)\s+(?:نقدي|كاش)/.test(normalized)
         || /(?:توزيع|حسب|بحسب)\s+(?:طرق|وسايل)\s+(?:ال)?دفع/.test(normalized)

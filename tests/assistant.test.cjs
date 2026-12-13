@@ -3392,6 +3392,24 @@ test('fullpath: مركز المعرفة بيرد بموضوعات الأمان �
     assert.match(String(answer.title), /مركز معرفة/);
 });
 
+test('fullpath: «الناس بتدفع ازاي؟» نية طرق دفع مش مساعدة', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    for (const question of ['الناس بتدفع ازاي؟', 'اتدفعت بايه؟', 'توزيع طرق الدفع إيه؟']) {
+        const answer = api.answerAssistantQuery(question, NOW);
+        assert.equal(answer.id, 'payment_breakdown', question);
+    }
+    // سؤال مساعدة حقيقي لسه بيروح للمساعدة.
+    assert.equal(api.answerAssistantQuery('ممكن تساعدني؟', NOW).id, 'help');
+});
+
+test('fullpath: «إيه اللي تعرفه؟» بتروح لنية المساعدة', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    for (const question of ['إيه اللي تعرفه؟', 'إيه اللي بتعرفه؟', 'تقدر تعمل إيه؟']) {
+        const answer = api.answerAssistantQuery(question, NOW);
+        assert.equal(answer.id, 'help', question);
+    }
+});
+
 test('fullpath: السلام والشكر بيردوا تحية قصيرة من غير أرقام', () => {
     const { api } = createHarness(true, { role: 'manager' });
     assert.equal(api.answerAssistantQuery('صباح الخير', NOW).id, 'greeting');
