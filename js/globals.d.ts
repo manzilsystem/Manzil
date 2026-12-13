@@ -150,6 +150,9 @@ interface Window {
     manzilMfa?: {
         require: () => Promise<boolean>;
         renderSettings: () => void | Promise<void>;
+        detect?: () => Promise<boolean>;
+        status?: () => Promise<any>;
+        normalizeCode?: (value: string) => string;
         [key: string]: unknown;
     };
 }
