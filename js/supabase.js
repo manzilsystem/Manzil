@@ -1179,6 +1179,13 @@ async function loadState() {
     const expenseColumns = 'id,title,amount,category,month,notes,cash_account_code,spent_at';
     const noticeColumns = 'id,text,created_at';
     const auditColumns = 'id,action,details,actor_id,created_at,actor:profiles!audit_logs_actor_id_fkey(full_name)';
+    // الأحدث أولًا: المراجعة اليومية بتبدأ من آخر عملية. من غير ترتيب كانت بترجع بترتيب
+    // الإدخال، فأحدث العمليات كانت آخر الصفحة ورا «عرض المزيد» (الجرد، ١٣ ديسمبر ٢٠٢٦).
+    const auditLogsQuery = isManager
+        ? supabaseClient.from('audit_logs').select(auditColumns)
+            .order('created_at', { ascending: false })
+            .then(({ data, error }) => { if (error) throw error; return data || []; })
+        : Promise.resolve([]);
     const subscriptionRatesQuery = supabaseClient.from('resident_subscription_rates')
         .select('resident_id,effective_month,monthly_amount')
         .eq('building_id', activeBuildingId)
@@ -1219,7 +1226,7 @@ async function loadState() {
         supabaseQueryAllById('income', incomeColumns),
         isManager ? supabaseQuery('expenses', expenseColumns) : Promise.resolve([]),
         supabaseQuery('notices', noticeColumns),
-        isManager ? supabaseQuery('audit_logs', auditColumns) : Promise.resolve([]),
+        auditLogsQuery,
         currentUserRole === 'manager' ? supabaseQuery('resident_internal_notes', 'resident_id,notes') : Promise.resolve([]),
         notificationsQuery,
         cashboxSummaryQuery,
