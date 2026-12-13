@@ -223,6 +223,50 @@
         }
     }
 
+    // حدود كل مجموعة في البحث. من غير استعلام بنعرض لمحة صغيرة (زي الأول)،
+    // ومع استعلام بنعرض لحد الحد، والباقي ورا «عرض كل النتائج».
+    const SEARCH_LIMITS = { residents: 8, receipts: 6, expenses: 5, notices: 5, ownerReports: 5, adjustments: 5, settings: 4, reports: 4 };
+    const SEARCH_LIMITS_EMPTY = { residents: 4, receipts: 3 };
+
+    // كتالوجات بتتقرا من نفس الـDOM اللي الشاشة بتقراه (أقسام الإعدادات وأسماء التقارير)،
+    // عشان مايبقاش فيه قايمة مكررة هنا تتفرّق مع الوقت. لو الـDOM مش موجود بترجع [].
+    function domItems(selector, map) {
+        try {
+            const doc = global.document;
+            if (!doc || typeof doc.querySelectorAll !== 'function') return [];
+            return [...doc.querySelectorAll(selector)].map(map).filter(item => item && item.label);
+        } catch (error) {
+            return [];
+        }
+    }
+
+    function searchStatusLabel(status) {
+        try {
+            if (typeof global.ownerReportStatusMeta === 'function') {
+                const meta = global.ownerReportStatusMeta(status);
+                if (meta && meta.label) return meta.label;
+            }
+        } catch (error) { /* تجاهل */ }
+        return String(status || '');
+    }
+
+    function openNoticeBoard() {
+        try {
+            const box = global.document && global.document.getElementById('noticeBoardContent');
+            const details = box && box.closest ? box.closest('details') : null;
+            if (details) {
+                details.open = true;
+                if (typeof details.scrollIntoView === 'function') details.scrollIntoView({ block: 'center' });
+            }
+        } catch (error) { /* تجاهل */ }
+    }
+
+    const SEARCH_CASHBOXES = [
+        { label: 'الخزنة الرئيسية', sub: 'كل التحصيلات والمصروفات النقدية', icon: 'fa-vault' },
+        { label: 'صندوق التطوير', sub: 'اشتراكات التطوير وأرصدتها', icon: 'fa-sack-dollar' },
+        { label: 'صندوق الصيانة الطارئة', sub: 'رصيد الطوارئ', icon: 'fa-triangle-exclamation' }
+    ];
+
     /** رقم الشقة لازم يطابق بالكامل: البحث بـ«7» مايجيبش 17 و27. */
     function apartmentNumberMatches(query, apartmentNumber) {
         if (!query) return true;
@@ -237,7 +281,7 @@
         return String(phone == null ? '' : phone).replace(/\D/g, '').includes(digits);
     }
 
-    function buildResults(query) {
+    function buildResults(query, showAll) {
         // دور مش مدير: مفيش نتائج أصلاً، لأن كل نتيجة بتفتح شاشة أو ملف مدير.
         if (!canOpenManagerScreens()) return [];
         const q = normalize(query);
@@ -245,8 +289,16 @@
         const appData = appState();
         const appReady = appData !== null;
 
+        const pushGroup = (title, items, key) => {
+            if (!items.length) return;
+            const cap = q ? (SEARCH_LIMITS[key] || 8) : (SEARCH_LIMITS_EMPTY[key] || 0);
+            const shown = showAll ? items : items.slice(0, cap);
+            if (!shown.length) return;
+            groups.push({ title, items: shown, hidden: Math.max(0, items.length - shown.length) });
+        };
+
         const sections = SEARCH_SECTIONS.filter(item => !q || normalize(item.label + ' ' + item.sub).includes(q));
-        if (sections.length) groups.push({ title: 'الشاشات', items: sections.map(item => ({ title: item.label, sub: item.sub, icon: item.icon, run: () => global.switchTab && global.switchTab(item.id) })) });
+        if (sections.length) groups.push({ title: 'الشاشات', items: sections.map(item => ({ title: item.label, sub: item.sub, icon: item.icon, run: () => global.switchTab && global.switchTab(item.id) })), hidden: 0 });
 
         if (appReady) {
             const residents = (appData.residents || [])
@@ -260,14 +312,13 @@
                     }
                     return normalize([person.name, 'شقه ' + String(person.apartmentNumber || ''), person.phone].join(' ')).includes(q);
                 })
-                .slice(0, q ? 8 : 4)
                 .map(person => ({
                     title: String(person.name || 'بدون اسم'),
                     sub: 'شقة ' + String(person.apartmentNumber || '?') + (person.phone ? ' · ' + person.phone : ''),
                     icon: 'fa-door-open',
                     run: () => global.openResidentProfile && global.openResidentProfile(person.id)
                 }));
-            if (residents.length) groups.push({ title: 'الشقق والمالكين', items: residents });
+            pushGroup('الشقق والمالكين', residents, 'residents');
 
             // رقم الإيصال اللي المالك شافه في رسالته (أو المدير على الورق) لازم يلاقي الحركة:
             // قبل كده البحث كان بيلاقي الشقة والاسم والمبلغ بس، فمدير ماسك إيصال برقمه مكانش يعرف يوصله.
@@ -307,26 +358,114 @@
                         run: () => global.openIncomeReceiptModal && global.openIncomeReceiptModal(String(item.id))
                     };
                 });
-            if (receipts.length) groups.push({ title: 'التحصيلات', items: receipts });
+            pushGroup('التحصيلات', receipts, 'receipts');
 
             // المصروفات كانت بره البحث العام: مدير بيدوّر على «كهرباء» أو على مبلغ
             // مصروف مش لاقي حاجة، رغم إن المصروف موجود. البحث العام المفروض يغطيها.
             const expenses = (appData.expenses || [])
                 .filter(entry => !q || normalize([entry.title, entry.category, entry.amount,
                     searchMonthLabel(entry.month), entry.notes].join(' ')).includes(q))
-                .slice(0, q ? 5 : 0)
                 .map(entry => ({
                     title: DS.amount(entry.amount) + ' · ' + String(entry.title || 'مصروف'),
                     sub: 'مصروف شهر ' + searchMonthLabel(entry.month) + (entry.category ? ' · ' + String(entry.category) : ''),
                     icon: 'fa-money-bill-wave',
                     run: () => global.switchTab && global.switchTab('expenses')
                 }));
-            if (expenses.length) groups.push({ title: 'المصروفات', items: expenses });
+            pushGroup('المصروفات', expenses, 'expenses');
+
+            const notices = (appData.notices || [])
+                .filter(notice => !q || normalize([notice.text, notice.date, 'إعلان', 'اعلان'].join(' ')).includes(q))
+                .map(notice => ({
+                    title: String(notice.text || '').replace(/\s+/g, ' ').slice(0, 60),
+                    sub: 'إعلان' + (notice.date ? ' · ' + searchMonthLabel(String(notice.date).slice(0, 7)) : ''),
+                    icon: 'fa-bullhorn',
+                    run: () => { if (global.switchTab) global.switchTab('dashboard'); openNoticeBoard(); }
+                }));
+            pushGroup('الإعلانات', notices, 'notices');
+
+            const ownerReports = (appData.ownerPaymentReports || [])
+                .map(report => ({ report, person: (appData.residents || []).find(r => r.id === report.residentId) }))
+                .filter(entry => !q || normalize([entry.report.amount, searchStatusLabel(entry.report.status), entry.report.note,
+                    'بلاغ دفع', 'بلاغ', entry.person && entry.person.name, entry.person && entry.person.apartmentNumber].join(' ')).includes(q))
+                .map(entry => ({
+                    title: DS.amount(entry.report.amount) + ' · ' + String(entry.person ? entry.person.name : 'مالك'),
+                    sub: 'بلاغ دفع · ' + searchStatusLabel(entry.report.status) + (entry.person ? ' · شقة ' + String(entry.person.apartmentNumber || '') : ''),
+                    icon: 'fa-paper-plane',
+                    run: () => global.switchTab && global.switchTab('income')
+                }));
+            pushGroup('بلاغات الملاك', ownerReports, 'ownerReports');
+
+            const adjustments = (appData.adjustments || [])
+                .map(adjustment => ({ adjustment, person: (appData.residents || []).find(r => r.id === adjustment.residentId) }))
+                .filter(entry => !q || normalize([entry.adjustment.amount, searchMonthLabel(String(entry.adjustment.effectiveMonth || '').slice(0, 7)),
+                    'تسوية', 'تسويه', 'رصيد سابق', entry.adjustment.kind === 'settlement' ? 'تسوية' : 'رصيد سابق',
+                    entry.person && entry.person.name, entry.person && entry.person.apartmentNumber].join(' ')).includes(q))
+                .map(entry => ({
+                    title: DS.amount(entry.adjustment.amount) + ' · ' + String(entry.person ? entry.person.name : 'مالك'),
+                    sub: (entry.adjustment.kind === 'settlement' ? 'تسوية رصيد سابق' : 'رصيد سابق محتسب')
+                        + ' · ' + searchMonthLabel(String(entry.adjustment.effectiveMonth || '').slice(0, 7)),
+                    icon: 'fa-scale-balanced',
+                    run: () => global.openResidentProfile && global.openResidentProfile(entry.adjustment.residentId)
+                }));
+            pushGroup('التسويات', adjustments, 'adjustments');
+        }
+
+        const cashboxes = SEARCH_CASHBOXES
+            .filter(box => !q || normalize(box.label + ' ' + box.sub).includes(q))
+            .map(box => ({ title: box.label, sub: box.sub, icon: box.icon, run: () => global.switchTab && global.switchTab('cashbox') }));
+        pushGroup('الصناديق', cashboxes, 'cashboxes');
+
+        const settingsSections = domItems('[data-settings-nav]', el => ({
+            key: el.getAttribute('data-settings-nav'),
+            label: String(el.textContent || '').trim().split('\n')[0].trim()
+        })).filter(item => !q || normalize(item.label).includes(q))
+            .map(item => ({
+                title: item.label,
+                sub: 'قسم في الإعدادات',
+                icon: 'fa-gear',
+                run: () => {
+                    if (typeof global.openSettingsModal === 'function') global.openSettingsModal();
+                    if (typeof global.switchSettingsTab === 'function') global.switchSettingsTab(item.key);
+                }
+            }));
+        pushGroup('أقسام الإعدادات', settingsSections, 'settings');
+
+        const reportNames = domItems('.report-index-item[data-report-nav]', el => ({
+            key: el.getAttribute('data-report-nav'),
+            label: String(el.textContent || '').trim().split('\n')[0].trim()
+        })).filter(item => !q || normalize(item.label).includes(q))
+            .map(item => ({
+                title: item.label,
+                sub: 'تقرير',
+                icon: 'fa-file-lines',
+                run: () => {
+                    if (global.switchTab) global.switchTab('reports');
+                    if (typeof global.switchReportTab === 'function') global.switchReportTab(item.key);
+                }
+            }));
+        pushGroup('التقارير', reportNames, 'reports');
+
+        const hiddenTotal = groups.reduce((sum, group) => sum + (group.hidden || 0), 0);
+        if (hiddenTotal && !showAll) {
+            groups.push({
+                title: 'المزيد',
+                hidden: 0,
+                items: [{
+                    title: 'عرض كل النتائج',
+                    sub: DS.number(hiddenTotal) + ' نتيجة كمان',
+                    icon: 'fa-list',
+                    keepOpen: true,
+                    run: () => {
+                        searchState.showAll = true;
+                        renderSearchResults(searchState.query, true);
+                    }
+                }]
+            });
         }
         return groups;
     }
 
-    const searchState = { open: false, results: [], index: 0, returnFocus: null, wired: false };
+    const searchState = { open: false, results: [], index: 0, returnFocus: null, wired: false, query: '', showAll: false };
 
     function searchElements() {
         const root = global.document.getElementById('dsSearchModal');
@@ -339,12 +478,14 @@
         };
     }
 
-    function renderSearchResults(query) {
+    function renderSearchResults(query, showAll) {
         const els = searchElements();
         if (!els || !els.list) return;
         searchState.results = [];
         searchState.index = 0;
-        const groups = buildResults(query);
+        searchState.query = String(query == null ? '' : query);
+        searchState.showAll = Boolean(showAll);
+        const groups = buildResults(searchState.query, searchState.showAll);
         if (!groups.length) {
             els.list.innerHTML = '<div class="ds-state ds-state--empty"><span class="ds-state__icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>'
                 + '<p class="ds-state__title">مفيش نتائج</p><p class="ds-state__text">جرّب اسم مالك، رقم شقة، مبلغ، أو اسم شاشة.</p></div>';
@@ -388,7 +529,8 @@
     function runSearchResult(index) {
         const item = searchState.results[index];
         if (!item) return;
-        DS.search.close();
+        // «عرض كل النتائج» بيفضل فاتح النافذة ويكمّل فيها بدل ما يقفلها.
+        if (!item.keepOpen) DS.search.close();
         if (typeof item.run === 'function') item.run();
     }
 
@@ -429,7 +571,7 @@
         toggle: function toggle() { if (searchState.open) DS.search.close(); else DS.search.open(); },
         isOpen: function isOpen() { return searchState.open; },
         /** للاختبارات والتوثيق: نفس اللي بيظهر في القايمة بدون فتح الواجهة */
-        query: function query(text) { return buildResults(text); },
+        query: function query(text, showAll) { return buildResults(text, showAll); },
         /** للاختبارات: التطبيع العربي المستخدم في كل بحث */
         normalize: normalize
     };
