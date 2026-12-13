@@ -761,6 +761,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .cashbox-card-heading { flex: 1 1 12rem; min-width: 0; }
 .cashbox-card-title { font-size: var(--font-90); font-weight: var(--weight-800); line-height: var(--leading-140); }
+/* على الموبايل العنوان بيلزق في آخر سطر: «حركة الصناديق الشهرية» 203px في صندوق
+   212px على 320، فأي فرق بسيط في الخط بيقطعه. درجة أصغر بتضمن سطر واحد. */
+@media (max-width: 430px) {
+    .cashbox-card-title { font-size: var(--font-85); white-space: nowrap; }
+}
 .cashbox-card-subtitle { margin-top: var(--space-20); color: var(--text-muted); font-size: var(--font-70); line-height: var(--leading-170); }
 .cashbox-select { flex: 0 0 auto; max-width: 100%; }
 .cashbox-rows { display: flex; flex-direction: column; gap: var(--space-55); }
