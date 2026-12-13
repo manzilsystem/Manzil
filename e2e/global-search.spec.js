@@ -44,7 +44,7 @@ test('typing finds a resident, a screen and a receipt', async ({ page }) => {
 
     await page.locator('#dsSearchInput').fill('أحمد');
     await expect(page.locator('#dsSearchResults')).toContainText('أحمد سمير');
-    await expect(page.locator('#dsSearchResults')).toContainText('شقة 12');
+    await expect(page.locator('#dsSearchResults')).toContainText('شقة ١٢');
     await expect(page.locator('#dsSearchCount')).toContainText('نتيجة');
 
     await page.locator('#dsSearchInput').fill('خزنة');

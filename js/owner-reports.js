@@ -66,7 +66,8 @@ function ownerReportApartmentLabel(report) {
     const resident = ownerReportResident(report);
     if (!resident) return 'شقة —';
     const apartment = String(resident.apartmentNumber || '—');
-    return 'شقة ' + apartment + (resident.name ? ' · ' + String(resident.name) : '');
+    const label = typeof formatApartmentLabelArabic === 'function' ? formatApartmentLabelArabic(apartment) : 'شقة ' + apartment;
+    return label + (resident.name ? ' · ' + String(resident.name) : '');
 }
 
 /** البلاغ بيخزّن الشهر كـYYYY-MM؛ الشاشة بتتعامل بلافتة الشهر. */
