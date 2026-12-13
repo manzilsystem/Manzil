@@ -1554,6 +1554,18 @@
                                 <option value="owner_payment_reports">بلاغات دفعات</option>
                             </select>
                         </label>
+                        <label class="report-field" for="securityAuditCategory">
+                            <span>الأهمية</span>
+                            <select id="securityAuditCategory" class="report-control app-input border">
+                                <option value="important" selected>المهم (فلوس وصلاحيات وإعدادات)</option>
+                                <option value="money">فلوس بس</option>
+                                <option value="residents">بيانات الملاك</option>
+                                <option value="access">صلاحيات</option>
+                                <option value="settings">إعدادات العمارة</option>
+                                <option value="system">نظام</option>
+                                <option value="all">كل الأحداث</option>
+                            </select>
+                        </label>
                         <button type="button" id="securityAuditLoadButton" data-on="click" data-action="loadSecurityAudit" class="ds-btn ds-btn--secondary"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> عرض السجل</button>
                         <button type="button" id="securityAuditCsvBtn" data-on="click" data-action="exportSecurityAuditCsv" class="ds-btn ds-btn--secondary"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
                     </div>
