@@ -8697,3 +8697,71 @@ li.text-xs, li.text-sm,
         line-height: var(--leading-135);
     }
 }
+/* ------------------------------------------------------------------
+   «⋯» الهيدر: على ≤430 الإعدادات وتبديل البرج/المنصة وطلبات التسجيل والخروج
+   بيتجمعوا في قايمة واحدة، والصف يفضل سطر واحد على 320 (قبل كده كان بيفضى
+   لـ359 والاسم بيتضغط لـ0px). الوضع الليلي بيفضل زرار في الصف.
+   فوق 430 القايمة بتتفك بـdisplay:contents وكل زرار بيرجع مكانه.
+   ------------------------------------------------------------------ */
+.header-more { position: relative; display: none; }
+/* بوابة المالك ليها أزرارها الخاصة وقاعدة سطر واحد مقفولة بـe2e — مفيش «⋯» هناك. */
+body.owner-mode .header-more { display: none !important; }
+.header-more__menu { display: contents; }
+
+@media (max-width: 430px) {
+    .header-more { display: block; }
+    /* الاسم بيفضل ظاهر على 320 كمان (القاعدة القديمة كانت بتخفيه تحت 380). */
+    body:not(.owner-mode) .header-brand-text { display: block; }
+    body:not(.owner-mode) .header-brand-mark { display: none; }
+    /* شكل «ب» اللي محمد اختاره: أيقونات بدون برواز، تباعد 8px، وهدف لمس 44px.
+       بوابة المالك مستثناة — ليها قواعدها المثبتة بـe2e. */
+    body:not(.owner-mode) header > .container > div:last-child { gap: var(--space-50); }
+    body:not(.owner-mode) header > .container > div:last-child button,
+    body:not(.owner-mode) #headerMoreBtn {
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        padding: var(--space-none);
+        min-width: 44px;
+        min-height: 44px;
+        border-radius: var(--radius-lg);
+    }
+    body:not(.owner-mode) header > .container > div:last-child button:hover,
+    body:not(.owner-mode) header > .container > div:last-child button:focus-visible {
+        background: color-mix(in srgb, var(--c-primary) 12%, transparent);
+    }
+    .header-more__menu {
+        display: block;
+        position: absolute;
+        inset-inline-start: 0;
+        top: calc(100% + var(--space-60));
+        min-width: 13rem;
+        background: var(--c-surface);
+        border: 1px solid var(--c-border);
+        border-radius: var(--radius-lg);
+        box-shadow: 0 14px 34px rgb(0 0 0 / 0.18);
+        padding: var(--space-40);
+    }
+    .header-more__menu.hidden { display: none; }
+    .header-more__menu > * {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        justify-content: flex-start;
+        gap: var(--space-60);
+        min-height: 44px;
+        padding: var(--space-40) var(--space-60);
+        border: 0;
+        background: transparent;
+        border-radius: var(--radius-lg);
+        color: inherit;
+        font-weight: var(--weight-600);
+        text-align: start;
+    }
+    .header-more__menu > *:hover,
+    .header-more__menu > *:focus-visible { background: color-mix(in srgb, var(--c-primary) 10%, transparent); }
+    .header-more__menu button::after { content: attr(data-menu-label); }
+    .header-more__menu .app-space-switch { display: flex; gap: var(--space-40); min-height: 44px; }
+    .header-more__menu .app-space-switch .app-space-switch__opt { flex: 1 1 0; min-width: 0; justify-content: center; }
+    .header-more__menu .app-space-switch__label { display: inline; }
+}
