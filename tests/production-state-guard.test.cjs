@@ -98,3 +98,67 @@ test('ملفات مش هجرات في المجلد ما بتتحسبش نسخ', 
     assert.deepStrictEqual(result.unexpected, []);
     fs.rmSync(dir, { recursive: true, force: true });
 });
+
+// ---- استثناء صريح لهجرة على main ومش مطبقة عن قصد (14 ديسمبر 2026) ----
+const EXCEPTION = {
+    version: '20261210190000',
+    reason_ar: 'سبب مكتوب بالعربي',
+    reason_en: 'written reason in English',
+    decided_on: '2026-12-14'
+};
+
+function withMigration(version) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'migrations-'));
+    fs.writeFileSync(path.join(dir, `${version}_x.sql`), 'select 1;');
+    return dir;
+}
+
+test('هجرة مسجّلة استثناء بسبب وتاريخ: مش غير متوقعة، وبتظهر في تقرير لوحدها', () => {
+    const dir = withMigration('20261210190000');
+    const result = compareState(BASE, BASE, { not_applied_on_purpose: [EXCEPTION] }, dir);
+    assert.deepStrictEqual(result.unexpected, []);
+    assert.strictEqual(result.notApplied.length, 1);
+    assert.match(result.notApplied[0].id, /20261210190000/);
+    assert.match(result.notApplied[0].reason, /2026-12-14/);
+    assert.match(result.notApplied[0].reason, /سبب مكتوب بالعربي/);
+    fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('استثناء من غير سبب عربي = غير متوقع، والهجرة نفسها تفضل drift', () => {
+    const dir = withMigration('20261210190000');
+    const broken = { ...EXCEPTION, reason_ar: '   ' };
+    const result = compareState(BASE, BASE, { not_applied_on_purpose: [broken] }, dir);
+    assert.ok(result.unexpected.some(row => /exception\|20261210190000/.test(row.id)));
+    assert.ok(result.unexpected.some(row => /ledger\|20261210190000/.test(row.id)));
+    assert.deepStrictEqual(result.notApplied, []);
+    fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('استثناء من غير تاريخ قرار أو بتاريخ مش صحيح = غير متوقع', () => {
+    const dir = withMigration('20261210190000');
+    for (const decided_on of ['', '14/12/2026', 'ديسمبر']) {
+        const result = compareState(BASE, BASE, { not_applied_on_purpose: [{ ...EXCEPTION, decided_on }] }, dir);
+        assert.ok(result.unexpected.some(row => /exception\|/.test(row.id)), decided_on);
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('الاستثناء الحقيقي في ops/production-expectations.json مكتمل وواضح', () => {
+    const doc = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'ops/production-expectations.json'), 'utf8'));
+    const list = doc.not_applied_on_purpose;
+    assert.ok(Array.isArray(list) && list.length === 1);
+    for (const entry of list) {
+        assert.match(entry.version, /^\d{14}$/);
+        assert.match(entry.reason_ar, /MFA/);
+        assert.match(entry.reason_en, /MFA/);
+        assert.match(entry.decided_on, /^\d{4}-\d{2}-\d{2}$/);
+        assert.match(entry.reason_ar, /مش مطبقة على الإنتاج عن قصد/);
+    }
+    assert.strictEqual(list[0].version, '20261211210000');
+    assert.strictEqual(list[0].decided_on, '2026-12-14');
+});
+
+test('الـworkflow بينقل الاستثناءات للتقرير، ومابيخبّيهاش', () => {
+    const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'production-state-after-merge.yml'), 'utf8');
+    assert.match(workflow, /\.not_applied_on_purpose = \(\$doc\.not_applied_on_purpose \/\/ \[\]\)/);
+});
