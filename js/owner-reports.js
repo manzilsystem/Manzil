@@ -190,7 +190,7 @@ function ownerReportCardHtml(report) {
                 ${retry}
             </div>`)
         : `<div class="owner-report-actions">
-                <button type="button" class="owner-report-btn owner-report-btn-notify" data-on="click" data-action="notifyOwnerOfReportDecision" data-args='${args}'>إبلاغ المالك بالنتيجة</button>
+                <button type="button" class="owner-report-btn owner-report-btn-notify" data-on="click" data-action="notifyOwnerOfReportDecision" data-args='${args}'>ابعت القرار للساكن على واتساب</button>
             </div>`;
     return `<article class="owner-report-card" data-owner-report="${esc(String(report.id))}">
             <div class="owner-report-main">
