@@ -236,6 +236,18 @@ function mfaRenderCodes(codes, container) {
     box.appendChild(actions);
 }
 
+// كشف وجود الميزة: لو قاعدة البيانات لسه مافيهاش دوال التحقق بخطوتين (الهجرة
+// مش مطبقة — الوضع الحالي على الإنتاج)، بنخفي القسم بالكامل بدل ما نعرض رسالة خطأ
+// في شاشة المستخدم. الميزة مؤجلة بقرار محمد، فمفيش داعي تبان أصلًا.
+function mfaHideSecurityUi() {
+    const card = document.getElementById('settings-tab-security');
+    if (card) card.classList.add('hidden');
+    const nav = document.querySelector('.settings-nav-item[data-settings-nav="security"]');
+    if (nav) nav.classList.add('hidden');
+    const panel = document.getElementById('settings-panel-security');
+    if (panel) panel.classList.add('hidden');
+}
+
 async function renderSettings() {
     const panel = document.getElementById('mfaSecurityPanel');
     if (!panel) return;
@@ -244,7 +256,8 @@ async function renderSettings() {
     try {
         status = await mfaRpc('manager_mfa_status');
     } catch {
-        panel.innerHTML = '<p class="text-sm text-rose-600">تعذر قراءة حالة التحقق بخطوتين.</p>';
+        // الدالة مش موجودة على السيرفر: الميزة غير متاحة، فبنشيلها من الشاشة.
+        mfaHideSecurityUi();
         return;
     }
     const chip = document.getElementById('mfaStatusChip');
