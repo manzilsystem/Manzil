@@ -25,7 +25,10 @@ jobs:
     # (fonts-unifont, xfonts-cyrillic, fonts-freefont-ttf)، فالجوب كان بيفشل
     # قبل ما يشغّل أي تست. لما الصور الجديدة تبقى عندها الباكدجات، نشيل التثبيت.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # الشظية بقت تعدّي ٢٠ دقيقة بعد ما السويت كبر، والجوب كان بيتقتل بـ
+    # "The operation was canceled" في آخر دقيقة بعد ما 250+ تست بيعدّوا.
+    # الرفع لـ35 مخصوص للشظايا الأربعة كلها، ومالوش أي علاقة بحد زمني للتست نفسه.
+    timeout-minutes: 35
     strategy:
       # The full suite is split over four runners on every trigger; every test
       # still runs exactly once. A failing shard does not cancel the others, so
