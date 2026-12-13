@@ -582,6 +582,7 @@ function exportPayerBehaviorCsv() {
     if (!report) return;
     const suffix = report.residentFilter ? '_' + (typeof reportResidentFileSlug === 'function' ? reportResidentFileSlug(report.residentFilter) : report.residentFilter) : '';
     downloadCsv('manzil_payment_behavior_' + Date.now() + suffix + '.csv', payerBehaviorCsvRows(report));
+    toast('تم تصدير تقرير سلوك السداد', 'success');
 }
 
 function exportPayerBehaviorExcel() {
@@ -1002,6 +1003,7 @@ function exportExpenseVarianceCsv() {
     const report = getSelectedExpenseVarianceSnapshot();
     if (!report) return;
     downloadCsv(expenseVarianceExportFileName(report) + '.csv', expenseVarianceCsvRows(report));
+    toast('تم تصدير تقرير انحراف المصروفات', 'success');
 }
 
 function exportExpenseVarianceExcel() {
@@ -1386,6 +1388,7 @@ function exportPaymentMethodsCsv() {
     if (!report) return;
     downloadCsv('manzil_payment_methods_' + report.fromKey.slice(0, 7) + '_' + report.toKey.slice(0, 7) + '.csv',
         paymentMethodsCsvRows(report));
+    toast('تم تصدير تقرير توزيع طرق الدفع', 'success');
 }
 
 function exportPaymentMethodsExcel() {

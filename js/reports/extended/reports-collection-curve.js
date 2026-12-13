@@ -432,6 +432,7 @@ function exportCollectionCurveCsv() {
     const report = getSelectedCollectionCurveSnapshot();
     if (!report) return;
     downloadCsv('manzil_collection_curve_' + report.fromKey.slice(0, 7) + '_' + report.toKey.slice(0, 7) + '.csv', collectionCurveCsvRows(report));
+    toast('تم تصدير تقرير منحنى التحصيل', 'success');
 }
 
 function exportCollectionCurveExcel() {
