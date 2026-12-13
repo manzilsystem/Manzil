@@ -267,6 +267,20 @@
         { label: 'صندوق الصيانة الطارئة', sub: 'رصيد الطوارئ', icon: 'fa-triangle-exclamation' }
     ];
 
+    /** رقم الشقة لازم يطابق بالكامل: البحث بـ«7» مايجيبش 17 و27. */
+    function apartmentNumberMatches(query, apartmentNumber) {
+        if (!query) return true;
+        if (!/^\d+$/.test(String(query))) return false;
+        return String(apartmentNumber == null ? '' : apartmentNumber).trim() === String(query);
+    }
+
+    /** الموبايل مايتطابقش برقم واحد: أقل حاجة ٤ أرقام، وإلا «7» كانت هتجيب كل موبايل فيه ٧. */
+    function phoneMatchesQuery(query, phone) {
+        const digits = String(query == null ? '' : query);
+        if (!/^\d+$/.test(digits) || digits.length < 4) return false;
+        return String(phone == null ? '' : phone).replace(/\D/g, '').includes(digits);
+    }
+
     function buildResults(query, showAll) {
         // دور مش مدير: مفيش نتائج أصلاً، لأن كل نتيجة بتفتح شاشة أو ملف مدير.
         if (!canOpenManagerScreens()) return [];
@@ -288,7 +302,16 @@
 
         if (appReady) {
             const residents = (appData.residents || [])
-                .filter(person => !q || normalize([person.name, 'شقه ' + String(person.apartmentNumber || ''), person.apartmentNumber, person.phone].join(' ')).includes(q))
+                .filter(person => {
+                    if (!q) return true;
+                    // رقم صافي: مطابقة كاملة لرقم الشقة، وموبايل من ٤ أرقام، أو اسم فيه نفس الرقم.
+                    if (/^\d+$/.test(q)) {
+                        return apartmentNumberMatches(q, person.apartmentNumber)
+                            || phoneMatchesQuery(q, person.phone)
+                            || normalize(String(person.name || '')).includes(q);
+                    }
+                    return normalize([person.name, 'شقه ' + String(person.apartmentNumber || ''), person.phone].join(' ')).includes(q);
+                })
                 .map(person => ({
                     title: String(person.name || 'بدون اسم'),
                     sub: 'شقة ' + String(person.apartmentNumber || '?') + (person.phone ? ' · ' + person.phone : ''),
