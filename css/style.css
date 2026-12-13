@@ -5966,6 +5966,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 @media screen and (max-width: 639.98px) {
     .dashboard-quick .quick-action { min-height: 52px; padding: var(--space-35); gap: var(--space-15); font-size: var(--font-72); }
     .dashboard-kpis > .app-card { padding: var(--space-75); }
+    /* كارت المساعد قاعد في نفس شبكة كروت الأرقام، فحشوته تبقى حشوة إخوته بالظبط
+       (كان ٨٫٥px فوق وتحت مقابل ١٢٫٧٥px في التلاتة التانيين). */
+    .dashboard-kpis > .abdo-home { padding: var(--space-75); }
     .dashboard-kpis .dashboard-balance { padding: var(--space-75) var(--space-85); }
 }
 
@@ -8519,7 +8522,7 @@ body.owner-mode .app-space-switch { display: none !important; }
 .dash-figure-arrears, .dash-figure-expense, .dash-figure-danger { color: var(--c-danger); }
 
 .dash-answers, .dash-alerts { padding: var(--space-50); }
-.dash-answers-title { display: flex; align-items: center; gap: var(--space-45); padding: var(--space-35) var(--space-50) var(--space-50); font-size: var(--font-80); font-weight: var(--weight-900); color: var(--text-muted); }
+.dash-answers-title { display: flex; align-items: center; gap: var(--space-45); padding: var(--space-35) var(--space-50) var(--space-50); font-size: var(--font-80); font-weight: var(--weight-800); color: var(--text-muted); }
 .dash-row { display: flex; align-items: center; gap: var(--space-60); inline-size: 100%; min-block-size: 3.5rem; padding: var(--space-55) var(--space-50); border: 0; border-radius: var(--radius-tile); background: transparent; color: var(--text-main); text-align: start; cursor: pointer; }
 .dash-row-static { cursor: default; }
 .dash-row + .dash-row, .dash-row + .dash-recent, .dash-recent + .dash-row { border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); }
@@ -8714,6 +8717,12 @@ li.text-xs, li.text-sm,
         line-height: var(--leading-135);
     }
 }
+
+/* كارت المساعد قاعد في نفس شبكة كروت الأرقام: نفس حشوة إخوته على الديسكتوب (كانت ١٣٫٦px مقابل ١٢px). */
+@media screen and (min-width: 640px) {
+    #tab-dashboard .dashboard-kpis > .abdo-home { padding: var(--space-75); }
+}
+
 /* ------------------------------------------------------------------
    «⋯» الهيدر: على ≤430 الإعدادات وتبديل البرج/المنصة وطلبات التسجيل والخروج
    بيتجمعوا في قايمة واحدة، والصف يفضل سطر واحد على 320 (قبل كده كان بيفضى
