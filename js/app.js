@@ -740,3 +740,40 @@ if (typeof window !== 'undefined' && typeof withRawDigits === 'function') {
         window[name] = wrapped;
     });
 }
+
+/* قايمة «⋯» في الهيدر (≤430): فتح/قفل بالنقر، Esc، والضغط برّه.
+   الأزرار جوه القايمة هي نفس أزرار التطبيق الأصلية بنفس الـid والـdata-action،
+   فمفيش وظيفة اتكررت ولا اتلغت. */
+function bindHeaderMore() {
+    const wrap = document.getElementById('headerMore');
+    const button = document.getElementById('headerMoreBtn');
+    const menu = document.getElementById('headerMoreMenu');
+    if (!wrap || !button || !menu) return;
+    if (wrap.getAttribute('data-bound') === 'true') return;
+    wrap.setAttribute('data-bound', 'true');
+    const isOpen = () => !menu.classList.contains('hidden');
+    const setOpen = (open) => {
+        menu.classList.toggle('hidden', !open);
+        button.setAttribute('aria-expanded', String(open));
+        wrap.classList.toggle('is-open', open);
+    };
+    button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        setOpen(!isOpen());
+    });
+    document.addEventListener('click', (event) => {
+        if (!isOpen()) return;
+        if (!(event.target instanceof Node) || wrap.contains(event.target)) return;
+        setOpen(false);
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !isOpen()) return;
+        setOpen(false);
+        button.focus();
+    });
+    menu.addEventListener('click', (event) => {
+        if (event.target instanceof Element && event.target.closest('button')) setOpen(false);
+    });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindHeaderMore, { once: true });
+else bindHeaderMore();

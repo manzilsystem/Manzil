@@ -50,7 +50,7 @@ test('annual summary report: preview, totals and stale guard', async ({ page }) 
     await expect(preview).toContainText('الملخص السنوي ٢٠٢٦');
     await expect(preview).toContainText('إجمالي ٢٠٢٦');
     await expect(preview).toContainText('نسبة التحصيل');
-    await expect(preview).toContainText('متوسط نسبة التحصيل');
+    await expect(preview).toContainText('متوسط نسب الشهور');
     // سبتمبر: تحصيل كامل (300 من 300) وأكتوبر: سداد جزئي (100 من 300)
     await expect(preview).toContainText('١٠٠٪');
     await expect(page.locator('#annualSummaryPrintBtn')).toBeEnabled();

@@ -31,7 +31,8 @@ test('manager load selects only fields consumed by application state', () => {
     ));
 
     assert.ok(loadState.includes("supabaseQuery('expenses', expenseColumns)"));
-    assert.ok(loadState.includes("supabaseQuery('audit_logs', auditColumns)"));
+    assert.ok(loadState.includes("auditLogsQuery,"));
+    assert.ok(loadState.includes(".order('created_at', { ascending: false })"), 'audit log loads newest first');
     assert.ok(loadState.includes("supabaseQuery('resident_internal_notes', 'resident_id,notes')"));
 });
 

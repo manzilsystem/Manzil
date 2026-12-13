@@ -323,7 +323,9 @@ test('apartment performance respects residency start and per-resident filter', (
     assert.equal(first.remainingCents, 4000);
     assert.equal(first.rate, 80);
     assert.equal(first.otherIncomeCents, 5000);
-    assert.equal(first.lastPaymentDate, '2024-02-07');
+    // «آخر سداد اشتراك» بيعدّي الاشتراك بس: فيه دفعة «other» يوم 2024-02-07 في نفس
+    // الشقة، والعمود لازم يفضل على آخر سداد اشتراك (2024-02-05) مش عليها.
+    assert.equal(first.lastPaymentDate, '2024-02-05');
     const second = report.rows[0];
     assert.equal(second.months.length, 1, 'the second apartment joined in February');
     assert.equal(second.dueCents, 20000);
@@ -360,7 +362,7 @@ test('apartment performance: sorted by collection rate, building average, and la
     const html = api.renderApartmentsHtml(report);
     assert.ok(html.includes('شهور متأخرة'), 'the late-months column is on the report');
     assert.ok(html.includes('متوسط العمارة'), 'the building average is a reference line');
-    assert.ok(html.includes('آخر تحصيل'), 'the last payment column is still there');
+    assert.ok(html.includes('آخر سداد اشتراك'), 'the last subscription payment column is still there');
     assert.ok(html.includes('بيتحسب متأخر بعد يوم الاستحقاق + أيام السماح'), 'the report states the overdue rule in plain Arabic');
     // الصفر بيتكتب «٠ شهر» مش خلية فاضية ولا نقطة، واللي عليه تأخير بيتكتب «١ شهر».
     assert.ok(html.includes('٠ شهر'), 'a zero late-months cell still prints a readable zero');
@@ -486,8 +488,9 @@ test('apartments CSV prints the last payment like the screen and a dash when non
     api.generateApartmentsReport();
     const rows = api.apartmentsCsvRows(api.getSelectedApartmentsSnapshot());
     const report = api.getSelectedApartmentsSnapshot();
-    const header = rows.find(row => row.includes('آخر تحصيل'));
-    const col = header.findIndex(cell => /آخر تحصيل/.test(String(cell)));
+    const header = rows.find(row => row.includes('آخر سداد اشتراك'));
+    assert.ok(header, 'the export names the column «آخر سداد اشتراك»');
+    const col = header.findIndex(cell => /آخر سداد اشتراك/.test(String(cell)));
     assert.ok(col >= 0);
     rows.slice(1).filter(row => row.length === header.length).forEach(row => assert.ok(!/\d{4}-\d{2}-\d{2}T/.test(String(row[col])), 'no ISO timestamp'));
     assert.ok(rows.slice(1).some(row => row[col] && row[col] !== '—' || row[col] === '—'));

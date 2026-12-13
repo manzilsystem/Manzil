@@ -180,3 +180,16 @@ test('a day the new month does not have is clamped, and an unusable value is nev
     month.focus();
     assert.equal(month.children[0].isFocused, true, 'a month field focuses its month list');
 });
+
+test('audit log reads newest first and shows the time of day', () => {
+    // الجرد (١٣ ديسمبر ٢٠٢٦): السجل كان بيرجع بترتيب الإدخال، فأحدث العمليات كانت آخر
+    // الصفحة ورا «عرض المزيد»، والعمود كان تاريخ بس من غير ساعة.
+    const supabaseSrc = fs.readFileSync(path.join(root, 'js', 'supabase.js'), 'utf8');
+    const renderSrc = fs.readFileSync(path.join(root, 'js', 'render.js'), 'utf8');
+    assert.match(supabaseSrc, /from\('audit_logs'\)\.select\(auditColumns\)\s*\n\s*\.order\('created_at', \{ ascending: false \}\)/);
+    assert.doesNotMatch(supabaseSrc, /supabaseQuery\('audit_logs'/);
+    assert.match(renderSrc, /const headers = \['التاريخ والوقت', 'المستخدم', 'الإجراء', 'التفاصيل'\]/);
+    assert.match(renderSrc, /typeof formatDateTime === 'function' \? formatDateTime\(entry\.date\)/);
+    assert.match(state, /function formatDateTime\(iso\)/);
+    assert.match(state, /toLocaleTimeString\('ar-EG',\{timeZone: tz, hour:'numeric', minute:'2-digit'\}\)/);
+});

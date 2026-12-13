@@ -973,12 +973,15 @@ function buildApartmentPerformanceReport(fromMonth, toMonth, residentFilter = ''
             const paymentKey = monthLabelToKey(payment.month);
             if (!paymentKey || paymentKey < keys[0] || paymentKey > keys[keys.length - 1]) return;
             const date = String(payment.date || payment.createdAt || '');
-            if (date && date > lastPaymentDate) lastPaymentDate = date;
-            totalIncomeCents += toCents(payment.amount);
             // المحصّل = الاشتراكات والتسويات الموجبة فقط؛ الباقي إيرادات أخرى (مطابق لتقرير الفترة).
-            if (typeof reportIsSubscriptionPayment === 'function'
+            const isSubscription = typeof reportIsSubscriptionPayment === 'function'
                 ? reportIsSubscriptionPayment(payment)
-                : (String(payment.purposeCode || '').trim() || 'subscription') === 'subscription') {
+                : (String(payment.purposeCode || '').trim() || 'subscription') === 'subscription';
+            // «آخر سداد اشتراك» لازم يعدّي الاشتراك بس: دفعة التطوير مش سداد اشتراك، وكانت
+            // بتخلّي الشقة تبان وكأن آخر سداد اشتراك لها حصل في تاريخ دفعة التطوير.
+            if (isSubscription && date && date > lastPaymentDate) lastPaymentDate = date;
+            totalIncomeCents += toCents(payment.amount);
+            if (isSubscription) {
                 const cents = toCents(payment.amount);
                 if (cents > 0) subscriptionFamilyCents += cents;
             }
@@ -1172,7 +1175,7 @@ function renderApartmentsHtml(report) {
     });
     const tableHead = ['الشقة', 'المستحق', 'المسدد']
         .concat(hasAdvance ? ['منه زيادة'] : [])
-        .concat(['المتبقٍ', 'النسبة', 'شهور متأخرة', 'آخر تحصيل']);
+        .concat(['المتبقٍ', 'النسبة', 'شهور متأخرة', 'آخر سداد اشتراك']);
     const tableNumeric = hasAdvance ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5];
     const footCells = ['الإجمالي (متوسط العمارة)', money(report.totals.dueCents),
         '<span class="sheet-positive">' + money(report.totals.paidCents) + '</span>']
@@ -1228,7 +1231,7 @@ function renderApartmentsHtml(report) {
             '<p>«شهور متأخرة» = عدد الشهور اللي عليها متبقٍ وعدّى موعدها: ' + extendedOverdueRuleLabel() +
                 ' — نفس القاعدة اللي في شاشة الشقق، عشان الرقم ما يختلفش بين الشاشات. الشهر الجاري بيتحسب متأخر لو موعده عدّى فعلًا. ' +
                 'إجمالي الشهور المتأخرة في العمارة ' + fmtNum(report.totals.lateMonthTotal || 0) +
-                ' على ' + fmtNum(report.totals.lateUnitCount || 0) + ' شقة. «آخر تحصيل» هو تاريخ آخر دفعة في الفترة.</p>',
+                ' على ' + fmtNum(report.totals.lateUnitCount || 0) + ' شقة. «آخر سداد اشتراك» هو تاريخ آخر دفعة اشتراك في الفترة؛ دفعات التطوير أو الإيرادات الأخرى مش بتظهر فيه.</p>',
             '<p>المستحق يحترم تاريخ إضافة الشقة وسعر الاشتراك الساري في كل شهر، والمتبقٍ لا يقل عن صفر. تغيير أي فلتر يحدّث التقرير في مكانه، والتصدير شغّال على طول.</p>'
         ]),
         '</div>'
@@ -1338,7 +1341,7 @@ function apartmentsCsvRows(report, options = {}) {
     // الترتيب عمود مستقل في CSV/Excel عشان خلية اسم الشقة تفضل قابلة للفلترة والترتيب في الإكسل.
     const head = ['ترتيب', 'الشقة', 'المستحق', 'المسدد']
         .concat(hasAdvance ? ['منه زيادة غير مخصصة'] : [])
-        .concat(['المتبقٍ', 'نسبة التحصيل (المسدد على المستحق ÷ صافي المستحق)', 'شهور متأخرة', 'آخر تحصيل']);
+        .concat(['المتبقٍ', 'نسبة التحصيل (المسدد على المستحق ÷ صافي المستحق)', 'شهور متأخرة', 'آخر سداد اشتراك']);
     const rowCells = row => [row.rank ? String(row.rank) : '', apartmentsExportLabel(row.label), money2(row.dueCents), money2(row.paidCents)]
         .concat(hasAdvance ? [money2(row.advanceCents || 0)] : [])
         // في الإكسل التاريخ الخام (ISO) بيتكتب خلية تاريخ حقيقية؛ في CSV يفضل نص مقروء.

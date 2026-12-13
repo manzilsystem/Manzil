@@ -44,7 +44,7 @@ test('the search never offers a screen the bottom nav would refuse to open', () 
     assert.match(app, /function switchTab\(tab\) \{\s*\n\s*if \(!canUseManagerScreens\(\)\)/);
     // البحث بيسأل نفس البوّابة قبل ما يبني أي نتيجة، وقبل ما يفتح النافذة.
     assert.match(ds, /function canOpenManagerScreens\(\)[\s\S]{0,240}global\.canUseManagerScreens\(\)/);
-    assert.match(ds, /function buildResults\(query\) \{\s*\n\s*\/\/[^\n]*\n\s*if \(!canOpenManagerScreens\(\)\) return \[\];/);
+    assert.match(ds, /function buildResults\(query(?:, showAll)?\) \{\s*\n\s*\/\/[^\n]*\n\s*if \(!canOpenManagerScreens\(\)\) return \[\];/);
     assert.match(ds, /open: function open\(\) \{\s*\n\s*if \(!canOpenManagerScreens\(\)\) return;/);
     // الزرار نفسه بيتخفي بنفس قاعدة owner-mode اللي بتخفي زرارات الهيدر والشريط، والاختصار محكوم بالبوّابة.
     const css = read('css/style.css');

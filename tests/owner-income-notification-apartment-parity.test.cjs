@@ -11,10 +11,13 @@ const MIGRATIONS = path.join(ROOT, 'supabase', 'migrations');
 
 /** آخر ملف هجرة بيعرّف الدالة (بترتيب الاسم، زي ما بيتطبق). */
 function latestDefining(signature) {
+    // لازم الملف يعرّف الدالة فعلاً (create or replace function)، مش بس يناديها.
+    const escaped = signature.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const definition = new RegExp('create or replace function\\s+' + escaped, 'i');
     const file = fs.readdirSync(MIGRATIONS)
         .filter(name => name.endsWith('.sql'))
         .sort()
-        .filter(name => fs.readFileSync(path.join(MIGRATIONS, name), 'utf8').includes(signature))
+        .filter(name => definition.test(fs.readFileSync(path.join(MIGRATIONS, name), 'utf8')))
         .pop();
     assert.ok(file, `no migration defines ${signature}`);
     return { file, sql: fs.readFileSync(path.join(MIGRATIONS, file), 'utf8') };

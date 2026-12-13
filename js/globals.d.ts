@@ -141,3 +141,13 @@ declare function manzilNearestPlaces(term: unknown, latitude: unknown, longitude
 declare function manzilParseMapLocation(value: unknown): { latitude: number; longitude: number } | null;
 declare function manzilFormatCoordinates(latitude: unknown, longitude: unknown): string;
 declare function manzilMiniMapSvg(latitude: unknown, longitude: unknown, options?: { width?: number; height?: number; spanMeters?: number }): string;
+
+// js/mfa.js — التحقق بخطوتين (MFA) على حساب المدير
+// (مؤجل بقرار محمد لآخر المشروع؛ التعريف هنا بس عشان الـtypecheck يعدّي.)
+interface Window {
+    manzilMfa?: {
+        require: () => Promise<boolean>;
+        renderSettings: () => void | Promise<void>;
+        [key: string]: unknown;
+    };
+}
