@@ -537,6 +537,9 @@ function switchReportTab(tab) {
     if (tab === 'arrears' && typeof refreshOwnerReportsQueue === 'function') refreshOwnerReportsQueue();
     const bar = document.getElementById('reportViewBar');
     if (bar) requestAnimationFrame(() => bar.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    // أزرار التصدير في البانل اللي اتفتح: أي واحد لسه disabled بيتحوّل لحالة «مالوش بيانات»
+    // اللي بتطلّع رسالة لما تتضغط، بدل ما يسكت.
+    if (typeof reportExportEmptyNoticeWire === 'function') reportExportEmptyNoticeWire();
     return true;
 }
 
@@ -1089,7 +1092,7 @@ function getLandlordReportSignature(month, purposeFilter = '', cashAccountFilter
 function setLandlordReportActionsEnabled(enabled) {
     ['reportPrintBtn', 'reportPdfBtn', 'reportExportBtn', 'reportExcelBtn'].forEach(id => {
         const button = /** @type {HTMLButtonElement} */ (document.getElementById(id));
-        if (button) button.disabled = !enabled;
+        setReportExportButtonEnabled(button, enabled);
     });
     markReportPreviewStale('landlordReportPreview', !enabled);
     syncReportNavStatus();
@@ -1283,7 +1286,7 @@ function getPeriodReportSignature(fromMonth, toMonth, purposeFilter = '', cashAc
 function setPeriodReportActionsEnabled(enabled) {
     ['periodReportPrintBtn', 'periodReportPdfBtn', 'periodReportExportBtn', 'periodReportExcelBtn'].forEach(id => {
         const button = /** @type {HTMLButtonElement} */ (document.getElementById(id));
-        if (button) button.disabled = !enabled;
+        setReportExportButtonEnabled(button, enabled);
     });
     markReportPreviewStale('periodReportPreview', !enabled);
     syncReportNavStatus();
@@ -1375,7 +1378,7 @@ function getExpensesReportSignature(fromMonth, toMonth, cashAccountFilter = '', 
 function setExpensesReportActionsEnabled(enabled) {
     ['expensesReportPrintBtn', 'expensesReportPdfBtn', 'expensesReportExportBtn', 'expensesReportExcelBtn'].forEach(id => {
         const button = /** @type {HTMLButtonElement} */ (document.getElementById(id));
-        if (button) button.disabled = !enabled;
+        setReportExportButtonEnabled(button, enabled);
     });
     markReportPreviewStale('expensesReportPreview', !enabled);
     syncReportNavStatus();
@@ -1452,7 +1455,7 @@ function getAdjustmentsReportSignature(fromMonth, toMonth, residentFilter = '', 
 function setAdjustmentsReportActionsEnabled(enabled) {
     ['adjustmentsReportPrintBtn', 'adjustmentsReportPdfBtn', 'adjustmentsReportExportBtn', 'adjustmentsReportExcelBtn'].forEach(id => {
         const button = /** @type {HTMLButtonElement} */ (document.getElementById(id));
-        if (button) button.disabled = !enabled;
+        setReportExportButtonEnabled(button, enabled);
     });
     markReportPreviewStale('adjustmentsReportPreview', !enabled);
     syncReportNavStatus();
@@ -1716,7 +1719,7 @@ function getResidentStatementSignature(residentId, purposeFilter = '') {
 function setResidentStatementActionsEnabled(enabled) {
     ['statementPrintBtn', 'statementPdfBtn', 'unitReportPdfBtn', 'statementCsvBtn', 'statementExcelBtn'].forEach(id => {
         const button = /** @type {HTMLButtonElement} */ (document.getElementById(id));
-        if (button) button.disabled = !enabled;
+        setReportExportButtonEnabled(button, enabled);
     });
     markReportPreviewStale('residentStatementPreview', !enabled);
     syncReportNavStatus();

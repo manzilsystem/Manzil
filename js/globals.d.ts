@@ -19,6 +19,12 @@ interface ManzilAssistantChatStore {
 }
 
 interface Window {
+    // أزرار تصدير التقارير اللي مالها بيانات: الحالة والرسالة (js/reports.js)
+    __reportExportEmptyNoticeWired?: boolean;
+    reportExportEmptyNoticeWire?: () => void;
+    setReportExportButtonEnabled?: (button: HTMLButtonElement | null, enabled: boolean) => void;
+    REPORT_EXPORT_EMPTY_NOTICE?: string;
+
     currentUserRole?: string;
     DS?: any;
     supabase?: any;

@@ -1311,7 +1311,7 @@ function getOperatingProfitRange() {
 function setOperatingProfitButtonsEnabled(enabled) {
     ['operatingProfitPrintBtn', 'operatingProfitPdfBtn', 'operatingProfitCsvBtn', 'operatingProfitExcelBtn'].forEach(id => {
         const button = /** @type {HTMLButtonElement | null} */ (document.getElementById(id));
-        if (button) button.disabled = !enabled;
+        setReportExportButtonEnabled(button, enabled);
     });
 }
 
@@ -4367,6 +4367,52 @@ function setReportExportBusy(buttonId, busy) {
  * مالوش علاقة: ده بيظهر بعد ما التصدير يبدأ فعلاً، وإحنا هنا بنقف قبله.
  * @param {string} label
  */
+/** رسالة الزرار اللي مالوش بيانات: بدل ما يبقى disabled أعمى ويسكت. */
+const REPORT_EXPORT_EMPTY_NOTICE = 'مفيش بيانات في الشهر ده علشان يتصدّر.';
+
+/**
+ * الزرار بيفضل ظاهر وقابل للضغط، والحالة بتتسجل في aria-disabled + data-report-empty.
+ * الضغطة على زرار فاضي بتطلّع الرسالة من مستمع واحد في reportExportEmptyNoticeWire.
+ * @param {HTMLButtonElement|null} button
+ * @param {boolean} enabled
+ */
+function setReportExportButtonEnabled(button, enabled) {
+    if (!button) return;
+    button.disabled = false;
+    if (enabled) {
+        button.removeAttribute('aria-disabled');
+        button.removeAttribute('data-report-empty');
+        button.classList.remove('is-disabled');
+    } else {
+        button.setAttribute('aria-disabled', 'true');
+        button.setAttribute('data-report-empty', '1');
+        button.classList.add('is-disabled');
+    }
+}
+
+/** كل أزرار التصدير في تبويب التقارير، عشان الحالة الأولية (disabled في الـHTML) تتفسّر برسالة. */
+function reportExportEmptyNoticeWire() {
+    // التقارير بتتحمّل عند الطلب، فالدالة بتتنادى أكتر من مرة: المستمع مرة واحدة،
+    // والتحويل بيتكرر عشان يمسك أي زرار ظهر بعد كده.
+    if (!window.__reportExportEmptyNoticeWired) {
+        window.__reportExportEmptyNoticeWired = true;
+        document.addEventListener('click', function (event) {
+            const target = event.target && /** @type {HTMLElement} */ (event.target).closest
+                ? /** @type {HTMLElement} */ (event.target).closest('[data-report-empty="1"]')
+                : null;
+            if (!target) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            toast(REPORT_EXPORT_EMPTY_NOTICE, 'error');
+        }, true);
+    }
+    document.querySelectorAll('button[id$="PdfBtn"], button[id$="CsvBtn"], button[id$="ExcelBtn"], button[id$="PdfButton"], button[data-action^="export"]')
+        .forEach(node => {
+            const button = /** @type {HTMLButtonElement} */ (node);
+            if (button.disabled) setReportExportButtonEnabled(button, false);
+        });
+}
+
 function reportExportNoPreviewNotice(label) {
     toast('مفيش معاينة جاهزة لتصدير ' + label + '. اعمل معاينة لفترة فيها بيانات، وبعدين جرّب التصدير تاني.', 'error');
 }
@@ -4672,6 +4718,10 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
 
 // Export report functions to window for inline event handlers
 if (typeof window !== 'undefined') {
+    // الزرار اللي مالوش بيانات: الحالة والرسالة (تست e2e بيسأل عليهم من الـwindow).
+    window.setReportExportButtonEnabled = setReportExportButtonEnabled;
+    window.reportExportEmptyNoticeWire = reportExportEmptyNoticeWire;
+    window.REPORT_EXPORT_EMPTY_NOTICE = REPORT_EXPORT_EMPTY_NOTICE;
     window.generateLandlordReport = generateLandlordReport;
     window.printLandlordReport = printLandlordReport;
     window.exportLandlordReportPdf = exportLandlordReportPdf;

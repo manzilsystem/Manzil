@@ -25,9 +25,14 @@ function switchTab(tab) {
     if (tab === 'reports' && !reportsOpen && typeof resetReportView === 'function') resetReportView();
     if (tab === 'reports' && typeof initReportTemplatesUI === 'function') initReportTemplatesUI();
     if (tab === 'reports' && typeof runReportQualityCheck === 'function') runReportQualityCheck();
+    // أزرار التصدير اللي بتفتح disabled في الـHTML بتتفسّر برسالة بدل ما تسكت لما تتضغط.
+    if (tab === 'reports' && typeof reportExportEmptyNoticeWire === 'function') reportExportEmptyNoticeWire();
     // التقارير بقت تتحمّل عند الطلب: أول دخول للتاب بيجيبها وبعد كده بيكمّل رسمها.
     if (tab === 'reports' && typeof manzilLoadReports === 'function') {
-        manzilLoadReports().then(ok => { if (ok) manzilFinishReportsLoad(); });
+        manzilLoadReports().then(ok => {
+            if (ok) manzilFinishReportsLoad();
+            if (typeof reportExportEmptyNoticeWire === 'function') reportExportEmptyNoticeWire();
+        });
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }

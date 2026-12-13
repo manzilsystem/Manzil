@@ -1329,6 +1329,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .report-action:hover:not(:disabled) { transform: translateY(-1px); }
 .report-action:active:not(:disabled) { transform: none; }
 .report-action:disabled { opacity: var(--opacity-40); cursor: not-allowed; }
+/* الزرار اللي مالوش بيانات بيفضل ظاهر وقابل للضغط (رسالة بدل سكوت)، فالمظهر بيجي من هنا مش من :disabled */
+.report-action.is-disabled,
+.report-action[aria-disabled="true"] { opacity: var(--opacity-40); cursor: not-allowed; }
+.ds-btn.is-disabled,
+.ds-btn[aria-disabled="true"] { opacity: var(--opacity-40); cursor: not-allowed; }
 .report-action-primary { border-color: var(--report-primary-solid); background: var(--report-primary-solid); color: var(--report-primary-ink); box-shadow: 0 8px 20px var(--report-primary-shadow); }
 .report-action-primary:hover:not(:disabled) { border-color: var(--report-primary-solid-hover); background: var(--report-primary-solid-hover); }
 .report-action-compact { min-height: 2.25rem; padding: var(--space-35) var(--space-65); border-radius: var(--radius-75); font-size: var(--font-65); }

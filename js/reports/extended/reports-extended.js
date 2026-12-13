@@ -21,7 +21,7 @@ function extendedValue(id) {
 function extendedSetActions(ids, enabled) {
     ids.forEach(id => {
         const button = /** @type {HTMLButtonElement | null} */ (document.getElementById(id));
-        if (button) button.disabled = !enabled;
+        setReportExportButtonEnabled(button, enabled);
     });
 }
 
