@@ -1630,7 +1630,11 @@ function detectAssistantIntent(normalized, hasResident) {
     if (/(مستاجر|مستأجر|عقد|ايجار|إيجار|بيانات المستأجر)/.test(normalized)) return 'building';
     if (/(اشتراكات|اشتراك شهري|قيمه الاشتراك|قيمة الاشتراك|القسط|اقساط|الاقساط)/.test(normalized) && !/شقه|شقة/.test(normalized)) return 'subscriptions';
     if (/(سعر الاشتراك|اسعار الاشتراك|أسعار الاشتراك|تاريخ الاشتراك|ورقه الاسعار|ورقة الأسعار)/.test(normalized)) return 'building';
-    if (/(مساعده|ساعدني|بتعرف|تقدر تعمل|اوامر|خيارات|ازاي|كيف|استخدمك|ممكن تساعد)/.test(normalized)) return 'help';
+    // «الناس بتدفع ازاي؟» سؤال طرق دفع، و«ازاي» كانت بتخطفه لسطر المساعدة.
+    if (isAssistantPaymentMethodQuestion(normalized)) return 'payment_breakdown';
+    // «ازاي أشوف المصروفات؟» سؤال عرض: يروح لقايمة المصروفات، مش سطر المساعدة.
+    if (/(?:ازاي|ازاى|كيف)\s+(?:اشوف|اعرض|اشاهد|الاقي|اوصل|افتح|اطلع على)\s+(?:ال)?(?:مصروف|مصروفات|مصاريف)/.test(normalized)) return 'expenses';
+    if (/(مساعده|ساعدني|بتعرف|بتعرفه|اللي تعرفه|تعرفه|تقدر تعمل|اوامر|خيارات|ازاي|كيف|استخدمك|ممكن تساعد)/.test(normalized)) return 'help';
     if (/(تقرير|تقارير|طباعه|تصدير|كشف)/.test(normalized) && /(?:مصروف|مصاريف|صرف|مالك|فتره|فترة|اعفاء|تخفيض|تسويه|كشف حساب|تحصيل|ايراد|متاخر|مديون|مستحق)/.test(normalized)) return 'reports';
     if (parseAssistantAgedMonths(normalized)) return 'arrears_aged';
     // أسئلة الشغل اليومي: مين محتاج تذكير، المفروض نحصل كام، مين آخر واحد دفع، ومين دفع الشهر كامل.
@@ -1861,6 +1865,8 @@ function parseAssistantOperationCommand(text, now = appNow()) {
     if (assistantIsOwner()) return null;
     const raw = String(text || '').trim();
     const normalized = normalizeAssistantArabic(raw);
+    // «ازاي أسجل مصروف؟» استفسار عن الطريقة، مش أمر تنفيذ: مايفتحش معاينة ناقصة.
+    if (/(?:^|\s)(?:ازاي|إزاي|كيف)(?:\s|$)/.test(normalized)) return null;
     // سؤال مقارنة (مسجل مقابل مدفوع) بيتقرا كأمر تسجيل بسبب «المسجل»، فلازم يرجع لمسار الأسئلة.
     if (isAssistantRecordedVsPaidQuestion(normalized)) return null;
     const amount = assistantParsedAmount(raw);
@@ -1920,6 +1926,8 @@ function parseAssistantMutationCommand(text, now = appNow()) {
     if (assistantIsOwner()) return null;
     const raw = String(text || '').trim();
     const normalized = normalizeAssistantArabic(raw);
+    // «ازاي أعدل اشتراك شقة ٧؟» استفسار عن الطريقة، مش أمر تعديل: مايفتحش معاينة تعديل.
+    if (/(?:^|\s)(?:ازاي|ازاي|إزاي|كيف)(?:\s|$)/.test(normalized)) return null;
     const action = /(?:احذف|امسح|الغ|حذف)/.test(normalized) ? 'delete'
         : /(?:عدل|تعديل|تغيير|صحح|غير\s+(?:المبلغ|البيانات|التاريخ|الشهر|الوصف))/.test(normalized) ? 'edit' : null;
     if (!action) return null;
@@ -3936,7 +3944,9 @@ function isAssistantMonthReceiptsQuestion(normalized) {
 }
 
 function isAssistantPaymentMethodQuestion(normalized) {
-    return /(?:كام واحد|كام حد|مين|الشقق|الناس)\s+(?:دفع|دفعوا|دفعت|سدد)\s+(?:ب?(?:ال)?(?:نقدي|كاش|تحويل|فيزا|فيزه|كارت|انستاباي|محفظه|فودافون))/.test(normalized)
+    return /(?:بتدفع|بيدفعوا|بيدفع|دفعوا|اتدفعت|دفعنا)\s+(?:ازاي|بايه|بإيه)/.test(normalized)
+        || /(?:طرق|وسايل|وسائل)\s+(?:ال)?(?:تحصيل|دفع)/.test(normalized)
+        || /(?:كام واحد|كام حد|مين|الشقق|الناس)\s+(?:دفع|دفعوا|دفعت|سدد)\s+(?:ب?(?:ال)?(?:نقدي|كاش|تحويل|فيزا|فيزه|كارت|انستاباي|محفظه|فودافون))/.test(normalized)
         || /(?:نقدي|كاش)\s+وكام\s+(?:تحويل|فيزا|انستاباي|محفظه)/.test(normalized)
         || /(?:كام واحد|كام حد)\s+(?:دفع|دفعوا)\s+(?:نقدي|كاش)/.test(normalized)
         || /(?:توزيع|حسب|بحسب)\s+(?:طرق|وسايل)\s+(?:ال)?دفع/.test(normalized)
@@ -4275,6 +4285,71 @@ function buildAssistantBackupAnswer() {
             'استيراد ملف JSON المحلي يمر عبر التحقق قبل استبدال البيانات.'
         ]) + assistantNote('افتح الإعدادات ← النسخ الاحتياطي. عم عبده لا ينشئ نسخة أو يستعيدها بمجرد السؤال حفاظًا على بيانات العمارة.')
     };
+}
+
+function assistantRecordingHowToKind(normalized) {
+    const asksHow = /(?:^|\s)(?:ازاي|ازاى|إزاي|كيف)(?:\s|$)/.test(normalized);
+    if (!asksHow) return '';
+    const aboutExpense = /(?:مصروف|مصروفات|مصاريف)/.test(normalized);
+    const asksEdit = /(?:اعدل|تعدل|اغير|اصحح|اصلح|امسح|احذف)/.test(normalized);
+    if (asksEdit && aboutExpense) return 'expense_edit';
+    const asksRecord = /(?:اسجل|اضيف|ادخل|اقيد|اكتب|احفظ|اسجلها)/.test(normalized);
+    if (!asksRecord) return '';
+    if (aboutExpense) return 'expense';
+    if (/(?:تحصيل|تحصيلات|دفعه|دفعات|سداد|ايجار)/.test(normalized)) return 'income';
+    return '';
+}
+
+function buildAssistantExpenseHowToAnswer() {
+    return {
+        id: 'help',
+        title: 'إزاي تسجل مصروف؟',
+        html: `${assistantList([
+            'افتح «المصروفات» واضغط «تسجيل مصروف».',
+            'اكتب وصف المصروف (مثال: صيانة أسانسير) والمبلغ بالجنيه.',
+            'اختر الفئة: كهرباء، صيانة أسانسير، نظافة، أعمال سباكة وصنايعي، أو أخرى.',
+            'اختر الصندوق اللي اتصرف منه: الخزنة الرئيسية أو صندوق التطوير أو صندوق الصيانة الطارئة.',
+            'اختر شهر استحقاق المصروف للتقارير. الخزنة بتتأثر بتاريخ الحفظ (لحظة الصرف)، والشهر للتنظيم بس.',
+            'لو المبلغ أكبر من رصيد الخزنة الرئيسية، التطبيق بيطلب تأكيد صريح ويسجل التأكيد في سجل التدقيق.',
+            'راجع المعاينة واضغط حفظ، وبعدها بيظهر المصروف في سجل المصروفات والتقارير.'
+        ])}${assistantNote('وتقدر تقولي مباشرة: «سجل كهرباء ٨٠٠» وأنا أجهز المعاينة، ومش بتتحفظ غير بعد تأكيدك.')}`
+    };
+}
+
+function buildAssistantIncomeHowToAnswer() {
+    return {
+        id: 'help',
+        title: 'إزاي تسجل تحصيل؟',
+        html: `${assistantList([
+            'افتح «التحصيلات» واضغط «تسجيل تحصيل».',
+            'اختر الشقة اللي بتدفع.',
+            'حدد غرض التحصيل (اشتراك، تسوية، أو بند إضافي) والشهور اللي الدفعة بتغطيها.',
+            'اكتب المبلغ المدفوع الآن واختر طريقة الدفع.',
+            'راجع المعاينة: هتشوف توزيع المبلغ على الشهور قبل الحفظ.',
+            'اضغط حفظ، وبعدها الدفعة تظهر في سجل التحصيلات وإيصالات الشقة.'
+        ])}${assistantNote('وتقدر تقولي مباشرة: «حصلت ٥٠٠ من شقة ٧» وأنا أجهز المعاينة، ومش بتتحفظ غير بعد تأكيدك.')}`
+    };
+}
+
+function buildAssistantExpenseEditHowToAnswer() {
+    return {
+        id: 'help',
+        title: 'إزاي تعدل أو تحذف مصروف؟',
+        html: `${assistantList([
+            'افتح «المصروفات» ودور على المصروف في السجل (تقدر تستخدم الفلاتر بالفئة أو الشهر).',
+            'اضغط «تعديل» على سطر المصروف.',
+            'عدّل الوصف أو المبلغ أو الفئة أو الصندوق أو شهر الاستحقاق.',
+            'راجع المعاينة قبل الحفظ، وشوف أثر التعديل على رصيد الخزنة.',
+            'اضغط حفظ. التعديل بيتسجل في سجل التدقيق باسم اللي عدّل والوقت.',
+            'وللحذف: نفس القايمة فيها «حذف» على سطر المصروف، والحذف مش بينفذ غير بعد تأكيد صريح.'
+        ])}${assistantNote('أو قولي: «عدّل مصروف الكهرباء لـ ٩٠٠» وأنا أجهز المعاينة، ومش بتتحفظ غير بعد تأكيدك.')}`
+    };
+}
+
+function buildAssistantRecordingHowToAnswer(kind) {
+    if (kind === 'income') return buildAssistantIncomeHowToAnswer();
+    if (kind === 'expense_edit') return buildAssistantExpenseEditHowToAnswer();
+    return buildAssistantExpenseHowToAnswer();
 }
 
 function buildAssistantKnowledgeAnswer() {
@@ -5379,6 +5454,11 @@ function answerAssistantQuery(text, now = appNow()) {
     if (reminderRequest) return withAssistantAnswerMeta(buildAssistantReminderAnswer(reminderRequest), resolveAssistantPeriod(text, now), null, text);
     const noticeText = parseAssistantNoticeCommand(text);
     if (noticeText) return withAssistantAnswerMeta(buildAssistantNoticePreview(noticeText), resolveAssistantPeriod(text, now), null, text);
+    // سؤال «ازاي أعدل…؟» شرح مش أمر تعديل: يترد عليه بخطوات، وميفتحش توضيح تحويل.
+    const mutationHowTo = assistantRecordingHowToKind(normalizeAssistantArabic(text));
+    if (mutationHowTo === 'expense_edit') {
+        return withAssistantAnswerMeta(buildAssistantRecordingHowToAnswer(mutationHowTo), resolveAssistantPeriod(text, now), null, text);
+    }
     const residentEntry = parseAssistantResidentEntryCommand(text);
     if (residentEntry) return withAssistantAnswerMeta(buildAssistantResidentEntryPreview(residentEntry), resolveAssistantPeriod(text, now), null, text);
     const operation = parseAssistantOperationCommand(text, now);
@@ -5470,6 +5550,8 @@ function buildAssistantCompoundAnswer(plan, now, rawText = '') {
     };
 }
 function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
+    const recordingHowTo = assistantRecordingHowToKind(normalizeAssistantArabic(rawText || ''));
+    if (recordingHowTo) return buildAssistantRecordingHowToAnswer(recordingHowTo);
     switch (intent) {
         case 'greeting':
             return { id: 'greeting', title: assistantGreetingTitle(rawText, now), html: buildAssistantGreetingHtml(now) };
