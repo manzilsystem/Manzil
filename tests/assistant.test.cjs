@@ -3402,6 +3402,17 @@ test('fullpath: «الناس بتدفع ازاي؟» نية طرق دفع مش �
     assert.equal(api.answerAssistantQuery('ممكن تساعدني؟', NOW).id, 'help');
 });
 
+test('fullpath: سؤال «ازاي أسجل مصروف؟» بيروح مساعدة من غير ما يفتح معاينة', () => {
+    const { context, api } = createHarness(true, { role: 'manager' });
+    const answer = api.answerAssistantQuery('ازاي أسجل مصروف؟', NOW);
+    assert.ok(['help', 'knowledge'].includes(answer.id), 'رد مساعدة/معرفة مش تنفيذ: ' + answer.id);
+    assert.doesNotMatch(String(answer.title || ''), /معاينة|ناقصة/);
+    assert.equal(vm.runInContext('JSON.stringify(assistantOperationDraft)', context), 'null', 'مفيش مسودة اتفتحت من سؤال استفسار');
+    // الأمر الصريح لسه بيفتح معاينة زي ما هو.
+    const command = api.answerAssistantQuery('قيد مصروف كهرباء ٣٠٠ جنيه عن نوفمبر 2026', NOW);
+    assert.equal(command.id, 'operation-preview');
+});
+
 test('fullpath: «إيه اللي تعرفه؟» بتروح لنية المساعدة', () => {
     const { api } = createHarness(true, { role: 'manager' });
     for (const question of ['إيه اللي تعرفه؟', 'إيه اللي بتعرفه؟', 'تقدر تعمل إيه؟']) {

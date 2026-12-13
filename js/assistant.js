@@ -1863,6 +1863,8 @@ function parseAssistantOperationCommand(text, now = appNow()) {
     if (assistantIsOwner()) return null;
     const raw = String(text || '').trim();
     const normalized = normalizeAssistantArabic(raw);
+    // «ازاي أسجل مصروف؟» استفسار عن الطريقة، مش أمر تنفيذ: مايفتحش معاينة ناقصة.
+    if (/(?:^|\s)(?:ازاي|إزاي|كيف)(?:\s|$)/.test(normalized)) return null;
     // سؤال مقارنة (مسجل مقابل مدفوع) بيتقرا كأمر تسجيل بسبب «المسجل»، فلازم يرجع لمسار الأسئلة.
     if (isAssistantRecordedVsPaidQuestion(normalized)) return null;
     const amount = assistantParsedAmount(raw);
