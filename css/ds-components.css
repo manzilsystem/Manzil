@@ -835,3 +835,9 @@ select.ds-control { cursor: pointer; }
     .ds-btn.is-loading::after,
     .ds-skeleton { animation-duration: 2.4s; }
 }
+
+/* مساحة لمس ٤٤px على شاشة الدخول: زر إظهار كلمة المرور وزرا «نسيت كلمة المرور؟» و«مدير جديد؟».
+   المساحة بتكبر بـ::after شفاف حوالين النص، فالتخطيط وحجم الخط والشكل مش بيتغيّروا. */
+.auth-password-toggle { min-width: 44px; min-height: 44px; }
+.auth-link-button { position: relative; }
+.auth-link-button::after { content: ''; position: absolute; inset: -10px -6px; }
