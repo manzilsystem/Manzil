@@ -225,9 +225,30 @@
                 }));
             if (residents.length) groups.push({ title: 'الشقق والمالكين', items: residents });
 
+            // رقم الإيصال اللي المالك شافه في رسالته (أو المدير على الورق) لازم يلاقي الحركة:
+            // قبل كده البحث كان بيلاقي الشقة والاسم والمبلغ بس، فمدير ماسك إيصال برقمه مكانش يعرف يوصله.
+            const receiptRef = item => {
+                if (typeof global.incomeReceiptReference === 'function') return global.incomeReceiptReference(item);
+                return String(item && item.id ? item.id : '').replace(/[^a-z0-9]/gi, '').slice(0, 12).toUpperCase();
+            };
+            // الرقم المطبوع على الإيصال (٤ أرقام) هو اللي المالك ماسكه في إيده. بنقراه من
+            // نفس تجميع الإيصالات اللي الشاشة بتستخدمه، فالبحث والإيصال ما يختلفوش أبدًا.
+            const receiptNoById = new Map();
+            if (typeof global.groupOwnerPaymentsIntoReceipts === 'function') {
+                (appData.residents || []).forEach(person => {
+                    const receipts = global.groupOwnerPaymentsIntoReceipts(person.id) || [];
+                    receipts.forEach(receipt => {
+                        const number = Number(receipt && receipt.receiptNo);
+                        if (!Number.isInteger(number) || number <= 0) return;
+                        (receipt.payments || []).forEach(payment => receiptNoById.set(String(payment.id), String(number).padStart(4, '0')));
+                    });
+                });
+            }
+            const receiptNo = item => receiptNoById.get(String(item && item.id)) || '';
             const receipts = (appData.income || [])
                 .map(item => ({ item, person: (appData.residents || []).find(r => r.id === item.residentId) }))
                 .filter(entry => !q || normalize([entry.item.month, entry.item.amount, entry.item.notes,
+                    entry.item.id, receiptRef(entry.item), receiptNo(entry.item),
                     entry.person && entry.person.name, entry.person && entry.person.apartmentNumber].join(' ')).includes(q))
                 .slice(0, q ? 6 : 3)
                 .map(entry => {
@@ -235,9 +256,10 @@
                     const person = entry.person;
                     return {
                         title: DS.amount(item.amount) + ' · ' + String(person ? person.name : 'محذوف'),
-                        sub: 'تحصيل شهر ' + searchMonthLabel(item.month) + (person ? ' · شقة ' + String(person.apartmentNumber || '') : ''),
+                        sub: 'تحصيل شهر ' + searchMonthLabel(item.month) + (person ? ' · شقة ' + String(person.apartmentNumber || '') : '')
+                            + ' · إيصال ' + (receiptNo(item) || receiptRef(item)),
                         icon: 'fa-receipt',
-                        run: () => global.openIncomeReceiptModal && global.openIncomeReceiptModal([String(item.id)])
+                        run: () => global.openIncomeReceiptModal && global.openIncomeReceiptModal(String(item.id))
                     };
                 });
             if (receipts.length) groups.push({ title: 'التحصيلات', items: receipts });
