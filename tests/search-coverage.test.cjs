@@ -1,0 +1,104 @@
+'use strict';
+// تغطية البحث العام: الإعلانات، بلاغات الملاك، التسويات، الصناديق، أقسام الإعدادات،
+// أسماء التقارير، و«عرض كل النتائج» بدل السقف الصامت.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+
+// الكتالوجات الحقيقية من نفس الـpartials اللي الصفحة بتبنيها (مش قايمة مكتوبة في التست).
+function realCatalogs() {
+    const modals = read('src/partials/modals.html');
+    const tabs = read('src/partials/main-tabs.html');
+    const settings = [...modals.matchAll(/data-settings-nav="([^"]+)"[^>]*>([\s\S]*?)<\/(?:button|a)>/g)]
+        .map(([, key, body]) => ({ key, label: body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() }));
+    const reports = [...tabs.matchAll(/class="report-index-item[^"]*"[^>]*data-report-nav="([^"]+)"[^>]*>([\s\S]*?)<\/button>/g)]
+        .map(([, key, body]) => ({ key, label: body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() }));
+    return { settings, reports };
+}
+
+function fakeDocument(settings, reports) {
+    const make = (list, attr) => list.map(item => ({
+        getAttribute: (name) => (name === attr ? item.key : null),
+        textContent: item.label
+    }));
+    return {
+        readyState: 'complete',
+        getElementById() { return null; },
+        addEventListener() {},
+        querySelectorAll(selector) {
+            if (selector === '[data-settings-nav]') return make(settings, 'data-settings-nav');
+            if (selector === '.report-index-item[data-report-nav]') return make(reports, 'data-report-nav');
+            return [];
+        }
+    };
+}
+
+function loadDs(state) {
+    const src = read('js/ds.js');
+    const { settings, reports } = realCatalogs();
+    const sandbox = { console, setTimeout, clearTimeout, requestAnimationFrame: null };
+    sandbox.globalThis = sandbox;
+    sandbox.window = sandbox;
+    sandbox.canUseManagerScreens = () => true;
+    sandbox.state = state;
+    sandbox.document = fakeDocument(settings, reports);
+    vm.createContext(sandbox);
+    vm.runInContext(src, sandbox, { filename: 'js/ds.js' });
+    return { DS: sandbox.DS, settings, reports };
+}
+
+const STATE = {
+    residents: [{ id: 'r1', name: 'أ / أحمد قنديل', apartmentNumber: 7, phone: '01000000007' }],
+    income: [],
+    expenses: [],
+    notices: [
+        { id: 'n1', text: 'صيانة الأسانسير يوم الأحد', date: '2026-12-10' },
+        { id: 'n2', text: 'حملة نظافة للسلالم', date: '2026-12-01' }
+    ],
+    ownerPaymentReports: [{ id: 'p1', residentId: 'r1', amount: 200, status: 'pending', note: 'تحويل انستاباي' }],
+    adjustments: [{ id: 'a1', residentId: 'r1', amount: 140, effectiveMonth: '2026-11', kind: 'settlement' }]
+};
+
+const flat = (groups) => groups.flatMap(g => g.items.map(i => i.title));
+const titles = (groups) => groups.map(g => g.title).join('|');
+
+test('البحث بيغطي الإعلانات وبلاغات الملاك والتسويات والصناديق', () => {
+    const { DS } = loadDs(STATE);
+    assert.strictEqual(titles(DS.search.query('إعلان')), 'الإعلانات');
+    assert.strictEqual(titles(DS.search.query('بلاغ')), 'بلاغات الملاك');
+    assert.strictEqual(titles(DS.search.query('تسوية')), 'التسويات');
+    assert.strictEqual(titles(DS.search.query('تطوير')), 'الصناديق');
+    assert.strictEqual(titles(DS.search.query('طارئة')), 'الصناديق');
+    assert.match(flat(DS.search.query('الأسانسير')).join('|'), /الأسانسير/);
+    assert.match(flat(DS.search.query('انستاباي')).join('|'), /أحمد/);
+});
+
+test('البحث بيغطي أقسام الإعدادات وأسماء التقارير من نفس كتالوج الشاشة', () => {
+    const { DS, settings, reports } = loadDs(STATE);
+    assert.ok(settings.length >= 10, 'كتالوج أقسام الإعدادات اتقرا من الـpartial');
+    assert.ok(reports.length >= 10, 'كتالوج التقارير اتقرا من الـpartial');
+    assert.strictEqual(titles(DS.search.query('احتياطي')), 'أقسام الإعدادات');
+    assert.strictEqual(titles(DS.search.query('كشف حساب')), 'التقارير');
+    const every = DS.search.query('', true);
+    assert.ok(flat(every).join('|').includes(settings[0].label));
+    assert.ok(flat(every).join('|').includes(reports[0].label));
+});
+
+test('«عرض كل النتائج» بيظهر لما مجموعة تتقص، وبيعرض الكل بعد كده', () => {
+    const many = { ...STATE, notices: Array.from({ length: 12 }, (_, i) => ({ id: 'n' + i, text: 'إعلان رقم ' + (i + 1), date: '2026-12-0' + ((i % 9) + 1) })) };
+    const { DS } = loadDs(many);
+    const capped = DS.search.query('إعلان');
+    const noticesGroup = capped.find(g => g.title === 'الإعلانات');
+    assert.strictEqual(noticesGroup.items.length, 5, 'السقف 5');
+    const more = capped.find(g => g.title === 'المزيد');
+    assert.ok(more, 'لازم يظهر «عرض كل النتائج»');
+    assert.match(more.items[0].sub, /[٧7] نتيجة كمان/);
+    const all = DS.search.query('اعلان', true);
+    assert.strictEqual(all.find(g => g.title === 'الإعلانات').items.length, 12);
+    assert.ok(!all.find(g => g.title === 'المزيد'), 'مفيش «المزيد» بعد عرض الكل');
+});
