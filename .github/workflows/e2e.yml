@@ -1,14 +1,14 @@
 name: Browser E2E
 
 on:
-  # No path filter on pull_request: every PR to main emits all four shard
+  # No path filter on pull_request: every PR to main emits all six shard
   # contexts, so they can be used as required checks without leaving
   # docs-only or migration-only PRs pending.
   pull_request:
     branches: [main]
-  # كل push لـmain بيشغّل الشوارد الأربعة، زي الـPR بالظبط: اللي بيتنشر لازم يكون
+  # كل push لـmain بيشغّل الشوارد الستة، زي الـPR بالظبط: اللي بيتنشر لازم يكون
   # متجرب على نفس الكوميت اللي بيتنشر، مش على شجرة "نفسها". مفيش path filter هنا
-  # عشان ما يحصلش push من غير ما الشيكات الستة تتبعت.
+  # عشان ما يحصلش push من غير ما الشيكات الثمانية تتبعت.
   push:
     branches: [main]
   schedule:
@@ -27,15 +27,16 @@ jobs:
     runs-on: ubuntu-24.04
     # الشظية بقت تعدّي ٢٠ دقيقة بعد ما السويت كبر، والجوب كان بيتقتل بـ
     # "The operation was canceled" في آخر دقيقة بعد ما 250+ تست بيعدّوا.
-    # الرفع لـ35 مخصوص للشظايا الأربعة كلها، ومالوش أي علاقة بحد زمني للتست نفسه.
+    # الرفع لـ35 مخصوص للشظايا الستة كلها، ومالوش أي علاقة بحد زمني للتست نفسه.
     timeout-minutes: 35
     strategy:
-      # The full suite is split over four runners on every trigger; every test
-      # still runs exactly once. A failing shard does not cancel the others, so
-      # one run shows every failure.
+      # السويت مقسوم على ستة runners في كل تشغيل، وكل تست بيشتغل مرة واحدة بالظبط.
+      # ستة مش أربعة لأن الشظية كانت بتوصل 15–20 دقيقة وبتتقفل على حد المهلة؛ ستة
+      # بتخلّي الشظية 8–10 دقايق والتغطية زي ما هي (Playwright بيقسم بالتساوي على عدد
+      # التستات، فمفيش ملف spec بيتشال ولا بيتكرر). فشل شظية مش بيلغي الباقي.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,8 +65,8 @@ jobs:
       - name: Install poppler-utils
         run: sudo apt-get install -y -qq poppler-utils python3-pil
 
-      - name: "Run browser tests (shard ${{ matrix.shard }}/4)"
-        run: npx playwright test --shard=${{ matrix.shard }}/4
+      - name: "Run browser tests (shard ${{ matrix.shard }}/6)"
+        run: npx playwright test --shard=${{ matrix.shard }}/6
 
       - name: Upload failure artifacts
         if: failure()
