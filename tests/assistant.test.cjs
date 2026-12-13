@@ -3405,8 +3405,11 @@ test('fullpath: «الناس بتدفع ازاي؟» نية طرق دفع مش �
 test('fullpath: سؤال «ازاي أسجل مصروف؟» بيروح مساعدة من غير ما يفتح معاينة', () => {
     const { context, api } = createHarness(true, { role: 'manager' });
     const answer = api.answerAssistantQuery('ازاي أسجل مصروف؟', NOW);
-    assert.ok(['help', 'knowledge'].includes(answer.id), 'رد مساعدة/معرفة مش تنفيذ: ' + answer.id);
-    assert.doesNotMatch(String(answer.title || ''), /معاينة|ناقصة/);
+    assert.equal(answer.id, 'help', 'رد مساعدة مش تنفيذ: ' + answer.id);
+    assert.match(String(answer.title), /مصروف/);
+    const body = String(answer.html);
+    for (const step of ['تسجيل مصروف', 'الفئة', 'الصندوق', 'شهر استحقاق']) assert.match(body, new RegExp(step), 'الخطوات ناقصة: ' + step);
+    assert.doesNotMatch(body, /معاينة ناقصة/);
     assert.equal(vm.runInContext('JSON.stringify(assistantOperationDraft)', context), 'null', 'مفيش مسودة اتفتحت من سؤال استفسار');
     // الأمر الصريح لسه بيفتح معاينة زي ما هو.
     const command = api.answerAssistantQuery('قيد مصروف كهرباء ٣٠٠ جنيه عن نوفمبر 2026', NOW);

@@ -4283,6 +4283,29 @@ function buildAssistantBackupAnswer() {
     };
 }
 
+function assistantExpenseHowToRequest(normalized) {
+    const asksHow = /(?:^|\s)(?:ازاي|ازاى|إزاي|كيف)(?:\s|$)/.test(normalized);
+    const asksRecord = /(?:اسجل|اضيف|ادخل|اقيد|اكتب|اسجلها|احفظ)/.test(normalized);
+    const aboutExpense = /(?:مصروف|مصروفات|مصاريف)/.test(normalized);
+    return asksHow && asksRecord && aboutExpense;
+}
+
+function buildAssistantExpenseHowToAnswer() {
+    return {
+        id: 'help',
+        title: 'إزاي تسجل مصروف؟',
+        html: `${assistantList([
+            'افتح «المصروفات» واضغط «تسجيل مصروف».',
+            'اكتب وصف المصروف (مثال: صيانة أسانسير) والمبلغ بالجنيه.',
+            'اختر الفئة: كهرباء، صيانة أسانسير، نظافة، أعمال سباكة وصنايعي، أو أخرى.',
+            'اختر الصندوق اللي اتصرف منه: الخزنة الرئيسية أو صندوق التطوير أو صندوق الصيانة الطارئة.',
+            'اختر شهر استحقاق المصروف للتقارير. الخزنة بتتأثر بتاريخ الحفظ (لحظة الصرف)، والشهر للتنظيم بس.',
+            'لو المبلغ أكبر من رصيد الخزنة الرئيسية، التطبيق بيطلب تأكيد صريح ويسجل التأكيد في سجل التدقيق.',
+            'راجع المعاينة واضغط حفظ، وبعدها بيظهر المصروف في سجل المصروفات والتقارير.'
+        ])}${assistantNote('وتقدر تقولي مباشرة: «سجل كهرباء ٨٠٠» وأنا أجهز المعاينة، ومش بتتحفظ غير بعد تأكيدك.')}`
+    };
+}
+
 function buildAssistantKnowledgeAnswer() {
     const owner = assistantIsOwner();
     const title = owner ? 'إزاي تستخدم عم عبده؟' : 'مركز معرفة عم عبده';
@@ -4854,6 +4877,7 @@ function selectOwnerAssistantAnswer(intent, period, now, rawText = '') {
         case 'help':
             return buildAssistantOwnerHelpAnswer();
         case 'knowledge':
+            if (assistantExpenseHowToRequest(normalizeAssistantArabic(rawText || ''))) return buildAssistantExpenseHowToAnswer();
             return buildAssistantKnowledgeAnswer();
         case 'my_bill':
             return buildAssistantOwnerBillAnswer(period, now);
@@ -5494,6 +5518,7 @@ function selectAssistantAnswer(intent, period, resident, now, rawText = '') {
         case 'help':
             return buildAssistantHelpAnswer();
         case 'knowledge':
+            if (assistantExpenseHowToRequest(normalizeAssistantArabic(rawText || ''))) return buildAssistantExpenseHowToAnswer();
             return buildAssistantKnowledgeAnswer();
         case 'app_guide':
             return buildAssistantAppGuideAnswer();
