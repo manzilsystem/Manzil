@@ -116,7 +116,7 @@ test('with a settlement the prior balance counts toward the agreement', () => {
 });
 
 test('backup: prior_balance is a known kind, with one row per month, a cap and a billing start', () => {
-    const isValidBackup = vm.runInNewContext(`${read('backup.js')}\nisValidBackup`, {}, { filename: 'js/backup.js' });
+    const isValidBackup = vm.runInNewContext(`${read('state.js')}\n${read('backup.js')}\nisValidBackup`, {}, { filename: 'js/backup.js' });
     const resident = { id: 'r1', name: 'سمير', apartmentNumber: '1', monthlyAmount: 200, billingStartMonth: '2026-01-01' };
     const row = { id: 'p1', residentId: 'r1', effectiveMonth: '2026-11-01', kind: 'prior_balance', amount: 140, reason: 'قبل التطبيق' };
     const payment = { id: 'i1', residentId: 'r1', month: NOV, amount: 60, purposeCode: 'subscription' };

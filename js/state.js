@@ -1484,6 +1484,22 @@ function normalizeMonthLabel(month) {
     return index < 0 ? text : `${monthsNames[index]} ${year}`;
 }
 
+/**
+ * شكل واحد لكل شهر في البرنامج: «ديسمبر 2026» (أسماء عربية + أرقام لاتينية).
+ * بياخد أي شكل (أرقام عربية/فارسية، مسافات زيادة، «2026-12»، «2026-12-01»)
+ * ويرجّع الشكل المتخزن نفسه، أو '' لو مش شهر مفهوم.
+ */
+function canonicalMonthLabel(value) {
+    const text = String(value ?? '').trim();
+    const iso = text.match(/^(\d{4})-(\d{1,2})(?:-01)?$/);
+    if (iso) {
+        const index = Number(iso[2]);
+        return index >= 1 && index <= 12 ? `${monthsNames[index - 1]} ${iso[1]}` : '';
+    }
+    const normalized = normalizeMonthLabel(text);
+    return monthLabelToKey(normalized) ? normalized : '';
+}
+
 function monthLabelToKey(month) {
     const [name, year] = normalizeMonthLabel(month).split(/\s+/);
     const index = monthsNames.indexOf(name);

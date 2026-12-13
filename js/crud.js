@@ -1641,7 +1641,7 @@ async function addSubscriptionRateChange(event) {
         logAction('تعديل بداية المحاسبة', `${resident.name} - شقة ${resident.apartmentNumber}: ${monthKeyToLabel(resident.billingStartMonth)}`);
     }
     resident.monthlyAmount = getCurrentSubscriptionAmount(resident);
-    logAction('تغيير قيمة الاشتراك', `${resident.name} - ${previousAmount} إلى ${monthlyAmount} بدءًا من ${effectiveMonth}`);
+    logAction('تغيير قيمة الاشتراك', `${resident.name} - ${fmtNumRaw(previousAmount)} إلى ${fmtNumRaw(monthlyAmount)} بدءًا من ${monthKeyToLabel(effectiveMonth) || effectiveMonth}`);
 
     if (!await saveWithRollback(previousState)) return;
     try {
@@ -1879,7 +1879,7 @@ async function handleResidentSubmit(e) {
                 r.subscriptionRates.push({ effectiveMonth: effectiveDate, monthlyAmount });
                 r.subscriptionRates.sort((a, b) => a.effectiveMonth.localeCompare(b.effectiveMonth));
                 r.monthlyAmount = getCurrentSubscriptionAmount(r);
-                logAction('تغيير قيمة الاشتراك', crudAssistantAuditDetails(`${name} - ${previousAmount} إلى ${monthlyAmount} بدءًا من ${effectiveMonth}`));
+                logAction('تغيير قيمة الاشتراك', crudAssistantAuditDetails(`${name} - ${fmtNumRaw(previousAmount)} إلى ${fmtNumRaw(monthlyAmount)} بدءًا من ${monthKeyToLabel(effectiveMonth) || effectiveMonth}`));
             } else {
                 r.monthlyAmount = monthlyAmount;
                 if (nextBillingStart === previousBillingStart) {
@@ -3675,8 +3675,10 @@ async function handleIncomeEditSubmit(event) {
     payment.notes = distributionMatch
         ? distributionMatch[1] + (notes ? ' · ' + notes : '')
         : notes;
-    logAction('تعديل تحصيل', crudAssistantAuditDetails(resident.name + ' - ' + previousMonth + ' إلى ' + month
-        + ' - الغرض: ' + crudIncomePurposeLabel(purpose)
+    // لو الشهر ما اتغيرش، «من نوفمبر إلى نوفمبر» تكرار بلا معنى في السجل.
+    const monthChange = String(previousMonth || '') === String(month || '') ? '' : previousMonth + ' إلى ' + month + ' - ';
+    logAction('تعديل تحصيل', crudAssistantAuditDetails(resident.name + ' - ' + monthChange
+        + 'الغرض: ' + crudIncomePurposeLabel(purpose)
         + ' - طريقة الدفع: ' + getIncomePaymentMethodLabel(paymentMethod)
         + ' - الصندوق: ' + crudCashAccountLabel(cashAccountCode)
         + ' - ' + fmtNumRaw(previousAmount) + ' إلى ' + fmtNumRaw(payment.amount)));

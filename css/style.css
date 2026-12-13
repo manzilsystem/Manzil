@@ -8765,3 +8765,35 @@ body.owner-mode .header-more { display: none !important; }
     .header-more__menu .app-space-switch .app-space-switch__opt { flex: 1 1 0; min-width: 0; justify-content: center; }
     .header-more__menu .app-space-switch__label { display: inline; }
 }
+
+/* ---- التحقق بخطوتين: زر أساسي وروابط الشاشة --------------------------- */
+.mfa-primary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 46px;
+    margin-top: 12px;
+    padding: var(--space-none) var(--space-40);
+    border: 0;
+    border-radius: var(--radius-75);
+    background: #0d76fd;
+    color: #fff;
+    font-family: inherit;
+    font-size: 14.5px;
+    font-weight: var(--weight-700);
+    cursor: pointer;
+}
+.mfa-primary:disabled { opacity: var(--opacity-60); cursor: default; }
+.mfa-link {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    background: none;
+    border: 0;
+    font-family: inherit;
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+    opacity: var(--opacity-75);
+}
