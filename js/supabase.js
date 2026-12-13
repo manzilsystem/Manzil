@@ -1410,6 +1410,15 @@ async function saveState() {
 
     if (typeof requireOnlineForWrite === 'function' && !requireOnlineForWrite()) return false;
 
+    // شهر بأي شكل غير المتخزن (أرقام عربية، «2026-12»، مسافات) يتحول للشكل الواحد
+    // قبل الحفظ، ولو مش مفهوم بنرفض الحفظ بدل ما ندخل صف مايتفلترش بعد كده.
+    const badMonthRow = (state.income || []).find(row => !canonicalMonthLabel(row.month))
+        || (state.expenses || []).find(row => !canonicalMonthLabel(row.month));
+    if (badMonthRow) {
+        if (typeof toast === 'function') toast(`شهر غير مفهوم: «${badMonthRow.month ?? ''}». اختار الشهر من القايمة وحاول تاني.`, 'error');
+        return false;
+    }
+
     state.lastUpdated = Date.now();
     const requestId = arguments[0] || generateId();
     let payload;
@@ -1448,7 +1457,7 @@ async function saveState() {
         })),
         income: state.income.map(i => ({
             id: i.id, resident_id: i.residentId, amount: Number(i.amount) || 0,
-            month: i.month, notes: i.notes || null, payment_method: i.paymentMethod || null,
+            month: canonicalMonthLabel(i.month), notes: i.notes || null, payment_method: i.paymentMethod || null,
             cash_account_code: i.cashAccountCode || 'main',
             purpose_code: supabaseIncomePurpose(i.purposeCode),
             settlement_adjustment_id: i.settlementAdjustmentId || null,
@@ -1456,7 +1465,7 @@ async function saveState() {
         })),
         expenses: state.expenses.map(e => ({
             id: e.id, title: e.title, amount: Number(e.amount) || 0,
-            category: e.category || 'أخرى', month: e.month, notes: e.notes || null,
+            category: e.category || 'أخرى', month: canonicalMonthLabel(e.month), notes: e.notes || null,
             cash_account_code: e.cashAccountCode || 'main', spent_at: toSupabaseTimestamp(e.date)
         })),
         notices: state.notices.map(n => ({
@@ -1867,6 +1876,21 @@ async function submitSupabaseLogin(event) {
             }
             data = managerSession.data;
             error = null;
+            // كلمة المرور لوحدها مش كفاية لو الحساب مفعّل عليه التحقق بخطوتين: الجلسة
+            // بتتقفل هنا على خطوة الرمز، والحارس في قاعدة البيانات بيمنع أي كتابة
+            // على الفلوس قبلها حتى لو حد لفّ على الشاشة.
+            if (window.manzilMfa) {
+                try {
+                    const passed = await window.manzilMfa.require();
+                    if (!passed) {
+                        showSupabaseError('لازم رمز التحقق بخطوتين لإكمال الدخول.');
+                        return;
+                    }
+                } catch {
+                    showSupabaseError('تم إلغاء الدخول. سجّل الدخول من جديد لما يكون معاك رمز التحقق.');
+                    return;
+                }
+            }
         } else {
             authRequestFailed = true;
             const response = await supabaseClient.functions.invoke('owner-login', {
