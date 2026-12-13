@@ -8697,3 +8697,14 @@ li.text-xs, li.text-sm,
         line-height: var(--leading-135);
     }
 }
+
+/* ------------------------------------------------------------------
+   لافتات الشريط السفلي على 320: ٦ تابات × ٥٢px واللافتات ١٢px، فـ«المصروفات»
+   (٥٦px) كانت بتعدّي على «التحصيلات» بـ1px. الحل: مسافة 2px بين التابات +
+   قص بالـellipsis بدل الخروج عن التاب. الخط بيفضل على الحد الأدنى (12px).
+   ------------------------------------------------------------------ */
+@media (max-width: 400px) {
+    nav[aria-label="التنقل الرئيسي"] { padding-inline: var(--space-40); gap: var(--space-15); }
+    nav[aria-label="التنقل الرئيسي"] .tab-btn { padding-inline: var(--space-none); }
+    nav[aria-label="التنقل الرئيسي"] .tab-btn span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+}
