@@ -6746,9 +6746,14 @@ label.space-y-1 > span.ar-date { display:flex; gap:var(--space-40); align-items:
 /* A new release announces itself as one quiet line at the top of the page, in the app's own
    colours: in flow so it pushes the content down instead of covering it, no button, and a slow
    hairline of progress so the wait reads as work rather than a stall. */
-.release-update-bar { position: relative; display: flex; align-items: center; justify-content: center; padding: var(--space-40) var(--space-75); font-size: var(--font-72); font-weight: var(--weight-700); line-height: var(--leading-150); color: var(--text-muted); background: var(--bg-card); border-bottom: 1px solid var(--border-color); overflow: hidden; }
+.release-update-bar { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--space-70); padding: var(--space-40) var(--space-75); font-size: var(--font-72); font-weight: var(--weight-700); line-height: var(--leading-150); color: var(--text-muted); background: var(--bg-card); border-bottom: 1px solid var(--border-color); overflow: hidden; }
 .release-update-bar.hidden { display: none; }
-.release-update-bar-progress { position: absolute; inset-inline: 0; bottom: 0; height: 2px; background-image: linear-gradient(90deg, transparent, var(--state-info), transparent); background-repeat: no-repeat; background-size: 40% 100%; background-position: -40% 0; animation: release-update-progress 1.4s linear infinite; }
+.release-update-bar-button { font: inherit; font-weight: var(--weight-700); padding: var(--space-30) var(--space-70); border: 1px solid var(--state-info-line); border-radius: var(--radius-pill); background: var(--state-info-soft); color: var(--state-info); cursor: pointer; }
+.release-update-bar-button:hover { background: var(--bg-card); }
+.release-update-bar-button:focus-visible { outline: 2px solid var(--state-info); outline-offset: 2px; }
+.release-update-bar.is-done .release-update-bar-button { display: none; }
+.release-update-bar-progress { position: absolute; inset-inline: 0; bottom: 0; height: 2px; display: none; background-image: linear-gradient(90deg, transparent, var(--state-info), transparent); background-repeat: no-repeat; background-size: 40% 100%; background-position: -40% 0; animation: release-update-progress 1.4s linear infinite; }
+.release-update-bar.is-applying .release-update-bar-progress, .release-update-bar.is-done .release-update-bar-progress { display: block; }
 .release-update-bar.is-done .release-update-bar-progress { animation: none; background-image: none; background-color: var(--state-success); opacity: var(--opacity-60); }
 @keyframes release-update-progress { from { background-position: -40% 0; } to { background-position: 140% 0; } }
 body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); }

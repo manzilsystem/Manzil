@@ -804,7 +804,7 @@ body.modal-open #toastContainer{ top: .5rem; }
 body.modal-open{ overflow: hidden; }
 #pinLockModal #pinErrorMsg.text-rose-400{ color: var(--auth-error-ink); }
 #pinLockModal #pinErrorMsg{ color: var(--auth-error-ink) !important; }
-.release-update-bar{ position: relative; display: flex; align-items: center; justify-content: center; padding: var(--space-40) var(--space-75); font-size: var(--font-72); font-weight: var(--weight-700); line-height: var(--leading-150); color: var(--text-muted); background: var(--bg-card); border-bottom: 1px solid var(--border-color); overflow: hidden; }
+.release-update-bar{ position: relative; display: flex; align-items: center; justify-content: center; gap: var(--space-70); padding: var(--space-40) var(--space-75); font-size: var(--font-72); font-weight: var(--weight-700); line-height: var(--leading-150); color: var(--text-muted); background: var(--bg-card); border-bottom: 1px solid var(--border-color); overflow: hidden; }
 .release-update-bar.hidden{ display: none; }
 @media screen and (max-width: 640px){
 [role="dialog"], [role="alertdialog"], #settingsModal, #settingsModal .settings-hero-stats > div, #settingsModal .settings-section-toolbar, #settingsModal .settings-footer{ backdrop-filter: none; -webkit-backdrop-filter: none; }
@@ -833,6 +833,9 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="s
 body header .container, body main#printableArea, body main#printableArea.max-w-4xl{ max-width: 80rem; }
 }
 p.text-xs, p.text-sm, p.text-base, span.block.text-xs, span.block.text-sm, li.text-xs, li.text-sm, .manager-notification-row .block, .dash-row-sub, .dash-hero-sub, .dash-hero-label, .dash-alerts-empty, .dash-answers-title, .cashbox-metric-gloss, .cashbox-stat-label, .residents-head-sub{ line-height: var(--ds-leading-ar); }
+@media (max-width: 400px){
+nav[aria-label="التنقل الرئيسي"]{ padding-inline: var(--space-40); gap: var(--space-15); }
+}
 @keyframes app-splash-out { to { opacity: var(--opacity-0); visibility: hidden; } }
 @keyframes app-splash-logo { from { opacity: var(--opacity-0); transform: scale(.82); } to { opacity: var(--opacity-100); transform: scale(1); } }
 @keyframes app-splash-fade { from { opacity: var(--opacity-0); } to { opacity: var(--opacity-100); } }
