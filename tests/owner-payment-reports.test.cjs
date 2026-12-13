@@ -281,3 +281,47 @@ test('the kind migration is additive and carries its rollback', () => {
     assert.match(sql, /delete from public\.whatsapp_message_log where kind = 'report_decision'/);
     assert.doesNotMatch(sql, /add column|drop table|alter column/i);
 });
+
+// ---- ساكن مالهوش حساب: الكارت بيقول للمدير يبعتهوله القرار (14 ديسمبر 2026) ----
+const DECIDED_REJECTED = {
+    ...PENDING_REPORT,
+    status: 'rejected',
+    decided_at: '2026-12-02T10:00:00.000Z',
+    decision_reason: 'مفيش تحويل'
+};
+const RESIDENT_NO_ACCOUNT = { id: 'r1', name: 'ساكن بلا حساب', apartmentNumber: '971', phone: '01000000971', userId: null };
+const RESIDENT_WITH_ACCOUNT = { id: 'r1', name: 'ساكن عنده حساب', apartmentNumber: '971', phone: '01000000971', userId: 'user-1' };
+
+function cardWith(resident) {
+    const harness = loadOwnerReports([resident]);
+    return harness.fn('ownerReportCardHtml')(DECIDED_REJECTED);
+}
+
+test('كارت البلاغ المحسوم لساكن بلا حساب بيقول «ابعتله القرار» وبيفضل فيه زرار واتساب', () => {
+    const card = cardWith(RESIDENT_NO_ACCOUNT);
+    assert.match(card, /<p class="owner-report-no-account">المالك مالهوش حساب — ابعتله القرار<\/p>/);
+    assert.match(card, /data-action="notifyOwnerOfReportDecision"/);
+});
+
+test('لو الساكن بلا حساب وبلا رقم، الكارت بيقول «محتاج رقم موبايل» ومفيش زرار بيودي على طريق مسدود', () => {
+    const card = cardWith({ ...RESIDENT_NO_ACCOUNT, phone: '' });
+    assert.match(card, /<p class="owner-report-no-account">المالك مالهوش حساب — محتاج رقم موبايل<\/p>/);
+    assert.doesNotMatch(card, /data-action="notifyOwnerOfReportDecision"/);
+});
+
+test('الساكن اللي عنده حساب مابيتكتبش عليه سطر، والزرار بيفضل زي ما هو', () => {
+    const card = cardWith(RESIDENT_WITH_ACCOUNT);
+    assert.doesNotMatch(card, /owner-report-no-account/);
+    assert.match(card, /data-action="notifyOwnerOfReportDecision"/);
+});
+
+test('البلاغ المعلّق مابيتكتبش عليه سطر «مالهوش حساب» — القرار لسه ماحصلش', () => {
+    const harness = loadOwnerReports([RESIDENT_NO_ACCOUNT]);
+    assert.doesNotMatch(harness.fn('ownerReportCardHtml')(PENDING_REPORT), /owner-report-no-account/);
+});
+
+test('الزرار بيسجّل الرسالة زي الأول وبيحمل مرجع البلاغ', () => {
+    assert.match(ownerReports, /receiptRef: String\(report\.id\)/);
+    assert.match(ownerReports, /openWhatsAppWithLog\(entry\)/);
+    assert.doesNotMatch(ownerReports, /log: false/);
+});
