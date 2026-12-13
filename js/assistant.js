@@ -1632,6 +1632,8 @@ function detectAssistantIntent(normalized, hasResident) {
     if (/(سعر الاشتراك|اسعار الاشتراك|أسعار الاشتراك|تاريخ الاشتراك|ورقه الاسعار|ورقة الأسعار)/.test(normalized)) return 'building';
     // «الناس بتدفع ازاي؟» سؤال طرق دفع، و«ازاي» كانت بتخطفه لسطر المساعدة.
     if (isAssistantPaymentMethodQuestion(normalized)) return 'payment_breakdown';
+    // «ازاي أشوف المصروفات؟» سؤال عرض: يروح لقايمة المصروفات، مش سطر المساعدة.
+    if (/(?:ازاي|ازاى|كيف)\s+(?:اشوف|اعرض|اشاهد|الاقي|اوصل|افتح|اطلع على)\s+(?:ال)?(?:مصروف|مصروفات|مصاريف)/.test(normalized)) return 'expenses';
     if (/(مساعده|ساعدني|بتعرف|بتعرفه|اللي تعرفه|تعرفه|تقدر تعمل|اوامر|خيارات|ازاي|كيف|استخدمك|ممكن تساعد)/.test(normalized)) return 'help';
     if (/(تقرير|تقارير|طباعه|تصدير|كشف)/.test(normalized) && /(?:مصروف|مصاريف|صرف|مالك|فتره|فترة|اعفاء|تخفيض|تسويه|كشف حساب|تحصيل|ايراد|متاخر|مديون|مستحق)/.test(normalized)) return 'reports';
     if (parseAssistantAgedMonths(normalized)) return 'arrears_aged';
@@ -4286,9 +4288,12 @@ function buildAssistantBackupAnswer() {
 function assistantRecordingHowToKind(normalized) {
     const asksHow = /(?:^|\s)(?:ازاي|ازاى|إزاي|كيف)(?:\s|$)/.test(normalized);
     if (!asksHow) return '';
+    const aboutExpense = /(?:مصروف|مصروفات|مصاريف)/.test(normalized);
+    const asksEdit = /(?:اعدل|تعدل|اغير|اصحح|اصلح|امسح|احذف)/.test(normalized);
+    if (asksEdit && aboutExpense) return 'expense_edit';
     const asksRecord = /(?:اسجل|اضيف|ادخل|اقيد|اكتب|احفظ|اسجلها)/.test(normalized);
     if (!asksRecord) return '';
-    if (/(?:مصروف|مصروفات|مصاريف)/.test(normalized)) return 'expense';
+    if (aboutExpense) return 'expense';
     if (/(?:تحصيل|تحصيلات|دفعه|دفعات|سداد|ايجار)/.test(normalized)) return 'income';
     return '';
 }
@@ -4324,8 +4329,24 @@ function buildAssistantIncomeHowToAnswer() {
     };
 }
 
+function buildAssistantExpenseEditHowToAnswer() {
+    return {
+        id: 'help',
+        title: 'إزاي تعدل مصروف؟',
+        html: `${assistantList([
+            'افتح «المصروفات» ودور على المصروف في السجل (تقدر تستخدم الفلاتر بالفئة أو الشهر).',
+            'اضغط «تعديل» على سطر المصروف.',
+            'عدّل الوصف أو المبلغ أو الفئة أو الصندوق أو شهر الاستحقاق.',
+            'راجع المعاينة قبل الحفظ، وشوف أثر التعديل على رصيد الخزنة.',
+            'اضغط حفظ. التعديل بيتسجل في سجل التدقيق باسم اللي عدّل والوقت.'
+        ])}${assistantNote('أو قولي: «عدّل مصروف الكهرباء لـ ٩٠٠» وأنا أجهز المعاينة، ومش بتتحفظ غير بعد تأكيدك.')}`
+    };
+}
+
 function buildAssistantRecordingHowToAnswer(kind) {
-    return kind === 'income' ? buildAssistantIncomeHowToAnswer() : buildAssistantExpenseHowToAnswer();
+    if (kind === 'income') return buildAssistantIncomeHowToAnswer();
+    if (kind === 'expense_edit') return buildAssistantExpenseEditHowToAnswer();
+    return buildAssistantExpenseHowToAnswer();
 }
 
 function buildAssistantKnowledgeAnswer() {
@@ -5430,6 +5451,11 @@ function answerAssistantQuery(text, now = appNow()) {
     if (reminderRequest) return withAssistantAnswerMeta(buildAssistantReminderAnswer(reminderRequest), resolveAssistantPeriod(text, now), null, text);
     const noticeText = parseAssistantNoticeCommand(text);
     if (noticeText) return withAssistantAnswerMeta(buildAssistantNoticePreview(noticeText), resolveAssistantPeriod(text, now), null, text);
+    // سؤال «ازاي أعدل…؟» شرح مش أمر تعديل: يترد عليه بخطوات، وميفتحش توضيح تحويل.
+    const mutationHowTo = assistantRecordingHowToKind(normalizeAssistantArabic(text));
+    if (mutationHowTo === 'expense_edit') {
+        return withAssistantAnswerMeta(buildAssistantRecordingHowToAnswer(mutationHowTo), resolveAssistantPeriod(text, now), null, text);
+    }
     const residentEntry = parseAssistantResidentEntryCommand(text);
     if (residentEntry) return withAssistantAnswerMeta(buildAssistantResidentEntryPreview(residentEntry), resolveAssistantPeriod(text, now), null, text);
     const operation = parseAssistantOperationCommand(text, now);

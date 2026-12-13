@@ -3435,6 +3435,27 @@ test('fullpath: «ازاي أسجل تحصيل؟» بترد خطوات التح�
     assert.equal(vm.runInContext('JSON.stringify(assistantOperationDraft)', context), 'null');
 });
 
+test('fullpath: «ازاي أعدل مصروف؟» بترد خطوات التعديل مش توضيح تحويل', () => {
+    const { context, api } = createHarness(true, { role: 'manager' });
+    for (const question of ['ازاي أعدل مصروف؟', 'إزاي أعدل مصروف', 'ازاي اغير مبلغ مصروف']) {
+        const answer = api.answerAssistantQuery(question, NOW);
+        assert.equal(answer.id, 'help', question + ' => ' + answer.id);
+        assert.match(String(answer.title), /تعدل مصروف|مصروف/, question);
+        for (const step of ['تعديل', 'المعاينة', 'سجل التدقيق']) assert.match(String(answer.html), new RegExp(step), question + ' ناقص: ' + step);
+    }
+    assert.equal(vm.runInContext('JSON.stringify(assistantOperationDraft)', context), 'null', 'سؤال تعديل بصيغة ازاي ميفتحش مسودة');
+});
+
+test('fullpath: «ازاي أشوف المصروفات؟» بتروح لقايمة المصروفات', () => {
+    const { context, api } = createHarness(true, { role: 'manager' });
+    for (const question of ['ازاي أشوف المصروفات؟', 'إزاي أعرض المصروفات', 'ازاي الاقي المصروفات']) {
+        const answer = api.answerAssistantQuery(question, NOW);
+        assert.equal(answer.id, 'expenses', question + ' => ' + answer.id);
+        assert.match(String(answer.html), /مصروف/, question);
+    }
+    assert.equal(vm.runInContext('JSON.stringify(assistantOperationDraft)', context), 'null');
+});
+
 test('fullpath: «إيه اللي تعرفه؟» بتروح لنية المساعدة', () => {
     const { api } = createHarness(true, { role: 'manager' });
     for (const question of ['إيه اللي تعرفه؟', 'إيه اللي بتعرفه؟', 'تقدر تعمل إيه؟']) {
