@@ -217,7 +217,7 @@ function annualSummaryComparison(report) {
         { label: 'المصروفات', current: report.totals.expenseCents, previous: previous.totals.expenseCents, diff: report.totals.expenseCents - previous.totals.expenseCents, pct: pctDiff(report.totals.expenseCents, previous.totals.expenseCents) },
         { label: 'فاضل من المسدد بعد المصروفات', current: report.totals.netCents, previous: previous.totals.netCents, diff: report.totals.netCents - previous.totals.netCents, pct: pctDiff(report.totals.netCents, previous.totals.netCents) },
         { label: 'المتبقي من المستحق', current: report.totals.outstandingCents, previous: previous.totals.outstandingCents, diff: report.totals.outstandingCents - previous.totals.outstandingCents, pct: pctDiff(report.totals.outstandingCents, previous.totals.outstandingCents) },
-        { label: 'متوسط نسبة التحصيل', kind: 'pct', current: report.avgPct, previous: previous.avgPct, diff: report.avgPct !== null && previous.avgPct !== null ? report.avgPct - previous.avgPct : null, pct: null }
+        { label: 'متوسط نسب الشهور', kind: 'pct', current: report.avgPct, previous: previous.avgPct, diff: report.avgPct !== null && previous.avgPct !== null ? report.avgPct - previous.avgPct : null, pct: null }
     ];
 }
 
