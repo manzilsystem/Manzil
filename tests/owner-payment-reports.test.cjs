@@ -251,7 +251,7 @@ test('a decided report offers the owner message, and it never goes through the s
     const { fn } = loadOwnerReports([{ id: 'r1', name: 'أحمد', apartmentNumber: '3', phone: '201000000001' }]);
     const card = fn('ownerReportCardHtml')({ ...PENDING_REPORT, status: 'rejected', decided_at: '2026-12-02T10:00:00.000Z' });
     assert.match(card, /data-action="notifyOwnerOfReportDecision"/);
-    assert.match(card, /إبلاغ المالك بالنتيجة/);
+    assert.match(card, /ابعت القرار للساكن على واتساب/);
     assert.match(ownerReports, /kind: 'report_decision'/);
     assert.match(ownerReports, /openWhatsAppWithLog\(entry\)/);
     assert.match(ownerReports, /https:\/\/wa\.me\/\$\{phone\}\?text=/);

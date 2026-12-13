@@ -518,14 +518,11 @@ function isValidBackup(data) {
     }
     const adjustments = Array.isArray(data.adjustments) ? data.adjustments : [];
     const adjustmentById = new Map(adjustments.map(adjustment => [adjustment.id, adjustment]));
+    // نفس تطبيع الشهور المستخدم في الشاشة والحفظ: أرقام عربية أو لاتينية أو صيغة ISO.
     const monthKeyFromLabel = value => {
-        const text = String(value || '').trim();
-        const iso = text.match(/^(\d{4})-(0[1-9]|1[0-2])(?:-01)?$/);
-        if (iso) return iso[1] + '-' + iso[2];
-        const [label, year] = text.split(/\s+/);
-        const monthIndex = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'].indexOf(label);
-        return monthIndex >= 0 && /^\d{4}$/.test(year || '')
-            ? year + '-' + String(monthIndex + 1).padStart(2, '0') : '';
+        if (typeof canonicalMonthLabel !== 'function') return '';
+        const key = typeof monthLabelToKey === 'function' ? monthLabelToKey(canonicalMonthLabel(value)) : null;
+        return key ? key.slice(0, 7) : '';
     };
     const settlementKeys = new Set();
     const settlementPayments = new Map();
