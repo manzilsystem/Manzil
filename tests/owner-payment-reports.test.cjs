@@ -320,9 +320,8 @@ test('البلاغ المعلّق مابيتكتبش عليه سطر «ماله�
     assert.doesNotMatch(harness.fn('ownerReportCardHtml')(PENDING_REPORT), /owner-report-no-account/);
 });
 
-test('قرار الساكن اللي مالهوش حساب بيكمّل صف السجل بدل ما يضيف صف تاني', () => {
+test('الزرار بيسجّل الرسالة زي الأول وبيحمل مرجع البلاغ', () => {
     assert.match(ownerReports, /receiptRef: String\(report\.id\)/);
-    assert.match(ownerReports, /log: false,/);
-    assert.match(ownerReports, /recordReportDecisionWhatsApp\(report\.id, answer\)/);
-    assert.match(ownerReports, /\.match\(\{ kind: 'report_decision', receipt_ref: String\(reportId\) \}\)/);
+    assert.match(ownerReports, /openWhatsAppWithLog\(entry\)/);
+    assert.doesNotMatch(ownerReports, /log: false/);
 });

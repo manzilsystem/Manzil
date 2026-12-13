@@ -30,9 +30,10 @@ test('بيسجّل للساكن اللي مالهوش حساب بس، ومابي
     assert.match(s, /if v_report\.status not in \('accepted', 'rejected'\) then\s*\n\s*return;/);
 });
 
-test('الرقم بيتسجل لو موجود، وبيبقى null لو مفيش', () => {
+test('الصف بيتسجل للمالك اللي مفيش له رقم بس — لو عنده رقم الزرار بيسجّل وقت الإرسال', () => {
     const s = sql();
-    assert.match(s, /case when v_phone is not null and char_length\(v_phone\) between 6 and 20 then v_phone end/);
+    assert.match(s, /if v_phone is not null and char_length\(v_phone\) between 6 and 20 then\s*\n\s*return;\s*\n\s*end if;/);
+    assert.match(s, /null, 'pending', v_report\.decided_by\)/);
 });
 
 test('التريجر بينادي التسجيل بعد الإشعار، والفشل مايوقفش القرار', () => {

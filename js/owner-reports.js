@@ -558,33 +558,8 @@ function notifyOwnerOfReportDecision(reportId) {
         apartment: resident?.apartmentNumber ? 'شقة ' + resident.apartmentNumber : '',
         ownerName: resident?.name || ''
     };
-    // ساكن بلا حساب: السيرفر سجّل صف الرسالة وقت القرار، فبنكمّله بدل ما نضيف صف تاني لنفس البلاغ.
-    const accountless = Boolean(resident) && !resident.userId;
-    if (typeof openWhatsAppWithLog === 'function' && accountless) {
-        openWhatsAppWithLog({
-            ...entry,
-            log: false,
-            onResult: answer => {
-                if (typeof logWhatsAppLocalOnly === 'function') logWhatsAppLocalOnly(entry, answer);
-                recordReportDecisionWhatsApp(report.id, answer);
-            }
-        });
-        return;
-    }
     if (typeof openWhatsAppWithLog === 'function') openWhatsAppWithLog(entry);
     else window.open(url, '_blank', 'noopener,noreferrer');
-}
-
-/** يحدّث صف قرار البلاغ اللي السيرفر سجّله وقت القرار: pending → confirmed/failed. */
-async function recordReportDecisionWhatsApp(reportId, result) {
-    if (typeof supabaseClient === 'undefined' || !supabaseClient || !reportId) return false;
-    if (result !== 'confirmed' && result !== 'failed') return false;
-    try {
-        const { error } = await supabaseClient.from('whatsapp_message_log')
-            .update({ result, updated_at: new Date().toISOString() })
-            .match({ kind: 'report_decision', receipt_ref: String(reportId) });
-        return !error;
-    } catch { return false; }
 }
 
 /** إشعار «بلاغ دفعة من مالك» بيودّي على المتأخرات؛ الطابور بيتظلل عشان يبان. */

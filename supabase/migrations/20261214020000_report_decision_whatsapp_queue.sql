@@ -4,10 +4,10 @@
 -- 202602160000، لكن مفيش أي كود بيسجّله. فالساكن اللي مالوش حساب ومش بيروح له
 -- إشعار في التطبيق كان بيفضل من غير أي مسار تواصل بعد قرار المدير.
 --
--- الحل: لما المدير يحسم بلاغ ساكن مالوش حساب، بنسجّل صف في whatsapp_message_log:
---   • رقم موجود  → result = 'pending' (مستنية الإرسال) والرقم متسجل، والشاشة بتفتح
---                  واتساب على نفس الرقم.
---   • مفيش رقم   → نفس الصف بـ phone = null، فيبان «مستنية رقم» بدل ما يضيع.
+-- الحل: لما المدير يحسم بلاغ مالك مالوش حساب ومفيش له رقم، بنسجّل صف «معلّق» في
+-- whatsapp_message_log بـ phone = null، فيبان في السجل إن فيه قرار مستني رقم بدل
+-- ما يضيع. أما لو عنده رقم، الزرار اللي في شاشة البلاغات بيسجّل الرسالة وقت
+-- الإرسال نفسه (opened ثم confirmed/failed)، فمفيش صف مبدئي يتكرر معاه.
 -- الصف بيتسجل مرة واحدة لكل بلاغ (receipt_ref = رقم البلاغ)، فالقرار يتعدّل من
 -- غير ما يتكرر.
 --
@@ -75,6 +75,11 @@ begin
         return;
     end if;
 
+    -- عنده رقم: الإرسال بيسجّل نفسه من الشاشة، فمفيش صف مبدئي هنا.
+    if v_phone is not null and char_length(v_phone) between 6 and 20 then
+        return;
+    end if;
+
     if exists (
         select 1 from public.whatsapp_message_log w
          where w.building_id = v_report.building_id
@@ -89,8 +94,7 @@ begin
     values
         (gen_random_uuid(), v_report.building_id, 'report_decision', v_report.resident_id,
          p_report_id::text, left(coalesce(v_apartment, ''), 40), left(coalesce(v_name, ''), 120),
-         case when v_phone is not null and char_length(v_phone) between 6 and 20 then v_phone end,
-         'pending', v_report.decided_by);
+         null, 'pending', v_report.decided_by);
 end;
 $function$;
 
