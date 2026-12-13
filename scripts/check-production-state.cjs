@@ -13,7 +13,9 @@
 // القواعد:
 //   - أوبجكت أو تريجر اختفى  → غير متوقع.
 //   - صف ledger اختفى         → غير متوقع.
-//   - نسخة هجرة في الريبو ومش في الـledger → غير متوقع (drift).
+//   - نسخة هجرة في الريبو ومش في الـledger → غير متوقع (drift)، إلا لو مسجّلة
+//     استثناء صريح في not_applied_on_purpose بسبب وتاريخ — ساعتها بتتطبع في
+//     تقرير لوحدها ومش بتخفّض النتيجة.
 //   - عدّاد أو بصمة اتغيّرت لجدول مش في digest_may_change → غير متوقع.
 //   - invariant مش صفر        → غير متوقع.
 //   - أي إضافة (أوبجكت/تريجر/صف ledger جديد) → متوقع.
@@ -40,6 +42,26 @@ function parseState(text) {
     return rows;
 }
 
+const EXCEPTION_FIELDS = ['version', 'reason_ar', 'reason_en', 'decided_on'];
+
+/** الاستثناءات المسجّلة: كل واحد لازم نسخة صحيحة وسبب بالعربي وسبب بالإنجليزي وتاريخ قرار. */
+function readExceptions(expectations = {}) {
+    const list = Array.isArray(expectations.not_applied_on_purpose) ? expectations.not_applied_on_purpose : [];
+    const valid = new Map();
+    const malformed = [];
+    for (const entry of list) {
+        const missing = EXCEPTION_FIELDS.filter(field => !String(entry?.[field] ?? '').trim());
+        const badVersion = !/^\d{14}$/.test(String(entry?.version ?? ''));
+        const badDate = !/^\d{4}-\d{2}-\d{2}$/.test(String(entry?.decided_on ?? ''));
+        if (missing.length || badVersion || badDate) {
+            malformed.push({ version: String(entry?.version ?? ''), missing, badVersion, badDate });
+            continue;
+        }
+        valid.set(String(entry.version), entry);
+    }
+    return { valid, malformed };
+}
+
 function migrationVersionsFromDir(dir) {
     if (!dir || !fs.existsSync(dir)) return [];
     return fs.readdirSync(dir)
@@ -52,8 +74,16 @@ function compareState(beforeText, afterText, expectations = {}, migrationsDir) {
     const before = parseState(beforeText);
     const after = parseState(afterText);
     const mayChange = new Set(expectations.digest_may_change || []);
+    const exceptions = readExceptions(expectations);
     const expected = [];
     const unexpected = [];
+    const notApplied = [];
+    for (const broken of exceptions.malformed) {
+        unexpected.push({
+            id: `exception|${broken.version || '؟'}`,
+            reason: 'استثناء غير مكتمل: لازم نسخة ١٤ رقم وسبب بالعربي وسبب بالإنجليزي وتاريخ قرار yyyy-mm-dd'
+        });
+    }
 
     for (const [id, row] of after) {
         const previous = before.get(id);
@@ -95,12 +125,19 @@ function compareState(beforeText, afterText, expectations = {}, migrationsDir) {
 
     const ledger = new Set([...after.values()].filter(row => row.key === 'ledger').map(row => row.parts[1]));
     for (const version of migrationVersionsFromDir(migrationsDir)) {
-        if (!ledger.has(version)) {
-            unexpected.push({ id: `ledger|${version}`, reason: 'ملف الهجرة على main ومفيش صف في الـledger' });
+        if (ledger.has(version)) continue;
+        const exception = exceptions.valid.get(version);
+        if (exception) {
+            notApplied.push({
+                id: `ledger|${version}`,
+                reason: `مش مطبقة عن قصد (قرار ${exception.decided_on}): ${exception.reason_ar}`
+            });
+            continue;
         }
+        unexpected.push({ id: `ledger|${version}`, reason: 'ملف الهجرة على main ومفيش صف في الـledger' });
     }
 
-    return { expected, unexpected };
+    return { expected, unexpected, notApplied };
 }
 
 function formatSection(title, rows) {
@@ -131,6 +168,7 @@ function main(argv) {
         migrationsDir || 'supabase/migrations'
     );
     console.log(formatSection('الفرق المتوقع', result.expected));
+    console.log(formatSection('استثناءات مسجّلة (هجرة على main ومش مطبقة عن قصد)', result.notApplied));
     console.log(formatSection('الفرق غير المتوقع', result.unexpected));
     return result.unexpected.length ? 1 : 0;
 }

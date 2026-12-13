@@ -79,6 +79,7 @@ jobs:
                 ({ digest_may_change: [] };
                  .digest_may_change += ($doc[$v].digest_may_change // []))
             | .digest_may_change |= unique
+            | .not_applied_on_purpose = ($doc.not_applied_on_purpose // [])
           ' ops/production-expectations.json > /tmp/expectations.json
           cat /tmp/expectations.json
           node scripts/check-production-state.cjs /tmp/before.txt /tmp/after.txt /tmp/expectations.json supabase/migrations
