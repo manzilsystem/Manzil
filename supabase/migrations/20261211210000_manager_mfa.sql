@@ -16,6 +16,12 @@
 
 create extension if not exists pgcrypto with schema extensions;
 
+-- عمود profiles.is_super_admin موجود على الإنتاج وstaging، لكن مفيش migration في
+-- الريبو بيعمله (اتضاف بره الهجرات). أي قاعدة جديدة بتتبني من الملفات كانت بتفشل
+-- هنا: (column p.is_super_admin does not exist). السطر ده no-op على القواعد
+-- الموجودة، وبينشئ نفس العمود بالظبط (boolean not null default false) على الجديدة.
+alter table public.profiles add column if not exists is_super_admin boolean not null default false;
+
 -- ١) الجداول
 create table if not exists private.manager_mfa (
     user_id uuid primary key references public.profiles(id) on delete cascade,
