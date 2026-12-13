@@ -6276,7 +6276,9 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
    phone edge (46px of page scroll at 320). It wraps now: two lines at most, and the
    12px font never shrinks below the readable minimum he set for on-screen text. */
 .apt-tile-name {
-    color: var(--text-muted); font-size: max(var(--font-70), 12px);
+    /* على كارت المتأخر الفاتح (خلفية وردية) الرمادي --text-muted بيطلع ٤٫٤٣:١، والحد ٤٫٥.
+       --c-text-2 موجود في الثيمين وبيطلع ٦٫٩:١ على نفس الخلفية. */
+    color: var(--c-text-2); font-size: max(var(--font-70), 12px);
     font-weight: var(--weight-600); line-height: var(--leading-150);
     align-self: stretch; min-width: 0; overflow: hidden; overflow-wrap: anywhere;
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
