@@ -1311,7 +1311,7 @@ function getOperatingProfitRange() {
 function setOperatingProfitButtonsEnabled(enabled) {
     ['operatingProfitPrintBtn', 'operatingProfitPdfBtn', 'operatingProfitCsvBtn', 'operatingProfitExcelBtn'].forEach(id => {
         const button = /** @type {HTMLButtonElement | null} */ (document.getElementById(id));
-        if (button) button.disabled = !enabled;
+        setReportExportButtonEnabled(button, enabled);
     });
 }
 
@@ -4367,6 +4367,38 @@ function setReportExportBusy(buttonId, busy) {
  * مالوش علاقة: ده بيظهر بعد ما التصدير يبدأ فعلاً، وإحنا هنا بنقف قبله.
  * @param {string} label
  */
+/** سطر واحد جنب أزرار التصدير لما مالها بيانات: بدل ما الزرار يبقى ميت من غير تفسير. */
+const REPORT_EXPORT_EMPTY_NOTE = 'مفيش بيانات في الشهر ده علشان يتصدّر.';
+
+/**
+ * الزرار بيفضل disabled زي ما هو (العقد القديم)، والفرق إن جنبه سطر بيقول السبب.
+ * @param {HTMLButtonElement|null} button
+ * @param {boolean} enabled
+ */
+function setReportExportButtonEnabled(button, enabled) {
+    if (!button) return;
+    button.disabled = !enabled;
+    const row = button.parentElement;
+    if (!row || typeof row.querySelector !== 'function' || typeof row.appendChild !== 'function') return;
+    const existing = row.querySelector('.report-export-empty-note');
+    if (enabled) { if (existing) existing.remove(); return; }
+    if (existing) return;
+    const note = document.createElement('p');
+    note.className = 'report-export-empty-note';
+    note.setAttribute('role', 'note');
+    note.textContent = REPORT_EXPORT_EMPTY_NOTE;
+    row.appendChild(note);
+}
+
+/** الأزرار اللي بتفتح disabled في الـHTML (مفيش معاينة لسه) بتاخد السطر أول ما البانل يتفتح. */
+function reportExportEmptyNoteWire() {
+    document.querySelectorAll('button[id$="PdfBtn"], button[id$="CsvBtn"], button[id$="ExcelBtn"], button[id$="PdfButton"], button[data-action^="export"]')
+        .forEach(node => {
+            const button = /** @type {HTMLButtonElement} */ (node);
+            if (button.disabled) setReportExportButtonEnabled(button, false);
+        });
+}
+
 function reportExportNoPreviewNotice(label) {
     toast('مفيش معاينة جاهزة لتصدير ' + label + '. اعمل معاينة لفترة فيها بيانات، وبعدين جرّب التصدير تاني.', 'error');
 }
@@ -4672,6 +4704,9 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
 
 // Export report functions to window for inline event handlers
 if (typeof window !== 'undefined') {
+    window.setReportExportButtonEnabled = setReportExportButtonEnabled;
+    window.reportExportEmptyNoteWire = reportExportEmptyNoteWire;
+    window.REPORT_EXPORT_EMPTY_NOTE = REPORT_EXPORT_EMPTY_NOTE;
     window.generateLandlordReport = generateLandlordReport;
     window.printLandlordReport = printLandlordReport;
     window.exportLandlordReportPdf = exportLandlordReportPdf;

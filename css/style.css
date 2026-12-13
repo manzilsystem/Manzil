@@ -1329,6 +1329,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .report-action:hover:not(:disabled) { transform: translateY(-1px); }
 .report-action:active:not(:disabled) { transform: none; }
 .report-action:disabled { opacity: var(--opacity-40); cursor: not-allowed; }
+/* سطر السبب جنب أزرار التصدير اللي مالها بيانات (مش بديل عن :disabled، معاه) */
+.report-export-empty-note { flex-basis: 100%; margin: var(--space-60) var(--space-none) var(--space-none); font-size: 12.5px; line-height: var(--leading-160); }
+
 .report-action-primary { border-color: var(--report-primary-solid); background: var(--report-primary-solid); color: var(--report-primary-ink); box-shadow: 0 8px 20px var(--report-primary-shadow); }
 .report-action-primary:hover:not(:disabled) { border-color: var(--report-primary-solid-hover); background: var(--report-primary-solid-hover); }
 .report-action-compact { min-height: 2.25rem; padding: var(--space-35) var(--space-65); border-radius: var(--radius-75); font-size: var(--font-65); }
@@ -6184,8 +6187,9 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 }
 .residents-chip b { font-size: var(--font-65); font-weight: var(--weight-800); opacity: var(--opacity-75); }
 .residents-chip.is-active { border-color: var(--ds-primary-line); color: var(--ds-text); background: var(--ds-primary-soft); }
-/* «مستحق» حالة مش مبلغ: أزرق سماوي من توكِنات info، والذهبي محجوز للمبالغ. */
-.residents-chip.is-due { border-color: var(--ds-info-line); color: var(--ds-info); background: var(--ds-info-soft); }
+/* «مستحق» حالة، فبتاخد لون الحالة نفسه اللي بيستخدمه .ow-state.is-due في كارت الشقة —
+   قبل كده نفس الحالة كانت بتطلع سماوي (info) هنا وذهبي هناك، فالفلتر كان بيتكلم لغة تانية. */
+.residents-chip.is-due { border-color: var(--c-due-line); color: var(--c-due-ink); background: var(--c-due-soft); }
 @media screen and (max-width: 560px) {
     /* أهداف اللمس: قائمة حجم الورق في التقارير كانت ٣٩×٤٦ — العرض تحت حد الـ٤٤. */
     select.app-input { min-width: 44px; }
@@ -8841,3 +8845,10 @@ body.owner-mode .header-more { display: none !important; }
     cursor: pointer;
     opacity: var(--opacity-75);
 }
+
+/* الرئيسية: dash-hero وquick-action وdash-chip على نفس حالات الديزاين سيستم — نفس حلقة التركيز
+   ونفس الانتقال ونفس active/disabled. حجم الخط مش بيتغيّر في أي قاعدة هنا. */
+.dash-hero, .quick-action, .dash-chip { transition: border-color var(--motion-200) var(--ease-standard), background-color var(--motion-200) var(--ease-standard), transform var(--motion-200) var(--ease-standard); }
+.dash-hero:focus-visible, .quick-action:focus-visible, .dash-chip:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.dash-chip:active { transform: translateY(1px); }
+.dash-hero:disabled, .quick-action:disabled, .dash-chip:disabled { opacity: var(--opacity-65); cursor: not-allowed; transform: none; }

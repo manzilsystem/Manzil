@@ -25,6 +25,8 @@ function switchTab(tab) {
     if (tab === 'reports' && !reportsOpen && typeof resetReportView === 'function') resetReportView();
     if (tab === 'reports' && typeof initReportTemplatesUI === 'function') initReportTemplatesUI();
     if (tab === 'reports' && typeof runReportQualityCheck === 'function') runReportQualityCheck();
+    // أزرار التصدير اللي بتفتح disabled في الـHTML بتاخد سطر «مفيش بيانات» بدل ما تسكت.
+    if (tab === 'reports' && typeof reportExportEmptyNoteWire === 'function') reportExportEmptyNoteWire();
     // التقارير بقت تتحمّل عند الطلب: أول دخول للتاب بيجيبها وبعد كده بيكمّل رسمها.
     if (tab === 'reports' && typeof manzilLoadReports === 'function') {
         manzilLoadReports().then(ok => { if (ok) manzilFinishReportsLoad(); });

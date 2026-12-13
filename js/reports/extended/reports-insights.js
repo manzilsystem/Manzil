@@ -56,7 +56,7 @@ function insightsValue(id) {
 function insightsSetActions(ids, enabled) {
     ids.forEach(id => {
         const button = /** @type {HTMLButtonElement | null} */ (document.getElementById(id));
-        if (button) button.disabled = !enabled;
+        setReportExportButtonEnabled(button, enabled);
     });
 }
 
