@@ -793,6 +793,9 @@ function useCurrentLocationForBuilding() {
 
 function openSettingsModal() {
     if (!requireManager()) return;
+    // كشف وجود الـMFA قبل ما شبكة الإعدادات تتعرض: لو الميزة مش موجودة على
+    // السيرفر، القسم بيتشال من الـDOM قبل أي عدّ أو عرض.
+    window.manzilMfa?.detect?.();
     renderAppVersionLine();
     const idVal = (id) => /** @type {HTMLInputElement | null} */ (document.getElementById(id));
     idVal('settingsBuildingName').value = state.buildingName||'';

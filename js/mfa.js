@@ -178,6 +178,8 @@ const manzilMfa = (() => {
             });
         },
         status: () => mfaRpc('manager_mfa_status'),
+        /** كشف وجود الميزة (بيتنادى عند فتح الإعدادات). */
+        detect: () => mfaFeatureAvailable(),
         renderSettings,
         normalizeCode: mfaNormalizeCode
     };
@@ -239,24 +241,42 @@ function mfaRenderCodes(codes, container) {
 // كشف وجود الميزة: لو قاعدة البيانات لسه مافيهاش دوال التحقق بخطوتين (الهجرة
 // مش مطبقة — الوضع الحالي على الإنتاج)، بنخفي القسم بالكامل بدل ما نعرض رسالة خطأ
 // في شاشة المستخدم. الميزة مؤجلة بقرار محمد، فمفيش داعي تبان أصلًا.
+// بنشيل العناصر من الـDOM خالص (مش بس hidden): الكارت المخفي بيفضل بيتحسب في
+// شبكة الإعدادات وبيبان فاضي في بعض الحالات.
 function mfaHideSecurityUi() {
     const card = document.getElementById('settings-tab-security');
-    if (card) card.classList.add('hidden');
+    if (card) card.remove();
     const nav = document.querySelector('.settings-nav-item[data-settings-nav="security"]');
-    if (nav) nav.classList.add('hidden');
+    if (nav) nav.remove();
     const panel = document.getElementById('settings-panel-security');
-    if (panel) panel.classList.add('hidden');
+    if (panel) panel.remove();
+}
+
+// كشف وجود الميزة مرة واحدة لكل جلسة: بنسأل السيرفر، ولو الدالة مش موجودة
+// (الهجرة مش مطبقة) بنشيل قسم الأمان من الشاشة. النتيجة بتتخزن في الذاكرة.
+let mfaFeatureState = null;  // null = لسه، true = متاحة، false = مش موجودة
+async function mfaFeatureAvailable() {
+    if (mfaFeatureState !== null) return mfaFeatureState;
+    try {
+        await mfaRpc('manager_mfa_status');
+        mfaFeatureState = true;
+    } catch {
+        mfaFeatureState = false;
+        mfaHideSecurityUi();
+    }
+    return mfaFeatureState;
 }
 
 async function renderSettings() {
     const panel = document.getElementById('mfaSecurityPanel');
     if (!panel) return;
+    if (!(await mfaFeatureAvailable())) return;
     panel.innerHTML = '<p class="text-sm opacity-70">جاري التحميل…</p>';
     let status;
     try {
         status = await mfaRpc('manager_mfa_status');
     } catch {
-        // الدالة مش موجودة على السيرفر: الميزة غير متاحة، فبنشيلها من الشاشة.
+        // اختفت في النص (اتصال أو صلاحية): بنشيل القسم بدل ما نعرض خطأ.
         mfaHideSecurityUi();
         return;
     }
