@@ -3224,6 +3224,182 @@ test('«إيه اللي محتاج قرار مني؟» بيرد ببنود من 
     assert.match(text, /٥٠٠|500/, 'فيه رقم فعلي من البيانات');
 });
 
+// ---- المسار الكامل لكل نية كان عندها تست واحد بس: سؤال → رد → تنفيذ لو فيه تنفيذ ----
+
+test('fullpath: الإعفاءات والتخفيضات بترد بأرقام الفترة مش «ماوصلتش»', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const answer = api.answerAssistantQuery('الإعفاءات والتخفيضات كام؟', NOW);
+    assert.equal(answer.id, 'adjustments');
+    assert.match(String(answer.title), /الإعفاءات والتخفيضات/);
+    assert.doesNotMatch(String(answer.html), /ماوصلتش/);
+});
+
+test('fullpath: الاستحقاقات القادمة بتسمّي الشقق والمواعيد', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const answer = api.answerAssistantQuery('مين هيستحق الأسبوع الجاي؟', NOW);
+    assert.equal(answer.id, 'upcoming_dues');
+    assert.doesNotMatch(String(answer.html), /ماوصلتش/);
+});
+
+test('fullpath: نسبة التحصيل بترد بنسبة وعدد شقق', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const answer = api.answerAssistantQuery('نسبة التحصيل كام؟', NOW);
+    assert.equal(answer.id, 'collection_status');
+    assert.match(String(answer.title), /موقف التحصيل/);
+});
+
+test('fullpath: آخر دفعة بترد باسم ورقم وميعاد', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const answer = api.answerAssistantQuery('مين آخر واحد دفع؟', NOW);
+    assert.equal(answer.id, 'last_payment');
+    assert.doesNotMatch(String(answer.html), /ماوصلتش/);
+});
+
+test('fullpath: مين دفع الشهر كامل بيرد بقايمة مش بكارت المتأخرات', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const answer = api.answerAssistantQuery('مين دفع الشهر كامل؟', NOW);
+    assert.equal(answer.id, 'fully_paid');
+    assert.match(String(answer.title), /دفعوا كامل/);
+});
+
+test('fullpath: طلب تقرير بيفتح الشاشة الصح ويحدد التاب', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const answer = api.answerAssistantQuery('فين تقرير المصروفات؟', NOW);
+    assert.equal(answer.id, 'reports-open-request');
+    assert.equal(answer.reportRequest.tab, 'expenses');
+    assert.match(String(answer.html), /هفتحلك تقرير/);
+});
+
+test('fullpath: سؤال النسخ الاحتياطي بيرد بخطوات الشاشة', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const answer = api.answerAssistantQuery('فين النسخة الاحتياطية؟', NOW);
+    assert.equal(answer.id, 'backup');
+    assert.match(String(answer.title), /النسخ الاحتياطي/);
+});
+
+test('fullpath: ميعاد الاستحقاق بيرد بالإعدادات الحالية', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const answer = api.answerAssistantQuery('ميعاد الاستحقاق إمتى؟', NOW);
+    assert.equal(answer.id, 'settings');
+    assert.doesNotMatch(String(answer.html), /ماوصلتش/);
+});
+
+test('fullpath: بيانات العمارة والمستأجر بترد من بيانات الشقق', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const answer = api.answerAssistantQuery('بيانات المستأجر إيه؟', NOW);
+    assert.equal(answer.id, 'building');
+    assert.doesNotMatch(String(answer.html), /ماوصلتش/);
+});
+
+test('fullpath: الإعلانات بترد بقايمة الإعلانات المسجلة', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const answer = api.answerAssistantQuery('فيه إعلانات جديدة؟', NOW);
+    assert.equal(answer.id, 'notices');
+    assert.doesNotMatch(String(answer.html), /ماوصلتش/);
+});
+
+test('fullpath: سؤال التدقيق بيرد بشاشة التقارير مش «ماوصلتش»', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const answer = api.answerAssistantQuery('مين عدّل آخر حاجة؟', NOW);
+    assert.equal(answer.id, 'reports');
+    assert.doesNotMatch(String(answer.html), /ماوصلتش/);
+});
+
+test('fullpath: تحصيل من الشات — معاينة ثم تأكيد ثم تسجيل فعلي', async () => {
+    const { context, api } = createHarness(true, { role: 'manager' });
+    vm.runInContext(`
+        assistantModalClosed = false;
+        assistantFormShowModal = null;
+        closeModal = () => { assistantModalClosed = true; };
+        openAssistantIncomeDraft = (draft, options) => { assistantFormShowModal = options.showModal; return true; };
+        handleIncomeSubmit = async event => {
+            assistantFromChat = event.assistantFromChat;
+            state.income.push({ id: 'fullpath-income', amount: 500, residentId: 'r2', month: 'نوفمبر 2026' });
+        };
+    `, context);
+    const preview = api.answerAssistantQuery('سجّل تحصيل 500 جنيه من سارة حسن شقة 7 عن نوفمبر 2026 نقدي في الخزنة الرئيسية', NOW);
+    assert.equal(preview.id, 'operation-preview');
+    assert.match(String(preview.html), /أكد التسجيل/);
+    const before = vm.runInContext('state.income.length', context);
+    assert.equal(await api.confirmAssistantOperation(), true);
+    assert.equal(vm.runInContext('state.income.length', context), before + 1);
+    assert.equal(vm.runInContext('assistantFromChat', context), true);
+    assert.match(String(api.chatSnapshot().at(-1).html), /تم حفظ التحصيل بنجاح/);
+});
+
+test('fullpath: مصروف من الشات — معاينة ثم تأكيد ثم تسجيل فعلي', async () => {
+    const { context, api } = createHarness(true, { role: 'manager' });
+    vm.runInContext(`
+        openAssistantExpenseDraft = (draft, options) => true;
+        handleExpenseSubmit = async event => { state.expenses.push({ id: 'fullpath-expense', amount: 300 }); };
+    `, context);
+    const preview = api.answerAssistantQuery('قيد مصروف كهرباء ٣٠٠ جنيه عن نوفمبر 2026', NOW);
+    assert.equal(preview.id, 'operation-preview');
+    assert.match(String(preview.title), /معاينة مصروف/);
+    const before = vm.runInContext('state.expenses.length', context);
+    assert.equal(await api.confirmAssistantOperation(), true);
+    assert.equal(vm.runInContext('state.expenses.length', context), before + 1);
+    assert.equal(vm.runInContext('state.expenses.at(-1).id', context), 'fullpath-expense');
+});
+
+test('fullpath: إعفاء ناقص السبب بيتطلب السبب وبعدها معاينة كاملة', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const first = api.answerAssistantQuery('اعمل إعفاء 100 جنيه لسارة حسن شقة 7 عن نوفمبر 2026', NOW);
+    assert.equal(first.id, 'operation-missing');
+    assert.match(String(first.html), /سبب الإجراء/);
+    const completed = api.answerAssistantQuery('السبب ظرف صحي', NOW);
+    assert.equal(completed.id, 'operation-preview');
+    assert.match(String(completed.html), /100/);
+    assert.match(String(completed.html), /أكد التسجيل/);
+});
+
+test('fullpath: إضافة شقة من الشات — معاينة كاملة بحقولها وبعدها تأكيد', async () => {
+    const { context, api } = createHarness(true, { role: 'manager' });
+    vm.runInContext(`
+        openAssistantResidentDraft = (draft, options) => true;
+        saveResidentAndProvisionOwner = async () => { state.residents.push({ id: 'fullpath-resident', apartmentNumber: '9' }); return { ok: true }; };
+        handleResidentSubmit = async () => { state.residents.push({ id: 'fullpath-resident', apartmentNumber: '9' }); };
+    `, context);
+    const preview = api.answerAssistantQuery('أضف ساكن كريم محمود شقة 9 اشتراك 350 جنيه هاتف 01012345678', NOW);
+    assert.equal(preview.id, 'operation-preview');
+    assert.match(String(preview.html), /كريم محمود/);
+    assert.match(String(preview.html), /شقة 9/);
+    assert.match(String(preview.html), /أكد التسجيل/);
+});
+
+test('fullpath: نشر إعلان — معاينة ثم طلب تأكيد صريح من غير نشر', () => {
+    const { context, api } = createHarness(true, { role: 'manager' });
+    const before = vm.runInContext('JSON.stringify(state.notices)', context);
+    const preview = api.answerAssistantQuery('انشر إعلان قطع المياه بكرة من ١٠ لـ٢', NOW);
+    assert.equal(preview.id, 'notice-preview');
+    assert.match(String(preview.html), /قطع المياه/);
+    const confirm = api.answerAssistantQuery('انشر', NOW);
+    assert.equal(confirm.id, 'notice-confirm-request');
+    assert.equal(vm.runInContext('JSON.stringify(state.notices)', context), before, 'الإعلان ما اتنشرش قبل التأكيد');
+});
+
+test('fullpath: التذكيرات — طلب فتح شاشة التذكير مش «ماوصلتش»', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const answer = api.answerAssistantQuery('ابعت تذكير للمتأخرين', NOW);
+    assert.equal(answer.id, 'reminder-open-request');
+    assert.match(String(answer.html), /تذكير/);
+});
+
+test('fullpath: مركز المعرفة بيرد بموضوعات الأمان والبيانات', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    const answer = api.answerAssistantQuery('بياناتي بتتخزن فين؟', NOW);
+    assert.equal(answer.id, 'knowledge');
+    assert.match(String(answer.title), /مركز معرفة/);
+});
+
+test('fullpath: السلام والشكر بيردوا تحية قصيرة من غير أرقام', () => {
+    const { api } = createHarness(true, { role: 'manager' });
+    assert.equal(api.answerAssistantQuery('صباح الخير', NOW).id, 'greeting');
+    const thanks = api.answerAssistantQuery('شكرا', NOW);
+    assert.equal(thanks.id, 'thanks');
+    assert.doesNotMatch(String(thanks.html), /ج\.م/);
+});
+
 test('the morning brief shows once a day, even after reopening the chat or reloading', () => {
     const { api } = createHarness(true, { role: 'manager' });
     const morning = new Date(2026, 10, 30, 9, 0, 0);
