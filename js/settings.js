@@ -793,10 +793,10 @@ function useCurrentLocationForBuilding() {
 
 function openSettingsModal() {
     if (!requireManager()) return;
-    // كشف وجود الـMFA قبل ما شبكة الإعدادات تتعرض: لو الميزة مش موجودة على
-    // السيرفر، القسم بيتشال من الـDOM قبل أي عدّ أو عرض.
-    window.manzilMfa?.detect?.();
     renderAppVersionLine();
+    // كشف وجود الـMFA مع فتح الإعدادات: لو الميزة مش موجودة على السيرفر، القسم
+    // بيتشال من الـDOM قبل أي عدّ أو عرض للشبكة.
+    window.manzilMfa?.detect?.();
     const idVal = (id) => /** @type {HTMLInputElement | null} */ (document.getElementById(id));
     idVal('settingsBuildingName').value = state.buildingName||'';
     idVal('settingsManagerName').value = (typeof storableManagerName === 'function' ? storableManagerName(state.managerName) : String(state.managerName || '').trim());
