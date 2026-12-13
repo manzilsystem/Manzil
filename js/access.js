@@ -1634,6 +1634,18 @@ function renderOwnerPortal() {
     document.getElementById('appSettingsBtn')?.classList.add('hidden');
     updateAccessSwitchButton();
     bindOwnerPortalResize();
+    syncOwnerRingNumberLen(portal);
+}
+
+/** الرقم الكبير في الدايرة بياخد مقاس خطه من عدد أرقامه (data-len). البوابة بتتعاد بناؤها
+    كاملة مع أي تغيير في البيانات، بس لو النص اتغيّر في مكانه من غير إعادة بناء، السمة كانت
+    هتفضل على القديم والرقم يلف. بنزامنها من النص اللي في الـDOM فعلاً. */
+function syncOwnerRingNumberLen(scope) {
+    const root = scope || document;
+    root.querySelectorAll('.ow-ring-number').forEach((el) => {
+        const digits = String(el.textContent || '').replace(/[^0-9٠-٩]/g, '').length;
+        if (digits && el.dataset.len !== String(digits)) el.dataset.len = String(digits);
+    });
 }
 
 // البوابة بتتبني حسب عرض الشاشة: على الواسع زر الإشعارات في الهيدر ومفيش باندر،
