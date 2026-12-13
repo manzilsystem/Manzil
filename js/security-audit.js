@@ -4,7 +4,6 @@
 // (طلب محمد، 9 و11 ديسمبر 2026: «مين غيّر إيه وامتى للمبالغ والتحصيل والمصروفات».)
 const SECURITY_AUDIT_LIMIT = 200;
 let securityAuditRows = [];
-let securityAuditActorNames = {};
 
 function securityAuditFilterValue(id) {
     const el = document.getElementById(id);
@@ -28,19 +27,42 @@ function securityAuditTableLabel(table) {
     return labels[table] || 'أخرى';
 }
 
+function securityAuditCategoryLabel(category) {
+    const labels = {
+        money: 'فلوس',
+        residents: 'بيانات الملاك',
+        access: 'صلاحيات',
+        settings: 'إعدادات',
+        system: 'نظام'
+    };
+    return labels[category] || 'أخرى';
+}
+
 function securityAuditOperationLabel(operation) {
     const labels = { INSERT: 'إضافة', UPDATE: 'تعديل', DELETE: 'حذف', SNAPSHOT_SAVE: 'حفظ شامل' };
     return labels[operation] || 'أخرى';
 }
 
+// المبلغ ممكن يكون في عمود مباشر (amount / monthly_amount) أو جوه payload
+// الإيصال (receipts بتخزّن المبلغ في payload.amount).
 function securityAuditMoney(payload) {
     if (!payload || typeof payload !== 'object') return '—';
-    const raw = payload.amount !== undefined && payload.amount !== null
-        ? payload.amount
-        : payload.monthly_amount;
-    if (raw === undefined || raw === null || raw === '') return '—';
-    const value = Number(raw);
-    return Number.isFinite(value) ? fmtMoney(value) : '—';
+    const nested = payload.payload && typeof payload.payload === 'object' ? payload.payload : {};
+    const candidates = [
+        payload.amount,
+        payload.monthly_amount,
+        payload.total,
+        payload.paid_amount,
+        payload.value,
+        nested.amount,
+        nested.monthly_amount
+    ];
+    for (const raw of candidates) {
+        if (raw === undefined || raw === null || raw === '') continue;
+        const value = Number(raw);
+        if (Number.isFinite(value)) return fmtMoney(value);
+    }
+    return '—';
 }
 
 function securityAuditTime(value) {
@@ -50,21 +72,13 @@ function securityAuditTime(value) {
     return date.toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' });
 }
 
-async function securityAuditResolveActors() {
-    const ids = Array.from(new Set(securityAuditRows.map(row => row.actor_id).filter(Boolean)));
-    securityAuditActorNames = {};
-    if (!ids.length) return;
-    try {
-        const { data } = await supabaseClient.from('profiles').select('id,full_name').in('id', ids);
-        (data || []).forEach(profile => { securityAuditActorNames[profile.id] = profile.full_name || ''; });
-    } catch (error) { /* الاسم مش أساسي؛ بنعرض الدور لو ما جاش */ }
-}
-
+// الاسم بقى محسوب في القاعدة (security_audit_feed): الاسم ← الجوال ← البريد،
+// فمفيش «مستخدم» ولا اعتماد على RLS بتاعة profiles.
 function securityAuditActorLabel(row) {
-    const name = row.actor_id ? securityAuditActorNames[row.actor_id] : '';
-    if (name) return name;
-    if (row.actor_role === 'service_role') return 'النظام';
-    return row.actor_id ? 'مستخدم' : 'النظام';
+    const label = row && row.actor_label ? String(row.actor_label).trim() : '';
+    if (label) return label;
+    if (!row || !row.actor_id) return 'النظام';
+    return row.actor_role === 'service_role' ? 'النظام' : 'حساب محذوف';
 }
 
 function securityAuditRowsHtml() {
@@ -72,7 +86,7 @@ function securityAuditRowsHtml() {
         <tr>
             <td>${esc(securityAuditTime(row.created_at))}</td>
             <td>${esc(securityAuditActorLabel(row))}</td>
-            <td>${esc(securityAuditTableLabel(row.table_name))}</td>
+            <td>${esc(securityAuditTableLabel(row.table_name))}<span class="report-note"> · ${esc(securityAuditCategoryLabel(row.category))}</span></td>
             <td>${esc(securityAuditOperationLabel(row.operation))}</td>
             <td dir="ltr">${esc(securityAuditMoney(row.before_row))}</td>
             <td dir="ltr">${esc(securityAuditMoney(row.after_row))}</td>
@@ -110,21 +124,16 @@ async function loadSecurityAudit() {
     if (!preview) return;
     const range = securityAuditFilterValue('securityAuditRange') || '30';
     const table = securityAuditFilterValue('securityAuditTable');
+    const category = securityAuditFilterValue('securityAuditCategory') || 'important';
     if (statusEl) statusEl.textContent = 'بنقرأ السجل…';
     preview.innerHTML = '<p class="report-preview-empty">جاري التحميل…</p>';
-    let query = supabaseClient.from('security_audit')
-        .select('id,created_at,actor_id,actor_role,table_name,operation,row_id,before_row,after_row,user_agent')
-        .order('created_at', { ascending: false })
-        .limit(SECURITY_AUDIT_LIMIT);
-    if (range !== 'all') {
-        const days = Number(range);
-        if (Number.isFinite(days) && days > 0) {
-            const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
-            query = query.gte('created_at', since.toISOString());
-        }
-    }
-    if (table) query = query.eq('table_name', table);
-    const { data, error } = await query;
+    const days = range === 'all' ? 0 : Number(range);
+    const { data, error } = await supabaseClient.rpc('security_audit_feed', {
+        p_days: Number.isFinite(days) && days > 0 ? days : 0,
+        p_table: table || null,
+        p_category: category === 'all' ? null : category,
+        p_limit: SECURITY_AUDIT_LIMIT
+    });
     if (error) {
         securityAuditRows = [];
         preview.innerHTML = '<p class="report-preview-empty">تعذر قراءة السجل. جرّب تاني.</p>';
@@ -132,11 +141,10 @@ async function loadSecurityAudit() {
         return;
     }
     securityAuditRows = Array.isArray(data) ? data : [];
-    await securityAuditResolveActors();
     renderSecurityAudit();
     if (statusEl) {
         statusEl.textContent = securityAuditRows.length
-            ? 'بنعرض آخر ' + securityAuditRows.length + ' حدث في الفترة المحددة.'
+            ? 'بنعرض ' + securityAuditRows.length + ' حدث في الفترة المحددة.'
             : 'مفيش أحداث في الفترة دي.';
     }
 }
