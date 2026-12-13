@@ -1,6 +1,8 @@
-    <!-- One quiet line at the top of the page when a new release is on its way: in flow, so it
-         pushes the content down instead of covering it, and no button to tap. -->
+    <!-- One quiet line at the top of the page when a new release is ready: in flow, so it
+         pushes the content down instead of covering it, and it carries the one button that
+         takes the update. -->
     <div id="releaseUpdateBar" role="status" aria-live="polite" class="release-update-bar hidden">
-        <span id="releaseUpdateBarText">فيه تحديث جديد — بنجهزه</span>
+        <span id="releaseUpdateBarText">فيه نسخة جديدة، حدّث لما تخلص</span>
+        <button type="button" id="releaseUpdateButton" class="release-update-bar-button">حدّث الآن</button>
         <span class="release-update-bar-progress" aria-hidden="true"></span>
     </div>

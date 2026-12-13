@@ -90,8 +90,8 @@ jobs:
             printf '%s' "$acc"
           }
 
-          # الستة بيشتغلوا على كل push لـmain، فالبوابة بسيطة: استنى الستة على نفس
-          # الكوميت اللي هيتنشر. مفيش استنتاجات.
+          # الشيكات كلها بتشتغل على كل push لـmain، فالبوابة بسيطة: استنى الستة
+          # (شظايا Chromium الستة + Node + Drift) على نفس الكوميت اللي هيتنشر.
           required=(
             "Node regression tests"
             "Migration drift"
@@ -99,6 +99,8 @@ jobs:
             "Chromium smoke and settings flows (2)"
             "Chromium smoke and settings flows (3)"
             "Chromium smoke and settings flows (4)"
+            "Chromium smoke and settings flows (5)"
+            "Chromium smoke and settings flows (6)"
           )
 
           # النداء هنا مش جوه <(...) عن قصد: process substitution بتخفي فشل النداء،

@@ -11,6 +11,7 @@ const swRegister = fs.readFileSync(path.join(root, 'js', 'sw-register.js'), 'utf
 const app = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8');
 // Modules loaded on demand (js/assistant.js) build their URL in state.js instead of a page tag.
 const state = fs.readFileSync(path.join(root, 'js', 'state.js'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
 
 test('service worker is valid JavaScript and bumps the app cache', () => {
     assert.doesNotThrow(() => new vm.Script(sw, { filename: 'sw.js' }));
@@ -139,8 +140,14 @@ test('the running release is compared with version.json on every load', () => {
     assert.match(swRegister, /if \(!deployed\) return;/);
 });
 
-test('a new deployment reloads the app automatically instead of offering a card', () => {
+test('a new deployment offers the update instead of reloading the open app', () => {
     assert.match(swRegister, /let updatePending = false/);
+    // The reload drops the session the user is working in, so it is the user's
+    // decision: the line offers the release and its one button takes it.
+    assert.match(swRegister, /let updateAccepted = false;/);
+    assert.match(swRegister, /const button = event\.target instanceof Element \? event\.target\.closest\('#releaseUpdateButton'\) : null;/);
+    assert.match(swRegister, /updateAccepted = true;/);
+    assert.match(swRegister, /if \(!updateAccepted && !onSignInScreen\(\)\) return;/);
     // Nothing the user is in the middle of is cut off: unsaved typing, an open
     // form and a save that has not come back yet all hold the reload back.
     assert.match(swRegister, /const appIsBusy = \(\) => hasUnsavedFieldValue\(\) \|\| writesInFlight > 0 \|\| openFormHasContent\(\);/);
@@ -148,34 +155,45 @@ test('a new deployment reloads the app automatically instead of offering a card'
     assert.match(swRegister, /if \(method === 'GET' \|\| method === 'HEAD'\) return nativeFetch\(\.\.\.args\);/);
     assert.match(swRegister, /const GATE_DIALOG_IDS = \['pinLockModal'\];/);
     assert.match(swRegister, /updatePending = true;\s*applyPendingUpdate\(\);/);
-    // A busy app announces the update instead of silently waiting.
-    assert.match(swRegister, /if \(appIsBusy\(\)\) \{\s*setUpdateBar\(/);
+    // A busy app still hears about the update, and keeps its work.
+    assert.match(swRegister, /if \(appIsBusy\(\)\) return;/);
     assert.match(swRegister, /reloading = true;[\s\S]*?location\.replace\(url\.toString\(\)\);/);
     assert.match(swRegister, /setInterval\(\(\) => \{ if \(updatePending\) applyPendingUpdate\(\); \}, 5000\)/);
 });
 
-test('a pending update is announced immediately and applies itself', () => {
-    // No silent wait and no delayed bar: the user hears about every update the
-    // moment it is known, and the update lands without any tap.
+test('the sign-in screen is the one screen that takes the update by itself', () => {
+    // No session and nothing typed into it, so the reload costs the user nothing.
+    assert.match(swRegister, /const onSignInScreen = \(\) => \{/);
+    assert.match(swRegister, /document\.body\.classList\.contains\('session-locked'\)/);
+    assert.match(swRegister, /const lock = document\.getElementById\('pinLockModal'\);/);
+    assert.match(swRegister, /return Boolean\(lock && !lock\.classList\.contains\('hidden'\)\);/);
+    // A save that has not landed still holds it back, even there.
+    assert.match(swRegister, /if \(appIsBusy\(\)\) return;/);
+});
+
+test('a pending update is announced at once with the one button that takes it', () => {
+    // No silent wait and no delayed bar: the user hears about every release the
+    // moment it is known, and decides when to move to it.
     assert.ok(!swRegister.includes('UPDATE_BAR_DELAY'), 'no delayed bar: pending updates are announced immediately');
     assert.match(swRegister, /const UPDATE_NOTICE_DELAY = 1500;/);
     assert.match(swRegister, /document\.getElementById\('releaseUpdateBar'\)/);
     assert.match(swRegister, /bar\.classList\.remove\('hidden'\)/);
-    // one quiet line, no button: nothing to tap, nothing floating over the content
-    assert.doesNotMatch(swRegister, /releaseUpdateButton/);
-    assert.doesNotMatch(html, /releaseUpdateButton/);
-    assert.match(swRegister, /const UPDATE_TEXT_PENDING = 'فيه تحديث جديد — بنجهزه';/);
+    assert.match(swRegister, /const UPDATE_TEXT_READY = 'فيه نسخة جديدة، حدّث لما تخلص';/);
     assert.match(swRegister, /const UPDATE_TEXT_DONE = 'تم التحديث';/);
+    // One quiet line in the page flow, carrying one button.
     assert.match(html, /id="releaseUpdateBar" role="status"/);
     assert.match(html, /id="releaseUpdateBarText"/);
+    assert.match(html, /<button type="button" id="releaseUpdateButton"/);
+    assert.match(html, /id="releaseUpdateBarText">فيه نسخة جديدة، حدّث لما تخلص</);
     assert.doesNotMatch(html, /id="releaseUpdateBar"[^>]*fixed/);
     assert.doesNotMatch(html, /id="releaseUpdateBar"[^>]*bg-slate-900/);
+    // The offer goes away with its button once the page is on the new release.
+    assert.match(css, /\.release-update-bar\.is-done \.release-update-bar-button \{ display: none; \}/);
 });
 
 test('the in-app update banner is gone for good', () => {
     // The user dropped the "update available" card; the app updates itself.
     // Nothing may bring the card, its text, its buttons or its palette back.
-    const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
     for (const [name, source] of [['js/sw-register.js', swRegister], ['css/style.css', css], ['index.html', html]]) {
         for (const leftover of ['showUpdateCard', 'closeUpdateCard', 'updateDeferred', 'updateCard', '--update-toast', 'تحديث الآن', 'يتوفر تحديث جديد']) {
             assert.ok(!source.includes(leftover), `${name} must not keep the update banner (${leftover})`);

@@ -443,6 +443,7 @@ function exportCashForecastCsv() {
     const report = getSelectedCashForecastSnapshot();
     if (!report) return;
     downloadCsv(cashForecastFileBase(report) + '.csv', cashForecastCsvRows(report));
+    toast('تم تصدير تقرير توقعات الخزنة', 'success');
 }
 
 function exportCashForecastExcel() {

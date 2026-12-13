@@ -825,6 +825,7 @@ function exportCashFlowCsv() {
     const toKey = monthLabelToKey(report.toMonth) || String(Date.now());
     const suffix = report.cashAccountFilter ? '_' + report.cashAccountFilter : '';
     downloadCsv('manzil_cashflow_' + fromKey.slice(0, 7) + '_' + toKey.slice(0, 7) + suffix + '.csv', cashFlowCsvRows(report));
+    toast('تم تصدير تقرير الخزنة الرئيسي', 'success');
 }
 
 function exportCashFlowExcel() {
@@ -1369,6 +1370,7 @@ function exportApartmentsCsv() {
     const toKey = monthLabelToKey(report.toMonth) || String(Date.now());
     const suffix = report.residentFilter ? '_' + report.residentFilter : '';
     downloadCsv('manzil_apartments_' + fromKey.slice(0, 7) + '_' + toKey.slice(0, 7) + suffix + '.csv', apartmentsCsvRows(report));
+    toast('تم تصدير تقرير الشقق', 'success');
 }
 
 function exportApartmentsExcel() {
