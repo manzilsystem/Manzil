@@ -8844,3 +8844,10 @@ body.owner-mode .header-more { display: none !important; }
     cursor: pointer;
     opacity: var(--opacity-75);
 }
+
+/* الرئيسية: dash-hero وquick-action وdash-chip على نفس حالات الديزاين سيستم — نفس حلقة التركيز
+   ونفس الانتقال ونفس active/disabled. حجم الخط مش بيتغيّر في أي قاعدة هنا. */
+.dash-hero, .quick-action, .dash-chip { transition: border-color var(--motion-200) var(--ease-standard), background-color var(--motion-200) var(--ease-standard), transform var(--motion-200) var(--ease-standard); }
+.dash-hero:focus-visible, .quick-action:focus-visible, .dash-chip:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.dash-chip:active { transform: translateY(1px); }
+.dash-hero:disabled, .quick-action:disabled, .dash-chip:disabled { opacity: var(--opacity-65); cursor: not-allowed; transform: none; }
