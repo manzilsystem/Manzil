@@ -342,10 +342,22 @@
             const receiptNo = item => receiptNoById.get(String(item && item.id)) || '';
             const receipts = (appData.income || [])
                 .map(item => ({ item, person: (appData.residents || []).find(r => r.id === item.residentId) }))
-                .filter(entry => !q || normalize([entry.item.month, entry.item.amount, entry.item.notes,
-                    entry.item.id, receiptRef(entry.item), receiptNo(entry.item),
-                    entry.person && entry.person.name, entry.person && ('شقه ' + String(entry.person.apartmentNumber || '')),
-                    entry.person && entry.person.apartmentNumber].join(' ')).includes(q))
+                .filter(entry => {
+                    if (!q) return true;
+                    // نفس قاعدة الشقق: رقم صافي = مطابقة كاملة لرقم الشقة أو موبايل من ٤ أرقام
+                    // أو نص فيه نفس الرقم. من غير كده «7» كانت بتجيب إيصالات شقة 17 و27.
+                    if (/^\d+$/.test(q)) {
+                        return (entry.person && apartmentNumberMatches(q, entry.person.apartmentNumber))
+                            || (entry.person && phoneMatchesQuery(q, entry.person.phone))
+                            || normalize([entry.item.month, entry.item.amount, entry.item.notes,
+                                entry.item.id, receiptRef(entry.item), receiptNo(entry.item),
+                                entry.person && entry.person.name].join(' ')).includes(q);
+                    }
+                    return normalize([entry.item.month, entry.item.amount, entry.item.notes,
+                        entry.item.id, receiptRef(entry.item), receiptNo(entry.item),
+                        entry.person && entry.person.name, entry.person && ('شقه ' + String(entry.person.apartmentNumber || '')),
+                        entry.person && entry.person.apartmentNumber].join(' ')).includes(q);
+                })
                 .slice(0, q ? 6 : 3)
                 .map(entry => {
                     const item = entry.item;
