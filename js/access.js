@@ -1642,6 +1642,7 @@ function renderOwnerPortal() {
     هتفضل على القديم والرقم يلف. بنزامنها من النص اللي في الـDOM فعلاً. */
 function syncOwnerRingNumberLen(scope) {
     const root = scope || document;
+    if (!root || typeof root.querySelectorAll !== 'function') return;
     root.querySelectorAll('.ow-ring-number').forEach((el) => {
         const digits = String(el.textContent || '').replace(/[^0-9٠-٩]/g, '').length;
         if (digits && el.dataset.len !== String(digits)) el.dataset.len = String(digits);
