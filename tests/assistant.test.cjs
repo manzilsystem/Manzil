@@ -3446,6 +3446,19 @@ test('fullpath: «ازاي أعدل مصروف؟» بترد خطوات التع�
     assert.equal(vm.runInContext('JSON.stringify(assistantOperationDraft)', context), 'null', 'سؤال تعديل بصيغة ازاي ميفتحش مسودة');
 });
 
+test('fullpath: سؤال «ازاي» عن التعديل أو الحذف ميفتحش معاينة تعديل', () => {
+    const { context, api } = createHarness(true, { role: 'manager' });
+    for (const question of ['ازاي أعدل اشتراك شقة ٧', 'ازاي أحذف مصروف', 'إزاي أعدل بيانات شقة ٧']) {
+        const answer = api.answerAssistantQuery(question, NOW);
+        assert.notEqual(answer.id, 'mutation-edit-preview', question + ' فتحت معاينة تعديل');
+        assert.notEqual(answer.id, 'mutation-delete-preview', question + ' فتحت معاينة حذف');
+        assert.notEqual(answer.id, 'mutation-needs-clarification', question + ' رجعت توضيح تحويل');
+        assert.equal(vm.runInContext('JSON.stringify(assistantOperationDraft)', context), 'null', question);
+    }
+    // الأمر الصريح لسه بيمسك التعديل.
+    assert.equal(api.answerAssistantQuery('عدّل اشتراك شقة ٧ لـ ٢٥٠', NOW).id, 'operation-missing');
+});
+
 test('fullpath: «ازاي أشوف المصروفات؟» بتروح لقايمة المصروفات', () => {
     const { context, api } = createHarness(true, { role: 'manager' });
     for (const question of ['ازاي أشوف المصروفات؟', 'إزاي أعرض المصروفات', 'ازاي الاقي المصروفات']) {

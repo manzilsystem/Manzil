@@ -1926,6 +1926,8 @@ function parseAssistantMutationCommand(text, now = appNow()) {
     if (assistantIsOwner()) return null;
     const raw = String(text || '').trim();
     const normalized = normalizeAssistantArabic(raw);
+    // «ازاي أعدل اشتراك شقة ٧؟» استفسار عن الطريقة، مش أمر تعديل: مايفتحش معاينة تعديل.
+    if (/(?:^|\s)(?:ازاي|ازاي|إزاي|كيف)(?:\s|$)/.test(normalized)) return null;
     const action = /(?:احذف|امسح|الغ|حذف)/.test(normalized) ? 'delete'
         : /(?:عدل|تعديل|تغيير|صحح|غير\s+(?:المبلغ|البيانات|التاريخ|الشهر|الوصف))/.test(normalized) ? 'edit' : null;
     if (!action) return null;
@@ -4332,13 +4334,14 @@ function buildAssistantIncomeHowToAnswer() {
 function buildAssistantExpenseEditHowToAnswer() {
     return {
         id: 'help',
-        title: 'إزاي تعدل مصروف؟',
+        title: 'إزاي تعدل أو تحذف مصروف؟',
         html: `${assistantList([
             'افتح «المصروفات» ودور على المصروف في السجل (تقدر تستخدم الفلاتر بالفئة أو الشهر).',
             'اضغط «تعديل» على سطر المصروف.',
             'عدّل الوصف أو المبلغ أو الفئة أو الصندوق أو شهر الاستحقاق.',
             'راجع المعاينة قبل الحفظ، وشوف أثر التعديل على رصيد الخزنة.',
-            'اضغط حفظ. التعديل بيتسجل في سجل التدقيق باسم اللي عدّل والوقت.'
+            'اضغط حفظ. التعديل بيتسجل في سجل التدقيق باسم اللي عدّل والوقت.',
+            'وللحذف: نفس القايمة فيها «حذف» على سطر المصروف، والحذف مش بينفذ غير بعد تأكيد صريح.'
         ])}${assistantNote('أو قولي: «عدّل مصروف الكهرباء لـ ٩٠٠» وأنا أجهز المعاينة، ومش بتتحفظ غير بعد تأكيدك.')}`
     };
 }
