@@ -3,6 +3,7 @@
     let reloading = false;
     let controllerChanges = 0;
     let updatePending = false;
+    let updateAccepted = false;
     let pendingRelease = '';
     let releaseCheckRunning = false;
     const hadController = Boolean(navigator.serviceWorker.controller);
@@ -140,15 +141,16 @@
     // in it, a save that has not come back yet.
     const appIsBusy = () => hasUnsavedFieldValue() || writesInFlight > 0 || openFormHasContent();
 
-    // Every pending update is announced the moment it is known. When the app is
-    // idle the reload follows after a short notice so it never reads as a
-    // crash; while the user is typing, the bar says the update is coming and it
-    // applies itself at the first idle moment. Nothing ever waits for a tap.
+    // A new release is offered, never forced. Reloading on its own drops the
+    // session the user is working in, so the app keeps running on the release it
+    // started with and the line at the top says a new one is ready; the reload
+    // happens when the user takes it. The sign-in screen is the one place with
+    // nothing to lose, so there the update applies itself after a short notice.
     const UPDATE_NOTICE_DELAY = 1500;
-    const UPDATE_TEXT_PENDING = 'فيه تحديث جديد — بنجهزه';
+    const UPDATE_TEXT_READY = 'فيه نسخة جديدة، حدّث لما تخلص';
     const UPDATE_TEXT_DONE = 'تم التحديث';
-    // The line sits in the page flow at the top: it never floats over the content and carries no
-    // button, so the update is something the user notices rather than something they must dismiss.
+    // The line sits in the page flow at the top: it never floats over the content,
+    // and it carries the one button that takes the update.
     const setUpdateBar = (message, done) => {
         const bar = document.getElementById('releaseUpdateBar');
         if (!bar || reloading) return;
@@ -161,6 +163,24 @@
         const bar = document.getElementById('releaseUpdateBar');
         if (bar) bar.classList.add('hidden');
     };
+    // The sign-in screen holds no session and nothing typed into it, so a pending
+    // update may reload it without costing the user anything. Every other screen
+    // keeps working and waits for the tap.
+    const onSignInScreen = () => {
+        if (document.body.classList.contains('session-locked')) return true;
+        const lock = document.getElementById('pinLockModal');
+        return Boolean(lock && !lock.classList.contains('hidden'));
+    };
+    // Taking the update is the user's call, and the only thing that reloads the
+    // page on a working screen.
+    document.addEventListener('click', event => {
+        const button = event.target instanceof Element ? event.target.closest('#releaseUpdateButton') : null;
+        if (!button || reloading) return;
+        updateAccepted = true;
+        const bar = document.getElementById('releaseUpdateBar');
+        if (bar) bar.classList.add('is-applying');
+        applyPendingUpdate();
+    });
     const reloadForUpdate = () => {
         reloading = true;
         // A release reload carries the release id, which is a URL the browser has
@@ -190,41 +210,40 @@
     let retryTimer = 0;
     const applyPendingUpdate = () => {
         if (reloading || !updatePending || applyScheduled) return;
-        // Reloading over a field the user is typing in, an open form or a save
-        // that is still in flight would discard their work. Announce the waiting
-        // update and let the retry apply it at the first idle moment, so nothing
-        // the user did is ever lost.
-        if (appIsBusy()) {
-            setUpdateBar(UPDATE_TEXT_PENDING);
-            return;
-        }
-        // A reload for this release was already tried and the page came back on
-        // the old shell: the host is still serving its cached copy. Wait out the
-        // retry interval instead of looping, and stop once the tries are spent.
+        // A reload the user already took is not asked for twice: while the host
+        // still serves its cached shell the page comes back on the previous
+        // release, so the attempt is retried on a backoff instead of prompting
+        // again, and the tries stop once they are spent.
         if (pendingRelease && readReloadGuard() === pendingRelease) {
             if (readStoredNumber(RELOAD_TRIES_KEY) >= RELOAD_TRIES) {
-                setUpdateBar(UPDATE_TEXT_PENDING);
+                setUpdateBar(UPDATE_TEXT_READY);
                 return;
             }
             const waited = Date.now() - readStoredNumber(RELOAD_AT_KEY);
             const delay = retryDelay(readStoredNumber(RELOAD_TRIES_KEY));
             if (waited < delay) {
-                setUpdateBar(UPDATE_TEXT_PENDING);
+                setUpdateBar(UPDATE_TEXT_READY);
                 if (!retryTimer) {
                     retryTimer = setTimeout(() => { retryTimer = 0; applyPendingUpdate(); }, delay - waited);
                 }
                 return;
             }
         }
+        // The line says a new release is ready the moment it is known, and stays
+        // until the user takes it.
+        setUpdateBar(UPDATE_TEXT_READY);
+        // Nothing is ever cut off: a save still in flight, a form with something
+        // in it or unsaved typing hold the reload back until it all lands.
+        if (appIsBusy()) return;
+        // On a working screen the reload waits for the user; the sign-in screen
+        // has nothing to lose and takes it on its own.
+        if (!updateAccepted && !onSignInScreen()) return;
         applyScheduled = true;
-        setUpdateBar(UPDATE_TEXT_PENDING);
         setTimeout(() => {
             applyScheduled = false;
             if (reloading || !updatePending) return;
-            if (appIsBusy()) {
-                setUpdateBar(UPDATE_TEXT_PENDING);
-                return;
-            }
+            if (appIsBusy()) return;
+            if (!updateAccepted && !onSignInScreen()) return;
             reloadForUpdate();
         }, UPDATE_NOTICE_DELAY);
     };

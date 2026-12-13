@@ -804,7 +804,7 @@ body.modal-open #toastContainer{ top: .5rem; }
 body.modal-open{ overflow: hidden; }
 #pinLockModal #pinErrorMsg.text-rose-400{ color: var(--auth-error-ink); }
 #pinLockModal #pinErrorMsg{ color: var(--auth-error-ink) !important; }
-.release-update-bar{ position: relative; display: flex; align-items: center; justify-content: center; padding: var(--space-40) var(--space-75); font-size: var(--font-72); font-weight: var(--weight-700); line-height: var(--leading-150); color: var(--text-muted); background: var(--bg-card); border-bottom: 1px solid var(--border-color); overflow: hidden; }
+.release-update-bar{ position: relative; display: flex; align-items: center; justify-content: center; gap: var(--space-70); padding: var(--space-40) var(--space-75); font-size: var(--font-72); font-weight: var(--weight-700); line-height: var(--leading-150); color: var(--text-muted); background: var(--bg-card); border-bottom: 1px solid var(--border-color); overflow: hidden; }
 .release-update-bar.hidden{ display: none; }
 @media screen and (max-width: 640px){
 [role="dialog"], [role="alertdialog"], #settingsModal, #settingsModal .settings-hero-stats > div, #settingsModal .settings-section-toolbar, #settingsModal .settings-footer{ backdrop-filter: none; -webkit-backdrop-filter: none; }
