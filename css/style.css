@@ -7220,7 +7220,9 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-account-rows dd { margin: var(--space-none); font-size: var(--ow-fs-body); font-weight: var(--weight-800); text-align: end; overflow-wrap: anywhere; }
 /* الزر ده مش زر «بلّغ المدير» بتاع كارت الشهر: كلاس لوحده عشان شبكة الشهر وقواعدها
    ما تتأثرش، والاختبارات اللي بتدور على .ow-cta .ow-btn تفضل تلاقي زرار واحد. */
-.ow-account-cta { display: grid; gap: var(--ow-1); justify-items: start; margin-top: var(--ow-2); }
+.ow-account-cta { display: grid; gap: var(--ow-1); justify-items: stretch; margin-top: var(--ow-2); }
+/* أزرار المودال على قاعدة واحدة: «تغيير الرقم السري» بعرض الكارت زي «تم». */
+.ow-account-cta .ow-btn-main { width: 100%; }
 .ow-account-cta .ow-muted { text-align: start; }
 
 /* ---- page head: the greeting, then where this account sits ---- */
@@ -7234,7 +7236,7 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
    والتطبيق في بلوك واحد، مش كنترولات مفرودة في الهيدر ولا نافذة طايرة. */
 .ow-settings-notifs { display: grid; gap: var(--ow-1); margin-top: var(--ow-2); padding-top: var(--ow-2); border-top: 1px solid var(--ow-hair); }
 .ow-settings-label { margin: var(--space-none); font-size: var(--ow-fs-label); font-weight: var(--weight-800); color: var(--text-muted); }
-.ow-settings-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ow-1) var(--ow-2); }
+.ow-settings-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ow-1) var(--ow-2); }
 .ow-settings-controls .ow-switch { margin-inline-start: var(--space-none); }
 /* في اللوحة الدوّاس بياخد 44px (قاعدة أهداف اللمس) فبيطلع مربع تقريبًا؛
    بنوسّعه لبِلة حقيقية بنفس الارتفاع. */
@@ -7242,6 +7244,8 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .ow-settings-controls .ow-switch span { top: .25rem; inset-inline-start: .25rem; width: 2.25rem; height: 2.25rem; }
 .ow-settings-controls .ow-switch[aria-checked="true"] span { inset-inline-start: calc(100% - 2.5rem); }
 .ow-settings-controls .ow-strip-note { display: inline; margin-inline-start: var(--space-none); }
+/* شريط التثبيت بياخد سطر لوحده، فالسطر الأول يبقى نص الإشعارات يمين والسويتش شمال. */
+.ow-settings-controls .ow-install { flex-basis: 100%; justify-content: flex-start; }
 /* إعدادات الحساب مدخلها ترس في هيدر التطبيق، فالسكشن نفسه مش بياخد مساحة في
    الصفحة إلا لما المستخدم يفتحه. */
 .ow-sec-account:not(.is-open) { display: none; }
@@ -7281,7 +7285,10 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
    wrong for a switch: it stretched the 3rem x 1.75rem pill into a 51x44 blue circle. The switch keeps
    its own height and gets its 44px target from the row instead. */
 .ow-strip-note + .ow-switch { margin-inline-start: var(--ow-2); }
-.ow-install { display: inline-flex; align-items: center; gap: var(--space-35); }
+.ow-install { display: inline-flex; align-items: center; gap: var(--space-none); }
+/* زر إخفاء شريط التثبيت بيلزق في النص: مساحة اللمس 44px بتفضل زي ما هي،
+   بس العلامة نفسها بتقعد على حد الصندوق الناحية النص بدل ما تعوم في النص. */
+.ow-install .ow-chip-x { display: inline-flex; align-items: center; justify-content: flex-start; }
 .ow-chip { min-height: 2.75rem; padding: var(--space-none) var(--space-60); font-size: var(--ow-fs-micro); font-weight: var(--weight-700); color: var(--text-muted); text-decoration: underline; text-underline-offset: .3em; }
 .ow-chip-x { min-width: 2.75rem; min-height: 2.75rem; color: var(--text-muted); font-size: var(--font-120); }
 .ow-install-steps { flex-basis: 100%; font-size: var(--ow-fs-micro); color: var(--text-muted); line-height: var(--leading-160); justify-content: space-between; }
@@ -7535,6 +7542,9 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
     #ownerPortal { --ow-gap: var(--ow-4); }
     .ow-head { padding-bottom: var(--ow-1); }
     .ow-head-side { flex: 0 0 auto; flex-direction: row; align-items: center; justify-content: flex-end; gap: var(--space-70); flex-wrap: wrap; }
+    /* الشعار بيتكتب مرة واحدة على الواسع: النسخة اللي في الهيدر جنب الترحيب،
+       والنسخة اللي في ow-head-side كانت بتطلع معاها على نفس السطر. */
+    .ow-head-side .ow-readonly { display: none; }
     .ow-greeting { font-size: clamp(2.05rem, 2.2vw, 2.05rem); }
     .ow-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--ow-3); row-gap: var(--ow-3); }
     .ow-month { grid-template-columns: 13rem minmax(0, 1fr); column-gap: var(--ow-5); }
