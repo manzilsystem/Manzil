@@ -1,7 +1,7 @@
 name: Migration backup gate
 # بوابة قبل الدمج: أي PR فيه ملف هجرة ما يتدمجش غير لما يكون فيه نسخة احتياطية
-# متحققة أحدث من ٤٥ دقيقة، وبنحفظ صورة حالة الإنتاج «قبل» عشان فحص ما بعد الدمج
-# يقارن عليها.
+# متحققة أحدث من ٤٥ دقيقة. لقطة حالة الإنتاج «قبل» مابقتش بتتحفظ هنا: الـartifacts في ريبو عام
+# بيقراها أي حساب GitHub (راجع docs/ops-production-migrations.md).
 #
 # السبب: هجرة على main بتتطبّق على الإنتاج لحظة الدمج، فـ«قبل التطبيق» بقى «قبل الدمج».
 # مفيش `paths` هنا بقصد: لو الفلتر ده اتحدد، الـworkflow مش بيتشغّلش على PRs
@@ -66,21 +66,3 @@ jobs:
             exit 1
           fi
           echo "fresh backup: $row"
-
-      - name: Snapshot production state before the merge
-        if: steps.detect.outputs.count != '0'
-        env:
-          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-        run: |
-          set -euo pipefail
-          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f scripts/ops-production-state.sql > /tmp/before.txt
-          echo "state lines: $(wc -l < /tmp/before.txt)"
-          grep -c '^ledger|' /tmp/before.txt | sed 's/^/ledger rows: /'
-
-      - name: Keep the pre-merge snapshot
-        if: steps.detect.outputs.count != '0'
-        uses: actions/upload-artifact@v4
-        with:
-          name: production-state-before-${{ github.event.pull_request.head.sha }}
-          path: /tmp/before.txt
-          retention-days: 14
