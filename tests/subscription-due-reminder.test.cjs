@@ -75,7 +75,9 @@ test('it is a collection_due notification so the kind list does not change', () 
 test('the function is locked down and the manager app is the trigger', () => {
     assert.match(sql, /revoke all on function public\.notify_subscription_due_if_needed\(integer\) from public, anon;/);
     assert.match(sql, /grant execute on function public\.notify_subscription_due_if_needed\(integer\) to authenticated, service_role;/);
-    assert.match(supabase, /supabaseClient\.rpc\('notify_subscription_due_if_needed'\)/);
+    // الكلاينت مابقاش بينادي دالة التوليد: pg_cron هو اللي بيعملها، والنداء القديم كان 403.
+    assert.equal(supabase.includes('notify_subscription_due_if_needed'), false, 'مفيش نداء من المتصفح');
+    assert.equal(supabase.includes('checkSubscriptionDueNotification'), false, 'الغلاف القديم اتشال');
 });
 
 test('the docs name the new producer for collection_due', () => {
