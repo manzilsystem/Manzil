@@ -11,20 +11,28 @@ const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
 // الكتالوجات الحقيقية من نفس الـpartials اللي الصفحة بتبنيها (مش قايمة مكتوبة في التست).
+const textOf = (html) => String(html || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+const tagText = (html, tag) => textOf((String(html || '').match(new RegExp('<' + tag + '>([\\s\\S]*?)</' + tag + '>')) || [])[1]);
+
+// الاسم المعروض هو <b> جوه الزر، والوصف <small> — نفس اللي البحث بيعرضه ويطابق عليه.
 function realCatalogs() {
     const modals = read('src/partials/modals.html');
     const tabs = read('src/partials/main-tabs.html');
     const settings = [...modals.matchAll(/data-settings-nav="([^"]+)"[^>]*>([\s\S]*?)<\/(?:button|a)>/g)]
-        .map(([, key, body]) => ({ key, label: body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() }));
+        .map(([, key, body]) => ({ key, label: tagText(body, 'b'), desc: tagText(body, 'small') }));
     const reports = [...tabs.matchAll(/class="report-index-item[^"]*"[^>]*data-report-nav="([^"]+)"[^>]*>([\s\S]*?)<\/button>/g)]
-        .map(([, key, body]) => ({ key, label: body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() }));
+        .map(([, key, body]) => ({ key, label: tagText(body, 'b'), desc: tagText(body, 'small') }));
     return { settings, reports };
 }
 
 function fakeDocument(settings, reports) {
+    // زي المتصفح بالظبط: textContent بيجمع الاسم والوصف ملزوقين، والـ<b>/<small> منفصلين.
     const make = (list, attr) => list.map(item => ({
         getAttribute: (name) => (name === attr ? item.key : null),
-        textContent: item.label
+        textContent: item.label + item.desc,
+        querySelector: (sel) => (sel === 'b'
+            ? { textContent: item.label }
+            : sel === 'small' ? { textContent: item.desc } : null)
     }));
     return {
         readyState: 'complete',
@@ -101,6 +109,50 @@ test('«عرض كل النتائج» بيظهر لما مجموعة تتقص، �
     const all = DS.search.query('اعلان', true);
     assert.strictEqual(all.find(g => g.title === 'الإعلانات').items.length, 12);
     assert.ok(!all.find(g => g.title === 'المزيد'), 'مفيش «المزيد» بعد عرض الكل');
+});
+
+test('«إعدادات» و«إعداد» بيوصلوا لمدخل الإعدادات نفسه، مش لأقسامه بس', () => {
+    const { DS } = loadDs(STATE);
+    for (const q of ['إعدادات', 'اعدادات', 'إعداد']) {
+        const group = DS.search.query(q).find(g => g.title === 'أقسام الإعدادات');
+        assert.ok(group, 'مفيش مجموعة إعدادات لكلمة ' + q);
+        assert.strictEqual(group.items[0].title, 'الإعدادات', q);
+        assert.strictEqual(group.items.length, 1, q);
+    }
+    // القسم الداخلي لسه بيتلاقي باسمه، والمدخل الجديد مابيزحمش نتيجة تانية.
+    const section = DS.search.query('احتياطي').find(g => g.title === 'أقسام الإعدادات');
+    assert.ok(section);
+    assert.ok(!section.items.some(item => item.title === 'الإعدادات'));
+});
+
+test('اسم القسم أو التقرير في البحث منفصل عن وصفه — مفيش لزق زي «الإيصالاترسالة الشكر»', () => {
+    const { DS, settings, reports } = loadDs(STATE);
+    const labels = flat(DS.search.query('', true));
+    for (const item of [...settings, ...reports]) {
+        assert.ok(item.label, 'الاسم فاضي');
+        assert.ok(labels.includes(item.label), 'الاسم مش موجود في نتائج البحث: ' + item.label);
+        if (item.desc) assert.ok(!item.label.includes(item.desc), 'الوصف ملزوق بالاسم: ' + item.label);
+    }
+    // الوصف لسه بيتطابق زي الأول، عشان البحث مايخسرش تغطية.
+    assert.strictEqual(titles(DS.search.query('رسالة الشكر')), 'أقسام الإعدادات');
+});
+
+test('عدّاد الفوتر بيعرض إجمالي النتائج، مش عدد الصفوف المرسومة', () => {
+    const many = { ...STATE, notices: Array.from({ length: 12 }, (_, i) => ({ id: 'n' + i, text: 'إعلان رقم ' + (i + 1), date: '2026-12-0' + ((i % 9) + 1) })) };
+    const { DS } = loadDs(many);
+    const capped = DS.search.query('إعلان');
+    const rendered = capped.reduce((count, group) => count + group.items.length, 0);
+    assert.ok(rendered < 12, 'لازم يكون فيه قص');
+    assert.strictEqual(DS.search.total(capped), 12, 'الإجمالي لازم يعد المخفي كمان');
+    assert.match(DS.search.countLabel(DS.search.total(capped)), /12\s+نتيجة/);
+    // نفس الرقم بعد «عرض كل النتائج» — الرقم مايتغيرش لما المستخدم يوسّع.
+    assert.strictEqual(DS.search.total(DS.search.query('اعلان', true)), 12);
+    // نتيجة واحدة وصفر نتائج — على الحالة الأصلية اللي فيها إعلانين.
+    const { DS: base } = loadDs(STATE);
+    assert.strictEqual(base.search.total(base.search.query('حملة نظافة')), 1);
+    assert.strictEqual(base.search.countLabel(1), 'نتيجة واحدة');
+    assert.strictEqual(base.search.total(base.search.query('حاجة مش موجودة خالص')), 0);
+    assert.strictEqual(base.search.countLabel(0), 'لا نتائج');
 });
 
 test('«إيصال» و«تحصيل» بيوصلوا لحركات التحصيل لأن الكلمة مطبوعة في الصف نفسه', () => {

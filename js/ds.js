@@ -232,6 +232,27 @@
     const SEARCH_LIMITS = { residents: 8, receipts: 6, expenses: 5, notices: 5, ownerReports: 5, adjustments: 5, settings: 4, reports: 4 };
     const SEARCH_LIMITS_EMPTY = { residents: 4, receipts: 3 };
 
+    // عدّاد نتائج البحث بصيغة عربية سليمة. «٥» بيتقري زي الصفر على الشاشة،
+    // فالصيغة الكلامية أوضح: «لا نتائج» / «نتيجة واحدة» / «نتيجتين» / «٥ نتائج» / «١١ نتيجة».
+    const SEARCH_RESULT_FORMS = { zero: 'لا نتائج', one: 'نتيجة واحدة', two: 'نتيجتين', few: 'نتائج', many: 'نتيجة' };
+    function searchCountLabel(total) {
+        const value = Math.max(0, Math.round(Number(total) || 0));
+        if (typeof global.arabicCount === 'function') return global.arabicCount(value, SEARCH_RESULT_FORMS);
+        if (value === 0) return SEARCH_RESULT_FORMS.zero;
+        if (value === 1) return SEARCH_RESULT_FORMS.one;
+        if (value === 2) return SEARCH_RESULT_FORMS.two;
+        return DS.number(value) + ' ' + (value <= 10 ? SEARCH_RESULT_FORMS.few : SEARCH_RESULT_FORMS.many);
+    }
+
+    // إجمالي النتائج المطابقة، مش عدد الصفوف المرسومة: صف «عرض كل النتائج»
+    // نفسه مش نتيجة، والنتايج اللي وراه لازم تتعد برضه.
+    function searchResultTotal(groups) {
+        return (groups || []).reduce((sum, group) => {
+            if (!group || group.title === 'المزيد') return sum;
+            return sum + (group.items ? group.items.length : 0) + (group.hidden || 0);
+        }, 0);
+    }
+
     // كتالوجات بتتقرا من نفس الـDOM اللي الشاشة بتقراه (أقسام الإعدادات وأسماء التقارير)،
     // عشان مايبقاش فيه قايمة مكررة هنا تتفرّق مع الوقت. لو الـDOM مش موجود بترجع [].
     function domItems(selector, map) {
@@ -241,6 +262,31 @@
             return [...doc.querySelectorAll(selector)].map(map).filter(item => item && item.label);
         } catch (error) {
             return [];
+        }
+    }
+
+    // اسم القسم أو التقرير هو <b> جوه الزر، والوصف <small> أو badge. textContent بيلزقهم
+    // مع بعض («الإيصالاترسالة الشكر والمعاينة»)، فبناخد نص الـ<b> لوحده، وبنرجع لأول
+    // سطر من النص لو مفيش <b> (أي كتالوج تاني على نفس الـDOM).
+    function catalogLabel(el) {
+        try {
+            const bold = el && typeof el.querySelector === 'function' ? el.querySelector('b') : null;
+            const own = bold ? String(bold.textContent || '').replace(/\s+/g, ' ').trim() : '';
+            if (own) return own;
+        } catch (error) {
+            // عنصر مش حقيقي (تست أو صفحة توثيق): بنكمل على النص العادي.
+        }
+        return String(el && el.textContent || '').replace(/\s+/g, ' ').trim();
+    }
+
+    // الوصف (small) بيفضل جزء من المطابقة زي الأول — بنبحث في الاسم والوصف — لكن
+    // الصف بيعرض الاسم بس، فمفيش لزق على الشاشة.
+    function catalogDesc(el) {
+        try {
+            const small = el && typeof el.querySelector === 'function' ? el.querySelector('small') : null;
+            return small ? String(small.textContent || '').replace(/\s+/g, ' ').trim() : '';
+        } catch (error) {
+            return '';
         }
     }
 
@@ -435,10 +481,22 @@
             .map(box => ({ title: box.label, sub: box.sub, icon: box.icon, run: () => global.switchTab && global.switchTab('cashbox') }));
         pushGroup('الصناديق', cashboxes, 'cashboxes');
 
-        const settingsSections = domItems('[data-settings-nav]', el => ({
+        // الفهرس كان فيه أقسام الإعدادات بس، ومفيش مدخل باسم «الإعدادات» نفسه: المدير
+        // بيكتب «إعدادات» أو «إعداد» وهو قاصد الشاشة، فكان بيرجع صفر نتائج رغم إن
+        // الشاشة موجودة وكل أقسامها مفهرسة. المدخل ده بيفتح الإعدادات زي زر الشاشة.
+        const settingsRoot = (!q || normalize('الإعدادات بيانات العمارة طرق التحصيل المظهر').includes(q))
+            ? [{
+                title: 'الإعدادات',
+                sub: 'بيانات العمارة وطرق التحصيل والمظهر',
+                icon: 'fa-sliders',
+                run: () => { if (typeof global.openSettingsModal === 'function') global.openSettingsModal(); }
+            }]
+            : [];
+        const settingsSections = settingsRoot.concat(domItems('[data-settings-nav]', el => ({
             key: el.getAttribute('data-settings-nav'),
-            label: String(el.textContent || '').trim().split('\n')[0].trim()
-        })).filter(item => !q || normalize(item.label).includes(q))
+            label: catalogLabel(el),
+            desc: catalogDesc(el)
+        })).filter(item => !q || normalize(item.label + ' ' + item.desc).includes(q))
             .map(item => ({
                 title: item.label,
                 sub: 'قسم في الإعدادات',
@@ -447,13 +505,14 @@
                     if (typeof global.openSettingsModal === 'function') global.openSettingsModal();
                     if (typeof global.switchSettingsTab === 'function') global.switchSettingsTab(item.key);
                 }
-            }));
+            })));
         pushGroup('أقسام الإعدادات', settingsSections, 'settings');
 
         const reportNames = domItems('.report-index-item[data-report-nav]', el => ({
             key: el.getAttribute('data-report-nav'),
-            label: String(el.textContent || '').trim().split('\n')[0].trim()
-        })).filter(item => !q || normalize(item.label).includes(q))
+            label: catalogLabel(el),
+            desc: catalogDesc(el)
+        })).filter(item => !q || normalize(item.label + ' ' + item.desc).includes(q))
             .map(item => ({
                 title: item.label,
                 sub: 'تقرير',
@@ -473,7 +532,9 @@
                 items: [{
                     title: 'عرض كل النتائج',
                     sub: DS.number(hiddenTotal) + ' نتيجة كمان',
-                    icon: 'fa-list',
+                    // fa-list مش موجود في ملف الخط اللي بيتبعت، فالمربع بيطلع فاضي؛
+                    // fa-list-ul هو نفس المعنى وبيرسم فعلاً (متأكد بالصورة).
+                    icon: 'fa-list-ul',
                     keepOpen: true,
                     run: () => {
                         searchState.showAll = true;
@@ -528,7 +589,7 @@
             html += '</div>';
         });
         els.list.innerHTML = html;
-        if (els.count) els.count.textContent = DS.number(searchState.results.length) + ' نتيجة';
+        if (els.count) els.count.textContent = searchCountLabel(searchResultTotal(groups));
         highlightSearchResult(0);
     }
 
@@ -593,6 +654,9 @@
         /** للاختبارات والتوثيق: نفس اللي بيظهر في القايمة بدون فتح الواجهة */
         query: function query(text, showAll) { return buildResults(text, showAll); },
         /** للاختبارات: التطبيع العربي المستخدم في كل بحث */
+        // للاختبارات: إجمالي النتائج (بما فيها المخفي) وصياغة العدّاد، بنفس اللي الفوتر بيعرضه.
+        total: searchResultTotal,
+        countLabel: searchCountLabel,
         normalize: normalize
     };
 
