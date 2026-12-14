@@ -686,7 +686,36 @@ function placeToastBelowHeader(container) {
     container.style.top = Math.max(12, bottom + 8) + 'px';
 }
 
+// أي خطأ من القاعدة بيتحول لرسالة عربية واحدة مفهومة قبل ما يظهر للمستخدم.
+//
+// النصوص اللي زي «permission denied for table income» أو «violates row-level
+// security policy» أو «relation "x" does not exist» مش رسائل للمستخدم: مابتقولوش
+// هو يعمل إيه، وبتكشف شكل النظام الداخلي. القاعدة هنا: النص الخام يتسجل في
+// الكونسول بس، والشاشة تشوف رسالة عربية. المترجم ده نقطة واحدة بتمر عليها كل
+// رسائل الخطأ (toast وshowSupabaseError)، فأي كود مستقبلي مايقدرش يهرّب نص خام.
+const RAW_DB_ERROR_PATTERN = /permission denied|row-level security|violates |duplicate key|relation "|column "|syntax error|invalid input syntax|null value in column|PGRST\d|JWT expired|invalid jwt|not_authenticated|does not exist|could not find the function|schema cache|deadlock|statement timeout|failed to fetch|networkerror/i;
+const USER_ERROR_FALLBACK = 'حصل خطأ غير متوقع. حاول تاني، ولو اتكرر ابعتلنا وقت الحادثة.';
+const USER_ERROR_OFFLINE = 'تعذر الاتصال بالإنترنت. اتأكد من الشبكة وحاول تاني.';
+
+function isRawDatabaseError(message) {
+    return RAW_DB_ERROR_PATTERN.test(String(message || ''));
+}
+
+/** نص الخطأ اللي المستخدم يشوفه: عربي دايمًا لو الأصل كان خطأ قاعدة. */
+function manzilUserError(message, fallback = USER_ERROR_FALLBACK) {
+    const raw = typeof message === 'string' ? message : String(message?.message || '');
+    if (!raw) return fallback;
+    if (!isRawDatabaseError(raw)) return raw;
+    try { console.error('Manzil: خطأ خام من القاعدة اتحوّل لرسالة عربية —', raw); } catch { /* console blocked */ }
+    if (typeof isBrowserOffline === 'function') {
+        try { if (isBrowserOffline()) return USER_ERROR_OFFLINE; } catch { /* ignore */ }
+    }
+    return fallback;
+}
+
 function toast(msg, type = 'success', action) {
+    // رسالة الخطأ بتعدي على المترجم قبل العرض (النجاح/المعلومات زي ما هما).
+    if (type === 'error') msg = manzilUserError(msg);
     const toastKey = type + '|' + msg;
     const toastNow = Date.now();
     // Explicit save feedback (success) is never swallowed; only repeated errors/info are deduped.

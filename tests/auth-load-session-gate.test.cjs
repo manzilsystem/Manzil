@@ -46,8 +46,21 @@ function makeHarness(sessions) {
         return node;
     };
     let sessionIndex = 0;
+    let refreshCalls = 0;
+    let fromBehaviour = null; // (callIndex, table) => {data,error} | null
     const client = {
-        from(table) { fromCalls.push(table); return chain(); },
+        from(table) {
+            fromCalls.push(table);
+            const override = typeof fromBehaviour === 'function' ? fromBehaviour(fromCalls.length, table) : null;
+            if (override) {
+                const node = { select() { return node; }, eq() { return node; }, order() { return node; }, is() { return node; },
+                    limit() { return node; }, range() { return node; }, in() { return node; },
+                    maybeSingle: async () => override, single: async () => override,
+                    then(resolve) { return Promise.resolve(override).then(resolve); } };
+                return node;
+            }
+            return chain();
+        },
         rpc: async () => ({ data: null, error: null }),
         auth: {
             getSession: async () => {
@@ -56,6 +69,12 @@ function makeHarness(sessions) {
                 return { data: { session: next }, error: null };
             },
             setSession: async tokens => ({ data: { session: { user: { id: 'user-1' }, ...tokens } }, error: null }),
+            refreshSession: async () => {
+                refreshCalls += 1;
+                const next = sessions[Math.min(sessionIndex, sessions.length - 1)];
+                sessionIndex += 1;
+                return next ? { data: { session: next }, error: null } : { data: { session: null }, error: { message: 'refresh failed' } };
+            },
             signInWithPassword: async () => ({ data: { session: null }, error: null }),
             signOut: async () => ({ error: null }),
             updateUser: async () => ({ error: null }),
@@ -89,10 +108,16 @@ function makeHarness(sessions) {
         sandbox,
         { filename: 'js/supabase.js' }
     );
-    return { app, elements, fromCalls };
+    return {
+        app, elements, fromCalls,
+        setFromBehaviour(fn) { fromBehaviour = fn; },
+        refreshCalls: () => refreshCalls,
+    };
 }
 
-const userSession = { access_token: 'token-1', refresh_token: 'refresh-1', user: { id: 'user-1' } };
+const futureExpiry = Math.floor(Date.now() / 1000) + 3600;
+const userSession = { access_token: 'token-1', refresh_token: 'refresh-1', expires_at: futureExpiry, user: { id: 'user-1' } };
+const expiredSession = { ...userSession, expires_at: Math.floor(Date.now() / 1000) - 60 };
 
 test('من غير جلسة عند العميل: مفيش أي قراءة على جداول المبنى', async () => {
     const h = makeHarness([null]);
@@ -126,4 +151,35 @@ test('البوابة بتتأكد من توكن صالح ومن نفس المس�
     assert.match(source, /if \(expectedUserId && session\.user\.id !== expectedUserId\) return false;/);
     const gate = source.slice(source.indexOf('async function loadState()'), source.indexOf('const { data: memberships'));
     assert.match(gate, /hasLiveClientSession\(session\.user\.id\)/, 'البوابة قبل أول استعلام');
+});
+
+test('توكن منتهي ومفيش تجديد: مفيش أي قراءة، وشاشة دخول بدون رسالة', async () => {
+    const h = makeHarness([expiredSession, null]); // getSession بيرجّع منتهي، والتجديد بيفشل
+    h.app.setActiveSession(expiredSession);
+    const loaded = await h.app.loadState();
+    assert.equal(loaded, false);
+    assert.deepEqual(h.fromCalls, [], 'مفيش أي استعلام بتوكن منتهي');
+    assert.equal(h.app.getFlags().lastLoadSkippedNoSession, true);
+    assert.equal(h.refreshCalls(), 1, 'حاول يجدد مرة واحدة');
+});
+
+test('توكن منتهي والتجديد نجح: التحميل بيكمل بالجلسة الجديدة', async () => {
+    const h = makeHarness([expiredSession, userSession]);
+    h.app.setActiveSession(expiredSession);
+    await assert.rejects(() => h.app.loadState(), /لا يوجد مبنى مرتبط/);
+    assert.equal(h.refreshCalls(), 1);
+    assert.deepEqual(h.fromCalls.slice(0, 1), ['building_members']);
+});
+
+test('خطأ صلاحية في النص: بيجدد ويعيد التحميل مرة واحدة بدل عرض النص الخام', async () => {
+    const h = makeHarness([userSession, userSession]);
+    h.app.setActiveSession(userSession);
+    h.setFromBehaviour((callIndex) => {
+        if (callIndex === 1) return { data: null, error: { code: '42501', message: 'permission denied for table income' } };
+        return null;
+    });
+    // المحاولة التانية بتوصل لخطأ «مفيش مبنى» الطبيعي — مش نص الصلاحية الخام
+    await assert.rejects(() => h.app.loadState(), /لا يوجد مبنى مرتبط/);
+    assert.equal(h.refreshCalls(), 1, 'جدد الجلسة مرة واحدة');
+    assert.equal(h.fromCalls.filter(t => t === 'building_members').length, 2, 'أعاد التحميل من أوله');
 });
