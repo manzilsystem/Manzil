@@ -45,7 +45,8 @@ test('typing finds a resident, a screen and a receipt', async ({ page }) => {
     await page.locator('#dsSearchInput').fill('أحمد');
     await expect(page.locator('#dsSearchResults')).toContainText('أحمد سمير');
     await expect(page.locator('#dsSearchResults')).toContainText('شقة ١٢');
-    await expect(page.locator('#dsSearchCount')).toContainText('نتيجة');
+    // العدّاد بقى بصيغة عربية سليمة: «نتيجة واحدة» / «نتيجتين» / «٥ نتائج» / «١١ نتيجة».
+    await expect(page.locator('#dsSearchCount')).toContainText(/نتائج|نتيجة|نتيجتين/);
 
     await page.locator('#dsSearchInput').fill('خزنة');
     await expect(page.locator('#dsSearchResults')).toContainText('الخزنة');
