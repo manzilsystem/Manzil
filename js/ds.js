@@ -216,15 +216,20 @@
     // الشهر في نتيجة البحث بنفس صيغة باقي الشاشات: اسم عربي + أرقام عربية ("نوفمبر ٢٠٢٦")،
     // مش مفتاح "2026-11" الخام. لو الدالة مش موجودة (صفحة التوثيق) بنرجع للمفتاح زي ما هو.
     function searchMonthLabel(key) {
-        const raw = String(key || '');
+        const raw = String(key || '').trim();
+        if (!raw) return '';
+        const arabic = value => (typeof global.displayMonth === 'function' ? global.displayMonth(value) : value);
         try {
-            if (typeof global.monthKeyToLabel !== 'function') return raw;
-            const name = global.monthKeyToLabel(raw);
-            if (!name) return raw;
-            return typeof global.displayMonth === 'function' ? global.displayMonth(name) : name;
+            if (typeof global.monthKeyToLabel === 'function') {
+                const name = global.monthKeyToLabel(raw);
+                if (name) return arabic(name);
+            }
         } catch (error) {
-            return raw;
+            // بنكمل على النص زي ما هو.
         }
+        // الحركة بتخزن الشهر كأفتة جاهزة («نوفمبر 2026») مش كمفتاح «2026-11»،
+        // فكانت بتطلع لاتيني في البحث بينما كل الشاشات بتكتبها «نوفمبر ٢٠٢٦».
+        return arabic(raw);
     }
 
     // حدود كل مجموعة في البحث. من غير استعلام بنعرض لمحة صغيرة (زي الأول)،
