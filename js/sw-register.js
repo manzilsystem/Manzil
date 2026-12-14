@@ -23,10 +23,10 @@
     const RELOAD_DONE_KEY = 'manzil-release-done';
     const RELOAD_TRIES_KEY = 'manzil-release-tries';
     const RELOAD_AT_KEY = 'manzil-release-at';
-    // Ten tries over about fifteen minutes covers the ten-minute window and still
-    // stops a broken deploy from reloading the app forever. The first retry comes
-    // quickly, later ones back off to ninety seconds.
-    const RELOAD_TRIES = 10;
+    // محاولة واحدة بس. إعادة المحاولة على أمل إن الشيل الجديد بقى موجود كانت بتعمل
+    // reload كل ٣٠–٩٠ ثانية لحد ١٢ دقيقة، وده أسوأ من التأخير نفسه. دلوقتي مفيش reload
+    // قبل ما نتأكد إن الشيل الجديد فعلًا بيوصل (shellServesRelease).
+    const RELOAD_TRIES = 1;
     const RELOAD_RETRY_MS = 90 * 1000;
     const retryDelay = attempt => Math.min(RELOAD_RETRY_MS, 30 * 1000 * Math.max(1, attempt));
     const readReloadGuard = () => {
@@ -163,13 +163,29 @@
         const bar = document.getElementById('releaseUpdateBar');
         if (bar) bar.classList.add('hidden');
     };
-    // The sign-in screen holds no session and nothing typed into it, so a pending
-    // update may reload it without costing the user anything. Every other screen
-    // keeps working and waits for the tap.
-    const onSignInScreen = () => {
-        if (document.body.classList.contains('session-locked')) return true;
-        const lock = document.getElementById('pinLockModal');
-        return Boolean(lock && !lock.classList.contains('hidden'));
+    // حالة الجلسة بتيجي من التطبيق نفسه (js/supabase.js: window.manzilSessionSnapshot)
+    // مش من كلاس على الـbody. session-locked معناها «مودال الدخول ظاهر» وبتفضل موجودة
+    // طول الإقلاع، فالاعتماد عليها كان بيعمل reload والتطبيق لسه بيفتح — ومع الـCDN
+    // اللي بيخدّم شيل قديم ١٠ دقايق كان بيتكرر لحد ١٠ مرات.
+    const sessionSnapshot = () => {
+        try {
+            if (typeof window.manzilSessionSnapshot === 'function') {
+                const snapshot = window.manzilSessionSnapshot();
+                if (snapshot && typeof snapshot === 'object') return snapshot;
+            }
+        } catch (error) {}
+        return null;
+    };
+    // مفيش reload قبل ما التطبيق يعلن إنه خلّص إقلاعه.
+    const appHasBooted = () => window.manzilAppReady === true;
+    // إعادة التحميل مسموحة بس لما يكون مفيش جلسة فعلية ومفيش دخول شغال.
+    const canReloadForUpdate = () => {
+        if (!appHasBooted()) return false;
+        const snapshot = sessionSnapshot();
+        if (!snapshot) return false;
+        if (snapshot.hasSession) return false;
+        if (snapshot.authLoading) return false;
+        return true;
     };
     // Taking the update is the user's call, and the only thing that reloads the
     // page on a working screen.
@@ -206,6 +222,25 @@
         location.replace(url.toString());
     };
 
+    // الشيل الجديد مش بيوصل قبل ما الـCDN يطلّعه. قبل أي reload بنسأل الشبكة نفسها
+    // لو الـindex.html اللي بيتقدّم دلوقتي فيه رقم الإصدار الجديد — مفيش reload على أمل.
+    let shellProbeTimer = 0;
+    const shellServesRelease = async release => {
+        if (!release) return false;
+        try {
+            const response = await fetch(`index.html?probe=${Date.now()}`, { cache: 'no-store' });
+            if (!response.ok) return false;
+            const shell = await response.text();
+            return shell.includes(release);
+        } catch (error) {
+            return false;
+        }
+    };
+    const scheduleShellProbe = () => {
+        if (shellProbeTimer) return;
+        shellProbeTimer = setTimeout(() => { shellProbeTimer = 0; applyPendingUpdate(); }, 60 * 1000);
+    };
+
     let applyScheduled = false;
     let retryTimer = 0;
     const applyPendingUpdate = () => {
@@ -237,13 +272,21 @@
         if (appIsBusy()) return;
         // On a working screen the reload waits for the user; the sign-in screen
         // has nothing to lose and takes it on its own.
-        if (!updateAccepted && !onSignInScreen()) return;
+        if (!updateAccepted && !canReloadForUpdate()) return;
         applyScheduled = true;
-        setTimeout(() => {
+        setTimeout(async () => {
             applyScheduled = false;
             if (reloading || !updatePending) return;
             if (appIsBusy()) return;
-            if (!updateAccepted && !onSignInScreen()) return;
+            if (!updateAccepted && !canReloadForUpdate()) return;
+            // الشيل الجديد لازم يكون بيوصل من الشبكة فعلًا قبل ما نعيد التحميل.
+            const shellReady = await shellServesRelease(pendingRelease);
+            if (reloading || !updatePending) return;
+            if (!shellReady) {
+                setUpdateBar(UPDATE_TEXT_READY);
+                scheduleShellProbe();
+                return;
+            }
             reloadForUpdate();
         }, UPDATE_NOTICE_DELAY);
     };
