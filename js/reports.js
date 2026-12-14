@@ -3395,10 +3395,13 @@ const REPORT_PDF_EMPTY_CELL_BASE = 'padding:8px;border:1px solid ' + REPORT_PDF_
 const REPORT_PDF_EMPTY_CELL_STYLE = REPORT_PDF_EMPTY_CELL_BASE + REPORT_PDF_PALETTE.muted;
 const REPORT_PDF_FOOTNOTE_STYLE = 'font-size:10px;color:' + REPORT_PDF_PALETTE.muted + ';border-top:1px solid ' + REPORT_PDF_PALETTE.line + ';padding-top:10px';
 const REPORT_PDF_SUMMARY_NOTE_STYLE = 'font-size:11px;color:' + REPORT_PDF_PALETTE.rule + ';margin:8px 0 0';
+const REPORT_PDF_SECTION_BASIS_STYLE = 'font-size:10px;color:' + REPORT_PDF_PALETTE.muted + ';margin:0 0 8px';
 
-function reportPdfSection(title, inner) {
+// سطر الأساس الاختياري تحت عنوان القسم: نفس السطر اللي على الشاشة، مطبوع في الـPDF.
+function reportPdfSection(title, inner, basis) {
     const heading = title ? '<h3 style="' + REPORT_PDF_SECTION_TITLE_STYLE + '">' + title + '</h3>' : '';
-    return '<section style="' + REPORT_PDF_SECTION_STYLE + '">' + heading + inner + '</section>';
+    const basisLine = basis ? '<p style="' + REPORT_PDF_SECTION_BASIS_STYLE + '">' + esc(basis) + '</p>' : '';
+    return '<section style="' + REPORT_PDF_SECTION_STYLE + '">' + heading + basisLine + inner + '</section>';
 }
 
 function reportPdfTable(headers, bodyRows, footRow) {

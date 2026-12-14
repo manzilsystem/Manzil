@@ -805,13 +805,15 @@ function reportPrintedAtLabel() {
 function renderSheetBlock(title, headers, rows, options = {}) {
     const label = esc(title);
     const collapsed = Boolean(options.collapsed);
+    // سطر الأساس تحت عنوان البلوك: بيقول البلوك محسوب على إيه، على الوش مش في الملاحظات.
+    const basis = options.basis ? '<p class="report-block-basis">' + esc(options.basis) + '</p>' : '';
     const heading = '<div class="report-block-head">' +
         '<h3 class="report-block-title">' + label + ' <span class="report-block-count">' +
         fmtNum(rows.length) + '</span></h3>' +
         '<button type="button" class="report-block-toggle no-print" data-report-block-toggle ' +
         'aria-expanded="' + (collapsed ? 'false' : 'true') + '" aria-label="' + (collapsed ? 'إظهار' : 'طي') + ' قسم ' + label + '" title="' + (collapsed ? 'إظهار القسم' : 'طي القسم') + '">' +
         '<i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button></div>';
-    return '<div class="report-block' + (collapsed ? ' is-collapsed' : '') + '">' + heading +
+    return '<div class="report-block' + (collapsed ? ' is-collapsed' : '') + '">' + heading + basis +
         '<div class="report-block-body">' + renderSheetTable(headers, rows, options) + '</div></div>';
 }
 

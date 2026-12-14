@@ -1084,6 +1084,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
    الثابت اتزح ومتقص. الحاوية بتسكرول أفقيًا بدل ما توسّع الصفحة. */
 @media (max-width: 430px) {
     #tab-reports .report-preview-flow { overflow-x: auto; overscroll-behavior-x: contain; }
+    /* الجداول بتوسّع الحاوية على الموبايل؛ بلوك الفرق بيتقصّ لو مشي على عرضها. */
+    #tab-reports .report-preview-flow > .report-diff { max-width: calc(100vw - var(--space-150)); }
 }
 .report-preview-flow > .report-preview-header { padding-bottom: var(--space-85); }
 .report-preview-flow > .report-block {
@@ -1497,6 +1499,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 .report-block-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-50); }
 .report-block-head .report-block-title { margin-bottom: var(--space-none); }
+/* سطر الأساس تحت عنوان البلوك: جزء من التقرير نفسه وبيطبع معاه. */
+.report-block-basis { margin: var(--space-none) var(--space-none) var(--space-10); text-align: start; color: var(--text-muted); font-size: var(--font-70); line-height: var(--leading-160); }
+/* الفرق بين أساسين على الوش، مش جوه ملاحظات مقفولة. */
+.report-diff { margin: var(--space-70) var(--space-none); text-align: start; padding: var(--space-70); border: 1px solid var(--state-warning-line); border-radius: var(--radius-95); background: var(--state-warning-soft); }
+.report-diff-line { margin: var(--space-none); text-align: start; color: var(--text-main); font-size: var(--font-78); font-weight: var(--weight-700); }
+.report-diff-causes { margin: var(--space-10) var(--space-none) var(--space-none); text-align: start; padding-inline-start: var(--space-70); color: var(--text-main); font-size: var(--font-70); }
+.report-diff-causes li { margin: var(--space-none) var(--space-none) var(--space-10); }
+.report-diff-note { margin: var(--space-10) var(--space-none) var(--space-none); text-align: start; color: var(--text-muted); font-size: var(--font-70); }
+.report-diff-gap { margin: var(--space-10) var(--space-none) var(--space-none); text-align: start; color: var(--state-danger); font-size: var(--font-70); font-weight: var(--weight-700); }
 .report-block-toggle {
     display: grid; place-items: center; flex: 0 0 auto; width: 2rem; height: 2rem;
     border: 1px solid var(--border-color); border-radius: var(--radius-70);

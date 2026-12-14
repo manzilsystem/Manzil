@@ -497,3 +497,67 @@ test('apartments CSV prints the last payment like the screen and a dash when non
     assert.ok(!rows.slice(1).filter(row => row.length === header.length && row[1] !== 'الإجمالي').some(row => row[col] === ''), 'empty cell exported as dash');
     assert.ok(report);
 });
+
+
+// تقرير الخزنة: كل بلوك بيقول أساسه تحت عنوانه، والفرق بين الأساسين على الوش وعلى الـPDF،
+// والمطابقة حركةً حركة هي اللي بتحدد السبب — مفيش سبب مخمّن.
+test('the cash flow report prints each block basis and the difference on its face and in the PDF', () => {
+    const { api } = loadExtended();
+    const report = api.buildCashFlowReport('يناير 2024', 'فبراير 2024');
+    const screen = api.renderCashFlowHtml(report);
+    const pdf = api.renderCashFlowPdfHtml(report);
+    assert.ok((screen.match(/class="report-block-basis"/g) || []).length >= 6, 'every block carries its basis');
+    assert.ok(pdf.includes('نقدي بشهر الاستحقاق — عمود التاريخ للعرض بس'), 'the PDF prints the block basis too');
+    assert.ok(screen.includes('class="report-diff"'), 'the difference sits on the face of the screen');
+    assert.ok(pdf.includes('الفرق بين الأساسين'), 'and it has its own section in the PDF');
+    assert.equal(report.actualFlowBridge.residualCents, 0, 'the movement-by-movement bridge closes exactly');
+    assert.equal(report.actualFlowBridge.explainedCents, report.actualFlowDifferenceCents);
+});
+
+test('an unexplained difference prints no cause, on screen or in the PDF', () => {
+    const { api, state } = loadExtended();
+    state.income.push({
+        id: 'unclassified', residentId: (state.residents[0] || {}).id, month: 'يناير 2024',
+        amount: 90, purposeCode: 'subscription', cashAccountCode: 'legacy', date: '2024-01-11'
+    });
+    const report = api.buildCashFlowReport('يناير 2024', 'فبراير 2024');
+    assert.notEqual(report.actualFlowBridge.residualCents, 0, 'a movement outside the three accounts breaks the bridge');
+    const screen = api.renderCashFlowHtml(report);
+    const pdf = api.renderCashFlowPdfHtml(report);
+    assert.ok(screen.includes('report-diff-gap'), 'the gap is declared on the face');
+    assert.ok(pdf.includes('مش متفسّر بالكامل'), 'and printed in the PDF');
+    assert.ok(!screen.includes('تاريخها داخل الفترة وشهرها بعد نهاية الفترة'), 'no guessed cause on screen');
+});
+
+// الحالة اللي الرقمين فيها متساويين بالصدفة لكن المطابقة حركةً حركة ما قفلتش:
+// حركة بكود صندوق مش معروف بتقع بره الحسابين، فالتقرير مايقولش «متطابقين».
+test('equal closing balances do not claim a match when the bridge does not reconcile', () => {
+    const { api, state } = loadExtended();
+    const resident = (state.residents[0] || {}).id;
+    state.income = [
+        { id: 'i1', residentId: resident, month: 'يناير 2024', amount: 100, paymentMethod: 'cash', date: '2024-01-05', cashAccountCode: 'main' },
+        { id: 'i2', residentId: resident, month: 'فبراير 2024', amount: 400, paymentMethod: 'cash', date: '2024-02-05', cashAccountCode: 'development', purposeCode: 'development' },
+        { id: 'i3', residentId: resident, month: 'يناير 2024', amount: 90, paymentMethod: 'cash', date: '2024-03-11', cashAccountCode: 'main' },
+        { id: 'legacy', residentId: resident, month: 'يناير 2024', amount: 90, paymentMethod: 'cash', purposeCode: 'subscription', cashAccountCode: 'legacy', date: '2024-01-11' }
+    ];
+    state.expenses = [{ id: 'e1', title: 'كهرباء', category: 'كهرباء', month: 'يناير 2024', amount: 50, date: '2024-01-10', cashAccountCode: 'main' }];
+    state.cashTransfers = [{ id: 't1', fromAccountCode: 'main', toAccountCode: 'development', amount: 200, transferredAt: '2024-02-15' }];
+    const report = api.buildCashFlowReport('يناير 2024', 'فبراير 2024');
+    const screen = api.renderCashFlowHtml(report);
+    const pdf = api.renderCashFlowPdfHtml(report);
+    assert.equal(report.actualFlowBridge.differenceCents, 0, 'the two closing balances happen to be equal');
+    assert.notEqual(report.actualFlowBridge.residualCents, 0, 'but the bridge is still open');
+    assert.ok(!screen.includes('الأساسين متطابقين في الفترة دي'), 'no match claim while the bridge is open');
+    assert.ok(screen.includes('report-diff-gap'), 'the open bridge is declared on screen');
+    // الرقمين متساويين: الجملة الأولى بتقول كده، والتانية بتفصل المتبقي عن رصيد الخزنة.
+    assert.ok(screen.includes('مفيش فرق بين الإجماليين'), 'the totals are stated as equal');
+    assert.ok(screen.includes('ما قفلتش'), 'and it says the reconciliation did not close');
+    // التقرير مابيطمّنش عن الرصيد الحقيقي: بيقصر الكلام على الإجماليين المعروضين.
+    assert.ok(screen.includes('مش فرق بين الإجماليين المعروضين'), 'scoped to the shown totals');
+    assert.ok(!/نقص في رصيد الخزنة/.test(screen), 'no reassurance about the real treasury balance');
+    assert.ok(!/صندوق مش معروف/.test(screen), 'no guessed cause in the gap line');
+    assert.ok(pdf.includes('ما قفلتش'), 'the PDF says the same thing');
+    assert.ok(pdf.includes('مش فرق بين الإجماليين المعروضين'), 'the PDF keeps the same scope');
+    assert.ok(!/نقص في رصيد الخزنة/.test(pdf), 'and does not reassure about the real balance');
+    assert.ok(!/صندوق مش معروف/.test(pdf), 'no guessed cause in the PDF gap either');
+});

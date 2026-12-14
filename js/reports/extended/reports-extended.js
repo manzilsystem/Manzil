@@ -128,6 +128,21 @@ function extendedGroupSum(items, amountGetter) {
    تقرير التدفق النقدي
    ============================================================ */
 
+// أساس كل بلوك في تقرير الخزنة، بنفس كلام الكود: البلوك ده محسوب على إيه.
+// نفس النص بيتطبع على الشاشة وفي الـPDF، فمفيش نسختين يتناقضوا.
+const CASHFLOW_BLOCK_BASIS = Object.freeze({
+    summary: 'نقدي بشهر الاستحقاق — الدخل والخرج خلال الفترة المختارة',
+    payments: 'نقدي بشهر الاستحقاق — عمود التاريخ للعرض بس',
+    expenses: 'نقدي بشهر الاستحقاق — عمود التاريخ للعرض بس',
+    months: 'نقدي بشهر الاستحقاق — كل حركة على الشهر المسجّل عليها',
+    fundFlow: 'التحصيل والمصروف على شهر الاستحقاق، والتحويلات على شهر حركتها',
+    actualFlow: 'نقدي بتاريخ الحركة (يوم القبض أو الصرف) — بيختلف عن أساس التقرير لما تاريخ الحركة يقع في شهر تاني',
+    balancesNow: 'رصيد الخزنة لحظة العرض، مش رصيد آخر الفترة',
+    funds: 'نقدي بشهر الاستحقاق',
+    distribution: 'نقدي بشهر الاستحقاق',
+    difference: 'مطابقة حركةً حركة بين أساس تاريخ الحركة وأساس شهر الاستحقاق'
+});
+
 function buildCashFlowReport(fromMonth, toMonth, cashAccountFilter = '') {
     const keys = extendedMonthRange(fromMonth, toMonth);
     if (!keys) return null;
@@ -306,6 +321,56 @@ function buildCashFlowReport(fromMonth, toMonth, cashAccountFilter = '') {
         return { openingCents, closingCents: running, inCents, outCents, undatedCount, rows };
     })();
 
+    // مطابقة الفرق بين الأساسين حركةً حركة. كل حركة بتتحسب مرة بشهرها ومرة بتاريخها؛ اللي
+    // بتقع بره الفترة على أساس واحد بس هي اللي بتعمل الفرق. المطابقة لازم تطلع مساوية لفرق
+    // الرصيد بالضبط، ولو ما طلعتش (residual ≠ 0) التقرير ما بيعرضش سبب.
+    const actualFlowBridge = (() => {
+        if (!actualFlow) return null;
+        const bounds = extendedMonthBoundsMs(fromMonth, toMonth);
+        if (!bounds) return null;
+        const inFund = code => !fund || reportCashAccountMatches({ cashAccountCode: code }, fund);
+        const monthAfterEnd = { count: 0, cents: 0 };
+        const paidAfterEnd = { count: 0, cents: 0 };
+        const undated = { count: 0, cents: 0 };
+        const add = (monthValue, dateValue, signedCents) => {
+            // التحويلات بتيجي بشهر محسوب خلاص (رقم)، وباقي الحركات باسم الشهر.
+            const monthKey = typeof monthValue === 'number' ? monthValue : extendedMonthKey(monthValue);
+            const time = Date.parse(String(dateValue || ''));
+            const hasDate = Number.isFinite(time);
+            const inMonthBasis = Number.isFinite(monthKey) && monthKey <= toKey;
+            const inDateBasis = hasDate ? time <= bounds.endMs : true;
+            if (inMonthBasis === inDateBasis) return;
+            // اللي بيتحسب بالشهر بس بيقلّل الفرق، واللي بيتحسب بالتاريخ بس بيزوّده،
+            // فكل بند بيشيل أثره على الفرق مش مبلغ الحركة نفسه.
+            const bucket = inMonthBasis ? paidAfterEnd : (hasDate ? monthAfterEnd : undated);
+            bucket.count += 1;
+            bucket.cents += inMonthBasis ? -signedCents : signedCents;
+        };
+        (Array.isArray(state.income) ? state.income : []).forEach(item => {
+            if (!inFund(item.cashAccountCode)) return;
+            add(item.month, item.date, toCents(item.amount));
+        });
+        (Array.isArray(state.expenses) ? state.expenses : []).forEach(item => {
+            if (!inFund(item.cashAccountCode)) return;
+            add(item.month, item.date, -toCents(item.amount));
+        });
+        transferList.forEach(item => {
+            const amount = toCents(item.amount);
+            if (inFund(item.fromAccountCode)) add(transferKeyOf(item), item.transferredAt, -amount);
+            if (inFund(item.toAccountCode)) add(transferKeyOf(item), item.transferredAt, amount);
+        });
+        const explainedCents = monthAfterEnd.cents + paidAfterEnd.cents + undated.cents;
+        const differenceCents = actualFlow.closingCents - fundFlowTotals.closingCents;
+        return {
+            differenceCents,
+            explainedCents,
+            residualCents: differenceCents - explainedCents,
+            monthAfterEnd,
+            paidAfterEnd,
+            undated
+        };
+    })();
+
     const nowKey = typeof getCurrentMonth === 'function' ? extendedMonthKey(getCurrentMonth()) : NaN;
     const hasBalances = typeof getCashAccountBalance === 'function';
     const balanceCodes = fund ? [fund] : extendedCashAccountCodes();
@@ -335,6 +400,7 @@ function buildCashFlowReport(fromMonth, toMonth, cashAccountFilter = '') {
         // الفرق بين رصيد آخر الفترة على أساس تاريخ الحركة ورصيدها على أساس شهر
         // الاستحقاق؛ سببه حركات تاريخها في شهر مختلف عن شهر استحقاقها.
         actualFlowDifferenceCents: actualFlow ? actualFlow.closingCents - fundFlowTotals.closingCents : 0,
+        actualFlowBridge,
         funds,
         purposes: extendedGroupSum(allIncome, item => reportPurposeLabel(
             String(item.purposeCode || '').trim() || 'subscription'
@@ -438,6 +504,32 @@ function cashFlowStatItems(report) {
     ];
 }
 
+// حقائق الفرق بين الأساسين، جاهزة للعرض: نفسها على الشاشة وفي الـPDF.
+// explained=false معناها المطابقة ما قفلتش، وساعتها مفيش سبب معروض خالص.
+function cashFlowDiffFacts(report) {
+    const bridge = report.actualFlowBridge || null;
+    const actualFlow = report.actualFlow || null;
+    const totals = report.fundFlowTotals || null;
+    if (!bridge || !actualFlow || !totals) return null;
+    const causes = [];
+    const add = (label, bucket) => {
+        // البند اللي أثره صفر (زي تحويل بدون تاريخ دخل وخرج) مش سبب لفرق، مش بنعرضه.
+        if (!bucket || !bucket.count || !bucket.cents) return;
+        causes.push({ label, cents: bucket.cents, count: bucket.count });
+    };
+    add('تاريخها داخل الفترة وشهرها بعد نهاية الفترة', bridge.monthAfterEnd);
+    add('مستحقة داخل الفترة أو قبلها وتاريخها بعد نهاية الفترة', bridge.paidAfterEnd);
+    add('حركات بدون تاريخ', bridge.undated);
+    return {
+        differenceCents: bridge.differenceCents,
+        residualCents: bridge.residualCents,
+        closingByDateCents: actualFlow.closingCents,
+        closingByMonthCents: totals.closingCents,
+        causes,
+        explained: bridge.residualCents === 0
+    };
+}
+
 function renderCashFlowHtml(report) {
     const money = cents => fmtMoney(cents / 100);
     // الجواب: دخل وخرج وصافي، والمتبقي في الخزنة الآن سطر مستقل. نفس الأرقام من cashFlowStatItems.
@@ -517,6 +609,39 @@ function renderCashFlowHtml(report) {
         row.outCents ? '<span class="sheet-negative">' + money(row.outCents) + '</span>' : '—',
         flowMoney(row.balanceCents)
     ])) : [];
+    // الفرق بين الأساسين على الوش، تحت البلوكين اللي بيقارنهم. السبب بيتعرض بس لو
+    // المطابقة حركةً حركة قفلت على نفس الرقم.
+    const diffLine = (() => {
+        const facts = cashFlowDiffFacts(report);
+        if (!facts) return '';
+        // «متطابقين» تتقال بس لما الرقمين يتساووا والمطابقة حركةً حركة تقفل كمان.
+        // ممكن الرقمين يتساووا بالصدفة وحركة بكود صندوق مش معروف تفضل بره الحسابين،
+        // وساعتها الرقمين متساويين لكن التقرير مش مطابق للحركة الحقيقية.
+        if (facts.differenceCents === 0 && facts.residualCents === 0) {
+            return '<div class="report-diff"><p class="report-diff-line">الأساسين متطابقين في الفترة دي: رصيد آخر الفترة بالتاريخ = رصيد آخر الفترة بشهر الاستحقاق (' +
+                money(facts.closingByDateCents) + ').</p></div>';
+        }
+        if (facts.differenceCents === 0) {
+            // جملتين منفصلتين عن قصد: الرقمين متساويين (حقيقة)، والمطابقة ما قفلتش (حقيقة
+            // تانية). المتبقي أثر حركة مش داخلة في المطابقة، مش نقص في رصيد الخزنة.
+            return '<div class="report-diff"><p class="report-diff-line">رصيد آخر الفترة متساوي على الأساسين: ' +
+                money(facts.closingByDateCents) + ' بالتاريخ و' + money(facts.closingByMonthCents) +
+                ' بشهر الاستحقاق — مفيش فرق بين الإجماليين.</p>' +
+                '<p class="report-diff-gap">مطابقة الحركة حركة ما قفلتش: ' + money(Math.abs(facts.residualCents)) +
+                ' من أثر الحركة مش متفسّر. ده مش فرق بين الإجماليين المعروضين، ومحتاج مراجعة.</p></div>';
+        }
+        const causes = facts.causes.map(cause => '<li>' + esc(cause.label) + ': <b>' + flowMoney(cause.cents) +
+            '</b> (' + fmtNum(cause.count) + ' حركة)</li>').join('');
+        const body = facts.explained
+            ? (causes ? '<ul class="report-diff-causes">' + causes + '</ul>' : '')
+            : '<p class="report-diff-gap">الفرق مش متفسّر بالكامل: متبقي ' + money(Math.abs(facts.residualCents)) +
+                ' محتاج مراجعة، ومفيش سبب معروض له.</p>';
+        return '<div class="report-diff"><p class="report-diff-line">الفرق بين الأساسين: رصيد آخر الفترة بالتاريخ ' +
+            money(facts.closingByDateCents) + ' مقابل ' + money(facts.closingByMonthCents) + ' بشهر الاستحقاق — الفرق <b>' +
+            money(Math.abs(facts.differenceCents)) + '</b>.</p>' +
+            (facts.explained && causes ? '<p class="report-diff-note">الأرقام تحت هي أثر كل سبب على الفرق نفسه، مش مبلغ الحركة.</p>' : '') +
+            body + '</div>';
+    })();
     const cashFlowChartHasData = extendedChartHasData(report.months.flatMap(row => [
         row.incomeCents, row.expenseCents, row.netCents
     ]));
@@ -528,14 +653,17 @@ function renderCashFlowHtml(report) {
         ], { question: 'بيقيس الداخل والخارج والصافي خلال الفترة المختارة.', basisId: 'cashflow' }),
         stats,
         renderSheetBlock('المدفوعات في الفترة', ['التاريخ', 'الدافع', 'النوع', 'الخزنة', 'المبلغ'], paymentRows, {
+            basis: CASHFLOW_BLOCK_BASIS.payments,
             empty: 'لا توجد مدفوعات في الفترة المحددة.', numeric: [4], tableClass: 'statement-table master-table master-table-fund',
             foot: ['الإجمالي', '', '', '', '<span class="sheet-positive">' + money(report.totals.incomeCents) + '</span>']
         }),
         renderSheetBlock('المصروفات في الفترة', ['التاريخ', 'البيان', 'التصنيف', 'الخزنة', 'المبلغ'], spendRows, {
+            basis: CASHFLOW_BLOCK_BASIS.expenses,
             empty: 'لا توجد مصروفات في الفترة المحددة.', numeric: [4], tableClass: 'statement-table master-table master-table-fund',
             foot: ['الإجمالي', '', '', '', '<span class="sheet-negative">' + money(report.totals.expenseCents) + '</span>']
         }),
         report.months.length >= 1 ? renderSheetBlock('شهرًا بشهر', ['الشهر', 'دخل', 'خرج', 'صافي الخزنة', 'الحركات'], monthRows, {
+            basis: CASHFLOW_BLOCK_BASIS.months,
             empty: 'لا توجد حركات في الفترة المحددة.',
             numeric: [1, 2, 3, 4], tableClass: 'statement-table',
             foot: ['الإجمالي', '<span class="sheet-positive">' + money(report.totals.incomeCents) + '</span>',
@@ -544,12 +672,14 @@ function renderCashFlowHtml(report) {
                 fmtNum(report.totals.count)]
         }) : '',
         fundFlowRows.length ? renderSheetBlock('حركة الصناديق في الفترة', ['الصندوق', 'رصيد أول الفترة', 'تحصيل', 'مصروف', 'تحويل وارد', 'تحويل صادر', 'رصيد آخر الفترة'], fundFlowRows, {
+            basis: CASHFLOW_BLOCK_BASIS.fundFlow,
             empty: 'لا توجد صناديق لعرضها.',
             numeric: [1, 2, 3, 4, 5, 6],
             tableClass: 'statement-table fund-flow-table',
             foot: fundFlowFoot
         }) : '',
         actualFlowRows.length > 1 ? renderSheetBlock('التدفق النقدي الفعلي بالتاريخ', ['التاريخ', 'البيان', 'النوع', 'الصندوق', 'داخل', 'خارج', 'الرصيد الجاري'], actualFlowRows, {
+            basis: CASHFLOW_BLOCK_BASIS.actualFlow,
             empty: 'لا توجد حركة نقدية في الفترة المحددة.',
             numeric: [4, 5, 6],
             labels: ['التاريخ', 'البيان', 'النوع', 'الصندوق', 'داخل', 'خارج', 'الرصيد الجاري'],
@@ -559,14 +689,18 @@ function renderCashFlowHtml(report) {
                 '<span class="sheet-negative">' + money(actualFlow.outCents) + '</span>',
                 flowMoney(actualFlow.closingCents)]
         }) : '',
+        diffLine,
         balanceRows.length > 1 ? renderSheetBlock('الرصيد الآن في كل صندوق', ['الصندوق', 'الرصيد'], balanceRows, {
+            basis: CASHFLOW_BLOCK_BASIS.balancesNow,
             empty: '', numeric: [1], collapsed: true
         }) : '',
         renderSheetBlock('الصناديق', ['الصندوق', 'دخل', 'خرج', 'صافي الخزنة'], fundRows, {
+            basis: CASHFLOW_BLOCK_BASIS.funds,
             empty: 'لا توجد حركات في الصناديق.', collapsed: true,
             numeric: [1, 2, 3]
         }),
         distributionRows.length ? renderSheetBlock('حسب الغرض والتصنيف', ['البند', 'النوع', 'القيمة'], distributionRows, {
+            basis: CASHFLOW_BLOCK_BASIS.distribution,
             empty: 'لا توجد بيانات مطابقة.', collapsed: true, numeric: [2]
         }) : '',
         renderChartFoldContainer('extendedCashFlowChartContainer', 'التصور البياني - التحصيل والمصروفات والصافي', {
@@ -593,8 +727,7 @@ function renderCashFlowHtml(report) {
             '<p>كل الأرقام من نفس بيانات التحصيل والمصروفات، محسوبة بالقرش. تغيير أي فلتر يحدّث التقرير في مكانه، والتصدير شغّال على طول.</p>',
             '<p>الدخل يشمل كل المدفوعات بجميع أنواعها (اشتراك، تطوير، صيانة، غيرها). «المتبقي الآن» هو رصيد الصندوق الحالي وليس بالضرورة مساويًا لصافي الفترة، لأنه يشمل الرصيد المرحّل من قبلها.</p>',
             actualFlow ? '<p>«التدفق النقدي الفعلي» محسوب بتاريخ الحركة نفسه (يوم القبض أو الصرف)، مش بشهر الاستحقاق: رصيد أول الفترة + الداخل − الخارج = رصيد آخر الفترة ' + money(actualFlow.closingCents) +
-                '، والفرق عن رصيد آخر الفترة بأساس شهر الاستحقاق ' + money(Math.abs(report.actualFlowDifferenceCents)) +
-                (report.actualFlowDifferenceCents === 0 ? ' (يعني الأساسين متطابقين في الفترة دي).' : ' — سببه حركات تاريخها في شهر مختلف عن شهر استحقاقها.') +
+                '. الفرق عن أساس شهر الاستحقاق متعرض فوق البلوك مع سبب كل جزء منه.' +
                 (actualFlow.undatedCount ? ' وفيه ' + fmtNum(actualFlow.undatedCount) + ' حركة بدون تاريخ، محسوبة في آخر البلوك.' : '') + '</p>' : '',
             flowTotals ? '<p>«حركة الصناديق» بنفس أساس التقرير: التحصيل والمصروف على شهر الاستحقاق، والتحويلات على الشهر اللي اتحركت فيه. رصيد أول الفترة + الحركة = رصيد آخر الفترة لكل صندوق، ومجموع أرصدة آخر الفترة ' + (report.fundFlowCoversNow
                 ? (report.fundFlowDifferenceCents === 0
@@ -877,26 +1010,26 @@ function renderCashFlowPdfHtmlBody(report) {
     return [
         reportPdfDocumentOpen(),
         reportPdfHeader(['تقرير الخزنة الرئيسي'], [esc(report.rangeLabel), esc(report.cashAccountLabel), esc(reportBasisLine('cashflow'))]),
-        reportPdfSection('الملخص', reportPdfSummaryTable(cashFlowStatItems(report))),
+        reportPdfSection('الملخص', reportPdfSummaryTable(cashFlowStatItems(report)), CASHFLOW_BLOCK_BASIS.summary),
         reportPdfSection('الحركة شهرًا بشهر', reportPdfTable(
             ['الشهر', 'التحصيل', 'المصروفات', 'صافي الخزنة'],
             rows || reportPdfEmptyRow(4, 'لا توجد حركات في الفترة المحددة.'),
             ['الإجمالي', fmtMoney(report.totals.incomeCents / 100), fmtMoney(report.totals.expenseCents / 100), fmtMoney(report.totals.netCents / 100)]
-        )),
+        ), CASHFLOW_BLOCK_BASIS.months),
         reportPdfSection('المدفوعات', reportPdfTable(
             ['التاريخ', 'الدافع', 'النوع', 'المبلغ'],
             (report.incomeRows || []).map(row => '<tr>' + statementPdfHeadCell(esc(formatDate(row.date))) +
                 statementPdfCell(esc(row.payer)) + statementPdfCell(esc(row.purpose)) +
                 statementPdfCell(fmtMoney(row.cents / 100)) + '</tr>').join('') || reportPdfEmptyRow(4, 'لا توجد مدفوعات.'),
             ['الإجمالي', '', '', fmtMoney(report.totals.incomeCents / 100)]
-        )),
+        ), CASHFLOW_BLOCK_BASIS.payments),
         reportPdfSection('المصروفات', reportPdfTable(
             ['التاريخ', 'التصنيف', 'البيان', 'المبلغ'],
             (report.expenseRows || []).map(row => '<tr>' + statementPdfHeadCell(esc(formatDate(row.date))) +
                 statementPdfCell(esc(row.category)) + statementPdfCell(esc(row.title || '—')) +
                 statementPdfCell(fmtMoney(row.cents / 100)) + '</tr>').join('') || reportPdfEmptyRow(4, 'لا توجد مصروفات.'),
             ['الإجمالي', '', '', fmtMoney(report.totals.expenseCents / 100)]
-        )),
+        ), CASHFLOW_BLOCK_BASIS.expenses),
         reportPdfSection('حركة الصناديق', reportPdfTable(
             ['الصندوق', 'رصيد أول الفترة', 'تحصيل', 'مصروف', 'تحويل وارد', 'تحويل صادر', 'رصيد آخر الفترة'],
             (report.fundFlow || []).map(row => '<tr>' + statementPdfHeadCell(esc(row.label)) +
@@ -913,7 +1046,7 @@ function renderCashFlowPdfHtmlBody(report) {
                 fmtMoney(report.fundFlowTotals.transfersInCents / 100),
                 fmtMoney(report.fundFlowTotals.transfersOutCents / 100),
                 fmtMoney(report.fundFlowTotals.closingCents / 100)] : null
-        )),
+        ), CASHFLOW_BLOCK_BASIS.fundFlow),
         reportPdfSection('التدفق النقدي الفعلي بالتاريخ', reportPdfTable(
             ['التاريخ', 'البيان', 'النوع', 'داخل', 'خارج', 'الرصيد الجاري'],
             (report.actualFlow ? [[
@@ -933,7 +1066,35 @@ function renderCashFlowPdfHtmlBody(report) {
                 fmtMoney(report.actualFlow.inCents / 100),
                 fmtMoney(report.actualFlow.outCents / 100),
                 fmtMoney(report.actualFlow.closingCents / 100)] : null
-        )),
+        ), CASHFLOW_BLOCK_BASIS.actualFlow),
+        (() => {
+            const facts = cashFlowDiffFacts(report);
+            if (!facts) return '';
+            const signed = cents => (cents < 0 ? '(' + fmtMoney(-cents / 100) + ')' : fmtMoney(cents / 100));
+            // نفس جملة الشاشة بالحرف: الرقمين متساويين، وبعدها سطر المطابقة لوحدها.
+            const head = (facts.differenceCents === 0 && !facts.explained)
+                ? 'رصيد آخر الفترة متساوي على الأساسين: ' + fmtMoney(facts.closingByDateCents / 100) + ' بالتاريخ و' +
+                    fmtMoney(facts.closingByMonthCents / 100) + ' بشهر الاستحقاق — مفيش فرق بين الإجماليين.'
+                : 'رصيد آخر الفترة بالتاريخ ' + fmtMoney(facts.closingByDateCents / 100) +
+                    ' مقابل ' + fmtMoney(facts.closingByMonthCents / 100) + ' بشهر الاستحقاق — الفرق ' +
+                    fmtMoney(Math.abs(facts.differenceCents) / 100) + '.';
+            const gap = facts.explained ? '' : '<p style="' + REPORT_PDF_SUMMARY_NOTE_STYLE + '">' +
+                (facts.differenceCents === 0
+                    ? 'مطابقة الحركة حركة ما قفلتش: ' + fmtMoney(Math.abs(facts.residualCents) / 100) +
+                        ' من أثر الحركة مش متفسّر. ده مش فرق بين الإجماليين المعروضين، ومحتاج مراجعة.'
+                    : 'الفرق مش متفسّر بالكامل: متبقي ' + fmtMoney(Math.abs(facts.residualCents) / 100) + ' محتاج مراجعة، ومفيش سبب معروض له.') + '</p>';
+            // نفس قاعدة الشاشة: سببش واحد مايتعرضش لو المطابقة ما قفلتش، عشان مايبقاش
+            // فيه جدول أسباب جنب سطر بيقول إن الفرق مش متفسّر.
+            const body = facts.explained && facts.causes.length
+                ? reportPdfTable(['سبب الفرق', 'عدد الحركات', 'الأثر'],
+                    facts.causes.map(cause => '<tr>' + statementPdfHeadCell(esc(cause.label)) +
+                        statementPdfCell(fmtNum(cause.count)) + statementPdfCell(signed(cause.cents)) + '</tr>').join(''),
+                    ['الإجمالي', fmtNum(facts.causes.reduce((sum, cause) => sum + cause.count, 0)), signed(facts.differenceCents)])
+                : '';
+            return reportPdfSection('الفرق بين الأساسين',
+                '<p style="' + REPORT_PDF_SUMMARY_NOTE_STYLE + '">' + head + '</p>' + gap + body,
+                CASHFLOW_BLOCK_BASIS.difference);
+        })(),
         reportPdfFooter(generatedLabel),
         '</div>'
     ].join('');
