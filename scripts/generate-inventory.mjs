@@ -202,7 +202,7 @@ if (site.value && deploy.value) {
     push(`- الموقع بيقدم النسخة ${site.value.version} (${site.value.release}) ${liveSha && mainHead.value ? (liveSha === mainHead.value.sha ? 'وهي نفس آخر main' : `من الكوميت ${short(liveSha)} وآخر main هو ${short(mainHead.value.sha)}، يعني النشر لسه وراه`) : ''}.`);
 } else if (site.value) push(`- الموقع بيقدم ${site.value.version} (${site.value.release})؛ كوميت النشر ${NA}.`);
 else push(`- نسخة الموقع ${NA}: ${site.error}`);
-if (migrations.value) push(`- الميجريشنز على الإنتاج (نسخة خاصة، قراية SELECT وقت التوليد): ${migrations.value.ledgerCount} مطبقة، آخرها ${migrations.value.lastFile || migrations.value.lastVersion}.`);
+if (migrations.value) push(`- الميجريشنز على الإنتاج (نسخة خاصة، من لقطة فحص الإنتاج على main${migrations.value.asOf ? " وقت " + fmt(migrations.value.asOf) : ""}، مش قراية لحظية): ${migrations.value.ledgerCount} مطبقة، آخرها ${migrations.value.lastFile || migrations.value.lastVersion}.`);
 else push(`- الميجريشنز ${NA}: ${migrations.error}`);
 
 push('', '**إيه اللي شغال**');
