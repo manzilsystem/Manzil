@@ -1723,18 +1723,29 @@ async function submitPasswordRecovery(event) {
  * الجلسة ممكن تتغيّر وهي بتحمّل (تجديد توكن، أو جلسة أحدث من نفس الحساب)، فالتحميل بيتلغي
  * و`isCurrentAuthSession` بترجع false. قبل كده كنا بنرجّع المستخدم لشاشة الدخول من غير كلمة
  * حتى لو كلمة المرور صح. هنا بنعيد التحميل مرة واحدة بالجلسة الحالية، وبس لو نفس المستخدم.
+ * بتعيد التحميل بفاصل قصير لأن تغيّر الجلسة بيستقر في أجزاء من الثانية، والمحاولات
+ * محدودة عشان أي عطل حقيقي يظهر بسرعة بدل ما يعلّق المستخدم على شاشة «جاري التحقق».
  * @param {string} expectedUserId
+ * @param {number} [attempts]
  */
-async function reloadStateWithCurrentSession(expectedUserId) {
-    const current = activeSession;
-    if (!current || !expectedUserId || current.user?.id !== expectedUserId) return false;
-    try {
-        const loaded = await loadState();
-        if (!loaded) return false;
-        return isCurrentAuthSession(current, authGeneration);
-    } catch (error) {
-        return false;
+async function reloadStateWithCurrentSession(expectedUserId, attempts = 3) {
+    const total = Number.isFinite(attempts) && attempts > 0 ? Math.floor(attempts) : 1;
+    for (let attempt = 0; attempt < total; attempt += 1) {
+        const current = activeSession;
+        if (!current || !expectedUserId || current.user?.id !== expectedUserId) return false;
+        try {
+            const loaded = await loadState();
+            if (loaded) return isCurrentAuthSession(current, authGeneration);
+        } catch (error) {
+            return false;
+        }
+        // التحميل رجع ملغي لأن الجلسة اتغيّرت (تجديد توكن أو حدث دخول متأخر). الأحداث دي
+        // بتستقر في أجزاء من الثانية، فبنستنى لحظة صغيرة ونعيد المحاولة بدل ما نظهر خطأ.
+        if (attempt < total - 1 && typeof setTimeout === 'function') {
+            await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+        }
     }
+    return false;
 }
 
 async function submitSupabaseLogin(event) {
