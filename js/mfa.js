@@ -86,14 +86,25 @@ const manzilMfa = (() => {
             submit.textContent = value ? 'جاري التحقق…' : 'تحقق';
         };
 
+        // الزر بيبدّل بين وضع رمز التطبيق ووضع الرمز الاحتياطي، ونصه لازم يوصف
+        // الوضع اللي هتروح له مش الوضع اللي إنت فيه.
         backupBtn.addEventListener('click', () => {
-            usingBackup = true;
+            usingBackup = !usingBackup;
             input.value = '';
-            input.setAttribute('maxlength', '11');
-            input.classList.remove('tracking-[0.4em]');
-            input.classList.add('tracking-[0.2em]');
-            hint.textContent = 'اكتب واحد من الرموز الاحتياطية العشرة اللي حفظتها وقت التفعيل (زي ABCDE-12345). كل رمز بيشتغل مرة واحدة.';
             errorNode.textContent = '';
+            if (usingBackup) {
+                input.setAttribute('maxlength', '11');
+                input.classList.remove('tracking-[0.4em]');
+                input.classList.add('tracking-[0.2em]');
+                hint.textContent = 'اكتب واحد من الرموز الاحتياطية العشرة اللي حفظتها وقت التفعيل (زي ABCDE-12345). كل رمز بيشتغل مرة واحدة.';
+                backupBtn.textContent = 'استخدم رمز التطبيق';
+            } else {
+                input.setAttribute('maxlength', '13');
+                input.classList.remove('tracking-[0.2em]');
+                input.classList.add('tracking-[0.4em]');
+                hint.textContent = 'افتح تطبيق المصادقة (Google Authenticator أو أي تطبيق TOTP) واكتب الرمز الحالي المكوّن من ٦ أرقام.';
+                backupBtn.textContent = 'استخدم رمز احتياطي';
+            }
             input.focus();
         });
 
