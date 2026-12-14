@@ -13,11 +13,8 @@
     let model = null;
     let busy = false;
 
-    function esc(value) {
-        return String(value === null || value === undefined ? '' : value)
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
+    // esc من js/state.js: التعريف الوحيد في التطبيق، والملف ده بيتحمّل بعدها.
+    // كان هنا نسخة محلية بنفس السلوك واتشالت عشان يبقى فيه مصدر واحد.
 
     function app() { return document.getElementById('platformApp'); }
     function content() { return document.getElementById('pfContent'); }
