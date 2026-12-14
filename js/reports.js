@@ -2046,14 +2046,13 @@ function renderPeriodReportHtml(report) {
     return `
         <div class="report-preview-flow">
             ${renderReportHeader('تقرير الفترة · ' + (state.buildingName || 'العمارة'), [
-            (typeof reportBasisNote === 'function' ? reportBasisNote('period') : ''),
                 'تقرير الفترة ' + esc(displayMonth(report.rangeLabel)) +
                     (report.purposeFilter ? ' • الغرض: ' + esc(report.purposeLabel) : '') +
                     (report.cashAccountFilter ? ' • الصندوق: ' + esc(report.cashAccountLabel) : '') +
                     (report.residentFilter ? ' • الشقة: ' + esc(report.residentLabel) : ''),
                 'تم الإنشاء ' + esc(reportPrintedAtLabel()),
                 report.dataSource === 'database' ? 'مصدر الحساب: قاعدة البيانات بعد التحقق من صلاحية مدير المبنى' : ''
-            ])}
+            ], { basisId: 'period' })}
             ${statsHtml}
             ${tableHtml}
             ${purposeMonthHtml}
@@ -3849,7 +3848,9 @@ function renderPeriodReportPdfHtmlBody(report) {
             report.residentFilter ? ' • الشقة: ' + esc(report.residentLabel) : ''
         ], [
             'المدير: ', esc(resolveManagerName()),
-            ' • تم الإنشاء ', esc(generatedAtLabel)
+            ' • تم الإنشاء ', esc(generatedAtLabel),
+            // الأساس باسمه وشرحه في رأس المطبوع، زي الشاشة بالحرف.
+            ' • ' + esc(reportBasisLine('period'))
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(summaryItems)),
         reportPdfSection('الأرقام الشهرية', reportPdfTable(headers, monthRows, footRow)),
