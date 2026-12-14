@@ -6,7 +6,10 @@
 // Sources:
 //   GitHub REST API  : merged PRs, open PRs, check runs, main head, Pages deployments, Deploy Pages runs
 //   Live site        : <SITE_URL>/version.json (fetched with a cache-buster)
-//   Production ledger: LEDGER_FILE, one migration version per line, produced by
+//   Production ledger: PRIVATE ONLY. The public run (CI) never sets LEDGER_FILE, so the
+//                      public file says it is not shown. A private run by the project owner's
+//                      assistant sets LEDGER_FILE (a SELECT-only read) and keeps the output
+//                      out of the repo. LEDGER_FILE: one migration version per line, produced by
 //                      `select version from supabase_migrations.schema_migrations`
 //                      on the production database. Compared with supabase/migrations/*.sql.
 //
@@ -139,7 +142,7 @@ async function readSite() {
 }
 
 function readMigrations() {
-    if (!LEDGER_FILE) throw new Error('لقطة سجل الإنتاج للكوميت الحالي على main مش موجودة أو مش من main');
+    if (!LEDGER_FILE) throw new Error('حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)');
     const ledger = fs.readFileSync(LEDGER_FILE, 'utf8').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     if (ledger.length === 0) throw new Error('السجل رجع فاضي');
     const files = fs.readdirSync(MIGRATIONS_DIR).filter(f => f.endsWith('.sql')).sort();
@@ -265,7 +268,7 @@ if (deploy.value) {
 if (site.value) push(`- version.json على الموقع: version=${site.value.version}، release=${site.value.release}`);
 else push(na('version.json', site));
 
-push('', '### ميجريشنز الإنتاج', 'المصدر: لقطة production-state-after من run على main (قراءة بس، أخدها workflow الفحص بعد الدمج وقت الدمج)، مقارنة بملفات supabase/migrations على main. الريبو عام، فالقسم ده فيه أعداد وأسماء ملفات موجودة أصلاً في الريبو بس.', '');
+push('', '### ميجريشنز الإنتاج', LEDGER_FILE ? 'المصدر (نسخة خاصة، مش للنشر): سجل الإنتاج مقارنة بملفات supabase/migrations على main.' : 'قاعدة الإنتاج مش معروضة في النسخة العامة لأن الريبو عام. النسخة الخاصة بتتولد عند الطلب وما بتتنشرش.', '');
 if (migrations.value) {
     const m = migrations.value;
     push(`- مطبقة على الإنتاج: ${m.ledgerCount}، ملفات على main: ${m.fileCount}`);

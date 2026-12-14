@@ -2,6 +2,8 @@ name: Inventory
 
 # الجرد بيتكتب لوحده. مفيش خطوة يدوية: بيتولد من GitHub والموقع المنشور وسجل
 # الإنتاج بعد كل دمج على main، وبعد كل نشر، وبعد كل run فحوصات، وكل ١٥ دقيقة.
+# النسخة دي عامة (الريبو عام): بيانات GitHub العامة والموقع بس. حالة قاعدة
+# الإنتاج مش بتتقرا ولا بتتنشر هنا، ومفيش للـworkflow أي secret غير GITHUB_TOKEN.
 # الناتج ملف واحد INVENTORY.md على فرع `inventory` (مش على main، فمفيش دمج
 # بيحصل ولا نشر بيتعاد بسببه).
 on:
@@ -35,42 +37,9 @@ jobs:
         with:
           ref: main
 
-      # لا اتصال بقاعدة الإنتاج هنا ولا أي secret ليها. سجل الهجرات بيتقرا من
-      # الـartifact "production-state-after-<sha>" اللي بيطلّعه workflow
-      # "Production state after merge" على main (قراءة بس)، ونتأكد إنه من run
-      # على main قبل ما نستعمله. لو مش موجود أو مش من main، المصدر «مش متاح».
-      - name: Read the migration ledger from main's production-state snapshot
-        id: ledger
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-        run: |
-          set -uo pipefail
-          sha=$(git rev-parse HEAD)
-          case "$sha" in *[!0-9a-f]*|"") echo "bad sha"; exit 0 ;; esac
-          meta=$(gh api "/repos/$REPO/actions/artifacts?name=production-state-after-$sha&per_page=1" \
-            --jq '.artifacts[0] | select(. != null and .expired == false and .workflow_run.head_branch == "main") | "\(.workflow_run.id) \(.created_at)"' 2>/dev/null || true)
-          if [ -z "$meta" ]; then echo "no usable snapshot for $sha"; exit 0; fi
-          run_id=${meta%% *}
-          taken_at=${meta#* }
-          case "$run_id" in *[!0-9]*|"") echo "bad run id"; exit 0 ;; esac
-          mkdir -p "$RUNNER_TEMP/snap"
-          if gh run download "$run_id" --repo "$REPO" --name "production-state-after-$sha" --dir "$RUNNER_TEMP/snap" >/dev/null 2>&1 \
-             && grep '^ledger|' "$RUNNER_TEMP/snap/after.txt" | cut -d'|' -f2 > "$RUNNER_TEMP/ledger.txt" \
-             && [ -s "$RUNNER_TEMP/ledger.txt" ]; then
-            echo "file=$RUNNER_TEMP/ledger.txt" >> "$GITHUB_OUTPUT"
-            echo "as_of=$taken_at" >> "$GITHUB_OUTPUT"
-            echo "snapshot_sha=${sha:0:8}" >> "$GITHUB_OUTPUT"
-          else
-            echo "snapshot could not be read"
-          fi
-
       - name: Generate
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          LEDGER_FILE: ${{ steps.ledger.outputs.file }}
-          LEDGER_AS_OF: ${{ steps.ledger.outputs.as_of }}
-          LEDGER_SNAPSHOT_SHA: ${{ steps.ledger.outputs.snapshot_sha }}
         run: node scripts/generate-inventory.mjs "$RUNNER_TEMP/INVENTORY.md"
 
       - name: Publish to the inventory branch
