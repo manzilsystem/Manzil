@@ -18,6 +18,8 @@ const REPO = process.env.REPO || process.env.GITHUB_REPOSITORY || 'manzilsystem/
 const SITE_URL = (process.env.SITE_URL || 'https://manzilsystem.github.io/Manzil').replace(/\/$/, '');
 const TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
 const LEDGER_FILE = process.env.LEDGER_FILE || '';
+const LEDGER_AS_OF = process.env.LEDGER_AS_OF || '';
+const LEDGER_SNAPSHOT_SHA = process.env.LEDGER_SNAPSHOT_SHA || '';
 const MIGRATIONS_DIR = process.env.MIGRATIONS_DIR || 'supabase/migrations';
 const OUT = process.argv[2] || 'INVENTORY.md';
 const TZ = 'Africa/Cairo';
@@ -60,7 +62,7 @@ const fmt = iso => new Intl.DateTimeFormat('en-GB', {
     timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
 }).format(new Date(iso)).replace(',', '');
 const short = sha => String(sha).slice(0, 8);
-const cell = text => String(text).replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
+const cell = text => String(text).replace(/[|<>\[\]`]/g, ' ').replace(/\s+/g, ' ').trim();
 
 function summarizeChecks(runs) {
     const done = new Set(['success', 'skipped', 'neutral']);
@@ -111,7 +113,7 @@ function classify(row) {
     if (checks.failed.length) return { bucket: 'stopped', reason: `فحص فاشل: ${checks.failed.join('، ')}` };
     if (checks.total === 0) return { bucket: 'running', reason: 'لسه ما فيش فحوصات على الكوميت' };
     if (checks.pending > 0) return { bucket: 'running', reason: `فحوصات شغالة: ${checks.ok}/${checks.total} خلصت` };
-    return { bucket: 'next', reason: `الفحوصات ${checks.ok}/${checks.total} خضر، جاهز للدمج` };
+    return { bucket: 'next', reason: `الفحوصات ${checks.ok}/${checks.total} خضر، فحوصاتها خضر` };
 }
 
 async function readDeploy() {
@@ -137,7 +139,7 @@ async function readSite() {
 }
 
 function readMigrations() {
-    if (!LEDGER_FILE) throw new Error('سجل الإنتاج ما اتقراش في التشغيل ده');
+    if (!LEDGER_FILE) throw new Error('لقطة سجل الإنتاج للكوميت الحالي على main مش موجودة أو مش من main');
     const ledger = fs.readFileSync(LEDGER_FILE, 'utf8').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     if (ledger.length === 0) throw new Error('السجل رجع فاضي');
     const files = fs.readdirSync(MIGRATIONS_DIR).filter(f => f.endsWith('.sql')).sort();
@@ -148,6 +150,8 @@ function readMigrations() {
     return {
         ledgerCount: ledger.length,
         fileCount: files.length,
+        asOf: LEDGER_AS_OF,
+        snapshotSha: LEDGER_SNAPSHOT_SHA,
         lastVersion: last,
         lastFile: files.find(f => versionOf(f) === last) || null,
         pending: files.filter(f => !applied.has(versionOf(f))),
@@ -195,7 +199,7 @@ if (site.value && deploy.value) {
     push(`- الموقع بيقدم النسخة ${site.value.version} (${site.value.release}) ${liveSha && mainHead.value ? (liveSha === mainHead.value.sha ? 'وهي نفس آخر main' : `من الكوميت ${short(liveSha)} وآخر main هو ${short(mainHead.value.sha)}، يعني النشر لسه وراه`) : ''}.`);
 } else if (site.value) push(`- الموقع بيقدم ${site.value.version} (${site.value.release})؛ كوميت النشر ${NA}.`);
 else push(`- نسخة الموقع ${NA}: ${site.error}`);
-if (migrations.value) push(`- الميجريشنز على الإنتاج: ${migrations.value.ledgerCount} مطبقة، آخرها ${migrations.value.lastFile || migrations.value.lastVersion}.`);
+if (migrations.value) push(`- الميجريشنز على الإنتاج (لقطة ${migrations.value.snapshotSha ? 'كوميت ' + migrations.value.snapshotSha : 'قديمة'}${migrations.value.asOf ? ' ' + fmt(migrations.value.asOf) : ''}، مش قراية لحظية): ${migrations.value.ledgerCount} مطبقة، آخرها ${migrations.value.lastFile || migrations.value.lastVersion}.`);
 else push(`- الميجريشنز ${NA}: ${migrations.error}`);
 
 push('', '**إيه اللي شغال**');
@@ -221,7 +225,7 @@ if (deploy.value) {
 }
 if (mainChecks.value && mainChecks.value.failed.length) push(`- main نفسه فيه فحص فاشل: ${mainChecks.value.failed.join('، ')}.`);
 
-push('', '**إيه اللي جاي**');
+push('', '**إيه اللي جاي** (الترتيب برقم الـPR، مش أولوية)');
 if (open.value) {
     if (buckets.next.length) buckets.next.forEach(x => push(`- ${prLabel(x)}: ${x.reason}.`));
     else push('- مفيش PR جاهزة للدمج دلوقتي.');
@@ -261,7 +265,7 @@ if (deploy.value) {
 if (site.value) push(`- version.json على الموقع: version=${site.value.version}، release=${site.value.release}`);
 else push(na('version.json', site));
 
-push('', '### ميجريشنز الإنتاج', 'المصدر: select version from supabase_migrations.schema_migrations على قاعدة الإنتاج، مقارنة بملفات supabase/migrations على main', '');
+push('', '### ميجريشنز الإنتاج', 'المصدر: لقطة production-state-after من run على main (قراءة بس، أخدها workflow الفحص بعد الدمج وقت الدمج)، مقارنة بملفات supabase/migrations على main. الريبو عام، فالقسم ده فيه أعداد وأسماء ملفات موجودة أصلاً في الريبو بس.', '');
 if (migrations.value) {
     const m = migrations.value;
     push(`- مطبقة على الإنتاج: ${m.ledgerCount}، ملفات على main: ${m.fileCount}`);
