@@ -1611,6 +1611,50 @@ function buildPeriodReport(fromMonth, toMonth, purposeFilter = '', cashAccountFi
     return getCachedReportModel(cacheKey, () => _buildPeriodReport(fromMonth, toMonth, purposeFilter, cashAccountFilter, residentFilter), () => true);
 }
 
+/**
+ * إجمالي تقرير الفترة من صفوف الشهور.
+ *
+ * المسار المحلي (_buildPeriodReport) والمسار السيرفري (normalizeServerPeriodReport) بيجمعوا
+ * نفس الأرقام. الجمع هنا مرة واحدة، عشان أي تعديل في حقل أو في قاعدة المعدل يوصل للاتنين،
+ * وما يبقاش ممكن المسارين يطلعوا رقمين مختلفين لنفس الفترة.
+ *
+ * @param {Array<any>} months صفوف الشهور (محلية أو جاية من الـRPC).
+ * @param {{ showDues?: boolean }} [options] المستحقات معروضة ولا لأ.
+ * @returns {any} كائن الإجماليات اللي بيتقرأ منه العرض والتصدير.
+ */
+function sumPeriodReportTotals(months, options) {
+    const showDues = Boolean(options && options.showDues);
+    const totals = (Array.isArray(months) ? months : []).reduce((acc, row) => {
+        acc.expectedCents += row.expectedCents;
+        acc.adjustmentCents += row.adjustmentCents;
+        acc.priorBalanceCents += row.priorBalanceCents || 0;
+        acc.countedCents += row.countedCents || 0;
+        acc.totalIncomeCents += row.totalIncomeCents;
+        acc.movementCount += row.movementCount;
+        acc.collectedCents += row.collectedCents;
+        acc.otherIncomeCents += row.otherIncomeCents;
+        acc.advanceCents += row.advanceCents || 0;
+        acc.negativePaymentCount += row.negativePaymentCount || 0;
+        acc.emptyExpenseCount += row.emptyExpenseCount || 0;
+        acc.outstandingCents += row.outstandingCents;
+        acc.expenseCents += row.expenseCents;
+        if (row.outstandingCents > 0) acc.unpaidMonths += 1;
+        acc.dueUnits += row.dueUnits || 0;
+        acc.paidUnits += row.paidUnits || 0;
+        acc.partialUnits += row.partialUnits || 0;
+        acc.unpaidUnits += row.unpaidUnits || 0;
+        Object.keys(row.purposeCents || {}).forEach(label => {
+            acc.purposeCents[label] = (acc.purposeCents[label] || 0) + row.purposeCents[label];
+        });
+        return acc;
+    }, { expectedCents: 0, adjustmentCents: 0, priorBalanceCents: 0, countedCents: 0, totalIncomeCents: 0, movementCount: 0, collectedCents: 0, otherIncomeCents: 0, negativePaymentCount: 0, emptyExpenseCount: 0, advanceCents: 0, outstandingCents: 0, expenseCents: 0, unpaidMonths: 0, netCents: 0, rate: null, dueUnits: 0, paidUnits: 0, partialUnits: 0, unpaidUnits: 0, purposeCents: {} });
+    totals.netCents = totals.totalIncomeCents - totals.expenseCents;
+    // معدل التحصيل ليه تعريف واحد (getPeriodCollectionRate)، وبيظهر بس لما المستحقات معروضة.
+    totals.rate = showDues ? getPeriodCollectionRate(totals.expectedCents, totals.countedCents) : null;
+    return totals;
+}
+
+
 function _buildPeriodReport(fromMonth, toMonth, purposeFilter = '', cashAccountFilter = '', residentFilter = '') {
     const keys = buildPeriodMonthKeys(fromMonth, toMonth);
     if (!keys) return null;
@@ -1670,32 +1714,7 @@ function _buildPeriodReport(fromMonth, toMonth, purposeFilter = '', cashAccountF
             purposeCents
         };
     });
-    const totals = months.reduce((acc, row) => {
-        acc.expectedCents += row.expectedCents;
-        acc.adjustmentCents += row.adjustmentCents;
-        acc.priorBalanceCents += row.priorBalanceCents || 0;
-        acc.countedCents += row.countedCents || 0;
-        acc.totalIncomeCents += row.totalIncomeCents;
-        acc.movementCount += row.movementCount;
-        acc.collectedCents += row.collectedCents;
-        acc.otherIncomeCents += row.otherIncomeCents;
-        acc.advanceCents += row.advanceCents || 0;
-        acc.negativePaymentCount += row.negativePaymentCount || 0;
-        acc.emptyExpenseCount += row.emptyExpenseCount || 0;
-        acc.outstandingCents += row.outstandingCents;
-        acc.expenseCents += row.expenseCents;
-        if (row.outstandingCents > 0) acc.unpaidMonths += 1;
-        acc.dueUnits += row.dueUnits || 0;
-        acc.paidUnits += row.paidUnits || 0;
-        acc.partialUnits += row.partialUnits || 0;
-        acc.unpaidUnits += row.unpaidUnits || 0;
-        Object.keys(row.purposeCents || {}).forEach(label => {
-            acc.purposeCents[label] = (acc.purposeCents[label] || 0) + row.purposeCents[label];
-        });
-        return acc;
-    }, { expectedCents: 0, adjustmentCents: 0, priorBalanceCents: 0, countedCents: 0, totalIncomeCents: 0, movementCount: 0, collectedCents: 0, otherIncomeCents: 0, negativePaymentCount: 0, emptyExpenseCount: 0, advanceCents: 0, outstandingCents: 0, expenseCents: 0, unpaidMonths: 0, netCents: 0, rate: null, dueUnits: 0, paidUnits: 0, partialUnits: 0, unpaidUnits: 0, purposeCents: {} });
-    totals.netCents = totals.totalIncomeCents - totals.expenseCents;
-    totals.rate = showDues ? getPeriodCollectionRate(totals.expectedCents, totals.countedCents) : null;
+    const totals = sumPeriodReportTotals(months, { showDues });
     const rangeLabels = new Set(months.map(row => row.month));
     const rangeIncome = filterReportIncome(
         (state.income || []).filter(item => rangeLabels.has(item.month)),
@@ -1838,32 +1857,7 @@ function normalizeServerPeriodReport(serverReport, localReport) {
     // Same rule as the local builder: the two columns exist only when every month carries the counters.
     const hasUnitCounts = showDues && months.length > 0
         && months.every(row => Number.isFinite(row.paidUnits) && Number.isFinite(row.partialUnits) && Number.isFinite(row.unpaidUnits));
-    const totals = months.reduce((acc, row) => {
-        acc.expectedCents += row.expectedCents;
-        acc.adjustmentCents += row.adjustmentCents;
-        acc.priorBalanceCents += row.priorBalanceCents || 0;
-        acc.countedCents += row.countedCents || 0;
-        acc.totalIncomeCents += row.totalIncomeCents;
-        acc.movementCount += row.movementCount;
-        acc.collectedCents += row.collectedCents;
-        acc.otherIncomeCents += row.otherIncomeCents;
-        acc.advanceCents += row.advanceCents || 0;
-        acc.negativePaymentCount += row.negativePaymentCount || 0;
-        acc.emptyExpenseCount += row.emptyExpenseCount || 0;
-        acc.outstandingCents += row.outstandingCents;
-        acc.expenseCents += row.expenseCents;
-        if (row.outstandingCents > 0) acc.unpaidMonths += 1;
-        acc.dueUnits += row.dueUnits || 0;
-        acc.paidUnits += row.paidUnits || 0;
-        acc.partialUnits += row.partialUnits || 0;
-        acc.unpaidUnits += row.unpaidUnits || 0;
-        Object.keys(row.purposeCents || {}).forEach(label => {
-            acc.purposeCents[label] = (acc.purposeCents[label] || 0) + row.purposeCents[label];
-        });
-        return acc;
-    }, { expectedCents: 0, adjustmentCents: 0, priorBalanceCents: 0, countedCents: 0, totalIncomeCents: 0, movementCount: 0, collectedCents: 0, otherIncomeCents: 0, negativePaymentCount: 0, emptyExpenseCount: 0, advanceCents: 0, outstandingCents: 0, expenseCents: 0, unpaidMonths: 0, netCents: 0, rate: null, dueUnits: 0, paidUnits: 0, partialUnits: 0, unpaidUnits: 0, purposeCents: {} });
-    totals.netCents = totals.totalIncomeCents - totals.expenseCents;
-    totals.rate = localReport.showDues ? getPeriodCollectionRate(totals.expectedCents, totals.countedCents) : null;
+    const totals = sumPeriodReportTotals(months, { showDues });
     const methods = withIntegerShares((Array.isArray(serverReport.methods) ? serverReport.methods : []).map(item => ({
         label: item.code === 'unknown' ? 'غير محدد' : getIncomePaymentMethodLabel(item.code),
         count: Math.max(0, Math.round(Number(item.count) || 0)),

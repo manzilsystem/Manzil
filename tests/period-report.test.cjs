@@ -162,6 +162,7 @@ function loadReport(options = {}) {
         URL: { createObjectURL: () => 'blob:test', revokeObjectURL() {} }
     };
     if (options.noCollectionStats) delete sandbox.getMonthCollectionStats;
+    if (options.globals) Object.assign(sandbox, options.globals);
     if (options.rpcResult) {
         sandbox.supabaseClient = {
             rpc: async (...args) => {
@@ -906,4 +907,61 @@ test('operating profit label says the expense is on its recorded month, and the 
     assert.match(january.expenseNote, /شهره المسجّل/);
     assert.match(january.cashWarning, /≠/);
     assert.match(january.basisLine, /استحقاق إيراد مقابل مصروف مسجّل/);
+});
+
+// ---------------------------------------------------------------------------
+// إجماليات الفترة: حساب واحد للمسارين
+// ---------------------------------------------------------------------------
+
+// صفوف زي اللي الـRPC بيرجّعها، مبنيّة من صفوف التقرير المحلي بنفس الأرقام.
+function serverRowsFromLocal(local) {
+    return local.months.map(row => ({
+        key: row.key,
+        expectedCents: row.expectedCents,
+        adjustmentCents: row.adjustmentCents,
+        totalIncomeCents: row.totalIncomeCents,
+        movementCount: row.movementCount,
+        collectedCents: row.collectedCents,
+        otherIncomeCents: row.otherIncomeCents,
+        outstandingCents: row.outstandingCents,
+        expenseCents: row.expenseCents,
+        netCents: row.netCents,
+        purposeCents: row.purposeCents
+    }));
+}
+
+test('إجماليات الفترة: المسار المحلي والمسار السيرفري بيطلعوا نفس النتيجة بالحرف', () => {
+    const { app } = loadReport();
+    const local = app.buildPeriodReport('يناير 2024', 'مارس 2024');
+    assert.equal(local.showDues, true);
+    const normalized = app.normalizeServerPeriodReport(serverReportPayload(serverRowsFromLocal(local)), local);
+    assert.ok(normalized, 'التقرير السيرفري لازم يتحوّل');
+    assert.deepEqual({ ...normalized.totals }, { ...local.totals });
+});
+
+test('إجماليات الفترة: إخفاء المستحقات مش بيفرّق بين المسارين', () => {
+    // غرض غير الاشتراك = المستحقات مخفية، ونفس الأرقام لازم تطلع من الاتنين بنفس المعدل الغايب.
+    const { app } = loadReport({
+        globals: { INCOME_PURPOSE_FORM_CODES: ['subscription', 'development', 'emergency', 'settlement', 'other'] },
+        state: {
+            income: [{ id: 'i9', residentId: 'r1', month: 'يناير 2024', amount: 70, paymentMethod: 'cash', purposeCode: 'other' }],
+            expenses: [{ id: 'e9', month: 'فبراير 2024', title: 'كهرباء', amount: 25, category: 'صيانة' }]
+        }
+    });
+    const local = app.buildPeriodReport('يناير 2024', 'مارس 2024', 'other');
+    assert.equal(local.showDues, false);
+    assert.equal(local.totals.rate, null);
+    assert.equal(local.totals.totalIncomeCents, 7000);
+    const normalized = app.normalizeServerPeriodReport(serverReportPayload(serverRowsFromLocal(local)), local);
+    assert.ok(normalized, 'التقرير السيرفري لازم يتحوّل');
+    assert.equal(normalized.totals.rate, null);
+    assert.deepEqual({ ...normalized.totals }, { ...local.totals });
+});
+
+test('إجماليات الفترة بتتحسب في مكان واحد بس', () => {
+    const duplicated = reports.match(/const totals = months\.reduce\(/g) || [];
+    assert.equal(duplicated.length, 0, 'مفيش جمع لصفوف الشهور بره sumPeriodReportTotals');
+    const sharedCalls = reports.match(/const totals = sumPeriodReportTotals\(months, \{ showDues \}\);/g) || [];
+    assert.equal(sharedCalls.length, 2, 'المسار المحلي والمسار السيرفري بينادوا نفس الدالة');
+    assert.match(reports, /function sumPeriodReportTotals\(months, options\)/);
 });
