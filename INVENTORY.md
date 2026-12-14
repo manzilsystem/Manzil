@@ -2,7 +2,7 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 15/12 00:26 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 15/12 00:27 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
@@ -15,7 +15,7 @@
 **إيه اللي شغال**
 - #1696 feat(reports): أساس كل بلوك وسبب الفرق في تقرير الخزنة (شاشة + PDF): فحوصات شغالة: 12/18 خلصت.
 - مفيش نشر شغال دلوقتي.
-- فحوصات main نفسه: 26/27 خلصت.
+- فحوصات main نفسه: 27/28 خلصت.
 
 **إيه اللي واقف وليه**
 - #1515 feat(global-search): البحث العام كامل على فرع منفصل (مش للدمج قبل موافقة محمد): العنوان أو الـlabel بيقول مش للدمج.
@@ -84,7 +84,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: b8f987bd (14/12 23:09)، فحوصات 26/27 خضر
+- main: b8f987bd (14/12 23:09)، فحوصات 27/28 خضر
 - آخر نشر ناجح على Pages: كوميت b8f987bd (14/12 23:23)
 - Deploy Pages b8f987bd: completed/success (14/12 23:09)
 - Deploy Pages de1b7fc1: completed/success (14/12 22:49)
