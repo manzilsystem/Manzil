@@ -1,4 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
+
+import { auditActorHeaders } from '../_shared/audit-actor.ts'
+
 const appOrigin = Deno.env.get('APP_ORIGIN') || 'https://manzilsystem.github.io'
 const headers = { 'Access-Control-Allow-Origin': appOrigin, 'Access-Control-Allow-Headers': 'authorization, apikey, x-client-info, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Expose-Headers': 'X-Backup-SHA256, Content-Disposition', 'Access-Control-Max-Age': '86400', 'Vary': 'Origin', 'Cache-Control': 'no-store' }
 const json = (status: number, body: Record<string, unknown>) => new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } })
@@ -13,7 +16,8 @@ export async function handleRequest(req: Request): Promise<Response> {
   const caller = createClient(url, anonKey, { auth: { persistSession: false }, global: { headers: { Authorization: authorization } } })
   const { data: auth, error: authError } = await caller.auth.getUser(token)
   if (authError || !auth.user) return json(401, { error: 'unauthorized' })
-  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
+  const auditActorName = ((auth.user.user_metadata as Record<string, unknown> | undefined)?.full_name || '') as string
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: auditActorHeaders(auth.user.id, auditActorName) } })
   const { data: membership, error: memberError } = await admin.from('building_members').select('building_id, role').eq('user_id', auth.user.id).eq('role', 'manager').limit(1).maybeSingle()
   if (memberError) return json(500, { error: 'membership_check_failed' })
   if (!membership) return json(403, { error: 'manager_only' })

@@ -2,6 +2,8 @@ import { changeOwnerPin, deriveAuthPassword, fetchBackend, getPepper } from '../
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
+import { auditActorHeaders } from '../_shared/audit-actor.ts'
+
 const appOrigin = Deno.env.get('APP_ORIGIN') || 'https://manzilsystem.github.io'
 const corsHeaders = {
   'Access-Control-Allow-Origin': appOrigin,
@@ -98,8 +100,10 @@ export async function handleRequest(request: Request): Promise<Response> {
   if (!currentPin || !newPin) return json(400, { error: 'invalid_pin_format' })
   if (currentPin === newPin) return json(400, { error: 'pin_must_change' })
 
+  const auditActorName = ((callerData.user.user_metadata as Record<string, unknown> | undefined)?.full_name || '') as string
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: auditActorHeaders(callerData.user.id, auditActorName) },
   })
   const { data: profile, error: profileError } = await admin
     .from('profiles')
@@ -146,7 +150,7 @@ export async function handleRequest(request: Request): Promise<Response> {
   // The credential layer verifies the current PIN, then commits the new hash and
   // the first-login gate (must_change_pin = false) in one database transaction.
   const outcome = await changeOwnerPin(
-    fetchBackend(supabaseUrl, serviceRoleKey, publishableKey),
+    fetchBackend(supabaseUrl, serviceRoleKey, publishableKey, { id: callerData.user.id, name: auditActorName }),
     {
       userId: callerData.user.id, email: authEmailForPhone(profile.phone),
       currentPin, newPin, pepper: getPepper(),
