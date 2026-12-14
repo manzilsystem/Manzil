@@ -506,7 +506,9 @@
                 items: [{
                     title: 'عرض كل النتائج',
                     sub: DS.number(hiddenTotal) + ' نتيجة كمان',
-                    icon: 'fa-list',
+                    // fa-list مش موجود في ملف الخط اللي بيتبعت، فالمربع بيطلع فاضي؛
+                    // fa-list-ul هو نفس المعنى وبيرسم فعلاً (متأكد بالصورة).
+                    icon: 'fa-list-ul',
                     keepOpen: true,
                     run: () => {
                         searchState.showAll = true;
