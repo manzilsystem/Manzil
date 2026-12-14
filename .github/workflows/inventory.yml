@@ -1,0 +1,86 @@
+name: Inventory
+
+# الجرد بيتكتب لوحده. مفيش خطوة يدوية: بيتولد من GitHub والموقع المنشور وسجل
+# الإنتاج بعد كل دمج على main، وبعد كل نشر، وبعد كل run فحوصات، وكل ١٥ دقيقة.
+# الناتج ملف واحد INVENTORY.md على فرع `inventory` (مش على main، فمفيش دمج
+# بيحصل ولا نشر بيتعاد بسببه).
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ['Deploy Pages', 'Browser E2E']
+    types: [completed]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+  pull-requests: read
+  deployments: read
+  checks: read
+
+concurrency:
+  group: inventory
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    name: Write INVENTORY.md
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Read applied migration versions (read-only)
+        id: ledger
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -uo pipefail
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "SUPABASE_DB_URL is unavailable; the ledger section will say so."
+            exit 0
+          fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          if psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -At \
+              -c "select version from supabase_migrations.schema_migrations order by version;" \
+              > "$RUNNER_TEMP/ledger.txt"; then
+            echo "file=$RUNNER_TEMP/ledger.txt" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::could not read the production ledger"
+          fi
+
+      - name: Generate
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LEDGER_FILE: ${{ steps.ledger.outputs.file }}
+        run: node scripts/generate-inventory.mjs "$RUNNER_TEMP/INVENTORY.md"
+
+      - name: Publish to the inventory branch
+        env:
+          REPO_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/inv"
+          rm -rf "$work"
+          if git ls-remote --exit-code --heads "$REPO_URL" inventory >/dev/null 2>&1; then
+            git clone -q --branch inventory --depth 1 "$REPO_URL" "$work"
+          else
+            mkdir "$work"
+            git -C "$work" init -q -b inventory
+          fi
+          cd "$work"
+          git config user.name "inventory-bot"
+          git config user.email "inventory-bot@users.noreply.github.com"
+          # Skip the commit when only the generation time changed.
+          if [ -f INVENTORY.md ] && diff <(grep -v '^آخر توليد:' INVENTORY.md) <(grep -v '^آخر توليد:' "$RUNNER_TEMP/INVENTORY.md") >/dev/null; then
+            echo "no change"; exit 0
+          fi
+          cp "$RUNNER_TEMP/INVENTORY.md" INVENTORY.md
+          git add INVENTORY.md
+          git commit -q -m "inventory: ${{ github.event_name }} ${GITHUB_SHA::8}"
+          git push -q "$REPO_URL" HEAD:inventory
