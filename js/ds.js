@@ -232,6 +232,27 @@
     const SEARCH_LIMITS = { residents: 8, receipts: 6, expenses: 5, notices: 5, ownerReports: 5, adjustments: 5, settings: 4, reports: 4 };
     const SEARCH_LIMITS_EMPTY = { residents: 4, receipts: 3 };
 
+    // عدّاد نتائج البحث بصيغة عربية سليمة. «٥» بيتقري زي الصفر على الشاشة،
+    // فالصيغة الكلامية أوضح: «لا نتائج» / «نتيجة واحدة» / «نتيجتين» / «٥ نتائج» / «١١ نتيجة».
+    const SEARCH_RESULT_FORMS = { zero: 'لا نتائج', one: 'نتيجة واحدة', two: 'نتيجتين', few: 'نتائج', many: 'نتيجة' };
+    function searchCountLabel(total) {
+        const value = Math.max(0, Math.round(Number(total) || 0));
+        if (typeof global.arabicCount === 'function') return global.arabicCount(value, SEARCH_RESULT_FORMS);
+        if (value === 0) return SEARCH_RESULT_FORMS.zero;
+        if (value === 1) return SEARCH_RESULT_FORMS.one;
+        if (value === 2) return SEARCH_RESULT_FORMS.two;
+        return DS.number(value) + ' ' + (value <= 10 ? SEARCH_RESULT_FORMS.few : SEARCH_RESULT_FORMS.many);
+    }
+
+    // إجمالي النتائج المطابقة، مش عدد الصفوف المرسومة: صف «عرض كل النتائج»
+    // نفسه مش نتيجة، والنتايج اللي وراه لازم تتعد برضه.
+    function searchResultTotal(groups) {
+        return (groups || []).reduce((sum, group) => {
+            if (!group || group.title === 'المزيد') return sum;
+            return sum + (group.items ? group.items.length : 0) + (group.hidden || 0);
+        }, 0);
+    }
+
     // كتالوجات بتتقرا من نفس الـDOM اللي الشاشة بتقراه (أقسام الإعدادات وأسماء التقارير)،
     // عشان مايبقاش فيه قايمة مكررة هنا تتفرّق مع الوقت. لو الـDOM مش موجود بترجع [].
     function domItems(selector, map) {
@@ -563,7 +584,7 @@
             html += '</div>';
         });
         els.list.innerHTML = html;
-        if (els.count) els.count.textContent = DS.number(searchState.results.length) + ' نتيجة';
+        if (els.count) els.count.textContent = searchCountLabel(searchResultTotal(groups));
         highlightSearchResult(0);
     }
 
@@ -628,6 +649,9 @@
         /** للاختبارات والتوثيق: نفس اللي بيظهر في القايمة بدون فتح الواجهة */
         query: function query(text, showAll) { return buildResults(text, showAll); },
         /** للاختبارات: التطبيع العربي المستخدم في كل بحث */
+        // للاختبارات: إجمالي النتائج (بما فيها المخفي) وصياغة العدّاد، بنفس اللي الفوتر بيعرضه.
+        total: searchResultTotal,
+        countLabel: searchCountLabel,
         normalize: normalize
     };
 

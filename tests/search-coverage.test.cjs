@@ -136,3 +136,21 @@ test('اسم القسم أو التقرير في البحث منفصل عن وص
     // الوصف لسه بيتطابق زي الأول، عشان البحث مايخسرش تغطية.
     assert.strictEqual(titles(DS.search.query('رسالة الشكر')), 'أقسام الإعدادات');
 });
+
+test('عدّاد الفوتر بيعرض إجمالي النتائج، مش عدد الصفوف المرسومة', () => {
+    const many = { ...STATE, notices: Array.from({ length: 12 }, (_, i) => ({ id: 'n' + i, text: 'إعلان رقم ' + (i + 1), date: '2026-12-0' + ((i % 9) + 1) })) };
+    const { DS } = loadDs(many);
+    const capped = DS.search.query('إعلان');
+    const rendered = capped.reduce((count, group) => count + group.items.length, 0);
+    assert.ok(rendered < 12, 'لازم يكون فيه قص');
+    assert.strictEqual(DS.search.total(capped), 12, 'الإجمالي لازم يعد المخفي كمان');
+    assert.match(DS.search.countLabel(DS.search.total(capped)), /12\s+نتيجة/);
+    // نفس الرقم بعد «عرض كل النتائج» — الرقم مايتغيرش لما المستخدم يوسّع.
+    assert.strictEqual(DS.search.total(DS.search.query('اعلان', true)), 12);
+    // نتيجة واحدة وصفر نتائج — على الحالة الأصلية اللي فيها إعلانين.
+    const { DS: base } = loadDs(STATE);
+    assert.strictEqual(base.search.total(base.search.query('حملة نظافة')), 1);
+    assert.strictEqual(base.search.countLabel(1), 'نتيجة واحدة');
+    assert.strictEqual(base.search.total(base.search.query('حاجة مش موجودة خالص')), 0);
+    assert.strictEqual(base.search.countLabel(0), 'لا نتائج');
+});
