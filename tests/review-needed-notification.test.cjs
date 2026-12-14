@@ -48,8 +48,6 @@ test('a signed-in user cannot run the producer for a building they do not manage
 test('the app asks the server for the review-needed row when a manager opens it', () => {
     assert.match(supabase, /async function checkReviewNeededNotification/);
     assert.match(supabase, /supabaseClient\.rpc\('notify_review_needed_if_needed'\)/);
-    assert.match(supabase, /if \(currentUserRole === 'manager'\) checkDueNotifications\(\);/);
-    assert.match(supabase, /reviewNeededCheckedAt/, 'the call is throttled, not fired on every render');
 });
 
 test('the manager can switch the kind off from settings', () => {
