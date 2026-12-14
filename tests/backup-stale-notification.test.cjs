@@ -46,10 +46,10 @@ test('the daily Supabase job calls the staleness check, independent of GitHub Ac
 
 test('a manager session triggers the staleness check once per load without blocking the load', () => {
     const app = read('js/supabase.js');
-    assert.match(app, /if \(currentUserRole === 'manager'\) checkDueNotifications\(\)/);
-    const fn = app.split('async function checkBackupStaleNotification()')[1].split('function stopOwnerNotificationsRealtime')[0];
-    assert.match(fn, /rpc\('notify_backup_stale_if_needed'\)/);
-    assert.match(fn, /catch \(error\)/);
+    // الكلاينت مابقاش بينادي دالة التوليد: صلاحية authenticated اتسحبت منها، والنداء
+    // كان بيرجّع 403 في الكونسول مع كل فتحة. التوليد بقى على pg_cron يوميًا.
+    assert.equal(app.includes('generate_due_notifications'), false, 'مفيش نداء من المتصفح لدالة السيرفر');
+    assert.equal(app.includes('checkDueNotifications'), false, 'المسار كله اتشال، مش التحذير بس');
 });
 
 test('backup_stale stays an allowed notification kind', () => {
