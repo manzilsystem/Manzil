@@ -350,6 +350,7 @@ async function refreshOwnerReportsQueue() {
                 reports.filter(report => String(report.status) === 'accepted').map(report => report.id)
             );
             renderOwnerReportsQueue();
+            await refreshPendingDecisionMessages();
         } finally {
             ownerReportsLoading = null;
         }
@@ -561,6 +562,157 @@ function notifyOwnerOfReportDecision(reportId) {
     };
     if (typeof openWhatsAppWithLog === 'function') openWhatsAppWithLog(entry);
     else window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+/* رسائل قرار البلاغ لسكان مالهمش حساب في التطبيق.
+   القاعدة بتسجّل صف result='pending' في whatsapp_message_log لما البلاغ يتحسم ومالك الشقة
+   مالوش حساب ولا رقم (هجرة 20261214020000). الصف ده لازم يبان للمدير هنا، وإلا القرار
+   يضيع في صمت. مفيش إرسال من السيرفر: المدير بيبعت من واتسابه، والسجل بيتحدّث معاه. */
+let pendingDecisionMessages = [];
+let pendingDecisionLoading = null;
+
+async function fetchPendingDecisionMessages() {
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) return null;
+    const buildingId = typeof activeBuildingId === 'undefined' ? null : activeBuildingId;
+    if (!buildingId) return null;
+    const { data, error } = await supabaseClient
+        .from('whatsapp_message_log')
+        .select('id,resident_id,receipt_ref,apartment,owner_name,phone,result,created_at')
+        .eq('building_id', buildingId)
+        .eq('kind', 'report_decision')
+        .in('result', ['pending', 'opened'])
+        .order('created_at', { ascending: false })
+        .limit(50);
+    if (error) return null;
+    return Array.isArray(data) ? data : [];
+}
+
+function pendingDecisionReport(row) {
+    const ref = String((row && row.receipt_ref) || '');
+    if (!ref) return null;
+    return ownerReportsCache.find(report => String(report.id) === ref) || null;
+}
+
+/** رقم واتساب صاحب الشقة لو بقى موجود بعد القرار، وإلا فاضي. */
+function pendingDecisionPhone(row) {
+    const report = pendingDecisionReport(row);
+    const resident = report
+        ? ownerReportResident(report)
+        : (typeof state !== 'undefined' && Array.isArray(state.residents)
+            ? state.residents.find(item => String(item.id) === String(row.resident_id || ''))
+            : null);
+    const digits = typeof cleanPhone === 'function'
+        ? cleanPhone(resident && resident.phone)
+        : String((resident && resident.phone) || '').replace(/\D/g, '');
+    return digits && digits.length >= 10 ? digits : '';
+}
+
+function pendingDecisionRowHtml(row) {
+    const report = pendingDecisionReport(row);
+    const status = report ? String(report.status || '') : '';
+    const decision = status === 'accepted' ? 'مقبول' : status === 'rejected' ? 'مرفوض' : 'قرار';
+    const amount = report && Number.isFinite(Number(report.amount)) ? fmtMoney(Number(report.amount)) : '—';
+    const month = report && typeof ownerReportMonthLabel === 'function' ? ownerReportMonthLabel(report) : '';
+    const apartment = row.apartment || (report && ownerReportResident(report)?.apartmentNumber) || '';
+    const name = row.owner_name || (report && ownerReportResident(report)?.name) || '';
+    const when = typeof formatDate === 'function' ? formatDate(row.created_at) : '';
+    const phone = pendingDecisionPhone(row);
+    const opened = String(row.result) === 'opened';
+    const action = phone
+        ? `<button type="button" class="owner-report-btn" data-on="click" data-action="sendPendingDecisionMessage" data-args='${JSON.stringify(String(row.id)).replace(/'/g, '&#39;')}'>${opened ? 'أكّد الإرسال' : 'أرسل على واتساب'}</button>`
+        : `<button type="button" class="owner-report-btn" data-on="click" data-action="focusPendingDecisionApartment" data-args='${JSON.stringify(String(row.resident_id || '')).replace(/'/g, '&#39;')}'>أضف رقم للشقة</button>`;
+    return `<div class="owner-report-card">
+        <div class="owner-report-head">
+            <span class="owner-report-title">${esc(String(decision))} — شقة ${esc(String(apartment || '—'))}</span>
+            <span class="report-note">${esc(String(when))}</span>
+        </div>
+        <p class="report-note">${esc(String(name || '—'))} · ${esc(String(amount))} ج.م${month ? ' · ' + esc(String(month)) : ''}</p>
+        <p class="report-note">${opened ? 'اتفتح واتساب — أكّد الإرسال لما تبعتها.' : 'مستنية إرسال: مفيش رقم مسجل وقت القرار.'}</p>
+        <div class="owner-report-actions">${action}</div>
+    </div>`;
+}
+
+function renderPendingDecisionMessages() {
+    const host = document.getElementById('pendingDecisionMessages');
+    if (!host) return;
+    const list = document.getElementById('pendingDecisionList');
+    const count = document.getElementById('pendingDecisionCount');
+    if (!list) return;
+    if (!pendingDecisionMessages.length) {
+        host.hidden = true;
+        list.innerHTML = '';
+        if (count) count.hidden = true;
+        return;
+    }
+    host.hidden = false;
+    if (count) {
+        count.hidden = false;
+        count.textContent = arabicCount(pendingDecisionMessages.length, { zero: '', one: 'رسالة واحدة', two: 'رسالتين', few: 'رسائل', many: 'رسالة' });
+    }
+    list.innerHTML = pendingDecisionMessages.map(pendingDecisionRowHtml).join('');
+}
+
+async function refreshPendingDecisionMessages() {
+    const host = document.getElementById('pendingDecisionMessages');
+    if (!host) return;
+    if (pendingDecisionLoading) return pendingDecisionLoading;
+    pendingDecisionLoading = (async () => {
+        try {
+            const rows = await fetchPendingDecisionMessages();
+            pendingDecisionMessages = rows || [];
+            renderPendingDecisionMessages();
+        } finally {
+            pendingDecisionLoading = null;
+        }
+    })();
+    return pendingDecisionLoading;
+}
+
+async function setPendingDecisionResult(id, result) {
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) return false;
+    const { error } = await supabaseClient
+        .from('whatsapp_message_log')
+        .update({ result, updated_at: new Date().toISOString() })
+        .eq('id', id);
+    return !error;
+}
+
+async function sendPendingDecisionMessage(id) {
+    if (!requireManager()) return;
+    const row = pendingDecisionMessages.find(item => String(item.id) === String(id));
+    if (!row) return;
+    const phone = pendingDecisionPhone(row);
+    if (!phone) {
+        toast('مفيش رقم لصاحب الشقة. ضيف الرقم من بيانات الشقة الأول.', 'error');
+        return;
+    }
+    const report = pendingDecisionReport(row);
+    if (!report) {
+        toast('البلاغ مش في القائمة الحالية؛ حدّث البلاغات وجرّب تاني.', 'error');
+        return;
+    }
+    if (String(row.result) === 'opened') {
+        const ok = await setPendingDecisionResult(row.id, 'confirmed');
+        toast(ok ? 'اتسجلت الرسالة كمرسلة.' : 'تعذر تحديث السجل. جرّب تاني.', ok ? 'success' : 'error');
+        await refreshPendingDecisionMessages();
+        return;
+    }
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(ownerReportDecisionMessage(report))}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+    const ok = await setPendingDecisionResult(row.id, 'opened');
+    if (!ok) toast('اتفتح واتساب، لكن تعذر تحديث السجل. جرّب التحديث.', 'error');
+    await refreshPendingDecisionMessages();
+}
+
+/** مفيش رقم: نودّي المدير على بيانات الشقة عشان يضيفه. */
+function focusPendingDecisionApartment(residentId) {
+    const id = String(residentId || '');
+    if (!id) return;
+    if (typeof toast === 'function') toast('ضيف رقم صاحب الشقة من بيانات الشقة، وبعدها ابعت القرار من هنا.', 'info');
+    if (typeof editResident === 'function') { editResident(id); return; }
+    if (typeof openResidentModal === 'function') { openResidentModal('edit', id); return; }
+    const queue = document.getElementById('ownerReportsQueue');
+    if (queue && queue.scrollIntoView) queue.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 /** إشعار «بلاغ دفعة من مالك» بيودّي على المتأخرات؛ الطابور بيتظلل عشان يبان. */

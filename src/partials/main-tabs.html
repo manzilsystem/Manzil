@@ -1407,6 +1407,14 @@
                         <p class="report-preview-empty">افتح تقرير المتأخرات لتحميل بلاغات الملاك.</p>
                     </div>
                 </div>
+                <div id="pendingDecisionMessages" class="owner-reports-queue no-print" hidden>
+                    <div class="owner-reports-queue-head">
+                        <span class="owner-reports-queue-title"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i> رسائل قرار مستنية إرسال</span>
+                        <span id="pendingDecisionCount" class="owner-reports-queue-count" hidden></span>
+                    </div>
+                    <p class="report-note">قرارات بلاغات لسكان مالهمش حساب في التطبيق. مفيش رسالة بتتبعت لوحدها — القرار بيتبعت من واتساب المدير، وده سجله.</p>
+                    <div id="pendingDecisionList" class="owner-reports-list" aria-live="polite"></div>
+                </div>
                 <div class="space-y-3">
                     <div class="report-toolbar no-print">
                         <div class="app-input border rounded-2xl p-3 space-y-2 flex-1">
