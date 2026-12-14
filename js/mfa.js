@@ -21,12 +21,13 @@ function mfaErrorMessage(result, fallback = 'تعذر التحقق. حاول ت�
     if (reason === 'invalid_code') {
         const left = Number(result?.attempts_left);
         return Number.isFinite(left) && left > 0
-            ? `الرمز غلط. باقي ${left} محاولة قبل القفل المؤقت.`
+            ? `الرمز غلط. باقي ${typeof toArabicDigits === 'function' ? toArabicDigits(left) : left} محاولة قبل القفل المؤقت.`
             : 'الرمز غلط.';
     }
     if (reason === 'rate_limited') {
         const seconds = Math.max(1, Number(result?.retry_after_seconds) || 900);
-        return `تم إيقاف المحاولات مؤقتًا بعد ٥ رموز غلط. حاول بعد ${Math.ceil(seconds / 60)} دقيقة، أو استخدم رمز احتياطي.`;
+        const minutes = Math.ceil(seconds / 60);
+        return `تم إيقاف المحاولات مؤقتًا بعد ٥ رموز غلط. حاول بعد ${typeof toArabicDigits === 'function' ? toArabicDigits(minutes) : minutes} دقيقة، أو استخدم رمز احتياطي.`;
     }
     if (reason === 'code_already_used') {
         return 'الرمز ده اتستخدم حالًا. استنى لحد ما يتغير (٣٠ ثانية) وجرّب الرمز الجديد.';
@@ -326,7 +327,7 @@ async function renderSettings() {
     const body = document.createElement('p');
     body.className = 'text-sm opacity-80 mt-2';
     body.textContent = status.enabled
-        ? `بعد كلمة المرور بيطلب رمز ٦ أرقام من تطبيق المصادقة. رموز احتياطية متبقية: ${status.backup_codes_left}.`
+        ? `بعد كلمة المرور بيطلب رمز ٦ أرقام من تطبيق المصادقة. رموز احتياطية متبقية: ${typeof toArabicDigits === 'function' ? toArabicDigits(status.backup_codes_left) : status.backup_codes_left}.`
         : 'فعّله عشان كلمة المرور لوحدها ماتبقاش كافية للدخول على الفلوس وبيانات السكان.';
     card.append(title, body);
 
@@ -344,6 +345,7 @@ async function renderSettings() {
     message.id = 'mfaPanelMessage';
     message.className = 'text-sm mt-3';
     card.appendChild(message);
+    mfaScrollPanelToTop();
 
     if (!status.enabled && !status.pending) {
         const btn = document.createElement('button');
@@ -466,8 +468,18 @@ function mfaLongText(element) {
     return element;
 }
 
+// الكارت بيطول لما يتحول لشاشة التسجيل، ولو الصفحة كانت متسكرلة من الكارت اللي
+// فوق، العنوان بيطلع فوق الشاشة ويبان «مقصوص من فوق». بنرجّع السكرول لأوله.
+function mfaScrollPanelToTop() {
+    const scroller = document.getElementById('settings-content');
+    if (scroller && typeof scroller.scrollTo === 'function') {
+        scroller.scrollTo({ top: 0, behavior: 'auto' });
+    }
+}
+
 function mfaRenderEnroll(card, secret, otpauthUrl) {
     card.innerHTML = '';
+    mfaScrollPanelToTop();
     const title = document.createElement('h5');
     title.className = 'font-bold text-start leading-relaxed';
     title.style.textAlign = 'start';
