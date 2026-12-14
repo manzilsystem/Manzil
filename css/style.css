@@ -8432,8 +8432,10 @@ body.owner-mode .app-space-switch { display: none !important; }
 }
 .app-space-switch__opt i { font-size: 13px; }
 .app-space-switch .app-space-switch__opt.is-active {
+    /* لون النص على الأكسنت من التوكنز. --text-on-accent مكانش معرّف في أي ثيم،
+       فالـfallback كان بيحط أبيض ثابت على أي أكسنت. */
     background: var(--accent-color);
-    color: var(--text-on-accent, #fff);
+    color: var(--c-on-primary);
 }
 .app-space-switch__opt:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 /* الشاشات الضيقة جدًا: الأيقونة بس، عشان السويتش ما يزاحمش أيقونات الهيدر. */
@@ -8753,7 +8755,9 @@ body.owner-mode .header-more { display: none !important; }
     /* شكل «ب» اللي محمد اختاره: أيقونات بدون برواز، تباعد 8px، وهدف لمس 44px.
        بوابة المالك مستثناة — ليها قواعدها المثبتة بـe2e. */
     body:not(.owner-mode) header > .container > div:last-child { gap: var(--space-50); }
-    body:not(.owner-mode) header > .container > div:last-child button,
+    /* الأزرار دي هي أيقونات الصف بس. من غير :not كانت بتضرب شريحتي «البرج/المنصة»
+       جوه منيو «⋯» وتلغي خلفية الشريحة النشطة، فالنص الأبيض يقع على خلفية بيضا في الوضع الفاتح. */
+    body:not(.owner-mode) header > .container > div:last-child button:not(.app-space-switch__opt),
     body:not(.owner-mode) #headerMoreBtn {
         border: 0;
         background: transparent;
@@ -8763,8 +8767,8 @@ body.owner-mode .header-more { display: none !important; }
         min-height: 44px;
         border-radius: var(--radius-lg);
     }
-    body:not(.owner-mode) header > .container > div:last-child button:hover,
-    body:not(.owner-mode) header > .container > div:last-child button:focus-visible {
+    body:not(.owner-mode) header > .container > div:last-child button:not(.app-space-switch__opt):hover,
+    body:not(.owner-mode) header > .container > div:last-child button:not(.app-space-switch__opt):focus-visible {
         background: color-mix(in srgb, var(--c-primary) 12%, transparent);
     }
     .header-more__menu {
