@@ -164,6 +164,8 @@ const manzilMfa = (() => {
          * لحد ما الرمز يتقبل. بيرجع true لو الجلسة عدّت، أو لو العامل مش مفعّل.
          */
         async require() {
+            // الميزة مش موجودة على السيرفر: مفيش داعي لنداء بيرجّع 404 مع كل دخول.
+            if (!(await mfaFeatureAvailable())) return true;
             let status;
             try {
                 status = await mfaRpc('manager_mfa_status');
@@ -255,8 +257,35 @@ function mfaHideSecurityUi() {
 // كشف وجود الميزة مرة واحدة لكل جلسة: بنسأل السيرفر، ولو الدالة مش موجودة
 // (الهجرة مش مطبقة) بنشيل قسم الأمان من الشاشة. النتيجة بتتخزن في الذاكرة.
 let mfaFeatureState = null;  // null = لسه، true = متاحة، false = مش موجودة
+// الميزة مؤجلة بقرار محمد، فالهجرة مش مطبّقة على الإنتاج وكل نداء لـmanager_mfa_status
+// بيرجّع 404. من غير كاش، الكشف بيتكرر مع كل فتحة إعدادات (ومع كل إعادة تحميل)، فالقرار
+// بيتخزن للجلسة كلها: مرة واحدة بس بنسأل السيرفر.
+const MFA_FEATURE_CACHE_KEY = 'manzil:mfa:feature-available';
+function mfaReadFeatureCache() {
+    try {
+        const raw = sessionStorage.getItem(MFA_FEATURE_CACHE_KEY);
+        if (raw === '1') return true;
+        if (raw === '0') return false;
+    } catch {
+        // تخزين مقفول (تصفح خاص): بنكمل من غير كاش، والكشف في الذاكرة لسه شغال.
+    }
+    return null;
+}
+function mfaWriteFeatureCache(available) {
+    try {
+        sessionStorage.setItem(MFA_FEATURE_CACHE_KEY, available ? '1' : '0');
+    } catch {
+        // نفس الحالة: الكاش تحسين، مش شرط للتشغيل.
+    }
+}
 async function mfaFeatureAvailable() {
     if (mfaFeatureState !== null) return mfaFeatureState;
+    const cached = mfaReadFeatureCache();
+    if (cached !== null) {
+        mfaFeatureState = cached;
+        if (!cached) mfaHideSecurityUi();
+        return cached;
+    }
     try {
         await mfaRpc('manager_mfa_status');
         mfaFeatureState = true;
@@ -264,6 +293,7 @@ async function mfaFeatureAvailable() {
         mfaFeatureState = false;
         mfaHideSecurityUi();
     }
+    mfaWriteFeatureCache(mfaFeatureState);
     return mfaFeatureState;
 }
 
