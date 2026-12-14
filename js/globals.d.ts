@@ -24,6 +24,10 @@ interface Window {
     setReportExportButtonEnabled?: (button: HTMLButtonElement | null, enabled: boolean) => void;
     REPORT_EXPORT_EMPTY_NOTE?: string;
 
+    // صفحة التحديث (js/sw-register.js) بتسأل التطبيق عن حالة الجلسة والجاهزية
+    // بدل ما تقرا كلاس على الـbody.
+    manzilSessionSnapshot?: () => { hasSession: boolean; authLoading: boolean };
+    manzilAppReady?: boolean;
     currentUserRole?: string;
     DS?: any;
     supabase?: any;

@@ -85,6 +85,44 @@ function isCurrentAuthSession(session, generation) {
     return generation === authGeneration;
 }
 
+// جلسة حقيقية عند العميل، مش متغير في التطبيق.
+//
+// loadState() كانت بتقرر «فيه جلسة» من activeSession، والطلبات نفسها بيمشيها
+// supabaseClient بالتوكن اللي شايله هو. لو العميل مالوش توكن صالح (جلسة اتلغت،
+// تجديد فشل، أو لسه ما استلمش التوكن)، الطلبات بتروح بالـanon — والـanon مالها
+// أي صلاحية على جداول المبنى، فرد القاعدة بيبقى «permission denied for table …»
+// (حادثة 14 ديسمبر 2026: audit_logs ظهرت على شاشة الدخول).
+//
+// عشان كده أي قراءة للبيانات بتبدأ بتأكيد إن العميل شايل توكن صالح لنفس المستخدم.
+let lastLoadSkippedNoSession = false;
+async function hasLiveClientSession(expectedUserId) {
+    try {
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error) return false;
+        const session = data?.session || null;
+        if (!session?.access_token || !session.user?.id) return false;
+        if (expectedUserId && session.user.id !== expectedUserId) return false;
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+// حالة الجلسة كما يراها التطبيق نفسه، مش كما يراها الـDOM. صفحة التحديث
+// (js/sw-register.js) بتسأل الدالة دي قبل أي إعادة تحميل: الكلاس session-locked
+// معناه «مودال الدخول ظاهر»، مش «مفيش جلسة»، وبيبقى موجود طول الإقلاع.
+if (typeof window !== 'undefined') {
+    window.manzilSessionSnapshot = () => ({
+        hasSession: Boolean(activeSession),
+        authLoading: Boolean(authLoading)
+    });
+    if (typeof window.manzilAppReady === 'undefined') window.manzilAppReady = false;
+}
+
+function markAppReady() {
+    if (typeof window !== 'undefined') window.manzilAppReady = true;
+}
+
 function setAuthModal(visible, message = '', tone = '') {
     const modal = document.getElementById('pinLockModal');
     if (!modal) return;
@@ -127,6 +165,20 @@ function isOwnerLoginNetworkFailure(error, details) {
 
 function showSupabaseError(message) {
     setAuthModal(true, message);
+}
+
+// خطأ تحميل البيانات على شاشة الدخول: المستخدم بيشوف رسالة عربية واحدة مفهومة،
+// والتفاصيل الخام بتتنطبع في الكونسول بس. السبب: نص زي
+// «permission denied for table audit_logs» (قراءة من غير جلسة، أي بالـanon) كان
+// بيطلع للمستخدم على شاشة الدخول زي ما هو — 14 ديسمبر 2026.
+const AUTH_LOAD_FAILED_MESSAGE = 'تعذر تحميل بيانات المبنى. اتأكد من الاتصال وحاول تدخل تاني.';
+const AUTH_LOAD_OFFLINE_MESSAGE = 'تعذر الاتصال بالإنترنت. اتأكد من الشبكة وحاول تاني.';
+function authLoadFailureMessage(loadError) {
+    try { console.error('Manzil: تعذر تحميل البيانات بعد الدخول', loadError); } catch { /* console blocked */ }
+    if (typeof isBrowserOffline === 'function') {
+        try { if (isBrowserOffline()) return AUTH_LOAD_OFFLINE_MESSAGE; } catch { /* ignore */ }
+    }
+    return AUTH_LOAD_FAILED_MESSAGE;
 }
 
 // The lock screen opens on the account type this device used last; the manager stays the fallback.
@@ -1033,6 +1085,12 @@ async function loadState() {
     const session = activeSession;
     const generation = authGeneration;
     if (!session) return false;
+    // بوابة الجلسة الحقيقية: مفيش أي قراءة قبل التأكد إن العميل شايل توكن صالح.
+    if (!(await hasLiveClientSession(session.user.id))) {
+        lastLoadSkippedNoSession = true;
+        return false;
+    }
+    lastLoadSkippedNoSession = false;
     const { data: memberships, error: membershipError } = await supabaseClient
         .from('building_members').select('building_id, role').eq('user_id', session.user.id).order('building_id');
     if (!isCurrentAuthSession(session, generation)) return false;
@@ -1905,6 +1963,11 @@ async function submitSupabaseLogin(event) {
         const session = activeSession;
         const generation = authGeneration;
         const loaded = await loadState();
+        if (!loaded && lastLoadSkippedNoSession) {
+            clearAuthenticatedState();
+            showSupabaseError('لم تُنشأ جلسة دخول. حاول مجددًا.');
+            return;
+        }
         if (!loaded || !isCurrentAuthSession(session, generation)) {
             // جلسة اتغيّرت أثناء التحميل: محاولة تانية بالجلسة الحالية قبل أي رجوع للدخول.
             const recovered = await reloadStateWithCurrentSession(session.user?.id);
@@ -1923,10 +1986,9 @@ async function submitSupabaseLogin(event) {
     } catch (loadError) {
         await signOutLocally();
         clearAuthenticatedState();
-        const message = authRequestFailed
+        showSupabaseError(authRequestFailed
             ? 'تعذر الاتصال بخدمة المصادقة. تحقق من الاتصال وحاول مجددًا.'
-            : loadError?.message || 'تعذر تحميل بيانات المبنى. تحقق من الاتصال وحاول مجددًا.';
-        showSupabaseError(message);
+            : authLoadFailureMessage(loadError));
     } finally {
         authLoading = false;
         if (button) button.disabled = false;
@@ -2288,6 +2350,7 @@ async function openAuthenticatedApp() {
         return;
     }
     setAuthModal(false);
+    markAppReady();
     startIdleWatch();
     document.body.classList.remove('owner-mode');
     applyThemeToDocument(state.currentTheme);
@@ -2427,6 +2490,12 @@ async function initSupabaseApp() {
                 try {
                     const loaded = await loadState();
                     if (passwordRecoveryPending) return;
+                    if (!loaded && lastLoadSkippedNoSession) {
+                        // مفيش جلسة عند العميل: شاشة الدخول، من غير رسالة خطأ — مفيش خطأ حصل.
+                        clearAuthenticatedState();
+                        setAuthModal(true);
+                        return;
+                    }
                     if (!loaded || !isCurrentAuthSession(session, generation)) {
                         const recovered = await reloadStateWithCurrentSession(session.user?.id);
                         if (!recovered) {
@@ -2444,7 +2513,7 @@ async function initSupabaseApp() {
                 } catch (loadError) {
                     await signOutLocally();
                     clearAuthenticatedState();
-                    showSupabaseError(loadError?.message || 'تعذر تحميل بيانات المبنى.');
+                    showSupabaseError(authLoadFailureMessage(loadError));
                 }
                 return;
             }
@@ -2489,6 +2558,11 @@ async function initSupabaseApp() {
         try {
             const loaded = await loadState();
             if (passwordRecoveryPending) return;
+            if (!loaded && lastLoadSkippedNoSession) {
+                clearAuthenticatedState();
+                setAuthModal(true);
+                return;
+            }
             if (!loaded || !isCurrentAuthSession(session, generation)) {
                 clearAuthenticatedState();
                 setAuthModal(true);
@@ -2500,10 +2574,12 @@ async function initSupabaseApp() {
         catch (loadError) {
             await signOutLocally();
             clearAuthenticatedState();
-            showSupabaseError(loadError?.message || 'تعذر تحميل بيانات المبنى.');
+            showSupabaseError(authLoadFailureMessage(loadError));
         }
     } else {
         clearAuthenticatedState();
         setAuthModal(true);
     }
+    // الإقلاع خلص: شاشة الدخول أو التطبيق المفتوح. قبل كده ممنوع أي reload للتحديث.
+    markAppReady();
 }

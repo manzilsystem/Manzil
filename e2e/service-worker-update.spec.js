@@ -15,6 +15,10 @@ async function enterIdleSession(page) {
     await page.evaluate(() => {
         document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
         document.getElementById('pinLockModal').classList.add('hidden');
+        // الجلسة بقت تُقرأ من التطبيق نفسه (js/supabase.js: window.manzilSessionSnapshot)،
+        // مش من كلاس على الـbody — و«الإقلاع خلص» بيتعلن بـwindow.manzilAppReady.
+        window.manzilSessionSnapshot = () => ({ hasSession: true, authLoading: false });
+        window.manzilAppReady = true;
     });
     await expect(page.locator('#pinLockModal')).toBeHidden();
 }
@@ -49,7 +53,9 @@ test('the sign-in screen takes the update by itself', async ({ page }) => {
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
 
     // Nothing is signed in and nothing is typed, so the reload costs nothing.
+    // شاشة الدخول موجودة بعد ما الإقلاع يخلص، والتطبيق بيعلن ده بنفسه.
     await page.evaluate(() => {
+        window.manzilAppReady = true;
         window.__manzilSignInMarker = true;
         navigator.serviceWorker.dispatchEvent(new Event('controllerchange'));
     });
@@ -65,6 +71,8 @@ test('an unsaved inline field holds the offer back, and it never lands by itself
         window.currentUserRole = 'manager';
         document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
         document.getElementById('pinLockModal').classList.add('hidden');
+        window.manzilSessionSnapshot = () => ({ hasSession: true, authLoading: false });
+        window.manzilAppReady = true;
         switchTab('cashbox');
         window.__manzilUnsavedMarker = true;
     });
@@ -91,6 +99,8 @@ test('a field the app filled by itself never holds the offer back', async ({ pag
         window.currentUserRole = 'manager';
         document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
         document.getElementById('pinLockModal').classList.add('hidden');
+        window.manzilSessionSnapshot = () => ({ hasSession: true, authLoading: false });
+        window.manzilAppReady = true;
         switchTab('cashbox');
         window.__manzilPrefillMarker = true;
     });
@@ -116,6 +126,8 @@ test('an update the user took still waits for the typing to stop', async ({ page
         window.currentUserRole = 'manager';
         document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
         document.getElementById('pinLockModal').classList.add('hidden');
+        window.manzilSessionSnapshot = () => ({ hasSession: true, authLoading: false });
+        window.manzilAppReady = true;
         switchTab('cashbox');
         window.__manzilIdleMarker = true;
     });
