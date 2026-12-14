@@ -25,8 +25,9 @@ test('the expense save itself refuses a third decimal and anything past the ceil
 });
 
 test('an empty subscription box on a new apartment saves zero and says so on screen', () => {
-    // The default is written into the field when the modal opens, so nothing is applied behind it.
-    assert.match(crud, /amountInput\.value = state\.defaultSubscription \|\| ''/);
+    // الخانة بتفتح فاضية (قرار ١٣ ديسمبر: مفيش اشتراك افتراضي ثابت)، فمفيش رقم بيتحفظ من غير ما المدير يكتبه.
+    assert.match(crud, /amountInput\.value = '';/);
+    assert.doesNotMatch(crud, /amountInput\.value = state\.defaultSubscription/);
     // Clearing the box saves zero, not the hidden default.
     assert.match(crud, /const monthlyAmount = amountInput === '' \? 0 : Number\(amountInput\);/);
     assert.doesNotMatch(crud, /amountInput === '' \? Number\(state\.defaultSubscription\)/);

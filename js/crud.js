@@ -452,7 +452,8 @@ function openResidentModal(mode, id, options = {}) {
         populateResidentFloorOptions();
         updateResidentApartmentOptions();
         toggleResidentTenantFields();
-        amountInput.value = state.defaultSubscription || '';
+        // مفيش اشتراك افتراضي بيتكتب لوحده: الخانة بتفتح فاضية والمدير هو اللي بيكتب القيمة.
+        amountInput.value = '';
         amountInput.readOnly = false;
         amountInput.removeAttribute('aria-readonly');
         /** @type {any} */ (document.getElementById('residentAmountHelp'))?.classList.add('hidden');
@@ -1769,7 +1770,7 @@ async function handleResidentSubmit(e) {
     const floor = normalizeApartmentDigits(/** @type {any} */ (document.getElementById('residentFloor')).value);
     const phone = latinIdentifierDigits(/** @type {any} */ (document.getElementById('residentPhone')).value.trim());
     const amountInput = /** @type {any} */ (document.getElementById('residentAmount')).value.trim();
-    // الخانة فاضية = صفر. الرقم الافتراضي بيتحط في الخانة نفسها وقت الفتح، فاللي بيتحفظ هو اللي محمد شايفه.
+    // الخانة فاضية = صفر، والنص اللي تحت الخانة بيقول كده. مفيش رقم افتراضي بيتحفظ من غير ما المدير يشوفه.
     const monthlyAmount = amountInput === '' ? 0 : Number(amountInput);
     const notes = /** @type {any} */ (document.getElementById('residentNotes')).value.trim();
     const isRented = /** @type {HTMLInputElement | null} */ (document.getElementById('residentIsRented'))?.checked === true;

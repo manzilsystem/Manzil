@@ -94,8 +94,8 @@ test('a new apartment shows its subscription and an emptied box saves zero', asy
     await page.evaluate(() => { switchTab('residents'); openResidentModal('add'); });
     await expect(page.locator('#residentModal')).toBeVisible();
 
-    // The default is visible from the first moment, so nothing is applied behind the field.
-    await expect(page.locator('#residentAmount')).toHaveValue('500');
+    // مفيش اشتراك افتراضي: الخانة بتفتح فاضية، فاللي بيتحفظ هو اللي المدير كتبه بنفسه.
+    await expect(page.locator('#residentAmount')).toHaveValue('');
     await page.locator('#residentName').fill('شقة جديدة');
     const floor = await page.locator('#residentFloor option').nth(1).getAttribute('value');
     await page.locator('#residentFloor').selectOption(floor);
