@@ -124,9 +124,10 @@ test('the running release is compared with version.json on every load', () => {
     assert.match(swRegister, /url\.searchParams\.set\('n', String\(attempt\)\)/);
     assert.match(swRegister, /location\.replace\(url\.toString\(\)\)/);
     // A reload that lands inside the host's ten-minute cache window comes back on
-    // the previous shell. It is retried on a fixed interval, a bounded number of
-    // times, instead of being abandoned until the tab is closed.
-    assert.match(swRegister, /const RELOAD_TRIES = 10;/);
+    // the previous shell. The page reloads itself at most once; after that it keeps
+    // probing the deployed release on an interval and never reloads again on hope.
+    assert.match(swRegister, /const RELOAD_TRIES = 1;/);
+    assert.doesNotMatch(swRegister, /const RELOAD_TRIES = 10;/);
     assert.match(swRegister, /const RELOAD_RETRY_MS = 90 \* 1000;/);
     assert.match(swRegister, /if \(pendingRelease && readReloadGuard\(\) === pendingRelease\)/);
     assert.match(swRegister, /if \(readStoredNumber\(RELOAD_TRIES_KEY\) >= RELOAD_TRIES\)/);
