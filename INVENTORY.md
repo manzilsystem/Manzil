@@ -2,20 +2,20 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 14/12 23:04 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 14/12 23:06 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
 - 1471 PR مدموجة على main كلها، منها 50 في آخر ٢٤ ساعة (محسوبة من آخر 91 دمج مقروءين من GitHub).
 - آخر دمج: #1692 fix(mfa): زر الرمز الاحتياطي يبدّل الوضع (تسمية + رجوع) (14/12 22:49).
-- الموقع بيقدم النسخة 1.4.2 (manzil-22714ebec8) من الكوميت 5a66844f وآخر main هو de1b7fc1، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-5afb8e3710) وهي نفس آخر main.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
-- نشر شغال: Deploy Pages على de1b7fc1 (بيتنفذ من 14/12 22:49).
-- فحوصات main نفسه: 18/20 خلصت.
+- مفيش نشر شغال دلوقتي.
+- فحوصات main نفسه: 21/22 خلصت.
 
 **إيه اللي واقف وليه**
 - #1515 feat(global-search): البحث العام كامل على فرع منفصل (مش للدمج قبل موافقة محمد): العنوان أو الـlabel بيقول مش للدمج.
@@ -31,7 +31,6 @@
 - #1683 chore(deps): bump actions/configure-pages from 5 to 6: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1687 chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates: الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1694 docs(design-system): قسم التوست في دليل التصميم + حماية ضد أي variant جديد: الفحوصات 14/14 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- نشر main (de1b7fc1) لحد ما يبقى هو اللي على الموقع.
 
 ## الدليل من المصدر
 
@@ -86,14 +85,14 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: de1b7fc1 (14/12 22:49)، فحوصات 18/20 خضر
-- آخر نشر ناجح على Pages: كوميت 5a66844f (14/12 22:39)
-- Deploy Pages de1b7fc1: in_progress (14/12 22:49)
+- main: de1b7fc1 (14/12 22:49)، فحوصات 21/22 خضر
+- آخر نشر ناجح على Pages: كوميت de1b7fc1 (14/12 23:06)
+- Deploy Pages de1b7fc1: completed/success (14/12 22:49)
 - Deploy Pages 5a66844f: completed/success (14/12 22:26)
 - Deploy Pages ac855c46: completed/success (14/12 22:02)
 - Deploy Pages 5c15f0c8: completed/success (14/12 21:32)
 - Deploy Pages 2311bbd8: completed/success (14/12 21:04)
-- version.json على الموقع: version=1.4.2، release=manzil-22714ebec8
+- version.json على الموقع: version=1.4.2، release=manzil-5afb8e3710
 
 ### ميجريشنز الإنتاج
 قاعدة الإنتاج مش معروضة في النسخة العامة لأن الريبو عام. النسخة الخاصة بتتولد عند الطلب وما بتتنشرش.
