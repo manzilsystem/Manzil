@@ -22,6 +22,8 @@
 //
 // الاستخدام:
 //   node scripts/check-production-state.cjs before.txt after.txt [expectations.json] [migrationsDir]
+//   node scripts/check-production-state.cjs --after-only after.txt [expectations.json] [migrationsDir]
+// القيم مابتتطبعش أبدًا: بس أسماء العناصر وفئة الفرق (اتغيّر/اتشال/اتضاف).
 // exit: 0 = مفيش غير المتوقع · 1 = فيه · 2 = استخدام/ملف غلط
 
 const fs = require('node:fs');
@@ -70,8 +72,10 @@ function migrationVersionsFromDir(dir) {
         .filter(version => /^\d{14}$/.test(version));
 }
 
-function compareState(beforeText, afterText, expectations = {}, migrationsDir) {
-    const before = parseState(beforeText);
+function compareState(beforeText, afterText, expectations = {}, migrationsDir, options = {}) {
+    // afterOnly: مفيش لقطة «قبل» (مابتتحفظش في ريبو عام). بنعمل بس الفحوص اللي ملهاش لازمة بيها،
+    // وبنقول بالنص إن مقارنة قبل/بعد ما اتنفذتش.
+    const before = options.afterOnly ? parseState(afterText) : parseState(beforeText);
     const after = parseState(afterText);
     const mayChange = new Set(expectations.digest_may_change || []);
     const exceptions = readExceptions(expectations);
@@ -96,12 +100,12 @@ function compareState(beforeText, afterText, expectations = {}, migrationsDir) {
         if (row.key === 'invariant') continue;
         if (row.key === 'count' || row.key === 'digest') {
             const table = row.parts[1];
-            const entry = { id, reason: `اتغيّر: ${previous.value} → ${row.value}` };
+            const entry = { id, reason: 'اتغيّر' };
             if (mayChange.has(table)) expected.push(entry);
             else unexpected.push(entry);
             continue;
         }
-        unexpected.push({ id, reason: `اتغيّر: ${previous.value} → ${row.value}` });
+        unexpected.push({ id, reason: 'اتغيّر' });
     }
 
     for (const [id, row] of before) {
@@ -119,7 +123,7 @@ function compareState(beforeText, afterText, expectations = {}, migrationsDir) {
     for (const [id, row] of after) {
         if (row.key !== 'invariant') continue;
         if (String(row.value).trim() !== '0') {
-            unexpected.push({ id, reason: `لازم يبقى صفر، طلع ${row.value}` });
+            unexpected.push({ id, reason: 'لازم يبقى صفر (القيمة مش بتتطبع)' });
         }
     }
 
@@ -137,7 +141,7 @@ function compareState(beforeText, afterText, expectations = {}, migrationsDir) {
         unexpected.push({ id: `ledger|${version}`, reason: 'ملف الهجرة على main ومفيش صف في الـledger' });
     }
 
-    return { expected, unexpected, notApplied };
+    return { expected, unexpected, notApplied, afterOnly: Boolean(options.afterOnly) };
 }
 
 function formatSection(title, rows) {
@@ -146,7 +150,9 @@ function formatSection(title, rows) {
 }
 
 function main(argv) {
-    const [beforePath, afterPath, expectationsPath, migrationsDir] = argv;
+    const afterOnly = argv.includes('--after-only');
+    const args = argv.filter(arg => arg !== '--after-only');
+    const [beforePath, afterPath, expectationsPath, migrationsDir] = afterOnly ? [args[0], args[0], args[1], args[2]] : args;
     if (!beforePath || !afterPath) {
         console.error('usage: check-production-state.cjs before.txt after.txt [expectations.json] [migrationsDir]');
         return 2;
@@ -165,12 +171,23 @@ function main(argv) {
         fs.readFileSync(beforePath, 'utf8'),
         fs.readFileSync(afterPath, 'utf8'),
         expectations,
-        migrationsDir || 'supabase/migrations'
+        migrationsDir || 'supabase/migrations',
+        { afterOnly }
     );
     console.log(formatSection('الفرق المتوقع', result.expected));
     console.log(formatSection('استثناءات مسجّلة (هجرة على main ومش مطبقة عن قصد)', result.notApplied));
     console.log(formatSection('الفرق غير المتوقع', result.unexpected));
-    return result.unexpected.length ? 1 : 0;
+    if (result.unexpected.length) {
+        console.log('النتيجة: فشل');
+        return 1;
+    }
+    if (result.afterOnly) {
+        // مش «نجاح»: المقارنة مع حالة ما قبل الدمج (الأعداد والبصمات واختفاء أوبجكت) ما اتنفذتش.
+        console.log('النتيجة: جزئي. فحوص الـledger والـinvariants عدّت، ومقارنة قبل/بعد غير منفّذة.');
+        return 0;
+    }
+    console.log('النتيجة: نجاح');
+    return 0;
 }
 
 module.exports = { compareState, parseState, migrationVersionsFromDir };
