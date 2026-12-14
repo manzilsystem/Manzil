@@ -6,6 +6,16 @@
 
 export const AUDIT_ACTOR_ID_HEADER = 'x-manzil-actor-id'
 export const AUDIT_ACTOR_NAME_HEADER = 'x-manzil-actor-name'
+// الهيدر لازم يبقى ASCII: الأسماء العربية كسرت الطلب (fetch بيرفض قيمة غير ASCII).
+// فبنبعت الاسم base64، والتريجر بيفكّه.
+export const AUDIT_ACTOR_NAME_B64_HEADER = 'x-manzil-actor-name-b64'
+
+function toBase64(value: string): string {
+  const bytes = new TextEncoder().encode(value)
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary)
+}
 
 export function auditActorHeaders(
   actorId: string | null | undefined,
@@ -15,6 +25,6 @@ export function auditActorHeaders(
   if (!id) throw new Error('audit_actor_required')
   const headers: Record<string, string> = { [AUDIT_ACTOR_ID_HEADER]: id }
   const name = typeof actorName === 'string' ? actorName.trim().slice(0, 120) : ''
-  if (name) headers[AUDIT_ACTOR_NAME_HEADER] = name
+  if (name) headers[AUDIT_ACTOR_NAME_B64_HEADER] = toBase64(name)
   return headers
 }
