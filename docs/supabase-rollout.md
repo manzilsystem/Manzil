@@ -202,6 +202,28 @@ limit 50;
 - العكس آمن: قاعدة بها العمود تعمل مع عملاء إصدارات أقدم، لأن `persist_building_snapshot` يحدّث التوجيه فقط عندما يرسل العميل المفتاح، فلا يعيد العميل القديم التحصيلات الموجهة إلى `main`.
 - القيم القديمة حصلت على `main` عند إضافة العمود، ولم يتغيّر رصيد أي صندوق قبل أول تحصيل جديد.
 
+## تطبيق ترحيل يدويًا: اكتب صف الـledger في نفس الترنزاكشن
+
+في 2026-12-14 طُبِّقت هجرة `20261214150000_security_audit_actor_source.sql` على الإنتاج عبر Management API بصلاحية SQL مباشرة. الهجرة نجحت، لكن `supabase_migrations.schema_migrations` لم يحصل على صفها، فسقط تشيك **Production state after merge** بالرسالة:
+
+```
+الفرق غير المتوقع (1):
+  ledger|20261214150000 — ملف الهجرة على main ومفيش صف في الـledger
+```
+
+القاعدة: أي هجرة تُطبَّق بغير مسار `supabase db push` تُكتب في الـledger **في نفس الترنزاكشن**:
+
+```sql
+begin;
+-- ... محتوى الهجرة ...
+insert into supabase_migrations.schema_migrations (version)
+values ('20261214150000')
+on conflict (version) do nothing;
+commit;
+```
+
+الإصلاح وقتها كان إدخال الصف وحده (بدون إعادة تنفيذ الهجرة) ثم إعادة تشغيل التشيك، فرجع أخضر. لا تُحذف صفوف الـledger ولا تُعدَّل، ولا يُعاد تنفيذ هجرة مطبَّقة لتوليد صفها.
+
 ## توافق أرقام الترحيل مع Supabase Preview
 
 يفحص تكامل Supabase مع GitHub أن كل إصدار مسجّل في `supabase_migrations.schema_migrations` بالمشروع المستضاف له ملف محلي في `supabase/migrations/`. أي انحراف في رقم الإصدار يفشل الفحص بالرسالة `Remote migration versions not found in local migrations directory` حتى لو كان محتوى الترحيل مطبَّقًا أصلًا.
