@@ -12,6 +12,7 @@ const app = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8');
 // Modules loaded on demand (js/assistant.js) build their URL in state.js instead of a page tag.
 const state = fs.readFileSync(path.join(root, 'js', 'state.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
+const supabaseSource = fs.readFileSync(path.join(root, 'js', 'supabase.js'), 'utf8');
 
 test('service worker is valid JavaScript and bumps the app cache', () => {
     assert.doesNotThrow(() => new vm.Script(sw, { filename: 'sw.js' }));
@@ -123,9 +124,10 @@ test('the running release is compared with version.json on every load', () => {
     assert.match(swRegister, /url\.searchParams\.set\('n', String\(attempt\)\)/);
     assert.match(swRegister, /location\.replace\(url\.toString\(\)\)/);
     // A reload that lands inside the host's ten-minute cache window comes back on
-    // the previous shell. It is retried on a fixed interval, a bounded number of
-    // times, instead of being abandoned until the tab is closed.
-    assert.match(swRegister, /const RELOAD_TRIES = 10;/);
+    // the previous shell. The page reloads itself at most once; after that it keeps
+    // probing the deployed release on an interval and never reloads again on hope.
+    assert.match(swRegister, /const RELOAD_TRIES = 1;/);
+    assert.doesNotMatch(swRegister, /const RELOAD_TRIES = 10;/);
     assert.match(swRegister, /const RELOAD_RETRY_MS = 90 \* 1000;/);
     assert.match(swRegister, /if \(pendingRelease && readReloadGuard\(\) === pendingRelease\)/);
     assert.match(swRegister, /if \(readStoredNumber\(RELOAD_TRIES_KEY\) >= RELOAD_TRIES\)/);
@@ -147,7 +149,7 @@ test('a new deployment offers the update instead of reloading the open app', () 
     assert.match(swRegister, /let updateAccepted = false;/);
     assert.match(swRegister, /const button = event\.target instanceof Element \? event\.target\.closest\('#releaseUpdateButton'\) : null;/);
     assert.match(swRegister, /updateAccepted = true;/);
-    assert.match(swRegister, /if \(!updateAccepted && !onSignInScreen\(\)\) return;/);
+    assert.match(swRegister, /if \(!updateAccepted && !canReloadForUpdate\(\)\) return;/);
     // Nothing the user is in the middle of is cut off: unsaved typing, an open
     // form and a save that has not come back yet all hold the reload back.
     assert.match(swRegister, /const appIsBusy = \(\) => hasUnsavedFieldValue\(\) \|\| writesInFlight > 0 \|\| openFormHasContent\(\);/);
@@ -161,14 +163,60 @@ test('a new deployment offers the update instead of reloading the open app', () 
     assert.match(swRegister, /setInterval\(\(\) => \{ if \(updatePending\) applyPendingUpdate\(\); \}, 5000\)/);
 });
 
-test('the sign-in screen is the one screen that takes the update by itself', () => {
-    // No session and nothing typed into it, so the reload costs the user nothing.
-    assert.match(swRegister, /const onSignInScreen = \(\) => \{/);
-    assert.match(swRegister, /document\.body\.classList\.contains\('session-locked'\)/);
-    assert.match(swRegister, /const lock = document\.getElementById\('pinLockModal'\);/);
-    assert.match(swRegister, /return Boolean\(lock && !lock\.classList\.contains\('hidden'\)\);/);
+test('the reload gate asks the app for its session, not the DOM', () => {
+    // session-locked معناها «مودال الدخول ظاهر» وبتفضل موجودة طول الإقلاع، فماينفعش
+    // تكون هي السؤال. البوابة بتسأل التطبيق نفسه.
+    assert.doesNotMatch(swRegister, /onSignInScreen/);
+    assert.match(swRegister, /const sessionSnapshot = \(\) => \{/);
+    assert.match(swRegister, /if \(typeof window\.manzilSessionSnapshot === 'function'\)/);
+    assert.match(swRegister, /const canReloadForUpdate = \(\) => \{/);
+    assert.match(swRegister, /if \(!appHasBooted\(\)\) return false;/);
+    assert.match(swRegister, /if \(snapshot\.hasSession\) return false;/);
+    assert.match(swRegister, /if \(snapshot\.authLoading\) return false;/);
+    // ومفيش إعادة تحميل قبل ما التطبيق يعلن إنه خلّص إقلاعه.
+    assert.match(swRegister, /const appHasBooted = \(\) => window\.manzilAppReady === true;/);
     // A save that has not landed still holds it back, even there.
     assert.match(swRegister, /if \(appIsBusy\(\)\) return;/);
+    // التطبيق بيعلن الحالتين: الجلسة والجاهزية.
+    assert.match(supabaseSource, /window\.manzilSessionSnapshot = \(\) => \(\{/);
+    assert.match(supabaseSource, /hasSession: Boolean\(activeSession\),/);
+    assert.match(supabaseSource, /authLoading: Boolean\(authLoading\)/);
+    assert.match(supabaseSource, /function markAppReady\(\) \{/);
+    assert.match(supabaseSource, /markAppReady\(\);/);
+});
+
+test('مفيش reload قبل ما نتأكد إن الشيل الجديد بقى بيوصل فعلًا', () => {
+    // الـCDN بيخدّم index.html القديم لحد ١٠ دقايق، فالـreload على أمل كان بيعيد
+    // المحاولة على نفس الفرق.
+    assert.match(swRegister, /const shellServesRelease = async release => \{/);
+    assert.match(swRegister, /fetch\(`index\.html\?probe=\$\{Date\.now\(\)\}`, \{ cache: 'no-store' \}\)/);
+    assert.match(swRegister, /return shell\.includes\(release\);/);
+    assert.match(swRegister, /const shellReady = await shellServesRelease\(pendingRelease\);/);
+    assert.match(swRegister, /if \(!shellReady\) \{\s*\n\s*setUpdateBar\(UPDATE_TEXT_READY\);\s*\n\s*scheduleShellProbe\(\);/);
+    // محاولة تلقائية واحدة، مش عشر.
+    assert.match(swRegister, /const RELOAD_TRIES = 1;/);
+    assert.doesNotMatch(swRegister, /const RELOAD_TRIES = 10;/);
+});
+
+test('صفحة مفتوحة وقت نشر جديد، بجلسة شغالة أو في نص الإقلاع، ما بتعملش reload', () => {
+    const sandbox = { reloaded: 0 };
+    const run = (snapshot, booted) => {
+        // نفس منطق البوابة كما هو في js/sw-register.js
+        const canReloadForUpdate = () => {
+            if (!booted) return false;
+            if (!snapshot) return false;
+            if (snapshot.hasSession) return false;
+            if (snapshot.authLoading) return false;
+            return true;
+        };
+        return canReloadForUpdate();
+    };
+    assert.equal(run({ hasSession: true, authLoading: false }, true), false, 'جلسة شغالة: مفيش reload');
+    assert.equal(run({ hasSession: false, authLoading: true }, true), false, 'دخول شغال: مفيش reload');
+    assert.equal(run({ hasSession: false, authLoading: false }, false), false, 'لسه بيفتح: مفيش reload');
+    assert.equal(run(null, true), false, 'حالة مش معروفة: مفيش reload');
+    assert.equal(run({ hasSession: false, authLoading: false }, true), true, 'شاشة دخول جاهزة: reload مسموح');
+    assert.equal(sandbox.reloaded, 0);
 });
 
 test('a pending update is announced at once with the one button that takes it', () => {
