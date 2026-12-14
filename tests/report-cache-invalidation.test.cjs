@@ -104,7 +104,9 @@ test('a failed save rolls state back and also clears the report cache', async ()
 test('sign-out and loading a building both clear the report cache', () => {
     const signOut = extractFunction(supabaseSource, 'clearAuthenticatedState');
     assert.match(signOut, /clearReportModelCache\(\)/);
-    const load = extractFunction(supabaseSource, 'loadState');
+    // التحميل اتقسم: loadState() بوابة/إعادة محاولة، وloadStateOnce() هي اللي بتحمّل.
+    // الكاش بيتصفّر في الجسم اللي بيعمل الشغل، فالتست بيقراه من هناك.
+    const load = extractFunction(supabaseSource, 'loadStateOnce');
     const clears = load.match(/clearReportModelCache\(\)/g) || [];
-    assert.ok(clears.length >= 2, 'loadState must clear the cache when the building changes and when state is replaced');
+    assert.ok(clears.length >= 2, 'loadStateOnce must clear the cache when the building changes and when state is replaced');
 });
