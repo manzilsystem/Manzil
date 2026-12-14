@@ -105,5 +105,11 @@ test('actual cash flow: the rendered block prints its own basis and the differen
     const html = api.renderCashFlowHtml(report);
     assert.ok(html.includes('التدفق النقدي الفعلي بالتاريخ'), 'block title');
     assert.ok(html.includes('الرصيد الجاري'), 'running balance column');
-    assert.ok(html.includes('سببه حركات تاريخها في شهر مختلف عن شهر استحقاقها'), 'the difference is explained on the face of the report');
+    // الأساس بيتطبع تحت عنوان البلوك نفسه، مش في الملاحظات.
+    assert.ok(html.includes('class="report-block-basis"'), 'each block declares its own basis on the face');
+    // الفرق وسببه على الوش: البلوك ظاهر، وبيسمّي الحركة اللي عملت الفرق.
+    assert.ok(html.includes('class="report-diff"'), 'the difference is on the face of the report');
+    assert.ok(html.includes('مستحقة داخل الفترة أو قبلها وتاريخها بعد نهاية الفترة'), 'the cause is named');
+    assert.ok(!html.includes('report-diff-gap'), 'the movement-by-movement bridge reconciles, so no gap line');
+    assert.equal(report.actualFlowBridge.residualCents, 0, 'the bridge closes exactly');
 });
