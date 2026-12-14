@@ -102,3 +102,17 @@ test('«عرض كل النتائج» بيظهر لما مجموعة تتقص، �
     assert.strictEqual(all.find(g => g.title === 'الإعلانات').items.length, 12);
     assert.ok(!all.find(g => g.title === 'المزيد'), 'مفيش «المزيد» بعد عرض الكل');
 });
+
+test('«إعدادات» و«إعداد» بيوصلوا لمدخل الإعدادات نفسه، مش لأقسامه بس', () => {
+    const { DS } = loadDs(STATE);
+    for (const q of ['إعدادات', 'اعدادات', 'إعداد']) {
+        const group = DS.search.query(q).find(g => g.title === 'أقسام الإعدادات');
+        assert.ok(group, 'مفيش مجموعة إعدادات لكلمة ' + q);
+        assert.strictEqual(group.items[0].title, 'الإعدادات', q);
+        assert.strictEqual(group.items.length, 1, q);
+    }
+    // القسم الداخلي لسه بيتلاقي باسمه، والمدخل الجديد مابيزحمش نتيجة تانية.
+    const section = DS.search.query('احتياطي').find(g => g.title === 'أقسام الإعدادات');
+    assert.ok(section);
+    assert.ok(!section.items.some(item => item.title === 'الإعدادات'));
+});

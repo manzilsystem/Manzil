@@ -430,7 +430,18 @@
             .map(box => ({ title: box.label, sub: box.sub, icon: box.icon, run: () => global.switchTab && global.switchTab('cashbox') }));
         pushGroup('الصناديق', cashboxes, 'cashboxes');
 
-        const settingsSections = domItems('[data-settings-nav]', el => ({
+        // الفهرس كان فيه أقسام الإعدادات بس، ومفيش مدخل باسم «الإعدادات» نفسه: المدير
+        // بيكتب «إعدادات» أو «إعداد» وهو قاصد الشاشة، فكان بيرجع صفر نتائج رغم إن
+        // الشاشة موجودة وكل أقسامها مفهرسة. المدخل ده بيفتح الإعدادات زي زر الشاشة.
+        const settingsRoot = (!q || normalize('الإعدادات بيانات العمارة طرق التحصيل المظهر').includes(q))
+            ? [{
+                title: 'الإعدادات',
+                sub: 'بيانات العمارة وطرق التحصيل والمظهر',
+                icon: 'fa-sliders',
+                run: () => { if (typeof global.openSettingsModal === 'function') global.openSettingsModal(); }
+            }]
+            : [];
+        const settingsSections = settingsRoot.concat(domItems('[data-settings-nav]', el => ({
             key: el.getAttribute('data-settings-nav'),
             label: String(el.textContent || '').trim().split('\n')[0].trim()
         })).filter(item => !q || normalize(item.label).includes(q))
@@ -442,7 +453,7 @@
                     if (typeof global.openSettingsModal === 'function') global.openSettingsModal();
                     if (typeof global.switchSettingsTab === 'function') global.switchSettingsTab(item.key);
                 }
-            }));
+            })));
         pushGroup('أقسام الإعدادات', settingsSections, 'settings');
 
         const reportNames = domItems('.report-index-item[data-report-nav]', el => ({
