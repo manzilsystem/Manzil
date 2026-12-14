@@ -2,20 +2,20 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور وسجل الإنتاج. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 14/12 22:17 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 14/12 22:19 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
 - 1469 PR مدموجة على main كلها، منها 59 في آخر ٢٤ ساعة (محسوبة من آخر 91 دمج مقروءين من GitHub).
 - آخر دمج: #1688 feat(inventory): جرد منزل بيتكتب لوحده (14/12 22:02).
-- الموقع بيقدم النسخة 1.4.2 (manzil-22714ebec8) من الكوميت 5c15f0c8 وآخر main هو ac855c46، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-22714ebec8) وهي نفس آخر main.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1694 docs(design-system): قسم التوست في دليل التصميم + حماية ضد أي variant جديد: فحوصات شغالة: 6/14 خلصت.
-- نشر شغال: Deploy Pages على ac855c46 (بيتنفذ من 14/12 22:02).
-- فحوصات main نفسه: 18/20 خلصت.
+- #1694 docs(design-system): قسم التوست في دليل التصميم + حماية ضد أي variant جديد: فحوصات شغالة: 8/14 خلصت.
+- مفيش نشر شغال دلوقتي.
+- فحوصات main نفسه: 21/22 خلصت.
 
 **إيه اللي واقف وليه**
 - #1515 feat(global-search): البحث العام كامل على فرع منفصل (مش للدمج قبل موافقة محمد): العنوان أو الـlabel بيقول مش للدمج.
@@ -32,7 +32,6 @@
 - #1687 chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates: الفحوصات 16/16 خضر، فحوصاتها خضر.
 - #1692 fix(mfa): زر الرمز الاحتياطي يبدّل الوضع (تسمية + رجوع): الفحوصات 18/18 خضر، فحوصاتها خضر.
 - #1693 inventory: تصحيح صياغتين في الملف العام: الفحوصات 17/17 خضر، فحوصاتها خضر.
-- نشر main (ac855c46) لحد ما يبقى هو اللي على الموقع.
 
 ## الدليل من المصدر
 
@@ -53,7 +52,7 @@
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
 | [#1692](https://github.com/manzilsystem/Manzil/pull/1692) | fix(mfa): زر الرمز الاحتياطي يبدّل الوضع (تسمية + رجوع) | 00481cd7 | 18/18، فاشل 0، شغال 0 | clean | الفحوصات 18/18 خضر، فحوصاتها خضر |
 | [#1693](https://github.com/manzilsystem/Manzil/pull/1693) | inventory: تصحيح صياغتين في الملف العام | 560ec22f | 17/17، فاشل 0، شغال 0 | clean | الفحوصات 17/17 خضر، فحوصاتها خضر |
-| [#1694](https://github.com/manzilsystem/Manzil/pull/1694) | docs(design-system): قسم التوست في دليل التصميم + حماية ضد أي variant جديد | f1da85f2 | 6/14، فاشل 0، شغال 8 | blocked | فحوصات شغالة: 6/14 خلصت |
+| [#1694](https://github.com/manzilsystem/Manzil/pull/1694) | docs(design-system): قسم التوست في دليل التصميم + حماية ضد أي variant جديد | f1da85f2 | 8/14، فاشل 0، شغال 6 | blocked | فحوصات شغالة: 8/14 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -89,9 +88,9 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: ac855c46 (14/12 22:02)، فحوصات 18/20 خضر
-- آخر نشر ناجح على Pages: كوميت 5c15f0c8 (14/12 21:48)
-- Deploy Pages ac855c46: in_progress (14/12 22:02)
+- main: ac855c46 (14/12 22:02)، فحوصات 21/22 خضر
+- آخر نشر ناجح على Pages: كوميت ac855c46 (14/12 22:19)
+- Deploy Pages ac855c46: completed/success (14/12 22:02)
 - Deploy Pages 5c15f0c8: completed/success (14/12 21:32)
 - Deploy Pages 2311bbd8: completed/success (14/12 21:04)
 - Deploy Pages a4ea0d5b: completed/success (14/12 20:36)
