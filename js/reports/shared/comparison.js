@@ -299,16 +299,9 @@ function compareFormatMoney(amount) {
   return Number(amount || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-/**
- * escape HTML
- * @param {string} value
- * @returns {string}
- */
-function esc(value) {
-  // لا نستدعي window.escapeHtml هنا: تلك الدالة في filters.js تستدعي esc بدورها،
-  // مما يخلق حلقة استدعاء ذاتي في سكربتات المتصفح. نطبّق التهريب محلياً.
-  return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[c]);
-}
+// esc بتتعرّف مرة واحدة في js/state.js (بتحمّل قبل الملف ده). كانت هنا نسخة تانية
+// بنفس السلوك، والنسخة اللي بتتحمّل آخر هي اللي كانت بتكسب لكل الكود — فاتشالت
+// عشان يبقى فيه تعريف واحد بس يعدّل عليه.
 
 // ============================================
 // تفصيل المقارنة (صف لكل تصنيف/غرض)

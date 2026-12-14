@@ -647,6 +647,8 @@ function fmtMoneyRaw(value) {
     return `${whole ? fmtNumRaw(amount) : amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م`;
 }
 
+// التعريف الوحيد لـesc في التطبيق كله. أي ملف تاني بيستخدمها من هنا، ومفيش نسخة
+// تانية في مكان تاني (كانت فيه نسخة في reports/shared/comparison.js واتشالت).
 function esc(s) {
     if (s === null || s === undefined) return '';
     return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -31,6 +31,8 @@ function loadComparison() {
     ...digitHelpers, fmtNum: n => String(n),
     fmtMoney: n => String(n),
     escapeHtml: s => String(s),
+    // esc بتتعرّف في js/state.js وقت التحميل في المتصفح؛ الكومباريزون بتستخدمها من هناك.
+    esc: value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])),
     monthLabelToKey: label => {
       const m = /(\d{4})/.exec(label);
       return m ? `${m[1]}-01-01` : '';
