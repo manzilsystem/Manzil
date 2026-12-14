@@ -58,7 +58,10 @@ test('the receipt result shows the month name, not the raw month key', () => {
     const ds = read('js/ds.js');
     // الشهر في نتيجة البحث لازم يعدي على monthKeyToLabel زي باقي الشاشات، مش "2026-11".
     assert.match(ds, /function searchMonthLabel\(key\)[\s\S]{0,400}global\.monthKeyToLabel/);
-    assert.match(ds, /typeof global\.displayMonth === 'function' \? global\.displayMonth\(name\)/);
+    // اللافتة الجاهزة («نوفمبر 2026») والمفتاح («2026-11») الاتنين لازم يعدّوا على displayMonth.
+    assert.match(ds, /typeof global\.displayMonth === 'function' \? global\.displayMonth\(value\)/);
+    assert.match(ds, /return arabic\(name\);/);
+    assert.match(ds, /return arabic\(raw\);/);
     assert.match(ds, /'تحصيل شهر ' \+ searchMonthLabel\(item\.month\)/);
     assert.doesNotMatch(ds, /'تحصيل شهر ' \+ String\(item\.month \|\| ''\)/);
 });

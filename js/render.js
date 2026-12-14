@@ -818,7 +818,8 @@ function renderDashboardAlerts() {
     // بيخلي الواحد يسأل «الرقم ده معناه إيه»، والتذكيرات والبلاغات ليها صفوفها بنصها.
     const badge = document.getElementById('dashboardAlertsCount');
     if (badge) {
-        badge.textContent = unread ? fmtNum(unread) : '';
+        // شارة صغيرة برقم لوحده: لاتيني عشان «٥» عربي-هندي في حجم صغير بتتقري صفر.
+        badge.textContent = unread ? String(unread) : '';
         badge.classList.toggle('hidden', unread === 0);
     }
 }

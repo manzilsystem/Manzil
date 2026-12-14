@@ -55,11 +55,11 @@ scripts/ops-compare-state.sh /tmp/before.txt /tmp/after.txt object trigger ledge
 1. **بوابة قبل الدمج — `migration-backup-gate.yml`**: أي PR فيه ملف هجرة ما يعدّيش غير لما يكون
    فيه نسخة احتياطية متحققة أحدث من ٤٥ دقيقة في `public.backup_catalog`؛ لو مفيش، البوابة
    بتطلب نسخة بنفسها (`gh workflow run supabase-backup.yml`) وتستنى لحد ما تظهر. وبعدها بتحفظ
-   صورة حالة الإنتاج في artifact اسمه `production-state-before-<pr head sha>`.
-2. **فحص بعد الدمج — `production-state-after-merge.yml`**: بينزّل الصورة اللي البوابة حفظتها،
-   بياخد صورة جديدة، وبيقارنهم بـ`scripts/check-production-state.cjs`. بيطلع أحمر لو:
-   أوبجكت أو تريجر اختفى، صف ledger اختفى، ملف هجرة على `main` بلا صف ledger، بصمة/عدّاد اتغيّر
-   لجدول مش مذكور في `ops/production-expectations.json`، أو فيه إشعار شغل بلا `action_path`.
+   (مفيش لقطة حالة بتتحفظ: الريبو عام وأي artifact بيقراه أي حساب GitHub.)
+2. **فحص بعد الدمج — `production-state-after-merge.yml`**: بياخد صورة حالة الإنتاج على الـrunner
+   بس (مفيش artifact ولا قيم في اللوج) وبيشغّل `scripts/check-production-state.cjs --after-only`.
+   بيطلع أحمر لو ملف هجرة على `main` بلا صف ledger أو invariant مش صفر. نتيجته «جزئي» مش «نجاح»:
+   مقارنة قبل/بعد (أعداد، بصمات، اختفاء أوبجكت أو صف ledger) متوقفة لحد ما يتوفر مسار خاص.
 3. **قالب التطبيق اليدوي — `ops/templates/ops-apply-migration.yml`**: نفس البروتوكول القديم
    (نسخة احتياطية متحققة → تطبيق في ترانزاكشن واحد → صف ledger → مقارنة قبل/بعد) لأي وقت
    نحتاج فيه نطبّق إيدينا، أو لو التكامل اتقفل.

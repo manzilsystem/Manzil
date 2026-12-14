@@ -95,13 +95,33 @@ function isCurrentAuthSession(session, generation) {
 //
 // عشان كده أي قراءة للبيانات بتبدأ بتأكيد إن العميل شايل توكن صالح لنفس المستخدم.
 let lastLoadSkippedNoSession = false;
+async function refreshClientSession() {
+    try {
+        const { data, error } = await supabaseClient.auth.refreshSession();
+        if (error) return null;
+        const session = data?.session || null;
+        if (!session?.access_token) return null;
+        if (!activeSession || activeSession.user?.id === session.user?.id) activeSession = session;
+        return session;
+    } catch {
+        return null;
+    }
+}
+
 async function hasLiveClientSession(expectedUserId) {
     try {
         const { data, error } = await supabaseClient.auth.getSession();
         if (error) return false;
-        const session = data?.session || null;
+        let session = data?.session || null;
         if (!session?.access_token || !session.user?.id) return false;
         if (expectedUserId && session.user.id !== expectedUserId) return false;
+        // التوكن لازم يكون صالح دلوقتي، مش موجود بس: طلب بتوكن منتهي بيرجع بلا صلاحية.
+        const expiresAt = Number(session.expires_at) || 0;
+        if (!expiresAt || expiresAt * 1000 <= Date.now() + 30 * 1000) {
+            session = await refreshClientSession();
+            if (!session) return false;
+            if (expectedUserId && session.user?.id !== expectedUserId) return false;
+        }
         return true;
     } catch {
         return false;
@@ -164,7 +184,8 @@ function isOwnerLoginNetworkFailure(error, details) {
 }
 
 function showSupabaseError(message) {
-    setAuthModal(true, message);
+    // رسالة الخطأ على شاشة الدخول: عربي دايمًا، والتفاصيل الخام في الكونسول بس.
+    setAuthModal(true, typeof manzilUserError === 'function' ? manzilUserError(message) : message);
 }
 
 // خطأ تحميل البيانات على شاشة الدخول: المستخدم بيشوف رسالة عربية واحدة مفهومة،
@@ -1081,7 +1102,36 @@ function confirmBuildingSelection() {
     return true;
 }
 
+// أخطاء الصلاحية/التوكن: سببها إن الطلب خرج بلا جلسة صالحة، مش إن المستخدم عمل حاجة.
+function isAuthOrPermissionError(error) {
+    const code = String(error?.code || '');
+    const status = Number(error?.status || error?.statusCode || 0);
+    const message = String(error?.message || '');
+    if (code === '42501' || code === 'PGRST301' || code === '28000') return true;
+    if (status === 401 || status === 403) return true;
+    return /permission denied|jwt expired|invalid jwt|not authenticated|not_authenticated/i.test(message);
+}
+
+/**
+ * التحميل بيمشي على ~٢٠ استعلام بعد بوابة واحدة. الجلسة ممكن تتغيّر في النص
+ * (تجديد التوكن في تاب تاني، تسجيل خروج في تاب تاني، فشل تجديد)، فالاستعلامات
+ * اللي بعدها بتخرج بلا توكن وترجع «permission denied for table …». هنا بنجدد
+ * الجلسة ونعيد التحميل مرة واحدة بدل ما نعرض خطأ قاعدة بيانات للمستخدم.
+ */
 async function loadState() {
+    try {
+        return await loadStateOnce();
+    } catch (error) {
+        if (!isAuthOrPermissionError(error)) throw error;
+        if (!(await refreshClientSession())) {
+            lastLoadSkippedNoSession = true;
+            return false;
+        }
+        return await loadStateOnce();
+    }
+}
+
+async function loadStateOnce() {
     const session = activeSession;
     const generation = authGeneration;
     if (!session) return false;

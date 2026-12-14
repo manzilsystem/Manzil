@@ -47,8 +47,9 @@ test('owner data stays behind the PIN gate in RLS and the client does not preloa
         const policySql = migration.slice(policyStart, nextPolicyStart === -1 ? undefined : nextPolicyStart);
         assert.match(policySql, /owner_pin_change_complete\(\)/);
     }
-    const loadState = client.match(/async function loadState\(\) \{[\s\S]*?\n\}/)?.[0];
-    assert.ok(loadState, 'loadState must exist');
+    // التحميل اتقسم: loadState() بوابة/إعادة محاولة، وloadStateOnce() هي اللي بتحمّل.
+    const loadState = client.match(/async function loadStateOnce\(\) \{[\s\S]*?\n\}/)?.[0];
+    assert.ok(loadState, 'loadStateOnce must exist');
     assert.ok(
         loadState.indexOf('if (ownerMustChangePin)') < loadState.indexOf(".from('buildings')"),
         'the client must stop before loading building data when PIN change is required'

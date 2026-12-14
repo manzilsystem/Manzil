@@ -160,5 +160,41 @@ test('الاستثناء الحقيقي في ops/production-expectations.json م
 
 test('الـworkflow بينقل الاستثناءات للتقرير، ومابيخبّيهاش', () => {
     const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'production-state-after-merge.yml'), 'utf8');
-    assert.match(workflow, /\.not_applied_on_purpose = \(\$doc\.not_applied_on_purpose \/\/ \[\]\)/);
+    assert.match(workflow, /not_applied_on_purpose: \(\$doc\.not_applied_on_purpose \/\/ \[\]\)/);
+});
+
+test('after-only: مفيش «قبل»، الفحوص اللي ملهاش لازمة بيه بتشتغل والنتيجة بتتوصف جزئي', () => {
+    const migrationsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mig-'));
+    fs.writeFileSync(path.join(migrationsDir, '20261210170000_a.sql'), '-- a');
+    fs.writeFileSync(path.join(migrationsDir, '20261210180000_b.sql'), '-- b');
+    const result = compareState('', BASE, {}, migrationsDir, { afterOnly: true });
+    assert.strictEqual(result.afterOnly, true);
+    assert.deepStrictEqual(result.unexpected.map(row => row.id), ['ledger|20261210180000']);
+    const bad = BASE.replace('invariant|work_notifications_without_path|0', 'invariant|work_notifications_without_path|3');
+    assert.ok(compareState('', bad, {}, undefined, { afterOnly: true }).unexpected.length >= 1);
+});
+
+test('القيم القديمة والجديدة والعدّاد مابيتطبعوش في أي سبب فرق', () => {
+    const before = BASE;
+    const after = BASE.replace('digest|income|aaa', 'digest|income|SECRETVAL9').replace('count|residents|22', 'count|residents|987654').replace('invariant|work_notifications_without_path|0', 'invariant|work_notifications_without_path|424242');
+    const text = JSON.stringify(compareState(before, after, {}, undefined));
+    assert.doesNotMatch(text, /SECRETVAL9|987654|424242|aaa|\|22/);
+});
+
+test('الريبو عام: مفيش workflow بيرفع artifact بحالة الإنتاج، ومفيش cat لقيم في اللوج', () => {
+    const dir = path.join(__dirname, '..', '.github', 'workflows');
+    for (const name of ['production-state-after-merge.yml', 'migration-backup-gate.yml']) {
+        const text = fs.readFileSync(path.join(dir, name), 'utf8');
+        assert.doesNotMatch(text, /upload-artifact/, name);
+        assert.doesNotMatch(text, /ops-production-state\.sql[^\n]*before/, name);
+    }
+    const after = fs.readFileSync(path.join(dir, 'production-state-after-merge.yml'), 'utf8');
+    assert.doesNotMatch(after, /cat \/tmp\/(after|before|expectations)/);
+});
+
+test('فشل قراية الإنتاج ما بيطبعش رسالة الخطأ الخام، والفحص مابيعدّيش على ملف فاضي', () => {
+    const text = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'production-state-after-merge.yml'), 'utf8');
+    assert.match(text, /ops-production-state\.sql > \/tmp\/after\.txt 2>\/dev\/null/);
+    assert.match(text, /test -s \/tmp\/after\.txt/);
+    assert.doesNotMatch(text, /set -x|xtrace/);
 });

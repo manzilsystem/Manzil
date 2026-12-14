@@ -1,0 +1,279 @@
+// Generates INVENTORY.md (الجرد) straight from its sources. Nothing in the
+// output is typed by hand: every number comes from one of these reads, and each
+// section names the read it came from. A source that cannot be read is written
+// as "مش متاح" with the reason; it is never dropped and never guessed.
+//
+// Sources:
+//   GitHub REST API  : merged PRs, open PRs, check runs, main head, Pages deployments, Deploy Pages runs
+//   Live site        : <SITE_URL>/version.json (fetched with a cache-buster)
+//   Production ledger: not shown in the public file. The public run never sets LEDGER_FILE, so the
+//                      section says it is not shown. LEDGER_FILE (one migration version per line) exists
+//                      only for a private, local run; the state snapshot is no longer published anywhere.
+//
+// Usage: GITHUB_TOKEN=... node scripts/generate-inventory.mjs [out.md]
+import fs from 'node:fs';
+import path from 'node:path';
+
+const REPO = process.env.REPO || process.env.GITHUB_REPOSITORY || 'manzilsystem/Manzil';
+const SITE_URL = (process.env.SITE_URL || 'https://manzilsystem.github.io/Manzil').replace(/\/$/, '');
+const TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
+const LEDGER_FILE = process.env.LEDGER_FILE || '';
+const LEDGER_AS_OF = process.env.LEDGER_AS_OF || '';
+const LEDGER_SNAPSHOT_SHA = process.env.LEDGER_SNAPSHOT_SHA || '';
+const MIGRATIONS_DIR = process.env.MIGRATIONS_DIR || 'supabase/migrations';
+const OUT = process.argv[2] || 'INVENTORY.md';
+const TZ = 'Africa/Cairo';
+const API = 'https://api.github.com';
+const NA = 'مش متاح';
+
+async function gh(route) {
+    let last;
+    for (let attempt = 1; attempt <= 4; attempt += 1) {
+        try {
+            const res = await fetch(`${API}${route}`, {
+                headers: {
+                    Accept: 'application/vnd.github+json',
+                    'X-GitHub-Api-Version': '2022-11-28',
+                    ...(TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {}),
+                },
+            });
+            const text = await res.text();
+            if (res.ok) return JSON.parse(text);
+            last = new Error(`HTTP ${res.status} ${route}`);
+            if (res.status < 500 && res.status !== 429) break;
+        } catch (error) {
+            last = error;
+        }
+        await new Promise(resolve => setTimeout(resolve, attempt * 1500));
+    }
+    throw last;
+}
+
+// Run a read; on failure return { error } so the section can say "مش متاح".
+async function attempt(fn) {
+    try {
+        return { value: await fn() };
+    } catch (error) {
+        return { error: String(error.message || error).slice(0, 160) };
+    }
+}
+
+const fmt = iso => new Intl.DateTimeFormat('en-GB', {
+    timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
+}).format(new Date(iso)).replace(',', '');
+const short = sha => String(sha).slice(0, 8);
+const cell = text => String(text).replace(/[|<>\[\]`]/g, ' ').replace(/\s+/g, ' ').trim();
+
+function summarizeChecks(runs) {
+    const done = new Set(['success', 'skipped', 'neutral']);
+    const bad = new Set(['failure', 'timed_out', 'cancelled', 'action_required', 'startup_failure', 'stale']);
+    const out = { total: runs.length, ok: 0, failed: [], pending: 0 };
+    for (const run of runs) {
+        if (run.status !== 'completed') out.pending += 1;
+        else if (done.has(run.conclusion)) out.ok += 1;
+        else if (bad.has(run.conclusion)) out.failed.push(run.name);
+        else out.pending += 1;
+    }
+    return out;
+}
+
+async function checksFor(sha) {
+    const data = await gh(`/repos/${REPO}/commits/${sha}/check-runs?per_page=100`);
+    return summarizeChecks(data.check_runs);
+}
+
+async function readMerged() {
+    const [count, list] = await Promise.all([
+        gh(`/search/issues?q=${encodeURIComponent(`repo:${REPO} is:pr is:merged`)}&per_page=1`),
+        gh(`/repos/${REPO}/pulls?state=closed&sort=updated&direction=desc&per_page=100`),
+    ]);
+    const merged = list.filter(pr => pr.merged_at)
+        .sort((a, b) => new Date(b.merged_at) - new Date(a.merged_at));
+    return { total: count.total_count, recent: merged.slice(0, 25), last24: merged };
+}
+
+async function readOpen() {
+    const open = await gh(`/repos/${REPO}/pulls?state=open&sort=created&direction=asc&per_page=100`);
+    const rows = [];
+    for (const pr of open) {
+        const detail = await attempt(() => gh(`/repos/${REPO}/pulls/${pr.number}`));
+        const checks = await attempt(() => checksFor(pr.head.sha));
+        rows.push({ pr, detail: detail.value, checks: checks.value, checksError: checks.error });
+    }
+    return rows;
+}
+
+function classify(row) {
+    const { pr, detail, checks, checksError } = row;
+    const hold = /مش للدمج|do not merge|\bWIP\b/i.test(pr.title) || pr.labels.some(l => /do-not-merge|hold/i.test(l.name));
+    if (hold) return { bucket: 'stopped', reason: 'العنوان أو الـlabel بيقول مش للدمج' };
+    if (pr.draft) return { bucket: 'stopped', reason: 'مسودة (draft)' };
+    if (detail && detail.mergeable_state === 'dirty') return { bucket: 'stopped', reason: 'تعارض مع main' };
+    if (checksError || !checks) return { bucket: 'stopped', reason: `حالة الفحوصات ${NA} (${checksError || 'بدون رد'})` };
+    if (checks.failed.length) return { bucket: 'stopped', reason: `فحص فاشل: ${checks.failed.join('، ')}` };
+    if (checks.total === 0) return { bucket: 'running', reason: 'لسه ما فيش فحوصات على الكوميت' };
+    if (checks.pending > 0) return { bucket: 'running', reason: `فحوصات شغالة: ${checks.ok}/${checks.total} خلصت` };
+    return { bucket: 'next', reason: `الفحوصات ${checks.ok}/${checks.total} خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح)` };
+}
+
+async function readDeploy() {
+    const [deployments, runs] = await Promise.all([
+        gh(`/repos/${REPO}/deployments?environment=github-pages&per_page=5`),
+        gh(`/repos/${REPO}/actions/workflows/deploy-pages.yml/runs?per_page=5`),
+    ]);
+    let live = null;
+    for (const deployment of deployments) {
+        const statuses = await gh(`/repos/${REPO}/deployments/${deployment.id}/statuses?per_page=1`);
+        if (statuses[0] && statuses[0].state === 'success') {
+            live = { sha: deployment.sha, at: statuses[0].created_at };
+            break;
+        }
+    }
+    return { live, runs: runs.workflow_runs };
+}
+
+async function readSite() {
+    const res = await fetch(`${SITE_URL}/version.json?inv=${Date.now()}`, { headers: { 'Cache-Control': 'no-cache' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status} version.json`);
+    return JSON.parse(await res.text());
+}
+
+function readMigrations() {
+    if (!LEDGER_FILE) throw new Error('حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)');
+    const ledger = fs.readFileSync(LEDGER_FILE, 'utf8').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (ledger.length === 0) throw new Error('السجل رجع فاضي');
+    const files = fs.readdirSync(MIGRATIONS_DIR).filter(f => f.endsWith('.sql')).sort();
+    const versionOf = file => (/^(\d+)_/.exec(file) || [])[1];
+    const applied = new Set(ledger);
+    const local = new Set(files.map(versionOf));
+    const last = ledger.slice().sort().at(-1);
+    return {
+        ledgerCount: ledger.length,
+        fileCount: files.length,
+        asOf: LEDGER_AS_OF,
+        snapshotSha: LEDGER_SNAPSHOT_SHA,
+        lastVersion: last,
+        lastFile: files.find(f => versionOf(f) === last) || null,
+        pending: files.filter(f => !applied.has(versionOf(f))),
+        missingLocally: ledger.filter(v => !local.has(v)),
+    };
+}
+
+const generatedAt = new Date();
+const [merged, open, mainHead, mainChecks, deploy, site, migrations] = await Promise.all([
+    attempt(readMerged),
+    attempt(readOpen),
+    attempt(() => gh(`/repos/${REPO}/commits/main`)),
+    attempt(async () => checksFor((await gh(`/repos/${REPO}/commits/main`)).sha)),
+    attempt(readDeploy),
+    attempt(readSite),
+    attempt(async () => readMigrations()),
+]);
+
+const lines = [];
+const push = (...l) => lines.push(...l);
+const na = (name, source) => `- ${name}: ${NA} (${source.error})`;
+
+// ---------- header ----------
+push('# جرد منزل (بيتولد أوتوماتيك)', '');
+push('الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.', '');
+push(`آخر توليد: ${fmt(generatedAt)} (توقيت القاهرة) | الريبو: ${REPO}`, '');
+
+// ---------- summary ----------
+const buckets = { running: [], stopped: [], next: [] };
+if (open.value) for (const row of open.value) buckets[classify(row).bucket].push({ row, ...classify(row) });
+const prLabel = ({ row }) => `#${row.pr.number} ${cell(row.pr.title)}`;
+const day = 24 * 3600 * 1000;
+const merged24 = merged.value ? merged.value.last24.filter(pr => generatedAt - new Date(pr.merged_at) < day).length : null;
+const liveSha = deploy.value && deploy.value.live ? deploy.value.live.sha : null;
+const deployRunning = deploy.value ? deploy.value.runs.filter(r => r.status !== 'completed') : [];
+
+push('## الملخص', '');
+push('**إيه اللي خلص**');
+if (merged.value) {
+    const first = merged.value.recent[0];
+    push(`- ${merged.value.total} PR مدموجة على main كلها${merged24 === null ? '' : `، منها ${merged24} في آخر ٢٤ ساعة (محسوبة من آخر ${merged.value.last24.length} دمج مقروءين من GitHub)`}.`);
+    if (first) push(`- آخر دمج: #${first.number} ${cell(first.title)} (${fmt(first.merged_at)}).`);
+} else push(`- الدمجات ${NA}: ${merged.error}`);
+if (site.value && deploy.value) {
+    push(`- الموقع بيقدم النسخة ${site.value.version} (${site.value.release}) ${liveSha && mainHead.value ? (liveSha === mainHead.value.sha ? 'وهي نفس آخر main' : `من الكوميت ${short(liveSha)} وآخر main هو ${short(mainHead.value.sha)}، يعني النشر لسه وراه`) : ''}.`);
+} else if (site.value) push(`- الموقع بيقدم ${site.value.version} (${site.value.release})؛ كوميت النشر ${NA}.`);
+else push(`- نسخة الموقع ${NA}: ${site.error}`);
+if (migrations.value) push(`- الميجريشنز على الإنتاج (نسخة خاصة، من لقطة فحص الإنتاج على main${migrations.value.asOf ? " وقت " + fmt(migrations.value.asOf) : ""}، مش قراية لحظية): ${migrations.value.ledgerCount} مطبقة، آخرها ${migrations.value.lastFile || migrations.value.lastVersion}.`);
+else push(`- الميجريشنز ${NA}: ${migrations.error}`);
+
+push('', '**إيه اللي شغال**');
+if (open.value) {
+    if (buckets.running.length) buckets.running.forEach(x => push(`- ${prLabel(x)}: ${x.reason}.`));
+    else push('- مفيش PR فحوصاتها شغالة دلوقتي.');
+} else push(`- الـPRs المفتوحة ${NA}: ${open.error}`);
+if (deploy.value) {
+    if (deployRunning.length) deployRunning.forEach(r => push(`- نشر شغال: Deploy Pages على ${short(r.head_sha)} (${r.status === 'queued' ? 'في الطابور' : 'بيتنفذ'} من ${fmt(r.created_at)}).`));
+    else push('- مفيش نشر شغال دلوقتي.');
+} else push(`- حالة النشر ${NA}: ${deploy.error}`);
+if (mainChecks.value && mainChecks.value.pending > 0) push(`- فحوصات main نفسه: ${mainChecks.value.ok}/${mainChecks.value.total} خلصت.`);
+
+push('', '**إيه اللي واقف وليه**');
+if (open.value) {
+    if (buckets.stopped.length) buckets.stopped.forEach(x => push(`- ${prLabel(x)}: ${x.reason}.`));
+    else push('- مفيش PR واقفة.');
+} else push(`- ${NA}: ${open.error}`);
+if (deploy.value) {
+    for (const r of deploy.value.runs.filter(x => x.status === 'completed' && x.conclusion === 'failure').slice(0, 2)) {
+        push(`- نشر فشل: Deploy Pages على ${short(r.head_sha)} (${fmt(r.created_at)}).`);
+    }
+}
+if (mainChecks.value && mainChecks.value.failed.length) push(`- main نفسه فيه فحص فاشل: ${mainChecks.value.failed.join('، ')}.`);
+
+push('', '**إيه اللي جاي** (الترتيب برقم الـPR، مش أولوية)');
+if (open.value) {
+    if (buckets.next.length) buckets.next.forEach(x => push(`- ${prLabel(x)}: ${x.reason}.`));
+    else push('- مفيش PR جاهزة للدمج دلوقتي.');
+}
+if (migrations.value) {
+    if (migrations.value.pending.length) push(`- ${migrations.value.pending.length} ميجريشن على main لسه مش مطبقة على الإنتاج: ${migrations.value.pending.join('، ')}.`);
+    else push('- مفيش ميجريشن على main مستنية التطبيق على الإنتاج.');
+}
+if (liveSha && mainHead.value && liveSha !== mainHead.value.sha) push(`- نشر main (${short(mainHead.value.sha)}) لحد ما يبقى هو اللي على الموقع.`);
+
+// ---------- evidence ----------
+push('', '## الدليل من المصدر', '');
+push('### PRs مفتوحة', `المصدر: GET /repos/${REPO}/pulls?state=open ثم /pulls/{n} و /commits/{sha}/check-runs`, '');
+if (open.value) {
+    push('| PR | العنوان | الكوميت | الفحوصات (خلصت/الكل، فاشل، شغال) | حالة الدمج | الحالة |', '|---|---|---|---|---|---|');
+    for (const row of open.value) {
+        const c = row.checks;
+        const checks = c ? `${c.ok}/${c.total}، فاشل ${c.failed.length}، شغال ${c.pending}` : NA;
+        push(`| [#${row.pr.number}](${row.pr.html_url}) | ${cell(row.pr.title)} | ${short(row.pr.head.sha)} | ${checks} | ${row.detail ? row.detail.mergeable_state : NA} | ${classify(row).reason} |`);
+    }
+    if (open.value.length === 0) push('| (مفيش PR مفتوحة) | | | | | |');
+} else push(`${NA}: ${open.error}`);
+
+push('', '### آخر الدمجات', `المصدر: GET /repos/${REPO}/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged`, '');
+if (merged.value) {
+    push('| PR | العنوان | وقت الدمج |', '|---|---|---|');
+    for (const pr of merged.value.recent) push(`| [#${pr.number}](${pr.html_url}) | ${cell(pr.title)} | ${fmt(pr.merged_at)} |`);
+} else push(`${NA}: ${merged.error}`);
+
+push('', '### main والنشر', `المصدر: GET /repos/${REPO}/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و ${SITE_URL}/version.json`, '');
+if (mainHead.value) push(`- main: ${short(mainHead.value.sha)} (${fmt(mainHead.value.commit.committer.date)})${mainChecks.value ? `، فحوصات ${mainChecks.value.ok}/${mainChecks.value.total} خضر` : ''}`);
+else push(na('main', mainHead));
+if (deploy.value) {
+    push(deploy.value.live ? `- آخر نشر ناجح على Pages: كوميت ${short(deploy.value.live.sha)} (${fmt(deploy.value.live.at)})` : `- آخر نشر ناجح على Pages: ${NA}`);
+    for (const r of deploy.value.runs) push(`- Deploy Pages ${short(r.head_sha)}: ${r.status}${r.conclusion ? `/${r.conclusion}` : ''} (${fmt(r.created_at)})`);
+} else push(na('النشر', deploy));
+if (site.value) push(`- version.json على الموقع: version=${site.value.version}، release=${site.value.release}`);
+else push(na('version.json', site));
+
+push('', '### ميجريشنز الإنتاج', LEDGER_FILE ? 'المصدر (نسخة خاصة، مش للنشر): سجل الإنتاج مقارنة بملفات supabase/migrations على main.' : 'قاعدة الإنتاج مش معروضة في النسخة العامة لأن الريبو عام. النسخة الخاصة بتتولد عند الطلب وما بتتنشرش.', '');
+if (migrations.value) {
+    const m = migrations.value;
+    push(`- مطبقة على الإنتاج: ${m.ledgerCount}، ملفات على main: ${m.fileCount}`);
+    push(`- آخر نسخة مطبقة: ${m.lastVersion}${m.lastFile ? ` (${m.lastFile})` : ''}`);
+    push(`- ملفات مش مطبقة: ${m.pending.length ? m.pending.join('، ') : 'مفيش'}`);
+    push(`- نسخ على الإنتاج بلا ملف على main: ${m.missingLocally.length ? m.missingLocally.join('، ') : 'مفيش'}`);
+} else push(na('الميجريشنز', migrations));
+
+fs.mkdirSync(path.dirname(path.resolve(OUT)), { recursive: true });
+fs.writeFileSync(OUT, `${lines.join('\n')}\n`);
+console.log(`wrote ${OUT} (${lines.length} lines)`);
