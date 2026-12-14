@@ -6,7 +6,7 @@
 // Sources:
 //   GitHub REST API  : merged PRs, open PRs, check runs, main head, Pages deployments, Deploy Pages runs
 //   Live site        : <SITE_URL>/version.json (fetched with a cache-buster)
-//   Production ledger: PRIVATE ONLY. The public run (CI) never sets LEDGER_FILE, so the
+//   Production ledger: PRIVATE ONLY (scripts/inventory-private-ledger.sh reads the main-branch snapshot artifact, no DB connection). The public run (CI) never sets LEDGER_FILE, so the
 //                      public file says it is not shown. A private run by the project owner's
 //                      assistant sets LEDGER_FILE (a SELECT-only read) and keeps the output
 //                      out of the repo. LEDGER_FILE: one migration version per line, produced by
