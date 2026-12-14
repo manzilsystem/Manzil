@@ -470,7 +470,9 @@ function mfaRenderEnroll(card, secret, otpauthUrl) {
         }
     });
 
-    card.append(title, url, secretBox, step2, input, btn, message, codesBox);
+    // العناصر دي اتضافت بالترتيب فوق (العنوان، QR، السر، النسخ، الرابط). هنا بنضيف
+    // اللي بعدها بس — إعادة إضافة عنصر موجود بتنقله لآخر الكارت وبتلخبط الترتيب.
+    card.append(input, btn, message, codesBox);
     input.focus();
 }
 
