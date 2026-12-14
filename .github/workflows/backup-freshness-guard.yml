@@ -1,13 +1,19 @@
 name: Backup freshness guard
 
 # Watches the result (a recent successful backup exists), not the scheduler.
-# GitHub can delay or drop scheduled runs, so this runs hourly, on every push
-# to main, and by hand. It opens one issue when the newest successful backup is
-# older than 30 hours, whatever the reason, and closes it when a fresh one lands.
+# GitHub delays and drops scheduled runs (this repo's hourly cron was firing
+# 3-4 times a day), so the primary trigger is the backup workflow finishing:
+# workflow_run fires the guard right after every "Supabase database backup" run.
+# The hourly schedule stays as a safety net, plus push to main and by hand.
+# It opens one issue when the newest successful backup is older than 30 hours,
+# whatever the reason, and closes it when a fresh one lands.
 on:
   schedule:
     - cron: "41 * * * *"
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Supabase database backup"]
+    types: [completed]
   push:
     branches: [main]
     paths:
