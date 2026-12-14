@@ -244,6 +244,31 @@
         }
     }
 
+    // اسم القسم أو التقرير هو <b> جوه الزر، والوصف <small> أو badge. textContent بيلزقهم
+    // مع بعض («الإيصالاترسالة الشكر والمعاينة»)، فبناخد نص الـ<b> لوحده، وبنرجع لأول
+    // سطر من النص لو مفيش <b> (أي كتالوج تاني على نفس الـDOM).
+    function catalogLabel(el) {
+        try {
+            const bold = el && typeof el.querySelector === 'function' ? el.querySelector('b') : null;
+            const own = bold ? String(bold.textContent || '').replace(/\s+/g, ' ').trim() : '';
+            if (own) return own;
+        } catch (error) {
+            // عنصر مش حقيقي (تست أو صفحة توثيق): بنكمل على النص العادي.
+        }
+        return String(el && el.textContent || '').replace(/\s+/g, ' ').trim();
+    }
+
+    // الوصف (small) بيفضل جزء من المطابقة زي الأول — بنبحث في الاسم والوصف — لكن
+    // الصف بيعرض الاسم بس، فمفيش لزق على الشاشة.
+    function catalogDesc(el) {
+        try {
+            const small = el && typeof el.querySelector === 'function' ? el.querySelector('small') : null;
+            return small ? String(small.textContent || '').replace(/\s+/g, ' ').trim() : '';
+        } catch (error) {
+            return '';
+        }
+    }
+
     function searchStatusLabel(status) {
         try {
             if (typeof global.ownerReportStatusMeta === 'function') {
@@ -443,8 +468,9 @@
             : [];
         const settingsSections = settingsRoot.concat(domItems('[data-settings-nav]', el => ({
             key: el.getAttribute('data-settings-nav'),
-            label: String(el.textContent || '').trim().split('\n')[0].trim()
-        })).filter(item => !q || normalize(item.label).includes(q))
+            label: catalogLabel(el),
+            desc: catalogDesc(el)
+        })).filter(item => !q || normalize(item.label + ' ' + item.desc).includes(q))
             .map(item => ({
                 title: item.label,
                 sub: 'قسم في الإعدادات',
@@ -458,8 +484,9 @@
 
         const reportNames = domItems('.report-index-item[data-report-nav]', el => ({
             key: el.getAttribute('data-report-nav'),
-            label: String(el.textContent || '').trim().split('\n')[0].trim()
-        })).filter(item => !q || normalize(item.label).includes(q))
+            label: catalogLabel(el),
+            desc: catalogDesc(el)
+        })).filter(item => !q || normalize(item.label + ' ' + item.desc).includes(q))
             .map(item => ({
                 title: item.label,
                 sub: 'تقرير',
