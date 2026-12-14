@@ -289,7 +289,13 @@ export function fetchBackend(
   if (auditActor?.id) {
     actorHeaders['x-manzil-actor-id'] = auditActor.id
     const actorName = (auditActor.name || '').trim().slice(0, 120)
-    if (actorName) actorHeaders['x-manzil-actor-name'] = actorName
+    if (actorName) {
+      // ASCII-safe: الأسماء العربية بتكسر الهيدر الخام.
+      const bytes = new TextEncoder().encode(actorName)
+      let binary = ''
+      for (const byte of bytes) binary += String.fromCharCode(byte)
+      actorHeaders['x-manzil-actor-name-b64'] = btoa(binary)
+    }
   }
   const writeHeaders = { ...serviceHeaders(serviceRoleKey), ...actorHeaders }
   const rpc = async (name: string, body: Record<string, unknown>): Promise<unknown> => {

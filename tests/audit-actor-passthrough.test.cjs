@@ -15,7 +15,10 @@ test('الهيدرين معرّفين في مكان واحد، والفاعل ا
     assert.match(shared, /export const AUDIT_ACTOR_ID_HEADER = 'x-manzil-actor-id'/);
     assert.match(shared, /export const AUDIT_ACTOR_NAME_HEADER = 'x-manzil-actor-name'/);
     assert.match(shared, /if \(!id\) throw new Error\('audit_actor_required'\)/);
-    assert.match(shared, /if \(name\) headers\[AUDIT_ACTOR_NAME_HEADER\] = name/);
+    // الاسم بيتبعت base64: الهيدر الخام بيرفض أي قيمة غير ASCII (اسم عربي = 500).
+    assert.match(shared, /export const AUDIT_ACTOR_NAME_B64_HEADER = 'x-manzil-actor-name-b64'/);
+    assert.match(shared, /if \(name\) headers\[AUDIT_ACTOR_NAME_B64_HEADER\] = toBase64\(name\)/);
+    assert.match(shared, /function toBase64\(value: string\): string/);
 });
 
 test('كل دالة خدمة بتبعت الفاعل والاسم على عميل الخدمة', () => {
@@ -42,6 +45,7 @@ test('مسار owner-credentials بيحمّل الفاعل على كل طلب خ
     const shared = read('supabase', 'functions', '_shared', 'owner-credentials.ts');
     assert.match(shared, /auditActor\?: \{ id: string; name\?: string \| null \}/);
     assert.match(shared, /actorHeaders\['x-manzil-actor-id'\] = auditActor\.id/);
+    assert.match(shared, /actorHeaders\['x-manzil-actor-name-b64'\] = btoa\(binary\)/);
     assert.match(shared, /const writeHeaders = \{ \.\.\.serviceHeaders\(serviceRoleKey\), \.\.\.actorHeaders \}/);
     assert.match(shared, /method: 'POST', headers: writeHeaders/);
     for (const name of ['manage-owner-access', 'complete-owner-pin-change']) {
@@ -54,4 +58,14 @@ test('دوال الدخول مش بتكتب جداول مسجلة في السج�
         const source = fn(name);
         assert.doesNotMatch(source, /\.from\('(residents|profiles|building_members|buildings|income|expenses|receipts|cash_transfers|owner_payment_reports|platform_admins)'\)[\s\S]{0,80}?\.(insert|update|upsert|delete)\(/, `${name}: بتكتب جدول مسجل`);
     }
+});
+
+test('التريجر بيفكّ الاسم من base64 وبيتحقق من شكله قبل ما يفك', () => {
+    const migration = read('supabase', 'migrations', '20261214160000_security_audit_actor_name_b64.sql');
+    assert.match(migration, /when coalesce\(v_headers ->> 'x-manzil-actor-name-b64', ''\) ~ '\^\[A-Za-z0-9\+\/=\]\+\$'/);
+    assert.match(migration, /then convert_from\(decode\(v_headers ->> 'x-manzil-actor-name-b64', 'base64'\), 'UTF8'\)/);
+    // لسه فيه احتياطي للهيدر الخام لو ASCII
+    assert.match(migration, /v_headers ->> 'x-manzil-actor-name'\s*\n\s*\)\), ''\);/);
+    // مفيش أي كتابة على صفوف قديمة
+    assert.doesNotMatch(migration, /update public\.security_audit\s+set/);
 });
