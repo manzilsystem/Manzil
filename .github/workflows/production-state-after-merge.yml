@@ -33,8 +33,13 @@ jobs:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
-          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f scripts/ops-production-state.sql > /tmp/after.txt
-          echo "state lines: $(wc -l < /tmp/after.txt)"
+          # لوج عام: لو القراية فشلت مانطبعش رسالة الخطأ (ممكن تحمل اسم السيرفر أو نص الاستعلام).
+          if ! psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f scripts/ops-production-state.sql > /tmp/after.txt 2>/dev/null; then
+            rm -f /tmp/after.txt
+            echo "::error::could not read the production state (details are withheld from this public log)"
+            exit 1
+          fi
+          test -s /tmp/after.txt || { echo "::error::production state came back empty"; exit 1; }
 
       # الريبو عام: مفيش artifact ولا لوج بحالة الإنتاج. المخرج العام: اسم العنصر وفئة الفرق ونتيجة
       # (نجاح / جزئي / فشل). مقارنة قبل/بعد مش بتتنفذ (مفيش لقطة «قبل» محفوظة)، والنتيجة بتتكتب

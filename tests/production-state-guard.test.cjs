@@ -191,3 +191,10 @@ test('الريبو عام: مفيش workflow بيرفع artifact بحالة ال
     const after = fs.readFileSync(path.join(dir, 'production-state-after-merge.yml'), 'utf8');
     assert.doesNotMatch(after, /cat \/tmp\/(after|before|expectations)/);
 });
+
+test('فشل قراية الإنتاج ما بيطبعش رسالة الخطأ الخام، والفحص مابيعدّيش على ملف فاضي', () => {
+    const text = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'production-state-after-merge.yml'), 'utf8');
+    assert.match(text, /ops-production-state\.sql > \/tmp\/after\.txt 2>\/dev\/null/);
+    assert.match(text, /test -s \/tmp\/after\.txt/);
+    assert.doesNotMatch(text, /set -x|xtrace/);
+});
