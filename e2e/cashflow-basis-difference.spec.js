@@ -135,15 +135,37 @@ test('an unexplained difference says so on screen and in the PDF, and names no c
     // الرقمين متساويين، والمتبقي مش نقص في الخزنة.
     expect(screen.diffText).toContain('مفيش فرق بين الإجماليين');
     expect(screen.gapText).toContain('ما قفلتش');
-    expect(screen.gapText).toContain('مش نقص في رصيد الخزنة');
-    expect(screen.gapText).not.toContain('ناقص');
+    expect(screen.gapText).toContain('مش فرق بين الإجماليين المعروضين');
+    expect(screen.gapText).not.toContain('نقص في رصيد الخزنة');
+    expect(screen.gapText).not.toContain('صندوق مش معروف');
     expect(screen.diffText).not.toContain('متطابقين');
 
     await page.locator('#cashFlowPanel').screenshot({ path: testInfo.outputPath('cashflow-screen-gap.png') });
+    // نفس الحالة على ٣٩٠: صورة للبلوك نفسه، من غير أي حاجة براه.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => {
+        const report = buildCashFlowReport('يناير 2024', 'فبراير 2024');
+        document.getElementById('cashFlowPreview').innerHTML = renderCashFlowHtml(report) + buildCashFlowComparisonHtml(report);
+    });
+    await page.waitForTimeout(400);
+    const diffBox = await page.evaluate(() => {
+        const diff = document.querySelector('#cashFlowPreview .report-diff');
+        return {
+            width: Math.round(diff.getBoundingClientRect().width),
+            flowWidth: Math.round(diff.parentElement.getBoundingClientRect().width),
+            overflows: document.documentElement.scrollWidth > window.innerWidth + 1
+        };
+    });
+    expect(diffBox.overflows).toBe(false);
+    expect(diffBox.width).toBeLessThanOrEqual(diffBox.flowWidth + 1);
+    await page.locator('#cashFlowPreview .report-diff').screenshot({ path: testInfo.outputPath('cashflow-gap-390.png') });
+    await page.setViewportSize({ width: 1440, height: 900 });
 
     const pdfHtml = await page.evaluate(() => window.__pdfHtml);
     expect(pdfHtml).toContain('ما قفلتش');
-    expect(pdfHtml).toContain('مش نقص في رصيد الخزنة');
+    expect(pdfHtml).toContain('مش فرق بين الإجماليين المعروضين');
+    expect(pdfHtml).not.toContain('نقص في رصيد الخزنة');
+    expect(pdfHtml).not.toContain('صندوق مش معروف');
     expect(pdfHtml).not.toContain('مستحقة داخل الفترة أو قبلها وتاريخها بعد نهاية الفترة');
     expect(fs.statSync(pdfPath).size).toBeGreaterThan(1000);
 });

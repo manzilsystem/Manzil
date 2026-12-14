@@ -552,8 +552,12 @@ test('equal closing balances do not claim a match when the bridge does not recon
     // الرقمين متساويين: الجملة الأولى بتقول كده، والتانية بتفصل المتبقي عن رصيد الخزنة.
     assert.ok(screen.includes('مفيش فرق بين الإجماليين'), 'the totals are stated as equal');
     assert.ok(screen.includes('ما قفلتش'), 'and it says the reconciliation did not close');
-    assert.ok(screen.includes('مش نقص في رصيد الخزنة'), 'the residual is not a treasury shortfall');
-    assert.ok(!/ناقص/.test(screen), 'no wording that reads as a shortfall');
+    // التقرير مابيطمّنش عن الرصيد الحقيقي: بيقصر الكلام على الإجماليين المعروضين.
+    assert.ok(screen.includes('مش فرق بين الإجماليين المعروضين'), 'scoped to the shown totals');
+    assert.ok(!/نقص في رصيد الخزنة/.test(screen), 'no reassurance about the real treasury balance');
+    assert.ok(!/صندوق مش معروف/.test(screen), 'no guessed cause in the gap line');
     assert.ok(pdf.includes('ما قفلتش'), 'the PDF says the same thing');
-    assert.ok(pdf.includes('مش نقص في رصيد الخزنة'), 'the PDF separates the residual from the balance too');
+    assert.ok(pdf.includes('مش فرق بين الإجماليين المعروضين'), 'the PDF keeps the same scope');
+    assert.ok(!/نقص في رصيد الخزنة/.test(pdf), 'and does not reassure about the real balance');
+    assert.ok(!/صندوق مش معروف/.test(pdf), 'no guessed cause in the PDF gap either');
 });

@@ -628,8 +628,7 @@ function renderCashFlowHtml(report) {
                 money(facts.closingByDateCents) + ' بالتاريخ و' + money(facts.closingByMonthCents) +
                 ' بشهر الاستحقاق — مفيش فرق بين الإجماليين.</p>' +
                 '<p class="report-diff-gap">مطابقة الحركة حركة ما قفلتش: ' + money(Math.abs(facts.residualCents)) +
-                ' من أثر الحركة مش متفسّر. ده مش نقص في رصيد الخزنة — دي حركة التقرير مش قادر يحسبها على أساس واحد ' +
-                '(زي حركة على صندوق مش معروف في الإعدادات)، ومحتاجة مراجعة.</p></div>';
+                ' من أثر الحركة مش متفسّر. ده مش فرق بين الإجماليين المعروضين، ومحتاج مراجعة.</p></div>';
         }
         const causes = facts.causes.map(cause => '<li>' + esc(cause.label) + ': <b>' + flowMoney(cause.cents) +
             '</b> (' + fmtNum(cause.count) + ' حركة)</li>').join('');
@@ -1072,15 +1071,17 @@ function renderCashFlowPdfHtmlBody(report) {
             const facts = cashFlowDiffFacts(report);
             if (!facts) return '';
             const signed = cents => (cents < 0 ? '(' + fmtMoney(-cents / 100) + ')' : fmtMoney(cents / 100));
+            // نفس جملة الشاشة بالحرف: الرقمين متساويين، وبعدها سطر المطابقة لوحدها.
             const head = (facts.differenceCents === 0 && !facts.explained)
-                ? 'الأساسين متساويين في الرقم (' + fmtMoney(facts.closingByDateCents / 100) + ')، لكن المطابقة حركةً حركة ما قفلتش.'
+                ? 'رصيد آخر الفترة متساوي على الأساسين: ' + fmtMoney(facts.closingByDateCents / 100) + ' بالتاريخ و' +
+                    fmtMoney(facts.closingByMonthCents / 100) + ' بشهر الاستحقاق — مفيش فرق بين الإجماليين.'
                 : 'رصيد آخر الفترة بالتاريخ ' + fmtMoney(facts.closingByDateCents / 100) +
                     ' مقابل ' + fmtMoney(facts.closingByMonthCents / 100) + ' بشهر الاستحقاق — الفرق ' +
                     fmtMoney(Math.abs(facts.differenceCents) / 100) + '.';
             const gap = facts.explained ? '' : '<p style="' + REPORT_PDF_SUMMARY_NOTE_STYLE + '">' +
                 (facts.differenceCents === 0
                     ? 'مطابقة الحركة حركة ما قفلتش: ' + fmtMoney(Math.abs(facts.residualCents) / 100) +
-                        ' من أثر الحركة مش متفسّر. ده مش نقص في رصيد الخزنة — دي حركة التقرير مش قادر يحسبها على أساس واحد (زي حركة على صندوق مش معروف في الإعدادات)، ومحتاجة مراجعة.'
+                        ' من أثر الحركة مش متفسّر. ده مش فرق بين الإجماليين المعروضين، ومحتاج مراجعة.'
                     : 'الفرق مش متفسّر بالكامل: متبقي ' + fmtMoney(Math.abs(facts.residualCents) / 100) + ' محتاج مراجعة، ومفيش سبب معروض له.') + '</p>';
             // نفس قاعدة الشاشة: سببش واحد مايتعرضش لو المطابقة ما قفلتش، عشان مايبقاش
             // فيه جدول أسباب جنب سطر بيقول إن الفرق مش متفسّر.
