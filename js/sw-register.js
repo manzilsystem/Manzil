@@ -279,13 +279,18 @@
             if (reloading || !updatePending) return;
             if (appIsBusy()) return;
             if (!updateAccepted && !canReloadForUpdate()) return;
-            // الشيل الجديد لازم يكون بيوصل من الشبكة فعلًا قبل ما نعيد التحميل.
-            const shellReady = await shellServesRelease(pendingRelease);
-            if (reloading || !updatePending) return;
-            if (!shellReady) {
-                setUpdateBar(UPDATE_TEXT_READY);
-                scheduleShellProbe();
-                return;
+            // الشيل الجديد لازم يكون بيوصل من الشبكة فعلًا قبل ما نعيد التحميل —
+            // لكن ده خاص بتحديث عرفناه من version.json. تحديث الـworker نفسه
+            // (controllerchange) بيوصل بعد ما الـworker الجديد ياخد مكان القديم،
+            // فمفيش شيل على الشبكة نستناه.
+            if (pendingRelease) {
+                const shellReady = await shellServesRelease(pendingRelease);
+                if (reloading || !updatePending) return;
+                if (!shellReady) {
+                    setUpdateBar(UPDATE_TEXT_READY);
+                    scheduleShellProbe();
+                    return;
+                }
             }
             reloadForUpdate();
         }, UPDATE_NOTICE_DELAY);
