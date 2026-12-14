@@ -30,6 +30,7 @@
         "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
     },
     "dependencies": {
-        "html2pdf.js": "0.14.0"
+        "html2pdf.js": "0.14.0",
+        "qrcode-generator": "1.4.4"
     }
 }

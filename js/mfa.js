@@ -411,20 +411,127 @@ async function renderSettings() {
     panel.appendChild(card);
 }
 
+// مولد QR محلي (vendor/qrcode.js) بيتحمّل أول مرة بس، عشان الشاشة تشتغل أوفلاين
+// ومن غير أي CDN (الـCSP مابيسمحش بغيره).
+let qrLoaderPromise = null;
+function ensureQrCode() {
+    if (typeof window.qrcode === 'function') return Promise.resolve(true);
+    if (qrLoaderPromise) return qrLoaderPromise;
+    qrLoaderPromise = new Promise(resolve => {
+        const script = document.createElement('script');
+        script.src = 'vendor/qrcode.js';
+        script.defer = true;
+        script.onload = () => resolve(typeof window.qrcode === 'function');
+        script.onerror = () => resolve(false);
+        document.head.appendChild(script);
+    });
+    return qrLoaderPromise;
+}
+
+/** نسخ نص للحافظة، مع بديل للمتصفحات اللي بتمنع clipboard. */
+async function mfaCopyText(text) {
+    try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            await navigator.clipboard.writeText(text);
+            return true;
+        }
+    } catch { /* fall through */ }
+    try {
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(area);
+        return ok;
+    } catch {
+        return false;
+    }
+}
+
+// النصوص الطويلة (السر والرابط) بتلتف كاملة: مفيش سكرول أفقي مخفي ولا حروف مستخبية.
+function mfaLongText(element) {
+    element.style.whiteSpace = 'pre-wrap';
+    element.style.wordBreak = 'break-all';
+    element.style.overflowWrap = 'anywhere';
+    element.style.direction = 'ltr';
+    element.style.textAlign = 'center';
+    element.style.maxWidth = '100%';
+    element.style.overflowX = 'visible';
+    element.style.letterSpacing = '0.08em';
+    element.style.lineHeight = '1.6';
+    return element;
+}
+
 function mfaRenderEnroll(card, secret, otpauthUrl) {
     card.innerHTML = '';
     const title = document.createElement('h5');
-    title.className = 'font-bold';
-    title.textContent = '١) امسح السر أو الصقه في تطبيق المصادقة';
-    const url = document.createElement('p');
-    url.className = 'text-xs break-all mt-2 opacity-80';
-    url.textContent = otpauthUrl;
+    title.className = 'font-bold text-start leading-relaxed';
+    title.style.textAlign = 'start';
+    title.textContent = '١) امسح رمز QR أو اكتب السر في تطبيق المصادقة';
+
+    // رمز QR: يتلقط بالكاميرا أسرع وأسهل من الكتابة اليدوية.
+    const qrBox = document.createElement('div');
+    qrBox.id = 'mfaQrBox';
+    qrBox.className = 'mx-auto mt-3 rounded-xl bg-white p-3 w-fit max-w-full';
+    qrBox.setAttribute('aria-label', 'رمز QR لتسجيل تطبيق المصادقة');
+    qrBox.style.display = 'none';
+    card.append(title, qrBox);
+    ensureQrCode().then(available => {
+        if (!available) return;
+        try {
+            const qr = window.qrcode(0, 'M');
+            qr.addData(otpauthUrl);
+            qr.make();
+            qrBox.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+            const svg = qrBox.querySelector('svg');
+            if (svg) { svg.style.width = 'min(70vw, 220px)'; svg.style.height = 'auto'; svg.style.display = 'block'; }
+            qrBox.style.display = 'block';
+        } catch { /* QR مش متاح: السر والرابط لسه كفاية */ }
+    });
+
+    const secretLabel = document.createElement('p');
+    secretLabel.className = 'mt-4 text-sm font-bold';
+    secretLabel.textContent = 'أو اكتب السر ده في التطبيق:';
     const secretBox = document.createElement('code');
-    secretBox.className = 'block rounded-lg border px-3 py-2 mt-2 text-center tracking-widest';
+    secretBox.className = 'block w-full rounded-lg border px-3 py-2 mt-2';
+    mfaLongText(secretBox);
     secretBox.textContent = secret;
+    const copyRow = document.createElement('div');
+    copyRow.className = 'mt-2 flex flex-wrap gap-2';
+    const copySecret = document.createElement('button');
+    copySecret.type = 'button';
+    copySecret.className = 'rounded-xl border px-3 py-2 text-sm';
+    copySecret.textContent = 'انسخ السر';
+    const copyUrl = document.createElement('button');
+    copyUrl.type = 'button';
+    copyUrl.className = 'rounded-xl border px-3 py-2 text-sm';
+    copyUrl.textContent = 'انسخ الرابط';
+    const copyNote = document.createElement('p');
+    copyNote.className = 'text-xs mt-2 opacity-80';
+    copyNote.setAttribute('role', 'status');
+    copySecret.addEventListener('click', async () => {
+        copyNote.textContent = (await mfaCopyText(secret)) ? 'اتنسخ السر.' : 'تعذر النسخ — اكتبه من الصندوق فوق.';
+    });
+    copyUrl.addEventListener('click', async () => {
+        copyNote.textContent = (await mfaCopyText(otpauthUrl)) ? 'اتنسخ الرابط.' : 'تعذر النسخ — استخدم رمز QR.';
+    });
+    copyRow.append(copySecret, copyUrl);
+
+    const url = document.createElement('p');
+    url.className = 'text-xs mt-3 opacity-80';
+    mfaLongText(url);
+    url.textContent = otpauthUrl;
+
     const step2 = document.createElement('p');
-    step2.className = 'mt-4 text-sm font-bold';
+    step2.className = 'mt-4 text-sm font-bold text-start';
+    step2.style.textAlign = 'start';
     step2.textContent = '٢) اكتب الرمز اللي ظهر في التطبيق:';
+    card.append(secretLabel, secretBox, copyRow, copyNote, url, step2);
+
     const input = document.createElement('input');
     input.className = 'w-full app-input border rounded-xl px-3 py-3 text-center tracking-[0.4em] text-lg mt-2';
     input.inputMode = 'numeric';
