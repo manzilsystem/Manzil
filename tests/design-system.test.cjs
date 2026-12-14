@@ -85,6 +85,7 @@ test('every core component is rendered in the documentation page', () => {
         '.ds-spinner', '.ds-skeleton', '.ds-state', '.ds-state--error', '.ds-alert', '.ds-alert--danger',
         '.ds-modal', '.ds-modal__panel', '.ds-modal__close', '.ds-confirm__message',
         '.ds-search', '.ds-search-trigger', '.ds-search__item',
+        '.ds-toast', '.ds-toast--danger', '.ds-toast--info',
         '.ds-viewswitch', '.ds-viewswitch__btn',
         '.ds-card-row', '.ds-card-actions'
     ]) {
@@ -92,6 +93,22 @@ test('every core component is rendered in the documentation page', () => {
         assert.ok(
             docs.includes(className) || preview.includes(className),
             `${selector} must be demonstrated in design-system.html or design-system-preview.html`
+        );
+    }
+});
+
+test('every toast variant the app applies is demonstrated in the documentation', () => {
+    // التوست هو المكوّن اللي بيتنفذ مع كل حفظ وكل خطأ، وكان مش موثّق ولا محمي
+    // باختبار. الاختبار ده بيمسك أي variant جديد في التطبيق من غير معاينة.
+    const app = read('js/state.js');
+    const map = app.match(/const variants = \{([^}]+)\}/);
+    assert.ok(map, 'js/state.js must map toast types to component classes');
+    const applied = [...map[1].matchAll(/ds-toast[a-z-]*/g)].map(m => m[0]);
+    assert.ok(applied.length >= 3, 'the app must apply the three toast variants');
+    for (const className of applied) {
+        assert.ok(
+            docs.includes(className) || preview.includes(className),
+            `.${className} is applied by the app and must be demonstrated in the documentation`
         );
     }
 });

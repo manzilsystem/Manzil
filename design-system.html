@@ -342,7 +342,32 @@
         </section>
 
         <section class="ds-section">
-            <h2>١٤) المقاسات المرجعية</h2>
+            <h2>١٤) التوست</h2>
+            <p>رسالة قصيرة بعد إجراء، بتظهر فوق الشاشة وبتختفي لوحدها. النجاح أخضر، والفشل أحمر، والمعلومة بلون الأساس. الحالة مش لون لوحدها: معاها أيقونة ونص عربي، والرسالة بتتقرأ بقارئ الشاشة.</p>
+            <div class="ds-demo" style="flex-direction:column;align-items:stretch">
+                <span class="ds-demo__label">نجاح — اتحفظ التحصيل</span>
+                <div class="ds-toast" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>اتحفظ التحصيل، والإيصال جاهز للطباعة.</span></div>
+                <span class="ds-demo__label">فشل — مفيش اتصال</span>
+                <div class="ds-toast ds-toast--danger" role="alert"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i><span>مفيش اتصال بالإنترنت. لم يُحفظ أي تغيير.</span></div>
+                <span class="ds-demo__label">معلومة</span>
+                <div class="ds-toast ds-toast--info" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>التقرير بيتحسب على تاريخ التحصيل، والخزنة على تاريخ الاستلام.</span></div>
+            </div>
+            <div class="ds-table-wrap">
+                <table class="ds-table">
+                    <thead><tr><th>نوع الرسالة</th><th>الكلاس</th><th>الاستخدام</th></tr></thead>
+                    <tbody>
+                        <tr><td>نجاح</td><td><code dir="ltr">ds-toast</code></td><td>حفظ أو إجراء تم</td></tr>
+                        <tr><td>خطأ</td><td><code dir="ltr">ds-toast ds-toast--danger</code></td><td>فشل حفظ أو شبكة</td></tr>
+                        <tr><td>معلومة</td><td><code dir="ltr">ds-toast ds-toast--info</code></td><td>توضيح من غير إجراء</td></tr>
+                        <tr><td>مع زر إجراء</td><td><code dir="ltr">ds-toast--stack</code></td><td>زر واحد تحت النص، والرسالة تقعد ٧ ثواني بدل ٢٫٥</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p>التطبيق بيستخدم نفس المكوّن من <code dir="ltr">toast()</code> في <code dir="ltr">js/state.js</code>: نفس الرسائل ونفس مدة الظهور ومنع التكرار، والشكل من هنا.</p>
+        </section>
+
+        <section class="ds-section">
+            <h2>١٥) المقاسات المرجعية</h2>
             <p>كل مكوّن لازم يشتغل على الخمس مقاسات دي، في الوضعين. الإطارات تحت بتعرض نفس الصفحة بعرض كل مقاس.</p>
             <div class="ds-frames">
                 <div class="ds-frame"><span class="ds-frame__label"><bdi dir="ltr">320</bdi></span><iframe src="design-system-preview.html?w=320" width="320" height="560" title="معاينة على 320 بكسل" loading="lazy"></iframe></div>
