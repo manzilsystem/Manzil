@@ -61,7 +61,11 @@ test('the arrears list renders into the dashboard detail sheet, not into the pag
     assert.match(modals, /id="dashboardDetailModal"[\s\S]*?id="dashDetailTitle"[\s\S]*?id="dashDetailBody"[\s\S]*?id="unpaidResidentsContainer"/);
     const fn = render.slice(render.indexOf('function renderUnpaidResidents()'), render.indexOf('function renderExpenseBreakdown'));
     assert.match(fn, /const c = document\.getElementById\('unpaidResidentsContainer'\);\s*\n\s*if \(!c\) return;/);
-    assert.match(fn, /warning\.classList\.add\('hidden'\)/);
+    // كل عنصر بتدوّر عليه الدالة لازم يكون موجود في الماركب. كان فيه سطر بيحاول يظهر
+    // unpaidResidentsWarning، والعنصر ده مش موجود في أي مكان، فكان سطر ميت.
+    const looked = [...fn.matchAll(/getElementById\('([^']+)'\)/g)].map(match => match[1]);
+    assert.deepEqual(looked, ['unpaidResidentsContainer']);
+    looked.forEach(id => assert.ok(modals.includes(`id="${id}"`), `العنصر ${id} مش موجود في الماركب`));
 });
 
 test('empty dashboard shows a 3-step starter card that hides once apartments exist', () => {
