@@ -6,12 +6,9 @@
 // Sources:
 //   GitHub REST API  : merged PRs, open PRs, check runs, main head, Pages deployments, Deploy Pages runs
 //   Live site        : <SITE_URL>/version.json (fetched with a cache-buster)
-//   Production ledger: not available. The public run never sets LEDGER_FILE, and the state snapshot is no longer published, The public run (CI) never sets LEDGER_FILE, so the
-//                      public file says it is not shown. A private run by the project owner's
-//                      assistant sets LEDGER_FILE (a SELECT-only read) and keeps the output
-//                      out of the repo. LEDGER_FILE: one migration version per line, produced by
-//                      `select version from supabase_migrations.schema_migrations`
-//                      on the production database. Compared with supabase/migrations/*.sql.
+//   Production ledger: not shown in the public file. The public run never sets LEDGER_FILE, so the
+//                      section says it is not shown. LEDGER_FILE (one migration version per line) exists
+//                      only for a private, local run; the state snapshot is no longer published anywhere.
 //
 // Usage: GITHUB_TOKEN=... node scripts/generate-inventory.mjs [out.md]
 import fs from 'node:fs';
