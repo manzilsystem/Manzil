@@ -188,6 +188,10 @@
             .toLocaleLowerCase('ar-EG');
     }
     const normalize = (value) => normalizeArabic(value == null ? '' : value);
+    /** لافتة الشقة على الشاشة: عربي دايمًا، والمطابقة فوق بتفضل على الرقم الخام. */
+    const apartmentLabel = (value) => (typeof formatApartmentLabelArabic === 'function'
+        ? formatApartmentLabelArabic(value)
+        : 'شقة ' + String(value || '?'));
 
     // state في التطبيق معرّف بـ let على مستوى السكربت، فمش خاصية على window.
     // بنقراه من السكوب العام مباشرة، وبيرجع null على صفحة التوثيق.
@@ -314,7 +318,7 @@
                 })
                 .map(person => ({
                     title: String(person.name || 'بدون اسم'),
-                    sub: 'شقة ' + String(person.apartmentNumber || '?') + (person.phone ? ' · ' + person.phone : ''),
+                    sub: apartmentLabel(person.apartmentNumber) + (person.phone ? ' · ' + person.phone : ''),
                     icon: 'fa-door-open',
                     run: () => global.openResidentProfile && global.openResidentProfile(person.id)
                 }));
@@ -364,8 +368,7 @@
                     const person = entry.person;
                     return {
                         title: DS.amount(item.amount) + ' · ' + String(person ? person.name : 'محذوف'),
-                        sub: 'تحصيل شهر ' + searchMonthLabel(item.month) + (person ? ' · شقة ' + String(person.apartmentNumber || '') : '')
-                            + ' · إيصال ' + (receiptNo(item) || receiptRef(item)),
+                        sub: 'تحصيل شهر ' + searchMonthLabel(item.month) + (person ? ' · ' + apartmentLabel(person.apartmentNumber) : '') + ' · إيصال ' + (receiptNo(item) || receiptRef(item)),
                         icon: 'fa-receipt',
                         run: () => global.openIncomeReceiptModal && global.openIncomeReceiptModal(String(item.id))
                     };
