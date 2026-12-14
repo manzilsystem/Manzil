@@ -2,6 +2,8 @@ import { fetchBackend, getPepper, resetOwnerPin } from '../_shared/owner-credent
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
+import { auditActorHeaders } from '../_shared/audit-actor.ts'
+
 const appOrigin = Deno.env.get('APP_ORIGIN') || 'https://manzilsystem.github.io'
 const corsHeaders = {
   'Access-Control-Allow-Origin': appOrigin,
@@ -78,8 +80,10 @@ export async function handleRequest(request: Request): Promise<Response> {
   const { data: callerData, error: callerError } = await callerClient.auth.getUser(token)
   if (callerError || !callerData.user) return json(401, { error: 'unauthorized' })
 
+  const auditActorName = ((callerData.user.user_metadata as Record<string, unknown> | undefined)?.full_name || '') as string
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: auditActorHeaders(callerData.user.id, auditActorName) },
   })
 
   let payload: { resident_id?: unknown; action?: unknown; user_id?: unknown }
@@ -589,7 +593,7 @@ export async function handleRequest(request: Request): Promise<Response> {
   // owner's first login repairs the Auth password from the committed hash.
   if (pepper && ownerUserId) {
     const reset = await resetOwnerPin(
-      fetchBackend(supabaseUrl, serviceRoleKey, publishableKey),
+      fetchBackend(supabaseUrl, serviceRoleKey, publishableKey, { id: callerData.user.id, name: auditActorName }),
       { userId: ownerUserId, tempPin: temporaryPin, pepper },
     )
     if (reset.kind !== 'ok') {

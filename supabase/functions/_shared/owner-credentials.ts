@@ -277,10 +277,24 @@ function serviceHeaders(serviceRoleKey: string): Record<string, string> {
 }
 
 /** Production backend: plain PostgREST and Auth calls (no supabase-js in the bundle). */
-export function fetchBackend(supabaseUrl: string, serviceRoleKey: string, publishableKey: string): Backend {
+export function fetchBackend(
+  supabaseUrl: string,
+  serviceRoleKey: string,
+  publishableKey: string,
+  auditActor?: { id: string; name?: string | null },
+): Backend {
+  // كل طلب بمفتاح الخدمة بيحمّل مين اللي طلبه، عشان السجل الأمني مايسجلش «النظام»
+  // وهو مش النظام. لو الفاعل مش معروف، مش بنبعت هيدر ونبني على JWT لو موجود.
+  const actorHeaders: Record<string, string> = {}
+  if (auditActor?.id) {
+    actorHeaders['x-manzil-actor-id'] = auditActor.id
+    const actorName = (auditActor.name || '').trim().slice(0, 120)
+    if (actorName) actorHeaders['x-manzil-actor-name'] = actorName
+  }
+  const writeHeaders = { ...serviceHeaders(serviceRoleKey), ...actorHeaders }
   const rpc = async (name: string, body: Record<string, unknown>): Promise<unknown> => {
     const response = await fetch(`${supabaseUrl}/rest/v1/rpc/${name}`, {
-      method: 'POST', headers: serviceHeaders(serviceRoleKey), body: JSON.stringify(body),
+      method: 'POST', headers: writeHeaders, body: JSON.stringify(body),
     })
     if (!response.ok) throw new Error(`${name} failed: ${response.status}`)
     return await response.json()
