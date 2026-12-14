@@ -10,6 +10,30 @@
  *   لذلك تُحقن في XML داخل ملف xlsx بعد توليده (patchXlsxArchive). عند أي فشل
  *   في الحقن يُستخدم الملف الأصلي كما هو، فلا يتعطل التصدير أبدًا.
  */
+// ============================================
+// تسميات الصندوق (انتقلت هنا من js/reports/core/types.js)
+// ============================================
+
+const REPORT_CASH_ACCOUNT_LABELS = Object.freeze({
+  main: 'الخزنة الرئيسية',
+  development: 'صندوق التطوير',
+  emergency: 'صندوق الصيانة الطارئة'
+});
+
+/**
+ * الحصول على تسمية الصندوق
+ * @param {string} code
+ * @returns {string}
+ */
+function getReportCashAccountLabel(code) {
+  const normalized = String(code || '').trim() || 'main';
+  return REPORT_CASH_ACCOUNT_LABELS[normalized] || normalized;
+}
+
+if (typeof window !== 'undefined') {
+  window.REPORT_CASH_ACCOUNT_LABELS = REPORT_CASH_ACCOUNT_LABELS;
+  window.getReportCashAccountLabel = getReportCashAccountLabel;
+}
 
 // ============================================
 // فحص توفر المكتبة
