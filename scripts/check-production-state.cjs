@@ -26,6 +26,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { hashValue } = require('./redact-production-state.cjs');
 
 function parseState(text) {
     const rows = new Map();
@@ -124,8 +125,11 @@ function compareState(beforeText, afterText, expectations = {}, migrationsDir) {
     }
 
     const ledger = new Set([...after.values()].filter(row => row.key === 'ledger').map(row => row.parts[1]));
+    // اللقطة المحفوظة فيها الـledger مبصوم (redact-production-state.cjs)، فنقارن بصمة نسخة الملف بيه.
+    const redactionKey = process.env.STATE_REDACTION_KEY || '';
+    const inLedger = version => ledger.has(version) || (redactionKey !== '' && ledger.has(hashValue(redactionKey, 'ledger', version)));
     for (const version of migrationVersionsFromDir(migrationsDir)) {
-        if (ledger.has(version)) continue;
+        if (inLedger(version)) continue;
         const exception = exceptions.valid.get(version);
         if (exception) {
             notApplied.push({

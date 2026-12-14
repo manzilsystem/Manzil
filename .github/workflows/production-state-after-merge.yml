@@ -61,12 +61,19 @@ jobs:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
-          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f scripts/ops-production-state.sql > /tmp/after.txt
+          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f scripts/ops-production-state.sql > /tmp/after.raw
+          # الريبو عام: بنفس بصمات HMAC اللي في لقطة ما قبل الدمج، عشان تتقارن وتتحفظ من غير تفاصيل الإنتاج.
+          STATE_REDACTION_KEY="$DB_URL" node scripts/redact-production-state.cjs < /tmp/after.raw > /tmp/after.txt
+          rm -f /tmp/after.raw
           echo "state lines: $(wc -l < /tmp/after.txt)"
 
       - name: Compare with the pre-merge snapshot
+        env:
+          STATE_REDACTION_KEY: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
+          # لقطة قبل الدمج اتاخدت قبل الإصلاح ممكن تكون خام: بتتبصم هنا في الـjob (من غير ما تتحفظ).
+          STATE_REDACTION_KEY="$STATE_REDACTION_KEY" node scripts/redact-production-state.cjs < /tmp/before.txt > /tmp/before.redacted 2>/dev/null && mv /tmp/before.redacted /tmp/before.txt || true
           if [ "${{ steps.before.outputs.found }}" != "true" ]; then
             echo "::warning::no pre-merge snapshot for this merge; comparing the state with itself (objects, ledger and invariants are still checked)"
             cp /tmp/after.txt /tmp/before.txt
