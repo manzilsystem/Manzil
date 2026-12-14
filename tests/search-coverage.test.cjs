@@ -102,3 +102,22 @@ test('«عرض كل النتائج» بيظهر لما مجموعة تتقص، �
     assert.strictEqual(all.find(g => g.title === 'الإعلانات').items.length, 12);
     assert.ok(!all.find(g => g.title === 'المزيد'), 'مفيش «المزيد» بعد عرض الكل');
 });
+
+test('«إيصال» و«تحصيل» بيوصلوا لحركات التحصيل لأن الكلمة مطبوعة في الصف نفسه', () => {
+    const withIncome = {
+        ...STATE,
+        income: [
+            { id: 'i1', residentId: 'r1', month: 'نوفمبر 2026', amount: 200, notes: '' },
+            { id: 'i2', residentId: 'r1', month: 'ديسمبر 2026', amount: 200, notes: '' }
+        ]
+    };
+    const { DS } = loadDs(withIncome);
+    for (const q of ['إيصال', 'ايصال', 'إيصالات', 'تحصيل']) {
+        const group = DS.search.query(q).find(g => g.title === 'التحصيلات');
+        assert.ok(group, 'مفيش مجموعة تحصيلات لكلمة ' + q);
+        assert.strictEqual(group.items.length, 2, q);
+        assert.match(group.items[0].sub, /إيصال/, q);
+    }
+    // الكلمات المعروضة مابتوسّعش المطابقة على أي كلمة تانية.
+    assert.ok(!DS.search.query('كهرباء').find(g => g.title === 'التحصيلات'));
+});
