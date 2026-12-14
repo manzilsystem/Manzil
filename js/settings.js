@@ -321,7 +321,7 @@ function renderSettingsOwnerAccess() {
             ? findOwnerAccountForResident(resident, residents)
             : null;
         const status = linked
-            ? (otherUnits.length ? `حساب مرتبط · بيشارك الحساب مع ${otherUnits.map(formatApartmentLabel).join('، ')}` : 'حساب مرتبط')
+            ? (otherUnits.length ? `حساب مرتبط · بيشارك الحساب مع ${otherUnits.map(unit => (typeof formatApartmentLabelArabic === 'function' ? formatApartmentLabelArabic(unit) : formatApartmentLabel(unit))).join('، ')}` : 'حساب مرتبط')
             : hasPhone ? 'لم يُنشأ حساب' : 'لا يوجد رقم جوال';
         const statusClass = linked ? 'text-emerald-500' : hasPhone ? 'text-amber-500' : 'text-slate-500';
         const provisionLabel = linked
@@ -331,7 +331,7 @@ function renderSettingsOwnerAccess() {
             ? `<button type="button" class="settings-owner-action" data-on="click" data-action="provisionOwnerAccess" data-args='${esc(JSON.stringify([String(resident.id)]))}'>${provisionLabel}</button>`
             : '';
         return `<article class="settings-owner-row">
-            <div class="min-w-0"><b>شقة ${esc(resident.apartmentNumber || '—')} · ${esc(resident.name || '—')}</b>
+            <div class="min-w-0"><b>${esc((typeof formatApartmentLabelArabic === 'function' ? formatApartmentLabelArabic(resident.apartmentNumber) : 'شقة ' + String(resident.apartmentNumber ?? '')))} · ${esc(resident.name || '—')}</b>
                 <p class="text-xs text-slate-500" dir="auto">${esc(resident.phone || '—')}</p>
                 <p class="text-xs font-bold ${statusClass}">${esc(status)}</p>
             </div>
@@ -394,7 +394,7 @@ function getSubscriptionReviewLists() {
     // A suspended («معلّقة») apartment is out of billing on purpose: it is not a data problem to review.
     const residents = (Array.isArray(state.residents) ? state.residents : [])
         .filter(resident => !(typeof isResidentBillingSuspendedNow === 'function' && isResidentBillingSuspendedNow(resident)));
-    const label = resident => formatApartmentLabel(resident.apartmentNumber);
+    const label = resident => (typeof formatApartmentLabelArabic === 'function' ? formatApartmentLabelArabic(resident.apartmentNumber) : formatApartmentLabel(resident.apartmentNumber));
     const byLabel = (a, b) => a.localeCompare(b, 'ar', { numeric: true });
     const zeroPrice = residents.filter(resident => (Number(getCurrentSubscriptionAmount(resident)) || 0) === 0).map(label).sort(byLabel);
     const noStart = residents.filter(resident => !normalizeBillingStartMonth(resident.billingStartMonth)).map(label).sort(byLabel);
