@@ -85,6 +85,29 @@ function isCurrentAuthSession(session, generation) {
     return generation === authGeneration;
 }
 
+// جلسة حقيقية عند العميل، مش متغير في التطبيق.
+//
+// loadState() كانت بتقرر «فيه جلسة» من activeSession، والطلبات نفسها بيمشيها
+// supabaseClient بالتوكن اللي شايله هو. لو العميل مالوش توكن صالح (جلسة اتلغت،
+// تجديد فشل، أو لسه ما استلمش التوكن)، الطلبات بتروح بالـanon — والـanon مالها
+// أي صلاحية على جداول المبنى، فرد القاعدة بيبقى «permission denied for table …»
+// (حادثة 14 ديسمبر 2026: audit_logs ظهرت على شاشة الدخول).
+//
+// عشان كده أي قراءة للبيانات بتبدأ بتأكيد إن العميل شايل توكن صالح لنفس المستخدم.
+let lastLoadSkippedNoSession = false;
+async function hasLiveClientSession(expectedUserId) {
+    try {
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error) return false;
+        const session = data?.session || null;
+        if (!session?.access_token || !session.user?.id) return false;
+        if (expectedUserId && session.user.id !== expectedUserId) return false;
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 function setAuthModal(visible, message = '', tone = '') {
     const modal = document.getElementById('pinLockModal');
     if (!modal) return;
@@ -1033,6 +1056,12 @@ async function loadState() {
     const session = activeSession;
     const generation = authGeneration;
     if (!session) return false;
+    // بوابة الجلسة الحقيقية: مفيش أي قراءة قبل التأكد إن العميل شايل توكن صالح.
+    if (!(await hasLiveClientSession(session.user.id))) {
+        lastLoadSkippedNoSession = true;
+        return false;
+    }
+    lastLoadSkippedNoSession = false;
     const { data: memberships, error: membershipError } = await supabaseClient
         .from('building_members').select('building_id, role').eq('user_id', session.user.id).order('building_id');
     if (!isCurrentAuthSession(session, generation)) return false;
@@ -1905,6 +1934,11 @@ async function submitSupabaseLogin(event) {
         const session = activeSession;
         const generation = authGeneration;
         const loaded = await loadState();
+        if (!loaded && lastLoadSkippedNoSession) {
+            clearAuthenticatedState();
+            showSupabaseError('لم تُنشأ جلسة دخول. حاول مجددًا.');
+            return;
+        }
         if (!loaded || !isCurrentAuthSession(session, generation)) {
             // جلسة اتغيّرت أثناء التحميل: محاولة تانية بالجلسة الحالية قبل أي رجوع للدخول.
             const recovered = await reloadStateWithCurrentSession(session.user?.id);
@@ -2427,6 +2461,12 @@ async function initSupabaseApp() {
                 try {
                     const loaded = await loadState();
                     if (passwordRecoveryPending) return;
+                    if (!loaded && lastLoadSkippedNoSession) {
+                        // مفيش جلسة عند العميل: شاشة الدخول، من غير رسالة خطأ — مفيش خطأ حصل.
+                        clearAuthenticatedState();
+                        setAuthModal(true);
+                        return;
+                    }
                     if (!loaded || !isCurrentAuthSession(session, generation)) {
                         const recovered = await reloadStateWithCurrentSession(session.user?.id);
                         if (!recovered) {
@@ -2489,6 +2529,11 @@ async function initSupabaseApp() {
         try {
             const loaded = await loadState();
             if (passwordRecoveryPending) return;
+            if (!loaded && lastLoadSkippedNoSession) {
+                clearAuthenticatedState();
+                setAuthModal(true);
+                return;
+            }
             if (!loaded || !isCurrentAuthSession(session, generation)) {
                 clearAuthenticatedState();
                 setAuthModal(true);
