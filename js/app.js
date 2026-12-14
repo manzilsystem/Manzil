@@ -573,6 +573,8 @@ const DELEGATED_ACTIONS = new Set([
     'provisionOwnerAccess',
     'refreshAfterVersionConflict',
     'refreshOwnerReportsQueue',
+    'sendPendingDecisionMessage',
+    'focusPendingDecisionApartment',
     'rejectOwnerPaymentReport',
     'removeBuildingManager',
     'removeIncomeLine',
