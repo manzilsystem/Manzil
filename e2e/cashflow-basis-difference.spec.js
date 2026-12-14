@@ -132,15 +132,45 @@ test('an unexplained difference says so on screen and in the PDF, and names no c
     expect(screen.residual).not.toBe(0);
     expect(screen.hasGap).toBe(true);
     expect(screen.hasCauses).toBe(false);
-    expect(screen.gapText).toContain('الفرق مش متفسّر بالكامل');
-    // الرقمين ممكن يتساووا بالصدفة؛ التقرير مايقولش «متطابقين» وقتها.
+    // الرقمين متساويين، والمتبقي مش نقص في الخزنة.
+    expect(screen.diffText).toContain('مفيش فرق بين الإجماليين');
+    expect(screen.gapText).toContain('ما قفلتش');
+    expect(screen.gapText).toContain('مش نقص في رصيد الخزنة');
+    expect(screen.gapText).not.toContain('ناقص');
     expect(screen.diffText).not.toContain('متطابقين');
-    expect(screen.diffText).toContain('ما قفلتش');
 
     await page.locator('#cashFlowPanel').screenshot({ path: testInfo.outputPath('cashflow-screen-gap.png') });
 
     const pdfHtml = await page.evaluate(() => window.__pdfHtml);
-    expect(pdfHtml).toContain('مش متفسّر بالكامل');
+    expect(pdfHtml).toContain('ما قفلتش');
+    expect(pdfHtml).toContain('مش نقص في رصيد الخزنة');
     expect(pdfHtml).not.toContain('مستحقة داخل الفترة أو قبلها وتاريخها بعد نهاية الفترة');
     expect(fs.statSync(pdfPath).size).toBeGreaterThan(1000);
+});
+
+// الموبايل: بلوك الفرق مايوسّعش الصفحة ولا يتقص جوه حاوية التقارير.
+test('on a 390px phone the difference block stays inside the report column', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seed(page);
+    await page.evaluate(() => {
+        const report = buildCashFlowReport('يناير 2024', 'فبراير 2024');
+        document.getElementById('cashFlowPreview').innerHTML = renderCashFlowHtml(report) + buildCashFlowComparisonHtml(report);
+        setCashFlowActions(true);
+    });
+    const box = await page.evaluate(() => {
+        const diff = document.querySelector('#cashFlowPreview .report-diff');
+        const flow = document.querySelector('#tab-reports .report-preview-flow') || document.getElementById('cashFlowPreview');
+        if (!diff) return null;
+        return {
+            diffWidth: Math.round(diff.getBoundingClientRect().width),
+            flowWidth: Math.round(flow.getBoundingClientRect().width),
+            docScroll: document.documentElement.scrollWidth,
+            viewport: window.innerWidth,
+            overflowsPage: document.documentElement.scrollWidth > window.innerWidth + 1
+        };
+    });
+    await page.locator('#cashFlowPanel').screenshot({ path: 'test-results/cashflow-390.png' });
+    expect(box, 'the difference block is on the phone report').not.toBeNull();
+    expect(box.diffWidth).toBeLessThanOrEqual(box.flowWidth + 1);
+    expect(box.overflowsPage).toBe(false);
 });

@@ -549,7 +549,11 @@ test('equal closing balances do not claim a match when the bridge does not recon
     assert.notEqual(report.actualFlowBridge.residualCents, 0, 'but the bridge is still open');
     assert.ok(!screen.includes('الأساسين متطابقين في الفترة دي'), 'no match claim while the bridge is open');
     assert.ok(screen.includes('report-diff-gap'), 'the open bridge is declared on screen');
+    // الرقمين متساويين: الجملة الأولى بتقول كده، والتانية بتفصل المتبقي عن رصيد الخزنة.
+    assert.ok(screen.includes('مفيش فرق بين الإجماليين'), 'the totals are stated as equal');
     assert.ok(screen.includes('ما قفلتش'), 'and it says the reconciliation did not close');
+    assert.ok(screen.includes('مش نقص في رصيد الخزنة'), 'the residual is not a treasury shortfall');
+    assert.ok(!/ناقص/.test(screen), 'no wording that reads as a shortfall');
     assert.ok(pdf.includes('ما قفلتش'), 'the PDF says the same thing');
-    assert.ok(pdf.includes('مش متفسّر بالكامل'), 'and prints the gap');
+    assert.ok(pdf.includes('مش نقص في رصيد الخزنة'), 'the PDF separates the residual from the balance too');
 });
