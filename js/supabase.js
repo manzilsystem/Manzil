@@ -167,6 +167,20 @@ function showSupabaseError(message) {
     setAuthModal(true, message);
 }
 
+// خطأ تحميل البيانات على شاشة الدخول: المستخدم بيشوف رسالة عربية واحدة مفهومة،
+// والتفاصيل الخام بتتنطبع في الكونسول بس. السبب: نص زي
+// «permission denied for table audit_logs» (قراءة من غير جلسة، أي بالـanon) كان
+// بيطلع للمستخدم على شاشة الدخول زي ما هو — 14 ديسمبر 2026.
+const AUTH_LOAD_FAILED_MESSAGE = 'تعذر تحميل بيانات المبنى. اتأكد من الاتصال وحاول تدخل تاني.';
+const AUTH_LOAD_OFFLINE_MESSAGE = 'تعذر الاتصال بالإنترنت. اتأكد من الشبكة وحاول تاني.';
+function authLoadFailureMessage(loadError) {
+    try { console.error('Manzil: تعذر تحميل البيانات بعد الدخول', loadError); } catch { /* console blocked */ }
+    if (typeof isBrowserOffline === 'function') {
+        try { if (isBrowserOffline()) return AUTH_LOAD_OFFLINE_MESSAGE; } catch { /* ignore */ }
+    }
+    return AUTH_LOAD_FAILED_MESSAGE;
+}
+
 // The lock screen opens on the account type this device used last; the manager stays the fallback.
 const LOGIN_MODE_STORAGE_KEY = 'manzilLoginMode';
 function readSavedLoginMode() {
@@ -1972,10 +1986,9 @@ async function submitSupabaseLogin(event) {
     } catch (loadError) {
         await signOutLocally();
         clearAuthenticatedState();
-        const message = authRequestFailed
+        showSupabaseError(authRequestFailed
             ? 'تعذر الاتصال بخدمة المصادقة. تحقق من الاتصال وحاول مجددًا.'
-            : loadError?.message || 'تعذر تحميل بيانات المبنى. تحقق من الاتصال وحاول مجددًا.';
-        showSupabaseError(message);
+            : authLoadFailureMessage(loadError));
     } finally {
         authLoading = false;
         if (button) button.disabled = false;
@@ -2500,7 +2513,7 @@ async function initSupabaseApp() {
                 } catch (loadError) {
                     await signOutLocally();
                     clearAuthenticatedState();
-                    showSupabaseError(loadError?.message || 'تعذر تحميل بيانات المبنى.');
+                    showSupabaseError(authLoadFailureMessage(loadError));
                 }
                 return;
             }
@@ -2561,7 +2574,7 @@ async function initSupabaseApp() {
         catch (loadError) {
             await signOutLocally();
             clearAuthenticatedState();
-            showSupabaseError(loadError?.message || 'تعذر تحميل بيانات المبنى.');
+            showSupabaseError(authLoadFailureMessage(loadError));
         }
     } else {
         clearAuthenticatedState();
