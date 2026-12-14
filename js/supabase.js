@@ -69,8 +69,20 @@ let ownerNotificationsChannel = null;
 let managerNotificationsChannel = null;
 let pendingBuildingSelection = null;
 
+function sessionIdentityOf(session) {
+    if (!session) return '';
+    return String(session.refresh_token || session.access_token || '');
+}
+
 function isCurrentAuthSession(session, generation) {
-    return Boolean(session && activeSession && session.user?.id === activeSession.user?.id && generation === authGeneration);
+    if (!session || !activeSession) return false;
+    if (session.user?.id !== activeSession.user?.id) return false;
+    // «نفس الجلسة» مش «نفس الحساب» بس: رمز التحديث بيفضل ثابت مع تجديد الـaccess token،
+    // وبيتغيّر لو المستخدم دخل من جديد. الاعتماد على العدّاد لوحده كان بيلغي التحميل لما
+    // يوصل حدث قديم من جلسة سابقة، مع إن الجلسة الحالية ما اتغيّرتش.
+    const identity = sessionIdentityOf(session);
+    if (identity) return identity === sessionIdentityOf(activeSession);
+    return generation === authGeneration;
 }
 
 function setAuthModal(visible, message = '', tone = '') {
@@ -2351,6 +2363,10 @@ async function initSupabaseApp() {
     });
     supabaseClient.auth.onAuthStateChange((event, session) => {
         if (session?.access_token && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) setTimeout(() => syncServerClock(session.access_token), 0);
+        // نافذة الدخول بتملك الحالة: أي حدث بيوصل فيها — حتى SIGNED_OUT متأخر من جلسة قديمة،
+        // أو SIGNED_IN من setSession نفسه — ميعملش أي تغيير في الجلسة ولا في العدّاد. الدخول
+        // هو اللي بيقرر بعد ما يخلص، وأحداث ما بعد الدخول بتشتغل عادي.
+        if (authLoading) return;
         if (event === 'PASSWORD_RECOVERY' && session) {
             setPasswordRecoveryPending(true);
             clearAuthenticatedState();

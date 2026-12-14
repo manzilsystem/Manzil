@@ -691,7 +691,6 @@ test('the lenient login normalizer is byte-for-byte the pre-validation rule and 
 test('lock then direct login: the late SIGNED_OUT never wipes typed fields or resets a running login', async () => {
     const h = makeHarness();
     await h.app.initSupabaseApp();
-    await h.flushTimers();
     h.app.setSnapshot({ activeSession: { user: { id: 'user-1' } } });
     let releaseSignOut;
     h.client.auth.signOut = () => new Promise(resolve => { releaseSignOut = () => resolve({ error: null }); });
@@ -734,7 +733,6 @@ test('a second lock press while the first is running shares one logout request',
 test('a SIGNED_OUT caused by the lock never clears a login that finished before its timer ran', async () => {
     const h = makeHarness();
     await h.app.initSupabaseApp();
-    await h.flushTimers();
     h.app.setSnapshot({ activeSession: { user: { id: 'user-1' } } });
     // signOut emits SIGNED_OUT while the lock owns it, but the timer is throttled and runs much later.
     h.client.auth.signOut = async () => { h.getAuthListener()('SIGNED_OUT', null); return { error: null }; };
@@ -750,4 +748,39 @@ test('a SIGNED_OUT caused by the lock never clears a login that finished before 
     await h.flushTimers(); // the delayed SIGNED_OUT timer finally runs
     assert.ok(h.app.getSnapshot().activeSession, 'late SIGNED_OUT did not clear the new session');
     assert.equal(h.elements.get('authIdentifier').value, 'manager@example.com');
+});
+
+test('a stale auth event from the previous session does not cancel the first load of a new login', async () => {
+    const h = makeHarness();
+    let openCount = 0;
+    // المتصفح كان شايل جلسة مستخدم قديم قبل الدخول الجديد — نفس الحالة اللي فشلت على اللايف.
+    h.client.auth.getSession = async () => ({ data: { session: { user: { id: 'old-user' }, refresh_token: 'old-refresh' } }, error: null });
+    await h.app.initSupabaseApp();
+    h.app.setSnapshot({
+        activeSession: { user: { id: 'old-user' }, refresh_token: 'old-refresh' },
+        currentUserRole: 'manager',
+    });
+    h.elements.get('authIdentifier').value = 'new-manager@example.test';
+    h.elements.get('authPassword').value = 'secret';
+    h.client.functions.invoke = async () => ({ data: { session: { access_token: 'new-access', refresh_token: 'new-refresh' } }, error: null });
+    h.client.auth.setSession = async () => {
+        const session = { user: { id: 'new-user' }, refresh_token: 'new-refresh' };
+        h.getAuthListener()('SIGNED_IN', session);
+        return { data: { session }, error: null };
+    };
+    let loadCount = 0;
+    h.app.setLoadState(async () => {
+        loadCount += 1;
+        // حدث متأخر من الجلسة القديمة بيوصل والتحميل شغال — متزامن، من غير أي timer.
+        h.getAuthListener()('SIGNED_OUT', null);
+        return true;
+    });
+    h.app.setOpenAuthenticatedApp(async () => { openCount += 1; });
+
+    await h.app.submitSupabaseLogin(h.makeSubmitEvent());
+    await h.flushTimers();
+
+    assert.equal(openCount, 1, 'the new login must open the app despite the stale event');
+    assert.equal(loadCount, 1, 'the stale event must not cancel the load and force a second one');
+    assert.doesNotMatch(h.elements.get('pinErrorMsg').textContent || '', /تعذر تحميل بيانات المبنى/);
 });
