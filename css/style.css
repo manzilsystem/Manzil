@@ -8852,3 +8852,11 @@ body.owner-mode .header-more { display: none !important; }
 .dash-hero:focus-visible, .quick-action:focus-visible, .dash-chip:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 .dash-chip:active { transform: translateY(1px); }
 .dash-hero:disabled, .quick-action:disabled, .dash-chip:disabled { opacity: var(--opacity-65); cursor: not-allowed; transform: none; }
+/* رقم الدايرة في بوابة المالك: المبلغ الطويل كان بيلف سطرين جوه الدايرة. الرقم بيفضل سطر واحد
+   والخط بينزل على قدّ طول الرقم (data-len من access.js)، لحد ٨ أرقام (١١٬٥٠٠٬٠٠٠ وأكتر). */
+.ow-ring-number { white-space: nowrap; }
+.ow-ring-number[data-len="4"] { font-size: clamp(1.9rem, 9vw, 2.6rem); }
+.ow-ring-number[data-len="5"] { font-size: clamp(1.65rem, 8vw, 2.3rem); }
+.ow-ring-number[data-len="6"] { font-size: clamp(1.4rem, 7vw, 2rem); }
+.ow-ring-number[data-len="7"] { font-size: clamp(1.2rem, 6vw, 1.7rem); }
+.ow-ring-number[data-len="8"] { font-size: clamp(1.05rem, 5.4vw, 1.5rem); }

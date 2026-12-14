@@ -1495,7 +1495,7 @@ function renderOwnerPortal() {
     // middle of the ring, so the ring says «مفيش» at the same weight instead. Any amount above zero stays an Arabic-Indic figure.
     const ringNumberHtml = (!totalDueNow && !debt.totalDebt)
         ? '<strong class="ow-ring-number is-clear">مفيش</strong>'
-        : `<strong class="ow-ring-number">${fmtNum(totalDueNow)}</strong><span class="ow-ring-unit">ج.م</span>`;
+        : `<strong class="ow-ring-number" data-len="${String(fmtNum(totalDueNow)).replace(/[^0-9٠-٩]/g, '').length}">${fmtNum(totalDueNow)}</strong><span class="ow-ring-unit">ج.م</span>`;
     const sectionOpen = key => typeof isOwnerSectionOpen === 'function' && isOwnerSectionOpen(key);
     // The owner's own phone, read from their profile row. Never a password, never another owner's data.
     const ownerPhone = typeof currentProfilePhone === 'string' && currentProfilePhone.trim() ? currentProfilePhone.trim() : '—';
@@ -1634,6 +1634,19 @@ function renderOwnerPortal() {
     document.getElementById('appSettingsBtn')?.classList.add('hidden');
     updateAccessSwitchButton();
     bindOwnerPortalResize();
+    syncOwnerRingNumberLen(portal);
+}
+
+/** الرقم الكبير في الدايرة بياخد مقاس خطه من عدد أرقامه (data-len). البوابة بتتعاد بناؤها
+    كاملة مع أي تغيير في البيانات، بس لو النص اتغيّر في مكانه من غير إعادة بناء، السمة كانت
+    هتفضل على القديم والرقم يلف. بنزامنها من النص اللي في الـDOM فعلاً. */
+function syncOwnerRingNumberLen(scope) {
+    const root = scope || document;
+    if (!root || typeof root.querySelectorAll !== 'function') return;
+    root.querySelectorAll('.ow-ring-number').forEach((el) => {
+        const digits = String(el.textContent || '').replace(/[^0-9٠-٩]/g, '').length;
+        if (digits && el.dataset.len !== String(digits)) el.dataset.len = String(digits);
+    });
 }
 
 // البوابة بتتبني حسب عرض الشاشة: على الواسع زر الإشعارات في الهيدر ومفيش باندر،
