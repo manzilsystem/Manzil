@@ -73,7 +73,10 @@ jobs:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
-          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f scripts/ops-production-state.sql > /tmp/before.txt
+          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f scripts/ops-production-state.sql > /tmp/before.raw
+          # الريبو عام: الـartifact مايحملش أعداد ولا بصمات ولا ledger خام، بس بصمات HMAC للمقارنة.
+          STATE_REDACTION_KEY="$DB_URL" node scripts/redact-production-state.cjs < /tmp/before.raw > /tmp/before.txt
+          rm -f /tmp/before.raw
           echo "state lines: $(wc -l < /tmp/before.txt)"
           grep -c '^ledger|' /tmp/before.txt | sed 's/^/ledger rows: /'
 
