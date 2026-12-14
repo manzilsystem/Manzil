@@ -1,12 +1,16 @@
 name: Backup freshness guard
 
 # Watches the result (a recent successful backup exists), not the scheduler.
-# GitHub can delay or drop scheduled runs, so this runs hourly, on every push
-# to main, and by hand. It opens one issue when the newest successful backup is
-# older than 30 hours, whatever the reason, and closes it when a fresh one lands.
+# GitHub delays and drops scheduled runs: the hourly cron here fired only 3-4
+# times a day, which is why the guard went quiet for 8 hours. It therefore runs
+# every 15 minutes (96 slots a day, so a dropped slot costs minutes, not hours),
+# on every push to main, and by hand. It opens one issue when the newest
+# successful backup is older than 30 hours, whatever the reason, and closes it
+# when a fresh one lands. It stays independent of the backup workflow on purpose:
+# if that workflow is disabled or never fires, this guard must still run.
 on:
   schedule:
-    - cron: "41 * * * *"
+    - cron: "*/15 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
