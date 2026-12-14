@@ -75,10 +75,11 @@ test('it is a collection_due notification so the kind list does not change', () 
 test('the function is locked down and the manager app is the trigger', () => {
     assert.match(sql, /revoke all on function public\.notify_subscription_due_if_needed\(integer\) from public, anon;/);
     assert.match(sql, /grant execute on function public\.notify_subscription_due_if_needed\(integer\) to authenticated, service_role;/);
-    assert.match(supabase, /supabaseClient\.rpc\('notify_subscription_due_if_needed'\)/);
+    assert.match(supabase, /supabaseClient\.rpc\('generate_due_notifications'\)/);
     assert.match(supabase, /if \(currentUserRole === 'manager'\) checkDueNotifications\(\);/);
-    // نفس كتم الـ٦ ساعات بتاع «محتاج مراجعة» عشان مايبقاش فيه طلب مع كل تنقل.
-    assert.match(supabase, /async function checkSubscriptionDueNotification\(force\) \{\s*if \(!force && Date\.now\(\) - subscriptionDueCheckedAt < 6 \* 60 \* 60 \* 1000\) return;/);
+    // كتم الـ٦ ساعات على النداء الجامع عشان مايبقاش فيه طلب مع كل تنقل.
+    assert.match(supabase, /async function checkDueNotifications\(force\) \{\s*if \(!force && Date\.now\(\) - dueNotificationsCheckedAt < 6 \* 60 \* 60 \* 1000\) return;/);
+    assert.equal(supabase.includes('checkSubscriptionDueNotification'), false, 'الغلاف القديم اتشال');
 });
 
 test('the docs name the new producer for collection_due', () => {

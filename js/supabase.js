@@ -800,51 +800,6 @@ function setupNotificationsAutoRefresh() {
 }
 setupNotificationsAutoRefresh();
 
-// A manager opening the app is a second, GitHub-independent trigger for the
-// backup_stale warning. The server decides staleness from the backup catalog
-// and keeps one notification per day; this never throws into the load path.
-async function checkBackupStaleNotification() {
-    try {
-        const { data, error } = await supabaseClient.rpc('notify_backup_stale_if_needed');
-        if (error) throw error;
-        if (Number(data) > 0) await refreshNotificationsFromServer({ force: true });
-    } catch (error) {
-        console.warn('Backup staleness check failed:', error);
-    }
-}
-
-// «محتاج مراجعة»: المدير بيفتح التطبيق فالسيرفر بيشوف بلاغات الدفع المعلقة اللي بقالها ١٢ ساعة
-// ويكتب إشعار واحد في اليوم. الرقم بيتحسب من الجداول مش من العميل، والاستدعاء مرة كل ٦ ساعات
-// على الأكثر عشان مايبقاش فيه طلب مع كل تنقل.
-let reviewNeededCheckedAt = 0;
-async function checkReviewNeededNotification(force) {
-    if (!force && Date.now() - reviewNeededCheckedAt < 6 * 60 * 60 * 1000) return;
-    reviewNeededCheckedAt = Date.now();
-    try {
-        const { data, error } = await supabaseClient.rpc('notify_review_needed_if_needed');
-        if (error) throw error;
-        if (Number(data) > 0) await refreshNotificationsFromServer({ force: true });
-    } catch (error) {
-        console.warn('Review-needed check failed:', error);
-    }
-}
-
-// تذكير قبل الميعاد: ٣ أيام قبل يوم الاشتراك، إشعار واحد في الشهر لكل عمارة وبس لو فيه
-// شقق لسه ما سددتش. السيرفر بيحسب النافذة والعدد من الجداول، والاستدعاء مرة كل ٦ ساعات
-// على الأكثر عشان مايبقاش فيه طلب مع كل تنقل.
-let subscriptionDueCheckedAt = 0;
-async function checkSubscriptionDueNotification(force) {
-    if (!force && Date.now() - subscriptionDueCheckedAt < 6 * 60 * 60 * 1000) return;
-    subscriptionDueCheckedAt = Date.now();
-    try {
-        const { data, error } = await supabaseClient.rpc('notify_subscription_due_if_needed');
-        if (error) throw error;
-        if (Number(data) > 0) await refreshNotificationsFromServer({ force: true });
-    } catch (error) {
-        console.warn('Subscription-due check failed:', error);
-    }
-}
-
 // الإشعارات اللي وقتها بيحدده الساعة (backup_stale, review_needed, subscription_due):
 // السيرفر بيولّدها كل يوم الصبح بـpg_cron من غير ما حد يفتح التطبيق. النداء ده نسخة
 // احتياطية بتشتغل لما المدير يفتح — بينادي نفس دالة السيرفر الجامعة، والـdedupe_key

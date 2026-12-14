@@ -47,9 +47,11 @@ test('the daily Supabase job calls the staleness check, independent of GitHub Ac
 test('a manager session triggers the staleness check once per load without blocking the load', () => {
     const app = read('js/supabase.js');
     assert.match(app, /if \(currentUserRole === 'manager'\) checkDueNotifications\(\)/);
-    const fn = app.split('async function checkBackupStaleNotification()')[1].split('function stopOwnerNotificationsRealtime')[0];
-    assert.match(fn, /rpc\('notify_backup_stale_if_needed'\)/);
+    // كل أنواع الإشعارات اللي وقتها بيحدده الساعة بقت على نداء واحد؛ الأغلفة القديمة اتشالت.
+    const fn = app.split('async function checkDueNotifications(force)')[1].split('function stopOwnerNotificationsRealtime')[0];
+    assert.match(fn, /rpc\('generate_due_notifications'\)/);
     assert.match(fn, /catch \(error\)/);
+    assert.equal(app.includes('checkBackupStaleNotification'), false, 'الغلاف القديم لـbackup_stale اتشال');
 });
 
 test('backup_stale stays an allowed notification kind', () => {

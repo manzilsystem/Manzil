@@ -46,10 +46,12 @@ test('a signed-in user cannot run the producer for a building they do not manage
 });
 
 test('the app asks the server for the review-needed row when a manager opens it', () => {
-    assert.match(supabase, /async function checkReviewNeededNotification/);
-    assert.match(supabase, /supabaseClient\.rpc\('notify_review_needed_if_needed'\)/);
+    // «محتاج مراجعة» بيتولّد من نفس النداء الجامع اللي بيغطي backup_stale وsubscription_due كمان.
+    assert.match(supabase, /supabaseClient\.rpc\('generate_due_notifications'\)/);
     assert.match(supabase, /if \(currentUserRole === 'manager'\) checkDueNotifications\(\);/);
-    assert.match(supabase, /reviewNeededCheckedAt/, 'the call is throttled, not fired on every render');
+    assert.match(supabase, /let dueNotificationsCheckedAt = 0;/);
+    assert.match(supabase, /Date\.now\(\) - dueNotificationsCheckedAt < 6 \* 60 \* 60 \* 1000/, 'the call is throttled, not fired on every render');
+    assert.equal(supabase.includes('checkReviewNeededNotification'), false, 'الغلاف القديم اتشال');
 });
 
 test('the manager can switch the kind off from settings', () => {
