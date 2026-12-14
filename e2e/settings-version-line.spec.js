@@ -20,8 +20,10 @@ test('settings ends with the installed release and the moment it landed', async 
     await expect(line).toBeVisible();
     await expect(line).toContainText('الإصدار v');
     await expect(line).toContainText('آخر تحديث');
-    // Latin digits, like the rest of the screen.
-    await expect(line).not.toContainText(/[٠-٩]/);
+    // الأرقام عربية-هندية زي باقي الشاشة (١٤ ديسمبر ٢٠٢٦)، ومعرّف الإصدار وحده لاتيني
+    // لأنه معرّف مش رقم.
+    await expect(line).toContainText(/[٠-٩]/);
+    await expect(page.locator('.settings-app-version-id')).toHaveText(/^v?\d+\.\d+\.\d+$/);
     // The line closes the footer, under the save/close buttons.
     await expect(page.locator('.settings-footer #settingsAppVersion')).toHaveCount(1);
 });
