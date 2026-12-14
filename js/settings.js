@@ -717,7 +717,8 @@ function renderAppVersionLine() {
     const separator = document.createElement('span');
     separator.textContent = ' · ';
     const updated = document.createElement('span');
-    updated.textContent = 'آخر تحديث ' + when;
+    // الشاشة عربية بالكامل، فالأرقام عربية-هندية زي باقي التطبيق (toArabicDigits).
+    updated.textContent = 'آخر تحديث ' + (typeof toArabicDigits === 'function' ? toArabicDigits(when) : when);
     line.append(label, id, separator, updated);
 }
 
