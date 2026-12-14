@@ -24,6 +24,7 @@ const SCRIPTS_DIR = [
     'check-secrets.cjs',
     'check-supabase.cjs',
     'ds-shots.mjs',
+    'generate-inventory.mjs',
     'groq-dev-server.mjs',
     'multi-unit-fixture.cjs',
 ];
