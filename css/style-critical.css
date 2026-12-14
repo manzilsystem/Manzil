@@ -468,6 +468,8 @@
     --c-primary-ink:var(--p-dark-primary-ink); --c-primary-line:var(--p-dark-primary-line);
     --c-primary-hover:color-mix(in srgb, var(--c-primary) 86%, black);
     --c-on-primary:var(--p-dark-on-primary); --c-accent:var(--p-dark-accent);
+    /* النص فوق أي سطح أكسنت. كان مستخدم في الكود بfallback #fff ومن غير تعريف. */
+    --text-on-accent:var(--c-on-primary);
     --c-gold:var(--p-dark-gold); --c-gold-soft:var(--p-dark-gold-soft); --c-gold-line:var(--p-dark-gold-line);
     --c-money:var(--p-dark-money); --c-money-soft:var(--p-dark-money-soft); --c-money-line:var(--p-dark-money-line);
     --c-money-ink:var(--p-dark-money-ink); --c-on-money:var(--p-dark-on-money);
@@ -541,6 +543,7 @@ input, select, textarea{ font-size: var(--font-input-mobile) !important; }
     --c-primary:var(--p-light-primary); --c-primary-soft:var(--p-light-primary-soft);
     --c-primary-ink:var(--p-light-primary-ink); --c-primary-line:var(--p-light-primary-line);
     --c-on-primary:var(--p-light-on-primary); --c-accent:var(--p-light-accent);
+    --text-on-accent:var(--c-on-primary);
     --c-gold:var(--p-light-gold); --c-gold-soft:var(--p-light-gold-soft); --c-gold-line:var(--p-light-gold-line);
     --c-money:var(--p-light-money); --c-money-soft:var(--p-light-money-soft); --c-money-line:var(--p-light-money-line);
     --c-money-ink:var(--p-light-money-ink); --c-on-money:var(--p-light-on-money);

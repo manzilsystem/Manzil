@@ -618,6 +618,8 @@
     --c-primary-ink:var(--p-dark-primary-ink); --c-primary-line:var(--p-dark-primary-line);
     --c-primary-hover:color-mix(in srgb, var(--c-primary) 86%, black);
     --c-on-primary:var(--p-dark-on-primary); --c-accent:var(--p-dark-accent);
+    /* النص فوق أي سطح أكسنت. كان مستخدم في الكود بfallback #fff ومن غير تعريف. */
+    --text-on-accent:var(--c-on-primary);
     --c-gold:var(--p-dark-gold); --c-gold-soft:var(--p-dark-gold-soft); --c-gold-line:var(--p-dark-gold-line);
     --c-money:var(--p-dark-money); --c-money-soft:var(--p-dark-money-soft); --c-money-line:var(--p-dark-money-line);
     --c-money-ink:var(--p-dark-money-ink); --c-on-money:var(--p-dark-on-money);
@@ -2085,6 +2087,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     --c-primary:var(--p-light-primary); --c-primary-soft:var(--p-light-primary-soft);
     --c-primary-ink:var(--p-light-primary-ink); --c-primary-line:var(--p-light-primary-line);
     --c-on-primary:var(--p-light-on-primary); --c-accent:var(--p-light-accent);
+    --text-on-accent:var(--c-on-primary);
     --c-gold:var(--p-light-gold); --c-gold-soft:var(--p-light-gold-soft); --c-gold-line:var(--p-light-gold-line);
     --c-money:var(--p-light-money); --c-money-soft:var(--p-light-money-soft); --c-money-line:var(--p-light-money-line);
     --c-money-ink:var(--p-light-money-ink); --c-on-money:var(--p-light-on-money);
@@ -8432,8 +8435,10 @@ body.owner-mode .app-space-switch { display: none !important; }
 }
 .app-space-switch__opt i { font-size: 13px; }
 .app-space-switch .app-space-switch__opt.is-active {
+    /* لون النص على الأكسنت من التوكنز. --text-on-accent مكانش معرّف في أي ثيم،
+       فالـfallback كان بيحط أبيض ثابت على أي أكسنت. */
     background: var(--accent-color);
-    color: var(--text-on-accent, #fff);
+    color: var(--text-on-accent);
 }
 .app-space-switch__opt:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 /* الشاشات الضيقة جدًا: الأيقونة بس، عشان السويتش ما يزاحمش أيقونات الهيدر. */
@@ -8466,7 +8471,10 @@ body.owner-mode .app-space-switch { display: none !important; }
     #headerBuildingTitle { font-size: 10px; }
     .header-brand-text p { font-size: 10px; }
     .app-space-switch { padding: 2px; gap: 1px; }
-    .app-space-switch .app-space-switch__opt { font-size: 10px; padding-inline: 2px; gap: 1px; }
+    /* الـ10px كانت عشان السويتش يدخل في صف الهيدر. جوه المنيو في مساحة، فالخط يرجع
+       لأرضية القراءة 12px بدل ما يفضل تحت الحد. */
+    .app-space-switch .app-space-switch__opt:not(.header-more__menu *) { font-size: 10px; padding-inline: 2px; gap: 1px; }
+    .header-more__menu .app-space-switch .app-space-switch__opt { font-size: var(--ds-text-caption); }
     .app-space-switch__opt i { font-size: 12px; }
 }
 
@@ -8753,7 +8761,12 @@ body.owner-mode .header-more { display: none !important; }
     /* شكل «ب» اللي محمد اختاره: أيقونات بدون برواز، تباعد 8px، وهدف لمس 44px.
        بوابة المالك مستثناة — ليها قواعدها المثبتة بـe2e. */
     body:not(.owner-mode) header > .container > div:last-child { gap: var(--space-50); }
-    body:not(.owner-mode) header > .container > div:last-child button,
+    /* الأزرار دي هي أيقونات الصف بس. من غير :not كانت بتضرب شريحتي «البرج/المنصة»
+       جوه منيو «⋯» وتلغي خلفية الشريحة النشطة، فالنص الأبيض يقع على خلفية بيضا في الوضع الفاتح. */
+    /* نفس درس القاعدة اللي فوق عند سطر 7709: `button` عريانة جوه العمود ده بتوصل لقوايم
+       الإشعارات وقايمة «⋯» وبتمسح خلفيتها وحشوها. الاتنين اتقفلوا على الأزرار المباشرة. */
+    body:not(.owner-mode) header > .container > div:last-child > button,
+    body:not(.owner-mode) header > .container > div:last-child > .manager-notifications-control > button,
     body:not(.owner-mode) #headerMoreBtn {
         border: 0;
         background: transparent;
@@ -8763,16 +8776,24 @@ body.owner-mode .header-more { display: none !important; }
         min-height: 44px;
         border-radius: var(--radius-lg);
     }
-    body:not(.owner-mode) header > .container > div:last-child button:hover,
-    body:not(.owner-mode) header > .container > div:last-child button:focus-visible {
+    body:not(.owner-mode) header > .container > div:last-child > button:hover,
+    body:not(.owner-mode) header > .container > div:last-child > .manager-notifications-control > button:hover,
+    body:not(.owner-mode) header > .container > div:last-child > button:focus-visible,
+    body:not(.owner-mode) header > .container > div:last-child > .manager-notifications-control > button:focus-visible {
         background: color-mix(in srgb, var(--c-primary) 12%, transparent);
     }
     .header-more__menu {
         display: block;
         position: absolute;
-        inset-inline-start: 0;
+        /* على ٣٩٠ زر «⋯» قاعد على شمال الهيدر (RTL)، فربط المنيو بـinset-inline-start:0
+           كان بيتمدّد لبره الشاشة ١٧٠px ويوسّع الصفحة من ٣٩٠ لـ560. الربط من الناحية
+           التانية بيخليه ينمو لجوه، والعرض الأقصى بيمنعه يعدّي الشاشة على ٣٢٠. */
+        inset-inline-start: auto;
+        inset-inline-end: 0;
         top: calc(100% + var(--space-60));
+        width: max-content;
         min-width: 13rem;
+        max-width: calc(100vw - var(--space-50) * 2);
         background: var(--c-surface);
         border: 1px solid var(--c-border);
         border-radius: var(--radius-lg);
