@@ -13,9 +13,9 @@
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1694 docs(design-system): قسم التوست في دليل التصميم + حماية ضد أي variant جديد: فحوصات شغالة: 3/14 خلصت.
+- #1694 docs(design-system): قسم التوست في دليل التصميم + حماية ضد أي variant جديد: فحوصات شغالة: 6/14 خلصت.
 - نشر شغال: Deploy Pages على ac855c46 (بيتنفذ من 14/12 22:02).
-- فحوصات main نفسه: 16/19 خلصت.
+- فحوصات main نفسه: 18/20 خلصت.
 
 **إيه اللي واقف وليه**
 - #1515 feat(global-search): البحث العام كامل على فرع منفصل (مش للدمج قبل موافقة محمد): العنوان أو الـlabel بيقول مش للدمج.
@@ -53,7 +53,7 @@
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
 | [#1692](https://github.com/manzilsystem/Manzil/pull/1692) | fix(mfa): زر الرمز الاحتياطي يبدّل الوضع (تسمية + رجوع) | 00481cd7 | 18/18، فاشل 0، شغال 0 | clean | الفحوصات 18/18 خضر، فحوصاتها خضر |
 | [#1693](https://github.com/manzilsystem/Manzil/pull/1693) | inventory: تصحيح صياغتين في الملف العام | 560ec22f | 17/17، فاشل 0، شغال 0 | clean | الفحوصات 17/17 خضر، فحوصاتها خضر |
-| [#1694](https://github.com/manzilsystem/Manzil/pull/1694) | docs(design-system): قسم التوست في دليل التصميم + حماية ضد أي variant جديد | f1da85f2 | 3/14، فاشل 0، شغال 11 | blocked | فحوصات شغالة: 3/14 خلصت |
+| [#1694](https://github.com/manzilsystem/Manzil/pull/1694) | docs(design-system): قسم التوست في دليل التصميم + حماية ضد أي variant جديد | f1da85f2 | 6/14، فاشل 0، شغال 8 | blocked | فحوصات شغالة: 6/14 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -89,7 +89,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: ac855c46 (14/12 22:02)، فحوصات 16/19 خضر
+- main: ac855c46 (14/12 22:02)، فحوصات 18/20 خضر
 - آخر نشر ناجح على Pages: كوميت 5c15f0c8 (14/12 21:48)
 - Deploy Pages ac855c46: in_progress (14/12 22:02)
 - Deploy Pages 5c15f0c8: completed/success (14/12 21:32)
