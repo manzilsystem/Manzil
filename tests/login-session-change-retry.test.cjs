@@ -85,3 +85,16 @@ test('the login path no longer bounces to the login screen without a message', (
     assert.ok(source.includes("showSupabaseError('تعذر تحميل بيانات المبنى، جرّب تدخل تاني.')"),
         'the submit path must show the message in the existing error line');
 });
+
+test('a load that comes back cancelled is retried, not surfaced as an error', async () => {
+    let runs = 0;
+    const { retry, calls } = loadRetry({ loadState: async () => { runs += 1; return runs > 1; } });
+    assert.equal(await retry('u1'), true, 'the second attempt must recover the session');
+    assert.equal(calls.load, 2, 'the retry must run until the load lands');
+});
+
+test('the retry is bounded so a real failure still reports quickly', async () => {
+    const { retry, calls } = loadRetry({ loadState: async () => false });
+    assert.equal(await retry('u1'), false);
+    assert.equal(calls.load, 3, 'three attempts, then the caller shows the message');
+});
