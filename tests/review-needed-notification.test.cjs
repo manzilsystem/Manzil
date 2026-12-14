@@ -45,9 +45,11 @@ test('a signed-in user cannot run the producer for a building they do not manage
     assert.match(migration, /grant execute on function public\.notify_review_needed_if_needed\(integer\) to authenticated, service_role/);
 });
 
-test('the app asks the server for the review-needed row when a manager opens it', () => {
-    assert.match(supabase, /async function checkReviewNeededNotification/);
-    assert.match(supabase, /supabaseClient\.rpc\('notify_review_needed_if_needed'\)/);
+test('the app never asks the server to generate the review-needed row', () => {
+    // الإشعار بيتولّد على السيرفر (pg_cron). الكلاينت مالوش أي نداء على دوال التوليد:
+    // صلاحية authenticated مسحوبة منها، والنداء كان بيرجّع 403 في الكونسول مع كل فتحة.
+    assert.equal(supabase.includes('notify_review_needed_if_needed'), false, 'مفيش نداء من المتصفح');
+    assert.equal(supabase.includes('checkReviewNeededNotification'), false, 'الغلاف القديم اتشال');
 });
 
 test('the manager can switch the kind off from settings', () => {
