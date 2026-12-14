@@ -53,6 +53,14 @@ function loadDs(state) {
     sandbox.globalThis = sandbox;
     sandbox.window = sandbox;
     sandbox.canUseManagerScreens = () => true;
+    // نفس دوال الشاشة الحقيقية: مفتاح الشهر «2026-11» → «نوفمبر 2026» → «نوفمبر ٢٠٢٦».
+    const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    sandbox.monthKeyToLabel = (key) => {
+        const m = /^(\d{4})-(\d{2})$/.exec(String(key || ''));
+        return m ? MONTHS[Number(m[2]) - 1] + ' ' + m[1] : '';
+    };
+    sandbox.displayMonth = (label) => String(label == null ? '' : label)
+        .replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
     sandbox.state = state;
     sandbox.document = fakeDocument(settings, reports);
     vm.createContext(sandbox);
@@ -172,4 +180,21 @@ test('«إيصال» و«تحصيل» بيوصلوا لحركات التحصيل
     }
     // الكلمات المعروضة مابتوسّعش المطابقة على أي كلمة تانية.
     assert.ok(!DS.search.query('كهرباء').find(g => g.title === 'التحصيلات'));
+});
+
+test('شهر الحركة في نتائج البحث عربي-هندي زي باقي الشاشات، ورقم الإيصال لاتيني', () => {
+    const withIncome = {
+        ...STATE,
+        income: [
+            { id: 'i1', residentId: 'r1', month: 'نوفمبر 2026', amount: 200, notes: '' },
+            { id: 'i2', residentId: 'r1', month: '2026-12', amount: 200, notes: '' }
+        ]
+    };
+    const { DS } = loadDs(withIncome);
+    const group = DS.search.query('أحمد').find(g => g.title === 'التحصيلات');
+    assert.ok(group, 'مفيش مجموعة تحصيلات');
+    const subs = group.items.map(item => item.sub).join(' | ');
+    assert.match(subs, /نوفمبر ٢٠٢٦/, 'الشهر لازم يطلع عربي-هندي: ' + subs);
+    assert.match(subs, /ديسمبر ٢٠٢٦/, 'مفتاح الشهر كمان لازم يطلع عربي-هندي: ' + subs);
+    assert.ok(!/20\d\d/.test(subs), 'مفيش سنة لاتينية في الصف: ' + subs);
 });

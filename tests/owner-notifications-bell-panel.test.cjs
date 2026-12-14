@@ -57,10 +57,10 @@ test('the portal keeps one entry point: no strip, no in-page sheet, no second to
     assert.doesNotMatch(access, /كل الإشعارات مقروءة/);
 });
 
-test('the bell badge is untouched: it hides at zero and caps at ٩٩+', () => {
+test('the bell badge is untouched: it hides at zero and caps at 99+', () => {
     const bell = bodyOf('renderOwnerNotificationsBell');
     assert.match(bell, /badge\.classList\.toggle\('hidden', unread === 0\)/);
-    assert.match(bell, /'٩٩\+'/);
+    assert.match(bell, /'99\+'/);
     assert.match(bell, /renderOwnerNotificationsMenu\(\);/);
 });
 

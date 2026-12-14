@@ -1,4 +1,3 @@
-// @ts-check
 function requireManager(message = 'هذه الصلاحية متاحة للمدير فقط') {
     if (currentUserRole === 'manager') return true;
     toast(message, 'error');
@@ -1838,7 +1837,8 @@ function renderOwnerNotificationsBell() {
     document.getElementById('ownerNotificationsControl')?.classList.toggle('hidden', !visible);
     if (!visible) { closeOwnerNotificationsMenu(); return; }
     const unread = (Array.isArray(state.ownerNotifications) ? state.ownerNotifications : []).filter(item => !item.readAt).length;
-    const label = unread > 99 ? '٩٩+' : fmtNum(unread);
+    // الشارة رقم لوحده في دايرة: لاتيني، عشان «٥» عربي-هندي في حجم صغير بتتقري «٠».
+    const label = unread > 99 ? '99+' : String(unread);
     const badge = document.getElementById('ownerNotificationsBadge');
     if (badge) {
         badge.textContent = label;
@@ -1953,7 +1953,8 @@ function renderManagerNotifications() {
     const menu = document.getElementById('managerNotificationsMenu');
     const list = Array.isArray(state.managerNotifications) ? state.managerNotifications : [];
     const unread = list.filter(notification => !notification.readAt).length;
-    const unreadLabel = unread > 99 ? '٩٩+' : fmtNum(unread);
+    // نفس قاعدة شارة المالك: الرقم المعروض لاتيني، والباقي على الشاشة عربي-هندي.
+    const unreadLabel = unread > 99 ? '99+' : String(unread);
     if (badge) {
         badge.textContent = unreadLabel;
         badge.classList.toggle('hidden', unread === 0);

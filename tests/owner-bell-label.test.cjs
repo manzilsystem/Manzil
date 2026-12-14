@@ -47,20 +47,20 @@ function bellLabel(unreadCount) {
 test('bell aria-label uses the singular form for one unread notification', () => {
     const { aria, badge } = bellLabel(1);
     assert.equal(aria, 'الإشعارات، إشعار واحد غير مقروء');
-    assert.equal(badge, '١');
+    assert.equal(badge, '1');
 });
 
 test('bell aria-label uses the dual form for two unread notifications', () => {
     const { aria, badge } = bellLabel(2);
     assert.equal(aria, 'الإشعارات، إشعاران غير مقروءان');
-    assert.equal(badge, '٢');
+    assert.equal(badge, '2');
 });
 
-test('bell aria-label keeps the plural form for three and up, capped at ٩٩+', () => {
-    assert.equal(bellLabel(5).aria, 'الإشعارات، ٥ غير مقروءة');
+test('bell aria-label keeps the plural form for three and up, capped at 99+', () => {
+    assert.equal(bellLabel(5).aria, 'الإشعارات، 5 غير مقروءة');
     const capped = bellLabel(120);
-    assert.equal(capped.aria, 'الإشعارات، ٩٩+ غير مقروءة');
-    assert.equal(capped.badge, '٩٩+');
+    assert.equal(capped.aria, 'الإشعارات، 99+ غير مقروءة');
+    assert.equal(capped.badge, '99+');
 });
 
 test('bell with no unread notifications hides the badge and drops the count', () => {
