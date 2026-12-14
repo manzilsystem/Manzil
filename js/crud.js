@@ -752,7 +752,7 @@ function buildResidentProfileHtml(resident) {
                             <h4>حذف الشقة</h4>
                             <p>حذف نهائي ولا يمكن التراجع عنه، ولا يُسمح به لشقة عليها تحصيلات أو تسويات. الشقة اللي مالكها مشي تُعلَّق بدل حذفها.</p>
                         </div>
-                        <button type="button" data-on="click" data-action="deleteResident" data-args='[${residentArg}]' aria-label="حذف الشقة ${esc(resident.apartmentNumber || '')}" class="resident-profile-danger-btn"><i class="fa-solid fa-trash ml-1"></i> حذف الشقة</button>
+                        <button type="button" data-on="click" data-action="deleteResident" data-args='[${residentArg}]' aria-label="حذف الشقة ${esc(typeof toArabicDigits === 'function' ? toArabicDigits(resident.apartmentNumber || '') : (resident.apartmentNumber || ''))}" class="resident-profile-danger-btn"><i class="fa-solid fa-trash ml-1"></i> حذف الشقة</button>
                     </section>
                 </section>
             </div>
@@ -2773,7 +2773,7 @@ function renderIncomeResidentSummary() {
     const statusText = debt.count > 0 ? `متأخر ${fmtMoney(debt.totalDebt)}` : 'منتظم';
     box.innerHTML = `
         <div class="flex items-center justify-between gap-2">
-            <p class="font-bold text-slate-200">${crudHtmlEscape(crudApartmentLabel(resident.apartmentNumber))} · ${crudHtmlEscape(resident.name || '—')}</p>
+            <p class="font-bold text-slate-200">${crudHtmlEscape((typeof formatApartmentLabelArabic === 'function' ? formatApartmentLabelArabic(resident.apartmentNumber) : formatApartmentLabel(resident.apartmentNumber)))} · ${crudHtmlEscape(resident.name || '—')}</p>
             <span class="rounded-full border px-2 py-0.5 text-xs font-bold ${statusClass}">${statusText}</span>
         </div>
         <p class="text-slate-400">الاشتراك الحالي: ${fmtMoney(summary?.currentSubscription || 0)} · مستحق هذا الشهر: ${fmtMoney(summary?.currentOutstanding || 0)}</p>
@@ -3107,7 +3107,7 @@ function previewIncomeAllocation() {
     }
     const wizardSummary = document.getElementById('incomeWizardSummary');
     if (wizardSummary) {
-        const residentName = resident ? (resident.name || crudApartmentLabel(resident.apartmentNumber)) : 'لم يتم اختيار المالك';
+        const residentName = resident ? (resident.name || (typeof formatApartmentLabelArabic === 'function' ? formatApartmentLabelArabic(resident.apartmentNumber) : formatApartmentLabel(resident.apartmentNumber))) : 'لم يتم اختيار المالك';
         const method = (/** @type {HTMLSelectElement | null} */ (document.getElementById('incomePaymentMethod')))?.selectedOptions?.[0]?.textContent || 'لم تحدد طريقة الدفع';
         const cashbox = crudCashAccountLabel((/** @type {HTMLSelectElement | null} */ (document.getElementById('incomeCashAccount')))?.value || 'main');
         const base = Number.isFinite(amount) && amount > 0 ? amount : 0;
@@ -3492,7 +3492,7 @@ function openIncomeEditModal(id) {
     }
     editingIncomeId = payment.id;
     /** @type {any} */ (document.getElementById('incomeEditResidentSummary')).textContent =
-        crudApartmentLabel(resident.apartmentNumber) + ' · ' + resident.name;
+        (typeof formatApartmentLabelArabic === 'function' ? formatApartmentLabelArabic(resident.apartmentNumber) : formatApartmentLabel(resident.apartmentNumber)) + ' · ' + resident.name;
     const monthSelect = /** @type {any} */ (document.getElementById('incomeEditMonth'));
     monthSelect.innerHTML = crudIncomeMonthLabels(resident, [payment.month])
         .map(month => '<option value="' + crudHtmlEscape(month) + '">' + crudHtmlEscape(crudIncomeMonthOptionLabel(resident, month)) + '</option>').join('');

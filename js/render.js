@@ -24,10 +24,12 @@ function auditLogSearchQuery() {
 }
 
 function auditLogFilteredEntries(query) {
-    const needle = typeof query === 'string' ? query : auditLogSearchQuery();
+    // السجل بيتعرض بأرقام عربية، والبحث لازم يلاقي «12» و«١٢» بنفس النتيجة.
+    const digits = value => (typeof toLatinDigits === 'function' ? toLatinDigits(value) : String(value ?? ''));
+    const needle = digits(typeof query === 'string' ? query : auditLogSearchQuery());
     return (state.auditLogs || []).filter(entry =>
         !needle || [entry.action, entry.details, entry.actorName].some(value =>
-            String(value || '').toLocaleLowerCase('ar').includes(needle)
+            digits(String(value || '').toLocaleLowerCase('ar')).includes(needle)
         )
     );
 }
@@ -2015,7 +2017,7 @@ function openApartmentSheet(residentId) {
         <div class="sheet-actions">
             ${resident.phone && debt.count > 0 ? `<button type="button" class="sheet-action" data-on="click" data-action="sendWhatsAppReminder" data-args='${args}' aria-label="إرسال تذكير واتساب إلى ${esc(resident.name)}"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i><span>تذكير</span></button>` : ''}
             <button type="button" class="sheet-action" data-on="click" data-action="editResident" data-args='${args}' aria-label="تعديل بيانات ${esc(resident.name)}"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>تعديل</span></button>
-            <button type="button" class="sheet-action" data-on="click" data-action="openResidentSuspendModal" data-args='${args}' aria-label="تعليق الشقة ${esc(resident.apartmentNumber)}"><i class="fa-solid fa-pause" aria-hidden="true"></i><span>تعليق</span></button>
+            <button type="button" class="sheet-action" data-on="click" data-action="openResidentSuspendModal" data-args='${args}' aria-label="تعليق الشقة ${esc(typeof toArabicDigits === 'function' ? toArabicDigits(resident.apartmentNumber) : resident.apartmentNumber)}"><i class="fa-solid fa-pause" aria-hidden="true"></i><span>تعليق</span></button>
             <button type="button" class="sheet-action sheet-action--wide" data-on="click" data-action="openResidentProfile" data-args='${args}' aria-label="عرض ملف ${esc(resident.name)}" title="ملف الشقة"><i class="fa-solid fa-folder-open" aria-hidden="true"></i><span>ملف الشقة</span></button>
         </div>
         <p class="sheet-footnote">الحذف متاح من داخل ملف الشقة.</p>`;

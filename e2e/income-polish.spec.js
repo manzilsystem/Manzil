@@ -80,7 +80,7 @@ test('apartment choices are sorted, labelled and summarized before collecting', 
     await page.locator('#incomeResident').selectOption('r1');
     const summary = page.locator('#incomeResidentSummary');
     await expect(summary).toBeVisible();
-    await expect(summary).toContainText('شقة 1 · أحمد');
+    await expect(summary).toContainText('شقة ١ · أحمد');
     await expect(summary).toContainText('الاشتراك الحالي');
     await expect(summary).toContainText('المتأخرات');
 });

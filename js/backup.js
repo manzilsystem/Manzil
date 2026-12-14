@@ -634,7 +634,7 @@ async function restoreImportedBillingStatuses(previousState) {
             console.error('Could not restore apartment billing status:', error);
             // Keep the screen on what the server actually holds instead of a suspension that is not saved.
             resident.billingStatus = current;
-            failures.push(`${resident.name} - شقة ${resident.apartmentNumber}`);
+            failures.push(`${resident.name} - شقة ${typeof toArabicDigits === 'function' ? toArabicDigits(String(resident.apartmentNumber ?? '')) : resident.apartmentNumber}`);
         }
     }
     return failures;
