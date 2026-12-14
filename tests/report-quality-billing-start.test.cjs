@@ -123,7 +123,16 @@ test('a large building stays fast and bounded', () => {
     const income = [];
     for (let i = 0; i < 20000; i += 1) income.push(payment(`i${i}`, `r${i % 200}`, 'مارس 2024'));
     const app = load(income, residents);
+    // The bound is about the check's own work, so it is measured in CPU time. Wall-clock time also counts the
+    // moments the runner had this process paused, which is what made this assertion flake on a busy machine:
+    // the same commit measured 119 ms alone, 431 ms with four test files in parallel and 1030 ms with eight,
+    // with no code change between them.
+    const cpuBefore = process.cpuUsage();
     const started = Date.now();
     app.runReportQualityCheck();
-    assert.ok(Date.now() - started < 500, 'the check must not block the screen');
+    const cpuUsed = process.cpuUsage(cpuBefore);
+    const cpuMs = (cpuUsed.user + cpuUsed.system) / 1000;
+    assert.ok(cpuMs < 500, `the check must not block the screen (used ${cpuMs.toFixed(0)} ms of CPU)`);
+    // A hang is still caught: the same call has to return in wall-clock time too.
+    assert.ok(Date.now() - started < 5000, 'the check must finish, not hang');
 });
