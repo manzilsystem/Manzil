@@ -108,6 +108,21 @@ async function hasLiveClientSession(expectedUserId) {
     }
 }
 
+// حالة الجلسة كما يراها التطبيق نفسه، مش كما يراها الـDOM. صفحة التحديث
+// (js/sw-register.js) بتسأل الدالة دي قبل أي إعادة تحميل: الكلاس session-locked
+// معناه «مودال الدخول ظاهر»، مش «مفيش جلسة»، وبيبقى موجود طول الإقلاع.
+if (typeof window !== 'undefined') {
+    window.manzilSessionSnapshot = () => ({
+        hasSession: Boolean(activeSession),
+        authLoading: Boolean(authLoading)
+    });
+    if (typeof window.manzilAppReady === 'undefined') window.manzilAppReady = false;
+}
+
+function markAppReady() {
+    if (typeof window !== 'undefined') window.manzilAppReady = true;
+}
+
 function setAuthModal(visible, message = '', tone = '') {
     const modal = document.getElementById('pinLockModal');
     if (!modal) return;
@@ -2322,6 +2337,7 @@ async function openAuthenticatedApp() {
         return;
     }
     setAuthModal(false);
+    markAppReady();
     startIdleWatch();
     document.body.classList.remove('owner-mode');
     applyThemeToDocument(state.currentTheme);
@@ -2551,4 +2567,6 @@ async function initSupabaseApp() {
         clearAuthenticatedState();
         setAuthModal(true);
     }
+    // الإقلاع خلص: شاشة الدخول أو التطبيق المفتوح. قبل كده ممنوع أي reload للتحديث.
+    markAppReady();
 }
