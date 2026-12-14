@@ -2,20 +2,20 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 14/12 22:31 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 14/12 22:37 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
-- 1470 PR مدموجة على main كلها، منها 60 في آخر ٢٤ ساعة (محسوبة من آخر 91 دمج مقروءين من GitHub).
+- 1470 PR مدموجة على main كلها، منها 59 في آخر ٢٤ ساعة (محسوبة من آخر 91 دمج مقروءين من GitHub).
 - آخر دمج: #1693 inventory: تصحيح صياغتين في الملف العام (14/12 22:26).
 - الموقع بيقدم النسخة 1.4.2 (manzil-22714ebec8) من الكوميت ac855c46 وآخر main هو 5a66844f، يعني النشر لسه وراه.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1692 fix(mfa): زر الرمز الاحتياطي يبدّل الوضع (تسمية + رجوع): فحوصات شغالة: 10/18 خلصت.
-- نشر شغال: Deploy Pages على 5a66844f (بيتنفذ من 14/12 22:26).
-- فحوصات main نفسه: 11/19 خلصت.
+- #1692 fix(mfa): زر الرمز الاحتياطي يبدّل الوضع (تسمية + رجوع): فحوصات شغالة: 11/18 خلصت.
+- نشر شغال: Deploy Pages على 5a66844f (في الطابور من 14/12 22:26).
+- فحوصات main نفسه: 19/21 خلصت.
 
 **إيه اللي واقف وليه**
 - #1515 feat(global-search): البحث العام كامل على فرع منفصل (مش للدمج قبل موافقة محمد): العنوان أو الـlabel بيقول مش للدمج.
@@ -50,7 +50,7 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | clean | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
-| [#1692](https://github.com/manzilsystem/Manzil/pull/1692) | fix(mfa): زر الرمز الاحتياطي يبدّل الوضع (تسمية + رجوع) | 75f6ed2b | 10/18، فاشل 0، شغال 8 | blocked | فحوصات شغالة: 10/18 خلصت |
+| [#1692](https://github.com/manzilsystem/Manzil/pull/1692) | fix(mfa): زر الرمز الاحتياطي يبدّل الوضع (تسمية + رجوع) | 51e5f859 | 11/18، فاشل 0، شغال 7 | blocked | فحوصات شغالة: 11/18 خلصت |
 | [#1694](https://github.com/manzilsystem/Manzil/pull/1694) | docs(design-system): قسم التوست في دليل التصميم + حماية ضد أي variant جديد | f1da85f2 | 14/14، فاشل 0، شغال 0 | clean | الفحوصات 14/14 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 
 ### آخر الدمجات
@@ -87,9 +87,9 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 5a66844f (14/12 22:26)، فحوصات 11/19 خضر
+- main: 5a66844f (14/12 22:26)، فحوصات 19/21 خضر
 - آخر نشر ناجح على Pages: كوميت ac855c46 (14/12 22:19)
-- Deploy Pages 5a66844f: in_progress (14/12 22:26)
+- Deploy Pages 5a66844f: queued (14/12 22:26)
 - Deploy Pages ac855c46: completed/success (14/12 22:02)
 - Deploy Pages 5c15f0c8: completed/success (14/12 21:32)
 - Deploy Pages 2311bbd8: completed/success (14/12 21:04)
