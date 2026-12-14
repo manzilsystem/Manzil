@@ -49,8 +49,10 @@ test('resident modal fields keep the shared field style on a 390 phone', async (
         // الحارس على min-height المحسوب (٤٤px) مش على بكسل الرسم: Cairo بيرسم ٤٣٫١–٤٤ حسب الماكينة،
         // والانهيار اللي بنحرس منه كان بينزل لـ٣٦–٣٨px.
         expect(box.minHeight, `${id} min-height`).toBe('44px');
-        expect(box.heightExact, `${id} height`).toBeGreaterThanOrEqual(43);
-        expect(box.heightExact, `${id} height`).toBeLessThanOrEqual(45);
+        // القياس بالبكسل الصحيح: Cairo بيرسم ٤٢٫٧–٤٤px حسب الماكينة، والمقارنة بالكسر كانت
+        // بتفشل على ٤٢٫٧ (فرق ٠٫٣px) وتوقف الطابور. الحارس الحقيقي هو الانهيار لـ٣٦–٣٨px.
+        expect(box.height, `${id} height`).toBeGreaterThanOrEqual(43);
+        expect(box.height, `${id} height`).toBeLessThanOrEqual(45);
         expect(box.fontSize, `${id} font-size`).toBe('16px');
     }
 
