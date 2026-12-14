@@ -1504,7 +1504,24 @@ function canonicalMonthLabel(value) {
     return monthLabelToKey(normalized) ? normalized : '';
 }
 
+/**
+ * نص الشهر نفسه بيتكرر كتير: أي مبنى عنده شهور قليلة، وفحص الدقة بيسأل عن الشهر مرة لكل دفعة. الحساب
+ * دالة نقية من نص الشهر، فالكاش ما بيفسدش، والحد الأقصى بيمنعه يكبر بلا سقف.
+ */
+const MONTH_LABEL_KEY_CACHE_LIMIT = 512;
+const monthLabelKeyCache = new Map();
+
 function monthLabelToKey(month) {
+    const cacheKey = typeof month === 'string' ? month : String(month ?? '');
+    const cached = monthLabelKeyCache.get(cacheKey);
+    if (cached !== undefined) return cached;
+    const computed = computeMonthLabelKey(cacheKey);
+    if (monthLabelKeyCache.size >= MONTH_LABEL_KEY_CACHE_LIMIT) monthLabelKeyCache.clear();
+    monthLabelKeyCache.set(cacheKey, computed);
+    return computed;
+}
+
+function computeMonthLabelKey(month) {
     const [name, year] = normalizeMonthLabel(month).split(/\s+/);
     const index = monthsNames.indexOf(name);
     if (index < 0 || !/^\d{4}$/.test(year || '')) return null;

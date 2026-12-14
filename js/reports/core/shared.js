@@ -688,7 +688,9 @@ function runReportQualityCheck() {
     if (records.some(item => toCents(item.amount) <= 0)) issues.push('مبلغ غير صالح');
     const ids = records.map(item => String(item.id || '')).filter(Boolean);
     if (new Set(ids).size !== ids.length) issues.push('معرّف مكرر');
-    if (records.some(item => item.residentId && !residents.some(resident => resident.id === item.residentId))) {
+    // Set بدل البحث في الملاك لكل سجل: البحث ده كان البند الوحيد اللي بيكبر مع (عدد الشقق × عدد الدفعات).
+    const residentIds = new Set(residents.map(resident => resident.id));
+    if (records.some(item => item.residentId && !residentIds.has(item.residentId))) {
         issues.push('سجل لمالك غير معروف');
     }
     // Payments recorded before the apartment's billing start stay in the period report and the cashbox but
