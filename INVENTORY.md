@@ -15,7 +15,7 @@
 **إيه اللي شغال**
 - #1692 fix(mfa): زر الرمز الاحتياطي يبدّل الوضع (تسمية + رجوع): فحوصات شغالة: 12/18 خلصت.
 - مفيش نشر شغال دلوقتي.
-- فحوصات main نفسه: 21/22 خلصت.
+- فحوصات main نفسه: 22/23 خلصت.
 
 **إيه اللي واقف وليه**
 - #1515 feat(global-search): البحث العام كامل على فرع منفصل (مش للدمج قبل موافقة محمد): العنوان أو الـlabel بيقول مش للدمج.
@@ -86,7 +86,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 5a66844f (14/12 22:26)، فحوصات 21/22 خضر
+- main: 5a66844f (14/12 22:26)، فحوصات 22/23 خضر
 - آخر نشر ناجح على Pages: كوميت 5a66844f (14/12 22:39)
 - Deploy Pages 5a66844f: completed/success (14/12 22:26)
 - Deploy Pages ac855c46: completed/success (14/12 22:02)
