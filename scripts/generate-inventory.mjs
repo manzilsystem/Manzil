@@ -113,7 +113,7 @@ function classify(row) {
     if (checks.failed.length) return { bucket: 'stopped', reason: `فحص فاشل: ${checks.failed.join('، ')}` };
     if (checks.total === 0) return { bucket: 'running', reason: 'لسه ما فيش فحوصات على الكوميت' };
     if (checks.pending > 0) return { bucket: 'running', reason: `فحوصات شغالة: ${checks.ok}/${checks.total} خلصت` };
-    return { bucket: 'next', reason: `الفحوصات ${checks.ok}/${checks.total} خضر، فحوصاتها خضر` };
+    return { bucket: 'next', reason: `الفحوصات ${checks.ok}/${checks.total} خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح)` };
 }
 
 async function readDeploy() {
@@ -176,7 +176,7 @@ const na = (name, source) => `- ${name}: ${NA} (${source.error})`;
 
 // ---------- header ----------
 push('# جرد منزل (بيتولد أوتوماتيك)', '');
-push('الملف ده بيتكتب لوحده من GitHub والموقع المنشور وسجل الإنتاج. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.', '');
+push('الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.', '');
 push(`آخر توليد: ${fmt(generatedAt)} (توقيت القاهرة) | الريبو: ${REPO}`, '');
 
 // ---------- summary ----------
