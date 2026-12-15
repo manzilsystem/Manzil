@@ -772,9 +772,10 @@ let expenseVarianceSignature = '';
 const EXPENSE_VARIANCE_SIGNATURE_PREFIX = 'built:';
 const EXPENSE_VARIANCE_ACTION_IDS = ['expenseVariancePrintBtn', 'expenseVariancePdfBtn', 'expenseVarianceCsvBtn', 'expenseVarianceExcelBtn'];
 
-function expenseVarianceFlagLabel(row, fmt = fmtNum) {
-    if (row.flag === 'up') return { text: 'ارتفاع ' + fmt(row.variancePct) + '٪', tone: 'rose' };
-    if (row.flag === 'down') return { text: 'انخفاض ' + fmt(Math.abs(row.variancePct)) + '٪', tone: 'emerald' };
+function expenseVarianceFlagLabel(row) {
+    // الحالة كلمة واحدة، والنسبة ليها عمودها — كانت بتتكرر في العمودين.
+    if (row.flag === 'up') return { text: 'ارتفاع', tone: 'rose' };
+    if (row.flag === 'down') return { text: 'انخفاض', tone: 'emerald' };
     if (row.flag === 'new') return { text: 'تصنيف جديد', tone: 'amber' };
     return { text: 'ضمن المتوسط', tone: '' };
 }
@@ -987,7 +988,7 @@ function expenseVarianceCsvRows(report) {
             money(row.baselineAvgCents),
             money(row.varianceCents),
             row.variancePct === null ? '' : row.variancePct,
-            expenseVarianceFlagLabel(row, fmtNumRaw).text
+            expenseVarianceFlagLabel(row).text
         ]),
         [],
         ['الإجمالي', '', money(report.totals.currentCents), money(expenseVariancePeriodMonthlyAvgCents(report)),
