@@ -872,14 +872,13 @@ function renderExpenseVarianceHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('تقرير انحراف المصروفات · ' + (state.buildingName || 'العمارة'), [
-            (typeof reportBasisNote === 'function' ? reportBasisNote('expenseVariance') : ''),
             'الفترة: ' + esc(report.periodLabel) + ' (' + expenseVariancePeriodMonthsLabel(report) + ') مقابل ' + (report.baselineMonths
                 ? 'متوسط نافذة الحساب ' + esc(reportWindowLabel(report.accountingWindow)) + ' (' + fmtNum(report.baselineMonths) + ' شهر)'
                 : 'لا توجد حركات سابقة للمقارنة') + ' • ' +
             fmtNum(report.rows.length) + ' تصنيف • ' + fmtNum(report.flaggedCount) + ' منحرف',
             'المقارنة شهرية: متوسط الشهر في الفترة مقابل متوسط الشهر في النافذة' +
                 (report.baselineMonths ? ' (مصروفات النافذة ÷ ' + fmtNum(report.baselineMonths) + ' شهر، والشهر بلا مصروف يُحسب صفرًا)' : '')
-        ]),
+        ], { basisId: 'expenseVariance' }),
         report.lumpyExpense
             ? '<div class="report-note report-note-warning" role="note">المصروف مش منتظم: شهر واحد فيه ' + fmtNum(report.lumpyExpense.sharePct) + '% من مصروفات النافذة، فالمتوسط مبني على ' + fmtNum(report.lumpyExpense.months) + ' شهر ومش مؤشر ثابت.</div>'
             : '',
@@ -1045,9 +1044,10 @@ function renderExpenseVariancePdfHtmlBody(report) {
     return [
         reportPdfDocumentOpen(),
         reportPdfHeader(['تقرير انحراف المصروفات'], [
-            'الفترة: ' + esc(report.periodLabel) + ' (' + expenseVariancePeriodMonthsLabel(report) + ') مقابل متوسط شهري لنافذة ' + fmtNum(report.baselineMonths) + ' شهر (' + esc(reportWindowLabel(report.accountingWindow)) + ')',
+            'الفترة: ' + esc(report.periodLabel) + ' (' + expenseVariancePeriodMonthsLabel(report) + ') مقابل متوسط شهري لنافذة ' + fmtNum(report.baselineMonths) + ' شهر (' + esc(reportWindowLabel(report.accountingWindow)) + ') • ',
             'المقارنة شهرية: متوسط الشهر في الفترة − متوسط الشهر في النافذة • ' +
-            fmtNum(report.rows.length) + ' تصنيف • ' + fmtNum(report.flaggedCount) + ' منحرف'
+            fmtNum(report.rows.length) + ' تصنيف • ' + fmtNum(report.flaggedCount) + ' منحرف',
+            ' • ' + esc(reportBasisLine('expenseVariance'))
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(expenseVarianceStatItems(report))),
         reportPdfSection('الانحراف لكل تصنيف', reportPdfTable(
