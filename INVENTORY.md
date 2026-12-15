@@ -2,7 +2,7 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 16/12 00:24 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 16/12 00:28 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
@@ -13,9 +13,9 @@
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1750 الرئيسية: كارت «الفلوس الفعلية» — دخل/مصروف/باقي لكل صندوق + المجمع: فحوصات شغالة: 11/19 خلصت.
+- #1750 الرئيسية: كارت «الفلوس الفعلية» — دخل/مصروف/باقي لكل صندوق + المجمع: فحوصات شغالة: 13/19 خلصت.
 - نشر شغال: Deploy Pages على 053afc09 (بيتنفذ من 16/12 00:17).
-- فحوصات main نفسه: 14/22 خلصت.
+- فحوصات main نفسه: 21/24 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -48,7 +48,7 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | clean | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
-| [#1750](https://github.com/manzilsystem/Manzil/pull/1750) | الرئيسية: كارت «الفلوس الفعلية» — دخل/مصروف/باقي لكل صندوق + المجمع | 232399a5 | 11/19، فاشل 0، شغال 8 | blocked | فحوصات شغالة: 11/19 خلصت |
+| [#1750](https://github.com/manzilsystem/Manzil/pull/1750) | الرئيسية: كارت «الفلوس الفعلية» — دخل/مصروف/باقي لكل صندوق + المجمع | 232399a5 | 13/19، فاشل 0، شغال 6 | blocked | فحوصات شغالة: 13/19 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -84,9 +84,9 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 053afc09 (16/12 00:17)، فحوصات 14/22 خضر
+- main: 053afc09 (16/12 00:17)، فحوصات 21/24 خضر
 - آخر نشر ناجح على Pages: كوميت 8f4788ac (16/12 00:24)
-- Deploy Pages 053afc09: in_progress (16/12 00:17)
+- Deploy Pages 053afc09: waiting (16/12 00:17)
 - Deploy Pages 8f4788ac: completed/success (16/12 00:12)
 - Deploy Pages 192a0721: completed/success (15/12 23:44)
 - Deploy Pages 03dc878d: completed/success (15/12 23:33)
