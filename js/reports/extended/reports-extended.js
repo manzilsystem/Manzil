@@ -1351,11 +1351,10 @@ function renderApartmentsHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('تقرير أداء الشقق · ' + (state.buildingName || 'العمارة'), [
-            (typeof reportBasisNote === 'function' ? reportBasisNote('apartments') : ''),
             esc(displayMonth(report.rangeLabel)) + ' • ' + fmtNum(report.totals.unitCount) + ' شقة • ' +
                 fmtNum(report.totals.monthCount) + ' شهرًا • نسبة التحصيل (المسدد على المستحق ÷ صافي المستحق) ' +
                 (report.totals.rate === null ? '—' : fmtNum(report.totals.rate) + '٪')
-        ]),
+        ], { basisId: 'apartments' }),
         stats,
         renderSheetBlock('تفاصيل كل شقة', tableHead, rows, {
             empty: 'لا توجد شقق مطابقة للفلاتر.',
@@ -1573,7 +1572,7 @@ function renderApartmentsPdfHtmlBody(report) {
         .concat([fmtMoney(report.totals.remainingCents / 100), '', fmtNum(report.totals.lateMonthTotal || 0) + ' شهر']);
     return exportRows([
         reportPdfDocumentOpen(),
-        reportPdfHeader(['تقرير أداء الشقق'], [esc(report.rangeLabel)]),
+        reportPdfHeader(['تقرير أداء الشقق'], [esc(report.rangeLabel), ' • ' + esc(reportBasisLine('apartments'))]),
         reportPdfSection('الملخص', reportPdfSummaryTable(apartmentsStatItems(report))),
         reportPdfSection('تفاصيل الشقق', reportPdfTable(
             head,
