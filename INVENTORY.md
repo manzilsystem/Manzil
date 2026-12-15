@@ -2,7 +2,7 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 15/12 23:57 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 15/12 23:59 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
@@ -13,15 +13,15 @@
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1751 fix(residents): center apartment tiles on desktop (no size change): فحوصات شغالة: 11/18 خلصت.
+- #1751 fix(residents): center apartment tiles on desktop (no size change): فحوصات شغالة: 12/18 خلصت.
 - مفيش نشر شغال دلوقتي.
-- فحوصات main نفسه: 27/28 خلصت.
+- فحوصات main نفسه: 28/29 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
 - #1673 إشعار «بلاغ مستني قرارك» يقول الشقة والمبلغ والشهر: تعارض مع main.
 - #1690 WIP: تجربة تصميم لقطات الحالة (مش للدمج): العنوان أو الـlabel بيقول مش للدمج.
-- #1750 الرئيسية: كارت «الفلوس الفعلية» — دخل/مصروف/باقي لكل صندوق + المجمع: فحص فاشل: Chromium smoke and settings flows (4)، Chromium smoke and settings flows (1)، Chromium smoke and settings flows (6)، Chromium smoke and settings flows (5).
+- #1750 الرئيسية: كارت «الفلوس الفعلية» — دخل/مصروف/باقي لكل صندوق + المجمع: فحص فاشل: Chromium smoke and settings flows (4)، Chromium smoke and settings flows (1)، Chromium smoke and settings flows (6)، Chromium smoke and settings flows (2)، Chromium smoke and settings flows (5).
 
 **إيه اللي جاي** (الترتيب برقم الـPR، مش أولوية)
 - #1679 chore(deps): bump actions/upload-artifact from 4 to 7: الفحوصات 14/14 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
@@ -47,8 +47,8 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | clean | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
-| [#1750](https://github.com/manzilsystem/Manzil/pull/1750) | الرئيسية: كارت «الفلوس الفعلية» — دخل/مصروف/باقي لكل صندوق + المجمع | c28b4126 | 14/19، فاشل 4، شغال 1 | blocked | فحص فاشل: Chromium smoke and settings flows (4)، Chromium smoke and settings flows (1)، Chromium smoke and settings flows (6)، Chromium smoke and settings flows (5) |
-| [#1751](https://github.com/manzilsystem/Manzil/pull/1751) | fix(residents): center apartment tiles on desktop (no size change) | 34d32e3a | 11/18، فاشل 0، شغال 7 | blocked | فحوصات شغالة: 11/18 خلصت |
+| [#1750](https://github.com/manzilsystem/Manzil/pull/1750) | الرئيسية: كارت «الفلوس الفعلية» — دخل/مصروف/باقي لكل صندوق + المجمع | c28b4126 | 14/19، فاشل 5، شغال 0 | blocked | فحص فاشل: Chromium smoke and settings flows (4)، Chromium smoke and settings flows (1)، Chromium smoke and settings flows (6)، Chromium smoke and settings flows (2)، Chromium smoke and settings flows (5) |
+| [#1751](https://github.com/manzilsystem/Manzil/pull/1751) | fix(residents): center apartment tiles on desktop (no size change) | 34d32e3a | 12/18، فاشل 0، شغال 6 | blocked | فحوصات شغالة: 12/18 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -84,7 +84,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 192a0721 (15/12 23:44)، فحوصات 27/28 خضر
+- main: 192a0721 (15/12 23:44)، فحوصات 28/29 خضر
 - آخر نشر ناجح على Pages: كوميت 192a0721 (15/12 23:57)
 - Deploy Pages 192a0721: completed/success (15/12 23:44)
 - Deploy Pages 03dc878d: completed/success (15/12 23:33)
