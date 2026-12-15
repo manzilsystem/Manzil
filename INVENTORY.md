@@ -2,7 +2,7 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 15/12 13:06 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 15/12 13:12 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
@@ -13,9 +13,9 @@
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- مفيش PR فحوصاتها شغالة دلوقتي.
-- نشر شغال: Deploy Pages على 4a490e8d (بيتنفذ من 15/12 13:01).
-- فحوصات main نفسه: 11/19 خلصت.
+- #1714 fix(dashboard): إصلاح فواصل — «·» ما يقفش آخر سطر: فحوصات شغالة: 11/18 خلصت.
+- نشر شغال: Deploy Pages على 4a490e8d (في الطابور من 15/12 13:01).
+- فحوصات main نفسه: 19/21 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -49,6 +49,7 @@
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
 | [#1713](https://github.com/manzilsystem/Manzil/pull/1713) | أساس الحساب — الدفعة ٧: تقرير أداء الشقق | 4432e856 | 18/18، فاشل 0، شغال 0 | clean | الفحوصات 18/18 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
+| [#1714](https://github.com/manzilsystem/Manzil/pull/1714) | fix(dashboard): إصلاح فواصل — «·» ما يقفش آخر سطر | 7cd3592b | 11/18، فاشل 0، شغال 7 | blocked | فحوصات شغالة: 11/18 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -84,9 +85,9 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 4a490e8d (15/12 13:01)، فحوصات 11/19 خضر
+- main: 4a490e8d (15/12 13:01)، فحوصات 19/21 خضر
 - آخر نشر ناجح على Pages: كوميت 9ced3ac8 (15/12 12:58)
-- Deploy Pages 4a490e8d: in_progress (15/12 13:01)
+- Deploy Pages 4a490e8d: queued (15/12 13:01)
 - Deploy Pages 9ced3ac8: completed/success (15/12 12:42)
 - Deploy Pages 89098b8c: completed/success (15/12 12:06)
 - Deploy Pages d5384aba: completed/success (15/12 11:55)
