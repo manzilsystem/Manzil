@@ -1956,7 +1956,7 @@ function toggleManagerNotificationGroup(bucket) {
 /* بطاقة حالة من عائلة .ds-state — تحميل أو خطأ. الزرار هنا بيستخدم نفس
    التفويض (data-on/data-action) عشان يفضل شغال بعد أي innerHTML. */
 function notificationsStateCard(kind) {
-    const DSref = typeof DS !== 'undefined' ? DS : null;
+    const DSref = (typeof window !== 'undefined' && window.DS) ? window.DS : null;
     if (!DSref || typeof document === 'undefined') return null;
     if (kind === 'loading' && typeof DSref.loadingState === 'function') {
         return DSref.loadingState({ inline: true, message: 'لحظة… بنجيب إشعاراتك' });
