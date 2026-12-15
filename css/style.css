@@ -5021,6 +5021,17 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     }
     #settingsModal .settings-backup-stats > div {
         flex: 1 1 0;
+        /* الخانة بتقدر تقلّ عن عرض نصّها، والنص بيلفّ جوّاها بدل ما يطلع فوق اللي جنبه. */
+        min-width: 0;
+        /* العناوين فوق بعض والقيم متسطّبة من تحت: الكلمة الزيادة تطلع لفوق مش تكسر الصف. */
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    /* القيمة الطويلة («لحد ٤ مرات يوميًا») كانت بتخرج بره الخانة على ٣٩٠ وتغطّي اللي جنبها. */
+    #settingsModal .settings-backup-stats b {
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
     #settingsModal .settings-owner-stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
