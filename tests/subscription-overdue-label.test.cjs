@@ -40,13 +40,13 @@ function loadEngine() {
 test('the overdue wording never calls day 31 of the same month the start of the next month', () => {
     const label = loadLabel();
     assert.equal(label(0), '—');
-    assert.equal(label(28), 'من يوم 28 من الشهر');
+    assert.equal(label(28), 'من يوم ٢٨ من الشهر');
     // 29 و30 كمان مش موجودين في فبراير، فبياخدوا نفس التحفّظ
-    assert.match(label(29), /من يوم 29 من الشهر \(أو من مطلع الشهر التالي في الشهور الأقصر\)/);
-    assert.match(label(30), /من يوم 30 من الشهر \(أو من مطلع الشهر التالي في الشهور الأقصر\)/);
+    assert.match(label(29), /من يوم ٢٩ من الشهر \(أو من مطلع الشهر التالي في الشهور الأقصر\)/);
+    assert.match(label(30), /من يوم ٣٠ من الشهر \(أو من مطلع الشهر التالي في الشهور الأقصر\)/);
     // يوم 31 موجود في نفس الشهر (مارس/مايو/يوليو/أغسطس/أكتوبر/ديسمبر)
     const day31 = label(31);
-    assert.match(day31, /من يوم 31 من الشهر/);
+    assert.match(day31, /من يوم ٣١ من الشهر/);
     assert.match(day31, /مطلع الشهر التالي في الشهور الأقصر/);
     assert.doesNotMatch(day31, /^من مطلع الشهر التالي$/);
     // فوق 31 فعلاً بيتدحرج لبره الشهر
@@ -80,7 +80,7 @@ test('the settings preview shows the corrected wording for due 28 + grace 2', ()
     node('settingsRuleExample');
     const sandbox = { document: { getElementById: id => nodes[id] || null } };
     vm.runInNewContext(`${settings.slice(start, end)}\nrenderSubscriptionRulePreview();`, sandbox);
-    assert.equal(nodes.settingsRuleOverdueValue.textContent, 'من يوم 31 من الشهر (أو من مطلع الشهر التالي في الشهور الأقصر)');
-    assert.match(nodes.settingsRuleExample.textContent, /من يوم 31 من الشهر/);
+    assert.equal(nodes.settingsRuleOverdueValue.textContent, 'من يوم ٣١ من الشهر (أو من مطلع الشهر التالي في الشهور الأقصر)');
+    assert.match(nodes.settingsRuleExample.textContent, /من يوم ٣١ من الشهر/);
     assert.doesNotMatch(nodes.settingsRuleExample.textContent, /يُحتسب من مطلع الشهر التالي\./);
 });

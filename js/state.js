@@ -159,10 +159,13 @@ function fmtNumMessage(n) {
  */
 function fmtMoneyExact(value) {
     const amount = Number(value) || 0;
-    const whole = Math.round(amount * 100) % 100 === 0;
-    const raw = () => amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return whole ? fmtNumRaw(amount) : raw();
-    return isolateNegativeNumber(whole ? fmtNum(amount) : toArabicDigits(raw()).replace(/,/g, '٬').replace(/\./g, '٫'));
+    // نفس قاعدة fmtCashMoney: التقريب لخانتين قبل السؤال، عشان الكسر الأصغر من
+    // نصف قرش يتقرّب لصفر بدل ما يطلع بثلاث خانات عشرية.
+    const roundedAmount = Math.round(amount * 100) / 100;
+    const whole = Number.isInteger(roundedAmount);
+    const raw = () => roundedAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) return whole ? fmtNumRaw(roundedAmount) : raw();
+    return isolateNegativeNumber(whole ? fmtNum(roundedAmount) : toArabicDigits(raw()).replace(/,/g, '٬').replace(/\./g, '٫'));
 }
 
 /**

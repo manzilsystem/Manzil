@@ -426,9 +426,16 @@ function renderSubscriptionReviewList() {
  */
 function subscriptionOverdueStartLabel(overdueDay) {
     if (!overdueDay) return '—';
-    if (overdueDay <= 28) return `من يوم ${overdueDay} من الشهر`;
+    if (overdueDay <= 28) return `من يوم ${settingsDayNumber(overdueDay)} من الشهر`;
     if (overdueDay > 31) return 'من مطلع الشهر التالي أو الذي بعده';
-    return `من يوم ${overdueDay} من الشهر (أو من مطلع الشهر التالي في الشهور الأقصر)`;
+    return `من يوم ${settingsDayNumber(overdueDay)} من الشهر (أو من مطلع الشهر التالي في الشهور الأقصر)`;
+}
+
+/** رقم اليوم على الشاشة بالعربي-هندي (نفس fmtNum). الفallback بيخلي الدالة
+    تتقرأ لوحدها في الاختبارات من غير باقي التطبيق. */
+function settingsDayNumber(value) {
+    if (typeof fmtNum === 'function') return fmtNum(value);
+    return String(value).replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
 }
 
 function renderSubscriptionRulePreview() {
@@ -440,10 +447,10 @@ function renderSubscriptionRulePreview() {
     const validDue = Number.isInteger(dueDay) && dueDay >= 1 && dueDay <= 28;
     const validGrace = Number.isInteger(graceDays) && graceDays >= 0 && graceDays <= 31;
     const dueLabel = validDue
-        ? `يوم ${dueDay} من كل شهر`
+        ? `يوم ${settingsDayNumber(dueDay)} من كل شهر`
         : 'لم يتم تحديد يوم الاستحقاق';
     const graceLabel = validGrace
-        ? (graceDays === 0 ? 'بدون فترة سماح' : `${graceDays} يوم`)
+        ? (graceDays === 0 ? 'بدون فترة سماح' : `${settingsDayNumber(graceDays)} يوم`)
         : 'فترة السماح غير صحيحة';
     const policyLabel = policy === 'selected_month_first'
         ? 'الشهر المحدد أولًا، ثم الشهور الأقدم'
@@ -460,15 +467,15 @@ function renderSubscriptionRulePreview() {
         if (node) node.textContent = text;
     };
     const overdueDay = validDue && validGrace ? dueDay + graceDays + 1 : 0;
-    setText('settingsRuleDueValue', validDue ? `يوم ${dueDay} من الشهر` : '—');
+    setText('settingsRuleDueValue', validDue ? `يوم ${settingsDayNumber(dueDay)} من الشهر` : '—');
     setText('settingsRuleGraceValue', validGrace
-        ? (graceDays === 0 ? 'لا توجد مهلة إضافية' : `${graceDays} يوم بعد الاستحقاق`)
+        ? (graceDays === 0 ? 'لا توجد مهلة إضافية' : `${settingsDayNumber(graceDays)} يوم بعد الاستحقاق`)
         : '—');
     setText('settingsRuleOverdueValue', subscriptionOverdueStartLabel(overdueDay));
     const example = document.getElementById('settingsRuleExample');
     if (example) {
         example.textContent = validDue && validGrace
-            ? `مثال: اشتراك مستحق يوم ${dueDay} وفترة سماح ${graceDays} يوم يعني أن التأخير يُحتسب ${subscriptionOverdueStartLabel(overdueDay)}.`
+            ? `مثال: اشتراك مستحق يوم ${settingsDayNumber(dueDay)} وفترة سماح ${settingsDayNumber(graceDays)} يوم يعني أن التأخير يُحتسب ${subscriptionOverdueStartLabel(overdueDay)}.`
             : 'سيظهر مثال محسوب عند إدخال المواعيد.';
     }
 }

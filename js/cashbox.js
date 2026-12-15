@@ -233,12 +233,16 @@ function calculateFundOpening(month) {
 /** مبلغ بصيغة موحّدة: بدون كسور للأرقام الصحيحة، وخانتان عشريتان عند وجود كسر (250.50 وليس 250.5). */
 function fmtCashMoney(value) {
     const amount = Number(value) || 0;
-    const whole = Math.round(amount * 100) % 100 === 0;
+    // بنقرّب لخانتين الأول وبعدين نسأل: صحيح ولا لأ. قبل كده كان بيسأل
+    // Math.round(amount*100)%100، فأي كسر أصغر من نصف قرش (0.004) كان بيتحسب
+    // «صحيح» ويعدّي على فرع من غير كسور، وبعدين التقريب يطلّع ٣ خانات («٠٫٠٠٤»).
+    const rounded = Math.round(amount * 100) / 100;
+    const whole = Number.isInteger(rounded);
     // على الورق (withRawDigits) الفواصل لاتينية كمان، مش بس الأرقام.
     if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) {
-        return amount.toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
+        return rounded.toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
     }
-    return whole ? fmtNum(amount) : toArabicDigits(amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })).replace(/,/g, '٬').replace(/\./g, '٫');
+    return whole ? fmtNum(rounded) : toArabicDigits(rounded.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })).replace(/,/g, '٬').replace(/\./g, '٫');
 }
 
 function renderCashboxMovementSummary() {

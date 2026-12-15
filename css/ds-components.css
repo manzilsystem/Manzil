@@ -247,7 +247,9 @@ select.ds-control { cursor: pointer; }
     direction: ltr;
     unicode-bidi: isolate;
 }
-.ds-amount__currency { font-size: .9em; font-weight: var(--ds-weight-bold); color: var(--ds-text-3); }
+/* الوحدة أصغر من الرقم، بس مش أقل من ١٢px: 0.9em على أساس ١٢px كان بيطلّع
+   10.8px في كروت الشقق. */
+.ds-amount__currency { font-size: var(--ds-text-caption); font-weight: var(--ds-weight-bold); color: var(--ds-text-3); }
 .ds-amount--figure { font-size: var(--ds-text-figure); }
 .ds-amount--lg { font-size: var(--ds-text-title); }
 .ds-amount--sm { font-size: var(--ds-text-caption); }
@@ -788,7 +790,9 @@ select.ds-control { cursor: pointer; }
     outline-offset: var(--ds-focus-offset);
 }
 @media (min-width: 768px) {
-    .ds-viewswitch__btn { min-height: var(--ds-control-h-sm); }
+    /* الشكل ٣٦px على التابلت/الديسكتوب، ومساحة اللمس ٤٤px بهوامش سالبة:
+       الصندوق بيكبر والارتفاع في التخطيط بيفضل ٣٦px. */
+    .ds-viewswitch__btn { min-height: var(--ds-touch-min); margin-block: calc((var(--ds-control-h-sm) - var(--ds-touch-min)) / 2); }
 }
 
 /* =====================================================================
