@@ -2,21 +2,20 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 15/12 12:08 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 15/12 12:10 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
 - 1484 PR مدموجة على main كلها، منها 31 في آخر ٢٤ ساعة (محسوبة من آخر 90 دمج مقروءين من GitHub).
 - آخر دمج: #1709 feat(ds): تأكيد الحركات المالية بالأرقام، والافتراضي إلغاء (15/12 12:06).
-- الموقع بيقدم النسخة 1.4.2 (manzil-982bc506fe) من الكوميت fc696ef6 وآخر main هو 89098b8c، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-5a0867712d) من الكوميت d5384aba وآخر main هو 89098b8c، يعني النشر لسه وراه.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
 - نشر شغال: Deploy Pages على 89098b8c (بيتنفذ من 15/12 12:06).
-- نشر شغال: Deploy Pages على d5384aba (في الطابور من 15/12 11:55).
-- فحوصات main نفسه: 10/18 خلصت.
+- فحوصات main نفسه: 12/20 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -83,14 +82,14 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 89098b8c (15/12 12:06)، فحوصات 10/18 خضر
-- آخر نشر ناجح على Pages: كوميت fc696ef6 (15/12 11:46)
-- Deploy Pages 89098b8c: pending (15/12 12:06)
-- Deploy Pages d5384aba: queued (15/12 11:55)
+- main: 89098b8c (15/12 12:06)، فحوصات 12/20 خضر
+- آخر نشر ناجح على Pages: كوميت d5384aba (15/12 12:10)
+- Deploy Pages 89098b8c: in_progress (15/12 12:06)
+- Deploy Pages d5384aba: completed/success (15/12 11:55)
 - Deploy Pages fc696ef6: completed/success (15/12 11:34)
 - Deploy Pages 8c249525: completed/success (15/12 11:23)
 - Deploy Pages c49c4acf: completed/success (15/12 10:59)
-- version.json على الموقع: version=1.4.2، release=manzil-982bc506fe
+- version.json على الموقع: version=1.4.2، release=manzil-5a0867712d
 
 ### ميجريشنز الإنتاج
 قاعدة الإنتاج مش معروضة في النسخة العامة لأن الريبو عام. النسخة الخاصة بتتولد عند الطلب وما بتتنشرش.
