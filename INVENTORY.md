@@ -2,27 +2,27 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 15/12 13:26 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 15/12 13:28 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
 - 1488 PR مدموجة على main كلها، منها 35 في آخر ٢٤ ساعة (محسوبة من آخر 90 دمج مقروءين من GitHub).
 - آخر دمج: #1714 fix(dashboard): إصلاح فواصل — «·» ما يقفش آخر سطر (15/12 13:20).
-- الموقع بيقدم النسخة 1.4.2 (manzil-43f790797f) من الكوميت 4a490e8d وآخر main هو a62fd0b3، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-a29a712eee) من الكوميت f57315e6 وآخر main هو a62fd0b3، يعني النشر لسه وراه.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1715 الدفعة ٨: أساس الحساب في الملخص السنوي: فحوصات شغالة: 14/18 خلصت.
-- #1717 تغطية snapshot: PDF تقرير المتأخرات: فحوصات شغالة: 3/11 خلصت.
+- #1715 الدفعة ٨: أساس الحساب في الملخص السنوي: فحوصات شغالة: 16/18 خلصت.
+- #1717 تغطية snapshot: PDF تقرير المتأخرات: فحوصات شغالة: 4/11 خلصت.
 - نشر شغال: Deploy Pages على a62fd0b3 (بيتنفذ من 15/12 13:20).
-- نشر شغال: Deploy Pages على f57315e6 (في الطابور من 15/12 13:13).
-- فحوصات main نفسه: 11/18 خلصت.
+- فحوصات main نفسه: 12/21 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
 - #1673 إشعار «بلاغ مستني قرارك» يقول الشقة والمبلغ والشهر: تعارض مع main.
 - #1690 WIP: تجربة تصميم لقطات الحالة (مش للدمج): العنوان أو الـlabel بيقول مش للدمج.
+- main نفسه فيه فحص فاشل: Write INVENTORY.md.
 
 **إيه اللي جاي** (الترتيب برقم الـPR، مش أولوية)
 - #1679 chore(deps): bump actions/upload-artifact from 4 to 7: الفحوصات 14/14 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
@@ -49,8 +49,8 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | clean | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
-| [#1715](https://github.com/manzilsystem/Manzil/pull/1715) | الدفعة ٨: أساس الحساب في الملخص السنوي | 4deab08a | 14/18، فاشل 0، شغال 4 | blocked | فحوصات شغالة: 14/18 خلصت |
-| [#1717](https://github.com/manzilsystem/Manzil/pull/1717) | تغطية snapshot: PDF تقرير المتأخرات | a9c2df73 | 3/11، فاشل 0، شغال 8 | blocked | فحوصات شغالة: 3/11 خلصت |
+| [#1715](https://github.com/manzilsystem/Manzil/pull/1715) | الدفعة ٨: أساس الحساب في الملخص السنوي | 4deab08a | 16/18، فاشل 0، شغال 2 | blocked | فحوصات شغالة: 16/18 خلصت |
+| [#1717](https://github.com/manzilsystem/Manzil/pull/1717) | تغطية snapshot: PDF تقرير المتأخرات | a9c2df73 | 4/11، فاشل 0، شغال 7 | blocked | فحوصات شغالة: 4/11 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -86,14 +86,14 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: a62fd0b3 (15/12 13:20)، فحوصات 11/18 خضر
-- آخر نشر ناجح على Pages: كوميت 4a490e8d (15/12 13:14)
-- Deploy Pages a62fd0b3: pending (15/12 13:20)
-- Deploy Pages f57315e6: queued (15/12 13:13)
+- main: a62fd0b3 (15/12 13:20)، فحوصات 12/21 خضر
+- آخر نشر ناجح على Pages: كوميت f57315e6 (15/12 13:28)
+- Deploy Pages a62fd0b3: in_progress (15/12 13:20)
+- Deploy Pages f57315e6: completed/success (15/12 13:13)
 - Deploy Pages 4a490e8d: completed/success (15/12 13:01)
 - Deploy Pages 9ced3ac8: completed/success (15/12 12:42)
 - Deploy Pages 89098b8c: completed/success (15/12 12:06)
-- version.json على الموقع: version=1.4.2، release=manzil-43f790797f
+- version.json على الموقع: version=1.4.2، release=manzil-a29a712eee
 
 ### ميجريشنز الإنتاج
 قاعدة الإنتاج مش معروضة في النسخة العامة لأن الريبو عام. النسخة الخاصة بتتولد عند الطلب وما بتتنشرش.
