@@ -3771,6 +3771,19 @@ async function deleteIncome(id, requestId = null) {
     toast('تم حذف التحصيل بنجاح', 'success');
 }
 
+/* عنوان مودال المصروف كان بيتكتب بـtextContent فبيمسح أيقونة الإيصال اللي في
+   الماركب، ومودال التحصيل جنبه محتفظ بأيقونته. الهيلبر بيحط النص الجديد جنب
+   الأيقونة بدل ما يمسحها، و textContent بيفضل «مصروف جديد» / «تعديل المصروف». */
+function setExpenseModalTitle(label) {
+    const title = /** @type {any} */ (document.getElementById('expenseModalTitle'));
+    if (!title) return;
+    const icon = typeof title.querySelector === 'function' ? title.querySelector('i') : null;
+    if (icon && typeof title.replaceChildren === 'function' && typeof document.createTextNode === 'function') {
+        title.replaceChildren(icon, document.createTextNode(label));
+        return;
+    }
+    title.textContent = label;
+}
 function resetExpenseOverdraft() {
     const overdraftCheckbox = /** @type {any} */ (document.getElementById('expenseOverdraftConfirm'));
     if (overdraftCheckbox) overdraftCheckbox.checked = false;
@@ -3865,7 +3878,7 @@ function openExpenseModal(options = {}) {
     /** @type {any} */ (document.getElementById('expenseMonth')).value = getCurrentMonth();
     /** @type {any} */ (document.getElementById('expenseCashAccount')).value = 'main';
     applyDefaultExpenseCategory();
-    /** @type {any} */ (document.getElementById('expenseModalTitle')).textContent = 'مصروف جديد';
+    setExpenseModalTitle('مصروف جديد');
     /** @type {any} */ (document.getElementById('expenseSubmitButton')).textContent = 'حفظ المصروف';
     /** @type {any} */ (document.getElementById('expensePreview'))?.classList.add('hidden');
     resetExpenseOverdraft();
@@ -3907,7 +3920,7 @@ function openExpenseEditModal(id) {
     /** @type {any} */ (document.getElementById('expenseMonth')).value = expense.month || getCurrentMonth();
     /** @type {any} */ (document.getElementById('expenseCashAccount')).value = expense.cashAccountCode || 'main';
     /** @type {any} */ (document.getElementById('expenseNotes')).value = expense.notes || '';
-    /** @type {any} */ (document.getElementById('expenseModalTitle')).textContent = 'تعديل المصروف';
+    setExpenseModalTitle('تعديل المصروف');
     /** @type {any} */ (document.getElementById('expenseSubmitButton')).textContent = 'حفظ التعديل';
     openModal('expenseModal');
     resetExpenseOverdraft();
@@ -4021,7 +4034,7 @@ async function handleExpenseSubmit(e) {
         /** @type {any} */ (document.getElementById('expenseForm')).reset();
         /** @type {any} */ (document.getElementById('expensePreview'))?.classList.add('hidden');
         resetExpenseOverdraft();
-        /** @type {any} */ (document.getElementById('expenseModalTitle')).textContent = 'مصروف جديد';
+        setExpenseModalTitle('مصروف جديد');
         renderAll();
         toast(existingExpense ? 'تم تعديل المصروف بنجاح.' : 'تم تسجيل المصروف', 'success');
     } finally {
