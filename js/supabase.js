@@ -1028,6 +1028,7 @@ async function reloadCurrentBuildingState() {
     preferredBuildingIdForReload = buildingId;
     const prior = { state, version: activeBuildingVersion, role: currentUserRole };
     try {
+        showBootSkeletons();
         const loaded = await loadState();
         if (!!loaded && activeBuildingId === buildingId) return true;
         // Something else switched buildings mid-reload: put the original
@@ -1044,6 +1045,7 @@ async function reloadCurrentBuildingState() {
         state = prior.state;
         throw error;
     } finally {
+        clearBootSkeletons();
         preferredBuildingIdForReload = null;
     }
 }
