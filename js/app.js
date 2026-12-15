@@ -331,6 +331,7 @@ document.addEventListener('DOMContentLoaded', initApp);
 const DELEGATED_ACTIONS = new Set([
     'acceptOwnerPaymentReport',
     'addIncomeLine',
+    'addOwnerReportPhone',
     'addSubscriptionRateChange',
     'appConfirmAccept',
     'appConfirmReasonInput',
@@ -505,6 +506,7 @@ const DELEGATED_ACTIONS = new Set([
     'markAllOwnerNotificationsRead',
     'markOwnerNotificationRead',
     'notifyOwnerOfReportDecision',
+    'notifyPendingReportDecision',
     'onApartmentsComparisonChange',
     'onApartmentsRangeChange',
     'onCashFlowComparisonChange',
