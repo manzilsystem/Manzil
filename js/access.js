@@ -1991,7 +1991,10 @@ function renderManagerNotifications() {
     const menu = document.getElementById('managerNotificationsMenu');
     const list = Array.isArray(state.managerNotifications) ? state.managerNotifications : [];
     const unread = list.filter(notification => !notification.readAt).length;
-    // نفس قاعدة شارة المالك: الرقم المعروض لاتيني، والباقي على الشاشة عربي-هندي.
+    // الشارة رقم لوحده في دايرة صغيرة، والأرقام العربي-هندي فيها مش مقروءة:
+    // «٥» بتتقري «٠» ومفيش حاجة جنبها توضّح. فده استثناء مقصود ومقصود يفضل:
+    // الشارة لاتينية، وكل رقم تاني على الشاشة عربي-هندي. عشان كده الرقم مش
+    // متكرر في نص الهيدر («الإشعارات · جديد») — الرقم في الشارة بس، مفيش تناقض.
     const unreadLabel = unread > 99 ? '99+' : String(unread);
     if (badge) {
         badge.textContent = unreadLabel;
@@ -2039,7 +2042,7 @@ function renderManagerNotifications() {
     }).join('');
     menu.innerHTML = `
         <div class="flex items-center justify-between gap-3 px-1 pb-2">
-            <span class="text-xs font-bold">الإشعارات${unread ? ` · ${fmtNum(unread)} جديد` : ''}</span>
+            <span class="text-xs font-bold">الإشعارات${unread ? ' · جديد' : ''}</span>
             ${unread ? '<button type="button" data-on="click" data-action="markAllManagerNotificationsRead" class="manager-notifications-mark-all text-xs font-bold">قراءة الكل</button>' : ''}
         </div>
         ${typeof pushControlHtml === 'function' ? pushControlHtml() : ''}
