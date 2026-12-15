@@ -86,7 +86,7 @@ test('the flats line keeps every count with its noun', () => {
     const { app, elements } = makeDashboard();
     app.renderDashboard();
     const sub = elements.get('dashApartmentsSub').textContent;
-    assert.equal(sub, `٣${NBSP}شقة · ٠${NBSP}مسددة · ٣${NBSP}مستحقة`);
+    assert.equal(sub, `٣${NBSP}شقة ·${NBSP}٠${NBSP}مسددة ·${NBSP}٣${NBSP}مستحقة`);
     // مفيش رقم متبوع بمسافة عادية في السطر: كل رقم ملزوق بالمعدود بتاعه.
     assert.doesNotMatch(sub, /[٠-٩] /);
 });
@@ -101,6 +101,20 @@ test('the hero sub-lines keep the unit with the amount too', () => {
     assert.doesNotMatch(funds, /[٠-٩] ج\.م/, `الرصيد: ${JSON.stringify(funds)}`);
     const arrears = elements.get('arrearsSummaryLabel').textContent;
     assert.doesNotMatch(arrears, /[٠-٩] /, `المتأخرات: ${JSON.stringify(arrears)}`);
+});
+
+test('every joined line binds the separator to the next part', () => {
+    const { app, elements } = makeDashboard();
+    app.renderDashboard();
+    for (const id of ['dashApartmentsSub', 'arrearsSummaryLabel', 'otherFundsLabel']) {
+        const text = elements.get(id).textContent;
+        assert.ok(!text.includes(' · '), `${id}: الفاصل لازم يبقى ملزوق باللي بعده - ${JSON.stringify(text)}`);
+        assert.ok(!/·\s*$/.test(text), `${id}: فاصل في آخر السطر - ${JSON.stringify(text)}`);
+        for (let i = 0; i < text.length; i += 1) {
+            if (text[i] !== '·') continue;
+            assert.equal(text[i + 1], NBSP, `${id}: بعد الفاصل لازم مسافة غير قاصلة - ${JSON.stringify(text)}`);
+        }
+    }
 });
 
 test('the static dues line keeps the unit with the amount', () => {

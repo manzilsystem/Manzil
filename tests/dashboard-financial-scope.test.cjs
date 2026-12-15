@@ -27,7 +27,7 @@ test('income and expenses answer the current month and keep the all-records tota
 test('the cash balance card shows the main cashbox and lists the other funds beside it', () => {
     assert.match(render, /const mainBalance = Number\.isFinite\(Number\(balances\.main\)\) \? Number\(balances\.main\) : net;/);
     assert.match(render, /\['development', 'emergency'\][\s\S]*?\.filter\(fund => fund\.value !== 0\)/);
-    assert.match(render, /· الإجمالي \$\{labelMoney\(totalFunds\)\}/);
+    assert.match(render, /`الإجمالي \$\{labelMoney\(totalFunds\)\}`/);
 });
 
 test('the subscriptions row reads the one collection figure every screen uses', () => {
