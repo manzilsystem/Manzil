@@ -14,8 +14,10 @@ description = "المفتاح العلني لـSupabase فقط (علني بطب�
 regexTarget = "match"
 regexes = [
     '''sb_publishable_[A-Za-z0-9_-]{20,}''',
-    # Placeholder في واجهة إدخال توكن GitHub: ghp_xxxxxxxxxxxxxxxxxxxx — نص إرشادي مش توكن.
+    # Placeholder في واجهة إدخال توكن GitHub: بادئة توكن متبوعة بحروف x — نص إرشادي مش توكن.
     '''gh[pousr]_x{8,}''',
+    # Sentinels في تستات المقارنة قبل/بعد: كلمة مرور وهمية في URL محلي (SENTINEL_PW_123).
+    '''postgres(?:ql)?://[^:\s/]+:SENTINEL_PW_123@''',
 ]
 paths = ['''^vendor/''', '''^test-results/''', '''^node_modules/''']
 
@@ -58,6 +60,10 @@ regex = '''\bAKIA[0-9A-Z]{16}\b'''
 id = "manzil-private-key"
 description = "Private key block"
 regex = '''-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----'''
+# الاستثناء ده على القاعدة دي بس وفي الملف ده بس: التست بيتأكد إن رأس المفتاح مش موجود
+# في السكربت، فالرأس مكتوب جوه assert.doesNotMatch.
+[rules.allowlist]
+paths = ['''^tests/backup-drive-upload\.test\.cjs$''']
 
 [[rules]]
 id = "manzil-google-api-key"
