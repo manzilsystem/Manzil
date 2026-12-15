@@ -2,12 +2,12 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 15/12 20:25 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 15/12 20:42 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
-- 1509 PR مدموجة على main كلها، منها 44 في آخر ٢٤ ساعة (محسوبة من آخر 92 دمج مقروءين من GitHub).
+- 1509 PR مدموجة على main كلها، منها 43 في آخر ٢٤ ساعة (محسوبة من آخر 92 دمج مقروءين من GitHub).
 - آخر دمج: #1740 fix(ui): سبعة إصلاحات من فحص الخمس شاشات (15/12 19:32).
 - الموقع بيقدم النسخة 1.4.2 (manzil-b358eb7b0b) وهي نفس آخر main.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
@@ -15,13 +15,13 @@
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
 - مفيش نشر شغال دلوقتي.
-- فحوصات main نفسه: 27/28 خلصت.
+- فحوصات main نفسه: 29/30 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
 - #1673 إشعار «بلاغ مستني قرارك» يقول الشقة والمبلغ والشهر: تعارض مع main.
 - #1690 WIP: تجربة تصميم لقطات الحالة (مش للدمج): العنوان أو الـlabel بيقول مش للدمج.
-- #1741 fix(settings): receipt preview renders the real message; dark-ink logo caption: فحص فاشل: Chromium smoke and settings flows (5)، Chromium smoke and settings flows (2).
+- #1741 fix(settings): receipt preview renders the real message; dark-ink logo caption: فحص فاشل: security-isolation.
 
 **إيه اللي جاي** (الترتيب برقم الـPR، مش أولوية)
 - #1679 chore(deps): bump actions/upload-artifact from 4 to 7: الفحوصات 14/14 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
@@ -51,7 +51,7 @@
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
 | [#1725](https://github.com/manzilsystem/Manzil/pull/1725) | كشوف الملاك: سطر «دفعة مقدمة (زيادة غير مخصصة)» بالأرقام | 1f1a29c3 | 18/18، فاشل 0، شغال 0 | clean | الفحوصات 18/18 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1726](https://github.com/manzilsystem/Manzil/pull/1726) | كشوف الملاك: توزيع الدفعة الزايدة على أقدم الشهور (FIFO) | c6f69775 | 18/18، فاشل 0، شغال 0 | clean | الفحوصات 18/18 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
-| [#1741](https://github.com/manzilsystem/Manzil/pull/1741) | fix(settings): receipt preview renders the real message; dark-ink logo caption | c8555b41 | 17/19، فاشل 2، شغال 0 | blocked | فحص فاشل: Chromium smoke and settings flows (5)، Chromium smoke and settings flows (2) |
+| [#1741](https://github.com/manzilsystem/Manzil/pull/1741) | fix(settings): receipt preview renders the real message; dark-ink logo caption | 6313355d | 18/19، فاشل 1، شغال 0 | unstable | فحص فاشل: security-isolation |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -87,7 +87,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 9e6748c8 (15/12 19:32)، فحوصات 27/28 خضر
+- main: 9e6748c8 (15/12 19:32)، فحوصات 29/30 خضر
 - آخر نشر ناجح على Pages: كوميت 9e6748c8 (15/12 19:45)
 - Deploy Pages 9e6748c8: completed/success (15/12 19:32)
 - Deploy Pages 1779cca6: completed/success (15/12 18:27)
