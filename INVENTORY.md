@@ -2,22 +2,21 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 15/12 13:36 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 15/12 13:37 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
 - 1489 PR مدموجة على main كلها، منها 36 في آخر ٢٤ ساعة (محسوبة من آخر 90 دمج مقروءين من GitHub).
 - آخر دمج: #1715 الدفعة ٨: أساس الحساب في الملخص السنوي (15/12 13:29).
-- الموقع بيقدم النسخة 1.4.2 (manzil-a29a712eee) من الكوميت f57315e6 وآخر main هو 1d27e010، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-5b91d18df5) من الكوميت a62fd0b3 وآخر main هو 1d27e010، يعني النشر لسه وراه.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
 - #1717 تغطية snapshot: PDF تقرير المتأخرات: فحوصات شغالة: 10/11 خلصت.
-- #1718 الدفعة ٩: أساس الحساب في انحراف المصروفات: فحوصات شغالة: 10/18 خلصت.
+- #1718 الدفعة ٩: أساس الحساب في انحراف المصروفات: فحوصات شغالة: 13/18 خلصت.
 - نشر شغال: Deploy Pages على 1d27e010 (بيتنفذ من 15/12 13:29).
-- نشر شغال: Deploy Pages على a62fd0b3 (بيتنفذ من 15/12 13:20).
-- فحوصات main نفسه: 15/22 خلصت.
+- فحوصات main نفسه: 16/24 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -50,7 +49,7 @@
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
 | [#1717](https://github.com/manzilsystem/Manzil/pull/1717) | تغطية snapshot: PDF تقرير المتأخرات | a9c2df73 | 10/11، فاشل 0، شغال 1 | blocked | فحوصات شغالة: 10/11 خلصت |
-| [#1718](https://github.com/manzilsystem/Manzil/pull/1718) | الدفعة ٩: أساس الحساب في انحراف المصروفات | e3db9701 | 10/18، فاشل 0، شغال 8 | blocked | فحوصات شغالة: 10/18 خلصت |
+| [#1718](https://github.com/manzilsystem/Manzil/pull/1718) | الدفعة ٩: أساس الحساب في انحراف المصروفات | e3db9701 | 13/18، فاشل 0، شغال 5 | blocked | فحوصات شغالة: 13/18 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -86,14 +85,14 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 1d27e010 (15/12 13:29)، فحوصات 15/22 خضر
-- آخر نشر ناجح على Pages: كوميت f57315e6 (15/12 13:28)
-- Deploy Pages 1d27e010: pending (15/12 13:29)
-- Deploy Pages a62fd0b3: in_progress (15/12 13:20)
+- main: 1d27e010 (15/12 13:29)، فحوصات 16/24 خضر
+- آخر نشر ناجح على Pages: كوميت a62fd0b3 (15/12 13:37)
+- Deploy Pages 1d27e010: in_progress (15/12 13:29)
+- Deploy Pages a62fd0b3: completed/success (15/12 13:20)
 - Deploy Pages f57315e6: completed/success (15/12 13:13)
 - Deploy Pages 4a490e8d: completed/success (15/12 13:01)
 - Deploy Pages 9ced3ac8: completed/success (15/12 12:42)
-- version.json على الموقع: version=1.4.2، release=manzil-a29a712eee
+- version.json على الموقع: version=1.4.2، release=manzil-5b91d18df5
 
 ### ميجريشنز الإنتاج
 قاعدة الإنتاج مش معروضة في النسخة العامة لأن الريبو عام. النسخة الخاصة بتتولد عند الطلب وما بتتنشرش.
