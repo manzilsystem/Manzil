@@ -726,6 +726,8 @@ function renderDashboard() {
     const labelCount = (count, noun) => `${fmtNum(count)}\u00A0${noun}`;
     // عبارة جاهزة («٣ شقق»): أول مسافة فيها بتتشال، فالرقم يفضل ملزوق بالمعدود.
     const labelPhrase = text => String(text).replace(' ', '\u00A0');
+    // الفاصل «·» بيلزق في الكلمة اللي بعده، فما بيقفش آخر سطر لوحده في RTL.
+    const joinParts = parts => parts.reduce((line, part, index) => (index ? `${line} ·\u00A0${part}` : part), '');
 
     // ١) الرصيد النقدي: الخزنة الرئيسية رقم كبير، والصناديق في سطر تحته.
     const mainBalance = Number.isFinite(Number(balances.main)) ? Number(balances.main) : net;
@@ -739,7 +741,7 @@ function renderDashboard() {
             .filter(fund => fund.value !== 0);
         const totalFunds = ['main', 'development', 'emergency'].reduce((sum, code) => sum + (Number.isFinite(Number(balances[code])) ? Number(balances[code]) : 0), 0);
         fundsEl.textContent = funds.length
-            ? `${funds.map(fund => `${fundLabel(fund.code)} ${labelMoney(fund.value)}`).join(' · ')} · الإجمالي ${labelMoney(totalFunds)}`
+            ? joinParts([...funds.map(fund => `${fundLabel(fund.code)} ${labelMoney(fund.value)}`), `الإجمالي ${labelMoney(totalFunds)}`])
             : 'كل الفلوس في الخزنة الرئيسية';
     }
 
@@ -754,7 +756,9 @@ function renderDashboard() {
     const arrearsLabel = document.getElementById('arrearsSummaryLabel');
     if (arrearsLabel) {
         arrearsLabel.textContent = arrears.count
-            ? `${labelPhrase(arabicCount(arrears.count, APARTMENT_FORMS))}${arrears.oldestMonth ? ` · أقدمها ${displayMonth(arrears.oldestMonth)}` : ''}`
+            ? joinParts(arrears.oldestMonth
+                ? [labelPhrase(arabicCount(arrears.count, APARTMENT_FORMS)), `أقدمها ${displayMonth(arrears.oldestMonth)}`]
+                : [labelPhrase(arabicCount(arrears.count, APARTMENT_FORMS))])
             : 'مفيش متأخرات';
     }
 
@@ -818,7 +822,7 @@ function renderDashboard() {
             const suspendedFlats = countKey(['suspended']);
             if (noDueFlats) parts.push(labelCount(noDueFlats, 'لا مستحق'));
             if (suspendedFlats) parts.push(labelCount(suspendedFlats, 'معلّقة'));
-            flatsSub.textContent = parts.join(' · ');
+            flatsSub.textContent = joinParts(parts);
         }
     }
 
