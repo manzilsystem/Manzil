@@ -1759,6 +1759,11 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 /* نفس دالة toast() لكل الشاشات: الشكل بقى من .ds-toast، والنص والسلوك زي ما هما.
    max-width بيمنع السطر الطويل من إنه يخرج عن الشاشة على ٣٩٠، والعمود بيتحوّل
    لصف عمودي لما يكون في زرار إجراء جوه التوست. */
+/* الحاوية متوسّطة بـleft: 50% وعرضها تلقائي، فالمتصفح كان بيحسب المساحة المتاحة
+   نص الشاشة بس (١٩٥px على ٣٩٠) والتوست الطويل كان بيتقصّ على سطرين وتلات. width
+   max-content بيدّي التوست عرضه الطبيعي لحد max-width، فالسطر يطول على الموبايل
+   بدل ما يتكسّر، وعلى الديسكتوب مفيش تغيير لأن المحتوى أصغر من نص الشاشة. */
+#toastContainer { width: max-content; max-width: min(90vw, 32rem); }
 #toastContainer .ds-toast { max-width: min(90vw, 32rem); }
 #toastContainer .ds-toast--stack { flex-direction: column; align-items: stretch; }
 /* الحالة مش لون لوحدها: أيقونة من نفس عائلة أيقونات التطبيق قبل النص. */
