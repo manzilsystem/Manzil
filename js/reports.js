@@ -3263,7 +3263,9 @@ function renderArrearsPdfHtmlBody(report) {
         reportPdfDocumentOpen(),
         reportPdfHeader(['تقرير المتأخرات'], [
             esc(period),
-            filters.status !== 'all' ? ' • التصنيف: ' + esc(filters.status) : ''
+            filters.status !== 'all' ? ' • التصنيف: ' + esc(filters.status) : '',
+            // الأساس باسمه وشرحه في رأس المطبوع، زي الشاشة بالحرف.
+            ' • ' + esc(reportBasisLine('arrears'))
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(summaryItems)),
         reportPdfSection('الشقق المتأخرة', reportPdfTable(
