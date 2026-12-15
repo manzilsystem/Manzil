@@ -315,7 +315,11 @@ function renderAll() {
     if (typeof refreshOpenSettingsSurfaces === 'function') refreshOpenSettingsSurfaces();
     // أول تحميل بيانات ناجح معناه إن الأرقام الحقيقية بقت على الشاشة: الهيكل العظمي يتشال.
     // وأي رسم قبل كده بيعيد تركيب الهيكل عشان ما يمسحهوش.
-    if (typeof activeBuildingId !== 'undefined' && activeBuildingId) clearBootSkeletons();
+    // البيانات بقت على الشاشة: يا إما مبنى نشط من التحميل، يا إما الحالة نفسها فيها بيانات
+    // (زي مسارات الاختبار والبيانات المحفوظة). غير كده الهيكل بيفضل مكانه.
+    const hasData = (typeof activeBuildingId !== 'undefined' && activeBuildingId)
+        || (state && (state.buildingName || (Array.isArray(state.residents) && state.residents.length)));
+    if (hasData) clearBootSkeletons();
     else if (document.body && document.body.classList && document.body.classList.contains('is-ds-loading')) showBootSkeletons();
 }
 

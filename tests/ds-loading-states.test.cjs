@@ -16,7 +16,7 @@ test('the app shows the design-system skeleton while the first data load runs', 
     assert.match(render, /ds-skeleton--line/, 'the skeleton must use the design-system component class');
     assert.match(render, /is-ds-loading/, 'the loading state must be a body class so CSS can scope it');
     // الهيكل بيتشال بعد أول تحميل ناجح فقط، مش مع أي رسم للشاشة.
-    assert.match(render, /activeBuildingId[^\n]*clearBootSkeletons\(\)/, 'renderAll must clear the skeleton once a building is loaded');
+    assert.match(render, /hasData[\s\S]{0,200}clearBootSkeletons\(\)/, 'renderAll must clear the skeleton once data is on screen');
 });
 
 test('every screen in the loading batch has a placeholder', () => {
