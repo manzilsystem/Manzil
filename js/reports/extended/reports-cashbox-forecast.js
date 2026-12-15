@@ -288,11 +288,10 @@ function renderCashboxForecastHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('توقعات الخزنة · ' + (state.buildingName || 'العمارة'), [
-            (typeof reportBasisNote === 'function' ? reportBasisNote('cashForecast') : ''),
             'أفق ' + fmtNum(report.horizon) + ' أشهر • نافذة الحساب ' + esc(reportWindowLabel(report.accountingWindow)) + ' (' + fmtNum(report.baseline.length) + ' شهر)',
             'متوسط التحصيل ' + (report.avgRate === null ? '—' : fmtNum(Math.round(report.avgRate * 100)) + '٪') + ' على ' + fmtNum(report.baselineMonths) +
                 ' شهر فيها مستحقات • ' + cashForecastExpenseBasisLabel(report) + ' ' + fmtMoney(report.avgExpenseCents / 100) + ' في الشهر من إجمالي ' + fmtMoney(report.baselineExpenseTotalCents / 100)
-        ]),
+        ], { basisId: 'cashForecast' }),
         report.lumpyExpense
             ? '<div class="report-note report-note-warning" role="note">المصروف مش منتظم: شهر واحد فيه ' + fmtNum(report.lumpyExpense.sharePct) + '% من مصروفات النافذة، فالتوقع مبني على متوسط ' + fmtNum(report.lumpyExpense.months) + ' شهر ومش مؤشر ثابت. اعتبره تقدير تقريبي.</div>'
             : '',
@@ -327,7 +326,7 @@ function renderCashboxForecastEmptyHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('توقعات الخزنة · ' + (state.buildingName || 'العمارة'), [
-            (typeof reportBasisNote === 'function' ? reportBasisNote('cashForecast') : ''),'لا توجد قاعدة بيانات كافية']),
+            'لا توجد قاعدة بيانات كافية'], { basisId: 'cashForecast' }),
         '<div class="report-empty-state">لا توجد أشهر مغلقة فيها مستحقات داخل نافذة الحساب (أول شهر فيه حركة حتى الشهر السابق للحالي، بحد أقصى ' + fmtNum(CASH_FORECAST_BASELINE_MONTHS) + ' أشهر)، فلا يمكن حساب متوسط نسبة التحصيل. سجّل الاشتراكات والتحصيلات أولًا، ثم أعد المعاينة — التقرير لا يخمن نسبة من عنده.</div>',
         renderSheetBlock('خط الأساس - نافذة الحساب', ['الشهر', 'المستحق', 'المحصّل', 'نسبة التحصيل', 'المصروفات'],
             report.baseline.map(row => [

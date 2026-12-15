@@ -329,9 +329,8 @@ function renderCollectionCurveHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('تقرير منحنى التحصيل · ' + (state.buildingName || 'العمارة'), [
-            (typeof reportBasisNote === 'function' ? reportBasisNote('collectionCurve') : ''),
             'الفترة ' + esc(report.fromLabel) + ' — ' + esc(report.toLabel) + ' • ' + fmtNum(report.periodMonths) + ' شهر' + (report.rows.length < report.periodMonths ? ' • ' + fmtNum(report.rows.length) + ' منها فيها مستحقات' : '')
-        ]),
+        ], { basisId: 'collectionCurve' }),
         stats,
         renderSheetBlock('المنحنى التراكمي لكل شهر', ['الشهر', 'المستحق', 'يوم الاستحقاق', 'نهاية السماح', 'منتصف الشهر', 'نهاية الشهر', 'المسدد', 'المتبقي'], rows, {
             empty: 'لا توجد مستحقات في هذه الفترة.',
