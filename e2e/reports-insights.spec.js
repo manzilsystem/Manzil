@@ -121,7 +121,9 @@ test('expense variance report: preview, flags per category and stale guard', asy
     await expect(preview.locator('.sheet-table').first()).toBeVisible({ timeout: 15000 });
     await expect(preview).toContainText('الانحراف لكل تصنيف');
     await expect(preview).toContainText('صيانة');
-    await expect(preview).toContainText('ارتفاع ٢٠٠٪');
+    // الحالة كلمة واحدة، والنسبة في عمودها.
+    await expect(preview).toContainText('ارتفاع');
+    await expect(preview).toContainText('٢٠٠٪');
     await expect(preview).toContainText('تصنيف جديد');
     await expect(preview).toContainText('ضمن المتوسط');
     await expect(page.locator('#expenseVariancePrintBtn')).toBeEnabled();
