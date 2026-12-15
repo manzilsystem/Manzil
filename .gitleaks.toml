@@ -1,0 +1,70 @@
+# فحص أسرار في الـCI (gitleaks) على الملفات وتاريخ الكوميتات.
+#
+# القواعد مكتوبة هنا صراحةً بدل ما نعتمد على القواعد الافتراضية: القواعد الافتراضية
+# ما بتمسكش صيغ المشروع (sb_secret_، sbp_، gsk_)، فكان سر حقيقي بيعدّي. القواعد تحت
+# مغطّية صيغ المشروع + أهم الصيغ العامة.
+#
+# الاستثناءات ضيّقة ومكتوب سببها. ممنوع توسيعها لمسار كود كامل أو لملف عام:
+# ده بيحوّل الفحص لشكليات، والسر الحقيقي بيعدّي.
+
+# المفتاح العلني لـSupabase: علني بطبيعته، والحماية الفعلية في RLS على الجداول، والعميل
+# لازم يعرفه عشان يتصل. مسموح هو بس — أي sb_secret_ أو service_role هيتوقف.
+[allowlist]
+description = "المفتاح العلني لـSupabase فقط (علني بطبيعته ومحمي بـRLS)"
+regexTarget = "match"
+regexes = [
+    '''sb_publishable_[A-Za-z0-9_-]{20,}''',
+    # Placeholder في واجهة إدخال توكن GitHub: ghp_xxxxxxxxxxxxxxxxxxxx — نص إرشادي مش توكن.
+    '''gh[pousr]_x{8,}''',
+]
+paths = ['''^vendor/''', '''^test-results/''', '''^node_modules/''']
+
+[[rules]]
+id = "manzil-supabase-secret-key"
+description = "Supabase secret key — عمره ما ينفع في العميل ولا في المستودع"
+regex = '''sb_secret_[A-Za-z0-9_-]{20,}'''
+
+[[rules]]
+id = "manzil-supabase-access-token"
+description = "Supabase CLI access token"
+regex = '''\bsbp_[A-Za-z0-9]{20,}'''
+
+[[rules]]
+id = "manzil-groq-key"
+description = "Groq API key"
+regex = '''\bgsk_[A-Za-z0-9]{20,}'''
+
+[[rules]]
+id = "manzil-jwt"
+description = "JWT — توكن bearer أو مفتاح service_role بصيغة JWT"
+regex = '''eyJhbGciOi[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}'''
+
+[[rules]]
+id = "manzil-postgres-url"
+description = "Connection string فيه كلمة مرور"
+regex = '''postgres(?:ql)?://[^:\s/]+:[^@\s]+@'''
+
+[[rules]]
+id = "manzil-github-token"
+description = "GitHub token"
+regex = '''\bgh[pousr]_[A-Za-z0-9]{20,}'''
+
+[[rules]]
+id = "manzil-aws-access-key"
+description = "AWS access key id"
+regex = '''\bAKIA[0-9A-Z]{16}\b'''
+
+[[rules]]
+id = "manzil-private-key"
+description = "Private key block"
+regex = '''-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----'''
+
+[[rules]]
+id = "manzil-google-api-key"
+description = "Google API key"
+regex = '''\bAIza[0-9A-Za-z_-]{35}\b'''
+
+[[rules]]
+id = "manzil-stripe-live-key"
+description = "Stripe live secret key"
+regex = '''\bsk_live_[0-9A-Za-z]{20,}'''

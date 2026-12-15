@@ -17,6 +17,27 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # فحص أسرار مستقل عن الشيكات التانية: gitleaks على الملفات وتاريخ الكوميتات، بقواعد
+  # المشروع (.gitleaks.toml) اللي بتغطي sb_secret_/sbp_/gsk_/JWT/postgres. الخطوة دي
+  # هي اللي بتمنع سر حقيقي إنه يدخل في PR — فحص الملفات المتتبعة لوحده مش كفاية.
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # التاريخ كامل: سر اتشال من الشجرة لسه موجود في الكوميتات القديمة.
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+          tar -xzf /tmp/gitleaks.tar.gz -C /usr/local/bin gitleaks
+          gitleaks version
+      - name: Scan files and history for secrets
+        run: gitleaks git --config .gitleaks.toml --redact --no-banner --exit-code 1
+
   node-tests:
     name: Node regression tests
     runs-on: ubuntu-latest
