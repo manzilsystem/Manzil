@@ -2,7 +2,7 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 15/12 15:26 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 15/12 15:31 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
@@ -13,10 +13,11 @@
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1717 تغطية snapshot: PDF تقرير المتأخرات: فحوصات شغالة: 4/11 خلصت.
-- #1724 انحراف المصروفات: الحالة كلمة واحدة والنسبة في عمودها: فحوصات شغالة: 12/18 خلصت.
+- #1717 تغطية snapshot: PDF تقرير المتأخرات: فحوصات شغالة: 5/11 خلصت.
+- #1724 انحراف المصروفات: الحالة كلمة واحدة والنسبة في عمودها: فحوصات شغالة: 16/18 خلصت.
+- #1731 تغطية كل تقارير PDF + أرقام تقرير المتأخرات لاتيني: فحوصات شغالة: 9/18 خلصت.
 - نشر شغال: Deploy Pages على 3461d9f5 (بيتنفذ من 15/12 15:19).
-- فحوصات main نفسه: 13/20 خلصت.
+- فحوصات main نفسه: 21/23 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -50,10 +51,11 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | clean | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
-| [#1717](https://github.com/manzilsystem/Manzil/pull/1717) | تغطية snapshot: PDF تقرير المتأخرات | e48d15de | 4/11، فاشل 0، شغال 7 | blocked | فحوصات شغالة: 4/11 خلصت |
-| [#1724](https://github.com/manzilsystem/Manzil/pull/1724) | انحراف المصروفات: الحالة كلمة واحدة والنسبة في عمودها | 63175459 | 12/18، فاشل 0، شغال 6 | blocked | فحوصات شغالة: 12/18 خلصت |
+| [#1717](https://github.com/manzilsystem/Manzil/pull/1717) | تغطية snapshot: PDF تقرير المتأخرات | e48d15de | 5/11، فاشل 0، شغال 6 | blocked | فحوصات شغالة: 5/11 خلصت |
+| [#1724](https://github.com/manzilsystem/Manzil/pull/1724) | انحراف المصروفات: الحالة كلمة واحدة والنسبة في عمودها | 63175459 | 16/18، فاشل 0، شغال 2 | blocked | فحوصات شغالة: 16/18 خلصت |
 | [#1725](https://github.com/manzilsystem/Manzil/pull/1725) | كشوف الملاك: سطر «دفعة مقدمة (زيادة غير مخصصة)» بالأرقام | 1f1a29c3 | 18/18، فاشل 0، شغال 0 | clean | الفحوصات 18/18 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1726](https://github.com/manzilsystem/Manzil/pull/1726) | كشوف الملاك: توزيع الدفعة الزايدة على أقدم الشهور (FIFO) | c6f69775 | 18/18، فاشل 0، شغال 0 | clean | الفحوصات 18/18 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
+| [#1731](https://github.com/manzilsystem/Manzil/pull/1731) | تغطية كل تقارير PDF + أرقام تقرير المتأخرات لاتيني | 42d2bb25 | 9/18، فاشل 0، شغال 9 | blocked | فحوصات شغالة: 9/18 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -89,7 +91,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 3461d9f5 (15/12 15:19)، فحوصات 13/20 خضر
+- main: 3461d9f5 (15/12 15:19)، فحوصات 21/23 خضر
 - آخر نشر ناجح على Pages: كوميت 2c5f334a (15/12 15:23)
 - Deploy Pages 3461d9f5: in_progress (15/12 15:19)
 - Deploy Pages 2c5f334a: completed/success (15/12 15:08)
