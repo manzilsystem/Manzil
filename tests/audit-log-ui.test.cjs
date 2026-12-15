@@ -191,5 +191,7 @@ test('audit log reads newest first and shows the time of day', () => {
     assert.match(renderSrc, /const headers = \['التاريخ والوقت', 'المستخدم', 'الإجراء', 'التفاصيل'\]/);
     assert.match(renderSrc, /typeof formatDateTime === 'function' \? formatDateTime\(entry\.date\)/);
     assert.match(state, /function formatDateTime\(iso\)/);
-    assert.match(state, /toLocaleTimeString\('ar-EG',\{timeZone: tz, hour:'numeric', minute:'2-digit'\}\)/);
+    // الشاشة عربي-هندي زي ما هي: نفس تنسيق الوقت، واللغة بقت من السويتش (عربي افتراضيًا، لاتيني في مستند).
+    assert.match(state, /toLocaleTimeString\(loc,\{timeZone: tz, hour:'numeric', minute:'2-digit'\}\)/);
+    assert.match(state, /const loc = \(typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0\) \? 'ar-EG-u-nu-latn' : 'ar-EG';/);
 });

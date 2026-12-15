@@ -2348,13 +2348,17 @@ function flattenReportCloneColors(cloned) {
 }
 
 /**
- * الورق عربي-هندي زي الشاشة، والفاصل بس هو اللي بيتغيّر: «٬» رفيع لدرجة إن «٢٬٦٠٠» بتتقري
- * «٢٦٠٠» على A4، فكل ورقة (تصدير PDF وصفحة الطباعة) بتطلع بفاصلة لاتينية «,».
- * الأرقام نفسها بتفضل عربي-هندي — الحاجة الوحيدة اللي بتتحوّل هي الفواصل.
+ * الورق بيتطبع للمالك وللتصدير، فكل أرقامه لاتينية زي ملف Excel: الأرقام العربية-الهندية،
+ * والفواصل «٬» و«٫»، وعلامة النسبة «٪» بتتحوّل عند حدود المستند — تصدير PDF وصفحة الطباعة.
+ * التحويل هنا مش في كل فورمتر، عشان أي نص بيتحسب وقت بناء الموديل (زي سطر مطابقة أو وصف
+ * مقارنة) يتغطّى كمان، ومفيش تقرير بيفلت. الشاشة برّه المستند ما بتتغيّرش خالص.
  */
-const PAPER_SEPARATORS = { '٬': ',', '٫': '.' };
+const PAPER_SEPARATORS = { '٬': ',', '٫': '.', '٪': '%' };
+const PAPER_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 function paperSeparatorText(value) {
-    return String(value ?? '').replace(/[٬٫]/g, separator => PAPER_SEPARATORS[separator]);
+    return String(value ?? '')
+        .replace(/[\u0660-\u0669]/g, digit => String(digit.charCodeAt(0) - 0x0660))
+        .replace(/[٬٫٪]/g, separator => PAPER_SEPARATORS[separator]);
 }
 /** @returns {{node: Text, value: string}[]} النصوص اللي اتغيّرت، عشان الطباعة ترجّعها زي ما كانت. */
 function normalizeReportPaperSeparators(root) {
