@@ -414,7 +414,9 @@ test('expense variance preview renders stats and table, then exports csv, excel,
     assert.equal(snapshot.monthsInPeriod, 1);
     assert.match(elements.expenseVariancePreview.innerHTML, /تقرير انحراف المصروفات/);
     assert.match(elements.expenseVariancePreview.innerHTML, /صيانة/);
-    assert.match(elements.expenseVariancePreview.innerHTML, /ارتفاع (200|٢٠٠)[%٪]/);
+    // الحالة كلمة واحدة، والنسبة في عمودها (٢٠٠٪) — مش مكررة في الاتنين.
+    assert.match(elements.expenseVariancePreview.innerHTML, /ارتفاع/);
+    assert.match(elements.expenseVariancePreview.innerHTML, /(200|٢٠٠)[%٪]/);
     assert.match(elements.expenseVariancePreview.innerHTML, /تصنيف جديد/);
     assert.equal(elements.expenseVariancePrintBtn.disabled, false);
     api.exportExpenseVarianceCsv();
