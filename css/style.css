@@ -8993,6 +8993,8 @@ body.owner-mode .header-more { display: none !important; }
 
 /* كروت المعاينة في اللايت خلفيتها فاتحة، وبعض نصوصها كانت بتاخد حبر الأسطح
    الغامقة (شبه أبيض) فبتختفي: «معاينة الإيصال» و«معاينة تجريبية…» كانوا 1.10.
-   في اللايت بس بنسندهم لحبر غامق موجود في التطبيق. */
+   ونفس الحكاية في سطر «واتساب — إيصال منزل» (1.55). في اللايت بس بنسندهم
+   لحبر غامق موجود في التطبيق. */
 [data-theme="light"] #settingsModal .settings-preview-head b { color: var(--c-text); }
 [data-theme="light"] #settingsModal .settings-preview-head small { color: var(--c-text-2); }
+[data-theme="light"] #settingsModal .settings-phone-bar b { color: var(--c-text-2); }
