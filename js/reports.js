@@ -3654,7 +3654,9 @@ function renderUnitReportPdfHtmlBody(statement) {
             'تقرير وحدة — شقة ', esc(resident.apartmentNumber || '—')
         ], [
             esc(resident.name || '—'), resident.floor ? ' • ' + esc(floorBandLabel(resident.floor)) : '',
-            ' • الفترة: ', esc(displayMonth(statement.rangeLabel))
+            ' • الفترة: ', esc(displayMonth(statement.rangeLabel)),
+            // سطر الأساس: التقرير مالهوش شاشة، فالورق هو المكان الوحيد اللي بيظهر فيه.
+            ' • ' + esc(reportBasisLine('statement'))
         ]),
         '<section style="margin-bottom:18px"><h3 style="font-size:14px;margin:0 0 8px">بيانات الوحدة</h3>',
         '<table style="width:100%;border-collapse:collapse;font-size:11px"><tbody>', profileRows, '</tbody></table></section>',
