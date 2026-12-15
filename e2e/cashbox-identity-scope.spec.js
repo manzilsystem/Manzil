@@ -44,7 +44,12 @@ test('an uncertain transfer draft is discarded when the manager identity changes
     await page.locator('#cashTransferTo').selectOption('development');
     await page.locator('#cashTransferAmount').fill('20');
     await page.locator('#cashTransferNotes').fill('ملاحظة المدير الجديد');
-    await page.evaluate(() => submitCashTransfer(new Event('submit')));
+    // التحويل بقى بيسأل تأكيد بالأرقام: بنلغي التأكيد، لأن الاختبار ده عن مسودة
+    // التحويل نفسها مش عن تنفيذها.
+    await page.evaluate(() => { submitCashTransfer(new Event('submit')); });
+    await expect(page.locator('#appConfirmModal')).toBeVisible();
+    await page.locator('#appConfirmModal .ds-modal__close').click();
+    await expect(page.locator('#appConfirmModal')).toBeHidden();
 
     await expect(page.locator('#cashTransferNotes')).toHaveValue('ملاحظة المدير الجديد');
     await expect(page.getByText('تمت استعادة بيانات تحويل سابق غير مؤكد.')).toHaveCount(0);

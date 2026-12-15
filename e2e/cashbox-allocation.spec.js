@@ -220,6 +220,10 @@ test('editing a collection moves its amount between cash boxes', async ({ page }
 
     await page.locator('#incomeEditCashAccount').selectOption('emergency');
     await page.locator('#incomeEditSubmitButton').click();
+    // تعديل حركة مالية موجودة بيسأل تأكيد بالأرقام، والافتراضي إلغاء.
+    await expect(page.locator('#appConfirmModal')).toBeVisible();
+    await expect(page.locator('#appConfirmMessage')).toContainText('الصندوق من الخزنة الرئيسية إلى صندوق الصيانة الطارئة');
+    await page.locator('#appConfirmSubmit').click();
     await expect(page.locator('#incomeEditModal')).toBeHidden();
 
     const stored = await page.evaluate(() => state.income.map(item => ({

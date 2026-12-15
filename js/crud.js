@@ -1797,6 +1797,30 @@ async function handleResidentSubmit(e) {
         toast('تعذر العثور على الشقة. أعد تحميل البيانات ثم حاول مرة أخرى.', 'error');
         return;
     }
+    // تعديل بيانات مالك موجود: تأكيد بالبيانات اللي بتتغيّر فعلاً، والافتراضي إلغاء.
+    if (existingResident && typeof appConfirmRecord === 'function') {
+        const changes = [];
+        if (name !== String(existingResident.name || '')) {
+            changes.push(`الاسم من «${String(existingResident.name || '')}» إلى «${name}»`);
+        }
+        if (apartmentNumber !== String(existingResident.apartmentNumber || '')) {
+            changes.push(`رقم الشقة من ${toArabicDigits(existingResident.apartmentNumber || '')} إلى ${toArabicDigits(apartmentNumber)}`);
+        }
+        if (phone !== latinIdentifierDigits(String(existingResident.phone || ''))) {
+            changes.push('رقم الموبايل');
+        }
+        if (changes.length) {
+            const confirmed = await appConfirmRecord({
+                title: 'تأكيد تعديل بيانات المالك',
+                message: `تعديل بيانات شقة ${toArabicDigits(apartmentNumber)}: ${changes.join('، ')}.`,
+                acceptLabel: 'احفظ التعديل',
+                tone: 'neutral',
+                focusCancel: true
+            });
+            if (confirmed !== true) return;
+        }
+    }
+
     const unchangedLegacyLocation = existingResident
         && normalizeApartmentDigits(existingResident.floor || '') === floor
         && normalizeApartmentDigits(existingResident.apartmentNumber || '') === apartmentNumber;
@@ -3648,6 +3672,31 @@ async function handleIncomeEditSubmit(event) {
         return;
     }
 
+    // تأكيد تعديل حركة مالية موجودة: بالأرقام القديمة والجديدة، والافتراضي هو الإلغاء.
+    if (typeof appConfirmRecord === 'function') {
+        const changes = [];
+        const previousAmount = Number(payment.amount) || 0;
+        if (amountCents !== Math.round(previousAmount * 100)) {
+            changes.push(`المبلغ من ${fmtMoney(previousAmount)} إلى ${fmtMoney(amountCents / 100)}`);
+        }
+        if (month !== payment.month) {
+            changes.push(`الشهر من ${displayMonth(payment.month)} إلى ${displayMonth(month)}`);
+        }
+        if (cashAccountCode !== (payment.cashAccountCode || 'main')) {
+            changes.push(`الصندوق من ${getCashAccountLabel(payment.cashAccountCode || 'main')} إلى ${getCashAccountLabel(cashAccountCode)}`);
+        }
+        if (changes.length) {
+            const confirmed = await appConfirmRecord({
+                title: 'تأكيد تعديل التحصيل',
+                message: `تعديل تحصيل شقة ${toArabicDigits(resident.apartmentNumber)} (${resident.name}): ${changes.join('، ')}.`,
+                acceptLabel: 'احفظ التعديل',
+                tone: 'neutral',
+                focusCancel: true
+            });
+            if (confirmed !== true) return;
+        }
+    }
+
     const assistantRequestId = crudBeginAssistantOperationCommit('income');
     if (assistantRequestId === false) return;
     incomeSaving = true;
@@ -3918,6 +3967,31 @@ async function handleExpenseSubmit(e) {
         previewExpense();
         return;
     }
+    // تعديل مصروف موجود = حركة مالية اتغيّرت: تأكيد بالأرقام، والافتراضي إلغاء.
+    if (existingExpense && typeof appConfirmRecord === 'function') {
+        const changes = [];
+        const previousAmount = Number(existingExpense.amount) || 0;
+        if (Math.round(amount * 100) !== Math.round(previousAmount * 100)) {
+            changes.push(`المبلغ من ${fmtMoney(previousAmount)} إلى ${fmtMoney(amount)}`);
+        }
+        if (month !== existingExpense.month) {
+            changes.push(`الشهر من ${displayMonth(existingExpense.month)} إلى ${displayMonth(month)}`);
+        }
+        if (cashAccountCode !== (existingExpense.cashAccountCode || 'main')) {
+            changes.push(`الصندوق من ${crudCashAccountLabel(existingExpense.cashAccountCode || 'main')} إلى ${crudCashAccountLabel(cashAccountCode)}`);
+        }
+        if (changes.length) {
+            const confirmed = await appConfirmRecord({
+                title: 'تأكيد تعديل المصروف',
+                message: `تعديل مصروف «${existingExpense.title}»: ${changes.join('، ')}.`,
+                acceptLabel: 'احفظ التعديل',
+                tone: 'neutral',
+                focusCancel: true
+            });
+            if (confirmed !== true) return;
+        }
+    }
+
     const assistantRequestId = crudBeginAssistantOperationCommit('expense');
     if (assistantRequestId === false) return;
     expenseSaving = true;
