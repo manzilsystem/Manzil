@@ -6917,6 +6917,13 @@ body.offline-banner-on header.sticky.top-0 { top: var(--offline-banner-h, 0px); 
 .report-answer-more b { color: var(--text-main); font-weight: var(--weight-800); font-variant-numeric: tabular-nums; }
 .sheet-table .cell-main { display: inline; font-weight: var(--weight-700); }
 .sheet-table .cell-sub { display: inline; margin-inline-start: var(--space-50); color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-600); }
+/* خلاصة التقرير: القيمة تحت العنوان على نفس السطر في كل الخانات.
+   الخانة اللي تحتها سطر تفصيل بتبقى أطول، والتوسيط العمودي بيزح قيمتها لفوق
+   فتختلف عن الخانات التانية (١٩px على ٣٩٠). المحاذاة من فوق بتخلي الثلاثة متساويين. */
+@media screen {
+    .report-answer-item { justify-content: flex-start; }
+}
+
 @media (max-width: 639.98px) {
     .sheet-table .cell-main { display: block; }
     .sheet-table .cell-sub { display: block; margin-inline-start: var(--space-none); margin-top: var(--space-20); }
