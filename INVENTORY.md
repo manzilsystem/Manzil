@@ -2,21 +2,21 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 15/12 13:55 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 15/12 13:58 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
-- 1490 PR مدموجة على main كلها، منها 37 في آخر ٢٤ ساعة (محسوبة من آخر 90 دمج مقروءين من GitHub).
+- 1490 PR مدموجة على main كلها، منها 36 في آخر ٢٤ ساعة (محسوبة من آخر 90 دمج مقروءين من GitHub).
 - آخر دمج: #1718 الدفعة ٩: أساس الحساب في انحراف المصروفات (15/12 13:45).
 - الموقع بيقدم النسخة 1.4.2 (manzil-8cec47a9d7) من الكوميت 1d27e010 وآخر main هو 10729bf3، يعني النشر لسه وراه.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1720 fix(settings): قيمة خانات النسخ الاحتياطي ما تخرجش بره الخانة على ٣٩٠: فحوصات شغالة: 10/17 خلصت.
-- #1721 الدفعة ١٠: أساس الحساب في كشوف حسابات الملاك: فحوصات شغالة: 13/18 خلصت.
+- #1720 fix(settings): قيمة خانات النسخ الاحتياطي ما تخرجش بره الخانة على ٣٩٠: فحوصات شغالة: 11/17 خلصت.
+- #1721 الدفعة ١٠: أساس الحساب في كشوف حسابات الملاك: فحوصات شغالة: 16/18 خلصت.
 - نشر شغال: Deploy Pages على 10729bf3 (بيتنفذ من 15/12 13:45).
-- فحوصات main نفسه: 14/21 خلصت.
+- فحوصات main نفسه: 21/23 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -50,8 +50,8 @@
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
 | [#1717](https://github.com/manzilsystem/Manzil/pull/1717) | تغطية snapshot: PDF تقرير المتأخرات | a9c2df73 | 11/11، فاشل 0، شغال 0 | clean | الفحوصات 11/11 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
-| [#1720](https://github.com/manzilsystem/Manzil/pull/1720) | fix(settings): قيمة خانات النسخ الاحتياطي ما تخرجش بره الخانة على ٣٩٠ | 5ad94981 | 10/17، فاشل 0، شغال 7 | blocked | فحوصات شغالة: 10/17 خلصت |
-| [#1721](https://github.com/manzilsystem/Manzil/pull/1721) | الدفعة ١٠: أساس الحساب في كشوف حسابات الملاك | b9e13180 | 13/18، فاشل 0، شغال 5 | blocked | فحوصات شغالة: 13/18 خلصت |
+| [#1720](https://github.com/manzilsystem/Manzil/pull/1720) | fix(settings): قيمة خانات النسخ الاحتياطي ما تخرجش بره الخانة على ٣٩٠ | 5ad94981 | 11/17، فاشل 0، شغال 6 | blocked | فحوصات شغالة: 11/17 خلصت |
+| [#1721](https://github.com/manzilsystem/Manzil/pull/1721) | الدفعة ١٠: أساس الحساب في كشوف حسابات الملاك | b9e13180 | 16/18، فاشل 0، شغال 2 | unstable | فحوصات شغالة: 16/18 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -87,9 +87,9 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 10729bf3 (15/12 13:45)، فحوصات 14/21 خضر
+- main: 10729bf3 (15/12 13:45)، فحوصات 21/23 خضر
 - آخر نشر ناجح على Pages: كوميت 1d27e010 (15/12 13:49)
-- Deploy Pages 10729bf3: in_progress (15/12 13:45)
+- Deploy Pages 10729bf3: waiting (15/12 13:45)
 - Deploy Pages 1d27e010: completed/success (15/12 13:29)
 - Deploy Pages a62fd0b3: completed/success (15/12 13:20)
 - Deploy Pages f57315e6: completed/success (15/12 13:13)
