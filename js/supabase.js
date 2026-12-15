@@ -834,16 +834,40 @@ window.manzilAssistantChatStore = Object.freeze({
 const NOTIFICATIONS_REFRESH_MIN_GAP_MS = 5000;
 let notificationsRefreshInFlight = false;
 let notificationsRefreshedAt = 0;
+/* حالة تحميل الإشعارات: 'loading' قبل ما الطلب يخلص، 'ready' لما تبقى القايمة
+   هي الحقيقة، و'error' لو الطلب فشل. الواجهة بتفرّق بين التلاتة عشان ما تقولش
+   «مفيش إشعارات» وهي لسه بتجيب أو الطلب وقع. */
+let notificationsLoadState = 'ready';
+let notificationsLoadError = null;
+
+/** إعادة رسم سطح الإشعارات المفتوح بس (لوحة المدير أو لوحة المالك).
+    لو مفيش لوحة مفتوحة مفيش حاجة تترسم — نفس عقد المسار القديم. */
+function renderNotificationsSurface() {
+    if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+    const id = currentUserRole === 'owner' ? 'ownerNotificationsMenu' : 'managerNotificationsMenu';
+    const menu = document.getElementById(id);
+    if (!menu || menu.classList.contains('hidden')) return;
+    if (currentUserRole === 'owner') {
+        if (typeof renderOwnerNotificationsMenu === 'function') renderOwnerNotificationsMenu();
+    } else if (typeof renderManagerNotifications === 'function') {
+        renderManagerNotifications();
+    }
+}
 
 async function refreshNotificationsFromServer(options = {}) {
     const role = currentUserRole;
     if ((role !== 'owner' && role !== 'manager') || !activeSession?.user?.id || !activeBuildingId || !supabaseStateLoaded) return false;
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+    // مفيش طلب هيتعمل دلوقتي (أوفلاين أو الطلب الأخير لسه قريب): الحالة اللي عندنا
+    // هي آخر حقيقة معروفة، فبنطلع من «بيتحمّل» بدل ما نعلّق الواجهة عليه.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) { notificationsLoadState = 'ready'; renderNotificationsSurface(); return false; }
     if (notificationsRefreshInFlight) return false;
     const now = Date.now();
-    if (!options.force && now - notificationsRefreshedAt < NOTIFICATIONS_REFRESH_MIN_GAP_MS) return false;
+    if (!options.force && now - notificationsRefreshedAt < NOTIFICATIONS_REFRESH_MIN_GAP_MS) { notificationsLoadState = 'ready'; renderNotificationsSurface(); return false; }
     notificationsRefreshInFlight = true;
     notificationsRefreshedAt = now;
+    notificationsLoadState = 'loading';
+    notificationsLoadError = null;
+    renderNotificationsSurface();
     const session = activeSession;
     const buildingId = activeBuildingId;
     try {
@@ -866,9 +890,13 @@ async function refreshNotificationsFromServer(options = {}) {
         return true;
     } catch (error) {
         console.warn('Could not refresh notifications:', error);
+        notificationsLoadError = error;
+        notificationsLoadState = 'error';
         return false;
     } finally {
         notificationsRefreshInFlight = false;
+        if (notificationsLoadState === 'loading') notificationsLoadState = 'ready';
+        renderNotificationsSurface();
     }
 }
 

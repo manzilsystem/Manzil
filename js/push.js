@@ -168,7 +168,7 @@ function pushControlHtml() {
         ? `<button type="button" class="push-control-btn${state === 'disabled' ? ' push-control-btn-primary' : ''}" data-on="click" data-action="togglePush">${state === 'enabled' ? 'إيقاف الإشعارات' : 'تفعيل الإشعارات'}</button>`
         : '';
     const icon = { enabled: 'fa-bell', disabled: 'fa-bell', denied: 'fa-bell-slash', unsupported: 'fa-bell-slash' }[state];
-    return `<div class="push-control" data-push-state="${state}"><i class="fa-solid ${icon} push-control-icon" aria-hidden="true"></i><p class="text-xs text-slate-400">${text}</p>${button}</div>`;
+    return `<div class="push-control" data-push-state="${state}"><i class="fa-solid ${icon} push-control-icon" aria-hidden="true"></i><p class="text-xs">${text}</p>${button}</div>`;
 }
 
 // PWA install prompt for owners. Chrome/Edge on Android hand us an install

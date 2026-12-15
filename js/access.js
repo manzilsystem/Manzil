@@ -1856,6 +1856,16 @@ function renderOwnerNotificationsBell() {
 /* لوحة الجرس هي المدخل الوحيد للإشعارات في بوابة المالك: القائمة كاملة هنا —
    الصفوف وشارة الشقة و«اعتبر الكل مقروءًا» والحالة الفاضية. مفيش سطر إشعارات
    تاني في الصفحة، ومفيش زر «عرض الإشعارات» بيودّي على مكان تاني. */
+/** جسم لوحة إشعارات المالك: تحميل/خطأ/صفوف، والفاضي بعد ما الطلب يخلص فعلًا. */
+function notificationsPanelBody(rowsHtml, emptyHtml) {
+    const loadState = typeof notificationsLoadState === 'string' ? notificationsLoadState : 'ready';
+    if (!rowsHtml && (loadState === 'loading' || loadState === 'error')) {
+        const card = notificationsStateCard(loadState);
+        if (card) return card.outerHTML;
+    }
+    return rowsHtml || emptyHtml;
+}
+
 function renderOwnerNotificationsMenu() {
     const menu = document.getElementById('ownerNotificationsMenu');
     if (!menu) return;
@@ -1865,7 +1875,7 @@ function renderOwnerNotificationsMenu() {
             <p class="ow-sheet-title">إشعارات حسابك</p>
             ${unread ? '<button type="button" data-on="click" data-action="markAllOwnerNotificationsRead" class="owner-notice-btn min-h-11">اعتبر الكل مقروءًا</button>' : ''}
         </div>
-        <div class="ow-sheet-body">${ownerNotificationsListHtmlCache || '<div class="ds-state ds-state--inline"><p class="ds-state__text">لا توجد إشعارات حتى الآن.</p></div>'}</div>`;
+        <div class="ow-sheet-body">${notificationsPanelBody(ownerNotificationsListHtmlCache, '<div class="ds-state ds-state--inline"><p class="ds-state__text">لا توجد إشعارات حتى الآن.</p></div>')}</div>`;
 }
 
 function toggleOwnerNotificationsMenu(force) {
@@ -1943,6 +1953,34 @@ function toggleManagerNotificationGroup(bucket) {
     renderManagerNotifications();
 }
 
+/* بطاقة حالة من عائلة .ds-state — تحميل أو خطأ. الزرار هنا بيستخدم نفس
+   التفويض (data-on/data-action) عشان يفضل شغال بعد أي innerHTML. */
+function notificationsStateCard(kind) {
+    const DSref = typeof DS !== 'undefined' ? DS : null;
+    if (!DSref || typeof document === 'undefined') return null;
+    if (kind === 'loading' && typeof DSref.loadingState === 'function') {
+        return DSref.loadingState({ inline: true, message: 'لحظة… بنجيب إشعاراتك' });
+    }
+    if (kind === 'error' && typeof DSref.errorState === 'function') {
+        const card = DSref.errorState({ inline: true, error: (typeof notificationsLoadError !== 'undefined' ? notificationsLoadError : null) });
+        if (!card) return null;
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'ds-btn ds-btn--secondary';
+        retry.setAttribute('data-on', 'click');
+        retry.setAttribute('data-action', 'retryNotificationsLoad');
+        retry.textContent = 'حاول تاني';
+        card.appendChild(retry);
+        return card;
+    }
+    return null;
+}
+
+/** «حاول تاني» في بطاقة خطأ الإشعارات. */
+function retryNotificationsLoad() {
+    if (typeof refreshNotificationsFromServer === 'function') refreshNotificationsFromServer({ force: true });
+}
+
 function renderManagerNotifications() {
     const control = document.getElementById('managerNotificationsControl');
     if (!control) return;
@@ -1965,6 +2003,11 @@ function renderManagerNotifications() {
     );
     if (!menu) return;
     if (!list.length) {
+        const loadState = typeof notificationsLoadState === 'string' ? notificationsLoadState : 'ready';
+        if (loadState === 'loading' || loadState === 'error') {
+            const card = notificationsStateCard(loadState);
+            if (card) { menu.replaceChildren(card); return; }
+        }
         menu.innerHTML = '<div class="ds-state ds-state--inline"><p class="ds-state__text">لا توجد إشعارات حتى الآن.</p></div>';
         return;
     }

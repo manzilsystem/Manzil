@@ -119,6 +119,34 @@
         return el;
     };
 
+    /* حالة تحميل من نفس عائلة .ds-state: نفس الأيقونة ونفس النص، عشان القايمة
+       ما تقولش «مفيش بيانات» وهي لسه بتجيب. النسخة المختصرة تنفع جوه كارت أو قايمة. */
+    DS.loadingState = function loadingState(options) {
+        const doc = global.document;
+        if (!doc) return null;
+        const opts = options || {};
+        const el = doc.createElement('div');
+        el.className = 'ds-state ds-state--loading' + (opts.inline ? ' ds-state--inline' : '') + (opts.embedded ? ' ds-state--embedded' : '');
+        el.setAttribute('role', 'status');
+        el.setAttribute('aria-live', 'polite');
+        const icon = doc.createElement('span');
+        icon.className = 'ds-state__icon';
+        icon.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>';
+        el.appendChild(icon);
+        if (opts.title) {
+            const title = doc.createElement('p');
+            title.className = 'ds-state__title';
+            title.textContent = opts.title;
+            el.appendChild(title);
+        }
+        const text = doc.createElement('p');
+        text.className = 'ds-state__text';
+        text.textContent = opts.message || 'لحظة… بنجيب البيانات';
+        el.appendChild(text);
+        if (opts.host) opts.host.replaceChildren(el);
+        return el;
+    };
+
     DS.errorMessage = function errorMessage(error) {
         if (global.navigator && global.navigator.onLine === false) return DS.errors.offline;
         const raw = String((error && (error.message || error.error_description || error.hint)) || error || '').toLowerCase();
