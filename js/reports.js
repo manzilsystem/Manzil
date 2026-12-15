@@ -2573,12 +2573,11 @@ function renderExpensesReportHtml(report) {
     return `
         <div class="report-preview-flow">
             ${renderReportHeader('تقرير المصروفات · ' + (state.buildingName || 'العمارة'), [
-            (typeof reportBasisNote === 'function' ? reportBasisNote('expenses') : ''),
                 'تقرير المصروفات ' + esc(displayMonth(report.rangeLabel)) +
                     (report.cashAccountFilter ? ' • الصندوق: ' + esc(report.cashAccountLabel) : '') +
                     (report.categoryFilter ? ' • التصنيف: ' + esc(report.categoryLabel) : ''),
                 'تم الإنشاء ' + esc(reportPrintedAtLabel())
-            ])}
+            ], { basisId: 'expenses' })}
             ${renderReportStatTiles([
                 { label: 'إجمالي المصروف', cents: totals.expenseCents, tone: 'rose' },
                 { label: 'عدد الحركات', text: fmtNum(totals.count) },
@@ -3915,7 +3914,9 @@ function renderExpensesReportPdfHtmlBody(report) {
             report.categoryFilter ? ' • التصنيف: ' + esc(report.categoryLabel) : ''
         ], [
             'المدير: ', esc(resolveManagerName()),
-            ' • تم الإنشاء ', esc(generatedAtLabel)
+            ' • تم الإنشاء ', esc(generatedAtLabel),
+            // الأساس باسمه وشرحه في رأس المطبوع، زي الشاشة بالحرف.
+            ' • ' + esc(reportBasisLine('expenses'))
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(summaryItems)),
         reportPdfSection('المصروف حسب التصنيف', reportPdfTable(['التصنيف', 'عدد الحركات', 'المبلغ', 'النسبة'], categoryRows)),
