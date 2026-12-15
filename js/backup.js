@@ -494,17 +494,25 @@ function isValidBackup(data) {
             && new Date(value + 'T00:00:00Z').toISOString().slice(0, 10) === value);
     if (!data.residents.every(r => r && typeof r === 'object' && validId(r.id) && typeof r.name === 'string' && typeof r.apartmentNumber === 'string' && (r.phone === undefined || typeof r.phone === 'string') && (r.floor === undefined || r.floor === null || typeof r.floor === 'string') && (r.notes === undefined || typeof r.notes === 'string') && validAmount(r.monthlyAmount ?? 0))) return false;
     // A suspension is stored in its own table, but the exported file still carries it on the resident.
+    // A period with no review month is open on purpose: the apartment stays paused until it is brought back.
     const validBillingStatus = value => value === undefined || value === null || (
         typeof value === 'object' && !Array.isArray(value)
         && value.status === 'suspended'
         && /^\d{4}-(0[1-9]|1[0-2])(-01)?$/.test(String(value.sinceMonth))
-        && /^\d{4}-(0[1-9]|1[0-2])(-01)?$/.test(String(value.reviewMonth))
-        && String(value.reviewMonth).slice(0, 7) > String(value.sinceMonth).slice(0, 7)
+        && (value.reviewMonth === undefined || value.reviewMonth === null || value.reviewMonth === ''
+            || (/^\d{4}-(0[1-9]|1[0-2])(-01)?$/.test(String(value.reviewMonth))
+                && String(value.reviewMonth).slice(0, 7) > String(value.sinceMonth).slice(0, 7)))
         && (value.reason === undefined || (typeof value.reason === 'string' && value.reason.length <= 40))
         && (value.note === undefined || value.note === null || (typeof value.note === 'string' && value.note.length <= 500)));
+    const validBillingPeriods = value => value === undefined || value === null || (
+        Array.isArray(value)
+        && value.length <= 50
+        && value.every(period => period && validBillingStatus(period))
+        && new Set(value.map(period => String(period.sinceMonth).slice(0, 7))).size === value.length);
     if (!data.residents.every(r =>
         (r.isRented === undefined || typeof r.isRented === 'boolean')
         && validBillingStatus(r.billingStatus)
+        && validBillingPeriods(r.billingPeriods)
         && (r.tenantName === undefined || r.tenantName === null || typeof r.tenantName === 'string' && r.tenantName.length <= 200)
         && (r.tenantPhone === undefined || r.tenantPhone === null || typeof r.tenantPhone === 'string' && r.tenantPhone.length <= 60)
         && validOptionalDate(r.leaseStart)
@@ -652,22 +660,38 @@ function isValidBackup(data) {
 
 // A suspension is written through its own RPC, never through the building snapshot, so an import has to
 // carry it across by hand. Without this a suspended apartment comes back active on the next load.
+// The file may carry several periods per apartment (a flat can be paused more than once), and a period
+// without a review month is open: it stays paused until somebody brings it back.
 async function restoreImportedBillingStatuses(previousState) {
     if (typeof setResidentBillingStatusRemote !== 'function') return [];
-    const normalize = value => typeof normalizeBillingStatus === 'function' ? normalizeBillingStatus(value) : null;
-    const before = new Map(((previousState && previousState.residents) || []).map(resident => [resident.id, normalize(resident.billingStatus)]));
+    const periodsOf = resident => (typeof getResidentBillingPeriods === 'function' ? getResidentBillingPeriods(resident) : []);
+    const keyOf = period => JSON.stringify(period);
+    const before = new Map(((previousState && previousState.residents) || []).map(resident => [resident.id, periodsOf(resident)]));
     const failures = [];
     for (const resident of state.residents || []) {
-        const next = normalize(resident.billingStatus);
-        const current = before.get(resident.id) || null;
-        if (JSON.stringify(next) === JSON.stringify(current)) continue;
+        const nextPeriods = periodsOf(resident);
+        const currentPeriods = before.get(resident.id) || [];
+        const currentKeys = new Set(currentPeriods.map(keyOf));
+        const nextKeys = new Set(nextPeriods.map(keyOf));
+        const added = nextPeriods.filter(period => !currentKeys.has(keyOf(period)));
+        // A period the file no longer carries is removed: the file says those months were billed, so the
+        // restore has to leave the server exactly as the file has it.
+        const removed = currentPeriods.filter(period => !nextKeys.has(keyOf(period)));
+        if (!added.length && !removed.length) continue;
         try {
-            await setResidentBillingStatusRemote(resident.id, next);
-            resident.billingStatus = next;
+            for (const period of added) await setResidentBillingStatusRemote(resident.id, period);
+            for (const period of removed) await setResidentBillingStatusRemote(resident.id, null, { removePeriod: period.sinceMonth });
+            resident.billingPeriods = nextPeriods;
+            resident.billingStatus = nextPeriods.length && typeof getResidentBillingPeriod === 'function'
+                ? getResidentBillingPeriod({ billingPeriods: nextPeriods })
+                : (nextPeriods[nextPeriods.length - 1] || null);
         } catch (error) {
             console.error('Could not restore apartment billing status:', error);
             // Keep the screen on what the server actually holds instead of a suspension that is not saved.
-            resident.billingStatus = current;
+            resident.billingPeriods = currentPeriods;
+            resident.billingStatus = currentPeriods.length && typeof getResidentBillingPeriod === 'function'
+                ? getResidentBillingPeriod({ billingPeriods: currentPeriods })
+                : (currentPeriods[currentPeriods.length - 1] || null);
             failures.push(`${resident.name} - شقة ${typeof toArabicDigits === 'function' ? toArabicDigits(String(resident.apartmentNumber ?? '')) : resident.apartmentNumber}`);
         }
     }

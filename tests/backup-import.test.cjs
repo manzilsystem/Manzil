@@ -40,12 +40,28 @@ function createImportHarness(fileContent, options = {}) {
                 return match ? `${match[1]}-${match[2]}-01` : null;
             };
             const sinceMonth = month(value.sinceMonth);
-            const reviewMonth = month(value.reviewMonth);
-            if (!sinceMonth || !reviewMonth || reviewMonth <= sinceMonth) return null;
+            if (!sinceMonth) return null;
+            const hasReview = !(value.reviewMonth === undefined || value.reviewMonth === null || value.reviewMonth === '');
+            const reviewMonth = hasReview ? month(value.reviewMonth) : null;
+            if (hasReview && (!reviewMonth || reviewMonth <= sinceMonth)) return null;
             return { status: 'suspended', sinceMonth, reviewMonth, reason: value.reason || 'other', note: String(value.note || '').trim() };
         },
-        setResidentBillingStatusRemote: async (id, status) => {
-            calls.billingWrites.push({ id, status });
+        // Same shape as the app's period helpers: a flat can be paused more than once, and an open period
+        // (reviewMonth null) is a valid suspension.
+        getResidentBillingPeriods: resident => {
+            const list = Array.isArray(resident && resident.billingPeriods) ? resident.billingPeriods : [];
+            const normalized = list.map(period => sandbox.normalizeBillingStatus(period)).filter(Boolean)
+                .sort((a, b) => a.sinceMonth.localeCompare(b.sinceMonth));
+            if (normalized.length) return normalized;
+            const single = sandbox.normalizeBillingStatus(resident && resident.billingStatus);
+            return single ? [single] : [];
+        },
+        getResidentBillingPeriod: resident => {
+            const periods = sandbox.getResidentBillingPeriods(resident);
+            return periods.length ? periods[periods.length - 1] : null;
+        },
+        setResidentBillingStatusRemote: async (id, status, writeOptions) => {
+            calls.billingWrites.push({ id, status, options: writeOptions || null });
             if (options.billingWriteFails) throw new Error('billing_status_not_saved');
         },
         confirm: () => options.confirm ?? true,

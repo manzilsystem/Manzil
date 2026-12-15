@@ -87,11 +87,41 @@ test('the reason modal saves the suspension and can resume the apartment', async
     await page.evaluate(() => closeModal('apartmentSheet'));
 });
 
-test('the review month must come after the start month', async ({ page }) => {
+test('the return month can never be set before the start month', async ({ page }) => {
     await seed(page);
     await page.evaluate(() => openResidentSuspendModal('r1'));
-    const since = await page.inputValue('#residentSuspendSince');
-    await page.evaluate(v => { document.getElementById('residentSuspendReview').removeAttribute('required'); document.getElementById('residentSuspendReview').value = v; }, since);
+    const since = await arDateValue(page, '#residentSuspendSince');
+    // The month control itself refuses anything earlier than the start, and the save repeats the rule.
+    const min = await page.locator('#residentSuspendReview').evaluate(el => el.getAttribute('min'));
+    expect(min).toBe(since);
+    await page.evaluate(() => { document.getElementById('residentSuspendReview').value = '2020-01'; });
     await page.locator('#residentSuspendForm button[type="submit"]').click();
     expect(await page.evaluate(() => window.__remoteCalls.length)).toBe(0);
+});
+
+test('an apartment can be suspended with no return month and stays paused until it is brought back', async ({ page }) => {
+    await seed(page);
+    await page.evaluate(() => openResidentSuspendModal('r1'));
+    await expect(page.locator('#residentSuspendModal')).toBeVisible();
+    // The return month is optional now: saving with it empty keeps the flat paused with no end date.
+    await page.selectOption('#residentSuspendReason', 'vacant');
+    if (process.env.SUSPEND_SHOTS) await page.screenshot({ path: `${process.env.SUSPEND_SHOTS}/open-suspend-modal-${test.info().project.name}.png` });
+    await page.locator('#residentSuspendForm button[type="submit"]').click();
+    await expect(page.locator('#residentSuspendModal')).toBeHidden();
+    const call = await page.evaluate(() => window.__remoteCalls[0]);
+    expect(call.status).toMatchObject({ status: 'suspended', reason: 'vacant', reviewMonth: null });
+    const result = await page.evaluate(() => {
+        const flat = state.residents.find(r => r.id === 'r1');
+        return {
+            current: getResidentCurrentBillingState(flat),
+            note: residentBillingStatusNote(flat),
+            monthCharge: getSubscriptionAmountForMonth(flat, monthKeyToLabel(flat.billingStatus.sinceMonth)),
+            months: getResidentBillingPeriods(flat).length
+        };
+    });
+    expect(result.current).toBe('suspended');
+    expect(result.note).toContain('معلّقة من');
+    expect(result.months).toBe(1);
+    // The suspended month itself costs nothing: the suspension never adds a due.
+    expect(result.monthCharge).toBe(0);
 });

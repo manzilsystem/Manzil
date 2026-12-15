@@ -1873,6 +1873,37 @@ function renderResidentsGrid(options) {
         chipsBox.innerHTML = chips.map(chip => `<button type="button" class="residents-chip${chip.key === 'due' ? ' is-due' : ''}${statusFilter === chip.key ? ' is-active' : ''}" data-on="click" data-action="setResidentStatusFilter" data-args='${esc(JSON.stringify([chip.key]))}' aria-pressed="${statusFilter === chip.key ? 'true' : 'false'}"><span>${esc(chip.label)}</span><b>${fmtNum(chip.count)}</b></button>`).join('');
     }
 
+    // قايمة «الشقق المعلّقة»: لما المدير يفلتر على «معلّقة» يشوف السبب وتاريخ التعليق وميعاد الرجوع
+    // في مكان واحد، بدل ما يفتح كل شقة لوحدها.
+    const suspendedPanel = document.getElementById('suspendedListPanel');
+    if (suspendedPanel) {
+        const suspendedItems = all.filter(item => item.status.key === 'suspended');
+        const showPanel = statusFilter === 'suspended' && suspendedItems.length > 0;
+        suspendedPanel.classList.toggle('hidden', !showPanel);
+        suspendedPanel.innerHTML = showPanel ? `
+            <div class="suspended-list-head">
+                <h3>الشقق المعلّقة</h3>
+                <span>${fmtNum(suspendedItems.length)}</span>
+            </div>
+            <div class="suspended-list-scroll">
+                <table class="suspended-list-table">
+                    <thead><tr><th>الشقة</th><th>السبب</th><th>معلّقة من</th><th>الرجوع</th></tr></thead>
+                    <tbody>
+                        ${suspendedItems.map(({ r }) => {
+                            const period = typeof getResidentBillingPeriod === 'function' ? getResidentBillingPeriod(r) : null;
+                            if (!period) return '';
+                            return `<tr>
+                                <td><button type="button" class="suspended-list-link" data-on="click" data-action="openApartmentSheet" data-args='${esc(JSON.stringify([String(r.id)]))}'>شقة ${esc(toArabicDigits(r.apartmentNumber || '?'))}</button><small>${esc(r.name || '')}</small></td>
+                                <td>${esc(RESIDENT_SUSPEND_REASONS[period.reason] || '')}</td>
+                                <td>${esc(displayMonth(monthKeyToLabel(period.sinceMonth)))}</td>
+                                <td>${period.reviewMonth ? esc(displayMonth(monthKeyToLabel(period.reviewMonth))) : '<span class="suspended-list-open">مفتوح</span>'}</td>
+                            </tr>`;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>` : '';
+    }
+
     const summaryBox = document.getElementById('residentsSummary');
     if (summaryBox && summaryBox.classList) {
         const arrearsTotal = all.reduce((sum, item) => sum + (Number(item.debt.totalDebt) || 0), 0);
