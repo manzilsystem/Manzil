@@ -4444,7 +4444,8 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 }
 #settingsModal .settings-live-head small {
     display: block;
-    color: var(--settings-muted-ink-62);
+    /* درجة أفتح من --settings-muted-ink-62 (كانت 4.26 على كارت المعاينة الغامق). */
+    color: var(--settings-muted-ink-72);
     font-size: var(--font-57);
 }
 #settingsModal .settings-live-name {
@@ -8988,3 +8989,10 @@ body.owner-mode .header-more { display: none !important; }
 .ow-ring-number[data-len="6"] { font-size: clamp(1.4rem, 7vw, 2rem); }
 .ow-ring-number[data-len="7"] { font-size: clamp(1.2rem, 6vw, 1.7rem); }
 .ow-ring-number[data-len="8"] { font-size: clamp(1.05rem, 5.4vw, 1.5rem); }
+
+
+/* كروت المعاينة في اللايت خلفيتها فاتحة، وبعض نصوصها كانت بتاخد حبر الأسطح
+   الغامقة (شبه أبيض) فبتختفي: «معاينة الإيصال» و«معاينة تجريبية…» كانوا 1.10.
+   في اللايت بس بنسندهم لحبر غامق موجود في التطبيق. */
+[data-theme="light"] #settingsModal .settings-preview-head b { color: var(--c-text); }
+[data-theme="light"] #settingsModal .settings-preview-head small { color: var(--c-text-2); }
