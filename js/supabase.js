@@ -1,6 +1,9 @@
 // @ts-check
 const SUPABASE_URL = 'https://musvcrkljccubwbcrtjs.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_' + 'ysHOFQfwUFZDlqT6RrOqHA_vGSHrNZs';
+// المفتاح ده علني بطبيعته (sb_publishable_*): الحماية الفعلية في RLS على الجداول، والعميل لازم
+// يعرفه عشان يتصل. مكتوب literal واحد مش مقسوم: التقسيم مكان بيحمي حاجة، وكان بيخلي أدوات فحص
+// الأسرار ما تشوفوش — فلو حد حط مفتاح سري حقيقي بنفس الأسلوب كان هيفوت الفحص كمان.
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_ysHOFQfwUFZDlqT6RrOqHA_vGSHrNZs';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 window.manzilSupabaseConfig = { url: SUPABASE_URL, key: SUPABASE_PUBLISHABLE_KEY };
 let activeSession = null;

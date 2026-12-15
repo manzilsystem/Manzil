@@ -54,7 +54,7 @@ async function pointAtLocalStack(page) {
         let body = await response.text();
         body = body
             .replace(/const SUPABASE_URL = '[^']+';/, `const SUPABASE_URL = '${ctx.url}';`)
-            .replace(/const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_' \+ '[^']+';/, `const SUPABASE_PUBLISHABLE_KEY = '${ctx.pub}';`);
+            .replace(/const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_[^']*'(?:\s*\+\s*'[^']*')*;/, `const SUPABASE_PUBLISHABLE_KEY = '${ctx.pub}';`);
         await route.fulfill({ response, body, headers: { ...response.headers(), 'content-type': 'application/javascript' } });
     });
     await page.route('**/index.html*', async route => {
