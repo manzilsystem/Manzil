@@ -745,6 +745,9 @@ function renderDashboard() {
             : 'كل الفلوس في الخزنة الرئيسية';
     }
 
+    // ١ب) الفلوس الفعلية: كل صندوق لوحده والمجمع (دخل/مصروف/باقي) بتاريخ الحركة.
+    if (typeof renderRealCashCard === 'function') renderRealCashCard();
+
     // ٢) تحصيلات الشهر: النقد اللي دخل الخزنة في الشهر (نفس أساس تقرير الخزنة).
     setFigure(document.getElementById('totalIncomeDisplay'), dashboardCashMonthTotal('income', month));
     const incomeLabel = document.getElementById('incomePeriodLabel');

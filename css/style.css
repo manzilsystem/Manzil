@@ -8729,6 +8729,36 @@ button.dash-row:hover, button.dash-row:focus-visible { background: var(--c-surfa
 .dash-detail-value.is-danger b { color: var(--c-danger); }
 .dash-detail-foot { border-block-start: 1px solid var(--border-color); background: var(--c-surface-2); }
 .dash-detail-foot .dash-action { inline-size: 100%; }
+/* ===== الرئيسية: كارت «الفلوس الفعلية» =====
+   صف لكل صندوق + صف المجمع، وأعمدة: اللي دخل / اللي اتصرف / الباقي.
+   الأرقام من الحركات المسجّلة بتاريخها الفعلي، والتحويلات نقل مش دخل ولا مصروف. */
+.dash-real-cash { display: flex; flex-direction: column; gap: var(--space-45); padding: var(--space-50); }
+.dash-real-cash-head { display: flex; flex-direction: column; gap: 2px; }
+.dash-real-cash-title { display: flex; align-items: center; gap: var(--space-45); font-size: var(--font-85); font-weight: var(--weight-800); }
+.dash-real-cash-sub { font-size: var(--font-75); color: var(--text-muted); line-height: var(--leading-150); }
+.dash-real-cash-hero { display: flex; flex-direction: column; gap: 2px; padding: var(--space-45) var(--space-50); border: 1px solid var(--border-color); border-radius: var(--radius-tile); background: var(--c-surface-2); }
+.dash-real-cash-figure { font-size: var(--font-150); font-weight: var(--weight-900); line-height: var(--leading-120); color: var(--c-money-ink); }
+.dash-real-cash-figure-label { font-size: var(--font-75); font-weight: var(--weight-800); color: var(--text-muted); }
+.dash-real-cash-move { font-size: var(--font-72); color: var(--text-muted); }
+.dash-real-cash-table { inline-size: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.dash-real-cash-table th, .dash-real-cash-table td { padding: var(--space-45) var(--space-25); font-size: var(--font-78); text-align: start; white-space: nowrap; }
+.dash-real-cash-table thead th { padding-block-end: var(--space-40); border-block-end: 1px solid var(--border-color); font-size: var(--font-75); font-weight: var(--weight-800); color: var(--text-muted); }
+.dash-real-cash-table tbody th { font-weight: var(--weight-800); }
+.dash-real-cash-table tbody tr + tr { border-block-start: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); }
+.dash-real-cash-table td.is-in { color: var(--c-money-ink); }
+.dash-real-cash-table td.is-out { color: var(--c-danger); }
+.dash-real-cash-table td.is-left { font-weight: var(--weight-900); }
+.dash-real-cash-table tr.dash-real-cash-total { border-block-start: 2px solid var(--border-color); }
+.dash-real-cash-table tr.dash-real-cash-total th, .dash-real-cash-table tr.dash-real-cash-total td { font-weight: var(--weight-900); }
+.dash-real-cash-note { font-size: var(--font-72); color: var(--text-muted); line-height: var(--leading-150); }
+@media screen and (min-width: 1024px) {
+    .dash-real-cash-figure { font-size: 1.9rem; }
+}
+@media screen and (max-width: 379.98px) {
+    .dash-real-cash-table th, .dash-real-cash-table td { font-size: var(--font-72); padding-inline: 2px; }
+    .dash-real-cash-figure { font-size: var(--font-140); }
+}
+
 @media screen and (min-width: 1024px) { .dash-hero-figure { font-size: 1.75rem; } }
 @media screen and (max-width: 379.98px) { .dash-hero-figure { font-size: var(--font-120); } .dash-row-value { font-size: var(--font-90); } }
 @media print { .dash-hero, .dash-answers, .dash-alerts { display: none !important; } }
