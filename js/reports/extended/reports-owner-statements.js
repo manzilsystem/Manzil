@@ -228,7 +228,7 @@ function buildOwnerStatementsReport(selection = {}) {
     if (!fromKey || !toKey || fromKey > toKey) return null;
     const mode = selection.group === 'apartment' ? 'apartment' : 'owner';
     const inRange = key => Boolean(key) && key >= fromKey && key <= toKey;
-    const blank = () => ({ dueCents: 0, adjustmentCents: 0, paidCents: 0, priorCents: 0, remainingCents: 0, openingCents: 0, collectedCents: 0 });
+    const blank = () => ({ dueCents: 0, adjustmentCents: 0, netDueCents: 0, paidCents: 0, priorCents: 0, remainingCents: 0, openingCents: 0, collectedCents: 0 });
 
     const owners = groupOwnerStatementsResidents(residents, mode).map(group => {
         const totals = blank();
@@ -245,9 +245,13 @@ function buildOwnerStatementsReport(selection = {}) {
                 apartmentTotals.adjustmentCents += row.adjustmentCents;
                 apartmentTotals.paidCents += row.paidCents;
                 apartmentTotals.priorCents += row.priorBalanceCents || 0;
+                apartmentTotals.netDueCents += row.netDueCents;
                 apartmentTotals.remainingCents += row.remainingCents;
             });
             apartmentTotals.openingCents = earlier.reduce((sum, row) => sum + row.remainingCents, 0);
+            // المدفوع الزايد في شهر بيسدد أقدم شهر ناقص في نفس الشقة (FIFO)، فالمتبقي على مستوى الشقة
+            // = max(0، إجمالي الصافي − إجمالي المدفوع). تفصيل الشهور بيفضل زي ما هو.
+            apartmentTotals.remainingCents = Math.max(0, apartmentTotals.netDueCents - apartmentTotals.paidCents);
             const apartmentLabel = String(resident.apartmentNumber || '—');
             statement.payments.forEach(payment => {
                 const key = monthLabelToKey(payment.month);
