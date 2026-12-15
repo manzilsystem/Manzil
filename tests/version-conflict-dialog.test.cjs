@@ -27,6 +27,10 @@ function load(overrides = {}) {
         closeModal: id => calls.push('close:' + id),
         toast: (message, type) => calls.push('toast:' + type),
         renderAll: () => calls.push('renderAll'),
+        // الهيكل العظمي حوالين إعادة التحميل (Design System): بيتسجل هنا عشان
+        // ترتيب النداءات يفضل مرئي في الاختبار.
+        showBootSkeletons: () => calls.push('skeleton:on'),
+        clearBootSkeletons: () => calls.push('skeleton:off'),
         console,
         state: { marker: 'A' }, currentUserRole: 'manager', getOpenModals: () => [],
         ...overrides
@@ -61,7 +65,7 @@ test('refresh reloads the latest data, closes the dialog and reports success', a
     api.building = 'b1';
     api.loadState = async () => { calls.push('loadState'); return true; };
     await api.refreshAfterVersionConflict();
-    assert.deepEqual(calls, ['loadState', 'renderAll', 'close:versionConflictModal', 'toast:success']);
+    assert.deepEqual(calls, ['skeleton:on', 'loadState', 'skeleton:off', 'renderAll', 'close:versionConflictModal', 'toast:success']);
 });
 
 test('a failed refresh keeps the dialog open with a retry message', async () => {
