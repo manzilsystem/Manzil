@@ -13,6 +13,9 @@
 
 const OWNER_REPORT_COLUMNS = 'id,building_id,resident_id,month,amount,method,note,photo_path,status,reported_by,decided_by,decided_at,decision_reason,created_at';
 const OWNER_REPORTS_LIMIT = 40;
+const OWNER_REPORT_PENDING_LOG_LIMIT = 20;
+/** معرّف صف في سجل واتساب أو بلاغ — بنفس شكل uuid. */
+const OWNER_REPORT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const OWNER_REPORT_STATUS_LABELS = Object.freeze({ pending: 'معلّق', accepted: 'مقبول', rejected: 'مرفوض' });
 const OWNER_REPORT_STATUS_TONES = Object.freeze({ pending: 'amber', accepted: 'emerald', rejected: 'rose' });
 const OWNER_REPORT_ERROR_MESSAGES = Object.freeze({
@@ -31,6 +34,12 @@ const OWNER_REPORT_ERROR_MESSAGES = Object.freeze({
 
 /** @type {any[]} */
 let ownerReportsCache = [];
+/**
+ * قرارات اتسجّلت في سجل واتساب ومستنية رقم الساكن (kind = report_decision، result = pending).
+ * التريجر بيكتبها لما المالك يبقى بلا حساب بوابة وبلا رقم، عشان القرار مايضيعش.
+ * @type {{log: any, report: any|null}[]}
+ */
+let ownerPendingDecisionsCache = [];
 /** @type {Map<string, string[]>} reportId → income ids المقروءة من السيرفر */
 let ownerReportsLinks = new Map();
 /** @type {Map<string, string[]>} reportId → income ids اتسجلت والربط لسه ما تمّش */
@@ -199,7 +208,9 @@ function ownerReportCardHtml(report) {
             </div>`)
         : `<div class="owner-report-actions">
                 ${accountlessLine}
-                ${accountless && !accountlessPhone ? '' : `<button type="button" class="owner-report-btn owner-report-btn-notify" data-on="click" data-action="notifyOwnerOfReportDecision" data-args='${args}'>ابعت القرار للساكن على واتساب</button>`}
+                ${accountless && !accountlessPhone
+                    ? `<button type="button" class="owner-report-btn owner-report-btn-notify" data-on="click" data-action="addOwnerReportPhone" data-args='${esc(JSON.stringify([String(report.resident_id || '')]))}'>أضف رقم</button>`
+                    : `<button type="button" class="owner-report-btn owner-report-btn-notify" data-on="click" data-action="notifyOwnerOfReportDecision" data-args='${args}'>ابعت القرار للساكن على واتساب</button>`}
             </div>`;
     return `<article class="owner-report-card" data-owner-report="${esc(String(report.id))}">
             <div class="owner-report-main">
@@ -234,6 +245,43 @@ function ownerReportRejectFormHtml(args) {
             </div>`;
 }
 
+/**
+ * صف «قرار مستني رقم»: القرار محسوم ومحفوظ في السجل، والساكن مالوش حساب ولا رقم.
+ * بيعرض للمدير إن القرار مستني، وبيدي إضافة الرقم أو إرسال الرسالة بعد ما الرقم يتسجل.
+ */
+function ownerPendingDecisionHtml(entry) {
+    const log = entry?.log || {};
+    const resident = state.residents.find(item => item.id === log.resident_id) || null;
+    const apartment = resident
+        ? ownerReportApartmentLabel({ resident_id: log.resident_id })
+        : (String(log.apartment || '').trim() ? 'شقة ' + String(log.apartment).trim() : 'شقة —');
+    const phone = String(resident?.phone || '').trim();
+    const report = entry?.report || null;
+    const decided = String(report?.decided_at || log.created_at || '').trim();
+    const logArgs = esc(JSON.stringify([String(log.id || '')]));
+    const residentArgs = esc(JSON.stringify([String(log.resident_id || '')]));
+    const meta = [
+        decided ? 'اتحسم ' + formatDate(decided) : '',
+        report ? (String(report.status) === 'accepted' ? 'مقبول' : 'مرفوض') : 'البلاغ مش موجود',
+        phone ? 'الرقم جاهز' : 'مفيش رقم موبايل للساكن'
+    ].filter(Boolean).join(' · ');
+    const action = !report
+        ? '<p class="owner-report-no-account">البلاغ مش موجود، فمفيش رسالة تتبعت.</p>'
+        : (phone
+            ? `<button type="button" class="owner-report-btn owner-report-btn-notify" data-on="click" data-action="notifyPendingReportDecision" data-args='${logArgs}'>ابعت القرار على واتساب</button>`
+            : `<button type="button" class="owner-report-btn owner-report-btn-notify" data-on="click" data-action="addOwnerReportPhone" data-args='${residentArgs}'>أضف رقم</button>`);
+    return `<article class="owner-report-card">
+            <div class="owner-report-main">
+                <div class="owner-report-head">
+                    <span class="owner-report-apt">${esc(apartment)}</span>
+                    <span class="owner-report-badge owner-report-badge-amber">قرار مستني رقم</span>
+                </div>
+                <p class="owner-report-meta">${esc(meta)}</p>
+            </div>
+            <div class="owner-report-actions">${action}</div>
+        </article>`;
+}
+
 function renderOwnerReportsQueue() {
     const list = document.getElementById('ownerReportsList');
     if (!list) return;
@@ -247,11 +295,17 @@ function renderOwnerReportsQueue() {
             ? arabicCount(pendingCount, { zero: '', one: 'بلاغ واحد معلّق', two: 'بلاغين معلّقين', few: 'بلاغات معلّقة', many: 'بلاغًا معلّقًا' })
             : '';
     }
-    if (!ownerReportsCache.length) {
+    const pendingHtml = ownerPendingDecisionsCache.length
+        ? `<p class="owner-reports-queue-title"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i> قرارات مستنية رقم — ${arabicCount(ownerPendingDecisionsCache.length, { zero: '', one: 'قرار واحد', two: 'قرارين', few: 'قرارات', many: 'قرارًا' })}</p>`
+            + ownerPendingDecisionsCache.map(ownerPendingDecisionHtml).join('')
+        : '';
+    if (!ownerReportsCache.length && !ownerPendingDecisionsCache.length) {
         list.innerHTML = '<p class="report-preview-empty">مفيش بلاغات دفعات من الملاك.</p>';
         return;
     }
-    list.innerHTML = ownerReportsCache.map(ownerReportCardHtml).join('');
+    list.innerHTML = pendingHtml + (ownerReportsCache.length
+        ? ownerReportsCache.map(ownerReportCardHtml).join('')
+        : '<p class="report-preview-empty">مفيش بلاغات دفعات من الملاك.</p>');
     if (typeof hydrateOwnerProofImages === 'function') hydrateOwnerProofImages(list);
 }
 
@@ -338,7 +392,10 @@ async function refreshOwnerReportsQueue() {
     if (!ownerReportsCache.length) list.innerHTML = '<p class="report-preview-empty">جارٍ تحميل بلاغات الملاك…</p>';
     ownerReportsLoading = (async () => {
         try {
-            const reports = await fetchOwnerPaymentReports();
+            const [reports, pendingLogs] = await Promise.all([
+                fetchOwnerPaymentReports(),
+                fetchPendingReportDecisions()
+            ]);
             if (reports === null) {
                 if (!ownerReportsCache.length) {
                     list.innerHTML = '<p class="report-preview-empty">تعذر تحميل بلاغات الملاك. اضغط التحديث وجرّب تاني.</p>';
@@ -346,6 +403,11 @@ async function refreshOwnerReportsQueue() {
                 return;
             }
             ownerReportsCache = reports;
+            const pendingReports = await fetchReportsByIds(pendingLogs.map(row => row.receipt_ref));
+            ownerPendingDecisionsCache = pendingLogs.map(log => ({
+                log,
+                report: pendingReports.get(String(log.receipt_ref || '')) || null
+            }));
             ownerReportsLinks = await fetchOwnerReportLinks(
                 reports.filter(report => String(report.status) === 'accepted').map(report => report.id)
             );
@@ -564,6 +626,101 @@ function notifyOwnerOfReportDecision(reportId) {
 }
 
 /** إشعار «بلاغ دفعة من مالك» بيودّي على المتأخرات؛ الطابور بيتظلل عشان يبان. */
+/**
+ * صفوف القرارات اللي لسه مستنية رقم — قراءة من سجل واتساب بس، مفيش كتابة هنا.
+ * التريجر بيكتبها مرة واحدة لكل بلاغ، فالسجل بيفضل فيه أثر القرار حتى لو محدش بعت.
+ */
+async function fetchPendingReportDecisions() {
+    if (typeof supabaseClient === 'undefined' || !supabaseClient || !activeBuildingId) return [];
+    const { data, error } = await supabaseClient
+        .from('whatsapp_message_log')
+        .select('id,resident_id,receipt_ref,apartment,owner_name,created_at')
+        .eq('building_id', activeBuildingId)
+        .eq('kind', 'report_decision')
+        .eq('result', 'pending')
+        .order('created_at', { ascending: false })
+        .limit(OWNER_REPORT_PENDING_LOG_LIMIT);
+    if (error) return [];
+    return Array.isArray(data) ? data : [];
+}
+
+/** البلاغات اللي سجل القرارات بيشاور عليها: receipt_ref = معرّف البلاغ. */
+async function fetchReportsByIds(ids) {
+    const unique = [...new Set((ids || []).map(id => String(id || '')).filter(id => OWNER_REPORT_UUID.test(id)))];
+    if (!unique.length || typeof supabaseClient === 'undefined' || !supabaseClient) return new Map();
+    const { data, error } = await supabaseClient
+        .from('owner_payment_reports')
+        .select(OWNER_REPORT_COLUMNS)
+        .in('id', unique);
+    if (error) return new Map();
+    return new Map((Array.isArray(data) ? data : []).map(row => [String(row.id), row]));
+}
+
+/**
+ * بيعلّم صف القرار في السجل: opened وقت الإرسال، وبعدها confirmed أو failed.
+ * بنحدّث result وupdated_at بس، ودي الأعمدة الوحيدة المسموح بتحديثها في الجدول.
+ */
+async function markPendingReportDecision(id, result) {
+    const target = String(id || '');
+    if (!OWNER_REPORT_UUID.test(target) || typeof supabaseClient === 'undefined' || !supabaseClient) return false;
+    try {
+        const { error } = await supabaseClient
+            .from('whatsapp_message_log')
+            .update({ result, updated_at: new Date().toISOString() })
+            .eq('id', target);
+        if (error) throw error;
+    } catch { return false; }
+    ownerPendingDecisionsCache = ownerPendingDecisionsCache.filter(item => String(item.log?.id || '') !== target);
+    renderOwnerReportsQueue();
+    return true;
+}
+
+/**
+ * إرسال قرار بلاغ ساكن بلا حساب من صف السجل: نفس نص رسالة القرار وwa.me،
+ * مفيش إرسال من السيرفر، ومفيش صف جديد في السجل — بنحدّث صف القرار نفسه.
+ */
+async function notifyPendingReportDecision(logId) {
+    if (!requireManager()) return;
+    const entry = ownerPendingDecisionsCache.find(item => String(item.log?.id || '') === String(logId));
+    if (!entry || !entry.report) { toast('البلاغ مش موجود؛ حدّث القائمة.', 'error'); return; }
+    const resident = ownerReportResident(entry.report);
+    const phone = typeof cleanPhone === 'function'
+        ? cleanPhone(resident?.phone)
+        : String(resident?.phone || '').replace(/\D/g, '');
+    if (!phone || phone.length < 10) {
+        toast('مفيش رقم واتساب صحيح لصاحب الشقة. أضفه من بيانات الشقة الأول.', 'error');
+        return;
+    }
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(ownerReportDecisionMessage(entry.report))}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+    // الرسالة بتفتح في واتساب فعلًا، واللي ممكن يفشل هو تسجيل الصف (RLS مثلًا).
+    // السكوت هنا بيخلّي المدير يفتكر إن مفيش حاجة اتبعتت، فبنقولها صريح.
+    const recorded = await markPendingReportDecision(entry.log.id, 'opened');
+    if (!recorded) {
+        toast('اتبعت على واتساب، بس السجل مااتحدثش — الصف هيفضل ظاهر.', 'error');
+    }
+    if (typeof askWhatsAppSent === 'function') {
+        askWhatsAppSent({
+            kind: 'report_decision',
+            ownerName: String(resident?.name || entry.log?.owner_name || '').trim(),
+            apartment: resident?.apartmentNumber ? 'شقة ' + resident.apartmentNumber : String(entry.log?.apartment || '').trim(),
+            label: 'رسالة القرار'
+        }, answer => {
+            markPendingReportDecision(entry.log.id, answer).then(ok => {
+                if (!ok) toast('اتبعت على واتساب، بس السجل مااتحدثش — الصف هيفضل ظاهر.', 'error');
+            });
+        });
+    }
+}
+
+/** «أضف رقم»: بيفتح تعديل بيانات الشقة على نفس النافذة اللي المدير متعوّد عليها. */
+function addOwnerReportPhone(residentId) {
+    const target = String(residentId || '');
+    if (!target) return;
+    if (typeof editResident === 'function') { editResident(target); return; }
+    if (typeof openResidentModal === 'function') openResidentModal('edit', target);
+}
+
 function focusOwnerReportsQueue() {
     const queue = document.getElementById('ownerReportsQueue');
     if (!queue) return;
