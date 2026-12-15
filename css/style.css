@@ -1552,6 +1552,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
    ارتفاعها من فوق، والمسافة بين العناصر بقت أضيق بدل ما الشريط يلف سطرين. */
 @media screen and (min-width: 640px) {
     .report-view-bar { flex-wrap: nowrap; gap: var(--space-40); }
+    /* التابات غير النشطة من غير أي خط: الخط الأزرق للتاب النشط بس. */
+    .report-view-steps .report-view-step { border-bottom: 0; }
+    .report-view-steps .report-view-step.is-active { border-bottom: 1px solid var(--accent-color); }
 
 .report-section-rail {
     display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-50);
