@@ -136,6 +136,39 @@ function scheduleBackupConsoleRefresh(shouldRefresh) {
     if (shouldRefresh) backupConsoleRefreshTimer = setTimeout(() => loadBackupConsole({ silent: true }), 30000);
 }
 
+/** رسالة خطأ موحّدة من مكوّن الـDS المشترك: سطر واحد هادي + «حاول تاني» + تفاصيل مطوية. */
+function showBackupErrorState(error, hasCache) {
+    const host = document.getElementById('backupErrorState');
+    const ds = typeof window !== 'undefined' ? window.DS : null;
+    if (!host || !ds || typeof ds.errorState !== 'function') return;
+    host.classList.remove('hidden');
+    const technical = String((error && (error.message || error.error_description || error.hint)) || error || '').trim();
+    // زرار «تحديث الحالة» بيعمل نفس حاجة «حاول تاني» — بنخفي واحد منهم عشان ما يبقوش اتنين جنب بعض.
+    const refreshButton = document.querySelector('#backupModal [data-action="loadBackupConsole"]');
+    if (refreshButton) refreshButton.setAttribute('hidden', '');
+    ds.errorState({
+        host,
+        embedded: true,
+        title: 'سجل النسخ مش متاح دلوقتي',
+        message: hasCache
+            ? 'المعروض سجل محفوظ على جهازك وممكن ما يعكسش الحالة الحالية. جرّب تحديث الحالة لما الاتصال يرجع.'
+            : (typeof navigator !== 'undefined' && navigator.onLine === false ? ds.errors.offline : ds.errors.network),
+        retryLabel: 'حاول تاني',
+        retry: () => { loadBackupConsole(); },
+        details: technical
+    });
+}
+
+/** بيشيل رسالة الخطأ أول ما الخادم يرد بنجاح. */
+function clearBackupErrorState() {
+    const host = document.getElementById('backupErrorState');
+    const refreshButton = document.querySelector('#backupModal [data-action="loadBackupConsole"]');
+    if (refreshButton) refreshButton.removeAttribute('hidden');
+    if (!host) return;
+    host.classList.add('hidden');
+    host.replaceChildren();
+}
+
 async function loadBackupConsole(options = {}) {
     if (backupConsoleLoadPromise) return backupConsoleLoadPromise;
     backupConsoleLoadPromise = (async () => {
@@ -180,12 +213,13 @@ async function loadBackupConsole(options = {}) {
             }
             const refreshNotice = document.getElementById('backupRefreshNotice');
             if (refreshNotice) refreshNotice.textContent = 'تم تحديث الحالة من الخادم الآن.';
+            clearBackupErrorState();
         } catch (error) {
-            last.textContent = hasCache
-                ? 'تعذر تحديث البيانات؛ المعروض سجل محفوظ محليًا وقد لا يعكس الحالة الحالية.'
-                : 'تعذر تحميل النسخ. تحقق من الاتصال ثم اضغط تحديث.';
+            // رسالة واحدة هادية من مكوّن الخطأ المشترك، والتفاصيل التقنية مطوية تحتها.
+            last.textContent = '';
             const refreshNotice = document.getElementById('backupRefreshNotice');
-            if (refreshNotice) refreshNotice.textContent = 'فشل الاتصال بالخادم. أعد المحاولة قبل إنشاء نسخة أو طلب استعادة.';
+            if (refreshNotice) refreshNotice.textContent = '';
+            showBackupErrorState(error, hasCache);
             // Retry while the modal remains open; cached state never enables actions.
             if (!document.getElementById('backupModal')?.classList.contains('hidden')) {
                 scheduleBackupConsoleRefresh(true);

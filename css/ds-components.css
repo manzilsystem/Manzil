@@ -453,6 +453,17 @@ select.ds-control { cursor: pointer; }
     gap: var(--ds-space-1);
 }
 .ds-state--inline .ds-state__text { max-width: none; }
+/* نسخة مدمجة جوه كارت: الرسالة بتاخد عرض الحاوية وتبدأ من اتجاه النص،
+   والأيقونة والزرار على نفس المحور بدل التوسيط. */
+.ds-state--embedded { width: 100%; align-items: stretch; text-align: start; gap: var(--ds-space-2); }
+.ds-state--embedded .ds-state__icon { align-self: flex-start; }
+.ds-state--embedded .ds-state__text { max-width: none; }
+.ds-state--embedded .ds-btn { align-self: flex-start; }
+/* تفاصيل تقنية اختيارية تحت رسالة الخطأ — مطوية افتراضيًا عشان الرسالة تفضل قصيرة،
+   وبتفضل موجودة للمتابعة مع المستخدم. */
+.ds-state__details { width: 100%; max-width: var(--ds-field-max); text-align: start; }
+.ds-state__details > summary { cursor: pointer; font-size: var(--ds-text-caption); color: var(--ds-text-3); }
+.ds-state__details pre { margin: var(--ds-space-2) 0 0; padding: var(--ds-space-2); border-radius: var(--ds-radius-field); background: var(--ds-surface-2); white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--ds-text-caption); line-height: var(--ds-leading-body); color: var(--ds-text-3); }
 
 /* =====================================================================
    7) التنبيهات — .ds-alert
