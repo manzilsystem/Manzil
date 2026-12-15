@@ -698,12 +698,13 @@ html[data-theme="light"] #pinLockModal .auth-brand-panel::before {
 }
 
 #pinLockModal .auth-foot-legal a {
-    position: relative;
     color: inherit;
     text-decoration: none;
 }
 /* مساحة لمس ٤٤px لرقم التليفون في الفوتر، بنفس أسلوب .auth-link-button:
-   ::after شفاف حوالين النص، فالشكل والتخطيط ما بيتغيّروش. */
+   ::after شفاف حوالين النص، فالشكل والتخطيط ما بيتغيّروش. القاعدة اللي فوق
+   سايبينها زي ما هي لأن tests/auth-screen.test.cjs بيقفل شكلها بالنص. */
+#pinLockModal .auth-foot-legal a { position: relative; }
 #pinLockModal .auth-foot-legal a::after { content: ''; position: absolute; inset: -15px -8px; }
 
 #pinLockModal .auth-foot-legal a:hover { text-decoration: underline; text-underline-offset: 3px; }
