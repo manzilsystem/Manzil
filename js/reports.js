@@ -1364,6 +1364,14 @@ function renderOperatingProfitHtml(model) {
     return header + cards + reconciliation + months;
 }
 
+/** سطر المطابقة بنظام أرقام السياق: عربي-هندي على الشاشة، لاتيني في الملفات والورق. */
+function operatingProfitReconciliationText(model) {
+    const cents = model && model.reconciliationCents;
+    if (!cents) return model && model.reconciliationLine ? model.reconciliationLine : '';
+    return 'الصافي النقدي للفترة = ' + operatingProfitMoney(cents.netCashCents)
+        + '، والفرق عن الربح التشغيلي = ' + operatingProfitMoney(cents.differenceCents);
+}
+
 function renderOperatingProfitPdfHtml(model) {
     return withRawDigits(() => {
         const money = cents => fmtMoney((Math.round(Number(cents) || 0)) / 100);
@@ -1392,7 +1400,7 @@ function renderOperatingProfitPdfHtml(model) {
             + '<tr><th>الصافي النقدي للفترة</th><td>' + esc(money(model.netCashCents)) + '</td></tr>'
             + '</tbody></table>'
             + '<h3>' + esc('مطابقة مع الصافي النقدي') + '</h3>'
-            + '<p>' + esc(model.reconciliationLine) + '</p>'
+            + '<p>' + esc(operatingProfitReconciliationText(model)) + '</p>'
             + '<table><thead><tr>' + statementPdfHeadCell('المكوّن') + statementPdfHeadCell('المبلغ') + statementPdfHeadCell('إزاي اتحسب') + '</tr></thead><tbody>'
             + componentRows
             + '<tr>' + statementPdfCell('غير مفسّر') + statementPdfCell(money(model.unexplainedCents)) + statementPdfCell('الفرق − مجموع المكوّنين فوق') + '</tr>'
@@ -1438,7 +1446,7 @@ function exportOperatingProfitCsv() {
         ...model.months.map(row => [row.month, money(row.revenueCents), money(row.expenseCents), money(row.operatingProfitCents), money(row.netCashCents)]),
         ['الإجمالي', money(model.revenueCents), money(model.expenseCents), money(model.operatingProfitCents), money(model.netCashCents)],
         [],
-        [model.reconciliationLine],
+        [operatingProfitReconciliationText(model)],
         ['المكوّن', 'المبلغ', 'إزاي اتحسب'],
         ...model.components.map(item => [item.label, money(item.cents), item.how]),
         ['غير مفسّر', money(model.unexplainedCents), 'الفرق − مجموع المكوّنين فوق'],
@@ -1466,7 +1474,7 @@ function exportOperatingProfitExcel() {
         ['إيراد الاستحقاق', money(model.revenueCents)],
         ['المصروف المسجّل على شهره', money(model.expenseCents)],
         ['الصافي النقدي للفترة', money(model.netCashCents)],
-        [model.reconciliationLine],
+        [operatingProfitReconciliationText(model)],
         [],
         ['المكوّن', 'المبلغ', 'إزاي اتحسب'],
         ...model.components.map(item => [item.label, money(item.cents), item.how]),
@@ -1601,6 +1609,9 @@ function buildOperatingProfitReport(fromMonth, toMonth, cashAccountFilter = '', 
         expenseNote: OPERATING_PROFIT_EXPENSE_NOTE,
         cashWarning: OPERATING_PROFIT_CASH_WARNING,
         basisLine: reportBasisLine('operatingProfit'),
+        // السطر بيتكوّن وقت العرض مش وقت بناء الموديل، عشان الورق (withRawDigits) يطلع لاتيني
+        // والشاشة تفضل عربي-هندي.
+        reconciliationCents: { netCashCents, differenceCents },
         reconciliationLine: 'الصافي النقدي للفترة = ' + operatingProfitMoney(netCashCents)
             + '، والفرق عن الربح التشغيلي = ' + operatingProfitMoney(differenceCents),
         totals: period.totals
