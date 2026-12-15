@@ -65,8 +65,10 @@ test('only light and dark are selectable, persisted and restored after authentic
 });
 
 test('settings redesign is included in the service worker cache version', () => {
-    // الجدول الحقيقي ٤ مرات يوميًا (workflow فيه ٤ crons) وبتوقيت القاهرة، مش موعد واحد بـUTC.
-    assert.match(html, /٤:٢٣ ص و١٠:٢٣ ص و٤:٢٣ م و١٠:٢٣ م بتوقيت القاهرة/);
+    // الجدول الحقيقي ٤ مرات يوميًا (workflow فيه ٤ crons على UTC). الساعات المحلية بتتغير مع
+    // التوقيت الصيفي في مصر، فالشاشة بتقول «على مدار الساعة» بدل ساعات ثابتة تبقى غلط نص السنة.
+    assert.match(html, /النسخ بتتعمل ٤ مرات في اليوم على مدار الساعة/);
+    assert.doesNotMatch(html, /[٠-٩]{1,2}:[٠-٩]{2} (ص|م)/, 'الشاشة مبقتش تعرض ساعات جدولة ثابتة');
     assert.doesNotMatch(html, /٠٢:٢٣ UTC/);
     assert.doesNotMatch(html, /نسخة يومية الساعة 04:23 صباحًا بتوقيت مصر/);
     assert.match(sw, /CACHE_NAME = 'manzil-[0-9a-f]{10}'/);
