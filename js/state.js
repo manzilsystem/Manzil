@@ -1147,6 +1147,7 @@ function incomeReceiptReference(item) {
     return String(item?.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 12).toUpperCase();
 }
 
+
 function getIncomePurposeCashAccount(purpose) {
     return INCOME_PURPOSE_DEFAULT_CASH_ACCOUNT[getIncomePurposeFormCode(purpose)];
 }

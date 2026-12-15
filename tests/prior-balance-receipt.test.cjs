@@ -31,6 +31,7 @@ function load({ enabled = true } = {}) {
     const opened = [];
     const code = [stateSource,
         ...['receiptCashBeforeCents', 'receiptPriorBalanceRows', 'receiptPriorBalanceMonthLine', 'receiptMonthStatus'].map(n => extract(access, n)),
+        extract(notices, 'composeIncomeReceiptMessage'),
         extract(notices, 'sendIncomeReceiptOnWhatsApp'),
         extract(excel, 'arrearsReportToExcelRows'),
         '({ state, withRawDigits, receiptPriorBalanceRows, receiptPriorBalanceMonthLine, receiptMonthStatus, sendIncomeReceiptOnWhatsApp, arrearsReportToExcelRows, calculateCumulativeDebt })'
