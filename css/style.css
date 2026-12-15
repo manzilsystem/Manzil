@@ -901,7 +901,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
    السطر فشريحة النسبة كانت بتتزنق على حافة الكارت وتبان مقطوعة. */
 .report-quality-bar { flex: 1 1 100%; display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-55); padding: var(--space-50) var(--space-20) var(--space-10); border-top: 1px solid var(--border-color); }
 #reportQualityNote { color: var(--text-muted); font-size: var(--font-65); line-height: var(--leading-155); }
-.report-quality-check { padding: var(--space-none) var(--space-none) var(--space-15); border: 0; border-bottom: 1px solid var(--border-color); border-radius: var(--radius-none); background: transparent; color: var(--text-main); font-size: var(--font-70); font-weight: var(--weight-700); transition: color var(--motion-160) var(--ease-standard), border-color var(--motion-160) var(--ease-standard); }
+/* زر نصي 63×21px — مساحة اللمس بتتمد لـ45px بـ::after شفاف، والشكل ما بيتغيّرش. */
+.report-quality-check { position: relative; padding: var(--space-none) var(--space-none) var(--space-15); border: 0; border-bottom: 1px solid var(--border-color); border-radius: var(--radius-none); background: transparent; color: var(--text-main); font-size: var(--font-70); font-weight: var(--weight-700); transition: color var(--motion-160) var(--ease-standard), border-color var(--motion-160) var(--ease-standard); }
+.report-quality-check::after { content: ''; position: absolute; inset: -13px -8px; }
 .report-quality-check:hover { border-color: var(--accent-color); color: var(--c-primary-ink); }
 /* جداول التقارير: عناوين الأعمدة والمبالغ مش بتتكسر على سطرين. لو المساحة أضيق من
    الجدول، الغلاف بيسحب أفقيًا بدل ما يعصر الأعمدة ويكسر «نسبة التحصيل». */
