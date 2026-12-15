@@ -70,11 +70,60 @@
     };
 
     /** بيحوّل أي خطأ (نص أو كائن) لرسالة عربية واحدة مفهومة */
+    /* -----------------------------------------------------------------
+       حالة خطأ موحّدة: أيقونة + عنوان + رسالة من الكتالوج + «حاول تاني» +
+       «تفاصيل» تقنية مطوية. كل الشاشات بتستخدمها بدل ما كل واحدة تكتب
+       رسالتها بنفسها.
+       ----------------------------------------------------------------- */
+    DS.errorState = function errorState(options) {
+        const doc = global.document;
+        if (!doc) return null;
+        const opts = options || {};
+        const el = doc.createElement('div');
+        el.className = 'ds-state ds-state--error' + (opts.inline ? ' ds-state--inline' : '') + (opts.embedded ? ' ds-state--embedded' : '');
+        el.setAttribute('role', 'alert');
+        const icon = doc.createElement('span');
+        icon.className = 'ds-state__icon';
+        icon.innerHTML = '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>';
+        el.appendChild(icon);
+        if (opts.title) {
+            const title = doc.createElement('p');
+            title.className = 'ds-state__title';
+            title.textContent = opts.title;
+            el.appendChild(title);
+        }
+        const text = doc.createElement('p');
+        text.className = 'ds-state__text';
+        text.textContent = opts.message || DS.errorMessage(opts.error);
+        el.appendChild(text);
+        if (typeof opts.retry === 'function') {
+            const retry = doc.createElement('button');
+            retry.type = 'button';
+            retry.className = 'ds-btn ds-btn--secondary ds-btn--sm';
+            retry.textContent = opts.retryLabel || 'حاول تاني';
+            retry.addEventListener('click', () => opts.retry());
+            el.appendChild(retry);
+        }
+        const detailsText = String(opts.details || '').trim();
+        if (detailsText) {
+            const details = doc.createElement('details');
+            details.className = 'ds-state__details';
+            const summary = doc.createElement('summary');
+            summary.textContent = opts.detailsLabel || 'تفاصيل';
+            const pre = doc.createElement('pre');
+            pre.textContent = detailsText;
+            details.append(summary, pre);
+            el.appendChild(details);
+        }
+        if (opts.host) opts.host.replaceChildren(el);
+        return el;
+    };
+
     DS.errorMessage = function errorMessage(error) {
         if (global.navigator && global.navigator.onLine === false) return DS.errors.offline;
         const raw = String((error && (error.message || error.error_description || error.hint)) || error || '').toLowerCase();
         if (!raw) return DS.errors.unknown;
-        if (raw.includes('failed to fetch') || raw.includes('networkerror') || raw.includes('network request failed')) return DS.errors.network;
+        if (raw.includes('failed to fetch') || raw.includes('networkerror') || raw.includes('network request failed') || raw.includes('failed to send a request')) return DS.errors.network;
         if (raw.includes('jwt') || raw.includes('session') || raw.includes('refresh token') || raw.includes('not authenticated')) return DS.errors.auth;
         if (raw.includes('row-level security') || raw.includes('permission') || raw.includes('not authorized') || raw.includes('forbidden') || raw.includes('401') || raw.includes('403')) return DS.errors.permission;
         if (raw.includes('duplicate key') || raw.includes('already exists') || raw.includes('unique constraint')) return DS.errors.duplicate;

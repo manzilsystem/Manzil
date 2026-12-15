@@ -42,8 +42,14 @@ test('backup actions remain disabled until a fresh server response is received',
 test('backup console exposes manual refresh and reports stale-cache/network failures', () => {
     assert.match(html, /data-on="click" data-action="loadBackupConsole"/);
     assert.match(html, /id="backupRefreshNotice"/);
-    assert.match(backupUi, /المعروض سجل محفوظ محليًا وقد لا يعكس الحالة الحالية/);
-    assert.match(backupUi, /فشل الاتصال بالخادم/);
+    // الرسالة بقت من مكوّن الخطأ المشترك: سطر واحد هادي + «حاول تاني» + تفاصيل مطوية،
+    // ومفيش كلمة «فشل» ولا تكرار لنفس الرسالة في مكانين.
+    assert.match(backupUi, /showBackupErrorState\(error, hasCache\)/);
+    assert.match(backupUi, /ds\.errorState\(\{/);
+    assert.match(backupUi, /details: technical/);
+    assert.match(backupUi, /المعروض سجل محفوظ على جهازك وممكن ما يعكسش الحالة الحالية/);
+    assert.doesNotMatch(backupUi, /فشل الاتصال بالخادم/);
+    assert.doesNotMatch(backupUi, /تعذر تحميل النسخ/);
 });
 
 test('backup console prevents overlapping list requests and retries failed refreshes', () => {
