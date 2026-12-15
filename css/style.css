@@ -1029,8 +1029,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     transition: color var(--motion-160) var(--ease-standard), border-color var(--motion-160) var(--ease-standard);
 }
 
-}
-
 .report-view-back:hover { border-color: var(--accent-color); color: var(--c-primary-ink); }
 .report-view-back:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 .report-view-copy { display: flex; align-items: baseline; gap: var(--space-50); min-width: 0; }
@@ -1555,6 +1553,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     /* التابات غير النشطة من غير أي خط: الخط الأزرق للتاب النشط بس. */
     .report-view-steps .report-view-step { border-bottom: 0; }
     .report-view-steps .report-view-step.is-active { border-bottom: 1px solid var(--accent-color); }
+}
 
 .report-section-rail {
     display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-50);
