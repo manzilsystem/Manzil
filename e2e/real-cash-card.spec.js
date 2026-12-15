@@ -58,7 +58,7 @@ test('كارت الفلوس الفعلية: صفوف وأعمدة وأرقام �
     expect(hasLatinDigit, 'مفيش أرقام لاتينية في الكارت').toBe(false);
 });
 
-test('لقطات الكارت: موبايل ٣٩٠ وكمبيوتر ١٤٤٠', async ({ page }) => {
+test('لقطات الكارت: موبايل ٣٩٠ وكمبيوتر ١٤٤٠', async ({ page }, testInfo) => {
     const shoot = async (width, height, file) => {
         await page.setViewportSize({ width, height });
         await page.goto('/index.html');
@@ -67,6 +67,7 @@ test('لقطات الكارت: موبايل ٣٩٠ وكمبيوتر ١٤٤٠', a
         await page.evaluate(() => document.getElementById('realCashCard').scrollIntoView({ block: 'center' }));
         await page.screenshot({ path: file, fullPage: false });
     };
-    await shoot(390, 900, process.env.SHOT_390 || '/downloads/real-cash-after-390.png');
-    await shoot(1440, 1000, process.env.SHOT_1440 || '/downloads/real-cash-after-1440.png');
+    // الافتراضي جوّه مجلد نتائج الاختبار: /downloads موجود عندي بس، مش على الـCI.
+    await shoot(390, 900, process.env.SHOT_390 || testInfo.outputPath('real-cash-after-390.png'));
+    await shoot(1440, 1000, process.env.SHOT_1440 || testInfo.outputPath('real-cash-after-1440.png'));
 });
