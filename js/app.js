@@ -749,6 +749,43 @@ if (typeof window !== 'undefined' && typeof withRawDigits === 'function') {
 /* قايمة «⋯» في الهيدر (≤430): فتح/قفل بالنقر، Esc، والضغط برّه.
    الأزرار جوه القايمة هي نفس أزرار التطبيق الأصلية بنفس الـid والـdata-action،
    فمفيش وظيفة اتكررت ولا اتلغت. */
+/**
+ * الورق لاتيني زي ملف الـPDF (قرار محمد): الشاشة عربي-هندي، والطباعة والتصدير لاتيني.
+ * الطباعة بتطبع نفس DOM الشاشة، فبنحوّل الأرقام والفواصل لحظة الطباعة بس وبعدها
+ * بنرجّع النص زي ما كان — من غير أي تغيير في الشاشة.
+ */
+(function setupPrintDigits() {
+    const host = /** @type {any} */ (window);
+    if (typeof window === 'undefined' || host.__printDigitsReady) return;
+    const nativePrint = window.print.bind(window);
+    const ARABIC = '٠١٢٣٤٥٦٧٨٩';
+    const toLatin = text => String(text)
+        .replace(/[٠-٩]/g, digit => String(ARABIC.indexOf(digit)))
+        .replace(/\u066C/g, ',')
+        .replace(/\u066B/g, '.');
+    window.print = function printWithLatinDigits() {
+        const area = document.getElementById('printableArea') || document.body;
+        const walker = document.createTreeWalker(area, NodeFilter.SHOW_TEXT);
+        /** @type {Array<[Node, string]>} */
+        const changed = [];
+        let node = walker.nextNode();
+        while (node) {
+            const value = node.nodeValue;
+            if (value && /[٠-٩\u066C\u066B]/.test(value)) {
+                changed.push([node, value]);
+                node.nodeValue = toLatin(value);
+            }
+            node = walker.nextNode();
+        }
+        try {
+            nativePrint();
+        } finally {
+            changed.forEach(pair => { /** @type {Text} */ (pair[0]).nodeValue = pair[1]; });
+        }
+    };
+    host.__printDigitsReady = true;
+})();
+
 function bindHeaderMore() {
     const wrap = document.getElementById('headerMore');
     const button = document.getElementById('headerMoreBtn');
