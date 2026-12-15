@@ -8736,12 +8736,15 @@ button.dash-row:hover, button.dash-row:focus-visible { background: var(--c-surfa
 .dash-real-cash-head { display: flex; flex-direction: column; gap: 2px; }
 .dash-real-cash-title { display: flex; align-items: center; gap: var(--space-45); font-size: var(--font-85); font-weight: var(--weight-800); }
 .dash-real-cash-sub { font-size: var(--font-75); color: var(--text-muted); line-height: var(--leading-150); }
-.dash-real-cash-hero { display: flex; flex-direction: column; gap: 2px; padding: var(--space-45) var(--space-50); border: 1px solid var(--border-color); border-radius: var(--radius-tile); background: var(--c-surface-2); }
+.dash-real-cash-hero { display: flex; flex-direction: column; gap: 2px; align-self: flex-start; padding: var(--space-45) var(--space-60); border: 1px solid var(--border-color); border-radius: var(--radius-tile); background: var(--c-surface-2); }
 .dash-real-cash-figure { font-size: var(--font-150); font-weight: var(--weight-900); line-height: var(--leading-120); color: var(--c-money-ink); }
 .dash-real-cash-figure-label { font-size: var(--font-75); font-weight: var(--weight-800); color: var(--text-muted); }
 .dash-real-cash-move { font-size: var(--font-72); color: var(--text-muted); }
 .dash-real-cash-table { inline-size: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .dash-real-cash-table th, .dash-real-cash-table td { padding: var(--space-45) var(--space-25); font-size: var(--font-78); text-align: start; white-space: nowrap; }
+/* الأرقام في الجدول بمقاس أكبر ووزن أثقل: في ١٣px الأرقام العربية-الهندية بتتقرا لاتيني،
+   وده تناقض مع الرقم الكبير في نفس الكارت. */
+.dash-real-cash-table tbody td { font-size: var(--font-95); font-weight: var(--weight-800); }
 .dash-real-cash-table thead th { padding-block-end: var(--space-40); border-block-end: 1px solid var(--border-color); font-size: var(--font-75); font-weight: var(--weight-800); color: var(--text-muted); }
 .dash-real-cash-table tbody th { font-weight: var(--weight-800); }
 .dash-real-cash-table tbody tr + tr { border-block-start: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); }

@@ -53,6 +53,9 @@ test('كارت الفلوس الفعلية: صفوف وأعمدة وأرقام �
         return table.scrollWidth - table.clientWidth;
     });
     expect(overflow).toBeLessThanOrEqual(1);
+    // كل أرقام الكارت عربي-هندي: ولا رقم لاتيني واحد في الكارت كله.
+    const hasLatinDigit = await page.evaluate(() => /[0-9]/.test(document.getElementById('realCashCard').textContent));
+    expect(hasLatinDigit, 'مفيش أرقام لاتينية في الكارت').toBe(false);
 });
 
 test('لقطات الكارت: موبايل ٣٩٠ وكمبيوتر ١٤٤٠', async ({ page }) => {
