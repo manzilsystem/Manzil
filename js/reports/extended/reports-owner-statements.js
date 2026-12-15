@@ -458,7 +458,8 @@ function renderOwnerStatementsHtml(report) {
         ]),
         renderOwnerKpis(ownerStatementsStatItems(report)),
         summary,
-        '<p class="owner-basis-line">' + esc(typeof reportBasisNote === 'function' ? reportBasisNote('ownerStatements') : '') + '</p>',
+        // الأساس باسمه وشرحه، من نفس المصدر المشترك. الـPDF بيبني من نفس الماركب ده.
+        '<p class="owner-basis-line">' + esc(typeof reportBasisLine === 'function' ? reportBasisLine('ownerStatements') : (typeof reportBasisNote === 'function' ? reportBasisNote('ownerStatements') : '')) + '</p>',
         renderReportNotes([
             '<p>المدفوع = اشتراكات وتسويات ورصيد سابق محتسب، والمتبقي يخص الأشهر الواقعة في الفترة. «إجمالي ما دفعه» يشمل كل ما دفعه المالك بأي غرض. أي متأخرات قبل الفترة تظهر في صفحة المالك سطرًا مستقلًا.</p>',
             merged.length ? '<p>جُمعت الشقق لأن الاسم والموبايل متطابقان في: ' + merged.map(owner => esc(owner.name) + ' (' + esc(ownerStatementsApartmentsText(owner)) + ')').join('، ') + '.</p>' : ''
