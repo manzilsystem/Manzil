@@ -2,27 +2,26 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 16/12 01:47 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 16/12 01:48 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
 - 1523 PR مدموجة على main كلها، منها 49 في آخر ٢٤ ساعة (محسوبة من آخر 91 دمج مقروءين من GitHub).
 - آخر دمج: #1756 feat(residents): تعليق شقة مفتوح من غير تاريخ رجوع + قايمة الشقق المعلّقة (16/12 01:38).
-- الموقع بيقدم النسخة 1.4.2 (manzil-47c6f290e7) من الكوميت 5d68ea58 وآخر main هو cb907442، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-2d6a904b3e) من الكوميت c99b31d0 وآخر main هو cb907442، يعني النشر لسه وراه.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
 - نشر شغال: Deploy Pages على cb907442 (بيتنفذ من 16/12 01:38).
-- نشر شغال: Deploy Pages على c99b31d0 (بيتنفذ من 16/12 01:33).
-- فحوصات main نفسه: 17/25 خلصت.
+- فحوصات main نفسه: 18/28 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
 - #1673 إشعار «بلاغ مستني قرارك» يقول الشقة والمبلغ والشهر: تعارض مع main.
 - #1690 WIP: تجربة تصميم لقطات الحالة (مش للدمج): العنوان أو الـlabel بيقول مش للدمج.
-- main نفسه فيه فحص فاشل: Write INVENTORY.md، Production state after merge.
+- main نفسه فيه فحص فاشل: Write INVENTORY.md، Write INVENTORY.md، Production state after merge.
 
 **إيه اللي جاي** (الترتيب برقم الـPR، مش أولوية)
 - #1679 chore(deps): bump actions/upload-artifact from 4 to 7: الفحوصات 14/14 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
@@ -84,14 +83,14 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: cb907442 (16/12 01:38)، فحوصات 17/25 خضر
-- آخر نشر ناجح على Pages: كوميت 5d68ea58 (16/12 01:07)
-- Deploy Pages cb907442: pending (16/12 01:38)
+- main: cb907442 (16/12 01:38)، فحوصات 18/28 خضر
+- آخر نشر ناجح على Pages: كوميت c99b31d0 (16/12 01:48)
+- Deploy Pages cb907442: in_progress (16/12 01:38)
 - Deploy Pages cd5c1185: completed/cancelled (16/12 01:33)
-- Deploy Pages c99b31d0: in_progress (16/12 01:33)
+- Deploy Pages c99b31d0: completed/success (16/12 01:33)
 - Deploy Pages 5d68ea58: completed/success (16/12 00:51)
 - Deploy Pages 3b2b37f8: completed/success (16/12 00:34)
-- version.json على الموقع: version=1.4.2، release=manzil-47c6f290e7
+- version.json على الموقع: version=1.4.2، release=manzil-2d6a904b3e
 
 ### ميجريشنز الإنتاج
 قاعدة الإنتاج مش معروضة في النسخة العامة لأن الريبو عام. النسخة الخاصة بتتولد عند الطلب وما بتتنشرش.
