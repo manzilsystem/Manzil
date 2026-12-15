@@ -114,7 +114,7 @@ test('the three numbers answer the current month whatever the chart filter says'
         assert.equal(elements.get('totalIncomeDisplay').textContent, '40 ج.م', period);
         assert.equal(elements.get('totalExpenseDisplay').textContent, '10 ج.م', period);
         assert.equal(elements.get('netBalanceDisplay').textContent, '400 ج.م', period);
-        assert.equal(elements.get('incomePeriodLabel').textContent, `${elements.get('incomePeriodLabel').textContent.split(' · ')[0]} · إجمالي كل التحصيلات 1045 ج.م`);
+        assert.equal(elements.get('incomePeriodLabel').textContent, `${elements.get('incomePeriodLabel').textContent.split(' · ')[0]} · إجمالي كل التحصيلات 1045\u00A0ج.م`);
         assert.match(elements.get('expensePeriodLabel').textContent, /· إجمالي كل المصروفات 512\u00A0ج\.م$/);
     }
 });
@@ -126,7 +126,7 @@ test('the cash balance card shows the main cashbox and lists the other funds on 
     assert.equal(elements.get('netBalanceDisplay').textContent, '400 ج.م');
     const otherFunds = elements.get('otherFundsLabel');
     assert.match(otherFunds.textContent, /development 32000/);
-    assert.match(otherFunds.textContent, /الإجمالي 32400 ج\.م/);
+    assert.match(otherFunds.textContent, /الإجمالي 32400\u00A0ج\.م/);
     assert.doesNotMatch(otherFunds.textContent, /emergency/);
 });
 
