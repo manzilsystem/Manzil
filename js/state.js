@@ -784,15 +784,41 @@ function appConfirmRecord(options) {
     const reason = /** @type {HTMLTextAreaElement} */ (document.getElementById('appConfirmReason'));
     const submit = /** @type {HTMLButtonElement} */ (document.getElementById('appConfirmSubmit'));
     if (title) title.textContent = opts.title || 'تأكيد الحذف';
-    if (message) message.textContent = opts.message || '';
+    // نبرة الرسالة: الحذف خطر (أحمر)، والحركة المالية العادية محايدة.
+    if (message) {
+        message.textContent = opts.message || '';
+        const danger = opts.tone !== 'neutral';
+        if (message.classList) {
+            message.classList.toggle('app-confirm-message', danger);
+            message.classList.toggle('ds-confirm__message', danger);
+        }
+    }
     if (reasonWrap) reasonWrap.classList.toggle('hidden', !needsReason);
-    if (reason) reason.value = '';
-    if (submit) { submit.textContent = opts.acceptLabel || 'تأكيد الحذف'; submit.disabled = needsReason; }
+    if (reason) {
+        reason.value = '';
+        // نص السبب بيتغيّر مع نوع العملية (حذف/تحويل) بدل ما يفضل «سبب الحذف» دايمًا.
+        const reasonLabel = opts.reasonLabel || 'سبب الحذف (إلزامي، هيتسجل في سجل التدقيق)';
+        reason.setAttribute('aria-label', reasonLabel);
+        reason.setAttribute('placeholder', reasonLabel);
+    }
+    if (submit) {
+        submit.textContent = opts.acceptLabel || 'تأكيد الحذف';
+        submit.disabled = needsReason;
+        // الحركة المالية العادية مش خطر: الزر الأساسي مش أحمر.
+        const neutral = opts.tone === 'neutral';
+        submit.classList.toggle('ds-btn--danger', !neutral);
+        submit.classList.toggle('ds-btn--primary', neutral);
+    }
     return new Promise(resolve => {
         appConfirmPending = { needsReason, resolve };
         if (typeof openModal === 'function') openModal('appConfirmModal');
         else { modal.classList.remove('hidden'); modal.classList.add('flex'); modal.removeAttribute('inert'); modal.setAttribute('aria-hidden', 'false'); }
-        const focusTarget = needsReason ? reason : submit;
+        // في العمليات المالية الافتراضي هو الإلغاء: التركيز على الإغلاق، فـEnter
+        // ما بينفّذش حركة بالغلط.
+        const closeBtn = typeof modal.querySelector === 'function'
+            ? /** @type {HTMLElement|null} */ (modal.querySelector('.ds-modal__close'))
+            : null;
+        const focusTarget = opts.focusCancel === true ? (closeBtn || submit) : (needsReason ? reason : submit);
         const doFocus = () => { if (focusTarget && typeof focusTarget.focus === 'function') focusTarget.focus(); };
         if (typeof requestAnimationFrame === 'function') requestAnimationFrame(doFocus); else doFocus();
     });
