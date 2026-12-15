@@ -3304,7 +3304,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
    طبقة شفافة بتوسّع مساحة اللمس لـ٤٤px لبرّه (معظمها فوق في المسافة بين الكروت)،
    فالشكل والحشو ما بيتغيّروش. */
 #settingsModal .settings-info-card-title { position: relative; }
-#settingsModal .settings-info-card-title::after { content: ''; position: absolute; inset: -16px 0 -9px; }
+/* مساحة اللمس كانت 42px (18px صندوق + 16 فوق + 9 تحت). التمديد لفوق بس، فمفيش
+   تداخل جديد مع العناصر اللي تحت، والشكل ما بيتغيّرش لأن الـ::after شفاف. */
+#settingsModal .settings-info-card-title::after { content: ''; position: absolute; inset: -19px 0 -9px; }
 #settingsModal .settings-subsection-heading { position: relative; }
 #settingsModal .settings-subsection-heading::after { content: ''; position: absolute; inset: -3px 0 -1px; }
 #settingsModal .settings-method-head { position: relative; }
@@ -3723,6 +3725,13 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 #settingsModal .settings-status[data-state="unknown"] {
     color: var(--settings-warning-ink);
     background: color-mix(in srgb, var(--settings-warning-ink) 12%, transparent);
+}
+
+/* «تعذر التحقق الآن» في اللايت كان 2.70:1: الكهرماني الحالي على تعبئة 12% منه فوق
+   كارت فاتح. في اللايت بس بنستخدم الدرجة الأغمق من نفس العائلة، والتعبئة بتتبعها
+   لأنها من نفس التوكِن → 5.65:1. الدارك زي ما هو (4.78:1). */
+[data-theme="light"] #settingsModal .settings-status[data-state="unknown"] {
+    --settings-warning-ink: #92400e;
 }
 #settingsModal #settingsBackupSummaryText[data-state="stale"],
 #settingsModal #settingsBackupSummaryText[data-state="missing"] {
