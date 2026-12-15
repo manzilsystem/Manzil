@@ -2973,12 +2973,11 @@ function renderAdjustmentsReportHtml(report) {
     return `
         <div class="report-preview-flow">
             ${renderReportHeader('تقرير الإعفاءات والتخفيضات · ' + (state.buildingName || 'العمارة'), [
-            (typeof reportBasisNote === 'function' ? reportBasisNote('adjustments') : ''),
                 'تقرير الإعفاءات والتخفيضات ' + esc(displayMonth(report.rangeLabel)) +
                     (report.residentFilter ? ' • الشقة: ' + esc(report.residentLabel) : '') +
                     (report.kindFilter ? ' • النوع: ' + esc(report.kindLabel) : ''),
                 'تم الإنشاء ' + esc(reportPrintedAtLabel())
-            ])}
+            ], { basisId: 'adjustments' })}
             ${renderReportStatTiles([
                 { label: 'إجمالي الإعفاءات والتخفيضات', cents: totals.amountCents, tone: 'amber' },
                 { label: 'عدد التسجيلات', text: fmtNum(totals.count) },
@@ -3973,7 +3972,9 @@ function renderAdjustmentsReportPdfHtmlBody(report) {
             report.kindFilter ? ' • النوع: ' + esc(report.kindLabel) : ''
         ], [
             'المدير: ', esc(resolveManagerName()),
-            ' • تم الإنشاء ', esc(generatedAtLabel)
+            ' • تم الإنشاء ', esc(generatedAtLabel),
+            // الأساس باسمه وشرحه في رأس المطبوع، زي الشاشة بالحرف.
+            ' • ' + esc(reportBasisLine('adjustments'))
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(summaryItems)),
         reportPdfSection('التوزيع حسب النوع', reportPdfTable(['النوع', 'عدد التسجيلات', 'المبلغ', 'النسبة'], kindRows)),
