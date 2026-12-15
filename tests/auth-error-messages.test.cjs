@@ -28,7 +28,7 @@ test('كل مسارات الإقلاع والدخول بتستخدم المتر�
     const direct = js.match(/showSupabaseError\(authLoadFailureMessage\(loadError\)\)/g) || [];
     assert.equal(direct.length, 2, 'مسار onAuthStateChange ومسار الإقلاع');
     // مسار إرسال الدخول بيفضّل رسالة الحالة المقصودة (حساب مجمّد/مرفوض)، وبيرجع للمترجم لأي خطأ تاني.
-    assert.match(js, /loadError\.userMessage \? String\(loadError\.message \|\| ''\) : authLoadFailureMessage\(loadError\)/, 'ومسار إرسال الدخول');
+    assert.match(js, /userFacingMessage \|\| authLoadFailureMessage\(loadError\)/, 'ومسار إرسال الدخول');
     assert.match(js, /console\.error\('Manzil: تعذر تحميل البيانات بعد الدخول', loadError\)/);
 });
 

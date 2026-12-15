@@ -1182,7 +1182,8 @@ async function loadStateOnce() {
         const pendingMessage = typeof resolveMemberlessSignupMessage === 'function' ? await resolveMemberlessSignupMessage(session) : '';
         // رسالة مقصودة للمستخدم (حساب مجمّد / مرفوض / مش مرتبط بمبنى). لازم توصل زي ما هي،
         // مش تتحوّل لرسالة «تعذر تحميل بيانات المبنى» اللي بتخلّي المستخدم يفتكر النت فاصل.
-        const membershipError = new Error(pendingMessage || 'لا يوجد مبنى مرتبط بهذا الحساب. اطلب من المدير ربط الحساب أولاً.');
+        const membershipError = /** @type {Error & { userMessage?: boolean }} */ (
+            new Error(pendingMessage || 'لا يوجد مبنى مرتبط بهذا الحساب. اطلب من المدير ربط الحساب أولاً.'));
         membershipError.userMessage = true;
         throw membershipError;
     }
@@ -2078,9 +2079,10 @@ async function submitSupabaseLogin(event) {
     } catch (loadError) {
         await signOutLocally();
         clearAuthenticatedState();
+        const userFacingMessage = loadError && /** @type {any} */ (loadError).userMessage ? String(loadError.message || '') : '';
         showSupabaseError(authRequestFailed
             ? 'تعذر الاتصال بخدمة المصادقة. تحقق من الاتصال وحاول مجددًا.'
-            : (loadError && loadError.userMessage ? String(loadError.message || '') : authLoadFailureMessage(loadError)));
+            : (userFacingMessage || authLoadFailureMessage(loadError)));
     } finally {
         authLoading = false;
         if (button) button.disabled = false;

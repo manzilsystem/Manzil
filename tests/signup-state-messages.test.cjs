@@ -18,7 +18,8 @@ test('حساب مجمّد أو مرفوض بيطلع رسالته هو، مش ر
     assert.match(signup, /status === 'rejected'/, 'فيه رسالة للحساب المرفوض');
     // الخطأ بيتعلّم كرسالة مقصودة، والـcatch بيفضّله على الرسالة العامة.
     assert.match(supabase, /membershipError\.userMessage = true;/);
-    assert.match(supabase, /loadError && loadError\.userMessage \? String\(loadError\.message \|\| ''\) : authLoadFailureMessage\(loadError\)/);
+    assert.match(supabase, /userFacingMessage = loadError && \/\*\* @type \{any\} \*\/ \(loadError\)\.userMessage \? String\(loadError\.message \|\| ''\) : ''/);
+    assert.match(supabase, /userFacingMessage \|\| authLoadFailureMessage\(loadError\)/);
 });
 
 test('فشل تجهيز الجلسة بعد دخول ناجح ما بيقولش «لم تُنشأ جلسة دخول»', () => {
