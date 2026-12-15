@@ -2,7 +2,7 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 16/12 01:48 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 16/12 01:52 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
@@ -15,7 +15,7 @@
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
 - نشر شغال: Deploy Pages على cb907442 (بيتنفذ من 16/12 01:38).
-- فحوصات main نفسه: 18/28 خلصت.
+- فحوصات main نفسه: 24/29 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -83,7 +83,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: cb907442 (16/12 01:38)، فحوصات 18/28 خضر
+- main: cb907442 (16/12 01:38)، فحوصات 24/29 خضر
 - آخر نشر ناجح على Pages: كوميت c99b31d0 (16/12 01:48)
 - Deploy Pages cb907442: in_progress (16/12 01:38)
 - Deploy Pages cd5c1185: completed/cancelled (16/12 01:33)
