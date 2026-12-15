@@ -2,7 +2,7 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 15/12 16:49 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 15/12 16:57 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
@@ -13,9 +13,9 @@
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1737 fix(reports): حد لمس ٤٤px لأزرار شريط التقرير على التابلت واللابتوب: فحوصات شغالة: 11/17 خلصت.
+- #1737 fix(reports): حد لمس ٤٤px لأزرار شريط التقرير على التابلت واللابتوب: فحوصات شغالة: 2/17 خلصت.
 - مفيش نشر شغال دلوقتي.
-- فحوصات main نفسه: 28/32 خلصت.
+- فحوصات main نفسه: 30/34 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -53,7 +53,7 @@
 | [#1725](https://github.com/manzilsystem/Manzil/pull/1725) | كشوف الملاك: سطر «دفعة مقدمة (زيادة غير مخصصة)» بالأرقام | 1f1a29c3 | 18/18، فاشل 0، شغال 0 | clean | الفحوصات 18/18 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1726](https://github.com/manzilsystem/Manzil/pull/1726) | كشوف الملاك: توزيع الدفعة الزايدة على أقدم الشهور (FIFO) | c6f69775 | 18/18، فاشل 0، شغال 0 | clean | الفحوصات 18/18 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1736](https://github.com/manzilsystem/Manzil/pull/1736) | security(ci): فحص أسرار حقيقي — gitleaks بقواعد المشروع + المفتاح العلني literal واحد | 860dc004 | 19/19، فاشل 0، شغال 0 | clean | الفحوصات 19/19 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
-| [#1737](https://github.com/manzilsystem/Manzil/pull/1737) | fix(reports): حد لمس ٤٤px لأزرار شريط التقرير على التابلت واللابتوب | d1d85ee4 | 11/17، فاشل 0، شغال 6 | blocked | فحوصات شغالة: 11/17 خلصت |
+| [#1737](https://github.com/manzilsystem/Manzil/pull/1737) | fix(reports): حد لمس ٤٤px لأزرار شريط التقرير على التابلت واللابتوب | af3b2824 | 2/17، فاشل 0، شغال 15 | blocked | فحوصات شغالة: 2/17 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -89,7 +89,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 328fc823 (15/12 16:09)، فحوصات 28/32 خضر
+- main: 328fc823 (15/12 16:09)، فحوصات 30/34 خضر
 - آخر نشر ناجح على Pages: كوميت 328fc823 (15/12 16:22)
 - Deploy Pages 328fc823: completed/success (15/12 16:09)
 - Deploy Pages e783d980: completed/cancelled (15/12 16:07)
