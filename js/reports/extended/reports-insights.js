@@ -468,10 +468,9 @@ function renderPayerBehaviorHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('تقرير سلوك السداد · ' + (state.buildingName || 'العمارة'), [
-            (typeof reportBasisNote === 'function' ? reportBasisNote('paymentBehavior') : ''),
             'الاستحقاق يوم ' + fmtNum(report.dueDay) + ' + سماح ' + fmtNum(report.graceDays) + ' يوم • ' +
             fmtNum(report.totals.unitCount) + ' شقة • ' + fmtNum(report.totals.judgedCount) + ' شهر محسوب'
-        ]),
+        ], { basisId: 'paymentBehavior' }),
         stats,
         renderSheetBlock('سلوك كل مالك', ['الشقة', 'أشهر محسوبة', 'في الموعد', 'متأخر', 'الالتزام', 'متوسط التأخير', 'أطول تأخير', 'الحالة'], rows, {
             empty: 'لا توجد شقق مطابقة للفلاتر.',
@@ -622,7 +621,7 @@ function renderPayerBehaviorPdfHtmlBody(report) {
         reportPdfDocumentOpen(),
         reportPdfHeader(['تقرير سلوك السداد'], [
             'الاستحقاق يوم ' + fmtNum(report.dueDay) + ' + سماح ' + fmtNum(report.graceDays) + ' يوم',
-            fmtNum(report.totals.unitCount) + ' شقة • ' + fmtNum(report.totals.judgedCount) + ' شهر محسوب'
+            fmtNum(report.totals.unitCount) + ' شقة • ' + fmtNum(report.totals.judgedCount) + ' شهر محسوب • ' + esc(reportBasisLine('paymentBehavior'))
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(payerBehaviorStatItems(report))),
         reportPdfSection('سلوك كل مالك', reportPdfTable(
@@ -1265,10 +1264,9 @@ function renderPaymentMethodsHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('تقرير توزيع طرق الدفع · ' + (state.buildingName || 'العمارة'), [
-            (typeof reportBasisNote === 'function' ? reportBasisNote('paymentMethods') : ''),
             'الفترة ' + esc(report.fromLabel) + ' — ' + esc(report.toLabel) + ' • ' +
             fmtNum(report.totals.count) + ' تحصيل • ' + fmtNum(report.totals.methodCount) + ' طرق'
-        ]),
+        ], { basisId: 'paymentMethods' }),
         stats,
         renderSheetBlock('حصة كل طريقة', ['طريقة الدفع', 'عدد التحصيلات', 'المبلغ', 'الحصة'], rows, {
             empty: 'لا توجد تحصيلات في هذه الفترة.',
@@ -1423,7 +1421,7 @@ function renderPaymentMethodsPdfHtmlBody(report) {
         reportPdfDocumentOpen(),
         reportPdfHeader(['تقرير توزيع طرق الدفع'], [
             'الفترة ' + esc(report.fromLabel) + ' — ' + esc(report.toLabel),
-            fmtNum(report.totals.count) + ' تحصيل • ' + fmtNum(report.totals.methodCount) + ' طرق'
+            fmtNum(report.totals.count) + ' تحصيل • ' + fmtNum(report.totals.methodCount) + ' طرق • ' + esc(reportBasisLine('paymentMethods'))
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(paymentMethodsStatItems(report))),
         reportPdfSection('حصة كل طريقة', reportPdfTable(
