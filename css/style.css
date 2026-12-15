@@ -1028,6 +1028,17 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     font-size: var(--font-75); font-weight: var(--weight-700);
     transition: color var(--motion-160) var(--ease-standard), border-color var(--motion-160) var(--ease-standard);
 }
+/* شريط التقرير على التابلت واللابتوب: «رجوع» وخطوات العرض و«مسح الفلاتر» وأزرار الطيّ
+   كانت ٢١–٣٢px، أقل من حد اللمس ٤٤px اللي الموبايل بياخده من القاعدة العامة
+   (button:not(.tab-btn) { min-height: 44px }). نفس الحد بقى بيتطبق على كل المقاسات. */
+@media screen {
+    .report-view-back,
+    .report-view-step,
+    .report-filter-clear,
+    .report-block-toggle { min-height: 44px; }
+    .report-block-toggle { width: 44px; min-width: 44px; height: 44px; }
+}
+
 .report-view-back:hover { border-color: var(--accent-color); color: var(--c-primary-ink); }
 .report-view-back:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 .report-view-copy { display: flex; align-items: baseline; gap: var(--space-50); min-width: 0; }
