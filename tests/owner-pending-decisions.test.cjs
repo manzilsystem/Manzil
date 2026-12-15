@@ -185,6 +185,37 @@ test('ساكن بلا رقم: مفيش إرسال ولا تحديث للسجل،
     assert.match(toasts[0].message, /مفيش رقم واتساب صحيح/);
 });
 
+test('لو RLS رفض تحديث السجل: الرسالة بتفتح بس المدير بيشوف إن السجل مااتحدثش', async () => {
+    const { sandbox, opened, toasts, asked } = load({
+        state: {
+            buildingName: 'برج الهدي',
+            residents: [{ id: RESIDENT_ID, name: 'أحمد مجدي', apartmentNumber: '12', phone: '01012345678', userId: null }]
+        },
+        supabaseClient: {
+            from: () => ({
+                update: () => ({
+                    eq: async () => ({ error: { message: 'new row violates row-level security policy' } })
+                })
+            })
+        }
+    });
+    sandbox.setPending([pendingEntry(decidedReport())]);
+    await sandbox.notifyPendingReportDecision(LOG_ID);
+
+    // الرسالة فتحت في واتساب فعلًا
+    assert.equal(opened.length, 1);
+    // والسجل مااتحدثش، فالمدير لازم يشوف السطر صريح بدل ما يسكت
+    assert.equal(toasts.length, 1);
+    assert.match(toasts[0].message, /اتبعت على واتساب، بس السجل مااتحدثش/);
+    assert.match(toasts[0].message, /الصف هيفضل ظاهر/);
+    assert.equal(toasts[0].tone, 'error');
+    // ولو المدير جاوب على سؤال «اتبعتت؟» والتحديث رفض تاني، برضه بيشوف السطر
+    await asked[0].answer('confirmed');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(toasts.length, 2);
+    assert.match(toasts[1].message, /السجل مااتحدثش/);
+});
+
 test('الأكشنين مسجلين في DELEGATED_ACTIONS عشان مايبقوش أزرار ميتة', () => {
     assert.match(app, /'addOwnerReportPhone',/);
     assert.match(app, /'notifyPendingReportDecision',/);

@@ -693,14 +693,23 @@ async function notifyPendingReportDecision(logId) {
     }
     const url = `https://wa.me/${phone}?text=${encodeURIComponent(ownerReportDecisionMessage(entry.report))}`;
     window.open(url, '_blank', 'noopener,noreferrer');
-    await markPendingReportDecision(entry.log.id, 'opened');
+    // الرسالة بتفتح في واتساب فعلًا، واللي ممكن يفشل هو تسجيل الصف (RLS مثلًا).
+    // السكوت هنا بيخلّي المدير يفتكر إن مفيش حاجة اتبعتت، فبنقولها صريح.
+    const recorded = await markPendingReportDecision(entry.log.id, 'opened');
+    if (!recorded) {
+        toast('اتبعت على واتساب، بس السجل مااتحدثش — الصف هيفضل ظاهر.', 'error');
+    }
     if (typeof askWhatsAppSent === 'function') {
         askWhatsAppSent({
             kind: 'report_decision',
             ownerName: String(resident?.name || entry.log?.owner_name || '').trim(),
             apartment: resident?.apartmentNumber ? 'شقة ' + resident.apartmentNumber : String(entry.log?.apartment || '').trim(),
             label: 'رسالة القرار'
-        }, answer => { markPendingReportDecision(entry.log.id, answer); });
+        }, answer => {
+            markPendingReportDecision(entry.log.id, answer).then(ok => {
+                if (!ok) toast('اتبعت على واتساب، بس السجل مااتحدثش — الصف هيفضل ظاهر.', 'error');
+            });
+        });
     }
 }
 
