@@ -609,6 +609,21 @@ async function submitCashTransfer(event) {
         return;
     }
 
+    // تأكيد الحركة المالية بالأرقام مش بس «متأكد؟»: المبلغ، الصندوقين، والرصيد
+    // بعد التحويل. بيتسأل مرة واحدة بس، والافتراضي في النافذة هو الإلغاء.
+    if (!cashTransferPendingRequestId && typeof appConfirmRecord === 'function') {
+        const fromLabel = getCashAccountLabel(fromAccountCode);
+        const toLabel = getCashAccountLabel(toAccountCode);
+        const confirmed = await appConfirmRecord({
+            title: 'تأكيد التحويل',
+            message: `تحويل ${fmtMoney(amount)} من ${fromLabel} إلى ${toLabel}. الرصيد المتاح في ${fromLabel} ${fmtMoney(available)}، وبعده ${fmtMoney(Math.max(0, available - amount))}.`,
+            acceptLabel: 'نفّذ التحويل',
+            tone: 'neutral',
+            focusCancel: true
+        });
+        if (confirmed !== true) return;
+    }
+
     cashTransferSaving = true;
     if (!cashTransferPendingRequestId) {
         cashTransferPendingRequestId = generateId();
