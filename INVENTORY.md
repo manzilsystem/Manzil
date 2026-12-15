@@ -2,7 +2,7 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 15/12 11:46 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 15/12 11:52 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
@@ -13,9 +13,9 @@
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1710 feat(owner-reports): قرارات البلاغات المستنية رقم تظهر للمدير: فحوصات شغالة: 11/18 خلصت.
+- #1710 feat(owner-reports): قرارات البلاغات المستنية رقم تظهر للمدير: فحوصات شغالة: 16/18 خلصت.
 - مفيش نشر شغال دلوقتي.
-- فحوصات main نفسه: 23/24 خلصت.
+- فحوصات main نفسه: 24/25 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -48,7 +48,7 @@
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
 | [#1709](https://github.com/manzilsystem/Manzil/pull/1709) | feat(ds): تأكيد الحركات المالية بالأرقام، والافتراضي إلغاء | 32c8cc81 | 16/18، فاشل 2، شغال 0 | blocked | فحص فاشل: Chromium smoke and settings flows (1)، Chromium smoke and settings flows (4) |
-| [#1710](https://github.com/manzilsystem/Manzil/pull/1710) | feat(owner-reports): قرارات البلاغات المستنية رقم تظهر للمدير | 8013c260 | 11/18، فاشل 0، شغال 7 | blocked | فحوصات شغالة: 11/18 خلصت |
+| [#1710](https://github.com/manzilsystem/Manzil/pull/1710) | feat(owner-reports): قرارات البلاغات المستنية رقم تظهر للمدير | 8013c260 | 16/18، فاشل 0، شغال 2 | blocked | فحوصات شغالة: 16/18 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -84,7 +84,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: fc696ef6 (15/12 11:34)، فحوصات 23/24 خضر
+- main: fc696ef6 (15/12 11:34)، فحوصات 24/25 خضر
 - آخر نشر ناجح على Pages: كوميت fc696ef6 (15/12 11:46)
 - Deploy Pages fc696ef6: completed/success (15/12 11:34)
 - Deploy Pages 8c249525: completed/success (15/12 11:23)
