@@ -521,6 +521,7 @@ body{ padding-bottom: calc(var(--space-350) + var(--space-150) + env(safe-area-i
 [role="dialog"] button{ min-height: 44px; }
 body.session-locked > header, body.session-locked > main, body.session-locked > nav{ display: none !important; }
 .auth-owner-help summary{ user-select: none; }
+#toastContainer{ width: max-content; max-width: min(90vw, 32rem); }
 @media screen and (max-width: 640px){
 body{ padding-bottom: calc(var(--space-350) + var(--space-150) + env(safe-area-inset-bottom)); }
 button:not(.tab-btn){ min-height: 44px; }

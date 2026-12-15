@@ -38,7 +38,7 @@ function makeSandbox() {
 }
 
 const cardApi = vm.runInNewContext(
-    `${read('js/real-cash.js')}\n({ state, buildRealCashModel, renderRealCashCard, realCashCents })`,
+    `${read('js/real-cash.js')}\n({ state, buildRealCashModel, renderRealCashCard, realCashCents, realCashMonthOptions, realCashCurrentMonthKey })`,
     makeSandbox(),
     { filename: 'real-cash.js' }
 );
@@ -146,4 +146,66 @@ test('كارت الفلوس الفعلية يطابق تقرير الخزنة ا
         .reduce((sum, cents) => sum + cents, 0);
     assert.equal(model.totals.balanceCents, allFundsClosing);
     assert.equal(report.fundFlowTotals.closingCents, allFundsClosing, 'نفس الرصيد على أساس الشهر لما الفترة تغطي كل الحركات');
+});
+
+test('العرض الشهري: دخل ومصروف الشهر، والباقي رصيد تراكمي آخر الشهر', () => {
+    seed(cardApi.state);
+    const feb = cardApi.buildRealCashModel({ month: '2024-02' });
+    const byCode = Object.fromEntries(feb.rows.map(row => [row.code, row]));
+    assert.equal(feb.isAll, false);
+    // فبراير: دخل ٥٠٠ على التطوير بس، ومصروف ٥٠، وتحويل ٤٠٠ من الرئيسية للتطوير.
+    assert.equal(feb.totals.inCents, 50000);
+    assert.equal(feb.totals.outCents, 5000);
+    assert.equal(byCode.main.inCents, 0);
+    assert.equal(byCode.main.transfersOutCents, 40000);
+    // الباقي تراكمي: ١٠٠٠ بداية + ١٠٠٠ (يناير) − ١٥٠ − ٤٠٠ = ١٤٥٠
+    assert.equal(byCode.main.balanceCents, 145000);
+    assert.equal(byCode.development.balanceCents, 85000);
+    assert.equal(byCode.emergency.balanceCents, 20000);
+    assert.equal(feb.totals.balanceCents, 250000, '٢٨٠٠ الإجمالي − ٣٠٠ اللي دخلوا في مارس');
+});
+
+test('مجموع الشهور = الإجمالي بالقرش، وآخر شهر = رصيد الإجمالي', () => {
+    seed(cardApi.state);
+    const all = cardApi.buildRealCashModel({ month: 'all' });
+    const options = cardApi.realCashMonthOptions();
+    const monthKeys = options.map(option => option.key).filter(key => key.startsWith('2024-'));
+    assert.equal(monthKeys.join(','), '2024-03,2024-02,2024-01');
+    let inCents = 0;
+    let outCents = 0;
+    monthKeys.forEach(key => {
+        const model = cardApi.buildRealCashModel({ month: key });
+        inCents += model.totals.inCents;
+        outCents += model.totals.outCents;
+    });
+    assert.equal(inCents + all.undatedInCents, all.totals.inCents, 'مجموع دخل الشهور = دخل الإجمالي');
+    assert.equal(outCents + all.undatedOutCents, all.totals.outCents, 'مجموع مصروف الشهور = مصروف الإجمالي');
+    // آخر شهر فيه حركة لازم يقفل على نفس رصيد «كل الشهور».
+    const lastMonth = cardApi.buildRealCashModel({ month: monthKeys[0] });
+    assert.equal(lastMonth.totals.balanceCents, all.totals.balanceCents);
+    lastMonth.rows.forEach(row => {
+        const total = all.rows.find(item => item.code === row.code);
+        assert.equal(row.balanceCents, total.balanceCents, `رصيد ${row.code} آخر شهر = رصيد الإجمالي`);
+    });
+});
+
+test('قائمة الشهور: الشهر الحالي موجود دايمًا وهو الأول، وفيه «كل الشهور»', () => {
+    seed(cardApi.state);
+    const options = cardApi.realCashMonthOptions();
+    const currentKey = cardApi.realCashCurrentMonthKey();
+    assert.equal(options[0].key, currentKey, 'الشهر الحالي أول خيار');
+    assert.ok(options.some(option => option.key === '2024-01'));
+});
+
+test('العرض الشهري يطابق تقرير الخزنة الرئيسي على نفس الشهر', () => {
+    seed(fullApi.state);
+    const monthModel = fullApi.buildRealCashModel({ month: '2024-02' });
+    ['main', 'development', 'emergency'].forEach(code => {
+        const row = monthModel.rows.find(item => item.code === code);
+        const report = fullApi.buildCashFlowReport('فبراير 2024', 'فبراير 2024', code);
+        assert.ok(report && report.actualFlow, `تدفق فعلي للصندوق ${code}`);
+        assert.equal(row.balanceCents, report.actualFlow.closingCents, `رصيد آخر الشهر ${code}`);
+        assert.equal(row.inCents + row.transfersInCents, report.actualFlow.inCents, `وارد ${code}`);
+        assert.equal(row.outCents + row.transfersOutCents, report.actualFlow.outCents, `صادر ${code}`);
+    });
 });
