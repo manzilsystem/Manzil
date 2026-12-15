@@ -724,6 +724,8 @@ function renderDashboard() {
     // ويسيب «ج.م» لوحدها على سطر جديد. المسافة غير الفاصلة بتخليهم كلمة واحدة.
     const labelMoney = value => fmtMoney(value).replace(/ /g, '\u00A0');
     const labelCount = (count, noun) => `${fmtNum(count)}\u00A0${noun}`;
+    // عبارة جاهزة («٣ شقق»): أول مسافة فيها بتتشال، فالرقم يفضل ملزوق بالمعدود.
+    const labelPhrase = text => String(text).replace(' ', '\u00A0');
 
     // ١) الرصيد النقدي: الخزنة الرئيسية رقم كبير، والصناديق في سطر تحته.
     const mainBalance = Number.isFinite(Number(balances.main)) ? Number(balances.main) : net;
@@ -737,14 +739,14 @@ function renderDashboard() {
             .filter(fund => fund.value !== 0);
         const totalFunds = ['main', 'development', 'emergency'].reduce((sum, code) => sum + (Number.isFinite(Number(balances[code])) ? Number(balances[code]) : 0), 0);
         fundsEl.textContent = funds.length
-            ? `${funds.map(fund => `${fundLabel(fund.code)} ${fmtNum(fund.value)}`).join(' · ')} · الإجمالي ${fmtMoney(totalFunds)}`
+            ? `${funds.map(fund => `${fundLabel(fund.code)} ${labelMoney(fund.value)}`).join(' · ')} · الإجمالي ${labelMoney(totalFunds)}`
             : 'كل الفلوس في الخزنة الرئيسية';
     }
 
     // ٢) تحصيلات الشهر: النقد اللي دخل الخزنة في الشهر (نفس أساس تقرير الخزنة).
     setFigure(document.getElementById('totalIncomeDisplay'), dashboardCashMonthTotal('income', month));
     const incomeLabel = document.getElementById('incomePeriodLabel');
-    if (incomeLabel) incomeLabel.textContent = `${monthLabel} · إجمالي كل التحصيلات ${fmtMoney(lifetimeIncome)}`;
+    if (incomeLabel) incomeLabel.textContent = `${monthLabel} · إجمالي كل التحصيلات ${labelMoney(lifetimeIncome)}`;
 
     // ٣) المتأخرات: إجمالي المتبقي على الشقق من كل الشهور.
     const arrears = dashboardArrearsSummary();
@@ -752,7 +754,7 @@ function renderDashboard() {
     const arrearsLabel = document.getElementById('arrearsSummaryLabel');
     if (arrearsLabel) {
         arrearsLabel.textContent = arrears.count
-            ? `${arabicCount(arrears.count, APARTMENT_FORMS)}${arrears.oldestMonth ? ` · أقدمها ${displayMonth(arrears.oldestMonth)}` : ''}`
+            ? `${labelPhrase(arabicCount(arrears.count, APARTMENT_FORMS))}${arrears.oldestMonth ? ` · أقدمها ${displayMonth(arrears.oldestMonth)}` : ''}`
             : 'مفيش متأخرات';
     }
 

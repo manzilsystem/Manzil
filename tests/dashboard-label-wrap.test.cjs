@@ -91,6 +91,18 @@ test('the flats line keeps every count with its noun', () => {
     assert.doesNotMatch(sub, /[٠-٩] /);
 });
 
+test('the hero sub-lines keep the unit with the amount too', () => {
+    const { app, elements } = makeDashboard();
+    app.renderDashboard();
+    const income = elements.get('incomePeriodLabel').textContent;
+    assert.ok(income.includes(`${NBSP}ج.م`), `تحصيلات الشهر: ${JSON.stringify(income)}`);
+    assert.doesNotMatch(income, /[٠-٩] ج\.م/);
+    const funds = elements.get('otherFundsLabel').textContent;
+    assert.doesNotMatch(funds, /[٠-٩] ج\.م/, `الرصيد: ${JSON.stringify(funds)}`);
+    const arrears = elements.get('arrearsSummaryLabel').textContent;
+    assert.doesNotMatch(arrears, /[٠-٩] /, `المتأخرات: ${JSON.stringify(arrears)}`);
+});
+
 test('the static dues line keeps the unit with the amount', () => {
     assert.match(html, /id="duesDueDisplay">٠<\/b>&nbsp;ج\.م/);
     assert.doesNotMatch(html, /id="duesDueDisplay">٠<\/b> ج\.م/);
