@@ -31,6 +31,7 @@ function load({ enabled = true } = {}) {
     const opened = [];
     const code = [stateSource,
         ...['receiptCashBeforeCents', 'receiptPriorBalanceRows', 'receiptPriorBalanceMonthLine', 'receiptMonthStatus'].map(n => extract(access, n)),
+        extract(notices, 'composeIncomeReceiptMessage'),
         extract(notices, 'sendIncomeReceiptOnWhatsApp'),
         extract(excel, 'arrearsReportToExcelRows'),
         '({ state, withRawDigits, receiptPriorBalanceRows, receiptPriorBalanceMonthLine, receiptMonthStatus, sendIncomeReceiptOnWhatsApp, arrearsReportToExcelRows, calculateCumulativeDebt })'
@@ -85,7 +86,7 @@ test('WhatsApp wording says cash received and the non-cash settlement, never the
     app.sendIncomeReceiptOnWhatsApp('i1');
     const text = app.opened[0];
     assert.match(text, /المستلم نقداً: ٤٠ ج\.م/);
-    assert.match(text, /تسوية رصيد سابق \(غير نقدي\) · أكتوبر 2026: ١٤٠ ج\.م/);
+    assert.match(text, /تسوية رصيد سابق \(غير نقدي\) · أكتوبر ٢٠٢٦: ١٤٠ ج\.م/);
     assert.doesNotMatch(text, /استلمنا|المبلغ المستلم: (180|200|١٨٠|٢٠٠)/);
     app.sendIncomeReceiptOnWhatsApp('i2');
     assert.match(app.opened[1], /المبلغ المستلم: ٢٠ ج\.م/);

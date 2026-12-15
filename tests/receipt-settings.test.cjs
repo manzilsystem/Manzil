@@ -43,7 +43,7 @@ test('receipt preview updates as plain text and never triggers a send', () => {
         state: { buildingName: 'عمارة الاختبار' },
         window: { open: () => { opened = true; } }
     };
-    const api = vm.runInNewContext(settingsSource + '\nstate.buildingName = \'عمارة الاختبار\';\n({ renderReceiptPreview })', sandbox);
+    const api = vm.runInNewContext(settingsSource + '\n' + noticesSource + '\nstate.buildingName = \'عمارة الاختبار\';\n({ renderReceiptPreview })', sandbox);
     api.renderReceiptPreview();
     assert.match(elements.settingsReceiptPreview.textContent, /عمارة الاختبار/);
     assert.match(elements.settingsReceiptPreview.textContent, /نشكركم على السداد/);
@@ -85,7 +85,7 @@ test('receipt template character counter updates live and marks the limit', () =
         settingsReceiptCharacterCount: { textContent: '', classList: { toggle() {} } },
         settingsReceiptPreview: { textContent: '' }
     };
-    const api = vm.runInNewContext(settingsSource + '\n({ renderReceiptPreview })', {
+    const api = vm.runInNewContext(settingsSource + '\n' + noticesSource + '\n({ renderReceiptPreview })', {
         document: { getElementById: id => elements[id] || null },
         state: { buildingName: 'عمارة الاختبار' }
     });

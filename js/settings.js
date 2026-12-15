@@ -16,13 +16,15 @@ function renderReceiptPreview() {
     updateSettingsMessageCounter('settingsReceiptThankYou', 'settingsReceiptCharacterCount', 180);
     if (!preview) return;
     const thankYou = String(input?.value || '').trim() || DEFAULT_RECEIPT_THANK_YOU;
-    preview.textContent = [
-        `إيصال استلام — ${state.buildingName || 'العمارة'}`,
-        '', 'مرحباً أحمد،', 'نؤكد استلام دفعة الاشتراك بنجاح.',
-        'الشقة: 12', 'المبلغ المستلم: 500 ج.م', 'طريقة الدفع: نقدًا',
-        'تفاصيل السداد:', '• نوفمبر 2026: 500 ج.م',
-        'تاريخ الاستلام: 04/11/2026', 'رقم الإيصال: SAMPLE-001', '', thankYou
-    ].join('\n');
+    // المعاينة بتتولّد من نفس دالة الرسالة الحقيقية، فمستحيل تعرض حاجة غير اللي المالك بيستلمها.
+    const sampleResident = { id: 'receipt-preview', name: 'أحمد', apartmentNumber: '12', phone: '' };
+    const samplePayment = {
+        id: 'receipt-preview', residentId: 'receipt-preview', amount: 500, month: 'نوفمبر 2026',
+        date: '2026-11-04', paymentMethod: 'cash', purposeCode: 'subscription', cashAccountCode: 'main', notes: ''
+    };
+    preview.textContent = composeIncomeReceiptMessage(sampleResident, samplePayment, [samplePayment], {
+        reference: 'SAMPLE-001', thankYou
+    });
 }
 function renderReminderPreview() {
     const input = /** @type {HTMLInputElement | HTMLTextAreaElement | null} */ (document.getElementById('settingsReminderTemplate'));

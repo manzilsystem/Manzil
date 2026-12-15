@@ -783,6 +783,66 @@ function sendBulkArrearsReminders() {
 }
 
 
+/**
+ * نص إيصال الاستلام: المصدر الوحيد للنص اللي بيتبعت للمالك على واتساب،
+ * والمعاينة في الإعدادات بتتولّد منه هو نفسه — فمفيش نسختين يقدروا يختلفوا.
+ * كل رقم بيقراه إنسان عربي-هندي؛ رقم الإيصال بس بيفضل لاتيني لأنه معرّف بيتنسخ.
+ */
+function composeIncomeReceiptMessage(resident, payment, relatedPayments, options) {
+    const opts = options || {};
+    const rows = (Array.isArray(relatedPayments) && relatedPayments.length) ? relatedPayments : [payment];
+    const purposeLabelFor = item => typeof getIncomePurposeLabel === 'function'
+        ? getIncomePurposeLabel(item.purposeCode)
+        : 'اشتراك شهري';
+    const cashAccountLabelFor = item => typeof getCashAccountLabel === 'function'
+        ? getCashAccountLabel(item.cashAccountCode || 'main')
+        : '';
+    const purposeLabels = Array.from(new Set(rows.map(purposeLabelFor)));
+    const purposeLabel = purposeLabels.length === 1 ? purposeLabels[0] : 'دفعة مختلطة';
+    const cashAccountLabels = Array.from(new Set(rows.map(cashAccountLabelFor))).filter(Boolean);
+    const priorRows = typeof receiptPriorBalanceRows === 'function'
+        ? receiptPriorBalanceRows({ payments: rows, date: payment.date }, resident)
+        : [];
+    const monthText = value => typeof displayMonth === 'function' ? displayMonth(value) : String(value ?? '');
+    const details = rows.map(item =>
+        `• ${purposeLabelFor(item)} · ${monthText(item.month)}: ${fmtNumMessage(item.amount)} ج.م`
+    ).concat(priorRows.flatMap(row => [
+        `• تسوية رصيد سابق (غير نقدي) · ${monthText(row.month)}: ${fmtNumMessage(row.amount)} ج.م`,
+        typeof receiptPriorBalanceMonthLine === 'function' ? receiptPriorBalanceMonthLine(row) : ''
+    ].filter(Boolean))).join('\n');
+    // «الشقة: ١٢» مش «الشقة: شقة ١٢» — الكلمة مكتوبة في التسمية أصلاً.
+    const apartmentText = String(resident.apartmentNumber ?? '').trim().replace(/^شقة\s*/, '') || '—';
+    const apartmentLabel = typeof toArabicDigitsMessage === 'function'
+        ? toArabicDigitsMessage(apartmentText)
+        : apartmentText;
+    const notes = Array.from(new Set(rows.map(item => {
+        if (typeof stripIncomeBatchNote === 'function') return stripIncomeBatchNote(item.notes);
+        const text = String(item.notes || '').trim();
+        const match = text.match(/^دفعة موزعة\s+[A-Z0-9]+\s+\(\d+\/\d+\)(?:\s*·\s*([\s\S]*))?$/i);
+        return match ? String(match[1] || '').trim() : text;
+    }).filter(Boolean)));
+    const total = rows.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+    const reference = opts.reference || (typeof incomeReceiptReference === 'function' ? incomeReceiptReference(payment) : '');
+    const thankYou = opts.thankYou || (typeof getReceiptThankYouMessage === 'function' ? getReceiptThankYouMessage() : '');
+    return [
+        `إيصال استلام — ${state.buildingName || 'العمارة'}`,
+        '',
+        `مرحباً ${resident.name || 'بكم'}،`,
+        `نؤكد استلام تحصيل «${purposeLabel}» بنجاح.`,
+        `الشقة: ${apartmentLabel}`,
+        `${priorRows.length ? 'المستلم نقداً' : 'المبلغ المستلم'}: ${fmtNumMessage(total)} ج.م`,
+        `طريقة الدفع: ${getIncomePaymentMethodLabel(payment.paymentMethod)}`,
+        ...(cashAccountLabels.length ? [`الصندوق: ${cashAccountLabels.join('، ')}`] : []),
+        'تفاصيل التحصيل:',
+        details,
+        ...(notes.length ? [`ملاحظات الدفع: ${notes.join(' · ')}`] : []),
+        `تاريخ الاستلام: ${formatDate(payment.date)}`,
+        `رقم الإيصال: ${reference}`,
+        '',
+        thankYou
+    ].join('\n');
+}
+
 function sendIncomeReceiptOnWhatsApp(incomeId) {
     if (!requireManager()) return;
     const payment = state.income.find(item => item.id === incomeId);
@@ -818,54 +878,12 @@ function sendIncomeReceiptOnWhatsApp(incomeId) {
         return order(a) - order(b);
     });
 
-    const total = relatedPayments.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-    const purposeLabelFor = item => typeof getIncomePurposeLabel === 'function'
-        ? getIncomePurposeLabel(item.purposeCode)
-        : 'اشتراك شهري';
-    const cashAccountLabelFor = item => typeof getCashAccountLabel === 'function'
-        ? getCashAccountLabel(item.cashAccountCode || 'main')
-        : '';
-    const purposeLabels = Array.from(new Set(relatedPayments.map(purposeLabelFor)));
-    const purposeLabel = purposeLabels.length === 1 ? purposeLabels[0] : 'دفعة مختلطة';
-    const cashAccountLabels = Array.from(new Set(relatedPayments.map(cashAccountLabelFor))).filter(Boolean);
-    const priorRows = typeof receiptPriorBalanceRows === 'function'
-        ? receiptPriorBalanceRows({ payments: relatedPayments, date: payment.date }, resident) : [];
-    const details = relatedPayments.map(item =>
-        `• ${purposeLabelFor(item)} · ${item.month}: ${fmtNumMessage(item.amount)} ج.م`
-    ).concat(priorRows.flatMap(row => [
-        `• تسوية رصيد سابق (غير نقدي) · ${row.month}: ${fmtNumMessage(row.amount)} ج.م`,
-        receiptPriorBalanceMonthLine(row)
-    ])).join('\n');
-    // A message leaves the app: every number a person reads is Arabic-Indic, like the screen. Only the
-    // identifiers a person copies or dials (phone, receipt number) stay Latin.
     const apartmentLabel = typeof formatApartmentLabelMessage === 'function'
         ? formatApartmentLabelMessage(resident.apartmentNumber)
         : String(resident.apartmentNumber ?? '').trim();
-    const notes = Array.from(new Set(relatedPayments
-        .map(item => {
-            if (typeof stripIncomeBatchNote === 'function') return stripIncomeBatchNote(item.notes);
-            const text = String(item.notes || '').trim();
-            const match = text.match(/^دفعة موزعة\s+[A-Z0-9]+\s+\(\d+\/\d+\)(?:\s*·\s*([\s\S]*))?$/i);
-            return match ? String(match[1] || '').trim() : text;
-        })
-        .filter(Boolean)));
-    const message = [
-        `إيصال استلام — ${state.buildingName || 'العمارة'}`,
-        '',
-        `مرحباً ${resident.name || 'بكم'}،`,
-        `نؤكد استلام تحصيل «${purposeLabel}» بنجاح.`,
-        `الشقة: ${apartmentLabel}`,
-        `${priorRows.length ? 'المستلم نقداً' : 'المبلغ المستلم'}: ${fmtNumMessage(total)} ج.م`,
-        `طريقة الدفع: ${getIncomePaymentMethodLabel(payment.paymentMethod)}`,
-        ...(cashAccountLabels.length ? [`الصندوق: ${cashAccountLabels.join('، ')}`] : []),
-        'تفاصيل التحصيل:',
-        details,
-        ...(notes.length ? [`ملاحظات الدفع: ${notes.join(' · ')}`] : []),
-        `تاريخ الاستلام: ${formatDate(payment.date)}`,
-        `رقم الإيصال: ${reference}`,
-        '',
-        getReceiptThankYouMessage()
-    ].join('\n');
+    const message = composeIncomeReceiptMessage(resident, payment, relatedPayments, {
+        reference, thankYou: getReceiptThankYouMessage()
+    });
 
     openWhatsAppWithLog({
         kind: 'receipt', url: `https://wa.me/${phone}?text=${encodeURIComponent(message)}`, phone,
