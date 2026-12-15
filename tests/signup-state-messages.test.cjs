@@ -18,8 +18,8 @@ test('حساب مجمّد أو مرفوض بيطلع رسالته هو، مش ر
     assert.match(signup, /status === 'rejected'/, 'فيه رسالة للحساب المرفوض');
     // الخطأ بيتعلّم كرسالة مقصودة، والـcatch بيفضّله على الرسالة العامة.
     assert.match(supabase, /membershipError\.userMessage = true;/);
-    assert.match(supabase, /userFacingMessage = loadError && \/\*\* @type \{any\} \*\/ \(loadError\)\.userMessage \? String\(loadError\.message \|\| ''\) : ''/);
-    assert.match(supabase, /userFacingMessage \|\| authLoadFailureMessage\(loadError\)/);
+    assert.match(supabase, /function userFacingLoadMessage\(loadError\) \{[\s\S]{0,220}userMessage \? String\(loadError\.message \|\| ''\) : ''/);
+    assert.match(supabase, /userFacingLoadMessage\(loadError\) \|\| authLoadFailureMessage\(loadError\)/);
 });
 
 test('فشل تجهيز الجلسة بعد دخول ناجح ما بيقولش «لم تُنشأ جلسة دخول»', () => {
@@ -31,4 +31,9 @@ test('فشل تجهيز الجلسة بعد دخول ناجح ما بيقولش 
 
 test('جلسة راجعة من رابط تأكيد الإيميل (INITIAL_SESSION) بتفتح التطبيق', () => {
     assert.match(supabase, /event === 'SIGNED_IN' \|\| event === 'INITIAL_SESSION'/, 'INITIAL_SESSION بتشغّل تحميل الجلسة');
+});
+
+test('كل مسارات تحميل ما بعد الدخول بتفضّل رسالة الحالة المقصودة', () => {
+    const direct = supabase.match(/userFacingLoadMessage\(loadError\) \|\| authLoadFailureMessage\(loadError\)/g) || [];
+    assert.ok(direct.length >= 3, 'مسار الدخول + مسار الإقلاع + مسار التحديث، لقينا ' + direct.length);
 });

@@ -197,6 +197,11 @@ function showSupabaseError(message) {
 // بيطلع للمستخدم على شاشة الدخول زي ما هو — 14 ديسمبر 2026.
 const AUTH_LOAD_FAILED_MESSAGE = 'تعذر تحميل بيانات المبنى. اتأكد من الاتصال وحاول تدخل تاني.';
 const AUTH_LOAD_OFFLINE_MESSAGE = 'تعذر الاتصال بالإنترنت. اتأكد من الشبكة وحاول تاني.';
+/** رسالة الحالة المقصودة (حساب مجمّد/مرفوض/مش مرتبط) لو الخطأ معلّم userMessage. */
+function userFacingLoadMessage(loadError) {
+    return loadError && /** @type {any} */ (loadError).userMessage ? String(loadError.message || '') : '';
+}
+
 function authLoadFailureMessage(loadError) {
     try { console.error('Manzil: تعذر تحميل البيانات بعد الدخول', loadError); } catch { /* console blocked */ }
     if (typeof isBrowserOffline === 'function') {
@@ -2079,10 +2084,9 @@ async function submitSupabaseLogin(event) {
     } catch (loadError) {
         await signOutLocally();
         clearAuthenticatedState();
-        const userFacingMessage = loadError && /** @type {any} */ (loadError).userMessage ? String(loadError.message || '') : '';
         showSupabaseError(authRequestFailed
             ? 'تعذر الاتصال بخدمة المصادقة. تحقق من الاتصال وحاول مجددًا.'
-            : (userFacingMessage || authLoadFailureMessage(loadError)));
+            : (userFacingLoadMessage(loadError) || authLoadFailureMessage(loadError)));
     } finally {
         authLoading = false;
         if (button) button.disabled = false;
@@ -2609,7 +2613,7 @@ async function initSupabaseApp() {
                 } catch (loadError) {
                     await signOutLocally();
                     clearAuthenticatedState();
-                    showSupabaseError(authLoadFailureMessage(loadError));
+                    showSupabaseError(userFacingLoadMessage(loadError) || authLoadFailureMessage(loadError));
                 }
                 return;
             }
@@ -2670,7 +2674,7 @@ async function initSupabaseApp() {
         catch (loadError) {
             await signOutLocally();
             clearAuthenticatedState();
-            showSupabaseError(authLoadFailureMessage(loadError));
+            showSupabaseError(userFacingLoadMessage(loadError) || authLoadFailureMessage(loadError));
         }
     } else {
         clearAuthenticatedState();

@@ -25,10 +25,11 @@ test('الرسالة اللي بتظهر للمستخدم ثابتة ومفهو�
 
 test('كل مسارات الإقلاع والدخول بتستخدم المترجم، والتفاصيل في الكونسول', () => {
     const js = source();
-    const direct = js.match(/showSupabaseError\(authLoadFailureMessage\(loadError\)\)/g) || [];
+    // المساران المباشران بقوا بيفضّلوا رسالة الحالة المقصودة قبل المترجم.
+    const direct = js.match(/showSupabaseError\(userFacingLoadMessage\(loadError\) \|\| authLoadFailureMessage\(loadError\)\)/g) || [];
     assert.equal(direct.length, 2, 'مسار onAuthStateChange ومسار الإقلاع');
     // مسار إرسال الدخول بيفضّل رسالة الحالة المقصودة (حساب مجمّد/مرفوض)، وبيرجع للمترجم لأي خطأ تاني.
-    assert.match(js, /userFacingMessage \|\| authLoadFailureMessage\(loadError\)/, 'ومسار إرسال الدخول');
+    assert.match(js, /userFacingLoadMessage\(loadError\) \|\| authLoadFailureMessage\(loadError\)/, 'ومسار إرسال الدخول');
     assert.match(js, /console\.error\('Manzil: تعذر تحميل البيانات بعد الدخول', loadError\)/);
 });
 
