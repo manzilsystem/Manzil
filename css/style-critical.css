@@ -576,6 +576,10 @@ input, select, textarea{ font-size: var(--font-input-mobile) !important; }
     --settings-accent: #159e9a;
     --settings-accent-bright: #55c9bd;
     --settings-accent-deep: #0d6f6c;
+    /* التيل الأساسي بيتستخدم خلفيات وحدود، ومش مقروء كنص (4.36 على الغامق
+       و3.29 على الفاتح). النص بس بياخد درجة من نفس العيلة: الفاتح على الغامق
+       والغامق على الفاتح. اللون الأساسي نفسه ما اتغيّرش. */
+    --settings-accent-ink: var(--settings-accent-bright);
     --settings-gold: #c9973d;
     /* Shared emerald accent for the settings surfaces (the emerald card tone and
        the connected/"linked" status). It is theme-invariant and matches the
@@ -753,6 +757,7 @@ input, select, textarea{ font-size: var(--font-input-mobile) !important; }
     --settings-text: var(--text-main);
     --settings-muted: var(--text-muted);
 }
+[data-theme="light"] #settingsModal{ --settings-accent-ink: var(--settings-accent-deep); }
 @media screen and (min-width: 1024px){
 #settingsModal{ padding-inline-start: calc(var(--space-100) + var(--rail-width)); }
 }
@@ -839,6 +844,7 @@ p.text-xs, p.text-sm, p.text-base, span.block.text-xs, span.block.text-sm, li.te
 @media (max-width: 400px){
 nav[aria-label="التنقل الرئيسي"]{ padding-inline: var(--space-40); gap: var(--space-15); }
 }
+body > .container{ display: flex; flex-direction: column; }
 @keyframes app-splash-out { to { opacity: var(--opacity-0); visibility: hidden; } }
 @keyframes app-splash-logo { from { opacity: var(--opacity-0); transform: scale(.82); } to { opacity: var(--opacity-100); transform: scale(1); } }
 @keyframes app-splash-fade { from { opacity: var(--opacity-0); } to { opacity: var(--opacity-100); } }

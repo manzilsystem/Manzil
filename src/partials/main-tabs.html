@@ -60,6 +60,32 @@
                 </button>
             </div>
 
+            <!-- الفلوس الفعلية: كل صندوق لوحده والمجمع — دخل/مصروف/باقي -->
+            <section id="realCashCard" class="app-card ds-card dash-real-cash" aria-labelledby="realCashTitle">
+                <div class="dash-real-cash-head">
+                    <h2 id="realCashTitle" class="dash-real-cash-title"><i class="fa-solid fa-money-bill-trend-up" aria-hidden="true"></i> الفلوس الفعلية</h2>
+                    <p class="dash-real-cash-sub">اللي دخل واللي اتصرف والباقي معاك، لكل صندوق وللمجمع</p>
+                </div>
+                <div class="dash-real-cash-hero">
+                    <p class="dash-real-cash-figure-label">الباقي معاك في كل الصناديق</p>
+                    <p class="dash-real-cash-figure dashboard-fig" id="realCashTotal">٠ ج.م</p>
+                    <p class="dash-real-cash-move" id="realCashMoveNote">أساس نقدي (تاريخ الحركة)</p>
+                </div>
+                <table class="dash-real-cash-table">
+                    <caption class="sr-only">الفلوس الفعلية لكل صندوق: اللي دخل واللي اتصرف والباقي</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">الصندوق</th>
+                            <th scope="col">اللي دخل</th>
+                            <th scope="col">اللي اتصرف</th>
+                            <th scope="col">الباقي</th>
+                        </tr>
+                    </thead>
+                    <tbody id="realCashRows"></tbody>
+                </table>
+                <p class="dash-real-cash-note">كل الأرقام بالجنيه المصري ومن الحركات المسجّلة فعلًا، مش من المستحقات. الباقي = رصيد البداية + اللي دخل − اللي اتصرف + صافي التحويلات، والتحويل بين الصناديق نقل مش دخل ولا مصروف.</p>
+            </section>
+
             <!-- إجابات المدير: كل سطر رقم بيفتح تفاصيله -->
             <section class="app-card dash-answers ds-card" aria-labelledby="dashAnswersTitle">
                 <h2 id="dashAnswersTitle" class="dash-answers-title">أسئلة المدير</h2>
