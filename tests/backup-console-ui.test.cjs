@@ -75,9 +75,10 @@ test('uncertain restore outcome after worker interruption forces a fresh authent
 
 
 test('backup schedule copy matches the four workflow runs in Cairo time', () => {
-    // الـworkflow فيه ٤ crons: 23 2/8/14/20 UTC = ٤:٢٣ ص و١٠:٢٣ ص و٤:٢٣ م و١٠:٢٣ م بتوقيت القاهرة.
-    // النص القديم كان بيقول «موعد النسخ اليومي ٠٢:٢٣ UTC» — موعد واحد بـUTC، وهو غلط على الشاشة.
-    assert.match(html, /النسخ بتتعمل ٤ مرات يوميًا: ٤:٢٣ ص و١٠:٢٣ ص و٤:٢٣ م و١٠:٢٣ م بتوقيت القاهرة/);
+    // الـworkflow فيه ٤ crons: 23 2/8/14/20 UTC. الساعات دي ثابتة على UTC، ومصر عندها توقيت صيفي،
+    // فالساعات المحلية بتتزح ساعة نص السنة — علشان كده النص بيقول «على مدار الساعة» من غير ساعات محددة.
+    assert.match(html, /النسخ بتتعمل ٤ مرات في اليوم على مدار الساعة/);
+    assert.doesNotMatch(html, /[٠-٩]{1,2}:[٠-٩]{2} (ص|م)/, 'الشاشة مبقتش تعرض ساعات جدولة ثابتة');
     assert.doesNotMatch(html, /٠٢:٢٣ UTC/);
     assert.doesNotMatch(html, /نسخة يومية 04:23 صباحًا بتوقيت مصر/);
 });
