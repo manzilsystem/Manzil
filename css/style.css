@@ -8747,8 +8747,15 @@ button.dash-row:hover, button.dash-row:focus-visible { background: var(--c-surfa
 .dash-real-cash-figure { font-size: var(--font-150); font-weight: var(--weight-900); line-height: var(--leading-120); color: var(--c-money-ink); }
 .dash-real-cash-figure-label { font-size: var(--font-75); font-weight: var(--weight-800); color: var(--text-muted); }
 .dash-real-cash-move { font-size: var(--font-72); color: var(--text-muted); }
+.dash-real-cash-month { display: flex; align-items: center; gap: var(--space-45); }
+.dash-real-cash-month .ds-field__label { flex: none; font-size: var(--font-75); color: var(--text-muted); }
+.dash-real-cash-month .ds-control { flex: 1 1 auto; min-inline-size: 0; max-inline-size: 20rem; }
 .dash-real-cash-table { inline-size: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.dash-real-cash-table th, .dash-real-cash-table td { padding: var(--space-45) var(--space-25); font-size: var(--font-78); text-align: start; white-space: nowrap; }
+.dash-real-cash-table th, .dash-real-cash-table td { padding: var(--space-45) var(--space-25); font-size: var(--font-78); text-align: start; }
+/* الأرقام بس هي اللي ما تتقسمش. أسماء الصناديق ورؤوس الأعمدة بتلتف، وإلا الجدول
+   بيدفع الصفحة بره الشاشة على ٣٩٠px و٣٢٠px. */
+.dash-real-cash-table thead th, .dash-real-cash-table tbody th { white-space: normal; }
+.dash-real-cash-table tbody td { white-space: nowrap; }
 /* الأرقام في الجدول بمقاس أكبر ووزن أثقل: في ١٣px الأرقام العربية-الهندية بتتقرا لاتيني،
    وده تناقض مع الرقم الكبير في نفس الكارت. */
 .dash-real-cash-table tbody td { font-size: var(--font-95); font-weight: var(--weight-800); }
@@ -8774,11 +8781,6 @@ button.dash-row:hover, button.dash-row:focus-visible { background: var(--c-surfa
 @media screen and (min-width: 1024px) {
     .dash-real-cash-figure { font-size: 1.9rem; }
 }
-@media screen and (max-width: 379.98px) {
-    .dash-real-cash-table th, .dash-real-cash-table td { font-size: var(--font-72); padding-inline: 2px; }
-    .dash-real-cash-figure { font-size: var(--font-140); }
-}
-
 @media screen and (min-width: 1024px) { .dash-hero-figure { font-size: 1.75rem; } }
 @media screen and (max-width: 379.98px) { .dash-hero-figure { font-size: var(--font-120); } .dash-row-value { font-size: var(--font-90); } }
 @media print { .dash-hero, .dash-answers, .dash-alerts { display: none !important; } }

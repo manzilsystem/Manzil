@@ -67,10 +67,14 @@
                     <p class="dash-real-cash-sub">اللي دخل واللي اتصرف والباقي معاك، لكل صندوق وللمجمع</p>
                 </div>
                 <div class="dash-real-cash-hero">
-                    <p class="dash-real-cash-figure-label">الباقي معاك في كل الصناديق</p>
+                    <p class="dash-real-cash-figure-label" id="realCashFigureLabel">الباقي معاك في كل الصناديق</p>
                     <p class="dash-real-cash-figure dashboard-fig" id="realCashTotal">٠ ج.م</p>
                     <p class="dash-real-cash-move" id="realCashMoveNote">أساس نقدي (تاريخ الحركة)</p>
                 </div>
+                <label class="dash-real-cash-month ds-field" for="realCashMonth">
+                    <span class="ds-field__label">الشهر</span>
+                    <select id="realCashMonth" class="ds-control" data-on="change" data-action="onRealCashMonthChange" aria-label="شهر الفلوس الفعلية"></select>
+                </label>
                 <table class="dash-real-cash-table">
                     <caption class="sr-only">الفلوس الفعلية لكل صندوق: اللي دخل واللي اتصرف والباقي</caption>
                     <thead>
@@ -78,7 +82,7 @@
                             <th scope="col">الصندوق</th>
                             <th scope="col">اللي دخل</th>
                             <th scope="col">اللي اتصرف</th>
-                            <th scope="col">الباقي</th>
+                            <th scope="col" id="realCashLeftHead">الباقي</th>
                         </tr>
                     </thead>
                     <tbody id="realCashRows"></tbody>

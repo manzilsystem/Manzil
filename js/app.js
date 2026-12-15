@@ -514,6 +514,7 @@ const DELEGATED_ACTIONS = new Set([
     'onExpensesComparisonChange',
     'onExpensesReportRangeChange',
     'onPeriodComparisonChange',
+    'onRealCashMonthChange',
     'onPeriodReportRangeChange',
     'openAbdoSettingsFromAssistant',
     'openAdjustmentFromProfile',
