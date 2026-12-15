@@ -107,7 +107,7 @@ test('الكارت بيعدي ٣٢٠px من غير سكرول أفقي، وكل 
     }
 });
 
-test('لقطات: الشهر الحالي وشهر تاني وكل الشهور — ٣٩٠ و١٤٤٠', async ({ page }) => {
+test('لقطات: الشهر الحالي وشهر تاني وكل الشهور — ٣٩٠ و١٤٤٠', async ({ page }, testInfo) => {
     const shoot = async (width, height) => {
         await page.setViewportSize({ width, height });
         await page.goto('/index.html');
@@ -118,7 +118,8 @@ test('لقطات: الشهر الحالي وشهر تاني وكل الشهور 
             await page.selectOption('#realCashMonth', value);
             await page.evaluate(() => document.getElementById('realCashCard').scrollIntoView({ block: 'center' }));
             await page.waitForTimeout(150);
-            await page.screenshot({ path: `/downloads/real-cash-month-${name}-${width}.png` });
+            // جوّه مجلد نتائج الاختبار: /downloads موجود عندي بس، مش على الـCI.
+            await page.screenshot({ path: testInfo.outputPath(`real-cash-month-${name}-${width}.png`) });
         };
         await shot(keys.current, 'current');
         await shot(keys.previous, 'previous');
