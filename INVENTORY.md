@@ -2,20 +2,21 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 15/12 22:46 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 15/12 22:47 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
-- 1513 PR مدموجة على main كلها، منها 43 في آخر ٢٤ ساعة (محسوبة من آخر 90 دمج مقروءين من GitHub).
-- آخر دمج: #1745 fix(auth): رسالة الحساب المجمّد، جلسة رابط التأكيد، ورسالة دخول مضللة (15/12 22:45).
-- الموقع بيقدم النسخة 1.4.2 (manzil-6473746c40) من الكوميت 84f41084 وآخر main هو 40af48ad، يعني النشر لسه وراه.
+- 1514 PR مدموجة على main كلها، منها 44 في آخر ٢٤ ساعة (محسوبة من آخر 91 دمج مقروءين من GitHub).
+- آخر دمج: #1746 fix(print): paper is Latin like the PDF export, always on a white sheet (15/12 22:47).
+- الموقع بيقدم النسخة 1.4.2 (manzil-6473746c40) من الكوميت 84f41084 وآخر main هو cbb18003، يعني النشر لسه وراه.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
+- نشر شغال: Deploy Pages على cbb18003 (بيتنفذ من 15/12 22:47).
 - نشر شغال: Deploy Pages على 40af48ad (بيتنفذ من 15/12 22:45).
-- فحوصات main نفسه: 3/19 خلصت.
+- فحوصات main نفسه: 1/17 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: فحص فاشل: Chromium smoke and settings flows (6)، Chromium smoke and settings flows (3)، state-tests، Node regression tests.
@@ -29,8 +30,7 @@
 - #1682 chore(deps): bump actions/deploy-pages from 4 to 5: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1683 chore(deps): bump actions/configure-pages from 5 to 6: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1687 chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates: الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- #1746 fix(print): paper is Latin like the PDF export, always on a white sheet: الفحوصات 19/19 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- نشر main (40af48ad) لحد ما يبقى هو اللي على الموقع.
+- نشر main (cbb18003) لحد ما يبقى هو اللي على الموقع.
 
 ## الدليل من المصدر
 
@@ -48,13 +48,13 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | unknown | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | unknown | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | unknown | العنوان أو الـlabel بيقول مش للدمج |
-| [#1746](https://github.com/manzilsystem/Manzil/pull/1746) | fix(print): paper is Latin like the PDF export, always on a white sheet | a73cfb41 | 19/19، فاشل 0، شغال 0 | unknown | الفحوصات 19/19 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
 
 | PR | العنوان | وقت الدمج |
 |---|---|---|
+| [#1746](https://github.com/manzilsystem/Manzil/pull/1746) | fix(print): paper is Latin like the PDF export, always on a white sheet | 15/12 22:47 |
 | [#1745](https://github.com/manzilsystem/Manzil/pull/1745) | fix(auth): رسالة الحساب المجمّد، جلسة رابط التأكيد، ورسالة دخول مضللة | 15/12 22:45 |
 | [#1744](https://github.com/manzilsystem/Manzil/pull/1744) | fix(reports): 44px hit area for the owner-reports refresh icon | 15/12 22:01 |
 | [#1743](https://github.com/manzilsystem/Manzil/pull/1743) | fix(settings): readable backup status in light, 44px include toggle | 15/12 21:22 |
@@ -79,18 +79,17 @@
 | [#1721](https://github.com/manzilsystem/Manzil/pull/1721) | الدفعة ١٠: أساس الحساب في كشوف حسابات الملاك | 15/12 14:08 |
 | [#1720](https://github.com/manzilsystem/Manzil/pull/1720) | fix(settings): قيمة خانات النسخ الاحتياطي ما تخرجش بره الخانة على ٣٩٠ | 15/12 14:05 |
 | [#1718](https://github.com/manzilsystem/Manzil/pull/1718) | الدفعة ٩: أساس الحساب في انحراف المصروفات | 15/12 13:45 |
-| [#1715](https://github.com/manzilsystem/Manzil/pull/1715) | الدفعة ٨: أساس الحساب في الملخص السنوي | 15/12 13:29 |
 
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 40af48ad (15/12 22:45)، فحوصات 3/19 خضر
+- main: cbb18003 (15/12 22:47)، فحوصات 1/17 خضر
 - آخر نشر ناجح على Pages: كوميت 84f41084 (15/12 22:21)
+- Deploy Pages cbb18003: pending (15/12 22:47)
 - Deploy Pages 40af48ad: in_progress (15/12 22:45)
 - Deploy Pages 84f41084: completed/success (15/12 22:02)
 - Deploy Pages 5dd7111f: completed/success (15/12 21:22)
 - Deploy Pages c7dcc250: completed/success (15/12 20:43)
-- Deploy Pages 9e6748c8: completed/success (15/12 19:32)
 - version.json على الموقع: version=1.4.2، release=manzil-6473746c40
 
 ### ميجريشنز الإنتاج
