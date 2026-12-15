@@ -2,26 +2,30 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 15/12 14:23 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 15/12 14:28 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
-- 1492 PR مدموجة على main كلها، منها 38 في آخر ٢٤ ساعة (محسوبة من آخر 91 دمج مقروءين من GitHub).
-- آخر دمج: #1721 الدفعة ١٠: أساس الحساب في كشوف حسابات الملاك (15/12 14:08).
-- الموقع بيقدم النسخة 1.4.2 (manzil-dc398b6cd0) من الكوميت a47a56f9 وآخر main هو 12630bd1، يعني النشر لسه وراه.
+- 1493 PR مدموجة على main كلها، منها 39 في آخر ٢٤ ساعة (محسوبة من آخر 92 دمج مقروءين من GitHub).
+- آخر دمج: #1722 الدفعة ١١: أساس الحساب في كشف حساب مالك (شاشة وPDF) (15/12 14:26).
+- الموقع بيقدم النسخة 1.4.2 (manzil-7af21f5474) من الكوميت 12630bd1 وآخر main هو fe333077، يعني النشر لسه وراه.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1723 حارس حسابي: علاقات انحراف المصروفات ومجاميع كشوف الملاك: فحوصات شغالة: 7/11 خلصت.
-- #1724 انحراف المصروفات: الحالة كلمة واحدة والنسبة في عمودها: فحوصات شغالة: 12/18 خلصت.
-- نشر شغال: Deploy Pages على 12630bd1 (بيتنفذ من 15/12 14:08).
-- فحوصات main نفسه: 21/23 خلصت.
+- #1725 كشوف الملاك: سطر «دفعة مقدمة (زيادة غير مخصصة)» بالأرقام: فحوصات شغالة: 12/18 خلصت.
+- #1726 كشوف الملاك: توزيع الدفعة الزايدة على أقدم الشهور (FIFO): فحوصات شغالة: 8/18 خلصت.
+- #1727 الدفعة ١٢: أساس الحساب في تقرير الوحدة + نص «كشف حساب واحد»: فحوصات شغالة: 2/18 خلصت.
+- #1728 fix(backup): شيل ساعات الجدولة الثابتة من نص النسخ الاحتياطي: فحوصات شغالة: 1/17 خلصت.
+- نشر شغال: Deploy Pages على fe333077 (بيتنفذ من 15/12 14:26).
+- فحوصات main نفسه: 3/19 خلصت.
 
 **إيه اللي واقف وليه**
-- #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
-- #1673 إشعار «بلاغ مستني قرارك» يقول الشقة والمبلغ والشهر: تعارض مع main.
+- #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: فحص فاشل: Chromium smoke and settings flows (6)، Chromium smoke and settings flows (3)، state-tests، Node regression tests.
+- #1673 إشعار «بلاغ مستني قرارك» يقول الشقة والمبلغ والشهر: فحص فاشل: Chromium smoke and settings flows (6)، Chromium smoke and settings flows (3)، state-tests، Node regression tests.
 - #1690 WIP: تجربة تصميم لقطات الحالة (مش للدمج): العنوان أو الـlabel بيقول مش للدمج.
+- #1724 انحراف المصروفات: الحالة كلمة واحدة والنسبة في عمودها: فحص فاشل: Chromium smoke and settings flows (4)، Chromium smoke and settings flows (1)، Chromium smoke and settings flows (5).
+- main نفسه فيه فحص فاشل: Write INVENTORY.md.
 
 **إيه اللي جاي** (الترتيب برقم الـPR، مش أولوية)
 - #1679 chore(deps): bump actions/upload-artifact from 4 to 7: الفحوصات 14/14 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
@@ -31,8 +35,8 @@
 - #1683 chore(deps): bump actions/configure-pages from 5 to 6: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1687 chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates: الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1717 تغطية snapshot: PDF تقرير المتأخرات: الفحوصات 11/11 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- #1722 الدفعة ١١: أساس الحساب في كشف حساب مالك (شاشة وPDF): الفحوصات 18/18 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- نشر main (12630bd1) لحد ما يبقى هو اللي على الموقع.
+- #1723 حارس حسابي: علاقات انحراف المصروفات ومجاميع كشوف الملاك: الفحوصات 11/11 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
+- نشر main (fe333077) لحد ما يبقى هو اللي على الموقع.
 
 ## الدليل من المصدر
 
@@ -41,25 +45,29 @@
 
 | PR | العنوان | الكوميت | الفحوصات (خلصت/الكل، فاشل، شغال) | حالة الدمج | الحالة |
 |---|---|---|---|---|---|
-| [#1672](https://github.com/manzilsystem/Manzil/pull/1672) | شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال» | b0342128 | 14/18، فاشل 4، شغال 0 | dirty | تعارض مع main |
-| [#1673](https://github.com/manzilsystem/Manzil/pull/1673) | إشعار «بلاغ مستني قرارك» يقول الشقة والمبلغ والشهر | 99e04998 | 15/19، فاشل 4، شغال 0 | dirty | تعارض مع main |
-| [#1679](https://github.com/manzilsystem/Manzil/pull/1679) | chore(deps): bump actions/upload-artifact from 4 to 7 | eaac5b39 | 14/14، فاشل 0، شغال 0 | clean | الفحوصات 14/14 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
-| [#1680](https://github.com/manzilsystem/Manzil/pull/1680) | chore(deps): bump actions/setup-node from 4 to 7 | 8bb955f1 | 17/17، فاشل 0، شغال 0 | clean | الفحوصات 17/17 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
-| [#1681](https://github.com/manzilsystem/Manzil/pull/1681) | chore(deps): bump actions/checkout from 4 to 7 | bb969dbf | 14/14، فاشل 0، شغال 0 | blocked | الفحوصات 14/14 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
-| [#1682](https://github.com/manzilsystem/Manzil/pull/1682) | chore(deps): bump actions/deploy-pages from 4 to 5 | c442a79d | 13/13، فاشل 0، شغال 0 | clean | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
-| [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | clean | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
-| [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
-| [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
-| [#1717](https://github.com/manzilsystem/Manzil/pull/1717) | تغطية snapshot: PDF تقرير المتأخرات | a9c2df73 | 11/11، فاشل 0، شغال 0 | clean | الفحوصات 11/11 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
-| [#1722](https://github.com/manzilsystem/Manzil/pull/1722) | الدفعة ١١: أساس الحساب في كشف حساب مالك (شاشة وPDF) | 1d158c94 | 18/18، فاشل 0، شغال 0 | clean | الفحوصات 18/18 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
-| [#1723](https://github.com/manzilsystem/Manzil/pull/1723) | حارس حسابي: علاقات انحراف المصروفات ومجاميع كشوف الملاك | 86539ab9 | 7/11، فاشل 0، شغال 4 | blocked | فحوصات شغالة: 7/11 خلصت |
-| [#1724](https://github.com/manzilsystem/Manzil/pull/1724) | انحراف المصروفات: الحالة كلمة واحدة والنسبة في عمودها | 73fd2819 | 12/18، فاشل 0، شغال 6 | blocked | فحوصات شغالة: 12/18 خلصت |
+| [#1672](https://github.com/manzilsystem/Manzil/pull/1672) | شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال» | b0342128 | 14/18، فاشل 4، شغال 0 | unknown | فحص فاشل: Chromium smoke and settings flows (6)، Chromium smoke and settings flows (3)، state-tests، Node regression tests |
+| [#1673](https://github.com/manzilsystem/Manzil/pull/1673) | إشعار «بلاغ مستني قرارك» يقول الشقة والمبلغ والشهر | 99e04998 | 15/19، فاشل 4، شغال 0 | unknown | فحص فاشل: Chromium smoke and settings flows (6)، Chromium smoke and settings flows (3)، state-tests، Node regression tests |
+| [#1679](https://github.com/manzilsystem/Manzil/pull/1679) | chore(deps): bump actions/upload-artifact from 4 to 7 | eaac5b39 | 14/14، فاشل 0، شغال 0 | unknown | الفحوصات 14/14 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
+| [#1680](https://github.com/manzilsystem/Manzil/pull/1680) | chore(deps): bump actions/setup-node from 4 to 7 | 8bb955f1 | 17/17، فاشل 0، شغال 0 | unknown | الفحوصات 17/17 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
+| [#1681](https://github.com/manzilsystem/Manzil/pull/1681) | chore(deps): bump actions/checkout from 4 to 7 | bb969dbf | 14/14، فاشل 0، شغال 0 | unknown | الفحوصات 14/14 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
+| [#1682](https://github.com/manzilsystem/Manzil/pull/1682) | chore(deps): bump actions/deploy-pages from 4 to 5 | c442a79d | 13/13، فاشل 0، شغال 0 | unknown | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
+| [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | unknown | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
+| [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | unknown | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
+| [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | unknown | العنوان أو الـlabel بيقول مش للدمج |
+| [#1717](https://github.com/manzilsystem/Manzil/pull/1717) | تغطية snapshot: PDF تقرير المتأخرات | a9c2df73 | 11/11، فاشل 0، شغال 0 | unknown | الفحوصات 11/11 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
+| [#1723](https://github.com/manzilsystem/Manzil/pull/1723) | حارس حسابي: علاقات انحراف المصروفات ومجاميع كشوف الملاك | 86539ab9 | 11/11، فاشل 0، شغال 0 | unknown | الفحوصات 11/11 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
+| [#1724](https://github.com/manzilsystem/Manzil/pull/1724) | انحراف المصروفات: الحالة كلمة واحدة والنسبة في عمودها | 73fd2819 | 13/18، فاشل 3، شغال 2 | unknown | فحص فاشل: Chromium smoke and settings flows (4)، Chromium smoke and settings flows (1)، Chromium smoke and settings flows (5) |
+| [#1725](https://github.com/manzilsystem/Manzil/pull/1725) | كشوف الملاك: سطر «دفعة مقدمة (زيادة غير مخصصة)» بالأرقام | 1f1a29c3 | 12/18، فاشل 0، شغال 6 | unknown | فحوصات شغالة: 12/18 خلصت |
+| [#1726](https://github.com/manzilsystem/Manzil/pull/1726) | كشوف الملاك: توزيع الدفعة الزايدة على أقدم الشهور (FIFO) | c6f69775 | 8/18، فاشل 0، شغال 10 | unknown | فحوصات شغالة: 8/18 خلصت |
+| [#1727](https://github.com/manzilsystem/Manzil/pull/1727) | الدفعة ١٢: أساس الحساب في تقرير الوحدة + نص «كشف حساب واحد» | afc99255 | 2/18، فاشل 0، شغال 16 | blocked | فحوصات شغالة: 2/18 خلصت |
+| [#1728](https://github.com/manzilsystem/Manzil/pull/1728) | fix(backup): شيل ساعات الجدولة الثابتة من نص النسخ الاحتياطي | 32d3b4f5 | 1/17، فاشل 0، شغال 16 | blocked | فحوصات شغالة: 1/17 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
 
 | PR | العنوان | وقت الدمج |
 |---|---|---|
+| [#1722](https://github.com/manzilsystem/Manzil/pull/1722) | الدفعة ١١: أساس الحساب في كشف حساب مالك (شاشة وPDF) | 15/12 14:26 |
 | [#1721](https://github.com/manzilsystem/Manzil/pull/1721) | الدفعة ١٠: أساس الحساب في كشوف حسابات الملاك | 15/12 14:08 |
 | [#1720](https://github.com/manzilsystem/Manzil/pull/1720) | fix(settings): قيمة خانات النسخ الاحتياطي ما تخرجش بره الخانة على ٣٩٠ | 15/12 14:05 |
 | [#1718](https://github.com/manzilsystem/Manzil/pull/1718) | الدفعة ٩: أساس الحساب في انحراف المصروفات | 15/12 13:45 |
@@ -84,19 +92,18 @@
 | [#1692](https://github.com/manzilsystem/Manzil/pull/1692) | fix(mfa): زر الرمز الاحتياطي يبدّل الوضع (تسمية + رجوع) | 14/12 22:49 |
 | [#1693](https://github.com/manzilsystem/Manzil/pull/1693) | inventory: تصحيح صياغتين في الملف العام | 14/12 22:26 |
 | [#1688](https://github.com/manzilsystem/Manzil/pull/1688) | feat(inventory): جرد منزل بيتكتب لوحده | 14/12 22:02 |
-| [#1678](https://github.com/manzilsystem/Manzil/pull/1678) | fix(numerals): الشارات الصغيرة لاتيني وشهر البحث عربي-هندي | 14/12 21:32 |
 
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 12630bd1 (15/12 14:08)، فحوصات 21/23 خضر
-- آخر نشر ناجح على Pages: كوميت a47a56f9 (15/12 14:19)
-- Deploy Pages 12630bd1: in_progress (15/12 14:08)
+- main: fe333077 (15/12 14:26)، فحوصات 3/19 خضر
+- آخر نشر ناجح على Pages: كوميت 12630bd1 (15/12 14:25)
+- Deploy Pages fe333077: in_progress (15/12 14:26)
+- Deploy Pages 12630bd1: completed/success (15/12 14:08)
 - Deploy Pages a47a56f9: completed/success (15/12 14:05)
 - Deploy Pages 10729bf3: completed/success (15/12 13:45)
 - Deploy Pages 1d27e010: completed/success (15/12 13:29)
-- Deploy Pages a62fd0b3: completed/success (15/12 13:20)
-- version.json على الموقع: version=1.4.2، release=manzil-dc398b6cd0
+- version.json على الموقع: version=1.4.2، release=manzil-7af21f5474
 
 ### ميجريشنز الإنتاج
 قاعدة الإنتاج مش معروضة في النسخة العامة لأن الريبو عام. النسخة الخاصة بتتولد عند الطلب وما بتتنشرش.
