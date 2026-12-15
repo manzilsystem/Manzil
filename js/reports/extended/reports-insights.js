@@ -1044,7 +1044,7 @@ function renderExpenseVariancePdfHtmlBody(report) {
     return [
         reportPdfDocumentOpen(),
         reportPdfHeader(['تقرير انحراف المصروفات'], [
-            'الفترة: ' + esc(report.periodLabel) + ' (' + expenseVariancePeriodMonthsLabel(report) + ') مقابل متوسط شهري لنافذة ' + fmtNum(report.baselineMonths) + ' شهر (' + esc(reportWindowLabel(report.accountingWindow)) + ')',
+            'الفترة: ' + esc(report.periodLabel) + ' (' + expenseVariancePeriodMonthsLabel(report) + ') مقابل متوسط شهري لنافذة ' + fmtNum(report.baselineMonths) + ' شهر (' + esc(reportWindowLabel(report.accountingWindow)) + ') • ',
             'المقارنة شهرية: متوسط الشهر في الفترة − متوسط الشهر في النافذة • ' +
             fmtNum(report.rows.length) + ' تصنيف • ' + fmtNum(report.flaggedCount) + ' منحرف',
             ' • ' + esc(reportBasisLine('expenseVariance'))
