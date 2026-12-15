@@ -71,7 +71,8 @@ test('the dashboard period label and the arrears buckets read in Arabic digits',
     assert.ok(source.includes('شقق متأخرة ٤ أشهر أو أكتر'), 'شرائح التأخير بأرقام عربية');
     const reports = stripComments(__readReportsBundle());
     assert.ok(reports.includes("two_three: '٢–٣ أشهر'"), 'فلتر حالة التأخير بأرقام عربية');
-    // الورق (طباعة المتصفح وPDF) أرقامه عربية-هندية زي الشاشة؛ Excel وCSV بس هما اللي بيفضلوا لاتيني.
-    assert.ok(reports.includes('شقق متأخرة ٤ أشهر أو أكتر'), 'ليبل ورقة المتأخرات عربي');
+    // القاعدة من ٢٠٢٦-١٢-١٥: الـPDF كله لاتيني زي Excel، والشاشة عربي-هندي. ليبل ورقة المتأخرات
+    // بيتبني بـfmtNum فبياخد نظام الأرقام من السياق: ٤ على الشاشة و4 على الورق.
+    assert.ok(reports.includes("'شقق متأخرة ' + fmtNum(4) + ' أشهر أو أكتر'"), 'ليبل ورقة المتأخرات بيتبع نظام أرقام السياق');
     assert.ok(reports.includes('arrearsBucketLabelDisplay(item.bucket)'), 'خانة تصنيف التأخر في الورق بتتحول لعربي');
 });

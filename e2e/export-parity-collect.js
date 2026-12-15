@@ -42,7 +42,8 @@ async function collectOutputs(page) {
         window.renderReportRootToPdfBlob = async (root) => { pdfHtml.push(root.innerHTML); return null; };
         const pdfExports = ['exportLandlordReportPdf', 'exportPeriodReportPdf', 'exportExpensesReportPdf', 'exportAdjustmentsReportPdf',
             'exportResidentStatementPdf', 'exportUnitReportPdf', 'exportAnnualSummaryPdf', 'exportCashForecastPdf', 'exportCollectionCurvePdf',
-            'exportCashFlowPdf', 'exportApartmentsPdf', 'exportPayerBehaviorPdf', 'exportExpenseVariancePdf', 'exportPaymentMethodsPdf'];
+            'exportCashFlowPdf', 'exportApartmentsPdf', 'exportPayerBehaviorPdf', 'exportExpenseVariancePdf', 'exportPaymentMethodsPdf',
+            'exportArrearsPdf', 'exportAuditLogPdf', 'exportOperatingProfitPdf', 'exportOwnerStatementsPdf'];
         for (const name of pdfExports) {
             pdfHtml.length = 0;
             await run('pdf-' + name, async () => { await window[name](); cap.push(['html', pdfHtml.join('\n#####\n')]); });

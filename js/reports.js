@@ -3211,10 +3211,9 @@ function exportArrearsExcel() {
 }
 
 /** ورقة المتأخرات: نفس أرقام المعاينة بترويسة وجداول ورقية، بأرقام لاتينية على الورق. */
-// ورقة المتأخرات عربي-هندي زي الشاشة: الأرقام عربية-هندية والفاصل بيتحوّل لـ«,» على الورق
-// (normalizeReportPaperSeparators). كانت متغلفة بـwithRawDigits (لاتيني) وكانت بتطلع ليبل عربي
-// جنب مبالغ لاتينية، وده اللي كسر عقد «ورقة بأرقام لاتينية» القديم — العقد اتحدّث مع القاعدة.
-function renderArrearsPdfHtml(report) { return renderArrearsPdfHtmlBody(report); }
+// قرار ٢٠٢٦-١٢-١٥: كل الـPDF لاتيني زي Excel، والشاشة عربي-هندي. الورقة دي كانت عربي-هندي
+// بموجب عقد أقدم؛ اترجعت لـwithRawDigits عشان تطابق القاعدة الجديدة.
+function renderArrearsPdfHtml(report) { return withRawDigits(() => renderArrearsPdfHtmlBody(report)); }
 function renderArrearsPdfHtmlBody(report) {
     const filters = getArrearsReportFilters();
     // «ج.م» مربوطة بالرقم بـnbsp عشان ما تنزلش سطر لوحدها في خلية ضيقة على الورق.
@@ -3255,7 +3254,7 @@ function renderArrearsPdfHtmlBody(report) {
         { label: 'إجمالي المتأخرات', text: money(report.totalDebt), tone: 'rose' },
         { label: 'شقق متأخرة', text: fmtNum(report.overdueResidents) },
         { label: 'أشهر غير مسددة', text: fmtNum(report.overdueMonths) },
-        { label: 'شقق متأخرة ٤ أشهر أو أكتر', text: fmtNum(report.buckets['4 أشهر فأكثر']) }
+        { label: 'شقق متأخرة ' + fmtNum(4) + ' أشهر أو أكتر', text: fmtNum(report.buckets['4 أشهر فأكثر']) }
     ];
     const generatedAtLabel = reportPdfDate(new Date().toISOString());
     return [
