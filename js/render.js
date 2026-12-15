@@ -720,6 +720,10 @@ function renderDashboard() {
         el.innerHTML = `<span class="fig-num">${text === '٠' ? '<span class="fig-zero">٠</span>' : text}</span><span class="fig-unit">${suffix}</span>`;
     };
     const fundLabel = code => typeof getCashAccountLabel === 'function' ? String(getCashAccountLabel(code)).replace('صندوق ', '') : code;
+    // في سطر الشرح الرقم ما يتفصلش عن الوحدة اللي بعده: مسافة عادية بتسمح للسطر يتقسم
+    // ويسيب «ج.م» لوحدها على سطر جديد. المسافة غير الفاصلة بتخليهم كلمة واحدة.
+    const labelMoney = value => fmtMoney(value).replace(/ /g, '\u00A0');
+    const labelCount = (count, noun) => `${fmtNum(count)}\u00A0${noun}`;
 
     // ١) الرصيد النقدي: الخزنة الرئيسية رقم كبير، والصناديق في سطر تحته.
     const mainBalance = Number.isFinite(Number(balances.main)) ? Number(balances.main) : net;
@@ -788,7 +792,7 @@ function renderDashboard() {
     // ٥) المصروفات: مصروفات الشهر النقدية + الإجمالي الكلي.
     setFigure(document.getElementById('totalExpenseDisplay'), dashboardCashMonthTotal('expenses', month));
     const expenseLabel = document.getElementById('expensePeriodLabel');
-    if (expenseLabel) expenseLabel.textContent = `${monthLabel} · إجمالي كل المصروفات ${fmtMoney(lifetimeExpense)}`;
+    if (expenseLabel) expenseLabel.textContent = `${monthLabel} · إجمالي كل المصروفات ${labelMoney(lifetimeExpense)}`;
 
     // ٦) الشقق: مسددة وغير مسددة للشهر الحالي.
     const statuses = (Array.isArray(state.residents) ? state.residents : []).map(resident => getResidentBillingStatus(resident));
@@ -806,12 +810,12 @@ function renderDashboard() {
             // كل حالة سداد واحدة من ستة مفاتيح (paid/due/partial/overdue/nodue/suspended)،
             // فمجموع الأجزاء اللي بتتعرض = عدد الشقق دايمًا، ومفيش رقم بيتشال.
             const countKey = keys => statuses.filter(status => keys.includes(status.key)).length;
-            const parts = [`${fmtNum(statuses.length)} شقة`, `${fmtNum(paidFlats)} مسددة`];
-            if (unpaidFlats) parts.push(`${fmtNum(unpaidFlats)} مستحقة`);
+            const parts = [labelCount(statuses.length, 'شقة'), labelCount(paidFlats, 'مسددة')];
+            if (unpaidFlats) parts.push(labelCount(unpaidFlats, 'مستحقة'));
             const noDueFlats = countKey(['nodue']);
             const suspendedFlats = countKey(['suspended']);
-            if (noDueFlats) parts.push(`${fmtNum(noDueFlats)} لا مستحق`);
-            if (suspendedFlats) parts.push(`${fmtNum(suspendedFlats)} معلّقة`);
+            if (noDueFlats) parts.push(labelCount(noDueFlats, 'لا مستحق'));
+            if (suspendedFlats) parts.push(labelCount(suspendedFlats, 'معلّقة'));
             flatsSub.textContent = parts.join(' · ');
         }
     }
