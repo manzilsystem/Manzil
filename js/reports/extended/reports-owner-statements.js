@@ -228,7 +228,7 @@ function buildOwnerStatementsReport(selection = {}) {
     if (!fromKey || !toKey || fromKey > toKey) return null;
     const mode = selection.group === 'apartment' ? 'apartment' : 'owner';
     const inRange = key => Boolean(key) && key >= fromKey && key <= toKey;
-    const blank = () => ({ dueCents: 0, adjustmentCents: 0, paidCents: 0, priorCents: 0, remainingCents: 0, openingCents: 0, collectedCents: 0 });
+    const blank = () => ({ dueCents: 0, adjustmentCents: 0, paidCents: 0, priorCents: 0, remainingCents: 0, openingCents: 0, collectedCents: 0, unallocatedCents: 0 });
 
     const owners = groupOwnerStatementsResidents(residents, mode).map(group => {
         const totals = blank();
@@ -246,6 +246,8 @@ function buildOwnerStatementsReport(selection = {}) {
                 apartmentTotals.paidCents += row.paidCents;
                 apartmentTotals.priorCents += row.priorBalanceCents || 0;
                 apartmentTotals.remainingCents += row.remainingCents;
+                // المدفوع الزايد عن صافي مستحق الشهر بيتسجل هنا عشان يظهر للمالك بالأرقام.
+                apartmentTotals.unallocatedCents += Math.max(0, row.paidCents - row.netDueCents);
             });
             apartmentTotals.openingCents = earlier.reduce((sum, row) => sum + row.remainingCents, 0);
             const apartmentLabel = String(resident.apartmentNumber || '—');
@@ -342,6 +344,7 @@ function ownerStatementsOwnerStatItems(owner) {
         ...(totals.priorCents > 0 ? [{ label: 'رصيد سابق محتسب', text: money(totals.priorCents), tone: 'amber' }] : []),
         { label: 'المسدد', text: money(totals.paidCents - (totals.priorCents || 0)), tone: 'emerald', sub: ownerStatementsPaidSplit(totals) },
         { label: 'المتبقي', text: money(totals.remainingCents), tone: totals.remainingCents ? 'rose' : 'emerald', sub: 'المستحق − الإعفاء − رصيد سابق − المدفوع نقدًا' },
+        ...((totals.unallocatedCents || 0) > 0 ? [{ label: 'دفعة مقدمة (زيادة غير مخصصة)', text: money(totals.unallocatedCents), tone: 'emerald', sub: 'مدفوع أكبر من المستحق في شهوره، لسه مش موزّع على شهور تانية' }] : []),
         ...(totals.openingCents > 0 ? [{ label: 'متأخرات قبل الفترة', text: money(totals.openingCents), tone: 'rose' }] : []),
         { label: 'إجمالي ما دفعه', text: money(totals.collectedCents), sub: 'كل الأغراض: اشتراكات + تطوير' }
     ];
