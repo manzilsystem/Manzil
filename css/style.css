@@ -1532,9 +1532,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
        بتتمدّ لفوق جوه مساحة اللمس بدل ما المؤشر ينزل لحد الصندوق. */
     .report-view-back,
     .report-view-step,
-    .report-filter-clear { min-height: 44px; display: inline-flex; align-items: flex-end; }
+    .report-filter-clear {
+        display: inline-flex; align-items: flex-end;
+        height: 44px; margin-block-start: -23px;
+    }
     /* زرار الطيّ: الصندوق ٤٤×٤٤ لكن الدايرة المرئية تفضل ٣٢px زي ما كانت. */
-    .report-block-toggle { position: relative; width: 44px; min-width: 44px; height: 44px; border: 0; background: transparent; }
+    .report-block-toggle { position: relative; width: 44px; min-width: 44px; height: 44px; margin-block: -6px; border: 0; background: transparent; }
     .report-block-toggle::before {
         content: ''; position: absolute; top: 50%; inset-inline-start: 50%; transform: translate(-50%, -50%);
         width: 2rem; height: 2rem; border: 1px solid var(--border-color); border-radius: var(--radius-70);
@@ -1544,6 +1547,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     .report-block-toggle:hover::before { border-color: var(--accent-color); }
     /* حقول التقارير نفس حد اللمس (بحث سجل التدقيق كان ٣٩px). */
     #tab-reports .report-control.app-input { min-height: 44px; }
+}
+/* شريط التقرير على الشاشات الواسعة: سطر واحد دايمًا. مساحة اللمس ٤٤px بتاخد
+   ارتفاعها من فوق، والمسافة بين العناصر بقت أضيق بدل ما الشريط يلف سطرين. */
+@media screen and (min-width: 640px) {
+    .report-view-bar { flex-wrap: nowrap; gap: var(--space-40); }
 
 .report-section-rail {
     display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-50);
