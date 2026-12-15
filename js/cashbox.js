@@ -234,6 +234,10 @@ function calculateFundOpening(month) {
 function fmtCashMoney(value) {
     const amount = Number(value) || 0;
     const whole = Math.round(amount * 100) % 100 === 0;
+    // على الورق (withRawDigits) الفواصل لاتينية كمان، مش بس الأرقام.
+    if (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) {
+        return amount.toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
+    }
     return whole ? fmtNum(amount) : toArabicDigits(amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })).replace(/,/g, '٬').replace(/\./g, '٫');
 }
 
