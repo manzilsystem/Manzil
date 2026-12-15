@@ -2,12 +2,12 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 15/12 05:18 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 15/12 10:35 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
-- 1479 PR مدموجة على main كلها، منها 34 في آخر ٢٤ ساعة (محسوبة من آخر 91 دمج مقروءين من GitHub).
+- 1479 PR مدموجة على main كلها، منها 26 في آخر ٢٤ ساعة (محسوبة من آخر 90 دمج مقروءين من GitHub).
 - آخر دمج: #1703 أساس الحساب — الدفعة ٦: تقرير الإعفاءات والتخفيضات (15/12 05:05).
 - الموقع بيقدم النسخة 1.4.2 (manzil-c87af21e4c) وهي نفس آخر main.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
@@ -15,13 +15,14 @@
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
 - مفيش نشر شغال دلوقتي.
-- فحوصات main نفسه: 21/22 خلصت.
+- فحوصات main نفسه: 48/50 خلصت.
 
 **إيه اللي واقف وليه**
-- #1515 feat(global-search): البحث العام كامل على فرع منفصل (مش للدمج قبل موافقة محمد): العنوان أو الـlabel بيقول مش للدمج.
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
 - #1673 إشعار «بلاغ مستني قرارك» يقول الشقة والمبلغ والشهر: تعارض مع main.
 - #1690 WIP: تجربة تصميم لقطات الحالة (مش للدمج): العنوان أو الـlabel بيقول مش للدمج.
+- #1706 feat(ds): حالات تحميل بمكوّنات الديزاين سيستم على الرئيسية والخزنة والشقق والتقارير: فحص فاشل: Chromium smoke and settings flows (4)، Chromium smoke and settings flows (1)، Chromium smoke and settings flows (3)، Chromium smoke and settings flows (6).
+- main نفسه فيه فحص فاشل: guard.
 
 **إيه اللي جاي** (الترتيب برقم الـPR، مش أولوية)
 - #1679 chore(deps): bump actions/upload-artifact from 4 to 7: الفحوصات 14/14 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
@@ -38,7 +39,6 @@
 
 | PR | العنوان | الكوميت | الفحوصات (خلصت/الكل، فاشل، شغال) | حالة الدمج | الحالة |
 |---|---|---|---|---|---|
-| [#1515](https://github.com/manzilsystem/Manzil/pull/1515) | feat(global-search): البحث العام كامل على فرع منفصل (مش للدمج قبل موافقة محمد) | f09ca125 | 16/16، فاشل 0، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
 | [#1672](https://github.com/manzilsystem/Manzil/pull/1672) | شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال» | b0342128 | 14/18، فاشل 4، شغال 0 | dirty | تعارض مع main |
 | [#1673](https://github.com/manzilsystem/Manzil/pull/1673) | إشعار «بلاغ مستني قرارك» يقول الشقة والمبلغ والشهر | 99e04998 | 15/19، فاشل 4، شغال 0 | dirty | تعارض مع main |
 | [#1679](https://github.com/manzilsystem/Manzil/pull/1679) | chore(deps): bump actions/upload-artifact from 4 to 7 | eaac5b39 | 14/14، فاشل 0، شغال 0 | clean | الفحوصات 14/14 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
@@ -48,6 +48,7 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | clean | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
+| [#1706](https://github.com/manzilsystem/Manzil/pull/1706) | feat(ds): حالات تحميل بمكوّنات الديزاين سيستم على الرئيسية والخزنة والشقق والتقارير | 84424b19 | 14/18، فاشل 4، شغال 0 | blocked | فحص فاشل: Chromium smoke and settings flows (4)، Chromium smoke and settings flows (1)، Chromium smoke and settings flows (3)، Chromium smoke and settings flows (6) |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -83,7 +84,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 168d357e (15/12 05:05)، فحوصات 21/22 خضر
+- main: 168d357e (15/12 05:05)، فحوصات 48/50 خضر
 - آخر نشر ناجح على Pages: كوميت 168d357e (15/12 05:18)
 - Deploy Pages 168d357e: completed/success (15/12 05:05)
 - Deploy Pages 3cb06fee: completed/success (15/12 04:50)
