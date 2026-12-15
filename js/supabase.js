@@ -1180,7 +1180,11 @@ async function loadStateOnce() {
     if (membershipError) throw membershipError;
     if (!memberships?.length) {
         const pendingMessage = typeof resolveMemberlessSignupMessage === 'function' ? await resolveMemberlessSignupMessage(session) : '';
-        throw new Error(pendingMessage || 'لا يوجد مبنى مرتبط بهذا الحساب. اطلب من المدير ربط الحساب أولاً.');
+        // رسالة مقصودة للمستخدم (حساب مجمّد / مرفوض / مش مرتبط بمبنى). لازم توصل زي ما هي،
+        // مش تتحوّل لرسالة «تعذر تحميل بيانات المبنى» اللي بتخلّي المستخدم يفتكر النت فاصل.
+        const membershipError = new Error(pendingMessage || 'لا يوجد مبنى مرتبط بهذا الحساب. اطلب من المدير ربط الحساب أولاً.');
+        membershipError.userMessage = true;
+        throw membershipError;
     }
     const membership = await chooseBuildingMembership(memberships, session, generation);
     if (!membership || !isCurrentAuthSession(session, generation)) return false;
@@ -2045,11 +2049,16 @@ async function submitSupabaseLogin(event) {
         }
         const session = activeSession;
         const generation = authGeneration;
-        const loaded = await loadState();
+        let loaded = await loadState();
         if (!loaded && lastLoadSkippedNoSession) {
-            clearAuthenticatedState();
-            showSupabaseError('لم تُنشأ جلسة دخول. حاول مجددًا.');
-            return;
+            // المصادقة نجحت (فيه session)، واللي فشل هو تجهيز العميل بالتوكن. محاولة تانية
+            // قبل أي رسالة، عشان ما نقولش «لم تُنشأ جلسة» والمستخدم داخل فعلًا.
+            loaded = await loadState();
+            if (!loaded && lastLoadSkippedNoSession) {
+                clearAuthenticatedState();
+                showSupabaseError('الدخول نجح لكن تجهيز الجلسة اتأخر. اضغط «تسجيل الدخول» تاني.');
+                return;
+            }
         }
         if (!loaded || !isCurrentAuthSession(session, generation)) {
             // جلسة اتغيّرت أثناء التحميل: محاولة تانية بالجلسة الحالية قبل أي رجوع للدخول.
@@ -2071,7 +2080,7 @@ async function submitSupabaseLogin(event) {
         clearAuthenticatedState();
         showSupabaseError(authRequestFailed
             ? 'تعذر الاتصال بخدمة المصادقة. تحقق من الاتصال وحاول مجددًا.'
-            : authLoadFailureMessage(loadError));
+            : (loadError && loadError.userMessage ? String(loadError.message || '') : authLoadFailureMessage(loadError)));
     } finally {
         authLoading = false;
         if (button) button.disabled = false;
@@ -2543,7 +2552,9 @@ async function initSupabaseApp() {
         const signedOutByLock = !session && lockSignOutPending;
         const shouldLoadSession = Boolean(
             session && !loginInProgress &&
-            (userChanged || (event === 'SIGNED_IN' && !previousUserId))
+            // INITIAL_SESSION معناها جلسة موجودة أصلًا وقت فتح الصفحة: رجوع من رابط تأكيد الإيميل
+            // أو من رابط استعادة كلمة المرور، أو جلسة محفوظة. لازم تفتح التطبيق زي SIGNED_IN.
+            (userChanged || ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && !previousUserId))
         );
 
         if (signedOutByLock) return;
