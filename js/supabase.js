@@ -202,6 +202,11 @@ function userFacingLoadMessage(loadError) {
     return loadError && /** @type {any} */ (loadError).userMessage ? String(loadError.message || '') : '';
 }
 
+// سبب فشل آخر محاولة لإعادة التحميل بالجلسة الحالية. من غيره الخطأ بيتحوّل لـfalse
+// والواجهة بتقول «تعذر تحميل بيانات المبنى» حتى لو الحساب مجمّد وله رسالة مقصودة.
+/** @type {any} */
+let lastReloadLoadError = null;
+
 function authLoadFailureMessage(loadError) {
     try { console.error('Manzil: تعذر تحميل البيانات بعد الدخول', loadError); } catch { /* console blocked */ }
     if (typeof isBrowserOffline === 'function') {
@@ -1890,12 +1895,15 @@ async function submitPasswordRecovery(event) {
  */
 async function reloadStateWithCurrentSession(expectedUserId) {
     const current = activeSession;
+    lastReloadLoadError = null;
     if (!current || !expectedUserId || current.user?.id !== expectedUserId) return false;
     try {
         const loaded = await loadState();
         if (!loaded) return false;
         return isCurrentAuthSession(current, authGeneration);
     } catch (error) {
+        // الخطأ محفوظ مش متجاهل: رسالة الحالة المقصودة (حساب مجمّد/مرفوض) لازم توصل للشاشة.
+        lastReloadLoadError = error;
         return false;
     }
 }
@@ -2071,7 +2079,7 @@ async function submitSupabaseLogin(event) {
             const recovered = await reloadStateWithCurrentSession(session.user?.id);
             if (!recovered) {
                 clearAuthenticatedState();
-                showSupabaseError('تعذر تحميل بيانات المبنى، جرّب تدخل تاني.');
+                showSupabaseError(userFacingLoadMessage(lastReloadLoadError) || 'تعذر تحميل بيانات المبنى، جرّب تدخل تاني.');
                 return;
             }
         }
@@ -2600,7 +2608,7 @@ async function initSupabaseApp() {
                         const recovered = await reloadStateWithCurrentSession(session.user?.id);
                         if (!recovered) {
                             clearAuthenticatedState();
-                            setAuthModal(true, 'تعذر تحميل بيانات المبنى، جرّب تدخل تاني.');
+                            setAuthModal(true, userFacingLoadMessage(lastReloadLoadError) || 'تعذر تحميل بيانات المبنى، جرّب تدخل تاني.');
                             return;
                         }
                     }

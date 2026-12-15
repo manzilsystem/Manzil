@@ -80,8 +80,9 @@ test('the login path no longer bounces to the login screen without a message', (
         'submitSupabaseLogin must not bounce silently');
     const retries = (source.match(/reloadStateWithCurrentSession\(/g) || []).length;
     assert.equal(retries, 3, 'one definition plus the two login paths must call the retry');
-    assert.ok(source.includes("setAuthModal(true, 'تعذر تحميل بيانات المبنى، جرّب تدخل تاني.')"),
-        'the auth-state listener must show the same clear message');
-    assert.ok(source.includes("showSupabaseError('تعذر تحميل بيانات المبنى، جرّب تدخل تاني.')"),
-        'the submit path must show the message in the existing error line');
+    // الرسالة العامة بقت fallback بس: رسالة الحالة المقصودة (حساب مجمّد/مرفوض) بتتقدّم عليها.
+    assert.ok(source.includes("setAuthModal(true, userFacingLoadMessage(lastReloadLoadError) || 'تعذر تحميل بيانات المبنى، جرّب تدخل تاني.')"),
+        'the auth-state listener must show the clear message, with the intended state message first');
+    assert.ok(source.includes("showSupabaseError(userFacingLoadMessage(lastReloadLoadError) || 'تعذر تحميل بيانات المبنى، جرّب تدخل تاني.')"),
+        'the submit path must show the message in the existing error line, with the intended state message first');
 });

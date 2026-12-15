@@ -37,3 +37,19 @@ test('كل مسارات تحميل ما بعد الدخول بتفضّل رسا�
     const direct = supabase.match(/userFacingLoadMessage\(loadError\) \|\| authLoadFailureMessage\(loadError\)/g) || [];
     assert.ok(direct.length >= 3, 'مسار الدخول + مسار الإقلاع + مسار التحديث، لقينا ' + direct.length);
 });
+
+test('إعادة التحميل بتحفظ سبب الفشل عشان رسالة الحساب المجمّد توصل للشاشة', () => {
+    // الدالة كانت بتبلّع الخطأ وترجّع false، فالمسار اللي بعدها كان بيقول الرسالة العامة.
+    const retry = supabase.slice(supabase.indexOf('async function reloadStateWithCurrentSession'), supabase.indexOf('async function reloadStateWithCurrentSession') + 700);
+    assert.ok(retry.includes('lastReloadLoadError = error;'), 'الخطأ بيتحفظ مش بيتجاهل');
+    assert.ok(retry.includes('lastReloadLoadError = null;'), 'السبب القديم بيتصفّر قبل كل محاولة');
+    assert.ok(/let lastReloadLoadError = null;/.test(supabase), 'السبب معرّف على مستوى الملف');
+});
+
+test('مفيش أي مسار تحميل لسه بيقول «تعذر تحميل بيانات المبنى» كنص ثابت', () => {
+    // المسارين اللي كانوا بيعرضوا الرسالة العامة قبل أي رسالة حالة مقصودة.
+    assert.ok(!/showSupabaseError\('تعذر تحميل بيانات المبنى/.test(supabase), 'مسار الدخول');
+    assert.ok(!/setAuthModal\(true, 'تعذر تحميل بيانات المبنى/.test(supabase), 'مسار تغيّر الجلسة');
+    const routed = supabase.match(/userFacingLoadMessage\(lastReloadLoadError\) \|\| 'تعذر تحميل بيانات المبنى، جرّب تدخل تاني\.'/g) || [];
+    assert.equal(routed.length, 2, 'المسارين بيرجعوا لرسالة الحالة المقصودة أولًا، لقينا ' + routed.length);
+});
