@@ -2,20 +2,20 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 16/12 01:52 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 16/12 01:54 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
 - 1523 PR مدموجة على main كلها، منها 49 في آخر ٢٤ ساعة (محسوبة من آخر 91 دمج مقروءين من GitHub).
 - آخر دمج: #1756 feat(residents): تعليق شقة مفتوح من غير تاريخ رجوع + قايمة الشقق المعلّقة (16/12 01:38).
-- الموقع بيقدم النسخة 1.4.2 (manzil-2d6a904b3e) من الكوميت c99b31d0 وآخر main هو cb907442، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-0622e27704) وهي نفس آخر main.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
-- نشر شغال: Deploy Pages على cb907442 (بيتنفذ من 16/12 01:38).
-- فحوصات main نفسه: 24/29 خلصت.
+- مفيش نشر شغال دلوقتي.
+- فحوصات main نفسه: 27/31 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -30,7 +30,6 @@
 - #1682 chore(deps): bump actions/deploy-pages from 4 to 5: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1683 chore(deps): bump actions/configure-pages from 5 to 6: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1687 chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates: الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- نشر main (cb907442) لحد ما يبقى هو اللي على الموقع.
 
 ## الدليل من المصدر
 
@@ -83,14 +82,14 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: cb907442 (16/12 01:38)، فحوصات 24/29 خضر
-- آخر نشر ناجح على Pages: كوميت c99b31d0 (16/12 01:48)
-- Deploy Pages cb907442: in_progress (16/12 01:38)
+- main: cb907442 (16/12 01:38)، فحوصات 27/31 خضر
+- آخر نشر ناجح على Pages: كوميت cb907442 (16/12 01:54)
+- Deploy Pages cb907442: completed/success (16/12 01:38)
 - Deploy Pages cd5c1185: completed/cancelled (16/12 01:33)
 - Deploy Pages c99b31d0: completed/success (16/12 01:33)
 - Deploy Pages 5d68ea58: completed/success (16/12 00:51)
 - Deploy Pages 3b2b37f8: completed/success (16/12 00:34)
-- version.json على الموقع: version=1.4.2، release=manzil-2d6a904b3e
+- version.json على الموقع: version=1.4.2، release=manzil-0622e27704
 
 ### ميجريشنز الإنتاج
 قاعدة الإنتاج مش معروضة في النسخة العامة لأن الريبو عام. النسخة الخاصة بتتولد عند الطلب وما بتتنشرش.
