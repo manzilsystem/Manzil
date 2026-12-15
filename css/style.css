@@ -2289,6 +2289,10 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     --settings-accent: #159e9a;
     --settings-accent-bright: #55c9bd;
     --settings-accent-deep: #0d6f6c;
+    /* التيل الأساسي بيتستخدم خلفيات وحدود، ومش مقروء كنص (4.36 على الغامق
+       و3.29 على الفاتح). النص بس بياخد درجة من نفس العيلة: الفاتح على الغامق
+       والغامق على الفاتح. اللون الأساسي نفسه ما اتغيّرش. */
+    --settings-accent-ink: var(--settings-accent-bright);
     --settings-gold: #c9973d;
     /* Shared emerald accent for the settings surfaces (the emerald card tone and
        the connected/"linked" status). It is theme-invariant and matches the
@@ -2466,6 +2470,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     --settings-text: var(--text-main);
     --settings-muted: var(--text-muted);
 }
+/* على الفاتح النص التيل بياخد الدرجة الغامقة من نفس العائلة. */
+[data-theme="light"] #settingsModal { --settings-accent-ink: var(--settings-accent-deep); }
+
 
 #settingsModal > .settings-shell {
     width: min(100%, var(--ds-panel-max-wide));
@@ -2694,7 +2701,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     font-weight: var(--weight-700);
 }
 #settingsModal .settings-profile-chips b {
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
 }
 /* Light theme: the teal on the pale chip was 3.15:1; the deep teal passes 4.5:1 */
 [data-theme="light"] #settingsModal .settings-profile-chips b {
@@ -2756,7 +2763,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     flex: 0 0 auto;
     border: 1px solid color-mix(in srgb, var(--settings-accent) 18%, transparent);
     border-radius: var(--radius-60);
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
     background: color-mix(in srgb, var(--settings-accent) 12%, transparent);
     font-size: var(--font-86);
     transition: background var(--motion-160) var(--ease-standard), color var(--motion-160) var(--ease-standard);
@@ -2801,7 +2808,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     line-height: var(--leading-170);
 }
 #settingsModal .settings-nav-note i {
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
 }
 
 /* ---------- Overview ---------- */
@@ -3058,7 +3065,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     padding: var(--space-45) var(--space-80);
     border: 1px solid color-mix(in srgb, var(--settings-accent) 30%, transparent);
     border-radius: var(--radius-70);
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
     background: color-mix(in srgb, var(--settings-accent) 9%, transparent);
     font-size: var(--font-70);
     font-weight: var(--weight-800);
@@ -3080,7 +3087,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     height: 2.35rem;
     flex: 0 0 auto;
     border-radius: var(--radius-70);
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
     background: color-mix(in srgb, var(--settings-accent) 12%, transparent);
     font-size: var(--font-90);
 }
@@ -3133,7 +3140,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     flex: 0 0 auto;
     border: 1px solid color-mix(in srgb, var(--settings-accent) 20%, transparent);
     border-radius: var(--radius-85);
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
     background: color-mix(in srgb, var(--settings-accent) 14%, transparent);
     font-size: var(--font-110);
 }
@@ -3162,7 +3169,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     height: 2.35rem;
     flex: 0 0 auto;
     border-radius: var(--radius-70);
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
     background: color-mix(in srgb, var(--settings-accent) 12%, transparent);
     font-size: var(--font-90);
 }
@@ -3242,7 +3249,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 #settingsModal .settings-field input:focus,
 #settingsModal .settings-field select:focus,
 #settingsModal .settings-field textarea:focus {
-    border-color: var(--settings-accent);
+    border-color: var(--settings-accent-ink);
     outline: none;
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--settings-accent) 18%, transparent);
 }
@@ -3293,11 +3300,21 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     border-radius: var(--radius-lg);
     background: var(--settings-surface-raised);
 }
+/* عناوين الطيّ في الإعدادات زراير حقيقية (role=button) بارتفاع ١٩/٤٠/٤٣px.
+   طبقة شفافة بتوسّع مساحة اللمس لـ٤٤px لبرّه (معظمها فوق في المسافة بين الكروت)،
+   فالشكل والحشو ما بيتغيّروش. */
+#settingsModal .settings-info-card-title { position: relative; }
+#settingsModal .settings-info-card-title::after { content: ''; position: absolute; inset: -16px 0 -9px; }
+#settingsModal .settings-subsection-heading { position: relative; }
+#settingsModal .settings-subsection-heading::after { content: ''; position: absolute; inset: -3px 0 -1px; }
+#settingsModal .settings-method-head { position: relative; }
+#settingsModal .settings-method-head::after { content: ''; position: absolute; inset: -1px 0 0; }
+
 #settingsModal .settings-info-card-title {
     display: flex;
     align-items: center;
     gap: var(--space-45);
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
     font-size: var(--font-74);
     font-weight: var(--weight-900);
 }
@@ -3360,7 +3377,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     flex: 0 0 auto;
     border: 1px solid color-mix(in srgb, var(--settings-accent) 20%, transparent);
     border-radius: var(--radius-75);
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
     background: color-mix(in srgb, var(--settings-accent) 12%, transparent);
     font-size: var(--font-95);
 }
@@ -3413,7 +3430,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     transition: inset-inline-start var(--motion-180) var(--ease-standard);
 }
 #settingsModal .settings-payment-toggle input[type="checkbox"]:checked {
-    border-color: var(--settings-accent);
+    border-color: var(--settings-accent-ink);
     background: var(--settings-accent);
 }
 #settingsModal .settings-payment-toggle input[type="checkbox"]:checked::after {
@@ -3456,7 +3473,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     height: 2.15rem;
     flex: 0 0 auto;
     border-radius: var(--radius-65);
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
     background: color-mix(in srgb, var(--settings-accent) 14%, transparent);
     font-size: var(--font-82);
 }
@@ -3513,7 +3530,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     gap: var(--space-30);
     padding: var(--space-30) var(--space-60);
     border-radius: var(--radius-pill);
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
     background: color-mix(in srgb, var(--settings-accent) 12%, transparent);
     font-size: var(--font-60);
     font-weight: var(--weight-800);
@@ -3572,7 +3589,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     font-size: var(--font-68);
 }
 #settingsModal .settings-inline-row strong {
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
     font-weight: var(--weight-900);
 }
 #settingsModal .theme-grid {
@@ -3598,7 +3615,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     border-color: color-mix(in srgb, var(--settings-accent) 45%, var(--settings-line));
 }
 #settingsModal .theme-option.active {
-    border-color: var(--settings-accent);
+    border-color: var(--settings-accent-ink);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--settings-accent) 35%, transparent);
 }
 #settingsModal .theme-option.active::after {
@@ -3678,7 +3695,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     padding: var(--space-25) var(--space-55);
     border: 1px solid color-mix(in srgb, var(--settings-accent) 35%, transparent);
     border-radius: var(--radius-50);
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
     font-size: var(--font-60);
     font-weight: var(--weight-900);
 }
@@ -3757,7 +3774,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     height: 1.9rem;
     flex: 0 0 auto;
     border-radius: var(--radius-55);
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
     background: color-mix(in srgb, var(--settings-accent) 12%, transparent);
     font-size: var(--font-75);
 }
@@ -3807,7 +3824,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     padding: var(--space-20) var(--space-45);
     border: 1px solid color-mix(in srgb, var(--settings-accent) 22%, var(--settings-line));
     border-radius: var(--radius-45);
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
     background: color-mix(in srgb, var(--settings-accent) 8%, transparent);
     font-size: var(--font-62);
 }
@@ -3901,7 +3918,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     padding: var(--space-35) var(--space-65);
     border: 1px solid color-mix(in srgb, var(--settings-accent) 32%, transparent);
     border-radius: var(--ds-radius-modal-control);
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
     background: color-mix(in srgb, var(--settings-accent) 10%, transparent);
     padding: var(--ds-space-2) var(--ds-space-4);
     font-size: var(--ds-text-body);
@@ -3935,7 +3952,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     line-height: var(--leading-170);
 }
 #settingsModal .settings-footer-note i {
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
 }
 #settingsModal .settings-footer-actions {
     display: flex;
@@ -3977,7 +3994,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 }
 #settingsModal .settings-secondary-button:hover {
     border-color: color-mix(in srgb, var(--settings-accent) 40%, var(--settings-line));
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
 }
 #settingsModal .settings-save-button {
     min-height: var(--ds-control-h-lg);
@@ -4296,7 +4313,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     padding: var(--space-30) var(--space-60);
     border: 1px solid color-mix(in srgb, var(--settings-accent) 26%, var(--settings-line));
     border-radius: var(--radius-pill);
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
     background: color-mix(in srgb, var(--settings-accent) 9%, transparent);
     font-size: var(--font-60);
     font-weight: var(--weight-800);
@@ -4625,7 +4642,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 }
 #settingsModal .settings-payment-note i {
     margin-top: var(--space-15);
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
 }
 
 /* Subscription rules timeline */
@@ -4663,7 +4680,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     flex: 0 0 auto;
     border: 1px solid color-mix(in srgb, var(--settings-accent) 26%, transparent);
     border-radius: var(--radius-55);
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
     background: color-mix(in srgb, var(--settings-accent) 12%, transparent);
     font-size: var(--font-68);
 }
@@ -4729,7 +4746,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     white-space: nowrap;
 }
 #settingsModal .settings-theme-current-pill b {
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
     font-weight: var(--weight-900);
 }
 
@@ -4822,7 +4839,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 }
 #settingsModal .settings-mini-button:hover {
     border-color: color-mix(in srgb, var(--settings-accent) 42%, var(--settings-line));
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
 }
 #settingsModal .settings-toolbar-hint {
     display: inline-flex;
@@ -4832,13 +4849,13 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     font-size: var(--font-58);
 }
 #settingsModal .settings-toolbar-hint i {
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
 }
 #settingsModal .settings-variable-chip {
     padding: var(--space-28) var(--space-50);
     border: 1px solid color-mix(in srgb, var(--settings-accent) 24%, var(--settings-line));
     border-radius: var(--radius-45);
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
     background: color-mix(in srgb, var(--settings-accent) 8%, transparent);
     font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
     font-size: var(--font-60);
@@ -4851,7 +4868,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 }
 #settingsModal .settings-variable-legend code {
     margin-inline-end: var(--space-20);
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
     font-size: var(--font-60);
 }
 #settingsModal .settings-phone-card {
@@ -4939,7 +4956,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     background: color-mix(in srgb, var(--settings-surface) 62%, transparent);
 }
 #settingsModal .settings-owner-stats i {
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
     font-size: var(--font-70);
 }
 #settingsModal .settings-owner-stats span {
@@ -5164,7 +5181,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 }
 #settingsModal .settings-abdo-list li i {
     margin-top: var(--space-15);
-    color: var(--settings-accent);
+    color: var(--settings-accent-ink);
 }
 #settingsModal .settings-abdo-list li b {
     color: var(--settings-text);
@@ -6397,6 +6414,13 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 @media (min-width: 640px) {
     .floor-band-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+/* قبل ١٠٢٤px رأس الدور زرار حقيقي (بيفتح ويقفل الدور) بارتفاع ٣٦px. المساحة
+   بتتمدّ ٤px فوق وتحت بهوامش سالبة: الصندوق ٤٤px والارتفاع في التخطيط ٣٦px
+   زي ما هو. فوق ١٠٢٤ هو مش زرار (pointer-events: none) فمش محتاج حاجة. */
+@media screen and (max-width: 1023.98px) {
+    .floor-band-head { min-height: 2.75rem; margin-block: calc(var(--space-40) * -1); }
+}
+
 /* Desktop: the whole facade is open, no folding and no extra scrolling. */
 @media (min-width: 1024px) {
     /* كارت الشقة ما بيتمدّدش على المساحة الفاضية: الأعمدة بتتكرر بالعدد اللي بيسع،
