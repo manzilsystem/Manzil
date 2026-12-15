@@ -803,15 +803,18 @@ function composeIncomeReceiptMessage(resident, payment, relatedPayments, options
     const priorRows = typeof receiptPriorBalanceRows === 'function'
         ? receiptPriorBalanceRows({ payments: rows, date: payment.date }, resident)
         : [];
+    const monthText = value => typeof displayMonth === 'function' ? displayMonth(value) : String(value ?? '');
     const details = rows.map(item =>
-        `• ${purposeLabelFor(item)} · ${item.month}: ${fmtNumMessage(item.amount)} ج.م`
+        `• ${purposeLabelFor(item)} · ${monthText(item.month)}: ${fmtNumMessage(item.amount)} ج.م`
     ).concat(priorRows.flatMap(row => [
-        `• تسوية رصيد سابق (غير نقدي) · ${row.month}: ${fmtNumMessage(row.amount)} ج.م`,
+        `• تسوية رصيد سابق (غير نقدي) · ${monthText(row.month)}: ${fmtNumMessage(row.amount)} ج.م`,
         typeof receiptPriorBalanceMonthLine === 'function' ? receiptPriorBalanceMonthLine(row) : ''
     ].filter(Boolean))).join('\n');
-    const apartmentLabel = typeof formatApartmentLabelMessage === 'function'
-        ? formatApartmentLabelMessage(resident.apartmentNumber)
-        : String(resident.apartmentNumber ?? '').trim();
+    // «الشقة: ١٢» مش «الشقة: شقة ١٢» — الكلمة مكتوبة في التسمية أصلاً.
+    const apartmentText = String(resident.apartmentNumber ?? '').trim().replace(/^شقة\s*/, '') || '—';
+    const apartmentLabel = typeof toArabicDigitsMessage === 'function'
+        ? toArabicDigitsMessage(apartmentText)
+        : apartmentText;
     const notes = Array.from(new Set(rows.map(item => {
         if (typeof stripIncomeBatchNote === 'function') return stripIncomeBatchNote(item.notes);
         const text = String(item.notes || '').trim();

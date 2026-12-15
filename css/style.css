@@ -9002,3 +9002,10 @@ body.owner-mode .header-more { display: none !important; }
 /* كارت «أيقونة التطبيق» خلفيته فاتحة في الثيمين، ونص الشرح تحته كان بياخد حبر
    الدارك الفاتح فيختفي (1.03:1). الحبر هنا غامق ثابت في الثيمين. */
 #settingsModal .settings-brand-preview-light small { color: var(--settings-ink); }
+
+/* الفوتر كان بيمشي ورا المحتوى فبيوقف في نص الشاشة لما المحتوى قصير
+   (468→554 في شاشة 1080، تحته 526px فراغ على 1440 و1920). الحاوية بقت عمود
+   فليكس والفوتر بياخد الفراغ الباقي، فبيقف في آخر الشاشة. الفوتر no-print
+   فمفيش أثر على الطباعة. */
+body > .container { display: flex; flex-direction: column; }
+#appCopyright { margin-top: auto; }

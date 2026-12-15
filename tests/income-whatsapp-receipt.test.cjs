@@ -49,10 +49,10 @@ test('WhatsApp receipt combines all months from one distributed payment', () => 
     const message = url.searchParams.get('text');
     assert.match(message, /إيصال استلام — عمارة النور/);
     assert.match(message, /أحمد/);
-    assert.match(message, /الشقة: شقة ٣/);
+    assert.match(message, /الشقة: ٣/);
     assert.match(message, /المبلغ المستلم: ١٥٠ ج.م/);
     assert.match(message, /طريقة الدفع: InstaPay/);
-    assert.ok(message.indexOf('أكتوبر 2026: ١٠٠ ج.م') < message.indexOf('نوفمبر 2026: ٥٠ ج.م'));
+    assert.ok(message.indexOf('أكتوبر ٢٠٢٦: ١٠٠ ج.م') < message.indexOf('نوفمبر ٢٠٢٦: ٥٠ ج.م'));
     assert.match(message, /رقم الإيصال: ABC123/);
     assert.match(message, /شكراً لالتزامكم/);
 });
