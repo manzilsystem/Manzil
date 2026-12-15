@@ -441,6 +441,10 @@ select.ds-control { cursor: pointer; }
 }
 .ds-state__title { font-size: var(--ds-text-body-lg); font-weight: var(--ds-weight-black); color: var(--ds-text); }
 .ds-state__text { font-size: var(--ds-text-caption); line-height: var(--ds-leading-body); color: var(--ds-text-3); max-width: var(--ds-field-max); }
+.ds-state--loading { border-style: solid; border-color: var(--ds-primary-line); }
+.ds-state--loading .ds-state__text { color: var(--ds-text-2); }
+.ds-state--loading .ds-state__icon i { animation: ds-state-spin var(--ds-motion-slow) linear infinite; }
+@keyframes ds-state-spin { to { transform: rotate(360deg); } }
 .ds-state--error { border-style: solid; border-color: var(--ds-danger-line); background: var(--ds-danger-soft); }
 .ds-state--error .ds-state__icon { background: var(--ds-danger-soft); color: var(--ds-danger); }
 .ds-state--error .ds-state__title { color: var(--ds-danger); }
