@@ -894,8 +894,8 @@ function promptRecordDeletionReason(label) {
 }
 
 /* تاريخ + وقت لسجل العمليات: المراجعة محتاجة تعرف العملية حصلت الساعة كام، مش اليوم بس. */
-function formatDateTime(iso) { if (!iso) return ''; try { const d = new Date(iso); const tz = (typeof APP_TIME_ZONE === 'string' && APP_TIME_ZONE) ? APP_TIME_ZONE : 'Africa/Cairo'; if (Number.isNaN(d.getTime())) return ''; return d.toLocaleDateString('ar-EG',{timeZone: tz, year:'numeric',month:'short',day:'numeric'}) + ' · ' + d.toLocaleTimeString('ar-EG',{timeZone: tz, hour:'numeric', minute:'2-digit'}); } catch(e){ return ''; } }
-function formatDate(iso) { if (!iso) return ''; try { const d = new Date(iso); const tz = (typeof APP_TIME_ZONE === 'string' && APP_TIME_ZONE) ? APP_TIME_ZONE : 'Africa/Cairo'; return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('ar-EG',{timeZone: tz, year:'numeric',month:'short',day:'numeric'}); } catch(e){ return ''; } }
+function formatDateTime(iso) { if (!iso) return ''; try { const d = new Date(iso); const tz = (typeof APP_TIME_ZONE === 'string' && APP_TIME_ZONE) ? APP_TIME_ZONE : 'Africa/Cairo'; const loc = (typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) ? 'ar-EG-u-nu-latn' : 'ar-EG'; if (Number.isNaN(d.getTime())) return ''; return d.toLocaleDateString(loc,{timeZone: tz, year:'numeric',month:'short',day:'numeric'}) + ' · ' + d.toLocaleTimeString(loc,{timeZone: tz, hour:'numeric', minute:'2-digit'}); } catch(e){ return ''; } }
+function formatDate(iso) { if (!iso) return ''; try { const d = new Date(iso); const tz = (typeof APP_TIME_ZONE === 'string' && APP_TIME_ZONE) ? APP_TIME_ZONE : 'Africa/Cairo'; return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString((typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) ? 'ar-EG-u-nu-latn' : 'ar-EG',{timeZone: tz, year:'numeric',month:'short',day:'numeric'}); } catch(e){ return ''; } }
 /* Current time for every month, arrears and due-date calculation. The device clock is not trusted:
    the date is read in Africa/Cairo whatever the device timezone is, and when the device clock is
    far from the server clock (Date header of a Supabase response) the server time is used instead.

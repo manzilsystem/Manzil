@@ -287,7 +287,7 @@ function renderComparisonHtml(comparison) {
  * @returns {string}
  */
 function compareFormatNumber(num) {
-  return Number(num || 0).toLocaleString('ar-EG');
+  return Number(num || 0).toLocaleString((typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) ? 'en-US' : 'ar-EG');
 }
 
 /**
@@ -296,7 +296,7 @@ function compareFormatNumber(num) {
  * @returns {string}
  */
 function compareFormatMoney(amount) {
-  return Number(amount || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return Number(amount || 0).toLocaleString((typeof rawDigitsDepth !== 'undefined' && rawDigitsDepth > 0) ? 'en-US' : 'ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 // esc بتتعرّف مرة واحدة في js/state.js (بتحمّل قبل الملف ده). كانت هنا نسخة تانية
