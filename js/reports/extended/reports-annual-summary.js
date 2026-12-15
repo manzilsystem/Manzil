@@ -298,12 +298,11 @@ function renderAnnualSummaryHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('الملخص السنوي ' + esc(displayMonth(report.year)) + ' · ' + (state.buildingName || 'العمارة'), [
-            (typeof reportBasisNote === 'function' ? reportBasisNote('annualSummary') : ''),
             fmtNum(report.monthCount) + ' شهر محسوب' + (report.idleCount ? ' • ' + fmtNum(report.idleCount) + ' شهر بلا حركة (بشرطات)' : '') + ' • متوسط نسب الشهور ' + (report.avgPct === null ? '—' : fmtNum(report.avgPct) + '٪'),
             'المقارنة: ' + (report.previousYear && report.previousYear.monthCount
                 ? 'سنة ' + esc(displayMonth(report.previousYear.year)) + ' بنفس الأساس (' + fmtNum(report.previousYear.monthCount) + ' شهر محسوب)'
                 : 'مفيش حركة في سنة ' + esc(displayMonth(String(Number(report.year) - 1))) + '، فمفيش مقارنة سنوية')
-        ]),
+        ], { basisId: 'annualSummary' }),
         stats,
         renderSheetBlock('السنة شهرًا بشهر', ['الشهر', 'المستحق', 'الاشتراكات المسدّدة', 'رصيد سابق محتسب', 'إجمالي المسدّد', 'نسبة التحصيل', 'المصروفات', 'فاضل من المسدد بعد المصروفات', 'المتبقي'], rows, {
             // على الموبايل ١٢ شهرًا في جدول من ٩ أعمدة بيتحولوا كروت وبيبقى القسم أطول من الشاشة
