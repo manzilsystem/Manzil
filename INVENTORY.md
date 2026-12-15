@@ -2,20 +2,20 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 15/12 22:59 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 15/12 23:02 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
 - 1514 PR مدموجة على main كلها، منها 43 في آخر ٢٤ ساعة (محسوبة من آخر 91 دمج مقروءين من GitHub).
 - آخر دمج: #1746 fix(print): paper is Latin like the PDF export, always on a white sheet (15/12 22:47).
-- الموقع بيقدم النسخة 1.4.2 (manzil-6b89a85f88) من الكوميت 40af48ad وآخر main هو cbb18003، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-61591de32f) وهي نفس آخر main.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
-- نشر شغال: Deploy Pages على cbb18003 (بيتنفذ من 15/12 22:47).
-- فحوصات main نفسه: 20/22 خلصت.
+- مفيش نشر شغال دلوقتي.
+- فحوصات main نفسه: 24/25 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -29,7 +29,6 @@
 - #1682 chore(deps): bump actions/deploy-pages from 4 to 5: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1683 chore(deps): bump actions/configure-pages from 5 to 6: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1687 chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates: الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- نشر main (cbb18003) لحد ما يبقى هو اللي على الموقع.
 
 ## الدليل من المصدر
 
@@ -82,14 +81,14 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: cbb18003 (15/12 22:47)، فحوصات 20/22 خضر
-- آخر نشر ناجح على Pages: كوميت 40af48ad (15/12 22:59)
-- Deploy Pages cbb18003: in_progress (15/12 22:47)
+- main: cbb18003 (15/12 22:47)، فحوصات 24/25 خضر
+- آخر نشر ناجح على Pages: كوميت cbb18003 (15/12 23:01)
+- Deploy Pages cbb18003: completed/success (15/12 22:47)
 - Deploy Pages 40af48ad: completed/success (15/12 22:45)
 - Deploy Pages 84f41084: completed/success (15/12 22:02)
 - Deploy Pages 5dd7111f: completed/success (15/12 21:22)
 - Deploy Pages c7dcc250: completed/success (15/12 20:43)
-- version.json على الموقع: version=1.4.2، release=manzil-6b89a85f88
+- version.json على الموقع: version=1.4.2، release=manzil-61591de32f
 
 ### ميجريشنز الإنتاج
 قاعدة الإنتاج مش معروضة في النسخة العامة لأن الريبو عام. النسخة الخاصة بتتولد عند الطلب وما بتتنشرش.
