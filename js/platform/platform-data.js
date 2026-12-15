@@ -57,10 +57,23 @@
         const mapped = typeof attachResidentSubscriptionHistory === 'function'
             ? attachResidentSubscriptionHistory(residents.map(mapResident), rates, [])
             : residents.map(mapResident);
-        const statusByResident = new Map(statuses.map(row => [row.resident_id, {
-            status: row.status, sinceMonth: row.since_month, reviewMonth: row.review_month
-        }]));
-        mapped.forEach(resident => { resident.billingStatus = statusByResident.get(resident.id) || null; });
+        // One row per suspension period; a period with review_month null is still open (no return date).
+        const periodsByResident = new Map();
+        statuses.forEach(row => {
+            const period = typeof normalizeBillingStatus === 'function'
+                ? normalizeBillingStatus({ status: row.status, sinceMonth: row.since_month, reviewMonth: row.review_month })
+                : null;
+            if (!period) return;
+            if (!periodsByResident.has(row.resident_id)) periodsByResident.set(row.resident_id, []);
+            periodsByResident.get(row.resident_id).push(period);
+        });
+        mapped.forEach(resident => {
+            const periods = periodsByResident.get(resident.id) || [];
+            resident.billingPeriods = periods;
+            resident.billingStatus = periods.length && typeof getResidentBillingPeriod === 'function'
+                ? getResidentBillingPeriod({ billingPeriods: periods })
+                : (periods[periods.length - 1] || null);
+        });
         return {
             residents: mapped,
             income: income.map(mapIncome),

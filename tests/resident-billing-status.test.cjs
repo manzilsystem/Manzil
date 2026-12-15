@@ -32,6 +32,7 @@ function loadState() {
     return vm.runInNewContext(
         `${stateSource}\n({ state, normalizeBillingStatus, isResidentSuspendedInMonth, getResidentCurrentBillingState,
             getSubscriptionAmountForMonth, getMonthlyDueAmountForMonth, calculateCumulativeDebt, residentBillingStatusNote, monthKeyToLabel, getSuspendedMonthsWithPayments,
+            getResidentBillingPeriods, getResidentBillingPeriod, closeResidentBillingPeriods,
             setRole: role => { currentUserRole = role; } })`,
         { Date: FixedDate },
         { filename: 'resident-billing-status.js' }
@@ -49,10 +50,14 @@ function resident(overrides = {}) {
 
 const suspended = (since, review, extra = {}) => ({ status: 'suspended', sinceMonth: since, reviewMonth: review, reason: 'vacant', note: '', ...extra });
 
-test('a suspension needs a review month after its start; paused/exempt names are gone', () => {
+test('a suspension can be open with no return date, and a return month must still come after its start', () => {
     const app = loadState();
-    assert.equal(app.normalizeBillingStatus({ status: 'suspended', sinceMonth: '2024-02-01' }), null);
+    // Open on purpose: the manager does not know when the flat comes back.
+    assert.deepEqual(JSON.parse(JSON.stringify(app.normalizeBillingStatus({ status: 'suspended', sinceMonth: '2024-02-01', reason: 'vacant' }))),
+        { status: 'suspended', sinceMonth: '2024-02-01', reviewMonth: null, reason: 'vacant', note: '' });
+    // A return month, when one is given, still has to come after the start.
     assert.equal(app.normalizeBillingStatus(suspended('2024-02-01', '2024-02-01')), null);
+    assert.equal(app.normalizeBillingStatus({ status: 'suspended', reason: 'vacant' }), null);
     assert.equal(app.normalizeBillingStatus({ status: 'active', sinceMonth: '2024-02-01', reviewMonth: '2024-05-01' }), null);
     assert.equal(app.normalizeBillingStatus({ status: 'exempt', sinceMonth: '2024-02-01', reviewMonth: '2024-05-01' }), null);
     assert.equal(app.normalizeBillingStatus({ status: 'paused', sinceMonth: '2024-02-01', reviewMonth: '2024-05-01' }), null);
@@ -73,9 +78,9 @@ test('suspended months cost nothing and the apartment returns by itself in the r
     assert.equal(app.getSubscriptionAmountForMonth(apt, 'أغسطس 2024'), 100);
     assert.equal(app.getResidentCurrentBillingState(apt), 'suspended');
     app.setRole('manager');
-    assert.equal(app.residentBillingStatusNote(apt), 'معلّقة حتى أغسطس 2024 · خلاف');
+    assert.equal(app.residentBillingStatusNote(apt), 'معلّقة من فبراير 2024 حتى أغسطس 2024 · خلاف');
     app.setRole('owner');
-    assert.equal(app.residentBillingStatusNote(apt), 'معلّقة حتى أغسطس 2024', 'an owner never sees the reason');
+    assert.equal(app.residentBillingStatusNote(apt), 'معلّقة من فبراير 2024 حتى أغسطس 2024', 'an owner never sees the reason');
     app.setRole('manager');
 
     const returned = resident({ billingStatus: suspended('2024-02-01', '2024-05-01') });
@@ -257,4 +262,66 @@ test('the month charge itself follows the payment rule, so the statement agrees 
     assert.equal(app.getSubscriptionAmountForMonth(apt, 'أبريل 2024'), 0);
     assert.equal(app.getMonthlyDueAmountForMonth(apt, 'مارس 2024'), 100);
     assert.equal(app.getMonthlyDueAmountForMonth(apt, 'أبريل 2024'), 0);
+});
+
+// ---- تعليق مفتوح: من غير ميعاد رجوع، ولحد ما المدير يرجّع الشقة بنفسه ----
+
+test('an open suspension has no end date and keeps the apartment out of billing for as long as it lasts', () => {
+    const app = loadState();
+    const apt = resident({ billingStatus: suspended('2024-02-01', null) });
+    app.state.residents = [apt];
+    assert.equal(app.isResidentSuspendedInMonth(apt, '2024-03-01'), true);
+    assert.equal(app.isResidentSuspendedInMonth(apt, '2029-12-01'), true, 'لسه معلّقة بعد سنين، من غير ميعاد');
+    assert.equal(app.getResidentCurrentBillingState(apt), 'suspended');
+    assert.equal(app.getSubscriptionAmountForMonth(apt, 'مارس 2024'), 0);
+    assert.equal(app.getSubscriptionAmountForMonth(apt, 'مايو 2024'), 0);
+    // الشهر اللي قبل التعليق بس هو اللي عليه مستحق.
+    assert.deepEqual(Array.from(app.calculateCumulativeDebt('r1').unpaidMonths), ['يناير 2024']);
+    app.setRole('manager');
+    assert.equal(app.residentBillingStatusNote(apt), 'معلّقة من فبراير 2024 · فاضية');
+    app.setRole('owner');
+    assert.equal(app.residentBillingStatusNote(apt), 'معلّقة من فبراير 2024');
+});
+
+test('bringing an apartment back closes the period at the return month and never bills a suspended month', () => {
+    const app = loadState();
+    // معلّقة من فبراير من غير ميعاد، ورجعت في مايو (النهارده ١٥ مايو ٢٠٢٤).
+    const apt = resident({ billingStatus: suspended('2024-02-01', null) });
+    apt.billingPeriods = app.closeResidentBillingPeriods(app.getResidentBillingPeriods(apt), '2024-05-01');
+    apt.billingStatus = app.getResidentBillingPeriod(apt);
+    app.state.residents = [apt];
+    // فبراير ومارس وأبريل معفيين نهائيًا، يناير ومايو عليهم مستحق. مفيش أي أثر رجعي.
+    assert.equal(app.getSubscriptionAmountForMonth(apt, 'مارس 2024'), 0);
+    assert.equal(app.getSubscriptionAmountForMonth(apt, 'أبريل 2024'), 0);
+    assert.equal(app.getSubscriptionAmountForMonth(apt, 'مايو 2024'), 100);
+    const debt = app.calculateCumulativeDebt('r1');
+    assert.deepEqual(Array.from(debt.unpaidMonths), ['يناير 2024', 'مايو 2024']);
+    assert.equal(debt.totalDebt, 200, 'لو الإرجاع حمّل الشهور المعلّقة كان الدين بقى 500');
+    assert.equal(app.getResidentCurrentBillingState(apt), 'active');
+    assert.equal(app.residentBillingStatusNote(apt), '');
+});
+
+test('a second suspension keeps the months the first one freed, and the period list keeps both', () => {
+    const app = loadState();
+    const apt = resident({ billingPeriods: [suspended('2024-02-01', '2024-04-01'), suspended('2024-05-01', null)] });
+    app.state.residents = [apt];
+    assert.equal(app.getResidentBillingPeriods(apt).length, 2);
+    assert.equal(app.getSubscriptionAmountForMonth(apt, 'مارس 2024'), 0, 'فبراير ومارس من الفترة الأولى');
+    assert.equal(app.getSubscriptionAmountForMonth(apt, 'أبريل 2024'), 100, 'أبريل بين الفترتين: مستحق');
+    assert.equal(app.getSubscriptionAmountForMonth(apt, 'مايو 2024'), 0, 'مايو بداية الفترة التانية');
+    assert.deepEqual(Array.from(app.calculateCumulativeDebt('r1').unpaidMonths), ['يناير 2024', 'أبريل 2024']);
+});
+
+test('the migration makes the return date optional and every reader treats a missing one as still paused', () => {
+    const open = read('supabase/migrations/20261216010000_open_resident_suspension.sql');
+    assert.match(open, /ALTER COLUMN review_month DROP NOT NULL/);
+    assert.match(open, /PRIMARY KEY \(resident_id, since_month\)/);
+    assert.match(open, /resident_billing_status_one_open_idx/);
+    assert.match(open, /review_month IS NULL\s+OR \(/);
+    assert.match(open, /resident_suspension_overlap/);
+    // الثلاثة اللي بيقروا النافذة (متأخرات، تذكير المتأخرات، إشعار الاشتراك) لازم يعتبروا الفترة المفتوحة سارية.
+    assert.equal((open.match(/\(suspended\.review_month is null or/g) || []).length, 3);
+    // والإرجاع بيقفل الفترة في شهر الرجوع بدل ما يمسحها.
+    assert.match(open, /SET review_month = v_close_month/);
+    assert.doesNotMatch(open, /IF p_status = 'active' THEN\s+DELETE FROM public\.resident_billing_status/);
 });

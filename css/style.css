@@ -6298,6 +6298,29 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 /* «مستحق» حالة، فبتاخد لون الحالة نفسه اللي بيستخدمه .ow-state.is-due في كارت الشقة —
    قبل كده نفس الحالة كانت بتطلع سماوي (info) هنا وذهبي هناك، فالفلتر كان بيتكلم لغة تانية. */
 .residents-chip.is-due { border-color: var(--c-due-line); color: var(--c-due-ink); background: var(--c-due-soft); }
+/* قايمة «الشقق المعلّقة»: بتظهر لما الفلتر على «معلّقة»، وفيها السبب وتاريخ التعليق وميعاد الرجوع. */
+.suspended-list {
+    margin-block: var(--space-40); padding: var(--space-50) var(--space-60);
+    border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-card);
+    background: var(--ds-surface-2);
+}
+.suspended-list-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-50); margin-bottom: var(--space-40); }
+.suspended-list-head h3 { font-size: var(--font-75); font-weight: var(--weight-800); color: var(--ds-text); }
+.suspended-list-head span { font-size: var(--font-65); font-weight: var(--weight-800); color: var(--ds-text-3); }
+.suspended-list-scroll { overflow-x: auto; }
+.suspended-list-table { width: 100%; min-width: 260px; border-collapse: collapse; text-align: start; }
+.suspended-list-table th {
+    padding: var(--space-25) var(--space-30); border-bottom: 1px solid var(--border-color);
+    color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-700); white-space: nowrap;
+}
+.suspended-list-table td {
+    padding: var(--space-30); border-bottom: 1px solid var(--border-color);
+    color: var(--ds-text-3); font-size: var(--font-65); vertical-align: middle;
+}
+.suspended-list-table tr:last-child td { border-bottom: 0; }
+.suspended-list-table td small { display: block; color: var(--text-muted); font-size: var(--font-60); }
+.suspended-list-link { color: var(--ds-text); font-size: var(--font-65); font-weight: var(--weight-700); text-align: start; }
+.suspended-list-open { color: var(--state-warning); font-weight: var(--weight-700); }
 @media screen and (max-width: 560px) {
     /* أهداف اللمس: قائمة حجم الورق في التقارير كانت ٣٩×٤٦ — العرض تحت حد الـ٤٤. */
     select.app-input { min-width: 44px; }

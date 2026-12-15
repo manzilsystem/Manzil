@@ -1674,44 +1674,104 @@ function billingStartPaymentConflictMessage(paidMonthKey) {
     return `بداية المحاسبة لا يمكن أن تكون بعد أول دفعة مسجلة (${label}). لو سيبتها بعد الشهر ده، الدفعة هتختفي من ملخص السنة وتقرير الشقق وكشف الحساب. صحّح الدفعة الأول (شهرها أو مبلغها)، أو خلّي بداية المحاسبة ${label} أو قبله.`;
 }
 
-// Apartment billing status: active (default) or suspended («معلّقة»). Months from the suspension
-// start up to (not including) the review month cost nothing; from the review month the apartment
-// is billed again by itself.
+// Apartment billing status: active (default) or suspended («معلّقة»). A suspension is a period that
+// starts in a month and, while it is open, has no return date at all: the apartment stays out of
+// billing until the manager brings it back. When it does return, the period closes at the return
+// month and every month before that stays free, so a manual return never bills a suspended month.
 const RESIDENT_SUSPEND_REASONS = { vacant: 'فاضية', dispute: 'خلاف', temporary_waiver: 'إعفاء مؤقت', other: 'أخرى' };
 
 function normalizeBillingStatus(value) {
     if (!value || typeof value !== 'object' || value.status !== 'suspended') return null;
     const sinceMonth = normalizeBillingStartMonth(value.sinceMonth);
-    const reviewMonth = normalizeBillingStartMonth(value.reviewMonth);
-    if (!sinceMonth || !reviewMonth || reviewMonth <= sinceMonth) return null;
+    if (!sinceMonth) return null;
+    const hasReview = !(value.reviewMonth === undefined || value.reviewMonth === null || value.reviewMonth === '');
+    const reviewMonth = hasReview ? normalizeBillingStartMonth(value.reviewMonth) : null;
+    // An open suspension (reviewMonth null) is valid on purpose: no return date was given yet.
+    if (hasReview && (!reviewMonth || reviewMonth <= sinceMonth)) return null;
     const reason = Object.prototype.hasOwnProperty.call(RESIDENT_SUSPEND_REASONS, value.reason) ? value.reason : 'other';
     const note = String(value.note || '').trim().slice(0, 500);
     return { status: 'suspended', sinceMonth, reviewMonth, reason, note };
 }
 
-// monthKey is 'YYYY-MM-01'. True when that month is inside the apartment's suspension window.
+/**
+ * Every suspension period on an apartment, oldest first. One apartment can be suspended more than
+ * once over its life, so the periods are kept side by side instead of overwriting each other.
+ * An older backup (or a row written before periods existed) carries a single `billingStatus`.
+ * @param {any} resident
+ * @returns {Array<{status:string,sinceMonth:string,reviewMonth:string|null,reason:string,note:string}>}
+ */
+function getResidentBillingPeriods(resident) {
+    const list = Array.isArray(resident && resident.billingPeriods) ? resident.billingPeriods : [];
+    const normalized = list.map(normalizeBillingStatus).filter(Boolean)
+        .sort((a, b) => a.sinceMonth.localeCompare(b.sinceMonth));
+    if (normalized.length) return normalized;
+    const single = normalizeBillingStatus(resident && resident.billingStatus);
+    return single ? [single] : [];
+}
+
+/**
+ * Brings the apartment back in a month: every period still open (or starting later) closes at that month,
+ * and a period that ends up with no free month at all is dropped. Months before the return stay free.
+ * @param {any[]} periods
+ * @param {string} returnMonth 'YYYY-MM-01'
+ */
+function closeResidentBillingPeriods(periods, returnMonth) {
+    return (periods || [])
+        .map(period => (!period.reviewMonth || period.reviewMonth > returnMonth) ? { ...period, reviewMonth: returnMonth } : period)
+        .filter(period => !period.reviewMonth || period.reviewMonth > period.sinceMonth);
+}
+
+function billingMonthKeyOf(value) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (!Number.isFinite(date.getTime())) return '';
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-01`;
+}
+
+/**
+ * The period that decides the apartment's state now: the one covering today, else the open one
+ * (an open suspension always holds the apartment out of billing), else the next one still to start,
+ * else the newest one. This is what the card, the sheet and the modal read.
+ * @param {any} resident
+ * @param {any} [now]
+ */
+function getResidentBillingPeriod(resident, now = appNow()) {
+    const periods = getResidentBillingPeriods(resident);
+    if (!periods.length) return null;
+    const todayKey = billingMonthKeyOf(now);
+    const covering = periods.find(period => period.sinceMonth <= todayKey && (!period.reviewMonth || todayKey < period.reviewMonth));
+    if (covering) return covering;
+    const open = periods.find(period => !period.reviewMonth);
+    if (open) return open;
+    const upcoming = periods.find(period => period.sinceMonth > todayKey);
+    if (upcoming) return upcoming;
+    return periods[periods.length - 1];
+}
+
+// monthKey is 'YYYY-MM-01'. True when that month is inside any of the apartment's suspension windows.
 function isResidentSuspendedInMonth(resident, monthKey) {
-    const status = normalizeBillingStatus(resident?.billingStatus);
     const key = normalizeBillingStartMonth(monthKey);
-    return Boolean(status && key && key >= status.sinceMonth && key < status.reviewMonth);
+    if (!key) return false;
+    return getResidentBillingPeriods(resident)
+        .some(period => period.sinceMonth <= key && (!period.reviewMonth || key < period.reviewMonth));
 }
 
-// Today's state: a suspended apartment is active again from its review month on.
+// Today's state: suspended while a period covers today; an open period never ends by itself.
 function getResidentCurrentBillingState(resident, now = appNow()) {
-    const status = normalizeBillingStatus(resident?.billingStatus);
-    if (!status) return 'active';
-    const date = now instanceof Date ? now : new Date(now);
-    const todayKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-01`;
-    return todayKey >= status.sinceMonth && todayKey < status.reviewMonth ? 'suspended' : 'active';
+    const todayKey = billingMonthKeyOf(now);
+    if (!todayKey) return 'active';
+    return isResidentSuspendedInMonth(resident, todayKey) ? 'suspended' : 'active';
 }
 
-// Short line for cards and profiles, e.g. «معلّقة حتى يناير 2027 · فاضية».
+// Short line for cards and profiles, e.g. «معلّقة من ديسمبر 2026 · فاضية» (with «حتى …» once a return month is set).
 function residentBillingStatusNote(resident, now = appNow()) {
     if (getResidentCurrentBillingState(resident, now) !== 'suspended') return '';
-    const status = normalizeBillingStatus(resident.billingStatus);
+    const status = getResidentBillingPeriod(resident, now);
+    if (!status) return '';
     // The reason is manager-only; an owner's portal never gets it (see resident_billing_status_details).
     const showReason = typeof currentUserRole === 'undefined' || currentUserRole === 'manager';
-    return `معلّقة حتى ${monthKeyToLabel(status.reviewMonth)}${showReason ? ` · ${RESIDENT_SUSPEND_REASONS[status.reason]}` : ''}`;
+    const since = `معلّقة من ${monthKeyToLabel(status.sinceMonth)}`;
+    const until = status.reviewMonth ? ` حتى ${monthKeyToLabel(status.reviewMonth)}` : '';
+    return `${since}${until}${showReason ? ` · ${RESIDENT_SUSPEND_REASONS[status.reason]}` : ''}`;
 }
 
 function isResidentBillingSuspendedNow(resident, now = appNow()) {
@@ -1750,11 +1810,12 @@ function getSubscriptionRateForMonth(resident, month) {
  * @param {any} [status]
  * @returns {string[]} month labels, oldest first
  */
-function getSuspendedMonthsWithPayments(resident, status = normalizeBillingStatus(resident && resident.billingStatus)) {
+function getSuspendedMonthsWithPayments(resident, status = getResidentBillingPeriod(resident)) {
     if (!resident || !status) return [];
     const since = String(status.sinceMonth || '').slice(0, 7);
-    const review = String(status.reviewMonth || '').slice(0, 7);
-    if (!since || !review) return [];
+    // An open suspension has no end yet: every payment from its start month on is inside the window.
+    const review = status.reviewMonth ? String(status.reviewMonth).slice(0, 7) : '9999-12';
+    if (!since) return [];
     const labels = new Set();
     (Array.isArray(state.income) ? state.income : []).forEach(payment => {
         if (payment.residentId !== resident.id) return;

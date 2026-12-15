@@ -741,8 +741,8 @@ function buildResidentProfileHtml(resident) {
                     ${(() => {
                         const suspendedNote = typeof residentBillingStatusNote === 'function' ? residentBillingStatusNote(resident) : '';
                         if (!suspendedNote) return '';
-                        const detail = normalizeBillingStatus(resident.billingStatus);
-                        return `<p class="apt-file-note">${esc(suspendedNote)} · من ${esc(displayMonth(monthKeyToLabel(detail.sinceMonth)))}${detail.note ? ' · ' + esc(detail.note) : ''}</p>`;
+                        const detail = typeof getResidentBillingPeriod === 'function' ? getResidentBillingPeriod(resident) : null;
+                        return `<p class="apt-file-note">${esc(suspendedNote)}${detail && detail.note ? ' · ' + esc(detail.note) : ''}</p>`;
                     })()}
                     ${resident.notes ? `<p class="apt-file-note"><strong>ملاحظات:</strong> ${esc(resident.notes)}</p>` : ''}
                     <div class="apt-file-actions">
@@ -1662,15 +1662,33 @@ async function addSubscriptionRateChange(event) {
     toast('تم حفظ تغيير الاشتراك وإضافته إلى السجل التاريخي.', 'success');
 }
 
-// ---- Apartment suspension («تعليق الشقة»): status, review month, reason and a free note.
+// ---- Apartment suspension («تعليق الشقة»): status, reason, a free note, and an optional return month.
+// A suspension can be open (no return date): the apartment stays out of billing until it is brought back.
 let suspendResidentId = null;
+
+// Writes the period list back on the resident and keeps billingStatus on the period that decides the
+// apartment's state now (cards, sheet, settings and reports read it).
+function setResidentBillingPeriods(resident, periods) {
+    const clean = (periods || []).filter(Boolean).slice().sort((a, b) => a.sinceMonth.localeCompare(b.sinceMonth));
+    resident.billingPeriods = clean;
+    resident.billingStatus = getResidentBillingPeriod({ billingPeriods: clean });
+}
+
+// Two suspension periods must never cover the same month: that would free it twice.
+function billingPeriodOverlaps(resident, period) {
+    const end = period.reviewMonth || '9999-12-01';
+    return getResidentBillingPeriods(resident).some(other =>
+        other.sinceMonth !== period.sinceMonth
+        && other.sinceMonth < end
+        && period.sinceMonth < (other.reviewMonth || '9999-12-01'));
+}
 
 function openResidentSuspendModal(residentId) {
     if (!requireManager()) return;
     const resident = state.residents.find(item => item.id === residentId);
     if (!resident) return;
     suspendResidentId = resident.id;
-    const current = normalizeBillingStatus(resident.billingStatus);
+    const current = getResidentBillingPeriod(resident);
     const sinceInput = /** @type {HTMLInputElement | null} */ (document.getElementById('residentSuspendSince'));
     const reviewInput = /** @type {HTMLInputElement | null} */ (document.getElementById('residentSuspendReview'));
     const reasonSelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('residentSuspendReason'));
@@ -1680,12 +1698,16 @@ function openResidentSuspendModal(residentId) {
     if (summary) summary.textContent = `${resident.name || '—'} · ${formatApartmentLabelArabic(resident.apartmentNumber)}`;
     if (sinceInput) sinceInput.value = current ? current.sinceMonth.slice(0, 7) : getLocalMonthKey();
     if (reviewInput) {
-        reviewInput.value = current ? current.reviewMonth.slice(0, 7) : '';
+        reviewInput.value = current && current.reviewMonth ? current.reviewMonth.slice(0, 7) : '';
         reviewInput.min = sinceInput?.value || '';
     }
     if (reasonSelect) reasonSelect.value = current ? current.reason : 'vacant';
     if (noteInput) noteInput.value = current ? current.note : '';
-    resume?.classList.toggle('hidden', !current);
+    // «إرجاع الشقة» appears whenever a period is still open, still to start, or running now: something to close.
+    const todayKey = `${getLocalMonthKey()}-01`;
+    const openPeriod = getResidentBillingPeriods(resident).find(period =>
+        !period.reviewMonth || period.reviewMonth > todayKey || period.sinceMonth > todayKey);
+    resume?.classList.toggle('hidden', !openPeriod);
     openModal('residentSuspendModal');
 }
 
@@ -1696,20 +1718,30 @@ function syncResidentSuspendReviewMin() {
 }
 
 // Writes the suspension through its own RPC (the snapshot never carries it), then records it in the audit log.
-async function applyResidentBillingStatusChange(residentId, nextStatus) {
+async function applyResidentBillingStatusChange(residentId, nextStatus, options = {}) {
     const resident = state.residents.find(item => item.id === residentId);
     if (!resident) return false;
     try {
-        await setResidentBillingStatusRemote(residentId, nextStatus);
+        await setResidentBillingStatusRemote(residentId, nextStatus, options);
     } catch (error) {
         console.error('Could not save apartment billing status:', error);
-        toast('حالة الشقة ما اتحفظتش. حدّث الصفحة وجرّب تاني.', 'error');
+        const overlap = String(error && error.message || '').includes('resident_suspension_overlap');
+        toast(overlap
+            ? 'فيه فترة تعليق تانية بتتقاطع مع الشهور دي. عدّل الشهر أو ارجّع الفترة القديمة الأول.'
+            : 'حالة الشقة ما اتحفظتش. حدّث الصفحة وجرّب تاني.', 'error');
         return false;
     }
-    resident.billingStatus = nextStatus;
+    const returnMonth = options.returnMonth || null;
+    if (nextStatus) {
+        setResidentBillingPeriods(resident, getResidentBillingPeriods(resident)
+            .filter(period => period.sinceMonth !== nextStatus.sinceMonth)
+            .concat(nextStatus));
+    } else {
+        setResidentBillingPeriods(resident, closeResidentBillingPeriods(getResidentBillingPeriods(resident), returnMonth));
+    }
     const label = nextStatus
-        ? `معلّقة من ${monthKeyToLabel(nextStatus.sinceMonth)} حتى ${monthKeyToLabel(nextStatus.reviewMonth)} · ${RESIDENT_SUSPEND_REASONS[nextStatus.reason]}`
-        : 'نشطة';
+        ? `معلّقة من ${monthKeyToLabel(nextStatus.sinceMonth)}${nextStatus.reviewMonth ? ` حتى ${monthKeyToLabel(nextStatus.reviewMonth)}` : ' (من غير ميعاد رجوع)'} · ${RESIDENT_SUSPEND_REASONS[nextStatus.reason]}`
+        : `نشطة من ${monthKeyToLabel(returnMonth)}`;
     logAction('تغيير حالة الشقة', `${resident.name} - شقة ${resident.apartmentNumber}: ${label}`);
     await saveWithRollback(cloneStateSnapshot());
     return true;
@@ -1725,11 +1757,15 @@ async function saveResidentSuspend(event) {
     const reason = String(/** @type {HTMLSelectElement | null} */ (document.getElementById('residentSuspendReason'))?.value || '');
     const note = String(/** @type {HTMLTextAreaElement | null} */ (document.getElementById('residentSuspendNote'))?.value || '').trim();
     if (!isValidEffectiveMonth(since)) { toast('اختر الشهر الذي يبدأ منه التعليق.', 'error'); return; }
-    if (!isValidEffectiveMonth(review) || review <= since) { toast('حدّد شهر مراجعة بعد شهر البداية؛ ترجع الشقة نشطة فيه.', 'error'); return; }
+    if (review && (!isValidEffectiveMonth(review) || review <= since)) { toast('شهر الرجوع لازم يكون بعد شهر البداية، أو سيبه فاضي وتفضل معلّقة.', 'error'); return; }
     if (!Object.prototype.hasOwnProperty.call(RESIDENT_SUSPEND_REASONS, reason)) { toast('اختر سبب التعليق.', 'error'); return; }
     if (note.length > 500) { toast('الملاحظات أطول من 500 حرف.', 'error'); return; }
-    const next = normalizeBillingStatus({ status: 'suspended', sinceMonth: `${since}-01`, reviewMonth: `${review}-01`, reason, note });
+    const next = normalizeBillingStatus({ status: 'suspended', sinceMonth: `${since}-01`, reviewMonth: review ? `${review}-01` : null, reason, note });
     if (!next) { toast('بيانات التعليق غير صحيحة.', 'error'); return; }
+    if (billingPeriodOverlaps(resident, next)) {
+        toast('فيه فترة تعليق تانية بتتقاطع مع الشهور دي. عدّل الشهر أو ارجّع الفترة القديمة الأول.', 'error');
+        return;
+    }
     // A month that already carries a payment keeps it: say so before saving instead of letting the money
     // drop out of the month's due without a word.
     const paidMonths = typeof getSuspendedMonthsWithPayments === 'function'
@@ -1742,7 +1778,9 @@ async function saveResidentSuspend(event) {
     if (await applyResidentBillingStatusChange(resident.id, next)) {
         closeModal('residentSuspendModal');
         renderAll();
-        toast('تم تعليق الشقة. هترجع نشطة لوحدها في شهر المراجعة.', 'success');
+        toast(next.reviewMonth
+            ? 'تم تعليق الشقة. هترجع نشطة في شهر الرجوع.'
+            : 'تم تعليق الشقة. هتفضل معلّقة لحد ما ترجّعها بنفسك.', 'success');
     }
 }
 
@@ -1750,10 +1788,12 @@ async function resumeResidentSuspend() {
     if (!requireManager()) return;
     const resident = state.residents.find(item => item.id === suspendResidentId);
     if (!resident) return;
-    if (await applyResidentBillingStatusChange(resident.id, null)) {
+    // Returning closes the open period at this month: everything before it stays free, nothing is back-charged.
+    const returnMonth = `${getLocalMonthKey()}-01`;
+    if (await applyResidentBillingStatusChange(resident.id, null, { returnMonth })) {
         closeModal('residentSuspendModal');
         renderAll();
-        toast('رجعت الشقة نشطة.', 'success');
+        toast(`رجعت الشقة نشطة من ${monthKeyToLabel(returnMonth)}. الشهور اللي كانت معلّقة مش عليها مستحقات.`, 'success');
     }
 }
 

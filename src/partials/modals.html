@@ -1218,7 +1218,7 @@
                 </div>
             </div>
             <form id="residentSuspendForm" data-on="submit" data-action="saveResidentSuspend" data-pass="event" class="p-5 space-y-3">
-                <p class="text-xs text-slate-400">الشقة المعلّقة مش عليها مستحقات ولا متأخرات ولا تذكيرات، وبترجع نشطة لوحدها في شهر المراجعة.</p>
+                <p class="text-xs text-slate-400">الشقة المعلّقة مش عليها مستحقات ولا متأخرات ولا تذكيرات. سيب شهر الرجوع فاضي وتفضل معلّقة لحد ما ترجّعها بنفسك.</p>
                 <label class="block text-xs space-y-1"><span class="text-slate-400">السبب</span>
                     <select id="residentSuspendReason" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none">
                         <option value="vacant">فاضية</option>
@@ -1229,7 +1229,7 @@
                 </label>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <label class="block text-xs space-y-1"><span class="text-slate-400">معلّقة من شهر</span><span class="ar-date" data-kind="month" role="group" id="residentSuspendSince" required data-on="change" data-action="syncResidentSuspendReviewMin" aria-label="التاريخ"></span></label>
-                    <label class="block text-xs space-y-1"><span class="text-slate-400">تاريخ المراجعة (ترجع نشطة فيه)</span><span class="ar-date" data-kind="month" role="group" id="residentSuspendReview" required aria-label="التاريخ"></span></label>
+                    <label class="block text-xs space-y-1"><span class="text-slate-400">شهر الرجوع (اختياري)</span><span class="ar-date" data-kind="month" role="group" id="residentSuspendReview" aria-label="شهر الرجوع"></span></label>
                 </div>
                 <label class="block text-xs space-y-1"><span class="text-slate-400">ملاحظات (اختياري)</span><textarea id="residentSuspendNote" rows="3" maxlength="500" placeholder="مثال: المالك مسافر لحد يناير" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none resize-none"></textarea></label>
                 <div class="flex flex-col sm:flex-row gap-2 pt-1">
