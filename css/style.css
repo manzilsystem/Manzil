@@ -901,9 +901,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
    السطر فشريحة النسبة كانت بتتزنق على حافة الكارت وتبان مقطوعة. */
 .report-quality-bar { flex: 1 1 100%; display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-55); padding: var(--space-50) var(--space-20) var(--space-10); border-top: 1px solid var(--border-color); }
 #reportQualityNote { color: var(--text-muted); font-size: var(--font-65); line-height: var(--leading-155); }
-/* زر نصي 63×21px — مساحة اللمس بتتمد لـ45px بـ::after شفاف، والشكل ما بيتغيّرش. */
-.report-quality-check { position: relative; padding: var(--space-none) var(--space-none) var(--space-15); border: 0; border-bottom: 1px solid var(--border-color); border-radius: var(--radius-none); background: transparent; color: var(--text-main); font-size: var(--font-70); font-weight: var(--weight-700); transition: color var(--motion-160) var(--ease-standard), border-color var(--motion-160) var(--ease-standard); }
-.report-quality-check::after { content: ''; position: absolute; inset: -13px -8px; }
+.report-quality-check { padding: var(--space-none) var(--space-none) var(--space-15); border: 0; border-bottom: 1px solid var(--border-color); border-radius: var(--radius-none); background: transparent; color: var(--text-main); font-size: var(--font-70); font-weight: var(--weight-700); transition: color var(--motion-160) var(--ease-standard), border-color var(--motion-160) var(--ease-standard); }
 .report-quality-check:hover { border-color: var(--accent-color); color: var(--c-primary-ink); }
 /* جداول التقارير: عناوين الأعمدة والمبالغ مش بتتكسر على سطرين. لو المساحة أضيق من
    الجدول، الغلاف بيسحب أفقيًا بدل ما يعصر الأعمدة ويكسر «نسبة التحصيل». */
@@ -6442,7 +6440,11 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 @media (min-width: 1024px) {
     /* كارت الشقة ما بيتمدّدش على المساحة الفاضية: الأعمدة بتتكرر بالعدد اللي بيسع،
        وعرض الكارت بيتحدد بـ18rem كحد أقصى، فالشقة الواحدة بنفس عرض الشقة اللي جانبها. */
-    .floor-band-tiles { grid-template-columns: repeat(auto-fill, minmax(9rem, 18rem)); }
+    /* الشرائح ما بتتمدّدش، فالدور اللي فيه شقتين كان بيسيب فراغ ٤٣٪ من السطر على
+       الشمال (عمود فاضي + الباقي). auto-fit بيشيل الأعمدة الفاضية والوسطنة بتوزّع
+       الفراغ على الطرفين بالتساوي، والمقاس نفسه ما بيتغيّرش. لما الشرائح تملأ
+       السطر، مفيش فراغ يتوزّع فالشكل ما بيتغيّرش. */
+    .floor-band-tiles { grid-template-columns: repeat(auto-fit, minmax(9rem, 18rem)); justify-content: center; }
     /* Desktop keeps every floor open: no folding, no extra scrolling. */
     .floor-band-tiles[data-collapsed="true"] { display: grid; }
     .floor-band-head { pointer-events: none; }
