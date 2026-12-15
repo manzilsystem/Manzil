@@ -1842,6 +1842,9 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 
 @page { size: A4 portrait; margin: 14mm; }
 @media print {
+    /* color-scheme:dark بيخلّي كروم يصبغ ورقة الطباعة غامق لما «background graphics»
+       مفعّل. الورق أبيض مهما كان الثيم. */
+    :root, body { color-scheme: light !important; }
     body { min-height: auto !important; padding: var(--space-none) !important; background: var(--print-bg) !important; color: var(--print-ink) !important; }
     body * { visibility: hidden; }
     #printableArea, #printableArea * { visibility: visible; }
