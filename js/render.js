@@ -215,6 +215,71 @@ function syncManagerScreensWithRole() {
     detachedManagerScreens = entries.reverse();
 }
 
+/* -------------------------------------------------------------------------
+   حالات التحميل (Design System)
+   -------------------------------------------------------------------------
+   الشاشات كانت بتفضل تعرض «٠ ج.م» أو قوائم فاضية لحد ما أول تحميل بيانات
+   يخلص، فالمستخدم يشوف أرقام غلط لحظة. هنا بنحط مكوّن الهيكل العظمي
+   (ds-skeleton) في مكان الأرقام والقوائم، وبيتشال أول ما البيانات توصل.
+   مفيش أي تغيير في الشكل بعد التحميل: نفس الـDOM اللي renderAll بيرسمه.
+   ------------------------------------------------------------------------- */
+const BOOT_SKELETON_FIELDS = [
+    'netBalanceDisplay', 'totalIncomeDisplay', 'totalArrearsDisplay', 'dashPaidCount', 'dashUnpaidCount',
+    'cashBalance-total', 'cashBalance-main', 'cashBalance-development', 'cashBalance-emergency'
+];
+const BOOT_SKELETON_LISTS = ['dashRecentList', 'residentsGrid', 'residentsSummary', 'cashboxSummaryRows', 'cashTransfersList'];
+const BOOT_SKELETON_ROWS = 3;
+
+function dsSkeletonLine() {
+    const line = document.createElement('span');
+    line.className = 'ds-skeleton ds-skeleton--line';
+    line.setAttribute('aria-hidden', 'true');
+    return line;
+}
+
+/* بيحط الهيكل العظمي في مكان الأرقام والقوايم. بيتنادى وقت الإقلاع وبعد أي رسم
+   بيحصل قبل ما البيانات توصل، عشان الرسم ما يمسحهوش. */
+function showBootSkeletons() {
+    // بعض اختبارات الوحدة بتحاكي DOM من غير body: من غير الحماية دي بترمي.
+    const body = document.body;
+    if (!body || !body.classList) return;
+    if (body.classList.contains('is-ds-loaded')) return;
+    body.classList.add('is-ds-loading');
+    BOOT_SKELETON_FIELDS.forEach(id => {
+        const node = document.getElementById(id);
+        if (!node) return;
+        node.textContent = '';
+        node.appendChild(dsSkeletonLine());
+        node.setAttribute('aria-busy', 'true');
+    });
+    BOOT_SKELETON_LISTS.forEach(id => {
+        const node = document.getElementById(id);
+        if (!node) return;
+        node.textContent = '';
+        const stack = document.createElement('div');
+        stack.className = 'ds-skeleton-stack';
+        stack.setAttribute('aria-hidden', 'true');
+        for (let i = 0; i < BOOT_SKELETON_ROWS; i++) stack.appendChild(dsSkeletonLine());
+        node.appendChild(stack);
+        node.setAttribute('aria-busy', 'true');
+    });
+}
+
+function clearBootSkeletons() {
+    const body = document.body;
+    if (!body || !body.classList || !body.classList.contains('is-ds-loading')) return;
+    body.classList.remove('is-ds-loading');
+    body.classList.add('is-ds-loaded');
+    // بنشيل الهيكل من خانات الإقلاع بس، عشان هيكل التقارير اللي بيتولد وقت
+    // التحديث ميتشالش معاه.
+    BOOT_SKELETON_FIELDS.concat(BOOT_SKELETON_LISTS).forEach(id => {
+        const node = document.getElementById(id);
+        if (!node) return;
+        node.querySelectorAll('.ds-skeleton').forEach(line => line.remove());
+        node.removeAttribute('aria-busy');
+    });
+}
+
 function renderAll() {
     syncManagerScreensWithRole();
     const headerTitle = document.getElementById('headerBuildingTitle');
@@ -248,7 +313,18 @@ function renderAll() {
     if (typeof renderManagerNotifications === 'function') renderManagerNotifications();
     // النافذة المفتوحة قبل وصول البيانات بتفضل على القيم الافتراضية، فبنعيد رسمها بعد التحميل.
     if (typeof refreshOpenSettingsSurfaces === 'function') refreshOpenSettingsSurfaces();
+    // أول تحميل بيانات ناجح معناه إن الأرقام الحقيقية بقت على الشاشة: الهيكل العظمي يتشال.
+    // وأي رسم قبل كده بيعيد تركيب الهيكل عشان ما يمسحهوش.
+    // البيانات بقت على الشاشة: يا إما مبنى نشط من التحميل، يا إما الحالة نفسها فيها بيانات
+    // (زي مسارات الاختبار والبيانات المحفوظة). غير كده الهيكل بيفضل مكانه.
+    const hasData = (typeof activeBuildingId !== 'undefined' && activeBuildingId)
+        || (state && (state.buildingName || (Array.isArray(state.residents) && state.residents.length)));
+    if (hasData) clearBootSkeletons();
+    else if (document.body && document.body.classList && document.body.classList.contains('is-ds-loading')) showBootSkeletons();
 }
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showBootSkeletons);
+else showBootSkeletons();
 
 function getArrearsReportFilters() {
     return {

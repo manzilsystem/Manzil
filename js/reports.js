@@ -4895,12 +4895,14 @@ function reportLiveFilterProblem(card) {
 }
 
 function reportLiveSkeletonHtml(rows) {
-    return `<div class="report-live-skeleton" aria-hidden="true">${Array.from({ length: rows }, () => '<span></span>').join('')}</div>`;
+    // الهيكل من مكوّن الديزاين سيستم (ds-skeleton): نفس اللمعة والحركة المستخدمة
+    // في باقي الشاشات، بدل جريدنت خاص بالتقارير.
+    return `<div class="report-live-skeleton" aria-hidden="true">${Array.from({ length: rows }, () => '<span class="ds-skeleton"></span>').join('')}</div>`;
 }
 
 function showReportLiveSkeleton(card) {
     const empty = card.preview.querySelector('.report-preview-empty');
-    if (empty) empty.textContent = 'جارٍ تحديث التقرير…';
+    if (empty) empty.innerHTML = '<span class="ds-spinner" aria-hidden="true"></span> جارٍ تحديث التقرير…';
     let host = card.preview.querySelector('.report-live-skeleton');
     if (!host) {
         card.preview.insertAdjacentHTML('afterbegin', reportLiveSkeletonHtml(4));

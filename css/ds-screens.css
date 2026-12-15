@@ -316,4 +316,35 @@
             padding-inline: var(--ds-space-1);
         }
     }
+    /* -----------------------------------------------------------------------
+       حالات التحميل: الهيكل العظمي (ds-skeleton) بياخد مقاس اللي مكانه،
+       وبيظهر بس وقت انتظار أول تحميل بيانات. كل الملف جوه @media screen
+       فمفيش أي احتمال إن قاعدة من هنا توصل للورق.
+       ----------------------------------------------------------------------- */
+    .ds-skeleton--line {
+        display: inline-block;
+        width: calc(var(--ds-space-10) * 2);
+        height: var(--ds-space-3);
+        border-radius: var(--ds-radius-chip);
+        vertical-align: middle;
+    }
+    .ds-skeleton-stack {
+        display: grid;
+        gap: var(--ds-space-2);
+        padding-block: var(--ds-space-1);
+    }
+    .ds-skeleton-stack .ds-skeleton--line {
+        display: block;
+        width: 100%;
+        height: var(--ds-space-6);
+        border-radius: var(--ds-radius-field);
+    }
+    .ds-skeleton-stack .ds-skeleton--line:nth-child(2) { width: 82%; }
+    .ds-skeleton-stack .ds-skeleton--line:nth-child(3) { width: 64%; }
+    /* الرقم اللي فيه هيكل بيفضل في نفس السطر بنفس الارتفاع، فالشاشة ما تقفزش */
+    body.is-ds-loading .dash-hero-figure,
+    body.is-ds-loading .cashbox-stat-value { display: inline-flex; align-items: center; }
+    /* الهيكل مكان «جارٍ تحديث التقرير…» ياخد نفس السطر مع السبينر */
+    .report-preview-empty .ds-spinner { margin-inline-end: var(--ds-space-1); }
 }
+
