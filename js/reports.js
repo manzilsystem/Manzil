@@ -658,14 +658,13 @@ async function generateLandlordReport() {
     document.getElementById('landlordReportPreview').innerHTML = `
         <div class="report-preview-flow report-flow-clear">
             ${renderReportHeader('الملخص المالي الشهري · ' + (state.buildingName || 'العمارة'), [
-            (typeof reportBasisNote === 'function' ? reportBasisNote('landlord') : ''),
                 'تقرير ' + esc(displayMonth(m)) +
                     (purposeFilter ? ' • الغرض: ' + esc(filterLabel) : '') +
                     (cashAccountFilter ? ' • الصندوق: ' + esc(cashAccountLabel) : '') +
                     (paymentMethodFilter ? ' • طريقة الدفع: ' + esc(paymentMethodLabel) : '') +
                     (residentFilter ? ' • الشقة: ' + esc(residentLabel) : ''),
                 'تم الإنشاء ' + esc(formatDate(new Date().toISOString()))
-            ], { question: 'بيقيس تحصيل الشهر ومصروفه والمتبقي منه.' })}
+            ], { question: 'بيقيس تحصيل الشهر ومصروفه والمتبقي منه.', basisId: 'landlord' })}
             ${statsHtml}
             ${negativeNote}
             ${renderSheetBlock('التحصيل حسب المالك', ['المالك', 'المبلغ'], incomeRows, {
@@ -1060,7 +1059,9 @@ function renderLandlordReportPdfHtmlBody(month, purposeFilter = '', cashAccountF
             residentFilter ? ' • الشقة: ' + esc(residentLabel) : ''
         ], [
             'المدير: ', esc(resolveManagerName()),
-            ' • تم الإنشاء ', esc(generatedAtLabel)
+            ' • تم الإنشاء ', esc(generatedAtLabel),
+            // الأساس باسمه وشرحه في رأس المطبوع، زي الشاشة بالحرف.
+            ' • ' + esc(reportBasisLine('landlord'))
         ]),
         '<section style="margin-bottom:18px"><h3 style="font-size:14px;margin:0 0 8px">الملخص المالي</h3>',
         '<table style="width:100%;border-collapse:collapse;font-size:11px"><tbody>',
