@@ -15,7 +15,7 @@
 **إيه اللي شغال**
 - #1746 fix(print): paper is Latin like the PDF export, always on a white sheet: فحوصات شغالة: 16/19 خلصت.
 - مفيش نشر شغال دلوقتي.
-- فحوصات main نفسه: 24/25 خلصت.
+- فحوصات main نفسه: 25/26 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -84,7 +84,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 84f41084 (15/12 22:01)، فحوصات 24/25 خضر
+- main: 84f41084 (15/12 22:01)، فحوصات 25/26 خضر
 - آخر نشر ناجح على Pages: كوميت 84f41084 (15/12 22:21)
 - Deploy Pages 84f41084: completed/success (15/12 22:02)
 - Deploy Pages 5dd7111f: completed/success (15/12 21:22)
