@@ -620,7 +620,7 @@ function renderPayerBehaviorPdfHtmlBody(report) {
     return [
         reportPdfDocumentOpen(),
         reportPdfHeader(['تقرير سلوك السداد'], [
-            'الاستحقاق يوم ' + fmtNum(report.dueDay) + ' + سماح ' + fmtNum(report.graceDays) + ' يوم',
+            'الاستحقاق يوم ' + fmtNum(report.dueDay) + ' + سماح ' + fmtNum(report.graceDays) + ' يوم • ' +
             fmtNum(report.totals.unitCount) + ' شقة • ' + fmtNum(report.totals.judgedCount) + ' شهر محسوب • ' + esc(reportBasisLine('paymentBehavior'))
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(payerBehaviorStatItems(report))),
@@ -1046,7 +1046,7 @@ function renderExpenseVariancePdfHtmlBody(report) {
         reportPdfDocumentOpen(),
         reportPdfHeader(['تقرير انحراف المصروفات'], [
             'الفترة: ' + esc(report.periodLabel) + ' (' + expenseVariancePeriodMonthsLabel(report) + ') مقابل متوسط شهري لنافذة ' + fmtNum(report.baselineMonths) + ' شهر (' + esc(reportWindowLabel(report.accountingWindow)) + ')',
-            'المقارنة شهرية: متوسط الشهر في الفترة − متوسط الشهر في النافذة',
+            'المقارنة شهرية: متوسط الشهر في الفترة − متوسط الشهر في النافذة • ' +
             fmtNum(report.rows.length) + ' تصنيف • ' + fmtNum(report.flaggedCount) + ' منحرف'
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(expenseVarianceStatItems(report))),
@@ -1420,7 +1420,7 @@ function renderPaymentMethodsPdfHtmlBody(report) {
     return exportRows([
         reportPdfDocumentOpen(),
         reportPdfHeader(['تقرير توزيع طرق الدفع'], [
-            'الفترة ' + esc(report.fromLabel) + ' — ' + esc(report.toLabel),
+            'الفترة ' + esc(report.fromLabel) + ' — ' + esc(report.toLabel) + ' • ' +
             fmtNum(report.totals.count) + ' تحصيل • ' + fmtNum(report.totals.methodCount) + ' طرق • ' + esc(reportBasisLine('paymentMethods'))
         ]),
         reportPdfSection('الملخص', reportPdfSummaryTable(paymentMethodsStatItems(report))),

@@ -132,11 +132,8 @@ test(r.key + ': names its basis once in the screen and the PDF, numbers unchange
             walk(h);
             return parts.join('');
         });
-        // رأس الـPDF بيرصّ سطور الميتا بـ join('') من غير فاصل (سلوك قديم موجود قبل الدفعة دي)،
-        // فالسنة بتلزق في الرقم اللي بعدها. بنشيل السنوات من الطرفين ونقارن باقي الأرقام.
-        const stripYears = (text) => text.replace(/20\d\d/g, ' ');
-        const pdfHeaderDigits = stripYears(digitsOnly(pdfHeaderText)).replace(/\s+/g, ' ').trim();
-        const screenDigits = stripYears(digitsOnly(screen.headerText)).replace(/\s+/g, ' ').trim();
+        const pdfHeaderDigits = digitsOnly(pdfHeaderText).replace(/\s+/g, ' ').trim();
+        const screenDigits = digitsOnly(screen.headerText).replace(/\s+/g, ' ').trim();
         expect(pdfHeaderDigits, r.key + ' pdf header numbers').toEqual(screenDigits);
 
         const info = execFileSync('pdfinfo', [pdfPath], { encoding: 'utf8' });

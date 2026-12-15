@@ -1009,7 +1009,7 @@ function renderCashFlowPdfHtmlBody(report) {
     ].join('')).join('');
     return [
         reportPdfDocumentOpen(),
-        reportPdfHeader(['تقرير الخزنة الرئيسي'], [esc(report.rangeLabel), esc(report.cashAccountLabel), esc(reportBasisLine('cashflow'))]),
+        reportPdfHeader(['تقرير الخزنة الرئيسي'], [esc(report.rangeLabel) + ' • ' + esc(report.cashAccountLabel) + ' • ' + esc(reportBasisLine('cashflow'))]),
         reportPdfSection('الملخص', reportPdfSummaryTable(cashFlowStatItems(report)), CASHFLOW_BLOCK_BASIS.summary),
         reportPdfSection('الحركة شهرًا بشهر', reportPdfTable(
             ['الشهر', 'التحصيل', 'المصروفات', 'صافي الخزنة'],
