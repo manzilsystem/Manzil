@@ -3601,7 +3601,9 @@ function renderResidentStatementPdfHtmlBody(statement) {
         ], [
             'شقة ', esc(resident.apartmentNumber || '—'), resident.floor ? ' • ' + esc(floorBandLabel(resident.floor)) : '',
             ' • الفترة: ', esc(displayMonth(statement.rangeLabel)),
-            statement.purposeFilter ? ' • الغرض: ' + esc(statement.purposeLabel) : ''
+            statement.purposeFilter ? ' • الغرض: ' + esc(statement.purposeLabel) : '',
+            // الأساس باسمه وشرحه، من نفس المصدر المشترك — الـPDF بيبني ترويسة منفصلة، فالسطر بيتكرر هنا.
+            ' • ', esc(typeof reportBasisLine === 'function' ? reportBasisLine('statement') : '')
         ]),
         '<section style="margin-bottom:18px"><h3 style="font-size:14px;margin:0 0 8px">الملخص</h3>',
         '<table style="width:100%;border-collapse:collapse;font-size:11px"><tbody>',

@@ -1898,7 +1898,8 @@ function renderResidentStatementHtml(statement) {
     return `
         <div class="report-preview-flow">
             ${renderReportHeader('كشف حساب مالك · ' + (state.buildingName || 'العمارة'), [
-            (typeof reportBasisNote === 'function' ? reportBasisNote('statement') : ''),
+            // الأساس باسمه وشرحه، من نفس المصدر المشترك — زي باقي التقارير.
+            esc(typeof reportBasisLine === 'function' ? reportBasisLine('statement') : (typeof reportBasisNote === 'function' ? reportBasisNote('statement') : '')),
                 // سطر واحد بس: الاسم والشقة والدور والفترة وتاريخ الإنشاء. الترويسة المطبوعة فوق
                 // كانت بتعيد الاسم والشقة والفترة تاني، فالمدير كان بيقرأ نفس المعلومات مرتين ورا بعض.
                 esc(resident.name) + ' · شقة ' + esc(resident.apartmentNumber || '—') +
