@@ -8754,6 +8754,16 @@ button.dash-row:hover, button.dash-row:focus-visible { background: var(--c-surfa
 .dash-real-cash-table tr.dash-real-cash-total { border-block-start: 2px solid var(--border-color); }
 .dash-real-cash-table tr.dash-real-cash-total th, .dash-real-cash-table tr.dash-real-cash-total td { font-weight: var(--weight-900); }
 .dash-real-cash-note { font-size: var(--font-72); color: var(--text-muted); line-height: var(--leading-150); }
+
+/* ٣٢٠px: اسم الصندوق كان nowrap فبيدفع الجدول بره الشاشة (٦px). الأرقام بتفضل عربي-هندي،
+   والأعمدة بتضيق بالحشو والخط بدل ما تتقص. */
+@media screen and (max-width: 379.98px) {
+    .dash-real-cash-table th, .dash-real-cash-table td { padding-inline: 2px; }
+    .dash-real-cash-table thead th { font-size: var(--font-68); white-space: normal; }
+    .dash-real-cash-table tbody th { font-size: var(--font-75); white-space: normal; }
+    .dash-real-cash-table tbody td { font-size: var(--font-85); }
+    .dash-real-cash-figure { font-size: var(--font-140); }
+}
 @media screen and (min-width: 1024px) {
     .dash-real-cash-figure { font-size: 1.9rem; }
 }
