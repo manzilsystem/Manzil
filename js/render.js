@@ -439,12 +439,11 @@ function renderArrearsReportHtml(report, filters) {
     return [
         '<div class="report-preview-flow report-flow-clear" dir="rtl">',
         renderReportHeader('تقرير المتأخرات · ' + (state.buildingName || 'العمارة'), [
-            (typeof reportBasisNote === 'function' ? reportBasisNote('arrears') : ''),
             (filters.fromMonth || filters.toMonth)
                 ? 'الفترة: ' + arrearsMonthFilterLabel(filters.fromMonth, 'البداية') + ' – ' + arrearsMonthFilterLabel(filters.toMonth, 'النهاية')
                 : 'كل الأشهر غير المسددة',
             filters.status !== 'all' ? 'التصنيف: ' + esc(filters.status) : ''
-        ], { question: 'بيقيس المتأخرات على كل شقة وشهورها.' }),
+        ], { question: 'بيقيس المتأخرات على كل شقة وشهورها.', basisId: 'arrears' }),
         renderReportAnswer([
             { label: 'إجمالي المتأخرات', text: fmtMoney(report.totalDebt), tone: 'rose' },
             { label: 'شقق متأخرة', text: fmtNum(report.overdueResidents) }
