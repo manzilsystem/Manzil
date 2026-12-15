@@ -142,7 +142,12 @@ test('report filters, forecast horizons and settings copy read Arabic-Indic digi
     });
     expect(settingsText).toContain('من ١ إلى ٢٨');
     expect(settingsText).toContain('١١ دورًا × شقتين = ٢٢ شقة');
-    expect(settingsText).toContain('٤:٢٣ ص و١٠:٢٣ ص و٤:٢٣ م و١٠:٢٣ م بتوقيت القاهرة');
+    // نص جدول النسخ بقى «على مدار الساعة» بدل ساعات ثابتة (الجدولة UTC والتوقيت الصيفي بيزحها)،
+    // والمطلوب هنا إن أرقامه تفضل عربي-هندي على الشاشة.
+    expect(settingsText).toContain('النسخ بتتعمل ٤ مرات في اليوم على مدار الساعة');
+    const backupCopy = await page.evaluate(() => document.querySelector('#settings-panel-backup .settings-backup-hero p')?.textContent.trim() || '');
+    expect(backupCopy).toContain('النسخ بتتعمل ٤ مرات في اليوم على مدار الساعة');
+    expect(backupCopy).not.toMatch(/[0-9]/);
     expect(settingsText).toContain('آخر ٣٠ نسخة');
     expect(settingsText).toContain('٣٠ نسخة');
     expect(settingsText).toContain('(٣ شهور، ٢٢ شهر ودفعة جزئية)');
