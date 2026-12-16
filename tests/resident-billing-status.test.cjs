@@ -78,9 +78,9 @@ test('suspended months cost nothing and the apartment returns by itself in the r
     assert.equal(app.getSubscriptionAmountForMonth(apt, 'أغسطس 2024'), 100);
     assert.equal(app.getResidentCurrentBillingState(apt), 'suspended');
     app.setRole('manager');
-    assert.equal(app.residentBillingStatusNote(apt), 'معلّقة من فبراير 2024 حتى أغسطس 2024 · خلاف');
+    assert.equal(app.residentBillingStatusNote(apt), 'معلّقة من فبراير ٢٠٢٤ حتى أغسطس ٢٠٢٤ · خلاف');
     app.setRole('owner');
-    assert.equal(app.residentBillingStatusNote(apt), 'معلّقة من فبراير 2024 حتى أغسطس 2024', 'an owner never sees the reason');
+    assert.equal(app.residentBillingStatusNote(apt), 'معلّقة من فبراير ٢٠٢٤ حتى أغسطس ٢٠٢٤', 'an owner never sees the reason');
     app.setRole('manager');
 
     const returned = resident({ billingStatus: suspended('2024-02-01', '2024-05-01') });
@@ -279,9 +279,9 @@ test('an open suspension has no end date and keeps the apartment out of billing 
     assert.deepEqual(Array.from(app.calculateCumulativeDebt('r1').unpaidMonths), ['يناير 2024']);
     app.setRole('manager');
     // من غير ميعاد رجوع، سطر الكارت بيقول «الرجوع: مفتوح» زي عمود «الرجوع» في القايمة.
-    assert.equal(app.residentBillingStatusNote(apt), 'معلّقة من فبراير 2024 · الرجوع: مفتوح · فاضية');
+    assert.equal(app.residentBillingStatusNote(apt), 'معلّقة من فبراير ٢٠٢٤ · الرجوع: مفتوح · فاضية');
     app.setRole('owner');
-    assert.equal(app.residentBillingStatusNote(apt), 'معلّقة من فبراير 2024 · الرجوع: مفتوح');
+    assert.equal(app.residentBillingStatusNote(apt), 'معلّقة من فبراير ٢٠٢٤ · الرجوع: مفتوح');
 });
 
 test('bringing an apartment back closes the period at the return month and never bills a suspended month', () => {
