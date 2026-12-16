@@ -30,7 +30,7 @@
                     <button id="loginModeManager" type="button" aria-pressed="true" data-on="click" data-action="setLoginMode" data-args='["manager"]' class="auth-mode-button"><i class="fa-solid fa-building-user" aria-hidden="true"></i> مدير المبنى</button>
                     <button id="loginModeOwner" type="button" aria-pressed="false" data-on="click" data-action="setLoginMode" data-args='["owner"]' class="auth-mode-button"><i class="fa-solid fa-house-user" aria-hidden="true"></i> مالك الشقة</button>
                 </div>
-                <p id="pinErrorMsg" class="text-sm text-rose-400 mt-3 hidden font-bold" role="alert"></p>
+                <div id="pinErrorMsg" class="text-sm text-rose-400 mt-3 hidden font-bold" role="alert"><span id="pinErrorText"></span><span id="pinErrorExample" class="hidden"></span></div>
                 <form data-on="submit" data-action="submitSupabaseLogin" data-pass="event" class="auth-login-form">
                     <div class="auth-field">
                         <label id="authIdentifierLabel" for="authIdentifier">البريد الإلكتروني للمدير</label>

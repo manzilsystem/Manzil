@@ -494,6 +494,16 @@ html[data-theme="light"] #pinLockModal .auth-brand-panel::before {
    ink comes from the sign-in palette so it stays legible on both themes. */
 #pinLockModal #pinErrorMsg { color: var(--auth-error-ink); }
 
+/* سطر المثال تحت نص الخطأ: نفس الحبر ونفس الخط، أصغر وبوزن أخف، ويتخفي لما مفيش مثال.
+   :not(.hidden) مقصودة عشان كلاس hidden يفضل قادر يخفي السطر. */
+#pinLockModal #pinErrorMsg #pinErrorExample:not(.hidden) {
+    display: block;
+    margin-top: 4px;
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.6;
+}
+
 /* حبر النجاح. القاعدة اللي بتكسب فعليًا موجودة في style.css لأنها محتاجة
    أولوية أعلى عشان تغلب يوتيليتي الفلوس المشترك؛ السطر هنا بيخلي الباليت
    تتقرأ من مكانها الواحد زي باقي ألوان الشاشة. */
