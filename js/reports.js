@@ -5036,7 +5036,7 @@ function syncKpiLastRow() {
     document.querySelectorAll('.sheet-kpi tbody').forEach(tbody => {
         const cells = /** @type {HTMLElement[]} */ (Array.from(tbody.querySelectorAll('td.report-stat')));
         if (!cells.length) return;
-        cells.forEach(cell => { cell.style.gridColumn = ''; cell.classList.remove('is-kpi-fill'); });
+        cells.forEach(cell => { cell.style.gridColumn = ''; cell.classList.remove('is-kpi-center'); });
         const last = cells[cells.length - 1];
         let grid = last.parentElement;
         let columns = 0;
@@ -5048,12 +5048,19 @@ function syncKpiLastRow() {
             }
             grid = grid.parentElement;
         }
+        // القيمة بتتوسّط في الخانة زي الديسكتوب، بشرط إنها تدخل في سطر واحد؛
+        // القيمة الطويلة اللي مش بتدخل بتفضل على الطرف بدل ما تتقص.
+        cells.forEach(cell => {
+            const value = cell.querySelector('.report-stat-value');
+            const style = getComputedStyle(cell);
+            const inner = cell.clientWidth - parseFloat(style.paddingInlineStart || '0') - parseFloat(style.paddingInlineEnd || '0');
+            const fits = !!value && inner > 0 && value.scrollWidth <= inner + 1;
+            cell.classList.toggle('is-kpi-center', fits);
+        });
         if (!columns) return;
         const remainder = cells.length % columns;
         if (!remainder) return;
         last.style.gridColumn = 'span ' + (columns - remainder + 1);
-        // الخانة العريضة محتواها بيتوسّط ككتلة واحدة، مش يتفرّق على الطرفين.
-        last.classList.add('is-kpi-fill');
     });
 }
 
