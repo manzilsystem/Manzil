@@ -2,20 +2,20 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 17/12 01:36 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 17/12 01:39 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
-- 1559 PR مدموجة على main كلها، منها 37 في آخر ٢٤ ساعة (محسوبة من آخر 95 دمج مقروءين من GitHub).
+- 1559 PR مدموجة على main كلها، منها 36 في آخر ٢٤ ساعة (محسوبة من آخر 95 دمج مقروءين من GitHub).
 - آخر دمج: #1798 perf(auth): تحميل مكتبة Supabase بالتوازي لما فيه جلسة محفوظة (17/12 00:34).
 - الموقع بيقدم النسخة 1.4.2 (manzil-9fa165b38b) وهي نفس آخر main.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1799 feat(auth): تنبيه صاحب الحساب لما حد يدخل من جهاز جديد: فحوصات شغالة: 14/20 خلصت.
+- #1799 feat(auth): تنبيه صاحب الحساب لما حد يدخل من جهاز جديد: فحوصات شغالة: 17/20 خلصت.
 - مفيش نشر شغال دلوقتي.
-- فحوصات main نفسه: 29/30 خلصت.
+- فحوصات main نفسه: 30/31 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -46,7 +46,7 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | clean | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
-| [#1799](https://github.com/manzilsystem/Manzil/pull/1799) | feat(auth): تنبيه صاحب الحساب لما حد يدخل من جهاز جديد | 3140233d | 14/20، فاشل 0، شغال 6 | blocked | فحوصات شغالة: 14/20 خلصت |
+| [#1799](https://github.com/manzilsystem/Manzil/pull/1799) | feat(auth): تنبيه صاحب الحساب لما حد يدخل من جهاز جديد | 3140233d | 17/20، فاشل 0، شغال 3 | blocked | فحوصات شغالة: 17/20 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -82,7 +82,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: b3d8c505 (17/12 00:34)، فحوصات 29/30 خضر
+- main: b3d8c505 (17/12 00:34)، فحوصات 30/31 خضر
 - آخر نشر ناجح على Pages: كوميت b3d8c505 (17/12 00:50)
 - Deploy Pages b3d8c505: completed/success (17/12 00:34)
 - Deploy Pages 1e9f05c2: completed/success (16/12 23:03)
