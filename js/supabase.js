@@ -1992,10 +1992,6 @@ async function submitSupabaseLogin(event) {
     if (lockInFlight) { setAuthModal(true, 'جاري التحقق...', 'progress'); try { await lockInFlight; } catch {} }
     const previousUserId = activeSession?.user?.id || null;
     setAuthModal(true, 'جاري التحقق...', 'progress');
-    // شاشة الدخول بقت قابلة للكتابة قبل ما حزمة التطبيق (state/access/render/crud) توصل:
-    // الدخول بيفتح التطبيق ويرسمه، فبنستنى الحزمة قبل أي خطوة. لو حصل عطل في الشبكة
-    // ومنعت تحميلها، بنكمل بعد ١٠ ثوانٍ بدل ما الزرار يعلّق للأبد.
-    if (window.manzilShellReady) await waitForAppShell(10000);
     let authRequestFailed = false;
     try {
         const identifier = /** @type {HTMLInputElement} */ (document.getElementById('authIdentifier')).value.trim();
@@ -2059,6 +2055,9 @@ async function submitSupabaseLogin(event) {
                 showSupabaseError('لم تُنشأ جلسة دخول. حاول مجددًا.');
                 return;
             }
+            // الدخول نجح: قبل ما الجلسة تتفتح والتطبيق يرسم، لازم حزمة التطبيق تكون وصلت.
+            // الانتظار هنا مش قبل التحقق، عشان رسالة «تعذر الاتصال» تظهر فورًا لما الشبكة تقطع.
+            if (window.manzilShellReady) await waitForAppShell(10000);
             const managerSession = await supabaseClient.auth.setSession({
                 access_token: data.session.access_token,
                 refresh_token: data.session.refresh_token
@@ -2119,6 +2118,9 @@ async function submitSupabaseLogin(event) {
                 showSupabaseError('لم تُنشأ جلسة دخول للمالك. حاول مجددًا.');
                 return;
             }
+            // الدخول نجح: قبل ما الجلسة تتفتح والتطبيق يرسم، لازم حزمة التطبيق تكون وصلت.
+            // الانتظار هنا مش قبل التحقق، عشان رسالة «تعذر الاتصال» تظهر فورًا لما الشبكة تقطع.
+            if (window.manzilShellReady) await waitForAppShell(10000);
             const sessionResult = await supabaseClient.auth.setSession({
                 access_token: data.session.access_token,
                 refresh_token: data.session.refresh_token
