@@ -1255,7 +1255,10 @@
                 </div>
                 <section id="incomeWizardStep1" data-income-step="1" class="flex flex-col gap-3">
 
-                <select id="incomeResident" aria-label="الشقة" data-on="change" data-action="handleIncomeResidentChange" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"><option value="">اختر الشقة</option></select>
+                <div class="space-y-1">
+                    <select id="incomeResident" aria-label="الشقة" data-on="change" data-action="handleIncomeResidentChange" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"><option value="">اختر الشقة</option></select>
+                    <span class="ds-field__error" id="incomeResident-error"></span>
+                </div>
                 <div id="incomeResidentSummary" class="hidden rounded-2xl border border-slate-700/60 p-3 space-y-1 text-xs" role="status" aria-live="polite"></div>
                 <label class="block text-xs space-y-1">
                     <span class="text-slate-400">غرض التحصيل</span>
@@ -1303,17 +1306,20 @@
                         <button type="button" data-on="click" data-action="applyIncomeMonthQuickAction" data-args='["clear"]' class="min-h-11 rounded-xl border border-slate-700/60 px-3 text-xs font-bold text-slate-400">مسح</button>
                     </div>
                     <div id="incomeMonthsGrid" role="group" aria-label="شهور السداد" class="max-h-72 overflow-y-auto overflow-x-hidden space-y-1.5"></div>
+<span class="ds-field__error" id="incomeMonthsGrid-error"></span>
                 </div>
                 <p id="incomeOutstandingHint" role="status" aria-live="polite" class="text-xs text-slate-500"></p>
                 <div id="incomeNonSubscriptionMonthWrap" class="hidden">
                     <label class="block text-xs space-y-1">
                         <span class="text-slate-400" id="incomeMonthLabel">شهر تسجيل التحصيل</span>
                         <select id="incomeMonth" aria-label="شهر تسجيل التحصيل" data-on="change" data-action="previewIncomeAllocation" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></select>
+<span class="ds-field__error" id="incomeMonth-error"></span>
                     </label>
                 </div>
                 <label class="block text-xs space-y-1">
                     <span class="text-slate-400">المبلغ المدفوع الآن</span>
                     <input type="text" data-number-field id="incomeAmount" min="0.01" step="0.01" inputmode="decimal" aria-label="المبلغ المدفوع الآن" placeholder="المبلغ المدفوع الآن" data-on="input" data-action="handleIncomeAmountInput" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none">
+<span class="ds-field__error" id="incomeAmount-error"></span>
                 </label>
                 <p id="incomeSelectionHint" class="text-xs text-slate-500"></p>
                 <div class="rounded-2xl border border-slate-700/60 p-3 flex flex-col gap-2">
@@ -1468,8 +1474,10 @@
             </div>
             <form id="expenseForm" novalidate data-on="submit" data-action="handleExpenseSubmit" data-pass="event" class="sticky-modal-form">
                 <div class="sticky-modal-body flex flex-col gap-3">
-                <label class="block text-xs space-y-1"><span class="text-slate-400">وصف المصروف <span class="text-rose-400">*</span></span><input type="text" id="expenseTitle" aria-label="وصف المصروف" placeholder="مثال: صيانة أسانسير" data-on="input" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
-                <label class="block text-xs space-y-1"><span class="text-slate-400">المبلغ (ج.م) <span class="text-rose-400">*</span></span><input type="text" data-number-field id="expenseAmount" min="0.01" step="0.01" inputmode="decimal" aria-label="مبلغ المصروف" placeholder="مبلغ المصروف" data-on="input" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></label>
+                <label class="block text-xs space-y-1"><span class="text-slate-400">وصف المصروف <span class="text-rose-400">*</span></span><input type="text" id="expenseTitle" aria-label="وصف المصروف" placeholder="مثال: صيانة أسانسير" data-on="input" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none">
+<span class="ds-field__error" id="expenseTitle-error"></span></label>
+                <label class="block text-xs space-y-1"><span class="text-slate-400">المبلغ (ج.م) <span class="text-rose-400">*</span></span><input type="text" data-number-field id="expenseAmount" min="0.01" step="0.01" inputmode="decimal" aria-label="مبلغ المصروف" placeholder="مبلغ المصروف" data-on="input" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none">
+<span class="ds-field__error" id="expenseAmount-error"></span></label>
                 <label class="block text-xs space-y-1"><span class="text-slate-400">الفئة <span class="text-rose-400">*</span></span><select id="expenseCategory" aria-label="فئة المصروف" data-on="change" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none">
                     <option value="" disabled selected>اختر فئة المصروف</option>
                     <option value="كهرباء">كهرباء</option>
@@ -1477,7 +1485,8 @@
                     <option value="نظافة">نظافة</option>
                     <option value="أعمال سباكة وصنايعي">أعمال سباكة وصنايعي</option>
                     <option value="أخرى">أخرى</option>
-                </select></label>
+                </select>
+<span class="ds-field__error" id="expenseCategory-error"></span></label>
                 <label class="block text-xs space-y-1">
                     <span class="text-slate-400">الصندوق الذي تم الصرف منه</span>
                     <select id="expenseCashAccount" aria-label="صندوق المصروف" data-on="change" data-action="previewExpense" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none">
@@ -1485,10 +1494,12 @@
                         <option value="development">صندوق التطوير</option>
                         <option value="emergency">صندوق الصيانة الطارئة</option>
                     </select>
+<span class="ds-field__error" id="expenseCashAccount-error"></span>
                 </label>
                 <label class="block text-xs space-y-1">
                     <span class="text-slate-400">شهر استحقاق المصروف (للتنظيم والتقارير) <span class="text-rose-400">*</span></span>
                     <select id="expenseMonth" aria-label="شهر استحقاق المصروف" data-on="change" data-action="previewExpense" required class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></select>
+<span class="ds-field__error" id="expenseMonth-error"></span>
                 </label>
                 <p class="text-xs text-slate-500 -mt-1">المصروف بيتحسب في الخزنة بتاريخ حفظه (لحظة الصرف)، والشهر هنا لتنظيم التقارير بس.</p>
                 <textarea id="expenseNotes" aria-label="ملاحظات المصروف" rows="2" placeholder="ملاحظات المصروف" data-on="input" data-action="previewExpense" class="w-full app-input border rounded-2xl px-3 py-2.5 text-sm focus:outline-none"></textarea>

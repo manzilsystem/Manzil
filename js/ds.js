@@ -201,14 +201,20 @@
        ----------------------------------------------------------------- */
     DS.fieldError = function fieldError(field, message) {
         const input = /** @type {HTMLElement | null} */ (field);
-        if (!input) return;
-        const wrap = input.closest('.ds-field');
-        const slot = wrap ? wrap.querySelector('.ds-field__error') : null;
+        if (!input || typeof input.setAttribute !== 'function') return;
+        // الحاوية: .ds-field في الـDS، وأي حاوية حقل تانية في التطبيق (label أو div) بترجع للأب المباشر
+        const wrap = /** @type {HTMLElement | null} */ (input.closest('.ds-field') || input.parentElement);
+        let slot = wrap ? /** @type {HTMLElement | null} */ (wrap.querySelector('.ds-field__error')) : null;
         if (!message) {
             input.removeAttribute('aria-invalid');
             if (wrap) wrap.classList.remove('is-invalid');
             if (slot) slot.textContent = '';
             return;
+        }
+        if (!slot && wrap) {
+            slot = document.createElement('span');
+            slot.className = 'ds-field__error';
+            wrap.appendChild(slot);
         }
         input.setAttribute('aria-invalid', 'true');
         if (wrap) wrap.classList.add('is-invalid');
@@ -217,7 +223,7 @@
             if (!slot.id) slot.id = 'ds-err-' + Math.random().toString(36).slice(2, 8);
             input.setAttribute('aria-describedby', slot.id);
         }
-        if (typeof input.focus === 'function') input.focus();
+        if (typeof input.focus === 'function' && input.tabIndex >= 0) input.focus();
     };
 
     /* -----------------------------------------------------------------

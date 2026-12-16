@@ -68,17 +68,22 @@ for (const width of [360, 390]) {
         expect(rows[0].month).toBe(oldest);
     });
 
-    test(`validation toast does not cover the wizard header or the focused field at ${width}px`, async ({ page }) => {
+    // خطأ الحقل بقى رسالة ثابتة تحته بدل التوست، فالاختبار بقى يتأكد إن الرسالة
+    // ظاهرة تحت الحقل نفسه وإنها مش بتغطي عنوان الخطوة ولا الحقل اللي عليه التركيز.
+    test(`field error sits under the field and covers neither the header nor the field at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 700 });
         await seed(page);
         await page.evaluate(() => { openNewIncomeModal(); });
         await page.locator('#incomeWizardNext').click();
-        await expect(page.locator('#toastContainer .toast').first()).toBeVisible();
-        const toast = await page.locator('#toastContainer .toast').first().boundingBox();
+        const error = page.locator('#incomeResident-error');
+        await expect(error).toBeVisible();
+        await expect(error).toContainText('الشقة');
+        await expect(page.locator('#toastContainer .toast')).toHaveCount(0);
+        const message = await error.boundingBox();
         const header = await page.locator('#incomeWizardProgress').boundingBox();
-        expect(toast.y + toast.height).toBeLessThanOrEqual(header.y);
+        expect(message.y).toBeGreaterThanOrEqual(header.y + header.height);
         const field = await page.locator('#incomeResident').boundingBox();
-        expect(toast.y + toast.height).toBeLessThanOrEqual(field.y);
+        expect(message.y).toBeGreaterThanOrEqual(field.y + field.height);
     });
 }
 
@@ -91,8 +96,9 @@ test('expense form has no default category, names the missing field, and remembe
     await page.locator('#expenseTitle').fill('فاتورة');
     await page.locator('#expenseAmount').fill('30');
     await page.locator('#expenseSubmitButton').click();
-    await expect(page.locator('#toastContainer')).toContainText('فئة');
+    await expect(page.locator('#expenseCategory-error')).toContainText('فئة');
     await expect(page.locator('#expenseCategory')).toBeFocused();
+    await expect(page.locator('#toastContainer .toast')).toHaveCount(0);
     expect(await page.evaluate(() => state.expenses.length)).toBe(0);
     await page.locator('#expenseCategory').selectOption('نظافة');
     await page.locator('#expenseSubmitButton').click();
