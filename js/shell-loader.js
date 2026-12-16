@@ -40,7 +40,11 @@
             script.async = false;
             // أولوية منخفضة: صورة خلفية شاشة الدخول والخطوط تسبق الحزمة في الشبكة.
             if ('fetchPriority' in script) /** @type {any} */ (script).fetchPriority = 'low';
-            script.addEventListener('load', settleOne, { once: true });
+            // الهوك بيدي js/supabase.js إشارة إن مكتبة Supabase (أول سكربت في الحزمة) وصلت.
+            script.addEventListener('load', () => {
+                if (typeof window.manzilOnShellScriptLoaded === 'function') window.manzilOnShellScriptLoaded(src);
+                settleOne();
+            }, { once: true });
             script.addEventListener('error', settleOne, { once: true });
             document.body.appendChild(script);
         }
