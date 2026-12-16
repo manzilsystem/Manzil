@@ -55,8 +55,9 @@ BEGIN
     -- 4) نفس البصمة تاني: دلوقتي إشعار واحد بالظبط، لصاحب الحساب نفسه
     status := public.login_device_touch(u, fp_new, 'safari ios', 'ios', '197.51.24.0/24');
     IF status <> 'notified' THEN RAISE EXCEPTION 'second login from candidate should notify, got %', status; END IF;
-    SELECT count(*), max(target_user_id), max(kind) INTO n, v_target, v_kind
-      FROM public.notifications WHERE target_user_id = u;
+    SELECT count(*) INTO n FROM public.notifications WHERE target_user_id = u;
+    SELECT row.target_user_id, row.kind INTO v_target, v_kind
+      FROM public.notifications row WHERE row.target_user_id = u LIMIT 1;
     IF n <> 1 THEN RAISE EXCEPTION 'expected exactly one notification, got %', n; END IF;
     IF v_target <> u THEN RAISE EXCEPTION 'notification must target the account holder'; END IF;
     IF v_kind <> 'login_new_device' THEN RAISE EXCEPTION 'unexpected kind %', v_kind; END IF;
