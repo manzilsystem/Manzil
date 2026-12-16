@@ -17,8 +17,8 @@ const css = read('css/style.css');
 test('التقارير عليها عدّاد في الشريط، ومخفي في الأصل', () => {
     const button = nav.match(/<button[^>]*id="btn-reports"[\s\S]*?<\/button>/);
     assert.ok(button, 'زرار تاب التقارير لازم يفضل موجود');
-    assert.match(button[0], /<span id="reportsTabBadge" class="tab-badge" hidden><\/span>/,
-        'العدّاد عنصر فاضي ومخفي لحد ما يبقى فيه قرارات مستنية');
+    assert.match(button[0], /<span class="tab-icon-wrap"><i [^>]*><\/i><span id="reportsTabBadge" class="tab-badge" hidden><\/span><\/span>/,
+        'العدّاد جوه غلاف الأيقونة: عنصر فاضي ومخفي لحد ما يبقى فيه قرارات مستنية');
     assert.ok(nav.indexOf('id="reportsTabBadge"') > nav.indexOf('id="btn-reports"'), 'العدّاد جوه زرار التقارير');
 });
 
@@ -52,7 +52,7 @@ test('العدّاد بيتحدث مع الجرس وبعد الإرسال وفت
 });
 
 test('شكل العدّاد: شارة صغيرة فوق الأيقونة، ومخفية بـhidden', () => {
-    assert.match(css, /\.tab-btn \{ position: relative; \}/);
+    assert.match(css, /nav\[aria-label="التنقل الرئيسي"\] \.tab-btn \.tab-icon-wrap \{ position: relative; display: inline-flex; \}/);
     assert.match(css, /nav\[aria-label="التنقل الرئيسي"\] \.tab-btn \.tab-badge \{/);
     assert.match(css, /nav\[aria-label="التنقل الرئيسي"\] \.tab-btn \.tab-badge\[hidden\] \{ display: none; \}/);
     assert.match(css, /background: var\(--ds-danger\)/);

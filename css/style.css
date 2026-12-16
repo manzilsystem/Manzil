@@ -1670,11 +1670,11 @@ nav[aria-label="التنقل الرئيسي"] .tab-btn.active { color: var(--c-p
 /* عدّاد تاب التقارير: قرارات ملاك مستنية إرسال على واتساب. رقم صغير فوق يمين الأيقونة،
    ومخفي تمامًا لما يبقى صفر (js/owner-reports.js بيقلب hidden). */
 .tab-btn { position: relative; }
-nav[aria-label="التنقل الرئيسي"] .tab-btn .tab-label { position: relative; }
+nav[aria-label="التنقل الرئيسي"] .tab-btn .tab-icon-wrap { position: relative; display: inline-flex; }
 nav[aria-label="التنقل الرئيسي"] .tab-btn .tab-badge {
     position: absolute;
-    top: -0.45rem;
-    inset-inline-end: -0.6rem;
+    top: -0.4rem;
+    inset-inline-end: -0.4rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
