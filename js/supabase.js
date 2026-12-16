@@ -333,10 +333,17 @@ async function requestManagerPasswordReset() {
     }
 }
 
-/** Lenient reader for login and stored numbers: identical to the old rules so existing owners are never locked out.
- *  New or edited numbers are checked by the strict analyzePhone (state.js) in the forms that write them. */
+/** Reader for the number typed on the login screen. analyzePhone (state.js) is tried first so a
+ *  number typed with its country code and no "+" (966562913998) is accepted like the stored one.
+ *  The old lenient rules stay underneath as a fallback: any stored legacy number the strict rules
+ *  call odd (01312345678, +2001012345678) still logs in exactly as before, so no owner is locked out. */
 function normalizeOwnerPhone(input) {
-    let value = normalizePinDigits(String(input || '').trim()).replace(/[\s().-]/g, '');
+    const typed = normalizePinDigits(String(input || '').trim());
+    if (typeof analyzePhone === 'function') {
+        const parsed = analyzePhone(typed);
+        if (parsed.ok) return parsed.e164;
+    }
+    let value = typed.replace(/[\s().-]/g, '');
     if (value.startsWith('00')) value = `+${value.slice(2)}`;
     if (value.startsWith('0') && /^01\d{9}$/.test(value)) value = `+20${value.slice(1)}`;
     else if (/^1\d{9}$/.test(value)) value = `+20${value}`;
@@ -1959,7 +1966,7 @@ async function submitSupabaseLogin(event) {
         const phone = isManagerEmail ? null : normalizeOwnerPhone(identifier);
         if (!isManagerEmail) password = normalizePinDigits(password);
         if (!isManagerEmail && !phone) {
-            showSupabaseError('اكتب رقم جوال مصري صحيحًا أو بريد المدير.');
+            showSupabaseError('اكتب رقم الجوال بكود الدولة (مثال +966562913998 أو 01012345678) أو بريد المدير.');
             return;
         }
         if (authLoginMode === 'owner' && !/^(?:\d{6}|\d{8})$/.test(password)) {

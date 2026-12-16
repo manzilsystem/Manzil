@@ -681,11 +681,11 @@ test('owner login still sends legacy invalid-looking stored numbers exactly as b
     }
 });
 
-test('the lenient login normalizer is byte-for-byte the pre-validation rule and does not depend on analyzePhone', () => {
+test('the login normalizer accepts a country-code number without "+" and keeps the old lenient rule as a fallback', () => {
     const source = fs.readFileSync(path.join(__dirname, '..', 'js/supabase.js'), 'utf8');
     const fn = source.slice(source.indexOf('function normalizeOwnerPhone'), source.indexOf('function normalizePinDigits'));
-    assert.doesNotMatch(fn, /analyzePhone/);
-    assert.match(fn, /else if \(\/\^1\\d\{9\}\$\/\.test\(value\)\) value = `\+20\$\{value\}`;/);
+    assert.match(fn, /analyzePhone\(typed\)/, 'the shared strict reader runs first');
+    assert.match(fn, /else if \(\/\^1\\d\{9\}\$\/\.test\(value\)\) value = `\+20\$\{value\}`;/, 'legacy rule still underneath');
 });
 
 test('lock then direct login: the late SIGNED_OUT never wipes typed fields or resets a running login', async () => {

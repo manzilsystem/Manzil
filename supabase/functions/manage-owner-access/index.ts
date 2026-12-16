@@ -1,4 +1,5 @@
 import { fetchBackend, getPepper, resetOwnerPin } from '../_shared/owner-credentials.ts'
+import { normalizePhone } from '../_shared/phone.ts'
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -18,26 +19,6 @@ function json(status: number, body: Record<string, unknown>) {
     status,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   })
-}
-
-function normalizePhone(input: unknown): string | null {
-  if (typeof input !== 'string') return null
-  const raw = input.trim()
-    .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632))
-    .replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 1776))
-  const digits = raw.replace(/[^0-9]/g, '')
-  let normalized: string
-
-  if (raw.startsWith('00') && digits.length > 2) normalized = `+${digits.slice(2)}`
-  else if (digits.length === 11 && digits.startsWith('01')) normalized = `+20${digits.slice(1)}`
-  else if (digits.length === 10 && digits.startsWith('1')) normalized = `+20${digits}`
-  else if (digits.length === 12 && digits.startsWith('20')) normalized = `+${digits}`
-  else if (raw.startsWith('+')) normalized = `+${digits}`
-  else return null
-
-  const normalizedDigits = normalized.slice(1)
-  if (normalizedDigits.length < 8 || normalizedDigits.length > 15 || normalizedDigits.startsWith('0')) return null
-  return normalized
 }
 
 function authEmailForPhone(phone: string): string {

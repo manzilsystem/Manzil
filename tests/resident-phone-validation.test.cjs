@@ -16,7 +16,7 @@ test('resident form validates owner and tenant phones with the field named', () 
 test('submit keeps a safety net for both phones and uses one international hint', () => {
     assert.match(crud, /toast\('هاتف المالك غير صحيح\. ' \+ RESIDENT_PHONE_HINT/);
     
-    assert.match(crud, /RESIDENT_PHONE_HINT = 'اكتب رقمًا مصريًا \(01012345678\) أو دوليًا يبدأ بـ \+'/);
+    assert.match(crud, /RESIDENT_PHONE_HINT = 'اكتب رقمًا مصريًا \(01012345678\) أو دوليًا بكود الدولة \(\+966562913998\)'/);
 });
 
 const vm = require('node:vm');
