@@ -12,6 +12,7 @@ DO $login_devices$
 DECLARE
     u uuid := '20000000-0000-4000-8000-0000000000b1';
     other uuid := '20000000-0000-4000-8000-0000000000b2';
+    nob uuid := '20000000-0000-4000-8000-0000000000b3';
     b uuid := '20000000-0000-4000-8000-0000000000c1';
     fp_known text := repeat('a', 64);
     fp_new text := repeat('b', 64);
@@ -21,13 +22,10 @@ DECLARE
     v_target uuid;
     v_kind text;
 BEGIN
-    INSERT INTO auth.users (id) VALUES (u), (other) ON CONFLICT DO NOTHING;
-    INSERT INTO public.profiles (id, full_name, status)
-        VALUES (u, 'مالك اختبار الأجهزة', 'active'), (other, 'مالك تاني', 'active')
-        ON CONFLICT (id) DO NOTHING;
-    INSERT INTO public.buildings (id, name, manager_name, primary_manager_id)
-        VALUES (b, 'مبنى اختبار الأجهزة', '', u)
-        ON CONFLICT (id) DO NOTHING;
+    INSERT INTO auth.users (id) VALUES (u), (other), (nob) ON CONFLICT DO NOTHING;
+    INSERT INTO public.profiles (id) VALUES (u), (other) ON CONFLICT DO NOTHING;
+    INSERT INTO public.buildings (id, name, manager_name)
+        VALUES (b, 'مبنى اختبار الأجهزة', '') ON CONFLICT DO NOTHING;
     INSERT INTO public.building_members (building_id, user_id, role)
         VALUES (b, u, 'owner') ON CONFLICT DO NOTHING;
 
@@ -80,9 +78,12 @@ BEGIN
     SELECT count(*) INTO n FROM public.notifications WHERE target_user_id = u;
     IF n <> 1 THEN RAISE EXCEPTION 'cap across devices failed, got % notifications', n; END IF;
 
-    -- 7) الإشعار الأمني مش بيتكتم من إعدادات الإشعارات
-    INSERT INTO public.notification_preferences (building_id, kind, enabled)
-        VALUES (b, 'login_new_device', false) ON CONFLICT DO NOTHING;
+    -- 7) الإشعار الأمني مش بيتكتم من إعدادات الإشعارات (لو جدول التفضيلات موجود
+    --    في السكيما اللي الفحص بيشتغل عليها؛ الفيكستشر المصغّر مش فيه).
+    IF to_regclass('public.notification_preferences') IS NOT NULL THEN
+        INSERT INTO public.notification_preferences (building_id, kind, enabled)
+            VALUES (b, 'login_new_device', false) ON CONFLICT DO NOTHING;
+    END IF;
     UPDATE public.login_devices SET notified_at = null, login_count = 1
         WHERE user_id = u AND fingerprint = fp_new;
     UPDATE public.notifications SET created_at = now() - interval '2 days' WHERE target_user_id = u;
@@ -90,6 +91,18 @@ BEGIN
     IF status <> 'notified' THEN RAISE EXCEPTION 'security alert must ignore the building preference, got %', status; END IF;
     SELECT count(*) INTO n FROM public.notifications WHERE target_user_id = u;
     IF n <> 2 THEN RAISE EXCEPTION 'expected a second alert after the 24h window, got %', n; END IF;
+
+    -- 7ب) حساب مش مرتبط بأي مبنى ولا شقة: الإشعار بيتبعت بوش بس، والدالة مابتفشلش
+    INSERT INTO public.profiles (id) VALUES (nob) ON CONFLICT DO NOTHING;
+    status := public.login_device_touch(nob, fp_known, 'chrome windows', 'windows', null);
+    IF status <> 'first_device' THEN RAISE EXCEPTION 'no-building account first device, got %', status; END IF;
+    status := public.login_device_touch(nob, fp_third, 'firefox linux', 'linux', null);
+    IF status <> 'candidate' THEN RAISE EXCEPTION 'no-building account new device, got %', status; END IF;
+    status := public.login_device_touch(nob, fp_third, 'firefox linux', 'linux', null);
+    IF status <> 'no_building' THEN RAISE EXCEPTION 'account without a building should return no_building, got %', status; END IF;
+    IF (SELECT count(*) FROM public.notifications WHERE target_user_id = nob) <> 0 THEN
+        RAISE EXCEPTION 'no-building account must not get an in-app row';
+    END IF;
 
     -- 8) حساب تاني تمامًا: أول جهاز ليه هو أول جهاز، مش «جهاز جديد»
     status := public.login_device_touch(other, fp_new, 'safari ios', 'ios', null);

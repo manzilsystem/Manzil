@@ -7,7 +7,7 @@
 // كل النداء بيتلف في try/catch عند المستدعي: الدخول أهم من الإشعار، وأي فشل هنا
 // مايقدرش يأخّر الجلسة ولا يمنعها.
 
-export type DeviceTouchResult = 'first_device' | 'candidate' | 'known' | 'notified' | 'invalid' | 'unavailable'
+export type DeviceTouchResult = 'first_device' | 'candidate' | 'known' | 'notified' | 'no_building' | 'invalid' | 'unavailable'
 
 /** تطبيع الـUA: حروف صغيرة، إصدارات محذوفة، مسافات مضغوطة، وحد أقصى للطول. */
 export function normalizeUserAgent(raw: string | null | undefined): string {
@@ -104,7 +104,7 @@ export async function recordLoginDevice(
         if (!response.ok) return 'unavailable'
         const result = await response.json().catch(() => null)
         const status = typeof result === 'string' ? result : ''
-        return (['first_device', 'candidate', 'known', 'notified', 'invalid'] as const).includes(status as never)
+        return (['first_device', 'candidate', 'known', 'notified', 'no_building', 'invalid'] as const).includes(status as never)
             ? status as DeviceTouchResult
             : 'unavailable'
     } catch (error) {

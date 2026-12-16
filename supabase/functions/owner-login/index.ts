@@ -1,3 +1,4 @@
+import { recordLoginDevice } from '../_shared/login-devices.ts'
 import { fetchBackend, getPepper, loginOwner } from '../_shared/owner-credentials.ts'
 import { normalizePhone } from '../_shared/phone.ts'
 

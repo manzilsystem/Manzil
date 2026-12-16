@@ -141,14 +141,23 @@ begin
     select bm.building_id into v_building
       from public.building_members bm
      where bm.user_id = p_user_id
-     order by bm.created_at
+     order by bm.building_id
      limit 1;
     if v_building is null then
         select r.building_id into v_building
           from public.residents r
          where r.user_id = p_user_id
-         order by r.created_at
+         order by r.id
          limit 1;
+    end if;
+
+    -- notifications.building_id مش nullable، فحساب مش مرتبط بأي مبنى بيوصله بوش بس
+    -- (push_subscriptions مربوطة بالحساب مش بالمبنى).
+    if v_building is null then
+        update public.login_devices
+           set notified_at = now()
+         where user_id = p_user_id and fingerprint = p_fingerprint;
+        return 'no_building';
     end if;
 
     v_body := 'حسابك دخل من جهاز جديد'
