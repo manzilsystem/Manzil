@@ -2227,6 +2227,80 @@ function managerNotificationRoute(actionPath) {
     return { tab, report, focus: report === 'arrears' ? 'ownerReports' : '' };
 }
 
+/*
+ * تأكيد طلب الرقم السري.
+ * التأكيد كان جوه قسم «مالك الشقة ولا تملك PIN؟» (<details>)، فأي قفل أو إخفاء
+ * للقسم (زي clearAuthenticatedState اللي بيرجّع شاشة الدخول لوضع الحساب المحفوظ)
+ * كان بيخفّض التأكيد لارتفاع صفر: المالك ما يشوفش أي تأكيد بعد الضغط.
+ * بقى التأكيد بره القسم وبيفضل معروض لحد ما المالك يدخل أو يغيّر وضع الحساب،
+ * وفيه لينك لنفس رسالة wa.me لو نافذة واتساب ما فتحتش.
+ */
+const OWNER_PIN_REQUEST_KEY = 'manzilOwnerPinRequest';
+const OWNER_PIN_REQUEST_TTL_MS = 30 * 60 * 1000;
+const OWNER_PIN_REQUEST_READY_TEXT = 'تم تجهيز طلبك في واتساب. اضغط «إرسال» لإبلاغ مدير المبنى، وسيُراجع طلبك ويرسل لك الرقم السري في أقرب وقت.';
+const OWNER_PIN_REQUEST_NO_NUMBER_TEXT = 'تواصل مع مدير المبنى للحصول على الرقم السري.';
+
+function isOwnerLoginMode() {
+    return typeof authLoginMode !== 'undefined' && authLoginMode === 'owner';
+}
+
+/** طلب الرقم السري المحفوظ للجلسة الحالية، أو null لو مفيش أو انتهت مدته. */
+function readOwnerPinRequest() {
+    try {
+        const raw = sessionStorage.getItem(OWNER_PIN_REQUEST_KEY);
+        if (!raw) return null;
+        const saved = JSON.parse(raw);
+        const url = typeof saved?.url === 'string' ? saved.url : '';
+        const message = typeof saved?.message === 'string' ? saved.message : '';
+        const at = Number(saved?.at);
+        if (!message || !Number.isFinite(at) || !(Date.now() - at < OWNER_PIN_REQUEST_TTL_MS)) return null;
+        if (url && !/^https:\/\/wa\.me\/\d{8,15}\?text=/.test(url)) return null;
+        return { message, url, at };
+    } catch (error) {
+        return null;
+    }
+}
+
+function writeOwnerPinRequest(request) {
+    try {
+        if (request) sessionStorage.setItem(OWNER_PIN_REQUEST_KEY, JSON.stringify(request));
+        else sessionStorage.removeItem(OWNER_PIN_REQUEST_KEY);
+    } catch (error) { /* التخزين ممنوع: التأكيد بيفضل معروض في الصفحة الحالية */ }
+}
+
+/** يعرض تأكيد الطلب (أو يخفيه) حسب الوضع الحالي؛ الزر البرتقالي مش شرط يفضل مفتوح. */
+function showOwnerPinRequestConfirmation(request) {
+    // بعض الاختبارات بتحمّل الملف من غير DOM كامل؛ الدالة بتبقى no-op هناك.
+    if (typeof document?.getElementById !== 'function') return;
+    const box = document.getElementById('pinRequestConfirmation');
+    const notice = document.getElementById('pinRequestNotice');
+    const link = document.getElementById('pinRequestWhatsAppLink');
+    const visible = Boolean(request) && isOwnerLoginMode();
+    if (notice && request) notice.textContent = request.message;
+    if (link) {
+        if (request && request.url) {
+            link.setAttribute('href', request.url);
+            link.classList.remove('hidden');
+        } else {
+            link.setAttribute('href', '#');
+            link.classList.add('hidden');
+        }
+    }
+    if (box) box.classList.toggle('hidden', !visible);
+}
+
+/** يرسم التأكيد من الحالة المحفوظة؛ بينده من setLoginMode ومن تحميل الصفحة. */
+function refreshOwnerPinRequestConfirmation() {
+    showOwnerPinRequestConfirmation(readOwnerPinRequest());
+}
+
+function clearOwnerPinRequestConfirmation() {
+    writeOwnerPinRequest(null);
+    if (typeof document?.getElementById !== 'function') return;
+    const box = document.getElementById('pinRequestConfirmation');
+    if (box) box.classList.add('hidden');
+}
+
 /**
  * طلب الرقم السري على واتساب.
  * داخل البوابة (بعد ما العمارة تتحمّل): الرقم هو رقم مدير العمارة من `state.managerPhone`،
@@ -2234,7 +2308,6 @@ function managerNotificationRoute(actionPath) {
  * على شاشة الدخول (قبل أي عمارة): الرقم الثابت بتاع الدعم، زي ما كان.
  */
 function requestOwnerPinOnWhatsApp() {
-    const notice = document.getElementById('pinRequestNotice');
     const managerPhone = typeof state !== 'undefined' && state ? String(state.managerPhone || '').trim() : '';
     const insidePortal = typeof activeSession !== 'undefined' && Boolean(activeSession);
     const digitsOnly = value => String(value || '').replace(/\D/g, '');
@@ -2242,10 +2315,9 @@ function requestOwnerPinOnWhatsApp() {
         ? digitsOnly(typeof getOwnerManagerWhatsAppPhone === 'function' ? getOwnerManagerWhatsAppPhone() : managerPhone)
         : (insidePortal ? '' : '201027767039');
     if (!supportNumber || supportNumber.length < 10) {
-        if (notice) {
-            notice.textContent = 'تواصل مع مدير المبنى للحصول على الرقم السري.';
-            notice.classList.remove('hidden');
-        }
+        const request = { message: OWNER_PIN_REQUEST_NO_NUMBER_TEXT, url: '', at: Date.now() };
+        writeOwnerPinRequest(request);
+        showOwnerPinRequestConfirmation(request);
         return;
     }
     const phone = /** @type {HTMLInputElement} */ (document.getElementById('authIdentifier'))?.value.trim() || '';
@@ -2258,14 +2330,14 @@ function requestOwnerPinOnWhatsApp() {
     ].filter(Boolean).join('\n');
     const url = `https://wa.me/${supportNumber}?text=${encodeURIComponent(message)}`;
     openOwnerWhatsApp({ kind: 'pin_request', phone: supportNumber, url, log: false });
-    if (notice) {
-        notice.textContent = 'تم تجهيز طلبك في واتساب. اضغط «إرسال» لإبلاغ مدير المبنى، وسيُراجع طلبك ويرسل لك الرقم السري في أقرب وقت.';
-        notice.classList.remove('hidden');
-    }
+    const request = { message: OWNER_PIN_REQUEST_READY_TEXT, url, at: Date.now() };
+    writeOwnerPinRequest(request);
+    showOwnerPinRequestConfirmation(request);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
     bindOwnerNotificationsMenu();
     bindManagerNotifications();
     updateAccessSwitchButton();
+    refreshOwnerPinRequestConfirmation();
 });

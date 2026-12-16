@@ -638,6 +638,46 @@ html[data-theme="light"] #pinLockModal .auth-brand-panel::before {
 
 #pinLockModal .auth-help-note { font-size: 11px; line-height: 1.8; }
 
+/* تأكيد طلب الرقم السري: بره قسم المساعدة، فما يختفيش لو القسم اتقفل أو اتخفى. */
+#pinLockModal .auth-pin-confirm {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px solid rgba(34, 197, 94, .32);
+    border-radius: 12px;
+    background: rgba(34, 197, 94, .1);
+    color: #d6f0e0;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+#pinLockModal .auth-pin-confirm p { margin: 0; color: #d6f0e0; }
+
+#pinLockModal .auth-pin-confirm-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 34px;
+    margin-top: 8px;
+    padding: 0 12px;
+    border: 1px solid rgba(37, 211, 102, .45);
+    border-radius: 9px;
+    background: rgba(37, 211, 102, .16);
+    color: #7ef0a9;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+#pinLockModal .auth-pin-confirm-link:hover { background: rgba(37, 211, 102, .24); }
+
+#pinLockModal .auth-pin-confirm-link:focus-visible {
+    outline: 2px solid #7db3ff;
+    outline-offset: 2px;
+}
+
+#pinLockModal .auth-pin-confirm-link i { font-size: 13px; line-height: 1; }
+
 /* The trust line: quiet green, the only reassurance the card carries. */
 #pinLockModal .auth-security-note {
     display: flex;
@@ -846,11 +886,32 @@ html[data-theme="light"] #pinLockModal .auth-owner-help {
     background: #f4f8ff;
 }
 
+html[data-theme="light"] #pinLockModal .auth-pin-confirm {
+    border-color: rgba(16, 122, 66, .28);
+    background: #e9f9f0;
+    color: #12593a;
+}
+
+html[data-theme="light"] #pinLockModal .auth-pin-confirm p { color: #12593a; }
+
+html[data-theme="light"] #pinLockModal .auth-pin-confirm-link {
+    border-color: rgba(16, 122, 66, .34);
+    background: #d6f2e2;
+    color: #0d6b3c;
+}
+
 html[data-theme="light"] #pinLockModal .auth-field-icon { color: #60708a; stroke: #60708a; }
 
 html[data-theme="light"] #pinLockModal .auth-password-toggle i { color: #60708a; }
 
 html[data-theme="light"] #pinLockModal .text-amber-300 { color: #8a5a12; }
+
+/* زر طلب الرقم السري: النص الأخضر الفاتح على خلفية فاتحة كان تباينه ١.٢:١ (مقروء بصعوبة). */
+html[data-theme="light"] #pinLockModal .auth-whatsapp-button {
+    border-color: rgba(16, 122, 66, .38);
+    background: #dcf6e7;
+    color: #0d6b3c;
+}
 
 html[data-theme="light"] #pinLockModal .auth-password-toggle:hover,
 html[data-theme="light"] #pinLockModal .auth-password-toggle:focus-visible {

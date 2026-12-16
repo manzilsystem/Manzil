@@ -61,8 +61,11 @@
                     <input type="text" id="ownerApartmentRequestNumber" maxlength="30" autocomplete="off" placeholder="اكتب رقم شقتك" aria-label="رقم الشقة لرسالة واتساب فقط" class="w-full app-input border rounded-xl px-3 py-2.5 mt-2 text-sm" dir="auto">
                     <button type="button" data-on="click" data-action="requestOwnerPinOnWhatsApp" class="auth-whatsapp-button mt-3"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i> اطلب الرقم السري عبر واتساب</button>
                     <p class="auth-help-note mt-2">يفتح الزر رسالة جاهزة إلى الإدارة فقط؛ لا يتم إرسال PIN تلقائيًا ولا يُنصح بمشاركته في مجموعة.</p>
-                    <p id="pinRequestNotice" class="hidden text-xs text-emerald-300 leading-6 mt-2" role="status" aria-live="polite">تم تجهيز طلبك في واتساب. اضغط «إرسال» لإبلاغ مدير المبنى، وسيُراجع طلبك ويرسل لك الرقم السري في أقرب وقت.</p>
                 </details>
+                <div id="pinRequestConfirmation" class="auth-pin-confirm hidden">
+                    <p id="pinRequestNotice" role="status" aria-live="polite">تم تجهيز طلبك في واتساب. اضغط «إرسال» لإبلاغ مدير المبنى، وسيُراجع طلبك ويرسل لك الرقم السري في أقرب وقت.</p>
+                    <a id="pinRequestWhatsAppLink" class="auth-pin-confirm-link hidden" href="#" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp ml-1" aria-hidden="true"></i> لو واتساب ما فتحش، افتح الرسالة من هنا</a>
+                </div>
                 <p class="auth-security-note">تُعرض بيانات المبنى بعد التحقق من الحساب، وتُحدد الصلاحيات بحسب دور المستخدم.</p>
             </section>
             </div>

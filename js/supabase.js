@@ -170,6 +170,9 @@ function setAuthModal(visible, message = '', tone = '') {
         const savedMode = readSavedLoginMode();
         if (savedMode && savedMode !== authLoginMode) setLoginMode(savedMode);
         setTimeout(() => document.getElementById('authIdentifier')?.focus(), 100);
+    } else if (typeof clearOwnerPinRequestConfirmation === 'function') {
+        // المالك دخل التطبيق: تأكيد طلب الرقم السري مبقى مالوش لزمة على شاشة الدخول.
+        clearOwnerPinRequestConfirmation();
     }
 }
 
@@ -270,6 +273,9 @@ function setLoginMode(mode) {
     if (ownerHelp) ownerHelp.classList.toggle('hidden', !isOwner);
     if (managerRecovery) managerRecovery.classList.toggle('hidden', isOwner);
     if (managerSignup) managerSignup.classList.toggle('hidden', isOwner);
+    // تأكيد طلب الرقم السري بيفضل ظاهر في وضع المالك بس، ومستقل عن قسم المساعدة:
+    // clearAuthenticatedState بيندي setLoginMode، ولولا كده كان القسم والتأكيد بيختفوا مع بعض.
+    if (typeof refreshOwnerPinRequestConfirmation === 'function') refreshOwnerPinRequestConfirmation();
 
     for (const [id, selected] of /** @type {[string, boolean][]} */ ([['loginModeManager', !isOwner], ['loginModeOwner', isOwner]])) {
         const button = document.getElementById(id);
