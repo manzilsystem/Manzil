@@ -2109,7 +2109,7 @@ function assistantMutationRecordLabel(mutation) {
     const record = mutation.record;
     if (mutation.type === 'resident') return `الشقة ${assistantApartment(record.apartmentNumber)} · ${assistantResidentName(record)}`;
     if (mutation.type === 'income') return `تحصيل ${assistantMoney(record.amount)}${mutation.requestedAmount ? ` (من ${assistantMoney(record.amount)} إلى ${assistantMoney(mutation.requestedAmount)})` : ''} · ${assistantResidentName(mutation.resident)} · شقة ${assistantApartment(mutation.resident.apartmentNumber)} · ${displayMonth(record.month)}`;
-    if (mutation.type === 'expense') return `مصروف ${record.title} · ${assistantMoney(record.amount)}${mutation.requestedAmount ? ` (من ${assistantMoney(record.amount)} إلى ${assistantMoney(mutation.requestedAmount)})` : ''} · ${record.month}`;
+    if (mutation.type === 'expense') return `مصروف ${record.title} · ${assistantMoney(record.amount)}${mutation.requestedAmount ? ` (من ${assistantMoney(record.amount)} إلى ${assistantMoney(mutation.requestedAmount)})` : ''} · ${displayMonth(record.month)}`;
     const kind = { waiver: 'إعفاء', discount: 'تخفيض', settlement: 'تسوية', prior_balance: 'تسوية رصيد سابق' }[record.kind] || 'إجراء مالي';
     return `${kind} ${assistantMoney(record.amount)}${mutation.requestedAmount ? ` (من ${assistantMoney(record.amount)} إلى ${assistantMoney(mutation.requestedAmount)})` : ''} · ${assistantResidentName(mutation.resident)} · شقة ${assistantApartment(mutation.resident.apartmentNumber)} · ${displayMonth(String(record.effectiveMonth || '').slice(0, 7))}`;
 }
@@ -2350,7 +2350,7 @@ function mergeAssistantOperationFollowup(text, now = appNow()) {
 function buildAssistantOperationChangeNote(previous, patch) {
     const changes = [];
     if (Object.prototype.hasOwnProperty.call(patch, 'amount')) changes.push(`المبلغ إلى ${assistantMoney(patch.amount)}`);
-    if (Object.prototype.hasOwnProperty.call(patch, 'month')) changes.push(`الشهر إلى ${patch.month}`);
+    if (Object.prototype.hasOwnProperty.call(patch, 'month')) changes.push(`الشهر إلى ${displayMonth(patch.month)}`);
     if (Object.prototype.hasOwnProperty.call(patch, 'cashAccountCode')) changes.push(`الصندوق إلى ${ASSISTANT_CASH_LABELS[patch.cashAccountCode] || patch.cashAccountCode}`);
     if (Object.prototype.hasOwnProperty.call(patch, 'paymentMethod')) changes.push(`طريقة الدفع إلى ${ASSISTANT_OPERATION_PAYMENT_METHODS[patch.paymentMethod] || patch.paymentMethod}`);
     if (Object.prototype.hasOwnProperty.call(patch, 'resident')) changes.push(`المالك إلى ${assistantResidentName(patch.resident)} · شقة ${assistantApartment(patch.resident.apartmentNumber)}`);
@@ -3719,7 +3719,7 @@ function buildAssistantResidentAnswer(resident, now = appNow(), period = null) {
         html += assistantNote('مفيش دفعات مسجلة للمالك ده حتى الآن.');
     }
     if (snapshot.monthPayments.length > 1) {
-        html += assistantNote(`في ${assistantNumber(snapshot.monthPayments.length)} دفعات مسجلة على شهر ${snapshot.month}.`);
+        html += assistantNote(`في ${assistantNumber(snapshot.monthPayments.length)} دفعات مسجلة على شهر ${displayMonth(snapshot.month)}.`);
     }
     return { id: 'resident', title, html };
 }
@@ -4148,7 +4148,7 @@ function buildAssistantAdjustmentsAnswer(period) {
         html += assistantList(list.map(adjustment => {
             const resident = residentById.get(adjustment.residentId);
             const month = typeof monthKeyToLabel === 'function' ? monthKeyToLabel(adjustment.effectiveMonth) : String(adjustment.effectiveMonth).slice(0, 7);
-            return `${assistantEscape(assistantApartmentLabel(resident))} · ${assistantEscape(assistantResidentName(resident))} — ${assistantEscape(kindLabel(adjustment.kind))} ${assistantEscape(assistantMoney(adjustment.amount))} · ${assistantEscape(month)}`;
+            return `${assistantEscape(assistantApartmentLabel(resident))} · ${assistantEscape(assistantResidentName(resident))} — ${assistantEscape(kindLabel(adjustment.kind))} ${assistantEscape(assistantMoney(adjustment.amount))} · ${assistantEscape(displayMonth(month))}`;
         }));
     } else {
         html += assistantNote('مفيش إعفاءات أو تخفيضات مسجلة في الفترة دي.');
@@ -4848,7 +4848,7 @@ function buildAssistantOwnerAdjustmentsAnswer(period, now = appNow()) {
     html += rows.length
         ? assistantList(rows.slice().sort((a, b) => String(b.effectiveMonth).localeCompare(String(a.effectiveMonth))).slice(0, 6).map(adjustment => {
             const month = typeof monthKeyToLabel === 'function' ? monthKeyToLabel(adjustment.effectiveMonth) : String(adjustment.effectiveMonth).slice(0, 7);
-            return `${assistantEscape(kindLabel(adjustment.kind))} ${assistantEscape(assistantMoney(adjustment.amount))} · ${assistantEscape(month)}`;
+            return `${assistantEscape(kindLabel(adjustment.kind))} ${assistantEscape(assistantMoney(adjustment.amount))} · ${assistantEscape(displayMonth(month))}`;
         }))
         : assistantNote('مفيش إعفاءات أو تخفيضات مسجلة على شقتك في الفترة دي.');
     html += assistantNote('الإعفاء والتخفيض بيخصموا من المستحق ومش بيتحسبوا دفعات نقدية. التسوية اتفاق سداد مش إعفاء.');

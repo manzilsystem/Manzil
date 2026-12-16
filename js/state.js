@@ -1670,7 +1670,7 @@ function getBillingStartPaymentConflict(resident, nextStartKey, previousStartKey
 
 /** The one Arabic message for a refused billing-start change, so every form says the same thing. */
 function billingStartPaymentConflictMessage(paidMonthKey) {
-    const label = monthKeyToLabel(paidMonthKey);
+    const label = typeof displayMonth === 'function' ? displayMonth(monthKeyToLabel(paidMonthKey)) : monthKeyToLabel(paidMonthKey);
     return `بداية المحاسبة لا يمكن أن تكون بعد أول دفعة مسجلة (${label}). لو سيبتها بعد الشهر ده، الدفعة هتختفي من ملخص السنة وتقرير الشقق وكشف الحساب. صحّح الدفعة الأول (شهرها أو مبلغها)، أو خلّي بداية المحاسبة ${label} أو قبله.`;
 }
 

@@ -97,7 +97,7 @@ test('a payment on a suspended month still blocks the change', () => {
 test('the message names the month and says what to do first', () => {
     const app = load();
     const message = app.billingStartPaymentConflictMessage('2024-03-01');
-    assert.match(message, /مارس 2024/);
+    assert.match(message, /مارس ٢٠٢٤/);
     assert.match(message, /ملخص السنة/);
     assert.match(message, /صحّح الدفعة/);
 });
