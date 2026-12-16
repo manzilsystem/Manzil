@@ -170,7 +170,7 @@ test('a long run of unpaid months is summarized so the amount stays readable in 
     const many = ['يناير ٢٠٢٤', 'فبراير ٢٠٢٤', 'مارس ٢٠٢٤', 'أبريل ٢٠٢٤', 'مايو ٢٠٢٤', 'يونيو ٢٠٢٤', 'يوليو ٢٠٢٤'];
     assert.equal(api.arrearsMonthsMessageLabel(many), 'أقدمها يناير ٢٠٢٤');
     const twelve = Array.from({ length: 12 }, (unused, index) => 'شهر ' + (index + 1));
-    assert.equal(api.arrearsMonthsMessageLabel(twelve), 'أقدمها شهر 1');
+    assert.equal(api.arrearsMonthsMessageLabel(twelve), 'أقدمها شهر ١');
 });
 
 test('the consolidated reminders list covers every late apartment, not the arrears report filters', () => {
