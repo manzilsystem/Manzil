@@ -153,3 +153,52 @@ test('report filters, forecast horizons and settings copy read Arabic-Indic digi
     expect(settingsText).toContain('(٣ شهور، ٢٢ شهر ودفعة جزئية)');
     expect(settingsText).toContain('٠ / ١٨٠ حرف');
 });
+
+// كارت البلاغ ونودال البلاغ في بوابة المالك (16 ديسمبر 2026): لافتة الشهر كانت بتطبع
+// «نوفمبر 2026» لاتيني جوه سطر باقيه عربي، واختيار الشهر في النودال نفس الحاجة.
+test('the owner payment report card and dialog show the month in Arabic-Indic digits', async ({ page }) => {
+    test.setTimeout(120000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await loadShell(page);
+    await page.waitForFunction(() => typeof window.renderOwnerPortal === 'function');
+    await page.evaluate(() => {
+        window.currentUserRole = 'owner';
+        window.currentResidentId = 'owner-report-digits';
+        document.body.classList.remove('session-locked', 'modal-open');
+        document.body.classList.add('owner-mode');
+        const pinLock = document.getElementById('pinLockModal');
+        pinLock.classList.add('hidden');
+        pinLock.classList.remove('flex');
+        state.buildingName = 'برج الهدى';
+        state.managerPhone = '+201027767039';
+        state.residents = [{ id: 'owner-report-digits', name: 'مالك تجريبي', apartmentNumber: '5', floor: 1, monthlyAmount: 600, subscriptionRates: [], createdAt: '2025-01-01T00:00:00Z' }];
+        state.income = []; state.expenses = []; state.adjustments = []; state.notices = []; state.ownerNotifications = [];
+        state.ownerPaymentReports = [{
+            id: 'rep-accepted', resident_id: 'owner-report-digits', month: '2026-11', amount: 350, method: 'cash',
+            note: '', photo_path: '', status: 'accepted',
+            created_at: '2026-11-06T09:00:00.000Z', decided_at: '2026-11-07T09:00:00.000Z', decision_reason: ''
+        }];
+        window.renderAll();
+        window.renderOwnerPortal();
+        if (typeof setOwnerSectionOpen === 'function') setOwnerSectionOpen('reports', true);
+    });
+    const card = page.locator('.ow-sec-reports .ow-report').first();
+    await expect(card).toBeVisible();
+    const cardText = (await card.innerText()).replace(PHONE_RUN, '');
+    expect(cardText).toContain('نوفمبر ٢٠٢٦');
+    expect(cardText).not.toMatch(/[0-9]/);
+
+    await page.evaluate(() => {
+        openOwnerPaymentReport({
+            amount: 350,
+            monthKey: '2026-11',
+            months: [{ key: '2026-11', label: 'نوفمبر 2026', amount: 350 }]
+        });
+    });
+    const options = await page.locator('#ownerReportMonth option').allTextContents();
+    expect(options[0]).toBe('نوفمبر ٢٠٢٦ · ٣٥٠ ج.م');
+    // الـvalue يفضل المفتاح اللي بيتحفظ في الداتابيز.
+    expect(await page.locator('#ownerReportMonth').inputValue()).toBe('2026-11');
+    // خانة المبلغ إدخال: تفضل لاتينية عن قصد.
+    expect(await page.locator('#ownerReportAmount').inputValue()).toBe('350');
+});

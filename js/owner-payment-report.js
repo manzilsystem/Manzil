@@ -66,10 +66,12 @@ function ownerReportStatusMeta(status) {
     return OWNER_REPORT_FORM_STATUS[String(status || '')] || { label: 'غير معروف', tone: 'pending' };
 }
 
+/** لافتة الشهر للعرض: «نوفمبر ٢٠٢٦» بأرقام عربي-هندية زي باقي البطاقة. المخزّن يفضل «نوفمبر 2026». */
 function ownerReportFormMonthLabel(row) {
     const key = String(row?.month || '').trim();
     if (!key) return 'من غير شهر محدد';
-    return typeof monthKeyToLabel === 'function' ? (monthKeyToLabel(key) || key) : key;
+    const label = typeof monthKeyToLabel === 'function' ? (monthKeyToLabel(key) || key) : key;
+    return typeof displayMonth === 'function' ? displayMonth(label) : label;
 }
 
 /**
@@ -174,7 +176,9 @@ function ownerReportMonthOptions(payload) {
         const key = String(item?.key || '');
         const label = String(item?.label || '');
         const amount = Number(item?.amount) || 0;
-        return `<option value="${esc(key)}"${key === selected ? ' selected' : ''}>${esc(label)}${amount > 0 ? ' · ' + fmtMoney(amount) : ''}</option>`;
+        // الشهر في القايمة بيتعرض بأرقام عربي-هندية؛ الـvalue يفضل المفتاح YYYY-MM.
+        const shown = typeof displayMonth === 'function' ? displayMonth(label) : label;
+        return `<option value="${esc(key)}"${key === selected ? ' selected' : ''}>${esc(shown)}${amount > 0 ? ' · ' + fmtMoney(amount) : ''}</option>`;
     });
     options.push(`<option value=""${selected ? '' : ' selected'}>من غير شهر محدد</option>`);
     return options.join('');

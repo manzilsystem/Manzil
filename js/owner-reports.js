@@ -85,6 +85,13 @@ function ownerReportMonthLabel(report) {
     return key ? (monthKeyToLabel(key) || key) : '';
 }
 
+/** لافتة الشهر للعرض بس. `ownerReportMonthLabel` يفضل لاتيني لأنه مفتاح للدفعة والشهر. */
+function ownerReportMonthDisplay(month) {
+    const label = String(month || '');
+    if (!label) return '';
+    return typeof displayMonth === 'function' ? displayMonth(label) : label;
+}
+
 function ownerReportMethodLabel(report) {
     const method = String(report?.method || '');
     return Object.prototype.hasOwnProperty.call(INCOME_PAYMENT_METHOD_LABELS, method)
@@ -169,7 +176,7 @@ function ownerReportCardHtml(report) {
     const method = ownerReportMethodLabel(report);
     const meta = [
         'بلاغ دفعة',
-        month ? 'شهر ' + month : 'من غير شهر محدد',
+        month ? 'شهر ' + ownerReportMonthDisplay(month) : 'من غير شهر محدد',
         method,
         'بلّغ ' + formatDate(report.created_at)
     ].filter(Boolean).join(' · ');
