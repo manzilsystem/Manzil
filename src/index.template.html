@@ -11,6 +11,10 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#071f27">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://musvcrkljccubwbcrtjs.supabase.co wss://musvcrkljccubwbcrtjs.supabase.co; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+    <!-- مكتبة Supabase: العنصر النائب هنا (مش في آخر الصفحة) عشان js/ui-prefs.js يقدر يقرا
+         رابطه بالبصمة ويبدأ تحميله مبكرًا لو الجهاز عليه جلسة محفوظة. النوع الغريب ده بيخلي
+         المتصفح ما ينفّذهوش ولا يجيبه؛ js/shell-loader.js هو اللي بيحوّله لسكربت حقيقي. -->
+    <script type="text/x-manzil-lazy" src="vendor/supabase.js"></script>
     <script src="js/ui-prefs.js"></script>
     <script src="js/sw-register.js" defer></script>
     <link rel="preload" href="fonts/cairo-v400.woff2" as="font" type="font/woff2" crossorigin>

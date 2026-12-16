@@ -130,3 +130,30 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
 } else {
     applyDeferredStylesheets()
 }
+
+/* جلسة محفوظة على الجهاز: مكتبة Supabase هتكون محتاجة في الإقلاع نفسه (فحص الجلسة قبل شاشة
+   الدخول)، فبنبدأ تحميلها من هنا بالتوازي مع بقية <head> بدل ما js/shell-loader.js يطلبها بعد
+   الإقلاع ويتسلسل التحميل وراه. الرابط بناخده من العنصر النائب نفسه عشان البصمة (?v=) تبقى
+   مطابقة، فالطلب واحد مش اتنين. الزائر الجديد ما بيدفعش حاجة: من غير جلسة ما بيتطلبش الملف. */
+;(function preloadSupabaseForStoredSession() {
+    try {
+        let hasSession = false
+        for (let i = 0; i < localStorage.length; i += 1) {
+            const key = localStorage.key(i)
+            if (!key || !/^sb-.*-auth-token$/.test(key)) continue
+            const raw = localStorage.getItem(key)
+            if (raw && raw !== 'null' && raw.length > 2) { hasSession = true; break }
+        }
+        if (!hasSession) return
+        const placeholder = document.querySelector('script[type="text/x-manzil-lazy"][src*="vendor/supabase.js"]')
+        const href = placeholder && placeholder.getAttribute('src')
+        if (!href) return
+        if (document.querySelector('link[rel="preload"][as="script"][href="' + href + '"]')) return
+        const link = document.createElement('link')
+        link.rel = 'preload'
+        link.as = 'script'
+        link.href = href
+        if ('fetchPriority' in link) link.fetchPriority = 'high'
+        document.head.appendChild(link)
+    } catch (error) { /* التخزين ممنوع (تصفح خاص): الإقلاع العادي بيتولى التحميل */ }
+})()

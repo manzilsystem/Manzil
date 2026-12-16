@@ -1,8 +1,7 @@
     <!-- حزمة التطبيق: مش سكربتات حقيقية (type مش JS) فالمتصفح ما بينفذهاش ولا بيجيبها.
          js/shell-loader.js بيحوّلها لسكربتات بنفس الترتيب ده بعد ما شاشة الدخول تبقى قابلة للكتابة،
          والبصمة (?v=) بتتحسب لها زي أي أصل تاني لأن build-index بيمشي على src=. -->
-    <!-- مكتبة Supabase أول ملف في الحزمة: js/supabase.js بيعمل العميل أول ما توصل -->
-    <script type="text/x-manzil-lazy" src="vendor/supabase.js"></script>
+    <!-- مكتبة Supabase أول ملف في الحزمة: عنصرها النائب في <head> (js/ui-prefs.js بيقرا رابطه) -->
     <!-- state.js بعدها: esc/التواريخ/التحقق كله بيتعتمد عليه، وsettings.js بيتنده منه -->
     <script type="text/x-manzil-lazy" src="js/state.js"></script>
     <script type="text/x-manzil-lazy" src="js/ds.js"></script>
