@@ -2,26 +2,25 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 16/12 20:21 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 16/12 20:23 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
 - 1556 PR مدموجة على main كلها، منها 47 في آخر ٢٤ ساعة (محسوبة من آخر 95 دمج مقروءين من GitHub).
 - آخر دمج: #1794 perf(auth) مرحلة ٢: state.js وsettings.js بره سلسلة الإقلاع (16/12 20:08).
-- الموقع بيقدم النسخة 1.4.2 (manzil-059a94944e) من الكوميت cc03a54d وآخر main هو 6dd4ce64، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-7c247cca87) وهي نفس آخر main.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- مفيش PR فحوصاتها شغالة دلوقتي.
-- نشر شغال: Deploy Pages على 6dd4ce64 (بيتنفذ من 16/12 20:08).
-- فحوصات main نفسه: 20/22 خلصت.
+- #1795 perf(auth) مرحلة ٣: مكتبة Supabase بره سلسلة الإقلاع: فحوصات شغالة: 7/19 خلصت.
+- مفيش نشر شغال دلوقتي.
+- فحوصات main نفسه: 23/24 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
 - #1673 إشعار «بلاغ مستني قرارك» يقول الشقة والمبلغ والشهر: تعارض مع main.
 - #1690 WIP: تجربة تصميم لقطات الحالة (مش للدمج): العنوان أو الـlabel بيقول مش للدمج.
-- #1795 perf(auth) مرحلة ٣: مكتبة Supabase بره سلسلة الإقلاع: فحص فاشل: Cross-browser smoke (firefox).
 - نشر فشل: Deploy Pages على c11bdd6a (16/12 18:31).
 
 **إيه اللي جاي** (الترتيب برقم الـPR، مش أولوية)
@@ -31,7 +30,6 @@
 - #1682 chore(deps): bump actions/deploy-pages from 4 to 5: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1683 chore(deps): bump actions/configure-pages from 5 to 6: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1687 chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates: الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- نشر main (6dd4ce64) لحد ما يبقى هو اللي على الموقع.
 
 ## الدليل من المصدر
 
@@ -49,7 +47,7 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | clean | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
-| [#1795](https://github.com/manzilsystem/Manzil/pull/1795) | perf(auth) مرحلة ٣: مكتبة Supabase بره سلسلة الإقلاع | 9c39e46e | 12/19، فاشل 1، شغال 6 | blocked | فحص فاشل: Cross-browser smoke (firefox) |
+| [#1795](https://github.com/manzilsystem/Manzil/pull/1795) | perf(auth) مرحلة ٣: مكتبة Supabase بره سلسلة الإقلاع | 27165417 | 7/19، فاشل 0، شغال 12 | blocked | فحوصات شغالة: 7/19 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -85,14 +83,14 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 6dd4ce64 (16/12 20:08)، فحوصات 20/22 خضر
-- آخر نشر ناجح على Pages: كوميت cc03a54d (16/12 19:12)
-- Deploy Pages 6dd4ce64: in_progress (16/12 20:08)
+- main: 6dd4ce64 (16/12 20:08)، فحوصات 23/24 خضر
+- آخر نشر ناجح على Pages: كوميت 6dd4ce64 (16/12 20:23)
+- Deploy Pages 6dd4ce64: completed/success (16/12 20:08)
 - Deploy Pages cc03a54d: completed/success (16/12 18:57)
 - Deploy Pages c11bdd6a: completed/failure (16/12 18:31)
 - Deploy Pages 0cfb0cb3: completed/success (16/12 18:01)
 - Deploy Pages 0aa4d66f: completed/success (16/12 17:08)
-- version.json على الموقع: version=1.4.2، release=manzil-059a94944e
+- version.json على الموقع: version=1.4.2، release=manzil-7c247cca87
 
 ### ميجريشنز الإنتاج
 قاعدة الإنتاج مش معروضة في النسخة العامة لأن الريبو عام. النسخة الخاصة بتتولد عند الطلب وما بتتنشرش.
