@@ -301,7 +301,8 @@ function renderCollectionCurveHtml(report) {
     const money = cents => fmtMoney(cents / 100);
     const pct = value => '<span class="sheet-sky">' + fmtNum(value) + '٪</span>';
     const rows = report.rows.map(row => [
-        esc(row.label),
+        // الشهر على الشاشة عربي-هندي؛ `row.label` نفسه بيفضل لاتيني لأنه بيروح لملف CSV.
+        esc(displayMonth(row.label)),
         money(row.dueCents),
         pct(row.milestones[0].pct),
         pct(row.milestones[1].pct),
@@ -329,7 +330,7 @@ function renderCollectionCurveHtml(report) {
     return [
         '<div class="report-preview-flow" dir="rtl">',
         renderReportHeader('تقرير منحنى التحصيل · ' + (state.buildingName || 'العمارة'), [
-            'الفترة ' + esc(report.fromLabel) + ' — ' + esc(report.toLabel) + ' • ' + fmtNum(report.periodMonths) + ' شهر' + (report.rows.length < report.periodMonths ? ' • ' + fmtNum(report.rows.length) + ' منها فيها مستحقات' : '')
+            'الفترة ' + esc(displayMonth(report.fromLabel)) + ' — ' + esc(displayMonth(report.toLabel)) + ' • ' + fmtNum(report.periodMonths) + ' شهر' + (report.rows.length < report.periodMonths ? ' • ' + fmtNum(report.rows.length) + ' منها فيها مستحقات' : '')
         ], { basisId: 'collectionCurve' }),
         stats,
         renderSheetBlock('المنحنى التراكمي لكل شهر', ['الشهر', 'المستحق', 'يوم الاستحقاق', 'نهاية السماح', 'منتصف الشهر', 'نهاية الشهر', 'المسدد', 'المتبقي'], rows, {

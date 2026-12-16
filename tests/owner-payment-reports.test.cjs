@@ -262,7 +262,9 @@ test('the decision message names the month and amount, and carries a reason only
     const { fn } = loadOwnerReports([{ id: 'r1', name: 'أحمد', apartmentNumber: '3' }]);
     const accepted = fn('ownerReportDecisionMessage')({ ...PENDING_REPORT, status: 'accepted' });
     assert.match(accepted, /مرحبًا أحمد،/);
-    assert.match(accepted, /تم قبول بلاغ الدفعة عن نوفمبر 2026 بمبلغ ٣٥٠ ج\.م/);
+    // الشهر في الرسالة عربي-هندي زي المبلغ، واللافتة المخزّنة نفسها لاتينية.
+    assert.match(accepted, /تم قبول بلاغ الدفعة عن نوفمبر ٢٠٢٦ بمبلغ ٣٥٠ ج\.م/);
+    assert.doesNotMatch(accepted, /[0-9]/, 'رسالة القرار كلها بأرقام عربي-هندية');
     assert.match(accepted, /شقة ٣/);
 
     const rejectedNoReason = fn('ownerReportDecisionMessage')({ ...PENDING_REPORT, status: 'rejected' });

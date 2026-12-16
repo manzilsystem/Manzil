@@ -245,6 +245,9 @@ test('collection curve renders header, milestones, cards table and totals', () =
     assert.match(htmlOut, /متوسط المحصّل بنهاية شهر الاستحقاق/);
     assert.match(htmlOut, /الفرق بين الرقمين/);
     assert.match(htmlOut, /sheet-cards/, 'الجدول ذو الأعمدة الثمانية يتحول لبطاقات على الهاتف');
+    // الشهور المعروضة باسم عربي + سنة عربي-هندية، مش «نوفمبر 2024» (الـCSV بيفضل لاتيني).
+    assert.doesNotMatch(htmlOut, /(?:يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر) 20\d\d/);
+    assert.match(htmlOut, /(?:يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر) ٢٠[٠-٩][٠-٩]/);
     assert.match(htmlOut, /الإجمالي/);
     assert.match(htmlOut, /تحصيل بلا تاريخ موثق/);
     const csv = api.collectionCurveCsvRows(report);

@@ -258,6 +258,9 @@ test('annual summary renders grid, dashes for future months and totals row', () 
     assert.match(htmlOut, /الملخص السنوي ٢٠٢٤ · عمارة النور/);
     assert.match(htmlOut, /نسبة التحصيل/);
     assert.match(htmlOut, /sheet-cards/, 'الجدول السباعي يتحول لبطاقات على الهاتف');
+    // الشهور المعروضة باسم عربي + سنة عربي-هندية، مش «نوفمبر 2024» (الـCSV بيفضل لاتيني).
+    assert.doesNotMatch(htmlOut, /(?:يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر) 20\d\d/);
+    assert.match(htmlOut, /(?:يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر) ٢٠[٠-٩][٠-٩]/);
     assert.match(htmlOut, /إجمالي ٢٠٢٤/);
     assert.match(htmlOut, /—/, 'الأشهر القادمة تظهر بشرطات');
     const csv = api.annualSummaryCsvRows(report);

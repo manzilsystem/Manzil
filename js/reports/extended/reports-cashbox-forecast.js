@@ -262,7 +262,7 @@ function cashForecastStatItems(report) {
         { label: cashForecastExpenseBasisLabel(report), text: money(report.avgExpenseCents) },
         { label: 'إجمالي مصروفات النافذة', text: money(report.baselineExpenseTotalCents) },
         { label: 'الرصيد المتوقع بعد ' + fmtNum(report.horizon) + ' أشهر', text: money(report.endBalanceCents), tone: report.endBalanceCents < 0 ? 'rose' : 'emerald' },
-        { label: 'أول شهر عجز', text: report.firstDeficitLabel || 'لا عجز متوقع', tone: report.firstDeficitLabel ? 'rose' : 'emerald' }
+        { label: 'أول شهر عجز', text: report.firstDeficitLabel ? displayMonth(report.firstDeficitLabel) : 'لا عجز متوقع', tone: report.firstDeficitLabel ? 'rose' : 'emerald' }
     ];
 }
 
@@ -270,7 +270,8 @@ function renderCashboxForecastHtml(report) {
     const stats = renderReportStatTiles(cashForecastStatItems(report), true);
     const money = cents => fmtMoney(cents / 100);
     const rows = report.projections.map(row => [
-        esc(row.label),
+        // الشهر على الشاشة عربي-هندي؛ `row.label` نفسه بيفضل لاتيني لأنه بيروح لملف CSV.
+        esc(displayMonth(row.label)),
         money(row.dueCents),
         money(row.expectedPaidCents),
         money(row.expectedExpenseCents),
@@ -278,7 +279,7 @@ function renderCashboxForecastHtml(report) {
         '<span class="' + (row.balanceCents < 0 ? 'sheet-negative' : 'sheet-positive') + '">' + money(row.balanceCents) + '</span>'
     ]);
     const baselineRows = report.baseline.map(row => [
-        esc(row.label),
+        esc(displayMonth(row.label)),
         money(row.dueCents),
         money(row.paidCents),
         row.rate === null ? '—' : fmtNum(Math.round(row.rate * 100)) + '٪',
@@ -296,7 +297,7 @@ function renderCashboxForecastHtml(report) {
             ? '<div class="report-note report-note-warning" role="note">المصروف مش منتظم: شهر واحد فيه ' + fmtNum(report.lumpyExpense.sharePct) + '% من مصروفات النافذة، فالتوقع مبني على متوسط ' + fmtNum(report.lumpyExpense.months) + ' شهر ومش مؤشر ثابت. اعتبره تقدير تقريبي.</div>'
             : '',
         report.firstDeficitLabel
-            ? '<div class="report-note report-note-warning" role="alert">تنبيه: الخزنة تدخل في عجز متوقع ابتداءً من ' + esc(report.firstDeficitLabel) + ' إذا استمر التحصيل والصرف عند المتوسط الحالي.</div>'
+            ? '<div class="report-note report-note-warning" role="alert">تنبيه: الخزنة تدخل في عجز متوقع ابتداءً من ' + esc(displayMonth(report.firstDeficitLabel)) + ' إذا استمر التحصيل والصرف عند المتوسط الحالي.</div>'
             : '',
         stats,
         renderSheetBlock('الرصيد المتوقع شهرًا بشهر', ['الشهر', 'المستحق المتوقع', 'التحصيل المتوقع', 'المصروفات المتوقعة', 'الصافي', 'الرصيد المتوقع'], rows, {
@@ -330,7 +331,7 @@ function renderCashboxForecastEmptyHtml(report) {
         '<div class="report-empty-state">لا توجد أشهر مغلقة فيها مستحقات داخل نافذة الحساب (أول شهر فيه حركة حتى الشهر السابق للحالي، بحد أقصى ' + fmtNum(CASH_FORECAST_BASELINE_MONTHS) + ' أشهر)، فلا يمكن حساب متوسط نسبة التحصيل. سجّل الاشتراكات والتحصيلات أولًا، ثم أعد المعاينة — التقرير لا يخمن نسبة من عنده.</div>',
         renderSheetBlock('خط الأساس - نافذة الحساب', ['الشهر', 'المستحق', 'المحصّل', 'نسبة التحصيل', 'المصروفات'],
             report.baseline.map(row => [
-                esc(row.label),
+                esc(displayMonth(row.label)),
                 fmtMoney(row.dueCents / 100),
                 fmtMoney(row.paidCents / 100),
                 row.rate === null ? '—' : fmtNum(Math.round(row.rate * 100)) + '٪',

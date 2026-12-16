@@ -446,9 +446,9 @@ function reportOwnerPaymentFromButton(button) {
     reportOwnerPayment(button.dataset.amount, button.dataset.month, button.dataset.arrears);
 }
 
-/** «متأخرات شهر X» / «متأخرات شهور X وY» / «متأخرات من X إلى Y (N شهرًا)»: أسماء الشهور بأرقام لاتينية زي ما هي. */
+/** «متأخرات شهر X» / «متأخرات شهور X وY» / «متأخرات من X إلى Y (N شهرًا)»: الشهور عربي-هندي في الرسالة. */
 function ownerArrearsPhrase(arrearsValue) {
-    const months = String(arrearsValue || '').split('|').map(item => item.trim().slice(0, 40)).filter(Boolean);
+    const months = String(arrearsValue || '').split('|').map(item => toArabicDigitsMessage(item.trim().slice(0, 40))).filter(Boolean);
     if (!months.length) return '';
     if (months.length === 1) return 'متأخرات شهر ' + months[0];
     if (months.length <= 3) return 'متأخرات شهور ' + months.join(' و');
@@ -468,7 +468,9 @@ function reportOwnerPayment(amountValue, monthValue, arrearsValue) {
     const month = String(monthValue || '').trim().slice(0, 40);
     // لما الشهر الحالي مدفوع والمبلغ هو المتأخرات، الرسالة تذكر شهور المتأخرات مش الشهر الحالي.
     const arrears = ownerArrearsPhrase(arrearsValue);
-    const scope = arrears && month ? ' عن شهر ' + month + ' و' + arrears : arrears ? ' عن ' + arrears : (month ? ' عن شهر ' + month : '');
+    // الشهر في الرسالة بيتعرض عربي-هندي؛ `month` نفسه بيفضل لاتيني لأنه بيتحوّل لمفتاح للبلاغ.
+    const monthText = toArabicDigitsMessage(month);
+    const scope = arrears && month ? ' عن شهر ' + monthText + ' و' + arrears : arrears ? ' عن ' + arrears : (month ? ' عن شهر ' + monthText : '');
     const lines = [
         'مرحبًا، أبلّغكم بأنني دفعت' + (Number.isFinite(amount) && amount > 0 ? ' ' + fmtNumMessage(amount) + ' ج.م' : '') + scope + '.',
         `العمارة: ${state.buildingName || '—'}`,
