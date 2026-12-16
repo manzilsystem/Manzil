@@ -40,8 +40,10 @@ test('esc بتهرّب الخمس حروف اللي بتفرق في HTML', () =>
 });
 
 test('state.js بيتحمّل قبل الملفات اللي بتستخدم esc', () => {
-    const template = read('src/index.template.html');
-    const order = [...template.matchAll(/<script src="(js\/[^"?]+)(?:\?[^"]*)?"/g)].map(match => match[1]);
+    // حزمة التطبيق بقت في src/partials/lazy-scripts.html بوسوم فيها type قبل src، فبنقرا الصفحة كاملة.
+    const { readShell } = require('./helpers/shell.cjs');
+    const template = readShell();
+    const order = [...template.matchAll(/<script[^>]*src="(js\/[^"?]+)(?:\?[^"]*)?"/g)].map(match => match[1]);
     const stateIndex = order.indexOf('js/state.js');
     assert.ok(stateIndex >= 0, 'state.js لازم يكون في الصفحة');
     for (const file of ['js/reports/shared/comparison.js', 'js/platform/platform-pages.js', 'js/render.js', 'js/access.js']) {

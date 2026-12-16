@@ -12,7 +12,7 @@
     <meta name="theme-color" content="#071f27">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://musvcrkljccubwbcrtjs.supabase.co wss://musvcrkljccubwbcrtjs.supabase.co; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
     <script src="js/ui-prefs.js"></script>
-    <script src="js/sw-register.js"></script>
+    <script src="js/sw-register.js" defer></script>
     <link rel="preload" href="fonts/cairo-v400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/cairo-v700.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/tajawal-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
@@ -29,8 +29,8 @@
     <!-- @critical-css --> <link rel="stylesheet" href="css/style.css" media="print" data-defer-media> <noscript><link rel="stylesheet" href="css/style.css"></noscript>
     <link rel="stylesheet" href="css/ds-tokens.css"> <link rel="stylesheet" href="css/ds-components.css">
     <link rel="stylesheet" href="css/login.css">
-    <link rel="stylesheet" href="css/platform.css">
-    <link rel="stylesheet" href="css/ds-screens.css">
+    <link rel="stylesheet" href="css/platform.css" media="print" data-defer-media>
+    <link rel="stylesheet" href="css/ds-screens.css" media="print" data-defer-media>
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-24 md:pb-6 session-locked">
 
@@ -55,44 +55,16 @@
     <!-- @include ds-search.html -->
 
     <!-- Scripts -->
+    <!-- سلسلة الإقلاع: اللي شاشة الدخول محتاجاه فعلاً. أي حاجة تانية بتتحمّل بعد كده من js/shell-loader.js -->
     <script src="js/telemetry.js" defer></script>
     <script src="js/state.js" defer></script>
-    <script src="js/ds.js" defer></script>
-    <script src="js/access.js" defer></script>
-    <script src="js/render.js" defer></script>
-    <script src="js/crud.js" defer></script>
-    <script src="js/notices.js" defer></script>
-    <script src="js/push.js" defer></script>
-    <!-- Chart.js (vendor/chart.umd.js) is fetched by ensureChartJs() the first time a report chart draws -->
-    <!-- SheetJS (vendor/xlsx.full.min.js) is loaded on demand by excel-exporter.js when Excel export is requested -->
-    <!-- Reports Core Modules -->
-    <script src="js/reports/core/shared.js" defer fetchpriority="low"></script>
-    <script src="js/reports/core/filters.js" defer fetchpriority="low"></script>
-    <script src="js/reports/shared/charts.js" defer fetchpriority="low"></script>
-    <script src="js/reports/shared/templates.js" defer fetchpriority="low"></script>
-    <script src="js/reports/shared/comparison.js" defer fetchpriority="low"></script>
-    <script src="js/reports/shared/excel-exporter.js" defer fetchpriority="low"></script>
-    <script src="js/reports/shared/performance.js" defer fetchpriority="low"></script>
-    <!-- Reports Main -->
-    <!-- Extended reports (cash flow and apartment performance) -->
-    <!-- Insight reports (payer behavior, expense variance, payment methods) -->
-    <!-- Collection curve report -->
-    <!-- Annual summary report -->
-    <!-- Owner statements report -->
     <script src="js/settings.js" defer fetchpriority="low"></script>
     <script src="vendor/supabase.js" defer></script>
     <script src="js/supabase.js" defer></script>
-    <script src="js/subscription-rates.js" defer fetchpriority="low"></script>
-    <script src="js/manager-signup.js" defer></script>
-    <script src="js/cashbox.js" defer fetchpriority="low"></script>
-    <script src="js/real-cash.js" defer fetchpriority="low"></script>
-    <script src="js/monthly-close.js" defer fetchpriority="low"></script> <script src="js/security-audit.js" defer></script> <script src="js/mfa.js" defer></script>
-    <script src="js/owner-reports.js" defer fetchpriority="low"></script>
-    <script src="js/owner-payment-report.js" defer fetchpriority="low"></script>
-    <script src="js/backup.js" defer fetchpriority="low"></script>
-    <script src="js/places/index.js" defer></script>
-    <script src="js/places-local.js" defer></script>
-    <script src="js/assistant-groq.js" defer fetchpriority="low"></script>
-    <script src="js/platform/platform-core.js" defer fetchpriority="low"></script> <script src="js/platform/platform-data.js" defer fetchpriority="low"></script> <script src="js/platform/platform-pages.js" defer fetchpriority="low"></script> <script src="js/app.js" defer></script>
+    <!-- mfa.js في الإقلاع مش في الحزمة: js/supabase.js بيقرا window.manzilMfa، ولو الملف اتأخر بيتخطى التحقق -->
+    <script src="js/mfa.js" defer></script>
+    <script src="js/app.js" defer></script>
+    <script src="js/shell-loader.js" defer></script>
+    <!-- @include lazy-scripts.html -->
 </body>
 </html>

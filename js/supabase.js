@@ -1281,8 +1281,10 @@ async function loadStateOnce() {
         persistedAuditLogIds = new Set();
         currentResidentId = null;
         supabaseStateLoaded = false;
-        clearOwnerPortal();
-        renderAll();
+        // access.js بيتحمّل مع حزمة التطبيق؛ لو لسه ما وصلش، بوابة المالك مش مرسومة أصلاً.
+        if (typeof clearOwnerPortal === 'function') clearOwnerPortal();
+        // render.js بيتحمّل مع حزمة التطبيق: مفيش حاجة مرسومة قبل ما توصل.
+        if (typeof renderAll === 'function') renderAll();
         return true;
     }
     const buildingColumns = 'id,name,manager_name,manager_phone,city,latitude,longitude,default_subscription,starting_balance,current_theme,payment_settings,subscription_due_day,subscription_grace_days,payment_allocation_policy,receipt_thank_you_template,arrears_reminder_template,floor_count,apartments_per_floor,state_version';
@@ -1815,7 +1817,7 @@ function clearAuthenticatedState() {
         currentTheme: 'dark', paymentSettings: getBuildingPaymentSettings(null), subscriptionDueDay: 1, subscriptionGraceDays: 0, paymentAllocationPolicy: 'oldest_first', lastUpdated: 0
     };
     document.body.classList.remove('owner-mode');
-    clearOwnerPortal();
+    if (typeof clearOwnerPortal === 'function') clearOwnerPortal();
     const pinChangeModal = document.getElementById('ownerPinChangeModal');
     if (pinChangeModal) {
         setModalVisibility(pinChangeModal, false);
@@ -1830,7 +1832,8 @@ function clearAuthenticatedState() {
     }
     // Signing out keeps the account type this device last used; the manager stays the fallback.
     setLoginMode(readSavedLoginMode() || 'manager');
-    try { renderAll(); } catch (error) { console.error('Could not clear rendered session data:', error); }
+    // render.js بيتحمّل مع حزمة التطبيق: لو لسه ما وصلش مفيش حاجة مرسومة تتشال.
+    if (typeof renderAll === 'function') { try { renderAll(); } catch (error) { console.error('Could not clear rendered session data:', error); } }
     const status = document.getElementById('syncStatus');
     if (status) status.textContent = 'الجلسة مقفلة';
     // كاش بيانات العمارة ميفضلش على الجهاز بعد القفل أو الخروج.
@@ -1968,6 +1971,17 @@ async function reloadStateWithCurrentSession(expectedUserId) {
     }
 }
 
+/** يستنى حزمة التطبيق اللي js/shell-loader.js بيحمّلها بعد شاشة الدخول.
+ *  بسقف زمني: عطل في الشبكة مايخليش زرار الدخول معلّق للأبد. */
+function waitForAppShell(timeoutMs) {
+    const shell = window.manzilShellReady;
+    if (!shell) return Promise.resolve(true);
+    return Promise.race([
+        shell,
+        new Promise(resolve => setTimeout(() => resolve(false), timeoutMs))
+    ]);
+}
+
 async function submitSupabaseLogin(event) {
     event.preventDefault();
     if (authLoading) return;
@@ -1978,6 +1992,10 @@ async function submitSupabaseLogin(event) {
     if (lockInFlight) { setAuthModal(true, 'جاري التحقق...', 'progress'); try { await lockInFlight; } catch {} }
     const previousUserId = activeSession?.user?.id || null;
     setAuthModal(true, 'جاري التحقق...', 'progress');
+    // شاشة الدخول بقت قابلة للكتابة قبل ما حزمة التطبيق (state/access/render/crud) توصل:
+    // الدخول بيفتح التطبيق ويرسمه، فبنستنى الحزمة قبل أي خطوة. لو حصل عطل في الشبكة
+    // ومنعت تحميلها، بنكمل بعد ١٠ ثوانٍ بدل ما الزرار يعلّق للأبد.
+    if (window.manzilShellReady) await waitForAppShell(10000);
     let authRequestFailed = false;
     try {
         const identifier = /** @type {HTMLInputElement} */ (document.getElementById('authIdentifier')).value.trim();
@@ -2655,6 +2673,8 @@ async function initSupabaseApp() {
             }
 
             if (shouldLoadSession) {
+                // رجوع بجلسة محفوظة بيفتح التطبيق على طول (من غير شاشة دخول)، فالحزمة لازم تكون وصلت.
+                if (window.manzilShellReady) await waitForAppShell(15000);
                 clearAuthenticatedState();
                 activeSession = session;
                 const generation = authGeneration;

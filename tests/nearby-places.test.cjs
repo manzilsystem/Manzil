@@ -43,7 +43,8 @@ test('سؤال قبل تحميل بيانات المبنى: بنستنى الإ�
 });
 
 test('دليل Overture بيتحمّل عند الحاجة بس، مش مع الصفحة', () => {
-    const template = read('src/index.template.html');
+    const { readShell } = require('./helpers/shell.cjs');
+    const template = readShell();
     assert.ok(template.indexOf('js/places-local.js') > 0, 'سكربت البحث لسه مع الصفحة');
     assert.strictEqual(template.indexOf('js/places-data.js'), -1, 'الملف الكبير مش في وسوم الصفحة');
     assert.match(read('js/places-local.js'), /script\.src = 'js\/places-data\.js'/, 'التحميل بيتم من places-local');

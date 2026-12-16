@@ -282,6 +282,9 @@ function ensurePdfLibrary() {
 async function initApp() {
     stampCurrentRelease();
     await initSupabaseApp();
+    // معالج مفاتيح عرض التقارير جوه حزمة التطبيق (js/reports/core/shared.js): بنربطه بعد ما توصل.
+    // قبله أي keydown على شاشة الدخول كان بيرمي ReferenceError.
+    if (window.manzilShellReady) await window.manzilShellReady;
     document.addEventListener('keydown', handleReportViewKeydown);
 }
 
@@ -683,6 +686,8 @@ const ASSISTANT_OWNED_ACTIONS = new Set([
 ]);
 // نفس الضغطة بتتعاد مرة واحدة بس بعد ما الملف يتحمّل.
 const assistantRetriedEvents = new WeakSet();
+// ضغطة وصلت والحزمة (js/shell-loader.js) لسه بتحمّل: بنعيدها مرة واحدة بعد ما توصل.
+const shellRetriedEvents = new WeakSet();
 
 function delegatedActionArgs(el) {
     const raw = el.getAttribute('data-args');
@@ -707,6 +712,15 @@ function delegatedActionDispatch(event) {
         if (ASSISTANT_OWNED_ACTIONS.has(action) && typeof manzilLoadAssistant === 'function' && !assistantRetriedEvents.has(event)) {
             assistantRetriedEvents.add(event);
             manzilLoadAssistant().then(loaded => { if (loaded) delegatedActionDispatch(event); });
+            return;
+        }
+        // الحزمة بقت تتحمّل في الخلفية بعد شاشة الدخول، فنقدر نوصّل ضغطة قبل ما موديولها يوصل.
+        // الضغطة بتتأجل وتتنفذ تاني بدل ما تضيع من غير أي أثر على الشاشة.
+        if (window.manzilShellReady && !shellRetriedEvents.has(event)) {
+            shellRetriedEvents.add(event);
+            // إرسال الفورم كان هيعمل reload قبل ما نلحق: نلغيه دلوقتي، والهاندلر بيلغيه تاني بنفسه.
+            if (event.cancelable) event.preventDefault();
+            window.manzilShellReady.then(() => { if (typeof /** @type {any} */ (window)[action] === 'function') delegatedActionDispatch(event); });
         }
         return;
     }

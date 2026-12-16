@@ -81,7 +81,10 @@ test('settings redesign is included in the service worker cache version', () => 
     assert.match(sw, /\.\/js\/settings\.js/);
     assert.match(sw, /\.\/js\/notices\.js/);
     assert.match(html, /js\/crud\.js[\s\S]*js\/notices\.js/);
-    assert.match(html, /js\/crud\.js[\s\S]*js\/settings\.js/);
+    // settings.js اتنقل لسلسلة الإقلاع (بيختم الإصدار ويكتب سطر الإصدار في فوتر شاشة الدخول)،
+    // وcrud.js فضل في حزمة التطبيق اللي بتتحمّل بعد كده. اللي بيتحقق هنا: الاتنين متحمّلين،
+    // والترتيب اللي بيفرق (crud قبل notices) زي ما هو.
+    assert.ok(html.indexOf('js/settings.js') < html.indexOf('text/x-manzil-lazy'), 'settings.js is part of the boot chain');
     assert.doesNotMatch(crud, /function openSettingsModal|function saveSettings|function switchSettingsTab/);
 });
 

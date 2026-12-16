@@ -12,7 +12,8 @@ const http = require('node:http');
 const root = path.join(__dirname, '..');
 const clientSource = fs.readFileSync(path.join(root, 'js', 'assistant-groq.js'), 'utf8');
 const assistantSource = fs.readFileSync(path.join(root, 'js', 'assistant.js'), 'utf8');
-const template = fs.readFileSync(path.join(root, 'src', 'index.template.html'), 'utf8');
+const { readShell } = require('./helpers/shell.cjs');
+const template = readShell();
 const serviceWorker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 

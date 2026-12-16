@@ -147,7 +147,7 @@ test('pending list loads through the RPC and renders rows', async () => {
 
 test('wiring: login falls back safely, script is loaded, and the migration ships in the migrations path', () => {
     assert.match(read('js/supabase.js'), /resolveMemberlessSignupMessage\(session\)/);
-    assert.match(read('index.html'), /<script src="js\/manager-signup\.js/);
+    assert.match(read('index.html'), /<script[^>]*src="js\/manager-signup\.js/);
     for (const id of ['managerSignupModal', 'managerSignupLink', 'signupAdminBtn', 'signupRequestsModal']) assert.ok(read('index.html').includes(`id="${id}"`), id);
     const migrations = fs.readdirSync(path.join(root, 'supabase/migrations')).join('\n');
     assert.match(migrations, /manager_self_registration_activation/);

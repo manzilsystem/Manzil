@@ -11,7 +11,8 @@ const components = read('css/ds-components.css');
 const docs = read('design-system.html');
 const preview = read('design-system-preview.html');
 const runtime = read('js/ds.js');
-const template = read('src/index.template.html');
+const { readShell } = require('./helpers/shell.cjs');
+const template = readShell();
 const index = read('index.html');
 
 // التوكنز اللي كل مكوّن بيعتمد عليها. لو واحدة اتشالت، المكوّن بيرجع لقيمة عشوائية.

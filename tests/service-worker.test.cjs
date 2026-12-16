@@ -33,7 +33,8 @@ test('all runtime modules are pre-cached with the application shell', () => {
         'notices.js',
         'subscription-rates.js'
     ]) {
-        const referencedByHtml = html.includes('<script src="js/' + module + '?v=');
+        // الحزمة بتتحمّل بعد شاشة الدخول، فممكن تكون في وسم placeholder بنفس src بدل سكربت منفّذ.
+        const referencedByHtml = new RegExp('<script[^>]*src="js/' + module + '\\?v=').test(html);
         const loadedDynamically = app.includes('js/' + module + '?v=') || state.includes('js/' + module + '?v=');
         assert.ok(referencedByHtml || loadedDynamically, module + ' must be loaded by the application');
         assert.ok(shell[1].includes("'./js/" + module + "?v="), module + ' must be in APP_SHELL');
