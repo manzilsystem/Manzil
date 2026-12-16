@@ -1717,6 +1717,33 @@ function syncResidentSuspendReviewMin() {
     if (sinceInput && reviewInput) reviewInput.min = sinceInput.value;
 }
 
+// رسالة فشل الحفظ: بتقول السبب المفهوم بدل «جرّب تاني»، ومن غير أي تفاصيل تقنية للمستخدم.
+function residentBillingStatusErrorMessage(error, nextStatus) {
+    const text = `${(error && error.code) || ''} ${(error && error.message) || ''}`.toLowerCase();
+    const returning = !nextStatus;
+    if (text.includes('resident_suspension_overlap')) {
+        return 'فيه فترة تعليق تانية بتتقاطع مع الشهور دي. عدّل الشهر أو ارجّع الفترة القديمة الأول.';
+    }
+    if (text.includes('resident_billing_status_months_check') || text.includes('23514')) {
+        return returning
+            ? 'مش قادر أرجّع الشقة نشطة في نفس شهر التعليق. جرّب ترجّعها من الشهر اللي بعده.'
+            : 'شهر الرجوع لازم يكون بعد شهر التعليق. عدّل التاريخ وجرّب تاني.';
+    }
+    if (text.includes('invalid_resident_billing_status') || text.includes('22023')) {
+        return 'بيانات التعليق مش مظبوطة. راجع الشهور والسبب وجرّب تاني.';
+    }
+    if (text.includes('manager_only') || text.includes('42501')) {
+        return 'حفظ حالة الشقة متاح لمدير المبنى بس.';
+    }
+    if (text.includes('resident_not_in_building') || text.includes('building_not_found') || text.includes('p0002')) {
+        return 'الشقة مش موجودة في المبنى الحالي. حدّث الصفحة وجرّب تاني.';
+    }
+    if (text.includes('no_active_building') || text.includes('billing_status_not_saved')) {
+        return 'الاتصال بالمبنى اتقطع. حدّث الصفحة وجرّب تاني.';
+    }
+    return 'حالة الشقة ما اتحفظتش. حدّث الصفحة وجرّب تاني.';
+}
+
 // Writes the suspension through its own RPC (the snapshot never carries it), then records it in the audit log.
 async function applyResidentBillingStatusChange(residentId, nextStatus, options = {}) {
     const resident = state.residents.find(item => item.id === residentId);
@@ -1725,10 +1752,7 @@ async function applyResidentBillingStatusChange(residentId, nextStatus, options 
         await setResidentBillingStatusRemote(residentId, nextStatus, options);
     } catch (error) {
         console.error('Could not save apartment billing status:', error);
-        const overlap = String(error && error.message || '').includes('resident_suspension_overlap');
-        toast(overlap
-            ? 'فيه فترة تعليق تانية بتتقاطع مع الشهور دي. عدّل الشهر أو ارجّع الفترة القديمة الأول.'
-            : 'حالة الشقة ما اتحفظتش. حدّث الصفحة وجرّب تاني.', 'error');
+        toast(residentBillingStatusErrorMessage(error, nextStatus), 'error');
         return false;
     }
     const returnMonth = options.returnMonth || null;

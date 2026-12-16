@@ -325,3 +325,47 @@ test('the migration makes the return date optional and every reader treats a mis
     assert.match(open, /SET review_month = v_close_month/);
     assert.doesNotMatch(open, /IF p_status = 'active' THEN\s+DELETE FROM public\.resident_billing_status/);
 });
+
+// ---- إرجاع في نفس شهر التعليق، ورسالة فشل الحفظ ----
+
+test('returning in the same month the flat was suspended drops the period instead of failing', () => {
+    const app = loadState();
+    const apt = resident({ billingStatus: suspended('2024-05-01', null) });
+    // الشقة اتعلقت في مايو نفسه، واترجع في نفس الشهر: مفيش شهر معفى، فالفترة بتتشال.
+    const closed = app.closeResidentBillingPeriods(app.getResidentBillingPeriods(apt), '2024-05-01');
+    assert.deepEqual(Array.from(closed), []);
+    apt.billingPeriods = closed;
+    apt.billingStatus = app.getResidentBillingPeriod(apt);
+    app.state.residents = [apt];
+    assert.equal(app.getResidentCurrentBillingState(apt), 'active');
+    assert.equal(app.getSubscriptionAmountForMonth(apt, 'مايو 2024'), 100);
+});
+
+test('the resume fix closes only periods that start before the return month', () => {
+    const fix = read('supabase/migrations/20261216020000_resume_same_month_suspension.sql');
+    assert.match(fix, /CREATE OR REPLACE FUNCTION private\.set_resident_billing_status/);
+    assert.match(fix, /AND \(review_month IS NULL OR review_month > v_close_month\)\s+AND since_month < v_close_month;/);
+    assert.match(fix, /AND \(review_month <= since_month OR since_month >= v_close_month\);/);
+    assert.match(fix, /GRANT EXECUTE ON FUNCTION private\.set_resident_billing_status/);
+    // ممنوع أي لمس للسكيما أو الهجرة القديمة من هنا.
+    assert.doesNotMatch(fix, /ALTER TABLE|CREATE TABLE|CREATE INDEX/);
+});
+
+test('a failed save tells the manager the reason instead of «try again»', () => {
+    const match = crudSource.match(/function residentBillingStatusErrorMessage[\s\S]*?\n}\n/);
+    assert.ok(match, 'residentBillingStatusErrorMessage exists');
+    const message = vm.runInNewContext(`${match[0]}; residentBillingStatusErrorMessage`);
+    const returning = null;
+    const suspending = { status: 'suspended', sinceMonth: '2026-12-01', reviewMonth: null };
+    assert.match(message({ code: '23P01', message: 'resident_suspension_overlap' }, suspending), /بتتقاطع/);
+    assert.match(message({ code: '23514', message: 'new row violates check constraint "resident_billing_status_months_check"' }, returning), /نفس شهر التعليق/);
+    assert.match(message({ code: '22023', message: 'invalid_resident_billing_status' }, suspending), /مش مظبوطة/);
+    assert.match(message({ code: '42501', message: 'manager_only' }, suspending), /مدير المبنى/);
+    assert.match(message({ code: 'P0001', message: 'billing_status_not_saved' }, suspending), /الاتصال/);
+    assert.equal(message({ code: 'XX000', message: 'boom' }, suspending), 'حالة الشقة ما اتحفظتش. حدّث الصفحة وجرّب تاني.');
+    // مفيش أي تفاصيل تقنية بتوصل للمستخدم.
+    for (const error of [{ code: '23514', message: 'check' }, { code: '42501', message: 'manager_only' }]) {
+        assert.doesNotMatch(message(error, suspending), /23514|42501|constraint|manager_only|RPC/i);
+    }
+    assert.match(crudSource, /toast\(residentBillingStatusErrorMessage\(error, nextStatus\), 'error'\)/);
+});
