@@ -11,6 +11,8 @@ test('access.js loads without legacy session-handler ReferenceErrors', () => {
     const registeredEvents = [];
     const sandbox = {
         document: {
+            // access.js بيتحمّل جوه حزمة التطبيق، فبيسجّل الحدث وهو لسه loading وبيستنى DOMContentLoaded.
+            readyState: 'loading',
             addEventListener: (eventName) => registeredEvents.push(eventName),
         },
         updateAccessSwitchButton: () => {},
@@ -24,6 +26,7 @@ test('access.js defers updateAccessSwitchButton until supabase.js defines it', (
     let readyHandler = null;
     const sandbox = {
         document: {
+            readyState: 'loading',
             addEventListener: (eventName, handler) => {
                 if (eventName === 'DOMContentLoaded') readyHandler = handler;
             },

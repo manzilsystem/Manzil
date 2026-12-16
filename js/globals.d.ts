@@ -28,6 +28,8 @@ interface Window {
     // بدل ما تقرا كلاس على الـbody.
     manzilSessionSnapshot?: () => { hasSession: boolean; authLoading: boolean };
     manzilAppReady?: boolean;
+    // وعد js/shell-loader.js: بيخلص لما حزمة التطبيق اللي بتتحمّل بعد شاشة الدخول توصل.
+    manzilShellReady?: Promise<boolean>;
     currentUserRole?: string;
     DS?: any;
     supabase?: any;

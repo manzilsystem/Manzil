@@ -31,6 +31,7 @@ const APP_SHELL = [
     './css/ds-screens.css?v=0000000000',
     './css/login.css?v=b1fa5bdbb5',
     './js/sw-register.js?v=912c21a55c',
+    './js/shell-loader.js',
     './js/reports/core/shared.js?v=090a54aed4',
     './js/telemetry.js?v=manzil-ca16ff14b8',
     './js/state.js?v=f9aace97fd',

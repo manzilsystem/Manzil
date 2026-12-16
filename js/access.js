@@ -2335,9 +2335,12 @@ function requestOwnerPinOnWhatsApp() {
     showOwnerPinRequestConfirmation(request);
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+// الحزمة بتوصل بعد DOMContentLoaded (js/shell-loader.js)، فالحدث ممكن يكون فات قبل ما الملف يتنفذ.
+function bindAccessMenus() {
     bindOwnerNotificationsMenu();
     bindManagerNotifications();
     updateAccessSwitchButton();
     refreshOwnerPinRequestConfirmation();
-});
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindAccessMenus, { once: true });
+else if (document.readyState === 'interactive' || document.readyState === 'complete') bindAccessMenus();

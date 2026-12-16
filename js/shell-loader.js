@@ -23,8 +23,6 @@
     const finish = () => {
         if (settled) return;
         settled = true;
-        // الختم كان بيتعمل في أول initApp؛ بقى بعد ما settings.js يوصل عشان مايتوهش.
-        if (typeof window.stampCurrentRelease === 'function') window.stampCurrentRelease();
         resolveShell(true);
     };
     const settleOne = () => {
