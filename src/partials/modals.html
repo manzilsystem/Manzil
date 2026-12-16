@@ -1526,8 +1526,9 @@
     <div id="ownerSettingsModal" role="dialog" aria-modal="true" aria-labelledby="ownerSettingsTitle" aria-hidden="true" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4" inert>
         <div class="app-card border w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-fadeIn flex flex-col max-h-[85vh] owner-settings-card">
             <div class="owner-settings-head">
-                <h3 id="ownerSettingsTitle">الإعدادات</h3>
+                <!-- زرار الإغلاق الأول زي باقي المودالات، فبيقع على اليمين في RTL -->
                 <button type="button" class="owner-settings-close" data-on="click" data-action="closeModal" data-args='["ownerSettingsModal"]' aria-label="إغلاق الإعدادات"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                <h3 id="ownerSettingsTitle">الإعدادات</h3>
             </div>
             <div id="ownerSettingsBody" class="owner-settings-body"></div>
             <div class="owner-settings-foot">
