@@ -4,7 +4,7 @@ function openNoticeModal() { if (!requireManager()) return; /** @type {HTMLInput
 function applyNoticeTemplate(type) {
     if (!requireManager()) return;
     const t = {
-        monthly_sub: `السادة ملاك العمارة،\nنذكركم بضرورة سداد اشتراك شهر ${getCurrentMonth()} وقدره ${fmtNumMessage(state.defaultSubscription)} جنيه.\nشاكرين تعاونكم.`,
+        monthly_sub: `السادة ملاك العمارة،\nنذكركم بضرورة سداد اشتراك شهر ${messageMonthLabel(getCurrentMonth())} وقدره ${fmtNumMessage(state.defaultSubscription)} جنيه.\nشاكرين تعاونكم.`,
         cleaning: `إعلان هام:\nسيتم عمل حملة نظافة للعمارة يوم ____ القادم.\nنرجو التعاون وإزالة أي عوائق من أمام الأبواب.`,
         elevator: `إعلان:\nنظراً لأعمال الصيانة الدورية، سيكون الأسانسير متوقفاً يوم ____ من الساعة __ إلى __.\nنعتذر عن الإزعاج.`,
         eid: `كل عام وأنتم بخير بمناسبة ____.\nأعاده الله عليكم باليمن والبركات.\nإدارة العمارة.`
