@@ -507,34 +507,18 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
        a filled primary button, so brand-on-brand stays legible without a new hue. */
     outline-offset: 2px;
 }
-.app-card{
-    background-color: var(--bg-card);
-    border-color: var(--border-color);
-    backdrop-filter: blur(var(--blur-160));
-    -webkit-backdrop-filter: blur(var(--blur-160));
-    transition: border-color var(--motion-200) var(--ease-standard), box-shadow var(--motion-200) var(--ease-standard), transform var(--motion-200) var(--ease-standard);
-}
 .app-input{ background-color: var(--bg-input); color: var(--text-main); border-color: var(--border-color); }
 @media screen and (min-width: 641px) and (max-width: 1023.98px){
 body{ padding-bottom: calc(var(--space-350) + var(--space-150) + env(safe-area-inset-bottom)); }
 }
 [role="dialog"] button{ min-height: 44px; }
-body.session-locked > header, body.session-locked > main, body.session-locked > nav{ display: none !important; }
 .auth-owner-help summary{ user-select: none; }
 #toastContainer{ width: max-content; max-width: min(90vw, 32rem); }
 @media screen and (max-width: 640px){
 body{ padding-bottom: calc(var(--space-350) + var(--space-150) + env(safe-area-inset-bottom)); }
 button:not(.tab-btn){ min-height: 44px; }
-nav[aria-label="التنقل الرئيسي"]{
-        padding-top: var(--space-65);
-        padding-bottom: calc(var(--space-75) + env(safe-area-inset-bottom));
-        padding-left: max(var(--space-25), env(safe-area-inset-left));
-        padding-right: max(var(--space-25), env(safe-area-inset-right));
-    }
 input, select, textarea{ font-size: var(--font-input-mobile) !important; }
-.app-card{ backdrop-filter: none; -webkit-backdrop-filter: none; }
 [role="dialog"]{ padding: var(--space-75); }
-[role="alertdialog"]{ padding: var(--space-75); }
 }
 [data-theme="dark"]{ /* the literal stays: pwa-manifest.test.cjs matches --bg-main's hex against manifest.background_color for the install splash, and it must equal --c-bg */
     --bg-main:var(--c-bg); --bg-card:var(--c-surface); --bg-input:var(--c-surface-2); --text-main:var(--c-text); --text-muted:var(--c-text-3); --border-color:var(--c-line); --accent-color:var(--theme-accent-dark); --surface-raised:var(--c-surface-3); }
@@ -556,300 +540,978 @@ input, select, textarea{ font-size: var(--font-input-mobile) !important; }
     --c-danger:var(--p-light-danger); --c-danger-soft:var(--p-light-danger-soft); --c-danger-line:var(--p-light-danger-line);
     --c-info:var(--p-light-info); --c-info-soft:var(--p-light-info-soft); --c-info-line:var(--p-light-info-line);
     color-scheme:light; }
-[data-theme] .app-card{ background-color:var(--bg-card); border-color:var(--border-color); }
 [data-theme] .app-input{ background-color:var(--bg-input); color:var(--text-main); border-color:var(--border-color); }
 [data-theme] .text-slate-400, [data-theme] .text-slate-500{ color:var(--text-muted) !important; }
-[data-theme="light"] .bg-slate-950\/95, [data-theme="light"] .bg-slate-950\/80{ background-color:color-mix(in srgb, var(--c-surface-3) 96%, transparent) !important; }
 [data-theme="light"] .text-rose-300, [data-theme="light"] .text-rose-400{ color:var(--state-danger); }
 [data-theme="light"] .text-amber-300, [data-theme="light"] .text-amber-400{ color:var(--state-warning); }
-@media (max-width: 640px){
-#residentModal, #subscriptionRateModal, #incomeModal, #incomeEditModal, #expenseModal{
-        padding-top:max(var(--space-50),env(safe-area-inset-top));
-        padding-bottom:max(var(--space-50),env(safe-area-inset-bottom));
-    }
-#residentProfileModal{
-        padding-top:max(var(--space-50),env(safe-area-inset-top));
-        padding-bottom:max(var(--space-50),env(safe-area-inset-bottom));
-    }
-}
-#settingsModal{
-    --settings-accent: #159e9a;
-    --settings-accent-bright: #55c9bd;
-    --settings-accent-deep: #0d6f6c;
-    /* التيل الأساسي بيتستخدم خلفيات وحدود، ومش مقروء كنص (4.36 على الغامق
-       و3.29 على الفاتح). النص بس بياخد درجة من نفس العيلة: الفاتح على الغامق
-       والغامق على الفاتح. اللون الأساسي نفسه ما اتغيّرش. */
-    --settings-accent-ink: var(--settings-accent-bright);
-    --settings-gold: #c9973d;
-    /* Shared emerald accent for the settings surfaces (the emerald card tone and
-       the connected/"linked" status). It is theme-invariant and matches the
-       literal it replaces, so routing declarations through it changes nothing
-       visually; its translucent variants derive from it via color-mix. */
-    --settings-emerald: #2ea879;
-    --settings-ink: #071f27;
-    --settings-ink-2: #0b2633;
-    --settings-ink-3: #123b50;
-    /* Ink used for text/icons that sit on the emerald settings accent surface
-       (the teal gradient used by the active nav icon, account avatars and the
-       primary/save buttons). It is theme-invariant and matches the literal it
-       replaces, so routing declarations through it changes nothing visually. */
-    --settings-ink-on-accent: #042d2c;
-    /* Canonical solid bright ink for text on the dark settings surfaces (the
-       live card heading and the phone-card preview heading). It is the opaque
-       counterpart of the translucent muted-ink bright tier, and it is
-       theme-invariant — the light-theme polish does not repaint the surfaces it
-       sits on — and it matches the literal it replaced, so routing declarations
-       through it changes nothing visually. */
-    --settings-ink-bright: #eaf7f4;
-    /* Canonical solid white ink for strong headings and values on the dark
-       settings surfaces (the brand name, page title, hero heading and stats,
-       plus the live-card name and values). It is theme-invariant — the
-       light-theme polish does not repaint the surfaces it sits on — and it
-       matches the literal it replaced, so routing declarations through it
-       changes nothing visually. */
-    --settings-ink-white: #fff;
-    /* Canonical white surface for the settings payment-toggle thumb. It is
-       theme-invariant and matches the literal it replaces exactly. */
-    --settings-payment-toggle-thumb-surface: #fff;
-    /* Canonical black shadow tint shared by the settings brand mark and
-       payment-toggle thumb. */
-    --settings-shadow-black-28: rgba(0, 0, 0, .28);
-    /* Canonical near-white inks for the settings topbar, close control and hero. */
-    --settings-ink-topbar: #f2fbfa;
-    --settings-ink-close: #e8f7f5;
-    --settings-ink-hero: #ecfbf9;
-    --settings-ink-hero-kicker: #bff4ee;
-    --settings-ink-profile-avatar: #052e2c;
-    --settings-ink-theme-check: #032a29;
-    /* Canonical translucent-white veil scale for the dark settings surfaces
-       (close button, hero decorations, live stats, previews and the phone card).
-       The suffix is the alpha in hundredths (--settings-veil-8 = .08). The veil
-       is theme-invariant — it only ever overlays the dark navy surfaces, which
-       the light-theme polish does not repaint — and every token matches the
-       literal it replaced, so routing declarations through them changes nothing
-       visually. */
-    --settings-veil-4: rgba(255, 255, 255, .04);
-    --settings-veil-5: rgba(255, 255, 255, .05);
-    --settings-veil-6: rgba(255, 255, 255, .06);
-    --settings-veil-8: rgba(255, 255, 255, .08);
-    --settings-veil-9: rgba(255, 255, 255, .09);
-    --settings-veil-10: rgba(255, 255, 255, .1);
-    --settings-veil-12: rgba(255, 255, 255, .12);
-    --settings-veil-14: rgba(255, 255, 255, .14);
-    --settings-veil-16: rgba(255, 255, 255, .16);
-    --settings-veil-18: rgba(255, 255, 255, .18);
-    --settings-veil-32: rgba(255, 255, 255, .32);
-    /* Canonical translucent muted-ink scale for text on the dark settings
-       surfaces. Two tiers mirror the two ink shades already in use: the dimmer
-       teal-white of the live/phone panels, and the brighter near-white of the
-       topbar and hero. The suffix is the alpha in hundredths
-       (--settings-muted-ink-62 = .62). Both tiers are theme-invariant — the
-       light-theme polish never repaints the surfaces they sit on — and every
-       token matches the literal it replaced, so routing declarations through
-       them changes nothing visually. */
-    --settings-muted-ink-58: rgba(220, 240, 237, .58);
-    --settings-muted-ink-60: rgba(220, 240, 237, .6);
-    --settings-muted-ink-62: rgba(220, 240, 237, .62);
-    --settings-muted-ink-72: rgba(220, 240, 237, .72);
-    --settings-muted-ink-bright-66: rgba(226, 244, 242, .66);
-    --settings-muted-ink-bright-68: rgba(233, 247, 246, .68);
-    --settings-muted-ink-bright-70: rgba(226, 246, 243, .7);
-    --settings-muted-ink-bright-72: rgba(226, 246, 243, .72);
-    /* Canonical bright-gold scale for the settings accents (the live card
-       decorations and the WhatsApp phone dot). The solid accent is the single
-       source for the bright gold; its translucent variants share the same RGB
-       and differ only in alpha, whose hundredths are the suffix
-       (--settings-gold-veil-35 = .35). The scale is theme-invariant — it only
-       ever paints the dark settings surfaces, which the light-theme polish does
-       not repaint — and every token matches the literal it replaced, so routing
-       declarations through them changes nothing visually. */
-    --settings-gold-bright: #f0cc7e;
-    --settings-gold-veil-10: rgba(240, 204, 126, .1);
-    --settings-gold-veil-14: rgba(240, 204, 126, .14);
-    --settings-gold-veil-28: rgba(240, 204, 126, .28);
-    --settings-gold-veil-35: rgba(240, 204, 126, .35);
-    --settings-gold-veil-40: rgba(240, 204, 126, .4);
-    /* Canonical translucent danger (rose) scale for the settings surfaces that
-       flag an overdue rule or a destructive action (the late rule step and the
-       danger secondary button). The steps share one RGB and differ only in
-       alpha, whose hundredths are the suffix (--settings-danger-veil-30 = .3).
-       The scale is theme-invariant — the solid ink is always --state-danger —
-       and every token matches the literal it replaced, so routing declarations
-       through them changes nothing visually. */
-    --settings-danger-veil-8: rgba(244, 63, 94, .08);
-    --settings-danger-veil-10: rgba(244, 63, 94, .1);
-    --settings-danger-veil-30: rgba(244, 63, 94, .3);
-    --settings-danger-veil-50: rgba(244, 63, 94, .5);
-    /* Canonical WhatsApp brand green for the settings phone-status dot (the
-       receipt preview bar). The solid is the single source for the WhatsApp
-       green and the ring shares its RGB at .14. The scale is theme-invariant —
-       it only ever paints the dark settings surfaces, which the light-theme
-       polish does not repaint — and every token matches the literal it
-       replaced, so routing the declarations through them changes nothing
-       visually. */
-    --settings-whatsapp: #25d366;
-    --settings-whatsapp-veil-14: rgba(37, 211, 102, .14);
-    /* Canonical status inks for the settings validation affordances: the amber
-       flags an attention state (the character counter nearing its limit and the
-       pending owner stat) and the red flags a blocking one (the counter at its
-       limit). Both are theme-invariant — they only ever paint the dark settings
-       surfaces, which the light-theme polish does not repaint — and each token
-       matches the literal it replaced, so routing the declarations through them
-       changes nothing visually. */
-    --settings-warning-ink: #d97706;
-    --settings-danger-ink: #dc2626;
-    /* Canonical hover ink for the danger action. It is theme-invariant and
-       matches the literal it replaces, so the hover state stays unchanged. */
-    --settings-danger-hover-ink: #fda4af;
-    /* Canonical accent colors for the five settings card tones that do not
-       map to an existing settings token (teal→--settings-accent,
-       gold→--settings-gold, emerald→--settings-emerald are already routed).
-       These are theme-invariant — the card tones only ever paint the dark
-       settings surfaces, which the light-theme polish does not repaint — and
-       every token matches the literal it replaced, so routing declarations
-       through them changes nothing visually. */
-    --settings-card-sky: #38a8e0;
-    --settings-card-violet: #8b7cf6;
-    --settings-card-amber: #e0a034;
-    --settings-card-rose: #e06a8b;
-    --settings-card-indigo: #6477e8;
-    /* Canonical contrast palette for the light and dark brand-preview cards. */
-    --settings-brand-preview-light-surface: #f2f7f6;
-    --settings-brand-preview-dark-ink: #e7f3f1;
-    --settings-brand-preview-light-ink: #173b48;
-    /* Canonical dark-green surface stops for the settings live card, phone card
-       and message bubbles. They are theme-invariant — the light-theme polish
-       does not repaint the dark surfaces they sit on — and every token matches
-       the literal it replaced, so routing declarations through them changes
-       nothing visually. */
-    --settings-live-card-end: #0d3c40;
-    --settings-phone-card-end: #0b2c33;
-    --settings-message-bubble-start: #0f3b3a;
-    --settings-message-bubble-end: #0b2f36;
-    /* Canonical inks and hairline for the settings live card and phone preview
-       panel. They are theme-invariant — the light-theme polish does not repaint
-       these dark surfaces — and every token matches the literal it replaced, so
-       routing declarations through them changes nothing visually. */
-    --settings-live-head-ink: #f4fbfa;
-    --settings-preview-body-ink: #e9f7f4;
-    --settings-phone-card-line: rgba(15, 59, 58, .4);
-    /* Canonical shadow scale for the dark settings surfaces (the workspace
-       shell, the active nav item, the hero, the card hover, the brand preview
-       and the live card). Each stop is a navy-tinted shadow, not a neutral
-       black, so the depth stays inside the surface family; the suffix is the
-       alpha in hundredths (--settings-shadow-shell = .55). Every token keeps
-       the exact literal it replaced, so routing the declarations through them
-       changes nothing visually. */
-    --settings-shadow-shell: rgba(2, 12, 20, .55);
-    --settings-shadow-nav-active: rgba(9, 50, 60, .12);
-    --settings-shadow-hero: rgba(4, 24, 34, .2);
-    --settings-shadow-card-hover: rgba(3, 20, 28, .18);
-    --settings-shadow-preview: rgba(2, 20, 35, .18);
-    --settings-shadow-live-card: rgba(2, 20, 35, .26);
-    /* Hairline around the brand-preview cards on the dark shell. */
-    --settings-preview-line: rgba(148, 163, 184, .2);
-    /* Canonical status ink for a live subscription method on the dark shell;
-       its light-theme counterpart is --settings-light-success-ink. */
-    --settings-success-ink: #4fcf9b;
-    --settings-line: color-mix(in srgb, var(--border-color) 72%, transparent);
-    --settings-surface: color-mix(in srgb, var(--bg-card) 94%, var(--bg-main));
-    --settings-surface-raised: var(--surface-raised, color-mix(in srgb, var(--bg-card) 84%, var(--bg-main)));
-    --settings-text: var(--text-main);
-    --settings-muted: var(--text-muted);
-}
-[data-theme="light"] #settingsModal{ --settings-accent-ink: var(--settings-accent-deep); }
-@media screen and (min-width: 1024px){
-#settingsModal{ padding-inline-start: calc(var(--space-100) + var(--rail-width)); }
-}
-@media screen and (max-width: 767.98px){
-#settingsModal{ padding: var(--space-none); }
-}
-[data-theme="light"] #settingsModal{
-    --settings-light-shell: #f7fbfa;
-    --settings-light-sidebar: #f3f9f8;
-    --settings-light-surface: #ffffff;
-    --settings-light-line: #dfe9e8;
-    --settings-light-ink: #0e3a44;
-    --settings-light-shadow: rgba(15, 55, 65, .05);
-    /* Status ink for a live subscription method on the light shell: the deep
-       green clears AA on the pale card, where the bright teal did not. */
-    --settings-light-success-ink: #0a7a52;
-}
-@media (max-width: 560px){
-#settingsModal{
-        padding: var(--space-none) !important;
-    }
-}
-@media (max-width: 640px){
-#assistantModal{ align-items: flex-end !important; padding: var(--space-none) !important; }
-}
-@media (min-width: 1024px) screen{
-main#printableArea.max-w-4xl{ max-width: 72rem; }
-body > nav.max-w-4xl, nav[aria-label="التنقل الرئيسي"].max-w-4xl{ max-width: 72rem; }
-}
 @media screen and (max-width: 639.98px){
 html{ font-size: 106.25%; }
-main#printableArea{ padding-inline: var(--space-100); row-gap: var(--space-100); }
-.app-card{ border-radius: var(--radius-95); }
-}
-@media screen and (min-width: 640px){
-body main#printableArea, body header .container{ max-width: 64rem; }
-body nav[aria-label="التنقل الرئيسي"]{ bottom: var(--space-100); left: 50%; right: auto; width: min(34rem, calc(100% - 2rem)); transform: translateX(-50%); border: 1px solid var(--border-color); border-radius: var(--radius-95); }
 }
 @media screen and (min-width: 1024px){
 :root{ --rail-width: 13.5rem; }
 body:not(.owner-mode){ padding-inline-start: var(--rail-width); }
-body main#printableArea, body header .container{ max-width: 72rem; }
-body nav[aria-label="التنقل الرئيسي"]{ top: 0; bottom: 0; left: auto; right: 0; width: var(--rail-width); max-width: none; transform: none; border-radius: var(--radius-none); border-width: 0 0 0 1px; flex-direction: column; justify-content: flex-start; gap: var(--space-50); padding: var(--space-150) var(--space-85); overflow-y: auto; overscroll-behavior: contain; }
-body main#printableArea{ padding-bottom: var(--space-300); }
 }
 #appSplash{ position: fixed; inset: 0; z-index: var(--z-splash); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-100); background: var(--bg-main, #0b1020); color: var(--text-main, #fff); pointer-events: none; animation: app-splash-out .35s ease forwards; animation-play-state: paused; }
-#appSplash .app-splash-logo{ width: min(9rem, 42vw); height: min(9rem, 42vw); object-fit: contain; animation: app-splash-logo .7s cubic-bezier(.2,.8,.2,1) both; }
-#appSplash .app-splash-name{ margin: var(--space-none); font-size: var(--font-125); font-weight: var(--weight-700); letter-spacing: var(--tracking-20); color: var(--brand-gold); animation: app-splash-fade .5s ease .25s both; }
-#appSplash .app-splash-bar{ width: min(12rem, 50vw); height: 3px; border-radius: var(--radius-pill); overflow: hidden; background: color-mix(in srgb, var(--text-main, #fff) 14%, transparent); animation: app-splash-fade .4s ease .2s both; }
-#appSplash .app-splash-bar span{ display: block; height: 100%; width: 100%; border-radius: inherit; background: linear-gradient(to left, var(--brand-gold), var(--accent-color)); transform-origin: right center; animation: app-splash-bar .9s ease-in-out .25s both; }
 body.modal-open #toastContainer{ top: .5rem; }
 body.modal-open{ overflow: hidden; }
 #pinLockModal #pinErrorMsg.text-rose-400{ color: var(--auth-error-ink); }
 #pinLockModal #pinErrorMsg{ color: var(--auth-error-ink) !important; }
-.release-update-bar{ position: relative; display: flex; align-items: center; justify-content: center; gap: var(--space-70); padding: var(--space-40) var(--space-75); font-size: var(--font-72); font-weight: var(--weight-700); line-height: var(--leading-150); color: var(--text-muted); background: var(--bg-card); border-bottom: 1px solid var(--border-color); overflow: hidden; }
-.release-update-bar.hidden{ display: none; }
 @media screen and (max-width: 640px){
 [role="dialog"], [role="alertdialog"], #settingsModal, #settingsModal .settings-hero-stats > div, #settingsModal .settings-section-toolbar, #settingsModal .settings-footer{ backdrop-filter: none; -webkit-backdrop-filter: none; }
-}
-#managerSignupModal{ --c-primary-ink: #8FB0FF; }
-@media screen and (min-width: 1024px){
-body nav[aria-label="التنقل الرئيسي"]{ padding-inline: var(--space-50); }
-}
-#assistantModal{
-    /* The success token is the app's green, so the send button is green like
-       WhatsApp without introducing a second brand green. */
-    --wa-green: var(--state-success);
-    --wa-green-ink: #ffffff;
-    --wa-user: #dcf8c6;
-    --wa-panel: #efeae2;
-    --wa-composer: #f0f2f5;
-}
-[data-theme="dark"] #assistantModal{
-    --wa-user: color-mix(in srgb, var(--ds-primary) 30%, var(--ds-surface-2));
-    --wa-panel: var(--ds-bg);
-    --wa-composer: var(--ds-surface);
 }
 .text-rose-300, .text-rose-400, .text-rose-500, .text-red-400{ color: var(--c-expense) !important; }
 .text-amber-300, .text-amber-400{ color: var(--c-due) !important; }
 button, [role="button"], [data-action], [data-on], summary, a[href], label[for], select, .quick-action, .report-card, .report-index-item, [class*="-tab"], [class*="chip"], input[type="checkbox"], input[type="radio"], input[type="file"], input[type="submit"], input[type="button"]{ cursor: pointer; }
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]), textarea{ cursor: text; }
-[data-theme="dark"] .bg-slate-950\/80, [data-theme="dark"] .bg-slate-950\/90, [data-theme="dark"] .bg-slate-950\/95{ background-color: color-mix(in srgb, #020617 97%, transparent) !important; }
-[data-theme="light"] .bg-slate-950\/80, [data-theme="light"] .bg-slate-950\/90, [data-theme="light"] .bg-slate-950\/95{ background-color: color-mix(in srgb, var(--c-surface-3) 99%, transparent) !important; }
-@media screen and (min-width: 1600px){
-body header .container, body main#printableArea, body main#printableArea.max-w-4xl{ max-width: 80rem; }
-}
 p.text-xs, p.text-sm, p.text-base, span.block.text-xs, span.block.text-sm, li.text-xs, li.text-sm, .manager-notification-row .block, .dash-row-sub, .dash-hero-sub, .dash-hero-label, .dash-alerts-empty, .dash-answers-title, .cashbox-metric-gloss, .cashbox-stat-label, .residents-head-sub{ line-height: var(--ds-leading-ar); }
-@media (max-width: 400px){
-nav[aria-label="التنقل الرئيسي"]{ padding-inline: var(--space-40); gap: var(--space-15); }
+:root{
+    /* ------------------------------------------------------------------
+       1) اللون — أسماء دلالية فوق التوكنز، عشان المكوّن ما يعرفش "أزرق" ولا "أحمر"
+       ------------------------------------------------------------------ */
+    --ds-bg: var(--c-bg);
+    --ds-surface: var(--c-surface);
+    --ds-surface-2: var(--c-surface-2);
+    --ds-surface-3: var(--c-surface-3);
+    --ds-surface-raised: var(--surface-raised, var(--c-surface-2));
+
+    --ds-line: var(--c-line);
+    --ds-line-strong: var(--c-line-strong);
+
+    --ds-text: var(--c-text);
+    --ds-text-2: var(--c-text-2);
+    --ds-text-3: var(--c-text-3);
+    --ds-text-inverse: var(--c-on-primary);
+
+    /* لون الهيكل: هو نفس براند منزل المستخدم في كل الشاشات */
+    --ds-primary: var(--c-primary);
+    --ds-primary-ink: var(--c-primary-ink);
+    --ds-primary-soft: var(--c-primary-soft);
+    --ds-primary-line: var(--c-primary-line);
+    --ds-primary-hover: var(--c-primary-hover);
+    --ds-on-primary: var(--c-on-primary);
+
+    /* ألوان المعنى: نجاح/خطر/تحذير/معلومة/ذهبي */
+    --ds-success: var(--state-success);
+    --ds-success-soft: var(--state-success-soft);
+    --ds-success-line: var(--state-success-line);
+    --ds-success-solid: var(--c-money-solid);
+    --ds-success-solid-hover: var(--c-money-solid-hover);
+    --ds-on-success: var(--c-on-money);
+    /* حبر النجاح: نسخة تتبع الوضع، ونسخة ثابتة للأسطح الغامقة دايمًا (زي شاشة الدخول). */
+    --ds-success-ink: var(--c-money-ink);
+    --ds-success-ink-on-dark: var(--p-dark-money-ink);
+
+    --ds-danger: var(--state-danger);
+    --ds-danger-soft: var(--state-danger-soft);
+    --ds-danger-line: var(--state-danger-line);
+    --ds-danger-solid: var(--p-light-danger);
+    --ds-danger-solid-hover: var(--manager-badge-surface);
+    --ds-on-danger: var(--manager-badge-ink);
+
+    --ds-warning: var(--state-warning);
+    --ds-warning-soft: var(--state-warning-soft);
+    --ds-warning-line: var(--state-warning-line);
+    --ds-warning-solid: var(--c-due-solid);
+    --ds-warning-solid-hover: var(--c-due-solid-hover);
+
+    --ds-info: var(--state-info);
+    --ds-info-soft: var(--state-info-soft);
+    --ds-info-line: var(--state-info-line);
+
+    --ds-gold: var(--c-gold);
+    --ds-gold-soft: var(--c-gold-soft);
+    --ds-gold-line: var(--c-gold-line);
+
+    /* دخل/مصروف/خزنة: معاني ثابتة في كل الاتجاهات */
+    --ds-income: var(--c-income);
+    --ds-expense: var(--c-expense);
+    --ds-cash: var(--c-cash);
+
+    /* التركيز والاختيار */
+    --ds-focus-ring: var(--focus-ring);
+    --ds-focus-width: 3px;
+    --ds-focus-offset: 2px;
+    --ds-selection: var(--c-primary);
+
+    /* حالات عناصر التفاعل — كلها مشتقة من نفس اللون، مش ألوان جديدة */
+    --ds-hover-tint: color-mix(in srgb, var(--c-primary) 10%, transparent);
+    --ds-active-tint: color-mix(in srgb, var(--c-primary) 18%, transparent);
+    --ds-disabled-opacity: var(--opacity-55);
+    --ds-disabled-tint: color-mix(in srgb, var(--c-text) 8%, transparent);
+    --ds-overlay: color-mix(in srgb, var(--ds-bg) 82%, transparent);
+
+    /* ------------------------------------------------------------------
+       2) الخط — عائلة واحدة وأدوار واضحة بدل أرقام متفرقة
+       ------------------------------------------------------------------ */
+    --ds-font: 'Cairo', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    --ds-font-display: 'Tajawal', 'Cairo', 'Segoe UI', sans-serif;
+
+    --ds-text-caption: var(--font-min);      /* 12px — أرضية القراءة على الشاشة */
+    --ds-text-label: var(--font-80);
+    --ds-text-body: var(--font-90);
+    --ds-text-body-lg: var(--font-100);
+    --ds-text-title: var(--font-110);
+    --ds-text-heading: var(--font-125);
+    --ds-text-display: var(--font-150);
+    --ds-text-figure: var(--font-140);       /* المبالغ الكبيرة */
+
+    --ds-weight-regular: var(--weight-400);
+    --ds-weight-medium: var(--weight-500);
+    --ds-weight-semibold: var(--weight-600);
+    --ds-weight-bold: var(--weight-700);
+    --ds-weight-black: var(--weight-800);
+    --ds-weight-heavy: var(--weight-900);
+
+    --ds-leading-tight: var(--leading-135);
+    --ds-leading-body: var(--leading-170);
+    --ds-leading-loose: var(--leading-190);
+    /* نسبة سطر النصوص العربية اللي بتلف على أكتر من سطر: ١٫٧٥.
+       مقاسة على ١٢٫٧٥px و١٧px — تحت كده السطور بتركب على بعض مع الخط العربي. */
+    --ds-leading-ar: var(--leading-175);
+
+    --ds-tracking-label: var(--tracking-8);
+
+    /* ------------------------------------------------------------------
+       3) المسافات — شبكة 4px مبنية على مقياس style.css
+       ------------------------------------------------------------------ */
+    --ds-space-1: var(--space-25);   /*  4px */
+    --ds-space-2: var(--space-50);   /*  8px */
+    --ds-space-3: var(--space-75);   /* 12px */
+    --ds-space-4: var(--space-100);  /* 16px */
+    --ds-space-5: var(--space-125);  /* 20px */
+    --ds-space-6: var(--space-150);  /* 24px */
+    --ds-space-8: var(--space-200, 2rem);
+    --ds-space-10: var(--space-250, 2.5rem);
+
+    /* ------------------------------------------------------------------
+       4) نصف القطر
+       ------------------------------------------------------------------ */
+    --ds-radius-control: var(--radius-75);
+    --ds-radius-field: var(--radius-85);
+    --ds-radius-card: var(--radius-card);
+    --ds-radius-panel: var(--radius-150);
+    --ds-radius-chip: var(--radius-pill);
+    --ds-radius-circle: var(--radius-circle);
+
+    /* ------------------------------------------------------------------
+       5) الحدود والظلال
+       ------------------------------------------------------------------ */
+    --ds-border-1: 1px;
+    --ds-border-2: 2px;
+    --ds-border-3: 3px;
+    --ds-shadow-1: 0 1px 2px color-mix(in srgb, var(--ds-bg) 45%, transparent);
+    --ds-shadow-2: 0 8px 24px color-mix(in srgb, var(--ds-bg) 55%, transparent);
+    --ds-shadow-3: var(--shadow-dropdown);
+    --ds-shadow-focus: 0 0 0 var(--ds-focus-width) color-mix(in srgb, var(--ds-focus-ring) 38%, transparent);
+
+    /* ------------------------------------------------------------------
+       6) أحجام عناصر التحكم — أرضية اللمس 44px على الموبايل
+       ------------------------------------------------------------------ */
+    /* بالبكسل مش rem: جذر الصفحة 16px على الكمبيوتر و17px تحت 640، فالـrem كان بيطلّع
+       نفس الزر 44 على الديسكتوب و46.75 على الموبايل. البكسل يخلّي 44 معناها 44 في كل مكان. */
+    --ds-control-h-sm: 36px;      /* 36px */
+    --ds-control-h-md: 40px;      /* 40px */
+    --ds-control-h-lg: 44px;      /* 44px — الافتراضي */
+    --ds-control-h-xl: 48px;      /* 48px */
+    --ds-touch-min: 44px;         /* 44px — أي زر أيقونة */
+    --ds-icon-sm: 1rem;
+    --ds-icon-md: 1.25rem;
+    --ds-icon-lg: 1.5rem;
+    --ds-field-max: 42rem;        /* أقصى عرض لحقل على الديسكتوب: السطر يفضل مقروء */
+    --ds-panel-max: 34rem;        /* أقصى عرض لمودال */
+    --ds-panel-max-wide: 1120px;  /* مودال عريض (الإعدادات): نفس عرض عمود المحتوى على 1440 */
+    --ds-content-max: 72rem;
+
+    /* استدارة ثابتة بالبكسل لمودال الإعدادات: عرضه بيتغيّر مع المقاس، والاستدارة ما لازمش
+       تتغيّر معاه. (جذر الصفحة 16px على الكمبيوتر و17px تحت 640، فالـrem كان بيحرّكها.) */
+    --ds-radius-modal: 24px;
+    --ds-radius-modal-card: 20px;
+    --ds-radius-modal-control: 12px;
+    /* استدارة كارت ثابتة بالبكسل: نفس قيمة --ds-radius-card (20px) لكنها ما بتتحركش مع جذر الصفحة */
+    --ds-radius-card-fixed: 20px;
+
+    /* ------------------------------------------------------------------
+       7) الحركة والطبقات
+       ------------------------------------------------------------------ */
+    --ds-motion-fast: var(--motion-160);
+    --ds-motion-base: var(--motion-200);
+    --ds-motion-slow: var(--motion-300);
+    --ds-ease: var(--ease-standard);
+    --ds-z-raised: var(--z-raised);
+    --ds-z-toolbar: var(--z-toolbar);
+    --ds-z-dropdown: var(--z-dropdown);
+    --ds-z-overlay: var(--z-floating);
+
+    /* ------------------------------------------------------------------
+       8) أرضية اللمس على الموبايل: 44px لكل عنصر تفاعلي
+          (الكمبيوتر بياخد أحجام أصغر — الحاجة اللي محمد طلبها في كل شاشة)
+       ------------------------------------------------------------------ */
 }
-body > .container{ display: flex; flex-direction: column; }
+[data-theme="light"]{
+    --ds-shadow-1: 0 1px 2px color-mix(in srgb, var(--ds-text) 8%, transparent);
+    --ds-shadow-2: 0 8px 24px color-mix(in srgb, var(--ds-text) 10%, transparent);
+    --ds-overlay: color-mix(in srgb, var(--ds-text) 45%, transparent);
+}
+.auth-password-toggle{ min-width: 44px; min-height: 44px; }
+.auth-link-button{ position: relative; }
+#pinLockModal{
+    --auth-gutter: 50px;
+    --auth-card-w: 490px;
+    --auth-brand-w: 300px;
+    --auth-gap: 150px;
+    --auth-radius: 26px;
+    --auth-foot-h: 64px;
+
+    /* night palette */
+    --auth-ink-title: #f2f6fd;
+    --auth-ink-hint: #94a5bc;
+    --auth-ink-label: #8b9cb3;
+    --auth-ink-muted: #8a9bb2;
+    --auth-accent-ink: #9cc0ff;
+    --auth-field-bg: rgba(26, 37, 57, .92);
+    --auth-field-line: rgba(84, 120, 190, .30);
+    --auth-field-ink: #eef3fb;
+    --auth-field-ph: #5f7189;
+    --auth-field-icon-ink: #C3CFE1;
+    --auth-tab-bg: rgb(27, 41, 74);
+    --auth-tab-line: rgba(124, 146, 211, .40);
+    --auth-tab-ink: #d6dfee;
+    --auth-foot-bg: rgba(6, 20, 59, .96);
+    --auth-foot-line: rgba(90, 130, 210, .18);
+    --auth-foot-ink: #8fa3ba;
+    --auth-error-ink: #fb7185;
+    --auth-success-ink: #5FD6AC;
+    /* App utilities inside the card (the owner-help key icon and links) read the
+       primary ink; on the navy shell it must be the light one. */
+    --c-primary-ink: #8fb0ff;
+
+    box-sizing: border-box;
+    padding: 0;
+    align-items: stretch;
+    background: #070c16;
+    color-scheme: dark;
+    font-family: 'Tajawal', 'Cairo', system-ui, sans-serif;
+}
+#pinLockModal > *{ max-width: none; }
+#pinLockModal .auth-shell{
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    border: 0;
+    border-radius: 0;
+    background-color: #071329;
+    background-image: url('../icons/auth-bg-dark.webp');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    box-shadow: none;
+    overflow: hidden;
+}
+#pinLockModal .auth-stage{
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    display: flex;
+    /* The identity column takes the start of the reading order and the card the end:
+       in RTL that puts the column on the right and the card on the left. */
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--auth-gap);
+    padding-inline: clamp(18px, 7.5vw, 120px);
+    min-height: 0;
+}
+#pinLockModal .auth-brand-panel{
+    position: relative;
+    isolation: isolate;
+    flex: 0 0 var(--auth-brand-w);
+    width: var(--auth-brand-w);
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--auth-ink-title);
+}
+#pinLockModal .auth-brand-head{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+}
+#pinLockModal .auth-logo-frame{
+    width: 203px;
+    height: 203px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+}
+#pinLockModal .auth-logo-frame img{
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 10px 26px rgba(0, 0, 0, .55));
+}
+#pinLockModal .auth-brand-kicker{
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #4f9dff;
+}
+#pinLockModal .auth-brand-title{
+    margin: 6px 0 0;
+    font-size: 33px;
+    line-height: 1.3;
+    font-weight: 800;
+    color: #f4f8ff;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, .5);
+}
+#pinLockModal .auth-brand-sub{
+    margin: 8px 0 0;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #b9c8dc;
+}
+#pinLockModal .auth-brand-benefits{
+    display: flex;
+    flex-direction: column;
+    gap: 17px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+#pinLockModal .auth-brand-benefits li{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    font-size: 14.2px;
+    line-height: 1.4;
+    font-weight: 500;
+    color: #dce6f5;
+}
+#pinLockModal .auth-trust-note{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    max-width: 100%;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #a9bacd;
+}
+#pinLockModal .auth-trust-note i{ color: #5fb4ff; }
+#pinLockModal .auth-login-panel{
+    flex: 0 0 var(--auth-card-w);
+    width: var(--auth-card-w);
+    min-width: 0;
+    padding: 44px 27px 24px;
+    border: 1px solid rgba(120, 172, 255, .30);
+    border-radius: var(--auth-radius);
+    background:
+        linear-gradient(90deg, rgba(120, 160, 240, 0) 70%, rgba(120, 160, 240, .18) 100%),
+        linear-gradient(180deg, rgba(16, 40, 94, .74) 0%, rgba(12, 33, 78, .72) 18%, rgba(10, 25, 62, .70) 40%, rgba(9, 19, 48, .69) 60%, rgba(9, 17, 42, .70) 100%);
+    /* Glass: the courtyard photo shows through the card while the ink stays sharp. */
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    backdrop-filter: blur(16px) saturate(1.2);
+    color: var(--auth-ink-title);
+    box-shadow:
+        inset 0 1.5px 0 rgba(140, 200, 255, .55),
+        inset 1.5px 0 0 rgba(96, 170, 255, .30),
+        inset 0 -1px 0 rgba(70, 130, 230, .16),
+        0 0 70px rgba(28, 98, 240, .20),
+        0 28px 74px rgba(0, 0, 0, .46);
+}
+#pinLockModal .auth-form-heading{
+    margin: 0 0 18px;
+    text-align: center;
+}
+#pinLockModal .auth-kicker{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 0 12px;
+    font-size: 12.6px;
+    font-weight: 800;
+    letter-spacing: .2px;
+    text-align: center;
+    color: var(--auth-accent-ink);
+}
+#pinLockModal #pinLockTitle{
+    margin: 0 0 8px;
+    font-size: clamp(26px, 1.9875vw, 38px);
+    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: -.2px;
+    color: var(--auth-ink-title);
+}
+#pinLockModal #pinLockHint{
+    margin: 0;
+    font-size: 12.4px;
+    line-height: 1.8;
+    color: var(--auth-ink-hint);
+}
+#pinLockModal .auth-section-label{
+    margin: 22px 0 12px;
+    text-align: start;
+    font-size: 12px;
+    color: var(--auth-ink-muted);
+}
+#pinLockModal .auth-mode-grid{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    height: 58px;
+}
+#pinLockModal .auth-mode-button{
+    direction: rtl;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    height: 100%;
+    /* The bottom padding lifts the label 2.5px: the tab text sits low in the
+       capsule without it, because Tajawal's line box is taller than its ink. */
+    padding: 0 12px 5px;
+    border: 1px solid var(--auth-tab-line);
+    border-radius: 12px;
+    background: var(--auth-tab-bg);
+    color: var(--auth-tab-ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease;
+}
+#pinLockModal .auth-mode-button i{
+    font-size: 18px;
+    color: #b9c7dd;
+}
+#pinLockModal .auth-mode-button[aria-pressed="true"]{
+    border-color: rgba(120, 165, 255, .50);
+    background-color: rgb(1, 63, 193);
+    background-image: linear-gradient(180deg,
+        rgb(2, 85, 203) 0%,
+        rgb(0, 76, 205) 5%,
+        rgb(0, 63, 192) 14%,
+        rgb(0, 64, 198) 88%,
+        rgb(1, 105, 240) 93%,
+        rgb(2, 106, 241) 100%);
+    color: #fff;
+    box-shadow:
+        inset 0 1px 0 rgba(140, 205, 255, .16),
+        inset 0 -1px 0 rgba(160, 220, 255, .06),
+        0 0 16px 1px rgba(56, 120, 235, .28),
+        0 6px 18px rgba(37, 99, 235, .20);
+}
+#pinLockModal .auth-mode-button[aria-pressed="true"] i{
+    color: #fff;
+    font-size: 18px;
+}
+#pinLockModal .auth-login-form{
+    display: block;
+    margin: 0;
+}
+#pinLockModal .auth-field{
+    margin-top: 24px;
+    min-width: 0;
+}
+#pinLockModal .auth-field > label{
+    display: block;
+    margin: 0 0 7px;
+    font-size: 11.8px;
+    font-weight: 500;
+    color: var(--auth-ink-label);
+}
+#pinLockModal .auth-field input{
+    width: 100%;
+    height: 52px;
+    padding-block: 0;
+    padding-inline-start: 14px;
+    padding-inline-end: 48px;
+    border: 1px solid var(--auth-field-line);
+    border-radius: 13px;
+    background-color: var(--auth-field-bg);
+    background-repeat: no-repeat;
+    background-position: 14px center;
+    background-size: 23px 23px;
+    color: var(--auth-field-ink);
+    font-family: inherit;
+    font-size: 13.2px;
+    box-shadow: none;
+}
+#pinLockModal .auth-field-wrap{
+    position: relative;
+    display: flex;
+    min-width: 0;
+}
+#pinLockModal .auth-field-icon{
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 27px;
+    height: 27px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 21px;
+    line-height: 1;
+    stroke: var(--auth-field-icon-ink);
+    color: var(--auth-field-icon-ink);
+    pointer-events: none;
+}
+#pinLockModal .auth-field-icon-phone{ display: none; }
+#pinLockModal .auth-field input:focus{
+    outline: none;
+    border-color: rgba(47, 109, 240, .85);
+    box-shadow: 0 0 0 3px rgba(47, 109, 240, .18);
+}
+#pinLockModal .auth-password-wrap{ position: relative; display: flex; }
+#pinLockModal .auth-password-toggle{
+    position: absolute;
+    inset-inline-end: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--auth-ink-muted);
+    cursor: pointer;
+}
+#pinLockModal .auth-password-toggle i{ font-size: 24px; color: #cdd9ea; }
+#pinLockModal #pinErrorMsg{ color: var(--auth-error-ink); }
+#pinLockModal .auth-submit{
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    height: 55px;
+    margin-top: 25px;
+    padding: 0;
+    border: 0;
+    border-radius: 13px;
+    background-color: #0b65da;
+    background-image:
+        linear-gradient(180deg, rgba(0, 200, 255, .32) 0%, rgba(0, 200, 255, 0) 6%),
+        linear-gradient(180deg, rgba(0, 60, 255, 0) 58%, rgba(0, 60, 255, .29) 100%),
+        linear-gradient(90deg, #0b65da 0%, #246cda 55%, #3b72da 100%);
+    color: #fff;
+    font-family: inherit;
+    font-size: 14.6px;
+    font-weight: 700;
+    letter-spacing: .2px;
+    cursor: pointer;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .22),
+        0 12px 26px rgba(13, 118, 253, .18),
+        0 2px 6px rgba(4, 52, 150, .20);
+    transition: box-shadow .18s ease, filter .18s ease;
+}
+#pinLockModal .auth-links-row{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+}
+#pinLockModal .auth-link-button{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    font-size: 12.4px;
+    line-height: 1.5;
+    font-weight: 600;
+    color: var(--auth-accent-ink);
+    cursor: pointer;
+}
+#pinLockModal #managerSignupLink{
+    gap: 7px;
+    font-weight: 500;
+    color: var(--auth-ink-muted);
+}
+#pinLockModal #managerSignupLink i{
+    font-size: 13px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--auth-ink-hint);
+}
+#pinLockModal .auth-owner-help{
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px solid var(--auth-field-line);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .03);
+    color: var(--auth-ink-hint);
+}
+#pinLockModal .auth-owner-help summary{ color: var(--auth-ink-title); }
+#pinLockModal .text-amber-300{ color: #f3d08a; }
+#pinLockModal .auth-owner-help p, #pinLockModal .auth-owner-help label{ color: var(--auth-ink-hint); }
+#pinLockModal .auth-whatsapp-button{
+    width: 100%;
+    min-height: 40px;
+    border: 1px solid rgba(37, 211, 102, .45);
+    border-radius: 10px;
+    background: rgba(37, 211, 102, .12);
+    color: #7ef0a9;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+#pinLockModal .auth-help-note{ font-size: 11px; line-height: 1.8; }
+#pinLockModal .auth-pin-confirm{
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px solid rgba(34, 197, 94, .32);
+    border-radius: 12px;
+    background: rgba(34, 197, 94, .1);
+    color: #d6f0e0;
+    font-size: 12px;
+    line-height: 1.8;
+}
+#pinLockModal .auth-pin-confirm p{ margin: 0; color: #d6f0e0; }
+#pinLockModal .auth-pin-confirm-link{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 34px;
+    margin-top: 8px;
+    padding: 0 12px;
+    border: 1px solid rgba(37, 211, 102, .45);
+    border-radius: 9px;
+    background: rgba(37, 211, 102, .16);
+    color: #7ef0a9;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-decoration: none;
+}
+#pinLockModal .auth-pin-confirm-link i{ font-size: 13px; line-height: 1; }
+#pinLockModal .auth-security-note{
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    min-height: 45px;
+    margin: 20px 0 0;
+    padding: 5px 9px;
+    border: 1px solid rgba(34, 197, 94, .22);
+    border-radius: 22px;
+    background: rgba(34, 197, 94, .09);
+    color: #c8d6e4;
+    font-size: 12px;
+    line-height: 1.55;
+    text-align: center;
+}
+#pinLockModal .auth-page-foot{
+    position: static;
+    margin-top: auto;
+    inset-inline: auto;
+    bottom: auto;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: var(--auth-foot-h);
+    padding: 0 34px;
+    border-top: 1px solid var(--auth-foot-line);
+    background: var(--auth-foot-bg);
+    color: var(--auth-foot-ink);
+    font-size: 12px;
+}
+#pinLockModal .auth-foot-legal{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    min-width: 0;
+    white-space: nowrap;
+}
+#pinLockModal .auth-foot-legal a{
+    color: inherit;
+    text-decoration: none;
+}
+#pinLockModal .auth-foot-legal a{ position: relative; }
+#pinLockModal .auth-foot-sep{ opacity: .45; }
+#pinLockModal .auth-foot-love{
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+    white-space: nowrap;
+    color: var(--auth-foot-ink);
+}
+#pinLockModal .auth-foot-love i{ font-size: 19px; }
+html[data-theme="light"] #pinLockModal{
+    --auth-ink-title: #0f1a2b;
+    --c-primary-ink: #1d4ed8;
+    --auth-ink-hint: #57687e;
+    --auth-ink-label: #57687e;
+    --auth-ink-muted: #55657b;
+    --auth-accent-ink: #1d4ed8;
+    --auth-field-bg: #e9f0fa;
+    --auth-field-line: transparent;
+    --auth-field-ink: #101a2b;
+    --auth-field-ph: #93a2b6;
+    --auth-field-icon-ink: #60708a;
+    --auth-tab-bg: rgb(243, 247, 254);
+    --auth-tab-line: rgba(30, 70, 150, .10);
+    --auth-tab-ink: #37475c;
+    --auth-foot-bg: rgba(255, 255, 255, .96);
+    --auth-foot-line: #dce4f0;
+    --auth-foot-ink: #64748b;
+    --auth-error-ink: #be123c;
+    --auth-success-ink: #0A5B43;
+
+    color-scheme: light;
+    background: #eef3fb;
+}
+html[data-theme="light"] #pinLockModal .auth-shell{
+    background-color: #e9eef6;
+    background-image: url('../icons/auth-bg-light.webp');
+}
+html[data-theme="light"] #pinLockModal .auth-login-panel{
+    border: 1px solid rgba(126, 164, 226, .55);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .88) 0%, rgba(248, 251, 255, .86) 52%, rgba(238, 244, 255, .84) 100%);
+    -webkit-backdrop-filter: blur(16px) saturate(1.05);
+    backdrop-filter: blur(16px) saturate(1.05);
+    box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, .95),
+        inset 1px 0 0 rgba(255, 255, 255, .75),
+        0 0 60px rgba(80, 140, 240, .18),
+        0 26px 60px rgba(20, 40, 90, .16);
+}
+html[data-theme="light"] #pinLockModal .auth-mode-button i{ color: #2b5fb8; }
+html[data-theme="light"] #pinLockModal .auth-mode-button[aria-pressed="true"]{
+    border-color: transparent;
+    background: linear-gradient(180deg, rgb(36, 117, 244) 0%, rgb(5, 95, 242) 100%);
+    color: #fff;
+    box-shadow: 0 8px 22px rgba(37, 99, 235, .30);
+}
+html[data-theme="light"] #pinLockModal .auth-mode-button[aria-pressed="true"] i{ color: #fff; }
+html[data-theme="light"] #pinLockModal .auth-submit{
+    background-color: #0164fd;
+    background-image: linear-gradient(90deg, #0f7afc 0%, #0164fd 100%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .30),
+        0 12px 26px rgba(13, 118, 253, .22),
+        0 2px 6px rgba(4, 52, 150, .16);
+}
+html[data-theme="light"] #pinLockModal .auth-security-note{
+    border-color: transparent;
+    background: #f1f4f8;
+    color: #16233a;
+    font-weight: 700;
+}
+html[data-theme="light"] #pinLockModal .auth-brand-kicker{ color: #1553c8; }
+html[data-theme="light"] #pinLockModal .auth-brand-sub{ color: #4a5b70; }
+html[data-theme="light"] #pinLockModal .auth-trust-note{ color: #3d4c60; }
+html[data-theme="light"] #pinLockModal .auth-brand-title{
+    color: #101a2b;
+    text-shadow: 0 1px 14px rgba(255, 255, 255, .85);
+}
+html[data-theme="light"] #pinLockModal .auth-brand-benefits li{
+    color: #16233a;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, .8);
+}
+html[data-theme="light"] #pinLockModal .auth-logo-frame img{
+    filter: drop-shadow(0 10px 24px rgba(16, 26, 43, .18));
+}
+html[data-theme="light"] #pinLockModal .auth-trust-note{ color: #3c4a5f; }
+html[data-theme="light"] #pinLockModal .auth-owner-help{
+    border-color: rgba(16, 26, 43, .12);
+    background: #f4f8ff;
+}
+html[data-theme="light"] #pinLockModal .auth-pin-confirm{
+    border-color: rgba(16, 122, 66, .28);
+    background: #e9f9f0;
+    color: #12593a;
+}
+html[data-theme="light"] #pinLockModal .auth-pin-confirm p{ color: #12593a; }
+html[data-theme="light"] #pinLockModal .auth-pin-confirm-link{
+    border-color: rgba(16, 122, 66, .34);
+    background: #d6f2e2;
+    color: #0d6b3c;
+}
+html[data-theme="light"] #pinLockModal .auth-field-icon{ color: #60708a; stroke: #60708a; }
+html[data-theme="light"] #pinLockModal .auth-password-toggle i{ color: #60708a; }
+html[data-theme="light"] #pinLockModal .text-amber-300{ color: #8a5a12; }
+html[data-theme="light"] #pinLockModal .auth-whatsapp-button{
+    border-color: rgba(16, 122, 66, .38);
+    background: #dcf6e7;
+    color: #0d6b3c;
+}
+@media (min-width: 1920px){
+#pinLockModal .auth-stage{
+        max-width: 1800px;
+        margin-inline: auto;
+        --auth-card-w: 560px;
+        --auth-brand-w: 340px;
+        --auth-gap: 180px;
+    }
+#pinLockModal .auth-logo-frame{ width: 230px; height: 230px; }
+#pinLockModal #pinLockTitle{ font-size: 33px; }
+#pinLockModal .auth-mode-grid{ height: 64px; }
+#pinLockModal .auth-mode-button{ font-size: 14.5px; }
+#pinLockModal .auth-field input{ height: 58px; font-size: 14.5px; }
+#pinLockModal .auth-submit{ height: 62px; font-size: 16px; }
+#pinLockModal .auth-brand-title{ font-size: 30px; }
+#pinLockModal .auth-brand-benefits li{ font-size: 15px; }
+}
+@media (max-width: 1360px){
+#pinLockModal{
+        --auth-gutter: 36px;
+        --auth-card-w: 460px;
+        --auth-brand-w: 270px;
+        --auth-gap: 72px;
+    }
+#pinLockModal .auth-logo-frame{ width: 176px; height: 176px; }
+#pinLockModal .auth-brand-title{ font-size: 25px; }
+}
+@media (max-width: 899px){
+#pinLockModal{
+        --auth-gutter: 18px;
+        margin: 0;
+        align-items: flex-start;
+        justify-content: flex-start;
+        overflow-y: auto;
+    }
+#pinLockModal .auth-shell{
+        flex: 1 0 auto;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        background-image: url('../icons/auth-bg-dark-sm.webp');
+        min-height: 100dvh;
+        height: auto;
+        overflow: visible;
+        background-position: 60% center;
+    }
+html[data-theme="light"] #pinLockModal .auth-shell{
+        background-image: url('../icons/auth-bg-light-sm.webp');
+    }
+#pinLockModal .auth-stage{
+        flex: 0 0 auto;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        gap: 18px;
+        padding: 26px 18px 28px;
+    }
+#pinLockModal .auth-brand-panel{
+        flex: 0 0 auto;
+        width: 100%;
+        min-width: 0;
+        align-items: center;
+        gap: 0;
+    }
+#pinLockModal .auth-brand-kicker, #pinLockModal .auth-brand-title, #pinLockModal .auth-brand-sub{ display: none; }
+#pinLockModal .auth-logo-frame{ width: 128px; height: 128px; }
+#pinLockModal .auth-brand-title{ font-size: 21px; }
+#pinLockModal .auth-brand-benefits, #pinLockModal .auth-trust-note{ display: none; }
+#pinLockModal .auth-login-panel{
+        flex: 0 0 auto;
+        width: 100%;
+        max-width: 480px;
+        min-width: 0;
+        box-sizing: border-box;
+        margin-inline: auto;
+        padding: 26px 18px 20px;
+    }
+#pinLockModal #pinLockTitle{ font-size: 24px; }
+#pinLockModal .auth-mode-grid{ height: 52px; gap: 10px; }
+#pinLockModal .auth-mode-button{ font-size: 12.5px; padding: 0 8px; }
+#pinLockModal .auth-mode-button i{ font-size: 16px; }
+#pinLockModal .auth-field{ margin-top: 18px; }
+#pinLockModal .auth-field input{ height: 48px; }
+#pinLockModal .auth-submit{ height: 50px; margin-top: 20px; }
+#pinLockModal .auth-page-foot{
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px 14px;
+        height: auto;
+        padding: 12px 18px;
+        font-size: 12px;
+    }
+#pinLockModal .auth-foot-legal{
+        flex-wrap: wrap;
+        justify-content: center;
+        white-space: normal;
+        row-gap: 2px;
+    }
+}
+@media (max-width: 420px){
+#pinLockModal .auth-stage{ gap: 12px; padding-block: 18px 20px; }
+#pinLockModal .auth-logo-frame{ width: 96px; height: 96px; }
+html[data-theme="light"] #pinLockModal .auth-logo-frame img{
+        filter: drop-shadow(0 8px 20px rgba(20, 40, 90, .22));
+    }
+html[data-theme="dark"] #pinLockModal .auth-logo-frame img, html:not([data-theme="light"]) #pinLockModal .auth-logo-frame img{
+        filter: drop-shadow(0 10px 26px rgba(3, 10, 30, .70)) drop-shadow(0 0 16px rgba(120, 170, 255, .18));
+    }
+#pinLockModal .auth-brand-title{ font-size: 19px; }
+#pinLockModal .auth-login-panel{ padding: 20px 14px 16px; }
+#pinLockModal #pinLockTitle{ font-size: 22px; }
+#pinLockModal .auth-mode-button{ font-size: 12px; gap: 5px; }
+}
+@media (max-width: 430px){
+#pinLockModal .auth-shell{ padding-bottom: 20px; }
+#pinLockModal .auth-stage{ flex: 1 1 auto; gap: 10px; padding-block: 8px; padding-block-start: 26px; }
+#pinLockModal .auth-brand-panel{ margin-top: auto; }
+#pinLockModal .auth-login-panel{ margin-bottom: auto; }
+#pinLockModal .auth-logo-frame{ width: 96px; height: 96px; }
+#pinLockModal .auth-login-panel{ padding: 12px 14px 10px; }
+#pinLockModal .auth-form-heading{ margin-bottom: 10px; }
+#pinLockModal .auth-kicker{ margin-bottom: 6px; font-size: 12px; }
+#pinLockModal #pinLockTitle{ margin-bottom: 6px; font-size: 20px; }
+#pinLockModal #pinLockHint{ font-size: 12px; line-height: 1.35; }
+#pinLockModal .auth-section-label{ margin-top: 10px; margin-bottom: 6px; }
+#pinLockModal .auth-mode-grid{ height: 44px; }
+#pinLockModal .auth-field{ margin-top: 10px; }
+#pinLockModal .auth-field > label{ margin-bottom: 4px; font-size: 12px; }
+#pinLockModal .auth-field input{ height: 48px; font-size: 16px; }
+#pinLockModal .auth-submit{ height: 46px; margin-top: 10px; font-size: 14px; }
+#pinLockModal .auth-links-row{ margin-top: 8px; gap: 2px; }
+#pinLockModal .auth-link-button{ font-size: 12px; }
+#pinLockModal .auth-security-note{ margin-top: 8px; padding-block: 2px; font-size: 12px; line-height: 1.35; }
+#pinLockModal .auth-page-foot{ padding: 6px 12px; font-size: 12px; gap: 2px 10px; }
+#pinLockModal .auth-foot-legal{ row-gap: 0; }
+}
 @keyframes app-splash-out { to { opacity: var(--opacity-0); visibility: hidden; } }
-@keyframes app-splash-logo { from { opacity: var(--opacity-0); transform: scale(.82); } to { opacity: var(--opacity-100); transform: scale(1); } }
-@keyframes app-splash-fade { from { opacity: var(--opacity-0); } to { opacity: var(--opacity-100); } }
-@keyframes app-splash-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }

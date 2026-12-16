@@ -113,7 +113,8 @@ test('every external stylesheet and script host is permitted by the CSP (none to
 
 test('Tailwind is served from a local built stylesheet, not the browser CDN', () => {
     assert.ok(!html.includes('cdn.tailwindcss.com'), 'the browser Tailwind CDN must not be loaded');
-    assert.match(html, /<link rel="stylesheet" href="css\/tailwind\.css\?v=[0-9a-f]+">/);
+    // زي style.css بالظبط: الوسم ممكن يكون مؤجل بـmedia="print" data-defer-media (js/ui-prefs.js بيحوّله لـall).
+    assert.match(html, /<link rel="stylesheet" href="css\/tailwind\.css\?v=[0-9a-f]+"(?: media="print" data-defer-media)?>/);
     const css = fs.readFileSync(path.join(root, 'css', 'tailwind.css'), 'utf8');
     assert.ok(css.includes('.flex'), 'the built stylesheet must contain Tailwind utilities');
     assert.ok(css.includes('.min-h-screen'));

@@ -2,6 +2,8 @@
 
 declare function paymentNoteForDisplay(note: unknown): string;
 declare function readUiPrefs(): { theme?: string; assistantIntroSeen?: Record<string, boolean>; [key: string]: unknown };
+// سطر الإصدار وختم التثبيت: js/release-line.js بقى داخل tsconfig include، فتعريفاته
+// بتوصل لـjs/settings.js من الملف نفسه — مفيش داعي لإعلانات مكررة هنا.
 declare function writeUiPrefs(patch: Record<string, unknown>): void;
 // Extended gradually as more modules move under TypeScript checking.
 
