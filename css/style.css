@@ -2950,10 +2950,10 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     isolation: isolate;
     display: flex;
     align-items: center;
-    gap: var(--space-80);
+    gap: var(--ds-space-3);
     min-width: 0;
     min-height: 6.4rem;
-    padding: var(--space-95) var(--space-100);
+    padding: var(--ds-space-4);
     overflow: hidden;
     border: 1px solid var(--settings-line);
     border-radius: var(--ds-radius-modal-card);
@@ -3015,18 +3015,18 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
 #settingsModal .settings-card-copy {
     display: flex;
     flex-direction: column;
-    gap: var(--space-20);
+    gap: var(--ds-space-1);
     flex: 1 1 auto;
     min-width: 0;
 }
 #settingsModal .settings-card-copy b {
     color: var(--settings-text);
-    font-size: var(--font-86);
+    font-size: var(--ds-text-body);
     font-weight: var(--weight-900);
 }
 #settingsModal .settings-card-copy small {
     color: var(--settings-muted);
-    font-size: var(--font-64);
+    font-size: var(--ds-text-caption);
     line-height: var(--leading-160);
 }
 #settingsModal .settings-card-arrow {
@@ -8088,6 +8088,33 @@ body.owner-mode .header-sync-dot { display: none; }
 #assistantModal .assistant-send-button:disabled { background: var(--wa-green); border-color: var(--wa-green); color: var(--wa-green-ink); opacity: var(--opacity-55); }
 #assistantModal .assistant-tick { color: #667781; font-size: 11px; }
 #assistantModal .assistant-send-button:hover { background: color-mix(in srgb, var(--wa-green) 88%, black); }
+/* مودال عم عبده في الوضع الليلي: نفس تكوين واتساب (فقاعات وذيل ويوم وخانة كتابة)
+   لكن على توكنز الثيم الليلي، بدل الأبيض والكريمي اللي كان بيقعد جوه بوابة ليلية. */
+[data-theme="dark"] #assistantModal {
+    --wa-user: color-mix(in srgb, var(--ds-primary) 30%, var(--ds-surface-2));
+    --wa-panel: var(--ds-bg);
+    --wa-composer: var(--ds-surface);
+}
+[data-theme="dark"] #assistantModal .assistant-log { background-color: var(--ds-bg); background-image: none; }
+[data-theme="dark"] #assistantModal .assistant-msg.is-bot .assistant-bubble { background: var(--ds-surface-2); color: var(--ds-text); }
+[data-theme="dark"] #assistantModal .assistant-msg.is-bot .assistant-bubble::before { background: var(--ds-surface-2); }
+[data-theme="dark"] #assistantModal .assistant-msg.is-user .assistant-bubble { background: var(--wa-user); color: var(--ds-text); }
+[data-theme="dark"] #assistantModal .assistant-msg.is-user .assistant-bubble::after { background: var(--wa-user); }
+[data-theme="dark"] #assistantModal .assistant-day > span { background: var(--ds-surface-2); color: var(--ds-text-3); box-shadow: none; }
+[data-theme="dark"] #assistantModal .assistant-message-meta,
+[data-theme="dark"] #assistantModal .assistant-msg.is-user .assistant-message-meta { color: var(--ds-text-3); }
+[data-theme="dark"] #assistantModal .assistant-tick { color: var(--ds-text-3); }
+[data-theme="dark"] #assistantModal .assistant-bubble .assistant-row { border-color: var(--ds-line); }
+[data-theme="dark"] #assistantModal .assistant-bubble .assistant-answer-title { color: var(--ds-primary-ink); }
+[data-theme="dark"] #assistantModal .assistant-bubble .assistant-answer-subtitle { color: var(--ds-text-3); }
+[data-theme="dark"] #assistantModal .assistant-head { background: var(--ds-surface); border-bottom: var(--ds-border-1) solid var(--ds-line); }
+[data-theme="dark"] #assistantModal .assistant-head-copy h3 { color: var(--ds-text); }
+[data-theme="dark"] #assistantModal .assistant-head-copy p { color: var(--ds-text-3); }
+[data-theme="dark"] #assistantModal .assistant-icon-button { color: var(--ds-text-3); }
+[data-theme="dark"] #assistantModal .assistant-icon-button:hover { color: var(--ds-text); }
+[data-theme="dark"] #assistantModal .assistant-form { background: var(--ds-surface); }
+[data-theme="dark"] #assistantModal .assistant-composer-frame { background: var(--ds-surface-2); box-shadow: none; }
+[data-theme="dark"] #assistantModal .assistant-composer-frame:focus-within { background: var(--ds-surface-2); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ds-primary) 45%, transparent); }
 
 /* الطباعة على الموبايل: شريط الطباعة كله بيتلم في زرار واحد ٤٤px، وبيفتح بنفس الأدوات. */
 .report-print-toggle { display: none; }
