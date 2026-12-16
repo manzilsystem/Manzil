@@ -188,7 +188,8 @@ test('owner can print a unit-scoped receipt with all distributed months and save
     printWindow.printed = false;
     printDocument.listeners['receiptPrintButton:click']();
     assert.equal(printWindow.printed, true, 'the print button is wired from the opener');
-    assert.match(printDocument.html, /@page \{ margin:10mm; \}/);
+    // الورقة لازم تكون A4 صريحة، وإلا المعاينة والطبع بياخدوا مقاس الطابعة الافتراضي.
+    assert.match(printDocument.html, /@page \{ size:A4; margin:10mm; \}/);
     assert.match(printDocument.html, /thead \{ display:table-header-group/);
     assert.match(printDocument.html, /<tr class="closing-row"><td colspan="4" class="closing">[\s\S]*class="total"[\s\S]*<footer>[\s\S]*<\/footer>\s*<\/td><\/tr><\/tbody>/);
     assert.doesNotMatch(printDocument.html, /999/);
