@@ -85,13 +85,16 @@ BEGIN
         INSERT INTO public.notification_preferences (building_id, kind, enabled)
             VALUES (b, 'login_new_device', false) ON CONFLICT DO NOTHING;
     END IF;
+    -- محتوى الإشعار immutable (تريجر protect_notification_fields)، فبنمسح الصف بدل ما
+    -- نغيّر وقته، وبنرجّع حالة الجهاز كأنه أول مرة: كده السقف مش بيمنع والفحص بيقيس
+    -- اللي إحنا عايزينه — إن تفضيل مقفول مش بيمنع التنبيه الأمني.
+    DELETE FROM public.notifications WHERE target_user_id = u;
     UPDATE public.login_devices SET notified_at = null, login_count = 1
         WHERE user_id = u AND fingerprint = fp_new;
-    UPDATE public.notifications SET created_at = now() - interval '2 days' WHERE target_user_id = u;
     status := public.login_device_touch(u, fp_new, 'safari ios', 'ios', null);
     IF status <> 'notified' THEN RAISE EXCEPTION 'security alert must ignore the building preference, got %', status; END IF;
     SELECT count(*) INTO n FROM public.notifications WHERE target_user_id = u;
-    IF n <> 2 THEN RAISE EXCEPTION 'expected a second alert after the 24h window, got %', n; END IF;
+    IF n <> 1 THEN RAISE EXCEPTION 'expected the alert to land despite the disabled preference, got %', n; END IF;
 
     -- 7ب) حساب مش مرتبط بأي مبنى ولا شقة: الإشعار بيتبعت بوش بس، والدالة مابتفشلش
     INSERT INTO public.profiles (id) VALUES (nob) ON CONFLICT DO NOTHING;
