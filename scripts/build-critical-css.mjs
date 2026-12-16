@@ -263,15 +263,24 @@ async function extract(port) {
         const rules = new Map()
         for (const state of STATES) await collect(browser, port, state, rules, sheets)
         const sorted = [...rules.values()].sort((a, b) => a.rank - b.rank || a.line - b.line || a.col - b.col)
-        const chunks = []
-        let openMedia = null
-        for (const r of sorted) {
-            if (r.media && r.media !== openMedia) { if (openMedia) chunks.push('}'); chunks.push('@media ' + r.media + '{'); openMedia = r.media }
-            else if (!r.media && openMedia) { chunks.push('}'); openMedia = null }
-            chunks.push(r.selector + '{' + r.body + '}')
+        const emit = (list) => {
+            const chunks = []
+            let openMedia = null
+            for (const r of list) {
+                if (r.media && r.media !== openMedia) { if (openMedia) chunks.push('}'); chunks.push('@media ' + r.media + '{'); openMedia = r.media }
+                else if (!r.media && openMedia) { chunks.push('}'); openMedia = null }
+                chunks.push(r.selector + '{' + r.body + '}')
+            }
+            if (openMedia) chunks.push('}')
+            return chunks.join('\n')
         }
-        if (openMedia) chunks.push('}')
-        const rulesCss = chunks.join('\n')
+        // قواعد tailwind.css بتتنقل جوّه @layer utilities زي ما هي في ملفها الأصلي. من غير الطبقة
+        // دي بتفضل «غير متطبَّقة» فبتغلب قواعد style.css اللي كانت بتغلبها، والفرق بيبان في
+        // شاشات التطبيق الداخلية (زر «رجوع» في التحصيل اتحرك ٥٥ بكسل). الطبقة بترجّع الشلال زي ما كان.
+        const tailwindRules = sorted.filter((r) => r.rank === 0)
+        const otherRules = sorted.filter((r) => r.rank !== 0)
+        const tailwindCss = tailwindRules.length ? '@layer utilities{\n' + emit(tailwindRules) + '\n}' : ''
+        const rulesCss = [tailwindCss, emit(otherRules)].filter(Boolean).join('\n')
         const keyframes = collectKeyframes(rulesCss)
         const css = keyframes ? rulesCss + '\n' + keyframes : rulesCss
         console.error('DEBUG states=' + STATES.length + ' sheets=' + sheets.size + ' rules=' + rules.size + ' keyframeBlocks=' + (keyframes ? keyframes.split('@keyframes').length - 1 : 0))

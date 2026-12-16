@@ -18,18 +18,44 @@
     window.manzilShellReady = ready;
     if (!placeholders.length) { resolveShell(true); return; }
 
+    // أوراق الأنماط المؤجلة (style.css وds-* وغيرها) بتحكم شاشات التطبيق الداخلية، وبتوصل
+    // بعد شاشة الدخول عن قصد. لو أي شاشة داخلية اتفتحت قبلها بترسم مرة بقواعد ناقصة ومرة
+    // بالقواعد الكاملة، والمستخدم يشوف العناصر بتتحرك. فبنستنى تحميلها قبل ما نعلن الجاهزية،
+    // وبسقف زمني عشان عطل في الشبكة ما يعلّقش الدخول.
+    const STYLE_WAIT_MS = 8000;
+    // الورقة بتتحمّل بـmedia="print" وjs/ui-prefs.js بيحوّلها لـall لما توصل. فالمهم مش وجود
+    // link.sheet بس، المهم إنها بقت مطبَّقة فعلاً (media = all). بنستنى الحالة دي بحد أقصى.
+    function whenStylesReady() {
+        if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return Promise.resolve();
+        const links = /** @type {HTMLLinkElement[]} */ (Array.from(document.querySelectorAll('link[data-defer-media]')));
+        if (!links.length) return Promise.resolve();
+        const allApplied = () => links.every((link) => link.media === 'all');
+        if (allApplied()) return Promise.resolve();
+        return new Promise((resolve) => {
+            const started = Date.now();
+            const tick = () => {
+                if (allApplied() || Date.now() - started >= STYLE_WAIT_MS) { resolve(); return; }
+                setTimeout(tick, 40);
+            };
+            setTimeout(tick, 40);
+        });
+    }
+
     let settled = false;
     let remaining = placeholders.length;
     const finish = () => {
         if (settled) return;
         settled = true;
-        resolveShell(true);
+        whenStylesReady().then(() => resolveShell(true));
     };
     const settleOne = () => {
         remaining -= 1;
         if (remaining <= 0) finish();
     };
-    const inject = () => {
+    const inject = async () => {
+        // الحزمة بتبني شاشات التطبيق الداخلية، فماينفعش تبدأ قبل ما أوراق الأنماط المؤجلة توصل:
+        // غير كده أي شاشة داخلية ممكن ترسم مرة ناقصة ومرة كاملة والعناصر تتحرك أمام المستخدم.
+        await whenStylesReady();
         for (const placeholder of placeholders) {
             const src = placeholder.getAttribute('src');
             if (!src) { settleOne(); continue; }
