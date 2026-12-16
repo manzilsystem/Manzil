@@ -2,20 +2,20 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 16/12 03:08 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 16/12 03:10 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
 - 1526 PR مدموجة على main كلها، منها 51 في آخر ٢٤ ساعة (محسوبة من آخر 91 دمج مقروءين من GitHub).
 - آخر دمج: #1759 fix(reports): centre KPI values on phones and tablets when they fit (16/12 02:55).
-- الموقع بيقدم النسخة 1.4.2 (manzil-b04916cda2) من الكوميت 7af2cb57 وآخر main هو aabde302، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-225e5a1542) وهي نفس آخر main.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1761 fix(forms): رسالة خطأ ثابتة تحت الحقل في المصروف والتحصيل بنمط الـDS: فحوصات شغالة: 12/19 خلصت.
-- نشر شغال: Deploy Pages على aabde302 (بيتنفذ من 16/12 02:55).
-- فحوصات main نفسه: 20/22 خلصت.
+- #1761 fix(forms): رسالة خطأ ثابتة تحت الحقل في المصروف والتحصيل بنمط الـDS: فحوصات شغالة: 13/19 خلصت.
+- مفيش نشر شغال دلوقتي.
+- فحوصات main نفسه: 23/24 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -29,7 +29,6 @@
 - #1682 chore(deps): bump actions/deploy-pages from 4 to 5: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1683 chore(deps): bump actions/configure-pages from 5 to 6: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1687 chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates: الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- نشر main (aabde302) لحد ما يبقى هو اللي على الموقع.
 
 ## الدليل من المصدر
 
@@ -47,7 +46,7 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | clean | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
-| [#1761](https://github.com/manzilsystem/Manzil/pull/1761) | fix(forms): رسالة خطأ ثابتة تحت الحقل في المصروف والتحصيل بنمط الـDS | 0ba5e031 | 12/19، فاشل 0، شغال 7 | blocked | فحوصات شغالة: 12/19 خلصت |
+| [#1761](https://github.com/manzilsystem/Manzil/pull/1761) | fix(forms): رسالة خطأ ثابتة تحت الحقل في المصروف والتحصيل بنمط الـDS | 0ba5e031 | 13/19، فاشل 0، شغال 6 | blocked | فحوصات شغالة: 13/19 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -83,14 +82,14 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: aabde302 (16/12 02:55)، فحوصات 20/22 خضر
-- آخر نشر ناجح على Pages: كوميت 7af2cb57 (16/12 02:40)
-- Deploy Pages aabde302: in_progress (16/12 02:55)
+- main: aabde302 (16/12 02:55)، فحوصات 23/24 خضر
+- آخر نشر ناجح على Pages: كوميت aabde302 (16/12 03:10)
+- Deploy Pages aabde302: completed/success (16/12 02:55)
 - Deploy Pages 7af2cb57: completed/success (16/12 02:23)
 - Deploy Pages 8c3b1988: completed/success (16/12 02:14)
 - Deploy Pages cb907442: completed/success (16/12 01:38)
 - Deploy Pages cd5c1185: completed/cancelled (16/12 01:33)
-- version.json على الموقع: version=1.4.2، release=manzil-b04916cda2
+- version.json على الموقع: version=1.4.2، release=manzil-225e5a1542
 
 ### ميجريشنز الإنتاج
 قاعدة الإنتاج مش معروضة في النسخة العامة لأن الريبو عام. النسخة الخاصة بتتولد عند الطلب وما بتتنشرش.
