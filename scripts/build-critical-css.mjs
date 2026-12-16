@@ -22,7 +22,15 @@ function serve() {
     })
 }
 
-const isStyleSheet = (url) => /\/css\/style\.css(\?|$)/.test(url || '')
+// ترتيب الورق في الصفحة = ترتيب الشلال. الملف الحرج بيجمع من كل ورقة بتشارك في أول رسمة
+// لشاشة الدخول، بنفس ترتيبها، عشان القواعد المتأخرة تفضل هي اللي بتفوز زي ما هي في المتصفح.
+const CRITICAL_SHEETS = ['css/tailwind.css', 'css/style.css', 'css/ds-tokens.css', 'css/ds-components.css', 'css/login.css']
+const sheetRank = (url) => {
+    const clean = String(url || '').replace(/\?.*$/, '').replace(/^.*?\/(css\/[^/]+)$/, '$1')
+    const index = CRITICAL_SHEETS.indexOf(clean)
+    return index === -1 ? -1 : index
+}
+const isStyleSheet = (url) => sheetRank(url) !== -1
 
 const STATES = [
     { width: 390, theme: 'dark' }, { width: 390, theme: 'light' },
@@ -113,12 +121,15 @@ async function collect(browser, port, state, rules, sheets) {
             try { matched = await cdp.send('CSS.getMatchedStylesForNode', { nodeId }) } catch { continue }
             for (const m of matched.matchedCSSRules || []) {
                 const rule = m.rule
-                if (!isStyleSheet(sheets.get(rule.styleSheetId))) continue
+                const sheetUrl = sheets.get(rule.styleSheetId)
+                if (!isStyleSheet(sheetUrl)) continue
                 const range = rule.style && rule.style.range
                 if (!range) continue
-                const key = range.startLine + ':' + range.startColumn
+                // المفتاح لازم يشمل الورقة: أرقام السطور بتتكرر بين الملفات، فمن غيرها قواعد
+                // login.css كانت هتتخلط بقواعد style.css وتضيع.
+                const key = sheetUrl + ':' + range.startLine + ':' + range.startColumn
                 if (rules.has(key)) continue
-                rules.set(key, { line: range.startLine, col: range.startColumn, selector: rule.selectorList.text, body: rule.style.cssText, media: (rule.media || []).map((x) => x.text).filter((t) => t && t.trim() && t.trim() !== 'all').join(' ') })
+                rules.set(key, { rank: sheetRank(sheetUrl), line: range.startLine, col: range.startColumn, selector: rule.selectorList.text, body: rule.style.cssText, media: (rule.media || []).map((x) => x.text).filter((t) => t && t.trim() && t.trim() !== 'all').join(' ') })
             }
         }
     } finally {
@@ -190,7 +201,13 @@ async function validate(browser, port, css, rules) {
         }
     }
     for (const name of used) if (!declared.has(name)) problems.push('animation "' + name + '" has no @keyframes in the file, so it would never run')
-    if (/url\(/i.test(css)) problems.push('the file pulls in an image or font request')
+    // url() مسموح بس لو الملف موجود فعلاً (صورة خلفية شاشة الدخول مثلًا)؛ رابط مكسور بيسيب فراغ.
+    for (const m of css.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/gi)) {
+        const ref = m[1].trim()
+        if (/^(data:|https?:)/i.test(ref)) continue
+        const candidates = [path.join(root, 'css', ref), path.join(root, ref), path.join(root, 'icons', path.basename(ref)), path.join(root, 'fonts', path.basename(ref))]
+        if (!candidates.some((candidate) => fs.existsSync(candidate))) problems.push('the file references a missing asset: ' + ref)
+    }
 
     const ctx = await browser.newContext({ viewport: { width: 390, height: 900 } })
     try {
@@ -204,7 +221,18 @@ async function validate(browser, port, css, rules) {
             const parsed = count(el.sheet ? el.sheet.cssRules : [])
             const dead = []
             const DYNAMIC = /:(hover|focus-visible|focus-within|focus|active|target|visited|checked|disabled|enabled|placeholder-shown|invalid|valid|indeterminate|open|autofill)\b/gi
-            const walk = (list) => { for (const r of list) { if (r.cssRules && !r.selectorText) { walk(r.cssRules); continue } if (!r.selectorText) continue; for (const part of r.selectorText.split(',')) {
+            const splitSelectors = (text) => {
+                const out = []; let depth = 0; let current = '';
+                for (const ch of text) {
+                    if (ch === '(' || ch === '[') depth += 1;
+                    else if (ch === ')' || ch === ']') depth -= 1;
+                    if (ch === ',' && depth === 0) { out.push(current); current = ''; continue; }
+                    current += ch;
+                }
+                if (current.trim()) out.push(current);
+                return out;
+            };
+            const walk = (list) => { for (const r of list) { if (r.cssRules && !r.selectorText) { walk(r.cssRules); continue } if (!r.selectorText) continue; for (const part of splitSelectors(r.selectorText)) {
                 const sel = part.trim().replace(/::[a-z-]+(\([^)]*\))?$/i, '').trim()
                 if (!sel || sel.includes('::')) continue
                 const base = sel.replace(DYNAMIC, '').trim()
@@ -234,7 +262,7 @@ async function extract(port) {
         const sheets = new Map()
         const rules = new Map()
         for (const state of STATES) await collect(browser, port, state, rules, sheets)
-        const sorted = [...rules.values()].sort((a, b) => a.line - b.line || a.col - b.col)
+        const sorted = [...rules.values()].sort((a, b) => a.rank - b.rank || a.line - b.line || a.col - b.col)
         const chunks = []
         let openMedia = null
         for (const r of sorted) {
