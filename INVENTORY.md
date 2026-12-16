@@ -2,20 +2,20 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 16/12 20:38 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 16/12 20:49 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
-- 1556 PR مدموجة على main كلها، منها 47 في آخر ٢٤ ساعة (محسوبة من آخر 95 دمج مقروءين من GitHub).
+- 1556 PR مدموجة على main كلها، منها 46 في آخر ٢٤ ساعة (محسوبة من آخر 95 دمج مقروءين من GitHub).
 - آخر دمج: #1794 perf(auth) مرحلة ٢: state.js وsettings.js بره سلسلة الإقلاع (16/12 20:08).
 - الموقع بيقدم النسخة 1.4.2 (manzil-7c247cca87) وهي نفس آخر main.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1795 perf(auth) مرحلة ٣: مكتبة Supabase بره سلسلة الإقلاع: فحوصات شغالة: 7/19 خلصت.
+- #1795 perf(auth) مرحلة ٣: مكتبة Supabase بره سلسلة الإقلاع: فحوصات شغالة: 18/19 خلصت.
 - مفيش نشر شغال دلوقتي.
-- فحوصات main نفسه: 28/29 خلصت.
+- فحوصات main نفسه: 30/31 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -47,7 +47,7 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | clean | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
-| [#1795](https://github.com/manzilsystem/Manzil/pull/1795) | perf(auth) مرحلة ٣: مكتبة Supabase بره سلسلة الإقلاع | 0f2ec2f1 | 7/19، فاشل 0، شغال 12 | blocked | فحوصات شغالة: 7/19 خلصت |
+| [#1795](https://github.com/manzilsystem/Manzil/pull/1795) | perf(auth) مرحلة ٣: مكتبة Supabase بره سلسلة الإقلاع | 0f2ec2f1 | 18/19، فاشل 0، شغال 1 | unstable | فحوصات شغالة: 18/19 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -83,7 +83,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 6dd4ce64 (16/12 20:08)، فحوصات 28/29 خضر
+- main: 6dd4ce64 (16/12 20:08)، فحوصات 30/31 خضر
 - آخر نشر ناجح على Pages: كوميت 6dd4ce64 (16/12 20:23)
 - Deploy Pages 6dd4ce64: completed/success (16/12 20:08)
 - Deploy Pages cc03a54d: completed/success (16/12 18:57)
