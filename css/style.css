@@ -1672,16 +1672,17 @@ nav[aria-label="التنقل الرئيسي"] .tab-btn .tab-badge {
     position: absolute;
     top: 1px;
     inset-inline-end: 2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-width: 1.1rem;
     height: 1.1rem;
     padding-inline: 3px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--ds-danger);
     color: var(--ds-text-inverse);
     font-size: 10px;
     font-weight: var(--weight-800);
-    line-height: 1.1rem;
-    text-align: center;
     pointer-events: none;
 }
 nav[aria-label="التنقل الرئيسي"] .tab-btn .tab-badge[hidden] { display: none; }

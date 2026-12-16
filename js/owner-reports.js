@@ -681,7 +681,8 @@ function renderReportsTabDecisionBadge() {
  * بدل ما يمسحه، لأن العدّاد تنبيه مش بيانات.
  */
 async function refreshReportsTabDecisionBadge() {
-    if (typeof supabaseClient === 'undefined' || !supabaseClient || !activeBuildingId) return;
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
+    if (typeof activeBuildingId === 'undefined' || !activeBuildingId) return;
     if (typeof currentUserRole !== 'undefined' && currentUserRole !== 'manager') return;
     try {
         const { count, error } = await supabaseClient
