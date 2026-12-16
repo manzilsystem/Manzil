@@ -5982,6 +5982,8 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
    الشريط بيلف والزرار بياخد عرضه الطبيعي، فبقى ٤٤px زي «تحصيل جديد». */
 #tab-expenses .section-toolbar { flex-wrap: wrap; gap: var(--space-50); }
 #tab-expenses .section-toolbar > .ds-btn { flex: 0 0 auto; }
+/* المصروفات: نصوص الصفوف على سلّم الديزاين سيستم بدل text-xs (١٢٫٧٥px) — نفس المقاس البصري أو أكبر، مفيش تغيير في الترتيب أو الوظيفة. */
+#tab-expenses p.text-xs { font-size: var(--ds-text-label); }
 /* «عرض المزيد» في شبكة المصروفات كان بيتمدّد على ارتفاع الصف (١١٦px على الديسكتوب). */
 #expenseCardsList .income-more-btn { align-self: start; }
 
