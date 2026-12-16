@@ -2,21 +2,20 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 16/12 08:14 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 16/12 08:15 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
 - 1537 PR مدموجة على main كلها، منها 58 في آخر ٢٤ ساعة (محسوبة من آخر 92 دمج مقروءين من GitHub).
 - آخر دمج: #1771 fix(push): أرقام الإشعار عربي-هندي وقت الإرسال (16/12 08:09).
-- الموقع بيقدم النسخة 1.4.2 (manzil-2e128fc59f) من الكوميت 12f08c40 وآخر main هو d8111cc9، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-2183021640) من الكوميت 24735411 وآخر main هو d8111cc9، يعني النشر لسه وراه.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1772 fix(portal): أرقام الشهر عربي-هندي في كارت البلاغ ونودال البلاغ: فحوصات شغالة: 14/19 خلصت.
+- #1772 fix(portal): أرقام الشهر عربي-هندي في كارت البلاغ ونودال البلاغ: فحوصات شغالة: 15/19 خلصت.
 - نشر شغال: Deploy Pages على d8111cc9 (بيتنفذ من 16/12 08:09).
-- نشر شغال: Deploy Pages على 24735411 (بيتنفذ من 16/12 08:02).
-- فحوصات main نفسه: 11/18 خلصت.
+- فحوصات main نفسه: 13/21 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -48,7 +47,7 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | clean | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
-| [#1772](https://github.com/manzilsystem/Manzil/pull/1772) | fix(portal): أرقام الشهر عربي-هندي في كارت البلاغ ونودال البلاغ | 0daa7afd | 14/19، فاشل 0، شغال 5 | blocked | فحوصات شغالة: 14/19 خلصت |
+| [#1772](https://github.com/manzilsystem/Manzil/pull/1772) | fix(portal): أرقام الشهر عربي-هندي في كارت البلاغ ونودال البلاغ | 0daa7afd | 15/19، فاشل 0، شغال 4 | blocked | فحوصات شغالة: 15/19 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -84,14 +83,14 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: d8111cc9 (16/12 08:09)، فحوصات 11/18 خضر
-- آخر نشر ناجح على Pages: كوميت 12f08c40 (16/12 06:59)
-- Deploy Pages d8111cc9: pending (16/12 08:09)
-- Deploy Pages 24735411: in_progress (16/12 08:02)
+- main: d8111cc9 (16/12 08:09)، فحوصات 13/21 خضر
+- آخر نشر ناجح على Pages: كوميت 24735411 (16/12 08:15)
+- Deploy Pages d8111cc9: in_progress (16/12 08:09)
+- Deploy Pages 24735411: completed/success (16/12 08:02)
 - Deploy Pages 12f08c40: completed/success (16/12 06:46)
 - Deploy Pages bb05d878: completed/success (16/12 06:04)
 - Deploy Pages 6129a646: completed/success (16/12 05:26)
-- version.json على الموقع: version=1.4.2، release=manzil-2e128fc59f
+- version.json على الموقع: version=1.4.2، release=manzil-2183021640
 
 ### ميجريشنز الإنتاج
 قاعدة الإنتاج مش معروضة في النسخة العامة لأن الريبو عام. النسخة الخاصة بتتولد عند الطلب وما بتتنشرش.
