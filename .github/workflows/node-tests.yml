@@ -81,6 +81,15 @@ jobs:
           PGDATABASE: manzil_test
         run: psql -v ON_ERROR_STOP=1 -f tests/owner-multi-unit.integration.sql
 
+      - name: Login devices (new-device alert thresholds, dedupe, privileges)
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: manzil_test
+        run: psql -v ON_ERROR_STOP=1 -f tests/login-devices.integration.sql
+
       - name: Owner PIN credential concurrency (two connections)
         env:
           PGHOST: localhost

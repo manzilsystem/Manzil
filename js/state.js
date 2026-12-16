@@ -250,6 +250,7 @@ function notificationBucket(notification) {
     if (/[?&]tab=reports\b/.test(path) || /[?&]report=/.test(path)) return 'reports';
     if (kind === 'payment' || kind === 'partial' || kind === 'unpaid' || kind === 'expense' || kind === 'collection_due') return 'money';
     if (kind === 'subscription') return 'subscriptions';
+    if (kind === 'login_new_device') return 'review';
     if (kind === 'review_needed' || kind === 'backup_stale' || kind === 'announcement') return 'review';
     return 'other';
 }
