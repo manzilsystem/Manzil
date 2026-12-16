@@ -9,14 +9,13 @@
 **إيه اللي خلص**
 - 1547 PR مدموجة على main كلها، منها 67 في آخر ٢٤ ساعة (محسوبة من آخر 93 دمج مقروءين من GitHub).
 - آخر دمج: #1783 fix(ds): مصروفات + كابشن الكارت الإحصائي على سلّم الديزاين سيستم (16/12 11:02).
-- الموقع بيقدم النسخة 1.4.2 (manzil-c45fd59526) من الكوميت 0bf47873 وآخر main هو dcc85c60، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-d98bb66e49) من الكوميت c256d9c1 وآخر main هو dcc85c60، يعني النشر لسه وراه.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
-- نشر شغال: Deploy Pages على dcc85c60 (بيتنفذ من 16/12 11:02).
-- نشر شغال: Deploy Pages على c256d9c1 (بيتنفذ من 16/12 11:00).
-- فحوصات main نفسه: 18/20 خلصت.
+- نشر شغال: Deploy Pages على dcc85c60 (في الطابور من 16/12 11:02).
+- فحوصات main نفسه: 20/23 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -84,14 +83,14 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: dcc85c60 (16/12 11:02)، فحوصات 18/20 خضر
-- آخر نشر ناجح على Pages: كوميت 0bf47873 (16/12 10:54)
-- Deploy Pages dcc85c60: pending (16/12 11:02)
-- Deploy Pages c256d9c1: in_progress (16/12 11:00)
+- main: dcc85c60 (16/12 11:02)، فحوصات 20/23 خضر
+- آخر نشر ناجح على Pages: كوميت c256d9c1 (16/12 11:13)
+- Deploy Pages dcc85c60: queued (16/12 11:02)
+- Deploy Pages c256d9c1: completed/success (16/12 11:00)
 - Deploy Pages 0bf47873: completed/success (16/12 10:39)
 - Deploy Pages 2a82ce05: completed/success (16/12 10:22)
 - Deploy Pages a5ae7ec9: completed/success (16/12 09:38)
-- version.json على الموقع: version=1.4.2، release=manzil-c45fd59526
+- version.json على الموقع: version=1.4.2، release=manzil-d98bb66e49
 
 ### ميجريشنز الإنتاج
 قاعدة الإنتاج مش معروضة في النسخة العامة لأن الريبو عام. النسخة الخاصة بتتولد عند الطلب وما بتتنشرش.
