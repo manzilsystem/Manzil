@@ -6259,15 +6259,15 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     background: var(--ds-surface-2); color: var(--ds-text-3);
 }
 .residents-search:focus-within { border-color: var(--ds-primary-line); color: var(--ds-text); }
-.residents-search input { flex: 1 1 auto; min-width: 0; background: transparent; border: 0; color: var(--ds-text); font-size: var(--font-75); outline: none; }
+.residents-search input { flex: 1 1 auto; min-width: 0; background: transparent; border: 0; color: var(--ds-text); font-size: var(--ds-text-caption); outline: none; }
 .residents-search input::placeholder { color: var(--ds-text-3); }
 /* الزر شكله من ds-btn--secondary؛ الكلاس ده بيفضل كخطاف للمقاس والحالة المفتوحة.
    الارتفاع مقفول على توكِن ٤٤px بتخصيص أعلى من ds-btn--sm، عشان الزرار مكانش ينزل لـ٣٢px
    على الشاشات الكبيرة (كان ٤٤px قبل الديزاين سيستم). */
 .residents-filter-btn.ds-btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-25);
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-space-1);
     min-width: var(--ds-control-h-lg); min-height: var(--ds-control-h-lg); flex-shrink: 0;
-    font-size: var(--font-75);
+    font-size: var(--ds-text-body);
 }
 /* على الموبايل الزرار أيقونة بس (aria-label + title بيقولوا هو بيعمل إيه) */
 .residents-filter-btn__label { display: none; }
@@ -6288,24 +6288,24 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 }
 
 .residents-chips {
-    display: flex; gap: var(--space-40); overflow-x: auto;
+    display: flex; gap: var(--ds-space-2); overflow-x: auto;
     padding-bottom: var(--space-15); scrollbar-width: none;
     /* شريط بيتسحب بترتيب: حشو على الطرفين وسناب، فأول شريحة بتظهر كاملة ومفيش قصّة على الحرف. */
-    padding-inline: var(--space-40); scroll-padding-inline: var(--space-40);
+    padding-inline: var(--ds-space-2); scroll-padding-inline: var(--ds-space-2);
     scroll-snap-type: x proximity; overscroll-behavior-x: contain;
 }
 .residents-chips::-webkit-scrollbar { display: none; }
 /* شرائح الحالة على توكِنات الديزاين سيستم: إطار وسطح ونص ونصف قطر وارتفاع ٤٤px من التوكِنات،
    والمقاسات والحشو زي ما هي عشان ترتيب الالتفاف على الموبايل ما يتغيّرش. */
 .residents-chip {
-    display: inline-flex; align-items: center; gap: var(--space-35); flex-shrink: 0;
-    min-height: var(--ds-control-h-lg); padding-inline: var(--space-55);
+    display: inline-flex; align-items: center; gap: var(--ds-space-1); flex-shrink: 0;
+    min-height: var(--ds-control-h-lg); padding-inline: var(--ds-space-2);
     border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-chip);
     background: var(--ds-surface-2);
-    color: var(--ds-text-3); font-size: var(--font-70); font-weight: var(--weight-700);
-    scroll-snap-align: start; scroll-margin-inline: var(--space-40);
+    color: var(--ds-text-3); font-size: var(--ds-text-label); font-weight: var(--weight-700);
+    scroll-snap-align: start; scroll-margin-inline: var(--ds-space-2);
 }
-.residents-chip b { font-size: var(--font-65); font-weight: var(--weight-800); opacity: var(--opacity-75); }
+.residents-chip b { font-size: var(--ds-text-caption); font-weight: var(--weight-800); opacity: var(--opacity-75); }
 .residents-chip.is-active { border-color: var(--ds-primary-line); color: var(--ds-text); background: var(--ds-primary-soft); }
 /* «مستحق» حالة، فبتاخد لون الحالة نفسه اللي بيستخدمه .ow-state.is-due في كارت الشقة —
    قبل كده نفس الحالة كانت بتطلع سماوي (info) هنا وذهبي هناك، فالفلتر كان بيتكلم لغة تانية. */
@@ -6366,15 +6366,15 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
    (استثناء من حد الـ12) وبيلتف بدل ما بيتقصّ، فالرقم والعملة بيظهروا كاملين ومش
    بيوصلوا لليبل. الليبل pointer-events: none فالضغط بيعدّي للزرار. */
 .floor-band-head {
-    position: relative; display: flex; align-items: center; gap: var(--space-50); width: 100%;
+    position: relative; display: flex; align-items: center; gap: var(--ds-space-2); width: 100%;
     min-height: 2.25rem; padding: var(--space-none); border: 0; background: transparent;
     color: var(--text-main); text-align: start;
 }
-.floor-band-side { display: inline-flex; align-items: center; gap: var(--space-35); min-width: 0; max-width: 42%; }
-.floor-band-label { position: absolute; inset-inline: 0; text-align: center; pointer-events: none; font-size: var(--font-70); font-weight: var(--weight-800); letter-spacing: var(--tracking-20); white-space: nowrap; }
-.floor-band-count { display: inline-flex; align-items: center; justify-content: center; min-width: 1.35rem; height: 1.35rem; padding-inline: var(--space-30); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--ds-text) 10%, transparent); color: var(--ds-text-3); font-size: var(--font-60); font-weight: var(--weight-800); }
+.floor-band-side { display: inline-flex; align-items: center; gap: var(--ds-space-1); min-width: 0; max-width: 42%; }
+.floor-band-label { position: absolute; inset-inline: 0; text-align: center; pointer-events: none; font-size: var(--ds-text-label); font-weight: var(--weight-800); letter-spacing: var(--tracking-20); white-space: nowrap; }
+.floor-band-count { display: inline-flex; align-items: center; justify-content: center; min-width: 1.35rem; height: 1.35rem; padding-inline: var(--ds-space-1); border-radius: var(--ds-radius-chip); background: color-mix(in srgb, var(--ds-text) 10%, transparent); color: var(--ds-text-3); font-size: var(--ds-text-caption); font-weight: var(--weight-800); }
 .floor-band-flag { min-width: 0; color: var(--ds-danger); font-size: var(--font-70); font-weight: var(--weight-800); white-space: normal; line-height: var(--leading-140); }
-.floor-band-chevron { margin-inline-start: auto; color: var(--ds-text-3); font-size: var(--font-70); transition: transform var(--motion-200) var(--ease-standard); }
+.floor-band-chevron { margin-inline-start: auto; color: var(--ds-text-3); font-size: var(--ds-text-label); transition: transform var(--motion-200) var(--ease-standard); }
 .floor-band-head[aria-expanded="true"] .floor-band-chevron { transform: rotate(180deg); }
 
 /* على ≤٤٠٠px الليبل المتوسّط بـabsolute كان بيلمس فلاج المتأخرات لما الخط يترفع
@@ -6419,16 +6419,16 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
 .floor-band-tiles[data-collapsed="true"] { display: none; }
 
 .apt-tile {
-    display: flex; flex-direction: column; gap: var(--space-25);
-    min-height: 5.5rem; padding: var(--space-60); text-align: start;
+    display: flex; flex-direction: column; gap: var(--ds-space-1);
+    min-height: 5.5rem; padding: var(--ds-space-3); text-align: start;
     border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-card-fixed);
     background: var(--ds-surface-2);
     color: var(--ds-text);
 }
 .apt-tile:hover { border-color: var(--ds-primary-line); }
-.apt-tile-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-40); }
+.apt-tile-top { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-2); }
 .apt-tile-num { font-size: var(--font-105); font-weight: var(--weight-800); line-height: var(--leading-120); font-variant-numeric: tabular-nums; }
-.apt-tile-badge { font-size: var(--font-60); font-weight: var(--weight-800); padding: var(--space-10) var(--space-40); border-radius: var(--ds-radius-chip); border: var(--ds-border-1) solid transparent; white-space: nowrap; }
+.apt-tile-badge { font-size: var(--ds-text-caption); font-weight: var(--weight-800); padding: var(--ds-space-1) var(--ds-space-2); border-radius: var(--ds-radius-chip); border: var(--ds-border-1) solid transparent; white-space: nowrap; }
 /* A long apartment or owner name used to stay on one line, so the tile grew past the
    phone edge (46px of page scroll at 320). It wraps now: two lines at most, and the
    12px font never shrinks below the readable minimum he set for on-screen text. */
