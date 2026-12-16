@@ -1665,6 +1665,26 @@ nav[aria-label="التنقل الرئيسي"] .tab-btn i { color: inherit; }
 nav[aria-label="التنقل الرئيسي"] .tab-btn.active { color: var(--c-primary-ink); font-weight: var(--weight-800); background: color-mix(in srgb, var(--c-primary) 14%, transparent); }
 .tab-btn:hover { background: color-mix(in srgb, var(--c-primary) 8%, transparent); }
 .tab-btn.active i { transform: scale(1.15); transition: transform var(--motion-200); }
+/* عدّاد تاب التقارير: قرارات ملاك مستنية إرسال على واتساب. رقم صغير فوق يمين الأيقونة،
+   ومخفي تمامًا لما يبقى صفر (js/owner-reports.js بيقلب hidden). */
+.tab-btn { position: relative; }
+nav[aria-label="التنقل الرئيسي"] .tab-btn .tab-badge {
+    position: absolute;
+    top: 1px;
+    inset-inline-end: 2px;
+    min-width: 1.1rem;
+    height: 1.1rem;
+    padding-inline: 3px;
+    border-radius: 999px;
+    background: var(--ds-danger);
+    color: var(--ds-text-inverse);
+    font-size: 10px;
+    font-weight: var(--weight-800);
+    line-height: 1.1rem;
+    text-align: center;
+    pointer-events: none;
+}
+nav[aria-label="التنقل الرئيسي"] .tab-btn .tab-badge[hidden] { display: none; }
 #cashFlowChartContainer > div { min-width: 0; }
 .quick-action {
     min-height: 72px;
