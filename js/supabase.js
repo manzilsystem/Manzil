@@ -154,12 +154,23 @@ function setAuthModal(visible, message = '', tone = '') {
     setModalVisibility(modal, visible);
     const error = document.getElementById('pinErrorMsg');
     if (error) {
-        error.textContent = message;
-        error.classList.toggle('hidden', !message);
+        // الرسالة إما نص واحد، أو {text, example}: سطر المطلوب وتحته سطر المثال الأصغر.
+        const payload = message && typeof message === 'object' ? message : { text: message };
+        const text = String(payload.text || '');
+        const example = String(payload.example || '');
+        const textNode = document.getElementById('pinErrorText');
+        const exampleNode = document.getElementById('pinErrorExample');
+        if (textNode) textNode.textContent = text;
+        else error.textContent = text;
+        if (exampleNode) {
+            exampleNode.textContent = example;
+            exampleNode.classList.toggle('hidden', !example);
+        }
+        error.classList.toggle('hidden', !text && !example);
         // Waiting for activation is information, not an error: no alarm colour.
-        const informational = typeof isPendingActivationMessage === 'function' && isPendingActivationMessage(message);
+        const informational = typeof isPendingActivationMessage === 'function' && isPendingActivationMessage(text);
         // نبرة السطر تتحدد بكلاس على نفس العنصر: تقدّم، نجاح، خبر، وإلا خطأ.
-        const statusTone = !message ? '' : informational ? 'info' : (tone === 'progress' || tone === 'success' || tone === 'info' ? tone : 'error');
+        const statusTone = !text ? '' : informational ? 'info' : (tone === 'progress' || tone === 'success' || tone === 'info' ? tone : 'error');
         error.classList.toggle('text-rose-400', !informational);
         error.classList.toggle('text-indigo-300', informational);
         error.classList.toggle('is-status-progress', statusTone === 'progress');
@@ -189,9 +200,32 @@ function isOwnerLoginNetworkFailure(error, details) {
     return !(status > 0) && !details?.error;
 }
 
-function showSupabaseError(message) {
+function showSupabaseError(message, example = '') {
     // رسالة الخطأ على شاشة الدخول: عربي دايمًا، والتفاصيل الخام في الكونسول بس.
-    setAuthModal(true, typeof manzilUserError === 'function' ? manzilUserError(message) : message);
+    const text = typeof manzilUserError === 'function' ? manzilUserError(message) : message;
+    setAuthModal(true, example ? { text, example } : text);
+}
+
+/** عزل اتجاهي لرقم لاتيني جوّه جملة عربية (LRI…PDI) عشان الأرقام والرموز ما تتقلبش. */
+function isolateLtr(value) {
+    return `\u2066${value}\u2069`;
+}
+
+/** تفريغ رسالة الخطأ من غير ما يمسح سطريها (النص + المثال). */
+function clearAuthErrorText() {
+    const error = document.getElementById('pinErrorMsg');
+    const textNode = document.getElementById('pinErrorText');
+    const exampleNode = document.getElementById('pinErrorExample');
+    if (textNode) textNode.textContent = '';
+    if (exampleNode) {
+        exampleNode.textContent = '';
+        exampleNode.classList.add('hidden');
+    }
+    if (error) {
+        // عنصر قديم من غير سطرين (نسخة كاش): التنظيف العادي يكفي.
+        if (!textNode && !exampleNode) error.textContent = '';
+        error.classList.add('hidden');
+    }
 }
 
 // خطأ تحميل البيانات على شاشة الدخول: المستخدم بيشوف رسالة عربية واحدة مفهومة،
@@ -287,11 +321,7 @@ function setLoginMode(mode) {
     if (changed) {
         if (identifier) identifier.value = '';
         if (password) password.value = '';
-        const error = document.getElementById('pinErrorMsg');
-        if (error) {
-            error.textContent = '';
-            error.classList.add('hidden');
-        }
+        clearAuthErrorText();
     }
     return authLoginMode;
 }
@@ -1956,7 +1986,7 @@ async function submitSupabaseLogin(event) {
         let password = /** @type {HTMLInputElement} */ (document.getElementById('authPassword')).value;
         const isManagerEmail = identifier.includes('@');
         if (authLoginMode === 'manager' && !isManagerEmail) {
-            showSupabaseError('دخول المدير يحتاج البريد الإلكتروني وكلمة المرور. اختر «مالك الشقة» إذا كان لديك رقم جوال وPIN.');
+            showSupabaseError('دخول المدير يحتاج البريد الإلكتروني وكلمة المرور', 'اختر «مالك الشقة» إذا كان لديك رقم جوال وPIN');
             return;
         }
         if (authLoginMode === 'owner' && isManagerEmail) {
@@ -1966,7 +1996,10 @@ async function submitSupabaseLogin(event) {
         const phone = isManagerEmail ? null : normalizeOwnerPhone(identifier);
         if (!isManagerEmail) password = normalizePinDigits(password);
         if (!isManagerEmail && !phone) {
-            showSupabaseError('اكتب رقم الجوال بكود الدولة (مثال +966562913998 أو 01012345678) أو بريد المدير.');
+            showSupabaseError(
+                'اكتب رقم الجوال بكود الدولة أو بريد المدير',
+                `مثال: ${isolateLtr('+966562913998')} أو ${isolateLtr('01012345678')}`
+            );
             return;
         }
         if (authLoginMode === 'owner' && !/^(?:\d{6}|\d{8})$/.test(password)) {
