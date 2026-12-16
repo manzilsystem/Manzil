@@ -718,15 +718,17 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     align-items: center;
     gap: var(--space-30);
     padding: var(--space-12) var(--space-50);
-    border-radius: var(--radius-65);
-    border: 1px solid color-mix(in srgb, var(--accent-color) 38%, transparent);
+    border-radius: var(--ds-radius-control);
+    border: var(--ds-border-1) solid color-mix(in srgb, var(--accent-color) 38%, transparent);
     background: color-mix(in srgb, var(--accent-color) 12%, transparent);
     color: var(--text-main);
-    font-size: var(--font-62);
+    font-size: var(--ds-text-label);
     font-weight: var(--weight-700);
     white-space: nowrap;
 }
 .cash-account-tag i { color: var(--c-primary-ink); font-size: var(--font-60); }
+/* شارة الشقة في صفوف التحصيل: rounded-xl بتاعت Tailwind (١٢٫٧٥px) على نصف قطر الديزاين سيستم. */
+#tab-income .income-entry-apt { border-radius: var(--ds-radius-control); }
 
 /* Cashbox tab: report-style head, stat cards, fund movement rows and lists.
    Scoped to #tab-cashbox so report e2e counts and other tabs stay untouched. */
