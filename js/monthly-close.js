@@ -475,7 +475,7 @@ function printMonthlyClose() {
     if (meta) {
         const managerName = String(resolveManagerName() || '—');
         const printedAt = typeof reportPrintedAtLabel === 'function' && typeof formatDate === 'function' ? ' • مُنشأ ' + reportPrintedAtLabel() : '';
-        meta.innerHTML = escapeMonthlyCloseMeta('شهر ' + monthlyCloseMonthLabel(report.data.month))
+        meta.innerHTML = escapeMonthlyCloseMeta('شهر ' + displayMonth(monthlyCloseMonthLabel(report.data.month)))
             + ' • <span class="print-meta-name">' + escapeMonthlyCloseMeta(managerName) + '</span>' + escapeMonthlyCloseMeta(printedAt);
     }
     document.body.classList.add('print-monthly-close');

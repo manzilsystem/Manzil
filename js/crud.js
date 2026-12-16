@@ -1817,7 +1817,7 @@ async function resumeResidentSuspend() {
     if (await applyResidentBillingStatusChange(resident.id, null, { returnMonth })) {
         closeModal('residentSuspendModal');
         renderAll();
-        toast(`رجعت الشقة نشطة من ${monthKeyToLabel(returnMonth)}. الشهور اللي كانت معلّقة مش عليها مستحقات.`, 'success');
+        toast(`رجعت الشقة نشطة من ${displayMonth(monthKeyToLabel(returnMonth))}. الشهور اللي كانت معلّقة مش عليها مستحقات.`, 'success');
     }
 }
 
@@ -2573,7 +2573,7 @@ function updateIncomeMonthPickerHint(resident = null) {
     const createdKey = getIncomeBillingStartKey(target);
     if (createdKey && key < createdKey) {
         hint.className = 'text-xs text-rose-300';
-        hint.textContent = `هذا الشهر قبل بداية محاسبة الشقة (${monthKeyToLabel(createdKey)}). اختر الشهر لتأكيد تعديل بداية المحاسبة.`;
+        hint.textContent = `هذا الشهر قبل بداية محاسبة الشقة (${displayMonth(monthKeyToLabel(createdKey))}). اختر الشهر لتأكيد تعديل بداية المحاسبة.`;
         return;
     }
     const status = getIncomeMonthPickerStatus(target, label);
@@ -2643,7 +2643,7 @@ async function handleIncomeMonthPickerChange() {
         const addedText = monthly > 0
             ? `\nسيضيف ذلك ${arMonthsLabel(addedMonths)}، أي نحو ${fmtMoney(addedMonths * monthly)} متأخرات على الشقة.`
             : `\nسيضيف ذلك ${arMonthsLabel(addedMonths)} متأخرات على الشقة.`;
-        const confirmed = confirm(`الشهر المختار ${label} قبل بداية محاسبة الشقة (${monthKeyToLabel(billingStartKey)}).${addedText}\nهل تريد تعديل بداية المحاسبة إلى ${label} لتحصيله؟`);
+        const confirmed = confirm(`الشهر المختار ${displayMonth(label)} قبل بداية محاسبة الشقة (${displayMonth(monthKeyToLabel(billingStartKey))}).${addedText}\nهل تريد تعديل بداية المحاسبة إلى ${displayMonth(label)} لتحصيله؟`);
         if (!confirmed) {
             incomeSelectedMonths = new Set();
             incomeAmountManual = false;
@@ -2654,7 +2654,7 @@ async function handleIncomeMonthPickerChange() {
             return;
         }
         if (!await adjustResidentBillingStart(resident, key)) return;
-        toast(`تم تعديل بداية المحاسبة إلى ${label}.`, 'success');
+        toast(`تم تعديل بداية المحاسبة إلى ${displayMonth(label)}.`, 'success');
         renderIncomeResidentSummary();
     }
     const outstanding = getMonthOutstanding(resident, label);

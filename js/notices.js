@@ -822,7 +822,7 @@ function composeIncomeReceiptMessage(resident, payment, relatedPayments, options
         `• ${purposeLabelFor(item)} · ${monthText(item.month)}: ${fmtNumMessage(item.amount)} ج.م`
     ).concat(priorRows.flatMap(row => [
         `• تسوية رصيد سابق (غير نقدي) · ${monthText(row.month)}: ${fmtNumMessage(row.amount)} ج.م`,
-        typeof receiptPriorBalanceMonthLine === 'function' ? receiptPriorBalanceMonthLine(row) : ''
+        typeof receiptPriorBalanceMonthLine === 'function' ? receiptPriorBalanceMonthLine({ ...row, month: monthText(row.month) }) : ''
     ].filter(Boolean))).join('\n');
     // «الشقة: ١٢» مش «الشقة: شقة ١٢» — الكلمة مكتوبة في التسمية أصلاً.
     const apartmentText = String(resident.apartmentNumber ?? '').trim().replace(/^شقة\s*/, '') || '—';
