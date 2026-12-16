@@ -361,6 +361,8 @@ const DELEGATED_ACTIONS = new Set([
     'closeManagerSignup',
     'closeModal',
     'closeOwnerPaymentReport',
+    'dismissOwnerReportCancel',
+    'confirmOwnerReportCancel',
     'closeOwnerPinChange',
     'closeOwnerReportPhoto',
     'closeOwnerTempPinModal',

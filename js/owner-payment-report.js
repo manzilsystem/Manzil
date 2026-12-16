@@ -212,14 +212,69 @@ function openOwnerPaymentReport(payload) {
     if (photoInput) photoInput.value = '';
     if (photoName) { photoName.textContent = ''; photoName.classList.add('hidden'); }
     setOwnerReportFormError('');
+    hideOwnerReportCancelConfirm();
     ownerReportFormBusy(false);
     if (typeof setModalVisibility === 'function') setModalVisibility(modal, true);
     setTimeout(() => amountInput?.focus(), 100);
 }
 
-function closeOwnerPaymentReport() {
+/**
+ * اللي المستخدم كتبه فعلاً في البلاغ: المبلغ، الملاحظة، والصورة.
+ * الشهر مش بيتحسب — دايماً مختار، فوجوده مش دليل إن فيه حاجة هتتضيع.
+ * @returns {string[]}
+ */
+function ownerReportDraftParts() {
+    const parts = [];
+    const amountInput = /** @type {HTMLInputElement | null} */ (document.getElementById('ownerReportAmount'));
+    const noteInput = /** @type {HTMLInputElement | null} */ (document.getElementById('ownerReportNote'));
+    const photoInput = /** @type {HTMLInputElement | null} */ (document.getElementById('ownerReportPhoto'));
+    const amount = String(amountInput?.value || '').trim();
+    const note = String(noteInput?.value || '').trim();
+    const photo = photoInput && photoInput.files && photoInput.files[0];
+    if (amount) parts.push(`المبلغ ${typeof toArabicDigits === 'function' ? toArabicDigits(amount) : amount} ج.م`);
+    if (note) parts.push('الملاحظة');
+    if (photo) parts.push('الصورة');
+    return parts;
+}
+
+/** شريط تأكيد الإلغاء جوه المودال نفسه: بيتخفي لما مفيش حاجة هتتضيع. */
+function hideOwnerReportCancelConfirm() {
+    const box = document.getElementById('ownerReportCancelConfirm');
+    if (box) box.classList.add('hidden');
+}
+
+/** بيسأل قبل ما يقفل، ويقول اللي هيتشال — والفورم الفاضي بيقفل على طول. */
+function showOwnerReportCancelConfirm(parts) {
+    const box = document.getElementById('ownerReportCancelConfirm');
+    const body = document.getElementById('ownerReportCancelBody');
+    if (!box) return;
+    if (body) body.textContent = `هيتشال اللي كتبته: ${parts.join(' · ')}.`;
+    box.classList.remove('hidden');
+    const keep = /** @type {HTMLElement | null} */ (document.getElementById('ownerReportCancelKeep'));
+    if (keep && typeof keep.focus === 'function') keep.focus();
+}
+
+function dismissOwnerReportCancel() {
+    hideOwnerReportCancelConfirm();
+}
+
+function confirmOwnerReportCancel() {
+    hideOwnerReportCancelConfirm();
+    closeOwnerPaymentReport({ force: true });
+}
+
+/**
+ * إغلاق مودال البلاغ. بيسأل بس لما يكون فيه حاجة مكتوبة بتتضيع، ويقول هي إيه؛
+ * الفورم الفاضي بيقفل على طول من غير أي سؤال.
+ * @param {{ force?: boolean }} [options]
+ */
+function closeOwnerPaymentReport(options = {}) {
     const modal = document.getElementById('ownerPaymentReportModal');
     if (!modal) return;
+    const force = options && options.force === true;
+    const draft = force ? [] : ownerReportDraftParts();
+    if (draft.length) { showOwnerReportCancelConfirm(draft); return; }
+    hideOwnerReportCancelConfirm();
     if (typeof setModalVisibility === 'function') setModalVisibility(modal, false);
     setOwnerReportFormError('');
 }
@@ -278,7 +333,7 @@ async function submitOwnerPaymentReport(event) {
             photoPath
         });
         if (!result || !result.ok) { setOwnerReportFormError(ownerReportFormErrorText(result?.reason)); return; }
-        closeOwnerPaymentReport();
+        closeOwnerPaymentReport({ force: true });
         toast(file ? 'تم إرسال البلاغ بالصورة للمدير — بانتظار مراجعته' : 'تم إرسال البلاغ للمدير — بانتظار مراجعته', 'success');
         await refreshOwnerPaymentReportsForOwner();
     } catch (error) {

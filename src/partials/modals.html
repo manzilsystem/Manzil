@@ -1637,6 +1637,15 @@
                 <p class="text-xs text-slate-500 mt-1">صورة واحدة لحد ٥ ميجا · بتتخزن على سيرفر منزل مش على واتساب.</p>
             </div>
             <p id="ownerReportFormError" class="hidden text-xs text-rose-400 leading-6" role="alert"></p>
+            <!-- تأكيد الإلغاء جوه نفس المودال: بيظهر بس لو فيه حاجة مكتوبة هتتضيع -->
+            <div id="ownerReportCancelConfirm" class="hidden rounded-2xl border border-amber-500/40 bg-amber-500/5 p-3 space-y-2" role="group" aria-live="polite" aria-labelledby="ownerReportCancelTitle">
+                <p id="ownerReportCancelTitle" class="text-xs font-bold text-amber-300">تلغي البلاغ؟</p>
+                <p id="ownerReportCancelBody" class="text-xs text-slate-300 leading-6"></p>
+                <div class="flex gap-2">
+                    <button type="button" id="ownerReportCancelKeep" data-on="click" data-action="dismissOwnerReportCancel" class="flex-1 min-h-11 app-input border font-bold py-2 rounded-xl text-slate-300">أكمل الكتابة</button>
+                    <button type="button" data-on="click" data-action="confirmOwnerReportCancel" class="flex-1 min-h-11 bg-rose-600 hover:bg-rose-500 text-white font-bold py-2 rounded-xl">الغي البلاغ</button>
+                </div>
+            </div>
             <button type="submit" id="ownerReportSubmit" class="w-full min-h-11 bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-2xl">إرسال البلاغ للمدير</button>
             <button type="button" data-on="click" data-action="closeOwnerPaymentReport" class="w-full min-h-11 app-input border font-bold py-3 rounded-2xl text-slate-300">إلغاء</button>
         </form>
