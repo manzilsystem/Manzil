@@ -2,27 +2,27 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 16/12 09:03 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 16/12 09:05 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
-- 1541 PR مدموجة على main كلها، منها 62 في آخر ٢٤ ساعة (محسوبة من آخر 92 دمج مقروءين من GitHub).
-- آخر دمج: #1777 fix(ds): زر Excel وخانات الخزنة على مكونات الديزاين سيستم (16/12 09:03).
-- الموقع بيقدم النسخة 1.4.2 (manzil-becee7d073) من الكوميت 6f51f32d وآخر main هو 51c3aa17، يعني النشر لسه وراه.
+- 1542 PR مدموجة على main كلها، منها 63 في آخر ٢٤ ساعة (محسوبة من آخر 92 دمج مقروءين من GitHub).
+- آخر دمج: #1778 fix(ds): مودال عم عبده ياخد ثيم البوابة الليلي (16/12 09:04).
+- الموقع بيقدم النسخة 1.4.2 (manzil-becee7d073) من الكوميت 6f51f32d وآخر main هو dfee5a7c، يعني النشر لسه وراه.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
-- نشر شغال: Deploy Pages على 51c3aa17 (بيتنفذ من 16/12 09:03).
+- نشر شغال: Deploy Pages على dfee5a7c (بيتنفذ من 16/12 09:04).
 - نشر شغال: Deploy Pages على 4f37b314 (بيتنفذ من 16/12 08:53).
-- فحوصات main نفسه: 8/22 خلصت.
+- فحوصات main نفسه: 3/18 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: فحص فاشل: Chromium smoke and settings flows (6)، Chromium smoke and settings flows (3)، state-tests، Node regression tests.
 - #1673 إشعار «بلاغ مستني قرارك» يقول الشقة والمبلغ والشهر: فحص فاشل: Chromium smoke and settings flows (6)، Chromium smoke and settings flows (3)، state-tests، Node regression tests.
 - #1690 WIP: تجربة تصميم لقطات الحالة (مش للدمج): العنوان أو الـlabel بيقول مش للدمج.
-- main نفسه فيه فحص فاشل: Write INVENTORY.md، Write INVENTORY.md.
+- main نفسه فيه فحص فاشل: Write INVENTORY.md.
 
 **إيه اللي جاي** (الترتيب برقم الـPR، مش أولوية)
 - #1679 chore(deps): bump actions/upload-artifact from 4 to 7: الفحوصات 14/14 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
@@ -31,8 +31,7 @@
 - #1682 chore(deps): bump actions/deploy-pages from 4 to 5: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1683 chore(deps): bump actions/configure-pages from 5 to 6: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1687 chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates: الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- #1778 fix(ds): مودال عم عبده ياخد ثيم البوابة الليلي: الفحوصات 18/18 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- نشر main (51c3aa17) لحد ما يبقى هو اللي على الموقع.
+- نشر main (dfee5a7c) لحد ما يبقى هو اللي على الموقع.
 
 ## الدليل من المصدر
 
@@ -50,13 +49,13 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | unknown | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | unknown | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | unknown | العنوان أو الـlabel بيقول مش للدمج |
-| [#1778](https://github.com/manzilsystem/Manzil/pull/1778) | fix(ds): مودال عم عبده ياخد ثيم البوابة الليلي | 031b99eb | 18/18، فاشل 0، شغال 0 | unknown | الفحوصات 18/18 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
 
 | PR | العنوان | وقت الدمج |
 |---|---|---|
+| [#1778](https://github.com/manzilsystem/Manzil/pull/1778) | fix(ds): مودال عم عبده ياخد ثيم البوابة الليلي | 16/12 09:04 |
 | [#1777](https://github.com/manzilsystem/Manzil/pull/1777) | fix(ds): زر Excel وخانات الخزنة على مكونات الديزاين سيستم | 16/12 09:03 |
 | [#1775](https://github.com/manzilsystem/Manzil/pull/1775) | fix(ds): مسافات وأحجام خط الشقق على سلّم الديزاين سيستم | 16/12 08:57 |
 | [#1776](https://github.com/manzilsystem/Manzil/pull/1776) | fix(digits): شهور الشاشة في التقارير ورسايل بلاغات الدفع عربي-هندي | 16/12 08:53 |
@@ -81,18 +80,17 @@
 | [#1753](https://github.com/manzilsystem/Manzil/pull/1753) | fix(toast): stop squeezing toasts to half the viewport on mobile | 16/12 00:51 |
 | [#1750](https://github.com/manzilsystem/Manzil/pull/1750) | الرئيسية: كارت «الفلوس الفعلية» — دخل/مصروف/باقي لكل صندوق + المجمع | 16/12 00:34 |
 | [#1752](https://github.com/manzilsystem/Manzil/pull/1752) | إصلاح: رسالة «حسابك بانتظار التفعيل» على مسار إعادة التحميل | 16/12 00:17 |
-| [#1751](https://github.com/manzilsystem/Manzil/pull/1751) | fix(residents): center apartment tiles on desktop (no size change) | 16/12 00:12 |
 
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 51c3aa17 (16/12 09:03)، فحوصات 8/22 خضر
+- main: dfee5a7c (16/12 09:04)، فحوصات 3/18 خضر
 - آخر نشر ناجح على Pages: كوميت 6f51f32d (16/12 08:33)
-- Deploy Pages 51c3aa17: pending (16/12 09:03)
+- Deploy Pages dfee5a7c: pending (16/12 09:04)
+- Deploy Pages 51c3aa17: completed/cancelled (16/12 09:03)
 - Deploy Pages 1527c24a: completed/cancelled (16/12 08:57)
 - Deploy Pages 4f37b314: in_progress (16/12 08:53)
 - Deploy Pages 6f51f32d: completed/success (16/12 08:19)
-- Deploy Pages d8111cc9: completed/success (16/12 08:09)
 - version.json على الموقع: version=1.4.2، release=manzil-becee7d073
 
 ### ميجريشنز الإنتاج
