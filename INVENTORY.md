@@ -2,7 +2,7 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 16/12 05:13 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 16/12 05:16 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
@@ -13,16 +13,15 @@
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- مفيش PR فحوصاتها شغالة دلوقتي.
+- #1767 fix(reminders): شهور التذكير باسم عربي وأرقام عربية-هندية: فحوصات شغالة: 5/19 خلصت.
 - نشر شغال: Deploy Pages على d48c359f (بيتنفذ من 16/12 05:11).
-- نشر شغال: Deploy Pages على a00ef7c4 (بيتنفذ من 16/12 05:00).
-- فحوصات main نفسه: 5/18 خلصت.
+- نشر شغال: Deploy Pages على a00ef7c4 (في الطابور من 16/12 05:00).
+- فحوصات main نفسه: 12/20 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
 - #1673 إشعار «بلاغ مستني قرارك» يقول الشقة والمبلغ والشهر: تعارض مع main.
 - #1690 WIP: تجربة تصميم لقطات الحالة (مش للدمج): العنوان أو الـlabel بيقول مش للدمج.
-- #1767 fix(reminders): شهور التذكير باسم عربي وأرقام عربية-هندية: فحص فاشل: Chromium smoke and settings flows (4).
 
 **إيه اللي جاي** (الترتيب برقم الـPR، مش أولوية)
 - #1679 chore(deps): bump actions/upload-artifact from 4 to 7: الفحوصات 14/14 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
@@ -49,7 +48,7 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | clean | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
-| [#1767](https://github.com/manzilsystem/Manzil/pull/1767) | fix(reminders): شهور التذكير باسم عربي وأرقام عربية-هندية | a1d79467 | 14/19، فاشل 1، شغال 4 | blocked | فحص فاشل: Chromium smoke and settings flows (4) |
+| [#1767](https://github.com/manzilsystem/Manzil/pull/1767) | fix(reminders): شهور التذكير باسم عربي وأرقام عربية-هندية | 1be9aae5 | 5/19، فاشل 0، شغال 14 | blocked | فحوصات شغالة: 5/19 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -85,10 +84,10 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: d48c359f (16/12 05:11)، فحوصات 5/18 خضر
+- main: d48c359f (16/12 05:11)، فحوصات 12/20 خضر
 - آخر نشر ناجح على Pages: كوميت edd5906a (16/12 05:07)
 - Deploy Pages d48c359f: pending (16/12 05:11)
-- Deploy Pages a00ef7c4: in_progress (16/12 05:00)
+- Deploy Pages a00ef7c4: queued (16/12 05:00)
 - Deploy Pages edd5906a: completed/success (16/12 04:53)
 - Deploy Pages c77b719a: completed/success (16/12 04:23)
 - Deploy Pages 57845b8e: completed/success (16/12 04:02)
