@@ -693,6 +693,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     transition: border-color var(--motion-200) var(--ease-standard), box-shadow var(--motion-200) var(--ease-standard), transform var(--motion-200) var(--ease-standard);
 }
 .app-input { background-color: var(--bg-input); color: var(--text-main); border-color: var(--border-color); }
+/* خانات الخزنة على توكنز الديزاين سيستم: نفس إطار ونصف قطر وارتفاع الحقول في باقي الشاشات. */
+#tab-cashbox .app-input {
+    border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-field);
+    background: var(--ds-surface-2); color: var(--ds-text);
+    min-height: var(--ds-control-h-lg); font-size: var(--ds-text-body);
+}
 .app-input:user-invalid:not(:focus) { border-color: var(--state-danger); box-shadow: 0 0 0 1px color-mix(in srgb, var(--state-danger) 18%, transparent); }
 .money-field-error, .settings-field-error { display: block; margin-top: var(--space-25); font-size: var(--font-75); line-height: var(--leading-160); font-weight: var(--weight-700); color: var(--state-danger); overflow-wrap: anywhere; }
 /* سطر توضيحي مش خطأ: الفاضي في الخانة دي هيتحفظ صفر */
