@@ -2,27 +2,27 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 16/12 05:07 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 16/12 05:13 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
-- 1531 PR مدموجة على main كلها، منها 52 في آخر ٢٤ ساعة (محسوبة من آخر 92 دمج مقروءين من GitHub).
-- آخر دمج: #1765 fix(residents): كارت الشقة بيعرض سطر الرجوع «مفتوح» زي القايمة (16/12 05:00).
-- الموقع بيقدم النسخة 1.4.2 (manzil-c745b0779e) من الكوميت edd5906a وآخر main هو a00ef7c4، يعني النشر لسه وراه.
+- 1532 PR مدموجة على main كلها، منها 53 في آخر ٢٤ ساعة (محسوبة من آخر 92 دمج مقروءين من GitHub).
+- آخر دمج: #1766 fix(owner): إلغاء بلاغ الدفع بيسأل بس لما فيه حاجة مكتوبة هتتضيع (16/12 05:11).
+- الموقع بيقدم النسخة 1.4.2 (manzil-c745b0779e) من الكوميت edd5906a وآخر main هو d48c359f، يعني النشر لسه وراه.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1767 fix(reminders): شهور التذكير باسم عربي وأرقام عربية-هندية: فحوصات شغالة: 11/19 خلصت.
+- مفيش PR فحوصاتها شغالة دلوقتي.
+- نشر شغال: Deploy Pages على d48c359f (بيتنفذ من 16/12 05:11).
 - نشر شغال: Deploy Pages على a00ef7c4 (بيتنفذ من 16/12 05:00).
-- فحوصات main نفسه: 14/22 خلصت.
+- فحوصات main نفسه: 5/18 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
 - #1673 إشعار «بلاغ مستني قرارك» يقول الشقة والمبلغ والشهر: تعارض مع main.
 - #1690 WIP: تجربة تصميم لقطات الحالة (مش للدمج): العنوان أو الـlabel بيقول مش للدمج.
-- #1766 fix(owner): إلغاء بلاغ الدفع بيسأل بس لما فيه حاجة مكتوبة هتتضيع: فحص فاشل: multi-unit.
-- main نفسه فيه فحص فاشل: Write INVENTORY.md.
+- #1767 fix(reminders): شهور التذكير باسم عربي وأرقام عربية-هندية: فحص فاشل: Chromium smoke and settings flows (4).
 
 **إيه اللي جاي** (الترتيب برقم الـPR، مش أولوية)
 - #1679 chore(deps): bump actions/upload-artifact from 4 to 7: الفحوصات 14/14 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
@@ -31,7 +31,7 @@
 - #1682 chore(deps): bump actions/deploy-pages from 4 to 5: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1683 chore(deps): bump actions/configure-pages from 5 to 6: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1687 chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates: الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- نشر main (a00ef7c4) لحد ما يبقى هو اللي على الموقع.
+- نشر main (d48c359f) لحد ما يبقى هو اللي على الموقع.
 
 ## الدليل من المصدر
 
@@ -49,14 +49,14 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | clean | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
-| [#1766](https://github.com/manzilsystem/Manzil/pull/1766) | fix(owner): إلغاء بلاغ الدفع بيسأل بس لما فيه حاجة مكتوبة هتتضيع | 420e36b9 | 17/19، فاشل 1، شغال 1 | blocked | فحص فاشل: multi-unit |
-| [#1767](https://github.com/manzilsystem/Manzil/pull/1767) | fix(reminders): شهور التذكير باسم عربي وأرقام عربية-هندية | a1d79467 | 11/19، فاشل 0، شغال 8 | blocked | فحوصات شغالة: 11/19 خلصت |
+| [#1767](https://github.com/manzilsystem/Manzil/pull/1767) | fix(reminders): شهور التذكير باسم عربي وأرقام عربية-هندية | a1d79467 | 14/19، فاشل 1، شغال 4 | blocked | فحص فاشل: Chromium smoke and settings flows (4) |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
 
 | PR | العنوان | وقت الدمج |
 |---|---|---|
+| [#1766](https://github.com/manzilsystem/Manzil/pull/1766) | fix(owner): إلغاء بلاغ الدفع بيسأل بس لما فيه حاجة مكتوبة هتتضيع | 16/12 05:11 |
 | [#1765](https://github.com/manzilsystem/Manzil/pull/1765) | fix(residents): كارت الشقة بيعرض سطر الرجوع «مفتوح» زي القايمة | 16/12 05:00 |
 | [#1764](https://github.com/manzilsystem/Manzil/pull/1764) | fix(owner): زرار إغلاق إعدادات المالك على اليمين زي باقي المودالات | 16/12 04:53 |
 | [#1763](https://github.com/manzilsystem/Manzil/pull/1763) | fix(receipt): تثبيت مقاس ورق الإيصال على A4 في الطباعة | 16/12 04:23 |
@@ -81,18 +81,17 @@
 | [#1741](https://github.com/manzilsystem/Manzil/pull/1741) | fix(settings): receipt preview renders the real message; dark-ink logo caption | 15/12 20:43 |
 | [#1740](https://github.com/manzilsystem/Manzil/pull/1740) | fix(ui): سبعة إصلاحات من فحص الخمس شاشات | 15/12 19:32 |
 | [#1739](https://github.com/manzilsystem/Manzil/pull/1739) | fix(notifications): حالة تحميل وخطأ + مساحة لمس «قراءة الكل» + تباينين | 15/12 18:27 |
-| [#1738](https://github.com/manzilsystem/Manzil/pull/1738) | fix(login): تباين زرار الدخول ٤٫٥:١ + رفع النص لـ١٢px + مساحة لمس لرقم الفوتر | 15/12 17:34 |
 
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: a00ef7c4 (16/12 05:00)، فحوصات 14/22 خضر
+- main: d48c359f (16/12 05:11)، فحوصات 5/18 خضر
 - آخر نشر ناجح على Pages: كوميت edd5906a (16/12 05:07)
+- Deploy Pages d48c359f: pending (16/12 05:11)
 - Deploy Pages a00ef7c4: in_progress (16/12 05:00)
 - Deploy Pages edd5906a: completed/success (16/12 04:53)
 - Deploy Pages c77b719a: completed/success (16/12 04:23)
 - Deploy Pages 57845b8e: completed/success (16/12 04:02)
-- Deploy Pages 9f34aa7f: completed/success (16/12 03:15)
 - version.json على الموقع: version=1.4.2، release=manzil-c745b0779e
 
 ### ميجريشنز الإنتاج
