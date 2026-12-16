@@ -2924,12 +2924,7 @@ function applyDefaultIncomePaymentMethod() {
 
 function showIncomeFieldError(fieldId, message, step) {
     if (step && step !== incomeWizardStep) setIncomeWizardStep(step);
-    toast(message, 'error');
-    const field = document.getElementById(fieldId);
-    if (!field) return;
-    const target = field.id === 'incomeMonthsGrid' ? (field.querySelector('input') || field) : field;
-    if (typeof target.scrollIntoView === 'function') target.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    if (typeof target.focus === 'function') target.focus({ preventScroll: true });
+    showFormFieldError(fieldId, message);
 }
 
 function toggleIncomeOtherMonth(force) {
@@ -2960,6 +2955,7 @@ function getIncomeFutureMonthsAhead(allocation) {
 
 function resetIncomeFormFields() {
     /** @type {HTMLFormElement} */ (document.getElementById('incomeForm'))?.reset();
+    clearFormFieldErrors('incomeForm');
     const residentSelect = /** @type {HTMLSelectElement} */ (document.getElementById('incomeResident'));
     if (residentSelect) residentSelect.value = '';
     const purposeSelect = /** @type {HTMLSelectElement} */ (document.getElementById('incomePurpose'));
@@ -3924,12 +3920,50 @@ function applyDefaultExpenseCategory() {
     select.value = available.includes(last) ? last : '';
 }
 
-function showExpenseFieldError(fieldId, message) {
+/* ------------------------------------------------------------------
+   خطأ الحقل في نماذج المصروف والتحصيل: نفس نمط الـDS الموجود
+   (‎.ds-field__error‎ + ‎aria-describedby‎ + إطار أحمر + التركيز على أول حقل ناقص).
+   الرسالة بتفضل تحت الحقل لحد ما المستخدم يصلّحه، والتوست بيفضل زي ما هو.
+   ------------------------------------------------------------------ */
+function clearFormFieldErrors(formId) {
+    const form = document.getElementById(formId);
+    const ds = typeof window !== 'undefined' ? window.DS : null;
+    if (!form || !ds || typeof ds.fieldError !== 'function') return;
+    form.querySelectorAll('[aria-invalid="true"]').forEach(function (el) {
+        ds.fieldError(/** @type {any} */ (el), '');
+    });
+}
+
+function showFormFieldError(fieldId, message) {
     toast(message, 'error');
-    const field = document.getElementById(fieldId);
+    const field = /** @type {any} */ (document.getElementById(fieldId));
     if (!field) return;
-    if (typeof field.scrollIntoView === 'function') field.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    if (typeof field.focus === 'function') field.focus({ preventScroll: true });
+    const ds = typeof window !== 'undefined' ? window.DS : null;
+    if (ds && typeof ds.fieldError === 'function') ds.fieldError(field, message);
+    const tag = String(field.tagName || '').toUpperCase();
+    const isControl = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+    const nested = !isControl && typeof field.querySelector === 'function' ? field.querySelector('input, select, textarea') : null;
+    const target = isControl ? field : (nested || field);
+    if (typeof target.scrollIntoView === 'function') target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (nested && typeof nested.focus === 'function') nested.focus({ preventScroll: true });
+}
+
+/* الرسالة بتتشال أول ما الحقل يتصلّح — بنفس السلوك في النموذجين. */
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') ['input', 'change'].forEach(function (type) {
+    document.addEventListener(type, function (event) {
+        const el = /** @type {any} */ (event.target);
+        if (!el || typeof el.getAttribute !== 'function' || typeof el.closest !== 'function') return;
+        if (!el.closest('#expenseForm, #incomeForm')) return;
+        const ds = typeof window !== 'undefined' ? window.DS : null;
+        if (!ds || typeof ds.fieldError !== 'function') return;
+        if (el.getAttribute('aria-invalid') === 'true') ds.fieldError(el, '');
+        const grid = el.closest('#incomeMonthsGrid');
+        if (grid) ds.fieldError(/** @type {any} */ (grid), '');
+    }, true);
+});
+
+function showExpenseFieldError(fieldId, message) {
+    showFormFieldError(fieldId, message);
 }
 
 function openExpenseModal(options = {}) {
@@ -3946,6 +3980,7 @@ function openExpenseModal(options = {}) {
     /** @type {any} */ (document.getElementById('expenseSubmitButton')).textContent = 'حفظ المصروف';
     /** @type {any} */ (document.getElementById('expensePreview'))?.classList.add('hidden');
     resetExpenseOverdraft();
+    clearFormFieldErrors('expenseForm');
     if (options.showModal !== false) openModal('expenseModal');
     return true;
 }
