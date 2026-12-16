@@ -4,8 +4,54 @@ const SUPABASE_URL = 'https://musvcrkljccubwbcrtjs.supabase.co';
 // يعرفه عشان يتصل. مكتوب literal واحد مش مقسوم: التقسيم مكان بيحمي حاجة، وكان بيخلي أدوات فحص
 // الأسرار ما تشوفوش — فلو حد حط مفتاح سري حقيقي بنفس الأسلوب كان هيفوت الفحص كمان.
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_ysHOFQfwUFZDlqT6RrOqHA_vGSHrNZs';
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+// عميل Supabase: مكتبته (vendor/supabase.js، 56 كيلو مضغوط) بقت تتحمّل مع حزمة التطبيق بعد شاشة الدخول.
+// الزائر الجديد مش محتاجها خالص ليعرض شاشة الدخول ويكتب فيها؛ اللي عنده جلسة محفوظة بيستناها
+// قبل ما يشوف الشاشة (نفس سلوكه القديم بالحرف، من غير وميض). العميل بيتعمل أول ما المكتبة توصل.
+let supabaseClient = null;
+let supabaseLibSettled = false;
+/** @type {(value: boolean) => void} */
+let resolveSupabaseLib = () => {};
+const supabaseLibReady = new Promise((resolve) => { resolveSupabaseLib = /** @type {any} */ (resolve); });
 window.manzilSupabaseConfig = { url: SUPABASE_URL, key: SUPABASE_PUBLISHABLE_KEY };
+// الحزمة بتتأجل بعد شاشة الدخول، وjs/state.js هو اللي بيعرّف currentUserRole. الملف ده بيشتغل
+// في الإقلاع، فبنضمن إن الاسم موجود قبل أي قراءة أو إسناد. state.js بعد كده بيعمل نفس الإعلان
+// على نفس الخاصية العامة، فمفيش تعارض ومفيش تغيير في السلوك.
+if (typeof currentUserRole === 'undefined') window.currentUserRole = null;
+
+/** يستنى مكتبة Supabase (بسقف زمني) قبل أي استخدام للعميل. بترجع true لو العميل جاهز. */
+function manzilWhenSupabaseReady(timeoutMs = 15000) {
+    if (supabaseClient) return Promise.resolve(true);
+    return Promise.race([
+        supabaseLibReady,
+        new Promise((resolve) => setTimeout(() => resolve(Boolean(supabaseClient)), timeoutMs))
+    ]);
+}
+
+/** js/shell-loader.js بينده الدالة دي بعد تحميل كل سكربت من الحزمة: أول ما المكتبة توصل بنعمل العميل. */
+function manzilOnShellScriptLoaded(src) {
+    if (!src || !String(src).includes('vendor/supabase.js') || supabaseLibSettled) return;
+    supabaseLibSettled = true;
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') { resolveSupabaseLib(false); return; }
+    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    resolveSupabaseLib(true);
+}
+window.manzilOnShellScriptLoaded = manzilOnShellScriptLoaded;
+// لو المكتبة كانت محمّلة أصلًا (تحميل سابق أو بيئة اختبار)، العميل بيتعمل فورًا.
+if (window.supabase && typeof window.supabase.createClient === 'function') manzilOnShellScriptLoaded('vendor/supabase.js');
+
+/** هل فيه جلسة محفوظة على الجهاز؟ فحص متزامن رخيص من localStorage — مش نداء شبكة.
+ *  هو اللي بيقرر إذا كانت شاشة الدخول محتاجة مكتبة Supabase في الإقلاع ولا لأ. */
+function hasStoredSupabaseSession() {
+    try {
+        for (let i = 0; i < localStorage.length; i += 1) {
+            const key = localStorage.key(i);
+            if (!key || !/^sb-.*-auth-token$/.test(key)) continue;
+            const raw = localStorage.getItem(key);
+            if (raw && raw !== 'null' && raw.length > 2) return true;
+        }
+    } catch { /* التصفح الخاص بيرفض التخزين */ }
+    return false;
+}
 let activeSession = null;
 // رسالة تبقى ظاهرة على شاشة الدخول حتى لو جاء حدث SIGNED_OUT بعدها ومسح نص الرسالة.
 // صلاحية قصيرة: تُمسح بعد انقضاء المدة حتى لا تظهر رسالة قديمة عند خروج لاحق غير مرتبط.
@@ -2020,6 +2066,12 @@ async function submitSupabaseLogin(event) {
             showSupabaseError('PIN المالك يجب أن يتكون من 6 أرقام أو 8 أرقام للرمز المؤقت.');
             return;
         }
+        // مكتبة Supabase بتتحمّل مع حزمة التطبيق: قبل أي نداء شبكة لازم تكون وصلت.
+        // لو ماوصلتش (شبكة مقطوعة مثلًا) بنقولها للمستخدم على طول بنفس رسالة التعذر.
+        if (!supabaseClient && !(await manzilWhenSupabaseReady(10000))) {
+            showSupabaseError('تعذر الاتصال، تأكد من الإنترنت وحاول مرة أخرى.');
+            return;
+        }
         let data;
         let error;
         if (isManagerEmail) {
@@ -2613,6 +2665,29 @@ async function initSupabaseApp() {
             }
         }
     });
+    // مفيش جلسة محفوظة: شاشة الدخول مش محتاجة مكتبة Supabase خالص، فبنعرضها فورًا.
+    // مستمع الجلسة بيتسجّل أول ما المكتبة توصل مع حزمة التطبيق، فدخول المستخدم بعدها بيشتغل عادي.
+    if (!hasStoredSupabaseSession()) {
+        clearAuthenticatedState();
+        setAuthModal(true);
+        markAppReady();
+        // المكتبة موجودة أصلًا (تحميل سابق أو بيئة اختبار): نكمّل نفس المسار القديم بالكامل.
+        if (supabaseClient) { await resumeSupabaseWiring(); return; }
+        // وإلا: الشاشة ظاهرة خلاص، وبنسجّل مستمع الجلسة أول ما المكتبة توصل من غير ما نلمس الشاشة
+        // (نداء setAuthModal تاني كان بيرجّع التركيز لحقل البريد ويقاطع اللي بيكتب).
+        manzilWhenSupabaseReady(20000).then((ready) => { if (ready) resumeSupabaseWiring(true); });
+        return;
+    }
+    // فيه جلسة محفوظة: بنستنى المكتبة وبعدها نفحص الجلسة قبل عرض أي شاشة — نفس السلوك القديم.
+    await manzilWhenSupabaseReady(15000);
+    await resumeSupabaseWiring();
+}
+
+// تركيب عميل Supabase: مستمع الجلسة ثم فحص الجلسة المحفوظة. بيتنده بعد ما المكتبة توصل.
+let supabaseWiringDone = false;
+async function resumeSupabaseWiring(loginAlreadyShown = false) {
+    if (supabaseWiringDone || !supabaseClient) return;
+    supabaseWiringDone = true;
     supabaseClient.auth.onAuthStateChange((event, session) => {
         if (session?.access_token && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) setTimeout(() => { if (typeof syncServerClock === 'function') syncServerClock(session.access_token); }, 0);
         // نافذة الدخول بتملك الحالة: أي حدث بيوصل فيها — حتى SIGNED_OUT متأخر من جلسة قديمة،
@@ -2771,7 +2846,7 @@ async function initSupabaseApp() {
         }
     } else {
         clearAuthenticatedState();
-        setAuthModal(true);
+        if (!loginAlreadyShown) setAuthModal(true);
     }
     // الإقلاع خلص: شاشة الدخول أو التطبيق المفتوح. قبل كده ممنوع أي reload للتحديث.
     markAppReady();
