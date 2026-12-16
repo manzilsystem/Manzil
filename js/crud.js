@@ -3935,11 +3935,17 @@ function clearFormFieldErrors(formId) {
 }
 
 function showFormFieldError(fieldId, message) {
-    toast(message, 'error');
     const field = /** @type {any} */ (document.getElementById(fieldId));
-    if (!field) return;
     const ds = typeof window !== 'undefined' ? window.DS : null;
-    if (ds && typeof ds.fieldError === 'function') ds.fieldError(field, message);
+    let inline = false;
+    if (field && ds && typeof ds.fieldError === 'function') {
+        ds.fieldError(field, message);
+        inline = typeof field.getAttribute === 'function' && field.getAttribute('aria-invalid') === 'true';
+    }
+    // الرسالة بتظهر تحت الحقل نفسه، فمفيش توست للأخطاء اللي ليها حقل؛
+    // التوست بيفضل للحاجات اللي ملهاش حقل (شبكة، صلاحية، حاجة حصلت في السيرفر).
+    if (!inline) toast(message, 'error');
+    if (!field) return;
     const tag = String(field.tagName || '').toUpperCase();
     const isControl = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
     const nested = !isControl && typeof field.querySelector === 'function' ? field.querySelector('input, select, textarea') : null;
