@@ -1701,10 +1701,12 @@ function normalizeBillingStatus(value) {
  * @returns {Array<{status:string,sinceMonth:string,reviewMonth:string|null,reason:string,note:string}>}
  */
 function getResidentBillingPeriods(resident) {
-    const list = Array.isArray(resident && resident.billingPeriods) ? resident.billingPeriods : [];
-    const normalized = list.map(normalizeBillingStatus).filter(Boolean)
-        .sort((a, b) => a.sinceMonth.localeCompare(b.sinceMonth));
-    if (normalized.length) return normalized;
+    // An apartment that carries the period list is read from it, even when the list is empty: an empty
+    // list means «مفيش تعليق», not «اقرأ الحالة القديمة».
+    if (resident && Array.isArray(resident.billingPeriods)) {
+        return resident.billingPeriods.map(normalizeBillingStatus).filter(Boolean)
+            .sort((a, b) => a.sinceMonth.localeCompare(b.sinceMonth));
+    }
     const single = normalizeBillingStatus(resident && resident.billingStatus);
     return single ? [single] : [];
 }
