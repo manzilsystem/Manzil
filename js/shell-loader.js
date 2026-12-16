@@ -41,6 +41,23 @@
         });
     }
 
+    // جهاز عليه جلسة محفوظة: فحص الجلسة في الإقلاع محتاج مكتبة Supabase نفسها. لو استنينا
+    // الحقن العادي (بعد DOMContentLoaded وبأولوية منخفضة) التحميل بيتسلسل ورا الإقلاع، وده
+    // كان بيكلّف ~٩٥٠ مللي على مسار «راجع بجلسة محفوظة». فبنبدأ تحميل المكتبة هنا فورًا
+    // وبأولوية عالية. الزائر الجديد ما بيتأثرش: من غير جلسة مافيش تحميل مبكر ولا طلب زيادة.
+    const SESSION_TOKEN_KEY = /^sb-.*-auth-token$/;
+    function hasStoredSession() {
+        try {
+            for (let i = 0; i < localStorage.length; i += 1) {
+                const key = localStorage.key(i);
+                if (!key || !SESSION_TOKEN_KEY.test(key)) continue;
+                const raw = localStorage.getItem(key);
+                if (raw && raw !== 'null' && raw.length > 2) return true;
+            }
+        } catch (error) { /* التخزين ممنوع (تصفح خاص): نرجع للحقن العادي */ }
+        return false;
+    }
+
     let settled = false;
     let remaining = placeholders.length;
     const finish = () => {
@@ -52,27 +69,39 @@
         remaining -= 1;
         if (remaining <= 0) finish();
     };
+    /** بيحوّل العنصر النائب لسكربت حقيقي بأولوية تحميل محددة. */
+    const injectPlaceholder = (placeholder, priority) => {
+        const src = placeholder.getAttribute('src');
+        if (!src) { settleOne(); return; }
+        const script = document.createElement('script');
+        script.src = src;
+        // async=false معناها «نفّذ بترتيب الإدخال»: نفس ترتيب الوسوم في الصفحة،
+        // فمافيش موديول بيتنفّذ قبل اللي بيعتمد عليه.
+        script.async = false;
+        if ('fetchPriority' in script) /** @type {any} */ (script).fetchPriority = priority;
+        // الهوك بيدي js/supabase.js إشارة إن مكتبة Supabase (أول سكربت في الحزمة) وصلت.
+        script.addEventListener('load', () => {
+            if (typeof window.manzilOnShellScriptLoaded === 'function') window.manzilOnShellScriptLoaded(src);
+            settleOne();
+        }, { once: true });
+        script.addEventListener('error', settleOne, { once: true });
+        document.body.appendChild(script);
+    };
+
+    // المكتبة أول سكربت في الحزمة ومالهاش تبعية، فبدء تحميلها لوحدها بدري ما بيكسرش ترتيب الباقي.
+    const earlyLib = hasStoredSession()
+        ? placeholders.find((placeholder) => String(placeholder.getAttribute('src') || '').includes('vendor/supabase.js'))
+        : null;
+    if (earlyLib) injectPlaceholder(earlyLib, 'high');
+
     const inject = () => {
         // مش بنستنى الأوراق هنا: تأخير بدء الحزمة كان بيمنع الإقلاع أوفلاين (offline-shell) لأن
         // الأوراق مش بتوصل والانتظار بياكل من مهلة التحميل. الانتظار في manzilShellReady تحت،
         // وهو اللي بيحكم دخول المستخدم للتطبيق.
         for (const placeholder of placeholders) {
-            const src = placeholder.getAttribute('src');
-            if (!src) { settleOne(); continue; }
-            const script = document.createElement('script');
-            script.src = src;
-            // async=false معناها «نفّذ بترتيب الإدخال»: نفس ترتيب الوسوم في الصفحة،
-            // فمافيش موديول بيتنفّذ قبل اللي بيعتمد عليه.
-            script.async = false;
+            if (placeholder === earlyLib) continue;
             // أولوية منخفضة: صورة خلفية شاشة الدخول والخطوط تسبق الحزمة في الشبكة.
-            if ('fetchPriority' in script) /** @type {any} */ (script).fetchPriority = 'low';
-            // الهوك بيدي js/supabase.js إشارة إن مكتبة Supabase (أول سكربت في الحزمة) وصلت.
-            script.addEventListener('load', () => {
-                if (typeof window.manzilOnShellScriptLoaded === 'function') window.manzilOnShellScriptLoaded(src);
-                settleOne();
-            }, { once: true });
-            script.addEventListener('error', settleOne, { once: true });
-            document.body.appendChild(script);
+            injectPlaceholder(placeholder, 'low');
         }
     };
 
