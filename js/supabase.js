@@ -900,6 +900,8 @@ async function refreshNotificationsFromServer(options = {}) {
         } else {
             state.managerNotifications = list;
             if (typeof renderManagerNotifications === 'function') renderManagerNotifications();
+            // نفس لحظة تحديث الجرس: عدّاد قرارات الملاك المستنية على تاب التقارير.
+            if (typeof refreshReportsTabDecisionBadge === 'function') refreshReportsTabDecisionBadge();
         }
         return true;
     } catch (error) {

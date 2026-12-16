@@ -40,6 +40,12 @@ let ownerReportsCache = [];
  * @type {{log: any, report: any|null}[]}
  */
 let ownerPendingDecisionsCache = [];
+/**
+ * عدّاد تاب التقارير: عدد صفوف القرارات المستنية في السجل (report_decision + pending).
+ * مصدره نفس صفوف الطابور، لكن بيتملى بقراءة عدد بس عشان الرقم يفضل صح بعد حد ٢٠ صف.
+ * @type {number}
+ */
+let ownerPendingDecisionCount = 0;
 /** @type {Map<string, string[]>} reportId → income ids المقروءة من السيرفر */
 let ownerReportsLinks = new Map();
 /** @type {Map<string, string[]>} reportId → income ids اتسجلت والربط لسه ما تمّش */
@@ -419,6 +425,7 @@ async function refreshOwnerReportsQueue() {
                 reports.filter(report => String(report.status) === 'accepted').map(report => report.id)
             );
             renderOwnerReportsQueue();
+            refreshReportsTabDecisionBadge();
         } finally {
             ownerReportsLoading = null;
         }
@@ -653,6 +660,45 @@ async function fetchPendingReportDecisions() {
     return Array.isArray(data) ? data : [];
 }
 
+/**
+ * العدّاد اللي على تاب التقارير: عدد قرارات الملاك المستنية إرسال على واتساب.
+ * بيتخفي لما يبقى صفر، وبيقرا عربي-هندي زي باقي الأرقام على الشاشة.
+ */
+function renderReportsTabDecisionBadge() {
+    const badge = document.getElementById('reportsTabBadge');
+    if (!badge) return;
+    const count = Number(ownerPendingDecisionCount) || 0;
+    badge.textContent = count ? toArabicDigits(String(count)) : '';
+    badge.hidden = count === 0;
+    badge.title = count
+        ? `${arabicCount(count, { zero: '', one: 'قرار واحد', two: 'قرارين', few: 'قرارات', many: 'قرارًا' })} مستنية إرسال على واتساب`
+        : '';
+}
+
+/**
+ * قراءة عدد القرارات المستنية من السجل ورسم العدّاد.
+ * head:true يعني مفيش صفوف بتتنقل — عدد بس. أي فشل بيسيب الرقم القديم زي ما هو
+ * بدل ما يمسحه، لأن العدّاد تنبيه مش بيانات.
+ */
+async function refreshReportsTabDecisionBadge() {
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
+    if (typeof activeBuildingId === 'undefined' || !activeBuildingId) return;
+    if (typeof currentUserRole !== 'undefined' && currentUserRole !== 'manager') return;
+    try {
+        const { count, error } = await supabaseClient
+            .from('whatsapp_message_log')
+            .select('id', { count: 'exact', head: true })
+            .eq('building_id', activeBuildingId)
+            .eq('kind', 'report_decision')
+            .eq('result', 'pending');
+        if (error) return;
+        ownerPendingDecisionCount = Number(count) || 0;
+        renderReportsTabDecisionBadge();
+    } catch {
+        // العدّاد تحسين عرض: فشل القراءة مايعطّلش الشاشة.
+    }
+}
+
 /** البلاغات اللي سجل القرارات بيشاور عليها: receipt_ref = معرّف البلاغ. */
 async function fetchReportsByIds(ids) {
     const unique = [...new Set((ids || []).map(id => String(id || '')).filter(id => OWNER_REPORT_UUID.test(id)))];
@@ -681,6 +727,7 @@ async function markPendingReportDecision(id, result) {
     } catch { return false; }
     ownerPendingDecisionsCache = ownerPendingDecisionsCache.filter(item => String(item.log?.id || '') !== target);
     renderOwnerReportsQueue();
+    refreshReportsTabDecisionBadge();
     return true;
 }
 
