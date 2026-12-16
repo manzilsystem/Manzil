@@ -84,7 +84,9 @@ test('settings redesign is included in the service worker cache version', () => 
     // settings.js اتنقل لسلسلة الإقلاع (بيختم الإصدار ويكتب سطر الإصدار في فوتر شاشة الدخول)،
     // وcrud.js فضل في حزمة التطبيق اللي بتتحمّل بعد كده. اللي بيتحقق هنا: الاتنين متحمّلين،
     // والترتيب اللي بيفرق (crud قبل notices) زي ما هو.
-    assert.ok(html.indexOf('js/settings.js') < html.indexOf('text/x-manzil-lazy'), 'settings.js is part of the boot chain');
+    // settings.js رجع لحزمة التطبيق (سطر الإصدار بقى في js/release-line.js جوه الإقلاع)،
+    // واللي بيفرق إنه لسه متحمّل ومخزّن في APP_SHELL.
+    assert.ok(html.indexOf('js/settings.js') > html.indexOf('text/x-manzil-lazy'), 'settings.js loads with the app bundle');
     assert.doesNotMatch(crud, /function openSettingsModal|function saveSettings|function switchSettingsTab/);
 });
 

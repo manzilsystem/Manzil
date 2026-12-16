@@ -1,6 +1,8 @@
     <!-- حزمة التطبيق: مش سكربتات حقيقية (type مش JS) فالمتصفح ما بينفذهاش ولا بيجيبها.
          js/shell-loader.js بيحوّلها لسكربتات بنفس الترتيب ده بعد ما شاشة الدخول تبقى قابلة للكتابة،
          والبصمة (?v=) بتتحسب لها زي أي أصل تاني لأن build-index بيمشي على src=. -->
+    <!-- state.js الأول: esc/التواريخ/التحقق كله بيتعتمد عليه، وsettings.js بيتنده منه -->
+    <script type="text/x-manzil-lazy" src="js/state.js"></script>
     <script type="text/x-manzil-lazy" src="js/ds.js"></script>
     <script type="text/x-manzil-lazy" src="js/access.js"></script>
     <script type="text/x-manzil-lazy" src="js/render.js"></script>
@@ -23,6 +25,7 @@
     <!-- Collection curve report -->
     <!-- Annual summary report -->
     <!-- Owner statements report -->
+    <script type="text/x-manzil-lazy" src="js/settings.js"></script>
     <script type="text/x-manzil-lazy" src="js/subscription-rates.js"></script>
     <script type="text/x-manzil-lazy" src="js/manager-signup.js"></script>
     <script type="text/x-manzil-lazy" src="js/cashbox.js"></script>

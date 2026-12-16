@@ -57,8 +57,8 @@
     <!-- Scripts -->
     <!-- سلسلة الإقلاع: اللي شاشة الدخول محتاجاه فعلاً. أي حاجة تانية بتتحمّل بعد كده من js/shell-loader.js -->
     <script src="js/telemetry.js" defer></script>
-    <script src="js/state.js" defer></script>
-    <script src="js/settings.js" defer fetchpriority="low"></script>
+    <!-- سطر الإصدار وختم التثبيت: شاشة الدخول بتحتاجهم قبل أي موديول تاني (كانوا في settings.js) -->
+    <script src="js/release-line.js" defer></script>
     <script src="vendor/supabase.js" defer></script>
     <script src="js/supabase.js" defer></script>
     <!-- mfa.js في الإقلاع مش في الحزمة: js/supabase.js بيقرا window.manzilMfa، ولو الملف اتأخر بيتخطى التحقق -->
