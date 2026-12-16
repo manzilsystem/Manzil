@@ -273,10 +273,13 @@ test('cashbox forecast renders projection table, baseline and deficit alert', ()
     const report = api.buildCashboxForecastReport(3, new Date('2024-07-10T12:00:00'));
     const htmlOut = api.renderCashboxForecastHtml(report);
     assert.match(htmlOut, /توقعات الخزنة · عمارة النور/);
-    assert.match(htmlOut, /تدخل في عجز متوقع ابتداءً من أغسطس 2024/);
+    assert.match(htmlOut, /تدخل في عجز متوقع ابتداءً من أغسطس ٢٠٢٤/);
     assert.match(htmlOut, /الرصيد المتوقع شهرًا بشهر/);
     assert.match(htmlOut, /خط الأساس - نافذة الحساب/);
     assert.match(htmlOut, /sheet-cards/, 'الجداول تتحول لبطاقات على الهاتف');
+    // الشهور المعروضة باسم عربي + سنة عربي-هندية، مش «نوفمبر 2024» (الـCSV بيفضل لاتيني).
+    assert.doesNotMatch(htmlOut, /(?:يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر) 20\d\d/);
+    assert.match(htmlOut, /(?:يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر) ٢٠[٠-٩][٠-٩]/);
     const csv = api.cashForecastCsvRows(report);
     assert.equal(csv.length, 16, 'ترويسة + 3 شهور + فاصل + ترويسة خط الأساس + 6 أشهر + 4 ملخص');
     assert.equal(JSON.stringify(csv[0]), JSON.stringify(['الشهر', 'المستحق المتوقع', 'التحصيل المتوقع', 'المصروفات المتوقعة', 'الصافي', 'الرصيد المتوقع']));

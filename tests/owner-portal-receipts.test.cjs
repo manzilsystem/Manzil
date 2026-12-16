@@ -129,7 +129,8 @@ test('owner can report a payment to the manager on WhatsApp with amount and mont
     const url = new URL(opened[0]);
     assert.equal(url.pathname, '/201012345678');
     const message = url.searchParams.get('text');
-    assert.match(message, /دفعت ٣٥٠ ج\.م عن شهر نوفمبر 2026/);
+    assert.match(message, /دفعت ٣٥٠ ج\.م عن شهر نوفمبر ٢٠٢٦/);
+    assert.doesNotMatch(message, /[0-9]/, 'رسالة المالك للمدير كلها بأرقام عربي-هندية');
     assert.match(message, /الشقة: شقة ٣/);
     const noAmount = createOwnerAccess();
     noAmount.api.reportOwnerPayment('abc', '');
@@ -146,17 +147,18 @@ test('the report button names the arrears months when this month is already paid
         return new URL(opened[0]).searchParams.get('text');
     };
     const one = text('300', '', 'أكتوبر 2026');
-    assert.match(one, /دفعت ٣٠٠ ج\.م عن متأخرات شهر أكتوبر 2026\./);
+    assert.match(one, /دفعت ٣٠٠ ج\.م عن متأخرات شهر أكتوبر ٢٠٢٦\./);
     assert.doesNotMatch(one, /ديسمبر/);
-    assert.match(text('300', '', 'أكتوبر 2026|نوفمبر 2026'), /عن متأخرات شهور أكتوبر 2026 ونوفمبر 2026\./);
-    assert.match(text('900', '', 'يناير 2026|فبراير 2026|مارس 2026|أبريل 2026'), /عن متأخرات من يناير 2026 إلى أبريل 2026 \(٤ أشهر\)\./);
+    assert.doesNotMatch(one, /[0-9]/, 'شهور المتأخرات في الرسالة بأرقام عربي-هندية');
+    assert.match(text('300', '', 'أكتوبر 2026|نوفمبر 2026'), /عن متأخرات شهور أكتوبر ٢٠٢٦ ونوفمبر ٢٠٢٦\./);
+    assert.match(text('900', '', 'يناير 2026|فبراير 2026|مارس 2026|أبريل 2026'), /عن متأخرات من يناير ٢٠٢٦ إلى أبريل ٢٠٢٦ \(٤ أشهر\)\./);
     const months = n => Array.from({ length: n }, (_, i) => 'شهر' + (i + 1)).join('|');
     assert.match(text('900', '', months(10)), /(١٠ أشهر)/);
     assert.match(text('900', '', months(11)), /(١١ شهرًا)/);
     // With something left this month the message still names that month.
-    assert.match(text('100', 'ديسمبر 2026', ''), /دفعت ١٠٠ ج\.م عن شهر ديسمبر 2026\./);
+    assert.match(text('100', 'ديسمبر 2026', ''), /دفعت ١٠٠ ج\.م عن شهر ديسمبر ٢٠٢٦\./);
     // The report carries the total due now: this month's remainder and the earlier arrears together.
-    assert.match(text('13800', 'نوفمبر 2026', 'يناير 2026|فبراير 2026'), /دفعت ١٣٬٨٠٠ ج\.م عن شهر نوفمبر 2026 ومتأخرات شهور يناير 2026 وفبراير 2026\./);
+    assert.match(text('13800', 'نوفمبر 2026', 'يناير 2026|فبراير 2026'), /دفعت ١٣٬٨٠٠ ج\.م عن شهر نوفمبر ٢٠٢٦ ومتأخرات شهور يناير ٢٠٢٦ وفبراير ٢٠٢٦\./);
     // The button hands over the earlier arrears months; the month itself only when it has something left or no arrears exist.
     assert.match(access, /data-arrears="\$\{esc\(previousArrears > 0 \? reportArrearsMonths : ''\)\}"/);
 });

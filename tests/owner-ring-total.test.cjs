@@ -19,5 +19,5 @@ test('the breakdown line and the caption name the month', () => {
 test('the payment report to the manager carries the same total, with the arrears months beside the month', () => {
     assert.match(access, /const reportAmount = totalDueNow/);
     assert.match(access, /data-arrears="\$\{esc\(previousArrears > 0 \? reportArrearsMonths : ''\)\}"/);
-    assert.match(access, /arrears && month \? ' عن شهر ' \+ month \+ ' و' \+ arrears/);
+    assert.match(access, /arrears && month \? ' عن شهر ' \+ monthText \+ ' و' \+ arrears/);
 });

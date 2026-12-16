@@ -44,9 +44,11 @@ test('grace notice appears while the month is still inside due day + grace days'
     assert.equal(months[0].lastGraceLabel, '16 ديسمبر', 'last grace day comes from due day 1 + 15 days');
     assert.equal(months[0].unpaid, 100);
     const notice = app.graceWindowUnpaidNotice();
-    assert.match(notice, /ديسمبر 2026/);
-    assert.match(notice, /16 ديسمبر/);
+    // البيانات نفسها لاتينية (فوق)، والعرض بس هو اللي بيتحوّل عربي-هندي.
+    assert.match(notice, /ديسمبر ٢٠٢٦/);
+    assert.match(notice, /١٦ ديسمبر/);
     assert.match(notice, /مش محسوب متأخرات/);
+    assert.doesNotMatch(notice, /[0-9]/);
 });
 
 test('grace notice disappears once the grace days are over', () => {

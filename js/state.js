@@ -2340,7 +2340,8 @@ function getGraceWindowUnpaidMonths(now = appNow()) {
 function graceWindowUnpaidNotice(now = appNow()) {
     const months = getGraceWindowUnpaidMonths(now);
     if (!months.length) return '';
-    const parts = months.map(item => `${item.monthLabel} مستحق ولسه في مهلة السماح لحد ${item.lastGraceLabel}، فمش محسوب متأخرات لسه`);
+    // الشهر وآخر يوم عرض بس: البيانات نفسها (`monthLabel` / `lastGraceLabel`) تفضل زي ما هي.
+    const parts = months.map(item => `${displayMonth(item.monthLabel)} مستحق ولسه في مهلة السماح لحد ${toArabicDigits(item.lastGraceLabel)}، فمش محسوب متأخرات لسه`);
     return parts.join(' · ') + '.';
 }
 

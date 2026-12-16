@@ -585,6 +585,8 @@ function ownerReportDecisionMessage(report) {
     const name = String(resident?.name || '').trim();
     const apartment = String(resident?.apartmentNumber || '').trim();
     const month = ownerReportMonthLabel(report);
+    // الشهر في الرسالة بيتعرض عربي-هندي زي المبلغ والشقة؛ اللافتة المخزّنة تفضل لاتينية.
+    const monthText = toArabicDigitsMessage(month);
     const amount = fmtNumMessage(report?.amount) + ' ج.م';
     const building = String(state.buildingName || '').trim();
     const accepted = String(report?.status) === 'accepted';
@@ -592,8 +594,8 @@ function ownerReportDecisionMessage(report) {
     return [
         'مرحبًا' + (name ? ' ' + name : '') + '،',
         accepted
-            ? 'تم قبول بلاغ الدفعة' + (month ? ' عن ' + month : '') + ' بمبلغ ' + amount + '، واتسجلت في تحصيلات العمارة. شكرًا لالتزامكم.'
-            : 'بلاغ الدفعة' + (month ? ' عن ' + month : '') + ' بمبلغ ' + amount + ' مااتقبلش'
+            ? 'تم قبول بلاغ الدفعة' + (month ? ' عن ' + monthText : '') + ' بمبلغ ' + amount + '، واتسجلت في تحصيلات العمارة. شكرًا لالتزامكم.'
+            : 'بلاغ الدفعة' + (month ? ' عن ' + monthText : '') + ' بمبلغ ' + amount + ' مااتقبلش'
                 + (reason ? ': ' + reason : '') + '. برجاء التواصل مع إدارة العمارة.',
         apartment ? 'شقة ' + toArabicDigitsMessage(apartment) : '',
         building
